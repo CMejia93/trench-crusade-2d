@@ -121,4 +121,6 @@ internal actual fun HdBoardPane(
     range: RangeDraw?, path: PathDraw?,
     /** APP-96: the models that show a ✔ over them (placed in this deployment). */
     marks: Set<Int>,
+    /** APP-169: the aura rings to draw on the ground (empty: none). */
+    auras: List<AuraRing>,
 ) {}

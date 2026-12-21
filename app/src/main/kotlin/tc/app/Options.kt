@@ -189,6 +189,7 @@ fun OptionsScreen(onBack: () -> Unit) {
     var wrap by remember { mutableStateOf(Settings.chargeWrap) }
     var confirm by remember { mutableStateOf(Settings.confirmLeave) }
     var showCover by remember { mutableStateOf(Settings.showCover) }
+    var showAllAuras by remember { mutableStateOf(Settings.showAllAuras) }
     var follow by remember { mutableStateOf(Settings.cameraFollow) }
     var pips by remember { mutableStateOf(Settings.markerPips) }
     var effectIconsPick by remember { mutableStateOf(Settings.effectIcons) }
@@ -249,6 +250,7 @@ fun OptionsScreen(onBack: () -> Unit) {
                     listOf(Tr.t("ui.options.seeThrough.on") to 1, Tr.t("ui.options.off") to 0), "seeThrough") { seeThroughPick = it; Settings.setSeeThrough(it) }
                 SwitchRow(Tr.t("ui.options.camera"), Tr.t("ui.options.camera.note"), follow) { follow = it; Settings.setCameraFollow(it) }
                 SwitchRow(Tr.t("ui.options.cover"), Tr.t("ui.options.cover.note"), showCover) { showCover = it; Settings.setShowCover(it) }
+                SwitchRow(Tr.t("ui.options.auras"), Tr.t("ui.options.auras.note"), showAllAuras) { showAllAuras = it; Settings.setShowAllAuras(it) }
                 ChoiceRow(Tr.t("ui.options.icons"), Tr.t("ui.options.icons.note"), effectIconsPick,
                     listOf(Tr.t("ui.options.icons.all") to 0, Tr.t("ui.options.icons.mine") to 1, Tr.t("ui.options.off") to 2), "icons") { effectIconsPick = it; Settings.setEffectIcons(it) }
                 SwitchRow(Tr.t("ui.options.pips"), Tr.t("ui.options.pips.note"), pips) { pips = it; Settings.setMarkerPips(it) }

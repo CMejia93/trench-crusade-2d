@@ -23,10 +23,13 @@ import tc.engine.platform.Math
 
 /** Onward Christian Soldiers: friendly NEW ANTIOCH models within 8" of a Trench Cleric have NEGATE FEAR. */
 internal fun GameState.onwardAura(m: ModelState) = "NEW ANTIOCH" in m.def.keywords &&
-    models.any { it.side == m.side && it.status != Status.OUT && "onward-christian-soldiers" in it.def.abilities && within(it, m, 8) }
+    models.any { it.side == m.side && it.status != Status.OUT && "onward-christian-soldiers" in it.def.abilities && within(it, m, AuraRadius.ONWARD) }
 /** Bagpipes: friendly models within 8" of a model carrying them have NEGATE FEAR. */
 internal fun GameState.bagpipesAura(m: ModelState) =
-    models.any { it.side == m.side && it.status != Status.OUT && it.onTable && within(it, m, 8) && data.gearOf(it.def).any { g -> "BAGPIPES" in g.tags } }
+    models.any { it.side == m.side && it.status != Status.OUT && it.onTable && within(it, m, AuraRadius.BAGPIPES) && data.gearOf(it.def).any { g -> "BAGPIPES" in g.tags } }
+/** Unholy Hymns (Chorister, Heretic Legions p.9): [c]'s reach in inches. Mounting Madness (Drowned Choir, Naval Raiders p.36) adds 4" while another friendly Chorister or the Leviathal Chorus is within 8". */
+internal fun GameState.hymnsRadius(c: ModelState): Int = AuraRadius.HYMNS +
+    (if ("mounting-madness" in c.def.abilities && models.any { o -> o.id != c.id && o.side == c.side && o.onTable && o.alive && ("drowned-chorister" == o.def.id || "leviathal-chorus" in o.def.abilities) && within(o, c, AuraRadius.HYMNS) }) AuraRadius.HYMNS_MADNESS else 0)
 /** The weapons a Fight ACTION can use: Melee Weapons, and PISTOLs (a single Ranged Attack within 1" in place of a Melee Attack). */
 fun GameState.fightWeapons(m: ModelState): List<WeaponDef> {
     val all = meleeWeapons(m) + (if (m.def.ranged == null) emptyList() else data.weaponsOf(m.def).filter { it.kind == WeaponKind.RANGED && "PISTOL" in it.tags && it.id !in m.usedUp })
@@ -157,8 +160,7 @@ fun GameState.attackContext(a: ModelState, weapon: WeaponDef, t: ModelState, aPo
         if (ranged && "mist-shrouded" in t.def.abilities) add("Mist-Shrouded (Abyssal Commando)" to -1)
         // Unholy Hymns (Chorister, Heretic Legions p.9): -1 DICE to Success Rolls of enemy models within 8" of a Chorister
         // Mounting Madness (Drowned Choir, Naval Raiders p.36): +4" while another friendly Chorister or the Leviathal Chorus is within 8"
-        fun hymns(c: ModelState) = 8 + (if ("mounting-madness" in c.def.abilities && models.any { o -> o.id != c.id && o.side == c.side && o.onTable && o.alive && ("drowned-chorister" == o.def.id || "leviathal-chorus" in o.def.abilities) && within(o, c, 8) }) 4 else 0)
-        if (models.any { it.side != a.side && it.onTable && it.alive && "unholy-hymns" in it.def.abilities && withinAt(it, it.pos, a, aPos, hymns(it)) }) add("Unholy Hymns (an enemy Chorister within 8\")" to -1)
+        if (models.any { it.side != a.side && it.onTable && it.alive && "unholy-hymns" in it.def.abilities && withinAt(it, it.pos, a, aPos, hymnsRadius(it)) }) add("Unholy Hymns (an enemy Chorister within 8\")" to -1)
         // A Wretched Chorus (Drowned Choir, p.36): Melee +1 DICE instead of +0 within 8" of a friendly Drowned Chorister or the Leviathal Chorus
         if (!ranged && "wretched-chorus" in a.def.abilities && models.any { it.side == a.side && it.onTable && it.alive && it.def.id == "drowned-chorister" && withinAt(it, it.pos, a, aPos, 8) })
             add("A Wretched Chorus (a Drowned Chorister within 8\")" to 1)

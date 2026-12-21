@@ -124,6 +124,8 @@ internal actual fun HdBoardPane(
     range: RangeDraw?, path: PathDraw?,
     /** APP-96: the models that show a ✔ over them (placed in this deployment). */
     marks: Set<Int>,
+    /** APP-169: the aura rings to draw on the ground (empty: none). */
+    auras: List<AuraRing>,
 ) {
     val latestPath by androidx.compose.runtime.rememberUpdatedState(path)
     val popNow = rememberPopClock(pops)
@@ -400,14 +402,14 @@ internal actual fun HdBoardPane(
             // without recomposing, so pushing it from composition left the table behind while the highlights moved
             val cam3 = tc
             runCatching { renderer.setEye(eye, view.activeId); renderer.setCamera(cam3) }
-            if (eye == null) drawHdOverlay(cam3, board, view, overlays, attackable, armedTarget, route, drag, cover, fx, FxTiming.actionT(fxProgress.value, fx?.startAt ?: 0f), pops, popNow, range, path, marks)
+            if (eye == null) drawHdOverlay(cam3, board, view, overlays, attackable, armedTarget, route, drag, cover, fx, FxTiming.actionT(fxProgress.value, fx?.startAt ?: 0f), pops, popNow, range, path, marks, auras)
             // APP-73, APP-93: nothing is drawn for an action until its dice are done
             if (eye == null && fx != null && fxProgress.value < 1f && fxProgress.value >= fx.startAt) drawTableFx(cam3, board, view, fx, FxTiming.actionT(fxProgress.value, fx.startAt))
         }
         if (eye != null) {
             // a friend in the way does not catch the tap: only enemies are targets
             val foes = eyeTargets?.let { val mine = view.models.filter { it.mine }.mapTo(HashSet()) { it.id }; standees.filter { it.id !in mine } }
-            EyeOverlay(eye, board, eyeAimed, eyeRange, onEyeTurn, onEyeAim, foes, eyeTargets.orEmpty(), armedTarget, onEyeTarget, range?.aim)
+            EyeOverlay(eye, board, eyeAimed, eyeRange, onEyeTurn, onEyeAim, foes, eyeTargets.orEmpty(), armedTarget, onEyeTarget, range?.aim, auras) { fx != null && fxProgress.value < 1f }
             EyeInset(eye, board, view, eyeAimed, eyeRange, if (paneH > 0f) (paneW / paneH).toDouble() else 1.0, Modifier.align(Alignment.TopStart).padding(start = 6.dp, top = HudLayout.TOP_CLEAR + 30.dp))
         }
         // a tap skips the followed shot at once
@@ -436,7 +438,7 @@ private fun DrawScope.drawHdOverlay(
     cover: Map<Int, Boolean> = emptyMap(),
     /** APP-43: the action playing and how far it has got (a model walking keeps no icons until it stands), the pops and their clock. */
     fx: Fx? = null, fxT: Float = 1f, pops: EffectPops? = null, popNow: Long = 0L,
-    range: RangeDraw? = null, path: PathDraw? = null, marks: Set<Int> = emptySet(),
+    range: RangeDraw? = null, path: PathDraw? = null, marks: Set<Int> = emptySet(), auras: List<AuraRing> = emptyList(),
 ) {
     val w = size.width.toDouble(); val h = size.height.toDouble()
     fun pt(x: Double, y: Double, z: Double): Offset? = tc.project(V3(x, y, z), w, h)?.let { Offset(it.x.toFloat(), it.y.toFloat()) }
@@ -460,6 +462,20 @@ private fun DrawScope.drawHdOverlay(
     for (m in view.models) {
         if (!m.alive || m.pos.x < 0 || m.id == moving) continue
         ring(m, 0.0, SideColors.side(m.mine).copy(alpha = 0.8f), 1.2f.dp.toPx())
+    }
+    // APP-169: aura rings on the ground round their sources (hidden while an action plays, as the cover marks are); the glyph sits where the ring is lowest on the screen, nearest the camera
+    if ((fx == null || fxT >= 1f) && auras.isNotEmpty()) {
+        val dash = PathEffect.dashPathEffect(floatArrayOf(12f, 9f))
+        for (a in auras) {
+            val src = view.models.firstOrNull { it.id == a.sourceId } ?: continue
+            val y = stand(src) + 0.04; val c = auraColor(a.buff)
+            val rim = (0..48).mapNotNull { i -> val q = 2 * PI * i / 48; pt(a.cx + a.r * cos(q), y, a.cy + a.r * kotlin.math.sin(q)) }
+            if (rim.size < 49) continue   // part of the ring is behind the camera
+            val path = Path(); rim.forEachIndexed { i, q -> if (i == 0) path.moveTo(q.x, q.y) else path.lineTo(q.x, q.y) }
+            drawPath(path, c.copy(alpha = 0.08f))
+            drawPath(path, c.copy(alpha = 0.85f), style = Stroke(2.dp.toPx(), pathEffect = dash))
+            auraBadge(a, rim.maxBy { it.y }, 9.dp.toPx())
+        }
     }
     for (m in view.models) {
         if (!m.alive || m.pos.x < 0) continue
@@ -678,7 +694,9 @@ private fun hdMarks(overlays: Map<Pos, Overlay>, objectives: List<Pos>): List<Ta
  */
 @Composable
 private fun EyeOverlay(eye: tc.engine.play.EyeCamera, board: Board, aimed: Pos?, range: Int?, onTurn: (tc.engine.play.EyeCamera) -> Unit, onAim: (Pos) -> Unit,
-    foes: List<tc.engine.play.Standee>? = null, targets: Set<Int> = emptySet(), armed: Int? = null, onTarget: (Int) -> Unit = {}, aim: AimLine? = null) {
+    foes: List<tc.engine.play.Standee>? = null, targets: Set<Int> = emptySet(), armed: Int? = null, onTarget: (Int) -> Unit = {}, aim: AimLine? = null,
+    /** APP-169: the aura rings on the ground, unless [hidden] (an action is playing). */
+    auras: List<AuraRing> = emptyList(), hidden: () -> Boolean = { false }) {
     val latest by androidx.compose.runtime.rememberUpdatedState(eye)
     val latestFoes by androidx.compose.runtime.rememberUpdatedState(foes)
     val latestTarget by androidx.compose.runtime.rememberUpdatedState(onTarget)
@@ -768,6 +786,22 @@ private fun EyeOverlay(eye: tc.engine.play.EyeCamera, board: Board, aimed: Pos?,
                 prev = q
             }
             }
+        }
+        // APP-169: the aura rings on the ground (dashed like the weapon's range, the parts behind the eye skipped), the glyph on the point nearest the eye
+        if (auras.isNotEmpty() && !hidden()) for (a in auras) {
+            val col = auraColor(a.buff)
+            var prev: Offset? = null; var near: Offset? = null; var nearD = Double.MAX_VALUE
+            for (i in 0..96) {
+                val ang = 2 * PI * i / 96
+                val x = a.cx + a.r * cos(ang); val z = a.cy + a.r * kotlin.math.sin(ang)
+                val cell = Pos(kotlin.math.floor(x).toInt(), kotlin.math.floor(z).toInt())
+                val gy = if (board.inBounds(cell)) board.heightAt(cell).toDouble() + 0.05 else 0.05
+                val q = eye.project(V3(x, gy, z), w.toDouble(), h.toDouble())?.let { Offset(it.x.toFloat(), it.y.toFloat()) }
+                if (q != null && prev != null && i % 2 == 0) drawLine(col.copy(alpha = 0.85f), prev, q, 2.dp.toPx())
+                if (q != null) { val d = (x - eye.eye.x) * (x - eye.eye.x) + (z - eye.eye.z) * (z - eye.eye.z); if (d < nearD) { nearD = d; near = q } }
+                prev = q
+            }
+            near?.let { auraBadge(a, it, 9.dp.toPx()) }
         }
         fun ring(x: Double, y: Double, z: Double, r: Double, c: Color) {
             val path = Path()

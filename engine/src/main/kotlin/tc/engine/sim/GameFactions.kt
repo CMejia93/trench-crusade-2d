@@ -19,19 +19,19 @@ import tc.engine.platform.Math
 // ---------- Desecrated Saint auras (the Sin is carried by the aura ability) ----------
 internal fun GameState.saintsWith(aura: String): List<ModelState> = if (!anyoneHas(aura)) emptyList() else models.filter { it.alive && aura in abilitySet(it) }
 /** Seething Heat (Wrath): +1 DICE on Melee Attacks and Dash rolls within 8" of a friendly Desecrated Saint, the Saint included. */
-fun GameState.wrathAura(m: ModelState) = if (saintsWith("seething-heat").any { it.side == m.side && within(it, m, 8) }) 1 else 0
+fun GameState.wrathAura(m: ModelState) = if (saintsWith("seething-heat").any { it.side == m.side && within(it, m, AuraRadius.WRATH) }) 1 else 0
 /** Penetrating Gaze (Lust): enemies within 4" of the Saint add no -INJURY MODIFIER from armour (IMPERVIOUS armour still counts). */
-fun GameState.lustNegates(t: ModelState) = saintsWith("penetrating-gaze").any { it.side != t.side && within(it, t, 4) }
+fun GameState.lustNegates(t: ModelState) = saintsWith("penetrating-gaze").any { it.side != t.side && within(it, t, AuraRadius.LUST) }
 /** Soporific Smog (Sloth): enemies within 8" of the Saint treat Minor Hit as Down. */
-fun GameState.slothAura(t: ModelState) = saintsWith("soporific-smog").any { it.side != t.side && within(it, t, 8) }
+fun GameState.slothAura(t: ModelState) = saintsWith("soporific-smog").any { it.side != t.side && within(it, t, AuraRadius.SLOTH) }
 /** Barbed Wire Banshee (Trench Ghosts p.14): [t], standing at [at], has an enemy Banshee within 8" (+1 INJURY DICE to its Injury Rolls). */
 fun GameState.bansheeAura(t: ModelState, at: Pos = t.pos) =
-    models.any { it.side != t.side && it.onTable && it.alive && "barbed-wire-banshee-aura" in it.def.abilities && withinAt(it, it.pos, t, at, 8) }
+    models.any { it.side != t.side && it.onTable && it.alive && "barbed-wire-banshee-aura" in it.def.abilities && withinAt(it, it.pos, t, at, AuraRadius.BANSHEE) }
 /** Sinister Whispers (Urn of the Bitter Ashes, Dirge of the Lost Hegemon p.18): [t], standing at [at], is the bearer or within 3" of one (-1 DICE to Ranged Attacks against it). */
 fun GameState.urnWhispers(t: ModelState, at: Pos = t.pos) =
-    models.any { it.side == t.side && it.onTable && it.alive && "urn-of-bitter-ashes" in it.def.gear && withinAt(it, it.pos, t, at, 3) }
+    models.any { it.side == t.side && it.onTable && it.alive && "urn-of-bitter-ashes" in it.def.gear && withinAt(it, it.pos, t, at, AuraRadius.WHISPERS) }
 /** Maw of Comparison (Envy p.29), the part that rests on [m] alone: an enemy of a Desecrated Saint within 6" of it (see [envyBlocks]). */
-fun GameState.mawAura(m: ModelState) = saintsWith("maw-of-comparison").any { it.side != m.side && within(it, m, 6) }
+fun GameState.mawAura(m: ModelState) = saintsWith("maw-of-comparison").any { it.side != m.side && within(it, m, AuraRadius.MAW) }
 /**
  * Maw of Comparison (Envy, p.29): an enemy within 6" of the Saint cannot charge a model that has another friendly model within 1", does not treat such a model as an
  * interposing enemy, and draws no free strike from it on a charge move (a charge never provokes one in this engine, so that part has nothing to remove).
@@ -101,12 +101,12 @@ fun GameState.leechPenalty(e: ModelState): Int {
 }
 /** Lanx Ciborum Exquisitorum: a model without BLACK GRAIL or DEMONIC within 8" of an enemy's bearer makes its Success Rolls Risky. */
 private fun GameState.lanxCarriers(side: Int) = models.filter { it.side == side && it.onTable && it.alive && data.gearOf(it.def).any { g -> g.id == "lanx-ciborum-exquisitorum" } }
-private fun GameState.lanxAffects(m: ModelState) = "DEMONIC" !in m.def.keywords && "BLACK GRAIL" !in m.def.keywords
-fun GameState.lanxRisky(m: ModelState) = (lanxAffects(m) && lanxCarriers(1 - m.side).any { within(it, m, 8) }) || guidanceRisky(m) || buzzingRisky(m) || dreadHarmony(m)
+internal fun GameState.lanxAffects(m: ModelState) = "DEMONIC" !in m.def.keywords && "BLACK GRAIL" !in m.def.keywords
+fun GameState.lanxRisky(m: ModelState) = (lanxAffects(m) && lanxCarriers(1 - m.side).any { within(it, m, AuraRadius.LANX) }) || guidanceRisky(m) || buzzingRisky(m) || dreadHarmony(m)
 /** Dread Harmony (Leviathal Chorus, Heretic Naval Raiders p.37): enemy Success Rolls within 8" of the Drowned Chorister become Risky. */
-fun GameState.dreadHarmony(m: ModelState) = models.any { it.side != m.side && it.alive && it.onTable && "leviathal-chorus" in it.def.abilities && within(it, m, 8) }
+fun GameState.dreadHarmony(m: ModelState) = models.any { it.side != m.side && it.alive && it.onTable && "leviathal-chorus" in it.def.abilities && within(it, m, AuraRadius.HARMONY) }
 /** Maddening Buzzing (Herald of Beelzebub, Black Grail p.14): enemy Success Rolls within 8" of the Herald become Risky. */
-fun GameState.buzzingRisky(m: ModelState) = models.any { it.side != m.side && it.alive && it.onTable && "maddening-buzzing" in it.def.abilities && within(it, m, 8) }
+fun GameState.buzzingRisky(m: ModelState) = models.any { it.side != m.side && it.alive && it.onTable && "maddening-buzzing" in it.def.abilities && within(it, m, AuraRadius.BUZZING) }
 /** Guidance (Procession of the Blessed Flock, p.44): a Lazarist Communicant that Activated more than 6" from every friendly Lazarist Castigator makes its Success Rolls Risky in that Activation. */
 fun GameState.guidanceRisky(m: ModelState) = guidanceId == m.id && m.id == active?.id
 /** A Success Roll the Lanx made Risky has failed: the activation ends. */
@@ -116,7 +116,7 @@ internal fun GameState.lanxFail(m: ModelState) { if (m.id == active?.id && lanxR
  * (free strikes as for any forced move). Climbs of more than 1" and drops stop the move; Dangerous ground and Diving Charges are not simulated.
  */
 internal fun GameState.lanxPull(m: ModelState, rng: Rng) {
-    for (t in models.filter { it.onTable && it.alive && it.id != m.id && lanxAffects(it) && within(it, m, 8) }.sortedBy { apart(it, m) }) {
+    for (t in models.filter { it.onTable && it.alive && it.id != m.id && lanxAffects(it) && within(it, m, AuraRadius.LANX) }.sortedBy { apart(it, m) }) {
         var moved = 0
         while (moved < 3 && !over && t.alive && !near(t, m) && t.status != Status.OUT) {
             val here = cheb(t.pos, m.pos)   // the pull steps cell by cell towards the carrier
@@ -142,7 +142,7 @@ internal fun GameState.ducatValue(t: ModelState): Int? = if (t.def.baseCost == 0
 internal fun GameState.exposed(m: ModelState): Boolean =
     board.at(m.pos) == Terrain.OPEN && !coverKeyword(m) && (-1..1).none { dx -> (-1..1).any { dy -> val p = Pos(m.pos.x + dx, m.pos.y + dy); board.inBounds(p) && board.at(p).let { tt -> tt == Terrain.COVER || tt == Terrain.BLOCKER } } }
 /** Aura of Sin: an enemy model within 6" of a Desecrated Saint does not count as friendly for abilities of its own side. */
-fun GameState.underAuraOfSin(x: ModelState) = saintsWith("aura-of-sin").any { it.side != x.side && within(it, x, 6) }
+fun GameState.underAuraOfSin(x: ModelState) = saintsWith("aura-of-sin").any { it.side != x.side && within(it, x, AuraRadius.SIN) }
 /** Totemic: a friendly DEMONIC model activating within 1" of another friendly Desecrated Saint gains a Sin Marker. */
 internal fun GameState.totemicSin(m: ModelState) {
     if ("DEMONIC" !in m.def.keywords) return

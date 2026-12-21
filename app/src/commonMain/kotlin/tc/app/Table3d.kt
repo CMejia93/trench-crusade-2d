@@ -121,4 +121,6 @@ internal expect fun HdBoardPane(
     range: RangeDraw? = null, path: PathDraw? = null,
     /** APP-96: the models that show a ✔ over them (placed in this deployment). */
     marks: Set<Int> = emptySet(),
+    /** APP-169: the aura rings to draw on the ground (empty: none). */
+    auras: List<AuraRing> = emptyList(),
 )

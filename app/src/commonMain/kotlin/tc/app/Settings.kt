@@ -47,6 +47,8 @@ object Settings {
     var confirmLeave = true; private set
     /** Cover markers relative to the active model on the map (APP-23 view C). */
     var showCover = true; private set
+    /** APP-169: every aura on the table as a ring, not only those of the selected model and those reaching it. */
+    var showAllAuras = false; private set
     /** The camera follows each move and attack, yours and the AI's (APP-32); aiming and previews are framed either way. */
     var cameraFollow = true; private set
     /** Blood, Infection, Sin and Blessing pips on the 2D tokens (APP-27: off by default, the unit sheet is where status shows). */
@@ -100,6 +102,7 @@ object Settings {
         chargeWrap = runCatching { WrapMode.valueOf((sp.string("chargeWrap") ?: "ASK") ?: "ASK") }.getOrDefault(WrapMode.ASK)
         confirmLeave = (sp.bool("confirmLeave") ?: true)
         showCover = (sp.bool("showCover") ?: true)
+        showAllAuras = (sp.bool("showAllAuras") ?: false)
         cameraFollow = (sp.bool("cameraFollow") ?: true)
         markerPips = (sp.bool("markerPips") ?: false)
         effectIcons = (sp.int("effectIcons") ?: 0).takeIf { it in 0..2 } ?: 0
@@ -149,6 +152,7 @@ object Settings {
     fun setAvatar(v: String?) { avatarState.value = v; p()?.put("avatar", v) }
     fun setHudLayout(v: Boolean) { hudLayout = v; p()?.put("hudLayout2", v) }
     fun setShowCover(v: Boolean) { showCover = v; p()?.put("showCover", v) }
+    fun setShowAllAuras(v: Boolean) { showAllAuras = v; p()?.put("showAllAuras", v) }
     fun setKeepAwake(v: Boolean) { keepAwake = v; p()?.put("keepAwake", v) }
     fun setImmersive(v: Boolean) { immersive = v; p()?.put("immersive", v) }
     fun setLandscape(v: Boolean) { landscape = v; p()?.put("landscape", v) }

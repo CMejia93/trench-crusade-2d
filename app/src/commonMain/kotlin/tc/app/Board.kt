@@ -801,6 +801,8 @@ internal fun BoardPane(
     fxStart: Long? = null,
     /** Cover markers by model id (APP-23). */
     cover: Map<Int, Boolean> = emptyMap(),
+    /** APP-169: the aura rings to draw on the ground (empty: none). */
+    auras: List<AuraRing> = emptyList(),
     /** APP-49: the bands the HUD covers; framings keep the models in the rest of the map. */
     insets: tc.engine.play.ViewInsets = tc.engine.play.ViewInsets.NONE,
     /** APP-141: the bands of the HUD pieces that show now, read when an action starts or a target is picked. */
@@ -1085,6 +1087,7 @@ internal fun BoardPane(
             withTransform({ translate(tx, ty); scale(z, z, Offset.Zero) }) {
                 val still = fx == null || progress.value >= 1f
                 for ((a, shape) in rangeShapes) drawRange(a, shape, base)
+                if (still && auras.isNotEmpty()) drawAuraRings(auras, base)   // APP-169: hidden while an action plays, as the cover marks are
                 range?.let { drawRangeMarks(it, base) }
                 range?.aim?.let { drawAimLine(it, base) }
                 if (area != null && still) { drawMissRing(area, base); drawAreaGround(area, base) }

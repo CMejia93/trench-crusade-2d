@@ -2111,6 +2111,8 @@
  "ui.options.about.text": "Rules v1.1. Fan-made tool: it is not affiliated with the game's publisher.",
  "ui.options.always": "Always",
  "ui.options.ask": "Ask me",
+ "ui.options.auras": "Show all auras",
+ "ui.options.auras.note": "The aura of the selected or active model shows as a ring on the table, and so does every aura that reaches it: green-gold when it helps, red when it harms. Switch this on to show the rings of every model, all the time.",
  "ui.options.avatar": "Your avatar",
  "ui.options.avatar.change": "Change",
  "ui.options.avatar.leader": "Your leader",
