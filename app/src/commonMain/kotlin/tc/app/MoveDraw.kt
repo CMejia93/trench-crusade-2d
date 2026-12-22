@@ -102,7 +102,7 @@ internal class PathDraw(val model: ModelView, val path: GhostPath, board: Board)
         val walk = Motion.Travel(model.id, cells, "move", line); val st = FxPose.stretches(line); val total = st.sumOf { it.second.toDouble() }.toFloat()
         val out = ArrayList<V3>(); var s = 0f
         for ((cell, len) in st) {
-            val y = if (board.inBounds(cell)) board.standHeight(cell, model.baseMm).toDouble() else 0.0
+            val y = (if (board.inBounds(cell)) cell else cell.flat).let { if (board.inBounds(it)) board.standHeight(it, model.baseMm, model.heightMm).toDouble() else 0.0 }
             for (at in listOf(s, s + len)) FxPose.along(walk, at / total).let { (x, z) -> out += V3(x.toDouble(), y, z.toDouble()) }
             s += len
         }
@@ -119,7 +119,7 @@ internal class PathDraw(val model: ModelView, val path: GhostPath, board: Board)
         return i.takeIf { d <= r && d <= (Offset(model.atX, model.atY) - q).getDistance() }
     }
     /** The ghosts as standing pictures, for picking in the 3D view; their ids are [GHOST_ID] downwards. */
-    val standees by lazy { path.ghosts.mapIndexed { i, g -> TableSprites.standee(GHOST_ID - i, board, g.x / 100.0, g.y / 100.0, model.baseMm, model.heightMm) } }
+    val standees by lazy { path.ghosts.mapIndexed { i, g -> TableSprites.standee(GHOST_ID - i, board, g.x / 100.0, g.y / 100.0, model.baseMm, model.heightMm, g.up) } }
 
     companion object { const val GHOST_ID = -1000 }
 }

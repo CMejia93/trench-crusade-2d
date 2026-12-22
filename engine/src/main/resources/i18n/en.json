@@ -2040,6 +2040,8 @@
  "ui.map.cover.some.many": "🛡 In cover from {covered} of {n} enemies that see it",
  "ui.map.cover.some.one": "🛡 In cover from {covered} of {n} enemy that sees it",
  "ui.map.cover.target": "🛡 Target in cover: -1 DICE",
+ "ui.map.level.ground": "Ground",
+ "ui.map.level.upper": "Upper",
  "ui.map.no3d": "The 3D view could not start: {why}\nTap 2D to go back.",
  "ui.map.note.altar": "Tap a highlighted cell: the top-left cell of the Altar",
  "ui.map.note.battery": "Tap a highlighted cell: the top-left cell of the gun battery",

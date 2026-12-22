@@ -2040,6 +2040,8 @@
  "ui.map.cover.some.many": "🛡 En cobertura de {covered} de {n} enemigos que lo ven",
  "ui.map.cover.some.one": "🛡 En cobertura de {covered} de {n} enemigo que lo ve",
  "ui.map.cover.target": "🛡 Objetivo en cobertura: -1 DICE",
+ "ui.map.level.ground": "Suelo",
+ "ui.map.level.upper": "Arriba",
  "ui.map.no3d": "La vista 3D no pudo empezar: {why}\nToca 2D para volver.",
  "ui.map.note.altar": "Toca una casilla resaltada: la superior izquierda del altar",
  "ui.map.note.battery": "Toca una casilla resaltada: la superior izquierda de la batería",

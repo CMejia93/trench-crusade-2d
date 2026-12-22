@@ -57,6 +57,9 @@ class ReachField internal constructor(
         return best
     }
 
+    /** MOVE-17: the borders of the whole range, those on the decks after those on the ground: each point says its level ([Pt.up]). */
+    fun outlines(): List<List<Pt>> = if (onDecks) outline() + outline(up = 1) else outline()
+
     /**
      * The border where the cost reaches `level` (the budget by default), as closed loops of points (marching squares over the lattice, the crossing
      * placed between two neighbouring costs in proportion, so an open table gives a circle). Holes (an enemy's 1" zone, an Impassable piece) are loops

@@ -57,6 +57,7 @@ object ShotPath {
                 val c = Pos(floor(p.x).toInt(), floor(p.z).toInt())
                 if (!board.inBounds(c)) continue
                 if (p.y < TableMeshes.drawnTop(board, c) + CLEAR) return false
+                if (board.deckOver(c)?.let { p.y < it.h + it.ob + CLEAR && p.y > it.h - tc.engine.sim.Deck.THICKNESS - CLEAR } == true) return false   // MOVE-17
             }
         }
         return true

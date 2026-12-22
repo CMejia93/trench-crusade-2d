@@ -238,7 +238,8 @@ object Projectiles {
     private fun cellTop(board: Board, c: Pos): V3 = V3(c.x + 0.5, board.heightAt(c).toDouble(), c.y + 0.5)
 
     private fun cellAt(board: Board, p: V3) = Pos(floor(p.x).toInt().coerceIn(0, board.width - 1), floor(p.z).toInt().coerceIn(0, board.height - 1))
-    private fun groundAt(board: Board, p: V3): V3 = V3(p.x, board.heightAt(cellAt(board, p)).toDouble(), p.z)
+    /** The surface under the point [p]: MOVE-17, a deck when [p] is over it. */
+    private fun groundAt(board: Board, p: V3): V3 = V3(p.x, cellAt(board, p).let { c -> board.heightAt(board.deckOver(c)?.takeIf { it.h <= p.y + 0.3 }?.let { c.copy(up = 1) } ?: c) }.toDouble(), p.z)
 
     /** Carries the line from [from] through [through] on until just before the first wall or cell top in the way, or the table edge. */
     fun past(board: Board, from: V3, through: V3): V3 = stop(board, from, through).first
@@ -255,6 +256,7 @@ object Projectiles {
             val c = Pos(floor(p.x).toInt(), floor(p.z).toInt())
             if (!board.inBounds(c)) return last to null
             if (k * flat > 0.6 && (board.at(c) == Terrain.WALL || TableMeshes.drawnTop(board, c) > p.y)) return last to c
+            if (k * flat > 0.6 && board.deckOver(c)?.let { p.y < it.h + it.ob && p.y > it.h - tc.engine.sim.Deck.THICKNESS } == true) return last to c.copy(up = 1)
             last = p
         }
         return last to null

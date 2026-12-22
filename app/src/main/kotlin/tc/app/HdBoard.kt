@@ -128,6 +128,8 @@ internal actual fun HdBoardPane(
     marks: Set<Int>,
     /** APP-169: the aura rings to draw on the ground (empty: none). */
     auras: List<AuraRing>,
+    /** MOVE-17: the level showing on a table with decks (0: the decks are left out). */
+    level: Int,
 ) {
     val latestPath by androidx.compose.runtime.rememberUpdatedState(path)
     val popNow = rememberPopClock(pops)
@@ -168,7 +170,7 @@ internal actual fun HdBoardPane(
         if (wait > 0) waitUntil { (latestStart ?: 0L) + wait }
         val sh = view.models.firstOrNull { it.id == f.shooter } ?: run { latestDone(); return@LaunchedEffect }
         fun ground(p: Pos) = V3(p.x + 0.5, tc.engine.play.TableMeshes.drawnTop(board, p), p.y + 0.5)
-        val from = V3(sh.atX.toDouble(), board.standHeight(sh.pos, sh.baseMm) + Geometry.eyeHeight(sh.baseMm, sh.heightMm), sh.atY.toDouble())
+        val from = V3(sh.atX.toDouble(), board.standHeight(sh.pos, sh.baseMm, sh.heightMm) + Geometry.eyeHeight(sh.baseMm, sh.heightMm), sh.atY.toDouble())
         val to = ground(f.landing ?: f.aimed)
         val path = tc.engine.play.ShotPath.path(board, from, to, f.arcing, if (f.scattered) ground(f.aimed) else null)
         renderer.onFollowEnd = { android.os.Handler(android.os.Looper.getMainLooper()).post { following = false; latestDone() } }
@@ -185,13 +187,14 @@ internal actual fun HdBoardPane(
     }
     val latestInsets by androidx.compose.runtime.rememberUpdatedState(insetsNow)
     val latestStandees by androidx.compose.runtime.rememberUpdatedState(standees)
+    val latestLevel by androidx.compose.runtime.rememberUpdatedState(level)
     val latestTap by androidx.compose.runtime.rememberUpdatedState(onTap)
     val latestHover by androidx.compose.runtime.rememberUpdatedState(onHover)
     val hovered = remember(board) { arrayOfNulls<Pair<Pos, Int?>>(1) }   // APP-119: told only when it changes
     // push what is shown to the 3D scene after every composition (each call is cheap when nothing changed)
     SideEffect {
         try {
-            renderer.setBoard(board)
+            renderer.setBoard(board, level == 1)
             renderer.setHighlights(overlays to view.objectives, hdMarks(overlays, view.objectives), board)
             renderer.setBaseDiscs(baseDiscs(view, filled), board)
             renderer.setMotion(fx, fxStart, view, board)
@@ -258,7 +261,7 @@ internal actual fun HdBoardPane(
         focus?.toTable = { w ->
             paneAt[0]?.takeIf { it.isAttached }?.let { c ->
                 val o = c.windowToLocal(w)
-                tc.pickPoint(o.x.toDouble(), o.y.toDouble(), c.size.width.toDouble(), c.size.height.toDouble(), board)?.let { (x, z) -> Offset(x.toFloat(), z.toFloat()) }
+                tc.pickSpot(o.x.toDouble(), o.y.toDouble(), c.size.width.toDouble(), c.size.height.toDouble(), board, latestLevel == 1)?.let { Offset(it.x.toFloat(), it.z.toFloat()) }
             }
         }
     }
@@ -351,8 +354,9 @@ internal actual fun HdBoardPane(
                         val hit = o?.let { p ->
                             val w = paneW.toDouble(); val hh = paneH.toDouble()
                             val m = TableSprites.pick(tc, p.x.toDouble(), p.y.toDouble(), w, hh, latestStandees)
-                            val at = m?.let { it.foot.x to it.foot.z } ?: tc.pickPoint(p.x.toDouble(), p.y.toDouble(), w, hh, board)
-                            at?.let { val cell = Pos(Math.floor(it.first).toInt(), Math.floor(it.second).toInt()); if (board.inBounds(cell)) Triple(cell, m?.id?.takeIf { id -> id > PathDraw.GHOST_ID }, Offset(it.first.toFloat(), it.second.toFloat())) else null }
+                            val spot = if (m != null) null else tc.pickSpot(p.x.toDouble(), p.y.toDouble(), w, hh, board, latestLevel == 1)
+                            val at = m?.let { it.foot.x to it.foot.z } ?: spot?.let { it.x to it.z }
+                            at?.let { val cell = Pos(Math.floor(it.first).toInt(), Math.floor(it.second).toInt(), spot?.up ?: latestView.models.firstOrNull { v -> v.id == m?.id }?.pos?.up ?: 0); if (board.inBounds(cell)) Triple(cell, m?.id?.takeIf { id -> id > PathDraw.GHOST_ID }, Offset(it.first.toFloat(), it.second.toFloat())) else null }
                         }
                         val now = hit?.let { it.first to it.second }
                         if (now != hovered[0]) { hovered[0] = now; latestHover(hit?.first, hit?.second, hit?.third ?: Offset.Zero) }
@@ -364,8 +368,10 @@ internal actual fun HdBoardPane(
                         val w = size.width.toDouble(); val h = size.height.toDouble()
                         val hit = TableSprites.pick(tc, o.x.toDouble(), o.y.toDouble(), w, h, latestStandees + latestPath?.standees.orEmpty())
                         // a figure stands for the point under its base; a ghost has no model id (MOVE-14)
-                        val at = hit?.let { it.foot.x to it.foot.z } ?: tc.pickPoint(o.x.toDouble(), o.y.toDouble(), w, h, board) ?: return null
-                        val cell = Pos(Math.floor(at.first).toInt(), Math.floor(at.second).toInt())
+                        val spot = if (hit != null) null else tc.pickSpot(o.x.toDouble(), o.y.toDouble(), w, h, board, latestLevel == 1)
+                        val at = hit?.let { it.foot.x to it.foot.z } ?: spot?.let { it.x to it.z } ?: return null
+                        val up = spot?.up ?: latestView.models.firstOrNull { it.id == hit?.id }?.pos?.up ?: latestPath?.path?.ghosts?.getOrNull(PathDraw.GHOST_ID - (hit?.id ?: 0))?.up ?: 0
+                        val cell = Pos(Math.floor(at.first).toInt(), Math.floor(at.second).toInt(), up)
                         return cell.takeIf { board.inBounds(it) }?.let { Triple(it, hit?.id?.takeIf { id -> id > PathDraw.GHOST_ID }, Offset(at.first.toFloat(), at.second.toFloat())) }
                     }
                     detectTapGestures(
@@ -408,7 +414,7 @@ internal actual fun HdBoardPane(
                 }
                 .pointerInput(board) {
                     dragGhost({ latestDrag }, { o ->
-                        tc.pickPoint(o.x.toDouble(), o.y.toDouble(), size.width.toDouble(), size.height.toDouble(), board)?.let { (x, z) -> Offset(x.toFloat(), z.toFloat()) }
+                        tc.pickSpot(o.x.toDouble(), o.y.toDouble(), size.width.toDouble(), size.height.toDouble(), board, latestLevel == 1)?.let { Offset(it.x.toFloat(), it.z.toFloat()) }
                     }, { o ->
                         val d = latestPath
                         if (d == null) null
@@ -462,7 +468,7 @@ private fun DrawScope.drawHdOverlay(
     val w = size.width.toDouble(); val h = size.height.toDouble()
     fun pt(x: Double, y: Double, z: Double): Offset? = tc.project(V3(x, y, z), w, h)?.let { Offset(it.x.toFloat(), it.y.toFloat()) }
     fun stand(p: Pos) = board.heightAt(p).toDouble()
-    fun stand(m: ModelView) = board.standHeight(m.pos, m.baseMm).toDouble()   // MOVE-6: where its base stands
+    fun stand(m: ModelView) = board.standHeight(m.pos, m.baseMm, m.heightMm).toDouble()   // MOVE-6: where its base stands
     // rings round a base, at its real spot; `r` is how far out from the base's edge
     fun ring(m: ModelView, out: Double, color: Color, width: Float, dash: PathEffect? = null) {
         val y = stand(m) + 0.03; val cx = m.atX.toDouble(); val cz = m.atY.toDouble(); val r = Geometry.radius(m.baseMm) + out
@@ -895,7 +901,7 @@ private fun DrawScope.drawTableFx(tc: TableCamera, board: Board, view: ViewState
         else -> return
     }
     val a = view.models.firstOrNull { it.id == actorId } ?: return
-    val h = board.standHeight(a.pos, a.baseMm) + if (chest) 0.6 * Geometry.bodyHeight(a.baseMm, a.heightMm) else 0.02
+    val h = board.standHeight(a.pos, a.baseMm, a.heightMm) + if (chest) 0.6 * Geometry.bodyHeight(a.baseMm, a.heightMm) else 0.02
     // a 16" square round the actor, on the plane: its four corners on screen give the transform
     val cx = a.atX.toDouble(); val cz = a.atY.toDouble(); val r = 8.0
     val corners = listOf(cx - r to cz - r, cx + r to cz - r, cx + r to cz + r, cx - r to cz + r)

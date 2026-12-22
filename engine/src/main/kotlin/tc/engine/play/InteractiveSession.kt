@@ -1075,7 +1075,7 @@ class InteractiveSession(
         if (retreat) {
             // MOVE-2: a Retreat goes to a whole cell's route (its length is the route's), then the base settles on the ¼" point nearest the finger
             // in that cell or the cell under the finger, wherever it fits
-            val under = tc.engine.sim.Pt(Math.round(fx), Math.round(fy)).cell
+            val under = tc.engine.sim.Pt(Math.round(fx), Math.round(fy), to.up).cell
             var bp: tc.engine.sim.Pt? = null; var bd = Float.MAX_VALUE; var bplan = plan
             for (c in listOf(to, under).distinct()) {
                 if (c != to && c !in cells) continue
@@ -1091,7 +1091,7 @@ class InteractiveSession(
         }
         // MOVE-2: the legal ¼" point nearest the finger, in that cell or the cell under the finger (two routes planned, 16 points each)
         val allowance = budget ?: g.moveBudgetH()
-        val under = tc.engine.sim.Pt(Math.round(fx), Math.round(fy)).cell
+        val under = tc.engine.sim.Pt(Math.round(fx), Math.round(fy), to.up).cell
         var bestPt: tc.engine.sim.Pt? = null; var bestLen = 0; var bestPd = Float.MAX_VALUE; var bestPlan: tc.engine.sim.GameState.Plan? = null
         for (c in listOf(to, under).distinct()) {
             if (c != to && c !in cells) continue
@@ -1113,13 +1113,15 @@ class InteractiveSession(
      * ([x], [y]) inches, then the nearest ¼" point of that cell or of the cell under the finger that [Deployment.pointOk] accepts. There is no route, so
      * [DragSnap.inches] and [DragSnap.of] are 0. Answer the prompt with [deploy] at [DragSnap.to] and [DragSnap.at].
      */
-    fun deploySnap(model: ModelState, x: Float, y: Float): DragSnap? {
-        val cells = (prompt as? Prompt.Deploy)?.zoneOf(model)?.ifEmpty { null } ?: return null
+    fun deploySnap(model: ModelState, x: Float, y: Float, up: Int = 0): DragSnap? {
+        val zone = (prompt as? Prompt.Deploy)?.zoneOf(model)?.ifEmpty { null } ?: return null
+        // MOVE-17: with a deck under the finger, the level showing (`up`) says which of the two is meant
+        val cells = if (state.board.decks.isEmpty()) zone else zone.filterTo(HashSet()) { state.board.deckOver(it) == null || it.up == up }.ifEmpty { zone }
         val g = state; val fx = x * 100f; val fy = y * 100f
         fun d(p: tc.engine.sim.Pt) = (p.x - fx) * (p.x - fx) + (p.y - fy) * (p.y - fy)
         val to = cells.minWith(compareBy({ d(g.ptOf(model, it)) }, { it.y }, { it.x }))
         val spot = g.ptOf(model, to); val r = g.rad(model).toFloat()
-        val under = tc.engine.sim.Pt(Math.round(fx), Math.round(fy)).cell
+        val under = tc.engine.sim.Pt(Math.round(fx), Math.round(fy), to.up).cell
         val p = setOf(to, under).filter { it in cells }.flatMap { g.board.clearanceFor(g.baseMm(model), g.heightMm(model)).spots(it) }
             .sortedBy { d(it) }.firstOrNull { Deployment.pointOk(g, model, it) }
         if (p == null || p == spot) return DragSnap(to, spot.x / 100f, spot.y / 100f, 0f, 0f, r)
@@ -1161,12 +1163,12 @@ class InteractiveSession(
             val cells = rangeCells(g, m, mode, moves, retreats)
             return if (mode == tc.engine.sim.MoveMode.RETREAT) g.reachField(m, m.at, budget, mode, cells) else cache.getOrPut(Triple(budget, cells, bound && mode == tc.engine.sim.MoveMode.DASH)) { g.reachField(m, m.at, budget, mode, cells) }
         }
-        val move = if (moves.isEmpty()) emptyList() else f(mb, tc.engine.sim.MoveMode.MOVE).outline()
+        val move = if (moves.isEmpty()) emptyList() else f(mb, tc.engine.sim.MoveMode.MOVE).outlines()
         val dashField = if (dashes.isEmpty()) null else f(db, tc.engine.sim.MoveMode.DASH)
         val retreatBudget = maxOf(hundredths(g.moveAllowance(m, g.act.standingUp)), db)
         return ReachView(
-            move = move, dash = if (dashField == null || bound) emptyList() else dashField.outline(),
-            retreat = if (retreats.isEmpty()) emptyList() else f(retreatBudget, tc.engine.sim.MoveMode.RETREAT).outline(),
+            move = move, dash = if (dashField == null || bound) emptyList() else dashField.outlines(),
+            retreat = if (retreats.isEmpty()) emptyList() else f(retreatBudget, tc.engine.sim.MoveMode.RETREAT).outlines(),
             moveBudget = mb, dashBudget = db, moveBlocked = blocked, dashBlocked = dashBlocked,
             dashPoints = if (bound && dashField != null) dashField.points().keys.sortedWith(compareBy({ it.y }, { it.x })) else emptyList()).also { v ->
             v.fields = buildMap {
@@ -1240,7 +1242,7 @@ class InteractiveSession(
         if (pv.action == null || pv.left <= 0 || !pv.chain) return emptyList()
         val g = state; val m = g.active ?: return emptyList()
         val mode = if (dash) tc.engine.sim.MoveMode.DASH else tc.engine.sim.MoveMode.MOVE
-        return field(g, m, pv.points.last(), pv.left, mode, null).outline()
+        return field(g, m, pv.points.last(), pv.left, mode, null).outlines()
     }
 
     /** The Risky Success Rolls a Move, Dash or Retreat to `to` would need, with their chances. Only valid while a PickAction prompt is open. */
@@ -1516,7 +1518,7 @@ class InteractiveSession(
         }
         val charge = if (engaged) emptySet() else enemies.filter { g.sees(m, it) && g.within(m, it, 12) && g.chargePlan(m, it) != null }.map { it.id }.toSet()
         val melee = if (engaged) enemies.filter { g.near(it, m) }.map { it.id }.toSet() else emptySet()
-        val reach = if (moves.isEmpty()) emptyList() else g.reachField(m, m.at, hundredths(allowance), tc.engine.sim.MoveMode.MOVE, if (m.lured != null) moves else null).outline()
+        val reach = if (moves.isEmpty()) emptyList() else g.reachField(m, m.at, hundredths(allowance), tc.engine.sim.MoveMode.MOVE, if (m.lured != null) moves else null).outlines()
         return Preview(m.id, moves, dash, shoot, charge, melee, engaged, reach)
     }
 
@@ -1528,7 +1530,7 @@ class InteractiveSession(
         fun model(id: Int) = state.models.firstOrNull { it.id == id }
         when (q) {
             is Query.DragTo -> Reply.Snap(dragTo(q.x, q.y, cells(q.retreat, q.dash), q.retreat, q.dash, q.fine))
-            is Query.DeploySnap -> Reply.Snap(model(q.model)?.let { deploySnap(it, q.x, q.y) })
+            is Query.DeploySnap -> Reply.Snap(model(q.model)?.let { deploySnap(it, q.x, q.y, q.up) })
             is Query.BatterySnap -> Reply.Snap(batterySnap(q.x, q.y))
             is Query.Route -> routeFor(q.to, q.retreat, q.dash).let { r ->
                 Reply.Route(r?.first, r?.second ?: 0, if (r == null) emptyList() else routeTests(q.to, q.retreat, q.dash), if (r == null) emptyList() else routeNotes(q.to, q.retreat, q.dash))

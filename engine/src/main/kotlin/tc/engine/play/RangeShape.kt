@@ -12,6 +12,9 @@ object RangeShape {
     /** The height of the rows the fill is cut into, in inches: their ends step by less than the border is wide. */
     const val ROW = 0.125
 
+    /** MOVE-17: the loops of `loops` that lie on level `up`: a range on a table with decks has shapes of its own on each level ([Pt.up]). */
+    fun on(loops: List<List<Pt>>, up: Int): List<List<Pt>> = loops.filter { l -> (l.firstOrNull()?.up ?: 0) == up }
+
     /** Whether the point (x, y), inches, lies inside the loops. */
     fun contains(loops: List<List<Pt>>, x: Double, y: Double): Boolean = crossings(loops, y).count { it > x } % 2 == 1
 
@@ -27,6 +30,10 @@ object RangeShape {
 
     /** The inside as level rectangles, five numbers each: x0, z0, x1, z1, y. */
     fun fill(loops: List<List<Pt>>, top: (Pos) -> Double): DoubleArray {
+        if (loops.any { it.firstOrNull()?.up == 1 }) return fillOn(on(loops, 0), 0, top) + fillOn(on(loops, 1), 1, top)
+        return fillOn(loops, 0, top)
+    }
+    private fun fillOn(loops: List<List<Pt>>, up: Int, top: (Pos) -> Double): DoubleArray {
         val ys = loops.flatten().map { it.y }
         val out = Doubles()
         if (ys.isEmpty()) return out.get()
@@ -37,8 +44,8 @@ object RangeShape {
             for (k in 0 until cs.size - 1 step 2) {
                 var x = cs[k]; val end = cs[k + 1]
                 while (x < end - 1e-9) {
-                    val h = top(Pos(floor(x + 1e-9).toInt(), cz)); var to = floor(x + 1e-9) + 1
-                    while (to < end && top(Pos(to.toInt(), cz)) == h) to += 1.0
+                    val h = top(Pos(floor(x + 1e-9).toInt(), cz, up)); var to = floor(x + 1e-9) + 1
+                    while (to < end && top(Pos(to.toInt(), cz, up)) == h) to += 1.0
                     val x1 = minOf(to, end)
                     out.add(x, z0, x1, z0 + ROW, h); x = x1
                 }
@@ -61,7 +68,7 @@ object RangeShape {
                 if (dashed && at >= DASH_ON) continue
                 val ax = a.x / 100.0; val az = a.y / 100.0; val bx = b.x / 100.0; val bz = b.y / 100.0
                 val nx = -(bz - az) / len * width / 2; val nz = (bx - ax) / len * width / 2
-                val y = top(Pos(floor((ax + bx) / 2).toInt(), floor((az + bz) / 2).toInt()))
+                val y = top(Pos(floor((ax + bx) / 2).toInt(), floor((az + bz) / 2).toInt(), a.up))
                 out.add(ax + nx, az + nz, bx + nx, bz + nz, bx - nx, bz - nz, ax - nx, az - nz, y)
             }
         }
@@ -75,9 +82,9 @@ object RangeShape {
      * own cell included), in hundredths; a cell that touches the range only at a corner or not at all is marked at its centre.
      */
     fun climbMarks(blocked: Set<Pos>, from: Set<Pos>): List<Pt> = blocked.map { p ->
-        val n = listOf(Pos(p.x - 1, p.y), Pos(p.x + 1, p.y), Pos(p.x, p.y - 1), Pos(p.x, p.y + 1)).firstOrNull { it in from }
+        val n = listOf(Pos(p.x - 1, p.y), Pos(p.x + 1, p.y), Pos(p.x, p.y - 1), Pos(p.x, p.y + 1)).firstOrNull { it in from || it.copy(up = 1) in from }
         val c = Pt.centreOf(p)
-        if (n == null) c else Pt(c.x + (n.x - p.x) * 50, c.y + (n.y - p.y) * 50)
+        if (n == null) c else Pt(c.x + (n.x - p.x) * 50, c.y + (n.y - p.y) * 50, p.up)
     }
 
     private class Doubles {

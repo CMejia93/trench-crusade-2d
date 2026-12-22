@@ -96,7 +96,13 @@ data class TableCamera(
      * The table point under a finger, in inches (x across, then z down the table as [Pos.y]): where the ray from the eye first passes below the solid
      * top of a cell, settled onto that top. Used to drag a ghost base in the 3D view. Null when the ray misses the table.
      */
-    fun pickPoint(sx: Double, sy: Double, w: Double, h: Double, board: Board): Pair<Double, Double>? {
+    fun pickPoint(sx: Double, sy: Double, w: Double, h: Double, board: Board): Pair<Double, Double>? = pickSpot(sx, sy, w, h, board, decks = false)?.let { it.x to it.z }
+
+    /** MOVE-17: a point on the table under a finger, and the level it lies on. */
+    class Spot(val x: Double, val z: Double, val up: Int) { val cell: Pos get() = Pos(floor(x).toInt(), floor(z).toInt(), up) }
+
+    /** [pickPoint] with its level: with `decks` (they are showing) a deck stops the ray, on its top; a ray that comes in under one goes on to the ground. */
+    fun pickSpot(sx: Double, sy: Double, w: Double, h: Double, board: Board, decks: Boolean = true): Spot? {
         val o = eye; val d = ray(sx, sy, w, h)
         if (d.y >= 0) return null
         val step = 0.05
@@ -107,7 +113,10 @@ data class TableCamera(
             val c = Pos(floor(p.x).toInt(), floor(p.z).toInt())
             if (c.x in 0 until boardW && c.y in 0 until boardH) {
                 val top = TableMeshes.solidTop(board, c)
-                if (p.y <= top) { val k = (o.y - top) / -d.y; val q = o + d * k; return q.x.coerceIn(c.x.toDouble(), c.x + 0.999) to q.z.coerceIn(c.y.toDouble(), c.y + 0.999) }
+                fun on(y: Double, up: Int): Spot { val k = (o.y - y) / -d.y; val q = o + d * k; return Spot(q.x.coerceIn(c.x.toDouble(), c.x + 0.999), q.z.coerceIn(c.y.toDouble(), c.y + 0.999), up) }
+                val deck = if (decks) board.deckOver(c) else null
+                if (deck != null && p.y <= deck.h + deck.ob && p.y > deck.h - tc.engine.sim.Deck.THICKNESS - step) return on((deck.h + deck.ob).toDouble(), 1)
+                if (p.y <= top) return on(top, 0)
             }
             t += step
         }

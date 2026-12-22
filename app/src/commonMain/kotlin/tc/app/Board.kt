@@ -345,21 +345,21 @@ internal val REGIONS = setOf(Overlay.MOVE, Overlay.DASH, Overlay.RETREAT, Overla
 /** The sides of cell `p` on the border of its region (1 north, 2 south, 4 west, 8 east): where the neighbour is not part of the same overlay. */
 internal fun regionEdges(overlays: Map<Pos, Overlay>, p: Pos, o: Overlay): Int {
     var e = 0
-    if (overlays[Pos(p.x, p.y - 1)] != o) e = e or 1
-    if (overlays[Pos(p.x, p.y + 1)] != o) e = e or 2
-    if (overlays[Pos(p.x - 1, p.y)] != o) e = e or 4
-    if (overlays[Pos(p.x + 1, p.y)] != o) e = e or 8
+    if (overlays[p.step(0, -1)] != o) e = e or 1
+    if (overlays[p.step(0, 1)] != o) e = e or 2
+    if (overlays[p.step(-1, 0)] != o) e = e or 4
+    if (overlays[p.step(1, 0)] != o) e = e or 8
     return e
 }
 
 private fun regionColor(o: Overlay): Color = when (o) { Overlay.MOVE -> P.blue; Overlay.DEPLOY -> P.moss; Overlay.SPELL_MOVE -> P.grape; else -> P.amber }
 
-private fun DrawScope.regionFill(o: Overlay, x: Float, y: Float, s: Float) {
+internal fun DrawScope.regionFill(o: Overlay, x: Float, y: Float, s: Float) {
     drawRect(regionColor(o).copy(alpha = if (o == Overlay.DASH) 0.2f else 0.28f), Offset(x, y), Size(s, s))
 }
 
 /** The border sides `edges` of one region cell: solid for Move, Retreat and Deploy, dashed for Dash. */
-private fun DrawScope.regionBorder(o: Overlay, edges: Int, x: Float, y: Float, s: Float) {
+internal fun DrawScope.regionBorder(o: Overlay, edges: Int, x: Float, y: Float, s: Float) {
     if (edges == 0) return
     val col = regionColor(o).copy(alpha = 0.9f); val w = maxOf(2f, s * 0.08f); val h = w / 2
     val dash = if (o == Overlay.DASH) PathEffect.dashPathEffect(floatArrayOf(s * 0.22f, s * 0.12f)) else null
@@ -369,7 +369,7 @@ private fun DrawScope.regionBorder(o: Overlay, edges: Int, x: Float, y: Float, s
     if (edges and 8 != 0) drawLine(col, Offset(x + s - h, y), Offset(x + s - h, y + s), w, pathEffect = dash)
 }
 
-private fun DrawScope.overlayCell(o: Overlay, x: Float, y: Float, s: Float) {
+internal fun DrawScope.overlayCell(o: Overlay, x: Float, y: Float, s: Float) {
     when (o) {
         Overlay.MOVE -> {
             drawRect(P.blue.copy(alpha = 0.30f), Offset(x, y), Size(s, s))
@@ -470,6 +470,8 @@ private data class CellWindow(val x0: Int, val x1: Int, val y0: Int, val y1: Int
 private data class TerrainKey(
     val board: Board, val overlays: Map<Pos, Overlay>, val props: Boolean, val icons: Boolean,
     val objectives: List<Pos>, val owners: List<Int>, val altars: List<tc.engine.play.AltarView>, val batteries: List<tc.engine.play.BatteryView>,
+    /** MOVE-17: the level showing. */
+    val level: Int,
 )
 
 /** The latest terrain picture and what it shows; observable, so the map is redrawn when a new picture is ready. */
@@ -484,7 +486,7 @@ private class TerrainCache {
 }
 
 /** Paints the whole terrain into a bitmap, `cell` pixels to a cell. Runs off the UI thread: it reads only immutable data and has its own Paint. */
-private fun renderTerrain(board: Board, view: ViewState, overlays: Map<Pos, Overlay>, cell: Float, px: Float, props: Boolean, density: androidx.compose.ui.unit.Density): androidx.compose.ui.graphics.ImageBitmap {
+private fun renderTerrain(board: Board, view: ViewState, overlays: Map<Pos, Overlay>, cell: Float, px: Float, props: Boolean, density: androidx.compose.ui.unit.Density, level: Int): androidx.compose.ui.graphics.ImageBitmap {
     val w = kotlin.math.ceil((board.width * cell).toDouble()).toInt().coerceAtLeast(1)
     val h = kotlin.math.ceil((board.height * cell).toDouble()).toInt().coerceAtLeast(1)
     val bmp = androidx.compose.ui.graphics.ImageBitmap(w, h)
@@ -493,7 +495,7 @@ private fun renderTerrain(board: Board, view: ViewState, overlays: Map<Pos, Over
     val paint = TextPen()
     androidx.compose.ui.graphics.drawscope.CanvasDrawScope().draw(
         density, androidx.compose.ui.unit.LayoutDirection.Ltr, androidx.compose.ui.graphics.Canvas(bmp), Size(w.toFloat(), h.toFloat()),
-    ) { drawBase(board, view, overlays, cell, paint, px, props) }
+    ) { drawBase(board, view, overlays, cell, paint, px, props, level = level) }
     return bmp
 }
 
@@ -503,7 +505,7 @@ private fun renderTerrain(board: Board, view: ViewState, overlays: Map<Pos, Over
  */
 private fun DrawScope.drawBase(
     board: Board, view: ViewState, overlays: Map<Pos, Overlay>, c: Float, paint: TextPen, px: Float = c, props: Boolean = true,
-    xs: IntRange = 0 until board.width, ys: IntRange = 0 until board.height,
+    xs: IntRange = 0 until board.width, ys: IntRange = 0 until board.height, level: Int = 1,
 ) {
     val icons = px >= ICON_PX
     for (y in ys) for (x in xs) {
@@ -542,11 +544,13 @@ private fun DrawScope.drawBase(
             else if (d <= -2) { drawLine(edge, Offset(x * c, (y + 1) * c + ew / 2), Offset((x + 1) * c, (y + 1) * c + ew / 2), ew); drawLine(shade, Offset(x * c, (y + 1) * c - ew / 2), Offset((x + 1) * c, (y + 1) * c - ew / 2), ew) }
         }
     }
+    if (board.decks.isNotEmpty()) drawDecks(board, overlays, c, paint, icons, props, level, xs, ys)   // MOVE-17
     // MOVE-5: ladders and rugged faces, drawn as rungs across the sheer edge (climbed with no Risky roll)
     if (props) for (q in board.ladders) {
         if (q.x !in xs || q.y !in ys) continue
         val hq = board.heightAt(q)
         for ((dx, dy) in listOf(-1 to 0, 1 to 0, 0 to -1, 0 to 1)) {
+            if (q.up != 0 && board.decks[q.step(dx, dy)] != null) continue   // MOVE-17: along the deck, not down from it
             val n = Pos(q.x + dx, q.y + dy)
             val hn = if (board.inBounds(n)) board.heightAt(n) else 0
             if (hq - hn <= 1) continue
@@ -621,6 +625,8 @@ private fun DrawScope.drawTokens(
     filled: Set<Int> = emptySet(),
     /** APP-61: the ring or the dust the shot playing leaves where it comes down. */
     landing: tc.engine.play.Projectiles.Landing? = null,
+    /** MOVE-17: the models on the decks while the ground shows: only [otherLevelMark] draws them. */
+    faint: Set<Int> = emptySet(),
 ) {
     val anim = if (fx != null && t < 1f) fx.motion else null
     val heads = HashMap<Int, Offset>()   // APP-43: the point above each drawn token, where its icons and pops go
@@ -651,7 +657,7 @@ private fun DrawScope.drawTokens(
         val fc = fxCentre(m0, view, anim, t)
         val fxx = fc.x; val fyy = fc.y
         if (anim is Motion.Strike && m0.id == anim.target) m = m0.copy(status = tc.engine.play.FxPose.shownStatus(m0, anim, t))
-        if (m.pos.x < 0 || !m.alive) continue
+        if (m.pos.x < 0 || !m.alive || m.id in faint) continue
         val cx = fxx * c; val cy = fyy * c
         // the token is drawn at the size of the model's base (25mm is the one-cell token)
         val r = c * 0.38f * (m.baseMm.coerceAtLeast(25) / 25f)
@@ -885,7 +891,10 @@ internal fun BoardPane(
     marks: Set<Int> = emptySet(),
     /** APP-119: the mouse rests over a cell (and maybe a model), as [onTap] would get them; all null when it leaves the table. */
     onHover: (Pos?, Int?, Offset) -> Unit = { _, _, _ -> },
+    /** MOVE-17: the level showing on a table with decks: 1 the decks, 0 the ground under them. A tap means that level. */
+    level: Int = 1,
 ) {
+    val latestLevel by rememberUpdatedState(level)
     val progress = remember { Animatable(1f) }
     // APP-42: where the shot playing ends when not on its target (a miss at a wall, a scattered BLAST on its landing cell), as on the 3D table
     val shotEnd = remember(fx?.id) {
@@ -1048,12 +1057,12 @@ internal fun BoardPane(
                 }
             }
         }
-        val terrainKey = TerrainKey(board, overlays, props, iconsOn, view.objectives, view.objectiveOwners, view.altars, view.batteries)
+        val terrainKey = TerrainKey(board, overlays, props, iconsOn, view.objectives, view.objectiveOwners, view.altars, view.batteries, level)
         val cache = remember { TerrainCache() }
         LaunchedEffect(terrainKey, rasterK, base) {
             if (cache.key == terrainKey && cache.cell == base * rasterK) return@LaunchedEffect
             val cell = base * rasterK
-            val bmp = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { renderTerrain(board, view, overlays, cell, if (terrainKey.icons) ICON_PX else 0f, props, density) }
+            val bmp = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { renderTerrain(board, view, overlays, cell, if (terrainKey.icons) ICON_PX else 0f, props, density, level) }
             cache.set(terrainKey, cell, bmp)
         }
         // APP-50: while an action plays or you aim, the terrain's pictures (crates, barrels, rubble), heights and ground tints fade to 35% so the
@@ -1070,7 +1079,7 @@ internal fun BoardPane(
         LaunchedEffect(plainKey, rasterK, base, wantPlain) {
             if (!wantPlain || (plain.key == plainKey && plain.cell == base * rasterK)) return@LaunchedEffect
             val cell = base * rasterK
-            val bmp = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { renderTerrain(board, view, overlays, cell, 0f, false, density) }
+            val bmp = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { renderTerrain(board, view, overlays, cell, 0f, false, density, level) }
             plain.set(plainKey, cell, bmp)
         }
         // the cover marks of models the action or the aim is not about are hidden meanwhile
@@ -1099,16 +1108,19 @@ internal fun BoardPane(
                 // zoomed in, or the picture of what is now shown is still being painted: draw the tiles directly (for the first frames only, when zoomed out)
                 val xs = w?.xs ?: (0 until board.width); val ys = w?.ys ?: (0 until board.height)
                 if (fading) {
-                    drawBase(board, view, overlays, base, paint, 0f, false, xs, ys)
+                    drawBase(board, view, overlays, base, paint, 0f, false, xs, ys, level)
                     val r = androidx.compose.ui.geometry.Rect(xs.first * base, ys.first * base, (xs.last + 1) * base, (ys.last + 1) * base)
                     drawIntoCanvas { it.saveLayer(r, androidx.compose.ui.graphics.Paint().apply { alpha = a }) }
-                    drawBase(board, view, overlays, base, paint, if (iconsOn) ICON_PX else 0f, props, xs, ys)
+                    drawBase(board, view, overlays, base, paint, if (iconsOn) ICON_PX else 0f, props, xs, ys, level)
                     drawIntoCanvas { it.restore() }
-                } else drawBase(board, view, overlays, base, paint, if (iconsOn) ICON_PX else 0f, props, xs, ys)
+                } else drawBase(board, view, overlays, base, paint, if (iconsOn) ICON_PX else 0f, props, xs, ys, level)
             }
         }
         // MOVE-14: the range and the ring round the last ghost as shapes in map pixels, made again only when they change
-        val rangeShapes = remember(range, base) { range?.areas?.map { it to rangePath(it.loops, base) }.orEmpty() }
+        val rangeShapes = remember(range, base) { range?.areas?.map { it to rangePath(tc.engine.play.RangeShape.on(it.loops, 0), base) }.orEmpty() }
+        // MOVE-17: the parts of the range on the decks, and the decks themselves
+        val deckRanges = remember(range, base) { range?.areas?.map { a -> tc.engine.play.RangeShape.on(a.loops, 1).takeIf { it.isNotEmpty() }?.let { rangePath(it, base) } }.orEmpty() }
+        val decks = remember(board, base) { if (board.decks.isEmpty()) null else deckShape(board, base) }
         val ringShape = remember(path?.path?.ring, base) { path?.path?.ring?.takeIf { it.isNotEmpty() }?.let { rangePath(it, base) } }
         // Tokens, the route and the effects on top; this layer takes the touches.
         // APP-119: what the pointer last rested on, so a hover is told only when it changes
@@ -1132,10 +1144,8 @@ internal fun BoardPane(
                         val hit = o?.let { p ->
                             val cp = base * zoom.value
                             val wx = (p.x - (vw / 2 - center.value.x * cp)) / cp; val wy = (p.y - (vh / 2 - center.value.y * cp)) / cp
-                            val on = latestView.models.filter { it.alive && it.pos.x >= 0 }
-                                .filter { m -> (m.atX - wx) * (m.atX - wx) + (m.atY - wy) * (m.atY - wy) <= (m.baseMm / 50.8f) * (m.baseMm / 50.8f) }
-                                .minByOrNull { m -> (m.atX - wx) * (m.atX - wx) + (m.atY - wy) * (m.atY - wy) }
-                            val cell = on?.pos ?: Pos(JMath.floor(wx.toDouble()).toInt(), JMath.floor(wy.toDouble()).toInt())
+                            val on = modelUnder(board, latestView.models, wx, wy, latestLevel)
+                            val cell = on?.pos ?: shownCell(board, wx, wy, latestLevel)
                             if (board.inBounds(cell)) Triple(cell, on?.id, Offset(wx, wy)) else null
                         }
                         val now = hit?.let { it.first to it.second }
@@ -1147,10 +1157,8 @@ internal fun BoardPane(
                     fun pick(o: Offset): Triple<Pos, Int?, Offset> {
                         val cp = base * zoom.value
                         val wx = (o.x - (vw / 2 - center.value.x * cp)) / cp; val wy = (o.y - (vh / 2 - center.value.y * cp)) / cp
-                        val onBase = latestView.models.filter { it.alive && it.pos.x >= 0 }
-                            .filter { m -> (m.atX - wx) * (m.atX - wx) + (m.atY - wy) * (m.atY - wy) <= (m.baseMm / 50.8f) * (m.baseMm / 50.8f) }
-                            .minByOrNull { m -> (m.atX - wx) * (m.atX - wx) + (m.atY - wy) * (m.atY - wy) }
-                        return Triple(onBase?.pos ?: Pos(JMath.floor(wx.toDouble()).toInt(), JMath.floor(wy.toDouble()).toInt()), onBase?.id, Offset(wx, wy))
+                        val onBase = modelUnder(board, latestView.models, wx, wy, latestLevel)
+                        return Triple(onBase?.pos ?: shownCell(board, wx, wy, latestLevel), onBase?.id, Offset(wx, wy))
                     }
                     detectTapGestures(
                         onLongPress = { o -> val (p, id) = pick(o); if (board.inBounds(p)) latestLong(p, id) },
@@ -1177,12 +1185,13 @@ internal fun BoardPane(
             val tx = size.width / 2 - ctr.x * base * z; val ty = size.height / 2 - ctr.y * base * z
             withTransform({ translate(tx, ty); scale(z, z, Offset.Zero) }) {
                 val still = fx == null || progress.value >= 1f
-                for ((a, shape) in rangeShapes) drawRange(a, shape, base)
+                for ((i, s) in rangeShapes.withIndex()) { val (a, shape) = s; if (decks == null) drawRange(a, shape, base) else drawRangeOnLevels(a, shape, deckRanges.getOrNull(i), decks, level, base) }
                 if (still && auras.isNotEmpty()) drawAuraRings(auras, base)   // APP-169: hidden while an action plays, as the cover marks are
                 range?.let { drawRangeMarks(it, base) }
                 range?.aim?.let { drawAimLine(it, base) }
                 if (area != null && still) { drawMissRing(area, base); drawAreaGround(area, base) }
-                drawTokens(view, base, paint, pulseState.value, attackable, armedTarget, fx, tc.engine.play.FxTiming.actionT(progress.value, fx?.startAt ?: 0f), previewId, coverShown, pops, popNow, shotEnd, filled = filled, landing = landing)
+                drawTokens(view, base, paint, pulseState.value, attackable, armedTarget, fx, tc.engine.play.FxTiming.actionT(progress.value, fx?.startAt ?: 0f), previewId, coverShown, pops, popNow, shotEnd, filled = filled, landing = landing, faint = if (decks == null || !still || level == 1) emptySet() else view.models.filter { it.pos.up == 1 && it.id != view.activeId }.mapTo(HashSet()) { it.id })
+                if (decks != null && still) for (m in view.models) if (m.alive && otherLevel(board, m, level)) otherLevelMark(m, base)   // MOVE-17
                 if (area != null && still) drawAreaMarks(area, view, base)
                 if (route != null && still) drawRoute(route, base, paint)
                 path?.let { drawGhostPath(it, ringShape, base, paint) }
