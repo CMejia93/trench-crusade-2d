@@ -154,7 +154,10 @@ class SelectionTest {
 
     @Test fun theAltarIsPlacedOnlyWithTheTick() {
         val s = start(true, Warband("You", listOf("yoke-fiend+altar-of-torment", "wretched", "wretched"))) { s ->
-            s.deployRest()
+            // asked right after its carrier is placed by hand
+            val d = s.prompt as Prompt.Deploy
+            val carrier = d.remaining.first { it.def.key.startsWith("yoke-fiend") }
+            s.deploy(carrier, d.zones.getValue(carrier.id).first())
             until("the Altar's place") { s.prompt is Prompt.DeployAltar }
         }
         val p = s.prompt
