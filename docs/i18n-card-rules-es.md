@@ -10,6 +10,8 @@ Choices follow `docs/i18n-names-es.md`: proper and foreign names stay, CAPS keyw
 
 Added by SIM-25 G3 (2026-12-20), **not yet seen by Christian**: Firing a Gun Battery = "Disparar una batería"; Reposition! = "¡Reposicionar!" (both grand-cannon).
 
+Added by APP-158 (2026-12-22), **not yet seen by Christian**: Fell Arrows = "Flechas funestas" (both Bows of Lethe; it replaces Special Ammunition, and is the word the approved weapon names already use) and Torture ACTION = "Torturar (ACTION)" (torture-instrument). Removed: Keywords (check the PDF).
+
 ## Rule headings
 
 | English | Español | items |
@@ -64,6 +66,7 @@ Added by SIM-25 G3 (2026-12-20), **not yet seen by Christian**: Firing a Gun Bat
 | Evil Power | Poder maligno | blasphemous-staff |
 | Famous Deeds | Hazañas famosas | knighthood |
 | Fanfare | Fanfarria | musical-instrument |
+| Fell Arrows | Flechas funestas | bow-of-lethe-poison, bow-of-lethe-bolt |
 | Fiery Exodus | Éxodo ardiente | hellbound-soul-contract |
 | Flame Repellent | Repelente de llamas | fire-shield |
 | Focused Fire | Fuego concentrado | automatic-rifle |
@@ -99,7 +102,6 @@ Added by SIM-25 G3 (2026-12-20), **not yet seen by Christian**: Firing a Gun Bat
 | Inspiring Relic | Reliquia inspiradora | supreme-pontiffs-crucifix |
 | Inured to Pain | Insensible al dolor | martyrdom-pills |
 | Irresistible Delights | Delicias irresistibles | lanx-ciborum-exquisitorum |
-| Keywords (check the PDF) | Palabras clave (comprobar en el PDF) | gas-bombs |
 | Kill Your Darlings | Sacrifica lo que más quieres | stolen-sentimentality |
 | Kneel Before Me | Arrodillaos ante mí | standard-of-mammon |
 | Last Act | Último acto | minenhelm |
@@ -157,7 +159,6 @@ Added by SIM-25 G3 (2026-12-20), **not yet seen by Christian**: Firing a Gun Bat
 | Sinister Whispers | Susurros siniestros | urn-of-bitter-ashes |
 | Slashing Attack | Ataque de tajo | assassins-dagger |
 | Speak a Blessing ACTION | Pronunciar una bendición (ACTION) | book-of-battle-prayers |
-| Special Ammunition | Munición especial | bow-of-lethe-poison, bow-of-lethe-bolt |
 | Spirit of the Beast | Espíritu de la bestia | bestial-skin-cloak |
 | Standfast | Mantener la posición | machine-armour, tank-palanquin |
 | Steadfast | Firme | ducal-winged-armour |
@@ -171,6 +172,7 @@ Added by SIM-25 G3 (2026-12-20), **not yet seen by Christian**: Firing a Gun Bat
 | Tempt Fate ACTION | Tentar al destino (ACTION) | astragaloi |
 | Terrifying Hallucinations | Alucinaciones aterradoras | parasite-grenades |
 | Token of Honour | Muestra de honor | anfarro |
+| Torture ACTION | Torturar (ACTION) | torture-instrument |
 | Treat ACTION | Tratar (ACTION) | medi-kit |
 | Trench Companion (1.1) | Trench Companion (1.1) | trench-companion |
 | Trigger ACTION | Detonar mina (ACTION) | sarcophagus-mine |

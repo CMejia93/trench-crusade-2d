@@ -222,6 +222,10 @@
     {
      "name": "Agonising Injuries",
      "text": "When you make an Injury Roll for an attack made with a Torture Instrument, roll 1D6 instead of 2D6, but then double the number of BLOOD MARKERS that are caused by the roll (if there are any). Any +INJURY DICE or -INJURY DICE that applied to the Injury Roll will apply normally, except that you pick the single highest or lowest dice in the roll instead of the 2 highest or lowest. Note that when you make a Bloodbath Roll for an attack made with a Torture Instrument, you only roll 2D6 instead of 3D6, but you can then double the number of BLOOD MARKERS that are caused by the roll."
+    },
+    {
+     "name": "Torture ACTION",
+     "text": "Instead of a Fight ACTION, the model can make a Melee Attack with the Torture Instrument against a friendly model within 1\" that does not have the DEMONIC Keyword. On a Success or a Critical Success, place 1 SIN MARKER next to the model taking the ACTION, and the target is taken Down with no Injury Roll."
     }
    ]
   },
@@ -232,7 +236,7 @@
    "lore": "This bow is grown by the Hunters of the Left-Hand Path out of their own flesh. It can be tipped with deadly poison made from the blood of the nameless beasts that the Hunters stalk in the wastelands of Hell, or it can shoot one of the iron bolts of Pandemonium, that weigh nine tonnes on Earth.",
    "rules": [
     {
-     "name": "Special Ammunition",
+     "name": "Fell Arrows",
      "text": "Before making an Injury Roll for an attack made with a Bow of Lethe, you must choose if the roll will have the +2 INJURY DICE Keyword or the IGNORE ARMOUR Keyword."
     }
    ]
@@ -244,7 +248,7 @@
    "lore": "This bow is grown by the Hunters of the Left-Hand Path out of their own flesh. It can be tipped with deadly poison made from the blood of the nameless beasts that the Hunters stalk in the wastelands of Hell, or it can shoot one of the iron bolts of Pandemonium, that weigh nine tonnes on Earth.",
    "rules": [
     {
-     "name": "Special Ammunition",
+     "name": "Fell Arrows",
      "text": "Before making an Injury Roll for an attack made with a Bow of Lethe, you must choose if the roll will have the +2 INJURY DICE Keyword or the IGNORE ARMOUR Keyword."
     }
    ]
@@ -951,7 +955,7 @@
    "rules": [
     {
      "name": "Hidden Explosives",
-     "text": "At the start of the game, after Deployment, you can say that a model that has Explosive Charges is going to plant them on the battlefield. If you do so, secretly write down their location on a piece of paper. The Explosive Charges must be planted on a terrain piece that measures up to 8\" by 8\", is not fully or partially within the enemy deployment zone or within 1\" of a model, and which is not a scenario objective that is worth any Victory Points."
+     "text": "At the start of the game, after Deployment, you can say that a model that has Explosive Charges is going to use them and plant them on the battlefield. If you do so, secretly write down their location on a piece of paper. The Explosive Charges must be planted on a terrain piece that measures up to 8\" by 8\", is not fully or partially within the enemy deployment zone or within 1\" of a model, and can be removed from the battlefield."
     },
     {
      "name": "Detonating the Explosives",
@@ -2470,10 +2474,6 @@
     {
      "name": "Choking Gas",
      "text": "If a model hit by a Gas Bomb is not taken Out of Action, it staggers D3\" in a straight line, even if Down: away from the Artillery Witch (the target) or from the target point (models in the BLAST). It cannot Climb as part of this move."
-    },
-    {
-     "name": "Keywords (check the PDF)",
-     "text": "The Markdown copy cuts the Keywords after IGNORE ELEVATED; RELOAD, SCATTER and IGNORE LONG RANGE are taken from the Infernal Bomb."
     }
    ]
   },
