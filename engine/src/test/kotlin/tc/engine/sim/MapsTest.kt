@@ -25,6 +25,18 @@ class MapsTest {
         }
     }
 
+    // SCENARIOS-13: the footprint score counts the terrain set on the table, not the zone trenches every book table has
+    @Test fun footprintLeavesOutTheZoneTrenches() {
+        for (l in Maps.all.filter { l -> Maps.board(l).layoutView().features.any { Maps.isZoneTrench(it) } }) {
+            val b = Maps.board(l).layoutView()
+            val set = b.features.filterNot { Maps.isZoneTrench(it) }
+            val cells = set.filter { it.kind != FeatureKind.SMOKE }.flatMap { it.cells }.toSet().size
+            val m = MapValidator.validate(l).metrics
+            assertEquals(cells * 100.0 / (b.width * b.height), m.footprintPct, 1e-9, l.id)
+            assertEquals(set.map { it.kind.name }.toSet(), m.footprintByKind.keys, l.id)
+        }
+    }
+
     // SCENARIOS-5, Rulebook p.79, p.93, p.96, p.98: a 36" square with a 6" zone along each side edge and 24" between them
     @Test fun everyMapIsTheBooks36InchSquareWith24InchesBetweenTheZones() {
         for (l in Maps.all) {

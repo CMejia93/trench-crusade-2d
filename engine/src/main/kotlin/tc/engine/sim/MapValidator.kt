@@ -262,8 +262,10 @@ object MapValidator {
 
         // ---- metrics
         val total = (b.width * b.height).toDouble()
-        val featureCells = b.features.filter { it.kind != FeatureKind.SMOKE }.flatMap { it.cells }.toSet()
-        val byKind = b.features.groupBy { it.kind.name }.mapValues { (_, fs) -> fs.flatMap { it.cells }.toSet().size }
+        // SCENARIOS-13: the zone trenches are every book table's set-up ground, not terrain the footprint target counts
+        val counted = b.features.filterNot { Maps.isZoneTrench(it) }
+        val featureCells = counted.filter { it.kind != FeatureKind.SMOKE }.flatMap { it.cells }.toSet()
+        val byKind = counted.groupBy { it.kind.name }.mapValues { (_, fs) -> fs.flatMap { it.cells }.toSet().size }
         val bands = HashMap<String, Int>()
         for (p in all) { val g = b.groundAt(p); if (g >= 3) { val k = if (g < 6) "3-5" else if (g < 9) "6-8" else "9+"; bands[k] = (bands[k] ?: 0) + 1 } }
         val below = all.count { b.groundAt(it) < 0 }
