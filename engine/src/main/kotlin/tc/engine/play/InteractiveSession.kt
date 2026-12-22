@@ -389,6 +389,8 @@ import kotlin.concurrent.Volatile
     val action: Action.Cast, val label: String, val cost: Int, val test: TestView? = null,
     val stats: OddsView? = null, val area: AreaView? = null, val explain: List<tc.engine.rules.Explanation> = emptyList(), val notSimulated: String? = null,
     val cells: List<Pos> = emptyList(),
+    /** APP-174: the range in inches of the ranged attack the caster itself makes with it (the ring of the Eye view); null for any other cast. */
+    val range: Int? = null,
 )
 
 /** One animation the UI should play. `ms` is how long the game thread waits for it; `text` is a caption for the opponent's actions. */
@@ -1747,7 +1749,8 @@ class InteractiveSession(
         val pointInferno = infernoPoint(c) != null   // RULES-15: no model target, so no CastAttack; its blast still has the spell's weapon and Sin paid
         val area = g.castArea(m, c)?.let { areaView(g, atk?.attacker ?: m, atk?.weapon ?: if (pointInferno) g.data.weapon(INFERNO_ATTACK) else null, it, atk?.cost ?: if (pointInferno) c.cost else 0, c) }
         area?.let { explain += it.explain }
-        return CastView(c, g.castLabel(c), c.cost, test, stats, area, explain, cells = g.spellMoveCells(m, c))
+        val range = atk?.takeIf { it.attacker === m && it.weapon.kind == tc.engine.data.WeaponKind.RANGED }?.weapon?.range
+        return CastView(c, g.castLabel(c), c.cost, test, stats, area, explain, cells = g.spellMoveCells(m, c), range = range)
     }
 
     private inner class Human(private val side: Int) : Player {
