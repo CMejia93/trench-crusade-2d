@@ -112,6 +112,8 @@ import tc.engine.sim.canStandAt
 import tc.engine.sim.retreatPointOk
 import tc.engine.sim.notSimulatedRolls
 import tc.engine.sim.objectiveController
+import tc.engine.sim.dangerousTo
+import tc.engine.sim.minesOnRoute
 import tc.engine.sim.planHazards
 import tc.engine.sim.routeTests
 import tc.engine.sim.samaelOdds
@@ -1182,16 +1184,19 @@ class InteractiveSession(
         }
     }
 
-    /** The hazards (Risky rolls, falls) along `plan` from where the model stands, as short sentences. */
-    private fun hazardNotes(g: GameState, m: ModelState, plan: tc.engine.sim.GameState.Plan): List<String> = g.planHazards(m, plan).map { (f, t) ->
+    /** The hazards (Risky rolls, falls, mines) along `plan` from where the model stands, as short sentences. `later`: a further leg of a path ([minesOnRoute]). */
+    private fun hazardNotes(g: GameState, m: ModelState, plan: tc.engine.sim.GameState.Plan, later: Boolean = false): List<String> = g.planHazards(m, plan).mapNotNull { (f, t) ->
         when {
             g.climbsOver(f, t, m) -> Tr.t("prompt.climb_over_to_risky", "tX" to t.x, "tY" to t.y)
             cheb(f, t) > 1 -> Tr.t("prompt.jump_the_gap_to_risky", "tX" to t.x, "tY" to t.y)
             g.climbs(f, t, m) -> Tr.t("prompt.climb_up_at_risky_roll", "v" to (g.drop(t, f, m)), "tX" to t.x, "tY" to t.y)
             g.falls(f, t, m) -> Tr.t("prompt.fall_at_injury_roll", "v" to (g.drop(f, t, m)), "tX" to t.x, "tY" to t.y)
-            else -> Tr.t("prompt.wire_at_risky_roll_injury", "tX" to t.x, "tY" to t.y)
+            g.dangerousTo(t, m) -> Tr.t("prompt.wire_at_risky_roll_injury", "tX" to t.x, "tY" to t.y)
+            else -> null   // a mine, below
         }
-    }
+    } + mineNotes(g, m, plan, later)
+    private fun mineNotes(g: GameState, m: ModelState, plan: tc.engine.sim.GameState.Plan, later: Boolean = false): List<String> =
+        g.minesOnRoute(m, plan.cells, later).map { Tr.t("prompt.mine_at_injury_roll", "tX" to it.x, "tY" to it.y) }
 
     /**
      * MOVE-14 M2: measures a path through ghosts for the active model, one Move (or one Dash when `dash`), from where it stands: each requested point
@@ -1224,7 +1229,7 @@ class InteractiveSession(
                     line += g.legLine(m, at, plan).drop(1)
                     if (plan != null) {
                         tests += g.routeTests(m, plan, dash && i == 0, options(acting).blackHeartNext && i == 0).map { (l, c) -> TestView(tc.engine.sim.RollText.title(l), c, g.explainTest(m, l)) }
-                        notes += hazardNotes(g, m, plan)
+                        notes += hazardNotes(g, m, plan, later = i > 0)
                     }
                     left -= cost; from = at
                 }
@@ -1261,15 +1266,7 @@ class InteractiveSession(
         val plan = g.movePlanH(m, to, retreat, if (retreat) null else if (dash) g.dashBudgetH() else g.moveBudgetH()) ?: return emptyList()
         val dashNote = (if (dash && !g.act.dashed) listOf(Tr.t("prompt.dash_risky_roll_first_if")) else emptyList()) +
             (if (retreat) listOf(Tr.t("prompt.adjacent_enemies_strike_first")) else emptyList())
-        return dashNote + g.planHazards(m, plan).map { (f, t) ->
-            when {
-                g.climbsOver(f, t, m) -> Tr.t("prompt.climb_over_to_risky", "tX" to t.x, "tY" to t.y)
-                cheb(f, t) > 1 -> Tr.t("prompt.jump_the_gap_to_risky", "tX" to t.x, "tY" to t.y)
-                g.climbs(f, t, m) -> Tr.t("prompt.climb_up_at_risky_roll", "v" to (g.drop(t, f, m)), "tX" to t.x, "tY" to t.y)
-                g.falls(f, t, m) -> Tr.t("prompt.fall_at_injury_roll", "v" to (g.drop(f, t, m)), "tX" to t.x, "tY" to t.y)
-                else -> Tr.t("prompt.wire_at_risky_roll_injury", "tX" to t.x, "tY" to t.y)
-            }
-        }
+        return dashNote + hazardNotes(g, m, plan)
     }
 
     fun glyph(m: ModelState, side: Int = humanSide) = Render.glyph(m, side)
@@ -2078,7 +2075,7 @@ class InteractiveSession(
                 val plan = g.chargePlan(m, t, it.dive)
                 val what = if (it.dive) Tr.t("prompt.diving_charge") else Tr.t("prompt.charge")
                 val also = if (it.second >= 0) " " + Tr.t("prompt.text_2", "v" to glyph(g.model(it.second)), "v2" to g.model(it.second).def.name, "rule" to Names.rule("Temporal Assassin")) else ""
-                val o = opt(it, Tr.t("prompt.needs", "what" to what, "v" to glyph(t), "v2" to t.def.name, "also" to also, "v3" to (plan?.cost)) + (if (it.dive) Tr.t("prompt.risky_roll") else "") + (if (g.willEvade(m, t)) Tr.t("prompt.may_evade") else ""), best, t, charged = true, dive = it.dive)
+                val o = opt(it, Tr.t("prompt.needs", "what" to what, "v" to glyph(t), "v2" to t.def.name, "also" to also, "v3" to (plan?.cost)) + (if (it.dive) Tr.t("prompt.risky_roll") else "") + (if (g.willEvade(m, t)) Tr.t("prompt.may_evade") else "") + plan?.let { p -> mineNotes(g, m, p).joinToString("") { n -> ", $n" } }.orEmpty(), best, t, charged = true, dive = it.dive)
                 if (plan == null) o else {
                     val tests = g.chargeTests(m, t, it.dive).map { (l, c) -> TestView(tc.engine.sim.RollText.title(l), c, g.explainTest(m, l)) }
                     o.copy(route = plan.cells, routeSplit = plan.cum.count { c -> c <= m.def.move * 100 }, need = plan.need, chance = g.chargeOdds(m, t, plan), tests = tests,
