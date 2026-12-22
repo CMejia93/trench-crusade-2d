@@ -1,5 +1,6 @@
 package tc.engine.sim
 
+import tc.engine.data.WeaponDef
 import tc.engine.i18n.Tr
 import tc.engine.i18n.Names
 import tc.engine.i18n.NameKind
