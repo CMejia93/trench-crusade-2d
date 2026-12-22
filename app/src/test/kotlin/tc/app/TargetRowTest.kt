@@ -1,12 +1,15 @@
 package tc.app
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ApplicationProvider
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -211,4 +214,42 @@ class TargetRowTest {
         assertEquals(Tr.t("ui.target.noSight"), whyNotTarget(t, far, v.copy(coverMarks = emptyMap())))
         assertEquals(Tr.t("ui.map.note.noAttack"), whyNotTarget(t.copy(kind = TargetKind.CHARGE), far, v))
     }
+
+    /** APP-189: with a gun and nobody in reach, Attack still opens: it says there is no target, and there is nothing to confirm. */
+    @Test fun attackWithNoTargetShowsTheRangesOnly() {
+        val (s, pa) = activation()
+        val d = Asking(s, pa.copy(shoots = emptyList(), fights = emptyList(), ranges = listOf(tc.engine.play.WeaponRange("rifle", "Rifle", 24))))
+        rule.setContent { TcTheme { GameScreen(d, onExit = {}) } }
+        rule.waitUntil(30_000) { shown("hud-actionbar") }
+        rule.waitForIdle()
+        d.bar("attacks")
+        clear("no target")
+        assertEquals(1, rule.onAllNodesWithText(Tr.t("ui.target.none"), useUnmergedTree = true).fetchSemanticsNodes().size)
+        assertTrue("nothing to pick", !shown("target.entry") && !shown("target.ok"))
+        tap("target.back")
+        assertTrue(shown("hud-actionbar")); assertEquals(emptyList<Any>(), d.sent)
+    }
+
+    /** APP-190: 📏 in the ☰ row, clear of the camera bar; while it is on, taps and drags on the table send nothing; 📏 or ✕ puts it away. */
+    private fun checkTape() {
+        val d = show()
+        fun box(t: String) = nodes(t).fetchSemanticsNodes().first().boundsInRoot
+        assertFalse("clear of the camera bar", box("hud-top").overlaps(box("hud-camera")))
+        assertTrue("whole", box("hud-tape").let { it.width >= 30f && it.right <= box("hud-top").right + 0.5f })
+        tap("hud-tape")
+        assertEquals(1, rule.onAllNodesWithText(Tr.t("ui.tape.hint"), substring = true, useUnmergedTree = true).fetchSemanticsNodes().size)
+        assertFalse("its line clears the ☰ row", box("tape.bar").overlaps(box("hud-top")) || box("tape.bar").overlaps(box("hud-camera")))
+        rule.onNodeWithTag("game.root").performTouchInput { click(center) }
+        rule.waitForIdle()
+        rule.onNodeWithTag("game.root").performTouchInput { down(center); moveBy(Offset(60f, 0f)); moveBy(Offset(60f, 0f)); up() }
+        rule.waitForIdle()
+        assertEquals("it reads a distance", 0, rule.onAllNodesWithText(Tr.t("ui.tape.hint"), substring = true, useUnmergedTree = true).fetchSemanticsNodes().size)
+        assertTrue(shown("tape.bar") && !shown("hud-targets"))
+        tap("hud-tape"); assertFalse(shown("tape.bar"))
+        tap("hud-tape"); rule.onAllNodesWithText("✕", useUnmergedTree = true).let { it[0].performClick() }; rule.waitForIdle(); assertFalse("✕", shown("tape.bar"))
+        assertEquals(emptyList<Any>(), d.sent)
+    }
+
+    @Test @Config(qualifiers = "w360dp-h640dp-port") fun tapeAt360x640() = checkTape()
+    @Test @Config(qualifiers = "w640dp-h360dp-land") fun tapeAt640x360() = checkTape()
 }

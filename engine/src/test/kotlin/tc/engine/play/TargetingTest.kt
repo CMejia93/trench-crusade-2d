@@ -108,4 +108,13 @@ class TargetingTest {
         assertEquals(13, assertNotNull(c.confirmed).answer); assertNull(c.confirmed?.action)
         assertEquals(t, c.back()); assertEquals(t, c.cancel()); assertEquals(t, t.back())
     }
+
+    @Test fun anAttackOpensWithNoTargetOnlyWhenAWeaponCouldBeShot() {
+        val none = p.copy(shoots = emptyList(), fights = emptyList(), charges = emptyList(), casts = emptyList())
+        assertNull(Targeting.of(TargetKind.ATTACKS, none, emptyList(), view))
+        val armed = none.copy(ranges = listOf(WeaponRange("rifle", "Rifle", 24)))
+        assertEquals(Targeting(TargetKind.ATTACKS, emptyList()), Targeting.of(TargetKind.ATTACKS, armed, emptyList(), view))
+        assertNull(Targeting.of(TargetKind.CHARGE, armed, emptyList(), view)); assertNull(Targeting.of(TargetKind.CASTS, armed, emptyList(), view))
+        assertEquals(3, Targeting.of(TargetKind.ATTACKS, p, emptyList(), view)?.entries?.size)
+    }
 }

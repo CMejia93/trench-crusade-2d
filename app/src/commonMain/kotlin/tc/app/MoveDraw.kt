@@ -32,7 +32,9 @@ internal data class RangeArea(val kind: Overlay, val loops: List<List<Pt>>) {
 }
 
 /** The ranges shown; [points]: the only points a bound Dash may end on; [climbs]: where a refused climb crosses the edge of the range (MOVE-13). */
-internal data class RangeDraw(val areas: List<RangeArea>, val points: List<Pt> = emptyList(), val climbs: List<Pt> = emptyList(), val aim: AimLine? = null)
+internal data class RangeDraw(val areas: List<RangeArea>, val points: List<Pt> = emptyList(), val climbs: List<Pt> = emptyList(), val aim: AimLine? = null,
+    /** APP-189: how far the weapons, spells or Charge reach while a target is chosen; APP-190: the measuring tape. */
+    val rings: List<ReachRing> = emptyList(), val tape: TapeDraw? = null)
 
 /**
  * APP-167: the line of a ranged attack from the active model to its target (or to the point aimed at), in inches on the table: [mark] is where Long Range

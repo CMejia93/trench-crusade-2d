@@ -375,6 +375,32 @@ fun GameState.resumePair(): Boolean {
 }
 
 // ---------- legal actions ----------
+/** The ranged weapons [m] carries that its Activation still lets it Shoot with, whoever is in range; [engaged]: an enemy is within 1" of it. */
+private fun GameState.openGuns(m: ModelState, engaged: Boolean): List<WeaponDef> =
+    // Vengeful Scripture (Spoken) may target an enemy within 1".
+    if (engaged) rangedWeapons(m).filter { it.id == "vengeful-scripture" && !act.shot && !act.shotNonAssault }
+    else rangedWeapons(m).filter { w ->
+        when {
+            act.shot && !("QUICK BURSTS" in w.tags && w.id == act.lastShot && act.shots < 2) && !secondGun(m, w) -> false
+            w.id in m.usedUp -> false
+            (act.movedOrCharged || act.dashed) && isHeavy(m, w) -> false
+            (act.charged || act.fought) && !isAssault(w) -> false   // only an ASSAULT weapon can Shoot after a Charge or Fight ACTION
+            else -> true
+        }
+    }
+
+/**
+ * APP-189: what the active model could Shoot with now and how far, with a target or without one, by the same tests as [legalActions]: its own weapons, then
+ * the gun batteries it can fire. Engaged, Vengeful Scripture reaches only the enemies within 1".
+ */
+fun GameState.gunsReady(): List<Pair<WeaponDef, Int>> {
+    val m = active ?: return emptyList()
+    if (act.ended || !m.alive || m.inside || ("slothful" in m.def.abilities && act.taken >= 2)) return emptyList()
+    val engaged = enemiesOf(m).any { near(it, m) }
+    val guns = openGuns(m, engaged) + if (engaged) emptyList() else batteryGuns(m)
+    return guns.mapNotNull { w -> w.range?.let { w to if (engaged) 1 else it } }
+}
+
 fun GameState.legalActions(): List<Action> {
     val m = active ?: return listOf(Action.End)
     if (act.ended || !m.alive) return listOf(Action.End)
@@ -425,16 +451,10 @@ fun GameState.legalActions(): List<Action> {
             if ("prideful" !in m.def.abilities && !gluttonousHeld && !sacredCode) retreatCells(m, allowance).forEach { out += Action.Retreat(it) }
         }
     }
-    if (isEngaged && !act.shotNonAssault) {
-        // Vengeful Scripture (Spoken) may target an enemy within 1".
-        for (w in rangedWeapons(m).filter { it.id == "vengeful-scripture" && !act.shot }) for (t in enemies.filter { near(m, it) }) out += Action.Shoot(t.id, w.id)
-    }
-    if (!isEngaged) {
-        for (w in rangedWeapons(m)) {
-            if (act.shot && !("QUICK BURSTS" in w.tags && w.id == act.lastShot && act.shots < 2) && !secondGun(m, w)) continue
-            if (w.id in m.usedUp) continue
-            if ((act.movedOrCharged || act.dashed) && isHeavy(m, w)) continue
-            if ((act.charged || act.fought) && !isAssault(w)) continue   // only an ASSAULT weapon can Shoot after a Charge or Fight ACTION
+    if (isEngaged) {
+        for (w in openGuns(m, true)) for (t in enemies.filter { near(m, it) }) out += Action.Shoot(t.id, w.id)
+    } else {
+        for (w in openGuns(m, false)) {
             for (t in enemies) {
                 val d = apart(m, t)
                 if (w.range != null && d <= w.range + Geometry.EPS && !t.hidden && d > minRange(w) + Geometry.EPS * (if (minRange(w) > 0) 1 else -1) && sees(m, t)) {

@@ -105,6 +105,7 @@ import tc.engine.sim.autoSacrifice
 import tc.engine.sim.batteriesInReach
 import tc.engine.sim.batteriesToDeploy
 import tc.engine.sim.batteryOf
+import tc.engine.sim.gunsReady
 import tc.engine.sim.shotGap
 import tc.engine.sim.shotSees
 import tc.engine.sim.batteryAnchors
@@ -123,6 +124,7 @@ import tc.engine.sim.weaponArea
 import tc.engine.sim.willEvade
 import tc.engine.sim.pointBlast
 import tc.engine.sim.canShootPoint
+import tc.engine.sim.castReach
 import tc.engine.sim.pointContext
 import tc.engine.sim.pointArea
 import tc.engine.sim.canRend
@@ -213,6 +215,12 @@ import kotlin.concurrent.Volatile
 @Serializable data class PointPreview(val legal: Boolean, val reason: String?, val longRange: Boolean = false, val hit: Double? = null, val area: AreaView? = null, val action: Action? = null,
     /** APP-167: inches from the shooter's base to the aimed point, as the shot measures it (legal shots at a point only). */
     val gap: Double? = null)
+
+/**
+ * APP-189: a ranged weapon the active model could Shoot with now, whether or not anyone is in reach ([gunsReady]): its [range] in inches from the base's edge
+ * (Rulebook p.15), or from the edge of the gun battery's base when [battery], its centre, is set (Sultanate p.21).
+ */
+@Serializable data class WeaponRange(val id: String, val name: String, val range: Int, val battery: tc.engine.sim.Pt? = null)
 
 /** APP-182: one legal way to aim [PointAction] [id], shown as [name], at a point: with [sin] Sin Markers (0 for a shot), and what it would do. */
 @Serializable data class PointWay(val id: String, val name: String, val sin: Int, val preview: PointPreview)
@@ -402,6 +410,8 @@ import kotlin.concurrent.Volatile
     val cells: List<Pos> = emptyList(),
     /** APP-174: the range in inches of the ranged attack the caster itself makes with it (the ring of the Eye view); null for any other cast. */
     val range: Int? = null,
+    /** APP-189: the inches the spell or ability itself reaches from the caster ([castReach]); null when it has no range of its own. */
+    val reach: Int? = null,
 )
 
 /** One animation the UI should play. `ms` is how long the game thread waits for it; `text` is a caption for the opponent's actions. */
@@ -555,6 +565,8 @@ class SeatOptions {
         val blockedClimbs: Map<Pos, String> = emptyMap(), val dashBlockedClimbs: Map<Pos, String> = emptyMap(),
         /** MOVE-14 M1: the Move, Dash and Retreat ranges as smooth shapes, for the map (the cell sets above stay for the AI-facing code and tests). */
         val reach: ReachView = ReachView(),
+        /** APP-189: the ranged weapons the model could Shoot with now, with a target or without one. */
+        val ranges: List<WeaponRange> = emptyList(),
     ) : Prompt
     /**
      * SIM-15, Puppet Master: [by] of yours may move [target] up to [rolled]" in a straight line to one of [options]; [suggested] is the automatic pick
@@ -1792,7 +1804,7 @@ class InteractiveSession(
         val area = g.castArea(m, c)?.let { areaView(g, atk?.attacker ?: m, atk?.weapon ?: if (pointInferno) g.data.weapon(INFERNO_ATTACK) else null, it, atk?.cost ?: if (pointInferno) c.cost else 0, c) }
         area?.let { explain += it.explain }
         val range = atk?.takeIf { it.attacker === m && it.weapon.kind == tc.engine.data.WeaponKind.RANGED }?.weapon?.range
-        return CastView(c, g.castLabel(c), c.cost, test, stats, area, explain, cells = g.spellMoveCells(m, c), range = range)
+        return CastView(c, g.castLabel(c), c.cost, test, stats, area, explain, cells = g.spellMoveCells(m, c), range = range, reach = castReach(c.spell))
     }
 
     private inner class Human(private val side: Int) : Player {
@@ -2141,7 +2153,8 @@ class InteractiveSession(
             val dashBlocked = if (dashes.isEmpty()) emptyMap() else climbBlockText(g.blockedClimbsH(m, g.dashBudgetH()) - dashes - moves)
             val pick = Prompt.PickAction(m, shoots, fights, charges, moves, retreats, dashes, casts, g.moveBudget(), g.dashBudget(), g.blackHeartSin(m), switches.firstOrNull(), if (dashes.isEmpty()) null else g.dashLimit(m, g.act.standingUp),
                 blockedClimbs = blocked, dashBlockedClimbs = dashBlocked,
-                reach = reachView(g, m, moves, dashes, retreats, blocked, dashBlocked))
+                reach = reachView(g, m, moves, dashes, retreats, blocked, dashBlocked),
+                ranges = g.gunsReady().map { (w, r) -> g.batteryOf(w).let { b -> WeaponRange(w.id, if (b != null) Tr.t("prompt.gun_battery") else Names.shown(w.name), r, b?.centre) } })
             timing?.let { t -> t.promptBuild = msSince(entry); t.toNextPrompt = msSince(answeredAt); timings.add(t); while (timings.size > 20) timings.removeAt(0) }
             timing = null
             val a = ask(pick) { it is Action && (it in legal || pointLegal(g, m, it)) } as Action

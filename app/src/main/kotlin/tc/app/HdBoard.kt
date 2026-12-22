@@ -202,7 +202,7 @@ internal actual fun HdBoardPane(
             renderer.setMotion(fx, fxStart, view, board)
             renderer.setModels(view.models, view.activeId, board)
             renderer.setGhosts(path?.model?.id, path?.standees.orEmpty(), if (path == null || path.path.held != null) Int.MAX_VALUE else path.path.good)
-            renderer.setRanges(range to path?.path?.ring, hdRanges(range, path), board)
+            renderer.setRanges(range?.areas to path?.path?.ring, hdRanges(range, path), board)
             renderer.setBlast(blastShape, SideColors.side(view.models.firstOrNull { it.id == view.activeId }?.mine ?: true).let { floatArrayOf(it.red, it.green, it.blue) }, board)
             renderer.setFocus(armedTarget, aimedCell, previewId, Settings.seeThrough != 0)
         } catch (e: Exception) {
@@ -437,14 +437,14 @@ internal actual fun HdBoardPane(
                         if (d == null) null
                         else TableSprites.pick(tc, o.x.toDouble(), o.y.toDouble(), size.width.toDouble(), size.height.toDouble(), d.standees + latestStandees)?.id
                             ?.let { PathDraw.GHOST_ID - it }?.takeIf { it in d.path.ghosts.indices }?.let { i -> i to d.path.ghosts[i].inches() }
-                    }) { id, q -> latestView.models.firstOrNull { it.id == id }?.let { m -> onBase(m, q.x, q.y) } == true }
+                    }, { o -> TableSprites.pick(tc, o.x.toDouble(), o.y.toDouble(), size.width.toDouble(), size.height.toDouble(), latestStandees)?.id }) { id, q -> latestView.models.firstOrNull { it.id == id }?.let { m -> onBase(m, q.x, q.y) } == true }
                 },
         ) {
             // the camera is read here, in the draw phase, so the 3D view and the highlights always use the same one: a drag or pinch changes it
             // without recomposing, so pushing it from composition left the table behind while the highlights moved
             val cam3 = tc
             runCatching { renderer.setEye(eye, view.activeId); renderer.setCamera(cam3) }
-            if (eye == null) drawHdOverlay(cam3, board, view, overlays, attackable, armedTarget, route, drag, cover, fx, FxTiming.actionT(fxProgress.value, fx?.startAt ?: 0f), pops, popNow, range, path, marks, auras, blast?.hits.orEmpty(), targets)
+            if (eye == null) drawHdOverlay(cam3, board, view, overlays, attackable, armedTarget, route, drag, cover, fx, FxTiming.actionT(fxProgress.value, fx?.startAt ?: 0f), pops, popNow, range, path, marks, auras, blast?.hits.orEmpty(), targets, insets)
             // APP-73, APP-93: nothing is drawn for an action until its dice are done
             if (eye == null && fx != null && fxProgress.value < 1f && fxProgress.value >= fx.startAt) drawTableFx(cam3, board, view, fx, FxTiming.actionT(fxProgress.value, fx.startAt))
         }
@@ -475,6 +475,8 @@ private fun DrawScope.drawHdOverlay(
     hits: List<BlastMark> = emptyList(),
     /** APP-182: who is seen and whose status is hidden while a target is chosen. */
     targets: TargetMarks? = null,
+    /** APP-189: the bands the HUD covers; the labels of the reach rings stay clear of them. */
+    insets: tc.engine.play.ViewInsets = tc.engine.play.ViewInsets.NONE,
 ) {
     val w = size.width.toDouble(); val h = size.height.toDouble()
     val hidden = targets?.hide.orEmpty()
@@ -520,6 +522,12 @@ private fun DrawScope.drawHdOverlay(
         if (m.id == view.pairId) ring(m, 0.09, P.gold.copy(alpha = 0.6f), 1.2f.dp.toPx())   // SIM-3: the waiting half of a paired Activation
         if (m.id == armedTarget) ring(m, 0.15, Color(0xFFFF6B5E), 2.dp.toPx(), PathEffect.dashPathEffect(floatArrayOf(9f, 7f)))
     }
+
+    // APP-189: how far the weapons, spells or Charge reach, level with the ground their source stands on
+    val rings = range?.rings.orEmpty()
+    val levels = rings.associateWith { r -> (view.models.firstOrNull { it.id == r.sourceId }?.let { stand(it) } ?: stand(r.cell)) + 0.04 }
+    val onScreen = { r: ReachRing, x: Float, y: Float -> pt(x.toDouble(), levels.getValue(r), y.toDouble()) }
+    if (rings.isNotEmpty()) drawReachRings(rings, onScreen)
 
     // SIM-15: an Infernal Mine left on the ground, a small ring with a dot
     for ((p, mine) in view.mineMarks) {
@@ -701,6 +709,13 @@ private fun DrawScope.drawHdOverlay(
     // APP-96: a ✔ over the head of each model placed in this deployment
     for (m in view.models) if (m.id in marks && m.pos.x >= 0) {
         pt(m.atX.toDouble(), stand(m) + Geometry.bodyHeight(m.baseMm, m.heightMm) + 0.35, m.atY.toDouble())?.let { placedMark(it, 9.dp.toPx()) }
+    }
+
+    if (rings.isNotEmpty()) drawReachLabels(rings, insets.free(w, h).toRect(), TextPen(bold = false, centred = false), onScreen)
+    // APP-190: the measuring tape, over everything
+    range?.tape?.let { t ->
+        val p0 = pt(t.from.x.toDouble(), t.a.height + 0.1, t.from.y.toDouble()); val p1 = pt(t.to.x.toDouble(), t.b.height + 0.1, t.to.y.toDouble())
+        if (p0 != null && p1 != null) { drawTape(p0, p1); drawTapeLabel(t, p0, p1, TextPen(bold = false, centred = false)) }
     }
 }
 

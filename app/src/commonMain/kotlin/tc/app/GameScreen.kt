@@ -309,6 +309,10 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     var hoverFoe by remember { mutableStateOf<Int?>(null) }
     var hoverCell by remember { mutableStateOf<Pos?>(null) }
     var pointLocked by remember { mutableStateOf(false) }                        // a click settled the aimed point: the mouse no longer moves it
+    // APP-190: the measuring tape: whether it is on, and where its two ends were put (null: not laid yet)
+    var tapeOn by remember { mutableStateOf(false) }
+    var tapeSpots by remember { mutableStateOf<Pair<TapeSpot, TapeSpot>?>(null) }
+    fun setTape(on: Boolean) { tapeOn = on; tapeSpots = null }
     val choices = remember { ChoiceKeys() }                                      // the numbered answers of the prompt sheet or the target row (keys 1 to 9)
     val router = remember { arrayOfNulls<(KeyCommand) -> Boolean>(1) }
     val keyFocus = remember { androidx.compose.ui.focus.FocusRequester() }
@@ -387,10 +391,13 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     /** Starts the choice of a target of [kind], [pick] already picked; false when there is none (or [pick] is not one). */
     fun openTargets(kind: TargetKind, pick: Int? = null): Boolean {
         val cur = s.prompt as? Prompt.PickAction ?: return false
-        val t = Targeting(kind, Targeting.entries(kind, cur, pointActs, view).ifEmpty { return false })
+        val t = Targeting.of(kind, cur, pointActs, view) ?: return false
         if (pick != null && t.entries.none { it.id == pick }) return false
         pendingMove = null; lifted = false; ghost = null
+        setTape(false)   // the taps pick a target now
         target(if (pick != null) t.pick(pick) else t)
+        // APP-189: no target to frame: as much of the longest range as fits
+        if (t.entries.isEmpty()) cur.ranges.maxOfOrNull { it.range }?.let { cam.send("focus", it.toFloat()) }
         return true
     }
     /** Turns the Eye view, when it is open, to the picked target. */
@@ -507,6 +514,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     fun eyeSwitch() {
         if (hd && eyeNow != null) { eyeCam = null; return }
         val me = s.state.active ?: return
+        setTape(false)
         val at = targeting?.entry?.id?.takeIf { it in sighted } ?: sighted.firstOrNull().takeIf { pointAt == null }
         eyeCam = runCatching { s.state.models.firstOrNull { it.id == at }?.let { tc.engine.play.EyeCamera.lookingAt(s.state, me, it) } ?: tc.engine.play.EyeCamera.start(s.state, me, pointAt) }.getOrNull()
         hd = true
@@ -816,7 +824,14 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         else if (pointAim != null && at != null && pv?.gap != null && pv.legal) aimLine(a, at.x + 0.5, at.y + 0.5, pv.gap!!, pointAim?.range, pv.longRange)
         else null
     }
-    val rangeDraw: RangeDraw? = remember(rangeDraw0, aimLine) { if (aimLine == null) rangeDraw0 else (rangeDraw0 ?: RangeDraw(emptyList())).copy(aim = aimLine) }
+    // APP-189: the ranges of what can be chosen, while a target is
+    val reachRings: List<ReachRing> = if (acting || targeting == null || prompt !is Prompt.PickAction) emptyList()
+        else remember(targeting, prompt, pointActs, view) { view.activeId?.let { view.model(it) }?.let { reachRings(targeting, prompt, pointActs, it) }.orEmpty() }
+    // APP-190: the tape between its ends, measured again when a model under one of them moves
+    val tapeDraw: TapeDraw? = tapeSpots?.takeIf { tapeOn }?.let { (a, b) -> remember(a, b, view) { TapeDraw(a.end(view, s.state.board), b.end(view, s.state.board)) } }
+    val rangeDraw: RangeDraw? = remember(rangeDraw0, aimLine, reachRings, tapeDraw) {
+        if (aimLine == null && reachRings.isEmpty() && tapeDraw == null) rangeDraw0 else (rangeDraw0 ?: RangeDraw(emptyList())).copy(aim = aimLine, rings = reachRings, tape = tapeDraw)
+    }
     val pathDraw: PathDraw? = pendingMove?.path?.takeIf { !acting && prompt is Prompt.PickAction }?.let { p -> view.models.firstOrNull { it.id == view.activeId }?.let { m -> remember(p, m) { PathDraw(m, p, s.state.board) } } }
 
     // APP-98, APP-187: when the turn passes to you the camera goes to the nearest model that can activate, which is selected, and when you are asked something to the model it is about.
@@ -858,7 +873,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     fun hover(p: Pos?, id: Int?, at: androidx.compose.ui.geometry.Offset) {
         val cur = s.prompt
         val v = s.view
-        val still = !acting && !s.pausing && !diceRolling
+        val still = !acting && !s.pausing && !diceRolling && !tapeOn
         hoverId = null; hoverFoe = null; hoverCell = null
         if (p == null || !still) { if (cur is Prompt.Deploy && rowDrag == null) ghost = null; return }
         when (cur) {
@@ -914,6 +929,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
             menuOpen -> menuOpen = false
             sheetId != null -> sheetId = null
             historyOpen -> historyOpen = false
+            tapeOn -> setTape(false)
             placing != null -> cancelPlace()
             targeting != null -> if (eyeNow != null) eyeCam = null else target(targeting.back())
             pointAim != null -> { pointAim = null; pointAt = null; pointPv = null; eyeCam = null; tapNote = "" }
@@ -989,6 +1005,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
 
     // APP-101: a tap on a model also puts it in the middle of the map, unless an action plays (the camera follows that) or the tap aims at it
     fun tapMap(p: Pos, id: Int?, at: androidx.compose.ui.geometry.Offset) {
+        if (tapeOn) return   // APP-190: while it is on the table is only measured
         if (noteHold && endNote != null) { skipPause(); return }   // APP-187: this tap only ends the note
         if (sheetId != null && barCovered[0] && s.prompt is Prompt.PickModel) { sheetId = null; return }   // APP-186: ▶ and the stat panel come back, the same model selected
         val free = !acting && !s.pausing && !diceRolling && pointAim == null && targetNow() == null
@@ -1100,7 +1117,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         val areaDraw = armedArea?.takeIf { !acting }?.let { a -> AreaDraw(a.cells, a.center, a.radius, a.rows.associate { it.id to it.mine }, a.scatterAt, a.blast, blastMarks(a)) }
         // Dragging the active unit's base: the ghost settles on the reachable spot nearest the finger and its route waits for ✔ like a tapped move.
         // A held model (lift-to-move) follows a drag that starts anywhere on the table, and lifting the finger puts it down.
-        val dragCtl: DragCtl? = (prompt as? Prompt.PickAction)?.takeIf { targeting == null }?.let { pa ->
+        val dragCtl0: DragCtl? = (prompt as? Prompt.PickAction)?.takeIf { targeting == null }?.let { pa ->
             val mm = moveMode(pa)
             if (mm.cells.isEmpty()) null
             else if (mm.retreat) DragCtl(pa.active.id, ghost, onMove = { x, y -> placeGhost(pa, x, y) }, onEnd = { if (lifted) { lifted = false; tapNote = "" } }, held = lifted)
@@ -1133,6 +1150,11 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                     startOk = { o -> shown(o.x, o.y) in zone }, onCancel = { ghost = null })
             }
         }
+        // APP-190: while the tape is on every drag on the table lays it; a ghost that waits for ✔ stays where it is
+        fun tapeSpot(o: androidx.compose.ui.geometry.Offset, id: Int?): TapeSpot =
+            TapeSpot(o.x, o.y, shown(o.x, o.y), id ?: modelUnder(s.state.board, s.view.models, o.x, o.y, level)?.id)
+        val dragCtl: DragCtl? = if (!tapeOn) dragCtl0 else DragCtl(dragCtl0?.from, dragCtl0?.ghost, onMove = { _, _ -> }, onEnd = {}, held = dragCtl0?.held == true, startOk = dragCtl0?.startOk,
+            tape = TapeDrag({ o, id -> tapeSpot(o, id).let { tapeSpots = it to it } }, { o, id -> tapeSpots = tapeSpots?.copy(second = tapeSpot(o, id)) }))
         // APP-96: a model carried out of the deployment row. Over a cell of its zone its ghost settles there (the same snap as APP-57's drag); over
         // any other cell there is no ghost and a short note says why; over the row itself nothing. The lift leaves the ghost standing for ✔ (APP-188), or
         // the token in the row.
@@ -1180,7 +1202,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
             view.models.filter { it.mine && it.alive && it.pos.x >= 0 && it.id !in left }.mapTo(HashSet()) { it.id }
         }.orEmpty()
         // APP-53: a long press on a model (the cell its base covers) opens its sheet
-        val longPress: (Pos, Int?) -> Unit = { p, id -> if (hudLayout) tapped(view.models.filter { it.alive }, p, id)?.let { sheetId = it.id } }
+        val longPress: (Pos, Int?) -> Unit = { p, id -> if (hudLayout && !tapeOn) tapped(view.models.filter { it.alive }, p, id)?.let { sheetId = it.id } }
         // APP-89, APP-185: the one notification: the end of an Activation until the next action plays (which clears it, so it is always the newer one),
         // else the opponent's action (or a reaction in your turn) while it plays. A tap on an action's opens the acting model's sheet, on an end's skips the pause.
         // It stands in the action bar's place, so it goes as soon as the actions are yours to choose.
@@ -1258,6 +1280,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                     else HudLayout.CalcPlacement(0.dp, 0.dp, 4.dp)
                 CompositionLocalProvider(LocalCalcShape provides calcAt.shape) {
                 Column(Modifier.align(Alignment.TopCenter).padding(top = calcAt.top, start = calcAt.start, end = calcAt.end).widthIn(max = calcAt.shape.max).hudRect("hud-calc", hudRects, density), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    if (tapeOn) TapeBar(tapeDraw, view.activeId?.let { view.model(it) }) { setTape(false) }   // APP-190
                     // APP-102: 👁 looks from the shooter's eyes while its target is chosen (from 2D it switches to 3D); ⤢ comes back with the target kept
                     // (the tactical HUD has it in the target row, APP-182)
                     if (!hudLayout && shootAim) MapButton(if (hd && eyeNow != null) "⤢" else "👁") {
@@ -1412,6 +1435,8 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                 // APP-86: Undo beside the Menu, as the game panel's ↶ does it (the game rolls back one model action)
                 val canUndo = s.canUndo
                 MapButton("↶", enabled = canUndo) { s.undone()?.let(onSwap) }
+                // APP-190: at any time, the opponent's turn included (from the Eye view it comes back to the table)
+                TapeButton(tapeOn) { setTape(!tapeOn); hoverId = null; hoverFoe = null; hoverCell = null; if (tapeOn) eyeCam = null }
                 if (!promptOpen && prompt.inSheet() && !acting) Text(if (compactRow) "!" else Tr.t("ui.map.yourChoice"), color = P.gold, fontSize = 12.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(4.dp)).background(P.iron.copy(alpha = 0.9f)).clickable { promptOpen = true }.padding(horizontal = 8.dp, vertical = 5.dp))
             }
@@ -1595,7 +1620,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
             // APP-39: the timings, after the map's pieces so none of them covers the lines
             if (Settings.showTimings) TimingsPanel(timingLines(), Modifier.align(Alignment.CenterStart))
             // APP-136: the roll history is pulled down from a handle at the top centre, under the roll strip while it shows; any other panel hides the handle and closes it
-            val otherPanel = menuOpen || sheetId != null || promptShown || armed != null || targeting != null || explainItems != null || rulesOpen || optionsOpen || deedsOpen
+            val otherPanel = menuOpen || sheetId != null || promptShown || armed != null || targeting != null || tapeOn || explainItems != null || rulesOpen || optionsOpen || deedsOpen
             LaunchedEffect(otherPanel) { if (otherPanel) historyOpen = false }
             val handleTop = if (rollOn) (hudRects.rects["hud-roll"]?.takeIf { !it.isEmpty }?.bottom?.dp?.plus(2.dp)
                 ?: HudLayout.rollTop(screenW, HudLayout.STRIP_WIDTH, null, null, null, null, !wide))

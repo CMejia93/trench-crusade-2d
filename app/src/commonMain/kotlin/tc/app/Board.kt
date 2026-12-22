@@ -1221,9 +1221,9 @@ internal fun BoardPane(
             }
         }
         // MOVE-14: the range and the ring round the last ghost as shapes in map pixels, made again only when they change
-        val rangeShapes = remember(range, base) { range?.areas?.map { it to rangePath(tc.engine.play.RangeShape.on(it.loops, 0), base) }.orEmpty() }
+        val rangeShapes = remember(range?.areas, base) { range?.areas?.map { it to rangePath(tc.engine.play.RangeShape.on(it.loops, 0), base) }.orEmpty() }
         // MOVE-17: the parts of the range on the decks, and the decks themselves
-        val deckRanges = remember(range, base) { range?.areas?.map { a -> tc.engine.play.RangeShape.on(a.loops, 1).takeIf { it.isNotEmpty() }?.let { rangePath(it, base) } }.orEmpty() }
+        val deckRanges = remember(range?.areas, base) { range?.areas?.map { a -> tc.engine.play.RangeShape.on(a.loops, 1).takeIf { it.isNotEmpty() }?.let { rangePath(it, base) } }.orEmpty() }
         val decks = remember(board, base) { if (board.decks.isEmpty()) null else deckShape(board, base) }
         val ringShape = remember(path?.path?.ring, base) { path?.path?.ring?.takeIf { it.isNotEmpty() }?.let { rangePath(it, base) } }
         // Tokens, the route and the effects on top; this layer takes the touches.
@@ -1287,6 +1287,8 @@ internal fun BoardPane(
         ) {
             val z = zoom.value; val ctr = center.value
             val tx = size.width / 2 - ctr.x * base * z; val ty = size.height / 2 - ctr.y * base * z
+            val onScreen = { _: ReachRing, x: Float, y: Float -> Offset(tx + x * base * z, ty + y * base * z) }
+            range?.rings?.let { drawReachRings(it, onScreen) }   // APP-189
             withTransform({ translate(tx, ty); scale(z, z, Offset.Zero) }) {
                 val still = fx == null || progress.value >= 1f
                 for ((i, s) in rangeShapes.withIndex()) { val (a, shape) = s; if (decks == null) drawRange(a, shape, base) else drawRangeOnLevels(a, shape, deckRanges.getOrNull(i), decks, level, base) }
@@ -1312,6 +1314,9 @@ internal fun BoardPane(
                 drawPathLabels(d, paint, ::at) { o -> at(o - Offset(0f, d.model.baseMm / 50.8f)) }
             }
             range?.aim?.let { l -> rulerLabel(l.label, Offset(tx + (l.ax + l.bx).toFloat() / 2 * base * z, ty + (l.ay + l.by).toFloat() / 2 * base * z), paint, if (l.long) P.amber else Color(0xE8, 0xDF, 0xC8)) }
+            range?.rings?.takeIf { it.isNotEmpty() }?.let { drawReachLabels(it, insets.free(size.width.toDouble(), size.height.toDouble()).toRect(), paint, onScreen) }
+            // APP-190: the measuring tape, over everything
+            range?.tape?.let { t -> val a = Offset(tx + t.from.x * base * z, ty + t.from.y * base * z); val b = Offset(tx + t.to.x * base * z, ty + t.to.y * base * z); drawTape(a, b); drawTapeLabel(t, a, b, paint) }
             drag?.ghost?.takeIf { drag.startOk == null }?.let { g -> rulerLabel(g.ruler, Offset(tx + g.x * base * z, ty + (g.y - g.radius) * base * z) , paint) }
         }
 

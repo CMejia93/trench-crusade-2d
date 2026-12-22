@@ -21,6 +21,18 @@ const val BLACK_SERENADE_DASH = "Black Serenade (Horn of Luxuria): RISKY DASH"
 const val INFERNAL_MINE = "Infernal Mine"
 
 // ---------- Cast Spell ACTION ----------
+/** Inches a spell or ability reaches, for the ones that have a range: what [castOptions] tests and the ring the table draws (APP-189). Those that need 1" or contact, or only a Line of Sight, are not here. */
+private val CAST_REACH: Map<String, Int> = mapOf(
+    "lotus-eater" to 12, "rend-the-world" to 12, "god-is-with-us" to 6, "speak-a-blessing" to 12, "arise-and-be-healed" to 3, "away-serpents" to 12,
+    "blessed-psalm" to 6, "ilm-al-mizan" to 6, "gift-of-the-sacrament" to 6, "laying-on-of-hands" to 6, "day-of-his-wrath" to 3, "purifying-rite" to 6,
+    "puppet-master" to 12, "price-of-greed" to 12, "tempt-fate" to 6, "light-of-samael" to 24, "raining-blood" to 18, "slavemaster" to 18,
+    "necrotic-gaze" to 24, "dispassionate-gaze" to 12, "fools-reward" to 8, "coveted-position" to 12, "loudspeakers" to 8, "enforced-orthodoxy" to 8,
+    "hegemons-will" to 18, "cloud-of-gas" to 6,
+    "divine-judgement" to DIVINE_JUDGEMENT.range!!, "hellfire-spit" to HELLFIRE_SPIT.range!!, "burning-inferno" to 36)
+/** The inches the spell or ability [id] reaches; null when it has no range of its own ([CAST_REACH]). */
+fun castReach(id: String): Int? = CAST_REACH[id]
+private fun reach(id: String): Int = CAST_REACH.getValue(id)
+
 /** Spells that need a Cast Spell ACTION, with the Blood Marker costs the caster may choose from. */
 internal val castCosts = mapOf(
     "light-of-samael" to listOf(2), "exquisite-pain" to listOf(1, 2, 3), "what-is-yours-is-mine" to listOf(1, 2, 3),
@@ -169,11 +181,11 @@ fun GameState.rendReason(m: ModelState, at: Pos): String? {
     if (at == m.pos) return Tr.t("card.specials.the_model_s_own_position")
     val there = baseAt(Pt.centreOf(at)) { it.alive && it.id != m.id }
     if (there != null) {
-        if (!within(m, there, 12)) return Tr.t("card.specials.out_of_range_more_than")
+        if (!within(m, there, reach("rend-the-world"))) return Tr.t("card.specials.out_of_range_more_than")
         if (!sees(m, there)) return Tr.t("card.specials.no_line_of_sight")
         return null
     }
-    if (toPoint(m, at) > 12 + Geometry.EPS) return Tr.t("card.specials.out_of_range_more_than")
+    if (toPoint(m, at) > reach("rend-the-world") + Geometry.EPS) return Tr.t("card.specials.out_of_range_more_than")
     if (!seesPoint(m, at)) return Tr.t("card.specials.no_line_of_sight")
     return null
 }
@@ -276,30 +288,30 @@ private fun GameState.specialOptions(m: ModelState): List<Action.Cast> {
     // Flower of Lytos (Sloth, p.41): Lotus Eater, a Charge ACTION in which the target makes the charge move toward the eater.
     if (!act.movedOrCharged && !act.heavyShot && !act.shotNonAssault && enemiesOf(m).none { near(it, m) } && "flower-of-lytos" !in m.usedUp && m.status == Status.ACTIVE &&
         data.gearOf(m.def).any { it.id == "flower-of-lytos" })
-        for (e in enemiesOf(m).filter { within(m, it, 12) && sees(m, it) && !envyBlocks(m, it) }) out += Action.Cast("lotus-eater", e.id, 0)
+        for (e in enemiesOf(m).filter { within(m, it, reach("lotus-eater")) && sees(m, it) && !envyBlocks(m, it) }) out += Action.Cast("lotus-eater", e.id, 0)
     // Hellfire Spit ACTION (Wrath, p.36): an ability, not a weapon. A Pit Locust with 2 or more Sin Markers next to it makes a Ranged Attack at 4" (ASSAULT, FIRE, FLAMETHROWER).
     // Ammunition Sacrament (Mendelist Ammo Monk): a friend within 1" in sight, one of three Sacraments
     if ("ammunition-sacrament" in m.def.abilities) alliesOf(m).filter { it.onTable && near(it, m) && sees(m, it) }.forEach { f -> for (k in listOf("guided", "wrath", "echo")) out += Action.Cast("ammunition-sacrament", f.id, 0, k) }
     // Divine Judgement (Witchburner): no Line of Sight needed; not while engaged, as for any Ranged Attack without ASSAULT
     if ("divine-judgement" in m.def.abilities && m.status == Status.ACTIVE && !act.shot && enemiesOf(m).none { near(it, m) })
-        for (e in enemiesOf(m).filter { it.onTable && it.id != m.avoidId && within(m, it, DIVINE_JUDGEMENT.range!!) }) out += Action.Cast("divine-judgement", e.id, 0)
+        for (e in enemiesOf(m).filter { it.onTable && it.id != m.avoidId && within(m, it, reach("divine-judgement")) }) out += Action.Cast("divine-judgement", e.id, 0)
     if ("hellfire-spit" in m.def.abilities && m.sin >= 2 && m.status == Status.ACTIVE && !act.shot && enemiesOf(m).none { near(it, m) })
-        for (e in enemiesOf(m).filter { it.id != m.avoidId && within(m, it, HELLFIRE_SPIT.range!!) && sees(m, it) }) out += Action.Cast("hellfire-spit", e.id, 0)
+        for (e in enemiesOf(m).filter { it.id != m.avoidId && within(m, it, reach("hellfire-spit")) && sees(m, it) }) out += Action.Cast("hellfire-spit", e.id, 0)
     // Iscariot's Rope (Sloth, p.41): Unsummon, between ACTIONS.
     if (m.status != Status.OUT && "iscariots-rope" !in m.usedUp && data.gearOf(m.def).any { it.id == "iscariots-rope" }) out += Action.Cast("unsummon", -1, 0)
     // Spear of Apollyon (Wrath, p.38): Rend the World ACTION instead of a Fight ACTION, at an enemy in Line of Sight within 12" (listed for the AI and the
     // action list; any other point is checked by canRendAt, SIM-10).
     if (canRend(m)) {
         val sin = friendlySin(m)
-        for (e in enemiesOf(m).filter { within(m, it, 12) && sees(m, it) })
+        for (e in enemiesOf(m).filter { within(m, it, reach("rend-the-world")) && sees(m, it) })
             for (n in 1..minOf(sin, lineTouches(m, e.pos).size, 6)) out += Action.Cast("rend-the-world", e.id, 0, "${e.pos.text}:$n")
     }
     if ("aim" in ab && !act.aimed) add("aim")
-    if ("god-is-with-us" in ab) (alliesOf(m) + m).filter { it.status != Status.OUT && within(it, m, 6) && it.blessing < 6 }.forEach { add("god-is-with-us", it.id) }
-    if (data.gearOf(m.def).any { it.id == "book-of-battle-prayers" }) alliesOf(m).filter { it.onTable && within(it, m, 12) && it.blessing < 6 }.forEach { add("speak-a-blessing", it.id) }
-    if ("arise-and-be-healed" in ab) (alliesOf(m) + m).filter { it.onTable && within(it, m, 3) && (canLoseMarkers(it, MarkerKinds.MIX) || (it.status == Status.DOWN && it.id != m.id)) }.forEach { add("arise-and-be-healed", it.id) }
-    if ("away-serpents" in ab) enemiesOf(m).filter { it.onTable && it.status == Status.ACTIVE && within(it, m, 12) }.forEach { add("away-serpents", it.id) }
-    if ("blessed-psalm" in ab && m.blessing > 0) alliesOf(m).filter { it.onTable && within(it, m, 6) && it.blessing < 6 }.forEach { add("blessed-psalm", it.id) }
+    if ("god-is-with-us" in ab) (alliesOf(m) + m).filter { it.status != Status.OUT && within(it, m, reach("god-is-with-us")) && it.blessing < 6 }.forEach { add("god-is-with-us", it.id) }
+    if (data.gearOf(m.def).any { it.id == "book-of-battle-prayers" }) alliesOf(m).filter { it.onTable && within(it, m, reach("speak-a-blessing")) && it.blessing < 6 }.forEach { add("speak-a-blessing", it.id) }
+    if ("arise-and-be-healed" in ab) (alliesOf(m) + m).filter { it.onTable && within(it, m, reach("arise-and-be-healed")) && (canLoseMarkers(it, MarkerKinds.MIX) || (it.status == Status.DOWN && it.id != m.id)) }.forEach { add("arise-and-be-healed", it.id) }
+    if ("away-serpents" in ab) enemiesOf(m).filter { it.onTable && it.status == Status.ACTIVE && within(it, m, reach("away-serpents")) }.forEach { add("away-serpents", it.id) }
+    if ("blessed-psalm" in ab && m.blessing > 0) alliesOf(m).filter { it.onTable && within(it, m, reach("blessed-psalm")) && it.blessing < 6 }.forEach { add("blessed-psalm", it.id) }
     if ("hold-your-fire" in ab) enemiesOf(m).filter { !it.activated && sees(m, it) }.forEach { add("hold-your-fire", it.id) }
     if (data.gearOf(m.def).any { "MEDI-KIT" in it.tags }) for (f in (alliesOf(m) + m).filter { near(it, m) }) {
         if (f.blood > 0) add("treat", f.id, "blood")
@@ -311,7 +323,7 @@ private fun GameState.specialOptions(m: ModelState): List<Action.Cast> {
     if (data.gearOf(m.def).any { "WIND AMULET" in it.tags } && "wind-amulet" !in m.usedUp && !act.movedOrCharged && !act.dashed && !act.shot && !act.fought) add("wind-amulet")
     // 'Ilm al-Mizan (Al-inbiq Kit, Sultanate p.8): not within 1" of an enemy; a friendly ARTIFICIAL model within 6" in Line of Sight may stand up and lose up to D3 Blood and/or Infection Markers.
     if (data.gearOf(m.def).any { "AL-INBIQ" in it.tags } && enemiesOf(m).none { it.onTable && near(it, m) })
-        for (f in alliesOf(m).filter { "ARTIFICIAL" in it.def.keywords && it.onTable && (canLoseMarkers(it, MarkerKinds.MIX) || it.status == Status.DOWN) && within(it, m, 6) && sees(m, it) }) add("ilm-al-mizan", f.id)
+        for (f in alliesOf(m).filter { "ARTIFICIAL" in it.def.keywords && it.onTable && (canLoseMarkers(it, MarkerKinds.MIX) || it.status == Status.DOWN) && within(it, m, reach("ilm-al-mizan")) && sees(m, it) }) add("ilm-al-mizan", f.id)
     // School of Medicine (Secrets of the House of Wisdom, Sultanate p.22): a Success Roll with +1 DICE; 2 Blood Markers or 1 Infection Marker off, or a Down friend stands up, within 1".
     if (hasKit(m, "secret-medicine")) for (f in (alliesOf(m) + m).filter { it.onTable && near(it, m) }) {
         if (canLoseMarkers(f, MarkerKinds.ONE_KIND)) add("school-of-medicine", f.id, "blood")
@@ -319,13 +331,13 @@ private fun GameState.specialOptions(m: ModelState): List<Action.Cast> {
     }
     // SIM-2, Trench Pilgrims: Laying on of Hands (War Prophet), Enforced Orthodoxy (Castigator), Detonate (Martyrdom Device)
     // Gift of the Sacrament (Lazarist Prophet, Procession p.20): as Laying on of Hands, but 1 BLOOD or 1 INFECTION MARKER (3 of one kind on a Critical Success)
-    if ("gift-of-the-sacrament" in ab) (alliesOf(m) + m).filter { it.onTable && canLoseMarkers(it, MarkerKinds.ONE_KIND) && within(it, m, 6) }.forEach { add("gift-of-the-sacrament", it.id) }
-    if ("laying-on-of-hands" in ab && "day-of-his-wrath" !in ab) (alliesOf(m) + m).filter { it.onTable && it.blood > 0 && within(it, m, 6) }.forEach { add("laying-on-of-hands", it.id) }
+    if ("gift-of-the-sacrament" in ab) (alliesOf(m) + m).filter { it.onTable && canLoseMarkers(it, MarkerKinds.ONE_KIND) && within(it, m, reach("gift-of-the-sacrament")) }.forEach { add("gift-of-the-sacrament", it.id) }
+    if ("laying-on-of-hands" in ab && "day-of-his-wrath" !in ab) (alliesOf(m) + m).filter { it.onTable && it.blood > 0 && within(it, m, reach("laying-on-of-hands")) }.forEach { add("laying-on-of-hands", it.id) }
     if ("enforced-orthodoxy" in ab && orthodoxyTargets(m).isNotEmpty()) add("enforced-orthodoxy")
     if ("loudspeakers" in ab && loudspeakerTargets(m).isNotEmpty()) add("loudspeakers")
     // SIM-4, Cavalcade of the Tenth Plague: Day of His Wrath (War Prophet), Purifying Rite (Hyssop Weave)
-    if ("day-of-his-wrath" in ab) enemiesOf(m).filter { it.onTable && within(m, it, 3) }.forEach { add("day-of-his-wrath", it.id) }
-    if (hasKit(m, "hyssop-weave") && m.blessing > 0) alliesOf(m).filter { it.onTable && "PILGRIM" in it.def.keywords && within(m, it, 6) && sees(m, it) }.forEach { add("purifying-rite", it.id) }
+    if ("day-of-his-wrath" in ab) enemiesOf(m).filter { it.onTable && within(m, it, reach("day-of-his-wrath")) }.forEach { add("day-of-his-wrath", it.id) }
+    if (hasKit(m, "hyssop-weave") && m.blessing > 0) alliesOf(m).filter { it.onTable && "PILGRIM" in it.def.keywords && within(m, it, reach("purifying-rite")) && sees(m, it) }.forEach { add("purifying-rite", it.id) }
     if (data.gearOf(m.def).any { it.id == "martyrdom-device" } && "martyrdom-device" !in m.usedUp && m.onTable) add("detonate")
     // SIM-15, Heretic Legions and Naval Raiders: Hide (Death Commando), Fade (Abyssal Commando), Price of Greed (Knights of Avarice Heretic Priest), Trigger (Sarcophagus Mine)
     if ("hide" in ab && !m.hidden && hidingSpot(m)) add("hide")
@@ -339,8 +351,8 @@ private fun GameState.specialOptions(m: ModelState): List<Action.Cast> {
     if (act.taken == 0 && !act.movedOrCharged && !act.dashed) for ((i, c) in hiddenCharges.withIndex()) if (c.side == m.side) add("detonate-charges", -1, i.toString())
     if (!act.shot && infernalMarks.any { it.owner == m.id }) add("detonate-infernal")
     out += commands(m)
-    if ("puppet-master" in ab) (alliesOf(m) + enemiesOf(m)).filter { it !== m && it.alive && it.onTable && it.status != Status.DOWN && within(m, it, 12) && sees(m, it) }.forEach { add("puppet-master", it.id) }
-    if ("price-of-greed" in ab) enemiesOf(m).filter { it.onTable && within(m, it, 12) && sees(m, it) }.forEach { add("price-of-greed", it.id) }
+    if ("puppet-master" in ab) (alliesOf(m) + enemiesOf(m)).filter { it !== m && it.alive && it.onTable && it.status != Status.DOWN && within(m, it, reach("puppet-master")) && sees(m, it) }.forEach { add("puppet-master", it.id) }
+    if ("price-of-greed" in ab) enemiesOf(m).filter { it.onTable && within(m, it, reach("price-of-greed")) && sees(m, it) }.forEach { add("price-of-greed", it.id) }
     if (hasKit(m, "sarcophagus-mine") && "sarcophagus-mine" !in m.usedUp && m.onTable) add("trigger-mine")
     // Saint Methodius Anchorite kit (Trench Pilgrims pp.16-17): Gas Censer, Cloud of Gas (a Shoot ACTION); Piston Legs, Grind to Dust ACTION
     if (m.def.weapons.contains("gas-censer") && m.onTable && !act.shot && !act.charged && !act.fought && !act.heavyShot && enemiesOf(m).none { it.onTable && near(it, m) } && cloudVictims(m).isNotEmpty()) add("cloud-of-gas")
@@ -354,7 +366,7 @@ private fun GameState.specialOptions(m: ModelState): List<Action.Cast> {
         if (al.tortured && ("DEMONIC" in m.def.keywords || "mutual-satisfaction" in m.def.abilities)) add("wrack", -1, i.toString())
         if (!al.tortured && m.def.id.startsWith("wretched")) add("submit", -1, i.toString())
     }
-    if (data.gearOf(m.def).any { it.id == "astragaloi" } && "astragaloi" !in m.usedUp) enemiesOf(m).filter { it.onTable && within(m, it, 6) }.forEach { add("tempt-fate", it.id) }
+    if (data.gearOf(m.def).any { it.id == "astragaloi" } && "astragaloi" !in m.usedUp) enemiesOf(m).filter { it.onTable && within(m, it, reach("tempt-fate")) }.forEach { add("tempt-fate", it.id) }
     if ("devour-the-guilty" in ab && m.devoured == null && !m.inside) models.filter { it.onTable && it.id != m.id && it.id != act.purged && near(it, m) && it.def.baseMm <= 40 && it.devoured == null }.forEach { add("devour-the-guilty", it.id) }
     if ("purge" in ab && m.devoured != null && releaseSpot(m, m.devoured!!) != null) add("purge")
     return out
@@ -365,7 +377,7 @@ private fun GameState.specialOptions(m: ModelState): List<Action.Cast> {
  * the nearest enemy it sees (the one it must end as close as possible to).
  */
 fun GameState.loudspeakerTargets(m: ModelState): List<Pair<ModelState, ModelState>> =
-    alliesOf(m).filter { it.onTable && it.status == Status.ACTIVE && within(it, m, 8) && enemiesOf(it).none { e -> near(e, it) } }
+    alliesOf(m).filter { it.onTable && it.status == Status.ACTIVE && within(it, m, reach("loudspeakers")) && enemiesOf(it).none { e -> near(e, it) } }
         .mapNotNull { f -> enemiesOf(f).filter { it.onTable && sees(f, it) }.minByOrNull { apart(f, it) }?.let { f to it } }
 
 /**
@@ -389,7 +401,7 @@ private fun GameState.loudspeakers(m: ModelState, rng: Rng) {
 }
 
 /** Enforced Orthodoxy (Castigator, Trench Pilgrims): the friendly models within 8" that are Down. */
-internal fun GameState.orthodoxyTargets(m: ModelState) = alliesOf(m).filter { it.onTable && it.status == Status.DOWN && within(it, m, 8) }
+internal fun GameState.orthodoxyTargets(m: ModelState) = alliesOf(m).filter { it.onTable && it.status == Status.DOWN && within(it, m, reach("enforced-orthodoxy")) }
 
 /**
  * Sarcophagus Mine, Trigger ACTION (Trench Ghosts, Heretic Legions p.14): the mine detonates and cannot be used again; every other model within 3" of the
@@ -498,7 +510,7 @@ private fun <T> GameState.asActive(f: ModelState, body: () -> T): T {
 /** Hegemon's Will (Dirge of the Lost Hegemon p.17): the Commands [m] can give, as "move", "charge:id", "fight:id:weapon" and "shoot:id:weapon" for each Bereaved. */
 private fun GameState.commands(m: ModelState): List<Action.Cast> {
     if ("hegemons-will" !in m.def.abilities || ("hegemons-will" in m.spellsCast && !act.commanding) || enemiesOf(m).none { it.onTable && it.infection > 0 }) return emptyList()
-    return alliesOf(m).filter { it.def.id == "bereaved" && it.onTable && it.status == Status.ACTIVE && it.commandedTurn != turn && within(m, it, 18) }.flatMap { f ->
+    return alliesOf(m).filter { it.def.id == "bereaved" && it.onTable && it.status == Status.ACTIVE && it.commandedTurn != turn && within(m, it, reach("hegemons-will")) }.flatMap { f ->
         val legal = asActive(f) { legalActions() }
         val cmds = LinkedHashSet<String>()
         for (a in legal) when (a) {
@@ -542,7 +554,7 @@ private fun GameState.command(m: ModelState, f: ModelState, cmd: String, rng: Rn
 }
 
 /** Who a Cloud of Gas hits: every other model within 6" of the Gas Censer, friend or foe, regardless of Line of Sight. */
-fun GameState.cloudVictims(m: ModelState): List<ModelState> = models.filter { it !== m && it.onTable && it.alive && within(m, it, 6) }
+fun GameState.cloudVictims(m: ModelState): List<ModelState> = models.filter { it !== m && it.onTable && it.alive && within(m, it, reach("cloud-of-gas")) }
 
 /** Who a Detonate ACTION hits: every other model within 3" of the Prisoner and in its Line of Sight, with the extra INJURY DICE each one gets. */
 fun GameState.detonateVictims(m: ModelState): List<Pair<ModelState, Int>> {
@@ -884,17 +896,17 @@ fun GameState.castOptions(m: ModelState): List<Action.Cast> {
         if (!spellAvailable(m, spell)) continue
         // After Infanticide the spell costs no Sin Markers: a variable cost is paid at its maximum, whatever the pool holds.
         for (c in (if (spell == "burning-inferno") infernoCosts(m) else if (act.freeSpell) listOf(costs.max()) else costs.filter { it <= pool })) when (spell) {
-            "light-of-samael" -> enemies.filter { within(m, it, 24) && see(it) }.forEach { out += Action.Cast(spell, it.id, c) }
+            "light-of-samael" -> enemies.filter { within(m, it, reach(spell)) && see(it) }.forEach { out += Action.Cast(spell, it.id, c) }
             "exquisite-pain" -> models.filter { it.onTable && it.alive && it.id != m.id && see(it) && it.blood < 6 }.forEach { out += Action.Cast(spell, it.id, c) }
             // RULES-8 (Court p.29): any model in Line of Sight, friend or foe, with a Blood, Blessing or Sin Marker to take
             "what-is-yours-is-mine" -> models.filter { it.onTable && it.id != m.id && see(it) && theftKinds(spell).any { k -> takeable(m, it, k) > 0 } }.forEach { out += Action.Cast(spell, it.id, c) }
             "burning-inferno" -> {
-                enemies.filter { within(m, it, 36) && see(it) }.forEach { out += Action.Cast(spell, it.id, c) }
+                enemies.filter { within(m, it, reach(spell)) && see(it) }.forEach { out += Action.Cast(spell, it.id, c) }
                 if (infernoProbe) out += Action.Cast(spell, -1, c, INFERNO_PROBE)
             }
-            "raining-blood" -> { val near = enemies.filter { within(m, it, 18) }.sortedBy { apart(m, it) }; if (near.size >= c) out += Action.Cast(spell, near.first().id, c, near.take(c).joinToString(",") { it.id.toString() }) }
+            "raining-blood" -> { val near = enemies.filter { within(m, it, reach(spell)) }.sortedBy { apart(m, it) }; if (near.size >= c) out += Action.Cast(spell, near.first().id, c, near.take(c).joinToString(",") { it.id.toString() }) }
             "charm-of-acedia" -> if (!m.acedia) out += Action.Cast(spell, -1, c)
-            "slavemaster" -> for (f in alliesOf(m).filter { it.def.id.startsWith("yoke-fiend") && within(m, it, 18) }) {
+            "slavemaster" -> for (f in alliesOf(m).filter { it.def.id.startsWith("yoke-fiend") && within(m, it, reach(spell)) }) {
                 out += Action.Cast(spell, f.id, c, "sacrifice")
                 if (f.status != Status.ACTIVE) continue
                 val engaged = enemiesOf(f).filter { near(f, it) }
@@ -912,7 +924,7 @@ fun GameState.castOptions(m: ModelState): List<Action.Cast> {
                 if (multiStep) { if (cells.isNotEmpty()) out += Action.Cast(spell, -1, c) }
                 else spread(cells, 3).forEach { out += Action.Cast(spell, -1, c, "${it.text}") }
             }
-            "necrotic-gaze" -> models.filter { it.onTable && it.id != m.id && within(m, it, 24) && see(it) }.forEach { out += Action.Cast(spell, it.id, c) }
+            "necrotic-gaze" -> models.filter { it.onTable && it.id != m.id && within(m, it, reach(spell)) && see(it) }.forEach { out += Action.Cast(spell, it.id, c) }
             "goetic-portal" -> {
                 val cells = goeticPortalCells(m)
                 // Taking an adjacent enemy on a base of 32mm or smaller along: it reappears within 1" of the Warlock.
@@ -926,10 +938,10 @@ fun GameState.castOptions(m: ModelState): List<Action.Cast> {
             }
             "greedy-hearts" -> if (theftCandidates(m, spell, -1).isNotEmpty()) out += Action.Cast(spell, -1, c)
             "undo-creation" -> undoTargets(m).forEach { out += Action.Cast(spell, -1, c, "${it.text}") }
-            "dispassionate-gaze" -> enemies.filter { within(m, it, 12) && see(it) }.forEach { out += Action.Cast(spell, it.id, c) }
+            "dispassionate-gaze" -> enemies.filter { within(m, it, reach(spell)) && see(it) }.forEach { out += Action.Cast(spell, it.id, c) }
             "entropys-arrow" -> if (act.taken == 0) out += Action.Cast(spell, -1, c)
-            "fools-reward" -> if (m.def.ranged != null) enemies.filter { within(m, it, 8) && see(it) }.forEach { out += Action.Cast(spell, it.id, c) }
-            "coveted-position" -> models.filter { it.onTable && it.id != m.id && within(m, it, 12) && see(it) &&
+            "fools-reward" -> if (m.def.ranged != null) enemies.filter { within(m, it, reach(spell)) && see(it) }.forEach { out += Action.Cast(spell, it.id, c) }
+            "coveted-position" -> models.filter { it.onTable && it.id != m.id && within(m, it, reach(spell)) && see(it) &&
                 models.none { o -> o.onTable && o.id != m.id && o.id != it.id && near(o, it) } && swapFits(m, it) }.forEach { out += Action.Cast(spell, it.id, c) }
         }
     }
@@ -1021,7 +1033,7 @@ internal fun GameState.doCast(m: ModelState, a0: Action.Cast, rng: Rng) {
         "raining-blood" -> {
             // APP-7 G5: the caster's side may pick other enemies within 18" than the nearest (the cmd's pick is the default)
             val auto = a.cmd.split(',').map { it.toInt() }
-            val candidates = enemiesOf(m).filter { it.onTable && it.alive && within(m, it, 18) }
+            val candidates = enemiesOf(m).filter { it.onTable && it.alive && within(m, it, reach("raining-blood")) }
             val ids = choosers[m.side]?.rainingBlood(this, m, auto.size, candidates, auto)
                 ?.takeIf { p -> p.size == auto.size && p.distinct().size == p.size && p.all { id -> candidates.any { it.id == id } } } ?: auto
             bloodSpell = a.spell
