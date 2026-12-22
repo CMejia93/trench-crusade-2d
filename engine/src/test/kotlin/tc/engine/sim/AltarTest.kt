@@ -36,9 +36,16 @@ class AltarTest {
     private fun altarGame(tortured: Boolean, vararg more: Triple<Int, ModelDef, Pos>): Pair<GameState, GameState.Altar> {
         val g = game(Triple(0, data.model("yoke-fiend"), p(3, 3)), *more, Triple(0, data.model("wretched"), p(20, 6)))
         val al = g.setUpPainEngine(g.models[0], false)
-        g.placeAltar(al, p(1, 3))
+        g.setAltar(al, p(1, 3))
         if (tortured) { val w = g.models.last(); w.status = Status.OUT; w.freed = true; al.victim = w }
         return g to al
+    }
+
+    /** Sets [al] up at [anchor]; a model whose base would lie over its right-hand cells first moves right, inside its own cell, until it stands just clear of it. */
+    private fun GameState.setAltar(al: GameState.Altar, anchor: Pos) {
+        for (m in models) if (altarCells(anchor).any { Geometry.baseToCell(m.at, rad(m), it) <= 0.0 })
+            m.at = Pt(((anchor.x + 2 + rad(m)) * Geometry.UNIT).toInt() + 1, m.at.y)
+        placeAltar(al, anchor)
     }
 
     private fun activate(g: GameState, i: Int) { if (g.active !== g.models[i]) g.beginActivation(g.models[i]) }
@@ -54,7 +61,7 @@ class AltarTest {
         val g = game(Triple(0, data.model("yoke-fiend"), p(3, 3)), Triple(1, data.model("wretched"), p(25, 3)))
         val before = g.board
         val al = g.setUpPainEngine(g.models[0], false)
-        g.placeAltar(al, p(1, 3))
+        g.setAltar(al, p(1, 3))
         for (c in listOf(p(1, 3), p(2, 3), p(1, 4), p(2, 4))) assertFalse(g.board.passable(c), "$c is part of the Altar")
         assertTrue(g.board.passable(p(3, 3)))
         assertTrue(before.passable(p(1, 3)), "the shared board object is never changed (games run side by side on one table)")
@@ -63,7 +70,7 @@ class AltarTest {
 
     @Test fun `an Altar is a terrain piece at least half an inch high, so it gives Cover to a model in contact with it`() {
         val g = game(Triple(0, data.model("yoke-fiend"), p(3, 3)), Triple(1, data.model("wretched"), p(25, 3)))
-        g.placeAltar(g.setUpPainEngine(g.models[0], false), p(1, 3))
+        g.setAltar(g.setUpPainEngine(g.models[0], false), p(1, 3))
         assertTrue(g.board.targetInCover(p(8, 3), p(0, 3)), "a target hugging the far side of the Altar is in Cover")
         assertFalse(g.board.targetInCover(p(14, 3), p(8, 3)), "a target in front of it, with the Altar behind, is not")
     }
@@ -141,6 +148,18 @@ class AltarTest {
         assertEquals(1, g.altars.size, "an Altar is not set up twice")
     }
 
+    @Test fun `an Altar is never set up on a model already deployed`() {
+        // SIM-49; Altar of Torment (Rulebook, Glory Item Cartulary): it is Impassable terrain, so no model's base can be under it
+        val g = game(Triple(0, carrier(), p(2, 6)), Triple(0, data.model("sorcerer"), p(1, 4)), Triple(1, data.model("wretched"), p(27, 3)))
+        val anchors = g.altarAnchors(0)
+        assertEquals(setOf(p(0, 0), p(1, 0), p(0, 1), p(1, 1)), anchors, "the Sorcerer's 50mm base takes rows 3 to 5 of the zone, the carrier's rows 5 to 7")
+        assertEquals(anchors, g.batteryAnchors(0), "a gun battery is set up by the same rule")
+        g.autoAltars()
+        val al = g.altars.single()
+        assertTrue(al.placed)
+        for (m in g.models.filter { it.onTable }) assertTrue(al.cells.none { Geometry.baseToCell(m.at, g.rad(m), it) <= 0.0 }, "the AI's Altar is clear of ${m.def.name}")
+    }
+
     // ---- Wrack with Pain --------------------------------------------------------------------------------------------------------------------
     @Test fun `a DEMONIC model beside an Altar holding a Tortured model can Wrack with Pain`() {
         val (g, al) = altarGame(true)
@@ -160,10 +179,10 @@ class AltarTest {
 
     @Test fun `Wrack with Pain needs the model within one inch of the Altar and the Altar to be its own`() {
         val far = game(Triple(0, data.model("yoke-fiend"), p(15, 3)), Triple(0, data.model("wretched"), p(20, 6)))
-        val al = far.setUpPainEngine(far.models[0], false); far.placeAltar(al, p(1, 3)); al.victim = far.models[1]
+        val al = far.setUpPainEngine(far.models[0], false); far.setAltar(al, p(1, 3)); al.victim = far.models[1]
         assertFalse(far.legalActions().any { it is Action.Cast && it.spell == "wrack" }, "5 inches away")
         val foe = game(Triple(1, data.model("yoke-fiend"), p(3, 3)), Triple(0, carrier(), p(0, 0)), Triple(0, data.model("wretched"), p(20, 6)))
-        val mine = foe.setUpPainEngine(foe.models[1], false); foe.placeAltar(mine, p(1, 3)); mine.victim = foe.models[2]
+        val mine = foe.setUpPainEngine(foe.models[1], false); foe.setAltar(mine, p(1, 3)); mine.victim = foe.models[2]
         foe.models[0].activated = false; foe.beginActivation(foe.models[0])   // side 1's model, the first activation of the turn was side 0's
         assertFalse(foe.legalActions().any { it is Action.Cast && it.spell == "wrack" }, "a model cannot work the enemy's Altar")
     }
@@ -268,7 +287,7 @@ class AltarTest {
     // ---- the Sin Markers next to the Altar pay for Goetic Spells -----------------------------------------------------------------------------
     @Test fun `Sin Markers next to the Altar count as if next to a friendly DEMONIC model`() {
         val g = game(Triple(0, with("yoke-fiend", "charm-of-acedia"), p(3, 3)), Triple(1, data.model("wretched"), p(25, 3)))
-        val al = g.setUpPainEngine(g.models[0], false); g.placeAltar(al, p(1, 3))
+        val al = g.setUpPainEngine(g.models[0], false); g.setAltar(al, p(1, 3))
         assertFalse(g.castOptions(g.models[0]).any { it.spell == "charm-of-acedia" }, "no Sin Markers anywhere")
         al.sin = 2
         assertEquals(2, g.spellBlood(0))
@@ -278,7 +297,7 @@ class AltarTest {
 
     @Test fun `a spell spends the Altar's Sin Markers first and then the model's own`() {
         val g = game(Triple(0, with("yoke-fiend", "charm-of-acedia"), p(3, 3)), Triple(1, data.model("wretched"), p(25, 3)))
-        val al = g.setUpPainEngine(g.models[0], false); g.placeAltar(al, p(1, 3))
+        val al = g.setUpPainEngine(g.models[0], false); g.setAltar(al, p(1, 3))
         al.sin = 1; g.models[0].sin = 2
         g.apply(Action.Cast("charm-of-acedia", -1, 1), SeededRng(1))
         assertEquals(0, al.sin, "the Altar paid")
@@ -291,7 +310,7 @@ class AltarTest {
 
     @Test fun `the enemy cannot spend the Sin Markers next to an Altar`() {
         val g = game(Triple(1, with("yoke-fiend", "charm-of-acedia"), p(3, 3)), Triple(0, carrier(), p(0, 0)))
-        val al = g.setUpPainEngine(g.models[1], false); g.placeAltar(al, p(1, 3)); al.sin = 4
+        val al = g.setUpPainEngine(g.models[1], false); g.setAltar(al, p(1, 3)); al.sin = 4
         assertEquals(0, g.spellBlood(1))
         assertEquals(4, g.spellBlood(0))
     }
