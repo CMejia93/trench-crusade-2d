@@ -129,6 +129,8 @@ internal actual fun HdBoardPane(
     level: Int,
     /** APP-168: the BLAST being aimed (null: none): its ball, cut by terrain, and the marks on the models it would hit. */
     blast: AreaDraw?,
+    /** APP-182: a target is being chosen (null: no): what to frame, who is seen, and whose status is hidden. */
+    targets: TargetMarks?,
 ) {
     val latestPath by androidx.compose.runtime.rememberUpdatedState(path)
     val popNow = rememberPopClock(pops)
@@ -296,6 +298,13 @@ internal actual fun HdBoardPane(
         following = true
         if (Settings.cameraFollow) frame(CameraDirector.forFx(f, latestView), 0, latestInsets())
     }
+    // the view turned so that what is aimed at shows (past a wall, APP-182) and as large as it can
+    fun turnTo(shot: Shot, bands: tc.engine.play.ViewInsets) {
+        val by = CameraDirector.aimTurn(shot.on(board), tc, paneW.toDouble(), paneH.toDouble(), bands, board)
+        if (by != 0) tc = tc.turned(by)
+        frame(shot, bands = bands)
+        if (by != 0) swing(shot.ms)
+    }
     // aiming: the attacker and the target as large as they fit, the view turned so they lie across the screen when that helps (APP-141); it stays turned
     LaunchedEffect(armedTarget) {
         if (armedTarget == null || !Settings.cameraFollow) return@LaunchedEffect
@@ -305,10 +314,17 @@ internal actual fun HdBoardPane(
         val a = v.models.firstOrNull { it.id == v.activeId } ?: return@LaunchedEffect
         if (paneW <= 0f || paneH <= 0f) return@LaunchedEffect
         val shot = CameraDirector.forAim(a, t); val bands = latestInsets()
-        val by = CameraDirector.aimTurn(shot.on(board), tc, paneW.toDouble(), paneH.toDouble(), bands)
-        if (by != 0) tc = tc.turned(by)
-        frame(shot, bands = bands)
-        if (by != 0) swing(shot.ms)
+        turnTo(shot, bands)
+    }
+    // APP-182: choosing a target: the active model and all of them, from where most of them show
+    LaunchedEffect(targets?.frame) {
+        val ids = targets?.frame?.takeIf { it.isNotEmpty() } ?: return@LaunchedEffect
+        if (!Settings.cameraFollow) return@LaunchedEffect
+        repeat(2) { androidx.compose.runtime.withFrameNanos { } }   // the row has been laid out
+        val v = latestView
+        val a = v.models.firstOrNull { it.id == v.activeId } ?: return@LaunchedEffect
+        if (paneW <= 0f || paneH <= 0f) return@LaunchedEffect
+        turnTo(CameraDirector.forTargets(a, v.models.filter { it.id in ids && it.pos.x >= 0 }), latestInsets())
     }
     // APP-95: placing your models starts from behind your zone, facing the opponent's, once; later the view is the player's
     var deployShown by remember { mutableStateOf(false) }
@@ -428,14 +444,14 @@ internal actual fun HdBoardPane(
             // without recomposing, so pushing it from composition left the table behind while the highlights moved
             val cam3 = tc
             runCatching { renderer.setEye(eye, view.activeId); renderer.setCamera(cam3) }
-            if (eye == null) drawHdOverlay(cam3, board, view, overlays, attackable, armedTarget, route, drag, cover, fx, FxTiming.actionT(fxProgress.value, fx?.startAt ?: 0f), pops, popNow, range, path, marks, auras, blast?.hits.orEmpty())
+            if (eye == null) drawHdOverlay(cam3, board, view, overlays, attackable, armedTarget, route, drag, cover, fx, FxTiming.actionT(fxProgress.value, fx?.startAt ?: 0f), pops, popNow, range, path, marks, auras, blast?.hits.orEmpty(), targets)
             // APP-73, APP-93: nothing is drawn for an action until its dice are done
             if (eye == null && fx != null && fxProgress.value < 1f && fxProgress.value >= fx.startAt) drawTableFx(cam3, board, view, fx, FxTiming.actionT(fxProgress.value, fx.startAt))
         }
         if (eye != null) {
-            // a friend in the way does not catch the tap: only enemies are targets
-            val foes = eyeTargets?.let { val mine = view.models.filter { it.mine }.mapTo(HashSet()) { it.id }; standees.filter { it.id !in mine } }
-            EyeOverlay(eye, board, eyeAimed, eyeRange, onEyeTurn, onEyeAim, foes, eyeTargets.orEmpty(), armedTarget, onEyeTarget, range?.aim, auras, eyeGround, blast?.hits.orEmpty(), view) { fx != null && fxProgress.value < 1f }
+            // a friend in the way does not catch the tap: only enemies are targets, and the friends a spell can take (APP-182)
+            val foes = eyeTargets?.let { can -> val mine = view.models.filter { it.mine }.mapTo(HashSet()) { it.id }; standees.filter { it.id !in mine || it.id in can } }
+            EyeOverlay(eye, board, eyeAimed, eyeRange, onEyeTurn, onEyeAim, foes, eyeTargets.orEmpty(), armedTarget, onEyeTarget, range?.aim, auras, eyeGround, blast?.hits.orEmpty(), view, targets?.sees.orEmpty()) { fx != null && fxProgress.value < 1f }
             EyeInset(eye, board, view, eyeAimed, eyeRange, if (paneH > 0f) (paneW / paneH).toDouble() else 1.0, Modifier.align(Alignment.TopStart).padding(start = 6.dp, top = HudLayout.TOP_CLEAR + 30.dp))
         }
         // a tap skips the followed shot at once
@@ -457,8 +473,11 @@ private fun DrawScope.drawHdOverlay(
     range: RangeDraw? = null, path: PathDraw? = null, marks: Set<Int> = emptySet(), auras: List<AuraRing> = emptyList(),
     /** APP-168: the models an aimed BLAST would hit. */
     hits: List<BlastMark> = emptyList(),
+    /** APP-182: who is seen and whose status is hidden while a target is chosen. */
+    targets: TargetMarks? = null,
 ) {
     val w = size.width.toDouble(); val h = size.height.toDouble()
+    val hidden = targets?.hide.orEmpty()
     fun pt(x: Double, y: Double, z: Double): Offset? = tc.project(V3(x, y, z), w, h)?.let { Offset(it.x.toFloat(), it.y.toFloat()) }
     fun stand(p: Pos) = board.heightAt(p).toDouble()
     fun stand(m: ModelView) = board.standHeight(m.pos, m.baseMm, m.heightMm).toDouble()   // MOVE-6: where its base stands
@@ -521,14 +540,20 @@ private fun DrawScope.drawHdOverlay(
     // APP-144: a Down model stands upright, so the amber ⬇ badge of the 2D board hangs over its head (the 3D art no longer lies down)
     for (m in view.models) {
         if (!m.alive || m.pos.x < 0) continue
-        if (FxPose.shownStatus(m, fx?.motion, fxT) != Status.DOWN) continue
+        if (m.id in hidden || FxPose.shownStatus(m, fx?.motion, fxT) != Status.DOWN) continue
         pt(m.atX.toDouble(), stand(m) + Geometry.eyeHeight(m.baseMm, m.heightMm) + 0.7, m.atY.toDouble())?.let { proneBadge(it, 8.dp.toPx()) }
+    }
+
+    // APP-182: a 👁 over each enemy the active model sees, while a target is chosen
+    for ((id, open) in targets?.sees.orEmpty()) {
+        val m = view.models.firstOrNull { it.id == id && it.alive && it.pos.x >= 0 } ?: continue
+        pt(m.atX.toDouble(), stand(m) + Geometry.eyeHeight(m.baseMm, m.heightMm) + 0.7, m.atY.toDouble())?.let { sightBadge(open, it, 11.dp.toPx()) }
     }
 
     // APP-168: a burst and its chance over each model an aimed BLAST would hit, lifted clear of the effect icons, right of a cover or Down badge
     for (h in hits) {
         val m = view.models.firstOrNull { it.id == h.id && it.alive && it.pos.x >= 0 } ?: continue
-        val beside = m.id in cover || FxPose.shownStatus(m, fx?.motion, fxT) == Status.DOWN
+        val beside = m.id in cover || m.id in targets?.sees.orEmpty() || FxPose.shownStatus(m, fx?.motion, fxT) == Status.DOWN
         pt(m.atX.toDouble(), stand(m) + Geometry.eyeHeight(m.baseMm, m.heightMm) + 0.7, m.atY.toDouble())
             ?.let { blastBadge(h, Offset(it.x + if (beside) 26.dp.toPx() else 0f, it.y - 20.dp.toPx()), 9.dp.toPx()) }
     }
@@ -543,7 +568,7 @@ private fun DrawScope.drawHdOverlay(
         if (!tc.sees(head, board)) continue
         val p = pt(head.x, head.y, head.z) ?: continue
         heads[m.id] = p
-        if (effectIconsFor(m)) drawEffectRow(pops?.row(m, fx, fxT) ?: m.effects, p, 11.dp.toPx())
+        if (m.id !in hidden && effectIconsFor(m)) drawEffectRow(pops?.row(m, fx, fxT) ?: m.effects, p, 11.dp.toPx())
     }
     if (pops != null) for ((pop, k) in pops.live(popNow)) {
         val at = heads[pop.modelId] ?: continue
@@ -723,7 +748,9 @@ private fun EyeOverlay(eye: tc.engine.play.EyeCamera, board: Board, aimed: Pos?,
     /** APP-169: the aura rings on the ground, unless [hidden] (an action is playing). */
     auras: List<AuraRing> = emptyList(), ground: Boolean = false,
     /** APP-168: the models an aimed BLAST would hit, marked over their heads in [view]. */
-    hits: List<BlastMark> = emptyList(), view: ViewState = ViewState.EMPTY, hidden: () -> Boolean = { false }) {
+    hits: List<BlastMark> = emptyList(), view: ViewState = ViewState.EMPTY,
+    /** APP-182: the enemies in Line of Sight and whether each can be taken ([TargetMarks.sees]). */
+    sees: Map<Int, Boolean> = emptyMap(), hidden: () -> Boolean = { false }) {
     val latest by androidx.compose.runtime.rememberUpdatedState(eye)
     val latestFoes by androidx.compose.runtime.rememberUpdatedState(foes)
     val latestTarget by androidx.compose.runtime.rememberUpdatedState(onTarget)
@@ -852,6 +879,12 @@ private fun EyeOverlay(eye: tc.engine.play.EyeCamera, board: Board, aimed: Pos?,
             val m = view.models.firstOrNull { it.id == b.id && it.id != view.activeId && it.alive && it.pos.x >= 0 } ?: continue   // not the eyes looking
             val y = board.standHeight(m.pos, m.baseMm, m.heightMm) + Geometry.eyeHeight(m.baseMm, m.heightMm) + 0.4
             eye.project(V3(m.atX.toDouble(), y, m.atY.toDouble()), w.toDouble(), h.toDouble())?.let { blastBadge(b, Offset(it.x.toFloat(), it.y.toFloat() - 20.dp.toPx()), 9.dp.toPx()) }
+        }
+        // APP-182: a 👁 over each enemy seen, as on the table
+        if (!hidden()) for ((id, open) in sees) {
+            val m = view.models.firstOrNull { it.id == id && it.alive && it.pos.x >= 0 } ?: continue
+            val y = board.standHeight(m.pos, m.baseMm, m.heightMm) + Geometry.eyeHeight(m.baseMm, m.heightMm) + 0.4
+            eye.project(V3(m.atX.toDouble(), y, m.atY.toDouble()), w.toDouble(), h.toDouble())?.let { sightBadge(open, Offset(it.x.toFloat() - if (hits.any { b -> b.id == id }) 26.dp.toPx() else 0f, it.y.toFloat() - 16.dp.toPx()), 11.dp.toPx()) }
         }
         for (f in foes.orEmpty()) if (f.id in targets) ring(f.foot.x, f.foot.y + 0.03, f.foot.z, f.width / 2 + 0.1, if (f.id == armed) P.gold else P.crimson)
     }

@@ -32,7 +32,7 @@ import tc.engine.sim.Warband
 
 /**
  * APP-152 (docs/plans/2026-12-18-app-152-spell-sheet-crash.md): after a cast the next prompt is drawn once with the old choice still held (the screen
- * clears it only after that composition). A cast at a place (Undo Creation, Left-Hand Path) that the new prompt no longer offers closed the app.
+ * clears it only after that composition). The Classic layout's list; the tactical HUD's row belongs to its prompt (APP-182). A cast at a place (Undo Creation, Left-Hand Path) that the new prompt no longer offers closed the app.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "w360dp-h800dp-port")
@@ -72,7 +72,7 @@ class SpellSheetTest {
         val gone = CastView(Action.Cast(spell, -1, 3, "4,5"), "$spell: at 4,5", 3)
         var p by mutableStateOf(pa.copy(casts = listOf(gone)))
         rule.setContent { TcTheme {
-            SpellSheetBody(s, p, s.view, if (armedToo) gone.action else null, {}, spell, {}, -1 to "4,5", {}, { false }, {})
+            androidx.compose.foundation.layout.Column { CastFlow(p, s.view, if (armedToo) gone.action else null, {}, spell, {}, -1 to "4,5", {}, { false }, s) }
         } }
         rule.waitForIdle()
         assertTrue(rule.onAllNodesWithText(gone.label).fetchSemanticsNodes().isNotEmpty())
@@ -100,12 +100,16 @@ class SpellSheetTest {
         val heard = java.util.concurrent.atomic.AtomicReference<Prompt?>()
         val toScreen = s.listener!!
         s.listener = { p -> toScreen(p); heard.set(p) }
-        tap(spellName("undo-creation"))
-        // with one piece the sheet is already at the price; with more, the piece comes first and arms the cast
-        if (casts.size > 1) tap(casts.first().label) else tap(Tr.t("ui.game.cast.spend", "cost" to sinMarkers(3)))
+        // APP-182: the Praetor's own entry is the last (a point can follow it), then the piece to burn; with one ACTION the row is at ✔ at once
+        val t = tc.engine.play.Targeting(tc.engine.play.TargetKind.CASTS, tc.engine.play.Targeting.entries(tc.engine.play.TargetKind.CASTS, pa, emptyList(), s.view))
+        fun tapNth(tag: String, i: Int) { rule.onAllNodesWithTag(tag, useUnmergedTree = true)[i].let { n -> runCatching { n.performScrollTo() }; n.performClick() }; rule.waitForIdle() }
+        tapNth("target.entry", t.entries.indexOfFirst { it.id == pa.active.id })
+        val ways = t.pick(pa.active.id).ways
+        val at = ways.indexOfFirst { it.cast?.action?.spell == "undo-creation" }
+        if (ways.size > 1) tapNth("target.way", at)
         // the "-3 Sin Markers" pop ends by the system clock, which stands still here: step the frames by hand until that clock is past it
         rule.mainClock.autoAdvance = false
-        rule.onAllNodesWithText(ActCat.Cast.verb.uppercase(), useUnmergedTree = true).onFirst().performClick()
+        rule.onAllNodesWithTag("target.ok", useUnmergedTree = true).onFirst().performClick()
         until("the next choice") { heard.get().let { it !== pa && it is Prompt.PickAction } }
         repeat(2) {   // draws the new prompt (the pop starts), then moves the system clock past it
             rule.mainClock.advanceTimeBy(500)
@@ -114,9 +118,9 @@ class SpellSheetTest {
         rule.mainClock.advanceTimeBy(500)
         rule.mainClock.autoAdvance = true
         rule.waitForIdle()   // and nothing else keeps the screen busy
-        assertFalse("the spell sheet is closed", shown("hud-spells"))
+        assertFalse("the target row is closed", shown("hud-targets"))
         assertTrue("the bar is back", shown("hud-actionbar"))
-        val (x, y) = casts.first().action.cmd.split(',').map { it.toInt() }
+        val (x, y) = ways[at].cast!!.action.cmd.split(',').map { it.toInt() }
         assertTrue("the piece burns", s.state.board.ablaze(Pos(x, y)))
         assertEquals("3 Sin Markers paid", sinBefore - 3, sin())
     }

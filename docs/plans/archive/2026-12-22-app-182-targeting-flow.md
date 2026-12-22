@@ -44,3 +44,24 @@ Commits: one per part, `APP: APP-182 P<n> ...`.
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (cloud, Opus) | 2026-12-22T10:33:00-05:00 | 2026-12-22T11:04:07-05:00 | 31m | PR 180 | done |
+
+Started Dec 22 10:33 AM · Resolved 11:04 AM · Elapsed 31m · Active 31m
+
+## Outcome (2026-12-22)
+**Intent.** One way to choose a target for every attack, charge, spell and ability: the panels go away, a row of icons and the table show who can be taken, by tap or from the model's eyes; then the action, then ✔; every step can be taken back.
+
+**Applied solution.**
+- Engine: `play/Targeting.kt` (entries, stages TARGET, AIM, ACTION, CONFIRM, and the pure moves `pick`, `aim`, `choose`, `back`, `cancel`), `InteractiveSession.pointWays` (every way to aim at one point, asked with `Ask.pointWays`), `CameraDirector.forTargets`, and `aimTurn` with the board: first the turns from which most of the points are in plain view, then the largest view, then the smallest turn.
+- App: `HudTargets.kt` (`HudTargetRow`, `TargetMarks`, `sightBadge`); `GameScreen` holds one `Targeting` tied to its prompt, so a choice cannot outlive the prompt it was made for. Both boards and the Eye view take `TargetMarks`: who is seen, whose status is hidden, what to frame. `HudPanel.TARGETS` and `HudRoute.TARGETS` replace CARD and SPELLS; the spell sheet, the target card, the "◎" buttons and the point bar are gone from the tactical HUD. `StrayShot` and `AutomaticTarget` are asked in the row, without ✕.
+- Tests: `TargetingTest`, `CameraDirectorTest`, `PointTargetSessionTest`; `TargetRowTest` (every step at the four phone sizes with no overlap, every step cancelled with nothing sent to the driver, the AUTOMATIC question, the hidden status), and `TargetPickTest`, `SpellSheetTest`, `HudRouteTest`, `HudLayoutTest` moved to the new flow.
+
+**Differences from the plan.**
+- P2 to P4 are one commit: the row, the Eye view and the removals share the same state in `GameScreen` and none compiles without the others.
+- `AIM` is a stage of its own, and `TargetKind.ANSWER` is the two questions of the rules.
+- A tap on an enemy with nothing open still targets it: the row opens with it picked (attack, else charge, else cast).
+- In the Classic layout the keys S, F, C and A no longer mark targets on the board; its panel lists them.
+- `PassAndPlayTest` failed at random in CI: it read the table on screen before it looked for the curtain. The order is fixed.
+
+**Left out.** Nothing.
+**Phone test.** APP-182; smoke steps 7, 8, 8b and 17 reworded.

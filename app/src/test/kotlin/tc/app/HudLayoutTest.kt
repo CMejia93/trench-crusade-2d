@@ -32,9 +32,8 @@ import tc.engine.sim.Warband
 
 /**
  * APP-48 (docs/plans/2026-12-13-app-48-hud-camera-controls.md): in the tactical HUD the camera controls sit together at the upper right (APP-77), the roster rail at the bottom right (APP-76), and
- * no two of the ☰ row, camera bar, calculation bars, roster rail, target card, action bar and roll card overlap, at 800 × 360 dp
- * (landscape phone) and 360 × 800 dp (portrait). The target card is only up while an attack is armed, so its room is checked on the numbers
- * the rail is sized from.
+ * no two of the ☰ row, camera bar, calculation bars, roster rail, target row, action bar and roll card overlap, at 800 × 360 dp
+ * (landscape phone) and 360 × 800 dp (portrait). The target row's own steps are in [TargetRowTest] (APP-182).
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -46,7 +45,7 @@ class HudLayoutTest {
     @Before fun settings() { Settings.load(ApplicationProvider.getApplicationContext()) }
     @After fun stop() { session?.stop() }
 
-    private val tags = listOf("hud-top", "hud-camera", "hud-calc", "hud-score", "hud-turn", "hud-card", "hud-actionbar", "hud-roll", "hud-prompt", "hud-activate", "hud-sheet", "hud-pause", "hud-note", "hud-spells", "hud-deploy", "hud-stats", "hud-place")
+    private val tags = listOf("hud-top", "hud-camera", "hud-calc", "hud-score", "hud-turn", "hud-targets", "hud-actionbar", "hud-roll", "hud-prompt", "hud-activate", "hud-sheet", "hud-pause", "hud-note", "hud-deploy", "hud-stats", "hud-place")
 
     /** The HUD pieces on screen now, by tag, with their bounds in the root; empty boxes (a calculation column with no bars) are left out. */
     private fun boxes(): Map<String, Rect> = tags.mapNotNull { t ->
@@ -134,9 +133,11 @@ class HudLayoutTest {
         assertEquals("in order: $ids", ids.sortedBy { order.indexOf(it) }, ids)
         assertEquals("info", ids.first()); assertEquals("end", ids.last())
         assertTrue("no Move button: $ids", "move" !in ids)
-        // APP-137: the button of the target choice under way is lit, and only it
-        assertEquals(listOfNotNull("charge".takeIf { pa.charges.isNotEmpty() }), barButtons(pa, false, false, true, null, TargetMode.Charge).filter { it.selected }.map { it.id })
-        assertEquals(listOfNotNull("attacks".takeIf { pa.shoots.isNotEmpty() || pa.fights.isNotEmpty() }), barButtons(pa, false, false, true, null, TargetMode.Attacks).filter { it.selected }.map { it.id })
+        // APP-182: a shot at a point counts with Attack, a spell at one with Act, so each button shows for it alone
+        val none = pa.copy(shoots = emptyList(), fights = emptyList(), casts = emptyList())
+        val points = listOf(tc.engine.play.PointAction("grenade-launcher", "Grenade Launcher", false, 24), tc.engine.play.PointAction("rend-the-world", "Rend the World", true, 12, 3))
+        assertTrue(barButtons(none, false, false, true, null).none { it.id == "attacks" || it.id == "cast" })
+        assertEquals(setOf("attacks", "cast"), barButtons(none, false, false, true, null, points).map { it.id }.filter { it == "attacks" || it == "cast" }.toSet())
         // APP-88: the bar waits until the Activation's own animation and dice are done
         rule.waitUntil(30_000) { rule.onAllNodesWithTag("hud-actionbar", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
         rule.waitForIdle()
@@ -389,7 +390,7 @@ class HudLayoutTest {
         fun check(what: String) {
             rule.mainClock.advanceTimeBy((SLIDE_MS + 100).toLong()); rule.waitForIdle()
             val b = boxes(); val score = b.getValue("hud-score")
-            for (tag in listOf("hud-top", "hud-camera", "hud-calc", "hud-roll", "hud-actionbar", "hud-card", "hud-prompt"))
+            for (tag in listOf("hud-top", "hud-camera", "hud-calc", "hud-roll", "hud-actionbar", "hud-targets", "hud-prompt"))
                 b[tag]?.takeIf { !it.isEmpty }?.let { assertTrue("$what: the scoreboard $score meets $tag $it", !score.overlaps(it)) }
             assertTrue("$what: as high as the layout counts on: $score", score.height <= (HudLayout.COUNTER_HEIGHT + 2.dp).value * rule.density.density)
             assertEquals("$what: the Turn is in it", 1, rule.onAllNodesWithTag("score.turn", useUnmergedTree = true).fetchSemanticsNodes().size)
@@ -549,32 +550,6 @@ class HudLayoutTest {
         assertEquals(HudLayout.calcPlacement(360.dp, null, null, null), HudLayout.calcPlacement(360.dp, (-10).dp, (-60).dp, androidx.compose.ui.unit.Dp(Float.NaN)))
     }
 
-    /**
-     * APP-137: the target card in portrait (360 × 800) keeps the full width, is only as tall as its content (under 40% of the screen, so the map
-     * above stays free), shows a chip per way to take the target, switches on a chip, and has no ☰ (the game panel's list is gone).
-     */
-    @Test @Config(qualifiers = "w360dp-h800dp-port") fun targetCardShowsChipsAndStaysShortInPortrait() {
-        val st = tc.engine.play.OddsView(0.81, 0.79, 0.43, 0.17)
-        val rifle = tc.engine.play.Option(tc.engine.sim.Action.Shoot(7, "rifle"), "Rifle", null, 7, "Rifle", 24, stats = st)
-        val bayonet = tc.engine.play.Option(tc.engine.sim.Action.Fight(7, "bayonet"), "Bayonet", null, 7, "Bayonet", stats = st)
-        val armed = androidx.compose.runtime.mutableStateOf(rifle)
-        rule.setContent { TcTheme { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.size(360.dp, 800.dp)) {
-            HudTargetCard(armed.value, ActCat.Shoot.verb, tc.engine.play.ViewState.EMPTY, onGo = {}, onCancel = {},
-                choices = listOf(rifle to "🏹 Rifle", bayonet to "⚔ Bayonet"), onPick = { armed.value = it },
-                modifier = androidx.compose.ui.Modifier.align(androidx.compose.ui.Alignment.BottomCenter).fillMaxWidth().testTag("card"))
-        } } }
-        rule.waitForIdle()
-        val card = rule.onAllNodesWithTag("card", useUnmergedTree = true).fetchSemanticsNodes().single().boundsInRoot
-        val density = rule.density.density
-        assertEquals("full width", 360f, card.width / density, 1f)
-        assertTrue("as tall as its content, under 40% of the screen: ${card.height / density} dp", card.height / density < 800f * 0.4f)
-        assertEquals("a chip per way to take the target", 2, rule.onAllNodesWithTag("hud-chip", useUnmergedTree = true).fetchSemanticsNodes().size)
-        assertEquals("no ☰ on the card", 0, rule.onAllNodesWithText("☰").fetchSemanticsNodes().size)
-        rule.onNodeWithText("⚔ Bayonet").performClick()
-        rule.waitForIdle()
-        assertEquals(bayonet, armed.value)
-    }
-
     /** APP-133: with an attack armed (a long weapon name) the odds bar is two lines, at most CALC_MAX wide, and the column is centred and clear of the ☰ row and the camera bar. */
     @Test @Config(qualifiers = "w800dp-h360dp-land") fun oddsBarIsTwoShortLinesAtTheTopCentre() {
         val st = tc.engine.play.OddsView(0.81, 0.79, 0.43, 0.17)
@@ -637,15 +612,14 @@ class HudLayoutTest {
 
     /** APP-184 (docs/plans/2026-12-22-app-184-185-hud-by-orientation.md): in portrait panels come from below or above, in landscape the big ones from the sides. */
     @Test fun everyPanelSlidesFromItsEdge() {
-        val landscape = mapOf(HudPanel.PROMPT to SlideEdge.LEFT, HudPanel.SPELLS to SlideEdge.LEFT, HudPanel.DEPLOY to SlideEdge.LEFT, HudPanel.MODEL to SlideEdge.RIGHT, HudPanel.CARD to SlideEdge.RIGHT, HudPanel.STATS to SlideEdge.RIGHT, HudPanel.PLACE to SlideEdge.BOTTOM,
+        val landscape = mapOf(HudPanel.PROMPT to SlideEdge.LEFT, HudPanel.DEPLOY to SlideEdge.LEFT, HudPanel.MODEL to SlideEdge.RIGHT, HudPanel.TARGETS to SlideEdge.BOTTOM, HudPanel.STATS to SlideEdge.RIGHT, HudPanel.PLACE to SlideEdge.BOTTOM,
             HudPanel.ROLLS to SlideEdge.TOP, HudPanel.BAR to SlideEdge.BOTTOM, HudPanel.MOVE to SlideEdge.BOTTOM, HudPanel.NOTE to SlideEdge.BOTTOM)
         for (p in HudPanel.values()) {
             assertEquals("$p in portrait", if (p == HudPanel.ROLLS) SlideEdge.TOP else SlideEdge.BOTTOM, HudLayout.edgeOf(p, wide = false))
             assertEquals("$p in landscape", landscape.getValue(p), HudLayout.edgeOf(p, wide = true))
         }
-        // the model sheet takes the target card's place in both, the others' only in portrait
-        assertTrue(HudLayout.sheetCovers(HudPanel.CARD, true) && HudLayout.sheetCovers(HudPanel.CARD, false))
-        for (p in listOf(HudPanel.PROMPT, HudPanel.SPELLS, HudPanel.DEPLOY, HudPanel.BAR)) assertTrue("$p", HudLayout.sheetCovers(p, false) && !HudLayout.sheetCovers(p, true))
+        // the model sheet takes their place in portrait only
+        for (p in listOf(HudPanel.PROMPT, HudPanel.TARGETS, HudPanel.DEPLOY, HudPanel.BAR)) assertTrue("$p", HudLayout.sheetCovers(p, false) && !HudLayout.sheetCovers(p, true))
     }
 
     private val sizes = listOf(360 to 640, 411 to 891, 640 to 360, 800 to 360, 1280 to 800)
@@ -679,7 +653,7 @@ class HudLayoutTest {
             for (lw in listOf(HudLayout.promptSideWidth(w.dp), HudLayout.DEPLOY_COL_W)) {
                 val left = HudLayout.leftBounds(h.dp, lw, 34.dp)
                 assertTrue("$w x $h: under the ☰ row: $left", left.top >= 34.dp && left.top + left.maxHeight + left.bottom <= h.dp + 0.5.dp)
-                for (rw in listOf(right.width, HudLayout.CARD_SIDE_W)) assertTrue("$w x $h: $lw and $rw stand side by side", 6.dp + lw <= w.dp - HudLayout.SHEET_GAP - rw)
+                assertTrue("$w x $h: $lw and ${right.width} stand side by side", 6.dp + lw <= w.dp - HudLayout.SHEET_GAP - right.width)
             }
             assertTrue("$w x $h: above the bar: $right", right.bottom >= HudLayout.INSET_BOTTOM.dp && right.top >= HudLayout.CAMERA_TOP + HudLayout.CAMERA_HEIGHT)
         }

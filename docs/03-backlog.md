@@ -18,7 +18,6 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 - **APP-108** [THREAD] [Opus] (⛓ waits for BUILD-21: the app connects to the deployed relay): Android Play online. Plan: `docs/plans/2026-12-18-app-105-hosted-network-match.md`, APP-108, "Amendment (2026-12-18, APP-116)".
 - **APP-109** [THREAD] [Opus] (⛓ waits for APP-108: the relay and protocol proven on phones; ⛓ waits for BUILD-23: the site exists): Play online in the web app. Plan: `docs/plans/2026-12-18-app-105-hosted-network-match.md`, APP-109, "Amendment (2026-12-18, APP-116)".
 - **SIM-45** [THREAD] [Opus]: the AI uses Set Mine, Fortify and the Wind Amulet. Plan: `docs/plans/2026-12-21-sim-44-47-ai-actions.md`.
-- **APP-182** [THREAD] [Opus] (after APP-186 to APP-188, same screen code): one targeting flow for every attack, spell and ability: icon row, tap or eye view, action, confirm. Plan: `docs/plans/2026-12-22-app-182-targeting-flow.md`.
 - **APP-189** [CODE] [Sonnet] (one thread with APP-190; ⛓ waits for APP-182: the rings belong to its first step): range rings of every weapon while choosing a target. Plan: `docs/plans/2026-12-22-app-189-190-ranges-and-tape.md`.
 - **APP-190** [CODE] [Sonnet] (one thread with APP-189): a measuring tape the player can use at any time. Plan: `docs/plans/2026-12-22-app-189-190-ranges-and-tape.md`.
 - **SCENARIOS-15** [THREAD] [Opus] (⛓ waits for SCENARIOS-14: the same walls and corridors): decorations inside the trenches. Plan: `docs/plans/2026-12-22-scenarios-14-15-trench-walls.md`.

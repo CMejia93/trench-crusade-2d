@@ -178,6 +178,43 @@ class CameraDirectorTest {
         assertEquals(0, CameraDirector.aimTurn(CameraDirector.forAim(mv(1, 11, 18), mv(11, 18, 11)), cam, W, H, acting), "already across the screen")
     }
 
+    /** APP-182: choosing a target frames the active model and every target, in both orientations, whatever the turn. */
+    @Test fun everyTargetIsFramedInsideTheFreeScreen() {
+        val me = mv(1, 6, 8); val foes = listOf(mv(11, 20, 5), mv(12, 14, 22), mv(13, 9, 15))
+        val shot = CameraDirector.forTargets(me, foes)
+        assertEquals(4, shot.points.size); assertEquals(13.5, shot.cx); assertEquals(14.0, shot.cz)
+        for ((w, h) in listOf(800.0 to 360.0, 360.0 to 800.0)) {
+            val row = ViewInsets.of(w, h, 0.0, 40.0, 0.0, 70.0); val free = row.free(w, h)
+            for (turn in 0 until TableCamera.STEPS) {
+                val c = TableCamera(30, 30, turn = turn)
+                val s = seen(c.turned(CameraDirector.aimTurn(shot, c, w, h, row)).framing(shot, w, h, row).copy(spinDeg = 0.0), shot, w, h)
+                assertTrue(s.left >= free.left && s.right <= free.right && s.top >= free.top && s.bottom <= free.bottom, "$w x $h turn $turn: $s inside $free")
+            }
+        }
+        assertEquals(1, CameraDirector.forTargets(me, listOf(me, foes[0])).points.count { it.x == 6.5 }, "a cast on itself counts once")
+        assertTrue(CameraDirector.forTargets(me, emptyList()).single, "only itself: a close-up")
+    }
+
+    /** APP-182: a target behind a 6" wall makes the view turn until it shows, and stay there. */
+    @Test fun aTargetBehindAWallMakesTheViewTurn() {
+        val shot = CameraDirector.forTargets(mv(1, 8, 12), listOf(mv(11, 20, 12)))
+        val cam = TableCamera(30, 30, turn = 14)   // along a table axis
+        val row = ViewInsets.of(W, H, 0.0, 40.0, 0.0, 70.0)
+        // the wall stands beside the target on the side the camera looks from, whichever that is
+        val eye = cam.framing(shot, W, H, row).eye
+        val side = if (Math.abs(eye.z - 12.5) >= Math.abs(eye.x - 20.5)) 0 to (if (eye.z > 12.5) 2 else -2) else (if (eye.x > 20.5) 2 else -2) to 0
+        val wall = (-3..3).map { if (side.first == 0) Pos(20 + it, 12 + side.second) else Pos(20 + side.first, 12 + it) }.toSet()
+        val board = tc.engine.sim.Board(30, 30, List(900) { if (Pos(it % 30, it / 30) in wall) tc.engine.sim.Terrain.WALL else tc.engine.sim.Terrain.OPEN })
+        assertTrue(CameraDirector.inView(shot, cam.framing(shot, W, H, row), board) < 2, "the wall hides one from here")
+        val by = CameraDirector.aimTurn(shot, cam, W, H, row, board)
+        val turned = cam.turned(by).framing(shot, W, H, row).copy(spinDeg = 0.0)
+        assertTrue(by != 0, "it turns")
+        assertEquals(2, CameraDirector.inView(shot, turned, board), "both show from there")
+        assertEquals(0, CameraDirector.aimTurn(shot, turned, W, H, row, board), "and it stays")
+        val open = tc.engine.sim.Board(30, 30, List(900) { tc.engine.sim.Terrain.OPEN })
+        assertEquals(CameraDirector.aimTurn(shot, cam, W, H, row), CameraDirector.aimTurn(shot, cam, W, H, row, open), "with nothing in the way the board changes nothing")
+    }
+
     @Test fun modelsOnARoofAreFramedOnTheRoof() {
         val open = List(900) { tc.engine.sim.Terrain.OPEN }
         val shot = strike(mv(1, 10, 10), mv(11, 16, 12))

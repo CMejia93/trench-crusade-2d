@@ -25,7 +25,7 @@ import tc.engine.sim.Warband
 
 /**
  * APP-139 (docs/plans/2026-12-18-app-130-dice-colours-and-hud-panels.md): the tactical HUD has no game panel. Every prompt has a route
- * (the action bar, the board, the prompt sheet, or nothing to answer), Act opens the spell sheet at the bottom, and Black Heart (♥) and the
+ * (the action bar, the board, the prompt sheet, the target row, or nothing to answer), Act opens the target row at the bottom (APP-182), and Black Heart (♥) and the
  * Blessing Markers set aside (✦ +n) are buttons of the action bar.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -57,7 +57,8 @@ class HudRouteTest {
         // the game panel alone answered these before APP-139: the prompt sheet does now
         assertEquals(HudRoute.SHEET, routes["GameOver"]); assertEquals(HudRoute.SHEET, routes["Failed"])
         assertEquals(HudRoute.ROW, routes["Deploy"])   // APP-96: the deployment row
-        val answered = setOf("PickAction", "PickModel", "Starting", "Watching", "Deploy")
+        val answered = setOf("PickAction", "PickModel", "Starting", "Watching", "Deploy", "StrayShot", "AutomaticTarget")
+        assertEquals(listOf(HudRoute.TARGETS, HudRoute.TARGETS), listOf(routes["StrayShot"], routes["AutomaticTarget"]))   // APP-182: they ask only for a target
         assertTrue("every other prompt opens in the prompt sheet: $routes", routes.filterKeys { it !in answered }.values.all { it == HudRoute.SHEET })
         assertTrue(all.all { it.inSheet() == (hudRoute(it) == HudRoute.SHEET) })
     }
@@ -93,20 +94,18 @@ class HudRouteTest {
 
     private fun shown(tag: String) = rule.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
 
-    @Test @Config(qualifiers = "w360dp-h800dp-port") fun actOpensTheSpellSheetAndFoldingItClosesIt() {
+    @Test @Config(qualifiers = "w360dp-h800dp-port") fun actOpensTheTargetRowAndCancelClosesIt() {
         // SCENARIOS-7 P3: on Gallows Redoubt the zone parapet keeps the AI from shooting first, so no friend bleeds and the War Prophet's
         // Laying on of Hands has no target; the Trench Cleric's God is With Us always has one (itself)
         val pa = start(listOf("trench-cleric", "yeoman"), seed = 2L)
         assertTrue("the Trench Cleric has an ACTION to take: ${pa.casts}", pa.casts.isNotEmpty())
         rule.onAllNodesWithText(Tr.t("ui.hud.act"), useUnmergedTree = true).onFirst().performClick()
         rule.waitForIdle()
-        assertTrue("the spell sheet is open", shown("hud-spells"))
+        assertTrue("the target row is open", shown("hud-targets"))
         assertFalse("in the bar's place", shown("hud-actionbar"))
-        val name = spellName(pa.casts.first().action.spell)
-        assertTrue("it lists $name", rule.onAllNodesWithText(name, substring = true, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
-        rule.onAllNodesWithText("▾", useUnmergedTree = true).onFirst().performClick()
+        rule.onAllNodesWithTag("target.cancel", useUnmergedTree = true).onFirst().performClick()
         rule.waitForIdle()
-        assertFalse("folded away", shown("hud-spells"))
+        assertFalse("closed", shown("hud-targets"))
         assertTrue("and the bar is back", shown("hud-actionbar"))
     }
 

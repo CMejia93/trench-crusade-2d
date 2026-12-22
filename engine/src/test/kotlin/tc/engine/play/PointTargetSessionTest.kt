@@ -73,11 +73,15 @@ class PointTargetSessionTest {
                     assertEquals(Action.Shoot(-1, "grenade-launcher", at = at), pv.action)
                     assertEquals(g.cache.get(g.pointContext(m, w, at)).second.pHit.toDouble(), pv.hit)
                     assertEquals(g.pointArea(m, w, at).affected.map { it.model.id }, assertNotNull(pv.area).rows.map { it.id })
+                    // APP-182: the same as the ways to aim at the point
+                    if (checked == 0) assertEquals(listOf(pv.action), s.pointWays(listOf("grenade-launcher"), at).also { assertEquals(null, it.reason) }.ways.map { it.preview.action })
                     checked++
                 } else assertNotNull(pv.reason)
             }
             for (o in g.models.filter { it.onTable }) assertFalse(s.previewPoint("grenade-launcher", o.pos).legal, "a model stands there")
             assertFalse(s.previewPoint("frag-grenade", Pos(0, 0)).legal)
+            val taken = s.pointWays(listOf("grenade-launcher"), m.pos)
+            assertTrue(taken.ways.isEmpty() && taken.reason != null, "APP-182: no way, and why: $taken")
             true
         }
         assertTrue(errs.isEmpty(), errs.joinToString { it.message ?: it.toString() })

@@ -200,7 +200,10 @@ import kotlin.concurrent.Volatile
  * p.24), "rend-the-world" (Court, Wrath p.38) or "burning-inferno" (RULES-15, Court p.11). [range] in inches; [maxSin] the Sin Markers Rend the World
  * may remove, or the most Burning Inferno may be paid with (0 for a shot).
  */
-@Serializable data class PointAction(val id: String, val name: String, val rend: Boolean, val range: Int?, val maxSin: Int = 0)
+@Serializable data class PointAction(val id: String, val name: String, val rend: Boolean, val range: Int?, val maxSin: Int = 0) {
+    /** APP-182: a spell or special ACTION (the action bar's Act), not a shot (its Attack). */
+    val cast: Boolean get() = rend || id == "burning-inferno"
+}
 
 /**
  * SIM-10: what aiming [PointAction] at a cell centre would do. [reason] says why it is not legal (null when it is); [longRange] for a shot beyond half
@@ -210,6 +213,12 @@ import kotlin.concurrent.Volatile
 @Serializable data class PointPreview(val legal: Boolean, val reason: String?, val longRange: Boolean = false, val hit: Double? = null, val area: AreaView? = null, val action: Action? = null,
     /** APP-167: inches from the shooter's base to the aimed point, as the shot measures it (legal shots at a point only). */
     val gap: Double? = null)
+
+/** APP-182: one legal way to aim [PointAction] [id], shown as [name], at a point: with [sin] Sin Markers (0 for a shot), and what it would do. */
+@Serializable data class PointWay(val id: String, val name: String, val sin: Int, val preview: PointPreview)
+
+/** APP-182: every way to aim at one point ([InteractiveSession.pointWays]); with none, [reason] says why. */
+@Serializable data class PointAims(val ways: List<PointWay>, val reason: String? = null)
 
 /** One model caught by an [AreaView]: why, and its chance to be hit, taken Down or worse, and taken Out of Action (0..1). */
 @Serializable data class AreaRow(val id: Int, val name: String, val mine: Boolean, val role: String, val hit: Double, val down: Double, val out: Double, val note: String = "", val tough: Boolean = false, val target: Boolean = false,
@@ -1521,6 +1530,20 @@ class InteractiveSession(
         return PointPreview(true, null, long, hit, areaView(g, m, w, g.pointArea(m, w, at)), Action.Shoot(-1, w.id, at = at), g.toPoint(m, at))
     }
 
+    /**
+     * APP-182: every legal way to aim the point ACTIONs [ids] ([PointAction.id]) at [at]: one per weapon, and one per number of Sin Markers for those
+     * paid with them. With none, the reason of the first that has one.
+     */
+    fun pointWays(ids: List<String>, at: Pos): PointAims {
+        val aims = pointWeapons().filter { it.id in ids }.flatMap { a ->
+            (if (a.maxSin > 0) 1..a.maxSin else 0..0).map { sin -> PointWay(a.id, a.name, sin, previewPoint(a.id, at, sin)) }
+        }
+        // a number of markers that cannot be paid is previewed as the nearest that can: each ACTION once
+        val ways = aims.filter { it.preview.legal && it.preview.action != null }.distinctBy { it.preview.action }
+            .map { w -> (w.preview.action as? Action.Cast)?.cost?.takeIf { it > 0 }?.let { w.copy(sin = it) } ?: w }
+        return PointAims(ways, if (ways.isEmpty()) aims.firstNotNullOfOrNull { it.preview.reason } else null)
+    }
+
     /** Takes [id] at [at] when [previewPoint] finds it legal (the same action the map would send); false otherwise. */
     fun shootPoint(id: String, at: Pos, sin: Int = 1, seat: Int = humanSide): Boolean {
         val a = previewPoint(id, at, sin).action ?: return false
@@ -1563,6 +1586,7 @@ class InteractiveSession(
             is Query.ModelPreview -> Reply.ModelPreview(model(q.model)?.let { preview(it) })
             is Query.PointWeapons -> Reply.PointWeapons(pointWeapons())
             is Query.PointAim -> Reply.PointAim(previewPoint(q.id, q.at, q.sin))
+            is Query.PointWays -> Reply.PointWays(pointWays(q.ids, q.at))
             is Query.Cover -> Reply.Cover(if (model(q.model) == null) emptyList() else coverFrom(q.model, q.at))
         }
     }

@@ -126,4 +126,6 @@ internal expect fun HdBoardPane(
     level: Int = 1,
     /** APP-168: the BLAST being aimed (null: none): its ball, cut by terrain, and the marks on the models it would hit. */
     blast: AreaDraw? = null,
+    /** APP-182: a target is being chosen (null: no): what to frame, who is seen, and whose status is hidden. */
+    targets: TargetMarks? = null,
 )

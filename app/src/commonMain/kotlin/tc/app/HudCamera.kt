@@ -15,19 +15,18 @@ import androidx.compose.ui.graphics.Color
 
 /**
  * APP-48 (docs/plans/2026-12-13-app-48-hud-camera-controls.md): where the tactical HUD puts its pieces, so the camera controls, the force
- * counter and the target card never meet. The ☰ / turn row sits at the top left (6 dp in, 28 dp high); the camera bar at the top right corner in both
+ * counter and the target row never meet. The ☰ / turn row sits at the top left (6 dp in, 28 dp high); the camera bar at the top right corner in both
  * orientations (APP-138), the ☰ row ending before it; the scoreboard (APP-134) is at the top centre in portrait, under both (APP-159), and at the bottom right in
- * landscape; the bottom right also holds, when an attack is armed, the target card above it
- * ([CARD_BOTTOM] up from the bottom in portrait). APP-184 (docs/plans/2026-12-22-app-184-185-hud-by-orientation.md): which edge every panel comes
+ * landscape. APP-182: the row a target is chosen in takes the action bar's place at the bottom ([TARGET_ROOM]). APP-184 (docs/plans/2026-12-22-app-184-185-hud-by-orientation.md): which edge every panel comes
  * from is [edgeOf]'s table: from above or below in portrait, from the sides in landscape.
  */
 internal object HudLayout {
     /** APP-184: the edge [panel] slides in from, in landscape ([wide]) and in portrait: one table for all of them. */
     fun edgeOf(panel: HudPanel, wide: Boolean): SlideEdge = when (panel) {
-        HudPanel.PROMPT, HudPanel.SPELLS, HudPanel.DEPLOY -> if (wide) SlideEdge.LEFT else SlideEdge.BOTTOM
-        HudPanel.MODEL, HudPanel.CARD, HudPanel.STATS -> if (wide) SlideEdge.RIGHT else SlideEdge.BOTTOM
+        HudPanel.PROMPT, HudPanel.DEPLOY -> if (wide) SlideEdge.LEFT else SlideEdge.BOTTOM
+        HudPanel.MODEL, HudPanel.STATS -> if (wide) SlideEdge.RIGHT else SlideEdge.BOTTOM
         HudPanel.ROLLS -> SlideEdge.TOP
-        HudPanel.BAR, HudPanel.MOVE, HudPanel.PLACE, HudPanel.NOTE -> SlideEdge.BOTTOM
+        HudPanel.BAR, HudPanel.TARGETS, HudPanel.MOVE, HudPanel.PLACE, HudPanel.NOTE -> SlideEdge.BOTTOM
     }
 
     /** APP-184: whether the open model sheet takes [panel]'s place: both come from the same side, and a panel never lies over another. */
@@ -146,10 +145,11 @@ internal object HudLayout {
     const val SHEET_SHARE = 0.30f
     val SHEET_MIN: Dp = 220.dp
     val SHEET_GAP: Dp = 8.dp
-    /** The target card's distance from the bottom of the screen (it clears the − + row the Classic layout kept there). */
-    val CARD_BOTTOM: Dp = 52.dp
-    /** The card's height before it has been measured (a target name, weapon line, chances and buttons). */
-    val CARD_GUESS: Dp = 130.dp
+    /** APP-182: the target row's height, the same at every step, and the room it takes from the screen's bottom with its margin. */
+    val TARGET_ROW_H: Dp = 68.dp
+    val TARGET_ROOM: Dp = TARGET_ROW_H + 8.dp
+    /** APP-182: what the row leaves free at each side: in landscape it stands between the Turn panel and the scoreboard. */
+    fun targetSides(wide: Boolean): Pair<Dp, Dp> = if (wide) TURN_WIDTH + 4.dp to COUNTER_WIDTH + 12.dp else 6.dp to 6.dp
     /** Screens narrower than this (portrait phones) push the calculation bars right of the camera bar. */
     val NARROW: Dp = 600.dp
     /**
@@ -213,7 +213,7 @@ internal object HudLayout {
     }
     /** APP-141: whether a corner piece from [left] to [right] reaches into the middle third of the screen (else it stands clear of what is framed). */
     fun inMiddle(screenW: Dp, left: Dp, right: Dp): Boolean = right > screenW / 3 && left < screenW * 2 / 3
-    /** APP-28 H4: the share of the screen height the prompt sheet (and the spell sheet) takes in portrait; in landscape they are side panels ([leftBounds]). */
+    /** APP-28 H4: the share of the screen height the prompt sheet takes in portrait; in landscape it is a side panel ([leftBounds]). */
     const val PROMPT_PORTRAIT = 0.4f
     fun promptHeight(screenHeight: Dp): Dp = screenHeight * PROMPT_PORTRAIT
     /**
@@ -317,8 +317,6 @@ internal object HudLayout {
     }
 
     fun sheetWidth(screenW: Dp): Dp = (screenW * SHEET_SHARE).coerceAtLeast(SHEET_MIN).coerceAtMost(screenW - SHEET_GAP * 2)
-    /** APP-184: the target card's width in landscape, where it stands at the right in the model sheet's place ([sheetBounds]). */
-    val CARD_SIDE_W: Dp = 260.dp
 
     /**
      * The camera row's offset from the top right corner: always in the corner, [CAMERA_TOP] down and 6 dp in, in both orientations
@@ -381,8 +379,8 @@ internal fun HudCameraBar(eye: Boolean, switch: @Composable () -> Unit, onCam: (
 internal data class CalcShape(val max: Dp = HudLayout.CALC_MAX, val fill: Boolean = false, val oneRow: Boolean = false)
 internal val LocalCalcShape = androidx.compose.runtime.compositionLocalOf { CalcShape() }
 
-/** APP-184: the tactical HUD's panels, for [HudLayout.edgeOf]: [MODEL] is the model sheet, [CARD] the target card, [ROLLS] the roll strip and history, [MOVE] the move bar, [PLACE] the bar of a placement (APP-188), [STATS] the selected model's stat panel (APP-186), whose side [HudLayout.panelSide] picks. */
-internal enum class HudPanel { PROMPT, SPELLS, MODEL, CARD, STATS, DEPLOY, ROLLS, BAR, MOVE, PLACE, NOTE }
+/** APP-184: the tactical HUD's panels, for [HudLayout.edgeOf]: [MODEL] is the model sheet, [TARGETS] the row a target is chosen in (APP-182), [ROLLS] the roll strip and history, [MOVE] the move bar, [PLACE] the bar of a placement (APP-188), [STATS] the selected model's stat panel (APP-186), whose side [HudLayout.panelSide] picks. */
+internal enum class HudPanel { PROMPT, MODEL, STATS, DEPLOY, ROLLS, BAR, TARGETS, MOVE, PLACE, NOTE }
 
 /** APP-185: the notification's place: its left edge, its width and its distance from the bottom. */
 internal data class NotePlace(val start: Dp, val width: Dp, val bottom: Dp) {

@@ -1,0 +1,240 @@
+package tc.app
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import tc.engine.i18n.Tr
+import tc.engine.play.ModelView
+import tc.engine.play.Prompt
+import tc.engine.play.TargetEntry
+import tc.engine.play.TargetKind
+import tc.engine.play.TargetStage
+import tc.engine.play.TargetWay
+import tc.engine.play.Targeting
+import tc.engine.play.ViewState
+import tc.engine.sim.Action
+
+/*
+ * APP-182 (docs/plans/2026-12-22-app-182-targeting-flow.md): the tactical HUD's one way to choose a target. While a [Targeting] is under way, one row
+ * stands in the action bar's place: an icon per target, then a chip per way to take it, then the choice with its chances and ✔. The table shows
+ * who the active model sees and hides what is on the enemies ([TargetMarks]).
+ */
+
+/**
+ * What the table draws while a target is being chosen. [sees]: the enemies in the active model's Line of Sight, true when they can be taken now (a bright
+ * 👁 over them), false when not (a dim one). [hide]: the models whose status (effect icons, marker pips, Down and acted badges) is not drawn.
+ * [frame]: the models to show with the active one, all the targets until one is picked (null: nothing to frame).
+ */
+internal data class TargetMarks(val sees: Map<Int, Boolean>, val hide: Set<Int>, val frame: List<Int>?)
+
+/** The [TargetMarks] of [t]: every enemy's status is hidden until a target is picked, then only the picked one's shows; the 👁 marks stay on the others until the action is taken. */
+internal fun targetMarks(t: Targeting, view: ViewState): TargetMarks {
+    val can = t.entries.mapTo(HashSet()) { it.id }
+    val picked = t.entry?.id
+    val foes = view.models.filter { !it.mine && it.alive && it.id != picked }
+    return TargetMarks(foes.filter { view.coverMarks[it.id]?.sees == true }.associate { it.id to (it.id in can) }, foes.mapTo(HashSet()) { it.id },
+        if (picked == null || picked == TargetEntry.POINT) t.entries.filter { !it.isPoint }.map { it.id } else null)
+}
+
+/** Why the enemy [m], tapped while choosing a target of [t], cannot be taken: out of sight, out of every ranged weapon's range, or no attack at it. */
+internal fun whyNotTarget(t: Targeting, m: ModelView, view: ViewState): String {
+    if (view.coverMarks[m.id]?.sees != true) return Tr.t("ui.target.noSight")
+    val me = view.activeId?.let { view.model(it) }
+    val range = me?.weaponInfo?.mapNotNull { it.second }?.maxOrNull()
+    if (t.kind != TargetKind.ATTACKS || me == null || range == null) return Tr.t("ui.map.note.noAttack")
+    val gap = Targeting.gap(me, m)
+    return if (gap > range) Tr.t("ui.target.outOfRange", "d" to Tr.num(kotlin.math.round(gap * 10) / 10), "range" to range) else Tr.t("ui.map.note.noAttack")
+}
+
+/** The 👁 over an enemy in Line of Sight while a target is chosen: ringed in gold when it can be taken ([open]), dim when it cannot. */
+internal fun DrawScope.sightBadge(open: Boolean, at: Offset, size: Float) {
+    drawCircle(Color(0xFF1A1109).copy(alpha = if (open) 0.93f else 0.5f), size, at)
+    drawCircle(if (open) P.gold else P.ash.copy(alpha = 0.5f), size, at, style = Stroke((if (open) 2f else 1f).dp.toPx()))
+    drawPen(TextPen(bold = false).also { it.textSize = size * 1.15f; it.color = Color.White.copy(alpha = if (open) 1f else 0.45f).toArgb() }, "👁", at.x, at.y + size * 0.42f)
+}
+
+// ---------------------------------------------------------------- what a way is called
+
+/** What a way does, in the words of its button: Fire, Strike, Charge or Cast. */
+internal fun wayVerb(w: TargetWay): String = when (w.action) {
+    is Action.Shoot -> ActCat.Shoot.verb
+    is Action.Fight -> ActCat.Fight.verb
+    is Action.Charge -> ActCat.Charge.verb
+    else -> if (w.answer != null) "✔" else ActCat.Cast.verb
+}
+
+private fun optionIcon(a: Action): String = when (a) { is Action.Shoot -> ActCat.Shoot.icon; is Action.Fight -> ActCat.Fight.icon; else -> ActCat.Charge.icon }
+
+private fun wayName(w: TargetWay): String {
+    w.option?.let { o -> return "${optionIcon(o.action)} ${o.weapon ?: o.label}" + if (o.diving) " · ${Tr.t("ui.game.dive")}" else "" }
+    w.cast?.let { c -> return if (c.notSimulated != null) "✕ ${c.label}" else "${ActCat.Cast.icon} ${spellName(c.action.spell)}" + cost(c.cost) }
+    w.point?.let { p -> return "◎ ${p.name}" + cost(p.sin) }
+    return "✔"
+}
+
+private fun cost(n: Int) = if (n > 0) " · ${sinMarkers(n)}" else ""
+
+/** The ways' chips, in order: the weapon, or the spell and what it costs; two that would read the same show their whole label instead. */
+internal fun wayLabels(ways: List<TargetWay>): List<String> {
+    val short = ways.map { wayName(it) }
+    return ways.mapIndexed { i, w -> if (short.count { it == short[i] } < 2) short[i] else w.option?.let { "${optionIcon(it.action)} ${it.label}" } ?: w.cast?.let { "${ActCat.Cast.icon} ${it.label}${cost(it.cost)}" } ?: short[i] }
+}
+
+/** The chances of a way in one line: a charge's reach, the attack's hit, Down and Out, or the Success Roll it asks for. */
+internal fun wayOdds(w: TargetWay): String {
+    fun pct(d: Double) = Tr.pct(d, 0)
+    val o = w.option; val st = o?.stats ?: w.cast?.stats
+    val reach = o?.chance
+    val main = when {
+        reach != null && st != null -> Tr.t("ui.hud.oddsCharge", "reach" to pct(reach), "hit" to pct(st.hit), "down" to pct(st.down), "out" to pct(st.out))
+        st != null -> Tr.t("ui.hud.odds", "hit" to pct(st.hit), "down" to pct(st.down), "out" to pct(st.out))
+        reach != null -> Tr.t("ui.hud.reach", "reach" to pct(reach))
+        else -> o?.odds
+    }
+    val pv = w.point?.preview
+    return listOfNotNull(main, w.cast?.test?.let { "🎲 ${pct(it.chance)}" }, pv?.hit?.let { Tr.t("ui.map.aim.hit", "chance" to pct(it)) }, if (pv?.longRange == true) Tr.t("ui.map.aim.long") else null,
+        (w.cast?.area ?: pv?.area)?.let { Tr.n("ui.game.affected", it.rows.size) }).joinToString(" · ")
+}
+
+/** The line over the row at [t]'s step: what to tap, or the question ([of]) that asks for the target. Nothing once an action is chosen: the row tells it. */
+internal fun targetTitle(t: Targeting, of: Prompt): String = when {
+    of is Prompt.StrayShot -> Tr.t("ui.foot.stray")
+    of is Prompt.AutomaticTarget -> Tr.t("ui.foot.auto") + " · " + Tr.t("ui.game.auto.head", "shot" to of.shot, "shots" to of.shots)
+    t.stage == TargetStage.AIM -> if (t.entry?.points.orEmpty().all { it.rend }) Tr.t("ui.map.aim.tap") else Tr.t("ui.map.aim.orEnemy")
+    else -> ""
+}
+
+// ---------------------------------------------------------------- the row
+
+/**
+ * The row while a target is chosen ([t]). TARGET: an icon per entry; ACTION: a chip per way; AIM: what to tap; CONFIRM: the choice, its chances, ♥ Black Heart and
+ * ✦ Blessing Markers when they apply ([boosts]; the bar that holds them is hidden) and ✔. ‹ takes one step back, ✕ leaves ([onCancel] null: the rules make
+ * you answer, neither shows at the first step). [onEye]: 👁 looks from the model's eyes (null: not offered). [title] is the line over the row, or [note], why the last
+ * tap did nothing. Every step has one height, so the camera's framing holds from step to step.
+ */
+@Composable
+internal fun HudTargetRow(
+    t: Targeting, view: ViewState, title: String, note: String, onPick: (Int) -> Unit, onChoose: (TargetWay) -> Unit, onBack: () -> Unit, onCancel: (() -> Unit)?, onGo: () -> Unit,
+    modifier: Modifier = Modifier, onEye: (() -> Unit)? = null, eyeOn: Boolean = false, onInfo: ((Int) -> Unit)? = null, onRefused: (String) -> Unit = {},
+    boosts: RollBoosts = RollBoosts(), onHeart: () -> Unit = {}, onBless: () -> Unit = {},
+) {
+    val shape = RoundedCornerShape(6.dp)
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        val line = note.ifEmpty { title }
+        if (line.isNotEmpty()) Text(line, color = if (note.isEmpty()) P.bone else P.amber, fontSize = 11.sp, lineHeight = 13.sp, fontWeight = FontWeight.Bold, maxLines = 3, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.testTag("target.note").widthIn(max = 420.dp).clip(shape).background(P.iron.copy(alpha = 0.92f), shape).padding(horizontal = 8.dp, vertical = 4.dp))
+        Row(Modifier.testTag("target.row").fillMaxWidth().height(HudLayout.TARGET_ROW_H).clip(shape).background(P.iron.copy(alpha = 0.95f), shape).border(1.dp, P.gold, shape).padding(horizontal = 6.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (onCancel != null || t.stage != TargetStage.TARGET) RowButton("target.back", "‹", Tr.t("ui.target.back"), onBack)
+            Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.CenterStart) {
+                when (t.stage) {
+                    TargetStage.TARGET -> Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) { for (e in t.entries) TargetIcon(e, t.kind, view) { onPick(e.id) } }
+                    TargetStage.AIM -> Text("◎ " + t.entry?.points.orEmpty().joinToString(" · ") { p -> p.name + (p.range?.let { " ≤ $it\"" } ?: "") }, color = P.gold, fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                    TargetStage.ACTION -> Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Picked(t, view, onInfo)
+                        val labels = wayLabels(t.ways)
+                        t.ways.forEachIndexed { i, w -> WayChip(labels[i], w, { onChoose(w) }, { onRefused(Tr.t("ui.game.cast.notSim")) }) }
+                    }
+                    TargetStage.CONFIRM -> t.choice?.let { Confirmation(t, it, view, onInfo) }
+                }
+            }
+            if (t.stage == TargetStage.CONFIRM && t.kind != TargetKind.ANSWER) {
+                if (boosts.heartSin > 0) RowButton("target.heart", "♥", Tr.t(if (boosts.heartArmed) "ui.game.heart.armed" else "ui.game.heart.arm", "sin" to boosts.heartSin), onHeart, if (boosts.heartArmed) P.gold else P.bone)
+                if (boosts.blessMax > 0) RowButton("target.bless", "✦${boosts.blessNext}", Tr.t("ui.hud.bless.desc", "n" to boosts.blessNext, "max" to boosts.blessMax.coerceAtMost(BLESS_STEP_MAX)), onBless, if (boosts.blessNext > 0) P.gold else P.bone)
+            }
+            if (onEye != null) RowButton("target.eye", if (eyeOn) "⤢" else "👁", Tr.t(if (eyeOn) "ui.target.table" else "ui.target.eye"), onEye, P.gold)
+            if (onCancel != null) RowButton("target.cancel", "✕", Tr.t("ui.target.cancel"), onCancel, P.crimson)
+            if (t.stage == TargetStage.CONFIRM) RowButton("target.ok", "✔", t.choice?.let { wayVerb(it) }.orEmpty(), onGo, P.moss)
+        }
+    }
+}
+
+@Composable
+private fun RowButton(tag: String, icon: String, says: String, onClick: () -> Unit, color: Color = P.bone) =
+    Box(Modifier.testTag(tag).semantics { contentDescription = says }) { IconBtn(icon, onClick, color = color, size = 36) }
+
+/** One target of the row: its figure over its token, its name, and how far it is with 🛡 when it is in cover; the table itself for a point. */
+@Composable
+private fun TargetIcon(e: TargetEntry, kind: TargetKind, view: ViewState, onTap: () -> Unit) {
+    val m = view.model(e.id)
+    val shape = RoundedCornerShape(4.dp)
+    Column(Modifier.testTag("target.entry").width(58.dp).clip(shape).background(P.slate, shape).border(1.dp, if (m == null) P.gold else SideColors.side(m.mine), shape).choice(onClick = onTap).padding(vertical = 2.dp),
+        horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.size(34.dp), contentAlignment = Alignment.Center) {
+            if (m == null) Text("◎", color = P.gold, fontSize = 22.sp)
+            else { TokenBadge(m.glyph.toString(), m.mine, 24.dp); UnitFigure(m.modelId, 34.dp, look = m.look) }
+        }
+        Text(m?.name ?: Tr.t("ui.target.point"), color = P.bone, fontSize = 9.sp, lineHeight = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 2.dp))
+        val cover = kind == TargetKind.ATTACKS && e.options.any { it.cover }
+        Text(if (m == null || m.id == view.activeId) "" else "${Tr.num(kotlin.math.round(e.gap * 10) / 10)}\"" + if (cover) " 🛡" else "", color = P.ash, fontSize = 9.sp, lineHeight = 11.sp, maxLines = 1)
+    }
+}
+
+/** The picked target at the row's start; a tap opens its sheet. */
+@Composable
+private fun Picked(t: Targeting, view: ViewState, onInfo: ((Int) -> Unit)?) {
+    val m = t.entry?.let { view.model(it.id) }
+    if (m == null) { Text("◎", color = P.gold, fontSize = 20.sp); return }
+    Box(Modifier.testTag("target.info").clip(RoundedCornerShape(4.dp)).let { b -> if (onInfo != null) b.clickable { onInfo(m.id) } else b }) { TokenBadge(m.glyph.toString(), m.mine, 28.dp, dim = m.down) }
+}
+
+/** One way to take the target; one the simulator does not play is dim, and a tap on it says so ([onRefused]). */
+@Composable
+private fun WayChip(label: String, w: TargetWay, onTap: () -> Unit, onRefused: () -> Unit) {
+    val shape = RoundedCornerShape(4.dp)
+    Column(Modifier.testTag("target.way").alpha(if (w.open) 1f else 0.5f).widthIn(min = 56.dp, max = 200.dp).clip(shape).background(P.slate, shape).border(1.dp, if (w.open) P.gold else P.hair, shape)
+        .let { if (w.open) it.choice(onClick = onTap) else it.clickable(onClick = onRefused) }.padding(horizontal = 9.dp, vertical = 7.dp)) {
+        Text(label, color = P.bone, fontSize = 12.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        val odds = if (w.open) wayOdds(w) else Tr.t("ui.game.cast.notSim")
+        if (odds.isNotEmpty()) Text(odds, color = P.ash, fontSize = 9.sp, lineHeight = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** The last step: the target, what is done to it and the chances. */
+@Composable
+private fun Confirmation(t: Targeting, w: TargetWay, view: ViewState, onInfo: ((Int) -> Unit)?) {
+    val m = t.entry?.let { view.model(it.id) }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Picked(t, view, onInfo)
+        Column {
+            val cover = if (w.option?.cover == true) " 🛡" else ""
+            Text((m?.name ?: Tr.t("ui.target.point")) + cover, color = P.bone, fontSize = 13.sp, lineHeight = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (w.answer == null) Text(wayLabels(t.ways).getOrNull(t.ways.indexOf(w)) ?: "", color = P.ash, fontSize = 11.sp, lineHeight = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val odds = wayOdds(w)
+            if (odds.isNotEmpty()) Text(odds, color = P.gold, fontSize = 11.sp, lineHeight = 13.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("target.odds"))
+            if (w.option?.targetTough == true) Text(Tr.t("ui.game.toughNote"), color = P.amber, fontSize = 9.sp, lineHeight = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}

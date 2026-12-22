@@ -671,6 +671,8 @@ private fun DrawScope.drawTokens(
     landing: tc.engine.play.Projectiles.Landing? = null,
     /** MOVE-17: the models on the decks while the ground shows: only [otherLevelMark] draws them. */
     faint: Set<Int> = emptySet(),
+    /** APP-182: who is seen and whose status is hidden while a target is chosen. */
+    targets: TargetMarks? = null,
 ) {
     val anim = if (fx != null && t < 1f) fx.motion else null
     val heads = HashMap<Int, Offset>()   // APP-43: the point above each drawn token, where its icons and pops go
@@ -723,7 +725,8 @@ private fun DrawScope.drawTokens(
         if (isActive) drawCircle(P.gold.copy(alpha = pulse), r + 4.dp.toPx(), Offset(cx, cy), style = Stroke(2.5f.dp.toPx()))
         text(paint, m.glyph.toString(), cx, cy + c * 0.17f, c * 0.5f, if (m.down) P.bone.copy(alpha = 0.7f) else P.bone)
         // marker pips only when the Options ask for them (APP-27: status lives on the unit sheet)
-        val pips = Settings.markerPips
+        val hidden = targets != null && m.id in targets.hide   // APP-182
+        val pips = Settings.markerPips && !hidden
         // blood markers as pips along the lower rim
         if (pips) for (i in 0 until m.blood) {
             val ang = JMath.toRadians(90.0 + (i - (m.blood - 1) / 2f) * 22.0)
@@ -754,8 +757,9 @@ private fun DrawScope.drawTokens(
         }
         heads[m.id] = Offset(cx, cy - r - 3.dp.toPx())
         // APP-43 E1: what is on the model now, as a row of small icons just above the token
-        if (effectIconsFor(m)) drawEffectRow(pops?.row(m, fx, t) ?: m.effects, heads.getValue(m.id), maxOf(c * 0.26f, 11.dp.toPx()))
-        if (m.down) {   // prone badge: downward arrow
+        if (!hidden && effectIconsFor(m)) drawEffectRow(pops?.row(m, fx, t) ?: m.effects, heads.getValue(m.id), maxOf(c * 0.26f, 11.dp.toPx()))
+        targets?.sees?.get(m.id)?.let { sightBadge(it, Offset(cx, cy - r - maxOf(c * 0.24f, 11.dp.toPx())), maxOf(c * 0.22f, 10.dp.toPx())) }
+        if (hidden) Unit else if (m.down) {   // prone badge: downward arrow
             proneBadge(Offset(cx + r * 0.75f, cy - r * 0.7f), c * 0.15f)
         } else if (done) {   // activated check
             val bx = cx + r * 0.75f; val by = cy - r * 0.7f; val k = c * 0.14f
@@ -979,6 +983,8 @@ internal fun BoardPane(
     onHover: (Pos?, Int?, Offset) -> Unit = { _, _, _ -> },
     /** MOVE-17: the level showing on a table with decks: 1 the decks, 0 the ground under them. A tap means that level. */
     level: Int = 1,
+    /** APP-182: a target is being chosen (null: no): what to frame, who is seen, and whose status is hidden. */
+    targets: TargetMarks? = null,
 ) {
     val latestLevel by rememberUpdatedState(level)
     val progress = remember { Animatable(1f) }
@@ -1112,6 +1118,16 @@ internal fun BoardPane(
             val t = v.models.firstOrNull { it.id == armedTarget } ?: return@LaunchedEffect
             val a = v.models.firstOrNull { it.id == v.activeId } ?: return@LaunchedEffect
             moveTo(tc.engine.play.CameraDirector.forAim(a, t), bands = latestInsets())
+        }
+
+        // APP-182: choosing a target: the active model and all of them.
+        LaunchedEffect(targets?.frame) {
+            val ids = targets?.frame?.takeIf { it.isNotEmpty() } ?: return@LaunchedEffect
+            if (!Settings.cameraFollow) return@LaunchedEffect
+            repeat(2) { androidx.compose.runtime.withFrameNanos { } }   // the row has been laid out
+            val v = latestView
+            val a = v.models.firstOrNull { it.id == v.activeId } ?: return@LaunchedEffect
+            moveTo(tc.engine.play.CameraDirector.forTargets(a, v.models.filter { it.id in ids && it.pos.x >= 0 }), bands = latestInsets())
         }
 
         // Previewing a unit: frame it together with every enemy it could target.
@@ -1278,7 +1294,7 @@ internal fun BoardPane(
                 range?.let { drawRangeMarks(it, base) }
                 range?.aim?.let { drawAimLine(it, base) }
                 if (area != null && still) { drawMissRing(area, base); drawAreaGround(area, base) }
-                drawTokens(view, base, paint, pulseState.value, attackable, armedTarget, fx, tc.engine.play.FxTiming.actionT(progress.value, fx?.startAt ?: 0f), previewId, coverShown, pops, popNow, shotEnd, filled = filled, landing = landing, faint = if (decks == null || !still || level == 1) emptySet() else view.models.filter { it.pos.up == 1 && it.id != view.activeId }.mapTo(HashSet()) { it.id })
+                drawTokens(view, base, paint, pulseState.value, attackable, armedTarget, fx, tc.engine.play.FxTiming.actionT(progress.value, fx?.startAt ?: 0f), previewId, coverShown, pops, popNow, shotEnd, filled = filled, landing = landing, faint = if (decks == null || !still || level == 1) emptySet() else view.models.filter { it.pos.up == 1 && it.id != view.activeId }.mapTo(HashSet()) { it.id }, targets = targets)
                 if (decks != null && still) for (m in view.models) if (m.alive && otherLevel(board, m, level)) otherLevelMark(m, base)   // MOVE-17
                 if (area != null && still) drawAreaMarks(area, view, base)
                 if (route != null && still) drawRoute(route, base, paint)

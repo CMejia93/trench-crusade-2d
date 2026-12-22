@@ -100,16 +100,31 @@ object CameraDirector {
         Shot((attacker.atX + target.atX) / 2.0, (attacker.atY + target.atY) / 2.0, Math.abs(attacker.atX - target.atX) / 2.0 + MARGIN, Math.abs(attacker.atY - target.atY) / 2.0 + MARGIN, 350,
             points = listOf(point(attacker), point(target)))
 
+    /** APP-182: choosing a target: the attacker and every model it could take on screen, centred on the middle of their box. */
+    fun forTargets(attacker: ModelView, targets: List<ModelView>): Shot {
+        val all = (targets.filter { it.id != attacker.id } + attacker).map { point(it) }
+        val x0 = all.minOf { it.x }; val x1 = all.maxOf { it.x }; val z0 = all.minOf { it.z }; val z1 = all.maxOf { it.z }
+        val shot = Shot((x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2 + MARGIN, (z1 - z0) / 2 + MARGIN, 350)
+        return if (all.size == 1) shot.copy(single = true) else shot.copy(points = all)
+    }
+
     /**
-     * APP-141: how many steps of 22.5° ([TableCamera.turned], -7..8) to turn [cam] so that the aim [shot] (the attacker and the target) shows as large as it
+     * APP-141: how many steps of 22.5° ([TableCamera.turned], -7..8) to turn [cam] so that the aim [shot] (the attacker and the target, or every target) shows as large as it
      * can, which lays the two side by side across the screen. 0 unless a turn shows them at least [TURN_GAIN] times larger than the view as it is; of
-     * turns that do about equally well, the smallest.
+     * turns that do about equally well, the smallest. APP-182: with a [board], only the turns from which the most of the shot's points are in plain
+     * view ([TableCamera.sees]) are looked at, so the view also turns to see past a wall.
      */
-    fun aimTurn(shot: Shot, cam: TableCamera, w: Double, h: Double, insets: ViewInsets = ViewInsets.NONE): Int {
-        val zooms = (1 - TableCamera.STEPS / 2..TableCamera.STEPS / 2).associateWith { cam.turned(it).framing(shot, w, h, insets).zoom }
-        val least = maxOf(zooms.getValue(0) * TURN_GAIN, zooms.values.max() * 0.98)
+    fun aimTurn(shot: Shot, cam: TableCamera, w: Double, h: Double, insets: ViewInsets = ViewInsets.NONE, board: Board? = null): Int {
+        val views = (1 - TableCamera.STEPS / 2..TableCamera.STEPS / 2).associateWith { cam.turned(it).framing(shot, w, h, insets) }
+        val seen = views.mapValues { (_, c) -> if (board == null) 0 else inView(shot, c, board) }
+        val zooms = views.filterKeys { seen.getValue(it) == seen.values.max() }.mapValues { it.value.zoom }
+        val now = zooms[0]   // null: another turn shows more of them
+        val least = maxOf(if (now == null) 0.0 else now * TURN_GAIN, zooms.values.max() * 0.98)
         return zooms.filterValues { it >= least }.keys.minByOrNull { Math.abs(it) } ?: 0
     }
+
+    /** APP-182: how many of the [shot]'s points [cam] has in plain view once it stands still: the middle of the body, no wall or tall piece before it. */
+    fun inView(shot: Shot, cam: TableCamera, board: Board): Int = cam.copy(spinDeg = 0.0).let { c -> shot.points.count { p -> c.sees(V3(p.x, p.y + p.h / 2, p.z), board) } }
 
     /** Previewing a unit: it and every enemy it could target ([points], cells); null when there is nothing to frame. */
     fun forPreview(points: List<Pos>): Shot? {

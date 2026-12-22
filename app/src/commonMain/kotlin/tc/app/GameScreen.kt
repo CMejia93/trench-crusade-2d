@@ -42,6 +42,9 @@ import tc.engine.play.GameDriver
 import tc.engine.play.InteractiveSession
 import tc.engine.play.Preview
 import tc.engine.play.Prompt
+import tc.engine.play.TargetEntry
+import tc.engine.play.TargetKind
+import tc.engine.play.Targeting
 import tc.engine.play.ViewState
 import tc.engine.sim.Action
 import tc.engine.sim.ModelState
@@ -69,9 +72,8 @@ internal fun tapped(models: List<tc.engine.play.ModelView>, p: Pos, id: Int?): t
 /** APP-99: whether Options > Follow the shot ([setting]: 2 always, 1 from the Eye view, 0 off) follows a long shot of yours ([mine]) or the opponent's. */
 internal fun followsLong(setting: Int, mine: Boolean, fromEye: Boolean): Boolean = setting == 2 || (setting == 1 && mine && fromEye)
 
-/** APP-102: whether the target of a Shoot ACTION is being chosen: one is [armed], or Attacks was tapped ([mode]) and there is something to shoot at. */
-internal fun aimsShot(armed: Action?, mode: TargetMode?, shoots: List<tc.engine.play.Option>): Boolean =
-    if (armed != null) shoots.any { it.action == armed } else mode == TargetMode.Attacks && shoots.any { it.targetId != null }
+/** APP-102: whether the target of a Shoot ACTION is being chosen: one is [armed]. */
+internal fun aimsShot(armed: Action?, shoots: List<tc.engine.play.Option>): Boolean = armed != null && shoots.any { it.action == armed }
 
 /**
  * APP-165: the casts of the spell being aimed ([castSpell], or the [armed] cast's) that make an attack at a model (Burning Inferno or Light of
@@ -238,16 +240,13 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     var tappedPreview by remember { mutableStateOf<Int?>(null) }      // APP-101: the previewed unit, when it was tapped on the map
     var armed by remember { mutableStateOf<Action?>(null) }           // the attack card that is locked in
     var castSpell by remember { mutableStateOf<String?>(null) }       // the spell whose targets the player is choosing
-    var castTgt by remember { mutableStateOf<Pair<Int, String>?>(null) }   // APP-139: (target id, command) of the spell being cast, in the spell sheet
-    var spellsOpen by remember { mutableStateOf(false) }               // APP-139: Act tapped: the spell sheet is open at the bottom
     var blessTick by remember { mutableStateOf(0) }                    // APP-139: the ✦ button set Blessing Markers aside (a tap that takes no snapshot)
-    var targetMode by remember { mutableStateOf<TargetMode?>(null) }  // APP-137: Attacks or Charge tapped in the bar: its targets are marked on the board
+    var aimed by remember { mutableStateOf<Pair<Prompt, Targeting>?>(null) }   // APP-182: the target being chosen in the tactical HUD, and the prompt it is for
     var tab by remember { mutableStateOf(0) }
     // APP-28 H1: the tactical HUD (a preview behind Options); APP-139: with no game panel (the Classic layout keeps it)
     val hudLayout = remember { Settings.hudLayout }
-    var cardH by remember { mutableStateOf<androidx.compose.ui.unit.Dp?>(null) }   // the target card's measured height (APP-48: the rail stops above it)
     var sheetH by remember { mutableStateOf<androidx.compose.ui.unit.Dp?>(null) }  // APP-185: the model sheet's, as a bottom sheet in portrait (the note goes above it)
-    val cardCovered = remember { booleanArrayOf(false) }                           // APP-184: the model sheet stands in the target card's place: Enter does not fire
+    val rowCovered = remember { booleanArrayOf(false) }                            // APP-184: the model sheet stands in the target row's place: Enter does not fire
     val barCovered = remember { booleanArrayOf(false) }                            // APP-186: the model sheet stands in the action bar's place: a tap on the table only closes it
     val density = androidx.compose.ui.platform.LocalDensity.current
     val focusCtl = remember { FocusCtl() }        // APP-49: where the board shows the acting models
@@ -310,7 +309,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     var hoverFoe by remember { mutableStateOf<Int?>(null) }
     var hoverCell by remember { mutableStateOf<Pos?>(null) }
     var pointLocked by remember { mutableStateOf(false) }                        // a click settled the aimed point: the mouse no longer moves it
-    val choices = remember { ChoiceKeys() }                                      // the numbered answers of the prompt or spell sheet (keys 1 to 9)
+    val choices = remember { ChoiceKeys() }                                      // the numbered answers of the prompt sheet or the target row (keys 1 to 9)
     val router = remember { arrayOfNulls<(KeyCommand) -> Boolean>(1) }
     val keyFocus = remember { androidx.compose.ui.focus.FocusRequester() }
 
@@ -347,7 +346,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         pointAt = at; pointSin = sin
         if (at == null) { pointPv = null; return }
         pointPv = null
-        s.ask(Ask.pointAim(pa.id, at, sin)) { pv -> if (pointAim === pa && pointAt == at) pointed(pa, pv) }
+        s.ask(Ask.pointAim(pa.id, at, sin)) { pv -> if (pointAim === pa && pointAt == at && !(hudLayout && pointLocked)) pointed(pa, pv) }
     }
 
     val cam = remember { CameraCtl() }
@@ -367,14 +366,65 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         val a = pointToTarget(id, pa, pointSin, enemies, cur.shoots, cur.casts) ?: return false
         pointAim = null; pointAt = null; pointPv = null; tapNote = ""
         armed = a; pendingMove = null; tab = 0; castSpell = null
-        castTgt = (a as? Action.Cast)?.let { it.targetId to it.cmd }
-        if (a !is Action.Cast) spellsOpen = false
         return true
+    }
+
+    // APP-182: choosing a target in the tactical HUD (Attack, Charge, Act, and the questions that ask only for a target), in steps ([Targeting]).
+    // What is chosen is copied to `armed` and the point state above, which the tables, the odds bar and the Eye view draw from.
+    val targeting: Targeting? = aimed?.takeIf { it.first === prompt }?.second
+    fun targetNow(): Targeting? = aimed?.takeIf { it.first === s.prompt }?.second
+    fun target(t: Targeting?, of: Prompt = s.prompt) {
+        aimed = t?.let { of to it }
+        val way = t?.choice
+        armed = way?.takeIf { it.point == null }?.action
+        val points = t?.entry?.takeIf { it.isPoint }?.points.orEmpty()
+        pointAim = points.firstOrNull { it.id == way?.point?.id } ?: points.firstOrNull()
+        pointAt = t?.point; pointLocked = t?.point != null
+        pointPv = way?.point?.preview; pointSin = (way?.point?.sin ?: 1).coerceAtLeast(1)
+        castSpell = null; tapNote = ""
+        if (t == null) eyeCam = null
+    }
+    /** Starts the choice of a target of [kind], [pick] already picked; false when there is none (or [pick] is not one). */
+    fun openTargets(kind: TargetKind, pick: Int? = null): Boolean {
+        val cur = s.prompt as? Prompt.PickAction ?: return false
+        val t = Targeting(kind, Targeting.entries(kind, cur, pointActs, view).ifEmpty { return false })
+        if (pick != null && t.entries.none { it.id == pick }) return false
+        pendingMove = null; lifted = false; ghost = null
+        target(if (pick != null) t.pick(pick) else t)
+        return true
+    }
+    /** Turns the Eye view, when it is open, to the picked target. */
+    fun lookAtPicked() {
+        val id = targetNow()?.entry?.takeIf { !it.isPoint }?.id ?: return
+        val old = eyeCam ?: return
+        val me = s.state.active ?: return
+        val to = s.state.models.firstOrNull { it.id == id && it !== me } ?: return
+        runCatching { tc.engine.play.EyeCamera.lookingAt(s.state, me, to).zoomed(old.zoom) }.getOrNull()?.let { eyeCam = it }
+    }
+    /** Aims the picked point entry at [at]: the engine tells every way to do it there, or why there is none. */
+    fun aimAt(at: Pos) {
+        val e = targetNow()?.entry?.takeIf { it.isPoint } ?: return
+        s.ask(Ask.pointWays(e.points.map { it.id }, at)) { r ->
+            val now = targetNow()
+            if (now?.entry == e) { target(now.aim(at, r.ways)); if (r.ways.isEmpty()) tapNote = r.reason ?: Tr.t("ui.map.aim.notHere") }
+        }
+    }
+    /** A tap on the table, or on a picture in the Eye view, while a target is chosen: on a target it picks it, on another enemy it says why not, elsewhere it aims a point. */
+    fun tapTarget(t: Targeting, p: Pos, id: Int?) {
+        val e = t.entry?.takeIf { it.isPoint }
+        val ids = t.entries.mapTo(HashSet()) { it.id }
+        // Rend the World is a line through the point: a model there is not its target
+        val on = if (e != null && e.points.all { it.rend }) null else tapped(view.models.filter { it.id in ids }, p, id)
+        when {
+            on != null -> if (on.id != t.entry?.id) target(t.pick(on.id))
+            e != null -> aimAt(p)
+            else -> tapped(view.models.filter { !it.mine && it.alive }, p, id)?.takeIf { it.id != t.entry?.id }?.let { tapNote = whyNotTarget(t, it, view) }
+        }
     }
     // Per-prompt state is reset here rather than by keying remember on the prompt, so the tap handler can never hold a stale state object.
     LaunchedEffect(prompt) {
         ghosts.reset()
-        pendingMove = null; selected = null; gunPicked = false; placing = null; previewId = null; armed = null; castSpell = null; castTgt = null; spellsOpen = false; targetMode = null; sinPick = emptyMap(); ghost = null; lifted = false
+        pendingMove = null; selected = null; gunPicked = false; placing = null; previewId = null; armed = null; castSpell = null; sinPick = emptyMap(); ghost = null; lifted = false
         pointAim = null; pointAt = null; pointPv = null; pointSin = 1; eyeCam = null
         hoverId = null; hoverFoe = null; hoverCell = null; pointLocked = false
         // A Dash in progress stays a Dash across the prompts its step can open (Black Heart, Blood Markers on the RISKY roll):
@@ -383,6 +433,13 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         if (prompt is Prompt.PickModel || (prompt is Prompt.PickAction && (prompt.active.id != lastDashFor || view.active?.dashed != true))) lastDashFor = null
         dashMode = prompt is Prompt.PickAction && lastDashFor == prompt.active.id && prompt.dashCells.isNotEmpty()
         moveIntent = dashMode     // the next step of a Dash in progress keeps the terrain visible
+        target(when {
+            !hudLayout -> null
+            // APP-182: these two ask only for a target
+            prompt is Prompt.StrayShot -> Targeting.answers(prompt.options.map { it.id }, prompt.shooter.id, view)
+            prompt is Prompt.AutomaticTarget -> Targeting.answers(prompt.options.map { it.id }, prompt.shooter.id, view)
+            else -> null
+        }, prompt)
     }
     // A model with nothing left to do ends its activation by itself.
     LaunchedEffect(prompt) {
@@ -424,14 +481,13 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     val armedOption = options.firstOrNull { it.action == armed }
     // APP-119: hovering an enemy shows what a tap would arm (the odds, the line, the charge's way), without arming it
     val shownOption = armedOption ?: hoverFoe?.takeIf { armed == null && castSpell == null && pendingMove == null && !lifted && pointAim == null }?.let { foe ->
-        val cur = prompt as? Prompt.PickAction
-        targetMode?.let { m -> cur?.let { targetsFor(m, it.shoots, it.fights, it.charges) } }?.firstOrNull { it.targetId == foe } ?: options.firstOrNull { it.targetId == foe }
+        if (targeting == null) options.firstOrNull { it.targetId == foe } else targeting.takeIf { it.picking }?.entries?.firstOrNull { it.id == foe }?.options?.firstOrNull()
     }
     // APP-102: a Shoot ACTION's target is being chosen or is armed: the Eye view is offered for it, and only its targets are picked there
     val shoots = (prompt as? Prompt.PickAction)?.shoots.orEmpty()
     // APP-165: and while a spell that makes an attack at a model is aimed or armed: the Eye view picks that spell's targets
     val spellAim = (prompt as? Prompt.PickAction)?.let { rangedCasts(castSpell, armed, it.casts) }.orEmpty()
-    val shootAim = !acting && pointAim == null && (spellAim.isNotEmpty() || aimsShot(armed, targetMode, shoots))
+    val shootAim = !acting && pointAim == null && (spellAim.isNotEmpty() || aimsShot(armed, shoots))
     val eyeTargetIds: Set<Int> = if (spellAim.isNotEmpty()) spellAim.mapTo(HashSet()) { it.action.targetId } else shoots.mapNotNullTo(HashSet()) { it.targetId }
     // APP-166: while a point is aimed (not Rend the World), the Eye view also picks the enemies the weapon can take
     val pointFoes: Set<Int>? = pointAim?.takeIf { !it.rend }?.let { pa ->
@@ -439,11 +495,24 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         val enemies = view.models.filter { !it.mine && it.alive }.mapTo(HashSet()) { it.id }
         enemies.filterTo(HashSet()) { pointToTarget(it, pa, pointSin, enemies, cur.shoots, cur.casts) != null }
     }
-    val eyeNow = eyeCam.takeIf { prompt is Prompt.PickAction && (pointAim != null || shootAim) }
-    LaunchedEffect(shootAim, pointAim != null) { if (!shootAim && pointAim == null) eyeCam = null }
-    // an attack made from the target card or the Classic panel: APP-99's follow asks whether it was fired from the Eye view
+    // APP-182: in the tactical HUD the Eye view picks among the targets of a shot, or of a spell that makes an attack, and aims at points; not for Fight nor Charge
+    val sighted: Set<Int> = targeting?.takeIf { it.kind == TargetKind.ATTACKS || it.kind == TargetKind.CASTS }?.entries.orEmpty()
+        .filter { e -> !e.isPoint && e.id != view.activeId && (e.options.any { it.action is Action.Shoot } || e.casts.any { it.stats != null }) }.mapTo(LinkedHashSet()) { it.id }
+    val eyeOffered = if (hudLayout) !acting && prompt is Prompt.PickAction && (sighted.isNotEmpty() || targeting?.entries.orEmpty().any { it.isPoint }) else pointAim != null || shootAim
+    val eyeNow = eyeCam.takeIf { prompt is Prompt.PickAction && eyeOffered }
+    LaunchedEffect(eyeOffered) { if (!eyeOffered) eyeCam = null }
+    // an attack made from the target row or the Classic panel: APP-99's follow asks whether it was fired from the Eye view
     fun attack(a: Action) { firedFromEye = hd && eyeNow != null; s.act(a) }
-    val armedTarget = options.firstOrNull { it.action == armed }?.targetId ?: (armed as? Action.Cast)?.targetId?.takeIf { it >= 0 }
+    /** APP-182: 👁 looks from the active model's eyes at the picked target or point, else the nearest target (from the 2D map it switches to 3D); a second tap comes back with the choice kept. */
+    fun eyeSwitch() {
+        if (hd && eyeNow != null) { eyeCam = null; return }
+        val me = s.state.active ?: return
+        val at = targeting?.entry?.id?.takeIf { it in sighted } ?: sighted.firstOrNull().takeIf { pointAt == null }
+        eyeCam = runCatching { s.state.models.firstOrNull { it.id == at }?.let { tc.engine.play.EyeCamera.lookingAt(s.state, me, it) } ?: tc.engine.play.EyeCamera.start(s.state, me, pointAt) }.getOrNull()
+        hd = true
+    }
+    val targetDraw: TargetMarks? = if (acting || targeting == null) null else remember(targeting, view) { targetMarks(targeting, view) }
+    val armedTarget = if (targeting != null) targeting.entry?.id?.takeIf { it != TargetEntry.POINT && it != view.activeId } else options.firstOrNull { it.action == armed }?.targetId ?: (armed as? Action.Cast)?.targetId?.takeIf { it >= 0 }
     // Cover markers (APP-23), relative to the threat at the moment it matters: (A) a move being planned: each enemy that would see the
     // destination, 🛡 when it is in cover from it, 👁 when in the open; (B) an attack aimed: 🛡 on a target in cover; (C) otherwise, with the option
     // on, each enemy the active model sees, against it (during the AI's turn: your models against the AI's active one).
@@ -457,6 +526,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         play?.fx?.motion is tc.engine.sim.Motion.Travel -> emptyMap()
         planCover != null -> planCover.filter { it.sees }.associate { it.otherId to it.inCover }
         shownOption?.targetId != null -> if (shownOption.cover) mapOf(shownOption.targetId!! to true) else emptyMap()
+        targeting != null -> emptyMap()   // APP-182: only the 👁 marks
         Settings.showCover && view.activeId != null -> view.coverMarks.mapValues { it.value.inCover }
         else -> emptyMap()
     }
@@ -467,10 +537,10 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     }
     // the targets of the spell being cast are marked on the map like the targets of an attack
     val castTargets: Set<Int> = if (prompt is Prompt.PickAction && castSpell != null) prompt.casts.filter { it.action.spell == castSpell }.mapNotNull { it.action.targetId.takeIf { id -> id >= 0 } }.toSet() else emptySet()
-    // APP-137: while Attacks or Charge picks a target, only that button's targets are marked
-    val modeOptions: List<tc.engine.play.Option>? = targetMode?.let { m -> (prompt as? Prompt.PickAction)?.let { targetsFor(m, it.shoots, it.fights, it.charges) } }
+    // APP-182: while a target is chosen, only the enemies that can be taken are marked; the friends a spell can take are in `overlays0`
+    val chosenFrom: Set<Int>? = targeting?.entries?.mapNotNullTo(HashSet()) { e -> view.model(e.id)?.takeIf { it.id != view.activeId }?.id }
     val attackable: Set<Int> = if (preview != null) preview.shoot.keys + preview.charge + preview.melee
-        else (modeOptions ?: options).mapNotNull { it.targetId }.toSet() + castTargets
+        else chosenFrom?.filterTo(HashSet()) { view.model(it)?.mine == false } ?: options.mapNotNull { it.targetId }.toSet() + castTargets
 
     // MOVE-17: the level showing on a table with decks (1 the decks, 0 the ground under them); a model selected or aimed at shows its own
     var level by remember(s) { mutableStateOf(1) }
@@ -592,6 +662,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                 }
             }
             is Prompt.PickAction -> {
+                targetNow()?.let { tapTarget(it, p, id); return }   // APP-182
                 // aiming at a point (APP-6): every tap moves the aim; the engine says whether the point is legal and why not
                 // APP-166: except a tap on an enemy the weapon can take, which targets it
                 if (pointAim != null) {
@@ -610,19 +681,23 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                 if (p == cur.active.pos && (id == null || id == cur.active.id)) {
                     if (held || path != null) { pendingMove = null; tapNote = Tr.t("ui.map.note.putBack") }
                     else if (moveMode(cur).cells.isEmpty()) tapNote = Tr.t("ui.map.note.cannotMove")
-                    else { lifted = true; pendingMove = null; ghost = null; armed = null; castSpell = null; targetMode = null; tapNote = Tr.t("ui.map.note.pickedUp") }
+                    else { lifted = true; pendingMove = null; ghost = null; armed = null; castSpell = null; tapNote = Tr.t("ui.map.note.pickedUp") }
                     return
                 }
-                // an enemy token: lock it as the target and jump to its card (APP-137: with Attacks or Charge tapped, that button's first option at it)
+                // an enemy token: lock it as the target and jump to its card
                 val enemy = tapped(v.models.filter { !it.mine && it.alive }, p, id)
+                // APP-182: in the tactical HUD it opens the target row with that enemy picked, to attack it, else to charge it, else to cast at it
+                if (enemy != null && hudLayout) {
+                    if (listOf(TargetKind.ATTACKS, TargetKind.CHARGE, TargetKind.CASTS).none { openTargets(it, enemy.id) }) tapNote = Tr.t("ui.map.note.noAttack")
+                    return
+                }
                 if (enemy != null) {
-                    val o = targetMode?.let { m -> targetsFor(m, cur.shoots, cur.fights, cur.charges).firstOrNull { it.targetId == enemy.id } }
-                        ?: (cur.shoots + cur.fights + cur.charges).firstOrNull { it.targetId == enemy.id }
-                    // a spell chosen in the spell sheet (APP-139; the panel in the Classic layout): tapping its target selects the cheapest cast, the sheet
+                    val o = (cur.shoots + cur.fights + cur.charges).firstOrNull { it.targetId == enemy.id }
+                    // a spell chosen in the panel: tapping its target selects the cheapest cast, the panel
                     // then asks how many markers to spend; it comes before an attack at the same model, since the spell is what is being aimed
                     val c = castSpell?.let { sp -> cur.casts.filter { it.action.spell == sp && it.action.targetId == enemy.id }.minByOrNull { it.cost } }
-                    if (c != null) { armed = c.action; castTgt = c.action.targetId to c.action.cmd; pendingMove = null; tab = 0; return }
-                    if (o != null) { armed = o.action; pendingMove = null; tab = 0; castSpell = null; castTgt = null; spellsOpen = false; return }
+                    if (c != null) { armed = c.action; pendingMove = null; tab = 0; return }
+                    if (o != null) { armed = o.action; pendingMove = null; tab = 0; castSpell = null; return }
                     tapNote = if (cur.casts.any { it.action.targetId == enemy.id }) Tr.t("ui.map.note.spellFirst") else Tr.t("ui.map.note.noAttack")
                     return
                 }
@@ -642,14 +717,10 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                     if (laid == null && act == null) {
                         // a tap out of range leaves the path as it is
                         if (path != null) tapNote = blockedClimbs(cur, dash)[p] ?: Tr.t("ui.map.note.outOfReach")
-                        // APP-137: a tap on empty ground also leaves the target choice of Attacks or Charge
                         else if (pendingMove != null) pendingMove = null
-                        else if (armed != null || targetMode != null) { armed = null; targetMode = null }
+                        else if (armed != null) armed = null
                         else tapNote = blockedClimbs(cur, dash)[p] ?: Tr.t("ui.map.note.outOfReach")   // MOVE-13: a refused climb says why
                     } else {
-                        targetMode = null
-                        // APP-139: a move closes the spell sheet (and drops the cast under way)
-                        if (spellsOpen) { spellsOpen = false; castSpell = null; castTgt = null; if (armed is Action.Cast) armed = null }
                         if (laid != null) { setPath(laid); return@landed }
                         if (act == null) return@landed
                         val pm0 = pendingMove
@@ -678,11 +749,13 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
             }
             is Prompt.StrayShot -> {
                 val h = tapped(v.models.filter { mv -> cur.options.any { it.id == mv.id } }, p, id)?.let { mv -> cur.options.first { it.id == mv.id } }
-                if (h != null) s.strayShot(h) else tapNote = Tr.t("ui.map.note.stray")
+                val t = targetNow()   // APP-182: in the tactical HUD a tap picks, ✔ answers
+                if (h != null) { if (t != null) target(t.pick(h.id)) else s.strayShot(h) } else tapNote = Tr.t("ui.map.note.stray")
             }
             is Prompt.AutomaticTarget -> {
                 val h = tapped(v.models.filter { mv -> cur.options.any { it.id == mv.id } }, p, id)?.let { mv -> cur.options.first { it.id == mv.id } }
-                if (h != null) s.automaticTarget(h) else tapNote = Tr.t("ui.map.note.stray")
+                val t = targetNow()
+                if (h != null) { if (t != null) target(t.pick(h.id)) else s.automaticTarget(h) } else tapNote = Tr.t("ui.map.note.stray")
             }
             is Prompt.DeployAltar -> if (p in cur.anchors) altarSnap(setOf(p), at.x, at.y)?.let { place(PlaceKind.ALTAR, null, it) } else tapNote = Tr.t("ui.map.note.altar")
             is Prompt.PuppetMove -> if (p in cur.options) s.puppetMove(p) else tapNote = Tr.t("ui.map.note.puppet")
@@ -722,15 +795,17 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         is Prompt.PickAction -> if (pointAim != null)
             // aiming at a point: the cells it would catch, the aimed cell picked out (APP-6)
             pointPv?.area?.cells.orEmpty().associateWith { Overlay.CANDIDATE } + listOfNotNull(pointAt).associateWith { Overlay.PICKED }
+        // APP-182: the models of yours that the ACTION can take
+        else if (targeting?.picking == true) chosenFrom.orEmpty().mapNotNull { view.model(it) }.filter { it.mine }.associate { it.pos to Overlay.CANDIDATE }
         else emptyMap()   // MOVE-14: the ranges are shapes, not cells ([rangeDraw])
         else -> emptyMap()
     }
     // While an action plays the prompt is still the one from before it: its move cells and ranges are stale, so none is drawn (APP-25).
     val overlays: Map<Pos, Overlay> = if (acting) overlays0.filterValues { it != Overlay.MOVE && it != Overlay.SPELL_MOVE } else overlays0
-    val rangeDraw0: RangeDraw? = if (acting) null else remember(prompt, preview, pointAim == null, dashOn(prompt)) {
+    val rangeDraw0: RangeDraw? = if (acting) null else remember(prompt, preview, pointAim == null, targeting == null, dashOn(prompt)) {
         when (prompt) {
             is Prompt.PickModel -> preview?.let { rangeOf(it) }
-            is Prompt.PickAction -> if (pointAim != null) null else rangeOf(prompt, dashOn(prompt))
+            is Prompt.PickAction -> if (pointAim != null || targeting != null) null else rangeOf(prompt, dashOn(prompt))
             else -> null
         }
     }
@@ -766,17 +841,18 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     }
     // APP-102: an enemy's picture tapped in the Eye view is armed as the target, with the weapon already chosen when it can reach it
     fun eyeTarget(id: Int) {
+        targetNow()?.let { t -> view.model(id)?.let { tapTarget(t, it.pos, id) }; return }   // APP-182
         // APP-166: while aiming at a point, an enemy the weapon cannot take is refused as on the map
         if (pointAim != null) { if (!targetFromPoint(id)) view.model(id)?.let { aimPoint(it.pos) }; return }
         if (spellAim.isNotEmpty()) {
             val c = eyeCast(id, armed, spellAim)
             if (c == null) { tapNote = Tr.t("ui.map.note.noAttack"); return }
-            armed = c.action; castTgt = c.action.targetId to c.action.cmd; pendingMove = null; tab = 0; tapNote = ""
+            armed = c.action; pendingMove = null; tab = 0; tapNote = ""
             return
         }
         val o = eyeOption(id, armed, (s.prompt as? Prompt.PickAction)?.shoots.orEmpty())
         if (o == null) { tapNote = Tr.t("ui.map.note.noAttack"); return }
-        armed = o.action; pendingMove = null; tab = 0; castSpell = null; castTgt = null; spellsOpen = false; tapNote = ""
+        armed = o.action; pendingMove = null; tab = 0; castSpell = null; tapNote = ""
     }
     // APP-119: the mouse over the table shows what a tap there would: a unit's reach, an enemy's odds, the way to a cell, a deploying model's place, an aim
     fun hover(p: Pos?, id: Int?, at: androidx.compose.ui.geometry.Offset) {
@@ -790,7 +866,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
             is Prompt.PickAction -> if (pointAim != null) { if (!pointLocked && p != pointAt) aimPoint(p) }
                 else {
                     val foe = tapped(v.models.filter { !it.mine && it.alive }, p, id)
-                    if (foe != null) hoverFoe = foe.id else hoverCell = p
+                    if (foe != null) hoverFoe = foe.id else if (targeting == null) hoverCell = p
                 }
             is Prompt.Deploy -> if (rowDrag == null && placing == null) {   // APP-188: a ghost that waits for ✔ does not follow the mouse
                 val m = selected?.takeIf { it in cur.remaining } ?: cur.remaining.firstOrNull()
@@ -800,7 +876,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
             else -> {}
         }
     }
-    val hoverMode = (prompt as? Prompt.PickAction)?.takeIf { pendingMove == null && armed == null && !lifted && pointAim == null && !acting }?.let { moveMode(it) }
+    val hoverMode = (prompt as? Prompt.PickAction)?.takeIf { pendingMove == null && armed == null && !lifted && pointAim == null && targeting == null && !acting }?.let { moveMode(it) }
     val hoverTo = hoverCell?.takeIf { hoverMode != null && it in hoverMode.cells }
     val hoverRoute: tc.engine.play.Reply.Route? = rememberAsk(s, prompt, hoverTo, hoverMode?.dash, initial = null) {
         hoverTo?.let { to -> Ask.route(to, retreat = hoverMode!!.retreat, dash = hoverMode.dash) }
@@ -821,16 +897,28 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
 
     // APP-119: the keys. Each does what its button does, only when that button shows.
     fun quiet() = Notes.quiet(acting, diceRolling, endNote != null, prompt is Prompt.Watching)
+    /** APP-182: sends the confirmed choice of the target row. */
+    fun fire(): Boolean {
+        val way = targetNow()?.confirmed ?: return false
+        val a = way.action
+        when (val cur = s.prompt) {
+            is Prompt.PickAction -> { if (a == null) return false; val fromEye = hd && eyeNow != null; target(null); firedFromEye = fromEye; s.act(a) }
+            is Prompt.StrayShot -> { val m = cur.options.firstOrNull { it.id == way.answer } ?: return false; target(null); s.strayShot(m) }
+            is Prompt.AutomaticTarget -> { val m = cur.options.firstOrNull { it.id == way.answer } ?: return false; target(null); s.automaticTarget(m) }
+            else -> return false
+        }
+        return true
+    }
     fun cancel(): Boolean {
         when {
             menuOpen -> menuOpen = false
             sheetId != null -> sheetId = null
             historyOpen -> historyOpen = false
             placing != null -> cancelPlace()
+            targeting != null -> if (eyeNow != null) eyeCam = null else target(targeting.back())
             pointAim != null -> { pointAim = null; pointAt = null; pointPv = null; eyeCam = null; tapNote = "" }
             pendingMove != null -> pendingMove = null
-            spellsOpen -> { spellsOpen = false; castSpell = null; castTgt = null; if (armed is Action.Cast) armed = null }
-            armed != null || targetMode != null -> { armed = null; targetMode = null }
+            armed != null -> armed = null
             lifted -> { lifted = false; tapNote = "" }
             previewId != null -> previewId = null
             else -> return false
@@ -844,8 +932,9 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         when {
             pm != null -> confirmMove(pm)
             placing != null && sheetId == null -> confirmPlace()
+            targeting != null -> return !rowCovered[0] && (quiet() || targeting.kind == TargetKind.ANSWER) && fire()
             pointAim != null -> confirmAim()
-            card != null && quiet() && !cardCovered[0] -> attack(card.action)
+            card != null && quiet() -> attack(card.action)
             prompt is Prompt.PickModel && previewId != null -> activatePreviewed()   // as a second tap on the model
             else -> return false
         }
@@ -861,16 +950,18 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     }
     fun bar(cmd: Cmd): Boolean {
         val cur = prompt as? Prompt.PickAction ?: return false
-        if (!quiet() || pendingMove != null || pointAim != null || spellsOpen || s.prompt !== cur) return false
+        if (!quiet() || pendingMove != null || s.prompt !== cur) return false
+        // APP-182: the target row, also while another choice shows in it (the Classic layout lists its attacks in its panel)
+        when (cmd) {
+            Cmd.SHOOT, Cmd.FIGHT -> return hudLayout && openTargets(TargetKind.ATTACKS)
+            Cmd.CHARGE -> return hudLayout && openTargets(TargetKind.CHARGE)
+            Cmd.ACT -> return hudLayout && openTargets(TargetKind.CASTS)
+            else -> if (pointAim != null || targeting != null) return false
+        }
         fun dash(on: Boolean) { moveIntent = true; setDashMode(on); cam.send("focus", (if (on) cur.dashBudget else cur.moveBudget).toFloat()) }
-        fun targets(m: TargetMode) { pendingMove = null; castSpell = null; lifted = false; armed = null; targetMode = if (targetMode == m) null else m }
         when {
             cmd == Cmd.MOVE && (cur.moveCells.isNotEmpty() || cur.retreatCells.isNotEmpty()) -> dash(false)
             cmd == Cmd.DASH && cur.dashCells.isNotEmpty() -> dash(!dashOn(cur))
-            cmd == Cmd.SHOOT && cur.shoots.isNotEmpty() -> targets(TargetMode.Attacks)
-            cmd == Cmd.FIGHT && cur.fights.isNotEmpty() -> targets(TargetMode.Attacks)
-            cmd == Cmd.CHARGE && cur.charges.isNotEmpty() -> targets(TargetMode.Charge)
-            cmd == Cmd.ACT && cur.casts.isNotEmpty() -> { targetMode = null; armed = null; castSpell = null; castTgt = null; lifted = false; spellsOpen = true }
             cmd == Cmd.INFO -> sheetId = cur.active.id
             cmd == Cmd.END -> s.endActivation()
             else -> return false
@@ -894,18 +985,18 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         }
     }
     SideEffect { router[0] = { onKey(it) } }
-    LaunchedEffect(prompt, menuOpen, optionsOpen, rulesOpen, deedsOpen, explainItems, sheetId, spellsOpen) { runCatching { keyFocus.requestFocus() } }
+    LaunchedEffect(prompt, menuOpen, optionsOpen, rulesOpen, deedsOpen, explainItems, sheetId, targeting) { runCatching { keyFocus.requestFocus() } }
 
     // APP-101: a tap on a model also puts it in the middle of the map, unless an action plays (the camera follows that) or the tap aims at it
     fun tapMap(p: Pos, id: Int?, at: androidx.compose.ui.geometry.Offset) {
         if (noteHold && endNote != null) { skipPause(); return }   // APP-187: this tap only ends the note
         if (sheetId != null && barCovered[0] && s.prompt is Prompt.PickModel) { sheetId = null; return }   // APP-186: ▶ and the stat panel come back, the same model selected
-        val free = !acting && !s.pausing && !diceRolling && pointAim == null
-        val aiming = armed != null || targetMode != null || castSpell != null; val targets = attackable
+        val free = !acting && !s.pausing && !diceRolling && pointAim == null && targetNow() == null
+        val aiming = armed != null || castSpell != null; val targets = attackable
         val note = endNote
         tap(p, id, at)
         if (endNote === note) endNote = null   // APP-185: the end of an Activation is told until your next tap
-        if (free && centresOn(id, aiming, targets, armed != null)) view.model(id!!)?.let { cam.centre(it.atX, it.atY) }
+        if (free && targetNow() == null && centresOn(id, aiming, targets, armed != null)) view.model(id!!)?.let { cam.centre(it.atX, it.atY) }
     }
 
     BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding().displayCutoutPadding()
@@ -930,22 +1021,22 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         val screenW = maxWidth; val screenH = maxHeight   // the HUD's own boxes cannot read the constraints' scope (APP-48)
         // APP-49: the bands the HUD covers, kept out of the camera's framing (the Classic layout has panels beside the map, not over it)
         val promptShown = hudLayout && promptOpen && !menuOpen && prompt.inSheet() && placing == null
-        // APP-139: the spell sheet takes the prompt sheet's band while Act's list is open (it waits while a move or an aimed point is confirmed)
-        val spellsUp = hudLayout && spellsOpen && prompt is Prompt.PickAction && !menuOpen && pendingMove == null && pointAim == null
-        // APP-184: a panel never lies over another from the same side. The model sheet hides what shares its side (the target card in landscape; the
-        // bar, the deployment row, the spell sheet and the card in portrait), which comes back when it closes; one that opens later closes it, and
+        // APP-184: a panel never lies over another from the same side. The model sheet hides what shares its side (in portrait the
+        // bar, the deployment row and the target row), which comes back when it closes; one that opens later closes it, and
         // a prompt to answer always wins
         val sheetUp = hudLayout && sheetId != null && !pc && !(promptShown && HudLayout.sheetCovers(HudPanel.PROMPT, wide))
         fun covered(panel: HudPanel) = sheetUp && HudLayout.sheetCovers(panel, wide)
         val sheetSides = !pc && HudLayout.sheetCovers(HudPanel.PROMPT, wide)   // portrait: the sheet and the prompts share the bottom
         LaunchedEffect(promptShown, sheetId, sheetSides) { if (promptShown && sheetSides) sheetId = null }
-        LaunchedEffect(spellsUp, prompt is Prompt.Deploy) { if (sheetSides && (spellsUp || prompt is Prompt.Deploy)) sheetId = null }
-        LaunchedEffect(armed) { if (armed != null && (armed !is Action.Cast || sheetSides) && !pc) sheetId = null }
-        SideEffect { cardCovered[0] = covered(HudPanel.CARD); barCovered[0] = covered(HudPanel.BAR) }
+        LaunchedEffect(prompt is Prompt.Deploy) { if (sheetSides && prompt is Prompt.Deploy) sheetId = null }
+        LaunchedEffect(targeting) { if (targeting != null && !pc && (targeting.picking || sheetSides)) sheetId = null }
+        SideEffect { rowCovered[0] = covered(HudPanel.TARGETS); barCovered[0] = covered(HudPanel.BAR) }
         // APP-96: while you deploy, the row of models to place takes the bottom instead of the prompt sheet (APP-184: a column at the left in landscape)
         val rowShown = hudLayout && !menuOpen && prompt is Prompt.Deploy && !covered(HudPanel.DEPLOY) && placing == null
         // APP-188: while a placement waits, its bar (✕ and ✔) takes the place of the row, or of the Altar's prompt sheet
         val placeShown = placing != null && !menuOpen && !covered(HudPanel.PLACE)
+        // APP-182: while a target is chosen, its row takes the action bar's place; a question to answer does not wait for the note of the last action
+        val targetShown = targeting != null && !menuOpen && (quiet() || targeting.kind == TargetKind.ANSWER) && !covered(HudPanel.TARGETS)
         // APP-159: in portrait the scoreboard is at the top centre, under the ☰ row and the camera bar (under the pause screen and the full-screen
         // roll history it is not drawn); placed before the map's own overlays, since the stat panel, the calculation bars and the roll strip start under it
         hudRects.layoutTick   // read: the ☰ row, the camera bar and the scoreboard move these pieces when they change size
@@ -980,14 +1071,14 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         val promptH = HudLayout.promptHeight(screenH)
         // APP-180, APP-184: in landscape these are panels at the sides, not bands along the bottom: what they take of the width at the left and the right
         val promptSideW = HudLayout.promptSideWidth(screenW)
-        val sideLeft = if (!wide) 0.dp else if (promptShown || spellsUp) promptSideW + 6.dp else if (rowShown) HudLayout.DEPLOY_COL_W + 6.dp else 0.dp
+        val sideLeft = if (!wide) 0.dp else if (promptShown) promptSideW + 6.dp else if (rowShown) HudLayout.DEPLOY_COL_W + 6.dp else 0.dp
         val sheetRight = if (wide && sheetUp) HudLayout.sheetWidth(screenW) + HudLayout.SHEET_GAP else 0.dp
         val barRoom = if (wide) HudLayout.INSET_BOTTOM else HudLayout.INSET_BOTTOM_PORTRAIT
         val takenLeft = if (statAt(SlideEdge.LEFT)) maxOf(sideLeft, statRoom) else sideLeft
         val takenRight = if (statAt(SlideEdge.RIGHT)) maxOf(sheetRight, statRoom) else sheetRight
         val hudInsets = if (hudLayout) tc.engine.play.ViewInsets.of(screenW.value.toDouble(), screenH.value.toDouble(), takenLeft.value.toDouble(),
             if (wide) HudLayout.INSET_TOP else if (statAt(SlideEdge.TOP)) (statTop + statH).value.toDouble() else HudLayout.INSET_TOP_PORTRAIT, takenRight.value.toDouble(),
-            if (placeShown) maxOf(barRoom, HudLayout.PLACE_ROOM.value.toDouble()) else if (statAt(SlideEdge.BOTTOM)) (statBottom + statH).value.toDouble() else if (wide) barRoom else if (promptShown || spellsUp) promptH.value + 6.0 else if (rowShown) HudLayout.deployRoom().value.toDouble() else barRoom)
+            if (placeShown) maxOf(barRoom, HudLayout.PLACE_ROOM.value.toDouble()) else if (targeting != null) HudLayout.TARGET_ROOM.value.toDouble() else if (statAt(SlideEdge.BOTTOM)) (statBottom + statH).value.toDouble() else if (wide) barRoom else if (promptShown) promptH.value + 6.0 else if (rowShown) HudLayout.deployRoom().value.toDouble() else barRoom)
             else tc.engine.play.ViewInsets.NONE
         // The map is limited by the screen height, so the side panels can take the spare width: menu (with the log as a tab) left, dice results right.
         val leftWidth = (maxWidth * 0.21f).coerceIn(224.dp, 272.dp)
@@ -1009,14 +1100,14 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         val areaDraw = armedArea?.takeIf { !acting }?.let { a -> AreaDraw(a.cells, a.center, a.radius, a.rows.associate { it.id to it.mine }, a.scatterAt, a.blast, blastMarks(a)) }
         // Dragging the active unit's base: the ghost settles on the reachable spot nearest the finger and its route waits for ✔ like a tapped move.
         // A held model (lift-to-move) follows a drag that starts anywhere on the table, and lifting the finger puts it down.
-        val dragCtl: DragCtl? = (prompt as? Prompt.PickAction)?.let { pa ->
+        val dragCtl: DragCtl? = (prompt as? Prompt.PickAction)?.takeIf { targeting == null }?.let { pa ->
             val mm = moveMode(pa)
             if (mm.cells.isEmpty()) null
             else if (mm.retreat) DragCtl(pa.active.id, ghost, onMove = { x, y -> placeGhost(pa, x, y) }, onEnd = { if (lifted) { lifted = false; tapNote = "" } }, held = lifted)
             // MOVE-14: the model lays the first ghost, a ghost is carried on; the ranges and the later ghosts are measured when the finger lifts
             else DragCtl(pa.active.id, null, onMove = { x, y -> if (s.prompt === pa) dragPath(mm, x, y) },
                 onEnd = { if (lifted) { lifted = false; tapNote = "" }; grabbed = null; ghosts.lay({ pendingMove?.path?.let { settle(it) } }) { if (pendingMove?.path != null) setPath(it) } }, held = lifted,
-                ghostAt = { o -> pathDraw?.let { d -> d.ghostAt(o)?.let { i -> i to d.path.ghosts[i].inches() } } }, onGrab = { grabbed = it; targetMode = null })
+                ghostAt = { o -> pathDraw?.let { d -> d.ghostAt(o)?.let { i -> i to d.path.ghosts[i].inches() } } }, onGrab = { grabbed = it })
         } ?: placing?.let { pl ->
             // APP-188: the ghost that waits for ✔ can still be dragged; the rest of the table pans as always
             DragCtl(pl.model?.id ?: GUN_TOKEN, ghost ?: pl.snap, onMove = { x, y -> when (pl.kind) {
@@ -1104,18 +1195,18 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
             if (hd) HdBoardPane(s.state.board, view, overlays, attackable, armedTarget, cam, mod, { p, id, at -> tapMap(p, id, at) }, routeDraw, onHover = { p, id, at -> hover(p, id, at) }, dragCtl, cover = coverMap, auras = auraRings, insets = hudInsets, insetsNow = { hudRects.now?.invoke() ?: hudInsets }, focus = focusCtl,
                 onLong = longPress,
                 fx = play?.fx, fxStart = play?.startedAt, previewId = shownPreviewId, previewFocus = previewFocus,
-                eye = eyeNow, onEyeTurn = { eyeCam = it }, onEyeAim = { p -> aimPoint(p) }, eyeAimed = pointAt, eyeRange = if (pointAim != null) pointAim?.range else (armedOption?.weaponRange ?: armedOption?.range ?: spellAim.firstOrNull { it.action == armed }?.range),
-                eyeTargets = if (shootAim) eyeTargetIds else pointFoes, onEyeTarget = { eyeTarget(it) }, eyeGround = pointAim != null,
+                eye = eyeNow, onEyeTurn = { eyeCam = it }, onEyeAim = { p -> if (targeting != null) aimAt(p) else aimPoint(p) }, eyeAimed = pointAt, eyeRange = if (pointAim != null) pointAim?.range else (armedOption?.weaponRange ?: armedOption?.range ?: spellAim.firstOrNull { it.action == armed }?.range),
+                eyeTargets = if (hudLayout) sighted else if (shootAim) eyeTargetIds else pointFoes, onEyeTarget = { eyeTarget(it) }, eyeGround = pointAim != null,
                 deploying = (prompt as? Prompt.Deploy)?.redeploy == false, ownLeft = { tc.engine.sim.Deployment.isLeft(s.state, s.humanSide) },
                 range = rangeDraw, path = pathDraw,
                 followFx = followFx, flight = toFollow, onFlightDone = { followedId = maxOf(followedId, view.flights.lastOrNull()?.id ?: 0); firedFromEye = false },
-                aimedCell = pointAt.takeIf { pointAim != null }, pops = effectPops, filled = filled, marks = placed, level = level, blast = areaDraw?.takeIf { it.blast != null })
+                aimedCell = pointAt.takeIf { pointAim != null }, pops = effectPops, filled = filled, marks = placed, level = level, blast = areaDraw?.takeIf { it.blast != null }, targets = targetDraw)
             else BoardPane(
                 s.state.board, view, overlays, attackable, armedTarget, legend, cam, mod, { p, id, at -> tapMap(p, id, at) },   // a lambda, not ::tap: references to a local function compare equal, so the board kept the first one (and its session) after Undo
                 play?.fx, shownPreviewId, previewFocus, routeDraw, showProps, areaDraw, dragCtl,
                 fxStart = play?.startedAt, cover = coverMap, auras = auraRings, insets = hudInsets, insetsNow = { hudRects.now?.invoke() ?: hudInsets }, focus = focusCtl, onLong = longPress,
                 aimedCell = pointAt.takeIf { pointAim != null }, pops = effectPops, filled = filled, range = rangeDraw, path = pathDraw, marks = placed,
-                onHover = { p, id, at -> hover(p, id, at) }, level = level,
+                onHover = { p, id, at -> hover(p, id, at) }, level = level, targets = targetDraw,
             )
         }
         val tools: @Composable () -> Unit = {
@@ -1167,10 +1258,9 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                     else HudLayout.CalcPlacement(0.dp, 0.dp, 4.dp)
                 CompositionLocalProvider(LocalCalcShape provides calcAt.shape) {
                 Column(Modifier.align(Alignment.TopCenter).padding(top = calcAt.top, start = calcAt.start, end = calcAt.end).widthIn(max = calcAt.shape.max).hudRect("hud-calc", hudRects, density), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    // APP-137: Attacks or Charge tapped and no target yet: the marked models are the choice
-                    if (targetMode != null && armed == null && !acting && prompt is Prompt.PickAction) Pill(Tr.t("ui.map.pickTarget"), P.gold)
                     // APP-102: 👁 looks from the shooter's eyes while its target is chosen (from 2D it switches to 3D); ⤢ comes back with the target kept
-                    if (shootAim) MapButton(if (hd && eyeNow != null) "⤢" else "👁") {
+                    // (the tactical HUD has it in the target row, APP-182)
+                    if (!hudLayout && shootAim) MapButton(if (hd && eyeNow != null) "⤢" else "👁") {
                         if (hd && eyeNow != null) eyeCam = null
                         else {
                             hd = true
@@ -1212,13 +1302,13 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                     val w = minOf(HudLayout.NOTE_MAX, maxWidth - HudLayout.NOTE_EDGES)
                     noteView(NotePlace((maxWidth - w) / 2, w, 8.dp), true)
                 }
-                // Aim at a point (APP-6): the point ACTIONs the active model can take now, then the aimed cell with its odds or the reason it is refused
-                if (pendingMove == null && !acting && prompt is Prompt.PickAction && pointActs.isNotEmpty() && !(hudLayout && spellsOpen)) {
+                // Aim at a point (APP-6) in the Classic layout (the tactical HUD aims in the target row, APP-182): the point ACTIONs the active model can take now, then the aimed cell with its odds or the reason it is refused
+                if (pendingMove == null && !acting && prompt is Prompt.PickAction && pointActs.isNotEmpty() && !hudLayout) {
                     val aim = pointAim
-                    if (aim == null) Column(Modifier.align(Alignment.BottomStart).padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = if (hudLayout) (if (wide) maxOf(barRoom.dp, HudLayout.TURN_ROOM) else barRoom.dp) else 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (aim == null) Column(Modifier.align(Alignment.BottomStart).padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         pointActs.forEach { pa ->
                             Text(Tr.t("ui.map.aim.at", "name" to pa.name), color = P.gold, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                                modifier = Modifier.panel(false).clickable { armed = null; castSpell = null; targetMode = null; lifted = false; pointAim = pa; pointAt = null; pointPv = null; pointSin = 1; pointLocked = false; tapNote = Tr.t("ui.map.aim.tap") }
+                                modifier = Modifier.panel(false).clickable { armed = null; castSpell = null; lifted = false; pointAim = pa; pointAt = null; pointPv = null; pointSin = 1; pointLocked = false; tapNote = Tr.t("ui.map.aim.tap") }
                                     .padding(horizontal = 10.dp, vertical = 8.dp))
                         }
                     } else Row(
@@ -1312,7 +1402,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         // onGloballyPositioned), not a saved origin that could be a frame stale while the bars and cutout padding go away
         if (hudLayout) Box(Modifier.fillMaxSize().onPlaced { hudRects.box = it }) {
             // APP-28 H1, the tactical HUD shell: the map fills the screen; a thin top bar holds ☰ (the pause screen, APP-140) and the turn.
-            // Your Activation's choices are the action bar (H3; Act opens the spell sheet, APP-139), every other choice the prompt sheet at
+            // Your Activation's choices are the action bar (H3; Attack, Charge and Act choose a target in the row, APP-182), every other choice the prompt sheet at
             // the bottom (H4); there is no game panel (APP-139): `hudRoute` gives every prompt its place.
             mapWithOverlays(Modifier.fillMaxSize())
             val compactRow = HudLayout.menuRowCompact(screenW)
@@ -1327,60 +1417,58 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
             }
             // APP-47: the right-hand roll column is gone in the HUD; the newest roll shows for a few seconds (APP-49: as a compact strip placed
             // away from the action, `HudRolls` below), the whole history is the 🎲 chip's roll history and the pause screen's log
-            // APP-88: no bar (nor target card) while an animation or action plays, its dice roll, or the opponent's Activation is told to have ended (APP-185); it slides back in after
+            // APP-88: no bar (nor target row) while an animation or action plays, its dice roll, or the opponent's Activation is told to have ended (APP-185); it slides back in after
             val calm = quiet()
             val pa = prompt as? Prompt.PickAction
-            // APP-139: Act opens the spell sheet, in the bar's place; a spell's target tapped on the map (or a cast armed) keeps it open
-            LaunchedEffect(castSpell, armed) { if (castSpell != null || armed is Action.Cast) spellsOpen = true }
-            val spellShown = spellsUp && calm && !covered(HudPanel.SPELLS)
-            val bar = prompt is Prompt.PickAction && !spellsUp && !menuOpen && pendingMove == null && pointAim == null && calm
-            // APP-28 H4: an armed attack shows as the target card (at the bottom, or the right in landscape)
-            val armedOpt = pa?.let { q -> armed?.let { a -> (q.shoots + q.fights + q.charges).firstOrNull { it.action == a } } }
-            // APP-137: an armed choice with no card (gone from the options) leaves the target choice
-            LaunchedEffect(armed, armedOpt) { if (armed != null && armed !is Action.Cast && armedOpt == null) { armed = null; targetMode = null } }
-            val cardShown = pa != null && armedOpt != null && !spellsUp && calm && !covered(HudPanel.CARD)
+            val bar = prompt is Prompt.PickAction && !menuOpen && pendingMove == null && targeting == null && calm
             // APP-80: no list of models to activate (a tap on the map previews one); the two forces show instead, on the scoreboard:
             // at the bottom right in landscape, at the top centre in portrait (APP-159).
-            val actionBarShown = bar && armedOpt == null
-            val barShown = (actionBarShown || pickModel != null) && !covered(HudPanel.BAR)
+            val barShown = (bar || pickModel != null) && !covered(HudPanel.BAR)
             // what the bar shows (or last showed, while it slides out): your Activation's choices, or the model you are about to activate
-            val barShows: Any? = rememberLast(if (actionBarShown) pa else pickModel)
+            val barShows: Any? = rememberLast(if (bar) pa else pickModel)
             val barPrompt = barShows as? Prompt.PickAction
             val pickShown = barShows as? tc.engine.play.ModelView
             // APP-128: the bar's equal buttons, sized by how many show; the counter goes above the bar when a centred bar would reach it
             // APP-139: ♥ Black Heart and ✦ Blessing Markers set aside, read again after a tap on either (they take no snapshot)
             val boosts = barPrompt?.let { bp -> remember(bp, view, heartTick, blessTick) { rollBoosts(bp, view, s.blackHeartNext, s.blessNext) } }
-            val barLayout = barPrompt?.let { bp -> HudLayout.barLayout(screenW, barButtonsFor(bp, view, dashOn(bp), info = true, switch = true, boosts = boosts ?: RollBoosts()).size, wide) }
+            val barLayout = barPrompt?.let { bp -> HudLayout.barLayout(screenW, barButtonsFor(bp, view, dashOn(bp), info = true, switch = true, points = pointActs, boosts = boosts ?: RollBoosts()).size, wide) }
                 ?: pickShown?.let { HudLayout.barLayout(screenW, pickBarButtons(it, info = true).size, wide) }
             val counterLift = HudLayout.counterBottom(barRoom.dp.takeIf { barShown && barLayout?.counterAbove != false })
             // APP-185: the notification stands in the action bar's place, never with it (a model picked to activate brings the bar and sends the note away),
             // nor with the bar of a placement (APP-188)
-            val noteShown = note != null && !barShown && !placeShown
-            val noteAt = HudLayout.notePlace(screenW, wide, sideLeft, sheetRight, if (wide) emptyList() else listOf((promptH + 6.dp).takeIf { promptShown || spellShown },
-                HudLayout.deployRoom().takeIf { rowShown }, ((sheetH ?: 0.dp) + 6.dp).takeIf { sheetUp }, (HudLayout.CARD_BOTTOM + (cardH ?: HudLayout.CARD_GUESS)).takeIf { cardShown }))
+            val noteShown = note != null && !barShown && !placeShown && !targetShown
+            val noteAt = HudLayout.notePlace(screenW, wide, sideLeft, sheetRight, if (wide) emptyList() else listOf((promptH + 6.dp).takeIf { promptShown },
+                HudLayout.deployRoom().takeIf { rowShown }, ((sheetH ?: 0.dp) + 6.dp).takeIf { sheetUp }))
             // the tops of what the panels at the right end above in landscape (APP-83): the action bar, the note when it runs under them, the counter
             fun bottomTops(): List<androidx.compose.ui.unit.Dp> = buildList {
                 if (barShown) add(screenH - barRoom.dp)
+                if (targetShown) add(screenH - HudLayout.TARGET_ROOM)
                 if (noteShown && noteAt.end > screenW - HudLayout.SHEET_GAP - HudLayout.sheetWidth(screenW)) add(screenH - noteAt.room)
                 add(screenH - HudLayout.COUNTER_BOTTOM_ROOM)
                 // APP-128: the counter may sit above a wide action bar
                 hudRects.rects["hud-score"]?.takeIf { !it.isEmpty }?.let { add(it.top.dp) }
             }
-            // APP-84: every panel slides in and out (HudSlide); while one slides out it shows what it last showed
-            val card = rememberLast(if (cardShown) Triple(armedOpt!!, when { pa!!.shoots.any { it.action == armed } -> ActCat.Shoot.verb; pa.fights.any { it.action == armed } -> ActCat.Fight.verb; else -> ActCat.Charge.verb }, prompt) else null)
-            val sideSheet = if (wide) HudLayout.sheetBounds(screenW, screenH, bottomTops(), hudRects.rects["hud-camera"]?.bottom?.dp) else null   // the right side's place, the card's and the model sheet's
-            HudSlide(cardShown, HudLayout.edgeOf(HudPanel.CARD, wide), Modifier.align(Alignment.BottomEnd)) {
-                card?.let { (opt, verb, cardPrompt) ->
-                    // APP-137: the other ways to take this target (two weapons, Shoot and Fight) as chips; ✕ also leaves the target choice
-                    val cp = cardPrompt as? Prompt.PickAction
-                    val choices = cp?.let { q -> cardChoices(opt, targetMode, q.shoots, q.fights, q.charges).map { it to choiceLabel(it, q.shoots, q.fights) } }.orEmpty()
-                    HudTargetCard(opt, verb, view, onGo = { if (s.prompt === cardPrompt) attack(opt.action) }, onCancel = { armed = null; targetMode = null }, onInfo = { id -> sheetId = id },
-                        choices = choices, onPick = { c -> if (s.prompt === cardPrompt) armed = c.action },
-                        modifier = (if (sideSheet != null) Modifier.padding(end = HudLayout.SHEET_GAP, bottom = sideSheet.bottom).width(HudLayout.CARD_SIDE_W)
-                            else Modifier.padding(start = 6.dp, end = 6.dp, bottom = HudLayout.CARD_BOTTOM).fillMaxWidth()).hudRect("hud-card", hudRects, density)
-                            .onGloballyPositioned { c -> cardH = with(density) { c.size.height.toDp() } })
+            // APP-182: the target row, over the action bar's place; in landscape between the Turn panel and the scoreboard. APP-84: every panel slides in and out
+            // (HudSlide); while one slides out it shows what it last showed
+            val rowLast = rememberLast(targeting?.takeIf { targetShown }?.let { it to prompt })
+            HudSlide(targetShown, HudLayout.edgeOf(HudPanel.TARGETS, wide), Modifier.align(Alignment.BottomCenter).fillMaxWidth()) { rowLast?.let { (t, of) ->
+                val live = { s.prompt === of }
+                val (left, right) = HudLayout.targetSides(wide)
+                val q = of as? Prompt.PickAction
+                val rowBoosts = q?.let { remember(it, view, heartTick, blessTick) { rollBoosts(it, view, s.blackHeartNext, s.blessNext) } } ?: RollBoosts()
+                CompositionLocalProvider(LocalChoiceKeys provides choices) {
+                    HudTargetRow(t, view, targetTitle(t, of), if (of is Prompt.PickAction || t.picking) tapNote else "",
+                        onPick = { id -> if (live()) { target(t.pick(id)); lookAtPicked() } }, onChoose = { w -> if (live()) target(t.choose(w)) },
+                        onBack = { if (live()) { if (eyeNow != null) eyeCam = null else target(t.back()) } },
+                        onCancel = if (t.kind == TargetKind.ANSWER) null else ({ if (live()) target(null) }), onGo = { if (live()) fire() },
+                        onEye = if (TABLE_3D && eyeOffered && q != null) ({ if (live()) eyeSwitch() }) else null, eyeOn = hd && eyeNow != null,
+                        onInfo = { id -> sheetId = id }, onRefused = { tapNote = it }, boosts = rowBoosts,
+                        onHeart = { if (live()) { s.blackHeartNext = !s.blackHeartNext; heartTick++ } },
+                        onBless = { if (live()) { s.blessNext = nextBless(s.blessNext, rowBoosts.blessMax); blessTick++ } },
+                        modifier = Modifier.padding(start = left, end = right, bottom = 6.dp).hudRect("hud-targets", hudRects, density))
                 }
-            }
+            } }
+            val sideSheet = if (wide) HudLayout.sheetBounds(screenW, screenH, bottomTops(), hudRects.rects["hud-camera"]?.bottom?.dp) else null   // the model sheet's place, at the right
             if (counterShown) {
                 // APP-134: landscape has the scoreboard (bottom right) and the Turn panel (bottom left); APP-159: portrait has the scoreboard at the top, the Turn in it
                 HudScoreboard(scoreRows(view, factions.first, factions.second, avatar = if (LocalTwoPlayers.current) null else Settings.avatar), onTap = { deedsOpen = true },
@@ -1399,13 +1487,13 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                     listOf(r["hud-top"]?.bottom?.dp, side("hud-camera")?.bottom?.dp, strip, side("hud-score")?.takeIf { counterShown && !wide }?.bottom?.dp,
                         r["hud-calc"]?.takeIf { !acting && !it.isEmpty }?.bottom?.dp, (statTop + statH).takeIf { statAt(SlideEdge.TOP) }),
                     // APP-185: the note counts from the action's start, before its dice are done and it shows
-                    listOf(if (cardShown && !wide) screenH - HudLayout.CARD_BOTTOM - (cardH ?: HudLayout.CARD_GUESS) else null,
-                        if (barShown) screenH - barRoom.dp else null, if ((promptShown || spellShown) && !wide) screenH - promptH - 6.dp else null,
+                    listOf(if (targetShown) screenH - HudLayout.TARGET_ROOM else null,
+                        if (barShown) screenH - barRoom.dp else null, if (promptShown && !wide) screenH - promptH - 6.dp else null,
                         if (rowShown && !wide) screenH - HudLayout.deployRoom() else null, if (placeShown) screenH - HudLayout.PLACE_ROOM else null,
                         if (statAt(SlideEdge.BOTTOM)) screenH - statBottom - statH else null,
                         if (noteShown || Notes.of(play?.fx, prompt is Prompt.Watching, begun = true) != null) screenH - noteAt.room else null,
                         side("hud-score")?.takeIf { wide }?.top?.dp, side("hud-turn")?.takeIf { wide }?.top?.dp),
-                    left = takenLeft, right = maxOf(takenRight, if (cardShown && wide) HudLayout.CARD_SIDE_W + HudLayout.SHEET_GAP else 0.dp))
+                    left = takenLeft, right = takenRight)
             } }
             // APP-128: centred on the screen (APP-85 centred it in the room left of the force counter)
             // APP-184: the landscape bar's touch area reaches 3 dp past its frame, so it stands that much lower
@@ -1415,13 +1503,9 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                     HudActionBar(bp, view, dashOn(bp), { on ->
                         moveIntent = true; setDashMode(on)
                         cam.send("focus", (if (on) bp.dashBudget else bp.moveBudget).toFloat())
-                    }, onCast = { targetMode = null; armed = null; castSpell = null; castTgt = null; lifted = false; spellsOpen = true }, onEnd = { if (s.prompt === bp) s.endActivation() },
+                    }, onTargets = { k -> if (s.prompt === bp) openTargets(k) }, onEnd = { if (s.prompt === bp) s.endActivation() },
                     onInfo = { sheetId = bp.active.id },
-                    targetMode = targetMode, onTargets = { m ->
-                        // APP-137: mark that button's targets on the board (a second tap on the lit button leaves the choice)
-                        pendingMove = null; castSpell = null; lifted = false; armed = null
-                        targetMode = if (targetMode == m) null else m
-                    },
+                    points = pointActs,
                     layout = barLayout ?: HudLayout.barLayout(screenW, 1, wide), onSwitch = { a -> if (s.prompt === bp) s.act(a) },
                     boosts = boosts ?: RollBoosts(),
                     onHeart = { if (s.prompt === bp) { s.blackHeartNext = !s.blackHeartNext; heartTick++; pendingMove?.let { pm -> withFreshTests(pm) } } },
@@ -1438,7 +1522,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
             // APP-180: from the left under the ☰ row in landscape, from the bottom in portrait
             val sheetPrompt = rememberLast(prompt.takeIf { promptShown })
             hudRects.layoutTick   // read: the side panels start under the ☰ row
-            // APP-184: the panels at the left in landscape, one at a time: the prompt sheet, the spell sheet, the deployment column; in portrait they come from the bottom
+            // APP-184: the panels at the left in landscape, one at a time: the prompt sheet, the deployment column; in portrait they come from the bottom
             fun leftPanel(width: androidx.compose.ui.unit.Dp): Modifier {
                 val b = HudLayout.leftBounds(screenH, width, hudRects.rects["hud-top"]?.bottom?.dp)
                 return Modifier.padding(start = 6.dp, bottom = b.bottom).width(b.width).height(b.maxHeight)
@@ -1470,18 +1554,6 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
             val fingerAt = rowFinger?.takeIf { ghost == null }?.let { w -> hudRects.box?.takeIf { it.isAttached }?.windowToLocal(w) }
             if (carried != null && fingerAt != null) Box(Modifier.offset { androidx.compose.ui.unit.IntOffset((fingerAt.x - 16.dp.toPx()).toInt(), (fingerAt.y - 40.dp.toPx()).toInt()) }) {
                 TokenBadge(carried.glyph.toString(), carried.mine, 32.dp)
-            }
-            // APP-139: the spell sheet, Act's list (spell, target, cost) in the prompt sheet's frame; ▾ folds it and cancels the cast
-            val spellPrompt = rememberLast(pa?.takeIf { spellShown })
-            HudSlide(spellShown, HudLayout.edgeOf(HudPanel.SPELLS, wide), panelAlign) {
-                spellPrompt?.let { sp ->
-                    val stale = { s.prompt !== sp }
-                    val close = { spellsOpen = false; castSpell = null; castTgt = null; if (armed is Action.Cast) armed = null }
-                    CompositionLocalProvider(LocalChoiceKeys provides choices) { HudPromptSheet(onFold = close, title = ActCat.Cast.icon + "  " + Tr.t("ui.hud.act").uppercase(),
-                        modifier = sheetPlace.hudRect("hud-spells", hudRects, density),
-                        body = { SpellSheetBody(s, sp, view, armed, { armed = it }, castSpell, { castSpell = it }, castTgt, { castTgt = it }, stale, onClose = close) },
-                        footer = {}) }
-                }
             }
             // APP-186: the selected model's stats, at the side clear of it; ⓘ opens the full sheet in its place
             val statLast = rememberLast(statModel)
@@ -1522,8 +1594,8 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                 modifier = Modifier.hudRect("hud-roll", hudRects, density))
             // APP-39: the timings, after the map's pieces so none of them covers the lines
             if (Settings.showTimings) TimingsPanel(timingLines(), Modifier.align(Alignment.CenterStart))
-            // APP-136: the roll history is pulled down from a handle at the top centre, under the roll strip while it shows; any other panel (the "Tap a target" line too, which starts at the same spot) hides the handle and closes it
-            val otherPanel = menuOpen || sheetId != null || promptShown || armed != null || targetMode != null || explainItems != null || rulesOpen || optionsOpen || deedsOpen
+            // APP-136: the roll history is pulled down from a handle at the top centre, under the roll strip while it shows; any other panel hides the handle and closes it
+            val otherPanel = menuOpen || sheetId != null || promptShown || armed != null || targeting != null || explainItems != null || rulesOpen || optionsOpen || deedsOpen
             LaunchedEffect(otherPanel) { if (otherPanel) historyOpen = false }
             val handleTop = if (rollOn) (hudRects.rects["hud-roll"]?.takeIf { !it.isEmpty }?.bottom?.dp?.plus(2.dp)
                 ?: HudLayout.rollTop(screenW, HudLayout.STRIP_WIDTH, null, null, null, null, !wide))
