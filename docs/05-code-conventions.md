@@ -53,7 +53,6 @@ Threads start from a starter block of `docs/04-starter-prompts.md`. The default 
 - **Merging (Christian, 2026-12-18; moved here from the main project's instructions on 2026-12-19):** merge your own pull request into `main` as soon as its CI is green, or right away for a docs-only one, without asking Christian. Releases and deletions still need his yes.
 - **Starting a thread and its name:** whoever starts a code thread sets its model to the item's tag (or its batch's, "Token savers" (2)), not the project default, and names it after the item, or after the IDs of its batch.
 - **CI (Christian, 2026-12-19: read when it comes up):** before your first push in a session, read `docs/agent-reference.md`, section "CI: checking, watching and failures" (`tools/grep.sh -n "^## " -- docs/agent-reference.md`). In short: push the code, write and push the docs close-out, then watch the code commit's run in the background with one blocking `gh run watch <id> --exit-status`; a red run comes before anything else.
-- Avoid editing `app/src/main/assets/calculator.html` by hand (generated).
 
 ## Working with the user
 - A starter prompt with an unfilled `<placeholder>` means the task is not chosen. Ask which task, and offer options; do not default to the first backlog item. (SKIRMISHER was started that way.) A placeholder only in the examples (the task itself is chosen) means: find the examples with a probe.
