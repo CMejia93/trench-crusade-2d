@@ -2,6 +2,9 @@ package tc.app
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -94,16 +97,19 @@ class TargetRowTest {
         val spell = CastView(Action.Cast("god-is-with-us", -1, 0), "God is With Us", 0)
         val never = CastView(Action.Cast("undo-creation", -1, 0), "Something else", 0, notSimulated = "no")
         val d = Asking(s, pa.copy(shoots = listOf(rifle, pistol), fights = listOf(knife), charges = listOf(charge), casts = listOf(spell, never)))
+        rule.mainClock.autoAdvance = keep.hd   // the 2D map's ring round the active model pulses without end: its clock is moved by hand
         rule.setContent { TcTheme { GameScreen(d, onExit = {}, keep = keep) } }
-        rule.waitUntil(30_000) { shown("hud-actionbar") }
-        rule.waitForIdle()
+        if (keep.hd) rule.waitUntil(30_000) { shown("hud-actionbar") }
+        else { val end = System.currentTimeMillis() + 30_000; while (!shown("hud-actionbar") && System.currentTimeMillis() < end) settle() }
+        settle()
         return d
     }
 
+    private fun settle() { if (!rule.mainClock.autoAdvance) rule.mainClock.advanceTimeBy(600); rule.waitForIdle() }
     private fun nodes(tag: String) = rule.onAllNodesWithTag(tag, useUnmergedTree = true)
     private fun count(tag: String) = nodes(tag).fetchSemanticsNodes().size
     private fun shown(tag: String) = count(tag) > 0
-    private fun tap(tag: String, i: Int = 0) { nodes(tag)[i].let { n -> runCatching { n.performScrollTo() }; n.performClick() }; rule.waitForIdle() }
+    private fun tap(tag: String, i: Int = 0) { nodes(tag)[i].let { n -> runCatching { n.performScrollTo() }; n.performClick() }; settle() }
     /** Presses the action bar's button [id] (by its place: a narrow landscape bar drops labels). */
     private fun GameDriver.bar(id: String) {
         val p = prompt as Prompt.PickAction
@@ -240,13 +246,13 @@ class TargetRowTest {
         assertEquals(1, rule.onAllNodesWithText(Tr.t("ui.tape.hint"), substring = true, useUnmergedTree = true).fetchSemanticsNodes().size)
         assertFalse("its line clears the ☰ row", box("tape.bar").overlaps(box("hud-top")) || box("tape.bar").overlaps(box("hud-camera")))
         rule.onNodeWithTag("game.root").performTouchInput { click(center) }
-        rule.waitForIdle()
+        settle()
         rule.onNodeWithTag("game.root").performTouchInput { down(center); moveBy(Offset(60f, 0f)); moveBy(Offset(60f, 0f)); up() }
-        rule.waitForIdle()
+        settle()
         assertEquals("it reads a distance", 0, rule.onAllNodesWithText(Tr.t("ui.tape.hint"), substring = true, useUnmergedTree = true).fetchSemanticsNodes().size)
         assertTrue(shown("tape.bar") && !shown("hud-targets"))
         tap("hud-tape"); assertFalse(shown("tape.bar"))
-        tap("hud-tape"); rule.onAllNodesWithText("✕", useUnmergedTree = true).let { it[0].performClick() }; rule.waitForIdle(); assertFalse("✕", shown("tape.bar"))
+        tap("hud-tape"); rule.onNode(hasText("✕") and hasAnyAncestor(hasTestTag("tape.bar")), useUnmergedTree = true).performClick(); settle(); assertFalse("✕", shown("tape.bar"))
         assertEquals(emptyList<Any>(), d.sent)
     }
 
