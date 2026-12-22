@@ -164,6 +164,10 @@ Note any Spanish word that reads wrong: the translation is a draft for you to co
 4. Choose Burning Inferno (or Light of Samael) in the spell sheet. Expect: 👁 is offered, its targets are ringed in the Eye view, and tapping one arms the spell at it.
 5. (APP-166) While aiming a BLAST weapon (not a Grenade) or Burning Inferno at a point, tap an enemy, on the map and in the Eye view. Expect: it becomes the target.
 
+### APP-168: the blast sphere [PHONE] (b9d976b3)
+1. Aim a BLAST at a point next to a building corner in 3D. Expect: a see-through sphere of the blast's size, flat where the corner cuts it; every model it would hit has a burst over it with its chance; turning the camera stays smooth.
+2. Cancel the aim, then aim again and shoot. Expect: the sphere and the marks go both times.
+
 ### Touch: moving models
 From: MOVE-14, MOVE-1, MOVE-2, APP-1, APP-46 step 1. Do it in 2D, then in 3D.
 1. Drag the active model slowly, also along a wall. Expect: a see-through copy follows in quarter-inch steps and stops flush; a plain gold circle shows what is left; when you lift, the circle turns into the true shape. **Note how long that takes** (at once, or a wait you can feel) on a full table with a fast model.
