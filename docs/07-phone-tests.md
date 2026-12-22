@@ -25,6 +25,8 @@ The 72 per-feature tests this file held until 2026-12-14 are in git history (`gi
 
 ## A. Smoke check (every new APK, about 10 minutes)
 
+Last pass: 0.2.797, Christian, 2026-12-21.
+
 Landscape unless a step says otherwise. Tactical HUD on (the default).
 
 1. **Install.** The APK installs over the old one as an update. Options > About shows "Version 0.2.N (N)", N higher than last time. The icon and title read "Trench Crusade 2D Alpha".
@@ -81,6 +83,8 @@ From: APP-28 (a4a2eef, 91de339), APP-48 to APP-53 (86323a0 ... 3ed09d3), APP-80 
 - Step 8: not run. The warband (Court infernal elite) had no point action; Burning Inferno does not offer one (RULES-15, finding). Run it with a Grenade Launcher, Bombard or Spear of Apollyon model.
 - Steps 9 to 11: not run.
 
+**Results on 0.2.797, Christian, 2026-12-21:** steps 4 to 7 and 9 to 11 pass (1 to 3 passed before). Step 8 (point action in the Eye view) was skipped: **only step 8 is left.** Note on step 9: switching the HUD option in the middle of a match only took effect in a new match; not planned for a fix, since APP-28 H7 removes the Classic layout.
+
 ### APP-38: unit sprites on the 3D table (APP-36 S0-S4). **Gate: APP-36 S5 tuning works from this.**
 From: the APP-36 commit.
 **Postponed (Christian, 2026-12-18):** run the faction figure lines below only after APP-146 (backlog) has redrawn every figure at 128 px. Each APP-146 part rewrites its faction's line for the new figures. Until then nothing here needs running.
@@ -105,12 +109,6 @@ From: the APP-36 commit.
 **Results on 0.2.534, Christian, 2026-12-18 (HUD checks that the merged plans changed):** filled bases instead of chevrons, ▶ Activate in the action bar and the centred equal-size action bar (APP-127 to APP-129): pass. The pause screen from ☰ with Resume, and the camera buttons in the very top right corner (APP-138, APP-140): pass. Targets picked on the board and the two-line odds bar (APP-137, APP-133): pass with changes: the camera should move as close as possible so the acting model and the target both show (APP-141, backlog), the force counter goes to the top centre in portrait and the odds bar is longer in landscape (APP-150, backlog).
 
 **Faction figures (APP-63), 0.2.534, 2026-12-18:** only the Sultanate was looked at: every figure is fine except the Lion of Jabir and the Brazen Bull, which should be humanoid homunculi, not four-legged. Heretic Legions, Heretic Naval Raiders, Trench Pilgrims, Procession and Black Grail are not checked: Christian keeps the figure checks until the sprites are redesigned at 128x128.
-
-### APP-56: the Library (APP-55)
-1. Main menu > Library > Import folder (or Import PDFs): pick the folder with your rulebook PDFs (or all of them at once). Expect: each lands on its own book with its cover, a message "12 books, 0 extra, 0 unreadable."; other PDFs go under Extra. Import the same folder again: the page you last read stays.
-2. Open the Rulebook and scroll fast for a minute. Expect: pages fill in quickly and the app does not close. Pinch to zoom and drag around: the text gets sharper.
-3. Tap the page number and jump to 50. Go back, open the book again. Expect: it opens on that page.
-4. Long-press a book: Save a copy, Share, Open in another app, then Remove. Expect: each works; Remove leaves your original file.
 
 ### BUILD-3c: the update banner
 Needs a GitHub Release newer than the installed build: on GitHub, Actions > Release > Run workflow (BUILD-20, `release.yml`; it publishes publicly, run it only for a build you want out). It also runs every night at 05:00 Lima time and publishes when code changed since the last release and its CI passed. Until one exists the banner cannot show.
