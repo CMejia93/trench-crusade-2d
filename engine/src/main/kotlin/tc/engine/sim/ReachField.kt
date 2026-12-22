@@ -18,28 +18,41 @@ class ReachField internal constructor(
     private val i0: Int, private val j0: Int, private val cols: Int, private val rows: Int,
     /** Cost per lattice point, row by row; [NONE] where the base cannot end. */
     private val v: IntArray,
+    /** MOVE-17: the same for the points on the decks (`up` = 1), or null when none is near. */
+    private val decks: IntArray? = null,
 ) {
+    private fun level(up: Int): IntArray? = if (up == 0) v else decks
+    /** Whether any point on a deck is within [budget]. */
+    val onDecks: Boolean get() = decks != null && decks.any { it <= budget }
+
     /** What the point `p` costs, or null when the base cannot end there within [budget]. */
     fun costAt(p: Pt): Int? {
         if (p.x % Geometry.LATTICE != 0 || p.y % Geometry.LATTICE != 0) return null
         val i = p.x / Geometry.LATTICE - i0; val j = p.y / Geometry.LATTICE - j0
         if (i !in 0 until cols || j !in 0 until rows) return null
-        return v[j * cols + i].takeIf { it <= budget }
+        return level(p.up)?.get(j * cols + i)?.takeIf { it <= budget }
     }
 
     /** Every lattice point the model can end on within [budget], with its cost. */
     fun points(): Map<Pt, Int> = buildMap {
-        for (j in 0 until rows) for (i in 0 until cols) { val c = v[j * cols + i]; if (c <= budget) put(Pt((i + i0) * Geometry.LATTICE, (j + j0) * Geometry.LATTICE), c) }
+        for (up in 0..1) { val v = level(up) ?: continue
+            for (j in 0 until rows) for (i in 0 until cols) { val c = v[j * cols + i]; if (c <= budget) put(Pt((i + i0) * Geometry.LATTICE, (j + j0) * Geometry.LATTICE, up), c) } }
     }
 
-    /** The legal lattice point nearest `p` (ties: the cheaper, then by position), or null when none is in reach. */
+    /**
+     * The legal lattice point nearest `p` (ties: the cheaper, then by position), or null when none is in reach. MOVE-17: a point on the other level than `p` is
+     * taken only when it is more than 1/2" nearer.
+     */
     fun nearest(p: Pt): Pt? {
         var best: Pt? = null; var bd = Long.MAX_VALUE; var bc = Int.MAX_VALUE
-        for (j in 0 until rows) for (i in 0 until cols) {
-            val c = v[j * cols + i]; if (c > budget) continue
-            val x = (i + i0) * Geometry.LATTICE; val y = (j + j0) * Geometry.LATTICE
-            val d = (x - p.x).toLong() * (x - p.x) + (y - p.y).toLong() * (y - p.y)
-            if (d < bd || (d == bd && c < bc)) { bd = d; bc = c; best = Pt(x, y) }
+        for (up in 0..1) { val v = level(up) ?: continue
+            for (j in 0 until rows) for (i in 0 until cols) {
+                val c = v[j * cols + i]; if (c > budget) continue
+                val x = (i + i0) * Geometry.LATTICE; val y = (j + j0) * Geometry.LATTICE
+                var d = (x - p.x).toLong() * (x - p.x) + (y - p.y).toLong() * (y - p.y)
+                if (up != p.up) { val far = Math.sqrt(d.toDouble()) + OTHER_LEVEL; d = Math.ceil(far * far).toLong() }
+                if (d < bd || (d == bd && c < bc)) { bd = d; bc = c; best = Pt(x, y, up) }
+            }
         }
         return best
     }
@@ -47,9 +60,10 @@ class ReachField internal constructor(
     /**
      * The border where the cost reaches `level` (the budget by default), as closed loops of points (marching squares over the lattice, the crossing
      * placed between two neighbouring costs in proportion, so an open table gives a circle). Holes (an enemy's 1" zone, an Impassable piece) are loops
-     * of their own: fill with the even-odd rule.
+     * of their own: fill with the even-odd rule. MOVE-17: `up` = 1 for the range on the decks.
      */
-    fun outline(level: Int = budget): List<List<Pt>> {
+    fun outline(level: Int = budget, up: Int = 0): List<List<Pt>> {
+        val v = level(up) ?: return emptyList()
         // one ring of NONE round the grid so every loop closes
         val w = cols + 2; val h = rows + 2
         fun at(i: Int, j: Int): Int = if (i <= 0 || j <= 0 || i > cols || j > rows) NONE else v[(j - 1) * cols + (i - 1)]
@@ -59,7 +73,7 @@ class ReachField internal constructor(
             val a = at(i, j); val b = at(i2, j2)
             val t = if (a == NONE || b == NONE) 0.5 else ((level - a).toDouble() / (b - a)).coerceIn(0.0, 1.0)
             val x = (i + i0 - 1 + (i2 - i) * t) * Geometry.LATTICE; val y = (j + j0 - 1 + (j2 - j) * t) * Geometry.LATTICE
-            return Pt(Math.round(x).toInt(), Math.round(y).toInt())
+            return Pt(Math.round(x).toInt(), Math.round(y).toInt(), up)
         }
         // edge keys: horizontal edge (i, j)-(i+1, j) is 2k, vertical edge (i, j)-(i, j+1) is 2k+1, k = j * w + i
         fun hKey(i: Int, j: Int) = 2 * (j * w + i)
@@ -114,6 +128,8 @@ class ReachField internal constructor(
     companion object {
         /** No cost: the base cannot end on this point. */
         const val NONE = Int.MAX_VALUE
+        /** MOVE-17: how much nearer (hundredths) a point on the other level must be for [nearest] to take it. */
+        private const val OTHER_LEVEL = 50.0
     }
 }
 
@@ -141,25 +157,29 @@ fun GameState.reachField(m: ModelState, from: Pt, budget: Int, mode: MoveMode, c
         val minY = (tryCells.minOfOrNull { it.y } ?: m.pos.y) * per; val maxY = ((tryCells.maxOfOrNull { it.y } ?: m.pos.y) + 1) * per - 1
         val cols = maxX - minX + 1; val rows = maxY - minY + 1
         val v = IntArray(cols * rows) { ReachField.NONE }
+        val high = if (tryCells.any { it.up != 0 }) IntArray(cols * rows) { ReachField.NONE } else null
         for (c in tryCells) {
             if (!board.inBounds(c)) continue
             val plan = if (c == m.pos || c !in sr.cost) null else planTo(m.pos, c, sr)
             for (dy in 0 until per) for (dx in 0 until per) {
-                val p = Pt(c.x * Geometry.UNIT + dx * step, c.y * Geometry.UNIT + dy * step)
+                val p = Pt(c.x * Geometry.UNIT + dx * step, c.y * Geometry.UNIT + dy * step, c.up)
                 val cost = when (mode) {
                     MoveMode.RETREAT -> if (!retreatPointOk(m, p)) null
                         else if (c == m.pos) Math.round(from.distTo(p) * Geometry.UNIT).toInt().takeIf { board.clearanceFor(baseMm(m), heightMm(m)).lineClear(from, p) }
                         else plan?.len
                     else -> reachAt(m, p, allowance, plan)
                 } ?: continue
-                v[(p.y / step - minY) * cols + (p.x / step - minX)] = cost
+                (if (c.up == 0) v else high!!)[(p.y / step - minY) * cols + (p.x / step - minX)] = cost
             }
         }
-        val field = ReachField(from, budget, minX, minY, cols, rows, v)
+        val field = ReachField(from, budget, minX, minY, cols, rows, v, high)
         val prey = if (mode == MoveMode.DASH) dashPrey(m) else emptyList()
         if (prey.isEmpty()) return field
         val keep = nearestEnds(prey, field.points().keys) { p, e -> Geometry.edgeDistance(p, rad(m), standing(p.cell, m), e.at, rad(e), standing(e.pos, e)) }
-        for (j in 0 until rows) for (i in 0 until cols) if (Pt((i + minX) * step, (j + minY) * step) !in keep) v[j * cols + i] = ReachField.NONE
+        for (j in 0 until rows) for (i in 0 until cols) {
+            if (Pt((i + minX) * step, (j + minY) * step) !in keep) v[j * cols + i] = ReachField.NONE
+            if (high != null && Pt((i + minX) * step, (j + minY) * step, 1) !in keep) high[j * cols + i] = ReachField.NONE
+        }
         return field
     } finally { m.at = home }
 }

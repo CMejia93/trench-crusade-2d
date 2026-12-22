@@ -326,7 +326,7 @@ fun GameState.flameLine(a: ModelState, t: ModelState): List<Pos> {
     val d = maxOf(1, cheb(a.pos, t.pos))   // a direction on the grid, not a measurement
     val reach = 12
     val end = Pos((a.pos.x + Math.round((t.pos.x - a.pos.x).toDouble() * reach / d)).toInt().coerceIn(0, board.width - 1),
-                  (a.pos.y + Math.round((t.pos.y - a.pos.y).toDouble() * reach / d)).toInt().coerceIn(0, board.height - 1))
+                  (a.pos.y + Math.round((t.pos.y - a.pos.y).toDouble() * reach / d)).toInt().coerceIn(0, board.height - 1)).let { board.surface(it.x, it.y, standHeight(a.pos, a)) }
     val out = ArrayList<Pos>()
     for (c in board.line(a.pos, end).drop(1)) {
         if (board.at(c) == Terrain.WALL || board.heightAt(c) > standHeight(a.pos, a)) break
@@ -354,8 +354,8 @@ private fun GameState.greekFire(m: ModelState, t: ModelState, w: WeaponDef, rng:
 
 /** Where the opponent drops a blast of [a] that scatters [dist]" from [from]: the visible point on that ring that hurts [a]'s side most (APP-7 G1 previews it). */
 internal fun GameState.scatterLanding(a: ModelState, from: Pos, radius: Int, dist: Int): Pos? {
-    val ring = (-dist..dist).flatMap { dx -> (-dist..dist).map { dy -> Pos(from.x + dx, from.y + dy) } }
-        .filter { cheb(it, from) == dist && it.x in 0 until board.width && it.y in 0 until board.height && board.at(it) != Terrain.WALL && pointSeesPoint(from, it) }
+    val ring = (-dist..dist).flatMap { dx -> (-dist..dist).map { dy -> board.surface(from.x + dx, from.y + dy, if (board.inBounds(from)) board.heightAt(from) else 0) } }
+        .filter { cheb(it, from) == dist && board.inBounds(it) && board.at(it) != Terrain.WALL && pointSeesPoint(from, it) }
     return ring.maxByOrNull { p -> blastVictims(p, radius, a).sumOf { v -> if (v.side == a.side) aiWorth(v) else -aiWorth(v) } }
 }
 

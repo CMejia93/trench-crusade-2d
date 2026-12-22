@@ -140,7 +140,7 @@ fun GameState.aboveThreshold(t: ModelState): Boolean = ducatValue(t)?.let { it >
 internal fun GameState.ducatValue(t: ModelState): Int? = if (t.def.baseCost == 0 && t.def.glory > 0) null else data.totalCost(t.def)
 /** Non Pavebo (Pride): standing in Open terrain with nothing that would give COVER within reach. */
 internal fun GameState.exposed(m: ModelState): Boolean =
-    board.at(m.pos) == Terrain.OPEN && !coverKeyword(m) && (-1..1).none { dx -> (-1..1).any { dy -> val p = Pos(m.pos.x + dx, m.pos.y + dy); board.inBounds(p) && board.at(p).let { tt -> tt == Terrain.COVER || tt == Terrain.BLOCKER } } }
+    board.at(m.pos) == Terrain.OPEN && !coverKeyword(m) && (-1..1).none { dx -> (-1..1).any { dy -> val p = m.pos.step(dx, dy); board.inBounds(p) && board.at(p).let { tt -> tt == Terrain.COVER || tt == Terrain.BLOCKER } } }
 /** Aura of Sin: an enemy model within 6" of a Desecrated Saint does not count as friendly for abilities of its own side. */
 fun GameState.underAuraOfSin(x: ModelState) = saintsWith("aura-of-sin").any { it.side != x.side && within(it, x, AuraRadius.SIN) }
 /** Totemic: a friendly DEMONIC model activating within 1" of another friendly Desecrated Saint gains a Sin Marker. */

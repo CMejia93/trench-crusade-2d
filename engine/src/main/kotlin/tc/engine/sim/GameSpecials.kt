@@ -949,7 +949,7 @@ private fun spread(cells: List<Pos>, gap: Int): List<Pos> {
 /** Left-Hand Path (Court p.13): every cell the Hunter can be redeployed to, in contact with terrain, within 24" and not touching an enemy; nearest the enemy first. */
 internal fun GameState.leftHandPathCells(m: ModelState): List<Pos> {
     val enemies = enemiesOf(m)
-    return (0 until board.width).flatMap { x -> (0 until board.height).map { y -> Pos(x, y) } }.filter { p ->
+    return (0 until board.width).flatMap { x -> (0 until board.height).flatMap { y -> board.levels(x, y) } }.filter { p ->
         walkable(p, m) && !board.dangerous(p) && touchesTerrain(p) && cheb(p, m.pos) in 3..24 && enemies.none { e -> touch(p, m, e) }
     }.sortedWith(compareBy({ p -> enemies.minOfOrNull { e -> cheb(p, e.pos) } ?: 0 }, { it.y }, { it.x }))
 }
@@ -957,8 +957,8 @@ internal fun GameState.leftHandPathCells(m: ModelState): List<Pos> {
 /** Goetic Portal (Mercenaries p.9): every cell within 6" the Warlock can be redeployed to, on its own level; nearest the enemy first. */
 internal fun GameState.goeticPortalCells(m: ModelState): List<Pos> {
     val enemies = enemiesOf(m)
-    return (-6..6).flatMap { dx -> (-6..6).map { dy -> Pos(m.pos.x + dx, m.pos.y + dy) } }.filter { p ->
-        p != m.pos && board.inBounds(p) && walkable(p, m) && !board.dangerous(p) && standHeight(p, m) == standHeight(m.pos, m)
+    return (-6..6).flatMap { dx -> (-6..6).flatMap { dy -> board.levels(m.pos.x + dx, m.pos.y + dy) } }.filter { p ->
+        p != m.pos && walkable(p, m) && !board.dangerous(p) && standHeight(p, m) == standHeight(m.pos, m)
     }.sortedWith(compareBy({ p -> enemies.minOfOrNull { e -> cheb(p, e.pos) } ?: 0 }, { it.y }, { it.x }))
 }
 

@@ -351,10 +351,10 @@ class ClearanceMap(val board: Board, val mm: Int, val body: Double = Geometry.bo
         var h = if (board.inBounds(a.cell)) board.heightAt(a.cell) else return false
         for (i in 0..n) {
             val q = snap(Pt(a.x + dx * i / n, a.y + dy * i / n))
-            val c = if (i == 0) a.cell else if (i == n) b.cell else q.cell.let { if (board.inBounds(it)) board.surface(it.x, it.y, h) else return false }
+            val c = if (i == 0) a.cell else if (i == n) b.cell else q.cell.let { if (it.x == b.cell.x && it.y == b.cell.y) b.cell else if (it.x == a.cell.x && it.y == a.cell.y) a.cell else if (board.inBounds(it.flat)) board.surface(it.x, it.y, h) else return false }
             if (!board.inBounds(c)) return false
             // the lattice point beside an end may belong to the next cell, where that level may not be
-            val at = q.copy(up = c.up).let { if (board.inBounds(it.cell)) it else q.cell.let { g -> if (!board.inBounds(g)) return false else q.copy(up = board.surface(g.x, g.y, board.heightAt(c)).up) } }
+            val at = q.copy(up = c.up).let { if (board.inBounds(it.cell)) it else q.cell.flat.let { g -> if (!board.inBounds(g)) return false else q.copy(up = board.surface(g.x, g.y, board.heightAt(c)).up) } }
             val k = idx(at)
             if (k < 0 || !wide[k]) return false
             h = board.heightAt(at.cell)
@@ -388,6 +388,8 @@ class ClearanceMap(val board: Board, val mm: Int, val body: Double = Geometry.bo
         if (!board.inBounds(b)) return false
         if (lineClear(Pt.centreOf(a), Pt.centreOf(b))) return true
         val sa = spots(a).filter { idx(it).let { k -> k >= 0 && wide[k] } }; val sb = spots(b).filter { idx(it).let { k -> k >= 0 && wide[k] } }
+        // MOVE-17: up onto a deck or down from it beside its edge: a tall body cannot reach under the deck on the way, and does not have to
+        if ((a.up != 0 || b.up != 0) && (a.x == b.x || a.y == b.y) && abs(board.heightAt(a) - board.heightAt(b)) > 1) return sa.isNotEmpty() && sb.isNotEmpty()
         return sa.any { p -> sb.any { q -> lineClear(p, q) } }
     }
 

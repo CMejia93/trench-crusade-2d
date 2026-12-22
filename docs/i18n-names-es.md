@@ -13,7 +13,7 @@ Choices: proper names stay (Moloch, Beelzebub, Alamut); foreign words stay (Jezz
 | Warband variants | 24 | approved |
 | Scenarios | 4 | approved |
 | Maps | 9 | 3 approved; 6 new in SCENARIOS-7 (2026-12-21) not yet reviewed by Christian; the 19 old tables and presets removed in SCENARIOS-7 P3 |
-| Terrain pieces | 126 | 78 approved; 9 new in SCENARIOS-3 (2026-12-19), 25 new in SCENARIOS-6 and 14 new in SCENARIOS-7 (2026-12-21) not yet reviewed by Christian |
+| Terrain pieces | 130 | 78 approved; 9 new in SCENARIOS-3 (2026-12-19), 25 new in SCENARIOS-6, 14 new in SCENARIOS-7 and 4 new in MOVE-17 (2026-12-21) not yet reviewed by Christian |
 | Weapons | 135 | approved |
 | Rules, abilities, spells, equipment | 414 | approved |
 | Item card rules (kind `card`, `docs/i18n-card-rules-es.md`) | 168 | approved 2026-12-19 |

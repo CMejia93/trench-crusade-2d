@@ -179,7 +179,7 @@ fun GameState.pointShots(): List<Action.Shoot> {
         if (!pointBlast(w)) continue
         val r = blastRadius(w)
         val seen = HashSet<Set<Int>>()
-        val cells = enemiesOf(m).flatMap { e -> (-r..r).flatMap { dx -> (-r..r).map { dy -> Pos(e.pos.x + dx, e.pos.y + dy) } } }.distinct()
+        val cells = enemiesOf(m).flatMap { e -> (-r..r).flatMap { dx -> (-r..r).flatMap { dy -> board.levels(e.pos.x + dx, e.pos.y + dy) } } }.distinct()
             .filter { at -> at.x in 0 until board.width && at.y in 0 until board.height && board.at(at) != Terrain.WALL && baseAt(Pt.centreOf(at)) == null &&
                 (w.range == null || toPoint(m, at) <= w.range + Geometry.EPS) && toPoint(m, at) > minRange(w) && seesPoint(m, at) }
         cells.mapNotNull { at ->
@@ -199,7 +199,7 @@ fun GameState.infernoPointCasts(): List<Action.Cast> {
     val out = ArrayList<Action.Cast>()
     for (c in infernoPointCosts(m)) {
         val seen = HashSet<Set<Int>>()
-        val cells = enemiesOf(m).filter { within(m, it, 36 + c) }.flatMap { e -> (-c..c).flatMap { dx -> (-c..c).map { dy -> Pos(e.pos.x + dx, e.pos.y + dy) } } }.distinct()
+        val cells = enemiesOf(m).filter { within(m, it, 36 + c) }.flatMap { e -> (-c..c).flatMap { dx -> (-c..c).flatMap { dy -> board.levels(e.pos.x + dx, e.pos.y + dy) } } }.distinct()
             .filter { at -> infernoReason(m, at) == null }
         cells.mapNotNull { at ->
             val hit = blastHits(at, c, m).map { it.first }
@@ -237,7 +237,7 @@ fun GameState.pointContext(a: ModelState, w: WeaponDef, at: Pos): tc.engine.rule
 fun GameState.pointArea(a: ModelState, w: WeaponDef, at: Pos, r: Int = blastRadius(w)): Area {
     val bombard = w.id == "murad-bombard"
     val hits = blastHits(at, r, a)
-    val cells = (-r..r).flatMap { dx -> (-r..r).map { dy -> Pos(at.x + dx, at.y + dy) } }
+    val cells = (-r..r).flatMap { dx -> (-r..r).flatMap { dy -> board.levels(at.x + dx, at.y + dy) } }
         .filter { it.x in 0 until board.width && it.y in 0 until board.height && pointSeesPoint(at, it) }.toSet()
     return Area(Tr.t("preview.blast_at_a_point", "weapon" to Names.show(NameKind.WEAPON, w.id, w.name), "r" to r), cells, hits.map { (v, role) -> Affected(v, if (bombard) AreaRole.DOWN_ONLY else role) }, center = at, radius = r, scatter = "SCATTER" in w.tags)
 }
@@ -248,8 +248,7 @@ fun GameState.blastArea(a: ModelState, w: WeaponDef, t: ModelState, radius: Int)
     val others = blastHits(t.pos, radius, a, target = t).filter { it.first.id != t.id }.map { (v, role) -> Affected(v, if (bombard) AreaRole.DOWN_ONLY else role) }
     val cells = HashSet<Pos>()
     for (dx in -radius..radius) for (dy in -radius..radius) {
-        val c = Pos(t.pos.x + dx, t.pos.y + dy)
-        if (board.inBounds(c) && pointSeesPoint(t.pos, c)) cells += c
+        for (c in board.levels(t.pos.x + dx, t.pos.y + dy)) if (pointSeesPoint(t.pos, c)) cells += c
     }
     return Area(Tr.t("preview.blast", "radius" to radius), cells, listOf(Affected(t, AreaRole.TARGET)) + others, t.pos, radius, "SCATTER" in w.tags)
 }

@@ -564,6 +564,10 @@ class GameState(
     /** MOVE-17: `o` stands on the other level of a deck than `m` would on `p`, more than 1" above or below it: their bases do not get in each other's way. */
     internal fun apartByDeck(p: Pos, m: ModelState, o: ModelState): Boolean =
         board.decks.isNotEmpty() && o.level != p.up && abs(standHeight(p, m) - standHeight(o.pos, o)) > 1
+    /** The base of `m` put down at `p` would overlap that of `o` (Rulebook p.15); never on the two levels of a deck (MOVE-17, [apartByDeck]). */
+    internal fun laps(p: Pt, m: ModelState, o: ModelState): Boolean = Geometry.gap(p, rad(m), o.at, rad(o)) < -Geometry.EPS && !apartByDeck(p.cell, m, o)
+    /** MOVE-17: inches up or down between where `m` stands (on `from`) and cell `c` on the other level of a deck; 0 on one level (those distances are flat). */
+    private fun deckRise(m: ModelState, from: Pos, c: Pos): Double = if (board.decks.isEmpty() || from.up == c.up || !board.inBounds(from)) 0.0 else abs(standing(from, m) - standing(c))
     /** The point `m` measures from if it stood on cell `c`: where it stands if `c` is its cell, else its [standAt] spot nearest `toward`. */
     fun ptOf(m: ModelState, c: Pos, toward: Pt? = null): Pt {
         if (c == m.pos) return m.at
@@ -606,9 +610,9 @@ class GameState(
     /** [within] for `a` standing on `pa` and `b` on `pb`. */
     fun withinAt(a: ModelState, pa: Pos, b: ModelState, pb: Pos, n: Number): Boolean = gapIn(a, pa, b, pb) <= n.toDouble() + Geometry.EPS
     /** Inches from the base of `m` (standing on `from`) to a point on the battlefield (the centre of cell `p`). */
-    fun toPoint(m: ModelState, p: Pos, from: Pos = m.pos): Double = Geometry.pointToBase(Pt.centreOf(p), ptOf(m, from, Pt.centreOf(p)), rad(m))
+    fun toPoint(m: ModelState, p: Pos, from: Pos = m.pos): Double = Geometry.pointToBase(Pt.centreOf(p), ptOf(m, from, Pt.centreOf(p)), rad(m)).let { d -> deckRise(m, from, p).let { if (it == 0.0) d else Math.hypot(d, it) } }
     /** Inches from the base of `m` (standing on `from`) to the nearest point of terrain cell `c` (a terrain piece is measured to its nearest part, p.15). */
-    fun toCell(m: ModelState, c: Pos, from: Pos = m.pos): Double = Geometry.baseToCell(ptOf(m, from, Pt.centreOf(c)), rad(m), c)
+    fun toCell(m: ModelState, c: Pos, from: Pos = m.pos): Double = Geometry.baseToCell(ptOf(m, from, Pt.centreOf(c)), rad(m), c).let { d -> deckRise(m, from, c).let { if (it == 0.0) d else Math.hypot(d, it) } }
     /** Rulebook p.24, BLAST: from the centre of the target (cell `c`, at its height; the centre of the target model's base when there is one) to the nearest point of the base of `o`, height included. */
     fun blastReach(c: Pos, o: ModelState, target: ModelState? = null): Double =
         Geometry.blastDistance(target?.at ?: Pt.centreOf(c), standing(target?.pos ?: c, target), o.at, rad(o), standing(o.pos, o))
@@ -668,11 +672,11 @@ class GameState(
         // nobody near enough to reach into this cell: nothing to be crowded by
         val cx = p.x * Geometry.UNIT + Geometry.UNIT / 2; val cy = p.y * Geometry.UNIT + Geometry.UNIT / 2
         val reach = (rad(m) + 1.2) * Geometry.UNIT + 75
-        if (models.none { o -> o !== m && o.onTable && o.pos.x >= 0 && abs(o.at.x - cx) < reach && abs(o.at.y - cy) < reach && only(o) }) return false
+        if (models.none { o -> o !== m && o.onTable && o.pos.x >= 0 && abs(o.at.x - cx) < reach && abs(o.at.y - cy) < reach && only(o) && !apartByDeck(p, m, o) }) return false
         return standAt(p, m, null, only, terrain = fits(p, m)) == null
     }
     /** The cells around `centre` within `k` cells, the centre excluded: where a model could stand to touch a base `k` cells from its middle. */
-    fun ring(centre: Pos, k: Int): List<Pos> = (-k..k).flatMap { dx -> (-k..k).map { dy -> Pos(centre.x + dx, centre.y + dy) } }.filter { it != centre && board.inBounds(it) }
+    fun ring(centre: Pos, k: Int): List<Pos> = (-k..k).flatMap { dx -> (-k..k).flatMap { dy -> board.levels(centre.x + dx, centre.y + dy) } }.filter { it != centre }
     /** A friendly model (itself included) within 4" carries a Musical Instrument. */
     fun nearInstrument(m: ModelState) = models.any { it.side == m.side && it.status != Status.OUT && ("musical-instrument" in it.def.gear || "bells-of-warding" in it.def.gear) && within(it, m, AuraRadius.INSTRUMENT) }
     /** Glory Lost (Yoke Fiend): +1 DICE on melee attacks while friendly Yoke Fiends hold 3+ Sin Markers between them. */
@@ -859,7 +863,7 @@ class GameState(
         // Rulebook p.15, Model Placement: a base never overlaps another. Two small bases may stand in one 1" cell (SIM-27).
         for ((i, a) in standing.withIndex()) for (b in standing.subList(i + 1, standing.size)) {
             val gap = Geometry.gap(a.at, rad(a), b.at, rad(b))
-            if (gap < -Geometry.EPS) v += "${name(a)} at ${a.at} and ${name(b)} at ${b.at} overlap by ${"%.2f".formatted(-gap)}\""
+            if (gap < -Geometry.EPS && !apartByDeck(a.pos, a, b)) v += "${name(a)} at ${a.at} and ${name(b)} at ${b.at} overlap by ${"%.2f".formatted(-gap)}\""
         }
         return v
     }
