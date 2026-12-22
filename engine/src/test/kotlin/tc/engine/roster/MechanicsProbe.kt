@@ -121,7 +121,7 @@ class MechanicsProbe {
         val games = System.getProperty("tc.templateReport")?.toIntOrNull(); val only = System.getProperty("tc.tradeOnly")
         assumeTrue(games != null && only != null, "run with -PtemplateReport=N -PtradeOnly=ids")
         val every = Templates.all(data); val sb = StringBuilder()
-        for (trial in listOf(1, 5, 6)) for (id in only!!.split(',')) {
+        for (trial in only!!.substringBefore(':', "0").split('+').map { it.toInt() }) for (id in only.substringAfter(':').split(',')) {
             val t = every.first { it.id == id.trim().substringBefore('~') }; val roster = rosterOf(t, id.trim())
             val ref = every.first { it.faction == "New Antioch" && it.variant == null && it.category == t.category && it.style == "horde" }
             val offered = ConcurrentHashMap<String, Int>(); val taken = ConcurrentHashMap<String, Int>(); val acts = ConcurrentHashMap<String, Int>(); val mods = ConcurrentHashMap<String, Int>(); val took = ConcurrentHashMap<String, Int>(); val dashes = ConcurrentHashMap<String, Int>()
