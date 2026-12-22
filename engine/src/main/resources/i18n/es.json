@@ -2202,7 +2202,7 @@
  "ui.options.suffering.note": "Warbands de {faction} ({rule}): cuando tu modelo DEMONIC colocaría un marcador de sangre en un enemigo, puede tomar un marcador de pecado en su lugar.",
  "ui.options.suffering.sin": "Pecado",
  "ui.options.timings": "Mostrar tiempos",
- "ui.options.timings.note": "Debajo del mapa: cuánto tardó la última acción, desde tu toque hasta que la ficha se mueve y hasta tu próxima elección (para encontrar retrasos).",
+ "ui.options.timings.note": "A la izquierda de la partida: cuánto tardaron tus últimas acciones, desde tu toque hasta que la ficha se mueve y hasta tu próxima elección (para encontrar retrasos). Toca el recuadro para copiarlos.",
  "ui.options.unknownVersion": "desconocida",
  "ui.options.version": "Versión {v}",
  "ui.options.view": "Cámara y vista",
