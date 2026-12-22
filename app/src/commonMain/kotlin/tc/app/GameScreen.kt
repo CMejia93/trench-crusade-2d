@@ -1384,8 +1384,8 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                 modifier = Modifier.hudRect("hud-roll", hudRects, density))
             // APP-39: the timings, after the map's pieces so none of them covers the lines
             if (Settings.showTimings) TimingsPanel(timingLines(), Modifier.align(Alignment.CenterStart))
-            // APP-136: the roll history is pulled down from a handle at the top centre, under the roll strip while it shows; any other panel hides the handle and closes it
-            val otherPanel = menuOpen || sheetId != null || promptShown || armed != null || explainItems != null || rulesOpen || optionsOpen || deedsOpen
+            // APP-136: the roll history is pulled down from a handle at the top centre, under the roll strip while it shows; any other panel (the "Tap a target" line too, which starts at the same spot) hides the handle and closes it
+            val otherPanel = menuOpen || sheetId != null || promptShown || armed != null || targetMode != null || explainItems != null || rulesOpen || optionsOpen || deedsOpen
             LaunchedEffect(otherPanel) { if (otherPanel) historyOpen = false }
             val handleTop = if (rollOn) (hudRects.rects["hud-roll"]?.takeIf { !it.isEmpty }?.bottom?.dp?.plus(2.dp)
                 ?: HudLayout.rollTop(screenW, HudLayout.STRIP_WIDTH, null, null, null, null, !wide))
