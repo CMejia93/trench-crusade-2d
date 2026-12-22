@@ -2,12 +2,46 @@ package tc.engine.sim
 
 import kotlin.math.abs
 import tc.engine.platform.concurrentMap
+import tc.engine.platform.HashMap
 import tc.engine.platform.HashSet
 import tc.engine.platform.computeIfAbsent
 import tc.engine.platform.Math
 
 @kotlinx.serialization.Serializable(with = PosText::class)
-data class Pos(val x: Int, val y: Int)
+/**
+ * A 1" cell. MOVE-17: `up` is its level, 0 the ground (or a solid platform), 1 the [Deck] over it, so a map or set of cells tells the two apart. A cell built
+ * from two numbers is on the ground: to step from a cell and stay on its level use [step]. `hashCode` and `toString` of a ground cell are what they were
+ * before levels (seeded games walk hash sets).
+ */
+data class Pos(val x: Int, val y: Int, val up: Int = 0) {
+    /** The cell on the ground at the same spot. */
+    val flat: Pos get() = if (up == 0) this else Pos(x, y)
+    /** The cell `dx`, `dy` away on the same level (there may be no deck there: [Board.inBounds]). */
+    fun step(dx: Int, dy: Int): Pos = Pos(x + dx, y + dy, up)
+    /** "x,y", or "x,y,1" on a deck: how the wire and an ACTION's `cmd` write a cell ([read]). */
+    val text: String get() = if (up == 0) "$x,$y" else "$x,$y,$up"
+    override fun hashCode(): Int = 31 * x + y + up * 1_000_003
+    override fun toString(): String = if (up == 0) "Pos(x=$x, y=$y)" else "Pos(x=$x, y=$y, up=$up)"
+    companion object {
+        /** The cell [text] wrote, or null. */
+        fun read(s: String): Pos? = numbers(s)?.let { Pos(it[0], it[1], it.getOrElse(2) { 0 }) }
+        /** Two numbers, or three with a level of 0 or 1. */
+        internal fun numbers(s: String): List<Int>? {
+            val n = s.split(',').map { it.toIntOrNull() ?: return null }
+            return n.takeIf { it.size == 2 || (it.size == 3 && it[2] in 0..1) }
+        }
+    }
+}
+
+/**
+ * MOVE-17: a deck over a cell: a catwalk, a bridge, an upper floor (treated as a floor of a ruined building, Open terrain: Rulebook p.30), with room under it.
+ * Its top is `h` inches above the table and it is [THICKNESS] thick. `t` is OPEN, DIFFICULT (a broken floor) or COVER, with an obstacle of `ob` inches on it
+ * (sandbags, a rail). `post`: a post or a wall holds it up here, so it can be climbed from beside this cell (Rulebook p.19).
+ */
+@kotlinx.serialization.Serializable
+data class Deck(val h: Int, val t: Terrain = Terrain.OPEN, val ob: Int = 0, val look: Look = Look.NONE, val post: Boolean = false) {
+    companion object { const val THICKNESS = 0.25 }
+}
 
 /**
  * OPEN and COVER are ordinary ground (cover gives the Cover modifier). DIFFICULT costs double movement,
@@ -74,6 +108,8 @@ class Board(
      * 0 on test boards and on tables saved with 3" zones.
      */
     val parapet: Int = 0,
+    /** MOVE-17: the decks, each keyed by its cell with `up` = 1. */
+    val decks: Map<Pos, Deck> = emptyMap(),
 ) {
     // what the board was built from, so [withPieces] can make a copy
     private val srcCells = cells.toList()
@@ -90,6 +126,7 @@ class Board(
     private val featureIdx = IntArray(width * height) { -1 }
     private val smokeAt = BooleanArray(width * height)
     private val roughAt = BooleanArray(width * height)
+    private val deckFeature = HashMap<Pos, Int>()
 
     init {
         require(cells.size == width * height) { "terrain size mismatch" }
@@ -102,19 +139,26 @@ class Board(
             require(cells[i] != Terrain.BLOCKER || o in 1..MAX_BLOCKER_HEIGHT) { "sight blocker must be 1-$MAX_BLOCKER_HEIGHT\" high" }
         }
         total = IntArray(width * height) { ground[it] + obst[it] }
-        for ((k, f) in features.withIndex()) if (f.kind != FeatureKind.SMOKE) for (c in f.cells) if (inBounds(c)) featureIdx[c.y * width + c.x] = k
+        for ((p, d) in decks) {
+            require(p.up == 1 && p.x in 0 until width && p.y in 0 until height) { "a deck off the table: $p" }
+            require(d.h > total[p.y * width + p.x]) { "a deck at ${d.h}\" is not above what stands under it: $p" }
+            require(d.t == Terrain.OPEN || d.t == Terrain.DIFFICULT || d.t == Terrain.COVER) { "a deck of ${d.t}: $p" }
+            require(d.ob == 0 || d.t == Terrain.COVER) { "obstacle on a ${d.t} deck: $p" }
+            require(d.ob <= MAX_COVER_HEIGHT) { "cover obstacle taller than $MAX_COVER_HEIGHT\"" }
+        }
+        for ((k, f) in features.withIndex()) if (f.kind != FeatureKind.SMOKE) for (c in f.cells) if (inBounds(c)) { if (c.up == 0) featureIdx[c.y * width + c.x] = k else deckFeature[c] = k }
         for (c in smoke) if (inBounds(c)) smokeAt[c.y * width + c.x] = true
         // Terrain can be both Difficult and Dangerous (core rules): swamp water is both (the rulebook lists swamps under each); a river is only Dangerous and a stream only Difficult (rulebook p.30), wire and fire are only Dangerous.
         for (i in cells.indices) roughAt[i] = cells[i] == Terrain.DIFFICULT ||
             (cells[i] == Terrain.DANGEROUS && featureIdx[i].let { k -> k >= 0 && features[k].kind == FeatureKind.SWAMP })
-        for (c in elements.keys) if (inBounds(c)) roughAt[c.y * width + c.x] = true
+        for (c in elements.keys) if (c.up == 0 && inBounds(c)) roughAt[c.y * width + c.x] = true
         for (f in features) if (f.kind == FeatureKind.SMOKE) for (c in f.cells) if (inBounds(c)) smokeAt[c.y * width + c.x] = true
     }
 
     private val byId: Map<String, TerrainFeature> by lazy { features.associateBy { it.id } }
 
     /** The terrain feature a cell belongs to, or null for bare ground. */
-    fun featureAt(p: Pos): TerrainFeature? = if (!inBounds(p)) null else featureIdx[p.y * width + p.x].let { if (it < 0) null else features[it] }
+    fun featureAt(p: Pos): TerrainFeature? = if (!inBounds(p)) null else (if (p.up == 0) featureIdx[p.y * width + p.x] else deckFeature[p] ?: -1).let { if (it < 0) null else features[it] }
     fun feature(id: String): TerrainFeature? = byId[id]
     /** True when a Smoke overlay covers the cell. */
     fun isSmoke(p: Pos): Boolean = inBounds(p) && smokeAt[p.y * width + p.x]
@@ -133,7 +177,23 @@ class Board(
         return out
     }
 
-    fun inBounds(p: Pos) = p.x in 0 until width && p.y in 0 until height
+    /** On the table; for a cell with `up` = 1, there is a deck there. */
+    fun inBounds(p: Pos) = p.x in 0 until width && p.y in 0 until height && (p.up == 0 || p in decks)
+    /** The deck over a spot (whatever the level of `p`), or null. */
+    fun deckOver(p: Pos): Deck? = if (decks.isEmpty()) null else decks[Pos(p.x, p.y, 1)]
+    /**
+     * MOVE-17: the level at a spot that something standing at height `h` meets there: its deck when the deck's top is no more than 1" above `h` (level with it, a
+     * step up, or below it), else the ground (it is under the deck, or there is none).
+     */
+    fun surface(x: Int, y: Int, h: Int): Pos {
+        if (decks.isNotEmpty()) { val q = Pos(x, y, 1); val d = decks[q]; if (d != null && d.h <= h + 1) return q }
+        return Pos(x, y)
+    }
+    /** MOVE-17: a body `body` inches tall fits under the deck at this spot, standing at height `h` (true when no deck is overhead). */
+    fun roomUnder(p: Pos, h: Int, body: Double): Boolean {
+        val d = deckOver(p) ?: return true
+        return d.h <= h || d.h - Deck.THICKNESS - h + 1e-9 >= body
+    }
 
     /** SCENARIOS-11: the battlefield's first and last column (inside the [rim]). */
     val fieldLeft: Int get() = rim
@@ -153,7 +213,7 @@ class Board(
     fun isParapet(p: Pos) = parapet > 0 && inBounds(p) && (p.x in fieldLeft + zoneDepth until stripLeft || p.x in stripRight + 1..fieldRight - zoneDepth)
     /** SCENARIOS-12: the board column of a layout column (the [rim], and the [parapet]s past each zone, are added). */
     fun fromLayoutX(x: Int): Int = x + rim + (if (x >= zoneDepth) parapet else 0) + (if (x >= layoutWidth - zoneDepth) parapet else 0)
-    fun fromLayout(p: Pos) = Pos(fromLayoutX(p.x), p.y)
+    fun fromLayout(p: Pos) = Pos(fromLayoutX(p.x), p.y, p.up)
     /** How many whole cells lie between [p] and the nearest edge of the battlefield (0: in contact with it); -1 off the battlefield. */
     fun edgeGap(p: Pos): Int = if (!onBattlefield(p)) -1 else minOf(p.x - fieldLeft, fieldRight - p.x, p.y, height - 1 - p.y)
     /** True for a battlefield cell in contact with one of its edges ("in contact with any edge of the battlefield", Sultanate p.17). */
@@ -175,14 +235,14 @@ class Board(
     private fun columns(xs: List<Int>, keepParapet: Int): Board {
         val w = xs.size
         val idx = IntArray(width) { -1 }; xs.forEachIndexed { i, x -> idx[x] = i }
-        fun sh(p: Pos) = Pos(idx[p.x], p.y)
+        fun sh(p: Pos) = Pos(idx[p.x], p.y, p.up)
         fun keep(p: Pos) = inBounds(p) && idx[p.x] >= 0
         fun <T> crop(l: List<T>) = (0 until w * height).map { l[(it / w) * width + xs[it % w]] }
         fun crop(s: Set<Pos>) = s.filter(::keep).map(::sh).toSet()
         val feats = features.map { f -> f.copy(cells = crop(f.cells), objectiveMarker = f.objectiveMarker?.takeIf(::keep)?.let(::sh)) }.filter { it.cells.isNotEmpty() }
         return Board(w, height, crop(srcCells), crop(srcHeights ?: List(width * height) { 0 }), trenchSections.map { s -> s.filter(::keep).map(::sh) }.filter { it.isNotEmpty() },
             srcObst?.let { crop(it) }, srcLooks?.let { crop(it) }, feats, crop(srcSmoke), crop(pieces), crop(fire), crop(ladders),
-            elements.filterKeys(::keep).mapKeys { sh(it.key) }, crop(guns), zoneDepth, 0, keepParapet)
+            elements.filterKeys(::keep).mapKeys { sh(it.key) }, crop(guns), zoneDepth, 0, keepParapet, decks.filterKeys(::keep).mapKeys { sh(it.key) })
     }
 
     /** What [Sight] has worked out between two spots on this table, shared by every game on it (see [Sight.key]). */
@@ -192,21 +252,23 @@ class Board(
     private val clearanceMaps = concurrentMap<Int, ClearanceMap>()
     /** Where a base of `mm` can stand and pass on this table ([ClearanceMap]); built once per board and base size, shared by every game on it. */
     private val clearanceBySize = arrayOfNulls<ClearanceMap>(128)
-    fun clearanceFor(mm: Int): ClearanceMap =
-        if (mm in 0 until 128) clearanceBySize[mm] ?: clearanceMaps.computeIfAbsent(mm) { ClearanceMap(this, it) }.also { clearanceBySize[mm] = it }
+    /** MOVE-17: `heightMm`, the model's height ([Geometry.bodyHeight]; 0: from its base), says which decks it fits under; it changes nothing on a table without decks. */
+    fun clearanceFor(mm: Int, heightMm: Int = 0): ClearanceMap =
+        if (decks.isNotEmpty()) clearanceMaps.computeIfAbsent(mm * 1024 + heightMm) { ClearanceMap(this, mm, Geometry.bodyHeight(mm, heightMm)) }
+        else if (mm in 0 until 128) clearanceBySize[mm] ?: clearanceMaps.computeIfAbsent(mm) { ClearanceMap(this, it) }.also { clearanceBySize[mm] = it }
         else clearanceMaps.computeIfAbsent(mm) { ClearanceMap(this, it) }
-    fun at(p: Pos): Terrain = cells[p.y * width + p.x]
+    fun at(p: Pos): Terrain = if (p.up == 0) cells[p.y * width + p.x] else decks.getValue(p).t
     /** The height a base of `mm` stands at in this cell: [heightAt], or for a 60mm base the level more than half of it reaches onto ([ClearanceMap.height], MOVE-6). */
-    fun standHeight(p: Pos, mm: Int): Int = if (mm < Geometry.RAISED_MM) heightAt(p) else clearanceFor(mm).height(p)
+    fun standHeight(p: Pos, mm: Int, heightMm: Int = 0): Int = if (mm < Geometry.RAISED_MM || p.up != 0) heightAt(p) else clearanceFor(mm, heightMm).height(p)
     /** Height in inches of what a model standing here stands on: the ground (platforms, ledges, hills) plus any obstacle on it. */
-    fun heightAt(p: Pos): Int = total[p.y * width + p.x]
+    fun heightAt(p: Pos): Int = if (p.up == 0) total[p.y * width + p.x] else decks.getValue(p).let { it.h + it.ob }
     /** Height of the ground itself, without the obstacle on it. */
-    fun groundAt(p: Pos): Int = ground[p.y * width + p.x]
+    fun groundAt(p: Pos): Int = if (p.up == 0) ground[p.y * width + p.x] else decks.getValue(p).h
     /** Height of the obstacle on the cell: 0 when there is none. */
-    fun obstacleAt(p: Pos): Int = obst[p.y * width + p.x]
-    fun lookAt(p: Pos): Look = looks[p.y * width + p.x]
+    fun obstacleAt(p: Pos): Int = if (p.up == 0) obst[p.y * width + p.x] else decks.getValue(p).ob
+    fun lookAt(p: Pos): Look = if (p.up == 0) looks[p.y * width + p.x] else decks.getValue(p).look
     /** A model may stand on this cell's surface: no obstacle, or one whose [Look] is [Look.standable] (MOVE-3). */
-    fun standableAt(p: Pos): Boolean = obst[p.y * width + p.x] == 0 || looks[p.y * width + p.x].standable
+    fun standableAt(p: Pos): Boolean = obstacleAt(p) == 0 || lookAt(p).standable
     /**
      * Anything that gives Cover: the cells of a cover obstacle or a Line-of-Sight blocker. Cover is a property of those terrain pieces (barrels, crates,
      * rocks, debris, hedges, sandbags, wall fragments, pillars, wrecks: Rulebook p.19, a piece at least 1/2" high), never a marker of its own: on the
@@ -221,12 +283,12 @@ class Board(
      * its picture is drawn turned a quarter and faces the deployment zones at the left and right edges. Read off the obstacle cells of the same piece
      * beside it; a lone cell (between two gaps) follows the shape of its piece. Corners and clusters count as east-west.
      */
-    fun runsNorthSouth(p: Pos): Boolean = inBounds(p) && northSouth[p.y * width + p.x]
+    fun runsNorthSouth(p: Pos): Boolean = inBounds(p) && (if (p.up == 0) northSouth[p.y * width + p.x] else runOf(p))
 
     private fun runOf(p: Pos): Boolean {
         if (obstacleAt(p) == 0) return false
         val f = featureAt(p)
-        fun same(dx: Int, dy: Int): Boolean { val q = Pos(p.x + dx, p.y + dy); return inBounds(q) && obstacleAt(q) > 0 && lookAt(q) == lookAt(p) && featureAt(q) == f }
+        fun same(dx: Int, dy: Int): Boolean { val q = p.step(dx, dy); return inBounds(q) && obstacleAt(q) > 0 && lookAt(q) == lookAt(p) && featureAt(q) == f }
         val ns = same(0, -1) || same(0, 1); val ew = same(-1, 0) || same(1, 0)
         if (ns != ew) return ns
         if (ns) return false
@@ -235,23 +297,25 @@ class Board(
         return ys.max() - ys.min() > xs.max() - xs.min()
     }
     /** True when some ground is 3" or more above other ground, so Diving Charges can exist at all. */
-    val hasDrops: Boolean by lazy { (total.maxOrNull() ?: 0) - (total.minOrNull() ?: 0) >= 3 }
+    val hasDrops: Boolean by lazy { maxOf(total.maxOrNull() ?: 0, decks.values.maxOfOrNull { it.h } ?: 0) - (total.minOrNull() ?: 0) >= 3 }
     fun passable(p: Pos) = inBounds(p) && at(p) != Terrain.WALL && p !in pieces
     /** A copy of this board with more impassable pieces on it (the board itself never changes, games run side by side on one table). */
-    fun withPieces(extra: Set<Pos>, gun: Boolean = false): Board = Board(width, height, srcCells, srcHeights, trenchSections, srcObst, srcLooks, features, srcSmoke, pieces + extra, fire, ladders, elements, if (gun) guns + extra else guns, zoneDepth, rim, parapet)
+    fun withPieces(extra: Set<Pos>, gun: Boolean = false): Board = Board(width, height, srcCells, srcHeights, trenchSections, srcObst, srcLooks, features, srcSmoke, pieces + extra, fire, ladders, elements, if (gun) guns + extra else guns, zoneDepth, rim, parapet, decks)
     /** The other way round: these set-up pieces taken off again, with the ground under them as it was (RULES-12). */
-    fun withoutPieces(gone: Set<Pos>): Board = Board(width, height, srcCells, srcHeights, trenchSections, srcObst, srcLooks, features, srcSmoke, pieces - gone, fire, ladders, elements, guns - gone, zoneDepth, rim, parapet)
+    fun withoutPieces(gone: Set<Pos>): Board = Board(width, height, srcCells, srcHeights, trenchSections, srcObst, srcLooks, features, srcSmoke, pieces - gone, fire, ladders, elements, guns - gone, zoneDepth, rim, parapet, decks)
     /** A copy of this board with more cells ablaze (Undo Creation). */
-    fun withFire(extra: Set<Pos>): Board = Board(width, height, srcCells, srcHeights, trenchSections, srcObst, srcLooks, features, srcSmoke, pieces, fire + extra, ladders, elements, guns, zoneDepth, rim, parapet)
+    fun withFire(extra: Set<Pos>): Board = Board(width, height, srcCells, srcHeights, trenchSections, srcObst, srcLooks, features, srcSmoke, pieces, fire + extra, ladders, elements, guns, zoneDepth, rim, parapet, decks)
     /** A copy of this board with an Elemental Obstacle on it (SIM-12). */
     fun withElement(cells: Set<Pos>, element: String): Board =
-        Board(width, height, srcCells, srcHeights, trenchSections, srcObst, srcLooks, features, srcSmoke, pieces, fire, ladders, elements + cells.associateWith { element }, guns, zoneDepth, rim, parapet)
+        Board(width, height, srcCells, srcHeights, trenchSections, srcObst, srcLooks, features, srcSmoke, pieces, fire, ladders, elements + cells.associateWith { element }, guns, zoneDepth, rim, parapet, decks)
     /** A copy of this board with a terrain piece taken away: its cells become Open ground at the level beside them (Explosive Charges, Sultanate p.20). */
     fun without(gone: Set<Pos>): Board {
-        val level = gone.flatMap { neighbors(it) }.filter { it !in gone }.minOfOrNull { groundAt(it) } ?: 0
+        val level = gone.flatMap { neighbors(it) }.filter { it.up == 0 && it !in gone }.minOfOrNull { groundAt(it) } ?: 0
         fun <T> swap(l: List<T>, v: T) = l.mapIndexed { i, x -> if (Pos(i % width, i / width) in gone) v else x }
+        val lost = features.filter { f -> f.cells.any { it in gone } }.flatMap { it.cells }.toSet()          // MOVE-17: a destroyed piece takes its decks with it
         return Board(width, height, swap(srcCells, Terrain.OPEN), swap(ground.toList(), level), trenchSections, srcObst?.let { swap(it, 0) }, srcLooks?.let { swap(it, Look.NONE) },
-            features.filter { f -> f.cells.none { it in gone } }, srcSmoke, pieces, fire - gone, ladders - gone, elements - gone, zoneDepth = zoneDepth, rim = rim, parapet = parapet)
+            features.filter { f -> f.cells.none { it in gone } }, srcSmoke, pieces, fire - gone, ladders - gone, elements - gone, zoneDepth = zoneDepth, rim = rim, parapet = parapet,
+            decks = decks.filterKeys { it !in gone && it !in lost })
     }
     /**
      * MOVE-5, Rulebook p.19: "ladders, ramps, ropes, stairs, and other devices meant for climbing ... are treated as Open terrain". A step between
@@ -267,19 +331,20 @@ class Board(
     fun ablaze(p: Pos): Boolean = p in fire || elements[p] == "FIRE"
     private fun coverAt(p: Pos) = isCover(at(p)) || p in pieces
     /** Ground that costs double movement: Difficult terrain (streams included), and the water of a swamp (Dangerous and Difficult at once). */
-    fun isDifficult(p: Pos): Boolean = inBounds(p) && roughAt[p.y * width + p.x]
+    fun isDifficult(p: Pos): Boolean = inBounds(p) && (if (p.up == 0) roughAt[p.y * width + p.x] else at(p) == Terrain.DIFFICULT || p in elements)
 
+    /** The 8 cells round `p`; MOVE-17: each on the ground and, where there is one, on its deck, whatever the level of `p`. */
     fun neighbors(p: Pos): List<Pos> {
         val out = ArrayList<Pos>(8)
         for (dx in -1..1) for (dy in -1..1) {
             if (dx == 0 && dy == 0) continue
             val q = Pos(p.x + dx, p.y + dy)
-            if (inBounds(q)) out += q
+            if (inBounds(q)) { out += q; if (decks.isNotEmpty()) { val d = Pos(q.x, q.y, 1); if (d in decks) out += d } }
         }
         return out
     }
 
-    /** Bresenham line, both endpoints included. Computed from a canonical end so a->b equals b->a. */
+    /** MOVE-17: the ends keep their level; between them each cell is on the level met there from the height of the cell before ([surface]). Bresenham line, both endpoints included. Computed from a canonical end so a->b equals b->a. */
     fun line(a: Pos, b: Pos): List<Pos> {
         val (s, e) = if (a.x < b.x || (a.x == b.x && a.y <= b.y)) a to b else b to a
         val pts = ArrayList<Pos>()
@@ -294,6 +359,12 @@ class Board(
             val e2 = 2 * err
             if (e2 > -dy) { err -= dy; x += sx }
             if (e2 < dx) { err += dx; y += sy }
+        }
+        if (decks.isNotEmpty()) {
+            if (pts.size == 1 && a != b) return listOf(a, b)
+            pts[0] = s; pts[pts.size - 1] = e
+            var h = if (inBounds(s)) heightAt(s) else 0
+            for (i in 1 until pts.size - 1) { val q = surface(pts[i].x, pts[i].y, h); pts[i] = q; if (inBounds(q)) h = heightAt(q) }
         }
         return if (s == a) pts else pts.reversed()
     }

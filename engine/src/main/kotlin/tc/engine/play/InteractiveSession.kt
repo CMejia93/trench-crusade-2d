@@ -1080,7 +1080,7 @@ class InteractiveSession(
             for (c in listOf(to, under).distinct()) {
                 if (c != to && c !in cells) continue
                 val pl = if (c == to) plan else g.movePlanH(m, c, true, null) ?: continue
-                for (p in g.board.clearanceFor(g.baseMm(m)).spots(c)) {
+                for (p in g.board.clearanceFor(g.baseMm(m), g.heightMm(m)).spots(c)) {
                     val d = (p.x - fx) * (p.x - fx) + (p.y - fy) * (p.y - fy)
                     if (d < bd && g.retreatPointOk(m, p)) { bp = p; bd = d; bplan = pl }
                 }
@@ -1096,7 +1096,7 @@ class InteractiveSession(
         for (c in listOf(to, under).distinct()) {
             if (c != to && c !in cells) continue
             val pl = if (c == m.pos) null else g.movePlanH(m, c, false, allowance) ?: continue
-            for (p in g.board.clearanceFor(g.baseMm(m)).spots(c)) {
+            for (p in g.board.clearanceFor(g.baseMm(m), g.heightMm(m)).spots(c)) {
                 val d = (p.x - fx) * (p.x - fx) + (p.y - fy) * (p.y - fy)
                 if (d >= bestPd) continue
                 val len = g.reachAt(m, p, allowance, pl) ?: continue
@@ -1120,7 +1120,7 @@ class InteractiveSession(
         val to = cells.minWith(compareBy({ d(g.ptOf(model, it)) }, { it.y }, { it.x }))
         val spot = g.ptOf(model, to); val r = g.rad(model).toFloat()
         val under = tc.engine.sim.Pt(Math.round(fx), Math.round(fy)).cell
-        val p = setOf(to, under).filter { it in cells }.flatMap { g.board.clearanceFor(g.baseMm(model)).spots(it) }
+        val p = setOf(to, under).filter { it in cells }.flatMap { g.board.clearanceFor(g.baseMm(model), g.heightMm(model)).spots(it) }
             .sortedBy { d(it) }.firstOrNull { Deployment.pointOk(g, model, it) }
         if (p == null || p == spot) return DragSnap(to, spot.x / 100f, spot.y / 100f, 0f, 0f, r)
         return DragSnap(p.cell, p.x / 100f, p.y / 100f, 0f, 0f, r, p)

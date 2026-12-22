@@ -323,7 +323,7 @@ class RemoteSession private constructor(
             val s = seen[m.id]
             m.inside = s == null   // a devoured model is in no view
             if (s == null) continue
-            m.at = Pt(Math.round(s.atX * 100), Math.round(s.atY * 100))
+            m.at = Pt(Math.round(s.atX * 100), Math.round(s.atY * 100), s.pos.up)
             m.status = s.status; m.blood = s.blood; m.infection = s.infection; m.sin = s.sin; m.blessing = s.blessing
             m.activated = s.activated; m.toughUsed = s.toughUsed
         }

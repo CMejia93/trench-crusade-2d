@@ -37,6 +37,8 @@ enum class Status { ACTIVE, DOWN, OUT }
 class ModelState(val id: Int, val side: Int, val slot: Int, var def: ModelDef, pos: Pos) {
     /** Where the centre of the base stands, in hundredths of an inch (Rulebook p.15: models are measured from their bases, not from cells). */
     var at: Pt = Pt.centreOf(pos)
+    /** MOVE-17: 0 on the ground or a solid platform, 1 on the [Deck] over it. It is part of [at], so every move, swap and undo carries it. */
+    val level: Int get() = at.up
     /** The terrain cell under the centre of the base. Setting it places the base on its best spot in that cell ([GameState.standAt]). */
     var pos: Pos
         get() = at.cell
@@ -490,7 +492,7 @@ class GameState(
         // off the table or into a wall to dodge a neighbour (MOVE-8); only then one that fits no terrain
         models.forEach { m -> m.placer = { mm, p -> standAt(p, mm) ?: standAt(p, mm, only = { false }) ?: standAt(p, mm, terrain = false) } }
         // a model set up on a cell whose centre its base does not fit (beside a wall) stands on the nearest spot of that cell that does
-        models.forEach { m -> if (m.pos.x >= 0 && board.inBounds(m.pos) && !board.clearanceFor(baseMm(m)).canStop(m.at)) standAt(m.pos, m)?.let { m.at = it } }
+        models.forEach { m -> if (m.pos.x >= 0 && board.inBounds(m.pos) && !board.clearanceFor(baseMm(m), heightMm(m)).canStop(m.at)) standAt(m.pos, m)?.let { m.at = it } }
     }
     /** Cells between the centres of two models when their bases touch (placement only, until P3 of docs/tabletop-movement-v1.1.md). */
     fun clearance(a: ModelState, b: ModelState): Int = Sizes.clearance(a.def.baseMm, b.def.baseMm)
@@ -512,11 +514,11 @@ class GameState(
     /** RULES-14: how tall `m` is, in mm ([ModelDef.heightMm]; 0: from its base, [Geometry.bodyHeight]). */
     fun heightMm(m: ModelState): Int = m.def.heightMm
     /** Rulebook p.15, Model Placement: the base of `m` centred on cell `p` neither reaches into Impassable terrain or a sheer surface above it nor hangs more than half in the air ([Geometry.place]). Other models are [crowded]. */
-    fun fits(p: Pos, m: ModelState): Boolean = board.clearanceFor(baseMm(m)).stopsIn(p)
+    fun fits(p: Pos, m: ModelState): Boolean = board.clearanceFor(baseMm(m), heightMm(m)).stopsIn(p)
     /** Rulebook p.19, Moving through Openings: `m` can pass over cell `p` (half its base fits there). */
-    fun squeezes(p: Pos, m: ModelState): Boolean = board.clearanceFor(baseMm(m)).passesIn(p)
+    fun squeezes(p: Pos, m: ModelState): Boolean = board.clearanceFor(baseMm(m), heightMm(m)).passesIn(p)
     /** [squeezes] for a step from `from` to `to`: half the base also stays clear along the way, so no slipping between blocks that meet at a corner (MOVE-3). */
-    fun squeezes(from: Pos, to: Pos, m: ModelState): Boolean = board.clearanceFor(baseMm(m)).let { it.passesIn(to) && it.passesBetween(from, to) }
+    fun squeezes(from: Pos, to: Pos, m: ModelState): Boolean = board.clearanceFor(baseMm(m), heightMm(m)).let { it.passesIn(to) && it.passesBetween(from, to) }
     /**
      * Where in cell `p` the base of `m` would stand: the [ClearanceMap.spots] point nearest `toward` (the cell centre when null) where the base fits the
      * terrain and overlaps no other base (Rulebook p.15, Model Placement). Null when there is none. A model whose base already overlaps another's (it is
@@ -524,13 +526,13 @@ class GameState(
      */
     fun standAt(p: Pos, m: ModelState, toward: Pt? = null, only: (ModelState) -> Boolean = { true }, terrain: Boolean = true): Pt? {
         if (!board.inBounds(p)) return null
-        val map = board.clearanceFor(baseMm(m)); val r = rad(m)
+        val map = board.clearanceFor(baseMm(m), heightMm(m)); val r = rad(m)
         val x0 = p.x * Geometry.UNIT; val y0 = p.y * Geometry.UNIT
         val cx = x0 + Geometry.UNIT / 2; val cy = y0 + Geometry.UNIT / 2
         val placed = m.onTable && m.pos.x >= 0
         val reach = (r + 1.2 + 1.5) * Geometry.UNIT   // the biggest base (60mm) plus a cell
         var near: ArrayList<ModelState>? = null
-        for (o in models) if (o !== m && o.onTable && o.pos.x >= 0 && abs(o.at.x - cx) < reach && abs(o.at.y - cy) < reach && only(o)) (near ?: ArrayList<ModelState>(4).also { near = it }).add(o)
+        for (o in models) if (o !== m && o.onTable && o.pos.x >= 0 && abs(o.at.x - cx) < reach && abs(o.at.y - cy) < reach && only(o) && !apartByDeck(p, m, o)) (near ?: ArrayList<ModelState>(4).also { near = it }).add(o)
         // leaning toward a point uses the spots next to the centre first (a lattice step either way), so the measured route is not stretched by more than
         // that; spots further out are only for a base that does not fit nearer the centre (against a wall). Without a point: nearest the centre first.
         var best: Pt? = null; var bestKey = Long.MAX_VALUE
@@ -545,7 +547,7 @@ class GameState(
                 (inner shl 50) + (dx * dx + dy * dy) * 32 + k
             }
             if (key >= bestKey) continue
-            val s = Pt(sx, sy)
+            val s = Pt(sx, sy, p.up)
             if (terrain && !map.canStop(s)) continue
             val nm = near
             var lapped = 0L
@@ -559,20 +561,23 @@ class GameState(
         }
         return best
     }
+    /** MOVE-17: `o` stands on the other level of a deck than `m` would on `p`, more than 1" above or below it: their bases do not get in each other's way. */
+    internal fun apartByDeck(p: Pos, m: ModelState, o: ModelState): Boolean =
+        board.decks.isNotEmpty() && o.level != p.up && abs(standHeight(p, m) - standHeight(o.pos, o)) > 1
     /** The point `m` measures from if it stood on cell `c`: where it stands if `c` is its cell, else its [standAt] spot nearest `toward`. */
     fun ptOf(m: ModelState, c: Pos, toward: Pt? = null): Pt {
         if (c == m.pos) return m.at
         // for measuring, the spot next to the centre nearest `toward` where the base fits the terrain (other bases are [crowded]'s business)
         val cx = c.x * Geometry.UNIT + Geometry.UNIT / 2; val cy = c.y * Geometry.UNIT + Geometry.UNIT / 2
-        val lean = if (toward == null) Pt(cx, cy) else Pt(cx + snapStep(toward.x - cx), cy + snapStep(toward.y - cy))
+        val lean = if (toward == null) Pt(cx, cy, c.up) else Pt(cx + snapStep(toward.x - cx), cy + snapStep(toward.y - cy), c.up)
         if (!board.inBounds(c)) return lean
-        val map = board.clearanceFor(baseMm(m))
+        val map = board.clearanceFor(baseMm(m), heightMm(m))
         if (map.canStop(lean) || !map.stopsIn(c)) return lean   // a cell the base only passes over is measured from its lean point
         // against a wall: the spot that fits, nearest the centre (then nearest `toward`)
         var best = lean; var bestKey = Long.MAX_VALUE
         val x0 = c.x * Geometry.UNIT; val y0 = c.y * Geometry.UNIT
         for (k in ClearanceMap.ALL_SPOTS.indices) {
-            val off = ClearanceMap.ALL_SPOTS[k]; val s = Pt(x0 + off.x, y0 + off.y)
+            val off = ClearanceMap.ALL_SPOTS[k]; val s = Pt(x0 + off.x, y0 + off.y, c.up)
             if (!map.canStop(s)) continue
             val edge = if (k >= ClearanceMap.SPOTS.size) 1L shl 56 else 0L
             val key = edge + if (toward == null) k.toLong() else { val dx = (s.x - toward.x).toLong(); val dy = (s.y - toward.y).toLong(); (dx * dx + dy * dy) * 32 + k }
@@ -593,7 +598,7 @@ class GameState(
     /** The height `m` stands at on cell `p`, in inches (0 off the table); with no model, the cell's own height. */
     fun standing(p: Pos, m: ModelState? = null): Double = if (board.inBounds(p)) standHeight(p, m).toDouble() else 0.0
     /** [standing] in whole inches, for a cell on the table (MOVE-6: a 60mm base can stand on a level its centre is not over, [Board.standHeight]). */
-    fun standHeight(p: Pos, m: ModelState?): Int = if (m == null) board.heightAt(p) else board.standHeight(p, baseMm(m))
+    fun standHeight(p: Pos, m: ModelState?): Int = if (m == null) board.heightAt(p) else board.standHeight(p, baseMm(m), heightMm(m))
     /** Inches between the bases of two models where they stand. */
     fun apart(a: ModelState, b: ModelState): Double = gapIn(a, a.pos, b, b.pos)
     /** Rulebook p.15, "Within": the bases are at most `n` inches apart. */

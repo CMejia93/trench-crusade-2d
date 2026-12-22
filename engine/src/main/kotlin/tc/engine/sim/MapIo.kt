@@ -12,8 +12,10 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import tc.engine.platform.HashMap
 
-@Serializable data class PosDto(val x: Int, val y: Int)
-@Serializable data class CellDto(val x: Int, val y: Int, val t: String, val h: Int = 0, val ob: Int = 0, val look: String = "NONE", val smoke: Boolean = false, val ladder: Boolean = false)
+@Serializable data class PosDto(val x: Int, val y: Int, val up: Int = 0)
+@Serializable data class CellDto(val x: Int, val y: Int, val t: String, val h: Int = 0, val ob: Int = 0, val look: String = "NONE", val smoke: Boolean = false, val ladder: Boolean = false,
+    /** MOVE-17 (schema 3): 1 for a deck over this cell, `h` its top; `post`: something holds it up here. */
+    val up: Int = 0, val post: Boolean = false)
 @Serializable data class FeatureDto(
     val id: String, val kind: String, val name: String, val cells: List<CellDto>,
     val objectiveMarker: PosDto? = null, val fixed: Boolean = false, val placedOnId: String? = null, val pairId: String? = null,
@@ -29,27 +31,28 @@ import tc.engine.platform.HashMap
 )
 
 /**
- * Tables as JSON. Schema 2 stores every terrain feature with its id, kind, explicit cell boundary, objective marker, fixed flag and setup order;
+ * Tables as JSON. Schema 3 (MOVE-17) adds decks: cells with `up` = 1; schema 2 files, which have none, read the same. Schema 2 stores every terrain feature with its id, kind, explicit cell boundary, objective marker, fixed flag and setup order;
  * the gameplay of a cell (terrain, ground height, obstacle height) is stored apart from how it looks (`look` is the only drawing hint). Files without
  * a `schemaVersion` are the first format (a list of non-flat cells plus the pieces' placements): they are migrated by grouping the cells into features.
  */
 object MapIo {
-    const val SCHEMA = 2
+    const val SCHEMA = 3
+    private const val NO_DECKS = 2
     private val json = Json { prettyPrint = true; encodeDefaults = true; ignoreUnknownKeys = true }
 
     fun toDto(l: MapLayout): MapDto {
         val b = Maps.board(l).layoutView()   // SCENARIOS-11, SCENARIOS-12: a map file holds the layout; the rim and the parapets are added when the board is built
         val feats = b.features.map { f ->
-            val base = f.cells.minOfOrNull { b.groundAt(it) } ?: 0
+            val base = f.cells.filter { it.up == 0 }.minOfOrNull { b.groundAt(it) } ?: 0
             FeatureDto(
                 f.id, f.kind.name, f.name,
-                f.cells.sortedWith(compareBy({ it.y }, { it.x })).map { c ->
+                f.cells.sortedWith(compareBy({ it.y }, { it.x }, { it.up })).map { c ->
                     val t = b.at(c)
                     // a piece standing on another is stored relative to the ground it stands on
-                    val h = if (f.placedOnId != null) (if (t == Terrain.COVER || t == Terrain.BLOCKER) 0 else b.groundAt(c) - base) else b.groundAt(c)
-                    CellDto(c.x, c.y, t.name, h, b.obstacleAt(c), b.lookAt(c).name, f.kind == FeatureKind.SMOKE, c in b.ladders)
+                    val h = if (f.placedOnId != null && c.up == 0) (if (t == Terrain.COVER || t == Terrain.BLOCKER) 0 else b.groundAt(c) - base) else b.groundAt(c)
+                    CellDto(c.x, c.y, t.name, h, b.obstacleAt(c), b.lookAt(c).name, f.kind == FeatureKind.SMOKE, c in b.ladders, c.up, b.decks[c]?.post ?: false)
                 },
-                f.objectiveMarker?.let { PosDto(it.x, it.y) }, f.fixed, f.placedOnId, f.pairId, f.setupOrder, f.placedBy,
+                f.objectiveMarker?.let { PosDto(it.x, it.y, it.up) }, f.fixed, f.placedOnId, f.pairId, f.setupOrder, f.placedBy,
             )
         }
         return MapDto(SCHEMA, l.id, l.name, l.w, l.h, l.zone, l.fixedTournamentLayout, l.profileId, l.seed, l.levels, l.blurb, l.scene, l.logic, l.madeFor.sorted(), l.objectives.map { PosDto(it.x, it.y) }, feats)
@@ -62,8 +65,8 @@ object MapIo {
         val v = root["schemaVersion"]?.jsonPrimitive?.intOrNull
         return when {
             v == null -> migrateV1(root)
-            v == SCHEMA -> fromDto(json.decodeFromString(MapDto.serializer(), text))
-            else -> throw IllegalArgumentException("map schema $v is not supported (this build reads 1 and $SCHEMA)")
+            v == SCHEMA || v == NO_DECKS -> fromDto(json.decodeFromString(MapDto.serializer(), text))
+            else -> throw IllegalArgumentException("map schema $v is not supported (this build reads 1 to $SCHEMA)")
         }
     }
 
@@ -73,11 +76,11 @@ object MapIo {
             val xs = f.cells.map { it.x }; val ys = f.cells.map { it.y }
             val x0 = xs.min(); val y0 = ys.min()
             val cells = f.cells.associate { c ->
-                Pos(c.x - x0, c.y - y0) to Cell(Terrain.valueOf(c.t), c.h, c.ob, Look.valueOf(c.look), c.smoke, c.ladder)
+                Pos(c.x - x0, c.y - y0, c.up) to Cell(Terrain.valueOf(c.t), c.h, c.ob, Look.valueOf(c.look), c.smoke, c.ladder, c.post)
             }
             val kind = FeatureKind.valueOf(f.kind)
             val piece = Piece(f.name, xs.max() - x0 + 1, ys.max() - y0 + 1, cells, kind = kind)
-            Placement(piece, x0, y0, single = true, id = f.id, objective = f.objectiveMarker?.let { Pos(it.x, it.y) }, onTopOf = f.placedOnId)
+            Placement(piece, x0, y0, single = true, id = f.id, objective = f.objectiveMarker?.let { Pos(it.x, it.y, it.up) }, onTopOf = f.placedOnId)
         }
         return MapLayout(d.id, d.name, d.width, d.height, placements, d.blurb, d.levels, d.scene, d.logic, d.madeFor.toSet(), d.fixedTournamentLayout, d.profileId, d.seed, d.objectives.map { Pos(it.x, it.y) }, zone = d.zoneDepth)
     }

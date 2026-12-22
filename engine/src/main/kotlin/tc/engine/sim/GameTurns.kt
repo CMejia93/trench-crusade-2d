@@ -510,7 +510,7 @@ fun GameState.legalActions(): List<Action> {
 /** Rend the World at a point that is not an enemy's position (SIM-10): checked by [canRendAt], as point shots are by [canShootPoint]. */
 internal fun GameState.isRendAtPoint(m: ModelState, a: Action): Boolean {
     if (a !is Action.Cast || a.spell != "rend-the-world") return false
-    val at = a.cmd.substringBefore(':').split(',').mapNotNull { it.toIntOrNull() }.takeIf { it.size == 2 }?.let { Pos(it[0], it[1]) } ?: return false
+    val at = Pos.read(a.cmd.substringBefore(':')) ?: return false
     val n = a.cmd.substringAfter(':', "").toIntOrNull() ?: return false
     return canRendAt(m, at, n) && a == rendAction(m, at, n)
 }

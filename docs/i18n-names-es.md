@@ -195,12 +195,14 @@ The screens do not show piece names today; drafted in case they ever do.
 | Bastion | Bastión (SCENARIOS-7, to review) | bastion |
 | Bell-tower base | Base del campanario (SCENARIOS-7, to review) | bell-tower-base |
 | Boulders | Peñascos | boulders |
+| Bridge | Puente (MOVE-17, to review) | bridge |
 | Brimstone rim | Borde de azufre | brimstone-rim |
 | Broken angel | Ángel roto (SCENARIOS-6, to review) | broken-angel |
 | Broken fence | Cerca rota | broken-fence |
 | Broken wall | Muro roto | broken-wall |
 | Burnt-out transport | Transporte calcinado (SCENARIOS-6, to review) | burnt-out-transport |
 | Buttressed wall | Muro con contrafuertes (SCENARIOS-6, to review) | buttressed-wall |
+| Catwalk | Pasarela (MOVE-17, to review) | catwalk |
 | Chapel | Capilla | chapel |
 | Chapter house | Sala capitular | chapter-house |
 | Choir loft | Coro alto | choir-loft |
@@ -229,6 +231,7 @@ The screens do not show piece names today; drafted in case they ever do.
 | Field boundary | Linde del campo | field-boundary |
 | Field fence | Cerca de campo | field-fence |
 | Field hedge | Seto de campo | field-hedge |
+| Gantry | Andamiaje (MOVE-17, to review) | gantry |
 | Garden hedge | Seto del jardín | garden-hedge |
 | Gatepost | Poste de portón | gatepost |
 | Grave cross | Cruz de tumba | grave-cross |
@@ -305,6 +308,7 @@ The screens do not show piece names today; drafted in case they ever do.
 | Wall with a window | Muro con ventana (SCENARIOS-6, to review) | wall-with-a-window |
 | Wayside shrine | Santuario del camino | wayside-shrine |
 | Weigh house | Casa de pesaje | weigh-house |
+| Wide catwalk | Pasarela ancha (MOVE-17, to review) | wide-catwalk |
 | Wreck | Restos destrozados | wreck |
 | Wrecked cart | Carreta destrozada (SCENARIOS-6, to review) | wrecked-cart |
 | Wrecked field gun | Cañón de campaña destrozado (SCENARIOS-6, to review) | wrecked-field-gun |

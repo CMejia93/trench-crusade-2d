@@ -206,7 +206,7 @@ private fun GameState.stepRisk(from: Pos, to: Pos): Int =
 internal fun GameState.dijkstra(start: Pos, budget: Int, canStep: (Pos, Pos) -> Boolean, stopAt: (Pos) -> Boolean = { false }, jumper: ModelState? = null,
                                 climber: ModelState? = null, origin: Pt? = null): Search {
     val org = origin?.takeIf { it.cell == start && it != Pt.centreOf(start) }
-    val clear = pathMover?.let { board.clearanceFor(baseMm(it)) }
+    val clear = pathMover?.let { board.clearanceFor(baseMm(it), heightMm(it)) }
     // the straight run from the origin to the centre of `q`, when it is level ground of one kind ([lineRate]) and half the base is clear along it
     fun fromOrigin(q: Pos): Int? {
         if (org == null || (clear != null && !clear.lineClear(org, Pt.centreOf(q)))) return null
@@ -370,7 +370,7 @@ internal fun Board.lineFrom(a: Pos, b: Pos): List<Pos> = line(a, b).let { if (it
  */
 private fun GameState.lineRate(a: Pos, b: Pos, canStep: (Pos, Pos) -> Boolean, centres: Boolean = true): Int {
     val pm = pathMover
-    if (centres && pm != null && !board.clearanceFor(baseMm(pm)).lineClear(Pt.centreOf(a), Pt.centreOf(b))) return 0
+    if (centres && pm != null && !board.clearanceFor(baseMm(pm), heightMm(pm)).lineClear(Pt.centreOf(a), Pt.centreOf(b))) return 0
     var prev = a; var rate = 0
     for (c in board.lineFrom(a, b)) {
         if (!canStep(prev, c) || stepRisk(prev, c) != 0) return 0
@@ -496,7 +496,7 @@ fun GameState.retreatCellsH(m: ModelState, allowance: Int): Set<Pos> {
  */
 /** MOVE-2: whether [m]'s base can be put down at lattice point [p] as it stands now: on the ¼" lattice, where the base fits, and over no other base. */
 fun GameState.canStandAt(m: ModelState, p: Pt): Boolean =
-    p.x % Geometry.LATTICE == 0 && p.y % Geometry.LATTICE == 0 && board.inBounds(p.cell) && board.clearanceFor(baseMm(m)).canStop(p) &&
+    p.x % Geometry.LATTICE == 0 && p.y % Geometry.LATTICE == 0 && board.inBounds(p.cell) && board.clearanceFor(baseMm(m), heightMm(m)).canStop(p) &&
         models.none { o -> o !== m && o.onTable && o.pos.x >= 0 && Geometry.gap(p, rad(m), o.at, rad(o)) < -Geometry.EPS }
 
 /** MOVE-2: a Retreat's end point: where the base fits and more than 1" from every enemy (a Retreat leaves the combat, Rulebook p.18). */
@@ -537,7 +537,7 @@ internal fun cellsAlong(a: Pt, b: Pt): List<Pos> {
  * it is no such run.
  */
 internal fun GameState.ptLineRate(m: ModelState, a: Pt, b: Pt, keepOff: Boolean = true): Int {
-    if (!board.clearanceFor(baseMm(m)).lineClear(a, b)) return 0
+    if (!board.clearanceFor(baseMm(m), heightMm(m)).lineClear(a, b)) return 0
     pathMover = m
     val enemies = if (keepOff) enemiesOf(m) else emptyList()
     var prev = a.cell; var rate = 0
@@ -560,7 +560,7 @@ internal fun GameState.ptLineRate(m: ModelState, a: Pt, b: Pt, keepOff: Boolean 
  */
 fun GameState.reachAt(m: ModelState, p: Pt, allowance: Int, plan: Plan?): Int? {
     if (p.x % Geometry.LATTICE != 0 || p.y % Geometry.LATTICE != 0) return null
-    val map = board.clearanceFor(baseMm(m))
+    val map = board.clearanceFor(baseMm(m), heightMm(m))
     if (!board.inBounds(p.cell) || !map.canStop(p)) return null
     if (models.any { o -> o !== m && o.onTable && o.pos.x >= 0 && Geometry.gap(p, rad(m), o.at, rad(o)) < -Geometry.EPS }) return null
     val c = p.cell
@@ -697,7 +697,7 @@ private fun pathLeft(p: Pt, via: List<Pt>, at: Pt): Int = (via + at).dropWhile {
 internal fun GameState.legLine(m: ModelState, p: Pt, plan: Plan?): List<Pt> {
     if (plan == null || isFlying(m) || ptLineRate(m, m.at, p) != 0) return listOf(m.at, p)
     val corners = plan.pts.drop(1).dropLast(1)
-    val clear = board.clearanceFor(baseMm(m)).lineClear(corners.lastOrNull() ?: m.at, p)
+    val clear = board.clearanceFor(baseMm(m), heightMm(m)).lineClear(corners.lastOrNull() ?: m.at, p)
     return listOf(m.at) + corners + (if (clear) emptyList() else listOf(Pt.centreOf(p.cell))) + p
 }
 
@@ -1071,7 +1071,7 @@ private fun GameState.walkTrail(m: ModelState, cells: List<Pos>, rng: Rng, trail
 }
 
 /** Whether the base of `m`, where it stands, fits the terrain (Rulebook p.15, Model Placement). */
-internal fun GameState.standsClear(m: ModelState): Boolean = board.clearanceFor(baseMm(m)).canStop(m.at)
+internal fun GameState.standsClear(m: ModelState): Boolean = board.clearanceFor(baseMm(m), heightMm(m)).canStop(m.at)
 
 /** Whether `m`'s base, where it stands, overlaps another model's. */
 internal fun GameState.overlapsModel(m: ModelState): Boolean = models.any { o -> o !== m && o.onTable && o.pos.x >= 0 && Geometry.gap(m.at, rad(m), o.at, rad(o)) < -Geometry.EPS }

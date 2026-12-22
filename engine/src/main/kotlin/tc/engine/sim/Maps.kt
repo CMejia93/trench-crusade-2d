@@ -231,6 +231,7 @@ object Maps {
         val owner = IntArray(n) { -1 }
         val smoke = HashSet<Pos>()
         val ladders = HashSet<Pos>()   // MOVE-5
+        val decks = LinkedHashMap<Pos, Deck>()   // MOVE-17
         val sections = ArrayList<List<Pos>>()
         class Draft(val id: String, val piece: Piece, val pairId: String?, val marker: Pos?, val onTopOf: String?) { val cells = LinkedHashSet<Pos>(); var fixed = false }
         val drafts = ArrayList<Draft>()
@@ -244,6 +245,14 @@ object Maps {
                 val x = ox + pos.x; val y = oy + pos.y
                 require(x in 0 until l.w && y in 0 until l.h) { "${l.id}: ${p.name} leaves the table at $x,$y" }
                 val i = y * l.w + x
+                // MOVE-17: a deck goes over whatever stands there, its own piece or another; two decks never share a cell
+                if (pos.up != 0) {
+                    val q = Pos(x, y, 1)
+                    require(decks.put(q, Deck(c.h, c.t, c.ob, c.look, c.post)) == null) { "${l.id}: ${p.name} has a deck over another deck at $x,$y" }
+                    if (c.ladder) ladders += q
+                    d.cells += q
+                    continue
+                }
                 if (isSmoke) { smoke += Pos(x, y); d.cells += Pos(x, y); continue }
                 if (base != null) {
                     require(owner[i] == base || owner[i] < 0) { "${l.id}: ${p.name} overlaps another piece than $onTopOf at $x,$y" }
@@ -274,7 +283,7 @@ object Maps {
                 paint(pl.piece, pl.x, pl.y, base, null, pl.objective, pl.onTopOf)
             } else {
                 paint(pl.piece, pl.x, pl.y, "$base-a", base, pl.objective, pl.onTopOf?.let { "$it-a".takeIf { _ -> l.placements.any { q -> q.id == it && !q.central && !q.single } } ?: it })
-                val twinMarker = pl.objective?.let { Pos(l.w - 1 - it.x, l.h - 1 - it.y) }
+                val twinMarker = pl.objective?.let { Pos(l.w - 1 - it.x, l.h - 1 - it.y, it.up) }
                 paint(pl.piece.rotated180(), l.w - pl.piece.w - pl.x, l.h - pl.piece.h - pl.y, "$base-b", base, twinMarker, pl.onTopOf?.let { "$it-b".takeIf { _ -> l.placements.any { q -> q.id == it && !q.central && !q.single } } ?: it })
             }
         }
@@ -306,11 +315,11 @@ object Maps {
         ))
         val rank = IntArray(drafts.size); order.forEachIndexed { r, i -> rank[i] = r + 1 }
         val features = drafts.mapIndexed { i, d ->
-            val maxH = d.cells.maxOfOrNull { c -> ht[c.y * l.w + c.x] + ob[c.y * l.w + c.x] } ?: 0
+            val maxH = d.cells.maxOfOrNull { c -> if (c.up != 0) decks.getValue(c).let { it.h + it.ob } else ht[c.y * l.w + c.x] + ob[c.y * l.w + c.x] } ?: 0
             TerrainFeature(d.id, d.piece.featureKind, d.piece.name, d.cells, d.marker, d.fixed || d.marker != null, d.onTopOf, d.pairId, rank[i], (rank[i] - 1) % 2, maxH)
         }
         val rim = rimOf(l)
-        if (rim == 0) return Board(l.w, l.h, t.toList(), ht.toList(), sections, ob.toList(), lk.toList(), features, smoke, ladders = ladders, zoneDepth = l.zone)
+        if (rim == 0) return Board(l.w, l.h, t.toList(), ht.toList(), sections, ob.toList(), lk.toList(), features, smoke, ladders = ladders, zoneDepth = l.zone, decks = decks)
         // SCENARIOS-11: the battlefield is painted [rim] columns in from each side edge; the rim beyond it is the zone trench's outer bank, a 3" bank no
         // model enters (Terrain.WALL) and no part of the battlefield. SCENARIOS-12: a [PARAPET] column goes in past each zone, before No Man's Land: the zone
         // trench's inner bank on its rows ([TerrainPieces.zoneParapet]); on the other rows level ground, or the piece that stands across the zone's front
@@ -320,7 +329,7 @@ object Maps {
         val src = IntArray(bw) { -1 }
         run { var bx = rim; for (x in 0 until l.w) { if (x == l.zone || x == l.w - l.zone) repeat(par) { src[bx++] = if (x == l.zone) -2 else -3 }; src[bx++] = x } }
         val toBoard = IntArray(l.w); for (bx in 0 until bw) if (src[bx] >= 0) toBoard[src[bx]] = bx
-        fun sh(p: Pos) = Pos(toBoard[p.x], p.y)
+        fun sh(p: Pos) = Pos(toBoard[p.x], p.y, p.up)
         val wt = ArrayList<Terrain>(bw * l.h); val wh = ArrayList<Int>(bw * l.h); val wo = ArrayList<Int>(bw * l.h); val wl = ArrayList<Look>(bw * l.h)
         val bank = HashMap<Pos, Int>()          // parapet cells on the trench rows, by board cell: their height
         val parapets = ArrayList<TerrainFeature>()
@@ -350,7 +359,7 @@ object Maps {
         val wf = features.mapIndexed { i, f -> f.copy(cells = f.cells.map(::sh).toSet() + (stretched[i] ?: emptySet()), objectiveMarker = f.objectiveMarker?.let(::sh)) } + parapets
         val wsmoke = smoke.map(::sh).toSet()
         val wladders = ladders.map(::sh).toSet()
-        return Board(bw, l.h, wt, wh, sections.map { s -> s.map(::sh) }, wo, wl, wf, wsmoke, ladders = wladders, zoneDepth = l.zone, rim = rim, parapet = par)
+        return Board(bw, l.h, wt, wh, sections.map { s -> s.map(::sh) }, wo, wl, wf, wsmoke, ladders = wladders, zoneDepth = l.zone, rim = rim, parapet = par, decks = decks.mapKeys { sh(it.key) })
     }
 
     /** SCENARIOS-11: the rim a table of book zones (6") gets beyond each side edge of its battlefield, 1"; a table saved with 3" zones has none. */
@@ -365,7 +374,7 @@ object Maps {
     /** SCENARIOS-12: the board cell of a layout cell (the rim, and a parapet past each zone, added). */
     fun toBoard(l: MapLayout, p: Pos): Pos {
         val r = rimOf(l); val par = parapetOf(l)
-        return Pos(p.x + r + (if (p.x >= l.zone) par else 0) + (if (p.x >= l.w - l.zone) par else 0), p.y)
+        return Pos(p.x + r + (if (p.x >= l.zone) par else 0) + (if (p.x >= l.w - l.zone) par else 0), p.y, p.up)
     }
     /** SCENARIOS-12: the id prefix of the parapets' features, "zone-parapet-1-a" and its twin "zone-parapet-1-b". */
     const val ZONE_PARAPET_ID = "zone-parapet-"

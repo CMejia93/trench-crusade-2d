@@ -463,7 +463,7 @@ class HeuristicAi(val p: Personality) : Player {
                         }
                         "undo-creation" -> {
                             // A burning piece costs whoever stands on or crosses it: worth it when more enemies than friends are near it.
-                            val cell = a.cmd.split(',').let { Pos(it[0].toInt(), it[1].toInt()) }
+                            val cell = a.cmdCell()
                             val piece = g.undoPieces().firstOrNull { cell in it } ?: continue
                             val near = { o: ModelState -> piece.any { cheb(it, o.pos) <= 2 } }
                             val v = g.enemiesOf(m).filter(near).sumOf { markerWorth(g, it) * 2 } - g.alliesOf(m).filter(near).sumOf { markerWorth(g, it) * 2.5 }
@@ -472,7 +472,7 @@ class HeuristicAi(val p: Personality) : Player {
                         "rend-the-world" -> {
                             // The dearest enemies on the line take the high dice; the attacker takes the lowest and the Sin Markers spent are lost.
                             val n = a.cmd.substringAfter(':').toInt()
-                            val line = g.lineTouches(m, a.cmd.substringBefore(':').split(',').let { Pos(it[0].toInt(), it[1].toInt()) })
+                            val line = g.lineTouches(m, a.cmdCell())
                             val foes = line.filter { it.side != m.side }.sortedByDescending { g.aiWorth(it) }.take(n - 1)
                             val gain = foes.sumOf { markerWorth(g, it) * 4.0 }
                             val loss = markerWorth(g, m) * 1.2 + line.count { it.side == m.side && it.id != m.id }.coerceAtMost(maxOf(0, n - 1 - foes.size)) * 3.0 + n * 1.0
@@ -761,4 +761,4 @@ internal fun aiObjectiveValue(g: GameState, m: ModelState, pos: Pos): Double {
 
 /** MOVE-12: where a spell move lands: its cell, or for one cast without a cell (the human seat's) the first legal cell, which its default choice takes. */
 private fun spellMoveTo(g: GameState, m: ModelState, a: Action.Cast): Pos? =
-    if (a.cmd.isEmpty()) g.spellMoveCells(m, a).firstOrNull() else a.cmd.substringBefore(':').split(',').let { Pos(it[0].toInt(), it[1].toInt()) }
+    if (a.cmd.isEmpty()) g.spellMoveCells(m, a).firstOrNull() else a.cmdCell()
