@@ -2127,6 +2127,8 @@
  "ui.map.note.stray": "Toca uno de los modelos resaltados o elige de la lista",
  "ui.map.note.wrap": "Toca una casilla resaltada o elige Quedarse aquí",
  "ui.map.pickTarget": "Toca un objetivo",
+ "ui.map.place.front": "{n}\" hasta el frente de la zona",
+ "ui.map.place.trench": "Suelo de la trinchera",
  "ui.map.rough": "{n} de terreno difícil",
  "ui.map.ruler.dash": "Correr (arriesgado {chance}) · {ruler}",
  "ui.map.vp": "PV",

@@ -44,11 +44,40 @@ Written against 114cf16 by the planner, after APP-184 and APP-185 were done.
 ## Execution log (APP-186)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-22T08:45:42-05:00 | 2026-12-22T09:29:41-05:00 | 43m | PR 175 (69bb554, 755c3e8, be02101) | done (Opus, tagged Sonnet); amended (one session for the three items) |
+
+Started 2026-12-22T08:45:42-05:00 · Resolved 2026-12-22T09:29:41-05:00 · Elapsed 43m · Active 43m (the three items together)
 
 ## Execution log (APP-187)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-22T08:45:42-05:00 | 2026-12-22T09:29:41-05:00 | 43m | PR 175 (69bb554, 755c3e8, be02101) | done (Opus, tagged Sonnet); amended (one session for the three items) |
+
+Started 2026-12-22T08:45:42-05:00 · Resolved 2026-12-22T09:29:41-05:00 · Elapsed 43m · Active 43m (the three items together)
 
 ## Execution log (APP-188)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-22T08:45:42-05:00 | 2026-12-22T09:29:41-05:00 | 43m | PR 175 (69bb554, 755c3e8, be02101) | done (Opus, tagged Sonnet); amended (one session for the three items) |
+
+Started 2026-12-22T08:45:42-05:00 · Resolved 2026-12-22T09:29:41-05:00 · Elapsed 43m · Active 43m (the three items together)
+
+## Outcome (2026-12-22)
+**Intent.** The stats of the unit you are choosing, beside it and never over it; your turn starting on a unit, selected; a placement that only counts once you confirm it.
+
+**Applied solution (APP-186).** `HudStatPanel` shows by itself for the previewed model at the side away from it (`HudLayout.panelSide`, `statRect`) and moves over when the map moves under it. Its ⓘ opens the full sheet in its place, its ✕ closes it until the next selection, and the camera's insets include it.
+**Applied solution (APP-187).** When the turn passes to you, and at the first pick of each Turn, `GameScreen` previews the candidate nearest the middle and centres it; with "Camera follows the action" off it selects without moving. Nothing is activated. The note of the opponent's last Activation keeps the bar's place for 2 s or until a tap, then the bar and the stat panel come in.
+**Applied solution (APP-188).** A lift or a tap sets `placing` and leaves the ghost standing; `HudPlaceBar` says who it is and what the spot is, and only ✔ tells the engine. Models, the gun battery, the Altar of Torment and Rapid Redeployment all go through it; Enter and Esc are ✔ and ✕.
+**Tests.** `HudLayoutTest` (the panel never covers the unit at the four phone sizes, whatever its place; no two pieces overlap), `SelectionTest` (your turn starts on the nearest model at three sizes, ⓘ and ✕, the next turn; a model, a gun battery and the Altar placed only with ✔; what the bar says of a spot). CI on PR 175: the app tests and the quick suite pass, the web page compiles.
+
+**Differences from the plan.**
+- One code commit for the three items: they change the same lines of `GameScreen.kt`.
+- The wide PC window keeps showing the selected unit in its list at the left, instead of the compact panel.
+- The compact panel waits while the roll history is open.
+- The Classic layout confirms with the same bar, and "Deploy the rest" is disabled there while a placement waits.
+- The notification never shows with the bar of a placement either.
+- The amendment came while the items were being built (PR 178) and is included: the note of the opponent's last Activation keeps the bar's place for 2 s (`NOTE_HOLD_MS`) or until a tap, and in portrait a tap on the table only closes the full sheet.
+- Fixed on the way: a drag that started on the map never carried the gun battery.
+
+**Left out.** Nothing.
+**Phone test.** Smoke steps 3, 4, 14 and 16 reworded.

@@ -25,13 +25,50 @@ internal object HudLayout {
     /** APP-184: the edge [panel] slides in from, in landscape ([wide]) and in portrait: one table for all of them. */
     fun edgeOf(panel: HudPanel, wide: Boolean): SlideEdge = when (panel) {
         HudPanel.PROMPT, HudPanel.SPELLS, HudPanel.DEPLOY -> if (wide) SlideEdge.LEFT else SlideEdge.BOTTOM
-        HudPanel.MODEL, HudPanel.CARD -> if (wide) SlideEdge.RIGHT else SlideEdge.BOTTOM
+        HudPanel.MODEL, HudPanel.CARD, HudPanel.STATS -> if (wide) SlideEdge.RIGHT else SlideEdge.BOTTOM
         HudPanel.ROLLS -> SlideEdge.TOP
-        HudPanel.BAR, HudPanel.MOVE, HudPanel.NOTE -> SlideEdge.BOTTOM
+        HudPanel.BAR, HudPanel.MOVE, HudPanel.PLACE, HudPanel.NOTE -> SlideEdge.BOTTOM
     }
 
     /** APP-184: whether the open model sheet takes [panel]'s place: both come from the same side, and a panel never lies over another. */
     fun sheetCovers(panel: HudPanel, wide: Boolean): Boolean = edgeOf(HudPanel.MODEL, wide) == edgeOf(panel, wide)
+
+    /**
+     * APP-186: the side the stat panel of the selected model stands at, so it never lies over the model: left or right in landscape, top or bottom in
+     * portrait. [unit]: the model on screen, in dp ([place]: the room the panel takes at a side). It keeps its side [now] while the model stays clear of
+     * it; else it goes to the side away from the model, or to the other one when only that is clear. With no place known for the model: [now], or
+     * [edgeOf]'s side.
+     */
+    fun panelSide(unit: tc.engine.play.ScreenRect?, wide: Boolean, screenW: Dp, screenH: Dp, now: SlideEdge?, place: (SlideEdge) -> tc.engine.play.ScreenRect): SlideEdge {
+        val sides = statSides(wide)
+        val kept = now?.takeIf { it in sides }
+        if (unit == null) return kept ?: edgeOf(HudPanel.STATS, wide)
+        if (kept != null && !place(kept).overlaps(unit)) return kept
+        val first = if (wide) (unit.left + unit.right) / 2 >= screenW.value / 2 else (unit.top + unit.bottom) / 2 >= screenH.value / 2
+        return (if (first) sides else sides.reversed()).minByOrNull { place(it).overlap(unit) }!!
+    }
+
+    /** APP-186: the two sides the stat panel can stand at. */
+    fun statSides(wide: Boolean): List<SlideEdge> = if (wide) listOf(SlideEdge.LEFT, SlideEdge.RIGHT) else listOf(SlideEdge.TOP, SlideEdge.BOTTOM)
+
+    /** APP-186: the stat panel's width in landscape (it ends before the centred roll strip) and its tallest size in portrait, where it takes the screen's width. */
+    fun statWidth(screenW: Dp): Dp = ((screenW - STRIP_WIDTH) / 2 - 12.dp).coerceIn(160.dp, 200.dp)
+    fun statHeight(screenH: Dp): Dp = (screenH * 0.22f).coerceIn(120.dp, 160.dp)
+    /** APP-186: the room the bar's one row takes at the bottom in portrait while a model is picked; the panel stands above it. */
+    val STAT_BOTTOM: Dp = 68.dp
+    /** APP-188: the room the bar of a placement takes at the bottom, its three lines of text included. */
+    val PLACE_ROOM: Dp = 74.dp
+
+    /** APP-186: the room the stat panel takes at [side], in dp from the screen's top left: between [top] and [bottom] (from the bottom edge) in landscape, [statHeight] high at one of them in portrait. */
+    fun statRect(side: SlideEdge, screenW: Dp, screenH: Dp, top: Dp, bottom: Dp): tc.engine.play.ScreenRect {
+        fun rect(l: Dp, t: Dp, r: Dp, b: Dp) = tc.engine.play.ScreenRect(l.value.toDouble(), t.value.toDouble(), r.value.toDouble(), b.value.toDouble())
+        return when (side) {
+            SlideEdge.LEFT -> rect(6.dp, top, 6.dp + statWidth(screenW), screenH - bottom)
+            SlideEdge.RIGHT -> rect(screenW - 6.dp - statWidth(screenW), top, screenW - 6.dp, screenH - bottom)
+            SlideEdge.TOP -> rect(6.dp, top, screenW - 6.dp, top + statHeight(screenH))
+            SlideEdge.BOTTOM -> rect(6.dp, screenH - bottom - statHeight(screenH), screenW - 6.dp, screenH - bottom)
+        }
+    }
 
     /** APP-87: the camera row's buttons are this much larger than the map buttons. */
     const val CAMERA_SCALE = 1.15f
@@ -344,8 +381,8 @@ internal fun HudCameraBar(eye: Boolean, switch: @Composable () -> Unit, onCam: (
 internal data class CalcShape(val max: Dp = HudLayout.CALC_MAX, val fill: Boolean = false, val oneRow: Boolean = false)
 internal val LocalCalcShape = androidx.compose.runtime.compositionLocalOf { CalcShape() }
 
-/** APP-184: the tactical HUD's panels, for [HudLayout.edgeOf]: [MODEL] is the model sheet, [CARD] the target card, [ROLLS] the roll strip and history, [MOVE] the move bar. */
-internal enum class HudPanel { PROMPT, SPELLS, MODEL, CARD, DEPLOY, ROLLS, BAR, MOVE, NOTE }
+/** APP-184: the tactical HUD's panels, for [HudLayout.edgeOf]: [MODEL] is the model sheet, [CARD] the target card, [ROLLS] the roll strip and history, [MOVE] the move bar, [PLACE] the bar of a placement (APP-188), [STATS] the selected model's stat panel (APP-186), whose side [HudLayout.panelSide] picks. */
+internal enum class HudPanel { PROMPT, SPELLS, MODEL, CARD, STATS, DEPLOY, ROLLS, BAR, MOVE, PLACE, NOTE }
 
 /** APP-185: the notification's place: its left edge, its width and its distance from the bottom. */
 internal data class NotePlace(val start: Dp, val width: Dp, val bottom: Dp) {

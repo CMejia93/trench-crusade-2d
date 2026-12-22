@@ -46,7 +46,7 @@ class HudLayoutTest {
     @Before fun settings() { Settings.load(ApplicationProvider.getApplicationContext()) }
     @After fun stop() { session?.stop() }
 
-    private val tags = listOf("hud-top", "hud-camera", "hud-calc", "hud-score", "hud-turn", "hud-card", "hud-actionbar", "hud-roll", "hud-prompt", "hud-activate", "hud-sheet", "hud-pause", "hud-note", "hud-spells", "hud-deploy")
+    private val tags = listOf("hud-top", "hud-camera", "hud-calc", "hud-score", "hud-turn", "hud-card", "hud-actionbar", "hud-roll", "hud-prompt", "hud-activate", "hud-sheet", "hud-pause", "hud-note", "hud-spells", "hud-deploy", "hud-stats", "hud-place")
 
     /** The HUD pieces on screen now, by tag, with their bounds in the root; empty boxes (a calculation column with no bars) are left out. */
     private fun boxes(): Map<String, Rect> = tags.mapNotNull { t ->
@@ -289,8 +289,10 @@ class HudLayoutTest {
             assertTrue("no Turn panel of its own: $b", "hud-turn" !in b)
         }
         assertEquals("no roster rail", 0, rule.onAllNodesWithTag("hud-rail", useUnmergedTree = true).fetchSemanticsNodes().size)
-        // APP-82: no separate Activate button; APP-129: nothing is previewed yet, so no bar either (▶ Activate shows in it once a model is)
-        assertTrue("no Activate button: $b", "hud-activate" !in b && "hud-actionbar" !in b)
+        // APP-82: no separate Activate button; APP-129: ▶ Activate is in the bar while a model is selected, which it is from the start of your turn (APP-187)
+        assertTrue("no Activate button: $b", "hud-activate" !in b)
+        if (deploying) assertTrue("nothing is selected while deploying: $b", "hud-actionbar" !in b && "hud-stats" !in b)
+        else assertEquals("the bar and the stat panel show together: $b", "hud-actionbar" in b, "hud-stats" in b)
         val keys = b.keys.toList()
         for (i in keys.indices) for (j in i + 1 until keys.size) {
             val r1 = b.getValue(keys[i]); val r2 = b.getValue(keys[j])
@@ -635,7 +637,7 @@ class HudLayoutTest {
 
     /** APP-184 (docs/plans/2026-12-22-app-184-185-hud-by-orientation.md): in portrait panels come from below or above, in landscape the big ones from the sides. */
     @Test fun everyPanelSlidesFromItsEdge() {
-        val landscape = mapOf(HudPanel.PROMPT to SlideEdge.LEFT, HudPanel.SPELLS to SlideEdge.LEFT, HudPanel.DEPLOY to SlideEdge.LEFT, HudPanel.MODEL to SlideEdge.RIGHT, HudPanel.CARD to SlideEdge.RIGHT,
+        val landscape = mapOf(HudPanel.PROMPT to SlideEdge.LEFT, HudPanel.SPELLS to SlideEdge.LEFT, HudPanel.DEPLOY to SlideEdge.LEFT, HudPanel.MODEL to SlideEdge.RIGHT, HudPanel.CARD to SlideEdge.RIGHT, HudPanel.STATS to SlideEdge.RIGHT, HudPanel.PLACE to SlideEdge.BOTTOM,
             HudPanel.ROLLS to SlideEdge.TOP, HudPanel.BAR to SlideEdge.BOTTOM, HudPanel.MOVE to SlideEdge.BOTTOM, HudPanel.NOTE to SlideEdge.BOTTOM)
         for (p in HudPanel.values()) {
             assertEquals("$p in portrait", if (p == HudPanel.ROLLS) SlideEdge.TOP else SlideEdge.BOTTOM, HudLayout.edgeOf(p, wide = false))
@@ -647,6 +649,28 @@ class HudLayoutTest {
     }
 
     private val sizes = listOf(360 to 640, 411 to 891, 640 to 360, 800 to 360, 1280 to 800)
+
+    /** APP-186: wherever the selected model stands on screen, the stat panel is not over it; it keeps its side while the model is clear of it. */
+    @Test fun statPanelNeverCoversTheModel() {
+        for ((w, h) in sizes.filter { it != 1280 to 800 }) {
+            val wide = w > h; val sw = w.dp; val sh = h.dp
+            // the room at the top in portrait: the scoreboard and the history handle, and the roll strip too while it shows
+            for (top in if (wide) listOf(47.dp) else listOf(150.dp, 232.dp)) {
+                val bottom = if (wide) 84.dp else HudLayout.STAT_BOTTOM
+                val place = { side: SlideEdge -> HudLayout.statRect(side, sw, sh, top, bottom) }
+                for (side in HudLayout.statSides(wide)) assertTrue("$w x $h $side: room for the panel: ${place(side)}", place(side).width >= 160 && place(side).height >= 120)
+                for (x in listOf(30, w / 4, w / 2, w * 3 / 4, w - 30)) for (y in listOf(30, h / 4, h / 2, h * 3 / 4, h - 30)) for (now in listOf(null) + SlideEdge.values()) {
+                    val unit = tc.engine.play.ScreenRect.around(listOf(x.toDouble() to y.toDouble(), x.toDouble() to y - 20.0), 28.0)!!
+                    val side = HudLayout.panelSide(unit, wide, sw, sh, now, place)
+                    assertTrue("$w x $h at $x, $y from $now: $side ${place(side)}", side in HudLayout.statSides(wide) && !place(side).overlaps(unit))
+                    if (now != null && now in HudLayout.statSides(wide) && !place(now).overlaps(unit)) assertEquals("it stays", now, side)
+                }
+            }
+        }
+        assertEquals("no place known", SlideEdge.RIGHT, HudLayout.panelSide(null, true, 800.dp, 360.dp, SlideEdge.TOP) { HudLayout.statRect(it, 800.dp, 360.dp, 47.dp, 84.dp) })
+        // in landscape it ends before the centred roll strip
+        for (w in listOf(640, 800, 1280)) assertTrue(HudLayout.statWidth(w.dp) + 6.dp <= (w.dp - HudLayout.STRIP_WIDTH) / 2)
+    }
 
     /** APP-184: the panels at the left and the right leave each other, the top row and the action bar free. */
     @Test fun sidePanelsMeetNothing() {
