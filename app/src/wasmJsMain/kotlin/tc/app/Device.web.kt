@@ -45,6 +45,7 @@ internal object SiteDevice : Device {
     override val version: String by lazy { runCatching { readText("version.txt") }.getOrNull()?.trim()?.ifEmpty { null } ?: Tr.t("ui.options.unknownVersion") }
     override val update: AppUpdate? get() = null   // the site is always its newest version
     override val phone get() = false
+    override val passAndPlay get() = false
     override val hidden = setOf("library")   // it stays on Android (its PDF reader)
     fun saveCrash(thread: String, stack: String) = crashes.put("last", "Version: $version\nThread: $thread\n\n" + stack.trimEnd() + "\n")
     override fun crash(): String? = crashes.string("last")

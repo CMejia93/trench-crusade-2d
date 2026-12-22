@@ -15,6 +15,8 @@ object Holder {
     var setupDucats: Int = tc.engine.roster.Rosters.MIN_BUDGET
     var setupStyle: Personality = Personality.BALANCED
     var setupManual: Boolean = true
+    /** APP-161: the other side is played by a second person on this device, not by the AI. */
+    var setupTwo: Boolean = false
     /** The edge you deploy on (APP-113: left, right or rolled at Start). */
     internal var setupEdge: Edge = Edge.LEFT
     var setupMine: String? = null

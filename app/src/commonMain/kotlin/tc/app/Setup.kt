@@ -62,6 +62,11 @@ internal class SetupState(val data: GameData, val all: List<Roster>) {
     /** The match format picked (APP-72); [ducats] is its stored key. */
     val format: Format get() = Format.byKey(ducats) ?: Format.F700
     var manual by mutableStateOf(Holder.setupManual)
+    /** APP-161: the other side is a second person on this device ([pickOpponent]). */
+    var two by mutableStateOf(Holder.setupTwo)
+        private set
+    /** APP-161: against the AI, or Pass and play; two people both pick their warband, so a random one is cleared. */
+    fun pickOpponent(two: Boolean) { this.two = two; if (two && random) theirName = null }
     /** APP-113: your edge, left, right or rolled at Start. */
     var edge by mutableStateOf(Holder.setupEdge)
     var mineName by mutableStateOf(Holder.setupMine)
@@ -146,8 +151,8 @@ internal class SetupState(val data: GameData, val all: List<Roster>) {
             m == null -> Tr.t("ui.setup.pickMine") to 0
             !legal(m) -> Tr.t("ui.setup.mineIllegal", "format" to format.label) to 0
             random -> if (randomPool.isEmpty()) Tr.t("ui.setup.randomNone", "format" to format.label) to 1 else null
-            t == null -> Tr.t("ui.setup.pickTheirs") to 1
-            !legal(t) -> Tr.t("ui.setup.theirsIllegal", "format" to format.label) to 1
+            t == null -> Tr.t(if (two) "ui.setup.pickTheirs.two" else "ui.setup.pickTheirs") to 1
+            !legal(t) -> Tr.t(if (two) "ui.setup.theirsIllegal.two" else "ui.setup.theirsIllegal", "format" to format.label) to 1
             else -> null
         }
     }
@@ -177,7 +182,7 @@ internal class SetupState(val data: GameData, val all: List<Roster>) {
     fun warbandChoices(side: Int): List<Choice<() -> Unit>> {
         val faction = if (side == 0) mineFaction else theirShownFaction
         val current = if (side == 0) mineName else theirName
-        val randoms: List<Choice<() -> Unit>> = if (side == 0) emptyList() else listOfNotNull(
+        val randoms: List<Choice<() -> Unit>> = if (side == 0 || two) emptyList() else listOfNotNull(
             Choice<() -> Unit>({ theirName = RANDOM; theirFaction = null }, Tr.t("ui.setup.randomAny"), selected = random && theirFaction == null),
             faction?.let { f -> Choice<() -> Unit>({ theirName = RANDOM; theirFaction = f }, Tr.t("ui.setup.randomOf", "faction" to factionName(f)), selected = random && theirFaction == f) },
         )
@@ -203,7 +208,7 @@ internal class SetupState(val data: GameData, val all: List<Roster>) {
     fun warbandValue(side: Int): String = when {
         side == 0 -> mine?.let { displayName(it) } ?: if (mineFaction == null) Tr.t("ui.builder.chooseFaction") else Tr.t("ui.setup.pickMine")
         random -> theirLabel ?: ""
-        else -> theirs?.let { displayName(it) } ?: if (theirShownFaction == null) Tr.t("ui.builder.chooseFaction") else Tr.t("ui.setup.pickTheirs")
+        else -> theirs?.let { displayName(it) } ?: if (theirShownFaction == null) Tr.t("ui.builder.chooseFaction") else Tr.t(if (two) "ui.setup.pickTheirs.two" else "ui.setup.pickTheirs")
     }
 
     /** APP-113 step 8: your warband and the opponent's change places (not while the opponent is random). */
@@ -213,7 +218,7 @@ internal class SetupState(val data: GameData, val all: List<Roster>) {
 
     fun save() {
         Holder.setupScenario = scenario; Holder.setupMapId = mapId; Holder.setupDucats = ducats; Holder.setupStyle = style
-        Holder.setupManual = manual; Holder.setupEdge = edge; Holder.setupMine = mineName; Holder.setupTheirs = theirName; Holder.setupTheirFaction = theirFaction
+        Holder.setupTwo = two; Holder.setupManual = manual; Holder.setupEdge = edge; Holder.setupMine = mineName; Holder.setupTheirs = theirName; Holder.setupTheirFaction = theirFaction
         Settings.saveSetup(SetupPick.ofHolder())
     }
 
@@ -227,7 +232,7 @@ internal class SetupState(val data: GameData, val all: List<Roster>) {
     /** The match to start, its random parts drawn now. */
     fun match(): NewMatch {
         val (opp, humanSide) = drawn(kotlin.random.Random.Default)
-        return NewMatch(mine!!, opp, play, kotlin.random.Random.nextLong(), humanSide, style, manual)
+        return NewMatch(mine!!, opp, play, kotlin.random.Random.nextLong(), humanSide, style, manual, seats = if (two) setOf(0, 1) else setOf(humanSide))
     }
 }
 
@@ -273,12 +278,13 @@ fun SetupScreen(onBack: () -> Unit, onOpenBuilder: () -> Unit, onStart: (NewMatc
 }
 
 /**
- * Landscape (APP-147, docs/plans/2026-12-18-app-147-skirmish-three-columns.md): three columns by weight. Left 40%, the warbands (You and AI,
+ * Landscape (APP-147, docs/plans/2026-12-18-app-147-skirmish-three-columns.md): three columns by weight. Left 40%, the warbands (You and AI, or Player 1 and 2,
  * each Faction | Warband with its cost and size) and the Warband builder button; centre 40%, Scenario, Table, the map as large as what is
- * left, and ▶ Start with the missing-item note beside it; right 20%, Format, Deployment, Your edge and AI style.
+ * left, and ▶ Start with the missing-item note beside it; right 20%, Format, Deployment, Your edge, Opponent and AI style.
  */
 @Composable
 private fun SetupLandscape(st: SetupState, open: SetupOpen, onBuilder: () -> Unit, onStart: () -> Unit) {
+    val device = rememberDevice()
     Row(Modifier.fillMaxSize().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Column(Modifier.weight(0.4f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             SideBlock(st, open, 0)
@@ -298,7 +304,8 @@ private fun SetupLandscape(st: SetupState, open: SetupOpen, onBuilder: () -> Uni
             FormatBox(st, Modifier.fillMaxWidth().testTag("setup.format"))
             DeployBox(st, Modifier.fillMaxWidth())
             EdgeBox(st, Modifier.fillMaxWidth())
-            StyleBox(st, Modifier.fillMaxWidth())
+            if (device.passAndPlay) OpponentBox(st, Modifier.fillMaxWidth())
+            if (!st.two) StyleBox(st, Modifier.fillMaxWidth())
         }
     }
 }
@@ -327,7 +334,7 @@ private fun StartRow(st: SetupState, onStart: () -> Unit, modifier: Modifier = M
 private fun SideBlock(st: SetupState, open: SetupOpen, side: Int) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(Modifier.fillMaxWidth().height(40.dp), verticalAlignment = Alignment.CenterVertically) {
-            Label(Tr.t(if (side == 0) "ui.setup.you" else "ui.setup.ai"), Modifier.weight(1f))
+            Label(Tr.t(if (st.two) (if (side == 0) "ui.setup.player1" else "ui.setup.player2") else if (side == 0) "ui.setup.you" else "ui.setup.ai"), Modifier.weight(1f))
             if (side == 1) LinkText(Tr.t("ui.setup.swap"), !st.random && (st.mineName != null || st.theirName != null)) { st.swap() }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -352,6 +359,7 @@ private fun LinkText(text: String, enabled: Boolean, onClick: () -> Unit) =
  */
 @Composable
 private fun SetupPortrait(st: SetupState, open: SetupOpen, onBuilder: () -> Unit, onStart: () -> Unit) {
+    val device = rememberDevice()
     Column(Modifier.fillMaxSize()) {
         StartRow(st, onStart, Modifier.padding(horizontal = 8.dp), versus = true) { open.side(st, it) }
         Column(
@@ -366,8 +374,9 @@ private fun SetupPortrait(st: SetupState, open: SetupOpen, onBuilder: () -> Unit
             }
             TableBox(st, Modifier.fillMaxWidth())
             MapPane(st, Modifier.fillMaxWidth().heightIn(max = 560.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { FormatBox(st, Modifier.weight(1f).testTag("setup.format")); StyleBox(st, Modifier.weight(1f)) }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { DeployBox(st, Modifier.weight(1f)); EdgeBox(st, Modifier.weight(1f)) }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { FormatBox(st, Modifier.weight(1f).testTag("setup.format")); DeployBox(st, Modifier.weight(1f)) }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { EdgeBox(st, Modifier.weight(1f)); if (device.passAndPlay) OpponentBox(st, Modifier.weight(1f)) else StyleBox(st, Modifier.weight(1f)) }
+            if (device.passAndPlay && !st.two) StyleBox(st, Modifier.fillMaxWidth())
         }
     }
 }
@@ -416,6 +425,13 @@ private fun StyleBox(st: SetupState, modifier: Modifier) = ChoiceBox(
     STYLES.map { s -> Choice(s, styleName(s).replaceFirstChar { it.uppercase() }, note = styleNote(s), selected = st.style === s) }, { st.style = it }, modifier,
 )
 
+/** APP-161: who plays the other side: the AI, or a second person with the same phone. */
+@Composable
+private fun OpponentBox(st: SetupState, modifier: Modifier) = ChoiceBox(
+    Tr.t("ui.setup.opponent"), Tr.t(if (st.two) "ui.setup.opponent.two" else "ui.setup.opponent.ai"),
+    listOf(Choice(false, Tr.t("ui.setup.opponent.ai"), selected = !st.two), Choice(true, Tr.t("ui.setup.opponent.two"), note = Tr.t("ui.setup.opponent.two.note"), selected = st.two)), { st.pickOpponent(it) }, modifier.testTag("setup.opponent"),
+)
+
 /** APP-113 step 6: deployment, by hand or automatic. */
 @Composable
 private fun DeployBox(st: SetupState, modifier: Modifier) = ChoiceBox(
@@ -427,7 +443,7 @@ private fun DeployBox(st: SetupState, modifier: Modifier) = ChoiceBox(
 @Composable
 private fun EdgeBox(st: SetupState, modifier: Modifier) {
     fun name(e: Edge) = Tr.t("ui.setup.edge." + e.name.lowercase())
-    ChoiceBox(Tr.t("ui.setup.edge"), name(st.edge), Edge.entries.map { e -> Choice(e, name(e), selected = st.edge == e) }, { st.edge = it }, modifier)
+    ChoiceBox(Tr.t(if (st.two) "ui.setup.edge.two" else "ui.setup.edge"), name(st.edge), Edge.entries.map { e -> Choice(e, name(e), selected = st.edge == e) }, { st.edge = it }, modifier)
 }
 
 /** The table: ★ tables built for the scenario first, then the others, greyed with the reason when terrain lies on an objective. */

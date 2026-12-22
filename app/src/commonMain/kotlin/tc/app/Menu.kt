@@ -38,7 +38,7 @@ internal data class MenuModel(val main: List<Tile>, val more: List<Tile>, val re
     data class Tile(val screen: String, val icon: String, val title: String, val note: String)
 
     /** The remembered match setup, names already as shown; a null warband was never picked. */
-    data class Pick(val scenario: String, val format: String, val mine: String?, val theirs: String?)
+    data class Pick(val scenario: String, val format: String, val mine: String?, val theirs: String?, val two: Boolean = false)
 
     /** The Rematch button's three rows: "700 · Scenario I", "You: My list", "AI: Their list". */
     data class Rematch(val match: String, val mine: String, val theirs: String)
@@ -71,7 +71,7 @@ internal data class MenuModel(val main: List<Tile>, val more: List<Tile>, val re
             return Rematch(
                 Tr.t("ui.menu.rematch.match", "format" to p.format, "scenario" to p.scenario),
                 Tr.t("ui.menu.rematch.you", "name" to mine.removePrefix(Templates.PREFIX)),
-                Tr.t("ui.menu.rematch.ai", "name" to theirs.removePrefix(Templates.PREFIX)),
+                Tr.t(if (p.two) "ui.menu.rematch.player2" else "ui.menu.rematch.ai", "name" to theirs.removePrefix(Templates.PREFIX)),
             )
         }
 
@@ -80,6 +80,7 @@ internal data class MenuModel(val main: List<Tile>, val more: List<Tile>, val re
             shownName(Holder.setupScenario.name), (Format.byKey(Holder.setupDucats) ?: Format.F700).label, Holder.setupMine,
             // APP-113: a random opponent reads as such, not as its stored marker
             Holder.setupTheirs?.let { t -> if (t != RANDOM) t else Holder.setupTheirFaction?.let { Tr.t("ui.setup.randomOf", "faction" to factionName(it)) } ?: Tr.t("ui.setup.randomAny") },
+            Holder.setupTwo,
         )
     }
 }

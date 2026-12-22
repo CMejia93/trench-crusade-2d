@@ -25,7 +25,7 @@ class SetupStateTest {
     @After fun restore() { kept.toHolder() }
 
     @Test fun theSetupRoundTripsThroughThePreferences() {
-        val p = SetupPick("XII", "cinder-shelf", 800, "defensive", false, Edge.RANDOM.ordinal, "My list", RANDOM, "Court")
+        val p = SetupPick("XII", "cinder-shelf", 800, "defensive", false, Edge.RANDOM.ordinal, "My list", RANDOM, "Court", two = true)
         assertEquals(p, SetupPick.fromPrefs(p.toPrefs()))
         p.toHolder()
         assertEquals(Scenario.XII, Holder.setupScenario)
@@ -75,6 +75,26 @@ class SetupStateTest {
         st.edge = Edge.RIGHT; assertEquals(1, st.drawn(Random(1)).second)
         st.edge = Edge.RANDOM; assertEquals(setOf(0, 1), (0 until 20).map { st.drawn(Random(it)).second }.toSet())
         assertEquals(pool.last(), st.drawn(Random(2)).first)
+    }
+
+    /** APP-161: Pass and play: the second player picks a warband too (no random draw), and both sides are people in the match. */
+    @Test fun passAndPlayHasTwoSeatsAndNoRandomOpponent() = Tr.with(Lang.EN) {
+        val st = SetupState(data, pool)
+        st.mineName = mine.name; st.theirName = RANDOM; st.edge = Edge.RIGHT
+        assertEquals(setOf(1), st.match().seats)
+        st.pickOpponent(true)
+        assertNull(st.theirName); assertEquals("Pick player 2's warband", st.missing?.first)
+        st.pickFaction(1, factionOf(data, mine)!!)
+        assertTrue(st.warbandChoices(1).none { "Random" in it.text })
+        st.theirName = mine.name
+        val m = st.match()
+        assertEquals(setOf(0, 1), m.seats); assertEquals(1, m.humanSide)
+        val name = mine.name.removePrefix(Templates.PREFIX)
+        assertEquals("the same list twice is told apart", "$name (1)" to "$name (2)", m.names)
+        val s = m.session(data)
+        assertEquals(setOf(0, 1), s.seats); assertEquals(listOf("$name (2)", "$name (1)"), s.warbands.map { it.name })
+        st.pickOpponent(false)
+        assertEquals("You" to "AI", st.match().names)
     }
 
     @Test fun swapChangesTheWarbandsButNotARandomOpponent() {

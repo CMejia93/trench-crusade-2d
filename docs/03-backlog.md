@@ -25,7 +25,6 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 - **BUILDER-26** [THREAD] [Opus] (one thread with BUILDER-25): rifles in the Cavalcade 700 elite list. Plan: `docs/plans/2026-12-21-builder-25-26-guns-in-the-right-hands.md`.
 - **MOVE-17** [THREAD] [Opus] (Done: P1 to P6; Left: P7, clear to start, "Amendment (2026-12-22, SCENARIOS-7: P7 unlocked)"): catwalks, bridges and upper floors with room underneath, two levels per cell. Plan: `docs/plans/2026-12-20-move-17-two-level-cells.md`.
 - **APP-146** [THREAD] [Opus] (Paused at P1's gate by Christian, until all gameplay is ready to test; done: P0, and P1's 25 Janissary rows, on branch `claude/project-thread-g0k3fv`; left: his go, P2-P7): figures drawn by code in parts, posed on skeletons, converted to 160 px pixel art. Plan: `docs/plans/2026-12-21-app-146-generated-sprites-160.md`.
-- **APP-161** [THREAD] [Opus] (phone check APP-161 reserved): Pass and play, two people on one phone, with no server. Plan: `docs/plans/2026-12-21-app-161-pass-and-play.md`.
 - **APP-159** [CODE] [Sonnet] (gate: after step 1, Christian picks the layout from pictures): a portrait scoreboard with the turn in it. Plan: `docs/plans/2026-12-21-app-159-portrait-scoreboard.md`.
 - **APP-178** [CODE] [Sonnet]: serif headings and a sharp picture after a zoom, on the web. Plan: `docs/plans/2026-12-21-app-177-178-web-speed-and-fonts.md`.
 - **APP-177** [THREAD] [Opus]: Warband vs warband faster on the web. Plan: `docs/plans/2026-12-21-app-177-178-web-speed-and-fonts.md`.

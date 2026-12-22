@@ -5,6 +5,7 @@ import tc.engine.data.GameData
 import tc.engine.play.InteractiveSession
 import tc.engine.roster.Roster
 import tc.engine.roster.Rosters
+import tc.engine.roster.Templates
 import tc.engine.sim.BatchJob
 import tc.engine.sim.BatchResult
 import tc.engine.sim.Personality
@@ -32,6 +33,8 @@ internal interface Device {
     val phone: Boolean
     /** The menu's screens this device does not have ([MenuModel.Tile.screen]). */
     val hidden: Set<String>
+    /** APP-161: a match can be played by two people here (not on the web page, whose game runs in a Worker for one seat). */
+    val passAndPlay: Boolean get() = true
     /** APP-121: the last crash or stopped game, or null. */
     fun crash(): String?
     fun clearCrash()
@@ -55,9 +58,15 @@ internal expect fun rememberDevice(): Device
  */
 internal expect fun playBatch(data: GameData, job: BatchJob, progress: (Int) -> Unit, failed: (String) -> Unit, done: (BatchResult) -> Unit): () -> Unit
 
-/** A match against the AI as a menu screen set it up, everything random in it already drawn. Android plays it here ([session]), the web page in its Worker. */
-class NewMatch(val mine: Roster, val theirs: Roster, val scenario: Scenario, val seed: Long, val humanSide: Int, val style: Personality, val manualDeploy: Boolean) {
+/** A match against the AI, or with both sides in [seats] of two people on this device (APP-161), as a menu screen set it up, everything random in it already drawn. Android plays it here ([session]), the web page in its Worker. */
+class NewMatch(val mine: Roster, val theirs: Roster, val scenario: Scenario, val seed: Long, val humanSide: Int, val style: Personality, val manualDeploy: Boolean, val seats: Set<Int> = setOf(humanSide)) {
+    /** The sides' names in the match: You and AI, or each warband's own, told apart when they are the same. */
+    val names: Pair<String, String> get() {
+        if (seats.size == 1) return "You" to "AI"
+        val a = mine.name.removePrefix(Templates.PREFIX); val b = theirs.name.removePrefix(Templates.PREFIX)
+        return if (a != b) a to b else "$a (1)" to "$b (2)"
+    }
     fun session(data: GameData): InteractiveSession = Settings.applyTo(
-        InteractiveSession(data, Rosters.warband(data, mine, "You"), Rosters.warband(data, theirs, "AI"), scenario, seed, humanSide, style, manualDeploy, blessingPrompts = true),
+        InteractiveSession(data, Rosters.warband(data, mine, names.first), Rosters.warband(data, theirs, names.second), scenario, seed, humanSide, style, manualDeploy, blessingPrompts = true, seats = seats),
     )
 }
