@@ -42,9 +42,9 @@ class MapsTest {
     @Test fun everyMapIsTheBooks36InchSquareWith24InchesBetweenTheZones() {
         for (l in Maps.all) {
             val b = Maps.board(l)
-            // SCENARIOS-11: inside a 1" rim on each side edge; SCENARIOS-12: a 1" parapet past each zone (40" board, 36" layout)
+            // SCENARIOS-14: inside a 2" rim on each side edge, a 2" parapet past each zone (44" board, 36" layout)
             assertEquals(36 to 36, b.layoutWidth to b.height, l.id)
-            assertEquals(Triple(40, 1, 1), Triple(b.width, b.rim, b.parapet), l.id)
+            assertEquals(Triple(44, 2, 2), Triple(b.width, b.rim, b.parapet), l.id)
             assertEquals(24, b.stripRight - b.stripLeft + 1, l.id)
         }
         for (sc in Scenario.all) assertTrue(sc.board().let { it.layoutWidth == 36 && it.height == 36 }, "${sc.id} uses another table")
@@ -336,8 +336,8 @@ class MapPickerTest {
         for (l in Maps.madeFor("IX")) {
             assertEquals(null, Scenario.IX.advice(l), l.id)
             val b = Maps.board(l)
-            val left = b.trenchSections.count { s -> s.size >= 6 && s.all { it.x - 2 <= 8 } }
-            val right = b.trenchSections.count { s -> s.size >= 6 && s.all { (b.width - 3) - it.x <= 8 } }
+            val left = b.trenchSections.count { s -> s.size >= 6 && s.all { it.x - (b.fieldLeft + b.zoneDepth - 1) <= 8 } }
+            val right = b.trenchSections.count { s -> s.size >= 6 && s.all { (b.fieldRight + 1 - b.zoneDepth) - it.x <= 8 } }
             assertTrue(left >= 2 && right >= 2, "${l.id}: $left raidable sections at the left edge, $right at the right")
         }
         // SCENARIOS-12: every book table has its zone trenches, so the deed can be scored on any of them

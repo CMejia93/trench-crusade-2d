@@ -60,6 +60,7 @@ object Maps {
     // ---- SCENARIOS-7: the six new tables (Christian approved the designs, 2026-12-21): two per archetype (Rulebook p.32), real platforms to fight on
     // (p.29, Two (or More) Levels) and every objective protected, at least two kinds on each table. Pieces only in the 24" strip, so the zones stay
     // trench corridors (SCENARIOS-5, SCENARIOS-12). MOVE-17 P7: bridges join platforms 1"-5" apart, and duckboards cross the dug trenches (p.29).
+    // SCENARIOS-14 (Christian, 2026-12-22): 2" of clear ground between every trench and the pieces, so nothing but craters stands within 2" of a zone (x from 8 to 27).
 
     private val TP = TerrainPieces
     private fun S(p: Piece, x: Int, y: Int, id: String? = null) = Placement(p, x, y, id = id)
@@ -71,19 +72,19 @@ object Maps {
     val gallowsRedoubt = MapLayout(
         "gallows-redoubt", "Gallows Redoubt", W, H, listOf(
             C(TP.redoubt(6), "obj-mid", Pos(18, 18)),
-            O(TP.sandbagRing(7), 9, 3, 3, 3, "obj-q1"),
-            O(TP.objectiveRuin(8, 6, 0, "Ruined chapel"), 8, 26, 4, 3, "obj-q2"),
-            S(TP.bastion(7, 7), 6, 16, "bastion"),
-            S(TP.gunDeck(6, 4), 7, 10, "deck"),
-            S(TP.scaffoldTower(4, 5), 16, 9, "tower"),
-            S(TP.bridge(3, 2, 4), 13, 11, "bridge"),                      // gun deck to tower
-            S(TP.bridge(2, 2, 4, vertical = true), 17, 13, "bridge-mid"),  // tower to redoubt
-            S(TP.wireField(7, 2), 8, 33),
-            S(TP.craterField(4, 5), 16, 3),
-            S(TP.statue(TerrainPieces.StatueFigure.SAINT), 6, 1),
-            S(TP.smokeCloud(4, 3), 9, 23),
+            O(TP.sandbagRing(5), 11, 4, 2, 2, "obj-q1"),
+            O(TP.objectiveRuin(8, 6, 0, "Ruined chapel"), 10, 27, 4, 3, "obj-q2"),
+            S(TP.bastion(6, 6), 8, 19, "bastion"),
+            S(TP.gunDeck(6, 4), 9, 10, "deck"),
+            S(TP.scaffoldTower(4, 5), 17, 10, "tower"),
+            S(TP.bridge(2, 2, 4), 15, 11, "bridge"),                      // gun deck to tower
+            S(TP.bridge(1, 2, 4, vertical = true), 17, 14, "bridge-mid"),  // tower to redoubt
+            S(TP.wireField(7, 2), 10, 34),
+            S(TP.craterField(4, 5), 7, 4),
+            S(TP.statue(TerrainPieces.StatueFigure.SAINT), 9, 1),
+            S(TP.smokeCloud(4, 3), 8, 23),
             S(TP.wreckedTank(), 13, 0),
-            S(TP.supplyDump(), 13, 22),
+            S(TP.supplyDump(), 11, 15),
         ),
         "map.gallows_redoubt_blurb", levels = listOf(3, 5, 6),
         scene = "map.gallows_redoubt_scene", logic = "map.gallows_redoubt_logic", madeFor = setOf("I", "skirmish"),
@@ -93,16 +94,16 @@ object Maps {
     val cinderShelf = MapLayout(
         "cinder-shelf", "Cinder Shelf", W, H, listOf(
             C(TP.objectiveRuin(8, 6, 2, "Ruined hall"), "obj-mid", Pos(18, 18)),
-            O(TP.redoubt(7), 9, 3, 3, 3, "obj-q1"),
-            O(TP.sandbagRing(5), 10, 27, 2, 2, "obj-q2"),
-            S(TP.mesa(6, 4, 6, "Cinder shelf"), 6, 11, "shelf"),
-            S(TP.scaffoldTower(4, 5, ladders = false), 17, 10, "stack"),     // 1" clear of the redoubt's parapet, so it is climbed or crossed to
-            S(TP.bridge(5, 2, 5), 12, 11, "bridge"),                      // shelf to stack, over the rubble
-            S(TP.gunDeck(6, 4), 16, 0, "deck"),
-            S(TP.cornerRuin("Corner ruin", 0), 7, 21),
-            S(TP.swamp(6, 4), 6, 32),
-            S(TP.rubbleHeap(2, "Rubble corner"), 12, 10),
-            S(TP.statue(TerrainPieces.StatueFigure.HORSEMAN, 2, 3), 6, 0),
+            O(TP.redoubt(6), 9, 4, 3, 3, "obj-q1"),
+            O(TP.sandbagRing(5), 10, 26, 2, 2, "obj-q2"),
+            S(TP.mesa(6, 4, 6, "Cinder shelf"), 9, 10, "shelf"),
+            S(TP.scaffoldTower(4, 5, ladders = false), 16, 10, "stack"),     // sheer all round, so it is climbed or crossed to
+            S(TP.bridge(1, 2, 5), 15, 11, "bridge"),                      // shelf to stack
+            S(TP.gunDeck(6, 4), 20, 0, "deck"),
+            S(TP.cornerRuin("Corner ruin", 0), 8, 19),
+            S(TP.swamp(6, 4), 18, 32),
+            S(TP.rubbleHeap(2, "Rubble corner"), 16, 5),
+            S(TP.statue(TerrainPieces.StatueFigure.HORSEMAN, 2, 3), 9, 0),
             S(TP.smokeCloud(4, 3), 17, 5),
         ),
         "map.cinder_shelf_blurb", levels = listOf(3, 5, 6),
@@ -113,16 +114,16 @@ object Maps {
     val barracksRow = MapLayout(
         "barracks-row", "Barracks Row", W, H, listOf(
             C(TP.objectiveRuin(10, 8, 2, "Guildhall"), "obj-mid", Pos(18, 18)),
-            O(TP.barracks(deck = true), 10, 4, 2, 2, "obj-q1", up = 1),
-            O(TP.sandbagRing(7, gaps = 3), 9, 26, 3, 3, "obj-q2"),     // its east gap faces the barracks' wall, so a third gap opens to the north
-            S(TP.cornerRuin("Corner ruin", 1), 6, 14),
-            S(TP.scaffoldTower(4, 5), 16, 10, "tower"),
-            S(TP.gunDeck(6, 4), 6, 10, "deck"),
-            S(TP.bridge(1, 1, 4), 11, 9, "bridge"),                       // gun deck to the barracks' upper floor, over its broken wall
-            S(TP.statue(TerrainPieces.StatueFigure.ANGEL, 2, 2, rubble = true), 12, 22),
-            S(TP.rubbleHeap(1, "Rubble spill"), 8, 33),
-            S(TP.fallenBeams(), 6, 22),
-            S(TP.smokeCloud(4, 3), 13, 10),
+            O(TP.barracks(deck = true), 9, 2, 2, 2, "obj-q1", up = 1),
+            O(TP.sandbagRing(7, gaps = 3), 10, 26, 3, 3, "obj-q2"),    // its east gap faces the barracks' wall, so a third gap opens to the north
+            S(TP.cornerRuin("Corner ruin", 2), 8, 12),
+            S(TP.scaffoldTower(4, 5), 15, 9, "tower"),
+            S(TP.gunDeck(6, 4), 9, 8, "deck"),
+            S(TP.bridge(1, 1, 4), 11, 7, "bridge"),                       // gun deck to the barracks' upper floor, over the breach in its wall
+            S(TP.statue(TerrainPieces.StatueFigure.ANGEL, 2, 2), 12, 23),
+            S(TP.rubbleHeap(1, "Rubble spill"), 10, 33),
+            S(TP.fallenBeams(), 26, 12),
+            S(TP.smokeCloud(4, 3), 11, 9),
             S(TP.wireField(4, 2), 14, 0),
         ),
         "map.barracks_row_blurb", levels = listOf(3, 5),
@@ -133,16 +134,16 @@ object Maps {
     val shatteredAbbey = MapLayout(
         "shattered-abbey", "Shattered Abbey", W, H, listOf(
             C(TP.redoubt(6, "Altar dais"), "obj-mid", Pos(18, 18)),
-            O(TP.objectiveRuin(8, 6, 1, "Chapter house"), 8, 3, 4, 3, "obj-q1"),
-            O(TP.ruinedBuilding("Refectory"), 9, 25, 3, 4, "obj-q2"),
-            S(TP.bastion(7, 7, 6, "Bell-tower base"), 6, 13, "bastion"),
-            S(TP.gunDeck(6, 4), 6, 20, "deck"),
-            S(TP.bridge(3, 1, 3), 12, 20, "bridge"),                      // gun deck to altar dais
-            S(TP.scaffoldTower(4, 5, ladders = false, name = "Fallen spire"), 11, 9, "tower"),
-            S(TP.statue(TerrainPieces.StatueFigure.ANGEL), 14, 22),                   // clear of the bridge (MOVE-17)
-            S(TP.rubbleHeap(1, "Rubble spill"), 6, 32),
-            S(TP.smokeCloud(4, 3), 15, 11),
-            S(TP.craterField(3, 4), 6, 27),
+            O(TP.objectiveRuin(8, 6, 1, "Chapter house"), 10, 5, 4, 3, "obj-q1"),
+            O(TP.ruinedBuilding("Refectory"), 9, 24, 3, 4, "obj-q2"),
+            S(TP.bastion(6, 6, 6, "Bell-tower base"), 8, 12, "bastion"),
+            S(TP.gunDeck(6, 4), 8, 19, "deck"),
+            S(TP.bridge(1, 1, 3), 14, 20, "bridge"),                      // gun deck to altar dais
+            S(TP.scaffoldTower(4, 5, ladders = false, name = "Fallen spire"), 11, 0, "tower"),
+            S(TP.statue(TerrainPieces.StatueFigure.ANGEL), 19, 22),
+            S(TP.rubbleHeap(1, "Rubble spill"), 11, 33),
+            S(TP.smokeCloud(4, 3), 14, 11),
+            S(TP.craterField(3, 4), 7, 32),
         ),
         "map.shattered_abbey_blurb", levels = listOf(3, 5, 6),
         scene = "map.shattered_abbey_scene", logic = "map.shattered_abbey_logic", madeFor = setOf("skirmish", "XII"),
@@ -152,18 +153,18 @@ object Maps {
     val forwardSaps = MapLayout(
         "forward-saps", "Forward Saps", W, H, listOf(
             C(TP.objectiveRuin(8, 6, 0, "Dugout ruin"), "obj-mid", Pos(18, 18)),
-            O(TP.sandbagRing(5), 12, 4, 2, 2, "obj-q1"),
-            O(TP.redoubt(6), 12, 26, 3, 3, "obj-q2"),
+            O(TP.sandbagRing(5), 12, 3, 2, 2, "obj-q1"),
+            O(TP.redoubt(6), 12, 28, 3, 3, "obj-q2"),
             S(TP.dugTrenchV(12, stepSouth = false), 8, 0, "trench-n"),
             S(TP.dugTrenchV(12, stepNorth = false, stepSouth = false), 8, 12, "trench-m"),
             S(TP.dugTrenchV(12, stepNorth = false), 8, 24, "trench-s"),
-            S(TP.bastion(6, 5), 12, 10, "bastion"),
-            S(TP.scaffoldTower(4, 5), 19, 10, "tower"),
-            S(TP.bridge(1, 2, 5), 18, 11, "bridge"),                      // bastion to tower
+            S(TP.bastion(6, 5), 13, 9, "bastion"),
+            S(TP.scaffoldTower(4, 5), 20, 9, "tower"),
+            S(TP.bridge(1, 2, 5), 19, 10, "bridge"),                      // bastion to tower
             S(TP.bridge(2, 2, 0), 8, 9, "boards-n"),                      // duckboards over the trench, in front of the zone's two gaps
             S(TP.bridge(2, 2, 0), 8, 25, "boards-s"),
-            S(TP.wireField(2, 5), 12, 15),
-            S(TP.statue(TerrainPieces.StatueFigure.SAINT), 12, 32),
+            S(TP.wireField(2, 5), 12, 16),
+            S(TP.statue(TerrainPieces.StatueFigure.SAINT), 20, 34),
             S(TP.smokeCloud(4, 3), 15, 22),
         ),
         "map.forward_saps_blurb", levels = listOf(3, 5, 6),
@@ -174,20 +175,20 @@ object Maps {
     val crossingSaps = MapLayout(
         "crossing-saps", "Crossing Saps", W, H, listOf(
             C(TP.junction(), "obj-mid", Pos(18, 18)),
-            O(TP.sandbagRing(5), 8, 4, 2, 2, "obj-q1"),
-            O(TP.objectiveRuin(8, 6, 1, "Ruined pumphouse"), 8, 26, 4, 3, "obj-q2"),
+            O(TP.sandbagRing(5), 8, 3, 2, 2, "obj-q1"),
+            O(TP.objectiveRuin(8, 6, 1, "Ruined pumphouse"), 9, 25, 4, 3, "obj-q2"),
             S(TP.dugTrenchV(12, stepSouth = false), 15, 0, "trench-n"),
-            S(TP.bastion(7, 7), 6, 12, "bastion"),
+            S(TP.bastion(5, 5, 5), 8, 12, "bastion"),                     // 5" across: all the room between the zone's wall and the trench
             S(TP.scaffoldTower(4, 5), 8, 19, "tower"),
-            S(TP.gunDeck(6, 4), 6, 0, "deck"),
+            S(TP.gunDeck(6, 4), 9, 32, "deck"),
             S(TP.catwalk(3, 1, 3), 14, 17, "catwalk"),                    // from the table over the trench to the command post
             S(TP.bridge(2, 2, 0), 15, 9, "boards"),                       // duckboards over the trench
-            S(TP.wireField(7, 2), 9, 33),
-            S(TP.statue(TerrainPieces.StatueFigure.HORSEMAN, 2, 2), 10, 9),
-            S(TP.craterField(4, 2), 12, 24),
+            S(TP.wireField(5, 2), 8, 0),
+            S(TP.statue(TerrainPieces.StatueFigure.HORSEMAN, 2, 2), 8, 9),
+            S(TP.craterField(4, 2), 13, 22),
             S(TP.smokeCloud(4, 3), 9, 23),
         ),
-        "map.crossing_saps_blurb", levels = listOf(3, 5, 6),
+        "map.crossing_saps_blurb", levels = listOf(3, 5),
         scene = "map.crossing_saps_scene", logic = "map.crossing_saps_logic", madeFor = setOf("IX", "skirmish"),
     )
 
@@ -342,7 +343,7 @@ object Maps {
         val rim = rimOf(l)
         if (rim == 0) return Board(l.w, l.h, t.toList(), ht.toList(), sections, ob.toList(), lk.toList(), features, smoke, ladders = ladders, zoneDepth = l.zone, decks = decks)
         // SCENARIOS-11: the battlefield is painted [rim] columns in from each side edge; the rim beyond it is the zone trench's outer bank, a 3" bank no
-        // model enters (Terrain.WALL) and no part of the battlefield. SCENARIOS-12: a [PARAPET] column goes in past each zone, before No Man's Land: the zone
+        // model enters (Terrain.WALL) and no part of the battlefield. SCENARIOS-12: [PARAPET] columns go in past each zone, before No Man's Land: the zone
         // trench's inner bank on its rows ([TerrainPieces.zoneParapet]); on the other rows level ground, or the piece that stands across the zone's front
         val par = parapetOf(l)
         val bw = l.w + 2 * rim + 2 * par
@@ -352,24 +353,34 @@ object Maps {
         val toBoard = IntArray(l.w); for (bx in 0 until bw) if (src[bx] >= 0) toBoard[src[bx]] = bx
         fun sh(p: Pos) = Pos(toBoard[p.x], p.y, p.up)
         val wt = ArrayList<Terrain>(bw * l.h); val wh = ArrayList<Int>(bw * l.h); val wo = ArrayList<Int>(bw * l.h); val wl = ArrayList<Look>(bw * l.h)
-        val bank = HashMap<Pos, Int>()          // parapet cells on the trench rows, by board cell: their height
+        val bank = HashMap<Pos, Cell>()         // the parapets' cells on the trench rows, by board cell
         val parapets = ArrayList<TerrainFeature>()
+        // SCENARIOS-14: a section 3" or 4" thick stands on No Man's Land's first columns too, where 2" in front of it stays clear on both sides of the table
+        fun reach(x: Int, y: Int): List<Int> = listOf(y * l.w + x, (l.h - 1 - y) * l.w + (l.w - 1 - x))
+        val decked = decks.keys.map { it.y * l.w + it.x }.toSet(); val smoked = smoke.map { it.y * l.w + it.x }.toSet()
+        fun room(run: IntRange): Int = (1..MAX_WALL - par).takeWhile { e ->
+            run.all { y -> reach(l.zone + e - 1, y).all { i -> owner[i] < 0 && i !in decked && i !in smoked } } &&
+                (run.first - TRENCH_CLEAR..run.last + TRENCH_CLEAR).filter { it in 0 until l.h }.all { y -> (0 until e + TRENCH_CLEAR).all { dx -> reach(l.zone + dx, y).all { i ->
+                    (owner[i] < 0 || !needsClearGround(drafts[owner[i]].piece.featureKind)) && i !in decked } } }
+        }.lastOrNull() ?: 0
+        val thick = wallThickness(l.id, trenchRuns.map { par + room(it) }, par)
         for ((k, run) in trenchRuns.withIndex()) {
-            val p = TerrainPieces.zoneParapet(run.last - run.first + 1)
+            val p = TerrainPieces.zoneParapet(run.last - run.first + 1, thick[k])
             val id = "$ZONE_PARAPET_ID${k + 1}"
-            val left = (0 until bw).filter { src[it] == -2 }; val right = (0 until bw).filter { src[it] == -3 }
-            val ca = left.flatMap { x -> run.map { y -> Pos(x, y).also { c -> bank[c] = p.cells.getValue(Pos(0, y - run.first)).h } } }.toSet()
-            val cb = right.flatMap { x -> run.map { y -> Pos(x, l.h - 1 - y).also { c -> bank[c] = p.cells.getValue(Pos(0, y - run.first)).h } } }.toSet()
-            parapets += TerrainFeature("$id-a", FeatureKind.RAISED_GROUND, p.name, ca, null, true, null, id, drafts.size + 2 * k + 1, drafts.size % 2, PARAPET_HEIGHT)
-            parapets += TerrainFeature("$id-b", FeatureKind.RAISED_GROUND, p.name, cb, null, true, null, id, drafts.size + 2 * k + 2, (drafts.size + 1) % 2, PARAPET_HEIGHT)
+            val x0 = rim + l.zone
+            for ((c, cell) in p.cells) { bank[Pos(x0 + c.x, run.first + c.y)] = cell; bank[Pos(bw - 1 - x0 - c.x, l.h - 1 - run.first - c.y)] = cell }
+            val ca = p.cells.keys.map { Pos(x0 + it.x, run.first + it.y) }.toSet()
+            val cb = ca.map { Pos(bw - 1 - it.x, l.h - 1 - it.y) }.toSet()
+            parapets += TerrainFeature("$id-a", FeatureKind.RAISED_GROUND, p.name, ca, null, true, null, id, drafts.size + 2 * k + 1, drafts.size % 2, p.cells.values.maxOf { it.h + it.ob })
+            parapets += TerrainFeature("$id-b", FeatureKind.RAISED_GROUND, p.name, cb, null, true, null, id, drafts.size + 2 * k + 2, (drafts.size + 1) % 2, p.cells.values.maxOf { it.h + it.ob })
         }
-        val stretched = HashMap<Int, MutableSet<Pos>>()          // a piece standing across the zone's front takes the parapet cell between its halves
+        val stretched = HashMap<Int, MutableSet<Pos>>()          // a piece standing across the zone's front takes the parapet cells between its halves
         for (y in 0 until l.h) for (bx in 0 until bw) {
             val x = src[bx]
             val c = Pos(bx, y)
+            bank[c]?.let { w -> wt += w.t; wh += w.h; wo += w.ob; wl += w.look; continue }
             if (x >= 0) { val i = y * l.w + x; wt += t[i]; wh += ht[i]; wo += ob[i]; wl += lk[i]; continue }
             if (x == -1) { wt += Terrain.WALL; wh += RIM_HEIGHT; wo += 0; wl += Look.NONE; continue }
-            bank[c]?.let { h -> wt += Terrain.OPEN; wh += h; wo += 0; wl += Look.NONE; continue }
             val zx = if (x == -2) l.zone - 1 else l.w - l.zone          // the zone's front column beside it
             val sx = if (x == -2) l.zone else l.w - l.zone - 1          // No Man's Land's column beside it
             val o = owner[y * l.w + zx]
@@ -383,15 +394,31 @@ object Maps {
         return Board(bw, l.h, wt, wh, sections.map { s -> s.map(::sh) }, wo, wl, wf, wsmoke, ladders = wladders, zoneDepth = l.zone, rim = rim, parapet = par, decks = decks.mapKeys { sh(it.key) })
     }
 
-    /** SCENARIOS-11: the rim a table of book zones (6") gets beyond each side edge of its battlefield, 1"; a table saved with 3" zones has none. */
-    const val RIM = 1
+    /** SCENARIOS-11: the rim a table of book zones (6") gets beyond each side edge of its battlefield, 2" (SCENARIOS-14); a table saved with 3" zones has none. */
+    const val RIM = 2
     /** How high the rim stands: the zone trench's outer bank, as high as its inner bank (3"). */
     const val RIM_HEIGHT = 3
     fun rimOf(l: MapLayout): Int = if (l.zone >= ZONE) RIM else 0
-    /** SCENARIOS-12 (Christian, 2026-12-21): the parapet between each book zone and No Man's Land, 1" wide and [PARAPET_HEIGHT] high on the trench's rows. */
-    const val PARAPET = 1
+    /** SCENARIOS-12 (Christian, 2026-12-21): the parapet between each book zone and No Man's Land, 2" wide (SCENARIOS-14) and [PARAPET_HEIGHT] high on the trench's rows. */
+    const val PARAPET = 2
     const val PARAPET_HEIGHT = 3
     fun parapetOf(l: MapLayout): Int = if (l.zone >= ZONE) PARAPET else 0
+    /** SCENARIOS-14 (Christian, 2026-12-22): a section of parapet is 2"-4" thick ([wallThickness]); what is over [PARAPET] stands on No Man's Land. */
+    const val MAX_WALL = 4
+    /** SCENARIOS-14 (Christian, 2026-12-22): the clear ground, in inches, kept between a trench (a zone's wall or a dug one) and any other terrain. */
+    const val TRENCH_CLEAR = 2
+    /** SCENARIOS-14: craters and smoke stand up from nothing, so they may come nearer to a trench than [TRENCH_CLEAR]; every other kind may not. */
+    fun needsClearGround(k: FeatureKind): Boolean = k != FeatureKind.SMOKE && k != FeatureKind.CRATER_FIELD
+    /**
+     * SCENARIOS-14: how thick each section of a table's parapet is, one plain rectangle a trench run ([most]: the thickest each has room for). The sections
+     * take 2", 3" and 4" in an order read off the table's [id], so a table is always the same: of the orders, the one that gives the most wall in its room.
+     */
+    fun wallThickness(id: String, most: List<Int>, least: Int = PARAPET): List<Int> {
+        val seed = id.fold(7) { h, c -> (h * 31 + c.code) and 0xFFFFFF }
+        val orders = listOf(listOf(2, 3, 4), listOf(3, 4, 2), listOf(4, 2, 3), listOf(4, 3, 2), listOf(2, 4, 3), listOf(3, 2, 4)).let { o -> o.indices.map { o[(it + seed) % o.size] } }
+        fun of(o: List<Int>) = most.mapIndexed { k, m -> minOf(o[k % 3], m).coerceAtLeast(least) }
+        return orders.map(::of).maxByOrNull { it.sum() } ?: emptyList()
+    }
     /** SCENARIOS-12: the board cell of a layout cell (the rim, and a parapet past each zone, added). */
     fun toBoard(l: MapLayout, p: Pos): Pos {
         val r = rimOf(l); val par = parapetOf(l)

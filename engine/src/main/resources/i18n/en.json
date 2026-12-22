@@ -872,7 +872,7 @@
  "map.cinder_shelf_blurb": "Two 6\" cinder shelves, two 5\" rock stacks with no ladders, each joined to its shelf by a bridge, 3\" gun decks and redoubts; a ruined hall holds the middle.",
  "map.cinder_shelf_logic": "The shelves give each side a high firing step over the middle; a bridge leads from each to a rock stack, which has no ladders and is otherwise climbed. The middle objective is inside a ruined hall with doors east and west; the quarter objectives sit on a redoubt and inside a sandbag ring. Swamp, rubble and smoke slow the flanks.",
  "map.cinder_shelf_scene": "Shelves of 6\" cinder rock flank a burnt-out hall in a field of slag; redoubts and sandbag rings hold the quarters.",
- "map.crossing_saps_blurb": "One trench line dug 3\" deep crosses the table through a junction round a 3\" command post; 6\" bastions, 5\" towers and 3\" gun decks.",
+ "map.crossing_saps_blurb": "One trench line dug 3\" deep crosses the table through a junction round a 3\" command post; 5\" bastions and towers and 3\" gun decks.",
  "map.crossing_saps_logic": "Trench Lines: the trench runs from the top edge to the bottom edge through the junction's two cross-saps, so both sides fight for it. The middle objective is on the command post, reached by ladders from the trench floor or by a catwalk over the trench; the quarter objectives are in a sandbag ring and inside a ruined pumphouse. Bastions, towers and gun decks watch the corridors.",
  "map.crossing_saps_scene": "One trench line zig-zags across the middle through a junction round a command post; bastions hold the flanks.",
  "map.forward_saps_blurb": "Two trench lines dug 3\" deep run edge to edge in front of the zones; a 6\" bastion and a 5\" tower each side of a dugout ruin.",

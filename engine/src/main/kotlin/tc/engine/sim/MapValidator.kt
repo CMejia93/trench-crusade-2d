@@ -161,6 +161,10 @@ object MapValidator {
         val notDug = trenches.filter { !Maps.isZoneTrench(it) }.flatMap { t -> full.trenchCells(t).filter { it.x in full.fieldLeft + zone..full.fieldRight - zone && full.groundAt(it) >= 0 } }
         check("trench-dug", true, notDug.isEmpty(), "trench cells of the combat strip not dug below the table at ${notDug.take(3)}")
 
+        // SCENARIOS-14 (Christian, 2026-12-22): 2" of clear ground between every trench and the terrain beside it
+        val tight = trenchCrowders(full)
+        check("trench-clear", true, tight.isEmpty(), "terrain within ${Maps.TRENCH_CLEAR}" of a trench: ${tight.take(4).joinToString { (f, w) -> "$f by $w" }}")
+
         // ---- movement (engine search, per base class)
         val probe = ModelState(0, 0, 0, data.model("janissary"), Pos(1, b.height / 2))
         val gs = GameState(data, b, listOf(probe), 4, cache)
@@ -459,6 +463,25 @@ object MapValidator {
             if (g >= 3 && listOf(Pos(x, y), Pos(x + 1, y), Pos(x, y + 1), Pos(x + 1, y + 1)).all { b.groundAt(it) == g && b.obstacleAt(it) == 0 && b.passable(it) }) out += g
         }
         return out
+    }
+
+    /**
+     * SCENARIOS-14: the pieces standing within [Maps.TRENCH_CLEAR] inches of a trench, each with the zone parapet or the dug trench it crowds. Left out: smoke and
+     * craters ([Maps.needsClearGround]), decks that cross a trench, pieces standing on one, scatter in a zone's corridor, and one length of dug trench beside the next.
+     */
+    fun trenchCrowders(b: Board): List<Pair<String, String>> {
+        val dug = b.features.filter { it.kind == FeatureKind.TRENCH_CORRIDOR && !Maps.isZoneTrench(it) && isDug(b, it) }
+        val trenches = b.features.filter { Maps.isParapet(it) } + dug
+        if (trenches.isEmpty()) return emptyList()
+        val near = HashMap<Pos, MutableSet<TerrainFeature>>(); val k = Maps.TRENCH_CLEAR
+        for (t in trenches) for (c in t.cells) for (dx in -k..k) for (dy in -k..k) near.getOrPut(Pos(c.x + dx, c.y + dy)) { LinkedHashSet() } += t
+        val ids = trenches.map { it.id }.toSet()
+        fun zoned(c: Pos) = b.onBattlefield(c) && (c.x < b.fieldLeft + b.zoneDepth || c.x > b.fieldRight - b.zoneDepth)
+        fun spared(f: TerrainFeature) = !Maps.needsClearGround(f.kind) || Maps.isParapet(f) || Maps.isZoneTrench(f) || f.placedOnId in ids ||
+            f.cells.all { it.up != 0 } && f.cells.any { b.at(it.flat) == Terrain.TRENCH } ||
+            f.cells.all(::zoned) && f.w <= 2 && f.h <= 2 && f.kind in Maps.CORRIDOR_SCATTER
+        return b.features.filterNot(::spared).flatMap { f ->
+            f.cells.flatMap { near[it.flat] ?: emptySet<TerrainFeature>() }.toSet().filter { it.id != f.id && !(f in dug && it in dug) }.map { f.id to it.id } }
     }
 
     /** SCENARIOS-10: a trench dug into the table: some of its floor lies below 0". */

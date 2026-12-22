@@ -98,13 +98,13 @@ class Board(
     /** SCENARIOS-5: how deep each side's Deployment Zone is, in inches from its edge (Rulebook p.79, p.93, p.98: 6" on a 36" table). A bare test board keeps [Deployment.ZONE_DEPTH]. */
     val zoneDepth: Int = Deployment.ZONE_DEPTH,
     /**
-     * SCENARIOS-11: how many columns along the left and the right edge lie beyond the battlefield: the zone trench's outer bank, a 1" rim no model enters
-     * and that is no part of the battlefield (a book table is 36" of battlefield inside a 38" board). 0 on test boards and on tables saved with 3" zones.
+     * SCENARIOS-11: how many columns along the left and the right edge lie beyond the battlefield: the zone trench's outer bank, a 2" rim (SCENARIOS-14) no model enters
+     * and that is no part of the battlefield. 0 on test boards and on tables saved with 3" zones.
      */
     val rim: Int = 0,
     /**
-     * SCENARIOS-12: how many columns of parapet stand between each Deployment Zone and No Man's Land: the zone trench's inner bank, 1" on a book table
-     * (40" board: rim, 6" zone, parapet, 24" No Man's Land, parapet, 6" zone, rim). It is part of the battlefield (models cross it) and of neither zone.
+     * SCENARIOS-12: how many columns of parapet stand between each Deployment Zone and No Man's Land: the zone trench's inner bank, 2" on a book table (SCENARIOS-14:
+     * 44" board: rim, 6" zone, parapet, 24" No Man's Land, parapet, 6" zone, rim; a section up to 4" thick takes its other 1"-2" from No Man's Land). It is part of the battlefield (models cross it) and of neither zone.
      * 0 on test boards and on tables saved with 3" zones.
      */
     val parapet: Int = 0,
@@ -216,8 +216,9 @@ class Board(
     fun onBattlefield(p: Pos) = p.x in fieldLeft..fieldRight && p.y in 0 until height
     /** True for a cell of the [rim] beyond the battlefield's left or right edge. */
     fun isRim(p: Pos) = inBounds(p) && !onBattlefield(p)
-    /** SCENARIOS-12: true for a cell of a [parapet] column, between a zone and No Man's Land. */
-    fun isParapet(p: Pos) = parapet > 0 && inBounds(p) && (p.x in fieldLeft + zoneDepth until stripLeft || p.x in stripRight + 1..fieldRight - zoneDepth)
+    /** SCENARIOS-12: true for a cell of a [parapet] column, between a zone and No Man's Land, or of a thicker section's part on No Man's Land (SCENARIOS-14). */
+    fun isParapet(p: Pos) = parapet > 0 && inBounds(p) && (p.x in fieldLeft + zoneDepth until stripLeft || p.x in stripRight + 1..fieldRight - zoneDepth ||
+        (p.x in stripLeft until stripLeft + Maps.MAX_WALL - Maps.PARAPET || p.x in stripRight - (Maps.MAX_WALL - Maps.PARAPET) + 1..stripRight) && Maps.isParapet(featureAt(p)))
     /** SCENARIOS-12: the board column of a layout column (the [rim], and the [parapet]s past each zone, are added). */
     fun fromLayoutX(x: Int): Int = x + rim + (if (x >= zoneDepth) parapet else 0) + (if (x >= layoutWidth - zoneDepth) parapet else 0)
     fun fromLayout(p: Pos) = Pos(fromLayoutX(p.x), p.y, p.up)
@@ -244,11 +245,13 @@ class Board(
         val idx = IntArray(width) { -1 }; xs.forEachIndexed { i, x -> idx[x] = i }
         fun sh(p: Pos) = Pos(idx[p.x], p.y, p.up)
         fun keep(p: Pos) = inBounds(p) && idx[p.x] >= 0
-        fun <T> crop(l: List<T>) = (0 until w * height).map { l[(it / w) * width + xs[it % w]] }
+        // SCENARIOS-14: without the parapets, what a thick section takes of No Man's Land is the bare ground it was built on
+        val bare = if (keepParapet > 0) emptySet() else features.filter(Maps::isParapet).flatMap { it.cells }.toSet()
+        fun <T> crop(l: List<T>, ground: T) = (0 until w * height).map { if (bare.isNotEmpty() && Pos(xs[it % w], it / w) in bare) ground else l[(it / w) * width + xs[it % w]] }
         fun crop(s: Set<Pos>) = s.filter(::keep).map(::sh).toSet()
-        val feats = features.map { f -> f.copy(cells = crop(f.cells), objectiveMarker = f.objectiveMarker?.takeIf(::keep)?.let(::sh)) }.filter { it.cells.isNotEmpty() }
-        return Board(w, height, crop(srcCells), crop(srcHeights ?: List(width * height) { 0 }), trenchSections.map { s -> s.filter(::keep).map(::sh) }.filter { it.isNotEmpty() },
-            srcObst?.let { crop(it) }, srcLooks?.let { crop(it) }, feats, crop(srcSmoke), crop(pieces), crop(fire), crop(ladders),
+        val feats = features.filter { keepParapet > 0 || !Maps.isParapet(it) }.map { f -> f.copy(cells = crop(f.cells), objectiveMarker = f.objectiveMarker?.takeIf(::keep)?.let(::sh)) }.filter { it.cells.isNotEmpty() }
+        return Board(w, height, crop(srcCells, Terrain.OPEN), crop(srcHeights ?: List(width * height) { 0 }, 0), trenchSections.map { s -> s.filter(::keep).map(::sh) }.filter { it.isNotEmpty() },
+            srcObst?.let { crop(it, 0) }, srcLooks?.let { crop(it, Look.NONE) }, feats, crop(srcSmoke), crop(pieces), crop(fire), crop(ladders),
             elements.filterKeys(::keep).mapKeys { sh(it.key) }, crop(guns), zoneDepth, 0, keepParapet, decks.filterKeys(::keep).mapKeys { sh(it.key) })
     }
 
