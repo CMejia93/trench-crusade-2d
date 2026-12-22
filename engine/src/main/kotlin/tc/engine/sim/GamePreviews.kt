@@ -25,27 +25,26 @@ fun GameState.routeTests(m: ModelState, plan: Plan, dash: Boolean, heart: Boolea
     if (dash && !act.dashed) add("RISKY DASH", dashDice(m) + agile(m) + lopingDash(m))
     if (isFlying(m)) { if (planHazards(m, plan).isNotEmpty()) add("RISKY WIRE"); return out }
     var from = m.pos; var danger = dangerousTo(from, m)
+    val halt = haltStep(m, plan.cells)
     for ((i, c) in plan.cells.withIndex()) {
         if ((climbs(from, c, m) || climbsOver(from, c, m)) && !levitates(m)) add("RISKY CLIMB", if (data.weaponsOf(m.def).any { it.id == "boarding-axe" }) 1 else 0)
         if (dangerousTo(c, m) && !danger) add("RISKY WIRE")
         if (dangerousTo(c, m)) danger = true
         // Defuse Mine (Prussia p.29): listed only when the model will halt for the mine (as `checkMines` does), which ends the route; a player is asked on the way
-        if ("defuse-mine" in m.def.abilities) for (mine in mines) if (mine.cells.any { cheb(it, c) <= 1 } && mine.cells.none { cheb(it, from) <= 1 }) {
-            val own = mine.setter == m.id; val left = routeLeft(c, plan.cells.drop(i + 1))
-            if (choosers[m.side]?.expectsDefuse(this, m, mine.cells, own, left) ?: autoDefuse(m, mine.cells, own, left)) { add("DEFUSE MINE"); return out }
-        }
+        if (i == halt) { add("DEFUSE MINE"); return out }
         from = c
     }
     return out
 }
 
-/** Tests a Charge asks for besides the Charge Bonus: Charge of Hatred against a farther target, and the Diving Charge landing. */
+/** Tests a Charge asks for besides the Charge Bonus: Charge of Hatred against a farther target, Defuse Mine where it is expected to halt, and the Diving Charge landing. */
 fun GameState.chargeTests(m: ModelState, t: ModelState, dive: Boolean): List<Pair<String, Double>> {
     val out = ArrayList<Pair<String, Double>>()
     if ("charge-of-hatred" in m.def.abilities) {
         val closest = enemiesOf(m).filter { sees(m, it) }.minOfOrNull { apart(m, it) }
         if (closest != null && apart(m, t) > closest) out += "CHARGE OF HATRED" to riskyChance(m)
     }
+    if (mines.isNotEmpty() && chargePlan(m, t, dive)?.let { haltStep(m, it.cells) >= 0 } == true) out += "DEFUSE MINE" to riskyChance(m)
     if (dive) out += "DIVING CHARGE" to riskyChance(m)
     return out
 }
@@ -440,6 +439,7 @@ fun GameState.explainCharge(m: ModelState, plan: Plan, target: ModelState? = nul
     val ok = bonuses.count { b -> var total = minOf(12, if (hatred) 12 else moveStat(m) + b); if (standing) total /= 2; hundredths(total) >= plan.needH }
     val notes = ArrayList<String>()
     if (plan.dive) notes += Tr.t("preview.diving_charge_the_landing_is")
+    for (c in minesOnRoute(m, plan.cells)) notes += Tr.t("preview.charge_sets_off_a_mine", "x" to c.x, "y" to c.y)
     val evading = target?.let { evadeOdds(m, it) }
     if (target != null && evading != null) notes += Tr.t("preview.skirmisher_is_expected_to_evade", "v" to target.def.name, "v2" to Tr.pct(evading, 0))
     return tc.engine.rules.Explain.charge(Tr.t("preview.charge_reach"), plan.need, moveStat(m), rule, 12, standing, bonuses.size, ok, notes)
