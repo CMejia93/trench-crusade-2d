@@ -283,7 +283,9 @@ class HudLayoutTest {
         else {
             assertEquals("counter centred: $count in $width", width / 2, count!!.center.x, rule.density.density)
             // the folded "!" chip aside, it fits beside the ☰ row
-            assertEquals("counter level with the camera bar: $count vs $camera", camera.center.y, count.center.y, 2f * rule.density.density)
+            // MOVE-17: on a table with decks the Ground / Upper switch is a second row under the camera's, 6 dp below it
+            val row = if (s.state.board.decks.isEmpty()) camera.center.y else camera.top + (camera.height - 6f * rule.density.density) / 4
+            assertEquals("counter level with the camera bar: $count vs $camera", row, count.center.y, 2f * rule.density.density)
         }
         assertEquals("no roster rail", 0, rule.onAllNodesWithTag("hud-rail", useUnmergedTree = true).fetchSemanticsNodes().size)
         // APP-82: no separate Activate button; APP-129: nothing is previewed yet, so no bar either (▶ Activate shows in it once a model is)

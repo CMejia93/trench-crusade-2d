@@ -39,7 +39,7 @@ class NoMansLandTest {
         val start = Pos(b.fieldLeft, 0)   // SCENARIOS-11: inside the rim
         val seen = HashSet<Pos>(); val q = ArrayDeque<Pos>(); q += start; seen += start
         while (q.isNotEmpty()) for (n in b.neighbors(q.removeFirst())) if (b.passable(n) && seen.add(n)) q += n
-        val open = (0 until b.width).sumOf { x -> (0 until b.height).count { y -> b.passable(Pos(x, y)) } }
+        val open = (0 until b.width).sumOf { x -> (0 until b.height).count { y -> b.passable(Pos(x, y)) } } + b.decks.keys.count { b.passable(it) }   // MOVE-17: the decks too
         assertEquals(open, seen.size)
     }
 }

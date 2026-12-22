@@ -561,9 +561,9 @@ class GameState(
         }
         return best
     }
-    /** MOVE-17: `o` stands on the other level of a deck than `m` would on `p`, more than 1" above or below it: their bases do not get in each other's way. */
+    /** MOVE-17: `o` stands on the other level of a deck than `m` would on `p`, more than 1" above or below it: their bases do not get in each other's way. Never for a model off the table. */
     internal fun apartByDeck(p: Pos, m: ModelState, o: ModelState): Boolean =
-        board.decks.isNotEmpty() && o.level != p.up && abs(standHeight(p, m) - standHeight(o.pos, o)) > 1
+        board.decks.isNotEmpty() && o.level != p.up && board.inBounds(p) && board.inBounds(o.pos) && abs(standHeight(p, m) - standHeight(o.pos, o)) > 1
     /** The base of `m` put down at `p` would overlap that of `o` (Rulebook p.15); never on the two levels of a deck (MOVE-17, [apartByDeck]). */
     internal fun laps(p: Pt, m: ModelState, o: ModelState): Boolean = Geometry.gap(p, rad(m), o.at, rad(o)) < -Geometry.EPS && !apartByDeck(p.cell, m, o)
     /** MOVE-17: inches up or down between where `m` stands (on `from`) and cell `c` on the other level of a deck; 0 on one level (those distances are flat). */

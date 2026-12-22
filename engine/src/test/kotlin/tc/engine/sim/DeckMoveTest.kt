@@ -148,4 +148,10 @@ class DeckMoveTest {
         g.destroyPieces(setOf(d(6)), SeededRng(5))
         assertTrue(g.board.decks.isEmpty()); assertEquals(Pos(8, 5), m.pos)
     }
+
+    /** A model kept back (off the table) is on neither level: the AI weighs it from a deck without looking for the ground under it. */
+    @Test fun aModelOffTheTableIsOnNoLevel() {
+        val g = game(table(), "yeoman", d(8), "yeoman" to Pos(-1, -1)); val (m, away) = g.models
+        assertFalse(g.apartByDeck(m.pos, m, away)); assertFalse(g.apartByDeck(Pos(-1, -1), away, m))
+    }
 }
