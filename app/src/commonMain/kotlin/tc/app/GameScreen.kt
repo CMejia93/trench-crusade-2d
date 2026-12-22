@@ -908,7 +908,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         // the area and models the armed attack or ACTION would affect, as the engine works them out (drawn on the token layer, not in `overlays`)
         val armedCast0 = (prompt as? Prompt.PickAction)?.casts?.firstOrNull { it.action == armed }
         val armedArea = (if (pointAim != null) pointPv?.area else null) ?: shownOption?.area ?: armedCast0?.area
-        val areaDraw = armedArea?.takeIf { !acting }?.let { a -> AreaDraw(a.cells, a.center, a.radius, a.rows.associate { it.id to it.mine }, a.scatterAt) }
+        val areaDraw = armedArea?.takeIf { !acting }?.let { a -> AreaDraw(a.cells, a.center, a.radius, a.rows.associate { it.id to it.mine }, a.scatterAt, a.blast, blastMarks(a)) }
         // Dragging the active unit's base: the ghost settles on the reachable spot nearest the finger and its route waits for ✔ like a tapped move.
         // A held model (lift-to-move) follows a drag that starts anywhere on the table, and lifting the finger puts it down.
         val dragCtl: DragCtl? = (prompt as? Prompt.PickAction)?.let { pa ->
@@ -994,7 +994,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                 deploying = (prompt as? Prompt.Deploy)?.redeploy == false, ownLeft = { tc.engine.sim.Deployment.isLeft(s.state, s.humanSide) },
                 range = rangeDraw, path = pathDraw,
                 followFx = followFx, flight = toFollow, onFlightDone = { followedId = maxOf(followedId, view.flights.lastOrNull()?.id ?: 0); firedFromEye = false },
-                aimedCell = pointAt.takeIf { pointAim != null }, pops = effectPops, filled = filled, marks = placed, level = level)
+                aimedCell = pointAt.takeIf { pointAim != null }, pops = effectPops, filled = filled, marks = placed, level = level, blast = areaDraw?.takeIf { it.blast != null })
             else BoardPane(
                 s.state.board, view, overlays, attackable, armedTarget, legend, cam, mod, { p, id, at -> tapMap(p, id, at) },   // a lambda, not ::tap: references to a local function compare equal, so the board kept the first one (and its session) after Undo
                 play?.fx, captionText, shownPreviewId, previewFocus, routeDraw, showProps, areaDraw, dragCtl,
