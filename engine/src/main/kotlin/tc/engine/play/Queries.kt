@@ -26,6 +26,8 @@ import tc.engine.sim.Pt
     @Serializable data object PointWeapons : Query
     /** [InteractiveSession.previewPoint]; send its action to take it. */
     @Serializable data class PointAim(val id: String, val at: Pos, val sin: Int = 1) : Query
+    /** [InteractiveSession.pointWays]. */
+    @Serializable data class PointWays(val ids: List<String>, val at: Pos) : Query
     /** [InteractiveSession.coverFrom]. */
     @Serializable data class Cover(val model: Int, val at: Pos? = null) : Query
 }
@@ -39,6 +41,7 @@ import tc.engine.sim.Pt
     @Serializable data class ModelPreview(val preview: Preview?) : Reply
     @Serializable data class PointWeapons(val list: List<PointAction>) : Reply
     @Serializable data class PointAim(val preview: PointPreview) : Reply
+    @Serializable data class PointWays(val aim: PointAims) : Reply
     @Serializable data class Cover(val marks: List<CoverMark>) : Reply
 }
 
@@ -54,6 +57,7 @@ class Ask<R> private constructor(val query: Query, internal val read: (Reply) ->
         fun preview(m: ModelState): Ask<Preview?> = Ask(Query.ModelPreview(m.id)) { (it as Reply.ModelPreview).preview }
         fun pointWeapons(): Ask<List<PointAction>> = Ask(Query.PointWeapons) { (it as Reply.PointWeapons).list }
         fun pointAim(id: String, at: Pos, sin: Int = 1): Ask<PointPreview> = Ask(Query.PointAim(id, at, sin)) { (it as Reply.PointAim).preview }
+        fun pointWays(ids: List<String>, at: Pos): Ask<PointAims> = Ask(Query.PointWays(ids, at)) { (it as Reply.PointWays).aim }
         fun cover(modelId: Int, at: Pos? = null): Ask<List<CoverMark>> = Ask(Query.Cover(modelId, at)) { (it as Reply.Cover).marks }
     }
 }
