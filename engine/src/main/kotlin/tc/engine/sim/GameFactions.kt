@@ -30,6 +30,12 @@ fun GameState.bansheeAura(t: ModelState, at: Pos = t.pos) =
 /** Sinister Whispers (Urn of the Bitter Ashes, Dirge of the Lost Hegemon p.18): [t], standing at [at], is the bearer or within 3" of one (-1 DICE to Ranged Attacks against it). */
 fun GameState.urnWhispers(t: ModelState, at: Pos = t.pos) =
     models.any { it.side == t.side && it.onTable && it.alive && "urn-of-bitter-ashes" in it.def.gear && withinAt(it, it.pos, t, at, AuraRadius.WHISPERS) }
+/** Daemonium Meridianum (Sloth, Court p.40): Open and Dangerous ground is Difficult for [t] at [at], within 6" of an enemy with the Goetic Ability. */
+fun GameState.meridianumAt(t: ModelState, at: Pos = t.pos) = saintsWith("daemonium-meridianum").any { it.side != t.side && withinAt(it, it.pos, t, at, AuraRadius.MERIDIANUM) }
+/** Amass Wealth (Greed, Court p.20): [t] is within 8" of an enemy Saint that has it, and counts the Weregild Threshold as half its value. */
+fun GameState.amassWealthHalves(t: ModelState) = saintsWith("amass-wealth").any { it.side != t.side && within(it, t, AuraRadius.AMASS_WEALTH) }
+/** Amass Wealth (Greed, Court p.20): [m] is within 8" of a friendly Saint that has it (the Saint included): a Blessing Marker when it Activates with 3 or more markers. */
+fun GameState.amassWealthBlesses(m: ModelState) = saintsWith("amass-wealth").any { it.side == m.side && within(it, m, AuraRadius.AMASS_WEALTH) }
 /** Maw of Comparison (Envy p.29), the part that rests on [m] alone: an enemy of a Desecrated Saint within 6" of it (see [envyBlocks]). */
 fun GameState.mawAura(m: ModelState) = saintsWith("maw-of-comparison").any { it.side != m.side && within(it, m, AuraRadius.MAW) }
 /**
@@ -67,7 +73,7 @@ fun GameState.weregildThreshold() = when { turn <= 1 -> 100; turn == 2 -> 80; tu
 /** A model's worth in ducats; null for Mercenaries paid in Glory (neither above nor below the Threshold). */
 /** Amass Wealth (Greed): enemy models within 8" of the Saint count the Threshold as half its value. */
 fun GameState.thresholdFor(t: ModelState): Int =
-    if (saintsWith("amass-wealth").any { it.side != t.side && within(it, t, 8) }) weregildThreshold() / 2 else weregildThreshold()
+    if (amassWealthHalves(t)) weregildThreshold() / 2 else weregildThreshold()
 /**
  * Lustful (Lust, p.25): an enemy gets -1 DICE on every Success Roll while an unmuzzled Lustful Yoke Fiend is within 1" of it and the friendly Yoke Fiends within 1"
  * of the enemy (that Fiend included) outnumber the enemy's other models within 1" of it.

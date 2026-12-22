@@ -52,7 +52,17 @@ class AuraRingsTest {
         val r = auraRings(big, 1, false).single()
         assertEquals(5f, r.cx, 0f); assertEquals(3.5f, r.cy, 0f)
         assertEquals(8f + 50 / 50.8f, r.r, 0.001f)
-        assertTrue(r.buff); assertTrue(auraColor(true) != auraColor(false))
+        assertEquals(listOf(auraColor(true)), r.colors); assertTrue(auraColor(true) != auraColor(false))
         assertEquals(4f + 25 / 50.8f, auraRings(view, 3, false).single().r, 0.001f)
+    }
+
+    @Test fun `two equal circles are one ring with both notes and both colours, other radii keep their own (APP-176)`() {
+        val v = view.copy(auras = listOf(aura(1, "amass-enemies", 8.0, listOf(3), buff = false), aura(1, "amass-friends", 8.0, listOf(1, 2)), aura(1, "aura-horn", 4.0, emptyList(), buff = false), aura(3, "aura-sloth", 8.0, emptyList(), buff = false)))
+        val rings = auraRings(v, null, true)
+        assertEquals(listOf(1 to listOf("amass-enemies", "amass-friends"), 1 to listOf("aura-horn"), 3 to listOf("aura-sloth")), rings.map { r -> r.sourceId to r.notes.map { it.name } })
+        assertEquals(listOf(auraColor(false), auraColor(true)), rings[0].colors)
+        assertEquals(listOf(auraColor(false)), rings[1].colors)
+        // a friend inside sees only the half that reaches it
+        assertEquals(listOf("amass-friends"), auraRings(v, 2, false).single().notes.map { it.name })
     }
 }

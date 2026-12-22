@@ -6,6 +6,7 @@ import tc.engine.data.InfoJson
 import tc.engine.roster.Variants
 import tc.engine.sim.Maps
 import tc.engine.sim.Scenario
+import tc.engine.sim.ScenarioBrief
 import tc.engine.sim.TestShared
 import kotlin.test.*
 
@@ -29,6 +30,7 @@ class NamesEsTest {
             "variant" to Variants.all.associate { it.id to it.name },
             "scenario" to Scenario.all.associate { it.id to it.name },
             "map" to Maps.all.associate { it.id to it.name },
+            "deed" to Scenario.all.flatMap { it.deedVp.keys + it.unscoredDeeds }.distinct().associateBy { ScenarioBrief.slug(it) },
             "piece" to Maps.all.flatMap { m -> m.placements.map { it.piece.name } }.distinct().associate { Names.idOf(it) to it },
         )
     }
@@ -60,6 +62,19 @@ class NamesEsTest {
             val en = english[kind]?.get(id) ?: continue
             for (k in caps.findAll(en)) assertTrue(k.value in name, "$kind $id: ${k.value} is gone from $name")
         }
+    }
+
+    /** APP-173: the deeds table, the log and the scenario lines show the Spanish name; the game's own key stays English. */
+    @Test fun `every Glorious Deed is shown in Spanish and Petty Noble by its rule name`() {
+        val keys = Scenario.all.flatMap { it.deedVp.keys + it.unscoredDeeds }.distinct()
+        assertEquals(15, keys.size)
+        assertEquals(keys.map { ScenarioBrief.slug(it) }.toSet(), table.getValue("deed").keys, "a name for no deed")
+        Tr.with(Lang.ES) {
+            for (d in keys) assertEquals(table.getValue("deed").getValue(ScenarioBrief.slug(d)), Names.shown(d))
+            assertEquals("Noble menor", Names.shown("Petty Noble"))
+            assertEquals(Scenario.IX.deedVp.keys.toList(), ScenarioBrief.deeds(Scenario.IX).map { it.name }, "the rows keep the game's key")
+        }
+        Tr.with(Lang.EN) { for (d in keys) assertEquals(d, Names.shown(d)) }
     }
 
     @Test fun `the table is sorted`() {

@@ -25,3 +25,16 @@ Commit: `APP: APP-176 rings for six more auras`. **Phone test:** none.
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (cloud; tests on the PC) | 2026-12-22T02:19:46-05:00 | 2026-12-22T02:20:56-05:00 | 1m | `APP: APP-176 rings for six more auras` | wait: another build on the PC |
+| 2 (close-out, shared by the batch) | 2026-12-22T03:16:11-05:00 | 2026-12-22T03:16:34-05:00 | 1m | `DOCS: APP-158, APP-173, APP-176 close-out` | done (Opus, tagged Sonnet) |
+
+Started 2026-12-22T02:19:46-05:00 · Resolved 2026-12-22T03:16:34-05:00 · Elapsed 57m · Active 2m
+
+## Outcome (2026-12-22)
+**Intent.** The six passive auras that had no ring show one.
+
+**Applied solution.** Six radii in `AuraRadius`, a helper for each rule (`righteousPath`, `meridianumAt`, `sandstormOver`, `amassWealthHalves`, `amassWealthBlesses`, `hornHolds`, `wretchedChorus`) that the rule and the ring share, and seven kinds in `Auras.KINDS` (Amass Wealth is two). No rule changed. The Banner of Desert Wind shows none while its bearer is Down. In the app, auras of one model with the same reach share one ring (`AuraRing.notes`): a badge for each, side by side, and dashes in both colours when one helps and the other harms. Tests: `AurasTest` (every kind, plus the Castigator, the Saint, the Horn and the Chorister), `AuraRingsTest`.
+
+**Differs from the plan.** The shared ring holds for any two equal circles of one model, not only Amass Wealth, so a Drowned Chorister's auras share one too. A Drowned Chorister shows the Wretched Chorus ring only when its side has Wretched with that rule. Not looked at on a phone.
+
+**Left out.** Nothing. **Phone test.** None.

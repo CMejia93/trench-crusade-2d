@@ -32,4 +32,19 @@ class ItemInfoTextTest {
         val bad = texts.filter { (where, t) -> where.endsWith(" lore") && (t.firstOrNull()?.isLowerCase() == true || t.startsWith("only,")) }.map { it.first }
         assertEquals(emptyList(), bad)
     }
+
+    private fun rule(id: String, name: String) = items.getValue(id).jsonObject["rules"]!!.jsonArray.map { it.jsonObject }.singleOrNull { it["name"]!!.jsonPrimitive.content == name }?.get("text")?.jsonPrimitive?.content
+    private fun ruleNames(id: String) = items.getValue(id).jsonObject["rules"]!!.jsonArray.map { it.jsonObject["name"]!!.jsonPrimitive.content }
+
+    @Test fun `the Torture Instrument card has its Torture ACTION (Court p9) and the Bow of Lethe its Fell Arrows (Court p13)`() {
+        val torture = rule("torture-instrument", "Torture ACTION")!!
+        for (part in listOf("Instead of a Fight ACTION", "friendly model within 1\"", "DEMONIC", "1 SIN MARKER", "no Injury Roll")) assertTrue(part in torture, part)
+        for (bow in listOf("bow-of-lethe-poison", "bow-of-lethe-bolt")) assertEquals(listOf("Fell Arrows"), ruleNames(bow), bow)
+    }
+
+    @Test fun `the Gas Bombs card holds only its own rule (Heretic Legions p16) and the Explosive Charges go on a piece that can be removed (Sultanate p20)`() {
+        assertEquals(listOf("Choking Gas"), ruleNames("gas-bombs"))
+        val hidden = rule("explosive-charges", "Hidden Explosives")!!
+        assertTrue("can be removed from the battlefield" in hidden && "Victory Points" !in hidden, hidden)
+    }
 }

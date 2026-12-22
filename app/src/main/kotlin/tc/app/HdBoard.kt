@@ -497,15 +497,14 @@ private fun DrawScope.drawHdOverlay(
     }
     // APP-169: aura rings on the ground round their sources (hidden while an action plays, as the cover marks are); the glyph sits where the ring is lowest on the screen, nearest the camera
     if ((fx == null || fxT >= 1f) && auras.isNotEmpty()) {
-        val dash = PathEffect.dashPathEffect(floatArrayOf(12f, 9f))
         for (a in auras) {
             val src = view.models.firstOrNull { it.id == a.sourceId } ?: continue
-            val y = stand(src) + 0.04; val c = auraColor(a.buff)
+            val y = stand(src) + 0.04; val cs = a.colors
             val rim = (0..48).mapNotNull { i -> val q = 2 * PI * i / 48; pt(a.cx + a.r * cos(q), y, a.cy + a.r * kotlin.math.sin(q)) }
             if (rim.size < 49) continue   // part of the ring is behind the camera
             val path = Path(); rim.forEachIndexed { i, q -> if (i == 0) path.moveTo(q.x, q.y) else path.lineTo(q.x, q.y) }
-            drawPath(path, c.copy(alpha = 0.08f))
-            drawPath(path, c.copy(alpha = 0.85f), style = Stroke(2.dp.toPx(), pathEffect = dash))
+            drawPath(path, cs.first().copy(alpha = 0.08f))
+            cs.forEachIndexed { i, c -> drawPath(path, c.copy(alpha = 0.85f), style = Stroke(2.dp.toPx(), pathEffect = auraDash(i, cs.size))) }
             auraBadge(a, rim.maxBy { it.y }, 9.dp.toPx())
         }
     }
@@ -834,7 +833,7 @@ private fun EyeOverlay(eye: tc.engine.play.EyeCamera, board: Board, aimed: Pos?,
         }
         // APP-169: the aura rings on the ground (dashed like the weapon's range, the parts behind the eye skipped), the glyph on the point nearest the eye
         if (auras.isNotEmpty() && !hidden()) for (a in auras) {
-            val col = auraColor(a.buff)
+            val cs = a.colors
             var prev: Offset? = null; var near: Offset? = null; var nearD = Double.MAX_VALUE
             for (i in 0..96) {
                 val ang = 2 * PI * i / 96
@@ -842,7 +841,7 @@ private fun EyeOverlay(eye: tc.engine.play.EyeCamera, board: Board, aimed: Pos?,
                 val cell = Pos(kotlin.math.floor(x).toInt(), kotlin.math.floor(z).toInt())
                 val gy = if (board.inBounds(cell)) board.heightAt(cell).toDouble() + 0.05 else 0.05
                 val q = eye.project(V3(x, gy, z), w.toDouble(), h.toDouble())?.let { Offset(it.x.toFloat(), it.y.toFloat()) }
-                if (q != null && prev != null && i % 2 == 0) drawLine(col.copy(alpha = 0.85f), prev, q, 2.dp.toPx())
+                if (q != null && prev != null && i % 2 == 0) drawLine(cs[(i / 2) % cs.size].copy(alpha = 0.85f), prev, q, 2.dp.toPx())
                 if (q != null) { val d = (x - eye.eye.x) * (x - eye.eye.x) + (z - eye.eye.z) * (z - eye.eye.z); if (d < nearD) { nearD = d; near = q } }
                 prev = q
             }

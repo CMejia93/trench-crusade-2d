@@ -1283,7 +1283,7 @@ class InteractiveSession(
     }
     /** A line for each side of [who] (with the name it goes by) that completed deeds. */
     private fun deedLines(who: List<Pair<Int, String>>): String = who.filter { state.deeds[it.first].isNotEmpty() }
-        .joinToString("") { "\n" + Tr.t("prompt.deeds", "second" to it.second, "v" to state.deeds[it.first].keys.joinToString { d -> Tr.t("scenario.brief.deed", "name" to d, "vp" to tc.engine.sim.ScenarioBrief.vpOf(scenario, d)) }) }
+        .joinToString("") { "\n" + Tr.t("prompt.deeds", "second" to it.second, "v" to state.deeds[it.first].keys.joinToString { d -> Tr.t("scenario.brief.deed", "name" to Names.shown(d), "vp" to tc.engine.sim.ScenarioBrief.vpOf(scenario, d)) }) }
     /** APP-161: how the game ended, for two people at one screen: each side by its warband's name. */
     fun sharedSummary(): String {
         val a = humanSide; val b = 1 - humanSide

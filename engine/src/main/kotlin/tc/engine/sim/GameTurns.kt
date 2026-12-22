@@ -158,7 +158,7 @@ fun GameState.beginActivation(m: ModelState, rng: Rng? = null) {
     totemicSin(m)
     if ("superior" in m.def.abilities && models.any { it.onTable && it.alive && it.def.id.startsWith("wretched") && within(it, m, 18) && sees(m, it) }) { m.sin++; note(Tr.t("log.turns.gains_a_sin_marker", "m" to name(m), "sin" to m.sin, "rule" to Names.rule("Superior"))) }
     if (sideHas(m.side, "non-pavebo") && "ELITE" in m.def.keywords && exposed(m)) { m.sin += 2; note(Tr.t("log.turns.stands_exposed_and_gains_sin", "m" to name(m), "sin" to m.sin, "rule" to Names.rule("Non Pavebo"))) }
-    if (m.blood + m.blessing + m.sin >= 3 && saintsWith("amass-wealth").any { it.side == m.side && within(it, m, 8) }) { addBlessing(m); note(Tr.t("log.turns.activates_near_the_saint_with", "m" to name(m), "blessing" to m.blessing, "rule" to Names.rule("Amass Wealth"))) }
+    if (m.blood + m.blessing + m.sin >= 3 && amassWealthBlesses(m)) { addBlessing(m); note(Tr.t("log.turns.activates_near_the_saint_with", "m" to name(m), "blessing" to m.blessing, "rule" to Names.rule("Amass Wealth"))) }
     if ("beacon-of-corruption" in m.def.abilities || "craven-vassalage-leviathan" in m.def.abilities) { m.sin++; note(Tr.t("log.turns.gains_a_sin_marker", "m" to name(m), "sin" to m.sin, "rule" to Names.rule("Beacon of Corruption"))) }
     lureCaller?.let { c -> if (c.alive && c.side != m.side) { m.lured = c; lureCaller = null; note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.is_lured_toward", "m" to name(m), "c" to name(c))) } }
     act = ActivationFlags()
@@ -169,7 +169,7 @@ fun GameState.beginActivation(m: ModelState, rng: Rng? = null) {
     m.killsThisActivation = 0
     m.windActive = false
     // Sandstorm (Iron Wall, Banner of Desert Wind): models that start an Activation within 12" of an enemy that has the Banner (and is not Down) have 1 off their Movement.
-    m.sandstorm = enemiesOf(m).any { e -> e.onTable && e.alive && e.status != Status.DOWN && "banner-of-desert-wind" in e.def.gear && within(e, m, 12) }
+    m.sandstorm = sandstormOver(m)
     if (m.sandstorm) note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.sandstorm_starts_within_of_the", "m" to name(m), "rule" to Names.rule("Banner of Desert Wind")))
     for (e in enemiesOf(m).filter { "barbed-embrace" in it.def.abilities && it.onTable && near(it, m) }) { addBlood(m, 1, e); note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.places_a_blood_marker_on", "e" to name(e), "m" to name(m), "rule" to Names.rule("Barbed Embrace"))) }
     // Spoils of Lust, Distressing Presence (Lust, p.27): one Blood Marker when an enemy activates within 1" of any carrier.
@@ -202,7 +202,7 @@ fun GameState.beginActivation(m: ModelState, rng: Rng? = null) {
     }
     if (m.status == Status.DOWN && m.def.baseMm <= 40 && enemiesOf(m).any { "pin" in it.def.abilities && near(it, m) }) { endAct(EndReason.STAYS_DOWN, Tr.t("card.turns.pin", "model" to Names.modelNamed("Lion of Jabir"))); note(Tr.t("log.turns.is_pinned_by_a_and", "m" to name(m), "model" to Names.modelNamed("Lion of Jabir"))) }
     else if (m.status == Status.DOWN && kneelBefore(m)) { endAct(EndReason.STAYS_DOWN, Tr.t("card.turns.kneel_before_me", "rule" to Names.rule("Standard of Mammon"))); note(Tr.t("log.turns.cannot_stand_up_next_to", "m" to name(m), "rule" to Names.rule("Standard of Mammon"))) }
-    else if (m.status == Status.DOWN && rng != null && "ARTIFICIAL" !in m.def.keywords && enemiesOf(m).any { "horn-of-luxuria" in it.def.gear && it.onTable && it.alive && within(it, m, 4) } && !raptInPleasure(m, rng)) {
+    else if (rng != null && hornHolds(m) && !raptInPleasure(m, rng)) {
         endAct(EndReason.STAYS_DOWN, Tr.t("card.turns.rapt_in_pleasure", "rule" to Names.rule("Horn of Luxuria"))); note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.cannot_tear_itself_away_from", "m" to name(m), "rule" to Names.rule("Horn of Luxuria")))
     }
     // Dignified Conduct (Witchburner): its Movement is not halved when it stands up
@@ -217,6 +217,14 @@ fun GameState.beginActivation(m: ModelState, rng: Rng? = null) {
     emitMotion(Motion.Activate(m.id))
 }
 
+/** Sandstorm (Banner of Desert Wind, Sultanate p.20): [m] is within 12" of an enemy that has the Banner and is not Down. */
+internal fun GameState.sandstormOver(m: ModelState) =
+    enemiesOf(m).any { it.onTable && it.alive && it.status != Status.DOWN && "banner-of-desert-wind" in it.def.gear && within(it, m, AuraRadius.SANDSTORM) }
+/** Rapt in Pleasure (Horn of Luxuria, Lust p.27): only a Down model that is not ARTIFICIAL needs the roll to stand up. */
+internal fun hornAffects(m: ModelState) = m.status == Status.DOWN && "ARTIFICIAL" !in m.def.keywords
+/** [hornAffects], and [m] is within 4" of an enemy with the Horn. */
+internal fun GameState.hornHolds(m: ModelState) =
+    hornAffects(m) && enemiesOf(m).any { "horn-of-luxuria" in it.def.gear && it.onTable && it.alive && within(it, m, AuraRadius.HORN) }
 /** Rapt in Pleasure (Horn of Luxuria, Lust p.27): a Down non-ARTIFICIAL model within 4" of the Horn must pass a Success Roll to stand up. */
 private fun GameState.raptInPleasure(m: ModelState, rng: Rng): Boolean {
     val dice = testDice(m, 0, false, "RAPT IN PLEASURE")
@@ -715,7 +723,7 @@ private val EXTRA_DEEDS = ScenarioBrief.warbandDeedVp
 internal fun GameState.deed(side: Int, name: String) {
     if ((name !in scenario.deedVp && !(name in EXTRA_DEEDS && scenario.deedVp.isNotEmpty())) || name in deeds[side]) return
     deeds[side][name] = turn
-    note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.glorious_deed_for_side", "v" to ('A' + side), "name" to name))
+    note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.glorious_deed_for_side", "v" to ('A' + side), "name" to Names.shown(name)))
 }
 
 /**
