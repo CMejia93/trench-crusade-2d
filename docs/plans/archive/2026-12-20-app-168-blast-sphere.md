@@ -31,3 +31,22 @@ Frame rate with a translucent mesh, so a phone-only test (07, as `APP-168`): "Ai
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| code thread, PC (Opus) | 2026-12-21T23:28:09-05:00 | 2026-12-22T00:03:51-05:00 | 36m | 2de29343, b9d976b3 | stale check: small drift; done |
+
+Started 2026-12-21T23:28:09-05:00 · Resolved 2026-12-22T00:03:51-05:00 · Elapsed 36m · Active 36m
+
+## Outcome (2026-12-22)
+**Intent.** Show an area attack as a 3D sphere that terrain blocks, and mark each model it would hit while the preview shows.
+
+**Applied solution** ([PR 161](https://github.com/CMejia93/trench-crusade-2d/pull/161)). Who is hit does not change (`blastHits`, Rulebook p.24).
+- Engine: `BlastShape` (how far each of 48 x 24 directions reaches before terrain stops it, `Sight.stop`), `GameState.blastAt` (where the ball is), `AreaView.blast`; a blast's `cells` are round (within r + 0.5", height included). Tests: `BlastShapeTest`.
+- 3D: `TableRenderer.setBlast`, a see-through mesh in the active side's colour with the highlights' material, brighter where terrain cuts it, hidden by terrain in front.
+- 2D: the round tint with the edge of its cells drawn; the ground of a scattered miss is round too.
+- Marks: `blastBadge` (a drawn burst, so no font is needed) over each model with its Down-or-worse chance, ringed on the target, in 3D, 2D and the Eye view. Test: `BlastMarksTest`.
+- Looked at on the PC's Android emulator (3D at a point and at a model, 2D, Eye view) with a temporary screen that was not committed.
+
+**Differs from the plan.** The preview carries `BlastAt` (five numbers) instead of the shape, and the 3D table works the shape out: about 1,100 rays per target would have made every prompt large on the web worker's wire. The grid is 48 x 24, not 24 x 12, for a cleaner cut. For a model target the radius is measured from its base but terrain is looked for from the middle of its body, as `sees` does. In 3D the mark goes right of a cover or Down badge, since the left is the cover badge's place. The fill is 8% on each side, not 25%: it read as solid on the dark ground.
+
+**Left out.** Nothing.
+
+**Phone test.** APP-168 in 07.
