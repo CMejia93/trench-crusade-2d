@@ -13,7 +13,7 @@
 
 Add findings once, at the end of a task, with the other docs (05-code-conventions.md, "Writing the docs"), and re-read this file first. If a finding is already listed, add to that line instead of making a new one. Remove a finding only when it moves to 03, or when Christian or the planner drops it (say why in the commit message).
 
-Next free: APP-192, BUILDER-27, SIM-50, RULES-20, MOVE-20, SCENARIOS-16, BUILD-29, TEST-16, DOCS-14.
+Next free: APP-193, BUILDER-27, SIM-50, RULES-20, MOVE-20, SCENARIOS-16, BUILD-29, TEST-16, DOCS-14.
 
 ## Findings
 - **APP-175** [CODE] (APP-118, web page): the console now and then shows `IllegalStateException: Node 5 not found` when a screen changes. It comes from Compose for web's own accessibility copy of the page (`syncNodeElement` in ui-wasm-js 1.10.3); nothing visibly breaks. Look again after a Compose update.
@@ -24,3 +24,4 @@ Next free: APP-192, BUILDER-27, SIM-50, RULES-20, MOVE-20, SCENARIOS-16, BUILD-2
 - **APP-181** [CODE] (BUILD-24, `Calculator.kt`): the odds calculator lists as attackers only the models with a weapon in their profile, so most Trench Pilgrims, Procession, Heretic Legions, Naval Raiders and some Black Grail models, which buy every weapon, can only be targets. Offering such a model the weapons its armoury sells would cover them.
 - **DOCS-13** [TEAM] (BUILD-24): `calculator.html` and `tools/build_calculator.py` are deleted. Proposed: in 01 ("Read in pieces") drop the two sentences about `calculator.html`'s long line; in 01 ("Data") drop "A data edit commits the calculator pages regenerated in the same commit ... CI fails when they are stale (BUILD-11)"; in 05 ("Committing and pushing") drop the last line, about `calculator.html`; in 00 (reading list) drop its mention.
 - **SIM-49** [CODE] [QUICK] [Sonnet] (MOVE-17 P7, AI games): an Altar of Torment set up without a player asked can cover a model already deployed, which then stands on Impassable ground from Turn 1 (12 of 864 games, a Sorcerer at 3,24 with the Altar at 4,24). `altarAnchors` (GameFactions.kt) checks the terrain but not the models. Fix: move the filter `batteryAnchors` (GameBattery.kt) already has, `Geometry.baseToCell(m.at, rad(m), c) <= 0.0` against every model on the table, into `altarAnchors`; `batteryAnchors` then returns it as it is. Test: with a model in the middle of the zone, no anchor's four cells touch its base.
+- **APP-192** [CODE] (APP-183, `checkMines` in GameMovement.kt): when a model halts to defuse a mine in the middle of a move, the question and the Risky DEFUSE MINE roll come before the walk to the mine is shown, as climbs did before APP-183. Likely fix: `checkMines` takes the `Walk` and calls `walk.part()` before it asks, with a case in `DefuseMineTest`.

@@ -30,3 +30,20 @@ Commit: `APP: APP-183 climb, jump and wire rolls where the model reaches them (R
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-22T10:33:00-05:00 | 2026-12-22T11:24:00-05:00 | 51m | PR 179 | done; stale check: no drift |
+
+Started 2026-12-22T10:33:00-05:00 · Resolved 2026-12-22T11:24:00-05:00 · Elapsed 51m · Active 51m
+
+## Outcome (2026-12-22)
+**Intent.** The dice of a climb, a jump or Dangerous terrain roll when the model reaches them, not before it sets off.
+
+**Applied solution.** `Walk` (GameMovement.kt) sends the way walked so far as its own `Motion.Travel` (`part = true`) just before a Risky Climb, Jump or Wire roll; `walk` and `walkPath` (so Moves, Dashes, Retreats and the AI's moves) use it, and `forcedPath` does the same. After a part one more motion always comes, even with no way left, so the screen and the log know the move is over; a stopped model that must step back does so in a motion marked `back`. `onMotion` writes one history entry for all the parts, with all their inches and rolls. A roll with nothing left to walk (a failed climb, a failed wire roll) lands on its own, as a failed Dash's does; an Injury Roll after it rolls over the model standing still. `GameScreen` waits out a part in full.
+**Tests.** `DiceTimelineTest` (climb, failed climb, jump, wire, Dash with a climb, a step back, no roll), `GhostScreenTest` (a path through a ghost up a wall), `ForcedMovesTest`, `BlowBackTest`. CI on PR 179: the quick suite, the app tests and the APK build pass; on the PC `FullGameStressTest`, `HumanMoveStressTest` and `SkirmisherPromptTest` pass.
+
+**Differences from the plan.**
+- `Travel` also gets `back`, so the inches of a step back are taken off the entry's.
+- `PROTOCOL` is 5: a motion changed shape. A match saved by an older build does not resume.
+- Charges are unchanged: `walkCharge` takes no climb, jump or wire roll, and a Diving Charge already rolls after the move.
+
+**Left out.** APP-192 (finding): the Defuse Mine roll in the middle of a move still plays before the walk.
+**Phone test.** Smoke step 5 gains a line.
