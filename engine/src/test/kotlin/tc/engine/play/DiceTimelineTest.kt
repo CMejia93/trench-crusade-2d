@@ -11,6 +11,8 @@ import tc.engine.sim.Scenario
 import tc.engine.sim.Status
 import tc.engine.sim.StrikeFx
 import tc.engine.sim.Warband
+import tc.engine.sim.beginActivation
+import tc.engine.sim.startTurn
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
