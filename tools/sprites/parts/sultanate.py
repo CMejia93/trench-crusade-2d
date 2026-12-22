@@ -48,11 +48,14 @@ def lerp(a, b, t):
 
 class Janissary:
     """tall red cap and feather, brass war mask, steel and mail, red split coat, leopard skin cloak"""
+    bare = False                     # True: without the feather, to measure the body
     build = dict(sh_n=-11, sh_f=10, thigh=22, shin=21.5, height=48)
 
     # ---------- behind ----------
     def back(self, p, J, pose):
         lean = J["a_chest"]
+        if lean > 60:                                                  # fallen on his face: the cloak lies on his back (front)
+            return
         k = min(1.0, max(0.0, (lean - 35) / 30))
         a = math.radians(lean)
         dx, dy = (1 - k) * (-0.12 - max(0, lean) * 0.012 - 0.004 * pose["fn"][0]) - k * math.sin(a), -(1 - k) - k * math.cos(a)
@@ -62,7 +65,7 @@ class Janissary:
         n, f = chest.world((-10, -3)), chest.world((9, -3))
         def hang(o, down, side):                                      # a point of the cloth, never under the ground
             x, h = o[0] + dx * down - dy * side, o[1] + dy * down + dx * side
-            return x, max(2.0, h)
+            return x, max(3.0, h)
         long = 50 if k < 0.5 else 44
         s = w.fill([n, hang(n, 16, -4), hang(n, 34, -7), hang(n, long - 1, -9), hang(n, long + 2, -2), hang(n, long - 2, 5), hang(n, long + 1, 12), hang(n, long - 3, 19), hang(f, 34, 3), hang(f, 14, 2), f], LINING, shade=3, light=0)
         for t in (3, 10, 16):
@@ -104,7 +107,7 @@ class Janissary:
 
         def on(t, side):
             x, h = hip[0] + ux * n * t - uy * side, hip[1] + uy * n * t + ux * side
-            return x, max(1.5, h - (fall if side < 0 else 0))
+            return x, max(3.0, h - (fall if side < 0 else 0))
         w, pel = Pen(p, far=far), Pen(p, J["pelvis"], -J["a_torso"])
         x0, x1 = (-9, 1.5) if s == "n" else (0.5, 9)
         top = [pel.world((x0, 3)), pel.world((x1, 3))]
@@ -133,6 +136,10 @@ class Janissary:
         ch.stroke([(2.8, 15), (3.8, 10.5), (3.2, 6.4)], PLATE.shade, 1.2, on=c)
         ch.area([(-7.5, 11.6), (-4.4, 13), (-4.6, 9.4), (-7.6, 7.8)], PLATE.spec, on=c)
         ch.stroke([(-9, 7.4), (0, 6.4), (9.6, 7.8)], BRASS.base, 1.2, on=c)
+        if pose["torso"] == "bent":                                    # folded forward: the plates close up over the belly
+            ch.area([(1, 6.4), (9.6, 7), (9.4, 0), (4, -2), (2.4, 2)], PLATE.shade, on=c)
+            for y in (0.4, 2.6, 4.8):
+                ch.stroke([(1.6, y + 0.8), (9.6, y + 0.2)], PLATE.line, 1.05, on=c)
         # bandolier, from the far shoulder to the near hip
         b = ch.fill([(5, 14.6, 1), (8.4, 12.6, 1), (-5, -2, 1), (-9, -2, 1)], BELT, shade=0.9, light=0.8)
         for t in (0.24, 0.42, 0.6, 0.78):
@@ -156,6 +163,12 @@ class Janissary:
 
     def front(self, p, J, pose):
         self.pelt(p, J)
+        if J["a_chest"] > 60:
+            pen = Pen(p, J["waist"], -J["a_chest"])
+            s = pen.fill([(-7, 15), (-11.5, 6), (-11, -10), (-9.6, -22), (-7, -34, 1), (-2, -31), (2, -35, 1), (3.4, -26), (1.4, -18), (4.6, -9), (3, 0), (5.4, 8), (0, 15)], FUR, shade=3, light=1.6)
+            pen.stroke([(-5, 10), (-3, 0), (-5, -12), (-3, -24)], FUR.shade, 1.3, on=s)
+            spots(pen, s, [(-8, 9, 1.2), (-3, 8, 1.1), (1.6, 9, 1.2), (-8.6, 1.5, 1.1), (0.6, 3, 1.1), (-7.4, -5, 1.2), (0.8, -4, 1.2), (-1.6, -9, 1), (-8, -12, 1.1), (1, -13, 1.1),
+                           (-6, -18, 1.1), (-0.8, -20, 1.2), (-5.4, -26, 1.1), (0.8, -27, 1.1)])
 
     def pelt(self, p, J):
         """the leopard skin over the far shoulder, held by a clasp"""
@@ -168,7 +181,7 @@ class Janissary:
     # ---------- head ----------
     def head(self, p, J, pose):
         pen = Pen(p, J["head"], -J["a_head"])
-        d = Pen(p, J["head"], -J["a_head"] * 0.6)
+        d = Pen(p, J["head"], -J["a_head"] * (0.6 + 0.4 * min(1, max(0, (J["a_head"] - 25) / 25))))
         s = d.fill([(-4, 21), (-8, 18), (-10.4, 8), (-11, -3), (-12.4, -13, 1), (-7.6, -12), (-4, -14, 1), (-3, -4), (-2, 10)], RED, shade=0, light=1.4)       # the cap falls behind
         for x in (-8, -5.4):
             d.stroke([(x + 1.6, 14), (x, 2), (x - 0.6, -12)], RED.shade, 1.6, on=s)
@@ -177,19 +190,22 @@ class Janissary:
         pen.area([(-2.4, 21), (-1, 14), (-2.4, 8), (-0.6, 8), (0.8, 14), (0, 21)], RED.shade, on=cap)
         pen.stroke([(-6.6, 18.6), (0, 20.2), (7, 18)], RED.shade, 1.2, on=cap)
         # feather
-        f = pen.fill([(3.3, 11, 1), (0.9, 15), (1.4, 18.6), (-0.4, 19.6, 1), (0.6, 23), (-1.2, 25.4, 1), (0.2, 28.6), (-0.6, 32), (1.8, 35.4), (3.6, 34.6), (5.6, 31), (5.8, 28), (7.8, 25.4, 1), (6.6, 22.6), (8, 19.4, 1), (6.6, 17.4), (6.6, 14.6), (4.7, 11, 1)], PLUME, shade=1.4, light=1.1)
-        for y in (17, 21, 25, 29):
+        f = None if self.bare else pen.fill([(3.3, 11, 1), (0.9, 15), (1.4, 18.6), (-0.4, 19.6, 1), (0.6, 23), (-1.2, 25.4, 1), (0.2, 28.6), (-0.6, 32), (1.8, 35.4), (3.6, 34.6), (5.6, 31), (5.8, 28), (7.8, 25.4, 1), (6.6, 22.6), (8, 19.4, 1), (6.6, 17.4), (6.6, 14.6), (4.7, 11, 1)], PLUME, shade=1.4, light=1.1)
+        for y in () if self.bare else (17, 21, 25, 29):
             pen.stroke([(3.9 - (y - 17) * 0.06, y), (0.4 - (y - 17) * 0.05, y + 2)], PLUME.shade, 1.0, on=f)
-        pen.stroke([(4, 11), (4, 20), (3, 27), (1.6, 34)], (92, 88, 92), 1.1, on=f)
-        # face
+        if f:
+            pen.stroke([(4, 11), (4, 20), (3, 27), (1.6, 34)], (92, 88, 92), 1.1, on=f)
+        # face: bowed, its features sit lower and the band covers the brow; thrown back, higher
+        v = {"level": 0.0, "bowed": -1.1, "back": 1.0}[pose["skull"]]
+        up = lambda q: [(x, y + v) for x, y in q]
         m = pen.fill([(-4.4, 3, 1), (7.8, 3, 1), (8, -1.6), (7.2, -5.6), (4.6, -8.6), (1, -8.2), (-2.6, -5.4), (-4.2, -1)], BRASS, shade=1.9, light=1.2)
-        pen.stroke([(-0.8, 0.9), (2, 1.5), (3.6, 0.6)], BRASS.shade, 1.1, on=m)
-        pen.stroke([(-0.2, -0.6), (2.6, -0.8)], DARK, 1.5, on=m)
-        pen.stroke([(6, -0.8), (7.8, -0.7)], DARK, 1.5, on=m)
-        pen.stroke([(4.5, 1.4), (4.7, -2.6)], BRASS.spec, 1.2, on=m)
-        pen.stroke([(5.6, -1.6), (5.6, -2.9)], BRASS.shade, 1, on=m)
-        pen.stroke([(-0.8, -5.2), (2, -3.8), (4.8, -3.9), (7.2, -5)], BRASS.line, 1.35, on=m)
-        pen.stroke([(3.4, -6.1), (6, -6.1)], DARK, 1.05, on=m)
+        pen.stroke(up([(-0.8, 0.9), (2, 1.5), (3.6, 0.6)]), BRASS.shade, 1.1, on=m)
+        pen.stroke(up([(-0.2, -0.6), (2.6, -0.8)]), DARK, 1.5, on=m)
+        pen.stroke(up([(6, -0.8), (7.8, -0.7)]), DARK, 1.5, on=m)
+        pen.stroke(up([(4.5, 1.4), (4.7, -2.6)]), BRASS.spec, 1.2, on=m)
+        pen.stroke(up([(5.6, -1.6), (5.6, -2.9)]), BRASS.shade, 1, on=m)
+        pen.stroke(up([(-0.8, -5.2), (2, -3.8), (4.8, -3.9), (7.2, -5)]), BRASS.line, 1.35, on=m)
+        pen.stroke(up([(3.4, -6.1), (6, -6.1)]), DARK, 1.05, on=m)
         # brow band with its stones
         b = pen.fill([(-7.2, 1.6, 1), (0, 0.9), (8.2, 1.7, 1), (8.4, 6.2, 1), (6.4, 6.4), (4.2, 9.6, 1), (1.8, 6.4), (-7.4, 6.4, 1)], BRASS, shade=1.1, light=1.1)
         for x in (-5, -2.2, 0.7, 6.9):

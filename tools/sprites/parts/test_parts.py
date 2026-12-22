@@ -4,6 +4,7 @@ import numpy as np
 from PIL import Image
 import assemble as A
 import convert as C
+import design as D
 import paint
 import poses as S
 import sultanate as U
@@ -164,13 +165,15 @@ class Skeleton(unittest.TestCase):
 
 class Drawing(unittest.TestCase):
     def test_nothing_leaves_the_canvas(self):
-        man = A.Mannequin()
-        for name, row in S.BIPED.items():
-            for w in weapons_of(name):
-                for i, pose in enumerate(row()):
-                    a = A.draw(man, pose, w)[0][..., 3] > 0
-                    edge = a[0].any() or a[-1].any() or a[:, 0].any() or a[:, -1].any()
-                    self.assertFalse(edge, f"{name} {i} {w['name']}")
+        for fig in [A.Mannequin()] + [make() for make in U.UNITS.values()]:
+            ox = D.offsets(fig)[0] * paint.U if fig.build else 0
+            for name, row in S.BIPED.items():
+                for w in weapons_of(name):
+                    for i, pose in enumerate(row()):
+                        a = A.draw(fig, pose, w, fig.build)[0][..., 3] > 0
+                        a = a[:, max(0, -ox):paint.BIG - max(0, ox)]       # what the design's offset pushes out of the frame is cut
+                        edge = a[0].any() or a[-1].any() or a[:, 0].any() or a[:, -1].any()
+                        self.assertFalse(edge, f"{name} {i} {w['name']}")
 
     def test_the_same_input_gives_the_same_bytes(self):
         man, pose, w = A.Mannequin(), S.fight2h()[3], W.WEAPONS["great-sword-axe"]

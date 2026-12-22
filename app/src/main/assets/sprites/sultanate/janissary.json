@@ -1,13 +1,13 @@
 {
  "model": "janissary",
  "image": "janissary.png",
- "frameWidth": 96,
- "frameHeight": 96,
+ "frameWidth": 160,
+ "frameHeight": 160,
  "view": "three-quarter",
  "facing": "right",
  "anchor": {
-  "x": 45,
-  "y": 86
+  "x": 80,
+  "y": 158
  },
  "animations": {
   "idle": {
@@ -40,24 +40,24 @@
   },
   "down": {
    "row": 4,
-   "frames": 9,
-   "fps": 10,
+   "frames": 6,
+   "fps": 7,
    "loop": false,
    "events": {}
   },
   "death": {
    "row": 5,
-   "frames": 13,
-   "fps": 10,
+   "frames": 8,
+   "fps": 6,
    "loop": false,
    "events": {
-    "gone": 12
+    "gone": 7
    }
   },
   "shoot_heavy:siege-jezzail": {
    "row": 6,
-   "frames": 9,
-   "fps": 12,
+   "frames": 8,
+   "fps": 11,
    "loop": false,
    "events": {
     "fire": 2
@@ -146,26 +146,26 @@
   },
   "shoot_long:sniper-rifle": {
    "row": 16,
-   "frames": 10,
-   "fps": 10,
+   "frames": 8,
+   "fps": 8,
    "loop": false,
    "events": {
-    "fire": 4
+    "fire": 3
    }
   },
   "shoot_long:shotgun": {
    "row": 17,
-   "frames": 10,
-   "fps": 10,
+   "frames": 8,
+   "fps": 8,
    "loop": false,
    "events": {
-    "fire": 4
+    "fire": 3
    }
   },
   "shoot_heavy:machine-gun": {
    "row": 18,
-   "frames": 9,
-   "fps": 12,
+   "frames": 8,
+   "fps": 11,
    "loop": false,
    "events": {
     "fire": 2
@@ -173,8 +173,8 @@
   },
   "shoot_heavy:flamethrower": {
    "row": 19,
-   "frames": 9,
-   "fps": 12,
+   "frames": 8,
+   "fps": 11,
    "loop": false,
    "events": {
     "fire": 2
@@ -182,11 +182,11 @@
   },
   "shoot_long:rocket-propelled-grenade": {
    "row": 20,
-   "frames": 10,
-   "fps": 10,
+   "frames": 8,
+   "fps": 8,
    "loop": false,
    "events": {
-    "fire": 4
+    "fire": 3
    }
   },
   "throw:frag-grenade": {
@@ -209,20 +209,20 @@
   },
   "shoot_long:jezzail": {
    "row": 23,
-   "frames": 10,
-   "fps": 10,
+   "frames": 8,
+   "fps": 8,
    "loop": false,
    "events": {
-    "fire": 4
+    "fire": 3
    }
   },
   "shoot_long:musket": {
    "row": 24,
-   "frames": 10,
-   "fps": 10,
+   "frames": 8,
+   "fps": 8,
    "loop": false,
    "events": {
-    "fire": 4
+    "fire": 3
    }
   }
  },
@@ -291,5 +291,6 @@
   "ranged": "siege-jezzail"
  },
  "name": "Janissary",
- "variantOf": null
+ "variantOf": null,
+ "figurePx": 106
 }

@@ -91,9 +91,10 @@ def maul(p):
     p.dot((-13, 0), 1.7, IRON, line=True)
 
 
-@weapon("polearm", 50, "fight2h", off=-12)
+@weapon("polearm", 46, "fight2h", off=-12)
 def polearm(p):
     """a halberd: spear point, axe blade and hook"""
+    p = p.move((-4, 0))
     shaft(p, -24, 38, 1.15)
     b = p.fill([(33, -1.5, 1), (30.5, -9, 1), (36, -10.4), (41.5, -8.2, 1), (39.5, -1.5, 1)], STEEL, shade=0, light=0)
     p.area([(30.5, -9, 1), (36, -10.4), (41.5, -8.2, 1), (40.6, -6.6, 1), (36, -8.4), (31.4, -7.2, 1)], STEEL.spec, on=b)
@@ -245,22 +246,27 @@ def flamethrower(p):
     p.stroke([(25.5, -3), (28.6, -2.6)], FIRE[1], 1.3)
 
 
-@weapon("rocket-propelled-grenade", 36, "shoot_long", off=13, flash=flash(37, 1, 1.2))
-def rocket(p):
+def tube(p):
+    """the launcher once its rocket has flown"""
     barrel(p, -17, 25, 1, 1.9, GREEN)
     p.fill([(-21, 4.4, 1), (-16, 3, 1), (-16, -1, 1), (-21, -2.4, 1)], IRON, shade=1.3, light=0.9)
     p.fill(box(-9, -1.4, -1, 3.4), WOOD, shade=1.1, light=0.8)
     p.stroke([(0, -1), (-1, -4.4)], WOOD.base, 2)
     p.stroke([(13, -1), (12.4, -4)], WOOD.base, 1.8)
+    p.fill(box(5, 2.8, 8, 6), IRON, shade=0.8, light=0.6)
+
+
+@weapon("rocket-propelled-grenade", 36, "shoot_long", off=13, empty=tube, flash=flash(26, 1, 1.4))
+def rocket(p):
+    tube(p)
     p.fill([(24, 2, 1), (27, 4.8), (31, 4.4), (36.5, 1, 1), (31, -2.4), (27, -2.8), (24, 0, 1)], Mat((150, 62, 44)), shade=1.5, light=1)
     p.stroke([(27.4, -2.4), (27.4, 4.4)], BRASS.base, 1.2)
-    p.fill(box(5, 2.8, 8, 6), IRON, shade=0.8, light=0.6)
 
 
 # ---------- grenades (held in the fist) ----------
 @weapon("frag-grenade", 5, "throw")
 def frag(p):
-    q = p.move((2.4, 0))
+    q = p.move((4.6, 1.2))
     b = q.fill([(-3, 0), (0, 3.6), (4, 2.8), (5, 0), (4, -2.8), (0, -3.6)], GREEN, shade=1.4, light=1)
     q.stroke([(0.8, -4), (0.8, 4)], GREEN.shade, 1, on=b)
     q.stroke([(-4, 0), (6, 0)], GREEN.shade, 1, on=b)
@@ -269,7 +275,7 @@ def frag(p):
 
 @weapon("gas-grenade", 7, "throw")
 def gas(p):
-    q = p.move((1, 0))
+    q = p.move((3.4, 0.8))
     b = q.fill(box(-3.4, -2.6, 6, 2.6), BRASS, shade=1.3, light=0.9)
     q.stroke([(1.4, -3), (1.4, 3)], (74, 122, 60), 2.4, on=b)
     q.fill(box(6, -1.4, 8.4, 1.4), IRON, shade=0.7, light=0.5)

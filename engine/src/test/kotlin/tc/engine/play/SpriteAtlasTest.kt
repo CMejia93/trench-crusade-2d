@@ -57,9 +57,9 @@ class SpriteAtlasTest {
         }
     }
 
-    /** A crown, candles, wings, a banner or a raised blade stand above the body: those sheets say how tall the body itself is, so the app does not shrink it (APP-146). */
+    /** A crown, candles, a feather, wings, a banner or a raised blade stand above the body: those sheets say how tall the body itself is, so the app does not shrink it (APP-146). */
     @Test fun `a sheet that states its body height keeps it inside the frame`() {
-        assertEquals(setOf("desecrated-saint", "hell-knight-a", "hell-knight-b", "hell-knight-c", "pit-locust", "praetor", "scripture-guardian"), atlases.filterValues { it.figurePx > 0 }.keys)
+        assertEquals(setOf("desecrated-saint", "hell-knight-a", "hell-knight-b", "hell-knight-c", "janissary", "pit-locust", "praetor", "scripture-guardian"), atlases.filterValues { it.figurePx > 0 }.keys)
         for ((name, a) in atlases) if (a.figurePx > 0) assertTrue(a.figurePx in a.frameHeight / 3..a.anchor.y, "$name: a ${a.figurePx} px body above an anchor at ${a.anchor.y}")
     }
 

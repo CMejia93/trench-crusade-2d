@@ -7,7 +7,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 import convert as C
 import poses as S
-from paint import Mat, Painter, Pen, bone
+from paint import Mat, Painter, Pen, bone, grounded
 
 
 # ---------- effects ----------
@@ -36,8 +36,8 @@ def draw(figure, pose, weapon, build=None, appendages=None):
 
     def arm():
         if held:
-            weapon["draw"](item)
-            if "muzzle" in pose["fx"] and "flash" in weapon:
+            (weapon["empty"] if pose.get("spent") and "empty" in weapon else weapon["draw"])(item)
+            if "flash" in weapon and ("muzzle" in pose["fx"] or "burst" in pose["fx"] and not weapon.get("single")):
                 weapon["flash"](item)
     figure.back(p, J, pose)
     if held and (pose["drop"] or pose["back"]):
@@ -61,7 +61,7 @@ def draw(figure, pose, weapon, build=None, appendages=None):
     if front and pose["over"]:
         arm()
     figure.hand(p, J, pose, "n")
-    return p.px, J
+    return grounded(p.px), J
 
 
 # ---------- the mannequin ----------
@@ -71,6 +71,7 @@ FARW, FARJ = WOOD.far(), JOINT.far()
 
 class Mannequin:
     """a plain wooden figure: every bone and joint of the skeleton, and nothing else"""
+    build = None
 
     def limb(self, p, J, names, r0, r1, far):
         for a, b, w0, w1 in ((names[0], names[1], r0, r0 * 0.8), (names[1], names[2], r0 * 0.85, r1)):

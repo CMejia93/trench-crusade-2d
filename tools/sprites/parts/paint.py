@@ -8,6 +8,7 @@ import convert as C
 
 BIG = 1280
 U = BIG // C.N                 # canvas pixels in one final pixel
+UNDER = 8 * U                  # room below the picture, for a knee or a hem that dips under the ground (`grounded` lifts it)
 AX, AY = 80, 158               # the ground point between the feet, in final pixels
 LIGHT = (-0.62, -0.78)         # where the light comes from, on the canvas
 
@@ -61,7 +62,7 @@ class Shape:
 
 class Painter:
     def __init__(self):
-        self.px = np.zeros((BIG, BIG, 4), np.uint8)
+        self.px = np.zeros((BIG + UNDER, BIG, 4), np.uint8)
 
     def _mask(self, polys, lines=(), width=0, pad=24):
         pts = [p for q in list(polys) + list(lines) for p in q]
@@ -83,7 +84,7 @@ class Painter:
     def put(self, box, mask, colour):
         x, y = box
         h, w = mask.shape
-        a, b, c, d = max(0, y), min(BIG, y + h), max(0, x), min(BIG, x + w)
+        a, b, c, d = max(0, y), min(BIG + UNDER, y + h), max(0, x), min(BIG, x + w)
         if a < b and c < d:
             self.px[a:b, c:d][mask[a - y:b - y, c - x:d - x]] = tuple(colour) + (255,)
 
@@ -92,10 +93,17 @@ class Painter:
         x, y = box
         h, w = shape
         out = np.zeros(shape, bool)
-        a, b, c, d = max(0, y), min(BIG, y + h), max(0, x), min(BIG, x + w)
+        a, b, c, d = max(0, y), min(BIG + UNDER, y + h), max(0, x), min(BIG, x + w)
         if a < b and c < d:
             out[a - y:b - y, c - x:d - x] = self.px[a:b, c:d, 3] > 0
         return out
+
+
+def grounded(px):
+    """the 1280 px picture: a figure that kneels or lies a little under the ground line is lifted by whole final pixels until it rests on it"""
+    ys = np.nonzero(px[..., 3].any(1))[0]
+    n = max(0, -(-(int(ys[-1]) + 1 - (BIG - U)) // U)) * U if len(ys) else 0
+    return px[n:n + BIG]
 
 
 def shift(m, dx, dy):

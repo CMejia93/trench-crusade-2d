@@ -10,7 +10,7 @@ A row is a list of poses (dicts over REST):
   hn, hf           (x, h) near and far hand from the base of the neck; hf "grip" holds the weapon at its second grip
   wa               the weapon's angle, 0 right, 90 up; plant=x stands its tip on the ground at x (hn follows); drop=(x, h, angle) lies on its own; el_n, el_f, kn_n, kn_f: which way a joint bends
   hand_n, hand_f   grip, open or fist; torso upright or bent; skull level, bowed or back (which drawn part is used)
-  fx               ("arc", from) a blade's trail from that angle; "muzzle"; hide=1 the weapon has left the hand
+  fx               ("arc", from) a blade's trail from that angle; "muzzle", then "burst" for the next shots of a gun that fires many; hide=1 the weapon has left the hand; spent=1 the shot is gone (a rocket)
   back, over       the weapon passes behind the body; over the near arm (under the hand)
 """
 import math
@@ -79,7 +79,7 @@ def skeleton(p, build=None, appendages=None, weapon=None):
     J["waist"] = up(J["pelvis"], lean, b["spine"] * 0.42)
     la = lean + p["bend"]
     J["neck"] = up(J["waist"], la, b["spine"] * 0.58)
-    J["head"] = up(J["neck"], la * 0.4 + p["head"], b["neck"])
+    J["head"] = up(J["neck"], min(88, la * 0.4 + p["head"]), b["neck"])
     J["a_torso"], J["a_chest"], J["a_head"] = lean, la, p["head"]
     tw = p["twist"]
     J["n_sh"] = at(J["neck"], la, b["sh_n"] + 6 * tw, -4.5)
@@ -188,7 +188,7 @@ KNEEL = dict(over=0, pel=(-3, 22), fn=(-23, 0, -52), ff=(12, 0, 0))
 
 def down():
     a = P(pel=(-2, 41), lean=-8, bend=-6, head=-12, hn=(-19, -14), wa=108, hf=(18, -8), skull="back")
-    b = P(pel=(-2, 34), over=0, lean=8, bend=8, head=8, hn=(-8, -18), wa=60, hf=(14, -16), skull="bowed", fn=(-14, 0, -14), ff=(11, 0, 0))
+    b = P(pel=(-2, 34), over=0, lean=8, bend=8, head=8, hn=(-2, -21), wa=14, hf=(14, -16), skull="bowed", fn=(-14, 0, -14), ff=(11, 0, 0))
     c = P(**KNEEL, lean=16, bend=12, head=14, plant=43, wa=-46, hf=(14, -21), skull="bowed", torso="bent")
     d = P(c, pel=(-3, 21.5), lean=22, bend=18, head=24, plant=44, wa=-41, hf=(12, -23))
     e = P(d, lean=24, bend=20, head=28)
@@ -201,9 +201,9 @@ def death():
     b = P(pel=(-8, 36), lean=-4, bend=-4, head=-10, hn=(-18, -16), hf=(17, -16), skull="back", fn=(-18, 0, 0), ff=(6, 0, 0), hand_n="open", drop=(8, 24, 24))
     k = P(pel=(-12, 22), lean=6, bend=10, head=20, hn=(-12, -27), hf=(13, -26), skull="bowed", fn=(-33, 0, -58), ff=(-26, 0, -58), hand_n="open", drop=(17, 5, 0))
     t = P(k, pel=(-14, 24), lean=38, bend=14, head=26, hn=(2, -27), hf=(16, -25), torso="bent")
-    f = P(t, pel=(-13, 16.5), lean=66, bend=8, head=34, hn=(6, -21), hf=(24, -17), fn=(-50, 0, -66), ff=(-46, 0, -66))
-    g = P(t, pel=(-12, 10), lean=84, bend=2, head=48, hn=(-24, -3), hf=(31, -4), fn=(-52, 1, -160), ff=(-46, 0, -165), kn_f=-1, torso="upright")
-    h = P(g, pel=(-12, 10), lean=85, head=50, hn=(-25, -3), hf=(31, -5))
+    f = P(t, pel=(-13, 16.5), lean=66, bend=8, head=58, hn=(6, -21), hf=(24, -17), fn=(-50, 0, -66), ff=(-46, 0, -66))
+    g = P(t, pel=(-12, 10), lean=84, bend=2, head=80, hn=(-24, -3), hf=(31, -4), fn=(-52, 1, -160), ff=(-46, 0, -165), kn_f=-1, torso="upright")
+    h = P(g, pel=(-12, 10), lean=85, head=84, hn=(-25, -3), hf=(31, -5))
     return [a, b, k, t, f, g, h, h]
 
 
@@ -212,7 +212,7 @@ STEP = dict(pel=(-7, 37), fn=(-26, 0, -8), ff=(13, 0, 0))
 
 
 def fight():
-    r = P(**GUARD, lean=4, hn=(-15, -20), wa=72, hf=(15, -17), hand_f="fist")
+    r = P(dict(REST, **GUARD), over=1, lean=4, hn=(-18, -20), wa=100, hf=(15, -17))
     w = P(r, pel=(-7, 41), lean=-5, bend=-2, head=2, twist=-0.7, hn=(-19, -2), wa=118, hf=(19, -9))
     pk = P(w, lean=-8, hn=(-17, 10), wa=146, hf=(20, -6))
     s = P(r, **STEP, lean=14, bend=8, head=-6, twist=0.9, hn=(20, -1), wa=16, hf=(-2, -19), torso="bent", fx=(("arc", 138),))
@@ -222,7 +222,7 @@ def fight():
 
 
 def fight2h():
-    r = P(**GUARD, lean=4, twist=0.2, hn=(6, -17), wa=74, hf="grip", hand_f="grip")
+    r = P(**GUARD, lean=4, twist=0.2, hn=(9, -19), wa=56, hf="grip", hand_f="grip")
     w = P(r, pel=(-7, 41), lean=-4, bend=-2, head=2, twist=-0.5, hn=(-3, -4), wa=112)
     pk = P(w, pel=(-8, 41), lean=-8, bend=-4, twist=-0.3, hn=(-2, 13), wa=150, back=1)
     s = P(r, **STEP, lean=14, bend=8, head=-6, twist=0.6, hn=(16, -3), wa=18, torso="bent", fx=(("arc", 142),))
@@ -243,8 +243,8 @@ def shoot_long():
     r = P(**GUARD, lean=3, twist=0.3, hn=(0, -21), wa=52, hf="grip", hand_f="grip")
     u = P(r, twist=0.4, hn=(5, -13), wa=24)
     a = P(r, lean=7, bend=4, head=7, twist=0.5, hn=(8, -5), wa=1, skull="bowed")
-    f = P(a, lean=2, bend=0, pel=(-6, 41), hn=(6, -4), wa=6, fx=("muzzle",))
-    return [r, u, a, f, mix(f, a, 0.5), a, u, r]
+    f = P(a, lean=2, bend=0, pel=(-6, 41), hn=(6, -4), wa=6, fx=("muzzle",), spent=1)
+    return [r, u, a, f, P(mix(f, a, 0.5), spent=1), P(a, spent=1), P(u, spent=1), P(r, spent=1)]
 
 
 def shoot_heavy():
@@ -252,8 +252,8 @@ def shoot_heavy():
     r = P(**GUARD, lean=4, twist=0.3, hn=(0, -23), wa=36, hf="grip", hand_f="grip")
     b = P(r, **g, lean=9, bend=5, head=-2, twist=0.4, hn=(3, -19), wa=2)
     f = P(b, pel=(-8, 37), lean=5, hn=(1, -18), wa=6, fx=("muzzle",))
-    f2 = P(b, pel=(-7, 37), lean=7, hn=(2, -18.5), wa=3, fx=("muzzle",))
-    return [r, b, f, f2, f, f2, b, r]
+    f2 = P(b, pel=(-7, 37), lean=7, hn=(2, -18.5), wa=3, fx=("burst",))
+    return [r, b, f, f2, P(f, fx=("burst",)), f2, b, r]
 
 
 def throw():
