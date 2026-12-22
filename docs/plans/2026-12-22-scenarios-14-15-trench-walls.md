@@ -42,7 +42,28 @@ Commits: `SCENARIOS: SCENARIOS-14 P<n> ...`, `SCENARIOS: SCENARIOS-15 trench dec
 ## Execution log (SCENARIOS-14)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-22T08:45:00-05:00 | 2026-12-22T11:32:00-05:00 | 2h 47m | PR 182 | done; stale check: small drift |
+
+Started 2026-12-22T08:45:00-05:00 · Resolved 2026-12-22T11:32:00-05:00 · Elapsed 2h 47m · Active 2h 47m (about 55 min of it behind another thread's builds on the PC)
 
 ## Execution log (SCENARIOS-15)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+
+## Outcome (2026-12-22, SCENARIOS-14)
+**Intent.** Christian: the trench walls look thin and uneven and the terrain crowds them. Straight walls thick enough to stand and fight on, with sandbag positions, and clear ground round every trench.
+
+**Applied solution** (PR 182).
+- **P1.** `Maps.RIM` and `Maps.PARAPET` are 2: the board is 44" wide, No Man's Land 24", the zones 28" apart. `Board.layoutView` picks the layout's own columns, so map files, the validator and the generator keep 36".
+- **P2.** `Maps.wallThickness`: each section is a plain rectangle, 2", 3" or 4" thick in an order read off the layout's id, each held to the room in front of it (`room` in `Maps.board`); its twin is the same. `TerrainPieces.zoneParapet(len, thick)` puts a 5"-7" sandbag nest on sections of 3" or more. "Straight" was read as: each section is a rectangle, and the thickness changes only from one section to the next, across a gap.
+- **P3.** `MapValidator.trenchCrowders` and the hard check `trench-clear`. Pieces moved on all six hand-made tables; Crossing Saps' bastions are 5" across and its levels now 3" and 5". `MapGenerator` keeps 2" beside the zones and dug trenches and leaves room for one thick section. New seeds: Burnt Convoy 837, Angel's Rest 478, Four Towers 13773 (its quarters are now rings and ruined buildings: with the 2" rule no seed to 20000 has a redoubt there and four towers), Buried Sap 12140, Smoke Hollow 534.
+- **P4.** The views read the ground, so no code changed. Contact sheet of all eleven tables from `TableMeshes`.
+- Walls by section, top to bottom: Gallows Redoubt, Cinder Shelf and Barracks Row 3", 2", 4"; Shattered Abbey 4", 2", 3"; Crossing Saps 2", 2", 3"; **Forward Saps 2" throughout**, because its dug trench runs 2" in front of the wall for the table's whole length.
+
+**Tests.** `ZoneTrenchTest` (thickness, straight faces, twins, map file round trip, the nest's room for 40 mm and 60 mm bases, step up with no Climb, Cover, Elevated Position, `trench-clear` and its exceptions) and `RimTest`, plus the board's columns in eight other classes. New seeds, because the wider table changes where models are set up: `BloodFrenzyPromptTest` 28, 29, 46; `PointTargetSessionTest` from 5; `SpellSheetTest` 17. The golden table was made again.
+
+**Measured.** 144 AI games a table, left/right/draw: Gallows Redoubt 69/68/7, Cinder Shelf 65/70/9, Barracks Row 78/64/2, Shattered Abbey 61/77/6, Forward Saps 53/56/35, Crossing Saps 66/53/25: draws as in MOVE-17's figures. Time per AI action 35.5 ms against 34.8 ms on main (24 games).
+
+**Left out.** In a nest a small model sees little of the ground close in front (SIM-50, finding); the cost of `previewPoint` (APP-192, finding).
+
+**Phone test:** smoke step 3.
