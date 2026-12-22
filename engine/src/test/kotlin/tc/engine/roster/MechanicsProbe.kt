@@ -121,13 +121,14 @@ class MechanicsProbe {
         val games = System.getProperty("tc.templateReport")?.toIntOrNull(); val only = System.getProperty("tc.tradeOnly")
         assumeTrue(games != null && only != null, "run with -PtemplateReport=N -PtradeOnly=ids")
         val every = Templates.all(data); val sb = StringBuilder()
-        for (trial in only!!.substringBefore(':', "0").split('+').map { it.toInt() }) for (id in only.substringAfter(':').split(',')) {
+        val spec = only!!.substringBefore(':', "0"); val seed = spec.substringAfter('@', "11").toLong()
+        for (trial in spec.substringBefore('@').split('+').map { it.toInt() }) for (id in only.substringAfter(':').split(',')) {
             val t = every.first { it.id == id.trim().substringBefore('~') }; val roster = rosterOf(t, id.trim())
             val ref = every.first { it.faction == "New Antioch" && it.variant == null && it.category == t.category && it.style == "horde" }
             val offered = ConcurrentHashMap<String, Int>(); val taken = ConcurrentHashMap<String, Int>(); val acts = ConcurrentHashMap<String, Int>(); val mods = ConcurrentHashMap<String, Int>(); val took = ConcurrentHashMap<String, Int>(); val dashes = ConcurrentHashMap<String, Int>()
             val rs = (0 until games!!).toList().parallelStream().map { i ->
                 val a = Rosters.warband(data, roster, "A"); val b = Rosters.warband(data, ref.roster(), "B"); val me = if (i / 2 % 2 == 1) 1 else 0
-                val rng = SeededRng(11L * 1_000_003L + i); val log = ArrayList<String>()
+                val rng = SeededRng(seed * 1_000_003L + i); val log = ArrayList<String>()
                 val st = Simulator.newGame(data, TestShared.cache, if (me == 1) b else a, if (me == 1) a else b, aOnLeft = i % 2 == 0, rng = rng, log = log)
                 val mine = Spy(HeuristicAi(Personality.BALANCED).also { it.trial = trial }, "own", mods, offered, taken, acts, dashes)
                 val foe = Spy(HeuristicAi(Personality.BALANCED).also { it.trial = trial }, "enemy", mods, ConcurrentHashMap(), ConcurrentHashMap(), ConcurrentHashMap(), dashes)
@@ -139,7 +140,7 @@ class MechanicsProbe {
             rs.filter { it[0] == -1 }.take(3).forEach { File("build/mechanics-${id.trim()}-${it[3]}.txt").writeText(it[4] as String) }
             if ('~' in id) sb.append("kit: ${Rosters.cost(data, roster)} ducats (template ${Rosters.cost(data, t.roster())}), ${Rosters.validate(data, roster).filter { it.severity == Severity.ERROR }.ifEmpty { "legal" }}\n")
             fun f(x: Double) = "%.1f".format(Locale.ROOT, x)
-            sb.append("## trial $trial $id vs ${ref.id}: ${rs.count { it[0] == 1 }}-${rs.count { it[0] == 0 }}-${rs.count { it[0] == -1 }}, lost ${rs.sumOf { it[1] as Int } / rs.size}, taken ${rs.sumOf { it[2] as Int } / rs.size}\n")
+            sb.append("## seed $seed trial $trial $id vs ${ref.id}: ${rs.count { it[0] == 1 }}-${rs.count { it[0] == 0 }}-${rs.count { it[0] == -1 }}, lost ${rs.sumOf { it[1] as Int } / rs.size}, taken ${rs.sumOf { it[2] as Int } / rs.size}\n")
             for ((m, n) in acts.entries.sortedBy { it.key.substringBefore(' ').toInt() }.map { it.key to it.value }) {
                 val ks = offered.keys.filter { it.substringBefore('|') == m }.sortedByDescending { offered[it] }
                 sb.append("$m: ${f(n.toDouble() / games)} Activations a game, took ${f((took[m] ?: 0).toDouble() / games)} ducats; " + ks.joinToString("; ") { "${it.substringAfter('|')} ${f(100.0 * (taken[it] ?: 0) / n)}% (could ${f(100.0 * offered[it]!! / n)}%)" } + "\n")
