@@ -216,6 +216,10 @@ class TableViewTest {
                 }
                 val n = V3(m.normals[t[0] * 3].toDouble(), m.normals[t[0] * 3 + 1].toDouble(), m.normals[t[0] * 3 + 2].toDouble())
                 assertTrue((((ps[1] - ps[0]) cross (ps[2] - ps[0])).unit() dot n) > 0.99, "$why faces away")
+                if (i.kind == TrenchDecor.Kind.SIGN) {      // its arrow points right in the picture: toward the table's middle on the wall
+                    val far = t.maxBy { m.surfaces[it * 3] }; val near = t.minBy { m.surfaces[it * 3] }
+                    assertTrue(((at(m, far) - at(m, near)) dot V3((board.width / 2.0 - i.x) * abs(i.wy), 0.0, (board.height / 2.0 - i.y) * abs(i.wx))) >= 0, "$why points off the table")
+                }
                 for ((a, b) in listOf(0 to 1, 1 to 2)) assertEquals((ps[b] - ps[a]).length,
                     kotlin.math.hypot((m.surfaces[t[b] * 3] - m.surfaces[t[a] * 3]).toDouble(), (m.surfaces[t[b] * 3 + 1] - m.surfaces[t[a] * 3 + 1]).toDouble()) * Surface.TILE_INCHES, 1e-3, why)
             }

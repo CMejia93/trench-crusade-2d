@@ -489,7 +489,7 @@ object TableMeshes {
             if (col == null && oh > 0 && vehicleOf(board, p) == null) { b.tint = grime(p); prop(b, board, p, g, oh); b.tint = null }
         }
         if (decks) for ((p, d) in board.decks) deck(b, board, p, d)
-        for (i in TrenchDecor.of(board)) decor(b, i)
+        for (i in TrenchDecor.of(board)) decor(b, board, i)
         // SCENARIOS-6: each wrecked tank, transport and field gun over its cells
         for (f in board.features) {
             val cells = f.cells.filter { vehicleOf(board, it) != null }
@@ -513,7 +513,7 @@ object TableMeshes {
     }
 
     /** SCENARIOS-15: one thing in a trench: a picture on the wall, leaning on it or flat on the floor, or a box or drum of pictures at most 1/2" high. */
-    private fun decor(b: Builder, i: TrenchDecor.Item) {
+    private fun decor(b: Builder, board: Board, i: TrenchDecor.Item) {
         val k = i.kind; val face = k.face; val top = k.top
         // the corridor side of the wall, seen from the corridor: `s` to the right along it, `o` out from it, `h` over the floor
         val right = V3(-i.wy.toDouble(), 0.0, i.wx.toDouble()); val left = right * -1.0; val out = V3(-i.wx.toDouble(), 0.0, -i.wy.toDouble())
@@ -529,7 +529,9 @@ object TableMeshes {
         when (k.form) {
             TrenchDecor.Form.HUNG, TrenchDecor.Form.LEANING -> {
                 val o = TrenchDecor.PROUD; val foot = if (k.form == TrenchDecor.Form.LEANING) k.foot else o
-                b.picture(Surface.DECOR_FACE, face!!.x.toDouble(), face.y.toDouble(), face.w.toDouble(), face.h.toDouble(),
+                // a sign's arrow points along the wall toward the middle of the table, never off it: its picture is mirrored where it would
+                val away = k == TrenchDecor.Kind.SIGN && (V3(board.width / 2.0 - i.x, 0.0, board.height / 2.0 - i.y) dot right) < 0
+                b.picture(Surface.DECOR_FACE, face!!.x.toDouble() + (if (away) face.w else 0), face.y.toDouble(), if (away) -face.w.toDouble() else face.w.toDouble(), face.h.toDouble(),
                     at(-half, o, high), at(half, o, high), at(half, foot, k.low), at(-half, foot, k.low),
                     (out * (high - k.low) + V3(0.0, foot - o, 0.0)).unit(), if (k == TrenchDecor.Kind.LANTERN) 1.4 else 1.0)
             }
