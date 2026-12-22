@@ -79,7 +79,7 @@ class TableViewTest {
         val face = tris.filter { t -> t.all { abs(it.x - 1.0) < 1e-6 && it.z in 18.0..19.0 } }
         assertEquals(0.0, face.minOf { t -> t.minOf { it.y } }, 1e-6)
         assertEquals(3.0, face.maxOf { t -> t.maxOf { it.y } }, 1e-6)
-        assertTrue(face.size > 2, "revetted plank by plank")
+        assertTrue((0 until m.vertexCount).filter { abs(at(m, it).x - 1.0) < 1e-6 && at(m, it).z in 18.0..19.0 && m.normals[it * 3] > 0.5f }.all { surface(m, it) == Surface.REVETMENT }, "revetted")
     }
 
     /** SCENARIOS-12 P2: the parapet between each zone and No Man's Land is drawn as the rim is: an earth bank, revetted toward the corridor, a plain slope toward No Man's Land. */
@@ -96,10 +96,11 @@ class TableViewTest {
             assertEquals(3.0, topAt(18), 1e-6, "the parapet's top at x = $x0, a trench row")
             for (row in gaps) assertEquals(0.0, topAt(row), 1e-6, "level at the gap row $row, x = $x0")
         }
-        // toward the left corridor (x = 7) revetted plank by plank; toward No Man's Land (x = 8) one plain earth face
+        // toward the left corridor (x = 7) revetted; toward No Man's Land (x = 8) one plain earth face
         val corridor = tris.filter { t -> t.all { abs(it.x - 7.0) < 1e-6 && it.z in 18.0..19.0 } }
         assertEquals(0.0 to 3.0, corridor.minOf { t -> t.minOf { it.y } } to corridor.maxOf { t -> t.maxOf { it.y } })
-        assertTrue(corridor.size > 2, "revetted plank by plank")
+        fun faces(x: Double) = (0 until m.vertexCount).filter { abs(at(m, it).x - x) < 1e-6 && at(m, it).z in 18.0..19.0 && abs(m.normals[it * 3]) > 0.5f }.map { surface(m, it) }.toSet()
+        assertEquals(setOf(Surface.REVETMENT), faces(7.0), "revetted"); assertEquals(setOf(Surface.EARTH_SIDE), faces(8.0), "plain earth")
         val strip = tris.filter { t -> t.all { abs(it.x - 8.0) < 1e-6 && it.z in 18.0..19.0 } }
         assertEquals(2, strip.size, "a plain face toward No Man's Land")
     }
@@ -118,6 +119,74 @@ class TableViewTest {
             val n = V3(m.normals[a * 3].toDouble(), m.normals[a * 3 + 1].toDouble(), m.normals[a * 3 + 2].toDouble())
             assertTrue((face.unit() dot n) > 0.5, "triangle $t winds away from its normal")
         }
+    }
+
+    // ---------- APP-171: the surfaces
+
+    private fun corners(m: TableMesh, t: Int) = (0..2).map { m.indices[t * 3 + it] }
+    private fun at(m: TableMesh, i: Int) = V3(m.positions[i * 3].toDouble(), m.positions[i * 3 + 1].toDouble(), m.positions[i * 3 + 2].toDouble())
+    private fun surface(m: TableMesh, i: Int) = Surface.entries[m.surfaces[i * 3 + 2].toInt()]
+    /** The surfaces of the triangles that face up ([up]) or sideways. */
+    private fun surfaces(m: TableMesh, up: Boolean) = (0 until m.triangleCount).map { corners(m, it)[0] }.filter { (m.normals[it * 3 + 1] > 0.5f) == up }.map { surface(m, it) }.toSet()
+
+    @Test
+    fun everyVertexHasASurfaceAndAFaceHasOne() {
+        for (look in Look.entries) {
+            val m = TableMeshes.build(obstacles(look, 2, listOf(Pos(2, 1), Pos(2, 2))))
+            assertEquals(m.vertexCount * 3, m.surfaces.size)
+            for (t in 0 until m.triangleCount) assertEquals(1, corners(m, t).map { surface(m, it) }.toSet().size, "$look")
+        }
+    }
+
+    @Test
+    fun aPiecesTopAndSideMayDiffer() {
+        val bags = TableMeshes.build(obstacles(Look.SANDBAGS, 1, listOf(Pos(2, 1), Pos(2, 2))))
+        assertTrue(Surface.SANDBAGS_TOP in surfaces(bags, true) && Surface.SANDBAGS in surfaces(bags, false))
+        val plain = TableMeshes.build(flat(3, 2))
+        assertEquals(setOf(Surface.EARTH), surfaces(plain, true)); assertEquals(setOf(Surface.EARTH_SIDE), surfaces(plain, false))
+    }
+
+    /** 44 texels an inch on every face, whatever the piece's size: a tile covers [Surface.TILE_INCHES]. A top that slopes is measured from above. */
+    @Test
+    fun theTexelsAreAsDenseOnEveryPiece() {
+        val dug = Board(6, 5, List(30) { if (it / 6 in 2..3) Terrain.TRENCH else Terrain.OPEN }, List(30) { if (it / 6 in 2..3) -3 else 0 })
+        val boards = Look.entries.map { obstacles(it, if (it == Look.MASONRY) 4 else 1, listOf(Pos(2, 1), Pos(2, 2))) } + dug + flat(3, 3, List(9) { if (it == 4) 3 else 0 })
+        for (b in boards) {
+            val m = TableMeshes.build(b)
+            for (t in 0 until m.triangleCount) {
+                val c = corners(m, t); val up = abs(m.normals[c[0] * 3 + 1]) > 0.7f
+                for ((i, j) in listOf(c[0] to c[1], c[1] to c[2])) {
+                    val d = (at(m, j) - at(m, i)).let { if (up) V3(it.x, 0.0, it.z) else it }
+                    val u = (m.surfaces[j * 3] - m.surfaces[i * 3]).toDouble(); val v = (m.surfaces[j * 3 + 1] - m.surfaces[i * 3 + 1]).toDouble()
+                    assertEquals(d.length, kotlin.math.hypot(u, v) * Surface.TILE_INCHES, 1e-3, "${surface(m, c[0])} at ${at(m, i)}")
+                }
+            }
+        }
+    }
+
+    /** SCENARIOS-10: the duckboards lie across the trench whichever way it runs, and its wall goes on below the table with no jump in the boards. */
+    @Test
+    fun aDugTrenchIsRevettedDownToDuckboards() {
+        fun trench(ns: Boolean) = Board(6, 6, List(36) { if ((if (ns) it % 6 else it / 6) in 2..3) Terrain.TRENCH else Terrain.OPEN }, List(36) { if ((if (ns) it % 6 else it / 6) in 2..3) -3 else 0 })
+        for (ns in listOf(true, false)) {
+            val m = TableMeshes.build(trench(ns))
+            assertTrue(Surface.DUCKBOARDS in surfaces(m, true) && Surface.REVETMENT in surfaces(m, false))
+            // the slats run along the tile's u: x in a trench that runs north-south, z in one that runs east-west
+            val t = (0 until m.triangleCount).map { corners(m, it) }.first { surface(m, it[0]) == Surface.DUCKBOARDS }
+            val far = t.maxBy { m.surfaces[it * 3] }; val near = t.minBy { m.surfaces[it * 3] }
+            val d = at(m, far) - at(m, near)
+            assertTrue(if (ns) abs(d.x) > 0.9 else abs(d.z) > 0.9, "north-south $ns")
+            for (c in (0 until m.vertexCount)) if (surface(m, c) == Surface.REVETMENT) assertEquals(-at(m, c).y / Surface.TILE_INCHES, m.surfaces[c * 3 + 1].toDouble(), 1e-5)
+        }
+    }
+
+    /** The app reads the atlas by layer: its order is this enum's. */
+    @Test
+    fun theAtlasHasTheSameLayersInTheSameOrder() {
+        val j = java.io.File("../app/src/main/assets/terrain/terrain.json").readText()
+        val names = Regex("\"([a-z-]+)\"").findAll(j.substringAfter("\"layers\"")).map { it.groupValues[1] }.toList()
+        assertEquals(Surface.entries.map { it.id }, names)
+        assertTrue("\"inches\": ${Surface.TILE_INCHES}" in j)
     }
 
     /** A 5 x 5 table with one obstacle of `look` on each of `at`, `ob` inches high. */

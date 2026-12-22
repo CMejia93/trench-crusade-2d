@@ -33,7 +33,7 @@ F5. Fix 07's APP-56 step 3 ("jump to 200" → "jump to 50") and add "Import fold
 Tests: extend `LibraryStoreTest`: the 12 real file names map to the 12 ids (the list above as a fixture, names only), an identical re-import keeps `page:<id>`, a changed file resets it, `drainInbox` imports and empties the folder, non-PDF names in a tree are skipped. Then the PC app compile. No engine change.
 
 ## APP-66 [THREAD] [Opus]: "View in book" (APP-55 phase 5)
-🔒 waits for phone check APP-56 (the reader must be confirmed on the phone before it is used as a link target).
+Phone check APP-56 passed 2026-12-21, so this no longer waits (the reader must be confirmed on the phone before it is used as a link target).
 
 **Data (V1).** Add an optional `"src": {"book": "<catalog id>", "page": <PDF page>}` to entries in `rule-info.json`, `item-info.json` and `model-info.json`, written by script with the round-trip format (`indent=1`, `ensure_ascii=False`, trailing newline). Page = PDF page (what `PdfRenderer` and the text files count), not the printed folio. Only the page number goes in the repo, never book text.
 - `tools/book_refs.py --text <dir of the .md files>` (the folder stays outside the repo; pass it as an argument). For each entry: pick the book (the faction of the model or item from `tools/data.py` tags; core rules → rulebook; an inline "Court p.11" wins), then search that book's `INDEX.md` headings and then page text for the entry's name. Writes the certain ones (one heading match, or an inline citation that agrees with the search) and prints the rest as a review list.

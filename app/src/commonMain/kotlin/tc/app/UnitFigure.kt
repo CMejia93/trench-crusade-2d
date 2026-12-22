@@ -77,6 +77,8 @@ internal interface FigureSource {
     fun foldersNow(): Map<String, String>?
     /** The idle row of [sheet] as one picture. */
     suspend fun idleRow(sheet: String): Figures.Idle?
+    /** APP-171: the table's surfaces (`terrain/terrain.png`), or null when there are none. */
+    suspend fun terrain(): androidx.compose.ui.graphics.ImageBitmap? = null
 }
 
 /** This platform's [FigureSource]. */

@@ -1,0 +1,21 @@
+# BUILDER-24: a Trench Companion export says what it leaves out, then writes the gun batteries (plan)
+
+Written against 40e3855 (main, 2026-12-21, planning conversation). No code changed.
+
+**Lane, model, size:** [CODE] [Sonnet]. P1 45 min; P2 1 h, **gate: Christian supplies a real Trench Companion export of a warband with a Grand Cannon in its stash.**
+
+`TrenchCompanionExport.export` (`engine/.../roster/`) leaves out `Roster.armoury`, though the exported rating counts 60 ducats for each battery. The import never reads one.
+
+## P1: say it (now)
+1. `TrenchCompanionExport.leftOut(roster): List<String>`: what the export does not carry, by shown name and count. Today that is the gun batteries; check the function for anything else it skips.
+2. `BuilderHome.kt` (~114): when the list is not empty, the export's message adds "Not in the file: 2 x Grand Cannon (their 120 ducats are in the total)", in English and Spanish.
+3. Test in `TrenchCompanionExportTest`: a warband with a battery names it; one without says nothing.
+
+## P2: write and read it (gated)
+From the real file: copy the shape into `export`, read it in `TrenchCompanion.import`, and a round-trip test with a small made-up file of the same shape. His file is not committed. `leftOut` then returns nothing for batteries.
+
+Commits: `BUILDER: BUILDER-24 the export names what it leaves out`, `BUILDER: BUILDER-24 gun batteries in the Trench Companion file`. Tests: `python tools/quicktest.py --run`, app compile. **Phone test:** none.
+
+## Execution log
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|

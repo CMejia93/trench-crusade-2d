@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.TransformOrigin
@@ -53,6 +54,8 @@ import tc.engine.i18n.Tr
 import tc.engine.play.DragSnap
 import tc.engine.play.Fx
 import tc.engine.play.ModelView
+import tc.engine.play.Surface
+import tc.engine.play.TableMeshes
 import tc.engine.sim.Motion
 import tc.engine.sim.Status
 import tc.engine.play.ViewState
@@ -113,38 +116,51 @@ private val LINE_LOOKS = tc.engine.sim.MapValidator.LINE_LOOKS
 
 private fun DrawScope.obstacleArt(look: Look, x: Float, y: Float, s: Float, sw: Float) {
     val dark = Color(0xFF2A1C0E)
+    val tiles = TerrainTiles.now
+    // APP-171: a box or a shape of the piece in its surface, or in plain [colour] while the tiles are not loaded
+    fun box(colour: Color, at: Offset, size: Size, surface: Surface = TableMeshes.obstacleTop(look), turned: Boolean = false) {
+        if (tiles == null) drawRect(colour, at, size)
+        else { tiles.fill(this, surface, at.x, at.y, size.width, size.height, s, turned); drawRect(dark, at, size, style = Stroke(sw * 0.5f)) }
+    }
+    fun shape(colour: Color, path: Path) {
+        if (tiles == null) drawPath(path, colour)
+        else clipPath(path) { tiles.fill(this, TableMeshes.obstacleTop(look), x, y, s, s, s) }
+    }
+    fun round(r: Float, c: Offset) = Path().apply { addOval(androidx.compose.ui.geometry.Rect(c, r)) }
     when (look) {
         Look.BARREL -> {
             val c = Offset(x + s * 0.5f, y + s * 0.5f)
-            drawCircle(Color(0xFF9A6A33), s * 0.34f, c)
+            shape(Color(0xFF9A6A33), round(s * 0.34f, c))
             drawCircle(dark, s * 0.34f, c, style = Stroke(sw))
             drawLine(dark, Offset(x + s * 0.2f, y + s * 0.4f), Offset(x + s * 0.8f, y + s * 0.4f), sw * 0.8f)
             drawLine(dark, Offset(x + s * 0.2f, y + s * 0.6f), Offset(x + s * 0.8f, y + s * 0.6f), sw * 0.8f)
         }
         Look.CRATES, Look.CRATE_STACK -> {
             val body = if (look == Look.CRATES) Color(0xFFB08440) else Color(0xFF8E6A33)
-            drawRect(body, Offset(x + s * 0.12f, y + s * 0.12f), Size(s * 0.76f, s * 0.76f))
+            box(body, Offset(x + s * 0.12f, y + s * 0.12f), Size(s * 0.76f, s * 0.76f))
             drawRect(dark, Offset(x + s * 0.12f, y + s * 0.12f), Size(s * 0.76f, s * 0.76f), style = Stroke(sw))
             drawLine(dark, Offset(x + s * 0.12f, y + s * 0.12f), Offset(x + s * 0.88f, y + s * 0.88f), sw * 0.8f)
             drawLine(dark, Offset(x + s * 0.88f, y + s * 0.12f), Offset(x + s * 0.12f, y + s * 0.88f), sw * 0.8f)
             if (look == Look.CRATE_STACK) drawRect(Color(0xFFE0C58A), Offset(x + s * 0.12f, y + s * 0.12f), Size(s * 0.76f, s * 0.12f))
         }
         Look.ROCKS -> {
-            poly(Color(0xFF8C8C86), x, y, s, 0.2f, 0.62f, 0.3f, 0.3f, 0.58f, 0.2f, 0.82f, 0.42f, 0.76f, 0.76f, 0.4f, 0.84f)
+            shape(Color(0xFF8C8C86), Path().apply { listOf(0.2f to 0.62f, 0.3f to 0.3f, 0.58f to 0.2f, 0.82f to 0.42f, 0.76f to 0.76f, 0.4f to 0.84f).forEachIndexed { i, (a, b) -> if (i == 0) moveTo(x + a * s, y + b * s) else lineTo(x + a * s, y + b * s) }; close() })
             poly(Color(0xFF3B3B38), x, y, s, 0.2f, 0.62f, 0.3f, 0.3f, 0.58f, 0.2f, 0.82f, 0.42f, 0.76f, 0.76f, 0.4f, 0.84f, style = Stroke(sw * 0.8f))
         }
         Look.DEBRIS -> {
             val c = Color(0xFF7A6A55)
-            drawRect(c, Offset(x + s * 0.18f, y + s * 0.5f), Size(s * 0.3f, s * 0.16f))
-            drawRect(c, Offset(x + s * 0.5f, y + s * 0.28f), Size(s * 0.26f, s * 0.2f))
-            drawRect(c, Offset(x + s * 0.46f, y + s * 0.64f), Size(s * 0.3f, s * 0.14f))
+            box(c, Offset(x + s * 0.18f, y + s * 0.5f), Size(s * 0.3f, s * 0.16f))
+            box(c, Offset(x + s * 0.5f, y + s * 0.28f), Size(s * 0.26f, s * 0.2f))
+            box(c, Offset(x + s * 0.46f, y + s * 0.64f), Size(s * 0.3f, s * 0.14f))
             drawLine(dark, Offset(x + s * 0.2f, y + s * 0.25f), Offset(x + s * 0.4f, y + s * 0.4f), sw * 0.8f)
         }
         Look.SANDBAGS -> {
             val c = Color(0xFFC2B280)
-            for (r in 0..1) drawRoundRect(c, Offset(x + s * 0.1f, y + s * (0.28f + 0.26f * r)), Size(s * 0.8f, s * 0.22f), androidx.compose.ui.geometry.CornerRadius(s * 0.1f))
+            if (tiles != null) box(c, Offset(x, y + s * 0.28f), Size(s, s * 0.44f))
+            else for (r in 0..1) drawRoundRect(c, Offset(x + s * 0.1f, y + s * (0.28f + 0.26f * r)), Size(s * 0.8f, s * 0.22f), androidx.compose.ui.geometry.CornerRadius(s * 0.1f))
         }
         Look.STONE_WALL -> {
+            if (tiles != null) { box(Color.Unspecified, Offset(x, y + s * 0.24f), Size(s, s * 0.52f)); return }
             drawRect(Color(0xFF8B8478), Offset(x + s * 0.06f, y + s * 0.18f), Size(s * 0.88f, s * 0.64f))
             val m = Color(0xFF3A362F)
             drawLine(m, Offset(x + s * 0.06f, y + s * 0.5f), Offset(x + s * 0.94f, y + s * 0.5f), sw * 0.7f)
@@ -154,6 +170,10 @@ private fun DrawScope.obstacleArt(look: Look, x: Float, y: Float, s: Float, sw: 
         Look.MASONRY -> {
             // SCENARIOS-6: a thick wall of brick or stone (a ruined building's, climbed, Rulebook p.30), its courses seen from above, joined to the next cell
             val top = y + s * 0.12f; val course = s * 0.76f / 3
+            if (tiles != null) {
+                // brick faces with the broken core between them
+                box(Color.Unspecified, Offset(x, top), Size(s, s * 0.76f), Surface.BRICK); tiles.fill(this, Surface.RUBBLE, x, top + s * 0.14f, s, s * 0.48f, s); return
+            }
             drawRect(Color(0xFF9A8F80), Offset(x, top), Size(s, s * 0.76f))
             val m = Color(0xFF3A342C)
             for (r in 1..2) drawLine(m, Offset(x, top + course * r), Offset(x + s, top + course * r), sw * 0.6f)
@@ -163,7 +183,7 @@ private fun DrawScope.obstacleArt(look: Look, x: Float, y: Float, s: Float, sw: 
         }
         Look.BUNKS -> {
             // SCENARIOS-6: a bunk seen from above, a frame with a blanket thrown over it
-            drawRect(Color(0xFF6E5233), Offset(x + s * 0.1f, y + s * 0.2f), Size(s * 0.8f, s * 0.6f))
+            box(Color(0xFF6E5233), Offset(x + s * 0.1f, y + s * 0.2f), Size(s * 0.8f, s * 0.6f))
             drawRect(Color(0xFF5A6048), Offset(x + s * 0.22f, y + s * 0.28f), Size(s * 0.56f, s * 0.44f))
             drawRect(dark, Offset(x + s * 0.1f, y + s * 0.2f), Size(s * 0.8f, s * 0.6f), style = Stroke(sw * 0.7f))
         }
@@ -174,7 +194,7 @@ private fun DrawScope.obstacleArt(look: Look, x: Float, y: Float, s: Float, sw: 
         }
         Look.CART -> {
             // SCENARIOS-6: a cart on its side, its bed and a wheel
-            drawRect(Color(0xFF7A5A34), Offset(x + s * 0.05f, y + s * 0.45f), Size(s * 0.9f, s * 0.25f))
+            box(Color(0xFF7A5A34), Offset(x + s * 0.05f, y + s * 0.45f), Size(s * 0.9f, s * 0.25f))
             drawCircle(Color(0xFF3A2A1E), s * 0.2f, Offset(x + s * 0.32f, y + s * 0.3f), style = Stroke(sw))
             drawLine(Color(0xFF3A2A1E), Offset(x + s * 0.32f, y + s * 0.1f), Offset(x + s * 0.32f, y + s * 0.5f), sw * 0.6f)
         }
@@ -196,18 +216,18 @@ private fun DrawScope.obstacleArt(look: Look, x: Float, y: Float, s: Float, sw: 
         Look.TANK, Look.TRUCK, Look.GUN -> {
             // SCENARIOS-6: scorched armour plate, riveted, with a burnt hole
             val plate = when (look) { Look.TANK -> Color(0xFF4A4A3A); Look.TRUCK -> Color(0xFF5A3A26); else -> Color(0xFF4E4A40) }
-            drawRect(plate, Offset(x + s * 0.04f, y + s * 0.04f), Size(s * 0.92f, s * 0.92f))
+            box(plate, Offset(x + s * 0.04f, y + s * 0.04f), Size(s * 0.92f, s * 0.92f))
             for ((ox, oy) in listOf(0.14f to 0.14f, 0.86f to 0.14f, 0.14f to 0.86f, 0.86f to 0.86f)) drawCircle(Color(0xFF8A8A7A), s * 0.04f, Offset(x + s * ox, y + s * oy))
             drawCircle(Color(0xFF1A1612), s * 0.16f, Offset(x + s * 0.55f, y + s * 0.45f))
         }
         Look.PILLAR -> {
             val c = Offset(x + s * 0.5f, y + s * 0.5f)
-            drawCircle(Color(0xFFA39C8E), s * 0.32f, c)
+            shape(Color(0xFFA39C8E), round(s * 0.32f, c))
             drawCircle(Color(0xFF3A362F), s * 0.32f, c, style = Stroke(sw))
             drawCircle(Color(0xFF3A362F), s * 0.16f, c, style = Stroke(sw * 0.7f))
         }
         Look.WRECK -> {
-            drawRect(Color(0xFF5E4A33), Offset(x + s * 0.08f, y + s * 0.3f), Size(s * 0.84f, s * 0.4f))
+            box(Color(0xFF5E4A33), Offset(x + s * 0.08f, y + s * 0.3f), Size(s * 0.84f, s * 0.4f))
             drawLine(dark, Offset(x + s * 0.08f, y + s * 0.5f), Offset(x + s * 0.92f, y + s * 0.5f), sw * 0.7f)
             drawCircle(Color(0xFF2B2B2B), s * 0.2f, Offset(x + s * 0.5f, y + s * 0.74f))
             drawCircle(Color(0xFF9A9488), s * 0.2f, Offset(x + s * 0.5f, y + s * 0.74f), style = Stroke(sw * 0.8f))
@@ -216,8 +236,8 @@ private fun DrawScope.obstacleArt(look: Look, x: Float, y: Float, s: Float, sw: 
             // uneven upright boards seen from above, on a cross rail
             drawRect(Color(0xFF5E4428), Offset(x + s * 0.02f, y + s * 0.5f), Size(s * 0.96f, s * 0.12f))
             for (i in 0..3) {
-                val at = Offset(x + s * (0.04f + 0.24f * i), y + s * (if (i % 2 == 0) 0.34f else 0.4f)); val box = Size(s * 0.19f, s * 0.24f)
-                drawRect(Color(0xFFA67C45), at, box); drawRect(dark, at, box, style = Stroke(sw * 0.6f))
+                val at = Offset(x + s * (0.04f + 0.24f * i), y + s * (if (i % 2 == 0) 0.34f else 0.4f)); val size = Size(s * 0.19f, s * 0.24f)
+                box(Color(0xFFA67C45), at, size, turned = true); drawRect(dark, at, size, style = Stroke(sw * 0.6f))
             }
         }
         Look.FENCE -> {
@@ -229,11 +249,12 @@ private fun DrawScope.obstacleArt(look: Look, x: Float, y: Float, s: Float, sw: 
         }
         Look.LEDGE -> {
             // a broad flat slab of wall: room to stand
-            drawRect(Color(0xFFA39C8E), Offset(x, y + s * 0.08f), Size(s, s * 0.84f))
+            box(Color(0xFFA39C8E), Offset(x, y + s * 0.08f), Size(s, s * 0.84f))
             drawRect(Color(0xFF3A362F), Offset(x, y + s * 0.08f), Size(s, s * 0.84f), style = Stroke(sw * 0.7f))
         }
         Look.HEDGE -> {
             // a band of bushes running the length of the cell (along the line)
+            if (tiles != null) { shape(Color.Unspecified, Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(x, y + s * 0.26f, x + s, y + s * 0.74f, CornerRadius(s * 0.18f))) }); return }
             drawRoundRect(Color(0xFF3E5A31), Offset(x + s * 0.02f, y + s * 0.3f), Size(s * 0.96f, s * 0.4f), androidx.compose.ui.geometry.CornerRadius(s * 0.18f))
             val leaf = Color(0xFF5F8148)
             for (i in 0..2) drawCircle(leaf, s * 0.15f, Offset(x + s * (0.2f + 0.3f * i), y + s * (if (i == 1) 0.45f else 0.52f)))
@@ -242,7 +263,7 @@ private fun DrawScope.obstacleArt(look: Look, x: Float, y: Float, s: Float, sw: 
         else -> {
             // an obstacle with no picture of its own (a cell-only table): a low heap of rubble, never a marker on the ground
             val c = Color(0xFF7A6A55)
-            drawRect(c, Offset(x + s * 0.2f, y + s * 0.45f), Size(s * 0.6f, s * 0.25f))
+            box(c, Offset(x + s * 0.2f, y + s * 0.45f), Size(s * 0.6f, s * 0.25f))
             drawRect(dark, Offset(x + s * 0.2f, y + s * 0.45f), Size(s * 0.6f, s * 0.25f), style = Stroke(sw * 0.7f))
         }
     }
@@ -253,7 +274,9 @@ private fun DrawScope.obstacleArt(look: Look, x: Float, y: Float, s: Float, sw: 
  * (walls, trench boards, the barrels, crates and rubble standing on a cell); what the ground does to a model (Difficult or Dangerous ground, cover,
  * heights) is left out, and the cell looks like open ground. The map shows those properties while a Move, Dash, Charge or Retreat is being planned.
  */
-internal fun DrawScope.drawTile(t: Terrain, h: Int, x: Float, y: Float, s: Float, checker: Boolean, paint: TextPen, icons: Boolean = true, ob: Int = 0, look: Look = Look.NONE, props: Boolean = true, rough: Boolean = t == Terrain.DIFFICULT, upright: Boolean = false) {
+internal fun DrawScope.drawTile(t: Terrain, h: Int, x: Float, y: Float, s: Float, checker: Boolean, paint: TextPen, icons: Boolean = true, ob: Int = 0, look: Look = Look.NONE, props: Boolean = true, rough: Boolean = t == Terrain.DIFFICULT, upright: Boolean = false,
+    /** APP-171: what the cell is made of ([TableMeshes.fromAbove]) and whether its boards are turned; null draws it by its terrain alone (the legend). */
+    ground: Pair<Surface, Boolean>? = null) {
     // what to draw is decided by TileLook (tested in the engine module); this only paints the marks
     val marks = TileLook.marks(t, rough, h, ob, props, icons)
     val openFill = if (checker) Color(0xFF2E2A23) else Color(0xFF2A2620)
@@ -265,13 +288,27 @@ internal fun DrawScope.drawTile(t: Terrain, h: Int, x: Float, y: Float, s: Float
         TileMark.DANGEROUS_TINT in marks -> Color(0xFF5A2626)
         else -> openFill
     }
-    drawRect(fill, Offset(x, y), Size(s, s))
+    // APP-171: the cell's surface, always (mud, water and wire are things on the table); what they do to a model stays a tint and marks, only with [props]
+    val tiles = TerrainTiles.now
+    if (tiles == null) drawRect(fill, Offset(x, y), Size(s, s))
+    else {
+        val (surface, turned) = ground ?: when (t) {
+            Terrain.WALL -> Surface.RUBBLE to false
+            Terrain.TRENCH -> Surface.DUCKBOARDS to false
+            Terrain.DIFFICULT -> Surface.MUD to false
+            Terrain.DANGEROUS -> Surface.WIRE to false
+            else -> Surface.EARTH to false
+        }
+        tiles.fill(this, surface, x, y, s, s, s, turned)
+        if (checker) drawRect(Color(0x0EFFFFFF), Offset(x, y), Size(s, s))
+        if (TileMark.BLOCKER_TINT in marks || TileMark.DIFFICULT_TINT in marks || TileMark.DANGEROUS_TINT in marks) drawRect(fill.copy(alpha = 0.45f), Offset(x, y), Size(s, s))
+    }
     // raised ground gets lighter with every inch of height
     if (TileMark.HEIGHT_TINT in marks) drawRect(Color(0xFFF0E2B8).copy(alpha = minOf(0.55f, 0.07f + 0.04f * h)), Offset(x, y), Size(s, s))
     val sw = maxOf(1.5f, s * 0.06f)
     if (TileMark.WALL_BLOCK in marks) {
         // Impassable: a pale stone block with a dark cross-hatch and a heavy outline, so it stands out from every walkable tile
-        val hatch = Color(0xFF2B2E34)
+        val hatch = if (tiles == null) Color(0xFF2B2E34) else Color(0x662B2E34)
         for (i in 0..4) {
             val k = s * i / 4
             drawLine(hatch, Offset(x, y + k), Offset(x + k, y), sw * 0.8f)
@@ -317,7 +354,7 @@ internal fun DrawScope.drawTile(t: Terrain, h: Int, x: Float, y: Float, s: Float
             }
         }
     }
-    if (TileMark.TRENCH_PLANKS in marks) {
+    if (TileMark.TRENCH_PLANKS in marks && tiles == null) {
         val plank = Color(0xFF4A3B2A)
         for (i in 1..3) drawLine(plank, Offset(x, y + s * i / 4), Offset(x + s, y + s * i / 4), sw * 0.8f)
     }
@@ -472,6 +509,8 @@ private data class TerrainKey(
     val objectives: List<Pos>, val owners: List<Int>, val altars: List<tc.engine.play.AltarView>, val batteries: List<tc.engine.play.BatteryView>,
     /** MOVE-17: the level showing. */
     val level: Int,
+    /** APP-171: the surfaces, once loaded. */
+    val tiles: TerrainTiles?,
 )
 
 /** The latest terrain picture and what it shows; observable, so the map is redrawn when a new picture is ready. */
@@ -511,7 +550,8 @@ private fun DrawScope.drawBase(
     for (y in ys) for (x in xs) {
         val p = Pos(x, y)
         // SCENARIOS-11: the rim beyond the battlefield is drawn as the bank it is (raised ground), not as an impassable block
-        drawTile(if (board.isRim(p)) Terrain.OPEN else board.at(p), board.groundAt(p), x * c, y * c, c, (x + y) % 2 == 0, paint, icons, board.obstacleAt(p), board.lookAt(p), props, board.isDifficult(p), board.runsNorthSouth(p))
+        drawTile(if (board.isRim(p)) Terrain.OPEN else board.at(p), board.groundAt(p), x * c, y * c, c, (x + y) % 2 == 0, paint, icons, board.obstacleAt(p), board.lookAt(p), props, board.isDifficult(p), board.runsNorthSouth(p),
+            if (TerrainTiles.now == null) null else TableMeshes.fromAbove(board, p))
         overlays[p]?.let { o -> if (o in REGIONS) regionFill(o, x * c, y * c, c) else overlayCell(o, x * c, y * c, c) }
     }
     // a reach region (Move, Dash, Retreat, Deploy) is one shape: filled cells and a single outline along its border, no grid inside
@@ -1057,7 +1097,9 @@ internal fun BoardPane(
                 }
             }
         }
-        val terrainKey = TerrainKey(board, overlays, props, iconsOn, view.objectives, view.objectiveOwners, view.altars, view.batteries, level)
+        val terrainKey = TerrainKey(board, overlays, props, iconsOn, view.objectives, view.objectiveOwners, view.altars, view.batteries, level, TerrainTiles.now)
+        val figureSource = rememberFigureSource()
+        LaunchedEffect(Unit) { TerrainTiles.load(figureSource) }
         val cache = remember { TerrainCache() }
         LaunchedEffect(terrainKey, rasterK, base) {
             if (cache.key == terrainKey && cache.cell == base * rasterK) return@LaunchedEffect

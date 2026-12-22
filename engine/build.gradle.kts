@@ -150,6 +150,7 @@ tasks.withType<Test>().configureEach {
     // BUILD-16: SlowShardsTest reads the shard list (outside src), and testSlow picks classes by it
     inputs.file("slow-shards.txt").withPropertyName("slowShards").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.dir(rootProject.file("app/src/main/assets/sprites")).withPropertyName("spriteSheets").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.dir(rootProject.file("app/src/main/assets/terrain")).withPropertyName("terrainTextures").withPathSensitivity(PathSensitivity.RELATIVE)
     // APP-64: I18nKeysUsedTest reads the sources of both modules for the text keys they ask for
     inputs.dir(rootProject.file("app/src/main/kotlin")).withPropertyName("appSources").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.dir(rootProject.file("app/src/commonMain/kotlin")).withPropertyName("appSharedSources").withPathSensitivity(PathSensitivity.RELATIVE)

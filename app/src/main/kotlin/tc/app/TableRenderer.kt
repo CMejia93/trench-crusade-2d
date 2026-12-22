@@ -95,6 +95,9 @@ class TableRenderer(private val context: Context) {
     private val quadIb: IndexBuffer
     private val textures = HashMap<String, Texture>()
     private val emberTex: Texture
+    /** APP-171: the table's pixel-art surfaces, one layer each ([tc.engine.play.Surface]). */
+    private val tilesTex: Texture
+    private val tileSampler = TextureSampler(TextureSampler.MinFilter.NEAREST_MIPMAP_LINEAR, TextureSampler.MagFilter.NEAREST, TextureSampler.WrapMode.REPEAT)
     /** A model's picture, and its silhouette drawn where something hides it; [sheet] when the model has baked sprite art (APP-36). */
     private class Sprite(val entity: Int, val mi: MaterialInstance, val ghost: Int, val ghostMi: MaterialInstance, var key: String, val sheet: SheetSprite? = null)
 
@@ -253,6 +256,7 @@ class TableRenderer(private val context: Context) {
 
         step("materials")
         terrainMat = loadMaterial("materials/terrain.filamat")
+        tilesTex = loadTiles()
         spriteMat = loadMaterial("materials/sprite.filamat")
         ghostMat = loadMaterial("materials/ghost.filamat")
         highlightMat = loadMaterial("materials/highlight.filamat")
@@ -374,17 +378,21 @@ class TableRenderer(private val context: Context) {
         val so = SurfaceOrientation.Builder().vertexCount(n).normals(floats(m.normals).asFloatBuffer()).build()
         so.getQuatsAsFloat(quats.asFloatBuffer())
         so.destroy()
-        val vb = VertexBuffer.Builder().vertexCount(n).bufferCount(3)
+        val vb = VertexBuffer.Builder().vertexCount(n).bufferCount(4)
             .attribute(VertexBuffer.VertexAttribute.POSITION, 0, VertexBuffer.AttributeType.FLOAT3, 0, 12)
             .attribute(VertexBuffer.VertexAttribute.TANGENTS, 1, VertexBuffer.AttributeType.FLOAT4, 0, 16)
             .attribute(VertexBuffer.VertexAttribute.COLOR, 2, VertexBuffer.AttributeType.FLOAT4, 0, 16)
+            .attribute(VertexBuffer.VertexAttribute.UV0, 3, VertexBuffer.AttributeType.FLOAT2, 0, 12)
+            .attribute(VertexBuffer.VertexAttribute.UV1, 3, VertexBuffer.AttributeType.FLOAT, 8, 12)
             .build(engine)
         vb.setBufferAt(engine, 0, floats(m.positions))
         vb.setBufferAt(engine, 1, quats)
         vb.setBufferAt(engine, 2, floats(m.colors))
+        vb.setBufferAt(engine, 3, floats(m.surfaces))
         val ib = IndexBuffer.Builder().indexCount(m.indices.size).bufferType(IndexBuffer.Builder.IndexType.UINT).build(engine)
         ib.setBuffer(engine, ByteBuffer.allocateDirect(m.indices.size * 4).order(ByteOrder.nativeOrder()).apply { asIntBuffer().put(m.indices) })
         val mi = terrainMat.createInstance().apply {
+            setParameter("tiles", tilesTex, tileSampler)
             setParameter("roughness", 0.85f); setParameter("cut", 0f); setParameter("camPos", 0f, 0f, 0f)
             setParameter("focus", MaterialInstance.FloatElement.FLOAT4, FloatArray(16), 0, FocusSet.MAX)
         }
@@ -1304,6 +1312,21 @@ class TableRenderer(private val context: Context) {
     private fun floats(a: FloatArray): ByteBuffer =
         ByteBuffer.allocateDirect(a.size * 4).order(ByteOrder.nativeOrder()).also { it.asFloatBuffer().put(a) }
 
+    /** APP-171: `assets/terrain/terrain.png`, square layers one under another (`tools/terrain/bake.py`), as a texture array: about 1.8 MB with its mipmaps. */
+    private fun loadTiles(): Texture {
+        val bmp = context.assets.open("terrain/terrain.png").use { android.graphics.BitmapFactory.decodeStream(it, null, android.graphics.BitmapFactory.Options().apply { inScaled = false }) }!!
+        val px = bmp.width; val layers = bmp.height / px
+        val buf = ByteBuffer.allocateDirect(bmp.byteCount).order(ByteOrder.nativeOrder()).also { bmp.copyPixelsToBuffer(it); it.flip() }
+        bmp.recycle()
+        val t = Texture.Builder().width(px).height(px).depth(layers).levels(1 + (31 - Integer.numberOfLeadingZeros(px)))
+            .sampler(Texture.Sampler.SAMPLER_2D_ARRAY).format(Texture.InternalFormat.SRGB8_A8)
+            .usage(Texture.Usage.DEFAULT or Texture.Usage.GEN_MIPMAPPABLE)
+            .build(engine)
+        t.setImage(engine, 0, 0, 0, 0, px, px, layers, Texture.PixelBufferDescriptor(buf, Texture.Format.RGBA, Texture.Type.UBYTE))
+        t.generateMipmaps(engine)
+        return t
+    }
+
     private fun texture(bmp: Bitmap): Texture {
         val levels = 1 + (31 - Integer.numberOfLeadingZeros(maxOf(bmp.width, bmp.height)))
         val t = Texture.Builder().width(bmp.width).height(bmp.height).levels(levels)
@@ -1382,7 +1405,7 @@ class TableRenderer(private val context: Context) {
         for (t in textures.values) engine.destroyTexture(t)
         for ((c, t) in cutTex.values) { engine.destroyTexture(t); c.bitmap.recycle() }
         cutTex.clear()
-        engine.destroyTexture(emberTex)
+        engine.destroyTexture(emberTex); engine.destroyTexture(tilesTex)
         engine.destroyVertexBuffer(quadVb); engine.destroyIndexBuffer(quadIb)
         engine.destroyEntity(sun); EntityManager.get().destroy(sun)
         for ((e, mi) in shotPool) { scene.removeEntity(e); engine.destroyEntity(e); EntityManager.get().destroy(e); engine.destroyMaterialInstance(mi) }
