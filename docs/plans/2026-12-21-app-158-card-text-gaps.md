@@ -11,8 +11,8 @@ Written against 40e3855 (main, 2026-12-21, planning conversation). No code chang
 5. Spanish for all four, with new heading names listed in `docs/i18n-card-rules-es.md` for Christian's review.
 6. Tests: `ItemInfoTextTest`, `CardTextEsTest`, `CardRuleNamesTest`, `NotSimulatedLabelsTest`, then `python tools/quicktest.py --run`.
 
-## A question for Christian (does not block the item)
-The Gas Bombs profile prints -1 INJURY DICE, BLAST 3", GAS, IGNORE ARMOUR, IGNORE COVER and IGNORE ELEVATED only. `weapons.json` also gives them RELOAD, SCATTER and IGNORE LONG RANGE, taken from the Infernal Bomb when the page was thought to be cut. Recommended: keep SCATTER, since Choking Gas speaks of the target point scattering, and drop RELOAD and IGNORE LONG RANGE, which the book does not print. Until he answers, the data stays as it is; on his yes, change `weapons.json` in this item with a test citing p.16, and the audit's line.
+## Christian's choice (2026-12-21): the Gas Bombs keep their Keywords
+The profile on p.16 does not print RELOAD, SCATTER or IGNORE LONG RANGE; `weapons.json` has all three, from the Infernal Bomb they replace. Christian keeps them, so the data does not change. In `heretic-legions-audit-v1.1.md` (~69) say it is his reading, not a garbled page.
 
 Commit: `APP: APP-158 four item cards follow the book`. **Phone test:** none.
 

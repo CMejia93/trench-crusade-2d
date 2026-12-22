@@ -20,7 +20,7 @@ Drop the page instead of porting it: a Compose screen in `commonMain`, used by A
 4. Point the menu at it on both platforms, then delete `web/engine.js`, `calculator.template.html`, both `calculator.html`, `tools/build_calculator.py`, `tools/test_engine_js.cjs`, the WebView activity, the CI steps (`ci.yml` ~39-44 and the JS check) and the `calculator.html` line of `webSite`. Update CLAUDE.md, `docs/testing.md` and BUILD-23's plan where they name them.
 5. `python tools/quicktest.py --run`, app compile, `:app:testDebugUnitTest`, `gradlew :app:webSite`.
 
-**If Christian uses `web/calculator.html` by itself**, outside the app: say so before step 4, and that page stays. Commit: `BUILD: BUILD-24 one engine for the calculator`. **Phone test:** none.
+Christian does not use `web/calculator.html` outside the app (2026-12-21), so step 4 needs no further question. Commit: `BUILD: BUILD-24 one engine for the calculator`. **Phone test:** none.
 
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |

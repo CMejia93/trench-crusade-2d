@@ -26,11 +26,11 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 - **SIM-47** [THREAD] [Opus] (one AI item per thread, in this order): the AI moves before it dashes. Plan: `docs/plans/2026-12-21-sim-44-47-ai-actions.md`.
 - **SIM-45** [THREAD] [Opus]: the AI uses Set Mine, Fortify and the Wind Amulet. Plan: `docs/plans/2026-12-21-sim-44-47-ai-actions.md`.
 - **SIM-46** [THREAD] [Opus]: the AI brings Unholy Hymns within reach of the enemy. Plan: `docs/plans/2026-12-21-sim-44-47-ai-actions.md`.
+- **SIM-44** [THREAD] [Opus] (gate cleared: approved 2026-12-21; ⛓ waits for SIM-46: measured on top of it): a small value for guns that are out of range. Plan: `docs/plans/2026-12-21-sim-44-47-ai-actions.md`.
 - **BUILDER-25** [THREAD] [Opus] (one thread with BUILDER-26; best after SIM-47 and SIM-45; Christian reviews the lists with BUILDER-19 R6): template guns go to models that can shoot (38 lists). Plan: `docs/plans/2026-12-21-builder-25-26-guns-in-the-right-hands.md`.
 - **BUILDER-26** [THREAD] [Opus] (one thread with BUILDER-25): rifles in the Cavalcade 700 elite list. Plan: `docs/plans/2026-12-21-builder-25-26-guns-in-the-right-hands.md`.
 - **APP-158** [CODE] [Sonnet]: four item cards follow the book. Plan: `docs/plans/2026-12-21-app-158-card-text-gaps.md`.
 - **APP-176** [CODE] [Sonnet]: rings for the six auras that have none. Plan: `docs/plans/2026-12-21-app-176-missing-aura-rings.md`.
-- **BUILDER-24** [CODE] [Sonnet] (P2 gate: a real Trench Companion export with a Grand Cannon, from Christian): the export says what it leaves out, then carries the gun batteries. Plan: `docs/plans/2026-12-21-builder-24-export-gun-batteries.md`.
 - **APP-173** [CODE] [Sonnet]: Spanish names for the Glorious Deeds. Plan: `docs/plans/2026-12-21-app-173-spanish-deed-names.md`.
 - **APP-168** [THREAD] [Opus] (same preview and overlay as APP-166 and APP-167, both done): a blast drawn as a 3D sphere that terrain cuts, with a mark on each model it would hit. Plan: `docs/plans/2026-12-20-app-168-blast-sphere.md`.
 - **MOVE-17** [THREAD] [Opus] (gate cleared: design note approved 2026-12-21; ⛓ P7 waits for SCENARIOS-7: its tables; Done: P1 to P6; Left: P7): catwalks, bridges and upper floors with room underneath, two levels per cell. Plan: `docs/plans/2026-12-20-move-17-two-level-cells.md`.
@@ -47,5 +47,5 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 - **BUILD-1** [TEAM] [Opus] (campaign; a decision for Christian): campaign-only rules gathered under one CAMPAIGN group, and whether to plan a campaign mode. Plan: `docs/plans/2026-12-13-build-1-campaign-costs.md`.
 - **BUILD-3b** [THREAD] [Sonnet] (when a public build is wanted): signed release with Christian's keystore. Plan: `docs/plans/2026-12-13-build-release-and-test-deps.md`.
 - **APP-55b** [CODE] [Sonnet] (gate: only if Christian approves downloading the PDFs, which may not be committed): Library phase 4, download on demand. Plan: `docs/plans/2026-12-13-pdf-library.md`.
-- **SIM-44** [THREAD] [Opus] (gate: Christian approves trying it again; after SIM-46): a small value for guns that are out of range. Plan: `docs/plans/2026-12-21-sim-44-47-ai-actions.md`.
 - **APP-120** [THREAD] [Opus] (⛓ waits for BUILD-23: the site exists; gate after the P1 spike): the 3D table in the browser. Plan: `docs/plans/2026-12-21-app-120-3d-table-on-the-web.md`.
+- **BUILDER-24** [CODE] [Sonnet] (for later, Christian 2026-12-21; P2 also needs his real export with a Grand Cannon): the export says what it leaves out, then carries the gun batteries. Plan: `docs/plans/2026-12-21-builder-24-export-gun-batteries.md`.

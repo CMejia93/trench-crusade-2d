@@ -4,6 +4,8 @@ Written against 40e3855 (main, 2026-12-21, planning conversation). No code chang
 
 **Lane, model, size:** [CODE] [Sonnet]. P1 45 min; P2 1 h, **gate: Christian supplies a real Trench Companion export of a warband with a Grand Cannon in its stash.**
 
+**For later (Christian, 2026-12-21):** the whole item waits in the optional section until he asks for it.
+
 `TrenchCompanionExport.export` (`engine/.../roster/`) leaves out `Roster.armoury`, though the exported rating counts 60 ducats for each battery. The import never reads one.
 
 ## P1: say it (now)
