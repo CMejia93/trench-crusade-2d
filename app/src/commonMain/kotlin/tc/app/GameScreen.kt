@@ -118,8 +118,11 @@ internal fun nearestOf(ids: List<Int>, view: ViewState): Int? {
 internal fun centresOn(id: Int?, aiming: Boolean, targets: Set<Int>, armed: Boolean): Boolean = id != null && !armed && !(aiming && id in targets)
 
 @Composable
-/** [onSwap] hands over a new session of the same match: the game rolled back one model action, or started again. */
-fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit = {}) {
+/**
+ * [onSwap] hands over a new session of the same match: the game rolled back one model action, or started again. APP-161: [keep] is what the match's next
+ * screen takes over from this one; [onBusy] is told when an action or its dice start to play here, and when they have ended.
+ */
+fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit = {}, keep: ScreenKeep = remember { ScreenKeep() }, onBusy: (Boolean) -> Unit = {}) {
     val platform = LocalPlatform.current
     DisposableEffect(Unit) {
         // Landscape and full screen unless the options say otherwise: the board gets every pixel it can.
@@ -200,6 +203,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         if (c != null) kotlinx.coroutines.delay((c.end() - now).coerceIn(0L, 10_000L))
         diceRolling = false
     }
+    LaunchedEffect(acting || diceRolling) { onBusy(acting || diceRolling) }
     fun skipPause() { s.skipPause(); endNote = null }
     val prompt = snap.prompt
     // APP-43: arming Black Heart is a tap that takes no snapshot, so its icon is put on the view here; a tick redraws it
@@ -255,8 +259,8 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     var tapNote by remember { mutableStateOf("") }
     var legend by remember { mutableStateOf(false) }
     // the HD-2D table (3D terrain, models as standing pictures) instead of the flat map; the 3D view is the default, the 2D button goes back
-    var hd by remember { mutableStateOf(TABLE_3D) }
-    LaunchedEffect(hd) { if (hd && !TABLE_3D) hd = false }   // APP-118: no 3D table on the web yet
+    var hd by remember { mutableStateOf(keep.hd) }
+    LaunchedEffect(hd) { if (hd && !TABLE_3D) hd = false; keep.hd = hd }   // APP-118: no 3D table on the web yet
     // a tap on 2D/3D while an action plays: the switch waits for the action to end (APP-18; a second tap cancels it)
     var pendingSwitch by remember { mutableStateOf(false) }
     LaunchedEffect(acting) { if (!acting && pendingSwitch) { pendingSwitch = false; hd = !hd } }
@@ -1254,7 +1258,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
             if (counterShown) {
                 // APP-134: landscape has the scoreboard (bottom right) and the Turn panel (bottom left); portrait keeps APP-150's one-line counter at the top
                 if (wide) {
-                    HudScoreboard(scoreRows(view, factions.first, factions.second), onTap = { deedsOpen = true }, modifier = Modifier.align(Alignment.BottomEnd).padding(end = 6.dp, bottom = counterLift).hudRect("hud-score", hudRects, density))
+                    HudScoreboard(scoreRows(view, factions.first, factions.second, avatar = if (LocalTwoPlayers.current) null else Settings.avatar), onTap = { deedsOpen = true }, modifier = Modifier.align(Alignment.BottomEnd).padding(end = 6.dp, bottom = counterLift).hudRect("hud-score", hudRects, density))
                     HudTurnPanel(turnText(view), Modifier.align(Alignment.BottomStart).padding(start = promptLeft + 6.dp, bottom = counterLift).hudRect("hud-turn", hudRects, density))
                 } else HudForceCounter(view, factions.first, factions.second, (counterAt?.let { Modifier.align(Alignment.TopCenter).padding(top = it.top) }
                     ?: Modifier.align(Alignment.BottomEnd).padding(end = 6.dp, bottom = counterLift)).hudRect("hud-score", hudRects, density), compact = HudLayout.counterCompact(screenW, wide))

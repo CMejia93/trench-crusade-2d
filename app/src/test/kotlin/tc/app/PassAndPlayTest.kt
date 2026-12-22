@@ -1,0 +1,108 @@
+package tc.app
+
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ApplicationProvider
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import tc.engine.i18n.Lang
+import tc.engine.i18n.Tr
+import tc.engine.play.InteractiveSession
+import tc.engine.play.Prompt
+import tc.engine.play.SeatDriver
+import tc.engine.sim.Scenario
+import tc.engine.sim.Warband
+
+/** APP-161: two people play on one device: the curtain comes when the other seat is asked, and nothing of the first seat's table is there with it. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "w800dp-h360dp-land")
+class PassAndPlayTest {
+    @get:Rule val rule = createComposeRule()
+    private var session: InteractiveSession? = null
+    /** The seat whose table is on the screen; null under the curtain. */
+    private var shown: SeatDriver? = null
+    private val seats = LinkedHashSet<Int>()
+    private var curtains = 0
+
+    @Before fun settings() { Settings.load(ApplicationProvider.getApplicationContext()); Settings.setSkipCurtain(false) }
+    @After fun stop() { session?.stop(); Settings.setSkipCurtain(false) }
+
+    private fun start(): InteractiveSession {
+        val s = InteractiveSession(Holder.data, Warband("Reds", listOf("yuzbasi", "janissary", "sultanate-sapper+explosive-charges")),
+            Warband("Blues", listOf("yuzbasi", "azeb-skirmisher", "silahdar+explosive-charges")), Scenario.I, 11L, 0, manualDeploy = false, seats = setOf(0, 1))
+        s.pace = 0.0; s.endPauseMs = 0
+        session = s
+        rule.setContent { TcTheme { PassAndPlayScreen(s, {}, {}) { d, keep, busy ->
+            DisposableEffect(d) { shown = d; seats += d.humanSide; onDispose { if (shown === d) shown = null } }
+            GameScreen(d, {}, {}, keep, busy)
+        } } }
+        return s
+    }
+
+    private fun there(tag: String) = rule.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
+
+    /** Waits, passing the phone on when the curtain asks for it, until [ok]. */
+    private fun play(s: InteractiveSession, what: String, ok: () -> Boolean) {
+        val end = System.currentTimeMillis() + 60_000
+        while (!ok() && System.currentTimeMillis() < end) {
+            rule.mainClock.advanceTimeBy(100); rule.waitForIdle()
+            val d = shown
+            if (there("curtain")) {
+                curtains++
+                assertNull("no table under the curtain", d); assertTrue("no match screen under the curtain", !there("game.root"))
+                val next = s.promptSeat!!
+                assertEquals(1, rule.onAllNodesWithText(Tr.t("ui.pass.title", "warband" to s.warbands[next].name)).fetchSemanticsNodes().size)
+                rule.onNodeWithTag("curtain.ready").performClick()
+                rule.waitForIdle()
+                assertEquals("the table of who was asked", next, shown?.humanSide)
+                continue
+            }
+            if (d == null) continue
+            // what the screen draws holds this seat's hidden charges and none of the other's
+            val planted = s.state.hiddenCharges.filter { it.side == d.humanSide }.map { h -> h.cells.minWith(compareBy({ it.y }, { it.x })) }
+            if (s.prompt !== Prompt.Starting) assertEquals("hidden charges of ${d.humanSide}", planted, d.view.mineMarks.filter { it.second }.map { it.first })
+            if (d.view.mineMarks.any { !it.second }) throw AssertionError("a charge of the other side is drawn for ${d.humanSide}")
+            when (val p = d.prompt) {
+                is Prompt.PickModel -> d.chooseModel(p.candidates.first())
+                is Prompt.PickAction -> d.endActivation()
+                is Prompt.GoFirst -> d.goFirst(true)
+                is Prompt.Starting, is Prompt.Watching, is Prompt.GameOver -> {}
+                else -> throw AssertionError("not expected here: $p")
+            }
+            Thread.sleep(10)
+        }
+        assertTrue("$what; now ${s.prompt} for ${s.promptSeat}, on the screen ${shown?.humanSide}", ok())
+    }
+
+    @Test fun aTurnIsPlayedThroughTheCurtainAndEndsForBoth() = Tr.with(Lang.EN) {
+        val s = start()
+        play(s, "the first Turn is played") { s.state.turn >= 2 }
+        assertEquals("both seats played", setOf(0, 1), seats); assertTrue("the curtain came up at each change: $curtains", curtains >= 4)
+        assertEquals("both sides planted charges", setOf(0, 1), s.state.hiddenCharges.map { it.side }.toSet())
+        val before = curtains
+        s.concede(0)
+        play(s, "the match ends") { s.prompt is Prompt.GameOver && rule.onAllNodesWithText("Blues wins.", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        assertTrue("no curtain at the end", curtains <= before + 1)
+    }
+
+    @Test fun withTheOptionTheSeatsChangeWithNoCurtain() {
+        Settings.setSkipCurtain(true)
+        val s = start()
+        play(s, "the first Turn is played") { s.state.turn >= 2 }
+        assertEquals(setOf(0, 1), seats); assertEquals(0, curtains)
+    }
+}

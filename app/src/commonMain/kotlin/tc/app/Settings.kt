@@ -5,6 +5,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import tc.engine.i18n.Lang
 import tc.engine.i18n.Tr
 import tc.engine.play.InteractiveSession
+import tc.engine.play.SeatDriver
 import tc.engine.play.SufferingMode
 import tc.engine.play.WrapMode
 import tc.engine.sim.Personality
@@ -45,6 +46,8 @@ object Settings {
     var askBlessing = true; private set
     var chargeWrap = WrapMode.ASK; private set
     var confirmLeave = true; private set
+    /** APP-161: Pass and play goes from one player to the other with no "Pass the phone" screen between them. */
+    var skipCurtain = false; private set
     /** Cover markers relative to the active model on the map (APP-23 view C). */
     var showCover = true; private set
     /** APP-169: every aura on the table as a ring, not only those of the selected model and those reaching it. */
@@ -101,6 +104,7 @@ object Settings {
         askBlessing = (sp.bool("askBlessing") ?: true)
         chargeWrap = runCatching { WrapMode.valueOf((sp.string("chargeWrap") ?: "ASK") ?: "ASK") }.getOrDefault(WrapMode.ASK)
         confirmLeave = (sp.bool("confirmLeave") ?: true)
+        skipCurtain = (sp.bool("skipCurtain") ?: false)
         showCover = (sp.bool("showCover") ?: true)
         showAllAuras = (sp.bool("showAllAuras") ?: false)
         cameraFollow = (sp.bool("cameraFollow") ?: true)
@@ -142,6 +146,7 @@ object Settings {
     fun setAskBloodFrenzy(v: Boolean) { askBloodFrenzy = v; p()?.put("askBloodFrenzy", v) }
     fun setAskBloodOnTests(v: Boolean) { askBloodOnTests = v; p()?.put("askBloodOnTests", v) }
     fun setConfirmLeave(v: Boolean) { confirmLeave = v; p()?.put("confirmLeave", v) }
+    fun setSkipCurtain(v: Boolean) { skipCurtain = v; p()?.put("skipCurtain", v) }
     fun setCameraFollow(v: Boolean) { cameraFollow = v; p()?.put("cameraFollow", v) }
     fun setMarkerPips(v: Boolean) { markerPips = v; p()?.put("markerPips", v) }
     fun setEffectIcons(v: Int) { effectIcons = v; p()?.put("effectIcons", v) }
@@ -179,7 +184,7 @@ object Settings {
     /** Hands a new match the options that belong to it. */
     fun applyTo(s: InteractiveSession): InteractiveSession {
         s.pace = pace; s.diceAnimation = diceAnimation; s.endPauseMs = endPauseMs
-        applyPrompts(s)
+        for (side in s.seats) applyPrompts(if (side == s.humanSide) s else SeatDriver(s, side))
         return s
     }
 

@@ -181,6 +181,7 @@ fun OptionsScreen(onBack: () -> Unit) {
     var ask by remember { mutableStateOf(Settings.askBlessing) }
     var wrap by remember { mutableStateOf(Settings.chargeWrap) }
     var confirm by remember { mutableStateOf(Settings.confirmLeave) }
+    var noCurtain by remember { mutableStateOf(Settings.skipCurtain) }
     var showCover by remember { mutableStateOf(Settings.showCover) }
     var showAllAuras by remember { mutableStateOf(Settings.showAllAuras) }
     var follow by remember { mutableStateOf(Settings.cameraFollow) }
@@ -233,6 +234,7 @@ fun OptionsScreen(onBack: () -> Unit) {
                 ChoiceRow(Tr.t("ui.options.suffering"), Tr.t("ui.options.suffering.note", "rule" to ruleName("Mortal Suffering"), "faction" to Names.show(NameKind.FACTION, "Court", "Court")), suffering,
                     listOf(Tr.t("ui.options.ask") to SufferingMode.ASK, Tr.t("ui.options.suffering.sin") to SufferingMode.SIN, Tr.t("ui.options.suffering.blood") to SufferingMode.BLOOD), "suffering") { suffering = it; Settings.setSuffering(it) }
                 SwitchRow(Tr.t("ui.options.confirm"), Tr.t("ui.options.confirm.note"), confirm) { confirm = it; Settings.setConfirmLeave(it) }
+                if (device.passAndPlay) SwitchRow(Tr.t("ui.options.curtain"), Tr.t("ui.options.curtain.note"), noCurtain) { noCurtain = it; Settings.setSkipCurtain(it) }
             }
             "view" -> {
                 SideColorRow()
@@ -274,7 +276,7 @@ fun OptionsScreen(onBack: () -> Unit) {
                 }
                 TacticalButton(Tr.t("ui.options.reset"), {
                     Settings.resetAllIn(device.prefs("options"))
-                    language = Settings.language; pace = Settings.pace; endPause = Settings.endPauseMs; followShotPick = Settings.followShot; seeThroughPick = Settings.seeThrough; ask = Settings.askBlessing; wrap = Settings.chargeWrap; confirm = Settings.confirmLeave; bloodAsk = Settings.askBloodOnTests; evadeAsk = Settings.askEvade; frenzyAsk = Settings.askBloodFrenzy; timingsShow = Settings.showTimings; analysisShow = Settings.mapAnalysis; diceRoll = Settings.diceAnimation; suffering = Settings.suffering; showCover = Settings.showCover; follow = Settings.cameraFollow; pips = Settings.markerPips; effectIconsPick = Settings.effectIcons; hud = Settings.hudLayout
+                    language = Settings.language; pace = Settings.pace; endPause = Settings.endPauseMs; followShotPick = Settings.followShot; seeThroughPick = Settings.seeThrough; ask = Settings.askBlessing; wrap = Settings.chargeWrap; confirm = Settings.confirmLeave; noCurtain = Settings.skipCurtain; bloodAsk = Settings.askBloodOnTests; evadeAsk = Settings.askEvade; frenzyAsk = Settings.askBloodFrenzy; timingsShow = Settings.showTimings; analysisShow = Settings.mapAnalysis; diceRoll = Settings.diceAnimation; suffering = Settings.suffering; showCover = Settings.showCover; follow = Settings.cameraFollow; pips = Settings.markerPips; effectIconsPick = Settings.effectIcons; hud = Settings.hudLayout
                     awake = Settings.keepAwake; immersive = Settings.immersive; landscape = Settings.landscape
                     style = Settings.style; ducats = Settings.ducats; games = Settings.simGames
                 }, Modifier.fillMaxWidth(), filled = false)

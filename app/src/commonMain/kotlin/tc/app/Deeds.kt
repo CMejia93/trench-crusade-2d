@@ -58,7 +58,7 @@ internal fun DeedsTable(scenario: Scenario, extra: List<String>, done: List<Map<
                         Text(if (r.scored) "${r.vp}" else "–", color = if (r.scored) P.gold else P.muted, fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.End, modifier = Modifier.width(32.dp))
                     }
                     if (done != null) for ((i, side) in done.withIndex()) side[r.name]?.let { turn ->
-                        Text(Tr.t("ui.deeds.done", "who" to Tr.t(if (i == 0) "ui.deeds.you" else "ui.deeds.ai"), "turn" to turn), color = P.moss, fontSize = 11.sp)
+                        Text(Tr.t("ui.deeds.done", "who" to Tr.t(if (i == 0) "ui.deeds.you" else if (LocalTwoPlayers.current) "ui.hud.filter.theirs" else "ui.deeds.ai"), "turn" to turn), color = P.moss, fontSize = 11.sp)
                     }
                 }
             }

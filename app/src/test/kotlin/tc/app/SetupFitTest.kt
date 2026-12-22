@@ -63,7 +63,7 @@ class SetupFitTest {
             val map = box("setup.map")
             val scenario = box("setup.scenario")
             for (tag in listOf("setup.builder", "setup.warband.0", "setup.warband.1")) assertTrue("$tag left of Scenario", box(tag).right <= scenario.left)
-            for (b in listOf(box("setup.format"), label("ui.setup.deployment"), label("ui.setup.edge"), label("ui.setup.style"))) assertTrue("option $b right of the map $map", b.left >= map.right)
+            for (b in listOf(box("setup.format"), label("ui.setup.deployment"), label("ui.setup.edge"), label("ui.setup.opponent"), label("ui.setup.style"))) assertTrue("option $b right of the map $map", b.left >= map.right)
             label("ui.setup.table")
             // the centre column ends at the ⓘ beside Scenario (40 dp and a 4 dp gap); the map may be narrower, centred in it
             val start = box("setup.start")
@@ -86,7 +86,7 @@ class SetupFitTest {
             assertTrue("Start $start above the page $page", start.bottom <= page.top + 1)
             for (tag in listOf("setup.warband.0", "setup.warband.1", "setup.builder", "setup.scenario", "setup.map", "setup.format"))
                 rule.onNodeWithTag(tag).performScrollTo().assertIsDisplayed()
-            for (key in listOf("ui.setup.table", "ui.setup.style", "ui.setup.deployment", "ui.setup.edge"))
+            for (key in listOf("ui.setup.table", "ui.setup.style", "ui.setup.deployment", "ui.setup.edge", "ui.setup.opponent"))
                 rule.onNodeWithText(Tr.t(key).uppercase()).performScrollTo().assertIsDisplayed()
             // Start stays where it was: only the column scrolled
             assertEquals(start, box("setup.start"))
