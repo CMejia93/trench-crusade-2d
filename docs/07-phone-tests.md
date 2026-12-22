@@ -175,6 +175,10 @@ Needs the books in the Library (Main menu > Library).
 3. Open a roll's explanation and tap a weapon's line, then an ability's. Expect: each opens its card; its 📖 opens the page; back, back returns to the explanation.
 4. Open the same book from the Library. Expect: it opens at the page you last read there, not at the page of the rule.
 
+### APP-161: Pass and play [PHONE]
+1. Skirmish > Opponent > Pass and play, pick both warbands (one with Explosive Charges or mines) and Start; two people play a full Turn each. Expect: "Pass the phone to <warband>" comes at each change of player and shows nothing of the other side; the phone does not turn round when it comes up. **Note how long the 3D table takes to come back** after "I have it".
+2. Options > "Skip the curtain" on, play a few Activations. Expect: the table changes to the other player at once.
+
 ### Touch: moving models
 From: MOVE-14, MOVE-1, MOVE-2, APP-1, APP-46 step 1. Do it in 2D, then in 3D.
 1. Drag the active model slowly, also along a wall. Expect: a see-through copy follows in quarter-inch steps and stops flush; a plain gold circle shows what is left; when you lift, the circle turns into the true shape. **Note how long that takes** (at once, or a wait you can feel) on a full table with a fast model.
