@@ -23,3 +23,15 @@ Commit: `APP: APP-159 portrait scoreboard`. **Phone test:** none; the pictures a
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| APP-159, APP-178 batch | 2026-12-22T04:27:36-05:00 | 2026-12-22T05:32:58-05:00 | 1h 5m | `APP: APP-159 portrait scoreboard` and two follow-ups | done (Opus, tagged Sonnet); stale check: small drift |
+
+Started 2026-12-22T04:27:36-05:00 · Resolved 2026-12-22T05:32:58-05:00 · Elapsed 1h 5m · Active 1h 5m (shared with APP-178)
+
+## Outcome (2026-12-22)
+**Intent:** in portrait, a scoreboard with names, counts, VP and the Turn, in place of the one-line counter.
+
+**Applied solution:** layout A. Christian was away and asked for the recommended option on decisions, so the gate was passed without his pick and B was not drawn. `HudScoreboard` takes the Turn as a thin header (`turn`) with rows of 26 dp; `HudLayout.counterTop` puts it under the ☰ row and the camera bar, always. The calculation bars, the roll strip and the resting framing (`INSET_TOP_PORTRAIT`) start under it. `HudForceCounter`, `counterCompact` and the text `ui.hud.vs` are gone. Tests: `HudLayoutTest` (`scoreboardGoesUnderTheTopRow`, `portraitScoreboardClearsTheBars` at 360 and 411 dp, the portrait overlap checks); pictures at both sizes with an attack armed.
+
+**Differs from the plan:** step 3 (the chip shows the dice alone) was already so since APP-136. The pictures showed the roll history's handle over the "Tap a target" line, so the handle now hides while a target is chosen (`otherPanel`, `GameScreen.kt`). On a table with decks the scoreboard also goes under the Ground / Upper switch.
+
+**Left out:** nothing. **Phone test:** none; APP-54 steps 1, 2 and 4 reworded.

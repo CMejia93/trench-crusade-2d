@@ -2,10 +2,15 @@
 package tc.app
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -18,12 +23,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.WebElementView
 import androidx.compose.ui.window.ComposeViewport
 import androidx.compose.ui.platform.LocalFontFamilyResolver
 import kotlinx.browser.document
+import kotlinx.browser.window
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
 import org.w3c.dom.HTMLIFrameElement
@@ -103,6 +112,7 @@ internal fun WebRoot() {
                         else -> LaunchedEffect(Unit) { go("menu") }
                     }
                 }
+                SharpnessNote(Modifier.align(Alignment.CenterStart))
                 // over the screen that started it, taking the taps meant for it
                 if (waiting) Box(Modifier.fillMaxSize().background(P.bg.copy(alpha = 0.85f)).pointerInput(Unit) { detectTapGestures {} }, contentAlignment = Alignment.Center) { Text(Tr.t("ui.web.loading"), color = P.bone) }
             }
@@ -113,6 +123,24 @@ internal fun WebRoot() {
                 )
             }
         }
+    }
+}
+
+/**
+ * APP-178: Compose (ui-wasm-js 1.10.3) keeps the pixel ratio the page was opened with, so after a browser zoom the picture is soft until the page is
+ * reloaded. While the ratio differs this says so: a tap reloads (a match goes on where it was), ✕ puts the note away until the next zoom.
+ */
+@Composable
+private fun SharpnessNote(modifier: Modifier) {
+    val opened = remember { pixelRatio() }
+    var now by remember { mutableStateOf(opened) }
+    var closed by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { onPixelRatioChange { now = pixelRatio(); closed = false } }
+    if (closed || kotlin.math.abs(now - opened) < 0.001) return
+    val shape = RoundedCornerShape(6.dp)
+    Row(modifier.padding(6.dp).clip(shape).background(P.iron, shape).border(1.dp, P.brass, shape), verticalAlignment = Alignment.CenterVertically) {
+        Text(Tr.t("ui.web.reload"), color = P.bone, fontSize = 12.sp, modifier = Modifier.clickable { window.location.reload() }.padding(start = 10.dp, top = 8.dp, bottom = 8.dp, end = 6.dp))
+        Text("✕", color = P.ash, fontSize = 12.sp, modifier = Modifier.clickable { closed = true }.padding(horizontal = 10.dp, vertical = 8.dp))
     }
 }
 

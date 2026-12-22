@@ -16,7 +16,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
@@ -65,7 +64,7 @@ internal fun ItemRows(data: GameData, id: String) {
 @Composable
 internal fun NameTitle(english: String, shown: String = shownName(english)) {
     Column {
-        Text(shown, fontFamily = FontFamily.Serif)
+        Text(shown, fontFamily = serifFont)
         if (shown != english) Text(english, color = P.ash, fontSize = 12.sp)
     }
 }
@@ -163,7 +162,7 @@ internal fun ExplainDialog(items: List<Explanation>, onClose: () -> Unit) {
     var info by remember { mutableStateOf<String?>(null) }
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text(Tr.t("ui.info.how.title"), fontFamily = FontFamily.Serif) },
+        title = { Text(Tr.t("ui.info.how.title"), fontFamily = serifFont) },
         text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) { shown.forEach { e -> ExplanationView(e) { info = it } } } },
         confirmButton = { TextButton(onClick = onClose) { Text(Tr.t("ui.close")) } },
         containerColor = P.slate,

@@ -26,8 +26,20 @@ APP-178:
 
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| APP-159, APP-178 batch | 2026-12-22T04:29:21-05:00 | 2026-12-22T05:32:58-05:00 | 1h 4m | `APP: APP-178 web serif font and zoom` | done (Opus, tagged Sonnet) |
+
+Started 2026-12-22T04:29:21-05:00 · Resolved 2026-12-22T05:32:58-05:00 · Elapsed 1h 4m · Active 1h 4m (shared with APP-159)
 
 APP-177:
 
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+
+## Outcome of APP-178 (2026-12-22)
+**Intent:** serif headings on the web as on Android, and a sharp picture after a browser zoom.
+
+**Applied solution:** the site brings `NotoSerif-Regular` and `NotoSerif-Bold`; `serifFont` (`Platform.kt`) replaces `FontFamily.Serif` in `commonMain`, and `TcTypography` is made on first use, after the fonts are fetched. Compose for web 1.10.3 fixes its density when the page opens (`ComposeWindow.density` is a `val`), so a resize event cannot help: `SharpnessNote` (`Main.kt`) says "Reload for a sharp picture" while the pixel ratio differs from the opening one; a tap reloads, ✕ puts it away until the next zoom. Checked in headless Chrome at 100, 125 and 150%, with the zoom emulated.
+
+**Differs from the plan:** the picture is sharp only after the reload. The main menu's headings stay in the default font, as on Android: `Menu.kt` never asks for the serif one.
+
+**Left out:** nothing. **Phone test:** none.

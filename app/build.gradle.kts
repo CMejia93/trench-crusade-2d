@@ -136,7 +136,7 @@ val webVersion by tasks.registering {
 // app's tests with (the build already uses that jar; its version is the one robolectric above asks for).
 val webFonts: Configuration by configurations.creating { isTransitive = false }
 dependencies { webFonts("org.robolectric:nativeruntime-dist-compat:1.0.16") }
-val WEB_FONTS = listOf("NotoSansSymbols-Regular-Subsetted.ttf", "NotoSansSymbols-Regular-Subsetted2.ttf", "NotoColorEmoji.ttf", "DroidSansMono.ttf")
+val WEB_FONTS = listOf("NotoSansSymbols-Regular-Subsetted.ttf", "NotoSansSymbols-Regular-Subsetted2.ttf", "NotoColorEmoji.ttf", "DroidSansMono.ttf", "NotoSerif-Regular.ttf", "NotoSerif-Bold.ttf")
 /** The engine's data files, listed so that the page can fetch them all before it starts. */
 val resourceIndex by tasks.registering {
     val root = project(":engine").file("src/main/resources")

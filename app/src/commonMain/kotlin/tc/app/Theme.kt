@@ -20,7 +20,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -84,18 +83,18 @@ private fun TextStyle.tn() = copy(
 
 private val base = Typography()
 
-/** Bold serif headings with tracking; tabular figures everywhere so percentages and dice line up. */
-val TcTypography = Typography(
-    headlineMedium = base.headlineMedium.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em).tn(),
-    headlineSmall = base.headlineSmall.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em).tn(),
-    titleMedium = base.titleMedium.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em).tn(),
+/** Bold serif headings with tracking; tabular figures everywhere so percentages and dice line up. Made on first use: the web has its [serifFont] only once it is fetched (APP-178). */
+val TcTypography by lazy { Typography(
+    headlineMedium = base.headlineMedium.copy(fontFamily = serifFont, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em).tn(),
+    headlineSmall = base.headlineSmall.copy(fontFamily = serifFont, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em).tn(),
+    titleMedium = base.titleMedium.copy(fontFamily = serifFont, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em).tn(),
     bodyLarge = base.bodyLarge.tn(),
     bodyMedium = base.bodyMedium.tn(),
     bodySmall = base.bodySmall.tn(),
     labelLarge = base.labelLarge.tn(),
     labelMedium = base.labelMedium.tn(),
     labelSmall = base.labelSmall.tn(),
-)
+) }
 
 @Composable
 fun TcTheme(content: @Composable () -> Unit) {

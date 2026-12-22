@@ -25,7 +25,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
@@ -293,7 +292,7 @@ private fun UnitCard(m: ModelView, subtitle: String, selected: Boolean, trailing
     ) {
         TokenBadge(m.glyph.toString(), m.mine, 32.dp, dim = m.down)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(m.name, color = P.bone, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, maxLines = 1)
+            Text(m.name, color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont, maxLines = 1)
             Text(subtitle, color = P.ash, fontSize = 12.sp, maxLines = 1)
         }
         if (trailing != null) Pill(trailing, P.brass) else Text("›", color = P.brass, fontSize = 24.sp)
@@ -420,7 +419,7 @@ private fun ActiveBanner(view: ViewState, prompt: Prompt, onSwitch: (Action) -> 
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         TokenBadge(m.glyph.toString(), m.mine, 30.dp, dim = m.down)
-        Text(m.name, color = P.bone, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
+        Text(m.name, color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
         Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End)) {
             // APP-27: the unit's state and markers show on its sheet (right panel); here only what can still be done
             if (prompt is Prompt.PickAction && prompt.dashCells.isNotEmpty()) Pill(Tr.t("ui.game.canDash"), P.moss)
@@ -434,7 +433,7 @@ private fun ActiveBanner(view: ViewState, prompt: Prompt, onSwitch: (Action) -> 
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             TokenBadge(o.glyph.toString(), o.mine, 24.dp, dim = true)
-            Text(o.name, color = P.ash, fontFamily = FontFamily.Serif, maxLines = 1, modifier = Modifier.weight(1f))
+            Text(o.name, color = P.ash, fontFamily = serifFont, maxLines = 1, modifier = Modifier.weight(1f))
             if (sw != null) Text(Tr.t("ui.game.switch"), color = P.gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         }
     }
@@ -479,7 +478,7 @@ internal fun ActionBody(
                 }
                 if (p.batteries > 0) item(key = "gun") {
                     Row(Modifier.fillMaxWidth().panel(cur == null).choice(onClick = pickGun).padding(10.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("${p.batteries} × " + Tr.t("ui.builder.battery"), color = P.bone, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, modifier = Modifier.weight(1f))
+                        Text("${p.batteries} × " + Tr.t("ui.builder.battery"), color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont, modifier = Modifier.weight(1f))
                         if (cur == null) Pill(Tr.t("ui.game.placing"), P.brass) else Text("›", color = P.brass, fontSize = 24.sp)
                     }
                 }
@@ -576,7 +575,7 @@ internal fun ActionBody(
             Text(ruleName("Fool's Reward").uppercase(), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (t != null) TokenBadge(t.glyph.toString(), t.mine, 28.dp)
-                Text(t?.name ?: "", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, modifier = Modifier.weight(1f, fill = false))
+                Text(t?.name ?: "", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont, modifier = Modifier.weight(1f, fill = false))
             }
             Text(Tr.t("ui.game.fool.ask", "target" to (t?.name ?: Tr.t("ui.who.yourCap")), "gain" to p.gain), color = P.bone)
             Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.fillPockets(false) }.padding(14.dp)) {
@@ -617,7 +616,7 @@ internal fun ActionBody(
                 Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.strayShot(o) }.padding(14.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (ov != null) TokenBadge(ov.glyph.toString(), ov.mine, 28.dp)
-                        Text(ov?.name ?: "", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
+                        Text(ov?.name ?: "", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont)
                     }
                 }
             }
@@ -630,7 +629,7 @@ internal fun ActionBody(
                 Box(Modifier.fillMaxWidth().panel(o === p.suggested).choice { if (!stale()) s.automaticTarget(o) }.padding(14.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (ov != null) TokenBadge(ov.glyph.toString(), ov.mine, 28.dp, dim = ov.down)
-                        Text(ov?.name ?: "", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
+                        Text(ov?.name ?: "", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont)
                     }
                 }
             }
@@ -679,7 +678,7 @@ internal fun ActionBody(
             Text(Tr.t("ui.game.wrap.head"), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (m != null) TokenBadge(m.glyph.toString(), m.mine, 28.dp)
-                Text(m?.name ?: "", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, modifier = Modifier.weight(1f, fill = false))
+                Text(m?.name ?: "", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont, modifier = Modifier.weight(1f, fill = false))
             }
             Text(Tr.t("ui.game.wrap.text", "model" to (m?.name ?: Tr.t("ui.who.modelCap")), "target" to (t?.name ?: Tr.t("ui.who.target")), "spare" to p.spare), color = P.bone, fontSize = 13.sp)
             for (o in p.options) {
@@ -705,7 +704,7 @@ internal fun ActionBody(
                 if (a != null) TokenBadge(a.glyph.toString(), a.mine, 28.dp)
                 Text("→", color = P.ash)
                 if (t != null) TokenBadge(t.glyph.toString(), t.mine, 28.dp)
-                Text(t?.name ?: "", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, modifier = Modifier.weight(1f, fill = false))
+                Text(t?.name ?: "", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont, modifier = Modifier.weight(1f, fill = false))
                 Pill(Tr.t("ui.game.blessPill", "n" to p.markers), BLESSING_GOLD)
             }
             Text(Tr.t("ui.game.blessInj.text", "dice" to p.injuryDice), color = P.bone)
@@ -722,7 +721,7 @@ internal fun ActionBody(
                 Text(Tr.t(if (p.critical) "ui.game.injury.headCrit" else "ui.game.injury.head"), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (t != null) TokenBadge(t.glyph.toString(), t.mine, 28.dp)
-                    Text(t?.name ?: "", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif)
+                    Text(t?.name ?: "", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont)
                     Pill(Tr.t("ui.game.bloodPill", "n" to p.markers), P.crimson)
                 }
                 Text(Tr.t("ui.game.injury.text", "cost" to p.bloodbathCost), color = P.ash, fontSize = 12.sp)
@@ -742,7 +741,7 @@ internal fun ActionBody(
             }
         }
         is Prompt.GameOver -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp)) {
-            Text(p.summary, color = P.bone, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, fontSize = 16.sp)
+            Text(p.summary, color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont, fontSize = 16.sp)
         }
         is Prompt.Failed -> FailedBody(p)
     }
@@ -753,7 +752,7 @@ internal fun ActionBody(
 private fun FailedBody(p: Prompt.Failed) {
     val platform = LocalPlatform.current
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(Tr.t("ui.game.failed.title"), color = P.crimson, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, fontSize = 16.sp)
+        Text(Tr.t("ui.game.failed.title"), color = P.crimson, fontWeight = FontWeight.Bold, fontFamily = serifFont, fontSize = 16.sp)
         Text(Tr.t("ui.game.failed.text"), color = P.bone, fontSize = 13.sp)
         Text(p.message, color = P.ash, fontSize = 12.sp)
         TacticalButton(Tr.t("ui.game.failed.copy"), { platform.copyCrash(p.details) }, Modifier.fillMaxWidth(), filled = false)
@@ -769,7 +768,7 @@ private fun MarkerPrompts(s: GameDriver, p: Prompt, view: ViewState, stale: () -
             Text(Tr.t("ui.game.incoming"), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (a != null) TokenBadge(a.glyph.toString(), a.mine, 28.dp)
-                Text(a?.name ?: "", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, modifier = Modifier.weight(1f, fill = false))
+                Text(a?.name ?: "", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont, modifier = Modifier.weight(1f, fill = false))
                 Text("→", color = P.ash)
                 if (t != null) TokenBadge(t.glyph.toString(), t.mine, 28.dp)
             }
@@ -811,7 +810,7 @@ private fun MarkerPrompts(s: GameDriver, p: Prompt, view: ViewState, stale: () -
             Text(Tr.t("ui.game.enemyRoll"), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (m != null) TokenBadge(m.glyph.toString(), m.mine, 28.dp)
-                Text(m?.name ?: "", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, modifier = Modifier.weight(1f, fill = false))
+                Text(m?.name ?: "", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont, modifier = Modifier.weight(1f, fill = false))
                 Pill(Tr.t("ui.game.bloodPill", "n" to p.markers), P.crimson)
             }
             Text((if (p.dice != 0) Tr.t("ui.game.enemyRoll.net", "what" to RollText.title(p.what), "dice" to dice(p.dice)) else Tr.t("ui.game.enemyRoll.text", "what" to RollText.title(p.what))), color = P.bone)
@@ -830,7 +829,7 @@ private fun MarkerPrompts(s: GameDriver, p: Prompt, view: ViewState, stale: () -
             Text(Tr.t("ui.game.bless.head"), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (m != null) TokenBadge(m.glyph.toString(), m.mine, 28.dp)
-                Text(m?.name ?: "", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, modifier = Modifier.weight(1f, fill = false))
+                Text(m?.name ?: "", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont, modifier = Modifier.weight(1f, fill = false))
                 Pill(Tr.t("ui.game.blessPill", "n" to p.markers), BLESSING_GOLD)
             }
             Text(Tr.t("ui.game.bless.ask", "what" to RollText.title(p.what), "dice" to p.dice), color = P.bone)
@@ -855,7 +854,7 @@ private fun MarkerPrompts(s: GameDriver, p: Prompt, view: ViewState, stale: () -
             Text(if (serenade) ruleName("Black Serenade").uppercase() else ruleName("Black Heart").uppercase(), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (m != null) TokenBadge(m.glyph.toString(), m.mine, 28.dp)
-                Text(m?.name ?: "", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, modifier = Modifier.weight(1f, fill = false))
+                Text(m?.name ?: "", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont, modifier = Modifier.weight(1f, fill = false))
             }
             Text(Tr.t(if (serenade) "ui.game.serenade.ask" else "ui.game.heart.ask", "rule" to ruleName(if (serenade) "Horn of Luxuria" else "Black Heart"), "what" to RollText.title(p.what), "dice" to p.dice, "sin" to p.sin), color = P.bone)
             Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.castBlackHeart(true) }.padding(14.dp)) {
@@ -876,7 +875,7 @@ private fun MarkerPrompts(s: GameDriver, p: Prompt, view: ViewState, stale: () -
             Text(ruleName("Blood Magic").uppercase(), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (m != null) TokenBadge(m.glyph.toString(), m.mine, 28.dp)
-                Text(m?.name ?: "", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, modifier = Modifier.weight(1f, fill = false))
+                Text(m?.name ?: "", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont, modifier = Modifier.weight(1f, fill = false))
             }
             Text(Tr.t("ui.game.bloodmagic.ask", "target" to (t?.name ?: p.target.def.name), "rule" to ruleName("Blood Magic"), "sin" to p.sin), color = P.bone)
             Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.castBloodMagic(true) }.padding(14.dp)) {
@@ -897,7 +896,7 @@ private fun MarkerPrompts(s: GameDriver, p: Prompt, view: ViewState, stale: () -
             Text(p.rule.uppercase(), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (m != null) TokenBadge(m.glyph.toString(), m.mine, 28.dp)
-                Text(m?.name ?: "", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, modifier = Modifier.weight(1f, fill = false))
+                Text(m?.name ?: "", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont, modifier = Modifier.weight(1f, fill = false))
             }
             Text(Tr.t("ui.game.suffering.ask", "model" to (m?.name ?: Tr.t("ui.who.yourCap")), "target" to (t?.name ?: Tr.t("ui.who.enemy")), "sin" to p.sin), color = P.bone)
             Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.mortalSuffering(false) }.padding(14.dp)) {
@@ -923,7 +922,7 @@ private fun MarkerPrompts(s: GameDriver, p: Prompt, view: ViewState, stale: () -
             Text(ruleName("Perversion of God's Laws").uppercase(), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (t != null) TokenBadge(t.glyph.toString(), t.mine, 28.dp)
-                Text(t?.name ?: "", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, modifier = Modifier.weight(1f, fill = false))
+                Text(t?.name ?: "", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont, modifier = Modifier.weight(1f, fill = false))
             }
             Text(Tr.t(if (by != null) "ui.game.perversion.askBy" else "ui.game.perversion.ask", "target" to (t?.name ?: Tr.t("ui.who.enemy")), "by" to by?.name, "sin" to sinMarkers(p.sin), "blood" to bloodMarkers(p.blood)), color = P.bone)
             Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.perversion(false) }.padding(14.dp)) {
@@ -949,7 +948,7 @@ private fun MarkerPrompts(s: GameDriver, p: Prompt, view: ViewState, stale: () -
             Text(ruleName("Naamahrite Scourge").uppercase(), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (t != null) TokenBadge(t.glyph.toString(), t.mine, 28.dp)
-                Text(t?.name ?: "", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, modifier = Modifier.weight(1f, fill = false))
+                Text(t?.name ?: "", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont, modifier = Modifier.weight(1f, fill = false))
             }
             Text(Tr.t("ui.game.scourge.ask", "attacker" to (a?.name ?: Tr.t("ui.who.attackerCap")), "target" to (t?.name ?: Tr.t("ui.who.your")), "armour" to p.armour), color = P.bone)
             Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.scourge(true) }.padding(14.dp)) {
@@ -970,7 +969,7 @@ private fun MarkerPrompts(s: GameDriver, p: Prompt, view: ViewState, stale: () -
             Text(ruleName("Tempt Fate").uppercase(), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (t != null) TokenBadge(t.glyph.toString(), t.mine, 28.dp)
-                Text(t?.name ?: "", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, modifier = Modifier.weight(1f, fill = false))
+                Text(t?.name ?: "", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont, modifier = Modifier.weight(1f, fill = false))
             }
             Text(Tr.t("ui.game.fate.ask", "roller" to (c?.name ?: Tr.t("ui.who.enemyCap")), "target" to (t?.name ?: Tr.t("ui.who.your"))), color = P.bone)
             for ((bet, label, sub) in listOf(Triple(-1, Tr.t("ui.game.fate.less"), Tr.t("ui.game.fate.15")), Triple(1, Tr.t("ui.game.fate.more"), Tr.t("ui.game.fate.15")), Triple(0, Tr.t("ui.game.fate.exact"), Tr.t("ui.game.fate.6")))) {
@@ -1136,7 +1135,7 @@ internal fun UnitsBody(view: ViewState, sel: Int?, setSel: (Int?) -> Unit) {
             ) {
                 TokenBadge(m.glyph.toString(), m.mine, 30.dp, dim = !m.alive || m.down || m.activated)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(m.name, color = if (m.alive) P.bone else P.muted, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, maxLines = 1)
+                    Text(m.name, color = if (m.alive) P.bone else P.muted, fontWeight = FontWeight.Bold, fontFamily = serifFont, maxLines = 1)
                     Text(Tr.t("ui.game.unitCost", "cost" to m.cost, "move" to m.move), color = P.ash, fontSize = 11.sp)
                 }
             }
@@ -1171,7 +1170,7 @@ internal fun UnitSheet(m: ModelView, modifier: Modifier = Modifier, act: tc.engi
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TokenBadge(m.glyph.toString(), m.mine, 28.dp, dim = !m.alive || m.down)
             Column(Modifier.weight(1f)) {
-                Text(m.name, color = P.bone, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, fontSize = 13.sp)
+                Text(m.name, color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont, fontSize = 13.sp)
                 if (m.bookName.isNotEmpty() && shownName(m.bookName) != m.bookName) Text(m.bookName, color = P.ash, fontSize = 11.sp)   // APP-64: the books' name under the Spanish one
                 Text(listOfNotNull(m.entryName?.let { "($it)" }, "${m.cost} ◈").joinToString(" · "), color = P.ash, fontSize = 11.sp)
             }

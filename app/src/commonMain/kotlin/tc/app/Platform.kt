@@ -95,6 +95,9 @@ internal object JMath {
 /** The font for text in columns. */
 internal expect val monoFont: androidx.compose.ui.text.font.FontFamily
 
+/** APP-178: the font of headings and names. */
+internal expect val serifFont: androidx.compose.ui.text.font.FontFamily
+
 /** Text with no extra font padding (Android's `includeFontPadding = false`); the web has none to take away. */
 internal expect val NoFontPadding: androidx.compose.ui.text.PlatformTextStyle?
 
