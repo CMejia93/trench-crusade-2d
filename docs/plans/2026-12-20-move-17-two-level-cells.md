@@ -107,6 +107,59 @@ Unchanged, P2 to P7. SCENARIOS-7's tables exist (its P3), but its P4 and P5 are 
 - **`PROTOCOL` stays 3:** no table has decks yet. P7 decides on a new number when it adds them: an app from before this item would read such a table without its decks.
 - **For P7:** the look in 3D was checked by its mesh and picking tests only, not on a screen, since no table has a deck yet. P7 looks at it on a phone with the first table.
 
+## Amendment (2026-12-22, SCENARIOS-7: P7 unlocked)
+Written against 07dcc2c. SCENARIOS-7 is done (PR 166), so P7 waits for nothing. Its P1 sheets with the bridge spans are not in the repo, so the spans were measured again on the finished layouts in `Maps.kt`. This replaces P7's first two sentences. Size 2-3 h (was 1-1.5 h: the validator and the generator need more than the plan said); tag unchanged.
+
+**Decisions** (the planner's recommendations; Christian asked on 2026-12-22 to take them and report):
+- Decks join platforms that are 1"-5" apart, and cross the dug trenches. Nothing over the guildhall of Barracks Row (an 8" span over the middle objective).
+- Scaffold towers, gun decks and bastions stay solid. Opening the towers would take away sight blockers and the solid 5" level that `two-levels` asks for.
+- Barracks: the upper floor becomes a deck, and the marker stays on it (`up = 1`). Both levels count (ruling 12).
+- `PROTOCOL` goes up by one.
+
+### 1. Pieces (`TerrainPieces`)
+- `catwalk` and `bridge` run east-west only: add a north-south form of `bridge` (a `vertical` flag).
+- `Maps.O` takes a marker on a deck (`up`, 0 by default).
+
+### 2. The six tables
+Layout coordinates of the left-hand copy (`S(...)`; the half-turn twin comes by itself). `bridge(len, wide, top)`. Checked by hand against the layouts: each deck stands higher than what is under it, as `Board` requires, and every step along it is 1" at most.
+
+| Table | Piece | At (x, y) | What it does |
+|---|---|---|---|
+| Gallows Redoubt | `bridge(3, 2, 4)` | 13, 11 | gun deck (3", through its parapet's gap) to scaffold tower (5") |
+| Gallows Redoubt | `bridge(2, 2, 4)` north-south | 17, 13 | scaffold tower (5") to the redoubt (3", over its 1" sandbags) |
+| Cinder Shelf | `bridge(5, 2, 5)` | 12, 11 | cinder shelf (6") to rock stack (5"), over the rubble; the stack is no longer climbed only |
+| Barracks Row | `barracks(deck = true)`, marker `up = 1` | 10, 4 (as now) | room under the upper floor |
+| Barracks Row | `bridge(1, 1, 4)` | 11, 9 | gun deck (3", over its sandbags) to the upper floor (3"), over the 3" broken wall |
+| Shattered Abbey | `bridge(3, 1, 3)` | 12, 20 | gun deck (3") to the altar dais (3"), over the sandbags at both ends |
+| Forward Saps | `bridge(1, 2, 5)` | 18, 11 | bastion (6", through its parapet's gap) to scaffold tower (5") |
+| Forward Saps | `bridge(2, 2, 0)`, twice | 8, 9 and 8, 25 | duckboards over the dug trench in front of the zone's two exits (rows 9-11, 24-26) |
+| Crossing Saps | `catwalk(3, 1, 3)`, ladder at its west end | 14, 17 | from the table over the trench to the command post (3") |
+| Crossing Saps | `bridge(2, 2, 0)` | 15, 9 | duckboards over the dug trench |
+
+A failing test first (`NewTablesTest`): for each row, a 32 mm model walks the deck from end to end with no Climb and no Fall, and one stands under it where ruling 1 gives the room. If a parapet makes a step a Climb, open a gap in it there instead of moving the deck. A deck that breaks a hard check moves by an inch or two, or is left out; say which in the Outcome.
+
+### 3. `MapValidator`
+It reads the ground only (`cells(b)` has no `up` cells). With decks:
+- `half-turn-symmetry` compares decks too (height, terrain, obstacle, post, ladder).
+- `no-unreachable-cells` counts deck cells a model can stand on.
+- `footprint` counts a spot once, whichever levels a piece has there.
+- A new hard check, `deck-room`: a 32 mm model fits under every deck that has bare ground or trench floor under it (ruling 1).
+- `two-levels` stays on solid ground. The routes and openings for 60 mm and 80 mm bases must not get worse than today's: compare the reports before and after.
+
+### 4. The generator (`MapGenerator.buildStrip`)
+- `ruin()` uses `barracks(deck = true)` with its marker on the deck.
+- A last step, after the smoke, so that every earlier roll and piece stays as it is: (a) one bridge pair between two platforms with a straight, clear gap of 1"-5" and tops at most 2" apart (the deck 1" above the lower when they are 2" apart, else level with the lower), 2" wide where it fits; if there is none, a free-standing `catwalk` of 5"-8" with its ladder where it fits; (b) one duckboard pair over each dug trench.
+- No room is no failure: the table has no deck. `MapGeneratorTest` still passes at least 50 of 60 seeds (60 today); report how many tables got a deck. The five presets keep their seeds and pass at the first attempt. Regenerate `golden-burnt-convoy.txt` and check that only decks changed.
+
+### 5. The rest of P7
+- **AI:** `Board.platformSpots` already reads decks. Play the AI against itself on the six tables, with the same games as SCENARIOS-7 P5, and compare the win spread with its Outcome. Cinder Shelf's lean to the right is SIM-48 (finding): report it, do not fix it here. Games finish, and no model is stranded on or under a deck.
+- **Seeded tests** on these tables may shift: pick new seeds and give the reason in the Outcome.
+- **Network:** `PROTOCOL` one higher than on `main` that day (3 at 07dcc2c). A match saved before the update is not resumed (`MatchRecord` checks the number).
+- **Docs:** the table texts in `map.*` (English and Spanish) only where a bridge changes what they say; `docs/map-audit-v1.1.md`; the comments "MOVE-17 later opens the room under it" in `TerrainPieces`; in 07, smoke step 2 gets "walk under a catwalk, climb onto it, shoot from it" and a look at the decks in 3D (never seen on a screen yet).
+
+### Order
+No lock. SIM-47, SIM-45, SIM-46 and SIM-44 measure the AI on these tables: do not run P7's AI games while one of them is unmerged, and name the commit each measurement was taken on.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
