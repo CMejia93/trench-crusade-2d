@@ -2127,6 +2127,8 @@
  "ui.map.note.stray": "Tap one of the highlighted models, or pick from the list",
  "ui.map.note.wrap": "Tap a highlighted cell, or choose Stay here",
  "ui.map.pickTarget": "Tap a target",
+ "ui.map.place.front": "{n}\" to the zone's front",
+ "ui.map.place.trench": "Trench floor",
  "ui.map.rough": "{n} difficult",
  "ui.map.ruler.dash": "Dash (Risky {chance}) · {ruler}",
  "ui.map.vp": "VP",
