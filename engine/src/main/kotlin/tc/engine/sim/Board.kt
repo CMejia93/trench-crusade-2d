@@ -237,7 +237,7 @@ class Board(
      * SCENARIOS-12: the table as its layout draws it: the [rim] and the [parapet] columns cut off, 36" wide on a book table (map files, the map validator's
      * measures and the generator read this). This board when it has neither.
      */
-    fun layoutView(): Board = if (rim == 0 && parapet == 0) this else columns((fieldLeft..fieldRight).filter { !isParapet(Pos(it, 0)) }, 0)
+    fun layoutView(): Board = if (rim == 0 && parapet == 0) this else columns((0 until layoutWidth).map(::fromLayoutX), 0)
 
     /** A board of these columns alone, in this order; every cell, feature, section and marker on the others left out. */
     private fun columns(xs: List<Int>, keepParapet: Int): Board {
