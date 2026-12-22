@@ -128,7 +128,8 @@ class CalculatorTest {
         rule.onNodeWithTag("calc.tab.grid").performClick()
         rule.waitForIdle()
         assertTrue("the grid tab was not picked", st.grid)
-        rule.waitUntil(20_000) { st.table().firstOrNull() != null }
+        // every row, not just the first: a row that comes from the other thread while the cells are searched can take a node away in the middle of it
+        rule.waitUntil(60_000) { st.table().all { it != null } }
         rule.waitForIdle()
         rule.onNodeWithTag("calc.grid").assertIsDisplayed()
         // a cell opens as a duel
