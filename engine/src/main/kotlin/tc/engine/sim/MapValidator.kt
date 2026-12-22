@@ -163,7 +163,7 @@ object MapValidator {
 
         // SCENARIOS-14 (Christian, 2026-12-22): 2" of clear ground between every trench and the terrain beside it
         val tight = trenchCrowders(full)
-        check("trench-clear", true, tight.isEmpty(), "terrain within ${Maps.TRENCH_CLEAR}" of a trench: ${tight.take(4).joinToString { (f, w) -> "$f by $w" }}")
+        check("trench-clear", true, tight.isEmpty(), "terrain within ${Maps.TRENCH_CLEAR}\" of a trench: ${tight.take(4).joinToString { (f, w) -> "$f by $w" }}")
 
         // ---- movement (engine search, per base class)
         val probe = ModelState(0, 0, 0, data.model("janissary"), Pos(1, b.height / 2))
