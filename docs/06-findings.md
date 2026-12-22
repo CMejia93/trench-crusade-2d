@@ -13,9 +13,10 @@
 
 Add findings once, at the end of a task, with the other docs (05-code-conventions.md, "Writing the docs"), and re-read this file first. If a finding is already listed, add to that line instead of making a new one. Remove a finding only when it moves to 03, or when Christian or the planner drops it (say why in the commit message).
 
-Next free: APP-179, BUILDER-27, SIM-48, RULES-19, MOVE-20, SCENARIOS-14, BUILD-28, TEST-16, DOCS-13.
+Next free: APP-180, BUILDER-27, SIM-48, RULES-19, MOVE-20, SCENARIOS-14, BUILD-28, TEST-16, DOCS-13.
 
 ## Findings
+- **APP-179** [TEAM] (APP-146 paused by Christian at P1's gate, 2026-12-21): APP-36 S5 and the phone check APP-38 wait for APP-146's 160 px figures, so they now wait for the pause too, and APP-146 waits for the gameplay to be testable. The planner decides if APP-38 should run on today's figures instead. APP-170's P2 was dropped because APP-146 draws the Down poses, so the other factions keep the old ones meanwhile. Affects: APP-36, APP-170.
 - **APP-175** [CODE] (APP-118, web page): the console now and then shows `IllegalStateException: Node 5 not found` when a screen changes. It comes from Compose for web's own accessibility copy of the page (`syncNodeElement` in ui-wasm-js 1.10.3); nothing visibly breaks. Look again after a Compose update.
 - **APP-177** [CODE] (APP-118, `WebBatch.kt`): Warband vs warband is slow on the web: 100 games took about 80 s in up to 12 Workers on the PC, so 1000 would take over 10 minutes. Find what costs most in the Wasm engine.
 - **APP-178** [CODE] (APP-118, `Platform.web.kt` `loadFonts`): on the web, headings use the default font, since there is no serif font on the site; and after a browser zoom the picture is a little soft until the page is reloaded (the canvas keeps its old pixel size).
