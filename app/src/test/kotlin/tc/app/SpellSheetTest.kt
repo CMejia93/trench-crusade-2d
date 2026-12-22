@@ -54,7 +54,8 @@ class SpellSheetTest {
     private fun praetor(): Pair<InteractiveSession, Prompt.PickAction> {
         Settings.setHudLayout(true)
         val you = listOf("praetor+heavy-flamethrower+ruinous-pernach+undo-creation+~pistol+~reinforced-armour+~sword-axe", "hell-knight")
-        val s = InteractiveSession(Holder.data, Warband("You", you), Warband("AI", listOf("yuzbasi", "janissary")), Scenario.I, 7L, 0, manualDeploy = false)
+        // seed 17: from where the Praetor is set up on SCENARIOS-14's table it sees terrain to burn within 12"
+        val s = InteractiveSession(Holder.data, Warband("You", you), Warband("AI", listOf("yuzbasi", "janissary")), Scenario.I, 17L, 0, manualDeploy = false)
         s.pace = 0.0; s.endPauseMs = 0
         session = s
         s.start()

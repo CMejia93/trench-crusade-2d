@@ -57,8 +57,9 @@ class PointTargetSessionTest {
 
     @Test fun `p24 the preview agrees with the engine and gives the reason a point is refused`() {
         var checked = 0
-        // the first seed whose launcher has a legal point when it first activates (MOVE-4's edge spots moved where seed 3 deploys)
-        for (seed in 3L..12L) {
+        // the first seed whose launcher has a legal point when it first activates (MOVE-4's edge spots moved where seed 3 deploys; from 5 on the 44" table of
+        // SCENARIOS-14: in seed 3 three enemies are in charge reach, and each preview works out the ACTIONs open now again)
+        for (seed in 5L..14L) {
         val errs = atLauncher(seed) { s, p ->
             val g = s.state; val m = g.model(p.active.id)
             val pw = s.pointWeapons()

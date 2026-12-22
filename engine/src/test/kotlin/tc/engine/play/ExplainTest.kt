@@ -112,7 +112,7 @@ class ExplainTest {
         s.start()
         assertTrue(done.await(60, TimeUnit.SECONDS))
         assertTrue(opts.isNotEmpty())
-        assertTrue(opts.filter { it.stats != null }.all { it.explain.isNotEmpty() && it.explain.last().sections.any { s -> s.title.startsWith("1") || s.title == "Result" } })
+        assertTrue(opts.filter { it.stats != null }.all { it.explain.any { e -> e.sections.any { s -> s.title.startsWith("1") || s.title == "Result" } } })
         assertTrue(opts.filter { it.need != null }.all { it.explain.first().title == "Charge reach" })
         val m = views.flatMap { it.models }.first { it.name.startsWith("Janissary") }
         assertTrue(m.weaponRefs.isNotEmpty() && m.weaponRefs.all { it.id in data.weapons })

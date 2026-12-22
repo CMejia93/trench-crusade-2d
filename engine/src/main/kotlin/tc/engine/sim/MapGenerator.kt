@@ -99,12 +99,17 @@ object MapGenerator {
         return MapGenFailure(profile, seed, profile.maxAttempts, failures.entries.sortedBy { it.key }.associate { it.key to it.value }, best?.first?.report ?: bestIllegal)
     }
 
-    /** Placement bookkeeping: which cells are taken, with the table's half-turn twin of every piece taken too. */
-    private class Occupancy(val w: Int, val h: Int, val zone: Int) {
+    /**
+     * Placement bookkeeping: which cells are taken, with the table's half-turn twin of every piece taken too. [kept]: ground left clear beside the trenches
+     * (SCENARIOS-14: [Maps.TRENCH_CLEAR] round a dug one; on a table of book zones, whose fronts are walls, pieces also stay that far from the [zone]).
+     */
+    private class Occupancy(val w: Int, val h: Int, zone: Int) {
         val taken = BooleanArray(w * h)
+        val kept = BooleanArray(w * h)
+        val zone = if (zone >= Maps.ZONE) zone + Maps.TRENCH_CLEAR else zone
         fun free(cells: Collection<Pos>, margin: Int): Boolean {
             for (c in cells) {
-                if (c.x < zone || c.x >= w - zone || c.y < 0 || c.y >= h) return false
+                if (c.x < zone || c.x >= w - zone || c.y < 0 || c.y >= h || kept[c.y * w + c.x]) return false
                 for (dx in -margin..margin) for (dy in -margin..margin) {
                     val x = c.x + dx; val y = c.y + dy
                     if (x in 0 until w && y in 0 until h && taken[y * w + x]) return false
@@ -113,6 +118,9 @@ object MapGenerator {
             return true
         }
         fun take(cells: Collection<Pos>) { for (c in cells) taken[c.y * w + c.x] = true }
+        fun keep(cells: Collection<Pos>, margin: Int = 0) {
+            for (c in cells) for (dx in -margin..margin) for (dy in -margin..margin) { val x = c.x + dx; val y = c.y + dy; if (x in 0 until w && y in 0 until h) kept[y * w + x] = true }
+        }
     }
 
     private fun footprint(p: Piece, x: Int, y: Int) = p.cells.keys.map { Pos(x + it.x, y + it.y) }
@@ -188,8 +196,8 @@ object MapGenerator {
                 val piece = TerrainPieces.dugTrench(pick(9, 11), pick(2, 4))
                 val x = pick(zone + 2, W - zone - piece.w - 2); val y = pick(1, H - piece.h - 1)
                 val own = footprint(piece, x, y); val twin = twinFootprint(piece, x, y, W, H)
-                if (!occ.free(own, 1) || !occ.free(twin, 1) || own.any { o -> twin.any { t -> cheb(o, t) <= 1 } }) continue
-                placements += Placement(piece, x, y, id = nextId("trench")); occ.take(own); occ.take(twin); ok = true
+                if (!occ.free(own, Maps.TRENCH_CLEAR) || !occ.free(twin, Maps.TRENCH_CLEAR) || own.any { o -> twin.any { t -> cheb(o, t) <= 1 } }) continue
+                placements += Placement(piece, x, y, id = nextId("trench")); occ.take(own); occ.take(twin); occ.keep(own + twin, Maps.TRENCH_CLEAR); ok = true
             }
             if (!ok) throw PlacementFailure("trench corridor")
         }
@@ -316,7 +324,7 @@ object MapGenerator {
      * redoubt, a ruined building; at least two kinds on a table), then the pieces every such table has: a platform at 5"-6" and one at 3" (p.29, Two (or
      * More) Levels), a ruin, wire, broken ground, a landmark and smoke, each with its half-turn twin; then extra pieces and cover while there is room, and last the decks (MOVE-17 P7, [bridges]).
      * Nothing stands in a zone, nor in front of the gaps the models walk out by. A piece goes to one of all the spots it fits, 2" clear of the
-     * others where it can and 1" where it cannot.
+     * others where it can and 1" where it cannot, and 2" clear of the trenches always (SCENARIOS-14), whose walls get room for a thick section.
      */
     private fun buildStrip(profile: MapProfile, seed: Long, attempt: Int): MapLayout {
         val rng = SeededRng(seed * 1_000_003L + attempt * 7_919L + profile.id.hashCode())
@@ -377,7 +385,13 @@ object MapGenerator {
         // ---- the ground every table has. The platforms stand on their own side of the middle, their parapets facing the enemy
         fun must(p: Piece, prefix: String = "maj", ok: (Int, Int) -> Boolean = { _, _ -> true }) { if (!place(p, prefix, ok = ok)) throw PlacementFailure("required piece ${p.name}") }
         fun own(p: Piece): (Int, Int) -> Boolean = { x, _ -> 2 * x + p.w <= W }
-        repeat(profile.trenchCorridors) { val t = if (rng.nextInt(2) == 0) TerrainPieces.dugTrenchV(pick(8, 11)) else TerrainPieces.dugTrench(pick(8, 11)); must(t, "trench") { x, _ -> x >= zone + 2 && x + t.w <= W - zone - 2 } }
+        repeat(profile.trenchCorridors) { val t = if (rng.nextInt(2) == 0) TerrainPieces.dugTrenchV(pick(8, 11)) else TerrainPieces.dugTrench(pick(8, 11))
+            if (!place(t, "trench", listOf(Maps.TRENCH_CLEAR))) throw PlacementFailure("required piece ${t.name}")
+            placements.last().let { p -> occ.keep(footprint(t, p.x, p.y) + twinFootprint(t, p.x, p.y, W, H), Maps.TRENCH_CLEAR) } }
+        // SCENARIOS-14: room for one section of the zone's wall to be 3" or 4" thick (Maps.wallThickness), where the pieces so far leave it
+        fun front(run: IntRange, extra: Int) = (run.first - Maps.TRENCH_CLEAR..run.last + Maps.TRENCH_CLEAR).filter { it in 0 until H }.flatMap { y -> (zone until zone + extra + Maps.TRENCH_CLEAR).map { Pos(it, y) } }
+        val sections = Maps.zoneTrenchRuns(H, zone) { false }.map { run -> run to (Maps.MAX_WALL - Maps.PARAPET downTo 1).firstOrNull { e -> front(run, e).none { occ.taken[it.y * W + it.x] } } }.filter { it.second != null }
+        if (sections.isNotEmpty()) sections[rng.nextInt(sections.size)].let { (run, most) -> front(run, pick(1, most!!)).let { c -> occ.keep(c); occ.keep(c.map { Pos(W - 1 - it.x, H - 1 - it.y) }) } }
         fun tower() = TerrainPieces.scaffoldTower(4, 5, ladders = rng.nextInt(3) > 0)
         val high = when (rng.nextInt(3)) {
             0 -> TerrainPieces.scaffoldTower(4, 5)

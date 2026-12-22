@@ -23,8 +23,8 @@ class DeploymentTest {
         for (sc in listOf(Scenario.SKIRMISH, Scenario.I, Scenario.IX, Scenario.XII)) {
             val g = fresh(listOf("janissary"), listOf("azeb-skirmisher"), sc)
             val left = Deployment.zoneCells(g, 0); val right = Deployment.zoneCells(g, 1)
-            // SCENARIOS-11: inside the 1" rim
-            assertTrue(left.all { it.x in 1..6 } && right.all { it.x in g.board.fieldRight - 5..g.board.fieldRight }, sc.id)
+            // SCENARIOS-11: inside the rim, 2" wide (SCENARIOS-14)
+            assertTrue(left.all { it.x in 2..7 } && right.all { it.x in g.board.fieldRight - 5..g.board.fieldRight }, sc.id)
             assertTrue(left.size * 2 >= 6 * g.board.height, "${sc.id}: ${left.size} free cells")
             assertTrue(left.none { g.board.at(it) == Terrain.WALL || g.board.at(it) == Terrain.DANGEROUS })
         }
@@ -47,7 +47,7 @@ class DeploymentTest {
         val g = fresh(listOf("yuzbasi", "janissary", "janissary"), listOf("brazen-bull", "azeb-skirmisher"))
         val order = Deployment.run(g, SeededRng(5), humanSide = null) { error("no human") }
         assertTrue(order[0].startsWith("Side A deploys first"))
-        assertTrue(g.models.all { it.pos.x in 1..6 || it.pos.x in g.board.fieldRight - 5..g.board.fieldRight }, "${g.models.map { it.pos }}")   // SCENARIOS-11: inside the rim
+        assertTrue(g.models.all { it.pos.x in 2..7 || it.pos.x in g.board.fieldRight - 5..g.board.fieldRight }, "${g.models.map { it.pos }}")   // SCENARIOS-11: inside the rim
         assertEquals(g.models.size, g.models.map { it.pos }.toSet().size)
         assertEquals(emptyList(), g.invariantViolations())
         // A B A B A: the side with fewer models runs out and the other finishes
@@ -80,12 +80,12 @@ class DeploymentTest {
     @Test
     fun `a human places models by number and the engine enforces the zone`() {
         val cap = Cap()
-        val (g, _) = humanGame(listOf("", "zzz", "help", "map", "d 9 1 1", "d 1 x y", "d 1 10 5", "d 1 3 1", "d 2 3 1", "d 2 4 2", "d 3 1 0"), cap)
+        val (g, _) = humanGame(listOf("", "zzz", "help", "map", "d 9 1 1", "d 1 x y", "d 1 10 5", "d 1 3 1", "d 2 3 1", "d 2 4 2", "d 3 2 0"), cap)
         val text = cap.toString()
         assertTrue(text.contains("Unknown command") && text.contains("not free") && text.contains("Pick one of the models") && text.contains("Give a column"))
         assertEquals(Pos(3, 1), g.models[0].pos)    // the refused second placement on 3,1 did not move anyone
         assertEquals(Pos(4, 2), g.models[1].pos)
-        assertEquals(Pos(1, 0), g.models[2].pos)   // SCENARIOS-11: the battlefield's corner, inside the rim
+        assertEquals(Pos(2, 0), g.models[2].pos)   // SCENARIOS-11: the battlefield's corner, inside the rim
         assertTrue(g.models.all { it.pos.x >= 0 })
     }
 
@@ -94,7 +94,7 @@ class DeploymentTest {
         val cap = Cap()
         val (g, order) = humanGame(listOf("d 1 3 1", "auto"), cap)
         assertEquals(Pos(3, 1), g.models[0].pos)
-        assertTrue(g.models.filter { it.side == 0 }.all { it.pos.x in 1..6 }, "${g.models.map { it.pos }}")   // SCENARIOS-11: inside the rim
+        assertTrue(g.models.filter { it.side == 0 }.all { it.pos.x in 2..7 }, "${g.models.map { it.pos }}")   // SCENARIOS-11: inside the rim
         assertEquals(4, order.size - 1)
     }
 
