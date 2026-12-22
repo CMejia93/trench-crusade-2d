@@ -1604,11 +1604,15 @@ fun GameState.haltStep(m: ModelState, cells: List<Pos>): Int {
 private const val DEFUSE_FRIEND = 6
 
 /**
- * The default choice of Defuse Mine (SIM-40): never at its own mine; otherwise when a friend the mine would hurt is within 6" of it, or 1" or less of
+ * The default choice of Defuse Mine (SIM-40): never at a mine its own side set (SIM-43; [ownMine]: it set it itself); otherwise when a friend the mine would hurt is within 6" of it, or 1" or less of
  * the move is left ([left], hundredths of an inch), so that halting costs nothing.
  */
-fun GameState.autoDefuse(m: ModelState, mineCells: Set<Pos>, ownMine: Boolean, left: Int): Boolean = !ownMine && (left <= Geometry.UNIT ||
+fun GameState.autoDefuse(m: ModelState, mineCells: Set<Pos>, ownMine: Boolean, left: Int): Boolean = !ownMine && !friendlyMine(m, mineCells) && (left <= Geometry.UNIT ||
     models.any { f -> f.side == m.side && f !== m && f.onTable && f.alive && "NEGATE MINED" !in f.def.keywords && mineCells.any { Geometry.gap(f.at, rad(f), Pt.centreOf(it), 0.0) <= DEFUSE_FRIEND + Geometry.EPS } })
+
+/** SIM-43: whether a model of [m]'s side set the mine on [mineCells]. */
+private fun GameState.friendlyMine(m: ModelState, mineCells: Set<Pos>): Boolean =
+    mines.any { mine -> mine.cells == mineCells && models.any { it.id == mine.setter && it.side == m.side } }
 
 /** The length of the route [cells] from [from], in hundredths of an inch (a jump or a climb over counts as its length over the ground). */
 internal fun GameState.routeLeft(from: Pos, cells: List<Pos>): Int {
