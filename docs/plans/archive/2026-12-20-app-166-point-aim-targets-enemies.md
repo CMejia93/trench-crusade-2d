@@ -28,3 +28,11 @@ None new; 07's APP-165 test (Eye view) gets one more line: "While aiming a BLAST
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | Dec 21 7:24 PM | Dec 21 7:35 PM | 11m | e8052589 | done (Sonnet); stale check: small drift |
+
+## Outcome (2026-12-21)
+- **Intent:** while aiming at a point, a tap on an enemy targets that model (Christian, 2026-12-20).
+- **Applied:** `pointToTarget` and `targetFromPoint` (`GameScreen.kt`) on the map tap and the Eye view tap; `EyeOverlay` gets `ground` so a tap on no picture still aims at the ground; hint `ui.map.aim.orEnemy` (en, es). e8052589, PR 153.
+- **Differences:** the helper returns the `Action` to arm, not the option; with a weapon that has a range the hint ends with it (`· ≤ 24"`). The tests were written with the helper, not run failing first. Not tried on a phone.
+- **Left out:** nothing.
+- **Phone test:** one line added to 07's APP-165 test.

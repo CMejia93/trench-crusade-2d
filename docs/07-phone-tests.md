@@ -163,6 +163,7 @@ Note any Spanish word that reads wrong: the translation is a draft for you to co
 2. Tap a point on the ground, then an enemy while choosing a shot's target. Expect: the view turns smoothly so the tapped point is under the crosshair; a tap on the sky or a wall does nothing.
 3. ⤢ back to the table, then 👁 again. Expect: the new Eye view starts unzoomed.
 4. Choose Burning Inferno (or Light of Samael) in the spell sheet. Expect: 👁 is offered, its targets are ringed in the Eye view, and tapping one arms the spell at it.
+5. (APP-166) While aiming a BLAST weapon (not a Grenade) or Burning Inferno at a point, tap an enemy, on the map and in the Eye view. Expect: it becomes the target.
 
 ### Touch: moving models
 From: MOVE-14, MOVE-1, MOVE-2, APP-1, APP-46 step 1. Do it in 2D, then in 3D.
