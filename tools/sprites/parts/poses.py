@@ -160,8 +160,9 @@ def move():
         t = i / 8
         s = math.cos(2 * math.pi * t)             # 1 when the near foot is in front
         fn, ff = _step(t, 12, 7), _step(t + 0.5, 12, 7)
+        swing = math.sin(math.radians(20 + 20 * s)), math.cos(math.radians(20 + 20 * s))      # the free arm hangs from its shoulder and swings against its leg
         out.append(P(pel=(0, 41.5 + 1.3 * abs(math.sin(2 * math.pi * t))), lean=6, bend=3, head=0, twist=-0.25 * s, fn=(fn[0] - 2, fn[1], fn[2]), ff=(ff[0] + 2, ff[1], ff[2]),
-                     hn=(-16 - 2 * s, -20 + abs(s)), wa=100 + 3 * s, hf=(13 + 7 * s, -22 + 3 * max(0, s)), hand_f="fist"))
+                     hn=(-16 - 2 * s, -20 + abs(s)), wa=100 + 3 * s, hf=(9 + 25 * swing[0], -4 - 25 * swing[1]), hand_f="fist"))
     return out
 
 
@@ -215,7 +216,7 @@ def fight():
     r = P(dict(REST, **GUARD), over=1, lean=4, hn=(-18, -20), wa=100, hf=(15, -17))
     w = P(r, pel=(-7, 41), lean=-5, bend=-2, head=2, twist=-0.7, hn=(-19, -2), wa=118, hf=(19, -9))
     pk = P(w, lean=-8, hn=(-17, 10), wa=146, hf=(20, -6))
-    s = P(r, **STEP, lean=14, bend=8, head=-6, twist=0.9, hn=(20, -1), wa=16, hf=(-2, -19), torso="bent", fx=(("arc", 138),))
+    s = P(r, **STEP, lean=14, bend=8, head=-6, twist=0.9, hn=(20, -1), wa=16, hf=(10, -18), torso="bent", fx=(("arc", 138),))
     f = P(s, lean=18, bend=10, hn=(17, -17), wa=-34, fx=(("arc", 30),))
     h = P(f, fx=(), hn=(14, -20), wa=-42)
     return [r, w, pk, s, f, h, mix(h, r, 0.6), r]
@@ -260,7 +261,7 @@ def throw():
     r = P(**GUARD, lean=3, hn=(-12, -22), wa=80, hf=(14, -20), hand_f="fist")
     b = P(r, pel=(-7, 41), lean=-5, twist=-0.6, hn=(-22, -9), hf=(20, -8), hand_f="open")
     c = P(b, pel=(-9, 40), lean=-10, bend=-4, twist=-0.8, hn=(-22, 6), wa=120, hf=(21, -2))
-    u = P(r, **STEP, lean=8, bend=4, head=-4, twist=0.6, hn=(-6, 23), wa=70, hf=(4, -18), el_n=1)
+    u = P(r, **STEP, lean=8, bend=4, head=-4, twist=0.6, hn=(-6, 23), wa=70, hf=(10, -18), el_n=1)
     l = P(u, lean=16, bend=8, twist=1.0, hn=(22, 6), hide=1, hand_n="open", torso="bent")
     f = P(l, lean=20, bend=10, hn=(17, -19), el_n=-1)
     return [r, b, c, u, l, f, P(mix(f, r, 0.6), hide=1, hand_n="open"), P(r, hide=1, hand_n="open")]

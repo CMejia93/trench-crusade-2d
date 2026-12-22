@@ -154,6 +154,14 @@ class Skeleton(unittest.TestCase):
                         at = (J["weapon"][0] + math.cos(a) * w["off"], J["weapon"][1] + math.sin(a) * w["off"])
                         self.assertLess(math.dist(J["f_hand"], at), 3.5, f"{name} {i} {w['name']}")
 
+    def test_a_free_far_hand_stays_on_its_side_of_the_chest(self):
+        """it is drawn behind the chest in every frame, so a pose that takes it across would make it vanish or pass through"""
+        for name, row in S.BIPED.items():
+            for i, pose in enumerate(row()):
+                if pose["hf"] != "grip":
+                    J = S.skeleton(pose)
+                    self.assertGreater(J["f_hand"][0] - J["f_sh"][0], -2.5, f"{name} {i}")
+
     def test_rows(self):
         for name, row in S.BIPED.items():
             n = len(row())

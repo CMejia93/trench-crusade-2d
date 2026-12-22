@@ -42,7 +42,7 @@ def draw(figure, pose, weapon, build=None, appendages=None):
     figure.back(p, J, pose)
     if held and (pose["drop"] or pose["back"]):
         arm()
-    across = pose["hf"] == "grip" or J["f_hand"][0] < J["f_sh"][0]      # the far arm reaches over the chest
+    across = pose["hf"] == "grip"      # only an arm that holds the weapon lies over the chest: a free one stays behind it in every frame
     if not across:
         figure.far_arm(p, J, pose)
     figure.far_leg(p, J, pose)
