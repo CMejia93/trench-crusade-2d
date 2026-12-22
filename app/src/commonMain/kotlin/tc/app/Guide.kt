@@ -12,7 +12,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -74,7 +73,7 @@ internal fun GuideBody(modifier: Modifier = Modifier, sections: List<GuideSectio
         )
         Box(Modifier.fillMaxWidth().height(1.dp).background(P.hair))
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).testTag("guide.text").padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(sec.title, style = MaterialTheme.typography.headlineSmall, fontFamily = FontFamily.Serif)
+            Text(sec.title, style = MaterialTheme.typography.headlineSmall, fontFamily = serifFont)
             sec.blocks.forEach { BlockView(it) }
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(P.hair))
@@ -102,7 +101,7 @@ internal fun GuideDialog(onClose: () -> Unit) {
     Dialog(onDismissRequest = onClose, properties = EdgeToEdgeDialog) {
         Column(Modifier.fillMaxSize().background(P.bg).systemBarsPadding()) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(Tr.t("ui.menu.guide"), style = MaterialTheme.typography.titleMedium, fontFamily = FontFamily.Serif, modifier = Modifier.weight(1f).padding(start = 16.dp))
+                Text(Tr.t("ui.menu.guide"), style = MaterialTheme.typography.titleMedium, fontFamily = serifFont, modifier = Modifier.weight(1f).padding(start = 16.dp))
                 TextButton(onClick = onClose) { Text(Tr.t("ui.close")) }
             }
             GuideBody(Modifier.weight(1f).fillMaxWidth())

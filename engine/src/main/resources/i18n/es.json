@@ -2427,6 +2427,7 @@
  "ui.update.banner": "Ya está la versión {v}",
  "ui.update.download": "Descargar",
  "ui.web.loading": "Cargando la partida...",
+ "ui.web.reload": "Recarga para ver la imagen nítida",
  "ui.who.aModelCap": "Un modelo",
  "ui.who.attacker": "el atacante",
  "ui.who.attackerCap": "El atacante",

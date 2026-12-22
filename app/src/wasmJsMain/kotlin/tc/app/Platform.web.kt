@@ -40,6 +40,14 @@ import tc.engine.play.SpriteAtlas
 
 // APP-118: the web page's side of Platform.kt, Table3d.kt and the figures in UnitFigure.kt.
 
+/** APP-178: how many screen pixels the browser draws per unit now; a browser zoom, or another monitor, changes it. */
+internal fun pixelRatio(): Double = window.devicePixelRatio
+/** Calls [then] at every change of [pixelRatio] (the query names one ratio, so each change asks for the next). */
+internal fun onPixelRatioChange(then: () -> Unit) { js("""{
+    const arm = () => window.matchMedia('(resolution: ' + window.devicePixelRatio + 'dppx)').addEventListener('change', () => { arm(); then(); }, { once: true });
+    arm();
+}""") }
+
 private fun performanceNow(): Double = js("performance.now()")
 internal actual fun uptimeMillis(): Long = performanceNow().toLong()
 
@@ -77,6 +85,9 @@ internal actual val EdgeToEdgeDialog = androidx.compose.ui.window.DialogProperti
 /** The site's font for columns once it is here ([loadFonts]); the browser's canvas has none of its own. */
 internal actual val monoFont: FontFamily get() = columns
 private var columns: FontFamily = FontFamily.Monospace
+/** APP-178: the same for headings, regular and bold. */
+internal actual val serifFont: FontFamily get() = headings
+private var headings: FontFamily = FontFamily.Serif
 
 /** Android's fonts for symbols and emoji, on the site under `fonts/`: Compose looks in them, in this order, for what its own font lacks. */
 private val FALLBACK_FONTS = listOf("NotoSansSymbols-Regular-Subsetted", "NotoSansSymbols-Regular-Subsetted2", "NotoColorEmoji")
@@ -84,8 +95,10 @@ private val FALLBACK_FONTS = listOf("NotoSansSymbols-Regular-Subsetted", "NotoSa
 /** Fetches the site's fonts and gives them to [resolver]; one that is missing leaves boxes, as before. */
 internal suspend fun loadFonts(resolver: FontFamily.Resolver) = coroutineScope {
     val mono = async { fetchBytes("fonts/DroidSansMono.ttf") }
+    val serif = listOf("NotoSerif-Regular" to FontWeight.Normal, "NotoSerif-Bold" to FontWeight.Bold).map { (n, w) -> async { fetchBytes("fonts/$n.ttf")?.let { Font(n, it, w) } } }
     FALLBACK_FONTS.map { n -> n to async { fetchBytes("fonts/$n.ttf") } }.forEach { (n, b) -> b.await()?.let { resolver.preload(FontFamily(Font(n, it))) } }
     mono.await()?.let { b -> FontFamily(Font("DroidSansMono", b)).let { resolver.preload(it); columns = it } }
+    serif.mapNotNull { it.await() }.takeIf { it.isNotEmpty() }?.let { fonts -> FontFamily(fonts).let { resolver.preload(it); headings = it } }
 }
 
 /** The engine's data files by their path from the resource root, all fetched before the engine asks for the first ([main]). */
