@@ -591,7 +591,7 @@ class GameState(
     }
     private fun snapStep(d: Int): Int = when { d >= Geometry.LATTICE / 2 -> Geometry.LATTICE; d <= -Geometry.LATTICE / 2 -> -Geometry.LATTICE; else -> 0 }
     /** Rulebook p.77: the whole base of `m` centred on cell `p` lies inside `cells` (a Deployment Zone). */
-    fun whollyIn(p: Pos, m: ModelState, cells: Set<Pos>): Boolean = Geometry.overlapped(ptOf(m, p), rad(m)).all { it in cells }
+    fun whollyIn(p: Pos, m: ModelState, cells: Set<Pos>): Boolean = Geometry.overlapped(ptOf(m, p), rad(m)).all { it.flat in cells || (p.up != 0 && it.copy(up = 1) in cells) }
     /** A model's base radius in inches. */
     fun rad(m: ModelState): Double = Geometry.radius(baseMm(m))
     /** Inches between the nearest points of the bases of `a` standing on `pa` and `b` standing on `pb`, height included (a model not on its own cell stands on its [standAt] spot nearest the other). */

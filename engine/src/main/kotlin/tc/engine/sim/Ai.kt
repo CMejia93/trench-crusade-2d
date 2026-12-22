@@ -81,6 +81,15 @@ class HeuristicAi(val p: Personality) : Player {
         return ok.toDouble() / bonuses.size
     }
 
+    /**
+     * Cells between `m` on [pos] and [e]. MOVE-17: on the two levels of a deck they are not beside each other, whatever the plan shows: the way up or down counts
+     * too, as many cells as the deck is high, and never less than out of reach of a Melee Attack.
+     */
+    private fun gridDist(g: GameState, m: ModelState, pos: Pos, e: ModelState): Int {
+        val d = cheb(pos, e.pos)
+        return if (!g.apartByDeck(pos, m, e)) d else maxOf(d, g.clearance(m, e)) + Math.abs(g.standHeight(pos, m) - g.standHeight(e.pos, e))
+    }
+
     /** Best attack value the model could make from `pos` this activation (shooting, fighting or charging). */
     private fun potentialAt(g: GameState, m: ModelState, pos: Pos, canShoot: Boolean, moved: Boolean): Double {
         var best = 0.0
@@ -88,7 +97,7 @@ class HeuristicAi(val p: Personality) : Player {
         if (canShoot && !moved && pos == m.pos && g.batteries.isNotEmpty())
             for (w in if (m.id == g.active?.id) g.batteryGuns(m) else g.batteriesInReach(m)) best = maxOf(best, gunValue(g, m, g.batteryOf(w)!!))
         for (e in g.enemiesOf(m)) {
-            val d = cheb(pos, e.pos)
+            val d = gridDist(g, m, pos, e)
             val dc = d - (g.clearance(m, e) - 1)    // grid distance as if both bases were one cell: contact is 1
             if (canShoot && dc > 1) for (w in g.rangedWeapons(m)) {
                 if (moved && g.isHeavy(m, w)) continue
@@ -131,7 +140,7 @@ class HeuristicAi(val p: Personality) : Player {
 
     /** The best single attack [e] could make on [m] standing at [pos], in expected ducats. */
     private fun threat(g: GameState, m: ModelState, pos: Pos, e: ModelState): Double {
-        val d = cheb(pos, e.pos)
+        val d = gridDist(g, m, pos, e)
         val dc = d - (g.clearance(m, e) - 1)    // grid distance as if both bases were one cell: contact is 1
         val standing = e.status == Status.DOWN
         var worst = 0.0
