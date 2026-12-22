@@ -878,7 +878,7 @@
  "map.forward_saps_blurb": "Two trench lines dug 3\" deep run edge to edge in front of the zones; a 6\" bastion and a 5\" tower each side of a dugout ruin.",
  "map.forward_saps_logic": "Trench Lines: each side's trench runs the whole table 3\" below the ground, so models move along it hidden and raid the enemy's; duckboards cross it. The middle objective is inside the dugout ruin; the quarter objectives are in a sandbag ring and on a redoubt, 2\"-3\" in from the book's spots where the trench runs. Bastions, towers, wire and smoke fill the middle.",
  "map.forward_saps_scene": "Two forward trench lines run edge to edge in front of the zones; between them, bastions and towers over a dugout ruin.",
- "map.four_towers_blurb": "Four 5\" scaffold towers round a ruined hall, with 3\" gun decks; sandbag rings and redoubts hold the quarters.",
+ "map.four_towers_blurb": "Four 5\" scaffold towers round a ruined hall, with 3\" gun decks; sandbag rings and ruined buildings hold the quarters.",
  "map.four_towers_scene": "Four observation towers stand over a shelled hall, two for each line, and every way across lies under one of them.",
  "map.gallows_redoubt_blurb": "A 3\" redoubt in the middle, 6\" bastions, 5\" scaffold towers and 3\" gun decks; a sandbag ring and a ruined chapel hold the quarters.",
  "map.gallows_redoubt_logic": "Each side has a bastion (6\"), a scaffold tower (5\") and a gun deck (3\") to shoot from. Bridges link the gun deck, the tower and the redoubt in the middle, which holds an objective and has ladders at two gaps; each quarter objective has its own cover, a sandbag ring on one side of the table and a ruined chapel on the other. Wire, craters and smoke break the longest lanes.",

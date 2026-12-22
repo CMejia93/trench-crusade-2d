@@ -205,8 +205,8 @@ object Maps {
     val generatedPresets: List<Preset> = listOf(
         Preset("burnt-convoy", "Burnt Convoy", MapProfile.SQUARE_36, 837),
         Preset("angels-rest", "Angel's Rest", MapProfile.SQUARE_36, 478),
-        Preset("four-towers", "Four Towers", MapProfile.SQUARE_36, 55),
-        Preset("buried-sap", "Buried Sap", MapProfile.SQUARE_36.copy(trenchCorridors = 1), 60),
+        Preset("four-towers", "Four Towers", MapProfile.SQUARE_36, 13773),
+        Preset("buried-sap", "Buried Sap", MapProfile.SQUARE_36.copy(trenchCorridors = 1), 12140),
         Preset("smoke-hollow", "Smoke Hollow", MapProfile.SQUARE_36.copy(smokeClouds = 2), 534),
     )
 
