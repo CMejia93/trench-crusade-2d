@@ -26,6 +26,9 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 - **APP-197** [THREAD] [Sonnet] (one thread with APP-196): a tap on any unit opens a small panel with its stats and equipment. Plan: `docs/plans/2026-12-22-app-196-198-status-panels-and-keywords.md`.
 - **APP-196** [THREAD] [Sonnet] (one thread with APP-197): the main status panel, compact. Plan: `docs/plans/2026-12-22-app-196-198-status-panels-and-keywords.md`.
 - **APP-198** [THREAD] [Opus] (⛓ waits for APP-196: same lines of `UnitSheet`): keywords with colours and drawn icons. Plan: `docs/plans/2026-12-22-app-196-198-status-panels-and-keywords.md`.
+- **SCENARIOS-16** [THREAD] [Opus]: map builder, engine side: map file, piece catalogue, edits, play check. Plan: `docs/plans/2026-12-22-scenarios-16-app-199-200-map-builder.md`.
+- **APP-199** [THREAD] [Opus] (⛓ waits for SCENARIOS-16: it calls its edits and check): map builder screen: your maps, palette, drag, mirror, undo, check panel. Plan: `docs/plans/2026-12-22-scenarios-16-app-199-200-map-builder.md`.
+- **APP-200** [CODE] [Sonnet] (⛓ waits for APP-199: its store and screen): play on your own maps in Skirmish, share and import them. Plan: `docs/plans/2026-12-22-scenarios-16-app-199-200-map-builder.md`.
 - **SIM-46** [THREAD] [Opus]: the AI brings Unholy Hymns within reach of the enemy. Plan: `docs/plans/2026-12-21-sim-44-47-ai-actions.md`.
 - **SIM-44** [THREAD] [Opus] (gate cleared: approved 2026-12-21; ⛓ waits for SIM-46: measured on top of it): a small value for guns that are out of range. Plan: `docs/plans/2026-12-21-sim-44-47-ai-actions.md`.
 - **SIM-48** [THREAD] [Opus] (after SIM-44; not beside another AI item): why the right side wins more on Cinder Shelf. Plan: `docs/plans/2026-12-22-sim-48-50-ai-and-sight.md`.
