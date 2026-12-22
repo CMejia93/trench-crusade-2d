@@ -203,11 +203,11 @@ object Maps {
      * that the validator accepts it), so listing the tables builds five layouts and validates none.
      */
     val generatedPresets: List<Preset> = listOf(
-        Preset("burnt-convoy", "Burnt Convoy", MapProfile.SQUARE_36, 3),
-        Preset("angels-rest", "Angel's Rest", MapProfile.SQUARE_36, 24),
+        Preset("burnt-convoy", "Burnt Convoy", MapProfile.SQUARE_36, 837),
+        Preset("angels-rest", "Angel's Rest", MapProfile.SQUARE_36, 478),
         Preset("four-towers", "Four Towers", MapProfile.SQUARE_36, 55),
         Preset("buried-sap", "Buried Sap", MapProfile.SQUARE_36.copy(trenchCorridors = 1), 60),
-        Preset("smoke-hollow", "Smoke Hollow", MapProfile.SQUARE_36.copy(smokeClouds = 2), 18),
+        Preset("smoke-hollow", "Smoke Hollow", MapProfile.SQUARE_36.copy(smokeClouds = 2), 534),
     )
 
     private val generatedCache = concurrentMap<String, MapGenSuccess>()

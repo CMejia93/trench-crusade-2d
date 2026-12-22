@@ -206,7 +206,7 @@ class ZoneTrenchTest {
     @Test fun `p19 p21 a model steps up into the nest without a Climb, has Cover from the front and Elevated Position over open ground`() {
         val b = Maps.board(bare); val w = walls(bare).first { it.w == 4 }
         val front = w.x + w.w - 1; val y = w.y + w.h / 2; val post = Pos(front - 1, y)
-        val m = ModelState(0, 0, 0, data.model("hell-knight"), Pos(w.x - 1, y)); val foe = ModelState(1, 1, 1, data.model("yeoman"), Pos(front + 8, y))
+        val m = ModelState(0, 0, 0, data.model("hell-knight"), Pos(w.x - 1, y)); val foe = ModelState(1, 1, 1, data.model("yeoman"), Pos(front + 14, y))
         val g = GameState(data, b, listOf(m, foe), 5, cache, ArrayList()); g.startTurn(SeededRng(1)); g.beginActivation(m)
         val plan = g.movePlanH(m, post, budget = 600)!!
         assertTrue(g.routeTests(m, plan, dash = false).isEmpty(), "no Risky roll on the way up")
