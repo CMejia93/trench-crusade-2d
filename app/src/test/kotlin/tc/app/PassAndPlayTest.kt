@@ -80,6 +80,8 @@ class PassAndPlayTest {
                 is Prompt.PickModel -> d.chooseModel(p.candidates.first())
                 is Prompt.PickAction -> d.endActivation()
                 is Prompt.GoFirst -> d.goFirst(true)
+                is Prompt.ChooseCell -> d.chooseCell(p.card.options.first())   // where to hide the Explosive Charges
+                is Prompt.Choose -> d.choose(0)
                 is Prompt.Starting, is Prompt.Watching, is Prompt.GameOver -> {}
                 else -> throw AssertionError("not expected here: $p")
             }
