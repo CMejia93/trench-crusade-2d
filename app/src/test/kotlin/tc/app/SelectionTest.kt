@@ -58,6 +58,9 @@ class SelectionTest {
         s.pace = 0.0; s.endPauseMs = 0
         session = s
         s.start()
+        // an Altar's carrier is asked about the Pain Engine before anything is placed
+        until("a first question") { s.prompt is Prompt.PainEngine || s.prompt is Prompt.Deploy || s.prompt is Prompt.PickModel }
+        if (s.prompt is Prompt.PainEngine) s.painEngine(false)
         until("the first choice") { if (deploying) s.prompt is Prompt.Deploy else s.prompt is Prompt.PickModel }
         before(s)
         rule.setContent { TcTheme { GameScreen(s, onExit = {}, keep = ScreenKeep().apply { hd = false }) } }
@@ -89,14 +92,15 @@ class SelectionTest {
         // ✕ closes it, the model stays selected
         press("stats.close"); settle()
         assertTrue("closed, still selected", !shown("hud-stats") && shown("hud-actionbar"))
-        // your next turn starts on a model again
+        // your next turn starts on a model again; the 2D map's ring round the active model pulses without end, so the clock is moved by hand
+        rule.mainClock.autoAdvance = false
         s.chooseModel(p.candidates.first { it.id == near })
         until("activated") { s.prompt is Prompt.PickAction }
-        rule.waitForIdle(); settle()
+        settle()
         assertFalse("no panel once activated", shown("hud-stats"))
         s.endActivation()
         until("the next model") { s.prompt is Prompt.PickModel && s.prompt !== p }
-        rule.waitUntil(30_000) { shown("hud-stats") }
+        until("the panel of the next model") { settle(); shown("hud-stats") }
         assertTrue("selected, not activated", s.prompt is Prompt.PickModel && shown("hud-actionbar"))
     }
 
