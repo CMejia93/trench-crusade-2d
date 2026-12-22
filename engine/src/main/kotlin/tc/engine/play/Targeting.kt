@@ -102,6 +102,10 @@ data class Targeting(
             return if (aimed.isEmpty()) models else models + TargetEntry(TargetEntry.POINT, points = aimed)
         }
 
+        /** APP-189: the choice of a target of [kind]; null when there is nothing to choose. An attack is opened with no target too when a weapon could be shot ([Prompt.PickAction.ranges]): the table then shows how far each reaches. */
+        fun of(kind: TargetKind, p: Prompt.PickAction, points: List<PointAction>, view: ViewState): Targeting? =
+            entries(kind, p, points, view).let { e -> if (e.isEmpty() && (kind != TargetKind.ATTACKS || p.ranges.isEmpty())) null else Targeting(kind, e) }
+
         /** The models a question asks you to choose from, nearest to the model [from] first. */
         fun answers(ids: List<Int>, from: Int, view: ViewState): Targeting =
             Targeting(TargetKind.ANSWER, ids.map { TargetEntry(it, answer = true, gap = gap(view, from, it)) }.sortedBy { it.gap })

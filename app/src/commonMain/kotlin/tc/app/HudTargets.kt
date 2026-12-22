@@ -132,6 +132,7 @@ internal fun wayOdds(w: TargetWay): String {
 internal fun targetTitle(t: Targeting, of: Prompt): String = when {
     of is Prompt.StrayShot -> Tr.t("ui.foot.stray")
     of is Prompt.AutomaticTarget -> Tr.t("ui.foot.auto") + " · " + Tr.t("ui.game.auto.head", "shot" to of.shot, "shots" to of.shots)
+    t.entries.isEmpty() -> Tr.t("ui.target.none")   // APP-189: only the rings to look at
     t.stage == TargetStage.AIM -> if (t.entry?.points.orEmpty().all { it.rend }) Tr.t("ui.map.aim.tap") else Tr.t("ui.map.aim.orEnemy")
     else -> ""
 }

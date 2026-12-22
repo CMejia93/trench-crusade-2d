@@ -290,7 +290,8 @@ internal object HudLayout {
      */
     fun barLayout(screenW: Dp, n: Int, wide: Boolean): BarLayout {
         val count = n.coerceAtLeast(1)
-        fun fit(room: Dp, k: Int): Dp = (room - BAR_PAD * 2 - BAR_GAP * (k - 1)) / k
+        // a whole number of dp: a fraction rounds up on every button and leaves the last one a pixel short
+        fun fit(room: Dp, k: Int): Dp = kotlin.math.floor(((room - BAR_PAD * 2 - BAR_GAP * (k - 1)) / k).value).dp
         val full = screenW - 12.dp
         if (wide) {
             val clear = fit(screenW - (COUNTER_WIDTH + 12.dp) * 2, count)

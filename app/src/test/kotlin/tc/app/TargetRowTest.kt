@@ -1,12 +1,18 @@
 package tc.app
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ApplicationProvider
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -79,7 +85,7 @@ class TargetRowTest {
     }
 
     /** The screen at an Activation with two shots and a blow at the first enemy, a charge at the second, and a spell and an ability that is not simulated of its own. */
-    private fun show(): Asking {
+    private fun show(keep: ScreenKeep = ScreenKeep()): Asking {
         val (s, pa) = activation()
         foes = s.state.models.filter { it.side == 1 && it.alive }
         val st = OddsView(0.81, 0.79, 0.43, 0.17)
@@ -91,16 +97,19 @@ class TargetRowTest {
         val spell = CastView(Action.Cast("god-is-with-us", -1, 0), "God is With Us", 0)
         val never = CastView(Action.Cast("undo-creation", -1, 0), "Something else", 0, notSimulated = "no")
         val d = Asking(s, pa.copy(shoots = listOf(rifle, pistol), fights = listOf(knife), charges = listOf(charge), casts = listOf(spell, never)))
-        rule.setContent { TcTheme { GameScreen(d, onExit = {}) } }
-        rule.waitUntil(30_000) { shown("hud-actionbar") }
-        rule.waitForIdle()
+        rule.mainClock.autoAdvance = keep.hd   // the 2D map's ring round the active model pulses without end: its clock is moved by hand
+        rule.setContent { TcTheme { GameScreen(d, onExit = {}, keep = keep) } }
+        if (keep.hd) rule.waitUntil(30_000) { shown("hud-actionbar") }
+        else { val end = System.currentTimeMillis() + 30_000; while (!shown("hud-actionbar") && System.currentTimeMillis() < end) settle() }
+        settle()
         return d
     }
 
+    private fun settle() { if (!rule.mainClock.autoAdvance) rule.mainClock.advanceTimeBy(600); rule.waitForIdle() }
     private fun nodes(tag: String) = rule.onAllNodesWithTag(tag, useUnmergedTree = true)
     private fun count(tag: String) = nodes(tag).fetchSemanticsNodes().size
     private fun shown(tag: String) = count(tag) > 0
-    private fun tap(tag: String, i: Int = 0) { nodes(tag)[i].let { n -> runCatching { n.performScrollTo() }; n.performClick() }; rule.waitForIdle() }
+    private fun tap(tag: String, i: Int = 0) { nodes(tag)[i].let { n -> runCatching { n.performScrollTo() }; n.performClick() }; settle() }
     /** Presses the action bar's button [id] (by its place: a narrow landscape bar drops labels). */
     private fun GameDriver.bar(id: String) {
         val p = prompt as Prompt.PickAction
@@ -211,4 +220,42 @@ class TargetRowTest {
         assertEquals(Tr.t("ui.target.noSight"), whyNotTarget(t, far, v.copy(coverMarks = emptyMap())))
         assertEquals(Tr.t("ui.map.note.noAttack"), whyNotTarget(t.copy(kind = TargetKind.CHARGE), far, v))
     }
+
+    /** APP-189: with a gun and nobody in reach, Attack still opens: it says there is no target, and there is nothing to confirm. */
+    @Test fun attackWithNoTargetShowsTheRangesOnly() {
+        val (s, pa) = activation()
+        val d = Asking(s, pa.copy(shoots = emptyList(), fights = emptyList(), ranges = listOf(tc.engine.play.WeaponRange("rifle", "Rifle", 24))))
+        rule.setContent { TcTheme { GameScreen(d, onExit = {}) } }
+        rule.waitUntil(30_000) { shown("hud-actionbar") }
+        rule.waitForIdle()
+        d.bar("attacks")
+        clear("no target")
+        assertEquals(1, rule.onAllNodesWithText(Tr.t("ui.target.none"), useUnmergedTree = true).fetchSemanticsNodes().size)
+        assertTrue("nothing to pick", !shown("target.entry") && !shown("target.ok"))
+        tap("target.back")
+        assertTrue(shown("hud-actionbar")); assertEquals(emptyList<Any>(), d.sent)
+    }
+
+    /** APP-190: 📏 in the ☰ row, clear of the camera bar; while it is on, taps and drags on the table send nothing; 📏 or ✕ puts it away. */
+    private fun checkTape() {
+        val d = show(ScreenKeep().apply { hd = false })   // the 2D map: the 3D table does not start here, so nothing takes the touches
+        fun box(t: String) = nodes(t).fetchSemanticsNodes().first().boundsInRoot
+        assertFalse("clear of the camera bar", box("hud-top").overlaps(box("hud-camera")))
+        assertTrue("whole", box("hud-tape").let { it.width >= 30f && it.right <= box("hud-top").right + 0.5f })
+        tap("hud-tape")
+        assertEquals(1, rule.onAllNodesWithText(Tr.t("ui.tape.hint"), substring = true, useUnmergedTree = true).fetchSemanticsNodes().size)
+        assertFalse("its line clears the ☰ row", box("tape.bar").overlaps(box("hud-top")) || box("tape.bar").overlaps(box("hud-camera")))
+        rule.onNodeWithTag("game.root").performTouchInput { click(center) }
+        settle()
+        rule.onNodeWithTag("game.root").performTouchInput { down(center); moveBy(Offset(60f, 0f)); moveBy(Offset(60f, 0f)); up() }
+        settle()
+        assertEquals("it reads a distance", 0, rule.onAllNodesWithText(Tr.t("ui.tape.hint"), substring = true, useUnmergedTree = true).fetchSemanticsNodes().size)
+        assertTrue(shown("tape.bar") && !shown("hud-targets"))
+        tap("hud-tape"); assertFalse(shown("tape.bar"))
+        tap("hud-tape"); rule.onNode(hasText("✕") and hasAnyAncestor(hasTestTag("tape.bar")), useUnmergedTree = true).performClick(); settle(); assertFalse("✕", shown("tape.bar"))
+        assertEquals(emptyList<Any>(), d.sent)
+    }
+
+    @Test @Config(qualifiers = "w360dp-h640dp-port") fun tapeAt360x640() = checkTape()
+    @Test @Config(qualifiers = "w640dp-h360dp-land") fun tapeAt640x360() = checkTape()
 }

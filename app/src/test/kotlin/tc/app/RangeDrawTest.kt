@@ -1,10 +1,21 @@
 package tc.app
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import tc.engine.data.GameData
+import tc.engine.play.CastView
+import tc.engine.play.Option
 import tc.engine.play.Prompt
 import tc.engine.play.ReachView
+import tc.engine.play.TapeEnd
+import tc.engine.play.TargetEntry
+import tc.engine.play.TargetKind
+import tc.engine.play.Targeting
+import tc.engine.play.WeaponRange
+import tc.engine.sim.Action
 import tc.engine.sim.ModelState
 import tc.engine.sim.Pos
 import tc.engine.sim.Pt
@@ -42,5 +53,63 @@ class RangeDrawTest {
         val near = aimLine(a, 9.5, 5.5, 6.5, 24, false)
         assertEquals(null, near.mark)
         assertEquals("6.5\" / 24\"", near.label)
+    }
+
+    // ---------- APP-189: the reach rings ----------
+    private val me = tc.engine.play.ModelView(0, 'x', "a", true, Pos(2, 5), tc.engine.sim.Status.ACTIVE, 0, 6, false, 0, baseMm = 25, atX = 2.5f, atY = 5.5f)
+    private val guns = p.copy(ranges = listOf(WeaponRange("rifle", "Rifle", 24), WeaponRange("grenade", "Grenade", 8), WeaponRange("musket", "Musket", 24), WeaponRange("gun-battery-0", "Gun battery", 48, Pt(1100, 600))))
+    private val shot = Option(Action.Shoot(1, "musket"), "Musket", null, 1, "Musket", 24)
+
+    @Test fun everyWeaponHasItsRingAndEqualRangesShareOne() {
+        val rings = reachRings(Targeting(TargetKind.ATTACKS, emptyList()), guns, emptyList(), me)
+        assertEquals(listOf("Rifle · Musket 24\"", "Grenade 8\"", "Gun battery 48\""), rings.map { it.label })
+        assertEquals(24 + 25 / 50.8f, rings[0].r, 1e-4f); assertEquals(12 + 25 / 50.8f, rings[0].half!!, 1e-4f)
+        assertEquals("a battery's is round the battery", listOf(11f, 6f, 48 + 50 / 50.8f), rings[2].let { listOf(it.cx, it.cy, it.r) })
+        assertEquals("each its own colour", 3, rings.map { it.color }.distinct().size)
+    }
+
+    @Test fun onceAWeaponIsChosenOnlyItsRingStays() {
+        val open = Targeting(TargetKind.ATTACKS, listOf(TargetEntry(1, options = listOf(shot))))
+        val all = reachRings(open, guns, emptyList(), me); val one = reachRings(open.pick(1), guns, emptyList(), me).single()
+        assertEquals("Musket 24\"", one.label); assertEquals("in the colour it had", all[0].color, one.color)
+    }
+
+    @Test fun aChargeAndTheSpellsWithARangeHaveOneToo() {
+        val charge = reachRings(Targeting(TargetKind.CHARGE, emptyList()), guns, emptyList(), me).single()
+        assertEquals(12, charge.range); assertEquals("no Long Range for a Charge", null, charge.half)
+        val casts = guns.copy(casts = listOf(CastView(Action.Cast("puppet-master", 1, 0), "Puppet Master", 0, reach = 12), CastView(Action.Cast("puppet-master", 2, 0), "Puppet Master", 0, reach = 12),
+            CastView(Action.Cast("burning-inferno", 1, 1), "Burning Inferno", 1, range = 36, reach = 36), CastView(Action.Cast("aim", -1, 0), "Aim", 0)))
+        val spells = reachRings(Targeting(TargetKind.CASTS, emptyList()), casts, emptyList(), me)
+        assertEquals(listOf(12, 36), spells.map { it.range }); assertEquals(1, spells[0].names.size)
+        assertEquals("Long Range only for the one that makes a Ranged Attack", listOf(false, true), spells.map { it.half != null })
+    }
+
+    @Test fun ringLabelsStayInTheFreeScreenAndApart() {
+        fun ring(r: Float) = (0..96).map { val q = 2 * Math.PI * it / 96; Offset(200f + r * Math.cos(q).toFloat(), 300f + r * Math.sin(q).toFloat()) }
+        val free = Rect(0f, 100f, 400f, 500f)
+        val at = ringLabels(listOf(ring(100f), ring(105f), ring(2000f)), listOf(40f, 40f, 40f), free, 26f)
+        assertEquals(400f, at[0]!!.y, 0.5f)
+        assertTrue("clear of the first: $at", at[1]!!.let { b -> Math.abs(b.x - at[0]!!.x) >= 80f || Math.abs(b.y - at[0]!!.y) >= 26f })
+        assertEquals("none of it shows", null, at[2])
+    }
+
+    // ---------- APP-190: the measuring tape ----------
+    private val board = tc.engine.sim.Board(40, 12, List(40 * 12) { tc.engine.sim.Terrain.OPEN }, List(40 * 12) { if (it % 40 >= 30) 3 else 0 })
+    private fun point(x: Double, y: Double) = TapeEnd.of(x, y, Pos(x.toInt(), y.toInt()), board)
+
+    @Test fun theTapeRunsFromTheBasesEdgeAndTellsTheHeight() {
+        val t = TapeDraw(TapeEnd.of(me, board), point(12.5, 5.5))
+        assertEquals(2.5f + 25 / 50.8f, t.from.x, 1e-3f); assertEquals(12.5f, t.to.x, 1e-3f)
+        assertEquals("9.5\"", t.label)
+        assertEquals("10\" (+3\" up)", TapeDraw(point(25.0, 5.0), point(35.0, 5.0)).label)
+        assertEquals("10\" (3\" down)", TapeDraw(point(35.0, 5.0), point(25.0, 5.0)).label)
+    }
+
+    @Test fun fromTheActiveModelItTellsLongRangePerWeapon() {
+        val armed = me.copy(weaponInfo = listOf("Rifle" to 24, "Pistol" to 12, "Grenade" to 8, "Knife" to null))
+        val t = TapeDraw(TapeEnd.of(armed, board), point(12.5, 5.5))
+        assertEquals("Long Range: Pistol · Out of range: Grenade", tapeWeapons(t, armed))
+        assertEquals("not between two other places", "", tapeWeapons(TapeDraw(point(1.0, 1.0), point(9.0, 1.0)), armed))
+        assertEquals("", tapeWeapons(t, null))
     }
 }

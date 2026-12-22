@@ -134,10 +134,12 @@ class HudLayoutTest {
         assertEquals("info", ids.first()); assertEquals("end", ids.last())
         assertTrue("no Move button: $ids", "move" !in ids)
         // APP-182: a shot at a point counts with Attack, a spell at one with Act, so each button shows for it alone
-        val none = pa.copy(shoots = emptyList(), fights = emptyList(), casts = emptyList())
+        val none = pa.copy(shoots = emptyList(), fights = emptyList(), casts = emptyList(), ranges = emptyList())
         val points = listOf(tc.engine.play.PointAction("grenade-launcher", "Grenade Launcher", false, 24), tc.engine.play.PointAction("rend-the-world", "Rend the World", true, 12, 3))
         assertTrue(barButtons(none, false, false, true, null).none { it.id == "attacks" || it.id == "cast" })
         assertEquals(setOf("attacks", "cast"), barButtons(none, false, false, true, null, points).map { it.id }.filter { it == "attacks" || it == "cast" }.toSet())
+        // APP-189: with a gun and no target Attack shows too, with a count of 0
+        assertEquals(0, barButtons(none.copy(ranges = listOf(tc.engine.play.WeaponRange("rifle", "Rifle", 24))), false, false, true, null).single { it.id == "attacks" }.count)
         // APP-88: the bar waits until the Activation's own animation and dice are done
         rule.waitUntil(30_000) { rule.onAllNodesWithTag("hud-actionbar", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
         rule.waitForIdle()
