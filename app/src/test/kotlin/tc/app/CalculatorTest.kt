@@ -125,6 +125,8 @@ class CalculatorTest {
         for (tag in listOf("calc.attacker", "calc.weapon", "calc.target")) rule.onNodeWithTag(tag).assertIsDisplayed()
         for (m in Metric.entries) rule.onNodeWithTag("calc.meter.${m.name.lowercase()}").performScrollTo().assertIsDisplayed()
         rule.onNodeWithTag("calc.tab.grid").performClick()
+        rule.waitForIdle()
+        assertTrue("the grid tab was not picked", st.grid)
         rule.waitUntil(20_000) { st.table().firstOrNull() != null }
         rule.waitForIdle()
         rule.onNodeWithTag("calc.grid").assertIsDisplayed()
