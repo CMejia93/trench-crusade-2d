@@ -7,13 +7,13 @@
 #   GREP_MAX=300 tools/grep.sh DICE            # raise the cap on hits (default 80)
 #   GREP_WIDTH=400 tools/grep.sh ...           # longer lines (default 220 characters)
 #
-# Leaves out calculator.html (generated, one line is 57,000 characters) and the Gradle wrapper.
+# Leaves out the Gradle wrapper.
 # Use it instead of plain `git grep` or `grep -r`: one hit on a generated line can cost
 # thousands of tokens.
 set -u
 max=${GREP_MAX:-80}
 width=${GREP_WIDTH:-220}
-excl=(':!*calculator.html' ':!gradlew' ':!gradlew.bat' ':!gradle/wrapper/*')
+excl=(':!gradlew' ':!gradlew.bat' ':!gradle/wrapper/*')
 args=("$@")
 has_dd=0
 for a in "${args[@]}"; do [ "$a" = "--" ] && has_dd=1; done

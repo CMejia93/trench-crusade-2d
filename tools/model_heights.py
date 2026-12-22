@@ -5,7 +5,7 @@
   "Size-Changing Upgrades" table, and the core rows that are upgrades: Martyr Penitent, the Legionnaires).
 
 It reports every row it cannot map and every model without a row, and exits 1 when a model is left without one (stop for
-Christian: the file is his reference). Then regenerate the calculator pages: python tools/build_calculator.py.
+Christian: the file is his reference).
 
     python tools/model_heights.py          # write the data
     python tools/model_heights.py --check  # only report; exit 1 when the data differs from the file
@@ -135,7 +135,7 @@ def main():
     if changed:
         for name, obj in (("models.json", models), ("rules.json", rules)):
             (data / name).write_text(json.dumps(obj, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
-        print("wrote models.json and rules.json; now run: python tools/build_calculator.py")
+        print("wrote models.json and rules.json")
     sys.exit(1 if missing or unmapped or unmapped_up else 0)
 
 
