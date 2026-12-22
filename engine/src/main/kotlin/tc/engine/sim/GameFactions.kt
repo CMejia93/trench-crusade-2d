@@ -361,7 +361,7 @@ fun GameState.setUpPainEngine(carrier: ModelState, torture: Boolean): Altar {
 }
 /** The top-left cells where a 2 x 2 Altar can stand wholly inside the side's Deployment Zone on open, empty ground. */
 fun GameState.altarAnchors(side: Int): Set<Pos> {
-    val zone = Deployment.zoneCells(this, side).filter { board.at(it) == Terrain.OPEN && board.obstacleAt(it) == 0 }.toSet()
+    val zone = Deployment.zoneCells(this, side).filter { it.up == 0 && board.deckOver(it) == null && board.at(it) == Terrain.OPEN && board.obstacleAt(it) == 0 }.toSet()
     return zone.filter { a -> altarCells(a).all { it in zone } }.toSet()
 }
 /** Where the AI sets the Altar: as close to its carrier as the zone allows. */

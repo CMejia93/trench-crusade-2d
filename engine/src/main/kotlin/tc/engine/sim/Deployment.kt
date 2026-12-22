@@ -55,8 +55,9 @@ object Deployment {
         val b = g.board
         val d = b.zoneDepth
         val xs = if (isLeft(g, side)) b.fieldLeft until b.fieldLeft + d else (b.fieldRight + 1 - d)..b.fieldRight   // SCENARIOS-11: inside the rim
-        return xs.flatMap { x -> (0 until b.height).map { y -> Pos(x, y) } }
-            .filter { b.passable(it) && !b.dangerous(it) && (g.standHeight(it, except) == 0 || onZoneTrench(b, it)) && !taken(g, it, except) }
+        // MOVE-17: and the decks over the zone (Rulebook p.77: on the battlefield or in terrain that isn't Impassable)
+        return xs.flatMap { x -> (0 until b.height).flatMap { y -> b.levels(x, y) } }
+            .filter { b.passable(it) && !b.dangerous(it) && (it.up != 0 || g.standHeight(it, except) == 0 || onZoneTrench(b, it)) && !taken(g, it, except) }
     }
 
     /**
@@ -97,6 +98,7 @@ object Deployment {
         return free.maxByOrNull { p ->
             val depth = if (left) p.x - g.board.fieldLeft else g.board.fieldRight - p.x          // 0 = back edge (the battlefield's), zone depth - 1 = frontmost column
             var s = if (backRanks(m)) -depth * 1.0 else depth * 1.0
+            if (backRanks(m) && p.up != 0) s += 1.5                                            // MOVE-17: a deck to shoot from
             if (backRanks(m) && g.board.at(p).let { it == Terrain.COVER || it == Terrain.BLOCKER }) s += 1.5
             // SCENARIOS-5 P3: the zone trench's corridor, behind its bank, before the open gaps; SCENARIOS-12 P1: no bank in the zone now, so a shooter
             // takes the corridor's front column, right behind the parapet
@@ -186,8 +188,9 @@ object Deployment {
     fun pointOk(g: GameState, m: ModelState, pt: Pt): Boolean {
         if (!g.canStandAt(m, pt)) return false
         val b = g.board
-        fun ground(p: Pos) = b.inBounds(p) && inZone(g, m.side, p) && b.passable(p) && !b.dangerous(p) && (b.heightAt(p) == 0 || onZoneTrench(b, p))
-        if (ground(pt.cell)) return Geometry.overlapped(pt, g.rad(m)).all { ground(it) }
+        fun ground(p: Pos) = b.inBounds(p) && inZone(g, m.side, p) && b.passable(p) && !b.dangerous(p) && (p.up != 0 || b.heightAt(p) == 0 || onZoneTrench(b, p))
+        // a base on a deck may hang over its edge, inside the zone
+        if (ground(pt.cell)) return Geometry.overlapped(pt, g.rad(m)).all { ground(it.flat) || (pt.up != 0 && (ground(it.copy(up = 1)) || inZone(g, m.side, it))) }
         val c = Pt.centreOf(pt.cell)
         return Math.abs(pt.x - c.x) <= Geometry.LATTICE && Math.abs(pt.y - c.y) <= Geometry.LATTICE
     }

@@ -171,9 +171,10 @@ class Board(
      */
     fun objectiveArea(marker: Pos): Set<Pos> {
         val f = features.firstOrNull { it.objectiveMarker == marker } ?: featureAt(marker)?.takeIf { it.isObjective }
-        if (f != null) return f.cells
+        // MOVE-17 (Christian, 2026-12-21): the area counts on both levels, under a deck and on it
+        if (f != null) return if (decks.isEmpty()) f.cells else f.cells.flatMap { levels(it.x, it.y) }.toSet()
         val out = HashSet<Pos>()
-        for (dx in -1..1) for (dy in -1..1) { val c = Pos(marker.x + dx, marker.y + dy); if (inBounds(c)) out += c }
+        for (dx in -1..1) for (dy in -1..1) out += levels(marker.x + dx, marker.y + dy)
         return out
     }
 

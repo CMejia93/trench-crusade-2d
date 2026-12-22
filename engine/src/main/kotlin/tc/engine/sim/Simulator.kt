@@ -81,7 +81,7 @@ object Simulator {
         fun deploy(side: Int, wb: Warband, left: Boolean) {
             wb.modelIds.forEachIndexed { slot, id ->
                 val mm = data.model(id).baseMm
-                val map = board.clearanceFor(mm); val r = Geometry.radius(mm)
+                val map = board.clearanceFor(mm, data.model(id).heightMm); val r = Geometry.radius(mm)
                 // Rulebook p.15, Model Placement: the base fits the terrain and the table, and overlaps no base already set up (MOVE-8)
                 fun free(c: Pos): Boolean = board.passable(c) && c !in taken && Pt.centreOf(c).let { at ->
                     map.canStop(at) && models.none { o -> Geometry.gap(at, r, o.at, Geometry.radius(o.def.baseMm)) < -Geometry.EPS }
