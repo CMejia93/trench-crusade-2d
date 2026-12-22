@@ -66,6 +66,9 @@ object TableMeshes {
     const val GUN_TOP = 1.0
     const val GUN_MUZZLE = 0.78
 
+    /** APP-160: a battery that has fired this Turn is darkened to 55% of its colour, as on the 2D map; vertex colours are linear, hence the power. */
+    private val FIRED_TINT = DoubleArray(3) { 0.55.pow(2.2) }
+
     /** The top of what fills a cell, in inches: a wall or a tall full-cell piece by its top, anything else by where a model stands. */
     fun solidTop(board: Board, p: Pos): Double = column(board, p)?.top ?: board.heightAt(p).toDouble()
 
@@ -410,7 +413,7 @@ object TableMeshes {
     }
 
     /** MOVE-17: `decks` false leaves the decks out (the switch shows the ground under them). */
-    fun build(board: Board, decks: Boolean = true): TableMesh {
+    fun build(board: Board, decks: Boolean = true, fired: Set<Pos> = emptySet()): TableMesh {
         val b = Builder()
         val glows = ArrayList<Pos>()
         fun inside(p: Pos) = board.inBounds(p)
@@ -482,7 +485,9 @@ object TableMeshes {
         while (left.isNotEmpty()) {
             val p = left.minWith(compareBy({ it.y }, { it.x }))
             left -= setOf(p, Pos(p.x + 1, p.y), Pos(p.x, p.y + 1), Pos(p.x + 1, p.y + 1))
+            if (p in fired) b.tint = FIRED_TINT
             cannon(b, p.x + 1.0, p.y + 1.0, board.groundAt(p).toDouble(), p.x + 1 < board.width / 2f)
+            b.tint = null
         }
         return b.build(glows)
     }
