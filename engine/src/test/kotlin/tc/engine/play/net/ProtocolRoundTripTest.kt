@@ -121,7 +121,7 @@ class ProtocolRoundTripTest {
         val l = tc.engine.sim.MapLayout("dug", "Dug", 36, 36, listOf(tc.engine.sim.Placement(tc.engine.sim.TerrainPieces.dugTrench(10, 2), 13, 10, id = "t")))
         val b = Maps.board(l)
         val back = wire.json.decodeFromString(BoardDto.serializer(), wire.json.encodeToString(BoardDto.serializer(), BoardDto.of(b))).board()
-        assertEquals(-3, back.groundAt(Pos(17, 10)))
+        assertEquals(-3, back.groundAt(Pos(19, 10)))
         assertEquals(BoardDto.of(b), BoardDto.of(back))
     }
 
