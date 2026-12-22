@@ -51,7 +51,7 @@ internal data class TapeDraw(val a: TapeEnd, val b: TapeEnd) {
     }
 }
 
-private fun inches(d: Double) = Tr.num(JMath.round(d * 10) / 10.0)
+private fun inches(d: Double): String = (JMath.round(d * 10) / 10.0).let { if (it == kotlin.math.floor(it)) it.toLong().toString() else Tr.num(it) }
 
 /** "12.3"", with the difference in height beside it: "12.3" (+3" up)". */
 internal fun tapeText(r: TapeReading): String = "${inches(r.inches)}\"" + when {

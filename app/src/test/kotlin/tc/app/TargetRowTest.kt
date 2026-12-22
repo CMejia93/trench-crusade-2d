@@ -82,7 +82,7 @@ class TargetRowTest {
     }
 
     /** The screen at an Activation with two shots and a blow at the first enemy, a charge at the second, and a spell and an ability that is not simulated of its own. */
-    private fun show(): Asking {
+    private fun show(keep: ScreenKeep = ScreenKeep()): Asking {
         val (s, pa) = activation()
         foes = s.state.models.filter { it.side == 1 && it.alive }
         val st = OddsView(0.81, 0.79, 0.43, 0.17)
@@ -94,7 +94,7 @@ class TargetRowTest {
         val spell = CastView(Action.Cast("god-is-with-us", -1, 0), "God is With Us", 0)
         val never = CastView(Action.Cast("undo-creation", -1, 0), "Something else", 0, notSimulated = "no")
         val d = Asking(s, pa.copy(shoots = listOf(rifle, pistol), fights = listOf(knife), charges = listOf(charge), casts = listOf(spell, never)))
-        rule.setContent { TcTheme { GameScreen(d, onExit = {}) } }
+        rule.setContent { TcTheme { GameScreen(d, onExit = {}, keep = keep) } }
         rule.waitUntil(30_000) { shown("hud-actionbar") }
         rule.waitForIdle()
         return d
@@ -232,7 +232,7 @@ class TargetRowTest {
 
     /** APP-190: 📏 in the ☰ row, clear of the camera bar; while it is on, taps and drags on the table send nothing; 📏 or ✕ puts it away. */
     private fun checkTape() {
-        val d = show()
+        val d = show(ScreenKeep().apply { hd = false })   // the 2D map: the 3D table does not start here, so nothing takes the touches
         fun box(t: String) = nodes(t).fetchSemanticsNodes().first().boundsInRoot
         assertFalse("clear of the camera bar", box("hud-top").overlaps(box("hud-camera")))
         assertTrue("whole", box("hud-tape").let { it.width >= 30f && it.right <= box("hud-top").right + 0.5f })
