@@ -389,6 +389,10 @@ internal fun regionEdges(overlays: Map<Pos, Overlay>, p: Pos, o: Overlay): Int {
     return e
 }
 
+/** The same for a plain set of cells. */
+internal fun regionEdges(cells: Set<Pos>, p: Pos): Int =
+    (if (p.step(0, -1) !in cells) 1 else 0) or (if (p.step(0, 1) !in cells) 2 else 0) or (if (p.step(-1, 0) !in cells) 4 else 0) or (if (p.step(1, 0) !in cells) 8 else 0)
+
 private fun regionColor(o: Overlay): Color = when (o) { Overlay.MOVE -> P.blue; Overlay.DEPLOY -> P.moss; Overlay.SPELL_MOVE -> P.grape; else -> P.amber }
 
 internal fun DrawScope.regionFill(o: Overlay, x: Float, y: Float, s: Float) {
@@ -844,24 +848,62 @@ private fun DrawScope.drawRoute(r: RouteDraw, c: Float, paint: TextPen) {
  */
 class AreaDraw(val cells: Set<Pos>, val center: Pos?, val radius: Int, val mine: Map<Int, Boolean>,
     /** APP-7 G1: where the opponent can drop a SCATTER blast that misses, one point per distance. */
-    val misses: List<Pos> = emptyList())
+    val misses: List<Pos> = emptyList(),
+    /** APP-168: where the ball of a BLAST is, for the 3D table, and a mark for each model it would hit (null and none for any other area). */
+    val blast: tc.engine.sim.BlastAt? = null, val hits: List<BlastMark> = emptyList()) {
+    /** The cells on the map, a deck and the ground under it as one. */
+    val ground: Set<Pos> = cells.mapTo(HashSet()) { it.flat }
+    /** The sides of [ground]'s cells on its border ([regionEdges]' numbers): a blast is round and terrain cuts it, so its edge is the ground's own. */
+    val border: Map<Pos, Int> = if (center == null) emptyMap() else ground.associateWith { p -> regionEdges(ground, p) }.filterValues { it != 0 }
+    /** The ground a missed blast would catch from [misses], round as the blast is. */
+    val missGround: Set<Pos> = misses.flatMapTo(HashSet()) { m ->
+        (-radius..radius).flatMap { dx -> (-radius..radius).filter { dy -> dx * dx + dy * dy <= (radius + 0.5) * (radius + 0.5) }.map { dy -> Pos(m.x + dx, m.y + dy) } }
+    } - ground
+}
+
+/** APP-168: a model an aimed BLAST would hit: [chance] is its chance to be taken Down or worse, [target] whether it is the one aimed at. */
+data class BlastMark(val id: Int, val mine: Boolean, val target: Boolean, val chance: String)
+
+/** The marks of an area: one for each model a BLAST would hit, none for any other area. */
+internal fun blastMarks(a: tc.engine.play.AreaView): List<BlastMark> =
+    if (a.blast == null) emptyList() else a.rows.map { r -> BlastMark(r.id, r.mine, r.target, if (r.markersOnly) "" else Tr.pct(r.down, 0)) }
+
+/** APP-168: the burst over a model a BLAST would hit, red on an enemy and in your colour on a friend, ringed on the target, its chance under it; [k] the burst's size. */
+internal fun DrawScope.blastBadge(m: BlastMark, at: Offset, k: Float) {
+    val c = if (m.mine) SideColors.mine else Color(0xFFFF6B5E)
+    drawCircle(Color(0xE61A0D08), k * 1.2f, at)
+    val star = Path()
+    for (i in 0 until 16) {
+        val a = 2 * kotlin.math.PI * i / 16; val r = if (i % 2 == 0) k else k * 0.42f
+        val x = at.x + (r * kotlin.math.sin(a)).toFloat(); val y = at.y - (r * kotlin.math.cos(a)).toFloat()
+        if (i == 0) star.moveTo(x, y) else star.lineTo(x, y)
+    }
+    star.close(); drawPath(star, c)
+    if (m.target) drawCircle(c, k * 1.45f, at, style = Stroke(k * 0.2f))
+    if (m.chance.isEmpty()) return
+    val pen = TextPen(bold = true).also { it.textSize = k * 1.25f }
+    val w = pen.measureText(m.chance) + k * 0.6f; val top = at.y + k * 1.6f
+    drawRect(Color(0xCC000000), Offset(at.x - w / 2, top), Size(w, k * 1.45f))
+    text(pen, m.chance, at.x, top + k * 1.17f, k * 1.25f, if (m.mine) c else P.bone)
+}
 
 private fun DrawScope.drawAreaGround(a: AreaDraw, c: Float) {
     val fill = P.amber.copy(alpha = 0.22f)
-    for (p in a.cells) drawRect(fill, Offset(p.x * c, p.y * c), Size(c, c))
-    a.center?.let { ctr ->
-        val r = (a.radius + 0.5f) * c
-        val o = Offset((ctr.x + 0.5f) * c, (ctr.y + 0.5f) * c)
-        drawRect(P.amber.copy(alpha = 0.9f), Offset(o.x - r, o.y - r), Size(2 * r, 2 * r), style = Stroke(2.dp.toPx(), pathEffect = DASH_ROUTE))
+    for (p in a.ground) drawRect(fill, Offset(p.x * c, p.y * c), Size(c, c))
+    val line = P.amber.copy(alpha = 0.9f); val w = 2.dp.toPx()
+    for ((p, e) in a.border) {
+        val x = p.x * c; val y = p.y * c
+        if (e and 1 != 0) drawLine(line, Offset(x, y), Offset(x + c, y), w)
+        if (e and 2 != 0) drawLine(line, Offset(x, y + c), Offset(x + c, y + c), w)
+        if (e and 4 != 0) drawLine(line, Offset(x, y), Offset(x, y + c), w)
+        if (e and 8 != 0) drawLine(line, Offset(x + c, y), Offset(x + c, y + c), w)
     }
 }
 
 /** The miss ring (APP-7 G1): the cells a missed blast can come down on, a dashed ring round each, and the ground it would then catch. */
 private fun DrawScope.drawMissRing(a: AreaDraw, c: Float) {
     if (a.misses.isEmpty()) return
-    val r = a.radius
-    val ground = a.misses.flatMap { m -> (-r..r).flatMap { dx -> (-r..r).map { dy -> Pos(m.x + dx, m.y + dy) } } }.toSet() - a.cells
-    for (p in ground) drawRect(P.crimson.copy(alpha = 0.10f), Offset(p.x * c, p.y * c), Size(c, c))
+    for (p in a.missGround) drawRect(P.crimson.copy(alpha = 0.10f), Offset(p.x * c, p.y * c), Size(c, c))
     for (m in a.misses.toSet()) drawCircle(P.crimson.copy(alpha = 0.9f), c * 0.42f, Offset((m.x + 0.5f) * c, (m.y + 0.5f) * c), style = Stroke(1.5.dp.toPx(), pathEffect = DASH_ROUTE))
 }
 
@@ -871,6 +913,12 @@ private fun DrawScope.drawAreaMarks(a: AreaDraw, view: ViewState, c: Float) {
         val m = view.models.firstOrNull { it.id == id } ?: continue
         val r = maxOf(0.5f, m.baseMm / 25f * 0.5f) * c + w
         drawCircle(if (mine) P.crimson else P.amber, r, Offset((m.atX) * c, (m.atY) * c), style = Stroke(w))
+    }
+    // APP-168: over the token, clear of its row of effect icons
+    for (h in a.hits) {
+        val m = view.models.firstOrNull { it.id == h.id && it.pos.x >= 0 } ?: continue
+        val up = c * (maxOf(0.5f, m.baseMm / 50f) + 0.78f) + if (m.effects.isEmpty()) 0f else c * 0.32f
+        blastBadge(h, Offset(m.atX * c, m.atY * c - up), c * 0.24f)
     }
 }
 

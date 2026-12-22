@@ -128,4 +128,6 @@ internal expect fun HdBoardPane(
     auras: List<AuraRing> = emptyList(),
     /** MOVE-17: the level showing on a table with decks: 1 the decks, 0 the ground under them (the decks are left out). */
     level: Int = 1,
+    /** APP-168: the BLAST being aimed (null: none): its ball, cut by terrain, and the marks on the models it would hit. */
+    blast: AreaDraw? = null,
 )

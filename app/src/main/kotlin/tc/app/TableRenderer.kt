@@ -601,6 +601,62 @@ class TableRenderer(private val context: Context) {
         rgIb?.let { engine.destroyIndexBuffer(it) }; rgIb = null
     }
 
+    // ------------------------------------------------------------------ the ball of an aimed BLAST (APP-168)
+
+    private var blastShown: tc.engine.sim.BlastShape? = null
+    private var blastRgb: List<Float> = emptyList()
+    private var blEntity = 0
+    private var blVb: VertexBuffer? = null
+    private var blIb: IndexBuffer? = null
+    private var blMi: MaterialInstance? = null
+
+    /**
+     * APP-168: the ball of a BLAST as terrain cuts it, see-through in the colour `rgb` (sRGB, 0..1), brighter along the line where it is cut; null takes it
+     * away. Terrain and models in front hide it (the highlights' material). Built again only when it gets another shape.
+     */
+    fun setBlast(shape: tc.engine.sim.BlastShape?, rgb: FloatArray, b: Board) {
+        if (shape === blastShown && (shape == null || rgb.toList() == blastRgb)) return
+        blastShown = shape; blastRgb = rgb.toList()
+        clearBlast(); touch()
+        if (shape == null) return
+        val n = shape.size; val pos = FloatArray(n * 3); val col = FloatArray(n * 4)
+        for (i in 0 until n) {
+            // a hair short of what cut it, so the cut face does not flicker with the wall or the ground behind it
+            val (x, y, z) = shape.end(i, if (shape.cut[i]) 0.05 else 0.0)
+            pos[i * 3] = x.toFloat(); pos[i * 3 + 1] = y.toFloat(); pos[i * 3 + 2] = z.toFloat()
+            val a = if (shape.onRim(i)) BLAST_RIM else BLAST_FILL
+            for (k in 0..2) col[i * 4 + k] = Math.pow(rgb[k].toDouble(), 2.2).toFloat() * a   // premultiplied, as transparent materials want
+            col[i * 4 + 3] = a
+        }
+        val idx = shape.triangles()
+        val vb = VertexBuffer.Builder().vertexCount(n).bufferCount(2)
+            .attribute(VertexBuffer.VertexAttribute.POSITION, 0, VertexBuffer.AttributeType.FLOAT3, 0, 12)
+            .attribute(VertexBuffer.VertexAttribute.COLOR, 1, VertexBuffer.AttributeType.FLOAT4, 0, 16)
+            .build(engine)
+        vb.setBufferAt(engine, 0, floats(pos))
+        vb.setBufferAt(engine, 1, floats(col))
+        val ib = IndexBuffer.Builder().indexCount(idx.size).bufferType(IndexBuffer.Builder.IndexType.UINT).build(engine)
+        ib.setBuffer(engine, ByteBuffer.allocateDirect(idx.size * 4).order(ByteOrder.nativeOrder()).apply { asIntBuffer().put(idx) })
+        val mi = highlightMat.createInstance()
+        val e = EntityManager.get().create()
+        val r = shape.radius.toFloat() + 0.1f
+        RenderableManager.Builder(1)
+            .boundingBox(Box(shape.x.toFloat(), shape.y.toFloat(), shape.z.toFloat(), r, r, r))
+            .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, vb, ib).material(0, mi)
+            .priority(7).castShadows(false).receiveShadows(false)
+            .build(engine, e)
+        setTransform(e, scaleOnly())
+        scene.addEntity(e)
+        blEntity = e; blVb = vb; blIb = ib; blMi = mi
+    }
+
+    private fun clearBlast() {
+        if (blEntity != 0) { scene.removeEntity(blEntity); engine.destroyEntity(blEntity); EntityManager.get().destroy(blEntity); blEntity = 0 }
+        blMi?.let { engine.destroyMaterialInstance(it) }; blMi = null
+        blVb?.let { engine.destroyVertexBuffer(it) }; blVb = null
+        blIb?.let { engine.destroyIndexBuffer(it) }; blIb = null
+    }
+
     // ------------------------------------------------------------------ ghosts of the moving model (MOVE-14)
 
     private class Ghost(val entity: Int, val mi: MaterialInstance)
@@ -1399,6 +1455,7 @@ class TableRenderer(private val context: Context) {
         clearHighlights()
         clearBaseDiscs()
         clearRanges()
+        clearBlast()
         clearGhosts()
         for (s in sprites.values) dropSprite(s)
         sprites.clear()
@@ -1447,6 +1504,9 @@ class TableRenderer(private val context: Context) {
 
         /** Metres per table inch. */
         const val INCH = 0.0254
+        /** APP-168: how strongly the ball of a BLAST is filled (twice over, its near and far side; the unlit colour reads stronger than its alpha on the dark ground), and the line where terrain cuts it. */
+        const val BLAST_FILL = 0.08f
+        const val BLAST_RIM = 0.35f
         /** How long a followed shot holds on its landing before the camera goes back (ms). */
         const val HOLD_MS = 700
         /** How many frames the Eye view draws after a change before it rests (APP-13). */
