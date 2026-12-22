@@ -1,0 +1,27 @@
+{
+ "tile": 128,
+ "inches": 2.9,
+ "layers": [
+  "earth",
+  "mud",
+  "scrub",
+  "duckboards",
+  "revetment",
+  "sandbags",
+  "sandbags-top",
+  "brick",
+  "ashlar",
+  "rock",
+  "rock-side",
+  "earth-side",
+  "planks",
+  "rubble",
+  "metal",
+  "wire",
+  "swamp",
+  "water",
+  "lava",
+  "statue",
+  "hedge"
+ ]
+}
