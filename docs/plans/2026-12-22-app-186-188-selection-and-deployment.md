@@ -35,6 +35,12 @@ Written against 3503bb7 (main, 2026-12-22, the planner). No code changed.
 
 Commits: one per ID.
 
+## Amendment (2026-12-22, APP-191)
+Written against 114cf16 by the planner, after APP-184 and APP-185 were done.
+- **APP-186:** the compact panel is its own `HudPanel.STATS`. Its edge is not a row of `edgeOf`: it follows `panelSide` (step 2), and `sheetCovers` never counts it, so it and the bar with ▶ show together. "ⓘ" opens the full `ModelSheet` in its place; in portrait that sheet covers the bar (`sheetCovers`), so it closes with its ✕ or with a tap on the table, which only closes it, and the compact panel and ▶ come back with the same unit selected. Test: ⓘ, close, ▶ is there and activates that unit.
+- **APP-187:** Christian put the notification in the bar's place (APP-185, "Change after the Outcome"): it goes when a model you pick brings the bar. A model selected automatically must not wipe it at once: the camera and the selection happen immediately, and the note keeps the place for 2 s or until a tap, then the bar comes in. A tap in those 2 s only ends the note. Test: right after the opponent's last action the note shows with no bar, then the bar with no note.
+- **APP-188:** the row to give way is `HudPanel.DEPLOY` (a column at the left in landscape).
+
 ## Execution log (APP-186)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
