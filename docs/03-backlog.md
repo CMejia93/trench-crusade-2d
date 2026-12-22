@@ -26,7 +26,6 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 - **MOVE-17** [THREAD] [Opus] (Done: P1 to P6; Left: P7, clear to start, "Amendment (2026-12-22, SCENARIOS-7: P7 unlocked)"): catwalks, bridges and upper floors with room underneath, two levels per cell. Plan: `docs/plans/2026-12-20-move-17-two-level-cells.md`.
 - **APP-146** [THREAD] [Opus] (Paused at P1's gate by Christian, until all gameplay is ready to test; done: P0, and P1's 25 Janissary rows, on branch `claude/project-thread-g0k3fv`; left: his go, P2-P7): figures drawn by code in parts, posed on skeletons, converted to 160 px pixel art. Plan: `docs/plans/2026-12-21-app-146-generated-sprites-160.md`.
 - **APP-177** [THREAD] [Opus]: Warband vs warband faster on the web. Plan: `docs/plans/2026-12-21-app-177-178-web-speed-and-fonts.md`.
-- **BUILD-24** [THREAD] [Opus]: the calculator on the Kotlin engine, `web/engine.js` removed. Plan: `docs/plans/2026-12-21-build-24-calculator-on-one-engine.md`.
 - **APP-172** [THREAD] [Opus] (⛓ waits for APP-108: the protocol proven on phones): in a match of two languages each player reads their own. Plan: `docs/plans/2026-12-21-app-172-each-players-language.md`.
 - **APP-103** [CODE] [Sonnet] (after the figures it matches): original faction emblems on the badges. Plan: `docs/plans/2026-12-18-app-103-faction-emblems.md`.
 
