@@ -25,7 +25,7 @@ class GhostPathSessionTest {
     private val data = GameData.loadBundled()
 
     @Test fun `p16 p17 the ranges come with the prompt and a ghost path is measured, then walked`() {
-        val s = InteractiveSession(data, Warband("me", listOf("yuzbasi", "janissary")), Warband("ai", listOf("azeb-skirmisher", "azeb-flamer")), Scenario.I.withMap(tc.engine.sim.MapLayout("bare", "Bare", 36, 36, emptyList())), 7L, 0, manualDeploy = false).noPause()
+        val s = InteractiveSession(data, Warband("me", listOf("yuzbasi", "janissary")), Warband("ai", listOf("azeb-skirmisher", "azeb-flamer")), Scenario.I.withMap(tc.engine.sim.Maps.gallowsRedoubt), 7L, 0, manualDeploy = false).noPause()
         val done = CountDownLatch(1)
         var sent: Action? = null; var start: Pt? = null; var moverId = -1
         var failure: Throwable? = null
@@ -38,8 +38,8 @@ class GhostPathSessionTest {
                             val m = p.active; val g = s.state
                             assertTrue(p.reach.move.isNotEmpty(), "the Move range is drawn")
                             assertEquals(g.moveBudgetH(), p.reach.moveBudget)
-                            // a border point is never further than the Move from where the base stands (p.17)
-                            for (loop in p.reach.move) for (q in loop) assertTrue(m.at.distTo(q) <= m.def.move + 0.1, "border point $q is ${m.at.distTo(q)}\" away")
+                            // a border point is never further than the Move from where the base stands (p.17), and one base more past a jump (p.20, MOVE-19)
+                            for (loop in p.reach.move) for (q in loop) assertTrue(m.at.distTo(q) <= m.def.move + m.def.baseMm / 25.4 + 0.1, "border point $q is ${m.at.distTo(q)}\" away")
                             // two ghosts towards the middle of the table, the finger wherever: each lands on a legal point
                             val mid = Pt(g.board.width * 50, g.board.height * 50)
                             val g1 = Pt(m.at.x + (mid.x - m.at.x).coerceIn(-150, 150), m.at.y + (mid.y - m.at.y).coerceIn(-150, 150))

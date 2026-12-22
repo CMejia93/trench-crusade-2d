@@ -292,7 +292,7 @@ internal fun GameState.dijkstra(start: Pos, budget: Int, canStep: (Pos, Pos) -> 
                 cost[j.to] = nc; risk[j.to] = nr; len[j.to] = nl; parent[j.to] = n.pos; jumps.remove(j.to); overs += j.to; pq.add(Node(j.to, nc, nr, nl))
             }
         }
-        if (jumper != null) for (j in jumpsFrom(jumper, n.pos, n.cost, budget, open)) {
+        if (jumper != null) for (j in jumpsFrom(jumper, n.pos, n.cost, budget, if (org != null && n.pos == start) org else Pt.centreOf(n.pos), open)) {
             if (j.to in done) continue
             val nc = n.cost + j.cost; val nr = n.risk + j.risk; val nl = n.len + j.cost * 10
             val oc = cost[j.to]
@@ -344,9 +344,10 @@ internal class Jump(val to: Pos, val cost: Int, val risk: Int, val gap: Int, val
 /**
  * Rulebook p.20, Jumping Over Gaps: from `from`, in each of the 8 directions, a run of cells at least 1" lower than both sides, as wide as the base
  * (a narrower gap the base just steps across, as a gap is crossed on the table) and no wider than half the Movement Characteristic, with the far side
- * reachable in what is left of `budget`. A far side higher than the takeoff adds its height to the jump.
+ * reachable in what is left of `budget`. A far side higher than the takeoff adds its height to the jump. `at`: where in `from` the base stands; the cost
+ * is measured from there to the centre of the landing cell ([gapCost]).
  */
-internal fun GameState.jumpsFrom(m: ModelState, from: Pos, spent: Int, budget: Int, canStep: (Pos, Pos) -> Boolean): List<Jump> {
+internal fun GameState.jumpsFrom(m: ModelState, from: Pos, spent: Int, budget: Int, at: Pt = Pt.centreOf(from), canStep: (Pos, Pos) -> Boolean): List<Jump> {
     if (isFlying(m)) return emptyList()
     val hT = standHeight(from, m)
     val move = hundredths(moveStat(m))
@@ -367,11 +368,12 @@ internal fun GameState.jumpsFrom(m: ModelState, from: Pos, spent: Int, budget: I
                 // the far side: at least 1" above the bottom of the gap on both sides
                 if (board.passable(c) && canStep(last, c)) {
                     val climb = maxOf(0, h - hT) * Geometry.UNIT
-                    val wide = gap >= Math.round(baseMm(m) / 25.4 * Geometry.UNIT)
-                    val ok = if (wide) Geometry.canJump(gap, move, spent, climb, baseMm(m), budget) else spent + gap + climb <= budget
+                    val wide = wideGap(m, gap)
+                    val cost = gapCost(m, at, Pt.centreOf(c), gap, climb)
+                    val ok = spent + cost <= budget && (!wide || Geometry.canJump(gap, move, spent, climb, baseMm(m), budget))
                     if (ok) {
                         val fallRisk = if (hT - h >= 3) 1 else 0
-                        (out ?: ArrayList<Jump>(2).also { out = it }).add(Jump(c, gap + climb, (if (wide) 1 else 0) + fallRisk, gap, minOf(hT, h) - deepest))
+                        (out ?: ArrayList<Jump>(2).also { out = it }).add(Jump(c, cost, (if (wide) 1 else 0) + fallRisk, gap, minOf(hT, h) - deepest))
                     }
                 }
                 break
@@ -382,6 +384,24 @@ internal fun GameState.jumpsFrom(m: ModelState, from: Pos, spent: Int, budget: I
     }
     return out ?: emptyList()
 }
+
+/** Whether a gap of `gap` hundredths is as wide as the base of `m`: a Jump (Rulebook p.20); a narrower one is stepped across. */
+private fun GameState.wideGap(m: ModelState, gap: Int): Boolean = gap >= Math.round(baseMm(m) / 25.4 * Geometry.UNIT)
+
+/**
+ * MOVE-19 (Rulebook p.20): what crossing a gap costs from the point `a` to the point `b` on its far side. A Jump: the distance between the near edges of
+ * the base at `a` and at `b` (putting the model down on the far side is free), never less than the gap. A gap narrower than the base is ordinary
+ * movement: the whole distance. The height of the far side is added to either. A base counts as at least one cell wide, so that a 25mm one (0.98") pays
+ * for a straight 3" gap 3" and not 3.02".
+ */
+private fun GameState.gapCost(m: ModelState, a: Pt, b: Pt, gap: Int, climb: Int): Int {
+    val d = Math.round(a.distTo(b) * Geometry.UNIT).toInt()
+    if (!wideGap(m, gap)) return d + climb
+    return maxOf(gap, d - maxOf(Geometry.UNIT, Math.round(baseMm(m) / 25.4 * Geometry.UNIT).toInt())) + climb
+}
+
+/** The width of the gap between the cells `from` and `to` of a jump ([jumpsFrom]), in hundredths of an inch. */
+private fun gapWidth(from: Pos, to: Pos): Int = (cheb(from, to) - 1) * (if (from.x != to.x && from.y != to.y) DIAGONAL else Geometry.UNIT)
 
 /** MOVE-17: the cell at a spot on the level something at height `h` meets there ([Board.surface]). */
 private fun GameState.met(x: Int, y: Int, h: Int): Pos = board.surface(x, y, h)
@@ -618,7 +638,9 @@ fun GameState.reachAt(m: ModelState, p: Pt, allowance: Int, plan: Plan?): Int? {
         val n = plan.cells.size
         val prev = if (n >= 2) plan.cells[n - 2] else m.pos
         val before = if (n >= 2) plan.cum[n - 2] else 0
-        if (cheb(prev, c) > 1) best = minOf(best, plan.len)     // a jump or a climb over lands in the cell; the spot inside it does not change the distance
+        // a climb over lands in the cell; the spot inside it does not change the distance. A jump is measured to the spot itself (MOVE-19)
+        if (cheb(prev, c) > 1) best = minOf(best, if (climbsOver(prev, c, m)) plan.len
+            else before + gapCost(m, if (n >= 2) Pt.centreOf(prev) else m.at, p, gapWidth(prev, c), maxOf(0, -drop(prev, c, m)) * Geometry.UNIT))
         else {
             val from = if (n >= 2) Pt.centreOf(prev) else m.at
             if (map.lineClear(from, p)) {
@@ -705,7 +727,7 @@ internal fun GameState.walkPath(m: ModelState, via: List<Pt>, at: Pt, budget: In
         for (p in via + at) {
             val leg = reachAt(m, p, left) ?: return
             if (p.cell != m.pos) {
-                val plan = movePlanH(m, p.cell, budget = left + ROUTE_MARGIN) ?: return
+                val plan = legPlan(m, p, movePlanH(m, p.cell, budget = left + ROUTE_MARGIN)) ?: return
                 val after = maxOf(0, pathLeft(p, via, at))
                 val line = legLine(m, p, plan)
                 val steps = arrayListOf(m.pos)
@@ -728,12 +750,31 @@ internal fun GameState.walkPath(m: ModelState, via: List<Pt>, at: Pt, budget: In
 private fun pathLeft(p: Pt, via: List<Pt>, at: Pt): Int = (via + at).dropWhile { it != p }.zipWithNext().sumOf { (a, b) -> Math.round(a.distTo(b) * Geometry.UNIT).toInt() }
 
 /**
- * MOVE-14: the line the base of `m` walks from where it stands to `p` along `plan` (null: `p` is in its own cell): straight when the leg is one straight
- * run or a flight, else through the route's corners. The ghosts' movement line and the walk both use it.
+ * MOVE-18: the route `m` takes from where it stands to the point `p`, given the `plan` to the cell of `p`: the straight run to it when [reachAt] prices the
+ * point as one ([ptLineRate]), else `plan`. The straight run may cross a low step the route to the middle of the cell leaves out, so it need not Climb where
+ * that route does (Rulebook p.19): the ruler, the preview's rolls, the line drawn and the walk all use this one.
  */
-internal fun GameState.legLine(m: ModelState, p: Pt, plan: Plan?): List<Pt> {
-    if (plan == null || isFlying(m) || ptLineRate(m, m.at, p) != 0) return listOf(m.at, p)
-    val corners = plan.pts.drop(1).dropLast(1)
+internal fun GameState.legPlan(m: ModelState, p: Pt, plan: Plan?): Plan? {
+    if (plan == null || isFlying(m)) return plan
+    val rate = ptLineRate(m, m.at, p)
+    if (rate == 0) return plan
+    val whole = m.at.distTo(p); val len = Math.round(whole * Geometry.UNIT).toInt() * rate
+    // a way round may be cheaper than straight over Difficult ground
+    val priced = reachAt(m, p, Int.MAX_VALUE, plan)
+    if (priced == null || priced < len) return plan
+    val cells = cellsAlong(m.at, p)
+    if (cells.isEmpty()) return plan
+    val cum = cells.mapIndexed { i, c -> if (i == cells.lastIndex || whole < 1e-9) len else Math.round(len * minOf(1.0, m.at.distTo(Pt.centreOf(c)) / whole)).toInt() }
+    return Plan(cells, cum, pts = listOf(m.at, p), ptsCum = listOf(0, len))
+}
+
+/**
+ * MOVE-14: the line the base of `m` walks from where it stands to `p` along `leg` ([legPlan]; null: `p` is in its own cell): straight when the leg is one
+ * straight run or a flight, else through the route's corners. The ghosts' movement line and the walk both use it.
+ */
+internal fun GameState.legLine(m: ModelState, p: Pt, leg: Plan?): List<Pt> {
+    if (leg == null || isFlying(m)) return listOf(m.at, p)
+    val corners = leg.pts.drop(1).dropLast(1)
     val clear = board.clearanceFor(baseMm(m), heightMm(m)).lineClear(corners.lastOrNull() ?: m.at, p)
     return listOf(m.at) + corners + (if (clear) emptyList() else listOf(Pt.centreOf(p.cell))) + p
 }
@@ -1209,8 +1250,7 @@ private fun GameState.climbOver(m: ModelState, to: Pos, rng: Rng, trail: Mutable
 private fun GameState.jumpGap(m: ModelState, to: Pos, rng: Rng, trail: MutableList<Pos>): Boolean {
     val from = m.pos
     val gapCells = board.lineFrom(from, to).dropLast(1)
-    val step = if (from.x != to.x && from.y != to.y) DIAGONAL else Geometry.UNIT
-    val wide = gapCells.size * step >= Math.round(baseMm(m) / 25.4 * Geometry.UNIT)
+    val wide = wideGap(m, gapWidth(from, to))
     if (wide && !levitates(m) && !riskySuccess(m, rng, agile(m), "RISKY JUMP")) {
         val into = gapCells.first()
         note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.fails_the_risky_roll_to", "m" to name(m), "intoX" to into.x, "intoY" to into.y))

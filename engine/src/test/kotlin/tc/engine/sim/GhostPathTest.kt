@@ -127,7 +127,7 @@ class GhostPathTest {
         assertEquals(end1, m.at)
         // another ACTION in between: whatever is listed that is not a move
         val other = g.legalActions().firstOrNull { it !is Action.Move && it !is Action.Dash && it !is Action.End }
-        if (other != null) g.apply(other, SeededRng(6))
+        if (other != null) g.apply(other, ScriptedRng(List(20) { 1 }))   // a miss: a hit on the only enemy would end the game, and a walk stops at its first cell then
         assertTrue(g.dashBudgetH() > 0, "the Dash is still to take")
         val b = Pt(1450, 1300); val end2 = Pt(1550, 1200)
         g.apply(Action.Dash(end2.cell, end2, listOf(b)), ScriptedRng(List(20) { 6 }))

@@ -173,7 +173,7 @@ class BloodFrenzyPromptTest {
     @Test fun `the human is asked with both chances, for its own talisman carrier next to a Blood Marker, and Keep asks again later`() {
         val seen = CopyOnWriteArrayList<Prompt.BloodFrenzy>()
         val kept = HashSet<Int>()
-        for (seed in 3L..8L) {
+        for (seed in listOf(25L, 20L, 21L)) {   // games with a Blood Frenzy (re-chosen for the jump costs of MOVE-19)
             play(seed, true, { p -> !kept.add(p.model.id) }, seen)   // keep it the first time each model is asked, then use it
             if (seen.size >= 2) break
         }
@@ -188,17 +188,17 @@ class BloodFrenzyPromptTest {
     }
 
     @Test fun `with the option off nothing is asked and the game plays as before (always invoked)`() {
-        for (seed in 3L..3L) {   // seed 3 has two Blood Frenzies
+        for (seed in 25L..25L) {   // seed 25 has a Blood Frenzy (re-chosen for the jump costs of MOVE-19; seed 3 before)
             val seenOff = CopyOnWriteArrayList<Prompt.BloodFrenzy>(); val seenOn = CopyOnWriteArrayList<Prompt.BloodFrenzy>()
             val off = play(seed, false, { true }, seenOff)
             val on = play(seed, true, { true }, seenOn)
-            assertTrue(seenOff.isEmpty())
+            assertTrue(seenOff.isEmpty()); assertTrue(seenOn.isNotEmpty(), "seed $seed has a Blood Frenzy")
             assertEquals(on.state.models.map { Triple(it.pos, it.status, it.usedUp.toSet()) }, off.state.models.map { Triple(it.pos, it.status, it.usedUp.toSet()) }, "seed $seed")
         }
     }
 
     @Test fun `Undo replays a Blood Frenzy answer`() {
-        for (seed in 3L..10L) {
+        for (seed in listOf(25L, 20L, 21L)) {
             val s = session(seed, true)
             val done = CountDownLatch(1); val parked = CountDownLatch(1)
             var answeredBy = -1; var afterward = 0
@@ -222,6 +222,6 @@ class BloodFrenzyPromptTest {
             n.stop()
             return
         }
-        error("no Blood Frenzy prompt in 8 games")
+        error("no Blood Frenzy prompt in 3 games")
     }
 }

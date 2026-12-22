@@ -28,8 +28,26 @@ MOVE-19:
 
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-21T23:37:49-05:00 | 2026-12-22T00:08:53-05:00 | 31m | 3ad27ce5, the TEST commit | done; stale check: no drift |
+
+Started 2026-12-21T23:37:49-05:00 · Resolved 2026-12-22T00:08:53-05:00 · Elapsed 31m · Active 31m
 
 MOVE-18:
 
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-21T23:41:00-05:00 | 2026-12-22T00:08:53-05:00 | 28m | 898e2cf3 | done; stale check: no drift |
+
+Started 2026-12-21T23:41:00-05:00 · Resolved 2026-12-22T00:08:53-05:00 · Elapsed 28m · Active 28m (alongside MOVE-19)
+
+## Outcome (2026-12-22)
+**Intent.** No point past the Move is offered through a jump, and a drag's ruler, its preview and its walk agree on what a climb costs.
+
+**Applied solution.**
+- MOVE-19 (`GameMovement.kt`, `gapCost`): a Jump costs the distance from the base to the exact landing point less one base, never less than the gap, plus the height; a gap narrower than the base costs the whole distance. The first jump is measured from where the base stands. A base counts as at least 1" wide, so a 25mm one still jumps a 3" gap after 3" (Rulebook p.20).
+- MOVE-18 (`legPlan`): reproduced. The ruler was right: the straight run goes up by the 1" step (Open ground, p.19), while the preview and the walk used the route to the middle of the cell, which Climbs. All three, the line drawn and the ladder marks now use the straight run when the point is priced as one.
+- Tests: four new in `JumpTest`, one in `ReachFieldTest` (Gallows Redoubt), `LegPlanTest`. `DragSessionTest` and the path test of `GhostPathSessionTest` run on Gallows Redoubt.
+
+**Different from the plan.** The bound is one base for each jump on the way, not one in all: a route of two jumps is placed free twice. Seeds re-chosen in `BloodFrenzyPromptTest`, `DiceTimelineTest` and `SplitDashSessionTest`: replayed under both costs, only MOVE-19 changes these games (a step across the gap at the old price, or the AI weighing other jumps and so drawing other dice). `GhostPathTest`'s Move, Shoot, Dash test ended its game with the shot, and a walk stops at its first cell once the game is over; the shot now misses.
+
+**Left out.** Nothing. **Phone test:** none.

@@ -91,6 +91,7 @@ import tc.engine.sim.pointMoveLegal
 import tc.engine.sim.reachField
 import tc.engine.sim.dashPrey
 import tc.engine.sim.legLine
+import tc.engine.sim.legPlan
 import tc.engine.sim.hundredths
 import tc.engine.sim.ROUTE_MARGIN
 import tc.engine.sim.climbsOver
@@ -1108,7 +1109,7 @@ class InteractiveSession(
         }
         val p = bestPt ?: return coarse
         if (p == spot) return coarse
-        return DragSnap(p.cell, p.x / 100f, p.y / 100f, bestLen / 100f, of, g.rad(m).toFloat(), p, ladders(bestPlan))
+        return DragSnap(p.cell, p.x / 100f, p.y / 100f, bestLen / 100f, of, g.rad(m).toFloat(), p, ladders(g.legPlan(m, p, bestPlan)))
     }
 
     /**
@@ -1219,7 +1220,7 @@ class InteractiveSession(
                     val cost = f.costAt(at) ?: break
                     snapped += at; far += req.distTo(at) > 0.5; legs += cost
                     m.at = from
-                    val plan = if (at.cell == m.pos) null else g.movePlanH(m, at.cell, budget = left + ROUTE_MARGIN)
+                    val plan = if (at.cell == m.pos) null else g.legPlan(m, at, g.movePlanH(m, at.cell, budget = left + ROUTE_MARGIN))
                     line += g.legLine(m, at, plan).drop(1)
                     if (plan != null) {
                         tests += g.routeTests(m, plan, dash && i == 0, options(acting).blackHeartNext && i == 0).map { (l, c) -> TestView(tc.engine.sim.RollText.title(l), c, g.explainTest(m, l)) }

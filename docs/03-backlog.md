@@ -13,8 +13,6 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 - **APP-36** [THREAD] [Sonnet] (🔒 S5 waits for phone check APP-38; ⛓ waits for APP-146: APP-38 is re-run on its 160 px figures and the tuning starts from them; done S0-S4, S6; left: S5 phone check and tuning, 07 "APP-38"): unit sprites. Plan: `docs/plans/2026-12-13-app-36-unit-sprites.md`.
 
 ## Ranked plans (re-ranked 2026-12-18 at Christian's one-time request: by how critical, then the largest plan first; Team account re-ranked 2026-12-16; each new plan placed by how critical it is)
-- **MOVE-19** [THREAD] [Opus] (one thread with MOVE-18): a jump costs the distance it covers, so no point past the Move is offered. Plan: `docs/plans/2026-12-21-move-18-19-jump-and-step-costs.md`.
-- **MOVE-18** [THREAD] [Opus] (one thread with MOVE-19): the drag ruler, the preview and the walk agree on a climb across a corner. Plan: `docs/plans/2026-12-21-move-18-19-jump-and-step-costs.md`.
 - **SIM-42** [THREAD] [Opus] (one thread with SIM-43): a charge sets off the mines on its way. Plan: `docs/plans/2026-12-21-sim-42-43-mines-on-a-charge.md`.
 - **SIM-43** [THREAD] [Opus] (one thread with SIM-42): the automatic choice never defuses its own side's mine. Plan: `docs/plans/2026-12-21-sim-42-43-mines-on-a-charge.md`.
 - **APP-66** [THREAD] [Opus] (phone check APP-67 reserved): "View in book", a book page on every info entry and a Source button. Plan: `docs/plans/2026-12-15-app-65-66-fill-the-library.md`, "Amendment (2026-12-15, APP-66)".
