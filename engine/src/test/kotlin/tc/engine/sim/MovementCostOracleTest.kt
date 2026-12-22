@@ -14,10 +14,19 @@ import kotlin.test.assertTrue
  * ground the engine measures straight runs (any angle), so its costs lie between a tape measure from the start and the oracle's grid cost.
  * The oracle shares nothing with GameState.stepCost / Board.isDifficult: it reads the terrain and the feature kind itself. Only where a base can pass
  * (half of it through a gap, p.19) and stop (all of it, p.15), and the height a 60mm base stands at (MOVE-6), comes from the engine's clearance map,
- * which GeometryTest and LargeBaseLevelTest check on their own.
+ * which GeometryTest and LargeBaseLevelTest check on their own. It knows one level, so it plays the tables without their decks (MOVE-17): DeckMoveTest and
+ * NewTablesTest check moving on, under and onto those.
  */
 class MovementCostOracleTest {
     private val data = TestShared.data
+
+    /** The table of [l] without its decks (MOVE-17); a marker on one is left out with it. */
+    private fun flatBoard(l: MapLayout): Board = Maps.board(MapLayout(l.id, l.name, l.w, l.h, l.placements.mapNotNull { p ->
+        val cells = p.piece.cells.filterKeys { it.up == 0 }
+        if (cells.size == p.piece.cells.size) p else if (cells.isEmpty()) null else p.piece.let { q ->
+            Placement(Piece(q.name, q.w, q.h, cells, q.about, q.sectionRow, q.kind, q.sectionCol), p.x, p.y, p.central, p.id, p.objective?.takeIf { it.up == 0 }, p.single, p.onTopOf)
+        }
+    }, zone = l.zone))
 
     private fun costOf(b: Board, from: Pos, to: Pos, negate: Boolean, mm: Int = 25): Int {
         val t = b.at(to)
@@ -70,7 +79,7 @@ class MovementCostOracleTest {
     @Test fun everyMoveRouteAndReachOnEveryMapMatchesTheOracle() {
         var checked = 0; var viaRough = 0; var jumped = 0
         for (l in Maps.all) {
-            val b = Maps.board(l)
+            val b = flatBoard(l)
             val enemyAt = Pos(b.width - 1, b.height - 1)
             for ((id, negate) in listOf("janissary" to false, "desecrated-saint" to true)) {
                 for (x in 2 until b.width - 2 step 5) for (y in 1 until b.height - 1 step 4) {
@@ -142,7 +151,7 @@ class MovementCostOracleTest {
     @Test fun aChargeRouteIsPricedByTheSameTerrainCosts() {
         var charges = 0; var viaRough = 0
         for (l in Maps.all) {
-            val b = Maps.board(l)
+            val b = flatBoard(l)
             for (x in 3 until b.width - 9 step 4) for (y in 1 until b.height - 1 step 3) {
                 val s = Pos(x, y); val e = Pos(x + 6, y)
                 if (b.at(s) == Terrain.WALL || b.at(e) == Terrain.WALL || b.heightAt(s) != b.heightAt(e)) continue

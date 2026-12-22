@@ -14,7 +14,8 @@ import kotlin.test.fail
 private fun ascii(b: Board): String = (0 until b.height).joinToString("\n") { y ->
     (0 until b.width).joinToString("") { x ->
         val p = Pos(x, y)
-        if (b.isSmoke(p)) "s" else when (b.at(p)) {
+        // MOVE-17: D a deck, whatever is under it
+        if (b.deckOver(p) != null) "D" else if (b.isSmoke(p)) "s" else when (b.at(p)) {
             Terrain.OPEN -> if (b.groundAt(p) > 0) (if (b.groundAt(p) < 10) "${b.groundAt(p)}" else "a") else "."
             Terrain.COVER -> "+"; Terrain.BLOCKER -> "B"; Terrain.WALL -> "#"; Terrain.DIFFICULT -> "~"; Terrain.DANGEROUS -> "^"; Terrain.TRENCH -> "="
         }
@@ -43,12 +44,13 @@ class MapGeneratorTest {
      */
     @Test fun sixtySeedsGiveLegalTablesWithHeightAndProtectedObjectives() {
         assertTrue(profile.strictTables)
-        var ok = 0; val protections = HashSet<String>()
+        var ok = 0; var linked = 0; val protections = HashSet<String>()
         for (seed in 1L..60L) {
             when (val r = MapGenerator.generate(profile, seed)) {
                 is MapGenSuccess -> {
                     ok++
                     val b = Maps.board(r.layout)
+                    if (r.layout.placements.any { it.id!!.startsWith("deck") }) linked++          // MOVE-17 P7: a bridge pair or a catwalk pair
                     assertTrue(r.report.hardPass, "seed $seed: ${r.report.summary()}")
                     assertTrue(r.report.score >= profile.minScore, "seed $seed scored ${r.report.score}")
                     for (id in listOf("two-levels", "objectives-protected", "objective-protection-kinds")) assertTrue(r.report.checks.first { it.id == id }.let { it.hard && it.passed }, "seed $seed: $id")
@@ -66,14 +68,44 @@ class MapGeneratorTest {
                     for (f in b.features.filter { it.pairId != null && it.id.endsWith("-a") }) {
                         val twin = b.feature(f.pairId + "-b")
                         assertNotNull(twin, "seed $seed ${f.id}")
-                        assertEquals(f.cells.map { Pos(b.width - 1 - it.x, b.height - 1 - it.y) }.toSet(), twin.cells, "seed $seed ${f.id}")
+                        assertEquals(f.cells.map { Pos(b.width - 1 - it.x, b.height - 1 - it.y, it.up) }.toSet(), twin.cells, "seed $seed ${f.id}")
                     }
                 }
                 is MapGenFailure -> assertTrue(r.reasons.isNotEmpty() && r.attempts == profile.maxAttempts, "seed $seed: $r")
             }
         }
         assertTrue(ok >= 50, "only $ok of 60 seeds gave a table")
+        assertTrue(linked >= 40, "only $linked of $ok tables have a bridge or a catwalk")
         assertEquals(setOf("ring", "redoubt", "ruin"), protections)
+    }
+
+    /** MOVE-17 P7 (Rulebook p.29): every step along a generated bridge is 1" at most, and duckboards cross the dug trenches at table level. */
+    @Test fun generatedDecksAreWalkedOn() {
+        val trench = profile.copy(trenchCorridors = 1)
+        var bridges = 0; var boards = 0
+        for (seed in 1L..12L) for (p in listOf(profile, trench)) {
+            val r = MapGenerator.generate(p, seed) as? MapGenSuccess ?: continue
+            val b = Maps.board(r.layout)
+            for (f in b.features.filter { it.name == "Bridge" }) {
+                val h = f.cells.map { b.heightAt(it) }.distinct().single()
+                if (h == 0) { boards++; assertTrue(f.cells.all { b.at(it.flat) == Terrain.TRENCH && b.groundAt(it.flat) == -3 }, "seed $seed ${f.id}"); continue }
+                bridges++
+                // the ground beside each end, in line with the bridge: raised ground no more than 1" above or below it
+                val ends = f.cells.flatMap { c -> listOf(Pos(c.x - 1, c.y), Pos(c.x + 1, c.y), Pos(c.x, c.y - 1), Pos(c.x, c.y + 1)) }
+                    .filter { q -> f.cells.none { it.flat == q } && b.groundAt(q) >= 3 && Math.abs(b.heightAt(q) - h) <= 1 }.mapNotNull { b.featureAt(it)?.id }.toSet()
+                assertTrue(ends.size >= 2, "seed $seed ${f.id} joins $ends")
+            }
+        }
+        assertTrue(bridges > 0 && boards > 0, "$bridges bridges, $boards duckboards")
+    }
+
+    @Test fun aLowDeckAndADeckWithNoTwinAreRejected() {
+        fun report(piece: Piece, single: Boolean) = MapValidator.validate(MapLayout("d", "d", 43, 37, listOf(Placement(piece, 12, 10, single = single, id = "d")), zone = 3), flat)
+        assertTrue(report(TerrainPieces.bridge(3, 2, 3), false).checks.filter { it.id == "deck-room" || it.id == "half-turn-symmetry" }.all { it.passed })
+        assertTrue(report(TerrainPieces.bridge(3, 2, 1), false).hardFailures.any { it.id == "deck-room" })
+        assertTrue(report(TerrainPieces.bridge(3, 2, 3), true).hardFailures.any { it.id == "half-turn-symmetry" })
+        val m = report(TerrainPieces.barracks(deck = true), false).metrics
+        assertEquals(2 * 60 * 100.0 / (43 * 37), m.footprintPct, 1e-9, "a spot with two levels counts once")
     }
 
     @Test fun otherTableSizesGenerate() {

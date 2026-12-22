@@ -74,7 +74,7 @@ class MortalSufferingPromptTest {
 
     @Test fun `the saved modes never ask`() {
         for (mode in listOf(SufferingMode.SIN, SufferingMode.BLOOD)) {
-            val (s, seen) = run(3L, mode, true)
+            val (s, seen) = run(1L, mode, true)   // seed 1: a Mortal Suffering comes up (re-chosen for the bridges of MOVE-17; seed 3 before)
             assertEquals(0, seen.count { it is Prompt.MortalSuffering }, "$mode must not prompt")
             assertEquals(mode == SufferingMode.SIN, s.log.any { "Mortal Suffering" in it }, "$mode")
         }

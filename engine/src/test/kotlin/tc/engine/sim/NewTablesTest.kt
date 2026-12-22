@@ -54,7 +54,7 @@ class NewTablesTest {
             assertTrue(r.hardPass, "${l.id}: ${r.hardFailures.map { it.id + ": " + it.message }}")
             // 60mm and 80mm bases have every route too (their checks are warnings, here they must pass)
             assertEquals(emptyList(), r.checks.filter { it.id.startsWith("route-") && !it.passed }.map { it.id }, l.id)
-            for (id in listOf("zone-exit", "objectives-reachable", "no-unreachable-cells", "two-levels", "objectives-protected", "objective-protection-kinds", "objective-access"))
+            for (id in listOf("zone-exit", "objectives-reachable", "no-unreachable-cells", "deck-room", "two-levels", "objectives-protected", "objective-protection-kinds", "objective-access"))
                 assertTrue(r.checks.first { it.id == id }.passed, "${l.id}: $id")
         }
     }
@@ -73,10 +73,12 @@ class NewTablesTest {
             val reach = GameState(data, b, listOf(probe), 4, cache).probeReach(probe, 999, true) { b.passable(it) }
             val walked = tops.count { t -> t.any { it in reach } }
             assertTrue(walked >= 3, "${l.id}: $walked of ${tops.size} platforms reached without climbing")
-            if (tops.any { t -> t.none { it in reach } }) climbedOnly += l.id
+            // MOVE-17 P7: the rock stacks have no way up of their own: climbed, or crossed to by the bridge from the shelf
+            val noBridges = GameState(data, b, listOf(probe.also { it.pos = Pos(b.fieldLeft + 1, b.height / 2) }), 4, cache).probeReach(probe, 999, true) { b.passable(it) && it.up == 0 }
+            if (tops.any { t -> t.none { it in noBridges } }) climbedOnly += l.id
             assertTrue(l.placements.all { maxOf(it.piece.w, it.piece.h) <= 12 }, "${l.id}: a piece over 12\"")
         }
-        // some platforms are only climbed (the rock stacks: Christian, 2026-12-20)
+        // some platforms have no stair or ladder (the rock stacks: Christian, 2026-12-20)
         assertTrue(climbedOnly.isNotEmpty(), "platforms reached only by climbing on $climbedOnly")
     }
 
@@ -111,6 +113,56 @@ class NewTablesTest {
                 }
             }
         }
+    }
+
+    /**
+     * A deck of a table (MOVE-17 P7), in layout coordinates: the ground it is entered from, its first and last cell, the ground it leads to, and a spot under it
+     * where a 32mm model stands (null where the gap under it is too narrow or a wall).
+     */
+    private class Crossing(val table: String, val id: String, val from: Pos, val first: Pos, val last: Pos, val to: Pos, val under: Pos?)
+    private fun d(x: Int, y: Int) = Pos(x, y, 1)
+    private val crossings = listOf(
+        Crossing("gallows-redoubt", "bridge", Pos(12, 11), d(13, 11), d(15, 11), Pos(16, 11), Pos(14, 11)),
+        Crossing("gallows-redoubt", "bridge-mid", Pos(17, 12), d(17, 13), d(17, 14), Pos(17, 16), Pos(17, 13)),
+        Crossing("cinder-shelf", "bridge", Pos(11, 11), d(12, 11), d(16, 11), Pos(17, 11), Pos(14, 11)),
+        Crossing("barracks-row", "obj-q1", Pos(14, 5), d(13, 5), d(11, 8), Pos(14, 5), Pos(12, 7)),
+        Crossing("barracks-row", "bridge", Pos(10, 10), d(11, 9), d(11, 9), d(11, 8), null),
+        Crossing("shattered-abbey", "bridge", Pos(10, 20), d(12, 20), d(14, 20), Pos(16, 19), Pos(13, 20)),
+        Crossing("forward-saps", "bridge", Pos(17, 11), d(18, 11), d(18, 11), Pos(19, 11), null),
+        Crossing("forward-saps", "boards-n", Pos(7, 9), d(8, 9), d(9, 9), Pos(10, 9), Pos(8, 9)),
+        Crossing("forward-saps", "boards-s", Pos(7, 25), d(8, 25), d(9, 25), Pos(10, 25), Pos(8, 25)),
+        Crossing("crossing-saps", "catwalk", Pos(13, 17), d(14, 17), d(16, 17), Pos(17, 17), Pos(15, 17)),
+        Crossing("crossing-saps", "boards", Pos(14, 9), d(15, 9), d(16, 9), Pos(17, 9), Pos(15, 9)),
+    )
+
+    @Test fun `every bridge and catwalk is walked from end to end with no Climb and no Fall, and stood under p15 p20 p29`() {
+        val data = TestShared.data; val bad = ArrayList<String>()
+        for (l in Maps.newTables) {
+            val b = Maps.board(l); val mine = crossings.filter { it.table == l.id }
+            assertEquals(mine.map { it.id }.toSet(), b.features.filter { f -> f.cells.any { it.up == 1 } }.map { it.pairId }.toSet(), "${l.id}: its decks")
+            val m = ModelState(0, 0, 0, data.model("janissary"), Pos(b.fieldLeft + 1, b.height / 2))
+            val g = GameState(data, b, listOf(m, ModelState(1, 1, 0, data.model("janissary"), Pos(b.fieldRight - 1, 0))), 5, TestShared.cache, ArrayList())
+            g.startTurn(tc.engine.dice.SeededRng(1)); g.beginActivation(m)
+            for (c in mine) {
+                val stops = listOf(c.from, c.first, c.last, c.to).map(b::fromLayout)
+                for ((p, q) in stops.zipWithNext()) if (p != q) {
+                    m.pos = p
+                    val plan = g.movePlanH(m, q, budget = 1200)
+                    val tests = plan?.let { g.routeTests(m, it, dash = false) }
+                    val falls = plan?.let { r -> (listOf(p) + r.cells).zipWithNext().filter { (x, y) -> g.falls(x, y, m) } }
+                    if (plan == null || tests!!.isNotEmpty() || falls!!.isNotEmpty()) bad += "${l.id} ${c.id}: $p -> $q: route ${plan?.cells}, tests $tests, falls $falls"
+                }
+                if (c.under != null && !b.clearanceFor(32, m.def.heightMm).stopsIn(b.fromLayout(c.under))) bad += "${l.id} ${c.id}: no room under it at ${c.under}"
+            }
+        }
+        assertTrue(bad.isEmpty(), bad.joinToString("\n"))
+    }
+
+    @Test fun `the barracks' marker is on its upper floor and both levels count`() {
+        val b = Maps.board(Maps.barracksRow); val f = b.features.first { it.id == "obj-q1-a" }
+        val marker = f.objectiveMarker!!
+        assertEquals(1, marker.up); assertEquals(3, b.heightAt(marker))
+        assertTrue(marker in b.objectiveArea(marker) && marker.flat in b.objectiveArea(marker))
     }
 
     @Test fun `a junction's cross-saps are measured across their own run`() {

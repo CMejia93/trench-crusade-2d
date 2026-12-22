@@ -522,7 +522,7 @@ class GameState(
     /**
      * Where in cell `p` the base of `m` would stand: the [ClearanceMap.spots] point nearest `toward` (the cell centre when null) where the base fits the
      * terrain and overlaps no other base (Rulebook p.15, Model Placement). Null when there is none. A model whose base already overlaps another's (it is
-     * moving through a friend) may still take a spot that overlaps it less, but only when no spot of the cell is clear (SIM-27). Bases of models `only` rejects are ignored; with `terrain` false only other bases count.
+     * moving through a friend) may still take a spot that overlaps it less, but only when no spot of the cell is clear (SIM-27); one it stands over or under on a deck does not count (MOVE-17). Bases of models `only` rejects are ignored; with `terrain` false only other bases count.
      */
     fun standAt(p: Pos, m: ModelState, toward: Pt? = null, only: (ModelState) -> Boolean = { true }, terrain: Boolean = true): Pt? {
         if (!board.inBounds(p)) return null
@@ -554,16 +554,16 @@ class GameState(
             if (nm != null && nm.any { o ->
                     val g = Geometry.gap(s, r, o.at, rad(o))
                     if (g < -Geometry.EPS) lapped = 1L shl 57
-                    g < -Geometry.EPS && !(placed && Geometry.gap(m.at, r, o.at, rad(o)).let { now -> now < -Geometry.EPS && g >= now })
+                    g < -Geometry.EPS && !(placed && Geometry.gap(m.at, r, o.at, rad(o)).let { now -> now < -Geometry.EPS && g >= now } && !apartByDeck(m.pos, m, o))
                 }) continue
             if (key + lapped >= bestKey) continue
             best = s; bestKey = key + lapped
         }
         return best
     }
-    /** MOVE-17: `o` stands on the other level of a deck than `m` would on `p`, more than 1" above or below it: their bases do not get in each other's way. */
+    /** MOVE-17: `o` stands on the other level of a deck than `m` would on `p`, more than 1" above or below it: their bases do not get in each other's way. Never for a model off the table. */
     internal fun apartByDeck(p: Pos, m: ModelState, o: ModelState): Boolean =
-        board.decks.isNotEmpty() && o.level != p.up && abs(standHeight(p, m) - standHeight(o.pos, o)) > 1
+        board.decks.isNotEmpty() && o.level != p.up && board.inBounds(p) && board.inBounds(o.pos) && abs(standHeight(p, m) - standHeight(o.pos, o)) > 1
     /** The base of `m` put down at `p` would overlap that of `o` (Rulebook p.15); never on the two levels of a deck (MOVE-17, [apartByDeck]). */
     internal fun laps(p: Pt, m: ModelState, o: ModelState): Boolean = Geometry.gap(p, rad(m), o.at, rad(o)) < -Geometry.EPS && !apartByDeck(p.cell, m, o)
     /** MOVE-17: inches up or down between where `m` stands (on `from`) and cell `c` on the other level of a deck; 0 on one level (those distances are flat). */
