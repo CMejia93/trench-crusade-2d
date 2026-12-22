@@ -81,6 +81,8 @@ internal expect val TABLE_3D: Boolean
 internal expect fun HdBoardPane(
     board: Board, view: ViewState, overlays: Map<Pos, Overlay>, attackable: Set<Int>, armedTarget: Int?, cam: CameraCtl,
     modifier: Modifier, onTap: (Pos, Int?, Offset) -> Unit, route: RouteDraw? = null,
+    /** APP-119: the mouse rests over a cell (and maybe a model); all null when it leaves the table. */
+    onHover: (Pos?, Int?, Offset) -> Unit = { _, _, _ -> },
     /** Dragging the active model's ghost base (null: no drag). */
     drag: DragCtl? = null,
     /** Cover markers by model id (APP-23): true 🛡 in cover from the threat, false 👁 seen in the open. */

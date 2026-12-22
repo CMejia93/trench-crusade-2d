@@ -39,18 +39,22 @@ internal fun ItemInfoDialog(data: GameData, id: String, onClose: () -> Unit) {
         onDismissRequest = onClose,
         title = { NameTitle(name.substringBefore(" (")) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                ItemInfo.rows(data, id).forEach { (label, value, lore) ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(label, color = P.ash, fontWeight = FontWeight.Bold, fontSize = 12.sp, modifier = Modifier.width(76.dp))
-                        Text(value, color = P.bone, fontSize = 13.sp, fontStyle = if (lore) FontStyle.Italic else null, modifier = Modifier.weight(1f))
-                    }
-                }
-            }
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) { ItemRows(data, id) }
         },
         confirmButton = { TextButton(onClick = onClose) { Text(Tr.t("ui.close")) } },
         containerColor = P.slate,
     )
+}
+
+/** The rows of an item's card: in its dialog, and in the card shown when the mouse rests on it (APP-119). */
+@Composable
+internal fun ItemRows(data: GameData, id: String) {
+    ItemInfo.rows(data, id).forEach { (label, value, lore) ->
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(label, color = P.ash, fontWeight = FontWeight.Bold, fontSize = 12.sp, modifier = Modifier.width(76.dp))
+            Text(value, color = P.bone, fontSize = 13.sp, fontStyle = if (lore) FontStyle.Italic else null, modifier = Modifier.weight(1f))
+        }
+    }
 }
 
 /** A card's title (APP-64): the name as the player reads it, with the English name in small type under it when the two differ, to find it in the books. */

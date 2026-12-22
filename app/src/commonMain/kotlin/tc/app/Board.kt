@@ -883,6 +883,8 @@ internal fun BoardPane(
     range: RangeDraw? = null, path: PathDraw? = null,
     /** APP-96: the models that show a ✔ over them (placed in this deployment). */
     marks: Set<Int> = emptySet(),
+    /** APP-119: the mouse rests over a cell (and maybe a model), as [onTap] would get them; all null when it leaves the table. */
+    onHover: (Pos?, Int?, Offset) -> Unit = { _, _, _ -> },
 ) {
     val progress = remember { Animatable(1f) }
     // APP-42: where the shot playing ends when not on its target (a miss at a wall, a scattered BLAST on its landing cell), as on the 3D table
@@ -910,6 +912,7 @@ internal fun BoardPane(
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
     val latestTap by rememberUpdatedState(onTap)
+    val latestHover by rememberUpdatedState(onHover)
     val latestLong by rememberUpdatedState(onLong)
     val latestView by rememberUpdatedState(view)
     val latestInsets by rememberUpdatedState(insetsNow)
@@ -1108,9 +1111,37 @@ internal fun BoardPane(
         val rangeShapes = remember(range, base) { range?.areas?.map { it to rangePath(it.loops, base) }.orEmpty() }
         val ringShape = remember(path?.path?.ring, base) { path?.path?.ring?.takeIf { it.isNotEmpty() }?.let { rangePath(it, base) } }
         // Tokens, the route and the effects on top; this layer takes the touches.
+        // APP-119: what the pointer last rested on, so a hover is told only when it changes
+        val hovered = remember(board) { arrayOfNulls<Pair<Pos, Int?>>(1) }
         Canvas(
             Modifier.fillMaxSize()
                 .onGloballyPositioned { paneAt[0] = it }
+                .mouseCamera(
+                    board,
+                    onZoom = { f, o ->
+                        scope.launch {
+                            // the table point under the pointer stays under it
+                            val was = zoom.value; val z = (was * f).coerceIn(1f, 4f)
+                            val at = Offset(center.value.x + (o.x - vw / 2) / (base * was), center.value.y + (o.y - vh / 2) / (base * was))
+                            zoom.snapTo(z)
+                            center.snapTo(clamp(Offset(at.x - (o.x - vw / 2) / (base * z), at.y - (o.y - vh / 2) / (base * z)), z))
+                        }
+                    },
+                    onPan = { d -> scope.launch { val z = zoom.value; center.snapTo(clamp(Offset(center.value.x - d.x / (base * z), center.value.y - d.y / (base * z)), z)) } },
+                    onHover = { o ->
+                        val hit = o?.let { p ->
+                            val cp = base * zoom.value
+                            val wx = (p.x - (vw / 2 - center.value.x * cp)) / cp; val wy = (p.y - (vh / 2 - center.value.y * cp)) / cp
+                            val on = latestView.models.filter { it.alive && it.pos.x >= 0 }
+                                .filter { m -> (m.atX - wx) * (m.atX - wx) + (m.atY - wy) * (m.atY - wy) <= (m.baseMm / 50.8f) * (m.baseMm / 50.8f) }
+                                .minByOrNull { m -> (m.atX - wx) * (m.atX - wx) + (m.atY - wy) * (m.atY - wy) }
+                            val cell = on?.pos ?: Pos(JMath.floor(wx.toDouble()).toInt(), JMath.floor(wy.toDouble()).toInt())
+                            if (board.inBounds(cell)) Triple(cell, on?.id, Offset(wx, wy)) else null
+                        }
+                        val now = hit?.let { it.first to it.second }
+                        if (now != hovered[0]) { hovered[0] = now; latestHover(hit?.first, hit?.second, hit?.third ?: Offset.Zero) }
+                    },
+                )
                 .pointerInput(board, vw, vh) {
                     // a tap on a model's base picks the model, even where the base spills over a neighbouring cell
                     fun pick(o: Offset): Triple<Pos, Int?, Offset> {

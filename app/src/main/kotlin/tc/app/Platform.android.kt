@@ -142,3 +142,7 @@ class AndroidPlatform(private val activity: Activity) : AppPlatform {
 
 @Composable
 internal actual fun BackHandler(enabled: Boolean, onBack: () -> Unit) = androidx.activity.compose.BackHandler(enabled, onBack)
+
+/** APP-119: a hardware keyboard is attached (a tablet's, or a Chromebook's). */
+@androidx.compose.runtime.Composable
+internal actual fun hasKeyboard(): Boolean = androidx.compose.ui.platform.LocalConfiguration.current.keyboard == android.content.res.Configuration.KEYBOARD_QWERTY

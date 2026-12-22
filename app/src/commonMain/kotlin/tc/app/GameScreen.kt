@@ -1,5 +1,15 @@
 package tc.app
 
+import androidx.compose.foundation.focusable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.AlertDialog
@@ -273,6 +283,14 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     var moveIntent by remember { mutableStateOf(false) }                         // the Move / Dash button was pressed: the map shows what the ground does to the unit
     var ghost by remember { mutableStateOf<tc.engine.play.DragSnap?>(null) }     // the ghost base being dragged (or left where the drag ended)
     var lifted by remember { mutableStateOf(false) }                             // the active model was picked up with a tap (lift-to-move): the next tap or drag puts it down
+    // APP-119: what the mouse rests on (all off with touch): a unit to preview while picking one, an enemy whose attack to show, a cell to show the way to
+    var hoverId by remember { mutableStateOf<Int?>(null) }
+    var hoverFoe by remember { mutableStateOf<Int?>(null) }
+    var hoverCell by remember { mutableStateOf<Pos?>(null) }
+    var pointLocked by remember { mutableStateOf(false) }                        // a click settled the aimed point: the mouse no longer moves it
+    val choices = remember { ChoiceKeys() }                                      // the numbered answers of the prompt or spell sheet (keys 1 to 9)
+    val router = remember { arrayOfNulls<(KeyCommand) -> Boolean>(1) }
+    val keyFocus = remember { androidx.compose.ui.focus.FocusRequester() }
 
     // Aiming at a point (APP-6, Rulebook p.24 BLAST "a visible point on the battlefield"; Rend the World, Court p.38): the ACTION picked, the cell tapped,
     // the engine's preview of it and the Sin Markers Rend the World removes. Points are cell centres (SIM-10).
@@ -336,6 +354,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         ghosts.reset()
         pendingMove = null; selected = null; gunPicked = false; previewId = null; armed = null; castSpell = null; castTgt = null; spellsOpen = false; targetMode = null; sinPick = emptyMap(); ghost = null; lifted = false
         pointAim = null; pointAt = null; pointPv = null; pointSin = 1; eyeCam = null
+        hoverId = null; hoverFoe = null; hoverCell = null; pointLocked = false
         // A Dash in progress stays a Dash across the prompts its step can open (Black Heart, Blood Markers on the RISKY roll):
         // only a new Activation, another unit or a unit that has not Dashed clears it. Clearing it on any other prompt showed the Move's
         // full allowance after a Dash step, and the next tap became a new Move ACTION (fixed-bugs.md, split Dash).
@@ -370,16 +389,22 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     }
 
     // Preview: computed while the game thread waits at this prompt, so reading the engine state is safe.
-    val preview: Preview? = rememberAsk(s, prompt, previewId, initial = null) {
-        (prompt as? Prompt.PickModel)?.candidates?.firstOrNull { it.id == previewId }?.let { Ask.preview(it) }
+    val shownPreviewId = previewId ?: hoverId.takeIf { prompt is Prompt.PickModel }
+    val preview: Preview? = rememberAsk(s, prompt, shownPreviewId, initial = null) {
+        (prompt as? Prompt.PickModel)?.candidates?.firstOrNull { it.id == shownPreviewId }?.let { Ask.preview(it) }
     }
     // The previewed unit and every enemy it could target: the camera frames all of them (APP-101: but a unit tapped on the map is centred on instead).
-    val previewFocus: List<Pos>? = preview?.takeIf { it.modelId != tappedPreview }?.let { pv ->
+    val previewFocus: List<Pos>? = preview?.takeIf { previewId != null && it.modelId != tappedPreview }?.let { pv ->
         val ids = listOf(pv.modelId) + pv.shoot.keys + pv.melee + pv.charge
         ids.mapNotNull { id -> view.models.firstOrNull { it.id == id }?.pos }
     }
     val options = if (prompt is Prompt.PickAction) prompt.shoots + prompt.fights + prompt.charges else emptyList()
     val armedOption = options.firstOrNull { it.action == armed }
+    // APP-119: hovering an enemy shows what a tap would arm (the odds, the line, the charge's way), without arming it
+    val shownOption = armedOption ?: hoverFoe?.takeIf { armed == null && castSpell == null && pendingMove == null && !lifted && pointAim == null }?.let { foe ->
+        val cur = prompt as? Prompt.PickAction
+        targetMode?.let { m -> cur?.let { targetsFor(m, it.shoots, it.fights, it.charges) } }?.firstOrNull { it.targetId == foe } ?: options.firstOrNull { it.targetId == foe }
+    }
     // APP-102: a Shoot ACTION's target is being chosen or is armed: the Eye view is offered for it, and only its targets are picked there
     val shoots = (prompt as? Prompt.PickAction)?.shoots.orEmpty()
     // APP-165: and while a spell that makes an attack at a model is aimed or armed: the Eye view picks that spell's targets
@@ -409,7 +434,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         // while a model moves the marks are stale; during the AI's activation hold, attacks and ACTIONs they stay (your models against the actor)
         play?.fx?.motion is tc.engine.sim.Motion.Travel -> emptyMap()
         planCover != null -> planCover.filter { it.sees }.associate { it.otherId to it.inCover }
-        armedOption?.targetId != null -> if (armedOption.cover) mapOf(armedOption.targetId!! to true) else emptyMap()
+        shownOption?.targetId != null -> if (shownOption.cover) mapOf(shownOption.targetId!! to true) else emptyMap()
         Settings.showCover && view.activeId != null -> view.coverMarks.mapValues { it.value.inCover }
         else -> emptyMap()
     }
@@ -503,7 +528,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
             is Prompt.PickModel -> {
                 // A tap previews a unit (its reach and targets); ▶ Activate in the action bar (APP-129) or a tap on the unit again activates it (APP-82).
                 val m = tapped(v.models.filter { mv -> cur.candidates.any { it.id == mv.id } }, p, id)?.let { mv -> cur.candidates.first { it.id == mv.id } }
-                val pv = preview
+                val pv = preview.takeIf { previewId != null }   // APP-119: a hovered preview does not turn a tap into an activation
                 // APP-76: a tap on an enemy, or on a model of yours that cannot activate, opens its sheet
                 val other = if (m == null && hudLayout) tapped(v.models.filter { it.alive }, p, id) else null
                 when {
@@ -523,7 +548,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                 // APP-166: except a tap on an enemy the weapon can take, which targets it
                 if (pointAim != null) {
                     val foe = tapped(v.models.filter { !it.mine && it.alive }, p, id)
-                    if (foe == null || !targetFromPoint(foe.id)) aimPoint(p)
+                    if (foe == null || !targetFromPoint(foe.id)) { pointLocked = true; aimPoint(p) }
                     return
                 }
                 // Lift-to-move (MOVE-1): a tap on the active model picks it up; the next tap anywhere puts it down on the reachable spot nearest
@@ -663,7 +688,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     }
     // APP-167: the line of an armed ranged attack, or of a point being aimed at, with its distance and Long Range mark; drawn by both tables and the Eye view
     val aimLine: AimLine? = if (acting) null else view.models.firstOrNull { it.id == view.activeId }?.let { a ->
-        val ao = armedOption; val pv = pointPv; val at = pointAt
+        val ao = shownOption; val pv = pointPv; val at = pointAt
         if (ao?.gap != null && ao.targetId != null) view.models.firstOrNull { it.id == ao.targetId }?.takeIf { it.pos.x >= 0 }?.let { t -> aimLine(a, t.atX.toDouble(), t.atY.toDouble(), ao.gap!!, ao.weaponRange, ao.longRange) }
         else if (pointAim != null && at != null && pv?.gap != null && pv.legal) aimLine(a, at.x + 0.5, at.y + 0.5, pv.gap!!, pointAim?.range, pv.longRange)
         else null
@@ -699,6 +724,122 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         if (o == null) { tapNote = Tr.t("ui.map.note.noAttack"); return }
         armed = o.action; pendingMove = null; tab = 0; castSpell = null; castTgt = null; spellsOpen = false; tapNote = ""
     }
+    // APP-119: the mouse over the table shows what a tap there would: a unit's reach, an enemy's odds, the way to a cell, a deploying model's place, an aim
+    fun hover(p: Pos?, id: Int?, at: androidx.compose.ui.geometry.Offset) {
+        val cur = s.prompt
+        val v = s.view
+        val still = !acting && !s.pausing && !diceRolling
+        hoverId = null; hoverFoe = null; hoverCell = null
+        if (p == null || !still) { if (cur is Prompt.Deploy && rowDrag == null) ghost = null; return }
+        when (cur) {
+            is Prompt.PickModel -> hoverId = tapped(v.models.filter { mv -> cur.candidates.any { it.id == mv.id } }, p, id)?.id
+            is Prompt.PickAction -> if (pointAim != null) { if (!pointLocked && p != pointAt) aimPoint(p) }
+                else {
+                    val foe = tapped(v.models.filter { !it.mine && it.alive }, p, id)
+                    if (foe != null) hoverFoe = foe.id else hoverCell = p
+                }
+            is Prompt.Deploy -> if (rowDrag == null) {
+                val m = selected?.takeIf { it in cur.remaining } ?: cur.remaining.firstOrNull()
+                if (m != null && !cur.placesBattery(gunPicked) && p in cur.zoneOf(m)) s.ask(Ask.deploySnap(m, at.x, at.y)) { if (s.prompt === cur) ghost = it }
+                else ghost = null
+            }
+            else -> {}
+        }
+    }
+    val hoverMode = (prompt as? Prompt.PickAction)?.takeIf { pendingMove == null && armed == null && !lifted && pointAim == null && !acting }?.let { moveMode(it) }
+    val hoverTo = hoverCell?.takeIf { hoverMode != null && it in hoverMode.cells }
+    val hoverRoute: tc.engine.play.Reply.Route? = rememberAsk(s, prompt, hoverTo, hoverMode?.dash, initial = null) {
+        hoverTo?.let { to -> Ask.route(to, retreat = hoverMode!!.retreat, dash = hoverMode.dash) }
+    }
+
+    // APP-119: the ✔ of a move and of an aimed point, for their buttons and for Enter
+    fun confirmMove(pm: PendingMove) {
+        if (pendingMove !== pm || ghosts.busy) return
+        val a = pm.action ?: return
+        pendingMove = null; lastDashFor = if (a is Action.Dash) (prompt as? Prompt.PickAction)?.active?.id else null; s.act(a)
+    }
+    fun confirmAim() {
+        val a = pointAim ?: return
+        if (pointPv?.legal != true) return
+        val t = pointAt; firedFromEye = eyeCam != null; pointAim = null; pointAt = null; pointPv = null; eyeCam = null
+        if (t != null) s.shootPoint(a.id, t, pointSin)
+    }
+
+    // APP-119: the keys. Each does what its button does, only when that button shows.
+    fun quiet() = !acting && endNote == null && !diceRolling
+    fun cancel(): Boolean {
+        when {
+            menuOpen -> menuOpen = false
+            sheetId != null -> sheetId = null
+            historyOpen -> historyOpen = false
+            pointAim != null -> { pointAim = null; pointAt = null; pointPv = null; eyeCam = null; tapNote = "" }
+            pendingMove != null -> pendingMove = null
+            spellsOpen -> { spellsOpen = false; castSpell = null; castTgt = null; if (armed is Action.Cast) armed = null }
+            armed != null || targetMode != null -> { armed = null; targetMode = null }
+            lifted -> { lifted = false; tapNote = "" }
+            previewId != null -> previewId = null
+            else -> return false
+        }
+        return true
+    }
+    fun confirm(): Boolean {
+        val pm = pendingMove
+        val cur = prompt as? Prompt.PickAction
+        val card = cur?.let { c -> (c.shoots + c.fights + c.charges).firstOrNull { it.action == armed } }
+        when {
+            pm != null -> confirmMove(pm)
+            pointAim != null -> confirmAim()
+            card != null && quiet() -> attack(card.action)
+            prompt is Prompt.PickModel && previewId != null -> activatePreviewed()   // as a second tap on the model
+            else -> return false
+        }
+        return true
+    }
+    fun nextModel(): Boolean {
+        val cur = prompt as? Prompt.PickModel ?: return false
+        if (cur.candidates.isEmpty()) return false
+        val i = cur.candidates.indexOfFirst { it.id == previewId }
+        val m = cur.candidates[(i + 1) % cur.candidates.size]
+        previewId = m.id; tappedPreview = null
+        return true
+    }
+    fun bar(cmd: Cmd): Boolean {
+        val cur = prompt as? Prompt.PickAction ?: return false
+        if (!quiet() || pendingMove != null || pointAim != null || spellsOpen || s.prompt !== cur) return false
+        fun dash(on: Boolean) { moveIntent = true; setDashMode(on); cam.send("focus", (if (on) cur.dashBudget else cur.moveBudget).toFloat()) }
+        fun targets(m: TargetMode) { pendingMove = null; castSpell = null; lifted = false; armed = null; targetMode = if (targetMode == m) null else m }
+        when {
+            cmd == Cmd.MOVE && (cur.moveCells.isNotEmpty() || cur.retreatCells.isNotEmpty()) -> dash(false)
+            cmd == Cmd.DASH && cur.dashCells.isNotEmpty() -> dash(!dashOn(cur))
+            cmd == Cmd.SHOOT && cur.shoots.isNotEmpty() -> targets(TargetMode.Attacks)
+            cmd == Cmd.FIGHT && cur.fights.isNotEmpty() -> targets(TargetMode.Attacks)
+            cmd == Cmd.CHARGE && cur.charges.isNotEmpty() -> targets(TargetMode.Charge)
+            cmd == Cmd.ACT && cur.casts.isNotEmpty() -> { targetMode = null; armed = null; castSpell = null; castTgt = null; lifted = false; spellsOpen = true }
+            cmd == Cmd.INFO -> sheetId = cur.active.id
+            cmd == Cmd.END -> s.endActivation()
+            else -> return false
+        }
+        return true
+    }
+    fun onKey(k: KeyCommand): Boolean {
+        if (optionsOpen || rulesOpen || deedsOpen || explainItems != null) return false
+        if (menuOpen) return k.cmd == Cmd.CANCEL && cancel()
+        return when (k.cmd) {
+            Cmd.CANCEL -> cancel()
+            Cmd.CONFIRM -> confirm()
+            Cmd.CHOICE -> choices.invoke(k.n)
+            Cmd.NEXT -> nextModel()
+            Cmd.SKIP -> {
+                if (s.pausing || endNote != null) skipPause() else if (!landDice()) play?.let { s.skipFx(it.fx.id); play = null }
+                true
+            }
+            Cmd.UNDO -> if (s.canUndo) { s.undone()?.let(onSwap); true } else false
+            else -> bar(k.cmd)
+        }
+    }
+    SideEffect { router[0] = { onKey(it) } }
+    LaunchedEffect(prompt, menuOpen, optionsOpen, rulesOpen, deedsOpen, explainItems, sheetId, spellsOpen) { runCatching { keyFocus.requestFocus() } }
+
     // APP-101: a tap on a model also puts it in the middle of the map, unless an action plays (the camera follows that) or the tap aims at it
     fun tapMap(p: Pos, id: Int?, at: androidx.compose.ui.geometry.Offset) {
         val free = !acting && !s.pausing && !diceRolling && pointAim == null
@@ -707,8 +848,25 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         if (free && centresOn(id, aiming, targets, armed != null)) view.model(id!!)?.let { cam.centre(it.atX, it.atY) }
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding().displayCutoutPadding()) {
-        val wide = maxWidth > maxHeight
+    BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding().displayCutoutPadding()
+        .testTag("game.root").secondaryCancel { cancel() }
+        .onPreviewKeyEvent { e ->
+            val k = keyCommand(e.key)
+            if (k == null || e.isCtrlPressed || e.isAltPressed || e.isMetaPressed) false
+            else if (e.type == KeyEventType.KeyDown) router[0]?.invoke(k) == true
+            // a focused button presses on the key's way up: Space and Enter are taken then too
+            else k.cmd == Cmd.SKIP || k.cmd == Cmd.CONFIRM || k.cmd == Cmd.NEXT
+        }
+        .focusRequester(keyFocus).focusable()) {
+    // APP-119: a wide PC window has the two forces at the left and the roll history at the right, always
+    val pc = hudLayout && maxWidth >= PcLayout.MIN_WIDTH && maxWidth > maxHeight
+    val sideKeys = hasKeyboard()
+    CompositionLocalProvider(LocalKeyHints provides (pc && sideKeys)) {
+    Row(Modifier.fillMaxSize()) {
+    if (pc) PcRoster(view, sheetId ?: hoverId ?: hoverFoe ?: previewId, onPick = { id -> sheetId = id; id?.let { view.model(it) }?.let { cam.centre(it.atX, it.atY) } },
+        modifier = Modifier.width(PcLayout.RAIL).fillMaxHeight())
+    BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
+        val wide = pc || maxWidth > maxHeight
         val screenW = maxWidth; val screenH = maxHeight   // the HUD's own boxes cannot read the constraints' scope (APP-48)
         // APP-49: the bands the HUD covers, kept out of the camera's framing (the Classic layout has panels beside the map, not over it)
         val promptShown = hudLayout && promptOpen && !menuOpen && prompt.inSheet()
@@ -726,7 +884,9 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         val rightWidth = (maxWidth * 0.16f).coerceIn(176.dp, 224.dp)
         val moveOf = (prompt as? Prompt.PickAction)?.active?.def?.move ?: 0
         val routeDraw: RouteDraw? = if (acting) null else pendingMove?.takeIf { it.path == null }?.let { pm -> RouteDraw(pm.from, pm.cells, pm.cells.size, "${pm.cost}\"", ladders = s.state.board.laddersOn(listOf(pm.from) + pm.cells)) }
-            ?: armedOption?.takeIf { it.route != null }?.let { o -> RouteDraw((prompt as Prompt.PickAction).active.pos, o.route!!, o.routeSplit, "${o.need}\"", ladders = s.state.board.laddersOn(listOf(prompt.active.pos) + o.route!!)) }
+            ?: shownOption?.takeIf { it.route != null }?.let { o -> RouteDraw((prompt as Prompt.PickAction).active.pos, o.route!!, o.routeSplit, "${o.need}\"", ladders = s.state.board.laddersOn(listOf(prompt.active.pos) + o.route!!)) }
+            // APP-119: the way to the cell under the mouse, faded
+            ?: hoverRoute?.takeIf { hoverTo != null }?.cells?.let { cells -> RouteDraw((prompt as Prompt.PickAction).active.pos, cells, cells.size, "${hoverRoute.cost}\"", faded = true, ladders = s.state.board.laddersOn(listOf(prompt.active.pos) + cells)) }
             // APP-40: the enemy's charge at your Skirmisher, while you decide whether (and where) it evades
             ?: (prompt as? Prompt.EvadeChoice)?.takeIf { it.chargePath.size > 1 }?.let { e -> RouteDraw(e.chargePath.first(), e.chargePath.drop(1), e.chargeSplit, "${e.chargeNeed}\"", arrow = true) }
             ?: (prompt as? Prompt.EvadeWhere)?.takeIf { it.chargePath.size > 1 }?.let { e -> RouteDraw(e.chargePath.first(), e.chargePath.drop(1), e.chargePath.size - 1, "", arrow = true, faded = true) }
@@ -735,7 +895,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         val showProps = tc.engine.play.TerrainView.propsVisible(prompt, armed, pendingMove != null, moveIntent, legend, preview != null)
         // the area and models the armed attack or ACTION would affect, as the engine works them out (drawn on the token layer, not in `overlays`)
         val armedCast0 = (prompt as? Prompt.PickAction)?.casts?.firstOrNull { it.action == armed }
-        val armedArea = (if (pointAim != null) pointPv?.area else null) ?: armedOption?.area ?: armedCast0?.area
+        val armedArea = (if (pointAim != null) pointPv?.area else null) ?: shownOption?.area ?: armedCast0?.area
         val areaDraw = armedArea?.takeIf { !acting }?.let { a -> AreaDraw(a.cells, a.center, a.radius, a.rows.associate { it.id to it.mine }, a.scatterAt) }
         // Dragging the active unit's base: the ghost settles on the reachable spot nearest the finger and its route waits for ✔ like a tapped move.
         // A held model (lift-to-move) follows a drag that starts anywhere on the table, and lifting the finger puts it down.
@@ -813,9 +973,9 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         val captionText = Notes.caption(play?.fx, prompt is Prompt.Watching, begun)
         val captionRect = Modifier.hudRect("hud-caption", hudRects, density)
         val board: @Composable (Modifier) -> Unit = { mod ->
-            if (hd) HdBoardPane(s.state.board, view, overlays, attackable, armedTarget, cam, mod, { p, id, at -> tapMap(p, id, at) }, routeDraw, dragCtl, cover = coverMap, auras = auraRings, insets = hudInsets, insetsNow = { hudRects.now?.invoke() ?: hudInsets }, focus = focusCtl,
+            if (hd) HdBoardPane(s.state.board, view, overlays, attackable, armedTarget, cam, mod, { p, id, at -> tapMap(p, id, at) }, routeDraw, onHover = { p, id, at -> hover(p, id, at) }, dragCtl, cover = coverMap, auras = auraRings, insets = hudInsets, insetsNow = { hudRects.now?.invoke() ?: hudInsets }, focus = focusCtl,
                 onLong = longPress, onCaption = captionTap,
-                fx = play?.fx, fxStart = play?.startedAt, previewId = previewId, previewFocus = previewFocus,
+                fx = play?.fx, fxStart = play?.startedAt, previewId = shownPreviewId, previewFocus = previewFocus,
                 caption = captionText, captionModifier = captionRect,
                 eye = eyeNow, onEyeTurn = { eyeCam = it }, onEyeAim = { p -> aimPoint(p) }, eyeAimed = pointAt, eyeRange = if (pointAim != null) pointAim?.range else (armedOption?.weaponRange ?: armedOption?.range),
                 eyeTargets = if (shootAim) eyeTargetIds else pointFoes, onEyeTarget = { eyeTarget(it) }, eyeGround = pointAim != null,
@@ -825,9 +985,10 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                 aimedCell = pointAt.takeIf { pointAim != null }, pops = effectPops, filled = filled, marks = placed)
             else BoardPane(
                 s.state.board, view, overlays, attackable, armedTarget, legend, cam, mod, { p, id, at -> tapMap(p, id, at) },   // a lambda, not ::tap: references to a local function compare equal, so the board kept the first one (and its session) after Undo
-                play?.fx, captionText, previewId, previewFocus, routeDraw, showProps, areaDraw, dragCtl,
+                play?.fx, captionText, shownPreviewId, previewFocus, routeDraw, showProps, areaDraw, dragCtl,
                 fxStart = play?.startedAt, cover = coverMap, auras = auraRings, insets = hudInsets, insetsNow = { hudRects.now?.invoke() ?: hudInsets }, focus = focusCtl, onLong = longPress, onCaption = captionTap, captionModifier = captionRect,
                 aimedCell = pointAt.takeIf { pointAim != null }, pops = effectPops, filled = filled, range = rangeDraw, path = pathDraw, marks = placed,
+                onHover = { p, id, at -> hover(p, id, at) },
             )
         }
         val tools: @Composable () -> Unit = {
@@ -848,7 +1009,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         }
         // every calculation lives along the top of the map: attack odds, charge reach, and the tests an ACTION asks for
         val armedCast = (prompt as? Prompt.PickAction)?.casts?.firstOrNull { it.action == armed }
-        val calcTests: List<tc.engine.play.TestView> = pendingMove?.tests ?: ((armedOption?.tests ?: emptyList()) + listOfNotNull(armedCast?.test))
+        val calcTests: List<tc.engine.play.TestView> = pendingMove?.tests ?: ((shownOption?.tests ?: emptyList()) + listOfNotNull(armedCast?.test))
         explainItems?.let { ExplainDialog(it) { explainItems = null } }
         // APP-150: in portrait the force counter is at the top centre (under the pause screen and the full-screen roll history it is not drawn);
         // placed before the map's own overlays, since the calculation bars start under it when it does not fit in the top row
@@ -904,7 +1065,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                             }
                         }
                     }
-                    armedOption?.let { o ->
+                    shownOption?.let { o ->
                         val open = Modifier.clickable { if (o.explain.isNotEmpty()) explainItems = o.explain }
                         if (o.route != null) ChargeBar(o, moveOf, open)
                         if (o.stats != null) OddsBar(o, view, open)
@@ -940,7 +1101,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                     if (aim == null) Column(Modifier.align(Alignment.BottomStart).padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = if (hudLayout) (if (wide) maxOf(barRoom.dp, HudLayout.TURN_ROOM) else barRoom.dp) else 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         pointActs.forEach { pa ->
                             Text(Tr.t("ui.map.aim.at", "name" to pa.name), color = P.gold, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                                modifier = Modifier.panel(false).clickable { armed = null; castSpell = null; targetMode = null; lifted = false; pointAim = pa; pointAt = null; pointPv = null; pointSin = 1; tapNote = Tr.t("ui.map.aim.tap") }
+                                modifier = Modifier.panel(false).clickable { armed = null; castSpell = null; targetMode = null; lifted = false; pointAim = pa; pointAt = null; pointPv = null; pointSin = 1; pointLocked = false; tapNote = Tr.t("ui.map.aim.tap") }
                                     .padding(horizontal = 10.dp, vertical = 8.dp))
                         }
                     } else Row(
@@ -973,8 +1134,8 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                             eyeCam = if (eyeCam != null) null else s.state.active?.let { m -> runCatching { tc.engine.play.EyeCamera.start(s.state, m, at) }.getOrNull() }
                         }, color = P.gold, size = 36)
                         IconBtn("✕", { pointAim = null; pointAt = null; pointPv = null; eyeCam = null; tapNote = "" }, color = P.crimson, size = 36)
-                        IconBtn("✔", { val a = aim; val t = at; firedFromEye = eyeCam != null; pointAim = null; pointAt = null; pointPv = null; eyeCam = null; if (t != null) s.shootPoint(a.id, t, pointSin) },
-                            enabled = pv?.legal == true, color = P.moss, size = 36)
+                        IconBtn("✔", { confirmAim() },
+                                enabled = pv?.legal == true, color = P.moss, size = 36)
                     }
                 }
                 // APP-84: it slides up from the bottom and back down, showing the last move while it goes
@@ -994,7 +1155,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                             if (pm.notes.isNotEmpty()) Text("⚠ " + pm.notes.joinToString(" · "), color = P.amber, fontSize = 10.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 260.dp))
                         }
                         IconBtn("✕", { pendingMove = null }, color = P.crimson, size = 36)
-                        IconBtn("✔", { if (pendingMove === pm && !ghosts.busy) { val a = pm.action ?: return@IconBtn; pendingMove = null; lastDashFor = if (a is Action.Dash) (prompt as? Prompt.PickAction)?.active?.id else null; s.act(a) } }, enabled = pm.action != null, color = P.moss, size = 36)
+                        IconBtn("✔", { confirmMove(pm) }, enabled = pm.action != null, color = P.moss, size = 36)
                     }
                 } }
             }
@@ -1132,10 +1293,10 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
             HudSlide(promptShown, SlideEdge.BOTTOM, Modifier.align(Alignment.BottomCenter)) {
                 sheetPrompt?.let { sp ->
                     val stale = { s.prompt !== sp }
-                    HudPromptSheet(wide, onFold = { promptOpen = false },
+                    CompositionLocalProvider(LocalChoiceKeys provides choices) { HudPromptSheet(wide, onFold = { promptOpen = false },
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp).fillMaxWidth().height(promptH).hudRect("hud-prompt", hudRects, density),
                         body = { ActionBody(s, sp, view, selected, { gunPicked = false; selected = it }, dashOn(sp), {}, armed, { armed = it }, castSpell, { castSpell = it }, stale, previewId, { previewId = it; tappedPreview = null }, preview, sinPick, { sinPick = it }) },
-                        footer = { Footer(s, sp, view, false, armed, { armed = it }, tapNote, onExit, stale, previewId, onRestart = { s.restarted()?.let(onSwap) }) })
+                        footer = { Footer(s, sp, view, false, armed, { armed = it }, tapNote, onExit, stale, previewId, onRestart = { s.restarted()?.let(onSwap) }) }) }
                 }
             }
             // APP-96: the models still to deploy, side by side along the bottom, each with ⓘ for its status panel; dragged onto the table
@@ -1161,10 +1322,10 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                 spellPrompt?.let { sp ->
                     val stale = { s.prompt !== sp }
                     val close = { spellsOpen = false; castSpell = null; castTgt = null; if (armed is Action.Cast) armed = null }
-                    HudPromptSheet(wide, onFold = close, title = ActCat.Cast.icon + "  " + Tr.t("ui.hud.act").uppercase(),
+                    CompositionLocalProvider(LocalChoiceKeys provides choices) { HudPromptSheet(wide, onFold = close, title = ActCat.Cast.icon + "  " + Tr.t("ui.hud.act").uppercase(),
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp).fillMaxWidth().height(promptH).hudRect("hud-spells", hudRects, density),
                         body = { SpellSheetBody(s, sp, view, armed, { armed = it }, castSpell, { castSpell = it }, castTgt, { castTgt = it }, stale, onClose = close) },
-                        footer = {})
+                        footer = {}) }
                 }
             }
             // the tops of what runs along the bottom while the sheet shows (APP-83): the action bar, the prompt sheet, the caption, the counter
@@ -1180,7 +1341,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
             }
             // APP-53: a model's sheet, at the right edge under the camera bar (left of the rail when it shows) in landscape, a bottom sheet in portrait
             val sheetShown = rememberLast(sheetId)
-            HudSlide(sheetId != null, if (wide) SlideEdge.RIGHT else SlideEdge.BOTTOM, Modifier.align(if (wide) Alignment.TopEnd else Alignment.BottomCenter)) {
+            HudSlide(sheetId != null && !pc, if (wide) SlideEdge.RIGHT else SlideEdge.BOTTOM, Modifier.align(if (wide) Alignment.TopEnd else Alignment.BottomCenter)) {
                 sheetShown?.let { id ->
                     // APP-83: in landscape about 30% of the width at the right, clear of the camera row, the action bar, the messages, the counter and both edges
                     val sb = HudLayout.sheetBounds(screenW, screenH, bottomTops())
@@ -1211,7 +1372,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                 ?: HudLayout.rollTop(screenW, HudLayout.STRIP_WIDTH, null, null, null, null, !wide))
                 else { val r = hudRects.rects
                     HudLayout.rollTop(screenW, HudLayout.rollWidth(screenW, !wide, false), r["hud-top"]?.right?.dp, r["hud-top"]?.bottom?.dp, r["hud-camera"]?.left?.dp, r["hud-camera"]?.bottom?.dp, !wide, counterUnder) }
-            HudHistoryDrawer(s, view, historyModel, historyOpen, otherPanel, handleTop, screenW, screenH, { historyOpen = it; if (!it) historyModel = null })
+            if (!pc) HudHistoryDrawer(s, view, historyModel, historyOpen, otherPanel, handleTop, screenW, screenH, { historyOpen = it; if (!it) historyModel = null })
         } else if (wide) Row(Modifier.fillMaxSize()) {
             side(Modifier.width(leftWidth).fillMaxHeight())
             mapWithOverlays(Modifier.weight(1f).fillMaxHeight())
@@ -1234,6 +1395,10 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         // APP-52: the roll history of the Classic layout, a panel over the right half of the map in landscape, the whole screen in portrait (the HUD pulls it down, APP-136)
         if (historyOpen && !hudLayout) RollHistorySheet(s, view, historyModel, { historyOpen = false },
             (if (wide) Modifier.align(Alignment.TopEnd).fillMaxWidth(0.5f).fillMaxHeight().padding(6.dp) else Modifier.fillMaxSize().padding(6.dp)))
+    }
+    if (pc) RollHistorySheet(s, view, null, onClose = null, Modifier.width(PcLayout.RAIL).fillMaxHeight().testTag("pc.history"))
+    }
+    }
     }
 }
 

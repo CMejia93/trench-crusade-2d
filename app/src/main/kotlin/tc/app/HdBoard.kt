@@ -84,6 +84,7 @@ import kotlin.math.sqrt
 internal actual fun HdBoardPane(
     board: Board, view: ViewState, overlays: Map<Pos, Overlay>, attackable: Set<Int>, armedTarget: Int?, cam: CameraCtl,
     modifier: Modifier, onTap: (Pos, Int?, Offset) -> Unit, route: RouteDraw?,
+    onHover: (Pos?, Int?, Offset) -> Unit,
     /** Dragging the active model's ghost base (null: no drag). */
     drag: DragCtl?,
     /** Cover markers by model id (APP-23): true 🛡 in cover from the threat, false 👁 seen in the open. */
@@ -185,6 +186,8 @@ internal actual fun HdBoardPane(
     val latestInsets by androidx.compose.runtime.rememberUpdatedState(insetsNow)
     val latestStandees by androidx.compose.runtime.rememberUpdatedState(standees)
     val latestTap by androidx.compose.runtime.rememberUpdatedState(onTap)
+    val latestHover by androidx.compose.runtime.rememberUpdatedState(onHover)
+    val hovered = remember(board) { arrayOfNulls<Pair<Pos, Int?>>(1) }   // APP-119: told only when it changes
     // push what is shown to the 3D scene after every composition (each call is cheap when nothing changed)
     SideEffect {
         try {
@@ -340,6 +343,21 @@ internal actual fun HdBoardPane(
         Canvas(
             Modifier.fillMaxSize()
                 .onGloballyPositioned { paneAt[0] = it }
+                .mouseCamera(
+                    board,
+                    onZoom = { f, _ -> glideJob?.cancel(); tc = tc.zoomedBy(f.toDouble()) },
+                    onPan = { d -> glideJob?.cancel(); tc = tc.panned(d.x.toDouble(), d.y.toDouble(), paneH.toDouble()) },
+                    onHover = { o ->
+                        val hit = o?.let { p ->
+                            val w = paneW.toDouble(); val hh = paneH.toDouble()
+                            val m = TableSprites.pick(tc, p.x.toDouble(), p.y.toDouble(), w, hh, latestStandees)
+                            val at = m?.let { it.foot.x to it.foot.z } ?: tc.pickPoint(p.x.toDouble(), p.y.toDouble(), w, hh, board)
+                            at?.let { val cell = Pos(Math.floor(it.first).toInt(), Math.floor(it.second).toInt()); if (board.inBounds(cell)) Triple(cell, m?.id?.takeIf { id -> id > PathDraw.GHOST_ID }, Offset(it.first.toFloat(), it.second.toFloat())) else null }
+                        }
+                        val now = hit?.let { it.first to it.second }
+                        if (now != hovered[0]) { hovered[0] = now; latestHover(hit?.first, hit?.second, hit?.third ?: Offset.Zero) }
+                    },
+                )
                 .pointerInput(board) {
                     // the cell tapped and the model whose picture is under the finger, if any
                     fun cellAt(o: Offset): Triple<Pos, Int?, Offset>? {

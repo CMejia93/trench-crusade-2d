@@ -176,3 +176,6 @@ internal actual val LoadDispatcher: CoroutineDispatcher = Dispatchers.Main
 
 @Composable
 internal actual fun BackHandler(enabled: Boolean, onBack: () -> Unit) {}
+
+@androidx.compose.runtime.Composable
+internal actual fun hasKeyboard(): Boolean = true

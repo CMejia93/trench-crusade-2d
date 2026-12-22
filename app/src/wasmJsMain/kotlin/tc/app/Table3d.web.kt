@@ -81,6 +81,7 @@ internal actual val TABLE_3D: Boolean = false
 internal actual fun HdBoardPane(
     board: Board, view: ViewState, overlays: Map<Pos, Overlay>, attackable: Set<Int>, armedTarget: Int?, cam: CameraCtl,
     modifier: Modifier, onTap: (Pos, Int?, Offset) -> Unit, route: RouteDraw?,
+    onHover: (Pos?, Int?, Offset) -> Unit,
     /** Dragging the active model's ghost base (null: no drag). */
     drag: DragCtl?,
     /** Cover markers by model id (APP-23): true 🛡 in cover from the threat, false 👁 seen in the open. */
