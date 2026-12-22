@@ -6,7 +6,7 @@ import tc.engine.i18n.Tr
 /**
  * APP-113 (`docs/plans/2026-12-18-app-110-menus-and-lobby.md`): what a scenario plays like, in a few short lines for the match setup. Built only from
  * the [Scenario]'s own fields (what the engine plays), never quoted from the book: length, Morale, objectives, Glorious Deeds, VP for enemies taken
- * Out of Action. Deed names stay in English, as in the game log.
+ * Out of Action. A deed's key in the game stays English ([Scenario.deedVp], the protocol); only the text shown goes through [Names.shown] (APP-173).
  *
  * SCENARIOS-4 (`docs/plans/2026-12-18-scenarios-4-glorious-deeds-for-every-scenario.md`): [deeds] gives one row per Glorious Deed (how to complete
  * it in the app's own words, its VP and the book page it comes from), for the app's deeds table (APP-126) and the terminal game.
@@ -17,7 +17,7 @@ object ScenarioBrief {
         add(Tr.t(if (s.morale) "scenario.brief.morale" else "scenario.brief.noMorale"))
         if (s.objectives.isNotEmpty() && s.vpPerObjectiveEachTurn > 0) add(Tr.t("scenario.brief.objectives", "n" to s.objectives.size, "vp" to s.vpPerObjectiveEachTurn))
         if (s.vpPerTenDucatsTaken) add(Tr.t("scenario.brief.vpPerTen"))
-        if (s.deedVp.isNotEmpty()) add(Tr.t("scenario.brief.deeds", "list" to s.deedVp.entries.joinToString(", ") { (d, vp) -> Tr.t("scenario.brief.deed", "name" to d, "vp" to vp) }))
+        if (s.deedVp.isNotEmpty()) add(Tr.t("scenario.brief.deeds", "list" to s.deedVp.entries.joinToString(", ") { (d, vp) -> Tr.t("scenario.brief.deed", "name" to Names.shown(d), "vp" to vp) }))
         if (s.id == Scenario.SKIRMISH.id) add(Tr.t("scenario.brief.houseDeeds"))
     }
 

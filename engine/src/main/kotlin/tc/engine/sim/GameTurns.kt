@@ -715,7 +715,7 @@ private val EXTRA_DEEDS = ScenarioBrief.warbandDeedVp
 internal fun GameState.deed(side: Int, name: String) {
     if ((name !in scenario.deedVp && !(name in EXTRA_DEEDS && scenario.deedVp.isNotEmpty())) || name in deeds[side]) return
     deeds[side][name] = turn
-    note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.glorious_deed_for_side", "v" to ('A' + side), "name" to name))
+    note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.glorious_deed_for_side", "v" to ('A' + side), "name" to Names.shown(name)))
 }
 
 /**

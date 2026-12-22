@@ -1518,7 +1518,7 @@
  "scenario.brief.objectives": "{n} objetivos: {vp} PV por cada uno que controles al final de cada Turn",
  "scenario.brief.turns": "{n} Turns",
  "scenario.brief.vpPerTen": "1 PV por cada 10 ducados (redondeando hacia arriba) de cada modelo enemigo dejado fuera de combate",
- "scenario.no_trench_section": "ninguna sección de trinchera de 6\" o más está a 8\" o menos de una zona de despliegue, así que la hazaña Trench Raider no se puede lograr aquí",
+ "scenario.no_trench_section": "ninguna sección de trinchera de 6\" o más está a 8\" o menos de una zona de despliegue, así que la hazaña Asaltante de trincheras no se puede lograr aquí",
  "scenario.terrain_lies_on_an_objective": "hay terreno sobre un objetivo",
  "scenario.the_objectives_do_not_fit": "los objetivos no caben en esta mesa",
  "scenario.the_table_has_fewer_objective": "la mesa tiene menos piezas de objetivo de las que el escenario necesita",

@@ -171,6 +171,23 @@
   "weltschmerz-weave": "Tejido de Weltschmerz",
   "yours-to-take": "Tuyo para tomar"
  },
+ "deed": {
+  "bloodletting": "Derramamiento de sangre",
+  "death-from-above": "Muerte desde el cielo",
+  "elite-hunter": "Cazador de élites",
+  "hold-your-ground": "Mantened la posición",
+  "lord-of-war": "Señor de la guerra",
+  "no-escape": "Sin escapatoria",
+  "personal-revenge": "Venganza personal",
+  "reaper": "Segador",
+  "resist-and-bite": "Resistir y morder",
+  "risk-it-all": "Arriesgarlo todo",
+  "sharpshooter": "Tirador de élite",
+  "suicidal-bravery": "Valentía suicida",
+  "the-other-dragon": "El otro dragón",
+  "the-real-killer": "El verdadero asesino",
+  "trench-raider": "Asaltante de trincheras"
+ },
  "faction": {
   "black-grail": "Grial Negro",
   "court": "Corte",
