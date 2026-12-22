@@ -107,6 +107,16 @@ class DefuseMineTest {
         assertEquals(Pos(8, 5), after(Pos(8, 5), setter = 0, friend = Pos(8, 1)), "its own mine stays")
     }
 
+    @Test fun `the automatic choice leaves a mine a friend set, and a person may still defuse it (SIM-43, Prussia p29)`() {
+        val g = game(setter = 2, friend = Pos(8, 1))
+        assertEquals(emptyList(), g.routeTests(g.models[0], g.movePlan(g.models[0], Pos(8, 5))!!, false), "the preview agrees")
+        g.apply(Action.Move(Pos(8, 5)), none)
+        assertEquals(Pos(8, 5), g.models[0].pos, log.toString()); assertEquals(1, g.mines.size)
+        val ask = Asker(true); val person = game(ask, setter = 2, friend = Pos(8, 1))
+        person.apply(Action.Move(Pos(8, 5)), ScriptedRng(listOf(6, 6)))
+        assertEquals(listOf(false), ask.own, "the Engineer did not set it itself"); assertEquals(0, person.mines.size)
+    }
+
     @Test fun `the route preview shows the roll only where the move will halt for it (Prussia p29)`() {
         fun tests(chooser: BloodChooser, to: Pos): List<String> { val g = game(chooser); return g.routeTests(g.models[0], g.movePlan(g.models[0], to)!!, false).map { it.first } }
         assertEquals(listOf("DEFUSE MINE"), tests(NoChoice, Pos(8, 5)))

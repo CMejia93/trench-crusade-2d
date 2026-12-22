@@ -69,6 +69,10 @@ What changes:
 - **Phone check APP-67** adds: from a roll explanation, tap a weapon's source and an ability's source; each opens the panel, then the book at its page; back, back returns to the explanation with the game unchanged. From the HUD model sheet, the same for one weapon and one ability.
 - Size goes from 4-6 h to 6-8 h (engine change in V3b, V4). The model stays [Opus].
 
+## Amendment (2026-12-22, code)
+- **V1 data:** the pages are in one new file, `engine/src/main/resources/data/v1.1/book-refs.json` (items, models, abilities, and a `none` list with the reason), not in `src` fields of the three info files: some weapons, rules and models have no info entry to carry a `src`. `BookRefs.kt` reads it. V4 (armour, equipment, models) was done in the same pass.
+- **V1 check:** the pages were checked against the books' Markdown text, not against a sample of 20 in the PDFs: the PDFs are outside the folder this thread could read. Phone check APP-67 looks at real pages.
+
 ## Execution log (APP-65)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
@@ -76,6 +80,9 @@ What changes:
 ## Execution log (APP-66)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (cloud; tests on the PC and CI) | 2026-12-22T01:38:00-05:00 (about) | 2026-12-22T02:15:50-05:00 | 37m | `APP: APP-66 "View in book"`, `APP: APP-66 add ExplainRefs.kt`, `APP: APP-66 an explanation's line opens the ability` | done; amended; fix: CI 50993264503 |
+
+Started 2026-12-22T01:38:00-05:00 (about) · Resolved 2026-12-22T02:15:50-05:00 · Elapsed 37m · Active 37m
 
 ## Outcome (2026-12-15, APP-65)
 **Intent.** Make filling the Library one tap, and quick on test phones, without bundling the PDFs.
@@ -85,3 +92,12 @@ What changes:
 **Left out.** `I18nCatalogTest`/`TrTest` were not run locally (another thread had the engine test results folder locked); CI covers them. The tree query itself (`importTree` against a real provider) is checked only on the phone.
 
 **Phone test.** 07 APP-56 steps 1 and 3 updated.
+
+## Outcome (2026-12-22, APP-66)
+**Intent.** From any rule, item, model or roll explanation, one tap opens the player's own book at the page the rule is printed on.
+
+**Applied solution.** `tools/book_refs.py --text <books dir> [--write]` writes `book-refs.json` (559 items, 114 models, 170 abilities; 4 without a page, each with its reason); only page numbers are in the repo. `ItemInfo.rows` gains a Source row, and `SourceLink` shows it in the item card, the model sheet, the Builder's abilities and the status effects. `BookPageDialog` opens the reader over the screen at the page (`PdfReaderScreen(startPage)`, the last page read is not changed) or asks for the PDF when the book is not in the Library. `ExplainLine.ref` and `ExplainRefs` link a roll explanation's line to its card. On the web page the source is plain text. Three cards cited a wrong page and were fixed: Sworn Brethren (p.12), Enslaved Mind (p.25), the Leper-Pilgrim's Martyr Penitent (p.30). Tests: `BookRefTest`, `SourceLinkTest`, `LibraryStoreTest`; CI green on 74358e7 (quick suite, app tests, APK). The first run failed because `ExplainRefs.kt` was not in the commit, and `BookRefTest` then showed that a line opened the attack profile (`thrall-attack`) instead of the ability of the same name: the ability now wins.
+
+**Left out.** The 20-page sample against the PDFs (Amendment above). Findings: RULES-19 (cards that show abilities the book does not print for that model), BUILD-28 (`.gitignore` hides new files of the engine's `rules` package).
+
+**Phone test.** 07 APP-67.

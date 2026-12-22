@@ -19,6 +19,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -27,6 +30,7 @@ import tc.engine.data.ItemInfo
 import tc.engine.i18n.Tr
 import tc.engine.rules.Explanation
 import tc.engine.rules.ExplainLine
+import tc.engine.rules.ExplainRefs
 import tc.engine.rules.ExplainSection
 import tc.engine.rules.Kind
 import tc.engine.rules.SectionKind
@@ -49,10 +53,10 @@ internal fun ItemInfoDialog(data: GameData, id: String, onClose: () -> Unit) {
 /** The rows of an item's card: in its dialog, and in the card shown when the mouse rests on it (APP-119). */
 @Composable
 internal fun ItemRows(data: GameData, id: String) {
-    ItemInfo.rows(data, id).forEach { (label, value, lore) ->
+    ItemInfo.rows(data, id).forEach { (label, value, lore, src) ->
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(label, color = P.ash, fontWeight = FontWeight.Bold, fontSize = 12.sp, modifier = Modifier.width(76.dp))
-            Text(value, color = P.bone, fontSize = 13.sp, fontStyle = if (lore) FontStyle.Italic else null, modifier = Modifier.weight(1f))
+            if (src != null) SourceLink(src, Modifier.weight(1f)) else Text(value, color = P.bone, fontSize = 13.sp, fontStyle = if (lore) FontStyle.Italic else null, modifier = Modifier.weight(1f))
         }
     }
 }
@@ -97,9 +101,9 @@ private fun RolledDice(sec: ExplainSection) {
     }
 }
 
-/** One step-by-step explanation: dice drawn as dice, modifiers as coloured chips, chances as bars. */
+/** One step-by-step explanation: dice drawn as dice, modifiers as coloured chips, chances as bars. A line that comes from a weapon, an item or a rule opens its card ([onRef], APP-66). */
 @Composable
-internal fun ExplanationView(e: Explanation, modifier: Modifier = Modifier) {
+internal fun ExplanationView(e: Explanation, modifier: Modifier = Modifier, onRef: ((String) -> Unit)? = null) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             DieIcon(6, size = 16.dp, fill = P.gold)
@@ -114,12 +118,17 @@ internal fun ExplanationView(e: Explanation, modifier: Modifier = Modifier) {
                     if (sec.rolled.isNotEmpty()) RolledDice(sec) else sec.pool?.let { DicePoolRow(it, injury = sec.kind == SectionKind.INJURY) }
                     if (sec.injuryScale) InjuryScale()
                     sec.lines.forEach { l ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Top) {
+                        val ref = l.ref.takeIf { onRef != null }
+                        Row(
+                            if (ref == null) Modifier else Modifier.fillMaxWidth().clickable(role = Role.Button) { onRef?.invoke(ref) }.testTag("explain.ref"),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Top,
+                        ) {
                             if (l.amount != null) Box(Modifier.widthIn(min = 52.dp)) { ModifierChip(l, if (sec.kind == SectionKind.CHARGE) null else true) }
                             else Text("•", color = P.muted, fontSize = 11.sp)
                             Column(Modifier.weight(1f)) {
-                                Text(l.label, color = if (l.amount != null) P.bone else P.ash, fontSize = 11.sp)
-                                if (l.source.isNotEmpty()) Text(l.source, color = P.muted, fontSize = 9.sp)
+                                // underlined: the source, or the line itself when it names none
+                                Text(l.label, color = if (l.amount != null) P.bone else P.ash, fontSize = 11.sp, textDecoration = TextDecoration.Underline.takeIf { ref != null && l.source.isEmpty() })
+                                if (l.source.isNotEmpty()) Text(l.source, color = if (ref != null) P.gold else P.muted, fontSize = 9.sp, textDecoration = TextDecoration.Underline.takeIf { ref != null })
                             }
                         }
                     }
@@ -150,13 +159,16 @@ internal fun ExplainToggle(items: List<Explanation>, modifier: Modifier = Modifi
 /** The same explanations in a dialog (opened from the calculation bars along the top of the map). */
 @Composable
 internal fun ExplainDialog(items: List<Explanation>, onClose: () -> Unit) {
+    val shown = remember(items, Tr.lang) { ExplainRefs(Holder.data).let { r -> items.map(r::fill) } }
+    var info by remember { mutableStateOf<String?>(null) }
     AlertDialog(
         onDismissRequest = onClose,
         title = { Text(Tr.t("ui.info.how.title"), fontFamily = FontFamily.Serif) },
-        text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) { items.forEach { ExplanationView(it) } } },
+        text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) { shown.forEach { e -> ExplanationView(e) { info = it } } } },
         confirmButton = { TextButton(onClick = onClose) { Text(Tr.t("ui.close")) } },
         containerColor = P.slate,
     )
+    info?.let { ItemInfoDialog(Holder.data, it) { info = null } }   // over the explanation: closing it returns there
 }
 
 /**

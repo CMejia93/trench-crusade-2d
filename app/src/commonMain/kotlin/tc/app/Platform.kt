@@ -66,6 +66,8 @@ interface AppPlatform {
     fun copyCrash(text: String) {}
     /** A match starts: landscape, full screen and the screen kept on as the options say; returns what undoes it when the match screen goes. */
     fun holdForMatch(landscape: Boolean, immersive: Boolean, keepAwake: Boolean): () -> Unit = {}
+    /** APP-66: shows a page of the player's own copy of a book over the screen (the reference, what closes it); null where there is no Library. */
+    val bookPage: (@Composable (tc.engine.data.BookRef, () -> Unit) -> Unit)? get() = null
 }
 
 val LocalPlatform = staticCompositionLocalOf<AppPlatform> { object : AppPlatform {} }

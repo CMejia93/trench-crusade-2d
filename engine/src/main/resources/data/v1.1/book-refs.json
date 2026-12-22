@@ -1,0 +1,3387 @@
+{
+ "rulesVersion": "1.1",
+ "items": {
+  "trench-club": {
+   "book": "rulebook",
+   "page": 37
+  },
+  "trench-knife": {
+   "book": "rulebook",
+   "page": 37
+  },
+  "shovel": {
+   "book": "rulebook",
+   "page": 41
+  },
+  "jezzail": {
+   "book": "sultanate",
+   "page": 9
+  },
+  "mamluk-jezzail": {
+   "book": "mercenaries",
+   "page": 12
+  },
+  "siege-jezzail": {
+   "book": "sultanate",
+   "page": 10
+  },
+  "halberd-gun-ranged": {
+   "book": "sultanate",
+   "page": 9
+  },
+  "halberd-gun-melee": {
+   "book": "sultanate",
+   "page": 9
+  },
+  "great-sword-axe": {
+   "book": "rulebook",
+   "page": 37
+  },
+  "mamluk-great-sword": {
+   "book": "mercenaries",
+   "page": 12
+  },
+  "flame-cannon": {
+   "book": "sultanate",
+   "page": 9
+  },
+  "flamethrower": {
+   "book": "rulebook",
+   "page": 34
+  },
+  "titan-zulfiqar": {
+   "book": "sultanate",
+   "page": 10
+  },
+  "teeth-and-claws": {
+   "book": "sultanate",
+   "page": 15
+  },
+  "trample": {
+   "book": "black-grail",
+   "page": 16
+  },
+  "alaybozan": {
+   "book": "sultanate",
+   "page": 8
+  },
+  "sword-axe": {
+   "book": "rulebook",
+   "page": 37
+  },
+  "great-hammer-maul": {
+   "book": "rulebook",
+   "page": 36
+  },
+  "polearm": {
+   "book": "rulebook",
+   "page": 37
+  },
+  "arquebus": {
+   "book": "court",
+   "page": 7
+  },
+  "arquebus-melee": {
+   "book": "court",
+   "page": 7
+  },
+  "blunderbuss": {
+   "book": "rulebook",
+   "page": 34
+  },
+  "pistol": {
+   "book": "rulebook",
+   "page": 35
+  },
+  "shotgun": {
+   "book": "rulebook",
+   "page": 35
+  },
+  "heavy-flamethrower": {
+   "book": "rulebook",
+   "page": 34
+  },
+  "serpent-assault-gun": {
+   "book": "court",
+   "page": 9
+  },
+  "ophidian-rifle": {
+   "book": "court",
+   "page": 8
+  },
+  "hellblade": {
+   "book": "rulebook",
+   "page": 37
+  },
+  "headtaker": {
+   "book": "court",
+   "page": 8
+  },
+  "malebranche-sword": {
+   "book": "court",
+   "page": 8
+  },
+  "torture-instrument": {
+   "book": "court",
+   "page": 9
+  },
+  "bow-of-lethe-poison": {
+   "book": "court",
+   "page": 13
+  },
+  "bow-of-lethe-bolt": {
+   "book": "court",
+   "page": 13
+  },
+  "insectile-stingers-attack": {
+   "book": "court",
+   "page": 14
+  },
+  "burning-inferno-attack": {
+   "book": "court",
+   "page": 11
+  },
+  "automatic-pistol": {
+   "book": "rulebook",
+   "page": 34
+  },
+  "automatic-rifle": {
+   "book": "rulebook",
+   "page": 34
+  },
+  "automatic-shotgun": {
+   "book": "rulebook",
+   "page": 34
+  },
+  "bolt-action-rifle": {
+   "book": "rulebook",
+   "page": 34
+  },
+  "bolt-action-rifle-yeoman": {
+   "book": "rulebook",
+   "page": 34
+  },
+  "grenade-launcher": {
+   "book": "rulebook",
+   "page": 34
+  },
+  "heavy-shotgun": {
+   "book": "rulebook",
+   "page": 35
+  },
+  "machine-gun": {
+   "book": "rulebook",
+   "page": 35
+  },
+  "semi-automatic-rifle": {
+   "book": "rulebook",
+   "page": 35
+  },
+  "sniper-rifle": {
+   "book": "rulebook",
+   "page": 35
+  },
+  "submachine-gun": {
+   "book": "rulebook",
+   "page": 35
+  },
+  "bayonet": {
+   "book": "rulebook",
+   "page": 36
+  },
+  "misericordia": {
+   "book": "rulebook",
+   "page": 37
+  },
+  "frag-grenade": {
+   "book": "rulebook",
+   "page": 38
+  },
+  "incendiary-grenade": {
+   "book": "rulebook",
+   "page": 38
+  },
+  "satchel-charge": {
+   "book": "rulebook",
+   "page": 38
+  },
+  "shovel-kit": {
+   "book": "rulebook",
+   "page": 41
+  },
+  "fiendbound-gatling-gun": {
+   "book": "court",
+   "page": 8
+  },
+  "iron-maiden-flail": {
+   "book": "court",
+   "page": 8
+  },
+  "jaws-of-iron": {
+   "book": "court",
+   "page": 8
+  },
+  "tormentor-chain": {
+   "book": "rulebook",
+   "page": 36
+  },
+  "musket": {
+   "book": "rulebook",
+   "page": 35
+  },
+  "gas-grenade": {
+   "book": "rulebook",
+   "page": 38
+  },
+  "murad-bombard": {
+   "book": "sultanate",
+   "page": 9
+  },
+  "marid-shovel": {
+   "book": "sultanate",
+   "page": 9
+  },
+  "assassins-dagger": {
+   "book": "sultanate",
+   "page": 8
+  },
+  "flaying-iron-claws": {
+   "book": "mercenaries",
+   "page": 13
+  },
+  "vengeful-scripture": {
+   "book": "mercenaries",
+   "page": 11
+  },
+  "tenderiser-maul": {
+   "book": "mercenaries",
+   "page": 14
+  },
+  "tenderiser-maul-crushing": {
+   "book": "mercenaries",
+   "page": 14
+  },
+  "bow-of-alamut": {
+   "book": "sultanate",
+   "page": 18
+  },
+  "golden-khanjar": {
+   "book": "sultanate",
+   "page": 18
+  },
+  "pummelling-blows": {
+   "book": "sultanate",
+   "page": 24
+  },
+  "grand-cannon": {
+   "book": "sultanate",
+   "page": 21
+  },
+  "rocket-propelled-grenade": {
+   "book": "rulebook",
+   "page": 73
+  },
+  "kilij": {
+   "book": "rulebook",
+   "page": 71
+  },
+  "masterwork-jezzail": {
+   "book": "rulebook",
+   "page": 72
+  },
+  "mobile-grand-cannon": {
+   "book": "rulebook",
+   "page": 72
+  },
+  "lochaber-axe": {
+   "book": "new-antioch",
+   "page": 18
+  },
+  "tank-splitter-sword": {
+   "book": "prussia",
+   "page": 17
+  },
+  "shotel": {
+   "book": "new-antioch",
+   "page": 15
+  },
+  "lightbringer-rifle": {
+   "book": "court",
+   "page": 19
+  },
+  "ring-gun-40": {
+   "book": "court",
+   "page": 23
+  },
+  "herodic-hammer": {
+   "book": "court",
+   "page": 23
+  },
+  "lance-of-asmoday": {
+   "book": "court",
+   "page": 27
+  },
+  "naamahrite-scourge": {
+   "book": "court",
+   "page": 27
+  },
+  "lying-knife": {
+   "book": "court",
+   "page": 31
+  },
+  "iron-maiden-flail-saint": {
+   "book": "court",
+   "page": 8
+  },
+  "meaty-cleaver": {
+   "book": "court",
+   "page": 35
+  },
+  "ruinous-pernach": {
+   "book": "court",
+   "page": 38
+  },
+  "spear-of-apollyon": {
+   "book": "court",
+   "page": 38
+  },
+  "insectile-stingers-fire-attack": {
+   "book": "court",
+   "page": 14
+  },
+  "desidian-matchlock": {
+   "book": "court",
+   "page": 42
+  },
+  "flail-scourge": {
+   "book": "rulebook",
+   "page": 36
+  },
+  "anti-materiel-rifle": {
+   "book": "rulebook",
+   "page": 34
+  },
+  "iron-fists": {
+   "book": "mercenaries",
+   "page": 8
+  },
+  "vivisector": {
+   "book": "mercenaries",
+   "page": 9
+  },
+  "spear-of-the-synod": {
+   "book": "mercenaries",
+   "page": 10
+  },
+  "fools-reward-attack": {
+   "book": "court",
+   "page": 21
+  },
+  "lance-of-asmoday-melee": {
+   "book": "court",
+   "page": 27
+  },
+  "de-coronate": {
+   "book": "court",
+   "page": 31
+  },
+  "desidian-matchlock-melee": {
+   "book": "court",
+   "page": 42
+  },
+  "anti-tank-hammer": {
+   "book": "rulebook",
+   "page": 36
+  },
+  "molotov-cocktail": {
+   "book": "rulebook",
+   "page": 38
+  },
+  "great-flail-scourge": {
+   "book": "trench-pilgrims",
+   "page": 7
+  },
+  "punt-gun": {
+   "book": "trench-pilgrims",
+   "page": 7
+  },
+  "warcross": {
+   "book": "trench-pilgrims",
+   "page": 7
+  },
+  "bonebreaker-mace": {
+   "book": "sacred-affliction",
+   "page": 38
+  },
+  "catherine-wheel": {
+   "book": "sacred-affliction",
+   "page": 38
+  },
+  "feeble-flailing-attack": {
+   "book": "trench-pilgrims",
+   "page": 12
+  },
+  "gavel-of-justice": {
+   "book": "mercenaries",
+   "page": 6
+  },
+  "anchorite-anti-materiel-rifle": {
+   "book": "rulebook",
+   "page": 34
+  },
+  "autocannon": {
+   "book": "trench-pilgrims",
+   "page": 16
+  },
+  "gas-censer": {
+   "book": "trench-pilgrims",
+   "page": 16
+  },
+  "anchorite-heavy-flamethrower": {
+   "book": "rulebook",
+   "page": 34
+  },
+  "anchorite-punt-gun": {
+   "book": "trench-pilgrims",
+   "page": 7
+  },
+  "trench-mortar": {
+   "book": "trench-pilgrims",
+   "page": 17
+  },
+  "anti-materiel-rifle-hl": {
+   "book": "rulebook",
+   "page": 34
+  },
+  "silenced-pistol": {
+   "book": "rulebook",
+   "page": 35
+  },
+  "blasphemous-staff": {
+   "book": "heretic-legions",
+   "page": 7
+  },
+  "sacrificial-blade": {
+   "book": "heretic-legions",
+   "page": 7
+  },
+  "tartarus-claws": {
+   "book": "heretic-legions",
+   "page": 7
+  },
+  "infernal-bomb": {
+   "book": "heretic-legions",
+   "page": 12
+  },
+  "chainsaw-mouth": {
+   "book": "heretic-legions",
+   "page": 13
+  },
+  "shredding-claws": {
+   "book": "heretic-legions",
+   "page": 13
+  },
+  "gas-bombs": {
+   "book": "heretic-legions",
+   "page": 16
+  },
+  "grenade-launcher-avarice": {
+   "book": "rulebook",
+   "page": 34
+  },
+  "coin-hammer": {
+   "book": "heretic-legions",
+   "page": 16
+  },
+  "boarding-axe": {
+   "book": "naval-raiders",
+   "page": 15
+  },
+  "hull-drill": {
+   "book": "naval-raiders",
+   "page": 16
+  },
+  "wreckers-torch": {
+   "book": "naval-raiders",
+   "page": 18
+  },
+  "beelzebubs-axe": {
+   "book": "black-grail",
+   "page": 8
+  },
+  "plague-blade": {
+   "book": "black-grail",
+   "page": 9
+  },
+  "corruption-belcher": {
+   "book": "black-grail",
+   "page": 8
+  },
+  "infested-rifle": {
+   "book": "black-grail",
+   "page": 8
+  },
+  "parasite-grenades": {
+   "book": "black-grail",
+   "page": 8
+  },
+  "putrid-shotgun": {
+   "book": "black-grail",
+   "page": 9
+  },
+  "viscera-cannon": {
+   "book": "black-grail",
+   "page": 9
+  },
+  "crushing-blows": {
+   "book": "black-grail",
+   "page": 10
+  },
+  "thrall-attack": {
+   "book": "black-grail",
+   "page": 13
+  },
+  "infected-proboscis-attack": {
+   "book": "black-grail",
+   "page": 14
+  },
+  "grail-hound-teeth": {
+   "book": "black-grail",
+   "page": 15
+  },
+  "gluttonous-arsenal": {
+   "book": "black-grail",
+   "page": 16
+  },
+  "gluttonous-arsenal-ranged": {
+   "book": "black-grail",
+   "page": 16
+  },
+  "gluttonous-arsenal-blast": {
+   "book": "black-grail",
+   "page": 16
+  },
+  "standard-armour": {
+   "book": "rulebook",
+   "page": 39
+  },
+  "reinforced-armour": {
+   "book": "rulebook",
+   "page": 39
+  },
+  "trench-shield": {
+   "book": "rulebook",
+   "page": 39
+  },
+  "corrosive-ammunition": {
+   "book": "sultanate",
+   "page": 9
+  },
+  "alchemical-ammunition": {
+   "book": "sultanate",
+   "page": 8
+  },
+  "cloak-of-alamut": {
+   "book": "sultanate",
+   "page": 9
+  },
+  "mubarizun": {
+   "book": "sultanate",
+   "page": 11
+  },
+  "artificial-life": {
+   "book": "sultanate",
+   "page": 15
+  },
+  "fear-innate": {
+   "book": "rulebook",
+   "page": 25
+  },
+  "negate-fear": {
+   "book": "rulebook",
+   "page": 26
+  },
+  "musical-instrument": {
+   "book": "rulebook",
+   "page": 41
+  },
+  "mehteran": {
+   "book": "sultanate",
+   "page": 15
+  },
+  "tough": {
+   "book": "rulebook",
+   "page": 27
+  },
+  "light-skirmishers": {
+   "book": "sultanate",
+   "page": 14
+  },
+  "infernal-iron-armour": {
+   "book": "court",
+   "page": 12
+  },
+  "combat-helmet": {
+   "book": "rulebook",
+   "page": 40
+  },
+  "gas-mask": {
+   "book": "rulebook",
+   "page": 40
+  },
+  "crown-of-hellfire": {
+   "book": "court",
+   "page": 8
+  },
+  "restraining-muzzle": {
+   "book": "court",
+   "page": 9
+  },
+  "troop-flag": {
+   "book": "rulebook",
+   "page": 41
+  },
+  "unholy-relic": {
+   "book": "rulebook",
+   "page": 41
+  },
+  "unholy-trinket": {
+   "book": "rulebook",
+   "page": 41
+  },
+  "law-of-hell": {
+   "book": "heretic-legions",
+   "page": 11
+  },
+  "blood-magic": {
+   "book": "court",
+   "page": 12
+  },
+  "blessing-serpent-moon": {
+   "book": "court",
+   "page": 9
+  },
+  "oracle-beast-cloak": {
+   "book": "court",
+   "page": 13
+  },
+  "burning-inferno": {
+   "book": "court",
+   "page": 11
+  },
+  "slavemaster": {
+   "book": "court",
+   "page": 9
+  },
+  "blind-rage": {
+   "book": "court",
+   "page": 37
+  },
+  "charge-of-hatred": {
+   "book": "court",
+   "page": 37
+  },
+  "lesser-mark-of-cain": {
+   "book": "court",
+   "page": 38
+  },
+  "coveted-position": {
+   "book": "court",
+   "page": 29
+  },
+  "envious-eyes": {
+   "book": "court",
+   "page": 29
+  },
+  "what-is-yours-is-mine": {
+   "book": "court",
+   "page": 29
+  },
+  "call-of-the-flesh": {
+   "book": "court",
+   "page": 25
+  },
+  "exquisite-pain": {
+   "book": "court",
+   "page": 25
+  },
+  "forbidden-pleasures": {
+   "book": "court",
+   "page": 25
+  },
+  "light-of-samael": {
+   "book": "court",
+   "page": 17
+  },
+  "proud-defiance": {
+   "book": "court",
+   "page": 17
+  },
+  "too-proud-to-fall": {
+   "book": "court",
+   "page": 17
+  },
+  "charm-of-acedia": {
+   "book": "court",
+   "page": 40
+  },
+  "daemonium-meridianum": {
+   "book": "court",
+   "page": 40
+  },
+  "morphean-mind": {
+   "book": "court",
+   "page": 40
+  },
+  "belly-of-the-beast": {
+   "book": "court",
+   "page": 33
+  },
+  "eater-of-the-flesh": {
+   "book": "court",
+   "page": 33
+  },
+  "uncaring-gluttony": {
+   "book": "court",
+   "page": 33
+  },
+  "black-heart": {
+   "book": "court",
+   "page": 9
+  },
+  "body-of-gold": {
+   "book": "court",
+   "page": 21
+  },
+  "greedy-hearts": {
+   "book": "court",
+   "page": 21
+  },
+  "left-hand-path": {
+   "book": "court",
+   "page": 13
+  },
+  "shadow-walker": {
+   "book": "court",
+   "page": 13
+  },
+  "engineer-body-armour": {
+   "book": "new-antioch",
+   "page": 12
+  },
+  "machine-armour": {
+   "book": "new-antioch",
+   "page": 8
+  },
+  "heavy-ballistic-shield": {
+   "book": "new-antioch",
+   "page": 8
+  },
+  "field-shrine": {
+   "book": "rulebook",
+   "page": 40
+  },
+  "binoculars": {
+   "book": "rulebook",
+   "page": 39
+  },
+  "martyrdom-pills": {
+   "book": "rulebook",
+   "page": 40
+  },
+  "medi-kit": {
+   "book": "rulebook",
+   "page": 41
+  },
+  "mountaineer-kit": {
+   "book": "rulebook",
+   "page": 41
+  },
+  "trench-mole": {
+   "book": "new-antioch",
+   "page": 11
+  },
+  "concentrated-attack": {
+   "book": "new-antioch",
+   "page": 6
+  },
+  "fireteam-a": {
+   "book": "new-antioch",
+   "page": 6
+  },
+  "fireteam-b": {
+   "book": "new-antioch",
+   "page": 6
+  },
+  "hold-your-fire": {
+   "book": "new-antioch",
+   "page": 9
+  },
+  "absolute-faith": {
+   "book": "new-antioch",
+   "page": 10
+  },
+  "aim": {
+   "book": "new-antioch",
+   "page": 10
+  },
+  "god-is-with-us": {
+   "book": "new-antioch",
+   "page": 10
+  },
+  "onward-christian-soldiers": {
+   "book": "new-antioch",
+   "page": 10
+  },
+  "assault-drill": {
+   "book": "new-antioch",
+   "page": 11
+  },
+  "shock-charge": {
+   "book": "new-antioch",
+   "page": 11
+  },
+  "battlefield-demolition": {
+   "book": "new-antioch",
+   "page": 12
+  },
+  "set-mine": {
+   "book": "new-antioch",
+   "page": 12
+  },
+  "defuse-mine": {
+   "book": "new-antioch",
+   "page": 12
+  },
+  "fortify": {
+   "book": "new-antioch",
+   "page": 12
+  },
+  "expert-medic": {
+   "book": "new-antioch",
+   "page": 13
+  },
+  "finish-the-fallen": {
+   "book": "new-antioch",
+   "page": 13
+  },
+  "beacon-of-corruption": {
+   "book": "court",
+   "page": 10
+  },
+  "glory-lost": {
+   "book": "court",
+   "page": 15
+  },
+  "goaded-forth": {
+   "book": "court",
+   "page": 14
+  },
+  "relentless": {
+   "book": "court",
+   "page": 15
+  },
+  "totemic": {
+   "book": "court",
+   "page": 15
+  },
+  "aura-of-sin": {
+   "book": "court",
+   "page": 15
+  },
+  "chthonic-vessel": {
+   "book": "court",
+   "page": 7
+  },
+  "annihilator": {
+   "book": "court",
+   "page": 15
+  },
+  "auxilia-sorcerer": {
+   "book": "court",
+   "page": 11
+  },
+  "fear-upgrade": {
+   "book": "court",
+   "page": 12
+  },
+  "infernal-challenge": {
+   "book": "court",
+   "page": 9
+  },
+  "raining-blood": {
+   "book": "court",
+   "page": 9
+  },
+  "alchemist-armour": {
+   "book": "sultanate",
+   "page": 8
+  },
+  "wind-amulet": {
+   "book": "sultanate",
+   "page": 10
+  },
+  "takwin-anqa-bird": {
+   "book": "sultanate",
+   "page": 10
+  },
+  "holy-relic": {
+   "book": "rulebook",
+   "page": 40
+  },
+  "al-inbiq-kit": {
+   "book": "sultanate",
+   "page": 8
+  },
+  "alchemical-fire": {
+   "book": "sultanate",
+   "page": 8
+  },
+  "cleave-upgrade": {
+   "book": "sultanate",
+   "page": 15
+  },
+  "janissary-veteran": {
+   "book": "sultanate",
+   "page": 11
+  },
+  "agile": {
+   "book": "trench-pilgrims",
+   "page": 11
+  },
+  "pin": {
+   "book": "sultanate",
+   "page": 15
+  },
+  "living-battering-ram": {
+   "book": "sultanate",
+   "page": 16
+  },
+  "mastery-of-elements": {
+   "book": "sultanate",
+   "page": 12
+  },
+  "elemental-change": {
+   "book": "sultanate",
+   "page": 12
+  },
+  "temporal-assassin": {
+   "book": "sultanate",
+   "page": 13
+  },
+  "time-slip": {
+   "book": "sultanate",
+   "page": 13
+  },
+  "forward-positions": {
+   "book": "sultanate",
+   "page": 14
+  },
+  "incendiary-ammunition": {
+   "book": "rulebook",
+   "page": 40
+  },
+  "slow": {
+   "book": "mercenaries",
+   "page": 11
+  },
+  "barbed-embrace": {
+   "book": "mercenaries",
+   "page": 13
+  },
+  "disturbing-presence": {
+   "book": "mercenaries",
+   "page": 13
+  },
+  "necrotic-gaze": {
+   "book": "mercenaries",
+   "page": 13
+  },
+  "goetic-portal": {
+   "book": "mercenaries",
+   "page": 13
+  },
+  "devour-the-guilty": {
+   "book": "mercenaries",
+   "page": 14
+  },
+  "purge": {
+   "book": "mercenaries",
+   "page": 14
+  },
+  "hunger-for-sin": {
+   "book": "mercenaries",
+   "page": 14
+  },
+  "whirling-dervish": {
+   "book": "sultanate",
+   "page": 17
+  },
+  "assassin-acolyte": {
+   "book": "sultanate",
+   "page": 17
+  },
+  "hallucinogen-disguise": {
+   "book": "sultanate",
+   "page": 17
+  },
+  "mirage-of-time": {
+   "book": "sultanate",
+   "page": 17
+  },
+  "secret-paths": {
+   "book": "sultanate",
+   "page": 17
+  },
+  "thunderbolt-of-alamut": {
+   "book": "sultanate",
+   "page": 17
+  },
+  "hashashin-leaf": {
+   "book": "sultanate",
+   "page": 18
+  },
+  "formula-additional-arm": {
+   "book": "sultanate",
+   "page": 25
+  },
+  "formula-elemental-resistance": {
+   "book": "sultanate",
+   "page": 25
+  },
+  "formula-enslaved-mind": {
+   "book": "sultanate",
+   "page": 25
+  },
+  "formula-gargantuan-size": {
+   "book": "sultanate",
+   "page": 25
+  },
+  "formula-hawk-eyes": {
+   "book": "sultanate",
+   "page": 25
+  },
+  "formula-human-hands": {
+   "book": "sultanate",
+   "page": 25
+  },
+  "formula-hypnotic-eyes": {
+   "book": "sultanate",
+   "page": 25
+  },
+  "formula-inhuman-strength": {
+   "book": "sultanate",
+   "page": 25
+  },
+  "formula-massive-size": {
+   "book": "sultanate",
+   "page": 25
+  },
+  "formula-regenerative-tissue": {
+   "book": "sultanate",
+   "page": 25
+  },
+  "formula-seal-of-solomon": {
+   "book": "sultanate",
+   "page": 25
+  },
+  "formula-startling-speed": {
+   "book": "sultanate",
+   "page": 25
+  },
+  "formula-terrifying-appearance": {
+   "book": "sultanate",
+   "page": 25
+  },
+  "formula-two-heads": {
+   "book": "sultanate",
+   "page": 25
+  },
+  "formula-wings": {
+   "book": "sultanate",
+   "page": 25
+  },
+  "secret-medicine": {
+   "book": "sultanate",
+   "page": 22
+  },
+  "secret-cartography": {
+   "book": "sultanate",
+   "page": 22
+  },
+  "secret-takwin": {
+   "book": "sultanate",
+   "page": 23
+  },
+  "secret-chemistry": {
+   "book": "sultanate",
+   "page": 23
+  },
+  "secret-philosophy": {
+   "book": "sultanate",
+   "page": 23
+  },
+  "elixir-of-al-khidr": {
+   "book": "sultanate",
+   "page": 26
+  },
+  "fire-shield": {
+   "book": "sultanate",
+   "page": 26
+  },
+  "anqa-guard": {
+   "book": "sultanate",
+   "page": 20
+  },
+  "banner-of-desert-wind": {
+   "book": "sultanate",
+   "page": 20
+  },
+  "explosive-charges": {
+   "book": "sultanate",
+   "page": 20
+  },
+  "iron-wall-kalkan": {
+   "book": "sultanate",
+   "page": 20
+  },
+  "knighthood": {
+   "book": "rulebook",
+   "page": 71
+  },
+  "battlefield-title": {
+   "book": "rulebook",
+   "page": 68
+  },
+  "sniper-scope": {
+   "book": "rulebook",
+   "page": 73
+  },
+  "field-hospital": {
+   "book": "rulebook",
+   "page": 70
+  },
+  "trench-companion": {
+   "book": "rulebook",
+   "page": 74
+  },
+  "book-of-battle-prayers": {
+   "book": "rulebook",
+   "page": 69
+  },
+  "ducal-winged-armour": {
+   "book": "rulebook",
+   "page": 70
+  },
+  "great-banner-of-new-antioch": {
+   "book": "rulebook",
+   "page": 70
+  },
+  "resurrection-engine": {
+   "book": "rulebook",
+   "page": 73
+  },
+  "salvage-golem": {
+   "book": "rulebook",
+   "page": 73
+  },
+  "smokescreen": {
+   "book": "rulebook",
+   "page": 73
+  },
+  "damascus-armour": {
+   "book": "rulebook",
+   "page": 69
+  },
+  "regimental-kasik": {
+   "book": "rulebook",
+   "page": 72
+  },
+  "bestial-skin-cloak": {
+   "book": "rulebook",
+   "page": 68
+  },
+  "cruel-helmet": {
+   "book": "rulebook",
+   "page": 69
+  },
+  "koraktor": {
+   "book": "rulebook",
+   "page": 71
+  },
+  "lordship-of-this-world": {
+   "book": "rulebook",
+   "page": 72
+  },
+  "piece-of-silver": {
+   "book": "rulebook",
+   "page": 72
+  },
+  "altar-of-torment": {
+   "book": "rulebook",
+   "page": 67
+  },
+  "restraining-muzzle-glory": {
+   "book": "rulebook",
+   "page": 73
+  },
+  "supreme-pontiffs-crucifix": {
+   "book": "new-antioch",
+   "page": 16
+  },
+  "swiss-guard": {
+   "book": "new-antioch",
+   "page": 16
+  },
+  "lector": {
+   "book": "new-antioch",
+   "page": 16
+  },
+  "arise-and-be-healed": {
+   "book": "new-antioch",
+   "page": 14
+  },
+  "loose-formation": {
+   "book": "new-antioch",
+   "page": 17
+  },
+  "eire-cleric-drop": {
+   "book": "new-antioch",
+   "page": 17
+  },
+  "away-serpents": {
+   "book": "new-antioch",
+   "page": 17
+  },
+  "hit-and-run": {
+   "book": "new-antioch",
+   "page": 17
+  },
+  "berserker": {
+   "book": "new-antioch",
+   "page": 17
+  },
+  "carnyx": {
+   "book": "new-antioch",
+   "page": 17
+  },
+  "fianna": {
+   "book": "new-antioch",
+   "page": 17
+  },
+  "armour-piercing-bullets": {
+   "book": "rulebook",
+   "page": 39
+  },
+  "dum-dum-bullets": {
+   "book": "rulebook",
+   "page": 40
+  },
+  "bagpipes": {
+   "book": "new-antioch",
+   "page": 18
+  },
+  "brave": {
+   "book": "new-antioch",
+   "page": 18
+  },
+  "rampant-charge": {
+   "book": "new-antioch",
+   "page": 18
+  },
+  "celtic-machine-armour": {
+   "book": "new-antioch",
+   "page": 18
+  },
+  "highland-strength": {
+   "book": "new-antioch",
+   "page": 18
+  },
+  "reiver-legacy": {
+   "book": "new-antioch",
+   "page": 18
+  },
+  "melee-focused": {
+   "book": "new-antioch",
+   "page": 18
+  },
+  "rapid-assault": {
+   "book": "prussia",
+   "page": 19
+  },
+  "stosstruppen-infiltrator": {
+   "book": "prussia",
+   "page": 27
+  },
+  "fireteam-c": {
+   "book": "prussia",
+   "page": 11
+  },
+  "sworn-brethren": {
+   "book": "mercenaries",
+   "page": 12
+  },
+  "enslaved-partner": {
+   "book": "sultanate",
+   "page": 25
+  },
+  "light-melee": {
+   "book": "prussia",
+   "page": 27
+  },
+  "prussian-engineer": {
+   "book": "prussia",
+   "page": 29
+  },
+  "holy-smoke": {
+   "book": "prussia",
+   "page": 15
+  },
+  "masters-of-the-grenade": {
+   "book": "prussia",
+   "page": 11
+  },
+  "blessed-psalm": {
+   "book": "new-antioch",
+   "page": 14
+  },
+  "flanking": {
+   "book": "new-antioch",
+   "page": 14
+  },
+  "chewa": {
+   "book": "new-antioch",
+   "page": 14
+  },
+  "anfarro": {
+   "book": "new-antioch",
+   "page": 15
+  },
+  "holy-water-of-lalibela": {
+   "book": "new-antioch",
+   "page": 15
+  },
+  "tabot": {
+   "book": "new-antioch",
+   "page": 15
+  },
+  "short-range-marksmanship": {
+   "book": "new-antioch",
+   "page": 14
+  },
+  "wounded-pride": {
+   "book": "court",
+   "page": 17
+  },
+  "fools-reward": {
+   "book": "court",
+   "page": 21
+  },
+  "meat-shield": {
+   "book": "court",
+   "page": 29
+  },
+  "undo-creation": {
+   "book": "court",
+   "page": 37
+  },
+  "dispassionate-gaze": {
+   "book": "court",
+   "page": 40
+  },
+  "entropys-arrow": {
+   "book": "court",
+   "page": 40
+  },
+  "troop-flag-pride": {
+   "book": "rulebook",
+   "page": 41
+  },
+  "cloak-of-the-morningstar": {
+   "book": "court",
+   "page": 19
+  },
+  "glorious-light": {
+   "book": "court",
+   "page": 19
+  },
+  "petals-of-blood-roses": {
+   "book": "court",
+   "page": 19
+  },
+  "laurels-of-the-supreme": {
+   "book": "court",
+   "page": 19
+  },
+  "queens-bones": {
+   "book": "court",
+   "page": 23
+  },
+  "stolen-sentimentality": {
+   "book": "court",
+   "page": 23
+  },
+  "esaus-bargain": {
+   "book": "court",
+   "page": 23
+  },
+  "horn-of-luxuria": {
+   "book": "court",
+   "page": 27
+  },
+  "spoils-of-lust": {
+   "book": "court",
+   "page": 27
+  },
+  "astragaloi": {
+   "book": "court",
+   "page": 27
+  },
+  "altar-of-torment-lust": {
+   "book": "rulebook",
+   "page": 67
+  },
+  "pyrite-mirror-pavise": {
+   "book": "court",
+   "page": 31
+  },
+  "brand-of-moloch": {
+   "book": "court",
+   "page": 31
+  },
+  "usurpers-saw-wire": {
+   "book": "court",
+   "page": 31
+  },
+  "craven-vassalage-leviathan": {
+   "book": "court",
+   "page": 31
+  },
+  "craven-vassalage-moloch": {
+   "book": "court",
+   "page": 31
+  },
+  "jawed-bascinet": {
+   "book": "court",
+   "page": 35
+  },
+  "ostentatious-ornamentation": {
+   "book": "court",
+   "page": 35
+  },
+  "tawdry-finery": {
+   "book": "court",
+   "page": 35
+  },
+  "lanx-ciborum-exquisitorum": {
+   "book": "court",
+   "page": 35
+  },
+  "apollyons-ember": {
+   "book": "court",
+   "page": 38
+  },
+  "locust-gait": {
+   "book": "court",
+   "page": 38
+  },
+  "hellfire-spit": {
+   "book": "court",
+   "page": 36
+  },
+  "flower-of-lytos": {
+   "book": "court",
+   "page": 42
+  },
+  "shroud-of-balak": {
+   "book": "court",
+   "page": 42
+  },
+  "iscariots-rope": {
+   "book": "court",
+   "page": 42
+  },
+  "non-pavebo": {
+   "book": "court",
+   "page": 17
+  },
+  "burning-shame": {
+   "book": "court",
+   "page": 17
+  },
+  "proud-standard": {
+   "book": "court",
+   "page": 17
+  },
+  "avaritian-audit": {
+   "book": "court",
+   "page": 21
+  },
+  "mammonite-trade-network": {
+   "book": "court",
+   "page": 21
+  },
+  "prince-of-greed": {
+   "book": "court",
+   "page": 21
+  },
+  "vetiti-voluptas": {
+   "book": "court",
+   "page": 25
+  },
+  "potestas-negata": {
+   "book": "court",
+   "page": 29
+  },
+  "omnia-devoranda": {
+   "book": "court",
+   "page": 33
+  },
+  "conspicuous-consumption": {
+   "book": "court",
+   "page": 33
+  },
+  "overindulgence": {
+   "book": "court",
+   "page": 33
+  },
+  "starving-masses": {
+   "book": "court",
+   "page": 33
+  },
+  "exterminans-omnium": {
+   "book": "court",
+   "page": 37
+  },
+  "taedium-operandi": {
+   "book": "court",
+   "page": 40
+  },
+  "superior": {
+   "book": "court",
+   "page": 16
+  },
+  "prideful": {
+   "book": "court",
+   "page": 17
+  },
+  "greedy": {
+   "book": "court",
+   "page": 20
+  },
+  "lustful": {
+   "book": "court",
+   "page": 25
+  },
+  "mutual-satisfaction": {
+   "book": "court",
+   "page": 24
+  },
+  "envious": {
+   "book": "court",
+   "page": 28
+  },
+  "gluttonous": {
+   "book": "court",
+   "page": 32
+  },
+  "wrathful": {
+   "book": "court",
+   "page": 36
+  },
+  "slothful": {
+   "book": "court",
+   "page": 39
+  },
+  "witch-knight": {
+   "book": "court",
+   "page": 39
+  },
+  "petty-noble": {
+   "book": "court",
+   "page": 28
+  },
+  "starving-elite": {
+   "book": "court",
+   "page": 33
+  },
+  "sin-eater-glutton": {
+   "book": "court",
+   "page": 33
+  },
+  "warlock-of-greed": {
+   "book": "court",
+   "page": 21
+  },
+  "oppressive-brilliance": {
+   "book": "court",
+   "page": 17
+  },
+  "amass-wealth": {
+   "book": "court",
+   "page": 20
+  },
+  "penetrating-gaze": {
+   "book": "court",
+   "page": 25
+  },
+  "maw-of-comparison": {
+   "book": "court",
+   "page": 29
+  },
+  "leeching-presence": {
+   "book": "court",
+   "page": 32
+  },
+  "seething-heat": {
+   "book": "court",
+   "page": 36
+  },
+  "soporific-smog": {
+   "book": "court",
+   "page": 39
+  },
+  "prize-specimens": {
+   "book": "mercenaries",
+   "page": 9
+  },
+  "battlefield-vivisection": {
+   "book": "mercenaries",
+   "page": 9
+  },
+  "temporal-fugue": {
+   "book": "mercenaries",
+   "page": 10
+  },
+  "eye-of-god": {
+   "book": "mercenaries",
+   "page": 10
+  },
+  "voice-of-god": {
+   "book": "mercenaries",
+   "page": 10
+  },
+  "royal-lion-fear": {
+   "book": "sultanate",
+   "page": 15
+  },
+  "rapid-redeployment": {
+   "book": "sultanate",
+   "page": 19
+  },
+  "counter-charge": {
+   "book": "sultanate",
+   "page": 17
+  },
+  "marksmanship-iron-wall": {
+   "book": "sultanate",
+   "page": 19
+  },
+  "siege-jezzail-teams": {
+   "book": "sultanate",
+   "page": 19
+  },
+  "sappers-corps": {
+   "book": "sultanate",
+   "page": 19
+  },
+  "insectile-stingers": {
+   "book": "court",
+   "page": 14
+  },
+  "insectile-stingers-fire": {
+   "book": "court",
+   "page": 14
+  },
+  "iron-capirote": {
+   "book": "trench-pilgrims",
+   "page": 7
+  },
+  "holy-icon-shield": {
+   "book": "rulebook",
+   "page": 39
+  },
+  "blessed-icon": {
+   "book": "rulebook",
+   "page": 39
+  },
+  "communicant-cross": {
+   "book": "trench-pilgrims",
+   "page": 9
+  },
+  "martyrdom-device": {
+   "book": "trench-pilgrims",
+   "page": 12
+  },
+  "minenhelm": {
+   "book": "trench-pilgrims",
+   "page": 12
+  },
+  "laying-on-of-hands": {
+   "book": "trench-pilgrims",
+   "page": 8
+  },
+  "loudspeakers": {
+   "book": "trench-pilgrims",
+   "page": 8
+  },
+  "memento-mori": {
+   "book": "trench-pilgrims",
+   "page": 8
+  },
+  "bodyguard": {
+   "book": "trench-pilgrims",
+   "page": 9
+  },
+  "enforced-orthodoxy": {
+   "book": "trench-pilgrims",
+   "page": 10
+  },
+  "path-of-righteousness": {
+   "book": "trench-pilgrims",
+   "page": 10
+  },
+  "whip-of-god": {
+   "book": "trench-pilgrims",
+   "page": 10
+  },
+  "resurrection": {
+   "book": "trench-pilgrims",
+   "page": 11
+  },
+  "blessed-stigmata": {
+   "book": "trench-pilgrims",
+   "page": 11
+  },
+  "awaited": {
+   "book": "trench-pilgrims",
+   "page": 12
+  },
+  "mad-dash": {
+   "book": "trench-pilgrims",
+   "page": 12
+  },
+  "broken-on-the-wheel": {
+   "book": "trench-pilgrims",
+   "page": 13
+  },
+  "on-the-wheel": {
+   "book": "trench-pilgrims",
+   "page": 13
+  },
+  "feeble-flailing": {
+   "book": "trench-pilgrims",
+   "page": 12
+  },
+  "zealot-strength-castigator": {
+   "book": "trench-pilgrims",
+   "page": 10
+  },
+  "zealot-strength": {
+   "book": "trench-pilgrims",
+   "page": 11
+  },
+  "martyr-penitent": {
+   "book": "trench-pilgrims",
+   "page": 11
+  },
+  "hyssop-weave": {
+   "book": "trench-pilgrims",
+   "page": 14
+  },
+  "sacrificial-lamb": {
+   "book": "trench-pilgrims",
+   "page": 14
+  },
+  "blood-of-the-lamb-nun": {
+   "book": "trench-pilgrims",
+   "page": 14
+  },
+  "day-of-his-wrath": {
+   "book": "trench-pilgrims",
+   "page": 14
+  },
+  "heaven-awaits": {
+   "book": "trench-pilgrims",
+   "page": 14
+  },
+  "dignified-conduct": {
+   "book": "mercenaries",
+   "page": 6
+  },
+  "divine-judgement": {
+   "book": "mercenaries",
+   "page": 6
+  },
+  "elitist": {
+   "book": "mercenaries",
+   "page": 6
+  },
+  "found-guilty": {
+   "book": "mercenaries",
+   "page": 6
+  },
+  "ammunition-sacrament": {
+   "book": "mercenaries",
+   "page": 7
+  },
+  "faithful-followers": {
+   "book": "mercenaries",
+   "page": 7
+  },
+  "gas-filters": {
+   "book": "trench-pilgrims",
+   "page": 16
+  },
+  "grand-anchorite": {
+   "book": "trench-pilgrims",
+   "page": 17
+  },
+  "hallowed-anchorite": {
+   "book": "trench-pilgrims",
+   "page": 17
+  },
+  "holy-diesel-engine": {
+   "book": "trench-pilgrims",
+   "page": 17
+  },
+  "piston-legs": {
+   "book": "trench-pilgrims",
+   "page": 17
+  },
+  "sacred-geometry": {
+   "book": "trench-pilgrims",
+   "page": 17
+  },
+  "wrathful-cherub-face": {
+   "book": "trench-pilgrims",
+   "page": 17
+  },
+  "anchorite-armoury": {
+   "book": "trench-pilgrims",
+   "page": 15
+  },
+  "mortal-sin": {
+   "book": "trench-pilgrims",
+   "page": 15
+  },
+  "treasure-in-heaven": {
+   "book": "trench-pilgrims",
+   "page": 15
+  },
+  "holy-icon-armour": {
+   "book": "sacred-affliction",
+   "page": 17
+  },
+  "ragged-vestments": {
+   "book": "sacred-affliction",
+   "page": 18
+  },
+  "bells-of-warding": {
+   "book": "sacred-affliction",
+   "page": 15
+  },
+  "blessed-millstone": {
+   "book": "sacred-affliction",
+   "page": 16
+  },
+  "penitents-phylactery": {
+   "book": "sacred-affliction",
+   "page": 17
+  },
+  "wrath-of-god": {
+   "book": "sacred-affliction",
+   "page": 11
+  },
+  "punishing-millstones": {
+   "book": "sacred-affliction",
+   "page": 11
+  },
+  "gift-of-the-sacrament": {
+   "book": "sacred-affliction",
+   "page": 21
+  },
+  "knightly-code": {
+   "book": "sacred-affliction",
+   "page": 41
+  },
+  "flagellant-flock": {
+   "book": "sacred-affliction",
+   "page": 44
+  },
+  "shepherds-and-lambs": {
+   "book": "sacred-affliction",
+   "page": 44
+  },
+  "hellbound-soul-contract": {
+   "book": "rulebook",
+   "page": 40
+  },
+  "infernal-brand": {
+   "book": "rulebook",
+   "page": 40
+  },
+  "puppet-master": {
+   "book": "heretic-legions",
+   "page": 8
+  },
+  "hide": {
+   "book": "heretic-legions",
+   "page": 9
+  },
+  "stealth-generator": {
+   "book": "heretic-legions",
+   "page": 9
+  },
+  "unholy-hymns": {
+   "book": "heretic-legions",
+   "page": 9
+  },
+  "legionnaire-ranged": {
+   "book": "heretic-legions",
+   "page": 10
+  },
+  "legionnaire-melee": {
+   "book": "heretic-legions",
+   "page": 10
+  },
+  "chattel": {
+   "book": "heretic-legions",
+   "page": 11
+  },
+  "dark-blessing": {
+   "book": "heretic-legions",
+   "page": 11
+  },
+  "abiotic-life": {
+   "book": "heretic-legions",
+   "page": 12
+  },
+  "levitate": {
+   "book": "heretic-legions",
+   "page": 12
+  },
+  "artillery-witch-battery": {
+   "book": "heretic-legions",
+   "page": 12
+  },
+  "loping-dash": {
+   "book": "heretic-legions",
+   "page": 13
+  },
+  "sarcophagus-mine": {
+   "book": "heretic-legions",
+   "page": 14
+  },
+  "tank-palanquin": {
+   "book": "heretic-legions",
+   "page": 14
+  },
+  "barbed-wire-banshee-aura": {
+   "book": "heretic-legions",
+   "page": 14
+  },
+  "semi-corporeal": {
+   "book": "heretic-legions",
+   "page": 14
+  },
+  "slow-and-creeping": {
+   "book": "heretic-legions",
+   "page": 14
+  },
+  "undead-horror": {
+   "book": "heretic-legions",
+   "page": 14
+  },
+  "lost-souls-anointed": {
+   "book": "heretic-legions",
+   "page": 14
+  },
+  "golden-calf-altar": {
+   "book": "heretic-legions",
+   "page": 16
+  },
+  "standard-of-mammon": {
+   "book": "heretic-legions",
+   "page": 16
+  },
+  "tarnished-armour": {
+   "book": "heretic-legions",
+   "page": 16
+  },
+  "price-of-greed": {
+   "book": "heretic-legions",
+   "page": 15
+  },
+  "gas-bombs-witch": {
+   "book": "heretic-legions",
+   "page": 15
+  },
+  "shark-tooth-talisman": {
+   "book": "naval-raiders",
+   "page": 17
+  },
+  "fast-as-lightning": {
+   "book": "naval-raiders",
+   "page": 11
+  },
+  "unseen-advance": {
+   "book": "naval-raiders",
+   "page": 11
+  },
+  "mist-shrouded": {
+   "book": "naval-raiders",
+   "page": 23
+  },
+  "fade": {
+   "book": "naval-raiders",
+   "page": 23
+  },
+  "abyssal-armour": {
+   "book": "naval-raiders",
+   "page": 22
+  },
+  "leviathan-bell": {
+   "book": "naval-raiders",
+   "page": 25
+  },
+  "infernal-mine": {
+   "book": "naval-raiders",
+   "page": 34
+  },
+  "naval-legionnaire-ranged": {
+   "book": "naval-raiders",
+   "page": 27
+  },
+  "naval-legionnaire-melee": {
+   "book": "naval-raiders",
+   "page": 27
+  },
+  "leviathal-chorus": {
+   "book": "naval-raiders",
+   "page": 36
+  },
+  "wretched-chorus": {
+   "book": "naval-raiders",
+   "page": 36
+  },
+  "mounting-madness": {
+   "book": "naval-raiders",
+   "page": 36
+  },
+  "feeding-frenzy": {
+   "book": "naval-raiders",
+   "page": 38
+  },
+  "chosen-sons": {
+   "book": "naval-raiders",
+   "page": 38
+  },
+  "shoal-chosen": {
+   "book": "naval-raiders",
+   "page": 38
+  },
+  "shoal-strong-captain": {
+   "book": "naval-raiders",
+   "page": 38
+  },
+  "black-grail-shield": {
+   "book": "black-grail",
+   "page": 8
+  },
+  "compound-eyes-helmet": {
+   "book": "black-grail",
+   "page": 8
+  },
+  "grail-devotee": {
+   "book": "black-grail",
+   "page": 8
+  },
+  "grail-devotee-glory": {
+   "book": "black-grail",
+   "page": 8
+  },
+  "undead-fortitude": {
+   "book": "black-grail",
+   "page": 15
+  },
+  "terrifying": {
+   "book": "black-grail",
+   "page": 6
+  },
+  "beelzebubs-touch": {
+   "book": "black-grail",
+   "page": 10
+  },
+  "bodyguard-grail": {
+   "book": "black-grail",
+   "page": 12
+  },
+  "parasite-host": {
+   "book": "black-grail",
+   "page": 12
+  },
+  "overwhelming-horde": {
+   "book": "black-grail",
+   "page": 13
+  },
+  "infected-proboscis": {
+   "book": "black-grail",
+   "page": 14
+  },
+  "disease-carrier": {
+   "book": "black-grail",
+   "page": 15
+  },
+  "frightening-speed": {
+   "book": "black-grail",
+   "page": 15
+  },
+  "corpulent": {
+   "book": "black-grail",
+   "page": 16
+  },
+  "amalgam-rules": {
+   "book": "black-grail",
+   "page": 16
+  },
+  "knight-companion-ranged": {
+   "book": "black-grail",
+   "page": 11
+  },
+  "knight-companion-melee": {
+   "book": "black-grail",
+   "page": 11
+  },
+  "knight-rotten-cross": {
+   "book": "black-grail",
+   "page": 11
+  },
+  "plague-almoner": {
+   "book": "black-grail",
+   "page": 11
+  },
+  "maddening-buzzing": {
+   "book": "black-grail",
+   "page": 14
+  },
+  "infested-carcasses": {
+   "book": "black-grail",
+   "page": 15
+  },
+  "bombardment-horde": {
+   "book": "black-grail",
+   "page": 16
+  },
+  "bolgias-gut": {
+   "book": "black-grail",
+   "page": 13
+  },
+  "hellfly-host": {
+   "book": "black-grail",
+   "page": 13
+  },
+  "leech-grip": {
+   "book": "black-grail",
+   "page": 13
+  },
+  "tapeworm-throng": {
+   "book": "black-grail",
+   "page": 13
+  },
+  "executor-companion-ranged": {
+   "book": "black-grail",
+   "page": 11
+  },
+  "broken-crown": {
+   "book": "black-grail",
+   "page": 18
+  },
+  "urn-of-bitter-ashes": {
+   "book": "black-grail",
+   "page": 18
+  },
+  "hegemons-will": {
+   "book": "black-grail",
+   "page": 17
+  },
+  "blood-markers": {
+   "book": "rulebook",
+   "page": 14
+  },
+  "blessing-markers": {
+   "book": "rulebook",
+   "page": 14
+  },
+  "infection-markers": {
+   "book": "black-grail",
+   "page": 6
+  },
+  "sin-markers": {
+   "book": "court",
+   "page": 6
+  },
+  "diving-charge": {
+   "book": "rulebook",
+   "page": 22
+  },
+  "tough-keyword": {
+   "book": "rulebook",
+   "page": 27
+  },
+  "dug-in": {
+   "book": "rulebook",
+   "page": 41
+  },
+  "bagpipes-aura": {
+   "book": "new-antioch",
+   "page": 18
+  }
+ },
+ "models": {
+  "yuzbasi": {
+   "book": "sultanate",
+   "page": 11
+  },
+  "jabirean-alchemist": {
+   "book": "sultanate",
+   "page": 12
+  },
+  "janissary": {
+   "book": "sultanate",
+   "page": 15
+  },
+  "lion-of-jabir": {
+   "book": "sultanate",
+   "page": 15
+  },
+  "brazen-bull": {
+   "book": "sultanate",
+   "page": 16
+  },
+  "sultanate-sapper": {
+   "book": "sultanate",
+   "page": 14
+  },
+  "azeb-skirmisher": {
+   "book": "sultanate",
+   "page": 14
+  },
+  "azeb-flamer": {
+   "book": "sultanate",
+   "page": 14
+  },
+  "praetor": {
+   "book": "court",
+   "page": 10
+  },
+  "sorcerer": {
+   "book": "court",
+   "page": 11
+  },
+  "hunter-left-hand-path": {
+   "book": "court",
+   "page": 13
+  },
+  "hell-knight": {
+   "book": "court",
+   "page": 12
+  },
+  "wretched": {
+   "book": "court",
+   "page": 14
+  },
+  "wretched-arquebus": {
+   "book": "court",
+   "page": 14
+  },
+  "pit-locust": {
+   "book": "court",
+   "page": 14
+  },
+  "yoke-fiend": {
+   "book": "court",
+   "page": 15
+  },
+  "yoke-fiend-muzzled": {
+   "book": "court",
+   "page": 15
+  },
+  "desecrated-saint": {
+   "book": "court",
+   "page": 15
+  },
+  "lieutenant": {
+   "book": "new-antioch",
+   "page": 9
+  },
+  "sniper-priest": {
+   "book": "new-antioch",
+   "page": 10
+  },
+  "trench-cleric": {
+   "book": "new-antioch",
+   "page": 10
+  },
+  "feldkaplan": {
+   "book": "prussia",
+   "page": 23
+  },
+  "yeoman": {
+   "book": "new-antioch",
+   "page": 11
+  },
+  "shock-trooper": {
+   "book": "new-antioch",
+   "page": 11
+  },
+  "combat-engineer": {
+   "book": "new-antioch",
+   "page": 12
+  },
+  "mech-infantry": {
+   "book": "new-antioch",
+   "page": 13
+  },
+  "combat-medic": {
+   "book": "new-antioch",
+   "page": 13
+  },
+  "sultanate-assassin": {
+   "book": "sultanate",
+   "page": 13
+  },
+  "goetic-warlock": {
+   "book": "mercenaries",
+   "page": 13
+  },
+  "scripture-guardian": {
+   "book": "mercenaries",
+   "page": 11
+  },
+  "scripture-guardian-sultanate": {
+   "book": "mercenaries",
+   "page": 11
+  },
+  "scripture-guardian-antioch": {
+   "book": "mercenaries",
+   "page": 11
+  },
+  "sin-eater": {
+   "book": "mercenaries",
+   "page": 14
+  },
+  "master-assassin": {
+   "book": "sultanate",
+   "page": 17
+  },
+  "dervish": {
+   "book": "sultanate",
+   "page": 17
+  },
+  "azeb-kavass-skirmisher": {
+   "book": "sultanate",
+   "page": 22
+  },
+  "azeb-kavass-flamer": {
+   "book": "sultanate",
+   "page": 22
+  },
+  "janissary-faris": {
+   "book": "sultanate",
+   "page": 19
+  },
+  "takwin-homunculus": {
+   "book": "sultanate",
+   "page": 24
+  },
+  "silahdar": {
+   "book": "sultanate",
+   "page": 19
+  },
+  "janissary-officer": {
+   "book": "sultanate",
+   "page": 19
+  },
+  "sipahi-automaton": {
+   "book": "sultanate",
+   "page": 19
+  },
+  "sipahi-automaton-polearm": {
+   "book": "sultanate",
+   "page": 19
+  },
+  "sipahi-automaton-pistol": {
+   "book": "sultanate",
+   "page": 19
+  },
+  "holy-warrior": {
+   "book": "new-antioch",
+   "page": 14
+  },
+  "communicant-anti-tank-hunter": {
+   "book": "mercenaries",
+   "page": 8
+  },
+  "combat-biologist-antioch": {
+   "book": "mercenaries",
+   "page": 9
+  },
+  "combat-biologist-sultanate": {
+   "book": "mercenaries",
+   "page": 9
+  },
+  "observer": {
+   "book": "mercenaries",
+   "page": 10
+  },
+  "war-prophet": {
+   "book": "trench-pilgrims",
+   "page": 8
+  },
+  "communicant": {
+   "book": "trench-pilgrims",
+   "page": 9
+  },
+  "castigator": {
+   "book": "trench-pilgrims",
+   "page": 10
+  },
+  "trench-pilgrim": {
+   "book": "trench-pilgrims",
+   "page": 11
+  },
+  "stigmatic-nun": {
+   "book": "trench-pilgrims",
+   "page": 11
+  },
+  "ecclesiastic-prisoner": {
+   "book": "trench-pilgrims",
+   "page": 12
+  },
+  "anchorite-shrine": {
+   "book": "trench-pilgrims",
+   "page": 13
+  },
+  "communicant-anti-tank-hunter-pilgrims": {
+   "book": "mercenaries",
+   "page": 8
+  },
+  "observer-pilgrims": {
+   "book": "mercenaries",
+   "page": 10
+  },
+  "scripture-guardian-pilgrims": {
+   "book": "mercenaries",
+   "page": 11
+  },
+  "witchburner-antioch": {
+   "book": "mercenaries",
+   "page": 6
+  },
+  "ammo-monk-antioch": {
+   "book": "mercenaries",
+   "page": 7
+  },
+  "witchburner-pilgrims": {
+   "book": "mercenaries",
+   "page": 6
+  },
+  "ammo-monk-pilgrims": {
+   "book": "mercenaries",
+   "page": 7
+  },
+  "sister-of-saint-cosmas-pilgrims": {
+   "book": "mercenaries",
+   "page": 5
+  },
+  "mamluk-faris-antioch": {
+   "book": "mercenaries",
+   "page": 12
+  },
+  "mamluk-faris-antioch-polearm": {
+   "book": "mercenaries",
+   "page": 12
+  },
+  "mamluk-faris-antioch-pistol": {
+   "book": "mercenaries",
+   "page": 12
+  },
+  "mamluk-faris-sultanate": {
+   "book": "mercenaries",
+   "page": 12
+  },
+  "mamluk-faris-sultanate-polearm": {
+   "book": "mercenaries",
+   "page": 12
+  },
+  "mamluk-faris-sultanate-pistol": {
+   "book": "mercenaries",
+   "page": 12
+  },
+  "lazarist-prophet": {
+   "book": "sacred-affliction",
+   "page": 21
+  },
+  "lazarist-communicant": {
+   "book": "sacred-affliction",
+   "page": 24
+  },
+  "lazarist-castigator": {
+   "book": "sacred-affliction",
+   "page": 27
+  },
+  "leper-pilgrim": {
+   "book": "sacred-affliction",
+   "page": 30
+  },
+  "procession-stigmatic-nun": {
+   "book": "sacred-affliction",
+   "page": 32
+  },
+  "procession-ecclesiastic-prisoner": {
+   "book": "sacred-affliction",
+   "page": 34
+  },
+  "procession-anchorite-shrine": {
+   "book": "sacred-affliction",
+   "page": 37
+  },
+  "communicant-anti-tank-hunter-procession": {
+   "book": "mercenaries",
+   "page": 8
+  },
+  "observer-procession": {
+   "book": "mercenaries",
+   "page": 10
+  },
+  "scripture-guardian-procession": {
+   "book": "mercenaries",
+   "page": 11
+  },
+  "witchburner-procession": {
+   "book": "mercenaries",
+   "page": 6
+  },
+  "ammo-monk-procession": {
+   "book": "mercenaries",
+   "page": 7
+  },
+  "sister-of-saint-cosmas-procession": {
+   "book": "mercenaries",
+   "page": 5
+  },
+  "leper-knight": {
+   "book": "sacred-affliction",
+   "page": 41
+  },
+  "heretic-priest": {
+   "book": "heretic-legions",
+   "page": 8
+  },
+  "death-commando": {
+   "book": "heretic-legions",
+   "page": 9
+  },
+  "chorister": {
+   "book": "heretic-legions",
+   "page": 9
+  },
+  "heretic-trooper": {
+   "book": "heretic-legions",
+   "page": 10
+  },
+  "legion-wretched": {
+   "book": "heretic-legions",
+   "page": 11
+  },
+  "anointed-heavy-infantry": {
+   "book": "heretic-legions",
+   "page": 11
+  },
+  "artillery-witch": {
+   "book": "heretic-legions",
+   "page": 12
+  },
+  "war-wolf": {
+   "book": "heretic-legions",
+   "page": 13
+  },
+  "goetic-warlock-legions": {
+   "book": "mercenaries",
+   "page": 13
+  },
+  "sin-eater-legions": {
+   "book": "mercenaries",
+   "page": 14
+  },
+  "barbed-wire-banshee": {
+   "book": "heretic-legions",
+   "page": 14
+  },
+  "heretic-captain": {
+   "book": "naval-raiders",
+   "page": 20
+  },
+  "abyssal-commando": {
+   "book": "naval-raiders",
+   "page": 22
+  },
+  "drowned-chorister": {
+   "book": "naval-raiders",
+   "page": 25
+  },
+  "heretic-raider": {
+   "book": "naval-raiders",
+   "page": 27
+  },
+  "naval-wretched": {
+   "book": "naval-raiders",
+   "page": 29
+  },
+  "anointed-heretic-raider": {
+   "book": "naval-raiders",
+   "page": 31
+  },
+  "sea-hag": {
+   "book": "naval-raiders",
+   "page": 33
+  },
+  "goetic-warlock-naval": {
+   "book": "mercenaries",
+   "page": 13
+  },
+  "sin-eater-naval": {
+   "book": "mercenaries",
+   "page": 14
+  },
+  "lord-of-tumours": {
+   "book": "black-grail",
+   "page": 10
+  },
+  "plague-knight": {
+   "book": "black-grail",
+   "page": 11
+  },
+  "corpse-guard": {
+   "book": "black-grail",
+   "page": 12
+  },
+  "grail-thrall": {
+   "book": "black-grail",
+   "page": 13
+  },
+  "herald-of-beelzebub": {
+   "book": "black-grail",
+   "page": 14
+  },
+  "grail-hound": {
+   "book": "black-grail",
+   "page": 15
+  },
+  "amalgam": {
+   "book": "black-grail",
+   "page": 16
+  },
+  "sin-eater-grail": {
+   "book": "mercenaries",
+   "page": 14
+  },
+  "bereaved": {
+   "book": "black-grail",
+   "page": 17
+  },
+  "executor": {
+   "book": "black-grail",
+   "page": 17
+  }
+ },
+ "abilities": {
+  "yuzbasi/Mubarizun": {
+   "book": "sultanate",
+   "page": 11
+  },
+  "yuzbasi/Janissary Veteran": {
+   "book": "sultanate",
+   "page": 11
+  },
+  "lion-of-jabir/Agile": {
+   "book": "sultanate",
+   "page": 15
+  },
+  "lion-of-jabir/Artificial Life": {
+   "book": "sultanate",
+   "page": 15
+  },
+  "lion-of-jabir/Teeth and Claws": {
+   "book": "sultanate",
+   "page": 15
+  },
+  "lion-of-jabir/Pin": {
+   "book": "sultanate",
+   "page": 15
+  },
+  "brazen-bull/Artificial Life": {
+   "book": "sultanate",
+   "page": 16
+  },
+  "brazen-bull/Trample ACTION": {
+   "book": "sultanate",
+   "page": 16
+  },
+  "sultanate-sapper/Set Mine ACTION": {
+   "book": "sultanate",
+   "page": 14
+  },
+  "sultanate-sapper/Fortify ACTION": {
+   "book": "sultanate",
+   "page": 14
+  },
+  "sultanate-sapper/Forward Positions": {
+   "book": "sultanate",
+   "page": 14
+  },
+  "sultanate-sapper/Defuse Mine": {
+   "book": "sultanate",
+   "page": 14
+  },
+  "azeb-skirmisher/Light Skirmishers": {
+   "book": "sultanate",
+   "page": 14
+  },
+  "azeb-flamer/Light Skirmishers": {
+   "book": "sultanate",
+   "page": 14
+  },
+  "hunter-left-hand-path/Fell Arrows": {
+   "book": "court",
+   "page": 13
+  },
+  "wretched/Law of Hell": {
+   "book": "court",
+   "page": 14
+  },
+  "wretched-arquebus/Law of Hell": {
+   "book": "court",
+   "page": 14
+  },
+  "pit-locust/Insectile Stingers": {
+   "book": "court",
+   "page": 14
+  },
+  "desecrated-saint/Annihilator": {
+   "book": "court",
+   "page": 15
+  },
+  "lieutenant/Hold Your Fire! ACTION": {
+   "book": "new-antioch",
+   "page": 9
+  },
+  "sniper-priest/Absolute Faith": {
+   "book": "new-antioch",
+   "page": 10
+  },
+  "sniper-priest/Aim ACTION": {
+   "book": "new-antioch",
+   "page": 10
+  },
+  "trench-cleric/God is With Us! ACTION": {
+   "book": "new-antioch",
+   "page": 10
+  },
+  "trench-cleric/Onward Christian Soldiers!": {
+   "book": "new-antioch",
+   "page": 10
+  },
+  "feldkaplan/God is With Us! ACTION": {
+   "book": "prussia",
+   "page": 23
+  },
+  "feldkaplan/Onward Christian Soldiers!": {
+   "book": "prussia",
+   "page": 23
+  },
+  "yeoman/Trench Moles": {
+   "book": "new-antioch",
+   "page": 11
+  },
+  "shock-trooper/Assault Drill": {
+   "book": "new-antioch",
+   "page": 11
+  },
+  "shock-trooper/Shock Charge": {
+   "book": "new-antioch",
+   "page": 11
+  },
+  "combat-engineer/Battlefield Demolition": {
+   "book": "new-antioch",
+   "page": 12
+  },
+  "combat-engineer/Set Mine ACTION": {
+   "book": "new-antioch",
+   "page": 12
+  },
+  "combat-engineer/Fortify ACTION": {
+   "book": "new-antioch",
+   "page": 12
+  },
+  "combat-engineer/Defuse Mine": {
+   "book": "new-antioch",
+   "page": 12
+  },
+  "combat-medic/Expert Medic": {
+   "book": "new-antioch",
+   "page": 13
+  },
+  "combat-medic/Finish the Fallen": {
+   "book": "new-antioch",
+   "page": 13
+  },
+  "sultanate-assassin/Time Slip": {
+   "book": "sultanate",
+   "page": 13
+  },
+  "scripture-guardian/Slow": {
+   "book": "mercenaries",
+   "page": 11
+  },
+  "scripture-guardian/Vengeful Scripture": {
+   "book": "mercenaries",
+   "page": 11
+  },
+  "scripture-guardian-sultanate/Slow": {
+   "book": "mercenaries",
+   "page": 11
+  },
+  "scripture-guardian-sultanate/Vengeful Scripture": {
+   "book": "mercenaries",
+   "page": 11
+  },
+  "scripture-guardian-antioch/Slow": {
+   "book": "mercenaries",
+   "page": 11
+  },
+  "scripture-guardian-antioch/Vengeful Scripture": {
+   "book": "mercenaries",
+   "page": 11
+  },
+  "master-assassin/Time Slip": {
+   "book": "sultanate",
+   "page": 13
+  },
+  "azeb-kavass-skirmisher/Kavass": {
+   "book": "sultanate",
+   "page": 22
+  },
+  "azeb-kavass-flamer/Kavass": {
+   "book": "sultanate",
+   "page": 22
+  },
+  "takwin-homunculus/Artificial Life": {
+   "book": "sultanate",
+   "page": 24
+  },
+  "takwin-homunculus/Pummelling Blows": {
+   "book": "sultanate",
+   "page": 24
+  },
+  "takwin-homunculus/Re-creation": {
+   "book": "sultanate",
+   "page": 24
+  },
+  "silahdar/Silahdar": {
+   "book": "sultanate",
+   "page": 19
+  },
+  "holy-warrior/God is With Us! ACTION": {
+   "book": "new-antioch",
+   "page": 10
+  },
+  "holy-warrior/Onward Christian Soldiers!": {
+   "book": "new-antioch",
+   "page": 10
+  },
+  "war-prophet/Laying on of Hands ACTION": {
+   "book": "trench-pilgrims",
+   "page": 8
+  },
+  "war-prophet/Loudspeakers ACTION": {
+   "book": "trench-pilgrims",
+   "page": 8
+  },
+  "war-prophet/Memento Mori": {
+   "book": "trench-pilgrims",
+   "page": 8
+  },
+  "communicant/Bodyguard": {
+   "book": "trench-pilgrims",
+   "page": 9
+  },
+  "castigator/Enforced Orthodoxy ACTION": {
+   "book": "trench-pilgrims",
+   "page": 10
+  },
+  "castigator/Path of Righteousness": {
+   "book": "trench-pilgrims",
+   "page": 10
+  },
+  "castigator/Whip of God": {
+   "book": "trench-pilgrims",
+   "page": 10
+  },
+  "castigator/Zealot Strength": {
+   "book": "trench-pilgrims",
+   "page": 10
+  },
+  "trench-pilgrim/Resurrection": {
+   "book": "trench-pilgrims",
+   "page": 11
+  },
+  "trench-pilgrim/Zealot Strength": {
+   "book": "trench-pilgrims",
+   "page": 11
+  },
+  "trench-pilgrim/Martyr Penitent": {
+   "book": "trench-pilgrims",
+   "page": 11
+  },
+  "stigmatic-nun/Agile": {
+   "book": "trench-pilgrims",
+   "page": 11
+  },
+  "stigmatic-nun/Blessed Stigmata": {
+   "book": "trench-pilgrims",
+   "page": 11
+  },
+  "ecclesiastic-prisoner/Awaited": {
+   "book": "trench-pilgrims",
+   "page": 12
+  },
+  "ecclesiastic-prisoner/Feeble Flailing": {
+   "book": "trench-pilgrims",
+   "page": 12
+  },
+  "ecclesiastic-prisoner/Mad Dash": {
+   "book": "trench-pilgrims",
+   "page": 12
+  },
+  "anchorite-shrine/Broken on the Wheel": {
+   "book": "trench-pilgrims",
+   "page": 13
+  },
+  "scripture-guardian-pilgrims/Slow": {
+   "book": "mercenaries",
+   "page": 11
+  },
+  "scripture-guardian-pilgrims/Vengeful Scripture": {
+   "book": "mercenaries",
+   "page": 11
+  },
+  "ammo-monk-antioch/No weapons": {
+   "book": "mercenaries",
+   "page": 7
+  },
+  "ammo-monk-pilgrims/No weapons": {
+   "book": "mercenaries",
+   "page": 7
+  },
+  "sister-of-saint-cosmas-pilgrims/Expert Medic": {
+   "book": "mercenaries",
+   "page": 5
+  },
+  "sister-of-saint-cosmas-pilgrims/Finish the Fallen": {
+   "book": "mercenaries",
+   "page": 5
+  },
+  "mamluk-faris-antioch/Automaton Destrier": {
+   "book": "mercenaries",
+   "page": 12
+  },
+  "mamluk-faris-antioch/Martial Prowess": {
+   "book": "mercenaries",
+   "page": 12
+  },
+  "mamluk-faris-antioch/Sworn Brethren": {
+   "book": "mercenaries",
+   "page": 12
+  },
+  "mamluk-faris-antioch-polearm/Automaton Destrier": {
+   "book": "mercenaries",
+   "page": 12
+  },
+  "mamluk-faris-antioch-polearm/Martial Prowess": {
+   "book": "mercenaries",
+   "page": 12
+  },
+  "mamluk-faris-antioch-polearm/Sworn Brethren": {
+   "book": "mercenaries",
+   "page": 12
+  },
+  "mamluk-faris-antioch-pistol/Automaton Destrier": {
+   "book": "mercenaries",
+   "page": 12
+  },
+  "mamluk-faris-antioch-pistol/Martial Prowess": {
+   "book": "mercenaries",
+   "page": 12
+  },
+  "mamluk-faris-antioch-pistol/Sworn Brethren": {
+   "book": "mercenaries",
+   "page": 12
+  },
+  "mamluk-faris-sultanate/Automaton Destrier": {
+   "book": "mercenaries",
+   "page": 12
+  },
+  "mamluk-faris-sultanate/Martial Prowess": {
+   "book": "mercenaries",
+   "page": 12
+  },
+  "mamluk-faris-sultanate/Sworn Brethren": {
+   "book": "mercenaries",
+   "page": 12
+  },
+  "mamluk-faris-sultanate-polearm/Automaton Destrier": {
+   "book": "mercenaries",
+   "page": 12
+  },
+  "mamluk-faris-sultanate-polearm/Martial Prowess": {
+   "book": "mercenaries",
+   "page": 12
+  },
+  "mamluk-faris-sultanate-polearm/Sworn Brethren": {
+   "book": "mercenaries",
+   "page": 12
+  },
+  "mamluk-faris-sultanate-pistol/Automaton Destrier": {
+   "book": "mercenaries",
+   "page": 12
+  },
+  "mamluk-faris-sultanate-pistol/Martial Prowess": {
+   "book": "mercenaries",
+   "page": 12
+  },
+  "mamluk-faris-sultanate-pistol/Sworn Brethren": {
+   "book": "mercenaries",
+   "page": 12
+  },
+  "lazarist-prophet/Gift of the Sacrament ACTION": {
+   "book": "sacred-affliction",
+   "page": 21
+  },
+  "lazarist-prophet/Loudspeakers ACTION": {
+   "book": "sacred-affliction",
+   "page": 22
+  },
+  "lazarist-prophet/Memento Mori": {
+   "book": "sacred-affliction",
+   "page": 22
+  },
+  "lazarist-prophet/Punishing Millstones": {
+   "book": "sacred-affliction",
+   "page": 11
+  },
+  "lazarist-communicant/Bodyguard": {
+   "book": "sacred-affliction",
+   "page": 24
+  },
+  "lazarist-communicant/The Communicant Cross or Helm": {
+   "book": "sacred-affliction",
+   "page": 25
+  },
+  "lazarist-communicant/Punishing Millstones": {
+   "book": "sacred-affliction",
+   "page": 11
+  },
+  "lazarist-castigator/Enforced Orthodoxy ACTION": {
+   "book": "sacred-affliction",
+   "page": 27
+  },
+  "lazarist-castigator/Whip of God": {
+   "book": "sacred-affliction",
+   "page": 28
+  },
+  "lazarist-castigator/Zealot Strength": {
+   "book": "sacred-affliction",
+   "page": 28
+  },
+  "lazarist-castigator/Punishing Millstones": {
+   "book": "sacred-affliction",
+   "page": 11
+  },
+  "leper-pilgrim/Resurrection": {
+   "book": "sacred-affliction",
+   "page": 30
+  },
+  "leper-pilgrim/Zealot Strength": {
+   "book": "sacred-affliction",
+   "page": 30
+  },
+  "leper-pilgrim/Martyr Penitent": {
+   "book": "sacred-affliction",
+   "page": 30
+  },
+  "leper-pilgrim/Punishing Millstones": {
+   "book": "sacred-affliction",
+   "page": 11
+  },
+  "procession-stigmatic-nun/Agile": {
+   "book": "sacred-affliction",
+   "page": 32
+  },
+  "procession-stigmatic-nun/Blessed Stigmata": {
+   "book": "sacred-affliction",
+   "page": 32
+  },
+  "procession-stigmatic-nun/Punishing Millstones": {
+   "book": "sacred-affliction",
+   "page": 11
+  },
+  "procession-ecclesiastic-prisoner/Awaited": {
+   "book": "sacred-affliction",
+   "page": 34
+  },
+  "procession-ecclesiastic-prisoner/Feeble Flailing": {
+   "book": "sacred-affliction",
+   "page": 34
+  },
+  "procession-ecclesiastic-prisoner/Mad Dash": {
+   "book": "sacred-affliction",
+   "page": 34
+  },
+  "procession-ecclesiastic-prisoner/Punishing Millstones": {
+   "book": "sacred-affliction",
+   "page": 11
+  },
+  "procession-anchorite-shrine/Broken on the Wheel": {
+   "book": "sacred-affliction",
+   "page": 37
+  },
+  "procession-anchorite-shrine/Punishing Millstones": {
+   "book": "sacred-affliction",
+   "page": 11
+  },
+  "scripture-guardian-procession/Slow": {
+   "book": "mercenaries",
+   "page": 11
+  },
+  "scripture-guardian-procession/Vengeful Scripture": {
+   "book": "mercenaries",
+   "page": 11
+  },
+  "ammo-monk-procession/No weapons": {
+   "book": "mercenaries",
+   "page": 7
+  },
+  "sister-of-saint-cosmas-procession/Expert Medic": {
+   "book": "mercenaries",
+   "page": 5
+  },
+  "sister-of-saint-cosmas-procession/Finish the Fallen": {
+   "book": "mercenaries",
+   "page": 5
+  },
+  "leper-knight/Enforced Orthodoxy ACTION": {
+   "book": "sacred-affliction",
+   "page": 27
+  },
+  "leper-knight/Zealot Strength": {
+   "book": "sacred-affliction",
+   "page": 28
+  },
+  "leper-knight/Punishing Millstones": {
+   "book": "sacred-affliction",
+   "page": 11
+  },
+  "leper-knight/Knightly Code": {
+   "book": "sacred-affliction",
+   "page": 41
+  },
+  "leper-knight/Knightly Order": {
+   "book": "sacred-affliction",
+   "page": 41
+  },
+  "heretic-priest/Puppet Master ACTION": {
+   "book": "heretic-legions",
+   "page": 8
+  },
+  "death-commando/Hide ACTION": {
+   "book": "heretic-legions",
+   "page": 9
+  },
+  "death-commando/Stealth Generator": {
+   "book": "heretic-legions",
+   "page": 9
+  },
+  "death-commando/Battlekit": {
+   "book": "heretic-legions",
+   "page": 9
+  },
+  "chorister/Unholy Hymns": {
+   "book": "heretic-legions",
+   "page": 9
+  },
+  "heretic-trooper/Heretic Legionnaires": {
+   "book": "heretic-legions",
+   "page": 10
+  },
+  "legion-wretched/Chattel": {
+   "book": "heretic-legions",
+   "page": 11
+  },
+  "legion-wretched/Dark Blessing": {
+   "book": "heretic-legions",
+   "page": 11
+  },
+  "legion-wretched/Law of Hell": {
+   "book": "heretic-legions",
+   "page": 11
+  },
+  "legion-wretched/Battlekit": {
+   "book": "heretic-legions",
+   "page": 11
+  },
+  "anointed-heavy-infantry/Battlekit": {
+   "book": "heretic-legions",
+   "page": 11
+  },
+  "artillery-witch/Abiotic Life": {
+   "book": "heretic-legions",
+   "page": 12
+  },
+  "artillery-witch/Levitate": {
+   "book": "heretic-legions",
+   "page": 12
+  },
+  "artillery-witch/Artillery Witch Battery": {
+   "book": "heretic-legions",
+   "page": 12
+  },
+  "war-wolf/Loping Dash": {
+   "book": "heretic-legions",
+   "page": 13
+  },
+  "war-wolf/Battlekit": {
+   "book": "heretic-legions",
+   "page": 13
+  },
+  "goetic-warlock-legions/Goetic Magick in a Heretic Legions warband (not simulated)": {
+   "book": "mercenaries",
+   "page": 13
+  },
+  "barbed-wire-banshee/Barbed Wire Banshee": {
+   "book": "heretic-legions",
+   "page": 14
+  },
+  "barbed-wire-banshee/Instead of a Chorister": {
+   "book": "heretic-legions",
+   "page": 14
+  },
+  "heretic-captain/Heretic Captain (p.20)": {
+   "book": "naval-raiders",
+   "page": 20
+  },
+  "heretic-captain/Puppet Master ACTION": {
+   "book": "naval-raiders",
+   "page": 20
+  },
+  "abyssal-commando/Battlekit (p.22)": {
+   "book": "naval-raiders",
+   "page": 22
+  },
+  "abyssal-commando/Mist-Shrouded": {
+   "book": "naval-raiders",
+   "page": 23
+  },
+  "abyssal-commando/Fade ACTION": {
+   "book": "naval-raiders",
+   "page": 23
+  },
+  "abyssal-commando/Abyssal Armour": {
+   "book": "naval-raiders",
+   "page": 22
+  },
+  "drowned-chorister/Unholy Hymns (p.25)": {
+   "book": "naval-raiders",
+   "page": 25
+  },
+  "drowned-chorister/Leviathan Bell": {
+   "book": "naval-raiders",
+   "page": 25
+  },
+  "heretic-raider/Heretic Raider Legionnaires (p.27)": {
+   "book": "naval-raiders",
+   "page": 27
+  },
+  "naval-wretched/Battlekit (p.29)": {
+   "book": "naval-raiders",
+   "page": 29
+  },
+  "naval-wretched/Law of Hell": {
+   "book": "naval-raiders",
+   "page": 29
+  },
+  "anointed-heretic-raider/Battlekit (p.31)": {
+   "book": "naval-raiders",
+   "page": 31
+  },
+  "sea-hag/Battlekit (p.33)": {
+   "book": "naval-raiders",
+   "page": 33
+  },
+  "sea-hag/Abiotic Life": {
+   "book": "naval-raiders",
+   "page": 33
+  },
+  "sea-hag/Levitate": {
+   "book": "naval-raiders",
+   "page": 33
+  },
+  "goetic-warlock-naval/Goetic Magick in a Heretic Legions warband (not simulated)": {
+   "book": "mercenaries",
+   "page": 13
+  },
+  "lord-of-tumours/Lord of Tumours (p.10)": {
+   "book": "black-grail",
+   "page": 10
+  },
+  "plague-knight/Plague Knight (p.11)": {
+   "book": "black-grail",
+   "page": 11
+  },
+  "corpse-guard/Corpse Guard (p.12)": {
+   "book": "black-grail",
+   "page": 12
+  },
+  "grail-thrall/Grail Thrall (p.13)": {
+   "book": "black-grail",
+   "page": 13
+  },
+  "herald-of-beelzebub/Herald of Beelzebub (p.14)": {
+   "book": "black-grail",
+   "page": 14
+  },
+  "grail-hound/Grail Hound (p.15)": {
+   "book": "black-grail",
+   "page": 15
+  },
+  "amalgam/Amalgam (p.16)": {
+   "book": "black-grail",
+   "page": 16
+  },
+  "bereaved/The Bereaved (p.17)": {
+   "book": "black-grail",
+   "page": 17
+  },
+  "executor/The Executor (p.17)": {
+   "book": "black-grail",
+   "page": 17
+  }
+ },
+ "none": {
+  "ability:wretched/Chattel": "not in the Court book's entry (p.14); RULES-19",
+  "ability:wretched/Dark Blessing": "not in the Court book's entry (p.14); RULES-19",
+  "ability:wretched-arquebus/Chattel": "not in the Court book's entry (p.14); RULES-19",
+  "ability:wretched-arquebus/Dark Blessing": "not in the Court book's entry (p.14); RULES-19"
+ }
+}

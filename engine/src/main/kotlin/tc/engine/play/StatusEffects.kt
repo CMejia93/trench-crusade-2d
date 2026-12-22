@@ -4,6 +4,8 @@ import kotlinx.serialization.Serializable
 import tc.engine.i18n.Tr
 import tc.engine.i18n.Names
 import tc.engine.i18n.NameKind
+import tc.engine.data.BookRef
+import tc.engine.data.BookRefs
 import tc.engine.data.ItemInfo
 import tc.engine.data.ModelInfo
 import tc.engine.data.RuleInfo
@@ -41,6 +43,8 @@ import tc.engine.platform.concurrentMap
     /** The rule's name and text as printed (rule-info.json, item-info.json or model-info.json); [text] is empty when none was found. */
     val ruleName: String = label,
     val text: String = "",
+    /** APP-66: the page of the books that prints the rule. */
+    val src: BookRef? = null,
 ) {
     enum class Kind { BUFF, DEBUFF, MARKER }
     enum class Until(val key: String) {
@@ -82,11 +86,19 @@ object StatusEffects {
         is Item -> ItemInfo.text(src.id)?.rules?.let { rs -> rs.firstOrNull { r -> src.name != null && norm(r.name) == norm(src.name) } ?: rs.firstOrNull() }?.let { it.name to it.text }
         is Printed -> ModelInfo.find(src.name)?.let { it.name to it.text }
     }
+    /** APP-66: the page that prints the rule of effect [id]. */
+    internal fun source(id: String): BookRef? = when (val src = SOURCES[id]) {
+        null -> null
+        is Rule -> BookRefs.item(src.id)
+        is Item -> BookRefs.item(src.id)
+        is Printed -> ModelInfo.find(src.name)?.src
+    }
     private val texts = concurrentMap<String, Pair<String, String>>()
+    private val sources: Map<String, BookRef> by lazy { SOURCES.keys.mapNotNull { id -> source(id)?.let { id to it } }.toMap() }
 
     private fun eff(id: String, label: String, kind: StatusEffect.Kind, icon: String, count: Int = 0, until: StatusEffect.Until = StatusEffect.Until.GAME, source: String = ""): StatusEffect {
         val t = texts.getOrPut("${Tr.lang}:$id") { ruleText(id) ?: (label to "") }
-        return StatusEffect(id, label, kind, count, until, source, icon, t.first, t.second)
+        return StatusEffect(id, label, kind, count, until, source, icon, t.first, t.second, sources[id])
     }
 
     /** The Black Heart armed for the active model's next Success Roll (your side only: the AI decides at the roll, and its cast is a pop). */

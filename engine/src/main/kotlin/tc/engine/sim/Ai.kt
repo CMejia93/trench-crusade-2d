@@ -205,6 +205,19 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
     private fun selfInjuryValue(g: GameState, m: ModelState, dice: Int): Double =
         injuryValue(g, m, dice, -minOf(3, tc.engine.rules.Resolver.armourOf(g.data, m.def.key)), false, tc.engine.rules.Resolver.hasTough(g.data, m.def.key))
 
+    /** SIM-42: expected loss from the mines [m] sets off along [cells]: an Injury Roll and the SHRAPNEL Blood Marker each (Rulebook p.26). */
+    private fun mineCost(g: GameState, m: ModelState, cells: List<Pos>): Double =
+        if (g.mines.isEmpty()) 0.0 else g.minesOnRoute(m, cells).size * (selfInjuryValue(g, m, 0) + markerWorth(g, m))
+
+    /** SIM-42: the chance that the mines on the route of a charge at [t] do not stop it: none goes off, none takes [m] Down, and it does not halt out of reach to defuse one. */
+    private fun pastMines(g: GameState, m: ModelState, t: ModelState, plan: GameState.Plan): Double {
+        if (g.mines.isEmpty()) return 1.0
+        val halt = g.haltStep(m, plan.cells)
+        if (halt >= 0) return if (g.reaches(plan.cells[halt], m, t)) g.riskyChance(m) else 0.0
+        val stands = 1.0 - Injury.distribution(0, -minOf(3, tc.engine.rules.Resolver.armourOf(g.data, m.def.key)), false).probWhere { it >= 7 }.toDouble()
+        return Math.pow(stands, g.minesOnRoute(m, plan.cells).size.toDouble())
+    }
+
     /** Expected loss from the Risky rolls, climbs and falls along a route. */
     private fun hazardCost(g: GameState, m: ModelState, hazards: List<Pair<Pos, Pos>>): Double {
         val pFail = 1.0 - SuccessRoll.passChance(0).toDouble()
@@ -384,10 +397,10 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
                 m.pos = c
                 try {
                     val plan = g.chargePlan(m, t) ?: continue
-                    val reach = g.evadeOdds(m, t) ?: reachProb(g, m, plan.need, false)
+                    val reach = (g.evadeOdds(m, t) ?: reachProb(g, m, plan.need, false)) * pastMines(g, m, t, plan)
                     val fight = bestMelee(g, m, t, charged = true)
                     val retaliation = g.meleeWeapons(t).maxOfOrNull { valueVs(g, t, it, m, t.pos, plan.cells.last()) } ?: 0.0
-                    val v = reach * fight * p.aggression * 0.9 - p.caution * retaliation * 0.5 * reach
+                    val v = reach * fight * p.aggression * 0.9 - p.caution * retaliation * 0.5 * reach - mineCost(g, m, plan.cells)
                     if (v > (out[c] ?: 0.0)) out[c] = v
                 } finally { m.at = startAt }
             }
@@ -663,12 +676,15 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
                     val t = g.model(a.targetId)
                     val plan = g.chargePlan(m, t, a.dive)!!
                     val standing = flags.standingUp
-                    val reach = g.evadeOdds(m, t) ?: reachProb(g, m, plan.need, standing)   // SKIRMISHER: the same odds the resolver plays out
+                    val past = pastMines(g, m, t, plan)
+                    if (past == 0.0) continue   // it would halt to defuse a mine out of reach of its target
+                    val reach = (g.evadeOdds(m, t) ?: reachProb(g, m, plan.need, standing)) * past   // SKIRMISHER: the same odds the resolver plays out
                     val retaliation = g.meleeWeapons(t).maxOfOrNull { valueVs(g, t, it, m, t.pos, plan.cells.last()) } ?: 0.0
+                    val risk = mineCost(g, m, plan.cells)
                     if (!a.dive) {
                         val fight = bestMelee(g, m, t, charged = true)
                         val split = if (a.second >= 0) bestMelee(g, m, g.model(a.second), charged = true) else 0.0     // Temporal Assassin: a second strike
-                        reach * (fight + split) * p.aggression * 0.9 - p.caution * retaliation * 0.5 * reach
+                        reach * (fight + split) * p.aggression * 0.9 - p.caution * retaliation * 0.5 * reach - risk
                     } else {
                         // Diving Charge: a Risky roll. Success gives +1 die on the next melee attack; failure means
                         // Down plus a Falling Injury Roll and no attack.
@@ -677,7 +693,7 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
                         val fell = g.drop(before, plan.cells.last(), m)
                         val fight = bestMelee(g, m, t, charged = true, dive = true)
                         val fallCost = selfInjuryValue(g, m, maxOf(1, fell / 3))
-                        reach * (pOk * fight * p.aggression * 0.9 - (1 - pOk) * fallCost) - p.caution * retaliation * 0.5 * reach
+                        reach * (pOk * fight * p.aggression * 0.9 - (1 - pOk) * fallCost) - p.caution * retaliation * 0.5 * reach - risk
                     }
                 }
                 is Action.Move, is Action.Dash -> {
@@ -690,7 +706,7 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
                         v += objectiveValue(g, m, to) - objectiveValue(g, m, m.pos)
                         if (pull.isNotEmpty()) v += (crewWorth(g, m, pull, to) - crewWorth(g, m, pull, m.pos)) * p.aggression
                         if (perches.isNotEmpty()) v += (perchWorth(g, m, perches, to) - perchWorth(g, m, perches, m.pos)) * p.aggression
-                        if (hazards.isNotEmpty()) v -= hazardCost(g, m, hazards)
+                        if (hazards.isNotEmpty()) v -= hazardCost(g, m, hazards) + mineCost(g, m, plans.getValue(to).cells)
                         if (g.board.at(to).let { it == Terrain.COVER || it == Terrain.BLOCKER }) v += p.caution * g.aiWorth(m) * 0.03
                         v
                     }

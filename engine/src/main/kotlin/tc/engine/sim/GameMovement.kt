@@ -811,12 +811,13 @@ fun GameState.allMovePlans(m: ModelState): Map<Pos, Plan> {
     return (sr.dest.keys - m.pos).associateWith { planTo(m.pos, it, sr) }
 }
 
-/** Risky rolls and falls along a plan, for the AI's estimate. */
+/** The steps along a plan that ask for a Risky roll, are a fall or set off a mine ([minesOnRoute]), for the AI's estimate and the route notes. */
 fun GameState.planHazards(m: ModelState, plan: Plan): List<Pair<Pos, Pos>> {
-    if (isFlying(m)) return if (plan.cells.isNotEmpty() && board.dangerous(plan.cells.last()) && !dangerousTo(m.pos, m)) listOf((plan.cells.getOrNull(plan.cells.size - 2) ?: m.pos) to plan.cells.last()) else emptyList()
+    val mined = minesOnRoute(m, plan.cells)
+    if (isFlying(m)) return if (plan.cells.isNotEmpty() && (mined.isNotEmpty() || board.dangerous(plan.cells.last()) && !dangerousTo(m.pos, m))) listOf((plan.cells.getOrNull(plan.cells.size - 2) ?: m.pos) to plan.cells.last()) else emptyList()
     val out = ArrayList<Pair<Pos, Pos>>(); var from = m.pos; var danger = dangerousTo(from, m)
     for (c in plan.cells) {
-        if (cheb(from, c) > 1 || climbs(from, c, m) || falls(from, c, m) || (dangerousTo(c, m) && !danger)) out += from to c
+        if (cheb(from, c) > 1 || climbs(from, c, m) || falls(from, c, m) || (dangerousTo(c, m) && !danger) || c in mined) out += from to c
         if (dangerousTo(c, m)) danger = true
         from = c
     }
@@ -1073,10 +1074,11 @@ internal fun GameState.doCharge(m: ModelState, declared: ModelState, declaredDiv
     var total = minOf(12, if (hatred) 12 else moveStat(m) + bonus)
     if (act.standingUp && "relentless" !in m.def.abilities) total /= 2
     val cells = plan?.cells.orEmpty()
+    val startAt = m.at
     var steps = plan?.cum?.count { it <= hundredths(total) } ?: 0
     while (steps > 0 && (!board.passable(cells[steps - 1]) || crowded(cells[steps - 1], m) || !fits(cells[steps - 1], m))) steps--   // a charge that falls short cannot stop on a wall or a model
     // within 1" of the target at the end of the move: the charge succeeds (Rulebook p.18); base contact is the end of the route
-    val reached = plan != null && steps > 0 && (steps == cells.size || reaches(cells[steps - 1], m, t))
+    var reached = plan != null && steps > 0 && (steps == cells.size || reaches(cells[steps - 1], m, t))
     var route = cells.take(steps)
     var wrapNote = ""
     if (reached && !dive && steps == cells.size && contact(cells.last(), m, t)) {
@@ -1093,13 +1095,23 @@ internal fun GameState.doCharge(m: ModelState, declared: ModelState, declaredDiv
             }
         }
     }
-    if (route.isNotEmpty()) { m.pos = route.last(); if (reached) standAt(m.pos, m, t.at)?.let { m.at = it }; emitMotion(Motion.Travel(m.id, listOf(start) + route, "charge")) }
+    var whole = true   // it went as far as the Charge Bonus let it
+    if (route.isNotEmpty()) {
+        // SIM-42, MINED (Rulebook p.26): a charge is a move, so a mine on the way goes off; taken Down or Out, or halted to defuse it, the model stops there
+        val walked = walkCharge(m, route, startAt, rng)
+        whole = walked.size == route.size
+        val touches = if (whole) reached else walked.isNotEmpty() && reaches(m.pos, m, t)
+        if (touches && m.onTable) standAt(m.pos, m, t.at)?.let { m.at = it }
+        reached = touches && m.status == Status.ACTIVE
+        if (!whole) wrapNote = ""
+        if (walked.isNotEmpty()) emitMotion(Motion.Travel(m.id, listOf(start) + walked, "charge"))
+    }
     note(Tr.t("log.movement.move", "m" to name(m), "v" to (if (dive) Tr.t("log.movement.dives_at") else Tr.t("log.movement.charges")), "t" to name(t), "v2" to moveStat(m), "bonus" to bonus, "v3" to (if (reached) Tr.t("log.movement.reaches") else Tr.t("log.movement.falls_short")), "wrapNote" to wrapNote))
     if (reached && !hadLos) deed(m.side, "No Escape")
     // Suicidal Bravery (Rulebook p.79, Scenario I): a charge that succeeds and ends within 1" of another enemy model, Standing or Down, charged two models with one move (p.18)
     if (reached && models.any { it.side != m.side && it.id != t.id && it.onTable && it.alive && near(m, it) }) deed(m.side, "Suicidal Bravery")
-    if (reached && second >= 0 && second != t.id && !over) temporalStrike(m, t, model(second), rng)
-    if (reached && dive) {
+    if (reached && second >= 0 && second != t.id && !over && !act.ended) temporalStrike(m, t, model(second), rng)
+    if (reached && dive && whole) {
         val before = if (cells.size >= 2) cells[cells.size - 2] else start
         val fell = drop(before, cells.last(), m)
         if (riskySuccess(m, rng, agile(m), "DIVING CHARGE")) {
@@ -1121,6 +1133,28 @@ internal fun GameState.doCharge(m: ModelState, declared: ModelState, declaredDiv
         note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.kneel_before_me", "m" to name(m), "v" to (if (ok) Tr.t("log.movement.stays_on_its_feet") else Tr.t("log.movement.falls_down")), "rule" to Names.rule("Standard of Mammon")))
         if (!ok) { m.status = Status.DOWN; endAct(EndReason.TAKEN_DOWN) }
     }
+}
+
+/** SIM-42: walks a charge along [cells], setting off mines, and gives the cells it walked: all of them unless a mine stopped it part way. [startAt]: where its base stood. */
+private fun GameState.walkCharge(m: ModelState, cells: List<Pos>, startAt: Pt, rng: Rng): List<Pos> {
+    val start = m.pos
+    if (mines.isEmpty() || isFlying(m)) {   // FLYING (p.26): only a mine it finishes the move in contact with goes off
+        m.pos = cells.last()
+        if (mines.isNotEmpty()) checkMines(m, rng, start)
+        return cells
+    }
+    val walked = ArrayList<Pos>()
+    for ((i, c) in cells.withIndex()) {
+        val from = m.pos
+        m.pos = c; walked += c
+        if (!checkMines(m, rng, from, { routeLeft(c, cells.drop(i + 1)) }) || over) break
+    }
+    // stopped over a friend the route passes through, or in a gap its base only squeezes through: back to the last cell where it can stand (as [walkTrail])
+    if (walked.size < cells.size) while (walked.isNotEmpty() && m.onTable && (overlapsModel(m) || !standsClear(m))) {
+        walked.removeAt(walked.size - 1)
+        if (walked.isEmpty()) m.at = startAt else m.pos = walked.last()
+    }
+    return walked
 }
 
 /** Falling 3" or more: an Injury Roll with +1 INJURY DICE for every 3" (none for FLYING models, which never fall). */
@@ -1519,7 +1553,7 @@ private fun GameState.retreat(m: ModelState, to: Pos, rng: Rng) {
  * ends there either way, the Activation only on a Failure. [left]: what is left of the move. [forced]: a forced move ([forcedPath], SIM-32) is not
  * "when you move" it, so nothing is asked.
  */
-private fun GameState.besideMine(mine: Pos, p: Pos): Boolean = cheb(mine, p) <= 1 && (mine.up == p.up || Math.abs(board.heightAt(mine) - board.heightAt(p)) <= 1)   // MOVE-17: a mine lies on one level
+internal fun GameState.besideMine(mine: Pos, p: Pos): Boolean = cheb(mine, p) <= 1 && (mine.up == p.up || Math.abs(board.heightAt(mine) - board.heightAt(p)) <= 1)   // MOVE-17: a mine lies on one level
 private fun GameState.checkMines(m: ModelState, rng: Rng, from: Pos = m.pos, left: () -> Int = { 0 }, forced: Boolean = false): Boolean {
     for (mine in mines.toList()) {
         if (mine.cells.none { besideMine(it, m.pos) }) continue
@@ -1542,15 +1576,43 @@ private fun GameState.checkMines(m: ModelState, rng: Rng, from: Pos = m.pos, lef
     return true
 }
 
+/**
+ * SIM-42, MINED (Rulebook p.26): the cells of the route [cells] where [m] would set off a mine, one for each mine; a FLYING model only sets one off where the
+ * route ends, a model with NEGATE MINED none. [later]: a further leg of a path, so a mine beside its start has already gone off.
+ */
+fun GameState.minesOnRoute(m: ModelState, cells: List<Pos>, later: Boolean = false): List<Pos> {
+    if (mines.isEmpty() || "NEGATE MINED" in m.def.keywords) return emptyList()
+    val touched = if (isFlying(m)) cells.takeLast(1) else cells
+    return mines.mapNotNull { mine -> if (later && mine.cells.any { besideMine(it, m.pos) }) null else touched.firstOrNull { c -> mine.cells.any { besideMine(it, c) } } }
+}
+
+/** The index in the route [cells] where [m] is expected to halt and defuse a mine ([BloodChooser.expectsDefuse]), or -1: it walks on, or a player will be asked. */
+fun GameState.haltStep(m: ModelState, cells: List<Pos>): Int {
+    if (mines.isEmpty() || "defuse-mine" !in m.def.abilities) return -1
+    var from = m.pos
+    for ((i, c) in cells.withIndex()) {
+        for (mine in mines) if (mine.cells.any { besideMine(it, c) } && mine.cells.none { besideMine(it, from) }) {
+            val own = mine.setter == m.id; val left = routeLeft(c, cells.drop(i + 1))
+            if (choosers[m.side]?.expectsDefuse(this, m, mine.cells, own, left) ?: autoDefuse(m, mine.cells, own, left)) return i
+        }
+        from = c
+    }
+    return -1
+}
+
 /** How near (inches) a friend without NEGATE MINED has to be for the automatic choice to defuse a mine. */
 private const val DEFUSE_FRIEND = 6
 
 /**
- * The default choice of Defuse Mine (SIM-40): never at its own mine; otherwise when a friend the mine would hurt is within 6" of it, or 1" or less of
+ * The default choice of Defuse Mine (SIM-40): never at a mine its own side set (SIM-43; [ownMine]: it set it itself); otherwise when a friend the mine would hurt is within 6" of it, or 1" or less of
  * the move is left ([left], hundredths of an inch), so that halting costs nothing.
  */
-fun GameState.autoDefuse(m: ModelState, mineCells: Set<Pos>, ownMine: Boolean, left: Int): Boolean = !ownMine && (left <= Geometry.UNIT ||
+fun GameState.autoDefuse(m: ModelState, mineCells: Set<Pos>, ownMine: Boolean, left: Int): Boolean = !ownMine && !friendlyMine(m, mineCells) && (left <= Geometry.UNIT ||
     models.any { f -> f.side == m.side && f !== m && f.onTable && f.alive && "NEGATE MINED" !in f.def.keywords && mineCells.any { Geometry.gap(f.at, rad(f), Pt.centreOf(it), 0.0) <= DEFUSE_FRIEND + Geometry.EPS } })
+
+/** SIM-43: whether a model of [m]'s side set the mine on [mineCells]. */
+private fun GameState.friendlyMine(m: ModelState, mineCells: Set<Pos>): Boolean =
+    mines.any { mine -> mine.cells == mineCells && models.any { it.id == mine.setter && it.side == m.side } }
 
 /** The length of the route [cells] from [from], in hundredths of an inch (a jump or a climb over counts as its length over the ground). */
 internal fun GameState.routeLeft(from: Pos, cells: List<Pos>): Int {

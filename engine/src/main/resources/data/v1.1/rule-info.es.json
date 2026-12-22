@@ -1253,13 +1253,13 @@
   },
   "sworn-brethren": {
    "name": "Sworn Brethren (Fireteam)",
-   "text": "Faris mameluco (Mercenaries p.9): cuando se recluta puede formar un FIRETEAM con 1 otro modelo ELITE de la Warband, además de los otros Fireteams de la Warband. Ambos ganan la palabra clave FIRETEAM. Con un modelo de Nueva Antioquía solo ese modelo puede usar Ataque concentrado; en otras Warbands los dos modelos solo pueden activarse simultáneamente.",
-   "enHash": "4e5e22608669058a"
+   "text": "Faris mameluco (Mercenaries p.12): cuando se recluta puede formar un FIRETEAM con 1 otro modelo ELITE de la Warband, además de los otros Fireteams de la Warband. Ambos ganan la palabra clave FIRETEAM. Con un modelo de Nueva Antioquía solo ese modelo puede usar Ataque concentrado; en otras Warbands los dos modelos solo pueden activarse simultáneamente.",
+   "enHash": "2d3ca93f30646290"
   },
   "enslaved-partner": {
    "name": "Enslaved Mind (Fireteam)",
-   "text": "La Casa de la Sabiduría (p.23): este modelo forma un FIRETEAM con el Homúnculo Takwin que tiene la fórmula Mente esclavizada. Los dos pueden activarse simultáneamente (Rulebook p.26): hacen sus ACTIONS en cualquier orden, y si la activación de uno termina, también termina la del otro.",
-   "enHash": "1a9bbd1f03154ef1"
+   "text": "La Casa de la Sabiduría (p.25): este modelo forma un FIRETEAM con el Homúnculo Takwin que tiene la fórmula Mente esclavizada. Los dos pueden activarse simultáneamente (Rulebook p.26): hacen sus ACTIONS en cualquier orden, y si la activación de uno termina, también termina la del otro.",
+   "enHash": "e67b7e03d3729817"
   },
   "blood-markers": {
    "name": "Blood Markers",
