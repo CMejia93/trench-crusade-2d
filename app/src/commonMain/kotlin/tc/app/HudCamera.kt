@@ -263,10 +263,11 @@ internal object HudLayout {
     /**
      * APP-83: where the model sheet goes in landscape: [SHEET_SHARE] of the width at the right edge ([SHEET_GAP] in), its top [SHEET_GAP]
      * under the camera row, its bottom [SHEET_GAP] above the highest piece along the bottom ([bottomTops]: the tops of the action bar, the
-     * message area, the bottom sheets and the force counter, measured from the top), and never the full height.
+     * message area and the force counter, measured from the top), and never the full height. [cameraBottom]: the camera row's measured bottom,
+     * lower on a table with decks, where the Ground / Upper switch is under it (MOVE-17).
      */
-    fun sheetBounds(screenW: Dp, screenH: Dp, bottomTops: List<Dp>): SheetBounds {
-        val top = CAMERA_TOP + CAMERA_HEIGHT + SHEET_GAP
+    fun sheetBounds(screenW: Dp, screenH: Dp, bottomTops: List<Dp>, cameraBottom: Dp? = null): SheetBounds {
+        val top = maxOf(CAMERA_TOP + CAMERA_HEIGHT, measured(cameraBottom) ?: 0.dp) + SHEET_GAP
         val lowest = (bottomTops + (screenH - INSET_BOTTOM.dp)).minOrNull()!!
         val bottom = (screenH - lowest + SHEET_GAP).coerceAtLeast(SHEET_GAP)
         return SheetBounds(sheetWidth(screenW), top, bottom, (screenH - top - bottom).coerceAtLeast(80.dp))

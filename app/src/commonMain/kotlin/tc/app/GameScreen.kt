@@ -1268,7 +1268,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
             }
             // APP-84: every panel slides in and out (HudSlide); while one slides out it shows what it last showed
             val card = rememberLast(if (cardShown) Triple(armedOpt!!, when { pa!!.shoots.any { it.action == armed } -> ActCat.Shoot.verb; pa.fights.any { it.action == armed } -> ActCat.Fight.verb; else -> ActCat.Charge.verb }, prompt) else null)
-            val sideSheet = if (wide) HudLayout.sheetBounds(screenW, screenH, bottomTops()) else null   // the right side's place, the card's and the model sheet's
+            val sideSheet = if (wide) HudLayout.sheetBounds(screenW, screenH, bottomTops(), hudRects.rects["hud-camera"]?.bottom?.dp) else null   // the right side's place, the card's and the model sheet's
             HudSlide(cardShown, HudLayout.edgeOf(HudPanel.CARD, wide), Modifier.align(Alignment.BottomEnd)) {
                 card?.let { (opt, verb, cardPrompt) ->
                     // APP-137: the other ways to take this target (two weapons, Shoot and Fight) as chips; ✕ also leaves the target choice

@@ -464,6 +464,8 @@ class HudLayoutTest {
             val note = h - 150.dp
             val sp = HudLayout.sheetBounds(w, h, listOf(note))
             assertTrue("above the note: $sp", h - sp.bottom <= note - 6.dp)
+            // MOVE-17: the Ground / Upper switch makes the camera row's block taller
+            assertTrue("under the Ground / Upper switch", HudLayout.sheetBounds(w, h, emptyList(), 76.dp).top >= 82.dp)
         }
     }
 
@@ -748,14 +750,18 @@ class HudLayoutTest {
         val s = startActing()
         val end = tc.engine.sim.ActivationEnd(s.view.models.first { !it.mine }.id, 1, 1, tc.engine.sim.EndReason.NO_ACTIONS_LEFT)
         s.endListener!!.invoke(tc.engine.play.EndNote(1, end, "Yuzbasi", false, end.message("Yuzbasi", false), 0), s.prompt, s.view)
+        // the note reaches the screen through the main thread's queue
+        rule.waitUntil(10_000) { "hud-note" in boxes() }
         rule.waitForIdle()
         val b = boxes()
-        assertTrue("the note and the bar both show: $b", "hud-note" in b && "hud-actionbar" in b)
+        assertTrue("the note and the bar both show: ${b.keys}", "hud-note" in b && "hud-actionbar" in b)
         assertEquals("an icon and a message", 1, rule.onAllNodesWithTag("note.icon", useUnmergedTree = true).fetchSemanticsNodes().size)
         rule.onNodeWithText("Turn 1 · Yuzbasi", substring = true, useUnmergedTree = true).assertExists()
         assertEquals("as high as the layout counts on", HudLayout.NOTE_H.value, b.getValue("hud-note").height / rule.density.density, 1f)
         noOverlaps(b - "hud-roll")
         rule.onNodeWithTag("hud-note").performClick()
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy((SLIDE_MS + 100).toLong())
         rule.waitForIdle()
         assertTrue("a tap closes it: ${boxes()}", "hud-note" !in boxes() && "hud-actionbar" in boxes())
     }

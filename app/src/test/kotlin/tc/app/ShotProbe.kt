@@ -24,10 +24,10 @@ class ShotProbe {
     @get:Rule val rule = createComposeRule()
     private lateinit var view: android.view.View
     private fun shot(name: String) {
-        rule.waitForIdle()
+        repeat(3) { rule.mainClock.advanceTimeBy(500); org.robolectric.shadows.ShadowLooper.idleMainLooper() }
         val b = android.graphics.Bitmap.createBitmap(view.width, view.height, android.graphics.Bitmap.Config.ARGB_8888)
         rule.runOnUiThread { view.draw(android.graphics.Canvas(b)) }
-        val dir = java.io.File("../build/ci-logs/shots").apply { mkdirs() }
+        val dir = java.io.File("../build/shots").apply { mkdirs() }
         java.io.File(dir, "$name.png").outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
     }
     private fun run(size: String) {
@@ -36,12 +36,12 @@ class ShotProbe {
         s.pace = 0.0; s.endPauseMs = 0; s.start()
         fun await(f: () -> Boolean) { val e = System.currentTimeMillis() + 15_000; while (!f() && System.currentTimeMillis() < e) Thread.sleep(20) }
         await { s.prompt is Prompt.Deploy }
+        rule.mainClock.autoAdvance = false
         rule.setContent { view = LocalView.current; TcTheme { GameScreen(s, onExit = {}, keep = androidx.compose.runtime.remember { ScreenKeep().also { it.hd = false } }) } }
         shot("$size-1-deploy")
         s.deployRest(); await { s.prompt is Prompt.PickModel }
         s.chooseModel((s.prompt as? Prompt.PickModel ?: return).candidates.first()); await { s.prompt is Prompt.PickAction }
-        runCatching { rule.waitUntil(20_000) { rule.onAllNodesWithTag("hud-actionbar", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() } }
-        rule.mainClock.advanceTimeBy(4000)
+        repeat(20) { rule.mainClock.advanceTimeBy(500); org.robolectric.shadows.ShadowLooper.idleMainLooper(500, java.util.concurrent.TimeUnit.MILLISECONDS) }
         val end = tc.engine.sim.ActivationEnd(s.view.models.first { !it.mine }.id, 1, 1, tc.engine.sim.EndReason.TAKEN_DOWN)
         s.endListener!!.invoke(tc.engine.play.EndNote(1, end, "Yuzbasi", false, end.message("Yuzbasi", false), 0), s.prompt, s.view)
         shot("$size-2-note")
