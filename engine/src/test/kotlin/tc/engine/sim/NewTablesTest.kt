@@ -73,10 +73,12 @@ class NewTablesTest {
             val reach = GameState(data, b, listOf(probe), 4, cache).probeReach(probe, 999, true) { b.passable(it) }
             val walked = tops.count { t -> t.any { it in reach } }
             assertTrue(walked >= 3, "${l.id}: $walked of ${tops.size} platforms reached without climbing")
-            if (tops.any { t -> t.none { it in reach } }) climbedOnly += l.id
+            // MOVE-17 P7: the rock stacks have no way up of their own: climbed, or crossed to by the bridge from the shelf
+            val noBridges = GameState(data, b, listOf(probe.also { it.pos = Pos(b.fieldLeft + 1, b.height / 2) }), 4, cache).probeReach(probe, 999, true) { b.passable(it) && it.up == 0 }
+            if (tops.any { t -> t.none { it in noBridges } }) climbedOnly += l.id
             assertTrue(l.placements.all { maxOf(it.piece.w, it.piece.h) <= 12 }, "${l.id}: a piece over 12\"")
         }
-        // some platforms are only climbed (the rock stacks: Christian, 2026-12-20)
+        // some platforms have no stair or ladder (the rock stacks: Christian, 2026-12-20)
         assertTrue(climbedOnly.isNotEmpty(), "platforms reached only by climbing on $climbedOnly")
     }
 

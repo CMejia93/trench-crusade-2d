@@ -139,7 +139,7 @@ object Maps {
             S(TP.gunDeck(6, 4), 6, 20, "deck"),
             S(TP.bridge(3, 1, 3), 12, 20, "bridge"),                      // gun deck to altar dais
             S(TP.scaffoldTower(4, 5, ladders = false, name = "Fallen spire"), 11, 9, "tower"),
-            S(TP.statue(TerrainPieces.StatueFigure.ANGEL), 13, 21),
+            S(TP.statue(TerrainPieces.StatueFigure.ANGEL), 14, 22),                   // clear of the bridge (MOVE-17)
             S(TP.rubbleHeap(1, "Rubble spill"), 6, 32),
             S(TP.smokeCloud(4, 3), 15, 11),
             S(TP.craterField(3, 4), 6, 27),
