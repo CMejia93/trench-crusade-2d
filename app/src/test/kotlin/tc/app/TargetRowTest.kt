@@ -91,7 +91,7 @@ class TargetRowTest {
         val spell = CastView(Action.Cast("god-is-with-us", -1, 0), "God is With Us", 0)
         val never = CastView(Action.Cast("undo-creation", -1, 0), "Something else", 0, notSimulated = "no")
         val d = Asking(s, pa.copy(shoots = listOf(rifle, pistol), fights = listOf(knife), charges = listOf(charge), casts = listOf(spell, never)))
-        rule.setContent { TcTheme { GameScreen(d, onExit = {}) } }
+        rule.setContent { TcTheme { GameScreen(d, onExit = {}, keep = ScreenKeep().also { it.hd = false }) } }
         rule.waitUntil(30_000) { shown("hud-actionbar") }
         rule.waitForIdle()
         return d
@@ -111,6 +111,13 @@ class TargetRowTest {
     private fun boxes(): Map<String, Rect> = pieces.mapNotNull { t -> nodes(t).fetchSemanticsNodes().firstOrNull()?.boundsInRoot?.takeIf { it.width > 0f && it.height > 0f }?.let { t to it } }.toMap()
 
     private fun clear(step: String) {
+        val v = (rule.onNodeWithTag("game.root").fetchSemanticsNode().root as androidx.compose.ui.node.RootForTest as androidx.compose.ui.platform.ViewRootForTest).view
+        rule.runOnIdle {
+            val b = android.graphics.Bitmap.createBitmap(v.width, v.height, android.graphics.Bitmap.Config.ARGB_8888)
+            v.draw(android.graphics.Canvas(b))
+            java.io.File("../build/ci-logs").mkdirs()
+            java.io.File("../build/ci-logs/shot-${v.width}x${v.height}-${step.replace(' ', '-')}.png").outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 90, it) }
+        }
         val b = boxes()
         assertTrue("$step: the row shows: $b", "hud-targets" in b)
         assertTrue("$step: in the bar's place, with no stat panel: $b", "hud-actionbar" !in b && "hud-stats" !in b)
@@ -140,9 +147,9 @@ class TargetRowTest {
         assertFalse(shown("hud-targets"))
     }
 
-    @Test @Config(qualifiers = "w360dp-h640dp-port") fun stepsAt360x640() = checkSteps()
+    @Test @Config(qualifiers = "w360dp-h640dp-port-xhdpi") fun stepsAt360x640() = checkSteps()
     @Test @Config(qualifiers = "w411dp-h891dp-port") fun stepsAt411x891() = checkSteps()
-    @Test @Config(qualifiers = "w640dp-h360dp-land") fun stepsAt640x360() = checkSteps()
+    @Test @Config(qualifiers = "w640dp-h360dp-land-xhdpi") fun stepsAt640x360() = checkSteps()
     @Test @Config(qualifiers = "w800dp-h360dp-land") fun stepsAt800x360() = checkSteps()
 
     @Test fun everyStepCanBeCancelledAndTheGameHearsNothing() {
