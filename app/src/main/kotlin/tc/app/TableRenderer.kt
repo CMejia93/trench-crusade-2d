@@ -365,13 +365,14 @@ class TableRenderer(private val context: Context) {
     // ------------------------------------------------------------------ the table
 
     private var decksShown = true
-    /** Builds the table's mesh; a new board (fire, an altar) rebuilds it, and so does showing or hiding its decks (MOVE-17). */
-    fun setBoard(b: Board, decks: Boolean = true) {
-        if (b === board && (decks == decksShown || b.decks.isEmpty())) return
-        board = b; decksShown = decks
+    private var batteriesFired = emptySet<Pos>()
+    /** Builds the table's mesh; a new board (fire, an altar) rebuilds it, and so do showing or hiding its decks (MOVE-17) and a gun battery firing (APP-160). */
+    fun setBoard(b: Board, decks: Boolean = true, fired: Set<Pos> = emptySet()) {
+        if (b === board && (decks == decksShown || b.decks.isEmpty()) && fired == batteriesFired) return
+        board = b; decksShown = decks; batteriesFired = fired
         clearTerrain()
         step("table mesh")
-        val m = TableMeshes.build(b, decks)
+        val m = TableMeshes.build(b, decks, fired)
         step("table mesh: ${m.vertexCount} vertices, uploading")
         val n = m.vertexCount
         val quats = ByteBuffer.allocateDirect(n * 16).order(ByteOrder.nativeOrder())

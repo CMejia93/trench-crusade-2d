@@ -8,6 +8,7 @@ import tc.engine.sim.Pos
 import tc.engine.sim.Terrain
 import kotlin.math.abs
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
@@ -23,6 +24,21 @@ class TableViewTest {
         assertEquals((6 + 10) * 2, m.triangleCount)
         assertEquals(m.vertexCount * 4, m.colors.size)
         assertEquals(m.vertexCount * 3, m.normals.size)
+    }
+
+    @Test
+    fun `APP-160 a gun battery that has fired is darker and nothing else changes`() {
+        val gun = setOf(Pos(1, 1), Pos(2, 1), Pos(1, 2), Pos(2, 2))
+        val board = Board(6, 4, List(24) { Terrain.OPEN }, List(24) { 0 }, guns = gun)
+        val cold = TableMeshes.build(board); val hot = TableMeshes.build(board, fired = gun)
+        assertContentEquals(cold.positions, hot.positions)
+        val changed = cold.colors.indices.filter { cold.colors[it] != hot.colors[it] }
+        assertTrue(changed.isNotEmpty())
+        for (i in changed) assertTrue(hot.colors[i] < cold.colors[i], "colour $i")
+        // every changed vertex is one of the cannon's: over the battery's cells and above the ground
+        for (i in changed.map { it / 4 }.toSet()) {
+            assertTrue(cold.positions[i * 3] in 0.9f..3.1f && cold.positions[i * 3 + 2] in 0.9f..3.1f, "vertex $i is away from the gun")
+        }
     }
 
     @Test

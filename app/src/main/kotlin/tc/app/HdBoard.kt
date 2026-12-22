@@ -198,7 +198,7 @@ internal actual fun HdBoardPane(
     // push what is shown to the 3D scene after every composition (each call is cheap when nothing changed)
     SideEffect {
         try {
-            renderer.setBoard(board, level == 1)
+            renderer.setBoard(board, level == 1, view.batteries.filter { it.fired }.flatMapTo(HashSet()) { it.cells })
             renderer.setHighlights(overlays to view.objectives, hdMarks(overlays, view.objectives), board)
             renderer.setBaseDiscs(baseDiscs(view, filled), board)
             renderer.setMotion(fx, fxStart, view, board)
