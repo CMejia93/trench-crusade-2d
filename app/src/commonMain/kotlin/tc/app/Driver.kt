@@ -8,6 +8,7 @@ import tc.engine.play.ActionTiming
 import tc.engine.play.Ask
 import tc.engine.play.GameDriver
 import tc.engine.play.InteractiveSession
+import tc.engine.play.SeatDriver
 import tc.engine.play.net.RemoteSession
 import tc.engine.sim.Pos
 
@@ -17,15 +18,19 @@ import tc.engine.sim.Pos
  * answer when it comes.
  */
 
+/** The game itself when it runs on this device, its screen showing one seat of two people (APP-161) or not; null: it runs elsewhere. */
+internal val GameDriver.local: InteractiveSession? get() = this as? InteractiveSession ?: (this as? SeatDriver)?.session
+
 /** The pace a [RemoteSession] was last given (it keeps none it can be asked for). */
 private val remotePaces = HashMap<GameDriver, Double>()
 
 /** Animation length multiplier of this match: 1 normal, 0.5 fast, 0 none. */
 internal var GameDriver.pace: Double
-    get() = if (this is InteractiveSession) this.pace else remotePaces[this] ?: Settings.pace
+    get() = local?.pace ?: remotePaces[this] ?: Settings.pace
     set(v) {
         when (this) {
             is InteractiveSession -> this.pace = v
+            is SeatDriver -> session.pace = v
             is RemoteSession -> { remotePaces[this] = v; setPace(v, Settings.endPauseMs, Settings.diceAnimation) }
         }
     }
@@ -34,12 +39,13 @@ internal var GameDriver.pace: Double
 internal fun GameDriver.setEndPause(ms: Int) {
     when (this) {
         is InteractiveSession -> endPauseMs = ms
+        is SeatDriver -> session.endPauseMs = ms
         is RemoteSession -> setPace(pace, ms, Settings.diceAnimation)
     }
 }
 
 /** The timings of the actions so far (APP-39); none for a game played elsewhere. */
-internal fun GameDriver.timingsNow(): List<ActionTiming> = (this as? InteractiveSession)?.timings?.toList().orEmpty()
+internal fun GameDriver.timingsNow(): List<ActionTiming> = local?.timings?.toList().orEmpty()
 
 /** Takes the point attack or spell [id] at [at] when it is legal, as [InteractiveSession.shootPoint]. */
 internal fun GameDriver.shootPoint(id: String, at: Pos, sin: Int) {

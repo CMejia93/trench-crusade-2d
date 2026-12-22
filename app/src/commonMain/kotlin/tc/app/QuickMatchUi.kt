@@ -63,7 +63,7 @@ fun QuickMatchScreen(onBack: () -> Unit, onOpenBuilder: () -> Unit, onCustomise:
     /** APP-114: the roll becomes the Skirmish setup (scenario, table, format, edge, both warbands, the AI style), remembered, and that screen opens. */
     fun customise(m: QuickMatchSetup) {
         Holder.setupScenario = m.scenario; Holder.setupMapId = m.map.id.takeIf { it != m.scenario.mapId }; Holder.setupDucats = ducats
-        Holder.setupEdge = if (m.humanSide == 0) Edge.LEFT else Edge.RIGHT; Holder.setupStyle = Settings.style
+        Holder.setupEdge = if (m.humanSide == 0) Edge.LEFT else Edge.RIGHT; Holder.setupStyle = Settings.style; Holder.setupTwo = false
         Holder.setupMine = m.mine.name; Holder.setupTheirs = m.theirs.name; Holder.setupTheirFaction = null
         Settings.saveSetup(SetupPick.ofHolder())
         onCustomise()

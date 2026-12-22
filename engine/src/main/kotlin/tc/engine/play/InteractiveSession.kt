@@ -1279,9 +1279,17 @@ class InteractiveSession(
         val me = side; val them = 1 - side; val person = them in seats   // APP-105: the opponent is a person, not the AI
         val head = when (state.winner) { me -> Tr.t("prompt.you_win"); them -> Tr.t(if (person) "prompt.your_opponent_wins" else "prompt.the_ai_wins"); else -> Tr.t("prompt.draw") }
         val vp = "\n" + Tr.t(if (person) "prompt.victory_points_you_opponent" else "prompt.victory_points_you_ai", "v" to state.vp[me], "v2" to state.vp[them])
-        val deeds = listOf(me to Tr.t("prompt.your"), them to Tr.t(if (person) "prompt.your_opponent_s" else "prompt.ai_name")).filter { state.deeds[it.first].isNotEmpty() }
-            .joinToString("") { "\n" + Tr.t("prompt.deeds", "second" to it.second, "v" to state.deeds[it.first].keys.joinToString { d -> Tr.t("scenario.brief.deed", "name" to Names.shown(d), "vp" to tc.engine.sim.ScenarioBrief.vpOf(scenario, d)) }) }
-        "$head (${why()})$vp$deeds"
+        "$head (${why()})$vp" + deedLines(listOf(me to Tr.t("prompt.your"), them to Tr.t(if (person) "prompt.your_opponent_s" else "prompt.ai_name")))
+    }
+    /** A line for each side of [who] (with the name it goes by) that completed deeds. */
+    private fun deedLines(who: List<Pair<Int, String>>): String = who.filter { state.deeds[it.first].isNotEmpty() }
+        .joinToString("") { "\n" + Tr.t("prompt.deeds", "second" to it.second, "v" to state.deeds[it.first].keys.joinToString { d -> Tr.t("scenario.brief.deed", "name" to Names.shown(d), "vp" to tc.engine.sim.ScenarioBrief.vpOf(scenario, d)) }) }
+    /** APP-161: how the game ended, for two people at one screen: each side by its warband's name. */
+    fun sharedSummary(): String {
+        val a = humanSide; val b = 1 - humanSide
+        val head = state.winner?.takeIf { it in 0..1 }?.let { Tr.t("prompt.warband_wins", "warband" to warbands[it].name) } ?: Tr.t("prompt.draw")
+        val vp = Tr.t("prompt.victory_points_named", "a" to warbands[a].name, "v" to state.vp[a], "b" to warbands[b].name, "v2" to state.vp[b])
+        return "$head (${why()})\n$vp" + deedLines(listOf(a, b).map { it to warbands[it].name })
     }
 
     // ---------- animation ----------
@@ -1343,14 +1351,15 @@ class InteractiveSession(
         timing?.let { if (it.toFirstMotion < 0) it.toFirstMotion = msSince(answeredAt) }
         val l = fxListener
         if (l == null && watchers.isEmpty()) return
-        // The opponent's actions are held longer so each one can be followed.
+        // The opponent's actions are held longer so each one can be followed; APP-161: the opponent of whoever is the only one looking.
+        val theirs = if (l == null) watchers.singleOrNull()?.let { it.seat != actorSide } ?: byAi else byAi
         val base = when (m) {
-            is tc.engine.sim.Motion.Activate -> if (byAi) 1800 else 0
+            is tc.engine.sim.Motion.Activate -> if (theirs) 1800 else 0
             // APP-39 L2: your own moves at walking pace; the screen cuts the game's wait short and plays it out while the next choice is built.
             // APP-45: by the distance walked, not the number of path points, so one long straight run is not over in a blink (about 1.1 s for 6")
-            is tc.engine.sim.Motion.Travel -> travelBase(m, byAi)
-            is tc.engine.sim.Motion.Strike -> if (byAi) 2400 else if (m.ranged) 1100 else 950
-            is tc.engine.sim.Motion.Special -> if (byAi) 1900 else 900
+            is tc.engine.sim.Motion.Travel -> travelBase(m, theirs)
+            is tc.engine.sim.Motion.Strike -> if (theirs) 2400 else if (m.ranged) 1100 else 950
+            is tc.engine.sim.Motion.Special -> if (theirs) 1900 else 900
         }
         val own = (base * 1.1 * 1.25 * pace).toInt()
         if (own <= 0) return

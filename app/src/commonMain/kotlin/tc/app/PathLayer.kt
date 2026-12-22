@@ -21,7 +21,7 @@ internal class PathLayer(private val s: GameDriver) {
     private class Answer(val path: PathView?, val ring: List<List<Pt>>)
     private class Step(val drag: Boolean, val run: () -> Unit)
 
-    private val here = s is InteractiveSession
+    private val here = s.local != null
     private val known = HashMap<Key, Answer>()      // the answers of the step under way
     private val steps = ArrayDeque<Step>()
     private var round = 0                           // a reset, or the next step, makes a late answer worthless

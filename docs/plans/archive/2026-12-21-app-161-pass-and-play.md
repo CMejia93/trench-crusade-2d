@@ -29,3 +29,21 @@ Commit: `APP: APP-161 pass and play`.
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| APP-161 (cloud thread, tests on the PC) | 2026-12-22T03:51:00-05:00 | 2026-12-22T04:07:34-05:00 | 16m | 742206bc, 32b2e405, c3c89c38 | done; stale check: small drift |
+
+Started 2026-12-22T03:51:00-05:00 · Resolved 2026-12-22T04:07:34-05:00 · Elapsed 16m · Active 16m
+
+## Outcome (2026-12-22)
+**Intent:** two people play a match on one phone, with no server, and neither sees the other's secrets.
+
+**Applied solution:** Skirmish has an Opponent drop-down (The AI / Pass and play); with Pass and play the AI style is hidden and player 2 picks a warband from the same lists. `NewMatch.seats` starts the two-seat session.
+- `SeatDriver` (engine, `play/`) is one seat of the session as a `GameDriver`, so `GameScreen` draws whichever seat it is given without a `seat` parameter. It is an `InteractiveSession.Watcher`, so animations and notes are turned round by the code `HostSeat` uses.
+- `PassAndPlayScreen` (`PassAndPlay.kt`) puts up the curtain when the asked seat changes and what is playing has ended. The match screen is out of the composition while the curtain is up. Options > "Skip the curtain" changes seats at once.
+- The end of the match is one text naming the warbands (`sharedSummary`). Undo stays off.
+- Tests: `SeatDriverTest` (engine), `PassAndPlayTest` (a Turn through the curtain, hidden charges, the end), `SetupStateTest`, `SetupFitTest`, `OptionsTest`.
+
+**Choices made while building:** a random opponent is not offered in Pass and play; two equal lists are named "(1)" and "(2)"; the choice is hidden on the web page, whose game runs in a Worker for one seat; your side is always your own colour, so the colours swap with the phone; your chosen avatar is not shown in these matches. The 3D table is built again after each curtain.
+
+**Differences from the plan:** nothing in the app saves a match to resume on Android, so step 1's resume is covered by an engine test on `MatchRecord` only.
+
+**Left out:** nothing. **Phone test:** APP-161 in 07.

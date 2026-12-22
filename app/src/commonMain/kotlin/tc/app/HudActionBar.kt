@@ -281,7 +281,7 @@ internal fun HudScoreboard(rows: List<ScoreRow>, modifier: Modifier = Modifier, 
                 FactionBadge(r.faction, r.mine, 22.dp)
                 // APP-135: the side's avatar beside the badge (the picked figure, else the leader's; the badge again when there is no sheet)
                 if (r.avatarKey != null || !r.modelId.isNullOrEmpty()) AvatarImage(r.avatarKey, r.modelId, r.look, r.faction, r.mine, 24.dp, side, Modifier.testTag(if (r.mine) "avatar.mine" else "avatar.theirs"))
-                Text(Tr.t(if (r.mine) "ui.hud.side.you" else "ui.hud.side.ai"), color = P.bone, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(Tr.t(if (r.mine) "ui.hud.side.you" else if (LocalTwoPlayers.current) "ui.hud.side.rival" else "ui.hud.side.ai"), color = P.bone, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 Text("\u265F${r.left}", color = P.bone, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 r.vp?.let { Text("$it ${Tr.t("ui.map.vp")}", color = P.gold, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
                 if (r.active) Text("\u25B6", color = side, fontSize = 11.sp, maxLines = 1)

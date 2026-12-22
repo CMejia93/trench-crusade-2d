@@ -50,7 +50,7 @@ class OptionsTest {
         Settings.setAskBloodFrenzy(false); Settings.setAskBloodOnTests(false); Settings.setConfirmLeave(false); Settings.setCameraFollow(false); Settings.setMarkerPips(true)
         Settings.setEffectIcons(2); Settings.setShowUnavailableKit(false); Settings.setSeeThrough(0); Settings.setFollowShot(2); Settings.setHudLayout(false); Settings.setShowCover(false); Settings.setShowAllAuras(true)
         Settings.setKeepAwake(false); Settings.setImmersive(false); Settings.setLandscape(false); Settings.setStyle(Personality.AGGRESSIVE); Settings.setDucats(900)
-        Settings.setSimGames(1000); Settings.setQuickDucats(800); Settings.setSideColor("teal"); Settings.setAvatar("court/desecrated-saint")
+        Settings.setSimGames(1000); Settings.setQuickDucats(800); Settings.setSideColor("teal"); Settings.setAvatar("court/desecrated-saint"); Settings.setSkipCurtain(true)
         val changed = snapshot()
         // a new setting that this test does not change shows here: add its setter above
         assertEquals("settings this test leaves at their default", emptyList<String>(), defaults.keys.filter { defaults[it] == changed[it] })
