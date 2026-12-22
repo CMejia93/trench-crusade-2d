@@ -168,6 +168,13 @@ Note any Spanish word that reads wrong: the translation is a draft for you to co
 1. Aim a BLAST at a point next to a building corner in 3D. Expect: a see-through sphere of the blast's size, flat where the corner cuts it; every model it would hit has a burst over it with its chance; turning the camera stays smooth.
 2. Cancel the aim, then aim again and shoot. Expect: the sphere and the marks go both times.
 
+### APP-67: "View in book" [PHONE] (APP-66)
+Needs the books in the Library (Main menu > Library).
+1. In the Builder, open the info of 3 items from 3 factions and tap the 📖 source on each. Expect: the book opens on the page where the rule is printed; back returns to the card.
+2. In a game, open the model sheet and do the same for one weapon and one ability. Expect: the same, and the game is unchanged.
+3. Open a roll's explanation and tap a weapon's line, then an ability's. Expect: each opens its card; its 📖 opens the page; back, back returns to the explanation.
+4. Open the same book from the Library. Expect: it opens at the page you last read there, not at the page of the rule.
+
 ### Touch: moving models
 From: MOVE-14, MOVE-1, MOVE-2, APP-1, APP-46 step 1. Do it in 2D, then in 3D.
 1. Drag the active model slowly, also along a wall. Expect: a see-through copy follows in quarter-inch steps and stops flush; a plain gold circle shows what is left; when you lift, the circle turns into the true shape. **Note how long that takes** (at once, or a wait you can feel) on a full table with a fast model.
