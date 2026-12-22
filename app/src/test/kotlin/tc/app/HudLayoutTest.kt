@@ -667,24 +667,26 @@ class HudLayoutTest {
         assertEquals(HudLayout.BAR_BTN_H.value / 2, HudLayout.BAR_BTN_H_WIDE.value, 0.01f)
         assertTrue("portrait keeps its buttons", !HudLayout.barLayout(360.dp, 4, false).slim)
         val pressed = mutableListOf<String>()
-        val list = listOf(BarButton("attacks", "⚔", "Attacks", 3), BarButton("bless", "✦", "+1", desc = "Blessing"), BarButton("end", "✔", "End"))
-        val narrow = BarLayout(HudLayout.BAR_BTN_MIN, 1, 3, counterAbove = true, slim = true)
+        val list = listOf(BarButton("attacks", "⚔", "Attacks", 3), BarButton("dash", "⚡", "🎲 6\""), BarButton("bless", "✦", "+1", desc = "Blessing"), BarButton("end", "✔", "End"))
+        val roomy = BarLayout(HudLayout.BAR_BTN_MAX, 1, 4, counterAbove = false, slim = true)
+        val narrow = BarLayout(HudLayout.BAR_BTN_MIN, 1, 4, counterAbove = true, slim = true)
         rule.setContent { TcTheme { androidx.compose.foundation.layout.Column {
-            HudBar(list, HudLayout.barLayout(640.dp, 3, true), androidx.compose.ui.Modifier.testTag("roomy")) { pressed += it.id }
+            HudBar(list, roomy, androidx.compose.ui.Modifier.testTag("roomy")) { pressed += it.id }
             HudBar(list, narrow, androidx.compose.ui.Modifier.testTag("narrow")) { pressed += it.id }
         } } }
         rule.waitForIdle()
         val dp = rule.density.density
         val touch = rule.onAllNodesWithTag("hud-barbtn", useUnmergedTree = true).fetchSemanticsNodes().map { it.boundsInRoot }
         val drawn = rule.onAllNodesWithTag("hud-barbtn-face", useUnmergedTree = true).fetchSemanticsNodes().map { it.boundsInRoot }
-        assertEquals(6, touch.size); assertEquals(6, drawn.size)
+        assertEquals(8, touch.size); assertEquals(8, drawn.size)
         for (r in touch) assertEquals("touch height", 40f, r.height / dp, 0.6f)
         for (r in drawn) assertEquals("drawn height", 24f, r.height / dp, 0.6f)
         fun texts(t: String) = rule.onAllNodesWithText(t, useUnmergedTree = true).fetchSemanticsNodes().size
-        assertTrue("room for labels: ${HudLayout.barLayout(640.dp, 3, true)}", HudLayout.barLayout(640.dp, 3, true).labels && !narrow.labels)
+        assertTrue("room for labels", HudLayout.barLayout(640.dp, 3, true).labels && roomy.labels && !narrow.labels)
         assertEquals("the label only where it has room", 1, texts("Attacks"))
         assertEquals("the count in both", 2, texts("3"))
         assertEquals("the ✦ button's number is its state: it stays", 2, texts("+1"))
+        assertEquals("so does Dash's distance", listOf(1, 1), listOf(texts("🎲 6\""), texts("🎲6\"")))
         assertEquals("TalkBack still reads the label", 1, rule.onAllNodes(androidx.compose.ui.test.hasContentDescription("Attacks")).fetchSemanticsNodes().size)
         // a touch just inside the touch area, above the drawn button
         rule.onAllNodesWithTag("hud-barbtn", useUnmergedTree = true)[0].performTouchInput { click(androidx.compose.ui.geometry.Offset(width / 2f, 2f)) }
@@ -797,6 +799,8 @@ class HudLayoutTest {
     @Test @Config(qualifiers = "w360dp-h640dp-port") fun modelSheetTakesTheDeploymentRowsPlaceInPortrait() {
         start(deploying = true)
         assertTrue("the row runs along the bottom: ${boxes()}", boxes().getValue("hud-deploy").let { it.width > it.height })
+        val info = rule.onAllNodesWithTag("hud-deploy-info", useUnmergedTree = true).fetchSemanticsNodes()[0]
+        assertEquals("ⓘ is not cut at the row's bottom", info.size.height.toFloat(), info.boundsInRoot.height, 1f)
         rule.onAllNodesWithTag("hud-deploy-info", useUnmergedTree = true)[0].performClick()
         rule.waitForIdle()
         assertTrue("the sheet alone: ${boxes()}", "hud-sheet" in boxes() && "hud-deploy" !in boxes())
