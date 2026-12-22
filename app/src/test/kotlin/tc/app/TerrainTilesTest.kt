@@ -1,0 +1,101 @@
+package tc.app
+
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import tc.engine.play.Surface
+import tc.engine.play.TableMeshes
+import tc.engine.sim.Board
+import tc.engine.sim.Look
+import tc.engine.sim.Maps
+import tc.engine.sim.Pos
+import tc.engine.sim.Terrain
+
+/** APP-171: the 2D map drawn with the table's pixel-art surfaces. `TERRAIN_PNG=<folder>` keeps pictures of whole tables. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34])
+class TerrainTilesTest {
+    private val strip = android.graphics.BitmapFactory.decodeFile("src/main/assets/terrain/terrain.png", android.graphics.BitmapFactory.Options().apply { inScaled = false })!!
+    private val pen = TextPen(bold = false, centred = false)
+
+    @Before fun load() { TerrainTiles.now = TerrainTiles(strip.asImageBitmap()) }
+    @After fun forget() { TerrainTiles.now = null }
+
+    private fun draw(w: Int, h: Int, block: androidx.compose.ui.graphics.drawscope.DrawScope.() -> Unit): android.graphics.Bitmap {
+        val bmp = ImageBitmap(w, h)
+        CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(bmp), Size(w.toFloat(), h.toFloat()), block)
+        return bmp.asAndroidBitmap()
+    }
+
+    private fun table(board: Board, c: Float, props: Boolean) = draw((board.width * c).toInt(), (board.height * c).toInt()) {
+        for (y in 0 until board.height) for (x in 0 until board.width) {
+            val p = Pos(x, y)
+            drawTile(if (board.isRim(p)) Terrain.OPEN else board.at(p), board.groundAt(p), x * c, y * c, c, (x + y) % 2 == 0, pen, true, board.obstacleAt(p), board.lookAt(p), props, board.isDifficult(p), board.runsNorthSouth(p), TableMeshes.fromAbove(board, p))
+        }
+    }
+
+    /** At one screen pixel to a texel, a run of cells shows the tile itself: every cell cut at its own place, so neighbours join. */
+    @Test fun neighbouringCellsShowOneUnbrokenTexture() {
+        val c = (strip.width / Surface.TILE_INCHES).toFloat(); val n = strip.width
+        val bmp = draw(n * 2, n * 2) { for (y in 0..5) for (x in 0..5) TerrainTiles.now!!.fill(this, Surface.BRICK, x * c, y * c, c, c, c) }
+        var same = 0
+        for (y in 0 until 2 * n) for (x in 0 until 2 * n) if (bmp.getPixel(x, y) == strip.getPixel(x % n, Surface.BRICK.ordinal * n + y % n)) same++
+        assertTrue("$same of ${4 * n * n} pixels are the tile's own", same > 4 * n * n * 0.98)
+    }
+
+    /** Drawn larger, a texel stays a hard square: no colour that is not in the tile. */
+    @Test fun aTexelIsNeverSmoothed() {
+        val n = strip.width; val own = HashSet<Int>()
+        for (y in 0 until n) for (x in 0 until n) own += strip.getPixel(x, Surface.EARTH.ordinal * n + y)
+        val bmp = draw(300, 300) { TerrainTiles.now!!.fill(this, Surface.EARTH, 0f, 0f, 300f, 300f, 150f) }
+        for (y in 0 until 300 step 7) for (x in 0 until 300 step 7) assertTrue("a blended colour at $x, $y", bmp.getPixel(x, y) in own)
+    }
+
+    @Test fun boardsTurnWithTheTrench() {
+        val a = draw(96, 96) { TerrainTiles.now!!.fill(this, Surface.DUCKBOARDS, 0f, 0f, 96f, 96f, 48f) }
+        val b = draw(96, 96) { TerrainTiles.now!!.fill(this, Surface.DUCKBOARDS, 0f, 0f, 96f, 96f, 48f, turned = true) }
+        assertTrue((0 until 96 * 96).count { a.getPixel(it % 96, it / 96) != b.getPixel(it % 96, it / 96) } > 96 * 48)
+        assertTrue("all of it drawn", (0 until 96 * 96).all { b.getPixel(it % 96, it / 96) ushr 24 == 255 })
+    }
+
+    /** The ground's surface is on the table whatever is planned; what it does to a model (tints, badges) still shows only with the properties. */
+    @Test fun propertiesAreStillMarkedOverTheTexture() {
+        for (t in listOf(Terrain.DIFFICULT, Terrain.DANGEROUS)) {
+            val off = draw(48, 48) { drawTile(t, 0, 0f, 0f, 48f, false, pen, props = false) }
+            val on = draw(48, 48) { drawTile(t, 0, 0f, 0f, 48f, false, pen, props = true) }
+            assertTrue("$t", (0 until 48 * 48).count { off.getPixel(it % 48, it / 48) != on.getPixel(it % 48, it / 48) } > 48 * 48 / 2)
+        }
+    }
+
+    @Test fun everyLookIsDrawnOverTheGround() {
+        val bare = draw(48, 48) { drawTile(Terrain.OPEN, 0, 0f, 0f, 48f, false, pen) }
+        for (look in Look.entries) {
+            val on = draw(48, 48) { drawTile(Terrain.COVER, 0, 0f, 0f, 48f, false, pen, ob = 1, look = look, props = false) }
+            assertTrue("$look", (0 until 48 * 48).count { bare.getPixel(it % 48, it / 48) != on.getPixel(it % 48, it / 48) } > 150)
+        }
+    }
+
+    @Test fun wholeTablesDraw() {
+        val dir = System.getenv("TERRAIN_PNG")
+        for (m in Maps.all.take(if (dir == null) 1 else 40)) {
+            val bmp = table(Maps.board(m), 24f, props = false)
+            assertEquals(255, bmp.getPixel(5, 5) ushr 24)
+            if (dir != null) java.io.FileOutputStream("$dir/2d-${m.id}.png").use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        }
+    }
+}

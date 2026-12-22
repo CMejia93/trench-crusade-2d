@@ -153,6 +153,7 @@ val webSite by tasks.registering(Sync::class) {
     dependsOn(":engine:compileWebhostProductionExecutableKotlinWasmJsOptimize")
     from(engine.file("src/main/resources")) { into("resources") }
     from("src/main/assets/sprites") { into("sprites") }
+    from("src/main/assets/terrain") { into("terrain") }
     from(spriteIndex) { into("sprites") }
     from(webVersion)
     from(resourceIndex) { into("resources") }
