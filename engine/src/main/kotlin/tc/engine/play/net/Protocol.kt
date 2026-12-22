@@ -50,8 +50,9 @@ import tc.engine.sim.Warband
  * APP-106: the messages between the device that plays a match (the host) and a seat on another device (docs/plans/2026-12-18-app-105-hosted-network-match.md).
  * Raise it when a message, or any class one holds (prompts, views, actions), changes shape: both sides must have the same.
  * 4 (MOVE-17 P7): tables have decks; an app from before them would read such a table without its bridges.
+ * 5 (APP-183): a move may come in parts ([tc.engine.sim.Motion.Travel.part]).
  */
-const val PROTOCOL = 4
+const val PROTOCOL = 5
 
 /** APP-107: a side that has sent nothing for this long sends a Ping, so the other knows the line is alive. */
 const val PING_MS = 15_000L
