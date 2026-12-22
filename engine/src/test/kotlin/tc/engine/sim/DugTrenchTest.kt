@@ -134,8 +134,8 @@ class DugTrenchTest {
         val b = Maps.board(l)
         val back = Maps.board(MapIo.fromJson(MapIo.toJson(l)))
         for (y in 0 until 36) for (x in 0 until 36) Pos(x, y).let { assertEquals(b.groundAt(it) to b.at(it), back.groundAt(it) to back.at(it), "$it") }
-        val g = game(b, "yeoman", Pos(1, 1))
+        val g = game(b, "yeoman", Pos(2, 1))
         val row = Render.board(g, 0).lines().first { it.startsWith("11  ") }
-        assertEquals("= ", row.substring(4 + 2 * 15, 4 + 2 * 16), row)
+        assertEquals("= ", row.substring(4 + 2 * 17, 4 + 2 * 18), row)
     }
 }

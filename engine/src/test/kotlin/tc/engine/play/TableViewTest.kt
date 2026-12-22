@@ -84,18 +84,18 @@ class TableViewTest {
         val m = TableMeshes.build(board)
         fun v(i: Int) = V3(m.positions[i * 3].toDouble(), m.positions[i * 3 + 1].toDouble(), m.positions[i * 3 + 2].toDouble())
         val tris = (0 until m.triangleCount).map { t -> (0 until 3).map { v(m.indices[t * 3 + it]) } }
-        for (x0 in listOf(0.0, 39.0)) {   // SCENARIOS-12: a 40" board
+        for (x0 in listOf(0.0, 1.0, 42.0, 43.0)) {   // SCENARIOS-14: a 2" rim, a 44" board
             val col = tris.filter { t -> t.all { it.x >= x0 - 1e-6 && it.x <= x0 + 1 + 1e-6 } }
             val tops = col.filter { t -> t.all { abs(it.y - 3.0) < 1e-6 } }
             // the rim's top covers its whole length, at 3"
             assertEquals(36.0 * 2, tops.size.toDouble(), "two triangles a cell along x = $x0")
             assertTrue(col.none { t -> t.any { it.y > 3.0 + 1e-6 } }, "nothing stands on the rim")
         }
-        // its face toward the corridor (x = 1, a trench row) goes down to the corridor's floor
-        val face = tris.filter { t -> t.all { abs(it.x - 1.0) < 1e-6 && it.z in 18.0..19.0 } }
+        // its face toward the corridor (x = 2, a trench row) goes down to the corridor's floor
+        val face = tris.filter { t -> t.all { abs(it.x - 2.0) < 1e-6 && it.z in 18.0..19.0 } }
         assertEquals(0.0, face.minOf { t -> t.minOf { it.y } }, 1e-6)
         assertEquals(3.0, face.maxOf { t -> t.maxOf { it.y } }, 1e-6)
-        assertTrue((0 until m.vertexCount).filter { abs(at(m, it).x - 1.0) < 1e-6 && at(m, it).z in 18.0..19.0 && m.normals[it * 3] > 0.5f }.all { surface(m, it) == Surface.REVETMENT }, "revetted")
+        assertTrue((0 until m.vertexCount).filter { abs(at(m, it).x - 2.0) < 1e-6 && at(m, it).z in 18.0..19.0 && m.normals[it * 3] > 0.5f }.all { surface(m, it) == Surface.REVETMENT }, "revetted")
     }
 
     /** SCENARIOS-12 P2: the parapet between each zone and No Man's Land is drawn as the rim is: an earth bank, revetted toward the corridor, a plain slope toward No Man's Land. */
@@ -106,18 +106,19 @@ class TableViewTest {
         fun v(i: Int) = V3(m.positions[i * 3].toDouble(), m.positions[i * 3 + 1].toDouble(), m.positions[i * 3 + 2].toDouble())
         val tris = (0 until m.triangleCount).map { t -> (0 until 3).map { v(m.indices[t * 3 + it]) } }
         val gaps = Maps.zoneTrenchGaps(36)
-        for (x0 in listOf(7.0, 32.0)) {
+        for (x0 in listOf(8.0, 9.0, 34.0, 35.0)) {
             fun topAt(row: Int) = tris.filter { t -> t.all { it.x >= x0 - 1e-6 && it.x <= x0 + 1 + 1e-6 && it.z >= row - 1e-6 && it.z <= row + 1 + 1e-6 } && t.all { p -> abs(p.y - t[0].y) < 1e-6 } }
                 .maxOf { t -> t[0].y }
             assertEquals(3.0, topAt(18), 1e-6, "the parapet's top at x = $x0, a trench row")
             for (row in gaps) assertEquals(0.0, topAt(row), 1e-6, "level at the gap row $row, x = $x0")
         }
-        // toward the left corridor (x = 7) revetted; toward No Man's Land (x = 8) one plain earth face
-        val corridor = tris.filter { t -> t.all { abs(it.x - 7.0) < 1e-6 && it.z in 18.0..19.0 } }
+        // toward the left corridor (x = 8) revetted; toward No Man's Land one plain earth face, straight whatever the section's thickness (SCENARIOS-14)
+        val wall = board.features.first { Maps.isParapet(it) && it.x == 8 && 18 in it.cells.map { c -> c.y } }; val front = 8.0 + wall.w
+        val corridor = tris.filter { t -> t.all { abs(it.x - 8.0) < 1e-6 && it.z in 18.0..19.0 && it.y <= 3.0 + 1e-6 } }
         assertEquals(0.0 to 3.0, corridor.minOf { t -> t.minOf { it.y } } to corridor.maxOf { t -> t.maxOf { it.y } })
         fun faces(x: Double) = (0 until m.vertexCount).filter { abs(at(m, it).x - x) < 1e-6 && at(m, it).z in 18.0..19.0 && abs(m.normals[it * 3]) > 0.5f }.map { surface(m, it) }.toSet()
-        assertEquals(setOf(Surface.REVETMENT), faces(7.0), "revetted"); assertEquals(setOf(Surface.EARTH_SIDE), faces(8.0), "plain earth")
-        val strip = tris.filter { t -> t.all { abs(it.x - 8.0) < 1e-6 && it.z in 18.0..19.0 } }
+        assertEquals(setOf(Surface.REVETMENT), faces(8.0), "revetted"); assertEquals(setOf(Surface.EARTH_SIDE), faces(front), "plain earth")
+        val strip = tris.filter { t -> t.all { abs(it.x - front) < 1e-6 && it.z in 18.0..19.0 } }
         assertEquals(2, strip.size, "a plain face toward No Man's Land")
     }
 

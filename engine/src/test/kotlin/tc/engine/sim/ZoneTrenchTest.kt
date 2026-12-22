@@ -3,13 +3,15 @@ package tc.engine.sim
 import tc.engine.dice.SeededRng
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
  * SCENARIOS-5 P3: each 6" Deployment Zone is dug as a trench along its front (Rulebook p.31 Trench Lines, p.77 every model can leave its zone).
  * Christian (2026-12-21): the trench is dug only where the zone is free of pieces, so on today's tables it runs in stretches; SCENARIOS-7's tables
- * leave the zones free for it. SCENARIOS-12 (Christian, 2026-12-21): the whole 6" zone is the corridor, a 1" parapet stands between it and No Man's
- * Land, and small scatter (crates, barrels, a sandbag stub) may stand in the corridor without breaking it.
+ * leave the zones free for it. SCENARIOS-12 (Christian, 2026-12-21): the whole 6" zone is the corridor, a parapet stands between it and No Man's
+ * Land, and small scatter (crates, barrels, a sandbag stub) may stand in the corridor without breaking it. SCENARIOS-14 (Christian, 2026-12-22): the walls
+ * are straight and 2"-4" thick, a sandbag nest stands on a section of 3" or more, and 2" of ground stays clear between a trench and other terrain.
  */
 class ZoneTrenchTest {
     private val data = TestShared.data
@@ -17,43 +19,49 @@ class ZoneTrenchTest {
     private val bare = MapLayout("bare-36", "Bare 36", 36, 36, emptyList())
 
     @Test fun `p31 the piece is a corridor as deep as the zone and the parapet a 3 inch bank that slopes at each end`() {
-        // SCENARIOS-12 P1 (Christian, 2026-12-21): the whole 6" zone is the corridor, at table level; the parapet is a 1" bank of its own
+        // SCENARIOS-12 P1 (Christian, 2026-12-21): the whole 6" zone is the corridor, at table level; the parapet is a bank of its own
         val p = TerrainPieces.zoneTrench(10)
         assertEquals(6 to 10, p.w to p.h)
         for (y in 0 until 10) for (x in 0 until 6) assertEquals(Cell(Terrain.TRENCH), p.cells[Pos(x, y)], "$x,$y")
         assertEquals(FeatureKind.TRENCH_CORRIDOR, p.featureKind)
         val bank = TerrainPieces.zoneParapet(10)
-        assertEquals(1 to 10, bank.w to bank.h)
+        assertEquals(2 to 10, bank.w to bank.h)
+        // SCENARIOS-14: a plain rectangle at every thickness, so both long faces are straight
+        for (thick in 2..4) for (len in listOf(9, 12)) TerrainPieces.zoneParapet(len, thick).let { w -> assertEquals(thick * len, w.cells.size)
+            for (y in 0 until len) assertEquals(1, (0 until thick).map { w.cells[Pos(it, y)]!!.h }.toSet().size, "one height across the wall at $y") }
         assertEquals(listOf(1, 2, 3, 3, 3, 3, 3, 3, 2, 1), (0 until 10).map { bank.cells[Pos(0, it)]!!.h })
         assertEquals(FeatureKind.RAISED_GROUND, bank.featureKind)
     }
 
     @Test fun `p77 a free zone holds the trench its whole length with two level gaps to walk out`() {
         val b = Maps.board(bare)
-        assertEquals(40, b.width)
+        assertEquals(44, b.width)
         val runs = b.features.filter { Maps.isZoneTrench(it) && it.id.endsWith("-a") }.map { f -> f.cells.minOf { it.y }..f.cells.maxOf { it.y } }
         assertEquals(listOf(0..8, 12..23, 27..35), runs.sortedBy { it.first })
         val gaps = Maps.zoneTrenchGaps(36)
-        for (y in gaps) for (x in 1..7) assertTrue(b.at(Pos(x, y)) == Terrain.OPEN && b.heightAt(Pos(x, y)) == 0, "gap $x,$y")
+        for (y in gaps) for (x in 2..11) assertTrue(b.at(Pos(x, y)) == Terrain.OPEN && b.heightAt(Pos(x, y)) == 0, "gap $x,$y")
         // SCENARIOS-11: the rim runs through the gaps too
-        for (y in 0 until 36) assertTrue(b.isRim(Pos(0, y)) && b.isRim(Pos(39, y)))
+        for (y in 0 until 36) assertTrue(listOf(0, 1, 42, 43).all { b.isRim(Pos(it, y)) })
         for (f in b.features.filter { Maps.isZoneTrench(it) }) {
-            assertTrue(f.cells.all { it.x in 1..6 || it.x in 33..38 }, "${f.id} leaves its zone")
+            assertTrue(f.cells.all { it.x in 2..7 || it.x in 36..41 }, "${f.id} leaves its zone")
             // SCENARIOS-12: every cell of the zone on a trench row is the corridor's floor, at table level
             assertTrue(f.cells.all { b.at(it) == Terrain.TRENCH && b.heightAt(it) == 0 }, f.id)
             assertEquals(6 * f.cells.map { it.y }.toSet().size, f.cells.size, f.id)
             assertTrue(f.fixed, "${f.id} is dug in, not placed")
         }
-        // the parapet: columns 7 and 32, 3" on trench rows, sloping 2" and 1" toward each gap and table end, level ground on the gap rows
+        // the parapet: columns 8-9 and 34-35, 3" on trench rows, sloping 2" and 1" toward each gap and table end, level ground on the gap rows
         for (y in 0 until 36) {
             val run = runs.firstOrNull { y in it }
             val h = if (run == null) 0 else minOf(3, y - run.first + 1, run.last - y + 1)
-            assertEquals(h, b.heightAt(Pos(7, y)), "parapet 7,$y")
-            assertEquals(h, b.heightAt(Pos(32, 35 - y)), "parapet 32,${35 - y}")
-            assertTrue(b.isParapet(Pos(7, y)) && b.isParapet(Pos(32, y)) && !b.isParapet(Pos(6, y)) && !b.isParapet(Pos(8, y)))
-            assertEquals(run != null, Maps.isParapet(b.featureAt(Pos(7, y))), "7,$y")
+            for (x in 8..9) {
+                assertEquals(h, b.groundAt(Pos(x, y)), "parapet $x,$y")
+                assertEquals(h, b.groundAt(Pos(43 - x, 35 - y)), "parapet ${43 - x},${35 - y}")
+                assertTrue(b.isParapet(Pos(x, y)) && b.isParapet(Pos(43 - x, y)))
+                assertEquals(run != null, Maps.isParapet(b.featureAt(Pos(x, y))), "$x,$y")
+            }
+            assertTrue(!b.isParapet(Pos(7, y)) && !b.isParapet(Pos(12, y)))
         }
-        assertEquals(8 to 31, b.stripLeft to b.stripRight)
+        assertEquals(10 to 33, b.stripLeft to b.stripRight)
         val r = MapValidator.validate(bare)
         val failed = r.checks.filter { it.hard && !it.passed }
         assertTrue(failed.isEmpty(), failed.toString())
@@ -63,8 +71,8 @@ class ZoneTrenchTest {
     @Test fun `p77 a 120mm base fits anywhere across a free stretch of the corridor`() {
         val b = Maps.board(bare)
         val map = b.clearanceFor(120)
-        assertTrue((3..4).all { x -> (15..20).all { y -> map.canStop(Pt.centreOf(Pos(x, y))) } }, "a 120mm base stands in the left corridor")
-        assertTrue((35..36).all { x -> (15..20).all { y -> map.canStop(Pt.centreOf(Pos(x, y))) } }, "and in the right one")
+        assertTrue((4..5).all { x -> (15..20).all { y -> map.canStop(Pt.centreOf(Pos(x, y))) } }, "a 120mm base stands in the left corridor")
+        assertTrue((38..39).all { x -> (15..20).all { y -> map.canStop(Pt.centreOf(Pos(x, y))) } }, "and in the right one")
     }
 
     @Test fun `crates and sandbags may stand in the corridor without breaking the trench, larger pieces still break it`() {
@@ -86,7 +94,7 @@ class ZoneTrenchTest {
             assertTrue(!Maps.isCorridorScatter(piece), piece.name)
             val b = Maps.board(MapLayout("big", "Big", 36, 36, listOf(Placement(piece, 2, 15, id = "big"))))
             assertTrue(b.features.none { Maps.isZoneTrench(it) && it.id.endsWith("-a") && 15 in it.cells.map { c -> c.y } }, piece.name)
-            assertEquals(0, b.heightAt(Pos(7, 15)), "no parapet on a broken row")
+            assertTrue((8..11).all { b.featureAt(Pos(it, 15)).let { f -> !Maps.isParapet(f) } }, "no parapet on a broken row")
         }
     }
 
@@ -103,9 +111,9 @@ class ZoneTrenchTest {
             for (f in b.features.filter { Maps.isZoneTrench(it) }) {
                 val rows = f.cells.map { it.y }.toSet()
                 assertTrue(rows.size >= 6, "${l.id} ${f.id}")
-                val left = f.cells.first().x < 8
+                val left = f.cells.first().x < 10
                 fun scatter(o: TerrainFeature) = o.w <= 2 && o.h <= 2 && o.kind in Maps.CORRIDOR_SCATTER && o.maxHeight <= 2
-                assertTrue(b.features.none { o -> !Maps.isZoneTrench(o) && !Maps.isParapet(o) && !scatter(o) && o.cells.any { it.y in rows && (if (left) it.x < 8 else it.x >= 32) } }, "${l.id} ${f.id} shares rows with a piece")
+                assertTrue(b.features.none { o -> !Maps.isZoneTrench(o) && !Maps.isParapet(o) && !scatter(o) && o.cells.any { it.y in rows && (if (left) it.x < 10 else it.x >= 34) } }, "${l.id} ${f.id} shares rows with a piece")
             }
             val failed = MapValidator.validate(l).checks.filter { it.hard && !it.passed }
             assertTrue(failed.isEmpty(), "${l.id}: $failed")
@@ -132,7 +140,7 @@ class ZoneTrenchTest {
                 val shooter = (m.def.ranged ?: -9) > (m.def.melee ?: -9)
                 kinds += shooter
                 val p = Deployment.aiChoose(g, m, SeededRng(i.toLong()))
-                val front = if (Deployment.isLeft(g, m.side)) 6 else 33
+                val front = if (Deployment.isLeft(g, m.side)) 7 else 36
                 if (if (shooter) Deployment.onZoneTrench(g.board, p) && p.x == front else g.board.at(p) == Terrain.TRENCH) right++
             }
             assertTrue(right >= 15, "$id: $right of 20")
@@ -149,5 +157,82 @@ class ZoneTrenchTest {
         assertTrue(zone.all { g.board.heightAt(it) == 0 })
         val allowed = Deployment.allowedCells(g, g.models.first { it.side == left })
         assertTrue(allowed.none { g.board.isParapet(it) || g.board.isRim(it) })
+    }
+
+    // ---- SCENARIOS-14
+
+    /** The parapets of the left side, top to bottom, on table [l]. */
+    private fun walls(l: MapLayout) = Maps.board(l).features.filter { Maps.isParapet(it) && it.id.endsWith("-a") }.sortedBy { it.y }
+
+    @Test fun `p31 a table's walls are straight rectangles 2 to 4 inches thick, not all the same, their twins alike`() {
+        assertEquals(setOf(2, 3, 4), walls(bare).map { it.w }.toSet(), "a bare table has room for all three")
+        for (l in Maps.all + bare) {
+            val b = Maps.board(l)
+            for (w in b.features.filter { Maps.isParapet(it) }) {
+                assertEquals(w.w * w.h, w.cells.size, "${l.id} ${w.id} is a rectangle"); assertTrue(w.w in 2..4, "${l.id} ${w.id}: ${w.w}\" thick")
+                assertTrue(if (w.id.endsWith("-a")) w.x == b.fieldLeft + b.zoneDepth else w.x + w.w - 1 == b.fieldRight - b.zoneDepth, "${l.id} ${w.id} stands along its zone")
+                assertTrue(w.cells.all { b.isParapet(it) }, "${l.id} ${w.id}")
+                val twin = b.feature(w.pairId + if (w.id.endsWith("-a")) "-b" else "-a")!!
+                assertEquals(w.cells.map { Pos(b.width - 1 - it.x, b.height - 1 - it.y) }.toSet(), twin.cells, "${l.id} ${w.id}")
+            }
+            // the same every time, and through a map file, which keeps the layout as it was drawn
+            assertEquals(b.features.filter { Maps.isParapet(it) }.map { it.cells }, Maps.board(MapIo.fromJson(MapIo.toJson(l))).features.filter { Maps.isParapet(it) }.map { it.cells }, l.id)
+            assertTrue(MapIo.toDto(l).features.none { it.id.startsWith(Maps.ZONE_PARAPET_ID) }, l.id)
+            val v = b.layoutView()
+            for (x in 6..7) for (y in 0 until 36) if (Maps.isParapet(b.featureAt(b.fromLayout(Pos(x, y))))) assertTrue(v.at(Pos(x, y)) == Terrain.OPEN && v.heightAt(Pos(x, y)) == 0 && v.featureAt(Pos(x, y)) == null, "${l.id}: the layout's own ground at $x,$y")
+        }
+        // Forward Saps' trench runs 2" in front of its walls, so they stay 2" thick; every other table has a thicker section
+        assertEquals(listOf("forward-saps"), Maps.newTables.filter { l -> walls(l).none { it.w >= 3 } }.map { it.id })
+        assertEquals(listOf(2, 3, 4), Maps.wallThickness("bare-36", listOf(4, 4, 4)).sorted())
+        assertEquals(listOf(2, 2, 3), Maps.wallThickness("x", listOf(2, 2, 3)))
+    }
+
+    @Test fun `p31 a thick section carries a sandbag nest open toward the trench, and a base stands in it`() {
+        val b = Maps.board(bare)
+        for (w in walls(bare)) {
+            val bags = w.cells.filter { b.lookAt(it) == Look.SANDBAGS }
+            if (w.w == 2) { assertTrue(bags.isEmpty(), w.id); continue }
+            val front = w.x + w.w - 1; val rows = bags.map { it.y }.toSet().sorted()
+            assertTrue(rows.size in 5..7 && rows == (rows.first()..rows.last()).toList(), "${w.id}: $rows")
+            assertEquals(rows.first() - w.y, w.y + w.h - 1 - rows.last(), "${w.id}: in the middle")
+            assertTrue(bags.all { b.obstacleAt(it) == 1 && b.groundAt(it) == 3 }, w.id)
+            assertTrue(rows.all { Pos(front, it) in bags }, "${w.id}: the front is whole")
+            assertTrue(bags.none { it.x == w.x }, "${w.id}: open toward the trench")
+            val mid = (rows.first() + rows.last()) / 2
+            assertTrue(b.clearanceFor(if (w.w == 3) 40 else 60).let { m -> (w.x until front).any { x -> m.stopsIn(Pos(x, mid)) } }, "${w.id}: room for a base")
+        }
+    }
+
+    @Test fun `p19 p21 a model steps up into the nest without a Climb, has Cover from the front and Elevated Position over open ground`() {
+        val b = Maps.board(bare); val w = walls(bare).first { it.w == 4 }
+        val front = w.x + w.w - 1; val y = w.y + w.h / 2; val post = Pos(front - 1, y)
+        val m = ModelState(0, 0, 0, data.model("hell-knight"), Pos(w.x - 1, y)); val foe = ModelState(1, 1, 1, data.model("yeoman"), Pos(front + 14, y))
+        val g = GameState(data, b, listOf(m, foe), 5, cache, ArrayList()); g.startTurn(SeededRng(1)); g.beginActivation(m)
+        val plan = g.movePlanH(m, post, budget = 600)!!
+        assertTrue(g.routeTests(m, plan, dash = false).isEmpty(), "no Risky roll on the way up")
+        assertTrue((listOf(m.pos) + plan.cells).zipWithNext().none { (p, q) -> g.climbs(p, q, m) })
+        m.pos = post
+        assertTrue(g.sees(m, foe) && g.sees(foe, m))
+        val gun = data.weapon("flame-cannon")
+        assertTrue(g.attackContext(foe, gun, m).targetInCover, "in Cover behind the sandbags")
+        fun elevated(c: tc.engine.rules.AttackContext) = c.elevatedIgnored || c.hitParts.any { "levated" in it.first }
+        assertTrue(elevated(g.attackContext(m, gun, foe)), "Elevated Position (p.21): 3\" above open ground")
+        assertFalse(elevated(g.attackContext(foe, gun, m)), "none from the ground up")
+        assertFalse(b.platformSpots.any { b.isParapet(it) })
+    }
+
+    @Test fun `two inches of ground stay clear between a trench and any other terrain`() {
+        fun crowds(vararg p: Placement) = MapValidator.trenchCrowders(Maps.board(MapLayout("near", "Near", 36, 36, p.toList()))).map { it.first }.toSet()
+        // a piece in front of the zone's wall: 2" away, then 1"
+        assertEquals(emptySet(), crowds(Placement(TerrainPieces.crateStack(), 8, 15, id = "box")))
+        assertEquals(setOf("box-a", "box-b"), crowds(Placement(TerrainPieces.crateStack(), 7, 15, id = "box")))
+        val near = MapValidator.validate(MapLayout("near", "Near", 36, 36, listOf(Placement(TerrainPieces.crateStack(), 7, 15, id = "box"))))
+        assertTrue(near.hardFailures.any { it.id == "trench-clear" }, near.summary())
+        // beside a dug trench the same; duckboards over it, craters, smoke and boxes in the zone's corridor are left out
+        val sap = Placement(TerrainPieces.dugTrenchV(10), 12, 12, id = "sap")
+        assertEquals(emptySet(), crowds(sap, Placement(TerrainPieces.crateStack(), 16, 5, id = "box"), Placement(TerrainPieces.bridge(2, 2, 0), 12, 16, id = "boards"),
+            Placement(TerrainPieces.craterField(3, 3), 14, 14, id = "holes"), Placement(TerrainPieces.smokeCloud(), 8, 20, id = "smoke"), Placement(TerrainPieces.barrels(), 2, 15, id = "corridor")))
+        assertEquals(setOf("box-a", "box-b"), crowds(sap, Placement(TerrainPieces.crateStack(), 15, 13, id = "box")))
+        for (l in Maps.all) assertEquals(emptyList(), MapValidator.trenchCrowders(Maps.board(l)), l.id)
     }
 }

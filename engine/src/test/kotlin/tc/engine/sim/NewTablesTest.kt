@@ -54,7 +54,7 @@ class NewTablesTest {
             assertTrue(r.hardPass, "${l.id}: ${r.hardFailures.map { it.id + ": " + it.message }}")
             // 60mm and 80mm bases have every route too (their checks are warnings, here they must pass)
             assertEquals(emptyList(), r.checks.filter { it.id.startsWith("route-") && !it.passed }.map { it.id }, l.id)
-            for (id in listOf("zone-exit", "objectives-reachable", "no-unreachable-cells", "deck-room", "two-levels", "objectives-protected", "objective-protection-kinds", "objective-access"))
+            for (id in listOf("zone-exit", "objectives-reachable", "no-unreachable-cells", "deck-room", "trench-clear", "two-levels", "objectives-protected", "objective-protection-kinds", "objective-access"))
                 assertTrue(r.checks.first { it.id == id }.passed, "${l.id}: $id")
         }
     }
@@ -122,13 +122,13 @@ class NewTablesTest {
     private class Crossing(val table: String, val id: String, val from: Pos, val first: Pos, val last: Pos, val to: Pos, val under: Pos?)
     private fun d(x: Int, y: Int) = Pos(x, y, 1)
     private val crossings = listOf(
-        Crossing("gallows-redoubt", "bridge", Pos(12, 11), d(13, 11), d(15, 11), Pos(16, 11), Pos(14, 11)),
-        Crossing("gallows-redoubt", "bridge-mid", Pos(17, 12), d(17, 13), d(17, 14), Pos(17, 16), Pos(17, 13)),
-        Crossing("cinder-shelf", "bridge", Pos(11, 11), d(12, 11), d(16, 11), Pos(17, 11), Pos(14, 11)),
-        Crossing("barracks-row", "obj-q1", Pos(14, 5), d(13, 5), d(11, 8), Pos(14, 5), Pos(12, 7)),
-        Crossing("barracks-row", "bridge", Pos(10, 10), d(11, 9), d(11, 9), d(11, 8), null),
-        Crossing("shattered-abbey", "bridge", Pos(10, 20), d(12, 20), d(14, 20), Pos(16, 19), Pos(13, 20)),
-        Crossing("forward-saps", "bridge", Pos(17, 11), d(18, 11), d(18, 11), Pos(19, 11), null),
+        Crossing("gallows-redoubt", "bridge", Pos(14, 11), d(15, 11), d(16, 11), Pos(17, 11), Pos(15, 11)),
+        Crossing("gallows-redoubt", "bridge-mid", Pos(17, 13), d(17, 14), d(17, 14), Pos(17, 16), null),
+        Crossing("cinder-shelf", "bridge", Pos(14, 11), d(15, 11), d(15, 11), Pos(16, 11), null),
+        Crossing("barracks-row", "obj-q1", Pos(13, 3), d(12, 3), d(10, 6), Pos(13, 3), Pos(11, 5)),
+        Crossing("barracks-row", "bridge", Pos(11, 8), d(11, 7), d(11, 7), d(11, 6), null),
+        Crossing("shattered-abbey", "bridge", Pos(12, 20), d(14, 20), d(14, 20), Pos(16, 19), null),
+        Crossing("forward-saps", "bridge", Pos(18, 10), d(19, 10), d(19, 10), Pos(20, 10), null),
         Crossing("forward-saps", "boards-n", Pos(7, 9), d(8, 9), d(9, 9), Pos(10, 9), Pos(8, 9)),
         Crossing("forward-saps", "boards-s", Pos(7, 25), d(8, 25), d(9, 25), Pos(10, 25), Pos(8, 25)),
         Crossing("crossing-saps", "catwalk", Pos(13, 17), d(14, 17), d(16, 17), Pos(17, 17), Pos(15, 17)),

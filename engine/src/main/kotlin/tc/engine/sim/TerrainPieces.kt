@@ -549,15 +549,23 @@ object TerrainPieces {
     }
 
     /**
-     * SCENARIOS-12 P1: the parapet in front of a zone trench, [len]" long and 1" wide: raised ground 3" high (the zone trench's inner bank), sloping 2" and
-     * 1" toward each end, where the trench breaks, so models climb out there (Rulebook p.31). It stands between the zone and No Man's Land.
+     * SCENARIOS-12 P1: the parapet in front of a zone trench, [len]" long and [thick]" wide (2"-4", SCENARIOS-14): a plain rectangle of raised ground 3" high
+     * (the zone trench's inner bank), sloping 2" and 1" toward each end, where the trench breaks, so models climb out there (Rulebook p.31). It stands
+     * between the zone (its west side, for the left zone) and No Man's Land. A section 3" or thicker carries a sandbag nest in its middle (p.31: flat tops
+     * with other terrain on them), [nest] long: a line of 1" sandbags on the front column, closed at its ends, open toward the trench; the column along the
+     * trench stays free, so the wall's top is walked past it.
      */
-    fun zoneParapet(len: Int, name: String = "Parapet"): Piece {
-        require(len >= 6) { "a parapet runs along a zone trench at least 6\" long" }
-        val c = Canvas(1, len)
-        for (y in 0 until len) c.put(0, y, Terrain.OPEN, when { y == 0 || y == len - 1 -> 1; y == 1 || y == len - 2 -> 2; else -> Maps.PARAPET_HEIGHT })
+    fun zoneParapet(len: Int, thick: Int = Maps.PARAPET, name: String = "Parapet"): Piece {
+        require(len >= 6 && thick in 1..Maps.MAX_WALL) { "a parapet runs along a zone trench at least 6\" long, at most ${Maps.MAX_WALL}\" thick" }
+        val c = Canvas(thick, len)
+        for (x in 0 until thick) for (y in 0 until len) c.put(x, y, Terrain.OPEN, when { y == 0 || y == len - 1 -> 1; y == 1 || y == len - 2 -> 2; else -> Maps.PARAPET_HEIGHT })
+        val n = if (thick < 3) 0 else nest(len)
+        for (i in 0 until n) for (x in 1 until thick) if (x == thick - 1 || i == 0 || i == n - 1) c.put(x, (len - n) / 2 + i, Terrain.COVER, Maps.PARAPET_HEIGHT, 1, Look.SANDBAGS)
         return c.build(name, "Parapet: the zone trench's 3\" bank, between the Deployment Zone and No Man's Land", kind = FeatureKind.RAISED_GROUND)
     }
+
+    /** SCENARIOS-14: how long the sandbag nest on a parapet [len]" long is: 5"-7" on its flat top, in the middle; 0 where there is no room. */
+    fun nest(len: Int): Int = minOf(7, len - 4).let { if ((len - it) % 2 != 0) it - 1 else it }.let { if (it < 5) 0 else it }
 
     /** A cloud of smoke: a Line-of-Sight overlay that blocks sight at any height and never affects movement. Its cells keep the ground below as it is. */
     fun smokeCloud(w: Int = 4, h: Int = 3, name: String = "Smoke"): Piece {
