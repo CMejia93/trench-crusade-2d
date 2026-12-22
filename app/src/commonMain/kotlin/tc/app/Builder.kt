@@ -21,7 +21,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -190,7 +189,7 @@ internal fun UnitEditor(base: ModelDef, startKey: String, data: GameData, confir
             // header: name, live cost and stats
             Column(Modifier.fillMaxWidth().background(P.slate).padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(Rosters.displayName(data, variant, base.id).let { n -> if (n != base.name) "${shownName(n)} (${shownName(base.name)})" else shownName(n) }, color = P.bone, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, fontSize = 18.sp, modifier = Modifier.weight(1f))
+                    Text(Rosters.displayName(data, variant, base.id).let { n -> if (n != base.name) "${shownName(n)} (${shownName(base.name)})" else shownName(n) }, color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont, fontSize = 18.sp, modifier = Modifier.weight(1f))
                     Text(priceText(unitDucats, data.gloryCost(eff)), color = P.gold, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                 }
                 Text(statLine(data, eff), color = P.bone, fontSize = 13.sp)
@@ -365,7 +364,7 @@ internal fun WarbandCard(
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("${factionIcon(faction ?: "")} ${r.name}", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, fontSize = 16.sp, modifier = Modifier.weight(1f), maxLines = 1)
+            Text("${factionIcon(faction ?: "")} ${r.name}", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont, fontSize = 16.sp, modifier = Modifier.weight(1f), maxLines = 1)
             if (badge != null) Pill(badge, P.ash)
             extra?.invoke(this)
             Pill(if (legal) Tr.t("ui.builder.legal") else Tr.t("ui.builder.illegal"), if (legal) P.moss else P.crimson, filled = legal)
@@ -668,7 +667,7 @@ private fun WarbandEditor(initial: Roster?, faction: String, saveLabel: String, 
                         val preset = presets.firstOrNull { it.key == key }
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             UnitFigure(d.id, 44.dp)
-                            Text(shownName(Rosters.displayName(data, variant, key)), color = P.bone, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                            Text(shownName(Rosters.displayName(data, variant, key)), color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont, fontSize = 15.sp, modifier = Modifier.weight(1f))
                             if (preset != null) Pill("★ ${preset.name}", P.blue) else if (diff.isNotEmpty()) Pill(Tr.t("ui.builder.custom"), P.amber)
                             Text(priceText(lines[key] ?: 0, n * data.gloryCost(d)) + if (n > 1) " " + Tr.t("ui.builder.forN", "n" to n) else "", color = P.gold, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                         }
@@ -693,7 +692,7 @@ private fun WarbandEditor(initial: Roster?, faction: String, saveLabel: String, 
                     val n = armoury[o.id] ?: 0
                     Column(Modifier.fillMaxWidth().panel().padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(Tr.t("ui.builder.battery"), color = P.bone, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                            Text(Tr.t("ui.builder.battery"), color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont, fontSize = 15.sp, modifier = Modifier.weight(1f))
                             Text(priceText(Rosters.armouryCost(data, Roster("", emptyMap(), armoury = mapOf(o.id to maxOf(1, n)))), 0) + if (n > 1) " " + Tr.t("ui.builder.forN", "n" to n) else "", color = P.gold, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                         }
                         Text(Tr.t("ui.builder.battery.text"), color = P.ash, fontSize = 11.sp)
@@ -717,7 +716,7 @@ private fun WarbandEditor(initial: Roster?, faction: String, saveLabel: String, 
                     Column(Modifier.fillMaxWidth().panel().padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             UnitFigure(d.id, 44.dp)
-                            Text(shownName(Rosters.displayName(data, variant, d.id)), color = P.bone, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                            Text(shownName(Rosters.displayName(data, variant, d.id)), color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont, fontSize = 15.sp, modifier = Modifier.weight(1f))
                             if (have > 0) Pill("$have", P.blue, filled = true)
                             (vDef?.max?.get(d.id) ?: d.max)?.let { Pill(Tr.t("ui.builder.max", "n" to it), P.ash) }
                             vDef?.required?.get(d.id)?.let { Pill(if (it.first == it.last) Tr.t("ui.builder.exactly", "n" to it.first) else Tr.t("ui.builder.needed", "from" to it.first, "to" to it.last), P.amber) }
@@ -833,12 +832,12 @@ internal fun CoreRulesDialog(data: GameData, faction: String, variant: String?, 
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(Modifier.fillMaxWidth(0.94f).fillMaxHeight(0.88f).panel().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(Tr.t("ui.builder.coreRulesHead"), color = P.gold, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, fontSize = 16.sp, modifier = Modifier.weight(1f))
+                Text(Tr.t("ui.builder.coreRulesHead"), color = P.gold, fontWeight = FontWeight.Bold, fontFamily = serifFont, fontSize = 16.sp, modifier = Modifier.weight(1f))
                 IconBtn("✕", onClose, size = 36)
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 WarbandRules.forRoster(faction, variant).forEach { set ->
-                    Text(set.title, color = P.bone, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, fontSize = 15.sp, modifier = Modifier.padding(top = 4.dp))
+                    Text(set.title, color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont, fontSize = 15.sp, modifier = Modifier.padding(top = 4.dp))
                     if (set.summary.isNotBlank()) Text(set.summary, color = P.ash, fontSize = 12.sp)
                     set.rules.forEach { r ->
                         Column(Modifier.fillMaxWidth().padding(top = 2.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
@@ -853,7 +852,7 @@ internal fun CoreRulesDialog(data: GameData, faction: String, variant: String?, 
                 Variants.byId(variant)?.takeIf { faction == "Court" }?.let { v ->
                     val powers = WarbandRules.variantPowers(data, v.id)
                     if (powers.isNotEmpty()) {
-                        Text(Tr.t("ui.builder.goeticOnly"), color = P.bone, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, fontSize = 15.sp, modifier = Modifier.padding(top = 4.dp))
+                        Text(Tr.t("ui.builder.goeticOnly"), color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont, fontSize = 15.sp, modifier = Modifier.padding(top = 4.dp))
                         Text(powers.joinToString(", ") + ".", color = P.ash, fontSize = 12.sp)
                     }
                 }
