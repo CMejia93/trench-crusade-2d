@@ -145,7 +145,7 @@ Each part runs `test_parts.py`, `SpriteAtlasTest` and `SpriteRowsTest`, and the 
 - **The Court** stays at 128 px as approved. Both looks are drawn by code in flat tones, so they should sit together, but the new figures are finer. Christian decides after P1 whether the Court is done again.
 
 ## Other items
-- **APP-170 (Down pose):** each new sheet has its own kneeling or slumped `down` row, so APP-170 no longer re-bakes the 71 sheets this plan replaces. See its amendment.
+- **APP-170 (Down pose):** removed; this plan covers it. See the amendment "Christian: the Down pose moves here".
 - **APP-171 (terrain textures):** its 44 px an inch was set for 128 px figures. See its amendment.
 - **APP-36 S5, APP-38:** wait for this item as before, now for the 160 px figures.
 
@@ -161,6 +161,13 @@ Christian, at P1's gate: "I want to pause this plan until all gameplay is ready 
 - **His one correction so far:** the free arm seemed to pass through the chest in the walk. A free arm is now drawn behind the chest in every frame, and a test keeps its hand on its own side.
 - **Open question for the restart:** the new figures have no shadow painted under the feet, which shows in the menu and Builder. Proposed: the app draws one soft shadow there.
 - **To resume:** rebase the branch on `main`, run `test_parts.py`, `SpriteAtlasTest` and `SpriteRowsTest`, show him `bake160.py sultanate janissary --gifs`, and ask P1's gate again. P2-P6 are sized after his answer.
+
+## Amendment (2026-12-21, Christian: the Down pose moves here)
+Christian: "remove this plan as it shoud be covered by APP-146". APP-170 (backlog) is removed with nothing built; its plan file is in git history before this commit. What this item takes over:
+- **The pose:** kneeling or slumped, upright on its base and in its frame, never rotated or lying (his choice, 2026-12-20). In each new sheet the `down` row is the fall to that pose, its last frame is the held pose, and the feet or knee stay on the ground line. Beasts crouch, belly low.
+- **The app plays it (at the start of P2, before the first new faction ships; tests first in `SpriteRowsTest`):** an atlas whose `down` row ends in the new pose carries `"downPose": true`. For those only, `SpriteRows.atRest(DOWN)` holds the row's last frame, `during` plays `down` for a `DOWN` result and then holds it, and a Down model moved by force keeps the held pose. Other sheets keep today's stand-in (idle frame 0, held still). Out of Action still plays `death`. The amber badge and the dimming stay. `SpriteAtlasTest` checks the flagged sheets: the last frame stands on the ground line and is at most 25% wider than the idle frame.
+- **The Court (17 sheets, 128 px):** if Christian has the Court done again after P1, its new sheets bring the pose. If not, P7 gives its current sheets the pose from their own rigs (`kit.up_down`, `praetor_unit.anim_down`, `pit_locust.down`; five figures are drawn by `redraw_court.py` and `redraw_court2.py`), about 1 h, and he approves a contact sheet.
+- **Phone test:** 07 `APP-38` step 4 is reworded to: knock a model Down; it falls to one knee (a beast crouches) and holds that pose, greyed, with the amber badge.
 
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
