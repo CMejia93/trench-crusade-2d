@@ -1388,40 +1388,9 @@ private val ATTACK_SPELLS = setOf("burning-inferno", "necrotic-gaze", "light-of-
 internal fun spellName(spell: String): String =
     (Holder.data.rules[spell]?.name ?: spell.split('-').joinToString(" ") { w -> w.replaceFirstChar { it.uppercase() } }).substringBefore(" (")
 
-/**
- * APP-139 (docs/plans/2026-12-18-app-130-dice-colours-and-hud-panels.md): the tactical HUD's spell sheet body, Act's list without the game panel:
- * a ‹ row that steps back (cost, then target, then spell, then closes the sheet with [onClose]) and [CastFlow]. Its state lives in the screen.
- */
+/** The Classic layout's list for a cast: the spell, then its target, then its cost (the tactical HUD picks the target first, [HudTargetRow]). */
 @Composable
-internal fun SpellSheetBody(
-    s: GameDriver, p: Prompt.PickAction, view: ViewState, armed: Action?, setArmed: (Action?) -> Unit,
-    castSpell: String?, setCastSpell: (String?) -> Unit, castTgt: Pair<Int, String>?, setCastTgt: (Pair<Int, String>?) -> Unit,
-    stale: () -> Boolean, onClose: () -> Unit,
-) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(
-            Modifier.fillMaxWidth().clickable {
-                if (stale()) return@clickable
-                val armedCast = armed as? Action.Cast
-                val targets = p.casts.filter { it.action.spell == (armedCast?.spell ?: castSpell) }.map { it.action.targetId to it.action.cmd }.distinct()
-                when {
-                    armedCast != null -> { setArmed(null); setCastTgt(null); if (targets.size <= 1) setCastSpell(null) }
-                    castTgt != null -> setCastTgt(null)
-                    castSpell != null -> setCastSpell(null)
-                    else -> onClose()
-                }
-            }.padding(vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text("‹", color = P.brass, fontSize = 24.sp)
-            Text(ActCat.Cast.icon + "  " + ActCat.Cast.title.uppercase(), color = P.ash, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
-        }
-        CastFlow(p, view, armed, setArmed, castSpell, setCastSpell, castTgt, setCastTgt, stale, s)
-    }
-}
-
-@Composable
-private fun CastFlow(
+internal fun CastFlow(
     p: Prompt.PickAction, view: ViewState, armed: Action?, setArmed: (Action?) -> Unit,
     castSpell: String?, setCastSpell: (String?) -> Unit, castTgt: Pair<Int, String>?, setCastTgt: (Pair<Int, String>?) -> Unit,
     stale: () -> Boolean, s: tc.engine.play.GameDriver,

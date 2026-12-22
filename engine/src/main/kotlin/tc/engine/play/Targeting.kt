@@ -111,8 +111,11 @@ data class Targeting(
 
         private fun gap(view: ViewState, a: Int, b: Int): Double {
             val m = view.models.firstOrNull { it.id == a }; val t = view.models.firstOrNull { it.id == b }
-            if (m == null || t == null || a == b) return 0.0
-            return maxOf(0.0, Math.hypot((m.atX - t.atX).toDouble(), (m.atY - t.atY).toDouble()) - Geometry.radius(m.baseMm) - Geometry.radius(t.baseMm))
+            return if (m == null || t == null || a == b) 0.0 else gap(m, t)
         }
+
+        /** Inches between the bases of [a] and [b] on the table. */
+        fun gap(a: ModelView, b: ModelView): Double =
+            maxOf(0.0, Math.hypot((a.atX - b.atX).toDouble(), (a.atY - b.atY).toDouble()) - Geometry.radius(a.baseMm) - Geometry.radius(b.baseMm))
     }
 }

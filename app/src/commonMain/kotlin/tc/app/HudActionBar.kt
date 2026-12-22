@@ -3,8 +3,6 @@ package tc.app
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -30,8 +28,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import tc.engine.i18n.Tr
-import tc.engine.play.Option
+import tc.engine.play.PointAction
 import tc.engine.play.Prompt
+import tc.engine.play.TargetKind
 import tc.engine.play.ViewState
 
 /**
@@ -39,9 +38,9 @@ import tc.engine.play.ViewState
  * instead of the side panel. APP-85 (docs/plans/2026-12-17-app-85-action-bar-and-notifications.md): centred and compact, in the order
  * Status panel (ⓘ), Dash, Charge / Retreat, Spells / Abilities, Attacks, End. There is no Move button: the move cells show by default and
  * Dash is a toggle (on: the Dash cells; off: the Move cells). Charge and Retreat share a slot (Charge when there is a target, Retreat when the
- * model is engaged; both when a rule gives both). Attacks is one button for Shoot and Fight. APP-137: Attacks and Charge mark their targets
- * on the board ([TargetMode]) instead of opening the game panel's list; a tap on a marked model shows the target card. APP-139: the HUD has no
- * game panel: Act opens the spell sheet ([HudSpellSheet]), and Black Heart (♥) and the Blessing Markers set aside (✦ +n) are buttons of the bar.
+ * model is engaged; both when a rule gives both). Attacks is one button for Shoot and Fight. APP-139: the HUD has no
+ * game panel: Black Heart (♥) and the Blessing Markers set aside (✦ +n) are buttons of the bar. APP-182: Attacks, Charge and Act all choose a
+ * target in the row that takes the bar's place ([HudTargetRow]).
  */
 
 /**
@@ -78,18 +77,18 @@ internal fun iconAndLabel(text: String): Pair<String, String> {
 /**
  * APP-85: the action bar's buttons in Christian's order: ⓘ, ⚡ Dash, Charge / Retreat, Spells, Attacks, the Faithful Followers switch (SIM-3),
  * End. [retreating]: the Retreat cells are the ones shown (Dash off and no Move cells). APP-139: ♥ Black Heart and ✦ +n (Blessing Markers set
- * aside) after Attacks, each only when the model can use it ([boosts]).
+ * aside) after Attacks, each only when the model can use it ([boosts]). APP-182: [points], the ACTIONs that can be aimed at a point, count with Act or Attacks.
  */
-internal fun barButtons(p: Prompt.PickAction, dashOn: Boolean, dashed: Boolean, info: Boolean, switchName: String?, mode: TargetMode? = null,
+internal fun barButtons(p: Prompt.PickAction, dashOn: Boolean, dashed: Boolean, info: Boolean, switchName: String?, points: List<PointAction> = emptyList(),
     boosts: RollBoosts = RollBoosts()): List<BarButton> = buildList {
     if (info) add(BarButton("info", "ⓘ"))
     if (p.dashCells.isNotEmpty() || dashed) add(BarButton("dash", "⚡", (if (dashed) "" else "🎲 ") + "${p.dashBudget}\"", selected = dashOn, enabled = p.dashCells.isNotEmpty()))
-    if (p.charges.isNotEmpty()) add(BarButton("charge", ActCat.Charge.icon, ActCat.Charge.title, p.charges.size, selected = mode == TargetMode.Charge))
+    if (p.charges.isNotEmpty()) add(BarButton("charge", ActCat.Charge.icon, ActCat.Charge.title, p.charges.size))
     if (p.retreatCells.isNotEmpty()) add(BarButton("retreat", "↩", Tr.t("ui.hud.retreat"), selected = !dashOn && p.moveCells.isEmpty()))
-    val spells = p.casts.map { it.action.spell }.distinct().size
+    val spells = (p.casts.map { it.action.spell } + points.filter { it.cast }.map { it.id }).distinct().size
     if (spells > 0) add(BarButton("cast", ActCat.Cast.icon, Tr.t("ui.hud.act"), spells))
-    val attacks = p.shoots.size + p.fights.size
-    if (attacks > 0) add(BarButton("attacks", if (p.fights.isEmpty()) ActCat.Shoot.icon else ActCat.Fight.icon, Tr.t("ui.hud.attacks"), attacks, selected = mode == TargetMode.Attacks))
+    val attacks = p.shoots.size + p.fights.size + points.count { !it.cast }
+    if (attacks > 0) add(BarButton("attacks", if (p.fights.isEmpty()) ActCat.Shoot.icon else ActCat.Fight.icon, Tr.t("ui.hud.attacks"), attacks))
     if (boosts.heartSin > 0) add(BarButton("heart", "♥", Tr.t("ui.hud.heart"), selected = boosts.heartArmed,
         desc = Tr.t(if (boosts.heartArmed) "ui.game.heart.armed" else "ui.game.heart.arm", "sin" to boosts.heartSin)))
     if (boosts.blessMax > 0) add(BarButton("bless", "✦", "+${boosts.blessNext}", selected = boosts.blessNext > 0,
@@ -111,70 +110,41 @@ internal fun pickBarButtons(previewed: tc.engine.play.ModelView?, info: Boolean)
 }
 
 /** APP-128: the bar's buttons as [HudActionBar] shows them, so the screen can lay the bar out (and move the counter) before drawing it. */
-internal fun barButtonsFor(p: Prompt.PickAction, view: ViewState, dashOn: Boolean, info: Boolean, switch: Boolean, mode: TargetMode? = null,
+internal fun barButtonsFor(p: Prompt.PickAction, view: ViewState, dashOn: Boolean, info: Boolean, switch: Boolean, points: List<PointAction> = emptyList(),
     boosts: RollBoosts = RollBoosts()): List<BarButton> {
     val switchName = if (!switch) null else view.pairId?.let { view.model(it) }?.name ?: Tr.t("ui.hud.switch")
-    return barButtons(p, dashOn, view.active?.dashed == true, info, switchName, mode, boosts)
+    return barButtons(p, dashOn, view.active?.dashed == true, info, switchName, points, boosts)
 }
 
 /** APP-139: the bar's ♥ and ✦ for the active model, read from the prompt, the view (its Blessing Markers) and what the player has set. */
 internal fun rollBoosts(p: Prompt.PickAction, view: ViewState, heartArmed: Boolean, blessNext: Int): RollBoosts =
     RollBoosts(p.blackHeartSin, heartArmed && p.blackHeartSin > 0, view.activeId?.let { view.model(it) }?.blessing ?: 0, blessNext)
 
-/**
- * APP-137 (docs/plans/2026-12-18-app-130-dice-colours-and-hud-panels.md): what Attacks or Charge in the action bar is choosing a target for.
- * While one is set the board marks only its targets and "Tap a target" shows at the top centre.
- */
-internal enum class TargetMode { Attacks, Charge }
-
-/** APP-137: the options a [TargetMode] picks from: Attacks every shot and blow (Shoot and Fight), Charge every charge. */
-internal fun targetsFor(mode: TargetMode, shoots: List<Option>, fights: List<Option>, charges: List<Option>): List<Option> = when (mode) {
-    TargetMode.Attacks -> shoots + fights
-    TargetMode.Charge -> charges
-}
-
-/**
- * APP-137: the ways the [armed] option's target can be taken, the target card's chips (two weapons, or Shoot and Fight). From the [mode]'s
- * options, or with no mode (an enemy tapped first) from the armed option's own kind: attacks with attacks, charges with charges. Always holds
- * [armed] itself; one entry means no chips.
- */
-internal fun cardChoices(armed: Option, mode: TargetMode?, shoots: List<Option>, fights: List<Option>, charges: List<Option>): List<Option> {
-    val pool = mode?.let { targetsFor(it, shoots, fights, charges) } ?: if (charges.any { it.action == armed.action }) charges else shoots + fights
-    val same = pool.filter { it.targetId != null && it.targetId == armed.targetId }
-    return if (same.any { it.action == armed.action }) same else listOf(armed)
-}
-
-/** APP-137: a chip's text: the kind's icon (🏹 Shoot, ⚔ Fight, 🏃 Charge) and the weapon. */
-internal fun choiceLabel(o: Option, shoots: List<Option>, fights: List<Option>): String {
-    val icon = when { shoots.any { it.action == o.action } -> ActCat.Shoot.icon; fights.any { it.action == o.action } -> ActCat.Fight.icon; else -> ActCat.Charge.icon }
-    return "$icon ${o.weapon ?: o.label}"
-}
-
 @Composable
 internal fun HudActionBar(
     p: Prompt.PickAction, view: ViewState, dashOn: Boolean, setDash: (Boolean) -> Unit,
-    /** APP-139: Act opens the spell sheet; Attacks and Charge go to [onTargets] (APP-137). */
-    onCast: () -> Unit, onEnd: () -> Unit, modifier: Modifier = Modifier,
+    /** APP-182: Attacks, Charge or Act tapped: choose a target for it. */
+    onTargets: (TargetKind) -> Unit, onEnd: () -> Unit, modifier: Modifier = Modifier,
     /** APP-53: ⓘ opens the active model's sheet. */
     onInfo: (() -> Unit)? = null,
     /** APP-128: how wide the buttons are and in how many rows (portrait wraps to two rows instead of scrolling off the side, APP-28 H6). */
     layout: BarLayout,
     /** SIM-3, Faithful Followers: switches to the other model of a paired Activation. */
     onSwitch: ((tc.engine.sim.Action) -> Unit)? = null,
-    /** APP-137: the target choice now under way (its button is lit), and Attacks or Charge tapped (a second tap on the lit one leaves it). */
-    targetMode: TargetMode? = null, onTargets: (TargetMode) -> Unit = {},
+    /** The ACTIONs that can be aimed at a point now ([barButtons]). */
+    points: List<PointAction> = emptyList(),
     /** APP-139: ♥ and ✦ as shown ([rollBoosts]); a tap on ♥ toggles Black Heart, one on ✦ steps the markers set aside ([nextBless]). */
     boosts: RollBoosts = RollBoosts(), onHeart: () -> Unit = {}, onBless: () -> Unit = {},
 ) {
-    val list = barButtonsFor(p, view, dashOn, onInfo != null, onSwitch != null, targetMode, boosts)
+    val list = barButtonsFor(p, view, dashOn, onInfo != null, onSwitch != null, points, boosts)
     HudBar(list, layout, modifier) { b ->
         when (b.id) {
             "info" -> onInfo?.invoke()
             "dash" -> setDash(!dashOn)
-            "charge" -> onTargets(TargetMode.Charge)
+            "charge" -> onTargets(TargetKind.CHARGE)
             "retreat" -> setDash(false)
-            "cast" -> onCast()
-            "attacks" -> onTargets(TargetMode.Attacks)
+            "cast" -> onTargets(TargetKind.CASTS)
+            "attacks" -> onTargets(TargetKind.ATTACKS)
             "heart" -> onHeart()
             "bless" -> onBless()
             "switch" -> p.switchTo?.let { onSwitch?.invoke(it) }
@@ -351,55 +321,3 @@ internal fun FactionBadge(faction: String?, mine: Boolean, size: androidx.compos
         contentAlignment = Alignment.Center,
     ) { Text(factionInitials(faction), color = P.bone, fontSize = if (size < 26.dp) 9.sp else 10.sp, lineHeight = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, style = CenteredText) }
 }
-
-
-/**
- * APP-28 H4: the target card. An attack armed from the map or the action bar shows here, over the bottom right of the map, instead of opening
- * the panel: the target, 🛡 when it is in cover, the chances, and the button to make the attack (or ✕). APP-137: when the target can be taken
- * several ways ([choices], two or more), a row of chips under the name switches between them ([onPick]); the ☰ that opened the panel is gone.
- */
-@Composable
-internal fun HudTargetCard(
-    o: tc.engine.play.Option, verb: String, view: ViewState, onGo: () -> Unit, onCancel: () -> Unit, modifier: Modifier = Modifier, onInfo: ((Int) -> Unit)? = null,
-    choices: List<Pair<tc.engine.play.Option, String>> = emptyList(), onPick: (tc.engine.play.Option) -> Unit = {},
-) {
-    val shape = RoundedCornerShape(6.dp)
-    val t = o.targetId?.let { id -> view.models.firstOrNull { it.id == id } }
-    androidx.compose.foundation.layout.Column(
-        modifier.clip(shape).background(P.iron.copy(alpha = 0.95f), shape).border(1.dp, P.gold, shape).padding(8.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (t != null) TokenBadge(t.glyph.toString(), t.mine, 24.dp, dim = t.down)
-            Text(t?.name ?: o.label, color = P.bone, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.weight(1f))
-            if (o.cover) Text("🛡", fontSize = 14.sp)
-            // APP-53: ⓘ opens the target's sheet
-            if (t != null && onInfo != null) Text("ⓘ", color = P.brass, fontSize = 18.sp, modifier = Modifier.clickable { onInfo(t.id) }.padding(horizontal = 6.dp, vertical = 4.dp))
-        }
-        if (choices.size > 1) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            for ((c, label) in choices) {
-                val on = c.action == o.action
-                val cs = RoundedCornerShape(4.dp)
-                Text(label, color = if (on) P.gold else P.bone, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.testTag("hud-chip").widthIn(max = 180.dp).clip(cs).background(if (on) P.gold.copy(alpha = 0.22f) else P.slate, cs)
-                        .border(1.dp, if (on) P.gold else P.hair, cs).clickable { onPick(c) }.padding(horizontal = 8.dp, vertical = 5.dp))
-            }
-        }
-        Text(listOfNotNull(o.weapon, o.range?.let { "$it\"" }, if (o.diving) Tr.t("ui.game.dive") else null).joinToString(" • "), color = P.ash, fontSize = 11.sp, maxLines = 1)
-        val st = o.stats
-        val line = when {
-            o.chance != null && st != null -> Tr.t("ui.hud.oddsCharge", "reach" to pct(o.chance!!), "hit" to pct(st.hit), "down" to pct(st.down), "out" to pct(st.out))
-            st != null -> Tr.t("ui.hud.odds", "hit" to pct(st.hit), "down" to pct(st.down), "out" to pct(st.out))
-            o.chance != null -> Tr.t("ui.hud.reach", "reach" to pct(o.chance!!))
-            else -> o.odds ?: ""
-        }
-        if (line.isNotEmpty()) Text(line, color = P.gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-        if (o.targetTough) Text(Tr.t("ui.game.toughNote"), color = P.amber, fontSize = 10.sp)
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            TacticalButton(verb, onGo, Modifier.weight(1f))
-            TacticalButton("✕", onCancel, Modifier.width(48.dp), color = P.crimson, filled = false)
-        }
-    }
-}
-
-private fun pct(d: Double) = Tr.pct(d, 0)

@@ -1,0 +1,214 @@
+package tc.app
+
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.test.core.app.ApplicationProvider
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import tc.engine.i18n.Tr
+import tc.engine.play.CastView
+import tc.engine.play.CoverMark
+import tc.engine.play.GameDriver
+import tc.engine.play.InteractiveSession
+import tc.engine.play.OddsView
+import tc.engine.play.Option
+import tc.engine.play.Prompt
+import tc.engine.play.TargetEntry
+import tc.engine.play.TargetKind
+import tc.engine.play.Targeting
+import tc.engine.sim.Action
+import tc.engine.sim.ModelState
+import tc.engine.sim.Scenario
+import tc.engine.sim.Warband
+
+/**
+ * APP-182 (docs/plans/2026-12-22-app-182-targeting-flow.md): the tactical HUD's target row. Attack, Charge and Act open it in the action bar's place:
+ * a target, then what to do to it, then ✔; every step can be taken back, and nothing is sent to the game before ✔.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "w360dp-h800dp-port")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class TargetRowTest {
+    @get:Rule val rule = createComposeRule()
+    private var session: InteractiveSession? = null
+
+    @Before fun settings() { Settings.load(ApplicationProvider.getApplicationContext()); Settings.setHudLayout(true) }
+    @After fun stop() { session?.stop() }
+
+    /** The session with [prompt] in place of its own, keeping what the screen sends instead of playing it. */
+    private class Asking(private val s: InteractiveSession, override val prompt: Prompt) : GameDriver by s {
+        val sent = java.util.Collections.synchronizedList(ArrayList<Any>())
+        override fun answer(a: Any, seat: Int) { sent += a }
+        override fun act(a: Action, seat: Int) { sent += a }
+        override fun endActivation(seat: Int) { sent += Action.End }
+        override fun strayShot(m: ModelState, seat: Int) { sent += m }
+        override fun automaticTarget(m: ModelState, seat: Int) { sent += m }
+    }
+
+    private lateinit var foes: List<ModelState>
+    private lateinit var rifle: Option
+    private lateinit var pistol: Option
+    private lateinit var knife: Option
+    private lateinit var charge: Option
+
+    /** Your first Activation, in a match against two enemies. */
+    private fun activation(): Pair<InteractiveSession, Prompt.PickAction> {
+        val s = InteractiveSession(Holder.data, Warband("You", listOf("trench-cleric", "yeoman")), Warband("AI", listOf("yuzbasi", "janissary")), Scenario.I, 2L, 0, manualDeploy = false)
+        s.pace = 0.0; s.endPauseMs = 0
+        session = s
+        s.start()
+        val end = System.currentTimeMillis() + 20_000
+        while (s.prompt !is Prompt.PickModel && System.currentTimeMillis() < end) Thread.sleep(20)
+        s.chooseModel((s.prompt as Prompt.PickModel).candidates.first())
+        while (s.prompt !is Prompt.PickAction && System.currentTimeMillis() < end) Thread.sleep(20)
+        return s to s.prompt as Prompt.PickAction
+    }
+
+    /** The screen at an Activation with two shots and a blow at the first enemy, a charge at the second, and a spell and an ability that is not simulated of its own. */
+    private fun show(): Asking {
+        val (s, pa) = activation()
+        foes = s.state.models.filter { it.side == 1 && it.alive }
+        val st = OddsView(0.81, 0.79, 0.43, 0.17)
+        val a = foes[0].id
+        rifle = Option(Action.Shoot(a, "rifle"), "Rifle", null, a, "Rifle", 24, stats = st)
+        pistol = Option(Action.Shoot(a, "pistol"), "Pistol", null, a, "Pistol", 12, stats = st)
+        knife = Option(Action.Fight(a, "knife"), "Trench Knife", null, a, "Trench Knife", stats = st)
+        charge = Option(Action.Charge(foes[1].id), "Charge", null, foes[1].id, "Trench Knife", stats = st, chance = 0.5)
+        val spell = CastView(Action.Cast("god-is-with-us", -1, 0), "God is With Us", 0)
+        val never = CastView(Action.Cast("undo-creation", -1, 0), "Something else", 0, notSimulated = "no")
+        val d = Asking(s, pa.copy(shoots = listOf(rifle, pistol), fights = listOf(knife), charges = listOf(charge), casts = listOf(spell, never)))
+        rule.setContent { TcTheme { GameScreen(d, onExit = {}) } }
+        rule.waitUntil(30_000) { shown("hud-actionbar") }
+        rule.waitForIdle()
+        return d
+    }
+
+    private fun nodes(tag: String) = rule.onAllNodesWithTag(tag, useUnmergedTree = true)
+    private fun count(tag: String) = nodes(tag).fetchSemanticsNodes().size
+    private fun shown(tag: String) = count(tag) > 0
+    private fun tap(tag: String, i: Int = 0) { nodes(tag)[i].let { n -> runCatching { n.performScrollTo() }; n.performClick() }; rule.waitForIdle() }
+    /** Presses the action bar's button [id] (by its place: a narrow landscape bar drops labels). */
+    private fun GameDriver.bar(id: String) {
+        val p = prompt as Prompt.PickAction
+        tap("hud-barbtn", barButtonsFor(p, view, false, info = true, switch = true, boosts = rollBoosts(p, view, blackHeartNext, blessNext)).indexOfFirst { it.id == id })
+    }
+
+    private val pieces = listOf("hud-top", "hud-camera", "hud-calc", "hud-score", "hud-turn", "hud-actionbar", "hud-prompt", "hud-sheet", "hud-note", "hud-stats", "hud-targets")
+    private fun boxes(): Map<String, Rect> = pieces.mapNotNull { t -> nodes(t).fetchSemanticsNodes().firstOrNull()?.boundsInRoot?.takeIf { it.width > 0f && it.height > 0f }?.let { t to it } }.toMap()
+
+    private fun clear(step: String) {
+        val b = boxes()
+        assertTrue("$step: the row shows: $b", "hud-targets" in b)
+        assertTrue("$step: in the bar's place, with no stat panel: $b", "hud-actionbar" !in b && "hud-stats" !in b)
+        val keys = b.keys.toList()
+        for (i in keys.indices) for (j in i + 1 until keys.size) assertFalse("$step: ${keys[i]} meets ${keys[j]}: $b", b.getValue(keys[i]).overlaps(b.getValue(keys[j])))
+        val root = rule.onNodeWithTag("game.root").fetchSemanticsNode().boundsInRoot
+        for (t in listOf("target.back", "target.eye", "target.cancel", "target.ok")) nodes(t).fetchSemanticsNodes().firstOrNull()?.boundsInRoot
+            ?.let { assertTrue("$step: $t is on screen: $it", it.left >= root.left && it.right <= root.right && it.bottom <= root.bottom && it.width > 0f) }
+    }
+
+    /** The row meets no other piece at any step, at the four phone sizes, and ✔ sends what was chosen. */
+    private fun checkSteps() {
+        val d = show()
+        d.bar("attacks")
+        clear("the targets")
+        assertEquals("one enemy to attack", 1, count("target.entry"))
+        tap("target.entry")
+        clear("the ways")
+        assertEquals("two guns and the knife", 3, count("target.way"))
+        assertFalse("nothing to confirm yet", shown("target.ok"))
+        tap("target.way", 1)
+        clear("the confirmation")
+        assertTrue("its chances", shown("target.odds"))
+        assertEquals("nothing is sent before ✔", emptyList<Any>(), d.sent)
+        tap("target.ok")
+        assertEquals(listOf<Any>(pistol.action), d.sent)
+        assertFalse(shown("hud-targets"))
+    }
+
+    @Test @Config(qualifiers = "w360dp-h640dp-port") fun stepsAt360x640() = checkSteps()
+    @Test @Config(qualifiers = "w411dp-h891dp-port") fun stepsAt411x891() = checkSteps()
+    @Test @Config(qualifiers = "w640dp-h360dp-land") fun stepsAt640x360() = checkSteps()
+    @Test @Config(qualifiers = "w800dp-h360dp-land") fun stepsAt800x360() = checkSteps()
+
+    @Test fun everyStepCanBeCancelledAndTheGameHearsNothing() {
+        val d = show()
+        fun closed(what: String) { assertTrue("$what: the bar is back", shown("hud-actionbar")); assertFalse("$what: the row is gone", shown("hud-targets")) }
+        // the targets: ‹ and ✕
+        d.bar("attacks"); tap("target.back"); closed("‹ at the targets")
+        d.bar("attacks"); tap("target.cancel"); closed("✕ at the targets")
+        // the ways: ✕, and ‹ back to the targets
+        d.bar("attacks"); tap("target.entry"); tap("target.cancel"); closed("✕ at the ways")
+        d.bar("attacks"); tap("target.entry"); tap("target.back")
+        assertTrue("‹ goes back to the targets", shown("target.entry") && !shown("target.way"))
+        // the confirmation: ‹ to the ways, ‹ to the targets, ‹ out; and ✕
+        tap("target.entry"); tap("target.way"); assertTrue(shown("target.ok"))
+        tap("target.back"); assertTrue("the ways again", count("target.way") == 3 && !shown("target.ok"))
+        tap("target.back"); assertTrue("the targets again", shown("target.entry"))
+        tap("target.back"); closed("‹ three times")
+        d.bar("attacks"); tap("target.entry"); tap("target.way", 2); tap("target.cancel"); closed("✕ at the confirmation")
+        // a charge has one way, so it is at ✔ at once, and ‹ goes back to the targets
+        d.bar("charge"); tap("target.entry"); assertTrue("straight to ✔", shown("target.ok") && !shown("target.way"))
+        assertFalse("no Eye view for a charge", shown("target.eye"))
+        tap("target.back"); assertTrue(shown("target.entry")); tap("target.cancel"); closed("✕ after a charge")
+        // your own ACTIONs: the one that is not simulated says so and is not taken
+        d.bar("cast"); tap("target.entry"); assertEquals(2, count("target.way"))
+        tap("target.way", 1)
+        assertTrue("it says why", rule.onAllNodesWithText(Tr.t("ui.game.cast.notSim"), useUnmergedTree = true).fetchSemanticsNodes().size >= 2)
+        assertFalse(shown("target.ok"))
+        tap("target.cancel"); closed("✕ at an ACTION")
+        assertEquals("nothing was sent", emptyList<Any>(), d.sent)
+    }
+
+    /** A question of the rules that asks only for a target (Rulebook p.24, AUTOMATIC) uses the same row, which cannot be left. */
+    @Test fun theNextTargetOfAnAutomaticWeaponIsAskedInTheRow() {
+        val (s, pa) = activation()
+        val enemies = s.state.models.filter { it.side == 1 && it.alive }
+        val d = Asking(s, Prompt.AutomaticTarget(pa.active, Holder.data.weaponsOf(pa.active.def).first(), 2, 3, enemies, enemies[0]))
+        rule.setContent { TcTheme { GameScreen(d, onExit = {}) } }
+        rule.waitUntil(30_000) { shown("hud-targets") }
+        rule.waitForIdle()
+        assertTrue("no prompt sheet, no ✕, no ‹", !shown("hud-prompt") && !shown("target.cancel") && !shown("target.back"))
+        assertEquals(enemies.size, count("target.entry"))
+        tap("target.entry")
+        assertEquals("a tap only picks", emptyList<Any>(), d.sent)
+        tap("target.back"); tap("target.entry", 1); tap("target.ok")
+        val far = Targeting.answers(enemies.map { it.id }, pa.active.id, s.view).entries[1].id
+        assertEquals("the farther one", listOf(far), d.sent.map { (it as ModelState).id })
+    }
+
+    /** Until a target is picked the table tells who is seen and nothing about their state; then only the picked one's shows. */
+    @Test fun enemiesHideTheirStatusUntilOneIsPicked() {
+        val (s, pa) = activation()
+        val v0 = s.view
+        val (a, b) = v0.models.filter { !it.mine }.map { it.id }
+        val me = v0.models.first { it.id == pa.active.id }
+        val v = v0.copy(coverMarks = mapOf(a to CoverMark(a, true, false, false), b to CoverMark(b, true, false, false)),
+            models = v0.models.map { if (it.id == me.id) it.copy(weaponInfo = listOf("Rifle" to 1)) else it })
+        val t = Targeting(TargetKind.ATTACKS, listOf(TargetEntry(a, options = listOf(Option(Action.Shoot(a, "rifle"), "Rifle", null, a, "Rifle", 24)))))
+        val before = targetMarks(t, v)
+        assertEquals("both seen, one can be taken", mapOf(a to true, b to false), before.sees)
+        assertEquals(setOf(a, b), before.hide); assertEquals(listOf(a), before.frame)
+        val after = targetMarks(t.pick(a), v)
+        assertEquals(setOf(b), after.hide); assertEquals(mapOf(b to false), after.sees); assertEquals("the aim frames the pair", null, after.frame)
+        // a tap on the other one says why
+        val far = v.models.first { it.id == b }
+        assertTrue(whyNotTarget(t, far, v).startsWith(Tr.t("ui.target.outOfRange", "d" to "#", "range" to 1).substringBefore("#")))
+        assertEquals(Tr.t("ui.target.noSight"), whyNotTarget(t, far, v.copy(coverMarks = emptyMap())))
+        assertEquals(Tr.t("ui.map.note.noAttack"), whyNotTarget(t.copy(kind = TargetKind.CHARGE), far, v))
+    }
+}

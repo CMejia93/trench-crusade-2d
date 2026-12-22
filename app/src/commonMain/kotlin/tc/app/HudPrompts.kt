@@ -21,12 +21,13 @@ import tc.engine.play.Prompt
 
 /**
  * APP-139 (docs/plans/2026-12-18-app-130-dice-colours-and-hud-panels.md): where the tactical HUD answers each choice, now that it has no game
- * panel. [BAR]: your Activation's choices, the action bar (its Act opens the spell sheet, [HudSpellSheet]); [BOARD]: picking a model, a tap on
+ * panel. [BAR]: your Activation's choices, the action bar (its Attack, Charge and Act choose a target in the row that takes its place, [HudTargetRow]); [BOARD]: picking a model, a tap on
  * the map and the bar's ▶ Activate; [SHEET]: the prompt sheet, at the bottom or (landscape) the left (the map beside it still takes taps: a cell to deploy on, a model to
- * pay Sin Markers); [ROW]: the deployment row at the bottom, a column at the left in landscape (APP-96: the models to place, dragged onto the table); [NONE]: nothing to answer
+ * pay Sin Markers); [ROW]: the deployment row at the bottom, a column at the left in landscape (APP-96: the models to place, dragged onto the table); [TARGETS]: the target row
+ * (APP-182), for the questions that ask only for a target; [NONE]: nothing to answer
  * (the game is starting, or the opponent plays).
  */
-internal enum class HudRoute { NONE, BAR, BOARD, SHEET, ROW }
+internal enum class HudRoute { NONE, BAR, BOARD, SHEET, ROW, TARGETS }
 
 /**
  * APP-139: the route of every prompt, an exhaustive `when` with no `else`, so a new prompt does not compile until it has one: a choice the
@@ -37,13 +38,14 @@ internal fun hudRoute(p: Prompt): HudRoute = when (p) {
     is Prompt.PickAction -> HudRoute.BAR
     is Prompt.PickModel -> HudRoute.BOARD
     is Prompt.Deploy -> HudRoute.ROW
+    is Prompt.StrayShot, is Prompt.AutomaticTarget -> HudRoute.TARGETS
     is Prompt.PuppetMove, is Prompt.SarcophagusMine, is Prompt.SelfSacrifice, is Prompt.LeaveMine, is Prompt.DefuseMine, is Prompt.FaithfulFollowers,
     is Prompt.Choose, is Prompt.ChooseCell, is Prompt.SpendOnAttack, is Prompt.SpendOnTest, is Prompt.SpendOnInjury, is Prompt.SpendBlessingOnRoll,
     is Prompt.SpendBlessingOnInjury, is Prompt.MortalSuffering, is Prompt.Perversion, is Prompt.FillPockets, is Prompt.ScourgeChoice, is Prompt.TemptFate,
     is Prompt.PainEngine, is Prompt.BreakOnWheel, is Prompt.RainingBloodTargets, is Prompt.RendDice, is Prompt.MarkerTakes, is Prompt.EvadeChoice, is Prompt.BloodFrenzy,
     is Prompt.EvadeWhere, is Prompt.RapidRedeploy, is Prompt.DeployAltar, is Prompt.WrackWithPain, is Prompt.PettyNoble, is Prompt.FavourOfTheLord,
     is Prompt.MeatShield, is Prompt.BlessedIcon, is Prompt.MercurialBlade, is Prompt.TaediumOperandi, is Prompt.MorpheanMind, is Prompt.Unsummon,
-    is Prompt.CastBlackHeart, is Prompt.CastBloodMagic, is Prompt.PaySin, is Prompt.ChargeWrap, is Prompt.GoFirst, is Prompt.StrayShot, is Prompt.AutomaticTarget, is Prompt.SoundRetreat,
+    is Prompt.CastBlackHeart, is Prompt.CastBloodMagic, is Prompt.PaySin, is Prompt.ChargeWrap, is Prompt.GoFirst, is Prompt.SoundRetreat,
     is Prompt.GameOver, is Prompt.Failed -> HudRoute.SHEET
 }
 
