@@ -15,7 +15,11 @@ class Placement(
     val single: Boolean = false,
     /** The id of the feature this piece is placed on top of (it may overlap that piece only). */
     val onTopOf: String? = null,
-)
+) {
+    /** This placement with some of it changed (SCENARIOS-16). */
+    fun with(piece: Piece = this.piece, x: Int = this.x, y: Int = this.y, central: Boolean = this.central, id: String? = this.id, objective: Pos? = this.objective,
+             single: Boolean = this.single, onTopOf: String? = this.onTopOf) = Placement(piece, x, y, central, id, objective, single, onTopOf)
+}
 
 /**
  * A named table layout made of [TerrainPieces]. Every table of the collection is [W] x [H] inches: the book's 36" square, with a 6" Deployment Zone along
@@ -41,7 +45,13 @@ class MapLayout(
     val objectives: List<Pos> = emptyList(),
     /** SCENARIOS-5: how deep each Deployment Zone is (6" on the book's 36" table; 3" on a table saved before, 43" x 37"). */
     val zone: Int = Maps.ZONE,
+    /** SCENARIOS-16: the map builder keeps the table the same turned half way round: every piece brings its twin ([MapEdit]). False when pieces are set one by one. */
+    val mirror: Boolean = placements.none { it.single },
 ) {
+    /** This layout with some of it changed, its texts kept as they are stored (SCENARIOS-16). */
+    fun with(id: String = this.id, name: String = this.name, placements: List<Placement> = this.placements, levels: List<Int> = this.levels, mirror: Boolean = this.mirror) =
+        MapLayout(id, name, w, h, placements, blurbRaw, levels, sceneRaw, logicRaw, madeFor, fixedTournamentLayout, profileId, seed, objectives, zone, mirror)
+
     /** The texts of a table of the collection are catalog keys (APP-64): the player reads them in the language in use; a generated or loaded table holds its own text. */
     internal val blurbRaw = blurb; internal val sceneRaw = scene; internal val logicRaw = logic
     private fun read(raw: String) = if (raw.startsWith("map.")) Tr.t(raw) else raw
@@ -247,6 +257,24 @@ object Maps {
     /** The objectives of Scenario I on a table with no objective pieces: [BOOK_OBJECTIVES] on the board. */
     val noMansLandObjectives get() = BOOK_OBJECTIVES.map { toBoard(gallowsRedoubt, it) }
 
+    /** SCENARIOS-16: one piece as it stands on the table (layout coordinates), by its feature's id: a half-turn pair of the layout is two of them. */
+    internal class Stand(val id: String, val piece: Piece, val x: Int, val y: Int, val pairId: String?, val marker: Pos?, val onTopOf: String?, val of: Placement, val twin: Boolean = false) {
+        /** Its cells on the table, each with what it is there. */
+        val cells: List<Pair<Pos, Cell>> by lazy { piece.cells.map { (p, c) -> Pos(x + p.x, y + p.y, p.up) to c } }
+    }
+
+    /** The pieces of a layout as they stand on the table, in the order they are painted: each pair's own piece, then its twin turned half way round. */
+    internal fun stands(l: MapLayout): List<Stand> {
+        val pairs = l.placements.filter { !it.central && !it.single }.mapNotNull { it.id }.toSet()
+        return l.placements.withIndex().flatMap { (k, pl) ->
+            val base = pl.id ?: "f${k + 1}"
+            fun on(half: String) = pl.onTopOf?.let { if (it in pairs) "$it-$half" else it }
+            if (pl.central || pl.single) listOf(Stand(base, pl.piece, pl.x, pl.y, null, pl.objective, pl.onTopOf, pl))
+            else listOf(Stand("$base-a", pl.piece, pl.x, pl.y, base, pl.objective, on("a"), pl),
+                Stand("$base-b", pl.piece.rotated180(), l.w - pl.piece.w - pl.x, l.h - pl.piece.h - pl.y, base, pl.objective?.let { Pos(l.w - 1 - it.x, l.h - 1 - it.y, it.up) }, on("b"), pl, twin = true))
+        }
+    }
+
     fun board(l: MapLayout): Board {
         val n = l.w * l.h
         val t = Array(n) { Terrain.OPEN }; val ht = IntArray(n); val ob = IntArray(n); val lk = Array(n) { Look.NONE }
@@ -298,16 +326,9 @@ object Maps {
             p.sectionRow?.let { r -> sections += (0 until p.w).map { Pos(ox + it, oy + r) } }
             p.sectionCol?.let { k -> sections += (0 until p.h).map { Pos(ox + k, oy + it) } }    // SCENARIOS-10: a north-south trench
         }
-        for ((k, pl) in l.placements.withIndex()) {
-            val base = pl.id ?: "f${k + 1}"
-            if (pl.central || pl.single) {
-                if (pl.central) require(pl.piece.isPointSymmetric) { "${l.id}: ${pl.piece.name} is not symmetric" }
-                paint(pl.piece, pl.x, pl.y, base, null, pl.objective, pl.onTopOf)
-            } else {
-                paint(pl.piece, pl.x, pl.y, "$base-a", base, pl.objective, pl.onTopOf?.let { "$it-a".takeIf { _ -> l.placements.any { q -> q.id == it && !q.central && !q.single } } ?: it })
-                val twinMarker = pl.objective?.let { Pos(l.w - 1 - it.x, l.h - 1 - it.y, it.up) }
-                paint(pl.piece.rotated180(), l.w - pl.piece.w - pl.x, l.h - pl.piece.h - pl.y, "$base-b", base, twinMarker, pl.onTopOf?.let { "$it-b".takeIf { _ -> l.placements.any { q -> q.id == it && !q.central && !q.single } } ?: it })
-            }
+        for (s in stands(l)) {
+            if (s.of.central) require(s.piece.isPointSymmetric) { "${l.id}: ${s.piece.name} is not symmetric" }
+            paint(s.piece, s.x, s.y, s.id, s.pairId, s.marker, s.onTopOf)
         }
         // SCENARIOS-5 P3: a book-deep zone (6") is dug as a trench (Rulebook p.31, p.77). SCENARIOS-12: the whole zone is its corridor, behind a parapet
         // added past the zone below. The trench breaks at two 3" gaps a quarter of the way in from each end, where models walk out on level ground, and on
