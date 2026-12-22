@@ -21,9 +21,9 @@ class ScenarioZonesTest {
         for (s in Scenario.all) {
             val b = s.board()
             assertEquals(6, s.zoneDepth, s.id)
-            // SCENARIOS-11: inside a 1" rim on each side edge; SCENARIOS-12: a 1" parapet between each zone and No Man's Land (40" board, 36" layout)
+            // SCENARIOS-14: inside a 2" rim on each side edge, a 2" parapet between each zone and No Man's Land (44" board, 36" layout)
             assertEquals(36 to 36, b.layoutWidth to b.height, s.id)
-            assertEquals(40, b.width, s.id)
+            assertEquals(44, b.width, s.id)
             assertEquals(6, b.zoneDepth, s.id)
             assertEquals(24, b.stripRight - b.stripLeft + 1, s.id)
         }
@@ -32,11 +32,11 @@ class ScenarioZonesTest {
     @Test fun `p77 the zones are the six columns along each side edge`() {
         val g = Simulator.newGameUndeployed(data, cache, Warband("a", listOf("janissary")), Warband("b", listOf("janissary")), true, Scenario.XII, ArrayList())
         val left = if (Deployment.isLeft(g, 0)) 0 else 1
-        // SCENARIOS-11: inside the 1" rim
-        assertTrue(Deployment.zoneCells(g, left).all { it.x in 1..6 })
-        assertTrue(Deployment.zoneCells(g, 1 - left).all { it.x in 33..38 })
-        assertTrue(Deployment.inZone(g, left, Pos(6, 10)) && !Deployment.inZone(g, left, Pos(7, 10)))
-        assertTrue(Deployment.inZone(g, 1 - left, Pos(33, 10)) && !Deployment.inZone(g, 1 - left, Pos(32, 10)))
+        // SCENARIOS-11: inside the rim
+        assertTrue(Deployment.zoneCells(g, left).all { it.x in 2..7 })
+        assertTrue(Deployment.zoneCells(g, 1 - left).all { it.x in 36..41 })
+        assertTrue(Deployment.inZone(g, left, Pos(7, 10)) && !Deployment.inZone(g, left, Pos(8, 10)))
+        assertTrue(Deployment.inZone(g, 1 - left, Pos(36, 10)) && !Deployment.inZone(g, 1 - left, Pos(35, 10)))
         // a deployment fills the zones of the scenario's table only
         Deployment.run(g, SeededRng(3), humanSide = null) { error("no human") }
         assertEquals(emptyList(), g.invariantViolations())
@@ -52,7 +52,7 @@ class ScenarioZonesTest {
         val cells = Deployment.allowedCells(g, a)
         assertTrue(cells.any { it !in zone }, "some cells outside the zone")
         assertTrue(cells.all { c -> zone.any { maxOf(Math.abs(c.x - it.x), Math.abs(c.y - it.y)) <= 6 } }, "never more than 6\" outside the zone")
-        val far = if (Deployment.isLeft(g, a.side)) Pos(20, 18) else Pos(15, 18)
+        val far = if (Deployment.isLeft(g, a.side)) Pos(22, 18) else Pos(21, 18)
         assertFalse(far in cells, "the middle of the table is too far")
         Deployment.run(g, SeededRng(5), humanSide = null) { error("no human") }
         assertEquals(emptyList(), g.invariantViolations())

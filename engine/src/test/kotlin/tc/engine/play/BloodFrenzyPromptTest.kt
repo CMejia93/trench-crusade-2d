@@ -173,7 +173,7 @@ class BloodFrenzyPromptTest {
     @Test fun `the human is asked with both chances, for its own talisman carrier next to a Blood Marker, and Keep asks again later`() {
         val seen = CopyOnWriteArrayList<Prompt.BloodFrenzy>()
         val kept = HashSet<Int>()
-        for (seed in listOf(17L, 23L, 30L)) {   // games with a Blood Frenzy (re-chosen for the bridges of MOVE-17)
+        for (seed in listOf(28L, 29L, 46L)) {   // games with a Blood Frenzy (re-chosen for the 44" table of SCENARIOS-14)
             play(seed, true, { p -> !kept.add(p.model.id) }, seen)   // keep it the first time each model is asked, then use it
             if (seen.size >= 2) break
         }
@@ -188,7 +188,7 @@ class BloodFrenzyPromptTest {
     }
 
     @Test fun `with the option off nothing is asked and the game plays as before (always invoked)`() {
-        for (seed in 17L..17L) {   // seed 17 has a Blood Frenzy (re-chosen for the bridges of MOVE-17; seed 25 before)
+        for (seed in 28L..28L) {   // seed 28 has a Blood Frenzy (re-chosen for the 44" table of SCENARIOS-14; seed 17 before)
             val seenOff = CopyOnWriteArrayList<Prompt.BloodFrenzy>(); val seenOn = CopyOnWriteArrayList<Prompt.BloodFrenzy>()
             val off = play(seed, false, { true }, seenOff)
             val on = play(seed, true, { true }, seenOn)

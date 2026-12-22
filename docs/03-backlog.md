@@ -21,7 +21,6 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 - **SIM-45** [THREAD] [Opus]: the AI uses Set Mine, Fortify and the Wind Amulet. Plan: `docs/plans/2026-12-21-sim-44-47-ai-actions.md`.
 - **APP-189** [CODE] [Sonnet] (one thread with APP-190; ⛓ waits for APP-182: the rings belong to its first step): range rings of every weapon while choosing a target. Plan: `docs/plans/2026-12-22-app-189-190-ranges-and-tape.md`.
 - **APP-190** [CODE] [Sonnet] (one thread with APP-189): a measuring tape the player can use at any time. Plan: `docs/plans/2026-12-22-app-189-190-ranges-and-tape.md`.
-- **SCENARIOS-14** [THREAD] [Opus]: straight trench walls 2" to 4" thick with sandbag nests, 2" of clear ground round every trench, table 44" wide. Plan: `docs/plans/2026-12-22-scenarios-14-15-trench-walls.md`.
 - **SCENARIOS-15** [THREAD] [Opus] (⛓ waits for SCENARIOS-14: the same walls and corridors): decorations inside the trenches. Plan: `docs/plans/2026-12-22-scenarios-14-15-trench-walls.md`.
 - **SIM-46** [THREAD] [Opus]: the AI brings Unholy Hymns within reach of the enemy. Plan: `docs/plans/2026-12-21-sim-44-47-ai-actions.md`.
 - **SIM-44** [THREAD] [Opus] (gate cleared: approved 2026-12-21; ⛓ waits for SIM-46: measured on top of it): a small value for guns that are out of range. Plan: `docs/plans/2026-12-21-sim-44-47-ai-actions.md`.
