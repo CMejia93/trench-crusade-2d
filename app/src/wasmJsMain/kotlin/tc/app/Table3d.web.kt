@@ -125,4 +125,6 @@ internal actual fun HdBoardPane(
     /** APP-169: the aura rings to draw on the ground (empty: none). */
     auras: List<AuraRing>,
     level: Int,
+    /** APP-168: the BLAST being aimed (null: none): its ball, cut by terrain, and the marks on the models it would hit. */
+    blast: AreaDraw?,
 ) {}

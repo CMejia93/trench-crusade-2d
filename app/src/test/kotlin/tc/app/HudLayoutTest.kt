@@ -567,6 +567,17 @@ class HudLayoutTest {
         assertTrue("and reaches the middle in portrait", HudLayout.inMiddle(360.dp, 234.dp, 354.dp))
     }
 
+    /** APP-180: the landscape choice sheet is at the left, about clear of the centred roll strip, and the framing keeps out of it. */
+    @Test fun theLandscapeChoiceSheetStandsAtTheLeft() {
+        for (w in listOf(640, 800, 915)) {
+            val side = HudLayout.promptSideWidth(w.dp)
+            assertTrue("$w: $side", side >= HudLayout.PROMPT_SIDE_MIN && side <= w.dp * 0.45f)
+        }
+        assertTrue(HudLayout.promptSideWidth(915.dp) <= (915.dp - HudLayout.STRIP_WIDTH) / 2)
+        val framed = HudLayout.momentInsets(800.dp, 360.dp, emptyList(), emptyList(), left = 268.dp)
+        assertEquals(268.0 / 800, framed.left, 1e-6)
+    }
+
     /** APP-136: the handle shows once something was rolled and no other panel is open; the panel is about 70% of the screen and leaves the bottom row free. */
     @Test fun historyHandleAndPanelNumbers() {
         assertFalse(HistoryDrawer.handleShown(0, false))

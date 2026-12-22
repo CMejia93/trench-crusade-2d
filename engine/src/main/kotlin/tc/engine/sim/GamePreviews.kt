@@ -233,12 +233,28 @@ fun GameState.pointContext(a: ModelState, w: WeaponDef, at: Pos): tc.engine.rule
     )
 }
 
+/** The ground a blast of `r` inches centred on `c` (in cell `at`, at height `h`) covers: the cells within it, half a cell over, that see the cell `at` (APP-168: round, not square). */
+private fun GameState.blastCells(at: Pos, c: Pt, h: Double, r: Int): Set<Pos> {
+    val out = HashSet<Pos>()
+    for (dx in -r - 1..r + 1) for (dy in -r - 1..r + 1) for (p in board.levels(at.x + dx, at.y + dy))
+        if (BlastShape.toCell(board, c, h, p) <= r + 0.5 && pointSeesPoint(at, p)) out += p
+    return out
+}
+
+/** APP-168: where the ball of the blast of `area` is, from the points its rules measure and look from (Rulebook p.24); null when it is no blast. */
+fun GameState.blastAt(area: Area): BlastAt? {
+    val at = area.center?.takeIf { area.radius > 0 && board.inBounds(it) } ?: return null
+    val t = area.affected.firstOrNull { it.role == AreaRole.TARGET }?.model
+    val c = t?.at ?: Pt.centreOf(at)
+    return BlastAt(Geometry.toInches(c.x), standing(t?.pos ?: at, t), Geometry.toInches(c.y), area.radius.toDouble(),
+        if (t == null) Sight.POINT else Geometry.bodyHeight(baseMm(t), heightMm(t)) * 0.55)
+}
+
 /** Who a shot at the point `at` affects if it hits (the resolver's own [blastHits]); on a Bombard everyone is only taken Down (Sultanate p.9). `r`: the blast's inches (the Sin paid for a Burning Inferno, RULES-15). */
 fun GameState.pointArea(a: ModelState, w: WeaponDef, at: Pos, r: Int = blastRadius(w)): Area {
     val bombard = w.id == "murad-bombard"
     val hits = blastHits(at, r, a)
-    val cells = (-r..r).flatMap { dx -> (-r..r).flatMap { dy -> board.levels(at.x + dx, at.y + dy) } }
-        .filter { it.x in 0 until board.width && it.y in 0 until board.height && pointSeesPoint(at, it) }.toSet()
+    val cells = blastCells(at, Pt.centreOf(at), standing(at), r)
     return Area(Tr.t("preview.blast_at_a_point", "weapon" to Names.show(NameKind.WEAPON, w.id, w.name), "r" to r), cells, hits.map { (v, role) -> Affected(v, if (bombard) AreaRole.DOWN_ONLY else role) }, center = at, radius = r, scatter = "SCATTER" in w.tags)
 }
 
@@ -246,10 +262,7 @@ fun GameState.pointArea(a: ModelState, w: WeaponDef, at: Pos, r: Int = blastRadi
 fun GameState.blastArea(a: ModelState, w: WeaponDef, t: ModelState, radius: Int): Area {
     val bombard = w.id == "murad-bombard"
     val others = blastHits(t.pos, radius, a, target = t).filter { it.first.id != t.id }.map { (v, role) -> Affected(v, if (bombard) AreaRole.DOWN_ONLY else role) }
-    val cells = HashSet<Pos>()
-    for (dx in -radius..radius) for (dy in -radius..radius) {
-        for (c in board.levels(t.pos.x + dx, t.pos.y + dy)) if (pointSeesPoint(t.pos, c)) cells += c
-    }
+    val cells = blastCells(t.pos, t.at, standing(t.pos, t), radius)
     return Area(Tr.t("preview.blast", "radius" to radius), cells, listOf(Affected(t, AreaRole.TARGET)) + others, t.pos, radius, "SCATTER" in w.tags)
 }
 

@@ -54,11 +54,12 @@ internal fun hudRoute(p: Prompt): HudRoute = when (p) {
 internal fun Prompt.inSheet(): Boolean = hudRoute(this) == HudRoute.SHEET
 
 /**
- * APP-28 H4 (docs/plans/2026-12-12-contextual-unit-hud.md): the prompt sheet, over the bottom of the map, so the models a question is about stay
- * in view and the map above still takes taps (a cell to deploy on, a model to pay Sin Markers). It hosts the game panel's own choice list
+ * APP-28 H4 (docs/plans/2026-12-12-contextual-unit-hud.md): the prompt sheet, over one edge of the map, so the models a question is about stay
+ * in view and the rest of the map still takes taps (a cell to deploy on, a model to pay Sin Markers). It hosts the game panel's own choice list
  * ([body]) and its line and button ([footer]), so no prompt is written twice. ▾ folds it away ("Your choice" in the top row brings it back).
- * APP-139: no ☰ any more (the HUD has no game panel); the spell sheet uses the same frame with its own [title]. In landscape the footer sits
- * beside the list, which is what little height there is for.
+ * APP-139: no ☰ any more (the HUD has no game panel); the spell sheet uses the same frame with its own [title]. [wide] (the spell sheet in
+ * landscape) puts the footer beside the list, which is what little height there is for; APP-180: the choice sheet is a tall column at the left
+ * in landscape, so it passes false.
  */
 @Composable
 internal fun HudPromptSheet(wide: Boolean, onFold: () -> Unit, modifier: Modifier, title: String = Tr.t("ui.hud.choice"), body: @Composable () -> Unit, footer: @Composable () -> Unit) {
