@@ -51,9 +51,11 @@ internal fun DrawScope.drawDecks(board: Board, overlays: Map<Pos, Overlay>, c: F
         if (level == 1) {
             if (d.ob > 0) drawTile(d.t, d.h + d.ob, x, y, c, false, paint, icons, d.ob, d.look, props)
             else {
-                drawRect(PLANK.copy(alpha = 0.65f), Offset(x, y), Size(c, c))
                 val across = joins(0, -1) || joins(0, 1)
-                for (k in 1..2) {
+                val tiles = TerrainTiles.now
+                if (tiles != null) tiles.fill(this, tc.engine.play.Surface.PLANKS, x, y, c, c, c, turned = !(across && !(joins(-1, 0) || joins(1, 0))), alpha = 0.8f)
+                else drawRect(PLANK.copy(alpha = 0.65f), Offset(x, y), Size(c, c))
+                if (tiles == null) for (k in 1..2) {
                     val s = c * k / 3
                     if (across && !(joins(-1, 0) || joins(1, 0))) drawLine(Color.Black.copy(alpha = 0.3f), Offset(x, y + s), Offset(x + c, y + s), maxOf(1f, c * 0.03f))
                     else drawLine(Color.Black.copy(alpha = 0.3f), Offset(x + s, y), Offset(x + s, y + c), maxOf(1f, c * 0.03f))

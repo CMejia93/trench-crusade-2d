@@ -1,5 +1,6 @@
 package tc.app
 
+import kotlinx.coroutines.withContext
 import android.app.Activity
 import android.content.Context
 import android.content.pm.ActivityInfo
@@ -104,6 +105,9 @@ private class AssetFigures(private val ctx: Context) : FigureSource {
     override suspend fun folders(): Map<String, String> = foldersNow()
     override fun foldersNow(): Map<String, String> = AndroidFigures.sheets(ctx).folders
     override suspend fun idleRow(sheet: String): Figures.Idle? = AndroidFigures.sheets(ctx).idleRow(sheet)
+    override suspend fun terrain(): ImageBitmap? = withContext(Dispatchers.IO) {
+        runCatching { ctx.assets.open("terrain/terrain.png").use { android.graphics.BitmapFactory.decodeStream(it, null, android.graphics.BitmapFactory.Options().apply { inScaled = false }) } }.getOrNull()?.asImageBitmap()
+    }
 }
 
 @Composable

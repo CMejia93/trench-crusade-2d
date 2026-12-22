@@ -156,6 +156,8 @@ private object SiteFigures : FigureSource {
 
     override fun foldersNow(): Map<String, String>? = folders
 
+    override suspend fun terrain(): ImageBitmap? = fetchBytes("terrain/terrain.png")?.let { org.jetbrains.skia.Image.makeFromEncoded(it).toComposeImageBitmap() }
+
     override suspend fun idleRow(sheet: String): Figures.Idle? {
         val folder = folders()[sheet] ?: return null
         val a = atlases[sheet] ?: SpriteAtlas.parse(fetchText("sprites/$folder/$sheet.json") ?: return null).also { atlases[sheet] = it }
