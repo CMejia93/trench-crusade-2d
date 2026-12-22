@@ -97,7 +97,18 @@ The book has no catwalk rule; p.29 recommends "levels linked by ramshackle walkw
 ### Parts
 Unchanged, P2 to P7. SCENARIOS-7's tables exist (its P3), but its P4 and P5 are open, so P7 keeps its wait.
 
+## Amendment (2026-12-21, P2 to P6 as built)
+- **`Pt` has a level too** (`Pt(x, y, up = 0)`), so a base's exact point, a ghost and a range's border each say which deck or ground they are on. `ModelState.level` reads it; nothing else stores it.
+- **`Deck`** has no `ladder` field: ladders stay in `Board.ladders`, on the deck's cell.
+- **Ranges:** `ReachView` and `Preview.reach` carry the loops of both levels in one list (`ReachField.outlines`); `RangeShape.on(loops, up)` takes one level.
+- **Room under a deck** goes by the model's height, so `clearanceFor` needs `heightMm` wherever it is asked about a model: a call without it lets a 60mm Brazen Bull (2.76") under a 2.75" clearance.
+- **Deployment:** a deck over a zone is offered with the ground under it. An objective's area counts on both levels.
+- **The switch** is under the camera row (Ground / Upper). A drag means the level showing.
+- **`PROTOCOL` stays 3:** no table has decks yet. P7 decides on a new number when it adds them: an app from before this item would read such a table without its decks.
+- **For P7:** the look in 3D was checked by its mesh and picking tests only, not on a screen, since no table has a deck yet. P7 looks at it on a phone with the first table.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
 | 1 | 2026-12-21T20:48-05:00 | 2026-12-21T20:51-05:00 | 3m | (this docs commit) | part: P1; amended; gate: the design note |
+| 2 | 2026-12-21T20:58-05:00 | 2026-12-21T22:06-05:00 | 1h08m | P2 7f37abc8, P3 53b627a1, P4 db21cbe1, P5 cb248645, P6 (the APP commit after it) | part: P2 to P6; amended; P7 waits for SCENARIOS-7. Quick suite 2,053 passed, 1 failed (text keys out of order, fixed, its tests rerun); slow movement, map and whole-game classes and the app tests pass |
