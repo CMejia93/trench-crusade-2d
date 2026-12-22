@@ -19,13 +19,18 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 - **APP-109** [THREAD] [Opus] (⛓ waits for APP-108: the relay and protocol proven on phones; ⛓ waits for BUILD-23: the site exists): Play online in the web app. Plan: `docs/plans/2026-12-18-app-105-hosted-network-match.md`, APP-109, "Amendment (2026-12-18, APP-116)".
 - **SIM-47** [THREAD] [Opus] (one AI item per thread, in this order): the AI moves before it dashes. Plan: `docs/plans/2026-12-21-sim-44-47-ai-actions.md`.
 - **SIM-45** [THREAD] [Opus]: the AI uses Set Mine, Fortify and the Wind Amulet. Plan: `docs/plans/2026-12-21-sim-44-47-ai-actions.md`.
+- **APP-183** [CODE] [Opus]: climb, jump and wire rolls play where the model reaches them. Plan: `docs/plans/2026-12-22-app-183-rolls-where-they-happen.md`.
+- **APP-182** [THREAD] [Opus] (after APP-186 to APP-188, same screen code): one targeting flow for every attack, spell and ability: icon row, tap or eye view, action, confirm. Plan: `docs/plans/2026-12-22-app-182-targeting-flow.md`.
+- **APP-189** [CODE] [Sonnet] (one thread with APP-190; ⛓ waits for APP-182: the rings belong to its first step): range rings of every weapon while choosing a target. Plan: `docs/plans/2026-12-22-app-189-190-ranges-and-tape.md`.
+- **APP-190** [CODE] [Sonnet] (one thread with APP-189): a measuring tape the player can use at any time. Plan: `docs/plans/2026-12-22-app-189-190-ranges-and-tape.md`.
+- **SCENARIOS-14** [THREAD] [Opus]: straight trench walls 2" to 4" thick with sandbag nests, 2" of clear ground round every trench, table 44" wide. Plan: `docs/plans/2026-12-22-scenarios-14-15-trench-walls.md`.
+- **SCENARIOS-15** [THREAD] [Opus] (⛓ waits for SCENARIOS-14: the same walls and corridors): decorations inside the trenches. Plan: `docs/plans/2026-12-22-scenarios-14-15-trench-walls.md`.
 - **SIM-46** [THREAD] [Opus]: the AI brings Unholy Hymns within reach of the enemy. Plan: `docs/plans/2026-12-21-sim-44-47-ai-actions.md`.
 - **SIM-44** [THREAD] [Opus] (gate cleared: approved 2026-12-21; ⛓ waits for SIM-46: measured on top of it): a small value for guns that are out of range. Plan: `docs/plans/2026-12-21-sim-44-47-ai-actions.md`.
 - **BUILDER-25** [THREAD] [Opus] (one thread with BUILDER-26; best after SIM-47 and SIM-45; Christian reviews the lists with BUILDER-19 R6): template guns go to models that can shoot (38 lists). Plan: `docs/plans/2026-12-21-builder-25-26-guns-in-the-right-hands.md`.
 - **BUILDER-26** [THREAD] [Opus] (one thread with BUILDER-25): rifles in the Cavalcade 700 elite list. Plan: `docs/plans/2026-12-21-builder-25-26-guns-in-the-right-hands.md`.
 - **APP-146** [THREAD] [Opus] (Paused at P1's gate by Christian, until all gameplay is ready to test; done: P0, and P1's 25 Janissary rows, on branch `claude/project-thread-g0k3fv`; left: his go, P2-P7): figures drawn by code in parts, posed on skeletons, converted to 160 px pixel art. Plan: `docs/plans/2026-12-21-app-146-generated-sprites-160.md`.
 - **APP-177** [THREAD] [Opus]: Warband vs warband faster on the web. Plan: `docs/plans/2026-12-21-app-177-178-web-speed-and-fonts.md`.
-- **BUILD-24** [THREAD] [Opus]: the calculator on the Kotlin engine, `web/engine.js` removed. Plan: `docs/plans/2026-12-21-build-24-calculator-on-one-engine.md`.
 - **APP-172** [THREAD] [Opus] (⛓ waits for APP-108: the protocol proven on phones): in a match of two languages each player reads their own. Plan: `docs/plans/2026-12-21-app-172-each-players-language.md`.
 - **APP-103** [CODE] [Sonnet] (after the figures it matches): original faction emblems on the badges. Plan: `docs/plans/2026-12-18-app-103-faction-emblems.md`.
 

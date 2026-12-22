@@ -944,7 +944,7 @@ internal fun BoardPane(
     board: Board, view: ViewState, overlays: Map<Pos, Overlay>, attackable: Set<Int>, armedTarget: Int?,
     legend: Boolean, cam: CameraCtl,
     /** A tap: the cell, the id of the model whose base is under the finger (two small bases may share a cell, SIM-27) and the table point in inches. [onLong] the first two. */
-    modifier: Modifier, onTap: (Pos, Int?, Offset) -> Unit, fx: Fx? = null, caption: String? = null, previewId: Int? = null, previewFocus: List<Pos>? = null, route: RouteDraw? = null,
+    modifier: Modifier, onTap: (Pos, Int?, Offset) -> Unit, fx: Fx? = null, previewId: Int? = null, previewFocus: List<Pos>? = null, route: RouteDraw? = null,
     /** Whether the terrain's properties (Difficult / Dangerous ground, cover, heights) are drawn; the game screen turns them on while a move is being planned. */
     props: Boolean = true,
     /** The area and models an armed attack or ACTION would affect; drawn above the terrain picture. */
@@ -963,10 +963,8 @@ internal fun BoardPane(
     insetsNow: () -> tc.engine.play.ViewInsets = { insets },
     /** APP-49: where models stand on screen, for the roll strip's placement. */
     focus: FocusCtl? = null,
-    /** APP-53: a long press on the map (the cell, or the model's own cell where its base was pressed) opens a model sheet; [onCaption]: a tap on the opponent's caption. */
-    onLong: (Pos, Int?) -> Unit = { _, _ -> }, onCaption: (() -> Unit)? = null,
-    /** APP-74: lets the HUD learn where the caption is, so the roll strip keeps off it. */
-    captionModifier: Modifier = Modifier,
+    /** APP-53: a long press on the map (the cell, or the model's own cell where its base was pressed) opens a model sheet. */
+    onLong: (Pos, Int?) -> Unit = { _, _ -> },
     /** APP-50: the cell a point ACTION aims at (null: none). */
     aimedCell: Pos? = null,
     /** APP-43: the status effect pops to play over the models. */
@@ -1302,18 +1300,6 @@ internal fun BoardPane(
         }
 
         if (legend) Legend(Modifier.align(Alignment.BottomStart).padding(8.dp))
-
-        // caption for the opponent's actions (bottom-centre)
-        // APP-84: it slides up from the bottom and back down, with its last words while it goes
-        val shownCaption = rememberLast(caption)
-        HudSlide(caption != null, SlideEdge.BOTTOM, Modifier.align(Alignment.BottomCenter)) { shownCaption?.let { caption ->
-            val shape = RoundedCornerShape(4.dp)
-            Text(
-                caption, color = P.bone, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 2,
-                modifier = Modifier.padding(bottom = 10.dp, start = 12.dp, end = 12.dp).then(captionModifier)
-                    .clip(shape).background(P.iron.copy(alpha = 0.92f), shape).let { m -> if (onCaption != null) m.clickable(onClick = onCaption) else m }.border(1.dp, P.crimson, shape).padding(horizontal = 12.dp, vertical = 8.dp),
-            )
-        } }
     }
 }
 
@@ -1322,7 +1308,7 @@ internal fun MapButton(label: String, active: Boolean = false, enabled: Boolean 
     val shape = RoundedCornerShape(4.dp)
     Box(
         Modifier.height(28.dp * scale).widthIn(min = 30.dp * scale).clip(shape).background(P.iron.copy(alpha = 0.9f), shape)
-            .border(1.dp, if (active) P.brass else P.hair, shape).clickable(enabled = enabled, onClick = onClick),
+            .border(1.dp, if (active) P.brass else P.hair, shape).clickable(enabled = enabled, onClick = onClick).padding(horizontal = 4.dp),
         contentAlignment = Alignment.Center,
     ) { Text(label, color = if (!enabled) P.muted else if (active) P.brass else P.bone, fontWeight = FontWeight.Bold, fontSize = (if (label.length > 1) 10f else 14f).times(scale).sp) }
 }

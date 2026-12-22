@@ -94,8 +94,6 @@ internal actual fun HdBoardPane(
     fx: Fx?, fxStart: Long?,
     /** The unit being previewed and what to frame with it (APP-32). */
     previewId: Int?, previewFocus: List<Pos>?,
-    /** The opponent's action in words while it plays, as on the 2D map (APP-30 A4). */
-    caption: String?,
     /** APP-13 phase 4: the Eye view from the active model's eyes (null: the table camera), turned by a drag; a tap aims at the cell under it. */
     eye: tc.engine.play.EyeCamera?, onEyeTurn: (tc.engine.play.EyeCamera) -> Unit, onEyeAim: (Pos) -> Unit, eyeAimed: Pos?, eyeRange: Int?,
     /** APP-102: choosing a Shoot ACTION's target in the Eye view: the models it can take (null: none to pick), and a tap on an enemy's picture.
@@ -113,10 +111,8 @@ internal actual fun HdBoardPane(
     insetsNow: () -> tc.engine.play.ViewInsets,
     /** APP-49: where models stand on screen, for the roll strip's placement. */
     focus: FocusCtl?,
-    /** APP-53: a long press on a model or cell opens a model sheet; [onCaption]: a tap on the opponent's caption. */
-    onLong: (Pos, Int?) -> Unit, onCaption: (() -> Unit)?,
-    /** APP-74: lets the HUD learn where the caption is, so the roll strip keeps off it. */
-    captionModifier: Modifier,
+    /** APP-53: a long press on a model or cell opens a model sheet. */
+    onLong: (Pos, Int?) -> Unit,
     /** APP-50: the cell a point ACTION aims at (null: none); with the action playing, the aim and the preview it says what terrain turns see-through. */
     aimedCell: Pos?,
     /** APP-43: the status effect pops to play over the models. */
@@ -444,16 +440,6 @@ internal actual fun HdBoardPane(
         }
         // a tap skips the followed shot at once
         if (following) Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { renderer.stopFollow() } })
-        // APP-84: it slides up from the bottom and back down, with its last words while it goes
-        val shownCaption = rememberLast(caption)
-        HudSlide(caption != null, SlideEdge.BOTTOM, Modifier.align(Alignment.BottomCenter)) { shownCaption?.let { caption ->
-            val shape = androidx.compose.foundation.shape.RoundedCornerShape(4.dp)
-            Text(
-                caption, color = P.bone, fontSize = 13.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, maxLines = 2,
-                modifier = Modifier.padding(bottom = 10.dp, start = 12.dp, end = 12.dp).then(captionModifier)
-                    .clip(shape).background(P.iron.copy(alpha = 0.92f), shape).let { m -> if (onCaption != null) m.clickable(onClick = onCaption) else m }.border(1.dp, P.crimson, shape).padding(horizontal = 12.dp, vertical = 8.dp),
-            )
-        } }
         // APP-79: the frame rate only with Options > Show timings, at the top left under the Menu row (the bottom right holds the force counter)
         if (Settings.showTimings) Text(
             "${fps.toInt()} fps", color = P.bone.copy(alpha = 0.7f), fontSize = 11.sp,

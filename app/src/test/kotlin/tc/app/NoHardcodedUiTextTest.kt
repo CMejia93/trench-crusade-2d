@@ -18,7 +18,7 @@ class NoHardcodedUiTextTest {
     )
 
     /** English ids of the data and the engine that the code compares. */
-    private val ids = setOf("New Antioch", "Trench Pilgrims", "Heretic Legions", "Heretic Naval Raiders", "Black Grail", "NO EFFECT", "MINOR HIT", "OUT OF ACTION", "Aura of", "markers, no roll")
+    private val ids = setOf("New Antioch", "Trench Pilgrims", "Heretic Legions", "Heretic Naval Raiders", "Black Grail", "BLACK GRAIL", "NO EFFECT", "MINOR HIT", "OUT OF ACTION", "Aura of", "markers, no roll")
 
     /** What shows a literal: the composables that take a text first, and the named text arguments. */
     private val shown = Regex("(?:\\b(?:Text|Pill|Chip|LobbyChip|TacticalButton|Label|Section|ChoiceRow|SwitchRow|SheetHeading|MenuGroup|IconBtn|MapButton|btn)\\(|\\b(?:text|contentDescription|badge|tapNote|note) = )\"((?:[^\"\\\\$]|\\\\.)*)")

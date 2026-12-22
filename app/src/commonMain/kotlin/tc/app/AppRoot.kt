@@ -67,6 +67,7 @@ internal fun AppRoot(start: (NewMatch, (GameDriver) -> Unit) -> Unit, other: @Co
                 ) else Unit
                 shown == "options" -> OptionsScreen { screen = "menu" }
                 shown == "guide" -> GuideScreen { screen = "menu" }
+                shown == "calc" -> CalculatorScreen { screen = "menu" }
                 shown == "builder" -> BuilderScreen(
                     returnLabel = when (builderReturn) { "play" -> Tr.t("ui.menu.backToSetup"); "quick" -> Tr.t("ui.menu.quick"); else -> null },
                     onBack = { screen = builderReturn ?: "menu"; builderReturn = null },

@@ -25,11 +25,10 @@ A planning conversation (a T block) reads `docs/00-team-conventions.md` instead 
 
 ## What this is
 
-A Trench Crusade (tabletop wargame, rules V1.1) simulator: warband builder and validation, dice odds, and a full game simulation with AI. Two Gradle modules plus a web page:
+A Trench Crusade (tabletop wargame, rules V1.1) simulator: warband builder and validation, dice odds, and a full game simulation with AI. Two Gradle modules:
 
 - `:engine`: plain Kotlin/JVM, all rules and simulation, and nearly all the tests. Builds anywhere.
-- `:app`: Android (Compose, Filament for the HD-2D table view). Only included in the build when an Android SDK is found (`local.properties` `sdk.dir`, or `ANDROID_HOME`/`ANDROID_SDK_ROOT`).
-- `web/`: a JS port (`engine.js`) and `calculator.html`, which is **generated** from `calculator.template.html` by `tools/build_calculator.py` (one line is ~57k characters, never grep or read it directly).
+- `:app`: Android (Compose, Filament for the HD-2D table view) and the web page (Kotlin/Wasm, `src/wasmJsMain`); the screens both share are in `src/commonMain`. Only included in the build when an Android SDK is found (`local.properties` `sdk.dir`, or `ANDROID_HOME`/`ANDROID_SDK_ROOT`).
 
 ## Commands
 
@@ -42,7 +41,6 @@ gradlew buildApk                              # quick tests + debug APK, copied 
 python tools/runtests.py --quick               # quiet runner: one pass line or only the failures; log in build\test-run.log (use it for every test run)
 python3 tools/testsum.py [--slowest 5]        # summarize results from engine/build/test-results
 python tools/quicktest.py --run               # the tests for what changed, while working (BUILD-12); add --help for the rules
-node tools/test_engine_js.cjs                 # check web/engine.js against the shared Kotlin fixtures
 ```
 
 - **Where builds run (Christian, 2026-12-19):** Gradle and Android builds run on Christian's PC (device msi; Android Studio and the SDK are installed), never in the cloud: the cloud blocks `dl.google.com` and cannot build.

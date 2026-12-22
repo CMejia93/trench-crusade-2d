@@ -25,3 +25,25 @@ Christian does not use `web/calculator.html` outside the app (2026-12-21), so st
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (cloud thread, builds in CI and on the PC) | 2026-12-22T05:46-05:00 | 2026-12-22T06:15-05:00 | 0h 29m | `BUILD: BUILD-24 one engine for the calculator`; PR 172 | done; stale check: no drift |
+
+Started 2026-12-22T05:46-05:00 · Resolved 2026-12-22T06:15-05:00 · Elapsed 0h 29m · Active 0h 29m
+
+## Outcome (2026-12-22)
+**Intent:** one copy of the odds. The calculator ran on a hand-written JavaScript port of the rules, in a generated page kept twice.
+
+**Applied solution:** `CalculatorScreen` (`Calculator.kt`, `commonMain`), opened from `AppRoot` on Android and the web. `CalculatorState` turns the choices into an `AttackContext`; the numbers come from `Resolver` and `OddsCache`. Everything step 4 lists is deleted.
+
+**What the old page offered (step 1), all in the new screen:**
+- Duel: attacker, weapon and target with their cost; seven situations, those of the other kind of attack switched off; Blood Markers on the target (0 to 6), how they are spent (kept, dice, Bloodbath), and the attacker's own spent against it, with the "needs 6, or 3 if Down" message.
+- Duel results: a headline with the net dice, four chances with a percentage, "1 in N" and a bar, the TOUGH warning, the rules not simulated, and how it was worked out (now the match's own explanation, whose lines open the item cards).
+- Grid: every weapon against every model, a choice of four chances, the situations, and a tap that opens the cell as a duel. Rows are worked out one at a time off the UI thread; only the cells in view are composed (145 rows or more by 114 columns).
+
+**Choices made while building:**
+- Cover counts in melee too, as a Defended Obstacle (Rulebook p.21): the engine's rule. The old page ignored it.
+- Only models with a weapon in their profile can attack (the old page broke on the others): APP-181.
+- Grid names carry the faction's mark, since some models are in several factions under one name.
+
+**Tests:** `CalculatorTest` (the shared fixtures, Blood Markers, grid against duel, both views at four phone sizes in English and Spanish). `gradlew :app:webSite` passed on the PC; in Chrome the grid's visible cells fill in 0.2 to 0.3 s.
+
+**Left out:** 01 and 05 still name the deleted files; they are changed in a planning conversation (DOCS-13). **Phone test:** none.

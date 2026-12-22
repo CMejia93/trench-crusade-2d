@@ -1,5 +1,5 @@
 # BUILD-8, BUILD-14: on every push to main (and on pull requests), three jobs; the first two run side by side:
-#   tests  - a check that the generated calculator pages match the data (BUILD-11), the JS engine check (TEST-3: web/engine.js against the shared Kotlin fixtures), then the quick engine suite (`:engine:test`, everything not tagged slow). A failing test turns the run red.
+#   tests  - the quick engine suite (`:engine:test`, everything not tagged slow). A failing test turns the run red.
 #            On a UI-only pull request (app code, app tests, app res, texts with no English text reworded outside the app's ui. keys, docs) only the engine's text tests run instead of the suite; every push to main runs it whole.
 #   app    - the app's Robolectric smoke tests (BUILD-7), then a debug APK, uploaded as the INTERNAL artifact "apk-build-<commit>" (1 day; not for the phone, the engine tests have not checked it).
 #   apk    - only when both tests and app pass: republishes that APK as "trench-crusade-sim-debug-<commit>" (download it from the run's page). A failing test means no APK for that commit.
@@ -36,14 +36,6 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v5
-      # BUILD-11: the calculator pages are generated from the data; a data edit must commit them regenerated
-      - name: Calculator is up to date
-        run: |
-          python3 tools/build_calculator.py
-          git diff --exit-code -- web/calculator.html app/src/main/assets/calculator.html \
-            || { echo "::error::run tools/build_calculator.py and commit web/calculator.html and app/src/main/assets/calculator.html"; exit 1; }
-      - name: JS engine check
-        run: node tools/test_engine_js.cjs
       # UI-only: every changed file is in the list below and no English text but the app's own ui. ones was reworded (an engine test can read it).
       # The sprite sheets are not in the list: SpriteAtlasTest and SpriteRowsTest read them. The text tests always run: I18nKeysUsedTest reads the app's sources.
       - name: Pick the engine tests
