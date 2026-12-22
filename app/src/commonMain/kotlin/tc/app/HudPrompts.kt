@@ -5,11 +5,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,8 +22,8 @@ import tc.engine.play.Prompt
 /**
  * APP-139 (docs/plans/2026-12-18-app-130-dice-colours-and-hud-panels.md): where the tactical HUD answers each choice, now that it has no game
  * panel. [BAR]: your Activation's choices, the action bar (its Act opens the spell sheet, [HudSpellSheet]); [BOARD]: picking a model, a tap on
- * the map and the bar's ▶ Activate; [SHEET]: the prompt sheet at the bottom (the map above it still takes taps: a cell to deploy on, a model to
- * pay Sin Markers); [ROW]: the deployment row at the bottom (APP-96: the models to place, dragged onto the table); [NONE]: nothing to answer
+ * the map and the bar's ▶ Activate; [SHEET]: the prompt sheet, at the bottom or (landscape) the left (the map beside it still takes taps: a cell to deploy on, a model to
+ * pay Sin Markers); [ROW]: the deployment row at the bottom, a column at the left in landscape (APP-96: the models to place, dragged onto the table); [NONE]: nothing to answer
  * (the game is starting, or the opponent plays).
  */
 internal enum class HudRoute { NONE, BAR, BOARD, SHEET, ROW }
@@ -57,26 +54,16 @@ internal fun Prompt.inSheet(): Boolean = hudRoute(this) == HudRoute.SHEET
  * APP-28 H4 (docs/plans/2026-12-12-contextual-unit-hud.md): the prompt sheet, over one edge of the map, so the models a question is about stay
  * in view and the rest of the map still takes taps (a cell to deploy on, a model to pay Sin Markers). It hosts the game panel's own choice list
  * ([body]) and its line and button ([footer]), so no prompt is written twice. ▾ folds it away ("Your choice" in the top row brings it back).
- * APP-139: no ☰ any more (the HUD has no game panel); the spell sheet uses the same frame with its own [title]. [wide] (the spell sheet in
- * landscape) puts the footer beside the list, which is what little height there is for; APP-180: the choice sheet is a tall column at the left
- * in landscape, so it passes false.
+ * APP-139: no ☰ any more (the HUD has no game panel); the spell sheet uses the same frame with its own [title]. APP-180, APP-184: in
+ * landscape both are a tall column at the left.
  */
 @Composable
-internal fun HudPromptSheet(wide: Boolean, onFold: () -> Unit, modifier: Modifier, title: String = Tr.t("ui.hud.choice"), body: @Composable () -> Unit, footer: @Composable () -> Unit) {
+internal fun HudPromptSheet(onFold: () -> Unit, modifier: Modifier, title: String = Tr.t("ui.hud.choice"), body: @Composable () -> Unit, footer: @Composable () -> Unit) {
     val shape = RoundedCornerShape(6.dp)
-    val buttons: @Composable () -> Unit = { MapButton("▾", onClick = onFold) }
-    val frame = modifier.clip(shape).background(P.iron.copy(alpha = 0.97f), shape).border(1.dp, P.gold, shape)
-    if (wide) Row(frame) {
-        Box(Modifier.weight(1f).fillMaxHeight()) { body() }
-        Column(Modifier.width(HudLayout.PROMPT_FOOTER).fillMaxHeight(), horizontalAlignment = Alignment.End) {
-            Row(Modifier.padding(6.dp)) { buttons() }
-            Spacer(Modifier.weight(1f))
-            footer()
-        }
-    } else Column(frame) {
+    Column(modifier.clip(shape).background(P.iron.copy(alpha = 0.97f), shape).border(1.dp, P.gold, shape)) {
         Row(Modifier.fillMaxWidth().padding(start = 10.dp, end = 6.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(title, color = P.gold, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            buttons()
+            MapButton("▾", onClick = onFold)
         }
         Box(Modifier.weight(1f).fillMaxWidth()) { body() }
         footer()

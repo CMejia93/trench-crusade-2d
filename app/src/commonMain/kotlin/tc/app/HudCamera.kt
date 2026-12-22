@@ -18,9 +18,21 @@ import androidx.compose.ui.graphics.Color
  * counter and the target card never meet. The ☰ / turn row sits at the top left (6 dp in, 28 dp high); the camera bar at the top right corner in both
  * orientations (APP-138), the ☰ row ending before it; the scoreboard (APP-134) is at the top centre in portrait, under both (APP-159), and at the bottom right in
  * landscape; the bottom right also holds, when an attack is armed, the target card above it
- * ([CARD_BOTTOM] up from the bottom).
+ * ([CARD_BOTTOM] up from the bottom in portrait). APP-184 (docs/plans/2026-12-22-app-184-185-hud-by-orientation.md): which edge every panel comes
+ * from is [edgeOf]'s table: from above or below in portrait, from the sides in landscape.
  */
 internal object HudLayout {
+    /** APP-184: the edge [panel] slides in from, in landscape ([wide]) and in portrait: one table for all of them. */
+    fun edgeOf(panel: HudPanel, wide: Boolean): SlideEdge = when (panel) {
+        HudPanel.PROMPT, HudPanel.SPELLS, HudPanel.DEPLOY -> if (wide) SlideEdge.LEFT else SlideEdge.BOTTOM
+        HudPanel.MODEL, HudPanel.CARD -> if (wide) SlideEdge.RIGHT else SlideEdge.BOTTOM
+        HudPanel.ROLLS -> SlideEdge.TOP
+        HudPanel.BAR, HudPanel.MOVE, HudPanel.NOTE -> SlideEdge.BOTTOM
+    }
+
+    /** APP-184: whether the open model sheet takes [panel]'s place: both come from the same side, and a panel never lies over another. */
+    fun sheetCovers(panel: HudPanel, wide: Boolean): Boolean = edgeOf(HudPanel.MODEL, wide) == edgeOf(panel, wide)
+
     /** APP-87: the camera row's buttons are this much larger than the map buttons. */
     const val CAMERA_SCALE = 1.15f
     /** Top of the camera row (APP-87): in the top right corner, at the top inset (both orientations, APP-138). */
@@ -110,50 +122,78 @@ internal object HudLayout {
     const val INSET_TOP = 110.0
     /** APP-159: in portrait the scoreboard under the ☰ row ends lower than that. */
     const val INSET_TOP_PORTRAIT = 124.0
-    /** APP-128: one row of [BAR_BTN_H] buttons in their frame (58 dp) and its 6 dp margin, with a little air. */
-    const val INSET_BOTTOM = 70.0
+    /** APP-128, APP-184: the landscape bar, [BAR_TOUCH_H] high with its touch area, and its margin, with a little air. */
+    const val INSET_BOTTOM = 46.0
     /** APP-28 H6, APP-128: in portrait the action bar may take two rows of [BAR_BTN_H] buttons (111 dp) and its 6 dp margin: the room it takes. */
     const val INSET_BOTTOM_PORTRAIT = 122.0
     /** APP-141: the roll strip's height until it has been measured. */
     val STRIP_GUESS: Dp = 76.dp
-    /** APP-141: the room the caption of the opponent's action takes at the bottom. */
-    val CAPTION_ROOM: Dp = 56.dp
+    /** APP-185: a notification's widest size, the gap it keeps from the screen's edges (both sides together) and its height (two lines). */
+    val NOTE_MAX: Dp = 340.dp
+    val NOTE_EDGES: Dp = 24.dp
+    val NOTE_H: Dp = 48.dp
+    /** APP-185: about how wide the Turn panel is at the bottom left in landscape, with its margin. */
+    val TURN_WIDTH: Dp = 96.dp
+
+    /**
+     * APP-185: where the one notification goes: centred in the room between the side panels ([left], [right]: what they take of the width),
+     * always one width, and just above what runs along the bottom ([rooms]: the heights those pieces take, from the screen's bottom; the action
+     * bar's room counts always, so the note stays put when the bar comes in). In landscape it also goes above the scoreboard and the Turn panel
+     * ([counterLift] up from the bottom) when it would reach them. When both sides leave too little room it runs under the right one, which
+     * then ends above it ([NotePlace.end]).
+     */
+    fun notePlace(screenW: Dp, wide: Boolean, left: Dp, right: Dp, rooms: List<Dp?>, counterLift: Dp): NotePlace {
+        val between = screenW - left - right
+        val band = if (between >= NOTE_MAX + NOTE_EDGES) between else screenW - left
+        val width = minOf(NOTE_MAX, band - NOTE_EDGES)
+        val start = left + (band - width) / 2
+        var room = maxOf((if (wide) INSET_BOTTOM else INSET_BOTTOM_PORTRAIT).dp, rooms.mapNotNull { measured(it) }.maxOrNull() ?: 0.dp)
+        if (wide) {
+            if (start < left + TURN_WIDTH) room = maxOf(room, counterLift + TURN_ROOM - 6.dp)
+            if (start + width > screenW - COUNTER_WIDTH - 12.dp) room = maxOf(room, counterLift + COUNTER_BOTTOM_ROOM - 6.dp)
+        }
+        return NotePlace(start, width, room + 4.dp)
+    }
     /** The most of the screen's height one of [momentInsets]' bands takes. */
     private const val MOMENT_MAX = 0.55
 
     /**
      * APP-141: the bands left by the HUD pieces that show at the moment, for the framing of an action or an aim (the resting bands above stay for
      * previews): [tops] are the bottom edges of the pieces along the top, [bottoms] the top edges of those along the bottom, both from the
-     * screen's top; null or unmeasured ones do not count.
+     * screen's top; null or unmeasured ones do not count. [left] and [right]: what the side panels take of the width in landscape (APP-180, APP-184).
      */
-    fun momentInsets(screenW: Dp, screenH: Dp, tops: List<Dp?>, bottoms: List<Dp?>, left: Dp = 0.dp): tc.engine.play.ViewInsets {
+    fun momentInsets(screenW: Dp, screenH: Dp, tops: List<Dp?>, bottoms: List<Dp?>, left: Dp = 0.dp, right: Dp = 0.dp): tc.engine.play.ViewInsets {
         val top = tops.mapNotNull { measured(it) }.maxOrNull() ?: 0.dp
         val bottom = bottoms.mapNotNull { measured(it) }.minOrNull()?.let { screenH - it } ?: 0.dp
-        return tc.engine.play.ViewInsets.of(screenW.value.toDouble(), screenH.value.toDouble(), left.value.toDouble(), top.value.toDouble(), 0.0, bottom.value.toDouble(),
+        return tc.engine.play.ViewInsets.of(screenW.value.toDouble(), screenH.value.toDouble(), left.value.toDouble(), top.value.toDouble(), right.value.toDouble(), bottom.value.toDouble(),
             if (top + bottom > screenH * 0.8f) 0.4 else MOMENT_MAX)
     }
     /** APP-141: whether a corner piece from [left] to [right] reaches into the middle third of the screen (else it stands clear of what is framed). */
     fun inMiddle(screenW: Dp, left: Dp, right: Dp): Boolean = right > screenW / 3 && left < screenW * 2 / 3
-    /** APP-28 H4: the share of the screen height the prompt sheet takes, and the width of its line and button beside the list in landscape. */
-    const val PROMPT_WIDE = 0.42f
+    /** APP-28 H4: the share of the screen height the prompt sheet (and the spell sheet) takes in portrait; in landscape they are side panels ([leftBounds]). */
     const val PROMPT_PORTRAIT = 0.4f
-    val PROMPT_FOOTER: Dp = 210.dp
-    fun promptHeight(wide: Boolean, screenHeight: Dp): Dp = screenHeight * (if (wide) PROMPT_WIDE else PROMPT_PORTRAIT)
+    fun promptHeight(screenHeight: Dp): Dp = screenHeight * PROMPT_PORTRAIT
     /**
      * APP-180: in landscape the prompt sheet slides in from the left, under the ☰ row, to be in reach of the thumb. Its width: 40% of the screen,
      * but ending about where the centred roll strip begins, and never under [PROMPT_SIDE_MIN].
      */
     val PROMPT_SIDE_MIN: Dp = 260.dp
     fun promptSideWidth(screenW: Dp): Dp = minOf(screenW * 0.4f, (screenW - STRIP_WIDTH) / 2 - 6.dp).coerceAtLeast(PROMPT_SIDE_MIN).coerceAtMost(screenW - 12.dp)
+    /** APP-184: a panel at the left in landscape, [width] wide: from under the ☰ row ([topRow], its measured bottom) to the bottom edge (the action bar never shows beside one). */
+    fun leftBounds(screenH: Dp, width: Dp, topRow: Dp?): SheetBounds {
+        val top = (measured(topRow)?.takeIf { it > 0.dp } ?: ROW_BELOW) + 4.dp
+        return SheetBounds(width, top, 6.dp, (screenH - top - 6.dp).coerceAtLeast(0.dp))
+    }
     /**
      * APP-96: the deployment row along the bottom (it replaces the prompt sheet while you deploy in the HUD): its height (the note line, a
      * token's picture, name, base size and ⓘ, and the frame), a token's width and picture, and the width of "Deploy the rest" at its end.
-     * It spans the width like the prompt sheet, so in landscape the force counter goes above it ([counterBottom]).
+     * APP-184: in landscape it is a column at the left instead, [DEPLOY_COL_W] wide: two tokens side by side.
      */
     val DEPLOY_ROW_H: Dp = 136.dp
     val DEPLOY_TOKEN_W: Dp = 72.dp
     val DEPLOY_FIGURE: Dp = 44.dp
     val DEPLOY_REST_W: Dp = 120.dp
+    val DEPLOY_COL_W: Dp = 164.dp
     /** APP-96: the band the row and its 6 dp margin take at the bottom, kept out of the camera's framing. */
     fun deployRoom(): Dp = DEPLOY_ROW_H + 6.dp
     /** The roll strip's width as drawn (APP-94), and the full roll card's when the strip is tapped (APP-49): never narrower than the strip. */
@@ -178,19 +218,22 @@ internal object HudLayout {
         if (portrait) screenW - 12.dp else (if (pinned) CARD_WIDTH else STRIP_WIDTH).coerceAtMost(screenW - 12.dp)
 
     /**
-     * APP-80: the force counter's distance from the bottom edge in landscape (in portrait it is at the top, [counterTop]): above the prompt sheet ([prompt], its height) when it shows; above the action
-     * bar ([bar], its room) when the bar would reach it (APP-128: [BarLayout.counterAbove]); 6 dp otherwise.
+     * APP-80: the force counter's distance from the bottom edge in landscape (in portrait it is at the top, [counterTop]): above the action
+     * bar ([bar], its room) when the bar would reach it (APP-128: [BarLayout.counterAbove]); 6 dp otherwise (APP-184: no panel comes from the bottom there).
      */
-    fun counterBottom(prompt: Dp?, bar: Dp?): Dp = when {
-        prompt != null -> prompt + 12.dp
-        bar != null -> bar + 6.dp
-        else -> 6.dp
-    }
+    fun counterBottom(bar: Dp?): Dp = if (bar != null) bar + 6.dp else 6.dp
 
     /** APP-128: the action bar's buttons: all one size, from [BAR_BTN_MAX] wide down to [BAR_BTN_MIN] as more show, [BAR_BTN_H] high. */
     val BAR_BTN_MAX: Dp = 88.dp
     val BAR_BTN_MIN: Dp = 56.dp
     val BAR_BTN_H: Dp = 48.dp
+    /**
+     * APP-184: in landscape the buttons are drawn half as high, icon and label on one line, but take touches over [BAR_TOUCH_H]. Narrower than
+     * [BAR_LABEL_MIN] they show the icon and count only.
+     */
+    val BAR_BTN_H_WIDE: Dp = 24.dp
+    val BAR_TOUCH_H: Dp = 40.dp
+    val BAR_LABEL_MIN: Dp = 72.dp
     /** APP-128: the gap between two buttons, and the bar frame's padding round them. */
     val BAR_GAP: Dp = 5.dp
     val BAR_PAD: Dp = 5.dp
@@ -208,8 +251,8 @@ internal object HudLayout {
         val full = screenW - 12.dp
         if (wide) {
             val clear = fit(screenW - (COUNTER_WIDTH + 12.dp) * 2, count)
-            return if (clear >= BAR_BTN_MIN) BarLayout(clear.coerceAtMost(BAR_BTN_MAX), 1, count, counterAbove = false)
-            else BarLayout(minOf(BAR_BTN_MIN, fit(full, count)), 1, count, counterAbove = true)
+            return if (clear >= BAR_BTN_MIN) BarLayout(clear.coerceAtMost(BAR_BTN_MAX), 1, count, counterAbove = false, slim = true)
+            else BarLayout(minOf(BAR_BTN_MIN, fit(full, count)), 1, count, counterAbove = true, slim = true)
         }
         val one = fit(full, count)
         if (one >= BAR_BTN_MIN) return BarLayout(one.coerceAtMost(BAR_BTN_MAX), 1, count, counterAbove = false)
@@ -226,9 +269,12 @@ internal object HudLayout {
         val top = CAMERA_TOP + CAMERA_HEIGHT + SHEET_GAP
         val lowest = (bottomTops + (screenH - INSET_BOTTOM.dp)).minOrNull()!!
         val bottom = (screenH - lowest + SHEET_GAP).coerceAtLeast(SHEET_GAP)
-        val width = (screenW * SHEET_SHARE).coerceAtLeast(SHEET_MIN).coerceAtMost(screenW - SHEET_GAP * 2)
-        return SheetBounds(width, top, bottom, (screenH - top - bottom).coerceAtLeast(80.dp))
+        return SheetBounds(sheetWidth(screenW), top, bottom, (screenH - top - bottom).coerceAtLeast(80.dp))
     }
+
+    fun sheetWidth(screenW: Dp): Dp = (screenW * SHEET_SHARE).coerceAtLeast(SHEET_MIN).coerceAtMost(screenW - SHEET_GAP * 2)
+    /** APP-184: the target card's width in landscape, where it stands at the right in the model sheet's place ([sheetBounds]). */
+    val CARD_SIDE_W: Dp = 260.dp
 
     /**
      * The camera row's offset from the top right corner: always in the corner, [CAMERA_TOP] down and 6 dp in, in both orientations
@@ -291,13 +337,25 @@ internal fun HudCameraBar(eye: Boolean, switch: @Composable () -> Unit, onCam: (
 internal data class CalcShape(val max: Dp = HudLayout.CALC_MAX, val fill: Boolean = false, val oneRow: Boolean = false)
 internal val LocalCalcShape = androidx.compose.runtime.compositionLocalOf { CalcShape() }
 
-/** APP-83: the model sheet's place in landscape: its width, its distance from the top and from the bottom, and its tallest size. */
-/** APP-128: the action bar's shape: every button [buttonW] wide, in [rows] rows of at most [perRow]; [counterAbove]: the force counter sits above it (landscape only, APP-150). */
-internal data class BarLayout(val buttonW: Dp, val rows: Int, val perRow: Int, val counterAbove: Boolean) {
+/** APP-184: the tactical HUD's panels, for [HudLayout.edgeOf]: [MODEL] is the model sheet, [CARD] the target card, [ROLLS] the roll strip and history, [MOVE] the move bar. */
+internal enum class HudPanel { PROMPT, SPELLS, MODEL, CARD, DEPLOY, ROLLS, BAR, MOVE, NOTE }
+
+/** APP-185: the notification's place: its left edge, its width and its distance from the bottom. */
+internal data class NotePlace(val start: Dp, val width: Dp, val bottom: Dp) {
+    val end: Dp get() = start + width
+    /** The height it takes from the screen's bottom, itself included. */
+    val room: Dp get() = bottom + HudLayout.NOTE_H
+}
+
+/** APP-128: the action bar's shape: every button [buttonW] wide, in [rows] rows of at most [perRow]; [counterAbove]: the force counter sits above it (landscape only, APP-150). APP-184: [slim]: the landscape bar, half as high. */
+internal data class BarLayout(val buttonW: Dp, val rows: Int, val perRow: Int, val counterAbove: Boolean, val slim: Boolean = false) {
     /** The bar's size with its frame: as wide as its widest row, as high as its rows. */
     val width: Dp get() = buttonW * perRow + HudLayout.BAR_GAP * (perRow - 1) + HudLayout.BAR_PAD * 2
-    val height: Dp get() = HudLayout.BAR_BTN_H * rows + HudLayout.BAR_GAP * (rows - 1) + HudLayout.BAR_PAD * 2
+    val height: Dp get() = if (slim) HudLayout.BAR_TOUCH_H else HudLayout.BAR_BTN_H * rows + HudLayout.BAR_GAP * (rows - 1) + HudLayout.BAR_PAD * 2
+    /** APP-184: whether the buttons have room for their labels. */
+    val labels: Boolean get() = !slim || buttonW >= HudLayout.BAR_LABEL_MIN
 }
+/** APP-83: a side panel's place in landscape: its width, its distance from the top and from the bottom, and its tallest size. */
 internal data class SheetBounds(val width: Dp, val top: Dp, val bottom: Dp, val maxHeight: Dp)
 
 /** APP-165: one press of the Eye view's + or − zooms by this much. */

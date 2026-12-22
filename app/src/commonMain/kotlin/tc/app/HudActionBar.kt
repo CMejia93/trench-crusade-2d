@@ -186,6 +186,8 @@ internal fun HudActionBar(
 /**
  * APP-128: a bar of equal buttons laid out by [layout] (rows of `perRow`), each an icon over a short label with its count as a badge.
  * APP-129: shared by the action bar ([HudActionBar]) and the bar while you pick a model ([pickBarButtons]).
+ * APP-184: in landscape ([BarLayout.slim]) it is half as high: icon, label and count on one line in a 24 dp button that takes touches over 40 dp;
+ * a narrow button drops its label, which TalkBack still reads (a label of up to 3 characters, the ✦ button's "+1", stays: it is the button's state).
  */
 @Composable
 internal fun HudBar(list: List<BarButton>, layout: BarLayout, modifier: Modifier = Modifier, onPress: (BarButton) -> Unit) {
@@ -193,7 +195,7 @@ internal fun HudBar(list: List<BarButton>, layout: BarLayout, modifier: Modifier
     val frame = modifier.clip(shape).background(P.iron.copy(alpha = 0.94f), shape).border(1.dp, P.hair, shape).padding(HudLayout.BAR_PAD)
     val hints = LocalKeyHints.current   // APP-119
     @Composable fun button(b: BarButton) {
-        val color = when (b.id) { "dash" -> P.amber; "retreat" -> P.blue; "end" -> P.crimson; "info" -> P.brass; else -> P.gold }
+        val color = barColor(b)
         val ink = if (!b.enabled) P.muted else if (b.selected) color else P.bone
         val s = RoundedCornerShape(4.dp)
         Box(
@@ -210,10 +212,44 @@ internal fun HudBar(list: List<BarButton>, layout: BarLayout, modifier: Modifier
                 modifier = Modifier.align(Alignment.TopEnd).padding(top = 2.dp).clip(RoundedCornerShape(3.dp)).background(color.copy(alpha = 0.55f)).padding(horizontal = 3.dp, vertical = 1.dp))
         }
     }
+    if (layout.slim) {
+        Box(modifier.height(layout.height), contentAlignment = Alignment.Center) {
+            Box(Modifier.matchParentSize().padding(vertical = (layout.height - HudLayout.BAR_BTN_H_WIDE) / 2 - HudLayout.BAR_PAD).clip(shape).background(P.iron.copy(alpha = 0.94f), shape).border(1.dp, P.hair, shape))
+            Row(Modifier.padding(horizontal = HudLayout.BAR_PAD), horizontalArrangement = Arrangement.spacedBy(HudLayout.BAR_GAP)) { for (b in list) SlimBarButton(b, layout) { onPress(b) } }
+        }
+        return
+    }
     // the bar is as wide as its buttons; the screen centres it (APP-128)
     Column(frame, verticalArrangement = Arrangement.spacedBy(HudLayout.BAR_GAP), horizontalAlignment = Alignment.CenterHorizontally) {
         for (row in list.chunked(layout.perRow)) Row(horizontalArrangement = Arrangement.spacedBy(HudLayout.BAR_GAP), verticalAlignment = Alignment.CenterVertically) {
             for (b in row) button(b)
+        }
+    }
+}
+
+private fun barColor(b: BarButton): Color = when (b.id) { "dash" -> P.amber; "retreat" -> P.blue; "end" -> P.crimson; "info" -> P.brass; else -> P.gold }
+
+/** APP-184: a button of the landscape bar: [HudLayout.BAR_BTN_H_WIDE] high as drawn, in a touch area [HudLayout.BAR_TOUCH_H] high. */
+@Composable
+private fun SlimBarButton(b: BarButton, layout: BarLayout, onPress: () -> Unit) {
+    val color = barColor(b)
+    val ink = if (!b.enabled) P.muted else if (b.selected) color else P.bone
+    val s = RoundedCornerShape(4.dp)
+    val label = b.label.takeIf { it.isNotEmpty() && (layout.labels || b.icon.isEmpty() || it.length <= 3) }
+    val read = b.desc ?: b.label.takeIf { label == null && it.isNotEmpty() }
+    Box(
+        Modifier.testTag("hud-barbtn").let { m -> if (read != null) m.semantics { contentDescription = read } else m }.size(layout.buttonW, HudLayout.BAR_TOUCH_H).clickable(enabled = b.enabled, onClick = onPress),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(Modifier.testTag("hud-barbtn-face").size(layout.buttonW, HudLayout.BAR_BTN_H_WIDE).clip(s).background(if (b.selected) color.copy(alpha = 0.22f) else P.slate, s)
+            .border(1.dp, if (b.selected) color else P.hair, s).padding(horizontal = 3.dp), contentAlignment = Alignment.Center) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                if (b.icon.isNotEmpty()) Text(b.icon, color = ink, fontSize = 14.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                if (label != null) Text(label, color = ink, fontSize = 10.sp, lineHeight = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                if (b.count != null) Text("${b.count}", color = P.bone, fontSize = 9.sp, lineHeight = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                    modifier = Modifier.clip(RoundedCornerShape(3.dp)).background(color.copy(alpha = 0.55f)).padding(horizontal = 3.dp, vertical = 1.dp))
+            }
+            barKey(b.id)?.takeIf { LocalKeyHints.current }?.let { Text(it, color = P.brass, fontSize = 8.sp, lineHeight = 9.sp, maxLines = 1, modifier = Modifier.align(Alignment.TopStart).padding(top = 1.dp)) }
         }
     }
 }

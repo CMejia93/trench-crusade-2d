@@ -171,21 +171,24 @@ internal fun ExplainDialog(items: List<Explanation>, onClose: () -> Unit) {
 }
 
 /**
- * Why the last Activation ended, over the top of the map (the engine's reason, as [tc.engine.play.EndNote] carries it). Brass for the
- * player's models, crimson for the opponent's; while the game waits a bar runs down, and a tap on the toast (or the map) skips the wait.
+ * APP-185 (docs/plans/2026-12-22-app-184-185-hud-by-orientation.md): the one notification: a stripe in the side's colour, an icon box and a message
+ * of at most two lines, always [width] wide and as high. The opponent's actions and the end of any Activation ([Notes]) both show in it; it stays
+ * until the next one, your next action or a tap.
  */
 @Composable
-internal fun EndToast(note: tc.engine.play.EndNote, onTap: () -> Unit, modifier: Modifier = Modifier) {
-    // APP-89: no timer bar any more: it stays until the next action, your next Activation or a tap; APP-90: an icon for why it ended
-    val stripe = if (note.mine) P.brass else P.crimson
+internal fun HudNote(note: Notes.Note, width: androidx.compose.ui.unit.Dp, onTap: () -> Unit, modifier: Modifier = Modifier) {
+    val stripe = SideColors.side(note.mine)
+    val shape = RoundedCornerShape(4.dp)
     Row(
-        modifier.widthIn(max = 340.dp).clip(RoundedCornerShape(4.dp)).background(P.iron.copy(alpha = 0.94f)).border(1.dp, stripe.copy(alpha = 0.7f), RoundedCornerShape(4.dp))
-            .clickable { onTap() }.height(IntrinsicSize.Min),
+        modifier.width(width).clip(shape).background(P.iron.copy(alpha = 0.94f)).border(1.dp, stripe.copy(alpha = 0.7f), shape)
+            .clickable { onTap() }.height(IntrinsicSize.Min).heightIn(min = HudLayout.NOTE_H),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.width(4.dp).fillMaxHeight().background(stripe))
-        Column(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(Tr.t("ui.info.actEnds", "turn" to note.end.turn), color = stripe, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
-            Text("${Notes.icon(note.end.reason)} ${note.text}", color = P.bone, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 3)
+        Box(Modifier.width(40.dp).fillMaxHeight().background(stripe.copy(alpha = 0.18f)).testTag("note.icon"), contentAlignment = Alignment.Center) {
+            Text(note.icon, color = P.bone, fontSize = 16.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         }
+        Text(note.message, color = P.bone, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).padding(horizontal = 10.dp, vertical = 6.dp).testTag("note.text"))
     }
 }

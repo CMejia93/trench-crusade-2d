@@ -91,8 +91,6 @@ internal expect fun HdBoardPane(
     fx: Fx? = null, fxStart: Long? = null,
     /** The unit being previewed and what to frame with it (APP-32). */
     previewId: Int? = null, previewFocus: List<Pos>? = null,
-    /** The opponent's action in words while it plays, as on the 2D map (APP-30 A4). */
-    caption: String? = null,
     /** APP-13 phase 4: the Eye view from the active model's eyes (null: the table camera), turned by a drag; a tap aims at the cell under it. */
     eye: tc.engine.play.EyeCamera? = null, onEyeTurn: (tc.engine.play.EyeCamera) -> Unit = {}, onEyeAim: (Pos) -> Unit = {}, eyeAimed: Pos? = null, eyeRange: Int? = null,
     /** APP-102: choosing a Shoot ACTION's target in the Eye view: the models it can take (null: none to pick), and a tap on an enemy's picture.
@@ -110,10 +108,8 @@ internal expect fun HdBoardPane(
     insetsNow: () -> tc.engine.play.ViewInsets = { insets },
     /** APP-49: where models stand on screen, for the roll strip's placement. */
     focus: FocusCtl? = null,
-    /** APP-53: a long press on a model or cell opens a model sheet; [onCaption]: a tap on the opponent's caption. */
-    onLong: (Pos, Int?) -> Unit = { _, _ -> }, onCaption: (() -> Unit)? = null,
-    /** APP-74: lets the HUD learn where the caption is, so the roll strip keeps off it. */
-    captionModifier: Modifier = Modifier,
+    /** APP-53: a long press on a model or cell opens a model sheet. */
+    onLong: (Pos, Int?) -> Unit = { _, _ -> },
     /** APP-50: the cell a point ACTION aims at (null: none); with the action playing, the aim and the preview it says what terrain turns see-through. */
     aimedCell: Pos? = null,
     /** APP-43: the status effect pops to play over the models. */
