@@ -25,6 +25,7 @@ import tc.engine.sim.tableChoices
 import tc.engine.sim.automaticPlan
 import tc.engine.sim.automaticTargets
 import tc.engine.sim.scatterLandings
+import tc.engine.sim.blastAt
 import tc.engine.sim.autoEvade
 import tc.engine.sim.autoEvadeCell
 import tc.engine.sim.chargeChance
@@ -215,7 +216,9 @@ import kotlin.concurrent.Volatile
 /** The ground and the models an attack or ACTION would affect, from the same engine functions that resolve it (`GameState.weaponArea` / `castArea`). */
 @Serializable data class AreaView(val label: String, val cells: Set<Pos>, val center: Pos?, val radius: Int, val scatter: Boolean, val rows: List<AreaRow>, val explain: tc.engine.rules.Explanation,
     /** APP-7 G1: where the opponent can drop a missed SCATTER blast, and who it catches with what chance ("If it misses ..."); null when it does not scatter. */
-    val scatterNote: String? = null, val scatterAt: List<Pos> = emptyList())
+    val scatterNote: String? = null, val scatterAt: List<Pos> = emptyList(),
+    /** APP-168: where the ball of a BLAST is; null for any other area. */
+    val blast: tc.engine.sim.BlastAt? = null)
 
 /** A model as the UI needs to draw it: immutable, so it can be shown while the game thread keeps running. */
 @Serializable data class ModelView(
@@ -1703,7 +1706,7 @@ class InteractiveSession(
         }
         return AreaView(area.label, area.cells, area.center, area.radius, area.scatter,
             rows.map { r -> AreaRow(r.model.id, Names.model(r.model.def), r.model.side == acting, r.role.text, r.pHit, r.pDown, r.pOut, r.note, r.tough, r.role == tc.engine.sim.AreaRole.TARGET, r.role == tc.engine.sim.AreaRole.MARKERS) },
-            g.explainArea(m, area, rows, w), scatterNote, landings.mapNotNull { it.at })
+            g.explainArea(m, area, rows, w), scatterNote, landings.mapNotNull { it.at }, g.blastAt(area))
     }
 
     /** A spell or special ACTION with its Success Roll, the attack it makes and the models it affects, all from the engine's own functions. */
