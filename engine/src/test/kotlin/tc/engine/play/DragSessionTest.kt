@@ -5,6 +5,8 @@ import tc.engine.sim.Pos
 import tc.engine.sim.Scenario
 import tc.engine.sim.Warband
 import tc.engine.sim.climbs
+import tc.engine.sim.legPlan
+import tc.engine.sim.planHazards
 import tc.engine.sim.movePlanH
 import tc.engine.sim.reachAt
 import tc.engine.sim.moveBudgetH
@@ -67,10 +69,7 @@ class DragSessionTest {
 
     /** MOVE-11, Rulebook p.19: "enough movement to clear the entire surface"; the drag's ruler never reads less than the height of the wall the route climbs. */
     @Test fun `p19 the ruler of a dragged climb reads at least its height`() {
-        // SCENARIOS-5: on the table this test was written on (the old default, generated on the 43" x 37" profile from seed 1); the re-centred No Man's
-        // Land has a 2" climb across a corner, (16,9) to (17,10), whose ruler reads 1.03"-1.27": finding MOVE-18
-        val old = (tc.engine.sim.MapGenerator.generate(tc.engine.sim.MapProfile.LEGACY_43x37, 1) as tc.engine.sim.MapGenSuccess).layout
-        val s = InteractiveSession(data, Warband("me", listOf("yuzbasi", "janissary")), Warband("ai", listOf("azeb-skirmisher", "azeb-flamer")), Scenario.I.withMap(old), 7L, 0, manualDeploy = false).noPause()
+        val s = InteractiveSession(data, Warband("me", listOf("yuzbasi", "janissary")), Warband("ai", listOf("azeb-skirmisher", "azeb-flamer")), Scenario.I.withMap(tc.engine.sim.Maps.gallowsRedoubt), 7L, 0, manualDeploy = false).noPause()
         val done = CountDownLatch(1)
         var measured = 0; val short = ArrayList<String>()
         s.listener = { p ->
@@ -89,6 +88,8 @@ class DragSessionTest {
                             if (plan != null && plan.cells == listOf(to)) for (q in b.clearanceFor(g.baseMm(m)).spots(to)) {
                                 val sn = s.dragTo(q.x / 100f, q.y / 100f, setOf(to)) ?: continue
                                 if (sn.to != to) continue
+                                // MOVE-18: a point whose straight run goes up by a low step beside the wall takes no Climb
+                                if (g.planHazards(m, g.legPlan(m, q, plan)!!).none { (f, t) -> g.climbs(f, t, m) }) continue
                                 measured++
                                 if (sn.inches < up) short += "$from to $to, $up\" up: ${sn.inches}"
                             }

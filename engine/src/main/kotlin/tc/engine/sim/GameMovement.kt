@@ -727,7 +727,7 @@ internal fun GameState.walkPath(m: ModelState, via: List<Pt>, at: Pt, budget: In
         for (p in via + at) {
             val leg = reachAt(m, p, left) ?: return
             if (p.cell != m.pos) {
-                val plan = movePlanH(m, p.cell, budget = left + ROUTE_MARGIN) ?: return
+                val plan = legPlan(m, p, movePlanH(m, p.cell, budget = left + ROUTE_MARGIN)) ?: return
                 val after = maxOf(0, pathLeft(p, via, at))
                 val line = legLine(m, p, plan)
                 val steps = arrayListOf(m.pos)
@@ -750,12 +750,31 @@ internal fun GameState.walkPath(m: ModelState, via: List<Pt>, at: Pt, budget: In
 private fun pathLeft(p: Pt, via: List<Pt>, at: Pt): Int = (via + at).dropWhile { it != p }.zipWithNext().sumOf { (a, b) -> Math.round(a.distTo(b) * Geometry.UNIT).toInt() }
 
 /**
- * MOVE-14: the line the base of `m` walks from where it stands to `p` along `plan` (null: `p` is in its own cell): straight when the leg is one straight
- * run or a flight, else through the route's corners. The ghosts' movement line and the walk both use it.
+ * MOVE-18: the route `m` takes from where it stands to the point `p`, given the `plan` to the cell of `p`: the straight run to it when [reachAt] prices the
+ * point as one ([ptLineRate]), else `plan`. The straight run may cross a low step the route to the middle of the cell leaves out, so it need not Climb where
+ * that route does (Rulebook p.19): the ruler, the preview's rolls, the line drawn and the walk all use this one.
  */
-internal fun GameState.legLine(m: ModelState, p: Pt, plan: Plan?): List<Pt> {
-    if (plan == null || isFlying(m) || ptLineRate(m, m.at, p) != 0) return listOf(m.at, p)
-    val corners = plan.pts.drop(1).dropLast(1)
+internal fun GameState.legPlan(m: ModelState, p: Pt, plan: Plan?): Plan? {
+    if (plan == null || isFlying(m)) return plan
+    val rate = ptLineRate(m, m.at, p)
+    if (rate == 0) return plan
+    val whole = m.at.distTo(p); val len = Math.round(whole * Geometry.UNIT).toInt() * rate
+    // a way round may be cheaper than straight over Difficult ground
+    val priced = reachAt(m, p, Int.MAX_VALUE, plan)
+    if (priced == null || priced < len) return plan
+    val cells = cellsAlong(m.at, p)
+    if (cells.isEmpty()) return plan
+    val cum = cells.mapIndexed { i, c -> if (i == cells.lastIndex || whole < 1e-9) len else Math.round(len * minOf(1.0, m.at.distTo(Pt.centreOf(c)) / whole)).toInt() }
+    return Plan(cells, cum, pts = listOf(m.at, p), ptsCum = listOf(0, len))
+}
+
+/**
+ * MOVE-14: the line the base of `m` walks from where it stands to `p` along `leg` ([legPlan]; null: `p` is in its own cell): straight when the leg is one
+ * straight run or a flight, else through the route's corners. The ghosts' movement line and the walk both use it.
+ */
+internal fun GameState.legLine(m: ModelState, p: Pt, leg: Plan?): List<Pt> {
+    if (leg == null || isFlying(m)) return listOf(m.at, p)
+    val corners = leg.pts.drop(1).dropLast(1)
     val clear = board.clearanceFor(baseMm(m), heightMm(m)).lineClear(corners.lastOrNull() ?: m.at, p)
     return listOf(m.at) + corners + (if (clear) emptyList() else listOf(Pt.centreOf(p.cell))) + p
 }
