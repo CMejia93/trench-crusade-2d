@@ -254,7 +254,7 @@ internal fun HudScoreboard(rows: List<ScoreRow>, modifier: Modifier = Modifier, 
         if (turn != null) Text(turn, color = P.bone, fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.align(Alignment.CenterHorizontally).padding(horizontal = 8.dp).testTag("score.turn"))
         for (r in rows) {
             val side = SideColors.side(r.mine)
-            Row(Modifier.height(if (turn == null) 30.dp else 26.dp).testTag(if (r.mine) "score.mine" else "score.theirs"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+            Row(Modifier.height(if (turn == null) 30.dp else 26.dp).testTag(if (r.mine) "score.mine" else "score.theirs").padding(end = 5.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                 Box(Modifier.width(4.dp).fillMaxHeight().background(side))
                 FactionBadge(r.faction, r.mine, 22.dp)
                 // APP-135: the side's avatar beside the badge (the picked figure, else the leader's; the badge again when there is no sheet)
