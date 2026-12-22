@@ -80,6 +80,50 @@ class JumpTest {
         assertEquals(0, rolled)
     }
 
+    /** Every point a Move of 6" is offered from `at`, with its cost, on ground 4" high cut by a gap running corner to corner: the cells with x + y in `gap`. */
+    private fun offered(gap: IntRange, id: String, at: Pt): Pair<GameState, Map<Pt, Int>> {
+        val w = 16; val h = 16
+        val b = Board(w, h, List(w * h) { Terrain.OPEN }, List(w * h) { i -> if (i % w + i / w in gap) 0 else 4 })
+        val g = game(b, id, at.cell); val m = g.models[0]
+        m.at = at
+        return g to g.reachField(m, at, 600, MoveMode.MOVE).points().filter { it.value <= 600 }
+    }
+
+    @Test fun `p20 a diagonal jump costs the distance it covers (MOVE-19)`() {
+        // 32mm base (1.26"); from (4,4) the cell (5,5) is the gap: 1.41" wide, 2.83" from centre to centre
+        val (g, pts) = offered(9..11, "janissary", Pt(450, 450)); val m = g.models[0]
+        val plan = assertNotNull(g.movePlan(m, p(6, 6)))
+        assertEquals(listOf(p(6, 6)), plan.cells)
+        assertEquals(283 - 126, plan.len, "2.83\" less the base, more than the 1.41\" gap")
+        val over = pts.filterKeys { it.cell.x + it.cell.y > 11 }
+        assertTrue(over.isNotEmpty(), "the far side is offered")
+        for ((q, c) in over) {
+            assertTrue(m.at.distTo(q) <= 6.0 + 1.26 + 0.02, "$q is ${m.at.distTo(q)}\" away for $c")
+            assertEquals(c, g.reachAt(m, q, 600), "$q")
+        }
+    }
+
+    @Test fun `p20 a jump is measured from where the base stands (MOVE-19)`() {
+        val g = game(board(4..5)); val m = g.models[0]
+        m.at = Pt(300, 350)
+        assertEquals(350 - 126, assertNotNull(g.movePlan(m, p(6, 3))).len, "half an inch back from the middle of its cell")
+        m.at = Pt(375, 350)
+        assertEquals(200, assertNotNull(g.movePlan(m, p(6, 3))).len, "never less than the gap")
+    }
+
+    @Test fun `p20 a 25mm base jumps a 3 inch gap after 3 inches`() {
+        val g = game(board(5..7), id = "azeb-skirmisher", at = p(1, 3))
+        assertTrue(p(8, 3) in g.moveCells(g.models[0], 6))
+    }
+
+    @Test fun `p20 stepping across a narrow gap is ordinary movement (MOVE-19)`() {
+        val g = game(board(5..5), id = "lion-of-jabir", at = p(4, 3)); val m = g.models[0]
+        assertEquals(200, assertNotNull(g.movePlan(m, p(6, 3))).len, "2\" from centre to centre")
+        val move = m.def.move
+        for ((q, c) in g.reachField(m, m.at, move * 100, MoveMode.MOVE).points().filter { it.value <= move * 100 })
+            assertTrue(m.at.distTo(q) <= move + 0.02, "$q is ${m.at.distTo(q)}\" away for $c")
+    }
+
     @Test fun `p20 a failed jump falls into the gap and ends the Activation, a success lands on the far side`() {
         var landed = 0; var fell = 0
         for (seed in 1L..60L) {

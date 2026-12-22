@@ -100,6 +100,27 @@ class ReachFieldTest {
         for ((p, _) in f.points()) assertTrue(Geometry.edgeDistance(p, g.rad(m), 0.0, e.at, g.rad(e), 0.0) > 1.0, "$p is more than 1\" from the enemy")
     }
 
+    @Test fun `p17 p20 no point offered on Gallows Redoubt is further than the Move and one base for each jump (MOVE-19)`() {
+        val b = Maps.board(Maps.gallowsRedoubt)
+        val g = game(b, Pt.centreOf(Pos(0, 0)), id = "janissary", enemyAt = Pos(b.width - 1, b.height - 1)); val m = g.models[0]
+        var checked = 0
+        for (y in 1 until b.height step 3) for (x in 1 until b.width step 3) {
+            val c = Pos(x, y)
+            if (!g.fits(c, m) || cheb(c, g.models[1].pos) < 3) continue
+            val from = Pt.centreOf(c)
+            for ((q, cost) in g.reachField(m, from, 600, MoveMode.MOVE).points()) if (cost <= 600) {
+                checked++
+                if (from.distTo(q) <= 6.02) continue
+                // placing the model on the far side of a jump is free (p.20), so each jump on the way adds one base (32mm) and nothing else does
+                m.at = from
+                val route = listOf(c) + assertNotNull(g.movePlanH(m, q.cell, budget = 600 + ROUTE_MARGIN), "$q from $from").cells
+                val jumps = route.zipWithNext().count { (a, z) -> cheb(a, z) > 1 && !g.climbsOver(a, z, m) }
+                assertTrue(from.distTo(q) <= 6.0 + 1.26 * jumps + 0.02, "$q is ${from.distTo(q)}\" from $from for $cost, $jumps jumps")
+            }
+        }
+        assertTrue(checked > 10_000, "$checked points")
+    }
+
     @Test fun `time to build a 12in Move field on a dense table`() {
         val l = Maps.all.maxBy { l -> Maps.board(l).let { b -> (0 until b.width).sumOf { x -> (0 until b.height).count { y -> b.at(Pos(x, y)) != Terrain.OPEN } } } }
         val b = Maps.board(l)
