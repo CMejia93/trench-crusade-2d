@@ -21,4 +21,10 @@ object AuraRadius {
     const val LANX = 8
     const val BUZZING = 8
     const val HARMONY = 8
+    const val RIGHTEOUSNESS = 6
+    const val MERIDIANUM = 6
+    const val SANDSTORM = 12
+    const val AMASS_WEALTH = 8
+    const val HORN = 4
+    const val WRETCHED = 8
 }

@@ -189,6 +189,11 @@
      "name": "Agonising Injuries",
      "text": "Cuando haces una tirada de herida por un ataque hecho con un Instrumento de tortura, tira 1D6 en lugar de 2D6, pero luego duplica el número de BLOOD MARKERS que cause la tirada (si los hay). Todo +INJURY DICE o -INJURY DICE que se aplicara a la tirada de herida se aplica con normalidad, salvo que eliges el único dado más alto o más bajo de la tirada en lugar de los 2 más altos o más bajos. Ten en cuenta que cuando haces una tirada de baño de sangre por un ataque hecho con un Instrumento de tortura, solo tiras 2D6 en lugar de 3D6, pero luego puedes duplicar el número de BLOOD MARKERS que cause la tirada.",
      "enHash": "e5d92bae5bff92f2"
+    },
+    {
+     "name": "Torture ACTION",
+     "text": "En lugar de una ACTION de Luchar, el modelo puede hacer un ataque cuerpo a cuerpo con el Instrumento de tortura contra un modelo aliado a 1\" o menos que no tenga la palabra clave DEMONIC. Con un éxito o un éxito crítico, coloca 1 SIN MARKER junto al modelo que hace la ACTION, y el objetivo queda derribado sin tirada de herida.",
+     "enHash": "ad06279edadc3477"
     }
    ]
   },
@@ -199,7 +204,7 @@
    },
    "rules": [
     {
-     "name": "Special Ammunition",
+     "name": "Fell Arrows",
      "text": "Antes de hacer una tirada de herida por un ataque hecho con un Arco del Leteo, debes elegir si la tirada tendrá la palabra clave +2 INJURY DICE o la palabra clave IGNORE ARMOUR.",
      "enHash": "63ad92459ee24053"
     }
@@ -212,7 +217,7 @@
    },
    "rules": [
     {
-     "name": "Special Ammunition",
+     "name": "Fell Arrows",
      "text": "Antes de hacer una tirada de herida por un ataque hecho con un Arco del Leteo, debes elegir si la tirada tendrá la palabra clave +2 INJURY DICE o la palabra clave IGNORE ARMOUR.",
      "enHash": "63ad92459ee24053"
     }
@@ -894,8 +899,8 @@
    "rules": [
     {
      "name": "Hidden Explosives",
-     "text": "Al inicio de la partida, después del despliegue, puedes decir que un modelo que tiene Cargas explosivas va a colocarlas en el campo de batalla. Si lo haces, anota en secreto su ubicación en un papel. Las Cargas explosivas deben colocarse en una pieza de terreno que mida hasta 8\" por 8\", que no esté total ni parcialmente dentro de la zona de despliegue enemiga ni a 1\" o menos de un modelo, y que no sea un objetivo del escenario que valga puntos de victoria.",
-     "enHash": "958a6a7a9f44818f"
+     "text": "Al inicio de la partida, después del despliegue, puedes decir que un modelo que tiene Cargas explosivas va a usarlas y colocarlas en el campo de batalla. Si lo haces, anota en secreto su ubicación en un papel. Las Cargas explosivas deben colocarse en una pieza de terreno que mida hasta 8\" por 8\", que no esté total ni parcialmente dentro de la zona de despliegue enemiga ni a 1\" o menos de un modelo, y que se pueda retirar del campo de batalla.",
+     "enHash": "f98cb0a2ad5a6073"
     },
     {
      "name": "Detonating the Explosives",
@@ -2193,11 +2198,6 @@
      "name": "Choking Gas",
      "text": "Si un modelo impactado por una Bomba de gas no queda fuera de combate, se tambalea D3\" en línea recta, aunque esté derribado: alejándose de la Bruja artillera (el objetivo) o del punto objetivo (los modelos en el BLAST). No puede trepar como parte de este movimiento.",
      "enHash": "c98c106239ef055b"
-    },
-    {
-     "name": "Keywords (check the PDF)",
-     "text": "La copia en Markdown corta las palabras clave después de IGNORE ELEVATED; RELOAD, SCATTER e IGNORE LONG RANGE se toman de la Bomba infernal.",
-     "enHash": "b40e7d7bc1d717e8"
     }
    ]
   },

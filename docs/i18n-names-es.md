@@ -12,11 +12,12 @@ Choices: proper names stay (Moloch, Beelzebub, Alamut); foreign words stay (Jezz
 | Factions | 9 | approved |
 | Warband variants | 24 | approved |
 | Scenarios | 4 | approved |
+| Glorious Deeds (kind `deed`) | 15 | new in APP-173 (2026-12-22), not yet reviewed by Christian |
 | Maps | 14 | 3 approved; 11 new in SCENARIOS-7 (6 on 2026-12-21, 5 generated tables on 2026-12-22) not yet reviewed by Christian; the 19 old tables and presets removed in SCENARIOS-7 P3 |
 | Terrain pieces | 130 | 78 approved; 9 new in SCENARIOS-3 (2026-12-19), 25 new in SCENARIOS-6, 14 new in SCENARIOS-7 and 4 new in MOVE-17 (2026-12-21) not yet reviewed by Christian |
 | Weapons | 135 | approved |
 | Rules, abilities, spells, equipment | 414 | approved |
-| Item card rules (kind `card`, `docs/i18n-card-rules-es.md`) | 168 | approved 2026-12-19 |
+| Item card rules (kind `card`, `docs/i18n-card-rules-es.md`) | 170 | approved 2026-12-19; 2 new in SIM-25 G3 and 2 in APP-158 not yet reviewed by Christian |
 
 ## Models
 
@@ -163,6 +164,28 @@ Choices: proper names stay (Moloch, Beelzebub, Alamut); foreign words stay (Jezz
 | I - Claim No Man's Land | I - Reclamar la tierra de nadie | I |
 | IX - Fields of Glory | IX - Campos de gloria | IX |
 | XII - Great War | XII - Gran Guerra | XII |
+
+## Deeds
+
+Added by APP-173 (2026-12-22), **not yet reviewed by Christian**. Petty Noble (Court p.28) keeps its name from the rules: "Noble menor".
+
+| English | Español | id |
+|---|---|---|
+| Bloodletting | Derramamiento de sangre | bloodletting |
+| Death From Above | Muerte desde el cielo | death-from-above |
+| Elite Hunter | Cazador de élites | elite-hunter |
+| Hold Your Ground | Mantened la posición | hold-your-ground |
+| Lord of War | Señor de la guerra | lord-of-war |
+| No Escape | Sin escapatoria | no-escape |
+| Personal Revenge | Venganza personal | personal-revenge |
+| Reaper | Segador | reaper |
+| Resist and Bite | Resistir y morder | resist-and-bite |
+| Risk It All | Arriesgarlo todo | risk-it-all |
+| Sharpshooter | Tirador de élite | sharpshooter |
+| Suicidal Bravery | Valentía suicida | suicidal-bravery |
+| The Other Dragon | El otro dragón | the-other-dragon |
+| The Real Killer | El verdadero asesino | the-real-killer |
+| Trench Raider | Asaltante de trincheras | trench-raider |
 
 ## Maps
 

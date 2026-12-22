@@ -39,7 +39,8 @@ class ScenarioBriefTest {
 
     @Test fun spanishReadsItsOwnWords() = Tr.with(Lang.ES) {
         assertTrue(ScenarioBrief.lines(Scenario.XII).any { it.startsWith("Sin chequeos de moral") })
-        assertTrue(ScenarioBrief.lines(Scenario.I).any { "Bloodletting 1 PV" in it })
+        assertTrue(ScenarioBrief.lines(Scenario.I).any { "Derramamiento de sangre 1 PV" in it && "Bloodletting" !in it })
+        assertTrue(ScenarioBrief.lines(Scenario.IX).any { "Asaltante de trincheras 3 PV" in it })
         assertEquals("Sin hazañas gloriosas en este escenario: victoria o muerte (Rulebook p.98)", ScenarioBrief.noDeedsLine(Scenario.XII))
     }
 

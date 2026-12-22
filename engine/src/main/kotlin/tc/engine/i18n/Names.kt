@@ -8,11 +8,12 @@ import tc.engine.data.ModelDef
 import tc.engine.roster.Variants
 import tc.engine.sim.Maps
 import tc.engine.sim.Scenario
+import tc.engine.sim.ScenarioBrief
 import tc.engine.platform.resourceText
 import tc.engine.platform.nfd
 
 /** What a name belongs to. Two kinds may use the same id. */
-enum class NameKind { MODEL, WEAPON, RULE, FACTION, VARIANT, SCENARIO, MAP, PIECE, CARD }
+enum class NameKind { MODEL, WEAPON, RULE, FACTION, VARIANT, SCENARIO, MAP, PIECE, CARD, DEED }
 
 /**
  * The names the player sees (APP-64). The Spanish table is `resources/i18n/names.es.json` (`{kind: {id: name}}`, approved by Christian:
@@ -37,6 +38,8 @@ object Names {
             NameKind.VARIANT to Variants.all.map { it.id to it.name },
             NameKind.SCENARIO to Scenario.all.map { it.id to it.name },
             NameKind.MAP to Maps.all.map { it.id to it.name },
+            // APP-173: a deed has no id of its own; Petty Noble, a warband's own deed, is a rule and has its name there
+            NameKind.DEED to Scenario.all.flatMap { it.deedVp.keys + it.unscoredDeeds }.distinct().map { ScenarioBrief.slug(it) to it },
         )
     }
     private val byEnglish: Map<NameKind, Map<String, String>> by lazy {

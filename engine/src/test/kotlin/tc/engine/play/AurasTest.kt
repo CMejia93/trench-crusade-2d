@@ -12,20 +12,27 @@ import tc.engine.sim.Pt
 import tc.engine.sim.Status
 import tc.engine.sim.Terrain
 import tc.engine.sim.TestShared
+import tc.engine.sim.amassWealthBlesses
+import tc.engine.sim.amassWealthHalves
 import tc.engine.sim.attackContext
 import tc.engine.sim.bagpipesAura
 import tc.engine.sim.bansheeAura
 import tc.engine.sim.buzzingRisky
 import tc.engine.sim.dreadHarmony
+import tc.engine.sim.hornHolds
 import tc.engine.sim.hymnsRadius
 import tc.engine.sim.lanxRisky
 import tc.engine.sim.lustNegates
 import tc.engine.sim.mawAura
+import tc.engine.sim.meridianumAt
 import tc.engine.sim.onwardAura
+import tc.engine.sim.righteousPath
+import tc.engine.sim.sandstormOver
 import tc.engine.sim.slothAura
 import tc.engine.sim.underAuraOfSin
 import tc.engine.sim.urnWhispers
 import tc.engine.sim.wrathAura
+import tc.engine.sim.wretchedChorus
 import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -51,8 +58,8 @@ class AurasTest {
         return g
     }
 
-    /** Model 0 projects, model 1 is the one measured; [applied] is the helper the rules use on model 1, [icon] whether it also gives an effect icon. */
-    private class Case(val ruleId: String, val src: ModelDef, val srcSide: Int, val tgt: ModelDef, val tgtSide: Int, val radius: Double, val icon: Boolean, val applied: GameState.() -> Boolean)
+    /** Model 0 projects, model 1 is the one measured ([tgtDown]: lying Down, as the rule needs); [applied] is the helper the rules use on model 1, [icon] whether it also gives an effect icon. */
+    private class Case(val ruleId: String, val src: ModelDef, val srcSide: Int, val tgt: ModelDef, val tgtSide: Int, val radius: Double, val icon: Boolean, val tgtDown: Boolean = false, val applied: GameState.() -> Boolean)
 
     private fun cases(): List<Case> {
         val saint = m("desecrated-saint")
@@ -72,6 +79,14 @@ class AurasTest {
             Case("aura-lanx", yeoman.with(gear = "lanx-ciborum-exquisitorum"), 1, yeoman, 0, AuraRadius.LANX.toDouble(), false) { lanxRisky(models[1]) },
             Case("aura-buzzing", yeoman.with("maddening-buzzing"), 1, yeoman, 0, AuraRadius.BUZZING.toDouble(), false) { buzzingRisky(models[1]) },
             Case("aura-harmony", yeoman.with("leviathal-chorus"), 1, yeoman, 0, AuraRadius.HARMONY.toDouble(), false) { dreadHarmony(models[1]) },
+            // APP-176: Trench Pilgrims p.10, Court p.40, Sultanate p.20, Court p.20 (both halves), Court p.27, Naval Raiders p.36
+            Case("aura-righteousness", yeoman.with("path-of-righteousness"), 0, pilgrim, 0, AuraRadius.RIGHTEOUSNESS.toDouble(), false) { righteousPath(models[1]) },
+            Case("aura-meridianum", yeoman.with("daemonium-meridianum"), 1, yeoman, 0, AuraRadius.MERIDIANUM.toDouble(), false) { meridianumAt(models[1]) },
+            Case("aura-sandstorm", yeoman.with(gear = "banner-of-desert-wind"), 1, yeoman, 0, AuraRadius.SANDSTORM.toDouble(), false) { sandstormOver(models[1]) },
+            Case("aura-amass-enemies", saint.with("amass-wealth"), 1, yeoman, 0, AuraRadius.AMASS_WEALTH.toDouble(), false) { amassWealthHalves(models[1]) },
+            Case("aura-amass-friends", saint.with("amass-wealth"), 0, yeoman, 0, AuraRadius.AMASS_WEALTH.toDouble(), false) { amassWealthBlesses(models[1]) },
+            Case("aura-horn", yeoman.with(gear = "horn-of-luxuria"), 1, yeoman, 0, AuraRadius.HORN.toDouble(), false, tgtDown = true) { hornHolds(models[1]) },
+            Case("aura-wretched", m("drowned-chorister"), 0, yeoman.with("wretched-chorus"), 0, AuraRadius.WRETCHED.toDouble(), false) { wretchedChorus(models[1]) },
         )
     }
 
@@ -85,6 +100,7 @@ class AurasTest {
         val g = game(Triple(c.srcSide, c.src, Pos(5, 3)), Triple(c.tgtSide, c.tgt, Pos(25, 3)), Triple(1 - c.tgtSide, yeoman, Pos(28, 6)))
         val s = g.models[0]; val t = g.models[1]
         t.at = Pt(s.at.x + ((gapInches + Geometry.radius(s.def.baseMm) + Geometry.radius(t.def.baseMm)) * 100).roundToInt(), s.at.y)
+        if (c.tgtDown) t.status = Status.DOWN
         return g
     }
 
@@ -131,13 +147,36 @@ class AurasTest {
         assertEquals(AuraRadius.HYMNS.toDouble(), Auras.of(alone).single { it.ruleId == "aura-hymns" }.radius)
     }
 
-    @Test fun `a Down source still projects its aura and one taken Out never does`() {
+    @Test fun `a Down source still projects its aura (not the Banner of Desert Wind) and one taken Out never does`() {
         for (c in cases()) {
             val g = build(c, 1.0)
             g.models[0].status = Status.DOWN
-            assertTrue(Auras.of(g).any { it.ruleId == c.ruleId && it.sourceId == 0 }, "${c.ruleId}: Down")
+            // the one exception: the Sandstorm "does not apply if the model with the Banner of Desert Wind is Down" (Sultanate p.20)
+            assertEquals(c.ruleId != "aura-sandstorm", Auras.of(g).any { it.ruleId == c.ruleId && it.sourceId == 0 }, "${c.ruleId}: Down")
+            assertEquals(c.ruleId != "aura-sandstorm", c.applied(g), "${c.ruleId}: the helper with a Down source")
             g.models[0].status = Status.OUT
             assertTrue(Auras.of(g).none { it.sourceId == 0 }, "${c.ruleId}: Out")
         }
+    }
+
+    @Test fun `Path of Righteousness does not reach its own Castigator, and Amass Wealth reaches its own Saint (Trench Pilgrims p10, Court p20)`() {
+        val g = game(Triple(0, m("castigator"), Pos(5, 3)), Triple(0, m("trench-pilgrim+pistol"), Pos(8, 3)), Triple(1, yeoman, Pos(28, 6)))
+        assertEquals(listOf(1), Auras.of(g).single { it.ruleId == "aura-righteousness" }.reached)
+        assertFalse(g.righteousPath(g.models[0]))
+        val h = game(Triple(0, m("desecrated-saint").with("amass-wealth"), Pos(5, 3)), Triple(0, yeoman, Pos(8, 3)), Triple(1, yeoman, Pos(9, 5)))
+        val both = Auras.of(h).filter { it.name == "Amass Wealth" }
+        assertEquals(listOf(Reach.ENEMIES to listOf(2), Reach.FRIENDS to listOf(0, 1)), both.map { it.reaches to it.reached })
+        assertEquals(1, both.map { it.radius }.distinct().size)
+    }
+
+    @Test fun `the Horn reaches only Down enemies that are not ARTIFICIAL, and a Drowned Chorister shows its Wretched ring only beside Wretched that have the rule (Court p27, Naval Raiders p36)`() {
+        val artificial = yeoman.copy(keywords = yeoman.keywords + "ARTIFICIAL")
+        val g = game(Triple(1, yeoman.with(gear = "horn-of-luxuria"), Pos(5, 3)), Triple(0, yeoman, Pos(7, 3)), Triple(0, artificial, Pos(5, 5)))
+        fun reached() = Auras.of(g).single { it.ruleId == "aura-horn" }.reached
+        assertEquals(emptyList(), reached())
+        g.models[1].status = Status.DOWN; g.models[2].status = Status.DOWN
+        assertEquals(listOf(1), reached())
+        val alone = game(Triple(0, m("drowned-chorister"), Pos(5, 3)), Triple(1, yeoman, Pos(9, 3)))
+        assertTrue(Auras.of(alone).none { it.ruleId == "aura-wretched" })
     }
 }

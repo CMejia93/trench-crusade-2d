@@ -32,12 +32,14 @@ fun GameState.dashDiceParts(m: ModelState): List<Pair<String, Int>> = buildList 
 
 /** PILGRIM models without ELITE (and Envious Yoke Fiends) must end a Dash as close as possible to an enemy that was visible when it began. */
 fun GameState.pilgrimBound(m: ModelState) = "PILGRIM" in m.def.keywords && "ELITE" !in m.def.keywords
+/** Path of Righteousness (Castigator, Trench Pilgrims p.10): [m] is a PILGRIM within 6" of a friendly Castigator other than itself, so its Dash is not bound. */
+internal fun GameState.righteousPath(m: ModelState) = "PILGRIM" in m.def.keywords &&
+    models.any { it !== m && it.side == m.side && it.onTable && it.alive && "path-of-righteousness" in it.def.abilities && within(it, m, AuraRadius.RIGHTEOUSNESS) }
 /** The visible enemies a bound Dash must head for ([dashCells]); empty when the model may Dash freely. */
 internal fun GameState.dashPrey(m: ModelState): List<ModelState> {
     // Envious (Envy, p.28): a Yoke Fiend without a Restraining Muzzle is bound in the same way.
     if (!pilgrimBound(m) && "envious" !in m.def.abilities) return emptyList()
-    // Path of Righteousness (Castigator, Trench Pilgrims): a PILGRIM that starts its Dash within 6" of a friendly Castigator is not bound
-    if ("PILGRIM" in m.def.keywords && models.any { c -> c !== m && c.side == m.side && c.onTable && c.alive && "path-of-righteousness" in c.def.abilities && within(c, m, 6) }) return emptyList()
+    if (righteousPath(m)) return emptyList()
     return enemiesOf(m).filter { sees(m, it) }
 }
 fun GameState.dashCells(m: ModelState, allowance: Int, cells: Set<Pos> = moveCells(m, allowance)): Set<Pos> {
@@ -199,7 +201,7 @@ private fun GameState.levelCost(from: Pos, to: Pos): Int {
     val pm = pathMover
     var base = if (board.isDifficult(to) && !(pm != null && (negatesDifficult(pm) || (abyssal(pm) && water(to))))) 2 else 1
     if (pm != null && base == 1 && illusions(pm, to)) base = 2
-    if (pm != null && (t == Terrain.OPEN || t == Terrain.DANGEROUS) && base == 1 && saintsWith("daemonium-meridianum").any { it.side != pm.side && withinAt(it, it.pos, pm, to, 6) }) base = 2
+    if (pm != null && (t == Terrain.OPEN || t == Terrain.DANGEROUS) && base == 1 && meridianumAt(pm, to)) base = 2
     // Part a Path (Gluttony, p.35): a piece the Ostentatious Ornamentation touches is Difficult for enemies and Open for friends of the bearer.
     if (pm != null) for ((bearer, cells) in partedPaths()) if (to in cells) base = if (bearer.side != pm.side) 2 else 1
     return base * len

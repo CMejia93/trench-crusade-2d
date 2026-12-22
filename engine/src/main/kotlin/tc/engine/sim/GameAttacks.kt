@@ -30,6 +30,9 @@ internal fun GameState.bagpipesAura(m: ModelState) =
 /** Unholy Hymns (Chorister, Heretic Legions p.9): [c]'s reach in inches. Mounting Madness (Drowned Choir, Naval Raiders p.36) adds 4" while another friendly Chorister or the Leviathal Chorus is within 8". */
 internal fun GameState.hymnsRadius(c: ModelState): Int = AuraRadius.HYMNS +
     (if ("mounting-madness" in c.def.abilities && models.any { o -> o.id != c.id && o.side == c.side && o.onTable && o.alive && ("drowned-chorister" == o.def.id || "leviathal-chorus" in o.def.abilities) && within(o, c, AuraRadius.HYMNS) }) AuraRadius.HYMNS_MADNESS else 0)
+/** A Wretched Chorus (Drowned Choir, Naval Raiders p.36): [m], a Wretched standing at [at], is within 8" of a friendly Drowned Chorister (or the Leviathal Chorus): Melee +1 DICE instead of +0. */
+internal fun GameState.wretchedChorus(m: ModelState, at: Pos = m.pos) = "wretched-chorus" in m.def.abilities &&
+    models.any { it.side == m.side && it.onTable && it.alive && it.def.id == "drowned-chorister" && withinAt(it, it.pos, m, at, AuraRadius.WRETCHED) }
 /** The weapons a Fight ACTION can use: Melee Weapons, and PISTOLs (a single Ranged Attack within 1" in place of a Melee Attack). */
 fun GameState.fightWeapons(m: ModelState): List<WeaponDef> {
     val all = meleeWeapons(m) + (if (m.def.ranged == null) emptyList() else data.weaponsOf(m.def).filter { it.kind == WeaponKind.RANGED && "PISTOL" in it.tags && it.id !in m.usedUp })
@@ -164,7 +167,7 @@ fun GameState.attackContext(a: ModelState, weapon: WeaponDef, t: ModelState, aPo
         // Mounting Madness (Drowned Choir, Naval Raiders p.36): +4" while another friendly Chorister or the Leviathal Chorus is within 8"
         if (models.any { it.side != a.side && it.onTable && it.alive && "unholy-hymns" in it.def.abilities && withinAt(it, it.pos, a, aPos, hymnsRadius(it)) }) add("Unholy Hymns (an enemy Chorister within 8\")" to -1)
         // A Wretched Chorus (Drowned Choir, p.36): Melee +1 DICE instead of +0 within 8" of a friendly Drowned Chorister or the Leviathal Chorus
-        if (!ranged && "wretched-chorus" in a.def.abilities && models.any { it.side == a.side && it.onTable && it.alive && it.def.id == "drowned-chorister" && withinAt(it, it.pos, a, aPos, 8) })
+        if (!ranged && wretchedChorus(a, aPos))
             add("A Wretched Chorus (a Drowned Chorister within 8\")" to 1)
         // Feeding Frenzy (Leviathan Shoal, p.38): +1 DICE per model with BLOOD MARKERS within 1" of the attacker, up to +3
         if (!ranged && "feeding-frenzy" in a.def.abilities) {

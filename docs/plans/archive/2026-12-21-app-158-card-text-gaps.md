@@ -16,6 +16,23 @@ The profile on p.16 does not print RELOAD, SCATTER or IGNORE LONG RANGE; `weapon
 
 Commit: `APP: APP-158 four item cards follow the book`. **Phone test:** none.
 
+## Amendment (2026-12-22, code)
+- **Step 2, the Spanish name:** "Flechas funestas", not "Flechas aciagas". The two weapon names Christian approved on 2026-12-16 already say "flechas funestas", and one rule keeps one name.
+- **Step 4, "can be removed":** p.20 prints it as a condition on where the charges go: the piece must be one that "can be removed from the Battlefield". When they go off, the same page says the piece "is then removed from the game". So the card's condition changes (it named scenario objectives) and the removal text stays.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (cloud; tests on the PC) | 2026-12-22T02:16:47-05:00 | 2026-12-22T02:19:05-05:00 | 2m | `APP: APP-158 four item cards follow the book` | wait: another build on the PC |
+| 2 (close-out, shared by the batch) | 2026-12-22T03:16:11-05:00 | 2026-12-22T03:16:34-05:00 | 1m | `DOCS: APP-158, APP-173, APP-176 close-out` | amended; done (Opus, tagged Sonnet) |
+
+Started 2026-12-22T02:16:47-05:00 · Resolved 2026-12-22T03:16:34-05:00 · Elapsed 1h 0m · Active 3m
+
+## Outcome (2026-12-22)
+**Intent.** Four item cards say what the book says.
+
+**Applied solution.** `item-info.json` and `item-info.es.json`: the Torture Instrument has its Torture ACTION (Court p.9), both Bows of Lethe say Fell Arrows (Court p.13), the Gas Bombs lose the note about the PDF (Heretic Legions p.16; their data does not change), and the Explosive Charges go on a piece that can be removed (Sultanate p.20). Spanish headings in the `card` table and `docs/i18n-card-rules-es.md`: "Flechas funestas" and "Torturar (ACTION)", for Christian's review. Tests: two new ones in `ItemInfoTextTest`.
+
+**Differs from the plan.** The Amendment above. The engine always removes the piece when the charges go off, as p.20 says, and `minablePieces` already offers only removable pieces: nothing to change. The Heretic Legions audit already said the Gas Bombs' Keywords are Christian's choice.
+
+**Left out.** Nothing. **Phone test.** None.
