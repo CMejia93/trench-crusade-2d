@@ -13,8 +13,8 @@ class InfiltratorObjectiveTest {
     private val data = TestShared.data
     private val cache = TestShared.cache
 
-    // SCENARIOS-7 P3: on a bare 36" table, the term's own measure. On the new tables the infiltrator lands in the cover round the
-    // objectives with or without the term (with 194, without 180 on Gallows Redoubt): the term's weight is for SCENARIOS-7 P5
+    // On a bare 36" table, the term's own measure. SCENARIOS-7 P5 measured it on Scenario I's tables (50 placements each, summed gap to the nearest objective
+    // piece, with the term and without): Gallows Redoubt 51 and 31, Cinder Shelf 100 and 210, Burnt Convoy 0 and 123, Angel's Rest 89 and 110, Four Towers 61 and 101
     private val bare = tc.engine.sim.MapLayout("bare", "Bare", 36, 36, emptyList())
 
     @Test fun `an infiltrator ends nearer an objective when the Scenario scores objectives`() {

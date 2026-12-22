@@ -5,6 +5,35 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
+/** Flat tops at 3" or more where a 60mm base and two more models stand (a 3" x 3" clear block and 16 cells or more), and how each is reached. */
+internal fun platforms(b: Board): List<Set<Pos>> {
+    val seen = HashSet<Pos>(); val out = ArrayList<Set<Pos>>()
+    fun ok(p: Pos) = b.inBounds(p) && b.groundAt(p) >= 3 && b.passable(p) && b.at(p) != Terrain.TRENCH && !b.isParapet(p)
+    for (x in 0 until b.width) for (y in 0 until b.height) {
+        val s = Pos(x, y); if (s in seen || !ok(s)) continue
+        val h = b.groundAt(s); val comp = HashSet<Pos>(); val q = ArrayDeque(listOf(s)); seen += s
+        while (q.isNotEmpty()) { val c = q.removeFirst(); comp += c
+            for (n in listOf(Pos(c.x + 1, c.y), Pos(c.x - 1, c.y), Pos(c.x, c.y + 1), Pos(c.x, c.y - 1))) if (n !in seen && ok(n) && b.groundAt(n) == h) { seen += n; q += n } }
+        val block = comp.any { c -> (0..2).all { i -> (0..2).all { j -> Pos(c.x + i, c.y + j).let { it in comp && b.obstacleAt(it) == 0 } } } }
+        if (block && comp.size >= 16) out += comp
+    }
+    return out
+}
+
+/** How many pieces of a kind the book counts (p.32: a piece over 8" counts as two). */
+private fun count(b: Board, pred: (TerrainFeature) -> Boolean) = b.features.filter { !Maps.isParapet(it) && pred(it) }.sumOf { if (maxOf(it.w, it.h) > 8) 2 else 1 }.toInt()
+
+/** Rulebook p.32, No Man's Land: how many pieces of each kind of terrain it asks two of stand on the table. */
+internal fun noMansLandCounts(b: Board): Map<String, Int> {
+    fun has(t: Terrain) = { f: TerrainFeature -> f.cells.any { b.at(it) == t } }
+    return mapOf(
+        "dangerous" to count(b, has(Terrain.DANGEROUS)), "difficult" to count(b, has(Terrain.DIFFICULT)),
+        "landmarks" to count(b) { it.kind == FeatureKind.LANDMARK }, "raised ground" to count(b) { it.kind == FeatureKind.RAISED_GROUND },
+        "ruined buildings" to count(b) { it.kind == FeatureKind.RUINED_BUILDING || it.kind == FeatureKind.RUINED_CORNER },
+        "smoke" to count(b) { it.kind == FeatureKind.SMOKE }, "trenches" to count(b) { it.kind == FeatureKind.TRENCH_CORRIDOR },
+    )
+}
+
 /** SCENARIOS-7 P2: the six new tables (Rulebook p.29-32, p.77): their levels and platforms, protected objectives and the book's archetype counts. */
 class NewTablesTest {
     private val archetype = mapOf(
@@ -28,21 +57,6 @@ class NewTablesTest {
             for (id in listOf("zone-exit", "objectives-reachable", "no-unreachable-cells", "two-levels", "objectives-protected", "objective-protection-kinds", "objective-access"))
                 assertTrue(r.checks.first { it.id == id }.passed, "${l.id}: $id")
         }
-    }
-
-    /** Flat tops at 3" or more where a 60mm base and two more models stand (a 3" x 3" clear block and 16 cells or more), and how each is reached. */
-    private fun platforms(b: Board): List<Set<Pos>> {
-        val seen = HashSet<Pos>(); val out = ArrayList<Set<Pos>>()
-        fun ok(p: Pos) = b.inBounds(p) && b.groundAt(p) >= 3 && b.passable(p) && b.at(p) != Terrain.TRENCH && !b.isParapet(p)
-        for (x in 0 until b.width) for (y in 0 until b.height) {
-            val s = Pos(x, y); if (s in seen || !ok(s)) continue
-            val h = b.groundAt(s); val comp = HashSet<Pos>(); val q = ArrayDeque(listOf(s)); seen += s
-            while (q.isNotEmpty()) { val c = q.removeFirst(); comp += c
-                for (n in listOf(Pos(c.x + 1, c.y), Pos(c.x - 1, c.y), Pos(c.x, c.y + 1), Pos(c.x, c.y - 1))) if (n !in seen && ok(n) && b.groundAt(n) == h) { seen += n; q += n } }
-            val block = comp.any { c -> (0..2).all { i -> (0..2).all { j -> Pos(c.x + i, c.y + j).let { it in comp && b.obstacleAt(it) == 0 } } } }
-            if (block && comp.size >= 16) out += comp
-        }
-        return out
     }
 
     @Test fun `each new table has two raised levels and three platforms, reached by stairs, ramps or ladders, some only by climbing p29`() {
@@ -76,21 +90,13 @@ class NewTablesTest {
         }
     }
 
-    /** How many pieces of a kind the book counts (p.32: a piece over 8" counts as two). */
-    private fun count(b: Board, pred: (TerrainFeature) -> Boolean) = b.features.filter { !Maps.isParapet(it) && pred(it) }.sumOf { if (maxOf(it.w, it.h) > 8) 2 else 1 }.toInt()
-
     @Test fun `each new table meets its archetype's piece counts p32`() {
         for (l in Maps.newTables) {
             val b = Maps.board(l)
-            fun has(t: Terrain) = { f: TerrainFeature -> f.cells.any { b.at(it) == t } }
             val ruins = count(b) { it.kind == FeatureKind.RUINED_BUILDING || it.kind == FeatureKind.RUINED_CORNER }
             when (archetype.getValue(l.id)) {
                 "No Man's Land" -> {
-                    val counts = mapOf(
-                        "dangerous" to count(b, has(Terrain.DANGEROUS)), "difficult" to count(b, has(Terrain.DIFFICULT)),
-                        "landmarks" to count(b) { it.kind == FeatureKind.LANDMARK }, "raised ground" to count(b) { it.kind == FeatureKind.RAISED_GROUND },
-                        "ruined buildings" to ruins, "smoke" to count(b) { it.kind == FeatureKind.SMOKE }, "trenches" to count(b) { it.kind == FeatureKind.TRENCH_CORRIDOR },
-                    )
+                    val counts = noMansLandCounts(b)
                     assertTrue(counts.values.all { it >= 2 }, "${l.id}: $counts")
                 }
                 "Decimated Ruins" -> assertTrue(ruins >= 6, "${l.id}: $ruins ruined buildings")
