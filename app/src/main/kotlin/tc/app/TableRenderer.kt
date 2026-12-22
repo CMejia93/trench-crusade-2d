@@ -170,7 +170,7 @@ class TableRenderer(private val context: Context) {
         if (!p.involves(st.id)) return null
         val m = playView.models.firstOrNull { it.id == st.id } ?: return null
         val pose = tc.engine.play.FxPose.pose(m, playView, p.motion, p.t())
-        val f = tc.engine.play.TableSprites.standee(st.id, p.board, pose.x.toDouble(), pose.z.toDouble(), m.baseMm).foot
+        val f = tc.engine.play.TableSprites.standee(st.id, p.board, pose.x.toDouble(), pose.z.toDouble(), m.baseMm, up = m.pos.up).foot
         // APP-45: a mover's feet follow the ground along its path (ramps, climbs at the wall face, drops), and a FLYING model arcs over what it crosses
         val mv = p.motion as? tc.engine.sim.Motion.Travel
         val y = if (mv != null && mv.actor == st.id && mv.path.size > 1)
@@ -360,13 +360,14 @@ class TableRenderer(private val context: Context) {
 
     // ------------------------------------------------------------------ the table
 
-    /** Builds the table's mesh; a new board (fire, an altar) rebuilds it. */
-    fun setBoard(b: Board) {
-        if (b === board) return
-        board = b
+    private var decksShown = true
+    /** Builds the table's mesh; a new board (fire, an altar) rebuilds it, and so does showing or hiding its decks (MOVE-17). */
+    fun setBoard(b: Board, decks: Boolean = true) {
+        if (b === board && (decks == decksShown || b.decks.isEmpty())) return
+        board = b; decksShown = decks
         clearTerrain()
         step("table mesh")
-        val m = TableMeshes.build(b)
+        val m = TableMeshes.build(b, decks)
         step("table mesh: ${m.vertexCount} vertices, uploading")
         val n = m.vertexCount
         val quats = ByteBuffer.allocateDirect(n * 16).order(ByteOrder.nativeOrder())
@@ -541,7 +542,7 @@ class TableRenderer(private val context: Context) {
         rangesKey = key; rangeBoard = b
         clearRanges()
         // a border that runs on the table's edge takes the height of the cell inside it
-        val top = { p: Pos -> TableMeshes.solidTop(b, Pos(p.x.coerceIn(0, b.width - 1), p.y.coerceIn(0, b.height - 1))) }
+        val top = { p: Pos -> TableMeshes.solidTop(b, Pos(p.x.coerceIn(0, b.width - 1), p.y.coerceIn(0, b.height - 1), p.up).let { if (b.inBounds(it)) it else it.flat }) }
         val fills = ranges.map { tc.engine.play.RangeShape.fill(it.loops, top) }
         val edges = ranges.map { tc.engine.play.RangeShape.border(it.loops, 0.07, it.dashed, top) }
         val quads = fills.sumOf { it.size / 5 } + edges.sumOf { it.size / 9 }

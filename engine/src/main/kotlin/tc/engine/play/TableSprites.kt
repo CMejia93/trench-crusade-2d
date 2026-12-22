@@ -17,21 +17,21 @@ object TableSprites {
     fun size(baseMm: Int, heightMm: Int = 0): Pair<Double, Double> = 0.9 * maxOf(25, baseMm) / 25.0 to Geometry.bodyHeight(baseMm, heightMm)
 
     /** The picture of a model at the centre of cell `pos` with a `baseMm` base, standing on the cell's ground plus obstacle. */
-    fun standee(id: Int, board: Board, pos: Pos, baseMm: Int, heightMm: Int = 0): Standee = standee(id, board, pos.x + 0.5, pos.y + 0.5, baseMm, heightMm)
+    fun standee(id: Int, board: Board, pos: Pos, baseMm: Int, heightMm: Int = 0): Standee = standee(id, board, pos.x + 0.5, pos.y + 0.5, baseMm, heightMm, pos.up)
 
     /**
      * The picture of a model whose base is centred on (`x`, `z`) inches: where the engine stands it ([ModelView.atX], [ModelView.atY]), flush
-     * against walls and in base contact, at the height it stands at there ([Board.standHeight]).
+     * against walls and in base contact, at the height it stands at there ([Board.standHeight]; MOVE-17: `up` = 1 on a deck).
      */
-    fun standee(id: Int, board: Board, x: Double, z: Double, baseMm: Int, heightMm: Int = 0): Standee {
+    fun standee(id: Int, board: Board, x: Double, z: Double, baseMm: Int, heightMm: Int = 0, up: Int = 0): Standee {
         val (w, h) = size(baseMm, heightMm)
-        val cell = Pos(Math.floor(x).toInt(), Math.floor(z).toInt())
-        val y = if (board.inBounds(cell)) board.standHeight(cell, baseMm).toDouble() else 0.0
+        val cell = Pos(Math.floor(x).toInt(), Math.floor(z).toInt(), up).let { if (board.inBounds(it)) it else it.flat }
+        val y = if (board.inBounds(cell)) board.standHeight(cell, baseMm, heightMm).toDouble() else 0.0
         return Standee(id, V3(x, y, z), w, h)
     }
 
     /** The picture of a model where it stands. */
-    fun standee(board: Board, m: ModelView): Standee = standee(m.id, board, m.atX.toDouble(), m.atY.toDouble(), m.baseMm, m.heightMm)
+    fun standee(board: Board, m: ModelView): Standee = standee(m.id, board, m.atX.toDouble(), m.atY.toDouble(), m.baseMm, m.heightMm, m.pos.up)
 
     /** The model whose picture covers the screen point, the nearest to the camera first; null if none does. */
     fun pick(cam: TableCamera, sx: Double, sy: Double, w: Double, h: Double, standees: List<Standee>): Standee? {

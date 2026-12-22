@@ -109,6 +109,7 @@ object FxPose {
     }
 
     /** The cells the line [pts] crosses, in order, each with the length of the stretch inside it (inches), split exactly at the cell sides. */
+    /** (MOVE-17: each cell on the level of the end of its leg it belongs to.) */
     fun stretches(pts: List<Pt>): List<Pair<Pos, Float>> {
         val out = ArrayList<Pair<Pos, Float>>()
         for (i in 0 until pts.size - 1) {
@@ -122,7 +123,9 @@ object FxPose {
             sides(a.x, b.x); sides(a.y, b.y)
             cuts.sorted().zipWithNext { u, v ->
                 val mid = (u + v) / 2
-                out += Pos(Math.floor((a.x + (b.x - a.x) * mid) / 100).toInt(), Math.floor((a.y + (b.y - a.y) * mid) / 100).toInt()) to ((v - u) * len).toFloat()
+                val x = Math.floor((a.x + (b.x - a.x) * mid) / 100).toInt(); val y = Math.floor((a.y + (b.y - a.y) * mid) / 100).toInt()
+                val up = if (a.up == b.up) a.up else b.cell.let { if (it.x == x && it.y == y) b.up else a.up }
+                out += Pos(x, y, up) to ((v - u) * len).toFloat()
             }
         }
         return out

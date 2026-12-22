@@ -97,6 +97,17 @@ data class EyeCamera(val eye: V3, val yaw: Double, val pitch: Double, val fovDeg
             val y0 = eye.y + d.y * s0; val y1 = eye.y + d.y * s1
             if (!first && (board.at(c) == Terrain.WALL || (board.hasSmoke && board.isSmoke(c)))) return Hit.Blocked(c)
             val top = Sight.top(board, c).toDouble()
+            // MOVE-17: a deck over this cell: its planks from above, its edge or underside from anywhere else
+            val deck = board.deckOver(c)
+            if (deck != null) {
+                val roof = (deck.h + deck.ob).toDouble(); val under = deck.h - tc.engine.sim.Deck.THICKNESS; val up = c.copy(up = 1)
+                if (y0 >= roof - 1e-9 && y1 <= roof + Sight.POINT + 1e-9 && d.y < 0) {
+                    val k = (((roof + Sight.POINT) - eye.y) / d.y).coerceIn(s0, s1)
+                    return if (k > within) Hit.Sky else Hit.Point(up, eye.x + d.x * k, eye.z + d.z * k)
+                }
+                if (!first && minOf(y0, y1) < roof - 1e-9 && maxOf(y0, y1) > under + 1e-9) return Hit.Blocked(up)
+                if (first && y0 < under && y1 > under + 1e-9) return Hit.Blocked(up)
+            }
             if (!first && y0 < top - 1e-9) return Hit.Blocked(c)        // the side of a cell higher than the ray
             if (minOf(y0, y1) <= top + Sight.POINT + 1e-9 && d.y < 0) {
                 // comes down onto this cell's top: where it is 1mm above the top

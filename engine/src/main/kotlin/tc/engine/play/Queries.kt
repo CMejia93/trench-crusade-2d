@@ -13,7 +13,7 @@ import tc.engine.sim.Pt
     /** [InteractiveSession.dragTo] over the cells of the open prompt. */
     @Serializable data class DragTo(val x: Float, val y: Float, val retreat: Boolean = false, val dash: Boolean = false, val fine: Boolean = true) : Query
     /** [InteractiveSession.deploySnap]. */
-    @Serializable data class DeploySnap(val model: Int, val x: Float, val y: Float) : Query
+    @Serializable data class DeploySnap(val model: Int, val x: Float, val y: Float, val up: Int = 0) : Query
     /** [InteractiveSession.batterySnap]. */
     @Serializable data class BatterySnap(val x: Float, val y: Float) : Query
     /** [InteractiveSession.routeFor], [InteractiveSession.routeTests] and [InteractiveSession.routeNotes] together. */
@@ -47,7 +47,7 @@ class Ask<R> private constructor(val query: Query, internal val read: (Reply) ->
     companion object {
         private fun snap(q: Query): Ask<DragSnap?> = Ask(q) { (it as Reply.Snap).snap }
         fun dragTo(x: Float, y: Float, retreat: Boolean = false, dash: Boolean = false, fine: Boolean = true): Ask<DragSnap?> = snap(Query.DragTo(x, y, retreat, dash, fine))
-        fun deploySnap(m: ModelState, x: Float, y: Float): Ask<DragSnap?> = snap(Query.DeploySnap(m.id, x, y))
+        fun deploySnap(m: ModelState, x: Float, y: Float, up: Int = 0): Ask<DragSnap?> = snap(Query.DeploySnap(m.id, x, y, up))
         fun batterySnap(x: Float, y: Float): Ask<DragSnap?> = snap(Query.BatterySnap(x, y))
         fun route(to: Pos, retreat: Boolean = false, dash: Boolean = false): Ask<Reply.Route> = Ask(Query.Route(to, retreat, dash)) { it as Reply.Route }
         fun path(points: List<Pt>, dash: Boolean = false, remaining: Boolean = false): Ask<Reply.Path> = Ask(Query.Path(points, dash, remaining)) { it as Reply.Path }

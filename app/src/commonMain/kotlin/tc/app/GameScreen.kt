@@ -55,7 +55,7 @@ private class FxPlay(val fx: Fx, val startedAt: Long)
 
 /** Whether the base of a model lies over a cell (a larger base also covers its neighbours). */
 private fun covers(m: tc.engine.play.ModelView, p: Pos): Boolean =
-    m.pos == p || (m.alive && m.pos.x >= 0 && tc.engine.sim.Sizes.covers(m.baseMm, p.x - m.pos.x, p.y - m.pos.y))
+    m.pos == p || (m.alive && m.pos.x >= 0 && m.pos.up == p.up && tc.engine.sim.Sizes.covers(m.baseMm, p.x - m.pos.x, p.y - m.pos.y))
 
 /** Which of `models` a tap on cell `p` means (SIM-27: two small bases may share a cell). With a model under the finger (`id`), that one or none; else the one standing in the cell nearest its centre, else one whose base covers it. */
 internal fun tapped(models: List<tc.engine.play.ModelView>, p: Pos, id: Int?): tc.engine.play.ModelView? =
@@ -450,6 +450,14 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     val attackable: Set<Int> = if (preview != null) preview.shoot.keys + preview.charge + preview.melee
         else (modeOptions ?: options).mapNotNull { it.targetId }.toSet() + castTargets
 
+    // MOVE-17: the level showing on a table with decks (1 the decks, 0 the ground under them); a model selected or aimed at shows its own
+    var level by remember(s) { mutableStateOf(1) }
+    fun shown(x: Float, y: Float): Pos = shownCell(s.state.board, x, y, level)
+    LaunchedEffect(view.activeId, previewId, armedTarget) { levelFor(s.state.board, view.model(armedTarget ?: previewId ?: view.activeId ?: -1))?.let { level = it } }
+    val levelSwitch: (@Composable () -> Unit)? = if (s.state.board.decks.isEmpty()) null else {
+        { MapButton(Tr.t(if (level == 1) "ui.map.level.upper" else "ui.map.level.ground"), active = level == 0, scale = if (hudLayout) HudLayout.CAMERA_SCALE else 1f) { level = 1 - level } }
+    }
+
     fun setPath(p: tc.engine.play.GhostPath?) {
         val pa = s.prompt as? Prompt.PickAction
         if (p != null) armed = null
@@ -500,7 +508,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
 
     // MOVE-14: the finger carries a ghost, or the model itself, which lays a new path.
     fun dragPath(mm: MoveMode, x: Float, y: Float) {
-        val to = tablePt(x, y); val i = grabbed
+        val to = tablePt(x, y, shown(x, y).up); val i = grabbed
         ghosts.lay({
             val path = pendingMove?.path
             if (i != null && path != null && i < path.ghosts.size) drag(path, i, to) else dragModel(to, mm.dash)
@@ -533,10 +541,10 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                 val other = if (m == null && hudLayout) tapped(v.models.filter { it.alive }, p, id) else null
                 when {
                     other != null -> sheetId = other.id
-                    m == null && pv != null && tc.engine.play.RangeShape.contains(pv.reach, at.x.toDouble(), at.y.toDouble()) -> {
+                    m == null && pv != null && tc.engine.play.RangeShape.contains(tc.engine.play.RangeShape.on(pv.reach, p.up), at.x.toDouble(), at.y.toDouble()) -> {
                         // a point in the previewed unit's range: activate it and put its first ghost there
                         val mover = cur.candidates.firstOrNull { it.id == pv.modelId }
-                        if (mover != null) { queued = tablePt(at.x, at.y) to false; s.chooseModel(mover) }
+                        if (mover != null) { queued = tablePt(at.x, at.y, p.up) to false; s.chooseModel(mover) }
                     }
                     m == null -> if (previewId != null) previewId = null else tapNote = Tr.t("ui.map.note.noUnit")
                     previewId == m.id -> s.chooseModel(m)   // APP-82: a second tap on the previewed unit activates it, as ▶ Activate in the bar does (APP-129)
@@ -583,7 +591,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                     // a held model goes to the reachable point nearest the tap
                     val noRoute = { tapNote = Tr.t("ui.map.note.noRoute") }
                     if (mm.retreat) placeGhost(cur, at.x, at.y, noRoute)
-                    else ghosts.lay({ dragModel(tablePt(at.x, at.y), mm.dash)?.let { settle(it) } }) { setPath(it); if (it == null) noRoute() }
+                    else ghosts.lay({ dragModel(tablePt(at.x, at.y, p.up), mm.dash)?.let { settle(it) } }) { setPath(it); if (it == null) noRoute() }
                     return
                 }
                 val dash = mm.dash
@@ -616,7 +624,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                         }
                     }
                 }
-                if (mm.retreat || mm.cells.isEmpty()) landed(null) else ghosts.lay({ tap(pendingMove?.path, tablePt(at.x, at.y), dash) }) { landed(it) }
+                if (mm.retreat || mm.cells.isEmpty()) landed(null) else ghosts.lay({ tap(pendingMove?.path, tablePt(at.x, at.y, p.up), dash) }) { landed(it) }
             }
             is Prompt.PaySin -> {
                 // tapping a model that holds Sin Markers takes one more from it (up to what it holds); one tap beyond that clears it
@@ -740,7 +748,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                 }
             is Prompt.Deploy -> if (rowDrag == null) {
                 val m = selected?.takeIf { it in cur.remaining } ?: cur.remaining.firstOrNull()
-                if (m != null && !cur.placesBattery(gunPicked) && p in cur.zoneOf(m)) s.ask(Ask.deploySnap(m, at.x, at.y)) { if (s.prompt === cur) ghost = it }
+                if (m != null && !cur.placesBattery(gunPicked) && p in cur.zoneOf(m)) s.ask(Ask.deploySnap(m, at.x, at.y, p.up)) { if (s.prompt === cur) ghost = it }
                 else ghost = null
             }
             else -> {}
@@ -914,9 +922,9 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                 startOk = { o -> Pos(kotlin.math.floor(o.x).toInt(), kotlin.math.floor(o.y).toInt()).let { it in dp.batteryAnchors } }, onCancel = { ghost = null })
             else (selected?.takeIf { it in dp.remaining } ?: dp.remaining.firstOrNull())?.let { m ->
                 val zone = dp.zoneOf(m)
-                DragCtl(m.id, ghost, onMove = { x, y -> if (s.prompt === dp) s.ask(Ask.deploySnap(m, x, y)) { if (s.prompt === dp) ghost = it } },
+                DragCtl(m.id, ghost, onMove = { x, y -> if (s.prompt === dp) s.ask(Ask.deploySnap(m, x, y, level)) { if (s.prompt === dp) ghost = it } },
                     onEnd = { ghost?.let { g -> if (s.prompt === dp) { tapNote = ""; s.deploy(m, g.to, g.at) } }; ghost = null },
-                    startOk = { o -> Pos(kotlin.math.floor(o.x).toInt(), kotlin.math.floor(o.y).toInt()) in zone }, onCancel = { ghost = null })
+                    startOk = { o -> shown(o.x, o.y) in zone }, onCancel = { ghost = null })
             }
         }
         // APP-96: a model carried out of the deployment row. Over a cell of its zone its ghost settles there (the same snap as APP-57's drag); over
@@ -929,7 +937,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                 val dp = s.prompt as? Prompt.Deploy
                 val t = w?.let { focusCtl.toTable?.invoke(it) }
                 if (dp == null || m !in dp.remaining || t == null) ghost = null
-                else if (Pos(kotlin.math.floor(t.x).toInt(), kotlin.math.floor(t.y).toInt()) in dp.zoneOf(m)) { s.ask(Ask.deploySnap(m, t.x, t.y)) { if (rowDrag == m.id) ghost = it }; tapNote = "" }
+                else if (shown(t.x, t.y) in dp.zoneOf(m)) { s.ask(Ask.deploySnap(m, t.x, t.y, level)) { if (rowDrag == m.id) ghost = it }; tapNote = "" }
                 else { ghost = null; tapNote = Tr.t("ui.map.note.notGreen") }
             },
             onEnd = { m ->
@@ -982,13 +990,13 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                 deploying = (prompt as? Prompt.Deploy)?.redeploy == false, ownLeft = { tc.engine.sim.Deployment.isLeft(s.state, s.humanSide) },
                 range = rangeDraw, path = pathDraw,
                 followFx = followFx, flight = toFollow, onFlightDone = { followedId = maxOf(followedId, view.flights.lastOrNull()?.id ?: 0); firedFromEye = false },
-                aimedCell = pointAt.takeIf { pointAim != null }, pops = effectPops, filled = filled, marks = placed)
+                aimedCell = pointAt.takeIf { pointAim != null }, pops = effectPops, filled = filled, marks = placed, level = level)
             else BoardPane(
                 s.state.board, view, overlays, attackable, armedTarget, legend, cam, mod, { p, id, at -> tapMap(p, id, at) },   // a lambda, not ::tap: references to a local function compare equal, so the board kept the first one (and its session) after Undo
                 play?.fx, captionText, shownPreviewId, previewFocus, routeDraw, showProps, areaDraw, dragCtl,
                 fxStart = play?.startedAt, cover = coverMap, auras = auraRings, insets = hudInsets, insetsNow = { hudRects.now?.invoke() ?: hudInsets }, focus = focusCtl, onLong = longPress, onCaption = captionTap, captionModifier = captionRect,
                 aimedCell = pointAt.takeIf { pointAim != null }, pops = effectPops, filled = filled, range = rangeDraw, path = pathDraw, marks = placed,
-                onHover = { p, id, at -> hover(p, id, at) },
+                onHover = { p, id, at -> hover(p, id, at) }, level = level,
             )
         }
         val tools: @Composable () -> Unit = {
@@ -1040,6 +1048,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                         MapButton("⟳") { cam.send("right") }
                         Compass(cam.yawDeg) { cam.send("home") }
                     }
+                    levelSwitch?.invoke()
                 }
                 // APP-48: on a narrow (portrait) screen the HUD's calculation bars start right of the camera bar, so they never run under it
                 // (APP-77: end left of it, now at the upper right)
@@ -1356,7 +1365,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                 eye = hd && eyeNow != null,
                 switch = { if (TABLE_3D) ViewSwitchButton(if (pendingSwitch) "⏳" else if (hd) "2D" else "3D", hd, play, scale = HudLayout.CAMERA_SCALE) { if (acting) pendingSwitch = !pendingSwitch else hd = !hd } },
                 onCam = { cam.send(it) }, onEyeBack = { eyeCam = null },
-                eyeZoom = eyeNow?.zoom ?: 1.0, onEyeZoom = { f -> eyeCam = eyeCam?.zoomed(f) },
+                eyeZoom = eyeNow?.zoom ?: 1.0, onEyeZoom = { f -> eyeCam = eyeCam?.zoomed(f) }, level = levelSwitch,
                 modifier = Modifier.align(Alignment.TopEnd).padding(end = camX, top = camY).hudRect("hud-camera", hudRects, density),
             )
             // APP-49, APP-131: the newest roll as a compact strip at the top centre of the screen, in the roller's colour
@@ -1493,7 +1502,7 @@ private class PendingMove(val action: Action?, val from: Pos, val cells: List<Po
 }
 
 /** A table point in inches as the engine's hundredths. */
-private fun tablePt(x: Float, y: Float) = tc.engine.sim.Pt(JMath.round(x * 100), JMath.round(y * 100))
+private fun tablePt(x: Float, y: Float, up: Int = 0) = tc.engine.sim.Pt(JMath.round(x * 100), JMath.round(y * 100), up)
 
 /** The 2D/3D button. While [play] runs it is dimmed and a thin ring fills up with the time the action has left (APP-18). */
 @Composable

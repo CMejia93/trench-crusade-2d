@@ -1,0 +1,96 @@
+package tc.engine.play
+
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlin.math.abs
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+import tc.engine.sim.Action
+import tc.engine.sim.Board
+import tc.engine.sim.Deck
+import tc.engine.sim.MapLayout
+import tc.engine.sim.Motion
+import tc.engine.sim.Placement
+import tc.engine.sim.Pos
+import tc.engine.sim.Pt
+import tc.engine.sim.Scenario
+import tc.engine.sim.Terrain
+import tc.engine.sim.TerrainPieces
+import tc.engine.sim.TestShared
+import tc.engine.sim.Warband
+
+/** MOVE-17 P6: a table with decks as the 3D view and the player's prompts see it. */
+class DeckViewTest {
+    /** A bare 20" x 11" table with a 3" deck over x 8-13, y 4-6. */
+    private val board = Board(20, 11, List(220) { Terrain.OPEN }, List(220) { 0 }, decks = (8..13).flatMap { x -> (4..6).map { y -> Pos(x, y, 1) to Deck(3, post = x == 8 || x == 13) } }.toMap())
+
+    @Test fun theMeshHasTheSlabsUnlessHidden() {
+        val with = TableMeshes.build(board); val without = TableMeshes.build(board, decks = false)
+        fun ys(m: TableMesh) = m.positions.filterIndexed { i, _ -> i % 3 == 1 }.toSet()
+        assertTrue(with.triangleCount > without.triangleCount)
+        assertTrue(3f in ys(with) && 2.75f in ys(with), "a 1/4\" slab, its top at 3\"")
+        assertFalse(3f in ys(without))
+    }
+
+    @Test fun aTapFindsTheDeckOrTheGroundUnderIt() {
+        val cam = TableCamera(20, 11); val w = 1000.0; val h = 700.0
+        val on = assertNotNull(cam.project(V3(10.5, 3.0, 5.5), w, h))
+        cam.pickSpot(on.x, on.y, w, h, board)!!.let { assertEquals(Pos(10, 5, 1), it.cell); assertTrue(abs(it.x - 10.5) < 0.1 && abs(it.z - 5.5) < 0.1) }
+        val low = assertNotNull(cam.project(V3(10.5, 0.0, 5.5), w, h))
+        cam.pickSpot(low.x, low.y, w, h, board, decks = false)!!.let { assertEquals(Pos(10, 5), it.cell) }
+    }
+
+    @Test fun theEyeMeetsThePlanks() {
+        fun hit(eye: V3, to: V3) = EyeCamera(eye, 0.0, 0.0).hit(board, to - eye)
+        assertEquals(Pos(10, 5, 1), (hit(V3(3.5, 7.0, 5.5), V3(10.5, 3.0, 5.5)) as EyeCamera.Hit.Point).cell, "from above, its top")
+        assertEquals(Pos(10, 5), (hit(V3(3.5, 1.2, 5.5), V3(10.5, 0.0, 5.5)) as EyeCamera.Hit.Point).cell, "under it, the ground")
+        assertTrue(hit(V3(3.5, 1.2, 5.5), V3(10.5, 3.1, 5.5)) is EyeCamera.Hit.Blocked, "from below, its underside")
+    }
+
+    @Test fun picturesAndRangesLieAtTheirLevel() {
+        assertEquals(3.0, TableSprites.standee(1, board, Pos(10, 5, 1), 25).foot.y); assertEquals(0.0, TableSprites.standee(1, board, Pos(10, 5), 25).foot.y)
+        fun square(up: Int) = listOf(Pt(900, 450, up), Pt(1100, 450, up), Pt(1100, 550, up), Pt(900, 550, up))
+        val f = RangeShape.fill(listOf(square(0), square(1))) { TableMeshes.solidTop(board, it) }
+        assertEquals(setOf(0.0, 3.0), f.filterIndexed { i, _ -> i % 5 == 4 }.toSet())
+        // up a ladder at the west end, then along the deck
+        val m = Motion.Travel(1, listOf(Pos(6, 5), Pos(7, 5), Pos(8, 5, 1), Pos(9, 5, 1)), "move", listOf(Pt(650, 550), Pt(750, 550), Pt(850, 550, 1), Pt(950, 550, 1)))
+        assertEquals(0f, FxPose.travelHeight(board, m, 0.1f)); assertEquals(3f, FxPose.travelHeight(board, m, 0.9f))
+    }
+
+    @Test fun aModelIsPlacedOnADeckAndWalksAlongIt() {
+        val layout = MapLayout("deck-view", "Deck view", 36, 36, listOf(Placement(TerrainPieces.catwalk(8, 2, 3), 1, 8, id = "zone")), zone = 6)
+        val s = InteractiveSession(TestShared.data, Warband("me", listOf("yeoman")), Warband("ai", listOf("yeoman")), Scenario.I.withMap(layout), 3L, 0, manualDeploy = true).noPause()
+        val done = CountDownLatch(1); var failure: Throwable? = null; var sent: Pt? = null
+        s.listener = { p ->
+            try {
+                when (p) {
+                    is Prompt.Deploy -> {
+                        val m = p.remaining.first(); val c = p.zoneOf(m).filter { it.up == 1 }.minWith(compareBy({ it.x }, { it.y }))
+                        assertEquals(1, s.deploySnap(m, c.x + 0.5f, c.y + 0.5f, up = 1)!!.to.up); assertEquals(0, s.deploySnap(m, c.x + 0.5f, c.y + 0.5f, up = 0)!!.to.up)
+                        s.deploy(m, c)
+                    }
+                    is Prompt.PickModel -> s.chooseModel(p.candidates.first())
+                    is Prompt.PickAction -> {
+                        val m = p.active
+                        if (sent == null) {
+                            assertEquals(1, m.level)
+                            assertTrue(RangeShape.on(p.reach.move, 1).isNotEmpty() && RangeShape.on(p.reach.move, 0).isNotEmpty(), "a range on each level")
+                            val v = s.pathPreview(listOf(Pt(m.at.x + 200, m.at.y, 1)))!!
+                            assertEquals(1, v.points.single().up); assertEquals(200, v.total)
+                            sent = v.points.single(); s.act(v.action as Action.Move)
+                        } else { assertEquals(sent, m.at); assertTrue(s.state.invariantViolations().isEmpty()); done.countDown(); s.endActivation() }
+                    }
+                    is Prompt.SpendOnTest -> s.spendOnTest(0)
+                    is Prompt.SpendOnAttack -> s.spendOnAttack(0)
+                    else -> {}
+                }
+            } catch (t: Throwable) { failure = t; done.countDown() }
+        }
+        s.start()
+        assertTrue(done.await(60, TimeUnit.SECONDS)); s.stop()
+        failure?.let { throw it }
+    }
+}

@@ -267,8 +267,10 @@ internal class FocusCtl {
  */
 @Composable
 internal fun HudCameraBar(eye: Boolean, switch: @Composable () -> Unit, onCam: (String) -> Unit, onEyeBack: () -> Unit, modifier: Modifier = Modifier,
-    eyeZoom: Double = 1.0, onEyeZoom: (Double) -> Unit = {}) {
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+    eyeZoom: Double = 1.0, onEyeZoom: (Double) -> Unit = {},
+    /** MOVE-17: the Ground / Upper switch, under the row; null on a table without decks. */
+    level: (@Composable () -> Unit)? = null) = Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.End) {
+    Row( horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
         if (eye) {
             // APP-165: zoom in and out by EYE_ZOOM_STEP, with how far it is zoomed while it is
             if (eyeZoom > 1.005) Text(eyeZoomLabel(eyeZoom), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
@@ -281,6 +283,7 @@ internal fun HudCameraBar(eye: Boolean, switch: @Composable () -> Unit, onCam: (
         MapButton("⤢", scale = HudLayout.CAMERA_SCALE) { onCam("fit") }
         switch()
     }
+    if (!eye) level?.invoke()
 }
 
 /**

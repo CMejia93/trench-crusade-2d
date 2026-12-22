@@ -126,4 +126,6 @@ internal expect fun HdBoardPane(
     marks: Set<Int> = emptySet(),
     /** APP-169: the aura rings to draw on the ground (empty: none). */
     auras: List<AuraRing> = emptyList(),
+    /** MOVE-17: the level showing on a table with decks: 1 the decks, 0 the ground under them (the decks are left out). */
+    level: Int = 1,
 )

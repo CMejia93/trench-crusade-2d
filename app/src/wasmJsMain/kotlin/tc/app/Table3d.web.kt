@@ -124,4 +124,5 @@ internal actual fun HdBoardPane(
     marks: Set<Int>,
     /** APP-169: the aura rings to draw on the ground (empty: none). */
     auras: List<AuraRing>,
+    level: Int,
 ) {}
