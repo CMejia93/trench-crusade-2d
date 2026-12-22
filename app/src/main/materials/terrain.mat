@@ -1,6 +1,8 @@
 // The table: ground, cliffs, walls and props. One lit material (vertices built by tc.engine.play.TableMesh).
 // APP-171: pixel-art textures, one layer a surface (tc.engine.play.Surface, drawn by tools/terrain): uv0 is the place in the repeating tile, uv1.x the
 // layer, and the vertex colour a tint and shade over it. flipUV off: the tile's first row is v = 0.
+// SCENARIOS-15: a layer may have clear pixels (the trench decorations); the surfaces have none. The app loads the picture with its colours multiplied
+// by alpha, so a mipmap's colour is divided by it again, or the edges would darken from afar.
 // APP-50: see-through terrain round the focus models (tc.engine.play.FocusSet). For each focus point (x, y, z of a model's foot, w = radius,
 // in metres; w = 0: unused) a capsule runs from `camPos` to a point 0.6 radii above the foot. A fragment inside a capsule, nearer the camera
 // than the model and more than 0.1" above its foot, keeps only 1 - 0.7 x `cut` of its pixels (a 4 x 4 ordered dither against the mask), so the
@@ -35,7 +37,8 @@ fragment {
     void material(inout MaterialInputs material) {
         prepareMaterial(material);
         vec4 c = getColor();
-        c.rgb *= texture(materialParams_tiles, vec3(getUV0(), floor(getUV1().x + 0.5))).rgb;
+        vec4 t = texture(materialParams_tiles, vec3(getUV0(), floor(getUV1().x + 0.5)));
+        c.rgb *= t.rgb / max(t.a, 0.01);
         float keep = 1.0;
         float cut = materialParams.cut;
         if (cut > 0.0) {
@@ -55,7 +58,7 @@ fragment {
                 keep = min(keep, 1.0 - 0.7 * cut * k);
             }
         }
-        material.baseColor = vec4(c.rgb, keep >= 1.0 ? 1.0 : (keep > bayer4(gl_FragCoord.xy) ? 1.0 : 0.0));
+        material.baseColor = vec4(c.rgb, t.a < 0.5 ? 0.0 : keep >= 1.0 ? 1.0 : (keep > bayer4(gl_FragCoord.xy) ? 1.0 : 0.0));
         material.roughness = materialParams.roughness;
         material.metallic = 0.0;
         material.reflectance = 0.3;

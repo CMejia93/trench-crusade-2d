@@ -36,7 +36,9 @@ class TableMesh(
 enum class Surface(val id: String) {
     EARTH("earth"), MUD("mud"), SCRUB("scrub"), DUCKBOARDS("duckboards"), REVETMENT("revetment"), SANDBAGS("sandbags"), SANDBAGS_TOP("sandbags-top"),
     BRICK("brick"), ASHLAR("ashlar"), ROCK("rock"), ROCK_SIDE("rock-side"), EARTH_SIDE("earth-side"), PLANKS("planks"), RUBBLE("rubble"), METAL("metal"),
-    WIRE("wire"), SWAMP("swamp"), WATER("water"), LAVA("lava"), STATUE("statue"), HEDGE("hedge");
+    WIRE("wire"), SWAMP("swamp"), WATER("water"), LAVA("lava"), STATUE("statue"), HEDGE("hedge"),
+    /** SCENARIOS-15: no repeating tiles but the pictures of [TrenchDecor], with clear pixels round them. */
+    DECOR_FACE("decor-face"), DECOR_TOP("decor-top");
 
     companion object { const val TILE_INCHES = 2.9 }
 }
@@ -355,6 +357,23 @@ object TableMeshes {
             idx += base; idx += base + 2; idx += base + 3
         }
 
+        /**
+         * SCENARIOS-15: one picture of [layer] on a flat face: [x], [y], [w] and [h] are its place there in texels, [a] to [d] the face's corners from the
+         * picture's upper left clockwise, [n] the way it faces.
+         */
+        fun picture(layer: Surface, x: Double, y: Double, w: Double, h: Double, a: V3, b: V3, c: V3, d: V3, n: V3, shade: Double) {
+            val base = pos.size / 3
+            for ((p, u, v) in listOf(Triple(a, x, y), Triple(b, x + w, y), Triple(c, x + w, y + h), Triple(d, x, y + h))) {
+                pos += p.x.toFloat(); pos += p.y.toFloat(); pos += p.z.toFloat()
+                nrm += n.x.toFloat(); nrm += n.y.toFloat(); nrm += n.z.toFloat()
+                for (i in 0..2) col += shade.toFloat()
+                col += 1f
+                srf += (u / TrenchDecor.TILE).toFloat(); srf += (v / TrenchDecor.TILE).toFloat(); srf += layer.ordinal.toFloat()
+            }
+            val out = (((b - a) cross (c - a)) dot n) >= 0
+            for (i in if (out) intArrayOf(0, 1, 2, 0, 2, 3) else intArrayOf(0, 2, 1, 0, 3, 2)) idx += base + i
+        }
+
         /** An axis-aligned box without its bottom; sides a little darker, as if shaded from the sky. */
         fun box(x0: Double, x1: Double, y0: Double, y1: Double, z0: Double, z1: Double, rgb: Int) {
             val top = linear(rgb); val side = linear(rgb, 0.8)
@@ -470,6 +489,7 @@ object TableMeshes {
             if (col == null && oh > 0 && vehicleOf(board, p) == null) { b.tint = grime(p); prop(b, board, p, g, oh); b.tint = null }
         }
         if (decks) for ((p, d) in board.decks) deck(b, board, p, d)
+        for (i in TrenchDecor.of(board)) decor(b, i)
         // SCENARIOS-6: each wrecked tank, transport and field gun over its cells
         for (f in board.features) {
             val cells = f.cells.filter { vehicleOf(board, it) != null }
@@ -490,6 +510,43 @@ object TableMeshes {
             b.tint = null
         }
         return b.build(glows)
+    }
+
+    /** SCENARIOS-15: one thing in a trench: a picture on the wall, leaning on it or flat on the floor, or a box or drum of pictures at most 1/2" high. */
+    private fun decor(b: Builder, i: TrenchDecor.Item) {
+        val k = i.kind; val face = k.face; val top = k.top
+        // the corridor side of the wall, seen from the corridor: `s` to the right along it, `o` out from it, `h` over the floor
+        val right = V3(-i.wy.toDouble(), 0.0, i.wx.toDouble()); val left = right * -1.0; val out = V3(-i.wx.toDouble(), 0.0, -i.wy.toDouble())
+        fun at(s: Double, o: Double, h: Double) = V3(i.x, i.floor + h, i.y) + right * s + out * o
+        val half = TrenchDecor.inches(face?.w ?: top.w) / 2; val high = k.height
+        val gap = TrenchDecor.GAP; val deep = TrenchDecor.inches(top.h)
+        fun side(x: Double, w: Double, p: V3, q: V3, n: V3, shade: Double) {      // the box's side from floor corner p to q
+            val rise = V3(0.0, high, 0.0)
+            b.picture(Surface.DECOR_FACE, face!!.x + x, face.y.toDouble(), w, face.h.toDouble(), p + rise, q + rise, q, p, n, shade)
+        }
+        fun lid(half: Double, h: Double) = b.picture(Surface.DECOR_TOP, top.x.toDouble(), top.y.toDouble(), top.w.toDouble(), top.h.toDouble(),
+            at(-half, gap, h), at(half, gap, h), at(half, gap + deep, h), at(-half, gap + deep, h), TableCamera.UP, 1.0)
+        when (k.form) {
+            TrenchDecor.Form.HUNG, TrenchDecor.Form.LEANING -> {
+                val o = TrenchDecor.PROUD; val foot = if (k.form == TrenchDecor.Form.LEANING) k.foot else o
+                b.picture(Surface.DECOR_FACE, face!!.x.toDouble(), face.y.toDouble(), face.w.toDouble(), face.h.toDouble(),
+                    at(-half, o, high), at(half, o, high), at(half, foot, k.low), at(-half, foot, k.low),
+                    (out * (high - k.low) + V3(0.0, foot - o, 0.0)).unit(), if (k == TrenchDecor.Kind.LANTERN) 1.4 else 1.0)
+            }
+            TrenchDecor.Form.FLAT -> lid(half, TrenchDecor.PROUD)
+            TrenchDecor.Form.BOX -> {
+                lid(half, high)
+                side(0.0, face!!.w.toDouble(), at(-half, gap + deep, 0.0), at(half, gap + deep, 0.0), out, 0.9)
+                side(0.0, top.h.toDouble(), at(half, gap + deep, 0.0), at(half, gap, 0.0), right, 0.75)
+                side(0.0, top.h.toDouble(), at(-half, gap, 0.0), at(-half, gap + deep, 0.0), left, 0.75)
+            }
+            TrenchDecor.Form.DRUM -> {
+                val r = deep / 2; val n = 8; val slice = 2 * r * sin(PI / n) * TrenchDecor.TILE / Surface.TILE_INCHES
+                lid(r, high)
+                fun rim(j: Double) = (2 * PI * j / n).let { at(r * cos(it), gap + r + r * sin(it), 0.0) }
+                for (j in 0 until n) side(j * slice, slice, rim(j + 1.0), rim(j.toDouble()), (2 * PI * (j + 0.5) / n).let { right * cos(it) + out * sin(it) }, 0.85)
+            }
+        }
     }
 
     /**
