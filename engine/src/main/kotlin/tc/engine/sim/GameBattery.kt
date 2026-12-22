@@ -17,10 +17,7 @@ const val BATTERY_HEIGHT_MM = 25
 fun GameState.batteriesToDeploy(side: Int): List<GameState.Battery> = batteries.filter { it.owner == side && !it.placed }
 
 /** The top-left cells where a battery (2 x 2 cells) can stand: wholly inside [side]'s Deployment Zone, on open, empty ground, under no model's base. */
-fun GameState.batteryAnchors(side: Int): Set<Pos> {
-    val near = models.filter { it.onTable && it.pos.x >= 0 }
-    return altarAnchors(side).filter { a -> altarCells(a).all { c -> near.none { m -> Geometry.baseToCell(m.at, rad(m), c) <= 0.0 } } }.toSet()
-}
+fun GameState.batteryAnchors(side: Int): Set<Pos> = altarAnchors(side)
 
 /** Sets [b] on the table: its cells become Impassable. */
 fun GameState.placeBattery(b: GameState.Battery, anchor: Pos) {
