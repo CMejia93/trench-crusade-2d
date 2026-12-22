@@ -111,4 +111,4 @@ Unchanged, P2 to P7. SCENARIOS-7's tables exist (its P3), but its P4 and P5 are 
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
 | 1 | 2026-12-21T20:48-05:00 | 2026-12-21T20:51-05:00 | 3m | (this docs commit) | part: P1; amended; gate: the design note |
-| 2 | 2026-12-21T20:58-05:00 | 2026-12-21T22:06-05:00 | 1h08m | P2 7f37abc8, P3 53b627a1, P4 db21cbe1, P5 cb248645, P6 (the APP commit after it) | part: P2 to P6; amended; P7 waits for SCENARIOS-7. Quick suite 2,053 passed, 1 failed (text keys out of order, fixed, its tests rerun); slow movement, map and whole-game classes and the app tests pass |
+| 2 | 2026-12-21T20:58-05:00 | 2026-12-21T22:06-05:00 | 1h08m | P2 24d76cd0, P3 32767752, P4 f125206e, P5 a16e8199, P6 140e9f2e (PR 155) | part: P2 to P6; amended; P7 waits for SCENARIOS-7. Quick suite 2,053 passed, 1 failed (text keys out of order, fixed, its tests rerun); slow movement, map and whole-game classes and the app tests pass |
