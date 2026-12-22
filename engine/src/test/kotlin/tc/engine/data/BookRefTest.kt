@@ -63,7 +63,7 @@ class BookRefTest {
     /** An explanation opens the card of an ability too: its own text, no price, "Ability". */
     @Test fun `the card of an ability reads as one`() {
         val rows = ItemInfo.rows(data, "corpulent").associate { it.label to it.value }
-        assertEquals("Ability", rows["Category"]); assertNull(rows["Cost"]); assertTrue("INJURY DICE" in rows["Rules"]!!, "$rows")
+        assertEquals("Ability", rows["Category"]); assertNull(rows["Cost"]); assertTrue("-2 DICE to Injury Rolls" in rows["Rules"]!!, "$rows") // Black Grail p.16
         val printed = ItemInfo.rows(data, "mubarizun").associate { it.label to it.value }
         assertTrue("TOUGH" in printed["Rules"]!!, "$printed")
     }
@@ -82,6 +82,7 @@ class BookRefTest {
     @Test fun `a line that only names its rule finds it`() {
         val r = ExplainRefs(data)
         assertEquals("overwhelming-horde", r.find("Overwhelming Horde: 2 other friendly model(s) within 3\""))
+        assertEquals("infected-proboscis", r.find("Infected Proboscis"), "the ability, not its attack profile")
         assertEquals("slow-and-creeping", r.find("Slow and Creeping: the target is making a Retreat"))
         assertEquals("marksmanship-iron-wall", r.find("Elevated position (3\" or more above the target), Marksmanship of the Iron Wall (+2 instead of +1)"))
         for (none in listOf("", "Long Range (beyond half the Range)", "Target in Cover", "Attacker is Down", "Slowly", "Rolled 4, 5")) assertNull(r.find(none), none)

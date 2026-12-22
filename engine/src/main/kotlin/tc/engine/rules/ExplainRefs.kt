@@ -9,9 +9,9 @@ import tc.engine.i18n.Names
  * name. Done when an explanation is shown, never while the game or the AI works out odds.
  */
 class ExplainRefs(private val data: GameData) {
-    /** (a name as it can appear, the id it stands for), the longest names first. */
+    /** (a name as it can appear, the id it stands for), the longest names first. An ability and the attack profile it makes share a name: the ability wins. */
     private val names: List<Pair<String, String>> = run {
-        val all = data.weapons.values.map { it.name to it.id } + data.rules.values.map { it.name to it.id }
+        val all = data.rules.values.map { it.name to it.id } + data.weapons.values.map { it.name to it.id }
         all.flatMap { (n, id) -> plain(n).let { p -> listOf(p, plain(Names.shown(n)), plain(Names.shown(p))) }.filter { it.length > 2 }.map { it to id } }
             .distinctBy { it.first }.sortedByDescending { it.first.length }
     }
