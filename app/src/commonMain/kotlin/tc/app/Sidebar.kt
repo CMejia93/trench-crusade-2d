@@ -1274,8 +1274,11 @@ private fun EffectRow(modelId: Int, e: tc.engine.play.StatusEffect) {
         Column(Modifier.fillMaxWidth().clickable(enabled = e.text.isNotEmpty()) { open = !open }, verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(e.icon, color = effectColor(e.kind), fontSize = 12.sp)
-                Text(e.label + if (e.count > 0) " ${e.count}" else "", color = P.bone, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                Text(listOf(e.until.words, e.source).filter { it.isNotEmpty() }.joinToString(" · "), color = P.ash, fontSize = 10.sp, modifier = Modifier.weight(1f))
+                // the note goes under a name that leaves it no room (the landscape sheet is narrow)
+                FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(e.label + if (e.count > 0) " ${e.count}" else "", color = P.bone, fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold)
+                    Text(listOf(e.until.words, e.source).filter { it.isNotEmpty() }.joinToString(" · "), color = P.ash, fontSize = 10.sp, lineHeight = 14.sp)
+                }
                 if (e.text.isNotEmpty()) Text(if (open) "▴" else "▾", color = P.ash, fontSize = 11.sp)
             }
             if (open) { RuleText(e.ruleName, shownName(e.ruleName) + ": " + e.text); e.src?.let { SourceLink(it, size = 11.sp) } }

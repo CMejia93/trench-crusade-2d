@@ -51,6 +51,7 @@ Started 2026-12-22T07:40:30-05:00 · Resolved 2026-12-22T08:21:28-05:00 · Elaps
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
 | 1 | 2026-12-22T07:40:30-05:00 | 2026-12-22T08:21:28-05:00 | 41m | PR 174 (3c406e1, 363796d, 2cb725b) | done (one session for both items) |
+| 2 | 2026-12-22T08:52:04-05:00 | 2026-12-22T08:53:21-05:00 | 1m | `APP: APP-185 the notification takes the action bar's place` | done; amended (Christian, below) |
 
 Started 2026-12-22T07:40:30-05:00 · Resolved 2026-12-22T08:21:28-05:00 · Elapsed 41m · Active 41m (both items together)
 
@@ -71,3 +72,8 @@ Started 2026-12-22T07:40:30-05:00 · Resolved 2026-12-22T08:21:28-05:00 · Elaps
 
 **Left out.** Nothing.
 **Phone test.** APP-184 (the landscape bar by touch); smoke steps 3, 4, 7, 8b, 14 and 15 reworded.
+
+## Change after the Outcome (2026-12-22, Christian)
+"Actually they should be in place of the action bar since notifications only are displayed for enemy actions where no action bar is taken and when the current activated model ends its turn so no action bar is present also." This replaces steps 6 and 7 and the difference "the note always keeps the bar's room free": the note stands in the bar's place at the bottom, and the two never show together. It goes when the actions are yours or a model you pick brings the bar. In small landscape screens it moves aside to stand between the Turn panel and the scoreboard; in portrait a panel up at the bottom still lifts it. Tests: `HudLayoutTest.noteStandsInTheBarsPlace`, `endNoteAndBarAt*`.
+
+Fixed in the same change, from the first screenshots: an effect's name and note in the narrow landscape sheet (the note wrapped letter by letter), "Deploy rest" cut in the portrait row, its ⓘ cut at the bottom, Dash's distance missing on a narrow landscape bar, and "Upper" touching its button's edges.
