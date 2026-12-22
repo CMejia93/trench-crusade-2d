@@ -269,8 +269,8 @@ class HudLayoutTest {
         assertTrue("camera row at the upper right: $camera vs $top", width - camera.right < camera.left && camera.bottom < height / 3)
         // APP-138: in the corner beside the Menu row in both orientations, which ends before it
         assertTrue("camera row beside the Menu row, in the corner: $camera vs $top", camera.top < top.bottom && camera.top <= 8f * rule.density.density && top.right <= camera.left)
-        // APP-80: no roster rail; the force counter is at the right in the lower half in landscape (above the prompt sheet when it shows); APP-150: in
-        // portrait at the top centre, level with the camera bar. While a model is picked and while deploying
+        // APP-80: no roster rail; the scoreboard is at the right in the lower half in landscape (above the prompt sheet when it shows); APP-159: in
+        // portrait at the top centre, under the ☰ row and the camera bar. While a model is picked and while deploying
         val count = b["hud-score"]
         assertTrue("the force counter shows: $b", count != null)
         if (width > height) {
@@ -282,8 +282,9 @@ class HudLayoutTest {
         }
         else {
             assertEquals("counter centred: $count in $width", width / 2, count!!.center.x, rule.density.density)
-            // the folded "!" chip aside, it fits beside the ☰ row
-            assertEquals("counter level with the camera bar: $count vs $camera", camera.center.y, count.center.y, 2f * rule.density.density)
+            // APP-159: under the ☰ row and the camera bar, with the Turn in it
+            assertTrue("scoreboard just under the top row: $count vs $camera, $top", count.top >= maxOf(camera.bottom, top.bottom) && count.top - maxOf(camera.bottom, top.bottom) < 8f * rule.density.density)
+            assertTrue("no Turn panel of its own: $b", "hud-turn" !in b)
         }
         assertEquals("no roster rail", 0, rule.onAllNodesWithTag("hud-rail", useUnmergedTree = true).fetchSemanticsNodes().size)
         // APP-82: no separate Activate button; APP-129: nothing is previewed yet, so no bar either (▶ Activate shows in it once a model is)
@@ -356,24 +357,48 @@ class HudLayoutTest {
     }
 
     /**
-     * APP-150 (docs/plans/2026-12-19-app-150-portrait-counter-and-landscape-odds-bar.md): in portrait the counter is centred at the top, level
-     * with the ☰ row when it fits between that row and the camera bar, else under both, with the bars' column under it; in landscape it has no top place.
+     * APP-159 (docs/plans/2026-12-21-app-159-portrait-scoreboard.md): in portrait the scoreboard is always under the ☰ row and the camera bar (and
+     * its Ground / Upper switch), with the bars' column and the roll strip under it; in landscape it has no top place.
      */
-    @Test fun counterGoesInTheTopRowOrUnderIt() {
-        val w = 360.dp; val cw = 90.dp; val ch = 28.dp
-        val inRow = HudLayout.counterTop(w, false, topRight = 100.dp, topBottom = 34.dp, counterW = cw, counterH = ch)!!
-        assertTrue("in the row: $inRow", inRow.inRow)
-        assertEquals("level with the camera bar", (HudLayout.CAMERA_TOP + HudLayout.CAMERA_HEIGHT / 2).value, (inRow.top + ch / 2).value, 0.01f)
-        assertTrue("clear of both", w / 2 - cw / 2 >= 100.dp && w / 2 + cw / 2 <= w - HudLayout.CAMERA_WIDTH)
-        val under = HudLayout.counterTop(w, false, topRight = 200.dp, topBottom = 34.dp, counterW = cw, counterH = ch)!!
-        assertTrue("under the row: $under", !under.inRow && under.top >= HudLayout.CAMERA_TOP + HudLayout.CAMERA_HEIGHT)
-        val calc = HudLayout.calcPlacement(w, 200.dp, 34.dp, 39.dp, wide = false, counterBottom = under.top + ch)
-        assertTrue("the bars start under the counter: $calc", calc.top >= under.top + ch)
-        assertEquals("landscape keeps the bottom right", null, HudLayout.counterTop(800.dp, true, 200.dp, 34.dp, cw, ch))
-        assertTrue("smaller on a 360 phone only", HudLayout.counterCompact(360.dp, false) && !HudLayout.counterCompact(411.dp, false) && !HudLayout.counterCompact(640.dp, true))
+    @Test fun scoreboardGoesUnderTheTopRow() {
+        val w = 360.dp
+        for (camera in listOf(39.dp, 78.dp)) {
+            val top = HudLayout.counterTop(false, topBottom = 34.dp, cameraBottom = camera)!!
+            assertEquals("just under both", camera.value + 4f, top.value, 0.01f)
+            val bottom = top + HudLayout.COUNTER_HEIGHT
+            val calc = HudLayout.calcPlacement(w, 100.dp, 34.dp, camera, wide = false, counterBottom = bottom)
+            assertTrue("the bars start under the scoreboard: $calc", calc.top > bottom)
+            assertTrue("so does the roll strip", HudLayout.rollTop(w, HudLayout.rollWidth(w, true, false), 100.dp, 34.dp, 240.dp, camera, true, bottom) > bottom)
+        }
+        assertEquals("landscape keeps the bottom right", null, HudLayout.counterTop(true, 34.dp, 39.dp))
+        assertTrue("the resting framing leaves it out", HudLayout.counterTop(false, 34.dp, 39.dp)!! + HudLayout.COUNTER_HEIGHT <= HudLayout.INSET_TOP_PORTRAIT.dp)
         // bad measurements count as unmeasured (APP-149)
-        val nan = androidx.compose.ui.unit.Dp(Float.NaN)
-        assertEquals(HudLayout.counterTop(w, false, null, null, null, null), HudLayout.counterTop(w, false, (-5).dp, (-60).dp, nan, nan))
+        assertEquals(HudLayout.counterTop(false, null, null), HudLayout.counterTop(false, (-60).dp, androidx.compose.ui.unit.Dp(Float.NaN)))
+    }
+
+    /** APP-159: with an attack armed or a model picked in portrait, at both usual widths, the scoreboard with the Turn in it meets no other piece; landscape has no header. */
+    @Test @Config(qualifiers = "w360dp-h800dp-port") fun portraitScoreboardClearsTheBars() = checkScoreboard()
+    @Test @Config(qualifiers = "w411dp-h891dp-port") fun portraitScoreboardClearsTheBarsOnAWidePhone() = checkScoreboard()
+
+    private fun checkScoreboard() {
+        start(false)
+        val s = session!!
+        fun check(what: String) {
+            rule.mainClock.advanceTimeBy((SLIDE_MS + 100).toLong()); rule.waitForIdle()
+            val b = boxes(); val score = b.getValue("hud-score")
+            for (tag in listOf("hud-top", "hud-camera", "hud-calc", "hud-roll", "hud-actionbar", "hud-card", "hud-prompt"))
+                b[tag]?.takeIf { !it.isEmpty }?.let { assertTrue("$what: the scoreboard $score meets $tag $it", !score.overlaps(it)) }
+            assertTrue("$what: as high as the layout counts on: $score", score.height <= (HudLayout.COUNTER_HEIGHT + 2.dp).value * rule.density.density)
+            assertEquals("$what: the Turn is in it", 1, rule.onAllNodesWithTag("score.turn", useUnmergedTree = true).fetchSemanticsNodes().size)
+        }
+        check("picking a model")
+        s.chooseModel((s.prompt as tc.engine.play.Prompt.PickModel).candidates.first())
+        val end = System.currentTimeMillis() + 10_000
+        while (s.prompt !is tc.engine.play.Prompt.PickAction && System.currentTimeMillis() < end) Thread.sleep(20)
+        check("choosing an action")
+        rule.onNodeWithTag("score.mine", useUnmergedTree = true).performClick()
+        rule.waitForIdle()
+        assertTrue("a tap opens the deeds", rule.onAllNodesWithText(tc.engine.i18n.Tr.t("ui.deeds.title", "scenario" to shownName(Scenario.I.name))).fetchSemanticsNodes().isNotEmpty())
     }
 
     /** APP-150: in landscape the column takes the room between the ☰ row and the camera bar, up to CALC_MAX_WIDE, as one row when there is enough; portrait keeps CALC_MAX. */

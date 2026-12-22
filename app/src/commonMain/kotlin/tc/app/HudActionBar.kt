@@ -218,30 +218,6 @@ internal fun HudBar(list: List<BarButton>, layout: BarLayout, modifier: Modifier
     }
 }
 
-/**
- * APP-80 (docs/plans/2026-12-17-app-80-hud-corners-and-panels.md): the two forces, in place of the roster rail, at the bottom right in
- * landscape and at the top centre in portrait (APP-150; [compact] on a narrow phone, so it fits between the ☰ row and the camera bar):
- * your faction's badge, how many of your models are not Out of Action, "vs", the opponent's count and badge. The app has no faction art yet,
- * so a badge is a disc in the faction's colour with its initials, ringed in the side's colour.
- */
-@Composable
-internal fun HudForceCounter(view: ViewState, mineFaction: String?, theirFaction: String?, modifier: Modifier = Modifier, compact: Boolean = false) {
-    val shape = RoundedCornerShape(6.dp)
-    val badge = if (compact) 20.dp else 26.dp
-    val count = if (compact) 13.sp else 15.sp
-    Row(
-        modifier.widthIn(max = HudLayout.COUNTER_WIDTH).clip(shape).background(P.iron.copy(alpha = 0.9f), shape).border(1.dp, P.hair, shape).padding(horizontal = if (compact) 4.dp else 6.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(if (compact) 3.dp else 6.dp), verticalAlignment = Alignment.CenterVertically,
-    ) {
-        val (mine, theirs) = forceCounts(view)
-        FactionBadge(mineFaction, true, badge)
-        Text("$mine", color = P.bone, fontSize = count, fontWeight = FontWeight.Bold, maxLines = 1)
-        Text(Tr.t("ui.hud.vs"), color = P.ash, fontSize = 11.sp, maxLines = 1)
-        Text("$theirs", color = P.bone, fontSize = count, fontWeight = FontWeight.Bold, maxLines = 1)
-        FactionBadge(theirFaction, false, badge)
-    }
-}
-
 /** APP-134: one side's line on the scoreboard. [vp] is null when the scenario shows none; [active] is the side whose model has the current Activation. */
 internal data class ScoreRow(val mine: Boolean, val faction: String?, val left: Int, val vp: Int?, val active: Boolean, val avatarKey: String? = null, val modelId: String? = null, val look: Int = 0)
 
@@ -262,21 +238,23 @@ internal fun turnText(view: ViewState): String =
     if (view.turn == 0) Tr.t("ui.hud.turn.deploy") else Tr.t("ui.hud.turn", "turn" to view.turn, "max" to view.maxTurns)
 
 /**
- * APP-134 (docs/plans/2026-12-18-app-130-dice-colours-and-hud-panels.md): the scoreboard at the bottom right in landscape, one row per side:
+ * APP-134 (docs/plans/2026-12-18-app-130-dice-colours-and-hud-panels.md): the scoreboard, one row per side (at the bottom right in landscape):
  * a stripe in the side's colour, its badge, You or AI, the models left and the VP, and a ▶ on the side that is acting. A tap on it is the
  * entry to the Glorious Deeds table when APP-126 builds that ([onTap]). The avatar (APP-135) sits beside the badge.
+ * APP-159: in portrait, at the top centre, [turn] is a thin header over the two rows, which are a little lower.
  */
 @Composable
-internal fun HudScoreboard(rows: List<ScoreRow>, modifier: Modifier = Modifier, onTap: (() -> Unit)? = null) {
+internal fun HudScoreboard(rows: List<ScoreRow>, modifier: Modifier = Modifier, turn: String? = null, onTap: (() -> Unit)? = null) {
     val shape = RoundedCornerShape(6.dp)
     Column(
-        modifier.widthIn(max = HudLayout.COUNTER_WIDTH).clip(shape).background(P.iron.copy(alpha = 0.9f), shape).border(1.dp, P.hair, shape)
+        modifier.widthIn(max = if (turn == null) HudLayout.COUNTER_WIDTH else HudLayout.COUNTER_WIDTH_PORTRAIT).clip(shape).background(P.iron.copy(alpha = 0.9f), shape).border(1.dp, P.hair, shape)
             .let { m -> if (onTap != null) m.clickable(onClick = onTap) else m }.padding(vertical = 3.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
+        if (turn != null) Text(turn, color = P.bone, fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.align(Alignment.CenterHorizontally).padding(horizontal = 8.dp).testTag("score.turn"))
         for (r in rows) {
             val side = SideColors.side(r.mine)
-            Row(Modifier.height(30.dp).testTag(if (r.mine) "score.mine" else "score.theirs"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+            Row(Modifier.height(if (turn == null) 30.dp else 26.dp).testTag(if (r.mine) "score.mine" else "score.theirs"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                 Box(Modifier.width(4.dp).fillMaxHeight().background(side))
                 FactionBadge(r.faction, r.mine, 22.dp)
                 // APP-135: the side's avatar beside the badge (the picked figure, else the leader's; the badge again when there is no sheet)

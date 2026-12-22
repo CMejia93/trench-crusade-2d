@@ -1952,7 +1952,6 @@
  "ui.hud.turn.deploy": "Despliegue",
  "ui.hud.turnActivation": "Turn {turn} · activación",
  "ui.hud.turnReaction": "Turn {turn} · reacción",
- "ui.hud.vs": "vs",
  "ui.info.actEnds": "FIN DE LA ACTIVACIÓN · TURN {turn}",
  "ui.info.how": "¿Cómo se calcula esto?",
  "ui.info.how.title": "Cómo se calcula",
