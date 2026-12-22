@@ -667,24 +667,26 @@ class HudLayoutTest {
         assertEquals(HudLayout.BAR_BTN_H.value / 2, HudLayout.BAR_BTN_H_WIDE.value, 0.01f)
         assertTrue("portrait keeps its buttons", !HudLayout.barLayout(360.dp, 4, false).slim)
         val pressed = mutableListOf<String>()
-        val list = listOf(BarButton("attacks", "⚔", "Attacks", 3), BarButton("bless", "✦", "+1", desc = "Blessing"), BarButton("end", "✔", "End"))
-        val narrow = BarLayout(HudLayout.BAR_BTN_MIN, 1, 3, counterAbove = true, slim = true)
+        val list = listOf(BarButton("attacks", "⚔", "Attacks", 3), BarButton("dash", "⚡", "🎲 6\""), BarButton("bless", "✦", "+1", desc = "Blessing"), BarButton("end", "✔", "End"))
+        val roomy = BarLayout(HudLayout.BAR_BTN_MAX, 1, 4, counterAbove = false, slim = true)
+        val narrow = BarLayout(HudLayout.BAR_BTN_MIN, 1, 4, counterAbove = true, slim = true)
         rule.setContent { TcTheme { androidx.compose.foundation.layout.Column {
-            HudBar(list, HudLayout.barLayout(640.dp, 3, true), androidx.compose.ui.Modifier.testTag("roomy")) { pressed += it.id }
+            HudBar(list, roomy, androidx.compose.ui.Modifier.testTag("roomy")) { pressed += it.id }
             HudBar(list, narrow, androidx.compose.ui.Modifier.testTag("narrow")) { pressed += it.id }
         } } }
         rule.waitForIdle()
         val dp = rule.density.density
         val touch = rule.onAllNodesWithTag("hud-barbtn", useUnmergedTree = true).fetchSemanticsNodes().map { it.boundsInRoot }
         val drawn = rule.onAllNodesWithTag("hud-barbtn-face", useUnmergedTree = true).fetchSemanticsNodes().map { it.boundsInRoot }
-        assertEquals(6, touch.size); assertEquals(6, drawn.size)
+        assertEquals(8, touch.size); assertEquals(8, drawn.size)
         for (r in touch) assertEquals("touch height", 40f, r.height / dp, 0.6f)
         for (r in drawn) assertEquals("drawn height", 24f, r.height / dp, 0.6f)
         fun texts(t: String) = rule.onAllNodesWithText(t, useUnmergedTree = true).fetchSemanticsNodes().size
-        assertTrue("room for labels: ${HudLayout.barLayout(640.dp, 3, true)}", HudLayout.barLayout(640.dp, 3, true).labels && !narrow.labels)
+        assertTrue("room for labels", HudLayout.barLayout(640.dp, 3, true).labels && roomy.labels && !narrow.labels)
         assertEquals("the label only where it has room", 1, texts("Attacks"))
         assertEquals("the count in both", 2, texts("3"))
         assertEquals("the ✦ button's number is its state: it stays", 2, texts("+1"))
+        assertEquals("so does Dash's distance", listOf(1, 1), listOf(texts("🎲 6\""), texts("🎲6\"")))
         assertEquals("TalkBack still reads the label", 1, rule.onAllNodes(androidx.compose.ui.test.hasContentDescription("Attacks")).fetchSemanticsNodes().size)
         // a touch just inside the touch area, above the drawn button
         rule.onAllNodesWithTag("hud-barbtn", useUnmergedTree = true)[0].performTouchInput { click(androidx.compose.ui.geometry.Offset(width / 2f, 2f)) }
@@ -692,27 +694,23 @@ class HudLayoutTest {
         assertEquals(listOf("attacks"), pressed)
     }
 
-    /** APP-185: whatever shows, the note keeps one width and clears the action bar, the scoreboard, the Turn panel and the panels at the sides. */
-    @Test fun noteClearsEverything() {
-        fun box(l: androidx.compose.ui.unit.Dp, t: androidx.compose.ui.unit.Dp, r: androidx.compose.ui.unit.Dp, b: androidx.compose.ui.unit.Dp) = Rect(l.value, t.value, r.value, b.value)
+    /** APP-185: the note stands in the action bar's place at the bottom, one width, clear of the scoreboard, the Turn panel and the panels at the sides. */
+    @Test fun noteStandsInTheBarsPlace() {
         for ((wi, hi) in sizes) {
             val w = wi.dp; val h = hi.dp; val wide = wi > hi
             val lefts = if (wide) listOf(0.dp, HudLayout.promptSideWidth(w) + 6.dp, HudLayout.DEPLOY_COL_W + 6.dp) else listOf(0.dp)
             val rights = if (wide) listOf(0.dp, HudLayout.sheetWidth(w) + HudLayout.SHEET_GAP) else listOf(0.dp)
-            for (left in lefts) for (right in rights) for (n in 0..8) {
-                val what = "$wi x $hi left $left right $right buttons $n"
-                val bar = if (n == 0) null else HudLayout.barLayout(w, n, wide)
-                val lift = HudLayout.counterBottom((if (wide) HudLayout.INSET_BOTTOM.dp else HudLayout.INSET_BOTTOM_PORTRAIT.dp).takeIf { bar?.counterAbove == true })
-                val at = HudLayout.notePlace(w, wide, left, right, emptyList(), lift)
+            for (left in lefts) for (right in rights) {
+                val what = "$wi x $hi left $left right $right"
+                val at = HudLayout.notePlace(w, wide, left, right, emptyList())
                 assertEquals("$what: one width", minOf(340.dp, w - 24.dp).value, at.width.value, 0.01f)
-                val note = box(at.start, h - at.room, at.end, h - at.bottom)
+                val note = Rect(at.start.value, (h - at.room).value, at.end.value, (h - at.bottom).value)
                 assertTrue("$what: on the screen, right of the left panel: $note", at.start >= left && at.end <= w && note.top > 80f)
-                bar?.let { b -> val e = if (wide) 3.dp else 6.dp
-                    val r = box((w - b.width) / 2, h - e - b.height, (w + b.width) / 2, h - e)
-                    assertTrue("$what: note $note, bar $r", !note.overlaps(r)) }
+                if (left == 0.dp && right == 0.dp) assertEquals("$what: at the bottom, where the bar goes", 6f, at.bottom.value, 0.01f)
                 if (wide) {
-                    val score = box(w - 6.dp - HudLayout.COUNTER_WIDTH, h - lift - 68.dp, w - 6.dp, h - lift)
-                    val turn = box(left + 6.dp, h - lift - 30.dp, left + HudLayout.TURN_WIDTH, h - lift)
+                    val lift = HudLayout.counterBottom(null)
+                    val score = Rect((w - 6.dp - HudLayout.COUNTER_WIDTH).value, (h - lift - 68.dp).value, (w - 6.dp).value, (h - lift).value)
+                    val turn = Rect((left + 6.dp).value, (h - lift - 30.dp).value, (left + HudLayout.TURN_WIDTH).value, (h - lift).value)
                     assertTrue("$what: note $note, scoreboard $score, Turn $turn", !note.overlaps(score) && !note.overlaps(turn))
                     if (right > 0.dp && at.end > w - right) {
                         val sb = HudLayout.sheetBounds(w, h, listOf(h - at.room))
@@ -721,13 +719,13 @@ class HudLayoutTest {
                 }
             }
             if (!wide) {
-                val at = HudLayout.notePlace(w, false, 0.dp, 0.dp, listOf(null, HudLayout.promptHeight(h) + 6.dp), 6.dp)
+                val at = HudLayout.notePlace(w, false, 0.dp, 0.dp, listOf(null, HudLayout.promptHeight(h) + 6.dp))
                 assertTrue("$wi x $hi: above the prompt sheet: $at", at.bottom >= HudLayout.promptHeight(h) + 6.dp)
             }
         }
     }
 
-    /** APP-185: when the opponent's Activation has ended and the choice is yours, the note and the bar show together, clear of each other (the note used to hold the bar's place). */
+    /** APP-185: the end of an Activation is told in the action bar's place while the opponent plays, and goes when the actions are yours: the bar comes back and never waits for it. */
     @Test @Config(qualifiers = "w360dp-h640dp-port") fun endNoteAndBarAt360x640() = checkEndNote()
     @Test @Config(qualifiers = "w411dp-h891dp-port") fun endNoteAndBarAt411x891() = checkEndNote()
     @Test @Config(qualifiers = "w640dp-h360dp-land") fun endNoteAndBarAt640x360() = checkEndNote()
@@ -748,22 +746,27 @@ class HudLayoutTest {
 
     private fun checkEndNote() {
         val s = startActing()
+        val bar = boxes().getValue("hud-actionbar")
+        val yours = s.prompt
         val end = tc.engine.sim.ActivationEnd(s.view.models.first { !it.mine }.id, 1, 1, tc.engine.sim.EndReason.NO_ACTIONS_LEFT)
-        s.endListener!!.invoke(tc.engine.play.EndNote(1, end, "Yuzbasi", false, end.message("Yuzbasi", false), 0), s.prompt, s.view)
-        // the note reaches the screen through the main thread's queue; its snapshot times the last dice again (Robolectric's system clock stands still), and the bar waits for them
-        rule.waitUntil(30_000) { boxes().let { "hud-note" in it && "hud-actionbar" in it } }
+        val note = tc.engine.play.EndNote(1, end, "Yuzbasi", false, end.message("Yuzbasi", false), 0)
+        s.endListener!!.invoke(note, tc.engine.play.Prompt.Watching, s.view)
+        // the note reaches the screen through the main thread's queue
+        rule.waitUntil(30_000) { boxes().let { "hud-note" in it && "hud-actionbar" !in it } }
         rule.waitForIdle()
         val b = boxes()
-        assertTrue("the note and the bar both show: ${b.keys}", "hud-note" in b && "hud-actionbar" in b)
         assertEquals("an icon and a message", 1, rule.onAllNodesWithTag("note.icon", useUnmergedTree = true).fetchSemanticsNodes().size)
         rule.onNodeWithText("Turn 1 · Yuzbasi", substring = true, useUnmergedTree = true).assertExists()
         assertEquals("as high as the layout counts on", HudLayout.NOTE_H.value, b.getValue("hud-note").height / rule.density.density, 1f)
+        assertTrue("in the bar's place: ${b["hud-note"]}, the bar was $bar", b.getValue("hud-note").overlaps(bar))
         noOverlaps(b - "hud-roll")
         rule.onNodeWithTag("hud-note").performClick()
-        rule.waitForIdle()
-        rule.mainClock.advanceTimeBy((SLIDE_MS + 100).toLong())
-        rule.waitForIdle()
-        assertTrue("a tap closes it: ${boxes()}", "hud-note" !in boxes() && "hud-actionbar" in boxes())
+        rule.waitUntil(30_000) { "hud-note" !in boxes() }
+        s.endListener!!.invoke(note, tc.engine.play.Prompt.Watching, s.view)
+        rule.waitUntil(30_000) { "hud-note" in boxes() }
+        // the choice is yours again (its snapshot times the last dice again: Robolectric's system clock stands still, and the bar waits for them)
+        s.endListener!!.invoke(note, yours, s.view)
+        rule.waitUntil(30_000) { boxes().let { "hud-note" !in it && "hud-actionbar" in it } }
     }
 
     /** APP-184: in portrait the model sheet takes the bar's place at the bottom and gives it back; in landscape it stands at the right beside it. */
@@ -796,6 +799,8 @@ class HudLayoutTest {
     @Test @Config(qualifiers = "w360dp-h640dp-port") fun modelSheetTakesTheDeploymentRowsPlaceInPortrait() {
         start(deploying = true)
         assertTrue("the row runs along the bottom: ${boxes()}", boxes().getValue("hud-deploy").let { it.width > it.height })
+        val info = rule.onAllNodesWithTag("hud-deploy-info", useUnmergedTree = true).fetchSemanticsNodes()[0]
+        assertEquals("ⓘ is not cut at the row's bottom", info.size.height.toFloat(), info.boundsInRoot.height, 1f)
         rule.onAllNodesWithTag("hud-deploy-info", useUnmergedTree = true)[0].performClick()
         rule.waitForIdle()
         assertTrue("the sheet alone: ${boxes()}", "hud-sheet" in boxes() && "hud-deploy" !in boxes())

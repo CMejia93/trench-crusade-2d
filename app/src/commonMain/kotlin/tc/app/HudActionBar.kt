@@ -235,7 +235,9 @@ private fun SlimBarButton(b: BarButton, layout: BarLayout, onPress: () -> Unit) 
     val color = barColor(b)
     val ink = if (!b.enabled) P.muted else if (b.selected) color else P.bone
     val s = RoundedCornerShape(4.dp)
-    val label = b.label.takeIf { it.isNotEmpty() && (layout.labels || b.icon.isEmpty() || it.length <= 3) }
+    // Dash's 🎲 and distance are state, not a name, so they stay on a narrow button too
+    val label = if (b.id == "dash" && !layout.labels) b.label.replace(" ", "")
+        else b.label.takeIf { it.isNotEmpty() && (layout.labels || b.icon.isEmpty() || it.length <= 3) }
     val read = b.desc ?: b.label.takeIf { label == null && it.isNotEmpty() }
     Box(
         Modifier.testTag("hud-barbtn").let { m -> if (read != null) m.semantics { contentDescription = read } else m }.size(layout.buttonW, HudLayout.BAR_TOUCH_H).clickable(enabled = b.enabled, onClick = onPress),

@@ -3,7 +3,7 @@
 Written against 3503bb7 (main, 2026-12-22, the planner). No code changed.
 
 **Lane, model, size:** [CODE] [Opus]. 1-1.5 h Active.
-**Gate:** Christian picks the reading (decision card, 2026-12-22). This plan is the recommended one. If he picks another, the planner rewrites it in place.
+**Decided (Christian, decision card, 2026-12-22):** a roll happens at the point in the move that needs it; Dash still rolls first; attacks and spells roll after the player confirms, as today. No gate.
 
 ## Christian's ask (2026-12-22)
 "Success rolls are always calculated before an action has taken place, make them only resolve when taking the action/effect."

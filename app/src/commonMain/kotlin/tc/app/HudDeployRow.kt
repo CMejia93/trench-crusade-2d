@@ -41,6 +41,7 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -106,7 +107,7 @@ internal fun HudDeployRow(
                     }
                 }
             }
-            TacticalButton(rest, onRest, Modifier.fillMaxWidth().testTag("hud-deploy-rest"), filled = false)
+            RestButton(rest, onRest, Modifier.fillMaxWidth())
         } else Row(Modifier.fillMaxWidth().weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             LazyRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(prompt.remaining, key = { it.id }) { m ->
@@ -116,8 +117,17 @@ internal fun HudDeployRow(
                 }
                 if (prompt.batteries > 0) item(key = "gun") { GunToken(prompt.batteries, picked == null, dragging == GUN_TOKEN, onPickGun, gunDrag, offRow) }
             }
-            TacticalButton(rest, onRest, Modifier.width(HudLayout.DEPLOY_REST_W).testTag("hud-deploy-rest"), filled = false)
+            RestButton(rest, onRest, Modifier.width(HudLayout.DEPLOY_REST_W))
         }
+    }
+}
+
+/** "Deploy rest": its words in full, on two lines where one is too short (Spanish, the portrait row). */
+@Composable
+private fun RestButton(text: String, onTap: () -> Unit, modifier: Modifier) {
+    val shape = RoundedCornerShape(4.dp)
+    Box(modifier.testTag("hud-deploy-rest").height(48.dp).clip(shape).border(1.dp, P.brass, shape).clickable(onClick = onTap).padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
+        FitText(text.uppercase(), maxSp = 13.sp, minSp = 9.sp, maxLines = 2, color = P.brass, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
     }
 }
 
@@ -145,8 +155,8 @@ private fun DeployToken(
                 TokenBadge(mv.glyph.toString(), mv.mine, 26.dp)
                 UnitFigure(mv.modelId, HudLayout.DEPLOY_FIGURE, look = mv.look)
             }
-            Text(mv.name, color = P.bone, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 3.dp))
-            Text("${mv.baseMm} mm", color = P.ash, fontSize = 9.sp, maxLines = 1)
+            Text(mv.name, color = P.bone, fontSize = 10.sp, lineHeight = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 3.dp))
+            Text("${mv.baseMm} mm", color = P.ash, fontSize = 9.sp, lineHeight = 11.sp, maxLines = 1)
         }
         Box(Modifier.fillMaxWidth().height(20.dp).clip(shape).background(P.iron, shape).border(1.dp, P.hair, shape).clickable(onClick = onInfo).testTag("hud-deploy-info"),
             contentAlignment = Alignment.Center) { Text("ⓘ", color = P.brass, fontSize = 12.sp, fontWeight = FontWeight.Bold) }

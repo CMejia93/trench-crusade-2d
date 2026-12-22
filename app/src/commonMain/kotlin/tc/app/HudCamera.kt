@@ -132,27 +132,33 @@ internal object HudLayout {
     val NOTE_MAX: Dp = 340.dp
     val NOTE_EDGES: Dp = 24.dp
     val NOTE_H: Dp = 48.dp
+    val NOTE_BOTTOM: Dp = 6.dp
     /** APP-185: about how wide the Turn panel is at the bottom left in landscape, with its margin. */
     val TURN_WIDTH: Dp = 96.dp
 
     /**
-     * APP-185: where the one notification goes: centred in the room between the side panels ([left], [right]: what they take of the width),
-     * always one width, and just above what runs along the bottom ([rooms]: the heights those pieces take, from the screen's bottom; the action
-     * bar's room counts always, so the note stays put when the bar comes in). In landscape it also goes above the scoreboard and the Turn panel
-     * ([counterLift] up from the bottom) when it would reach them. When both sides leave too little room it runs under the right one, which
-     * then ends above it ([NotePlace.end]).
+     * APP-185: where the one notification goes: in the action bar's place at the bottom centre, which is free whenever it shows (Christian,
+     * 2026-12-22), always one width. In landscape it moves aside to stand between the Turn panel and the scoreboard, and clear of the side
+     * panels ([left], [right]: what they take of the width). When they leave too little room it goes above the Turn panel or the scoreboard it
+     * would reach, under the right panel, which then ends above it ([NotePlace.end]). In portrait it stands above a panel that is up at the
+     * bottom ([rooms]: the heights those take, from the screen's bottom).
      */
-    fun notePlace(screenW: Dp, wide: Boolean, left: Dp, right: Dp, rooms: List<Dp?>, counterLift: Dp): NotePlace {
+    fun notePlace(screenW: Dp, wide: Boolean, left: Dp, right: Dp, rooms: List<Dp?>): NotePlace {
+        val room = rooms.mapNotNull { measured(it) }.maxOrNull() ?: 0.dp
+        val centred = minOf(NOTE_MAX, screenW - NOTE_EDGES)
+        val rest = if (room > 0.dp) room + 4.dp else NOTE_BOTTOM
+        if (!wide) return NotePlace((screenW - centred) / 2, centred, rest)
+        val from = left + TURN_WIDTH
+        val to = screenW - maxOf(right, COUNTER_WIDTH + 12.dp)
+        if (to - from >= centred) return NotePlace(((screenW - centred) / 2).coerceIn(from, to - centred), centred, rest)
         val between = screenW - left - right
         val band = if (between >= NOTE_MAX + NOTE_EDGES) between else screenW - left
         val width = minOf(NOTE_MAX, band - NOTE_EDGES)
         val start = left + (band - width) / 2
-        var room = maxOf((if (wide) INSET_BOTTOM else INSET_BOTTOM_PORTRAIT).dp, rooms.mapNotNull { measured(it) }.maxOrNull() ?: 0.dp)
-        if (wide) {
-            if (start < left + TURN_WIDTH) room = maxOf(room, counterLift + TURN_ROOM - 6.dp)
-            if (start + width > screenW - COUNTER_WIDTH - 12.dp) room = maxOf(room, counterLift + COUNTER_BOTTOM_ROOM - 6.dp)
-        }
-        return NotePlace(start, width, room + 4.dp)
+        var bottom = rest
+        if (start < from) bottom = maxOf(bottom, counterBottom(null) + TURN_ROOM - 2.dp)
+        if (start + width > screenW - COUNTER_WIDTH - 12.dp) bottom = maxOf(bottom, counterBottom(null) + COUNTER_BOTTOM_ROOM - 2.dp)
+        return NotePlace(start, width, bottom)
     }
     /** The most of the screen's height one of [momentInsets]' bands takes. */
     private const val MOMENT_MAX = 0.55
