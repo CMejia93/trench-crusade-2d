@@ -41,6 +41,11 @@ class LibraryStoreTest {
         assertNull(LibraryStore.match(c, "house-rules.pdf"))
     }
 
+    /** APP-66: the engine's page references name books by the catalog's ids. */
+    @Test fun thePageReferencesUseTheCatalogsBooks() {
+        assertEquals(LibraryStore.catalog(ctx).map { it.id }.toSet(), tc.engine.data.BookRefs.SHORT.keys)
+    }
+
     @Test fun anImportedBookIsKeptAndAnUnknownFileIsAnExtra() {
         assertTrue(LibraryStore.books(ctx).all { it.file == null })
         assertEquals("Mercenaries", add("Mercenaries-Compendium.pdf", "one"))

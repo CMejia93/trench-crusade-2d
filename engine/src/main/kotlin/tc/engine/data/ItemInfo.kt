@@ -10,13 +10,13 @@ import tc.engine.platform.resourceText
 /** One parser for the info files (creating a Json per use is slow). */
 internal val InfoJson = Json { ignoreUnknownKeys = true }
 
-/** A rule as printed; [group] is the class heading of a power bought from its own list (Goetic Powers, Grail Strains, ...), null for the rest. */
-@Serializable data class InfoRule(val name: String, val text: String, val group: String? = null)
+/** A rule as printed; [group] is the class heading of a power bought from its own list (Goetic Powers, Grail Strains, ...), null for the rest; [src] its page in the books (APP-66). */
+@Serializable data class InfoRule(val name: String, val text: String, val group: String? = null, val src: BookRef? = null)
 @Serializable data class ItemText(val keywords: List<String> = emptyList(), val lore: String = "", val rules: List<InfoRule> = emptyList())
 @Serializable private data class InfoFile(val rulesVersion: String, val items: Map<String, ItemText>)
 
-/** A row of the info panel; [lore] marks the flavour text, printed in italics. */
-data class InfoLine(val label: String, val value: String, val lore: Boolean = false)
+/** A row of the info panel; [lore] marks the flavour text, printed in italics; [src] (the Source row, APP-66) the page its button opens. */
+data class InfoLine(val label: String, val value: String, val lore: Boolean = false, val src: BookRef? = null)
 
 /** The info panel for a weapon, armour, shield or equipment item: stats from the data, rules text and lore from the books. */
 object ItemInfo {
@@ -40,6 +40,11 @@ object ItemInfo {
     private val STIPULATIONS = mapOf("BAYONET LUG" to "Bayonet Lug", "SHIELD COMBO" to "Shield Combo", "HEADGEAR" to "Headgear", "CONSUMABLE" to "Consumable", "HELD" to "Held", "INNATE" to "Innate", "CUMBERSOME" to "Cumbersome", "HEAVY" to "Heavy")
     private fun pretty(t: String) = t.lowercase().split(' ').joinToString(" ") { it.replaceFirstChar { c -> c.uppercase() } }
 
+    private val KIT = setOf("EQUIPMENT", "ARMOUR", "SHIELD", "AMMUNITION", "GRENADE")
+    /** The text of a rule that is not an item: its own, its Keyword's, or the ability printed on a model's entry. */
+    private fun ruleOf(id: String, name: String): InfoRule? =
+        (RuleInfo.text(id) ?: RuleInfo.text("$id-keyword"))?.let { InfoRule(RuleInfo.name(id) ?: name, it) } ?: ModelInfo.find(name)
+
     /** Label/value rows of the panel, in display order. Rows with nothing to say are left out. */
     fun rows(data: GameData, id: String): List<InfoLine> {
         val w = data.weapons[id]; val r = data.rules[id]
@@ -47,7 +52,10 @@ object ItemInfo {
         val info = texts[id]
         val out = ArrayList<Pair<String, String>>()
         val gl = w?.glory ?: r!!.glory
-        out += Tr.t("info.cost") to (if (gl > 0) "$gl \u263c" else Tr.t("info.ducats", "n" to (w?.cost ?: r!!.cost))) + (w?.costBy?.keys.orEmpty() + w?.gloryBy?.keys.orEmpty() + r?.costBy?.keys.orEmpty() + r?.gloryBy?.keys.orEmpty())
+        // APP-66: a roll's explanation opens the card of an ability too: one that is not bought from a list has no price, and its text is the rule's own
+        val ability = w == null && tags.none { it in KIT } && tc.engine.roster.PowerClass.of(tags) == null
+        val rules = info?.rules.orEmpty().ifEmpty { if (w != null) emptyList() else listOfNotNull(ruleOf(id, r!!.name)) }
+        if (!ability || r!!.cost > 0 || gl > 0) out += Tr.t("info.cost") to (if (gl > 0) "$gl \u263c" else Tr.t("info.ducats", "n" to (w?.cost ?: r!!.cost))) + (w?.costBy?.keys.orEmpty() + w?.gloryBy?.keys.orEmpty() + r?.costBy?.keys.orEmpty() + r?.gloryBy?.keys.orEmpty())
             .distinct().joinToString("") { f -> val g = data.itemGlory(f, id); ", $f: " + if (g > 0) "$g \u263c" else Tr.t("info.ducats", "n" to data.itemCost(f, id)) }
         if (w != null) {
             val grenade = "GRENADE" in w.tags
@@ -59,11 +67,11 @@ object ItemInfo {
             out += Tr.t("info.category") to if (grenade) Tr.t("info.grenade") else if (w.kind == WeaponKind.RANGED) Tr.t("info.ranged") else Tr.t("info.melee")
         } else out += Tr.t("info.category") to when {
             tc.engine.roster.PowerClass.of(tags) != null -> tc.engine.roster.PowerClass.of(tags)!!.heading
-            "ARMOUR" in tags -> Tr.t("info.armour"); "SHIELD" in tags -> Tr.t("info.shield"); "AMMUNITION" in tags -> Tr.t("info.ammunition"); else -> Tr.t("info.equipment")
+            "ARMOUR" in tags -> Tr.t("info.armour"); "SHIELD" in tags -> Tr.t("info.shield"); "AMMUNITION" in tags -> Tr.t("info.ammunition"); ability -> Tr.t("info.ability"); else -> Tr.t("info.equipment")
         }
         val kw = LinkedHashSet<String>(info?.keywords.orEmpty())
         STIPULATIONS.forEach { (t, label) -> if (t in tags && kw.none { it.equals(label, true) }) kw += label }
-        if (info == null) tags.filter { it == it.uppercase() && ':' !in it && it !in STIPULATIONS && it !in setOf("EQUIPMENT", "ARMOUR", "SHIELD", "AMMUNITION", "POWER", "UNMODELED") }.forEach { kw += pretty(it) }
+        if (info == null && !ability) tags.filter { it == it.uppercase() && ':' !in it && it !in STIPULATIONS && it !in setOf("EQUIPMENT", "ARMOUR", "SHIELD", "AMMUNITION", "POWER", "UNMODELED") }.forEach { kw += pretty(it) }
         if (kw.isNotEmpty()) out += Tr.t("info.keywords") to kw.joinToString(", ")
         val faction = null as String?
         val limit = w?.limit?.let { Tr.t("info.court", "it" to it) }
@@ -77,10 +85,11 @@ object ItemInfo {
             t.substringAfter(':').split('+').joinToString(" " + Tr.t("info.or") + " ") { x -> data.models[x]?.name ?: pretty(x.replace('-', ' ')) }
         }
         if (req.isNotEmpty()) out += Tr.t("info.only_for") to req
-        if (info != null && info.rules.isNotEmpty()) out += Tr.t("info.rules") to info.rules.joinToString("\n") { "${Names.heading(it.name)}: ${it.text}" }
+        if (rules.isNotEmpty()) out += Tr.t("info.rules") to rules.joinToString("\n") { "${Names.heading(it.name)}: ${it.text}" }
         if ("UNMODELED" in tags) out += Tr.t("info.simulator") to Tr.t("info.this_item_s_effect_is")
         val lines = out.map { (label, value) -> InfoLine(label, value) }
-        return if (info != null && info.lore.isNotBlank()) lines + InfoLine(Tr.t("info.lore"), info.lore, lore = true) else lines
+        val source = listOfNotNull(BookRefs.item(id)?.let { InfoLine(Tr.t("info.source"), it.toString(), src = it) })
+        return if (info != null && info.lore.isNotBlank()) lines + source + InfoLine(Tr.t("info.lore"), info.lore, lore = true) else lines + source
     }
 }
 
@@ -114,7 +123,7 @@ object ModelInfo {
     private val texts: Map<String, List<InfoRule>> get() = if (tc.engine.i18n.Tr.lang == tc.engine.i18n.Lang.ES) spanish else english
     fun abilities(id: String): List<InfoRule> = texts[id.substringBefore('+')].orEmpty()
     /** APP-43: the first printed ability of any model with this name (case and punctuation ignored), for rules a status effect names. */
-    fun find(name: String): InfoRule? = norm(name).let { n -> texts.values.firstNotNullOfOrNull { l -> l.firstOrNull { norm(it.name) == n } } }
+    fun find(name: String): InfoRule? = norm(name).let { n -> texts.entries.firstNotNullOfOrNull { (id, l) -> l.firstOrNull { norm(it.name) == n }?.let { it.copy(src = BookRefs.ability(id, it.name)) } } }
 
     private fun norm(s: String) = s.substringBefore('(').lowercase().replace('\u2019', '\'').replace(Regex("[^a-z0-9]+"), " ").trim()
 
@@ -126,7 +135,7 @@ object ModelInfo {
     fun profile(data: GameData, def: ModelDef): List<InfoRule> {
         // a variant rule that swaps one printed ability for another (Éire Clerics, Loose Formation, Light Melee)
         val dropped = def.abilities.flatMap { REPLACES[it].orEmpty() }
-        val out = ArrayList<InfoRule>(abilities(def.id).filter { a -> dropped.none { norm(a.name).startsWith(it) } })
+        val out = ArrayList<InfoRule>(abilities(def.id).filter { a -> dropped.none { norm(a.name).startsWith(it) } }.map { it.copy(src = BookRefs.ability(def.id, it.name)) })
         val have = out.map { norm(it.name) }.toMutableList()
         fun covered(n: String) = have.any { it == n || it.startsWith("$n ") || n.startsWith("$it ") }
         for (id in def.abilities) {
@@ -137,7 +146,7 @@ object ModelInfo {
             val n = norm(RuleInfo.name(id) ?: r.name)
             if (covered(n)) continue
             have += n
-            out += InfoRule(RuleInfo.name(id) ?: r.name, text.orEmpty(), tc.engine.roster.PowerClass.of(r.tags)?.heading)
+            out += InfoRule(RuleInfo.name(id) ?: r.name, text.orEmpty(), tc.engine.roster.PowerClass.of(r.tags)?.heading, BookRefs.item(id))
         }
         return out
     }

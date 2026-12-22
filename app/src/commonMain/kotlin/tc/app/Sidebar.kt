@@ -1213,6 +1213,7 @@ internal fun UnitSheet(m: ModelView, modifier: Modifier = Modifier, act: tc.engi
         var info by remember(m.id) { mutableStateOf<String?>(null) }
         info?.let { ItemInfoDialog(Holder.data, it) { info = null } }
         if (m.keywords.isNotEmpty()) Text(m.keywords.joinToString(" · "), color = P.muted, fontSize = 10.sp)
+        tc.engine.data.BookRefs.model(m.modelId)?.let { SourceLink(it, size = 11.sp) }   // APP-66: the model's entry in its book
         val ranges = m.weaponInfo.toMap()
         if (m.weaponRefs.isNotEmpty()) {
             SheetHeading(Tr.t("ui.sheet.weapons"))
@@ -1230,8 +1231,8 @@ internal fun UnitSheet(m: ModelView, modifier: Modifier = Modifier, act: tc.engi
             // powers bought from a list of their own (Goetic Powers, Grail Strains, ...) under that list name, as the books print them
             val (own, rest) = m.abilityInfo.partition { it.group == null }
             if (own.isNotEmpty()) SheetHeading(Tr.t("ui.sheet.abilities"))
-            own.forEach { a -> AbilityRow(m.id, a.name, a.text) }
-            rest.groupBy { it.group!! }.forEach { (g, rs) -> SheetHeading(g.uppercase()); rs.forEach { a -> AbilityRow(m.id, a.name, a.text) } }
+            own.forEach { a -> AbilityRow(m.id, a.name, a.text, a.src) }
+            rest.groupBy { it.group!! }.forEach { (g, rs) -> SheetHeading(g.uppercase()); rs.forEach { a -> AbilityRow(m.id, a.name, a.text, a.src) } }
         } else if (m.abilities.isNotEmpty()) {
             SheetHeading(Tr.t("ui.sheet.abilities"))
             Text("✦ " + m.abilities.joinToString(", "), color = P.ash, fontSize = 11.sp)
@@ -1265,7 +1266,7 @@ private fun EffectRow(modelId: Int, e: tc.engine.play.StatusEffect) {
                 Text(listOf(e.until.words, e.source).filter { it.isNotEmpty() }.joinToString(" · "), color = P.ash, fontSize = 10.sp, modifier = Modifier.weight(1f))
                 if (e.text.isNotEmpty()) Text(if (open) "▴" else "▾", color = P.ash, fontSize = 11.sp)
             }
-            if (open) RuleText(e.ruleName, shownName(e.ruleName) + ": " + e.text)
+            if (open) { RuleText(e.ruleName, shownName(e.ruleName) + ": " + e.text); e.src?.let { SourceLink(it, size = 11.sp) } }
         }
     }
     if (e.text.isNotEmpty() && !open) HoverCard({ RuleText(e.ruleName, shownName(e.ruleName) + ": " + e.text) }, Modifier.fillMaxWidth()) { row() } else row()
@@ -1273,7 +1274,7 @@ private fun EffectRow(modelId: Int, e: tc.engine.play.StatusEffect) {
 
 /** An ability: the name, and its rules text once tapped. */
 @Composable
-private fun AbilityRow(modelId: Int, name: String, text: String) {
+private fun AbilityRow(modelId: Int, name: String, text: String, src: tc.engine.data.BookRef?) {
     var open by remember(modelId, name) { mutableStateOf(false) }
     val row: @Composable () -> Unit = {
         Column(Modifier.fillMaxWidth().clickable(enabled = text.isNotEmpty()) { open = !open }, verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -1281,7 +1282,7 @@ private fun AbilityRow(modelId: Int, name: String, text: String) {
                 Text("✦ ${Names.heading(name)}", color = P.bone, fontSize = 11.sp, modifier = Modifier.weight(1f))
                 if (text.isNotEmpty()) Text(if (open) "▴" else "▾", color = P.ash, fontSize = 11.sp)
             }
-            if (open) RuleText(name, text)
+            if (open) { RuleText(name, text); src?.let { SourceLink(it, size = 11.sp) } }
         }
     }
     if (text.isNotEmpty() && !open) HoverCard({ RuleText(name, text) }, Modifier.fillMaxWidth()) { row() } else row()

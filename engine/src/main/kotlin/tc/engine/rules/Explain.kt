@@ -19,8 +19,8 @@ enum class Kind { DICE, MOD, INFO }
 /** A line the code looks for later, whatever its label says (APP-64: labels are translated). */
 enum class LineMark { COVER_IGNORED, IGNORE_ARMOUR, ARMOUR_PIERCING, ARMOUR_CAP }
 
-/** One line of a breakdown: what it is, where it comes from, how much it changes the roll. */
-@Serializable data class ExplainLine(val label: String, val source: String = "", val amount: Int? = null, val kind: Kind = Kind.INFO, val mark: LineMark? = null)
+/** One line of a breakdown: what it is, where it comes from, how much it changes the roll. [ref] (APP-66): the weapon, item or rule id it comes from, whose card a tap opens ([ExplainRefs]). */
+@Serializable data class ExplainLine(val label: String, val source: String = "", val amount: Int? = null, val kind: Kind = Kind.INFO, val mark: LineMark? = null, val ref: String? = null)
 
 data class CalcLine(val phase: Phase, val line: ExplainLine)
 
