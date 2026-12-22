@@ -66,6 +66,7 @@ import tc.engine.play.EffectPops
 import tc.engine.play.TableSprites
 import tc.engine.play.V3
 import tc.engine.play.ViewState
+import tc.engine.play.ViewInsets
 import tc.engine.play.ModelView
 import tc.engine.sim.Board
 import tc.engine.sim.Geometry
@@ -476,7 +477,7 @@ private fun DrawScope.drawHdOverlay(
     /** APP-182: who is seen and whose status is hidden while a target is chosen. */
     targets: TargetMarks? = null,
     /** APP-189: the bands the HUD covers; the labels of the reach rings stay clear of them. */
-    insets: tc.engine.play.ViewInsets = tc.engine.play.ViewInsets.NONE,
+    insets: ViewInsets = ViewInsets.NONE,
 ) {
     val w = size.width.toDouble(); val h = size.height.toDouble()
     val hidden = targets?.hide.orEmpty()
