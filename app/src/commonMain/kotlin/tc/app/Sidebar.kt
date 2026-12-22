@@ -345,6 +345,8 @@ internal fun Sidebar(
     onAttack: (Action) -> Unit = { s.act(it) },
     /** SIM-25: a gun battery is the one to deploy next; [pickGun] picks it. */
     gunPicked: Boolean = false, pickGun: () -> Unit = {},
+    /** APP-188: a placement waits for its ✔ on the map: "Deploy the rest" is not offered meanwhile. */
+    placing: Boolean = false,
 ) {
     var confirmQuit by remember { mutableStateOf(false) }
     var showGuide by remember { mutableStateOf(false) }
@@ -392,7 +394,7 @@ internal fun Sidebar(
         }
 
         // ---- pinned footer
-        Footer(s, prompt, view, dashOn, armed, setArmed, tapNote, onExit, ::stale, previewId, onRestart)
+        Footer(s, prompt, view, dashOn, armed, setArmed, tapNote, onExit, ::stale, previewId, onRestart, placing)
     }
     if (showGuide) GuideDialog { showGuide = false }
     if (confirmQuit) AlertDialog(
@@ -1010,7 +1012,7 @@ private fun ModePills(move: Int, dashLeft: Int, dashed: Boolean, p: Prompt.PickA
 @Composable
 internal fun Footer(
     s: tc.engine.play.GameDriver, prompt: Prompt, view: ViewState, dashOn: Boolean,
-    armed: Action?, setArmed: (Action?) -> Unit, tapNote: String, onExit: () -> Unit, stale: () -> Boolean, previewId: Int? = null, onRestart: () -> Unit = {},
+    armed: Action?, setArmed: (Action?) -> Unit, tapNote: String, onExit: () -> Unit, stale: () -> Boolean, previewId: Int? = null, onRestart: () -> Unit = {}, placing: Boolean = false,
 ) {
     Column(Modifier.fillMaxWidth().background(P.iron)) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(P.hair))
@@ -1075,7 +1077,7 @@ internal fun Footer(
         val m = Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, bottom = 10.dp)
         when (prompt) {
             is Prompt.PickAction -> {} // the action list carries its own confirm buttons
-            is Prompt.Deploy -> TacticalButton(if (prompt.redeploy) Tr.t("ui.game.keepRest") else Tr.t("ui.game.deployRest"), { if (!stale()) s.deployRest() }, m, filled = false)
+            is Prompt.Deploy -> TacticalButton(if (prompt.redeploy) Tr.t("ui.game.keepRest") else Tr.t("ui.game.deployRest"), { if (!stale()) s.deployRest() }, m, filled = false, enabled = !placing)
             is Prompt.SpendOnInjury -> TacticalButton(Tr.t("ui.game.injury.do"), {
                 if (!stale()) s.spendOnInjury(tc.engine.sim.InjurySpend(InjuryDraft.extra, InjuryDraft.bloodbath))
                 InjuryDraft.extra = 0; InjuryDraft.bloodbath = false
@@ -1163,6 +1165,26 @@ private fun ActionHistory(id: Int, view: ViewState) {
 
 private fun dice(n: Int?): String = if (n == null) "–" else if (n > 0) "+$n" else "$n"
 
+/** A model's Movement, Ranged, Melee and Armour in one line (the model sheet and APP-186's stat panel). */
+@Composable
+internal fun StatRow(m: ModelView) = Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+    Stat("👣", "${m.move}\"")
+    Stat("🏹", dice(m.ranged))
+    Stat("⚔", dice(m.meleeDice))
+    Stat("🛡", "${m.armour}")
+}
+
+/** Whether a model is up, Down or Out of Action. */
+@Composable
+internal fun StatePill(m: ModelView) = when {
+    !m.alive -> Pill("☠", P.crimson)
+    m.down -> Pill(Tr.t("ui.sheet.down"), P.amber)
+    else -> Pill("♥", P.moss)
+}
+
+/** A weapon with its [range] in inches (null: melee). */
+internal fun weaponLine(name: String, range: Int?): String = (if (range == null) "⚔ " else "🏹 ") + name + (if (range != null) "  $range\"" else "")
+
 /** Datasheet of a unit: stats, current state and equipment. Shown in the right-hand panel while a unit is previewed. [onClose] (the model sheet): a ✕ at the end of the header row. */
 @Composable
 internal fun UnitSheet(m: ModelView, modifier: Modifier = Modifier, act: tc.engine.play.ActiveInfo? = null, onClose: (() -> Unit)? = null) {
@@ -1178,18 +1200,9 @@ internal fun UnitSheet(m: ModelView, modifier: Modifier = Modifier, act: tc.engi
             // APP-142: the model sheet's ✕ lives here, no title row above
             if (onClose != null) Box(Modifier.size(44.dp).clickable(role = Role.Button, onClick = onClose).testTag("sheet.close"), contentAlignment = Alignment.Center) { Text("✕", color = P.bone, fontSize = 16.sp) }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Stat("👣", "${m.move}\"")
-            Stat("🏹", dice(m.ranged))
-            Stat("⚔", dice(m.meleeDice))
-            Stat("🛡", "${m.armour}")
-        }
+        StatRow(m)
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
-            when {
-                !m.alive -> Pill("☠", P.crimson)
-                m.down -> Pill(Tr.t("ui.sheet.down"), P.amber)
-                else -> Pill("♥", P.moss)
-            }
+            StatePill(m)
             // APP-43 E3: markers and other effects are listed below with their rules; a spent TOUGH is one of them
             if (m.tough && !m.toughUsed) Pill("✚ TOUGH", P.moss)
             if (m.activated) Pill(Tr.t("ui.sheet.acted"), P.ash)
@@ -1218,9 +1231,9 @@ internal fun UnitSheet(m: ModelView, modifier: Modifier = Modifier, act: tc.engi
             SheetHeading(Tr.t("ui.sheet.weapons"))
             m.weaponRefs.forEach { w ->
                 val r = ranges[w.name]
-                InfoRow((if (r == null) "⚔ " else "🏹 ") + w.name + (if (r != null) "  $r\"" else ""), w.id) { info = w.id }
+                InfoRow(weaponLine(w.name, r), w.id) { info = w.id }
             }
-        } else m.weaponInfo.forEach { (n, r) -> Text((if (r == null) "⚔ " else "🏹 ") + n + (if (r != null) "  $r\"" else ""), color = P.bone, fontSize = 11.sp) }
+        } else m.weaponInfo.forEach { (n, r) -> Text(weaponLine(n, r), color = P.bone, fontSize = 11.sp) }
         if (m.gearRefs.isNotEmpty()) {
             SheetHeading(Tr.t("ui.sheet.equipment"))
             m.gearRefs.forEach { g -> InfoRow("🎒 " + g.name, g.id) { info = g.id } }

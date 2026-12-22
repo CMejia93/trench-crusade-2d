@@ -1,0 +1,179 @@
+package tc.app
+
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.test.core.app.ApplicationProvider
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import tc.engine.play.CameraFocus
+import tc.engine.play.CoverMark
+import tc.engine.play.InteractiveSession
+import tc.engine.play.Prompt
+import tc.engine.sim.Board
+import tc.engine.sim.Pos
+import tc.engine.sim.Scenario
+import tc.engine.sim.Terrain
+import tc.engine.sim.Warband
+
+/**
+ * APP-186, APP-187, APP-188 (docs/plans/2026-12-22-app-186-188-selection-and-deployment.md): the stat panel of the selected model, your turn starting
+ * with the nearest model selected, and placements that wait for ✔. On the 2D map, where a tap's cell needs no 3D picture.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "w411dp-h891dp-port")
+class SelectionTest {
+    @get:Rule val rule = createComposeRule()
+    private var session: InteractiveSession? = null
+
+    @Before fun settings() { Settings.load(ApplicationProvider.getApplicationContext()); Settings.setHudLayout(true) }
+    @After fun stop() { session?.stop() }
+
+    private fun until(what: String, ok: () -> Boolean) {
+        val end = System.currentTimeMillis() + 20_000
+        while (!ok() && System.currentTimeMillis() < end) Thread.sleep(20)
+        assertTrue("$what: ${session?.prompt?.javaClass?.simpleName}", ok())
+    }
+
+    private fun start(deploying: Boolean, mine: Warband = Warband("You", listOf("lieutenant", "yeoman", "yeoman", "yeoman")), before: (InteractiveSession) -> Unit = {}): InteractiveSession {
+        val s = InteractiveSession(Holder.data, mine, Warband("AI", listOf("yuzbasi", "janissary")), Scenario.I, 18L, 0, manualDeploy = deploying)
+        s.pace = 0.0; s.endPauseMs = 0
+        session = s
+        s.start()
+        until("the first choice") { if (deploying) s.prompt is Prompt.Deploy else s.prompt is Prompt.PickModel }
+        before(s)
+        rule.setContent { TcTheme { GameScreen(s, onExit = {}, keep = ScreenKeep().apply { hd = false }) } }
+        rule.waitForIdle()
+        return s
+    }
+
+    private fun box(tag: String): Rect? = rule.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()?.boundsInRoot?.takeIf { it.width > 0f && it.height > 0f }
+    private fun shown(tag: String) = box(tag) != null
+    private fun press(tag: String) { rule.onNodeWithTag(tag, useUnmergedTree = true).performClick(); rule.waitForIdle() }
+    private fun settle() { rule.mainClock.advanceTimeBy(600); rule.waitForIdle() }
+
+    private fun checkSelection() {
+        val s = start(false)
+        rule.waitUntil(30_000) { shown("hud-stats") }
+        settle()
+        val p = s.prompt as Prompt.PickModel
+        val near = CameraFocus.focusOf(p, s.view, s.state.board.width / 2.0, s.state.board.height / 2.0)!!
+        val name = s.view.model(near)!!.name
+        assertTrue("the nearest one's stats: $name", rule.onAllNodesWithText(name, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+        assertTrue("▶ is offered, and nothing is activated", shown("hud-actionbar") && s.prompt === p)
+        val panel = box("hud-stats")!!
+        for (t in listOf("hud-top", "hud-camera", "hud-score", "hud-turn", "hud-actionbar", "hud-note")) box(t)?.let { assertFalse("the panel $panel meets $t $it", panel.overlaps(it)) }
+        // ⓘ opens the full sheet in its place; closing that brings the panel back
+        press("stats.info"); settle()
+        assertTrue("the sheet instead of the panel", shown("hud-sheet") && !shown("hud-stats"))
+        press("sheet.close"); settle()
+        assertTrue("the panel and the bar are back", shown("hud-stats") && shown("hud-actionbar") && !shown("hud-sheet"))
+        // ✕ closes it, the model stays selected
+        press("stats.close"); settle()
+        assertTrue("closed, still selected", !shown("hud-stats") && shown("hud-actionbar"))
+        // your next turn starts on a model again
+        s.chooseModel(p.candidates.first { it.id == near })
+        until("activated") { s.prompt is Prompt.PickAction }
+        rule.waitForIdle(); settle()
+        assertFalse("no panel once activated", shown("hud-stats"))
+        s.endActivation()
+        until("the next model") { s.prompt is Prompt.PickModel && s.prompt !== p }
+        rule.waitUntil(30_000) { shown("hud-stats") }
+        assertTrue("selected, not activated", s.prompt is Prompt.PickModel && shown("hud-actionbar"))
+    }
+
+    @Test fun yourTurnStartsOnTheNearestModelInPortrait() = checkSelection()
+    @Test @Config(qualifiers = "w360dp-h640dp-port") fun yourTurnStartsOnTheNearestModelOnASmallPhone() = checkSelection()
+    @Test @Config(qualifiers = "w640dp-h360dp-land") fun yourTurnStartsOnTheNearestModelInLandscape() = checkSelection()
+
+    /** Taps along the zones at both edges of the map until a placement waits; the row and the bar at the bottom are left alone. */
+    private fun tapAPlace(skip: Rect? = null) {
+        val root = box("game.root")!!; val dp = rule.density.density
+        for (y in 300..600 step 14) for (x in (5..60 step 9) + (351..406 step 9)) {
+            val o = Offset(x * dp, y * dp)
+            if (o.y > root.bottom || skip?.contains(o) == true) continue
+            rule.onNodeWithTag("game.root").performTouchInput { click(o) }
+            settle()
+            if (shown("hud-place")) return
+        }
+        throw AssertionError("no spot found; now ${session!!.prompt.javaClass.simpleName}")
+    }
+
+    @Test fun aModelIsPlacedOnlyWithTheTick() {
+        val s = start(true)
+        val p = s.prompt as Prompt.Deploy
+        tapAPlace()
+        assertSame("the game has heard nothing", p, s.prompt)
+        assertFalse("the bar takes the row's place, with nothing to deploy the rest", shown("hud-deploy") || shown("hud-deploy-rest"))
+        press("place.info"); settle()
+        assertTrue("ⓘ opens the model's panel", shown("hud-sheet"))
+        press("sheet.close"); settle()
+        press("place.cancel"); settle()
+        assertTrue("✕ returns the token to the row", shown("hud-deploy") && !shown("hud-place"))
+        assertSame("still nothing", p, s.prompt)
+        assertEquals(p.remaining.size, rule.onAllNodesWithTag("hud-deploy-token", useUnmergedTree = true).fetchSemanticsNodes().size)
+        tapAPlace()
+        press("place.ok")
+        until("✔ places it") { (s.prompt as? Prompt.Deploy)?.remaining?.size == p.remaining.size - 1 || s.prompt !is Prompt.Deploy }
+        rule.waitForIdle(); settle()
+        assertFalse("nothing waits any more", shown("hud-place"))
+    }
+
+    @Test fun aGunBatteryIsPlacedOnlyWithTheTick() {
+        val s = start(true, Warband("You", listOf("silahdar"), batteries = 1))
+        val p = s.prompt as Prompt.Deploy
+        assertEquals("a battery to place", 1, p.batteries)
+        press("hud-deploy-gun")
+        tapAPlace()
+        assertSame("the game has heard nothing", p, s.prompt)
+        press("place.ok")
+        until("✔ places it") { (s.prompt as? Prompt.Deploy)?.batteries != 1 }
+    }
+
+    @Test fun theAltarIsPlacedOnlyWithTheTick() {
+        val s = start(true, Warband("You", listOf("yoke-fiend+altar-of-torment", "wretched", "wretched"))) { s ->
+            s.deployRest()
+            until("the Altar's place") { s.prompt is Prompt.DeployAltar }
+        }
+        val p = s.prompt
+        tapAPlace(box("hud-prompt"))
+        assertSame("the game has heard nothing", p, s.prompt)
+        assertFalse("the bar takes the sheet's place", shown("hud-prompt"))
+        press("place.cancel"); settle()
+        assertTrue("✕ goes back to the choice", shown("hud-prompt") && s.prompt === p)
+        tapAPlace(box("hud-prompt"))
+        press("place.ok")
+        until("✔ places it") { s.prompt !is Prompt.DeployAltar }
+    }
+
+    @Test fun theBarSaysWhatTheSpotIs() = tc.engine.i18n.Tr.with(tc.engine.i18n.Lang.EN) {
+        val b = Board(48, 8, List(48 * 8) { if (it % 48 == 2) Terrain.TRENCH else Terrain.OPEN }, List(48 * 8) { 0 }, zoneDepth = 6)
+        fun snap(x: Int) = tc.engine.play.DragSnap(Pos(x, 3), x + 0.5f, 3.5f, 0f, 0f, 0.5f)
+        assertEquals("Trench floor · 3.0\" to the zone's front", placeText(b, true, snap(2), emptyList()))
+        assertEquals("the base touches the front", 0.0, zoneFront(b, true, snap(5))!!, 1e-6)
+        assertNull("past the front", zoneFront(b, true, snap(9)))
+        assertEquals("the right edge's zone", 1.0, zoneFront(b, false, snap(43))!!, 1e-6)
+        val marks = listOf(CoverMark(1, true, true, false), CoverMark(2, true, false, false), CoverMark(3, false, false, false))
+        assertTrue(placeText(b, true, snap(3), marks).endsWith("In cover from 1 of 2 enemies that see it"))
+        assertEquals("the Altar goes to the nearest place it may take", Pos(4, 2), altarSnap(setOf(Pos(1, 1), Pos(4, 2)), 4.6f, 3.2f)!!.to)
+        assertNull(altarSnap(emptySet(), 1f, 1f))
+    }
+}
