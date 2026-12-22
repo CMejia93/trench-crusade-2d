@@ -118,7 +118,11 @@ class ForcedMovesTest {
             if (up) { assertTrue(g.contact(t.pos, t, g.models[0]), "${t.pos}: $log"); assertEquals(2, g.board.heightAt(t.pos)) }
             else assertEquals(Pos(7, 5), t.pos, "a failed climb stops at the foot: $log")
             assertEquals(1, climbRolls(), log.toString())
-            assertEquals(1, travels().size)
+            // APP-183: dragged to the foot first, then the roll, then up or nothing more
+            assertEquals(listOf(true, false), travels().map { it.part })
+            assertEquals(listOf(Pos(9, 5), Pos(8, 5), Pos(7, 5)), travels()[0].path)
+            assertEquals(Pos(7, 5), travels()[1].path.first()); assertEquals(t.pos, travels()[1].path.last())
+            assertEquals(up, travels()[1].path.size > 1)
             assertTrue(!g.act.ended, "the moved model's roll ends no Activation")
         }
     }
