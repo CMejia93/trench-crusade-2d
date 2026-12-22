@@ -383,7 +383,7 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
      * the model stands. Only the few cells nearest the ideal distance (Movement + an average charge roll) are tried,
      * so this stays cheap.
      */
-    /** SIM-47 trial: 0 as before; 2 a set-up needs an even chance to reach; 3 it must be worth more than the best Move; 4 both. */
+    /** SIM-47 trial: 0 as before; 2 a set-up needs an even chance to reach; 3 it must be worth more than the best Move; 4 both; 1 no Dash first to a square the Move reaches, unless it sets up a Charge; 5 is 1 and 2, 6 is 1 and 3. */
     var trial = 0
     /** SIM-47 trial: why the last Dash was picked with the Move unspent. */
     var why: String? = null
@@ -407,7 +407,7 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
                     val fight = bestMelee(g, m, t, charged = true)
                     val retaliation = g.meleeWeapons(t).maxOfOrNull { valueVs(g, t, it, m, t.pos, plan.cells.last()) } ?: 0.0
                     val v = reach * fight * p.aggression * 0.9 - p.caution * retaliation * 0.5 * reach - mineCost(g, m, plan.cells)
-                    if ((trial == 2 || trial == 4) && reach < 0.5) continue
+                    if ((trial == 2 || trial == 4 || trial == 5) && reach < 0.5) continue
                     if (v > (out[c] ?: 0.0)) { out[c] = v; setupReach[c] = reach }
                 } finally { m.at = startAt }
             }
@@ -443,7 +443,7 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
         val bestMove by lazy { legal.filterIsInstance<Action.Move>().maxOfOrNull { ground(it.to) } ?: 0.0 }
         val chargeSetups by lazy {
             setupReach.clear()
-            dashChargeSetups(g, m, legal.filterIsInstance<Action.Dash>().map { it.to }).let { all -> if (trial >= 3) all.filterValues { it > bestMove } else all }
+            dashChargeSetups(g, m, legal.filterIsInstance<Action.Dash>().map { it.to }).let { all -> if (trial == 3 || trial == 4 || trial == 6) all.filterValues { it > bestMove } else all }
         }
         var best: Action = Action.End
         var bestScore = 0.0
@@ -742,7 +742,9 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
         val forCharge = { x: Action -> x is Action.Dash && (chargeSetups[x.to] ?: 0.0) > 0.0 }
         val sure = scored.filter { (a, s) -> s > 0.1 && isSure(g, m, a, moveHazards) }.sortedByDescending { it.second }
         val paying = sure.isNotEmpty() && !failureCostsNothing(g, m)
+        val moveCells = if (trial == 1 || trial >= 5) legal.mapNotNullTo(HashSet()) { (it as? Action.Move)?.to } else emptySet()
         for ((a, s) in scored) {
+            if (a is Action.Dash && !flags.dashed && !flags.movedOrCharged && a.to in moveCells && !forCharge(a)) continue
             if (s <= bestScore) continue                      // the forfeit only lowers a score
             val net = if (paying) s - FORFEIT_WEIGHT * failChance(g, m, a, moveHazards, dashNet).let { if (it <= 0.0) 0.0 else it * forfeit(g, m, a, sure, forCharge(a)) } else s
             if (net > bestScore) { bestScore = net; best = a }

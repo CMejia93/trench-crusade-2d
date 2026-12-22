@@ -42,7 +42,7 @@ class MechanicsProbe {
             if (m.id != who || g.turn != turn) { closeDash(); who = m.id; turn = g.turn; seen.clear(); done.clear(); acts.merge(name, 1, Int::plus) }
             for (k in legal.mapNotNullTo(HashSet()) { kind(it) }) if (seen.add(k)) offered.merge("$name|$k", 1, Int::plus)
             val a = ai.pickAction(g, legal, rng)
-            if (early != null) became = when { a is Action.Charge -> "then charged"; became == "then charged" -> became; a is Action.Move -> "then moved"; became == "then moved" -> became; else -> "then neither" }
+            if (early != null && !g.act.ended) became = when { a is Action.Charge -> "then charged"; became == "then charged" -> became; a is Action.Move -> "then moved"; became == "then moved" -> became; else -> "then neither" }
             if (a is Action.Dash && !g.act.dashed) dashes.merge("any Dash", 1, Int::plus)
             if (a is Action.Dash && !g.act.dashed && !g.act.movedOrCharged && legal.any { it is Action.Move }) { early = ai.why ?: "?"; became = "failed" }
             val hit = when (a) { is Action.Shoot -> if (a.at == null) a.weaponId to a.targetId else null; is Action.Fight -> a.weaponId to a.targetId; else -> null }
@@ -121,7 +121,7 @@ class MechanicsProbe {
         val games = System.getProperty("tc.templateReport")?.toIntOrNull(); val only = System.getProperty("tc.tradeOnly")
         assumeTrue(games != null && only != null, "run with -PtemplateReport=N -PtradeOnly=ids")
         val every = Templates.all(data); val sb = StringBuilder()
-        for (trial in listOf(0, 2, 3, 4)) for (id in only!!.split(',')) {
+        for (trial in listOf(1, 5, 6)) for (id in only!!.split(',')) {
             val t = every.first { it.id == id.trim().substringBefore('~') }; val roster = rosterOf(t, id.trim())
             val ref = every.first { it.faction == "New Antioch" && it.variant == null && it.category == t.category && it.style == "horde" }
             val offered = ConcurrentHashMap<String, Int>(); val taken = ConcurrentHashMap<String, Int>(); val acts = ConcurrentHashMap<String, Int>(); val mods = ConcurrentHashMap<String, Int>(); val took = ConcurrentHashMap<String, Int>(); val dashes = ConcurrentHashMap<String, Int>()
