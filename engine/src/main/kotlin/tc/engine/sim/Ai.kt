@@ -383,6 +383,12 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
      * the model stands. Only the few cells nearest the ideal distance (Movement + an average charge roll) are tried,
      * so this stays cheap.
      */
+    /** SIM-47 trial: 0 as before; 2 a set-up needs an even chance to reach; 3 it must be worth more than the best Move; 4 both. */
+    var trial = 0
+    /** SIM-47 trial: why the last Dash was picked with the Move unspent. */
+    var why: String? = null
+    private val setupReach = HashMap<Pos, Double>()
+
     private fun dashChargeSetups(g: GameState, m: ModelState, cells: List<Pos>): Map<Pos, Double> {
         val flags = g.act
         if (cells.isEmpty() || flags.movedOrCharged || flags.shotNonAssault || g.meleeWeapons(m).isEmpty()) return emptyMap()
@@ -401,7 +407,8 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
                     val fight = bestMelee(g, m, t, charged = true)
                     val retaliation = g.meleeWeapons(t).maxOfOrNull { valueVs(g, t, it, m, t.pos, plan.cells.last()) } ?: 0.0
                     val v = reach * fight * p.aggression * 0.9 - p.caution * retaliation * 0.5 * reach - mineCost(g, m, plan.cells)
-                    if (v > (out[c] ?: 0.0)) out[c] = v
+                    if ((trial == 2 || trial == 4) && reach < 0.5) continue
+                    if (v > (out[c] ?: 0.0)) { out[c] = v; setupReach[c] = reach }
                 } finally { m.at = startAt }
             }
         }
@@ -420,7 +427,24 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
         val moveHazards = HashMap<Pos, List<Pair<Pos, Pos>>>()
         val scored = ArrayList<Pair<Action, Double>>()
         val dashNet = g.dashDice(m)
-        val chargeSetups by lazy { dashChargeSetups(g, m, legal.filterIsInstance<Action.Dash>().map { it.to }) }
+        /** What standing on [to] is worth over standing still, however the model gets there. */
+        fun ground(to: Pos): Double = moveScores.getOrPut(to) {
+            val hazards = g.planHazards(m, plans.getValue(to)).also { moveHazards[to] = it }
+            val moved = potentialAt(g, m, to, canShoot = !flags.shot, moved = true)
+            var v = (moved - baseline) * p.aggression * 0.8
+            v -= p.caution * (exposureAt(g, m, to) - baseExposure)
+            v += objectiveValue(g, m, to) - objectiveValue(g, m, m.pos)
+            if (pull.isNotEmpty()) v += (crewWorth(g, m, pull, to) - crewWorth(g, m, pull, m.pos)) * p.aggression
+            if (perches.isNotEmpty()) v += (perchWorth(g, m, perches, to) - perchWorth(g, m, perches, m.pos)) * p.aggression
+            if (hazards.isNotEmpty()) v -= hazardCost(g, m, hazards) + mineCost(g, m, plans.getValue(to).cells)
+            if (g.board.at(to).let { it == Terrain.COVER || it == Terrain.BLOCKER }) v += p.caution * g.aiWorth(m) * 0.03
+            v
+        }
+        val bestMove by lazy { legal.filterIsInstance<Action.Move>().maxOfOrNull { ground(it.to) } ?: 0.0 }
+        val chargeSetups by lazy {
+            setupReach.clear()
+            dashChargeSetups(g, m, legal.filterIsInstance<Action.Dash>().map { it.to }).let { all -> if (trial >= 3) all.filterValues { it > bestMove } else all }
+        }
         var best: Action = Action.End
         var bestScore = 0.0
         // A spell that ends the Activation is weighed only once nothing else is worth doing.
@@ -698,18 +722,7 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
                 }
                 is Action.Move, is Action.Dash -> {
                     val to = if (a is Action.Move) a.to else (a as Action.Dash).to
-                    var s = moveScores.getOrPut(to) {
-                        val hazards = g.planHazards(m, plans.getValue(to)).also { moveHazards[to] = it }
-                        val moved = potentialAt(g, m, to, canShoot = !flags.shot, moved = true)
-                        var v = (moved - baseline) * p.aggression * 0.8
-                        v -= p.caution * (exposureAt(g, m, to) - baseExposure)
-                        v += objectiveValue(g, m, to) - objectiveValue(g, m, m.pos)
-                        if (pull.isNotEmpty()) v += (crewWorth(g, m, pull, to) - crewWorth(g, m, pull, m.pos)) * p.aggression
-                        if (perches.isNotEmpty()) v += (perchWorth(g, m, perches, to) - perchWorth(g, m, perches, m.pos)) * p.aggression
-                        if (hazards.isNotEmpty()) v -= hazardCost(g, m, hazards) + mineCost(g, m, plans.getValue(to).cells)
-                        if (g.board.at(to).let { it == Terrain.COVER || it == Terrain.BLOCKER }) v += p.caution * g.aiWorth(m) * 0.03
-                        v
-                    }
+                    var s = ground(to)
                     if (a is Action.Dash) {
                         // A Risky roll: success is worth the follow-up, failure forfeits the rest of the activation.
                         val pOk = if (m.acedia) 1.0 else SuccessRoll.passChance(dashNet).toDouble()
@@ -736,6 +749,13 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
         }
         // A spell that cannot fail leaves the Risky option open, so it goes first however much better that one scores; after a Move, a Shot or a Charge it may not be the same option.
         if (paying && failChance(g, m, best, moveHazards, dashNet) > 0.0) best = sure.firstOrNull { (s, _) -> s is Action.Cast && staysOpen(g, m, best, s, forCharge(best)) }?.first ?: best
+        why = null
+        val d = best as? Action.Dash
+        if (d != null && !flags.dashed && !flags.movedOrCharged && legal.any { it is Action.Move }) {
+            val c = chargeSetups[d.to] ?: 0.0
+            why = if (c > 0.0) "set-up, reach " + (setupReach.getValue(d.to) * 6 + 0.5).toInt() + "/6, " + (if (c > bestMove) "worth more" else "worth less") + " than the best Move"
+                else if (legal.none { it is Action.Move && it.to == d.to }) "out of the Move's reach" else if (bestMove <= 0.0) "no Move is worth it" else "same square"
+        }
         return if (best is Action.End) last ?: best else best
     }
 

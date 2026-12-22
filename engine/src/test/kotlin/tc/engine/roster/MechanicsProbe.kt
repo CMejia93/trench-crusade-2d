@@ -27,8 +27,11 @@ class MechanicsProbe {
     private val data = TestShared.data
 
     /** Counts, for every model of one side, the Activations in which an ACTION was offered and the ones in which it was taken, and the rules in [mods] that changed its attacks' dice. */
-    private class Spy(val ai: HeuristicAi, val side: String, val mods: ConcurrentHashMap<String, Int>, val offered: ConcurrentHashMap<String, Int>, val taken: ConcurrentHashMap<String, Int>, val acts: ConcurrentHashMap<String, Int>) : Player by ai {
+    private class Spy(val ai: HeuristicAi, val side: String, val mods: ConcurrentHashMap<String, Int>, val offered: ConcurrentHashMap<String, Int>, val taken: ConcurrentHashMap<String, Int>, val acts: ConcurrentHashMap<String, Int>, val dashes: ConcurrentHashMap<String, Int>) : Player by ai {
         private var who = -1; private var turn = -1
+        private var early: String? = null; private var became = ""
+        /** SIM-47: counts the last Dash taken with the Move unspent under what became of it: failed (the Move is lost too), or what the model did next. */
+        fun closeDash() { early?.let { dashes.merge("$it: $became", 1, Int::plus) }; early = null }
         private val seen = HashSet<String>(); private val done = HashSet<String>()
         private fun kind(a: Action): String? = when (a) {
             is Action.Move -> "move"; is Action.Dash -> "dash"; is Action.Charge -> "charge"; is Action.Retreat -> "retreat"
@@ -36,9 +39,12 @@ class MechanicsProbe {
         }
         override fun pickAction(g: GameState, legal: List<Action>, rng: Rng): Action {
             val m = g.active!!; val name = "${m.slot} ${m.def.id}"
-            if (m.id != who || g.turn != turn) { who = m.id; turn = g.turn; seen.clear(); done.clear(); acts.merge(name, 1, Int::plus) }
+            if (m.id != who || g.turn != turn) { closeDash(); who = m.id; turn = g.turn; seen.clear(); done.clear(); acts.merge(name, 1, Int::plus) }
             for (k in legal.mapNotNullTo(HashSet()) { kind(it) }) if (seen.add(k)) offered.merge("$name|$k", 1, Int::plus)
             val a = ai.pickAction(g, legal, rng)
+            if (early != null) became = when { a is Action.Charge -> "then charged"; became == "then charged" -> became; a is Action.Move -> "then moved"; became == "then moved" -> became; else -> "then neither" }
+            if (a is Action.Dash && !g.act.dashed) dashes.merge("any Dash", 1, Int::plus)
+            if (a is Action.Dash && !g.act.dashed && !g.act.movedOrCharged && legal.any { it is Action.Move }) { early = ai.why ?: "?"; became = "failed" }
             val hit = when (a) { is Action.Shoot -> if (a.at == null) a.weaponId to a.targetId else null; is Action.Fight -> a.weaponId to a.targetId; else -> null }
             if (hit != null) {
                 val w = g.data.weapon(hit.first); val ctx = g.attackContext(m, w, g.model(hit.second)); val spec = g.cache.get(ctx).first.spec
@@ -115,17 +121,17 @@ class MechanicsProbe {
         val games = System.getProperty("tc.templateReport")?.toIntOrNull(); val only = System.getProperty("tc.tradeOnly")
         assumeTrue(games != null && only != null, "run with -PtemplateReport=N -PtradeOnly=ids")
         val every = Templates.all(data); val sb = StringBuilder()
-        for (id in only!!.split(',')) {
+        for (trial in listOf(0, 2, 3, 4)) for (id in only!!.split(',')) {
             val t = every.first { it.id == id.trim().substringBefore('~') }; val roster = rosterOf(t, id.trim())
             val ref = every.first { it.faction == "New Antioch" && it.variant == null && it.category == t.category && it.style == "horde" }
-            val offered = ConcurrentHashMap<String, Int>(); val taken = ConcurrentHashMap<String, Int>(); val acts = ConcurrentHashMap<String, Int>(); val mods = ConcurrentHashMap<String, Int>(); val took = ConcurrentHashMap<String, Int>()
+            val offered = ConcurrentHashMap<String, Int>(); val taken = ConcurrentHashMap<String, Int>(); val acts = ConcurrentHashMap<String, Int>(); val mods = ConcurrentHashMap<String, Int>(); val took = ConcurrentHashMap<String, Int>(); val dashes = ConcurrentHashMap<String, Int>()
             val rs = (0 until games!!).toList().parallelStream().map { i ->
                 val a = Rosters.warband(data, roster, "A"); val b = Rosters.warband(data, ref.roster(), "B"); val me = if (i / 2 % 2 == 1) 1 else 0
                 val rng = SeededRng(11L * 1_000_003L + i); val log = ArrayList<String>()
                 val st = Simulator.newGame(data, TestShared.cache, if (me == 1) b else a, if (me == 1) a else b, aOnLeft = i % 2 == 0, rng = rng, log = log)
-                val mine = Spy(HeuristicAi(Personality.BALANCED), "own", mods, offered, taken, acts)
-                val foe = Spy(HeuristicAi(Personality.BALANCED), "enemy", mods, ConcurrentHashMap(), ConcurrentHashMap(), ConcurrentHashMap())
-                Game(st, if (me == 1) arrayOf(foe, mine) else arrayOf(mine, foe)).play(rng)
+                val mine = Spy(HeuristicAi(Personality.BALANCED).also { it.trial = trial }, "own", mods, offered, taken, acts, dashes)
+                val foe = Spy(HeuristicAi(Personality.BALANCED).also { it.trial = trial }, "enemy", mods, ConcurrentHashMap(), ConcurrentHashMap(), ConcurrentHashMap(), dashes)
+                Game(st, if (me == 1) arrayOf(foe, mine) else arrayOf(mine, foe)).play(rng); mine.closeDash(); foe.closeDash()
                 st.models.filter { it.side == me }.forEach { took.merge("${it.slot} ${it.def.id}", it.valueTaken, Int::plus) }
                 val end = st.models.filter { it.side == me }.joinToString("; ") { "${it.slot} ${it.def.id}: ${if (it.alive) it.status.name else "OUT"}, took ${it.valueTaken}" }
                 arrayOf(if (st.winner < 0) 0 else if (st.winner == me) 1 else -1, st.score(1 - me), st.score(me), i, "side $me\n$end\n\n" + log.joinToString("\n"))
@@ -133,12 +139,13 @@ class MechanicsProbe {
             rs.filter { it[0] == -1 }.take(3).forEach { File("build/mechanics-${id.trim()}-${it[3]}.txt").writeText(it[4] as String) }
             if ('~' in id) sb.append("kit: ${Rosters.cost(data, roster)} ducats (template ${Rosters.cost(data, t.roster())}), ${Rosters.validate(data, roster).filter { it.severity == Severity.ERROR }.ifEmpty { "legal" }}\n")
             fun f(x: Double) = "%.1f".format(Locale.ROOT, x)
-            sb.append("## $id vs ${ref.id}: ${rs.count { it[0] == 1 }}-${rs.count { it[0] == 0 }}-${rs.count { it[0] == -1 }}, lost ${rs.sumOf { it[1] as Int } / rs.size}, taken ${rs.sumOf { it[2] as Int } / rs.size}\n")
+            sb.append("## trial $trial $id vs ${ref.id}: ${rs.count { it[0] == 1 }}-${rs.count { it[0] == 0 }}-${rs.count { it[0] == -1 }}, lost ${rs.sumOf { it[1] as Int } / rs.size}, taken ${rs.sumOf { it[2] as Int } / rs.size}\n")
             for ((m, n) in acts.entries.sortedBy { it.key.substringBefore(' ').toInt() }.map { it.key to it.value }) {
                 val ks = offered.keys.filter { it.substringBefore('|') == m }.sortedByDescending { offered[it] }
                 sb.append("$m: ${f(n.toDouble() / games)} Activations a game, took ${f((took[m] ?: 0).toDouble() / games)} ducats; " + ks.joinToString("; ") { "${it.substringAfter('|')} ${f(100.0 * (taken[it] ?: 0) / n)}% (could ${f(100.0 * offered[it]!! / n)}%)" } + "\n")
             }
             sb.append("attacks a game: " + mods.entries.sortedWith(compareBy({ it.key.substringBefore(':') }, { -it.value })).joinToString("; ") { "${it.key} ${f(it.value.toDouble() / games)}" } + "\n")
+            sb.append("dashes (both sides): " + dashes.entries.sortedByDescending { it.value }.joinToString("; ") { "${it.key} ${it.value}" } + "\n")
             sb.append("\n"); File("build/mechanics-probe.md").writeText(sb.toString())
         }
     }
