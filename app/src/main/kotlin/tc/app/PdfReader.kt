@@ -58,22 +58,22 @@ private class PdfPages(file: java.io.File) {
     suspend fun close() = lock.withLock { if (!closed) { closed = true; pdf.close(); runCatching { fd.close() }; kept.evictAll() } }
 }
 
-/** APP-55: reads a book: its pages one under the other, pinch to zoom, the page number (tap it to jump), and it opens where it was left. */
+/** APP-55: reads a book: its pages one under the other, pinch to zoom, the page number (tap it to jump), and it opens where it was left. [startPage] (APP-66, from 1): opens there instead, and the page read is not kept. */
 @Composable
-fun PdfReaderScreen(b: Book, onBack: () -> Unit) {
+fun PdfReaderScreen(b: Book, startPage: Int? = null, onBack: () -> Unit) {
     val ctx = LocalContext.current
     val pages = remember(b.id) { runCatching { PdfPages(b.file!!) }.getOrNull() }
     DisposableEffect(pages) { onDispose { if (pages != null) CoroutineScope(Dispatchers.IO).launch { pages.close() } } }
     val scope = rememberCoroutineScope()
-    val list = rememberLazyListState(if (pages == null) 0 else LibraryStore.lastPage(ctx, b.id).coerceIn(0, pages.count - 1))
+    val list = rememberLazyListState(if (pages == null) 0 else (startPage?.minus(1) ?: LibraryStore.lastPage(ctx, b.id)).coerceIn(0, pages.count - 1))
     var jump by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf("") }
     val at by remember { derivedStateOf { list.firstVisibleItemIndex } }
-    LaunchedEffect(at) { if (pages != null) LibraryStore.setLastPage(ctx, b.id, at) }
+    LaunchedEffect(at) { if (pages != null && startPage == null) LibraryStore.setLastPage(ctx, b.id, at) }
 
     Column(Modifier.fillMaxSize().systemBarsPadding()) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onBack) { Text(Tr.t("ui.library.back")) }
+            TextButton(onClick = onBack) { Text(if (startPage == null) Tr.t("ui.library.back") else Tr.t("ui.source.back")) }
             Text(b.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(horizontal = 8.dp))
             if (pages != null) TextButton({ jump = true }) { Text("${at + 1} / ${pages.count}") }
             TextButton({ if (!sendBook(ctx, b, Intent.ACTION_VIEW)) note = Tr.t("ui.library.noOpen") }) { Text(Tr.t("ui.library.openIn")) }

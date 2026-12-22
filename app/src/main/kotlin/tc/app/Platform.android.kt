@@ -142,6 +142,7 @@ class AndroidPlatform(private val activity: Activity) : AppPlatform {
             root.keepScreenOn = false
         }
     }
+    override val bookPage: (@Composable (tc.engine.data.BookRef, () -> Unit) -> Unit)? = { ref, onClose -> BookPageDialog(ref, onClose) }
 }
 
 @Composable

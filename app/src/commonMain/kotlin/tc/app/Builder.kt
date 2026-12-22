@@ -280,6 +280,7 @@ internal fun UnitEditor(base: ModelDef, startKey: String, data: GameData, confir
                         if (base.keywords.isNotEmpty()) Text(Tr.t("ui.builder.keywords", "list" to base.keywords.joinToString(", ")), color = P.ash, fontSize = 11.sp)
                         rest.forEach { a ->
                             Text(buildAnnotatedString { withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = P.bone)) { append(shownName(a.name)) }; if (a.text.isNotEmpty()) append(": " + a.text) }, color = P.ash, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+                            a.src?.let { SourceLink(it, size = 11.sp) }
                         }
                     }
                 }
@@ -304,7 +305,7 @@ internal fun UnitEditor(base: ModelDef, startKey: String, data: GameData, confir
                     Text(g.uppercase(), color = P.ash, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
                     inGroup.forEach { KitRow(it) }
                 }
-                // Sworn Brethren (Mamluk Faris, Mercenaries p.9): the Faris and 1 ELITE model of the warband form a Fireteam (Rosters.validate checks the pair)
+                // Sworn Brethren (Mamluk Faris, Mercenaries p.12): the Faris and 1 ELITE model of the warband form a Fireteam (Rosters.validate checks the pair)
                 val faris = base.id.startsWith("mamluk-faris")
                 if (faris || ("ELITE" in base.keywords && others.keys.any { runCatching { data.model(it).id.startsWith("mamluk-faris") }.getOrDefault(false) })) {
                     Text(Tr.t("ui.builder.sworn", "rule" to ruleName("Sworn Brethren").uppercase(), "model" to modelName("Mamluk Faris").uppercase()), color = P.ash, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))

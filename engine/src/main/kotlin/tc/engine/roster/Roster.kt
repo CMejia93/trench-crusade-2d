@@ -760,7 +760,7 @@ object Rosters {
             val lim = v0?.kitLimit?.get(id) ?: w.limitBy[faction] ?: if (faction == "Court") w.limit else null
             if (lim != null && n > lim) err(Tr.t("roster.limit_per_warband_you_have_2", "weapon" to Names.show(NameKind.WEAPON, w.id, w.name), "lim" to lim, "n" to n))
         }
-        // Sworn Brethren (Mamluk Faris, Mercenaries p.9): a FIRETEAM of the Faris and 1 other ELITE model, on top of the warband's own Fireteams
+        // Sworn Brethren (Mamluk Faris, Mercenaries p.12): a FIRETEAM of the Faris and 1 other ELITE model, on top of the warband's own Fireteams
         val sworn = entries.filter { "sworn-brethren" in it.abilities }
         if (sworn.isNotEmpty()) {
             val faris = sworn.filter { it.id.startsWith("mamluk-faris") }
