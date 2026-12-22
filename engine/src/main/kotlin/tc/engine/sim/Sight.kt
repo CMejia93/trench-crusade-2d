@@ -121,6 +121,30 @@ object Sight {
     /** The cell a [blocker] number stands for. */
     private fun cellOf(b: Board, hit: Int): Pos { val n = b.width * b.height; return Pos(hit % n % b.width, hit % n / b.width, hit / n) }
 
+    /**
+     * APP-168: how far along the segment (0 to 1) the first thing that blocks it stands, null when it is clear: where the segment enters the column of the
+     * cell [blocker] finds (a wall and smoke have no top), or the slab of the deck over it when that comes first.
+     */
+    fun stop(b: Board, ax: Double, ay: Double, az: Double, bx: Double, by: Double, bz: Double): Double? {
+        val hit = blocker(b, ax, ay, az, bx, by, bz)
+        if (hit < 0) return null
+        val p = cellOf(b, hit)
+        fun enter(lo: Double, hi: Double): Double? {
+            var t0 = 0.0; var t1 = 1.0
+            fun side(a: Double, d: Double, l: Double, h: Double) {
+                if (d == 0.0) { if (a < l - 1e-9 || a > h + 1e-9) t1 = -1.0; return }
+                val u = (l - a) / d; val v = (h - a) / d
+                t0 = maxOf(t0, minOf(u, v)); t1 = minOf(t1, maxOf(u, v))
+            }
+            side(ax, bx - ax, p.x.toDouble(), p.x + 1.0); side(ay, by - ay, p.y.toDouble(), p.y + 1.0); side(az, bz - az, lo, hi)
+            return t0.takeIf { t0 <= t1 + 1e-6 }?.coerceAtMost(1.0)
+        }
+        val open = 1e6
+        val ground = if (p.up != 0) null else enter(-open, if (b.at(p) == Terrain.WALL || (b.hasSmoke && b.isSmoke(p))) open else top(b, p).toDouble())
+        val deck = b.deckOver(p.flat)?.let { d -> enter(d.h - Deck.THICKNESS, (d.h + d.ob).toDouble()) }
+        return listOfNotNull(ground, deck).minOrNull() ?: 1.0
+    }
+
     /** Whether cell `p` blocks a sight line whose lowest point over it is `low` inches up. */
     private fun blocks(b: Board, p: Pos, low: Double): Boolean {
         if (b.at(p) == Terrain.WALL) return true
