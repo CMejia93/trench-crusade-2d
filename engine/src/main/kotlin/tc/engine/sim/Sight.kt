@@ -14,7 +14,8 @@ import tc.engine.platform.merge
  * A model looks from its eyes ([Geometry.eyeHeight] above the surface it stands on, over the centre of its base). The target's body is the HD-2D
  * picture (decision 4): [Geometry.bodyHeight] high and a little narrower than the base, sampled at [SAMPLES] points (three across, three up; the base,
  * hands and feet are not part of it). A sight line is a straight 3D segment; it is blocked by a wall, by smoke, and by any cell whose top (ground plus
- * obstacle) rises above the segment where the segment crosses it. Models never block Line of Sight.
+ * obstacle) rises above the segment where the segment crosses it. Models never block Line of Sight. MOVE-17: a deck blocks the segments that cross its slab
+ * (its top, with any rail on it, down to its underside, [Deck.THICKNESS] lower), not those that pass over or under it; its posts block nothing.
  */
 object Sight {
     /** Across the body, as a fraction of the base radius (the body is narrower than the base). */
@@ -37,13 +38,13 @@ object Sight {
      */
     private fun key(b: Board, a: Pt, mmA: Int, hmA: Int, t: Pt, mmT: Int, hmT: Int): Long? {
         if (a.x !in 0 until 8192 || a.y !in 0 until 8192 || t.x !in 0 until 8192 || t.y !in 0 until 8192) return null
-        val ma = sizeId(b, mmA, hmA) ?: return null; val mt = sizeId(b, mmT, hmT) ?: return null
+        val ma = sizeId(b, mmA, hmA, a.up) ?: return null; val mt = sizeId(b, mmT, hmT, t.up) ?: return null
         return (a.x.toLong() shl 51) or (a.y.toLong() shl 38) or (t.x.toLong() shl 25) or (t.y.toLong() shl 12) or (ma.toLong() shl 6) or mt.toLong()
     }
-    /** RULES-14: the table's number for a base of `mm` and a body `hm` mm tall (0: from the base), given in the order first seen; null past 64 pairs. */
-    private fun sizeId(b: Board, mm: Int, hm: Int): Int? {
+    /** RULES-14: the table's number for a base of `mm` and a body `hm` mm tall (0: from the base), given in the order first seen; null past 64. MOVE-17: a spot on a deck (`up` = 1) has numbers of its own. */
+    private fun sizeId(b: Board, mm: Int, hm: Int, up: Int): Int? {
         if (mm !in 0 until 1024 || hm !in 0 until 1024) return null
-        val k = (mm shl 10) or hm
+        val k = (up shl 20) or (mm shl 10) or hm
         b.sightSizes[k]?.let { return it }
         synchronized(b.sightSizes) {
             b.sightSizes[k]?.let { return it }
@@ -84,7 +85,7 @@ object Sight {
 
     /**
      * The first (or, with `last`, the last) cell that blocks the segment from (ax, ay, az) to (bx, by, bz), in inches, as `y * width + x`; -1 when the
-     * segment is clear. Walks every cell the segment crosses (a segment through a corner visits both cells beside it).
+     * segment is clear. MOVE-17: a deck that blocks it is `width * height` more than its cell ([cellOf]). Walks every cell the segment crosses (a segment through a corner visits both cells beside it).
      */
     fun blocker(b: Board, ax: Double, ay: Double, az: Double, bx: Double, by: Double, bz: Double, last: Boolean = false): Int {
         var cx = floor(ax).toInt(); var cy = floor(ay).toInt()
@@ -97,20 +98,28 @@ object Sight {
         var tmx = if (dx > 0) (cx + 1 - ax) / dx else if (dx < 0) (ax - cx) / -dx else inf
         var tmy = if (dy > 0) (cy + 1 - ay) / dy else if (dy < 0) (ay - cy) / -dy else inf
         var t0 = 0.0
-        var found = -1
+        var found = -1; val decks = b.decks.isNotEmpty()
         var guard = abs(ex - cx) + abs(ey - cy) + 2
         while (true) {
             val end = (cx == ex && cy == ey) || guard-- <= 0
             val t1 = if (end) 1.0 else minOf(tmx, tmy, 1.0)
             if (cx in 0 until b.width && cy in 0 until b.height) {
                 val p = Pos(cx, cy)
-                val low = minOf(az + (bz - az) * t0, az + (bz - az) * t1)
+                val z0 = az + (bz - az) * t0; val z1 = az + (bz - az) * t1
+                val low = minOf(z0, z1)
                 if (blocks(b, p, low)) { found = cy * b.width + cx; if (!last) return found }
+                else if (decks) {
+                    val d = b.deckOver(p)
+                    if (d != null && low < d.h + d.ob - 1e-9 && maxOf(z0, z1) > d.h - Deck.THICKNESS + 1e-9) { found = b.width * b.height + cy * b.width + cx; if (!last) return found }
+                }
             }
             if (end) return found
             if (tmx < tmy) { cx += sx; t0 = tmx; tmx += tdx } else { cy += sy; t0 = tmy; tmy += tdy }
         }
     }
+
+    /** The cell a [blocker] number stands for. */
+    private fun cellOf(b: Board, hit: Int): Pos { val n = b.width * b.height; return Pos(hit % n % b.width, hit % n / b.width, hit / n) }
 
     /** Whether cell `p` blocks a sight line whose lowest point over it is `low` inches up. */
     private fun blocks(b: Board, p: Pos, low: Double): Boolean {
@@ -131,8 +140,9 @@ object Sight {
         val ax = Geometry.toInches(a.x); val ay = Geometry.toInches(a.y); val az = ha + Geometry.eyeHeight(mmA, hmA)
         val tx = Geometry.toInches(t.x); val ty = Geometry.toInches(t.y)
         val len = sqrt((tx - ax) * (tx - ax) + (ty - ay) * (ty - ay))
-        if (len < 1e-9) return View.FULL
-        val nx = -(ty - ay) / len; val ny = (tx - ax) / len
+        if (len < 1e-9 && (b.decks.isEmpty() || a.up == t.up)) return View.FULL
+        // MOVE-17: one straight above the other, on the two levels of a deck
+        val nx = if (len < 1e-9) 1.0 else -(ty - ay) / len; val ny = if (len < 1e-9) 0.0 else (tx - ax) / len
         val r = Geometry.radius(mmT); val body = Geometry.bodyHeight(mmT, hmT)
         var seen = 0; var hidden = 0
         for (u in UP) for (s in ACROSS) {
@@ -152,6 +162,8 @@ object Sight {
      * among the sight lines that are blocked, one is blocked last (nearest the target) by a cell rising 1/2" or more above the target's feet that its
      * base touches ([Geometry.CONTACT], the stand spots' resolution), whose connected run of such cells measures, across the line of fire, at least the
      * base's width. Smoke hides but is no terrain piece. A model standing on a cover obstacle cell is in Cover from it as before ([Board.targetInCover]).
+     * MOVE-17 (Christian, 2026-12-21): a deck gives Cover to a model with more than half its base under it, when it partly blocks the view and is as wide as the
+     * base across the line of fire; it gives none to a model standing on it, but the rail or sandbags on it do, like any other piece.
      */
     fun cover(b: Board, a: Pt, ha: Double, mmA: Int, t: Pt, ht: Double, mmT: Int, hmA: Int = 0, hmT: Int = 0): Boolean {
         if (!touchesPiece(b, t, ht, Geometry.radius(mmT))) return false
@@ -166,15 +178,19 @@ object Sight {
         for (u in UP) for (s in ACROSS) {
             val hit = blocker(b, ax, ay, az, tx + nx * s * r, ty + ny * s * r, ht + body * u, last = true)
             if (hit < 0) { seen = true; continue }
-            val p = Pos(hit % b.width, hit / b.width)
+            val p = cellOf(b, hit)
+            if (p.up != 0 && b.groundAt(p) > ht + 1) { if (under(b, t, r, ht)) (pieces ?: HashSet<Int>().also { pieces = it }) += hit; continue }
             if (rises(b, p, ht) && Geometry.baseToCell(t, r, p) <= Geometry.CONTACT + Geometry.EPS) (pieces ?: HashSet<Int>().also { pieces = it }) += hit
         }
         val found = pieces ?: return false
         if (!seen) return false
         val width = mmT / 25.4
-        for (hit in found) if (runWidth(b, Pos(hit % b.width, hit / b.width), ht, nx, ny) + 1e-9 >= width) return true
+        for (hit in found) if (runWidth(b, cellOf(b, hit), ht, nx, ny) + 1e-9 >= width) return true
         return false
     }
+
+    /** MOVE-17: more than half the base at `t` (feet at `h`) lies under decks. */
+    private fun under(b: Board, t: Pt, r: Double, h: Double): Boolean = Geometry.fractionIn(t, r) { c -> b.deckOver(c).let { it != null && it.h > h + 1 } } > 0.5 + 1e-3
 
     /** Whether the base at `t` (radius `r`, feet at `h`) touches any cell that [rises] above its feet: without one there is no Cover to look for. */
     private fun touchesPiece(b: Board, t: Pt, h: Double, r: Double): Boolean {
@@ -183,6 +199,7 @@ object Sight {
             if (gx !in 0 until b.width || gy !in 0 until b.height) continue
             val p = Pos(gx, gy)
             if (rises(b, p, h) && Geometry.baseToCell(t, r, p) <= Geometry.CONTACT + Geometry.EPS) return true
+            if (b.decks.isNotEmpty() && b.deckOver(p).let { it != null && it.h + it.ob >= h + COVER_HEIGHT - 1e-9 }) return true
         }
         return false
     }
@@ -198,7 +215,7 @@ object Sight {
             val c = q.removeFirst()
             val pr = c.x * nx + c.y * ny
             if (pr < lo) lo = pr; if (pr > hi) hi = pr
-            for (n in b.neighbors(c)) if (rises(b, n, h) && seen.add(n)) q += n
+            for (n in b.neighbors(c)) if (n.up == start.up && rises(b, n, h) && seen.add(n)) q += n   // MOVE-17: a deck and what stands under it are two pieces
         }
         return hi - lo + abs(nx) + abs(ny)
     }

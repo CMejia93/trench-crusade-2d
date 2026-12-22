@@ -436,7 +436,7 @@ class Board(
             val c = q.removeFirst()
             val pr = c.x * nx + c.y * ny
             if (pr < lo) lo = pr; if (pr > hi) hi = pr
-            for (n in neighbors(c)) if (coverAt(n) && seen.add(n)) q += n
+            for (n in neighbors(c)) if (n.up == start.up && coverAt(n) && seen.add(n)) q += n
         }
         return hi - lo + Math.abs(nx) + Math.abs(ny)
     }
