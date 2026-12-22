@@ -60,8 +60,9 @@ class PassAndPlayTest {
         val end = System.currentTimeMillis() + 60_000
         while (!ok() && System.currentTimeMillis() < end) {
             rule.mainClock.advanceTimeBy(100); rule.waitForIdle()
-            val d = shown
-            if (there("curtain")) {
+            // asked in this order: looking for the curtain lets the screen take a prompt that has just come, which can take the table away
+            val curtain = there("curtain"); val d = shown
+            if (curtain) {
                 curtains++
                 assertNull("no table under the curtain", d); assertTrue("no match screen under the curtain", !there("game.root"))
                 val next = s.promptSeat!!
