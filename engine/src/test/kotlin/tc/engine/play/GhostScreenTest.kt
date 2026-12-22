@@ -143,7 +143,7 @@ class GhostScreenTest {
 
     @Test fun `APP-183 p19 a path up a sheer side is walked to its foot, then climbed`() {
         val w = 30; val b = Board(w, w, List(w * w) { Terrain.OPEN }, List(w * w) { if (it % w >= 14) 2 else 0 })
-        val start = Pt(1130, 1050); val via = Pt(1230, 1080); val end = Pt(1455, 1060)
+        val start = Pt(1150, 1050); val via = Pt(1225, 1075); val end = Pt(1475, 1050)
         var climbed = 0; var failed = 0
         for (seed in 1L..30L) {
             val m = ModelState(0, 0, 0, TestShared.data.model("azeb-skirmisher"), start.cell); val e = ModelState(1, 1, 1, TestShared.data.model("azeb-skirmisher"), Pos(29, 29))

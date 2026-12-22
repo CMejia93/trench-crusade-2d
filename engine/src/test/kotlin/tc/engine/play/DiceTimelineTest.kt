@@ -326,7 +326,10 @@ class DiceTimelineTest {
         val seen = (1L..4L).flatMap { dashes(it) }
         val own = seen.mapNotNull { (it as? Pair<*, *>)?.let { p -> (p.first as Fx) to (p.second as ViewState) } }.filter { (f, _) -> !f.byAi && (f.motion as? Motion.Travel)?.kind == "dash" }
         assertTrue(own.isNotEmpty(), "the human dashed")
-        for ((f, v) in own) {
+        for ((i, e) in own.withIndex()) {
+            val (f, v) = e
+            // APP-183: the Dash's roll goes with its first part; what follows a part has the roll taken on the way
+            if (i > 0 && (own[i - 1].first.motion as Motion.Travel).part) { assertTrue(f.rollIds.none { id -> v.rolls.any { it.id == id && it.title.startsWith("RISKY DASH") } }, f.text); continue }
             assertTrue(v.rolls.any { it.id in f.rollIds && it.success && it.title.startsWith("RISKY DASH") }, "its roll goes with it: ${f.text}")
             assertTrue(f.diceMs > 0); assertEquals(f.beats.last().end, f.diceMs); assertEquals(f.diceMs, f.waitMs); assertTrue(f.startAt > 0f)
         }
