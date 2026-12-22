@@ -104,8 +104,8 @@ class SelectionTest {
         assertTrue("closed, still selected", !shown("hud-stats") && shown("hud-actionbar"))
         // your next turn starts on a model again; the 2D map's ring round the active model pulses without end, so the clock is moved by hand
         rule.mainClock.autoAdvance = false
-        rule.onAllNodesWithTag("hud-barbtn", useUnmergedTree = true)[1].performClick()   // ▶ Activate
-        until("activated") { s.prompt is Prompt.PickAction }
+        // ▶ Activate; while dice of the opponent's turn still roll a press only lands them
+        until("activated") { if (s.prompt === p) rule.onAllNodesWithTag("hud-barbtn", useUnmergedTree = true)[1].performClick(); settle(); s.prompt is Prompt.PickAction }
         assertEquals("the selected model", near, (s.prompt as Prompt.PickAction).active.id)
         settle()
         assertFalse("no panel once activated", shown("hud-stats"))
@@ -133,7 +133,7 @@ class SelectionTest {
             s.endListener!!.invoke(note, Prompt.Watching, s.view)
             until("the note") { settle(); shown("hud-note") && !shown("hud-actionbar") }
             s.endListener!!.invoke(note, p, s.view.copy(activationNo = s.view.activationNo + n))
-            settle(); settle()
+            repeat(3) { rule.mainClock.advanceTimeBy(100); rule.waitForIdle() }   // well inside the note's time
             assertTrue("the note first, with no bar", shown("hud-note") && !shown("hud-actionbar") && !shown("hud-stats"))
         }
         yourTurn(1)
@@ -142,7 +142,8 @@ class SelectionTest {
         yourTurn(2)
         val root = box("game.root")!!
         rule.onNodeWithTag("game.root").performTouchInput { click(Offset(root.width / 4, root.height / 2)) }
-        settle()
+        // the map waits for a second tap first (300 ms), then the note slides out
+        rule.mainClock.advanceTimeBy(900); rule.waitForIdle()
         assertFalse("a tap ends the note at once", shown("hud-note"))
         until("and the bar comes in, the model still selected") { settle(); shown("hud-actionbar") && shown("hud-stats") }
         assertSame("nothing else", p, s.prompt)
