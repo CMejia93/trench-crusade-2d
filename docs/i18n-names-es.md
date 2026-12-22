@@ -13,7 +13,7 @@ Choices: proper names stay (Moloch, Beelzebub, Alamut); foreign words stay (Jezz
 | Warband variants | 24 | approved |
 | Scenarios | 4 | approved |
 | Glorious Deeds (kind `deed`) | 15 | new in APP-173 (2026-12-22), not yet reviewed by Christian |
-| Maps | 9 | 3 approved; 6 new in SCENARIOS-7 (2026-12-21) not yet reviewed by Christian; the 19 old tables and presets removed in SCENARIOS-7 P3 |
+| Maps | 14 | 3 approved; 11 new in SCENARIOS-7 (6 on 2026-12-21, 5 generated tables on 2026-12-22) not yet reviewed by Christian; the 19 old tables and presets removed in SCENARIOS-7 P3 |
 | Terrain pieces | 130 | 78 approved; 9 new in SCENARIOS-3 (2026-12-19), 25 new in SCENARIOS-6, 14 new in SCENARIOS-7 and 4 new in MOVE-17 (2026-12-21) not yet reviewed by Christian |
 | Weapons | 135 | approved |
 | Rules, abilities, spells, equipment | 414 | approved |
@@ -200,6 +200,11 @@ Added by APP-173 (2026-12-22), **not yet reviewed by Christian**. Petty Noble (C
 | Shattered Abbey | Abadía destrozada (SCENARIOS-7, to review) | shattered-abbey |
 | Forward Saps | Zapas avanzadas (SCENARIOS-7, to review) | forward-saps |
 | Crossing Saps | Zapas cruzadas (SCENARIOS-7, to review) | crossing-saps |
+| Burnt Convoy | Convoy calcinado (SCENARIOS-7 P4, to review) | burnt-convoy |
+| Angel's Rest | Descanso del ángel (SCENARIOS-7 P4, to review) | angels-rest |
+| Four Towers | Cuatro torres (SCENARIOS-7 P4, to review) | four-towers |
+| Buried Sap | Zapa enterrada (SCENARIOS-7 P4, to review) | buried-sap |
+| Smoke Hollow | Hondonada de humo (SCENARIOS-7 P4, to review) | smoke-hollow |
 
 ## Terrain pieces
 

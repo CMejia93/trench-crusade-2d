@@ -200,13 +200,18 @@
   "trench-pilgrims": "Peregrinos de las Trincheras"
  },
  "map": {
+  "angels-rest": "Descanso del ángel",
   "barracks-row": "Calle de los cuarteles",
+  "buried-sap": "Zapa enterrada",
+  "burnt-convoy": "Convoy calcinado",
   "cinder-shelf": "Repisa de ceniza",
   "crossing-saps": "Zapas cruzadas",
   "forward-saps": "Zapas avanzadas",
+  "four-towers": "Cuatro torres",
   "gallows-redoubt": "Reducto de la horca",
   "legacy-43x37": "Tierra de nadie 43x37",
   "shattered-abbey": "Abadía destrozada",
+  "smoke-hollow": "Hondonada de humo",
   "square-36": "Tierra de nadie 36x36",
   "square-48": "Tierra de nadie 48x48"
  },

@@ -183,31 +183,41 @@ object Maps {
     /** SCENARIOS-7: the tables of the collection, in the order of its plan (the 19 older tables were removed in its P3). */
     val newTables = listOf(gallowsRedoubt, cinderShelf, barracksRow, shatteredAbbey, forwardSaps, crossingSaps)
 
-    /** The generated Claim No Man's Land tables: profile, seed and name. Each is rebuilt from its seed, so the quality report is the same every time. */
+    /** A generated table of the collection: a profile and a seed, with a name and texts of its own (catalog keys). Its seed gives a legal table at the first attempt. */
     class Preset(val id: String, val name: String, val profile: MapProfile, val seed: Long)
+
     /**
-     * SCENARIOS-5: none for now. The five presets (Broken Halls, Cinder Rise, Wire and Rubble, Sunken Lane, Smokescreen; profile 43" x 37", seeds 1-5)
-     * cannot be generated on the book's 36" table (see [MapProfile.SQUARE_36]), so they are out of the picker until SCENARIOS-7 replaces them.
+     * SCENARIOS-7 P4: the generated No Man's Land tables (Rulebook p.32), on the book's 36" square. [Preset]'s first attempt is its table (`MapGeneratorTest` checks
+     * that the validator accepts it), so listing the tables builds five layouts and validates none.
      */
-    val generatedPresets: List<Preset> = emptyList()
+    val generatedPresets: List<Preset> = listOf(
+        Preset("burnt-convoy", "Burnt Convoy", MapProfile.SQUARE_36, 3),
+        Preset("angels-rest", "Angel's Rest", MapProfile.SQUARE_36, 24),
+        Preset("four-towers", "Four Towers", MapProfile.SQUARE_36, 55),
+        Preset("buried-sap", "Buried Sap", MapProfile.SQUARE_36.copy(trenchCorridors = 1), 60),
+        Preset("smoke-hollow", "Smoke Hollow", MapProfile.SQUARE_36.copy(smokeClouds = 2), 18),
+    )
 
     private val generatedCache = concurrentMap<String, MapGenSuccess>()
 
-    /** The accepted result for a preset (generated on first use, then kept). */
+    /** A preset's table with the validator's report (made on first use, then kept). */
     fun generate(pr: Preset): MapGenSuccess = generatedCache.getOrPut(pr.id) {
         when (val r = MapGenerator.generate(pr.profile, pr.seed)) {
             is MapGenSuccess -> MapGenSuccess(r.profile, r.seed, r.attempts, relabel(r.layout, pr), r.report)
             is MapGenFailure -> error("preset ${pr.id} could not be generated: $r")
         }
     }
-    private fun relabel(l: MapLayout, pr: Preset) = MapLayout(pr.id, pr.name, l.w, l.h, l.placements, l.blurbRaw, l.levels, l.sceneRaw, l.logicRaw, l.madeFor, l.fixedTournamentLayout, l.profileId, l.seed, l.objectives, l.zone)
+    private fun relabel(l: MapLayout, pr: Preset): MapLayout {
+        val key = "map." + pr.id.replace('-', '_')
+        return MapLayout(pr.id, pr.name, l.w, l.h, l.placements, key + "_blurb", l.levels, key + "_scene", l.logicRaw, l.madeFor, l.fixedTournamentLayout, l.profileId, l.seed, l.objectives, l.zone)
+    }
 
-    /** The table Claim No Man's Land is played on unless another is picked: the first preset, or (SCENARIOS-7, none until P4) Gallows Redoubt. */
-    val defaultNoMansLand: MapLayout by lazy { generatedPresets.firstOrNull()?.let { generate(it).layout } ?: gallowsRedoubt }
+    /** The table Claim No Man's Land is played on unless another is picked. */
+    val defaultNoMansLand: MapLayout get() = gallowsRedoubt
 
-    val generated: List<MapLayout> by lazy { generatedPresets.map { generate(it).layout } }
+    val generated: List<MapLayout> by lazy { generatedPresets.map { relabel(MapGenerator.build(it.profile, it.seed, 0)!!, it) } }
 
-    val all: List<MapLayout> by lazy { generated + newTables }
+    val all: List<MapLayout> by lazy { newTables + generated }
     fun byId(id: String) = all.firstOrNull { it.id == id }
 
     /** The objective markers of a table: those of its objective pieces, else the plain points the layout lists (empty when it has none). */
@@ -339,8 +349,8 @@ object Maps {
             val left = (0 until bw).filter { src[it] == -2 }; val right = (0 until bw).filter { src[it] == -3 }
             val ca = left.flatMap { x -> run.map { y -> Pos(x, y).also { c -> bank[c] = p.cells.getValue(Pos(0, y - run.first)).h } } }.toSet()
             val cb = right.flatMap { x -> run.map { y -> Pos(x, l.h - 1 - y).also { c -> bank[c] = p.cells.getValue(Pos(0, y - run.first)).h } } }.toSet()
-            parapets += TerrainFeature("$id-a", FeatureKind.RAISED_GROUND, p.name, ca, null, true, null, id, drafts.size + 2 * k + 1, 0, PARAPET_HEIGHT)
-            parapets += TerrainFeature("$id-b", FeatureKind.RAISED_GROUND, p.name, cb, null, true, null, id, drafts.size + 2 * k + 2, 1, PARAPET_HEIGHT)
+            parapets += TerrainFeature("$id-a", FeatureKind.RAISED_GROUND, p.name, ca, null, true, null, id, drafts.size + 2 * k + 1, drafts.size % 2, PARAPET_HEIGHT)
+            parapets += TerrainFeature("$id-b", FeatureKind.RAISED_GROUND, p.name, cb, null, true, null, id, drafts.size + 2 * k + 2, (drafts.size + 1) % 2, PARAPET_HEIGHT)
         }
         val stretched = HashMap<Int, MutableSet<Pos>>()          // a piece standing across the zone's front takes the parapet cell between its halves
         for (y in 0 until l.h) for (bx in 0 until bw) {

@@ -17,7 +17,6 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 - **BUILD-21** [THREAD] [Sonnet] (gate: Christian creates the Cloudflare account and names the Worker; agents never create accounts or hold keys): the relay room server. Plan: `docs/plans/2026-12-18-app-105-hosted-network-match.md`, BUILD-21.
 - **APP-108** [THREAD] [Opus] (⛓ waits for BUILD-21: the app connects to the deployed relay): Android Play online. Plan: `docs/plans/2026-12-18-app-105-hosted-network-match.md`, APP-108, "Amendment (2026-12-18, APP-116)".
 - **APP-109** [THREAD] [Opus] (⛓ waits for APP-108: the relay and protocol proven on phones; ⛓ waits for BUILD-23: the site exists): Play online in the web app. Plan: `docs/plans/2026-12-18-app-105-hosted-network-match.md`, APP-109, "Amendment (2026-12-18, APP-116)".
-- **SCENARIOS-7** [THREAD] [Opus] (gate cleared: P1 designs approved 2026-12-21; done P1 to P3; left: P4, the map generator, and P5, the AI and the close): six new tables with platforms and protected objectives. Plan: `docs/plans/2026-12-20-scenarios-7-new-maps-with-height.md`, "Amendment (2026-12-21, SCENARIOS-8)".
 - **SIM-47** [THREAD] [Opus] (one AI item per thread, in this order): the AI moves before it dashes. Plan: `docs/plans/2026-12-21-sim-44-47-ai-actions.md`.
 - **SIM-45** [THREAD] [Opus]: the AI uses Set Mine, Fortify and the Wind Amulet. Plan: `docs/plans/2026-12-21-sim-44-47-ai-actions.md`.
 - **SIM-46** [THREAD] [Opus]: the AI brings Unholy Hymns within reach of the enemy. Plan: `docs/plans/2026-12-21-sim-44-47-ai-actions.md`.

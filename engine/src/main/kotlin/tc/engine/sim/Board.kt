@@ -305,6 +305,20 @@ class Board(
     }
     /** True when some ground is 3" or more above other ground, so Diving Charges can exist at all. */
     val hasDrops: Boolean by lazy { maxOf(total.maxOrNull() ?: 0, decks.values.maxOfOrNull { it.h } ?: 0) - (total.minOrNull() ?: 0) >= 3 }
+    /**
+     * SCENARIOS-7 P5: spots on the table's platforms, for the AI to look at: clear ground (or a deck) 3" or more above the table in a level block of 2" x 2" or
+     * more, one spot of each such block. The [parapet]s are no platforms.
+     */
+    val platformSpots: List<Pos> by lazy {
+        val out = ArrayList<Pos>()
+        for (up in 0..(if (decks.isEmpty()) 0 else 1)) for (x in fieldLeft until fieldRight) for (y in 0 until height - 1) {
+            fun top(p: Pos): Int = if (!inBounds(p) || (up == 1 && p !in decks) || !passable(p) || obstacleAt(p) > 0 || isParapet(p) || isRim(p)) -1 else heightAt(p)
+            val h = top(Pos(x, y, up)); if (h < 3) continue
+            val block = listOf(Pos(x + 1, y, up), Pos(x, y + 1, up), Pos(x + 1, y + 1, up))
+            if (block.all { top(it) == h } && out.none { it.up == up && it.x in x - 1..x + 1 && it.y in y - 1..y + 1 }) out += Pos(x, y, up)
+        }
+        out
+    }
     fun passable(p: Pos) = inBounds(p) && at(p) != Terrain.WALL && p !in pieces
     /** A copy of this board with more impassable pieces on it (the board itself never changes, games run side by side on one table). */
     fun withPieces(extra: Set<Pos>, gun: Boolean = false): Board = Board(width, height, srcCells, srcHeights, trenchSections, srcObst, srcLooks, features, srcSmoke, pieces + extra, fire, ladders, elements, if (gun) guns + extra else guns, zoneDepth, rim, parapet, decks)
