@@ -47,6 +47,57 @@ Commits: `MOVE: MOVE-17 P2 decks on the board and a level for each model`, `MOVE
 ## Amendment (2026-12-21, SCENARIOS-10)
 SCENARIOS-10 (backlog, runs first) brings ground below 0": the strip's trenches are dug 3" below the table. P1's design note also covers a deck over ground below 0" (a bridge or duckboard crossing at table level over a dug trench: the room under it is measured from the trench floor, 3", enough for a 32 mm model). P2's list of height readers includes the ones SCENARIOS-10 checked. P7 may add trench crossings to the Trench Lines tables (Forward Saps, Crossing Saps) where SCENARIOS-7 leaves room. Size and tag unchanged.
 
+## Amendment (2026-12-21, code, P1: the design note)
+Status: **at the gate, waiting for Christian's approval.** No code before it. Read again: Rulebook p.15, p.18-22, p.24, p.29-32. Sketch for the gate: `build/move-17/deck-sketch.png` (not tracked).
+
+### Rulings
+The book has no catwalk rule; p.29 recommends "levels linked by ramshackle walkways and bridges" and 3" between levels. A deck is treated as a floor of a ruined building: Open terrain (p.30).
+
+| # | Subject | Ruling | Source |
+|---|---|---|---|
+| 1 | Room under a deck | A deck is 1/4" thick. A model may stand or pass under it when its body height (`Geometry.bodyHeight`) is at most the deck's height minus 1/4" minus the ground under it. At 3" (2.75", 69.8 mm) all fit except Brazen Bull (70 mm), Praetor (72), Amalgam (78), Anchorite Shrine (80), Desecrated Saint (82); at 4" all fit. Replaces the plan's flat 2.5". Same sum over a dug trench (floor -3", deck at 0": 2.75") | choice; heights from `models.json` |
+| 2 | Sight | The deck is a solid slab: a sight line that crosses it is blocked, one that passes over, under or past its edge is not. Posts block nothing | p.15 |
+| 3 | Cover under a deck | A model with more than half its base under a deck is in Cover from an attacker whose view of it the deck partly blocks, if the deck is at least as wide as its base across the line of fire. Reads "on or in contact with a terrain piece" as including "in" it | p.19; choice |
+| 4 | Cover on a deck | The deck itself gives none to a model standing on it (as a platform's edge today). A rail or sandbags on it give Cover as on the ground | p.19 |
+| 5 | Getting up | Stairs and ladders: Open. A post, or a wall the deck rests on: a Climb (Risky Success Roll, movement for the full height). An open edge between posts cannot be climbed: there is no surface to touch. From under a deck a model first steps out from it | p.19; choice |
+| 6 | Getting down | Jump Down from any edge; 3" or more is a Fall (+1 INJURY DICE per 3"). A Fall ends on the first surface below that holds the base. Diving Charge from a deck as from any height | p.20, p.22 |
+| 7 | Gaps | Two decks, or a deck and a platform, are jumped between as any gap; the depth is measured to the surface below | p.20 |
+| 8 | Distances | Between bases, height included, as today (`Geometry.edgeDistance`): models on the two levels of one spot of a 3" deck are 3" apart, so not within 1", and neither crowds the other | p.15 |
+| 9 | Elevated Position | From a deck 3" or more above the target's base | p.21 |
+| 10 | Blast | As written: radius measured vertically too, and only models with a Line of Sight to the target or point. The deck so shields the other level, except round its edge. A point may be picked on either level | p.24 |
+| 11 | Hazards | Dangerous or Difficult ground, mines, fire and Elemental Obstacles belong to one level. Smoke covers both | p.19 |
+| 12 | Objectives | The piece is the objective, so both levels of its cells count | as `Board.objectiveArea` |
+| 13 | FLYING | Lands on either level; a flight path may not cross the slab | p.15 |
+| 14 | Narrow decks | p.15 as it is (more than half the base on the surface): even a 60 mm base fits on a 1" deck when centred (52%) | p.15 |
+
+### Data
+- **`Pos` gets a level:** `data class Pos(x, y, up: Int = 0)`; `up = 1` is the deck of that cell. Every `Map<Pos, ...>` and `Set<Pos>` (search costs, parents, reach cells, mines, fire) is then keyed on (cell, level) with no new type. `Pt` stays flat.
+- **`ModelState.level`** (0 or 1): `pos` reads `at.cell` with it, and setting `pos` sets it. Code that sets `at` alone keeps the level, so each such place is checked. Undo replays the answers, so it needs nothing.
+- **`Board.decks: Map<Pos, Deck>`**, `Deck(h, terrain = OPEN, obstacle = 0, look, ladder, post)`; terrain is OPEN, DIFFICULT (a broken floor) or COVER (sandbags on it). `at`, `heightAt`, `groundAt`, `obstacleAt`, `lookAt`, `standableAt`, `featureAt` and `inBounds` answer for `p.up`; `inBounds` is false for a deck that is not there. `neighbors(p)` returns both levels of the 8 cells round it. Every board copy (`columns`, `withPieces`, `withoutPieces`, `withFire`, `withElement`, `without`) carries the decks. `without` also removes the decks of a destroyed piece; models on them Fall.
+- **`MapIo` schema 3:** a cell gets an optional `deck` object. Schema 1 and 2 files load as before.
+- **Wire** (APP-106 is done, so P2 does this): `PosText` writes "x,y" for level 0 and "x,y,1" for a deck; `BoardDto.decks`, empty by default; `ModelView.pos` carries the level.
+- **ACTION commands** write cells as "x,y" and nine places split them by hand (`Ai` 466, 475, 764; `GamePreviews` 289; `GameSpecials` 244, 579, 1046, 1055, 1087; `GameTurns` 513). P2 gives them one parser that knows the level.
+- **`Sight`:** `blocks` tests the lowest height of the segment over a cell; with a deck it also needs the highest (blocked when the two overlap the slab). The cache key's 64 bits are full, so the level goes into `sizeId` (28 base and height pairs in the data, twice that fits its 64).
+- **`ClearanceMap`:** one per base size and level, and per body height where decks are low (ruling 1).
+- **No decks, no change:** a table without decks takes today's path; golden and seeded tests must not move in P2.
+
+### Main risk
+`Pos(x, y)` built from another cell's coordinates silently means the ground. About 110 lines in 24 main files do arithmetic of this kind (`jumpsFrom`, `climbOversFrom`, `flightSearch`, `flameLine`, `ring`, `Board.line`). P2 lists them all, and each is either level-aware or marked ground only.
+
+### Places that read a height (`heightAt`, `groundAt`, `obstacleAt`, `standableAt`, `standHeight`, `standing`)
+- **The level comes with the `Pos`, checked by tests:** `GameState`, `GameAttacks`, `GameSpecials`, `GameTurns`, `GameFactions`, `GamePreviews`, `ReachField`, `FxPose`, `Projectiles`, `TableSprites`, `CameraDirector`, `FocusSet`, `HdBoard`, `MoveDraw`.
+- **Logic changes:** `Board`, `Geometry` (`placeOnCell`, `raised`, `ClearanceMap`), `Sight`, `GameMovement`, `EyeCamera` (a ray meets the slab first), `TableMesh`, `TableRenderer`, the app's `Board`, `MapIo`, `Protocol`, `MapValidator` (P7), `Render`.
+- **Ground only:** `Deployment` (zones have no decks on the six tables; a deck in a zone is allowed for a test board), `GameBattery` and `GameSultanate` (pieces are set up on open ground, never on or under a deck), `MapGenerator`, `Scenario`, `Setup`.
+- `GameState.toPoint` and `toCell` measure flat today. P4 checks them for points on a deck.
+
+### The views
+- **2D:** the upper level shows by default: planks at about 65% over the ground, a gold edge, the height, the posts. A model under it keeps its colour, with a dashed ring and an arrow down. A Ground / Upper switch, only on tables with decks, shows the ground instead: the deck becomes a dashed outline and a model on it a faint ring with an arrow up. A tap picks on the level showing; where only the other level has a model, it picks that one. Selecting or aiming at a model switches to its level. The reach region is filled on the level showing and outlined on the other.
+- **3D:** slabs 1/4" thick on posts, with rails and ladders. APP-50's see-through cuts a slab that hides the model acting or aimed at. The same switch hides the slabs, for taps under them.
+
+### Parts
+Unchanged, P2 to P7. SCENARIOS-7's tables exist (its P3), but its P4 and P5 are open, so P7 keeps its wait.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-21T20:48-05:00 | 2026-12-21T20:51-05:00 | 3m | (this docs commit) | part: P1; amended; gate: the design note |
