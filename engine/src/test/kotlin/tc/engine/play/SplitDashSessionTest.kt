@@ -65,7 +65,7 @@ class SplitDashSessionTest {
     }
 
     @Test fun `a split Dash subtracts each step from what is left`() {
-        val (seen, costs) = dashSteps(Warband("me", listOf("yuzbasi", "janissary")), Warband("ai", listOf("azeb-skirmisher", "azeb-flamer")), Scenario.I, 2L) { it.first() }   // seed 2: re-chosen for the 40" tables (SCENARIOS-12: with seed 4 the first step climbs the parapet, a Risky roll fails and the activation ends; seed 4 before, for the 36" tables)
+        val (seen, costs) = dashSteps(Warband("me", listOf("yuzbasi", "janissary")), Warband("ai", listOf("azeb-skirmisher", "azeb-flamer")), Scenario.I, 5L) { it.first() }   // seed 5: the Risky Dash roll succeeds (re-chosen for the jump costs of MOVE-19; seed 2 for the 40" tables, SCENARIOS-12: with seed 4 the first step climbs the parapet, a Risky roll fails and the activation ends; seed 4 before, for the 36" tables)
         checkBudgets(seen, costs)
     }
 

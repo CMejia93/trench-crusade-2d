@@ -94,7 +94,7 @@ class DiceTimelineTest {
     private class Seen(val fx: List<Fx>, val rolls: Map<Int, RollEvent>)
 
     /** One game in which the human attacks when it can, at [pace]; every animation is skipped at once so the test runs fast. */
-    private fun play(pace: Double, dice: Boolean, seed: Long = 5L): Seen {
+    private fun play(pace: Double, dice: Boolean, seed: Long = 6L): Seen {   // seed 6: both sides attack (re-chosen for the jump costs of MOVE-19; seed 5 before)
         val s = InteractiveSession(data, mine, theirs, Scenario.I, seed, 0, manualDeploy = false).noPause()
         s.pace = pace; s.endPauseMs = 0; s.askBlessing = false; s.diceAnimation = dice
         val fx = CopyOnWriteArrayList<Fx>(); val rolls = java.util.concurrent.ConcurrentHashMap<Int, RollEvent>(); val done = CountDownLatch(1)
