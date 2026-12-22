@@ -999,10 +999,11 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         val longPress: (Pos, Int?) -> Unit = { p, id -> if (hudLayout) tapped(view.models.filter { it.alive }, p, id)?.let { sheetId = it.id } }
         // APP-89, APP-185: the one notification: the end of an Activation until the next action plays (which clears it, so it is always the newer one),
         // else the opponent's action (or a reaction in your turn) while it plays. A tap on an action's opens the acting model's sheet, on an end's skips the pause.
-        val note = endNote?.let { Notes.of(it) } ?: Notes.of(play?.fx, prompt is Prompt.Watching, begun)
-        val noteView: @Composable BoxScope.(NotePlace) -> Unit = { at ->
-            val last = rememberLast(note)
-            HudSlide(note != null, HudLayout.edgeOf(HudPanel.NOTE, wide), Modifier.align(Alignment.BottomStart)) { last?.let { n ->
+        // It stands in the action bar's place, so it goes as soon as the actions are yours to choose.
+        val note = endNote?.takeIf { prompt !is Prompt.PickAction }?.let { Notes.of(it) } ?: Notes.of(play?.fx, prompt is Prompt.Watching, begun)
+        val noteView: @Composable BoxScope.(NotePlace, Boolean) -> Unit = { at, shown ->
+            val last = rememberLast(note.takeIf { shown })
+            HudSlide(note != null && shown, HudLayout.edgeOf(HudPanel.NOTE, wide), Modifier.align(Alignment.BottomStart)) { last?.let { n ->
                 HudNote(n, at.width, { if (n.actor == null) skipPause() else if (hudLayout) sheetId = n.actor }, Modifier.padding(start = at.start, bottom = at.bottom).hudRect("hud-note", hudRects, density))
             } }
         }
@@ -1123,7 +1124,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                 // APP-185: in the Classic layout the notification lies on the map (the HUD draws it over its own pieces, below)
                 if (!hudLayout) BoxWithConstraints(Modifier.fillMaxSize()) {
                     val w = minOf(HudLayout.NOTE_MAX, maxWidth - HudLayout.NOTE_EDGES)
-                    noteView(NotePlace((maxWidth - w) / 2, w, 8.dp))
+                    noteView(NotePlace((maxWidth - w) / 2, w, 8.dp), true)
                 }
                 // Aim at a point (APP-6): the point ACTIONs the active model can take now, then the aimed cell with its odds or the reason it is refused
                 if (pendingMove == null && !acting && prompt is Prompt.PickAction && pointActs.isNotEmpty() && !(hudLayout && spellsOpen)) {
@@ -1255,13 +1256,14 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
             val barLayout = barPrompt?.let { bp -> HudLayout.barLayout(screenW, barButtonsFor(bp, view, dashOn(bp), info = true, switch = true, boosts = boosts ?: RollBoosts()).size, wide) }
                 ?: pickShown?.let { HudLayout.barLayout(screenW, pickBarButtons(it, info = true).size, wide) }
             val counterLift = HudLayout.counterBottom(barRoom.dp.takeIf { barShown && barLayout?.counterAbove != false })
-            // APP-185: the notification's place, above what runs along the bottom and between the side panels
+            // APP-185: the notification stands in the action bar's place, never with it (a model picked to activate brings the bar and sends the note away)
+            val noteShown = note != null && !barShown
             val noteAt = HudLayout.notePlace(screenW, wide, sideLeft, sheetRight, if (wide) emptyList() else listOf((promptH + 6.dp).takeIf { promptShown || spellShown },
-                HudLayout.deployRoom().takeIf { rowShown }, ((sheetH ?: 0.dp) + 6.dp).takeIf { sheetUp }, (HudLayout.CARD_BOTTOM + (cardH ?: HudLayout.CARD_GUESS)).takeIf { cardShown }), counterLift)
+                HudLayout.deployRoom().takeIf { rowShown }, ((sheetH ?: 0.dp) + 6.dp).takeIf { sheetUp }, (HudLayout.CARD_BOTTOM + (cardH ?: HudLayout.CARD_GUESS)).takeIf { cardShown }))
             // the tops of what the panels at the right end above in landscape (APP-83): the action bar, the note when it runs under them, the counter
             fun bottomTops(): List<androidx.compose.ui.unit.Dp> = buildList {
                 if (barShown) add(screenH - barRoom.dp)
-                if (note != null && noteAt.end > screenW - HudLayout.SHEET_GAP - HudLayout.sheetWidth(screenW)) add(screenH - noteAt.room)
+                if (noteShown && noteAt.end > screenW - HudLayout.SHEET_GAP - HudLayout.sheetWidth(screenW)) add(screenH - noteAt.room)
                 add(screenH - HudLayout.COUNTER_BOTTOM_ROOM)
                 // APP-128: the counter may sit above a wide action bar
                 hudRects.rects["hud-score"]?.takeIf { !it.isEmpty }?.let { add(it.top.dp) }
@@ -1302,7 +1304,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                     listOf(if (cardShown && !wide) screenH - HudLayout.CARD_BOTTOM - (cardH ?: HudLayout.CARD_GUESS) else null,
                         if (barShown) screenH - barRoom.dp else null, if ((promptShown || spellShown) && !wide) screenH - promptH - 6.dp else null,
                         if (rowShown && !wide) screenH - HudLayout.deployRoom() else null,
-                        if (note != null || Notes.of(play?.fx, prompt is Prompt.Watching, begun = true) != null) screenH - noteAt.room else null,
+                        if (noteShown || Notes.of(play?.fx, prompt is Prompt.Watching, begun = true) != null) screenH - noteAt.room else null,
                         side("hud-score")?.takeIf { wide }?.top?.dp, side("hud-turn")?.takeIf { wide }?.top?.dp),
                     left = sideLeft, right = maxOf(sheetRight, if (cardShown && wide) HudLayout.CARD_SIDE_W + HudLayout.SHEET_GAP else 0.dp))
             } }
@@ -1393,7 +1395,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                     ModelSheet(id, view, { sheetId = null }, sheetMod.hudRect("hud-sheet", hudRects, density).onGloballyPositioned { c -> sheetH = with(density) { c.size.height.toDp() } }, onAllRolls = { sheetId = null; historyModel = id; historyOpen = true })
                 }
             }
-            noteView(noteAt)
+            noteView(noteAt, noteShown)
             // APP-48, APP-138: every camera control in one block in the upper right corner, in portrait too, so the view can still be turned while a prompt is read. In the Eye view only ⤢ (back to the table) shows.
             val (camX, camY) = HudLayout.cameraOffset()
             HudCameraBar(

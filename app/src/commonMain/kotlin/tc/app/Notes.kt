@@ -28,7 +28,7 @@ internal object Notes {
 
     /**
      * APP-88, APP-185: whether the action bar and the target card may show: not while an action or its dice play, nor while the end of an
-     * Activation is told and the opponent goes on. Once the choice is yours the note stands above the bar and no longer holds its place.
+     * Activation is told and the opponent goes on. Once the choice is yours the bar takes the place back and the note goes.
      */
     fun quiet(acting: Boolean, diceRolling: Boolean, endShown: Boolean, watching: Boolean): Boolean = !acting && !diceRolling && !(endShown && watching)
 
