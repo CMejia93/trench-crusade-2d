@@ -13,7 +13,7 @@
 
 Add findings once, at the end of a task, with the other docs (05-code-conventions.md, "Writing the docs"), and re-read this file first. If a finding is already listed, add to that line instead of making a new one. Remove a finding only when it moves to 03, or when Christian or the planner drops it (say why in the commit message).
 
-Next free: APP-199, BUILDER-27, SIM-52, RULES-21, MOVE-20, SCENARIOS-16, BUILD-29, TEST-16, DOCS-14.
+Next free: APP-201, BUILDER-27, SIM-52, RULES-21, MOVE-20, SCENARIOS-17, BUILD-29, TEST-16, DOCS-14.
 
 ## Findings
 - **APP-193** [CODE] [QUICK] [Sonnet] (SCENARIOS-14, `InteractiveSession.previewPoint`): the preview of a point shot works out every ACTION open now for each cell, 38 ms a cell with three enemies in charge reach, so dragging the aim can stutter and `PointTargetSessionTest` takes 23 s. Fix: a `GameState.canShootNow(m, w)` holding the Shoot tests of `legalActions` (`openGuns`, range, `minRange`, `hidden`, `sees`, the batteries), which `legalActions` then uses too; `previewPoint`, `pointWeapons` and `canShootPoint` (GamePreviews.kt:163) call it instead of `legalActions()`. Test: for each weapon of a few positions it equals `legalActions().any { Shoot of w, mode "" }`; `PointTargetSessionTest` stays green and faster.
