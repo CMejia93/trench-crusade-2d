@@ -38,7 +38,7 @@ private val ENDS_ACTIVATION = setOf("submit", "entropys-arrow", "call-of-the-fle
  * from the calculator), minus a penalty for ending in positions where enemies can hurt it. It only ever picks
  * from [GameState.legalActions], the same list a human would see.
  */
-class HeuristicAi(val p: Personality) : Player {
+class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms draw its shooters (0 only for the comparison tests). */ private val heightPull: Double = HEIGHT_PULL) : Player {
 
     private fun value(g: GameState, target: ModelState, odds: AttackOdds, tough: Boolean): Double =
         value(g, target, odds.pWound.toDouble(), odds.pDownOrWorse.toDouble(), odds.pOutOfAction.toDouble(), tough)
@@ -130,6 +130,31 @@ class HeuristicAi(val p: Personality) : Player {
     }
     private fun crewWorth(g: GameState, m: ModelState, pull: List<Pair<GameState.Battery, Double>>, pos: Pos): Double =
         pull.sumOf { (b, v) -> (g.gapToBattery(m, b, pos) - 1).let { d -> if (d <= Geometry.EPS) v else v * 0.7 * (1.0 - d / 24.0).coerceAtLeast(0.0) } }
+
+    /** The best shot [m] would have standing at [pos], in expected ducats, Elevated Position (Rulebook p.21) and all. */
+    private fun shotFrom(g: GameState, m: ModelState, pos: Pos): Double {
+        var best = 0.0
+        for (e in g.enemiesOf(m)) for (w in g.rangedWeapons(m))
+            if (w.range != null && g.withinAt(m, pos, e, e.pos, w.range) && g.seesAt(m, pos, e, e.pos)) best = maxOf(best, attackValue(g, m, w, e, pos, e.pos))
+        return best
+    }
+
+    /**
+     * SCENARIOS-7 P5: the platforms worth climbing to for a shooter, with how much better its best shot would be from each than from where it stands. A Move's
+     * own score only sees the shot from where it ends, so without this a platform more than one Move away counts for nothing. Empty for fighters (the
+     * objectives are theirs) and in the last Turn, when the climb is never paid back.
+     */
+    private fun perches(g: GameState, m: ModelState): List<Pair<Pos, Double>> {
+        if (heightPull == 0.0 || g.turn >= g.maxTurns || (m.def.ranged ?: -9) <= (m.def.melee ?: -9) || g.rangedWeapons(m).isEmpty()) return emptyList()
+        val here = shotFrom(g, m, m.pos)
+        return g.board.platformSpots.filter { c -> g.standHeight(c, m) >= 3 && g.models.none { it !== m && it.alive && it.pos == c } }
+            .map { it to (shotFrom(g, m, it) - here) * minOf(1.0, (g.maxTurns - g.turn) / 2.0) }.filter { it.second > 0.5 }
+    }
+    /** The pull of [spots] at [pos]: all of a platform's gain on it, less with every inch away, up as well as across. */
+    private fun perchWorth(g: GameState, m: ModelState, spots: List<Pair<Pos, Double>>, pos: Pos): Double {
+        val h = g.standHeight(pos, m)
+        return spots.maxOf { (c, gain) -> maxOf(0, cheb(pos, c) - 1).let { d -> gain * (1.0 - (d + Math.abs(g.standHeight(c, m) - h)) / 24.0).coerceAtLeast(0.0) } } * heightPull
+    }
 
     /** Rough expected ducats of damage enemies could do to `m` if it stood at `pos`. */
     private fun exposureAt(g: GameState, m: ModelState, pos: Pos): Double {
@@ -377,6 +402,7 @@ class HeuristicAi(val p: Personality) : Player {
         val baseExposure by lazy { exposureAt(g, m, m.pos) }
         val plans by lazy { g.allMovePlans(m) }
         val pull by lazy { crewPull(g, m) }
+        val perches by lazy { perches(g, m) }
         val moveScores = HashMap<Pos, Double>()
         val moveHazards = HashMap<Pos, List<Pair<Pos, Pos>>>()
         val scored = ArrayList<Pair<Action, Double>>()
@@ -663,6 +689,7 @@ class HeuristicAi(val p: Personality) : Player {
                         v -= p.caution * (exposureAt(g, m, to) - baseExposure)
                         v += objectiveValue(g, m, to) - objectiveValue(g, m, m.pos)
                         if (pull.isNotEmpty()) v += (crewWorth(g, m, pull, to) - crewWorth(g, m, pull, m.pos)) * p.aggression
+                        if (perches.isNotEmpty()) v += (perchWorth(g, m, perches, to) - perchWorth(g, m, perches, m.pos)) * p.aggression
                         if (hazards.isNotEmpty()) v -= hazardCost(g, m, hazards)
                         if (g.board.at(to).let { it == Terrain.COVER || it == Terrain.BLOCKER }) v += p.caution * g.aiWorth(m) * 0.03
                         v
@@ -742,6 +769,12 @@ class HeuristicAi(val p: Personality) : Player {
         }
     }
 }
+
+/**
+ * SCENARIOS-7 P5: the weight of a platform's better shot in a shooter's Move; see [HeuristicAi]. Chosen from 720 games a weight against an AI without it
+ * (five tables, 2026-12-22): 0.6 won 346 to 327 with 38% of shooters up against 28%; 0.3 won 350 to 323 with 34%; 1.5 won no more and climbed more.
+ */
+internal const val HEIGHT_PULL = 0.6
 
 /**
  * Pull toward objective pieces the side does not already hold: worth more the more turns are left to score it.
