@@ -22,11 +22,9 @@ private fun ascii(b: Board): String = (0 until b.height).joinToString("\n") { y 
 }
 
 class MapGeneratorTest {
-    private val profile = MapProfile.LEGACY_43x37
-    // SCENARIOS-5: the presets are out until SCENARIOS-7 (the generator cannot fill the book's 24" strip); the generator is tested on the old 43" x 37" profile, seeds as the presets had them
-    private fun legacy(p: MapProfile, seed: Long) = (MapGenerator.generate(p, seed) as MapGenSuccess).layout
-    private val oldDefault by lazy { legacy(profile, 1) }
-    private val oldSmoke by lazy { legacy(profile.copy(smokeClouds = 2), 5) }
+    private val profile = MapProfile.SQUARE_36
+    private val convoy by lazy { Maps.byId("burnt-convoy")!! }
+    private val smokeHollow by lazy { Maps.byId("smoke-hollow")!! }
 
     @Test fun sameProfileAndSeedGiveTheSameTableAndReport() {
         val a = MapGenerator.generate(profile, 11) as MapGenSuccess
@@ -39,20 +37,31 @@ class MapGeneratorTest {
         assertNotEquals(ascii(Maps.board(a.layout)), ascii(Maps.board(c.layout)), "different seeds should give different tables")
     }
 
-    /** Property test over 100 seeds: every result is either a legal table with its objectives first, or a structured failure; never an exception. */
-    @Test fun hundredSeedsGiveLegalTablesOrStructuredFailures() {
-        var ok = 0
-        for (seed in 1L..100L) {
+    /**
+     * SCENARIOS-7 P4: property test over 60 seeds of the book's 36" table, under the strict checks: every result is a legal table held to what the
+     * hand-built ones are held to (Rulebook p.29, p.32, p.77), or a structured failure; never an exception.
+     */
+    @Test fun sixtySeedsGiveLegalTablesWithHeightAndProtectedObjectives() {
+        assertTrue(profile.strictTables)
+        var ok = 0; val protections = HashSet<String>()
+        for (seed in 1L..60L) {
             when (val r = MapGenerator.generate(profile, seed)) {
                 is MapGenSuccess -> {
                     ok++
                     val b = Maps.board(r.layout)
                     assertTrue(r.report.hardPass, "seed $seed: ${r.report.summary()}")
                     assertTrue(r.report.score >= profile.minScore, "seed $seed scored ${r.report.score}")
+                    for (id in listOf("two-levels", "objectives-protected", "objective-protection-kinds")) assertTrue(r.report.checks.first { it.id == id }.let { it.hard && it.passed }, "seed $seed: $id")
                     assertEquals(5, b.objectiveFeatures.size, "seed $seed")
                     assertEquals((1..5).toSet(), b.objectiveFeatures.map { it.setupOrder }.toSet(), "seed $seed: the objective pieces are not the first five placed")
-                    for (f in b.objectiveFeatures) assertTrue(f.fixed && f.kind == FeatureKind.RUINED_BUILDING)
-                    for (y in 0 until b.height) for (x in listOf(0, 1, 2, b.width - 3, b.width - 2, b.width - 1)) assertTrue(b.at(Pos(x, y)) == Terrain.OPEN && b.featureAt(Pos(x, y)) == null)
+                    val v = b.layoutView()
+                    val kinds = v.objectiveFeatures.map { MapValidator.protectionOf(v, it) }
+                    assertTrue("ring" in kinds && kinds.toSet().size >= 2, "seed $seed: $kinds"); protections += kinds.filterNotNull()
+                    // platforms at 3" and at 5"-6" (p.29), the archetype's pieces (p.32), nothing in a zone (p.77: its trench runs whole)
+                    val tops = platforms(b).map { t -> b.groundAt(t.first()) }
+                    assertTrue(tops.size >= 3 && 3 in tops && tops.any { it in 5..6 }, "seed $seed: platforms $tops")
+                    assertEquals(emptyMap(), noMansLandCounts(b).filterValues { it < 2 }, "seed $seed: too few pieces for No Man's Land")
+                    assertTrue(r.layout.placements.all { it.x >= r.layout.zone && it.x + it.piece.w <= r.layout.w - r.layout.zone }, "seed $seed: a piece in a zone")
                     // half-turn symmetry down to the feature ids' pairs
                     for (f in b.features.filter { it.pairId != null && it.id.endsWith("-a") }) {
                         val twin = b.feature(f.pairId + "-b")
@@ -63,11 +72,12 @@ class MapGeneratorTest {
                 is MapGenFailure -> assertTrue(r.reasons.isNotEmpty() && r.attempts == profile.maxAttempts, "seed $seed: $r")
             }
         }
-        assertTrue(ok >= 90, "only $ok of 100 seeds gave a table")
+        assertTrue(ok >= 50, "only $ok of 60 seeds gave a table")
+        assertEquals(setOf("ring", "redoubt", "ruin"), protections)
     }
 
     @Test fun otherTableSizesGenerate() {
-        for (p in listOf(MapProfile.SQUARE_48)) for (seed in 1L..4L) {
+        for (p in listOf(MapProfile.LEGACY_43x37, MapProfile.SQUARE_48)) for (seed in 1L..4L) {
             val r = MapGenerator.generate(p, seed)
             assertTrue(r is MapGenSuccess, "${p.id} seed $seed: $r")
             val b = Maps.board((r as MapGenSuccess).layout)
@@ -77,23 +87,28 @@ class MapGeneratorTest {
     }
 
     @Test fun everyPresetIsLegalAndReproducible() {
+        assertEquals(5, Maps.generatedPresets.size)
         for (pr in Maps.generatedPresets) {
             val r = Maps.generate(pr)
             assertTrue(r.report.hardPass, r.report.summary())
             assertEquals(pr.id, r.layout.id)
-            val again = MapGenerator.generate(pr.profile, pr.seed) as MapGenSuccess
-            assertEquals(ascii(Maps.board(r.layout)), ascii(Maps.board(again.layout)), pr.id)
+            // the picker lists the seed's first attempt without validating it, so the validator must accept that one
+            assertEquals(1, r.attempts, pr.id)
+            assertEquals(ascii(Maps.board(r.layout)), ascii(Maps.board(Maps.byId(pr.id)!!)), pr.id)
+            assertEquals(emptyList(), r.report.checks.filter { it.id.startsWith("route-") && !it.passed }.map { it.id }, "${pr.id}: a route closed to 60mm or 80mm bases")
+            assertTrue(MapProfile.forLayout(Maps.byId(pr.id)!!).strictTables, pr.id)
+            assertEquals(null, Scenario.I.misfit(r.layout), pr.id)
         }
-        assertTrue(Maps.board(oldSmoke).hasSmoke)
-        assertTrue(Maps.board(legacy(profile.copy(trenchCorridors = 1), 4)).features.any { it.kind == FeatureKind.TRENCH_CORRIDOR })
+        assertEquals(4, Maps.board(smokeHollow).features.count { it.kind == FeatureKind.SMOKE })
+        assertTrue(Maps.board(Maps.byId("buried-sap")!!).features.any { it.kind == FeatureKind.TRENCH_CORRIDOR && !Maps.isZoneTrench(it) })
     }
 
     // TEST-1: line ends normalised, so a CRLF checkout on Windows (core.autocrlf) still matches.
-    @Test fun goldenTableForTheDefaultPreset() {
-        val got = ascii(Maps.board(oldDefault)).trimEnd() + "\n"
-        val f = File("src/test/resources/maps/golden-nml-broken-halls.txt")
+    @Test fun goldenTableForTheFirstPreset() {
+        val got = ascii(Maps.board(convoy)).trimEnd() + "\n"
+        val f = File("src/test/resources/maps/golden-burnt-convoy.txt")
         if (!f.exists() || System.getProperty("updateGolden") != null) { f.parentFile.mkdirs(); f.writeText(got) }
-        assertEquals(f.readText().replace("\r\n", "\n"), got, "the default table changed; delete ${f.path} to accept the new one")
+        assertEquals(f.readText().replace("\r\n", "\n"), got, "the preset's table changed; delete ${f.path} to accept the new one")
     }
 
     // ---------------- validator
@@ -223,7 +238,7 @@ class MapGeneratorTest {
 
     @Test fun objectiveControlCountsModelsOnThePieceNotWithinAnInch() {
         val data = GameData.loadBundled(); val cache = OddsCache(data)
-        val b = Maps.board(oldDefault)
+        val b = Maps.board(convoy)
         val f = b.objectiveFeatures.first(); val marker = f.objectiveMarker!!
         val sc = Scenario.I
         fun game(vararg ms: Pair<Int, Pos>): GameState = GameState(data, b, ms.mapIndexed { i, (side, pos) -> ModelState(i, side, i, data.model("janissary"), pos) }, 4, cache, scenario = sc)
@@ -235,7 +250,7 @@ class MapGeneratorTest {
     }
 
     @Test fun setupPlanPutsTheObjectivePiecesFirstAndAlternatesPlayers() {
-        val b = Maps.board(oldDefault)
+        val b = Maps.board(convoy)
         val plan = Maps.setupPlan(b)
         assertEquals(b.features.size, plan.size)
         assertTrue(plan.take(5).all { b.feature(it.featureId)!!.isObjective })
@@ -262,7 +277,7 @@ class MapGeneratorTest {
     // ---------------- JSON
 
     @Test fun jsonRoundTripKeepsTheBoardAndTheFeatures() {
-        for (l in listOf(oldDefault, Maps.forwardSaps, oldSmoke)) {
+        for (l in listOf(convoy, Maps.forwardSaps, smokeHollow)) {
             val text = MapIo.toJson(l)
             assertTrue("\"schemaVersion\": ${MapIo.SCHEMA}" in text)
             val back = MapIo.fromJson(text)
@@ -342,7 +357,7 @@ class MapGeneratorTest {
         val data = GameData.loadBundled(); val cache = OddsCache(data)
         val a = Warband("a", listOf("yuzbasi", "janissary", "azeb-skirmisher", "azeb-flamer"))
         val b = Warband("b", listOf("brazen-bull", "azeb-skirmisher", "lion-of-jabir", "hell-knight"))
-        for (l in listOf(oldDefault, oldSmoke)) {
+        for (l in listOf(convoy, smokeHollow)) {
             val sc = Scenario.I.withMap(l)
             for (seed in 1L..2L) {
                 val rng = SeededRng(seed * 977 + l.id.hashCode())
