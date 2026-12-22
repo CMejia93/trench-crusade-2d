@@ -212,6 +212,31 @@ class HudLayoutTest {
         return s
     }
 
+    /** APP-39: with Show timings on, the timings panel shows after an action, over the HUD and clear of its bars and corners. */
+    @Test @Config(qualifiers = "w800dp-h360dp-land") fun timingsAreReadable() = checkTimings()
+    @Test @Config(qualifiers = "w360dp-h800dp-port") fun timingsAreReadableInPortrait() = checkTimings()
+
+    private fun checkTimings() {
+        Settings.setShowTimings(true)
+        try {
+            start(false)
+            val s = session!!
+            fun await(what: () -> Boolean) { val end = System.currentTimeMillis() + 10_000; while (!what() && System.currentTimeMillis() < end) Thread.sleep(20) }
+            s.chooseModel((s.prompt as tc.engine.play.Prompt.PickModel).candidates.first())
+            await { s.prompt is tc.engine.play.Prompt.PickAction }
+            val first = s.prompt as tc.engine.play.Prompt.PickAction
+            s.act(tc.engine.sim.Action.Move(first.moveCells.first()))
+            await { s.timings.isNotEmpty() }
+            assertTrue("a timing was taken: ${s.prompt}", s.timings.isNotEmpty())
+            rule.waitForIdle()
+            val b = boxes()
+            val panel = rule.onNodeWithTag("hud-timings").fetchSemanticsNode().boundsInRoot
+            rule.onNodeWithText(s.timings.last().text()).assertExists()
+            for (tag in listOf("hud-top", "hud-camera", "hud-turn", "hud-score", "hud-actionbar"))
+                b[tag]?.let { assertTrue("the timings $panel overlap $tag $it", !panel.overlaps(it)) }
+        } finally { Settings.setShowTimings(false) }
+    }
+
     private fun noOverlaps(b: Map<String, Rect>) {
         val keys = b.keys.toList()
         for (i in keys.indices) for (j in i + 1 until keys.size) {

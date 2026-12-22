@@ -56,7 +56,7 @@ Landscape unless a step says otherwise. Tactical HUD on (the default).
 
 ### APP-39 (L1): measure the lag. **Gate: decides whether APP-39 L3-L5 are needed.**
 From: the APP-39 L1 commit.
-1. Options > Show timings on. Play a game in 2D and Dash 6" with one of your models. Expect: a line at the bottom left of the map such as "Dash: moves after N ms · animation waits N ms · N snapshots N ms · next choice after N ms (built in N ms)". Send the numbers for a Dash, a Move and a Shoot. A Dash waits about 3 seconds for its dice on purpose (APP-73): count its numbers from the moment the dice land.
+1. Options > Show timings on. Play a game in 2D and Dash 6" with one of your models. Expect: a box at the left edge of the screen that keeps your last 4 actions (a tap on it copies them, so you can paste them), with lines such as "Dash: moves after N ms · animation waits N ms · N snapshots N ms · next choice after N ms (built in N ms)". Send the numbers for a Dash, a Move and a Shoot. One screenshot after the three is enough. A Dash waits about 3 seconds for its dice on purpose (APP-73): count its numbers from the moment the dice land.
 2. Repeat in 3D and send those numbers too.
 
 ### APP-54: the tactical HUD on the phone (also APP-28 H3-H5). **Gate: APP-28 H7 deletes the Classic layout only after this passes.**

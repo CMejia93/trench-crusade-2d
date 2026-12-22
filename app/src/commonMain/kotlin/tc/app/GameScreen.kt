@@ -1029,13 +1029,10 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         }
         // the bottom edge of a counter under the top row, which the bars and the roll strip clear
         val counterUnder = counterAt?.takeIf { counterShown && !it.inRow }?.let { at -> at.top + (hudRects.rects["hud-score"]?.let { (it.bottom - it.top).dp } ?: HudLayout.COUNTER_HEIGHT) }
+        val timingLines = { s.timingsNow().takeLast(TIMINGS_SHOWN).map { it.text() } }
         val mapWithOverlays: @Composable (Modifier) -> Unit = { mod ->
             Box(mod) {
                 board(Modifier.fillMaxSize())
-                if (Settings.showTimings) s.timingsNow().lastOrNull()?.let { t ->
-                    Text(t.text(), color = P.bone, fontSize = 10.sp, modifier = Modifier.align(Alignment.BottomStart).padding(6.dp)
-                        .background(P.iron.copy(alpha = 0.85f)).padding(horizontal = 6.dp, vertical = 3.dp))
-                }
                 // the 3D switch and the view's turn buttons sit on the map itself: the sidebar's button row is too narrow on a phone
                 // (the tactical HUD has them all in its camera bar at the upper left instead, APP-48)
                 if (!hudLayout) Column(Modifier.align(Alignment.TopEnd).padding(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.End) {
@@ -1099,6 +1096,8 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                     }
                     TestsBar(calcTests, Modifier.clickable { calcTests.mapNotNull { it.explain }.takeIf { it.isNotEmpty() }?.let { explainItems = it } })
                 } }
+                // APP-39: in the Classic layout the timings lie on the map (the HUD draws them over its own pieces, below)
+                if (!hudLayout && Settings.showTimings) TimingsPanel(timingLines(), Modifier.align(Alignment.CenterStart))
                 // APP-89: the end of an Activation (either side's) at the bottom centre, above where the action bar sits, until the next action or a tap
                 val shownNote = rememberLast(endNote)
                 HudSlide(endNote != null, SlideEdge.BOTTOM, Modifier.align(Alignment.BottomCenter)) { shownNote?.let { n ->
@@ -1374,6 +1373,8 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                     HudLayout.rollTop(screenW, w, r["hud-top"]?.right?.dp, r["hud-top"]?.bottom?.dp, r["hud-camera"]?.left?.dp, r["hud-camera"]?.bottom?.dp, !wide, counterUnder) },
                 onPull = { historyModel = null; historyOpen = true },
                 modifier = Modifier.hudRect("hud-roll", hudRects, density))
+            // APP-39: the timings, after the map's pieces so none of them covers the lines
+            if (Settings.showTimings) TimingsPanel(timingLines(), Modifier.align(Alignment.CenterStart))
             // APP-136: the roll history is pulled down from a handle at the top centre, under the roll strip while it shows; any other panel hides the handle and closes it
             val otherPanel = menuOpen || sheetId != null || promptShown || armed != null || explainItems != null || rulesOpen || optionsOpen || deedsOpen
             LaunchedEffect(otherPanel) { if (otherPanel) historyOpen = false }

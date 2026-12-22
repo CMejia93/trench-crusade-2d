@@ -2202,7 +2202,7 @@
  "ui.options.suffering.note": "{faction} warbands ({rule}): when your Demonic model would place a Blood Marker on an enemy it may take a Sin Marker instead.",
  "ui.options.suffering.sin": "Sin Marker",
  "ui.options.timings": "Show timings",
- "ui.options.timings.note": "Under the map: how long the last action took, from your tap to the token moving and to your next choice (for finding lag).",
+ "ui.options.timings.note": "At the left of the match screen: how long your last actions took, from your tap to the token moving and to your next choice (for finding lag). Tap the box to copy them.",
  "ui.options.unknownVersion": "unknown",
  "ui.options.version": "Version {v}",
  "ui.options.view": "Camera and view",
