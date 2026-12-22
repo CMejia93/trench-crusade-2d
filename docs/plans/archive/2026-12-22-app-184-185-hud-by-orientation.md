@@ -43,7 +43,31 @@ Commits: `APP: APP-184 panels by orientation, half-height landscape bar`, `APP: 
 ## Execution log (APP-184)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-22T07:40:30-05:00 | 2026-12-22T08:21:28-05:00 | 41m | PR 174 (3c406e1, 363796d, 2cb725b) | done (one session for both items) |
+
+Started 2026-12-22T07:40:30-05:00 · Resolved 2026-12-22T08:21:28-05:00 · Elapsed 41m · Active 41m (both items together)
 
 ## Execution log (APP-185)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-22T07:40:30-05:00 | 2026-12-22T08:21:28-05:00 | 41m | PR 174 (3c406e1, 363796d, 2cb725b) | done (one session for both items) |
+
+Started 2026-12-22T07:40:30-05:00 · Resolved 2026-12-22T08:21:28-05:00 · Elapsed 41m · Active 41m (both items together)
+
+## Outcome (2026-12-22)
+**Intent.** Panels that come from below and above in portrait and from the sides in landscape, a landscape action bar half as high, and one kind of notification that never covers the action bar.
+
+**Applied solution (APP-184).** `HudLayout.edgeOf(panel, wide)` is the one table of edges; the spell sheet and the deployment models (a column of two, "Deploy the rest" under it) come from the left in landscape, the target card and model sheet from the right, and the camera's insets take both sides. Landscape bar buttons are drawn 24 dp high in a 40 dp touch area, on one line.
+**Applied solution (APP-185).** `HudNote` (icon, message, stripe) replaces `EndToast` and the boards' captions. `GameScreen` draws it once, at `HudLayout.notePlace`, above the bar; `Notes.quiet` counts an end note only while the opponent plays, so the bar comes back when the turn is yours.
+**Tests.** `HudLayoutTest` at the five sizes (edges, side panels, slim bar, note against the bar, model sheet beside or instead of the bar, deployment column and row), `NotesTest` (every motion and end reason has an icon and a message). CI on PR 174: 280 app tests and the quick suite pass, the web page compiles.
+
+**Differences from the plan.**
+- One code commit for both items: they change the same lines of `GameScreen.kt`.
+- A bar label of up to 3 characters stays under 72 dp: it is state, not a name (✦ "+1").
+- One panel per side is done by hiding: while the model sheet is open, what it shares a side with (portrait: bar, deployment row, spell sheet, card; landscape: card) waits and comes back when it closes (`HudLayout.sheetCovers`). See APP-191.
+- The note always keeps the bar's room free, bar or no bar, so it does not jump.
+- Fixed on the way: in small landscape screens the model sheet ran under the Ground / Upper switch (`sheetBounds(cameraBottom)`).
+- `CalculatorTest.portraitPhone` failed once in CI and passed in the other runs; it now waits for its grid cell to be drawn.
+
+**Left out.** Nothing.
+**Phone test.** APP-184 (the landscape bar by touch); smoke steps 3, 4, 7, 8b, 14 and 15 reworded.

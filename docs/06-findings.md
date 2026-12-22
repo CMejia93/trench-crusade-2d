@@ -13,9 +13,10 @@
 
 Add findings once, at the end of a task, with the other docs (05-code-conventions.md, "Writing the docs"), and re-read this file first. If a finding is already listed, add to that line instead of making a new one. Remove a finding only when it moves to 03, or when Christian or the planner drops it (say why in the commit message).
 
-Next free: APP-191, BUILDER-27, SIM-50, RULES-20, MOVE-20, SCENARIOS-16, BUILD-29, TEST-16, DOCS-14.
+Next free: APP-192, BUILDER-27, SIM-50, RULES-20, MOVE-20, SCENARIOS-16, BUILD-29, TEST-16, DOCS-14.
 
 ## Findings
+- **APP-191** [TEAM] (APP-184, `HudLayout.sheetCovers`): in portrait the full model sheet takes the action bar's place at the bottom while it is open, so ▶ Activate is out of sight until it closes. APP-186's plan opens that sheet from the compact panel with "ⓘ" and closes it on ▶; it should say how the sheet closes in portrait, and give the compact panel its own `HudPanel` and edge (`edgeOf`). Affects: APP-186.
 - **APP-175** [CODE] (APP-118, web page): the console now and then shows `IllegalStateException: Node 5 not found` when a screen changes. It comes from Compose for web's own accessibility copy of the page (`syncNodeElement` in ui-wasm-js 1.10.3); nothing visibly breaks. Look again after a Compose update.
 - **BUILD-25** [CODE] (BUILD-19 Outcome, 2026-12-18): the floor of a data pick in `quicktest.py` is the classes that walk a whole data file in the test map: 63 for `models.json`, 40 for `weapons.json`, 35 for `rules.json` (the Builder, roster, template and text tests, through `data.models.values` and the like), about 4.5 min of class time for any weapon or rule change. Walks that only need one faction's entries (a per-faction index in `GameData`, recorded per entry) would cut that; worth it only if data edits stay common.
 - **RULES-19** [CODE] (APP-66, reading the books' text): three cards show abilities the book does not print for that model. The Court's Wretched (`wretched`, `wretched-arquebus`) show Chattel and Dark Blessing, which Court p.14 does not have (they belong to the Heretic Legions' Wretched); the Holy Warrior shows "God is With Us!", which New Antioch p.14 says is replaced. Check whether the simulation applies them too, not only the cards.

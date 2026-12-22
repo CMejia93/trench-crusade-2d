@@ -2,6 +2,7 @@ package tc.app
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -134,7 +135,10 @@ class CalculatorTest {
         val row = st.rows[0]; val target = st.models[1]
         val name = gridName(row.attacker) + " · " + tc.engine.i18n.Names.weaponNamed(row.weapon.name)
         val p = Metric.OUT.of(st.table()[0]!![1])
-        rule.onNodeWithContentDescription(Tr.t("ui.calc.grid.cell", "attacker" to name, "target" to gridName(target), "p" to oddsPct(p))).performClick()
+        val says = Tr.t("ui.calc.grid.cell", "attacker" to name, "target" to gridName(target), "p" to oddsPct(p))
+        // the odds are worked out on another thread, so the cell may be drawn a moment after the table has them
+        rule.waitUntil(20_000) { rule.onAllNodesWithContentDescription(says).fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithContentDescription(says).performClick()
         rule.waitForIdle()
         assertEquals(listOf(row.attacker.id, row.weapon.id, target.id), listOf(st.attacker.id, st.weapon.id, st.target.id))
         rule.onNodeWithTag("calc.attacker").assertIsDisplayed()

@@ -1998,7 +1998,7 @@
  "ui.hud.turn.deploy": "Deployment",
  "ui.hud.turnActivation": "Turn {turn} · Activation",
  "ui.hud.turnReaction": "Turn {turn} · reaction",
- "ui.info.actEnds": "ACTIVATION ENDS · TURN {turn}",
+ "ui.info.actEnds": "Turn {turn} · {text}",
  "ui.info.how": "How is this calculated?",
  "ui.info.how.title": "How it is calculated",
  "ui.keep": "Keep",

@@ -16,9 +16,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.getValue
@@ -63,31 +66,48 @@ internal const val GUN_TOKEN = -2
  * model's picture, name and base size, with ⓘ under it for its status panel ([onInfo], APP-83). A tap on a token picks it (its own zone turns
  * green, and a tap on a green cell places it, as before); a long press picks it up and a drag carries it onto the table ([drag]). The line above
  * the tokens says what to do, or why the last placement was refused ([note]). "Deploy the rest" ends the row ([onRest]).
+ * APP-184: [column] (landscape): a scrolling column at the left, two tokens side by side, with "Deploy the rest" under it.
  * [dragging]: the token being carried, drawn faded in the row. SIM-25: your gun batteries have one token at the end, with how many are left ([onPickGun], [gunDrag]).
  */
 @Composable
 internal fun HudDeployRow(
     prompt: Prompt.Deploy, view: ViewState, picked: ModelState?, note: String, dragging: Int?,
     onPick: (ModelState) -> Unit, onInfo: (Int) -> Unit, onRest: () -> Unit, drag: RowDrag, modifier: Modifier = Modifier,
-    onPickGun: () -> Unit = {}, gunDrag: PieceDrag? = null,
+    onPickGun: () -> Unit = {}, gunDrag: PieceDrag? = null, column: Boolean = false,
 ) {
     val shape = RoundedCornerShape(6.dp)
     val rowAt = remember { arrayOfNulls<LayoutCoordinates>(1) }
     Column(
-        modifier.height(HudLayout.DEPLOY_ROW_H).clip(shape).background(P.iron.copy(alpha = 0.95f), shape).border(1.dp, P.gold, shape)
+        modifier.let { if (column) it else it.height(HudLayout.DEPLOY_ROW_H) }.clip(shape).background(P.iron.copy(alpha = 0.95f), shape).border(1.dp, P.gold, shape)
             .onGloballyPositioned { rowAt[0] = it }.padding(horizontal = 6.dp, vertical = 4.dp),
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         val title = if (prompt.redeploy) Tr.t("ui.game.deploy.redeploy", "rule" to ruleName("Rapid Redeployment").uppercase()) else Tr.t("ui.game.deploy.drag")
         Text(note.ifEmpty { title }, color = if (note.isNotEmpty()) P.crimson else P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold,
-            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth().testTag("hud-deploy-note"))
-        Row(Modifier.fillMaxWidth().weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            // over the row itself the finger offers no cell
-            val offRow: (Offset) -> Offset? = { w ->
-                val r = rowAt[0]?.takeIf { it.isAttached }
-                val local = r?.windowToLocal(w)
-                if (r != null && local != null && local.x in 0f..r.size.width.toFloat() && local.y in 0f..r.size.height.toFloat()) null else w
+            maxLines = if (column) 3 else 1, lineHeight = 12.sp, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth().testTag("hud-deploy-note"))
+        // over the row itself the finger offers no cell
+        val offRow: (Offset) -> Offset? = { w ->
+            val r = rowAt[0]?.takeIf { it.isAttached }
+            val local = r?.windowToLocal(w)
+            if (r != null && local != null && local.x in 0f..r.size.width.toFloat() && local.y in 0f..r.size.height.toFloat()) null else w
+        }
+        val rest = if (prompt.redeploy) Tr.t("ui.game.keepRest") else Tr.t("ui.game.deployRest")
+        if (column) {
+            // the ids of the tokens, the gun batteries' last
+            val tokens = prompt.remaining.filter { view.model(it.id) != null }.map { it.id } + (if (prompt.batteries > 0) listOf(GUN_TOKEN) else emptyList())
+            Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (pair in tokens.chunked(2)) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    for (id in pair) key(id) {
+                        if (id == GUN_TOKEN) GunToken(prompt.batteries, picked == null, dragging == GUN_TOKEN, onPickGun, gunDrag, offRow)
+                        else {
+                            val m = prompt.remaining.first { it.id == id }
+                            DeployToken(view.model(id)!!, m, m == picked, dragging == id, { onPick(m) }, { onInfo(id) }, drag, offRow)
+                        }
+                    }
+                }
             }
+            TacticalButton(rest, onRest, Modifier.fillMaxWidth().testTag("hud-deploy-rest"), filled = false)
+        } else Row(Modifier.fillMaxWidth().weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             LazyRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(prompt.remaining, key = { it.id }) { m ->
                     view.model(m.id)?.let { mv ->
@@ -96,7 +116,7 @@ internal fun HudDeployRow(
                 }
                 if (prompt.batteries > 0) item(key = "gun") { GunToken(prompt.batteries, picked == null, dragging == GUN_TOKEN, onPickGun, gunDrag, offRow) }
             }
-            TacticalButton(if (prompt.redeploy) Tr.t("ui.game.keepRest") else Tr.t("ui.game.deployRest"), onRest, Modifier.width(HudLayout.DEPLOY_REST_W).testTag("hud-deploy-rest"), filled = false)
+            TacticalButton(rest, onRest, Modifier.width(HudLayout.DEPLOY_REST_W).testTag("hud-deploy-rest"), filled = false)
         }
     }
 }
