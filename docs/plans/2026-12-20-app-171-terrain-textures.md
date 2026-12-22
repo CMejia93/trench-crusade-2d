@@ -50,3 +50,6 @@ APP-146 now makes the figures outside the Court 160 px a frame (`docs/plans/2026
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (P1) | 2026-12-21T22:44:13-05:00 | 2026-12-21T22:50:04-05:00 | 6m | bee0f39c | part: P1; gate: the contact sheet's look, and 44 or 55 px an inch |
+
+P1 notes: 21 surfaces (two more than listed: the top of a sandbag wall, and hedge leaves). Since RULES-14 the 3D table scales each figure to its miniature's height, so figures no longer share one density: idle frames measure 32.8 to 63.9 px an inch at 128 px (17 sheets, median 48.7), median 35.1 at 96 px (71 sheets), and about 67 for APP-146's 160 px Janissary. No terrain density matches them all; 44 sits among them. Atlas 1.38 MB as a texture at 44.
