@@ -37,3 +37,14 @@ Commit: `APP: APP-173 Spanish names for the Glorious Deeds`. **Phone test:** non
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (cloud; tests on the PC) | 2026-12-22T02:19:05-05:00 | 2026-12-22T02:19:46-05:00 | 1m | `APP: APP-173 Spanish names for the Glorious Deeds` | wait: another build on the PC |
+| 2 (close-out, shared by the batch) | 2026-12-22T03:16:11-05:00 | 2026-12-22T03:16:34-05:00 | 1m | `DOCS: APP-158, APP-173, APP-176 close-out` | done (Opus, tagged Sonnet) |
+
+Started 2026-12-22T02:19:05-05:00 · Resolved 2026-12-22T03:16:34-05:00 · Elapsed 57m · Active 2m
+
+## Outcome (2026-12-22)
+**Intent.** In Spanish the Glorious Deeds read in Spanish, like every other name.
+
+**Applied solution.** `NameKind.DEED` and a `deed` table in `names.es.json` with the 15 names of the plan, none of them already in use. The log line, the scenario lines and the end-of-game summary go through `Names.shown`; the deeds table already did. The key in the game, the AI and the protocol stay English. Petty Noble keeps "Noble menor". `docs/i18n-names-es.md` has a "Deeds" section for Christian's review. Tests: `NamesEsTest`, `ScenarioBriefTest`, and `EngineEsSmokeTest` without its exemption for deed names.
+
+**Differs from the plan.** Nothing. **Left out.** Nothing. **Phone test.** None.
