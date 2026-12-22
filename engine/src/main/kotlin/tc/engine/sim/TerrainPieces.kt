@@ -3,8 +3,11 @@ package tc.engine.sim
 import tc.engine.platform.HashMap
 
 /** One cell of a terrain piece: its kind, the ground height in inches, and the obstacle on it (height in inches and what it looks like). */
+/**
+ * MOVE-17: a cell keyed with `up` = 1 in a [Piece] is a [Deck]: `h` is its top above the table (never relative to the piece it stands on), `post` a post or wall holding it up.
+ */
 /** `ladder` (MOVE-5): a ladder, rungs or a rugged face on the sides of this cell that drop more than 1" (Rulebook p.19: climbed as Open terrain). */
-data class Cell(val t: Terrain, val h: Int = 0, val ob: Int = 0, val look: Look = Look.NONE, val smoke: Boolean = false, val ladder: Boolean = false)
+data class Cell(val t: Terrain, val h: Int = 0, val ob: Int = 0, val look: Look = Look.NONE, val smoke: Boolean = false, val ladder: Boolean = false, val post: Boolean = false)
 
 /**
  * A reusable terrain piece, built from the Terrain Guide of the rulebook (hills, ruined buildings, corner ruins, linear terrain, trenches,
@@ -22,11 +25,11 @@ data class Cell(val t: Terrain, val h: Int = 0, val ob: Int = 0, val look: Look 
 class Piece(val name: String, val w: Int, val h: Int, val cells: Map<Pos, Cell>, val about: String = "", val sectionRow: Int? = null, val kind: FeatureKind? = null,
             val sectionCol: Int? = null) {
     val maxHeight: Int get() = cells.values.maxOf { it.h }
-    fun rotated180(): Piece = Piece(name, w, h, cells.mapKeys { (p, _) -> Pos(w - 1 - p.x, h - 1 - p.y) }, about, sectionRow?.let { h - 1 - it }, kind, sectionCol?.let { w - 1 - it })
+    fun rotated180(): Piece = Piece(name, w, h, cells.mapKeys { (p, _) -> Pos(w - 1 - p.x, h - 1 - p.y, p.up) }, about, sectionRow?.let { h - 1 - it }, kind, sectionCol?.let { w - 1 - it })
     val featureKind: FeatureKind get() = FeatureKind.of(this)
     
     /** True if turning the piece half way round gives the same piece (needed to place it across the middle of a table). */
-    val isPointSymmetric: Boolean get() = cells.all { (p, c) -> cells[Pos(w - 1 - p.x, h - 1 - p.y)] == c }
+    val isPointSymmetric: Boolean get() = cells.all { (p, c) -> cells[Pos(w - 1 - p.x, h - 1 - p.y, p.up)] == c }
 }
 
 class Canvas(val w: Int, val h: Int) {
@@ -63,6 +66,10 @@ class Canvas(val w: Int, val h: Int) {
     }
     /** MOVE-5: a ladder (or rugged face) on the sheer sides of the cell already put at (x, y). */
     fun ladder(x: Int, y: Int) { m[Pos(x, y)]?.let { m[Pos(x, y)] = it.copy(ladder = true) } }
+    /** MOVE-17: a deck cell over (x, y), its top `ht` inches above the table; the cell under it is left as it is. */
+    fun deck(x: Int, y: Int, ht: Int, post: Boolean = false, t: Terrain = Terrain.OPEN, ob: Int = 0, look: Look = Look.NONE, ladder: Boolean = false) {
+        if (x in 0 until w && y in 0 until h) m[Pos(x, y, 1)] = Cell(t, ht, ob, look, ladder = ladder, post = post)
+    }
     fun build(name: String, about: String = "", sectionRow: Int? = null, kind: FeatureKind? = null, sectionCol: Int? = null) = Piece(name, w, h, m.toMap(), about, sectionRow, kind, sectionCol)
     fun smoke(x: Int, y: Int) { if (x in 0 until w && y in 0 until h) m[Pos(x, y)] = Cell(Terrain.OPEN, smoke = true) }
 }
@@ -624,11 +631,13 @@ object TerrainPieces {
     }
 
     /**
+     * MOVE-17: with [deck] the upper floor is a deck resting on the walls, with room under it; the tables use it from P7 on.
+     *
      * A ruined barracks, 10" x 6", sized for the 24" strip between the zones on a 36" table: 4" masonry walls with two doors (the long sides), two windows
      * (1" sills), a breach full of rubble, rubble inside, bunks and crates as Cover, and an upper floor over the west end at 3" reached by stairs. Until MOVE-17
      * (backlog) gives cells two levels the upper floor is solid ground with nothing under it.
      */
-    fun barracks(name: String = "Ruined barracks"): Piece {
+    fun barracks(name: String = "Ruined barracks", deck: Boolean = false): Piece {
         val w = 10; val h = 6
         val c = Canvas(w, h)
         c.rect(0, 0, w, h, Terrain.OPEN, 0)
@@ -637,9 +646,10 @@ object TerrainPieces {
         c.wallRun(c.row(0, 9, h - 1), "43rr4..314")
         c.wallRun(c.col(0, 1, 4), "3442")
         c.wallRun(c.col(w - 1, 1, 4), "4113")
-        c.rect(1, 1, 3, 4, Terrain.OPEN, 3)                                       // the upper floor over the west end, 3"
+        if (deck) for (x in 1..3) for (y in 1..4) c.deck(x, y, 3, post = x == 1 || y == 1 || y == 4, t = if (x == 2 && y == 4) Terrain.DIFFICULT else Terrain.OPEN)
+        else c.rect(1, 1, 3, 4, Terrain.OPEN, 3)                                  // the upper floor over the west end, 3"
         c.put(4, 1, Terrain.OPEN, 2); c.put(5, 1, Terrain.OPEN, 1)               // stairs up to it
-        c.put(2, 4, Terrain.DIFFICULT, 3)                                         // a fallen part of the floor: rubble up there
+        if (!deck) c.put(2, 4, Terrain.DIFFICULT, 3)                                         // a fallen part of the floor: rubble up there
         c.cover(7, 2, 1, Look.BUNKS); c.cover(7, 3, 1, Look.BUNKS)               // bunks along the east end
         c.cover(5, 3, 2, Look.CRATES)                                             // crates
         c.put(8, 4, Terrain.DIFFICULT); c.put(7, 4, Terrain.DIFFICULT)           // rubble inside
@@ -810,6 +820,43 @@ object TerrainPieces {
         c.ladder(4, 5); c.ladder(5, 6)
         return c.build(name, "Trench junction: two dug corridors joined by cross-saps round a 3\" command post", kind = FeatureKind.TRENCH_CORRIDOR)
     }
+
+    // MOVE-17: decks with room under them (Rulebook p.29: levels "linked by ramshackle walkways and bridges")
+
+    /**
+     * MOVE-17: a catwalk on posts, [len]" long, [wide]" wide, its top [top]" up. Posts stand every 3" and at both ends (climbed, p.19); with [ladder] a ladder
+     * hangs at the west end. The ground under it stays as it is.
+     */
+    fun catwalk(len: Int = 8, wide: Int = 1, top: Int = 3, ladder: Boolean = true, name: String = "Catwalk"): Piece {
+        require(len in 3..12 && wide in 1..2 && top in 3..4) { "a catwalk is 3\"-12\" x 1\"-2\", 3\"-4\" up" }
+        val c = Canvas(len, wide)
+        for (x in 0 until len) for (y in 0 until wide) c.deck(x, y, top, post = x % 3 == 0 || x == len - 1, ladder = ladder && x == 0)
+        return c.build(name, "Catwalk: a $top\" deck on posts, room under it" + if (ladder) ", a ladder" else "", kind = FeatureKind.OTHER)
+    }
+
+    /** MOVE-17: a bridge between two platforms, [len]" long (their gap), [wide]" wide, level with their tops at [top]"; it rests on them, so it has no posts. */
+    fun bridge(len: Int = 4, wide: Int = 1, top: Int = 3, name: String = "Bridge"): Piece {
+        require(len in 1..8 && wide in 1..2 && top in 0..6) { "a bridge is 1\"-8\" x 1\"-2\"" }
+        val c = Canvas(len, wide)
+        for (x in 0 until len) for (y in 0 until wide) c.deck(x, y, top)
+        return c.build(name, "Bridge: a deck at $top\" between two platforms, room under it", kind = FeatureKind.OTHER)
+    }
+
+    /** MOVE-17: a gantry: a 2" wide deck [top]" up along a wall, held by the wall behind and posts in front, a 1" rail of sandbags at its middle, a ladder at one end. */
+    fun gantry(len: Int = 6, top: Int = 3, name: String = "Gantry"): Piece {
+        require(len in 4..10 && top in 3..4) { "a gantry is 4\"-10\" long, 3\"-4\" up" }
+        val c = Canvas(len, 3)
+        for (x in 0 until len) {
+            c.masonry(x, 0, 4)
+            c.deck(x, 1, top, post = true)
+            val rail = x in len / 2 - 1..len / 2
+            c.deck(x, 2, top, post = x % 3 == 0 || x == len - 1, t = if (rail) Terrain.COVER else Terrain.OPEN, ob = if (rail) 1 else 0, look = if (rail) Look.SANDBAGS else Look.NONE, ladder = x == 0)
+        }
+        return c.build(name, "Gantry: a $top\" deck along a masonry wall, room under it, a ladder", kind = FeatureKind.RUINED_BUILDING)
+    }
+
+    /** MOVE-17: the pieces with decks (on the tables from P7 on). */
+    val move17: List<Piece> by lazy { listOf(catwalk(), catwalk(6, 2, 4, name = "Wide catwalk"), bridge(), gantry(), barracks(deck = true)) }
 
     // battlefield clutter (Christian, 2026-12-21: crates, ammunition boxes, spent shells, wrecked transports, tanks and guns)
 

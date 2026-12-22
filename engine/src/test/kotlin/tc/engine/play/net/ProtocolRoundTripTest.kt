@@ -57,6 +57,8 @@ class ProtocolRoundTripTest {
             c == Char::class.java -> 'Q'
             c == String::class.java -> "text ${++n} ñ \"quoted\""
             c == ModelState::class.java -> model
+            c == Pos::class.java -> Pos(++n, ++n, 1)   // MOVE-17: a cell has two levels
+            c == Pt::class.java -> Pt(++n, ++n, 1)
             c.isEnum -> c.enumConstants.last()
             c.isInterface -> kinds(c).first { it.fields.none { f -> f.name == "INSTANCE" } }.let(::sample)
             else -> {

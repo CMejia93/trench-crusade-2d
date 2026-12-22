@@ -148,7 +148,7 @@ fun GameState.reachField(m: ModelState, from: Pt, budget: Int, mode: MoveMode, c
                 val p = Pt(c.x * Geometry.UNIT + dx * step, c.y * Geometry.UNIT + dy * step)
                 val cost = when (mode) {
                     MoveMode.RETREAT -> if (!retreatPointOk(m, p)) null
-                        else if (c == m.pos) Math.round(from.distTo(p) * Geometry.UNIT).toInt().takeIf { board.clearanceFor(baseMm(m)).lineClear(from, p) }
+                        else if (c == m.pos) Math.round(from.distTo(p) * Geometry.UNIT).toInt().takeIf { board.clearanceFor(baseMm(m), heightMm(m)).lineClear(from, p) }
                         else plan?.len
                     else -> reachAt(m, p, allowance, plan)
                 } ?: continue

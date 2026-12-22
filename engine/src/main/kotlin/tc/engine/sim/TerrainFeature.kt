@@ -95,7 +95,8 @@ enum class FeatureKind {
     val y: Int get() = cells.minOf { it.y }
     val w: Int get() = cells.maxOf { it.x } - x + 1
     val h: Int get() = cells.maxOf { it.y } - y + 1
-    val area: Int get() = cells.size
+    /** Square inches on the table; a deck and the cell under it count once (MOVE-17). */
+    val area: Int get() = if (cells.none { it.up != 0 }) cells.size else cells.mapTo(HashSet()) { it.flat }.size
 }
 
 /** One step of a terrain setup: which feature, placed by which player. */

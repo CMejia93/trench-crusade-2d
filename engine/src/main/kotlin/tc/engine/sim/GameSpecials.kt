@@ -185,7 +185,7 @@ fun GameState.canRendAt(m: ModelState, at: Pos, n: Int): Boolean =
 /** The Rend the World ACTION at `at` with `n` Sin Markers, as [legalActions] lists it when an enemy stands there. */
 fun GameState.rendAction(m: ModelState, at: Pos, n: Int): Action.Cast {
     val e = baseAt(Pt.centreOf(at)) { it.alive && it.side != m.side }
-    return Action.Cast("rend-the-world", e?.id ?: -1, 0, "${at.x},${at.y}:$n")
+    return Action.Cast("rend-the-world", e?.id ?: -1, 0, "${at.text}:$n")
 }
 
 /** The cmd of the probe casts [infernoPointCosts] reads from [legalActions]; never applied. */
@@ -237,11 +237,14 @@ fun GameState.canInfernoAt(m: ModelState, at: Pos, cost: Int): Boolean =
     infernoReason(m, at) == null && cost in infernoPointCosts(m)
 
 /** RULES-15: Burning Inferno cast at the point `at` for `cost` Sin Markers (no model target; the cmd holds the point). */
-fun infernoAction(at: Pos, cost: Int) = Action.Cast("burning-inferno", -1, cost, "${at.x},${at.y}")
+fun infernoAction(at: Pos, cost: Int) = Action.Cast("burning-inferno", -1, cost, "${at.text}")
+
+/** The cell a Cast's `cmd` starts with ([Pos.text], up to a ":"). */
+internal fun Action.Cast.cmdCell(): Pos = Pos.read(cmd.substringBefore(':')) ?: error("no cell in $cmd")
 
 /** The point a Burning Inferno cast at a point aims at, or null for a cast at a model. */
 fun infernoPoint(a: Action.Cast): Pos? = if (a.spell != "burning-inferno" || a.targetId >= 0) null
-    else a.cmd.split(',').mapNotNull { it.toIntOrNull() }.takeIf { it.size == 2 }?.let { Pos(it[0], it[1]) }
+    else Pos.read(a.cmd)
 
 /** Sin Markers on the friendly models (Rend the World takes them from any of them). */
 fun GameState.friendlySin(m: ModelState) = models.filter { it.side == m.side && it.onTable && it.alive }.sumOf { it.sin }
@@ -289,7 +292,7 @@ private fun GameState.specialOptions(m: ModelState): List<Action.Cast> {
     if (canRend(m)) {
         val sin = friendlySin(m)
         for (e in enemiesOf(m).filter { within(m, it, 12) && sees(m, it) })
-            for (n in 1..minOf(sin, lineTouches(m, e.pos).size, 6)) out += Action.Cast("rend-the-world", e.id, 0, "${e.pos.x},${e.pos.y}:$n")
+            for (n in 1..minOf(sin, lineTouches(m, e.pos).size, 6)) out += Action.Cast("rend-the-world", e.id, 0, "${e.pos.text}:$n")
     }
     if ("aim" in ab && !act.aimed) add("aim")
     if ("god-is-with-us" in ab) (alliesOf(m) + m).filter { it.status != Status.OUT && within(it, m, 6) && it.blessing < 6 }.forEach { add("god-is-with-us", it.id) }
@@ -576,7 +579,7 @@ private fun GameState.detonate(m: ModelState, rng: Rng) {
  */
 private fun GameState.rendTheWorld(m: ModelState, a: Action.Cast, rng: Rng) {
     act.fought = true
-    val end = a.cmd.substringBefore(':').split(',').let { Pos(it[0].toInt(), it[1].toInt()) }
+    val end = a.cmdCell()
     val touched = lineTouches(m, end)
     val n = minOf(a.cmd.substringAfter(':').toInt(), friendlySin(m), touched.size)
     var left = n
@@ -907,7 +910,7 @@ fun GameState.castOptions(m: ModelState): List<Action.Cast> {
             "left-hand-path" -> if ((act.movedOrCharged || act.dashed) && !act.charged) {
                 val cells = leftHandPathCells(m)
                 if (multiStep) { if (cells.isNotEmpty()) out += Action.Cast(spell, -1, c) }
-                else spread(cells, 3).forEach { out += Action.Cast(spell, -1, c, "${it.x},${it.y}") }
+                else spread(cells, 3).forEach { out += Action.Cast(spell, -1, c, "${it.text}") }
             }
             "necrotic-gaze" -> models.filter { it.onTable && it.id != m.id && within(m, it, 24) && see(it) }.forEach { out += Action.Cast(spell, it.id, c) }
             "goetic-portal" -> {
@@ -917,12 +920,12 @@ fun GameState.castOptions(m: ModelState): List<Action.Cast> {
                 if (multiStep) { if (cells.isNotEmpty()) { out += Action.Cast(spell, -1, c); for (e in carried) out += Action.Cast(spell, e.id, c) } }
                 else {
                     val picks = spread(cells, 2)
-                    picks.forEach { out += Action.Cast(spell, -1, c, "${it.x},${it.y}") }
-                    for (e in carried) for (p in picks) out += Action.Cast(spell, e.id, c, "${p.x},${p.y}")
+                    picks.forEach { out += Action.Cast(spell, -1, c, "${it.text}") }
+                    for (e in carried) for (p in picks) out += Action.Cast(spell, e.id, c, "${p.text}")
                 }
             }
             "greedy-hearts" -> if (theftCandidates(m, spell, -1).isNotEmpty()) out += Action.Cast(spell, -1, c)
-            "undo-creation" -> undoTargets(m).forEach { out += Action.Cast(spell, -1, c, "${it.x},${it.y}") }
+            "undo-creation" -> undoTargets(m).forEach { out += Action.Cast(spell, -1, c, "${it.text}") }
             "dispassionate-gaze" -> enemies.filter { within(m, it, 12) && see(it) }.forEach { out += Action.Cast(spell, it.id, c) }
             "entropys-arrow" -> if (act.taken == 0) out += Action.Cast(spell, -1, c)
             "fools-reward" -> if (m.def.ranged != null) enemies.filter { within(m, it, 8) && see(it) }.forEach { out += Action.Cast(spell, it.id, c) }
@@ -971,7 +974,7 @@ private fun GameState.pickSpellMove(m: ModelState, a: Action.Cast): Action.Cast?
     val cells = spellMoveCells(m, a).takeIf { it.isNotEmpty() } ?: return null
     val card = CellCard(m, Names.shown(spellName(a.spell)), Tr.t("card.specials.spell_move_text", "v" to m.def.name), cells, cells.first(), spellMove = true)
     val at = choosers[m.side]?.chooseCell(this, card)?.takeIf { it in cells } ?: cells.first()
-    return a.copy(cmd = "${at.x},${at.y}")
+    return a.copy(cmd = "${at.text}")
 }
 
 /** A Goetic Spell not yet cast this Activation; with a Shroud of Balak, also the one spell it has cast once (Weltschmerz Weave), and nothing once it has been doubled. */
@@ -1043,16 +1046,16 @@ internal fun GameState.doCast(m: ModelState, a0: Action.Cast, rng: Rng) {
             } else note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.fails", "rule" to Names.rule("Necrotic Gaze")))
         }
         "goetic-portal" -> {
-            val (x, y) = a.cmd.split(':')[0].split(',').map { it.toInt() }
+            val to = a.cmdCell(); val (x, y) = to
             val oldPos = m.pos
-            m.pos = Pos(x, y)
+            m.pos = to
             note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.steps_through_a_to", "m" to name(m), "x" to x, "y" to y, "rule" to Names.rule("Goetic Portal")))
             if (t != null && t.alive && !cannotBeMoved(t)) {
                 val spot = portalSpot(m, t, oldPos)
                 if (spot != null) { t.pos = spot; note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.is_dragged_through_the_portal", "t" to name(t), "spotX" to spot.x, "spotY" to spot.y)) }
             }
         }
-        "left-hand-path" -> { val (x, y) = a.cmd.split(',').map { it.toInt() }; m.pos = Pos(x, y); note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.steps_through_the_to", "m" to name(m), "x" to x, "y" to y, "rule" to Names.rule("Left-Hand Path"))) }
+        "left-hand-path" -> { val to = a.cmdCell(); val (x, y) = to; m.pos = to; note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.steps_through_the_to", "m" to name(m), "x" to x, "y" to y, "rule" to Names.rule("Left-Hand Path"))) }
         "slavemaster" -> {
             t!!
             val parts = a.cmd.split(':')
@@ -1084,7 +1087,7 @@ internal fun GameState.doCast(m: ModelState, a0: Action.Cast, rng: Rng) {
         }
         "undo-creation" -> {
             // Spell (Cost 3, Wrath p.37): the terrain piece gains DANGEROUS TERRAIN (FIRE) for the rest of the game.
-            val spot = a.cmd.split(',').let { Pos(it[0].toInt(), it[1].toInt()) }
+            val spot = a.cmdCell()
             val piece = undoPieces().firstOrNull { spot in it }
             if (piece != null) { board = board.withFire(piece); note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.the_terrain_at_cells_is", "spotX" to spot.x, "spotY" to spot.y, "size" to piece.size, "rule" to Names.rule("Undo Creation"))) }
         }

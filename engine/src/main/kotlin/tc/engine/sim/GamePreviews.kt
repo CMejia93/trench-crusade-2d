@@ -286,7 +286,7 @@ fun GameState.castArea(m: ModelState, a: Action.Cast): Area? {
             Area(Tr.t("preview.enemies_within", "size" to v.size, "rule" to Names.rule("Raining Blood")), v.map { it.pos }.toSet(), v.map { Affected(it, AreaRole.MARKERS) })
         }
         "rend-the-world" -> {
-            val end = a.cmd.substringBefore(':').split(',').let { Pos(it[0].toInt(), it[1].toInt()) }
+            val end = a.cmdCell()
             Area(Tr.t("preview.rend_the_world_a_line", "endX" to end.x, "endY" to end.y), board.line(m.pos, end).toSet(), lineTouches(m, end).map { Affected(it, AreaRole.LINE) })
         }
         // A Slavemaster command to shoot or fight: the Yoke Fiend's own weapon area from where the Fiend stands
