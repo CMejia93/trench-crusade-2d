@@ -144,6 +144,8 @@ internal fun oneIn(p: Double): String = when {
 }
 
 private fun signed(n: Int) = if (n >= 0) "+$n" else "$n"
+/** A model in the grid, with its faction's mark: some are in several factions under one name. */
+internal fun gridName(m: ModelDef) = factionIcon(m.faction) + " " + Names.model(m)
 private fun kindName(k: WeaponKind) = Tr.t(if (k == WeaponKind.RANGED) "resolver.ranged" else "resolver.melee")
 
 /**
@@ -240,9 +242,9 @@ private fun DuelResults(st: CalculatorState) {
         Tr.t("ui.calc.headline", "attacker" to a, "weapon" to w, "target" to d, "dice" to dice, "injury" to signed(spec.injDice), "mod" to signed(spec.injMod)),
         color = P.bone, fontSize = 14.sp, modifier = Modifier.testTag("calc.headline"),
     )
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Meter(Metric.HIT, r.odds, P.moss, Modifier.weight(1f))
-        Meter(Metric.WOUND, r.odds, P.moss, Modifier.weight(1f), Tr.t("ui.calc.woundNote"))
+    Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Meter(Metric.HIT, r.odds, P.moss, Modifier.weight(1f).fillMaxHeight())
+        Meter(Metric.WOUND, r.odds, P.moss, Modifier.weight(1f).fillMaxHeight(), Tr.t("ui.calc.woundNote"))
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Meter(Metric.DOWN, r.odds, P.amber, Modifier.weight(1f))
@@ -279,7 +281,7 @@ private fun Meter(m: Metric, odds: AttackOdds, color: Color, modifier: Modifier,
     }
 }
 
-private val CELL_W = 64.dp
+private val CELL_W = 76.dp
 private val CELL_H = 40.dp
 
 @Composable
@@ -320,11 +322,11 @@ private fun GridView(st: CalculatorState, modifier: Modifier) {
             }
             Column {
                 line(52.dp, Tr.t("ui.calc.grid.corner")) { c ->
-                    FitText(Names.model(st.models[c]), maxSp = 11.sp, minSp = 8.sp, maxLines = 4, color = P.bone, textAlign = TextAlign.Center, style = TIGHT)
+                    FitText(gridName(st.models[c]), maxSp = 11.sp, minSp = 8.sp, maxLines = 4, color = P.bone, textAlign = TextAlign.Center, style = TIGHT)
                 }
                 LazyColumn(Modifier.weight(1f).fillMaxWidth().testTag("calc.grid")) {
                     itemsIndexed(st.rows) { i, row ->
-                        val name = Names.model(row.attacker) + " · " + Names.weaponNamed(row.weapon.name)
+                        val name = gridName(row.attacker) + " · " + Names.weaponNamed(row.weapon.name)
                         line(CELL_H, name) { c -> GridCell(st, row, name, st.models[c], table[i]?.get(c)) }
                     }
                 }
@@ -336,7 +338,7 @@ private fun GridView(st: CalculatorState, modifier: Modifier) {
 @Composable
 private fun GridCell(st: CalculatorState, row: CalculatorState.GridRow, name: String, target: ModelDef, odds: AttackOdds?) {
     val p = odds?.let { st.metric.of(it) }
-    val says = Tr.t("ui.calc.grid.cell", "attacker" to name, "target" to Names.model(target), "p" to (p?.let { oddsPct(it) } ?: "–"))
+    val says = Tr.t("ui.calc.grid.cell", "attacker" to name, "target" to gridName(target), "p" to (p?.let { oddsPct(it) } ?: "–"))
     Box(
         Modifier.fillMaxSize().clip(RoundedCornerShape(3.dp)).background(P.crimson.copy(alpha = 0.85f * (p ?: 0.0).toFloat().coerceIn(0f, 1f)))
             .clickable(role = Role.Button) { st.open(row, target) }.semantics { contentDescription = says },

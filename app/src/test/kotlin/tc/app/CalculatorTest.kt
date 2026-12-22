@@ -132,9 +132,9 @@ class CalculatorTest {
         rule.onNodeWithTag("calc.grid").assertIsDisplayed()
         // a cell opens as a duel
         val row = st.rows[0]; val target = st.models[1]
-        val name = tc.engine.i18n.Names.model(row.attacker) + " · " + tc.engine.i18n.Names.weaponNamed(row.weapon.name)
+        val name = gridName(row.attacker) + " · " + tc.engine.i18n.Names.weaponNamed(row.weapon.name)
         val p = Metric.OUT.of(st.table()[0]!![1])
-        rule.onNodeWithContentDescription(Tr.t("ui.calc.grid.cell", "attacker" to name, "target" to tc.engine.i18n.Names.model(target), "p" to oddsPct(p))).performClick()
+        rule.onNodeWithContentDescription(Tr.t("ui.calc.grid.cell", "attacker" to name, "target" to gridName(target), "p" to oddsPct(p))).performClick()
         rule.waitForIdle()
         assertEquals(listOf(row.attacker.id, row.weapon.id, target.id), listOf(st.attacker.id, st.weapon.id, st.target.id))
         rule.onNodeWithTag("calc.attacker").assertIsDisplayed()
