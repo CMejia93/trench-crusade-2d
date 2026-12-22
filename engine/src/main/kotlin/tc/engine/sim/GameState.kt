@@ -522,7 +522,7 @@ class GameState(
     /**
      * Where in cell `p` the base of `m` would stand: the [ClearanceMap.spots] point nearest `toward` (the cell centre when null) where the base fits the
      * terrain and overlaps no other base (Rulebook p.15, Model Placement). Null when there is none. A model whose base already overlaps another's (it is
-     * moving through a friend) may still take a spot that overlaps it less, but only when no spot of the cell is clear (SIM-27). Bases of models `only` rejects are ignored; with `terrain` false only other bases count.
+     * moving through a friend) may still take a spot that overlaps it less, but only when no spot of the cell is clear (SIM-27); one it stands over or under on a deck does not count (MOVE-17). Bases of models `only` rejects are ignored; with `terrain` false only other bases count.
      */
     fun standAt(p: Pos, m: ModelState, toward: Pt? = null, only: (ModelState) -> Boolean = { true }, terrain: Boolean = true): Pt? {
         if (!board.inBounds(p)) return null
@@ -554,7 +554,7 @@ class GameState(
             if (nm != null && nm.any { o ->
                     val g = Geometry.gap(s, r, o.at, rad(o))
                     if (g < -Geometry.EPS) lapped = 1L shl 57
-                    g < -Geometry.EPS && !(placed && Geometry.gap(m.at, r, o.at, rad(o)).let { now -> now < -Geometry.EPS && g >= now })
+                    g < -Geometry.EPS && !(placed && Geometry.gap(m.at, r, o.at, rad(o)).let { now -> now < -Geometry.EPS && g >= now } && !apartByDeck(m.pos, m, o))
                 }) continue
             if (key + lapped >= bestKey) continue
             best = s; bestKey = key + lapped

@@ -1298,7 +1298,8 @@ private fun GameState.jumpGap(m: ModelState, to: Pos, rng: Rng, trail: MutableLi
     }
     note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.the_gap_to", "m" to name(m), "v" to (if (wide) Tr.t("log.movement.jumps") else Tr.t("log.movement.steps_across")), "toX" to to.x, "toY" to to.y))
     m.pos = to
-    if (falls(from, to, m)) { fallInjury(m, drop(from, to, m), rng); if (m.status != Status.ACTIVE) return false }
+    // a jump that ends the move is on the trail too, so a model taken Down on a piece it cannot stand on goes back to where it can ([walkTrail])
+    if (falls(from, to, m)) { fallInjury(m, drop(from, to, m), rng); if (m.status != Status.ACTIVE) { trail += to; return false } }
     return true
 }
 
