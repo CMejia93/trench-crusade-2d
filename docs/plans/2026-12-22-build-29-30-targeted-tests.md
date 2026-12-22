@@ -1,0 +1,77 @@
+# BUILD-29, BUILD-30: run only the tests a change affects (plan)
+
+Written against 24dc83a5 (main, 2026-12-22, the planner). No code changed. Christian's goal (2026-12-22): map the tests to what they affect, to keep testing time as low as possible while the tests still catch what breaks.
+
+**Lane, model, size:** BUILD-29 [THREAD] [Sonnet], 2.5-3.5 h in three parts, plus waiting on CI. BUILD-30 [THREAD] [Opus], 2-3 h, about 1 h of it replays.
+
+## Today (24dc83a5)
+- The map (`engine/build/testmap/map.json`, BUILD-18, BUILD-19) is built only by hand (`--remap`, about 16 min on the PC) and is git-ignored, so a new worktree has none and picks by names.
+- `load_map` drops a map whose commit is not an ancestor of HEAD. `map_pick` without `--commit` diffs the map's commit against the working tree, so everything merged since the map counts as part of the change.
+- A test class committed after the map was built is picked only when the names rule runs. 63 test files were added between 6587e578 (BUILD-19) and 24dc83a5.
+- CI never uses the map: an engine pull request runs the whole quick suite, and so does the push to main. Runs 51184811615 and 51144992764: the suite took 1,016 s and 1,110 s of 21 and 23 min.
+- BUILD-18 measured about 15% less test time over 25 commits; most simulator changes picked 90 to 190 of 224 classes.
+
+## BUILD-29: a map that is always current, used on pull requests
+
+**P1, `tools/quicktest.py` (failing tests first, in `tools/test_quicktest.py`).**
+1. With a map, also pick every quick test class added or edited since the map's commit (`git diff --name-only <map commit>` under `engine/src/test`, plus untracked), reason "newer than the map". Deleted classes are left out; classes tagged slow as a whole are named in a note, not run.
+2. The change is what differs from `--base` only. Take its hunks from the base and move the old lines to the map's commit with `translate`, as `--commit` does. Do the same for data files in `data_pick`.
+3. `load_map` accepts any map whose commit is in the local history, ancestor or not. When the commit is missing, say so and pick by names.
+4. `--base main` compares with the merge base, so a branch can be checked after its commits.
+5. Tests: a new class committed after the map; an edited one; a commit on main after the map that is not part of the change; a map from a sibling commit; a missing commit.
+
+Commit: `BUILD: BUILD-29 quicktest runs tests newer than the map and only the change's lines`.
+
+**P2, the nightly map.**
+1. `testMap` takes `-PmapShard=i/n` (by class name hash, as `slowShardOf` does for unlisted classes). `testMapReport` can run alone on a folder of merged `.exec` and `.data` files.
+2. New workflow `.github/workflows/test-map.yml`: nightly at 03:00 Lima (08:00 UTC) and by hand; skipped when `engine/` has not changed since the published map. Four shard jobs upload their files; a last job merges them and writes `map.json`. All jobs check out the same commit.
+3. Publish only when every shard finished and the map has every quick test class; otherwise keep the last map and turn the run red. The report must also list the classes with a failed test, because their coverage is incomplete: quicktest always picks those.
+4. Publish as the asset `map.json` of one fixed **pre-release** tagged `test-map`, replaced each time. It must stay a pre-release: the app's update check (`UpdateCheck.kt`) and `release.yml` read the latest full release. Check after the first run that `releases/latest` still gives the APK. Only the publishing job gets `contents: write`.
+5. `quicktest.py` downloads the map when it has none or a newer one exists, at most once every 6 hours, and keeps it with its download time under `engine/build/testmap/`. Offline: use the local map, with a note. `--remap` still builds locally; the newer of the two wins. The "over 30 commits" note now points at the workflow.
+6. **Measure:** the minutes of each shard. The repo is public, so the runs cost no Actions minutes, but they take runners from CI: if a shard passes 30 min, use more shards.
+
+Commit: `BUILD: BUILD-29 the test map is rebuilt every night and downloaded`.
+
+**P3, pull requests use it.**
+1. `ci.yml`, "Pick the engine tests": keep the UI-only rule. Otherwise use quicktest's picks for `HEAD^1..HEAD`, with `fetch-depth: 0`. `changed_files(--commit)` returns nothing for a merge commit and `main` drops the test files, so call the functions with the two commits instead.
+2. **The whole quick suite still runs** on every push to main, and on a pull request when: there is no map, the map is over 7 days old, quicktest says "full", or `tools/quicktest.py`, `.github/`, or a build file changed. An error in the pick step also means the whole suite.
+3. The run's summary says how many classes were picked, out of how many, and the map's date.
+4. Run `python -m unittest tools/test_quicktest.py` in CI: the picks now decide what a pull request checks.
+5. **Check the picks:** break five rules on purpose in a throwaway branch (movement, an attack, a faction ability, a data entry, the Builder); every quick class that fails in the whole suite must be among the picks. Never merge that branch.
+6. **Measure:** the picks and their class time for the last 25 commits on main code, against the whole suite, and the real time of the first engine pull request.
+
+Commit: `BUILD: BUILD-29 pull requests run the mapped engine tests`.
+
+**Docs:** `docs/testing.md` (the map's section), `ci.yml`'s header, `quicktest.py`'s docstring. Any wording for 05 or `CLAUDE.md` goes in the final report. **Phone test:** none.
+
+**Accepted risk:** a wrong pick shows as a red run on main after the merge instead of on the pull request. No release is made from it: `release.yml` publishes only code whose push run passed.
+
+## BUILD-30: focused tests first for simulator changes
+Almost every test that plays a game runs the movement, turn and AI code, so the map alone picks most classes for those files. Find the few that are aimed at the change, and leave the rest to CI.
+
+**P1, the replay (nothing changes for anyone yet).**
+1. Take the last 30 commits on main that changed simulator code and a test. For each, undo only its main-code change in a scratch worktree and run the whole quick suite: the classes that fail are the ones that catch that bug. Skip a commit that does not compile and take the next. Then add ten deliberate breaks in shared code (movement, turns, the AI), so the sample is not only new tests catching their own feature.
+2. Score the mapped classes for each change in two ways: (a) those that also name a declaration the change touches, or one declared in the same file; (b) those that run the fewest main lines in all, so the changed lines are a large part of what they do. Always add the changed test classes and those newer than the map.
+3. Report for (a), (b) and both together: how many of the 40 changes had at least one failing class in the focused set, and the class time against the map's full pick.
+
+**Gate:** go on only if a set catches at least 38 of the 40 in half the time or less. Otherwise close the item with the numbers in the Outcome and change nothing.
+
+**P2, use it.**
+1. `quicktest.py --focus` runs the chosen set and says how many mapped classes it left to CI. The default stays the map's full pick; making `--focus` the local rule is a change to 05 and `CLAUDE.md`, for Christian to approve from the P1 numbers.
+2. CI never uses `--focus`: pull requests run the full mapped pick, main the whole quick suite.
+3. Tests in `test_quicktest.py`; `docs/testing.md`.
+
+Commit: `BUILD: BUILD-30 quicktest --focus`. **Phone test:** none.
+
+## Left out
+- The slow tests: they play whole games and reach most of the engine, so a map would pick them for almost every change. They stay nightly, plus the ones for the changed feature.
+- App tests: `:app:testDebugUnitTest` takes under 3 min in CI.
+- Fewer classes for one data edit: BUILD-25.
+
+## Execution log (BUILD-29)
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+
+## Execution log (BUILD-30)
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|

@@ -19,6 +19,7 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 - **APP-109** [THREAD] [Opus] (⛓ waits for APP-108: the relay and protocol proven on phones; ⛓ waits for BUILD-23: the site exists): Play online in the web app. Plan: `docs/plans/2026-12-18-app-105-hosted-network-match.md`, APP-109, "Amendment (2026-12-18, APP-116)".
 - **SIM-45** [THREAD] [Opus]: the AI uses Set Mine, Fortify and the Wind Amulet. Plan: `docs/plans/2026-12-21-sim-44-47-ai-actions.md`.
 - **SCENARIOS-15** [THREAD] [Opus] (⛓ waits for SCENARIOS-14: the same walls and corridors): decorations inside the trenches. Plan: `docs/plans/2026-12-22-scenarios-14-15-trench-walls.md`.
+- **BUILD-29** [THREAD] [Sonnet]: the test map is rebuilt every night, new tests always run, and pull requests run only the mapped tests (main still runs all). Plan: `docs/plans/2026-12-22-build-29-30-targeted-tests.md`.
 - **RULES-20** [CODE] [Sonnet]: Non Pavebo (Pride) gives its Sin Markers in trenches and beside narrow pieces, and limits whose markers pay for spells. Plan: `docs/plans/2026-12-22-rules-20-non-pavebo.md`.
 - **APP-195** [CODE] [Opus] (one thread with APP-194, first): your model crosses the table at half speed on a Dash; same distance, same leg animation. Plan: `docs/plans/2026-12-22-app-194-195-camera-follow-and-dash.md`.
 - **APP-194** [THREAD] [Opus] (one thread with APP-195): the camera follows a unit that moves, dashes or retreats. Plan: `docs/plans/2026-12-22-app-194-195-camera-follow-and-dash.md`.
@@ -29,6 +30,7 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 - **SCENARIOS-16** [THREAD] [Opus]: map builder, engine side: map file, piece catalogue, edits, play check. Plan: `docs/plans/2026-12-22-scenarios-16-app-199-200-map-builder.md`.
 - **APP-199** [THREAD] [Opus] (⛓ waits for SCENARIOS-16: it calls its edits and check): map builder screen: your maps, palette, drag, mirror, undo, check panel. Plan: `docs/plans/2026-12-22-scenarios-16-app-199-200-map-builder.md`.
 - **APP-200** [CODE] [Sonnet] (⛓ waits for APP-199: its store and screen): play on your own maps in Skirmish, share and import them. Plan: `docs/plans/2026-12-22-scenarios-16-app-199-200-map-builder.md`.
+- **BUILD-30** [THREAD] [Opus] (⛓ waits for BUILD-29: it scores the picks of a current map; gate after the P1 replay): focused tests first for simulator changes. Plan: `docs/plans/2026-12-22-build-29-30-targeted-tests.md`.
 - **SIM-46** [THREAD] [Opus]: the AI brings Unholy Hymns within reach of the enemy. Plan: `docs/plans/2026-12-21-sim-44-47-ai-actions.md`.
 - **SIM-44** [THREAD] [Opus] (gate cleared: approved 2026-12-21; ⛓ waits for SIM-46: measured on top of it): a small value for guns that are out of range. Plan: `docs/plans/2026-12-21-sim-44-47-ai-actions.md`.
 - **SIM-48** [THREAD] [Opus] (after SIM-44; not beside another AI item): why the right side wins more on Cinder Shelf. Plan: `docs/plans/2026-12-22-sim-48-50-ai-and-sight.md`.
