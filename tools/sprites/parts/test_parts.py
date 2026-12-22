@@ -6,6 +6,7 @@ import assemble as A
 import convert as C
 import paint
 import poses as S
+import sultanate as U
 import weapons as W
 
 
@@ -183,6 +184,14 @@ class Drawing(unittest.TestCase):
         a = A.draw(A.Mannequin(), S.P(), W.WEAPONS["jezzail"])[0]
         self.assertEqual({0, 255}, set(np.unique(a[..., 3]).tolist()))
         self.assertLess(len(np.unique(a.reshape(-1, 4), axis=0)), 40)
+
+    def test_every_unit_stands_on_its_anchor(self):
+        for uid, make in U.UNITS.items():
+            fig = make()
+            a, _ = C.convert(A.draw(fig, S.idle()[0], W.WEAPONS["great-sword-axe"], fig.build)[0], fit=True)
+            ys, xs = np.nonzero(a[..., 3])
+            self.assertEqual(158, ys.max(), uid)
+            self.assertLessEqual(abs(xs.mean() - 80), 5, uid)              # SpriteAtlasTest's limit at 160 px
 
 
 if __name__ == "__main__":

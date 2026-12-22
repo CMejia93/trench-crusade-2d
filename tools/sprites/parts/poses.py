@@ -11,6 +11,7 @@ A row is a list of poses (dicts over REST):
   wa               the weapon's angle, 0 right, 90 up; plant=x stands its tip on the ground at x (hn follows); drop=(x, h, angle) lies on its own; el_n, el_f, kn_n, kn_f: which way a joint bends
   hand_n, hand_f   grip, open or fist; torso upright or bent; skull level, bowed or back (which drawn part is used)
   fx               ("arc", from) a blade's trail from that angle; "muzzle"; hide=1 the weapon has left the hand
+  back, over       the weapon passes behind the body; over the near arm (under the hand)
 """
 import math
 
@@ -19,7 +20,7 @@ DEPTH = 3            # the far foot stands this much higher on the screen: the g
 APPENDAGES = dict(arms=2, legs=2, wings=0, tails=0, heads=1)
 
 REST = dict(pel=(0, 43), lean=2, bend=2, head=2, twist=0.0, fn=(-8, 0, 0), ff=(9, 0, 0), hn=(-17, -21), hf=(14, -24), wa=96, plant=None, drop=None,
-            hand_n="grip", hand_f="open", torso="upright", skull="level", fx=(), hide=0, back=0)
+            hand_n="grip", hand_f="fist", torso="upright", skull="level", fx=(), hide=0, back=0, over=1)
 
 
 def P(base=None, **kw):
@@ -65,7 +66,7 @@ def skeleton(p, build=None, appendages=None, weapon=None):
     w = dict(dict(reach=40, off=-7), **(weapon or {}))
     J, limbs = {}, []
     px, ph = p["pel"]
-    ph += b["height"] - BUILD["height"]
+    ph *= b["height"] / BUILD["height"]
     lean = p["lean"]
     J["pelvis"] = (px, ph)
 
@@ -182,12 +183,12 @@ def hit():
     return [r1, r2, mix(r2, r3, 0.6), r3, P()]
 
 
-KNEEL = dict(pel=(-3, 22), fn=(-23, 0, -52), ff=(12, 0, 0))
+KNEEL = dict(over=0, pel=(-3, 22), fn=(-23, 0, -52), ff=(12, 0, 0))
 
 
 def down():
     a = P(pel=(-2, 41), lean=-8, bend=-6, head=-12, hn=(-19, -14), wa=108, hf=(18, -8), skull="back")
-    b = P(pel=(-2, 34), lean=8, bend=8, head=8, hn=(-8, -18), wa=60, hf=(14, -16), skull="bowed", fn=(-14, 0, -14), ff=(11, 0, 0))
+    b = P(pel=(-2, 34), over=0, lean=8, bend=8, head=8, hn=(-8, -18), wa=60, hf=(14, -16), skull="bowed", fn=(-14, 0, -14), ff=(11, 0, 0))
     c = P(**KNEEL, lean=16, bend=12, head=14, plant=43, wa=-46, hf=(14, -21), skull="bowed", torso="bent")
     d = P(c, pel=(-3, 21.5), lean=22, bend=18, head=24, plant=44, wa=-41, hf=(12, -23))
     e = P(d, lean=24, bend=20, head=28)
@@ -206,7 +207,7 @@ def death():
     return [a, b, k, t, f, g, h, h]
 
 
-GUARD = dict(pel=(-4, 41), fn=(-14, 0, 0), ff=(11, 0, 0))
+GUARD = dict(over=0, pel=(-4, 41), fn=(-14, 0, 0), ff=(11, 0, 0))
 STEP = dict(pel=(-7, 37), fn=(-26, 0, -8), ff=(13, 0, 0))
 
 

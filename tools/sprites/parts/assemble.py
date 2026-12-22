@@ -52,11 +52,14 @@ def draw(figure, pose, weapon, build=None, appendages=None):
     if across:
         figure.far_arm(p, J, pose)
     figure.head(p, J, pose)
-    if held and not (pose["drop"] or pose["back"]):
+    front = held and not (pose["drop"] or pose["back"])
+    if front and not pose["over"]:
         arm()
     if pose["hf"] == "grip":
         figure.hand(p, J, pose, "f")
     figure.near_arm(p, J, pose)
+    if front and pose["over"]:
+        arm()
     figure.hand(p, J, pose, "n")
     return p.px, J
 
