@@ -1,0 +1,20 @@
+{
+ "janissary": {
+  "name": "Janissary",
+  "sources": ["Sultanate of the Iron Wall Compendium V1.1 p.15 (entry and picture)", "p.5 (background)", "Digital Rulebook V1.1, Reinforced Armour"],
+  "text": "The Sultanate's elite, taken as children from the marches beyond the Wall and trained to arms: superhuman strength, bodyguards of the high-ranking, feared for their counter-charge. STRONG, 32 mm base. In our data he starts with Reinforced Armour (master-crafted and richly decorated), a Siege Jezzail and a Great Sword/Axe.",
+  "build": "a tall, broad, heavily armoured man, standing square",
+  "has": {
+   "headgear": "a high red felt cap that falls behind to the shoulders, a brass band with green stones on its brow and one tall grey feather",
+   "face": "covered by a brass war mask with a moustache; no skin shows",
+   "body": "steel plates and mail over the chest, dark round shoulder plates rimmed in brass, short red sleeves, mail at the elbow, dark forearm plates and gloves",
+   "waist": "a red sash under a wide leather belt with pouches and a pistol, a bandolier across the chest",
+   "legs": "a red split coat skirt trimmed in gold, dark trousers, red garters, high brown leather boots",
+   "back": "a spotted leopard skin over the far shoulder that hangs behind as a cloak"
+  },
+  "weapons_shown": "a curved sword and a round shield (the shield is not in his rows: the app has no shield row)",
+  "colours": ["red cloth", "dark steel", "brass", "brown leather", "tawny leopard skin"],
+  "appendages": {"arms": 2, "legs": 2, "wings": 0, "tails": 0, "heads": 1},
+  "text_against_picture": "none"
+ }
+}

@@ -31,7 +31,7 @@ class SpriteAtlasTest {
             val png = File(files.first { it.nameWithoutExtension == name }.parentFile, a.image)
             assertTrue(png.isFile, "$name: ${a.image} is missing")
             val (w, h) = pngSize(png)
-            assertTrue(a.frameWidth in listOf(96, 128), "$name: a ${a.frameWidth} px frame (APP-146: 96 or 128)")
+            assertTrue(a.frameWidth in listOf(96, 128, 160), "$name: a ${a.frameWidth} px frame (APP-146: 96, 128 or 160)")
             assertEquals(a.frameWidth, a.frameHeight, "$name: frames are square")
             for ((row, an) in a.animations) {
                 assertTrue((an.row + 1) * a.frameHeight <= h, "$name.$row: row ${an.row} is below the ${h}px image")
@@ -46,7 +46,7 @@ class SpriteAtlasTest {
 
     /**
      * APP-146: a cut ([SpriteRows] picks the rows of one loadout: every row that is not an attack, plus the attack rows of the model's
-     * weapons) must fit a 4096 px texture, the safe size on old phones: 32 rows of 128 px. The largest loadout is taken as the three
+     * weapons) must fit a 4096 px texture, the safe size on old phones: 32 rows of 128 px, 25 of 160. The largest loadout is taken as the three
      * weapons with the most rows (a Desecrated Saint carries three).
      */
     @Test fun `every cut of every sheet fits a 4096 px texture`() {
@@ -226,9 +226,9 @@ class SpriteAtlasTest {
      * APP-143 (Christian, 2026-12-18: "idle animations ... jitter and they always look like jumping, rotating or moving out of their
      * position"): every idle row is one still frame with a one-pixel breath (`tools/sprites/bake.calm_idle`). For every sheet:
      * (a) each frame is frame 0, or frame 0 with the rows above a waist line lifted one pixel, and at most 10% of the silhouette changes;
-     * (b) the rows from 12 above the anchor to the bottom never change (the feet stay put);
-     * (c) frame 0's solid figure (the in-art shadow is translucent, so left out) is centred within 3 px of the anchor (`bake.CENTRE_DX`), 4 px in a 128 px frame (APP-146);
-     * (d) no detached speck: every 8-connected opaque part but the largest has at least 6 pixels.
+     * (b) the rows from 12 above the anchor (scaled with the frame, as every limit here is set at 96 px) to the bottom never change (the feet stay put);
+     * (c) frame 0's solid figure (the in-art shadow is translucent, so left out) is centred within 3 px of the anchor (`bake.CENTRE_DX`), 4 px in a 128 px frame, 5 px in a 160 px one (APP-146);
+     * (d) no detached speck: every 8-connected opaque part but the largest has at least 6 pixels (8 at 128 px, 10 at 160).
      */
     @Test fun `every idle row is calm and stands on its anchor`() {
         for ((name, a) in atlases) {
@@ -241,7 +241,7 @@ class SpriteAtlasTest {
             for ((i, f) in frames.withIndex()) {
                 var waist = h
                 while (waist > 0 && f[waist - 1].contentEquals(f0[waist - 1])) waist--
-                assertTrue(waist <= a.anchor.y - 12, "$name idle $i: row ${waist - 1} changes, at or below 12 rows above the anchor (${a.anchor.y})")
+                assertTrue(waist <= a.anchor.y - 12 * w / 96, "$name idle $i: row ${waist - 1} changes, at or below ${12 * w / 96} rows above the anchor (${a.anchor.y})")
                 for (y in 0 until waist) assertTrue(f[y].contentEquals(f0[y + 1]), "$name idle $i: row $y is not frame 0's row ${y + 1} lifted by one")
                 var changed = 0; var union = 0
                 for (y in 0 until h) for (x in 0 until w) {
@@ -268,7 +268,7 @@ class SpriteAtlasTest {
                     }
                 }
             }
-            val small = sizes.sortedDescending().drop(1).filter { it < 6 }
+            val small = sizes.sortedDescending().drop(1).filter { it < 6 * w / 96 }
             assertTrue(small.isEmpty(), "$name: ${small.size} detached specks on idle frame 0")
         }
     }
