@@ -134,10 +134,10 @@ internal object HudLayout {
      * previews): [tops] are the bottom edges of the pieces along the top, [bottoms] the top edges of those along the bottom, both from the
      * screen's top; null or unmeasured ones do not count.
      */
-    fun momentInsets(screenW: Dp, screenH: Dp, tops: List<Dp?>, bottoms: List<Dp?>): tc.engine.play.ViewInsets {
+    fun momentInsets(screenW: Dp, screenH: Dp, tops: List<Dp?>, bottoms: List<Dp?>, left: Dp = 0.dp): tc.engine.play.ViewInsets {
         val top = tops.mapNotNull { measured(it) }.maxOrNull() ?: 0.dp
         val bottom = bottoms.mapNotNull { measured(it) }.minOrNull()?.let { screenH - it } ?: 0.dp
-        return tc.engine.play.ViewInsets.of(screenW.value.toDouble(), screenH.value.toDouble(), 0.0, top.value.toDouble(), 0.0, bottom.value.toDouble(),
+        return tc.engine.play.ViewInsets.of(screenW.value.toDouble(), screenH.value.toDouble(), left.value.toDouble(), top.value.toDouble(), 0.0, bottom.value.toDouble(),
             if (top + bottom > screenH * 0.8f) 0.4 else MOMENT_MAX)
     }
     /** APP-141: whether a corner piece from [left] to [right] reaches into the middle third of the screen (else it stands clear of what is framed). */
@@ -147,6 +147,12 @@ internal object HudLayout {
     const val PROMPT_PORTRAIT = 0.4f
     val PROMPT_FOOTER: Dp = 210.dp
     fun promptHeight(wide: Boolean, screenHeight: Dp): Dp = screenHeight * (if (wide) PROMPT_WIDE else PROMPT_PORTRAIT)
+    /**
+     * APP-180: in landscape the prompt sheet slides in from the left, under the ☰ row, to be in reach of the thumb. Its width: 40% of the screen,
+     * but ending about where the centred roll strip begins, and never under [PROMPT_SIDE_MIN].
+     */
+    val PROMPT_SIDE_MIN: Dp = 260.dp
+    fun promptSideWidth(screenW: Dp): Dp = minOf(screenW * 0.4f, (screenW - STRIP_WIDTH) / 2 - 6.dp).coerceAtLeast(PROMPT_SIDE_MIN).coerceAtMost(screenW - 12.dp)
     /**
      * APP-96: the deployment row along the bottom (it replaces the prompt sheet while you deploy in the HUD): its height (the note line, a
      * token's picture, name, base size and ⓘ, and the frame), a token's width and picture, and the width of "Deploy the rest" at its end.
@@ -222,7 +228,7 @@ internal object HudLayout {
     /**
      * APP-83: where the model sheet goes in landscape: [SHEET_SHARE] of the width at the right edge ([SHEET_GAP] in), its top [SHEET_GAP]
      * under the camera row, its bottom [SHEET_GAP] above the highest piece along the bottom ([bottomTops]: the tops of the action bar, the
-     * message area, the prompt sheet and the force counter, measured from the top), and never the full height.
+     * message area, the bottom sheets and the force counter, measured from the top), and never the full height.
      */
     fun sheetBounds(screenW: Dp, screenH: Dp, bottomTops: List<Dp>): SheetBounds {
         val top = CAMERA_TOP + CAMERA_HEIGHT + SHEET_GAP

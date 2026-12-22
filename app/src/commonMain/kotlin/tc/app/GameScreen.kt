@@ -883,9 +883,13 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         // APP-96: while you deploy, the row of models to place takes the bottom instead of the prompt sheet
         val rowShown = hudLayout && !menuOpen && prompt is Prompt.Deploy
         val promptH = HudLayout.promptHeight(wide, screenH)
+        // APP-180: in landscape the prompt sheet is a panel at the left, not a band along the bottom
+        val promptSide = promptShown && wide
+        val promptSideW = HudLayout.promptSideWidth(screenW)
+        val promptLeft = if (promptSide) promptSideW + 6.dp else 0.dp
         val barRoom = if (wide) HudLayout.INSET_BOTTOM else HudLayout.INSET_BOTTOM_PORTRAIT
-        val hudInsets = if (hudLayout) tc.engine.play.ViewInsets.of(screenW.value.toDouble(), screenH.value.toDouble(), 0.0, HudLayout.INSET_TOP, 0.0,
-            if (promptShown || spellsUp) promptH.value + 6.0 else if (rowShown) HudLayout.deployRoom().value.toDouble() else barRoom)
+        val hudInsets = if (hudLayout) tc.engine.play.ViewInsets.of(screenW.value.toDouble(), screenH.value.toDouble(), promptLeft.value.toDouble(), HudLayout.INSET_TOP, 0.0,
+            if ((promptShown && !wide) || spellsUp) promptH.value + 6.0 else if (rowShown) HudLayout.deployRoom().value.toDouble() else barRoom)
             else tc.engine.play.ViewInsets.NONE
         // The map is limited by the screen height, so the side panels can take the spare width: menu (with the log as a tab) left, dice results right.
         val leftWidth = (maxWidth * 0.21f).coerceIn(224.dp, 272.dp)
@@ -1246,13 +1250,13 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
             val boosts = barPrompt?.let { bp -> remember(bp, view, heartTick, blessTick) { rollBoosts(bp, view, s.blackHeartNext, s.blessNext) } }
             val barLayout = barPrompt?.let { bp -> HudLayout.barLayout(screenW, barButtonsFor(bp, view, dashOn(bp), info = true, switch = true, boosts = boosts ?: RollBoosts()).size, wide) }
                 ?: pickShown?.let { HudLayout.barLayout(screenW, pickBarButtons(it, info = true).size, wide) }
-            val counterLift = HudLayout.counterBottom(promptH.takeIf { promptShown || spellShown } ?: HudLayout.DEPLOY_ROW_H.takeIf { rowShown },
+            val counterLift = HudLayout.counterBottom(promptH.takeIf { (promptShown && !wide) || spellShown } ?: HudLayout.DEPLOY_ROW_H.takeIf { rowShown },
                 barRoom.dp.takeIf { barShown && barLayout?.counterAbove != false })
             if (counterShown) {
                 // APP-134: landscape has the scoreboard (bottom right) and the Turn panel (bottom left); portrait keeps APP-150's one-line counter at the top
                 if (wide) {
                     HudScoreboard(scoreRows(view, factions.first, factions.second), onTap = { deedsOpen = true }, modifier = Modifier.align(Alignment.BottomEnd).padding(end = 6.dp, bottom = counterLift).hudRect("hud-score", hudRects, density))
-                    HudTurnPanel(turnText(view), Modifier.align(Alignment.BottomStart).padding(start = 6.dp, bottom = counterLift).hudRect("hud-turn", hudRects, density))
+                    HudTurnPanel(turnText(view), Modifier.align(Alignment.BottomStart).padding(start = promptLeft + 6.dp, bottom = counterLift).hudRect("hud-turn", hudRects, density))
                 } else HudForceCounter(view, factions.first, factions.second, (counterAt?.let { Modifier.align(Alignment.TopCenter).padding(top = it.top) }
                     ?: Modifier.align(Alignment.BottomEnd).padding(end = 6.dp, bottom = counterLift)).hudRect("hud-score", hudRects, density), compact = HudLayout.counterCompact(screenW, wide))
             }
@@ -1267,9 +1271,9 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                     listOf(r["hud-top"]?.bottom?.dp, side("hud-camera")?.bottom?.dp, strip, side("hud-score")?.takeIf { counterShown && !wide }?.bottom?.dp,
                         r["hud-calc"]?.takeIf { !acting && !it.isEmpty }?.bottom?.dp),
                     listOf(if (cardShown) screenH - HudLayout.CARD_BOTTOM - (cardH ?: HudLayout.CARD_GUESS) else null,
-                        if (barShown) screenH - barRoom.dp else null, if (promptShown || spellShown) screenH - promptH - 6.dp else null,
+                        if (barShown) screenH - barRoom.dp else null, if ((promptShown && !wide) || spellShown) screenH - promptH - 6.dp else null,
                         if (rowShown) screenH - HudLayout.deployRoom() else null, if (captionText != null) screenH - HudLayout.CAPTION_ROOM else null,
-                        side("hud-score")?.takeIf { wide }?.top?.dp, side("hud-turn")?.takeIf { wide }?.top?.dp))
+                        side("hud-score")?.takeIf { wide }?.top?.dp, side("hud-turn")?.takeIf { wide }?.top?.dp), left = promptLeft)
             } }
             // APP-128: centred on the screen (APP-85 centred it in the room left of the force counter)
             HudSlide(barShown, SlideEdge.BOTTOM, Modifier.align(Alignment.BottomCenter).fillMaxWidth()
@@ -1297,13 +1301,18 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                     }
                 } }
             }
-            // APP-28 H4: the prompt sheet: the game panel's own list and button for this choice, with the map live above it
+            // APP-28 H4: the prompt sheet: the game panel's own list and button for this choice, with the map live beside it.
+            // APP-180: from the left under the ☰ row in landscape, from the bottom in portrait
             val sheetPrompt = rememberLast(prompt.takeIf { promptShown })
-            HudSlide(promptShown, SlideEdge.BOTTOM, Modifier.align(Alignment.BottomCenter)) {
+            hudRects.layoutTick   // read: the landscape sheet starts under the ☰ row
+            val promptTop = (hudRects.rects["hud-top"]?.bottom?.dp?.takeIf { it > 0.dp } ?: HudLayout.ROW_BELOW) + 4.dp
+            HudSlide(promptShown, if (wide) SlideEdge.LEFT else SlideEdge.BOTTOM, Modifier.align(if (wide) Alignment.BottomStart else Alignment.BottomCenter)) {
                 sheetPrompt?.let { sp ->
                     val stale = { s.prompt !== sp }
-                    CompositionLocalProvider(LocalChoiceKeys provides choices) { HudPromptSheet(wide, onFold = { promptOpen = false },
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp).fillMaxWidth().height(promptH).hudRect("hud-prompt", hudRects, density),
+                    CompositionLocalProvider(LocalChoiceKeys provides choices) { HudPromptSheet(wide = false, onFold = { promptOpen = false },
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp)
+                            .let { if (wide) it.width(promptSideW).height((screenH - promptTop - 12.dp).coerceAtLeast(0.dp)) else it.fillMaxWidth().height(promptH) }
+                            .hudRect("hud-prompt", hudRects, density),
                         body = { ActionBody(s, sp, view, selected, { gunPicked = false; selected = it }, dashOn(sp), {}, armed, { armed = it }, castSpell, { castSpell = it }, stale, previewId, { previewId = it; tappedPreview = null }, preview, sinPick, { sinPick = it }) },
                         footer = { Footer(s, sp, view, false, armed, { armed = it }, tapNote, onExit, stale, previewId, onRestart = { s.restarted()?.let(onSwap) }) }) }
                 }
@@ -1340,7 +1349,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
             // the tops of what runs along the bottom while the sheet shows (APP-83): the action bar, the prompt sheet, the caption, the counter
             fun bottomTops(): List<androidx.compose.ui.unit.Dp> = buildList {
                 if (barShown) add(screenH - barRoom.dp)
-                if (promptShown || spellShown) add(screenH - promptH - 6.dp)
+                if ((promptShown && !wide) || spellShown) add(screenH - promptH - 6.dp)
                 if (rowShown) add(screenH - HudLayout.deployRoom())
                 if (captionText != null) hudRects.rects["hud-caption"]?.takeIf { !it.isEmpty }?.let { add(it.top.dp) }
                 if (endNote != null) hudRects.rects["hud-note"]?.takeIf { !it.isEmpty }?.let { add(it.top.dp) }
