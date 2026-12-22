@@ -102,6 +102,9 @@ kotlin {
 
 dependencies { debugImplementation("androidx.compose.ui:ui-test-manifest:${composeUi}") }
 
+// BUILD-24: CalculatorTest reads the engine's odds fixtures
+tasks.withType<Test>().configureEach { inputs.dir(rootProject.file("engine/src/test/resources")).withPropertyName("engineFixtures").withPathSensitivity(PathSensitivity.RELATIVE) }
+
 // APP-118: the Android app keeps its old folders (Kotlin Multiplatform would look in src/androidMain); set after the kotlin block, which sets its own.
 android.sourceSets["main"].apply {
     manifest.srcFile("src/main/AndroidManifest.xml")
@@ -158,6 +161,5 @@ val webSite by tasks.registering(Sync::class) {
     from(webVersion)
     from(resourceIndex) { into("resources") }
     from({ zipTree(webFonts.singleFile) }) { include(WEB_FONTS.map { "fonts/$it" }); includeEmptyDirs = false }
-    from("src/main/assets/calculator.html")
     into(layout.buildDirectory.dir("web-site"))
 }

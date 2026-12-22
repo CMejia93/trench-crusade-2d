@@ -16,7 +16,7 @@ class ResolverTest {
     private val data = GameData.loadBundled()
     private val fixtures = ObjectMapper().readTree(javaClass.getResourceAsStream("/test_fixtures.json")!!).associateBy { it["id"].asText() }
 
-    /** Scenarios live in scenarios.json so the JS calculator's tests use the same cases. */
+    /** Scenarios live in scenarios.json so the app's calculator is tested on the same cases (CalculatorTest). */
     private val scenarios: Map<String, AttackContext> =
         ObjectMapper().readTree(javaClass.getResourceAsStream("/scenarios.json")!!).fields().asSequence().associate { (id, n) ->
             fun bool(k: String, d: Boolean = false) = if (n.has(k)) n[k].asBoolean() else d

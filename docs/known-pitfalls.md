@@ -7,8 +7,6 @@ Short list, 2026-12-19. Add a line when a thread loses time to something new; ke
 - Never two Gradle builds at once (the second waits on the lock or fights for the daemon); check for a running build before starting one.
 - Run tests only through `python tools/runtests.py`; the raw Gradle console is long. Log: `build\test-run.log`.
 - A test that reads a file outside `engine/src` must declare it as a task input, or CI reuses a cached pass (05, "Build cache inputs").
-- A data edit needs `python tools/build_calculator.py` in the same commit, or CI fails on the stale calculator pages.
-- Never grep or open `calculator.html` (a 57,000-character line): use `tools/grep.sh`.
 - **`java.*` in the engine (BUILD-22, 2026-12-20):** `engine/src/main` is also built for the browser, so nothing there may use `java.*` or JVM-only Kotlin (`toSortedSet`, `String.format`, `Thread`): the Wasm compile in CI fails. Use `tc.engine.platform` (`HashMap`, `HashSet`, `formatted`, `synchronized`, ...); import its `HashMap` and `HashSet` wherever the walking order can reach a game, or a seed plays another game in the browser. Check with `python tools/runtests.py :engine:wasmJsNodeTest`.
 
 **Permission prompts**

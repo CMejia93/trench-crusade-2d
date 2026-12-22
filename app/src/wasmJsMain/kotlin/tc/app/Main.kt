@@ -8,7 +8,6 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
@@ -28,14 +27,12 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.WebElementView
 import androidx.compose.ui.window.ComposeViewport
 import androidx.compose.ui.platform.LocalFontFamilyResolver
 import kotlinx.browser.document
 import kotlinx.browser.window
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
-import org.w3c.dom.HTMLIFrameElement
 import tc.engine.i18n.Tr
 import tc.engine.play.GameDriver
 import tc.engine.play.net.SoloSetup
@@ -108,7 +105,6 @@ internal fun WebRoot() {
                 } }) { shown, go ->
                     when (shown) {
                         "sim" -> SimScreen { go("menu") }
-                        "calc" -> CalculatorScreen { go("menu") }
                         else -> LaunchedEffect(Unit) { go("menu") }
                     }
                 }
@@ -141,16 +137,5 @@ private fun SharpnessNote(modifier: Modifier) {
     Row(modifier.padding(6.dp).clip(shape).background(P.iron, shape).border(1.dp, P.brass, shape), verticalAlignment = Alignment.CenterVertically) {
         Text(Tr.t("ui.web.reload"), color = P.bone, fontSize = 12.sp, modifier = Modifier.clickable { window.location.reload() }.padding(start = 10.dp, top = 8.dp, bottom = 8.dp, end = 6.dp))
         Text("✕", color = P.ash, fontSize = 12.sp, modifier = Modifier.clickable { closed = true }.padding(horizontal = 10.dp, vertical = 8.dp))
-    }
-}
-
-/** The calculator, the same page as in the Android app (`calculator.html`, copied to the site), in a frame under the top bar. */
-@Composable
-private fun CalculatorScreen(onBack: () -> Unit) {
-    ScreenFrame(Tr.t("ui.menu.calc"), onBack) {
-        WebElementView(
-            factory = { (document.createElement("iframe") as HTMLIFrameElement).apply { src = "calculator.html"; style.border = "0"; style.width = "100%"; style.height = "100%" } },
-            modifier = Modifier.weight(1f).fillMaxWidth(),
-        )
     }
 }
