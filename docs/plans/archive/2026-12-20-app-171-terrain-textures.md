@@ -51,5 +51,21 @@ APP-146 now makes the figures outside the Court 160 px a frame (`docs/plans/2026
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
 | 1 (P1) | 2026-12-21T22:44:13-05:00 | 2026-12-21T22:50:04-05:00 | 6m | bee0f39c | part: P1; gate: the contact sheet's look, and 44 or 55 px an inch |
+| 2 (P2 to P4) | 2026-12-21T22:51:51-05:00 | 2026-12-21T23:08:33-05:00 | 17m | `APP: APP-171 P2 textured 3D table`, `APP: APP-171 P3 textured 2D board` | done |
+
+Started 2026-12-21T22:44:13-05:00 · Resolved 2026-12-21T23:08:33-05:00 · Elapsed 24m · Active 23m
 
 P1 notes: 21 surfaces (two more than listed: the top of a sandbag wall, and hedge leaves). Since RULES-14 the 3D table scales each figure to its miniature's height, so figures no longer share one density: idle frames measure 32.8 to 63.9 px an inch at 128 px (17 sheets, median 48.7), median 35.1 at 96 px (71 sheets), and about 67 for APP-146's 160 px Janissary. No terrain density matches them all; 44 sits among them. Atlas 1.38 MB as a texture at 44.
+
+## Outcome (2026-12-21)
+**Intent.** The table was plain coloured faces under pixel-art figures. Give it original pixel-art textures at about the figures' pixel size, the same ones in 3D and on the 2D map. Christian approved the look at 44 px an inch.
+
+**Applied solution.**
+- `tools/terrain` draws 21 seamless surfaces, 128 px to 2.9", into `app/src/main/assets/terrain/terrain.png`.
+- 3D: every vertex of `TableMesh` carries its place in the tile and its layer (`Surface`); its colour is now a tint and shade over the texture. `terrain.mat` samples a `sampler2dArray`, nearest up close, repeating; APP-50's cut is unchanged. `TableRenderer` loads the array once and frees it (about 1.8 MB with mipmaps). `terrain.filamat` was rebuilt with Filament 1.75.1's `matc`, which gives the committed bytes for the unchanged `sprite.mat`.
+- 2D: `TerrainTiles` fills each cell from the same picture, cut at the cell's place on the table, so neighbours join; `TableMeshes.fromAbove` names each cell's surface for it. Decks show the planks. Until the picture is loaded (and in tests without it) the plain colours are drawn as before. The web site carries the picture too.
+- Tests: 5 new in `TableViewTest`, `TerrainTilesTest` (6). Run on the PC emulator against `main` in the same match: same overall brightness, median frame 17 ms against 25 ms.
+
+**Different from the plan.** Mortar lines and plank faces that the mesh drew as geometry are gone, the texture draws them. A trench's boards lie across it whichever way it runs. On the 2D map mud, water and wire are always drawn, as things on the table; the tints and badges that say what they do still show only with the terrain properties. Hills take the scrub texture and shelves and crags the rock one, by the piece's name.
+
+**Left out.** Nothing. **Phone test:** none; a line in 07's smoke check, step 3.
