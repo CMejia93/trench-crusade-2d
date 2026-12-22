@@ -29,9 +29,9 @@ class MapEditTest {
     @Test fun aPieceOverTheMiddleIsCentralOrRefused() {
         val l = ok(MapEdit.place(empty, p("redoubt", "8"), 15, 13)).layout
         assertTrue(l.placements.single().central); assertEquals(14 to 14, l.placements.single().let { it.x to it.y })
-        assertEquals(EditRefusal.NO_ROOM_FOR_TWIN, no(MapEdit.place(empty, p("l-wall"), 17, 17)), "it is not the same turned half way round")
+        assertEquals(EditRefusal.NO_ROOM_FOR_TWIN, no(MapEdit.place(empty, p("corner-ruin-floor"), 15, 15)), "it is not the same turned half way round")
         assertEquals(EditRefusal.NO_ROOM_FOR_TWIN, no(MapEdit.place(empty, p("redoubt", "7"), 15, 15)), "an odd piece has no middle on an even table")
-        ok(MapEdit.place(alone, p("l-wall"), 17, 17))
+        ok(MapEdit.place(alone, p("corner-ruin-floor"), 15, 15))
     }
 
     @Test fun whatDoesNotFitIsRefusedWithItsCells() {
@@ -61,7 +61,7 @@ class MapEditTest {
 
     /** Rulebook p.30: small terrain can stand on Raised Ground. It goes with it, and is taken off with it. */
     @Test fun aSmallPieceStandsOnRaisedGroundAndGoesWithIt() {
-        val hill = ok(MapEdit.place(empty, p("low-rise", "9x9"), 6, 6)).layout
+        val hill = ok(MapEdit.place(empty, p("rock-shelf", "6x4x3"), 6, 6)).layout
         val top = hill.placements.single().piece.cells.filter { it.value.h == 3 && it.value.t == Terrain.OPEN }.keys
         val at = top.first { c -> (0..1).all { dx -> Pos(c.x + dx, c.y) in top } }
         val l = ok(MapEdit.place(hill, p("crates", "2"), 6 + at.x, 6 + at.y)).layout

@@ -47,7 +47,7 @@ class PieceCatalogTest {
                 // duckboards lie over a trench
                 var l = PlayerMaps.unmirrored
                 if (e.id == "duckboards") {
-                    l = PlayerMaps.done(MapEdit.place(l, PlayerMaps.piece("trench", "12x3", t), 12, 12)).layout
+                    l = PlayerMaps.done(MapEdit.place(l, PlayerMaps.piece("trench", "12x3", t + 1), 12, 12)).layout
                     l = (12..26).firstNotNullOfOrNull { x -> (12..26).firstNotNullOfOrNull { y -> (MapEdit.place(l, p, x, y) as? EditResult.Done)?.layout } } ?: throw AssertionError("$name: no room over a trench")
                 }
                 else { val r = PlayerMaps.done(MapEdit.place(l, p, 12, 12)); l = if (e.holdsObjective) PlayerMaps.done(MapEdit.setMarker(r.layout, r.id!!, true)).layout else r.layout }
