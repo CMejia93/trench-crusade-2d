@@ -4,10 +4,11 @@
 
   python tools/quicktest.py                 # changes against HEAD (working tree + untracked): print the Gradle command
   python tools/quicktest.py --run           # ... and run it (output in engine/build/quicktest.log, then testsum.py)
-  python tools/quicktest.py --base main~3   # changes since another commit
+  python tools/quicktest.py --base main     # changes since the merge base with main: a branch after its commits
   python tools/quicktest.py --commit SHA    # what a past commit's main-code change would have picked (checks the rules)
   python tools/quicktest.py --remap         # rebuild the coverage map (gradlew :engine:testMap, BUILD-18), then pick
   python tools/quicktest.py --no-map        # pick by today's rules without the map
+  python tools/quicktest.py --check-map F   # the quick test classes a map file lacks (test-map.yml publishes only a whole map)
 
 Rules, first match wins:
   1. nothing under engine/, app/ or the build files changed: no engine tests needed.
@@ -19,23 +20,27 @@ Rules, first match wins:
      sim/GameState.kt, dice/, rules/Resolver.kt): the full quick suite. With the coverage map, only the build files,
      gradle/ and the resources (no line coverage for them): the Kotlin core files go through the map (rule 3).
   2b. with a map that has the data reads (BUILD-19), a data JSON file (engine/src/main/resources/data/) is compared entry by
-     entry (top-level ids) between the map's commit (and --base) and the working tree, or a commit's parent and the commit:
+     entry (top-level ids) between --base and the working tree, or a commit's parent and the commit:
      the classes that read a changed, removed or added id, the classes that read the whole file, and the tests that open
      the data files themselves. A file the map's data reads lack, a file added or deleted, or a JSON that does not parse
      stays the full suite.
-  3. with the coverage map (engine/build/testmap/map.json, BUILD-18): for each changed main Kotlin file, the lines its
-     change touches at the map's commit (the hunks of git diff -U0; a pure insertion: the lines on each side) and the
-     test classes that ran them. A file the map does not know, or a hunk of code (not only comments) on lines no test
+  3. with the coverage map (engine/build/testmap/, BUILD-18): for each changed main Kotlin file, the lines its change
+     touches (the hunks of git diff -U0 from --base; a pure insertion: the lines on each side), moved to the map's commit,
+     and the test classes that ran them. A file the map does not know, or a hunk of code (not only comments) on lines no test
      ran (a const, a new declaration), falls back to the names rule below for that file.
      Without the map: each changed test class itself; for each changed main (or test helper) file, the test classes
      that name one of its top-level declarations (names from codemap.py, found with git grep -w under
      engine/src/test); for a roster/ change also BuilderOptionsTest, WarbandRulesTest, ModelProfileTest.
      More than 40 classes: the full quick suite (without the map only: the map's picks are what really runs the change,
      and even 150 of them take less than the whole suite; BUILD-18 C4 measured it).
+  With a map, also (BUILD-29): the quick test classes added or edited since its commit, and those with a failed test when
+  it was built (their coverage is incomplete).
+The map is built every night (.github/workflows/test-map.yml) and downloaded here at most once every 6 hours; --remap builds
+one locally, and the newer of the two is used.
   An app/ change also prints the app compile command. A class tagged slow as a whole goes to :engine:testAll.
 Read-only unless --run.
 """
-import argparse, os, re, subprocess, sys, tempfile
+import argparse, datetime, json, os, re, subprocess, sys, tempfile, time, urllib.request
 if os.name == "nt":  # Windows: print UTF-8 even when piped
     sys.stdout.reconfigure(encoding="utf-8")
 
@@ -46,7 +51,11 @@ CORE = ("engine/build.gradle.kts", "settings.gradle.kts", "build.gradle.kts", "g
         "engine/src/main/resources/", "engine/src/test/resources/",
         MAIN + "data/GameData.kt", MAIN + "data/Defs.kt", MAIN + "sim/GameState.kt", MAIN + "dice/", MAIN + "rules/Resolver.kt")
 MAP = "engine/build/testmap/map.json"
-MAP_STALE = 30   # commits on main code since the map was built before --remap is asked for
+DOWNLOADED = "engine/build/testmap/nightly.json"   # BUILD-29: the map test-map.yml published last
+STAMP = "engine/build/testmap/nightly-checked.txt"     # when it was last asked for
+MAP_URL = "https://github.com/CMejia93/trench-crusade-2d/releases/download/test-map/map.json"
+DOWNLOAD_EVERY = 6 * 3600
+MAP_STALE = 30   # commits on main code since the map was built before it is called stale
 ROSTER_ALWAYS = ["BuilderOptionsTest", "WarbandRulesTest", "ModelProfileTest"]
 I18N = "engine/src/main/resources/i18n/"
 DATA = "engine/src/main/resources/data/"
@@ -77,7 +86,8 @@ def read(path, rev):
         try: return git("show", f"{rev}:{path}")
         except subprocess.CalledProcessError: return None
     full = os.path.join(ROOT, path)
-    return open(full, encoding="utf-8").read() if os.path.exists(full) else None
+    if not os.path.exists(full): return None
+    with open(full, encoding="utf-8") as f: return f.read()
 
 
 def top_level_names(path, rev):
@@ -115,22 +125,60 @@ def tests_naming(names, rev):
     return hits
 
 
-def test_file(cls, rev):
-    if rev:
-        hits = [f for f in git("ls-tree", "-r", "--name-only", rev, "--", TEST + "kotlin").split("\n") if f.endswith(f"/{cls}.kt")]
-    else:
-        hits = [os.path.relpath(os.path.join(d, f), ROOT).replace(os.sep, "/")
-                for d, _, fs in os.walk(os.path.join(ROOT, TEST, "kotlin")) for f in fs if f == f"{cls}.kt"]
-    return hits[0] if hits else None
+CLASS = re.compile(r"^(?:(?:internal|public|private|open|abstract|data)\s+)*class\s+(\w+)([^\n]*)", re.M)
+ANNOTATED = re.compile(r"@(?:org\.junit\.jupiter\.api\.)?(?:Test|ParameterizedTest|TestFactory|RepeatedTest)\b")
 
 
-def slow_kind(path, rev):
-    text = read(path, rev) or ""
-    slow = len(re.findall(r'Tag\("slow"\)', text))
-    if not slow: return None
-    head = re.split(r"\n(?:internal )?class ", text, maxsplit=1)[0]
-    tests = len(re.findall(r"@(?:org\.junit\.jupiter\.api\.)?(?:Test|ParameterizedTest)\b", text))
-    return "class" if re.search(r'Tag\("slow"\)', head) or slow >= tests else "some"
+def classes_in(text):
+    """{test class: None, "some" (tests tagged slow) or "class" (all of it)} for the top-level classes of a test file.
+    A file can hold several; abstract bases and helper classes are left out."""
+    found = list(CLASS.finditer(text))
+    starts = []
+    for m in found:   # a class starts with the annotations and comments above it
+        at = m.start()
+        while at:
+            prev = text.rfind("\n", 0, at - 1) + 1
+            if not text[prev:at].strip().startswith(("@", "//", "*", "/*")) and text[prev:at].strip(): break
+            at = prev
+        starts.append(at)
+    out = {}
+    for i, m in enumerate(found):
+        head, body = text[starts[i]:m.start()], text[m.start():starts[i + 1] if i + 1 < len(found) else len(text)]
+        name, tests = m.group(1), len(ANNOTATED.findall(body))
+        if re.match(r"(?:\w+\s+)*abstract\s", m.group(0)): continue
+        if not tests and not (name.endswith("Test") and ":" in m.group(2)): continue   # a subclass runs its base's tests
+        slow = len(re.findall(r'Tag\("slow"\)', body))
+        out[name] = "class" if 'Tag("slow")' in head or (slow and slow >= tests) else "some" if slow else None
+    return out
+
+
+def test_files(rev):
+    """Repo paths of the Kotlin files under engine/src/test/kotlin."""
+    if rev: return [f for f in git("ls-tree", "-r", "--name-only", rev, "--", TEST + "kotlin").split("\n") if f.endswith(".kt")]
+    return sorted(os.path.relpath(os.path.join(d, f), ROOT).replace(os.sep, "/")
+                  for d, _, fs in os.walk(os.path.join(ROOT, TEST, "kotlin")) for f in fs if f.endswith(".kt"))
+
+
+def class_index(rev):
+    """{test class: its slow kind} over every test file."""
+    out = {}
+    for f in test_files(rev): out.update(classes_in(read(f, rev) or ""))
+    return out
+
+
+def newer_tests(m, rev):
+    """(quick classes, wholly slow classes) of the test files added or edited since the map's commit: the map does not know them."""
+    files = git("diff", "--name-only", "--diff-filter=d", m["commit"], *([rev] if rev else []), "--", TEST + "kotlin").split("\n")
+    if not rev: files += git("ls-files", "--others", "--exclude-standard", "--", TEST + "kotlin").split("\n")
+    found = {}
+    for f in sorted(set(f for f in files if f.endswith(".kt"))):
+        found.update(classes_in(read(f, rev) or ""))
+    return [c for c, k in found.items() if k != "class"], [c for c, k in found.items() if k == "class"]
+
+
+def missing_from_map(m):
+    """The quick test classes of the working tree a map lacks."""
+    return sorted(c for c, k in class_index(None).items() if k != "class" and c not in m["tests"])
 
 
 def english_reworded(base, rev):
@@ -142,17 +190,52 @@ def english_reworded(base, rev):
     return any(k in n and n[k] != v for k, v in o.items() if not k.startswith("ui."))
 
 
+def built_at(m):
+    return datetime.datetime.fromisoformat(m["built"].replace("Z", "+00:00"))
+
+
 def load_map():
-    full = os.path.join(ROOT, MAP)
-    if not os.path.exists(full): return None
-    import json
-    m = json.load(open(full, encoding="utf-8"))
-    try: git("merge-base", "--is-ancestor", m["commit"], "HEAD")
-    except subprocess.CalledProcessError: return None   # built on another branch or a rewritten commit
+    """(the newer of the local and the downloaded map or None, why there is none or None)."""
+    found = []
+    for path in (MAP, DOWNLOADED):
+        full = os.path.join(ROOT, path)
+        if not os.path.exists(full): continue
+        with open(full, encoding="utf-8") as f: found.append(json.load(f))
+    if not found: return None, "no coverage map"
+    missing = []
+    for m in sorted(found, key=built_at, reverse=True):
+        try: git("cat-file", "-e", m["commit"] + "^{commit}")
+        except subprocess.CalledProcessError: missing.append(m["commit"]); continue   # not fetched yet, or a rewritten commit
+        break
+    else:
+        return None, f"the coverage map's commit {', '.join(missing)} is not in the local history (git fetch)"
     m["lines"] = {path: [(a, b, [m["tests"][i] for i in ts]) for a, b, ts in ranges] for path, ranges in m["files"].items()}
     if "data" in m:   # BUILD-19: {data file: {entry id ("*": the whole file): [test classes]}}
         m["data"] = {f: {e: [m["tests"][i] for i in ts] for e, ts in ids.items()} for f, ids in m["data"].items()}
-    return m
+    return m, None
+
+
+def fetch_url(url):
+    with urllib.request.urlopen(url, timeout=30) as r: return r.read()
+
+
+def download_map(fetch=fetch_url, now=None):
+    """Fetches the published map if it was not asked for in the last 6 hours. Returns a note when that failed."""
+    now = time.time() if now is None else now
+    stamp, target = os.path.join(ROOT, STAMP), os.path.join(ROOT, DOWNLOADED)
+    try:
+        with open(stamp, encoding="utf-8") as f: last = float(f.read())
+    except (OSError, ValueError): last = None
+    if last is not None and 0 <= now - last < DOWNLOAD_EVERY: return None
+    os.makedirs(os.path.dirname(stamp), exist_ok=True)
+    with open(stamp, "w", encoding="utf-8") as f: f.write(str(now))
+    try:
+        data = fetch(MAP_URL)
+        built_at(json.loads(data))   # a whole map, not an error page
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        return f"the nightly map could not be downloaded ({e}): using the local one, if any"
+    with open(target, "wb") as f: f.write(data)
+    return None
 
 
 def entries(text):
@@ -192,13 +275,10 @@ def data_pick(f, m, rev, base):
     reads = m.get("data", {}).get(name)
     if not reads: return None, f"{name}: the test map has no reads of it"
     new = read(f, rev)
-    olds = [f"{rev}^"] if rev else list(dict.fromkeys([m["commit"], base]))
-    ids = set()
-    for o in olds:
-        old = read(f, o)
-        if old is None or new is None: return None, f"{name}: added or deleted"
-        try: ids |= changed_entries(old, new)
-        except ValueError: return None, f"{name}: not valid JSON"
+    old = read(f, base)
+    if old is None or new is None: return None, f"{name}: added or deleted"
+    try: ids = changed_entries(old, new)
+    except ValueError: return None, f"{name}: not valid JSON"
     picked = {}
     if any(i.startswith("#") for i in ids):   # rulesVersion or another value outside the entries: whoever read the file
         for i, ts in sorted(reads.items()):
@@ -259,11 +339,9 @@ def map_pick(f, m, rev, base):
     """({class: reason}, fallback) for one main Kotlin file: fallback True when the names rule must also run."""
     ranges = m["lines"].get(f)
     if ranges is None: return {}, True
-    if rev:   # a past commit: its own hunks, moved to the map's commit
-        hs = hunks(f"{rev}^", rev, f)
-        moved = [(h, translate(old_lines(h), f"{rev}^", m["commit"], f)) for h in hs]
-    else:
-        moved = [(h, old_lines(h)) for h in hunks(m["commit"], None, f)]
+    hs = hunks(base, rev, f)   # the change only; what main did between the map's commit and base is not part of it
+    if not hs and read(f, base) is None: return {}, True   # a new file git does not track yet
+    moved = [(h, translate(old_lines(h), base, m["commit"], f)) for h in hs]
     picked, fallback = {}, False
     base_name = os.path.basename(f)
     for h, ls in moved:
@@ -312,9 +390,9 @@ def pick(files, rev, base="HEAD", m=None):
         for c in I18N_TESTS: add(c, "text catalog changed")
     for f in eng:
         if not f.endswith(".kt"): continue
-        base = os.path.basename(f)[:-3]
-        if f.startswith(TEST) and base.endswith("Test"):
-            if read(f, rev) is not None: add(base, "changed test")
+        stem = os.path.basename(f)[:-3]
+        if f.startswith(TEST) and stem.endswith("Test"):
+            for c in classes_in(read(f, rev) or ""): add(c, "changed test")
             continue
         if f.startswith(MAIN) and "/roster/" in f:
             for c in ROSTER_ALWAYS: add(c, "roster/ changed")
@@ -322,21 +400,30 @@ def pick(files, rev, base="HEAD", m=None):
             got, fallback = map_pick(f, m, rev, base)
             for c, why in sorted(got.items()): add(c, why)
             if not fallback: continue
-            notes.append(f"{base}.kt: code on lines no test ran (or not in the map): its names too")
+            notes.append(f"{stem}.kt: code on lines no test ran (or not in the map): its names too")
         names = top_level_names(f, rev)
         for tf, used in sorted(tests_naming(names, rev).items()):
-            add(os.path.basename(tf)[:-3], f"names {', '.join(used[:3])} from {base}.kt")
+            for c in classes_in(read(tf, rev) or ""): add(c, f"names {', '.join(used[:3])} from {stem}.kt")
+    if m:   # BUILD-29
+        quick, slow = newer_tests(m, rev)
+        for c in quick: add(c, "newer than the map")
+        left = [c for c in slow if c not in picked]
+        if left: notes.append(f"slow test classes newer than the map, not run: {', '.join(left)}")
+        for c in m.get("failed", []): add(c, "failed when the map was built")
     if not m and len(picked) > MAX_CLASSES:
         return "full", {}, notes + [f"{len(picked)} classes picked (more than {MAX_CLASSES})"]
     return "some", picked, notes
 
 
-def command(mode, picked, rev):
+def merge_base(base):
+    return git("merge-base", base, "HEAD").strip()
+
+
+def command(mode, picked, kinds):
     if mode == "full": return ["gradlew", ":engine:test"]
     quick, slow = [], []
     for cls in sorted(picked):
-        f = test_file(cls, rev)
-        (slow if f and slow_kind(f, rev) == "class" else quick).append(cls)
+        (slow if kinds.get(cls) == "class" else quick).append(cls)
     cmd = ["gradlew"]
     if quick: cmd += [":engine:test"] + [x for c in quick for x in ("--tests", f"*.{c}")]
     if slow: cmd += [":engine:testAll"] + [x for c in slow for x in ("--tests", f"*.{c}")]
@@ -345,37 +432,48 @@ def command(mode, picked, rev):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--base", default="HEAD", help="compare the working tree with this commit (default HEAD)")
+    ap.add_argument("--base", default="HEAD", help="compare the working tree with the merge base of this commit and HEAD (default HEAD)")
     ap.add_argument("--commit", help="pick for the main-code files of this past commit (its own test changes left out)")
     ap.add_argument("--remap", action="store_true", help="rebuild the coverage map first (gradlew :engine:testMap, about the time of a quick run)")
     ap.add_argument("--no-map", action="store_true", help="ignore the coverage map")
+    ap.add_argument("--check-map", metavar="FILE", help="print the quick test classes a map file lacks; exit 1 if any")
     ap.add_argument("--run", action="store_true", help="run the command (output in engine/build/quicktest.log), then testsum.py")
     a = ap.parse_args()
+    if a.check_map:
+        with open(a.check_map, encoding="utf-8") as f: m = json.load(f)
+        missing = missing_from_map(m)
+        print(f"{len(m['tests'])} test classes in the map" + (f"; missing: {', '.join(missing)}" if missing else ", none missing"))
+        return 1 if missing else 0
     rev = a.commit
-    files = changed_files(a.base, a.commit)
+    base = f"{rev}^" if rev else merge_base(a.base)
+    files = changed_files(base, a.commit)
     if a.commit:
         files = [f for f in files if not f.startswith(TEST)]
     if a.remap:
         exe = os.path.join(ROOT, "gradlew.bat" if os.name == "nt" else "gradlew")
         print("building the coverage map: gradlew :engine:testMap", flush=True)
         if subprocess.run([exe, ":engine:testMap", "--console=plain", "-q"], cwd=ROOT).returncode: return 1
-    m = None if a.no_map else load_map()
+    m = None
+    if not a.no_map:
+        note = download_map()
+        if note: print("note:", note)
+        m, why = load_map()
     if m:
         age = int(git("rev-list", "--count", f"{m['commit']}..HEAD", "--", "engine/src/main/kotlin").strip() or 0)
         print(f"coverage map of {m['commit']} ({m['built'][:10]}, {len(m['tests'])} test classes), {age} commits on main code since"
-              + (f": over {MAP_STALE}, rebuild it with --remap" if age > MAP_STALE else ""))
+              + (f": over {MAP_STALE}; check the \"Test map\" workflow, or build one with --remap" if age > MAP_STALE else ""))
     elif not a.no_map:
-        print("no coverage map (build it with --remap): picking by names")
-    mode, picked, notes = pick(files, rev, f"{rev}^" if rev else a.base, m)
+        print(f"{why}: picking by names (the \"Test map\" workflow publishes one, --remap builds one)")
+    mode, picked, notes = pick(files, rev, base, m)
     for n in notes: print("note:", n)
     if mode == "none":
         print("no engine tests needed (" + (f"{len(files)} files changed, none under engine/" if files else "nothing changed") + ")")
         return 0
-    cmd = command(mode, picked, rev)
+    kinds = class_index(rev) if picked else {}
+    cmd = command(mode, picked, kinds)
     if mode == "full": print("full quick suite")
     for cls in sorted(picked):
-        f = test_file(cls, rev)
-        sk = slow_kind(f, rev) if f else None
+        sk = kinds.get(cls)
         tail = "  [tagged slow: runs in :engine:testAll]" if sk == "class" else "  [some tests tagged slow: :engine:test skips them]" if sk == "some" else ""
         print(f"  {cls:32s} {picked[cls]}{tail}")
     print(" ".join(x if not x.startswith("*") else f"'{x}'" for x in cmd), flush=True)

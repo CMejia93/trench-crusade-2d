@@ -1,10 +1,21 @@
 """Tests for tools/quicktest.py (BUILD-18): plain `python -m unittest tools/test_quicktest.py` from the repo root, no Gradle."""
-import os, sys, unittest
+import os, shutil, subprocess, sys, tempfile, unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import quicktest as q
 
 
-class TextRule(unittest.TestCase):
+def stub(case, name, value):
+    case.addCleanup(setattr, q, name, getattr(q, name))
+    setattr(q, name, value)
+
+
+class Stubbed(unittest.TestCase):
+    """The rules tests below use made-up commits: nothing is newer than their map."""
+    def setUp(self):
+        stub(self, "newer_tests", lambda m, rev: ([], []))
+
+
+class TextRule(Stubbed):
     """C1: a change only to the text catalogs runs the text tests, unless an English text was reworded."""
 
     def with_catalogs(self, old, new):
@@ -42,24 +53,20 @@ class TextRule(unittest.TestCase):
 
     def test_new_keys_with_a_code_change_add_the_text_tests_to_its_pick(self):
         self.with_catalogs('{"a": "A"}', '{"a": "A", "b": "B"}')
-        saved = q.hunks
-        q.hunks = lambda old, new, path: [[13, 1, 13, 1, ["x()", "y()"]]]
-        self.addCleanup(setattr, q, "hunks", saved)
+        stub(self, "hunks", lambda old, new, path: [[13, 1, 13, 1, ["x()", "y()"]]] if new is None or new == "NEW" else [])
         mode, picked, _ = q.pick(["engine/src/main/resources/i18n/en.json", MapRule.F], "NEW", "OLD", MapRule.MAP)
         self.assertEqual("some", mode)
         self.assertEqual(set(q.I18N_TESTS) | {"ATest", "BTest"}, set(picked))
 
 
-class MapRule(unittest.TestCase):
+class MapRule(Stubbed):
     """C3: the lines a change touches pick the tests that ran them; code on lines no test ran falls back to the names."""
     F = "engine/src/main/kotlin/tc/engine/sim/X.kt"
     MAP = {"commit": "M", "tests": ["ATest", "BTest", "CTest"],
            "lines": {F: [(10, 12, ["ATest"]), (13, 13, ["ATest", "BTest"]), (20, 25, ["CTest"])]}}
 
     def with_hunks(self, hs):
-        saved = q.hunks
-        q.hunks = lambda old, new, path: hs
-        self.addCleanup(setattr, q, "hunks", saved)
+        stub(self, "hunks", lambda old, new, path: hs if new != "M" else [])
 
     def test_changed_lines_pick_the_tests_that_ran_them(self):
         self.with_hunks([[13, 1, 13, 2, ["    x()", "    y()"]]])
@@ -85,11 +92,11 @@ class MapRule(unittest.TestCase):
 
     def test_lines_move_through_the_changes_between_two_commits(self):
         # 2 lines inserted after line 5, lines 8-9 replaced by 1 line, line 20 deleted
-        self.with_hunks([[5, 0, 6, 2, []], [8, 2, 10, 1, []], [20, 1, 20, 0, []]])
+        stub(self, "hunks", lambda old, new, path: [[5, 0, 6, 2, []], [8, 2, 10, 1, []], [20, 1, 20, 0, []]])
         self.assertEqual([3, 9, 10, 12, 20, 23], q.translate([3, 7, 8, 11, 20, 23], "A", "B", self.F))
 
 
-class DataRule(unittest.TestCase):
+class DataRule(Stubbed):
     """BUILD-19: a data JSON change picks the classes that read the entries it changes, those that read the whole file, and the
     tests that open the data files themselves."""
     F = "engine/src/main/resources/data/v1.1/weapons.json"
@@ -149,6 +156,151 @@ class DataRule(unittest.TestCase):
         self.addCleanup(setattr, q, "read", saved)
         self.addCleanup(setattr, q, "tests_opening_data", saved_open)
         self.assertEqual({"RifleTest", "AllTest"}, set(q.pick([self.F], "C", "C^", self.MAP)[1]))
+
+
+SRC = "engine/src/main/kotlin/tc/engine/sim/X.kt"
+TESTS = "engine/src/test/kotlin/tc/engine/sim/"
+
+
+def a_test(name, slow=False):
+    return ('@Tag("slow")\n' if slow else "") + f"class {name} {{\n    @Test fun `it works`() {{}}\n}}\n"
+
+
+class InARepo(unittest.TestCase):
+    """BUILD-29: against a real git repository: tests newer than the map, the change's own lines, maps from other commits."""
+
+    def setUp(self):
+        self.root = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.root, True)
+        stub(self, "ROOT", self.root)
+        self.git("init", "-q", "-b", "main")
+        self.write(SRC, "".join(f"fun f{i}() = {i}\n" for i in range(1, 21)))
+        self.write(TESTS + "ATest.kt", a_test("ATest"))
+        self.write(TESTS + "BTest.kt", a_test("BTest"))
+        self.start = self.commit("start")
+
+    def git(self, *args):
+        return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], cwd=self.root,
+                              capture_output=True, text=True, check=True).stdout.strip()
+
+    def write(self, path, text):
+        full = os.path.join(self.root, path)
+        os.makedirs(os.path.dirname(full), exist_ok=True)
+        with open(full, "w", encoding="utf-8") as f: f.write(text)
+
+    def commit(self, msg):
+        self.git("add", "-A"); self.git("commit", "-q", "-m", msg)
+        return self.git("rev-parse", "HEAD")
+
+    def edit_line(self, n, text):
+        with open(os.path.join(self.root, SRC), encoding="utf-8") as f: lines = f.read().split("\n")
+        lines[n - 1] = text
+        self.write(SRC, "\n".join(lines))
+
+    def map(self, commit, **more):
+        return {"commit": commit, "tests": ["ATest", "BTest"], "lines": {SRC: [(3, 3, ["ATest"]), (10, 10, ["BTest"])]}, **more}
+
+    def pick(self, m, rev=None, base="HEAD"):
+        return q.pick(q.changed_files(base, None) if rev is None else [SRC], rev, base, m)
+
+    def test_a_class_committed_after_the_map_is_picked(self):
+        self.write(TESTS + "NewTest.kt", a_test("NewTest")); self.commit("new test")
+        self.edit_line(3, "fun f3() = 33")
+        _, picked, _ = self.pick(self.map(self.start))
+        self.assertEqual({"ATest", "NewTest"}, set(picked))
+        self.assertEqual("newer than the map", picked["NewTest"])
+
+    def test_edited_and_untracked_classes_are_picked_and_deleted_ones_are_not(self):
+        self.write(TESTS + "BTest.kt", a_test("BTest") + "// edited\n")
+        os.remove(os.path.join(self.root, TESTS + "ATest.kt"))
+        self.commit("edit and delete")
+        self.write(TESTS + "UntrackedTest.kt", a_test("UntrackedTest"))
+        self.assertEqual(["BTest", "UntrackedTest"], sorted(q.newer_tests(self.map(self.start), None)[0]))
+
+    def test_slow_classes_newer_than_the_map_are_named_not_run(self):
+        self.write(TESTS + "SlowTest.kt", a_test("SlowTest", slow=True)); self.commit("slow")
+        self.edit_line(3, "fun f3() = 33")
+        _, picked, notes = self.pick(self.map(self.start))
+        self.assertNotIn("SlowTest", picked)
+        self.assertTrue(any("SlowTest" in n for n in notes))
+
+    def test_every_class_of_a_file_is_picked(self):
+        self.write(TESTS + "BTest.kt", a_test("BTest") + a_test("SecondTest"))
+        _, picked, _ = self.pick(self.map(self.start))
+        self.assertEqual({"BTest", "SecondTest"}, set(picked))
+
+    def test_classes_whose_tests_failed_when_the_map_was_built_are_always_picked(self):
+        self.edit_line(3, "fun f3() = 33")
+        _, picked, _ = self.pick(self.map(self.start, failed=["BTest"]))
+        self.assertEqual({"ATest", "BTest"}, set(picked))
+
+    def test_a_commit_on_main_after_the_map_is_not_part_of_the_change(self):
+        self.edit_line(10, "fun f10() = 100"); self.commit("someone else's change")
+        self.edit_line(3, "fun f3() = 33")
+        _, picked, _ = self.pick(self.map(self.start))
+        self.assertEqual({"ATest"}, set(picked))
+
+    def test_lines_of_the_base_are_moved_to_the_maps_commit(self):
+        self.write(SRC, "// a\n// b\n" + q.read(SRC, None)); self.commit("two lines on top")
+        self.edit_line(5, "fun f3() = 33")
+        _, picked, _ = self.pick(self.map(self.start))
+        self.assertEqual({"ATest"}, set(picked))
+
+    def test_a_map_from_a_sibling_commit_is_used(self):
+        self.git("checkout", "-q", "-b", "other")
+        self.write(SRC, "// a\n" + q.read(SRC, None))
+        sibling = self.commit("on a branch")
+        self.git("checkout", "-q", "main")
+        self.write(q.MAP, '{"commit": "%s", "built": "2026-12-22T10:00:00Z", "tests": [], "files": {}}' % sibling)
+        m, note = q.load_map()
+        self.assertEqual((sibling, None), (m["commit"], note))
+        self.edit_line(3, "fun f3() = 33")
+        m = {"commit": sibling, "tests": ["ATest"], "lines": {SRC: [(4, 4, ["ATest"])]}}
+        self.assertEqual({"ATest"}, set(self.pick(m)[1]))
+
+    def test_a_missing_commit_picks_by_names(self):
+        self.write(q.MAP, '{"commit": "0123abc", "built": "2026-12-22T10:00:00Z", "tests": [], "files": {}}')
+        m, note = q.load_map()
+        self.assertIsNone(m)
+        self.assertIn("0123abc", note)
+
+    def test_base_of_a_branch_is_the_merge_base(self):
+        self.git("checkout", "-q", "-b", "work")
+        self.edit_line(3, "fun f3() = 33"); self.commit("mine")
+        self.git("checkout", "-q", "main")
+        self.edit_line(10, "fun f10() = 100"); self.commit("theirs")
+        self.git("checkout", "-q", "work")
+        self.assertEqual(self.start, q.merge_base("main"))
+        _, picked, _ = self.pick(self.map(self.start), base=q.merge_base("main"))
+        self.assertEqual({"ATest"}, set(picked))
+
+    def test_the_newer_of_the_built_and_the_downloaded_map_wins(self):
+        text = '{"commit": "%s", "built": "%s", "tests": ["%s"], "files": {}}'
+        self.write(q.MAP, text % (self.start, "2026-12-21T23:00:00-05:00", "Local"))
+        self.write(q.DOWNLOADED, text % (self.start, "2026-12-22T08:00:00Z", "Night"))
+        self.assertEqual(["Night"], q.load_map()[0]["tests"])
+        self.write(q.MAP, text % (self.start, "2026-12-22T09:00:00Z", "Local"))
+        self.assertEqual(["Local"], q.load_map()[0]["tests"])
+
+    def test_download_at_most_every_six_hours_and_offline_keeps_the_local_map(self):
+        calls = []
+        def fetch(url):
+            calls.append(url)
+            return b'{"commit": "x", "built": "2026-12-22T08:00:00Z", "tests": [], "files": {}}'
+        self.assertIsNone(q.download_map(fetch, now=1000.0))
+        self.assertIsNone(q.download_map(fetch, now=1000.0 + 5 * 3600))
+        self.assertEqual(1, len(calls))
+        def offline(url): raise OSError("no network")
+        self.assertIn("no network", q.download_map(offline, now=1000.0 + 7 * 3600))
+        self.assertTrue(os.path.exists(os.path.join(self.root, q.DOWNLOADED)))
+        def broken(url): return b"<html>"
+        self.assertIsNotNone(q.download_map(broken, now=1000.0 + 14 * 3600))
+        self.assertIn('"commit": "x"', q.read(q.DOWNLOADED, None))
+
+    def test_the_map_check_names_the_quick_classes_it_lacks(self):
+        self.write(TESTS + "SlowTest.kt", a_test("SlowTest", slow=True))
+        self.write(TESTS + "BaseTest.kt", "abstract class Base {\n    @Test fun t() {}\n}\n\nclass PartTest : Base()\n")
+        self.assertEqual(["BTest", "PartTest"], q.missing_from_map({"tests": ["ATest"]}))
 
 
 if __name__ == "__main__":
