@@ -12,7 +12,7 @@ keystore.properties
 .kotlin/
 *.bundle
 git-check.log
-rules/
+/rules/
 
 TrenchCrusade-images_to_process/
 tools/sprites/out96/
