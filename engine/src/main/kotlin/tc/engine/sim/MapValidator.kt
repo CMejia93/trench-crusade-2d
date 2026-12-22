@@ -83,6 +83,10 @@ object MapValidator {
 
     private fun cells(b: Board) = (0 until b.width).flatMap { x -> (0 until b.height).map { y -> Pos(x, y) } }
 
+    /** MOVE-17 (ruling 1, Rulebook p.15): the deck cells a 32mm model does not fit under, though the ground or trench floor there is bare. */
+    fun lowDecks(b: Board): List<Pos> = b.decks.keys.filter { d -> val g = d.flat
+        b.passable(g) && b.groundAt(g) <= 0 && b.obstacleAt(g) == 0 && !b.roomUnder(g, b.heightAt(g), Geometry.bodyHeight(32)) }
+
     fun validate(l: MapLayout, profile: MapProfile? = null): MapQualityReport = validate(Maps.board(l), l.id, profile ?: MapProfile.forLayout(l), l)
 
     fun validate(full: Board, id: String, profile: MapProfile, layout: MapLayout? = null): MapQualityReport {
@@ -113,7 +117,11 @@ object MapValidator {
         check("no-overlap", true, clash.isEmpty(), "pieces overlap: ${clash.take(3)}")
         val sym = all.firstOrNull { p -> val q = Pos(b.width - 1 - p.x, b.height - 1 - p.y)
             b.at(p) != b.at(q) || b.groundAt(p) != b.groundAt(q) || b.obstacleAt(p) != b.obstacleAt(q) || b.isSmoke(p) != b.isSmoke(q) }
+            ?: b.decks.keys.firstOrNull { p -> val q = Pos(b.width - 1 - p.x, b.height - 1 - p.y, 1); val d = b.decks.getValue(p); val e = b.decks[q]
+                e == null || d.h != e.h || d.t != e.t || d.ob != e.ob || d.post != e.post || (p in b.ladders) != (q in b.ladders) }
         check("half-turn-symmetry", true, sym == null, "the table is not the same turned half way round (first difference at $sym)")
+        val low = lowDecks(b)
+        check("deck-room", true, low.isEmpty(), "a 32mm model does not fit under the deck at ${low.take(3)}")
         // cover is a property of terrain pieces (Rulebook p.19: a piece at least 1/2" high), never a marker on bare ground
         val looseCover = all.filter { p -> (b.at(p) == Terrain.COVER || b.at(p) == Terrain.BLOCKER) && (b.obstacleAt(p) < 1 || b.lookAt(p) == Look.NONE || (b.features.isNotEmpty() && b.featureAt(p) == null)) }
         check("cover-from-pieces", true, looseCover.isEmpty(), "cover that is not part of a terrain piece at least 1\" high at ${looseCover.take(3)}")
@@ -157,7 +165,9 @@ object MapValidator {
         val probe = ModelState(0, 0, 0, data.model("janissary"), Pos(1, b.height / 2))
         val gs = GameState(data, b, listOf(probe), 4, cache)
         val flatOpen = { p: Pos -> b.passable(p) }
-        fun allowedFor(mm: Int, on: Board? = null): (Pos) -> Boolean {
+        // MOVE-17: a deck has no walls, so any base walks it (p.15: more than half of even a 60mm base is on a 1" deck); under one, the tallest model of the
+        // base class must fit (`body`, 0: not looked at)
+        fun allowedFor(mm: Int, on: Board? = null, body: Double = 0.0): (Pos) -> Boolean {
             val b = on ?: b
             val k = openingCells(mm)
             if (k <= 1) return flatOpen
@@ -167,7 +177,7 @@ object MapValidator {
                 loop@ for (dx in 0 until k) for (dy in 0 until k) if (!b.passable(Pos(x + dx, y + dy))) { full = false; break@loop }
                 if (full) for (dx in 0 until k) for (dy in 0 until k) ok += Pos(x + dx, y + dy)
             }
-            return { p -> p in ok }
+            return { p -> if (p.up != 0) b.passable(p) else p in ok && (body == 0.0 || b.roomUnder(p, b.heightAt(p), body)) }
         }
         fun reach(from: Pos, safe: Boolean, allowed: (Pos) -> Boolean): Map<Pos, Int> { probe.pos = from; return gs.probeReach(probe, 999, safe, allowed) }
         // SCENARIOS-5: terrain may stand in a zone, so each search starts on the zone's clear ground cell nearest the middle row (Pos(1, mid) on a clear zone)
@@ -175,7 +185,7 @@ object MapValidator {
             .filter { b.passable(it) && b.at(it) == Terrain.OPEN && b.heightAt(it) == 0 }.minByOrNull { Math.abs(it.y - b.height / 2) * 100 + xs.indexOf(it.x) } ?: Pos(xs.first(), b.height / 2)
         val leftStart = start((1 downTo 0).toList() + (2 until zone).toList()); val rightStart = start(listOf(b.width - 2, b.width - 1) + ((b.width - zone) downTo (b.width - zone)).toList())
         val std = reach(leftStart, false, flatOpen)
-        val unreachable = playable.filter { b.passable(it) && it !in std }.toSet()
+        val unreachable = (playable.filter { b.passable(it) } + b.decks.keys.filter { !inZone(it) && b.passable(it) && b.standableAt(it) }).filter { it !in std }.toSet()
         check("no-unreachable-cells", true, unreachable.isEmpty(), "${unreachable.size} passable cells cannot be reached from the deployment zone, e.g. ${unreachable.take(3)}")
         val rightReach = reach(rightStart, false, flatOpen)
         check("zones-connected", true, rightStart in std && leftStart in rightReach, "the deployment zones are not connected")
@@ -199,10 +209,11 @@ object MapValidator {
         // route families: three bands, left edge to right edge, by safe ground (no Dangerous ground, no climbs, no falls)
         val bandH = b.height / 3
         val families = listOf("north" to 0, "centre" to 1, "south" to 2)
+        fun tallest(mm: Int) = data.models.values.filter { it.baseMm <= mm }.maxOf { Geometry.bodyHeight(it.baseMm, it.heightMm) }
         val routeOk = LinkedHashMap<Int, MutableMap<String, Boolean>>()
         val routes = HashMap<String, List<Pos>>()
         for (mm in BASE_CLASSES) {
-            val al = allowedFor(mm)
+            val al = allowedFor(mm, body = if (mm < 60) 0.0 else tallest(mm))
             for ((fname, fi) in families) {
                 val lo = fi * bandH - 3; val hi = (fi + 1) * bandH + 2 + (if (fi == 2) b.height else 0)
                 val band = { p: Pos -> al(p) && p.y in lo..hi }
@@ -264,8 +275,8 @@ object MapValidator {
         val total = (b.width * b.height).toDouble()
         // SCENARIOS-13: the zone trenches are every book table's set-up ground, not terrain the footprint target counts
         val counted = b.features.filterNot { Maps.isZoneTrench(it) }
-        val featureCells = counted.filter { it.kind != FeatureKind.SMOKE }.flatMap { it.cells }.toSet()
-        val byKind = counted.groupBy { it.kind.name }.mapValues { (_, fs) -> fs.flatMap { it.cells }.toSet().size }
+        val featureCells = counted.filter { it.kind != FeatureKind.SMOKE }.flatMap { it.cells }.map { it.flat }.toSet()   // MOVE-17: a deck and the ground under it are one spot
+        val byKind = counted.groupBy { it.kind.name }.mapValues { (_, fs) -> fs.flatMap { it.cells }.map { it.flat }.toSet().size }
         val bands = HashMap<String, Int>()
         for (p in all) { val g = b.groundAt(p); if (g >= 3) { val k = if (g < 6) "3-5" else if (g < 9) "6-8" else "9+"; bands[k] = (bands[k] ?: 0) + 1 } }
         val below = all.count { b.groundAt(it) < 0 }
@@ -334,7 +345,7 @@ object MapValidator {
             var d = 0.0; var n = 0
             for (o in objs) {
                 val m = o.objectiveMarker!!
-                val rm = Pos(b.width - 1 - m.x, b.height - 1 - m.y)
+                val rm = Pos(b.width - 1 - m.x, b.height - 1 - m.y, m.up)
                 val cl = std[m]; val cr = rightReach[rm]
                 if (cl != null && cr != null) { d += Math.abs(cl - cr) / maxOf(1.0, maxOf(cl, cr).toDouble()); n++ }
             }
@@ -407,12 +418,12 @@ object MapValidator {
     /** 1 inside [lo, hi], falling to 0 `fall` points outside it. */
     private fun bell(v: Double, lo: Double, hi: Double, fall: Double): Double = when { v in lo..hi -> 1.0; v < lo -> (1.0 - (lo - v) / fall).coerceIn(0.0, 1.0); else -> (1.0 - (v - hi) / fall).coerceIn(0.0, 1.0) }
 
-    /** Number of separate groups (8-connected) among the cells. */
+    /** Number of separate groups (8-connected, each level of a deck by itself) among the cells. */
     private fun clusters(cs: List<Pos>): Int {
         val rest = cs.toMutableSet(); var n = 0
         while (rest.isNotEmpty()) {
             n++; val q = ArrayDeque<Pos>(); val s = rest.first(); q += s; rest -= s
-            while (q.isNotEmpty()) { val c = q.removeFirst(); for (dx in -1..1) for (dy in -1..1) { val o = Pos(c.x + dx, c.y + dy); if (rest.remove(o)) q += o } }
+            while (q.isNotEmpty()) { val c = q.removeFirst(); for (dx in -1..1) for (dy in -1..1) { val o = Pos(c.x + dx, c.y + dy, c.up); if (rest.remove(o)) q += o } }
         }
         return n
     }

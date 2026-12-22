@@ -631,11 +631,10 @@ object TerrainPieces {
     }
 
     /**
-     * MOVE-17: with [deck] the upper floor is a deck resting on the walls, with room under it; the tables use it from P7 on.
+     * MOVE-17: with [deck] the upper floor is a deck resting on the walls, with room under it, as on the tables; without, solid ground.
      *
      * A ruined barracks, 10" x 6", sized for the 24" strip between the zones on a 36" table: 4" masonry walls with two doors (the long sides), two windows
-     * (1" sills), a breach full of rubble, rubble inside, bunks and crates as Cover, and an upper floor over the west end at 3" reached by stairs. Until MOVE-17
-     * (backlog) gives cells two levels the upper floor is solid ground with nothing under it.
+     * (1" sills), a breach full of rubble, rubble inside, bunks and crates as Cover, and an upper floor over the west end at 3" reached by stairs.
      */
     fun barracks(name: String = "Ruined barracks", deck: Boolean = false): Piece {
         val w = 10; val h = 6
@@ -764,7 +763,7 @@ object TerrainPieces {
         return c.build(name, "Redoubt: 3\" raised ground with a 1\" sandbag parapet, ladders at two gaps", kind = FeatureKind.RAISED_GROUND)
     }
 
-    // SCENARIOS-7: platforms to fight on (Christian, 2026-12-20: solid now; MOVE-17 opens the room under them later) and the trench junction
+    // SCENARIOS-7: platforms to fight on (solid: MOVE-17 P7 joins them with bridges instead of opening the room under them) and the trench junction
 
     /**
      * SCENARIOS-7: a bastion: masonry-faced raised ground [top]" high (Rulebook p.30: up to 6"), a [w]" x [d] - 1" flat top with sheer sides, a stair of
@@ -793,7 +792,7 @@ object TerrainPieces {
     }
 
     /**
-     * SCENARIOS-7: a scaffold tower: a solid [n]" x [n]" platform [top]" high, sheer on every side (MOVE-17 later opens the room under it), with a ladder on
+     * SCENARIOS-7: a scaffold tower: a solid [n]" x [n]" platform [top]" high, sheer on every side, with a ladder on
      * two opposite corners (MOVE-5), or none: a rock stack or a fallen spire, climbed only (p.19).
      */
     fun scaffoldTower(n: Int = 4, top: Int = 5, ladders: Boolean = true, name: String = if (ladders) "Scaffold tower" else "Rock stack"): Piece {
@@ -834,11 +833,14 @@ object TerrainPieces {
         return c.build(name, "Catwalk: a $top\" deck on posts, room under it" + if (ladder) ", a ladder" else "", kind = FeatureKind.OTHER)
     }
 
-    /** MOVE-17: a bridge between two platforms, [len]" long (their gap), [wide]" wide, level with their tops at [top]"; it rests on them, so it has no posts. */
-    fun bridge(len: Int = 4, wide: Int = 1, top: Int = 3, name: String = "Bridge"): Piece {
+    /**
+     * MOVE-17: a bridge between two platforms, or duckboards over a dug trench ([top] 0): [len]" long (their gap), [wide]" wide, its top at [top]"; it rests on
+     * them, so it has no posts. It runs east-west, or north-south when [vertical].
+     */
+    fun bridge(len: Int = 4, wide: Int = 1, top: Int = 3, vertical: Boolean = false, name: String = "Bridge"): Piece {
         require(len in 1..8 && wide in 1..2 && top in 0..6) { "a bridge is 1\"-8\" x 1\"-2\"" }
-        val c = Canvas(len, wide)
-        for (x in 0 until len) for (y in 0 until wide) c.deck(x, y, top)
+        val c = if (vertical) Canvas(wide, len) else Canvas(len, wide)
+        for (x in 0 until c.w) for (y in 0 until c.h) c.deck(x, y, top)
         return c.build(name, "Bridge: a deck at $top\" between two platforms, room under it", kind = FeatureKind.OTHER)
     }
 
@@ -855,8 +857,8 @@ object TerrainPieces {
         return c.build(name, "Gantry: a $top\" deck along a masonry wall, room under it, a ladder", kind = FeatureKind.RUINED_BUILDING)
     }
 
-    /** MOVE-17: the pieces with decks (on the tables from P7 on). */
-    val move17: List<Piece> by lazy { listOf(catwalk(), catwalk(6, 2, 4, name = "Wide catwalk"), bridge(), gantry(), barracks(deck = true)) }
+    /** MOVE-17: the pieces with decks. */
+    val move17: List<Piece> by lazy { listOf(catwalk(), catwalk(6, 2, 4, name = "Wide catwalk"), bridge(), bridge(3, 2, vertical = true), gantry(), barracks(deck = true)) }
 
     // battlefield clutter (Christian, 2026-12-21: crates, ammunition boxes, spent shells, wrecked transports, tanks and guns)
 

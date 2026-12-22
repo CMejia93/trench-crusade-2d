@@ -59,11 +59,12 @@ object Maps {
 
     // ---- SCENARIOS-7: the six new tables (Christian approved the designs, 2026-12-21): two per archetype (Rulebook p.32), real platforms to fight on
     // (p.29, Two (or More) Levels) and every objective protected, at least two kinds on each table. Pieces only in the 24" strip, so the zones stay
-    // trench corridors (SCENARIOS-5, SCENARIOS-12).
+    // trench corridors (SCENARIOS-5, SCENARIOS-12). MOVE-17 P7: bridges join platforms 1"-5" apart, and duckboards cross the dug trenches (p.29).
 
     private val TP = TerrainPieces
     private fun S(p: Piece, x: Int, y: Int, id: String? = null) = Placement(p, x, y, id = id)
-    private fun O(p: Piece, x: Int, y: Int, mx: Int, my: Int, id: String) = Placement(p, x, y, id = id, objective = Pos(x + mx, y + my))
+    /** An objective piece, its marker at (mx, my) of it; `up` = 1 (MOVE-17) puts the marker on the deck there. */
+    private fun O(p: Piece, x: Int, y: Int, mx: Int, my: Int, id: String, up: Int = 0) = Placement(p, x, y, id = id, objective = Pos(x + mx, y + my, up))
     private fun C(p: Piece, id: String, marker: Pos) = Placement(p, (W - p.w) / 2, (H - p.h) / 2, central = true, id = id, objective = marker)
 
     /** No Man's Land: a redoubt in the middle, bastions, scaffold towers and gun decks facing it; a sandbag ring and a ruined chapel at the quarters. */
@@ -75,6 +76,8 @@ object Maps {
             S(TP.bastion(7, 7), 6, 16, "bastion"),
             S(TP.gunDeck(6, 4), 7, 10, "deck"),
             S(TP.scaffoldTower(4, 5), 16, 9, "tower"),
+            S(TP.bridge(3, 2, 4), 13, 11, "bridge"),                      // gun deck to tower
+            S(TP.bridge(2, 2, 4, vertical = true), 17, 13, "bridge-mid"),  // tower to redoubt
             S(TP.wireField(7, 2), 8, 33),
             S(TP.craterField(4, 5), 16, 3),
             S(TP.statue(TerrainPieces.StatueFigure.SAINT), 6, 1),
@@ -86,14 +89,15 @@ object Maps {
         scene = "map.gallows_redoubt_scene", logic = "map.gallows_redoubt_logic", madeFor = setOf("I", "skirmish"),
     )
 
-    /** No Man's Land: 6" cinder shelves and 5" rock stacks (climbed only) round a burnt hall; a redoubt and a sandbag ring at the quarters. */
+    /** No Man's Land: 6" cinder shelves and 5" rock stacks (no ladders: climbed, or crossed to by a bridge) round a burnt hall; a redoubt and a sandbag ring at the quarters. */
     val cinderShelf = MapLayout(
         "cinder-shelf", "Cinder Shelf", W, H, listOf(
             C(TP.objectiveRuin(8, 6, 2, "Ruined hall"), "obj-mid", Pos(18, 18)),
             O(TP.redoubt(7), 9, 3, 3, 3, "obj-q1"),
             O(TP.sandbagRing(5), 10, 27, 2, 2, "obj-q2"),
             S(TP.mesa(6, 4, 6, "Cinder shelf"), 6, 11, "shelf"),
-            S(TP.scaffoldTower(4, 5, ladders = false), 17, 10, "stack"),     // 1" clear of the redoubt's parapet, so it is only climbed
+            S(TP.scaffoldTower(4, 5, ladders = false), 17, 10, "stack"),     // 1" clear of the redoubt's parapet, so it is climbed or crossed to
+            S(TP.bridge(5, 2, 5), 12, 11, "bridge"),                      // shelf to stack, over the rubble
             S(TP.gunDeck(6, 4), 16, 0, "deck"),
             S(TP.cornerRuin("Corner ruin", 0), 7, 21),
             S(TP.swamp(6, 4), 6, 32),
@@ -109,11 +113,12 @@ object Maps {
     val barracksRow = MapLayout(
         "barracks-row", "Barracks Row", W, H, listOf(
             C(TP.objectiveRuin(10, 8, 2, "Guildhall"), "obj-mid", Pos(18, 18)),
-            O(TP.barracks(), 10, 4, 2, 2, "obj-q1"),
+            O(TP.barracks(deck = true), 10, 4, 2, 2, "obj-q1", up = 1),
             O(TP.sandbagRing(7, gaps = 3), 9, 26, 3, 3, "obj-q2"),     // its east gap faces the barracks' wall, so a third gap opens to the north
             S(TP.cornerRuin("Corner ruin", 1), 6, 14),
             S(TP.scaffoldTower(4, 5), 16, 10, "tower"),
             S(TP.gunDeck(6, 4), 6, 10, "deck"),
+            S(TP.bridge(1, 1, 4), 11, 9, "bridge"),                       // gun deck to the barracks' upper floor, over its broken wall
             S(TP.statue(TerrainPieces.StatueFigure.ANGEL, 2, 2, rubble = true), 12, 22),
             S(TP.rubbleHeap(1, "Rubble spill"), 8, 33),
             S(TP.fallenBeams(), 6, 22),
@@ -132,6 +137,7 @@ object Maps {
             O(TP.ruinedBuilding("Refectory"), 9, 25, 3, 4, "obj-q2"),
             S(TP.bastion(7, 7, 6, "Bell-tower base"), 6, 13, "bastion"),
             S(TP.gunDeck(6, 4), 6, 20, "deck"),
+            S(TP.bridge(3, 1, 3), 12, 20, "bridge"),                      // gun deck to altar dais
             S(TP.scaffoldTower(4, 5, ladders = false, name = "Fallen spire"), 11, 9, "tower"),
             S(TP.statue(TerrainPieces.StatueFigure.ANGEL), 13, 21),
             S(TP.rubbleHeap(1, "Rubble spill"), 6, 32),
@@ -153,6 +159,9 @@ object Maps {
             S(TP.dugTrenchV(12, stepNorth = false), 8, 24, "trench-s"),
             S(TP.bastion(6, 5), 12, 10, "bastion"),
             S(TP.scaffoldTower(4, 5), 19, 10, "tower"),
+            S(TP.bridge(1, 2, 5), 18, 11, "bridge"),                      // bastion to tower
+            S(TP.bridge(2, 2, 0), 8, 9, "boards-n"),                      // duckboards over the trench, in front of the zone's two gaps
+            S(TP.bridge(2, 2, 0), 8, 25, "boards-s"),
             S(TP.wireField(2, 5), 12, 15),
             S(TP.statue(TerrainPieces.StatueFigure.SAINT), 12, 32),
             S(TP.smokeCloud(4, 3), 15, 22),
@@ -171,6 +180,8 @@ object Maps {
             S(TP.bastion(7, 7), 6, 12, "bastion"),
             S(TP.scaffoldTower(4, 5), 8, 19, "tower"),
             S(TP.gunDeck(6, 4), 6, 0, "deck"),
+            S(TP.catwalk(3, 1, 3), 14, 17, "catwalk"),                    // from the table over the trench to the command post
+            S(TP.bridge(2, 2, 0), 15, 9, "boards"),                       // duckboards over the trench
             S(TP.wireField(7, 2), 9, 33),
             S(TP.statue(TerrainPieces.StatueFigure.HORSEMAN, 2, 2), 10, 9),
             S(TP.craterField(4, 2), 12, 24),

@@ -22,6 +22,7 @@ class MapsTest {
                 assertEquals(b.obstacleAt(p), b.obstacleAt(q), "${l.id} obstacle $p")
                 assertEquals(b.lookAt(p), b.lookAt(q), "${l.id} look $p")
             }
+            assertEquals(b.decks, b.decks.mapKeys { (p, _) -> Pos(b.width - 1 - p.x, b.height - 1 - p.y, 1) }, "${l.id} decks")
         }
     }
 
@@ -30,7 +31,7 @@ class MapsTest {
         for (l in Maps.all.filter { l -> Maps.board(l).layoutView().features.any { Maps.isZoneTrench(it) } }) {
             val b = Maps.board(l).layoutView()
             val set = b.features.filterNot { Maps.isZoneTrench(it) }
-            val cells = set.filter { it.kind != FeatureKind.SMOKE }.flatMap { it.cells }.toSet().size
+            val cells = set.filter { it.kind != FeatureKind.SMOKE }.flatMap { it.cells }.map { it.flat }.toSet().size
             val m = MapValidator.validate(l).metrics
             assertEquals(cells * 100.0 / (b.width * b.height), m.footprintPct, 1e-9, l.id)
             assertEquals(set.map { it.kind.name }.toSet(), m.footprintByKind.keys, l.id)
