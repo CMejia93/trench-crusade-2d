@@ -10,6 +10,8 @@ on:
   schedule:
     - cron: '0 8 * * *'
   workflow_dispatch:
+  push:
+    branches: [claude/project-thread-0tvylb]   # TEMPORARY: tries the workflow before the merge; removed before it
 
 concurrency:
   group: test-map
