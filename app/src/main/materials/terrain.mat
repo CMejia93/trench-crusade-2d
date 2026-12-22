@@ -1,4 +1,6 @@
-// The table: ground, cliffs, walls and props. One lit material; each vertex carries its colour (built by tc.engine.play.TableMesh).
+// The table: ground, cliffs, walls and props. One lit material (vertices built by tc.engine.play.TableMesh).
+// APP-171: pixel-art textures, one layer a surface (tc.engine.play.Surface, drawn by tools/terrain): uv0 is the place in the repeating tile, uv1.x the
+// layer, and the vertex colour a tint and shade over it. flipUV off: the tile's first row is v = 0.
 // APP-50: see-through terrain round the focus models (tc.engine.play.FocusSet). For each focus point (x, y, z of a model's foot, w = radius,
 // in metres; w = 0: unused) a capsule runs from `camPos` to a point 0.6 radii above the foot. A fragment inside a capsule, nearer the camera
 // than the model and more than 0.1" above its foot, keeps only 1 - 0.7 x `cut` of its pixels (a 4 x 4 ordered dither against the mask), so the
@@ -9,8 +11,10 @@ material {
     shadingModel : lit,
     blending : masked,
     maskThreshold : 0.5,
-    requires : [ color ],
+    requires : [ color, uv0, uv1 ],
+    flipUV : false,
     parameters : [
+        { type : sampler2dArray, name : tiles },
         { type : float, name : roughness },
         { type : float4[4], name : focus },
         { type : float3, name : camPos },
@@ -31,6 +35,7 @@ fragment {
     void material(inout MaterialInputs material) {
         prepareMaterial(material);
         vec4 c = getColor();
+        c.rgb *= texture(materialParams_tiles, vec3(getUV0(), floor(getUV1().x + 0.5))).rgb;
         float keep = 1.0;
         float cut = materialParams.cut;
         if (cut > 0.0) {

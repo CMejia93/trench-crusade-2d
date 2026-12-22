@@ -9,19 +9,36 @@ import tc.engine.sim.Pos
 import tc.engine.sim.Terrain
 import tc.engine.sim.TerrainPieces
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.pow
-import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 /**
  * The table as one triangle mesh for the HD-2D view, in table inches (x along the columns, y up, z along the rows). Colours are linear RGBA per
- * vertex (the app's lit material multiplies them by the light). Triangles wind counter-clockwise seen from the side their normal points to.
+ * vertex: a tint and shade the app's lit material multiplies the surface's texture and the light by. Triangles wind counter-clockwise seen from the side their normal points to.
  * `glows` are cells that give off light (fire, lava): the app puts a warm point light and embers there.
  */
-class TableMesh(val positions: FloatArray, val normals: FloatArray, val colors: FloatArray, val indices: IntArray, val glows: List<Pos>) {
+class TableMesh(
+    val positions: FloatArray, val normals: FloatArray, val colors: FloatArray, val indices: IntArray, val glows: List<Pos>,
+    /** APP-171: per vertex, where in its texture it lies (u, v in tiles, repeating) and the texture's layer ([Surface.ordinal]). */
+    val surfaces: FloatArray,
+) {
     val vertexCount: Int get() = positions.size / 3
     val triangleCount: Int get() = indices.size / 3
+}
+
+/**
+ * APP-171: the pixel-art surfaces of the table, in the order of the texture's layers (`tools/terrain/surfaces.py`, which draws them; the app's
+ * `assets/terrain/terrain.json` lists them by [id]). A tile covers [TILE_INCHES] of table, so every piece has the same pixels to the inch.
+ */
+enum class Surface(val id: String) {
+    EARTH("earth"), MUD("mud"), SCRUB("scrub"), DUCKBOARDS("duckboards"), REVETMENT("revetment"), SANDBAGS("sandbags"), SANDBAGS_TOP("sandbags-top"),
+    BRICK("brick"), ASHLAR("ashlar"), ROCK("rock"), ROCK_SIDE("rock-side"), EARTH_SIDE("earth-side"), PLANKS("planks"), RUBBLE("rubble"), METAL("metal"),
+    WIRE("wire"), SWAMP("swamp"), WATER("water"), LAVA("lava"), STATUE("statue"), HEDGE("hedge");
+
+    companion object { const val TILE_INCHES = 2.9 }
 }
 
 /** Builds [TableMesh]es from a [Board]. What each piece looks like (colours, prop shapes) lives here; nothing here changes the rules. */
@@ -36,7 +53,7 @@ object TableMeshes {
         return low + BASE
     }
 
-    /** SCENARIOS-10: the timber revetment of a dug trench's walls, plank by plank, over the earth. */
+    /** SCENARIOS-10: the timber revetment of a dug trench's walls. */
     private const val REVETMENT = 0x5C4530
 
     /** How thick a line piece nobody can stand on (wall, hedge, sandbags) is drawn, in inches: thinner than its cell (SCENARIOS-3). */
@@ -89,8 +106,9 @@ object TableMeshes {
 
     /** SCENARIOS-6 (Christian, 2026-12-21: "all elements seem too clean"): a cell's grime, darker and browner by a varying amount. */
     private fun grime(p: Pos): DoubleArray {
-        val k = 0.7 + 0.32 * hash(p, 11); val soot = if (hash(p, 12) > 0.8) 0.8 else 1.0
-        return doubleArrayOf(k * soot, k * 0.94 * soot, k * 0.86 * soot)
+        // APP-171: the textures carry most of the dirt now; this only keeps two cells of the same piece from looking alike
+        val k = 0.84 + 0.18 * hash(p, 11); val soot = if (hash(p, 12) > 0.8) 0.9 else 1.0
+        return doubleArrayOf(k * soot, k * 0.97 * soot, k * 0.93 * soot)
     }
 
     private val VEHICLES = setOf(Look.TANK, Look.TRUCK, Look.GUN)
@@ -116,6 +134,7 @@ object TableMeshes {
         // an upright slab along the vehicle with a sloping top, at `c` across it, `t` thick
         fun slope(a0: Double, a1: Double, c: Double, t: Double, y0: Double, tops: List<Double>, rgb: Int) =
             b.slab(ns, (if (ns) cz else cx) + a0, (if (ns) cz else cx) + a1, (if (ns) cx else cz) + c, t, g + y0, tops.map { g + it }, rgb)
+        b.skin(Surface.METAL, Surface.METAL, 0x4A4A3A)
         when (look) {
             Look.TANK -> {
                 val steel = 0x4A4A3A; val rust = 0x5A3A26; val track = 0x26231F
@@ -165,7 +184,7 @@ object TableMeshes {
 
     /**
      * SCENARIOS-6: the figure on a statue's plinth, centred on the plinth's Impassable cells [cells]: a robed saint with a halo, an angel with one wing broken
-     * off, or a horseman (along the plinth's long side). Weathered stone, vertex colours only (APP-171 adds textures).
+     * off, or a horseman (along the plinth's long side). Weathered stone.
      */
     private fun statue(b: Builder, board: Board, figure: TerrainPieces.StatueFigure, cells: List<Pos>) {
         val x0 = cells.minOf { it.x }.toDouble(); val x1 = cells.maxOf { it.x } + 1.0
@@ -173,6 +192,7 @@ object TableMeshes {
         val cx = (x0 + x1) / 2; val cz = (z0 + z1) / 2
         val y = board.groundAt(cells.first()) + PLINTH
         val stone = 0xA49E92; val dark = 0x8A8478
+        b.skin(Surface.STATUE, Surface.STATUE, stone)
         when (figure) {
             TerrainPieces.StatueFigure.SAINT -> {
                 b.box(cx - 0.42, cx + 0.42, y, y + 0.9, cz - 0.32, cz + 0.32, dark)               // the hem of the robe
@@ -221,6 +241,59 @@ object TableMeshes {
         }
     }
 
+    private val ROCKY = listOf("rock", "shelf", "crag", "cliff")
+    private val GRASSY = listOf("hill", "knoll", "mound", "scrub", "grass", "brush", "wood", "copse")
+
+    /** APP-171: what a cell's ground is made of, seen from above, with the plain colour its texture stands for ([Builder.skin]). */
+    private fun groundSurface(board: Board, p: Pos): Pair<Surface, Int> {
+        val f = board.featureAt(p); val t = board.at(p); val c = groundColor(board, p)
+        return when {
+            p in board.fire || p in board.elements -> Surface.EARTH to 0x4E4232
+            t == Terrain.WALL && f?.kind == FeatureKind.LAVA -> Surface.LAVA to 0xE05010      // a little brighter than drawn: it glows
+            t == Terrain.OPEN && (f?.kind == FeatureKind.STREAM || f?.kind == FeatureKind.SWAMP) -> Surface.MUD to c      // a ford
+            f?.kind == FeatureKind.STREAM -> Surface.WATER to c
+            f?.kind == FeatureKind.SWAMP -> Surface.SWAMP to c
+            t == Terrain.DANGEROUS && f?.kind != FeatureKind.CRATER_FIELD -> Surface.WIRE to c
+            t == Terrain.DANGEROUS || t == Terrain.DIFFICULT -> Surface.MUD to 0x3A3020
+            t == Terrain.TRENCH -> Surface.DUCKBOARDS to c
+            board.groundAt(p) > 0 -> (raisedSurface(board, p) ?: Surface.EARTH) to 0x5E503E
+            else -> Surface.EARTH to c
+        }
+    }
+
+    /** APP-171: rock for a rock shelf, scrub for a hill, by the piece's name; null for any other raised ground (earth). */
+    private fun raisedSurface(board: Board, p: Pos): Surface? {
+        val n = board.featureAt(p)?.takeIf { it.kind == FeatureKind.RAISED_GROUND }?.name?.lowercase() ?: return null
+        return if (ROCKY.any { it in n }) Surface.ROCK else if (GRASSY.any { it in n }) Surface.SCRUB else null
+    }
+
+    /** APP-171: which way the trench at [p] runs, so its duckboards lie across it: the longer of the two rows of trench cells through it. */
+    private fun trenchRunsNorthSouth(board: Board, p: Pos): Boolean {
+        fun run(dx: Int, dy: Int): Int { var q = p; var n = 0; while (board.inBounds(q) && board.at(q) == Terrain.TRENCH) { n++; q = Pos(q.x + dx, q.y + dy) }; return n }
+        return run(0, -1) + run(0, 1) > run(-1, 0) + run(1, 0)
+    }
+
+    /** APP-171: a full-cell solid piece ([Column]), top and sides: brick for ruins, iron for an altar, dressed stone for the rest; broken tops show rubble. */
+    private fun columnSurfaces(board: Board, p: Pos): Pair<Surface, Surface> {
+        val kind = board.featureAt(p)?.kind
+        return when {
+            p in board.pieces -> Surface.METAL to Surface.METAL
+            kind == FeatureKind.RUINED_BUILDING || kind == FeatureKind.RUINED_CORNER -> Surface.RUBBLE to Surface.BRICK
+            kind == FeatureKind.LANDMARK || board.at(p) == Terrain.BLOCKER -> Surface.ASHLAR to Surface.ASHLAR
+            else -> Surface.RUBBLE to Surface.ASHLAR
+        }
+    }
+
+    private fun columnSkin(b: Builder, board: Board, p: Pos, rgb: Int) = columnSurfaces(board, p).let { (t, s) -> b.skin(t, s, if (p in board.pieces) 0x4A3A3A else rgb) }
+
+    /** APP-171: what cell [p] is made of seen from above, for the 2D map: a wall's top or the ground (not what stands on it), and whether its boards are turned a quarter. */
+    fun fromAbove(board: Board, p: Pos): Pair<Surface, Boolean> =
+        if (column(board, p) != null && p !in board.guns) columnSurfaces(board, p).first to false
+        else groundSurface(board, p).first.let { it to (it == Surface.DUCKBOARDS && !trenchRunsNorthSouth(board, p)) }
+
+    /** APP-171: the top of an obstacle with this [look]. */
+    fun obstacleTop(look: Look): Surface = skinOf(look).first
+
     /** APP-61: the colour of the dust a shot raises from cell [p]: stone from a wall or a tall piece, earth from the ground; null from lava. */
     fun dustColour(board: Board, p: Pos): Int? = when {
         column(board, p) != null -> STONE_DUST
@@ -239,6 +312,29 @@ object TableMeshes {
         val pos = ArrayList<Float>(); val nrm = ArrayList<Float>(); val col = ArrayList<Float>(); val idx = ArrayList<Int>()
         /** SCENARIOS-6: grime and soot laid over everything drawn while it is set (red, green, blue factors), so no piece looks factory-clean. */
         var tint: DoubleArray? = null
+        private val srf = ArrayList<Float>()
+        private var top = Surface.EARTH; private var side = Surface.EARTH_SIDE; private var plain = linear(0x4E4232)
+        private var turnTop = false; private var turnSide = false
+
+        /**
+         * APP-171: what the faces drawn from here on are made of: [top] for those that face up or down, [side] for the rest. [rgb] is the plain colour the
+         * texture stands for: a face in that colour shows the texture as drawn, one in another colour is tinted by the difference. Boards and courses run
+         * across (left to right); [turnTop] and [turnSide] turn them a quarter.
+         */
+        fun skin(top: Surface, side: Surface, rgb: Int, turnTop: Boolean = false, turnSide: Boolean = false) {
+            this.top = top; this.side = side; plain = linear(rgb); this.turnTop = turnTop; this.turnSide = turnSide
+        }
+
+        /** Where a point of a face with normal [n] lies in its texture: from its place on the table, so the density is the same on every piece. */
+        private fun surfaceAt(p: V3, n: V3) {
+            val up = abs(n.y) > 0.7
+            val across = sqrt(n.x * n.x + n.z * n.z)
+            val u = if (up) p.x else (p.x * n.z - p.z * n.x) / across      // along the face, left to right seen from outside
+            val v = if (up) p.z else -p.y / across                         // down the face, along its slope
+            val turn = if (up) turnTop else turnSide
+            srf += ((if (turn) v else u) / Surface.TILE_INCHES).toFloat(); srf += ((if (turn) u else v) / Surface.TILE_INCHES).toFloat()
+            srf += (if (up) top else side).ordinal.toFloat()
+        }
 
         /** A flat four-sided face with the given outward normal; the corners may come in either order around the face. */
         fun quad(a: V3, b: V3, c: V3, d: V3, n: V3, color: FloatArray) {
@@ -249,7 +345,8 @@ object TableMeshes {
                 pos += p.x.toFloat(); pos += p.y.toFloat(); pos += p.z.toFloat()
                 nrm += n.x.toFloat(); nrm += n.y.toFloat(); nrm += n.z.toFloat()
                 val t = tint
-                if (t == null) for (v in color) col += v else for (i in 0..3) col += if (i < 3) (color[i] * t[i]).toFloat() else color[i]
+                for (i in 0..3) col += if (i < 3) (color[i] / maxOf(plain[i], 0.002f) * (t?.get(i) ?: 1.0)).toFloat().coerceIn(0f, 4f) else color[i]
+                surfaceAt(p, n)
             }
             idx += base; idx += base + 1; idx += base + 2
             idx += base; idx += base + 2; idx += base + 3
@@ -309,7 +406,7 @@ object TableMeshes {
             quad(at(s1, y0, lo), at(s1, y0, hi), at(s1, tops.last(), hi), at(s1, tops.last(), lo), along, side)
         }
 
-        fun build(glows: List<Pos>) = TableMesh(pos.toFloatArray(), nrm.toFloatArray(), col.toFloatArray(), idx.toIntArray(), glows)
+        fun build(glows: List<Pos>) = TableMesh(pos.toFloatArray(), nrm.toFloatArray(), col.toFloatArray(), idx.toIntArray(), glows, srf.toFloatArray())
     }
 
     /** MOVE-17: `decks` false leaves the decks out (the switch shows the ground under them). */
@@ -332,26 +429,15 @@ object TableMeshes {
             val kind = board.featureAt(p)?.kind
             if (board.ablaze(p) || (board.at(p) == Terrain.WALL && kind == FeatureKind.LAVA)) glows += p
 
-            // the top: a column's cap, or the ground (planks in a trench, slight unevenness elsewhere)
-            if (col != null) b.tint = grime(p)
-            if (col != null) {
-                b.quad(V3(x0, top, z0), V3(x1, top, z0), V3(x1, top, z1), V3(x0, top, z1), TableCamera.UP, linear(col.color, 1.1))
-            } else if (board.at(p) == Terrain.TRENCH) {
-                // planks laid across the trench: three strips per cell, alternately lighter and darker
-                val ns = board.runsNorthSouth(p)
-                for (i in 0 until 3) {
-                    val k = if ((i + x + y) % 2 == 0) 1.0 else 0.8
-                    val s0 = i / 3.0; val s1 = (i + 1) / 3.0
-                    val (ax, bx, az, bz) = if (ns) listOf(x0, x1, z0 + s0, z0 + s1) else listOf(x0 + s0, x0 + s1, z0, z1)
-                    b.quad(V3(ax, top, az), V3(bx, top, az), V3(bx, top, bz), V3(ax, top, bz), TableCamera.UP, linear(groundColor(board, p), k))
-                }
-            } else {
-                val k = 0.92 + 0.16 * hash(p) + (if ((x + y) % 2 == 0) 0.03 else 0.0)
-                b.quad(V3(x0, top, z0), V3(x1, top, z0), V3(x1, top, z1), V3(x0, top, z1), TableCamera.UP, linear(groundColor(board, p), k))
-            }
+            // the top: a column's cap, or the ground (duckboards across a trench, slight unevenness elsewhere)
+            if (col != null) { b.tint = grime(p); columnSkin(b, board, p, col.color) }
+            else groundSurface(board, p).let { (s, c) -> b.skin(s, Surface.EARTH_SIDE, c, turnTop = s == Surface.DUCKBOARDS && !trenchRunsNorthSouth(board, p)) }
+            val shade = if (col != null) 1.1 else 0.96 + 0.06 * hash(p) + (if ((x + y) % 2 == 0) 0.03 else 0.0)
+            b.quad(V3(x0, top, z0), V3(x1, top, z0), V3(x1, top, z1), V3(x0, top, z1), TableCamera.UP, linear(col?.color ?: groundColor(board, p), shade))
 
             // sides facing lower neighbours (cliffs, wall faces, the table's edge)
             val sideRgb = col?.color ?: if (g > 0) 0x4A3E30 else 0x2E261C
+            if (col == null) b.skin(Surface.EARTH, if (g > 0 && raisedSurface(board, p) == Surface.ROCK) Surface.ROCK_SIDE else Surface.EARTH_SIDE, sideRgb)
             val sides = listOf(
                 Triple(Pos(x - 1, y), V3(-1.0, 0.0, 0.0), listOf(V3(x0, 0.0, z0), V3(x0, 0.0, z1))),
                 Triple(Pos(x + 1, y), V3(1.0, 0.0, 0.0), listOf(V3(x1, 0.0, z0), V3(x1, 0.0, z1))),
@@ -363,15 +449,16 @@ object TableMeshes {
                 if (low >= top) continue
                 val (a, c) = e
                 if (col == null && inside(q) && board.at(q) == Terrain.TRENCH && (low < 0 || Maps.isZoneTrench(board.featureAt(q)))) {
-                    // SCENARIOS-10: the wall of a dug trench is revetted: planks about 1/2" high, alternately lighter and darker, down to the floor;
+                    // SCENARIOS-10: the wall of a dug trench is revetted, boards held by posts down to the floor;
                     // SCENARIOS-11: so are the zone trench's banks toward its corridor, the rim's included (SCENARIOS-12: and the parapet's)
-                    val n0 = maxOf(1, ((top - low) / 0.5).roundToInt())
-                    for (i in 0 until n0) {
-                        val y0 = low + (top - low) * i / n0; val y1 = low + (top - low) * (i + 1) / n0
-                        b.quad(V3(a.x, y0, a.z), V3(c.x, y0, c.z), V3(c.x, y1, c.z), V3(a.x, y1, a.z), n, linear(REVETMENT, if ((i + x + y) % 2 == 0) 0.9 else 0.7))
-                    }
+                    b.skin(Surface.EARTH, Surface.REVETMENT, REVETMENT)
+                    b.quad(V3(a.x, low, a.z), V3(c.x, low, c.z), V3(c.x, top, c.z), V3(a.x, top, a.z), n, linear(REVETMENT, 0.9))
+                    b.skin(Surface.EARTH, Surface.EARTH_SIDE, sideRgb)
                 } else b.quad(V3(a.x, low, a.z), V3(c.x, low, c.z), V3(c.x, top, c.z), V3(a.x, top, a.z), n, linear(sideRgb, 0.85))
-                if (p in board.ladders && top - low > 1) ladder(b, a, c, n, low, top)
+                if (p in board.ladders && top - low > 1) {
+                    ladder(b, a, c, n, low, top)
+                    if (col != null) columnSkin(b, board, p, col.color) else b.skin(Surface.EARTH, if (raisedSurface(board, p) == Surface.ROCK) Surface.ROCK_SIDE else Surface.EARTH_SIDE, sideRgb)
+                }
             }
 
             b.tint = null
@@ -411,11 +498,14 @@ object TableMeshes {
         fun part(x0: Double, x1: Double, y0: Double, y1: Double, z: Double, half: Double, rgb: Int) =
             b.box(cx + minOf(d * x0, d * x1), cx + maxOf(d * x0, d * x1), g + y0, g + y1, cz + z - half, cz + z + half, rgb)
         // the round plinth, as three flat slabs
+        b.skin(Surface.ASHLAR, Surface.ASHLAR, 0x5A5248)
         for ((w, h) in listOf(0.97 to 0.42, 0.72 to 0.72, 0.42 to 0.97)) b.box(cx - w, cx + w, g, g + 0.12, cz - h, cz + h, 0x4A4238)
+        b.skin(Surface.PLANKS, Surface.PLANKS, 0x5E4428)
         for (s in listOf(-1.0, 1.0)) {
             part(-0.6, 0.45, 0.1, 0.72, s * 0.34, 0.08, wood)          // the carriage's cheeks
             part(-0.2, 0.3, 0.1, 0.62, s * 0.5, 0.07, 0x5E4428)        // and its wheels
         }
+        b.skin(Surface.METAL, Surface.METAL, 0x4A4A3A)
         part(-0.65, 0.8, GUN_MUZZLE - 0.2, GUN_TOP - 0.02, 0.0, 0.2, bronze)
         part(-0.3, -0.18, GUN_MUZZLE - 0.22, GUN_TOP - 0.01, 0.0, 0.23, brass)
         part(0.76, 0.95, GUN_MUZZLE - 0.24, GUN_TOP, 0.0, 0.25, brass)
@@ -428,6 +518,7 @@ object TableMeshes {
      */
     private fun ladder(b: Builder, a: V3, c: V3, n: V3, low: Double, top: Double) {
         val wood = 0x7A5634; val rung = 0x8E6A42
+        b.skin(Surface.PLANKS, Surface.PLANKS, wood)
         val out0 = 0.01; val out1 = 0.07                      // how far in front of the face
         fun along(k: Double) = V3(a.x + (c.x - a.x) * k, 0.0, a.z + (c.z - a.z) * k)
         fun slab(k0: Double, k1: Double, y0: Double, y1: Double, rgb: Int) {
@@ -444,8 +535,7 @@ object TableMeshes {
     }
 
     /**
-     * SCENARIOS-6: a masonry wall cell: the thick wall itself ([body], a slab with a broken top), the courses of its brick as darker lines on both faces of a
-     * straight run, and on some cells a buttress against one face, its top sloping down from three quarters of the wall's height. `along`: the line goes on
+     * SCENARIOS-6: a masonry wall cell: the thick wall itself ([body], a slab with a broken top) and on some cells of a straight run a buttress against one face, its top sloping down from three quarters of the wall's height. `along`: the line goes on
      * north or south of the cell; `across`: east or west.
      */
     private fun masonry(b: Builder, p: Pos, g: Double, oh: Double, ns: Boolean, along: Boolean, across: Boolean, j: Double, body: () -> Unit) {
@@ -453,20 +543,6 @@ object TableMeshes {
         if (along && across) return                     // a corner: the two arms are enough
         val x0 = p.x.toDouble(); val z0 = p.y.toDouble()
         val mid = if (ns) x0 + 0.5 else z0 + 0.5; val start = if (ns) z0 else x0
-        val half = MASONRY_THICK / 2 + 0.004
-        fun at(s: Double, y: Double, a: Double) = if (ns) V3(a, y, s) else V3(s, y, a)
-        val out = if (ns) V3(1.0, 0.0, 0.0) else V3(0.0, 0.0, 1.0); val back = V3(-out.x, 0.0, -out.z)
-        val mortar = linear(0x4E463C, 0.85)
-        // courses every half inch up to the lowest point of the broken top, staggered joints every other course
-        var y = g + 0.5; var k = 0
-        while (y < g + oh * 0.52 - 0.05) {
-            for ((a, n) in listOf(mid - half to back, mid + half to out)) {
-                b.quad(at(start, y, a), at(start + 1, y, a), at(start + 1, y + 0.04, a), at(start, y + 0.04, a), n, mortar)
-                val jx = start + if (k % 2 == 0) 0.3 else 0.75
-                b.quad(at(jx, y - 0.46, a), at(jx + 0.04, y - 0.46, a), at(jx + 0.04, y, a), at(jx, y, a), n, mortar)
-            }
-            y += 0.5; k++
-        }
         // stones fallen from the broken top, at its foot on one side
         if (j < 0.55) {
             val side = if (hash(p, 8) > 0.5) 1.0 else -1.0
@@ -494,12 +570,8 @@ object TableMeshes {
         fun joins(dx: Int, dy: Int) = board.decks[p.step(dx, dy)]?.h == d.h
         val ns = (joins(0, -1) || joins(0, 1)) && !(joins(-1, 0) || joins(1, 0))
         b.tint = grime(p)
-        for (i in 0 until 3) {
-            val k = (if ((i + p.x + p.y) % 2 == 0) 1.0 else 0.82) * (if (d.t == Terrain.DIFFICULT) 0.7 else 1.0)
-            val s0 = i / 3.0; val s1 = (i + 1) / 3.0
-            val (ax, bx, az, bz) = if (ns) listOf(x0, x1, z0 + s0, z0 + s1) else listOf(x0 + s0, x0 + s1, z0, z1)
-            b.quad(V3(ax, top, az), V3(bx, top, az), V3(bx, top, bz), V3(ax, top, bz), TableCamera.UP, linear(PLANKS, k))
-        }
+        b.skin(Surface.PLANKS, Surface.PLANKS, PLANKS, turnTop = !ns)
+        b.quad(V3(x0, top, z0), V3(x1, top, z0), V3(x1, top, z1), V3(x0, top, z1), TableCamera.UP, linear(PLANKS, if (d.t == Terrain.DIFFICULT) 0.7 else 1.0))
         b.quad(V3(x0, low, z0), V3(x1, low, z0), V3(x1, low, z1), V3(x0, low, z1), V3(0.0, -1.0, 0.0), linear(PLANKS, 0.45))
         val ground = drawnTop(board, p.flat); val half = 0.08
         var ladder = p in board.ladders; var posts = d.post && ground < low - 1e-9
@@ -508,17 +580,39 @@ object TableMeshes {
             Triple(p.step(0, -1), V3(0.0, 0.0, -1.0), V3(x0, 0.0, z0) to V3(x1, 0.0, z0)), Triple(p.step(0, 1), V3(0.0, 0.0, 1.0), V3(x0, 0.0, z1) to V3(x1, 0.0, z1)))) {
             if (board.decks[s]?.h == d.h) continue
             val (a, c) = e
+            b.skin(Surface.PLANKS, Surface.PLANKS, PLANKS)
             b.quad(V3(a.x, low, a.z), V3(c.x, low, c.z), V3(c.x, top, c.z), V3(a.x, top, a.z), n, linear(PLANKS, 0.65))
             val side = s.flat
             if (ladder && board.inBounds(side) && top - drawnTop(board, side) > 1) { ladder(b, a, c, n, drawnTop(board, side), top); ladder = false }
             if (d.post && ground < low - 1e-9) {
                 val cx = (a.x + c.x) / 2 - n.x * half * 1.5; val cz = (a.z + c.z) / 2 - n.z * half * 1.5
+                b.skin(Surface.PLANKS, Surface.PLANKS, PLANKS, turnSide = true)
                 b.box(cx - half, cx + half, ground, low, cz - half, cz + half, POST); posts = false
             }
         }
         if (posts) b.box(x0 + 0.5 - half, x0 + 0.5 + half, ground, low, z0 + 0.5 - half, z0 + 0.5 + half, POST)
         if (d.ob > 0) prop(b, board, p, top, d.ob.toDouble())
         b.tint = null
+    }
+
+    /** APP-171: the looks whose boards or staves stand upright. */
+    private val UPRIGHT = setOf(Look.BARREL, Look.PLANKS)
+
+    /** APP-171: what a prop is made of: its top, its sides and the plain colour the textures stand for ([Builder.skin]). */
+    private fun skinOf(look: Look): Triple<Surface, Surface, Int> = when (look) {
+        Look.BARREL -> Triple(Surface.PLANKS, Surface.PLANKS, 0x7A4A2C)
+        Look.CRATES, Look.CRATE_STACK, Look.PLANKS, Look.FENCE, Look.BUNKS -> Triple(Surface.PLANKS, Surface.PLANKS, 0x7A5A34)
+        Look.BEAMS, Look.CART -> Triple(Surface.PLANKS, Surface.PLANKS, 0x6A4C2C)
+        Look.ROCKS -> Triple(Surface.ROCK, Surface.ROCK_SIDE, 0x6A655C)
+        Look.DEBRIS -> Triple(Surface.RUBBLE, Surface.RUBBLE, 0x5E5246)
+        Look.HEDGE -> Triple(Surface.HEDGE, Surface.HEDGE, 0x2F4424)
+        Look.SANDBAGS -> Triple(Surface.SANDBAGS_TOP, Surface.SANDBAGS, 0x9A8862)
+        Look.STONE_WALL -> Triple(Surface.ASHLAR, Surface.ASHLAR, 0x7A7268)
+        Look.MASONRY -> Triple(Surface.RUBBLE, Surface.BRICK, 0x8A7F70)
+        Look.PILLAR -> Triple(Surface.ASHLAR, Surface.ASHLAR, 0x8A8276)
+        Look.LEDGE -> Triple(Surface.ASHLAR, Surface.ASHLAR, 0x857C70)
+        Look.AMMO, Look.SHELLS, Look.TANK, Look.TRUCK, Look.GUN, Look.WRECK -> Triple(Surface.METAL, Surface.METAL, 0x4A4A3A)
+        Look.NONE -> Triple(Surface.RUBBLE, Surface.RUBBLE, 0x6A5E50)
     }
 
     /** The prop on a cover or sight-blocking cell, by its look; `g` is the ground under it and `oh` its height. */
@@ -549,6 +643,7 @@ object TableMeshes {
         // a box whose top slopes down to `k` of its height
         fun tilted(ax: Double, bx: Double, az: Double, bz: Double, y0: Double, y1: Double, k: Double, rgb: Int) =
             b.slab(false, ax, bx, (az + bz) / 2, bz - az, y0, listOf(y1, y0 + (y1 - y0) * k), rgb)
+        skinOf(board.lookAt(p)).let { (t, s0, c) -> b.skin(t, s0, c, turnTop = ns, turnSide = board.lookAt(p) in UPRIGHT) }
         when (board.lookAt(p)) {
             Look.BARREL -> {
                 b.drum(cx - 0.12, cz - 0.1, 0.32, g, g + oh - 0.128, 0x6B3A22)      // its lid domes up to the full height
