@@ -30,6 +30,9 @@ fun GameState.aiWorth(m: ModelState): Int = cost(m) + GLORY_DUCATS * (warbandGlo
 
 /** SIM-31: how much of the [HeuristicAi.forfeit] a Risky option pays, times its chance to fail. */
 private const val FORFEIT_WEIGHT = 1.0
+/** SIM-45: what the Wind Amulet has to gain, in expected ducats, to be used up: before the last two Turns, and in them. */
+private const val WIND_KEEP = 3.0
+private const val WIND_LATE = 0.5
 /** ACTIONS that end the Activation (or the model) themselves: never counted as something to do first. */
 private val ENDS_ACTIVATION = setOf("submit", "entropys-arrow", "call-of-the-flesh", "hold-your-fire", "cloud-of-gas", "burst", "detonate", "trigger-mine", "voice-of-god", FAITHFUL_SWITCH)
 
@@ -74,7 +77,7 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
         var ok = 0
         val bonuses = if (g.noChargeBonus(m)) listOf(0) else (1..6).toList()
         for (b in bonuses) {
-            var total = minOf(12, m.def.move + b)
+            var total = minOf(12, m.def.move + (if (m.windActive) 3 else 0) + b)
             if (standing) total /= 2
             if (total >= steps) ok++
         }
@@ -158,9 +161,50 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
 
     /** Rough expected ducats of damage enemies could do to `m` if it stood at `pos`. */
     private fun exposureAt(g: GameState, m: ModelState, pos: Pos): Double {
-        var total = 0.0
-        for (e in g.enemiesOf(m)) total += threat(g, m, pos, e)
-        return total * 0.6
+        // SIM-45: a model that moves away gives up the cover it dug this Activation (Fortify ACTION, Sultanate p.14)
+        val leaves = m.fortified && pos != m.pos && g.act.dugCover && g.active?.id == m.id
+        if (leaves) m.fortified = false
+        try {
+            var total = 0.0
+            for (e in g.enemiesOf(m)) total += threat(g, m, pos, e)
+            return total * 0.6
+        } finally { if (leaves) m.fortified = true }
+    }
+
+    /** SIM-45, Fortify ACTION (Sultanate p.14, Prussia p.29): what the COVER Keyword (Rulebook p.25) saves [m] where it stands, before the chance of the roll. */
+    private fun fortifySaves(g: GameState, m: ModelState): Double {
+        if (m.fortified) return 0.0
+        val open = exposureAt(g, m, m.pos)
+        if (open <= 0.0) return 0.0
+        m.fortified = true
+        try { return p.caution * (open - exposureAt(g, m, m.pos)) } finally { m.fortified = false }
+    }
+
+    /**
+     * SIM-45, Set Mine ACTION (Sultanate p.14, Prussia p.29): what mining the terrain piece [m] is in contact with is worth, before the chance of the roll. Each enemy the
+     * mine would hurt (Rulebook p.26) counts with its chance to come into contact with the piece next Turn, up to the dearest of them, since the mine goes off once;
+     * friends in contact with it count against it. Nothing for a piece its own side has to cross.
+     */
+    private fun mineWorth(g: GameState, m: ModelState): Double {
+        val piece = g.terrainPiece(m.pos) ?: return 0.0
+        fun near(pos: Pos) = piece.minOf { cheb(it, pos) }
+        fun hurts(o: ModelState) = o.onTable && o.alive && "NEGATE MINED" !in o.def.keywords
+        fun hurt(o: ModelState) = selfInjuryValue(g, o, 0) + markerWorth(g, o)
+        // Where a model is heading: the nearest enemy of its own, or the nearest objective its side does not control
+        fun crosses(o: ModelState): Double {
+            val d = near(o.pos) - 1; val move = g.moveStat(o)
+            if (d <= 0 || d > 2 * move) return 0.0
+            val goals = listOfNotNull(g.enemiesOf(o).filter { it.onTable }.minByOrNull { cheb(o.pos, it.pos) }?.pos,
+                g.scenario.objectives.filter { g.objectiveController(it) != o.side }.minByOrNull { cheb(o.pos, it) })
+            if (goals.none { near(o.pos) + near(it) <= cheb(o.pos, it) + 1 }) return 0.0
+            // a FLYING model sets a mine off only where its move ends (Rulebook p.26)
+            return (if (d <= move) 0.5 else 0.25) * (if (g.isFlying(o)) 0.3 else 1.0)
+        }
+        val friends = g.alliesOf(m).filter { it.id != m.id && hurts(it) }
+        if (friends.any { crosses(it) > 0.0 }) return 0.0
+        val foes = g.enemiesOf(m).filter { hurts(it) }.map { crosses(it) to hurt(it) }.filter { it.first > 0.0 }
+        if (foes.isEmpty()) return 0.0
+        return minOf(foes.sumOf { (c, v) -> c * v }, foes.maxOf { it.second }) - friends.filter { near(it.pos) <= 1 }.sumOf { hurt(it) * 0.5 }
     }
 
     /** The best single attack [e] could make on [m] standing at [pos], in expected ducats. */
@@ -438,6 +482,18 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
         val pointShots = if (g.rangedWeapons(m).any { g.pointBlast(it) }) g.pointShots() else emptyList()
         // RULES-15: Burning Inferno may be cast at a point too (Court p.11, Rulebook p.24), valued below like a cast at a model
         val infernoPoints = if (g.infernoCosts(m).isNotEmpty()) g.infernoPointCasts() else emptyList()
+        fun moveScore(to: Pos, plan: GameState.Plan): Double {
+            val hazards = g.planHazards(m, plan).also { moveHazards[to] = it }
+            val moved = potentialAt(g, m, to, canShoot = !flags.shot, moved = true)
+            var v = (moved - baseline) * p.aggression * 0.8
+            v -= p.caution * (exposureAt(g, m, to) - baseExposure)
+            v += objectiveValue(g, m, to) - objectiveValue(g, m, m.pos)
+            if (pull.isNotEmpty()) v += (crewWorth(g, m, pull, to) - crewWorth(g, m, pull, m.pos)) * p.aggression
+            if (perches.isNotEmpty()) v += (perchWorth(g, m, perches, to) - perchWorth(g, m, perches, m.pos)) * p.aggression
+            if (hazards.isNotEmpty()) v -= hazardCost(g, m, hazards) + mineCost(g, m, plan.cells)
+            if (g.board.at(to).let { it == Terrain.COVER || it == Terrain.BLOCKER }) v += p.caution * g.aiWorth(m) * 0.03
+            return v
+        }
         for (a in legal + pointShots + infernoPoints) {
             val s = when (a) {
                 is Action.End, is Action.Retreat -> continue
@@ -635,6 +691,9 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
                         }
                         "school-of-medicine" -> chance(g, m, a) * (if (a.cmd == "stand") g.aiWorth(t!!) * 0.3 else markerWorth(g, t!!) * (if (t.infection > 0) 1.5 else minOf(2, t.blood).toDouble()))
                         "ilm-al-mizan" -> chance(g, m, a) * ((if (t!!.status == Status.DOWN) g.aiWorth(t) * 0.3 else 0.0) + markerWorth(g, t) * minOf(2, maxOf(1, t.markers)))
+                        // SIM-45: Fortify and Set Mine; the Wind Amulet is weighed below, against what the model can do without it
+                        "fortify" -> { val v = if (legal.any { it is Action.Move }) 0.0 else fortifySaves(g, m); if (v < 0.5) continue else chance(g, m, a) * v }
+                        "set-mine" -> { val v = mineWorth(g, m); if (v < 0.5) continue else chance(g, m, a) * v }
                         else -> continue
                     }
                 }
@@ -698,18 +757,7 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
                 }
                 is Action.Move, is Action.Dash -> {
                     val to = if (a is Action.Move) a.to else (a as Action.Dash).to
-                    var s = moveScores.getOrPut(to) {
-                        val hazards = g.planHazards(m, plans.getValue(to)).also { moveHazards[to] = it }
-                        val moved = potentialAt(g, m, to, canShoot = !flags.shot, moved = true)
-                        var v = (moved - baseline) * p.aggression * 0.8
-                        v -= p.caution * (exposureAt(g, m, to) - baseExposure)
-                        v += objectiveValue(g, m, to) - objectiveValue(g, m, m.pos)
-                        if (pull.isNotEmpty()) v += (crewWorth(g, m, pull, to) - crewWorth(g, m, pull, m.pos)) * p.aggression
-                        if (perches.isNotEmpty()) v += (perchWorth(g, m, perches, to) - perchWorth(g, m, perches, m.pos)) * p.aggression
-                        if (hazards.isNotEmpty()) v -= hazardCost(g, m, hazards) + mineCost(g, m, plans.getValue(to).cells)
-                        if (g.board.at(to).let { it == Terrain.COVER || it == Terrain.BLOCKER }) v += p.caution * g.aiWorth(m) * 0.03
-                        v
-                    }
+                    var s = moveScores.getOrPut(to) { moveScore(to, plans.getValue(to)) }
                     if (a is Action.Dash) {
                         // A Risky roll: success is worth the follow-up, failure forfeits the rest of the activation.
                         val pOk = if (m.acedia) 1.0 else SuccessRoll.passChance(dashNet).toDouble()
@@ -724,6 +772,12 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
             val noisy = s + rng.nextInt(1000) / 1_000_000.0
             scored += a to noisy
         }
+        // SIM-45: Fortify is for a model that means to stay (the cover ends when it moves away), so not while a Dash is worth taking
+        if (scored.any { it.first is Action.Dash && it.second > 0.1 }) scored.removeAll { (a, _) -> a is Action.Cast && a.spell == "fortify" }
+        legal.firstOrNull { it is Action.Cast && it.spell == "wind-amulet" }?.let { amulet ->
+            val heavyShot = scored.maxByOrNull { it.second }?.first.let { it is Action.Shoot && g.isHeavy(m, g.data.weapon(it.weaponId)) }
+            if (!heavyShot && windGain(g, m, legal, scored, plans, ::moveScore) >= (if (g.turn >= g.maxTurns - 1) WIND_LATE else WIND_KEEP)) return amulet
+        }
         // SIM-31: a Risky option pays for what its failure throws away, so a sure ACTION that loses nothing by going first does go first.
         // A Dash that sets up a Charge needs the Move unspent, so it does not throw the Move away.
         val forCharge = { x: Action -> x is Action.Dash && (chargeSetups[x.to] ?: 0.0) > 0.0 }
@@ -737,6 +791,33 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
         // A spell that cannot fail leaves the Risky option open, so it goes first however much better that one scores; after a Move, a Shot or a Charge it may not be the same option.
         if (paying && failChance(g, m, best, moveHazards, dashNet) > 0.0) best = sure.firstOrNull { (s, _) -> s is Action.Cast && staysOpen(g, m, best, s, forCharge(best)) }?.first ?: best
         return if (best is Action.End) last ?: best else best
+    }
+
+    /**
+     * SIM-45, Wind Amulet (Sultanate p.10; +3" Movement for the Activation, once per game, before any ACTION): how much better the best Charge or Move gets with it. A Move
+     * counts only when the 3" bring what no Move reaches without them: contact with an objective its side does not control, or a shot.
+     */
+    private fun windGain(g: GameState, m: ModelState, legal: List<Action>, scored: List<Pair<Action, Double>>, plans: Map<Pos, GameState.Plan>, moveScore: (Pos, GameState.Plan) -> Double): Double {
+        val without = maxOf(0.0, scored.filter { it.first is Action.Charge || it.first is Action.Move }.maxOfOrNull { it.second } ?: 0.0)
+        val canMove = legal.any { it is Action.Move }
+        val charges = legal.filterIsInstance<Action.Charge>().filter { !it.dive && it.second < 0 }
+        fun takes(pos: Pos) = g.scenario.vpPerObjectiveEachTurn > 0 && g.scenario.objectives.any { cheb(pos, it) <= 1 && g.objectiveController(it) != m.side }
+        val taken = plans.keys.any { takes(it) }
+        val shoots = g.rangedWeapons(m).any { !g.isHeavy(m, it) } && !(plans.keys + m.pos).any { shotFrom(g, m, it) > 0.0 }
+        var best = 0.0
+        var far = emptyMap<Pos, GameState.Plan>()
+        m.windActive = true
+        try {
+            for (c in charges) {
+                val t = g.model(c.targetId); val plan = g.chargePlan(m, t) ?: continue
+                val reach = (g.evadeOdds(m, t) ?: reachProb(g, m, plan.need, g.act.standingUp)) * pastMines(g, m, t, plan)
+                val retaliation = g.meleeWeapons(t).maxOfOrNull { valueVs(g, t, it, m, t.pos, plan.cells.last()) } ?: 0.0
+                best = maxOf(best, reach * bestMelee(g, m, t, charged = true) * p.aggression * 0.9 - p.caution * retaliation * 0.5 * reach - mineCost(g, m, plan.cells))
+            }
+            if (canMove) far = g.allMovePlans(m).filterKeys { it !in plans }
+        } finally { m.windActive = false }
+        for ((to, plan) in far) if ((!taken && takes(to)) || (shoots && shotFrom(g, m, to) > 0.0)) best = maxOf(best, moveScore(to, plan))
+        return best - without
     }
 
     /** SIM-31: nothing is lost when a Risky roll fails: this is the last ACTION anyway (Slothful, Sloth p.39), or an Inspiring Relic or an unused Talisman keeps the Activation going. */

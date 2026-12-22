@@ -18,16 +18,19 @@ import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.test.Test
 
+/** SIM-45: the ACTIONS and kit counted by side over all games, so a list that did not change can be told from one that never uses them. */
+private val KIT_ACTIONS = setOf("set-mine", "fortify", "wind-amulet")
+
 /**
  * BUILDER-22 (docs/plans/2026-12-15-builder-22-faction-wide-lows.md): what the models of a template do in its games, and how often each ACTION they could take is taken.
- * Never part of a suite: it runs only with -PtemplateReport=N (games) and -PtradeOnly=id,id. The games are EliteTradeProbe's (seed 11, or another as -PtradeOnly=12:id,id, against the New Antioch horde of the
+ * Never part of a suite: it runs only with -PtemplateReport=N (games) and -PtradeOnly=id,id. The games are EliteTradeProbe's (seed 11, or others as -PtradeOnly=12:id,id or 11+12:id,id, against the New Antioch horde of the
  * category). Writes engine/build/mechanics-probe.md, and the full log of the first three lost games of each list to engine/build/mechanics-<id>-<game>.txt.
  */
 class MechanicsProbe {
     private val data = TestShared.data
 
     /** Counts, for every model of one side, the Activations in which an ACTION was offered and the ones in which it was taken, and the rules in [mods] that changed its attacks' dice. */
-    private class Spy(val ai: HeuristicAi, val side: String, val mods: ConcurrentHashMap<String, Int>, val offered: ConcurrentHashMap<String, Int>, val taken: ConcurrentHashMap<String, Int>, val acts: ConcurrentHashMap<String, Int>, val dashes: ConcurrentHashMap<String, Int>) : Player by ai {
+    private class Spy(val ai: HeuristicAi, val side: String, val mods: ConcurrentHashMap<String, Int>, val offered: ConcurrentHashMap<String, Int>, val taken: ConcurrentHashMap<String, Int>, val acts: ConcurrentHashMap<String, Int>, val dashes: ConcurrentHashMap<String, Int>, val kit: ConcurrentHashMap<String, Int>) : Player by ai {
         private var who = -1; private var turn = -1
         private var early = false; private var became = ""
         /** SIM-47: counts the last Dash taken with the Move unspent under what became of it: failed (the Move is lost too), or what the model did next. */
@@ -45,6 +48,7 @@ class MechanicsProbe {
             if (early && !g.act.ended) became = when { a is Action.Charge -> "charged"; became == "charged" -> became; a is Action.Move -> "moved"; became == "moved" -> became; else -> "neither" }
             if (a is Action.Dash && !g.act.dashed) dashes.merge("all", 1, Int::plus)
             if (a is Action.Dash && !g.act.dashed && !g.act.movedOrCharged && legal.any { it is Action.Move }) { early = true; became = "failed" }
+            if (a is Action.Cast && a.spell in KIT_ACTIONS) kit.merge("$side ${a.spell}", 1, Int::plus)
             val hit = when (a) { is Action.Shoot -> if (a.at == null) a.weaponId to a.targetId else null; is Action.Fight -> a.weaponId to a.targetId; else -> null }
             if (hit != null) {
                 val w = g.data.weapon(hit.first); val ctx = g.attackContext(m, w, g.model(hit.second)); val spec = g.cache.get(ctx).first.spec
@@ -121,17 +125,17 @@ class MechanicsProbe {
         val games = System.getProperty("tc.templateReport")?.toIntOrNull(); val only = System.getProperty("tc.tradeOnly")
         assumeTrue(games != null && only != null, "run with -PtemplateReport=N -PtradeOnly=ids")
         val every = Templates.all(data); val sb = StringBuilder()
-        val seed = only!!.substringBefore(':', "11").toLong()
-        for (id in only.substringAfter(':').split(',')) {
+        val seeds = only!!.substringBefore(':', "11").split('+').map { it.toLong() }
+        for (id in only.substringAfter(':').split(',')) for (seed in seeds) {
             val t = every.first { it.id == id.trim().substringBefore('~') }; val roster = rosterOf(t, id.trim())
             val ref = every.first { it.faction == "New Antioch" && it.variant == null && it.category == t.category && it.style == "horde" }
-            val offered = ConcurrentHashMap<String, Int>(); val taken = ConcurrentHashMap<String, Int>(); val acts = ConcurrentHashMap<String, Int>(); val mods = ConcurrentHashMap<String, Int>(); val took = ConcurrentHashMap<String, Int>(); val dashes = ConcurrentHashMap<String, Int>()
+            val offered = ConcurrentHashMap<String, Int>(); val taken = ConcurrentHashMap<String, Int>(); val acts = ConcurrentHashMap<String, Int>(); val mods = ConcurrentHashMap<String, Int>(); val took = ConcurrentHashMap<String, Int>(); val dashes = ConcurrentHashMap<String, Int>(); val kit = ConcurrentHashMap<String, Int>()
             val rs = (0 until games!!).toList().parallelStream().map { i ->
                 val a = Rosters.warband(data, roster, "A"); val b = Rosters.warband(data, ref.roster(), "B"); val me = if (i / 2 % 2 == 1) 1 else 0
                 val rng = SeededRng(seed * 1_000_003L + i); val log = ArrayList<String>()
                 val st = Simulator.newGame(data, TestShared.cache, if (me == 1) b else a, if (me == 1) a else b, aOnLeft = i % 2 == 0, rng = rng, log = log)
-                val mine = Spy(HeuristicAi(Personality.BALANCED), "own", mods, offered, taken, acts, dashes)
-                val foe = Spy(HeuristicAi(Personality.BALANCED), "enemy", mods, ConcurrentHashMap(), ConcurrentHashMap(), ConcurrentHashMap(), dashes)
+                val mine = Spy(HeuristicAi(Personality.BALANCED), "own", mods, offered, taken, acts, dashes, kit)
+                val foe = Spy(HeuristicAi(Personality.BALANCED), "enemy", mods, ConcurrentHashMap(), ConcurrentHashMap(), ConcurrentHashMap(), dashes, kit)
                 Game(st, if (me == 1) arrayOf(foe, mine) else arrayOf(mine, foe)).play(rng); mine.closeDash(); foe.closeDash()
                 st.models.filter { it.side == me }.forEach { took.merge("${it.slot} ${it.def.id}", it.valueTaken, Int::plus) }
                 val end = st.models.filter { it.side == me }.joinToString("; ") { "${it.slot} ${it.def.id}: ${if (it.alive) it.status.name else "OUT"}, took ${it.valueTaken}" }
@@ -147,6 +151,7 @@ class MechanicsProbe {
             }
             sb.append("attacks a game: " + mods.entries.sortedWith(compareBy({ it.key.substringBefore(':') }, { -it.value })).joinToString("; ") { "${it.key} ${f(it.value.toDouble() / games)}" } + "\n")
             sb.append("Dashes, both sides, and what became of those taken with the Move unspent: " + dashes.entries.sortedByDescending { it.value }.joinToString("; ") { "${it.key} ${it.value}" } + "\n")
+            sb.append("Uses in all games: " + kit.entries.sortedBy { it.key }.joinToString("; ") { "${it.key} ${it.value}" }.ifEmpty { "none" } + "\n")
             sb.append("\n"); File("build/mechanics-probe.md").writeText(sb.toString())
         }
     }
