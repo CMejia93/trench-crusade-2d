@@ -140,4 +140,25 @@ class GhostScreenTest {
         assertEquals(start.cell, t.path.first()); assertEquals(end.cell, t.path.last())
         assertTrue(abs(FxPose.travelInches(t) - (600 - g.act.moveLeft) / 100f) < 0.05f, "the walk is as long as the movement spent")
     }
+
+    @Test fun `APP-183 p19 a path up a sheer side is walked to its foot, then climbed`() {
+        val w = 30; val b = Board(w, w, List(w * w) { Terrain.OPEN }, List(w * w) { if (it % w >= 14) 2 else 0 })
+        val start = Pt(1150, 1050); val via = Pt(1225, 1075); val end = Pt(1475, 1050)
+        var climbed = 0; var failed = 0
+        for (seed in 1L..30L) {
+            val m = ModelState(0, 0, 0, TestShared.data.model("azeb-skirmisher"), start.cell); val e = ModelState(1, 1, 1, TestShared.data.model("azeb-skirmisher"), Pos(29, 29))
+            val g = GameState(TestShared.data, b, listOf(m, e), 5, TestShared.cache, scenario = Scenario.SKIRMISH)
+            g.startTurn(SeededRng(1)); g.beginActivation(m); g.multiStepSide = 0; m.at = start
+            val seen = ArrayList<Motion.Travel>(); val stood = ArrayList<Pt>(); g.motion = { if (it is Motion.Travel) { seen += it; stood += m.at } }
+            g.apply(Action.Move(end.cell, end, listOf(via)), SeededRng(seed))
+            assertEquals(listOf(true, false), seen.map { it.part }, "seed $seed: $seen")
+            val (walk, climb) = seen
+            assertEquals(start, walk.pts.first()); assertTrue(via in walk.pts, "through the ghost: ${walk.pts}")
+            assertEquals(13, walk.path.last().x, "to the foot"); assertEquals(stood[0], walk.pts.last(), "drawn to where it stands")
+            assertEquals(walk.pts.last(), climb.pts.first(), "the climb starts there"); assertEquals(walk.path.last(), climb.path.first())
+            assertEquals(stood[1], climb.pts.last())
+            if (m.pos == end.cell) { climbed++; assertEquals(end, climb.pts.last()) } else { failed++; assertEquals(0f, FxPose.travelInches(climb), "nowhere further to go") }
+        }
+        assertTrue(climbed > 5 && failed > 3, "$climbed up, $failed not")
+    }
 }

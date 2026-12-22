@@ -880,10 +880,12 @@ class InteractiveSession(
         }
         return out
     }
-    /** APP-92: [e] with the structured fields of the motion it records. */
-    private fun logged(e: HistoryEntry, m: tc.engine.sim.Motion): HistoryEntry = when (m) {
+    /** APP-183: the inches of the parts already shown of a move that goes on ([tc.engine.sim.Motion.Travel.part]). */
+    private var partInches = 0f
+    /** APP-92: [e] with the structured fields of the motion it records; [walked]: the inches of the whole move. */
+    private fun logged(e: HistoryEntry, m: tc.engine.sim.Motion, walked: Int): HistoryEntry = when (m) {
         is tc.engine.sim.Motion.Activate -> e
-        is tc.engine.sim.Motion.Travel -> e.copy(kind = LogKind.TRAVEL, result = m.kind, inches = (if (m.pts.size > 1) Math.round(FxPose.travelInches(m)) else m.path.size - 1).toInt())
+        is tc.engine.sim.Motion.Travel -> e.copy(kind = LogKind.TRAVEL, result = m.kind, inches = walked)
         is tc.engine.sim.Motion.Strike -> e.copy(kind = if (m.ranged) LogKind.SHOOT else LogKind.FIGHT, target = m.target.takeIf { it != tc.engine.sim.Motion.Strike.POINT }, weapon = m.weapon, result = m.result)
         is tc.engine.sim.Motion.Special -> e.copy(kind = LogKind.SPECIAL, target = m.target.takeIf { it >= 0 }, weapon = m.label)
     }
@@ -1329,9 +1331,17 @@ class InteractiveSession(
         fun nm(id: Int) = Names.model(g.model(id).def)
         // what it did, without its name: the unit's own history shows only this
         fun strikeResult(s: tc.engine.sim.Motion.Strike) = if (s.result == "MINE") Tr.t("prompt.left_as_a_mine") else s.result   // APP-70
+        // APP-183: the parts of one move are one entry, made when the move is over, with all its inches and rolls
+        val part = m is tc.engine.sim.Motion.Travel && m.part
+        var walked = 0
+        if (m is tc.engine.sim.Motion.Travel) {
+            val inches = if (m.pts.size > 1) FxPose.travelInches(m) else (m.path.size - 1).toFloat()
+            val all = partInches + (if (m.back) -inches else inches)
+            walked = Math.round(all); partInches = if (part) all else 0f
+        } else if (m is tc.engine.sim.Motion.Activate) partInches = 0f
         val deed = when (m) {
             is tc.engine.sim.Motion.Activate -> "activates"
-            is tc.engine.sim.Motion.Travel -> "${when (m.kind) { "charge" -> "charges"; "dash" -> "dashes"; "retreat" -> "retreats"; "evade" -> "evades"; else -> "moves" }} ${if (m.pts.size > 1) Math.round(FxPose.travelInches(m)) else m.path.size - 1}\""
+            is tc.engine.sim.Motion.Travel -> "${when (m.kind) { "charge" -> "charges"; "dash" -> "dashes"; "retreat" -> "retreats"; "evade" -> "evades"; else -> "moves" }} $walked\""
             is tc.engine.sim.Motion.Strike -> if (m.fx.burstOnly) Tr.t("prompt.mine_goes_off", "weapon" to m.weapon) else if (m.atPoint) Tr.t("prompt.shoots_at_a_point", "weapon" to m.weapon, "result" to strikeResult(m)) else Tr.t("prompt.with", "v" to (if (m.ranged) "shoots" else "strikes"), "v2" to nm(m.target), "weapon" to m.weapon, "result" to strikeResult(m))
             is tc.engine.sim.Motion.Special -> m.label
         }
@@ -1339,11 +1349,13 @@ class InteractiveSession(
         fun textFor(side: Int) = if (!reactionFor(side)) plain else Tr.t("prompt.reaction", "v" to (g.motionCause?.text ?: Tr.t("prompt.a_rule")), "plain" to plain)
         val text = textFor(humanSide)
         if (m is tc.engine.sim.Motion.Activate) activationNo++
-        else historyLog.add(HistoryEntry(g.turn, m.actor, deed.ifEmpty { text }, activationNo, reaction = g.active?.id != m.actor && g.pairWaiting?.id != m.actor,
-            rollIds = historyRolls(), markers = historyMarkers()).let { logged(it, m) })
+        else if (!part) historyLog.add(HistoryEntry(g.turn, m.actor, deed.ifEmpty { text }, activationNo, reaction = g.active?.id != m.actor && g.pairWaiting?.id != m.actor,
+            rollIds = historyRolls(), markers = historyMarkers()).let { logged(it, m, walked) })
         // APP-73: a move or ACTION takes its own Success Roll and plays once it has landed; before anything else such a roll lands on its own
         val test = taken.lastOrNull { it.success }
-        val tested = test != null && test.actorId == m.actor && (m is tc.engine.sim.Motion.Travel || m is tc.engine.sim.Motion.Special)
+        // (APP-183: a move that ended where it took the roll has nothing left to play: its dice land on their own too)
+        val still = m is tc.engine.sim.Motion.Travel && FxPose.travelInches(m) == 0f
+        val tested = test != null && test.actorId == m.actor && !still && (m is tc.engine.sim.Motion.Travel || m is tc.engine.sim.Motion.Special)
         if (test != null && !tested) awaitLooseDice(taken)
         val rolls = if (test == null || tested) taken else taken.filter { it.id > test.id }
         taken.lastOrNull()?.let { rollMark = it.id }
@@ -1362,12 +1374,12 @@ class InteractiveSession(
             is tc.engine.sim.Motion.Special -> if (theirs) 1900 else 900
         }
         val own = (base * 1.1 * 1.25 * pace).toInt()
-        if (own <= 0) return
         // APP-93, APP-130: every action follows its dice, which roll one test at a time, each step for as long as it has dice
         val shown = if (m is tc.engine.sim.Motion.Activate) emptyList() else rolls
         val beats = if (!diceAnimation) emptyList() else FxTiming.sequence(shown.map { r -> RollSpan(r.id, r.steps.map { it.dice.size }) }, pace)
         val diceMs = beats.lastOrNull()?.end ?: 0
         val ms = diceMs + own
+        if (ms <= 0) return
         // the prompt of a seat that was asked stays open while its own model acts, or a reaction to it; before anything else the seat watches
         val asked = open.seat ?: humanSide
         if (actorSide != asked && !reactionFor(asked) && prompt !== Prompt.Watching) prompt = Prompt.Watching
@@ -2138,9 +2150,9 @@ internal val NO_FAVOUR = Any()
 
 /**
  * How long a move plays before the pace setting (ms), by the distance walked (APP-45). The AI's moves keep their slower pace so they can be
- * followed; your own are about 1.1 s for 6" at normal pace. Long moves are capped at 10".
+ * followed; your own are about 1.1 s for 6" at normal pace. Long moves are capped at 10". 0 when there is no way left to walk (APP-183).
  */
 internal fun travelBase(m: tc.engine.sim.Motion.Travel, byAi: Boolean): Int {
     val inches = FxPose.travelInches(m).coerceAtMost(10f)
-    return if (byAi) (700 + 260 * inches).toInt() else (100 + 110 * inches).toInt()
+    return if (inches == 0f) 0 else if (byAi) (700 + 260 * inches).toInt() else (100 + 110 * inches).toInt()
 }

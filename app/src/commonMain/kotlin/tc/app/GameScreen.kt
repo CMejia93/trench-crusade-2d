@@ -290,7 +290,9 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         val p = play ?: return@LaunchedEffect
         val left = (p.fx.ms - (uptimeMillis() - p.startedAt)).coerceAtLeast(0)
         val own = !p.fx.byAi && !p.fx.reaction && p.fx.motion !is tc.engine.sim.Motion.Activate
-        val skip = own && (!hd || p.fx.motion is tc.engine.sim.Motion.Travel)
+        // APP-183: a part of a move that goes on is waited out, so the dice of its climb, jump or wire never roll while the model still walks up to it
+        val goesOn = (p.fx.motion as? tc.engine.sim.Motion.Travel)?.part == true
+        val skip = own && !goesOn && (!hd || p.fx.motion is tc.engine.sim.Motion.Travel)
         // APP-73, APP-93: an action with dice holds your next choice until they are done and the action has begun
         val beat = minOf(diceLeft(p).coerceAtLeast(0) + 250L, left)
         kotlinx.coroutines.delay(if (skip) beat else left)

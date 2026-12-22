@@ -62,7 +62,8 @@ class BlowBackTest {
         val passed = wire(); val good = dice(4, 4)
         passed.blowBack(passed.models[1], passed.models[0], 3, good)
         good.spent(); assertEquals(Pos(28, 5), passed.models[1].pos, "no second roll in the same move")
-        assertEquals(4, travels().single().path.size)
+        // APP-183: into the wire, the roll, then the rest of the way
+        assertEquals(listOf(listOf(25, 26), listOf(26, 27, 28)), travels().map { t -> t.path.map { it.x } }); assertEquals(listOf(true, false), travels().map { it.part })
     }
 
     @Test fun `Gas Bombs move a Down model over the ledge (Heretic Legions p16)`() {

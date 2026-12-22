@@ -723,29 +723,100 @@ fun GameState.pointMoveLegal(m: ModelState, a: Action): Boolean {
  */
 internal fun GameState.walkPath(m: ModelState, via: List<Pt>, at: Pt, budget: Int, rng: Rng, kind: String) {
     var left = budget; val wasEnded = act.ended || over
-    // M5: the whole path is one motion, along the line the ghosts showed ([legLine])
-    val trail = arrayListOf(m.pos); val pts = arrayListOf(m.at)
+    // M5: the whole path is one motion, along the line the ghosts showed ([legLine]); APP-183: in parts where it takes a Success Roll
+    val walk = Walk(this, m, kind)
     try {
         for (p in via + at) {
             val leg = reachAt(m, p, left) ?: return
             if (p.cell != m.pos) {
                 val plan = legPlan(m, p, movePlanH(m, p.cell, budget = left + ROUTE_MARGIN)) ?: return
                 val after = maxOf(0, pathLeft(p, via, at))
-                val line = legLine(m, p, plan)
-                val steps = arrayListOf(m.pos)
-                try { walkTrail(m, plan.cells, rng, steps, after) } finally {
-                    trail += steps.drop(1)
-                    if (steps.last() == p.cell) pts += line.drop(1)
-                    else if (steps.size > 1) { pts += steps.drop(1).dropLast(1).map { Pt.centreOf(it) }; pts += if (m.pos == steps.last()) m.at else Pt.centreOf(steps.last()) }
-                }
-            } else pts += p
+                walk.leg(legLine(m, p, plan))
+                try { walkTrail(m, plan.cells, rng, walk, after) } finally { walk.endLeg(p) }
+            } else walk.to(p)
             if (m.pos != p.cell || m.status != Status.ACTIVE) return
             m.at = p
             left -= leg
             if (act.halted) return   // Defuse Mine on the leg's last cell (SIM-40)
             if ((act.ended || over) && !wasEnded) return   // a failed Risky roll on the leg's last cell ends the move there
         }
-    } finally { if (trail.size > 1) emitMotion(Motion.Travel(m.id, trail, kind, pts)) }
+    } finally { walk.end() }
+}
+
+/**
+ * APP-183: what the screen is sent of one move of [m]. A Success Roll is made where the model has got to (a Climb "when it reaches the sheer surface",
+ * Rulebook p.19; a jump at the gap, p.20; DANGEROUS TERRAIN as it moves into it, p.25), so the way there is sent first, as a motion of its own ([part]).
+ * A move with no such roll is one motion. [trail]: every cell walked so far, from the start.
+ */
+private class Walk(private val g: GameState, private val m: ModelState, private val kind: String) {
+    val trail = arrayListOf(m.pos)
+    /** The line walked since the last part sent. */
+    private val pts = arrayListOf(m.at)
+    /** The line the current leg still has to walk; null when it is walked from cell to cell. */
+    private var line: List<Pt>? = null
+    /** Where in [trail] the current leg began, and where the last part sent ended (0: none was). */
+    private var legAt = 0
+    private var sent = 0
+    /** [trail] as it was when the last part was sent: a stopped model may step back into it ([walkTrail]). */
+    private var shown: List<Pos> = emptyList()
+
+    fun to(p: Pt) { if (pts.last() != p) pts += p }
+    fun leg(l: List<Pt>) { line = l; legAt = trail.lastIndex }
+
+    /** Sends the way walked so far, before a Success Roll taken where [m] stands; nothing when it has not moved since the last one. */
+    fun part() {
+        if (g.motion == null || trail.lastIndex == sent) return
+        val l = line
+        if (l == null) stop() else {
+            val (before, after) = cut(l, m.at)
+            before.forEach { to(it) }; to(m.at)
+            line = listOf(m.at) + after
+        }
+        val path = trail.drop(sent); val way = pts.toList()
+        shown = trail.toList(); sent = trail.lastIndex
+        pts.clear(); pts += m.at
+        g.emitMotion(Motion.Travel(m.id, path, kind, way, part = true))
+    }
+
+    /** The current leg is over, at its point [p] or short of it. */
+    fun endLeg(p: Pt) {
+        val l = line ?: return
+        line = null
+        // a model that fell where it took the roll stays there: it does not go on to its point
+        if (trail.last() == p.cell && (trail.lastIndex > sent || trail.lastIndex == sent && m.status == Status.ACTIVE)) l.drop(1).forEach { to(it) } else stop()
+    }
+
+    /** The line of a leg walked from cell to cell, or stopped part way: by the middles of its cells to where the base stands. */
+    fun stop() {
+        val from = maxOf(legAt, sent)
+        if (trail.lastIndex <= from) return
+        for (c in trail.subList(from + 1, trail.lastIndex)) to(Pt.centreOf(c))
+        to(if (m.pos == trail.last()) m.at else Pt.centreOf(trail.last()))
+    }
+
+    /** Sends the rest of the move. After a part there is always one more motion, even with no way left, so that the move is known to be over. */
+    fun end() {
+        if (sent == 0) { if (trail.size > 1) g.emitMotion(Motion.Travel(m.id, trail, kind, pts)); return }
+        if (trail.lastIndex < sent) {
+            val path = shown.subList(trail.lastIndex, sent + 1).reversed()
+            g.emitMotion(Motion.Travel(m.id, path, kind, listOf(pts.first()) + path.drop(1).dropLast(1).map { Pt.centreOf(it) } + m.at, back = true))
+        } else g.emitMotion(Motion.Travel(m.id, trail.drop(sent), kind, if (pts.size > 1) pts else pts + pts))
+    }
+
+    /** The corners of the line [l] before and after the place on it nearest to [at]. */
+    private fun cut(l: List<Pt>, at: Pt): Pair<List<Pt>, List<Pt>> {
+        var best = Double.MAX_VALUE; var i = 0; var k = 0.0
+        for (j in 0 until l.size - 1) {
+            val a = l[j]; val b = l[j + 1]
+            if (a.up != at.up && b.up != at.up) continue   // MOVE-17: over or under it, on another level
+            val dx = (b.x - a.x).toDouble(); val dy = (b.y - a.y).toDouble(); val len = dx * dx + dy * dy
+            val u = if (len == 0.0) 0.0 else (((at.x - a.x) * dx + (at.y - a.y) * dy) / len).coerceIn(0.0, 1.0)
+            val d = Math.hypot(a.x + u * dx - at.x, a.y + u * dy - at.y)
+            if (d < best) { best = d; i = j; k = u }
+        }
+        // a corner that is that place itself belongs to neither side, but the end of the line always stays
+        return l.subList(1, maxOf(1, if (k == 0.0) i else i + 1)) to l.subList(if (k == 1.0 && i + 2 < l.size) i + 2 else i + 1, l.size)
+    }
 }
 
 /** What is left of the path through [via] to [at] once its point [p] is reached: the straight lines between the points, in hundredths of an inch. */
@@ -1168,19 +1239,18 @@ internal fun GameState.fallInjury(m: ModelState, inches: Int, rng: Rng) {
 
 /** Walks a model along a route, taking the Risky rolls and Falling Injury Rolls the terrain demands. */
 internal fun GameState.walk(m: ModelState, cells: List<Pos>, rng: Rng, kind: String = "move") {
-    val trail = arrayListOf(m.pos); val start = m.at
-    try { walkTrail(m, cells, rng, trail) } finally {
-        // MOVE-14 M5: drawn from the point the base stood on to the one it ends on
-        if (trail.size > 1) emitMotion(Motion.Travel(m.id, trail, kind, listOf(start) + trail.drop(1).dropLast(1).map { Pt.centreOf(it) } + (if (m.pos == trail.last()) m.at else Pt.centreOf(trail.last()))))
-    }
+    val walk = Walk(this, m, kind)
+    // MOVE-14 M5: drawn from the point the base stood on to the one it ends on
+    try { walkTrail(m, cells, rng, walk) } finally { walk.stop(); walk.end() }
 }
 
-/** [walk] without its motion: the cells walked are added to `trail`. `after`: what the move still goes on past them (later legs), in hundredths of an inch. */
-private fun GameState.walkTrail(m: ModelState, cells: List<Pos>, rng: Rng, trail: MutableList<Pos>, after: Int = 0) {
-    try { walkSteps(m, cells, rng, trail, after) } finally {
+/** [walk] without its last motion: the cells walked are added to `walk`. `after`: what the move still goes on past them (later legs), in hundredths of an inch. */
+private fun GameState.walkTrail(m: ModelState, cells: List<Pos>, rng: Rng, walk: Walk, after: Int = 0) {
+    val trail = walk.trail; val first = trail.size
+    try { walkSteps(m, cells, rng, walk, after) } finally {
         // a move that stops part way (a failed Risky roll, a fall, a mine) may stop over a friend the route passed through, or in a gap its base only
         // squeezes through (Rulebook p.19): it ends on the last cell where its base can stand instead
-        while (trail.size > 1 && m.onTable && (overlapsModel(m) || !standsClear(m))) { trail.removeAt(trail.size - 1); m.pos = trail.last() }
+        while (trail.size > first && m.onTable && (overlapsModel(m) || !standsClear(m))) { trail.removeAt(trail.size - 1); m.pos = trail.last() }
     }
 }
 
@@ -1190,12 +1260,13 @@ internal fun GameState.standsClear(m: ModelState): Boolean = board.clearanceFor(
 /** Whether `m`'s base, where it stands, overlaps another model's. */
 internal fun GameState.overlapsModel(m: ModelState): Boolean = models.any { o -> o !== m && o.onTable && o.pos.x >= 0 && laps(m.at, m, o) }
 
-private fun GameState.walkSteps(m: ModelState, cells: List<Pos>, rng: Rng, trail: MutableList<Pos>, after: Int) {
+private fun GameState.walkSteps(m: ModelState, cells: List<Pos>, rng: Rng, walk: Walk, after: Int) {
+    val trail = walk.trail
     if (isFlying(m)) {
         // FLYING: no climbing, no falling injury; a Risky roll only for ending the move on Dangerous terrain.
         val wasDanger = dangerousTo(m.pos, m); val start = m.pos
         m.pos = cells.last(); trail += cells
-        if (dangerousTo(m.pos, m) && !wasDanger && !riskySuccess(m, rng, 0, "RISKY WIRE")) {
+        if (dangerousTo(m.pos, m) && !wasDanger && !wireRoll(m, rng, walk)) {
             note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.fails_a_risky_roll_in", "m" to name(m)))
             terrainInjury(m, m.pos, rng)
             endAct(EndReason.RISKY_FAILED, "RISKY WIRE"); return
@@ -1209,11 +1280,11 @@ private fun GameState.walkSteps(m: ModelState, cells: List<Pos>, rng: Rng, trail
         val left = { routeLeft(c, cells.drop(i + 1)) + after }
         if (cheb(m.pos, c) > 1) {
             val climbOver = climbsOver(m.pos, c, m)
-            if (!(if (climbOver) climbOver(m, c, rng, trail) else jumpGap(m, c, rng, trail))) return
+            if (!(if (climbOver) climbOver(m, c, rng, walk) else jumpGap(m, c, rng, walk))) return
             trail += c
             if (climbOver && dangerousTo(c, m) && !rolledDanger) {
                 rolledDanger = true
-                if (!riskySuccess(m, rng, 0, "RISKY WIRE")) {
+                if (!wireRoll(m, rng, walk)) {
                     note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.fails_a_risky_roll_in", "m" to name(m)))
                     terrainInjury(m, m.pos, rng)
                     endAct(EndReason.RISKY_FAILED, "RISKY WIRE"); return
@@ -1223,14 +1294,14 @@ private fun GameState.walkSteps(m: ModelState, cells: List<Pos>, rng: Rng, trail
             if (over) return
             continue
         }
-        if (climbs(m.pos, c, m) && !climbRoll(m, rng)) {
+        if (climbs(m.pos, c, m) && !climbRoll(m, rng, walk)) {
             endAct(EndReason.RISKY_FAILED, "RISKY CLIMB"); note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.fails_a_risky_roll_climbing", "m" to name(m), "cX" to c.x, "cY" to c.y)); return
         }
         m.pos = c
         trail += c
         if (dangerousTo(c, m) && !rolledDanger) {
             rolledDanger = true
-            if (!riskySuccess(m, rng, 0, "RISKY WIRE")) {
+            if (!wireRoll(m, rng, walk)) {
                 note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.fails_a_risky_roll_in", "m" to name(m)))
                 terrainInjury(m, m.pos, rng)
                 endAct(EndReason.RISKY_FAILED, "RISKY WIRE"); return
@@ -1249,8 +1320,13 @@ private fun GameState.walkSteps(m: ModelState, cells: List<Pos>, rng: Rng, trail
  * by 3" or more it Jumps Down and Falls. Returns false when the move stops.
  */
 /** The Risky Success Roll to Climb (Rulebook p.19). Levitate / Leviathan Bell: no roll. Boarding (Boarding Axe, Naval Raiders): +1 DICE to it. */
-private fun GameState.climbRoll(m: ModelState, rng: Rng): Boolean = levitates(m) ||
-    riskySuccess(m, rng, climbDice(m), "RISKY CLIMB")
+private fun GameState.climbRoll(m: ModelState, rng: Rng, walk: Walk): Boolean {
+    if (levitates(m)) return true
+    walk.part()
+    return riskySuccess(m, rng, climbDice(m), "RISKY CLIMB")
+}
+/** The Risky Success Roll of a model that has just moved into DANGEROUS TERRAIN (Rulebook p.25). */
+private fun GameState.wireRoll(m: ModelState, rng: Rng, walk: Walk): Boolean { walk.part(); return riskySuccess(m, rng, 0, "RISKY WIRE") }
 /** What [m] adds to its Risky Success Roll to Climb, whether it walks or is moved by force. */
 private fun GameState.climbDice(m: ModelState): Int =
     agile(m) + (if (data.gearOf(m.def).any { "MOUNTAINEER" in it.tags }) 1 else 0) + (if ("sappers-corps" in m.def.abilities) 1 else 0) + (if (data.weaponsOf(m.def).any { it.id == "boarding-axe" }) 1 else 0)
@@ -1272,22 +1348,25 @@ private fun GameState.forcedClimb(t: ModelState, to: Pos, rng: Rng): Boolean {
  * MOVE-13, Climbing Over a thin piece ([climbOversFrom]; Rulebook p.19): one Risky Success Roll for the climb; on a Failure the model stays where it started
  * the climb and its Activation ends. Otherwise it goes over and is placed beyond, with no Fall on the way down (the climb places it). Returns false when the move stops.
  */
-private fun GameState.climbOver(m: ModelState, to: Pos, rng: Rng, trail: MutableList<Pos>): Boolean {
+private fun GameState.climbOver(m: ModelState, to: Pos, rng: Rng, walk: Walk): Boolean {
     val over = board.lineFrom(m.pos, to).dropLast(1)
-    if (!climbRoll(m, rng)) {
+    if (!climbRoll(m, rng, walk)) {
         endAct(EndReason.RISKY_FAILED, "RISKY CLIMB"); note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.fails_a_risky_roll_climbing", "m" to name(m), "cX" to over.first().x, "cY" to over.first().y)); return false
     }
-    trail += over
+    walk.trail += over
     m.pos = to
     note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.climbs_over_to", "m" to name(m), "toX" to to.x, "toY" to to.y))
     return true
 }
 
-private fun GameState.jumpGap(m: ModelState, to: Pos, rng: Rng, trail: MutableList<Pos>): Boolean {
+private fun GameState.jumpGap(m: ModelState, to: Pos, rng: Rng, walk: Walk): Boolean {
+    val trail = walk.trail
     val from = m.pos
     val gapCells = board.lineFrom(from, to).dropLast(1)
     val wide = wideGap(m, gapWidth(from, to))
-    if (wide && !levitates(m) && !riskySuccess(m, rng, agile(m), "RISKY JUMP")) {
+    val rolls = wide && !levitates(m)
+    if (rolls) walk.part()
+    if (rolls && !riskySuccess(m, rng, agile(m), "RISKY JUMP")) {
         val into = gapCells.first()
         note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.fails_the_risky_roll_to", "m" to name(m), "intoX" to into.x, "intoY" to into.y))
         val depth = drop(from, into, m)
@@ -1388,21 +1467,33 @@ internal fun GameState.forcedLine(m: ModelState, t: ModelState, d: Int, what: St
  * SIM-29: [t] makes a forced move along [cells], each next to the one before and free to stand on. Free strikes as it leaves an enemy (Rulebook p.18), one Risky
  * roll for the first Dangerous terrain it enters (p.25; a FLYING model only where the move ends), and a Fall of 3" or more takes its Injury Roll and ends the
  * move (p.20; a FLYING model does not Fall). SIM-38: a step up a sheer surface takes a Risky roll to Climb, and a Failure stops the move at its foot (p.19); the
- * caller lets such a step through only where the rule that moves the model allows a Climb. Ends Fortify when it moved, and sends the move to the screen.
+ * caller lets such a step through only where the rule that moves the model allows a Climb. Ends Fortify when it moved, and sends the move to the screen
+ * (APP-183: the way to a Success Roll before the roll, as [Walk] does).
  */
 internal fun GameState.forcedPath(t: ModelState, cells: List<Pos>, rng: Rng) {
     val start = t.pos; val trail = arrayListOf(start)
     val wasDown = t.status == Status.DOWN   // APP-78: how the move is drawn depends on how it began
     val flies = isFlying(t)
     var danger = dangerousTo(start, t)
+    var sent = 0
+    fun send(part: Boolean) {
+        if (if (part) motion == null || trail.lastIndex == sent else trail.size == 1) return
+        val path = trail.drop(sent); sent = trail.lastIndex
+        offTurn(OffTurn.FORCED_MOVE) { emitMotion(Motion.Travel(t.id, path, forcedKind(wasDown), part = part)) }
+    }
     for ((i, c) in cells.withIndex()) {
         val from = t.pos
         if (over) break
-        if (climbs(from, c, t) && (cannotBeMoved(t) || !forcedClimb(t, c, rng))) break
+        if (climbs(from, c, t)) {
+            if (cannotBeMoved(t)) break
+            if (!levitates(t) && !flies) send(part = true)
+            if (!forcedClimb(t, c, rng)) break
+        }
         if (!forcedStep(t, c, rng)) break
         trail += c
         if (dangerousTo(c, t) && !danger && (!flies || i == cells.lastIndex)) {
             danger = true
+            send(part = true)
             val dice = testDice(t, 0, true, "DANGEROUS TERRAIN")
             val rolled = tc.engine.dice.SuccessRoll.rollDetailed(dice, rng)
             val ok = tc.engine.dice.SuccessRoll.classify(rolled.sum) != tc.engine.dice.RollResult.FAILURE
@@ -1416,7 +1507,7 @@ internal fun GameState.forcedPath(t: ModelState, cells: List<Pos>, rng: Rng) {
     // FLYING (p.26): only a mine it finishes the move in contact with goes off
     if (flies && t.pos != start && !over && t.alive && t.status == Status.ACTIVE && mines.isNotEmpty()) checkMines(t, rng, forced = true)
     t.fortified = t.fortified && t.pos == start
-    offTurn(OffTurn.FORCED_MOVE) { if (trail.size > 1) emitMotion(Motion.Travel(t.id, trail, forcedKind(wasDown))) }
+    send(part = false)
 }
 
 /** APP-78: the kind of the motion of a forced move: "forced" (thrown, not walked), "forced-down" for a model that was Down when it began (held still on its idle frame). */

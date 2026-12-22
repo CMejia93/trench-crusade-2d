@@ -11,6 +11,8 @@ import tc.engine.sim.Scenario
 import tc.engine.sim.Status
 import tc.engine.sim.StrikeFx
 import tc.engine.sim.Warband
+import tc.engine.sim.beginActivation
+import tc.engine.sim.startTurn
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -189,6 +191,111 @@ class DiceTimelineTest {
         assertTrue(FxPose.centre(m, view, dash, FxTiming.actionT(0.9f, 0.75f)).first > 1f, "on its way once they land")
     }
 
+    // ---- APP-183: the Success Rolls of a move happen where the model reaches what asks for them (Rulebook p.19, p.20, p.25)
+
+    /** What the screen is told of one move: each animation and each view with loose dice, in order, then the history. */
+    private class Move(val seen: List<Any>, val rolls: Map<Int, RollEvent>, val history: List<HistoryEntry>, val at: Pos) {
+        val fx get() = seen.filterIsInstance<Fx>()
+        fun travel(i: Int) = fx[i].motion as Motion.Travel
+        fun titles(ids: List<Int>) = ids.map { rolls.getValue(it).title.substringBefore(" - ") }
+        /** The moves in the history. */
+        val entries get() = history.filter { it.kind == LogKind.TRAVEL }
+    }
+
+    /** A Janissary of [side] at 6,8 on a table of [cell] (terrain and height by column) goes to column [to]; every die shows [dice]. [friend]: the column of a friend in the same row. */
+    private fun move(to: Int, dice: Int, side: Int = 0, dash: Boolean = false, friend: Int? = null, cell: (Int) -> Pair<tc.engine.sim.Terrain, Int>): Move {
+        val band = Warband("j", listOf("janissary", "janissary"))
+        val s = InteractiveSession(data, band, band, Scenario.I, 1L, 0, manualDeploy = false).noPause()
+        s.pace = 1.0; s.askBlessing = false
+        val g = s.state; val w = 30; val h = 17
+        g.board = tc.engine.sim.Board(w, h, List(w * h) { cell(it % w).first }, List(w * h) { cell(it % w).second })
+        val own = g.models.filter { it.side == side }; val m = own[0]
+        g.models.forEachIndexed { i, o -> o.pos = Pos(28, 1 + 4 * i) }
+        m.pos = Pos(6, 8); if (friend != null) own[1].pos = Pos(friend, 8)
+        g.startTurn(tc.engine.dice.SeededRng(1)); g.beginActivation(m)
+        val seen = ArrayList<Any>(); val rolls = HashMap<Int, RollEvent>()
+        s.fxListener = { f, _, v -> seen += f; v.rolls.forEach { rolls[it.id] = it }; s.skipFx(f.id) }
+        s.diceListener = { v -> seen += v; v.rolls.forEach { rolls[it.id] = it }; s.skipDice() }
+        g.apply(if (dash) Action.Dash(Pos(to, 8)) else Action.Move(Pos(to, 8)), tc.engine.dice.ScriptedRng(List(80) { dice }))
+        s.rollHistory().forEach { rolls[it.id] = it }
+        // the history is read with a later motion, as the screen gets it; that one must find no roll left over from the move
+        var history = emptyList<HistoryEntry>()
+        s.fxListener = { f, _, v -> history = v.history; assertEquals(emptyList(), f.rollIds, "the move left a roll behind"); s.skipFx(f.id) }
+        g.emitMotion(Motion.Special(m.id, "later", -1, tc.engine.sim.SpecialFx.PORTAL))
+        return Move(seen, rolls, history, m.pos)
+    }
+    private val open = tc.engine.sim.Terrain.OPEN
+    private val ledge = { x: Int -> open to (if (x >= 10) 2 else 0) }
+    private val gap = { x: Int -> open to (if (x in 10..11) 0 else 4) }
+    private val wire = { x: Int -> (if (x == 10) tc.engine.sim.Terrain.DANGEROUS else open) to 0 }
+    private fun cells(xs: IntRange) = xs.map { Pos(it, 8) }
+
+    @Test fun `APP-183 a climb is rolled when the model reaches the wall (Rulebook p19)`() {
+        for (side in 0..1) {
+            val r = move(10, 5, side, cell = ledge)
+            assertEquals(Pos(10, 8), r.at); assertEquals(2, r.seen.size, "${r.seen}")
+            assertEquals(cells(6..9), r.travel(0).path); assertTrue(r.travel(0).part)
+            assertEquals(emptyList(), r.fx[0].rollIds, "no dice while it walks up to the wall"); assertEquals(0, r.fx[0].waitMs)
+            assertEquals(cells(9..10), r.travel(1).path); assertTrue(!r.travel(1).part)
+            assertEquals(listOf("RISKY CLIMB"), r.titles(r.fx[1].rollIds)); assertTrue(r.fx[1].waitMs > 0, "the climb waits for its dice")
+            assertEquals(side == 1, r.fx[1].byAi)
+            val e = r.entries.single()
+            assertEquals(listOf("RISKY CLIMB"), r.titles(e.rollIds)); assertEquals(4, e.inches); assertEquals("move", e.result)
+        }
+    }
+
+    @Test fun `APP-183 a failed climb ends at the wall, its dice after the walk (Rulebook p19)`() {
+        val r = move(10, 1, cell = ledge)
+        assertEquals(Pos(9, 8), r.at); assertEquals(2, r.seen.size, "${r.seen}")
+        assertEquals(cells(6..9), r.travel(0).path); assertEquals(emptyList(), r.fx[0].rollIds)
+        val v = r.seen[1] as ViewState
+        assertTrue(v.rolls.last { it.success }.title.startsWith("RISKY CLIMB"), "then the dice, with nothing left to walk")
+        val e = r.entries.single()
+        assertEquals(listOf("RISKY CLIMB"), r.titles(e.rollIds), "the move keeps its roll"); assertEquals(3, e.inches)
+    }
+
+    @Test fun `APP-183 a jump is rolled at the gap (Rulebook p20)`() {
+        val ok = move(12, 5, cell = gap)
+        assertEquals(listOf(cells(6..9), listOf(Pos(9, 8), Pos(12, 8))), ok.fx.map { (it.motion as Motion.Travel).path })
+        assertEquals(listOf(emptyList(), listOf("RISKY JUMP")), ok.fx.map { ok.titles(it.rollIds) })
+        val fell = move(12, 1, cell = gap)
+        assertEquals(Pos(10, 8), fell.at)
+        assertEquals(listOf(cells(6..9), cells(9..10)), fell.fx.map { (it.motion as Motion.Travel).path }, "it falls once the dice are down")
+        assertEquals("RISKY JUMP", fell.titles(fell.fx[1].rollIds).first()); assertEquals(1, fell.entries.size)
+    }
+
+    @Test fun `APP-183 Dangerous terrain is rolled when the model has moved into it (Rulebook p25)`() {
+        val ok = move(12, 5, cell = wire)
+        assertEquals(listOf(cells(6..10), cells(10..12)), ok.fx.map { (it.motion as Motion.Travel).path })
+        assertEquals(listOf(emptyList(), listOf("RISKY WIRE")), ok.fx.map { ok.titles(it.rollIds) })
+        val hurt = move(12, 1, cell = wire)
+        assertEquals(Pos(10, 8), hurt.at); assertEquals(cells(6..10), hurt.travel(0).path)
+        assertTrue((hurt.seen[1] as ViewState).rolls.last { it.success }.title.startsWith("RISKY WIRE"), "${hurt.seen}")
+        // the Injury Roll after it still rolls on screen, over a model that does not move
+        assertEquals(listOf("INJURY"), hurt.titles(hurt.fx.last().rollIds)); assertEquals(0, hurt.fx.last().actMs)
+        assertEquals(listOf("RISKY WIRE", "INJURY"), hurt.titles(hurt.entries.single().rollIds)); assertEquals(4, hurt.entries.single().inches)
+    }
+
+    @Test fun `APP-183 a Dash with a climb rolls the Dash, walks, rolls the climb and climbs (Rulebook p9, p17, p19)`() {
+        val r = move(10, 5, dash = true, cell = ledge)
+        assertEquals(listOf(listOf("RISKY DASH"), listOf("RISKY CLIMB")), r.fx.map { r.titles(it.rollIds) })
+        assertEquals(listOf(cells(6..9), cells(9..10)), r.fx.map { (it.motion as Motion.Travel).path })
+        assertEquals(listOf("RISKY DASH", "RISKY CLIMB"), r.titles(r.entries.single().rollIds)); assertEquals("dash", r.entries.single().result)
+    }
+
+    @Test fun `APP-183 a model stopped over a friend steps back to where its base fits, in one move`() {
+        val r = move(10, 1, friend = 9, cell = ledge)
+        val back = r.fx.last().motion as Motion.Travel
+        assertTrue(back.back, "${r.seen}"); assertEquals(cells(6..9), r.travel(0).path)
+        assertEquals(Pos(9, 8), back.path.first()); assertEquals(r.at, back.path.last()); assertTrue(r.at.x < 9)
+        assertEquals(r.at.x - 6, r.entries.single().inches, "as far as it got")
+    }
+
+    @Test fun `APP-183 a move with no roll on the way stays one motion`() {
+        val r = move(11, 5) { open to 0 }
+        assertEquals(listOf(cells(6..11)), r.fx.map { (it.motion as Motion.Travel).path }); assertTrue(!r.travel(0).part)
+    }
+
     /** One game in which the human only Dashes; every wait is skipped. Returns what the screen was told, in order: Fx, loose dice (ViewState), EndNote. */
     private fun dashes(seed: Long): List<Any> {
         val s = InteractiveSession(data, mine, theirs, Scenario.I, seed, 0, manualDeploy = false).noPause()
@@ -219,7 +326,10 @@ class DiceTimelineTest {
         val seen = (1L..4L).flatMap { dashes(it) }
         val own = seen.mapNotNull { (it as? Pair<*, *>)?.let { p -> (p.first as Fx) to (p.second as ViewState) } }.filter { (f, _) -> !f.byAi && (f.motion as? Motion.Travel)?.kind == "dash" }
         assertTrue(own.isNotEmpty(), "the human dashed")
-        for ((f, v) in own) {
+        for ((i, e) in own.withIndex()) {
+            val (f, v) = e
+            // APP-183: the Dash's roll goes with its first part; what follows a part has the roll taken on the way
+            if (i > 0 && (own[i - 1].first.motion as Motion.Travel).part) { assertTrue(f.rollIds.none { id -> v.rolls.any { it.id == id && it.title.startsWith("RISKY DASH") } }, f.text); continue }
             assertTrue(v.rolls.any { it.id in f.rollIds && it.success && it.title.startsWith("RISKY DASH") }, "its roll goes with it: ${f.text}")
             assertTrue(f.diceMs > 0); assertEquals(f.beats.last().end, f.diceMs); assertEquals(f.diceMs, f.waitMs); assertTrue(f.startAt > 0f)
         }

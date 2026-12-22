@@ -19,7 +19,6 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 - **APP-109** [THREAD] [Opus] (⛓ waits for APP-108: the relay and protocol proven on phones; ⛓ waits for BUILD-23: the site exists): Play online in the web app. Plan: `docs/plans/2026-12-18-app-105-hosted-network-match.md`, APP-109, "Amendment (2026-12-18, APP-116)".
 - **SIM-47** [THREAD] [Opus] (one AI item per thread, in this order): the AI moves before it dashes. Plan: `docs/plans/2026-12-21-sim-44-47-ai-actions.md`.
 - **SIM-45** [THREAD] [Opus]: the AI uses Set Mine, Fortify and the Wind Amulet. Plan: `docs/plans/2026-12-21-sim-44-47-ai-actions.md`.
-- **APP-183** [CODE] [Opus]: climb, jump and wire rolls play where the model reaches them. Plan: `docs/plans/2026-12-22-app-183-rolls-where-they-happen.md`.
 - **APP-182** [THREAD] [Opus] (after APP-186 to APP-188, same screen code): one targeting flow for every attack, spell and ability: icon row, tap or eye view, action, confirm. Plan: `docs/plans/2026-12-22-app-182-targeting-flow.md`.
 - **APP-189** [CODE] [Sonnet] (one thread with APP-190; ⛓ waits for APP-182: the rings belong to its first step): range rings of every weapon while choosing a target. Plan: `docs/plans/2026-12-22-app-189-190-ranges-and-tape.md`.
 - **APP-190** [CODE] [Sonnet] (one thread with APP-189): a measuring tape the player can use at any time. Plan: `docs/plans/2026-12-22-app-189-190-ranges-and-tape.md`.
