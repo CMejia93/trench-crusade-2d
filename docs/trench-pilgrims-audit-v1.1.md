@@ -130,6 +130,6 @@ Followers of Saint Methodius (Patron, campaign). The Dash clause of Anchorite Cl
 Simulated: Ranged +0/+1, the weapons' profiles (AUTOMATIC, BLAST, SCATTER, GAS, FIRE), Gas Filters (NEGATE GAS), every Builder rule.
 
 ## Book inconsistencies (check the PDF)
-- p.17: the Holy Diesel Engine heading carries only its lore; "Advanced Design" and its Special/INNATE table are printed after the Wrathful Cherub Face without a heading. Read as the Holy Diesel Engine's rule.
+- p.17 (not a book fault): the PDF prints "Advanced Design" and its Special/INNATE table under the Holy Diesel Engine heading; the 2026-12-10 Markdown had moved them after the Wrathful Cherub Face.
 - p.16: "Machiwne Gun" (typo).
 - The Anti-Materiel Rifle and Heavy Flamethrower profiles are not printed in the variant: Rulebook p.34 used.

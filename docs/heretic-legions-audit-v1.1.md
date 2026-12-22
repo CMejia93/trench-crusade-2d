@@ -66,4 +66,4 @@ Plan and discrepancies: `audits/hl-variants-discrepancies.md` (approved as liste
 | Battlekit | Coin Hammer (20, L2, +1 INJURY DICE, HEAVY), Golden Calf Altar (20, L3), Standard of Mammon (25, L1), Tarnished Armour (50, L1, Armour -2, NEGATE GAS) | profiles yes, special rules no |
 | Worship Mammon | Patron text only | no (campaign) |
 
-PDF checks: p.16 is garbled in the Markdown copy, so the Gas Bombs Keywords after IGNORE ELEVATED are taken from the Infernal Bomb; Mammon's Chosen exempting Glory-priced Mercenaries is a reading so that the second Goetic Warlock is possible.
+PDF checks: on p.16 the 2026-12-10 Markdown had swapped the rules of the three items. The PDF prints the Gas Bombs' Keywords only up to IGNORE ELEVATED, and Choking Gas is their rule; RELOAD, SCATTER and IGNORE LONG RANGE are kept from the Infernal Bomb by Christian's choice (2026-12-21). Mammon's Chosen exempting Glory-priced Mercenaries is a reading so that the second Goetic Warlock is possible.

@@ -40,8 +40,8 @@
 - Prussia Machine Armour Standfast says "Minor Wound" (p.16); New Antioch and the Rulebook say "Minor Hit" (kept). Prussia's Equipment table prints Field Shrine "2" and Troop Flag "1" without ☼ (Glory kept).
 - Sultanate Sipahi: "a Mercenary at 110 ducats" but loses the MERCENARY Keyword; read as "its Battlekit is included", no other Battlekit (Mercenaries p.5). Called "Automaton" but no ARTIFICIAL printed (printed Keywords followed). Takwin Artificial Life "-1 DICE" vs "-1 INJURY DICE" for Lions and Bulls (INJURY DICE kept).
 - Court Iron Maiden Flail 30 vs 40 (40 kept).
-- Saint Methodius p.17: the Holy Diesel Engine rule is printed without its heading (Advanced Design); check the PDF.
+- Saint Methodius p.17: the PDF prints Advanced Design under the Holy Diesel Engine, so the book is not at fault (the 2026-12-10 Markdown had moved it).
 - Procession Wrath of God "no Ranged Weapons" vs the p.51 sample Molotov: Grenades allowed.
-- Heretic Legions Blasphemous Staff 2 Glory (table) vs 2 ducats (p.7): Glory kept. Knights of Avarice p.16 garbled: Gas Bombs Keywords after IGNORE ELEVATED taken from the Infernal Bomb; Mammon's Chosen read as exempting Glory-priced Mercenaries.
+- Heretic Legions Blasphemous Staff 2 Glory (table) vs 2 ducats (p.7): Glory kept. Knights of Avarice p.16 (the 2026-12-10 Markdown had swapped the rules of three items): the Gas Bombs' printed Keywords end at IGNORE ELEVATED and Choking Gas is their rule; RELOAD, SCATTER and IGNORE LONG RANGE are kept from the Infernal Bomb by Christian's choice (2026-12-21); Mammon's Chosen read as exempting Glory-priced Mercenaries.
 - Naval Raiders p.25: the Leviathan Bell paragraph starts with the Abyssal Armour sentence (copy error, ignored).
 - Black Grail p.8: Grail Devotee "second ... paid in 👑 instead of 👑" (symbol lost): read as one Devotee in ducats and one in Glory per model. p.16: only one Vile Corpus printed. Rotten Cross weapons, like all borrowed kit, priced as the armoury they come from sells them (RULES-1/3, 2026-12-13: a Hellblade from Heretic Legions is 1 Glory). Dirge: Grail Thralls read as replaced by the Bereaved.
