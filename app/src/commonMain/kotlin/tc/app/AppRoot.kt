@@ -75,13 +75,13 @@ internal fun AppRoot(start: (NewMatch, (GameDriver) -> Unit) -> Unit, other: @Co
                 shown != "play" -> other(shown) { screen = it }
                 s == null -> SetupScreen(onBack = { screen = "menu" }, onOpenBuilder = { builderReturn = "play"; screen = "builder" }) { Holder.lastWasQuick = false; begin(it) }
                 // APP-161: two people on this device
-                s is InteractiveSession && s.seats.size > 1 -> PassAndPlayScreen(s, { leaveGame() }) { n -> Holder.session = n; session = n }
+                s is InteractiveSession && s.seats.size > 1 -> PassAndPlayScreen(s, onExit = { leaveGame() }, onSwap = { n -> Holder.session = n; session = n })
                 // after a quick match's Game Over, "Quick match again" rolls another at the same size
                 else -> GameScreen(s, {
                     val again = Holder.lastWasQuick && s.prompt is Prompt.GameOver
                     leaveGame()
                     if (again) screen = "quick"
-                }) { n -> Holder.session = n; session = n }
+                }, onSwap = { n -> Holder.session = n; session = n })
             }
         }
     }
