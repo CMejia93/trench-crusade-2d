@@ -89,13 +89,24 @@ class SelectionTest {
         assertTrue("the sheet instead of the panel", shown("hud-sheet") && !shown("hud-stats"))
         press("sheet.close"); settle()
         assertTrue("the panel and the bar are back", shown("hud-stats") && shown("hud-actionbar") && !shown("hud-sheet"))
+        // in portrait the sheet covers the bar, and a tap on the table only closes it (APP-191)
+        val root = box("game.root")!!
+        if (root.height > root.width) {
+            press("stats.info"); settle()
+            val sheet = box("hud-sheet")!!
+            assertFalse("the sheet stands in the bar's place", shown("hud-actionbar"))
+            rule.onNodeWithTag("game.root").performTouchInput { click(Offset(root.width / 4, sheet.top - 20 * rule.density.density)) }
+            settle()
+            assertTrue("the tap only closed the sheet", shown("hud-stats") && shown("hud-actionbar") && !shown("hud-sheet") && s.prompt === p)
+        }
         // ✕ closes it, the model stays selected
         press("stats.close"); settle()
         assertTrue("closed, still selected", !shown("hud-stats") && shown("hud-actionbar"))
         // your next turn starts on a model again; the 2D map's ring round the active model pulses without end, so the clock is moved by hand
         rule.mainClock.autoAdvance = false
-        s.chooseModel(p.candidates.first { it.id == near })
+        rule.onAllNodesWithTag("hud-barbtn", useUnmergedTree = true)[1].performClick()   // ▶ Activate
         until("activated") { s.prompt is Prompt.PickAction }
+        assertEquals("the selected model", near, (s.prompt as Prompt.PickAction).active.id)
         settle()
         assertFalse("no panel once activated", shown("hud-stats"))
         s.endActivation()
@@ -107,6 +118,35 @@ class SelectionTest {
     @Test fun yourTurnStartsOnTheNearestModelInPortrait() = checkSelection()
     @Test @Config(qualifiers = "w360dp-h640dp-port") fun yourTurnStartsOnTheNearestModelOnASmallPhone() = checkSelection()
     @Test @Config(qualifiers = "w640dp-h360dp-land") fun yourTurnStartsOnTheNearestModelInLandscape() = checkSelection()
+
+    /** APP-187: the note of the opponent's last Activation keeps the bar's place for a moment when your turn starts, or until a tap, which only ends it. */
+    @Test fun theNoteOfTheLastActivationComesBeforeTheBar() {
+        val s = start(false)
+        rule.waitUntil(30_000) { shown("hud-stats") }
+        val p = s.prompt as Prompt.PickModel
+        rule.mainClock.autoAdvance = false
+        val foe = s.view.models.first { !it.mine }.id
+        val end = tc.engine.sim.ActivationEnd(foe, 1, 1, tc.engine.sim.EndReason.NO_ACTIONS_LEFT)
+        val note = tc.engine.play.EndNote(1, end, "Yuzbasi", false, end.message("Yuzbasi", false), 0)
+        /** The opponent's Activation ends, then the choice is yours. */
+        fun yourTurn(n: Int) {
+            s.endListener!!.invoke(note, Prompt.Watching, s.view)
+            until("the note") { settle(); shown("hud-note") && !shown("hud-actionbar") }
+            s.endListener!!.invoke(note, p, s.view.copy(activationNo = s.view.activationNo + n))
+            settle(); settle()
+            assertTrue("the note first, with no bar", shown("hud-note") && !shown("hud-actionbar") && !shown("hud-stats"))
+        }
+        yourTurn(1)
+        rule.mainClock.advanceTimeBy(NOTE_HOLD_MS)
+        until("then the bar, with no note") { settle(); shown("hud-actionbar") && shown("hud-stats") && !shown("hud-note") }
+        yourTurn(2)
+        val root = box("game.root")!!
+        rule.onNodeWithTag("game.root").performTouchInput { click(Offset(root.width / 4, root.height / 2)) }
+        settle()
+        assertFalse("a tap ends the note at once", shown("hud-note"))
+        until("and the bar comes in, the model still selected") { settle(); shown("hud-actionbar") && shown("hud-stats") }
+        assertSame("nothing else", p, s.prompt)
+    }
 
     /** Taps along the zones at both edges of the map until a placement waits; the row and the bar at the bottom are left alone. */
     private fun tapAPlace(skip: Rect? = null) {

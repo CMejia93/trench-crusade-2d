@@ -36,8 +36,10 @@ Written against 3503bb7 (main, 2026-12-22, the planner). No code changed.
 Commits: one per ID.
 
 ## Amendment (2026-12-22, APP-191)
-- **How the full sheet closes in portrait.** It takes the action bar's place while it is open, so it closes with its own ✕ (or Esc); the compact panel and the bar with ▶ Activate then come back.
-- **The compact panel's own place.** `HudPanel.STATS`; its side is not fixed in `edgeOf` but chosen by `HudLayout.panelSide` from where the model stands (left or right in landscape, top or bottom in portrait). The confirmation bar is `HudPanel.PLACE`.
+Written against 114cf16 by the planner, after APP-184 and APP-185 were done.
+- **APP-186:** the compact panel is its own `HudPanel.STATS`. Its edge is not a row of `edgeOf`: it follows `panelSide` (step 2), and `sheetCovers` never counts it, so it and the bar with ▶ show together. "ⓘ" opens the full `ModelSheet` in its place; in portrait that sheet covers the bar (`sheetCovers`), so it closes with its ✕ or with a tap on the table, which only closes it, and the compact panel and ▶ come back with the same unit selected. Test: ⓘ, close, ▶ is there and activates that unit.
+- **APP-187:** Christian put the notification in the bar's place (APP-185, "Change after the Outcome"): it goes when a model you pick brings the bar. A model selected automatically must not wipe it at once: the camera and the selection happen immediately, and the note keeps the place for 2 s or until a tap, then the bar comes in. A tap in those 2 s only ends the note. Test: right after the opponent's last action the note shows with no bar, then the bar with no note.
+- **APP-188:** the row to give way is `HudPanel.DEPLOY` (a column at the left in landscape).
 
 ## Execution log (APP-186)
 | Session | Start | End | Duration | Commits | Result |
@@ -64,7 +66,7 @@ Started 2026-12-22T08:45:42-05:00 · Resolved 2026-12-22T09:29:41-05:00 · Elaps
 **Intent.** The stats of the unit you are choosing, beside it and never over it; your turn starting on a unit, selected; a placement that only counts once you confirm it.
 
 **Applied solution (APP-186).** `HudStatPanel` shows by itself for the previewed model at the side away from it (`HudLayout.panelSide`, `statRect`) and moves over when the map moves under it. Its ⓘ opens the full sheet in its place, its ✕ closes it until the next selection, and the camera's insets include it.
-**Applied solution (APP-187).** When the turn passes to you, and at the first pick of each Turn, `GameScreen` previews the candidate nearest the middle and centres it; with "Camera follows the action" off it selects without moving. Nothing is activated.
+**Applied solution (APP-187).** When the turn passes to you, and at the first pick of each Turn, `GameScreen` previews the candidate nearest the middle and centres it; with "Camera follows the action" off it selects without moving. Nothing is activated. The note of the opponent's last Activation keeps the bar's place for 2 s or until a tap, then the bar and the stat panel come in.
 **Applied solution (APP-188).** A lift or a tap sets `placing` and leaves the ghost standing; `HudPlaceBar` says who it is and what the spot is, and only ✔ tells the engine. Models, the gun battery, the Altar of Torment and Rapid Redeployment all go through it; Enter and Esc are ✔ and ✕.
 **Tests.** `HudLayoutTest` (the panel never covers the unit at the four phone sizes, whatever its place; no two pieces overlap), `SelectionTest` (your turn starts on the nearest model at three sizes, ⓘ and ✕, the next turn; a model, a gun battery and the Altar placed only with ✔; what the bar says of a spot). CI on PR 175: the app tests and the quick suite pass, the web page compiles.
 
@@ -73,7 +75,8 @@ Started 2026-12-22T08:45:42-05:00 · Resolved 2026-12-22T09:29:41-05:00 · Elaps
 - The wide PC window keeps showing the selected unit in its list at the left, instead of the compact panel.
 - The compact panel waits while the roll history is open.
 - The Classic layout confirms with the same bar, and "Deploy the rest" is disabled there while a placement waits.
-- The notification of the opponent's last Activation goes when your turn starts, since the selected model brings the bar into its place (APP-185); it never shows with the bar of a placement either.
+- The notification never shows with the bar of a placement either.
+- The amendment came while the items were being built (PR 178) and is included: the note of the opponent's last Activation keeps the bar's place for 2 s (`NOTE_HOLD_MS`) or until a tap, and in portrait a tap on the table only closes the full sheet.
 - Fixed on the way: a drag that started on the map never carried the gun battery.
 
 **Left out.** Nothing.

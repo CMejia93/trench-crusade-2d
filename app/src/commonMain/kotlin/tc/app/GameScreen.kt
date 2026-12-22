@@ -207,7 +207,16 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         diceRolling = false
     }
     LaunchedEffect(acting || diceRolling) { onBusy(acting || diceRolling) }
-    fun skipPause() { s.skipPause(); endNote = null }
+    // APP-187: your turn starts with a model selected, but the note of how the opponent's Activation ended keeps the action bar's place for a moment, or until a tap
+    var noteHold by remember { mutableStateOf(false) }
+    LaunchedEffect(noteHold) {
+        if (!noteHold) return@LaunchedEffect
+        val held = endNote
+        kotlinx.coroutines.delay(NOTE_HOLD_MS)
+        noteHold = false
+        if (endNote === held) endNote = null
+    }
+    fun skipPause() { s.skipPause(); endNote = null; noteHold = false }
     val prompt = snap.prompt
     // APP-43: arming Black Heart is a tap that takes no snapshot, so its icon is put on the view here; a tick redraws it
     var heartTick by remember { mutableStateOf(0) }
@@ -239,6 +248,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     var cardH by remember { mutableStateOf<androidx.compose.ui.unit.Dp?>(null) }   // the target card's measured height (APP-48: the rail stops above it)
     var sheetH by remember { mutableStateOf<androidx.compose.ui.unit.Dp?>(null) }  // APP-185: the model sheet's, as a bottom sheet in portrait (the note goes above it)
     val cardCovered = remember { booleanArrayOf(false) }                           // APP-184: the model sheet stands in the target card's place: Enter does not fire
+    val barCovered = remember { booleanArrayOf(false) }                            // APP-186: the model sheet stands in the action bar's place: a tap on the table only closes it
     val density = androidx.compose.ui.platform.LocalDensity.current
     val focusCtl = remember { FocusCtl() }        // APP-49: where the board shows the acting models
     val hudRects = remember { HudRects() }        // APP-49: where the HUD pieces are
@@ -686,7 +696,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
 
     // APP-129: ▶ Activate in the action bar (it replaced APP-82's ▶ marker over the previewed model): as the second tap on it, after any pause or dice
     fun activatePreviewed() {
-        if (s.pausing) skipPause()
+        if (s.pausing || (noteHold && endNote != null)) skipPause()
         else if (!landDice()) (s.prompt as? Prompt.PickModel)?.let { cur -> cur.candidates.firstOrNull { it.id == previewId }?.let { s.chooseModel(it) } }
     }
 
@@ -749,7 +759,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         val c = focusCtl.centre?.invoke() ?: androidx.compose.ui.geometry.Offset(s.state.board.width / 2f, s.state.board.height / 2f)
         val m = CameraFocus.focusOf(prompt, view, c.x.toDouble(), c.y.toDouble())?.let { view.model(it) } ?: return@LaunchedEffect
         // APP-187: your turn starts with that model selected (not activated), unless you have already tapped one while the last action played
-        if (prompt is Prompt.PickModel) { if (previewId != null) return@LaunchedEffect; previewId = m.id; tappedPreview = m.id }
+        if (prompt is Prompt.PickModel) { if (previewId != null) return@LaunchedEffect; previewId = m.id; tappedPreview = m.id; noteHold = endNote != null }
         if (Settings.cameraFollow) cam.show(tc.engine.play.CameraDirector.forPrompt(m))
     }
     // APP-102: an enemy's picture tapped in the Eye view is armed as the target, with the weapon already chosen when it can reach it
@@ -844,7 +854,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         if (cur.candidates.isEmpty()) return false
         val i = cur.candidates.indexOfFirst { it.id == previewId }
         val m = cur.candidates[(i + 1) % cur.candidates.size]
-        previewId = m.id; tappedPreview = null
+        previewId = m.id; tappedPreview = null; noteHold = false
         return true
     }
     fun bar(cmd: Cmd): Boolean {
@@ -886,6 +896,8 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
 
     // APP-101: a tap on a model also puts it in the middle of the map, unless an action plays (the camera follows that) or the tap aims at it
     fun tapMap(p: Pos, id: Int?, at: androidx.compose.ui.geometry.Offset) {
+        if (noteHold && endNote != null) { skipPause(); return }   // APP-187: this tap only ends the note
+        if (sheetId != null && barCovered[0] && s.prompt is Prompt.PickModel) { sheetId = null; return }   // APP-186: ▶ and the stat panel come back, the same model selected
         val free = !acting && !s.pausing && !diceRolling && pointAim == null
         val aiming = armed != null || targetMode != null || castSpell != null; val targets = attackable
         val note = endNote
@@ -927,7 +939,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         LaunchedEffect(promptShown, sheetId, sheetSides) { if (promptShown && sheetSides) sheetId = null }
         LaunchedEffect(spellsUp, prompt is Prompt.Deploy) { if (sheetSides && (spellsUp || prompt is Prompt.Deploy)) sheetId = null }
         LaunchedEffect(armed) { if (armed != null && (armed !is Action.Cast || sheetSides) && !pc) sheetId = null }
-        SideEffect { cardCovered[0] = covered(HudPanel.CARD) }
+        SideEffect { cardCovered[0] = covered(HudPanel.CARD); barCovered[0] = covered(HudPanel.BAR) }
         // APP-96: while you deploy, the row of models to place takes the bottom instead of the prompt sheet (APP-184: a column at the left in landscape)
         val rowShown = hudLayout && !menuOpen && prompt is Prompt.Deploy && !covered(HudPanel.DEPLOY) && placing == null
         // APP-188: while a placement waits, its bar (✕ and ✔) takes the place of the row, or of the Altar's prompt sheet
@@ -940,7 +952,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         // its bottom edge, which the bars and the roll strip clear
         val counterUnder = counterAt?.takeIf { counterShown }?.let { at -> at + (hudRects.rects["hud-score"]?.let { (it.bottom - it.top).dp } ?: HudLayout.COUNTER_HEIGHT) }
         // APP-129: while you pick a model, the previewed one: the bar's ⓘ and ▶ Activate, and (APP-186) its stat panel
-        val pickModel = (prompt as? Prompt.PickModel)?.takeIf { !menuOpen && quiet() }
+        val pickModel = (prompt as? Prompt.PickModel)?.takeIf { !menuOpen && quiet() && !(noteHold && endNote != null) }
             ?.let { pm -> previewId?.takeIf { id -> pm.candidates.any { it.id == id } }?.let { view.model(it) } }
         // APP-186: the panel stands at the side away from the model, waits while a full sheet or the roll history is open, and stays closed after its ✕ until the
         // next selection (the wide PC window has the model's sheet in its list at the left)
@@ -1595,6 +1607,9 @@ private fun BoxScope.HudRolls(view: ViewState, screenW: androidx.compose.ui.unit
         }
     }
 }
+
+/** APP-187: how long the note of the opponent's last Activation keeps the action bar's place at the start of your turn, ms. */
+internal const val NOTE_HOLD_MS = 2_000L
 
 /** APP-49: the HUD pieces' rectangles in dp, relative to the HUD box, recorded as they are laid out and read when a roll strip is placed. */
 private class HudRects {
