@@ -14,7 +14,7 @@ Written against 760b29a (main, 2026-12-22, the planner). No code changed.
 
 ## APP-195
 1. **Christian's choice (card, 2026-12-22):** the model crosses the table at half of today's Dash speed, so your 6" Dash takes about 2.1 s. The distance stays the full Movement (Rulebook p.17). The opponent's Dashes already run slower than that and stay as they are.
-2. `travelBase`: a `"dash"` of yours takes twice the time (a named constant, `DASH_PACE = 0.5`). `SpriteRows.DASH_SPEED` stays 1.5: he means the model's speed over the table, "not the animation speed".
+2. `travelBase`: a `"dash"` of yours takes twice the time (a named constant, `DASH_PACE = 0.5`). `SpriteRows.DASH_SPEED` stays 1.5: the ask is about the model's speed over the table, "not the animation speed".
 3. Tests: `MovePaceTest`: your Dash takes twice your Move, the opponent's Dash is unchanged; `DiceTimelineTest` stays green.
 
 ## APP-194
@@ -32,7 +32,7 @@ Written against 760b29a (main, 2026-12-22, the planner). No code changed.
 Commits: `APP: APP-195 Dash at half speed`, `APP: APP-194 the camera follows a moving unit`.
 
 ## Amendment (2026-12-22, Christian)
-APP-195, before its first session: step 1 now holds his choice, and step 2 leaves the leg animation alone (it slowed it to 0.75).
+APP-195, before its first session: step 1 now holds Christian's choice, and step 2 leaves the leg animation alone (it slowed it to 0.75).
 
 ## Execution log (APP-194)
 | Session | Start | End | Duration | Commits | Result |
