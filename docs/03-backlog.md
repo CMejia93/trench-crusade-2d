@@ -20,7 +20,7 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 - **SIM-45** [THREAD] [Opus]: the AI uses Set Mine, Fortify and the Wind Amulet. Plan: `docs/plans/2026-12-21-sim-44-47-ai-actions.md`.
 - **SCENARIOS-15** [THREAD] [Opus] (⛓ waits for SCENARIOS-14: the same walls and corridors): decorations inside the trenches. Plan: `docs/plans/2026-12-22-scenarios-14-15-trench-walls.md`.
 - **RULES-20** [CODE] [Sonnet]: Non Pavebo (Pride) gives its Sin Markers in trenches and beside narrow pieces, and limits whose markers pay for spells. Plan: `docs/plans/2026-12-22-rules-20-non-pavebo.md`.
-- **APP-195** [CODE] [Opus] (one thread with APP-194, first): your Dash plays at half its speed. Plan: `docs/plans/2026-12-22-app-194-195-camera-follow-and-dash.md`.
+- **APP-195** [CODE] [Opus] (one thread with APP-194, first): your model crosses the table at half speed on a Dash; same distance, same leg animation. Plan: `docs/plans/2026-12-22-app-194-195-camera-follow-and-dash.md`.
 - **APP-194** [THREAD] [Opus] (one thread with APP-195): the camera follows a unit that moves, dashes or retreats. Plan: `docs/plans/2026-12-22-app-194-195-camera-follow-and-dash.md`.
 - **SIM-50** [THREAD] [Opus]: a model touching low cover sees over it and can be seen, in Cover. Plan: `docs/plans/2026-12-22-sim-48-50-ai-and-sight.md`.
 - **APP-197** [THREAD] [Sonnet] (one thread with APP-196): a tap on any unit opens a small panel with its stats and equipment. Plan: `docs/plans/2026-12-22-app-196-198-status-panels-and-keywords.md`.
