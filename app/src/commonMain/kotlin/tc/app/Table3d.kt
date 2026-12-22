@@ -93,8 +93,9 @@ internal expect fun HdBoardPane(
     caption: String? = null,
     /** APP-13 phase 4: the Eye view from the active model's eyes (null: the table camera), turned by a drag; a tap aims at the cell under it. */
     eye: tc.engine.play.EyeCamera? = null, onEyeTurn: (tc.engine.play.EyeCamera) -> Unit = {}, onEyeAim: (Pos) -> Unit = {}, eyeAimed: Pos? = null, eyeRange: Int? = null,
-    /** APP-102: choosing a Shoot ACTION's target in the Eye view: the models it can take (null: aiming at a point), and a tap on an enemy's picture. */
-    eyeTargets: Set<Int>? = null, onEyeTarget: (Int) -> Unit = {},
+    /** APP-102: choosing a Shoot ACTION's target in the Eye view: the models it can take (null: none to pick), and a tap on an enemy's picture.
+     *  APP-166: with [eyeGround] (a point is aimed), a tap that picks no picture aims at the ground instead. */
+    eyeTargets: Set<Int>? = null, onEyeTarget: (Int) -> Unit = {}, eyeGround: Boolean = false,
     /** APP-95: you are placing your models: the first time, the view starts from behind your Deployment Zone, which is on the table's left when [ownLeft]. */
     deploying: Boolean = false, ownLeft: () -> Boolean = { true },
     /** APP-13 phase 5: a shot at a point to follow with the camera (null: none); [onFlightDone] when it has landed or was skipped. */

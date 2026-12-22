@@ -2007,6 +2007,7 @@
  "ui.map.aim.line.one": "{n} tocado por la línea",
  "ui.map.aim.long": "alcance largo",
  "ui.map.aim.notHere": "aquí no",
+ "ui.map.aim.orEnemy": "Toca el suelo para apuntar a un punto, o un enemigo para elegirlo como objetivo",
  "ui.map.aim.point": "Toca un punto de la mesa",
  "ui.map.aim.pointIn": "Toca un punto de la mesa a {range}\" o menos",
  "ui.map.aim.tap": "Toca el punto al que apuntas",
