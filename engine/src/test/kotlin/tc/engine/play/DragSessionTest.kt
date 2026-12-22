@@ -104,7 +104,8 @@ class DragSessionTest {
             }
         }
         s.start()
-        assertTrue(done.await(30, TimeUnit.SECONDS))
+        // it measures every climb of the map, about 20 s alone, longer beside the other test JVMs
+        assertTrue(done.await(120, TimeUnit.SECONDS))
         s.stop()
         assertTrue(measured > 0, "the map has something to climb")
         assertEquals(emptyList(), short)
