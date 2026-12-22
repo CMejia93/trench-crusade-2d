@@ -152,6 +152,17 @@ Each part runs `test_parts.py`, `SpriteAtlasTest` and `SpriteRowsTest`, and the 
 ## Amendment (2026-12-21, Christian: no image generator)
 Before any session, this plan was corrected in place: it first had Gemini paint each approved design in poses drawn by code. Christian: "remove gemini from the plan and generate everything by code". The Gemini script, the API key, its costs and the nine-pose pictures are gone. His description, approval and conversion steps stay.
 
+## Amendment (2026-12-21, Christian: paused)
+Christian, at P1's gate: "I want to pause this plan until all gameplay is ready to test". Nothing here runs until he says the gameplay is ready to test, or restarts it himself.
+
+- **Where the work is:** branch `claude/project-thread-g0k3fv`, not in `main`: 7d360c07 (P0), 6b8cc622 (the design), 29c40271 (25 rows), 254c45c8 (the free arm). The branch also holds the new Janissary sheet in the app's assets, so merging it puts one 160 px figure among the old ones.
+- **Approved by him:** the biped's poses and the Janissary's design. **Not answered:** P1's gate (style, size, frame count).
+- **P1's numbers:** 193 frames, sheet 1280 x 4000 px, PNG 455 KB (289 KB at 96 px), about 20 MB as a texture, body 106 px, baked in 12 s without GIFs.
+- **His one correction so far:** the free arm seemed to pass through the chest in the walk. A free arm is now drawn behind the chest in every frame, and a test keeps its hand on its own side.
+- **Open question for the restart:** the new figures have no shadow painted under the feet, which shows in the menu and Builder. Proposed: the app draws one soft shadow there.
+- **To resume:** rebase the branch on `main`, run `test_parts.py`, `SpriteAtlasTest` and `SpriteRowsTest`, show him `bake160.py sultanate janissary --gifs`, and ask P1's gate again. P2-P6 are sized after his answer.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-21, after 18:48 | 2026-12-21 19:25 | about 35m | 7d360c07, 6b8cc622, 29c40271, 254c45c8 | part: P0, P1; gate: P1's go; paused: Christian, until all gameplay is ready to test |
