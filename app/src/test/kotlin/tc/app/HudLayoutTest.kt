@@ -750,8 +750,8 @@ class HudLayoutTest {
         val s = startActing()
         val end = tc.engine.sim.ActivationEnd(s.view.models.first { !it.mine }.id, 1, 1, tc.engine.sim.EndReason.NO_ACTIONS_LEFT)
         s.endListener!!.invoke(tc.engine.play.EndNote(1, end, "Yuzbasi", false, end.message("Yuzbasi", false), 0), s.prompt, s.view)
-        // the note reaches the screen through the main thread's queue
-        rule.waitUntil(10_000) { "hud-note" in boxes() }
+        // the note reaches the screen through the main thread's queue; its snapshot times the last dice again (Robolectric's system clock stands still), and the bar waits for them
+        rule.waitUntil(30_000) { boxes().let { "hud-note" in it && "hud-actionbar" in it } }
         rule.waitForIdle()
         val b = boxes()
         assertTrue("the note and the bar both show: ${b.keys}", "hud-note" in b && "hud-actionbar" in b)
