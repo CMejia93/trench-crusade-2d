@@ -189,6 +189,12 @@ class Board(
         if (decks.isNotEmpty()) { val q = Pos(x, y, 1); val d = decks[q]; if (d != null && d.h <= h + 1) return q }
         return Pos(x, y)
     }
+    /** MOVE-17: the ground cell at a spot and, where there is one, its deck; none off the table. */
+    fun levels(x: Int, y: Int): List<Pos> {
+        val g = Pos(x, y)
+        if (!inBounds(g)) return emptyList()
+        return if (deckOver(g) == null) listOf(g) else listOf(g, Pos(x, y, 1))
+    }
     /** MOVE-17: a body `body` inches tall fits under the deck at this spot, standing at height `h` (true when no deck is overhead). */
     fun roomUnder(p: Pos, h: Int, body: Double): Boolean {
         val d = deckOver(p) ?: return true

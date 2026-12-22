@@ -129,7 +129,27 @@ fun GameState.raisedSide(from: Pos, to: Pos, m: ModelState? = null): Boolean {
     return board.featureAt(top)?.kind == FeatureKind.RAISED_GROUND && board.obstacleAt(top) == 0
 }
 /** A step that is Open terrain whatever its height, up to 3": a trench wall ([trenchWall], p.19) or a side of raised ground ([raisedSide], p.30). */
-fun GameState.openStep(from: Pos, to: Pos, m: ModelState? = null) = trenchWall(from, to, m) || raisedSide(from, to, m)
+fun GameState.openStep(from: Pos, to: Pos, m: ModelState? = null) =
+    // MOVE-17: the edge of a deck is neither a trench wall nor a side of raised ground
+    if ((from.up != 0 || to.up != 0) && (if (standHeight(from, m) > standHeight(to, m)) from else to).up != 0) false else trenchWall(from, to, m) || raisedSide(from, to, m)
+/**
+ * MOVE-17: a step a deck does not allow. Up onto one by more than 1" only by a ladder or stairs, or as a Climb where a post or a wall holds it up, never at an
+ * open edge (Rulebook p.19: a Climb needs a surface to climb); and no step of more than 1" up or down through a deck overhead: the model steps out from under
+ * it first (a deck's top is a surface like any other, p.20: a Fall lands on the first one below).
+ */
+internal fun GameState.deckBars(from: Pos, to: Pos, m: ModelState?): Boolean {
+    if (board.decks.isEmpty()) return false
+    val a = standHeight(from, m); val b = standHeight(to, m)
+    if (Math.abs(a - b) <= 1) return false
+    if (to.up != 0 && b > a && !board.decks.getValue(to).post && !board.ladderBetween(from, to)) return true
+    return !overhead(from, maxOf(a, b), m) || !overhead(to, maxOf(a, b), m)
+}
+/** MOVE-17: the body of `m` with its feet at height `h` clears the underside of the deck over the ground cell `c` (true with none there, or on the deck itself). */
+private fun GameState.overhead(c: Pos, h: Int, m: ModelState?): Boolean {
+    if (c.up != 0) return true
+    val d = board.deckOver(c) ?: return true
+    return d.h - Deck.THICKNESS - h + 1e-9 >= (if (m == null) 0.0 else Geometry.bodyHeight(baseMm(m), heightMm(m)))
+}
 /** The steps of `m` (its own standing heights, MOVE-6; with no model the cells' heights). A step up of more than 1" is a sheer surface to Climb (a trench wall or a side of raised ground of up to 3" is not one, nor a face with a ladder, MOVE-5). */
 fun GameState.climbs(from: Pos, to: Pos, m: ModelState? = null) = standHeight(to, m) - standHeight(from, m) > 1 && !openStep(from, to, m) && !board.ladderBetween(from, to)
 fun GameState.drop(from: Pos, to: Pos, m: ModelState? = null) = standHeight(from, m) - standHeight(to, m)
@@ -205,6 +225,9 @@ private fun GameState.stepRisk(from: Pos, to: Pos): Int =
  */
 internal fun GameState.dijkstra(start: Pos, budget: Int, canStep: (Pos, Pos) -> Boolean, stopAt: (Pos) -> Boolean = { false }, jumper: ModelState? = null,
                                 climber: ModelState? = null, origin: Pt? = null): Search {
+    val open = canStep
+    @Suppress("NAME_SHADOWING")
+    val canStep: (Pos, Pos) -> Boolean = if (board.decks.isEmpty()) open else { a, b -> !deckBars(a, b, pathMover) && open(a, b) }
     val org = origin?.takeIf { it.cell == start && it != Pt.centreOf(start) }
     val clear = pathMover?.let { board.clearanceFor(baseMm(it), heightMm(it)) }
     // the straight run from the origin to the centre of `q`, when it is level ground of one kind ([lineRate]) and half the base is clear along it
@@ -269,7 +292,7 @@ internal fun GameState.dijkstra(start: Pos, budget: Int, canStep: (Pos, Pos) -> 
                 cost[j.to] = nc; risk[j.to] = nr; len[j.to] = nl; parent[j.to] = n.pos; jumps.remove(j.to); overs += j.to; pq.add(Node(j.to, nc, nr, nl))
             }
         }
-        if (jumper != null) for (j in jumpsFrom(jumper, n.pos, n.cost, budget, canStep)) {
+        if (jumper != null) for (j in jumpsFrom(jumper, n.pos, n.cost, budget, open)) {
             if (j.to in done) continue
             val nc = n.cost + j.cost; val nr = n.risk + j.risk; val nl = n.len + j.cost * 10
             val oc = cost[j.to]
@@ -293,12 +316,12 @@ internal fun GameState.climbOversFrom(m: ModelState, from: Pos, spent: Int, budg
     var out: ArrayList<Jump>? = null
     for (dx in -1..1) for (dy in -1..1) {
         if (dx == 0 && dy == 0) continue
-        val first = Pos(from.x + dx, from.y + dy)
+        val first = met(from.x + dx, from.y + dy, standHeight(from, m))
         if (!board.inBounds(first) || !climbs(from, first, m) || fits(first, m) || !canStep(from, first)) continue
         val topH = board.heightAt(first)
         var cost = stepCost(from, first); var prev = first; var top = 1; var beyond = 0; var k = 2
         while (spent + cost <= budget) {
-            val c = Pos(from.x + dx * k, from.y + dy * k)
+            val c = met(from.x + dx * k, from.y + dy * k, topH)
             if (!board.inBounds(c) || !board.passable(c) || climbs(prev, c, m) || !canStep(prev, c)) break
             cost += levelCost(prev, c)
             if (spent + cost > budget) break
@@ -331,18 +354,18 @@ internal fun GameState.jumpsFrom(m: ModelState, from: Pos, spent: Int, budget: I
     for (dx in -1..1) for (dy in -1..1) {
         if (dx == 0 && dy == 0) continue
         val step = if (dx != 0 && dy != 0) DIAGONAL else Geometry.UNIT
-        val first = Pos(from.x + dx, from.y + dy)
-        if (!board.inBounds(first) || standHeight(first, m) > hT - 1) continue   // not a gap: level ground or higher
-        var deepest = standHeight(first, m); var k = 1
+        val first = met(from.x + dx, from.y + dy, hT)
+        if (!board.inBounds(first) || standHeight(first, m) > hT - 1 || !overhead(first, hT, m)) continue   // not a gap: level ground or higher
+        var deepest = standHeight(first, m); var k = 1; var last = first
         while (true) {
-            val c = Pos(from.x + dx * (k + 1), from.y + dy * (k + 1))
-            if (!board.inBounds(c)) break
+            val c = met(from.x + dx * (k + 1), from.y + dy * (k + 1), hT)
+            if (!board.inBounds(c) || !overhead(c, maxOf(hT, standHeight(c, m)), m)) break
             val gap = k * step
             if (gap > Geometry.halve(move)) break
             val h = standHeight(c, m)
             if (h >= deepest + 1) {
                 // the far side: at least 1" above the bottom of the gap on both sides
-                if (board.passable(c) && canStep(Pos(c.x - dx, c.y - dy), c)) {
+                if (board.passable(c) && canStep(last, c)) {
                     val climb = maxOf(0, h - hT) * Geometry.UNIT
                     val wide = gap >= Math.round(baseMm(m) / 25.4 * Geometry.UNIT)
                     val ok = if (wide) Geometry.canJump(gap, move, spent, climb, baseMm(m), budget) else spent + gap + climb <= budget
@@ -354,11 +377,14 @@ internal fun GameState.jumpsFrom(m: ModelState, from: Pos, spent: Int, budget: I
                 break
             }
             if (h > hT - 1) break
-            deepest = maxOf(deepest, h); k++
+            deepest = maxOf(deepest, h); k++; last = c
         }
     }
     return out ?: emptyList()
 }
+
+/** MOVE-17: the cell at a spot on the level something at height `h` meets there ([Board.surface]). */
+private fun GameState.met(x: Int, y: Int, h: Int): Pos = board.surface(x, y, h)
 
 /** The cells from `a` (excluded) to `b` along a straight line. */
 internal fun Board.lineFrom(a: Pos, b: Pos): List<Pos> = line(a, b).let { if (it.first() == a) it else it.reversed() }.drop(1)
@@ -424,18 +450,26 @@ fun GameState.isFlying(m: ModelState) = "FLYING" in m.def.keywords
 /** Straight-line distance between the centres of two cells, in hundredths of an inch. */
 internal fun straight(a: Pos, b: Pos): Int { val dx = (a.x - b.x).toDouble(); val dy = (a.y - b.y).toDouble(); return Math.round(Math.sqrt(dx * dx + dy * dy) * Geometry.UNIT).toInt() }
 
+/**
+ * MOVE-17: a flight from `a` to `b` would have to cross a deck: one end is on (or over) it, the other under it, and it lies over the whole line between them, so
+ * there is no edge to fly round. A flight passes over or under a deck, never through it.
+ */
+internal fun GameState.slabBetween(a: Pos, b: Pos): Boolean =
+    board.decks.isNotEmpty() && a.up != b.up && board.line(a, b).all { board.deckOver(it) != null }
+
 private fun GameState.flightSearch(m: ModelState, allowance: Int, keepOffEnemies: Boolean): Search {
     val enemies = if (keepOffEnemies) enemiesOf(m) else emptyList()
     val cost = HashMap<Pos, Int>()
     cost[m.pos] = 0
     val k = allowance / Geometry.UNIT + 1
     for (dx in -k..k) for (dy in -k..k) {
-        val c = Pos(m.pos.x + dx, m.pos.y + dy)
-        if (c == m.pos || !board.inBounds(c) || !walkable(c, m)) continue
+      for (c in board.levels(m.pos.x + dx, m.pos.y + dy)) {
+        if (c == m.pos || !walkable(c, m) || slabBetween(m.pos, c)) continue
         // Illusions (Golden Calf Altar): the inches flown within 3" of an enemy's Altar count twice
         val d = Math.round(m.at.distTo(Pt.centreOf(c)) * Geometry.UNIT).toInt() + (if (calfBearers.isEmpty()) 0 else board.lineFrom(m.pos, c).count { p -> illusions(m, p) } * Geometry.UNIT)
         if (d > allowance || enemies.any { e -> touch(c, m, e) }) continue
         cost[c] = d
+      }
     }
     return Search(cost, emptyMap(), emptyMap(), flyFrom = m.pos, origin = m.at)
 }
@@ -497,7 +531,7 @@ fun GameState.retreatCellsH(m: ModelState, allowance: Int): Set<Pos> {
 /** MOVE-2: whether [m]'s base can be put down at lattice point [p] as it stands now: on the ¼" lattice, where the base fits, and over no other base. */
 fun GameState.canStandAt(m: ModelState, p: Pt): Boolean =
     p.x % Geometry.LATTICE == 0 && p.y % Geometry.LATTICE == 0 && board.inBounds(p.cell) && board.clearanceFor(baseMm(m), heightMm(m)).canStop(p) &&
-        models.none { o -> o !== m && o.onTable && o.pos.x >= 0 && Geometry.gap(p, rad(m), o.at, rad(o)) < -Geometry.EPS }
+        models.none { o -> o !== m && o.onTable && o.pos.x >= 0 && laps(p, m, o) }
 
 /** MOVE-2: a Retreat's end point: where the base fits and more than 1" from every enemy (a Retreat leaves the combat, Rulebook p.18). */
 fun GameState.retreatPointOk(m: ModelState, p: Pt): Boolean =
@@ -522,11 +556,14 @@ const val ROUTE_MARGIN = 2 * SPOT_MARGIN
  * MOVE-14 M0: the cells the straight segment from `a` to `b` crosses, in order, `a`'s own cell left out (sampled every quarter inch, so a segment that
  * clips the corner of a cell counts it).
  */
-internal fun cellsAlong(a: Pt, b: Pt): List<Pos> {
+/** MOVE-17: with decks on the table, each cell on the level met from the one before ([Board.surface]); the last on `b`'s own. */
+internal fun GameState.cellsAlong(a: Pt, b: Pt): List<Pos> {
     val dx = b.x - a.x; val dy = b.y - a.y
     val n = maxOf(1, Math.ceil(Math.hypot(dx.toDouble(), dy.toDouble()) / Geometry.LATTICE).toInt() * 2)
-    val out = ArrayList<Pos>(); var last = a.cell
-    for (i in 1..n) { val c = Pt(a.x + dx * i / n, a.y + dy * i / n).cell; if (c != last) { out += c; last = c } }
+    val out = ArrayList<Pos>(); var last = a.cell; val decks = board.decks.isNotEmpty(); val end = b.cell
+    for (i in 1..n) { var c = Pt(a.x + dx * i / n, a.y + dy * i / n).cell
+        if (decks) c = if (c.x == end.x && c.y == end.y) end else if (c.x == last.x && c.y == last.y) last else board.surface(c.x, c.y, if (board.inBounds(last)) board.heightAt(last) else 0)
+        if (c != last) { out += c; last = c } }
     return out
 }
 
@@ -542,7 +579,7 @@ internal fun GameState.ptLineRate(m: ModelState, a: Pt, b: Pt, keepOff: Boolean 
     val enemies = if (keepOff) enemiesOf(m) else emptyList()
     var prev = a.cell; var rate = 0
     for (c in cellsAlong(a, b)) {
-        if (!board.inBounds(c) || !board.passable(c) || stepRisk(prev, c) != 0) return 0
+        if (!board.inBounds(c) || !board.passable(c) || stepRisk(prev, c) != 0 || deckBars(prev, c, m)) return 0
         val r = stepRate(prev, c)
         if (r == 0 || (rate != 0 && r != rate)) return 0
         if (enemies.any { e -> touch(c, m, e) } || crowded(c, m) { it.side != m.side }) return 0
@@ -562,7 +599,7 @@ fun GameState.reachAt(m: ModelState, p: Pt, allowance: Int, plan: Plan?): Int? {
     if (p.x % Geometry.LATTICE != 0 || p.y % Geometry.LATTICE != 0) return null
     val map = board.clearanceFor(baseMm(m), heightMm(m))
     if (!board.inBounds(p.cell) || !map.canStop(p)) return null
-    if (models.any { o -> o !== m && o.onTable && o.pos.x >= 0 && Geometry.gap(p, rad(m), o.at, rad(o)) < -Geometry.EPS }) return null
+    if (models.any { o -> o !== m && o.onTable && o.pos.x >= 0 && laps(p, m, o) }) return null
     val c = p.cell
     // as for whole cells (touch): a Move never ends within 1" of an enemy, only a Charge does
     if (enemiesOf(m).any { e -> Geometry.edgeDistance(p, rad(m), standing(c, m), e.at, rad(e), standing(e.pos, e)) <= 1 + Geometry.EPS }) return null
@@ -761,7 +798,7 @@ private fun GameState.chargePlan0(m: ModelState, t: ModelState, dive: Boolean, m
         // A flying charge goes straight through the air to the nearest free cell touching the target, and cannot pass within 1" of another enemy.
         if (dive) return null
         val others = enemiesOf(m).filter { it.id != t.id && !envyBlocks(m, it) }   // Maw of Comparison: enemies with a friend within 1" are not interposing
-        val free = ring(t.pos, clearance(m, t) + 2).filter { it != m.pos && reaches(it, m, t) && walkable(it, m) && !dangerousTo(it, m) && others.none { e -> touch(it, m, e) } && straight(m.pos, it) <= hundredths(maxSteps) }
+        val free = ring(t.pos, clearance(m, t) + 2).filter { it != m.pos && reaches(it, m, t) && walkable(it, m) && !dangerousTo(it, m) && others.none { e -> touch(it, m, e) } && straight(m.pos, it) <= hundredths(maxSteps) && !slabBetween(m.pos, it) }
         // SIM-36: with no free cell in base contact, one within 1" of the target completes the charge too (p.18)
         val goals = free.filter { contact(it, m, t) }.ifEmpty { free }
         for (g in goals.sortedWith(compareBy({ straight(m.pos, it) }, { it.y }, { it.x }))) {
@@ -809,7 +846,7 @@ private fun GameState.chargeSearch(m: ModelState, t: ModelState, dive: Boolean, 
     for ((n, c) in sr.cost) {
         if (reaches(n, m, t)) continue
         for (g in board.neighbors(n)) {
-            if (!reaches(g, m, t) || !ok(g) || !squeezes(n, g, m) || crowded(g, m) || !fits(g, m) || drop(n, g, m) < 3) continue
+            if (!reaches(g, m, t) || !ok(g) || !squeezes(n, g, m) || crowded(g, m) || !fits(g, m) || drop(n, g, m) < 3 || deckBars(n, g, m)) continue
             val total = c + stepCost(n, g)
             if (total > hundredths(maxSteps)) continue
             if (best == null || total < best.third || (total == best.third && (g.y < best.second.y || (g.y == best.second.y && g.x < best.second.x)))) best = Triple(n, g, total)
@@ -927,13 +964,13 @@ fun GameState.chargeOdds(m: ModelState, t: ModelState, plan: Plan): Double = eva
  */
 internal fun GameState.travelPath(m: ModelState, a: Pos, b: Pos): List<Pos> {
     if (a == b) return listOf(a)
-    if (isFlying(m) || board.lineFrom(a, b).all { board.passable(it) }) return listOf(a, b)
+    if (isFlying(m) || board.lineFrom(a, b).let { l -> l.all { board.passable(it) } && (listOf(a) + l).zipWithNext().none { (p, q) -> deckBars(p, q, m) } }) return listOf(a, b)
     val reach = cheb(a, b) + 6
     val prev = HashMap<Pos, Pos>(); val queue = ArrayDeque<Pos>(); queue.add(a); prev[a] = a
     while (queue.isNotEmpty()) {
         val c = queue.removeFirst()
         if (c == b) break
-        for (n in board.neighbors(c)) if (n !in prev && board.passable(n) && cheb(n, a) <= reach && cheb(n, b) <= reach) { prev[n] = c; queue.add(n) }
+        for (n in board.neighbors(c)) if (n !in prev && board.passable(n) && !deckBars(c, n, m) && cheb(n, a) <= reach && cheb(n, b) <= reach) { prev[n] = c; queue.add(n) }
     }
     if (b !in prev) return listOf(a, b)
     val out = ArrayList<Pos>(); var c = b
@@ -1074,7 +1111,7 @@ private fun GameState.walkTrail(m: ModelState, cells: List<Pos>, rng: Rng, trail
 internal fun GameState.standsClear(m: ModelState): Boolean = board.clearanceFor(baseMm(m), heightMm(m)).canStop(m.at)
 
 /** Whether `m`'s base, where it stands, overlaps another model's. */
-internal fun GameState.overlapsModel(m: ModelState): Boolean = models.any { o -> o !== m && o.onTable && o.pos.x >= 0 && Geometry.gap(m.at, rad(m), o.at, rad(o)) < -Geometry.EPS }
+internal fun GameState.overlapsModel(m: ModelState): Boolean = models.any { o -> o !== m && o.onTable && o.pos.x >= 0 && laps(m.at, m, o) }
 
 private fun GameState.walkSteps(m: ModelState, cells: List<Pos>, rng: Rng, trail: MutableList<Pos>, after: Int) {
     if (isFlying(m)) {
@@ -1221,12 +1258,12 @@ internal fun GameState.forcedStep(t: ModelState, next: Pos, rng: Rng): Boolean {
 internal fun GameState.puppetLines(t: ModelState, inches: Int): Map<Pos, List<Pos>> {
     val out = LinkedHashMap<Pos, List<Pos>>()
     for (dy in -inches..inches) for (dx in -inches..inches) {
-        val p = Pos(t.pos.x + dx, t.pos.y + dy)
-        if (p == t.pos || !board.inBounds(p) || Math.hypot(dx.toDouble(), dy.toDouble()) > inches + Geometry.EPS || !walkable(p, t)) continue
+      for (p in board.levels(t.pos.x + dx, t.pos.y + dy)) {
+        if (p == t.pos || Math.hypot(dx.toDouble(), dy.toDouble()) > inches + Geometry.EPS || !walkable(p, t)) continue
         val line = board.lineFrom(t.pos, p)
         var from = t.pos; var ok = true; var rise = 0
         for ((i, c) in line.withIndex()) {
-            if (!board.passable(c) || crowded(c, t) || !squeezes(from, c, t) || (falls(from, c, t) && i != line.lastIndex)) { ok = false; break }
+            if (!board.passable(c) || crowded(c, t) || !squeezes(from, c, t) || deckBars(from, c, t) || (falls(from, c, t) && i != line.lastIndex)) { ok = false; break }
             if (climbs(from, c, t)) {
                 rise += drop(c, from, t)
                 if (Math.hypot(dx.toDouble(), dy.toDouble()) + rise > inches + Geometry.EPS || !fits(c, t)) { ok = false; break }
@@ -1234,6 +1271,7 @@ internal fun GameState.puppetLines(t: ModelState, inches: Int): Map<Pos, List<Po
             from = c
         }
         if (ok) out[p] = line
+      }
     }
     return out
 }
@@ -1309,7 +1347,7 @@ internal fun forcedKind(wasDown: Boolean): String = if (wasDown) "forced-down" e
 
 /** The nearest free cell within 2" of [t] that is a drop of 3" or more (a ledge): [t] falls there and takes the Falling Injury Roll. */
 internal fun GameState.pushOverLedge(t: ModelState, rng: Rng) {
-    val spot = (-2..2).flatMap { dx -> (-2..2).map { dy -> Pos(t.pos.x + dx, t.pos.y + dy) } }.filter { it != t.pos && board.inBounds(it) && board.passable(it) && !crowded(it, t) && falls(t.pos, it, t) }
+    val spot = (-2..2).flatMap { dx -> (-2..2).flatMap { dy -> board.levels(t.pos.x + dx, t.pos.y + dy) } }.filter { it != t.pos && board.passable(it) && !crowded(it, t) && falls(t.pos, it, t) && !deckBars(t.pos, it, t) }
         .minByOrNull { cheb(it, t.pos) } ?: return
     if (cannotBeMoved(t)) return
     val d = drop(t.pos, spot, t)
@@ -1350,11 +1388,12 @@ private fun GameState.awayCells(t: ModelState, dx: Double, dy: Double, dist: Int
     val origin = t.pos
     val clearOf = if (inflictPain) enemiesOf(t).filter { !near(it, t) } else emptyList()
     val cells = ArrayList<Pos>()
-    fun along(i: Int) = Pos(Math.round(origin.x + dx / len * i).toInt(), Math.round(origin.y + dy / len * i).toInt())
+    fun along(i: Int) = board.surface(Math.round(origin.x + dx / len * i).toInt(), Math.round(origin.y + dy / len * i).toInt(), standHeight(cells.lastOrNull() ?: origin, t))
     for (i in 1..dist) {
         val here = cells.lastOrNull() ?: origin
         val next = along(i)
         if (next == here) continue
+        if (board.inBounds(next) && deckBars(here, next, t)) break
         if (!inflictPain && board.inBounds(next) && falls(here, next, t) && board.passable(next) && !fits(next, t)) {
             // too close under the ledge for its base: it lands on the first flat surface it can occupy beneath (p.20), a step or two further out
             (1..2).map { along(i + it) }.takeWhile { board.inBounds(it) && board.passable(it) }.firstOrNull { standHeight(it, t) <= standHeight(next, t) && walkable(it, t) }?.let { cells += it }
@@ -1393,8 +1432,11 @@ internal fun GameState.pullToward(t: ModelState, to: ModelState, dist: Int, rng:
     for (i in 1..dist) {
         val here = cells.lastOrNull() ?: origin
         if (i + rise > dist || contact(here, t, to)) break
-        val next = Pos(Math.round(origin.x + dx / len * i).toInt(), Math.round(origin.y + dy / len * i).toInt())
+        val x = Math.round(origin.x + dx / len * i).toInt(); val y = Math.round(origin.y + dy / len * i).toInt()
+        // MOVE-17: toward a model on a deck, up onto it where it can be climbed
+        val next = Pos(x, y, 1).takeIf { to.pos.up != 0 && board.inBounds(it) && board.inBounds(here) && !deckBars(here, it, t) } ?: board.surface(x, y, standHeight(here, t))
         if (next == here) continue
+        if (board.inBounds(next) && deckBars(here, next, t)) break
         if (!board.inBounds(next) || !walkable(next, t) || !squeezes(here, next, t)) break
         if (climbs(here, next, t)) { rise += drop(next, here, t); if (i + rise > dist) break }
         cells += next
@@ -1437,10 +1479,11 @@ private fun GameState.retreat(m: ModelState, to: Pos, rng: Rng) {
  * ends there either way, the Activation only on a Failure. [left]: what is left of the move. [forced]: a forced move ([forcedPath], SIM-32) is not
  * "when you move" it, so nothing is asked.
  */
+private fun GameState.besideMine(mine: Pos, p: Pos): Boolean = cheb(mine, p) <= 1 && (mine.up == p.up || Math.abs(board.heightAt(mine) - board.heightAt(p)) <= 1)   // MOVE-17: a mine lies on one level
 private fun GameState.checkMines(m: ModelState, rng: Rng, from: Pos = m.pos, left: () -> Int = { 0 }, forced: Boolean = false): Boolean {
     for (mine in mines.toList()) {
-        if (mine.cells.none { cheb(it, m.pos) <= 1 }) continue
-        if (!forced && "defuse-mine" in m.def.abilities && mine.cells.none { cheb(it, from) <= 1 }) {
+        if (mine.cells.none { besideMine(it, m.pos) }) continue
+        if (!forced && "defuse-mine" in m.def.abilities && mine.cells.none { besideMine(it, from) }) {
             val own = mine.setter == m.id; val rest = left()
             if (choosers[m.side]?.defuseMine(this, m, mine.cells, own, rest) ?: autoDefuse(m, mine.cells, own, rest)) {
                 act.halted = true

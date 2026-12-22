@@ -208,14 +208,29 @@ internal fun GameState.blowCharges(i: Int, rng: Rng) {
     val victims = chargeVictims(c.cells)
     val at = c.cells.minWith(compareBy({ it.y }, { it.x }))
     note(Tr.t("log.sultanate.side_detonates_its_hidden_at", "v" to ('A' + c.side), "atX" to at.x, "atY" to at.y, "size" to victims.size, "rule" to Names.rule("Explosive Charges")))
-    val high = victims.associateWith { standHeight(it.pos, it) }
+    val high = (victims + models.filter { it.onTable && it.level != 0 }).distinct().associateWith { standHeight(it.pos, it) }
     for (v in victims) if (!over && v.alive) {
         applyHazardInjury(v, 0, rng, Tr.t("card.sultanate.is_caught_by_the", "rule" to Names.rule("Explosive Charges")))
         if (v.alive && !negates(v, "SHRAPNEL")) { addBlood(v, 1); note(tc.engine.play.LogText.DETAIL + Tr.t("log.sultanate.shrapnel_blood_marker_on", "v" to name(v))) }
     }
-    board = board.without(c.cells)
-    for ((v, h) in high) if (!over && v.alive) { val d = h - standHeight(v.pos, v); if (d >= 3) fallInjury(v, d, rng) }
+    destroyPieces(c.cells, rng, high)
     checkElimination()
+}
+
+/**
+ * The terrain pieces on [cells] are gone ([Board.without]), a piece's decks with it (MOVE-17). Each model of [high] (the height it stood at) that is now lower
+ * drops to the first surface it can occupy beneath it, a Fall when that is 3" or more (Rulebook p.20).
+ */
+internal fun GameState.destroyPieces(cells: Set<Pos>, rng: Rng, high: Map<ModelState, Int> = models.filter { it.onTable }.associateWith { standHeight(it.pos, it) }) {
+    board = board.without(cells)
+    for ((v, h) in high) if (v.onTable) {
+        // the planks it stood on are gone: straight down, or beside the model that stood under it
+        if (!board.inBounds(v.pos)) {
+            val under = v.pos.flat
+            v.pos = (listOf(under) + (1..3).flatMap { k -> ring(under, k).filter { it.up == 0 } }).firstOrNull { fits(it, v) && board.passable(it) && !crowded(it, v) } ?: under
+        }
+        if (!over && v.alive) { val d = h - standHeight(v.pos, v); if (d >= 3) fallInjury(v, d, rng) }
+    }
 }
 
 // ---------- Slashing Attack (Assassin's Dagger, Sultanate p.8) ----------
