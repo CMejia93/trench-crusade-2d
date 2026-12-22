@@ -3,6 +3,7 @@ package tc.engine.sim
 import tc.engine.dice.Rng
 import tc.engine.dice.SeededRng
 import tc.engine.platform.HashMap
+import tc.engine.platform.Math
 
 /**
  * What a generated table is built for: the table size, where the objectives go and how much of each kind of terrain it gets. A profile and a seed
@@ -308,12 +309,12 @@ object MapGenerator {
     }
 
     /** A piece for an objective, and where its marker stands on it. */
-    private class Protection(val piece: Piece, val mx: Int, val my: Int)
+    private class Protection(val piece: Piece, val mx: Int, val my: Int, val up: Int = 0)
 
     /**
      * SCENARIOS-7 P4: a No Man's Land table (Rulebook p.32) on the book's 24" strip. The objectives first, each protected in its own way (a sandbag ring, a
      * redoubt, a ruined building; at least two kinds on a table), then the pieces every such table has: a platform at 5"-6" and one at 3" (p.29, Two (or
-     * More) Levels), a ruin, wire, broken ground, a landmark and smoke, each with its half-turn twin; then extra pieces and cover while there is room.
+     * More) Levels), a ruin, wire, broken ground, a landmark and smoke, each with its half-turn twin; then extra pieces and cover while there is room, and last the decks (MOVE-17 P7, [bridges]).
      * Nothing stands in a zone, nor in front of the gaps the models walk out by. A piece goes to one of all the spots it fits, 2" clear of the
      * others where it can and 1" where it cannot.
      */
@@ -348,7 +349,7 @@ object MapGenerator {
         // ---- the objectives: the middle one a redoubt or a ruin, the quarters a sandbag ring and (three times in four) the kind the middle is not
         fun ruin(): Protection = when (rng.nextInt(4)) {
             0 -> Protection(TerrainPieces.ruinedBuilding(), 3, 4)
-            1 -> Protection(TerrainPieces.barracks(), 2, 2)
+            1 -> Protection(TerrainPieces.barracks(deck = true), 2, 2, up = 1)     // MOVE-17 P7: room under the upper floor
             else -> Protection(TerrainPieces.objectiveRuin(8, 6, rng.nextInt(3)), 4, 3)
         }
         val redoubtInMiddle = rng.nextInt(2) == 0
@@ -369,7 +370,7 @@ object MapGenerator {
                 for (dx in -1..1) for (dy in -1..1) { val x = ax + dx - q.mx; val y = ay + dy - q.my; if (x >= zone && y >= 0 && y + q.piece.h <= H && fits(q.piece, x, y, 2)) spots += Pos(x, y) }
                 if (spots.isEmpty()) throw PlacementFailure("objective ${q.piece.name}")
                 val at = spots[rng.nextInt(spots.size)]
-                put(q.piece, at, "obj-${k + 1}", Pos(at.x + q.mx, at.y + q.my))
+                put(q.piece, at, "obj-${k + 1}", Pos(at.x + q.mx, at.y + q.my, q.up))
             }
         }
 
@@ -425,10 +426,63 @@ object MapGenerator {
             val at = spots[rng.nextInt(spots.size)]
             placements += Placement(p, at.x, at.y, id = nextId("smoke"))
         }
+        // ---- MOVE-17 P7: the decks, last, so every roll and piece above is what it was without them. No room for one is no failure
+        fun ground() = Maps.board(MapLayout("draft", "draft", W, H, placements, zone = zone)).layoutView()
+        fun some(c: List<Placement>) = c.isNotEmpty() && placements.add(c[rng.nextInt(c.size)].let { Placement(it.piece, it.x, it.y, id = nextId("deck")) })
+        if (!some(bridges(ground(), zone, ::atExit))) (8 downTo 5).any { place(TerrainPieces.catwalk(it), "deck", listOf(1)) }
+        for (t in placements.filter { it.piece.featureKind == FeatureKind.TRENCH_CORRIDOR }) some(duckboards(ground(), t))
         return MapLayout(
             "${profile.id}-$seed", "${profile.name} #$seed", W, H, placements, blurb = "Generated for ${profile.name} from seed $seed.",
             scene = STRIP_SCENE, logic = STRIP_LOGIC, madeFor = setOf(profile.scenarioId), fixedTournamentLayout = true, profileId = profile.id, seed = seed, zone = zone,
         ).withLevels()
+    }
+
+    /**
+     * MOVE-17 P7: the bridges that fit on a table without them (Rulebook p.29: levels "linked by ramshackle walkways and bridges"): between two pieces of
+     * raised ground 3" or higher, over a straight gap of 1"-5" with nothing in it as high as the bridge, their tops at most 2" apart. The bridge is level with the
+     * lower top, or 1" above it when they are 2" apart, so every step along it is 1" at most (over a parapet too). 2" wide where one fits, else 1".
+     */
+    private fun bridges(b: Board, zone: Int, atExit: (List<Pos>) -> Boolean): List<Placement> {
+        fun platform(p: Pos): TerrainFeature? = if (!b.inBounds(p) || b.groundAt(p) < 3 || !b.passable(p)) null else b.featureAt(p)?.takeIf { it.kind == FeatureKind.RAISED_GROUND }
+        // the edge cell a bridge ends on is clear, or a parapet with clear ground behind it
+        fun landing(edge: Pos, dx: Int, dy: Int): Boolean = b.obstacleAt(edge) == 0 ||
+            (b.obstacleAt(edge) == 1 && Pos(edge.x + dx, edge.y + dy).let { platform(it) == platform(edge) && b.groundAt(it) == b.groundAt(edge) && b.obstacleAt(it) == 0 })
+        for (wide in 2 downTo 1) {
+            val out = ArrayList<Placement>()
+            for (vertical in listOf(false, true)) for (len in 1..5) {
+                val dx = if (vertical) 0 else 1; val dy = 1 - dx
+                val w = if (vertical) wide else len; val h = if (vertical) len else wide
+                for (x in zone..b.width - zone - w) for (y in 0..b.height - h) {
+                    val starts = (0 until wide).map { Pos(x + it * dy - dx, y + it * dx - dy) }                    // the last cells of the near platform
+                    val ends = starts.map { Pos(it.x + dx * (len + 1), it.y + dy * (len + 1)) }
+                    val from = platform(starts[0]) ?: continue; val to = platform(ends[0]) ?: continue
+                    if (from == to || starts.any { platform(it) != from } || ends.any { platform(it) != to }) continue
+                    val tops = (starts + ends).map { b.groundAt(it) }
+                    val low = tops.min(); val top = if (tops.max() - low == 2) low + 1 else low
+                    if (tops.max() - low > 2 || (starts + ends).any { Math.abs(b.heightAt(it) - top) > 1 }) continue
+                    if (starts.any { !landing(it, -dx, -dy) } || ends.any { !landing(it, dx, dy) }) continue
+                    val cells = (0 until w).flatMap { i -> (0 until h).map { j -> Pos(x + i, y + j) } }
+                    if (atExit(cells) || cells.any { !b.passable(it) || b.groundAt(it) > 0 || b.heightAt(it) >= top || b.deckOver(it) != null || b.featureAt(it)?.isObjective == true }) continue
+                    if (cells.any { c -> cells.any { cheb(c, Pos(b.width - 1 - it.x, b.height - 1 - it.y)) <= 1 } }) continue      // clear of its twin
+                    out += Placement(TerrainPieces.bridge(len, wide, top, vertical), x, y)
+                }
+            }
+            if (out.isNotEmpty()) return out
+        }
+        return emptyList()
+    }
+
+    /** MOVE-17 P7: where duckboards 2" wide cross the dug trench [t] at table level: over its full depth, clear level ground at both ends. */
+    private fun duckboards(b: Board, t: Placement): List<Placement> {
+        val along = t.piece.w > t.piece.h          // the trench runs east-west, so the boards north-south
+        val len = minOf(t.piece.w, t.piece.h)
+        val depth = t.piece.cells.values.minOf { it.h }
+        fun clear(p: Pos) = b.inBounds(p) && b.passable(p) && !b.dangerous(p) && b.heightAt(p) == 0 && b.deckOver(p) == null
+        return (0 until maxOf(t.piece.w, t.piece.h) - 1).mapNotNull { i ->
+            val x = if (along) t.x + i else t.x; val y = if (along) t.y else t.y + i
+            val rows = (0..1).map { k -> (-1..len).map { j -> if (along) Pos(x + k, y + j) else Pos(x + j, y + k) } }
+            if (rows.all { r -> clear(r.first()) && clear(r.last()) && r.subList(1, len + 1).all { b.groundAt(it) == depth && b.deckOver(it) == null } }) Placement(TerrainPieces.bridge(len, 2, 0, along), x, y) else null
+        }
     }
 
     private const val STRIP_SCENE = "map.generated_scene"

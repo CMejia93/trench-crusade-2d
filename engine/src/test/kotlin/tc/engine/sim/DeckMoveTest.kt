@@ -148,4 +148,28 @@ class DeckMoveTest {
         g.destroyPieces(setOf(d(6)), SeededRng(5))
         assertTrue(g.board.decks.isEmpty()); assertEquals(Pos(8, 5), m.pos)
     }
+
+    /** A model kept back (off the table) is on neither level: the AI weighs it from a deck without looking for the ground under it. */
+    @Test fun aModelOffTheTableIsOnNoLevel() {
+        val g = game(table(), "yeoman", d(8), "yeoman" to Pos(-1, -1)); val (m, away) = g.models
+        assertFalse(g.apartByDeck(m.pos, m, away)); assertFalse(g.apartByDeck(Pos(-1, -1), away, m))
+    }
+
+    /** p.15: a base under a deck does not let it end on top of a model on that deck (it is not "already overlapping" it). */
+    @Test fun theModelOverheadStillTakesItsRoom() {
+        val g = game(table(), "yeoman", Pos(8, 5), "yeoman" to d(8)); val m = g.models[0]
+        assertTrue(g.crowded(d(8), m)); assertNull(g.standAt(d(8), m)); assertFalse(g.crowded(Pos(8, 5), m))
+    }
+
+    /** p.15, p.20: a jump that ends in a Fall on a piece nobody stands on (crates) does not leave the model there. */
+    @Test fun aFallOnCratesDoesNotLeaveTheModelOnThem() {
+        val w = 14; val h = 5
+        val crate = Pos(6, 2)
+        val cells = List(w * h) { if (it == crate.y * w + crate.x) Terrain.COVER else Terrain.OPEN }
+        val b = Board(w, h, cells, List(w * h) { if (it % w <= 3) 4 else 0 }, obstacles = List(w * h) { if (it == crate.y * w + crate.x) 1 else 0 },
+            looks = List(w * h) { if (it == crate.y * w + crate.x) Look.CRATES else Look.NONE })
+        val g = game(b, "yeoman", Pos(3, 2), "yeoman" to Pos(13, 4)); val m = g.models[0]
+        g.walk(m, listOf(crate), ScriptedRng(listOf(6, 6, 4, 4, 3)))   // the Risky roll to jump, then the Injury Roll of the 3" Fall: Down
+        assertEquals(Status.DOWN, m.status); assertEquals(emptyList(), g.invariantViolations())
+    }
 }

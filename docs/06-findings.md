@@ -13,7 +13,7 @@
 
 Add findings once, at the end of a task, with the other docs (05-code-conventions.md, "Writing the docs"), and re-read this file first. If a finding is already listed, add to that line instead of making a new one. Remove a finding only when it moves to 03, or when Christian or the planner drops it (say why in the commit message).
 
-Next free: APP-181, BUILDER-27, SIM-49, RULES-20, MOVE-20, SCENARIOS-14, BUILD-29, TEST-16, DOCS-13.
+Next free: APP-181, BUILDER-27, SIM-50, RULES-20, MOVE-20, SCENARIOS-14, BUILD-29, TEST-16, DOCS-13.
 
 ## Findings
 - **APP-175** [CODE] (APP-118, web page): the console now and then shows `IllegalStateException: Node 5 not found` when a screen changes. It comes from Compose for web's own accessibility copy of the page (`syncNodeElement` in ui-wasm-js 1.10.3); nothing visibly breaks. Look again after a Compose update.
@@ -21,3 +21,4 @@ Next free: APP-181, BUILDER-27, SIM-49, RULES-20, MOVE-20, SCENARIOS-14, BUILD-2
 - **RULES-19** [CODE] (APP-66, reading the books' text): three cards show abilities the book does not print for that model. The Court's Wretched (`wretched`, `wretched-arquebus`) show Chattel and Dark Blessing, which Court p.14 does not have (they belong to the Heretic Legions' Wretched); the Holy Warrior shows "God is With Us!", which New Antioch p.14 says is replaced. Check whether the simulation applies them too, not only the cards.
 - **BUILD-28** [CODE] (APP-66, CI run 50993264503): `.gitignore` line `rules/` is meant for the books in the repo root but also matches `engine/src/main/kotlin/tc/engine/rules/`, so `git add` silently skips a new file there and CI fails to compile. Likely fix: `/rules/`, after checking that no other copy of the books relies on the wider pattern.
 - **SIM-48** [CODE] (SCENARIOS-7 P5, AI against itself): the right side wins more on Cinder Shelf (Claim No Man's Land, 700-ducat templates, sides and first pick balanced): 87 to 55 in 144 games and, on new seeds, 197 to 171 in 384 (215 to 157 with the AI's platform pull off, so that is not the cause). The table is half-turn symmetric, so look at what is not: the order the AI scans cells and breaks ties, the deployment spots it picks on each side, or a piece whose twin is not exact. The other ten tables show no lean that held up on more games (only Four Towers was run again).
+- **SIM-49** [CODE] (MOVE-17 P7, AI games): an Altar of Torment set up without a player asked can cover a model already deployed, which then stands on Impassable ground from Turn 1 (12 of 864 games, a Sorcerer at 3,24 with the Altar at 4,24). `altarAnchors` (GameFactions.kt) checks the terrain but not the models. Likely fix: leave out anchors whose cells any base on the table reaches into; test with a carrier in the middle of the zone.
