@@ -384,7 +384,7 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
      * so this stays cheap.
      */
     /** SIM-47 trial: 0 as before; 2 a set-up needs an even chance to reach; 3 it must be worth more than the best Move; 4 both; 1 no Dash first to a square the Move reaches, unless it sets up a Charge; 5 is 1 and 2, 6 is 1 and 3. */
-    var trial = 0
+    var trial = 3
     /** SIM-47 trial: why the last Dash was picked with the Move unspent. */
     var why: String? = null
     private val setupReach = HashMap<Pos, Double>()
