@@ -122,6 +122,9 @@ S5 (the phone check APP-38 and the tuning after it) now also waits for APP-146 (
 ## Amendment (2026-12-19, plans audit)
 Written by the planner against f8a83db, with Christian's approval (plans audit, `docs/plans/2026-12-19-plans-audit.md`). RULES-14 (db6d138; see APP-146's "Amendment (2026-12-19, APP-153)") sizes each figure from the model's height (`SheetSprites.Cut.frameInches`, `Geometry.bodyHeight`); `FRAME_INCHES` is only the fallback for a figure under `MIN_FIGURE_PX`. So S5's "the size constant ... tuned by eye" and the APP-146 amendment's "`FRAME_INCHES`" no longer apply. S5's tuning is the anchors and the idle phase on the 128 px sheets, after APP-38 is re-run. A figure whose size looks wrong is a data fix (`docs/model-heights-v1.1.md`, `tools/model_heights.py`), written as a 06 finding, not a constant. The wait on APP-146 and the phone check stand.
 
+## Amendment (2026-12-21, APP-179)
+APP-146 is paused at P1's gate until all gameplay is ready to test (Christian, 2026-12-21), so S5 and its phone check APP-38 wait with it. They are not run on today's figures: Christian keeps the figure checks for the new ones (2026-12-18), and tuning today's would be thrown away. APP-170 was dropped because APP-146 draws the Down poses; until then a Down model keeps the still standing figure in every faction.
+
 ## Execution log (APP-37)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|

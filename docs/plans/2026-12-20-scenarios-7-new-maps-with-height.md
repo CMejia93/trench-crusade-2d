@@ -96,6 +96,17 @@ SCENARIOS-12 (backlog, runs first; `docs/plans/2026-12-21-scenarios-12-full-6-in
 - **Tests moved to a bare 36" table** (`Scenario.I.withMap(MapLayout("bare", ...))`), same seeds, because they check movement or the log, not a table: `SplitMoveSessionTest`, `GhostPathSessionTest` x2, the first `DragSessionTest`, `LogEntryTest`, `ExplainTest` x2, `InfiltratorObjectiveTest`'s first test. On the new tables the zone parapet blocks sight at the start and the zone is all trench (no open line); the path test also met a jump cost below the leg's length (finding MOVE-19). `InfiltratorObjectiveTest` on Gallows Redoubt: the term lands the infiltrator farther (194 summed inches with it, 180 without), the cover round each objective pulls both; P5 weighs the term on the new tables.
 - **Re-seeded or changed:** `DefuseMinePromptTest` seed 3 to 4 (seed 3 no longer walks onto the mine on Shattered Abbey). The bound-Dash test walks the pilgrim out of the trench once before it looks for a Dash. `DeploymentTest`, `TerrainTest` IX, `NoMansLandTest`, `ZoneTrenchTest`, `ScenarioZonesTest`, `DashCellsTest`, `MapsTest` and `MapGeneratorTest` now name the new tables (Forward Saps for IX's sections, 12 of them, 6 raided per side).
 
+## Amendment (2026-12-21, SCENARIOS-9)
+Nothing left to do for the tables: P2 and P3 keep every zone free of pieces, so the zone trench runs on every row, and their exit checks use the hard `zone-exit` rule. SCENARIOS-5, 6, 10, 11 and 12 are done, so P4 and P5 wait for nothing. P4's generated tables follow the same rule: no piece in a zone, except small scatter (at most 2" x 2", 2" high).
+
+## Amendment (2026-12-21, SCENARIOS-8)
+Written against 40e3855. P4 is also the fix for the generator that lost its presets when the zones became 6":
+- It works on `MapProfile.SQUARE_36` (`MapGenerator.kt` 11-53): the 24" strip between the zones, with SCENARIOS-6's pieces sized for that strip, and `strictTables = true`. `build` (121-302) places nothing in a zone.
+- First count how many of 60 seeds pass today and which check fails most, then tune that (piece count, spacing, protections), not the checks.
+- The new presets come back to the map picker only if at least 50 of 60 seeds pass within the attempts allowed. If tuning does not get there, leave the generator out of the picker, say so in the Outcome and stop: the six hand-built tables are enough.
+- The old No Man's Land and its objective half an inch off the middle are gone (P2, P3).
+- Run SCENARIOS-13 (finding, `[QUICK]`) first: until then the footprint score counts the zone trenches and reads high.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
