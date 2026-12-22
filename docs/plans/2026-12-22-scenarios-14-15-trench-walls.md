@@ -64,6 +64,6 @@ Started 2026-12-22T08:45:00-05:00 · Resolved 2026-12-22T11:32:00-05:00 · Elaps
 
 **Measured.** 144 AI games a table, left/right/draw: Gallows Redoubt 69/68/7, Cinder Shelf 65/70/9, Barracks Row 78/64/2, Shattered Abbey 61/77/6, Forward Saps 53/56/35, Crossing Saps 66/53/25: draws as in MOVE-17's figures. Time per AI action 35.5 ms against 34.8 ms on main (24 games).
 
-**Left out.** In a nest a small model sees little of the ground close in front (SIM-50, finding); the cost of `previewPoint` (APP-192, finding).
+**Left out.** In a nest a small model sees little of the ground close in front (SIM-50, finding); the cost of `previewPoint` (APP-193, finding).
 
 **Phone test:** smoke step 3.
