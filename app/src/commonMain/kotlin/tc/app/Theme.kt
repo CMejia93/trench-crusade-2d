@@ -158,7 +158,7 @@ fun TacticalButton(text: String, onClick: () -> Unit, modifier: Modifier = Modif
         modifier.heightIn(min = 48.dp).clip(shape)
             .background(if (!enabled) P.slate else if (filled) color else Color.Transparent, shape)
             .border(1.dp, if (enabled) color else P.muted, shape)
-            .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 14.dp),
+            .choice(enabled, onClick).padding(horizontal = 14.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(

@@ -5,6 +5,8 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.drag
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.isSecondaryPressed
+import androidx.compose.ui.input.pointer.isTertiaryPressed
 import androidx.compose.ui.input.pointer.PointerInputScope
 import tc.engine.play.DragSnap
 
@@ -30,6 +32,7 @@ internal class DragCtl(val from: Int?, val ghost: DragSnap?, val onMove: (Float,
 internal suspend fun PointerInputScope.dragGhost(ctl: () -> DragCtl?, toTable: (Offset) -> Offset?, figureAt: (Offset) -> Pair<Int, Offset>? = { null }, baseAt: (Int, Offset) -> Boolean) {
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
+        if (currentEvent.buttons.isSecondaryPressed || currentEvent.buttons.isTertiaryPressed) return@awaitEachGesture   // APP-119: those pan
         val c = ctl() ?: return@awaitEachGesture
         val id = c.from ?: return@awaitEachGesture
         val start = toTable(down.position) ?: return@awaitEachGesture

@@ -238,7 +238,7 @@ internal fun UnitEditor(base: ModelDef, startKey: String, data: GameData, confir
                                 Text("×2", color = P.bone, fontSize = 12.sp)
                             }
                         }
-                        IconBtn("ⓘ", { info = bare(id) }, size = 32)
+                        HoverCard({ ItemRows(data, bare(id)) }) { IconBtn("ⓘ", { info = bare(id) }, size = 32) }
                         Text(priceText(costOf(id), gloryOf(id)), color = P.gold, fontSize = 13.sp, modifier = Modifier.width(48.dp), textAlign = TextAlign.End)
                     }
                 }
@@ -258,7 +258,7 @@ internal fun UnitEditor(base: ModelDef, startKey: String, data: GameData, confir
                                 if ("UNMODELED" in r.tags) Tr.t("ui.builder.notSim") else null, if (lim != Int.MAX_VALUE) Tr.t("ui.builder.limit", "n" to lim) else null).joinToString(" · ")
                             if (sub.isNotEmpty()) Text(sub, color = P.ash, fontSize = 10.sp)
                         }
-                        IconBtn("ⓘ", { info = r.id }, size = 32)
+                        HoverCard({ ItemRows(data, r.id) }) { IconBtn("ⓘ", { info = r.id }, size = 32) }
                         Text("${r.cost}", color = P.gold, fontSize = 13.sp, modifier = Modifier.width(40.dp), textAlign = TextAlign.End)
                     }
                 }

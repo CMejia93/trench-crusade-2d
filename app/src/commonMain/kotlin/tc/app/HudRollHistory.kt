@@ -80,7 +80,7 @@ internal fun rollsByTurn(rolls: List<RollEvent>): List<Pair<Int, List<RollEvent>
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun RollHistorySheet(s: GameDriver, view: ViewState, modelId: Int?, onClose: () -> Unit, modifier: Modifier = Modifier) {
+internal fun RollHistorySheet(s: GameDriver, view: ViewState, modelId: Int?, onClose: (() -> Unit)?, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(6.dp)
     val latest = view.rolls.lastOrNull()?.id
     val all = remember(s, latest) { s.rollHistory() }
@@ -90,7 +90,7 @@ internal fun RollHistorySheet(s: GameDriver, view: ViewState, modelId: Int?, onC
     Column(modifier.clip(shape).background(P.bg.copy(alpha = 0.97f), shape).border(1.dp, P.gold, shape)) {
         Row(Modifier.fillMaxWidth().padding(start = 10.dp, end = 4.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(Tr.t("ui.hud.diceHead", "n" to all.size), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em, modifier = Modifier.weight(1f))
-            Box(Modifier.width(44.dp).heightIn(min = 44.dp).clickable(onClick = onClose), contentAlignment = Alignment.Center) { Text("✕", color = P.bone, fontSize = 16.sp) }
+            if (onClose == null) Box(Modifier.heightIn(min = 44.dp)) else Box(Modifier.width(44.dp).heightIn(min = 44.dp).clickable(onClick = onClose), contentAlignment = Alignment.Center) { Text("✕", color = P.bone, fontSize = 16.sp) }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             val chips = buildList {
