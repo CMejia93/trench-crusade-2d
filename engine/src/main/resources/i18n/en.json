@@ -2007,6 +2007,7 @@
  "ui.map.aim.line.one": "{n} touched by the line",
  "ui.map.aim.long": "long range",
  "ui.map.aim.notHere": "not here",
+ "ui.map.aim.orEnemy": "Tap the ground to aim at a point, or an enemy to target it",
  "ui.map.aim.point": "Tap a point on the table",
  "ui.map.aim.pointIn": "Tap a point on the table within {range}\"",
  "ui.map.aim.tap": "Tap the point to aim at",

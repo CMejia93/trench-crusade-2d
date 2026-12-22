@@ -96,8 +96,9 @@ internal actual fun HdBoardPane(
     caption: String?,
     /** APP-13 phase 4: the Eye view from the active model's eyes (null: the table camera), turned by a drag; a tap aims at the cell under it. */
     eye: tc.engine.play.EyeCamera?, onEyeTurn: (tc.engine.play.EyeCamera) -> Unit, onEyeAim: (Pos) -> Unit, eyeAimed: Pos?, eyeRange: Int?,
-    /** APP-102: choosing a Shoot ACTION's target in the Eye view: the models it can take (null: aiming at a point), and a tap on an enemy's picture. */
-    eyeTargets: Set<Int>?, onEyeTarget: (Int) -> Unit,
+    /** APP-102: choosing a Shoot ACTION's target in the Eye view: the models it can take (null: none to pick), and a tap on an enemy's picture.
+     *  APP-166: with [eyeGround] (a point is aimed), a tap that picks no picture aims at the ground instead. */
+    eyeTargets: Set<Int>?, onEyeTarget: (Int) -> Unit, eyeGround: Boolean,
     /** APP-95: you are placing your models: the first time, the view starts from behind your Deployment Zone, which is on the table's left when [ownLeft]. */
     deploying: Boolean, ownLeft: () -> Boolean,
     /** APP-13 phase 5: a shot at a point to follow with the camera (null: none); [onFlightDone] when it has landed or was skipped. */
@@ -409,7 +410,7 @@ internal actual fun HdBoardPane(
         if (eye != null) {
             // a friend in the way does not catch the tap: only enemies are targets
             val foes = eyeTargets?.let { val mine = view.models.filter { it.mine }.mapTo(HashSet()) { it.id }; standees.filter { it.id !in mine } }
-            EyeOverlay(eye, board, eyeAimed, eyeRange, onEyeTurn, onEyeAim, foes, eyeTargets.orEmpty(), armedTarget, onEyeTarget, range?.aim, auras) { fx != null && fxProgress.value < 1f }
+            EyeOverlay(eye, board, eyeAimed, eyeRange, onEyeTurn, onEyeAim, foes, eyeTargets.orEmpty(), armedTarget, onEyeTarget, range?.aim, auras, eyeGround) { fx != null && fxProgress.value < 1f }
             EyeInset(eye, board, view, eyeAimed, eyeRange, if (paneH > 0f) (paneW / paneH).toDouble() else 1.0, Modifier.align(Alignment.TopStart).padding(start = 6.dp, top = HudLayout.TOP_CLEAR + 30.dp))
         }
         // a tap skips the followed shot at once
@@ -696,12 +697,13 @@ private fun hdMarks(overlays: Map<Pos, Overlay>, objectives: List<Pos>): List<Ta
 private fun EyeOverlay(eye: tc.engine.play.EyeCamera, board: Board, aimed: Pos?, range: Int?, onTurn: (tc.engine.play.EyeCamera) -> Unit, onAim: (Pos) -> Unit,
     foes: List<tc.engine.play.Standee>? = null, targets: Set<Int> = emptySet(), armed: Int? = null, onTarget: (Int) -> Unit = {}, aim: AimLine? = null,
     /** APP-169: the aura rings on the ground, unless [hidden] (an action is playing). */
-    auras: List<AuraRing> = emptyList(), hidden: () -> Boolean = { false }) {
+    auras: List<AuraRing> = emptyList(), ground: Boolean = false, hidden: () -> Boolean = { false }) {
     val latest by androidx.compose.runtime.rememberUpdatedState(eye)
     val latestFoes by androidx.compose.runtime.rememberUpdatedState(foes)
     val latestTarget by androidx.compose.runtime.rememberUpdatedState(onTarget)
     val latestAim by androidx.compose.runtime.rememberUpdatedState(onAim)
     val latestTurn by androidx.compose.runtime.rememberUpdatedState(onTurn)
+    val latestGround by androidx.compose.runtime.rememberUpdatedState(ground)
     // APP-165: a tap turns the view to centre the tapped point, in a few steps over about 150 ms; a drag or a pinch stops it
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var centring by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
@@ -754,8 +756,10 @@ private fun EyeOverlay(eye: tc.engine.play.EyeCamera, board: Board, aimed: Pos?,
                     val e = latest
                     val sx = o.x.toDouble(); val sy = o.y.toDouble(); val sw = size.width.toDouble(); val sh = size.height.toDouble()
                     latestFoes?.let { f ->
-                        e.pick(board, sx, sy, sw, sh, f, pad = EYE_TOUCH.toPx().toDouble())?.let { latestTarget(it.id); centre(e.centredOn(sx, sy, sw, sh)) }
-                        return@detectTapGestures
+                        val picked = e.pick(board, sx, sy, sw, sh, f, pad = EYE_TOUCH.toPx().toDouble())
+                        if (picked != null) { latestTarget(picked.id); centre(e.centredOn(sx, sy, sw, sh)) }
+                        // APP-166: while a point is aimed, a tap on no picture falls through to the ground
+                        if (picked != null || !latestGround) return@detectTapGestures
                     }
                     val ray = e.ray(sx, sy, sw, sh)
                     // APP-165: the tapped point comes under the crosshair; a tap on nothing (sky, a wall) neither aims nor turns

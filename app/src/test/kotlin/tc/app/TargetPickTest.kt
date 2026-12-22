@@ -102,4 +102,30 @@ class TargetPickTest {
         assertEquals("${ActCat.Fight.icon} Bayonet", choiceLabel(fights[0], shoots, fights))
         assertEquals("${ActCat.Charge.icon} Bayonet", choiceLabel(charges[0], shoots, fights))
     }
+
+    // APP-166 (Rulebook p.24, a BLAST is aimed at a model or at a point): while aiming at a point, a tap on an enemy takes it as the target
+    @Test fun aTapOnAnEnemyWhileAimingAtAPointTargetsItWithTheSameWeapon() {
+        val rifle = tc.engine.play.PointAction("Rifle", "Rifle", false, 24)
+        val enemies = setOf(7, 8, 9)
+        assertEquals(shoots[0].action, pointToTarget(7, rifle, 1, enemies, shoots, casts))
+        assertEquals(shoots[2].action, pointToTarget(8, rifle, 1, enemies, shoots, casts))
+        assertNull("out of range or sight: no Shoot at it", pointToTarget(9, rifle, 1, enemies, shoots, casts))
+        assertNull("a friend is never taken", pointToTarget(7, rifle, 1, setOf(8), shoots, casts))
+        val pistol = tc.engine.play.PointAction("Pistol", "Pistol", false, 12)
+        assertNull("another weapon's shot is not taken instead", pointToTarget(8, pistol, 1, enemies, shoots, casts))
+    }
+
+    // Court p.11: Burning Inferno pays 1 to 3 Sin Markers, the blast's inches
+    @Test fun burningInfernoAtAnEnemyKeepsTheSinMarkersChosen() {
+        val inferno = tc.engine.play.PointAction("burning-inferno", "Burning Inferno", false, 12, 3)
+        val enemies = setOf(7, 8, 9)
+        assertEquals(casts[1].action, pointToTarget(7, inferno, 2, enemies, shoots, casts))
+        assertEquals("the nearest cost offered", casts[2].action, pointToTarget(8, inferno, 3, enemies, shoots, casts))
+        assertNull(pointToTarget(9, inferno, 1, enemies, shoots, casts))
+    }
+
+    @Test fun rendTheWorldStillAimsAtAPoint() {
+        val rend = tc.engine.play.PointAction("rend-the-world", "Rend the World", true, 12, 3)
+        assertNull(pointToTarget(7, rend, 1, setOf(7), shoots, casts))
+    }
 }

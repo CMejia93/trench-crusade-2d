@@ -82,6 +82,19 @@ internal fun eyeOption(id: Int, armed: Action?, shoots: List<tc.engine.play.Opti
     return at.firstOrNull { it.weapon == weapon } ?: at.firstOrNull()
 }
 
+/**
+ * APP-166: the action a tap on model [id] arms while [aim] is aimed at a point (Rulebook p.24: a BLAST is aimed at a model or at a point): the same
+ * weapon's shot at it, or Burning Inferno cast at it with the Sin Markers nearest [sin]. Null when [id] is not one of [enemies], when the weapon
+ * cannot take it (range, sight), and always for Rend the World, which is aimed along a line.
+ */
+internal fun pointToTarget(id: Int, aim: tc.engine.play.PointAction, sin: Int, enemies: Set<Int>, shoots: List<tc.engine.play.Option>,
+    casts: List<tc.engine.play.CastView>): Action? {
+    if (aim.rend || id !in enemies) return null
+    if (aim.id == "burning-inferno") return casts.filter { it.action.spell == aim.id && it.action.targetId == id && it.notSimulated == null }
+        .minByOrNull { kotlin.math.abs(it.cost - sin) }?.action
+    return shoots.firstOrNull { o -> (o.action as? Action.Shoot)?.let { it.targetId == id && it.weaponId == aim.id && it.mode == "" } == true }?.action
+}
+
 /** APP-102, APP-165: of the targets [ids] (a shot's or a ranged spell's), the one nearest the active model, which the Eye view first looks at when none is armed. */
 internal fun nearestOf(ids: List<Int>, view: ViewState): Int? {
     val a = view.activeId?.let { view.model(it) } ?: return null
@@ -306,6 +319,18 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
             sideFaction(all.filter { it.id in mine }.map { it.def.faction }) to sideFaction(all.filter { it.id !in mine }.map { it.def.faction })
         }.getOrDefault(null to null)
     }
+    // APP-166: while a point is aimed, a tap on an enemy takes it as the target instead, when the weapon can; false leaves the point aim as it is
+    fun targetFromPoint(id: Int): Boolean {
+        val pa = pointAim ?: return false
+        val cur = s.prompt as? Prompt.PickAction ?: return false
+        val enemies = view.models.filter { !it.mine && it.alive }.mapTo(HashSet()) { it.id }
+        val a = pointToTarget(id, pa, pointSin, enemies, cur.shoots, cur.casts) ?: return false
+        pointAim = null; pointAt = null; pointPv = null; tapNote = ""
+        armed = a; pendingMove = null; tab = 0; castSpell = null
+        castTgt = (a as? Action.Cast)?.let { it.targetId to it.cmd }
+        if (a !is Action.Cast) spellsOpen = false
+        return true
+    }
     // Per-prompt state is reset here rather than by keying remember on the prompt, so the tap handler can never hold a stale state object.
     LaunchedEffect(prompt) {
         ghosts.reset()
@@ -361,6 +386,12 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     val spellAim = (prompt as? Prompt.PickAction)?.let { rangedCasts(castSpell, armed, it.casts) }.orEmpty()
     val shootAim = !acting && pointAim == null && (spellAim.isNotEmpty() || aimsShot(armed, targetMode, shoots))
     val eyeTargetIds: Set<Int> = if (spellAim.isNotEmpty()) spellAim.mapTo(HashSet()) { it.action.targetId } else shoots.mapNotNullTo(HashSet()) { it.targetId }
+    // APP-166: while a point is aimed (not Rend the World), the Eye view also picks the enemies the weapon can take
+    val pointFoes: Set<Int>? = pointAim?.takeIf { !it.rend }?.let { pa ->
+        val cur = prompt as? Prompt.PickAction ?: return@let null
+        val enemies = view.models.filter { !it.mine && it.alive }.mapTo(HashSet()) { it.id }
+        enemies.filterTo(HashSet()) { pointToTarget(it, pa, pointSin, enemies, cur.shoots, cur.casts) != null }
+    }
     val eyeNow = eyeCam.takeIf { prompt is Prompt.PickAction && (pointAim != null || shootAim) }
     LaunchedEffect(shootAim, pointAim != null) { if (!shootAim && pointAim == null) eyeCam = null }
     // an attack made from the target card or the Classic panel: APP-99's follow asks whether it was fired from the Eye view
@@ -489,7 +520,12 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
             }
             is Prompt.PickAction -> {
                 // aiming at a point (APP-6): every tap moves the aim; the engine says whether the point is legal and why not
-                if (pointAim != null) { aimPoint(p); return }
+                // APP-166: except a tap on an enemy the weapon can take, which targets it
+                if (pointAim != null) {
+                    val foe = tapped(v.models.filter { !it.mine && it.alive }, p, id)
+                    if (foe == null || !targetFromPoint(foe.id)) aimPoint(p)
+                    return
+                }
                 // Lift-to-move (MOVE-1): a tap on the active model picks it up; the next tap anywhere puts it down on the reachable spot nearest
                 // that cell, and its route waits for ✔ as a drag's does. A tap on the held model puts it back; a tap on an enemy drops it and targets.
                 // MOVE-14: with a path laid, a tap on its last ghost takes that one away, and one on the model clears the path.
@@ -651,6 +687,8 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     }
     // APP-102: an enemy's picture tapped in the Eye view is armed as the target, with the weapon already chosen when it can reach it
     fun eyeTarget(id: Int) {
+        // APP-166: while aiming at a point, an enemy the weapon cannot take is refused as on the map
+        if (pointAim != null) { if (!targetFromPoint(id)) view.model(id)?.let { aimPoint(it.pos) }; return }
         if (spellAim.isNotEmpty()) {
             val c = eyeCast(id, armed, spellAim)
             if (c == null) { tapNote = Tr.t("ui.map.note.noAttack"); return }
@@ -780,7 +818,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                 fx = play?.fx, fxStart = play?.startedAt, previewId = previewId, previewFocus = previewFocus,
                 caption = captionText, captionModifier = captionRect,
                 eye = eyeNow, onEyeTurn = { eyeCam = it }, onEyeAim = { p -> aimPoint(p) }, eyeAimed = pointAt, eyeRange = if (pointAim != null) pointAim?.range else (armedOption?.weaponRange ?: armedOption?.range),
-                eyeTargets = if (shootAim) eyeTargetIds else null, onEyeTarget = { eyeTarget(it) },
+                eyeTargets = if (shootAim) eyeTargetIds else pointFoes, onEyeTarget = { eyeTarget(it) }, eyeGround = pointAim != null,
                 deploying = (prompt as? Prompt.Deploy)?.redeploy == false, ownLeft = { tc.engine.sim.Deployment.isLeft(s.state, s.humanSide) },
                 range = rangeDraw, path = pathDraw,
                 followFx = followFx, flight = toFollow, onFlightDone = { followedId = maxOf(followedId, view.flights.lastOrNull()?.id ?: 0); firedFromEye = false },
@@ -913,6 +951,8 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                         Column(Modifier.weight(1f, fill = false)) {
                             Text("◎ ${aim.name}" + (at?.let { " → ${it.x},${it.y}" } ?: ""), color = P.bone, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             val line = when {
+                                // APP-166: a blast can also be aimed at a model
+                                at == null && !aim.rend -> Tr.t("ui.map.aim.orEnemy") + (aim.range?.let { " · ≤ $it\"" } ?: "")
                                 at == null -> (aim.range?.let { Tr.t("ui.map.aim.pointIn", "range" to it) } ?: Tr.t("ui.map.aim.point"))
                                 pv == null -> "…"
                                 !pv.legal -> "✕ " + (pv.reason ?: Tr.t("ui.map.aim.notHere"))
