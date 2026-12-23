@@ -89,7 +89,7 @@ object Settings {
     // ----- display
     var keepAwake = true; private set
     var immersive = true; private set
-    var landscape = true; private set
+    var landscape = false; private set
     // ----- defaults for new matches and simulations
     var style: Personality = Personality.BALANCED; private set
     var ducats = 700; private set
@@ -126,7 +126,7 @@ object Settings {
         suffering = runCatching { SufferingMode.valueOf((sp.string("suffering") ?: "ASK") ?: "ASK") }.getOrDefault(SufferingMode.ASK)
         keepAwake = (sp.bool("keepAwake") ?: true)
         immersive = (sp.bool("immersive") ?: true)
-        landscape = (sp.bool("landscape") ?: true)
+        landscape = (sp.bool("landscape") ?: false)
         style = STYLES.firstOrNull { it.name == (sp.string("style") ?: "") } ?: Personality.BALANCED
         ducats = (sp.int("ducats") ?: tc.engine.roster.Rosters.MIN_BUDGET).takeIf { tc.engine.roster.Format.byKey(it) != null } ?: tc.engine.roster.Rosters.MIN_BUDGET
         simGames = (sp.int("simGames") ?: 300)
