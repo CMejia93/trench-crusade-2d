@@ -146,6 +146,8 @@ class ActivationFlags {
     /** Omnia Devoranda: the first Melee Attack at a Down model this Activation has already paid its SIN MARKER. */
     var devoured = false
     var movedOrCharged = false   // Move, Charge and Retreat are mutually exclusive
+    /** SIM-45: the Fortify ACTION worked this Activation, so the AI does not walk out of the cover it just dug. */
+    var dugCover = false
     /** ACTIONS already taken this Activation (Wrathful and Slothful read it). */
     var taken = 0
     /** Crushed Plate (Ruinous Pernach): the weapon and target of the first Melee Attack this Activation, and how many Melee Attacks have been made. */

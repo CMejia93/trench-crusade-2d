@@ -1,6 +1,29 @@
 {
  "tile": 128,
  "inches": 2.9,
+ "decor": {
+  "face": {
+   "ladder": "2 2 30 120",
+   "pipes": "36 2 88 16",
+   "sign": "36 22 40 28",
+   "ammo": "80 22 36 18",
+   "sacks": "80 43 40 13",
+   "spool": "36 58 77 18",
+   "shovel": "36 78 16 50",
+   "lantern": "56 78 14 28"
+  },
+  "top": {
+   "pipes": "2 2 88 12",
+   "ladder": "94 2 30 22",
+   "puddle": "2 18 56 34",
+   "ammo": "62 28 36 22",
+   "spool": "100 28 24 24",
+   "sacks": "2 56 40 24",
+   "sign": "46 56 40 12",
+   "shovel": "90 56 16 24",
+   "lantern": "110 56 14 14"
+  }
+ },
  "layers": [
   "earth",
   "mud",
@@ -22,6 +45,8 @@
   "water",
   "lava",
   "statue",
-  "hedge"
+  "hedge",
+  "decor-face",
+  "decor-top"
  ]
 }

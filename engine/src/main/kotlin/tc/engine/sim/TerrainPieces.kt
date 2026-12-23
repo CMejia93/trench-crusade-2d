@@ -23,14 +23,31 @@ data class Cell(val t: Terrain, val h: Int = 0, val ob: Int = 0, val look: Look 
  */
 /** `sectionRow` / `sectionCol`: the row (east-west trench) or column (north-south trench, SCENARIOS-10) that counts as a Trench section (Trench Raider, Rulebook p.93). */
 class Piece(val name: String, val w: Int, val h: Int, val cells: Map<Pos, Cell>, val about: String = "", val sectionRow: Int? = null, val kind: FeatureKind? = null,
-            val sectionCol: Int? = null) {
+            val sectionCol: Int? = null,
+            /** SCENARIOS-16: the entry of [PieceCatalog] the piece was made from, with its size and turn; null for a piece made any other way. */
+            val ref: PieceRef? = null) {
     val maxHeight: Int get() = cells.values.maxOf { it.h }
-    fun rotated180(): Piece = Piece(name, w, h, cells.mapKeys { (p, _) -> Pos(w - 1 - p.x, h - 1 - p.y, p.up) }, about, sectionRow?.let { h - 1 - it }, kind, sectionCol?.let { w - 1 - it })
+    fun rotated180(): Piece = Piece(name, w, h, cells.mapKeys { (p, _) -> Pos(w - 1 - p.x, h - 1 - p.y, p.up) }, about, sectionRow?.let { h - 1 - it }, kind, sectionCol?.let { w - 1 - it }, ref?.turned(2))
+    /** SCENARIOS-16: the piece turned a quarter, clockwise seen from above: a trench's section row becomes its section column. */
+    fun rotated90(): Piece = Piece(name, h, w, cells.mapKeys { (p, _) -> p.turned(h) }, about, sectionCol, kind, sectionRow?.let { h - 1 - it }, ref?.turned(1))
+    /** The piece turned [quarters] quarters clockwise. */
+    fun turned(quarters: Int): Piece = (1..((quarters % 4) + 4) % 4).fold(this) { p, _ -> p.rotated90() }
+    /** The same piece under another name or catalogue entry. */
+    fun with(name: String = this.name, ref: PieceRef? = this.ref) = Piece(name, w, h, cells, about, sectionRow, kind, sectionCol, ref)
     val featureKind: FeatureKind get() = FeatureKind.of(this)
     
     /** True if turning the piece half way round gives the same piece (needed to place it across the middle of a table). */
     val isPointSymmetric: Boolean get() = cells.all { (p, c) -> cells[Pos(w - 1 - p.x, h - 1 - p.y, p.up)] == c }
 }
+
+/** SCENARIOS-16: which piece of [PieceCatalog] a piece is: its entry, one of the entry's sizes, and how many quarter turns clockwise it was given. */
+@kotlinx.serialization.Serializable
+data class PieceRef(val id: String, val size: String, val turn: Int = 0) {
+    fun turned(quarters: Int) = PieceRef(id, size, (turn + quarters) % 4)
+}
+
+/** This cell of a piece [h] cells deep once the piece is turned a quarter clockwise. */
+internal fun Pos.turned(h: Int) = Pos(h - 1 - y, x, up)
 
 class Canvas(val w: Int, val h: Int) {
     val m = HashMap<Pos, Cell>()

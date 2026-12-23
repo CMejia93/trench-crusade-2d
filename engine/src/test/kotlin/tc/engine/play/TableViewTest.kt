@@ -197,6 +197,35 @@ class TableViewTest {
         }
     }
 
+    /** SCENARIOS-15: every picture of a thing in a trench lies on its corridor's floor or stands at its wall, off neither, as dense as the surfaces and facing out. */
+    @Test
+    fun theThingsInTheTrenchesLieOnTheirFloorOrWall() {
+        val decor = setOf(Surface.DECOR_FACE, Surface.DECOR_TOP)
+        for (l in Maps.all) {
+            val board = Maps.board(l); val m = TableMeshes.build(board); val things = TrenchDecor.of(board)
+            val tris = (0 until m.triangleCount).map { corners(m, it) }.filter { surface(m, it[0]) in decor }
+            assertEquals(things.sumOf { (when (it.kind.form) { TrenchDecor.Form.BOX -> 4; TrenchDecor.Form.DRUM -> 9; else -> 1 }).toInt() } * 2, tris.size, l.id)
+            for (t in tris) {
+                val ps = t.map { at(m, it) }; val mid = (ps[0] + ps[1] + ps[2]) * (1 / 3.0)
+                val i = things.minBy { kotlin.math.hypot(it.x - mid.x, it.y - mid.z) }; val why = "${l.id}: $i at $ps"
+                for (p in ps) {
+                    val out = -(p.x - i.x) * i.wx - (p.z - i.y) * i.wy; val along = abs((p.x - i.x) * i.wy) + abs((p.z - i.y) * i.wx)
+                    assertTrue(out > 0.0 && out < 1.0 && along <= i.cells.size / 2.0, why)
+                    assertTrue(p.y >= i.floor - 1e-6 && p.y <= i.floor + i.kind.height + TrenchDecor.PROUD + 1e-6, why)
+                    assertTrue(board.at(Pos(p.x.toInt(), p.z.toInt())) == Terrain.TRENCH, "$why: off the corridor")
+                }
+                val n = V3(m.normals[t[0] * 3].toDouble(), m.normals[t[0] * 3 + 1].toDouble(), m.normals[t[0] * 3 + 2].toDouble())
+                assertTrue((((ps[1] - ps[0]) cross (ps[2] - ps[0])).unit() dot n) > 0.99, "$why faces away")
+                if (i.kind == TrenchDecor.Kind.SIGN) {      // its arrow points right in the picture: toward the table's middle on the wall
+                    val far = t.maxBy { m.surfaces[it * 3] }; val near = t.minBy { m.surfaces[it * 3] }
+                    assertTrue(((at(m, far) - at(m, near)) dot V3((board.width / 2.0 - i.x) * abs(i.wy), 0.0, (board.height / 2.0 - i.y) * abs(i.wx))) >= 0, "$why points off the table")
+                }
+                for ((a, b) in listOf(0 to 1, 1 to 2)) assertEquals((ps[b] - ps[a]).length,
+                    kotlin.math.hypot((m.surfaces[t[b] * 3] - m.surfaces[t[a] * 3]).toDouble(), (m.surfaces[t[b] * 3 + 1] - m.surfaces[t[a] * 3 + 1]).toDouble()) * Surface.TILE_INCHES, 1e-3, why)
+            }
+        }
+    }
+
     /** The app reads the atlas by layer: its order is this enum's. */
     @Test
     fun theAtlasHasTheSameLayersInTheSameOrder() {
