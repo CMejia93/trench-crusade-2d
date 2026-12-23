@@ -115,6 +115,17 @@ class ActivationEndTest {
         assertEquals(EndReason.STAYS_DOWN, e.reason); assertEquals("Pin, Lion of Jabir", e.detail)
     }
 
+    @Test fun `Sultanate p15 - Pin holds a model on a 40mm base and not one on a 50mm base`() {
+        fun down(id: String) = game(Triple(0, data.model(id), p(10, 3)), Triple(1, data.model("lion-of-jabir"), p(12, 3)), Triple(1, data.model("azeb-skirmisher"), p(25, 5)), startDown = true)
+        assertEquals(40, data.model("hell-knight").baseMm); assertEquals(50, data.model("praetor").baseMm)
+        val knight = down("hell-knight")
+        assertTrue(knight.near(knight.models[1], knight.models[0]), "within 1 inch of the Lion")
+        assertEquals(Status.DOWN, knight.models[0].status, "pinned")
+        val praetor = down("praetor")
+        assertTrue(praetor.near(praetor.models[1], praetor.models[0]), "within 1 inch of the Lion")
+        assertEquals(Status.ACTIVE, praetor.models[0].status, "too big to pin")
+    }
+
     @Test fun `p27 - RELOAD ends the Activation after the attack`() {
         val g = game(Triple(0, data.model("lieutenant+machine-gun"), p(3, 3)), Triple(1, data.model("azeb-skirmisher"), p(14, 3)), Triple(1, data.model("azeb-skirmisher"), p(14, 6)),
             Triple(1, data.model("azeb-skirmisher"), p(29, 0)))

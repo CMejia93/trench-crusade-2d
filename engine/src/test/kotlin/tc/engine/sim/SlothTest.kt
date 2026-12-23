@@ -479,4 +479,15 @@ class SlothTest {
     @Test fun `Shroud of Balak is a Sorcerer item with TOUGH`() {
         assertTrue("TOUGH" in data.model("sorcerer+shroud-of-balak").keywords)
     }
+
+    @Test fun `Slothful - no gun is ready after 2 ACTIONS (Court p39)`() {
+        fun ready(ability: Boolean, taken: Int): Boolean {
+            val g = game(Triple(0, def("yoke-fiend+pistol", if (ability) listOf("slothful") else emptyList()), p(3, 3)), Triple(1, data.model("wretched"), p(10, 3)))
+            g.act.taken = taken     // no shot taken, so the cap is the only thing that can put the Pistol away
+            return g.gunsReady().isNotEmpty()
+        }
+        assertTrue(ready(true, 1), "one ACTION taken")
+        assertFalse(ready(true, 2), "two ACTIONS taken")
+        assertTrue(ready(false, 2), "a Yoke Fiend without the ability is not capped")
+    }
 }
