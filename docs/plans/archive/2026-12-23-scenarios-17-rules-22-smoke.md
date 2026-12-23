@@ -46,6 +46,9 @@ Started 2026-12-23T13:36:00-05:00 · Resolved 2026-12-23T14:14:00-05:00 · Elaps
 ## Execution log (RULES-22)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (cloud) | 2026-12-23T15:03:00-05:00 | 2026-12-23T15:35:00-05:00 | 32m | 7a57647d | done; stale check: no drift; rebased onto APP-216 and BUILD-31 |
+
+Started 2026-12-23T15:03:00-05:00 · Resolved 2026-12-23T15:35:00-05:00 · Elapsed 32m · Active 32m
 
 ## Outcome (2026-12-23, SCENARIOS-17)
 **Intent:** smoke comes only from New Antioch's Smokescreen, so no table blocks sight with it.
@@ -65,3 +68,17 @@ No lean above 60-40, so no finding; 100 games are too few to read anything into 
 - **For SIM-51, SIM-52, SIM-46, SIM-44, SIM-48:** no run of theirs was recorded when this landed. A "before" run made on a table with smoke no longer counts.
 
 **Left out:** nothing. SIM-54 dropped, as planned. **Phone test:** none.
+
+## Outcome (2026-12-23, RULES-22)
+**Intent:** a New Antioch warband that pays 4 Glory for a Smokescreen gets what the book says: a quarter of the battlefield in smoke, and -1 DICE to the shots that cross it.
+
+**Applied:** steps 9-14 (`GameSmoke.kt`, `SmokeHaze.kt`, `SmokescreenTest`, 11 tests).
+- **The effect** is in `attackContext`, Necrotic Gaze's list and also `pointContext`, so a BLAST aimed at a point (and APP-216's Fire button) loses the die as well. A line that only touches the quarter's edge counts as crossing it.
+- **The AI** counts each shooter once, by the share of its targets the smoke would lie before, its own shooters against it; it keeps the Smokescreen when no quarter helps.
+- **Batches too:** `Simulator.newGame` (Warband vs warband, `BatchJob`), which does not go through `Deployment.run`, lets the AI use it after its random set-up, as it does the Altars and the gun batteries. Only lists with a Smokescreen play differently.
+- **3D:** a mesh of its own instead of `SmokeMesh`, which is a wall on whole cells: a sheet 0.4" over each cell's ground (alpha 0.15) and a strip round the quarter's edge (0.3); the Eye view sees over it.
+- **Wire:** `PROTOCOL` is 8. A match saved, or an online app from before this, is refused, as after every rise.
+
+**Tests:** the 261 classes `quicktest.py` picks (2,000 tests), and the slow `AntiochTest`, `SimTest`, `FullGameStressTest`, `DeployRestEveryWarbandTest`, `LoopbackMatchTest`; after the rebase the 22 classes nearest to it, on Kotlin 2.4.21.
+
+**Left out:** nothing. The haze's strength in 3D was set without seeing it on a device. **Phone test:** smoke check, step 3.
