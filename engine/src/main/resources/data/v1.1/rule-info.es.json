@@ -453,8 +453,8 @@
   },
   "non-pavebo": {
    "name": "Non Pavebo",
-   "text": "Regla especial de la alta cátedra de la Soberbia, que reemplaza a Mortal Suffering. Cada vez que un modelo ELITE aliado se activa en terreno abierto y sin tocar una pieza de terreno (de al menos 1/2\" de alto y tan ancha como su base) que le daría COVER, coloca 2 SIN MARKERS junto a él.",
-   "enHash": "a7b48475c2f0aa7e"
+   "text": "Regla especial de la alta cátedra de la Soberbia, que reemplaza a Mortal Suffering. Cada vez que un modelo ELITE aliado se activa en terreno abierto y sin tocar una pieza de terreno (de al menos 1/2\" de alto y tan ancha como su base) que le daría COVER, coloca 2 SIN MARKERS junto a él. Cuando un modelo de la Warband lanza un hechizo, no puede gastar SIN MARKERS que estén junto a otros modelos aliados que tengan algún Goetic Power.",
+   "enHash": "89d45d344988cc00"
   },
   "burning-shame": {
    "name": "Burning Shame",

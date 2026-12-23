@@ -502,7 +502,7 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
                     when (a.spell) {
                         "light-of-samael" -> injuryValue(g, t!!, 0, -minOf(3, tc.engine.rules.Resolver.armourOf(g.data, t.def.key)), false, tc.engine.rules.Resolver.hasTough(g.data, t.def.key)) * p.aggression
                         "exquisite-pain" -> if (t!!.side == m.side) continue else markerWorth(g, t) * a.cost * 1.2
-                        "raining-blood" -> if (g.spellBlood(m.side) - a.cost < sinReserve(g, m)) continue else a.cmd.split(',').map { g.model(it.toInt()) }
+                        "raining-blood" -> if (g.spellBlood(m.side, m) - a.cost < sinReserve(g, m)) continue else a.cmd.split(',').map { g.model(it.toInt()) }
                             .filter { it.blood < 6 && "berserker" !in it.def.abilities && "wrath-of-god" !in it.def.abilities }.sumOf { markerWorth(g, it) } * p.aggression
                         // RULES-8 (Court p.21, p.29): the worth of the markers the AI would take (the same pick it answers with); What is Yours is Mine
                         // is cast only at a Cost it fills.

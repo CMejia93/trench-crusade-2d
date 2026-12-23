@@ -28,11 +28,11 @@ fun GameState.fixedTestParts(m: ModelState): List<Pair<String, Int>> = buildList
 // ---------- Black Heart and Blood Markers on Success Rolls ----------
 /** Sin Markers available to pay for Black Heart if `m` has it and has not cast it this activation, else 0. */
 fun GameState.blackHeartSin(m: ModelState): Int =
-    if ("black-heart" in m.def.abilities && "black-heart" !in m.spellsCast) spellBlood(m.side) else 0
+    if ("black-heart" in m.def.abilities && "black-heart" !in m.spellsCast) spellBlood(m.side, m) else 0
 
 /** Whether the owner of a model with Black Heart casts it before this roll (it costs 1 Sin Marker from any friendly DEMONIC model; casting is never automatic for a human). */
 private fun GameState.wantsBlackHeart(m: ModelState, dice: Int, risky: Boolean, what: String): Boolean {
-    if ("black-heart" !in m.def.abilities || "black-heart" in m.spellsCast || spellBlood(m.side) < 1) return false
+    if ("black-heart" !in m.def.abilities || "black-heart" in m.spellsCast || spellBlood(m.side, m) < 1) return false
     return choosers[m.side]?.castBlackHeart(this, m, dice, risky, what) ?: true
 }
 

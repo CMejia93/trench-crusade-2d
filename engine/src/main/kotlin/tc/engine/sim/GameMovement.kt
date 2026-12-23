@@ -1620,7 +1620,7 @@ private fun GameState.retreat(m: ModelState, to: Pos, rng: Rng) {
     }
     note(Tr.t("log.movement.retreats", "m" to name(m), "v" to m.pos.x, "v2" to m.pos.y, "toX" to to.x, "toY" to to.y))
     val slashing = act.slashed && m.id == active?.id
-    val shadow = slashing || ("shadow-walker" in m.def.abilities && payBlood(2, m.side))
+    val shadow = slashing || ("shadow-walker" in m.def.abilities && payBlood(2, m.side, m, choose = false))
     if (slashing) note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.slashing_attack_drew_blood_this", "m" to name(m)))
     else if (shadow) note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.casts_no_free_strikes", "m" to name(m), "rule" to Names.rule("Shadow-walker")))
     // Leech Grip (Grail Strain, Black Grail p.13): a Retreat ACTION within 1" of the Thrall places 1 Blood Marker on the model retreating

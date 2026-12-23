@@ -157,10 +157,14 @@ fun GameState.beginActivation(m: ModelState, rng: Rng? = null) {
     m.activated = true
     active = m
     totemicSin(m)
-    if ("superior" in m.def.abilities && models.any { it.onTable && it.alive && it.def.id.startsWith("wretched") && within(it, m, 18) && sees(m, it) }) { m.sin++; note(Tr.t("log.turns.gains_a_sin_marker", "m" to name(m), "sin" to m.sin, "rule" to Names.rule("Superior"))) }
-    if (sideHas(m.side, "non-pavebo") && "ELITE" in m.def.keywords && exposed(m)) { m.sin += 2; note(Tr.t("log.turns.stands_exposed_and_gains_sin", "m" to name(m), "sin" to m.sin, "rule" to Names.rule("Non Pavebo"))) }
+    if ("superior" in m.def.abilities && m.sin < 6 && models.any { it.onTable && it.alive && it.def.id.startsWith("wretched") && within(it, m, 18) && sees(m, it) }) { m.sin++; note(Tr.t("log.turns.gains_a_sin_marker", "m" to name(m), "sin" to m.sin, "rule" to Names.rule("Superior"))) }
+    if (sideHas(m.side, "non-pavebo") && "ELITE" in m.def.keywords && m.sin < 6 && exposed(m)) {
+        val gain = minOf(2, 6 - m.sin); m.sin += gain
+        note(if (gain == 2) Tr.t("log.turns.stands_exposed_and_gains_sin", "m" to name(m), "sin" to m.sin, "rule" to Names.rule("Non Pavebo"))
+        else Tr.t("log.turns.gains_sin_marker_s", "m" to name(m), "v" to gain, "sin" to m.sin, "rule" to Names.rule("Non Pavebo")))
+    }
     if (m.blood + m.blessing + m.sin >= 3 && amassWealthBlesses(m)) { addBlessing(m); note(Tr.t("log.turns.activates_near_the_saint_with", "m" to name(m), "blessing" to m.blessing, "rule" to Names.rule("Amass Wealth"))) }
-    if ("beacon-of-corruption" in m.def.abilities || "craven-vassalage-leviathan" in m.def.abilities) { m.sin++; note(Tr.t("log.turns.gains_a_sin_marker", "m" to name(m), "sin" to m.sin, "rule" to Names.rule("Beacon of Corruption"))) }
+    if (m.sin < 6 && ("beacon-of-corruption" in m.def.abilities || "craven-vassalage-leviathan" in m.def.abilities)) { m.sin++; note(Tr.t("log.turns.gains_a_sin_marker", "m" to name(m), "sin" to m.sin, "rule" to Names.rule("Beacon of Corruption"))) }
     lureCaller?.let { c -> if (c.alive && c.side != m.side) { m.lured = c; lureCaller = null; note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.is_lured_toward", "m" to name(m), "c" to name(c))) } }
     act = ActivationFlags()
     act.cherub = m.status == Status.ACTIVE && "FEAR" !in m.def.keywords && cherubNear(m)
@@ -251,8 +255,8 @@ fun GameState.objectiveHolders(side: Int): List<ModelState> =
 fun GameState.sinThreatensObjectiveHolders(courtSide: Int): Boolean {
     val victims = objectiveHolders(1 - courtSide)
     if (victims.isEmpty()) return false
-    val pool = spellBlood(courtSide)
     return models.any { c ->
+        val pool = spellBlood(courtSide, c)
         c.onTable && c.side == courtSide && c.status != Status.OUT && injurySpells.any { (spell, info) ->
             spell in c.def.abilities && pool >= info.first && victims.any { v -> within(c, v, (if (info.second < 0) c.def.move + 12 else info.second)) }
         }
@@ -595,7 +599,7 @@ internal fun GameState.applyAction(a: Action, rng: Rng) {
             act.dashed = true
             var bonus = dashDice(m)
             // Black Serenade (Horn of Luxuria, Lust p.27): a Lust model dashing may spend 1 Sin Marker as if casting a Goetic Spell for +1 DICE.
-            if (first && sideHas(m.side, "vetiti-voluptas") && spellBlood(m.side) >= 1 && models.any { it.side == m.side && it.onTable && it.alive && "horn-of-luxuria" in it.def.gear } &&
+            if (first && sideHas(m.side, "vetiti-voluptas") && spellBlood(m.side, m) >= 1 && models.any { it.side == m.side && it.onTable && it.alive && "horn-of-luxuria" in it.def.gear } &&
                 (choosers[m.side]?.castBlackHeart(this, m, bonus + agile(m), true, BLACK_SERENADE_DASH) ?: true) && payBlood(1, m.side, m, "Black Serenade")) {
                 bonus += 1; note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.black_serenade_spends_a_sin", "m" to name(m)))
             }

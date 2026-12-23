@@ -203,7 +203,7 @@
     },
     {
      "name": "Non Pavebo",
-     "text": "Replaces Mortal Suffering. Whenever a friendly ELITE model Activates in Open terrain and not touching a terrain piece that would give it COVER (at least 1/2\" high and as wide as its base), place 2 SIN MARKERS next to it."
+     "text": "Replaces Mortal Suffering. Whenever a friendly ELITE model Activates in Open terrain and not touching a terrain piece that would give it COVER (at least 1/2\" high and as wide as its base), place 2 SIN MARKERS next to it. When a model in the warband casts a spell, it cannot spend SIN MARKERS next to other friendly models that have any Goetic Powers."
     },
     {
      "name": "Burning Shame",
