@@ -166,7 +166,7 @@ object Resolver {
         if (ctx.offHand) { hit -= 1; add(Phase.HIT, Tr.t("resolver.off_hand_weapon_second_attack"), "", -1, Kind.DICE, Tr.t("resolver.hit_dice_off_hand_weapon")) }
         // SIM-2: Flail/Scourge, Unwieldy (Rulebook Battlekit): its +1 DICE does not apply when it is used as an Off-Hand Weapon
         if (ctx.offHand && weapon.id == "flail-scourge") { hit -= 1; add(Phase.HIT, Tr.t("resolver.unwieldy_no_dice_as_an"), "", -1, Kind.DICE, Tr.t("resolver.hit_dice_unwieldy")) }
-        if (ctx.attackerDown) { hit -= 1; add(Phase.HIT, Tr.t("resolver.attacker_is_down"), "", -1, Kind.DICE, Tr.t("resolver.hit_dice_attacker_down")) }
+        if (ctx.attackerDown) { add(Phase.HIT, Tr.t("resolver.attacker_is_down"), "", -1, Kind.DICE, Tr.t("resolver.hit_dice_attacker_down")) }
         val atkFear = atkSrc.any { it.e.stat == Stat.FEAR }
         val atkNegate = ctx.negateFearAura || atkSrc.any { it.e.stat == Stat.NEGATE_FEAR }
         val defFear = defSrc.any { it.e.stat == Stat.FEAR }

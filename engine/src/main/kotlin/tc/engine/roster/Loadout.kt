@@ -70,7 +70,7 @@ object Loadout {
         // Envy's Usurper's Saw-Wire, p.29) or that its variant entry gives a hand to (`SAINT-ARM`: Sloth's Desidian Matchlock, p.39).
         // Grenades and Special Battlekit (no hands) are not Melee Weapons either.
         fun forSaint(tags: List<String>) = "SAINT-ARM" in tags || tags.any { it.startsWith("REQ:") && "desecrated-saint" in it.removePrefix("REQ:").split('+') }
-        if (ws.size + chains.size > 3 || ws.count { it.hands == 2 } > 1 || ws.count { it.kind == WeaponKind.MELEE } > 3)
+        if (ws.size + chains.size > 3 || ws.count { it.hands == 2 } > 2 || ws.count { it.kind == WeaponKind.MELEE } > 3)
             out += KitProblem(d.name, Tr.t("kit.up_to_three_handed_melee"))
         val profiles = data.weapons.values.flatMap { w -> w.tags.filter { it.startsWith("DUAL:") }.map { it.removePrefix("DUAL:") } }.toSet()
         val carried = d.weapons.mapNotNull { data.weapons[it] }.filter { "INNATE" !in it.tags && "ABILITY-ATTACK" !in it.tags && it.id !in profiles }

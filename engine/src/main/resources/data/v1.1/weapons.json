@@ -816,7 +816,7 @@
    "id": "bolt-action-rifle",
    "name": "Bolt-Action Rifle",
    "kind": "RANGED",
-   "range": 24,
+   "range": 18,
    "cost": 10,
    "tags": [
     "BAYONET LUG",
