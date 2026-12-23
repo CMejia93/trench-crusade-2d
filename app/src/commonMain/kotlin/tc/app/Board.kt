@@ -56,6 +56,7 @@ import tc.engine.play.Fx
 import tc.engine.play.ModelView
 import tc.engine.play.Surface
 import tc.engine.play.TableMeshes
+import tc.engine.play.TrenchDecor
 import tc.engine.sim.Motion
 import tc.engine.sim.Status
 import tc.engine.play.ViewState
@@ -557,6 +558,11 @@ private fun DrawScope.drawBase(
         // SCENARIOS-11: the rim beyond the battlefield is drawn as the bank it is (raised ground), not as an impassable block
         drawTile(if (board.isRim(p)) Terrain.OPEN else board.at(p), board.groundAt(p), x * c, y * c, c, (x + y) % 2 == 0, paint, icons, board.obstacleAt(p), board.lookAt(p), props, board.isDifficult(p), board.runsNorthSouth(p),
             if (TerrainTiles.now == null) null else TableMeshes.fromAbove(board, p))
+    }
+    // SCENARIOS-15: what lies about in the trenches, under everything the game marks
+    TerrainTiles.now?.let { tiles -> for (i in TrenchDecor.of(board)) if (i.cells.any { it.x in xs && it.y in ys }) tiles.decor(this, i, c) }
+    for (y in ys) for (x in xs) {
+        val p = Pos(x, y)
         overlays[p]?.let { o -> if (o in REGIONS) regionFill(o, x * c, y * c, c) else overlayCell(o, x * c, y * c, c) }
     }
     // a reach region (Move, Dash, Retreat, Deploy) is one shape: filled cells and a single outline along its border, no grid inside

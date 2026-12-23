@@ -19,6 +19,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import tc.engine.play.Surface
 import tc.engine.play.TableMeshes
+import tc.engine.play.TrenchDecor
 import tc.engine.sim.Board
 import tc.engine.sim.Look
 import tc.engine.sim.Maps
@@ -47,6 +48,7 @@ class TerrainTilesTest {
             val p = Pos(x, y)
             drawTile(if (board.isRim(p)) Terrain.OPEN else board.at(p), board.groundAt(p), x * c, y * c, c, (x + y) % 2 == 0, pen, true, board.obstacleAt(p), board.lookAt(p), props, board.isDifficult(p), board.runsNorthSouth(p), TableMeshes.fromAbove(board, p))
         }
+        for (i in TrenchDecor.of(board)) TerrainTiles.now!!.decor(this, i, c)
     }
 
     /** At one screen pixel to a texel, a run of cells shows the tile itself: every cell cut at its own place, so neighbours join. */
@@ -79,6 +81,21 @@ class TerrainTilesTest {
             val off = draw(48, 48) { drawTile(t, 0, 0f, 0f, 48f, false, pen, props = false) }
             val on = draw(48, 48) { drawTile(t, 0, 0f, 0f, 48f, false, pen, props = true) }
             assertTrue("$t", (0 until 48 * 48).count { off.getPixel(it % 48, it / 48) != on.getPixel(it % 48, it / 48) } > 48 * 48 / 2)
+        }
+    }
+
+    /** SCENARIOS-15: each thing in a trench is drawn on the corridor side of its wall, and the ground shows through round it. */
+    @Test fun aTrenchThingLiesInsideTheCorridor() {
+        val c = 48f
+        for (kind in TrenchDecor.Kind.entries) for ((wx, wy) in listOf(-1 to 0, 1 to 0, 0 to -1, 0 to 1)) {
+            val item = TrenchDecor.Item(kind, 2.5 + wx * 0.5, 2.5 + wy * 0.5, wx, wy, Pos(2, 2), 0)
+            val bmp = draw(240, 240) { TerrainTiles.now!!.decor(this, item, c) }
+            val on = (0 until 240 * 240).filter { bmp.getPixel(it % 240, it / 240) ushr 24 > 0 }
+            assertTrue("$kind is drawn", on.size > 60)
+            for (i in on) {
+                val out = -((i % 240 + 0.5) / c - item.x) * wx - ((i / 240 + 0.5) / c - item.y) * wy
+                assertTrue("$kind at $wx, $wy reaches $out from the wall", out > 0 && out < 1.0)
+            }
         }
     }
 

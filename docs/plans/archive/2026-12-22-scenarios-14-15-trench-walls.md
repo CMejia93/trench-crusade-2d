@@ -49,6 +49,11 @@ Started 2026-12-22T08:45:00-05:00 · Resolved 2026-12-22T11:32:00-05:00 · Elaps
 ## Execution log (SCENARIOS-15)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-22T14:09:00-05:00 | 2026-12-22T14:15:00-05:00 | 6m | PR 190 | part: 1-4 built; stale check: small drift; wait: the PC (another thread's build, then its session stopped) |
+| 2 | 2026-12-22T16:51:00-05:00 | 2026-12-22T17:20:00-05:00 | 29m | PR 190 | part: looked at on the emulator; wait: the PC (frame time) |
+| 3 | 2026-12-22T19:28:00-05:00 | 2026-12-22T19:44:13-05:00 | 16m | PR 190 | done |
+
+Started 2026-12-22T14:09:00-05:00 · Resolved 2026-12-22T19:44:13-05:00 · Elapsed 5h 35m · Active 51m
 
 ## Outcome (2026-12-22, SCENARIOS-14)
 **Intent.** Christian: the trench walls look thin and uneven and the terrain crowds them. Straight walls thick enough to stand and fight on, with sandbag positions, and clear ground round every trench.
@@ -65,5 +70,21 @@ Started 2026-12-22T08:45:00-05:00 · Resolved 2026-12-22T11:32:00-05:00 · Elaps
 **Measured.** 144 AI games a table, left/right/draw: Gallows Redoubt 69/68/7, Cinder Shelf 65/70/9, Barracks Row 78/64/2, Shattered Abbey 61/77/6, Forward Saps 53/56/35, Crossing Saps 66/53/25: draws as in MOVE-17's figures. Time per AI action 35.5 ms against 34.8 ms on main (24 games).
 
 **Left out.** In a nest a small model sees little of the ground close in front (SIM-50, finding); the cost of `previewPoint` (APP-193, finding).
+
+**Phone test:** smoke step 3.
+
+## Outcome (2026-12-22, SCENARIOS-15)
+**Intent.** Christian: decorations inside the trench corridor, so the trenches look lived in, with no effect on play.
+
+**Applied solution** (PR 190).
+- `TrenchDecor` (engine, `play/`): from a board, the things along its zone trenches and dug trenches, about one for each 5" of corridor, at least 2.5" apart, half-turn symmetric, each kind once before any comes again. None in the gaps, on scatter, under a deck, at an objective or at a ladder that is climbed; the decorative ladder never leans on the table's rim. It works from the terrain alone; fire, an Elemental Obstacle, an Altar or a gun only takes away what stood on its cells.
+- Pictures: `tools/terrain/decor.py`, two layers with clear pixels (`decor-face`, `decor-top`) at the end of the terrain atlas, which is RGBA now. `terrain.mat` cuts the clear pixels out; `terrain.filamat` was compiled with matc 1.75.1. `TrenchDecor.Kind` repeats each picture's place, and a test compares the two.
+- 3D (`TableMeshes.decor`): pictures hung on the wall, leaning on it or flat on the floor, boxes and an eight-sided spool at most 1/2" high. A sign's arrow points toward the middle of the table. 2D (`TerrainTiles.decor`): the same things from above, under every mark.
+
+**Tests.** `TrenchDecorTest` (new: at a wall inside a corridor, symmetry and the same table again, how many, the board unchanged, the atlas), `TableViewTest` (every picture on its floor or wall, facing out, as dense as the surfaces), `TerrainTilesTest` (inside the corridor for each wall). Seen on the PC's emulator: all nine kinds in 3D; a model beside a puddle keeps its feet, ring and highlight in view.
+
+**Measured.** Frame intervals on the PC's emulator, Gallows Redoubt with the whole table in view, about 375 a run, branch and main in turn: medians 16.6, 16.7 ms against 16.7, 16.7 ms, 95th percentiles 17.9, 18.5 ms against 17.9, 18.3 ms. The emulator is capped at 60 fps, so this shows that both hold 60, not how much room is left; no phone was measured.
+
+**Left out.** From the whole-table view they are small and hard to spot; they show when zoomed in. Half the 3D table can vanish on Buried Sap, on main too (APP-202, finding).
 
 **Phone test:** smoke step 3.

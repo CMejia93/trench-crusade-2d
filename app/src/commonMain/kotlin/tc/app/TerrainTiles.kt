@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import tc.engine.play.Surface
+import tc.engine.play.TrenchDecor
 
 /**
  * APP-171: the table's pixel-art surfaces on the 2D map, the same tiles as the 3D table's (`assets/terrain/terrain.png`: square layers one under another, in
@@ -42,6 +43,18 @@ internal class TerrainTiles(strip: ImageBitmap) {
             c.save(); c.scale(1 / k, 1 / k)
             if (turned) { c.rotate(90f); c.drawRect(Rect(y * k, -(x + w) * k, (y + h) * k, -x * k), paint) }
             else c.drawRect(Rect(x * k, y * k, (x + w) * k, (y + h) * k), paint)
+            c.restore()
+        }
+    }
+
+    /** SCENARIOS-15: a thing in a trench seen from above, its picture's upper edge toward the wall. [s] is a cell. */
+    fun decor(scope: DrawScope, i: TrenchDecor.Item, s: Float) {
+        val r = i.kind.top; val image = layers.getOrNull(Surface.DECOR_TOP.ordinal) ?: return
+        val k = s / perInch; val n = px / TrenchDecor.TILE
+        val paint = Paint().also { it.filterQuality = FilterQuality.None; it.isAntiAlias = false }
+        scope.drawIntoCanvas { c ->
+            c.save(); c.translate(i.x.toFloat() * s, i.y.toFloat() * s); c.rotate(i.turn * 90f); c.scale(k, k)
+            c.drawImageRect(image, IntOffset(r.x * n, r.y * n), IntSize(r.w * n, r.h * n), IntOffset(-r.w * n / 2, (TrenchDecor.GAP * perInch).toInt()), IntSize(r.w * n, r.h * n), paint)
             c.restore()
         }
     }
