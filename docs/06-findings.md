@@ -13,7 +13,7 @@
 
 Add findings once, at the end of a task, with the other docs (05-code-conventions.md, "Writing the docs"), and re-read this file first. If a finding is already listed, add to that line instead of making a new one. Remove a finding only when it moves to 03, or when Christian or the planner drops it (say why in the commit message).
 
-Next free: APP-228, BUILDER-28, SIM-54, RULES-22, MOVE-22, SCENARIOS-17, BUILD-34, TEST-20, DOCS-14.
+Next free: APP-229, BUILDER-28, SIM-54, RULES-22, MOVE-22, SCENARIOS-17, BUILD-34, TEST-20, DOCS-14.
 
 ## Findings
 - **APP-226** [CODE] (APP-109, two Chrome windows): a rematch online opens with the camera where the last match left it, so the player can be asked to deploy with the green zone off screen (the fit button brings it back). Likely fix: `OnlineGameScreen` in `OnlineScreen.kt` keys `GameScreen` on the match, or fits the table when a new one starts. Android shares the code.

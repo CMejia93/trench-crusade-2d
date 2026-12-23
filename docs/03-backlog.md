@@ -14,6 +14,7 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 
 ## Ranked plans (re-ranked 2026-12-18 at Christian's one-time request: by how critical, then the largest plan first; Team account re-ranked 2026-12-16; each new plan placed by how critical it is)
 - **APP-172** [THREAD] [Opus] (best after PR 222, SIM-51, SIM-52, APP-192): in a match of two languages each player reads their own. Plan: `docs/plans/2026-12-21-app-172-each-players-language.md`.
+- **APP-228** [THREAD] [Opus] (on the PC's emulator; not beside APP-227 or APP-218, same file): the 3D view does not draw smoke, which blocks Line of Sight on every table, so shots and charges are refused over ground that looks open. Plan: `docs/plans/2026-12-23-app-228-smoke-in-3d.md`.
 - **APP-209** [THREAD] [Opus]: the hit is shown before any question about the injury (Blood Magic and the like). Plan: `docs/plans/2026-12-23-app-209-hit-before-injury-questions.md`.
 - **APP-223** [THREAD] [Opus] (in APP-211's thread, on its branch, PR 222): a saved match loads within 10 s: the record keeps the AI's choices, and a load builds no prompts. Plan: `docs/plans/2026-12-23-app-223-faster-match-load.md`.
 - **APP-211** [THREAD] [Opus] (⛓ waits for APP-223: Christian holds it until loading is faster; built in PR 222, not merged): save and load a match, in place of Rematch. Plan: `docs/plans/2026-12-23-app-210-211-pause-concede-save-load.md`.
