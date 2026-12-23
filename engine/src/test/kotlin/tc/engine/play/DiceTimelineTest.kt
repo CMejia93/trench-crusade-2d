@@ -93,7 +93,8 @@ class DiceTimelineTest {
     private val mine = Warband("me", listOf("yuzbasi", "janissary", "azeb-skirmisher"))
     private val theirs = Warband("ai", listOf("brazen-bull", "azeb-flamer", "lion-of-jabir"))
 
-    private class Seen(val fx: List<Fx>, val rolls: Map<Int, RollEvent>)
+    /** [rolls]: those the screen was told of, by id; [log] and [history]: every roll and every entry of the whole game, in order. */
+    private class Seen(val fx: List<Fx>, val rolls: Map<Int, RollEvent>, val log: List<RollEvent>, val history: List<HistoryEntry>)
 
     /** One game in which the human attacks when it can, at [pace]; every animation is skipped at once so the test runs fast. */
     private fun play(pace: Double, dice: Boolean, seed: Long = 2L): Seen {   // seed 2: both sides attack (re-chosen for the climbs of MOVE-21; seed 6 before)
@@ -128,7 +129,7 @@ class DiceTimelineTest {
         s.start()
         assertTrue(done.await(120, TimeUnit.SECONDS), "stuck at ${s.prompt::class.simpleName}")
         s.stop()
-        return Seen(fx.toList(), rolls.toMap())
+        return Seen(fx.toList(), rolls.toMap(), s.rollHistory(), s.view.history)
     }
 
     @Test fun `attacks carry their dice and last until they have settled`() {
@@ -170,14 +171,22 @@ class DiceTimelineTest {
     }
 
     @Test fun `with the dice animation off nothing changes but the dice timing`() {
-        val on = play(1.0, dice = true); val off = play(1.0, dice = false)
-        assertEquals(on.fx.map { it.text }, off.fx.map { it.text }, "the same game")
-        for (f in off.fx) {
-            assertEquals(0, f.diceMs); assertEquals(0f, f.startAt); assertEquals(emptyList(), f.beats)
-            val m = f.motion
-            if (m is Motion.Strike) { assertNull(m.fx.hitAt); assertNull(m.fx.fallAt) }
+        for (seed in listOf(1L, 2L, 13L)) {   // TEST-17: 1 and 13 have an Injury Roll over a model that does not move
+            val on = play(1.0, dice = true, seed); val off = play(1.0, dice = false, seed)
+            // the game itself first: the same rolls with the same dice, and the same history
+            fun rolled(s: Seen) = s.log.map { r -> "${r.title}: ${r.steps.map { it.dice }}" }
+            assertTrue(on.log.isNotEmpty() && on.history.isNotEmpty(), "seed $seed: a game was played")
+            assertEquals(rolled(on), rolled(off), "seed $seed: the same rolls")
+            assertEquals(on.history, off.history, "seed $seed: the same history")
+            // TEST-17: an animation of dice only (actMs 0) has nothing left to play with the dice off, so it is not sent
+            assertEquals(on.fx.filter { it.actMs > 0 }.map { it.text }, off.fx.map { it.text }, "seed $seed: the same animations")
+            for (f in off.fx) {
+                assertEquals(0, f.diceMs); assertEquals(0f, f.startAt); assertEquals(emptyList(), f.beats)
+                val m = f.motion
+                if (m is Motion.Strike) { assertNull(m.fx.hitAt); assertNull(m.fx.fallAt) }
+            }
+            assertTrue(off.fx.filter { it.motion is Motion.Strike && !it.byAi }.all { it.ms < 2000 }, "seed $seed: own attacks keep their old length")
         }
-        assertTrue(off.fx.filter { it.motion is Motion.Strike && !it.byAi }.all { it.ms < 2000 }, "own attacks keep their old length")
     }
 
     // ---- APP-73 and APP-75: a Success Roll first, then its action
