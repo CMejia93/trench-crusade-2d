@@ -1,0 +1,116 @@
+# BUILD-29: the coverage map tools/quicktest.py picks tests with (which test classes run which lines), rebuilt on main.
+# When: nightly at 03:00 Lima time (08:00 UTC; Lima is UTC-5 all year), skipped when engine/ has not changed since the published map, and by hand:
+#   GitHub > Actions > "Test map" > Run workflow, or `gh workflow run "Test map" --ref main`.
+# Four shards run the quick suite with coverage (`:engine:testMap`), a last job merges their files into map.json and publishes it as the only file of
+# the pre-release "test-map", replaced each time. It must stay a PRE-release: the app's update check and release.yml read the latest full release.
+# Nothing is published, and the run turns red, unless every shard finished and the map has every quick test class.
+name: Test map
+
+on:
+  schedule:
+    - cron: '0 8 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: test-map
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  changed:
+    name: engine/ changed since the published map
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.check.outputs.run }}
+      sha: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ] && gh release download test-map -p map.json -D "$RUNNER_TEMP" 2>/dev/null; then
+            last=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["commit"])' "$RUNNER_TEMP/map.json" || true)
+            if [ -n "$last" ] && git cat-file -e "${last}^{commit}" 2>/dev/null && git diff --quiet "$last" HEAD -- engine/; then
+              echo "engine/ is unchanged since the map of $last"; echo "run=false" >> "$GITHUB_OUTPUT"; exit 0
+            fi
+          fi
+          echo "run=true" >> "$GITHUB_OUTPUT"
+
+  shard:
+    name: Coverage, shard ${{ matrix.shard }}
+    needs: changed
+    if: needs.changed.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.changed.outputs.sha }}
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Tests with coverage
+        run: tools/ci-gradle.sh test-map-${{ matrix.shard }} engine/build/test-results/testMap -- :engine:testMap -x testMapReport --continue -PtestForks=4 -PtestMapShard=${{ matrix.shard }}/4
+      - uses: actions/upload-artifact@v6
+        with:
+          name: test-map-shard-${{ matrix.shard }}
+          path: engine/build/testmap/exec/
+          if-no-files-found: error
+          retention-days: 1
+      - name: Upload full Gradle log
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: logs-test-map-shard-${{ matrix.shard }}
+          path: build/ci-logs/
+          retention-days: 7
+
+  publish:
+    name: Merge and publish
+    needs: [changed, shard]   # skipped when a shard failed: the last map stays
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.changed.outputs.sha }}
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v5
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: test-map-shard-*
+          path: engine/build/testmap/exec
+          merge-multiple: true
+      - name: Merge
+        run: tools/ci-gradle.sh test-map-report -- :engine:testMapReport
+      - name: Every quick test class is in the map
+        run: python3 tools/quicktest.py --check-map engine/build/testmap/map.json
+      - name: Publish
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ needs.changed.outputs.sha }}
+        run: |
+          gh release view test-map >/dev/null 2>&1 || gh release create test-map --prerelease --latest=false --target "$SHA" \
+            --title "Test coverage map" --notes "For tools/quicktest.py, not an app release. Replaced every night by the Test map workflow."
+          gh release upload test-map engine/build/testmap/map.json --clobber
+          gh release edit test-map --prerelease --notes "For tools/quicktest.py, not an app release. Map of ${SHA}."
+          latest=$(gh api "repos/${{ github.repository }}/releases/latest" --jq .tag_name || true)
+          { echo "### Test map"; echo "Built from ${SHA}. The latest full release is still ${latest}."; } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$latest" = "test-map" ]; then echo "::error::test-map became the latest release"; exit 1; fi

@@ -19,6 +19,8 @@ import org.jacoco.core.tools.ExecFileLoader;
  * where each range is a run of lines covered by the same tests. Args: exec dir, main classes dir, main source dir, out file, commit.
  * BUILD-19: also "data": {data file: {entry id: [test indices]}}, from the .data files DumpPerClass writes next to each .exec;
  * the id "*" lists the classes that read the whole file (walked its entries, or loaded a file recorded only as a whole).
+ * BUILD-29: "failed": the classes with a failed test (.failed files), whose coverage is incomplete; quicktest.py always picks them.
+ * The .exec, .data and .failed files may be those of several testMap shards put in one folder (.github/workflows/test-map.yml).
  */
 public final class MapReport {
     public static void main(String[] args) throws IOException {
@@ -67,6 +69,9 @@ public final class MapReport {
         StringBuilder sb = new StringBuilder("{\n \"commit\": \"").append(commit).append("\",\n \"built\": \"")
             .append(java.time.OffsetDateTime.now().withNano(0)).append("\",\n \"tests\": [");
         for (int i = 0; i < tests.size(); i++) sb.append(i == 0 ? "" : ", ").append('"').append(tests.get(i)).append('"');
+        sb.append("],\n \"failed\": [");
+        List<String> failed = tests.stream().distinct().filter(n -> Files.exists(execDir.resolve(n + ".failed"))).toList();
+        for (int i = 0; i < failed.size(); i++) sb.append(i == 0 ? "" : ", ").append(quote(failed.get(i)));
         sb.append("],\n \"files\": {");
         boolean firstFile = true;
         for (var e : lines.entrySet()) {
