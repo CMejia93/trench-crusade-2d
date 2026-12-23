@@ -109,7 +109,8 @@ internal fun DrawScope.text(paint: TextPen, str: String, x: Float, y: Float, siz
  * [Board.runsNorthSouth]) is drawn turned a quarter, so the line faces the deployment zones at the left and right edges.
  */
 private fun DrawScope.drawObstacle(look: Look, x: Float, y: Float, s: Float, sw: Float, upright: Boolean = false) {
-    if (upright && look in LINE_LOOKS) rotate(90f, Offset(x + s * 0.5f, y + s * 0.5f)) { obstacleArt(look, x, y, s, sw) }
+    // SCENARIOS-16: a cart is two cells long, so it is turned with its piece too
+    if (upright && (look in LINE_LOOKS || look == Look.CART)) rotate(90f, Offset(x + s * 0.5f, y + s * 0.5f)) { obstacleArt(look, x, y, s, sw) }
     else obstacleArt(look, x, y, s, sw)
 }
 

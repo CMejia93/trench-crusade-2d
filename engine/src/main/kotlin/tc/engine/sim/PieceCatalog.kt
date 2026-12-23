@@ -1,0 +1,207 @@
+package tc.engine.sim
+
+import tc.engine.sim.TerrainPieces.StatueFigure
+
+/** SCENARIOS-16: the groups of the map builder's palette. */
+enum class PieceGroup { RUINS, WALLS_AND_COVER, RAISED_GROUND, TRENCHES, BRIDGES, HAZARDS, LANDMARKS_AND_WRECKS, SMOKE }
+
+/**
+ * One size of a catalogue entry. `key` is stable: maps are saved with it. `offered`: the palette shows it; the others are only known, so a piece of a built-in or
+ * generated table is recognised ([PieceCatalog.identify]) and keeps its size among the entry's when it is edited.
+ */
+class PieceSize(val key: String, val offered: Boolean, private val make: () -> Piece) {
+    /** The piece as [TerrainPieces] makes it, not turned. */
+    val piece: Piece by lazy(make)
+}
+
+/** One piece of the palette, in every size it comes in. `marker`: the cell of a size's unturned piece where an objective marker goes; null for a piece that holds none. */
+class PieceEntry(val id: String, val group: PieceGroup, val sizes: List<PieceSize>, private val marker: ((Piece) -> Pos)? = null) {
+    /** The key of its name in the catalogs. */
+    val nameKey: String get() = "piece.$id"
+    val holdsObjective: Boolean get() = marker != null
+    val offered: List<PieceSize> get() = sizes.filter { it.offered }
+    /** The size the palette places first. */
+    val first: PieceSize get() = sizes.firstOrNull { it.offered } ?: sizes.first()
+
+    fun sizeOf(key: String): PieceSize? = sizes.firstOrNull { it.key == key }
+
+    private val turnsBySize: Map<String, List<Int>> by lazy { sizes.associate { it.key to turnsOf(it.piece) } }
+    /** The quarter turns that give a different piece: one for a pillar, two for a straight wall, four for a corner. */
+    fun turns(size: String): List<Int> = turnsBySize[size] ?: listOf(0)
+
+    /** The piece in this [size], turned; null when the entry has no such size. */
+    fun piece(size: String = first.key, turn: Int = 0): Piece? = sizeOf(size)?.piece?.let { it.with(ref = PieceRef(id, size)).turned(turn) }
+
+    /** Where an objective marker goes on [piece], one of this entry's (its cell on the piece as it is turned); null when it holds none. */
+    fun markerOn(piece: Piece): Pos? {
+        val r = piece.ref ?: return null
+        val flat = sizeOf(r.size)?.piece ?: return null
+        var at = marker?.invoke(flat) ?: return null
+        var deep = flat.h; var wide = flat.w
+        repeat(r.turn) { at = at.turned(deep); val d = deep; deep = wide; wide = d }
+        return at.takeIf { piece.cells[it] != null }
+    }
+
+    companion object {
+        /** The quarter turns that give a different piece. */
+        fun turnsOf(p: Piece): List<Int> = when { p.rotated90().cells == p.cells -> listOf(0); p.isPointSymmetric -> listOf(0, 1); else -> listOf(0, 1, 2, 3) }
+    }
+}
+
+/**
+ * SCENARIOS-16: the terrain pieces a player can build a table from (Rulebook p.28-32), by group. Ids and size keys are stable, since saved maps name them ([PieceRef]);
+ * a saved map also holds its pieces' cells, so an entry can be redrawn or dropped. The zone trenches and their parapets are not here: [Maps.board] makes them itself.
+ */
+object PieceCatalog {
+    private val TP = TerrainPieces
+
+    private fun size(key: String, offered: Boolean = true, make: () -> Piece) = PieceSize(key, offered, make)
+    private fun one(id: String, group: PieceGroup, marker: ((Piece) -> Pos)? = null, offered: Boolean = true, make: () -> Piece) = PieceEntry(id, group, listOf(size("1", offered, make)), marker)
+    /** An entry whose sizes are lengths: those in [shown] are offered. */
+    private fun lengths(id: String, group: PieceGroup, all: IntRange, shown: Set<Int>, make: (Int) -> Piece) = PieceEntry(id, group, all.map { n -> size("$n", n in shown) { make(n) } })
+    /** An entry whose sizes are a width and a depth: those in [shown] are offered. */
+    private fun areas(id: String, group: PieceGroup, ws: IntRange, hs: IntRange, shown: Set<Pair<Int, Int>>, marker: ((Piece) -> Pos)? = null, make: (Int, Int) -> Piece) =
+        PieceEntry(id, group, ws.flatMap { w -> hs.map { h -> size("${w}x$h", (w to h) in shown) { make(w, h) } } }, marker)
+
+    private val middle: (Piece) -> Pos = { Pos(it.w / 2, it.h / 2) }
+
+    val entries: List<PieceEntry> by lazy { ruins() + walls() + raised() + trenches() + bridges() + hazards() + landmarks() + smoke() }
+
+    private val byId: Map<String, PieceEntry> by lazy { entries.associateBy { it.id } }
+    fun entry(id: String): PieceEntry? = byId[id]
+    /** The entries the palette shows, in its order. */
+    val palette: Map<PieceGroup, List<PieceEntry>> by lazy { entries.filter { it.offered.isNotEmpty() }.groupBy { it.group } }
+
+    private fun ruins(): List<PieceEntry> {
+        val g = PieceGroup.RUINS
+        val halls = setOf(6 to 6, 8 to 6, 10 to 6, 10 to 8)
+        fun hall(id: String, variant: Int) = areas(id, g, 6..10, 6..8, halls, middle) { w, h -> TP.objectiveRuin(w, h, variant) }
+        return listOf(
+            hall("hall-end-doors", 0), hall("hall-side-doors", 1), hall("hall-breached", 2),
+            one("ruined-building", g, { Pos(3, 4) }) { TP.ruinedBuilding() },
+            one("barracks", g, { Pos(2, 2, 1) }) { TP.barracks(deck = true) },
+            one("barracks-solid", g, { Pos(2, 2) }, offered = false) { TP.barracks() },          // its upper floor solid ground: the tables' has room under it (MOVE-17)
+            one("corner-ruin-floor", g) { TP.cornerRuin(variant = 0) }, one("corner-ruin-long", g) { TP.cornerRuin(variant = 1) }, one("corner-ruin-stubs", g) { TP.cornerRuin(variant = 2) },
+            PieceEntry("tower", g, listOf(size("7") { TP.tower() }, size("5") { TP.tower(5) })),
+        )
+    }
+
+    private fun walls(): List<PieceEntry> {
+        val g = PieceGroup.WALLS_AND_COVER
+        /** A line in lengths, whole or with a gap at its second or third cell (keys "5", "5-gap1"). */
+        fun gapped(id: String, all: IntRange, shown: Set<Int>, gaps: IntRange, make: (Int, Set<Int>) -> Piece) =
+            PieceEntry(id, g, all.flatMap { n -> listOf(size("$n", n in shown) { make(n, emptySet()) }) + gaps.filter { it < n - 1 }.map { k -> size("$n-gap$k", false) { make(n, setOf(k)) } } })
+        return listOf(
+            PieceEntry("masonry-wall", g, (4..8).flatMap { n -> listOf(4, 3).map { h -> size("${n}x$h", h == 4 && n % 2 == 0) { TP.masonryWall(n, h) } } }),
+            lengths("buttressed-wall", g, 4..8, setOf(4, 7)) { TP.buttressedWall(it) },
+            lengths("window-wall", g, 5..8, setOf(6, 8)) { TP.windowWall(it) },
+            lengths("firing-step-wall", g, 4..8, setOf(4, 6, 8)) { TP.firingStepWall(it) },
+            lengths("rampart", g, 5..8, setOf(6, 8)) { TP.rampart(it) },
+            gapped("wall-fragment", 3..8, setOf(3, 5, 7), 1..3) { n, gaps -> TP.ruinWallV(n, gaps = gaps) },
+            lengths("broken-wall", g, 3..8, setOf(4, 6, 8)) { TP.brokenWallV(it) },
+            lengths("ledge-wall", g, 4..7, setOf(5, 7)) { TP.ledgeWallV(it) },
+            PieceEntry("l-wall", g, (3..6).flatMap { n -> (2..4).map { a -> size("${n}x$a", (n to a) in setOf(4 to 3, 6 to 4)) { TP.wallL(n, a) } } }),
+            gapped("hedge", 3..8, setOf(4, 6, 8), 1..2) { n, gaps -> TP.lowWallV(n, gaps = gaps) },
+            gapped("fence", 3..8, setOf(4, 6, 8), 1..2) { n, gaps -> TP.fenceV(n, gaps = gaps) },
+            lengths("sandbags", g, 2..8, setOf(3, 4, 6)) { TP.sandbagsV(it) },
+            one("sandbag-curve", g) { TP.sandbagCurve() }, one("sandbag-emplacement", g) { TP.sandbagEmplacement() },
+            PieceEntry("sandbag-ring", g, listOf(5, 7).flatMap { n -> listOf(2, 3).map { k -> size("$n-gaps$k") { TP.sandbagRing(n, k) } } }, middle),
+            lengths("sandbag-bank", g, 3..8, setOf(3, 5, 8)) { TP.sandbagBank(it) },
+            lengths("barricade", g, 2..4, setOf(2, 3, 4)) { TP.barricadeV(it) },
+            lengths("crates", g, 2..3, setOf(2, 3)) { TP.crates(it) },
+            one("crate-stack", g) { TP.crateStack() }, one("barrels", g) { TP.barrels() },
+            lengths("ammo-boxes", g, 2..3, setOf(2, 3)) { TP.ammoBoxes(it) },
+            one("supply-dump", g) { TP.supplyDump() }, one("spent-shells", g) { TP.spentShells() },
+            one("rocks", g) { TP.rocks() }, one("debris", g) { TP.debris() },
+            one("rubble-heap", g) { TP.rubbleHeap(0) }, one("rubble-spill", g) { TP.rubbleHeap(1, "Rubble spill") }, one("rubble-corner", g) { TP.rubbleHeap(2, "Rubble corner") },
+            one("fallen-beams", g) { TP.fallenBeams() },
+            one("pillar", g) { TP.pillar() }, lengths("columns", g, 2..4, setOf(2, 3, 4)) { TP.columnRowV(it) },
+        )
+    }
+
+    private fun raised(): List<PieceEntry> {
+        val g = PieceGroup.RAISED_GROUND
+        return listOf(
+            areas("low-rise", g, 7..10, 7..10, setOf(7 to 7, 9 to 7, 9 to 9)) { w, h -> TP.hill(w, h, 3, "Low rise") },
+            one("tall-hill", g) { TP.hill(11, 11, 5, "Tall hill") },
+            PieceEntry("rock-shelf", g, (5..7).flatMap { w -> (3..4).flatMap { d -> listOf(3, 6).map { top -> size("${w}x${d}x$top", w == 6 && d == 4) { TP.mesa(w, d, top, "Rock shelf") } } } }),
+            PieceEntry("scaffold-tower", g, (3..6).flatMap { n -> (3..6).map { top -> size("${n}x$top", (n to top) in setOf(4 to 3, 4 to 5, 6 to 5)) { TP.scaffoldTower(n, top) } } }),
+            PieceEntry("rock-stack", g, (3..6).flatMap { n -> (3..6).map { top -> size("${n}x$top", (n to top) in setOf(3 to 3, 4 to 5, 6 to 5)) { TP.scaffoldTower(n, top, ladders = false) } } }),
+            areas("gun-deck", g, 5..8, 3..6, setOf(5 to 3, 6 to 4, 8 to 5)) { w, h -> TP.gunDeck(w, h) },
+            PieceEntry("bastion", g, (listOf(Triple(5, 5, 5)) + (6..7).flatMap { w -> (5..7).map { d -> Triple(w, d, 6) } }).map { (w, d, top) ->
+                size("${w}x${d}x$top", (w to d) in setOf(5 to 5, 6 to 6, 7 to 7)) { TP.bastion(w, d, top) } }),
+            lengths("redoubt", g, 6..8, setOf(6, 7, 8)) { TP.redoubt(it) }.let { PieceEntry(it.id, it.group, it.sizes, middle) },
+            one("ridge", g) { TP.ridge() },
+            PieceEntry("ziggurat", g, listOf(size("12x10") { TP.ziggurat12x10() }, size("13x11") { TP.ziggurat() })),
+        )
+    }
+
+    private fun trenches(): List<PieceEntry> {
+        val g = PieceGroup.TRENCHES
+        return listOf(
+            PieceEntry("trench", g, (6..12).flatMap { n -> (2..4).map { w -> size("${n}x$w", n % 2 == 0 && w < 4) { TP.dugTrenchV(n, w) } } }),
+            // an end that joins another length of trench is not stepped up (SCENARIOS-7)
+            PieceEntry("trench-joined", g, listOf(6, 8, 12).map { n -> size("$n") { TP.dugTrenchV(n, stepSouth = false) } }),
+            PieceEntry("trench-middle", g, listOf(6, 8, 12).map { n -> size("$n") { TP.dugTrenchV(n, stepNorth = false, stepSouth = false) } }),
+            PieceEntry("trench-bend", g, listOf(size("7x6") { TP.dugBend() }, size("9x8") { TP.dugBend(9, 7) })),
+            one("trench-junction", g, { Pos(5, 6) }) { TP.junction() },
+            // the first form of a trench, bare cells at table level: known on old maps, no v1.1 trench (Rulebook p.31), so not offered
+            one("trench-flat", g, offered = false) { TP.trenchSection() }, one("trench-flat-bend", g, offered = false) { TP.trenchBend() },
+        )
+    }
+
+    private fun bridges(): List<PieceEntry> {
+        val g = PieceGroup.BRIDGES
+        return listOf(
+            PieceEntry("bridge", g, (3..6).flatMap { top -> (1..2).flatMap { w -> (1..8).map { n -> size("${n}x${w}x$top", top != 4 && top != 6 && n in setOf(2, 3, 4, 5)) { TP.bridge(n, w, top) } } } }),
+            PieceEntry("duckboards", g, (2..4).flatMap { n -> (1..2).map { w -> size("${n}x$w", w == 2) { TP.bridge(n, w, 0, name = "Duckboards") } } }),
+            PieceEntry("catwalk", g, (3..4).flatMap { top -> (1..2).flatMap { w -> (3..12).map { n -> size("${n}x${w}x$top", n in setOf(4, 6, 8)) { TP.catwalk(n, w, top) } } } }),
+            PieceEntry("gantry", g, listOf(4, 6, 8, 10).map { n -> size("$n") { TP.gantry(n) } }),
+        )
+    }
+
+    private fun hazards(): List<PieceEntry> {
+        val g = PieceGroup.HAZARDS
+        return listOf(
+            areas("craters", g, 3..8, 2..5, setOf(4 to 3, 6 to 4, 8 to 5)) { w, h -> TP.craterField(w, h) },
+            areas("wire", g, 2..9, 2..5, setOf(4 to 2, 7 to 2, 2 to 5)) { w, h -> TP.wireField(w, h) },
+            areas("swamp", g, 5..7, 4..5, setOf(5 to 4, 6 to 4, 7 to 5)) { w, h -> TP.swamp(w, h) },
+            areas("lava", g, 4..6, 4..4, setOf(4 to 4, 6 to 4)) { w, h -> TP.lavaPool(w, h) },
+            one("stream", g) { TP.stream(14, 3, 9) },
+        )
+    }
+
+    private fun landmarks(): List<PieceEntry> {
+        val g = PieceGroup.LANDMARKS_AND_WRECKS
+        fun statue(id: String, f: StatueFigure, shown: Set<String>) = PieceEntry(id, g, listOf(false, true).flatMap { rubble -> (2..3).flatMap { w -> (2..3).map { h ->
+            "${w}x$h${if (rubble) "-rubble" else ""}".let { k -> size(k, k in shown) { TP.statue(f, w, h, rubble) } } } } })
+        return listOf(
+            statue("statue-saint", StatueFigure.SAINT, setOf("2x2", "2x2-rubble")), statue("statue-angel", StatueFigure.ANGEL, setOf("2x2", "2x2-rubble")),
+            statue("statue-horseman", StatueFigure.HORSEMAN, setOf("2x3", "2x3-rubble")),
+            one("shrine", g) { TP.landmark() },
+            one("wrecked-tank", g) { TP.wreckedTank() }, one("wrecked-transport", g) { TP.wreckedTransport() }, one("wrecked-gun", g) { TP.wreckedGun() },
+            one("wrecked-cart", g) { TP.wreckedCart() }, one("wreck", g) { TP.wreck() },
+        )
+    }
+
+    private fun smoke() = listOf(areas("smoke", PieceGroup.SMOKE, 3..5, 2..3, setOf(3 to 2, 4 to 3, 5 to 3)) { w, h -> TP.smokeCloud(w, h) })
+
+    private class Known(val ref: PieceRef, val name: String, val kind: FeatureKind)
+    private val shapes: Map<Map<Pos, Cell>, List<Known>> by lazy {
+        val out = LinkedHashMap<Map<Pos, Cell>, ArrayList<Known>>()
+        for (e in entries) for (s in e.sizes) for (t in e.turns(s.key)) e.piece(s.key, t)!!.let { p -> out.getOrPut(p.cells) { ArrayList() } += Known(p.ref!!, p.name, p.featureKind) }
+        out
+    }
+
+    /**
+     * The entry, size and turn that give [piece], cell for cell and of the same kind; null when none does. A piece's name decides between two that are alike
+     * but for what stands on them (a saint's plinth and an angel's); any other name is the table's own ("Chapter house").
+     */
+    fun identify(piece: Piece): PieceRef? {
+        val alike = shapes[piece.cells]?.filter { it.kind == piece.featureKind } ?: return null
+        return (alike.firstOrNull { it.name == piece.name } ?: alike.firstOrNull())?.ref
+    }
+
+    /** [piece] with its catalogue entry known, if it has one. */
+    fun known(piece: Piece): Piece = if (piece.ref != null) piece else identify(piece)?.let { piece.with(ref = it) } ?: piece
+}

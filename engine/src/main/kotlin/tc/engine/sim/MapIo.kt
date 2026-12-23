@@ -30,16 +30,59 @@ import tc.engine.platform.HashMap
     val features: List<FeatureDto>,
 )
 
+/** SCENARIOS-16 (schema 4): a terrain piece written in full, so a saved map opens after the piece is redrawn or removed. `row` / `col`: its Trench section ([Piece.sectionRow]). */
+@Serializable data class PieceDto(val name: String, val kind: String, val w: Int, val h: Int, val row: Int? = null, val col: Int? = null, val ref: PieceRef? = null, val cells: List<CellDto>)
+/** SCENARIOS-16 (schema 4): a [Placement]: a half-turn pair unless `central` or `single`; `on` is the piece it stands on. */
+@Serializable data class PlacementDto(val id: String? = null, val x: Int, val y: Int, val central: Boolean = false, val single: Boolean = false, val on: String? = null, val marker: PosDto? = null, val piece: PieceDto)
+/** SCENARIOS-16: a table's file since schema 4: its placements as the layout has them. The texts are stored as they are (a key of the catalogs, or the player's own words). */
+@Serializable data class MapFileDto(
+    val schemaVersion: Int, val id: String, val name: String, val width: Int, val height: Int, val zoneDepth: Int = Maps.ZONE, val mirror: Boolean = true,
+    val fixedTournamentLayout: Boolean = true, val profileId: String? = null, val seed: Long? = null,
+    val levels: List<Int> = emptyList(), val blurb: String = "", val scene: String = "", val logic: String = "", val madeFor: List<String> = emptyList(),
+    val objectives: List<PosDto> = emptyList(), val placements: List<PlacementDto>,
+)
+
 /**
- * Tables as JSON. Schema 3 (MOVE-17) adds decks: cells with `up` = 1; schema 2 files, which have none, read the same. Schema 2 stores every terrain feature with its id, kind, explicit cell boundary, objective marker, fixed flag and setup order;
+ * Tables as JSON. Schema 4 (SCENARIOS-16) stores the layout's placements ([MapFileDto]), so the half-turn pairs and the Trench sections survive; it is what
+ * [toJson] writes. Schemas 1 to 3 still read, every piece of theirs a single one.
+ *
+ * Schema 3 (MOVE-17) adds decks: cells with `up` = 1; schema 2 files, which have none, read the same. Schema 2 stores every terrain feature with its id, kind, explicit cell boundary, objective marker, fixed flag and setup order;
  * the gameplay of a cell (terrain, ground height, obstacle height) is stored apart from how it looks (`look` is the only drawing hint). Files without
  * a `schemaVersion` are the first format (a list of non-flat cells plus the pieces' placements): they are migrated by grouping the cells into features.
  */
 object MapIo {
-    const val SCHEMA = 3
+    const val SCHEMA = 4
+    /** The last schema that stored a table by its features ([MapDto]). */
+    const val FEATURES = 3
     private const val NO_DECKS = 2
-    private val json = Json { prettyPrint = true; encodeDefaults = true; ignoreUnknownKeys = true }
+    /** The largest table a file may hold, in inches a side: a guard for files from elsewhere (the book's largest is 48"). */
+    private const val MAX_SIDE = 100
+    private val json = Json { ignoreUnknownKeys = true }
 
+    private fun toDto(p: Piece) = PieceDto(p.name, p.featureKind.name, p.w, p.h, p.sectionRow, p.sectionCol, p.ref,
+        p.cells.entries.sortedWith(compareBy({ it.key.y }, { it.key.x }, { it.key.up })).map { (q, c) -> CellDto(q.x, q.y, c.t.name, c.h, c.ob, c.look.name, c.smoke, c.ladder, q.up, c.post) })
+
+    fun toFile(l: MapLayout) = MapFileDto(SCHEMA, l.id, l.name, l.w, l.h, l.zone, l.mirror, l.fixedTournamentLayout, l.profileId, l.seed, l.levels, l.blurbRaw, l.sceneRaw, l.logicRaw, l.madeFor.sorted(),
+        l.objectives.map { PosDto(it.x, it.y, it.up) }, l.placements.map { p -> PlacementDto(p.id, p.x, p.y, p.central, p.single, p.onTopOf, p.objective?.let { PosDto(it.x, it.y, it.up) }, toDto(p.piece)) })
+
+    private fun side(n: Int) = require(n in 1..MAX_SIDE) { "a side of $n\" is not supported (at most $MAX_SIDE\")" }
+
+    private fun cell(c: CellDto) = Cell(Terrain.valueOf(c.t), c.h, c.ob, Look.valueOf(c.look), c.smoke, c.ladder, c.post)
+
+    private fun piece(d: PieceDto): Piece {
+        side(d.w); side(d.h)
+        require(d.cells.isNotEmpty() && d.cells.all { it.x in 0 until d.w && it.y in 0 until d.h && it.up in 0..1 }) { "${d.name} has no cells, or some outside its ${d.w} x ${d.h}" }
+        return Piece(d.name, d.w, d.h, d.cells.associate { Pos(it.x, it.y, it.up) to cell(it) }, "", d.row, FeatureKind.valueOf(d.kind), d.col, d.ref)
+    }
+
+    fun fromFile(d: MapFileDto): MapLayout {
+        side(d.width); side(d.height)
+        require(d.zoneDepth in 0..d.width / 2) { "zones ${d.zoneDepth}\" deep do not fit" }
+        return MapLayout(d.id, d.name, d.width, d.height, d.placements.map { p -> Placement(piece(p.piece), p.x, p.y, p.central, p.id, p.marker?.let { Pos(it.x, it.y, it.up) }, p.single, p.on) },
+            d.blurb, d.levels, d.scene, d.logic, d.madeFor.toSet(), d.fixedTournamentLayout, d.profileId, d.seed, d.objectives.map { Pos(it.x, it.y, it.up) }, d.zoneDepth, d.mirror)
+    }
+
+    /** A table by its features, as schema 3 stored it: cell for cell, the pairs and the Trench sections lost. */
     fun toDto(l: MapLayout): MapDto {
         val b = Maps.board(l).layoutView()   // SCENARIOS-11, SCENARIOS-12: a map file holds the layout; the rim and the parapets are added when the board is built
         val feats = b.features.map { f ->
@@ -55,17 +98,18 @@ object MapIo {
                 f.objectiveMarker?.let { PosDto(it.x, it.y, it.up) }, f.fixed, f.placedOnId, f.pairId, f.setupOrder, f.placedBy,
             )
         }
-        return MapDto(SCHEMA, l.id, l.name, l.w, l.h, l.zone, l.fixedTournamentLayout, l.profileId, l.seed, l.levels, l.blurb, l.scene, l.logic, l.madeFor.sorted(), l.objectives.map { PosDto(it.x, it.y) }, feats)
+        return MapDto(FEATURES, l.id, l.name, l.w, l.h, l.zone, l.fixedTournamentLayout, l.profileId, l.seed, l.levels, l.blurb, l.scene, l.logic, l.madeFor.sorted(), l.objectives.map { PosDto(it.x, it.y) }, feats)
     }
 
-    fun toJson(l: MapLayout): String = json.encodeToString(MapDto.serializer(), toDto(l))
+    fun toJson(l: MapLayout): String = json.encodeToString(MapFileDto.serializer(), toFile(l))
 
     fun fromJson(text: String): MapLayout {
         val root = json.parseToJsonElement(text).jsonObject
         val v = root["schemaVersion"]?.jsonPrimitive?.intOrNull
         return when {
             v == null -> migrateV1(root)
-            v == SCHEMA || v == NO_DECKS -> fromDto(json.decodeFromString(MapDto.serializer(), text))
+            v == SCHEMA -> fromFile(json.decodeFromString(MapFileDto.serializer(), text))
+            v == FEATURES || v == NO_DECKS -> fromDto(json.decodeFromString(MapDto.serializer(), text))
             else -> throw IllegalArgumentException("map schema $v is not supported (this build reads 1 to $SCHEMA)")
         }
     }
@@ -76,7 +120,7 @@ object MapIo {
             val xs = f.cells.map { it.x }; val ys = f.cells.map { it.y }
             val x0 = xs.min(); val y0 = ys.min()
             val cells = f.cells.associate { c ->
-                Pos(c.x - x0, c.y - y0, c.up) to Cell(Terrain.valueOf(c.t), c.h, c.ob, Look.valueOf(c.look), c.smoke, c.ladder, c.post)
+                Pos(c.x - x0, c.y - y0, c.up) to cell(c)
             }
             val kind = FeatureKind.valueOf(f.kind)
             val piece = Piece(f.name, xs.max() - x0 + 1, ys.max() - y0 + 1, cells, kind = kind)

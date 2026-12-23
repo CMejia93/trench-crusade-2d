@@ -632,16 +632,21 @@ object TableMeshes {
         val top = d.h.toDouble(); val low = top - Deck.THICKNESS
         val x0 = p.x.toDouble(); val x1 = x0 + 1; val z0 = p.y.toDouble(); val z1 = z0 + 1
         fun joins(dx: Int, dy: Int) = board.decks[p.step(dx, dy)]?.h == d.h
-        val ns = (joins(0, -1) || joins(0, 1)) && !(joins(-1, 0) || joins(1, 0))
+        // SCENARIOS-16: a walkway at most 2" wide that is longer north to south runs that way at its full width too (a catwalk or bridge turned a quarter)
+        val walk = board.featureAt(p)?.cells?.filter { it.up == p.up }.orEmpty()
+        val turned = walk.isNotEmpty() && (walk.maxOf { it.x } - walk.minOf { it.x }).let { wide -> wide <= 1 && walk.maxOf { it.y } - walk.minOf { it.y } > wide }
+        val ns = turned || (joins(0, -1) || joins(0, 1)) && !(joins(-1, 0) || joins(1, 0))
         b.tint = grime(p)
         b.skin(Surface.PLANKS, Surface.PLANKS, PLANKS, turnTop = !ns)
         b.quad(V3(x0, top, z0), V3(x1, top, z0), V3(x1, top, z1), V3(x0, top, z1), TableCamera.UP, linear(PLANKS, if (d.t == Terrain.DIFFICULT) 0.7 else 1.0))
         b.quad(V3(x0, low, z0), V3(x1, low, z0), V3(x1, low, z1), V3(x0, low, z1), V3(0.0, -1.0, 0.0), linear(PLANKS, 0.45))
         val ground = drawnTop(board, p.flat); val half = 0.08
         var ladder = p in board.ladders; var posts = d.post && ground < low - 1e-9
-        for ((s, n, e) in listOf(
+        val sides = listOf(
             Triple(p.step(-1, 0), V3(-1.0, 0.0, 0.0), V3(x0, 0.0, z0) to V3(x0, 0.0, z1)), Triple(p.step(1, 0), V3(1.0, 0.0, 0.0), V3(x1, 0.0, z0) to V3(x1, 0.0, z1)),
-            Triple(p.step(0, -1), V3(0.0, 0.0, -1.0), V3(x0, 0.0, z0) to V3(x1, 0.0, z0)), Triple(p.step(0, 1), V3(0.0, 0.0, 1.0), V3(x0, 0.0, z1) to V3(x1, 0.0, z1)))) {
+            Triple(p.step(0, -1), V3(0.0, 0.0, -1.0), V3(x0, 0.0, z0) to V3(x1, 0.0, z0)), Triple(p.step(0, 1), V3(0.0, 0.0, 1.0), V3(x0, 0.0, z1) to V3(x1, 0.0, z1)))
+        // the ladder goes up the end of the walkway, not its long side
+        for ((s, n, e) in if (turned) sides.takeLast(2) + sides.take(2) else sides) {
             if (board.decks[s]?.h == d.h) continue
             val (a, c) = e
             b.skin(Surface.PLANKS, Surface.PLANKS, PLANKS)
