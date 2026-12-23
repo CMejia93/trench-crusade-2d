@@ -191,7 +191,8 @@ class HostSeat(
             ClientFrame.Restart -> if (solo) onRestart?.invoke()
             is ClientFrame.Pace -> if (solo && onUndo != null) { session.pace = f.pace.coerceIn(0.0, 4.0); session.endPauseMs = f.endPauseMs.coerceIn(0, 10_000); session.diceAnimation = f.diceAnimation }
             is ClientFrame.Ack -> acked = maxOf(acked, minOf(f.seq, synchronized(lock) { seq }))
-            ClientFrame.Leave -> { session.concede(seat); if (end()) onLeft?.invoke() }
+            ClientFrame.Concede -> session.concede(seat)   // the line stays: the end comes over it
+            ClientFrame.Leave -> { session.concede(seat, left = true); if (end()) onLeft?.invoke() }
             ClientFrame.Ping, is ClientFrame.Join, is ClientFrame.Hi, is ClientFrame.Resume -> {}
         }
     }

@@ -194,4 +194,25 @@ class PrideTest {
         assertEquals(3, g.spellBlood(0, sorcerer))
         assertEquals(3 + 2, g.spellBlood(0, knight), "the Knight pays with its own and the Fiend's, not the Sorcerer's")
     }
+
+    @Test fun `in Pride a power a model always has locks its markers too`() {
+        // Court p.17: "any Goetic Powers"; a Hell Knight's Blood Magic (p.12), a Sorcerer's Burning Inferno (p.11) and the Hunter's three (p.13) are Goetic Powers
+        for (holder in listOf("hell-knight", "sorcerer", "hunter-left-hand-path")) {
+            val g = game(Triple(0, with("sorcerer", "non-pavebo"), p(2, 2)), Triple(0, with(holder, "non-pavebo"), p(5, 2)), Triple(1, data.model("lieutenant"), p(20, 2)))
+            val (caster, friend) = g.models
+            caster.sin = 0; friend.sin = 3
+            assertEquals(0, g.spellUnits(friend, 0, caster), "$holder keeps its markers from another caster")
+            assertEquals(3, g.spellUnits(friend, 0, friend), "$holder pays for itself with all of them")
+        }
+    }
+
+    @Test fun `in Pride a model with no Goetic Power pays for any caster`() {
+        // Court p.17 locks only the markers next to models with a Goetic Power
+        for (payer in listOf("yoke-fiend", "praetor")) {
+            val g = game(Triple(0, with("sorcerer", "non-pavebo"), p(2, 2)), Triple(0, pavebear(payer), p(5, 2)), Triple(1, data.model("lieutenant"), p(20, 2)))
+            val (caster, friend) = g.models
+            caster.sin = 0; friend.sin = 3
+            assertEquals(3, g.spellUnits(friend, 0, caster), payer)
+        }
+    }
 }

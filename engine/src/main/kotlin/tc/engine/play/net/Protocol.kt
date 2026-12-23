@@ -51,8 +51,9 @@ import tc.engine.sim.Warband
  * Raise it when a message, or any class one holds (prompts, views, actions), changes shape: both sides must have the same.
  * 4 (MOVE-17 P7): tables have decks; an app from before them would read such a table without its bridges.
  * 5 (APP-183): a move may come in parts ([tc.engine.sim.Motion.Travel.part]).
+ * 6 (APP-210): [ClientFrame.Concede], and a [tc.engine.play.Concession] tells a player who conceded from one who left.
  */
-const val PROTOCOL = 5
+const val PROTOCOL = 6
 
 /** APP-107: a side that has sent nothing for this long sends a Ping, so the other knows the line is alive. */
 const val PING_MS = 15_000L
@@ -128,7 +129,9 @@ const val CLAIM_MS = 120_000L
     @Serializable data class Pace(val pace: Double, val endPauseMs: Int, val diceAnimation: Boolean) : ClientFrame
     /** Every message up to [seq] has arrived. */
     @Serializable data class Ack(val seq: Int) : ClientFrame
-    /** The player gives the match up. */
+    /** APP-210: the player gives the match up and stays for its end. */
+    @Serializable data object Concede : ClientFrame
+    /** The player leaves the match, and so gives it up. */
     @Serializable data object Leave : ClientFrame
 }
 

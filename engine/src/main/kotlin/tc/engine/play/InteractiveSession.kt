@@ -14,6 +14,7 @@ import tc.engine.dice.Rng
 import tc.engine.dice.SeededRng
 import tc.engine.rules.ResolvedAttack
 import tc.engine.sim.Action
+import tc.engine.sim.castBlocked
 import tc.engine.sim.MarkerTake
 import tc.engine.sim.legalTakes
 import tc.engine.sim.takeable
@@ -412,6 +413,8 @@ import kotlin.concurrent.Volatile
     val range: Int? = null,
     /** APP-189: the inches the spell or ability itself reaches from the caster ([castReach]); null when it has no range of its own. */
     val reach: Int? = null,
+    /** APP-215: why the spell cannot be cast now; null for a cast that can be taken. Such a view is in [Prompt.PickAction.blockedCasts] only. */
+    val blocked: String? = null,
 )
 
 /** One animation the UI should play. `ms` is how long the game thread waits for it; `text` is a caption for the opponent's actions. */
@@ -483,8 +486,8 @@ data object NoWrap
  */
 data class Step(val answer: Any, val undoPoint: Boolean, val options: Map<Int, OptionsDto> = emptyMap())
 
-/** APP-107: [side] gave the match up, or ([gone]) was away so long that the other player claimed it. */
-@Serializable data class Concession(val side: Int, val gone: Boolean = false)
+/** APP-107: [side] gave the match up: it conceded, or walked out of a match over the network ([left], APP-210), or was away so long that the other player claimed it ([gone]). */
+@Serializable data class Concession(val side: Int, val gone: Boolean = false, val left: Boolean = false)
 
 /** [Prompt.PuppetMove.what] of a Move Command (Dirge of the Lost Hegemon): a Move ACTION, not a straight line. */
 const val HEGEMONS_WILL = "Hegemon's Will"
@@ -567,6 +570,8 @@ class SeatOptions {
         val reach: ReachView = ReachView(),
         /** APP-189: the ranged weapons the model could Shoot with now, with a target or without one. */
         val ranges: List<WeaponRange> = emptyList(),
+        /** APP-215: the Goetic Spells of the active model that cannot be cast now, each with its reason ([CastView.blocked]). */
+        val blockedCasts: List<CastView> = emptyList(),
     ) : Prompt
     /**
      * SIM-15, Puppet Master: [by] of yours may move [target] up to [rolled]" in a straight line to one of [options]; [suggested] is the automatic pick
@@ -938,16 +943,17 @@ class InteractiveSession(
     /** The match did end by [conceded]: the last Turn had not ended it first. */
     @Volatile private var endedByConceding = false
     /**
-     * APP-107: [side] loses the match, at its own word or ([gone]) because it has been away too long. The game ends at once when it waits for an answer;
+     * APP-107: [side] loses the match, at its own word, because it [left] or because it has been away too long ([gone]). The game ends at once when it waits for an answer;
      * otherwise at the next choice, with nothing more shown before it.
      */
-    fun concede(side: Int, gone: Boolean = false) {
+    fun concede(side: Int, gone: Boolean = false, left: Boolean = false) {
         require(side in 0..1)
-        synchronized(answers) { if (conceded != null || prompt is Prompt.GameOver || prompt is Prompt.Failed || stopped) return; conceded = Concession(side, gone) }
+        synchronized(answers) { if (conceded != null || prompt is Prompt.GameOver || prompt is Prompt.Failed || stopped) return; conceded = Concession(side, gone, left) }
         answers.offer(Given(side, Unit, null))
         paused = false
         for (x in listOf(fxWait, pauseWait, diceWait)) x?.cut()
     }
+    override fun concede() = concede(humanSide)
     /** Nothing is shown: a replay, or a match already given up. */
     private val unseen: Boolean get() = replaying || conceded != null
 
@@ -1005,7 +1011,7 @@ class InteractiveSession(
                 publish(Prompt.GameOver(summary()))
             } catch (_: GivenUp) {
                 endedByConceding = true
-                conceded!!.let { state.giveUp(it.side, why()) }
+                conceded!!.let { state.giveUp(it.side, why(null)) }
                 publish(Prompt.GameOver(summary()))
             } catch (_: Stop) {
             } catch (_: InterruptedException) {
@@ -1295,14 +1301,24 @@ class InteractiveSession(
     }
 
     fun glyph(m: ModelState, side: Int = humanSide) = Render.glyph(m, side)
-    /** Why the game ended, in the language being read. */
-    private fun why(): String = conceded?.takeIf { endedByConceding }?.let { Tr.t(if (it.gone) "net.was_away" else "net.gave_up") } ?: state.endReason
+    /** Why the game ended, in the language being read, told to [side] (null: to both). */
+    private fun why(side: Int?): String {
+        val c = conceded?.takeIf { endedByConceding } ?: return state.endReason
+        return when {
+            c.gone -> Tr.t("net.was_away")
+            c.left -> Tr.t("net.gave_up")
+            c.side == side -> Tr.t("prompt.you_conceded")
+            else -> Tr.t("prompt.warband_conceded", "warband" to warbands[c.side].name)
+        }
+    }
+    /** [why] after the line that names the winner: a concession is a sentence of its own, any other reason stands in brackets. */
+    private fun because(side: Int?): String = why(side).let { w -> if (endedByConceding && conceded?.let { !it.gone && !it.left } == true) w else "($w)" }
     /** How the game ended, told to [side]. */
     fun summary(side: Int = humanSide): String = reading(side) {
         val me = side; val them = 1 - side; val person = them in seats   // APP-105: the opponent is a person, not the AI
         val head = when (state.winner) { me -> Tr.t("prompt.you_win"); them -> Tr.t(if (person) "prompt.your_opponent_wins" else "prompt.the_ai_wins"); else -> Tr.t("prompt.draw") }
         val vp = "\n" + Tr.t(if (person) "prompt.victory_points_you_opponent" else "prompt.victory_points_you_ai", "v" to state.vp[me], "v2" to state.vp[them])
-        "$head (${why()})$vp" + deedLines(listOf(me to Tr.t("prompt.your"), them to Tr.t(if (person) "prompt.your_opponent_s" else "prompt.ai_name")))
+        "$head ${because(me)}$vp" + deedLines(listOf(me to Tr.t("prompt.your"), them to Tr.t(if (person) "prompt.your_opponent_s" else "prompt.ai_name")))
     }
     /** A line for each side of [who] (with the name it goes by) that completed deeds. */
     private fun deedLines(who: List<Pair<Int, String>>): String = who.filter { state.deeds[it.first].isNotEmpty() }
@@ -1312,7 +1328,7 @@ class InteractiveSession(
         val a = humanSide; val b = 1 - humanSide
         val head = state.winner?.takeIf { it in 0..1 }?.let { Tr.t("prompt.warband_wins", "warband" to warbands[it].name) } ?: Tr.t("prompt.draw")
         val vp = Tr.t("prompt.victory_points_named", "a" to warbands[a].name, "v" to state.vp[a], "b" to warbands[b].name, "v2" to state.vp[b])
-        return "$head (${why()})\n$vp" + deedLines(listOf(a, b).map { it to warbands[it].name })
+        return "$head ${because(null)}\n$vp" + deedLines(listOf(a, b).map { it to warbands[it].name })
     }
 
     // ---------- animation ----------
@@ -2149,10 +2165,13 @@ class InteractiveSession(
             val (switches, acts) = legal.filterIsInstance<Action.Cast>().partition { it.spell == tc.engine.sim.FAITHFUL_SWITCH }
             val casts = acts.map { castView(g, m, it) } +
                 g.notSimulatedRolls(m).map { (name, text) -> CastView(Action.Cast("not-simulated:$name", -1, 0), name, 0, notSimulated = text) }
+            val blockedCasts = g.castBlocked(m, acts).map { b ->
+                CastView(Action.Cast(b.spell, -1, b.cost), Names.shown((g.data.rules[b.spell]?.name ?: b.spell).substringBefore(" (")), b.cost, blocked = b.reason)
+            }
             val blocked = if (moves.isEmpty()) emptyMap() else climbBlockText(g.blockedClimbsH(m, g.moveBudgetH()) - moves)
             val dashBlocked = if (dashes.isEmpty()) emptyMap() else climbBlockText(g.blockedClimbsH(m, g.dashBudgetH()) - dashes - moves)
             val pick = Prompt.PickAction(m, shoots, fights, charges, moves, retreats, dashes, casts, g.moveBudget(), g.dashBudget(), g.blackHeartSin(m), switches.firstOrNull(), if (dashes.isEmpty()) null else g.dashLimit(m, g.act.standingUp),
-                blockedClimbs = blocked, dashBlockedClimbs = dashBlocked,
+                blockedClimbs = blocked, dashBlockedClimbs = dashBlocked, blockedCasts = blockedCasts,
                 reach = reachView(g, m, moves, dashes, retreats, blocked, dashBlocked),
                 ranges = g.gunsReady().map { (w, r) -> g.batteryOf(w).let { b -> WeaponRange(w.id, if (b != null) Tr.t("prompt.gun_battery") else Names.shown(w.name), r, b?.centre) } })
             timing?.let { t -> t.promptBuild = msSince(entry); t.toNextPrompt = msSince(answeredAt); timings.add(t); while (timings.size > 20) timings.removeAt(0) }
