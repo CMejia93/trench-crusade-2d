@@ -172,10 +172,10 @@ class ForcedMovesTest {
         assertEquals(0, climbRolls(), log.toString())
     }
 
-    @Test fun `a forced line walks up raised ground of 3 inches with no Risky roll (Rulebook p30)`() {
+    @Test fun `a forced line walks up a trench bank of 3 inches with no Risky roll (Rulebook p19)`() {
         val hill = (0 until 11).flatMap { y -> (0..6).map { Pos(it, y) } }.toSet()
         log.clear()
-        val b = Board(40, 11, List(440) { Terrain.OPEN }, heights = List(440) { if (it % 40 <= 6) 3 else 0 }, features = listOf(TerrainFeature("h", FeatureKind.RAISED_GROUND, "h", hill)))
+        val b = Board(40, 11, List(440) { Terrain.OPEN }, heights = List(440) { if (it % 40 <= 6) 3 else 0 }, features = listOf(TerrainFeature("h", FeatureKind.TRENCH_CORRIDOR, "h", hill)))
         val g = GameState(data, b, listOf(ModelState(0, 0, 0, data.model("hell-knight+tormentor-chain"), Pos(3, 5)), ModelState(1, 1, 1, data.model("yeoman"), Pos(9, 5))), 5, TestShared.cache, log)
         g.choosers[0] = NoChoice; g.choosers[1] = NoChoice
         g.startTurn(tc.engine.dice.SeededRng(1)); g.beginActivation(g.models[0])

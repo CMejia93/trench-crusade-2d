@@ -121,18 +121,20 @@ internal class Search(val cost: Map<Pos, Int>, val risk: Map<Pos, Int>, val pare
  */
 fun GameState.trenchWall(from: Pos, to: Pos, m: ModelState? = null) = (board.at(from) == Terrain.TRENCH || board.at(to) == Terrain.TRENCH) && Math.abs(standHeight(to, m) - standHeight(from, m)) <= 3
 /**
- * MOVE-16: a side of raised ground that rises or drops no more than 3" is Open terrain (Rulebook p.30, Raised Ground: its steep sides must be climbed only "if they
- * are more than 3" high"; p.19, Terrain). The higher of the two cells belongs to a RAISED_GROUND piece and carries no obstacle: a wall, building or blocker standing
- * on the ground is not its side and is still a Climb.
+ * MOVE-16, MOVE-21: a side of a trench's bank (a zone parapet, or a trench piece's own raised ground) that rises or drops no more than 3" is Open terrain: a
+ * trench wall (Rulebook p.19, Terrain), on its outer side too. Any other side of more than 1" (stairs from the side, platforms, bastions, gun decks) is a Climb
+ * unless it has a ladder. That is stricter than p.30, which leaves steep sides of raised ground up to 3" Open: Christian's rule (2026-12-23), since only
+ * ladders, ramps, ropes and stairs are climbed with no Risky roll. The higher of the two cells carries no obstacle: a wall or blocker on the bank is not its side.
  */
 fun GameState.raisedSide(from: Pos, to: Pos, m: ModelState? = null): Boolean {
     if (Math.abs(standHeight(to, m) - standHeight(from, m)) > 3) return false
     val top = if (standHeight(to, m) >= standHeight(from, m)) to else from
-    return board.featureAt(top)?.kind == FeatureKind.RAISED_GROUND && board.obstacleAt(top) == 0
+    val piece = board.featureAt(top)
+    return (Maps.isParapet(piece) || piece?.kind == FeatureKind.TRENCH_CORRIDOR) && board.obstacleAt(top) == 0
 }
-/** A step that is Open terrain whatever its height, up to 3": a trench wall ([trenchWall], p.19) or a side of raised ground ([raisedSide], p.30). */
+/** A step that is Open terrain whatever its height, up to 3": a trench wall ([trenchWall], p.19) or a side of a trench's bank ([raisedSide]). */
 fun GameState.openStep(from: Pos, to: Pos, m: ModelState? = null) =
-    // MOVE-17: the edge of a deck is neither a trench wall nor a side of raised ground
+    // MOVE-17: the edge of a deck is neither a trench wall nor a side of a trench's bank
     if ((from.up != 0 || to.up != 0) && (if (standHeight(from, m) > standHeight(to, m)) from else to).up != 0) false else trenchWall(from, to, m) || raisedSide(from, to, m)
 /**
  * MOVE-17: a step a deck does not allow. Up onto one by more than 1" only by a ladder or stairs, or as a Climb where a post or a wall holds it up, never at an
@@ -152,7 +154,7 @@ private fun GameState.overhead(c: Pos, h: Int, m: ModelState?): Boolean {
     val d = board.deckOver(c) ?: return true
     return d.h - Deck.THICKNESS - h + 1e-9 >= (if (m == null) 0.0 else Geometry.bodyHeight(baseMm(m), heightMm(m)))
 }
-/** The steps of `m` (its own standing heights, MOVE-6; with no model the cells' heights). A step up of more than 1" is a sheer surface to Climb (a trench wall or a side of raised ground of up to 3" is not one, nor a face with a ladder, MOVE-5). */
+/** The steps of `m` (its own standing heights, MOVE-6; with no model the cells' heights). A step up of more than 1" is a sheer surface to Climb (a trench wall or a side of a trench's bank of up to 3" is not one, nor a face with a ladder, MOVE-5). */
 fun GameState.climbs(from: Pos, to: Pos, m: ModelState? = null) = standHeight(to, m) - standHeight(from, m) > 1 && !openStep(from, to, m) && !board.ladderBetween(from, to)
 fun GameState.drop(from: Pos, to: Pos, m: ModelState? = null) = standHeight(from, m) - standHeight(to, m)
 /**
@@ -167,7 +169,7 @@ enum class ClimbBlock { ROOM, MOVEMENT }
  */
 fun GameState.climbsOver(from: Pos, to: Pos, m: ModelState? = null): Boolean = cheb(from, to) > 1 && climbs(from, board.lineFrom(from, to).first(), m)
 
-/** A step down of 3" or more counts as Falling (a trench wall or a side of raised ground of 3" does not, nor climbing down a ladder, MOVE-5). */
+/** A step down of 3" or more counts as Falling (a trench wall or a side of a trench's bank of 3" does not, nor climbing down a ladder, MOVE-5). */
 fun GameState.falls(from: Pos, to: Pos, m: ModelState? = null) = drop(from, to, m) >= 3 && !openStep(from, to, m) && !board.ladderBetween(from, to)
 
 /** NEGATE DIFFICULT TERRAIN: the Desecrated Saint, and the unmuzzled Yoke Fiends of the Wrath variant (Wrathful). */

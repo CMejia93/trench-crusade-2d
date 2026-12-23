@@ -77,36 +77,80 @@ class ClimbCostTest {
         }
     }
 
-    // ---- MOVE-16: a side of raised ground up to 3" high is Open terrain (Rulebook p.30, Raised Ground; p.19, Terrain) ----
-    /** Ground on columns 0-4, a piece of raised ground [high]" up from column 5 (a RAISED_GROUND feature, no trench); [wall] puts a 2" blocker on the cell (5,3). */
-    private fun raised(high: Int, wall: Boolean = false): Board {
+    // ---- MOVE-21 (Christian, 2026-12-23; stricter than Rulebook p.30): only ladders, ramps, ropes, stairs, trench walls up to 3" and terrain up to 1" are Open (p.19) ----
+    /**
+     * Ground on columns 0-4, a piece [high]" up from column 5 of the [kind] and [id] given; [wall] puts a 2" blocker on the cell (5,3), [ladders] are its ladders.
+     */
+    private fun raised(high: Int, wall: Boolean = false, kind: FeatureKind = FeatureKind.RAISED_GROUND, id: String = "rg", ladders: Set<Pos> = emptySet()): Board {
         val w = 12; val h = 7
         val cells = List(w * h) { i -> if (wall && i == 3 * w + 5) Terrain.BLOCKER else Terrain.OPEN }
         val obst = List(w * h) { i -> if (wall && i == 3 * w + 5) 2 else 0 }
         val top = (0 until w * h).filter { it % w >= 5 }.map { Pos(it % w, it / w) }.toSet()
-        return Board(w, h, cells, List(w * h) { i -> if (i % w >= 5) high else 0 }, obstacles = obst, features = listOf(TerrainFeature("rg", FeatureKind.RAISED_GROUND, "Raised ground", top)))
+        return Board(w, h, cells, List(w * h) { i -> if (i % w >= 5) high else 0 }, obstacles = obst, features = listOf(TerrainFeature(id, kind, "Raised ground", top)), ladders = ladders)
     }
 
-    @Test fun `p30 a side of raised ground 3 inches high is walked up with no climb and down with no fall`() {
-        val g = game(raised(3)); val m = g.models[0]
-        assertFalse(g.climbs(Pos(4, 3), Pos(5, 3)), "3\" up is Open terrain"); assertFalse(g.falls(Pos(5, 3), Pos(4, 3)), "3\" down is no Fall")
-        assertTrue(g.movePlanH(m, Pos(5, 3), budget = 600)!!.len < 200, "only its length, no climb cost (3\" would be 300)")
+    /** A flight of stairs along row 3, up from the west: 1", 2" and 3" on columns 5, 6 and 7, then a 3" landing to column 9; ground all round. */
+    private fun stairs(): Board {
+        val w = 12; val h = 7
+        val up = mapOf(5 to 1, 6 to 2, 7 to 3, 8 to 3, 9 to 3)
+        return Board(w, h, List(w * h) { Terrain.OPEN }, List(w * h) { i -> if (i / w == 3) up[i % w] ?: 0 else 0 },
+            features = listOf(TerrainFeature("st", FeatureKind.RAISED_GROUND, "Stairs", up.keys.map { Pos(it, 3) }.toSet())))
+    }
+
+    @Test fun `p19 the side of stairs is a climb where it is over 1 inch and its front is Open`() {
+        val g = game(stairs())
+        for ((a, b) in listOf(Pos(4, 3), Pos(5, 3), Pos(6, 3), Pos(7, 3), Pos(8, 3)).zipWithNext()) {
+            assertFalse(g.climbs(a, b), "up the front $a -> $b"); assertFalse(g.falls(b, a), "down the front $b -> $a")
+        }
+        assertFalse(g.climbs(Pos(5, 2), Pos(5, 3)), "1\" up from the side")
+        assertTrue(g.climbs(Pos(6, 2), Pos(6, 3)), "2\" up from the side"); assertTrue(g.climbs(Pos(7, 4), Pos(7, 3)), "3\" up from the side")
+        assertFalse(g.falls(Pos(6, 3), Pos(6, 2)), "2\" down is no Fall"); assertTrue(g.falls(Pos(7, 3), Pos(7, 4)), "3\" down is a Fall")
+    }
+
+    @Test fun `p19 a platform 2 or 3 inches high is a climb without a ladder and costs its height`() {
+        for (high in 2..3) {
+            val g = game(raised(high)); val m = g.models[0]
+            assertTrue(g.climbs(Pos(4, 3), Pos(5, 3)), "$high\" up")
+            assertEquals(high * 100, g.movePlanH(m, Pos(5, 3), budget = 600)!!.len)
+            assertEquals(high >= 3, g.falls(Pos(5, 3), Pos(4, 3)), "$high\" down")
+        }
+    }
+
+    @Test fun `p19 a platform 3 inches high is Open by its ladder`() {
+        val g = game(raised(3, ladders = setOf(Pos(5, 3))))
+        assertFalse(g.climbs(Pos(4, 3), Pos(5, 3))); assertFalse(g.falls(Pos(5, 3), Pos(4, 3)))
+        assertTrue(g.climbs(Pos(4, 5), Pos(5, 5)), "beside the ladder it is a Climb")
+    }
+
+    @Test fun `p19 a side 1 inch high is Open`() {
+        val g = game(raised(1))
+        assertFalse(g.climbs(Pos(4, 3), Pos(5, 3))); assertFalse(g.falls(Pos(5, 3), Pos(4, 3)))
         assertTrue(dragCosts(g).all { it < 200 })
     }
 
-    @Test fun `p30 a side of raised ground 2 inches high is Open too`() {
-        val g = game(raised(2))
-        assertFalse(g.climbs(Pos(4, 3), Pos(5, 3))); assertFalse(g.falls(Pos(5, 3), Pos(4, 3)))
+    @Test fun `p19 the banks of a trench are Open up to 3 inches and a climb above`() {
+        for ((kind, id) in listOf(FeatureKind.RAISED_GROUND to Maps.ZONE_PARAPET_ID + "1-a", FeatureKind.TRENCH_CORRIDOR to "trench")) {
+            for (high in 2..3) game(raised(high, kind = kind, id = id)).let { g ->
+                assertFalse(g.climbs(Pos(4, 3), Pos(5, 3)), "$id $high\" up"); assertFalse(g.falls(Pos(5, 3), Pos(4, 3)), "$id $high\" down")
+                assertTrue(g.movePlanH(g.models[0], Pos(5, 3), budget = 600)!!.len < 200, "only its length")
+            }
+            game(raised(4, kind = kind, id = id)).let { g -> assertTrue(g.climbs(Pos(4, 3), Pos(5, 3))); assertTrue(g.falls(Pos(5, 3), Pos(4, 3))) }
+        }
     }
 
-    @Test fun `p30 a side of raised ground 4 inches high is still a climb up and a Fall down`() {
-        val g = game(raised(4))
-        assertTrue(g.climbs(Pos(4, 3), Pos(5, 3))); assertTrue(g.falls(Pos(5, 3), Pos(4, 3)))
-        assertEquals(400, game(raised(4)).let { it.movePlanH(it.models[0], Pos(5, 3), budget = 600) }!!.len)
+    @Test fun `p19 both sides of a zone parapet on a real table are Open`() {
+        val b = Maps.board(Maps.newTables.first { Maps.board(it).features.any(Maps::isParapet) })
+        val g = GameState(data, b, listOf(ModelState(0, 0, 0, data.model("janissary"), Pos(b.fieldLeft + 1, b.height / 2))), 5, TestShared.cache, ArrayList())
+        var sides = 0
+        for (f in b.features.filter(Maps::isParapet)) for (c in f.cells) for (n in b.neighbors(c)) if (b.standableAt(n) && b.obstacleAt(c) == 0 && b.heightAt(c) - b.heightAt(n) in 2..3 && b.obstacleAt(n) == 0) {
+            sides++
+            assertFalse(g.climbs(n, c), "$n -> $c"); assertFalse(g.falls(c, n), "$c -> $n")
+        }
+        assertTrue(sides > 0)
     }
 
-    @Test fun `p30 a wall standing on raised ground is not its side and is still a climb`() {
-        val g = game(raised(1, wall = true))     // 1" of raised ground and a 2" blocker: 3" in all
+    @Test fun `p19 a wall standing on a trench's bank is not its side and is still a climb`() {
+        val g = game(raised(1, wall = true, kind = FeatureKind.TRENCH_CORRIDOR))     // a 1" bank and a 2" blocker: 3" in all
         assertEquals(3, g.board.heightAt(Pos(5, 3)))
         assertTrue(g.climbs(Pos(4, 3), Pos(5, 3)), "up onto the blocker")
         assertFalse(g.climbs(Pos(4, 3), Pos(5, 2)), "the 1\" side beside it is a low step")
