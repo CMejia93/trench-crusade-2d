@@ -13,7 +13,6 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -72,7 +71,7 @@ class KeywordStyleTest {
         assertEquals("run python3 tools/keyword_icons.py", svgs, KeywordIcons.all.mapValues { it.value.fill to it.value.line })
         for ((name, icon) in KeywordIcons.all) for (d in listOf(icon.fill, icon.line).filter { it.isNotEmpty() }) {
             val b = KeywordPaths.path(d).getBounds()
-            assertFalse("$name is empty", b.isEmpty)
+            assertTrue("$name is empty", b.width > 0f || b.height > 0f)   // a straight line has no width or no height
             assertTrue("$name leaves the grid: $b", b.left >= -0.5f && b.top >= -0.5f && b.right <= 24.5f && b.bottom <= 24.5f)
         }
     }
