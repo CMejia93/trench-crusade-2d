@@ -113,7 +113,6 @@ class TableRenderer(private val context: Context) {
     // APP-143: the way each sheet model faces now, kept so it turns round only past the dead zone (SpriteRows.facesRight)
     private val facing = HashMap<Int, Boolean>()
     private val shownModels = HashMap<Int, ModelView>()
-    private val uvBuf = ByteBuffer.allocateDirect(32).order(ByteOrder.nativeOrder())
     private val sprites = HashMap<Int, Sprite>()
     private var standees: List<Standee> = emptyList()
     // A standee that changed spot glides there in a straight line over GLIDE_NS instead of jumping (APP-25, until the 3D animations, APP-30).
@@ -931,8 +930,8 @@ class TableRenderer(private val context: Context) {
         val u0 = (frame * a.frameWidth + inset) / bmp.width; val u1 = ((frame + 1) * a.frameWidth - inset) / bmp.width
         // v = 1 is the top of the picture (as the placeholder quad), so bitmap row y sits at v = 1 - y / height
         val vTop = 1f - (row * a.frameHeight + inset) / bmp.height; val vBot = 1f - ((row + 1) * a.frameHeight - inset) / bmp.height
-        uvBuf.clear(); uvBuf.asFloatBuffer().put(floatArrayOf(u0, vBot, u1, vBot, u1, vTop, u0, vTop)); uvBuf.rewind()
-        s.vb.setBufferAt(engine, 1, uvBuf)
+        // a buffer of its own: Filament reads it later, and APP-206 changes every idle in the same frame, so a shared one gave them all the last one's picture
+        s.vb.setBufferAt(engine, 1, floats(floatArrayOf(u0, vBot, u1, vBot, u1, vTop, u0, vTop)))
     }
 
     /**
