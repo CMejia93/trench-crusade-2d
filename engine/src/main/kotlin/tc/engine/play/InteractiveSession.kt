@@ -845,7 +845,11 @@ class InteractiveSession(
      */
     @Volatile var endPauseMs = 1000
     @Volatile private var pauseWait: Wait? = null
-    /** True while the game waits after an Activation ended. */
+    /** APP-212: the wait before each of the AI's actions (ms; 0 for none, which tests use). */
+    @Volatile var aiBeatMs = AI_BEAT_MS
+    /** APP-212: called on the game thread as the wait before an AI action begins, with the model about to act. */
+    @Volatile internal var onAiBeat: ((Int) -> Unit)? = null
+    /** True while the game waits after an Activation ended, or before an AI action (APP-212). */
     override val pausing: Boolean get() = pauseWait != null
     /** Animation and pause length multiplier: 1 normal, 0.5 fast, 0 none. */
     @Volatile var pace = 1.0
@@ -1354,6 +1358,8 @@ class InteractiveSession(
         fun strikeResult(s: tc.engine.sim.Motion.Strike) = if (s.result == "MINE") Tr.t("prompt.left_as_a_mine") else s.result   // APP-70
         // APP-183: the parts of one move are one entry, made when the move is over, with all its inches and rolls
         val part = m is tc.engine.sim.Motion.Travel && m.part
+        // APP-212: the AI waits a beat before each of its actions: once for a move in parts, and not for a reaction to yours
+        val beat = actorSide !in seats && !reaction && m !is tc.engine.sim.Motion.Activate && partInches == 0f
         var walked = 0
         if (m is tc.engine.sim.Motion.Travel) {
             val inches = if (m.pts.size > 1) FxPose.travelInches(m) else (m.path.size - 1).toFloat()
@@ -1377,6 +1383,7 @@ class InteractiveSession(
         // (APP-183: a move that ended where it took the roll has nothing left to play: its dice land on their own too)
         val still = m is tc.engine.sim.Motion.Travel && FxPose.travelInches(m) == 0f
         val tested = test != null && test.actorId == m.actor && !still && (m is tc.engine.sim.Motion.Travel || m is tc.engine.sim.Motion.Special)
+        if (beat) aiBeat(m.actor)
         if (test != null && !tested) awaitLooseDice(taken)
         val rolls = if (test == null || tested) taken else taken.filter { it.id > test.id }
         taken.lastOrNull()?.let { rollMark = it.id }
@@ -1443,6 +1450,21 @@ class InteractiveSession(
         l?.invoke(note, prompt, v)
         for (w in watchers) w.ended(if (w.seat == humanSide) note else note.copy(mine = m.side == w.seat))
         if (ms <= 0) return
+        sit(wait, ms)
+    }
+
+    /** APP-212: holds the AI's next action for [aiBeatMs]; a pause holds it and a tap ([skipPause]) skips it. */
+    private fun aiBeat(actor: Int) {
+        val ms = aiBeatMs
+        if (unseen || pace <= 0 || ms <= 0 || (fxListener == null && watchers.isEmpty())) return
+        val wait = Wait(0, emptySet())
+        pauseWait = wait
+        onAiBeat?.invoke(actor)
+        sit(wait, ms)
+    }
+
+    /** Waits out [wait], the current [pauseWait], for [ms] unless it is cut. */
+    private fun sit(wait: Wait, ms: Int) {
         try {
             // APP-140: in short slices, so the wait does not run down while the pause screen is open
             var left = ms.toLong()
@@ -1454,7 +1476,7 @@ class InteractiveSession(
             }
         } catch (_: InterruptedException) { throw Stop() } finally { pauseWait = null }
         if (stopped) throw Stop()
-        holdWhilePaused()   // a tap that skipped the wait under the pause screen: the next Activation still waits for it
+        holdWhilePaused()   // a tap that skipped the wait under the pause screen: what comes next still waits for it
     }
 
     /**
@@ -2187,13 +2209,16 @@ internal val NO_FAVOUR = Any()
 
 /**
  * How long a move plays before the pace setting (ms), by the distance walked (APP-45). The AI's moves keep their slower pace so they can be
- * followed; your own are about 1.1 s for 6" at normal pace, and your Dash crosses the table at [DASH_PACE] of that speed (APP-195). Long moves are
- * capped at 10". 0 when there is no way left to walk (APP-183).
+ * followed; your own Dash is about 1.1 s for 6" at normal pace, and your Move crosses the table at [MOVE_PACE] of that speed (APP-208). Long moves
+ * are capped at 10". 0 when there is no way left to walk (APP-183).
  */
 internal fun travelBase(m: tc.engine.sim.Motion.Travel, byAi: Boolean): Int {
     val inches = FxPose.travelInches(m).coerceAtMost(10f)
-    return if (inches == 0f) 0 else if (byAi) (700 + 260 * inches).toInt() else ((100 + 110 * inches) / (if (m.kind == "dash") DASH_PACE else 1f)).toInt()
+    return if (inches == 0f) 0 else if (byAi) (700 + 260 * inches).toInt() else ((100 + 110 * inches) / (if (m.kind == "move") MOVE_PACE else 1f)).toInt()
 }
 
-/** APP-195: how fast your own Dash crosses the table, against a Move of the same length. */
-internal const val DASH_PACE = 0.5f
+/** APP-208: how fast your own Move crosses the table, against a Dash of the same length. */
+internal const val MOVE_PACE = 0.5f
+
+/** APP-212: how long the game waits before each of the AI's actions (ms), whatever the pace. */
+const val AI_BEAT_MS = 500
