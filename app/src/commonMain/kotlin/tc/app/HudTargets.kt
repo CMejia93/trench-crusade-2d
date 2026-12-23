@@ -72,8 +72,8 @@ internal fun targetMarks(t: Targeting, view: ViewState, refused: Pos? = null): T
 }
 
 /** Why the enemy [m], tapped while choosing a target of [t], cannot be taken: out of sight, out of every ranged weapon's range, or no attack at it. */
-internal fun whyNotTarget(t: Targeting, m: ModelView, view: ViewState): String {
-    if (view.coverMarks[m.id]?.sees != true) return Tr.t("ui.target.noSight")
+internal fun whyNotTarget(t: Targeting, m: ModelView, view: ViewState, smoke: Boolean = false): String {
+    if (view.coverMarks[m.id]?.sees != true) return Tr.t(if (smoke) "ui.target.smoke" else "ui.target.noSight")
     val me = view.activeId?.let { view.model(it) }
     val range = me?.weaponInfo?.mapNotNull { it.second }?.maxOrNull()
     if (t.kind != TargetKind.ATTACKS || me == null || range == null) return Tr.t("ui.map.note.noAttack")

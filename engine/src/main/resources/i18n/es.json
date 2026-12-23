@@ -2739,6 +2739,7 @@
  "ui.target.none": "Ningún objetivo a alcance o a la vista",
  "ui.target.outOfRange": "Fuera de alcance: está a {d}\" y el máximo es {range}\"",
  "ui.target.point": "Un punto",
+ "ui.target.smoke": "Sin línea de visión: hay humo en medio",
  "ui.target.table": "Volver a la vista de la mesa",
  "ui.template.elite": "Élite",
  "ui.template.horde": "Horda",

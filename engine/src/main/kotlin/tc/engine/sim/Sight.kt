@@ -228,6 +228,19 @@ object Sight {
         return when { seen == 0 -> if (seenOver(b, a, ha, mmA, t, ht, mmT, hmA, hmT)) View.PARTIAL else View.NONE; hidden == 0 -> View.FULL; else -> View.PARTIAL }
     }
 
+    /** APP-228: whether one of the sight lines [view] looks along is stopped by smoke before anything else. */
+    internal fun meetsSmoke(b: Board, a: Pt, ha: Double, mmA: Int, t: Pt, ht: Double, mmT: Int, hmA: Int, hmT: Int): Boolean {
+        val ax = Geometry.toInches(a.x); val ay = Geometry.toInches(a.y); val az = ha + Geometry.eyeHeight(mmA, hmA)
+        val tx = Geometry.toInches(t.x); val ty = Geometry.toInches(t.y)
+        val len = sqrt((tx - ax) * (tx - ax) + (ty - ay) * (ty - ay))
+        if (len < 1e-9) return false
+        val r = Geometry.radius(mmT); val body = Geometry.bodyHeight(mmT, hmT); val base = Geometry.radius(mmA)
+        return BODY.any { q ->
+            val hit = blocker(b, ax, ay, az, tx - (ty - ay) / len * q.across * r, ty + (tx - ax) / len * q.across * r, ht + body * q.up, base = base, feet = ha)
+            hit in 0 until b.width * b.height && b.isSmoke(cellOf(b, hit))   // past the ground cells come the decks'
+        }
+    }
+
     /** Whether eyes at (a, az) see the 1mm point `p` (its feet at `hp`); `base` and `feet` are the looking model's ([blocker]), a negative `base` a point's. */
     fun seesPoint(b: Board, a: Pt, az: Double, p: Pt, hp: Double, base: Double = -1.0, feet: Double = 0.0): Boolean =
         blocker(b, Geometry.toInches(a.x), Geometry.toInches(a.y), az, Geometry.toInches(p.x), Geometry.toInches(p.y), hp + POINT, base = base, feet = feet) < 0
@@ -319,3 +332,10 @@ object Sight {
         return hi - lo + abs(nx) + abs(ny)
     }
 }
+
+/**
+ * APP-228: `a` has no Line of Sight to `b` and smoke is why: a sight line from the eyes of `a` to the body of `b` ([Sight.BODY]) meets smoke before anything
+ * else (Rulebook p.31), such as one over the sandbags the lower ones stop at. Only for telling the player; [GameState.sees] is the rule.
+ */
+fun GameState.smokeHides(a: ModelState, b: ModelState): Boolean = board.hasSmoke && !sees(a, b) &&
+    Sight.meetsSmoke(board, a.at, standing(a.at.cell, a), baseMm(a), b.at, standing(b.at.cell, b), baseMm(b), heightMm(a), heightMm(b))

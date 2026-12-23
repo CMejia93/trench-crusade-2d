@@ -2739,6 +2739,7 @@
  "ui.target.none": "No target in range or in sight",
  "ui.target.outOfRange": "Out of range: {d}\" away, {range}\" at most",
  "ui.target.point": "A point",
+ "ui.target.smoke": "Not in Line of Sight: smoke in the way",
  "ui.target.table": "Back to the table view",
  "ui.template.elite": "Elite",
  "ui.template.horde": "Horde",

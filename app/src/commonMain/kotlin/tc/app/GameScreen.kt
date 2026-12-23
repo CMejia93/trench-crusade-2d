@@ -49,6 +49,7 @@ import tc.engine.play.ViewState
 import tc.engine.sim.Action
 import tc.engine.sim.ModelState
 import tc.engine.sim.Pos
+import tc.engine.sim.smokeHides
 
 private class Snap(val prompt: Prompt, val view: ViewState, val n: Int)
 
@@ -435,7 +436,10 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         when {
             on != null -> if (on.id != t.entry?.id) target(t.pick(on.id))
             e != null -> aimAt(p)
-            else -> tapped(view.models.filter { !it.mine && it.alive }, p, id)?.takeIf { it.id != t.entry?.id }?.let { tapNote = whyNotTarget(t, it, view) }
+            else -> tapped(view.models.filter { !it.mine && it.alive }, p, id)?.takeIf { it.id != t.entry?.id }?.let { m ->
+                val g = s.state; val foe = g.models.firstOrNull { it.id == m.id }
+                tapNote = whyNotTarget(t, m, view, foe != null && runCatching { g.active?.let { g.smokeHides(it, foe) } }.getOrNull() == true)
+            }
         }
     }
     // Per-prompt state is reset here rather than by keying remember on the prompt, so the tap handler can never hold a stale state object.
