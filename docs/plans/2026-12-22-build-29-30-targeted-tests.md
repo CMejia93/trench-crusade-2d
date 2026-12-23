@@ -68,6 +68,13 @@ Commit: `BUILD: BUILD-30 quicktest --focus`. **Phone test:** none.
 - App tests: `:app:testDebugUnitTest` takes under 3 min in CI.
 - Fewer classes for one data edit: BUILD-25.
 
+## Amendment (2026-12-23, code)
+BUILD-30 P1, how the replay was run (no design choice changed):
+- The classes of a change ran with the fewest main lines first, and a break stopped at the first failing class that is also in set (a), instead of the whole suite each time (10 min here): that is enough to score every set. The two past commits none of whose changed tests failed ran the whole suite.
+- A past commit was undone in its Kotlin main code only, and its unchanged tests ran only up to half the class time. A failure counted only when it repeated and the same class passed on the undamaged code.
+- A break or commit that no quick test catches cannot score a set, so the next one took its place: 23 breaks were tried for 11, 32 commits for 30.
+- The changed classes and those newer than the map are outside the percentages below; the time column counts them.
+
 ## Execution log (BUILD-29)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
@@ -78,6 +85,7 @@ Started 2026-12-22 18:39 · Resolved 2026-12-22 20:30 · Elapsed 1h 51m · Activ
 ## Execution log (BUILD-30)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (Opus) | 2026-12-23 06:55 | 2026-12-23 11:30 | 4h 35m | docs only | part: P1; amended; gate: go on to P2 with `--focus`? |
 
 ## Outcome (BUILD-29, 2026-12-22)
 **Intent:** a test map that is always current, used on pull requests, so they run only the tests their change affects.
@@ -93,3 +101,26 @@ Started 2026-12-22 18:39 · Resolved 2026-12-22 20:30 · Elapsed 1h 51m · Activ
 - A change to movement code still picks about 200 classes and nearly all the time (BUILD-30's subject).
 
 **Left out:** the real time of the first engine pull request (none has run since the merge). Phone test: none. Found: TEST-16.
+
+## P1 result (BUILD-30, 2026-12-23)
+Replayed at 22c7f04e with the map of a56aba6d: 30 past commits (12-12 to 12-23) and 11 deliberate breaks (5 movement, 4 turns, 2 AI), 41 changes with at least one failing quick class. Baseline: 297 classes, all green, 2,082 s of class time. Time is class time summed over the 41 changes, against the map's full pick.
+
+| Set (always with the changed and newer classes) | Caught | Breaks caught | Time |
+|---|---|---|---|
+| the map's full pick | 41 of 41 | 11 of 11 | 100% |
+| only the changed and newer classes | 30 of 41 | 0 of 11 | 14% |
+| (a) names a declaration of the changed file | 41 of 41 | 11 of 11 | 75% |
+| (a) narrowed to the touched declaration | 37 of 41 | 7 of 11 | 53% |
+| (b) fewest main lines, first 10% of the class time | 38 of 41 | 8 of 11 | 21% |
+| (b) first 20% / 25% | 40 of 41 | 10 of 11 | 29% / 33% |
+| (b) first 40% | 40 of 41 | 10 of 11 | 46% |
+| (a) and (b) both, first 10% / 20% / 25% | 40 of 41 | 10 of 11 | 21% / 29% / 33% |
+| (a) and (b) both, first 40% | 41 of 41 | 11 of 11 | 45% |
+| (a) or (b) at 50% | 41 of 41 | 11 of 11 | 88% |
+
+**Gate:** met by (b) alone from 20% to 40%, and by (a) and (b) both from 10% to 40%; (a) alone is too slow. Suggested for P2: (b) at 25%, which needs no name search.
+
+**How far to trust it:**
+- All 30 past commits were caught by the tests changed in the same commit, which every set holds. No unchanged test caught one (two only failed on texts or data left behind by the undo). So the sets are told apart by the 11 breaks only.
+- The cutoffs were tried on the same 11 breaks they are scored on. The one miss is "reserves arrive a turn late" (first caught by `Sim12Test`, 41% into the list).
+- 12 of the 23 breaks failed no quick class of the map's full pick, 7 of the 9 AI ones among them (TEST-18, finding).

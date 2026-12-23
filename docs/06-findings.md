@@ -13,7 +13,7 @@
 
 Add findings once, at the end of a task, with the other docs (05-code-conventions.md, "Writing the docs"), and re-read this file first. If a finding is already listed, add to that line instead of making a new one. Remove a finding only when it moves to 03, or when Christian or the planner drops it (say why in the commit message).
 
-Next free: APP-226, BUILDER-28, SIM-54, RULES-22, MOVE-22, SCENARIOS-17, BUILD-34, TEST-18, DOCS-14.
+Next free: APP-226, BUILDER-28, SIM-54, RULES-22, MOVE-22, SCENARIOS-17, BUILD-34, TEST-19, DOCS-14.
 
 ## Findings
 - **BUILD-32** [CODE] (APP-108, CI run 51344424533, `ci.yml` "Cache Robolectric jars"): the cache's key is the hash of the whole `app/build.gradle.kts`, so any edit of that file downloads the Android jar again; on 2026-12-23 that download failed and 288 app tests with it (the next run passed). Likely fix: a key made of the Robolectric version only, or `restore-keys: robolectric-`.
@@ -26,3 +26,4 @@ Next free: APP-226, BUILDER-28, SIM-54, RULES-22, MOVE-22, SCENARIOS-17, BUILD-3
 - **APP-224** [THREAD] (BUILD-23, live site, Chromium on the PC): a reload that resumes a match shows "Loading the match..." for 10 to 30 s already in Turn 1. PR 222 (APP-223, unmerged) shortens loading; measure again on the web after it.
 - **APP-225** [CODE] (BUILD-23 live site; first seen in APP-118 session 2): the web page logs `IllegalStateException: Node 5 not found` on some starts; nothing visibly breaks, cause unknown.
 - **BUILD-33** [CODE] (BUILD-23, `web.yml` run 51343567515, Firefox 162): Firefox warns that the Wasm `try` instruction the build uses is deprecated (`try_table` replaces it). Fix when the Kotlin compiler can emit the new one, before a browser drops the old.
+- **TEST-18** [THREAD] (BUILD-30 P1, 22c7f04e): 12 of 23 deliberate breaks in shared code failed no quick test class that runs the line. Movement: the charge odds from Down not halved (`GameMovement.kt:94`), a 2" step counted as level (`:147`). Turns: Slothful in `openGuns` (`GameTurns.kt:403`), Amass Wealth at 4 markers (`:166`), Pin on a 40mm model (`:208`). AI: `Ai.kt` lines 76, 196, 243, 244, 286, 371, 494. The nightly slow tests were not checked, and some may change nothing a game can show; a small test for each real one.
