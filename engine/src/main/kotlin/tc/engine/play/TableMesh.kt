@@ -74,6 +74,9 @@ object TableMeshes {
     /** The top of what fills a cell, in inches: a wall or a tall full-cell piece by its top, anything else by where a model stands. */
     fun solidTop(board: Board, p: Pos): Double = column(board, p)?.top ?: board.heightAt(p).toDouble()
 
+    /** APP-204: [solidTop] as the Eye view draws it: the ground on the cells drawn without their obstacle ([build]'s `over`). */
+    fun shownTop(board: Board, p: Pos, over: Set<Pos>): Double = if (p in over) board.groundAt(p).toDouble() else solidTop(board, p)
+
     /** A full-cell solid piece (building wall, tower, landmark, altar, bare sight blocker): its top and colour. Null for ground and props. */
     private class Column(val top: Double, val color: Int)
 
@@ -431,16 +434,21 @@ object TableMeshes {
         fun build(glows: List<Pos>) = TableMesh(pos.toFloatArray(), nrm.toFloatArray(), col.toFloatArray(), idx.toIntArray(), glows, srf.toFloatArray())
     }
 
-    /** MOVE-17: `decks` false leaves the decks out (the switch shows the ground under them). */
-    fun build(board: Board, decks: Boolean = true, fired: Set<Pos> = emptySet()): TableMesh {
+    /**
+     * MOVE-17: `decks` false leaves the decks out (the switch shows the ground under them). APP-204: `over`: the cells drawn without the obstacle on them, their
+     * ground only (the Eye view's, [EyeCamera.leftOut]); a wreck with a cell in it is not drawn whole, its other cells each show a fragment, since they still hide.
+     */
+    fun build(board: Board, decks: Boolean = true, fired: Set<Pos> = emptySet(), over: Set<Pos> = emptySet()): TableMesh {
         val b = Builder()
         val glows = ArrayList<Pos>()
         fun inside(p: Pos) = board.inBounds(p)
         // what a neighbour's side face must reach down to: its ground or its column, or the slab's bottom off the table
         // a gun battery (SIM-25) is no column: the ground goes on under its plinth
-        fun solid(p: Pos) = if (p in board.guns) null else column(board, p)
+        fun solid(p: Pos) = if (p in board.guns || p in over) null else column(board, p)
         val bottom = slabBottom(board)
         fun topOf(p: Pos): Double = if (!inside(p)) bottom else solid(p)?.top ?: board.groundAt(p).toDouble()
+        val wrecks = board.features.map { f -> f to f.cells.filter { vehicleOf(board, it) != null } }.filter { it.second.isNotEmpty() }
+        val broken = if (over.isEmpty()) emptySet() else wrecks.filter { (_, cells) -> cells.any { it in over } }.flatMapTo(HashSet()) { it.second }
 
         for (y in 0 until board.height) for (x in 0 until board.width) {
             val p = Pos(x, y)
@@ -486,15 +494,12 @@ object TableMeshes {
             b.tint = null
             // what stands on the cell, weathered (SCENARIOS-6); a wrecked vehicle is drawn whole, once, below
             val oh = board.obstacleAt(p).toDouble()
-            if (col == null && oh > 0 && vehicleOf(board, p) == null) { b.tint = grime(p); prop(b, board, p, g, oh); b.tint = null }
+            if (col == null && oh > 0 && p !in over && (vehicleOf(board, p) == null || p in broken)) { b.tint = grime(p); prop(b, board, p, g, oh); b.tint = null }
         }
-        if (decks) for ((p, d) in board.decks) deck(b, board, p, d)
+        if (decks) for ((p, d) in board.decks) deck(b, board, p, d, over)
         for (i in TrenchDecor.of(board)) decor(b, board, i)
         // SCENARIOS-6: each wrecked tank, transport and field gun over its cells
-        for (f in board.features) {
-            val cells = f.cells.filter { vehicleOf(board, it) != null }
-            if (cells.isNotEmpty()) { b.tint = grime(cells.first()); vehicle(b, board, board.lookAt(cells.first()), cells); b.tint = null }
-        }
+        for ((_, cells) in wrecks) if (cells.first() !in broken) { b.tint = grime(cells.first()); vehicle(b, board, board.lookAt(cells.first()), cells); b.tint = null }
         // SCENARIOS-6: the figure on each statue's plinth
         for (f in board.features) if (f.kind == FeatureKind.LANDMARK) {
             val plinth = f.cells.filter { board.at(it) == Terrain.WALL }
@@ -628,7 +633,8 @@ object TableMeshes {
      * it up (none where the wall under it reaches it), the ladder on a side it can be climbed from, and the rail or sandbags on it. It is part of the terrain
      * mesh, so APP-50's see-through cut opens it over a model under it.
      */
-    private fun deck(b: Builder, board: Board, p: Pos, d: Deck) {
+    private fun deck(b: Builder, board: Board, p: Pos, d: Deck, over: Set<Pos>) {
+        fun below(q: Pos) = if (q in over) board.groundAt(q).toDouble() else drawnTop(board, q)
         val top = d.h.toDouble(); val low = top - Deck.THICKNESS
         val x0 = p.x.toDouble(); val x1 = x0 + 1; val z0 = p.y.toDouble(); val z1 = z0 + 1
         fun joins(dx: Int, dy: Int) = board.decks[p.step(dx, dy)]?.h == d.h
@@ -640,7 +646,7 @@ object TableMeshes {
         b.skin(Surface.PLANKS, Surface.PLANKS, PLANKS, turnTop = !ns)
         b.quad(V3(x0, top, z0), V3(x1, top, z0), V3(x1, top, z1), V3(x0, top, z1), TableCamera.UP, linear(PLANKS, if (d.t == Terrain.DIFFICULT) 0.7 else 1.0))
         b.quad(V3(x0, low, z0), V3(x1, low, z0), V3(x1, low, z1), V3(x0, low, z1), V3(0.0, -1.0, 0.0), linear(PLANKS, 0.45))
-        val ground = drawnTop(board, p.flat); val half = 0.08
+        val ground = below(p.flat); val half = 0.08
         var ladder = p in board.ladders; var posts = d.post && ground < low - 1e-9
         val sides = listOf(
             Triple(p.step(-1, 0), V3(-1.0, 0.0, 0.0), V3(x0, 0.0, z0) to V3(x0, 0.0, z1)), Triple(p.step(1, 0), V3(1.0, 0.0, 0.0), V3(x1, 0.0, z0) to V3(x1, 0.0, z1)),
@@ -652,7 +658,7 @@ object TableMeshes {
             b.skin(Surface.PLANKS, Surface.PLANKS, PLANKS)
             b.quad(V3(a.x, low, a.z), V3(c.x, low, c.z), V3(c.x, top, c.z), V3(a.x, top, a.z), n, linear(PLANKS, 0.65))
             val side = s.flat
-            if (ladder && board.inBounds(side) && top - drawnTop(board, side) > 1) { ladder(b, a, c, n, drawnTop(board, side), top); ladder = false }
+            if (ladder && board.inBounds(side) && top - below(side) > 1) { ladder(b, a, c, n, below(side), top); ladder = false }
             if (d.post && ground < low - 1e-9) {
                 val cx = (a.x + c.x) / 2 - n.x * half * 1.5; val cz = (a.z + c.z) / 2 - n.z * half * 1.5
                 b.skin(Surface.PLANKS, Surface.PLANKS, PLANKS, turnSide = true)
@@ -660,7 +666,7 @@ object TableMeshes {
             }
         }
         if (posts) b.box(x0 + 0.5 - half, x0 + 0.5 + half, ground, low, z0 + 0.5 - half, z0 + 0.5 + half, POST)
-        if (d.ob > 0) prop(b, board, p, top, d.ob.toDouble())
+        if (d.ob > 0 && p !in over) prop(b, board, p, top, d.ob.toDouble())
         b.tint = null
     }
 
