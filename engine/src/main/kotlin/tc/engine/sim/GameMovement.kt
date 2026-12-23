@@ -77,22 +77,36 @@ fun GameState.dashBudgetH(): Int { val m = active ?: return 0; if (data.gearOf(m
 fun GameState.moveBudget(): Int = moveBudgetH() / Geometry.UNIT
 fun GameState.dashBudget(): Int = dashBudgetH() / Geometry.UNIT
 
+private val NO_BONUS = listOf(0)
+private val D6 = (1..6).toList()
+private val D3 = D6.map { (it + 1) / 2 }   // a D6 halved, rounded up
+private fun highestOfTwo(die: List<Int>) = die.flatMap { a -> die.map { b -> maxOf(a, b) } }
+private val TWO_D6 = highestOfTwo(D6)
+private val TWO_D3 = highestOfTwo(D3)
+
 /** Every equally likely Charge Bonus the model can roll, in inches. */
-internal fun GameState.chargeBonuses(m: ModelState): List<Int> {
-    val die = if (indolent(m)) (1..3).toList().flatMap { listOf(it, it) } else (1..6).toList()   // D3 = D6 halved, rounded up
-    return when {
-        "charge-of-hatred" in m.def.abilities || noChargeBonus(m) -> listOf(0)
-        bulkyCharge(m) -> (1..6).map { (it + 1) / 2 }
-        "shock-charge" in m.def.abilities -> die.flatMap { a -> die.map { b -> maxOf(a, b) } }
-        else -> die
-    }
+internal fun GameState.chargeBonuses(m: ModelState): List<Int> = when {
+    "charge-of-hatred" in m.def.abilities || noChargeBonus(m) -> NO_BONUS
+    bulkyCharge(m) -> D3
+    "shock-charge" in m.def.abilities -> if (indolent(m)) TWO_D3 else TWO_D6
+    indolent(m) -> D3
+    else -> D6
 }
+/** The Movement Characteristic a Charge starts from, before the Charge Bonus: 12" with Charge of Hatred (Court p.37), otherwise [GameState.moveStat]. */
+fun GameState.chargeMove(m: ModelState): Int = if ("charge-of-hatred" in m.def.abilities) 12 else moveStat(m)
+/**
+ * Inches a Charge covers with this Charge Bonus: at most 12" (Rulebook p.18), halved for a model that stood up in this Activation (p.11, p.23), but not with
+ * Relentless (Desecrated Saint, Court p.15).
+ */
+internal fun GameState.chargeInches(m: ModelState, bonus: Int, standing: Boolean): Int =
+    minOf(12, chargeMove(m) + bonus).let { if (standing && "relentless" !in m.def.abilities) it / 2 else it }
+/** How many cells of a Charge's route the Movement alone covers; the rest needs the Charge Bonus (Rulebook p.18), for the route picture. */
+fun GameState.chargeSplit(m: ModelState, plan: Plan): Int = hundredths(chargeMove(m)).let { h -> plan.cum.count { it <= h } }
 /** Chance that a charge along `plan` reaches its target: the Charge Bonus distribution of the model against the distance needed. */
 fun GameState.chargeChance(m: ModelState, plan: Plan): Double {
-    val hatred = "charge-of-hatred" in m.def.abilities
     val bonuses = chargeBonuses(m)
     val standing = active?.id == m.id && act.standingUp
-    val ok = bonuses.count { b -> var total = minOf(12, if (hatred) 12 else moveStat(m) + b); if (standing) total /= 2; hundredths(total) >= plan.needH }
+    val ok = bonuses.count { b -> hundredths(chargeInches(m, b, standing)) >= plan.needH }
     return ok.toDouble() / bonuses.size
 }
 
@@ -939,7 +953,7 @@ fun GameState.probeReach(m: ModelState, budget: Int = 999, safeOnly: Boolean = f
 
 /** Move destinations (with routes) for any model, not just the active one. */
 fun GameState.allMovePlansFor(m: ModelState): Map<Pos, Plan> {
-    val sr = moveSearch(m, hundredths(m.def.move))
+    val sr = moveSearch(m, hundredths(moveStat(m)))
     return (sr.dest.keys - m.pos).associateWith { planTo(m.pos, it, sr) }
 }
 
@@ -1209,8 +1223,7 @@ internal fun GameState.doCharge(m: ModelState, declared: ModelState, declaredDiv
     }
     val hadLos = sees(m, t)
     val bonus = rollChargeBonus(m, rng)
-    var total = minOf(12, if (hatred) 12 else moveStat(m) + bonus)
-    if (act.standingUp && "relentless" !in m.def.abilities) total /= 2
+    val total = chargeInches(m, bonus, act.standingUp)
     val cells = plan?.cells.orEmpty()
     val startAt = m.at
     var steps = plan?.cum?.count { it <= hundredths(total) } ?: 0
