@@ -25,7 +25,7 @@ fun GameState.dashDiceParts(m: ModelState): List<Pair<String, Int>> = buildList 
     if (hasKit(m, "formula-startling-speed")) add("Startling Speed (Alchemical Formula)" to 1)
     if ("rapid-assault" in m.def.abilities) add("Rapid Assault" to 1)
     if (wrathAura(m) != 0) add("Seething Heat (Desecrated Saint within 8\")" to wrathAura(m))
-    if (sideHas(m.side, "starving-masses") && "ELITE" !in m.def.keywords) add("Starving Masses (not ELITE)" to 2)
+    if (sideHas(m.side, "starving-masses") && "ELITE" !in m.def.keywords) add("Starving Masses (not ELITE)" to 1)
     if (goadedForth(m) != 0) add("Goaded Forth: a friendly Yoke Fiend within 8\" in sight" to goadedForth(m))
     if ("mad-dash" in m.def.abilities) add("Mad Dash (Ecclesiastic Prisoner)" to 1)
 }
@@ -71,7 +71,7 @@ fun GameState.dashLimit(m: ModelState, standing: Boolean = false): String? = lis
 internal fun GameState.bulkyCharge(m: ModelState) = data.gearOf(m.def).any { "BULKY" in it.tags } && "celtic-machine-armour" !in m.def.abilities
 /** Hundredths of an inch a Move (or a Dash) could still cover right now. */
 fun GameState.moveBudgetH(): Int { val m = active ?: return 0; return if (multiStep && act.moveOpen) act.moveLeft else if (!act.movedOrCharged) hundredths(moveAllowance(m, act.standingUp)) else 0 }
-fun GameState.dashBudgetH(): Int { val m = active ?: return 0; if (data.gearOf(m.def).any { it.id == "book-of-battle-prayers" }) return 0; return if (multiStep && act.dashOpen) act.dashLeft else if (!act.dashed) hundredths(moveAllowance(m, act.standingUp).let { a -> if (slowDash(m)) minOf(5, a) else a }) else 0 }
+fun GameState.dashBudgetH(): Int { val m = active ?: return 0; if (data.gearOf(m.def).any { it.id == "book-of-battle-prayers" }) return 0; return if (multiStep && act.dashOpen) act.dashLeft else if (!act.dashed) hundredths(moveAllowance(m, act.standingUp).let { a -> if (slowDash(m)) minOf(3, a) else a }) else 0 }
 /** Whole inches a Move (or a Dash) could still cover right now (for the screen; [moveBudgetH] has the fractions). */
 fun GameState.moveBudget(): Int = moveBudgetH() / Geometry.UNIT
 fun GameState.dashBudget(): Int = dashBudgetH() / Geometry.UNIT
