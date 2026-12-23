@@ -29,8 +29,6 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 - **SIM-46** [THREAD] [Opus]: the AI brings Unholy Hymns within reach of the enemy. Plan: `docs/plans/2026-12-21-sim-44-47-ai-actions.md`.
 - **SIM-44** [THREAD] [Opus] (gate cleared: approved 2026-12-21; ⛓ waits for SIM-46: measured on top of it): a small value for guns that are out of range. Plan: `docs/plans/2026-12-21-sim-44-47-ai-actions.md`.
 - **SIM-48** [THREAD] [Opus] (after SIM-44; not beside another AI item): why the right side wins more on Cinder Shelf. Plan: `docs/plans/2026-12-22-sim-48-50-ai-and-sight.md`.
-- **BUILDER-25** [THREAD] [Opus] (one thread with BUILDER-26; best after SIM-47 and SIM-45; Christian reviews the lists with BUILDER-19 R6): template guns go to models that can shoot (38 lists). Plan: `docs/plans/2026-12-21-builder-25-26-guns-in-the-right-hands.md`.
-- **BUILDER-26** [THREAD] [Opus] (one thread with BUILDER-25): rifles in the Cavalcade 700 elite list. Plan: `docs/plans/2026-12-21-builder-25-26-guns-in-the-right-hands.md`.
 - **APP-146** [THREAD] [Opus] (Paused at P1's gate by Christian, until all gameplay is ready to test; done: P0, and P1's 25 Janissary rows, on branch `claude/project-thread-g0k3fv`; left: his go, P2-P7): figures drawn by code in parts, posed on skeletons, converted to 160 px pixel art. Plan: `docs/plans/2026-12-21-app-146-generated-sprites-160.md`.
 - **APP-175** [CODE] [Sonnet] (Paused at step 2: blocked by BUILD-31): Compose update for the web console's "Node not found" error. Plan: `docs/plans/2026-12-22-app-175-181-build-25-small.md`.
 - **APP-103** [CODE] [Sonnet] (after the figures it matches): original faction emblems on the badges. Plan: `docs/plans/2026-12-18-app-103-faction-emblems.md`.
