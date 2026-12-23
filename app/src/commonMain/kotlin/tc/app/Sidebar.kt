@@ -1253,7 +1253,7 @@ private fun KitRow(l: KitLine, onInfo: ((String) -> Unit)?) {
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Text(l.icon, color = P.bone, fontSize = 11.sp, lineHeight = 13.sp)
-            Text(l.name, color = P.bone, fontSize = 11.sp, lineHeight = 13.sp, maxLines = if (onInfo == null) 1 else 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            Text(l.name, color = P.bone, fontSize = 11.sp, lineHeight = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
             if (l.range != null) Text("${l.range}\"", color = P.ash, fontSize = 11.sp, lineHeight = 13.sp, maxLines = 1)
         }
     }
@@ -1368,7 +1368,7 @@ private fun PreviewTargets(pv: tc.engine.play.Preview, view: ViewState) {
 @Composable
 private fun Stat(icon: String, value: String) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-        Text(icon, fontSize = 13.sp, modifier = Modifier.statLine())
+        Text(icon, color = P.bone, fontSize = 13.sp, modifier = Modifier.statLine())   // ⚔ is a plain glyph, not an emoji: black without a colour
         Text(value, color = P.bone, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.statLine())
     }
 }
