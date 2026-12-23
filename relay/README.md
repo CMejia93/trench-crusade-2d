@@ -35,5 +35,6 @@ newer socket), 4002 `too_fast` (more than 300 at once, or more than 60 a second 
 A room is forgotten 30 minutes after its last socket closes (`ROOM_TTL_MS` in `wrangler.jsonc`).
 
 ## Deploy
-Not set up yet (BUILD-21 step 6). What Christian does once is in the plan's "Amendment (2026-12-23)": a free Cloudflare account, the `workers.dev` name, and the GitHub secrets
-`CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. The token never goes into a chat, a file or a commit. The address is then `tc-relay.<name>.workers.dev`.
+A push to `main` that changes `relay/` runs `.github/workflows/relay.yml`: the tests, then `wrangler deploy` with the GitHub secrets `CLOUDFLARE_API_TOKEN` and
+`CLOUDFLARE_ACCOUNT_ID`. Without them it says so and stays green. The token never goes into a chat, a file or a commit. The address is
+`https://tc-relay.trench2d.workers.dev` (`relayUrl` in `gradle.properties`).
