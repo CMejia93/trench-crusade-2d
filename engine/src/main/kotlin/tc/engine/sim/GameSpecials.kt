@@ -624,8 +624,9 @@ private fun GameState.lotusEater(m: ModelState, a: Action.Cast, rng: Rng) {
     act.movedOrCharged = true; act.charged = true; m.chargedThisTurn = true
     m.usedUp += "flower-of-lytos"
     val bonus = rollChargeBonus(m, rng)
-    val allowance = t.def.move + bonus
-    note(Tr.t("log.specials.eats_the_must_charge_toward", "m" to name(m), "t" to name(t), "v" to t.def.move, "bonus" to bonus, "rule" to Names.rule("Flower of Lytos")))
+    val move = moveStat(t)   // "up to its Movement Characteristic" (Court p.42): as it stands now
+    val allowance = move + bonus
+    note(Tr.t("log.specials.eats_the_must_charge_toward", "m" to name(m), "t" to name(t), "v" to move, "bonus" to bonus, "rule" to Names.rule("Flower of Lytos")))
     if (cannotBeMoved(t) || t.status == Status.OUT) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.cannot_be_moved", "t" to name(t))); return }
     pathMover = t
     val sr = dijkstra(t.pos, hundredths(allowance), { f, to -> squeezes(f, to, t) && !crowded(to, t) && !board.dangerous(to) && !climbs(f, to, t) && !falls(f, to, t) })

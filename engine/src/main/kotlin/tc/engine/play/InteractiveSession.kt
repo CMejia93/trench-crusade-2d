@@ -71,6 +71,7 @@ import tc.engine.sim.castAttack
 import tc.engine.sim.castLabel
 import tc.engine.sim.spellMoveCells
 import tc.engine.sim.chargeOdds
+import tc.engine.sim.chargeSplit
 import tc.engine.sim.chargePlan
 import tc.engine.sim.chargeTests
 import tc.engine.sim.climbs
@@ -1994,7 +1995,7 @@ class InteractiveSession(
             val plan = g.chargePlan(charger, target) ?: g.chargePlan(charger, target, dive = true)
             val stay = plan?.let { g.chargeChance(charger, it) } ?: 0.0
             val path = plan?.let { listOf(charger.pos) + it.cells }.orEmpty()
-            val split = plan?.cum?.count { c -> c <= charger.def.move * 100 } ?: 0
+            val split = plan?.let { g.chargeSplit(charger, it) } ?: 0
             return ask(Prompt.EvadeChoice(target, charger, stay, g.chanceAfterEvade(charger, target), g.autoEvade(charger, target), path, split, plan?.need ?: 0)) { it is Boolean } as Boolean
         }
 
@@ -2194,7 +2195,7 @@ class InteractiveSession(
                 val o = opt(it, Tr.t("prompt.needs", "what" to what, "v" to glyph(t), "v2" to t.def.name, "also" to also, "v3" to (plan?.cost)) + (if (it.dive) Tr.t("prompt.risky_roll") else "") + (if (g.willEvade(m, t)) Tr.t("prompt.may_evade") else "") + plan?.let { p -> mineNotes(g, m, p).joinToString("") { n -> ", $n" } }.orEmpty(), best, t, charged = true, dive = it.dive)
                 if (plan == null) o else {
                     val tests = g.chargeTests(m, t, it.dive).map { (l, c) -> TestView(tc.engine.sim.RollText.title(l), c, g.explainTest(m, l)) }
-                    o.copy(route = plan.cells, routeSplit = plan.cum.count { c -> c <= m.def.move * 100 }, need = plan.need, chance = g.chargeOdds(m, t, plan), tests = tests,
+                    o.copy(route = plan.cells, routeSplit = g.chargeSplit(m, plan), need = plan.need, chance = g.chargeOdds(m, t, plan), tests = tests,
                         explain = listOf(g.explainCharge(m, plan, t)) + o.explain + tests.mapNotNull { tv -> tv.explain })
                 }
             }
