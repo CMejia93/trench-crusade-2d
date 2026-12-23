@@ -3,6 +3,7 @@ package tc.engine.roster
 import tc.engine.sim.TestShared
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -25,6 +26,18 @@ class FormatsTest {
         assertNull(Format.of(list(1000, 8)))
         assertNull(Format.of(list(900, 0)))
         assertEquals(Format.F900, Format.of(list(960, 6)))
+    }
+
+    @Test fun `each format starts with its own ducats and Glory`() {
+        assertEquals(listOf(700 to 0, 800 to 6, 900 to 8), Format.entries.map { it.startDucats to it.startGlory })
+        for (f in Format.entries) assertEquals(f, Format.of(list(f.startDucats, f.startGlory)))
+    }
+
+    @Test fun `every Flex step fits and is one trade of 30 ducats for a Glory Point`() {
+        assertEquals(750, Format.flex(13))
+        assertEquals(1050, Format.flex(3))
+        for (g in Format.FLEX_GLORY) assertTrue(Format.F900.fits(list(Format.flex(g), g)), "Glory $g")
+        for (g in listOf(2, 14)) assertFalse(Format.F900.fits(list(Format.flex(g), g)), "Glory $g")
     }
 
     @Test fun `every template fits its own category`() {

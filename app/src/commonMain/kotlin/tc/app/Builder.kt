@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -429,6 +430,8 @@ fun BuilderScreen(returnLabel: String?, onBack: () -> Unit, onSavedReturn: () ->
     val saved = remember(refresh) { RosterStore.all(device) }
     var editing by remember { mutableStateOf<Pair<Roster?, String>?>(null) }   // (roster or null for new, faction)
     var chooseFaction by remember { mutableStateOf(false) }
+    // BUILDER-27: a new warband's format, asked with its faction (the Options default picked)
+    var newFormat by remember { mutableStateOf(Format.F700) }
     var chooseTemplate by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf<Roster?>(null) }
     var importing by remember { mutableStateOf(false) }
@@ -437,7 +440,7 @@ fun BuilderScreen(returnLabel: String?, onBack: () -> Unit, onSavedReturn: () ->
     val ed = editing
     if (ed != null) {
         WarbandEditor(
-            initial = ed.first, faction = ed.second, saveLabel = if (returnLabel != null) Tr.t("ui.builder.saveBack") else Tr.t("ui.save"),
+            initial = ed.first, faction = ed.second, newFormat = newFormat, saveLabel = if (returnLabel != null) Tr.t("ui.builder.saveBack") else Tr.t("ui.save"),
             onCancel = { editing = null },
             onSave = { r, old ->
                 if (old != null && !old.equals(r.name, ignoreCase = true)) RosterStore.delete(device, old)
@@ -451,7 +454,7 @@ fun BuilderScreen(returnLabel: String?, onBack: () -> Unit, onSavedReturn: () ->
     ScreenFrame(Tr.t("ui.menu.builder"), onBack, actions = { LobbyChip(Tr.t("ui.builder.import.do"), false, { importing = true }) }) {
         BuilderHome(
             data, saved, returnLabel, Modifier.weight(1f),
-            onNew = { chooseFaction = true }, onTemplate = { chooseTemplate = true },
+            onNew = { newFormat = Format.byKey(Settings.ducats) ?: Format.F700; chooseFaction = true }, onTemplate = { chooseTemplate = true },
             onEdit = { r -> editing = r to (factionOf(data, r) ?: "Sultanate") },
             onDuplicate = { r -> RosterStore.save(device, r.copy(name = Tr.t("ui.builder.copyName", "name" to r.name))); refresh++ },
             onDelete = { confirmDelete = it },
@@ -461,7 +464,11 @@ fun BuilderScreen(returnLabel: String?, onBack: () -> Unit, onSavedReturn: () ->
         onDismissRequest = { chooseFaction = false },
         title = { Text(Tr.t("ui.builder.chooseFaction")) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(Tr.t("ui.ducatsPer"), color = P.ash, fontSize = 12.sp)
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Format.entries.forEach { f -> Chip(f.label, newFormat == f, { newFormat = f }) }
+                }
                 data.models.values.map { it.faction }.distinct().forEach { f ->
                     TacticalButton("${factionIcon(f)}  ${factionName(f)}", { chooseFaction = false; editing = null to f }, Modifier.fillMaxWidth(), filled = false)
                 }
@@ -537,11 +544,13 @@ fun BuilderScreen(returnLabel: String?, onBack: () -> Unit, onSavedReturn: () ->
 // ---------------------------------------------------------------- builder: editing one warband
 
 @Composable
-private fun WarbandEditor(initial: Roster?, faction: String, saveLabel: String, onCancel: () -> Unit, onSave: (Roster, String?) -> Unit) {
+internal fun WarbandEditor(initial: Roster?, faction: String, newFormat: Format, saveLabel: String, onCancel: () -> Unit, onSave: (Roster, String?) -> Unit) {
     val data = Holder.data
     var name by remember { mutableStateOf(initial?.name ?: Tr.t("ui.builder.newName", "faction" to faction)) }
-    var budget by remember { mutableStateOf(maxOf(Rosters.MIN_BUDGET, initial?.budget ?: Rosters.MIN_BUDGET)) }
-    var glory by remember { mutableStateOf(initial?.glory ?: 0) }
+    var budget by remember { mutableStateOf(maxOf(Rosters.MIN_BUDGET, initial?.budget ?: newFormat.startDucats)) }
+    var glory by remember { mutableStateOf(initial?.glory ?: newFormat.startGlory) }
+    // BUILDER-27: the format that sets the ducats and Glory; null is Custom (free − / +), where a list that fits no format opens unchanged
+    var chosen by remember { mutableStateOf(if (initial == null) newFormat else Format.of(initial)) }
     var variant by remember { mutableStateOf(initial?.variant) }
     val counts = remember { mutableStateMapOf<String, Int>().apply { initial?.models?.let { putAll(it) } } }
     // SIM-25: the pieces kept in the Armoury (Grand Cannon gun batteries)
@@ -607,24 +616,37 @@ private fun WarbandEditor(initial: Roster?, faction: String, saveLabel: String, 
                 Text("${factionIcon(faction)} ${factionName(faction)}", color = P.ash, fontSize = 12.sp)
                 Spacer(Modifier.weight(1f))
                 Text("$total / $budgetNow ◈", color = if (total > budgetNow) P.crimson else P.gold, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                IconBtn("−", { budget = maxOf(Rosters.MIN_BUDGET, budget - 50) }, size = 32)
-                IconBtn("+", { budget += 50 }, size = 32)
+                if (chosen == null) {
+                    Box(Modifier.testTag("ducats-less")) { IconBtn("−", { budget = maxOf(Rosters.MIN_BUDGET, budget - 50) }, size = 32) }
+                    Box(Modifier.testTag("ducats-more")) { IconBtn("+", { budget += 50 }, size = 32) }
+                }
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(Tr.t("ui.builder.glory"), color = P.ash, fontSize = 12.sp)
-                Spacer(Modifier.weight(1f))
+                val flex = chosen == Format.F900
+                // BUILDER-27: Flex trades one Glory for 30 ducats and back, so its − / + move both
+                Text(if (flex) Tr.t("ui.builder.flexRow", "glory" to glory, "ducats" to budget) else "", color = P.bone, fontSize = 12.sp, maxLines = 1, modifier = Modifier.weight(1f))
                 Text("$gloryUsed / $gloryNow ☼", color = if (gloryUsed > gloryNow) P.crimson else P.amber, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                IconBtn("−", { glory = maxOf(0, glory - 1) }, size = 32)
-                IconBtn("+", { glory += 1 }, size = 32)
+                if (flex || chosen == null) {
+                    fun setGlory(g: Int) { glory = g; if (flex) budget = Format.flex(g) }
+                    Box(Modifier.testTag("glory-less")) { IconBtn("−", { setGlory(glory - 1) }, enabled = glory > if (flex) Format.FLEX_GLORY.first else 0, size = 32) }
+                    Box(Modifier.testTag("glory-more")) { IconBtn("+", { setGlory(glory + 1) }, enabled = !flex || glory < Format.FLEX_GLORY.last, size = 32) }
+                }
             }
-            // APP-72: which match format the lobby will list this warband under
-            val format = tc.engine.roster.Format.of(live)
-            Text(if (format != null) Tr.t("ui.builder.fits", "format" to format.label) else Tr.t("ui.builder.fitsNone"), color = if (format != null) P.ash else P.amber, fontSize = 12.sp)
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Format.entries.forEach { f ->
+                    Chip(f.label, chosen == f, { if (chosen != f) { chosen = f; budget = f.startDucats; glory = f.startGlory } })
+                }
+                Chip(Tr.t("ui.builder.formatCustom"), chosen == null, { chosen = null })
+            }
+            // APP-72: which match format the lobby will list a Custom warband under
+            val fits = Format.of(live)
+            if (chosen == null) Text(if (fits != null) Tr.t("ui.builder.fits", "format" to fits.label) else Tr.t("ui.builder.fitsNone"), color = if (fits != null) P.ash else P.amber, fontSize = 12.sp)
             Box(Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(3.dp)).background(P.slate)) {
                 Box(Modifier.fillMaxWidth((total.toFloat() / maxOf(1, budgetNow)).coerceIn(0f, 1f)).fillMaxHeight().background(if (total > budgetNow) P.crimson else P.moss))
             }
             if (live.models.isNotEmpty()) Row(Modifier.clickable { showProblems = !showProblems }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (errors.isEmpty()) Pill(Tr.t("ui.builder.legal"), P.moss, filled = true) else Pill("✖ ${errors.size}", P.crimson, filled = true)
+                if (errors.isEmpty()) Pill(fits?.let { Tr.t("ui.builder.legalFor", "format" to it.label) } ?: Tr.t("ui.builder.legal"), P.moss, filled = true) else Pill("✖ ${errors.size}", P.crimson, filled = true)
                 if (warnings.isNotEmpty()) Pill("⚠ ${warnings.size}", P.amber)
                 Text(errors.firstOrNull()?.text ?: if (showProblems) "" else Tr.t("ui.builder.tapNotes"), color = if (errors.isEmpty()) P.ash else Color(0xFFD9534F), fontSize = 11.sp, maxLines = 2)
             }
