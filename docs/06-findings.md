@@ -13,7 +13,7 @@
 
 Add findings once, at the end of a task, with the other docs (05-code-conventions.md, "Writing the docs"), and re-read this file first. If a finding is already listed, add to that line instead of making a new one. Remove a finding only when it moves to 03, or when Christian or the planner drops it (say why in the commit message).
 
-Next free: APP-227, BUILDER-28, SIM-54, RULES-22, MOVE-22, SCENARIOS-17, BUILD-34, TEST-20, DOCS-14.
+Next free: APP-228, BUILDER-28, SIM-54, RULES-22, MOVE-22, SCENARIOS-17, BUILD-34, TEST-20, DOCS-14.
 
 ## Findings
 - **TEST-19** [CODE] [QUICK] [Sonnet] (APP-109, CI run 51372283256 attempt 2; APP-205's branch also edits this file, other lines): `SelectionTest` "aTapReadsAnyUnitWhilePicking" failed once with "the main panel in its place" and passed on the same code in run 51379107774. Likely cause: `press("stats.full"); settle()` waits a fixed time. Fix: in `checkWhilePicking`, after that press, `until("the sheet") { settle(); shown("hud-sheet") && !shown("hud-stats") }` in place of `settle()` and the assert; the same after `press("sheet.close")` for the panel's return, and at the two `stats.full` presses above (~97, ~104). Test: the class passes 5 times in a row.
