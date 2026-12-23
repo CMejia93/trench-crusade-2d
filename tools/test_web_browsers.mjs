@@ -52,9 +52,10 @@ async function worker(browser, url) {
 
 async function menu(browser, url, shot) {
   const page = await browser.newPage({ viewport: { width: 1366, height: 768 } })
-  const problems = []
-  page.on('pageerror', e => problems.push(e.message))
-  page.on('console', m => { if (m.type() === 'error') problems.push(m.text()) })
+  const problems = [], said = []
+  page.on('pageerror', e => problems.push(e.stack || e.message))
+  // WebKit reports a graphics detail Skia asks for as an error; the page draws all the same
+  page.on('console', m => { said.push(`${m.type()}: ${m.text()}`); if (m.type() === 'error' && !m.text().includes('WEBGL_debug_renderer_info')) problems.push(m.text()) })
   const t0 = Date.now()
   await page.goto(url)
   try {
@@ -66,8 +67,9 @@ async function menu(browser, url, shot) {
   const seconds = ((Date.now() - t0) / 1000).toFixed(1)
   await page.waitForTimeout(3000)
   await page.screenshot({ path: shot })
+  const gl = await page.evaluate(() => !!document.createElement('canvas').getContext('webgl2'))
   await page.close()
-  if (problems.length) throw new Error('site: ' + problems.join('\n  '))
+  if (problems.length) throw new Error(`site (WebGL 2: ${gl}): ` + problems.join('\n  ') + '\n  console:\n  ' + said.slice(-25).join('\n  '))
   return `menu in ${seconds} s`
 }
 
@@ -87,7 +89,8 @@ let failed = 0
 for (const name of names.length ? names : ['firefox', 'webkit', 'chromium']) {
   let browser
   try {
-    browser = await playwright[name].launch()
+    // a headless Firefox has no WebGL, which the game draws with: it runs with a window (under xvfb-run in the workflow)
+    browser = await playwright[name].launch(name === 'firefox' && process.env.DISPLAY ? { headless: false, firefoxUserPrefs: { 'webgl.force-enabled': true } } : {})
     console.log(`${name} ${browser.version()}`)
   } catch (e) { console.log(`${name}: did not start: ${e.message}`); failed++; continue }
   for (const [what, run] of [['worker', () => worker(browser, host.url)], ['site', () => menu(browser, site.url, path.join(shots, `${name}.png`))], ['old browser', () => tooOld(browser, site.url)]]) {

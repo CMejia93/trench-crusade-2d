@@ -13,10 +13,6 @@ on:
     paths: [.github/workflows/web.yml]
   workflow_dispatch:
 
-concurrency:
-  group: web-${{ github.ref }}
-  cancel-in-progress: false
-
 permissions:
   contents: read
 
@@ -30,6 +26,10 @@ jobs:
       github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    # on the job, not the workflow: a run that only skips (CI failed or was cancelled) must not push a waiting one out of the queue
+    concurrency:
+      group: web-build-${{ github.ref }}
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v5
         with:
@@ -77,7 +77,7 @@ jobs:
         run: |
           npm install --no-save --no-package-lock playwright@1
           npx playwright install --with-deps firefox webkit chromium
-          node tools/test_web_browsers.mjs app/build/web-site engine/build/web-host-site engine/build/parity/solo.txt build/web-shots
+          xvfb-run -a node tools/test_web_browsers.mjs app/build/web-site engine/build/web-host-site engine/build/parity/solo.txt build/web-shots
       - uses: actions/upload-artifact@v6
         if: ${{ !cancelled() }}
         with:
@@ -99,6 +99,9 @@ jobs:
     if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'push' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    concurrency:
+      group: web-deploy
+      cancel-in-progress: false
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
