@@ -35,7 +35,15 @@ Commits: `RULES: RULES-21 Non Pavebo counts every Goetic Power`, `APP: APP-215 w
 ## Execution log (RULES-21)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-23 12:43 AM | 2026-12-23 2:45 AM Lima | 2h 2m (mostly CI waits) | PR #214, squashed beade12 | done |
 
 ## Execution log (APP-215)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-23 12:43 AM | 2026-12-23 2:45 AM Lima | 2h 2m (mostly CI waits) | PR #214, squashed beade12 | done |
+
+## Outcome (2026-12-23, PR #214)
+- **RULES-21:** `spellUnits` locks the markers of any other friend with a `CLASS:GOETIC` power, innate ones included, in a Pride warband. Tests: two in `PrideTest`, and Left-Hand Path paid from one or two Hell Knights (`SinPaymentTest`), which passes: a plain Hell Knight is not refused outside Pride, so no second bug showed.
+- **APP-215:** `GameState.castBlocked` gives one reason per spell that cannot be cast; `Prompt.PickAction.blockedCasts` carries them (last field, default empty), and the tactical HUD's Act row shows them greyed. The game panel's and PC layout's spell list is unchanged.
+- **Christian's case** (Hunter moved, a Hell Knight with 2 Sin Markers) is most likely a Pride Hell Knight that had bought a power; not confirmed. The app now says which friends are locked.
+- Stale check: small drift (the plan's line numbers). Tests ran only in CI (cloud thread, no local Gradle).
