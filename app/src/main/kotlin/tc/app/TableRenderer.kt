@@ -81,6 +81,8 @@ class TableRenderer(private val context: Context) {
     private val skybox: Skybox
     private val indirect: IndirectLight
     private val grading: ColorGrading
+    /** APP-219: kept here because a ToneMapper frees its native part when garbage collected, and ColorGrading.Builder holds only its address. */
+    private val toneMapper = ToneMapper.Filmic()
     private val sun: Int
 
     // the table
@@ -307,7 +309,7 @@ class TableRenderer(private val context: Context) {
         camera.setExposure(Dials.APERTURE, 1f, 1.2f * Dials.APERTURE * Dials.APERTURE * 100f)
 
         step("post-processing")
-        grading = ColorGrading.Builder().toneMapper(ToneMapper.Filmic()).contrast(1.1f).saturation(1.08f).vibrance(1.1f).build(engine)
+        grading = ColorGrading.Builder().toneMapper(toneMapper).contrast(1.1f).saturation(1.08f).vibrance(1.1f).build(engine)
         view.setColorGrading(grading)
         view.setAntiAliasing(View.AntiAliasing.FXAA)
         view.setShadowType(View.ShadowType.DPCF)
