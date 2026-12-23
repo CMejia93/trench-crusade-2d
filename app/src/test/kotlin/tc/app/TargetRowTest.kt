@@ -418,7 +418,9 @@ class TargetRowTest {
         until("the game was asked") { d.asked.isNotEmpty() }
         settle()
         tap("fire.eye.off")
-        assertEquals("the reason in the row", 1, rule.onAllNodesWithText("out of range (36\")", useUnmergedTree = true).fetchSemanticsNodes().size)
+        fun note() = nodes("target.note").fetchSemanticsNodes().flatMap { it.config.getOrElse(androidx.compose.ui.semantics.SemanticsProperties.Text) { emptyList() } }.joinToString()
+        runCatching { until("") { note() == d.reason } }
+        assertEquals("the reason in the row (${d.asked.size} asked, lit ${shown("fire.eye.on")}, grey ${shown("fire.eye.off")})", d.reason, note())
         assertTrue("nothing sent, still aiming", d.sent.isEmpty() && shown("hud-targets"))
     }
 

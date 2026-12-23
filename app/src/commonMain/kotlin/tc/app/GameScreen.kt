@@ -895,9 +895,10 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     val crossSpot: CrossSpot? = targeting?.entry?.takeIf { it.isPoint && hd && eyeNow != null && !acting }?.let { CrossSpot(it, eyeSight?.model, eyeSight?.cell) }
     var crossAsked by remember(prompt) { mutableStateOf<Pair<CrossSpot, CrossShots>?>(null) }
     val crossSaid = remember { arrayOfNulls<String>(1) }   // the reason Fire gave, taken back once the view turns away
+    val crossTapped = remember { booleanArrayOf(false) }   // Fire was tapped before the game's answer came: the reason follows it
     LaunchedEffect(prompt, crossSpot) {
         if (tapNote.isNotEmpty() && tapNote == crossSaid[0]) tapNote = ""
-        crossSaid[0] = null
+        crossSaid[0] = null; crossTapped[0] = false
         val on = crossSpot ?: return@LaunchedEffect
         val cur = prompt as? Prompt.PickAction ?: return@LaunchedEffect
         if (crossAsked?.first == on) return@LaunchedEffect
@@ -914,6 +915,14 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     }
     val crossShots: CrossShots? = crossAsked?.takeIf { it.first == crossSpot }?.second
     val crossWay: TargetWay? = crossShots?.let { fireWay(it.ways, targeting?.choice) }
+    /** Says in the row why 🎯 cannot fire, once the game has answered. */
+    fun crossTell() {
+        val said = crossShots
+        if (said == null) { crossTapped[0] = true; return }
+        crossTapped[0] = false
+        said.reason?.let { tapNote = it; crossSaid[0] = it }
+    }
+    LaunchedEffect(crossShots) { if (crossTapped[0] && crossShots != null && crossWay == null) crossTell() }
     // APP-190: the tape between its ends, measured again when a model under one of them moves
     val tapeDraw: TapeDraw? = tapeSpots?.takeIf { tapeOn }?.let { (a, b) -> remember(a, b, view) { TapeDraw(a.end(view, s.state.board), b.end(view, s.state.board)) } }
     val rangeDraw: RangeDraw? = remember(rangeDraw0, aimLine, reachRings, tapeDraw) {
@@ -1005,7 +1014,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     fun fireCross(tell: Boolean = true): Boolean {
         if (s.prompt !== prompt || targetNow()?.entry?.isPoint != true || crossSpot == null) return false
         val a = crossWay?.action
-        if (a == null) { if (tell) crossShots?.reason?.let { tapNote = it; crossSaid[0] = it }; return false }
+        if (a == null) { if (tell) crossTell(); return false }
         shoot(a)
         return true
     }
