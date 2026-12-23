@@ -73,6 +73,9 @@ Started 2026-12-22T22:11:18-05:00 · Resolved 2026-12-22T23:51:12-05:00 · Elaps
 ## Execution log (APP-203)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (Opus 5.6; tagged Sonnet) | 2026-12-23T03:38:02-05:00 | 2026-12-23T04:09:17-05:00 | 31m | PR 223 | done; stale check: small drift |
+
+Started 2026-12-23T03:38:02-05:00 · Resolved 2026-12-23T04:09:17-05:00 · Elapsed 31m · Active 31m
 
 ## Execution log (APP-204)
 | Session | Start | End | Duration | Commits | Result |
@@ -112,3 +115,20 @@ Started 2026-12-22T23:07:25-05:00 · Resolved 2026-12-22T23:48:53-05:00 · Elaps
    Too few games to say the balance moved. A fourth "before" run took 39.84 s, much slower than the rest, and is left out; with it the difference is +0.6%. Runs of one version differ by up to 1.4 s, more than the 3% limit, so the time is within the limit only as far as this can tell.
 
 **Left out.** Nothing. **Phone test:** none.
+
+## Outcome (APP-203, 2026-12-23)
+**Intent.** The Eye view's crosshair should say whether the model sees what is under it and whether the weapon reaches it, and every view should tell a target from an enemy that is only seen.
+
+**Applied solution (PR 223).** `EyeCamera.aim` tells what is under the crosshair: the nearest model seen whose picture the middle is on, else the ground, with the distance. The crosshair is red in Line of Sight and in range, an amber X with "Out of range: 26.3" away, 24" at most" beyond it, white otherwise (`drawAimAt`, `HudTargets.kt`). An enemy that can be taken has a drawn gold target icon, one only seen a 👁 ringed in grey (`sightBadge`), in 2D, 3D and the Eye view; the picked target keeps its icon, a target that needs no Line of Sight has one, and so does the point aimed at (👁 when it is seen but refused). Both icons are in the map legend, in English and Spanish.
+
+**Differences from the plan.**
+- `aim` takes no screen size (the middle is the same on every one). It takes the weapons that count and gives back the range it judged by.
+- The ranges are those of the rings on the ground (`eyeReaches`, shared with `reachRings`), so a spell is judged by its own range, and a weapon that reaches wins over a longer one that is told only when none does.
+- A gun battery is measured from its own base (Sultanate p.21).
+- The distance is rounded up to 0.1", so it never reads as the range itself.
+- Where marks met: the 2D icon stands over the reticle and the row of effect icons, and left of a BLAST's burst; in 3D the Down badge also moves left.
+- An enemy whose only ways cannot be taken (a spell that is not simulated) is no longer marked as a target.
+
+**Tests.** `EyeCameraTest` (5 new), `TargetRowTest`, `RangeDrawTest`, `CrosshairTest` (new: the three states drawn at 411 x 891 and 891 x 411, and the icons). App tests: 363 passed; engine tests picked by `quicktest.py`: 321, 0 failed, 1 skipped. Played on the PC's emulator in 2D, 3D and the Eye view.
+
+**Left out.** Nothing. Findings: APP-220, APP-221, APP-222. **Phone test:** smoke steps 7 and 17.
