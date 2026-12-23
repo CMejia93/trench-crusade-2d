@@ -1,5 +1,9 @@
 package tc.app
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.test.click
@@ -110,7 +114,7 @@ class SelectionTest {
         // your next turn starts on a model again; the 2D map's ring round the active model pulses without end, so the clock is moved by hand
         rule.mainClock.autoAdvance = false
         // ▶ Activate; while dice of the opponent's turn still roll a press only lands them
-        until("activated") { if (s.prompt === p) rule.onAllNodesWithTag("hud-barbtn", useUnmergedTree = true)[1].performClick(); settle(); s.prompt is Prompt.PickAction }
+        until("activated") { settle(); if (s.prompt === p && shown("pick.activate")) rule.onNodeWithTag("pick.activate", useUnmergedTree = true).performClick(); settle(); s.prompt is Prompt.PickAction }
         assertEquals("the selected model", near, (s.prompt as Prompt.PickAction).active.id)
         settle()
         assertFalse("no panel once activated", shown("hud-stats"))
@@ -152,6 +156,51 @@ class SelectionTest {
         assertFalse("a tap ends the note at once", shown("hud-note"))
         until("and the bar comes in, the model still selected") { settle(); shown("hud-actionbar") && shown("hud-stats") }
         assertSame("nothing else", p, s.prompt)
+    }
+
+    /** APP-214: no orange cells; › goes round every model and back, ‹ undoes it, and ▶ Activate starts the one previewed. */
+    private fun checkPickMarks() {
+        val s = start(false)
+        val p = s.prompt as Prompt.PickModel
+        val names = p.candidates.map { s.view.model(it.id)!!.name }
+        fun panel() = names.single { n -> rule.onAllNodes(hasText(n) and hasAnyAncestor(hasTestTag("hud-stats")), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        fun marks() = until("the marks") { settle(); shown("pick.next") && shown("hud-stats") }
+        fun step(tag: String): String { marks(); press(tag); settle(); marks(); return panel() }
+        marks()
+        assertEquals("the bar has no ▶ while the model shows", 1, rule.onAllNodesWithTag("hud-barbtn", useUnmergedTree = true).fetchSemanticsNodes().size)
+        val first = panel()
+        val round = names.indices.map { step("pick.next") }
+        assertEquals("every model once", names.toSet(), round.toSet())
+        assertEquals("and back to the first", first, round.last())
+        val on = step("pick.next")
+        assertEquals("‹ undoes ›", first, step("pick.prev"))
+        assertEquals(on, step("pick.next"))
+        press("pick.activate")
+        until("activated") { settle(); s.prompt is Prompt.PickAction }
+        assertEquals("the one previewed", on, s.view.model((s.prompt as Prompt.PickAction).active.id)!!.name)
+        assertFalse("no marks once activated", shown("pick.activate"))
+    }
+    @Test fun theArrowsChooseTheUnitInPortrait() = checkPickMarks()
+    @Test @Config(qualifiers = "w800dp-h360dp-land") fun theArrowsChooseTheUnitInLandscape() = checkPickMarks()
+
+    /** APP-214: the marks over a table whose projection is faked (the 3D table has no picture here); off the screen there are none. */
+    @Test fun theMarksFollowTheProjectionOfTheTable() {
+        var at by androidx.compose.runtime.mutableStateOf(200f to 300f)
+        val focus = FocusCtl().apply { project = { _ -> val d = rule.density.density; listOf(at.first * d to at.second * d, at.first * d to (at.second - 30f) * d) } }
+        var off = false; val steps = ArrayList<Int>(); var activated = 0
+        rule.setContent { TcTheme {
+            PickMarks(focus, 1, arrows = true, dragging = false, panels = { _, _ -> emptyList() }, onOff = { off = it }, onStep = { steps += it },
+                onActivate = { activated++ }, modifier = androidx.compose.ui.Modifier.size(411.dp, 700.dp))
+        } }
+        settle()
+        val d = rule.density.density
+        val prev = box("pick.prev")!!; val next = box("pick.next")!!; val go = box("pick.activate")!!
+        assertTrue("at the two sides: $prev $next", prev.right <= 200 * d && next.left >= 200 * d)
+        assertTrue("under it: $go", go.top >= 300 * d)
+        press("pick.next"); press("pick.prev"); press("pick.activate")
+        assertEquals(listOf(1, -1), steps); assertEquals(1, activated)
+        at = 900f to 300f; settle()
+        assertTrue("off the screen", off && !shown("pick.activate") && !shown("pick.next"))
     }
 
     /** The session with [prompt] in place of its own, keeping what the screen sends instead of playing it. */
@@ -224,9 +273,15 @@ class SelectionTest {
         assertNull("the same unit again closes it", d.panel())
         keep.tap(d, foe.id); press("stats.close"); settle()
         assertNull("Close", d.panel())
-        val other = (d.prompt as Prompt.PickModel).candidates.last()
-        keep.tap(d, other.id)
-        assertEquals("one that can activate is selected", d.view.model(other.id)!!.name, d.panel())
+        // APP-214: a model under one of the selected one's marks cannot be tapped, the arrows reach it
+        rule.onAllNodesWithText("⤢", useUnmergedTree = true)[0].performClick(); settle(); settle()
+        val marks = listOfNotNull(box("pick.prev"), box("pick.next"), box("pick.activate"))
+        (d.prompt as Prompt.PickModel).candidates.lastOrNull { c ->
+            d.view.model(c.id)!!.name != mine && keep.focus!!.project!!(listOf(c.id)).single().let { (x, y) -> marks.none { it.contains(Offset(x, y)) } }
+        }?.let { other ->
+            keep.tap(d, other.id)
+            assertEquals("one that can activate is selected", d.view.model(other.id)!!.name, d.panel())
+        }
         assertTrue("$mine", mine != null && shown("hud-actionbar"))
         assertEquals("nothing reached the game", emptyList<Any>(), d.sent)
     }

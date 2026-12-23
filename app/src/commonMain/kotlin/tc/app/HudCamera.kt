@@ -1,5 +1,8 @@
 package tc.app
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -46,6 +49,46 @@ internal object HudLayout {
         val first = if (wide) (unit.left + unit.right) / 2 >= screenW.value / 2 else (unit.top + unit.bottom) / 2 >= screenH.value / 2
         return (if (first) sides else sides.reversed()).minByOrNull { place(it).overlap(unit) }!!
     }
+
+    /**
+     * APP-214: where ‹, › and ▶ Activate stand round [unit], the model about to be activated, in a map [screenW] by [screenH]: the arrows at
+     * its sides, Activate under it, or over it when there is no room below. Each stays on the map and off [panels] and off the others; an arrow
+     * moves in along the edge. Null when the model's middle is off the map. No arrows when there is nothing to step to ([arrows] false).
+     */
+    fun pickMarks(unit: tc.engine.play.ScreenRect, screenW: Dp, screenH: Dp, panels: List<tc.engine.play.ScreenRect>, arrows: Boolean): PickMarksAt? {
+        val w = screenW.value.toDouble(); val h = screenH.value.toDouble()
+        val cx = (unit.left + unit.right) / 2; val cy = (unit.top + unit.bottom) / 2
+        if (cx < 0 || cx > w || cy < 0 || cy > h) return null
+        val touch = PICK_TOUCH.value.toDouble(); val wide = PICK_ACTIVATE_W.value.toDouble()
+        fun box(x: Double, y: Double, bw: Double) = tc.engine.play.ScreenRect(x, y, x + bw, y + touch)
+        /** The spot nearest ([x], [y]) on the map where a box [bw] wide meets nothing in [taken]. */
+        fun free(x: Double, y: Double, bw: Double, taken: List<tc.engine.play.ScreenRect>): tc.engine.play.ScreenRect {
+            val mx = (w - bw).coerceAtLeast(0.0); val my = (h - touch).coerceAtLeast(0.0)
+            val x0 = x.coerceIn(0.0, mx); val y0 = y.coerceIn(0.0, my)
+            val xs = listOf(x0, 0.0, mx) + taken.flatMap { listOf(it.right, it.left - bw) }
+            val ys = listOf(y0, 0.0, my) + taken.flatMap { listOf(it.bottom, it.top - touch) }
+            var best: tc.engine.play.ScreenRect? = null; var far = Double.MAX_VALUE
+            for (px in xs) for (py in ys) {
+                if (px < 0.0 || px > mx || py < 0.0 || py > my) continue
+                val d = (px - x0) * (px - x0) + (py - y0) * (py - y0)
+                if (d >= far) continue
+                val r = box(px, py, bw)
+                if (taken.none { it.overlaps(r) }) { best = r; far = d }
+            }
+            return best ?: box(x0, y0, bw)
+        }
+        val ax = (cx - wide / 2).coerceIn(0.0, (w - wide).coerceAtLeast(0.0))
+        val activate = listOf(box(ax, unit.bottom, wide), box(ax, unit.top - touch, wide))
+            .firstOrNull { r -> r.top >= 0.0 && r.bottom <= h && panels.none { it.overlaps(r) } } ?: free(ax, unit.bottom, wide, panels)
+        if (!arrows) return PickMarksAt(null, null, activate)
+        val prev = free(unit.left - touch, cy - touch / 2, touch, panels + activate)
+        val next = free(unit.right, cy - touch / 2, touch, panels + activate + prev)
+        return PickMarksAt(prev, next, activate)
+    }
+
+    /** APP-214: the size of what takes a touch: an arrow is this square, ▶ Activate this high. */
+    val PICK_TOUCH: Dp = 48.dp
+    val PICK_ACTIVATE_W: Dp = 112.dp
 
     /** APP-186: the two sides the stat panel can stand at. */
     fun statSides(wide: Boolean): List<SlideEdge> = if (wide) listOf(SlideEdge.LEFT, SlideEdge.RIGHT) else listOf(SlideEdge.TOP, SlideEdge.BOTTOM)
@@ -341,6 +384,10 @@ internal object HudLayout {
  */
 internal class FocusCtl {
     var project: ((List<Int>) -> List<Pair<Float, Float>>)? = null
+    /** APP-214: whether the camera is on its way somewhere. */
+    var moving: (() -> Boolean)? = null
+    /** APP-214: counts the board's layouts, so what follows [project] looks again after one. */
+    var laid by mutableStateOf(0)
     /** APP-98: the table point the camera looks at, in inches. */
     var centre: (() -> androidx.compose.ui.geometry.Offset)? = null
     /** APP-96: the table point in inches under a point in the window (null off the table), for a model dragged in from the deployment row. */
@@ -381,6 +428,9 @@ internal fun HudCameraBar(eye: Boolean, switch: @Composable () -> Unit, onCam: (
  */
 internal data class CalcShape(val max: Dp = HudLayout.CALC_MAX, val fill: Boolean = false, val oneRow: Boolean = false)
 internal val LocalCalcShape = androidx.compose.runtime.compositionLocalOf { CalcShape() }
+
+/** APP-214: the touch boxes of ‹, › and ▶ Activate, in dp from the map's top left ([HudLayout.pickMarks]). */
+internal data class PickMarksAt(val prev: tc.engine.play.ScreenRect?, val next: tc.engine.play.ScreenRect?, val activate: tc.engine.play.ScreenRect)
 
 /** APP-184: the tactical HUD's panels, for [HudLayout.edgeOf]: [MODEL] is the model sheet, [TARGETS] the row a target is chosen in (APP-182), [ROLLS] the roll strip and history, [MOVE] the move bar, [PLACE] the bar of a placement (APP-188), [STATS] the selected model's stat panel (APP-186), whose side [HudLayout.panelSide] picks. */
 internal enum class HudPanel { PROMPT, MODEL, STATS, DEPLOY, ROLLS, BAR, TARGETS, MOVE, PLACE, NOTE }

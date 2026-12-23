@@ -254,7 +254,7 @@ internal actual fun HdBoardPane(
     }
     var paneW by remember { mutableFloatStateOf(0f) }; var paneH by remember { mutableFloatStateOf(0f) }
     // APP-49: where the running glide is heading (null when none), so the HUD places the roll strip against the resting framing
-    val glideTo = remember { arrayOfNulls<TableCamera>(1) }
+    val glideTo = remember { androidx.compose.runtime.mutableStateListOf<TableCamera?>(null) }
     // APP-194: the unit the camera goes along with (null: none), and the action during which the player took the camera
     val ride = remember { arrayOfNulls<Ride>(1) }
     val taken = remember { arrayOfNulls<Fx>(1) }
@@ -315,6 +315,8 @@ internal actual fun HdBoardPane(
     }
     SideEffect {
         focus?.centre = { Offset(tc.targetX.toFloat(), tc.targetZ.toFloat()) }
+        focus?.moving = { glideTo[0] != null }
+        focus?.let { it.laid++ }
         focus?.project = { ids ->
             val c = (glideTo[0] ?: tc).let { g -> g.copy(turn = tc.turn, spinDeg = tc.spinDeg) }
             val w = paneW.toDouble(); val h = paneH.toDouble()

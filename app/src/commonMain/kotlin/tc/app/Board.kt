@@ -1187,6 +1187,8 @@ internal fun BoardPane(
             // a followed unit: where the camera stands on it when it sets off, as its dice roll
             fun heading(): Offset = track?.let { standOn(it, 0f, zoom.targetValue) } ?: center.targetValue
             focus?.centre = { if (track != null) centreNow() else center.targetValue }
+            focus?.moving = { center.isRunning || zoom.isRunning }
+            focus?.let { it.laid++ }
             focus?.project = { ids ->
                 val c = heading(); val z = zoom.targetValue
                 ids.mapNotNull { id -> latestView.models.firstOrNull { it.id == id && it.pos.x >= 0 }?.let { m -> ((m.atX - c.x) * base * z + vw / 2) to ((m.atY - c.y) * base * z + vh / 2) } }
