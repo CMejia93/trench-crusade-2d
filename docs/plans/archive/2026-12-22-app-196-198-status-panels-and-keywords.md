@@ -65,8 +65,11 @@ Started 2026-12-23T05:00:22-05:00 · Resolved 2026-12-23T06:17:23-05:00 · Elaps
 ## Execution log (APP-198)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-23T07:41:36-05:00 | 2026-12-23T07:46:45-05:00 | 5m | PR 232 | done, cloud only (the PC was offline): compiled and tested by CI; stale check: small drift |
 
-## Outcome (2026-12-23, APP-196 and APP-197; APP-198 is open)
+Started 2026-12-23T07:41:36-05:00 · Resolved 2026-12-23T07:46:45-05:00 · Elapsed 5m · Active 5m
+
+## Outcome (2026-12-23, APP-196 and APP-197)
 **Intent:** a smaller main status panel, and a small panel with stats and equipment when a unit is tapped.
 **Applied solution (PR 231):**
 - APP-196: `UnitSheet` (`Sidebar.kt`): the badge stands at the 32 dp figure's corner, since a landscape sheet has no room for both beside the name; stats and marks in one wrapping row of fixed height (`statLine`); `KitBlock` (`kitLines`, `kitColumns`) for weapons and equipment, with no headings; `SheetChip` for effects and abilities; keywords as plain outlined chips, for APP-198 to style. `ModelTimeline` shows the latest Activation. `SHEET_PORTRAIT` 0.42.
@@ -74,3 +77,13 @@ Started 2026-12-23T05:00:22-05:00 · Resolved 2026-12-23T06:17:23-05:00 · Elaps
 - Tests: `ModelSheetTest` (a Praetor's kit whole at four sizes), `SelectionTest` (taps on the 2D map at the three kinds of prompt), `TappedModelTest`, `HudLayoutTest`.
 **Left out:** on a small landscape screen the small panel is clear of the unit it shows, but may stand over other units, the active one included, until it is closed.
 **Phone test:** smoke steps 4 and 11.
+
+## Outcome (2026-12-23, APP-198)
+**Intent:** keywords easier to tell apart, by a colour for their group and a drawn icon.
+**Applied solution (PR 232):**
+- `KeywordStyle.kt`: `KeywordStyle.of(keyword)` gives group, icon and mark (NEGATE a slash, IGNORE an arrow); `KeywordChip`, `KeywordChips`. Used in `UnitSheet`, the incoming attack, the Builder and `ItemRows` (`InfoLine.keywords`).
+- 60 drawings in `tools/icons/keywords/`. After changing one, run `python3 tools/keyword_icons.py` (it writes `KeywordIcons.kt`; `--sheet OUT.html` draws the contact sheet).
+- Different from the plan: the paths are drawn on a `Canvas` instead of an `ImageVector`, since the gap round a slash or arrow needs a clip. The rank gold is lighter than `P.gold`, which is too close to the orange side colour. Weapon keywords the plan did not name (ASSAULT, AUTOMATIC, SCATTER, DEPLOYABLE...) are in the handling group. "-1 Injury Modifier" (armour) is green, "-1 Injury Dice" and "-1 Dice" (drawbacks of a weapon) grey-violet.
+- Tests: `KeywordStyleTest`.
+**Left out:** nothing.
+**Phone test:** smoke step 11.
