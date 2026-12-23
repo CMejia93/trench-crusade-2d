@@ -66,7 +66,7 @@ class LevelLabelsTest {
     private fun place(l: List<Level>, cell: Float, taken: List<BaseSpot> = emptyList()) = LevelLabels.place(l, cell, tagW, tagH, 48 * 2.6f, taken)
 
     @Test fun aNumberMovesFromUnderABase() {
-        val l = LevelLabels.levels(board(), 1).filter { it.cells.size == 16 }
+        val l = LevelLabels.levels(board(), 1).filter { it.h == 3 && it.cells.size == 16 }
         val was = place(l, 60f).single().cell
         val now = place(l, 60f, listOf(BaseSpot(was.x + 0.5f, was.y + 0.5f, 0.5f))).single().cell
         assertTrue(now != was && now in l.single().cells, "$was to $now")
