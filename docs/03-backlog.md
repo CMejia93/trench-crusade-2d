@@ -27,7 +27,6 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 - **APP-210** [CODE] [Sonnet]: Concede, and a pause menu that fits in landscape. Plan: `docs/plans/2026-12-23-app-210-211-pause-concede-save-load.md`.
 - **APP-211** [THREAD] [Opus] (⛓ waits for APP-210: same pause screen): save and load a match, in place of Rematch. Plan: `docs/plans/2026-12-23-app-210-211-pause-concede-save-load.md`.
 - **APP-214** [THREAD] [Sonnet]: choosing a unit: no orange cells, arrows beside it and Activate under it. Plan: `docs/plans/2026-12-23-app-214-216-pick-unit-and-fire.md`.
-- **BUILDER-27** [CODE] [Sonnet]: a new warband starts from its format; Flex trades Glory for ducats. Plan: `docs/plans/2026-12-23-builder-27-format-selector.md`.
 - **APP-216** [THREAD] [Opus] (⛓ waits for APP-203: it uses its `EyeCamera.aim`; best after APP-193 and APP-214): a Fire button for the point under the crosshair, with no enemy needed. Plan: `docs/plans/2026-12-23-app-214-216-pick-unit-and-fire.md`.
 - **APP-205** [THREAD] [Sonnet]: the 2D map always shows the height of each level, dug trenches too, and the ghost says the height the model would stand at. Plan: `docs/plans/2026-12-22-app-205-level-heights-in-2d.md`.
 - **APP-197** [THREAD] [Sonnet] (one thread with APP-196): a tap on any unit opens a small panel with its stats and equipment. Plan: `docs/plans/2026-12-22-app-196-198-status-panels-and-keywords.md`.
