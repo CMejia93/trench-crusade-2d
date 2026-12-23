@@ -32,7 +32,22 @@ Commits: `SIM: <ID> <what>`. Tests: `python tools/quicktest.py --run` plus the s
 ## Execution log (SIM-50)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (Opus 5.6) | 2026-12-22T20:50:42-05:00 | 2026-12-22T21:11:48-05:00 | 21m | 691dea97, 9c8e0197 | done; stale check: small drift |
+
+Started 2026-12-22T20:50:42-05:00 · Resolved 2026-12-22T21:11:48-05:00 · Elapsed 21m · Active 21m
 
 ## Execution log (SIM-48)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+
+## Outcome (SIM-50, 2026-12-22)
+**Intent.** A model in a raised nest could not shoot at enemies close in front, because the sandbags it stands at hid the ground up to about 13".
+
+**Applied solution.** `Sight.looksOver`: an obstacle the model's base touches, its top above the feet and below the eyes, does not block that model's sight; the ground or deck under it does, and so do smoke, walls and everything beyond. `Sight.blocker` takes the looking model's base and feet, so `view`, `cover`, `seesPoint` and the Eye view (`EyeCamera.hit`) agree. `Sight.seenOver`: whoever is seen only that way sees back, partly, and the model behind the obstacle is in Cover. Tests: 8 in `SightTest`.
+- An obstacle level with or below the feet is ground (a crate stack looked down from its top hides as before).
+- A piece both models touch still gives Cover, though the attacker looks over it.
+- BLAST follows Line of Sight, so a model behind sandbags is now hit by blasts on ground it sees over them.
+- Points and gun batteries look over nothing (a battery's eyes are below 1" sandbags).
+- Speed, 100 games of Scenario I, 5 runs each: median 21.3 s before, 21.9 s after (+2.8%, limit 3%; the runs of one version differ by about 3 s). Seeded games change: that batch went from 68-29 (3 draws) to 59-34 (7 draws), too few games to say the balance moved.
+
+**Left out.** Nothing. **Phone test:** none.

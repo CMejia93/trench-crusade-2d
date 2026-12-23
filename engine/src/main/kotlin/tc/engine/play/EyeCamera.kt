@@ -21,8 +21,10 @@ import tc.engine.platform.Math
 /**
  * The Eye view's camera (APP-13 phase 3, docs/plans/2026-12-12-fps-targeting-view.md): from a model's eyes, the same point Line of Sight is
  * judged from ([GameState.seesPoint]), looking along [yaw] (0 looks down the table, +z) and [pitch] (up is positive, kept to -60..+30 degrees).
+ * SIM-50: [base] and [feet] are the looking model's base radius and the height it stands at, for the obstacles it looks over ([Sight.looksOver]); a
+ * negative [base] looks over none.
  */
-data class EyeCamera(val eye: V3, val yaw: Double, val pitch: Double, val fovDeg: Double = FOV_DEG) {
+data class EyeCamera(val eye: V3, val yaw: Double, val pitch: Double, val fovDeg: Double = FOV_DEG, val base: Double = -1.0, val feet: Double = 0.0) {
     val forward: V3 get() = V3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
     val right: V3 get() = (forward cross TableCamera.UP).unit()
     val up: V3 get() = right cross forward
@@ -96,11 +98,13 @@ data class EyeCamera(val eye: V3, val yaw: Double, val pitch: Double, val fovDeg
             val s1 = maxOf(minOf(tmx, tmz), s0)   // never before s0: a near tie steps the later edge first
             val y0 = eye.y + d.y * s0; val y1 = eye.y + d.y * s1
             if (!first && (board.at(c) == Terrain.WALL || (board.hasSmoke && board.isSmoke(c)))) return Hit.Blocked(c)
-            val top = Sight.top(board, c).toDouble()
+            val over = !first && Sight.looksOver(board, c, eye.x, eye.z, eye.y, base, feet)
+            val top = (if (over) board.groundAt(c) else Sight.top(board, c)).toDouble()
             // MOVE-17: a deck over this cell: its planks from above, its edge or underside from anywhere else
             val deck = board.deckOver(c)
             if (deck != null) {
-                val roof = (deck.h + deck.ob).toDouble(); val under = deck.h - tc.engine.sim.Deck.THICKNESS; val up = c.copy(up = 1)
+                val up = c.copy(up = 1); val under = deck.h - tc.engine.sim.Deck.THICKNESS
+                val roof = (if (Sight.looksOver(board, up, eye.x, eye.z, eye.y, base, feet)) deck.h else deck.h + deck.ob).toDouble()
                 if (y0 >= roof - 1e-9 && y1 <= roof + Sight.POINT + 1e-9 && d.y < 0) {
                     val k = (((roof + Sight.POINT) - eye.y) / d.y).coerceIn(s0, s1)
                     return if (k > within) Hit.Sky else Hit.Point(up, eye.x + d.x * k, eye.z + d.z * k)
@@ -184,7 +188,7 @@ data class EyeCamera(val eye: V3, val yaw: Double, val pitch: Double, val fovDeg
             val dx = tx - e.x; val dz = tz - e.z
             val yaw = atan2(dx, dz)
             val pitch = atan2(ty - e.y, hypot(dx, dz)).coerceIn(MIN_PITCH, MAX_PITCH)
-            return EyeCamera(e, yaw, pitch)
+            return EyeCamera(e, yaw, pitch, base = g.rad(m), feet = g.standing(m.pos, m))
         }
 
         /** APP-102: looking from `m`'s eyes at the middle of `t`'s body, where the Eye view starts when `t` is the target of a Shoot ACTION. */
@@ -192,7 +196,7 @@ data class EyeCamera(val eye: V3, val yaw: Double, val pitch: Double, val fovDeg
             val e = eyeOf(g, m)
             val dx = Geometry.toInches(t.at.x) - e.x; val dz = Geometry.toInches(t.at.y) - e.z
             val ty = g.standing(t.pos, t) + Geometry.bodyHeight(g.baseMm(t), g.heightMm(t)) / 2
-            return EyeCamera(e, atan2(dx, dz), atan2(ty - e.y, hypot(dx, dz)).coerceIn(MIN_PITCH, MAX_PITCH))
+            return EyeCamera(e, atan2(dx, dz), atan2(ty - e.y, hypot(dx, dz)).coerceIn(MIN_PITCH, MAX_PITCH), base = g.rad(m), feet = g.standing(m.pos, m))
         }
 
         /** Where the Eye view starts: the chosen target, else the nearest enemy, else the middle of the table. */

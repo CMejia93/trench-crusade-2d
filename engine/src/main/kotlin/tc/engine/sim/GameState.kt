@@ -633,7 +633,8 @@ class GameState(
     fun seesPoint(m: ModelState, p: Pos, from: Pos = m.pos): Boolean {
         if (p == from) return true
         val c = Pt.centreOf(p); val q = if (from == m.pos) m.at else ptOf(m, from, c)
-        return Sight.seesPoint(board, q, standing(from, m) + Geometry.eyeHeight(baseMm(m), heightMm(m)), c, standing(p))
+        val feet = standing(from, m)
+        return Sight.seesPoint(board, q, feet + Geometry.eyeHeight(baseMm(m), heightMm(m)), c, standing(p), rad(m), feet)
     }
     /** `o` has a Line of Sight to the 1mm point at the centre of cell `c` (BLAST, p.24: the models that see the point are hit). */
     fun pointSees(c: Pos, o: ModelState): Boolean = o.pos == c || seesPoint(o, c)

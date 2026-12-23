@@ -16,6 +16,10 @@ import tc.engine.platform.merge
  * hands and feet are not part of it). A sight line is a straight 3D segment; it is blocked by a wall, by smoke, and by any cell whose top (ground plus
  * obstacle) rises above the segment where the segment crosses it. Models never block Line of Sight. MOVE-17: a deck blocks the segments that cross its slab
  * (its top, with any rail on it, down to its underside, [Deck.THICKNESS] lower), not those that pass over or under it; its posts block nothing.
+ *
+ * SIM-50 (Christian, 2026-12-22; the book does not say how a model looks over Cover it touches): an obstacle that a model's base touches, and whose top is
+ * below its eyes, does not block that model's sight ([looksOver]); the ground under it does, like everything beyond. What a model sees only that way sees
+ * it back, partly, and it is in Cover ([seenOver]).
  */
 object Sight {
     /** Across the body, as a fraction of the base radius (the body is narrower than the base). */
@@ -86,8 +90,10 @@ object Sight {
     /**
      * The first (or, with `last`, the last) cell that blocks the segment from (ax, ay, az) to (bx, by, bz), in inches, as `y * width + x`; -1 when the
      * segment is clear. MOVE-17: a deck that blocks it is `width * height` more than its cell ([cellOf]). Walks every cell the segment crosses (a segment through a corner visits both cells beside it).
+     * SIM-50: when a model looks from (ax, ay, az), `base` is its base radius and `feet` the height it stands at, and the obstacles it [looksOver] do not
+     * block; `base` is negative for a point, which looks over nothing.
      */
-    fun blocker(b: Board, ax: Double, ay: Double, az: Double, bx: Double, by: Double, bz: Double, last: Boolean = false): Int {
+    fun blocker(b: Board, ax: Double, ay: Double, az: Double, bx: Double, by: Double, bz: Double, last: Boolean = false, base: Double = -1.0, feet: Double = 0.0): Int {
         var cx = floor(ax).toInt(); var cy = floor(ay).toInt()
         val ex = floor(bx).toInt(); val ey = floor(by).toInt()
         val dx = bx - ax; val dy = by - ay
@@ -107,15 +113,52 @@ object Sight {
                 val p = Pos(cx, cy)
                 val z0 = az + (bz - az) * t0; val z1 = az + (bz - az) * t1
                 val low = minOf(z0, z1)
-                if (blocks(b, p, low)) { found = cy * b.width + cx; if (!last) return found }
+                if (blocks(b, p, low) && !(b.groundAt(p) <= low + 1e-9 && looksOver(b, p, ax, ay, az, base, feet))) { found = cy * b.width + cx; if (!last) return found }
                 else if (decks) {
                     val d = b.deckOver(p)
-                    if (d != null && low < d.h + d.ob - 1e-9 && maxOf(z0, z1) > d.h - Deck.THICKNESS + 1e-9) { found = b.width * b.height + cy * b.width + cx; if (!last) return found }
+                    if (d != null && low < d.h + d.ob - 1e-9 && maxOf(z0, z1) > d.h - Deck.THICKNESS + 1e-9 &&
+                        !(low >= d.h - 1e-9 && looksOver(b, Pos(cx, cy, 1), ax, ay, az, base, feet))) { found = b.width * b.height + cy * b.width + cx; if (!last) return found }
                 }
             }
             if (end) return found
             if (tmx < tmy) { cx += sx; t0 = tmx; tmx += tdx } else { cy += sy; t0 = tmy; tmy += tdy }
         }
+    }
+
+    /**
+     * SIM-50: whether a model with its eyes at (ax, ay, az), a base of radius `base` and its feet at `feet` looks over the obstacle on `p`: its base touches
+     * that cell ([Geometry.CONTACT]) and the obstacle's top is above its feet (what it stands on is ground to it) and below its eyes. Walls, smoke and the
+     * pieces set up during the game are not obstacles.
+     */
+    fun looksOver(b: Board, p: Pos, ax: Double, ay: Double, az: Double, base: Double, feet: Double): Boolean {
+        if (base < 0 || b.obstacleAt(p) == 0 || b.at(p) == Terrain.WALL || p in b.pieces) return false
+        val top = b.heightAt(p)
+        if (top <= feet + 1e-9 || top >= az - 1e-9 || (p.up == 0 && b.hasSmoke && b.isSmoke(p))) return false
+        val dx = ax - ax.coerceIn(p.x.toDouble(), p.x + 1.0); val dy = ay - ay.coerceIn(p.y.toDouble(), p.y + 1.0)
+        return sqrt(dx * dx + dy * dy) - base <= Geometry.CONTACT + Geometry.EPS
+    }
+
+    /**
+     * SIM-50: whether the model at `t` sees some part of the one at `a` only by looking over an obstacle ([looksOver]): then the one at `a` sees it too, partly,
+     * and it is in Cover. Parameters as in [view].
+     */
+    private fun seenOver(b: Board, a: Pt, ha: Double, mmA: Int, t: Pt, ht: Double, mmT: Int, hmA: Int, hmT: Int): Boolean {
+        val tx = Geometry.toInches(t.x); val ty = Geometry.toInches(t.y); val tz = ht + Geometry.eyeHeight(mmT, hmT); val base = Geometry.radius(mmT)
+        val reach = base + Geometry.CONTACT + Geometry.EPS
+        val near = (floor(tx - reach).toInt()..floor(tx + reach).toInt()).any { x -> (floor(ty - reach).toInt()..floor(ty + reach).toInt()).any { y ->
+            x in 0 until b.width && y in 0 until b.height &&
+                (looksOver(b, Pos(x, y), tx, ty, tz, base, ht) || (b.deckOver(Pos(x, y)) != null && looksOver(b, Pos(x, y, 1), tx, ty, tz, base, ht)))
+        } }
+        if (!near) return false
+        val ax = Geometry.toInches(a.x); val ay = Geometry.toInches(a.y)
+        val len = sqrt((ax - tx) * (ax - tx) + (ay - ty) * (ay - ty))
+        val nx = if (len < 1e-9) 1.0 else -(ay - ty) / len; val ny = if (len < 1e-9) 0.0 else (ax - tx) / len
+        val r = Geometry.radius(mmA); val body = Geometry.bodyHeight(mmA, hmA)
+        for (u in UP) for (s in ACROSS) {
+            val x = ax + nx * s * r; val y = ay + ny * s * r; val z = ha + body * u
+            if (blocker(b, tx, ty, tz, x, y, z, base = base, feet = ht) < 0 && blocker(b, tx, ty, tz, x, y, z) >= 0) return true
+        }
+        return false
     }
 
     /** The cell a [blocker] number stands for. */
@@ -168,17 +211,18 @@ object Sight {
         // MOVE-17: one straight above the other, on the two levels of a deck
         val nx = if (len < 1e-9) 1.0 else -(ty - ay) / len; val ny = if (len < 1e-9) 0.0 else (tx - ax) / len
         val r = Geometry.radius(mmT); val body = Geometry.bodyHeight(mmT, hmT)
+        val base = Geometry.radius(mmA)
         var seen = 0; var hidden = 0
         for (u in UP) for (s in ACROSS) {
-            val clear = blocker(b, ax, ay, az, tx + nx * s * r, ty + ny * s * r, ht + body * u) < 0
+            val clear = blocker(b, ax, ay, az, tx + nx * s * r, ty + ny * s * r, ht + body * u, base = base, feet = ha) < 0
             if (clear) { if (!whole) return View.FULL; seen++ } else hidden++
         }
-        return when { seen == 0 -> View.NONE; hidden == 0 -> View.FULL; else -> View.PARTIAL }
+        return when { seen == 0 -> if (seenOver(b, a, ha, mmA, t, ht, mmT, hmA, hmT)) View.PARTIAL else View.NONE; hidden == 0 -> View.FULL; else -> View.PARTIAL }
     }
 
-    /** Whether eyes at (a, az) see the 1mm point `p` (its feet at `hp`). */
-    fun seesPoint(b: Board, a: Pt, az: Double, p: Pt, hp: Double): Boolean =
-        blocker(b, Geometry.toInches(a.x), Geometry.toInches(a.y), az, Geometry.toInches(p.x), Geometry.toInches(p.y), hp + POINT) < 0
+    /** Whether eyes at (a, az) see the 1mm point `p` (its feet at `hp`); `base` and `feet` are the looking model's ([blocker]), a negative `base` a point's. */
+    fun seesPoint(b: Board, a: Pt, az: Double, p: Pt, hp: Double, base: Double = -1.0, feet: Double = 0.0): Boolean =
+        blocker(b, Geometry.toInches(a.x), Geometry.toInches(a.y), az, Geometry.toInches(p.x), Geometry.toInches(p.y), hp + POINT, base = base, feet = feet) < 0
 
     /**
      * Cover (p.19): the target at `t` (feet at `ht`) is on or in contact with a terrain piece at least 1/2" high and at least as wide as its base, and that
@@ -188,6 +232,7 @@ object Sight {
      * base's width. Smoke hides but is no terrain piece. A model standing on a cover obstacle cell is in Cover from it as before ([Board.targetInCover]).
      * MOVE-17 (Christian, 2026-12-21): a deck gives Cover to a model with more than half its base under it, when it partly blocks the view and is as wide as the
      * base across the line of fire; it gives none to a model standing on it, but the rail or sandbags on it do, like any other piece.
+     * SIM-50: a piece both models touch still gives the target Cover, though the attacker looks over it.
      */
     fun cover(b: Board, a: Pt, ha: Double, mmA: Int, t: Pt, ht: Double, mmT: Int, hmA: Int = 0, hmT: Int = 0): Boolean {
         if (!touchesPiece(b, t, ht, Geometry.radius(mmT))) return false
@@ -197,17 +242,19 @@ object Sight {
         if (len < 1e-9) return false
         val nx = -(ty - ay) / len; val ny = (tx - ax) / len
         val r = Geometry.radius(mmT); val body = Geometry.bodyHeight(mmT, hmT)
+        val base = Geometry.radius(mmA)
         var seen = false
         var pieces: HashSet<Int>? = null
         for (u in UP) for (s in ACROSS) {
             val hit = blocker(b, ax, ay, az, tx + nx * s * r, ty + ny * s * r, ht + body * u, last = true)
             if (hit < 0) { seen = true; continue }
+            if (!seen) seen = blocker(b, ax, ay, az, tx + nx * s * r, ty + ny * s * r, ht + body * u, base = base, feet = ha) < 0
             val p = cellOf(b, hit)
             if (p.up != 0 && b.groundAt(p) > ht + 1) { if (under(b, t, r, ht)) (pieces ?: HashSet<Int>().also { pieces = it }) += hit; continue }
             if (rises(b, p, ht) && Geometry.baseToCell(t, r, p) <= Geometry.CONTACT + Geometry.EPS) (pieces ?: HashSet<Int>().also { pieces = it }) += hit
         }
+        if (!seen) return seenOver(b, a, ha, mmA, t, ht, mmT, hmA, hmT)
         val found = pieces ?: return false
-        if (!seen) return false
         val width = mmT / 25.4
         for (hit in found) if (runWidth(b, cellOf(b, hit), ht, nx, ny) + 1e-9 >= width) return true
         return false
