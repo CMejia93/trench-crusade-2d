@@ -12,6 +12,7 @@ import tc.engine.sim.Action
 import tc.engine.sim.Board
 import tc.engine.sim.Deck
 import tc.engine.sim.MapLayout
+import tc.engine.sim.Maps
 import tc.engine.sim.Motion
 import tc.engine.sim.Placement
 import tc.engine.sim.Pos
@@ -33,6 +34,21 @@ class DeckViewTest {
         assertTrue(with.triangleCount > without.triangleCount)
         assertTrue(3f in ys(with) && 2.75f in ys(with), "a 1/4\" slab, its top at 3\"")
         assertFalse(3f in ys(without))
+    }
+
+    /** SCENARIOS-16: a walkway turned a quarter keeps its ladder at its end, not on its long side. */
+    @Test fun aTurnedWalkwayKeepsItsLadderAtItsEnd() {
+        for (piece in listOf(TerrainPieces.catwalk(6, 1, 3), TerrainPieces.catwalk(6, 2, 3), TerrainPieces.gantry(6))) for (turn in 0..3) {
+            val p = piece.turned(turn)
+            val b = Maps.board(MapLayout("t", "T", 20, 20, listOf(Placement(p, 6, 6, single = true)), zone = 3))
+            val m = TableMeshes.build(b); val d = b.decks.keys
+            val x0 = d.minOf { it.x }; val x1 = d.maxOf { it.x } + 1; val z0 = d.minOf { it.y }; val z1 = d.maxOf { it.y } + 1
+            // the rungs and rails stand 0.07" proud of a face
+            fun proud(at: Int, k: Int, out: Double) = (0 until m.vertexCount).count { abs(m.positions[3 * it + k] - (at + out)) < 0.001 && m.positions[3 * it + 1] > 2.9f }
+            val ends = proud(x0, 0, -0.07) + proud(x1, 0, 0.07); val sides = proud(z0, 2, -0.07) + proud(z1, 2, 0.07)
+            val (atEnd, along) = if (turn % 2 == 0) ends to sides else sides to ends
+            assertTrue(atEnd > 0 && along == 0, "${piece.name} ${piece.w}x${piece.h} turned $turn: $atEnd at its ends, $along along it")
+        }
     }
 
     @Test fun aTapFindsTheDeckOrTheGroundUnderIt() {

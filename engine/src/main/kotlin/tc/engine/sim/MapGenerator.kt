@@ -516,5 +516,5 @@ fun MapLayout.withLevels(): MapLayout {
         if (same >= 2) flatCells[g] = (flatCells[g] ?: 0) + 1
     }
     val lv = flatCells.filter { it.value >= 4 }.keys.sorted()
-    return MapLayout(id, name, w, h, placements, blurb, lv.takeLast(3), scene, logic, madeFor, fixedTournamentLayout, profileId, seed, objectives, zone)
+    return with(levels = lv.takeLast(3))
 }

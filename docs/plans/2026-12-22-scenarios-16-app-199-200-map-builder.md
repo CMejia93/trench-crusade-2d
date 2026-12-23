@@ -74,6 +74,10 @@ Commits: `SCENARIOS: SCENARIOS-16 ...`, `APP: APP-199 ...`, `APP: APP-200 ...`.
 ## Execution log (SCENARIOS-16)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-22T16:54:00-05:00 | 2026-12-22T17:28:00-05:00 | 34m | 8a87175 | part: 1-5 written; wait: the PC, busy with SIM-45 |
+| 2 | 2026-12-22T18:13:00-05:00 | 2026-12-22T18:45:57-05:00 | 32m | 0ab060d, b0eaa56 (PR 191) | done |
+
+Started Dec 22 4:54 PM · Resolved 6:45 PM Lima · Elapsed 1h 51m · Active 1h 06m
 
 ## Execution log (APP-199)
 | Session | Start | End | Duration | Commits | Result |
@@ -82,3 +86,20 @@ Commits: `SCENARIOS: SCENARIOS-16 ...`, `APP: APP-199 ...`, `APP: APP-200 ...`.
 ## Execution log (APP-200)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+
+## Outcome (2026-12-22): SCENARIOS-16
+**Intent.** The engine side of a map builder: save a table so it can be edited again, know the pieces, change a table safely, and say whether it can be played.
+
+**Applied solution** (PR 191).
+- **Map file:** `MapIo` writes schema 4 (`MapFileDto`: placements, pieces in full, `mirror`; about one line, defaults left out). Schemas 1 to 3 still read; `toDto` still gives the schema 3 form. Sides over 100" are refused. `MapLayout.mirror` and `MapLayout.with` / `Placement.with` are new; `Maps.stands` is the one place that turns placements into pieces on the table.
+- **Turns and catalogue:** `Piece.rotated90`, `turned`; `PieceRef` (entry, size, turn) goes with a piece and into its file. `PieceCatalog.palette` is what the builder shows; entries and sizes not offered are only there so that built-in and generated tables are recognised. `PieceEntry.turns`, `markerOn`, `nameKey` (`piece.<id>`; **the texts are APP-199's to write**).
+- **`MapEdit`:** the plan's seven edits plus `empty` and `problem`. `move(..., twin = true)` moves a pair by its twin. Refusals beyond the plan's: `DECK_TOO_LOW`, `SAME_TURNED`, `NO_SUCH_SIZE`, `NO_MARKER`, `NO_SUCH_PIECE`, `SAME_ID`, `BAD_PIECE`. `Done.dropped` names pieces taken off with a base, or left out when the mirror goes on. `NO_ROOM_FOR_TWIN` comes up only near the middle: on a mirrored table the twin has room wherever the piece has.
+- **Play check:** `MapValidator.playable` gives a `PlayReport` (`blocking`, `warnings`, `playable`); each `MapCheck` has `cells` on the whole board. `zone-room` is now counted per zone and `objectives-reachable` from both sides, which changes nothing on a symmetric table. A count of objectives other than 0 or 5 warns.
+- **Drawing:** a turned cart (2D), and the ladder and boards of a turned catwalk, bridge or gantry (3D), now follow the piece.
+- **Tests:** `MapIoTest`, `PieceCatalogTest`, `MapEditTest` (2,000 random edits: 1,154 done, 846 refused, all buildable), `PlayableMapTest`, `DeckViewTest` (one more), and `PlayerMapGameTest` (slow, 85 s: 72 whole games on the three tables, none broken or stuck). `DeckBoardTest` and `MapGeneratorTest` changed only where they read the file's text.
+
+**Time of `playable`** (12 runs, median; the first run is 0.4 to 0.7 s): empty table 135 ms on the PC, 483 ms on the web build under Node; 22 pieces 155 ms and 703 ms. So **APP-199 step 6 takes the slow way on the web**: only on "Check" and on leaving the editor. `MapEdit` refuses overlaps by itself, without this check.
+
+**Pictures.** Every offered piece except the smoke clouds and duckboards was looked at in its first size at the four turns. All lie along their cells. Not seen in the 2D pictures: decks and heights, which the test's helper does not draw. Pieces drawn the same from front and back at every turn (vehicles, statues, the gun deck's gun), and some drawn cell by cell at 0 degrees too, are APP-201 (finding).
+
+**Left out.** Nothing of the plan. **Phone test:** none (no screen yet).
