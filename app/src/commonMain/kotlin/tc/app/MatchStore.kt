@@ -69,9 +69,11 @@ internal object DeviceKeeper : MatchKeeper {
 
     override suspend fun load(record: String, ticket: SeatTicket?): GameDriver? {
         val data = Holder.data
-        val s = withContext(Dispatchers.Default) { runCatching { MatchRecord.decode(record, data)?.session(data) }.getOrNull() } ?: return null
-        Settings.applyTo(s)
+        val s = withContext(Dispatchers.Default) { runCatching { MatchRecord.decode(record, data)?.session(data) }.getOrNull() }
+        s?.let { Settings.applyTo(it) }
         return suspendCancellableCoroutine { c ->
+            // the answer always comes on the screen's thread, where the caller shows it
+            if (s == null) { postToUi { if (c.isActive) c.resume(null) }; return@suspendCancellableCoroutine }
             c.invokeOnCancellation { s.stop() }
             s.listener = { p ->
                 s.listener = null
