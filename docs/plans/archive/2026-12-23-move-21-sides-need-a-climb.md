@@ -30,7 +30,7 @@ Commit: `MOVE: MOVE-21 the sides of stairs and platforms need a Climb`. No phone
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
 | 1 | 2026-12-23T01:01:18-05:00 | 2026-12-23T01:31:40-05:00 | 30m | 2c74437c | part: steps 1-6, three tests left |
-| 2 | 2026-12-23T02:40:42-05:00 | 2026-12-23T03:15:00-05:00 | 34m | PR 218 | done (Opus, tagged Sonnet) |
+| 2 | 2026-12-23T02:40:42-05:00 | 2026-12-23T03:15:00-05:00 | 34m | PR 219 | done (Opus, tagged Sonnet) |
 
 Started 2026-12-23T01:01:18-05:00 · Resolved 2026-12-23T03:15:00-05:00 · Elapsed 2h 14m · Active 1h 4m
 
@@ -44,7 +44,7 @@ Started 2026-12-23T01:01:18-05:00 · Resolved 2026-12-23T03:15:00-05:00 · Elaps
 - `DragSessionTest`: the test compared the ruler with the route to the point asked for, not to the one the drag settled on. The ruler was right.
 - `DiceTimelineTest` plays seed 2 and `SkirmisherPromptTest` seeds 1-3: in the old ones the AI no longer attacked, or charged no Skirmisher.
 
-**The count (step 1),** steps between neighbouring cells on the battlefield, 32mm base, before and after:
+**The count (step 1),** steps between neighbouring cells on the battlefield, before and after:
 
 | Table | Climbs | Falls |
 |---|---|---|
