@@ -43,3 +43,22 @@ Commit: `APP: APP-205 the 2D map always shows the height of each level`.
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-23T04:57:00-05:00 | 2026-12-23T05:01:00-05:00 | 4m | d5b19935 | part: steps 1-6 written; the usage limit stopped the PC session (Opus, tagged Sonnet) |
+| 2 | 2026-12-23T17:45:00-05:00 | 2026-12-23T18:00:00-05:00 | 15m | PR 234 | done |
+
+Started 2026-12-23T04:57:00-05:00 · Resolved 2026-12-23T18:00:00-05:00 · Elapsed 13h 3m · Active 19m
+
+## Outcome (2026-12-23)
+**Intent.** The player sees the height of every level of the 2D map before moving, and the height a model would have where it goes.
+
+**Applied solution.** `play/LevelLabels.kt` (engine) finds the levels and places their numbers; `LevelTags` in `LevelDraw.kt` (app) draws them at one size at any zoom, between the ranges and the tokens. `TileMark.HEIGHT_TINT` always shows, lighter above the table and darker below it; `HEIGHT_LABEL` is gone. The rulers and `placeText` end with "height 3"" (`ui.map.ruler.height`). `LevelLabelsTest` checks every table of `Maps`: at 24 px cells every level of 6 cells or more has its number, at 60 px every level, and no two meet.
+
+Where it differs from the plan:
+- `place` has no `window`: it places the whole table, so a pan never moves a number; only what is on the screen is drawn.
+- A level's first number also moves away from another level's number instead of being skipped.
+- The map builder draws the same numbers: it had used the label of each cell.
+- The length of a path's last leg keeps clear of the ruler by the ruler's measured width, since the ruler is longer now.
+
+**Not checked.** Nobody has looked at the pictures yet: Christian's PC was offline and the cloud cannot download CI artifacts. They are in the artifact `logs-app-...` of CI run 51457266958 (`pictures/`, kept 7 days).
+
+**Phone test.** Smoke step 5.

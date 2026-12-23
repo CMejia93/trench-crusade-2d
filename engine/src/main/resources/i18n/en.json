@@ -2241,6 +2241,7 @@
  "ui.map.place.trench": "Trench floor",
  "ui.map.rough": "{n} difficult",
  "ui.map.ruler.dash": "Dash (Risky {chance}) · {ruler}",
+ "ui.map.ruler.height": "height {h}\"",
  "ui.map.vp": "VP",
  "ui.map.yourChoice": "Your choice ▴",
  "ui.maps.act.copy": "Copy",

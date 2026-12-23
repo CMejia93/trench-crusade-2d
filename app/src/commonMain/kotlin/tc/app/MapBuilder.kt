@@ -66,6 +66,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import tc.engine.i18n.Tr
+import tc.engine.play.LevelLabels
 import tc.engine.play.ViewState
 import tc.engine.sim.Board
 import tc.engine.sim.MapEdit
@@ -457,6 +458,7 @@ private fun TablePane(st: MapBuilderState, pane: PaneCtl, modifier: Modifier) {
                 }
             }
         }
+        val tags = remember(board) { LevelTags(LevelLabels.levels(board, 1)) }   // APP-205
         TerrainLayer(board, remember(board) { board.objectiveFeatures.map { it.objectiveMarker!! } }, base, vw, vh, { zoom }, { centre })
         Canvas(
             Modifier.fillMaxSize().testTag("maps.table").onGloballyPositioned { place[0] = it }
@@ -487,6 +489,7 @@ private fun TablePane(st: MapBuilderState, pane: PaneCtl, modifier: Modifier) {
         ) {
             val cp = base * zoom
             val o = Offset(vw / 2 - centre.x * cp, vh / 2 - centre.y * cp)
+            tags.draw(this, o, cp, emptyList())
             drawEditor(st, board, o, cp)
         }
     }

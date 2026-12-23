@@ -55,6 +55,7 @@ import kotlinx.coroutines.launch
 import tc.engine.i18n.Tr
 import tc.engine.play.DragSnap
 import tc.engine.play.Fx
+import tc.engine.play.LevelLabels
 import tc.engine.play.ModelView
 import tc.engine.play.Surface
 import tc.engine.play.TableMeshes
@@ -275,14 +276,14 @@ private fun DrawScope.obstacleArt(look: Look, x: Float, y: Float, s: Float, sw: 
 
 /**
  * One terrain tile: tinted base plus a clean vector badge instead of an ASCII character. With `props` off only what is physically on the table is drawn
- * (walls, trench boards, the barrels, crates and rubble standing on a cell); what the ground does to a model (Difficult or Dangerous ground, cover,
- * heights) is left out, and the cell looks like open ground. The map shows those properties while a Move, Dash, Charge or Retreat is being planned.
+ * (walls, trench boards, the barrels, crates and rubble standing on a cell, and the tint of its height); what the ground does to a model (Difficult or
+ * Dangerous ground, cover) is left out, and the cell looks like open ground. The map shows those properties while a Move, Dash, Charge or Retreat is being planned.
  */
 internal fun DrawScope.drawTile(t: Terrain, h: Int, x: Float, y: Float, s: Float, checker: Boolean, paint: TextPen, icons: Boolean = true, ob: Int = 0, look: Look = Look.NONE, props: Boolean = true, rough: Boolean = t == Terrain.DIFFICULT, upright: Boolean = false,
     /** APP-171: what the cell is made of ([TableMeshes.fromAbove]) and whether its boards are turned; null draws it by its terrain alone (the legend). */
     ground: Pair<Surface, Boolean>? = null) {
     // what to draw is decided by TileLook (tested in the engine module); this only paints the marks
-    val marks = TileLook.marks(t, rough, h, ob, props, icons)
+    val marks = TileLook.marks(t, rough, h, ob, look.standable, props, icons)
     val openFill = if (checker) Color(0xFF2E2A23) else Color(0xFF2A2620)
     val fill = when {
         TileMark.WALL_BLOCK in marks -> Color(0xFFA7ACB4)
@@ -307,8 +308,8 @@ internal fun DrawScope.drawTile(t: Terrain, h: Int, x: Float, y: Float, s: Float
         if (checker) drawRect(Color(0x0EFFFFFF), Offset(x, y), Size(s, s))
         if (TileMark.BLOCKER_TINT in marks || TileMark.DIFFICULT_TINT in marks || TileMark.DANGEROUS_TINT in marks) drawRect(fill.copy(alpha = 0.45f), Offset(x, y), Size(s, s))
     }
-    // raised ground gets lighter with every inch of height
-    if (TileMark.HEIGHT_TINT in marks) drawRect(Color(0xFFF0E2B8).copy(alpha = minOf(0.55f, 0.07f + 0.04f * h)), Offset(x, y), Size(s, s))
+    // raised ground gets lighter with every inch of height, dug ground darker with every inch down
+    if (TileMark.HEIGHT_TINT in marks) drawRect(if (h > 0) Color(0xFFF0E2B8).copy(alpha = minOf(0.55f, 0.07f + 0.04f * h)) else Color.Black.copy(alpha = minOf(0.55f, 0.07f - 0.06f * h)), Offset(x, y), Size(s, s))
     val sw = maxOf(1.5f, s * 0.06f)
     if (TileMark.WALL_BLOCK in marks) {
         // Impassable: a pale stone block with a dark cross-hatch and a heavy outline, so it stands out from every walkable tile
@@ -372,11 +373,6 @@ internal fun DrawScope.drawTile(t: Terrain, h: Int, x: Float, y: Float, s: Float
     if (TileMark.OBSTACLE_HEIGHT_LABEL in marks) {
         drawRect(Color(0xAA000000), Offset(x + s * 0.04f, y + s * 0.66f), Size(s * 0.4f, s * 0.3f))
         text(paint, "$ob\"", x + s * 0.24f, y + s * 0.9f, s * 0.22f, Color(0xFFE0C58A))
-    }
-    if (TileMark.HEIGHT_LABEL in marks) {
-        drawRect(Color(0xAA000000), Offset(x + s * 0.5f, y + s * 0.04f), Size(s * 0.46f, s * 0.34f))
-        poly(P.bone, x, y, s, 0.55f, 0.28f, 0.62f, 0.12f, 0.69f, 0.28f)
-        text(paint, "$h\"", x + s * 0.8f, y + s * 0.33f, s * (if (h >= 10) 0.19f else 0.24f), P.bone)
     }
 }
 
@@ -1045,7 +1041,7 @@ internal fun BoardPane(
     legend: Boolean, cam: CameraCtl,
     /** A tap: the cell, the id of the model whose base is under the finger (two small bases may share a cell, SIM-27) and the table point in inches. [onLong] the first two. */
     modifier: Modifier, onTap: (Pos, Int?, Offset) -> Unit, fx: Fx? = null, previewId: Int? = null, previewFocus: List<Pos>? = null, route: RouteDraw? = null,
-    /** Whether the terrain's properties (Difficult / Dangerous ground, cover, heights) are drawn; the game screen turns them on while a move is being planned. */
+    /** Whether the terrain's properties (Difficult / Dangerous ground, cover, sheer edges) are drawn; the heights always are (APP-205); the game screen turns them on while a move is being planned. */
     props: Boolean = true,
     /** The area and models an armed attack or ACTION would affect; drawn above the terrain picture. */
     area: AreaDraw? = null,
@@ -1375,6 +1371,9 @@ internal fun BoardPane(
         // MOVE-17: the parts of the range on the decks, and the decks themselves
         val deckRanges = remember(range?.areas, base) { range?.areas?.map { a -> tc.engine.play.RangeShape.on(a.loops, 1).takeIf { it.isNotEmpty() }?.let { rangePath(it, base) } }.orEmpty() }
         val decks = remember(board, base) { if (board.decks.isEmpty()) null else deckShape(board, base) }
+        // APP-205: the height of each level showing, always
+        val levelTags = remember(board, level) { LevelTags(LevelLabels.levels(board, level)) }
+        val bases = remember(view.models) { baseSpots(view.models) }
         val ringShape = remember(path?.path?.ring, base) { path?.path?.ring?.takeIf { it.isNotEmpty() }?.let { rangePath(it, base) } }
         // Tokens, the route and the effects on top; this layer takes the touches.
         // APP-119: what the pointer last rested on, so a hover is told only when it changes
@@ -1443,14 +1442,17 @@ internal fun BoardPane(
             val tx = size.width / 2 - ctr.x * base * z; val ty = size.height / 2 - ctr.y * base * z
             val onScreen = { _: ReachRing, x: Float, y: Float -> Offset(tx + x * base * z, ty + y * base * z) }
             range?.rings?.let { drawReachRings(it, onScreen) }   // APP-189
+            val still = fx == null || progress.value >= 1f
             withTransform({ translate(tx, ty); scale(z, z, Offset.Zero) }) {
-                val still = fx == null || progress.value >= 1f
                 for (q in view.smoke) drawSmokeQuarter(q, base)   // RULES-22
                 for ((i, s) in rangeShapes.withIndex()) { val (a, shape) = s; if (decks == null) drawRange(a, shape, base) else drawRangeOnLevels(a, shape, deckRanges.getOrNull(i), decks, level, base) }
                 if (still && auras.isNotEmpty()) drawAuraRings(auras, base)   // APP-169: hidden while an action plays, as the cover marks are
                 range?.let { drawRangeMarks(it, base) }
                 range?.aim?.let { drawAimLine(it, base) }
                 if (area != null && still) { drawMissRing(area, base); drawAreaGround(area, base) }
+            }
+            levelTags.draw(this, Offset(tx, ty), base * z, bases)
+            withTransform({ translate(tx, ty); scale(z, z, Offset.Zero) }) {
                 drawTokens(view, base, paint, pulseState.floatValue, attackable, armedTarget, fx, tc.engine.play.FxTiming.actionT(progress.value, fx?.startAt ?: 0f), previewId, coverShown, pops, popNow, shotEnd, filled = filled, landing = landing, faint = if (decks == null || !still || level == 1) emptySet() else view.models.filter { it.pos.up == 1 && it.id != view.activeId }.mapTo(HashSet()) { it.id }, targets = targets,
                     hits = if (area != null && still) area.hits.mapTo(HashSet()) { it.id } else emptySet())
                 if (decks != null && still) for (m in view.models) if (m.alive && otherLevel(board, m, level)) otherLevelMark(m, base)   // MOVE-17
@@ -1473,7 +1475,7 @@ internal fun BoardPane(
             range?.rings?.takeIf { it.isNotEmpty() }?.let { drawReachLabels(it, insets.free(size.width.toDouble(), size.height.toDouble()).toRect(), paint, onScreen) }
             // APP-190: the measuring tape, over everything
             range?.tape?.let { t -> val a = Offset(tx + t.from.x * base * z, ty + t.from.y * base * z); val b = Offset(tx + t.to.x * base * z, ty + t.to.y * base * z); drawTape(a, b); drawTapeLabel(t, a, b, paint) }
-            drag?.ghost?.takeIf { drag.startOk == null }?.let { g -> rulerLabel(g.ruler, Offset(tx + g.x * base * z, ty + (g.y - g.radius) * base * z) , paint) }
+            drag?.ghost?.takeIf { drag.startOk == null }?.let { g -> rulerLabel(dragRuler(board, g, view.models.firstOrNull { it.id == drag.from }), Offset(tx + g.x * base * z, ty + (g.y - g.radius) * base * z) , paint) }
         }
 
         if (legend) Legend(Modifier.align(Alignment.BottomStart).padding(8.dp))
@@ -1528,7 +1530,7 @@ private fun Legend(modifier: Modifier) {
             Key(Terrain.OPEN, 12, 0, Look.NONE, Tr.t("ui.legend.tall")),
         ).forEach { k ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Canvas(Modifier.size(24.dp)) { drawTile(k.t, k.h, 0f, 0f, size.width, false, paint, true, k.ob, k.look) }
+                Canvas(Modifier.size(24.dp)) { drawTile(k.t, k.h, 0f, 0f, size.width, false, paint, true, k.ob, k.look); if (k.h != 0) levelTag(k.h, center) }
                 Text(k.label, color = P.bone, fontSize = 11.sp)
             }
         }

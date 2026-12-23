@@ -1233,7 +1233,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
             // APP-40: the enemy's charge at your Skirmisher, while you decide whether (and where) it evades
             ?: (prompt as? Prompt.EvadeChoice)?.takeIf { it.chargePath.size > 1 }?.let { e -> RouteDraw(e.chargePath.first(), e.chargePath.drop(1), e.chargeSplit, "${e.chargeNeed}\"", arrow = true) }
             ?: (prompt as? Prompt.EvadeWhere)?.takeIf { it.chargePath.size > 1 }?.let { e -> RouteDraw(e.chargePath.first(), e.chargePath.drop(1), e.chargePath.size - 1, "", arrow = true, faded = true) }
-        // What the ground does (Difficult and Dangerous ground, cover, heights) is shown only while the player is planning a move: a Move or Dash button was
+        // What the ground does (Difficult and Dangerous ground, cover, sheer edges; the heights always show, APP-205) is shown only while the player is planning a move: a Move or Dash button was
         // pressed, a route waits for confirmation, a Charge is locked in, a charge can wrap round its target, or a unit's reach is being previewed. The ? key shows it too.
         val showProps = tc.engine.play.TerrainView.propsVisible(prompt, armed, pendingMove != null, moveIntent, legend, preview != null)
         // the area and models the armed attack or ACTION would affect, as the engine works them out (drawn on the token layer, not in `overlays`)
@@ -1530,7 +1530,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                         PlaceKind.BATTERY -> Tr.t("ui.builder.battery") + " · ${tc.engine.sim.BATTERY_MM} mm"
                         PlaceKind.ALTAR -> ruleName("Altar of Torment")
                     }
-                    HudPlaceBar(name, placeText(s.state.board, tc.engine.sim.Deployment.isLeft(s.state, s.humanSide), pl.snap, spotCover), tapNote,
+                    HudPlaceBar(name, placeText(s.state.board, tc.engine.sim.Deployment.isLeft(s.state, s.humanSide), pl.snap, spotCover, mv?.baseMm ?: 0, mv?.heightMm ?: 0), tapNote,
                         onInfo = if (hudLayout && mv != null) ({ sheetId = mv.id }) else null, onCancel = { cancelPlace() }, onOk = { confirmPlace() },
                         modifier = Modifier.padding(start = if (wide && hudLayout) HudLayout.COUNTER_WIDTH + 12.dp else 8.dp, end = if (wide && hudLayout) HudLayout.COUNTER_WIDTH + 12.dp else 8.dp, bottom = 8.dp).hudRect("hud-place", hudRects, density))
                 } }
