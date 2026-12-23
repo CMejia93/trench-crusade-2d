@@ -144,7 +144,8 @@ class EyeTableTest {
     private fun body(g: GameState, m: ModelState, t: ModelState): List<V3> {
         fun field(n: String) = runCatching { Sight::class.java.getDeclaredField(n).apply { isAccessible = true }.get(null) }.getOrNull()
         // SIM-53 puts them in one list, BODY, of (up, across) pairs; until it is in they are every UP with every ACROSS
-        val points = (field("BODY") as List<*>?)?.map { q -> fun part(n: String) = q!!::class.java.getMethod(n).invoke(q) as Double; part("getUp") to part("getAcross") }
+        fun part(q: Any, n: String) = q.javaClass.getMethod(n).invoke(q) as Double
+        val points: List<Pair<Double, Double>> = (field("BODY") as List<*>?)?.map { q -> part(q!!, "getUp") to part(q, "getAcross") }
             ?: (field("UP") as DoubleArray).flatMap { up -> (field("ACROSS") as DoubleArray).map { up to it } }
         val x = Geometry.toInches(t.at.x); val z = Geometry.toInches(t.at.y); val dx = x - Geometry.toInches(m.at.x); val dz = z - Geometry.toInches(m.at.y)
         val len = hypot(dx, dz); val r = g.rad(t); val tall = Geometry.bodyHeight(g.baseMm(t), g.heightMm(t)); val foot = g.standing(t.pos, t)
