@@ -1,6 +1,9 @@
 package tc.engine.play.net
 
 import tc.engine.play.Prompt
+import tc.engine.sim.Maps
+import tc.engine.sim.Pos
+import tc.engine.sim.Scenario
 import tc.engine.sim.TestShared
 import tc.engine.soloAtOneTable
 import java.util.concurrent.CopyOnWriteArrayList
@@ -24,7 +27,7 @@ class SoloHostTest {
         val asked = LinkedBlockingQueue<Prompt>(); val saves = CopyOnWriteArrayList<String?>(); val bot = match.bot()
         lateinit var d: RemoteSession; lateinit var host: SoloHost
         private fun set(s: RemoteSession) { d = s; s.listener = { p -> if (p !== Prompt.Watching && p !== Prompt.Starting) asked.put(p) } }
-        fun join(): Player = apply { open(match.setup) { line -> RemoteSession.join(data, line, SoloMatch.NAME, match.mine, onError = { throw AssertionError(it) }, half = { SoloMatch.NONCE }, onStart = ::set) } }
+        fun join(setup: SoloSetup = match.setup): Player = apply { open(setup) { line -> RemoteSession.join(data, line, SoloMatch.NAME, match.mine, onError = { throw AssertionError(it) }, half = { SoloMatch.NONCE }, onStart = ::set) } }
         fun rejoin(record: String, ticket: SeatTicket): Player = apply { open(SoloSetup.of(MatchRecord.decode(record, data)!!)) { line -> RemoteSession.rejoin(data, line, ticket, onError = { throw AssertionError(it) }, onStart = ::set) } }
         private fun open(setup: SoloSetup, go: (Transport) -> Unit) {
             val (h, c) = LoopbackTransport.pair(local = true)
@@ -61,6 +64,17 @@ class SoloHostTest {
         b.swap(b.d.undone()); p = b.play(10_000)
         assertEquals(SoloMatch.lines(local), SoloMatch.lines(b.d), "Undo after the end")
         b.end(); local.stopAndWait()
+    }
+    /** APP-200: a player's own map needs nothing of the host but the board it is sent. */
+    @Test fun `a match is played on the board of an own map`() {
+        val own = Maps.gallowsRedoubt.with(id = "own-abc123", name = "Mine")
+        val setup = SoloSetup.of(match.setup.opponent, Scenario.I.withMap(own), secret = match.setup.secret)
+        val a = Player().join(setup)
+        a.play(3)
+        val played = a.host.session!!.state.board; val mine = Maps.board(own)
+        assertEquals(mine.width, played.width); assertEquals(mine.height, played.height)
+        for (x in 0 until mine.width) for (y in 0 until mine.height) assertEquals(mine.at(Pos(x, y)), played.at(Pos(x, y)), "cell $x/$y")
+        a.end()
     }
     private fun tc.engine.play.ViewState.told() = copy(rollsSettled = 0)
 
