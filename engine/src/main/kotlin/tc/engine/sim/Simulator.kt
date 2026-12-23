@@ -24,7 +24,18 @@ interface Player : BloodChooser {
     fun pickAction(g: GameState, legal: List<Action>, rng: Rng): Action
 }
 
-class Game(val state: GameState, private val ais: Array<out Player>) {
+/** APP-223: an action settled before anybody was asked. [chosen]: other ACTIONS were legal, so an End was the player's own wish. */
+class KnownAction(val action: Action, val chosen: Boolean)
+
+/** APP-223: sees every pick of a [Game] and may know it beforehand, when the game is played again. `think` asks the player as usual. */
+interface PickMemory {
+    fun model(side: Int, cands: List<ModelState>, think: () -> ModelState): ModelState
+    /** The next action when it is known: no legal actions are worked out for it, nor is it checked against them. */
+    fun known(side: Int): KnownAction?
+    fun action(side: Int, legal: List<Action>, think: () -> Action): Action
+}
+
+class Game(val state: GameState, private val ais: Array<out Player>, private val memory: PickMemory? = null) {
     init { for (i in 0..1) state.choosers[i] = ais[i] }
 
     fun play(rng: Rng, afterAction: ((GameState) -> Unit)? = null) {
@@ -33,18 +44,21 @@ class Game(val state: GameState, private val ais: Array<out Player>) {
             while (!state.over) {
                 val side = state.sideToAct() ?: break
                 val ai = ais[side]
-                val m = ai.pickModel(state, state.candidates(side), rng)
+                val cands = state.candidates(side)
+                val m = if (memory == null) ai.pickModel(state, cands, rng) else memory.model(side, cands) { ai.pickModel(state, cands, rng) }
                 state.beginActivation(m, rng)
                 // Faithful Followers: the Ammo Monk next to it may be Activated with it (two Activations taken together, each ending on its own)
                 state.followerFor(m)?.let { monk -> if (state.choosers[side]?.faithfulFollowers(state, m, monk) ?: ("faithful-followers" in monk.def.abilities || state.autoTeam(m, monk))) state.beginPair(m, monk, rng) }
                 do {
                     var guard = 0
                     while (!state.over && state.active != null && guard++ < ActivationEnd.ACTION_LIMIT) {
-                        val legal = state.legalActions()
-                        val a = ai.pickAction(state, legal, rng)
+                        val known = memory?.known(side)
+                        val pick = known ?: state.legalActions().let { legal ->
+                            KnownAction(if (memory == null) ai.pickAction(state, legal, rng) else memory.action(side, legal) { ai.pickAction(state, legal, rng) }, legal.size > 1)
+                        }
                         // the player chose to end it while other ACTIONS were legal (with only End left, the engine settles "no ACTIONS left")
-                        if (a is Action.End) { if (legal.size > 1) state.act.endChosen = true; break }
-                        state.apply(a, rng)
+                        if (pick.action is Action.End) { if (pick.chosen) state.act.endChosen = true; break }
+                        state.apply(pick.action, rng, checked = known == null)
                         afterAction?.invoke(state)
                     }
                     if (guard > ActivationEnd.ACTION_LIMIT) state.act.hitLimit = true

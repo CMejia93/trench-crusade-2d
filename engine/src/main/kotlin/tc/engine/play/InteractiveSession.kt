@@ -39,6 +39,8 @@ import tc.engine.sim.ModelState
 import tc.engine.sim.OddsCache
 import tc.engine.sim.Personality
 import tc.engine.sim.Player
+import tc.engine.sim.KnownAction
+import tc.engine.sim.PickMemory
 import tc.engine.sim.RollEvent
 import tc.engine.sim.Pos
 import tc.engine.sim.Geometry
@@ -487,6 +489,12 @@ data object NoWrap
  */
 data class Step(val answer: Any, val undoPoint: Boolean, val options: Map<Int, OptionsDto> = emptyMap())
 
+/**
+ * APP-223: a model or an action nobody was asked for, the AI's or the only one there was, made when [at] answers had been given. [draws]: the numbers it took
+ * from the dice (the AI breaks its ties with them). [chosen]: other ACTIONS were legal. With these a game is played again without working them out.
+ */
+data class Pick(val at: Int, val answer: Any, val draws: Long, val chosen: Boolean)
+
 /** APP-107: [side] gave the match up: it conceded, or walked out of a match over the network ([left], APP-210), or was away so long that the other player claimed it ([gone]). */
 @Serializable data class Concession(val side: Int, val gone: Boolean = false, val left: Boolean = false)
 
@@ -760,6 +768,8 @@ class InteractiveSession(
     givenUp: Concession? = null,
     /** APP-211: the table the game of [replay] had at one of its choices, when it was saved ([agrees]). */
     private val expected: MatchMark? = null,
+    /** APP-223: the picks of the game of [replay]; null when it kept none: then it thinks and checks everything again. */
+    private val known: List<Pick>? = null,
 ) : GameDriver {
     /** APP-106: both open lists, by side. */
     val warbands: List<Warband> = if (humanSide == 0) listOf(mine, theirs) else listOf(theirs, mine)
@@ -923,7 +933,7 @@ class InteractiveSession(
         is tc.engine.sim.Motion.Special -> e.copy(kind = LogKind.SPECIAL, target = m.target.takeIf { it >= 0 }, weapon = m.label)
     }
 
-    private val rng: Rng = SeededRng(seed)
+    private val rng = SeededRng(seed)
     /** The answers given, each with the seat that gave it. */
     private val answers = Mailbox<Given>()
     /** An answer: who gave it and, when it came over a wire, to which prompt ([promptId]). */
@@ -937,6 +947,11 @@ class InteractiveSession(
     /** APP-107: called on the game thread after each answer it takes, before anything comes of it: the moment to save the match ([tc.engine.play.net.MatchRecord]). */
     @Volatile var onAnswered: (() -> Unit)? = null
     private var replayAt = 0
+    /** APP-223: every pick so far that no person made, oldest first. */
+    private val picks = synchronizedList<Pick>()
+    /** APP-223: the [picks] made up to the choice after [answers] answers. */
+    fun picksUpTo(answers: Int): List<Pick> = synchronized(picks) { picks.filter { it.at <= answers } }
+    private var knownAt = 0
     /** APP-211: the table at the last choice a player was asked for; null before the first. */
     @Volatile var mark: MatchMark? = null
         private set
@@ -945,7 +960,7 @@ class InteractiveSession(
         private set
     private fun markNow(seat: Int): MatchMark {
         val g = state
-        val table = listOf(g.turn, g.active?.id, seat, g.vp[0], g.vp[1], synchronized(rollLog) { rollLog.size }) +
+        val table = listOf(g.turn, g.active?.id, seat, g.vp[0], g.vp[1], synchronized(rollLog) { rollLog.size }, rng.drawn) +
             g.models.map { m -> listOf(m.id, m.at.x, m.at.y, m.at.up, m.status.name, m.blood, m.infection, m.sin, m.blessing, m.activated, m.toughUsed, m.inside) }
         return MatchMark(steps.size, tc.engine.play.net.FairDice.digest(table.toString()))
     }
@@ -1028,7 +1043,7 @@ class InteractiveSession(
                     val guns = state.batteriesToDeploy(side).size; val anchors = if (guns > 0) state.batteryAnchors(side) else emptySet()
                     ask(side, Prompt.Deploy(remaining, zones, batteries = guns, batteryAnchors = anchors)) { a -> a is DeployChoice.Auto || (a is DeployChoice.PlaceBattery && a.at in anchors) || (a is DeployChoice.Place && a.model in remaining && a.at in zones[a.model.id].orEmpty() && (a.pt == null || (a.pt.cell == a.at && Deployment.pointOk(state, a.model, a.pt)))) } as DeployChoice
                 }
-                Game(state, players).play(rng)
+                Game(state, players, memory).play(rng)
                 publish(Prompt.GameOver(summary()))
             } catch (_: GivenUp) {
                 endedByConceding = true
@@ -1038,6 +1053,8 @@ class InteractiveSession(
             } catch (_: InterruptedException) {
             } catch (e: Throwable) {
                 // APP-121: an uncaught error on this thread closes the whole app on Android; end the game on a card instead
+                // APP-223: a saved match that breaks while it is played again is one that does not come back the same
+                if (replaying && expected != null) agrees = false
                 if (!stopped) fail(e)
             }
         }
@@ -1712,22 +1729,53 @@ class InteractiveSession(
 
     private fun publish(p: Prompt, seat: Int? = null) { views = snapshot(); open = Open(p, seat, open.id + 1); listener?.invoke(p); watchers.forEach { it.asked() } }
 
+    /** The next answer of the record, for a choice [seat] has now; null when there is none left that fits. */
+    private fun recorded(seat: Int, valid: (Any) -> Boolean): Any? {
+        if (expected != null && steps.size == expected.answers) agrees = markNow(seat) == expected
+        if (replayAt >= replay.size) return null
+        val r = replay[replayAt++]
+        val a = fromStep(r.answer)
+        if (a != null && valid(a)) {
+            for ((side, o) in r.options) o.applyTo(inForce[side])
+            steps.add(r)
+            return a
+        }
+        replayAt = replay.size   // the record no longer fits the game: play on live from here
+        if (expected != null) agrees = false
+        return null
+    }
+
+    /** APP-223: notes the picks no person makes, and gives those of the record back, moving the dice on by what they took. */
+    private val memory = object : PickMemory {
+        private fun next(): Pick? {
+            val l = known ?: return null
+            while (knownAt < l.size && l[knownAt].at < steps.size) knownAt++
+            return l.getOrNull(knownAt)?.takeIf { it.at == steps.size }?.also { knownAt++; rng.skip(it.draws); picks.add(it) }
+        }
+        private fun <T : Any> noted(chosen: Boolean, think: () -> T): T {
+            val at = steps.size; val drawn = rng.drawn
+            return think().also { picks.add(Pick(at, toStep(it), rng.drawn - drawn, chosen)) }
+        }
+        override fun model(side: Int, cands: List<ModelState>, think: () -> ModelState): ModelState {
+            if (side in seats) return think()   // asked, or the only one: quick either way
+            val p = next() ?: return noted(cands.size > 1, think)
+            return cands.firstOrNull { it.id == (p.answer as? PickedModel)?.id } ?: error("the record picks a model that cannot act: ${p.answer}")
+        }
+        override fun known(side: Int): KnownAction? {
+            if (stopped) throw Stop()
+            next()?.let { p -> return KnownAction(p.answer as? Action ?: error("the record has no action: ${p.answer}"), p.chosen) }
+            // no pick: a person was asked, and no prompt is built for an answer already there
+            if (known == null || side !in seats || replay.getOrNull(replayAt)?.answer !is Action) return null
+            return recorded(side) { it is Action }?.let { KnownAction(it as Action, true) }
+        }
+        override fun action(side: Int, legal: List<Action>, think: () -> Action): Action = if (side in seats && legal.size > 1) think() else noted(legal.size > 1, think)
+    }
+
     /** Opens a prompt for [seat] and waits for an answer of that seat that `valid` accepts; anything else is ignored. A replayed game answers from its record first. */
     private fun ask(seat: Int, p: Prompt, valid: (Any) -> Boolean): Any {
         if (stopped) throw Stop()
         if (p is Prompt.PickModel) { options(seat).blackHeartNext = false; inForce[seat].blackHeartNext = false }   // an armed Black Heart belongs to one activation
-        if (expected != null && steps.size == expected.answers) agrees = markNow(seat) == expected
-        while (replayAt < replay.size) {
-            val r = replay[replayAt++]
-            val a = fromStep(r.answer)
-            if (a != null && valid(a)) {
-                for ((side, o) in r.options) o.applyTo(inForce[side])
-                steps.add(r)
-                return a
-            }
-            replayAt = replay.size   // the record no longer fits the game: play on live from here
-            if (expected != null) agrees = false
-        }
+        recorded(seat, valid)?.let { return it }
         if (replaying) synchronized(rollLog) { rollLog.lastOrNull()?.id?.let { rollMark = it; rollsSettled = it } }
         if (replaying) for (side in seats) { options(side).blessNext = inForce[side].blessNext; options(side).blackHeartNext = inForce[side].blackHeartNext }   // what was still set aside
         replaying = false
@@ -1789,7 +1837,7 @@ class InteractiveSession(
         val i = st.indexOfLast { it.undoPoint }
         if (i < 0 || prompt === Prompt.Starting) return null
         stop()
-        return again(seed, st.subList(0, i))
+        return again(seed, st.subList(0, i), picksUpTo(i))
     }
 
     /** A brand-new game with the same warbands, scenario and settings (a new seed, so the dice differ). This session is stopped. */
@@ -1797,8 +1845,8 @@ class InteractiveSession(
     /** APP-117: [restarted] with the dice of [seed]. */
     fun restarted(seed: Long): InteractiveSession { stop(); return again(seed, emptyList()) }
 
-    private fun again(seed: Long, replay: List<Step>): InteractiveSession {
-        val n = InteractiveSession(data, mine, theirs, scenario, seed, humanSide, aiStyle, manualDeploy, blessingPrompts, replay, seats, startOptions.takeIf { replay.isNotEmpty() })
+    private fun again(seed: Long, replay: List<Step>, known: List<Pick>? = null): InteractiveSession {
+        val n = InteractiveSession(data, mine, theirs, scenario, seed, humanSide, aiStyle, manualDeploy, blessingPrompts, replay, seats, startOptions.takeIf { replay.isNotEmpty() }, known = known)
         n.pace = pace; n.diceAnimation = diceAnimation; n.endPauseMs = endPauseMs; n.aiBeatMs = aiBeatMs
         for (side in seats) n.options(side).copySettings(options(side))
         return n

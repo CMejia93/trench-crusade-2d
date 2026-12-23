@@ -805,13 +805,14 @@ class GameState(
     internal var guidanceId = -1
     /** Whip of God (Castigator, Trench Pilgrims): D6s set aside per side, each +1 DICE on that side's next Morale Check. */
     val whipDice = IntArray(2)
-    fun apply(a: Action, rng: Rng) {
+    /** [checked]: false for an action of a game played again, which was legal the first time (APP-223). */
+    fun apply(a: Action, rng: Rng, checked: Boolean = true) {
         if (a is Action.Cast && a.spell == FAITHFUL_SWITCH) { switchPair(); return }   // switching halves of a paired Activation is no ACTION
         val had = act.borrowed
         val carriedOn = (a is Action.Move && act.moveOpen) || (a is Action.Dash && act.dashOpen)
         if (act.commanding && !(a is Action.Cast && a.spell == "hegemons-will")) act.commanding = false
         val stood = models.map { it.pos }; val wasUp = if (absorbers.isEmpty()) null else models.map { it.alive }
-        applyAction(a, rng)
+        applyAction(a, rng, checked)
         if (models.any { it.hidden }) hideCheck(a, stood)
         if (!over) blastWatch(stood, rng)
         if (wasUp != null) absorb(stood, wasUp)

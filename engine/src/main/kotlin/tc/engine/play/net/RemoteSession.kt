@@ -239,7 +239,7 @@ class RemoteSession private constructor(
         if (FairDice.commitment(p.secret) != ticket.commitment || p.nonces[humanSide] != ticket.nonce) return false
         if (hello.warbands[humanSide] != Rosters.warband(data, ticket.roster, ticket.name.take(40))) return false
         val papers = MatchPapers(matchId, p.secret, p.nonces, emptyMap(), emptyList())
-        val again = MatchRecord(PROTOCOL, data.rulesVersion, papers, humanSide, people, hello.warbands, hello.scenario, hello.board, p.played).session(data, humanSide)
+        val again = MatchRecord(PROTOCOL, data.rulesVersion, papers, humanSide, people, hello.warbands, hello.scenario, hello.board, p.played.copy(picks = null)).session(data, humanSide)
         val stopped = Latch()
         again.listener = { stopped.open() }   // at the end, or where the record no longer fits the game
         again.start()

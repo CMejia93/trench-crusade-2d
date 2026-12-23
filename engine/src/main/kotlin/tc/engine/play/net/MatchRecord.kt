@@ -4,6 +4,7 @@ import kotlinx.serialization.Serializable
 import tc.engine.data.GameData
 import tc.engine.play.Concession
 import tc.engine.play.InteractiveSession
+import tc.engine.play.Pick
 import tc.engine.play.Step
 import tc.engine.sim.Personality
 import tc.engine.sim.Warband
@@ -35,8 +36,17 @@ import tc.engine.sim.Warband
     fun step() = Step(answer.toStep(), undoPoint, options)
 }
 
-/** Everything the players decided: with the seed, the lists and the table, the whole match. [options]: those the game started with, by side; [ai]: how the AI plays, when it has a side. */
-@Serializable data class Played(val manualDeploy: Boolean, val prompts: Boolean, val options: List<OptionsDto>, val steps: List<StepDto>, val conceded: Concession? = null, val ai: String = Personality.BALANCED.name) {
+/** APP-223: a [Pick] in a file. */
+@Serializable data class PickDto(val at: Int, val answer: AnswerDto, val draws: Long = 0, val chosen: Boolean = false) {
+    constructor(p: Pick) : this(p.at, AnswerDto.of(p.answer), p.draws, p.chosen)
+    fun pick() = Pick(at, answer.toStep(), draws, chosen)
+}
+
+/**
+ * Everything the players decided: with the seed, the lists and the table, the whole match. [options]: those the game started with, by side; [ai]: how the AI plays, when it has a side.
+ * [picks]: what nobody was asked for, so that a load need not work it out (APP-223); null in a match over a network, whose players check each other.
+ */
+@Serializable data class Played(val manualDeploy: Boolean, val prompts: Boolean, val options: List<OptionsDto>, val steps: List<StepDto>, val conceded: Concession? = null, val ai: String = Personality.BALANCED.name, val picks: List<PickDto>? = null) {
     constructor(s: InteractiveSession) : this(s.manualDeploy, s.blessingPrompts, s.startOptions, s.answered.map { StepDto(it) }, s.conceded, s.aiStyle.name)
 }
 
@@ -53,7 +63,8 @@ import tc.engine.sim.Warband
     // the mark is read before the answers: with one more answer it is still a table on the way
     constructor(s: InteractiveSession, papers: MatchPapers) : this(
         mark = s.mark, protocol = PROTOCOL, rules = s.data.rulesVersion, papers = papers, humanSide = s.humanSide, people = s.seats, warbands = s.warbands,
-        scenario = ScenarioDto(s.scenario), board = BoardDto.of(s.startBoard), played = Played(s),
+        scenario = ScenarioDto(s.scenario), board = BoardDto.of(s.startBoard),
+        played = Played(s).let { p -> if (s.seats.size == 1 || papers.ownSeed != null) p.copy(picks = s.picksUpTo(p.steps.size).map { PickDto(it) }) else p },
     )
 
     fun encode(): String = json.encodeToString(serializer(), this)
@@ -62,7 +73,7 @@ import tc.engine.sim.Warband
     fun session(data: GameData, seat: Int = humanSide): InteractiveSession {
         val b = board.board()
         val s = InteractiveSession(data, warbands[seat], warbands[1 - seat], scenario.scenario(b), papers.seed, seat, Personality.byName(played.ai), manualDeploy = played.manualDeploy, blessingPrompts = played.prompts,
-            replay = played.steps.map { it.step() }, seats = people, firstOptions = played.options, givenUp = played.conceded, expected = mark)
+            replay = played.steps.map { it.step() }, seats = people, firstOptions = played.options, givenUp = played.conceded, expected = mark, known = played.picks?.map { it.pick() })
         for (side in people) (played.steps.mapNotNull { it.options[side] }.lastOrNull() ?: played.options[side]).applyTo(s.options(side))
         return s
     }

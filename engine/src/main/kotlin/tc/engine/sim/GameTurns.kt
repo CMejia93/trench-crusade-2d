@@ -558,16 +558,21 @@ internal fun GameState.isInfernoAtPoint(m: ModelState, a: Action): Boolean {
 /** A Cast Spell or special ACTION aimed at a point, not listed in [legalActions]: Rend the World (SIM-10) or Burning Inferno (RULES-15). */
 internal fun GameState.isCastAtPoint(m: ModelState, a: Action): Boolean = isRendAtPoint(m, a) || isInfernoAtPoint(m, a)
 
-internal fun GameState.applyAction(a: Action, rng: Rng) {
-    val m = active ?: error("no active model")
-    riskyFailed = false
-    val wasEnded = act.ended
+/** Throws when [m] may not take [a] now. */
+private fun GameState.requireLegal(m: ModelState, a: Action) {
     // A shot at a point is checked by canShootPoint (any visible free point can be picked, so they are not listed).
     if (a is Action.Shoot && a.at != null) { val w = data.weaponsOf(m.def).firstOrNull { it.id == a.weaponId } ?: data.weapon(a.weaponId); require(canShootPoint(m, w, a.at)) { "illegal action $a" } }
     // MOVE-2, MOVE-14: a Move, Dash or Retreat to an exact point (a Move or Dash also through ghosts), checked by pointMoveLegal
     else if ((a is Action.Move && a.at != null) || (a is Action.Dash && a.at != null) || (a is Action.Retreat && a.at != null)) require(pointMoveLegal(m, a)) { "illegal action $a" }
     else if ((a is Action.Move && a.via.isNotEmpty()) || (a is Action.Dash && a.via.isNotEmpty())) error("illegal action $a: ghosts need an end point")
     else require(a in legalActions() || isCastAtPoint(m, a)) { "illegal action $a" }
+}
+
+internal fun GameState.applyAction(a: Action, rng: Rng, checked: Boolean = true) {
+    val m = active ?: error("no active model")
+    riskyFailed = false
+    val wasEnded = act.ended
+    if (checked) requireLegal(m, a)
     if (a !is Action.Fight && act.fightWeapons.isNotEmpty()) act.fought = true      // anything else ends the Fight ACTION: no Off-Hand attack later
     if (a !is Action.Shoot) act.shootOpen = false
     if (a !is Action.Cast) { acediaActive = m.acedia; m.acedia = false }

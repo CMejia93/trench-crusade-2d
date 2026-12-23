@@ -10,8 +10,11 @@ import tc.engine.roster.Severity
 import tc.engine.roster.Templates
 import tc.engine.sim.Action
 import tc.engine.sim.Maps
+import tc.engine.sim.Pos
 import tc.engine.sim.Scenario
 import tc.engine.sim.TestShared
+import tc.engine.sim.Warband
+import tc.engine.sim.followerFor
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
@@ -108,6 +111,102 @@ class SavedMatchTest {
         assertNull(MatchRecord.decode(text.replace("\"protocol\":$PROTOCOL", "\"protocol\":1"), data))
     }
 
+    private fun MatchRecord.withoutPicks() = copy(played = played.copy(picks = null))
+    /** What a session holds at its open choice: the table, the log, the rolls, the history, the answers and the picks. */
+    private fun holds(s: InteractiveSession): List<Any?> = SoloMatch.lines(s) + listOf(s.view.history, s.view.log, s.mark, s.answered, s.picksUpTo(s.answered.size))
+
+    /** Plays [s] with [act] (false: the bot answers), saved at its last choice, and loads it with its picks and without them: both hold the same as [s] did. */
+    private fun loadsAlike(s: InteractiveSession, what: String, act: (InteractiveSession, Prompt) -> Boolean = { _, _ -> false }): MatchRecord {
+        var last: Pair<String, List<Any?>>? = null
+        s.noPause(); s.pace = 0.0
+        val over = CountDownLatch(1); var wrong: Throwable? = null
+        s.listener = { p ->
+            val seat = s.promptSeat
+            if (SoloMatch.isOver(p)) over.countDown()
+            else if (seat != null) try { if (s.answered.size > 8) last = save(s) to holds(s); if (!act(s, p)) answer(s, p, seat) } catch (e: Throwable) { wrong = e; over.countDown() }
+        }
+        s.start(); assertTrue(over.await(120, TimeUnit.SECONDS), "$what: the match ends"); wrong?.let { throw it }; assertNull(s.failure, what); s.stopAndWait()
+        val (text, held) = assertNotNull(last, what); val r = assertNotNull(MatchRecord.decode(text, data))
+        for ((how, x) in listOf("with its picks" to r, "without them" to r.withoutPicks())) {
+            val o = opened(x); assertTrue(o.agrees, "$what, $how"); assertEquals(held, holds(o), "$what, $how"); o.stopAndWait()
+        }
+        return r
+    }
+
+    @Test fun `a match loads alike with the AI's picks and without them on three maps`() {
+        for ((i, sc) in listOf(Scenario.I, Scenario.IX, Scenario.XII).withIndex())
+            assertTrue(loadsAlike(game(Format.F700, 20L + i, scenario = sc), sc.id).played.picks!!.any { it.draws > 0 }, "the AI drew for its ties")
+    }
+
+    @Test fun `a match of two people loads alike`() { assertNotNull(loadsAlike(game(Format.F700, 23, setOf(0, 1)), "two people").played.picks) }
+
+    @Test fun `a match with Faithful Followers on both sides loads alike`() {
+        val w = Warband("tp", listOf("trench-pilgrim", "ammo-monk-pilgrims", "trench-pilgrim", "trench-pilgrim", "ammo-monk-pilgrims", "trench-pilgrim"))
+        assertTrue((1L..20L).any { seed ->
+            var switched = false
+            loadsAlike(InteractiveSession(data, w, w, Scenario.SKIRMISH, seed, 0, manualDeploy = false, blessingPrompts = true), "Faithful Followers, seed $seed") { s, p ->
+                when {
+                    p is Prompt.PickModel -> { s.chooseModel(p.candidates.firstOrNull { s.state.followerFor(it) != null } ?: p.candidates.first()); true }
+                    p is Prompt.FaithfulFollowers -> { s.faithfulFollowers(true); true }
+                    p is Prompt.PickAction && !switched && p.switchTo != null -> { switched = true; s.act(p.switchTo!!); true }
+                    else -> false
+                }
+            }
+            switched
+        }, "no pair was Activated in 20 games")
+    }
+
+    @Test fun `a match with a shot at a point loads alike`() {
+        val mine = Warband("me", listOf("feldkaplan+grenade-launcher", "yeoman", "yeoman")); val theirs = Warband("ai", listOf("janissary", "azeb-skirmisher", "azeb-skirmisher"))
+        assertTrue((5L..16L).any { seed ->
+            var shot = false
+            loadsAlike(InteractiveSession(data, mine, theirs, Scenario.I, seed, 0, manualDeploy = false), "a point shot, seed $seed") { s, p ->
+                val at = if (shot || p !is Prompt.PickAction || s.pointWeapons().isEmpty()) null
+                    else (0 until s.state.board.width).flatMap { x -> (0 until s.state.board.height).map { y -> Pos(x, y) } }.firstOrNull { s.previewPoint("grenade-launcher", it).legal }
+                if (at != null) { shot = true; assertTrue(s.shootPoint("grenade-launcher", at)) }
+                at != null
+            }
+            shot
+        }, "no point shot was taken in seeds 5..16")
+    }
+
+    /** The match of [game] at the choice after [n] answers, and its record. */
+    private fun stoppedAt(s: InteractiveSession, n: Int): MatchRecord {
+        val at = CountDownLatch(1); s.noPause(); s.pace = 0.0
+        s.listener = { p -> if (s.answered.size >= n && p is Prompt.PickAction || SoloMatch.isOver(p)) at.countDown() else answer(s, p, 0) }
+        s.start(); assertTrue(at.await(60, TimeUnit.SECONDS)); assertFalse(SoloMatch.isOver(s.prompt))
+        return assertNotNull(MatchRecord.decode(save(s), data))
+    }
+
+    @Test fun `a pick changed by hand is refused without a crash`() {
+        val s = game(Format.F700, 24); val r = stoppedAt(s, 30); s.stopAndWait(); val picks = r.played.picks!!
+        fun agrees(what: (List<PickDto>) -> List<PickDto>): Boolean {
+            val o = opened(r.copy(played = r.played.copy(picks = what(picks)))); return (o.agrees && o.prompt !is Prompt.Failed).also { o.stopAndWait() }
+        }
+        assertTrue(agrees { it })
+        fun change(i: Int, f: (PickDto) -> PickDto) = { l: List<PickDto> -> l.toMutableList().also { it[i] = f(it[i]) } }
+        val act = picks.indexOfFirst { it.answer is AnswerDto.Act && (it.answer as AnswerDto.Act).action !is Action.End }; val model = picks.indexOfFirst { it.answer is AnswerDto.Model }
+        assertFalse(agrees(change(act) { it.copy(draws = it.draws + 1) }), "dice out of step")
+        assertFalse(agrees(change(act) { it.copy(answer = AnswerDto.Act(Action.End)) }), "another action")
+        assertFalse(agrees(change(act) { it.copy(answer = AnswerDto.Act(Action.Charge(999))) }), "an impossible action")
+        assertFalse(agrees(change(act) { it.copy(answer = AnswerDto.Model(0)) }), "no action")
+        assertFalse(agrees(change(model) { it.copy(answer = AnswerDto.Model(0)) }), "a model of the other side")
+    }
+
+    @Test fun `after two Undos late in a match it goes on as without the picks, and a save keeps them all`() {
+        val s = game(Format.F700, 25); val first = stoppedAt(s, 45)
+        val once = assertNotNull(s.undone()).noPause(); val at = CountDownLatch(1)
+        once.listener = { at.countDown() }; once.start(); assertTrue(at.await(60, TimeUnit.SECONDS))
+        val twice = assertNotNull(once.undone()); var saved: MatchRecord? = null
+        play(twice) { if (saved == null) saved = MatchRecord.decode(save(twice), data) }
+        val r = assertNotNull(saved); assertTrue(r.played.steps.size < first.played.steps.size)
+        assertEquals(first.played.picks!!.filter { it.at <= r.played.steps.size }, r.played.picks, "every pick up to the choice gone back to")
+        for ((how, x) in listOf("with its picks" to r, "without them" to r.withoutPicks())) {
+            val again = play(x.session(data)); assertTrue(again.agrees, how); assertEquals(SoloMatch.lines(twice), SoloMatch.lines(again), how); again.stopAndWait()
+        }
+        twice.stopAndWait()
+    }
+
     @Test fun `the host of a Worker's match refuses it in words`() {
         val match = SoloMatch(data); val saves = LinkedBlockingQueue<String>()
         fun host(line: Transport, setup: SoloSetup) = SoloHost(data, line, setup, { if (it != null) saves.put(it) }) { it.noPause(); it.start() }
@@ -165,8 +264,8 @@ class SavedMatchTest {
         opened(r).stopAndWait()   // the first load also warms the engine up
         val t = System.nanoTime(); val (again, spent) = sampled { opened(r) }
         val ms = (System.nanoTime() - t) / 1_000_000
-        println("APP-223 load: $answers answers, Turn ${again.state.turn} of ${again.state.maxTurns}, ${text.length / 1024} KB, $ms ms: $spent")
-        assertTrue(again.agrees); assertTrue(ms < 60_000, "$ms ms"); again.stopAndWait()
+        println("APP-223 load: $answers answers, Turn ${again.state.turn} of ${again.state.maxTurns}, ${text.length / 1024} KB with ${r.played.picks!!.size} picks, ${r.withoutPicks().encode().length / 1024} KB without, $ms ms: $spent")
+        assertTrue(again.agrees); assertTrue(ms < 30_000, "$ms ms"); again.stopAndWait()
     }
 
     private companion object { val PARTS = setOf("pickAction", "pickModel", "askAction", "legalActions") }
