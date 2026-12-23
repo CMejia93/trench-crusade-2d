@@ -120,6 +120,38 @@ Nothing here needs a design choice; what changes against the text above:
 - **APP-108:** keep the host's line and each player's `SeatTicket` in mind. Host: `JoinDesk`, then `MatchPapers.of`, a session with `papers.seed`, a `HostSeat`; save `MatchRecord(session, papers).encode()` from `session.onAnswered`; after a restart `MatchRecord.decode(...).session(data)` and a `HostSeat` without a join. A phone with a new socket calls `attach` (host) or `reconnect` (joiner). Joiner: `checkDice()` after the end, off the screen's thread. Concede is `session.concede(side)` and `RemoteSession.stop()`. "Offer rematch" still needs a frame of its own.
 - **BUILD-21:** the longest message is now the proof at the end of the match (the record of 217 answers was 51 KB), well inside the 256 KB limit.
 
+## Amendment (2026-12-23, Christian: hosted play first)
+Written against b54b1593. Christian asked to prioritize hosted multiplayer. Order: BUILD-21, APP-108, BUILD-23, APP-109, APP-172. BUILD-23 can run beside BUILD-21 or APP-108. The model tags stay.
+
+**What Christian does, once, for BUILD-21 and BUILD-23 together** (nothing waits for it but the first deploy):
+1. Create a free Cloudflare account at dash.cloudflare.com.
+2. Workers & Pages > Your subdomain > Change: pick the name in the addresses (`<name>.workers.dev`). Copy the Account ID shown in the dashboard.
+3. Account API tokens > Create Token > "Edit Cloudflare Workers", for this account only. Copy it.
+4. GitHub, `CMejia93/trench-crusade-2d` > Settings > Secrets and variables > Actions: secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. The token never goes into a chat, a file or a commit.
+5. Tell the planner the subdomain name.
+
+**BUILD-21** (gate only before step 6; steps 1 to 5 start now):
+- The Worker is called `tc-relay` (`relay/wrangler.jsonc`), so its address is `tc-relay.<name>.workers.dev`.
+- **Two kinds of WebSocket message.** Binary: a frame of the game (`Transport.send` gives bytes), forwarded as it is. Text: the relay's own words, small JSON (`seat` with the token and room code, `peer` here or away, `refused` with a reason). The relay reads nothing in a binary message.
+- **Step 2, limits:** 20 frames a second is too low: one action sends a view, an animation and dice together, and a drag asks as fast as the answers come. Allow 60 a second on average with bursts of 300. Over that, or over 256 KB (amendment of 2026-12-20), close the socket with a reason: never drop a frame, since the game counts on every one arriving in order. A frame for a player who is away is thrown away; `HostSeat` sends the table again when they come back.
+- **Free plan** (developers.cloudflare.com, 2026-12-23): 100,000 requests a day with 20 incoming messages counted as one, 13,000 GB-s a day, SQLite-backed Durable Objects only; over a limit, calls fail and nothing is charged. Record in the Outcome what one match uses, with the ping every 15 s, which may keep a room awake.
+- **Step 5:** its own workflow, `.github/workflows/relay.yml`, on changes under `relay/`; `ci.yml` is not touched, and `relay/**` is added to its `paths-ignore` only if that leaves its other rules as they are.
+- **Step 6 (new, behind the gate):** the same workflow deploys on a push to `main` when its tests pass and the secrets exist; with no secrets it says so and stays green. This replaces `wrangler deploy` run by hand. After the first deploy: two sockets through the real address, then the address goes into `relayUrl` (below).
+- Runs anywhere with Node; it needs neither Gradle nor the PC. **Done** when steps 1 to 5 are on main; step 6 stays in 03 as what is left if the gate is still closed.
+
+**APP-108** (⛓ waits for BUILD-21 steps 1 to 5 only: the app is built and tested against the relay run locally, `wrangler dev`):
+- **Relay address:** `relayUrl` in `gradle.properties`, read into the build. Empty (until step 6 of BUILD-21): **Play online** is not shown, so main stays releasable.
+- **Step 2:** the screens go in `app/src/commonMain`, in files of their own (`Online*.kt`), so APP-109 has them too; only the socket is per platform (`app/src/main`: OkHttp). The menu gets one wide **Play online** tile between the three large tiles and the small ones, so the row PR 222 changes is left alone.
+- **Step 3** is done (APP-118: `GameScreen` takes a `GameDriver`); only the network-only UI is left. Concede is done too (APP-210, `GameDriver.concede()`). "Offer rematch" needs a frame of its own: `PROTOCOL` goes from 6 to 7.
+- **Step 4 and PR 222** (APP-211, APP-223, not merged, held by Christian): start from main, do not build on that branch or wait for it. Both change `AppRoot.kt`, `Menu.kt`, `MatchRecord.kt`, `HostSeat.kt`, `RemoteSession.kt` and both language files: keep the edits there small. Whichever merges second takes in the other. The hosted match has its own store, not `MatchStore`.
+- **Resume can be slow** until PR 222 is in: a late match took 34 to 46 s to load on the emulator there. Do it off the screen's thread with "Loading...", and tell the other player the host is coming back. Measure it.
+- **Phone check** (07): only after BUILD-21 step 6. The item closes without it, as other items do; the check stays in 07.
+- Size: 4-6 h.
+
+**APP-109:** also after APP-177 (both change how the page runs the engine's Worker).
+
+**APP-172:** as planned, after APP-108; best after PR 222, SIM-51, SIM-52 and APP-192, which change the same protocol or movement code. Its `PROTOCOL` step is one more than whatever main has then.
+
 ## Execution log
 APP-105:
 | Session | Start | End | Duration | Commits | Result |
