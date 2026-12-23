@@ -5,7 +5,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 const [root = 'app/build/web-site', port = '8090'] = process.argv.slice(2)
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.wasm': 'application/wasm', '.json': 'application/json', '.png': 'image/png', '.txt': 'text/plain' }
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.wasm': 'application/wasm', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain' }
 http.createServer((q, r) => {
   const rel = decodeURIComponent(new URL(q.url, 'http://x').pathname)
   let file = path.join(root, rel.endsWith('/') ? rel + 'index.html' : rel)

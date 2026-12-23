@@ -116,17 +116,16 @@ android.sourceSets["main"].apply {
 tasks.register("compileDebugKotlin") { group = "build"; dependsOn("compileDebugKotlinAndroid") }
 
 // APP-118: the web site, put together in app/build/web-site: the page (wasmJsBrowserDistribution), the engine's Worker (APP-117) and data files, and the
-// sprite sheets with an index of them. `gradlew :app:webSite`, then `node tools/serve_web.mjs app/build/web-site` serves it with the headers it needs.
-val spriteIndex by tasks.registering {
+// sprites packed for the web. `gradlew :app:webSite` (needs Python with Pillow), then `node tools/serve_web.mjs app/build/web-site` serves it with the
+// headers it needs.
+/** BUILD-23: the idle rows of the sprite sheets, one WebP per faction, with their index. */
+val webSprites by tasks.registering(Exec::class) {
+    val script = rootProject.file("tools/pack_web_sprites.py")
     val sprites = file("src/main/assets/sprites")
-    val out = layout.buildDirectory.file("web-sprites/index.json")
-    inputs.dir(sprites); outputs.file(out)
-    doLast {
-        val sheets = sprites.listFiles().orEmpty().filter { it.isDirectory }.sortedBy { it.name }.flatMap { d ->
-            d.listFiles().orEmpty().filter { it.name.endsWith(".json") }.sortedBy { it.name }.map { it.name.removeSuffix(".json") to d.name }
-        }
-        out.get().asFile.writeText(sheets.joinToString(",\n", "{\n", "\n}\n") { (s, f) -> " \"$s\": \"$f\"" })
-    }
+    val out = layout.buildDirectory.dir("web-sprites")
+    inputs.file(script); inputs.dir(sprites); outputs.dir(out)
+    val python = if (System.getProperty("os.name").startsWith("Windows")) "python" else "python3"
+    commandLine(python, script.path, sprites.path, out.get().asFile.path)
 }
 /** The version Options and the menu show on the site, as Android's: "0.2.136 (136)". */
 val webVersion by tasks.registering {
@@ -155,11 +154,20 @@ val webSite by tasks.registering(Sync::class) {
     from(engine.layout.buildDirectory.dir("compileSync/wasmJs/webhost/webhostProductionExecutable/optimized")) { into("webhost"); exclude("*.map") }
     dependsOn(":engine:compileWebhostProductionExecutableKotlinWasmJsOptimize")
     from(engine.file("src/main/resources")) { into("resources") }
-    from("src/main/assets/sprites") { into("sprites") }
+    from(webSprites) { into("sprites") }
     from("src/main/assets/terrain") { into("terrain") }
-    from(spriteIndex) { into("sprites") }
     from(webVersion)
     from(resourceIndex) { into("resources") }
     from({ zipTree(webFonts.singleFile) }) { include(WEB_FONTS.map { "fonts/$it" }); includeEmptyDirs = false }
     into(layout.buildDirectory.dir("web-site"))
+    // BUILD-23: the headers Cloudflare sends (a Worker's static assets read _headers). COOP and COEP let the page share memory with the engine's
+    // Worker; the .wasm files named by a hash of their content are kept for a year, everything else is checked again at each visit (the default);
+    // noindex, since the site is unlisted.
+    doLast {
+        val hashed = destinationDir.listFiles().orEmpty().map { it.name }.filter { it.matches(Regex("[0-9a-f]{16,}\\.wasm")) }.sorted()
+        destinationDir.resolve("_headers").writeText(buildString {
+            append("/*\n  Cross-Origin-Opener-Policy: same-origin\n  Cross-Origin-Embedder-Policy: require-corp\n  X-Robots-Tag: noindex\n")
+            hashed.forEach { append("\n/$it\n  ! Cache-Control\n  Cache-Control: public, max-age=31536000, immutable\n") }
+        })
+    }
 }

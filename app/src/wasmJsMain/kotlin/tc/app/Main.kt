@@ -58,8 +58,8 @@ fun main() {
     }
 }
 
-/** The page's note while it loads (index.html): another text, or none. */
-private fun sayInstead(text: String) { document.getElementById("loading")?.let { if (text.isEmpty()) it.remove() else it.textContent = text } }
+/** The page's note while it loads (index.html): another text, which stops its spinner, or none. */
+private fun sayInstead(text: String) { document.getElementById("loading")?.let { if (text.isEmpty()) it.remove() else { it.textContent = text; it.className = "fail" } } }
 
 private fun open() {
     Settings.loadFrom(LocalPrefs("options"))
