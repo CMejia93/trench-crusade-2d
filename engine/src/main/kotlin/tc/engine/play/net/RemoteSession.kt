@@ -157,6 +157,8 @@ class RemoteSession private constructor(
     override val running: Boolean get() = open && started && prompt !is Prompt.GameOver && prompt !is Prompt.Failed
     /** The host starts the match; after [undone] or [restarted] this asks it to. */
     override fun start() { if (!started) { started = true; heardAt = clock(); listen(line); send(request!!) } }
+    /** The host ends the match, and its end comes like any other prompt. */
+    override fun concede() { if (running) send(ClientFrame.Concede) }
     /** APP-117: called when the player leaves the match for good ([stop]). */
     @Volatile var onLeft: (() -> Unit)? = null
     /** Leaves the match, and so loses it when it is not over. To go away for a while, close the transport instead. */

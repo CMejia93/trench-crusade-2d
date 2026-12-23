@@ -5,6 +5,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import org.junit.After
@@ -38,7 +39,7 @@ class PassAndPlayTest {
     private val seats = LinkedHashSet<Int>()
     private var curtains = 0
 
-    @Before fun settings() { Settings.load(ApplicationProvider.getApplicationContext()); Settings.setSkipCurtain(false) }
+    @Before fun settings() { Settings.load(ApplicationProvider.getApplicationContext()); Settings.setSkipCurtain(false); Settings.setHudLayout(true) }
     @After fun stop() { session?.stop(); Settings.setSkipCurtain(false) }
 
     private fun start(): InteractiveSession {
@@ -97,8 +98,14 @@ class PassAndPlayTest {
         assertEquals("both seats played", setOf(0, 1), seats); assertTrue("the curtain came up at each change: $curtains", curtains >= 4)
         assertEquals("both sides planted charges", setOf(0, 1), s.state.hiddenCharges.map { it.side }.toSet())
         val before = curtains
-        s.concede(0)
-        play(s, "the match ends") { s.prompt is Prompt.GameOver && rule.onAllNodesWithText("Blues wins.", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        // APP-210: from the pause screen, by whoever holds the phone
+        play(s, "a table is on the screen") { shown != null && !there("curtain") && shown?.prompt is Prompt.PickModel }
+        val loser = shown!!.humanSide; val names = listOf("Reds", "Blues")
+        rule.onNodeWithText("☰").performClick(); rule.waitForIdle()
+        rule.onNodeWithTag("pause.concede").performClick(); rule.waitForIdle()
+        rule.onNodeWithTag("pause.confirm").performClick()
+        play(s, "the match ends") { s.prompt is Prompt.GameOver && rule.onAllNodesWithText("${names[1 - loser]} wins. ${names[loser]} conceded.", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(1 - loser, s.state.winner)
         assertTrue("no curtain at the end", curtains <= before + 1)
     }
 

@@ -32,6 +32,8 @@ class SeatDriver(val session: InteractiveSession, override val humanSide: Int) :
     override fun ended(note: EndNote) { endListener?.invoke(note, prompt, view) ?: session.pauseDone(note.id, humanSide) }
     override fun dice() { diceListener?.invoke(view) ?: session.diceDone(humanSide) }
 
+    /** The seat at the screen gives up, not the side that set the match up. */
+    override fun concede() = session.concede(humanSide)
     override fun undone(): GameDriver? = null
     override fun restarted(): GameDriver = SeatDriver(session.restarted(), humanSide)
     override fun <R> query(ask: Ask<R>, done: (R) -> Unit) = done(ask.read(session.reply(ask.query, humanSide)))

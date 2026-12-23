@@ -44,12 +44,12 @@ Hold the phone in landscape unless a step says otherwise. Tactical HUD on (the d
 10. **Status effects.** A model with Blood Markers shows the 🩸 icon with its count over it in 2D and 3D; a "+1 🩸" rises once when it gains one.
 11. **Model sheet.** Long-press any model (yours or the enemy's, 2D or 3D): a sheet with stats, state, kit and effects opens, with no title row; its ✕ is in the stats panel and closes it. Under Actions each action is followed by the dice it rolled; tap them for the roll's details.
 12. **Dice history.** Pull down the 🎲 handle at the top centre (or tap it): every roll, newest first, with Mine / Opponent / All filters; tap a roll for its dice and calculation; push it back up to close. The handle hides while the pause screen or a sheet is open.
-13. **Undo and Menu.** Make a move, tap ↶ at the top left (beside ☰): the model goes back and can act again. Tap ☰ during the AI's turn: a dark see-through pause screen covers the match and the AI stops; Resume and it carries on. Log shows the log with a back arrow, Rules the quickstart guide, Options opens over it, Restart and End match ask first.
+13. **Undo and Menu.** Make a move, tap ↶ at the top left (beside ☰): the model goes back and can act again. Tap ☰ during the AI's turn: a dark see-through pause screen covers the match and the AI stops; Resume and it carries on. Log shows the log with a back arrow, Rules the quickstart guide, Options opens over it, Restart, Concede and End match each ask their own question. On its side the buttons stand in two columns under Resume, all one size (APP-210).
 14. **End an Activation.** ✔ End: the note "You end X's Activation." shows in a notification in the action bar's place, with the Turn and an icon for the reason (⌛, ✔, ⚡✕, ⬇, ☠, ↻, 📜), and stays until the AI's first action or a tap. When the AI's last Activation ends and it is your turn, a model is selected at once and the notification stays 2 seconds, or until a tap that only ends it; then the bar takes its place (APP-187); the two never show together (APP-185).
 15. **The AI turn.** The AI moves, shoots and fights, waiting half a second before each action (a tap skips the wait; APP-212); the same kind of notification (one size, icon and message; APP-185) names what it does, with an icon (🎯 shoot, ⚔ fight, ✨ spell, ✚ heal, ▲ buff, ▼ debuff, ➜ move); your own actions get none; tapping it opens the acting model's sheet. In 3D, a wall between the camera and the action turns see-through.
 16. **Camera.** Three larger buttons in one row at the top right (under the ☰ row in portrait): ⟲ goes back to the starting view (behind your zone in 3D), ⤢ shows the whole field, 2D/3D switches the view. Zoom and pan with the fingers; in 3D a tap on the middle of the left or right edge (not on a model) turns the table a little that way; two fingers never turn it (APP-97). A tap on a model puts it in the middle, the zoom unchanged, unless you are picking it as a target (APP-101). When the opponent has finished and it is your turn, the camera goes to your nearest model that can activate, and it is selected (APP-187); when you are asked something about a model, to that model (APP-98).
 17. **Eye view.** Tap Attack with a model that can shoot, then 👁 in the row: the view is from the model's eyes, its targets ringed with a 👁 over them; tap one, then choose and ✔ in the same row (APP-182). With a point weapon (Grenade Launcher, Bombard, Rend the World), pick "A point" in the row, then 👁, and tap the ground to aim; ✔ fires and the camera follows the shell. ⤢ or ‹ goes back with the choice kept.
-18. **End of game.** Play on or concede: Game Over shows the result and offers Play again.
+18. **End of game.** Play on, or ☰ > Concede (it asks first): Game Over shows the result ("You conceded.") and offers Play again.
 19. **Builder.** Main menu > Warband builder: New warband asks the format first and the editor opens with its ducats and Glory (900 Flex: the Glory − / + trades 30 ducats); warbands are grouped by faction, each with its format; tap one to open it, tick an item in a model's kit (it feels instant, its price updates); ⋮ shows Edit, Duplicate, Share, Export, Delete; "Start from a template" opens full screen and lists templates for the chosen size.
 20. **Odds Calculator.** Opens; pick attacker, weapon and target: the chances and "How it was worked out" fill in.
 21. **Portrait.** Turn the phone to portrait during a game: the map, the action bar, the roll strip and the model sheet (now a bottom sheet) all fit; nothing is hidden behind the notch.
@@ -222,8 +222,16 @@ From: MOVE-14, MOVE-1, MOVE-2, APP-1, APP-46 step 1. Do it in 2D, then in 3D.
 6. In 3D, tap the middle of the right edge, then of the left edge, away from any model; then twist two fingers. Expect: the table turns 22.5° that way and back; the twist only pans and zooms. (APP-97)
 7. When two small models stand side by side in one square (play until it happens, for example a move ending right beside a friend), tap each one, then long-press each. Expect: each tap previews, and each long press opens, the model under your finger. (SIM-27)
 
+### APP-206: the phone's heat [PHONE]
+From: APP-206 (PR 212).
+1. Options > Show timings on. In 3D, touch nothing for 10 seconds on your turn. Expect: the counter at the top left falls to about 5 fps.
+2. Pinch to zoom, then open the Eye view with a model beside sandbags and close it. Expect: the picture follows at once; nothing old stays on the screen.
+3. Play 15 minutes in 3D, not charging. Expect: warm at most. Note the battery percentage before and after, and the "heat n of 6" beside the counter.
+4. If it is still hot, turn on Options > Display > Battery saver, play 10 more minutes and say whether it helps.
+5. Say if a black or coloured strip ever covers the top of the 3D view (APP-218).
+
 ### Frame rate
-From: APP-30 A3/A5, APP-50, APP-5. Watch the fps counter (bottom right in 3D).
+From: APP-30 A3/A5, APP-50, APP-5. Watch the fps counter (top left in 3D, with Options > Show timings on; it counts frames really drawn, so about 5 at rest is right, APP-206).
 1. Watch an AI turn with several shots in 3D. Expect: smooth; note the fps. A model taken Out fades away after its result shows.
 2. Options > "See-through terrain" Off, then On, during an AI turn. Expect: note both fps numbers; say if On drops it badly, or if the dotted see-through shimmers while the camera moves.
 3. Arm an area attack and pan and zoom with the area showing, in 2D. Expect: no stutter.
