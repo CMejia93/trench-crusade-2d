@@ -179,8 +179,8 @@ class SelectionTest {
         assertEquals(on, step("pick.next"))
         marks()
         rule.mainClock.autoAdvance = false   // the ring round the active model pulses without end
-        press("pick.activate")
-        until("activated") { settle(); s.prompt is Prompt.PickAction }
+        // while dice of the opponent's turn still roll a press only lands them
+        until("activated") { settle(); if (s.prompt === p && shown("pick.activate")) press("pick.activate"); s.prompt is Prompt.PickAction }
         assertEquals("the one previewed", on, (s.prompt as Prompt.PickAction).active.id)
         assertFalse("no marks once activated", shown("pick.activate"))
     }
