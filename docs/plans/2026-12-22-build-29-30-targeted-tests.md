@@ -71,7 +71,25 @@ Commit: `BUILD: BUILD-30 quicktest --focus`. **Phone test:** none.
 ## Execution log (BUILD-29)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (Sonnet) | 2026-12-22 18:39 | 2026-12-22 20:30 | 1h 51m | PR 194, PR 196 | done |
+
+Started 2026-12-22 18:39 · Resolved 2026-12-22 20:30 · Elapsed 1h 51m · Active 1h 51m
 
 ## Execution log (BUILD-30)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+
+## Outcome (BUILD-29, 2026-12-22)
+**Intent:** a test map that is always current, used on pull requests, so they run only the tests their change affects.
+
+**Applied:** P1 and P2 in PR 194, P3 in PR 196. `quicktest.py` picks tests newer than the map and only the change's lines; the "Test map" workflow rebuilds the map nightly in 4 shards and publishes it as the `test-map` pre-release (`releases/latest` still gives the app); `ci.yml` runs the picks on pull requests.
+
+**Differences from the plan:** all classes of a test file are picked, not only the one named like the file (a file can hold several); CI always adds the text tests; a change to an app asset or to a non-Kotlin engine file also runs the whole suite; the publish step runs only on main; the pick check was done on the PR branch with temporary commits, reverted.
+
+**Measured:**
+- Shards: 6 to 18 min on the trial run, 6 to 23 min on the first run on main. Under 30, so 4 stay.
+- Picks checked: two rounds of breaks against the whole suite; 5 of 5 and 7 of 7 failing classes were picked. In round 1 the Bolt-Action Rifle range, the Desecrated Saint's hands and Starving Masses failed no test of their own.
+- Last 25 commits on main code (288 quick classes, 1,638 s of class time): 6 would run the whole suite; the other 19 pick a median of 25 classes and 21% of the class time (8% to 99%, 10 of them under 25%). All 25 together: 57% of the time of running everything.
+- A change to movement code still picks about 200 classes and nearly all the time (BUILD-30's subject).
+
+**Left out:** the real time of the first engine pull request (none has run since the merge). Phone test: none. Found: TEST-16.
