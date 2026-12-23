@@ -3,28 +3,38 @@ package tc.app
 import org.junit.After
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
+import tc.engine.play.InteractiveSession
+import tc.engine.sim.Scenario
+import tc.engine.sim.Warband
 
-/** APP-206: severe heat turns the battery saver on for the rest of that match only, and says so once. */
+/** APP-206: severe heat turns the battery saver on for the rest of the match, and says so once. */
 class HeatGuardTest {
-    @After fun off() = Settings.setBatterySaver(false)
+    private fun match() = InteractiveSession(Holder.data, Warband("You", listOf("lieutenant", "yeoman")), Warband("AI", listOf("yuzbasi", "janissary")),
+        Scenario.I, 7L, 0, manualDeploy = false)
+
+    @Before @After fun reset() { Holder.session = null; Holder.hotMatch = false; Settings.setBatterySaver(false) }
 
     @Test fun severeHeatSavesForTheRestOfTheMatch() {
-        val match = Any()
-        assertFalse(HeatGuard.report(null, match)); assertFalse(HeatGuard.report(2, match))
-        assertFalse(HeatGuard.saving(match))
-        assertTrue(HeatGuard.report(3, match))
-        assertFalse("told once", HeatGuard.report(4, match))
-        assertFalse(HeatGuard.report(0, match))
-        assertTrue("stays on after the phone cools", HeatGuard.saving(match))
+        Holder.session = match()
+        assertFalse(HeatGuard.report(null)); assertFalse(HeatGuard.report(2))
+        assertFalse(HeatGuard.saving)
+        assertTrue(HeatGuard.report(3))
+        assertFalse("told once", HeatGuard.report(4))
+        assertFalse(HeatGuard.report(0))
+        assertTrue("stays on after the phone cools", HeatGuard.saving)
+        Holder.session = match()   // what an Undo does: the same match in a new session
+        assertTrue("stays on after an Undo", HeatGuard.saving)
+        assertFalse("not told again", HeatGuard.report(3))
         assertFalse("the saved option does not change", Settings.batterySaver)
-        assertFalse("the next match starts without it", HeatGuard.saving(Any()))
     }
 
     @Test fun nothingIsSaidWhenTheOptionIsOnOrNoMatchIsPlayed() {
-        assertFalse(HeatGuard.report(3, null)); assertFalse(HeatGuard.saving(null))
+        assertFalse(HeatGuard.report(3)); assertFalse(HeatGuard.saving)
+        Holder.session = match()
         Settings.setBatterySaver(true)
-        assertFalse(HeatGuard.report(3, Any()))
-        assertTrue(HeatGuard.saving(null))
+        assertFalse(HeatGuard.report(3))
+        assertTrue(HeatGuard.saving)
     }
 }

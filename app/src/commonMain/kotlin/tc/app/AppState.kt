@@ -1,5 +1,8 @@
 package tc.app
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import tc.engine.data.GameData
 import tc.engine.play.GameDriver
 import tc.engine.sim.Personality
@@ -8,6 +11,8 @@ import tc.engine.sim.Scenario
 /** Survives rotation and activity recreation; the game itself lives on its own thread. */
 object Holder {
     var session: GameDriver? = null
+    /** APP-206: the phone got very hot in this match, so its battery saver stays on (HeatGuard); an Undo, which makes a new [session], keeps it. */
+    var hotMatch by mutableStateOf(false)
     // Match setup choices, kept while the player visits the warband builder and comes back, and across restarts (APP-113, SetupPick).
     var setupScenario: Scenario = Scenario.I
     /** The map picked in the match setup; null = the scenario's own. */
