@@ -1,0 +1,73 @@
+# SIM-53, APP-203, APP-204: Line of Sight that matches the figure, a crosshair that says what it sees (plan)
+
+Written against 649b253 (main, 2026-12-22, the planner). No code changed.
+
+**Lane, model, size:** each its own thread. SIM-53 [THREAD] [Opus], 1.5-2 h (part of it games; never beside another item that measures the AI). APP-203 [CODE] [Sonnet], 60-75 min. APP-204 [CODE] [Opus], 45-60 min.
+
+## Christian's finding (2026-12-22, two phone pictures)
+- Aiming from height, the target is in Line of Sight but cannot be seen in the Eye view: "is this a problem of camera placement?"
+- Valid Line of Sight: the crosshair turns red. Line of Sight but beyond the weapon's reach: a cross in its place, with the range to the point and the weapon's maximum.
+- While targeting, on any view: an eye over what is in Line of Sight, a target icon in its place when it is also a valid target.
+
+## What is wrong (read in the code and measured on the picture; step 1 confirms it)
+- **Not the camera.** `EyeCamera.eyeOf` and `Sight.view` use the same point: the base's centre, 0.9 of the body's height.
+- **The points looked at.** `Sight` asks for 9 points of the target: 0.2, 0.55 and 0.9 of its height, at the middle and 0.6 of the base's radius to each side. One clear point is a Line of Sight. In the picture (a Hunter 21.5" from a Lazarist Communicant, 40 mm base, 52 mm tall) the stone steps cover the whole figure, and the only clear point is the high left one: empty air beside its helmet.
+- **How often this can happen.** In the first idle frame of the 88 sprite sheets, a point 0.6 to the side is on the figure in 9% of them at 0.9 of the height, 16% at 0.55 and 27% at 0.2.
+- **The book:** Rulebook p.15, "check if it can see any part of the target model (do not count the target's base, its hands or feet, or anything that is carried by or attached to the target such as a weapon or banner)". Air beside the helmet is no part of it, so this is a rules bug, not a choice.
+
+## SIM-53: look only at the figure
+1. `SightTest`, failing first: a 41 mm model on high ground and a 40 mm base, 52 mm target behind two steps, placed so that only the old high side point is clear. Today `view` is PARTIAL; expect NONE, and no Shoot in `legalActions`.
+2. `Sight.kt`: the side points go in to a distance of their own per height, in place of the one `ACROSS`; the heights stay:
+
+   | Height | To each side, of the base's radius | On the figure, share of the sheets |
+   |---|---|---|
+   | 0.9 | 0.15 | 81% |
+   | 0.55 | 0.3 | 90% |
+   | 0.2 | 0.1 | 93% |
+
+   One list of nine (up, across) pairs, read by `view`, `cover` and `seenOver`. Keep the order (middle first at each height), since `view` with `whole` false stops at the first clear one.
+3. Tests that expect a sight or a Cover at the edge of a base: check each against p.15 and p.19 before changing it, and list them in the Outcome. A big base half behind a wall is still seen.
+4. App test: read the sheets' first idle frame and check that each of the nine points is on the figure in at least 75% of them, so redrawn figures (APP-146) keep matching.
+5. Seeded games change: update the golden values in the same commit. Play 100 games of Scenario I before and after and report wins, shots per game and time (under 3% slower).
+6. `docs/tabletop-movement-v1.1.md`, P4: the new points, one line.
+
+## APP-203: the crosshair and the marks
+7. **What is under the crosshair,** worked out in the engine so it is tested without a screen: `EyeCamera.aim(g, m, standees, w, h)` gives a model or a point, whether `m` sees it and the inches to it. A model whose picture the middle is on and that `m` sees (`g.sees`) comes first, even where the part in the middle is hidden; then the ground (`hit` is a `Point`, seen by `g.seesPoint`). Distance: `g.apart` to a model, `g.toPoint` to a point.
+8. **The weapon:** the chosen way's (`Targeting.choice`), else the point ACTION being aimed, else the longest in `Prompt.PickAction.ranges`. With no range at all there is no cross.
+9. **Three states** in `EyeOverlay` (`HdBoard.kt`):
+
+   | Under the crosshair | Drawn |
+   |---|---|
+   | No Line of Sight, a wall, the sky | white crosshair, as today |
+   | Line of Sight, within the weapon's range | the same crosshair in red (`0xFFFF6B5E`, the 2D reticle's) |
+   | Line of Sight, beyond it | an X in place of the crosshair, amber, and under it `ui.target.outOfRange`: "Out of range: 26.3" away, 24" at most" |
+
+   The message takes the place of the distance tag, never both. The state follows the view as it turns and zooms. Black outline of 1 dp under the lines, so red reads on brick and on the red silhouettes.
+10. **The marks over the enemies** (`sightBadge` in `HudTargets.kt`, drawn by `Board.kt`, `HdBoard.kt` and `EyeOverlay`, so 2D, 3D, the Eye view and the web get it): seen and not a valid target, 👁 at full strength with a grey ring (today it is dim); a valid target, a drawn target icon (ring, dot and four ticks, gold). Draw it, no emoji: it must be the same on every phone.
+11. `targetMarks`: the picked target keeps its target icon (today it loses its mark). A valid target of an attack that needs no Line of Sight (Divine Judgement) gets the icon too. The 🛡 of a picked target in Cover moves 24 dp to the left, as it does for a Down model. For a point: 👁 on the aimed point when it is seen but cannot be taken, the target icon when it can.
+12. The meaning of both icons goes in the map legend and in English and Spanish.
+
+## APP-204: the Eye view shows what is seen over low cover
+Found while planning: since SIM-50 a model looks over the sandbags its base touches, and `EyeCamera.hit` agrees, but the picture still draws them, so they can hide a target it may shoot.
+13. `Sight.lookedOver(b, x, y, eye, base, feet)`: the cells `looksOver` is true for, on both levels.
+14. While the Eye view is open, `TableRenderer` draws the table without the obstacles on those cells (`TableMeshes.build` with a set of cells whose ground only is drawn, as `fired` is passed today); closing it puts them back. Build it off the frame loop if it takes over 16 ms.
+15. Tests: `TableMesh` without the set equals today's; with it, no triangle over those cells rises above their ground, and the neighbours close their sides. From a nest, for targets 2" and 6" away that `sees` says are seen, no triangle of that mesh crosses the line from the eye to at least one of the nine points.
+
+## Tests and docs
+- SIM-53: `python tools/quicktest.py --run` plus the slow sight and AI classes in `docs/testing.md`.
+- APP-203: `EyeCameraTest` for step 7 (a seen model, a hidden one, ground in and out of range, a wall, the sky); `TargetRowTest` for the marks; a picture of each crosshair state at 411 x 891 and 891 x 411. App compile, `:app:testDebugUnitTest`, `NoHardcodedUiTextTest`.
+- 07: smoke steps 7 and 17 reworded for the crosshair and the two icons. No new phone test.
+
+Commits: one per ID.
+
+## Execution log (SIM-53)
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+
+## Execution log (APP-203)
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+
+## Execution log (APP-204)
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
