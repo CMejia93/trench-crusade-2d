@@ -39,7 +39,29 @@ Commit: `RULES: RULES-22 the Smokescreen swathes a quarter in smoke`.
 ## Execution log (SCENARIOS-17)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (cloud) | 2026-12-23T13:36:00-05:00 | 2026-12-23T14:14:00-05:00 | 38m | `SCENARIOS: SCENARIOS-17` | done (Opus, tagged Sonnet) |
+
+Started 2026-12-23T13:36:00-05:00 · Resolved 2026-12-23T14:14:00-05:00 · Elapsed 38m · Active 38m
 
 ## Execution log (RULES-22)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+
+## Outcome (2026-12-23, SCENARIOS-17)
+**Intent:** smoke comes only from New Antioch's Smokescreen, so no table blocks sight with it.
+
+**Applied:** steps 1-8 as written. The generator still makes the smoke's rolls and uses up its ids. `generated-pieces.txt` holds the five presets' pieces, and those of three old-profile tables, as they were before (`leavingTheSmokeOutMovesNoOtherPiece`). A probe compared 102 tables (the eleven, 60 seeds of `SQUARE_36`, 20 with a trench, 20 of the 43" profile): every piece is where it was. One changed otherwise: on seed 46, not a table of the collection, a zone wall is thicker where the smoke had kept it thin.
+- **Step 5:** `MapIo` leaves smoke out of files of schemas 2 to 4. A saved match holds its board (`BoardDto`), so it keeps its smoke.
+- **Step 7:** all eleven tables pass every check, hard and soft; the scores moved by 0.5 at most. 100 games each, templates of 800 Ducats, every pairing played from both edges, wins by table edge:
+
+| | Left / right / draw | Shots a game | First casualty (Turn) |
+|---|---|---|---|
+| Scenario I, before | 47 / 49 / 4 | 17.7 | 1.55 |
+| Scenario I, after | 47 / 48 / 5 | 18.1 | 1.66 |
+| Elimination, before | 55 / 42 / 3 | 15.6 | 2.11 |
+| Elimination, after | 42 / 54 / 4 | 16.4 | 2.15 |
+
+No lean above 60-40, so no finding; 100 games are too few to read anything into Elimination's swing.
+- **For SIM-51, SIM-52, SIM-46, SIM-44, SIM-48:** no run of theirs was recorded when this landed. A "before" run made on a table with smoke no longer counts.
+
+**Left out:** nothing. SIM-54 dropped, as planned. **Phone test:** none.
