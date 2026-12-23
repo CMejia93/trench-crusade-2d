@@ -34,3 +34,15 @@ Commit: `RULES: RULES-20 Non Pavebo in trenches and beside narrow pieces`. **Pho
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| thread (cloud) | 2026-12-22T20:03:00-05:00 | 2026-12-22T20:33:00-05:00 | 30m | 3079b68 (PR 195) | done |
+
+Resolved · Started Dec 22 8:03 PM · Resolved 8:33 PM Lima · Elapsed 30m · Active 30m. Stale check: no drift.
+
+## Outcome (2026-12-22)
+**Intent:** Non Pavebo (Pride) gives its Sin Markers whenever its conditions are met (Court p.17).
+
+**Applied:** `Sight.sheltered` and a rewritten `GameState.exposed` count trench floors as Open and let only a touched terrain piece as wide as the base take the markers away. A Pride spell cannot be paid with the markers of another friend that has a Goetic Power (`spellUnits` takes the caster). Non Pavebo, Superior, Beacon of Corruption and Totemic stop at 6. Texts updated in English and Spanish. Commit 3079b68 (PR 195); tests in `PrideTest`; CI and the four slow shards green.
+
+**Differences from the plan:** the tests use a Praetor without Beacon of Corruption, which would add a marker of its own. Built and tested only on CI (cloud thread).
+
+**Left out:** nothing. **Phone test:** none.
