@@ -210,7 +210,7 @@ class HostSeat(
             is ClientFrame.Pause -> if (solo) session.paused = f.on
             ClientFrame.Undo -> if (solo) onUndo?.invoke()
             ClientFrame.Restart -> if (solo) onRestart?.invoke()
-            is ClientFrame.Pace -> if (solo && onUndo != null) { session.pace = f.pace.coerceIn(0.0, 4.0); session.endPauseMs = f.endPauseMs.coerceIn(0, 10_000); session.diceAnimation = f.diceAnimation }
+            is ClientFrame.Pace -> if (if (solo) onUndo != null else line.local) { session.pace = f.pace.coerceIn(0.0, 4.0); session.endPauseMs = f.endPauseMs.coerceIn(0, 10_000); session.diceAnimation = f.diceAnimation }
             is ClientFrame.Ack -> acked = maxOf(acked, minOf(f.seq, synchronized(lock) { seq }))
             ClientFrame.Concede -> session.concede(seat)   // the line stays: the end comes over it
             is ClientFrame.Rematch -> if (session.prompt is Prompt.GameOver && (f.nonce.isEmpty() || synchronized(lock) { offered } != null)) onRematch?.invoke(f.nonce)

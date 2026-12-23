@@ -202,7 +202,7 @@ private fun HostRoom(room: OnlineHost, device: Device, relay: Relay) {
             Label(Tr.t("ui.online.code"))
             Text(code, color = P.gold, fontSize = 34.sp, fontWeight = FontWeight.Bold, fontFamily = monoFont, letterSpacing = 0.15.em, modifier = Modifier.testTag("online.room"))
             val title = Tr.t("ui.online.share"); val text = Tr.t("ui.online.share.text", "code" to code)
-            TacticalButton(title, { device.share(Shared(title, text, "text/plain", null, "$code.txt", text)) }, Modifier.fillMaxWidth(), filled = false)
+            TacticalButton(title, { device.shareText(title, text) }, Modifier.fillMaxWidth(), filled = false)
             if (guest == null) relay.let { r -> remember(code) { r.qr(code) } }?.let { QrCode(it, Tr.t("ui.online.qr")) }
         }
     }, {

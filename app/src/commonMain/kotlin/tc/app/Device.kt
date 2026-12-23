@@ -1,8 +1,11 @@
 package tc.app
 
 import androidx.compose.runtime.Composable
+import kotlinx.coroutines.CoroutineScope
 import tc.engine.data.GameData
 import tc.engine.play.InteractiveSession
+import tc.engine.play.net.DiceCheck
+import tc.engine.play.net.RemoteSession
 import tc.engine.roster.Roster
 import tc.engine.roster.Rosters
 import tc.engine.roster.Templates
@@ -39,6 +42,10 @@ internal interface Device {
     val background: Boolean get() = true
     /** APP-108: the way to a player on another device; null: Play online is not offered. */
     val relay: Relay? get() = null
+    /** APP-109: what plays the matches this device hosts for a player on another. */
+    fun hostTable(scope: CoroutineScope, events: HostTable.Events): HostTable = HereTable(scope, events)
+    /** APP-109: whether the dice of [s], a match that is over, were the ones agreed on ([RemoteSession.checkDice]); called away from the UI thread, as [done] is. */
+    fun checkDice(s: RemoteSession, done: (DiceCheck?) -> Unit) = done(s.checkDice())
     /** APP-121: the last crash or stopped game, or null. */
     fun crash(): String?
     fun clearCrash()
@@ -48,6 +55,8 @@ internal interface Device {
     fun toast(text: String, long: Boolean = false)
     /** Offers [s] to other apps (Android), or saves it as a file (web). */
     fun share(s: Shared)
+    /** APP-109: gives a short [text] to another person: an Android share, or on the web the browser's own, else the clipboard. */
+    fun shareText(title: String, text: String) = share(Shared(title, text, "text/plain", null, "$title.txt", text))
     /** Lets the player pick a text file and gives its text; null where a warband comes as pasted text only. */
     val openTextFile: (((String) -> Unit) -> Unit)?
 }

@@ -143,6 +143,13 @@ val webVersion by tasks.registering {
     inputs.property("version", text); outputs.file(out)
     doLast { out.get().asFile.writeText(text) }
 }
+/** APP-109: the relay's address for the page (as Android's RELAY_URL); empty: Play online is not shown. */
+val webRelay by tasks.registering {
+    val text = providers.gradleProperty("relayUrl").getOrElse("").trim().trimEnd('/')
+    val out = layout.buildDirectory.file("web-relay/relay.txt")
+    inputs.property("relay", text); outputs.file(out)
+    doLast { out.get().asFile.writeText(text) }
+}
 // APP-118 part 3: the web page has no system fonts to fall back on for symbols and emoji, so the site brings Android's own: the ones Robolectric draws the
 // app's tests with (the build already uses that jar; its version is the one robolectric above asks for).
 val webFonts: Configuration by configurations.creating { isTransitive = false }
@@ -166,6 +173,7 @@ val webSite by tasks.registering(Sync::class) {
     from(webSprites) { into("sprites") }
     from("src/main/assets/terrain") { into("terrain") }
     from(webVersion)
+    from(webRelay)
     from(resourceIndex) { into("resources") }
     from({ zipTree(webFonts.singleFile) }) { include(WEB_FONTS.map { "fonts/$it" }); includeEmptyDirs = false }
     into(layout.buildDirectory.dir("web-site"))

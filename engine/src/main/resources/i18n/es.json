@@ -2398,6 +2398,7 @@
  "ui.online.closed": "La sala se cerró y esta partida no puede seguir.",
  "ui.online.code": "Código de la sala",
  "ui.online.connecting": "Conectando...",
+ "ui.online.copied": "Copiado. Envíaselo al otro jugador.",
  "ui.online.enter": "Entrar a la sala",
  "ui.online.full": "Esta sala ya tiene dos jugadores.",
  "ui.online.giveUp": "Abandonarla",

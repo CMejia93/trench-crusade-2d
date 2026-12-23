@@ -130,7 +130,7 @@ const val CLAIM_MS = 120_000L
      */
     @Serializable data object Undo : ClientFrame
     @Serializable data object Restart : ClientFrame
-    /** APP-117: how long the host's animations and pauses last ([tc.engine.play.InteractiveSession.pace], `endPauseMs`, `diceAnimation`). */
+    /** APP-117: how long the host's animations and pauses last ([tc.engine.play.InteractiveSession.pace], `endPauseMs`, `diceAnimation`), also from the host's own seat (APP-109: [RoomHost]). */
     @Serializable data class Pace(val pace: Double, val endPauseMs: Int, val diceAnimation: Boolean) : ClientFrame
     /** Every message up to [seq] has arrived. */
     @Serializable data class Ack(val seq: Int) : ClientFrame

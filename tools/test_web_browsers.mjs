@@ -1,6 +1,6 @@
 // BUILD-23: the web site in Firefox, WebKit (which stands in for Safari) and Chromium, with Playwright. .github/workflows/web.yml runs it.
 //   node tools/test_web_browsers.mjs <web-site> <web-host-site> <the JVM's lines> <screenshot folder> [browser..]
-// For each browser: the engine's Worker plays a match (with an Undo), the page is closed, the saved match goes on and ends as on the JVM (the pages of
+// For each browser: the engine's Worker hosts a match for another player (APP-109); it plays a match (with an Undo), the page is closed, the saved match goes on and ends as on the JVM (the pages of
 // test_web_host.mjs); the site opens to its menu; and a browser without WebAssembly GC is told it is not supported.
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'
 import * as playwright from 'playwright'
@@ -41,6 +41,7 @@ async function step(page, url, seconds) {
 
 async function worker(browser, url) {
   const page = await browser.newPage()
+  await step(page, url + 'index.html?room', 240)
   await step(page, url + 'index.html?play', 180)
   const got = await step(page, url + 'index.html?resume', 360)
   const want = [...fs.readFileSync(expected, 'utf8').split('\n').map(s => s.trimEnd()), 'again Deploy']

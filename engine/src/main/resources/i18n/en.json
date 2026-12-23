@@ -2398,6 +2398,7 @@
  "ui.online.closed": "The room has closed, so this match cannot go on.",
  "ui.online.code": "Room code",
  "ui.online.connecting": "Connecting...",
+ "ui.online.copied": "Copied. Send it to the other player.",
  "ui.online.enter": "Join the room",
  "ui.online.full": "This room already has two players.",
  "ui.online.giveUp": "Give it up",

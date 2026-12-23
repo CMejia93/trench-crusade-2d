@@ -1,5 +1,5 @@
 // APP-117: plays a whole match in a headless browser with the engine in a Web Worker, closes the page half way and goes on with the saved match, and compares
-// the end with the JVM's. `gradlew :engine:webHostTest` builds the pages and runs it.
+// the end with the JVM's; and one hosted for another player (APP-109). `gradlew :engine:webHostTest` builds the pages and runs it.
 //   node tools/test_web_host.mjs <site folder> <the JVM's lines> [browser]     browser: a program; default $CHROME, then Chrome or Edge where they usually are
 import http from 'node:http'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { spawn } from 'node:child_process'
 const [site, expected, given] = process.argv.slice(2)
@@ -53,6 +53,7 @@ async function step(query, seconds) {
   console.log(`${query} ${((Date.now() - t0) / 1000).toFixed(1)} s`)
   return lines
 }
+await step('?room', 180)   // APP-109: a match hosted for another player
 await step('?play', 120)
 const got = await step('?resume', 240)
 const want = [...fs.readFileSync(expected, 'utf8').split('\n').map(s => s.trimEnd()), 'again Deploy']

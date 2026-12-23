@@ -127,7 +127,7 @@ internal abstract class OnlinePlay(protected val device: Device, protected val r
         synchronized(lock) { if (ended) return; link = l }
         postToUi { this.code = code }
         l.start()
-        scope.launch { while (true) { delay(1_000); tick(); look() } }
+        scope.launch { while (true) { relay.pause(1_000); tick(); look() } }
     }
     /** Shows how the match stands. */
     protected fun look() = postToUi {
@@ -148,18 +148,121 @@ internal abstract class OnlinePlay(protected val device: Device, protected val r
     }
     protected open fun forget() = OnlineStore.clear(device)
     fun leave() { if (ended) return; ended = true; if (driver != null || loading) OnlineStore.clear(device); quit() }
-    fun suspend() { if (ended) return; ended = true; link?.close(); driver?.local?.stop(); scope.cancel() }
+    fun suspend() { if (ended) return; ended = true; link?.close(); halt(); scope.cancel() }
+    /** Stops what plays the match here, when something does. */
+    protected open fun halt() {}
     protected fun save(match: String) {
         val l = link ?: return
-        if (!ended) OnlineStore.write(device, SavedOnline(this is OnlineHost, l.code, l.token ?: return, opponent, match))
+        // a browser may refuse its storage: the match then goes on unsaved
+        if (!ended) runCatching { OnlineStore.write(device, SavedOnline(this is OnlineHost, l.code, l.token ?: return, opponent, match)) }
     }
 }
 
 /** What a host has set up: its [name] and warband, what is played, and the [side] it deploys on. */
 internal class HostPlan(val name: String, val roster: Roster, val scenario: Scenario, val table: String, val format: Format, val side: Int)
 
-/** The host: this device plays the match, with its own screen on one side and a [HostSeat] for the other player. */
-internal class OnlineHost private constructor(device: Device, relay: Relay, val plan: HostPlan?, private val saved: Pair<SavedOnline, MatchRecord>?) : OnlinePlay(device, relay) {
+/**
+ * APP-109: where a host's matches are played and the other player's seat in them is served: on this device's threads ([HereTable]), or in a Web Worker on the
+ * web, whose page may not wait ([Device.hostTable]).
+ */
+internal interface HostTable {
+    interface Events {
+        /** The match as the host sees it, from its own seat: it watches while the other player is asked. */
+        fun shown(d: GameDriver)
+        /** [MatchRecord.encode], after each answer. */
+        fun saved(record: String)
+        /** The other player went or came back. */
+        fun changed()
+        /** The other player wants a rematch, or has agreed to one ([HostSeat.onRematch]). */
+        fun rematch(nonce: String)
+        /** The match cannot go on, in words. */
+        fun failed(why: String)
+    }
+    val away: Boolean
+    val claimable: Boolean
+    /** Plays the new match [r] with the player who joined on [line]. */
+    fun begin(r: MatchRecord, line: Transport, join: ClientFrame.Join)
+    /** Plays [r] again up to where it was; the other player comes back on a line of [attach]. */
+    fun load(r: MatchRecord)
+    /** The other player's new line. */
+    fun attach(line: Transport)
+    fun offerRematch(commitment: String)
+    /** The match [r] between the same two, after the one that is over. */
+    fun next(r: MatchRecord)
+    fun tick()
+    fun claim()
+    /** Leaves the match, and so loses it when it is not over; [done] once the other player has been told. */
+    fun leave(done: () -> Unit)
+    /** Stops at once; the match can be resumed from its record. */
+    fun stop()
+}
+
+/** The host's matches on this device's own threads. */
+internal class HereTable(private val scope: CoroutineScope, private val events: HostTable.Events) : HostTable {
+    private val lock = Any()
+    @Volatile private var line: Transport? = null
+    @Volatile private var session: InteractiveSession? = null
+    @Volatile private var seat: HostSeat? = null
+
+    override fun begin(r: MatchRecord, line: Transport, join: ClientFrame.Join) {
+        val s = session(r)
+        synchronized(lock) { this.line = line; serve(s, r.papers, HostSeat(s, 1 - r.humanSide, line, r.papers, join)) }
+        show(s)
+    }
+    private fun session(r: MatchRecord) = Settings.applyTo(r.session(Holder.data))
+    /** The host looks at the game from its own seat. */
+    private fun show(s: InteractiveSession) = events.shown(SeatDriver(s, s.humanSide, shared = false))
+    private fun serve(s: InteractiveSession, m: MatchPapers, on: HostSeat) {
+        session = s; seat = on
+        s.onAnswered = { events.saved(MatchRecord(s, m).encode()) }
+        on.onAway = { events.changed() }; on.onBack = { events.changed() }
+        on.onRematch = { events.rematch(it) }
+    }
+    override fun load(r: MatchRecord) {
+        scope.launch {
+            val s = session(r)
+            val ready = CompletableDeferred<Unit>()
+            s.listener = { ready.complete(Unit) }
+            session = s; s.start(); ready.await(); s.listener = null
+            synchronized(lock) { serve(s, r.papers, HostSeat(s, 1 - r.humanSide, line ?: NoLine, r.papers)) }
+            show(s)
+        }
+    }
+    override fun attach(line: Transport) = synchronized(lock) { this.line = line; seat?.attach(line); Unit }
+
+    override val away: Boolean get() = seat?.away == true
+    override val claimable: Boolean get() = seat?.claimable == true
+    override fun tick() { seat?.tick() }
+    override fun claim() { seat?.claim() }
+    override fun offerRematch(commitment: String) { seat?.offerRematch(commitment) }
+    override fun next(r: MatchRecord) {
+        val s = session(r)
+        synchronized(lock) { serve(s, r.papers, (seat ?: return).rematch(s, r.papers)) }
+        show(s)
+    }
+    override fun leave(done: () -> Unit) {
+        val s = session
+        val live = s != null && s.prompt !is Prompt.GameOver && s.prompt !is Prompt.Failed
+        if (live) s!!.concede(s.humanSide, left = true)
+        scope.launch {
+            // the end goes over the line before it closes
+            if (live) for (i in 1..30) { if (s!!.prompt is Prompt.GameOver) break; delay(100) }
+            done(); seat?.close(); s?.stop()
+        }
+    }
+    override fun stop() { session?.stop() }
+
+    /** Before the first line is open. */
+    private object NoLine : Transport {
+        override var onMessage: ((ByteArray) -> Unit)? = null
+        override var onClose: (() -> Unit)? = null
+        override fun send(bytes: ByteArray) {}
+        override fun close() {}
+    }
+}
+
+/** The host: this device plays the match ([HostTable]), with its own screen on one side and the other player on the line. */
+internal class OnlineHost private constructor(device: Device, relay: Relay, val plan: HostPlan?, private val saved: Pair<SavedOnline, MatchRecord>?) : OnlinePlay(device, relay), HostTable.Events {
     constructor(device: Device, relay: Relay, plan: HostPlan) : this(device, relay, plan, null)
     constructor(device: Device, relay: Relay, saved: SavedOnline, record: MatchRecord) : this(device, relay, null, saved to record)
 
@@ -170,23 +273,22 @@ internal class OnlineHost private constructor(device: Device, relay: Relay, val 
 
     private val secret = FairDice.secret()
     private var nextSecret: String? = null
+    private val table = device.hostTable(scope, this)
     @Volatile private var line: RelayLine? = null
-    @Volatile private var session: InteractiveSession? = null
-    @Volatile private var seat: HostSeat? = null
-    private var papers: MatchPapers? = null
+    /** The match on the table, as it was before its first answer; the saved one with its answers. */
+    @Volatile private var match: MatchRecord? = saved?.second
     private val side: Int get() = plan?.side ?: saved!!.second.humanSide
-    override val opponent: String get() = papers?.names?.get(1 - side) ?: saved?.first?.opponent ?: guest?.join?.name.orEmpty()
+    override val opponent: String get() = match?.papers?.names?.get(1 - side) ?: guest?.join?.name.orEmpty()
 
     override fun begin() {
-        if (saved != null) { loading = true; enter(saved.first.code, saved.first.token); scope.launch { load(saved.second) } }
+        if (saved != null) { loading = true; table.load(saved.second); enter(saved.first.code, saved.first.token) }
         else relay.newRoom { c -> if (c != null) enter(c, null) else postToUi { problem = Tr.t("ui.online.noRelay") } }
     }
 
     override fun line(line: RelayLine, peer: Boolean) {
         synchronized(lock) {
             this.line = line
-            val s = seat
-            if (s != null) s.attach(line)
+            if (match != null) table.attach(line)
             else if (plan != null) {
                 val lobby = HostFrame.Lobby(plan.name, plan.roster, plan.scenario.id, plan.table, plan.format.label)
                 JoinDesk(Holder.data, line, FairDice.commitment(secret), lobby, check = { legality(Holder.data, it, plan.format).first.firstOrNull() }) { j, w ->
@@ -202,79 +304,42 @@ internal class OnlineHost private constructor(device: Device, relay: Relay, val 
     /** Starts the match with the player in the lobby. */
     fun start() {
         val g = guest ?: return; val p = plan ?: return
-        val s = synchronized(lock) {
-            if (seat != null || line !== g.line) return
+        synchronized(lock) {
+            if (match != null || line !== g.line) return
             val m = MatchPapers.of(FairDice.secret(), secret, mapOf(1 - side to g.join), p.name)
             // two players of one name would read as the same in the log
             val me = if (p.name == g.warband.name) "${p.name} (1)" else p.name
-            val s = session(Rosters.warband(Holder.data, p.roster, me), g.warband, p.scenario, m)
-            serve(s, m, HostSeat(s, 1 - side, g.line, m, g.join)); s
+            val s = Settings.applyTo(InteractiveSession(Holder.data, Rosters.warband(Holder.data, p.roster, me), g.warband, p.scenario, m.seed, side, blessingPrompts = true, seats = setOf(0, 1)))
+            match = MatchRecord(s, m).also { table.begin(it, g.line, g.join) }
         }
-        show(s)
-    }
-    /** The host looks at the game from its own seat: it watches while the other player is asked. */
-    private fun show(s: InteractiveSession) = play(SeatDriver(s, side, shared = false))
-    private fun session(mine: Warband, theirs: Warband, scenario: Scenario, m: MatchPapers) =
-        Settings.applyTo(InteractiveSession(Holder.data, mine, theirs, scenario, m.seed, side, blessingPrompts = true, seats = setOf(0, 1)))
-    private fun serve(s: InteractiveSession, m: MatchPapers, on: HostSeat) {
-        session = s; papers = m; seat = on
-        s.onAnswered = { save(MatchRecord(s, m).encode()) }
-        on.onAway = { look() }; on.onBack = { look() }
-        on.onRematch = { nonce -> if (nonce.isEmpty()) postToUi { offered = true } else again(on, nonce) }
     }
 
-    /** Plays the saved match again up to where it was; until then the other player sees that this one is coming back. */
-    private suspend fun load(r: MatchRecord) {
-        val s = Settings.applyTo(r.session(Holder.data))
-        val ready = CompletableDeferred<Unit>()
-        s.listener = { ready.complete(Unit) }
-        session = s; s.start(); ready.await(); s.listener = null
-        synchronized(lock) { serve(s, r.papers, HostSeat(s, 1 - side, line ?: NoLine, r.papers)) }
-        postToUi { loading = false; if (!ended) show(s) }
-    }
+    override fun shown(d: GameDriver) = postToUi { loading = false; if (!ended) play(d) }
+    override fun saved(record: String) = save(record)
+    override fun changed() = look()
+    override fun failed(why: String) = postToUi { loading = false; problem = why }
+    override fun rematch(nonce: String) { if (nonce.isEmpty()) postToUi { offered = true } else again(nonce) }
 
-    override val gone: Boolean get() = seat?.away == true
-    override val overdue: Boolean get() = seat?.claimable == true
-    override fun tick() { seat?.tick() }
-    override fun claim() { seat?.claim() }
+    override val gone: Boolean get() = table.away
+    override val overdue: Boolean get() = table.claimable
+    override fun tick() = table.tick()
+    override fun claim() = table.claim()
 
     override fun rematch() {
         val s = nextSecret ?: FairDice.secret().also { nextSecret = it }
         wanted = true
-        seat?.offerRematch(FairDice.commitment(s))
+        table.offerRematch(FairDice.commitment(s))
     }
     /** Both have agreed; on the line's thread. */
-    private fun again(on: HostSeat, nonce: String) {
-        val s = synchronized(lock) {
-            val old = session; val secret = nextSecret
-            if (seat !== on || old == null || secret == null || ended) return
-            nextSecret = null
-            val m = papers!!.next(secret, mapOf(1 - side to nonce))
-            val s = session(old.warbands[side], old.warbands[1 - side], old.scenario, m)
-            serve(s, m, on.rematch(s, m)); s
-        }
-        postToUi { show(s) }
+    private fun again(nonce: String): Unit = synchronized(lock) {
+        val old = match; val s = nextSecret
+        if (old == null || s == null || ended) return
+        nextSecret = null
+        match = old.again(old.papers.next(s, mapOf(1 - side to nonce))).also { table.next(it) }
     }
 
-    override fun quit() {
-        val s = session
-        val live = driver != null && s != null && s.prompt !is Prompt.GameOver && s.prompt !is Prompt.Failed
-        if (live) s!!.concede(side, left = true)
-        scope.launch {
-            // the end goes over the line before it closes
-            if (live) for (i in 1..30) { if (s!!.prompt is Prompt.GameOver) break; delay(100) }
-            link?.close(); seat?.close(); s?.stop()
-            scope.cancel()
-        }
-    }
-
-    /** Before the first line is open. */
-    private object NoLine : Transport {
-        override var onMessage: ((ByteArray) -> Unit)? = null
-        override var onClose: (() -> Unit)? = null
-        override fun send(bytes: ByteArray) {}
-        override fun close() {}
-    }
+    override fun quit() = table.leave { link?.close(); scope.cancel() }
+    override fun halt() = table.stop()
 }
 
 /** The one who joins: the match is played on the host's device and followed here ([RemoteSession]). */
@@ -340,6 +405,6 @@ internal class OnlineGuest private constructor(device: Device, relay: Relay, pri
     override fun tick() { remote?.tick() }
     override fun claim() { remote?.claim(); if (remote?.running == false) link?.close(); look() }
     override fun rematch() { wanted = true; remote?.rematch() }
-    override fun finished() { val s = remote ?: return; scope.launch { val c = s.checkDice(); postToUi { if (driver === s) dice = c } } }
+    override fun finished() { val s = remote ?: return; scope.launch { device.checkDice(s) { c -> postToUi { if (driver === s) dice = c } } } }
     override fun quit() { remote?.stop(); link?.close(); scope.cancel() }
 }

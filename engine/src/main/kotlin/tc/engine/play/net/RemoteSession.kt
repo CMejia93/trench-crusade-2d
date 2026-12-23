@@ -24,7 +24,6 @@ import tc.engine.sim.Scenario
 import tc.engine.sim.Simulator
 import kotlin.reflect.KClass
 import tc.engine.platform.nanoTime
-import tc.engine.platform.Latch
 import tc.engine.platform.synchronized
 import tc.engine.platform.Math
 import kotlin.concurrent.Volatile
@@ -249,26 +248,20 @@ class RemoteSession private constructor(
      * Plays the finished match again from what the host has shown at its end and compares it with what this player saw: the seed agreed on, every dice and
      * the last table. It takes some seconds: not on the screen's thread. Null while there is nothing to check (the match is not over, or ended without its host).
      */
-    fun checkDice(): DiceCheck? {
-        val p = proof ?: return null
-        return runCatching { fair(p) }.getOrDefault(false).let { DiceCheck(it, Tr.t(if (it) "net.dice_verified" else "net.dice_not_verified")) }
+    fun checkDice(): DiceCheck? { var c: DiceCheck? = null; checkDice({ r, tell -> tell(r.outcome(data)) }) { c = it }; return c }
+    /** APP-109: [checkDice] where the match cannot be played again on this thread (a web page): [replay] gives the [MatchRecord.outcome] of a record, when it has it. */
+    fun checkDice(replay: (MatchRecord, (String?) -> Unit) -> Unit, done: (DiceCheck?) -> Unit) {
+        val p = proof ?: return done(null)
+        fun tell(ok: Boolean) = done(DiceCheck(ok, Tr.t(if (ok) "net.dice_verified" else "net.dice_not_verified")))
+        val r = runCatching { agreed(p) }.getOrNull() ?: return tell(false)
+        runCatching { replay(r) { seen -> tell(seen != null && seen == MatchRecord.outcomeOf(this)) } }.onFailure { tell(false) }
     }
-    private fun fair(p: HostFrame.Proof): Boolean {
-        if (FairDice.commitment(p.secret) != ticket.commitment || p.nonces[humanSide] != ticket.nonce) return false
-        if (hello.warbands[humanSide] != Rosters.warband(data, ticket.roster, ticket.name.take(40))) return false
-        val papers = MatchPapers(matchId, p.secret, p.nonces, emptyMap(), emptyList())
-        val again = MatchRecord(PROTOCOL, data.rulesVersion, papers, humanSide, people, hello.warbands, hello.scenario, hello.board, p.played).session(data, humanSide)
-        val stopped = Latch()
-        again.listener = { stopped.open() }   // at the end, or where the record no longer fits the game
-        again.start()
-        val done = stopped.await(300_000)
-        val same = done && again.prompt is Prompt.GameOver && table(again.view) == table(view) && dice(again.rollHistory()) == dice(rollHistory())
-        again.stop()
-        return same
+    /** The match as [p] says it was played; null when it is not the one agreed on: another seed or another list. */
+    private fun agreed(p: HostFrame.Proof): MatchRecord? {
+        if (FairDice.commitment(p.secret) != ticket.commitment || p.nonces[humanSide] != ticket.nonce) return null
+        if (hello.warbands[humanSide] != Rosters.warband(data, ticket.roster, ticket.name.take(40))) return null
+        return MatchRecord(PROTOCOL, data.rulesVersion, MatchPapers(matchId, p.secret, p.nonces, emptyMap(), emptyList()), humanSide, people, hello.warbands, hello.scenario, hello.board, p.played)
     }
-    private fun table(v: ViewState): List<Any?> = listOf<Any?>(v.turn, v.vpMine, v.vpTheirs) +
-        v.models.map { listOf<Any?>(it.id, it.pos, it.atX, it.atY, it.status, it.blood, it.infection, it.sin, it.blessing, it.toughUsed) }
-    private fun dice(l: List<RollEvent>) = l.map { e -> listOf<Any?>(e.id, e.turn, e.actorId, e.targetId, e.steps.map { it.dice }) }
 
     // ---------- from the host ----------
     private fun read(m: HostMessage) {

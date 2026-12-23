@@ -2,9 +2,13 @@
 package tc.app
 
 import androidx.compose.runtime.Composable
+import kotlinx.coroutines.CoroutineScope
 import tc.engine.data.GameData
 import tc.engine.i18n.Tr
+import tc.engine.play.net.DiceCheck
+import tc.engine.play.net.RemoteSession
 import tc.engine.play.net.WebBatch
+import tc.engine.play.net.checkInWorker
 import tc.engine.play.net.readText
 import tc.engine.sim.BatchJob
 import tc.engine.sim.BatchResult
@@ -29,6 +33,12 @@ private fun saveFile(name: String, text: String, mime: String) { js("""{
     setTimeout(() => URL.revokeObjectURL(url), 10000);
 }""") }
 
+/** The browser's own share sheet on a phone or tablet; elsewhere, or where it has none, [copy]. */
+private fun sendText(title: String, text: String, copy: () -> Unit) { js("""{
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) navigator.share({ title, text }).catch(e => { if (e.name !== 'AbortError') copy(); });
+    else copy();
+}""") }
+
 private fun pickFile(onText: (String) -> Unit) { js("""{
     const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,.txt,application/json,text/plain';
     i.onchange = () => { const f = i.files[0]; if (f) f.text().then(t => onText(t)); };
@@ -47,6 +57,10 @@ internal object SiteDevice : Device {
     override val phone get() = false
     override val passAndPlay get() = false
     override val background get() = false
+    /** APP-109: the relay's address, written with the site; without one Play online is not shown. */
+    override val relay: Relay? by lazy { runCatching { readText("relay.txt") }.getOrNull()?.trim()?.ifEmpty { null }?.let { WebRelay(it) } }
+    override fun hostTable(scope: CoroutineScope, events: HostTable.Events): HostTable = WorkerTable(events)
+    override fun checkDice(s: RemoteSession, done: (DiceCheck?) -> Unit) = s.checkDice({ r, tell -> checkInWorker(WORKER, RESOURCES, r, tell) }, done)
     override val hidden = setOf("library")   // it stays on Android (its PDF reader)
     fun saveCrash(thread: String, stack: String) = crashes.put("last", "Version: $version\nThread: $thread\n\n" + stack.trimEnd() + "\n")
     override fun crash(): String? = crashes.string("last")
@@ -54,6 +68,7 @@ internal object SiteDevice : Device {
     override fun copy(text: String) = toClipboard(text)
     override fun toast(text: String, long: Boolean) = showToast(text, if (long) 3500 else 2000)
     override fun share(s: Shared) = saveFile(fileNameOf(s.fileName) + ".json", s.fileText, "application/json")
+    override fun shareText(title: String, text: String) = sendText(title, text) { copy(text); toast(Tr.t("ui.online.copied")) }
     override val openTextFile: (((String) -> Unit) -> Unit) = { onText -> pickFile(onText) }
 }
 

@@ -37,6 +37,8 @@ internal interface Relay {
     fun newRoom(done: (String?) -> Unit)
     /** A WebSocket on [path] ("/room/ABC234"). */
     fun open(path: String, events: SocketEvents): Socket
+    /** Waits [ms]; a web page's own timers slow down while nobody looks at it, and the line must not fall silent then. */
+    suspend fun pause(ms: Long) = delay(ms)
     /** The rows of a QR code that holds [text], dark squares true; null where none can be made. */
     fun qr(text: String): List<BooleanArray>? = null
     /** What opens the camera to read a QR code and gives its text; null where there is none. */
@@ -129,7 +131,7 @@ internal class RelayLink(
                 line.onClose?.invoke()
                 events.down()
                 val wait = synchronized(lock) { waits[minOf(tries++, waits.size - 1)] }
-                scope.launch { delay(wait); if (live()) open() }
+                scope.launch { relay.pause(wait); if (live()) open() }
             }
         }
         synchronized(lock) { if (closed) return; current = line }

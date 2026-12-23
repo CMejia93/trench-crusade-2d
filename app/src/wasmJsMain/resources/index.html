@@ -8,6 +8,11 @@
 <title>Trench Crusade 2D</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
+<!-- APP-109: on the Home Screen of an iPhone or iPad it opens as an app, without Safari's bars -->
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Trench Crusade">
 <style>
   html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #11100f }
   #loading { position: fixed; inset: 0; display: flex; flex-direction: column; gap: 16px; align-items: center; justify-content: center;
