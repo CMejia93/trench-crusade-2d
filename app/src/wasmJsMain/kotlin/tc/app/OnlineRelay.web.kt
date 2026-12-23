@@ -26,7 +26,9 @@ private fun openSocket(url: String, opened: (JsAny) -> Unit, words: (String) -> 
     ws.onclose = () => closed();
     return ws;
 }""")
-private fun sendOn(ws: JsAny, frame: String) { js("{ if (ws.readyState === 1) ws.send(new TextEncoder().encode(frame)); }") }
+private fun sendOn(ws: JsAny, frame: String) { js("""{
+    if (ws.readyState === 1) ws.send(new TextEncoder().encode(frame));
+}""") }
 private fun closeSocket(ws: JsAny) { js("ws.close(1000)") }
 
 /** Calls [then] after [ms], counted in a Worker: the page's own timers go down to one a minute while it is hidden. */
