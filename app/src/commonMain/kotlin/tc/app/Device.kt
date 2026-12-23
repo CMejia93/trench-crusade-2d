@@ -35,6 +35,8 @@ internal interface Device {
     val hidden: Set<String>
     /** APP-161: a match can be played by two people here (not on the web page, whose game runs in a Worker for one seat). */
     val passAndPlay: Boolean get() = true
+    /** APP-199: long work can run beside the screen (not on the web page, which has one thread). */
+    val background: Boolean get() = true
     /** APP-121: the last crash or stopped game, or null. */
     fun crash(): String?
     fun clearCrash()

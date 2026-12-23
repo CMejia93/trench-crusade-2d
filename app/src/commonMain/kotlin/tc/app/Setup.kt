@@ -257,11 +257,12 @@ internal class SetupOpen {
  * takes the player to the builder and brings them back here once a warband is saved. Below [fitsWithoutScroll] the page scrolls as a fallback.
  */
 @Composable
-fun SetupScreen(onBack: () -> Unit, onOpenBuilder: () -> Unit, onStart: (NewMatch) -> Unit) {
+fun SetupScreen(onBack: () -> Unit, onOpenBuilder: () -> Unit, onOpenMaps: () -> Unit = {}, onStart: (NewMatch) -> Unit) {
     val device = rememberDevice()
     val st = remember { SetupState(Holder.data, RosterStore.pool(device)) }
     val open = remember { SetupOpen() }
     val builder = { st.save(); onOpenBuilder() }
+    val maps = { st.save(); onOpenMaps() }
     val start = { st.save(); onStart(st.match()) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = lobbyIsWide(maxWidth, maxHeight)
@@ -271,7 +272,7 @@ fun SetupScreen(onBack: () -> Unit, onOpenBuilder: () -> Unit, onStart: (NewMatc
             // below the minimum size landscape keeps a page scroll; portrait always scrolls its own column (APP-147)
             val body = if (scroll && wide) Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).height(312.dp) else Modifier.weight(1f).fillMaxWidth()
             Box(body) {
-                if (wide) SetupLandscape(st, open, builder, start) else SetupPortrait(st, open, builder, start)
+                if (wide) SetupLandscape(st, open, builder, maps, start) else SetupPortrait(st, open, builder, maps, start)
             }
         }
     }
@@ -283,7 +284,7 @@ fun SetupScreen(onBack: () -> Unit, onOpenBuilder: () -> Unit, onStart: (NewMatc
  * left, and ▶ Start with the missing-item note beside it; right 20%, Format, Deployment, Your edge, Opponent and AI style.
  */
 @Composable
-private fun SetupLandscape(st: SetupState, open: SetupOpen, onBuilder: () -> Unit, onStart: () -> Unit) {
+private fun SetupLandscape(st: SetupState, open: SetupOpen, onBuilder: () -> Unit, onMaps: () -> Unit, onStart: () -> Unit) {
     val device = rememberDevice()
     Row(Modifier.fillMaxSize().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Column(Modifier.weight(0.4f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -296,7 +297,7 @@ private fun SetupLandscape(st: SetupState, open: SetupOpen, onBuilder: () -> Uni
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 ScenarioBox(st, Modifier.weight(1f).testTag("setup.scenario")); ScenarioInfo(st)
             }
-            TableBox(st, Modifier.fillMaxWidth())
+            TableRow(st, onMaps)
             MapPane(st, Modifier.weight(1f).fillMaxWidth())
             StartRow(st, onStart, onShowSide = { open.side(st, it) })
         }
@@ -358,7 +359,7 @@ private fun LinkText(text: String, enabled: Boolean, onClick: () -> Unit) =
  * as the screen, and the options two to a row. The warbands come first so the missing-item note always opens a drop-down that is on the screen.
  */
 @Composable
-private fun SetupPortrait(st: SetupState, open: SetupOpen, onBuilder: () -> Unit, onStart: () -> Unit) {
+private fun SetupPortrait(st: SetupState, open: SetupOpen, onBuilder: () -> Unit, onMaps: () -> Unit, onStart: () -> Unit) {
     val device = rememberDevice()
     Column(Modifier.fillMaxSize()) {
         StartRow(st, onStart, Modifier.padding(horizontal = 8.dp), versus = true) { open.side(st, it) }
@@ -372,7 +373,7 @@ private fun SetupPortrait(st: SetupState, open: SetupOpen, onBuilder: () -> Unit
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 ScenarioBox(st, Modifier.weight(1f).testTag("setup.scenario")); ScenarioInfo(st)
             }
-            TableBox(st, Modifier.fillMaxWidth())
+            TableRow(st, onMaps)
             MapPane(st, Modifier.fillMaxWidth().heightIn(max = 560.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { FormatBox(st, Modifier.weight(1f).testTag("setup.format")); DeployBox(st, Modifier.weight(1f)) }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { EdgeBox(st, Modifier.weight(1f)); if (device.passAndPlay) OpponentBox(st, Modifier.weight(1f)) else StyleBox(st, Modifier.weight(1f)) }
@@ -444,6 +445,16 @@ private fun DeployBox(st: SetupState, modifier: Modifier) = ChoiceBox(
 private fun EdgeBox(st: SetupState, modifier: Modifier) {
     fun name(e: Edge) = Tr.t("ui.setup.edge." + e.name.lowercase())
     ChoiceBox(Tr.t(if (st.two) "ui.setup.edge.two" else "ui.setup.edge"), name(st.edge), Edge.entries.map { e -> Choice(e, name(e), selected = st.edge == e) }, { st.edge = it }, modifier)
+}
+
+/** The Table field and, beside it, the way to the map builder (APP-199). */
+@Composable
+private fun TableRow(st: SetupState, onMaps: () -> Unit) {
+    val desc = Tr.t("ui.maps.open.desc")
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        TableBox(st, Modifier.weight(1f))
+        TacticalButton("✎ " + Tr.t("ui.maps.open"), onMaps, Modifier.testTag("setup.maps").semantics { contentDescription = desc }, filled = false)
+    }
 }
 
 /** The table: ★ tables built for the scenario first, then the others, greyed with the reason when terrain lies on an objective. */
@@ -596,15 +607,15 @@ internal fun Label(text: String, modifier: Modifier = Modifier) = Text(text.uppe
 
 
 /**
- * A small picture of the table: terrain, raised ground, obstacles, smoke, the deployment zones and the objective pieces. With [analysis] it adds the
+ * A small picture of the table: terrain, raised ground, obstacles, smoke, the deployment zones and the objective pieces ([scenario] null: the table's own, APP-199). With [analysis] it adds the
  * validator's diagnostics (cover cells, the three route families, the longest firing lanes, ground a 60mm base cannot cross). [modifier] sizes it:
  * by the width in portrait, by the height left in the landscape table pane.
  */
 @Composable
-internal fun MapPreview(layout: MapLayout, scenario: Scenario, analysis: Boolean, modifier: Modifier) {
+internal fun MapPreview(layout: MapLayout, scenario: Scenario?, analysis: Boolean, modifier: Modifier) {
     val board = remember(layout) { Maps.board(layout) }
     val report = analysisOf(layout, analysis)
-    val objectives = remember(layout, scenario) { if (scenario.objectives.isEmpty()) emptyList() else Maps.objectivesOf(layout).ifEmpty { scenario.pointObjectives } }
+    val objectives = remember(layout, scenario) { if (scenario == null) Maps.objectivesOf(layout) else if (scenario.objectives.isEmpty()) emptyList() else Maps.objectivesOf(layout).ifEmpty { scenario.pointObjectives } }
     Canvas(modifier) {
         val c = size.width / board.width
         for (y in 0 until board.height) for (x in 0 until board.width) {

@@ -73,8 +73,9 @@ internal fun AppRoot(start: (NewMatch, (GameDriver) -> Unit) -> Unit, other: @Co
                     onBack = { screen = builderReturn ?: "menu"; builderReturn = null },
                     onSavedReturn = { screen = builderReturn ?: "play"; builderReturn = null },
                 )
+                shown == "maps" -> MapBuilderScreen { screen = "play" }   // APP-199, from Skirmish
                 shown != "play" -> other(shown) { screen = it }
-                s == null -> SetupScreen(onBack = { screen = "menu" }, onOpenBuilder = { builderReturn = "play"; screen = "builder" }) { Holder.lastWasQuick = false; begin(it) }
+                s == null -> SetupScreen(onBack = { screen = "menu" }, onOpenBuilder = { builderReturn = "play"; screen = "builder" }, onOpenMaps = { screen = "maps" }) { Holder.lastWasQuick = false; begin(it) }
                 // APP-161: two people on this device
                 s is InteractiveSession && s.seats.size > 1 -> PassAndPlayScreen(s, onExit = { leaveGame() }, onSwap = { n -> Holder.session = n; session = n })
                 // after a quick match's Game Over, "Quick match again" rolls another at the same size
