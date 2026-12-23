@@ -166,7 +166,7 @@ internal fun HudTargetRow(
                     TargetStage.ACTION -> Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
                         Picked(t, view, onInfo)
                         val labels = wayLabels(t.ways)
-                        t.ways.forEachIndexed { i, w -> WayChip(labels[i], w, { onChoose(w) }, { onRefused(Tr.t("ui.game.cast.notSim")) }) }
+                        t.ways.forEachIndexed { i, w -> WayChip(labels[i], w, { onChoose(w) }, { onRefused(w.cast?.blocked ?: Tr.t("ui.game.cast.notSim")) }) }
                     }
                     TargetStage.CONFIRM -> t.choice?.let { Confirmation(t, it, view, onInfo) }
                 }
@@ -211,14 +211,14 @@ private fun Picked(t: Targeting, view: ViewState, onInfo: ((Int) -> Unit)?) {
     Box(Modifier.testTag("target.info").clip(RoundedCornerShape(4.dp)).let { b -> if (onInfo != null) b.clickable { onInfo(m.id) } else b }) { TokenBadge(m.glyph.toString(), m.mine, 28.dp, dim = m.down) }
 }
 
-/** One way to take the target; one the simulator does not play is dim, and a tap on it says so ([onRefused]). */
+/** One way to take the target; one the simulator does not play, or a spell that cannot be cast now (APP-215), is dim, and a tap on it says why ([onRefused]). */
 @Composable
 private fun WayChip(label: String, w: TargetWay, onTap: () -> Unit, onRefused: () -> Unit) {
     val shape = RoundedCornerShape(4.dp)
     Column(Modifier.testTag("target.way").alpha(if (w.open) 1f else 0.5f).widthIn(min = 56.dp, max = 200.dp).clip(shape).background(P.slate, shape).border(1.dp, if (w.open) P.gold else P.hair, shape)
         .let { if (w.open) it.choice(onClick = onTap) else it.clickable(onClick = onRefused) }.padding(horizontal = 9.dp, vertical = 7.dp)) {
         Text(label, color = P.bone, fontSize = 12.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        val odds = if (w.open) wayOdds(w) else Tr.t("ui.game.cast.notSim")
+        val odds = if (w.open) wayOdds(w) else w.cast?.blocked ?: Tr.t("ui.game.cast.notSim")
         if (odds.isNotEmpty()) Text(odds, color = P.ash, fontSize = 9.sp, lineHeight = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

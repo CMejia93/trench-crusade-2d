@@ -948,6 +948,42 @@ fun GameState.castOptions(m: ModelState): List<Action.Cast> {
     return out
 }
 
+/**
+ * APP-215: a Goetic Spell of the active model that it cannot cast now, and why: [cost] is its cheapest price and [reason] the sentence shown.
+ * A spell is either here or among the casts [offered] (the point ACTION of Burning Inferno counts as offered).
+ */
+data class BlockedCast(val spell: String, val cost: Int, val reason: String)
+
+/** APP-215: the [BlockedCast]s of [m]. It reads the conditions [castOptions] reads, in its order; [offered] are the casts it can take now. */
+fun GameState.castBlocked(m: ModelState, offered: List<Action.Cast> = castOptions(m)): List<BlockedCast> {
+    if (act.ended || !m.alive) return emptyList()
+    val options by lazy { castOptions(m).mapTo(HashSet()) { it.spell } }
+    val can = offered.mapTo(HashSet()) { it.spell }
+    val spells = (m.def.abilities + act.borrowed + (if ("craven-vassalage-moloch" in m.def.abilities) listOf("burning-inferno") else emptyList())).distinct()
+    return spells.mapNotNull { spell ->
+        val costs = castCosts[spell] ?: return@mapNotNull null
+        if (spell in can || (spell == "burning-inferno" && infernoPointCosts(m).isNotEmpty())) return@mapNotNull null
+        val cost = costs.min()
+        val have = spellBlood(m.side, m)
+        val reason = when {
+            !spellAvailable(m, spell) -> Tr.t("prompt.cast_already")
+            !act.freeSpell && cost > have -> {
+                val needs = Tr.n("prompt.cast_needs_sin", cost, "have" to have)
+                // Non Pavebo (Court p.17): the friends whose markers this caster cannot spend
+                val locked = models.filter { it !== m && it.side == m.side && spellUnits(it, m.side) > 0 && spellUnits(it, m.side, m) == 0 }
+                if (locked.isEmpty()) needs else needs + " " + Tr.t("prompt.cast_locked", "rule" to Names.rule("Non Pavebo"), "names" to locked.joinToString { name(it) })
+            }
+            spell in options -> Tr.t("prompt.cast_not_now")
+            spell == "left-hand-path" && act.charged -> Tr.t("prompt.cast_after_charge")
+            spell == "left-hand-path" && !act.movedOrCharged && !act.dashed -> Tr.t("prompt.cast_after_move")
+            spell == "entropys-arrow" && act.taken > 0 -> Tr.t("prompt.cast_first_action")
+            spell == "charm-of-acedia" && m.acedia -> Tr.t("prompt.cast_in_effect")
+            else -> Tr.t("prompt.cast_no_target")
+        }
+        BlockedCast(spell, cost, reason)
+    }
+}
+
 /** MOVE-12: the spells that redeploy a model to a cell; the human seat casts them without one and picks it on the map ([spellMoveCells]). */
 val SPELL_MOVES = setOf("left-hand-path", "goetic-portal")
 

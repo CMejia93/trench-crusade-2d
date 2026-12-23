@@ -17,10 +17,10 @@ enum class TargetKind { ATTACKS, CHARGE, CASTS, ANSWER }
 /** The step a [Targeting] is at. [AIM]: where on the table a point ACTION goes. */
 enum class TargetStage { TARGET, AIM, ACTION, CONFIRM }
 
-/** One way to take a target: an attack or a charge ([option]), a spell or ability at one cost ([cast]), a point ACTION ([point]), or a prompt's [answer] (a model's id). */
+/** One way to take a target: an attack or a charge ([option]), a spell or ability at one cost ([cast]; a blocked one says why and cannot be chosen), a point ACTION ([point]), or a prompt's [answer] (a model's id). */
 data class TargetWay(val option: Option? = null, val cast: CastView? = null, val point: PointWay? = null, val answer: Int? = null) {
     /** What confirming it sends; null for an ability the simulator does not play and for an [answer]. */
-    val action: Action? get() = option?.action ?: cast?.takeIf { it.notSimulated == null }?.action ?: point?.preview?.action
+    val action: Action? get() = option?.action ?: cast?.takeIf { it.notSimulated == null && it.blocked == null }?.action ?: point?.preview?.action
     /** Whether it can be chosen. */
     val open: Boolean get() = action != null || answer != null
 }
@@ -96,7 +96,8 @@ data class Targeting(
             val me = p.active.id
             val options = when (kind) { TargetKind.ATTACKS -> p.shoots + p.fights; TargetKind.CHARGE -> p.charges; else -> emptyList() }.groupBy { it.targetId }
             // what has no target is the active model's own
-            val casts = if (kind == TargetKind.CASTS) p.casts.sortedBy { it.notSimulated != null }.groupBy { c -> c.action.targetId.takeIf { it >= 0 } ?: me } else emptyMap()
+            // APP-215: the spells that cannot be cast now come last
+            val casts = if (kind == TargetKind.CASTS) (p.casts.sortedBy { it.notSimulated != null } + p.blockedCasts).groupBy { c -> c.action.targetId.takeIf { it >= 0 } ?: me } else emptyMap()
             val models = (options.keys.filterNotNull() + casts.keys).distinct().map { id -> TargetEntry(id, options[id].orEmpty(), casts[id].orEmpty().bySpell(), gap = gap(view, me, id)) }.sortedBy { it.gap }
             val aimed = points.filter { if (kind == TargetKind.CASTS) it.cast else kind == TargetKind.ATTACKS && !it.cast }
             return if (aimed.isEmpty()) models else models + TargetEntry(TargetEntry.POINT, points = aimed)
