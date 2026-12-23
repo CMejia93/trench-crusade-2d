@@ -1179,9 +1179,12 @@ private fun Stats(m: ModelView) {
     Stat("🛡", "${m.armour}")
 }
 
+/** APP-196: one height for the stats and the marks beside them, whatever the emoji font's own: the landscape sheet has no room for its air. */
+private fun Modifier.statLine(): Modifier = height(18.dp).wrapContentHeight(unbounded = true)
+
 /** APP-196: a state or a mark of this Activation as an icon, with its words for a screen reader. */
 @Composable
-private fun Mark(icon: String, words: String, color: Color) = Text(icon, color = color, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.semantics { contentDescription = words })
+private fun Mark(icon: String, words: String, color: Color) = Text(icon, color = color, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.statLine().semantics { contentDescription = words })
 
 /** The marks of a model's state (up, Down or Out of Action; Tough, activated, flying) and of its Activation so far ([act]). */
 @Composable
@@ -1277,12 +1280,12 @@ internal fun UnitSheet(m: ModelView, modifier: Modifier = Modifier, act: tc.engi
             Text(m.name, color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             Text("${m.cost} ◈", color = P.ash, fontSize = 11.sp, maxLines = 1)
             // APP-142: the model sheet's ✕ lives here, no title row above
-            if (onClose != null) Box(Modifier.size(36.dp).clickable(role = Role.Button, onClick = onClose).testTag("sheet.close"), contentAlignment = Alignment.Center) { Text("✕", color = P.bone, fontSize = 16.sp) }
+            if (onClose != null) Box(Modifier.size(36.dp, 32.dp).clickable(role = Role.Button, onClick = onClose).testTag("sheet.close"), contentAlignment = Alignment.Center) { Text("✕", color = P.bone, fontSize = 16.sp) }
         }
         // APP-64: the books' name when another is shown, and the entry's own (BUILDER-8)
         val names = listOfNotNull(m.bookName.takeIf { it.isNotEmpty() && shownName(it) != it }, m.entryName?.takeIf { it != m.name }?.let { "($it)" })
         if (names.isNotEmpty()) Text(names.joinToString(" · "), color = P.ash, fontSize = 11.sp, lineHeight = 13.sp)
-        FlowRow(Modifier.fillMaxWidth().testTag("unit.stats"), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) { Stats(m); StateMarks(m, act) }
+        FlowRow(Modifier.fillMaxWidth().testTag("unit.stats"), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) { Stats(m); StateMarks(m, act) }
         KitBlock(m) { info = it }
         // APP-43 E3: what is on the model now: icon, name and count; a tap shows how long it lasts, who gives it and the rule
         if (m.effects.isNotEmpty()) {
@@ -1365,8 +1368,8 @@ private fun PreviewTargets(pv: tc.engine.play.Preview, view: ViewState) {
 @Composable
 private fun Stat(icon: String, value: String) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-        Text(icon, fontSize = 13.sp)
-        Text(value, color = P.bone, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        Text(icon, fontSize = 13.sp, modifier = Modifier.statLine())
+        Text(value, color = P.bone, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.statLine())
     }
 }
 
