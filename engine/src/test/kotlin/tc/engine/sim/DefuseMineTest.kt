@@ -54,6 +54,21 @@ class DefuseMineTest {
         assertTrue(open.none { it is Action.Move } && open.any { it is Action.Dash }, "its other ACTIONs are still open: $open")
     }
 
+    @Test fun `the way to the mine is shown before the question, and the move's inches add up (Prussia p29, APP-192)`() {
+        val motions = ArrayList<Motion.Travel>(); var shownWhenAsked = emptyList<Motion.Travel>()
+        val decline = object : BloodChooser by NoChoice {
+            override fun defuseMine(g: GameState, m: ModelState, mineCells: Set<Pos>, ownMine: Boolean, left: Int): Boolean { shownWhenAsked = motions.toList(); return false }
+        }
+        val g = game(decline); g.motion = { if (it is Motion.Travel) motions += it }
+        g.apply(Action.Move(Pos(9, 5)), none)
+        val first = shownWhenAsked.single()
+        assertTrue(first.part); assertEquals(Pos(3, 5), first.path.first()); assertEquals(Pos(7, 5), first.path.last())
+        assertEquals(2, motions.size); assertFalse(motions[1].part)
+        assertEquals((3..9).map { Pos(it, 5) }, motions[0].path + motions[1].path.drop(1))
+        assertEquals(motions[0].pts.last(), motions[1].pts.first())
+        assertEquals(600, motions.sumOf { t -> t.pts.zipWithNext().sumOf { (a, b) -> Math.round(a.distTo(b) * Geometry.UNIT).toInt() } })
+    }
+
     @Test fun `halting in a Dash ends that Dash only (Prussia p29)`() {
         val g = game(Asker(true)); g.multiStepSide = 0
         g.apply(Action.Dash(Pos(8, 5)), ScriptedRng(listOf(6, 6, 6, 6)))

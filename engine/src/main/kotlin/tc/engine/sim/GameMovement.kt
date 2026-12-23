@@ -1273,7 +1273,7 @@ private fun GameState.walkSteps(m: ModelState, cells: List<Pos>, rng: Rng, walk:
             terrainInjury(m, m.pos, rng)
             endAct(EndReason.RISKY_FAILED, "RISKY WIRE"); return
         }
-        if (mines.isNotEmpty()) checkMines(m, rng, start, { after })
+        if (mines.isNotEmpty()) checkMines(m, rng, start, { after }, walk = walk)
         return
     }
     var rolledDanger = dangerousTo(m.pos, m)
@@ -1292,7 +1292,7 @@ private fun GameState.walkSteps(m: ModelState, cells: List<Pos>, rng: Rng, walk:
                     endAct(EndReason.RISKY_FAILED, "RISKY WIRE"); return
                 }
             }
-            if (mines.isNotEmpty() && !checkMines(m, rng, from, left)) return
+            if (mines.isNotEmpty() && !checkMines(m, rng, from, left, walk = walk)) return
             if (over) return
             continue
         }
@@ -1311,7 +1311,7 @@ private fun GameState.walkSteps(m: ModelState, cells: List<Pos>, rng: Rng, walk:
         }
         val d = drop(from, c, m)
         if (falls(from, c, m)) { fallInjury(m, d, rng); if (m.status != Status.ACTIVE) return }
-        if (mines.isNotEmpty() && !checkMines(m, rng, from, left)) return
+        if (mines.isNotEmpty() && !checkMines(m, rng, from, left, walk = walk)) return
         if (over) return
     }
 }
@@ -1647,14 +1647,15 @@ private fun GameState.retreat(m: ModelState, to: Pos, rng: Rng) {
  * MINED terrain: a model that moves into contact with it sets it off (NEGATE MINED ignores it). False if the move must stop.
  * Defuse Mine (Prussia p.29, SIM-40): as it moves from [from] into contact, the player may halt it to defuse the mine with a Risky Success Roll; the move
  * ends there either way, the Activation only on a Failure. [left]: what is left of the move. [forced]: a forced move ([forcedPath], SIM-32) is not
- * "when you move" it, so nothing is asked.
+ * "when you move" it, so nothing is asked. [walk]: the walk in progress, sent up to here before the question.
  */
 internal fun GameState.besideMine(mine: Pos, p: Pos): Boolean = cheb(mine, p) <= 1 && (mine.up == p.up || Math.abs(board.heightAt(mine) - board.heightAt(p)) <= 1)   // MOVE-17: a mine lies on one level
-private fun GameState.checkMines(m: ModelState, rng: Rng, from: Pos = m.pos, left: () -> Int = { 0 }, forced: Boolean = false): Boolean {
+private fun GameState.checkMines(m: ModelState, rng: Rng, from: Pos = m.pos, left: () -> Int = { 0 }, forced: Boolean = false, walk: Walk? = null): Boolean {
     for (mine in mines.toList()) {
         if (mine.cells.none { besideMine(it, m.pos) }) continue
         if (!forced && "defuse-mine" in m.def.abilities && mine.cells.none { besideMine(it, from) }) {
             val own = mine.setter == m.id; val rest = left()
+            walk?.part()   // APP-192: the way to the mine is shown before the question and its roll, as with a Climb (APP-183)
             if (choosers[m.side]?.defuseMine(this, m, mine.cells, own, rest) ?: autoDefuse(m, mine.cells, own, rest)) {
                 act.halted = true
                 if (riskySuccess(m, rng, 0, "DEFUSE MINE")) { mines.remove(mine); note(Tr.t("log.movement.defuses_the_mine", "m" to name(m))) }
