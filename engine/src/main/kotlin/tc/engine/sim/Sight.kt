@@ -12,8 +12,8 @@ import tc.engine.platform.merge
  * "Cover"). Pure functions of the table: nothing here reads a [GameState].
  *
  * A model looks from its eyes ([Geometry.eyeHeight] above the surface it stands on, over the centre of its base). The target's body is the HD-2D
- * picture (decision 4): [Geometry.bodyHeight] high and a little narrower than the base, sampled at [SAMPLES] points (three across, three up; the base,
- * hands and feet are not part of it). A sight line is a straight 3D segment; it is blocked by a wall, by smoke, and by any cell whose top (ground plus
+ * picture (decision 4): [Geometry.bodyHeight] high and much narrower than the base, looked at in the nine points of [BODY] (three up, three across at each
+ * height; the base, hands and feet are not part of it). SIM-53: all nine lie on the figure, not in the air beside it. A sight line is a straight 3D segment; it is blocked by a wall, by smoke, and by any cell whose top (ground plus
  * obstacle) rises above the segment where the segment crosses it. Models never block Line of Sight. MOVE-17: a deck blocks the segments that cross its slab
  * (its top, with any rail on it, down to its underside, [Deck.THICKNESS] lower), not those that pass over or under it; its posts block nothing.
  *
@@ -22,12 +22,13 @@ import tc.engine.platform.merge
  * it back, partly, and it is in Cover ([seenOver]).
  */
 object Sight {
-    /** Across the body, as a fraction of the base radius (the body is narrower than the base). */
-    private val ACROSS = doubleArrayOf(0.0, 0.6, -0.6)
-    /** Up the body, as a fraction of its height (feet left out). */
-    private val UP = doubleArrayOf(0.55, 0.9, 0.2)
-    /** How many points of a body are looked at. */
-    val SAMPLES = ACROSS.size * UP.size
+    /** A point of a body: [up] as a fraction of its height, [across] as a fraction of its base's radius, to one side or the other of the middle. */
+    class BodyPoint(val up: Double, val across: Double)
+    /**
+     * The points of a body that are looked at, the middle first at each height ([view] stops at the first one seen when that is enough). SIM-53: how far to
+     * the side they go was measured on the sprite sheets' first idle frames (`SightPointsTest` in the app): any part of the model counts (p.15), the air beside it does not.
+     */
+    val BODY: List<BodyPoint> = listOf(0.55 to 0.3, 0.9 to 0.15, 0.2 to 0.1).flatMap { (up, side) -> listOf(BodyPoint(up, 0.0), BodyPoint(up, side), BodyPoint(up, -side)) }
     /** A point on the battlefield is 1mm across and 1mm high (p.15). */
     const val POINT = 0.04
     /** How high a terrain piece must rise above a model's feet to give it Cover (p.19). */
@@ -168,8 +169,8 @@ object Sight {
         val len = sqrt((ax - tx) * (ax - tx) + (ay - ty) * (ay - ty))
         val nx = if (len < 1e-9) 1.0 else -(ay - ty) / len; val ny = if (len < 1e-9) 0.0 else (ax - tx) / len
         val r = Geometry.radius(mmA); val body = Geometry.bodyHeight(mmA, hmA)
-        for (u in UP) for (s in ACROSS) {
-            val x = ax + nx * s * r; val y = ay + ny * s * r; val z = ha + body * u
+        for (q in BODY) {
+            val x = ax + nx * q.across * r; val y = ay + ny * q.across * r; val z = ha + body * q.up
             if (blocker(b, tx, ty, tz, x, y, z, base = base, feet = ht) < 0 && blocker(b, tx, ty, tz, x, y, z) >= 0) return true
         }
         return false
@@ -227,8 +228,8 @@ object Sight {
         val r = Geometry.radius(mmT); val body = Geometry.bodyHeight(mmT, hmT)
         val base = Geometry.radius(mmA)
         var seen = 0; var hidden = 0
-        for (u in UP) for (s in ACROSS) {
-            val clear = blocker(b, ax, ay, az, tx + nx * s * r, ty + ny * s * r, ht + body * u, base = base, feet = ha) < 0
+        for (q in BODY) {
+            val clear = blocker(b, ax, ay, az, tx + nx * q.across * r, ty + ny * q.across * r, ht + body * q.up, base = base, feet = ha) < 0
             if (clear) { if (!whole) return View.FULL; seen++ } else hidden++
         }
         return when { seen == 0 -> if (seenOver(b, a, ha, mmA, t, ht, mmT, hmA, hmT)) View.PARTIAL else View.NONE; hidden == 0 -> View.FULL; else -> View.PARTIAL }
@@ -259,10 +260,10 @@ object Sight {
         val base = Geometry.radius(mmA)
         var seen = false
         var pieces: HashSet<Int>? = null
-        for (u in UP) for (s in ACROSS) {
-            val hit = blocker(b, ax, ay, az, tx + nx * s * r, ty + ny * s * r, ht + body * u, last = true)
+        for (q in BODY) {
+            val hit = blocker(b, ax, ay, az, tx + nx * q.across * r, ty + ny * q.across * r, ht + body * q.up, last = true)
             if (hit < 0) { seen = true; continue }
-            if (!seen) seen = blocker(b, ax, ay, az, tx + nx * s * r, ty + ny * s * r, ht + body * u, base = base, feet = ha) < 0
+            if (!seen) seen = blocker(b, ax, ay, az, tx + nx * q.across * r, ty + ny * q.across * r, ht + body * q.up, base = base, feet = ha) < 0
             val p = cellOf(b, hit)
             if (p.up != 0 && b.groundAt(p) > ht + 1) { if (under(b, t, r, ht)) (pieces ?: HashSet<Int>().also { pieces = it }) += hit; continue }
             if (rises(b, p, ht) && Geometry.baseToCell(t, r, p) <= Geometry.CONTACT + Geometry.EPS) (pieces ?: HashSet<Int>().also { pieces = it }) += hit
