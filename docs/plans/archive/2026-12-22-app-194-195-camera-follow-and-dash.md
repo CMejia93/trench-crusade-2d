@@ -37,7 +37,27 @@ APP-195, before its first session: step 1 now holds Christian's choice, and step
 ## Execution log (APP-194)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| thread (cloud) | 2026-12-22T20:35:46-05:00 | 2026-12-22T21:00:32-05:00 | 24m | PR 198 | stale check: small drift; done |
+
+Started Dec 22 8:35 PM · Resolved 9:00 PM Lima · Elapsed 24m · Active 24m.
 
 ## Execution log (APP-195)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| thread (cloud) | 2026-12-22T20:33:08-05:00 | 2026-12-22T20:35:46-05:00 | 3m | PR 198 | stale check: small drift; done |
+
+Started Dec 22 8:33 PM · Resolved 8:35 PM Lima · Elapsed 3m · Active 3m.
+
+## Outcome (2026-12-22)
+**Intent:** the camera goes along with a unit that moves on its own, and your Dash crosses the table at half speed.
+
+**Applied (PR 198):**
+- APP-195: `DASH_PACE = 0.5` in `travelBase`; the opponent's Dashes and the leg animation are unchanged. Test: `MovePaceTest`.
+- APP-194, engine: `CameraDirector.follows`, `followed`, `followEase`, `goesOn`; `TableCamera.followZoom`, `following`. Tests: `CameraDirectorTest`.
+- APP-194, 2D (`Board.kt`): while a unit is followed the centre is worked out from the figure's own clock each time it is read (`centreNow`).
+- APP-194, 3D (`HdBoard.kt`, `TableRenderer.onPlay`): the renderer's frame loop moves the camera by the clock its figures play on, so it goes on after the screen has dropped your own move for your next choice.
+- A drag, a pinch, a turn or a camera button takes the camera for the rest of the move, its later parts included (APP-183). App test: `CameraFollowTest` (2D).
+
+**Differences from the plan:** the zoom that fits 5" round the unit is worked out as for the middle of the table, so a unit near the edge does not zoom the view out. In 3D a question that comes while your unit still walks moves the camera once the unit has arrived, as in 2D. The 3D pane no longer composes at every camera frame. Built and tested only on CI (cloud thread).
+
+**Left out:** no automated test of the 3D pane (none can run without the renderer). **Phone test:** smoke steps 5 and 6; Frame rate step 4.
