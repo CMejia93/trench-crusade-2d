@@ -1639,7 +1639,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         // APP-140: the pause screen over the whole match (the game waits while it is open); it slides in from the left, like the old menu
         HudSlide(menuOpen, SlideEdge.LEFT, Modifier.fillMaxSize()) {
             HudPauseScreen(s, view, onResume = { menuOpen = false }, onOptions = { optionsOpen = true }, onRules = { rulesOpen = true },
-                onEnd = onExit, onRestart = { menuOpen = false; s.restarted()?.let(onSwap) },
+                onEnd = onExit, onRestart = { menuOpen = false; s.restarted()?.let(onSwap) }, onConcede = { s.concede(); menuOpen = false },
                 modifier = Modifier.hudRect("hud-pause", hudRects, density))
         }
         if (rulesOpen) GuideDialog { rulesOpen = false }

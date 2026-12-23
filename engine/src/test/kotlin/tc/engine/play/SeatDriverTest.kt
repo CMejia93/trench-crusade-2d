@@ -77,10 +77,20 @@ class SeatDriverTest {
         val s = session()
         until(s) { it is Prompt.PickModel }
         val over = CountDownLatch(1); s.listener = { if (it is Prompt.GameOver) over.countDown() }
-        s.concede(0)
+        SeatDriver(s, 0).concede()
         assertTrue(over.await(20, TimeUnit.SECONDS))
         val ends = (0..1).map { (SeatDriver(s, it).prompt as Prompt.GameOver).summary }
-        assertEquals(ends[0], ends[1]); assertTrue(ends[0].startsWith("Blues wins."), ends[0]); assertTrue("Reds ${s.state.vp[0]}, Blues ${s.state.vp[1]}" in ends[0], ends[0])
+        assertEquals(ends[0], ends[1]); assertTrue(ends[0].startsWith("Blues wins. Reds conceded.\n"), ends[0]); assertTrue("Reds ${s.state.vp[0]}, Blues ${s.state.vp[1]}" in ends[0], ends[0])
+    }
+
+    @Test fun `the seat at the screen is the one that concedes`() {
+        val s = session()
+        until(s) { it is Prompt.PickModel }
+        val over = CountDownLatch(1); s.listener = { if (it is Prompt.GameOver) over.countDown() }
+        SeatDriver(s, 1).concede()
+        assertTrue(over.await(20, TimeUnit.SECONDS)); assertEquals(0, s.state.winner)
+        assertTrue("You win! Blues conceded.\n" in s.summary(0), s.summary(0)); assertTrue("Your opponent wins. You conceded.\n" in s.summary(1), s.summary(1))
+        s.stopAndWait()
     }
 
     @Test fun `a match of two people that is resumed asks the same seat`() {
