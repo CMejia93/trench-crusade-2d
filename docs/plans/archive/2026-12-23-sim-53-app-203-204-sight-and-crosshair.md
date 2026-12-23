@@ -129,6 +129,8 @@ Started 2026-12-22T23:07:25-05:00 · Resolved 2026-12-22T23:48:53-05:00 · Elaps
 - Where marks met: the 2D icon stands over the reticle and the row of effect icons, and left of a BLAST's burst; in 3D the Down badge also moves left.
 - An enemy whose only ways cannot be taken (a spell that is not simulated) is no longer marked as a target.
 
+**Follow-up.** On the 2D map a neighbour's token could cover the picked target's icon: the icons are now drawn after all the tokens.
+
 **Tests.** `EyeCameraTest` (5 new), `TargetRowTest`, `RangeDrawTest`, `CrosshairTest` (new: the three states drawn at 411 x 891 and 891 x 411, and the icons). App tests: 363 passed; engine tests picked by `quicktest.py`: 321, 0 failed, 1 skipped. Played on the PC's emulator in 2D, 3D and the Eye view.
 
 **Left out.** Nothing. Findings: APP-220, APP-221, APP-222. **Phone test:** smoke steps 7 and 17.
