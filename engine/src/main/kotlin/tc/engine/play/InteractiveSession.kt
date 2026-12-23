@@ -2187,9 +2187,13 @@ internal val NO_FAVOUR = Any()
 
 /**
  * How long a move plays before the pace setting (ms), by the distance walked (APP-45). The AI's moves keep their slower pace so they can be
- * followed; your own are about 1.1 s for 6" at normal pace. Long moves are capped at 10". 0 when there is no way left to walk (APP-183).
+ * followed; your own are about 1.1 s for 6" at normal pace, and your Dash crosses the table at [DASH_PACE] of that speed (APP-195). Long moves are
+ * capped at 10". 0 when there is no way left to walk (APP-183).
  */
 internal fun travelBase(m: tc.engine.sim.Motion.Travel, byAi: Boolean): Int {
     val inches = FxPose.travelInches(m).coerceAtMost(10f)
-    return if (inches == 0f) 0 else if (byAi) (700 + 260 * inches).toInt() else (100 + 110 * inches).toInt()
+    return if (inches == 0f) 0 else if (byAi) (700 + 260 * inches).toInt() else ((100 + 110 * inches) / (if (m.kind == "dash") DASH_PACE else 1f)).toInt()
 }
+
+/** APP-195: how fast your own Dash crosses the table, against a Move of the same length. */
+internal const val DASH_PACE = 0.5f
