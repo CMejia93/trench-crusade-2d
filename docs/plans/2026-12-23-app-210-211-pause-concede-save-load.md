@@ -45,6 +45,7 @@ Started 2026-12-23T01:26:03-05:00 · Resolved 2026-12-23T03:37:58-05:00 · Elaps
 ## Execution log (APP-211)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-23T03:41:17-05:00 | 2026-12-23T04:30:00-05:00 | 49m | 6921ae9, 90fc581, 5ff0a32, 3b0d1d7 (PR 222, not merged) | paused at step 3: a load takes 34 to 46 s on the emulator (APP-223). Steps 1, 2 and 4 to 9 are built and tested. As built: an 11th save is refused with a message, the oldest is not dropped; the Classic layout has no pause screen, so no Save there |
 
 ## Outcome (APP-210, 2026-12-23)
 **Intent.** The pause screen had no way to concede, its last button was squeezed on a phone held sideways, and one question served both Restart and End match.
