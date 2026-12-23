@@ -1,6 +1,13 @@
 package tc.engine.roster
 
 import tc.engine.data.GameData
+import tc.engine.play.InteractiveSession
+import tc.engine.play.Prompt
+import tc.engine.play.noPause
+import tc.engine.sim.Deployment
+import tc.engine.sim.Scenario
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -131,5 +138,35 @@ class NavalRaidersV11Test {
         ok(key("goetic-warlock-naval") to 1)
         assertEquals(4, glory(key("goetic-warlock-naval")))
         assertEquals(F, data.models.getValue("sin-eater-naval").faction)
+    }
+
+    /** APP-228: a Raider that infiltrated would show it. Unseen Advance (p11) gives the INFILTRATOR Keyword; without it a Raider is set up in its Deployment Zone. */
+    @Test fun `in every template only Unseen Advance makes a Raider an INFILTRATOR (p11)`() {
+        val templates = Templates.all(data).filter { it.id.startsWith("naval-") }
+        var with = 0; var without = 0
+        for ((i, t) in templates.withIndex()) {
+            val s = InteractiveSession(data, Rosters.warband(data, t.roster(), "You"), Rosters.warband(data, t.roster(), "AI"), Scenario.SKIRMISH, 100L + i).noPause()
+            val asked = CountDownLatch(1); val errors = java.util.concurrent.CopyOnWriteArrayList<Throwable>()
+            s.listener = { p ->
+                if (p is Prompt.Deploy && asked.count > 0) {
+                    try {
+                        val zone = Deployment.zoneCells(s.state, 0).toSet()
+                        for (m in s.state.models) {
+                            val unseen = "unseen-advance" in m.def.abilities
+                            if (!unseen && "heretic-raider" !in m.def.id) continue
+                            assertEquals(unseen, "INFILTRATOR" in s.view.models.first { it.id == m.id }.keywords, "${t.id}: ${m.def.id}")
+                            if (unseen) with++ else { without++; if (m.side == 0) assertTrue(Deployment.allowedCells(s.state, m).all { it in zone }, "${t.id}: ${m.def.id}") }
+                        }
+                    } catch (e: Throwable) { errors += e }
+                    asked.countDown()
+                }
+            }
+            s.start()
+            val ok = asked.await(20, TimeUnit.SECONDS)
+            s.stopAndWait()
+            errors.firstOrNull()?.let { throw it }
+            assertTrue(ok, "${t.id}: no deployment")
+        }
+        assertTrue(with > 0 && without > 0, "$with with, $without without")
     }
 }
