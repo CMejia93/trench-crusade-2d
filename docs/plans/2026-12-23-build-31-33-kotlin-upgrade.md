@@ -50,7 +50,36 @@ Commit: `BUILD: BUILD-33 the new Wasm exceptions`. **Phone test:** none.
 ## Execution log (BUILD-31)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (cloud) | 2026-12-23T13:09:43-05:00 | 2026-12-23T15:09:38-05:00 | 1h 59m | c944abd4 | done |
+
+Started 2026-12-23T13:09:43-05:00 · Resolved 2026-12-23T15:09:38-05:00 · Elapsed 1h 59m · Active 1h 59m
 
 ## Execution log (BUILD-33)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+
+## Outcome (2026-12-23), BUILD-31
+**Intent:** a Kotlin new enough for Compose 1.13.0, which ends the web page's "Node not found" error (APP-175), with the game playing exactly the same.
+
+**Applied solution (c944abd4):** 2.4.21 in the three Kotlin lines of `build.gradle.kts`; the unused `org.jetbrains.kotlin.android` line is gone. No source line had to change, `yarn.lock` is the same, and Gradle 8.14.3, the Android plugin 8.13.0, Compose 1.10.3 and `kotlinx-serialization-json` 1.7.3 stay. Checked in a cloud machine (4 cores), the old and the new Kotlin side by side:
+
+| | 2.2.20 | 2.4.21 |
+|---|---|---|
+| Quick suite (2 forks each, at the same time) | 32 min 37 s | 31 min 57 s |
+| 60 games of 700 on the JVM (two runs) | 66.6 s, 68.8 s | 70.0 s, 67.7 s |
+| The same 60 games, 4 Workers in Chrome (two runs) | 52.4 s, 45.0 s | 45.7 s, 42.1 s |
+| 16 games, one Worker in Node (two runs) | 51.7 s, 50.7 s | 54.8 s, 54.5 s |
+| The engine's Worker (.wasm) | 2.42 MB | 2.18 MB |
+| Web site (largest file 9.4 MB) | 35.6 MB (Web run 17) | 34.4 MB |
+
+- The games are the same, line by line, on the JVM and in the browser, and no golden value changed.
+- Quick suite: one failure, `UndoTest` (TEST-21, a 2 s wait on a busy machine; it passes alone three times out of three). `wasmJsNodeTest`, `webHostTest` and the 396 app tests pass; the debug APK and the real site build.
+- Slow tests, all of them, run here and not with the workflow on a branch (a cloud thread cannot push one): 42 pass, 1 fails on both Kotlins (BUILDER-28).
+- `tools/test_quicktest.py` passes and one small `testMap` shard writes its files.
+- The site's menu and a Quick match in 2D look as before. The web page has no 3D view.
+
+**Different from the plan:** the web batch was 60 games, not 1000. The Android SDK was installed in the cloud machine, with Christian's approval. The APK's screens and its 3D view were not looked at on a device.
+
+**New notices, left alone:** Gradle 8.14.3 is under what Kotlin 2.5.0 will ask for (8.14.4), and `useMocha` in `engine/build.gradle.kts` no longer does anything for the Wasm test, so its 120 s limit is gone (BUILD-34).
+
+**Phone test:** none of its own; the smoke check on the next APK covers it, 3D included.
