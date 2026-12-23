@@ -17,7 +17,6 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 - **BUILD-21** [THREAD] [Sonnet] (gate: Christian creates the Cloudflare account and names the Worker; agents never create accounts or hold keys): the relay room server. Plan: `docs/plans/2026-12-18-app-105-hosted-network-match.md`, BUILD-21.
 - **APP-108** [THREAD] [Opus] (⛓ waits for BUILD-21: the app connects to the deployed relay): Android Play online. Plan: `docs/plans/2026-12-18-app-105-hosted-network-match.md`, APP-108, "Amendment (2026-12-18, APP-116)".
 - **APP-109** [THREAD] [Opus] (⛓ waits for APP-108: the relay and protocol proven on phones; ⛓ waits for BUILD-23: the site exists): Play online in the web app. Plan: `docs/plans/2026-12-18-app-105-hosted-network-match.md`, APP-109, "Amendment (2026-12-18, APP-116)".
-- **SIM-50** [THREAD] [Opus]: a model touching low cover sees over it and can be seen, in Cover. Plan: `docs/plans/2026-12-22-sim-48-50-ai-and-sight.md`.
 - **APP-197** [THREAD] [Sonnet] (one thread with APP-196): a tap on any unit opens a small panel with its stats and equipment. Plan: `docs/plans/2026-12-22-app-196-198-status-panels-and-keywords.md`.
 - **APP-196** [THREAD] [Sonnet] (one thread with APP-197): the main status panel, compact. Plan: `docs/plans/2026-12-22-app-196-198-status-panels-and-keywords.md`.
 - **APP-198** [THREAD] [Opus] (⛓ waits for APP-196: same lines of `UnitSheet`): keywords with colours and drawn icons. Plan: `docs/plans/2026-12-22-app-196-198-status-panels-and-keywords.md`.
