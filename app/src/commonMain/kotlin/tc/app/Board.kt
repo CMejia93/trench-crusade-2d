@@ -933,6 +933,59 @@ private fun DrawScope.drawAreaMarks(a: AreaDraw, view: ViewState, c: Float) {
     }
 }
 
+/**
+ * APP-199: the terrain of [board] with nothing on it but its objective markers, for the map builder: the match's own picture ([renderTerrain]), and its tiles drawn directly
+ * where the picture would blur. The map is [base] pixels to a cell at zoom 1; [centre] is the table point in the middle of the [vw] x [vh] pane. While a changed map is
+ * painted the picture before it stays.
+ */
+@Composable
+internal fun TerrainLayer(board: Board, objectives: List<Pos>, base: Float, vw: Float, vh: Float, zoom: () -> Float, centre: () -> Offset) {
+    val density = LocalDensity.current
+    val view = remember(objectives) { ViewState.EMPTY.copy(objectives = objectives) }
+    val worldW = board.width * base; val worldH = board.height * base
+    val rasterK = (TERRAIN_MAX_PX / maxOf(worldW, worldH, 1f)).coerceIn(1f, 2f)
+    val iconsOn by remember(base) { derivedStateOf { base * zoom() >= ICON_PX } }
+    val window by remember(base, vw, vh, rasterK, board.width, board.height) {
+        derivedStateOf {
+            val z = zoom()
+            if (z <= rasterK) null else {
+                val ctr = centre()
+                val hx = vw / (2 * base * z) + 1; val hy = vh / (2 * base * z) + 1
+                fun lo(v: Float) = (JMath.floor(v / 4.0).toInt() * 4).coerceAtLeast(0)
+                fun hi(v: Float, n: Int) = (kotlin.math.ceil(v / 4.0).toInt() * 4).coerceAtMost(n)
+                CellWindow(lo(ctr.x - hx), hi(ctr.x + hx, board.width), lo(ctr.y - hy), hi(ctr.y + hy, board.height))
+            }
+        }
+    }
+    val key = TerrainKey(board, emptyMap(), true, iconsOn, objectives, emptyList(), emptyList(), emptyList(), 1, TerrainTiles.now)
+    val cache = remember { TerrainCache() }
+    LaunchedEffect(key, rasterK, base) {
+        if (cache.key == key && cache.cell == base * rasterK) return@LaunchedEffect
+        val cell = base * rasterK
+        val bmp = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { renderTerrain(board, view, emptyMap(), cell, if (key.icons) ICON_PX else 0f, true, density, 1) }
+        cache.set(key, cell, bmp)
+    }
+    val paint = remember { TextPen() }
+    Canvas(
+        Modifier
+            .layout { m, _ -> val pl = m.measure(Constraints.fixed(worldW.roundToInt(), worldH.roundToInt())); layout(0, 0) { pl.place(0, 0) } }
+            .graphicsLayer {
+                transformOrigin = TransformOrigin(0f, 0f)
+                val z = zoom(); val ctr = centre()
+                scaleX = z; scaleY = z
+                translationX = vw / 2 - ctr.x * base * z; translationY = vh / 2 - ctr.y * base * z
+            },
+    ) {
+        val w = window; val bmp = cache.bitmap
+        if (w == null && bmp != null) drawImage(bmp, dstSize = androidx.compose.ui.unit.IntSize(worldW.roundToInt(), worldH.roundToInt()), filterQuality = androidx.compose.ui.graphics.FilterQuality.Medium)
+        else drawBase(board, view, emptyMap(), base, paint, if (iconsOn) ICON_PX else 0f, true, w?.xs ?: (0 until board.width), w?.ys ?: (0 until board.height), 1)
+    }
+}
+
+/** APP-199: a small board (one piece of the palette) as a picture, [cell] pixels to a cell. */
+internal fun boardPicture(board: Board, cell: Float, density: androidx.compose.ui.unit.Density): androidx.compose.ui.graphics.ImageBitmap =
+    renderTerrain(board, ViewState.EMPTY, emptyMap(), cell, 0f, true, density, 1)
+
 /** Commands from the side panel to the camera: zoom in, zoom out, or fit the whole table. */
 class CameraCtl {
     var n by mutableStateOf(0)
