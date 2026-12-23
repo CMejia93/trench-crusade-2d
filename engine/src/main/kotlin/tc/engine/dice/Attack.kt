@@ -1,6 +1,7 @@
 package tc.engine.dice
 
 import tc.engine.platform.Math
+import tc.engine.platform.concurrentMap
 
 enum class InjuryOutcome { NO_EFFECT, MINOR_HIT, DOWN, OUT_OF_ACTION }
 
@@ -62,6 +63,13 @@ object Injury {
 
     /** Distribution of the modified injury total. */
     fun distribution(injDice: Int, mod: Int, bloodbath: Boolean = false, deadly: Boolean = false, agonising: Boolean = false, melt: Boolean = false): Dist {
+        // APP-177: the AI asks for the same few again and again
+        if (injDice !in -64..63 || mod !in -64..63) return worked(injDice, mod, bloodbath, deadly, agonising, melt)
+        val key = ((injDice + 64) shl 11) or ((mod + 64) shl 4) or (if (bloodbath) 8 else 0) or (if (deadly) 4 else 0) or (if (agonising) 2 else 0) or (if (melt) 1 else 0)
+        return known.getOrPut(key) { worked(injDice, mod, bloodbath, deadly, agonising, melt) }
+    }
+    private val known = concurrentMap<Int, Dist>()
+    private fun worked(injDice: Int, mod: Int, bloodbath: Boolean, deadly: Boolean, agonising: Boolean, melt: Boolean): Dist {
         val b = base(bloodbath, deadly, agonising)
         val raw = Pool.distribution(b + Math.abs(injDice), b, mode(injDice), if (melt) 1 else 0)
         return Dist(raw.probs.mapKeys { it.key + mod })

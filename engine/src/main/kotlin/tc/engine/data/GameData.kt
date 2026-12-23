@@ -88,7 +88,7 @@ class GameData private constructor(
     private fun batteryShot(id: String): WeaponDef? = if (!id.startsWith(BATTERY_SHOT)) null else weapons["grand-cannon"]?.let { w -> batteryShots.getOrPut(id) { w.copy(id = id) } }
     fun rule(id: String) = rules[id] ?: error("unknown rule '$id'")
 
-    fun gearOf(m: ModelDef) = m.gear.map { rule(it) }
+    fun gearOf(m: ModelDef): List<RuleDef> = (m.gearKit?.takeIf { it.data === this } ?: ModelDef.Kit(this, m.gear.map { rule(it) }).also { m.gearKit = it }).items
     /**
      * A model counts as a LEADER for the Keyword's effect (Rulebook p.26: +1 DICE to Morale Checks) by its own Keywords or by Equipment with the Keyword
      * (the Troop Flag p.41, the Banner of Desert Wind, the Standard of Mammon). One test for the simulator and the Builder (BUILDER-18). "LEADER only" kit
@@ -97,7 +97,8 @@ class GameData private constructor(
     fun isLeader(m: ModelDef) = "LEADER" in m.keywords || gearOf(m).any { "LEADER" in it.tags }
     fun abilitiesOf(m: ModelDef) = m.abilities.map { rule(it) }
     /** The model's weapons; Masters of the Grenade (Prussia) adds 4" to the range of every Grenade. */
-    fun weaponsOf(m: ModelDef): List<WeaponDef> {
+    fun weaponsOf(m: ModelDef): List<WeaponDef> = (m.weaponKit?.takeIf { it.data === this } ?: ModelDef.Kit(this, allWeapons(m)).also { m.weaponKit = it }).items
+    private fun allWeapons(m: ModelDef): List<WeaponDef> {
         val own = m.weapons.map { id ->
             val w = weapon(id)
             if ("masters-of-the-grenade" in m.abilities && "GRENADE" in w.tags && w.range != null) w.copy(range = w.range + 4) else w

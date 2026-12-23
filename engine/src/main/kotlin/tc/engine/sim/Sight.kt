@@ -111,12 +111,12 @@ object Sight {
             val end = (cx == ex && cy == ey) || guard-- <= 0
             val t1 = if (end) 1.0 else minOf(tmx, tmy, 1.0)
             if (cx in 0 until b.width && cy in 0 until b.height) {
-                val p = Pos(cx, cy)
+                val i = cy * b.width + cx
                 val z0 = az + (bz - az) * t0; val z1 = az + (bz - az) * t1
                 val low = minOf(z0, z1)
-                if (blocks(b, p, low) && !(b.groundAt(p) <= low + 1e-9 && looksOver(b, p, ax, ay, az, base, feet))) { found = cy * b.width + cx; if (!last) return found }
+                if ((b.solid(i) || b.topOf(i) > low + 1e-9) && !(base >= 0 && b.groundOf(i) <= low + 1e-9 && looksOver(b, Pos(cx, cy), ax, ay, az, base, feet))) { found = i; if (!last) return found }
                 else if (decks) {
-                    val d = b.deckOver(p)
+                    val d = b.deckAt(cx, cy)
                     if (d != null && low < d.h + d.ob - 1e-9 && maxOf(z0, z1) > d.h - Deck.THICKNESS + 1e-9 &&
                         !(low >= d.h - 1e-9 && looksOver(b, Pos(cx, cy, 1), ax, ay, az, base, feet))) { found = b.width * b.height + cy * b.width + cx; if (!last) return found }
                 }
@@ -132,7 +132,7 @@ object Sight {
      * pieces set up during the game are not obstacles.
      */
     fun looksOver(b: Board, p: Pos, ax: Double, ay: Double, az: Double, base: Double, feet: Double): Boolean {
-        if (base < 0 || b.obstacleAt(p) == 0 || b.at(p) == Terrain.WALL || p in b.pieces) return false
+        if (base < 0 || b.obstacleAt(p) == 0 || b.at(p) == Terrain.WALL || b.hasPiece(p)) return false
         val top = b.heightAt(p)
         if (top <= feet + 1e-9 || top >= az - 1e-9 || (p.up == 0 && b.hasSmoke && b.isSmoke(p))) return false
         val dx = ax - ax.coerceIn(p.x.toDouble(), p.x + 1.0); val dy = ay - ay.coerceIn(p.y.toDouble(), p.y + 1.0)
@@ -203,15 +203,8 @@ object Sight {
         return listOfNotNull(ground, deck).minOrNull() ?: 1.0
     }
 
-    /** Whether cell `p` blocks a sight line whose lowest point over it is `low` inches up. */
-    private fun blocks(b: Board, p: Pos, low: Double): Boolean {
-        if (b.at(p) == Terrain.WALL) return true
-        if (b.hasSmoke && b.isSmoke(p)) return true
-        return top(b, p) > low + 1e-9
-    }
-
     /** The height of the top of cell `p`: its ground plus any obstacle (an impassable piece set up during the game counts [PIECE_HEIGHT] high). */
-    fun top(b: Board, p: Pos): Int = b.heightAt(p) + if (p in b.pieces) PIECE_HEIGHT else 0
+    fun top(b: Board, p: Pos): Int = b.heightAt(p) + if (b.hasPiece(p)) PIECE_HEIGHT else 0
 
     /**
      * How much of a body standing at `t` (base `mmT`, feet at `ht`) the eyes of a model at `a` (base `mmA`, feet at `ha`) see: all of it, part of it or

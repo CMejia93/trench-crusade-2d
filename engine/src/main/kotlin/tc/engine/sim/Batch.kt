@@ -19,7 +19,7 @@ import tc.engine.i18n.Tr
 
     /** Plays this worker's games, giving each to [onGame] when it is over. */
     fun play(data: GameData, onGame: (BatchGame) -> Unit) {
-        val cache = OddsCache(data); val sc = Scenario.byId(scenario)
+        val cache = OddsCache(data); val sc = Scenario.byId(scenario).onOneTable()
         for (i in worker until games step workers) onGame(BatchGame(i, Simulator.playOne(data, cache, a, b, seed, i, Personality.byName(pa), Personality.byName(pb), scenario = sc)))
     }
 

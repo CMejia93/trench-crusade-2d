@@ -26,7 +26,7 @@ fun GameState.lustNegates(t: ModelState) = saintsWith("penetrating-gaze").any { 
 /** Soporific Smog (Sloth): enemies within 8" of the Saint treat Minor Hit as Down. */
 fun GameState.slothAura(t: ModelState) = saintsWith("soporific-smog").any { it.side != t.side && within(it, t, AuraRadius.SLOTH) }
 /** Barbed Wire Banshee (Trench Ghosts p.14): [t], standing at [at], has an enemy Banshee within 8" (+1 INJURY DICE to its Injury Rolls). */
-fun GameState.bansheeAura(t: ModelState, at: Pos = t.pos) =
+fun GameState.bansheeAura(t: ModelState, at: Pos = t.pos) = anyoneHas("barbed-wire-banshee-aura") &&
     models.any { it.side != t.side && it.onTable && it.alive && "barbed-wire-banshee-aura" in it.def.abilities && withinAt(it, it.pos, t, at, AuraRadius.BANSHEE) }
 /** Sinister Whispers (Urn of the Bitter Ashes, Dirge of the Lost Hegemon p.18): [t], standing at [at], is the bearer or within 3" of one (-1 DICE to Ranged Attacks against it). */
 fun GameState.urnWhispers(t: ModelState, at: Pos = t.pos) =
@@ -79,7 +79,7 @@ fun GameState.thresholdFor(t: ModelState): Int =
  * Lustful (Lust, p.25): an enemy gets -1 DICE on every Success Roll while an unmuzzled Lustful Yoke Fiend is within 1" of it and the friendly Yoke Fiends within 1"
  * of the enemy (that Fiend included) outnumber the enemy's other models within 1" of it.
  */
-fun GameState.lustfulPenalty(e: ModelState): Int = if (models.any { f ->
+fun GameState.lustfulPenalty(e: ModelState): Int = if (anyoneHas("lustful") && models.any { f ->
     f.onTable && f.alive && f.side != e.side && "lustful" in f.def.abilities && near(f, e) &&
         models.count { it.onTable && it.alive && it.side == f.side && it.def.id.startsWith("yoke-fiend") && near(it, e) } >
         models.count { it.onTable && it.alive && it.side == e.side && it.id != e.id && near(it, e) }

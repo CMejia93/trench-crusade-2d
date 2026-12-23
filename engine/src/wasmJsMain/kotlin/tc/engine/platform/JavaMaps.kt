@@ -33,8 +33,10 @@ actual class HashMap<K, V> private constructor(buckets: Int, @Suppress("UNUSED_P
     actual override fun containsKey(key: K): Boolean = node(key) != null
     actual override fun containsValue(value: V): Boolean = entries.any { it.value == value }
     actual override fun put(key: K, value: V): V? {
-        node(key)?.let { return it.setValue(value) }
-        append(table, Node(hash(key), key, value))
+        val h = hash(key); val i = h and (table.size - 1); var last: Node<K, V>? = null; var e = table[i]
+        while (e != null) { if (e.hash == h && e.key == key) return e.setValue(value); last = e; e = e.next }
+        val new = Node(h, key, value)
+        if (last == null) table[i] = new else last.next = new
         if (++count > table.size * 3 / 4) grow()
         return null
     }
@@ -80,7 +82,7 @@ actual class HashSet<E> private constructor(private val map: HashMap<E, Unit>) :
     actual override fun isEmpty(): Boolean = map.isEmpty()
     actual override fun contains(element: E): Boolean = map.containsKey(element)
     actual override fun containsAll(elements: Collection<E>): Boolean = elements.all { it in this }
-    actual override fun add(element: E): Boolean = !map.containsKey(element) && map.put(element, Unit) == null
+    actual override fun add(element: E): Boolean = map.put(element, Unit) == null
     actual override fun remove(element: E): Boolean = map.remove(element) != null
     actual override fun addAll(elements: Collection<E>): Boolean { var any = false; for (e in elements) if (add(e)) any = true; return any }
     actual override fun removeAll(elements: Collection<E>): Boolean { var any = false; for (e in elements) if (remove(e)) any = true; return any }
