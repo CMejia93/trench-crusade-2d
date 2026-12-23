@@ -149,14 +149,21 @@ object SpriteRows {
     }
 
     /**
-     * A model at rest: idle looping, offset by [id] so a warband does not breathe in step; a Down model stands still on its idle's first frame
+     * A model at rest: idle looping, offset by [id] so a warband does not breathe in step (whole frames, APP-206: every idle changes on the same tick,
+     * so the table at rest is drawn once per tick), on [idleClock]; a Down model stands still on its idle's first frame
      * (APP-144: it no longer lies or tilts; the board shows Down with a badge); Out: hidden.
      */
     fun atRest(atlas: SpriteAtlas, id: Int, status: Status): SpritePlay? = when (status) {
         Status.OUT -> null
         Status.DOWN -> atlas.animations["idle"]?.let { SpritePlay("idle", it, speed = 0f) }
-        else -> atlas.animations["idle"]?.let { SpritePlay("idle", it, -(id * 137 % 1000).toFloat()) }
+        else -> atlas.animations["idle"]?.let { SpritePlay("idle", it, -((id * 137).mod(it.frames) * 1000f / it.fps)) }
     }
+
+    /** The clock idles run on, from the device's uptime: it starts again every 10 minutes, so it stays exact as a Float after days without a restart. */
+    fun idleClock(uptimeMs: Long): Float = (uptimeMs % 600_000L).toFloat()
+
+    /** How many idle frames of [atlas] have passed on [idleClock] at [clock]: an idle's picture changes only when this does. */
+    fun idleTick(atlas: SpriteAtlas, clock: Float): Int = atlas.animations["idle"]?.let { floor(clock * it.fps / 1000f).toInt() } ?: 0
 
     /**
      * Which way a model faces on screen: the sheets face right, and a model is mirrored when its heading ([hx], [hy], table inches) points to the

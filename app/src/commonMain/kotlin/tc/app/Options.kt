@@ -198,6 +198,7 @@ fun OptionsScreen(onBack: () -> Unit) {
     var diceRoll by remember { mutableStateOf(Settings.diceAnimation) }
     var suffering by remember { mutableStateOf(Settings.suffering) }
     var awake by remember { mutableStateOf(Settings.keepAwake) }
+    var saver by remember { mutableStateOf(Settings.batterySaver) }
     var immersive by remember { mutableStateOf(Settings.immersive) }
     var landscape by remember { mutableStateOf(Settings.landscape) }
     var style by remember { mutableStateOf(Settings.style) }
@@ -260,6 +261,7 @@ fun OptionsScreen(onBack: () -> Unit) {
             }
             "display" -> {
                 SwitchRow(Tr.t("ui.options.awake"), Tr.t("ui.options.awake.note"), awake) { awake = it; Settings.setKeepAwake(it) }
+                SwitchRow(Tr.t("ui.options.saver"), Tr.t("ui.options.saver.note"), saver) { saver = it; Settings.setBatterySaver(it) }
                 SwitchRow(Tr.t("ui.options.immersive"), Tr.t("ui.options.immersive.note"), immersive) { immersive = it; Settings.setImmersive(it) }
                 SwitchRow(Tr.t("ui.options.landscape"), Tr.t("ui.options.landscape.note"), landscape) { landscape = it; Settings.setLandscape(it) }
             }
@@ -277,7 +279,7 @@ fun OptionsScreen(onBack: () -> Unit) {
                 TacticalButton(Tr.t("ui.options.reset"), {
                     Settings.resetAllIn(device.prefs("options"))
                     language = Settings.language; pace = Settings.pace; endPause = Settings.endPauseMs; followShotPick = Settings.followShot; seeThroughPick = Settings.seeThrough; ask = Settings.askBlessing; wrap = Settings.chargeWrap; confirm = Settings.confirmLeave; noCurtain = Settings.skipCurtain; bloodAsk = Settings.askBloodOnTests; evadeAsk = Settings.askEvade; frenzyAsk = Settings.askBloodFrenzy; timingsShow = Settings.showTimings; analysisShow = Settings.mapAnalysis; diceRoll = Settings.diceAnimation; suffering = Settings.suffering; showCover = Settings.showCover; follow = Settings.cameraFollow; pips = Settings.markerPips; effectIconsPick = Settings.effectIcons; hud = Settings.hudLayout
-                    awake = Settings.keepAwake; immersive = Settings.immersive; landscape = Settings.landscape
+                    awake = Settings.keepAwake; saver = Settings.batterySaver; immersive = Settings.immersive; landscape = Settings.landscape
                     style = Settings.style; ducats = Settings.ducats; games = Settings.simGames
                 }, Modifier.fillMaxWidth(), filled = false)
             }

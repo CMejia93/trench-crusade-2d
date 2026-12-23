@@ -97,6 +97,16 @@ class SoloHostTest {
         val b = Player().rejoin(record, ticket); b.next(); assertEquals(seen.told(), b.d.view.told()); b.end()
     }
 
+    @Test fun `to concede ends the match with its result, on a line that stays open`() {
+        val a = Player().join(); a.play(12)
+        a.d.concede()
+        val p = a.next()
+        assertTrue(p is Prompt.GameOver, "$p"); assertTrue(p.summary.startsWith("The AI wins. You conceded."), p.summary)
+        assertEquals(1, a.host.session!!.state.winner); assertNull(a.saves.last(), "nothing to go on with")
+        a.swap(a.d.restarted()); assertTrue(a.next() is Prompt.Deploy, "Play again")
+        a.end()
+    }
+
     @Test fun `the pace reaches the host, and no match over a network offers Undo`() {
         val a = Player().join(); a.next()
         a.d.setPace(0.5, 500, false); a.d.paused = true; a.d.paused = false; a.d.query(tc.engine.play.Ask.pointWeapons()) {}

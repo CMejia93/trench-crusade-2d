@@ -36,7 +36,23 @@ Commits: `APP: APP-210 Concede, and the pause menu fits`, `SIM: APP-211 saved ma
 ## Execution log (APP-210)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-23T01:26:03-05:00 | not recorded | not recorded | none | stopped by an error while reading the code |
+| 2 | 2026-12-23T02:41:45-05:00 | 2026-12-23T02:55:56-05:00 | 14m | 81cb399 (PR 217) | done (Opus, tagged Sonnet) |
+
+Started 2026-12-23T01:26:03-05:00 · Resolved 2026-12-23T02:55:56-05:00 · Elapsed 1h 30m · Active 14m (session 2 only)
 
 ## Execution log (APP-211)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+
+## Outcome (APP-210, 2026-12-23)
+**Intent.** The pause screen had no way to concede, its last button was squeezed on a phone held sideways, and one question served both Restart and End match.
+
+**Applied solution** (81cb399, PR 217).
+- `HudPauseScreen`: under 480 dp of height two columns up to 560 dp wide under Resume, else one; all buttons one size; the block scrolls if it still does not fit. Restart, Concede and End match have a question each (`PauseAsk`). Concede is greyed once the match is over.
+- `GameDriver.concede()`: `InteractiveSession` for its own side, `SeatDriver` for the seat that holds the phone, `RemoteSession` with `ClientFrame.Concede`, which leaves the line open. `Concession.left` marks a player who left, who keeps `net.gave_up`. `PROTOCOL` is 6, so a `MatchRecord` of an older app is refused.
+- Game Over: "The AI wins. You conceded.", "You win! <warband> conceded.", and in pass and play "<warband> wins. <warband> conceded."
+
+**Tests.** `HudLayoutTest` (buttons at 800 x 360, 891 x 411 and 360 x 800, with and without a keyboard; Concede against the AI to Game Over), `PassAndPlayTest`, `SeatDriverTest`, `SoloHostTest`, `LoopbackMatchTest`.
+
+**Left out.** The Classic layout has no pause screen; its ✕ keeps the old question, without Concede. **Phone test:** smoke steps 13 and 18.

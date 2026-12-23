@@ -13,7 +13,6 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 - **APP-36** [THREAD] [Sonnet] (🔒 S5 waits for phone check APP-38; ⛓ waits for APP-146: APP-38 is re-run on its 160 px figures and the tuning starts from them; done S0-S4, S6; left: S5 phone check and tuning, 07 "APP-38"): unit sprites. Plan: `docs/plans/2026-12-13-app-36-unit-sprites.md`.
 
 ## Ranked plans (re-ranked 2026-12-18 at Christian's one-time request: by how critical, then the largest plan first; Team account re-ranked 2026-12-16; each new plan placed by how critical it is)
-- **APP-206** [THREAD] [Opus] (max priority, Christian 2026-12-23): the phone heats up: the 3D table is drawn only when something changes, at most 60 times a second, with a battery saver. Plan: `docs/plans/2026-12-23-app-206-phone-heat.md`.
 - **BUILD-23** [THREAD] [Sonnet] (gate: Christian creates the Cloudflare Pages project, adds the deploy token as a GitHub secret and decides listed or unlisted): web build and CI deploy. Plan: `docs/plans/2026-12-18-app-116-web-port.md`, BUILD-23.
 - **BUILD-21** [THREAD] [Sonnet] (gate: Christian creates the Cloudflare account and names the Worker; agents never create accounts or hold keys): the relay room server. Plan: `docs/plans/2026-12-18-app-105-hosted-network-match.md`, BUILD-21.
 - **APP-108** [THREAD] [Opus] (⛓ waits for BUILD-21: the app connects to the deployed relay): Android Play online. Plan: `docs/plans/2026-12-18-app-105-hosted-network-match.md`, APP-108, "Amendment (2026-12-18, APP-116)".
@@ -21,7 +20,6 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 - **APP-203** [CODE] [Sonnet] (best after SIM-53): the crosshair turns red in Line of Sight and becomes a cross out of range; eye and target icons on every view. Plan: `docs/plans/2026-12-23-sim-53-app-203-204-sight-and-crosshair.md`.
 - **APP-209** [THREAD] [Opus]: the hit is shown before any question about the injury (Blood Magic and the like). Plan: `docs/plans/2026-12-23-app-209-hit-before-injury-questions.md`.
 - **MOVE-21** [CODE] [Sonnet] (before SIM-52, SIM-51, SIM-46, SIM-44 and SIM-48, never beside them or SIM-53): the sides of stairs and platforms over 1" need a Climb. Plan: `docs/plans/2026-12-23-move-21-sides-need-a-climb.md`.
-- **APP-210** [CODE] [Sonnet]: Concede, and a pause menu that fits in landscape. Plan: `docs/plans/2026-12-23-app-210-211-pause-concede-save-load.md`.
 - **APP-211** [THREAD] [Opus] (⛓ waits for APP-210: same pause screen): save and load a match, in place of Rematch. Plan: `docs/plans/2026-12-23-app-210-211-pause-concede-save-load.md`.
 - **APP-214** [THREAD] [Sonnet]: choosing a unit: no orange cells, arrows beside it and Activate under it. Plan: `docs/plans/2026-12-23-app-214-216-pick-unit-and-fire.md`.
 - **APP-216** [THREAD] [Opus] (⛓ waits for APP-203: it uses its `EyeCamera.aim`; best after APP-193 and APP-214): a Fire button for the point under the crosshair, with no enemy needed. Plan: `docs/plans/2026-12-23-app-214-216-pick-unit-and-fire.md`.
