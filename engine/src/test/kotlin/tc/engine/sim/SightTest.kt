@@ -233,8 +233,8 @@ class SightTest {
         val g = game(board(wall, smoke = smoke), Triple(0, "azeb-skirmisher", p(2, 5)), Triple(1, "azeb-skirmisher", p(12, 5)))
         assertFalse(g.smokeHides(g.models[0], g.models[1]), "the wall comes first")
         assertTrue(g.smokeHides(g.models[1], g.models[0]), "from the other side the smoke does")
-        // Cinder Shelf, where it was reported: the lines to the legs stop at the sandbags, those over them at the smoke
-        val shelf = game(Maps.board(Maps.cinderShelf), Triple(0, "shock-trooper", p(31, 9)), Triple(1, "heretic-raider", p(23, 7)))
+        // Cinder Shelf with the smoke it had (SCENARIOS-17), where it was reported: the lines to the legs stop at the sandbags, those over them at the smoke
+        val shelf = game(Maps.board(Maps.cinderShelf.withSmoke(17, 5)), Triple(0, "shock-trooper", p(31, 9)), Triple(1, "heretic-raider", p(23, 7)))
         assertFalse(shelf.sees(shelf.models[0], shelf.models[1])); assertTrue(shelf.smokeHides(shelf.models[0], shelf.models[1]))
         val part = game(board(smoke = setOf(p(7, 5))), Triple(0, "azeb-skirmisher", p(2, 5)), Triple(1, "azeb-skirmisher", p(8, 5)))
         assertEquals(!part.sees(part.models[0], part.models[1]), part.smokeHides(part.models[0], part.models[1]), "only where there is no Line of Sight")

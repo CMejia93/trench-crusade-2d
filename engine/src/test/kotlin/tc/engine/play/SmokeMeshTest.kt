@@ -4,6 +4,8 @@ import tc.engine.sim.Board
 import tc.engine.sim.Maps
 import tc.engine.sim.Pos
 import tc.engine.sim.Terrain
+import tc.engine.sim.smokeCells
+import tc.engine.sim.withSmoke
 import kotlin.math.floor
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -67,11 +69,12 @@ class SmokeMeshTest {
         assertTrue(m.faces.any { it.cell == own && !it.isTop })
     }
 
-    @Test fun everySmokeCellOfTheTablesIsCoveredAndNoOther() {
+    /** On every table's ground, with a cloud and its twin added (SCENARIOS-17: the tables have none of their own). */
+    @Test fun everySmokeCellOfATableIsCoveredAndNoOther() {
         var tables = 0
         for (l in Maps.newTables + Maps.generated) {
-            val b = Maps.board(l); val m = SmokeMesh.of(b)
-            val want = (0 until b.width * b.height).map { Pos(it % b.width, it / b.width) }.filter { b.isSmoke(it) }.toSet()
+            val b = Maps.board(l.withSmoke(10, 9)); val m = SmokeMesh.of(b)
+            val want = smokeCells(b)
             assertTrue(want.isNotEmpty(), l.id)
             assertEquals(want, m.faces.filter { it.isTop }.map { it.cell }.toSet(), l.id)
             for (eye in listOf(false, true)) {

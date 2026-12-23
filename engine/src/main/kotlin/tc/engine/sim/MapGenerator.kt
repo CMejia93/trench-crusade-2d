@@ -21,6 +21,7 @@ data class MapProfile(
     val objectiveFeatures: Int = 5,
     /** Pairs (a piece and its half-turn twin) of major pieces (on a strict table those past the ones it must have), of cover pieces and of extra hazards. */
     val majorPairs: IntRange = 5..7, val coverPairs: IntRange = 7..10, val hazardPairs: IntRange = 1..2,
+    /** SCENARIOS-17: `smokeClouds` are rolled for but never placed, so a seed still gives the table it gave. */
     val trenchCorridors: Int = 0, val smokeClouds: Int = 0,
     /** The share of the table the pieces cover (a diagnostic, tuned by play-testing; not a rule). */
     val footprintPct: ClosedFloatingPointRange<Double> = 20.0..45.0,
@@ -296,13 +297,13 @@ object MapGenerator {
                 placements += Placement(piece, x, y, id = nextId("haz")); occ.take(own); occ.take(twin); ok = true
             }
         }
-        // smoke: an overlay, placed on open ground away from the objectives
+        // SCENARIOS-17: no smoke on a table (Christian, 2026-12-23), but its rolls are still made, so a seed gives the other pieces it always gave
         repeat(profile.smokeClouds) {
             val piece = TerrainPieces.smokeCloud(pick(3, 5), pick(2, 3))
             for (t in 0 until 40) {
                 val x = pick(zone + 3, W - zone - piece.w - 3); val y = pick(1, H - piece.h - 1)
                 if (markers.any { m -> cheb(m, Pos(x + piece.w / 2, y + piece.h / 2)) < 7 }) continue
-                placements += Placement(piece, x, y, id = nextId("smoke")); break
+                nextId("smoke"); break
             }
         }
 
@@ -322,7 +323,7 @@ object MapGenerator {
     /**
      * SCENARIOS-7 P4: a No Man's Land table (Rulebook p.32) on the book's 24" strip. The objectives first, each protected in its own way (a sandbag ring, a
      * redoubt, a ruined building; at least two kinds on a table), then the pieces every such table has: a platform at 5"-6" and one at 3" (p.29, Two (or
-     * More) Levels), a ruin, wire, broken ground, a landmark and smoke, each with its half-turn twin; then extra pieces and cover while there is room, and last the decks (MOVE-17 P7, [bridges]).
+     * More) Levels), a ruin, wire, broken ground, a landmark, each with its half-turn twin; then extra pieces and cover while there is room, and last the decks (MOVE-17 P7, [bridges]).
      * Nothing stands in a zone, nor in front of the gaps the models walk out by. A piece goes to one of all the spots it fits, 2" clear of the
      * others where it can and 1" where it cannot, and 2" clear of the trenches always (SCENARIOS-14), whose walls get room for a thick section.
      */
@@ -428,7 +429,7 @@ object MapGenerator {
             val p = coverPiece(rng.nextInt(24), rng)          // not the sandbag bank: its flat 1" top is no level (the validator's second-level)
             place(p, "cov", listOf(1)) { x, y -> i % 2 == 1 || markers.isEmpty() || markers.any { cheb(Pos(x + p.w / 2, y + p.h / 2), it) <= 8 } }
         }
-        // ---- smoke: an overlay on the ground between the objectives, clear of its twin
+        // ---- SCENARIOS-17: no smoke on a table (Christian, 2026-12-23), but its rolls and its failure stay, so a seed gives the other pieces it always gave
         repeat(profile.smokeClouds) {
             val p = TerrainPieces.smokeCloud(4, 3)
             val spots = ArrayList<Pos>()
@@ -437,8 +438,7 @@ object MapGenerator {
                 if (markers.none { m -> own.any { cheb(it, m) < 3 || cheb(it, Pos(W - 1 - m.x, H - 1 - m.y)) < 3 } } && own.none { o -> twinFootprint(p, x, y, W, H).any { cheb(o, it) <= 1 } }) spots += Pos(x, y)
             }
             if (spots.isEmpty()) throw PlacementFailure("smoke")
-            val at = spots[rng.nextInt(spots.size)]
-            placements += Placement(p, at.x, at.y, id = nextId("smoke"))
+            rng.nextInt(spots.size); nextId("smoke")
         }
         // ---- MOVE-17 P7: the decks, last, so every roll and piece above is what it was without them. No room for one is no failure
         fun ground() = Maps.board(MapLayout("draft", "draft", W, H, placements, zone = zone)).layoutView()

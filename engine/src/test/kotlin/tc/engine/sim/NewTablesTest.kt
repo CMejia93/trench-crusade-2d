@@ -34,6 +34,14 @@ internal fun noMansLandCounts(b: Board): Map<String, Int> {
     )
 }
 
+/** What a No Man's Land table is short of: two of each kind (p.32) but smoke, of which it has none (SCENARIOS-17: only a Smokescreen makes it; Christian, 2026-12-23). */
+internal fun noMansLandMisses(b: Board): Map<String, Int> = noMansLandCounts(b).filter { (kind, n) -> if (kind == "smoke") n != 0 else n < 2 }
+
+/** The table with a smoke cloud and its twin added (a cell of the left one at ([x], [y])): no table has smoke of its own, but the rule stays (Rulebook p.31). */
+internal fun MapLayout.withSmoke(x: Int, y: Int): MapLayout = with(placements = placements + Placement(TerrainPieces.smokeCloud(4, 3), x, y, id = "smoke"))
+
+internal fun smokeCells(b: Board): Set<Pos> = (0 until b.width * b.height).map { Pos(it % b.width, it / b.width) }.filter { b.isSmoke(it) }.toSet()
+
 /** SCENARIOS-7 P2: the six new tables (Rulebook p.29-32, p.77): their levels and platforms, protected objectives and the book's archetype counts. */
 class NewTablesTest {
     private val archetype = mapOf(
@@ -46,6 +54,11 @@ class NewTablesTest {
         assertEquals(archetype.keys.toList(), Maps.newTables.map { it.id })
         assertEquals(mapOf("No Man's Land" to 2, "Decimated Ruins" to 2, "Trench Lines" to 2), archetype.values.groupingBy { it }.eachCount())
         for (l in Maps.newTables) assertTrue(l in Maps.all && Maps.byId(l.id) === l, l.id)
+    }
+
+    /** SCENARIOS-17 (Christian, 2026-12-23): smoke comes from a Smokescreen alone, though Rulebook p.32 suggests it for No Man's Land. */
+    @Test fun `no table of the collection has smoke`() {
+        for (l in Maps.all) assertEquals(emptySet(), smokeCells(Maps.board(l)), l.id)
     }
 
     @Test fun `each new table passes the validator for every base size p77`() {
@@ -98,8 +111,7 @@ class NewTablesTest {
             val ruins = count(b) { it.kind == FeatureKind.RUINED_BUILDING || it.kind == FeatureKind.RUINED_CORNER }
             when (archetype.getValue(l.id)) {
                 "No Man's Land" -> {
-                    val counts = noMansLandCounts(b)
-                    assertTrue(counts.values.all { it >= 2 }, "${l.id}: $counts")
+                    assertEquals(emptyMap(), noMansLandMisses(b), "${l.id}: ${noMansLandCounts(b)}")
                 }
                 "Decimated Ruins" -> assertTrue(ruins >= 6, "${l.id}: $ruins ruined buildings")
                 else -> {

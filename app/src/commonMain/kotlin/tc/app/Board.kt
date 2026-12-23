@@ -1523,10 +1523,6 @@ private fun Legend(modifier: Modifier) {
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Canvas(Modifier.size(24.dp)) { drawRect(Color(0xFF2A2620)); drawSmoke(0f, 0f, size.width) }
-            Text(Tr.t("ui.legend.smoke"), color = P.bone, fontSize = 11.sp)
-        }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Canvas(Modifier.size(24.dp)) { drawRect(Color(0xFF2A2620)); drawRect(P.gold, Offset(2f, 2f), Size(size.width - 4f, size.height - 4f), style = Stroke(3f)) }
             Text(Tr.t("ui.legend.objective"), color = P.bone, fontSize = 11.sp)
         }
