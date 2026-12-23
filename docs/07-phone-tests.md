@@ -177,6 +177,14 @@ Needs the books in the Library (Main menu > Library).
 3. Open a roll's explanation and tap a weapon's line, then an ability's. Expect: each opens its card; its 📖 opens the page; back, back returns to the explanation.
 4. Open the same book from the Library. Expect: it opens at the page you last read there, not at the page of the rule.
 
+### APP-108: Play online, two phones [PHONE]
+From: `APP: APP-108`. Two phones with the same version, at least one on mobile data.
+1. Main menu > Play online on both. One opens a room; the other scans its QR code (the camera is asked for once), or types the code. Expect: each sees the other's warband, and the match opens on both when the host starts it.
+2. Play to Turn 2. Expect: each sees the other's moves and dice as those of the AI. **Note whether the ruler lags on the joiner's phone while dragging a model.**
+3. Turn the joiner's connection off for 20 seconds. Expect: a note on both phones, and the match goes on by itself after it is back.
+4. Close the host's app from the recent apps, open it, Play online > Resume. Expect: the same table on both. **Note how long "Loading the match..." takes.**
+5. Finish or concede. Expect: the joiner reads that the dice were fair, and Rematch on both phones starts another match.
+
 ### APP-161: Pass and play [PHONE]
 1. Skirmish > Opponent > Pass and play, pick both warbands (one with Explosive Charges or mines) and Start; two people play a full Turn each. Expect: "Pass the phone to <warband>" comes at each change of player and shows nothing of the other side; the phone does not turn round when it comes up. **Note how long the 3D table takes to come back** after "I have it".
 2. Options > "Skip the curtain" on, play a few Activations. Expect: the table changes to the other player at once.

@@ -161,6 +161,12 @@ Nothing here needs a design choice. What APP-108 and APP-109 build on (all of it
 - Text messages: `seat` (seat, code, token), `peer` (here), `refused` (`no_room`, `full`, `bad_token`; then close 4001). The relay closes with 1003 `binary_only`, 1009 `too_big`, 4000 `replaced`, 4002 `too_fast`.
 - "At most one active room per host connection" holds by construction: a socket belongs to the one room in its address. `POST /room` itself is not limited.
 
+## Amendment (2026-12-23, code: APP-108)
+Nothing here needs a design choice. What APP-109 and APP-172 build on:
+- **`PROTOCOL` is 7.** `HostFrame.Lobby` tells a joiner whose list is taken whom it plays and what; `JoinDesk` takes a `check` that refuses a list for a reason of this match (the format), in the joiner's language. `HostFrame.Rematch` and `ClientFrame.Rematch` agree on another match with a new sealed seed: `HostSeat.offerRematch` and `rematch`, `RemoteSession.rematch` and `onNext`. Whoever offers first, the client's half of the seed goes out only once the host's is sealed.
+- **`Relay` and `Socket`** (`OnlineLine.kt`) are all a platform has to give (`Device.relay`; null hides Play online). `RelayLink` opens the line again by itself after 0.5, 1, 2, 5 and then 10 s; `RelayLine` is the engine's `Transport`. The matches are in `OnlineMatch.kt` (`OnlineHost`, `OnlineGuest`), the screens in `OnlineScreen.kt`.
+- **A seat is kept in the lobby too:** a player who leaves the room and comes back needs the token, so the app keeps the last one.
+
 ## Execution log
 APP-105:
 | Session | Start | End | Duration | Commits | Result |
@@ -196,6 +202,9 @@ Started 2026-12-23T07:09 · Resolved 2026-12-23T07:34 · Elapsed 0h 25m · Activ
 APP-108:
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (cloud thread) | 2026-12-23T07:17 | 2026-12-23T08:27 | 1h 10m | `APP: APP-108 host and join a match over the network` | done; amended; stale check: no drift |
+
+Started 2026-12-23T07:17 · Resolved 2026-12-23T08:27 · Elapsed 1h 10m · Active 1h 10m
 
 APP-109:
 | Session | Start | End | Duration | Commits | Result |
@@ -250,3 +259,18 @@ APP-109:
 **Left out:** nothing.
 
 **Phone test:** none yet (nothing in the app changed).
+
+## Outcome (2026-12-23): APP-108
+**Intent:** two people play a match on two Android phones, wherever they are, with nothing but a room code.
+
+**Applied solution:** **Play online** in the main menu, between the large and the small buttons, shown when the app is built with a `relayUrl`. One player opens a room (warband, scenario, table, format, edge) and shares its code as text or as a QR code; the other types or scans it. The host's phone checks the joiner's list, each sees the other's warband, and the host starts. The match is the usual match screen, with a note while a line is down or the other player is away, "Claim the win" after 2 minutes, no Undo or Restart, a rematch at the end, and the check of the dice for the joiner. A lost line comes back by itself. A match cut short is offered again on both phones: the host plays its record again behind "Loading the match...", and the joiner is told to wait. The menu open does not stop the other player. Android's socket is OkHttp, its scanner `zxing-android-embedded` (`OnlineRelay.android.kt`), which asks for the camera when it is first used.
+
+**Tests:** engine quick suite: 2261 tests, all passed or skipped (14 failed in the first run only because another build rewrote `engine/build` meanwhile; the 6 classes passed when run again), with `RematchTest` (5) new; the engine's web build and test, and the Android compile on the PC. A scratch desktop build of the shared code played whole matches between two apps over a local relay, with lines cut and both apps closed and opened again, once with the host leaving and once with the guest. New app tests: `OnlineLineTest` and `MenuModelTest` passed on that desktop build; `OnlineRoomTest` and `MenuFitTest` run only in CI, which had not finished at this close-out. Not tried: the deployed relay, and real phones.
+
+**Measured:** loading a match of 60 history entries again takes 2.4 to 2.8 s on a cloud JVM, a cold start included; the phone is not measured (a late match took 34 to 46 s on the emulator before PR 222).
+
+**Differs from the plan:** see the amendment of 2026-12-23 (APP-108).
+
+**Left out:** nothing. A match whose room the relay has forgotten (both players gone for 30 minutes) cannot go on, and the app says so.
+
+**Phone test:** 07, APP-108.
