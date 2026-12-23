@@ -33,11 +33,25 @@ import tc.engine.play.SeatDriver
 /** APP-161: the other side is a person too, so nothing on the match screen calls it the AI. */
 internal val LocalTwoPlayers = staticCompositionLocalOf { false }
 
-/** APP-161: what a match screen keeps for the next one of the same match (the other player's): whether the table shows in 3D. */
+/** APP-161: what a match screen keeps for the next one (the other player's, or a rematch's): whether the table shows in 3D. */
 class ScreenKeep {
     internal var hd = TABLE_3D
     /** The board's camera on the screen now, so a test can tap a unit where it stands. */
     internal var focus: FocusCtl? = null
+}
+
+/**
+ * Holds the phone as a match wants it for as long as this is on the screen, so it does not turn round each time one match screen takes the place of another.
+ * The match screens under it get the platform returned, which leaves that alone.
+ */
+@Composable
+internal fun holdForMatches(): AppPlatform {
+    val platform = LocalPlatform.current
+    DisposableEffect(Unit) {
+        val release = platform.holdForMatch(Settings.landscape, Settings.immersive, Settings.keepAwake)
+        onDispose { release() }
+    }
+    return remember(platform) { object : AppPlatform by platform { override fun holdForMatch(landscape: Boolean, immersive: Boolean, keepAwake: Boolean): () -> Unit = {} } }
 }
 
 /**
@@ -53,13 +67,7 @@ internal fun PassAndPlayScreen(
         GameScreen(d, onExit, { n -> (n as? SeatDriver)?.let { onSwap(it.session) } }, keep, busy)
     },
 ) {
-    // held here, so the phone does not turn round each time the curtain takes the match screen's place
-    val platform = LocalPlatform.current
-    DisposableEffect(Unit) {
-        val release = platform.holdForMatch(Settings.landscape, Settings.immersive, Settings.keepAwake)
-        onDispose { release() }
-    }
-    val held = remember(platform) { object : AppPlatform by platform { override fun holdForMatch(landscape: Boolean, immersive: Boolean, keepAwake: Boolean): () -> Unit = {} } }
+    val held = holdForMatches()
     /** The seat whose player has the phone; the one who set the match up has it first. Kept when Android makes the activity anew. */
     var seat by rememberSaveable(s) { mutableStateOf(s.humanSide) }
     var asked by remember(s) { mutableStateOf(s.promptSeat) }
