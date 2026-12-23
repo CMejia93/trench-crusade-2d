@@ -113,7 +113,7 @@ internal fun GameState.releaseSpot(eater: ModelState, d: ModelState): Pos? =
 
 /**
  * Necrotic Gaze is a Ranged Attack with a Range of 24" (Mercenaries Compendium p.13), so the Ranged Attack dice modifiers apply: -1 DICE beyond half range
- * (over 12"), -1 DICE for a target in cover, +2 for an Aim ACTION, +1 from a position 3" or more above the target.
+ * (over 12"), -1 DICE for a target in cover, +2 for an Aim ACTION, +1 from a position 3" or more above the target, -1 DICE through a Smokescreen.
  */
 fun GameState.gazeMod(m: ModelState, t: ModelState, note: Boolean = false): Int =
     gazeParts(m, t).onEach { (why, d) -> if (note) rollNote(why, Names.model(m.def), d) }.sumOf { it.second }
@@ -124,6 +124,7 @@ fun GameState.gazeParts(m: ModelState, t: ModelState): List<Pair<String, Int>> =
     if (inCover(m, t) || coverKeyword(t)) add("Target in cover" to -1)
     if (m.id == active?.id && act.aimed) add("Aim ACTION" to 2)
     if (standing(m.pos, m) - standing(t.pos, t) >= 3) add("Elevated position" to 1)
+    smokePenalty(m, m.pos, t, t.pos).let { if (it != 0) add(Names.rule("Smokescreen") to it) }
 }
 
 fun GameState.presenceBlocks(t: ModelState) = markerLock(t) != null

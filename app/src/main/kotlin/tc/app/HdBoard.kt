@@ -222,6 +222,7 @@ internal actual fun HdBoardPane(
         try {
             renderer.setSaver(saver)
             renderer.setBoard(board, level == 1, view.batteries.filter { it.fired }.flatMapTo(HashSet()) { it.cells }, leftOut)
+            renderer.setHaze(view.smoke, board)
             renderer.setHighlights(overlays to view.objectives, hdMarks(overlays, view.objectives), board)
             renderer.setBaseDiscs(baseDiscs(view, filled), board)
             renderer.setMotion(fx, fxStart, view, board)

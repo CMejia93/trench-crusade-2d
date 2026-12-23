@@ -497,6 +497,13 @@ internal fun DrawScope.drawSmoke(x: Float, y: Float, s: Float) {
     drawCircle(Color(0xFFE6E1D6).copy(alpha = 0.18f), s * 0.24f, Offset(x + s * 0.68f, y + s * 0.62f))
 }
 
+/** RULES-22: a quarter a Smokescreen swathes in smoke: a light haze that is seen through, with a dashed edge. */
+internal fun DrawScope.drawSmokeQuarter(q: tc.engine.sim.SmokeQuarter, c: Float) {
+    val at = Offset(q.left / 100f * c, q.top / 100f * c); val size = Size((q.right - q.left) / 100f * c, (q.bottom - q.top) / 100f * c)
+    drawRect(Color(0xFFB9B4AA).copy(alpha = 0.18f), at, size)
+    drawRect(Color(0xFFE6E1D6).copy(alpha = 0.7f), at, size, style = Stroke(maxOf(1.5f, c * 0.05f), pathEffect = DASH_SMOKE))
+}
+
 /** On-screen size of a cell (pixels) from which tile icons are drawn. */
 internal const val ICON_PX = 22f
 
@@ -662,6 +669,7 @@ private fun DrawScope.drawBase(
 // Drawn every frame, so made once: dash patterns of the line of sight, the targeting reticle and a route, and the reticle's tick directions.
 private val DASH_SIGHT = PathEffect.dashPathEffect(floatArrayOf(10f, 8f))
 private val DASH_RETICLE = PathEffect.dashPathEffect(floatArrayOf(9f, 7f))
+private val DASH_SMOKE = PathEffect.dashPathEffect(floatArrayOf(16f, 12f))
 private val DASH_ROUTE = PathEffect.dashPathEffect(floatArrayOf(10f, 7f))
 private val RETICLE_TICKS = listOf(0f to -1f, 0f to 1f, -1f to 0f, 1f to 0f)
 
@@ -1437,6 +1445,7 @@ internal fun BoardPane(
             range?.rings?.let { drawReachRings(it, onScreen) }   // APP-189
             withTransform({ translate(tx, ty); scale(z, z, Offset.Zero) }) {
                 val still = fx == null || progress.value >= 1f
+                for (q in view.smoke) drawSmokeQuarter(q, base)   // RULES-22
                 for ((i, s) in rangeShapes.withIndex()) { val (a, shape) = s; if (decks == null) drawRange(a, shape, base) else drawRangeOnLevels(a, shape, deckRanges.getOrNull(i), decks, level, base) }
                 if (still && auras.isNotEmpty()) drawAuraRings(auras, base)   // APP-169: hidden while an action plays, as the cover marks are
                 range?.let { drawRangeMarks(it, base) }

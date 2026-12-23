@@ -345,6 +345,8 @@ import kotlin.concurrent.Volatile
     val logFrom: Int = 0,
     /** APP-169: every aura on the table, for the screens to draw as rings round its source ([Auras]). */
     val auras: List<AuraView> = emptyList(),
+    /** RULES-22: the quarters of the battlefield a Smokescreen swathes in smoke; two may be the same. */
+    val smoke: List<tc.engine.sim.SmokeQuarter> = emptyList(),
 ) {
     companion object { val EMPTY = ViewState(0, 0, "", emptyList(), 0, 0, emptyList(), emptyList(), null) }
 }
@@ -1694,7 +1696,7 @@ class InteractiveSession(
             mineMarks = g.infernalMarks.map { it.pos to (g.model(it.owner).side == side) } +
                 g.hiddenCharges.filter { it.side == side }.map { h -> h.cells.minWith(compareBy({ it.y }, { it.x })) to true },      // SIM-12: only the side that planted them knows
             coverMarks = g.active?.let { a -> if (a.alive && a.pos.x >= 0 && (seats.size == 1 || a.side == side)) coverAgainst(g, a) else null } ?: emptyMap(),
-            auras = Auras.of(g),
+            auras = Auras.of(g), smoke = g.smokeQuarters.toList(),
             history = synchronized(historyLog) { historyLog.toList() },
             activationNo = activationNo, logFrom = maxOf(0, log.size - 200),
         )

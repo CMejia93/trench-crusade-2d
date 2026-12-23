@@ -807,6 +807,8 @@ class GameState(
     /** Explosive Charges (Iron Wall p.20): the terrain pieces mined in secret, by side. */
     class HiddenCharges(val side: Int, val cells: Set<Pos>)
     val hiddenCharges = ArrayList<HiddenCharges>()
+    /** RULES-22: the quarters swathed in smoke, one for each Smokescreen used (Rulebook p.73, [smokePenalty]). */
+    val smokeQuarters = ArrayList<SmokeQuarter>()
     /** Guidance (Blessed Flock): the model whose Success Rolls are Risky in this Activation, or -1. */
     internal var guidanceId = -1
     /** Whip of God (Castigator, Trench Pilgrims): D6s set aside per side, each +1 DICE on that side's next Morale Check. */

@@ -573,6 +573,57 @@ class TableRenderer(private val context: Context) {
         smoke = null; smokeKey = null
     }
 
+    // ------------------------------------------------------------------ the quarters of a Smokescreen (RULES-22)
+
+    private var hazeKey: List<tc.engine.sim.SmokeQuarter> = emptyList()
+    private var hazeBoard: Board? = null
+    private var hzEntity = 0
+    private var hzVb: VertexBuffer? = null
+    private var hzIb: IndexBuffer? = null
+    private var hzMi: MaterialInstance? = null
+
+    /** Lays the haze of [quarters] over the table, knee high and faint: it is seen through, in the Eye view too. Built again only when the quarters or the table change. */
+    fun setHaze(quarters: List<tc.engine.sim.SmokeQuarter>, b: Board) {
+        if (quarters == hazeKey && (b === hazeBoard || quarters.isEmpty())) return
+        hazeKey = quarters; hazeBoard = b
+        clearHaze(); touch()
+        val m = tc.engine.play.SmokeHaze.of(b, quarters)
+        if (m.vertexCount == 0) return
+        val col = FloatArray(m.vertexCount * 4)
+        for (i in 0 until m.vertexCount) {
+            val a = m.alphas[i]
+            for (k in 0..2) col[i * 4 + k] = SMOKE[k] * Dials.SMOKE_LIGHT * a   // premultiplied, as transparent materials want
+            col[i * 4 + 3] = a
+        }
+        val vb = VertexBuffer.Builder().vertexCount(m.vertexCount).bufferCount(2)
+            .attribute(VertexBuffer.VertexAttribute.POSITION, 0, VertexBuffer.AttributeType.FLOAT3, 0, 12)
+            .attribute(VertexBuffer.VertexAttribute.COLOR, 1, VertexBuffer.AttributeType.FLOAT4, 0, 16)
+            .build(engine)
+        vb.setBufferAt(engine, 0, floats(m.positions))
+        vb.setBufferAt(engine, 1, floats(col))
+        val order = m.indices()
+        val ib = IndexBuffer.Builder().indexCount(order.size).bufferType(IndexBuffer.Builder.IndexType.UINT).build(engine)
+        ib.setBuffer(engine, ByteBuffer.allocateDirect(order.size * 4).order(ByteOrder.nativeOrder()).apply { asIntBuffer().put(order) })
+        val mi = highlightMat.createInstance()
+        val e = EntityManager.get().create()
+        val w = b.width.toFloat(); val h = b.height.toFloat()
+        RenderableManager.Builder(1)
+            .boundingBox(Box(w / 2, 5f, h / 2, w / 2 + 1, 10f, h / 2 + 1))
+            .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, vb, ib).material(0, mi)
+            .priority(4).castShadows(false).receiveShadows(false)
+            .build(engine, e)
+        setTransform(e, scaleOnly())
+        scene.addEntity(e)
+        hzEntity = e; hzVb = vb; hzIb = ib; hzMi = mi
+    }
+
+    private fun clearHaze() {
+        if (hzEntity != 0) { scene.removeEntity(hzEntity); engine.destroyEntity(hzEntity); EntityManager.get().destroy(hzEntity); hzEntity = 0 }
+        hzMi?.let { engine.destroyMaterialInstance(it) }; hzMi = null
+        hzVb?.let { engine.destroyVertexBuffer(it) }; hzVb = null
+        hzIb?.let { engine.destroyIndexBuffer(it) }; hzIb = null
+    }
+
     // ------------------------------------------------------------------ highlights
 
     /**
@@ -1606,6 +1657,7 @@ class TableRenderer(private val context: Context) {
         clearBaseDiscs()
         clearRanges()
         clearBlast()
+        clearHaze()
         clearGhosts()
         for (s in sprites.values) dropSprite(s)
         sprites.clear()

@@ -219,6 +219,7 @@ fun GameState.pointContext(a: ModelState, w: WeaponDef, at: Pos): tc.engine.rule
         if ("petty-noble" in a.def.abilities && a.sin >= 3) add(Tr.t("preview.or_more_sin_markers", "rule" to Names.rule("Petty Noble")) to 1)
         if ("greedy" in a.def.abilities && models.any { it.side == a.side && it.id != a.id && it.onTable && it.alive && within(it, a, 3) }) add(Tr.t("preview.a_friendly_model_within", "rule" to Names.rule("Greedy")) to -1)
         if (a.id == active?.id && act.aimed) add(Tr.t("preview.text", "rule" to Names.rule("Aim ACTION")) to 2)
+        smokePenalty(a.at, Pt.centreOf(at)).let { if (it != 0) add(Names.rule("Smokescreen") to it) }
         if (elevated && !ignoresElevated(w))
             if ("marksmanship-iron-wall" in a.def.abilities) add(Tr.t("preview.elevated_position_or_more_above", "rule" to Names.rule("Marksmanship of the Iron Wall")) to 2)
             else add(Tr.t("preview.elevated_position_or_more_above_2") to 1)

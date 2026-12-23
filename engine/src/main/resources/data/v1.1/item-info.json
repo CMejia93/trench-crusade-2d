@@ -1089,7 +1089,7 @@
    "lore": "The Engineering Corps of New Antioch are experts in the use of smokescreens to shield their Shock Troops from enemy fire.",
    "rules": [
     {
-     "name": "Swathed in Smoke (not simulated)",
+     "name": "Swathed in Smoke",
      "text": "At the start of a game, after deployment, if you have a model with a Smokescreen, you can say they will use it. If you do so, divide the battlefield into 4 equal quarters and say which one is swathed in smoke. Add -1 DICE to Ranged Attacks if the Line of Sight for the attack crosses any part of the quarter that is swathed in smoke."
     }
    ]

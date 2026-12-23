@@ -53,8 +53,9 @@ import tc.engine.sim.Warband
  * 5 (APP-183): a move may come in parts ([tc.engine.sim.Motion.Travel.part]).
  * 6 (APP-210): [ClientFrame.Concede], and a [tc.engine.play.Concession] tells a player who conceded from one who left.
  * 7 (APP-108): [HostFrame.Lobby], and another match between the same two ([HostFrame.Rematch], [ClientFrame.Rematch]).
+ * 8 (RULES-22): [ViewState.smoke], and a Smokescreen asks for its quarter after deployment.
  */
-const val PROTOCOL = 7
+const val PROTOCOL = 8
 
 /** APP-107: a side that has sent nothing for this long sends a Ping, so the other knows the line is alive. */
 const val PING_MS = 15_000L
