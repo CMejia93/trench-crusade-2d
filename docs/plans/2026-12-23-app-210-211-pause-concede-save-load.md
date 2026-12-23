@@ -38,8 +38,9 @@ Commits: `APP: APP-210 Concede, and the pause menu fits`, `SIM: APP-211 saved ma
 |---|---|---|---|---|---|
 | 1 | 2026-12-23T01:26:03-05:00 | not recorded | not recorded | none | stopped by an error while reading the code |
 | 2 | 2026-12-23T02:41:45-05:00 | 2026-12-23T02:55:56-05:00 | 14m | 81cb399 (PR 217) | done (Opus, tagged Sonnet) |
+| 3 | 2026-12-23T03:37:18-05:00 | 2026-12-23T03:37:58-05:00 | 1m | test only | fix: CI 51285447498 (`PassAndPlayTest` read the planted charges before the view had followed) |
 
-Started 2026-12-23T01:26:03-05:00 · Resolved 2026-12-23T02:55:56-05:00 · Elapsed 1h 30m · Active 14m (session 2 only)
+Started 2026-12-23T01:26:03-05:00 · Resolved 2026-12-23T03:37:58-05:00 · Elapsed 2h 12m · Active 15m (sessions 2 and 3)
 
 ## Execution log (APP-211)
 | Session | Start | End | Duration | Commits | Result |
