@@ -43,12 +43,17 @@ class GhostPaths(private val preview: (List<Pt>, Boolean) -> PathView?, private 
     fun settle(path: GhostPath): GhostPath? = measure(path.ghosts, path.dash)
 
     /**
-     * A tap at `to`: the first ghost, or one more after the last (a bound Dash and Call of the Flesh take one ghost only, which the tap moves). Null when the
-     * point is out of reach, or an earlier ghost is lost.
+     * A tap at `to`: the first ghost, or one more after the last (a bound Dash and Call of the Flesh take one ghost only, which the tap moves). A point
+     * the range left cannot reach takes the last ghost's place, and earlier ones go too while it still cannot (MOVE-20). Null when the model cannot
+     * reach the point from where it stands.
      */
     fun tap(path: GhostPath?, to: Pt, dash: Boolean): GhostPath? {
-        val before = path?.ghosts?.takeIf { path.view?.chain != false } ?: emptyList()
-        return measure(before + to, dash)?.takeIf { it.good == it.ghosts.size }
+        var before = path?.ghosts?.takeIf { path.view?.chain != false } ?: emptyList()
+        while (true) {
+            measure(before + to, dash)?.takeIf { it.good == it.ghosts.size }?.let { return it }
+            if (before.isEmpty()) return null
+            before = before.dropLast(1)
+        }
     }
 
     /** The last ghost is taken away; null when it was the only one. */

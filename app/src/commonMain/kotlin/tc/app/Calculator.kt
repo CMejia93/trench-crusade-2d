@@ -37,6 +37,9 @@ import tc.engine.data.WeaponKind
 import tc.engine.dice.AttackOdds
 import tc.engine.i18n.Names
 import tc.engine.i18n.Tr
+import tc.engine.roster.Roster
+import tc.engine.roster.Rosters
+import tc.engine.roster.Variants
 import tc.engine.rules.AttackContext
 import tc.engine.rules.CalcResult
 import tc.engine.rules.Calculator
@@ -76,9 +79,10 @@ internal class CalculatorState(val data: GameData) {
 
     /** Every model, one faction after another. */
     val models: List<ModelDef> = data.models.values.groupBy { it.faction }.values.flatten()
-    /** The models with a weapon in their profile; one that only fights with what it buys has none. */
-    val attackers: List<ModelDef> = models.filter { weaponsOf(it).isNotEmpty() }
-    val rows: List<GridRow> = attackers.flatMap { m -> weaponsOf(m).map { GridRow(m, it) } }
+    /** The models with a weapon in their profile, and those that buy theirs (APP-181): only a Mercenary with fixed kit buys none. */
+    val attackers: List<ModelDef> = models.filter { weaponsOf(it).isNotEmpty() || !Rosters.fullyFixed(it) }
+    /** The grid's rows: profile weapons only. */
+    val rows: List<GridRow> = models.flatMap { m -> weaponsOf(m).map { GridRow(m, it) } }
 
     var grid by mutableStateOf(false)
     var metric by mutableStateOf(Metric.OUT)
@@ -93,11 +97,28 @@ internal class CalculatorState(val data: GameData) {
     fun weaponsOf(m: ModelDef): List<WeaponDef> = data.weaponsOf(m).distinctBy { it.id }
         .filter { w -> (if (w.kind == WeaponKind.RANGED) m.ranged else m.melee) != null || w.effects.any { it.stat == Stat.AUTO_HIT } }
 
-    /** Another attacker; the weapon stays when the new one has it too. */
+    private val buys = HashMap<String, List<GridRow>>()
+    /**
+     * APP-181: the weapons a model can buy, each with the model that carries it (`id+weapon`): what the Builder offers it ([Rosters.options]) in a
+     * warband of that one model, of the first variant that may field it. Worked out the first time the model attacks, then kept.
+     */
+    fun boughtBy(m: ModelDef): List<GridRow> = buys.getOrPut(m.id) {
+        val variant = if (Rosters.variantAllows(null, m.id)) null else Variants.all.firstOrNull { Rosters.variantAllows(it, m.id) }?.id
+        val own = weaponsOf(m).map { it.id }.toSet()
+        Rosters.options(data, Roster("calculator", mapOf(m.id to 1), 100000, variant, 1000), m.id)
+            .filter { it.allowed && !it.has && !it.id.startsWith("dup:") && it.id.substringBefore('@') in data.weapons }
+            // a dual-purpose weapon brings its Melee profile too
+            .flatMap { o -> data.model(Rosters.withKit(data, m.id, o.id)).let { armed -> weaponsOf(armed).filter { it.id !in own }.map { GridRow(armed, it) } } }
+            .distinctBy { it.weapon.id }
+    }
+    /** The attacker as it fights: with the picked weapon bought when its profile has none such. */
+    val armed: ModelDef get() = if (weaponsOf(attacker).any { it.id == weapon.id }) attacker else boughtBy(attacker).firstOrNull { it.weapon.id == weapon.id }?.attacker ?: attacker
+
+    /** Another attacker; the weapon stays when the new one has it or can buy it. */
     fun pickAttacker(m: ModelDef) {
+        val all = weaponsOf(m) + boughtBy(m).map { it.weapon }
+        weapon = all.firstOrNull { it.id == weapon.id } ?: all.firstOrNull() ?: return
         attacker = m
-        val own = weaponsOf(m)
-        weapon = own.firstOrNull { it.id == weapon.id } ?: own.first()
     }
     fun toggle(s: Situation) { on = if (s in on) on - s else on + s }
     /** A cell of the grid as a duel. */
@@ -113,7 +134,7 @@ internal class CalculatorState(val data: GameData) {
         fun has(s: Situation) = s in on && s.fits(w.kind)
         val dice = when (blood.spend) { Spend.NONE -> 0; Spend.DICE -> blood.target; Spend.BLOODBATH -> blood.target - if (has(Situation.TARGET_DOWN)) 3 else 6 }
         return AttackContext(
-            a.id, w.id, d.id, range = if (has(Situation.LONG)) RangeBand.LONG else RangeBand.SHORT, targetInCover = has(Situation.COVER),
+            a.key, w.id, d.id, range = if (has(Situation.LONG)) RangeBand.LONG else RangeBand.SHORT, targetInCover = has(Situation.COVER),
             targetDown = has(Situation.TARGET_DOWN), attackerDown = has(Situation.ATTACKER_DOWN), attackerCharged = has(Situation.CHARGED),
             bloodbath = blood.spend == Spend.BLOODBATH, targetActivated = has(Situation.TARGET_ACTIVATED), divingCharge = has(Situation.DIVING),
             targetLiving = "DEMONIC" !in d.keywords && "BLACK GRAIL" !in d.keywords,
@@ -122,7 +143,7 @@ internal class CalculatorState(val data: GameData) {
         )
     }
     /** The duel on the screen; only while there is no [problem]. */
-    fun duel(): CalcResult = Calculator.duel(data, context(attacker, weapon, target, on, blood))
+    fun duel(): CalcResult = Calculator.duel(data, context(armed, weapon, target, on, blood))
 
     private val cache = OddsCache(data)
     fun rowOdds(row: GridRow, on: Set<Situation>): List<AttackOdds> = models.map { d -> cache.odds(Resolver.resolve(data, context(row.attacker, row.weapon, d, on)).spec) }
@@ -196,7 +217,10 @@ private fun DuelFields(st: CalculatorState) {
     ModelField(st, Tr.t("ui.calc.attacker"), st.attacker, st.attackers, "calc.attacker") { st.pickAttacker(it) }
     fun nameOf(w: WeaponDef) = Names.weaponNamed(w.name) + " · " + kindName(w.kind) + if (w.kind == WeaponKind.RANGED && w.range != null) " ${w.range}\"" else ""
     ChoiceBox(
-        Tr.t("ui.calc.weapon"), nameOf(st.weapon), st.weaponsOf(st.attacker).map { Choice(it, nameOf(it), selected = it.id == st.weapon.id) }, { st.weapon = it },
+        Tr.t("ui.calc.weapon"), nameOf(st.weapon),
+        listOf("ui.calc.weapon.own" to st.weaponsOf(st.attacker), "ui.calc.weapon.buy" to st.boughtBy(st.attacker).map { it.weapon })
+            .flatMap { (group, list) -> list.map { Choice(it, nameOf(it), group = Tr.t(group), selected = it.id == st.weapon.id) } },
+        { st.weapon = it },
         Modifier.fillMaxWidth().testTag("calc.weapon"),
     )
     ModelField(st, Tr.t("ui.calc.target"), st.target, st.models, "calc.target") { st.target = it }
@@ -298,7 +322,7 @@ private fun GridView(st: CalculatorState, modifier: Modifier) {
             Tr.t("ui.calc.show"), Tr.t(st.metric.key), Metric.entries.map { Choice(it, Tr.t(it.key), selected = it == st.metric) }, { st.metric = it },
             Modifier.widthIn(max = 320.dp).testTag("calc.metric"),
         )
-        Text(Tr.t("ui.calc.grid.hint"), color = P.ash, fontSize = 12.sp, lineHeight = 15.sp)
+        Text(Tr.t("ui.calc.grid.hint") + " " + Tr.t("ui.calc.grid.own"), color = P.ash, fontSize = 12.sp, lineHeight = 15.sp)
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().panel()) {
             val side = if (maxWidth < 600.dp) 132.dp else 240.dp
             val across = rememberScrollState()
