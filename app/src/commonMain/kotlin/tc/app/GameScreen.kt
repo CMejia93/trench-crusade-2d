@@ -512,7 +512,8 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     // APP-182: in the tactical HUD the Eye view picks among the targets of a shot, or of a spell that makes an attack, and aims at points; not for Fight nor Charge
     val sighted: Set<Int> = targeting?.takeIf { it.kind == TargetKind.ATTACKS || it.kind == TargetKind.CASTS }?.entries.orEmpty()
         .filter { e -> !e.isPoint && e.id != view.activeId && (e.options.any { it.action is Action.Shoot } || e.casts.any { it.stats != null }) }.mapTo(LinkedHashSet()) { it.id }
-    val eyeOffered = if (hudLayout) !acting && prompt is Prompt.PickAction && (sighted.isNotEmpty() || targeting?.entries.orEmpty().any { it.isPoint }) else pointAim != null || shootAim
+    // APP-221: and with a weapon ready and nothing to take, to see how far out of range they are
+    val eyeOffered = if (hudLayout) !acting && prompt is Prompt.PickAction && (sighted.isNotEmpty() || targeting?.entries.orEmpty().any { it.isPoint } || (targeting?.kind == TargetKind.ATTACKS && prompt.ranges.isNotEmpty())) else pointAim != null || shootAim
     val eyeNow = eyeCam.takeIf { prompt is Prompt.PickAction && eyeOffered }
     LaunchedEffect(eyeOffered) { if (!eyeOffered) eyeCam = null }
     // an attack made from the target row or the Classic panel: APP-99's follow asks whether it was fired from the Eye view

@@ -271,6 +271,38 @@ class TargetRowTest {
         assertTrue(shown("hud-actionbar")); assertEquals(emptyList<Any>(), d.sent)
     }
 
+    /** APP-221: with a gun and nobody in reach, the row still has 👁; it looks out, and closes with the row. */
+    @Test fun theEyeViewOpensWithNoTargetToTake() {
+        val (s, pa) = activation()
+        val d = Asking(s, pa.copy(shoots = emptyList(), fights = emptyList(), ranges = listOf(tc.engine.play.WeaponRange("rifle", "Rifle", 1))))
+        rule.setContent { TcTheme { GameScreen(d, onExit = {}) } }
+        rule.waitUntil(30_000) { shown("hud-actionbar") }
+        rule.waitForIdle()
+        fun looking() = rule.onAllNodes(hasText("⤢") and hasAnyAncestor(hasTestTag("target.eye")), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        d.bar("attacks")
+        assertTrue(shown("target.eye") && !looking())
+        tap("target.eye")
+        assertTrue("in the Eye view", looking())
+        tap("target.cancel")
+        assertTrue(shown("hud-actionbar"))
+        d.bar("attacks")
+        assertFalse("it closed with the row", looking())
+        assertEquals(emptyList<Any>(), d.sent)
+    }
+
+    /** APP-221: a model with nothing but melee attacks has no 👁. */
+    @Test fun aMeleeModelHasNoEyeView() {
+        val (s, pa) = activation()
+        val foe = s.state.models.first { it.side == 1 && it.alive }.id
+        val blade = Option(Action.Fight(foe, "knife"), "Trench Knife", null, foe, "Trench Knife", stats = OddsView(0.81, 0.79, 0.43, 0.17))
+        val d = Asking(s, pa.copy(shoots = emptyList(), fights = listOf(blade), ranges = emptyList()))
+        rule.setContent { TcTheme { GameScreen(d, onExit = {}) } }
+        rule.waitUntil(30_000) { shown("hud-actionbar") }
+        rule.waitForIdle()
+        d.bar("attacks")
+        assertTrue(shown("target.entry") && !shown("target.eye"))
+    }
+
     /** APP-190: 📏 in the ☰ row, clear of the camera bar; while it is on, taps and drags on the table send nothing; 📏 or ✕ puts it away. */
     private fun checkTape() {
         val d = show(ScreenKeep().apply { hd = false })   // the 2D map: the 3D table does not start here, so nothing takes the touches

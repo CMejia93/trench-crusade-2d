@@ -105,6 +105,16 @@ class EyeCameraTest {
         assertEquals((cam.dragged(100.0, 0.0, 1000.0).yaw - cam.yaw) / 4, near.dragged(100.0, 0.0, 1000.0).yaw - near.yaw, 1e-9)
     }
 
+    // ---- APP-221: opened with every enemy out of range
+    @Test fun `with every enemy out of range the view starts at the nearest one and says it is beyond`() {
+        val b = Board(48, 10, List(480) { Terrain.OPEN }, null)
+        val (g, m, foes) = shot(b, Pos(3, 5), Pos(40, 8), Pos(30, 5))
+        val cam = EyeCamera.start(g, m)
+        val under = cam.aim(g, m, foes, listOf(WeaponRange("rifle", "Rifle", 12)))!!
+        assertEquals(2, under.model)
+        assertTrue(under.beyond)
+    }
+
     // ---- APP-102: the target of a Shoot ACTION picked from the Eye view
     private val w = 2000.0; private val h = 1000.0
     private fun shot(b: Board, at: Pos, vararg foes: Pos): Triple<GameState, ModelState, List<Standee>> {
