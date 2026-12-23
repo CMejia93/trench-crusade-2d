@@ -8,6 +8,9 @@ on:
     workflows: [CI]
     types: [completed]
     branches: [main]
+  push:   # a change to this file is tried at once, without waiting for CI; such a run never deploys
+    branches: [main]
+    paths: [.github/workflows/web.yml]
   workflow_dispatch:
 
 concurrency:
@@ -22,7 +25,7 @@ jobs:
     name: Build and check the site
     # never a pull request's run (a fork can name its branch main): only a push that CI passed
     if: >-
-      github.event_name == 'workflow_dispatch' ||
+      github.event_name != 'workflow_run' ||
       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
@@ -49,6 +52,10 @@ jobs:
           python3 -m unittest tools/test_pack_web_sprites.py
       - name: Build the site
         run: tools/ci-gradle.sh web-site -- :app:webSite :engine:webHostSite :engine:parityLines
+      - name: Why the build failed
+        if: ${{ failure() }}
+        run: |
+          { echo '```'; sed -n '/What went wrong/,+30p' build/ci-logs/web-site.log | cut -c1-400; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
       # Cloudflare's free plan takes 20,000 files of at most 25 MiB each
       - name: Size and limits
         run: |
@@ -89,7 +96,7 @@ jobs:
   deploy:
     name: Deploy to Cloudflare
     needs: build
-    if: ${{ github.ref == 'refs/heads/main' }}
+    if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'push' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
