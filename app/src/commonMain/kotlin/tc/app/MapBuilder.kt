@@ -69,6 +69,7 @@ import tc.engine.i18n.Tr
 import tc.engine.play.ViewState
 import tc.engine.sim.Board
 import tc.engine.sim.MapEdit
+import tc.engine.sim.MapIo
 import tc.engine.sim.MapLayout
 import tc.engine.sim.Maps
 import tc.engine.sim.Piece
@@ -85,11 +86,13 @@ import kotlin.random.Random
 
 /** "Your maps", or the map being edited. */
 @Composable
-internal fun MapBuilderScreen(onBack: () -> Unit) {
+internal fun MapBuilderScreen(onBack: (edited: String?) -> Unit) {
     val device = rememberDevice()
     var editing by remember { mutableStateOf<MapLayout?>(null) }
+    var last by remember { mutableStateOf<String?>(null) }      // APP-200: Skirmish comes back with the map last edited picked
     val l = editing
-    if (l == null) MapHome(device, onBack) { editing = it } else key(l.id) { MapEditor(device, l) { editing = null } }
+    if (l == null) MapHome(device, { onBack(last?.takeIf { id -> TableStore.all(device).any { it.id == id } }) }) { editing = it; last = it.id }
+    else key(l.id) { MapEditor(device, l) { editing = null } }
 }
 
 // ---------------------------------------------------------------- your maps
@@ -101,6 +104,7 @@ private fun MapHome(device: Device, onBack: () -> Unit, onEdit: (MapLayout) -> U
     var renaming by remember { mutableStateOf<OwnMap?>(null) }
     var deleting by remember { mutableStateOf<OwnMap?>(null) }
     var working by remember { mutableStateOf(false) }
+    var importing by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     fun create(l: MapLayout, name: String) {
         val own = TableStore.copyOf(device, l, TableStore.freeName(device, name))
@@ -115,16 +119,19 @@ private fun MapHome(device: Device, onBack: () -> Unit, onEdit: (MapLayout) -> U
     }
     ScreenFrame(Tr.t("ui.maps.title"), onBack) {
         Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            NewMap(!working, onEmpty = { create(MapEdit.empty("new", "new"), Tr.t("ui.maps.newName")) }, onCopy = { create(it, shownName(it.name)) }, onRandom = {
-                working = true
-                scope.launch {
-                    try {
-                        delay(50)      // the note is on the screen first: on the web this holds the page
-                        val l = withContext(Dispatchers.Default) { randomTable(Random.nextLong(), device.background) }
-                        create(l, Tr.t("ui.maps.randomName"))
-                    } finally { working = false }
-                }
-            })
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                NewMap(!working, Modifier.weight(1f), onEmpty = { create(MapEdit.empty("new", "new"), Tr.t("ui.maps.newName")) }, onCopy = { create(it, shownName(it.name)) }, onRandom = {
+                    working = true
+                    scope.launch {
+                        try {
+                            delay(50)      // the note is on the screen first: on the web this holds the page
+                            val l = withContext(Dispatchers.Default) { randomTable(Random.nextLong(), device.background) }
+                            create(l, Tr.t("ui.maps.randomName"))
+                        } finally { working = false }
+                    }
+                })
+                TacticalButton(Tr.t("ui.maps.import"), { importing = true }, Modifier.testTag("maps.import"), enabled = !working, filled = false)
+            }
             if (working) Text(Tr.t("ui.maps.making"), color = P.amber, fontSize = 13.sp)
             else if (saved.isEmpty()) Text(Tr.t("ui.maps.none"), color = P.ash, fontSize = 13.sp)
             LazyVerticalGrid(
@@ -134,6 +141,7 @@ private fun MapHome(device: Device, onBack: () -> Unit, onEdit: (MapLayout) -> U
                 items(saved, key = { it.id }) { m ->
                     MapCard(
                         m, onEdit = { m.layout?.let(onEdit) }, onRename = { renaming = m }, onDelete = { deleting = m },
+                        onShare = { m.layout?.let { shareMap(device, it) } }, onCopyText = { m.layout?.let { device.copy(MapIo.toJson(it)); device.toast(Tr.t("ui.maps.copied")) } },
                         onCopy = {
                             m.layout?.let { l ->
                                 val ok = TableStore.save(device, TableStore.copyOf(device, l, TableStore.freeName(device, Tr.t("ui.builder.copyName", "name" to m.name))), m.state)
@@ -145,6 +153,7 @@ private fun MapHome(device: Device, onBack: () -> Unit, onEdit: (MapLayout) -> U
             }
         }
     }
+    if (importing) ImportMap(device, onClose = { importing = false }) { importing = false; refresh++ }
     renaming?.let { m ->
         var name by remember(m.id) { mutableStateOf(m.name) }
         AlertDialog(
@@ -168,11 +177,50 @@ private fun MapHome(device: Device, onBack: () -> Unit, onEdit: (MapLayout) -> U
     }
 }
 
+/** APP-200: the map's file as a text to another app (Android), or saved as a file (web). */
+private fun shareMap(device: Device, l: MapLayout) {
+    val json = MapIo.toJson(l)
+    device.share(Shared(Tr.t("ui.maps.share.title"), json, "application/json", l.name, l.name, json))
+}
+
+/** APP-200: a shared map, pasted as text, or picked as a file where there are files. */
+@Composable
+private fun ImportMap(device: Device, onClose: () -> Unit, onDone: () -> Unit) {
+    var paste by remember { mutableStateOf("") }
+    var note by remember { mutableStateOf<String?>(null) }
+    fun take(text: String) {
+        when (val r = TableStore.import(device, text)) {
+            is MapImport.Refused -> note = Tr.t(r.why)
+            is MapImport.Already -> { device.toast(Tr.t("ui.maps.import.same", "name" to r.name), long = true); onDone() }
+            is MapImport.Done -> {
+                // where the list does not check in the background (web), the map is checked now
+                if (!device.background) TableStore.check(device, OwnMap(r.map.id, r.map.name, r.map, null))
+                device.toast(Tr.t("ui.maps.imported", "name" to r.map.name) + (if (r.wallsChanged) " " + Tr.t("ui.maps.import.walls") else ""), long = true)
+                onDone()
+            }
+        }
+    }
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(Tr.t("ui.maps.import.title")) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                OutlinedTextField(value = paste, onValueChange = { paste = it; note = null }, label = { Text(Tr.t("ui.maps.import.paste")) }, modifier = Modifier.fillMaxWidth().testTag("maps.paste"), maxLines = 5)
+                device.openTextFile?.let { open -> TacticalButton(Tr.t("ui.builder.import.file"), { open { take(it) } }, Modifier.fillMaxWidth(), filled = false) }
+                note?.let { Text(it, color = P.crimson, fontSize = 12.sp) }
+            }
+        },
+        confirmButton = { TextButton(enabled = paste.isNotBlank(), onClick = { take(paste) }) { Text(Tr.t("ui.maps.import")) } },
+        dismissButton = { TextButton(onClick = onClose) { Text(Tr.t("ui.cancel")) } },
+        containerColor = P.slate,
+    )
+}
+
 /** New map: an empty table, a random one, or a copy of a built-in one. */
 @Composable
-private fun NewMap(enabled: Boolean, onEmpty: () -> Unit, onCopy: (MapLayout) -> Unit, onRandom: () -> Unit) {
+private fun NewMap(enabled: Boolean, modifier: Modifier, onEmpty: () -> Unit, onCopy: (MapLayout) -> Unit, onRandom: () -> Unit) {
     var open by remember { mutableStateOf(false) }
-    Box {
+    Box(modifier) {
         TacticalButton(Tr.t("ui.maps.new"), { open = true }, Modifier.fillMaxWidth().testTag("maps.new"), enabled = enabled)
         DropdownMenu(open, { open = false }, Modifier.widthIn(min = 240.dp).heightIn(max = menuMaxHeight())) {
             @Composable fun item(text: String, run: () -> Unit) = DropdownMenuItem(text = { Text(text, color = P.bone, fontSize = 14.sp) }, onClick = { open = false; run() })
@@ -185,11 +233,11 @@ private fun NewMap(enabled: Boolean, onEmpty: () -> Unit, onCopy: (MapLayout) ->
 }
 
 private fun stateColor(s: MapState?): Color = when (s) { MapState.READY -> P.moss; MapState.WARNINGS -> P.amber; MapState.BLOCKED -> P.crimson; null -> P.ash }
-private fun stateText(s: MapState?): String = Tr.t("ui.maps.state." + (s?.name?.lowercase() ?: "unchecked"))
+internal fun stateText(s: MapState?): String = Tr.t("ui.maps.state." + (s?.name?.lowercase() ?: "unchecked"))
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun MapCard(m: OwnMap, onEdit: () -> Unit, onRename: () -> Unit, onCopy: () -> Unit, onDelete: () -> Unit) {
+private fun MapCard(m: OwnMap, onEdit: () -> Unit, onRename: () -> Unit, onShare: () -> Unit, onCopyText: () -> Unit, onCopy: () -> Unit, onDelete: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
     val ok = m.layout != null
     Row(
@@ -210,6 +258,8 @@ private fun MapCard(m: OwnMap, onEdit: () -> Unit, onRename: () -> Unit, onCopy:
                 item(Tr.t("ui.maps.act.edit"), ok, run = onEdit)
                 item(Tr.t("ui.maps.act.copy"), ok, run = onCopy)
                 item(Tr.t("ui.maps.act.rename"), ok, run = onRename)
+                item(Tr.t("ui.maps.act.share"), ok, run = onShare)
+                item(Tr.t("ui.maps.act.copyText"), ok, run = onCopyText)
                 item(Tr.t("ui.delete"), color = P.crimson, run = onDelete)
             }
         }

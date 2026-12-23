@@ -31,6 +31,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import tc.engine.data.GameData
 import tc.engine.i18n.Tr
 import tc.engine.roster.Format
@@ -53,7 +56,9 @@ internal fun lobbyIsWide(w: Dp, h: Dp) = (w > h && w >= 600.dp) || w >= 840.dp
  * The Skirmish screen's choices, shared by the portrait and the landscape layout (APP-16). Kept in [Holder] while the player visits the warband
  * builder ([save]) and restored from there; APP-113: [save] also remembers them across restarts ([Settings.saveSetup]).
  */
-internal class SetupState(val data: GameData, val all: List<Roster>) {
+internal class SetupState(val data: GameData, val all: List<Roster>, val own: List<OwnMap> = emptyList()) {
+    /** APP-200: what the check of each own map says; none for a map this version of the app has not checked yet. */
+    private val states = mutableStateMapOf<String, MapState>().apply { for (m in own) m.state?.let { put(m.id, it) } }
     var scenario by mutableStateOf(Holder.setupScenario)
     /** The table picked; null = the scenario's own. */
     var mapId by mutableStateOf(Holder.setupMapId)
@@ -137,7 +142,15 @@ internal class SetupState(val data: GameData, val all: List<Roster>) {
     val theirsChosen: Boolean get() = if (random) randomPool.isNotEmpty() else theirs != null
     val ownMap: MapLayout get() = Maps.byId(scenario.mapId ?: "") ?: Maps.shatteredAbbey
     /** The map: the scenario's own unless another that suits the scenario is picked. */
-    val picked: MapLayout? get() = mapId?.let { Maps.byId(it) }?.takeIf { scenario.misfit(it) == null && it.id != scenario.mapId }
+    val picked: MapLayout? get() = mapId?.let { offered(it) }?.takeIf { scenario.misfit(it) == null && it.id != scenario.mapId }
+    /** APP-200: a built-in table, or an own map its check lets be played. */
+    private fun offered(id: String): MapLayout? = Maps.byId(id) ?: own.firstOrNull { it.id == id }?.takeIf { stateOf(it).let { s -> s != null && s != MapState.BLOCKED } }?.layout
+    fun stateOf(m: OwnMap): MapState? = states[m.id]
+    /** The own maps still to be checked, the one picked first. */
+    val unchecked: List<OwnMap> get() = own.filter { it.layout != null && it.id !in states }.sortedByDescending { it.id == mapId }
+    fun checked(m: OwnMap, state: MapState) { states[m.id] = state }
+    /** Checks the picked own map at once, where it still needs it (Rematch). */
+    fun checkPicked(device: Device) { unchecked.firstOrNull { it.id == mapId }?.let { checked(it, TableStore.check(device, it)) } }
     val shownMap: MapLayout get() = picked ?: ownMap
     val play: Scenario get() = picked?.let { scenario.withMap(it) } ?: scenario
     /** Tables built for the chosen game mode, other than its own; the others can still be played where the scenario's objectives fit. */
@@ -148,6 +161,8 @@ internal class SetupState(val data: GameData, val all: List<Roster>) {
     val missing: Pair<String, Int?>? get() {
         val m = mine; val t = theirs
         return when {
+            // APP-200: Start waits for the check of the map picked, or it would play another table
+            unchecked.any { it.id == mapId } -> Tr.t("ui.maps.checking") to null
             m == null -> Tr.t("ui.setup.pickMine") to 0
             !legal(m) -> Tr.t("ui.setup.mineIllegal", "format" to format.label) to 0
             random -> if (randomPool.isEmpty()) Tr.t("ui.setup.randomNone", "format" to format.label) to 1 else null
@@ -259,7 +274,14 @@ internal class SetupOpen {
 @Composable
 fun SetupScreen(onBack: () -> Unit, onOpenBuilder: () -> Unit, onOpenMaps: () -> Unit = {}, onStart: (NewMatch) -> Unit) {
     val device = rememberDevice()
-    val st = remember { SetupState(Holder.data, RosterStore.pool(device)) }
+    val st = remember { SetupState(Holder.data, RosterStore.pool(device), TableStore.all(device)) }
+    // APP-200: own maps that were edited just now, or checked by another version of the app; on the web each one holds the page a moment
+    LaunchedEffect(st) {
+        for (m in st.unchecked) {
+            delay(50)
+            st.checked(m, withContext(Dispatchers.Default) { TableStore.check(device, m) })
+        }
+    }
     val open = remember { SetupOpen() }
     val builder = { st.save(); onOpenBuilder() }
     val maps = { st.save(); onOpenMaps() }
@@ -463,8 +485,20 @@ private fun TableBox(st: SetupState, modifier: Modifier) {
     val misfit = Tr.t("ui.setup.misfit", "scenario" to shownName(st.scenario.name))
     val options = listOf(Choice<String?>(null, "★ ${shownName(st.ownMap.name)}", selected = st.picked == null)) +
         st.suited.map { l -> Choice<String?>(l.id, "★ ${shownName(l.name)}", selected = st.picked?.id == l.id) } +
-        st.rest.map { l -> Choice<String?>(l.id, shownName(l.name), enabled = st.scenario.misfit(l) == null, reason = misfit, selected = st.picked?.id == l.id) }
-    ChoiceBox(Tr.t("ui.setup.table"), (if (st.scenario.id in st.shownMap.madeFor) "★ " else "") + shownName(st.shownMap.name), options, { st.mapId = it }, modifier)
+        st.rest.map { l -> Choice<String?>(l.id, shownName(l.name), enabled = st.scenario.misfit(l) == null, reason = misfit, selected = st.picked?.id == l.id) } +
+        // APP-200: your own maps, by the name you typed
+        st.own.map { m ->
+            val l = m.layout
+            val state = st.stateOf(m)
+            val why = when {
+                l == null -> Tr.t("ui.maps.unreadable")
+                state == null -> Tr.t("ui.maps.checking")
+                state == MapState.BLOCKED -> stateText(state)
+                else -> st.scenario.misfit(l)
+            }
+            Choice<String?>(m.id, m.name, note = state?.takeIf { it == MapState.WARNINGS }?.let { stateText(it) }, enabled = why == null, reason = why, group = Tr.t("ui.maps.title"), selected = st.picked?.id == m.id)
+        }
+    ChoiceBox(Tr.t("ui.setup.table"), (if (st.scenario.id in st.shownMap.madeFor) "★ " else "") + mapName(st.shownMap), options, { st.mapId = it }, modifier)
 }
 
 @Composable
@@ -546,7 +580,7 @@ internal fun LobbyChip(text: String, selected: Boolean, onClick: () -> Unit, ena
 @Composable
 private fun TableNotes(st: SetupState) {
     val m = st.shownMap
-    Text((if (st.scenario.id in m.madeFor) "★ " else "") + shownName(m.name), color = P.bone, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+    Text((if (st.scenario.id in m.madeFor) "★ " else "") + mapName(m), color = P.bone, fontSize = 14.sp, fontWeight = FontWeight.Bold)
     if (m.scene.isNotEmpty()) Text(m.scene, color = P.bone, fontSize = 13.sp)
     if (m.logic.isNotEmpty()) Text(Tr.t("ui.setup.layout", "text" to m.logic), color = P.ash, fontSize = 12.sp)
     else Text(m.blurb, color = P.ash, fontSize = 12.sp)

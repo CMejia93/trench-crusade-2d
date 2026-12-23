@@ -19,7 +19,6 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 - **APP-108** [THREAD] [Opus] (⛓ waits for BUILD-21: the app connects to the deployed relay): Android Play online. Plan: `docs/plans/2026-12-18-app-105-hosted-network-match.md`, APP-108, "Amendment (2026-12-18, APP-116)".
 - **APP-109** [THREAD] [Opus] (⛓ waits for APP-108: the relay and protocol proven on phones; ⛓ waits for BUILD-23: the site exists): Play online in the web app. Plan: `docs/plans/2026-12-18-app-105-hosted-network-match.md`, APP-109, "Amendment (2026-12-18, APP-116)".
 - **APP-203** [CODE] [Sonnet] (best after SIM-53): the crosshair turns red in Line of Sight and becomes a cross out of range; eye and target icons on every view. Plan: `docs/plans/2026-12-23-sim-53-app-203-204-sight-and-crosshair.md`.
-- **APP-204** [CODE] [Opus]: the Eye view does not draw the low cover the model looks over. Plan: `docs/plans/2026-12-23-sim-53-app-203-204-sight-and-crosshair.md`.
 - **APP-209** [THREAD] [Opus]: the hit is shown before any question about the injury (Blood Magic and the like). Plan: `docs/plans/2026-12-23-app-209-hit-before-injury-questions.md`.
 - **MOVE-21** [CODE] [Sonnet] (before SIM-52, SIM-51, SIM-46, SIM-44 and SIM-48, never beside them or SIM-53): the sides of stairs and platforms over 1" need a Climb. Plan: `docs/plans/2026-12-23-move-21-sides-need-a-climb.md`.
 - **RULES-21** [CODE] [Sonnet] (one thread with APP-215): in Pride, markers beside a friend with any Goetic Power cannot pay for a spell. Plan: `docs/plans/2026-12-23-rules-21-app-215-sin-marker-payment.md`.
@@ -33,7 +32,6 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 - **APP-197** [THREAD] [Sonnet] (one thread with APP-196): a tap on any unit opens a small panel with its stats and equipment. Plan: `docs/plans/2026-12-22-app-196-198-status-panels-and-keywords.md`.
 - **APP-196** [THREAD] [Sonnet] (one thread with APP-197): the main status panel, compact. Plan: `docs/plans/2026-12-22-app-196-198-status-panels-and-keywords.md`.
 - **APP-198** [THREAD] [Opus] (⛓ waits for APP-196: same lines of `UnitSheet`): keywords with colours and drawn icons. Plan: `docs/plans/2026-12-22-app-196-198-status-panels-and-keywords.md`.
-- **APP-200** [CODE] [Sonnet]: play on your own maps in Skirmish, share and import them. Plan: `docs/plans/2026-12-22-scenarios-16-app-199-200-map-builder.md`.
 - **APP-201** [THREAD] [Opus] (best after APP-204, APP-205 and APP-199: same drawing code): vehicles, statues, beams, cart and wreck drawn whole and with a front, in 2D and 3D. Plan: `docs/plans/2026-12-22-app-201-pieces-with-a-front.md`.
 - **BUILD-30** [THREAD] [Opus] (gate after the P1 replay): focused tests first for simulator changes. Plan: `docs/plans/2026-12-22-build-29-30-targeted-tests.md`.
 - **SIM-52** [THREAD] [Opus] (after SIM-53; one thread with SIM-51; before SIM-46, never beside another AI item): the AI works out charges with the game's own odds: Movement bonuses, Shock Charge, Machine Armour. Plan: `docs/plans/2026-12-22-sim-51-52-ai-charge-odds-and-dashes.md`.

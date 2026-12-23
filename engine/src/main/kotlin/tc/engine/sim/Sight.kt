@@ -139,6 +139,20 @@ object Sight {
         return sqrt(dx * dx + dy * dy) - base <= Geometry.CONTACT + Geometry.EPS
     }
 
+    /** APP-204: the cells, on both levels, whose obstacle a model with its eyes at (x, y, eye) [looksOver]: the Eye view does not draw them. */
+    fun lookedOver(b: Board, x: Double, y: Double, eye: Double, base: Double, feet: Double): Set<Pos> {
+        if (base < 0) return emptySet()
+        val reach = base + Geometry.CONTACT + Geometry.EPS
+        val found = HashSet<Pos>()
+        for (cy in maxOf(0, floor(y - reach).toInt())..minOf(b.height - 1, floor(y + reach).toInt()))
+            for (cx in maxOf(0, floor(x - reach).toInt())..minOf(b.width - 1, floor(x + reach).toInt())) {
+                val p = Pos(cx, cy); val up = Pos(cx, cy, 1)
+                if (looksOver(b, p, x, y, eye, base, feet)) found += p
+                if (b.deckOver(p) != null && looksOver(b, up, x, y, eye, base, feet)) found += up
+            }
+        return found
+    }
+
     /**
      * SIM-50: whether the model at `t` sees some part of the one at `a` only by looking over an obstacle ([looksOver]): then the one at `a` sees it too, partly,
      * and it is in Cover. Parameters as in [view].

@@ -73,7 +73,7 @@ internal fun AppRoot(start: (NewMatch, (GameDriver) -> Unit) -> Unit, other: @Co
                     onBack = { screen = builderReturn ?: "menu"; builderReturn = null },
                     onSavedReturn = { screen = builderReturn ?: "play"; builderReturn = null },
                 )
-                shown == "maps" -> MapBuilderScreen { screen = "play" }   // APP-199, from Skirmish
+                shown == "maps" -> MapBuilderScreen { edited -> if (edited != null) Holder.setupMapId = edited; screen = "play" }   // APP-199, from Skirmish
                 shown != "play" -> other(shown) { screen = it }
                 s == null -> SetupScreen(onBack = { screen = "menu" }, onOpenBuilder = { builderReturn = "play"; screen = "builder" }, onOpenMaps = { screen = "maps" }) { Holder.lastWasQuick = false; begin(it) }
                 // APP-161: two people on this device

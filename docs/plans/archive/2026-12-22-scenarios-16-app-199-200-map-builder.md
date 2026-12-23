@@ -82,13 +82,16 @@ Started Dec 22 4:54 PM · Resolved 6:45 PM Lima · Elapsed 1h 51m · Active 1h 0
 ## Execution log (APP-199)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
-| 1 | 2026-12-22T22:18:42-05:00 | 2026-12-22T22:46:00-05:00 | 28m | 0eb45ca9 | done; stale check: small drift |
+| 1 | 2026-12-22T22:18:42-05:00 | 2026-12-22T22:46:00-05:00 | 28m | 3f1f28c6 | done; stale check: small drift |
 
 Started Dec 22 10:18 PM · Resolved 10:46 PM Lima · Elapsed 28m · Active 28m
 
 ## Execution log (APP-200)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-22T23:06:00-05:00 | 2026-12-22T23:36:00-05:00 | 30m | PR 206 | done; stale check: no drift |
+
+Started Dec 22 11:06 PM · Resolved 11:36 PM Lima · Elapsed 30m · Active 30m
 
 ## Outcome (2026-12-22): SCENARIOS-16
 **Intent.** The engine side of a map builder: save a table so it can be edited again, know the pieces, change a table safely, and say whether it can be played.
@@ -110,7 +113,7 @@ Started Dec 22 10:18 PM · Resolved 10:46 PM Lima · Elapsed 28m · Active 28m
 ## Outcome (2026-12-22): APP-199
 **Intent.** Let the player make a table of their own by placing pieces, and know whether it can be played.
 
-**Applied solution** (0eb45ca9).
+**Applied solution** (3f1f28c6).
 - **`TableStore`:** one entry per map in `prefs("tables")` (`MapIo` JSON), and the last check beside it with the app version that made it: a new version checks again. `TableStore.all` gives APP-200 id, name, layout and state.
 - **`MapBuilderState`:** the editor without a screen: hold, hover, place, move, turn, size, mark, mirror, undo, redo. `Checked.of` turns a `PlayReport` into lines (one per kind of problem, with its cells) and the scenarios that fit. `objectives-placed-first` is not shown: the player cannot do anything about it.
 - **`MapBuilder.kt`:** Your maps, the editor, the palette, the piece panel and the check panel. A finger's drag along the list scrolls it, one across it (or after a long press) carries the piece, drawn 48 dp above the finger. Keys: R, Delete, Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z, Escape.
@@ -122,3 +125,17 @@ Started Dec 22 10:18 PM · Resolved 10:46 PM Lima · Elapsed 28m · Active 28m
 **Not tested:** touch on a real phone, and the 3D look on a device (07, APP-199).
 
 **Left out.** Nothing of the plan. **Phone test:** APP-199.
+
+## Outcome (2026-12-22): APP-200
+**Intent.** Play on your own maps in Skirmish, and give them to others.
+
+**Applied solution** (PR 206).
+- **Table list:** a "Your maps" group. A map that cannot be read or played, is not checked yet, or does not fit the scenario is greyed with the reason; one with warnings says so. Names are shown as typed (`mapName`).
+- **Back from the builder:** Skirmish comes back with the map last edited picked.
+- **Check after an update:** Skirmish checks unchecked maps (the picked one first) and Start waits for the picked one; Rematch checks it at once. A deleted map falls back to the scenario's own table.
+- **Share / Copy as text / Import** (Your maps): `TableStore.import` takes `MapIo` text up to 1 MB; refuses text that is not a map, or with pieces off the table or overlapping. It keeps the id unless a different map has it or it is not an `own-` id; then it says when the walls change. The same map again (also renamed) is not added twice. Android imports pasted text only; the web also a file.
+- **Tests:** `SetupStateTest`, `TableStoreTest`, `SoloHostTest` (a match on an own map's board). Web build tried in a browser: copy a table, check, back to Skirmish, play on it, resume after reload, import.
+
+**Not tested:** on a real phone (Android Share sheet, the clipboard, pasting a long map); the web's file picker and saved file.
+
+**Left out.** Nothing of the plan. **Phone test:** APP-200.

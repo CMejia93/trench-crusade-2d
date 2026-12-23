@@ -97,7 +97,8 @@ fun MenuScreen(onStart: (NewMatch) -> Unit = {}, go: (String) -> Unit) {
     val model = MenuModel.of(saved, MenuModel.holderPick(), device.hidden)
     // Rematch plays the remembered setup again when both warbands still exist and fit its format; otherwise the match setup opens to fix it
     val rematch = {
-        val st = SetupState(Holder.data, RosterStore.pool(device))
+        val st = SetupState(Holder.data, RosterStore.pool(device), TableStore.all(device))
+        st.checkPicked(device)
         if (st.ready) { st.save(); onStart(st.match()) } else go("play")
     }
     val open = { screen: String -> if (screen == "rematch") rematch() else go(screen) }

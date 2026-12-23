@@ -367,19 +367,51 @@ class TableRenderer(private val context: Context) {
 
     private var decksShown = true
     private var batteriesFired = emptySet<Pos>()
-    /** Builds the table's mesh; a new board (fire, an altar) rebuilds it, and so do showing or hiding its decks (MOVE-17) and a gun battery firing (APP-160). */
-    fun setBoard(b: Board, decks: Boolean = true, fired: Set<Pos> = emptySet()) {
-        if (b === board && (decks == decksShown || b.decks.isEmpty()) && fired == batteriesFired) return
-        board = b; decksShown = decks; batteriesFired = fired
-        clearTerrain()
-        step("table mesh")
-        val m = TableMeshes.build(b, decks, fired)
-        step("table mesh: ${m.vertexCount} vertices, uploading")
-        val n = m.vertexCount
+    /** APP-204: the cells drawn without their obstacle while the Eye view is open ([tc.engine.play.EyeCamera.leftOut]). */
+    private var leftOut = emptySet<Pos>()
+    private val meshes = java.util.concurrent.Executors.newSingleThreadExecutor()
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
+    /** Which table was asked for last: a mesh that comes back for an older one is dropped. */
+    private var asked = 0
+
+    /** A table's mesh, ready to hand to the GPU. */
+    private class Ready(val m: tc.engine.play.TableMesh, val quats: ByteBuffer, val pos: ByteBuffer, val col: ByteBuffer, val srf: ByteBuffer, val idx: ByteBuffer)
+
+    private fun ready(b: Board, decks: Boolean, fired: Set<Pos>, over: Set<Pos>): Ready {
+        val t0 = System.nanoTime()
+        val m = TableMeshes.build(b, decks, fired, over)
+        val n = m.vertexCount; val t1 = System.nanoTime()
         val quats = ByteBuffer.allocateDirect(n * 16).order(ByteOrder.nativeOrder())
         val so = SurfaceOrientation.Builder().vertexCount(n).normals(floats(m.normals).asFloatBuffer()).build()
         so.getQuatsAsFloat(quats.asFloatBuffer())
         so.destroy()
+        val idx = ByteBuffer.allocateDirect(m.indices.size * 4).order(ByteOrder.nativeOrder()).apply { asIntBuffer().put(m.indices) }
+        return Ready(m, quats, floats(m.positions), floats(m.colors), floats(m.surfaces), idx)
+            .also { step("table mesh: $n vertices, ${over.size} cells looked over, built in ${(t1 - t0) / 1_000_000} ms, packed in ${(System.nanoTime() - t1) / 1_000_000} ms") }
+    }
+
+    /**
+     * Builds the table's mesh; a new board (fire, an altar) rebuilds it, and so do showing or hiding its decks (MOVE-17) and a gun battery firing (APP-160).
+     * APP-204: opening the Eye view, closing it or moving its eye changes [over]; that mesh is built off the frame loop, the old one showing until it is ready.
+     */
+    fun setBoard(b: Board, decks: Boolean = true, fired: Set<Pos> = emptySet(), over: Set<Pos> = emptySet()) {
+        val same = b === board && (decks == decksShown || b.decks.isEmpty()) && fired == batteriesFired
+        if (same && over == leftOut) return
+        // what lies on the table follows its drawn tops
+        if (over != leftOut) { marksKey = Any(); rangesKey = Any(); discsKey = null }
+        board = b; decksShown = decks; batteriesFired = fired; leftOut = over
+        val turn = ++asked
+        if (!same || terrain == 0) { clearTerrain(); step("table mesh"); putTerrain(b, ready(b, decks, fired, over)); return }
+        meshes.execute {
+            val r = runCatching { ready(b, decks, fired, over) }.onFailure { android.util.Log.e("TC3D", "table mesh failed", it) }.getOrNull() ?: return@execute
+            main.post { if (turn == asked) { clearTerrain(); putTerrain(b, r) } }
+        }
+    }
+
+    /** Puts a built mesh on the screen, with its fires and lava. */
+    private fun putTerrain(b: Board, r: Ready) {
+        touch()
+        val m = r.m; val n = m.vertexCount
         val vb = VertexBuffer.Builder().vertexCount(n).bufferCount(4)
             .attribute(VertexBuffer.VertexAttribute.POSITION, 0, VertexBuffer.AttributeType.FLOAT3, 0, 12)
             .attribute(VertexBuffer.VertexAttribute.TANGENTS, 1, VertexBuffer.AttributeType.FLOAT4, 0, 16)
@@ -387,12 +419,12 @@ class TableRenderer(private val context: Context) {
             .attribute(VertexBuffer.VertexAttribute.UV0, 3, VertexBuffer.AttributeType.FLOAT2, 0, 12)
             .attribute(VertexBuffer.VertexAttribute.UV1, 3, VertexBuffer.AttributeType.FLOAT, 8, 12)
             .build(engine)
-        vb.setBufferAt(engine, 0, floats(m.positions))
-        vb.setBufferAt(engine, 1, quats)
-        vb.setBufferAt(engine, 2, floats(m.colors))
-        vb.setBufferAt(engine, 3, floats(m.surfaces))
+        vb.setBufferAt(engine, 0, r.pos)
+        vb.setBufferAt(engine, 1, r.quats)
+        vb.setBufferAt(engine, 2, r.col)
+        vb.setBufferAt(engine, 3, r.srf)
         val ib = IndexBuffer.Builder().indexCount(m.indices.size).bufferType(IndexBuffer.Builder.IndexType.UINT).build(engine)
-        ib.setBuffer(engine, ByteBuffer.allocateDirect(m.indices.size * 4).order(ByteOrder.nativeOrder()).apply { asIntBuffer().put(m.indices) })
+        ib.setBuffer(engine, r.idx)
         val mi = terrainMat.createInstance().apply {
             setParameter("tiles", tilesTex, tileSampler)
             setParameter("roughness", 0.85f); setParameter("cut", 0f); setParameter("camPos", 0f, 0f, 0f)
@@ -483,7 +515,7 @@ class TableRenderer(private val context: Context) {
         }
         for (m in marks) {
             if (!b.inBounds(m.pos)) continue
-            val y = TableMeshes.solidTop(b, m.pos) + 0.04
+            val y = TableMeshes.shownTop(b, m.pos, leftOut) + 0.04
             val x0 = m.pos.x.toDouble(); val z0 = m.pos.y.toDouble(); val x1 = x0 + 1; val z1 = z0 + 1
             if (!m.outlineOnly) quad(x0, z0, x1, z1, y, m, m.fill)
             // the outline: strips along the sides in `edges` (a region's border; all four for an objective)
@@ -552,7 +584,7 @@ class TableRenderer(private val context: Context) {
         rangesKey = key; rangeBoard = b
         clearRanges()
         // a border that runs on the table's edge takes the height of the cell inside it
-        val top = { p: Pos -> TableMeshes.solidTop(b, Pos(p.x.coerceIn(0, b.width - 1), p.y.coerceIn(0, b.height - 1), p.up).let { if (b.inBounds(it)) it else it.flat }) }
+        val top = { p: Pos -> TableMeshes.shownTop(b, Pos(p.x.coerceIn(0, b.width - 1), p.y.coerceIn(0, b.height - 1), p.up).let { if (b.inBounds(it)) it else it.flat }, leftOut) }
         val fills = ranges.map { tc.engine.play.RangeShape.fill(it.loops, top) }
         val edges = ranges.map { tc.engine.play.RangeShape.border(it.loops, 0.07, it.dashed, top) }
         val quads = fills.sumOf { it.size / 5 } + edges.sumOf { it.size / 9 }
@@ -725,7 +757,7 @@ class TableRenderer(private val context: Context) {
         fun lin(v: Float) = Math.pow(v.toDouble(), 2.2).toFloat()
         var pv = 0; var cv = 0; var iv = 0
         for ((k, d) in discs.withIndex()) {
-            val y = (if (b.inBounds(d.pos)) TableMeshes.solidTop(b, d.pos) else 0.0) + 0.03
+            val y = (if (b.inBounds(d.pos)) TableMeshes.shownTop(b, d.pos, leftOut) else 0.0) + 0.03
             val r = lin(d.r) * d.alpha; val g = lin(d.g) * d.alpha; val bl = lin(d.b) * d.alpha   // premultiplied, as transparent materials want
             val first = k * (seg + 1)
             for (i in 0..seg) {
@@ -1459,6 +1491,7 @@ class TableRenderer(private val context: Context) {
 
     fun destroy() {
         running = false
+        asked++; meshes.shutdown()
         Choreographer.getInstance().removeFrameCallback(frame)
         uiHelper.detach()
         clearTerrain()
