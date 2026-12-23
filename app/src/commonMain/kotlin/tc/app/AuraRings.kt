@@ -96,20 +96,31 @@ internal data class ReachRing(val names: List<String>, val range: Int, val cx: F
 private const val CHARGE_REACH = 12
 private val REACH_COLORS = listOf(Color(0xFF7CC4F0), Color(0xFFF0A24B), Color(0xFFC79BEA), Color(0xFF8FD694), Color(0xFFF2D65C), Color(0xFFF08FA6))
 
+/** Every weapon, spell, ability or Charge that [t] offers and that has a range. */
+private fun offeredReaches(t: Targeting, p: Prompt.PickAction, points: List<PointAction>): List<WeaponRange> = when (t.kind) {
+    TargetKind.ATTACKS -> p.ranges
+    TargetKind.CHARGE -> listOf(WeaponRange("charge", ActCat.Charge.title, CHARGE_REACH))
+    TargetKind.CASTS -> p.casts.filter { it.notSimulated == null }.mapNotNull { c -> c.reach?.let { WeaponRange(c.action.spell, spellName(c.action.spell), it) } } +
+        points.filter { it.cast }.mapNotNull { a -> a.range?.let { WeaponRange(a.id, spellName(a.id), it) } }
+    TargetKind.ANSWER -> emptyList()
+}.distinctBy { it.id }
+
+/** The ids of [offeredReaches] that count at [t]'s step: the chosen way's, or those of the point being aimed; null: all of them. */
+private fun chosenReach(t: Targeting): Set<String>? =
+    t.choice?.let { w -> w.point?.let { setOf(it.id) } ?: when (val a = w.action) { is Action.Shoot -> setOf(a.weaponId); is Action.Cast -> setOf(a.spell); is Action.Charge -> setOf("charge"); else -> emptySet() } }
+        ?: t.entry?.takeIf { it.isPoint }?.points?.mapTo(HashSet()) { it.id }
+
+/** APP-203: the ranges the Eye view's crosshair is judged by: those of the rings that show ([reachRings]). */
+internal fun eyeReaches(t: Targeting, p: Prompt.PickAction, points: List<PointAction>): List<WeaponRange> =
+    chosenReach(t).let { only -> offeredReaches(t, p, points).filter { only == null || it.id in only } }
+
 /** The rings of [t]: every weapon that could be shot, every spell and ability offered that has a range, or the Charge; once one is chosen (or a point is aimed) only its own. */
 internal fun reachRings(t: Targeting, p: Prompt.PickAction, points: List<PointAction>, me: ModelView): List<ReachRing> {
     val casts = p.casts.filter { it.notSimulated == null }
-    val all = when (t.kind) {
-        TargetKind.ATTACKS -> p.ranges
-        TargetKind.CHARGE -> listOf(WeaponRange("charge", ActCat.Charge.title, CHARGE_REACH))
-        TargetKind.CASTS -> casts.mapNotNull { c -> c.reach?.let { WeaponRange(c.action.spell, spellName(c.action.spell), it) } } +
-            points.filter { it.cast }.mapNotNull { a -> a.range?.let { WeaponRange(a.id, spellName(a.id), it) } }
-        TargetKind.ANSWER -> emptyList()
-    }.distinctBy { it.id }
+    val all = offeredReaches(t, p, points)
     // Long Range is for Ranged Attacks: the weapons, and the spells that make one
     val shots = if (t.kind == TargetKind.ATTACKS) all.mapTo(HashSet()) { it.id } else casts.filter { it.range != null }.mapTo(HashSet()) { it.action.spell } + points.filter { it.cast && !it.rend }.map { it.id }
-    val only: Set<String>? = t.choice?.let { w -> w.point?.let { setOf(it.id) } ?: when (val a = w.action) { is Action.Shoot -> setOf(a.weaponId); is Action.Cast -> setOf(a.spell); is Action.Charge -> setOf("charge"); else -> emptySet() } }
-        ?: t.entry?.takeIf { it.isPoint }?.points?.mapTo(HashSet()) { it.id }
+    val only = chosenReach(t)
     val base = Geometry.radius(me.baseMm)
     return all.groupBy { it.range to it.battery }.entries.mapIndexedNotNull { i, (key, same) ->
         val shown = same.filter { only == null || it.id in only }.ifEmpty { return@mapIndexedNotNull null }

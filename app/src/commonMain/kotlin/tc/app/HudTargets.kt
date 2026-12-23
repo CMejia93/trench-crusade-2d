@@ -25,6 +25,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.toArgb
@@ -36,6 +37,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import tc.engine.i18n.Tr
+import tc.engine.play.EyeCamera
 import tc.engine.play.ModelView
 import tc.engine.play.Prompt
 import tc.engine.play.TargetEntry
@@ -45,6 +47,7 @@ import tc.engine.play.TargetWay
 import tc.engine.play.Targeting
 import tc.engine.play.ViewState
 import tc.engine.sim.Action
+import tc.engine.sim.Pos
 
 /*
  * APP-182 (docs/plans/2026-12-22-app-182-targeting-flow.md): the tactical HUD's one way to choose a target. While a [Targeting] is under way, one row
@@ -53,19 +56,19 @@ import tc.engine.sim.Action
  */
 
 /**
- * What the table draws while a target is being chosen. [sees]: the enemies in the active model's Line of Sight, true when they can be taken now (a bright
- * 👁 over them), false when not (a dim one). [hide]: the models whose status (effect icons, marker pips, Down and acted badges) is not drawn.
- * [frame]: the models to show with the active one, all the targets until one is picked (null: nothing to frame).
+ * What the table draws while a target is being chosen. [sees]: the enemies marked, true when they can be taken now (the target icon over them, in Line of
+ * Sight or not: some ACTIONs need none), false when they are only in the active model's Line of Sight (a 👁). [hide]: the models whose status (effect icons, marker pips, Down and acted badges) is not drawn.
+ * [frame]: the models to show with the active one, all the targets until one is picked (null: nothing to frame). [point]: the point aimed at, marked the same way.
  */
-internal data class TargetMarks(val sees: Map<Int, Boolean>, val hide: Set<Int>, val frame: List<Int>?)
+internal data class TargetMarks(val sees: Map<Int, Boolean>, val hide: Set<Int>, val frame: List<Int>?, val point: Pair<Pos, Boolean>? = null)
 
-/** The [TargetMarks] of [t]: every enemy's status is hidden until a target is picked, then only the picked one's shows; the 👁 marks stay on the others until the action is taken. */
-internal fun targetMarks(t: Targeting, view: ViewState): TargetMarks {
-    val can = t.entries.mapTo(HashSet()) { it.id }
+/** The [TargetMarks] of [t]: every enemy's status is hidden until a target is picked, then only the picked one's shows; the marks stay until the action is taken. [refused]: the point last tapped that is seen but cannot be taken. */
+internal fun targetMarks(t: Targeting, view: ViewState, refused: Pos? = null): TargetMarks {
+    val can = t.entries.filter { e -> e.ways.any { it.open } }.mapTo(HashSet()) { it.id }
     val picked = t.entry?.id
-    val foes = view.models.filter { !it.mine && it.alive && it.id != picked }
-    return TargetMarks(foes.filter { view.coverMarks[it.id]?.sees == true }.associate { it.id to (it.id in can) }, foes.mapTo(HashSet()) { it.id },
-        if (picked == null || picked == TargetEntry.POINT) t.entries.filter { !it.isPoint }.map { it.id } else null)
+    val foes = view.models.filter { !it.mine && it.alive }
+    return TargetMarks(foes.filter { it.id in can || view.coverMarks[it.id]?.sees == true }.associate { it.id to (it.id in can) }, foes.filter { it.id != picked }.mapTo(HashSet()) { it.id },
+        if (picked == null || picked == TargetEntry.POINT) t.entries.filter { !it.isPoint }.map { it.id } else null, t.point?.let { it to true } ?: refused?.let { it to false })
 }
 
 /** Why the enemy [m], tapped while choosing a target of [t], cannot be taken: out of sight, out of every ranged weapon's range, or no attack at it. */
@@ -78,12 +81,59 @@ internal fun whyNotTarget(t: Targeting, m: ModelView, view: ViewState): String {
     return if (gap > range) Tr.t("ui.target.outOfRange", "d" to Tr.num(kotlin.math.round(gap * 10) / 10), "range" to range) else Tr.t("ui.map.note.noAttack")
 }
 
-/** The 👁 over an enemy in Line of Sight while a target is chosen: ringed in gold when it can be taken ([open]), dim when it cannot. */
+/** The mark over an enemy, or on a point, while a target is chosen: the target icon when it can be taken ([open]), a 👁 ringed in grey when it is only in Line of Sight. */
 internal fun DrawScope.sightBadge(open: Boolean, at: Offset, size: Float) {
-    drawCircle(Color(0xFF1A1109).copy(alpha = if (open) 0.93f else 0.5f), size, at)
-    drawCircle(if (open) P.gold else P.ash.copy(alpha = 0.5f), size, at, style = Stroke((if (open) 2f else 1f).dp.toPx()))
-    drawPen(TextPen(bold = false).also { it.textSize = size * 1.15f; it.color = Color.White.copy(alpha = if (open) 1f else 0.45f).toArgb() }, "👁", at.x, at.y + size * 0.42f)
+    drawCircle(Color(0xFF1A1109).copy(alpha = 0.93f), size, at)
+    if (open) { targetIcon(at, size); return }
+    drawCircle(P.ash, size, at, style = Stroke(1.5f.dp.toPx()))
+    drawPen(TextPen(bold = false).also { it.textSize = size * 1.15f; it.color = Color.White.toArgb() }, "👁", at.x, at.y + size * 0.42f)
 }
+
+/** APP-203: a gold target, drawn so it is the same on every phone: a ring, a dot in the middle and four ticks across the ring. */
+private fun DrawScope.targetIcon(at: Offset, size: Float) {
+    val w = maxOf(1.5f.dp.toPx(), size * 0.15f)
+    drawCircle(P.gold, size * 0.58f, at, style = Stroke(w))
+    drawCircle(P.gold, size * 0.17f, at)
+    for ((dx, dy) in TICKS) drawLine(P.gold, Offset(at.x + dx * size * 0.38f, at.y + dy * size * 0.38f), Offset(at.x + dx * size, at.y + dy * size), w)
+}
+
+private val TICKS = listOf(0f to -1f, 1f to 0f, 0f to 1f, -1f to 0f)
+
+/** APP-203: the red of the 2D map's reticle. */
+private val SEEN_RED = Color(0xFFFF6B5E)
+
+/**
+ * APP-203: the Eye view's crosshair at [c], by what is under it: white on nothing in Line of Sight, red on what is seen and in the weapon's range, and an
+ * amber X on what is seen but too far away ([outOfRange] tells how far). The coloured ones are outlined in black, to read on brick and on red figures.
+ */
+internal fun DrawScope.drawCrosshair(aim: EyeCamera.Aim?, c: Offset) {
+    val r = 14.dp.toPx(); val w = 1.5.dp.toPx()
+    val passes = when {
+        aim?.seen != true -> listOf(Color.White.copy(alpha = 0.8f) to w)
+        else -> listOf(Color.Black to w + 2.dp.toPx(), (if (aim.beyond) P.amber else SEEN_RED) to w)
+    }
+    for ((color, width) in passes) {
+        if (aim?.beyond == true) {
+            // the outline shows at the ends too
+            for (k in listOf(-1f, 1f)) drawLine(color, Offset(c.x - r, c.y - k * r), Offset(c.x + r, c.y + k * r), width + 1.dp.toPx(), if (color == Color.Black) StrokeCap.Square else StrokeCap.Butt)
+            continue
+        }
+        drawCircle(color, r, c, style = Stroke(width))
+        for ((dx, dy) in TICKS) drawLine(color, Offset(c.x + dx * r / 2, c.y + dy * r / 2), Offset(c.x + dx * 2 * r, c.y + dy * 2 * r), width)
+    }
+}
+
+/** APP-203: the crosshair at [c] and one message under it: how far beyond the range what is [under] it is, or else (APP-167) the distance to the armed target or the aimed point ([line]). */
+internal fun DrawScope.drawAimAt(under: EyeCamera.Aim?, line: AimLine?, c: Offset) {
+    drawCrosshair(under, c)
+    val far = outOfRange(under)
+    val says = far ?: line?.label ?: return
+    rulerLabel(says, Offset(c.x, c.y + 56.dp.toPx()), TextPen(bold = false, centred = false), if (far != null || line?.long == true) P.amber else Color(0xE8, 0xDF, 0xC8))
+}
+
+/** APP-203: what the crosshair says about something seen beyond the weapon's range; null for anything else. The distance is rounded up, so it never reads as the range itself. */
+internal fun outOfRange(aim: EyeCamera.Aim?): String? =
+    aim?.takeIf { it.beyond }?.let { Tr.t("ui.target.outOfRange", "d" to Tr.num(kotlin.math.ceil(it.inches * 10 - 1e-6) / 10), "range" to it.range!!) }
 
 // ---------------------------------------------------------------- what a way is called
 

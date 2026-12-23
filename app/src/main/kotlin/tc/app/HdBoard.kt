@@ -109,6 +109,8 @@ internal actual fun HdBoardPane(
     /** APP-102: choosing a Shoot ACTION's target in the Eye view: the models it can take (null: none to pick), and a tap on an enemy's picture.
      *  APP-166: with [eyeGround] (a point is aimed), a tap that picks no picture aims at the ground instead. */
     eyeTargets: Set<Int>?, onEyeTarget: (Int) -> Unit, eyeGround: Boolean,
+    /** APP-203: what is under the Eye view's crosshair (null: a wall, smoke or the sky). */
+    eyeSight: tc.engine.play.EyeCamera.Aim?,
     /** APP-95: you are placing your models: the first time, the view starts from behind your Deployment Zone, which is on the table's left when [ownLeft]. */
     deploying: Boolean, ownLeft: () -> Boolean,
     /** APP-13 phase 5: a shot at a point to follow with the camera (null: none); [onFlightDone] when it has landed or was skipped. */
@@ -523,7 +525,7 @@ internal actual fun HdBoardPane(
         if (eye != null) {
             // a friend in the way does not catch the tap: only enemies are targets, and the friends a spell can take (APP-182)
             val foes = eyeTargets?.let { can -> val mine = view.models.filter { it.mine }.mapTo(HashSet()) { it.id }; standees.filter { it.id !in mine || it.id in can } }
-            EyeOverlay(eye, board, eyeAimed, eyeRange, onEyeTurn, onEyeAim, foes, eyeTargets.orEmpty(), armedTarget, onEyeTarget, range?.aim, auras, eyeGround, blast?.hits.orEmpty(), view, targets?.sees.orEmpty(), leftOut) { fx != null && fxProgress.value < 1f }
+            EyeOverlay(eye, board, eyeAimed, eyeRange, onEyeTurn, onEyeAim, foes, eyeTargets.orEmpty(), armedTarget, onEyeTarget, range?.aim, auras, eyeGround, blast?.hits.orEmpty(), view, targets, eyeSight, leftOut) { fx != null && fxProgress.value < 1f }
             EyeInset(eye, board, view, eyeAimed, eyeRange, if (paneH > 0f) (paneW / paneH).toDouble() else 1.0, Modifier.align(Alignment.TopStart).padding(start = 6.dp, top = HudLayout.TOP_CLEAR + 30.dp))
         }
         // a tap skips the followed shot at once
@@ -636,21 +638,26 @@ private fun DrawScope.drawHdOverlay(
         val c = cover[m.id] ?: continue
         if (!m.alive || m.pos.x < 0) continue
         // APP-144: a Down model's badge takes the spot over the head, so the cover badge moves left of it
-        val down = FxPose.shownStatus(m, fx?.motion, fxT) == Status.DOWN
-        pt(m.atX.toDouble(), stand(m) + Geometry.eyeHeight(m.baseMm, m.heightMm) + 0.7, m.atY.toDouble())?.let { coverBadge(c, if (down) it.copy(x = it.x - 24.dp.toPx()) else it, 10.dp.toPx()) }
+        // (APP-203: and so does the mark of a target, which the two then stand left of)
+        val left = (if (FxPose.shownStatus(m, fx?.motion, fxT) == Status.DOWN) 1 else 0) + (if (m.id in targets?.sees.orEmpty()) 1 else 0)
+        pt(m.atX.toDouble(), stand(m) + Geometry.eyeHeight(m.baseMm, m.heightMm) + 0.7, m.atY.toDouble())?.let { coverBadge(c, it.copy(x = it.x - left * 24.dp.toPx()), 10.dp.toPx()) }
     }
     // APP-144: a Down model stands upright, so the amber ⬇ badge of the 2D board hangs over its head (the 3D art no longer lies down)
     for (m in view.models) {
         if (!m.alive || m.pos.x < 0) continue
         if (m.id in hidden || FxPose.shownStatus(m, fx?.motion, fxT) != Status.DOWN) continue
-        pt(m.atX.toDouble(), stand(m) + Geometry.eyeHeight(m.baseMm, m.heightMm) + 0.7, m.atY.toDouble())?.let { proneBadge(it, 8.dp.toPx()) }
+        pt(m.atX.toDouble(), stand(m) + Geometry.eyeHeight(m.baseMm, m.heightMm) + 0.7, m.atY.toDouble())?.let { proneBadge(if (m.id in targets?.sees.orEmpty()) it.copy(x = it.x - 24.dp.toPx()) else it, 8.dp.toPx()) }
     }
 
-    // APP-182: a 👁 over each enemy the active model sees, while a target is chosen
+    // APP-182, APP-203: the target icon or a 👁 over each enemy that can be taken or is seen, while a target is chosen; above the row of effect icons when it shows
     for ((id, open) in targets?.sees.orEmpty()) {
         val m = view.models.firstOrNull { it.id == id && it.alive && it.pos.x >= 0 } ?: continue
-        pt(m.atX.toDouble(), stand(m) + Geometry.eyeHeight(m.baseMm, m.heightMm) + 0.7, m.atY.toDouble())?.let { sightBadge(open, it, 11.dp.toPx()) }
+        pt(m.atX.toDouble(), stand(m) + Geometry.eyeHeight(m.baseMm, m.heightMm) + 0.7, m.atY.toDouble())?.let { o ->
+            val row = if (id !in hidden && effectIconsFor(m) && m.effects.isNotEmpty()) pt(m.atX.toDouble(), stand(m) + Geometry.eyeHeight(m.baseMm, m.heightMm) + 0.3, m.atY.toDouble()) else null
+            sightBadge(open, if (row == null) o else o.copy(y = minOf(o.y, row.y - 23.dp.toPx())), 11.dp.toPx())
+        }
     }
+    targets?.point?.let { (p, open) -> pt(p.x + 0.5, stand(p) + 0.05, p.y + 0.5)?.let { sightBadge(open, it, 11.dp.toPx()) } }
 
     // APP-168: a burst and its chance over each model an aimed BLAST would hit, lifted clear of the effect icons, right of a cover or Down badge
     for (h in hits) {
@@ -858,8 +865,8 @@ private fun EyeOverlay(eye: tc.engine.play.EyeCamera, board: Board, aimed: Pos?,
     auras: List<AuraRing> = emptyList(), ground: Boolean = false,
     /** APP-168: the models an aimed BLAST would hit, marked over their heads in [view]. */
     hits: List<BlastMark> = emptyList(), view: ViewState = ViewState.EMPTY,
-    /** APP-182: the enemies in Line of Sight and whether each can be taken ([TargetMarks.sees]). */
-    sees: Map<Int, Boolean> = emptyMap(),
+    /** APP-182: the enemies and the point to mark ([TargetMarks.sees], [TargetMarks.point]). APP-203: what is under the crosshair. */
+    marks: TargetMarks? = null, sight: tc.engine.play.EyeCamera.Aim? = null,
     /** APP-204: the cells drawn without their obstacle: the rings lie on their ground. */
     leftOut: Set<Pos> = emptySet(), hidden: () -> Boolean = { false }) {
     fun lies(c: Pos): Double = (if (!board.inBounds(c)) 0 else if (c in leftOut) board.groundAt(c) else board.heightAt(c)) + 0.05
@@ -933,12 +940,7 @@ private fun EyeOverlay(eye: tc.engine.play.EyeCamera, board: Board, aimed: Pos?,
             },
     ) {
         val w = size.width; val h = size.height
-        val c = Offset(w / 2, h / 2); val r = 14.dp.toPx()
-        drawCircle(Color.White.copy(alpha = 0.8f), r, c, style = Stroke(1.5.dp.toPx()))
-        drawLine(Color.White.copy(alpha = 0.8f), Offset(c.x - 2 * r, c.y), Offset(c.x - r / 2, c.y), 1.5.dp.toPx())
-        drawLine(Color.White.copy(alpha = 0.8f), Offset(c.x + r / 2, c.y), Offset(c.x + 2 * r, c.y), 1.5.dp.toPx())
-        drawLine(Color.White.copy(alpha = 0.8f), Offset(c.x, c.y - 2 * r), Offset(c.x, c.y - r / 2), 1.5.dp.toPx())
-        drawLine(Color.White.copy(alpha = 0.8f), Offset(c.x, c.y + r / 2), Offset(c.x, c.y + 2 * r), 1.5.dp.toPx())
+        val c = Offset(w / 2, h / 2)
         // the weapon's range as a ring on the ground round the model (dashed; the parts behind the eye are skipped); APP-167: and the half of it, where Long Range begins
         if (range != null) {
             val ex = eye.eye.x; val ez = eye.eye.z
@@ -981,24 +983,22 @@ private fun EyeOverlay(eye: tc.engine.play.EyeCamera, board: Board, aimed: Pos?,
             }
             drawPath(path, c, style = Stroke(2.5.dp.toPx()))
         }
-        // APP-167: the distance to the armed target or the aimed point under the crosshair
-        if (aim != null) {
-            val tag = TextPen(bold = false, centred = false)
-            rulerLabel(aim.label, Offset(c.x, c.y + 2 * r + 28.dp.toPx()), tag, if (aim.long) P.amber else Color(0xE8, 0xDF, 0xC8))
-        }
         if (aimed != null) ring(aimed.x + 0.5, tc.engine.sim.Sight.top(board, aimed).toDouble() + 0.03, aimed.y + 0.5, 0.45, P.gold)
         for (b in hits) {
             val m = view.models.firstOrNull { it.id == b.id && it.id != view.activeId && it.alive && it.pos.x >= 0 } ?: continue   // not the eyes looking
             val y = board.standHeight(m.pos, m.baseMm, m.heightMm) + Geometry.eyeHeight(m.baseMm, m.heightMm) + 0.4
             eye.project(V3(m.atX.toDouble(), y, m.atY.toDouble()), w.toDouble(), h.toDouble())?.let { blastBadge(b, Offset(it.x.toFloat(), it.y.toFloat() - 20.dp.toPx()), 9.dp.toPx()) }
         }
-        // APP-182: a 👁 over each enemy seen, as on the table
-        if (!hidden()) for ((id, open) in sees) {
+        // APP-182: the marks over the enemies, as on the table
+        if (!hidden()) for ((id, open) in marks?.sees.orEmpty()) {
             val m = view.models.firstOrNull { it.id == id && it.alive && it.pos.x >= 0 } ?: continue
             val y = board.standHeight(m.pos, m.baseMm, m.heightMm) + Geometry.eyeHeight(m.baseMm, m.heightMm) + 0.4
             eye.project(V3(m.atX.toDouble(), y, m.atY.toDouble()), w.toDouble(), h.toDouble())?.let { sightBadge(open, Offset(it.x.toFloat() - if (hits.any { b -> b.id == id }) 26.dp.toPx() else 0f, it.y.toFloat() - 16.dp.toPx()), 11.dp.toPx()) }
         }
+        if (!hidden()) marks?.point?.let { (p, open) -> eye.project(V3(p.x + 0.5, lies(p), p.y + 0.5), w.toDouble(), h.toDouble())?.let { sightBadge(open, Offset(it.x.toFloat(), it.y.toFloat()), 11.dp.toPx()) } }
         for (f in foes.orEmpty()) if (f.id in targets) ring(f.foot.x, f.foot.y + 0.03, f.foot.z, f.width / 2 + 0.1, if (f.id == armed) P.gold else P.crimson)
+        // APP-203: the crosshair over all of it, coloured by what is under it, and below it how far beyond the weapon's range that is, or else (APP-167) the distance to the armed target or the aimed point
+        drawAimAt(sight.takeIf { !hidden() }, aim, c)
     }
 }
 
