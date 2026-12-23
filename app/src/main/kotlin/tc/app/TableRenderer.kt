@@ -345,6 +345,7 @@ class TableRenderer(private val context: Context) {
             val sc = swapChain ?: return
             if (!uiHelper.isReadyToRender) return
             if (frames == 0 && fps == 0f) step("first frame")
+            onPlay?.let { tell -> val p = play; tell(p?.id, p?.t() ?: 1f) }
             play?.let { if (it.t() >= 1f) play = null }
             if (follow != null) tableCam?.let { applyCamera(it) }
             if (play == null) playFx = null
@@ -1009,6 +1010,14 @@ class TableRenderer(private val context: Context) {
     }
 
     // ------------------------------------------------------------------ the camera
+
+    /**
+     * APP-194: told before every frame while set: the id of the action now playing (null: none) and how far its figures have got, 0 while its dice
+     * roll. The camera that goes along with a unit answers with [aim], so the frame shows both at the same moment.
+     */
+    var onPlay: ((Int?, Float) -> Unit)? = null
+    /** [setCamera] from inside a frame, which then turns the pictures to it itself. */
+    fun aim(c: TableCamera) { tableCam = c; applyCamera(c) }
 
     fun setCamera(c: TableCamera) {
         tableCam = c
