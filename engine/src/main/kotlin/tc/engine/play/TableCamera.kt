@@ -5,6 +5,7 @@ import tc.engine.sim.Pos
 import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.hypot
+import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.math.tan
@@ -242,7 +243,7 @@ data class TableCamera(
     fun following(x: Double, z: Double, toZoom: Double, k: Double, w: Double, h: Double, insets: ViewInsets = ViewInsets.NONE): TableCamera {
         val to = copy(zoom = toZoom).centring(x, z, w, h, insets)
         if (k >= 1) return to
-        return copy(targetX = targetX + (to.targetX - targetX) * k, targetZ = targetZ + (to.targetZ - targetZ) * k, zoom = Math.exp(Math.log(zoom) + (Math.log(toZoom) - Math.log(zoom)) * k))
+        return copy(targetX = targetX + (to.targetX - targetX) * k, targetZ = targetZ + (to.targetZ - targetZ) * k, zoom = zoom * (toZoom / zoom).pow(k))
     }
     fun centredOn(x: Double, z: Double): TableCamera = copy(targetX = x.coerceIn(0.0, boardW.toDouble()), targetZ = z.coerceIn(0.0, boardH.toDouble()))
 
