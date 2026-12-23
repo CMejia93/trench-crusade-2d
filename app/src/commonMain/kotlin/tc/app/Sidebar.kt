@@ -1179,17 +1179,6 @@ private fun Stats(m: ModelView) {
     Stat("🛡", "${m.armour}")
 }
 
-/** Whether a model is up, Down or Out of Action. */
-@Composable
-internal fun StatePill(m: ModelView) = when {
-    !m.alive -> Pill("☠", P.crimson)
-    m.down -> Pill(Tr.t("ui.sheet.down"), P.amber)
-    else -> Pill("♥", P.moss)
-}
-
-/** A weapon with its [range] in inches (null: melee). */
-internal fun weaponLine(name: String, range: Int?): String = (if (range == null) "⚔ " else "🏹 ") + name + (if (range != null) "  $range\"" else "")
-
 /** APP-196: a state or a mark of this Activation as an icon, with its words for a screen reader. */
 @Composable
 private fun Mark(icon: String, words: String, color: Color) = Text(icon, color = color, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.semantics { contentDescription = words })

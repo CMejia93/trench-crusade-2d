@@ -238,6 +238,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     var dashMode by remember { mutableStateOf(false) }
     var previewId by remember { mutableStateOf<Int?>(null) }          // unit being looked at before activating it
     var tappedPreview by remember { mutableStateOf<Int?>(null) }      // APP-101: the previewed unit, when it was tapped on the map
+    var statId by remember { mutableStateOf<Int?>(null) }             // APP-197: the unit in the small panel: `previewId` once selected, else the one tapped
     var armed by remember { mutableStateOf<Action?>(null) }           // the attack card that is locked in
     var castSpell by remember { mutableStateOf<String?>(null) }       // the spell whose targets the player is choosing
     var blessTick by remember { mutableStateOf(0) }                    // APP-139: the ✦ button set Blessing Markers aside (a tap that takes no snapshot)
@@ -248,9 +249,10 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     val hudLayout = remember { Settings.hudLayout }
     var sheetH by remember { mutableStateOf<androidx.compose.ui.unit.Dp?>(null) }  // APP-185: the model sheet's, as a bottom sheet in portrait (the note goes above it)
     val rowCovered = remember { booleanArrayOf(false) }                            // APP-184: the model sheet stands in the target row's place: Enter does not fire
+    val pcNow = remember { booleanArrayOf(false) }                                 // APP-197: the wide PC window, whose list at the left shows a unit's sheet instead of the small panel
     val barCovered = remember { booleanArrayOf(false) }                            // APP-186: the model sheet stands in the action bar's place: a tap on the table only closes it
     val density = androidx.compose.ui.platform.LocalDensity.current
-    val focusCtl = remember { FocusCtl() }        // APP-49: where the board shows the acting models
+    val focusCtl = remember { FocusCtl().also { keep.focus = it } }        // APP-49: where the board shows the acting models
     val hudRects = remember { HudRects() }        // APP-49: where the HUD pieces are
     var deedsOpen by remember { mutableStateOf(false) }          // APP-126: the Glorious Deeds table, opened by a tap on the scoreboard
     var rollOn by remember { mutableStateOf(false) }             // APP-131: the roll strip shows at the top centre; the calculation bars start under it
@@ -435,7 +437,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     // Per-prompt state is reset here rather than by keying remember on the prompt, so the tap handler can never hold a stale state object.
     LaunchedEffect(prompt) {
         ghosts.reset()
-        pendingMove = null; selected = null; gunPicked = false; placing = null; previewId = null; armed = null; castSpell = null; sinPick = emptyMap(); ghost = null; lifted = false
+        pendingMove = null; selected = null; gunPicked = false; placing = null; previewId = null; statId = null; armed = null; castSpell = null; sinPick = emptyMap(); ghost = null; lifted = false
         pointAim = null; pointAt = null; pointPv = null; pointSin = 1; eyeCam = null
         hoverId = null; hoverFoe = null; hoverCell = null; pointLocked = false
         // A Dash in progress stays a Dash across the prompts its step can open (Black Heart, Blood Markers on the RISKY roll):
@@ -542,8 +544,8 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         Settings.showCover && view.activeId != null -> view.coverMarks.mapValues { it.value.inCover }
         else -> emptyMap()
     }
-    // APP-169: the aura rings of the selected model (its sheet, the unit being previewed, else the active one) and those reaching it; all of them from Options
-    val auraRings = auraRings(view, sheetId ?: previewId ?: view.activeId, Settings.showAllAuras)
+    // APP-169: the aura rings of the selected model (its sheet, the unit in the small panel, the one being previewed, else the active one) and those reaching it; all of them from Options
+    val auraRings = auraRings(view, sheetId ?: statId ?: previewId ?: view.activeId, Settings.showAllAuras)
     val coverNote: String? = planCover?.filter { it.sees }?.let { seen ->
         if (seen.isEmpty()) Tr.t("ui.map.cover.none") else Tr.n("ui.map.cover.some", seen.size, "covered" to seen.count { it.inCover })
     }
@@ -636,6 +638,15 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         }
     }
 
+    /** APP-197: a tap on a unit: its small panel, in place of an open sheet; the same unit again closes it. A wide PC window opens its sheet in the list. */
+    fun showStats(id: Int) {
+        if (pcNow[0]) { sheetId = statAfter(sheetId, id); return }
+        statId = statAfter(statId.takeIf { sheetId == null }, id)
+        sheetId = null
+    }
+    /** Selects the unit to activate, with its small panel (APP-186). */
+    fun select(id: Int, tapped: Boolean) { previewId = id; tappedPreview = id.takeIf { tapped }; statId = id }
+
     // Reads the session's live prompt rather than anything captured earlier, so it can never be out of date.
     fun tap(p: Pos, id: Int?, at: androidx.compose.ui.geometry.Offset) {
         if (s.pausing) { skipPause(); return }     // a tap during the wait after an Activation only skips the wait
@@ -644,6 +655,11 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         val v = s.view
         tapNote = ""
         when (cur) {
+            // APP-197: in the opponent's turn a tap reads any unit, but not while an action plays
+            is Prompt.Watching -> if (hudLayout && !acting) {
+                val on = tapped(v.models.filter { it.alive }, p, id)
+                if (on != null) showStats(on.id) else statId = null
+            }
             is Prompt.Deploy -> {
                 val m = selected?.takeIf { it in cur.remaining } ?: cur.remaining.firstOrNull()
                 when {
@@ -659,18 +675,20 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                 // A tap previews a unit (its reach and targets); ▶ Activate in the action bar (APP-129) or a tap on the unit again activates it (APP-82).
                 val m = tapped(v.models.filter { mv -> cur.candidates.any { it.id == mv.id } }, p, id)?.let { mv -> cur.candidates.first { it.id == mv.id } }
                 val pv = preview.takeIf { previewId != null }   // APP-119: a hovered preview does not turn a tap into an activation
-                // APP-76: a tap on an enemy, or on a model of yours that cannot activate, opens its sheet
+                // APP-76, APP-197: a tap on an enemy, or on a model of yours that cannot activate, opens its small panel; the selected one stays selected
                 val other = if (m == null && hudLayout) tapped(v.models.filter { it.alive }, p, id) else null
                 when {
-                    other != null -> sheetId = other.id
+                    other != null -> showStats(other.id)
+                    m == null && statId != null && statId != previewId -> statId = null
                     m == null && pv != null && tc.engine.play.RangeShape.contains(tc.engine.play.RangeShape.on(pv.reach, p.up), at.x.toDouble(), at.y.toDouble()) -> {
                         // a point in the previewed unit's range: activate it and put its first ghost there
                         val mover = cur.candidates.firstOrNull { it.id == pv.modelId }
                         if (mover != null) { queued = tablePt(at.x, at.y, p.up) to false; s.chooseModel(mover) }
                     }
-                    m == null -> if (previewId != null) previewId = null else tapNote = Tr.t("ui.map.note.noUnit")
+                    m == null -> if (previewId != null) { previewId = null; statId = null } else tapNote = Tr.t("ui.map.note.noUnit")
+                    previewId == m.id && statId != null && statId != m.id -> statId = m.id   // from another unit's panel back to the selected one's
                     previewId == m.id -> s.chooseModel(m)   // APP-82: a second tap on the previewed unit activates it, as ▶ Activate in the bar does (APP-129)
-                    else -> { previewId = m.id; tappedPreview = m.id }
+                    else -> { select(m.id, tapped = true); if (!pcNow[0]) sheetId = null }
                 }
             }
             is Prompt.PickAction -> {
@@ -691,6 +709,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                 val onGhost = if (held || path == null) null else v.model(cur.active.id)?.let { PathDraw(it, path, s.state.board).ghostAt(at) }
                 if (path != null && onGhost != null) { if (onGhost == path.ghosts.lastIndex) ghosts.lay({ removeLast(path) }) { setPath(it) }; return }
                 if (p == cur.active.pos && (id == null || id == cur.active.id)) {
+                    statId = null
                     if (held || path != null) { pendingMove = null; tapNote = Tr.t("ui.map.note.putBack") }
                     else if (moveMode(cur).cells.isEmpty()) tapNote = Tr.t("ui.map.note.cannotMove")
                     else { lifted = true; pendingMove = null; ghost = null; armed = null; castSpell = null; tapNote = Tr.t("ui.map.note.pickedUp") }
@@ -700,9 +719,18 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                 val enemy = tapped(v.models.filter { !it.mine && it.alive }, p, id)
                 // APP-182: in the tactical HUD it opens the target row with that enemy picked, to attack it, else to charge it, else to cast at it
                 if (enemy != null && hudLayout) {
-                    if (listOf(TargetKind.ATTACKS, TargetKind.CHARGE, TargetKind.CASTS).none { openTargets(it, enemy.id) }) tapNote = Tr.t("ui.map.note.noAttack")
+                    if (listOf(TargetKind.ATTACKS, TargetKind.CHARGE, TargetKind.CASTS).none { openTargets(it, enemy.id) }) {
+                        tapNote = Tr.t("ui.map.note.noAttack")
+                        if (pendingMove == null) showStats(enemy.id)   // APP-197
+                    }
                     return
                 }
+                // APP-197: a friend is no target: its small panel, unless the tap puts the held model down or goes on with a path
+                if (hudLayout && !held && pendingMove == null) {
+                    val friend = tapped(v.models.filter { it.mine && it.alive && it.id != cur.active.id }, p, id)
+                    if (friend != null) { showStats(friend.id); return }
+                }
+                statId = null
                 if (enemy != null) {
                     val o = (cur.shoots + cur.fights + cur.charges).firstOrNull { it.targetId == enemy.id }
                     // a spell chosen in the panel: tapping its target selects the cheapest cast, the panel
@@ -876,7 +904,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         val c = focusCtl.centre?.invoke() ?: androidx.compose.ui.geometry.Offset(s.state.board.width / 2f, s.state.board.height / 2f)
         val m = CameraFocus.focusOf(prompt, view, c.x.toDouble(), c.y.toDouble())?.let { view.model(it) } ?: return@LaunchedEffect
         // APP-187: your turn starts with that model selected (not activated), unless you have already tapped one while the last action played
-        if (prompt is Prompt.PickModel) { if (previewId != null) return@LaunchedEffect; previewId = m.id; tappedPreview = m.id; noteHold = endNote != null }
+        if (prompt is Prompt.PickModel) { if (previewId != null) return@LaunchedEffect; select(m.id, tapped = true); noteHold = endNote != null }
         if (Settings.cameraFollow) cam.show(tc.engine.play.CameraDirector.forPrompt(m))
     }
     // APP-102: an enemy's picture tapped in the Eye view is armed as the target, with the weapon already chosen when it can reach it
@@ -961,7 +989,8 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
             pendingMove != null -> pendingMove = null
             armed != null -> armed = null
             lifted -> { lifted = false; tapNote = "" }
-            previewId != null -> previewId = null
+            statId != null && statId != previewId -> statId = null   // APP-197: another unit's small panel first, the selected one stays
+            previewId != null -> { previewId = null; statId = null }
             else -> return false
         }
         return true
@@ -986,7 +1015,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         if (cur.candidates.isEmpty()) return false
         val i = cur.candidates.indexOfFirst { it.id == previewId }
         val m = cur.candidates[(i + 1) % cur.candidates.size]
-        previewId = m.id; tappedPreview = null; noteHold = false
+        select(m.id, tapped = false); noteHold = false
         return true
     }
     fun bar(cmd: Cmd): Boolean {
@@ -1072,7 +1101,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         LaunchedEffect(promptShown, sheetId, sheetSides) { if (promptShown && sheetSides) sheetId = null }
         LaunchedEffect(prompt is Prompt.Deploy) { if (sheetSides && prompt is Prompt.Deploy) sheetId = null }
         LaunchedEffect(targeting) { if (targeting != null && !pc && (targeting.picking || sheetSides)) sheetId = null }
-        SideEffect { rowCovered[0] = covered(HudPanel.TARGETS); barCovered[0] = covered(HudPanel.BAR) }
+        SideEffect { pcNow[0] = pc; rowCovered[0] = covered(HudPanel.TARGETS); barCovered[0] = covered(HudPanel.BAR) }
         // APP-96: while you deploy, the row of models to place takes the bottom instead of the prompt sheet (APP-184: a column at the left in landscape)
         val rowShown = hudLayout && !menuOpen && prompt is Prompt.Deploy && !covered(HudPanel.DEPLOY) && placing == null
         // APP-188: while a placement waits, its bar (✕ and ✔) takes the place of the row, or of the Altar's prompt sheet
@@ -1089,14 +1118,16 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         // APP-129: while you pick a model, the previewed one: the bar's ⓘ and ▶ Activate, and (APP-186) its stat panel
         val pickModel = (prompt as? Prompt.PickModel)?.takeIf { !menuOpen && quiet() && !(noteHold && endNote != null) }
             ?.let { pm -> previewId?.takeIf { id -> pm.candidates.any { it.id == id } }?.let { view.model(it) } }
-        // APP-186: the panel stands at the side away from the model, waits while a full sheet or the roll history is open, and stays closed after its ✕ until the
-        // next selection (the wide PC window has the model's sheet in its list at the left)
-        var statOff by remember(prompt, previewId) { mutableStateOf(false) }
-        val statModel = pickModel?.takeIf { hudLayout && !pc && sheetId == null && !historyOpen && !statOff }
+        // APP-186, APP-197: the small panel stands at the side away from the unit and waits while a full sheet or the roll history is open; what is chosen
+        // on the table during your Activation closes it (the wide PC window has the unit's sheet in its list at the left)
+        val choosing = targeting != null || pointAim != null || pendingMove != null || lifted || placing != null
+        LaunchedEffect(choosing) { if (choosing) statId = null }
+        val statModel = statId?.takeIf { hudLayout && !pc && !menuOpen && !promptShown && sheetId == null && !historyOpen && !(noteHold && endNote != null) && statFits(prompt, choosing, quiet()) }
+            ?.let { view.model(it) }?.takeIf { it.alive }
         val statTop = if (wide) maxOf(hudRects.rects["hud-top"]?.bottom?.dp ?: 0.dp, hudRects.rects["hud-camera"]?.bottom?.dp ?: 0.dp, HudLayout.CAMERA_TOP + HudLayout.CAMERA_HEIGHT) + HudLayout.SHEET_GAP
             // under the roll strip while it shows, and the roll history's handle
             else maxOf(counterUnder ?: HudLayout.INSET_TOP_PORTRAIT.dp, hudRects.rects["hud-roll"]?.takeIf { rollOn && !it.isEmpty }?.bottom?.dp ?: 0.dp) + HistoryDrawer.HANDLE_HEIGHT + 8.dp
-        val statBottom = if (!wide) HudLayout.STAT_BOTTOM else maxOf(HudLayout.COUNTER_BOTTOM_ROOM, hudRects.rects["hud-score"]?.takeIf { !it.isEmpty }?.let { screenH - it.top.dp } ?: 0.dp) + HudLayout.SHEET_GAP
+        val statBottom = if (!wide) HudLayout.statBottom(prompt is Prompt.PickAction) else maxOf(HudLayout.COUNTER_BOTTOM_ROOM, hudRects.rects["hud-score"]?.takeIf { !it.isEmpty }?.let { screenH - it.top.dp } ?: 0.dp) + HudLayout.SHEET_GAP
         val lastSide = remember { arrayOfNulls<SlideEdge>(1) }
         fun sideFor(id: Int): SlideEdge {
             val at = focusCtl.project?.invoke(listOf(id)).orEmpty().map { with(density) { it.first.toDp().value.toDouble() to it.second.toDp().value.toDouble() } }
@@ -1438,7 +1469,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                     (s.prompt as? Prompt.PickAction)?.let { pa -> cam.send("focus", (if (on) pa.dashBudget else pa.moveBudget).toFloat()) }
                 },
                 armed, { armed = it }, castSpell, { castSpell = it }, tapNote, tab, { tab = it }, onExit, mod,
-                previewId, { previewId = it; tappedPreview = null }, preview, showLogTab = true, tools = tools, unitsSel = unitsSel, setUnitsSel = { unitsSel = it },
+                previewId, { previewId = it; statId = it; tappedPreview = null }, preview, showLogTab = true, tools = tools, unitsSel = unitsSel, setUnitsSel = { unitsSel = it },
                 sinPick = sinPick, setSinPick = { sinPick = it },
                 onUndo = { s.undone()?.let(onSwap) }, onRestart = { s.restarted()?.let(onSwap) },
                 endText = endNote?.takeIf { it.pauseMs > 0 && prompt is Prompt.Watching }?.text,
@@ -1584,7 +1615,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                     val stale = { s.prompt !== sp }
                     CompositionLocalProvider(LocalChoiceKeys provides choices) { HudPromptSheet(onFold = { promptOpen = false },
                         modifier = sheetPlace.hudRect("hud-prompt", hudRects, density),
-                        body = { ActionBody(s, sp, view, selected, { gunPicked = false; selected = it }, dashOn(sp), {}, armed, { armed = it }, castSpell, { castSpell = it }, stale, previewId, { previewId = it; tappedPreview = null }, preview, sinPick, { sinPick = it }) },
+                        body = { ActionBody(s, sp, view, selected, { gunPicked = false; selected = it }, dashOn(sp), {}, armed, { armed = it }, castSpell, { castSpell = it }, stale, previewId, { previewId = it; statId = it; tappedPreview = null }, preview, sinPick, { sinPick = it }) },
                         footer = { Footer(s, sp, view, false, armed, { armed = it }, tapNote, onExit, stale, previewId, onRestart = { s.restarted()?.let(onSwap) }) }) }
                 }
             }
@@ -1605,14 +1636,14 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
             if (carried != null && fingerAt != null) Box(Modifier.offset { androidx.compose.ui.unit.IntOffset((fingerAt.x - 16.dp.toPx()).toInt(), (fingerAt.y - 40.dp.toPx()).toInt()) }) {
                 TokenBadge(carried.glyph.toString(), carried.mine, 32.dp)
             }
-            // APP-186: the selected model's stats, at the side clear of it; ⓘ opens the full sheet in its place
+            // APP-186, APP-197: the small panel of the selected or tapped unit, at the side clear of it; "Full status" opens the sheet in its place
             val statLast = rememberLast(statModel)
             for (side in HudLayout.statSides(wide)) HudSlide(statAt(side), side, Modifier.align(when (side) {
                 SlideEdge.LEFT -> Alignment.TopStart; SlideEdge.RIGHT -> Alignment.TopEnd; SlideEdge.TOP -> Alignment.TopCenter; SlideEdge.BOTTOM -> Alignment.BottomCenter })) {
                 statLast?.let { m ->
                     val at = if (wide) Modifier.padding(start = 6.dp, end = 6.dp, top = statTop).width(HudLayout.statWidth(screenW)).heightIn(max = (screenH - statTop - statBottom).coerceAtLeast(80.dp))
                         else Modifier.padding(start = 6.dp, end = 6.dp, top = if (side == SlideEdge.TOP) statTop else 0.dp, bottom = if (side == SlideEdge.BOTTOM) statBottom else 0.dp).fillMaxWidth().heightIn(max = statH)
-                    HudStatPanel(m, onInfo = { sheetId = m.id }, onClose = { statOff = true }, modifier = at.testTag("hud-stats"))
+                    HudStatPanel(m, onFull = { sheetId = m.id }, onClose = { statId = null }, modifier = at.testTag("hud-stats"))
                 }
             }
             // APP-53: a model's sheet, at the right edge under the camera bar (left of the rail when it shows) in landscape, a bottom sheet in portrait
