@@ -1,0 +1,45 @@
+# SCENARIOS-17, RULES-22: smoke only from a Smokescreen (plan)
+
+Written against 7d702afd (main, 2026-12-23, the planner). Read in the code only: nothing changed or run. Christian, 2026-12-23: "Smoke should only be used by new Antioch 'smoke screen' not on every map."
+
+**Lane, model, size:** SCENARIOS-17 [CODE] [Sonnet], 60-75 min. RULES-22 [THREAD] [Opus], 2-3 h, after it.
+**Collisions checked (7d702afd):** APP-228 (code on main, waits for a look): SCENARIOS-17 takes its smoke off the tables, so it needs no look; RULES-22 reuses its mesh. SIM-52/51, SIM-46, SIM-44, SIM-48: open sight lines change every game, so never land SCENARIOS-17 between one's "before" and "after" games; SIM-51/52's branches also edit `Ai.kt` (RULES-22). PR 222 edits `GameState.kt`, `InteractiveSession.kt`, `MatchRecord.kt` and the catalogs, APP-205's branch `Board.kt`, `HdBoard.kt` and the catalogs: other lines, rebase. APP-227 and APP-218 edit `TableRenderer.kt` (RULES-22): one thread at a time.
+
+## Today
+- All 11 tables place smoke that blocks sight at any height (`Maps.kt`, six built; `MapGenerator.buildStrip`, five generated). The rule is real (Rulebook p.31) and p.32 suggests smoke for No Man's Land, so leaving it out is Christian's house choice, not a rules fix.
+- Smokescreen itself does nothing in a match: `UNMODELED`, "not simulated" on its card. Four New Antioch templates carry one.
+
+## SCENARIOS-17: no smoke on any table
+1. **Tests first:** in `NewTablesTest` and `MapGeneratorTest`, no table of `Maps.all` and no new `SQUARE_36` map (20 seeds) has a smoke cell. The archetype count for smoke becomes 0, with "Christian, 2026-12-23" beside it.
+2. **Built tables:** remove the six `smokeCloud` placements. Nothing takes their place.
+3. **Generated tables:** keep each one's other pieces exactly where they are. The smoke rolls come before the decks', so `buildStrip` still makes the same rolls, throws included, and only leaves out the placement. Test: before and after, every table's pieces other than smoke are equal (write the "before" list down first). Do the same for the older profiles' loop.
+4. **Smoke Hollow** keeps its id (setup choices store it) and is renamed "Redoubt Hollow" (Spanish "Hondonada del Reducto"). Rewrite its blurb and scene, and the smoke words in the logic texts of Cinder Shelf, Forward Saps, Gallows Redoubt, Shattered Abbey and the generated tables, in both languages.
+5. **Map Builder:** take the smoke piece and its group out of `PieceCatalog`, and its line out of the map legend. A saved map of the player's that has smoke loads without it (`MapIo`, a test with an old file). A saved match keeps the table it was saved with.
+6. **Keep the engine's smoke** (`Board.isSmoke`, `Sight`, `SmokeMesh`, `smokeHides`): the rule and its tests stay, on boards the tests build. `SmokeMeshTest` "every smoke cell of the tables" and `SightTest`'s Cinder Shelf case get a board of their own.
+7. **Sight without smoke:** run the validator on the 11 tables. If a hard check fails on one, stop and report it, with no new piece. Then 100 games of Scenario I and of Elimination, before and after: wins by side, shots per game, Turn of the first casualty. Report them; a lean above 60-40 goes to 06, not fixed here. Re-seed seeded tests that turn.
+8. **Docs:** 07 step 3 loses its smoke sentence; `docs/map-audit-v1.1.md` smoke row; close APP-228 and drop SIM-54 (no table has a cell to stand in; its line can come back if smoke does).
+
+Commit: `SCENARIOS: SCENARIOS-17 no smoke on the tables`.
+
+## RULES-22: the Smokescreen works
+**Rule** (Rulebook p.73, Swathed in Smoke; New Antioch, 4 Glory, Limit 1): after deployment its player may use it: the battlefield is split in 4 equal quarters and one is swathed in smoke. Ranged Attacks whose Line of Sight crosses any part of that quarter get -1 DICE. **It does not block sight**, and it counts for both sides' shots.
+
+9. **Tests first** (`SmokescreenTest`): a shot across the quarter, from inside it, into it, and along its edge outside; both sides' shots; a melee attack and a charge unchanged; not used, no change; a side without one is never asked; the odds list names it.
+10. **The choice:** in `Deployment.run`, after everything is placed (beside Explosive Charges): a `ChoiceCard` with "Do not use it" and the four quarters, through `AltarHooks.choose`. The quarters come from the battlefield inside the rim. The AI takes the quarter most enemy shots at its models would cross, less what its own shots lose, or none when that is not positive.
+11. **The effect:** `GameState.smokeQuarters`, one per Smokescreen used. In `attackContext`, for a ranged attack, add "Smokescreen" -1 when the segment between the two bases' centres (the gun's for a battery) touches the quarter. Necrotic Gaze has its own list (`GameTurns.kt` ~115): add it there. Two players' Smokescreens count one each (house reading: the book does not say).
+12. **Seen on the table:** `ViewState` carries the quarters. 2D: a light haze over the quarter with a dashed edge. 3D and Eye view: `SmokeMesh` for that area, knee high and faint (alpha about 0.15), with no wall in the Eye view, since it can be seen through. The odds breakdown already lists the -1.
+13. **Online and saved matches:** the choice is answered and recorded like the other deployment cards; round trip in `ProtocolRoundTripTest`; raise `PROTOCOL` if a frame changes.
+14. **Labels:** remove `UNMODELED` and "(not simulated)" in both languages; `NotSimulatedLabelsTest`, `docs/not-simulated-flags-v1.1.md`, and the notes of the four templates.
+
+Commit: `RULES: RULES-22 the Smokescreen swathes a quarter in smoke`.
+
+## Tests and docs
+`python tools/quicktest.py --run`, `I18nCatalogTest`, app compile, `:app:testDebugUnitTest`. RULES-22 adds one line to 07: a New Antioch list with a Smokescreen asks for a quarter after deployment and shows it in 2D and 3D.
+
+## Execution log (SCENARIOS-17)
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+
+## Execution log (RULES-22)
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
