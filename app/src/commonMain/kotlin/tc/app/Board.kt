@@ -769,10 +769,11 @@ private fun DrawScope.drawTokens(
         heads[m.id] = Offset(cx, cy - r - 3.dp.toPx())
         // APP-43 E1: what is on the model now, as a row of small icons just above the token
         if (!hidden && effectIconsFor(m)) drawEffectRow(pops?.row(m, fx, t) ?: m.effects, heads.getValue(m.id), maxOf(c * 0.26f, 11.dp.toPx()))
-        // APP-203: over the row of icons when it shows, and to the left of the burst of an aimed BLAST
+        // APP-203: over the row of icons when it shows and over the reticle of the picked target, and to the left of the burst of an aimed BLAST
         val markR = maxOf(c * 0.22f, 10.dp.toPx())
         val row = if (!hidden && effectIconsFor(m) && m.effects.isNotEmpty()) maxOf(c * 0.26f, 11.dp.toPx()) + 3.dp.toPx() else 0f
-        val markAt = Offset(cx - if (m.id in hits) markR + c * 0.4f else 0f, cy - r - row - maxOf(c * 0.24f, 11.dp.toPx()))
+        val reticle = if (m.id == armed) 12.dp.toPx() else 0f   // its ring and the tick over it
+        val markAt = Offset(cx - if (m.id in hits) markR + c * 0.4f else 0f, cy - r - maxOf(row, reticle) - maxOf(c * 0.24f, 11.dp.toPx()))
         val mark = targets?.sees?.get(m.id)?.also { sightBadge(it, markAt, markR) }
         if (hidden) Unit else if (m.down) {   // prone badge: downward arrow
             proneBadge(Offset(cx + r * 0.75f, cy - r * 0.7f), c * 0.15f)
