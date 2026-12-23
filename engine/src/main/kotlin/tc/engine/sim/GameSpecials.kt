@@ -127,7 +127,7 @@ internal val SACRAMENTS = mapOf("guided" to Tr.t("card.specials.bullet_of_the_gu
 private val SPECIALS = setOf("voice-of-god", "othismos", "reposition", "combat-deployment", "detonate-charges", "hegemons-will", "burst", "detonate-infernal", "puppet-master", "hide", "fade", "price-of-greed", "trigger-mine", "cloud-of-gas", "grind-to-dust", "ammunition-sacrament", "divine-judgement", "gift-of-the-sacrament", "day-of-his-wrath", "purifying-rite", "loudspeakers", "laying-on-of-hands", "enforced-orthodoxy", "detonate", "devour-the-guilty", "purge", "battering-ram", "wind-amulet", "ilm-al-mizan", "school-of-medicine", "elemental-change", "torture", "break-vessel", "tempt-fate", "wrack", "submit", "aim", "god-is-with-us", "hold-your-fire", "treat", "set-mine", "fortify", "arise-and-be-healed", "away-serpents", "blessed-psalm", "speak-a-blessing", "infanticide", "mocking-reflection", "rend-the-world", "lotus-eater", "unsummon", "hellfire-spit")
 
 /** The terrain piece (up to 8" x 8") the model is in contact with, if any. */
-private fun GameState.terrainPiece(p: Pos): Set<Pos>? {
+internal fun GameState.terrainPiece(p: Pos): Set<Pos>? {
     fun solid(q: Pos) = board.at(q).let { t -> t == Terrain.COVER || t == Terrain.BLOCKER || t == Terrain.WALL }
     val start = (board.neighbors(p) + p).firstOrNull { solid(it) } ?: return null
     val kind = board.at(start)
@@ -880,7 +880,7 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
             else { m.sin = minOf(6, m.sin + 3); t.status = Status.DOWN; note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.is_taken_down_gains_sin", "t" to name(t), "m" to name(m), "sin" to m.sin)) }
         }
         "break-vessel" -> { m.usedUp += "chthonic-vessel"; m.sin += 2; note(Tr.t("log.specials.breaks_the_sin_markers", "m" to name(m), "sin" to m.sin, "rule" to Names.rule("Chthonic Vessel"))) }
-        "fortify" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "FORTIFY")) { m.fortified = true; note(Tr.t("log.specials.fortifies_cover_until_it_moves", "m" to name(m))) } else endAct(EndReason.RISKY_FAILED, "FORTIFY")
+        "fortify" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "FORTIFY")) { m.fortified = true; act.dugCover = true; note(Tr.t("log.specials.fortifies_cover_until_it_moves", "m" to name(m))) } else endAct(EndReason.RISKY_FAILED, "FORTIFY")
     }
 }
 
