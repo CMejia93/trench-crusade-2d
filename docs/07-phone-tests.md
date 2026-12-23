@@ -27,6 +27,8 @@ The 72 per-feature tests this file held until 2026-12-14 are in git history (`gi
 
 Last pass: 0.2.797, Christian, 2026-12-21.
 
+Last check: 2026-12-23, Christian, version not given: not a clean pass. The questions about the injury came before the hit was seen (APP-209), Concede is missing (APP-210), and he asked for changes to the match's orientation (APP-207), the pace of Move and Dash (APP-208) and the Builder's format (BUILDER-27). The other steps were OK.
+
 Landscape unless a step says otherwise. Tactical HUD on (the default).
 
 1. **Install.** The APK installs over the old one as an update. Options > About shows "Version 0.2.N (N)", N higher than last time. The icon and title read "Trench Crusade 2D Alpha".
