@@ -1524,9 +1524,9 @@ class InteractiveSession(
     /** APP-193: the ACTIONs legal at one PickAction prompt, so that dragging an aim does not work them out again for each cell. */
     @Volatile private var legalKept: Pair<Prompt.PickAction, List<Action>>? = null
     private fun legalNow(g: GameState): List<Action> {
-        val p = prompt as? Prompt.PickAction ?: return g.legalActions()
+        val p = prompt as? Prompt.PickAction ?: return g.legalActions(points = true)
         legalKept?.let { (of, list) -> if (of === p) return list }
-        return g.legalActions().also { legalKept = p to it }
+        return g.legalActions(points = true).also { legalKept = p to it }
     }
 
     /** The active model's ACTIONs that can target a point now (empty unless a PickAction prompt for your model is open). */
@@ -1539,7 +1539,6 @@ class InteractiveSession(
             val w = g.data.weaponsOf(m.def).firstOrNull { it.id == wid } ?: g.data.weapon(wid)
             if (g.pointBlast(w)) PointAction(w.id, Names.shown(w.name), false, w.range) else null
         }
-        // a Ranged BLAST weapon with no enemy in range or sight still has no Shoot in the list, so it is not offered (canShootPoint needs one too)
         val rend = if (g.canRend(m)) listOf(PointAction("rend-the-world", Tr.t("prompt.rend_the_world"), true, 12, minOf(g.friendlySin(m), 6))) else emptyList()
         // RULES-15: Burning Inferno at a point (Court p.11, Rulebook p.24), whenever the spell can be cast now; no enemy needs to be in sight
         val inferno = g.infernoPointCosts(m).takeIf { it.isNotEmpty() }?.let { costs ->

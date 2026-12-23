@@ -406,7 +406,12 @@ fun GameState.gunsReady(): List<Pair<WeaponDef, Int>> {
     return guns.mapNotNull { w -> w.range?.let { w to if (engaged) 1 else it } }
 }
 
-fun GameState.legalActions(): List<Action> {
+/**
+ * What the active model may do now. [points] (APP-216) also lists a Shoot with no target for each BLAST weapon that can be aimed at a point: whether the
+ * ACTION is open, by the same rules as every other Shoot (one-shot weapons, HEAVY, a forced first ACTION, ...), with an enemy to shoot or without one.
+ * [canShootPoint] reads them; they are never applied.
+ */
+fun GameState.legalActions(points: Boolean = false): List<Action> {
     val m = active ?: return listOf(Action.End)
     if (act.ended || !m.alive) return listOf(Action.End)
     if (m.inside) {
@@ -460,6 +465,7 @@ fun GameState.legalActions(): List<Action> {
         for (w in openGuns(m, true)) for (t in enemies.filter { near(m, it) }) out += Action.Shoot(t.id, w.id)
     } else {
         for (w in openGuns(m, false)) {
+            if (points && pointBlast(w)) out += Action.Shoot(-1, w.id)
             for (t in enemies) {
                 val d = apart(m, t)
                 if (w.range != null && d <= w.range + Geometry.EPS && !t.hidden && d > minRange(w) + Geometry.EPS * (if (minRange(w) > 0) 1 else -1) && sees(m, t)) {

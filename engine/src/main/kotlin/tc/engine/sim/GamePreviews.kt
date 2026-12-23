@@ -157,10 +157,11 @@ fun GameState.pointBlast(w: WeaponDef) = w.kind == tc.engine.data.WeaponKind.RAN
 
 /**
  * Whether the active model `m` can shoot `w` at the point `at` now: the weapon targets points ([pointBlast]); shooting with it is legal now (some
- * Shoot with it is in [legalActions], so every rule that limits the ACTION applies); the point is within range and Line of Sight, not a wall, and
- * free (a model there is targeted as a model). A caller that asks about many points passes [legal], the list worked out once.
+ * Shoot with it is in [legalActions] with its points, so every rule that limits the ACTION applies, and no enemy needs to be in range or sight, APP-216);
+ * the point is within range and Line of Sight, not a wall, and free (a model there is targeted as a model). A caller that asks about many points passes
+ * [legal], that list worked out once.
  */
-fun GameState.canShootPoint(m: ModelState, w: WeaponDef, at: Pos, legal: () -> List<Action> = { legalActions() }): Boolean =
+fun GameState.canShootPoint(m: ModelState, w: WeaponDef, at: Pos, legal: () -> List<Action> = { legalActions(points = true) }): Boolean =
     m.id == active?.id && pointBlast(w) && at.x in 0 until board.width && at.y in 0 until board.height && board.at(at) != Terrain.WALL &&
         baseAt(Pt.centreOf(at)) == null && (w.range == null || toPoint(m, at) <= w.range + Geometry.EPS) && toPoint(m, at) > minRange(w) && seesPoint(m, at) &&
         legal().any { it is Action.Shoot && it.weaponId == w.id && it.mode == "" }

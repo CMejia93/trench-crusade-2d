@@ -1,5 +1,6 @@
 package tc.engine.play
 
+import tc.engine.sim.Action
 import tc.engine.sim.Board
 import tc.engine.sim.GameState
 import tc.engine.sim.Geometry
@@ -9,6 +10,9 @@ import tc.engine.sim.Pos
 import tc.engine.sim.Sight
 import tc.engine.sim.Terrain
 import tc.engine.sim.TestShared
+import tc.engine.sim.beginActivation
+import tc.engine.sim.canShootPoint
+import tc.engine.sim.startTurn
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -113,6 +117,26 @@ class EyeCameraTest {
         val under = cam.aim(g, m, foes, listOf(WeaponRange("rifle", "Rifle", 12)))!!
         assertEquals(2, under.model)
         assertTrue(under.beyond)
+    }
+
+    // ---- APP-216: 🎯 Fire shoots the point under the crosshair (Rulebook p.24, BLAST), with its level
+    @Test fun `the point fired at is the one under the crosshair, on the ground, on a roof and on a deck`() {
+        // a shooter on a 6" hill at the west; a 3" roof at x 14 to 17 and a 3" deck at x 20 to 24
+        val h = List(40 * 11) { i -> when (i % 40) { in 0..4 -> 6; in 14..17 -> 3; else -> 0 } }
+        val decks = (20..24).flatMap { x -> (3..7).map { y -> Pos(x, y, 1) to tc.engine.sim.Deck(3) } }.toMap()
+        val b = Board(40, 11, List(40 * 11) { Terrain.OPEN }, h, decks = decks)
+        val m = ModelState(0, 0, 0, data.model("feldkaplan+grenade-launcher"), Pos(4, 5))
+        val launcher = data.weapon("grenade-launcher")
+        for (at in listOf(Pos(10, 5), Pos(15, 5), Pos(22, 5, 1), Pos(30, 10))) {
+            val g = GameState(data, b, listOf(m), 5, TestShared.cache, ArrayList())
+            g.startTurn(tc.engine.dice.SeededRng(1)); g.beginActivation(m)
+            val a = EyeCamera.lookingAt(g, m, at).aim(g, m, emptyList(), listOf(gun(36)))!!
+            assertEquals(at, a.cell); assertNull(a.model)
+            assertTrue(a.seen && !a.beyond, "$a")
+            assertTrue(g.canShootPoint(m, launcher, a.cell), "$at")
+            g.apply(Action.Shoot(-1, launcher.id, at = a.cell), tc.engine.dice.SeededRng(2))
+            assertTrue(g.act.shot)
+        }
     }
 
     // ---- APP-102: the target of a Shoot ACTION picked from the Eye view
