@@ -26,6 +26,14 @@ A new warband has "a format selector, then set the resources (ducats and glory) 
 
 Commit: `BUILDER: BUILDER-27 a warband starts from its format`.
 
+## Outcome (2026-12-23)
+- **Intent:** a warband starts from a format that sets its ducats and Glory, and shows whether it is legal for it.
+- **Applied:** `Format.startDucats`/`startGlory`, `Format.FLEX_GLORY` (3..13), `Format.flex(glory)` in `Formats.kt`; format chips in the New warband dialog (Options default picked) and in the editor, with a Custom chip for the free − / +; Flex − / + on the Glory row; the legal pill names the format. Tests: `FormatsTest`, `BuilderFormatTest` (app). Run in a cloud thread: engine tests there, app compile and app tests by CI.
+- **Differences:** none in behaviour. The "Fits ..." line now shows only under Custom (the chips say it otherwise).
+- **Left out:** nothing.
+- **07:** smoke step 19.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| Sonnet 5.6, cloud thread | Dec 23 12:42 AM Lima | Dec 23 1:00 AM Lima | 18m | see PR | done |
