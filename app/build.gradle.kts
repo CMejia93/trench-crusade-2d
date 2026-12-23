@@ -83,8 +83,8 @@ kotlin {
             dependencies {
                 implementation("androidx.activity:activity-compose:1.9.3")
                 implementation("androidx.core:core-ktx:1.15.0")
-                // HD-2D table view (spike): Filament renders the 3D table. 1.75.1 is the newest release that does not pull in kotlin-stdlib 2.4, which this
-                // project's Kotlin 2.2 compiler cannot read. Materials in src/main/materials are compiled with the same version's matc (tools/build_materials.sh).
+                // HD-2D table view (spike): Filament renders the 3D table. 1.76 and later need kotlin-stdlib 2.4, which the project's
+                // compiler reads since BUILD-31; raising it also means rebuilding the materials. Materials in src/main/materials are compiled with the same version's matc (tools/build_materials.sh).
                 implementation("com.google.android.filament:filament-android:1.75.1")
                 // APP-108: the WebSocket to the relay, and the room code as a QR code, drawn and scanned
                 implementation("com.squareup.okhttp3:okhttp:4.12.0")
