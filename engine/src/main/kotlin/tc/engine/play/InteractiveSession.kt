@@ -1763,7 +1763,7 @@ class InteractiveSession(
 
     private fun again(seed: Long, replay: List<Step>): InteractiveSession {
         val n = InteractiveSession(data, mine, theirs, scenario, seed, humanSide, aiStyle, manualDeploy, blessingPrompts, replay, seats, startOptions.takeIf { replay.isNotEmpty() })
-        n.pace = pace; n.diceAnimation = diceAnimation; n.endPauseMs = endPauseMs
+        n.pace = pace; n.diceAnimation = diceAnimation; n.endPauseMs = endPauseMs; n.aiBeatMs = aiBeatMs
         for (side in seats) n.options(side).copySettings(options(side))
         return n
     }
