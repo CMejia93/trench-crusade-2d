@@ -89,7 +89,7 @@ Started Dec 22 10:18 PM · Resolved 10:46 PM Lima · Elapsed 28m · Active 28m
 ## Execution log (APP-200)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
-| 1 | 2026-12-22T23:06:00-05:00 | 2026-12-22T23:36:00-05:00 | 30m | 515e2d88 | done; stale check: no drift |
+| 1 | 2026-12-22T23:06:00-05:00 | 2026-12-22T23:36:00-05:00 | 30m | PR 206 | done; stale check: no drift |
 
 Started Dec 22 11:06 PM · Resolved 11:36 PM Lima · Elapsed 30m · Active 30m
 
@@ -129,7 +129,7 @@ Started Dec 22 11:06 PM · Resolved 11:36 PM Lima · Elapsed 30m · Active 30m
 ## Outcome (2026-12-22): APP-200
 **Intent.** Play on your own maps in Skirmish, and give them to others.
 
-**Applied solution** (515e2d88).
+**Applied solution** (PR 206).
 - **Table list:** a "Your maps" group. A map that cannot be read or played, is not checked yet, or does not fit the scenario is greyed with the reason; one with warnings says so. Names are shown as typed (`mapName`).
 - **Back from the builder:** Skirmish comes back with the map last edited picked.
 - **Check after an update:** Skirmish checks unchecked maps (the picked one first) and Start waits for the picked one; Rematch checks it at once. A deleted map falls back to the scenario's own table.
