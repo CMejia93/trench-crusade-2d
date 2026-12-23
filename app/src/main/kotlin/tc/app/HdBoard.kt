@@ -1,5 +1,7 @@
 package tc.app
 
+import android.os.Build
+import android.os.PowerManager
 import android.view.SurfaceView
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -24,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -47,6 +50,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -155,6 +161,14 @@ internal actual fun HdBoardPane(
         return
     }
     DisposableEffect(renderer) { onDispose { runCatching { renderer.destroy() } } }
+    // APP-206: nothing is drawn while the app is not on screen
+    val life = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(renderer, life) {
+        val watch = LifecycleEventObserver { _, e -> if (e == Lifecycle.Event.ON_START) renderer.setShown(true) else if (e == Lifecycle.Event.ON_STOP) renderer.setShown(false) }
+        life.addObserver(watch)
+        onDispose { life.removeObserver(watch) }
+    }
+    val heat = rememberHeat()
     // APP-30 A2: how far the action playing has got (0..1), driving the 2D effects drawn onto the table in 3D
     val fxProgress = remember { Animatable(1f) }
     LaunchedEffect(fx?.id, fxStart) {   // APP-73: a tap that lands the dice moves the start
@@ -185,8 +199,6 @@ internal actual fun HdBoardPane(
         following = true
     }
     var tc by remember(board.width, board.height) { mutableStateOf(TableCamera(board.width, board.height)) }
-    var fps by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(renderer) { while (true) { delay(500); fps = renderer.fps } }
     val standees = remember(board, view.models) {
         view.models.filter { it.alive && it.pos.x >= 0 && board.inBounds(it.pos) }.map { TableSprites.standee(board, it) }
     }
@@ -510,11 +522,33 @@ internal actual fun HdBoardPane(
         // a tap skips the followed shot at once
         if (following) Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { renderer.stopFollow() } })
         // APP-79: the frame rate only with Options > Show timings, at the top left under the Menu row (the bottom right holds the force counter)
-        if (Settings.showTimings) Text(
-            "${fps.toInt()} fps", color = P.bone.copy(alpha = 0.7f), fontSize = 11.sp,
-            modifier = Modifier.align(Alignment.TopStart).padding(start = 6.dp, top = HudLayout.TOP_CLEAR).testTag("hud-fps").background(Color(0x88000000)).padding(horizontal = 4.dp),
-        )
+        if (Settings.showTimings) FrameRate(renderer, heat, Modifier.align(Alignment.TopStart).padding(start = 6.dp, top = HudLayout.TOP_CLEAR))
     }
+}
+
+/** APP-79, APP-206: how many frames a second the table draws and how hot the phone says it is. On its own, so a new number composes nothing else. */
+@Composable
+private fun FrameRate(renderer: TableRenderer, heat: State<Int?>, modifier: Modifier) {
+    var fps by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(renderer) { while (true) { delay(500); fps = renderer.fps } }
+    Text(
+        "${kotlin.math.round(fps).toInt()} fps" + (heat.value?.let { " · " + Tr.t("ui.map.heat", "n" to it) } ?: ""), color = P.bone.copy(alpha = 0.7f), fontSize = 11.sp,
+        modifier = modifier.testTag("hud-fps").background(Color(0x88000000)).padding(horizontal = 4.dp),
+    )
+}
+
+/** APP-206: the phone's thermal status (PowerManager.THERMAL_STATUS_*: 0 none to 6 shutdown), told as it changes; null before Android 10. */
+@Composable
+private fun rememberHeat(): State<Int?> {
+    val ctx = LocalContext.current
+    val heat = remember { mutableStateOf<Int?>(null) }
+    if (Build.VERSION.SDK_INT >= 29) DisposableEffect(ctx) {
+        val power = ctx.getSystemService(PowerManager::class.java)
+        val listener = PowerManager.OnThermalStatusChangedListener { heat.value = it }
+        runCatching { heat.value = power.currentThermalStatus; power.addThermalStatusListener(ctx.mainExecutor, listener) }
+        onDispose { runCatching { power.removeThermalStatusListener(listener) } }
+    }
+    return heat
 }
 
 /** Highlights over the 3D table, drawn flat at their projected places: cells to move or deploy to, objectives, rings round models, route, sight line. */

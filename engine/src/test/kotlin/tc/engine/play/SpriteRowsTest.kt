@@ -82,6 +82,19 @@ class SpriteRowsTest {
         assertNull(SpriteRows.atRest(praetor, 1, Status.OUT))
     }
 
+    @Test fun `idles of different models change frame on the same tick and do not all show the same frame (APP-206)`() {
+        val rows = (1..16).map { SpriteRows.atRest(praetor, it, Status.ACTIVE)!! }
+        var changes = 0
+        for (ms in 1..3000) {
+            val changed = rows.count { it.frameAt(ms.toFloat()) != it.frameAt(ms - 1f) }
+            assertTrue(changed == 0 || changed == rows.size, "$changed of ${rows.size} changed at $ms ms")
+            assertEquals(changed > 0, SpriteRows.idleTick(praetor, ms.toFloat()) != SpriteRows.idleTick(praetor, ms - 1f), "the tick at $ms ms")
+            if (changed > 0) changes++
+        }
+        assertEquals(3 * praetor.animations.getValue("idle").fps, changes)
+        assertTrue(rows.map { it.frameAt(0f) }.toSet().size > 4)
+    }
+
     @Test fun `facing follows the heading and flips when the camera turns 180 degrees`() {
         val h = SpriteRows.heading(Motion.Travel(1, listOf(Pos(0, 0), Pos(4, 1)), "move"), 1) { null }!!
         assertTrue(SpriteRows.facesRight(h.first, h.second, 1f, 0f))
