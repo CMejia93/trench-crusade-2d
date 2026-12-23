@@ -18,6 +18,9 @@ internal expect fun postToUi(block: () -> Unit)
 /** The device's language code ("es", "en", ...), for the "auto" language setting. */
 internal expect fun deviceLanguage(): String
 
+/** APP-211: a moment ([ms] since 1970) as a date and time in the language in use. */
+internal expect fun dateText(ms: Long): String
+
 /** Compares names as the language in use sorts them (accents and case as a reader expects). */
 internal expect fun nameOrder(): Comparator<String>
 

@@ -46,6 +46,10 @@ internal actual fun postToUi(block: () -> Unit) { mainHandler.post(block) }
 
 internal actual fun deviceLanguage(): String = java.util.Locale.getDefault().language
 
+internal actual fun dateText(ms: Long): String = java.text.DateFormat.getDateTimeInstance(
+    java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT, java.util.Locale.forLanguageTag(if (tc.engine.i18n.Tr.lang == tc.engine.i18n.Lang.ES) "es" else "en"),
+).format(java.util.Date(ms))
+
 internal actual fun nameOrder(): Comparator<String> {
     val collator = java.text.Collator.getInstance(java.util.Locale.forLanguageTag(if (tc.engine.i18n.Tr.lang == tc.engine.i18n.Lang.ES) "es" else "en"))
     return Comparator { a, b -> collator.compare(a, b) }

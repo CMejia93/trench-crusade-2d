@@ -53,7 +53,7 @@ fun QuickMatchScreen(onBack: () -> Unit, onOpenBuilder: () -> Unit, onCustomise:
 
     fun start(m: QuickMatchSetup) {
         Holder.lastWasQuick = true
-        onStart(NewMatch(m.mine, m.theirs, m.play, m.seed, m.humanSide, Settings.style, manualDeploy = true))
+        onStart(NewMatch(m.mine, m.theirs, m.play, m.seed, m.humanSide, Settings.style, manualDeploy = true, format = format.label))
     }
     val canRoll = (sizes[ducats] ?: 0) >= 2
     val pickFormat = { k: Int ->

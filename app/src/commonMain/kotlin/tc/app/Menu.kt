@@ -25,32 +25,28 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import tc.engine.i18n.Tr
-import tc.engine.roster.Format
-import tc.engine.roster.Templates
+import tc.engine.play.net.SavedMatch
 
 /**
  * APP-111: what the main menu shows, built from plain values so a unit test can check it. APP-148: the three large play buttons ([main]:
- * Skirmish, Rematch, Quick match), the six small ones ([more]) in their order, the warband count on the builder's tile, and the three
- * Rematch rows when a match setup is remembered (both warbands picked).
+ * Skirmish, Load match, Quick match), the six small ones ([more]) in their order, the warband count on the builder's tile, and the three
+ * rows of the newest saved match, when there is one (APP-211).
  */
-internal data class MenuModel(val main: List<Tile>, val more: List<Tile>, val rematch: Rematch?, val saved: Int) {
-    /** One tile: the screen it opens (the names [AppRoot] switches on; "rematch" plays at once), a text glyph, the title and a short note. */
+internal data class MenuModel(val main: List<Tile>, val more: List<Tile>, val load: Load?, val saved: Int) {
+    /** One tile: the screen it opens (the names [AppRoot] switches on), a text glyph, the title and a short note. */
     data class Tile(val screen: String, val icon: String, val title: String, val note: String)
 
-    /** The remembered match setup, names already as shown; a null warband was never picked. */
-    data class Pick(val scenario: String, val format: String, val mine: String?, val theirs: String?, val two: Boolean = false)
-
-    /** The Rematch button's three rows: "700 · Scenario I", "You: My list", "AI: Their list". */
-    data class Rematch(val match: String, val mine: String, val theirs: String)
+    /** The Load match button's three rows: "700 · Scenario I · Turn 2", "You: My list", "AI: Their list". */
+    data class Load(val match: String, val mine: String, val theirs: String)
 
     fun tile(screen: String): Tile = (main + more).first { it.screen == screen }
 
     companion object {
         /** [hidden]: the screens this platform does not have ([Device.hidden]). */
-        fun of(saved: Int, pick: Pick?, hidden: Set<String> = emptySet()): MenuModel = MenuModel(
+        fun of(saved: Int, newest: SavedMatch?, hidden: Set<String> = emptySet()): MenuModel = MenuModel(
             main = listOf(
                 Tile("play", "⚔", Tr.t("ui.setup.title"), Tr.t("ui.menu.setup.note")),
-                Tile("rematch", "↻", Tr.t("ui.menu.rematch"), Tr.t("ui.menu.rematch.none")),
+                Tile("saves", "📂", Tr.t("ui.menu.load"), Tr.t("ui.menu.load.none")),
                 Tile("quick", "🎲", Tr.t("ui.menu.quick"), Tr.t("ui.menu.quick.note")),
             ),
             more = listOf(
@@ -61,47 +57,29 @@ internal data class MenuModel(val main: List<Tile>, val more: List<Tile>, val re
                 Tile("calc", "%", Tr.t("ui.menu.calc"), Tr.t("ui.menu.calc.note")),
                 Tile("options", "⚙", Tr.t("ui.menu.options"), Tr.t("ui.menu.options.note")),
             ).filter { it.screen !in hidden },
-            rematch = pick?.let(::rematchOf), saved = saved,
+            load = newest?.let(::loadOf), saved = saved,
         )
 
-        /** The three rows, a template's prefix left out; null unless both warbands were picked. */
-        private fun rematchOf(p: Pick): Rematch? {
-            val mine = p.mine ?: return null
-            val theirs = p.theirs ?: return null
-            return Rematch(
-                Tr.t("ui.menu.rematch.match", "format" to p.format, "scenario" to p.scenario),
-                Tr.t("ui.menu.rematch.you", "name" to mine.removePrefix(Templates.PREFIX)),
-                Tr.t(if (p.two) "ui.menu.rematch.player2" else "ui.menu.rematch.ai", "name" to theirs.removePrefix(Templates.PREFIX)),
-            )
-        }
-
-        /** The match setup kept in [Holder] for this process. */
-        fun holderPick(): Pick = Pick(
-            shownName(Holder.setupScenario.name), (Format.byKey(Holder.setupDucats) ?: Format.F700).label, Holder.setupMine,
-            // APP-113: a random opponent reads as such, not as its stored marker
-            Holder.setupTheirs?.let { t -> if (t != RANDOM) t else Holder.setupTheirFaction?.let { Tr.t("ui.setup.randomOf", "faction" to factionName(it)) } ?: Tr.t("ui.setup.randomAny") },
-            Holder.setupTwo,
+        /** The three rows, as the list of saved matches has them too. */
+        fun loadOf(m: SavedMatch): Load = Load(
+            listOf(m.title.format, shownName(m.title.scenario), if (m.turn < 1) Tr.t("ui.saves.deploying") else Tr.t("ui.saves.turn", "n" to m.turn)).filter { it.isNotEmpty() }.joinToString(" · "),
+            Tr.t("ui.saves.you", "name" to m.title.mine),
+            Tr.t(if (m.title.two) "ui.saves.player2" else "ui.saves.ai", "name" to m.title.theirs),
         )
     }
 }
 
 /**
  * APP-148: the main menu, filling the screen with no scrolling (a page scroll only below [fitsWithoutScroll]). Wide (landscape phone): a slim
- * title strip, a row of the three large buttons (Skirmish, Rematch, Quick match) and a row of the six small ones. Narrow (portrait): a compact
- * header, the three large buttons stacked, then the small ones in three rows of two. [onStart] receives the match a Rematch starts at once.
+ * title strip, a row of the three large buttons (Skirmish, Load match, Quick match) and a row of the six small ones. Narrow (portrait): a compact
+ * header, the three large buttons stacked, then the small ones in three rows of two.
  */
 @Composable
-fun MenuScreen(onStart: (NewMatch) -> Unit = {}, go: (String) -> Unit) {
+fun MenuScreen(go: (String) -> Unit) {
     val device = rememberDevice()
     val saved = remember { RosterStore.all(device).size }
-    val model = MenuModel.of(saved, MenuModel.holderPick(), device.hidden)
-    // Rematch plays the remembered setup again when both warbands still exist and fit its format; otherwise the match setup opens to fix it
-    val rematch = {
-        val st = SetupState(Holder.data, RosterStore.pool(device), TableStore.all(device))
-        st.checkPicked(device)
-        if (st.ready) { st.save(); onStart(st.match()) } else go("play")
-    }
-    val open = { screen: String -> if (screen == "rematch") rematch() else go(screen) }
+    val newest = remember { MatchStore.all(device).firstOrNull() }
+    val model = MenuModel.of(saved, newest, device.hidden)
     BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding().displayCutoutPadding()) {
         val fits = fitsWithoutScroll(maxWidth, maxHeight)
         val short = maxHeight < 720.dp
@@ -113,16 +91,16 @@ fun MenuScreen(onStart: (NewMatch) -> Unit = {}, go: (String) -> Unit) {
             if (wide) {
                 MenuStrip()
                 Row(tall(1.4f, 160.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    for (t in model.main) MainButton(t, model.rematch, open, Modifier.weight(1f).fillMaxHeight())
+                    for (t in model.main) MainButton(t, model.load, go, Modifier.weight(1f).fillMaxHeight())
                 }
                 Row(tall(1f, 112.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    for (t in model.more) MenuTile(t, open, stacked = true, Modifier.weight(1f).fillMaxHeight())
+                    for (t in model.more) MenuTile(t, go, stacked = true, Modifier.weight(1f).fillMaxHeight())
                 }
             } else {
                 MenuHeader(if (!short) 64.dp else if (device.update == null) 48.dp else null)
-                for (t in model.main) MainButton(t, model.rematch, open, tall(1.2f, 104.dp))
+                for (t in model.main) MainButton(t, model.load, go, tall(1.2f, 104.dp))
                 for (row in model.more.chunked(2)) Row(tall(1f, 104.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    for (t in row) MenuTile(t, open, stacked = false, Modifier.weight(1f).fillMaxHeight())
+                    for (t in row) MenuTile(t, go, stacked = false, Modifier.weight(1f).fillMaxHeight())
                 }
             }
         }
@@ -176,18 +154,18 @@ private const val APP_TITLE = "Trench Crusade 2D Alpha"
 private val MENU_FIGURES = listOf("lieutenant", "praetor", "janissary", "plague-knight")
 
 /**
- * APP-148: one of the three large play buttons: icon and title, then the note. Rematch shows its three rows instead (each on one line that
- * shrinks, wrapping only at the smallest size); with no match remembered it is greyed, keeps its note, and a tap opens Skirmish.
+ * APP-148: one of the three large play buttons: icon and title, then the note. Load match shows the newest one's three rows instead (each on one
+ * line that shrinks, wrapping only at the smallest size); with no match saved it is greyed and off, and keeps its note.
  */
 @Composable
-private fun MainButton(t: MenuModel.Tile, rematch: MenuModel.Rematch?, go: (String) -> Unit, modifier: Modifier) {
+private fun MainButton(t: MenuModel.Tile, load: MenuModel.Load?, go: (String) -> Unit, modifier: Modifier) {
     val shape = RoundedCornerShape(4.dp)
-    val rows = rematch.takeIf { t.screen == "rematch" }
-    val grey = t.screen == "rematch" && rows == null
+    val rows = load.takeIf { t.screen == "saves" }
+    val grey = t.screen == "saves" && rows == null
     Column(
         modifier.testTag("menu.${t.screen}").alpha(if (grey) 0.5f else 1f).clip(shape).background(P.slate, shape).border(1.dp, P.gold, shape)
             // the label, not a content description, so a screen reader still reads the three rows
-            .clickable(role = Role.Button, onClickLabel = if (rows != null) Tr.t("ui.menu.rematch.desc") else null) { go(t.screen) }
+            .clickable(enabled = !grey, role = Role.Button, onClickLabel = if (rows != null) Tr.t("ui.menu.load.desc") else null) { go(t.screen) }
             .padding(horizontal = 12.dp, vertical = 4.dp),
         verticalArrangement = Arrangement.Center,
     ) {

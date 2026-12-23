@@ -33,8 +33,13 @@ import kotlinx.browser.document
 import kotlinx.browser.window
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 import tc.engine.i18n.Tr
 import tc.engine.play.GameDriver
+import tc.engine.play.Prompt
+import tc.engine.play.net.MatchRecord
+import tc.engine.play.net.RemoteSession
+import tc.engine.play.net.SeatTicket
 import tc.engine.play.net.SoloSetup
 import tc.engine.play.net.WebMatch
 import tc.engine.platform.resourceReader
@@ -82,6 +87,24 @@ private object SitePlatform : AppPlatform {
 /** Gives a match in the Worker the options: what to ask the player, and the pace. */
 private fun asSet(s: GameDriver) { Settings.applyPrompts(s); s.pace = Settings.pace }
 
+/** APP-211: a match in the Worker is saved from the record the page gets after each answer, and played again there. */
+private class WebKeeper(private val web: WebMatch) : MatchKeeper {
+    override fun record(s: GameDriver): Kept? = (s as? RemoteSession)?.takeIf { it.busy == null }?.let { web.current(it) }?.let { Kept(it.record, it.ticket) }
+
+    override suspend fun load(record: String, ticket: SeatTicket?): GameDriver? {
+        val r = MatchRecord.decode(record, Holder.data) ?: return null
+        val t = ticket ?: return null
+        return suspendCancellableCoroutine { c ->
+            // the Worker tells a match that came out differently in these words, which this page has too
+            val stop = web.resume(WebMatch.Saved(r, t), { why -> if (c.isActive) { if (why == Tr.t("net.saved_differs")) c.resume(null) else c.resumeWithException(IllegalStateException(why)) } }) { s ->
+                asSet(s)
+                s.listener = { p -> if (p !== Prompt.Starting) { s.listener = null; if (c.isActive) c.resume(s) } }
+            }
+            c.invokeOnCancellation { stop() }
+        }
+    }
+}
+
 @Composable
 internal fun WebRoot() {
     measurer = rememberTextMeasurer()
@@ -98,7 +121,7 @@ internal fun WebRoot() {
                 else { waiting = true; web.resume(saved, { error = it; web.forget(); waiting = false; ready = true }) { asSet(it); Holder.session = it; waiting = false; ready = true } }
             }
             Box(Modifier.fillMaxSize().background(P.bg)) {
-                if (ready) AppRoot(start = { m, begin -> if (!waiting) {
+                if (ready) AppRoot(keeper = remember { WebKeeper(web) }, start = { m, begin -> if (!waiting) {
                     waiting = true
                     val setup = SoloSetup.of(Rosters.warband(Holder.data, m.theirs, "AI"), m.scenario, m.humanSide, m.style, m.manualDeploy)
                     web.play(setup, "You", m.mine, { error = it; waiting = false }) { asSet(it); waiting = false; begin(it) }

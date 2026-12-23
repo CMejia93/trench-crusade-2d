@@ -162,6 +162,9 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
             if (s.diceListener === diceListener) s.diceListener = null
         }
     }
+    // APP-211: a match that is over has nothing to load any more
+    val saver = LocalMatchSaver.current
+    LaunchedEffect(s, snap.prompt is Prompt.GameOver) { if (snap.prompt is Prompt.GameOver && s.prompt is Prompt.GameOver) saver?.over() }
     // APP-89: the end of an Activation stays at the bottom until the next action plays, your next Activation starts, or a tap
     LaunchedEffect(snap.prompt is Prompt.PickAction) { if (snap.prompt is Prompt.PickAction) endNote = null }
     // APP-51: each roll's dice clock, fixed when the roll first shows: rolls that go with the animation playing roll in step with it

@@ -149,8 +149,6 @@ internal class SetupState(val data: GameData, val all: List<Roster>, val own: Li
     /** The own maps still to be checked, the one picked first. */
     val unchecked: List<OwnMap> get() = own.filter { it.layout != null && it.id !in states }.sortedByDescending { it.id == mapId }
     fun checked(m: OwnMap, state: MapState) { states[m.id] = state }
-    /** Checks the picked own map at once, where it still needs it (Rematch). */
-    fun checkPicked(device: Device) { unchecked.firstOrNull { it.id == mapId }?.let { checked(it, TableStore.check(device, it)) } }
     val shownMap: MapLayout get() = picked ?: ownMap
     val play: Scenario get() = picked?.let { scenario.withMap(it) } ?: scenario
     /** Tables built for the chosen game mode, other than its own; the others can still be played where the scenario's objectives fit. */
@@ -247,7 +245,7 @@ internal class SetupState(val data: GameData, val all: List<Roster>, val own: Li
     /** The match to start, its random parts drawn now. */
     fun match(): NewMatch {
         val (opp, humanSide) = drawn(kotlin.random.Random.Default)
-        return NewMatch(mine!!, opp, play, kotlin.random.Random.nextLong(), humanSide, style, manual, seats = if (two) setOf(0, 1) else setOf(humanSide))
+        return NewMatch(mine!!, opp, play, kotlin.random.Random.nextLong(), humanSide, style, manual, seats = if (two) setOf(0, 1) else setOf(humanSide), format = format.label)
     }
 }
 
