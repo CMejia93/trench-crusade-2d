@@ -2,6 +2,7 @@ package tc.engine.sim
 
 import tc.engine.data.GameData
 import tc.engine.dice.SeededRng
+import tc.engine.i18n.Tr
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -118,5 +119,64 @@ class SinPaymentTest {
         val hit = ev2.first { "->" in it.title }
         assertTrue(hit.explain != null && hit.explain!!.sections.size >= 2 && hit.explain!!.sections.any { "to hit" in it.title.lowercase() || "hit" in it.title.lowercase() })
         assertTrue(ev2.all { it.explain != null }, "every roll has an explanation")
+    }
+
+    /** A Court warband without Non Pavebo: a Hunter that has moved, two plain Hell Knights and a foe, with a piece of cover to land by. */
+    private fun hunt(): GameState {
+        val cover = p(15, 5)
+        val b = Board(30, 8, List(240) { i -> if (Pos(i % 30, i / 30) == cover) Terrain.COVER else Terrain.OPEN })
+        val ms = listOf(Triple(0, "hunter-left-hand-path", p(2, 3)), Triple(0, "hell-knight", p(2, 5)), Triple(0, "hell-knight", p(4, 5)), Triple(1, "janissary", p(26, 3)))
+        val g = GameState(data, b, ms.mapIndexed { i, (s, id, pos) -> ModelState(i, s, i, data.model(id), pos) }, 5, cache, ArrayList())
+        g.startTurn(SeededRng(1)); g.beginActivation(g.models[0])
+        g.models.forEach { it.sin = 0 }
+        g.act.movedOrCharged = true
+        return g
+    }
+
+    @Test fun `Left-Hand Path is paid with the markers of one friend or of two (Court p 6)`() {
+        // Court p.6: Sin Markers are removed "from any friendly models that have the DEMONIC Keyword"
+        for (held in listOf(listOf(2, 0), listOf(1, 1))) {
+            val g = hunt()
+            g.models[1].sin = held[0]; g.models[2].sin = held[1]
+            val cast = g.castOptions(g.models[0]).first { it.spell == "left-hand-path" }
+            g.apply(cast, SeededRng(1))
+            assertEquals(0, g.models[1].sin, "$held"); assertEquals(0, g.models[2].sin, "$held")
+        }
+    }
+
+    // ---------- APP-215: why a spell cannot be cast ----------
+
+    private fun reason(g: GameState, spell: String) = g.castBlocked(g.models[0]).single { it.spell == spell }.reason
+
+    @Test fun `a spell with too few Sin Markers says what it needs and what can pay`() {
+        val g = hunt()
+        g.models[1].sin = 1
+        assertEquals(Tr.n("prompt.cast_needs_sin", 2, "have" to 1), reason(g, "left-hand-path"))
+    }
+
+    @Test fun `Left-Hand Path says it follows a Move or Dash and not a Charge (Court p 13)`() {
+        val g = hunt()
+        g.models[1].sin = 2
+        g.act.movedOrCharged = false
+        assertEquals(Tr.t("prompt.cast_after_move"), reason(g, "left-hand-path"))
+        g.act.movedOrCharged = true; g.act.charged = true
+        assertEquals(Tr.t("prompt.cast_after_charge"), reason(g, "left-hand-path"))
+    }
+
+    @Test fun `every spell of a Court model is either offered or blocked`() {
+        val court = data.models.values.filter { it.faction == "Court" }
+        assertTrue(court.isNotEmpty())
+        for (def in court) for (sin in listOf(0, 6)) {
+            val b = Board(30, 8, List(240) { Terrain.OPEN })
+            val g = GameState(data, b, listOf(ModelState(0, 0, 0, def, p(2, 3)), ModelState(1, 1, 1, data.model("janissary"), p(12, 3))), 5, cache, ArrayList())
+            g.startTurn(SeededRng(1)); g.beginActivation(g.models[0])
+            g.models[0].sin = sin
+            val m = g.models[0]
+            val offered = g.castOptions(m).map { it.spell }.toSet() + if (g.infernoPointCosts(m).isNotEmpty()) setOf("burning-inferno") else emptySet()
+            val blocked = g.castBlocked(m).map { it.spell }.toSet()
+            val spells = m.def.abilities.filter { it in castCosts }.toSet()
+            assertEquals(emptySet(), offered intersect blocked, "${def.id} with $sin")
+            assertEquals(spells, (offered intersect spells) + blocked, "${def.id} with $sin")
+        }
     }
 }
