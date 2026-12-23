@@ -494,6 +494,14 @@ class HudLayoutTest {
         assertEquals(null, pickStep(emptyList(), null, 1))
     }
 
+    /** APP-216: the Eye view's 🎯 Fire stands over the target row and its line, and in landscape over the scoreboard at the lower right too. */
+    @Test fun fireStandsOverTheRowAndTheScoreboard() {
+        assertEquals("over the row's place", HudLayout.TARGET_ROOM + 8.dp, HudLayout.fireBottom(891.dp, false, null, null))
+        assertEquals("over the line on the row", 108.dp, HudLayout.fireBottom(891.dp, false, 791.dp, 60.dp))
+        assertEquals("portrait's scoreboard is at the top", HudLayout.fireBottom(891.dp, false, 791.dp, null), HudLayout.fireBottom(891.dp, false, 791.dp, 60.dp))
+        assertEquals("over the scoreboard", 138.dp, HudLayout.fireBottom(411.dp, true, 311.dp, 281.dp))
+    }
+
     /** APP-129: while you pick a model, the bar is empty until one is previewed, then shows ⓘ (labelled with its name) and ▶ Activate, in that order. */
     @Test fun pickBarShowsInfoAndActivate() {
         val m = tc.engine.play.ModelView(3, 'y', "Yeoman", true, tc.engine.sim.Pos(2, 2), tc.engine.sim.Status.ACTIVE, 0, 6, false, 0)

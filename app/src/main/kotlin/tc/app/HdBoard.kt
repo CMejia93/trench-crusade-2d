@@ -317,8 +317,13 @@ internal actual fun HdBoardPane(
         focus?.centre = { Offset(tc.targetX.toFloat(), tc.targetZ.toFloat()) }
         focus?.moving = { glideTo[0] != null }
         focus?.let { it.laid++ }
+        fun heading() = (glideTo[0] ?: tc).let { g -> g.copy(turn = tc.turn, spinDeg = tc.spinDeg) }
+        focus?.spot = { p ->
+            if (paneW <= 0f || paneH <= 0f || !board.inBounds(p)) null
+            else heading().project(V3(p.x + 0.5, board.heightAt(p).toDouble(), p.y + 0.5), paneW.toDouble(), paneH.toDouble())?.let { it.x.toFloat() to it.y.toFloat() }
+        }
         focus?.project = { ids ->
-            val c = (glideTo[0] ?: tc).let { g -> g.copy(turn = tc.turn, spinDeg = tc.spinDeg) }
+            val c = heading()
             val w = paneW.toDouble(); val h = paneH.toDouble()
             if (w <= 0 || h <= 0) emptyList()
             else ids.flatMap { id ->

@@ -195,6 +195,10 @@ internal object HudLayout {
     /** APP-182: the target row's height, the same at every step, and the room it takes from the screen's bottom with its margin. */
     val TARGET_ROW_H: Dp = 68.dp
     val TARGET_ROOM: Dp = TARGET_ROW_H + 8.dp
+    /** APP-216: the Eye view's 🎯 Fire button, across, and how far over the bottom edge it stands: clear of the target row and, in landscape, of the scoreboard ([rowTop], [scoreTop]: their top edges). */
+    val FIRE_SIZE: Dp = 64.dp
+    fun fireBottom(screenH: Dp, wide: Boolean, rowTop: Dp?, scoreTop: Dp?): Dp =
+        listOfNotNull(TARGET_ROOM, rowTop?.let { screenH - it }, scoreTop?.takeIf { wide }?.let { screenH - it }).maxOf { it } + 8.dp
     /** APP-182: what the row leaves free at each side: in landscape it stands between the Turn panel and the scoreboard. */
     fun targetSides(wide: Boolean): Pair<Dp, Dp> = if (wide) TURN_WIDTH + 4.dp to COUNTER_WIDTH + 12.dp else 6.dp to 6.dp
     /** Screens narrower than this (portrait phones) push the calculation bars right of the camera bar. */
@@ -386,6 +390,8 @@ internal object HudLayout {
  */
 internal class FocusCtl {
     var project: ((List<Int>) -> List<Pair<Float, Float>>)? = null
+    /** APP-216: where the middle of a cell stands on screen, as [project] tells a model's place; null when it is behind the camera. */
+    var spot: ((tc.engine.sim.Pos) -> Pair<Float, Float>?)? = null
     /** APP-214: whether the camera is on its way somewhere. */
     var moving: (() -> Boolean)? = null
     /** APP-214: counts the board's layouts, so what follows [project] looks again after one. */

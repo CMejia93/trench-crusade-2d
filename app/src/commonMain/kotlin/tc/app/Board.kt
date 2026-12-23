@@ -1193,6 +1193,7 @@ internal fun BoardPane(
                 val c = heading(); val z = zoom.targetValue
                 ids.mapNotNull { id -> latestView.models.firstOrNull { it.id == id && it.pos.x >= 0 }?.let { m -> ((m.atX - c.x) * base * z + vw / 2) to ((m.atY - c.y) * base * z + vh / 2) } }
             }
+            focus?.spot = { p -> val c = heading(); val z = zoom.targetValue; ((p.x + 0.5f - c.x) * base * z + vw / 2) to ((p.y + 0.5f - c.y) * base * z + vh / 2) }
             // APP-96: the table point under a window point (a model dragged in from the deployment row), where the map shows it now
             focus?.toTable = { w ->
                 paneAt[0]?.takeIf { it.isAttached }?.let { pc ->

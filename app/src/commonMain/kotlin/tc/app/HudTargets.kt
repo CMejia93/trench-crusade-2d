@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -134,6 +135,45 @@ internal fun DrawScope.drawAimAt(under: EyeCamera.Aim?, line: AimLine?, c: Offse
 /** APP-203: what the crosshair says about something seen beyond the weapon's range; null for anything else. The distance is rounded up, so it never reads as the range itself. */
 internal fun outOfRange(aim: EyeCamera.Aim?): String? =
     aim?.takeIf { it.beyond }?.let { Tr.t("ui.target.outOfRange", "d" to Tr.num(kotlin.math.ceil(it.inches * 10 - 1e-6) / 10), "range" to it.range!!) }
+
+// ---------------------------------------------------------------- 🎯 Fire (APP-216)
+
+/** What lies under the Eye view's crosshair while a point ACTION of [entry] is aimed: the enemy [model], else the ground on [cell]; neither: a wall, smoke or the sky. */
+internal data class CrossSpot(val entry: TargetEntry, val model: Int?, val cell: Pos?)
+
+/** What the game answers about a [CrossSpot]: the [ways] to shoot it now, or with none the [reason]. */
+internal data class CrossShots(val ways: List<TargetWay>, val reason: String? = null)
+
+/** What a way fires, as [tc.engine.play.PointAction.id] names it, and the Sin Markers it costs. */
+private fun wayId(w: TargetWay): String? = w.point?.id ?: when (val a = w.action) { is Action.Shoot -> a.weaponId; is Action.Cast -> a.spell; else -> null }
+internal fun waySin(w: TargetWay): Int = w.point?.sin ?: w.cast?.cost ?: 0
+
+/** The ways to take the enemy [id] as the target of [points] (Rulebook p.24: a BLAST is aimed at a model or at a point); Rend the World is a line and takes none. */
+internal fun enemyWays(id: Int, points: List<tc.engine.play.PointAction>, p: Prompt.PickAction): List<TargetWay> {
+    val ids = points.filter { !it.rend }.mapTo(HashSet()) { it.id }
+    return p.shoots.filter { o -> (o.action as? Action.Shoot)?.let { it.targetId == id && it.weaponId in ids && it.mode == "" } == true }.map { TargetWay(option = it) } +
+        p.casts.filter { it.action.targetId == id && it.action.spell in ids }.map { TargetWay(cast = it) }.filter { it.open }
+}
+
+/** Of [ways], the one Fire takes: the one [chosen] in the row, else the cheapest (of the weapon chosen, when it is among them). */
+internal fun fireWay(ways: List<TargetWay>, chosen: TargetWay? = null): TargetWay? {
+    val same = chosen?.let { c -> ways.filter { wayId(it) == wayId(c) } }.orEmpty()
+    return same.firstOrNull { waySin(it) == chosen?.let(::waySin) } ?: same.ifEmpty { ways }.minByOrNull { waySin(it) }
+}
+
+internal fun fireText(sin: Int): String = "🎯 " + ActCat.Shoot.verb + if (sin > 0) " · ☠$sin" else ""
+
+/** The Eye view's round Fire button: lit ([way]) when what is under the crosshair can be shot, else grey; the caller says why on a tap. */
+@Composable
+internal fun FireButton(way: TargetWay?, onTap: () -> Unit, modifier: Modifier = Modifier) {
+    val sin = way?.let { waySin(it) } ?: 0
+    Column(modifier.testTag(if (way != null) "fire.eye.on" else "fire.eye.off").size(HudLayout.FIRE_SIZE).alpha(if (way != null) 1f else 0.55f).clip(CircleShape).background(P.iron.copy(alpha = 0.94f))
+        .border(2.dp, if (way != null) P.gold else P.hair, CircleShape).clickable(onClick = onTap).semantics(mergeDescendants = true) { contentDescription = fireText(sin) },
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        Text("🎯", fontSize = 20.sp, lineHeight = 24.sp)
+        Text(if (sin > 0) "☠$sin" else ActCat.Shoot.verb, color = if (way != null) P.gold else P.ash, fontSize = 11.sp, lineHeight = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+    }
+}
 
 // ---------------------------------------------------------------- what a way is called
 

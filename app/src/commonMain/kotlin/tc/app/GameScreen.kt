@@ -44,6 +44,7 @@ import tc.engine.play.Preview
 import tc.engine.play.Prompt
 import tc.engine.play.TargetEntry
 import tc.engine.play.TargetKind
+import tc.engine.play.TargetWay
 import tc.engine.play.Targeting
 import tc.engine.play.ViewState
 import tc.engine.sim.Action
@@ -63,6 +64,8 @@ private fun covers(m: tc.engine.play.ModelView, p: Pos): Boolean =
 
 /** APP-186: how far round the selected model's place on screen the stat panel keeps clear, dp. */
 private const val STAT_CLEAR = 28.0
+/** APP-216: how long the Eye view rests on a spot before the game is asked whether it can be shot. */
+private const val CROSS_REST_MS = 150L
 
 /** Which of `models` a tap on cell `p` means (SIM-27: two small bases may share a cell). With a model under the finger (`id`), that one or none; else the one standing in the cell nearest its centre, else one whose base covers it. */
 internal fun tapped(models: List<tc.engine.play.ModelView>, p: Pos, id: Int?): tc.engine.play.ModelView? =
@@ -404,8 +407,8 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         pendingMove = null; lifted = false; ghost = null
         setTape(false)   // the taps pick a target now
         target(if (pick != null) t.pick(pick) else t)
-        // APP-189: no target to frame: as much of the longest range as fits
-        if (t.entries.isEmpty()) cur.ranges.maxOfOrNull { it.range }?.let { cam.send("focus", it.toFloat()) }
+        // APP-189, APP-216: no target to frame: as much of the longest range as fits
+        if (t.entries.all { it.isPoint }) (t.entries.flatMap { it.points }.mapNotNull { it.range } + if (kind == TargetKind.ATTACKS) cur.ranges.map { it.range } else emptyList()).maxOrNull()?.let { cam.send("focus", it.toFloat()) }
         return true
     }
     /** Turns the Eye view, when it is open, to the picked target. */
@@ -462,10 +465,10 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
             else -> null
         }, prompt)
     }
-    // A model with nothing left to do ends its activation by itself.
-    LaunchedEffect(prompt) {
+    // A model with nothing left to do ends its activation by itself; a point it can still shoot is something to do (APP-216).
+    LaunchedEffect(prompt, pointActs.isEmpty()) {
         if (prompt is Prompt.PickAction && prompt.moveCells.isEmpty() && prompt.dashCells.isEmpty() && prompt.retreatCells.isEmpty() &&
-            prompt.shoots.isEmpty() && prompt.fights.isEmpty() && prompt.charges.isEmpty() && prompt.casts.none { it.notSimulated == null }
+            prompt.shoots.isEmpty() && prompt.fights.isEmpty() && prompt.charges.isEmpty() && prompt.casts.none { it.notSimulated == null } && pointActs.isEmpty()
         ) {
             kotlinx.coroutines.delay(700)
             if (s.prompt === prompt) s.endActivation()
@@ -888,6 +891,29 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         }
         remember(e, view, guns, pictures) { runCatching { s.state.active?.let { e.aim(s.state, it, pictures, guns) } }.getOrNull() }
     }
+    // APP-216: what 🎯 Fire would do to what is under the crosshair while a point ACTION is aimed in the Eye view: asked when the view rests on it, not at each frame
+    val crossSpot: CrossSpot? = targeting?.entry?.takeIf { it.isPoint && hd && eyeNow != null && !acting }?.let { CrossSpot(it, eyeSight?.model, eyeSight?.cell) }
+    var crossAsked by remember(prompt) { mutableStateOf<Pair<CrossSpot, CrossShots>?>(null) }
+    val crossSaid = remember { arrayOfNulls<String>(1) }   // the reason Fire gave, taken back once the view turns away
+    LaunchedEffect(prompt, crossSpot) {
+        if (tapNote.isNotEmpty() && tapNote == crossSaid[0]) tapNote = ""
+        crossSaid[0] = null
+        val on = crossSpot ?: return@LaunchedEffect
+        val cur = prompt as? Prompt.PickAction ?: return@LaunchedEffect
+        if (crossAsked?.first == on) return@LaunchedEffect
+        kotlinx.coroutines.delay(CROSS_REST_MS)
+        val cell = on.cell
+        val foe = on.model?.let { view.model(it) }
+        val points = if (foe == null) on.entry.points else on.entry.points.filter { it.rend }
+        val direct = if (foe == null) emptyList() else enemyWays(foe.id, on.entry.points, cur)
+        when {
+            cell == null -> crossAsked = on to CrossShots(emptyList(), Tr.t("prompt.no_line_of_sight"))
+            points.isEmpty() -> crossAsked = on to CrossShots(direct, if (direct.isEmpty() && foe != null) outOfRange(eyeSight) ?: whyNotTarget(targeting!!, foe, view) else null)
+            else -> s.ask(Ask.pointWays(points.map { it.id }, cell)) { r -> crossAsked = on to CrossShots(direct + r.ways.map { TargetWay(point = it) }, r.reason) }
+        }
+    }
+    val crossShots: CrossShots? = crossAsked?.takeIf { it.first == crossSpot }?.second
+    val crossWay: TargetWay? = crossShots?.let { fireWay(it.ways, targeting?.choice) }
     // APP-190: the tape between its ends, measured again when a model under one of them moves
     val tapeDraw: TapeDraw? = tapeSpots?.takeIf { tapeOn }?.let { (a, b) -> remember(a, b, view) { TapeDraw(a.end(view, s.state.board), b.end(view, s.state.board)) } }
     val rangeDraw: RangeDraw? = remember(rangeDraw0, aimLine, reachRings, tapeDraw) {
@@ -973,12 +999,23 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
 
     // APP-119: the keys. Each does what its button does, only when that button shows.
     fun quiet() = Notes.quiet(acting, diceRolling, endNote != null, prompt is Prompt.Watching)
+    /** Sends [a], taken from the target row or with 🎯 Fire, and closes the choice, so a second tap finds nothing to send. */
+    fun shoot(a: Action) { val fromEye = hd && eyeNow != null; target(null); firedFromEye = fromEye; s.act(a) }
+    /** APP-216: 🎯 in the Eye view: shoots what is under the crosshair; false, with the engine's reason in the row, when it cannot be. */
+    fun fireCross(tell: Boolean = true): Boolean {
+        if (s.prompt !== prompt || targetNow()?.entry?.isPoint != true || crossSpot == null) return false
+        val a = crossWay?.action
+        if (a == null) { if (tell) crossShots?.reason?.let { tapNote = it; crossSaid[0] = it }; return false }
+        shoot(a)
+        return true
+    }
     /** APP-182: sends the confirmed choice of the target row. */
     fun fire(): Boolean {
-        val way = targetNow()?.confirmed ?: return false
+        // APP-216: at a point with several ways and none chosen yet, the cheapest
+        val way = targetNow()?.let { t -> t.confirmed ?: t.point?.let { fireWay(t.aims) } } ?: return false
         val a = way.action
         when (val cur = s.prompt) {
-            is Prompt.PickAction -> { if (a == null) return false; val fromEye = hd && eyeNow != null; target(null); firedFromEye = fromEye; s.act(a) }
+            is Prompt.PickAction -> { if (a == null) return false; shoot(a) }
             is Prompt.StrayShot -> { val m = cur.options.firstOrNull { it.id == way.answer } ?: return false; target(null); s.strayShot(m) }
             is Prompt.AutomaticTarget -> { val m = cur.options.firstOrNull { it.id == way.answer } ?: return false; target(null); s.automaticTarget(m) }
             else -> return false
@@ -1010,7 +1047,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         when {
             pm != null -> confirmMove(pm)
             placing != null && sheetId == null -> confirmPlace()
-            targeting != null -> return !rowCovered[0] && (quiet() || targeting.kind == TargetKind.ANSWER) && fire()
+            targeting != null -> return !rowCovered[0] && (quiet() || targeting.kind == TargetKind.ANSWER) && (fireCross(tell = false) || fire())
             pointAim != null -> confirmAim()
             card != null && quiet() -> attack(card.action)
             prompt is Prompt.PickModel && previewId != null -> activatePreviewed()   // as a second tap on the model
@@ -1335,14 +1372,15 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         val marked = pickModel?.takeIf { (sheetId == null || pc) && !historyOpen && !rulesOpen && !optionsOpen && !deedsOpen && explainItems == null && !tapeOn && !(hd && eyeNow != null) }
         if (marked == null) SideEffect { pickOff = false }
         // what the marks keep off, in the map's dp: the HUD's pieces that show while a model is picked
-        val markPanels: (androidx.compose.ui.unit.Dp, androidx.compose.ui.unit.Dp) -> List<tc.engine.play.ScreenRect> = { mapW, _ ->
+        // (APP-216: or, [aiming], while a point is aimed at)
+        fun markPanels(aiming: Boolean): (androidx.compose.ui.unit.Dp, androidx.compose.ui.unit.Dp) -> List<tc.engine.play.ScreenRect> = { mapW, _ ->
             fun rect(l: androidx.compose.ui.unit.Dp, t: androidx.compose.ui.unit.Dp, r: androidx.compose.ui.unit.Dp, b: androidx.compose.ui.unit.Dp) =
                 tc.engine.play.ScreenRect(l.value.toDouble(), t.value.toDouble(), r.value.toDouble(), b.value.toDouble())
             // the Classic layout: only the map's own buttons at the upper right
             if (!hudLayout) listOf(rect(mapW - 52.dp, 0.dp, mapW, 200.dp))
             else buildList {
                 hudRects.layoutTick   // read: a piece has moved
-                for (tag in listOfNotNull("hud-top", "hud-camera", "hud-actionbar".takeIf { !covered(HudPanel.BAR) }, "hud-score".takeIf { counterShown },
+                for (tag in listOfNotNull("hud-top", "hud-camera", "hud-actionbar".takeIf { !aiming && !covered(HudPanel.BAR) }, "hud-targets".takeIf { aiming }, "hud-calc".takeIf { aiming }, "hud-score".takeIf { counterShown },
                     "hud-turn".takeIf { wide }, "hud-roll".takeIf { rollOn })) hudRects.rects[tag]?.takeIf { !it.isEmpty }?.let { add(it) }
                 if (statModel != null) add(HudLayout.statRect(statSide, screenW, screenH, statTop, statBottom))
             }
@@ -1351,8 +1389,14 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
             Box(mod.watchDrag { dragging = it }) {
                 board(Modifier.fillMaxSize())
                 marked?.let { m ->
-                    PickMarks(focusCtl, m.id, (prompt as? Prompt.PickModel)?.candidates.orEmpty().size > 1, dragging, markPanels,
+                    PickMarks(focusCtl, m.id, (prompt as? Prompt.PickModel)?.candidates.orEmpty().size > 1, dragging, markPanels(false),
                         onOff = { pickOff = it }, onStep = { nextModel(it) }, onActivate = { activatePreviewed() }, modifier = Modifier.matchParentSize())
+                }
+                // APP-216: 🎯 Fire by the point aimed at on the table; the Eye view has its own button
+                targeting?.takeIf { targetShown && it.point != null && !(hd && eyeNow != null) && prompt is Prompt.PickAction && !historyOpen && !rulesOpen && !optionsOpen && !deedsOpen && explainItems == null }?.let { t ->
+                    fireWay(t.aims, t.choice)?.let { w ->
+                        FireMark(focusCtl, t.point!!, waySin(w), dragging, markPanels(true), onFire = { if (s.prompt === prompt) fire() }, modifier = Modifier.matchParentSize())
+                    }
                 }
                 // the 3D switch and the view's turn buttons sit on the map itself: the sidebar's button row is too narrow on a phone
                 // (the tactical HUD has them all in its camera bar at the upper left instead, APP-48)
@@ -1592,6 +1636,12 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                         modifier = Modifier.padding(start = left, end = right, bottom = 6.dp).hudRect("hud-targets", hudRects, density))
                 }
             } }
+            // APP-216: 🎯 at the lower right of the Eye view while a point is aimed, over the row and the scoreboard
+            if (targetShown && crossSpot != null) {
+                hudRects.layoutTick   // read: the row's line over it comes and goes
+                FireButton(crossWay, onTap = { fireCross() }, modifier = Modifier.align(Alignment.BottomEnd).padding(end = takenRight + 10.dp,
+                    bottom = HudLayout.fireBottom(screenH, wide, hudRects.rects["hud-targets"]?.takeIf { !it.isEmpty }?.top?.dp, hudRects.rects["hud-score"]?.takeIf { counterShown && !it.isEmpty }?.top?.dp)))
+            }
             val sideSheet = if (wide) HudLayout.sheetBounds(screenW, screenH, bottomTops(), hudRects.rects["hud-camera"]?.bottom?.dp) else null   // the model sheet's place, at the right
             if (counterShown) {
                 // APP-134: landscape has the scoreboard (bottom right) and the Turn panel (bottom left); APP-159: portrait has the scoreboard at the top, the Turn in it
@@ -1830,7 +1880,7 @@ private fun Modifier.hudRect(tag: String, r: HudRects, density: androidx.compose
         val rect = tc.engine.play.ScreenRect(b.left.toDp().value.toDouble(), b.top.toDp().value.toDouble(),
             b.right.toDp().value.toDouble(), b.bottom.toDp().value.toDouble())
         val old = r.rects.put(tag, rect)
-        if (old != rect && (tag == "hud-top" || tag == "hud-camera" || tag == "hud-score" || tag == "hud-turn" || tag == "hud-roll" || tag == "hud-actionbar")) r.layoutTick++
+        if (old != rect && (tag == "hud-top" || tag == "hud-camera" || tag == "hud-score" || tag == "hud-turn" || tag == "hud-roll" || tag == "hud-actionbar" || tag == "hud-targets")) r.layoutTick++
     }
 }
 

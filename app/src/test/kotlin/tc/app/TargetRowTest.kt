@@ -35,6 +35,7 @@ import tc.engine.play.Option
 import tc.engine.play.Prompt
 import tc.engine.play.TargetEntry
 import tc.engine.play.TargetKind
+import tc.engine.play.TargetWay
 import tc.engine.play.Targeting
 import tc.engine.sim.Action
 import tc.engine.sim.ModelState
@@ -327,4 +328,142 @@ class TargetRowTest {
 
     @Test @Config(qualifiers = "w360dp-h640dp-port") fun tapeAt360x640() = checkTape()
     @Test @Config(qualifiers = "w640dp-h360dp-land") fun tapeAt640x360() = checkTape()
+
+    // ---- APP-216: 🎯 Fire
+    private val launcher = tc.engine.play.PointAction("grenade-launcher", "Grenade Launcher", false, 36)
+    private fun wayAt(at: tc.engine.sim.Pos, id: String = launcher.id, sin: Int = 0) = tc.engine.play.PointWay(id, id, sin, tc.engine.play.PointPreview(true, null, hit = 0.5,
+        action = if (sin == 0) Action.Shoot(-1, id, at = at) else Action.Cast(id, -1, sin, "${at.x},${at.y}")))
+
+    /** [Asking] whose model holds [gun], which can shoot any point in [ways], or none while there is a [reason]. */
+    private class Pointing(private val s: InteractiveSession, override val prompt: Prompt, val gun: tc.engine.play.PointAction, val ways: (tc.engine.sim.Pos) -> List<tc.engine.play.PointWay>) : GameDriver by s {
+        val sent = java.util.Collections.synchronizedList(ArrayList<Any>())
+        @Volatile var reason: String? = null
+        val asked = java.util.Collections.synchronizedList(ArrayList<tc.engine.sim.Pos>())
+        override fun act(a: Action, seat: Int) { sent += a }
+        override fun endActivation(seat: Int) { sent += Action.End }
+        @Suppress("UNCHECKED_CAST")
+        override fun <R> query(ask: tc.engine.play.Ask<R>, done: (R) -> Unit) {
+            when (val q = ask.query) {
+                is tc.engine.play.Query.PointWeapons -> done(listOf(gun) as R)
+                is tc.engine.play.Query.PointWays -> { asked += q.at; done(tc.engine.play.PointAims(if (reason == null) ways(q.at) else emptyList(), reason) as R) }
+                else -> s.query(ask, done)
+            }
+        }
+    }
+
+    /** Your Activation on the 2D map with nobody to shoot and the launcher, "A point" picked in the row. */
+    private fun pointing(): Pair<Pointing, ScreenKeep> {
+        val (s, pa) = activation(); val keep = ScreenKeep().apply { hd = false }
+        val d = Pointing(s, pa.copy(shoots = emptyList(), fights = emptyList(), charges = emptyList(), casts = emptyList(), blockedCasts = emptyList(), ranges = emptyList()), launcher) { listOf(wayAt(it)) }
+        rule.mainClock.autoAdvance = false
+        rule.setContent { TcTheme { GameScreen(d, onExit = {}, keep = keep) } }
+        until("the bar") { shown("hud-actionbar") && keep.focus?.spot != null }
+        val p = d.prompt as Prompt.PickAction
+        tap("hud-barbtn", barButtonsFor(p, d.view, false, info = true, switch = true, points = listOf(launcher), boosts = rollBoosts(p, d.view, d.blackHeartNext, d.blessNext)).indexOfFirst { it.id == "attacks" })
+        assertEquals("only the point", 1, count("target.entry"))
+        tap("target.entry")
+        return d to keep
+    }
+
+    /** Taps a free cell the model sees that no piece covers, and gives it. */
+    private fun aimAt(d: Pointing, keep: ScreenKeep): tc.engine.sim.Pos {
+        val g = session!!.state; val m = g.active!!
+        val root = rule.onNodeWithTag("game.root").fetchSemanticsNode().boundsInRoot; val taken = boxes().values
+        fun at(c: tc.engine.sim.Pos) = keep.focus!!.spot!!(c)!!.let { (x, y) -> Offset(x, y) }
+        val cell = (0 until g.board.width).flatMap { x -> (0 until g.board.height).map { y -> tc.engine.sim.Pos(x, y) } }.filter { c ->
+            m.pos.let { kotlin.math.abs(it.x - c.x) in 4..14 && kotlin.math.abs(it.y - c.y) <= 8 } && g.board.at(c) == tc.engine.sim.Terrain.OPEN && g.seesPoint(m, c) &&
+                g.models.none { it.onTable && kotlin.math.abs(it.pos.x - c.x) <= 2 && kotlin.math.abs(it.pos.y - c.y) <= 2 } &&
+                at(c).let { o -> root.deflate(20f).contains(o) && taken.none { it.inflate(10f).contains(o) } } &&
+                tc.engine.play.EyeCamera.lookingAt(g, m, c).let { e -> (e.hit(g.board) as? tc.engine.play.EyeCamera.Hit.Point)?.cell == c && e.aim(g, m, g.models.filter { it.onTable }.map { tc.engine.play.TableSprites.standee(g.board, d.view.model(it.id)!!) })?.model == null }
+        }.first()
+        rule.onNodeWithTag("game.root").performTouchInput { click(at(cell)) }
+        until("the point is aimed at") { cell in d.asked }
+        until("its ways are in the row") { shown("target.ok") }
+        settle()   // the ✔ moved the row's other buttons
+        return cell
+    }
+    private fun until(what: String, ok: () -> Boolean) {
+        val end = System.currentTimeMillis() + 20_000
+        while (!ok() && System.currentTimeMillis() < end) { settle(); Thread.sleep(20) }
+        assertTrue(what, ok())
+    }
+
+    /** 🎯 in the Eye view: clear of every piece, lit on ground that can be shot; a double tap sends one shot at the point under the crosshair. */
+    private fun checkFire() {
+        val (d, keep) = pointing()
+        val at = aimAt(d, keep)
+        d.asked.clear()
+        tap("target.eye")
+        until("lit on the ground") { shown("fire.eye.on") }
+        val f = nodes("fire.eye.on").fetchSemanticsNodes().first().boundsInRoot
+        val root = rule.onNodeWithTag("game.root").fetchSemanticsNode().boundsInRoot
+        assertTrue("at the lower right: $f of $root", f.center.x > root.center.x && f.center.y > root.center.y && f.right <= root.right && f.bottom <= root.bottom)
+        for ((t, b) in boxes()) assertFalse("🎯 $f meets $t $b", f.overlaps(b))
+        assertFalse("the table's own is gone", shown("fire.table"))
+        assertEquals("the point under the crosshair, asked once", listOf(at), d.asked.toList())
+        rule.onNodeWithTag("fire.eye.on", useUnmergedTree = true).performTouchInput { click(); advanceEventTime(60); click() }
+        settle()
+        assertEquals("one shot", listOf<Any>(Action.Shoot(-1, launcher.id, at = at)), d.sent)
+        assertFalse(shown("hud-targets") || shown("fire.eye.on") || shown("fire.eye.off"))
+    }
+    @Test @Config(qualifiers = "w411dp-h891dp-port") fun fireInTheEyeViewAt411x891() = checkFire()
+    @Test @Config(qualifiers = "w891dp-h411dp-land") fun fireInTheEyeViewAt891x411() = checkFire()
+    @Test @Config(qualifiers = "w640dp-h360dp-land") fun fireInTheEyeViewAt640x360() = checkFire()
+
+    @Test fun fireIsGreyAndSaysWhyWhenThePointCannotBeShot() {
+        val (d, keep) = pointing()
+        aimAt(d, keep)
+        d.reason = "out of range (36\")"; d.asked.clear()
+        tap("target.eye")
+        until("the game was asked") { d.asked.isNotEmpty() }
+        settle()
+        tap("fire.eye.off")
+        assertEquals("the reason in the row", 1, rule.onAllNodesWithText("out of range (36\")", useUnmergedTree = true).fetchSemanticsNodes().size)
+        assertTrue("nothing sent, still aiming", d.sent.isEmpty() && shown("hud-targets"))
+    }
+
+    /** Burning Inferno (Court p.11: 1 to 3 Sin Markers): the cheapest unless the row says otherwise, and what is chosen there is kept. */
+    @Test fun fireTakesTheCheapestWayOrTheOneChosen() {
+        val at = tc.engine.sim.Pos(9, 9)
+        val ways = listOf(3, 1, 2).map { TargetWay(point = wayAt(at, "burning-inferno", it)) }
+        assertEquals(1, waySin(fireWay(ways)!!))
+        assertEquals(3, waySin(fireWay(ways, ways[0])!!))
+        assertEquals("one that is no longer there: the cheapest", 1, waySin(fireWay(ways.drop(1), ways[0])!!))
+        val two = listOf(TargetWay(point = wayAt(at, "murad-bombard"))) + ways
+        assertEquals("the weapon chosen stays", "burning-inferno", fireWay(two.filter { it != ways[0] }, ways[0])!!.point!!.id)
+        assertEquals(null, fireWay(emptyList(), ways[0]))
+        assertTrue(fireText(2).endsWith("☠2") && "☠" !in fireText(0))
+    }
+
+    /** Rulebook p.24: a BLAST is aimed at an enemy model or at a point: an enemy under the crosshair is the target when the weapon can take it. */
+    @Test fun anEnemyUnderTheCrosshairIsTheTarget() {
+        val (_, pa) = activation()
+        val shot = Option(Action.Shoot(7, launcher.id), "Grenade Launcher", null, 7, "Grenade Launcher", 36)
+        val other = Option(Action.Shoot(7, "rifle"), "Rifle", null, 7, "Rifle", 24)
+        val inferno = (1..2).map { CastView(Action.Cast("burning-inferno", 7, it), "Burning Inferno", it) }
+        val p = pa.copy(shoots = listOf(other, shot), casts = inferno)
+        assertEquals(listOf<Action?>(shot.action), enemyWays(7, listOf(launcher), p).map { it.action })
+        assertEquals("not that enemy", 0, enemyWays(8, listOf(launcher), p).size)
+        val spell = tc.engine.play.PointAction("burning-inferno", "Burning Inferno", false, 36, 3)
+        assertEquals(1, waySin(fireWay(enemyWays(7, listOf(spell), p))!!))
+        assertEquals("a line has no target model", 0, enemyWays(7, listOf(tc.engine.play.PointAction("rend-the-world", "Rend the World", true, 12, 3)), p).size)
+    }
+
+    /** On the table 🎯 stands by the point once one is tapped, clear of the pieces, and shoots it once. */
+    private fun checkFireOnTheTable() {
+        val (d, keep) = pointing()
+        assertFalse("nothing aimed yet", shown("fire.table"))
+        val at = aimAt(d, keep)
+        until("🎯 by the point") { shown("fire.table") }
+        val f = nodes("fire.table").fetchSemanticsNodes().first().boundsInRoot
+        val root = rule.onNodeWithTag("game.root").fetchSemanticsNode().boundsInRoot
+        assertTrue("on the screen: $f", f.left >= root.left && f.right <= root.right && f.top >= root.top && f.bottom <= root.bottom)
+        for ((t, b) in boxes()) assertFalse("🎯 $f meets $t $b", f.overlaps(b))
+        rule.onNodeWithTag("fire.table", useUnmergedTree = true).performTouchInput { click(); advanceEventTime(60); click() }
+        settle()
+        assertEquals("one shot", listOf<Any>(Action.Shoot(-1, launcher.id, at = at)), d.sent)
+        assertFalse(shown("fire.table"))
+    }
+    @Test @Config(qualifiers = "w411dp-h891dp-port") fun fireOnTheTableAt411x891() = checkFireOnTheTable()
+    @Test @Config(qualifiers = "w891dp-h411dp-land") fun fireOnTheTableAt891x411() = checkFireOnTheTable()
 }
