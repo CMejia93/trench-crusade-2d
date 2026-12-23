@@ -2235,6 +2235,7 @@
  "ui.map.place.trench": "Suelo de la trinchera",
  "ui.map.rough": "{n} de terreno difícil",
  "ui.map.ruler.dash": "Correr (arriesgado {chance}) · {ruler}",
+ "ui.map.ruler.height": "altura {h}\"",
  "ui.map.vp": "PV",
  "ui.map.yourChoice": "Tú eliges ▴",
  "ui.maps.act.copy": "Copiar",

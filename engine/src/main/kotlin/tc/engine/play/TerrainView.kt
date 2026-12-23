@@ -3,8 +3,8 @@ package tc.engine.play
 import tc.engine.sim.Action
 
 /**
- * When the map shows what the ground does to a model (Difficult and Dangerous ground, cover, heights). The table itself (walls, barrels, crates, rubble,
- * trench boards) is always drawn; these properties only matter while the player plans a Move, Dash, Charge or Retreat, so the screen shows them then
+ * When the map shows what the ground does to a model (Difficult and Dangerous ground, cover, sheer edges). The table itself (walls, barrels, crates,
+ * rubble, trench boards) and the height of each of its levels (APP-205, [LevelLabels]) are always drawn; these properties only matter while the player plans a Move, Dash, Charge or Retreat, so the screen shows them then
  * and keeps the map clean the rest of the time. The `?` key always shows them.
  */
 object TerrainView {

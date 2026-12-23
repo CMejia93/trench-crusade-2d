@@ -19,7 +19,7 @@ import tc.engine.sim.Terrain
 
 /**
  * Draws single terrain tiles into a bitmap and compares pixels: with `props` off every tile that is only a property of the ground (Difficult, Dangerous,
- * cover tint, sight-blocker outline, heights) must look exactly like open ground, while the table itself (walls, trench boards, barrels) stays; with
+ * cover tint, sight-blocker outline) must look exactly like open ground, while the table itself (walls, trench boards, barrels, the tint of a height) stays; with
  * `props` on they must differ. The marks themselves are tested without a screen in the engine module (`TileLookTest`).
  *
  * Run with `./gradlew :app:testDebugUnitTest` (needs the Android SDK; the first run downloads Robolectric's Android framework jars, about 350 MB).
@@ -59,8 +59,13 @@ class TileDrawTest {
         assertArrayEquals("swamp water", open, render(Terrain.DANGEROUS, props = false, rough = true))
     }
 
-    @Test fun withoutPropsRaisedGroundAndItsLabelsAreHidden() {
-        for (icons in listOf(true, false)) assertArrayEquals("icons=$icons", open, render(Terrain.OPEN, props = false, icons = icons, h = 6))
+    private fun light(px: IntArray) = px.sumOf { ((it shr 16) and 255) + ((it shr 8) and 255) + (it and 255) }
+
+    /** APP-205: lighter with every inch up, darker with every inch down, whatever is being done. */
+    @Test fun heightsAreTintedWithOrWithoutProps() {
+        for (h in listOf(-3, 3, 6)) for (icons in listOf(true, false)) assertArrayEquals("h=$h icons=$icons", render(Terrain.OPEN, props = true, icons = icons, h = h), render(Terrain.OPEN, props = false, icons = icons, h = h))
+        val light = listOf(-6, -3, 0, 3, 6).map { light(render(Terrain.OPEN, props = false, h = it)) }
+        assertTrue("$light", light.zipWithNext().all { (a, b) -> a < b })
     }
 
     @Test fun withPropsDifficultAndDangerousGroundStandOutAtBothZoomLevels() {

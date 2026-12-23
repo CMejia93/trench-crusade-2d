@@ -213,9 +213,10 @@ class SelectionTest {
     }
 
     @Test fun theBarSaysWhatTheSpotIs() = tc.engine.i18n.Tr.with(tc.engine.i18n.Lang.EN) {
-        val b = Board(48, 8, List(48 * 8) { if (it % 48 == 2) Terrain.TRENCH else Terrain.OPEN }, List(48 * 8) { 0 }, zoneDepth = 6)
+        val b = Board(48, 8, List(48 * 8) { if (it % 48 == 2) Terrain.TRENCH else Terrain.OPEN }, List(48 * 8) { if (it % 48 == 2) -3 else 0 }, zoneDepth = 6)
         fun snap(x: Int) = tc.engine.play.DragSnap(Pos(x, 3), x + 0.5f, 3.5f, 0f, 0f, 0.5f)
-        assertEquals("Trench floor · 3.0\" to the zone's front", placeText(b, true, snap(2), emptyList()))
+        assertEquals("Trench floor · height -3\" · 3.0\" to the zone's front", placeText(b, true, snap(2), emptyList()))
+        assertTrue("on the table", placeText(b, true, snap(3), emptyList()).startsWith("height 0\" · "))
         assertEquals("the base touches the front", 0.0, zoneFront(b, true, snap(5))!!, 1e-6)
         assertNull("past the front", zoneFront(b, true, snap(9)))
         assertEquals("the right edge's zone", 1.0, zoneFront(b, false, snap(43))!!, 1e-6)

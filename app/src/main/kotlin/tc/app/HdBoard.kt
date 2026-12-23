@@ -804,7 +804,7 @@ private fun DrawScope.drawHdOverlay(
         val p0 = from?.let { pt(it.atX.toDouble(), stand(it) + 0.04, it.atY.toDouble()) }; val p1 = pt(g.x.toDouble(), gy, g.y.toDouble())
         if (p0 != null && p1 != null) drawLine(P.gold.copy(alpha = 0.8f), p0, p1, 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 6f)))
         for ((a, b) in g.ladders) ladderAt(a, b)
-        if (drag.startOk == null) pt(g.x.toDouble(), gy + 1.9, g.y.toDouble())?.let { rulerLabel(g.ruler, it, TextPen(bold = false, centred = false)) }
+        if (drag.startOk == null) pt(g.x.toDouble(), gy + 1.9, g.y.toDouble())?.let { rulerLabel(dragRuler(board, g, from), it, TextPen(bold = false, centred = false)) }
     }
 
     // APP-96: a ✔ over the head of each model placed in this deployment

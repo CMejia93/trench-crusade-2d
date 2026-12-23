@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import tc.engine.play.FxPose
 import tc.engine.play.GhostPath
 import tc.engine.play.ModelView
@@ -89,11 +90,11 @@ internal fun blockedClimbs(p: Prompt.PickAction, dashOn: Boolean): Map<Pos, Stri
 internal class PathDraw(val model: ModelView, val path: GhostPath, board: Board) {
     val cells: List<Pos> = path.view?.let { v -> FxPose.stretches(v.line).map { it.first }.fold(ArrayList<Pos>()) { l, p -> if (l.lastOrNull() != p) l += p; l } } ?: emptyList()
     val ladders: List<Pair<Pos, Pos>> = board.laddersOn(cells)
-    /** "5.6 of 8", and for a Dash that still has its roll to make "Dash (Risky 72%) · 5.6 of 6". */
+    /** "5.6 of 8 · height 3"" (APP-205: where the last ghost in reach would stand), and for a Dash that still has its roll to make "Dash (Risky 72%) · 5.6 of 6 · height 0"". */
     val ruler: String = path.view?.let { v ->
         val roll = if (path.dash) v.tests.firstOrNull() else null
         if (roll == null) v.ruler else Tr.t("ui.map.ruler.dash", "chance" to Tr.pct(roll.chance, 0), "ruler" to v.ruler)
-    } ?: ""
+    }?.let { r -> listOfNotNull(r, path.ghosts.getOrNull(path.good - 1)?.let { heightText(board, it.cell, model.baseMm, model.heightMm) }).joinToString(" · ") } ?: ""
     /** Middle of each leg and its length in words; none for a single leg, whose length the ruler gives. */
     val legLabels: List<Pair<Offset, String>> = path.view?.takeIf { it.legs.size > 1 }?.let { v ->
         v.legLines.mapIndexed { i, l -> midOf(l) to v.legText(i) + "\"" }
@@ -196,10 +197,11 @@ private fun DrawScope.ghostToken(m: ModelView, at: Offset, c: Float, paint: Text
 /** The lengths of the legs and the ruler above the last ghost in reach; `at` turns a table point (inches) into a screen point. */
 internal fun DrawScope.drawPathLabels(d: PathDraw, paint: TextPen, at: (Offset) -> Offset?, head: (Offset) -> Offset?) {
     val ruler = d.path.ghosts.getOrNull(d.path.good - 1)?.let { head(it.inches()) }
+    val half = if (ruler == null || d.legLabels.isEmpty()) 0f else TextPen(paint.bold).apply { textSize = 13.sp.toPx(); fakeBold = true }.measureText(d.ruler) / 2 + 24.dp.toPx()
     for ((o, s) in d.legLabels) at(o)?.let { p ->
         val q = p + Offset(0f, 12.dp.toPx())
         // the ruler hides the length of a short last leg: that length goes just under it
-        val hidden = ruler != null && kotlin.math.abs(q.x - ruler.x) < 48.dp.toPx() && kotlin.math.abs(q.y - ruler.y) < 22.dp.toPx()
+        val hidden = ruler != null && kotlin.math.abs(q.x - ruler.x) < half && kotlin.math.abs(q.y - ruler.y) < 22.dp.toPx()
         rulerLabel(s, if (hidden) Offset(q.x, ruler!!.y + 22.dp.toPx()) else q, paint)
     }
     if (ruler != null) rulerLabel(d.ruler, ruler, paint)
