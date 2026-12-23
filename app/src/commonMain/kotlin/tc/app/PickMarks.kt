@@ -105,7 +105,7 @@ internal fun PickMarks(focus: FocusCtl, id: Int, arrows: Boolean, dragging: Bool
     at.next?.let { arrow(it, "pick.next", "›", 1) }
     Box(Modifier.at(at.activate).testTag("pick.activate").clickable { onActivate() }, contentAlignment = Alignment.Center) {
         val shape = RoundedCornerShape(17.dp)
-        Box(Modifier.width((at.activate.width - 6).dp).height(34.dp).clip(shape).background(P.iron.copy(alpha = 0.94f)).border(1.dp, P.moss, shape).padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.testTag("pick.unit.$id").width((at.activate.width - 6).dp).height(34.dp).clip(shape).background(P.iron.copy(alpha = 0.94f)).border(1.dp, P.moss, shape).padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
             Text(Tr.t("ui.hud.activate"), color = P.bone, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         }
     }

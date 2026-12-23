@@ -481,8 +481,8 @@ class HudLayoutTest {
             val mid = marks(w / 2, h / 2)!!
             assertEquals(rect(w / 2 - 68, h / 2 - 24, w / 2 - 20, h / 2 + 24), mid.prev)
             assertEquals(rect(w / 2 + 20, h / 2 - 24, w / 2 + 68, h / 2 + 24), mid.next)
-            assertEquals(rect(w / 2 - 56, h / 2 + 20, w / 2 + 56, h / 2 + 68), mid.activate)
-            assertEquals("over the model at the bottom", (h - 30 - 20).toDouble(), marks(w / 2, h - 30)!!.activate.bottom, 0.0)
+            assertEquals(rect(w / 2 - 56, h / 2 + 24, w / 2 + 56, h / 2 + 72), mid.activate)
+            assertEquals("over the model at the bottom", (h - 30 - 24).toDouble(), marks(w / 2, h - 30)!!.activate.bottom, 0.0)
             val panels = listOf(rect(0, 0, 170, 40), rect(w - 126, 0, w, 40), rect(w / 2 - 90, h - 60, w / 2 + 90, h), rect(0, 100, 90, 240), rect(w - 90, 100, w, 240))
             for (p in panels) for (x in listOf(p.left.toInt() + 5, ((p.left + p.right) / 2).toInt(), p.right.toInt() - 5)) check(x.coerceIn(1, w - 1), ((p.top + p.bottom) / 2).toInt().coerceIn(1, h - 1), panels)
             assertEquals("off the screen", null, marks(-5, h / 2))

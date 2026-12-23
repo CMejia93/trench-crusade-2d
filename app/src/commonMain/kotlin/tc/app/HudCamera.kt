@@ -78,8 +78,10 @@ internal object HudLayout {
             return best ?: box(x0, y0, bw)
         }
         val ax = (cx - wide / 2).coerceIn(0.0, (w - wide).coerceAtLeast(0.0))
-        val activate = listOf(box(ax, unit.bottom, wide), box(ax, unit.top - touch, wide))
-            .firstOrNull { r -> r.top >= 0.0 && r.bottom <= h && panels.none { it.overlaps(r) } } ?: free(ax, unit.bottom, wide, panels)
+        // under the model and the arrows (which may reach lower than a small model), or over both
+        val under = maxOf(unit.bottom, cy + touch / 2); val over = minOf(unit.top, cy - touch / 2) - touch
+        val activate = listOf(box(ax, under, wide), box(ax, over, wide))
+            .firstOrNull { r -> r.top >= 0.0 && r.bottom <= h && panels.none { it.overlaps(r) } } ?: free(ax, under, wide, panels)
         if (!arrows) return PickMarksAt(null, null, activate)
         val prev = free(unit.left - touch, cy - touch / 2, touch, panels + activate)
         val next = free(unit.right, cy - touch / 2, touch, panels + activate + prev)

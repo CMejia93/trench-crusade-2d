@@ -163,22 +163,25 @@ class SelectionTest {
     private fun checkPickMarks() {
         val s = start(false)
         val p = s.prompt as Prompt.PickModel
-        val names = p.candidates.map { s.view.model(it.id)!!.name }
-        fun panel() = names.single { n -> rule.onAllNodes(hasText(n) and hasAnyAncestor(hasTestTag("hud-stats")), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        val ids = p.candidates.map { it.id }
+        // the model the marks stand round (names can be alike, so by id)
+        fun marked() = ids.single { rule.onAllNodesWithTag("pick.unit.$it", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
         fun marks() = until("the marks") { settle(); shown("pick.next") && shown("hud-stats") }
-        fun step(tag: String): String { marks(); press(tag); settle(); marks(); return panel() }
+        fun step(tag: String): Int { marks(); press(tag); settle(); marks(); return marked() }
         marks()
         assertEquals("the bar has no ▶ while the model shows", 1, rule.onAllNodesWithTag("hud-barbtn", useUnmergedTree = true).fetchSemanticsNodes().size)
-        val first = panel()
-        val round = names.indices.map { step("pick.next") }
-        assertEquals("every model once", names.toSet(), round.toSet())
+        val first = marked()
+        val round = ids.indices.map { step("pick.next") }
+        assertEquals("every model once", ids.toSet(), round.toSet())
         assertEquals("and back to the first", first, round.last())
         val on = step("pick.next")
         assertEquals("‹ undoes ›", first, step("pick.prev"))
         assertEquals(on, step("pick.next"))
+        marks()
+        rule.mainClock.autoAdvance = false   // the ring round the active model pulses without end
         press("pick.activate")
         until("activated") { settle(); s.prompt is Prompt.PickAction }
-        assertEquals("the one previewed", on, s.view.model((s.prompt as Prompt.PickAction).active.id)!!.name)
+        assertEquals("the one previewed", on, (s.prompt as Prompt.PickAction).active.id)
         assertFalse("no marks once activated", shown("pick.activate"))
     }
     @Test fun theArrowsChooseTheUnitInPortrait() = checkPickMarks()
@@ -193,15 +196,15 @@ class SelectionTest {
             PickMarks(focus, 1, arrows = true, dragging = false, panels = { _, _ -> emptyList() }, onOff = { off = it }, onStep = { steps += it },
                 onActivate = { activated++ }, modifier = androidx.compose.ui.Modifier.size(411.dp, 700.dp))
         } }
-        settle()
+        until("the marks") { settle(); shown("pick.activate") }
         val d = rule.density.density
         val prev = box("pick.prev")!!; val next = box("pick.next")!!; val go = box("pick.activate")!!
         assertTrue("at the two sides: $prev $next", prev.right <= 200 * d && next.left >= 200 * d)
         assertTrue("under it: $go", go.top >= 300 * d)
         press("pick.next"); press("pick.prev"); press("pick.activate")
         assertEquals(listOf(1, -1), steps); assertEquals(1, activated)
-        at = 900f to 300f; settle()
-        assertTrue("off the screen", off && !shown("pick.activate") && !shown("pick.next"))
+        rule.runOnIdle { at = 900f to 300f }
+        until("off the screen") { settle(); off && !shown("pick.activate") && !shown("pick.next") }
     }
 
     /** The session with [prompt] in place of its own, keeping what the screen sends instead of playing it. */
