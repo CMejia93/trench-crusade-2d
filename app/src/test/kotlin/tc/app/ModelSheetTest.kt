@@ -43,23 +43,25 @@ class ModelSheetTest {
     private fun nodes(tag: String): List<SemanticsNode> = rule.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes()
     private fun settle() { rule.mainClock.advanceTimeBy(600); rule.waitForIdle() }
 
-    /** A match at your first choice. */
+    /** A match at your first choice; a single unit is activated at once, with no choice of unit. */
     private fun match(vararg mine: String): InteractiveSession {
         val s = InteractiveSession(Holder.data, Warband("You", mine.toList()), Warband("AI", listOf("yuzbasi", "janissary")), Scenario.I, 18L, 0, manualDeploy = false)
         s.pace = 0.0; s.endPauseMs = 0
         session = s
         s.start()
         val end = System.currentTimeMillis() + 20_000
-        while (s.prompt !is Prompt.PickModel && System.currentTimeMillis() < end) Thread.sleep(20)
-        assertTrue("a first choice: ${s.prompt}", s.prompt is Prompt.PickModel)
+        while (s.prompt !is Prompt.PickAction && System.currentTimeMillis() < end) Thread.sleep(20)
+        assertTrue("an Activation: ${s.prompt.javaClass.simpleName}", s.prompt is Prompt.PickAction)
         return s
     }
 
     /** The Praetor's stats, weapons and equipment are whole on the opened sheet, with nothing scrolled. */
     private fun checkPraetor(columns: Int) {
         val s = match("praetor")
+        rule.mainClock.autoAdvance = false   // the 2D map's ring round the active model pulses without end: its clock is moved by hand
         rule.setContent { TcTheme { GameScreen(s, onExit = {}, keep = ScreenKeep().apply { hd = false }) } }
-        rule.waitUntil(30_000) { nodes("hud-barbtn").isNotEmpty() }
+        val end = System.currentTimeMillis() + 30_000
+        while (nodes("hud-barbtn").isEmpty() && System.currentTimeMillis() < end) settle()
         settle()
         rule.onAllNodesWithTag("hud-barbtn", useUnmergedTree = true)[0].performClick(); settle()   // ⓘ
         val sheet = nodes("hud-sheet").single().boundsInRoot

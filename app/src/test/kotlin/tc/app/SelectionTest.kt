@@ -178,12 +178,20 @@ class SelectionTest {
         return d to keep
     }
 
-    /** Taps unit [id] where it stands, with the whole field on the screen. */
-    private fun ScreenKeep.tap(id: Int) {
-        rule.onAllNodesWithText("⤢", useUnmergedTree = true)[0].performClick(); settle(); settle()
-        val (x, y) = focus!!.project!!(listOf(id)).single()
-        rule.onNodeWithTag("game.root").performTouchInput { click(Offset(x, y)) }
-        settle(); settle()
+    /**
+     * Taps unit [id] where it stands, with the whole field on the screen, until the small panel changes: while dice still roll a tap only lands them,
+     * and they run on the real clock.
+     */
+    private fun ScreenKeep.tap(d: Asking, id: Int) {
+        val was = d.panel(); val end = System.currentTimeMillis() + 20_000
+        var at = Offset.Zero
+        do {
+            rule.onAllNodesWithText("⤢", useUnmergedTree = true)[0].performClick(); settle(); settle()
+            at = focus!!.project!!(listOf(id)).single().let { (x, y) -> Offset(x, y) }
+            rule.onNodeWithTag("game.root").performTouchInput { click(at) }
+            settle(); settle()
+        } while (d.panel() == was && System.currentTimeMillis() < end)
+        assertTrue("a tap at $at of ${box("game.root")} on ${d.view.model(id)?.name} leaves the panel at $was; pausing ${d.pausing}, sent ${d.sent}", d.panel() != was)
     }
 
     /** The name in the small panel, null when it is closed. */
@@ -205,19 +213,19 @@ class SelectionTest {
         val foe = d.view.models.first { !it.mine }
         until("the selected one's panel") { settle(); shown("hud-stats") }
         val mine = d.panel()
-        keep.tap(foe.id)
+        keep.tap(d, foe.id)
         assertEquals(foe.name, d.panel()); keep.clear(foe.id)
         assertTrue("yours is still selected", shown("hud-actionbar"))
         press("stats.full"); settle()
         assertTrue("the main panel in its place", shown("hud-sheet") && !shown("hud-stats"))
         press("sheet.close"); settle()
         assertEquals("and back", foe.name, d.panel())
-        keep.tap(foe.id)
+        keep.tap(d, foe.id)
         assertNull("the same unit again closes it", d.panel())
-        keep.tap(foe.id); press("stats.close"); settle()
+        keep.tap(d, foe.id); press("stats.close"); settle()
         assertNull("Close", d.panel())
         val other = (d.prompt as Prompt.PickModel).candidates.last()
-        keep.tap(other.id)
+        keep.tap(d, other.id)
         assertEquals("one that can activate is selected", d.view.model(other.id)!!.name, d.panel())
         assertTrue("$mine", mine != null && shown("hud-actionbar"))
         assertEquals("nothing reached the game", emptyList<Any>(), d.sent)
@@ -237,10 +245,10 @@ class SelectionTest {
         val me = (d.prompt as Prompt.PickAction).active.id
         assertNull("nothing shows before a tap", d.panel())
         for (m in listOf(d.view.models.first { it.mine && it.id != me }, d.view.models.first { !it.mine })) {
-            keep.tap(m.id)
+            keep.tap(d, m.id)
             assertEquals(m.name, d.panel()); keep.clear(m.id)
         }
-        keep.tap(me)
+        keep.tap(d, me)
         assertNull("the active unit is lifted", d.panel())
         assertEquals("a tap that only opens the panel sends nothing", emptyList<Any>(), d.sent)
     }
@@ -251,7 +259,7 @@ class SelectionTest {
     @Test fun aTapReadsAnyUnitInTheOpponentsTurn() {
         val (d, keep) = asking { Prompt.Watching }
         for (m in listOf(d.view.models.first { it.mine }, d.view.models.first { !it.mine })) {
-            keep.tap(m.id)
+            keep.tap(d, m.id)
             assertEquals(m.name, d.panel()); keep.clear(m.id)
         }
         assertEquals(emptyList<Any>(), d.sent)
