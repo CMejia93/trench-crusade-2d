@@ -51,7 +51,8 @@ class PointTargetSessionTest {
             }
         }
         s.start()
-        assertTrue(done.await(60, TimeUnit.SECONDS), "stuck at ${s.prompt::class.simpleName}")
+        // TEST-16: p24's check takes 23 s, and much longer under the coverage agent of testMap
+        assertTrue(done.await(180, TimeUnit.SECONDS), "stuck at ${s.prompt::class.simpleName}")
         return errors
     }
 
