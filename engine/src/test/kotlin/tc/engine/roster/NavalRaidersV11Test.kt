@@ -5,9 +5,12 @@ import tc.engine.play.InteractiveSession
 import tc.engine.play.Prompt
 import tc.engine.play.noPause
 import tc.engine.sim.Deployment
+import tc.engine.sim.Maps
+import tc.engine.sim.Pos
 import tc.engine.sim.Scenario
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -168,5 +171,48 @@ class NavalRaidersV11Test {
             assertTrue(ok, "${t.id}: no deployment")
         }
         assertTrue(with > 0 && without > 0, "$with with, $without without")
+    }
+
+    /**
+     * TEST-20: the AI's whole deployment on Cinder Shelf, as the app plays it. Only INFILTRATOR sets a Naval model up outside its Deployment Zone
+     * (Rulebook p.77), and the sheet shows the Keyword on every model that stands there.
+     */
+    @Test fun `the AI sets up only INFILTRATORS outside its Deployment Zone (Rulebook p77)`() {
+        val templates = Templates.all(data).filter { it.id.startsWith("naval-") }
+        val foe = Templates.all(data).first { it.faction == "New Antioch" && it.variant == null }
+        val table = Scenario.SKIRMISH.withMap(Maps.cinderShelf).onOneTable()
+        val wrong = ArrayList<String>(); var ahead = 0; var raiders = 0
+        for ((i, t) in templates.withIndex()) for (ai in 0..1) for (seed in 1L..5L) {
+            val case = "${t.id}, side $ai, seed $seed"
+            val s = InteractiveSession(data, Rosters.warband(data, foe.roster(), "You"), Rosters.warband(data, t.roster(), "AI"), table, 1000L * i + seed, 1 - ai).noPause()
+            // where each model was set up, read when the first model is Activated or you are first asked, before the AI can move
+            val at = AtomicReference<Map<Int, Pos>>()
+            fun read() { if (at.get() == null) at.set(s.state.models.filter { it.side == ai && it.onTable }.associate { it.id to it.pos }) }
+            val motion = s.state.motion
+            s.state.motion = { read(); motion?.invoke(it) }
+            val asked = CountDownLatch(1)
+            s.listener = { p ->
+                when (p) {
+                    is Prompt.Deploy -> s.deployRest()
+                    Prompt.Starting, Prompt.Watching -> {}
+                    else -> { read(); asked.countDown() }
+                }
+            }
+            s.start()
+            val ok = asked.await(20, TimeUnit.SECONDS)
+            val view = s.view.models.associateBy { it.id }
+            s.stopAndWait()
+            assertTrue(ok && at.get() != null, "$case: no first Turn, stuck at ${s.prompt::class.simpleName}")
+            assertEquals(s.state.models.count { it.side == ai }, at.get().size, "$case: not every model was set up")
+            for ((id, pos) in at.get()) {
+                val m = view.getValue(id)
+                val inZone = Deployment.inZone(s.state, ai, pos)
+                if (!inZone) ahead++
+                if (m.modelId == "heretic-raider" && "INFILTRATOR" !in m.keywords) raiders++
+                if (!inZone && "INFILTRATOR" !in m.keywords) wrong += "$case: ${m.name} at $pos, keywords ${m.keywords}"
+            }
+        }
+        assertEquals(emptyList(), wrong, "set up outside the zone without INFILTRATOR")
+        assertTrue(ahead > 0 && raiders > 0, "$ahead ahead, $raiders Raiders without INFILTRATOR")
     }
 }
