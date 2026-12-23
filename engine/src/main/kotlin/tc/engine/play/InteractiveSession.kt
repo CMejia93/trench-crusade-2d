@@ -14,6 +14,7 @@ import tc.engine.dice.Rng
 import tc.engine.dice.SeededRng
 import tc.engine.rules.ResolvedAttack
 import tc.engine.sim.Action
+import tc.engine.sim.castBlocked
 import tc.engine.sim.MarkerTake
 import tc.engine.sim.legalTakes
 import tc.engine.sim.takeable
@@ -412,6 +413,8 @@ import kotlin.concurrent.Volatile
     val range: Int? = null,
     /** APP-189: the inches the spell or ability itself reaches from the caster ([castReach]); null when it has no range of its own. */
     val reach: Int? = null,
+    /** APP-215: why the spell cannot be cast now; null for a cast that can be taken. Such a view is in [Prompt.PickAction.blockedCasts] only. */
+    val blocked: String? = null,
 )
 
 /** One animation the UI should play. `ms` is how long the game thread waits for it; `text` is a caption for the opponent's actions. */
@@ -550,6 +553,8 @@ class SeatOptions {
         val active: ModelState, val shoots: List<Option>, val fights: List<Option>, val charges: List<Option>,
         val moveCells: Set<Pos>, val retreatCells: Set<Pos>, val dashCells: Set<Pos> = emptySet(),
         val casts: List<CastView> = emptyList(),
+        /** APP-215: the Goetic Spells of the active model that cannot be cast now, each with its reason ([CastView.blocked]). */
+        val blockedCasts: List<CastView> = emptyList(),
         /** Inches a Move / a Dash could still cover (a Move can be spent in several steps). */
         val moveBudget: Int = 0, val dashBudget: Int = 0,
         /** Sin Markers the warband could pay for Black Heart if the active model may still cast it this activation; 0 when it cannot. */
@@ -2149,10 +2154,13 @@ class InteractiveSession(
             val (switches, acts) = legal.filterIsInstance<Action.Cast>().partition { it.spell == tc.engine.sim.FAITHFUL_SWITCH }
             val casts = acts.map { castView(g, m, it) } +
                 g.notSimulatedRolls(m).map { (name, text) -> CastView(Action.Cast("not-simulated:$name", -1, 0), name, 0, notSimulated = text) }
+            val blockedCasts = g.castBlocked(m, acts).map { b ->
+                CastView(Action.Cast(b.spell, -1, b.cost), Names.shown((g.data.rules[b.spell]?.name ?: b.spell).substringBefore(" (")), b.cost, blocked = b.reason)
+            }
             val blocked = if (moves.isEmpty()) emptyMap() else climbBlockText(g.blockedClimbsH(m, g.moveBudgetH()) - moves)
             val dashBlocked = if (dashes.isEmpty()) emptyMap() else climbBlockText(g.blockedClimbsH(m, g.dashBudgetH()) - dashes - moves)
             val pick = Prompt.PickAction(m, shoots, fights, charges, moves, retreats, dashes, casts, g.moveBudget(), g.dashBudget(), g.blackHeartSin(m), switches.firstOrNull(), if (dashes.isEmpty()) null else g.dashLimit(m, g.act.standingUp),
-                blockedClimbs = blocked, dashBlockedClimbs = dashBlocked,
+                blockedClimbs = blocked, dashBlockedClimbs = dashBlocked, blockedCasts = blockedCasts,
                 reach = reachView(g, m, moves, dashes, retreats, blocked, dashBlocked),
                 ranges = g.gunsReady().map { (w, r) -> g.batteryOf(w).let { b -> WeaponRange(w.id, if (b != null) Tr.t("prompt.gun_battery") else Names.shown(w.name), r, b?.centre) } })
             timing?.let { t -> t.promptBuild = msSince(entry); t.toNextPrompt = msSince(answeredAt); timings.add(t); while (timings.size > 20) timings.removeAt(0) }

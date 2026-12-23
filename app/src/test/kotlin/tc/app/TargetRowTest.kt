@@ -183,6 +183,23 @@ class TargetRowTest {
         assertEquals("nothing was sent", emptyList<Any>(), d.sent)
     }
 
+    /** APP-215: a spell that cannot be cast is greyed after the castable ones; a tap says why and there is no ✔. */
+    @Test fun aBlockedSpellIsGreyedAndSaysWhy() {
+        val (s, pa) = activation()
+        val why = "Needs 2 Sin Markers, 0 can pay."
+        val blocked = CastView(Action.Cast("left-hand-path", -1, 2), "Left-Hand Path", 2, blocked = why)
+        val d = Asking(s, pa.copy(casts = emptyList(), blockedCasts = listOf(blocked)))
+        rule.setContent { TcTheme { GameScreen(d, onExit = {}) } }
+        rule.waitUntil(30_000) { shown("hud-actionbar") }
+        rule.waitForIdle()
+        d.bar("cast"); tap("target.entry")
+        assertEquals(1, count("target.way"))
+        tap("target.way")
+        assertTrue("it says why", rule.onAllNodesWithText(why, useUnmergedTree = true).fetchSemanticsNodes().size >= 2)
+        assertFalse(shown("target.ok"))
+        assertEquals(emptyList<Any>(), d.sent)
+    }
+
     /** A question of the rules that asks only for a target (Rulebook p.24, AUTOMATIC) uses the same row, which cannot be left. */
     @Test fun theNextTargetOfAnAutomaticWeaponIsAskedInTheRow() {
         val (s, pa) = activation()
