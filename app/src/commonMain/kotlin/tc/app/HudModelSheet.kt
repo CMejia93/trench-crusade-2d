@@ -38,15 +38,15 @@ import tc.engine.sim.RollEvent
  * APP-53 (docs/plans/2026-12-13-app-53-model-sheet.md): a model's state now, opened from the map, the roster rail, the target card or the
  * action bar. A panel on the right in landscape (the map stays visible), a bottom sheet in portrait; the placement is the caller's (its
  * [modifier]), the content is the same: the unit's sheet ([UnitSheet]: stats, state, equipment, abilities, and ✕ at the end of its header
- * row, APP-142) and one list, "Actions" ([ModelTimeline]): what it has done by Activation (APP-59), the current one first and highlighted, each
- * action followed by the dice it rolled.
+ * row, APP-142) and one list, "Actions" ([ModelTimeline]): what it did in its latest Activation (APP-59; highlighted while it goes on), each action
+ * followed by the dice it rolled, and the earlier ones behind "All" (APP-196).
  */
 @Composable
 internal fun ModelSheet(id: Int, view: ViewState, onClose: () -> Unit, modifier: Modifier = Modifier, onAllRolls: (() -> Unit)? = null) {
     val shape = RoundedCornerShape(6.dp)
     val m = view.model(id)
     Column(modifier.clip(shape).background(P.bg.copy(alpha = 0.97f), shape).border(1.dp, P.gold, shape)) {
-        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (m == null) {
                 Text("—", color = P.muted, fontSize = 14.sp)
                 Box(Modifier.width(44.dp).heightIn(min = 44.dp).clickable(onClick = onClose).testTag("sheet.close"), contentAlignment = Alignment.Center) { Text("✕", color = P.bone, fontSize = 16.sp) }
@@ -97,17 +97,18 @@ internal fun timeline(history: List<HistoryEntry>, rolls: List<RollEvent>, id: I
     return groups.mapIndexed { i, g -> TimelineGroup(g.turn, g.activation, g.reaction, g.entries.map { e -> TimelineEntry(e, e.rollIds.mapNotNull { byId[it] }) }, loose[i]) }
 }
 
-/** APP-142: "Actions" and "Rolls" as one list; a roll line shows the dice's outcome, a tap opens its [RollCard] in place. */
+/** APP-142: "Actions" and "Rolls" as one list; a roll line shows the dice's outcome, a tap opens its [RollCard] in place. APP-196: only the latest Activation shows until "All" is tapped. */
 @Composable
 private fun ModelTimeline(id: Int, view: ViewState, onAll: (() -> Unit)?) {
     val groups = remember(view.history, view.rolls, id) { timeline(view.history, view.rolls, id) }
     var open by remember { mutableStateOf(emptySet<Int>()) }
+    var all by remember(id) { mutableStateOf(false) }
     // the current Activation is highlighted while the model is the active one
     val current = view.activeId == id
     @Composable fun rollLine(e: RollEvent) {
         if (e.id in open) Box(Modifier.padding(start = 10.dp).clickable { open = open - e.id }) { RollCard(e, view) }
         else Row(
-            Modifier.fillMaxWidth().padding(start = 10.dp).heightIn(min = 24.dp).clickable { open = open + e.id }.testTag("sheet.roll"),
+            Modifier.fillMaxWidth().padding(start = 10.dp).heightIn(min = 32.dp).clickable { open = open + e.id }.testTag("sheet.roll"),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Text("🎲", fontSize = 11.sp)
@@ -115,14 +116,14 @@ private fun ModelTimeline(id: Int, view: ViewState, onAll: (() -> Unit)?) {
             Text(e.outcomeText, color = toneColor(e.tone), fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         }
     }
-    Column(Modifier.fillMaxWidth().panel(false).padding(8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+    Column(Modifier.fillMaxWidth().panel(false).padding(6.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(Tr.t("ui.game.actions"), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em, modifier = Modifier.weight(1f))
             // APP-52: the whole history, filtered on this model
             if (onAll != null) Text(Tr.t("ui.hud.allRolls"), color = P.brass, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.heightIn(min = 32.dp).clickable(onClick = onAll).padding(horizontal = 6.dp, vertical = 8.dp))
         }
         if (groups.isEmpty()) Text("—", color = P.muted, fontSize = 11.sp)
-        groups.forEach { g ->
+        (if (all) groups else groups.take(1)).forEach { g ->
             val now = current && g.turn == view.turn && g.activation == view.activationNo
             Column(
                 Modifier.fillMaxWidth().then(if (now) Modifier.background(P.gold.copy(alpha = 0.12f)).padding(2.dp) else Modifier),
@@ -136,6 +137,9 @@ private fun ModelTimeline(id: Int, view: ViewState, onAll: (() -> Unit)?) {
                 }
                 g.loose.forEach { rollLine(it) }
             }
+        }
+        if (groups.size > 1) Box(Modifier.fillMaxWidth().heightIn(min = 32.dp).clickable { all = !all }.testTag("sheet.all"), contentAlignment = Alignment.CenterStart) {
+            Text(Tr.t("ui.sheet.allActivations", "n" to groups.size) + if (all) " ▴" else " ▾", color = P.brass, fontSize = 11.sp, fontWeight = FontWeight.Bold)
         }
     }
 }

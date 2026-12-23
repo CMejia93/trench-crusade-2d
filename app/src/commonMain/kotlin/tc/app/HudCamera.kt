@@ -139,8 +139,8 @@ internal object HudLayout {
     val COUNTER_BOTTOM_ROOM: Dp = 76.dp
     /** APP-134: the room the Turn panel takes at the bottom left in landscape (6 dp margin, its height, a little air); the point-ACTION aim buttons sit above it. */
     val TURN_ROOM: Dp = 44.dp
-    /** APP-53: the share of the screen height the model sheet's bottom sheet may take in portrait. */
-    const val SHEET_PORTRAIT = 0.55f
+    /** APP-53: the share of the screen height the model sheet's bottom sheet may take in portrait (APP-196: 0.55 before the sheet was made compact). */
+    const val SHEET_PORTRAIT = 0.42f
     /** APP-83: the model sheet's share of the screen width in landscape, its narrowest size, and the gap it keeps from the edges and the HUD pieces. */
     const val SHEET_SHARE = 0.30f
     val SHEET_MIN: Dp = 220.dp
