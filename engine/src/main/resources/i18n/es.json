@@ -1596,6 +1596,7 @@
  "roster.only_one_secret_of_the": "{dName}: solo un Secret of the House of Wisdom",
  "roster.only_ranged_weapons_and_a": "{dName}: solo armas a distancia y un {rule}, no {id}",
  "roster.only_ranged_weapons_grenades_a": "{dName}: solo armas a distancia, granadas, un {rule3}, {rule2}, un {rule} o un {rule4}, no {id}",
+ "roster.only_the_first_can_have": "Solo el primer {model} puede tener un poder goético (tienes {n} con uno)",
  "roster.or": "o",
  "roster.over_budget_of_ducats": "Presupuesto superado: {total} de {budget} ducados",
  "roster.over_glory_budget_of": "Presupuesto de gloria superado: {gloryUsed} de {gloryAllowed} ☼",

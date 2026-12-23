@@ -706,7 +706,7 @@ internal fun WarbandEditor(initial: Roster?, faction: String, newFormat: Format,
                             IconBtn("+", { add(key) }, enabled = ofKind(d.id) < maxOfKind(base) && !overLimit(key), size = 36)
                             Spacer(Modifier.weight(1f))
                             if (!merc && diff.isNotEmpty()) IconBtn(if (preset != null) "★" else "☆", { naming = Triple(key, preset?.name ?: (d.name + " " + diff.replace("+ ", "+").replace("− ", "−").replace(", ", " ")).take(40), preset != null) }, color = P.gold, size = 36)
-                            if (!merc) TacticalButton(Tr.t("ui.builder.kitButton"), { edit = base to key }, Modifier.height(36.dp))
+                            if (Rosters.hasChoices(vDef, d)) TacticalButton(Tr.t("ui.builder.kitButton"), { edit = base to key }, Modifier.height(36.dp))
                         }
                     }
                 }
@@ -766,7 +766,7 @@ internal fun WarbandEditor(initial: Roster?, faction: String, newFormat: Format,
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                             TacticalButton(Tr.t("ui.builder.add"), { add(plainKey(d)) }, Modifier.height(36.dp), enabled = room)
-                            if (!Rosters.fullyFixed(d)) TacticalButton(Tr.t("ui.builder.customize"), { edit = d to null }, Modifier.height(36.dp), filled = false, enabled = room)
+                            if (Rosters.hasChoices(vDef, d)) TacticalButton(Tr.t("ui.builder.customize"), { edit = d to null }, Modifier.height(36.dp), filled = false, enabled = room)
                         }
                     }
                 }

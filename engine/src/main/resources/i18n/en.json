@@ -1596,6 +1596,7 @@
  "roster.only_one_secret_of_the": "{dName}: only one Secret of the House of Wisdom",
  "roster.only_ranged_weapons_and_a": "{dName}: only Ranged Weapons and a {rule}, not {id}",
  "roster.only_ranged_weapons_grenades_a": "{dName}: only Ranged Weapons, Grenades, a {rule3}, {rule2}, a {rule} or a {rule4}, not {id}",
+ "roster.only_the_first_can_have": "Only the first {model} can have a Goetic Power (you have {n} with one)",
  "roster.or": "or",
  "roster.over_budget_of_ducats": "Over budget: {total} of {budget} ducats",
  "roster.over_glory_budget_of": "Over Glory budget: {gloryUsed} of {gloryAllowed} ☼",
