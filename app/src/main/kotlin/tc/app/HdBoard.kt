@@ -859,7 +859,7 @@ private fun hdMarks(overlays: Map<Pos, Overlay>, objectives: List<Pos>): List<Ta
  * turns less the more it is zoomed, and a tap that aims or picks turns the view so the tapped point is under the crosshair.
  */
 @Composable
-internal fun EyeOverlay(eye: tc.engine.play.EyeCamera, board: Board, aimed: Pos?, range: Int?, onTurn: (tc.engine.play.EyeCamera) -> Unit, onAim: (Pos) -> Unit,
+private fun EyeOverlay(eye: tc.engine.play.EyeCamera, board: Board, aimed: Pos?, range: Int?, onTurn: (tc.engine.play.EyeCamera) -> Unit, onAim: (Pos) -> Unit,
     foes: List<tc.engine.play.Standee>? = null, targets: Set<Int> = emptySet(), armed: Int? = null, onTarget: (Int) -> Unit = {}, aim: AimLine? = null,
     /** APP-169: the aura rings on the ground, unless [hidden] (an action is playing). */
     auras: List<AuraRing> = emptyList(), ground: Boolean = false,
@@ -940,7 +940,7 @@ internal fun EyeOverlay(eye: tc.engine.play.EyeCamera, board: Board, aimed: Pos?
             },
     ) {
         val w = size.width; val h = size.height
-        val c = Offset(w / 2, h / 2); val r = 14.dp.toPx()
+        val c = Offset(w / 2, h / 2)
         // the weapon's range as a ring on the ground round the model (dashed; the parts behind the eye are skipped); APP-167: and the half of it, where Long Range begins
         if (range != null) {
             val ex = eye.eye.x; val ez = eye.eye.z
@@ -998,11 +998,7 @@ internal fun EyeOverlay(eye: tc.engine.play.EyeCamera, board: Board, aimed: Pos?
         if (!hidden()) marks?.point?.let { (p, open) -> eye.project(V3(p.x + 0.5, lies(p), p.y + 0.5), w.toDouble(), h.toDouble())?.let { sightBadge(open, Offset(it.x.toFloat(), it.y.toFloat()), 11.dp.toPx()) } }
         for (f in foes.orEmpty()) if (f.id in targets) ring(f.foot.x, f.foot.y + 0.03, f.foot.z, f.width / 2 + 0.1, if (f.id == armed) P.gold else P.crimson)
         // APP-203: the crosshair over all of it, coloured by what is under it, and below it how far beyond the weapon's range that is, or else (APP-167) the distance to the armed target or the aimed point
-        val under = sight.takeIf { !hidden() }
-        drawCrosshair(under, c)
-        val far = outOfRange(under)
-        if (far != null || aim != null)
-            rulerLabel(far ?: aim!!.label, Offset(c.x, c.y + 2 * r + 28.dp.toPx()), TextPen(bold = false, centred = false), if (far != null || aim!!.long) P.amber else Color(0xE8, 0xDF, 0xC8))
+        drawAimAt(sight.takeIf { !hidden() }, aim, c)
     }
 }
 

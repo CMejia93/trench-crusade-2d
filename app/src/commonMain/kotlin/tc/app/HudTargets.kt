@@ -123,6 +123,14 @@ internal fun DrawScope.drawCrosshair(aim: EyeCamera.Aim?, c: Offset) {
     }
 }
 
+/** APP-203: the crosshair at [c] and one message under it: how far beyond the range what is [under] it is, or else (APP-167) the distance to the armed target or the aimed point ([line]). */
+internal fun DrawScope.drawAimAt(under: EyeCamera.Aim?, line: AimLine?, c: Offset) {
+    drawCrosshair(under, c)
+    val far = outOfRange(under)
+    val says = far ?: line?.label ?: return
+    rulerLabel(says, Offset(c.x, c.y + 56.dp.toPx()), TextPen(bold = false, centred = false), if (far != null || line?.long == true) P.amber else Color(0xE8, 0xDF, 0xC8))
+}
+
 /** APP-203: what the crosshair says about something seen beyond the weapon's range; null for anything else. The distance is rounded up, so it never reads as the range itself. */
 internal fun outOfRange(aim: EyeCamera.Aim?): String? =
     aim?.takeIf { it.beyond }?.let { Tr.t("ui.target.outOfRange", "d" to Tr.num(kotlin.math.ceil(it.inches * 10 - 1e-6) / 10), "range" to it.range!!) }
