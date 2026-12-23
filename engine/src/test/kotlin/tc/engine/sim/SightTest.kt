@@ -80,6 +80,33 @@ class SightTest {
         assertFalse(high.inCover(high.models[0], high.models[1]), "the target does not touch the wall")
     }
 
+    /** SIM-53: a Hunter 3" up and a Lazarist Communicant (40 mm base, 52 mm tall) 21.5" away behind two stone steps, 3" and 2" high; without them when `steps` is false. */
+    private fun behindSteps(steps: Boolean): GameState {
+        val w = 30; val h = 11
+        fun ground(p: Pos) = when { p.x <= 4 -> 3; !steps || p.x != 21 -> 0; p.y in 3..5 -> 3; p.y == 6 -> 2; else -> 0 }
+        val b = Board(w, h, List(w * h) { Terrain.OPEN }, List(w * h) { ground(Pos(it % w, it / w)) })
+        val g = game(b, Triple(0, "hunter-left-hand-path", p(2, 6)), Triple(1, "lazarist-communicant", p(24, 5)))
+        g.models[0].at = Pt(250, 650); g.models[1].at = Pt(2400, 560)
+        return g
+    }
+
+    @Test fun `p15 the air beside a helmet is no part of the target`() {
+        val open = behindSteps(false)
+        assertEquals(Sight.View.FULL, open.view(open.models[0], open.models[1]))
+        assertTrue(open.legalActions().any { it is Action.Shoot }, "in range and in the open: a shot")
+        val g = behindSteps(true)
+        assertEquals(Sight.View.NONE, g.view(g.models[0], g.models[1]), "the steps cover the whole figure")
+        assertFalse(g.sees(g.models[0], g.models[1]))
+        assertFalse(g.legalActions().any { it is Action.Shoot }, "nothing of it to shoot at")
+    }
+
+    @Test fun `p15 a big base half behind a wall is still seen`() {
+        val wall = (0..5).associate { Pos(9, it) to (Terrain.BLOCKER to 4) }
+        val g = game(board(wall), Triple(0, "azeb-skirmisher", p(2, 5)), Triple(1, "desecrated-saint", p(12, 5)))
+        g.models[0].at = Pt(250, 600); g.models[1].at = Pt(1250, 600)   // the wall ends level with the middle of both
+        assertEquals(Sight.View.PARTIAL, g.view(g.models[0], g.models[1]))
+    }
+
     @Test fun `p15 a taller body shows over a wall that hides a smaller one`() {
         val wall = (2..8).associate { Pos(9, it) to (Terrain.BLOCKER to 2) }
         // RULES-14: bodies are the models' own heights (docs/model-heights-v1.1.md): the Azeb 34 mm, the Desecrated Saint 82 mm (the 50mm Lion of Jabir
