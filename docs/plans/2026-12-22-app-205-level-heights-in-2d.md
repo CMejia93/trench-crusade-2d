@@ -1,4 +1,4 @@
-# APP-203: the 2D map always shows the height of each level (plan)
+# APP-205: the 2D map always shows the height of each level (plan)
 
 Written against 649b2531 (main, 2026-12-22, the planner). No code changed.
 
@@ -38,7 +38,7 @@ Written against 649b2531 (main, 2026-12-22, the planner). No code changed.
 - Screenshots for Christian in the report: Gallows Redoubt (decks) and Forward Saps (dug trench), 2D, portrait 411 x 891 and landscape 891 x 411, whole table, nothing being planned.
 - 07, smoke step 5: "in 2D each level shows its height in inches at all times, and the ruler ends with the height the model would stand at".
 
-Commit: `APP: APP-203 the 2D map always shows the height of each level`.
+Commit: `APP: APP-205 the 2D map always shows the height of each level`.
 
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
