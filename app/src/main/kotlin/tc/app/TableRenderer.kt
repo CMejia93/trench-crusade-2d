@@ -1570,11 +1570,12 @@ class TableRenderer(private val context: Context) {
 
     /** The look's dials in one place, for tuning on the device. */
     object Dials {
-        /** Sunlight in lux at exposure 1: about pi gives a lit surface its own colour. */
-        const val SUN_LUX = 3.6f
-        const val AMBIENT_R = 0.26f
-        const val AMBIENT_G = 0.29f
-        const val AMBIENT_B = 0.38f
+        /** Sunlight in lux at exposure 1: about pi gives a lit surface its own colour.
+         *  APP-227: down from 3.6 as the sky light went up 25% (shade 25% lighter), so flat sunlit ground stays as bright. */
+        const val SUN_LUX = 3.2f
+        const val AMBIENT_R = 0.325f
+        const val AMBIENT_G = 0.3625f
+        const val AMBIENT_B = 0.475f
         const val FIRE_LUMENS = 0.12f
         /** The lens's f-number, for the exposure only. */
         const val APERTURE = 8f
