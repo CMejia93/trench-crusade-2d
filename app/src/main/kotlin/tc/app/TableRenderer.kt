@@ -55,9 +55,9 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * The HD-2D table (spike): Filament draws the table in 3D (lit, with shadows, bloom, a tilt-shift depth of field, fog and a vignette) and the models
+ * The HD-2D table (spike): Filament draws the table in 3D (lit, with shadows, bloom, fog and a vignette) and the models
  * as flat pictures standing on their cells, facing the camera. The Compose layer on top draws the highlights and takes the touches (HdBoard.kt).
- * Table units are inches; the whole scene is scaled to real size (an inch is 2.54 cm), so the lens blurs it like a photographed miniature table.
+ * Table units are inches; the whole scene is scaled to real size (an inch is 2.54 cm), so lights and shadows fall as on a miniature table.
  * All calls run on the main thread.
  */
 class TableRenderer(private val context: Context) {
@@ -210,26 +210,17 @@ class TableRenderer(private val context: Context) {
         }
     }
 
-    private var sentBlur = 1f
-    /** The miniature blur, off in the Eye view; APP-100: it fades out as a cut opens, so the model in the opening is sharp. */
-    private fun setBlur() {
-        val k = if (eyeCam != null || saver) 0f else 1f - cut
-        if (k == sentBlur) return
-        sentBlur = k
-        view.setDepthOfFieldOptions(View.DepthOfFieldOptions().apply { enabled = k > 0f; cocScale = Dials.BLUR * k; maxForegroundCOC = Dials.MAX_BLUR_PX; maxBackgroundCOC = Dials.MAX_BLUR_PX })
-    }
-
     private fun setOcclusion(on: Boolean) =
         view.setAmbientOcclusionOptions(View.AmbientOcclusionOptions().apply { enabled = on; radius = 0.025f; intensity = 1.2f; power = 1.2f })
 
     private var saver = false
-    /** APP-206, the battery saver: fewer pixels ([Dials.SAVER_SCALE] each way), no ambient occlusion and no miniature blur. */
+    /** APP-206, the battery saver: fewer pixels ([Dials.SAVER_SCALE] each way) and no ambient occlusion. */
     fun setSaver(on: Boolean) {
         if (on == saver) return
         saver = on; touch()
         // equal scales fix the resolution (nothing is measured, so every phone can do it)
         view.setDynamicResolutionOptions(View.DynamicResolutionOptions().apply { enabled = on; homogeneousScaling = true; minScale = Dials.SAVER_SCALE; maxScale = Dials.SAVER_SCALE })
-        setOcclusion(!on); setBlur()
+        setOcclusion(!on)
     }
 
     private fun ghostColour(mi: MaterialInstance, mine: Boolean, part: Float) =
@@ -312,7 +303,7 @@ class TableRenderer(private val context: Context) {
             .build(engine, sun)
         scene.addEntity(sun)
 
-        // exposure 1 (aperture f/8, 1 s, ISO 7680): light values are plain multipliers; the aperture sets how soft the near and far rows go
+        // exposure 1 (aperture f/8, 1 s, ISO 7680): light values are plain multipliers
         camera.setExposure(Dials.APERTURE, 1f, 1.2f * Dials.APERTURE * Dials.APERTURE * 100f)
 
         step("post-processing")
@@ -321,8 +312,7 @@ class TableRenderer(private val context: Context) {
         view.setAntiAliasing(View.AntiAliasing.FXAA)
         view.setShadowType(View.ShadowType.DPCF)
         view.setBloomOptions(View.BloomOptions().apply { enabled = true; strength = 0.22f; threshold = true; levels = 6 })
-        // the blur is capped (in pixels): zoomed in, the lens alone would blur nearly everything, and a wide blur is the dearest effect on a phone
-        view.setDepthOfFieldOptions(View.DepthOfFieldOptions().apply { enabled = true; cocScale = Dials.BLUR; maxForegroundCOC = Dials.MAX_BLUR_PX; maxBackgroundCOC = Dials.MAX_BLUR_PX })
+        // APP-213: no depth of field. Focused on the ground, it blurred the models standing on platforms
         view.setVignetteOptions(View.VignetteOptions().apply { enabled = true; midPoint = 0.6f; feather = 0.65f; roundness = 0.6f; color = floatArrayOf(0.03f, 0.02f, 0.015f, 1f) })
         view.setFogOptions(View.FogOptions().apply { enabled = true; density = 0.09f; maximumOpacity = 0.35f; color = floatArrayOf(0.55f, 0.46f, 0.36f); height = -0.05f; heightFalloff = 2f; distance = 0.6f })
         setOcclusion(true)
@@ -1059,7 +1049,7 @@ class TableRenderer(private val context: Context) {
         }
         // APP-100: the shader keeps 1 - 0.7 x its `cut` of the terrain: past 1 it opens further, down to nothing in the middle
         if (cut != sentCut) { sentCut = cut; mi.setParameter("cut", cut * OPEN / 0.7f) }
-        thinGhosts(); setBlur()
+        thinGhosts()
         fadeEmbers()
     }
 
@@ -1111,14 +1101,13 @@ class TableRenderer(private val context: Context) {
     }
 
     // APP-13 phase 4: the Eye view. While set, the scene is seen from the model's eyes ([tc.engine.play.EyeCamera]) instead of the table
-    // camera; the model's own picture is hidden and the miniature blur is off (it makes no sense at eye height).
+    // camera; the model's own picture is hidden.
     private var eyeCam: tc.engine.play.EyeCamera? = null
     private var eyeHide: Int? = null
     fun setEye(e: tc.engine.play.EyeCamera?, hide: Int?) {
         val hid = if (e != null) hide else null
         if (e == eyeCam && hid == eyeHide) return
         eyeCam = e; eyeHide = hid; touch()
-        setBlur()
         tableCam?.let { applyCamera(it); faceCamera(it) }
     }
 
@@ -1191,8 +1180,6 @@ class TableRenderer(private val context: Context) {
         camera.setProjection(TableCamera.FOV_DEG, width.toDouble() / height, c.near * INCH, c.far * INCH, Camera.Fov.VERTICAL)
         camera.lookAt(e.x * INCH, e.y * INCH, e.z * INCH, t.x * INCH, t.y * INCH, t.z * INCH, 0.0, 1.0, 0.0)
         camEye = e
-        // keep the middle of the screen sharp: the rows nearer and farther go soft
-        camera.setFocusDistance(((t - e).length * INCH).toFloat())
     }
 
     /** Turns every picture and ember to face the camera (upright: they only turn about the vertical). */
@@ -1587,12 +1574,8 @@ class TableRenderer(private val context: Context) {
         const val AMBIENT_G = 0.29f
         const val AMBIENT_B = 0.38f
         const val FIRE_LUMENS = 0.12f
-        /** The lens's f-number: smaller blurs the near and far rows more. */
+        /** The lens's f-number, for the exposure only. */
         const val APERTURE = 8f
-        /** Extra blur on top of the lens's own. */
-        const val BLUR = 1f
-        /** The most a point may be blurred, in pixels. */
-        const val MAX_BLUR_PX = 8
         /** The battery saver's share of the full resolution, each way. */
         const val SAVER_SCALE = 0.75f
     }
