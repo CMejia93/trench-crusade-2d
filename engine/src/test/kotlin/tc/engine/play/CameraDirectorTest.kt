@@ -34,6 +34,54 @@ class CameraDirectorTest {
         assertTrue(s.single); assertEquals(4.5, s.cx); assertEquals(5.5, s.cz)
     }
 
+    // ---------- APP-194: the camera goes along with a unit that moves on its own ----------
+
+    @Test fun onlyAMoveOfItsOwnIsFollowed() {
+        val path = listOf(Pos(4, 5), Pos(7, 6))
+        for ((kind, on) in listOf("move" to true, "dash" to true, "retreat" to true, "evade" to true, "charge" to false, "forced" to false, "forced-down" to false))
+            assertEquals(on, CameraDirector.follows(fx(Motion.Travel(1, path, kind))), kind)
+        for (m in listOf(Motion.Strike(1, 11, "Rifle", true, "hit", Status.ACTIVE, StrikeFx.DEFAULT), Motion.Special(1, "Aim"), Motion.Activate(1)))
+            assertEquals(false, CameraDirector.follows(fx(m)), "$m")
+    }
+
+    @Test fun theFollowedPointIsWhereTheFigureIsDrawn() {
+        val bent = Motion.Travel(1, listOf(Pos(4, 5), Pos(8, 5), Pos(8, 9)), "move")
+        val end = view.copy(models = listOf(mv(1, 8, 9), mv(11, 12, 9)))
+        val f = fx(bent).copy(diceMs = 400, startAt = 0.4f)
+        fun at(t: Float) = assertNotNull(CameraDirector.followed(f, end, FxTiming.actionT(t, f.startAt)))
+        assertEquals(4.5f to 5.5f, at(0f))
+        assertEquals(at(0f), at(0.39f), "it stands still while its dice roll")
+        val half = at(0.7f)
+        assertEquals(8.5f, half.first, 1e-3f); assertEquals(5.5f, half.second, 1e-3f)   // half of the 8" is the corner
+        assertEquals(8.5f to 9.5f, at(1f))
+        for (i in 0..20) assertEquals(FxPose.centre(end.models[0], end, bent, i / 20f), CameraDirector.followed(f, end, i / 20f), "the figure's place at $i")
+        assertNull(CameraDirector.followed(fx(bent.copy(actor = 99)), end, 0.5f))
+    }
+
+    @Test fun aMoveInPartsIsOneAction() {
+        val a = fx(Motion.Travel(1, listOf(Pos(4, 5), Pos(6, 5)), "move", part = true)); val b = fx(Motion.Travel(1, listOf(Pos(6, 5), Pos(8, 5)), "move"))
+        assertTrue(CameraDirector.goesOn(a, b)); assertTrue(!CameraDirector.goesOn(b, a), "the move before had ended")
+        assertTrue(!CameraDirector.goesOn(a, fx(Motion.Travel(11, listOf(Pos(6, 5), Pos(8, 5)), "move"))), "another unit's move")
+        assertEquals(CameraDirector.followed(a, view, 1f), CameraDirector.followed(b, view, 0f), "no jump between the parts")
+    }
+
+    /** The unit stands in the middle of what the HUD leaves free, the zoom is kept when the ground round it fits, and the view eases there. */
+    @Test fun theFollowingViewStandsOnTheUnit() {
+        val bands = ViewInsets.of(800.0, 360.0, 0.0, 76.0, 0.0, 0.0); val free = bands.free(800.0, 360.0)
+        for (turn in 0 until TableCamera.STEPS) {
+            val near = TableCamera(30, 30, turn = turn, zoom = TableCamera.MAX_ZOOM); val z = near.followZoom(800.0, 360.0, bands)
+            assertTrue(z < near.zoom, "too close to see 5\" round it: eased out")
+            assertEquals(1.0, near.copy(zoom = 1.0).followZoom(800.0, 360.0, bands), "a far view is kept")
+            val c = near.following(12.0, 17.0, z, 1.0, 800.0, 360.0, bands)
+            assertEquals(z, c.zoom); assertEquals(turn, c.turn)
+            val p = assertNotNull(c.project(V3(12.0, 0.0, 17.0), 800.0, 360.0))
+            assertTrue(Math.abs(p.x - (free.left + free.right) / 2) < 8 && Math.abs(p.y - (free.top + free.bottom) / 2) < 8, "turn $turn: $p in $free")
+            val start = near.following(12.0, 17.0, z, 0.0, 800.0, 360.0, bands)
+            assertEquals(near.targetX, start.targetX, 1e-9); assertEquals(near.targetZ, start.targetZ, 1e-9); assertEquals(near.zoom, start.zoom, 1e-9)
+        }
+        assertEquals(0.0, CameraDirector.followEase(0)); assertEquals(0.5, CameraDirector.followEase(125)); assertEquals(1.0, CameraDirector.followEase(900))
+    }
+
     @Test fun aMissingModelGivesNoShot() = assertNull(CameraDirector.forFx(fx(Motion.Activate(99)), view))
 
     @Test fun aPreviewFramesEveryPoint() {

@@ -95,6 +95,27 @@ object CameraDirector {
         }
     }
 
+    /**
+     * APP-194: whether the camera goes along with the unit of this action instead of framing it once: a move, Dash, Retreat or Evade of its own.
+     * A Charge, a forced move, an attack and an ACTION keep [forFx]'s framing: others take part, or the unit stays where it is.
+     */
+    fun follows(fx: Fx): Boolean = (fx.motion as? Motion.Travel)?.kind in FOLLOWED
+    private val FOLLOWED = setOf("move", "dash", "retreat", "evade")
+
+    /** APP-194: where the unit [follows] is about is drawn (table inches) when its action is [t] of the way ([FxTiming.actionT]); null when it is not on the table. */
+    fun followed(fx: Fx, view: ViewState, t: Float): Pair<Float, Float>? =
+        view.models.firstOrNull { it.id == fx.motion.actor && it.pos.x >= 0 }?.let { FxPose.centre(it, view, fx.motion, t) }
+
+    /** APP-194: how far the camera has eased [ms] into following, from where it was (0) to standing on the unit (1). */
+    fun followEase(ms: Long): Double = (ms.toDouble() / FOLLOW_MS).coerceIn(0.0, 1.0).let { it * it * (3 - 2 * it) }
+    const val FOLLOW_MS = 250
+
+    /** APP-194: [now] is the next part of the same move as [before] (APP-183), so a player who took the camera during that part keeps it. */
+    fun goesOn(before: Fx, now: Fx): Boolean {
+        val a = before.motion as? Motion.Travel ?: return false
+        return a.part && now.motion is Motion.Travel && now.motion.actor == a.actor
+    }
+
     /** Aiming: the middle of the attacker and the target, both on screen. */
     fun forAim(attacker: ModelView, target: ModelView): Shot =
         Shot((attacker.atX + target.atX) / 2.0, (attacker.atY + target.atY) / 2.0, Math.abs(attacker.atX - target.atX) / 2.0 + MARGIN, Math.abs(attacker.atY - target.atY) / 2.0 + MARGIN, 350,
