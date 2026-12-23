@@ -165,7 +165,7 @@ class SelectionTest {
 
     /** APP-197: the 2D map at the prompt [at] gives, its clock moved by hand (the ring round the active model pulses without end). */
     private fun asking(at: (InteractiveSession) -> Prompt): Pair<Asking, ScreenKeep> {
-        val s = InteractiveSession(Holder.data, Warband("You", listOf("lieutenant", "yeoman", "yeoman")), Warband("AI", listOf("yuzbasi", "janissary")), Scenario.I, 18L, 0)
+        val s = InteractiveSession(Holder.data, Warband("You", listOf("lieutenant", "yeoman", "yeoman")), Warband("AI", listOf("yuzbasi", "janissary")), Scenario.I, 18L, 0, manualDeploy = false)
         s.pace = 0.0; s.endPauseMs = 0
         session = s
         s.start()
