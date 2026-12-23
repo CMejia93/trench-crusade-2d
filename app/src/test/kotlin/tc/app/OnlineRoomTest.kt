@@ -72,10 +72,13 @@ class OnlineRoomTest {
 
         host.start()
         until("the match") { host.driver != null && guest.driver != null }
-        val s = host.driver!!
-        s.start(); until("the host deploys") { s.prompt is Prompt.Deploy }
-        s.deployRest(); until("it is saved on both phones") { OnlineStore.read(hosts) != null && OnlineStore.read(guests) != null }
-        until("the guest deploys") { guest.driver!!.prompt is Prompt.Deploy }
+        val h = host.driver!!; val g = guest.driver!!
+        h.start()
+        // the dice say who deploys first; whoever is not asked watches, the host too, whose phone runs the game
+        until("one deploys") { h.prompt is Prompt.Deploy && g.prompt === Prompt.Watching || g.prompt is Prompt.Deploy && h.prompt === Prompt.Watching }
+        val (first, second) = if (h.prompt is Prompt.Deploy) h to g else g to h
+        first.deployRest(); until("then the other one") { second.prompt is Prompt.Deploy && first.prompt === Prompt.Watching }
+        until("it is saved on both phones") { OnlineStore.read(hosts) != null && OnlineStore.read(guests) != null }
 
         host.suspend(); until("the guest sees that the host is away") { guest.away }
         val saved = OnlineStore.read(hosts)!!

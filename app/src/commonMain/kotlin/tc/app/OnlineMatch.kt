@@ -17,6 +17,7 @@ import tc.engine.platform.synchronized
 import tc.engine.play.GameDriver
 import tc.engine.play.InteractiveSession
 import tc.engine.play.Prompt
+import tc.engine.play.SeatDriver
 import tc.engine.play.net.ClientFrame
 import tc.engine.play.net.DiceCheck
 import tc.engine.play.net.FairDice
@@ -147,7 +148,7 @@ internal abstract class OnlinePlay(protected val device: Device, protected val r
     }
     protected open fun forget() = OnlineStore.clear(device)
     fun leave() { if (ended) return; ended = true; if (driver != null || loading) OnlineStore.clear(device); quit() }
-    fun suspend() { if (ended) return; ended = true; link?.close(); driver?.let { if (it is InteractiveSession) it.stop() }; scope.cancel() }
+    fun suspend() { if (ended) return; ended = true; link?.close(); driver?.local?.stop(); scope.cancel() }
     protected fun save(match: String) {
         val l = link ?: return
         if (!ended) OnlineStore.write(device, SavedOnline(this is OnlineHost, l.code, l.token ?: return, opponent, match))
@@ -209,8 +210,10 @@ internal class OnlineHost private constructor(device: Device, relay: Relay, val 
             val s = session(Rosters.warband(Holder.data, p.roster, me), g.warband, p.scenario, m)
             serve(s, m, HostSeat(s, 1 - side, g.line, m, g.join)); s
         }
-        play(s)
+        show(s)
     }
+    /** The host looks at the game from its own seat: it watches while the other player is asked. */
+    private fun show(s: InteractiveSession) = play(SeatDriver(s, side, shared = false))
     private fun session(mine: Warband, theirs: Warband, scenario: Scenario, m: MatchPapers) =
         Settings.applyTo(InteractiveSession(Holder.data, mine, theirs, scenario, m.seed, side, blessingPrompts = true, seats = setOf(0, 1)))
     private fun serve(s: InteractiveSession, m: MatchPapers, on: HostSeat) {
@@ -227,7 +230,7 @@ internal class OnlineHost private constructor(device: Device, relay: Relay, val 
         s.listener = { ready.complete(Unit) }
         session = s; s.start(); ready.await(); s.listener = null
         synchronized(lock) { serve(s, r.papers, HostSeat(s, 1 - side, line ?: NoLine, r.papers)) }
-        postToUi { loading = false; if (!ended) play(s) }
+        postToUi { loading = false; if (!ended) show(s) }
     }
 
     override val gone: Boolean get() = seat?.away == true
@@ -250,7 +253,7 @@ internal class OnlineHost private constructor(device: Device, relay: Relay, val 
             val s = session(old.warbands[side], old.warbands[1 - side], old.scenario, m)
             serve(s, m, on.rematch(s, m)); s
         }
-        postToUi { play(s) }
+        postToUi { show(s) }
     }
 
     override fun quit() {
