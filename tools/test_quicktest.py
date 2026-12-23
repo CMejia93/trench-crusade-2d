@@ -1,5 +1,5 @@
 """Tests for tools/quicktest.py (BUILD-18): plain `python -m unittest tools/test_quicktest.py` from the repo root, no Gradle."""
-import os, shutil, subprocess, sys, tempfile, unittest
+import datetime, os, shutil, subprocess, sys, tempfile, unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import quicktest as q
 
@@ -166,8 +166,8 @@ def a_test(name, slow=False):
     return ('@Tag("slow")\n' if slow else "") + f"class {name} {{\n    @Test fun `it works`() {{}}\n}}\n"
 
 
-class InARepo(unittest.TestCase):
-    """BUILD-29: against a real git repository: tests newer than the map, the change's own lines, maps from other commits."""
+class Repo(unittest.TestCase):
+    """A real git repository in a temporary folder."""
 
     def setUp(self):
         self.root = tempfile.mkdtemp()
@@ -202,6 +202,9 @@ class InARepo(unittest.TestCase):
 
     def pick(self, m, rev=None, base="HEAD"):
         return q.pick(q.changed_files(base, None) if rev is None else [SRC], rev, base, m)
+
+class InARepo(Repo):
+    """BUILD-29: tests newer than the map, the change's own lines, maps from other commits."""
 
     def test_a_class_committed_after_the_map_is_picked(self):
         self.write(TESTS + "NewTest.kt", a_test("NewTest")); self.commit("new test")
@@ -301,6 +304,55 @@ class InARepo(unittest.TestCase):
         self.write(TESTS + "SlowTest.kt", a_test("SlowTest", slow=True))
         self.write(TESTS + "BaseTest.kt", "abstract class Base {\n    @Test fun t() {}\n}\n\nclass PartTest : Base()\n")
         self.assertEqual(["BTest", "PartTest"], q.missing_from_map({"tests": ["ATest"]}))
+
+
+class CiPick(Repo):
+    """BUILD-29: what a pull request runs (ci.yml): the mapped classes, or the whole suite."""
+    NOW = datetime.datetime(2026, 12, 23, 8, 0, tzinfo=datetime.timezone.utc)
+
+    def change(self, path, text):
+        self.write(path, text); self.commit("change")
+        return q.git("rev-parse", "HEAD^").strip()
+
+    def ci(self, base, built="2026-12-22T08:00:00Z", m=True):
+        got = self.map(self.start, built=built) if m else None
+        return q.ci_pick(base, "HEAD", got, self.NOW)
+
+    def test_a_code_change_runs_its_classes_and_the_text_tests(self):
+        base = self.change(SRC, q.read(SRC, None).replace("fun f3() = 3\n", "fun f3() = 33\n"))
+        classes, why = self.ci(base)
+        self.assertEqual(set(q.I18N_TESTS) | {"ATest"}, set(classes))
+        self.assertIn("ATest", classes)
+
+    def test_slow_classes_are_left_to_the_nightly_run(self):
+        base = self.change(TESTS + "SlowTest.kt", a_test("SlowTest", slow=True))
+        self.assertNotIn("SlowTest", self.ci(base)[0])
+
+    def test_no_map_and_an_old_map_run_everything(self):
+        base = self.change(SRC, q.read(SRC, None).replace("fun f3() = 3\n", "fun f3() = 33\n"))
+        self.assertEqual((None, "no coverage map"), self.ci(base, m=False))
+        classes, why = self.ci(base, built="2026-12-15T07:00:00Z")
+        self.assertIsNone(classes); self.assertIn("7 days", why)
+
+    def test_the_picker_the_workflows_and_build_files_run_everything(self):
+        for path in ("tools/quicktest.py", ".github/workflows/ci.yml", "settings.gradle.kts", "engine/build.gradle.kts",
+                     "gradle/wrapper/gradle-wrapper.properties", "gradlew", "engine/slow-shards.txt",
+                     "engine/src/testmap/java/tc/testmap/MapReport.java", "app/src/main/assets/sprites/a.png"):
+            base = self.change(path, f"changed {path}\n")
+            classes, why = self.ci(base)
+            self.assertIsNone(classes, path); self.assertIn(path, why)
+
+    def test_a_core_file_without_line_coverage_runs_everything(self):
+        base = self.change("engine/src/main/resources/other.txt", "x\n")
+        self.assertIsNone(self.ci(base)[0])
+
+    def test_app_and_docs_changes_still_run_the_text_tests(self):
+        base = self.change("app/src/commonMain/kotlin/A.kt", "fun a() = 1\n")
+        self.assertEqual(set(q.I18N_TESTS), set(self.ci(base)[0]))
+
+    def test_an_error_in_the_pick_runs_everything(self):
+        classes, why = q.ci_pick("no-such-commit", "HEAD", self.map(self.start, built="2026-12-22T08:00:00Z"), self.NOW)
+        self.assertIsNone(classes); self.assertIn("failed", why)
 
 
 if __name__ == "__main__":

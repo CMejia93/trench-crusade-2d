@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """The engine tests for what changed (BUILD-12): use it while working and before delivering
-(05-code-conventions.md, Essentials, Tests); CI runs the full quick suite for engine changes and the nightly run the slow classes.
+(05-code-conventions.md, Essentials, Tests). A pull request's CI runs these picks too (`ci`, BUILD-29), a push to main the whole quick
+suite, and the nightly run the slow classes.
 
   python tools/quicktest.py                 # changes against HEAD (working tree + untracked): print the Gradle command
   python tools/quicktest.py --run           # ... and run it (output in engine/build/quicktest.log, then testsum.py)
@@ -55,6 +56,7 @@ DOWNLOADED = "engine/build/testmap/nightly.json"   # BUILD-29: the map test-map.
 STAMP = "engine/build/testmap/nightly-checked.txt"     # when it was last asked for
 MAP_URL = "https://github.com/CMejia93/trench-crusade-2d/releases/download/test-map/map.json"
 DOWNLOAD_EVERY = 6 * 3600
+CI_MAP_DAYS = 7   # an older map is not trusted to pick a pull request's tests
 MAP_STALE = 30   # commits on main code since the map was built before it is called stale
 ROSTER_ALWAYS = ["BuilderOptionsTest", "WarbandRulesTest", "ModelProfileTest"]
 I18N = "engine/src/main/resources/i18n/"
@@ -417,6 +419,55 @@ def pick(files, rev, base="HEAD", m=None):
 
 def merge_base(base):
     return git("merge-base", base, "HEAD").strip()
+
+
+def ci_full_path(f):
+    """Whether a changed file makes a pull request run the whole quick suite whatever the map says."""
+    return (f in ("tools/quicktest.py", "settings.gradle.kts", "build.gradle.kts", "gradle.properties", "gradlew", "gradlew.bat")
+            or f.startswith((".github/", "gradle/", "app/src/main/assets/"))   # the assets: sprite and terrain tests read them
+            or f.startswith("engine/") and not f.endswith((".kt", ".md")) and not f.startswith((DATA, I18N)))
+
+
+def ci_pick(base, rev, m, now=None):
+    """What a pull request runs (BUILD-29): (test classes, why) for the change base..rev with the map `m`, or (None, why) for
+    the whole quick suite: no map, a map over 7 days old, a file that needs it, the rules say "full", or any error here."""
+    try:
+        if not m: return None, "no coverage map"
+        now = now or datetime.datetime.now(datetime.timezone.utc)
+        if now - built_at(m) > datetime.timedelta(days=CI_MAP_DAYS): return None, f"the coverage map is over {CI_MAP_DAYS} days old"
+        files = [f for f in git("diff", "--name-only", "--no-renames", base, rev).split("\n") if f]
+        whole = [f for f in files if ci_full_path(f)]
+        if whole: return None, f"changed: {', '.join(whole[:3])}"
+        mode, picked, notes = pick(files, rev, base, m)
+        for n in notes: print("note:", n)
+        if mode == "full": return None, notes[-1]
+        for c in I18N_TESTS: picked.setdefault(c, "always run")   # they read the app's sources too, and an empty filter would run everything
+        kinds = class_index(rev)
+        classes = sorted(c for c in picked if kinds.get(c) != "class")
+        for c in classes: print(f"  {c:32s} {picked.get(c)}")
+        return classes, f"{len(classes)} of {sum(k != 'class' for k in kinds.values())} quick test classes picked"
+    except Exception as e:   # a pick that cannot be trusted
+        return None, f"the pick failed ({type(e).__name__}: {e})"
+
+
+def ci(base, rev):
+    """ci.yml's "Pick the engine tests": writes the Gradle filter (none: the whole suite) and a line for the run's summary."""
+    m = None
+    try:
+        note = download_map()
+        if note: print("note:", note)
+        m, why = load_map()
+        if why: print("note:", why)
+    except Exception as e:
+        print(f"note: the coverage map could not be read ({type(e).__name__}: {e})")
+    classes, why = ci_pick(base, rev, m)
+    line = ("full quick suite: " if classes is None else "") + why + (f" (map of {m['commit'][:8]}, built {m['built'][:10]})" if m else "")
+    print(line)
+    if classes is not None and os.environ.get("GITHUB_OUTPUT"):
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+            out.write("filter=" + " ".join(f"--tests *.{c}" for c in classes) + "\n")
+    if os.environ.get("GITHUB_STEP_SUMMARY"):
+        with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out: out.write(f"### Engine tests\n{line}\n")
 
 
 def command(mode, picked, kinds):
