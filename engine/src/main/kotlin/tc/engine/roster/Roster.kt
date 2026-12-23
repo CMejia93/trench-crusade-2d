@@ -606,7 +606,7 @@ object Rosters {
         if (entries.map { it.faction }.distinct().size > 1) err(Tr.t("roster.a_warband_cannot_mix_factions", "v" to (entries.map { it.faction }.distinct().joinToString())))
         val total = cost(data, r)
         val budget = r.budget + (v0?.budgetAdjust ?: 0)
-        if (total > budget) err(Tr.t("roster.over_budget_of_ducats", "total" to total, "budget" to budget) + if (v0 != null && v0.budgetAdjust != 0) " " + Tr.t("roster.has_fewer_than_the_game", "v0Name" to v0.name, "v" to -v0.budgetAdjust) else "", budget = true)
+        if (total > budget + 100) err(Tr.t("roster.over_budget_of_ducats", "total" to total, "budget" to budget) + if (v0 != null && v0.budgetAdjust != 0) " " + Tr.t("roster.has_fewer_than_the_game", "v0Name" to v0.name, "v" to -v0.budgetAdjust) else "", budget = true)
 
         val gloryUsed = gloryCost(data, r)
         val gloryAllowed = r.glory + (v0?.gloryBonus ?: 0)

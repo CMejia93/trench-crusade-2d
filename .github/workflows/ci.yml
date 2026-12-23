@@ -67,6 +67,15 @@ jobs:
         run: |
           set -f   # the filter's * is Gradle's, not the shell's
           tools/ci-gradle.sh quick-tests engine/build/test-results -- :engine:test $FILTER --continue -PtestForks=2
+      - name: TEMPORARY class times
+        if: ${{ !cancelled() }}
+        run: |
+          python3 - <<'P'
+          import glob, xml.etree.ElementTree as ET
+          for f in glob.glob("engine/build/test-results/test/TEST-*.xml"):
+              r = ET.parse(f).getroot()
+              print("TIME", r.get("name").split(".")[-1].split("$")[0], r.get("time"))
+          P
       # BUILD-22: the engine built for the browser plays the same games as on the JVM, under Node
       - name: Browser engine smoke test
         if: ${{ !cancelled() }}

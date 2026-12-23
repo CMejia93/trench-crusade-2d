@@ -82,7 +82,7 @@ internal fun GameState.chargeBonuses(m: ModelState): List<Int> {
     return when {
         "charge-of-hatred" in m.def.abilities || noChargeBonus(m) -> listOf(0)
         bulkyCharge(m) -> (1..6).map { (it + 1) / 2 }
-        "shock-charge" in m.def.abilities -> die.flatMap { a -> die.map { b -> maxOf(a, b) } }
+        "shock-charge" in m.def.abilities -> die.flatMap { a -> die.map { b -> minOf(a, b) } }
         else -> die
     }
 }
