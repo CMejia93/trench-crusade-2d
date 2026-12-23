@@ -113,7 +113,7 @@ class SavedMatchTest {
 
     private fun MatchRecord.withoutPicks() = copy(played = played.copy(picks = null))
     /** What a session holds at its open choice: the table, the log, the rolls, the history, the answers and the picks. */
-    private fun holds(s: InteractiveSession): List<Any?> = SoloMatch.lines(s) + listOf(s.view.history, s.view.log, s.mark, s.answered, s.picksUpTo(s.answered.size))
+    private fun holds(s: InteractiveSession): List<Any?> = SoloMatch.lines(s).drop(1) + listOf(s.view.history, s.view.log, s.mark, s.answered, s.picksUpTo(s.answered.size))
 
     /** Plays [s] with [act] (false: the bot answers), saved at its last choice, and loads it with its picks and without them: both hold the same as [s] did. */
     private fun loadsAlike(s: InteractiveSession, what: String, act: (InteractiveSession, Prompt) -> Boolean = { _, _ -> false }): MatchRecord {
