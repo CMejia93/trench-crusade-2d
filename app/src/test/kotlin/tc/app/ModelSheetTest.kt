@@ -45,7 +45,7 @@ class ModelSheetTest {
 
     /** A match at your first choice. */
     private fun match(vararg mine: String): InteractiveSession {
-        val s = InteractiveSession(Holder.data, Warband("You", mine.toList()), Warband("AI", listOf("yuzbasi", "janissary")), Scenario.I, 18L, 0)
+        val s = InteractiveSession(Holder.data, Warband("You", mine.toList()), Warband("AI", listOf("yuzbasi", "janissary")), Scenario.I, 18L, 0, manualDeploy = false)
         s.pace = 0.0; s.endPauseMs = 0
         session = s
         s.start()
