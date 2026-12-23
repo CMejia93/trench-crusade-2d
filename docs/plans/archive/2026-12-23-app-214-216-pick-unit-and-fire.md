@@ -41,6 +41,11 @@ Started 2026-12-23T12:07-05:00 · Resolved 2026-12-23T13:58-05:00 · Elapsed 1h 
 ## Execution log (APP-216)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (cloud) | 2026-12-23T14:43-05:00 | 2026-12-23T15:20-05:00 | 0h 37m | 37413428, bdfa95c4 | wait: CI |
+| 2 (cloud) | 2026-12-23T15:30-05:00 | 2026-12-23T15:48-05:00 | 0h 18m | 5e749bae | fix: CI 51428972399; wait: CI |
+| 3 (cloud) | 2026-12-23T15:55-05:00 | 2026-12-23T15:57-05:00 | 0h 02m | `DOCS:` close-out | done |
+
+Started 2026-12-23T14:43-05:00 · Resolved 2026-12-23T15:57-05:00 · Elapsed 1h 14m · Active 0h 57m
 
 ## Outcome (2026-12-23), APP-214
 **Intent.** Choose the unit to activate from the table: no orange cells under the models, arrows beside the unit and Activate under it.
@@ -49,3 +54,11 @@ Started 2026-12-23T12:07-05:00 · Resolved 2026-12-23T13:58-05:00 · Elapsed 1h 
 
 **Differences from the plan.** ▶ Activate starts under the arrows' height, not right under a small model, so they do not overlap. The arrows are 48 dp beside the model and can cover a close neighbour; a tap there steps instead of selecting it.
 
+## Outcome (2026-12-23), APP-216
+**Intent.** Fire at the point you look at, with a weapon or spell that can take a point, and with no enemy needed.
+
+**Applied.** Engine (37413428): `legalActions(points = true)` also lists a Shoot at a point for each BLAST weapon that may shoot now; `canShootPoint`, `pointWeapons` and the session's own check ask that, the AI still asks the plain list. App (bdfa95c4): `FireButton` (`HudTargets.kt`) at the lower right of the Eye view takes what is under the crosshair, asked 150 ms after the view rests; grey, a tap puts the engine's reason in the row, also when it comes before the game has answered (5e749bae). An enemy there is the target when the weapon can take it. `fireWay` keeps the way chosen in the row, else takes the cheapest, and the button shows its ☠ cost. `FireMark` (`PickMarks.kt`) is the same button beside the aimed point in 2D and 3D, placed by `FocusCtl.spot`. Enter fires. Tests: `PointTargetSessionTest`, `EyeCameraTest`, `TargetRowTest`, `HudLayoutTest`; pictures looked at in 411 x 891 and 891 x 411.
+
+**Differences from the plan.** The shared test is a parameter of `legalActions`, not a function pulled out of it: the gun loop stays the one place that decides. 🎯 is in the tactical HUD only; the Classic layout keeps its own confirm. The web page has the button on the table only, since it has no Eye view. An Activation with nothing left but a point to shoot no longer ends by itself. On a phone the table's button can cover a model close to the point; ✔ in the row does the same.
+
+**Phone test:** smoke step 17.
