@@ -781,9 +781,7 @@ private fun MarkerPrompts(s: GameDriver, p: Prompt, view: ViewState, stale: () -
                 // Every number below comes from the engine (IncomingAttack): the same resolver and odds as the attacker's preview.
                 val pct = { d: Double -> tc.engine.rules.Explain.pct(d) }
                 Text(Tr.t("ui.game.incoming.with", Tr.t("ui.game.cast.attack") to inc.attack, "weapon" to inc.weapon), color = P.bone, fontWeight = FontWeight.Bold)
-                if (inc.keywords.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    inc.keywords.forEach { Pill(it, P.gold) }
-                }
+                if (inc.keywords.isNotEmpty()) KeywordChips(inc.keywords)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Pill(Tr.t("ui.game.bloodPill", "n" to (a?.blood ?: p.maxMarkers)), P.crimson)
                     Text(Tr.t("ui.game.incoming.roll", "roll" to (tc.engine.rules.Explain.rollText(inc.hitNet).replaceFirstChar { it.lowercase() }), "crit" to inc.critAt), color = P.ash, fontSize = 12.sp, modifier = Modifier.weight(1f))
@@ -1295,9 +1293,7 @@ internal fun UnitSheet(m: ModelView, modifier: Modifier = Modifier, act: tc.engi
                 OpenText { if (note.isNotEmpty()) Text(note, color = P.ash, fontSize = 10.sp); if (e.text.isNotEmpty()) RuleText(e.ruleName, shownName(e.ruleName) + ": " + e.text); e.src?.let { SourceLink(it, size = 11.sp) } }
             }
         }
-        if (m.keywords.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            m.keywords.forEach { k -> Text(k, color = P.ash, fontSize = 10.sp, lineHeight = 12.sp, maxLines = 1, modifier = Modifier.border(1.dp, P.hair, CHIP).padding(horizontal = 5.dp, vertical = 2.dp)) }
-        }
+        if (m.keywords.isNotEmpty()) KeywordChips(m.keywords)
         // the model's printed abilities: tap one to read its rules
         if (m.abilityInfo.isNotEmpty()) {
             // powers bought from a list of their own (Goetic Powers, Grail Strains, ...) under that list name, as the books print them
