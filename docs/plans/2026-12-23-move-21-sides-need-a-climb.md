@@ -14,7 +14,7 @@ MOVE-16 (2026-12-19): `raisedSide` (`GameMovement.kt` ~128) makes every side of 
 - p.19: "Terrain up to 1” high, Trench Walls up to 3” high - and ladders, ramps, ropes, stairs, and other devices meant for climbing - are treated as Open terrain."
 - p.30, Raised Ground: "Any steep sides of a piece of raised ground must be climbed if they are more than 3” high (...). Agree with your opponent before a game what does or does not count as “steep”."
 
-**The difference.** Christian's rule is stricter than p.30, which leaves sides of raised ground up to 3" Open. He was asked on 2026-12-23 whether to keep it; this plan follows his words until he answers otherwise. Trench walls stay Open up to 3" (p.19).
+**The difference.** Christian's rule is stricter than p.30, which leaves sides of raised ground up to 3" Open. Asked on 2026-12-23, Christian confirmed his stricter rule. Trench walls stay Open up to 3" (p.19).
 
 ## Steps
 1. **Count first,** as MOVE-16 did: per map, the steps that change, and whether each Deployment Zone, objective and flat top can still be reached with no Risky roll. Every one that could be before and cannot now goes in the Outcome. A Deployment Zone or an objective cut off: stop and report.
