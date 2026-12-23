@@ -130,7 +130,7 @@ class AndroidPlatform(private val activity: Activity) : AppPlatform {
     override fun saveCrash(thread: String, stack: String) { CrashLog.save(activity, thread, stack) }
     override fun copyCrash(text: String) { CrashLog.copy(activity, text) }
     override fun holdForMatch(landscape: Boolean, immersive: Boolean, keepAwake: Boolean): () -> Unit {
-        // Landscape and full screen unless the options say otherwise: the board gets every pixel it can.
+        // APP-207: the match opens the way the phone is held unless the options lock it to landscape; full screen unless they say otherwise.
         if (landscape) activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         val ctl = WindowCompat.getInsetsController(activity.window, activity.window.decorView)
         ctl.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE

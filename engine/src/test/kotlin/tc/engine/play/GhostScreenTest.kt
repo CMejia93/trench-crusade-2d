@@ -48,7 +48,7 @@ class GhostScreenTest {
         val b = assertNotNull(paths.tap(a, Pt(1300, 1200), false))
         assertEquals(listOf(Pt(1300, 1000), Pt(1300, 1200)), b.ghosts)
         assertEquals(100, b.view!!.left)
-        assertNull(paths.tap(b, Pt(1300, 1500), false), "3\" away with 1\" left is out of reach")
+        assertNull(paths.tap(b, Pt(1300, 1700), false), "7.6\" from the model is out of reach")
         assertNotNull(b.action); assertTrue(b.ring.isNotEmpty())
         assertEquals(a.ghosts, paths.removeLast(b)!!.ghosts)
         assertNull(paths.removeLast(a))
@@ -74,6 +74,26 @@ class GhostScreenTest {
         val dash = paths.switchTo(two, true)!!
         assertEquals(1, dash.good, "a 3\" Dash reaches the first ghost only")
         assertEquals(1, dash.lost.size); assertNull(dash.action)
+    }
+
+    @Test fun `MOVE-20 a tap the range left cannot reach takes the last ghost's place`() {
+        val a = paths.tap(null, Pt(1300, 1000), false)!!
+        val b = paths.tap(a, Pt(1300, 1200), false)!!
+        assertEquals(b.ghosts + Pt(1300, 1250), paths.tap(b, Pt(1300, 1250), false)!!.ghosts, "inside the ring it is one more")
+        val moved = paths.tap(b, Pt(1500, 1000), false)!!
+        assertEquals(listOf(Pt(1300, 1000), Pt(1500, 1000)), moved.ghosts, "outside it, the last one moves")
+        assertNotNull(moved.action)
+    }
+
+    @Test fun `MOVE-20 earlier ghosts go too until the point can be reached, and the path stays when nothing reaches it`() {
+        var three = paths.tap(null, Pt(1100, 1000), false)!!
+        for (x in listOf(1200, 1300)) three = paths.tap(three, Pt(x, 1000), false)!!
+        assertEquals(3, three.ghosts.size)
+        assertEquals(listOf(Pt(500, 1000)), paths.tap(three, Pt(500, 1000), false)!!.ghosts, "only the model's own place reaches it")
+        assertNull(paths.tap(three, Pt(300, 1000), false))
+        assertEquals(3, three.ghosts.size)
+        val dash = paths.tap(null, Pt(1200, 1000), true)!!
+        assertEquals(listOf(Pt(800, 1000)), paths.tap(dash, Pt(800, 1000), true)!!.ghosts, "the same as a Dash")
     }
 
     @Test fun `a bound Dash has one ghost, which a tap moves`() {
