@@ -152,6 +152,12 @@ Written against b54b1593. Christian asked to prioritize hosted multiplayer. Orde
 
 **APP-172:** as planned, after APP-108; best after PR 222, SIM-51, SIM-52 and APP-192, which change the same protocol or movement code. Its `PROTOCOL` step is one more than whatever main has then.
 
+## Amendment (2026-12-23, code: BUILD-21)
+Nothing here needs a design choice. What APP-108 and APP-109 build on (all of it in `relay/README.md`):
+- `POST /room` answers `{"code":"..."}`; both players then open `/room/<code>`. A seat is taken back with `/room/<code>?token=<token>` (a browser cannot set headers on a WebSocket). The app keeps the token with the code: without it the room is full.
+- Text messages: `seat` (seat, code, token), `peer` (here), `refused` (`no_room`, `full`, `bad_token`; then close 4001). The relay closes with 1003 `binary_only`, 1009 `too_big`, 4000 `replaced`, 4002 `too_fast`.
+- "At most one active room per host connection" holds by construction: a socket belongs to the one room in its address. `POST /room` itself is not limited.
+
 ## Execution log
 APP-105:
 | Session | Start | End | Duration | Commits | Result |
@@ -178,6 +184,7 @@ Started 2026-12-20T12:05 · Resolved 2026-12-20T12:45 · Elapsed 0h 40m · Activ
 BUILD-21:
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (cloud thread) | 2026-12-23T07:09 | 2026-12-23T07:16 | 0h 07m | `BUILD: BUILD-21 WebSocket relay for hosted matches` | steps 1 to 5 done; step 6 waits for the Cloudflare secrets; amended; stale check: no drift |
 
 APP-108:
 | Session | Start | End | Duration | Commits | Result |
@@ -223,3 +230,14 @@ APP-109:
 **Left out:** nothing.
 
 **Phone test:** none (nothing in the app changed).
+
+## Outcome (2026-12-23): BUILD-21, steps 1 to 5
+**Intent:** a relay that pairs a host and a guest over WebSockets and knows no rules, built and tested before any Cloudflare account exists.
+
+**Applied solution:** `relay/` (Worker `tc-relay`, one SQLite-backed Durable Object per room, WebSocket Hibernation), its README, and `.github/workflows/relay.yml`; `relay/**` added to `ci.yml`'s `paths-ignore`. Passed: `npm run check` and 10 tests against a local Worker (`relay/test/relay.test.mjs`, Node's runner with wrangler's `unstable_startWorker`).
+
+**What one match uses (estimated from the protocol, not measured):** a few thousand incoming messages (answers, views, animations, acks, and a ping each way every 15 s, which is 480 an hour), so 100 to 250 billed requests of the free plan's 100,000 a day. Duration is billed only while the object runs or cannot hibernate, so idle time between pings should not count; check the dashboard after the first real match.
+
+**Left out:** step 6, the deploy job and `relayUrl` (stays in 03).
+
+**Phone test:** none yet (nothing in the app changed).
