@@ -141,13 +141,33 @@ class SavedMatchTest {
         assertEquals(m, SavedMatch.decode(m.encode())); assertEquals(m.title, MatchTitle.decode(m.title.encode())); assertNull(SavedMatch.decode("{}")); assertNull(SavedMatch.decode("no"))
     }
 
+    /** [run], with where the game's thread spent its time, looked at every few milliseconds: the share of each of [PARTS], the outermost one on the stack. */
+    private fun <T> sampled(run: () -> T): Pair<T, String> {
+        val seen = HashMap<String, Int>(); val stop = java.util.concurrent.atomic.AtomicBoolean()
+        val watcher = kotlin.concurrent.thread {
+            while (!stop.get()) {
+                Thread.getAllStackTraces().filter { (t, st) -> t.name == "game" && st.any { it.className.startsWith("tc.engine") } }.values.forEach { st ->
+                    seen.merge(st.lastOrNull { it.methodName in PARTS }?.methodName ?: "the rest", 1, Int::plus)
+                }
+                Thread.sleep(3)
+            }
+        }
+        val out = try { run() } finally { stop.set(true); watcher.join() }
+        val all = seen.values.sum().coerceAtLeast(1)
+        return out to seen.entries.sortedByDescending { it.value }.joinToString { "${it.key} ${it.value * 100 / all}%" }
+    }
+
     @Test fun `a whole match at 800 loads in good time`() {
         var text = ""; val s = game(Format.F800, 11)
         s.onAnswered = { text = save(s) }
         play(s); val answers = s.answered.size; s.stopAndWait()
-        val t = System.nanoTime(); val again = opened(MatchRecord.decode(text, data)!!)
+        val r = MatchRecord.decode(text, data)!!
+        opened(r).stopAndWait()   // the first load also warms the engine up
+        val t = System.nanoTime(); val (again, spent) = sampled { opened(r) }
         val ms = (System.nanoTime() - t) / 1_000_000
-        println("APP-211 load: $answers answers, Turn ${again.state.turn} of ${again.state.maxTurns}, ${text.length / 1024} KB, $ms ms")
+        println("APP-223 load: $answers answers, Turn ${again.state.turn} of ${again.state.maxTurns}, ${text.length / 1024} KB, $ms ms: $spent")
         assertTrue(again.agrees); assertTrue(ms < 60_000, "$ms ms"); again.stopAndWait()
     }
+
+    private companion object { val PARTS = setOf("pickAction", "pickModel", "askAction", "legalActions") }
 }
