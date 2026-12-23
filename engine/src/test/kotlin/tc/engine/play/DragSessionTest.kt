@@ -88,8 +88,10 @@ class DragSessionTest {
                             if (plan != null && plan.cells == listOf(to)) for (q in b.clearanceFor(g.baseMm(m)).spots(to)) {
                                 val sn = s.dragTo(q.x / 100f, q.y / 100f, setOf(to)) ?: continue
                                 if (sn.to != to) continue
+                                // the point the drag settled on: `q` itself may have no room for the base, and the nearest one that has may take another way
+                                val at = sn.at ?: tc.engine.sim.Pt(Math.round(sn.x * 100), Math.round(sn.y * 100), to.up)
                                 // MOVE-18: a point whose straight run goes up by a low step beside the wall takes no Climb
-                                if (g.planHazards(m, g.legPlan(m, q, plan)!!).none { (f, t) -> g.climbs(f, t, m) }) continue
+                                if (g.planHazards(m, g.legPlan(m, at, plan)!!).none { (f, t) -> g.climbs(f, t, m) }) continue
                                 measured++
                                 if (sn.inches < up) short += "$from to $to, $up\" up: ${sn.inches}"
                             }
