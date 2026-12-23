@@ -396,12 +396,16 @@
      "n": 1
     },
     {
-     "key": "goetic-warlock+blunderbuss",
+     "key": "goetic-warlock",
      "n": 1
     },
     {
      "key": "wretched+incendiary-grenade",
-     "n": 2
+     "n": 1
+    },
+    {
+     "key": "wretched+blunderbuss+incendiary-grenade",
+     "n": 1
     },
     {
      "key": "hell-knight+black-heart+shotgun",
@@ -892,11 +896,11 @@
      "n": 1
     },
     {
-     "key": "goetic-warlock+shotgun",
+     "key": "goetic-warlock",
      "n": 1
     },
     {
-     "key": "wretched",
+     "key": "wretched+shotgun",
      "n": 1
     }
    ],
@@ -1142,11 +1146,11 @@
      "n": 1
     },
     {
-     "key": "yoke-fiend+headtaker",
+     "key": "yoke-fiend+headtaker+shotgun",
      "n": 1
     },
     {
-     "key": "goetic-warlock+shotgun",
+     "key": "goetic-warlock",
      "n": 1
     },
     {
@@ -2014,11 +2018,11 @@
      "n": 1
     },
     {
-     "key": "goetic-warlock+shotgun",
+     "key": "goetic-warlock",
      "n": 1
     },
     {
-     "key": "wretched",
+     "key": "wretched+shotgun",
      "n": 1
     },
     {
@@ -6552,10 +6556,14 @@
     },
     {
      "key": "lazarist-communicant+trench-knife",
-     "n": 2
+     "n": 1
     },
     {
-     "key": "witchburner-procession+musket",
+     "key": "lazarist-communicant+musket+trench-knife",
+     "n": 1
+    },
+    {
+     "key": "witchburner-procession",
      "n": 1
     }
    ],

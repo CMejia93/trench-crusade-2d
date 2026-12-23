@@ -570,7 +570,8 @@ object Rosters {
                 keep
             }
             val eff = data.model((listOf(b) + toks).joinToString("+"))
-            nv?.forbiddenKit?.filter { it in eff.weapons || it in eff.gear }?.forEach { toks = toks + "~$it"; removed += k to it }
+            // a Mercenary keeps its INNATE Battlekit whatever the variant forbids (Mercenaries p.5)
+            nv?.forbiddenKit?.filter { (it in eff.weapons || it in eff.gear) && !("MERCENARY" in eff.keywords && isInnate(data, eff, it)) }?.forEach { toks = toks + "~$it"; removed += k to it }
             val nk = (listOf(b) + toks.distinct().sorted()).joinToString("+")
             out[nk] = (out[nk] ?: 0) + n
         }
@@ -678,6 +679,14 @@ object Rosters {
             // it buys only Melee Weapons (Mercenaries p.11): no ability options of other entries
             val given = (variant?.grants?.get("*").orEmpty() + variant?.grants?.get(d.id).orEmpty()).toSet()
             for (a in d.abilities.distinct().filter { it !in base.abilities && it !in given }) err(Tr.t("roster.a_buys_only_melee_weapons", "dName" to d.name, "v" to (data.rules[a]?.name ?: a), "model" to Names.modelNamed("Scripture Guardian")))
+        }
+        // every other Mercenary: its Battlekit is INNATE and it cannot have any other (Mercenaries p.5; the Warlock of Greed too, Court p.21). Abilities are not Battlekit: variants grant them
+        for (d in entries.distinctBy { it.key }.filter { fullyFixed(it) }) {
+            val base = data.models.getValue(d.id); val own = base.weapons + base.gear; val has = d.weapons + d.gear
+            val given = (variant?.grants?.get("*").orEmpty() + variant?.grants?.get(d.id).orEmpty()).toSet()
+            fun name(id: String) = data.weapons[id]?.name ?: data.rules[id]?.name ?: id
+            for (id in has.toMutableList().also { l -> own.forEach { l.remove(it) } }.distinct().filter { it !in given }) err(Tr.t("roster.cannot_have_any_other_battlekit_3", "dName" to d.name, "v" to name(id)))
+            for (id in own.filter { it !in has }) err(Tr.t("roster.always_has", "dName" to d.name, "rule" to name(id)))
         }
         val court = entries.any { it.faction == "Court" }
         if (court) {

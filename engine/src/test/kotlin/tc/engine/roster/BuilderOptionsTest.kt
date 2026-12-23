@@ -106,6 +106,23 @@ class BuilderOptionsTest {
         assertTrue(accepted("prussia", "feldkaplan", "grenade-launcher"))
     }
 
+    /** The errors about the Battlekit of `key`'s model in a warband of its own. */
+    private fun kitErrs(v: String?, key: String) = errs(Roster("t", mapOf(key to 1), 100000, v, 1000)).filter { "any other Battlekit" in it || "always has" in it }
+
+    @Test fun `a Mercenary carries only its own Battlekit (Mercenaries p5, Court p21)`() {
+        for ((v, k) in listOf("envy" to "goetic-warlock+blunderbuss", "greed" to "goetic-warlock+shotgun", null to "goetic-warlock-legions+shotgun", null to "goetic-warlock-naval+gas-mask", null to "mamluk-faris-antioch-pistol+dup:pistol"))
+            assertEquals(1, kitErrs(v, k).count { "any other Battlekit" in it }, "$v $k: ${kitErrs(v, k)}")
+        for (k in listOf("goetic-warlock+~flaying-iron-claws", "sin-eater+~combat-helmet")) assertEquals(1, kitErrs(null, k).count { "always has" in it }, "$k: ${kitErrs(null, k)}")
+        // bare, every one of them is legal: the Greed Warlock too, which the variant grants abilities
+        for (m in data.models.values.filter { Rosters.fullyFixed(it) }) for (v in listOf<String?>(null) + Variants.forFaction(m.faction).map { it.id }) assertEquals(emptyList(), kitErrs(v, m.id), "$v ${m.id}")
+    }
+
+    @Test fun `a change of variant leaves a Mercenary its own Battlekit (Mercenaries p5)`() {
+        // the Blessed Flock forbids Reinforced Armour (Procession p.44), but the Witchburner's is INNATE
+        val r = Rosters.repairForVariant(data, Roster("t", mapOf("witchburner-procession" to 1), 1000, null, 10), "flock").roster
+        assertTrue("witchburner-procession" in r.models, "${r.models}")
+    }
+
     // ---------------------------------------------------------------- Rosters.options
 
     private fun contexts(): List<Triple<String?, ModelDef, String>> = buildList {
