@@ -44,6 +44,8 @@ import tc.engine.play.net.SoloSetup
 import tc.engine.play.net.WebMatch
 import tc.engine.platform.resourceReader
 import tc.engine.roster.Rosters
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 
 /*
  * APP-118: the web page. The engine plays in a Web Worker (APP-117's WebMatch); this page shows the same match screen as the Android app. It opens the
