@@ -94,14 +94,15 @@ class SelectionTest {
         val panel = box("hud-stats")!!
         for (t in listOf("hud-top", "hud-camera", "hud-score", "hud-turn", "hud-actionbar", "hud-note")) box(t)?.let { assertFalse("the panel $panel meets $t $it", panel.overlaps(it)) }
         // "Full status" opens the full sheet in its place; closing that brings the panel back
-        press("stats.full"); settle()
-        assertTrue("the sheet instead of the panel", shown("hud-sheet") && !shown("hud-stats"))
-        press("sheet.close"); settle()
-        assertTrue("the panel and the bar are back", shown("hud-stats") && shown("hud-actionbar") && !shown("hud-sheet"))
+        press("stats.full")
+        until("the sheet instead of the panel") { settle(); shown("hud-sheet") && !shown("hud-stats") }
+        press("sheet.close")
+        until("the panel and the bar are back") { settle(); shown("hud-stats") && shown("hud-actionbar") && !shown("hud-sheet") }
         // in portrait the sheet covers the bar, and a tap on the table only closes it (APP-191)
         val root = box("game.root")!!
         if (root.height > root.width) {
-            press("stats.full"); settle()
+            press("stats.full")
+            until("the sheet") { settle(); shown("hud-sheet") && !shown("hud-stats") }
             val sheet = box("hud-sheet")!!
             assertFalse("the sheet stands in the bar's place", shown("hud-actionbar"))
             rule.onNodeWithTag("game.root").performTouchInput { click(Offset(root.width / 4, sheet.top - 20 * rule.density.density)) }
@@ -265,9 +266,10 @@ class SelectionTest {
         keep.tap(d, foe.id)
         assertEquals(foe.name, d.panel()); keep.clear(foe.id)
         assertTrue("yours is still selected", shown("hud-actionbar"))
-        press("stats.full"); settle()
-        assertTrue("the main panel in its place", shown("hud-sheet") && !shown("hud-stats"))
-        press("sheet.close"); settle()
+        press("stats.full")
+        until("the main panel in its place") { settle(); shown("hud-sheet") && !shown("hud-stats") }
+        press("sheet.close")
+        until("the panel again") { settle(); shown("hud-stats") && !shown("hud-sheet") }
         assertEquals("and back", foe.name, d.panel())
         keep.tap(d, foe.id)
         assertNull("the same unit again closes it", d.panel())
