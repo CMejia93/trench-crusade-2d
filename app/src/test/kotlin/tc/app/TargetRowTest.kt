@@ -230,12 +230,30 @@ class TargetRowTest {
         assertEquals("both seen, one can be taken", mapOf(a to true, b to false), before.sees)
         assertEquals(setOf(a, b), before.hide); assertEquals(listOf(a), before.frame)
         val after = targetMarks(t.pick(a), v)
-        assertEquals(setOf(b), after.hide); assertEquals(mapOf(b to false), after.sees); assertEquals("the aim frames the pair", null, after.frame)
+        assertEquals(setOf(b), after.hide); assertEquals("the picked one keeps its target icon", mapOf(a to true, b to false), after.sees); assertEquals("the aim frames the pair", null, after.frame)
         // a tap on the other one says why
         val far = v.models.first { it.id == b }
         assertTrue(whyNotTarget(t, far, v).startsWith(Tr.t("ui.target.outOfRange", "d" to "#", "range" to 1).substringBefore("#")))
         assertEquals(Tr.t("ui.target.noSight"), whyNotTarget(t, far, v.copy(coverMarks = emptyMap())))
         assertEquals(Tr.t("ui.map.note.noAttack"), whyNotTarget(t.copy(kind = TargetKind.CHARGE), far, v))
+    }
+
+    /** APP-203: what can be taken without a Line of Sight (Divine Judgement) is marked too, and so is the point aimed at. */
+    @Test fun marksOnWhatNeedsNoSightAndOnPoints() {
+        val (s, pa) = activation()
+        val (a, b) = s.view.models.filter { !it.mine }.map { it.id }
+        val v = s.view.copy(coverMarks = mapOf(a to CoverMark(a, false, false, false), b to CoverMark(b, true, false, false)))
+        val judge = TargetEntry(a, casts = listOf(CastView(Action.Cast("divine-judgement", a, 0), "Divine Judgement", 0, stats = OddsView(0.5, 0.4, 0.2, 0.1))))
+        val never = TargetEntry(b, casts = listOf(CastView(Action.Cast("undo-creation", b, 0), "Something else", 0, notSimulated = "no")))
+        assertEquals("one that cannot be cast is no target", mapOf(a to true, b to false), targetMarks(Targeting(TargetKind.CASTS, listOf(judge, never)), v).sees)
+        // a point: marked once it can be taken, or when it is seen but refused
+        val gun = tc.engine.play.PointAction("bombard", "Bombard", false, 36)
+        val t = Targeting(TargetKind.ATTACKS, listOf(TargetEntry(TargetEntry.POINT, points = listOf(gun)))).pick(TargetEntry.POINT)
+        val at = tc.engine.sim.Pos(9, 9)
+        assertEquals(null, targetMarks(t, v).point)
+        assertEquals(at to false, targetMarks(t, v, refused = at).point)
+        val way = tc.engine.play.PointWay("bombard", "Bombard", 0, tc.engine.play.PointPreview(true, null, action = Action.Shoot(-1, "bombard", at = at)))
+        assertEquals(at to true, targetMarks(t.aim(at, listOf(way)), v).point)
     }
 
     /** APP-189: with a gun and nobody in reach, Attack still opens: it says there is no target, and there is nothing to confirm. */

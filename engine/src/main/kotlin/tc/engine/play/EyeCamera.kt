@@ -7,6 +7,7 @@ import tc.engine.sim.ModelState
 import tc.engine.sim.Pos
 import tc.engine.sim.Sight
 import tc.engine.sim.Terrain
+import tc.engine.sim.batteryGap
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.asin
@@ -156,19 +157,52 @@ data class EyeCamera(val eye: V3, val yaw: Double, val pitch: Double, val fovDeg
         val flat = V3(sin(yaw), 0.0, cos(yaw))
         class Seen(val s: Standee, val on: Boolean, val depth: Double, val x: Double, val y: Double)
         return standees.mapNotNull { s ->
-            val half = right * (s.width / 2)
-            val bl = project(s.foot - half, w, h) ?: return@mapNotNull null
-            val br = project(s.foot + half, w, h) ?: return@mapNotNull null
-            val top = project(s.foot + TableCamera.UP * s.height, w, h) ?: return@mapNotNull null
-            val x0 = minOf(bl.x, br.x); val x1 = maxOf(bl.x, br.x); val y0 = top.y; val y1 = maxOf(bl.y, br.y)
-            if (y1 <= y0 || sx !in x0 - pad..x1 + pad || sy !in y0 - pad..y1 + pad) return@mapNotNull null
+            val p = picture(s, w, h) ?: return@mapNotNull null
+            if (sx !in p.x0 - pad..p.x1 + pad || sy !in p.y0 - pad..p.y1 + pad) return@mapNotNull null
             // the point of the picture that is asked for, off its very foot, where the ground itself would be met first
-            Seen(s, sx in x0..x1 && sy in y0..y1, bl.depth, sx.coerceIn(x0, x1), sy.coerceIn(y0, y1 - FOOT * (y1 - y0)))
+            Seen(s, p.has(sx, sy), p.depth, sx.coerceIn(p.x0, p.x1), sy.coerceIn(p.y0, p.y1 - FOOT * (p.y1 - p.y0)))
         }.sortedWith(compareBy({ !it.on }, { it.depth })).firstOrNull { c ->
             val dir = ray(c.x, c.y, w, h); val facing = dir dot flat
             // the picture stands upright facing the eye: how far along the ray it is, less half its base
             facing > 1e-6 && hit(board, dir, ((c.s.foot - eye) dot flat) / facing - c.s.width / 2) is Hit.Sky
         }?.s
+    }
+
+    /** Where a model's picture lands on the screen, and how far from the eye it is. */
+    private class Picture(val x0: Double, val y0: Double, val x1: Double, val y1: Double, val depth: Double) {
+        fun has(sx: Double, sy: Double) = sx in x0..x1 && sy in y0..y1
+    }
+
+    /** The [Picture] of `s` on a `w` x `h` screen; null when part of it is behind the eye. */
+    private fun picture(s: Standee, w: Double, h: Double): Picture? {
+        val half = right * (s.width / 2)
+        val bl = project(s.foot - half, w, h) ?: return null
+        val br = project(s.foot + half, w, h) ?: return null
+        val top = project(s.foot + TableCamera.UP * s.height, w, h) ?: return null
+        val y1 = maxOf(bl.y, br.y)
+        return if (y1 <= top.y) null else Picture(minOf(bl.x, br.x), top.y, maxOf(bl.x, br.x), y1, bl.depth)
+    }
+
+    /**
+     * APP-203: what is under the crosshair for `m`, whose eyes these are: the nearest model `m` sees whose picture (one of `standees`) the middle of the
+     * screen is on, even where the part in the middle is hidden; else the ground there ([hit]); null on a wall, smoke or the sky. The distance is the one
+     * a shot is measured by: base to base, from the gun battery's base for a weapon of `guns` that is one, or from `m`'s base to the point. `guns` are the
+     * weapons that count: the first that reaches is told, else the one with the longest range. The middle is the same on every screen size.
+     */
+    fun aim(g: GameState, m: ModelState, standees: List<Standee>, guns: List<WeaponRange> = emptyList()): Aim? {
+        val under = standees.mapNotNull { s -> picture(s, 1.0, 1.0)?.takeIf { s.id != m.id && it.has(0.5, 0.5) }?.let { s.id to it.depth } }.sortedBy { it.second }
+        val t = under.firstNotNullOfOrNull { (id, _) -> g.models.firstOrNull { it.id == id && it.alive && it.pos.x >= 0 && g.sees(m, it) } }
+        val cell = t?.pos ?: (hit(g.board) as? Hit.Point)?.cell ?: return null
+        fun gap(gun: WeaponRange?): Double = if (t == null) g.toPoint(m, cell)
+            else gun?.battery?.let { c -> g.batteries.firstOrNull { it.placed && it.centre == c } }?.let { g.batteryGap(it, t) } ?: g.apart(m, t)
+        val gun = guns.firstOrNull { gap(it) <= it.range + Geometry.EPS } ?: guns.maxByOrNull { it.range }
+        return Aim(t?.id, cell, t != null || g.seesPoint(m, cell), gap(gun), gun?.range)
+    }
+
+    /** APP-203: what the crosshair is on ([aim]): the model [model], or the point on [cell] when it is null; whether it is in Line of Sight ([seen]), how far it is and the weapon's [range] (null: none counts). */
+    data class Aim(val model: Int?, val cell: Pos, val seen: Boolean, val inches: Double, val range: Int?) {
+        /** In Line of Sight, but farther than the weapon reaches. */
+        val beyond: Boolean get() = seen && range != null && inches > range + Geometry.EPS
     }
 
     sealed interface Hit {

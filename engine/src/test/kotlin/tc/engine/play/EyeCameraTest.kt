@@ -129,6 +129,62 @@ class EyeCameraTest {
         }
     }
 
+    // ---- APP-203: what is under the crosshair, how far it is and whether the weapon reaches it
+    private fun gun(range: Int) = WeaponRange("g$range", "Gun", range)
+
+    @Test fun `a seen model under the crosshair is told with the distance between the bases`() {
+        val b = Board(48, 10, List(480) { Terrain.OPEN }, null)
+        val (g, m, foes) = shot(b, Pos(3, 5), Pos(20, 5), Pos(30, 5))
+        val t = g.models[1]
+        val a = EyeCamera.lookingAt(g, m, t).aim(g, m, foes, listOf(gun(24)))!!
+        assertEquals(EyeCamera.Aim(1, t.pos, true, g.apart(m, t), 24), a, "the nearer of the two in the line")
+        assertTrue(!a.beyond)
+        assertTrue(EyeCamera.lookingAt(g, m, t).aim(g, m, foes, listOf(gun(12)))!!.beyond, "seen, farther than 12\"")
+        val both = EyeCamera.lookingAt(g, m, t).aim(g, m, foes, listOf(gun(8), gun(12)))!!
+        assertTrue(both.beyond && both.range == 12, "beyond both: the longest is told: $both")
+        assertEquals(24, EyeCamera.lookingAt(g, m, t).aim(g, m, foes, listOf(gun(12), gun(24)))!!.range, "the one that reaches")
+        val none = EyeCamera.lookingAt(g, m, t).aim(g, m, foes)!!
+        assertTrue(none.seen && !none.beyond && none.range == null, "no weapon counts: seen, never too far")
+    }
+
+    /** Rulebook p.15: any part of the body is enough for a Line of Sight. */
+    @Test fun `a seen model comes first even where the part in the middle is hidden`() {
+        val low = Board(30, 10, List(300) { Terrain.OPEN }, List(300) { i -> if (i % 30 == 12) 1 else 0 })
+        val (g, m, foes) = shot(low, Pos(3, 5), Pos(20, 5))
+        val cam = EyeCamera.lookingAt(g, m, g.models[1])
+        assertTrue(g.sees(m, g.models[1])); assertIs<EyeCamera.Hit.Blocked>(cam.hit(low), "the step hides its middle")
+        assertEquals(1, cam.aim(g, m, foes, listOf(gun(24)))?.model)
+    }
+
+    @Test fun `a hidden model, a wall and the sky are nothing to aim at`() {
+        val wall = Board(30, 10, List(300) { i -> if (i % 30 == 10) Terrain.WALL else Terrain.OPEN }, null)
+        val (g, m, foes) = shot(wall, Pos(3, 5), Pos(20, 5))
+        assertNull(EyeCamera.lookingAt(g, m, g.models[1]).aim(g, m, foes, listOf(gun(24))))
+        assertNull(EyeCamera(EyeCamera.eyeOf(g, m), -Math.PI / 2, 0.2).aim(g, m, foes, listOf(gun(24))), "the sky")
+    }
+
+    @Test fun `the ground under the crosshair is measured from the base to the point`() {
+        val b = Board(48, 10, List(480) { Terrain.OPEN }, null)
+        val (g, m, foes) = shot(b, Pos(3, 5), Pos(20, 1))
+        for ((x, beyond) in listOf(10 to false, 40 to true)) {
+            val p = Pos(x, 5)
+            val a = EyeCamera.lookingAt(g, m, p).aim(g, m, foes, listOf(gun(24)))!!
+            assertEquals(EyeCamera.Aim(null, p, true, g.toPoint(m, p), 24), a)
+            assertEquals(beyond, a.beyond, "at $x")
+        }
+    }
+
+    /** Sultanate p.21: "Measure the range ... using the Grand Cannon instead of the attacking model". */
+    @Test fun `a gun battery is measured from its own base`() {
+        val b = Board(48, 10, List(480) { Terrain.OPEN }, null)
+        val (g, m, foes) = shot(b, Pos(3, 5), Pos(30, 5))
+        val battery = GameState.Battery(0).also { it.cells = setOf(Pos(8, 2), Pos(9, 2), Pos(8, 3), Pos(9, 3)) }
+        g.batteries.add(battery)
+        val a = EyeCamera.lookingAt(g, m, g.models[1]).aim(g, m, foes, listOf(WeaponRange("gun-battery-0", "Gun battery", 23, battery.centre)))!!
+        assertTrue(a.inches < g.apart(m, g.models[1]) - 4, "$a")
+        assertTrue(!a.beyond, "in the gun's reach, not in one from the model: $a")
+    }
+
     // ---- APP-165: zoom, slower turning when zoomed, a tap centres the crosshair
     @Test fun `zoom divides the field of view and stops at 5x and at the widest view`() {
         val cam = EyeCamera(V3(1.0, 1.0, 1.0), 0.3, -0.2)
