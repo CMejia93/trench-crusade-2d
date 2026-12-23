@@ -44,7 +44,7 @@ class TmpLevelPicturesTest {
                 val b = Maps.board(Maps.all.first { it.id == shot.map })
                 val spots = (0 until b.height).flatMap { y -> listOf(b.fieldLeft + 2, b.fieldRight - 2).map { Pos(it, y) } }.filter { it.y % 6 == 3 && b.passable(it) && b.standableAt(it) }
                 val models = spots.mapIndexed { i, p -> ModelView(i, 'A' + i % 26, "m$i", p.x < b.width / 2, p, Status.ACTIVE, 0, 6, false, 30, baseMm = 32, atX = p.x + 0.5f, atY = p.y + 0.5f) }
-                val view = ViewState(1, 4, "I", models, 0, 0, b.objectiveFeatures.mapNotNull { it.objectiveMarker }, emptyList(), null)
+                val view = ViewState(1, 4, "I", models, 0, 0, emptyList(), b.objectiveFeatures.mapNotNull { it.objectiveMarker }, null)
                 val path = if (!shot.path) null else {
                     val m = models.first(); val top = (0 until b.width * b.height).map { Pos(it % b.width, it / b.width) }.filter { b.passable(it) && b.standableAt(it) && b.heightAt(it) >= 3 }.minBy { (it.x - m.pos.x) * (it.x - m.pos.x) + (it.y - m.pos.y) * (it.y - m.pos.y) }
                     val from = Pt.centreOf(m.pos); val paths = GhostPaths({ p, d -> PathView(p, p.map { false }, listOf(from) + p, p.map { 560 }, 560, 800, emptyList(), emptyList(), d, Action.Move(p.last().cell, p.last(), p.dropLast(1)), true) }, { _, _ -> emptyList() })
