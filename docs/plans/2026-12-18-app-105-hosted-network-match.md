@@ -188,6 +188,10 @@ BUILD-21:
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
 | 1 (cloud thread) | 2026-12-23T07:09 | 2026-12-23T07:16 | 0h 07m | `BUILD: BUILD-21 WebSocket relay for hosted matches` | steps 1 to 5 done; step 6 waits for the Cloudflare secrets; amended; stale check: no drift |
+| 2 (cloud thread) | 2026-12-23T07:22 | 2026-12-23T07:31 | 0h 09m | `BUILD: BUILD-21 the relay workflow deploys from main` | step 6: the deploy failed on the account ID secret (Cloudflare error 7003); waited for Christian |
+| 3 (cloud thread) | 2026-12-23T07:32 | 2026-12-23T07:34 | 0h 02m | `BUILD: BUILD-21 the relay's address` | done |
+
+Started 2026-12-23T07:09 · Resolved 2026-12-23T07:34 · Elapsed 0h 25m · Active 0h 18m
 
 APP-108:
 | Session | Start | End | Duration | Commits | Result |
@@ -234,13 +238,15 @@ APP-109:
 
 **Phone test:** none (nothing in the app changed).
 
-## Outcome (2026-12-23): BUILD-21, steps 1 to 5
+## Outcome (2026-12-23): BUILD-21
 **Intent:** a relay that pairs a host and a guest over WebSockets and knows no rules, built and tested before any Cloudflare account exists.
 
 **Applied solution:** `relay/` (Worker `tc-relay`, one SQLite-backed Durable Object per room, WebSocket Hibernation), its README, and `.github/workflows/relay.yml`; `relay/**` added to `ci.yml`'s `paths-ignore`. Passed: `npm run check` and 10 tests against a local Worker (`relay/test/relay.test.mjs`, Node's runner with wrangler's `unstable_startWorker`).
 
 **What one match uses (estimated from the protocol, not measured):** a few thousand incoming messages (answers, views, animations, acks, and a ping each way every 15 s, which is 480 an hour), so 100 to 250 billed requests of the free plan's 100,000 a day. Duration is billed only while the object runs or cannot hibernate, so idle time between pings should not count; check the dashboard after the first real match.
 
-**Left out:** step 6, the deploy job and `relayUrl` (stays in 03).
+**Step 6:** the workflow deploys on a push to `main` (or by hand) after its tests, and stays green with no secrets. The relay is at `https://tc-relay.trench2d.workers.dev` (`relayUrl` in `gradle.properties`, for APP-108 to read). Checked through that address from a browser: a room is made, binary frames go both ways, a third player is refused, the other hears of a departure, and the token takes the seat again. The limits, the replacing of a live socket and the room's expiry were tested locally only.
+
+**Left out:** nothing.
 
 **Phone test:** none yet (nothing in the app changed).
