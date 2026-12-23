@@ -33,7 +33,19 @@ Commits: `APP: APP-214 choose the unit from beside it`, `SIM: APP-216 a BLAST we
 ## Execution log (APP-214)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (cloud) | 2026-12-23T12:07-05:00 | 2026-12-23T12:31-05:00 | 0h 24m | `APP: APP-214 choose the unit from beside it` | wait: CI |
+| 2 (cloud) | 2026-12-23T13:03-05:00 | 2026-12-23T13:58-05:00 | 0h 55m | `APP: APP-214` two test fix commits; `DOCS:` close-out | fix: CI 51396079978, 51405528643; done |
+
+Started 2026-12-23T12:07-05:00 · Resolved 2026-12-23T13:58-05:00 · Elapsed 1h 51m · Active 1h 19m
 
 ## Execution log (APP-216)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+
+## Outcome (2026-12-23), APP-214
+**Intent.** Choose the unit to activate from the table: no orange cells under the models, arrows beside the unit and Activate under it.
+
+**Applied.** `PickMarks.kt` (commonMain) and `HudLayout.pickMarks` place ‹, › and ▶ Activate from `FocusCtl.project`; `FocusCtl.moving` and `laid` (set by both boards) hide them while the camera moves. `nextModel(step)` serves the arrows and Tab, left to right as the choice opened. The bar offers ▶ only while the model is off the screen. Tests: `HudLayoutTest` (`pickMarks`), `SelectionTest` (the arrows in both orientations; the marks over a faked projection). App tests green on 1b70d763.
+
+**Differences from the plan.** ▶ Activate starts under the arrows' height, not right under a small model, so they do not overlap. The arrows are 48 dp beside the model and can cover a close neighbour; a tap there steps instead of selecting it.
+
