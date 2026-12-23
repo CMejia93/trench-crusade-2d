@@ -682,6 +682,8 @@ private fun DrawScope.drawTokens(
     faint: Set<Int> = emptySet(),
     /** APP-182: who is seen and whose status is hidden while a target is chosen. */
     targets: TargetMarks? = null,
+    /** APP-203: the models with the burst of an aimed BLAST over them ([drawAreaMarks]). */
+    hits: Set<Int> = emptySet(),
 ) {
     val anim = if (fx != null && t < 1f) fx.motion else null
     val heads = HashMap<Int, Offset>()   // APP-43: the point above each drawn token, where its icons and pops go
@@ -767,7 +769,12 @@ private fun DrawScope.drawTokens(
         heads[m.id] = Offset(cx, cy - r - 3.dp.toPx())
         // APP-43 E1: what is on the model now, as a row of small icons just above the token
         if (!hidden && effectIconsFor(m)) drawEffectRow(pops?.row(m, fx, t) ?: m.effects, heads.getValue(m.id), maxOf(c * 0.26f, 11.dp.toPx()))
-        targets?.sees?.get(m.id)?.let { sightBadge(it, Offset(cx, cy - r - maxOf(c * 0.24f, 11.dp.toPx())), maxOf(c * 0.22f, 10.dp.toPx())) }
+        // APP-203: over the row of icons when it shows and over the reticle of the picked target, and to the left of the burst of an aimed BLAST
+        val markR = maxOf(c * 0.22f, 10.dp.toPx())
+        val row = if (!hidden && effectIconsFor(m) && m.effects.isNotEmpty()) maxOf(c * 0.26f, 11.dp.toPx()) + 3.dp.toPx() else 0f
+        val reticle = if (m.id == armed) 12.dp.toPx() else 0f   // its ring and the tick over it
+        val markAt = Offset(cx - if (m.id in hits) markR + c * 0.4f else 0f, cy - r - maxOf(row, reticle) - maxOf(c * 0.24f, 11.dp.toPx()))
+        val mark = targets?.sees?.get(m.id)?.also { sightBadge(it, markAt, markR) }
         if (hidden) Unit else if (m.down) {   // prone badge: downward arrow
             proneBadge(Offset(cx + r * 0.75f, cy - r * 0.7f), c * 0.15f)
         } else if (done) {   // activated check
@@ -776,7 +783,7 @@ private fun DrawScope.drawTokens(
             drawLine(P.moss, Offset(bx - k, by), Offset(bx - k * 0.2f, by + k * 0.8f), 2.dp.toPx())
             drawLine(P.moss, Offset(bx - k * 0.2f, by + k * 0.8f), Offset(bx + k, by - k * 0.7f), 2.dp.toPx())
         }
-        cover[m.id]?.let { coverBadge(it, Offset(cx - r * 0.8f, cy - r * 0.8f), maxOf(c * 0.2f, 9.dp.toPx())) }
+        cover[m.id]?.let { val k = maxOf(c * 0.2f, 9.dp.toPx()); coverBadge(it, if (mark != null) Offset(markAt.x - markR - k - 2.dp.toPx(), markAt.y) else Offset(cx - r * 0.8f, cy - r * 0.8f), k) }
         if (m.id == armed) {   // dashed targeting reticle with tick marks
             val rr = r + 6.dp.toPx()
             drawCircle(Color(0xFFFF6B5E), rr, Offset(cx, cy), style = Stroke(2.dp.toPx(), pathEffect = DASH_RETICLE))
@@ -785,6 +792,7 @@ private fun DrawScope.drawTokens(
             }
         }
     }
+    targets?.point?.let { (p, open) -> sightBadge(open, Offset((p.x + 0.5f) * c, (p.y + 0.5f) * c), maxOf(c * 0.22f, 10.dp.toPx())) }   // APP-203
     // APP-43 E2: each change of a model's effects pops once over it
     if (pops != null) for ((pop, k) in pops.live(popNow)) {
         val at = heads[pop.modelId] ?: view.models.firstOrNull { it.id == pop.modelId }?.takeIf { it.pos.x >= 0 }?.let { Offset(it.atX * c, it.atY * c - r) } ?: continue
@@ -1429,7 +1437,8 @@ internal fun BoardPane(
                 range?.let { drawRangeMarks(it, base) }
                 range?.aim?.let { drawAimLine(it, base) }
                 if (area != null && still) { drawMissRing(area, base); drawAreaGround(area, base) }
-                drawTokens(view, base, paint, pulseState.floatValue, attackable, armedTarget, fx, tc.engine.play.FxTiming.actionT(progress.value, fx?.startAt ?: 0f), previewId, coverShown, pops, popNow, shotEnd, filled = filled, landing = landing, faint = if (decks == null || !still || level == 1) emptySet() else view.models.filter { it.pos.up == 1 && it.id != view.activeId }.mapTo(HashSet()) { it.id }, targets = targets)
+                drawTokens(view, base, paint, pulseState.floatValue, attackable, armedTarget, fx, tc.engine.play.FxTiming.actionT(progress.value, fx?.startAt ?: 0f), previewId, coverShown, pops, popNow, shotEnd, filled = filled, landing = landing, faint = if (decks == null || !still || level == 1) emptySet() else view.models.filter { it.pos.up == 1 && it.id != view.activeId }.mapTo(HashSet()) { it.id }, targets = targets,
+                    hits = if (area != null && still) area.hits.mapTo(HashSet()) { it.id } else emptySet())
                 if (decks != null && still) for (m in view.models) if (m.alive && otherLevel(board, m, level)) otherLevelMark(m, base)   // MOVE-17
                 if (area != null && still) drawAreaMarks(area, view, base)
                 if (route != null && still) drawRoute(route, base, paint)
@@ -1540,6 +1549,10 @@ private fun Legend(modifier: Modifier) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Canvas(Modifier.size(24.dp)) { overlayCell(Overlay.BLOCKED, 0f, 0f, size.width) }
             Text(Tr.t("ui.legend.climbBlocked"), color = P.bone, fontSize = 11.sp)
+        }
+        for ((open, says) in listOf(false to Tr.t("ui.legend.seen"), true to Tr.t("ui.legend.target"))) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Canvas(Modifier.size(24.dp)) { sightBadge(open, center, size.width * 0.44f) }
+            Text(says, color = P.bone, fontSize = 11.sp)
         }
     }
 }

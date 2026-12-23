@@ -94,6 +94,8 @@ internal actual fun HdBoardPane(
     eye: tc.engine.play.EyeCamera?, onEyeTurn: (tc.engine.play.EyeCamera) -> Unit, onEyeAim: (Pos) -> Unit, eyeAimed: Pos?, eyeRange: Int?,
     /** APP-102: choosing a Shoot ACTION's target in the Eye view: the models it can take (null: aiming at a point), and a tap on an enemy's picture. */
     eyeTargets: Set<Int>?, onEyeTarget: (Int) -> Unit, eyeGround: Boolean,
+    /** APP-203: what is under the Eye view's crosshair (null: a wall, smoke or the sky). */
+    eyeSight: tc.engine.play.EyeCamera.Aim?,
     /** APP-95: you are placing your models: the first time, the view starts from behind your Deployment Zone, which is on the table's left when [ownLeft]. */
     deploying: Boolean, ownLeft: () -> Boolean,
     /** APP-13 phase 5: a shot at a point to follow with the camera (null: none); [onFlightDone] when it has landed or was skipped. */

@@ -72,6 +72,9 @@ class RangeDrawTest {
         val open = Targeting(TargetKind.ATTACKS, listOf(TargetEntry(1, options = listOf(shot))))
         val all = reachRings(open, guns, emptyList(), me); val one = reachRings(open.pick(1), guns, emptyList(), me).single()
         assertEquals("Musket 24\"", one.label); assertEquals("in the colour it had", all[0].color, one.color)
+        // APP-203: the Eye view's crosshair is judged by the same ranges
+        assertEquals(guns.ranges, eyeReaches(open, guns, emptyList()))
+        assertEquals(listOf("musket"), eyeReaches(open.pick(1), guns, emptyList()).map { it.id })
     }
 
     @Test fun aChargeAndTheSpellsWithARangeHaveOneToo() {

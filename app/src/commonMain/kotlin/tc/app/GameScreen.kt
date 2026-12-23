@@ -242,6 +242,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     var castSpell by remember { mutableStateOf<String?>(null) }       // the spell whose targets the player is choosing
     var blessTick by remember { mutableStateOf(0) }                    // APP-139: the ✦ button set Blessing Markers aside (a tap that takes no snapshot)
     var aimed by remember { mutableStateOf<Pair<Prompt, Targeting>?>(null) }   // APP-182: the target being chosen in the tactical HUD, and the prompt it is for
+    var refused by remember { mutableStateOf<Pos?>(null) }   // APP-203: the point last tapped while aiming one, seen but not one that can be taken
     var tab by remember { mutableStateOf(0) }
     // APP-28 H1: the tactical HUD (a preview behind Options); APP-139: with no game panel (the Classic layout keeps it)
     val hudLayout = remember { Settings.hudLayout }
@@ -378,7 +379,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     val targeting: Targeting? = aimed?.takeIf { it.first === prompt }?.second
     fun targetNow(): Targeting? = aimed?.takeIf { it.first === s.prompt }?.second
     fun target(t: Targeting?, of: Prompt = s.prompt) {
-        aimed = t?.let { of to it }
+        aimed = t?.let { of to it }; refused = null
         val way = t?.choice
         armed = way?.takeIf { it.point == null }?.action
         val points = t?.entry?.takeIf { it.isPoint }?.points.orEmpty()
@@ -413,7 +414,10 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         val e = targetNow()?.entry?.takeIf { it.isPoint } ?: return
         s.ask(Ask.pointWays(e.points.map { it.id }, at)) { r ->
             val now = targetNow()
-            if (now?.entry == e) { target(now.aim(at, r.ways)); if (r.ways.isEmpty()) tapNote = r.reason ?: Tr.t("ui.map.aim.notHere") }
+            if (now?.entry == e) { target(now.aim(at, r.ways)); if (r.ways.isEmpty()) {
+                tapNote = r.reason ?: Tr.t("ui.map.aim.notHere")
+                refused = at.takeIf { runCatching { s.state.active?.let { m -> s.state.seesPoint(m, at) } }.getOrNull() == true }
+            } }
         }
     }
     /** A tap on the table, or on a picture in the Eye view, while a target is chosen: on a target it picks it, on another enemy it says why not, elsewhere it aims a point. */
@@ -519,7 +523,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         eyeCam = runCatching { s.state.models.firstOrNull { it.id == at }?.let { tc.engine.play.EyeCamera.lookingAt(s.state, me, it) } ?: tc.engine.play.EyeCamera.start(s.state, me, pointAt) }.getOrNull()
         hd = true
     }
-    val targetDraw: TargetMarks? = if (acting || targeting == null) null else remember(targeting, view) { targetMarks(targeting, view) }
+    val targetDraw: TargetMarks? = if (acting || targeting == null) null else remember(targeting, view, refused) { targetMarks(targeting, view, refused) }
     val armedTarget = if (targeting != null) targeting.entry?.id?.takeIf { it != TargetEntry.POINT && it != view.activeId } else options.firstOrNull { it.action == armed }?.targetId ?: (armed as? Action.Cast)?.targetId?.takeIf { it >= 0 }
     // Cover markers (APP-23), relative to the threat at the moment it matters: (A) a move being planned: each enemy that would see the
     // destination, 🛡 when it is in cover from it, 👁 when in the open; (B) an attack aimed: 🛡 on a target in cover; (C) otherwise, with the option
@@ -827,6 +831,27 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     // APP-189: the ranges of what can be chosen, while a target is
     val reachRings: List<ReachRing> = if (acting || targeting == null || prompt !is Prompt.PickAction) emptyList()
         else remember(targeting, prompt, pointActs, view) { view.activeId?.let { view.model(it) }?.let { reachRings(targeting, prompt, pointActs, it) }.orEmpty() }
+    // APP-203: what is under the Eye view's crosshair, judged by the chosen weapon, else by all that could be shot now
+    val eyeRange: Int? = if (pointAim != null) pointAim?.range else (armedOption?.weaponRange ?: armedOption?.range ?: spellAim.firstOrNull { it.action == armed }?.range)
+    val eyeTakes: Set<Int>? = if (hudLayout) sighted else if (shootAim) eyeTargetIds else pointFoes
+    val eyeSight: tc.engine.play.EyeCamera.Aim? = eyeNow?.takeIf { !acting && prompt is Prompt.PickAction }?.let { e ->
+        val guns = remember(prompt, targeting, pointActs, armed, pointAim, eyeRange) {
+            val pa = prompt as Prompt.PickAction
+            val gun = (armed as? Action.Shoot)?.weaponId
+            when {
+                targeting != null -> eyeReaches(targeting, pa, pointActs)
+                gun != null && pa.ranges.any { it.id == gun } -> pa.ranges.filter { it.id == gun }
+                eyeRange != null -> listOf(tc.engine.play.WeaponRange("", "", eyeRange))
+                pointAim != null || armed != null -> emptyList()
+                spellAim.isNotEmpty() -> spellAim.mapNotNull { c -> c.range?.let { tc.engine.play.WeaponRange(c.action.spell, "", it) } }
+                else -> pa.ranges
+            }
+        }
+        val pictures = remember(view, eyeTakes) {
+            view.models.filter { (!it.mine || it.id in eyeTakes.orEmpty()) && it.alive && it.pos.x >= 0 && s.state.board.inBounds(it.pos) }.map { tc.engine.play.TableSprites.standee(s.state.board, it) }
+        }
+        remember(e, view, guns, pictures) { runCatching { s.state.active?.let { e.aim(s.state, it, pictures, guns) } }.getOrNull() }
+    }
     // APP-190: the tape between its ends, measured again when a model under one of them moves
     val tapeDraw: TapeDraw? = tapeSpots?.takeIf { tapeOn }?.let { (a, b) -> remember(a, b, view) { TapeDraw(a.end(view, s.state.board), b.end(view, s.state.board)) } }
     val rangeDraw: RangeDraw? = remember(rangeDraw0, aimLine, reachRings, tapeDraw) {
@@ -1217,8 +1242,8 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
             if (hd) HdBoardPane(s.state.board, view, overlays, attackable, armedTarget, cam, mod, { p, id, at -> tapMap(p, id, at) }, routeDraw, onHover = { p, id, at -> hover(p, id, at) }, dragCtl, cover = coverMap, auras = auraRings, insets = hudInsets, insetsNow = { hudRects.now?.invoke() ?: hudInsets }, focus = focusCtl,
                 onLong = longPress,
                 fx = play?.fx, fxStart = play?.startedAt, previewId = shownPreviewId, previewFocus = previewFocus,
-                eye = eyeNow, onEyeTurn = { eyeCam = it }, onEyeAim = { p -> if (targeting != null) aimAt(p) else aimPoint(p) }, eyeAimed = pointAt, eyeRange = if (pointAim != null) pointAim?.range else (armedOption?.weaponRange ?: armedOption?.range ?: spellAim.firstOrNull { it.action == armed }?.range),
-                eyeTargets = if (hudLayout) sighted else if (shootAim) eyeTargetIds else pointFoes, onEyeTarget = { eyeTarget(it) }, eyeGround = pointAim != null,
+                eye = eyeNow, onEyeTurn = { eyeCam = it }, onEyeAim = { p -> if (targeting != null) aimAt(p) else aimPoint(p) }, eyeAimed = pointAt, eyeRange = eyeRange,
+                eyeTargets = eyeTakes, eyeSight = eyeSight, onEyeTarget = { eyeTarget(it) }, eyeGround = pointAim != null,
                 deploying = (prompt as? Prompt.Deploy)?.redeploy == false, ownLeft = { tc.engine.sim.Deployment.isLeft(s.state, s.humanSide) },
                 range = rangeDraw, path = pathDraw,
                 followFx = followFx, flight = toFollow, onFlightDone = { followedId = maxOf(followedId, view.flights.lastOrNull()?.id ?: 0); firedFromEye = false },
