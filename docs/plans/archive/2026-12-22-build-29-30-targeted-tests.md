@@ -75,6 +75,9 @@ BUILD-30 P1, how the replay was run (no design choice changed):
 - A break or commit that no quick test catches cannot score a set, so the next one took its place: 23 breaks were tried for 11, 32 commits for 30.
 - The changed classes and those newer than the map are outside the percentages below; the time column counts them.
 
+## Amendment (2026-12-23, Christian)
+BUILD-30 P2: Christian chose to build `--focus` as an option (the local default stays the full pick) and asked for a check that a feature has a test. Added to P2: `quicktest.py` notes engine code added or edited without a test (`untested`), as notes only. The cutoff is 60% of the class count instead of 25% of the class time: the map holds no times, and it catches the same 40 of 41 in 32% of the time.
+
 ## Execution log (BUILD-29)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
@@ -86,6 +89,9 @@ Started 2026-12-22 18:39 · Resolved 2026-12-22 20:30 · Elapsed 1h 51m · Activ
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
 | 1 (Opus) | 2026-12-23 06:55 | 2026-12-23 11:30 | 4h 35m | docs only | part: P1; amended; gate: go on to P2 with `--focus`? |
+| 2 (Opus) | 2026-12-23 11:54 | 2026-12-23 12:05 | 11m | `BUILD: BUILD-30 quicktest --focus` | amended; done |
+
+Started 2026-12-23 06:55 · Resolved 2026-12-23 12:05 · Elapsed 5h 10m · Active 4h 46m
 
 ## Outcome (BUILD-29, 2026-12-22)
 **Intent:** a test map that is always current, used on pull requests, so they run only the tests their change affects.
@@ -124,3 +130,12 @@ Replayed at 22c7f04e with the map of a56aba6d: 30 past commits (12-12 to 12-23) 
 - All 30 past commits were caught by the tests changed in the same commit, which every set holds. No unchanged test caught one (two only failed on texts or data left behind by the undo). So the sets are told apart by the 11 breaks only.
 - The cutoffs were tried on the same 11 breaks they are scored on. The one miss is "reserves arrive a turn late" (first caught by `Sim12Test`, 41% into the list).
 - 12 of the 23 breaks failed no quick class of the map's full pick, 7 of the 9 AI ones among them (TEST-18, finding).
+
+## Outcome (BUILD-30, 2026-12-23)
+**Intent:** after a change to simulator code, run the few tests aimed at it first and leave the rest to CI.
+
+**Applied:** `quicktest.py --focus` (`focus`), `untested?` notes on every run and in a pull request's summary (`untested`, `functions`), `runtests.py --quick` prints both. Tests: `Focus` and `Untested` in `tools/test_quicktest.py` (52 in all pass). `docs/testing.md`.
+
+**Differences from the plan:** the two amendments of 2026-12-23. The real `focus` was run on the replay's 41 changes: 40 caught, "reserves arrive a turn late" missed.
+
+**Left out:** making `--focus` the local rule (Christian kept it an option); the breaks no test catches (TEST-18). Phone test: none.
