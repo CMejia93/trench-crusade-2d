@@ -85,7 +85,7 @@ class HudLayoutTest {
         val root = rule.onRoot().fetchSemanticsNode().boundsInRoot
         assertTrue("it covers the whole screen: $pause of $root", pause!!.left <= root.left + 1f && pause.top <= root.top + 1f && pause.right >= root.right - 1f && pause.bottom >= root.bottom - 1f)
         assertTrue("the game is paused", s.paused)
-        for (k in listOf("ui.hud.pause.resume", "ui.menu.options", "ui.hud.pause.rules", "ui.hud.menu.log", "ui.hud.pause.restart", "ui.hud.pause.end"))
+        for (k in listOf("ui.hud.pause.resume", "ui.menu.options", "ui.hud.pause.rules", "ui.hud.menu.log", "ui.hud.pause.restart", "ui.hud.pause.concede", "ui.hud.pause.end"))
             rule.onNodeWithText(tc.engine.i18n.Tr.t(k).uppercase()).assertExists()
         // its own ✕ sits in the top left corner, above the layer
         val x = rule.onAllNodesWithText("✕").fetchSemanticsNodes().map { it.boundsInRoot }
@@ -94,6 +94,53 @@ class HudLayoutTest {
         rule.waitForIdle()
         assertFalse("Resume lets the game go on", s.paused)
         assertTrue("and the screen is gone", boxes()["hud-pause"] == null)
+    }
+
+    /** APP-210: every button of the pause screen is on the screen whole and one height, with a keyboard's Keys button and without; a low screen has two columns under Resume. */
+    @Test @Config(qualifiers = "w800dp-h360dp-land-nokeys") fun pauseButtonsFitLandscape() = checkPauseButtons(2, false)
+    @Test @Config(qualifiers = "w891dp-h411dp-land-nokeys") fun pauseButtonsFitALargerPhone() = checkPauseButtons(2, false)
+    @Test @Config(qualifiers = "w360dp-h800dp-port-nokeys") fun pauseButtonsFitPortrait() = checkPauseButtons(1, false)
+    @Test @Config(qualifiers = "w800dp-h360dp-land-qwerty") fun pauseButtonsFitLandscapeWithKeys() = checkPauseButtons(2, true)
+    @Test @Config(qualifiers = "w891dp-h411dp-land-qwerty") fun pauseButtonsFitALargerPhoneWithKeys() = checkPauseButtons(2, true)
+    @Test @Config(qualifiers = "w360dp-h800dp-port-qwerty") fun pauseButtonsFitPortraitWithKeys() = checkPauseButtons(1, true)
+
+    private fun checkPauseButtons(columns: Int, keyboard: Boolean) {
+        start(false)
+        rule.onNodeWithText("☰").performClick()
+        rule.waitForIdle()
+        val root = rule.onRoot().fetchSemanticsNode().boundsInRoot
+        val keys = listOfNotNull("ui.hud.pause.resume", "ui.menu.options", "ui.hud.pause.rules", "ui.hud.menu.log", "ui.deeds.menu", "ui.keys.title".takeIf { keyboard },
+            "ui.hud.pause.restart", "ui.hud.pause.concede", "ui.hud.pause.end")
+        assertEquals("the Keys button", keyboard, rule.onAllNodesWithTag("pause.keys").fetchSemanticsNodes().isNotEmpty())
+        // the button is the merged, clickable node; positionInRoot and size are not clipped by the scrolling block, boundsInRoot is
+        val nodes = keys.map { k -> rule.onNodeWithText(tc.engine.i18n.Tr.t(k).uppercase()).fetchSemanticsNode() }
+        for ((k, n) in keys.zip(nodes)) {
+            val b = n.boundsInRoot
+            assertTrue("$k $b is inside $root", b.left >= root.left && b.top >= root.top && b.right <= root.right && b.bottom <= root.bottom)
+            assertEquals("$k is not cut", n.size.height.toFloat(), b.height, 1f)
+        }
+        assertEquals("one height", 1, nodes.map { it.size.height }.toSet().size)
+        assertTrue("one width under Resume", nodes.drop(1).map { it.size.width }.let { it.max() - it.min() <= 1 })
+        assertEquals("columns", columns, nodes.drop(1).map { it.boundsInRoot.left }.distinct().size)
+    }
+
+    /** APP-210: Concede asks, then the match ends here with its Game Over, won by the AI. */
+    @Test @Config(qualifiers = "w800dp-h360dp-land") fun concedeEndsTheMatchWithItsResult() = tc.engine.i18n.Tr.with(tc.engine.i18n.Lang.EN) {
+        start(false)
+        val s = session!!
+        rule.onNodeWithText("☰").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("pause.concede").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Concede this match?").assertExists()
+        assertTrue("nothing yet", s.conceded == null)
+        rule.onNodeWithTag("pause.confirm").performClick()
+        val end = System.currentTimeMillis() + 20_000
+        fun told() = rule.onAllNodesWithText("You conceded.", substring = true).fetchSemanticsNodes().isNotEmpty()
+        while (!(s.prompt is tc.engine.play.Prompt.GameOver && told()) && System.currentTimeMillis() < end) { rule.mainClock.advanceTimeBy(100); rule.waitForIdle(); Thread.sleep(10) }
+        assertTrue("Game Over is on the screen: ${s.prompt}", s.prompt is tc.engine.play.Prompt.GameOver && told())
+        assertEquals(1, s.state.winner)
+        assertTrue("the pause screen is gone", boxes()["hud-pause"] == null)
     }
 
     /** APP-85: the action bar in Christian's order. APP-128: centred on the screen, its buttons all one size, meeting nothing (the counter included). */

@@ -142,6 +142,17 @@ class LoopbackMatchTest : NetMatches() {
         assertTrue("versions" in tryJoin(rosters[0]) { it.decodeToString().replace("\"version\":$PROTOCOL", "\"version\":99").encodeToByteArray() })
     }
 
+    @Test fun `a player who concedes loses the match, and both are told so over the line`() {
+        val m = match(11, rosters.take(2)) {}
+        until(m, Prompt.PickAction::class.java)
+        val over = CountDownLatch(2); m.clients.forEach { c -> c.listener = { if (it is Prompt.GameOver) over.countDown() } }
+        m.clients[0].concede()
+        assertTrue(over.await(20, TimeUnit.SECONDS)); assertEquals(1, m.host.state.winner)
+        val (lost, won) = m.clients.map { (it.prompt as Prompt.GameOver).summary }
+        assertTrue(lost.startsWith("Your opponent wins. You conceded."), lost); assertTrue(won.startsWith("You win! ") && " conceded." in won, won)
+        end(m)
+    }
+
     @Test fun `a player who leaves loses the match, and one whose line drops does not`() {
         val m = match(11, rosters.take(2)) {}
         val told = java.util.concurrent.LinkedBlockingQueue<String>(); m.seats.forEach { s -> s.onLeft = { told += "left ${s.seat}" }; s.onAway = { told += "away ${s.seat}" } }
