@@ -24,3 +24,4 @@ Commit: `APP: APP-227 terrain shadows 25% lighter`.
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (cloud) | 2026-12-23T12:58:00-05:00 | 2026-12-23T13:06:00-05:00 | 8m | `APP: APP-227` | part: steps 2-3 (values computed from terrain.mat's Lambert term: flat ground green -0.1%, red -2.2%, blue +4.4% in linear light); wait: no emulator, Christian looks at the APK |
