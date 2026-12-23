@@ -13,7 +13,7 @@
 
 Add findings once, at the end of a task, with the other docs (05-code-conventions.md, "Writing the docs"), and re-read this file first. If a finding is already listed, add to that line instead of making a new one. Remove a finding only when it moves to 03, or when Christian or the planner drops it (say why in the commit message).
 
-Next free: APP-206, BUILDER-27, SIM-54, RULES-21, MOVE-20, SCENARIOS-17, BUILD-31, TEST-17, DOCS-14.
+Next free: APP-207, BUILDER-27, SIM-54, RULES-21, MOVE-20, SCENARIOS-17, BUILD-31, TEST-17, DOCS-14.
 
 ## Findings
 - **APP-193** [CODE] [QUICK] [Sonnet] (SCENARIOS-14, `InteractiveSession.previewPoint`; one thread with TEST-16, RULES-19 and APP-192): the preview of a point shot works out every ACTION open now for each cell, 38 ms a cell with three enemies in charge reach, so dragging the aim can stutter and `PointTargetSessionTest` takes 23 s. Fix: work `legalActions()` out once per prompt, not a second copy of its Shoot rules (it also drops Shoots for forced Charges, the Cherub and Slothful). `InteractiveSession` keeps the list with the `Prompt.PickAction` object it belongs to and works it out again when the prompt is another one; `pointWeapons` and `previewPoint` read it. `GameState.canShootPoint` (GamePreviews.kt:163) gets a last parameter `legal: () -> List<Action> = { legalActions() }`, still asked last, and `previewPoint` passes the kept list. Test: with three enemies in charge reach, a preview of every cell equals `canShootPoint` worked out afresh on a sample of cells, before and after an ACTION and an Undo; in `PointTargetSessionTest` p24 pass a list made once, and it runs in under 5 s.
