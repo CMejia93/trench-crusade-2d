@@ -94,7 +94,6 @@ FIXED = {
     "item:blessing-markers": ("rulebook", 14),
     "item:diving-charge": ("rulebook", 22),
     "ability:master-assassin/Time Slip": ("sultanate", 13),
-    "ability:holy-warrior/God is With Us! ACTION": ("new-antioch", 10),
     "ability:holy-warrior/Onward Christian Soldiers!": ("new-antioch", 10),
     "ability:trench-pilgrim/Martyr Penitent": ("trench-pilgrims", 11),
     "ability:leper-pilgrim/Martyr Penitent": ("sacred-affliction", 30),
@@ -119,7 +118,7 @@ for _id in ("goetic-warlock-legions", "goetic-warlock-naval"): FIXED[f"ability:{
 for _id in ("lazarist-prophet", "lazarist-communicant", "lazarist-castigator", "leper-pilgrim", "procession-stigmatic-nun", "procession-ecclesiastic-prisoner", "procession-anchorite-shrine", "leper-knight"):
     FIXED[f"ability:{_id}/Punishing Millstones"] = ("sacred-affliction", 11)
 # No page of its own: "kind:id" -> why
-NONE = {f"ability:{m}/{a}": "not in the Court book's entry (p.14); RULES-19" for m in ("wretched", "wretched-arquebus") for a in ("Chattel", "Dark Blessing")}
+NONE = {}
 
 
 def norm(s):

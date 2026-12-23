@@ -78,6 +78,17 @@ class ModelProfileTest {
         assertTrue(names("hunter-left-hand-path").any { it.startsWith("Fell Arrows") })
     }
 
+    /** RULES-19: the Court's Wretched (Court p.14) prints neither Chattel nor Dark Blessing; Arise! replaces the cleric's God is With Us! ACTION (New Antioch p.14). */
+    @Test fun `cards show only the abilities the book prints for the model`() {
+        for (id in listOf("wretched", "wretched-arquebus")) {
+            assertTrue(names(id).none { it.startsWith("Chattel") || it.startsWith("Dark Blessing") }, "$id: ${names(id)}")
+            assertTrue("Law of Hell" in names(id), "$id: ${names(id)}")
+        }
+        assertTrue(names("holy-warrior").none { it.startsWith("God is With Us!") }, "${names("holy-warrior")}")
+        assertTrue(names("legion-wretched").containsAll(listOf("Chattel", "Dark Blessing")), "${names("legion-wretched")}")
+        assertTrue(names("trench-cleric").any { it.startsWith("God is With Us!") }, "${names("trench-cleric")}")
+    }
+
     @Test fun `variant rules swap printed abilities`() {
         val cleric = withRules("trench-cleric", "eire-cleric-drop", "arise-and-be-healed", "away-serpents").map { it.name }
         assertTrue(cleric.any { it.startsWith("Away Serpents") } && cleric.none { it.startsWith("Onward") }, "$cleric")

@@ -97,32 +97,12 @@
   "hell-knight": [],
   "wretched": [
    {
-    "name": "Chattel",
-    "text": "En una campaña, los Miserables pueden venderse en el paso de Quartermaster por 25 👑 más la mitad del costo en 👑 de todo equipo de combate que tengan.",
-    "enHash": "70d1d33532c4a78d"
-   },
-   {
-    "name": "Dark Blessing",
-    "text": "Cuando un Miserable queda fuera de combate, coloca 1 BLESSING MARKER junto al modelo aliado más cercano con las palabras clave ELITE y HERETIC. Si dos o más modelos elegibles están igual de cerca del Miserable, puedes elegir cuál recibe el BLESSING MARKER.",
-    "enHash": "99dc5053f0f7ad00"
-   },
-   {
     "name": "Law of Hell",
     "text": "Si un ataque de un Miserable deja fuera de combate a un modelo enemigo con la palabra clave ELITE, el Miserable gana su libertad y se retira de inmediato de la partida. Ya no cuenta como parte de la Warband para los chequeos de moral y se quita de la lista de la Warband.",
     "enHash": "6d91c0ccd53627a8"
    }
   ],
   "wretched-arquebus": [
-   {
-    "name": "Chattel",
-    "text": "En una campaña, los Miserables pueden venderse en el paso de Quartermaster por 25 👑 más la mitad del costo en 👑 de todo equipo de combate que tengan.",
-    "enHash": "70d1d33532c4a78d"
-   },
-   {
-    "name": "Dark Blessing",
-    "text": "Cuando un Miserable queda fuera de combate, coloca 1 BLESSING MARKER junto al modelo aliado más cercano con las palabras clave ELITE y HERETIC. Si dos o más modelos elegibles están igual de cerca del Miserable, puedes elegir cuál recibe el BLESSING MARKER.",
-    "enHash": "99dc5053f0f7ad00"
-   },
    {
     "name": "Law of Hell",
     "text": "Si un ataque de un Miserable deja fuera de combate a un modelo enemigo con la palabra clave ELITE, el Miserable gana su libertad y se retira de inmediato de la partida. Ya no cuenta como parte de la Warband para los chequeos de moral y se quita de la lista de la Warband.",
@@ -336,11 +316,6 @@
   ],
   "janissary-officer": [],
   "holy-warrior": [
-   {
-    "name": "God is With Us! ACTION",
-    "text": "Un Clérigo de trinchera puede hacer una ACTION de ¡Dios está con nosotros!. Si lo hace, haz una tirada de éxito arriesgada para el Clérigo de trinchera. Si la tirada es un fracaso, no pasa nada y la activación del Clérigo de trinchera termina. Si es un éxito o un éxito crítico, puedes colocar 1 BLESSING MARKER junto al Clérigo de trinchera o a un modelo aliado a 6” o menos de él.",
-    "enHash": "6b3d76482da24a85"
-   },
    {
     "name": "Onward Christian Soldiers!",
     "text": "Los modelos aliados NEW ANTIOCH a 8” o menos de un Clérigo de trinchera tienen la palabra clave NEGATE FEAR.",

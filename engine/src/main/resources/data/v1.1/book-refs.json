@@ -2893,10 +2893,6 @@
    "book": "sultanate",
    "page": 19
   },
-  "holy-warrior/God is With Us! ACTION": {
-   "book": "new-antioch",
-   "page": 10
-  },
   "holy-warrior/Onward Christian Soldiers!": {
    "book": "new-antioch",
    "page": 10
@@ -3378,10 +3374,5 @@
    "page": 17
   }
  },
- "none": {
-  "ability:wretched/Chattel": "not in the Court book's entry (p.14); RULES-19",
-  "ability:wretched/Dark Blessing": "not in the Court book's entry (p.14); RULES-19",
-  "ability:wretched-arquebus/Chattel": "not in the Court book's entry (p.14); RULES-19",
-  "ability:wretched-arquebus/Dark Blessing": "not in the Court book's entry (p.14); RULES-19"
- }
+ "none": {}
 }
