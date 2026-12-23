@@ -71,7 +71,10 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
         g.meleeWeapons(a).filter { it.id != "trample" || t.status == Status.DOWN }
             .maxOfOrNull { attackValue(g, a, it, t, aPos, tPos, charged, dive || a.divingBonus) } ?: 0.0
 
-    /** Chance that move + charge bonus covers `steps` cells. */
+    /**
+     * Chance that move + charge bonus covers `steps` cells: the rough estimate of [potentialAt] and [threat], which have no route to ask [chargeOdds] about.
+     * SIM-52: with the game's own Movement and Charge Bonus here too, one measured list lost more games than the limit, so it keeps the printed Movement and one D6.
+     */
     private fun reachProb(g: GameState, m: ModelState, steps: Int, standing: Boolean = false): Double {
         if (steps <= 0) return 1.0
         var ok = 0
@@ -262,6 +265,9 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
         return Math.pow(stands, g.minesOnRoute(m, plan.cells).size.toDouble())
     }
 
+    /** SIM-52: the chance that a Charge at [t] along [plan] arrives: the odds the resolver plays out (Movement as it stands, Charge Bonus, SKIRMISHER), past the mines. */
+    internal fun chargeReach(g: GameState, m: ModelState, t: ModelState, plan: GameState.Plan, past: Double = pastMines(g, m, t, plan)): Double = g.chargeOdds(m, t, plan) * past
+
     /** Expected loss from the Risky rolls, climbs and falls along a route. */
     private fun hazardCost(g: GameState, m: ModelState, hazards: List<Pair<Pos, Pos>>): Double {
         val pFail = 1.0 - SuccessRoll.passChance(0).toDouble()
@@ -427,11 +433,11 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
      * the model stands. Only the few cells nearest the ideal distance (Movement + an average charge roll) are tried,
      * so this stays cheap.
      */
-    private fun dashChargeSetups(g: GameState, m: ModelState, cells: List<Pos>): Map<Pos, Double> {
+    internal fun dashChargeSetups(g: GameState, m: ModelState, cells: List<Pos>): Map<Pos, Double> {
         val flags = g.act
         if (cells.isEmpty() || flags.movedOrCharged || flags.shotNonAssault || g.meleeWeapons(m).isEmpty()) return emptyMap()
         val out = HashMap<Pos, Double>()
-        val ideal = m.def.move + 3
+        val ideal = if ("charge-of-hatred" in m.def.abilities) 12 else g.moveStat(m) + 3
         val start = m.pos; val startAt = m.at
         for (t in g.enemiesOf(m)) {
             if (g.seesAt(m, start, t, t.pos) && g.withinAt(m, start, t, t.pos, 12)) continue    // already chargeable: no need to Dash first
@@ -441,7 +447,7 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
                 m.pos = c
                 try {
                     val plan = g.chargePlan(m, t) ?: continue
-                    val reach = (g.evadeOdds(m, t) ?: reachProb(g, m, plan.need, false)) * pastMines(g, m, t, plan)
+                    val reach = chargeReach(g, m, t, plan)
                     val fight = bestMelee(g, m, t, charged = true)
                     val retaliation = g.meleeWeapons(t).maxOfOrNull { valueVs(g, t, it, m, t.pos, plan.cells.last()) } ?: 0.0
                     val v = reach * fight * p.aggression * 0.9 - p.caution * retaliation * 0.5 * reach - mineCost(g, m, plan.cells)
@@ -562,7 +568,7 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
                             // Worth it for a caster with nothing to hit yet while friends are still to Activate: it acts last, with the board settled.
                             if (g.candidates(m.side).any { it.id != m.id } && g.enemiesOf(m).none { g.within(m, it, 12) && g.sees(m, it) }) 1.0 else continue
                         "lotus-eater" -> {
-                            if (t!!.def.move + 3 < g.apart(m, t)) continue
+                            if (g.moveStat(t!!) + 3 < g.apart(m, t)) continue   // Court p.42: its Movement as it stands, plus the Charge Bonus
                             bestMelee(g, m, t, charged = true) * p.aggression * 0.9
                         }
                         "undo-creation" -> {
@@ -734,10 +740,9 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
                 is Action.Charge -> {
                     val t = g.model(a.targetId)
                     val plan = g.chargePlan(m, t, a.dive)!!
-                    val standing = flags.standingUp
                     val past = pastMines(g, m, t, plan)
                     if (past == 0.0) continue   // it would halt to defuse a mine out of reach of its target
-                    val reach = (g.evadeOdds(m, t) ?: reachProb(g, m, plan.need, standing)) * past   // SKIRMISHER: the same odds the resolver plays out
+                    val reach = chargeReach(g, m, t, plan, past)
                     val retaliation = g.meleeWeapons(t).maxOfOrNull { valueVs(g, t, it, m, t.pos, plan.cells.last()) } ?: 0.0
                     val risk = mineCost(g, m, plan.cells)
                     if (!a.dive) {
@@ -810,7 +815,7 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
         try {
             for (c in charges) {
                 val t = g.model(c.targetId); val plan = g.chargePlan(m, t) ?: continue
-                val reach = (g.evadeOdds(m, t) ?: reachProb(g, m, plan.need, g.act.standingUp)) * pastMines(g, m, t, plan)
+                val reach = chargeReach(g, m, t, plan)
                 val retaliation = g.meleeWeapons(t).maxOfOrNull { valueVs(g, t, it, m, t.pos, plan.cells.last()) } ?: 0.0
                 best = maxOf(best, reach * bestMelee(g, m, t, charged = true) * p.aggression * 0.9 - p.caution * retaliation * 0.5 * reach - mineCost(g, m, plan.cells))
             }
