@@ -60,9 +60,15 @@ Found while planning: since SIM-50 a model looks over the sandbags its base touc
 
 Commits: one per ID.
 
+## Amendment (2026-12-22, code)
+Step 4 counts a side point on both sides of the figure and takes the mean: a model facing left is drawn mirrored about its anchor, so each point falls on either side of the sheet. Taken one by one on the sheets, which all face right, the point on the back side at 0.9 is on 72% of the figures. The step 2 table is a mean of the same kind.
+
 ## Execution log (SIM-53)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (Opus 5.6) | 2026-12-22T22:11:18-05:00 | 2026-12-22T23:51:12-05:00 | 1h 39m | 7bf50121 | done; amended |
+
+Started 2026-12-22T22:11:18-05:00 · Resolved 2026-12-22T23:51:12-05:00 · Elapsed 1h 39m · Active 1h 39m
 
 ## Execution log (APP-203)
 | Session | Start | End | Duration | Commits | Result |
@@ -87,3 +93,22 @@ Started 2026-12-22T23:07:25-05:00 · Resolved 2026-12-22T23:48:53-05:00 · Elaps
 **Tests.** `EyeTableTest` (new, 7; the last reads the body's points from `Sight`, so it follows SIM-53). Engine tests picked by `quicktest.py`: 468 passed, 1 skipped. App: compile and 335 passed. Seen on the PC's emulator before and after on two tables with a temporary screen that was not committed.
 
 **Left out.** APP-217 (finding). **Phone test:** none.
+
+## Outcome (SIM-53, 2026-12-22)
+**Intent.** A model could shoot at a target it could not see in the Eye view, because Line of Sight counted empty air beside the figure as part of it (Rulebook p.15, "any part of the target model").
+
+**Applied solution** (7bf50121). `Sight.BODY`: one list of nine points, the middle first at each height, read by `view`, `cover` and `seenOver`; to each side 0.3 of the base's radius at 0.55 of the height, 0.15 at 0.9 and 0.1 at 0.2, in place of 0.6. Tests: two in `SightTest` (a figure behind two steps was PARTIAL, now NONE with no Shoot; a big base half behind a wall is still seen) and `SightPointsTest` in the app (each point on at least 75% of the 88 sheets: the side points 82% at 0.9, 86% at 0.55, 93% at 0.2).
+- **Changed expectations: none about sight or Cover.** One seeded game, in `TwoSeatSessionTest`, had become a 6-6 draw, which reads the same from both sides; it plays another seed. No other golden value changed.
+- 100 games of Scenario I, same seeds (Sultanate: Yüzbaşı, 2 Janissaries, 2 Azeb Skirmishers; New Antioch: Lieutenant, 4 Yeomen; both BALANCED):
+
+   | | Before | After |
+   |---|---|---|
+   | Wins, Sultanate-New Antioch (draws) | 81-18 (1) | 73-20 (7) |
+   | Shots per game | 16.98 | 16.32 |
+   | Charges per game | 0.85 | 0.76 |
+   | VP per game | 13.51-8.93 | 13.30-9.42 |
+   | Time, median | 24.66 s (3 runs) | 25.16 s (4 runs), +2.0% |
+
+   Too few games to say the balance moved. A fourth "before" run took 39.84 s, much slower than the rest, and is left out; with it the difference is +0.6%. Runs of one version differ by up to 1.4 s, more than the 3% limit, so the time is within the limit only as far as this can tell.
+
+**Left out.** Nothing. **Phone test:** none.

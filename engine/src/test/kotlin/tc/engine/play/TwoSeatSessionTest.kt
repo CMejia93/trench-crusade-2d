@@ -40,7 +40,7 @@ class TwoSeatSessionTest {
     @Test fun `two people play a whole game, each asked only for their own side`() {
         val s = session()
         val over = CountDownLatch(1); val wrong = CopyOnWriteArrayList<String>(); val seen = HashSet<Pair<String, Int>>(); val acts = IntArray(2)
-        val ai = HeuristicAi(Personality.BALANCED); val rng = SeededRng(5)
+        val ai = HeuristicAi(Personality.BALANCED); val rng = SeededRng(6)   // a game with a winner: a draw reads the same from both sides
         s.listener = { p ->
             val seat = s.promptSeat
             if (p is Prompt.GameOver || p is Prompt.Failed) over.countDown()
