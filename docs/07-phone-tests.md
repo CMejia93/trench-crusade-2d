@@ -194,6 +194,16 @@ In landscape, then again in portrait, with a model that has three or more target
 2. Tap 👁, turn the view with a finger, zoom with a pinch, and tap a far target. Expect: that target is picked, and its chances show in the row.
 3. Look at the table before picking. Expect: your model and every target are on screen, none under the row, and the 👁 marks can be read.
 
+### APP-199: the map builder by touch [PHONE]
+Skirmish > ✎ Maps (beside the Table list). Do steps 2 to 5 in portrait, then again in landscape.
+1. New map > Empty table. Expect: the table, with the pieces under it (portrait) or beside it (landscape).
+2. Drag a piece from the list onto the table: up in portrait, sideways in landscape. Expect: the piece shows a little above your finger, green where it fits and red where it does not, with its mirrored twin on the other half. A drag along the list only scrolls it.
+3. Drag the placed piece somewhere else, then onto another piece. Expect: it follows your finger; where it does not fit it goes back and a line says why.
+4. Tap Turn, then ↶ and ↷. Expect: the piece turns, turns back and turns again.
+5. Pinch and drag with two fingers, starting on the selected piece. Expect: the table zooms and moves; no piece moves.
+6. Tap 3D. Expect: the same table in 3D, that you can turn; ← goes back to the editor.
+7. Leave with ← and open the map again. Expect: everything is where you left it.
+
 ### Touch: moving models
 From: MOVE-14, MOVE-1, MOVE-2, APP-1, APP-46 step 1. Do it in 2D, then in 3D.
 1. Drag the active model slowly, also along a wall. Expect: a see-through copy follows in quarter-inch steps and stops flush; a plain gold circle shows what is left; when you lift, the circle turns into the true shape. **Note how long that takes** (at once, or a wait you can feel) on a full table with a fast model.

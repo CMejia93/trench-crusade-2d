@@ -82,6 +82,9 @@ Started Dec 22 4:54 PM · Resolved 6:45 PM Lima · Elapsed 1h 51m · Active 1h 0
 ## Execution log (APP-199)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-22T22:18:42-05:00 | 2026-12-22T22:46:00-05:00 | 28m | 0eb45ca9 | done; stale check: small drift |
+
+Started Dec 22 10:18 PM · Resolved 10:46 PM Lima · Elapsed 28m · Active 28m
 
 ## Execution log (APP-200)
 | Session | Start | End | Duration | Commits | Result |
@@ -103,3 +106,19 @@ Started Dec 22 4:54 PM · Resolved 6:45 PM Lima · Elapsed 1h 51m · Active 1h 0
 **Pictures.** Every offered piece except the smoke clouds and duckboards was looked at in its first size at the four turns. All lie along their cells. Not seen in the 2D pictures: decks and heights, which the test's helper does not draw. Pieces drawn the same from front and back at every turn (vehicles, statues, the gun deck's gun), and some drawn cell by cell at 0 degrees too, are APP-201 (finding).
 
 **Left out.** Nothing of the plan. **Phone test:** none (no screen yet).
+
+## Outcome (2026-12-22): APP-199
+**Intent.** Let the player make a table of their own by placing pieces, and know whether it can be played.
+
+**Applied solution** (0eb45ca9).
+- **`TableStore`:** one entry per map in `prefs("tables")` (`MapIo` JSON), and the last check beside it with the app version that made it: a new version checks again. `TableStore.all` gives APP-200 id, name, layout and state.
+- **`MapBuilderState`:** the editor without a screen: hold, hover, place, move, turn, size, mark, mirror, undo, redo. A map as it was opened comes back exactly by undo. `Checked.of` turns a `PlayReport` into lines (one per kind of problem, with its cells) and the scenarios that fit. `objectives-placed-first` is not shown: the player cannot do anything about it.
+- **`MapBuilder.kt`:** Your maps, the editor, the palette, the piece panel and the check panel. A finger's drag along the list scrolls it, one across it (or after a long press) carries the piece, drawn 48 dp above the finger. Keys: R, Delete, Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z, Escape.
+- **`Board.kt`:** `TerrainLayer` and `boardPicture` use `renderTerrain` and `drawBase` as they are; nothing was split. `HdBoardPane` was not changed.
+- **Tests:** `MapBuilderStateTest`, `TableStoreTest`, `MapBuilderFitTest` (home and editor at six sizes; a map built by drag and by two taps in both orientations; two fingers move no piece). `MAPS_PNG=<folder>` keeps their pictures. The web build was tried by hand in a browser at 1280 x 800: drag, move, turn, undo, check, zoom, random table.
+
+**Differs from the plan.** The Maps button is in Skirmish already (the plan has it in APP-200): it returns to Skirmish without picking the map. A pair is selected by the piece that was tapped, its twin outlined thinner.
+
+**Not tested:** touch on a real phone, and the 3D look on a device (07, APP-199).
+
+**Left out.** Nothing of the plan. **Phone test:** APP-199.
