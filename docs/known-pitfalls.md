@@ -23,3 +23,7 @@ Short list, 2026-12-19. Add a line when a thread loses time to something new; ke
 - Work in your own worktree: `git worktree add ../tcsim-<topic> -b claude/<topic> origin/main`. Commit by path, push the branch, open the PR, merge it when allowed, then `git worktree remove ../tcsim-<topic>`.
 - A new worktree has no git-ignored files (`local.properties` for the SDK path, `rules/`); copy what you need from the main folder.
 - Editing files with a script: keep each file's line endings (many are CRLF) and check `git diff --stat` shows only the intended lines.
+
+**Emulator (3D table)**
+- Run it with `-gpu host`: with `-gpu swiftshader_indirect` the 3D view is white, green or black, whatever effects are on (APP-202).
+- A straight vertical edge in the middle of the 3D view after a drag is the table's own edge, not a missing half: the camera stops there. Turn the table to check (APP-202).

@@ -22,3 +22,20 @@ Written against 226c755 (main, 2026-12-22, the planner). No code changed.
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-22T22:11:22-05:00 | 2026-12-22T22:31:00-05:00 | 20m | docs only | done |
+
+Started 2026-12-22T22:11:22-05:00 · Resolved 2026-12-22T22:31:00-05:00 · Elapsed 20m · Active 20m
+
+## Outcome (2026-12-22)
+**Intent:** find why the right half of the 3D table vanished after a drag on Buried Sap, and fix it or show it is only the emulator's.
+
+**Applied solution: not a bug; no code changed.** Nothing is missing. The straight edge in the middle of the screen is the table's own edge.
+- **Why it looks cut:** the camera's target cannot leave the table (`TableCamera.panned` keeps it within 0..width and 0..height), so a long drag stops with the table's edge exactly in the middle of the screen. After ⟲ and ⤢ on Buried Sap the view looks straight along the table (turn 2), so the eye is in the plane of that edge: the edge is a vertical line and the side wall below it is seen edge-on, hence invisible. A turn shows the wall again, which is why the table "came back".
+- **Logged (host mode, OpenGL backend):** after the drag, target (22, 0), eye (95.5, 66.1, 0), near 4.94, far 353.4, viewport 2400 x 1080. Target z = 0 is the edge. The next drag left moves nothing.
+- **Checked:** the calculated corners put that edge at x = 1200 of 2400 for its whole length, where the picture has it. The front wall is 898 px wide before and after the drag. Dragged the other way, the table stops with its left edge in the middle. With the camera forced 10" past the edge the side wall shows. The edge stays with every effect, shadows, culling and all post-processing off.
+- **Coloured blocks on Gallows Redoubt (seen once before):** not seen again in one pass over all 16 directions in host mode. Cause unknown; write a finding if it returns.
+- **Software graphics (`-gpu swiftshader_indirect`):** a separate fault. The 3D view is flat white and green, then black, also with every effect off, so the two modes could not be compared. In `docs/known-pitfalls.md`.
+
+**Not tested:** a phone (none connected). The edge comes from the camera's own arithmetic, which is the same on every device. Portrait and Cinder Shelf (step 5) were not looked at, as nothing was changed.
+
+**Left out:** nothing. Pictures on the PC: `build/app-202/`. **Phone test:** none.
