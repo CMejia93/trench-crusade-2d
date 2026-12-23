@@ -298,22 +298,6 @@
    "style": "horde",
    "models": [
     {
-     "key": "hell-knight+black-heart+fear-upgrade+sword-axe+~hellblade",
-     "n": 1
-    },
-    {
-     "key": "hell-knight+incendiary-grenade",
-     "n": 1
-    },
-    {
-     "key": "wretched+shotgun+trench-shield",
-     "n": 2
-    },
-    {
-     "key": "wretched+shotgun",
-     "n": 1
-    },
-    {
      "key": "wretched+shotgun+trench-knife",
      "n": 1
     },
@@ -322,7 +306,23 @@
      "n": 3
     },
     {
-     "key": "yoke-fiend",
+     "key": "hell-knight+black-heart+fear-upgrade+shotgun+sword-axe+~hellblade",
+     "n": 1
+    },
+    {
+     "key": "wretched+trench-shield",
+     "n": 2
+    },
+    {
+     "key": "hell-knight+incendiary-grenade+shotgun",
+     "n": 1
+    },
+    {
+     "key": "yoke-fiend+shotgun",
+     "n": 1
+    },
+    {
+     "key": "wretched",
      "n": 1
     }
    ],
@@ -384,18 +384,6 @@
      "n": 1
     },
     {
-     "key": "hell-knight+black-heart",
-     "n": 1
-    },
-    {
-     "key": "wretched+blunderbuss+incendiary-grenade",
-     "n": 1
-    },
-    {
-     "key": "wretched+incendiary-grenade+shotgun",
-     "n": 1
-    },
-    {
      "key": "wretched+shotgun+trench-knife",
      "n": 3
     },
@@ -408,7 +396,15 @@
      "n": 1
     },
     {
-     "key": "goetic-warlock",
+     "key": "goetic-warlock+blunderbuss",
+     "n": 1
+    },
+    {
+     "key": "wretched+incendiary-grenade",
+     "n": 2
+    },
+    {
+     "key": "hell-knight+black-heart+shotgun",
      "n": 1
     }
    ],
@@ -466,11 +462,11 @@
    "faction": "Court",
    "variant": "envy",
    "category": 900,
-   "swap": 3,
+   "swap": -1,
    "style": "horde",
    "models": [
     {
-     "key": "hell-knight+troop-flag",
+     "key": "hunter-left-hand-path+rocket-propelled-grenade",
      "n": 1
     },
     {
@@ -478,35 +474,31 @@
      "n": 1
     },
     {
-     "key": "hell-knight+malebranche-sword+~hellblade",
-     "n": 1
-    },
-    {
-     "key": "wretched+shotgun+trench-shield",
-     "n": 1
-    },
-    {
-     "key": "wretched+gas-mask+shotgun+trench-knife",
+     "key": "hell-knight+fear-upgrade+meat-shield",
      "n": 1
     },
     {
      "key": "wretched+sword-axe",
+     "n": 2
+    },
+    {
+     "key": "wretched+incendiary-grenade+trench-shield",
      "n": 1
     },
     {
-     "key": "pit-locust",
+     "key": "wretched+incendiary-grenade",
+     "n": 1
+    },
+    {
+     "key": "pit-locust+crown-of-hellfire",
      "n": 3
     },
     {
-     "key": "yoke-fiend+flamethrower",
+     "key": "yoke-fiend+troop-flag",
      "n": 1
     },
     {
-     "key": "desecrated-saint",
-     "n": 1
-    },
-    {
-     "key": "goetic-warlock",
+     "key": "sin-eater",
      "n": 1
     }
    ],
@@ -556,7 +548,7 @@
    "style": "horde",
    "models": [
     {
-     "key": "praetor+black-heart",
+     "key": "praetor+slavemaster+~pistol",
      "n": 1
     },
     {
@@ -564,23 +556,19 @@
      "n": 1
     },
     {
-     "key": "wretched+pistol",
+     "key": "wretched",
      "n": 1
     },
     {
-     "key": "wretched+trench-knife",
-     "n": 1
-    },
-    {
-     "key": "pit-locust",
+     "key": "wretched+sword-axe",
      "n": 1
     },
     {
      "key": "pit-locust+eater-of-the-flesh",
-     "n": 1
+     "n": 2
     },
     {
-     "key": "yoke-fiend+pistol",
+     "key": "yoke-fiend",
      "n": 1
     },
     {
@@ -588,7 +576,7 @@
      "n": 3
     }
    ],
-   "note": "Omnia Devoranda pays Sin Markers for taking models Down and striking Down models; ELITE models gain BLOCK, the rest Dash better. Melee DEMONIC models and spells to spend the Sin. Horde: as many bodies as the Field Strength allows. Not simulated: Seek Exploration (Desecrated Saint): a campaign Exploration Step Skill, with no effect in a single game; PISTOL (no melee use) (carried by Praetor, Wretched of the Court, Yoke Fiend).",
+   "note": "Omnia Devoranda pays Sin Markers for taking models Down and striking Down models; ELITE models gain BLOCK, the rest Dash better. Melee DEMONIC models and spells to spend the Sin. Horde: as many bodies as the Field Strength allows. Not simulated: Seek Exploration (Desecrated Saint): a campaign Exploration Step Skill, with no effect in a single game.",
    "source": "built"
   },
   {
@@ -892,10 +880,6 @@
      "n": 3
     },
     {
-     "key": "wretched+shotgun",
-     "n": 1
-    },
-    {
      "key": "wretched+incendiary-grenade",
      "n": 1
     },
@@ -904,11 +888,15 @@
      "n": 2
     },
     {
-     "key": "goetic-warlock",
+     "key": "sin-eater",
      "n": 1
     },
     {
-     "key": "sin-eater",
+     "key": "goetic-warlock+shotgun",
+     "n": 1
+    },
+    {
+     "key": "wretched",
      "n": 1
     }
    ],
@@ -1142,10 +1130,6 @@
      "n": 2
     },
     {
-     "key": "wretched+shotgun",
-     "n": 1
-    },
-    {
      "key": "pit-locust",
      "n": 1
     },
@@ -1162,7 +1146,11 @@
      "n": 1
     },
     {
-     "key": "goetic-warlock",
+     "key": "goetic-warlock+shotgun",
+     "n": 1
+    },
+    {
+     "key": "wretched",
      "n": 1
     }
    ],
@@ -1220,52 +1208,48 @@
    "faction": "Court",
    "variant": "lust",
    "category": 900,
-   "swap": 1,
+   "swap": 4,
    "style": "horde",
    "models": [
     {
-     "key": "praetor+black-heart+exquisite-pain+~pistol",
+     "key": "praetor+exquisite-pain+slavemaster+~pistol",
      "n": 1
     },
     {
-     "key": "sorcerer+trench-club",
+     "key": "hunter-left-hand-path+astragaloi",
      "n": 1
     },
     {
-     "key": "hunter-left-hand-path+rocket-propelled-grenade",
+     "key": "hell-knight",
      "n": 1
     },
     {
-     "key": "hell-knight+tormentor-chain",
-     "n": 1
-    },
-    {
-     "key": "hell-knight+astragaloi+raining-blood",
+     "key": "hell-knight+black-heart+fear-upgrade+ophidian-rifle",
      "n": 1
     },
     {
      "key": "wretched+trench-shield",
-     "n": 1
-    },
-    {
-     "key": "wretched+gas-mask+trench-knife",
-     "n": 1
-    },
-    {
-     "key": "wretched+blunderbuss+trench-knife",
-     "n": 1
-    },
-    {
-     "key": "yoke-fiend+blunderbuss+jaws-of-iron",
-     "n": 1
-    },
-    {
-     "key": "yoke-fiend",
-     "n": 1
-    },
-    {
-     "key": "yoke-fiend+shotgun+trench-knife",
      "n": 2
+    },
+    {
+     "key": "pit-locust",
+     "n": 2
+    },
+    {
+     "key": "yoke-fiend+rocket-propelled-grenade",
+     "n": 1
+    },
+    {
+     "key": "yoke-fiend+incendiary-ammunition+incendiary-grenade",
+     "n": 1
+    },
+    {
+     "key": "yoke-fiend+headtaker",
+     "n": 1
+    },
+    {
+     "key": "yoke-fiend+sword-axe",
+     "n": 1
     }
    ],
    "note": "Vetiti Voluptas lets any friendly model's Sin Markers fuel spells and Wretched need not be outnumbered; unmuzzled Yoke Fiends crowd enemies for -1 DICE. Horde: as many bodies as the Field Strength allows.",
@@ -1412,18 +1396,6 @@
      "n": 1
     },
     {
-     "key": "hell-knight+sword-axe",
-     "n": 1
-    },
-    {
-     "key": "wretched+pistol+trench-knife",
-     "n": 1
-    },
-    {
-     "key": "wretched+blunderbuss",
-     "n": 1
-    },
-    {
      "key": "wretched+combat-helmet+pistol",
      "n": 1
     },
@@ -1432,15 +1404,27 @@
      "n": 1
     },
     {
-     "key": "yoke-fiend+trench-shield",
-     "n": 1
-    },
-    {
      "key": "desecrated-saint+troop-flag-pride",
      "n": 1
     },
     {
      "key": "sin-eater",
+     "n": 1
+    },
+    {
+     "key": "hell-knight+pistol+sword-axe",
+     "n": 1
+    },
+    {
+     "key": "wretched+trench-knife",
+     "n": 1
+    },
+    {
+     "key": "yoke-fiend+blunderbuss+trench-shield",
+     "n": 1
+    },
+    {
+     "key": "wretched",
      "n": 1
     }
    ],
@@ -1924,27 +1908,23 @@
      "n": 1
     },
     {
-     "key": "sorcerer+hellblade+raining-blood+~sword-axe",
+     "key": "sorcerer+slavemaster+torture-instrument+~sword-axe",
      "n": 1
     },
     {
-     "key": "hell-knight+black-heart+flamethrower",
+     "key": "hunter-left-hand-path+rocket-propelled-grenade",
      "n": 1
     },
     {
-     "key": "wretched+shotgun+trench-shield",
-     "n": 1
-    },
-    {
-     "key": "wretched+blunderbuss",
+     "key": "hell-knight+slavemaster",
      "n": 1
     },
     {
      "key": "wretched+trench-shield",
-     "n": 2
+     "n": 1
     },
     {
-     "key": "wretched+trench-knife",
+     "key": "wretched+sword-axe",
      "n": 1
     },
     {
@@ -1952,7 +1932,7 @@
      "n": 2
     },
     {
-     "key": "sin-eater",
+     "key": "goetic-warlock",
      "n": 1
     }
    ],
@@ -2014,20 +1994,12 @@
      "n": 1
     },
     {
-     "key": "hell-knight+black-heart+great-sword-axe+~hellblade",
-     "n": 1
-    },
-    {
      "key": "hell-knight+black-heart+flamethrower",
      "n": 1
     },
     {
-     "key": "wretched+shotgun",
-     "n": 1
-    },
-    {
      "key": "wretched+shotgun+trench-knife",
-     "n": 2
+     "n": 1
     },
     {
      "key": "pit-locust",
@@ -2042,7 +2014,19 @@
      "n": 1
     },
     {
-     "key": "goetic-warlock",
+     "key": "goetic-warlock+shotgun",
+     "n": 1
+    },
+    {
+     "key": "wretched",
+     "n": 1
+    },
+    {
+     "key": "hell-knight+black-heart+great-sword-axe+shotgun+~hellblade",
+     "n": 1
+    },
+    {
+     "key": "wretched+trench-knife",
      "n": 1
     }
    ],
@@ -2612,14 +2596,6 @@
    "style": "horde",
    "models": [
     {
-     "key": "heretic-priest+standard-armour+trench-knife",
-     "n": 1
-    },
-    {
-     "key": "chorister+bolt-action-rifle+standard-armour",
-     "n": 1
-    },
-    {
      "key": "heretic-trooper+trench-knife",
      "n": 1
     },
@@ -2641,6 +2617,14 @@
     },
     {
      "key": "artillery-witch+standard-armour+trench-knife+trench-shield",
+     "n": 1
+    },
+    {
+     "key": "heretic-priest+bolt-action-rifle+standard-armour+trench-knife",
+     "n": 1
+    },
+    {
+     "key": "chorister+standard-armour+trench-knife",
      "n": 1
     }
    ],
@@ -2694,14 +2678,6 @@
    "style": "horde",
    "models": [
     {
-     "key": "heretic-priest+gas-mask+great-sword-axe+reinforced-armour",
-     "n": 1
-    },
-    {
-     "key": "chorister+great-hammer-maul+shotgun",
-     "n": 1
-    },
-    {
      "key": "heretic-trooper+trench-knife",
      "n": 1
     },
@@ -2731,6 +2707,14 @@
     },
     {
      "key": "goetic-warlock-legions",
+     "n": 1
+    },
+    {
+     "key": "heretic-priest+gas-mask+great-sword-axe+reinforced-armour+shotgun",
+     "n": 1
+    },
+    {
+     "key": "chorister+great-hammer-maul",
      "n": 1
     }
    ],
@@ -3087,27 +3071,23 @@
    "style": "elite",
    "models": [
     {
-     "key": "heretic-priest+shotgun",
+     "key": "heretic-priest+machine-gun",
      "n": 1
     },
     {
-     "key": "anointed-heavy-infantry+great-hammer-maul+trench-shield",
-     "n": 2
-    },
-    {
-     "key": "anointed-heavy-infantry+flamethrower+great-hammer-maul+trench-knife",
+     "key": "heretic-trooper+shovel-kit",
      "n": 1
     },
     {
-     "key": "anointed-heavy-infantry+flamethrower+great-sword-axe+trench-knife",
+     "key": "anointed-heavy-infantry+bolt-action-rifle",
      "n": 1
     },
     {
-     "key": "barbed-wire-banshee+automatic-shotgun+incendiary-grenade+standard-armour+trench-knife",
-     "n": 1
+     "key": "anointed-heavy-infantry+shotgun+shovel-kit",
+     "n": 4
     }
    ],
-   "note": "Every model has FEAR and ignores difficult terrain and gas; Semi-corporeal blunts Ranged Injuries, so walk them forward. Elite: few, well-kitted models. Not simulated: Sarcophagus Mine: Trigger ACTION; Slow and Creeping: Dash ACTION at 3\"; Tank Palanquin: Death From On High; Puppet Master ACTION.",
+   "note": "Every model has FEAR and ignores difficult terrain and gas; Semi-corporeal blunts Ranged Injuries, so walk them forward. Elite: few, well-kitted models.",
    "source": "built"
   },
   {
@@ -5299,43 +5279,43 @@
    "faction": "Heretic Naval Raiders",
    "variant": null,
    "category": 900,
-   "swap": -5,
+   "swap": 0,
    "style": "elite",
    "models": [
     {
-     "key": "heretic-captain+heavy-flamethrower",
+     "key": "heretic-captain+incendiary-grenade+mountaineer-kit+sacrificial-blade+submachine-gun",
      "n": 1
     },
     {
-     "key": "abyssal-commando+great-sword-axe+standard-armour",
+     "key": "abyssal-commando+hull-drill+incendiary-ammunition",
      "n": 1
     },
     {
-     "key": "drowned-chorister+blasphemous-staff+machine-gun",
+     "key": "drowned-chorister+boarding-axe+heavy-flamethrower+trench-knife",
      "n": 1
     },
     {
-     "key": "heretic-raider+flamethrower+great-hammer-maul",
+     "key": "heretic-raider+machine-gun",
      "n": 1
     },
     {
-     "key": "heretic-raider+anti-materiel-rifle-hl+standard-armour+sword-axe+unseen-advance",
+     "key": "heretic-raider+anti-materiel-rifle-hl+sword-axe+unseen-advance",
      "n": 1
     },
     {
-     "key": "anointed-heretic-raider+bolt-action-rifle+hellblade+incendiary-grenade+sword-axe",
+     "key": "anointed-heretic-raider+automatic-rifle+hellblade",
      "n": 1
     },
     {
-     "key": "anointed-heretic-raider+flamethrower+unseen-advance",
+     "key": "anointed-heretic-raider+gas-mask+heavy-flamethrower+unseen-advance",
      "n": 1
     },
     {
-     "key": "sin-eater-naval",
+     "key": "sea-hag+gas-mask+trench-club+troop-flag+unseen-advance",
      "n": 1
     }
    ],
-   "note": "Fast as Lightning and Unseen Advance put Heretic Raiders on the enemy early; the Captain and Anointed Raiders lead the boarding. Elite: few, well-kitted models. Not simulated: Fade ACTION; Puppet Master ACTION; Blasphemous Staff.",
+   "note": "Fast as Lightning and Unseen Advance put Heretic Raiders on the enemy early; the Captain and Anointed Raiders lead the boarding. Elite: few, well-kitted models. Not simulated: BLAST (aimed at a model, not a point on the ground) (carried by Sea Hag).",
    "source": "built"
   },
   {
@@ -5406,30 +5386,30 @@
    "models": [
     {
      "key": "drowned-chorister+heavy-flamethrower+standard-armour",
-     "n": 2
+     "n": 1
+    },
+    {
+     "key": "drowned-chorister+leviathan-bell+sacrificial-blade+sword-axe",
+     "n": 1
     },
     {
      "key": "drowned-chorister+automatic-shotgun+incendiary-grenade+leviathal-chorus+unholy-relic",
      "n": 1
     },
     {
-     "key": "heretic-raider+flamethrower+unseen-advance",
+     "key": "heretic-raider+great-sword-axe+standard-armour+submachine-gun",
      "n": 1
     },
     {
-     "key": "heretic-raider+infernal-brand+machine-gun+standard-armour",
-     "n": 1
+     "key": "heretic-raider+incendiary-grenade+infernal-brand+standard-armour+submachine-gun",
+     "n": 2
     },
     {
-     "key": "heretic-raider+infernal-brand+standard-armour+submachine-gun",
-     "n": 1
-    },
-    {
-     "key": "heretic-raider+automatic-shotgun+standard-armour",
+     "key": "heretic-raider+automatic-shotgun+standard-armour+unholy-relic",
      "n": 1
     }
    ],
-   "note": "Up to three Drowned Choristers (one the Leviathal Chorus) push their Unholy Hymns further together, and Wretched fight better near them. Elite: few, well-kitted models. Not simulated: Dread Harmony (enemy Success Rolls within 8\" become Risky).",
+   "note": "Up to three Drowned Choristers (one the Leviathal Chorus) push their Unholy Hymns further together, and Wretched fight better near them. Elite: few, well-kitted models.",
    "source": "built"
   },
   {
@@ -5442,43 +5422,43 @@
    "style": "horde",
    "models": [
     {
-     "key": "drowned-chorister+sacrificial-blade+shotgun",
-     "n": 1
-    },
-    {
      "key": "drowned-chorister+leviathal-chorus+sword-axe",
      "n": 1
     },
     {
-     "key": "drowned-chorister+sacrificial-blade+sword-axe",
+     "key": "drowned-chorister+leviathan-bell+trench-knife",
      "n": 1
     },
     {
-     "key": "heretic-raider+infernal-brand+machine-gun+standard-armour",
+     "key": "drowned-chorister+flamethrower",
      "n": 1
+    },
+    {
+     "key": "heretic-raider+flamethrower+unseen-advance",
+     "n": 2
     },
     {
      "key": "heretic-raider+great-sword-axe+standard-armour+submachine-gun",
      "n": 1
     },
     {
-     "key": "heretic-raider+trench-club",
-     "n": 2
-    },
-    {
-     "key": "heretic-raider+shotgun+sword-axe+trench-shield",
+     "key": "heretic-raider+automatic-shotgun+incendiary-ammunition+trench-club",
      "n": 1
     },
     {
-     "key": "heretic-raider+heavy-flamethrower",
+     "key": "heretic-raider+automatic-shotgun",
      "n": 1
     },
     {
-     "key": "heretic-raider+sword-axe",
+     "key": "heretic-raider+bolt-action-rifle+shovel-kit",
+     "n": 1
+    },
+    {
+     "key": "heretic-raider+shark-tooth-talisman+shotgun+sword-axe+trench-shield",
      "n": 1
     }
    ],
-   "note": "Up to three Drowned Choristers (one the Leviathal Chorus) push their Unholy Hymns further together, and Wretched fight better near them. Horde: as many bodies as the Field Strength allows. Not simulated: Dread Harmony (enemy Success Rolls within 8\" become Risky).",
+   "note": "Up to three Drowned Choristers (one the Leviathal Chorus) push their Unholy Hymns further together, and Wretched fight better near them. Horde: as many bodies as the Field Strength allows.",
    "source": "built"
   },
   {
@@ -5491,43 +5471,35 @@
    "style": "elite",
    "models": [
     {
-     "key": "drowned-chorister+hellblade+incendiary-grenade+machine-gun",
-     "n": 1
-    },
-    {
-     "key": "drowned-chorister+anti-materiel-rifle-hl+reinforced-armour",
-     "n": 1
+     "key": "drowned-chorister+heavy-flamethrower+standard-armour+wreckers-torch",
+     "n": 2
     },
     {
      "key": "drowned-chorister+leviathal-chorus+sword-axe",
      "n": 1
     },
     {
-     "key": "heretic-raider+heavy-flamethrower+shark-tooth-talisman+unholy-relic",
+     "key": "heretic-raider+infernal-brand+machine-gun+standard-armour",
      "n": 1
+    },
+    {
+     "key": "heretic-raider+great-sword-axe+standard-armour+submachine-gun",
+     "n": 2
     },
     {
      "key": "heretic-raider+grenade-launcher+hellblade",
      "n": 1
     },
     {
-     "key": "heretic-raider+incendiary-grenade+infernal-brand+standard-armour+submachine-gun",
+     "key": "heretic-raider+submachine-gun+sword-axe+unholy-relic",
      "n": 1
     },
     {
-     "key": "heretic-raider+automatic-shotgun+standard-armour",
-     "n": 1
-    },
-    {
-     "key": "heretic-raider+heavy-flamethrower+unholy-relic",
-     "n": 1
-    },
-    {
-     "key": "heretic-raider+shark-tooth-talisman+shotgun+sword-axe+trench-shield",
+     "key": "goetic-warlock-naval",
      "n": 1
     }
    ],
-   "note": "Up to three Drowned Choristers (one the Leviathal Chorus) push their Unholy Hymns further together, and Wretched fight better near them. Elite: few, well-kitted models. Not simulated: Dread Harmony (enemy Success Rolls within 8\" become Risky); BLAST (aimed at a model, not a point on the ground) (carried by Heretic Raider).",
+   "note": "Up to three Drowned Choristers (one the Leviathal Chorus) push their Unholy Hymns further together, and Wretched fight better near them. Elite: few, well-kitted models. Not simulated: CUMBERSOME (carried by Drowned Chorister); BLAST (aimed at a model, not a point on the ground) (carried by Heretic Raider).",
    "source": "built"
   },
   {
@@ -5593,43 +5565,47 @@
    "faction": "Heretic Naval Raiders",
    "variant": "choir",
    "category": 900,
-   "swap": -3,
+   "swap": -2,
    "style": "elite",
    "models": [
     {
-     "key": "drowned-chorister+anti-materiel-rifle-hl+reinforced-armour",
-     "n": 1
-    },
-    {
-     "key": "drowned-chorister+leviathal-chorus+sword-axe",
-     "n": 1
-    },
-    {
-     "key": "drowned-chorister+machine-gun+shovel-kit+standard-armour",
-     "n": 1
-    },
-    {
-     "key": "heretic-raider+automatic-shotgun+hellblade",
-     "n": 1
-    },
-    {
-     "key": "heretic-raider+great-sword-axe+standard-armour+submachine-gun",
-     "n": 1
-    },
-    {
-     "key": "heretic-raider+heavy-flamethrower+unholy-relic",
+     "key": "drowned-chorister+boarding-axe+gas-grenade+heavy-flamethrower",
      "n": 2
     },
     {
-     "key": "heretic-raider+automatic-shotgun+standard-armour+unholy-relic",
-     "n": 2
+     "key": "drowned-chorister+automatic-shotgun+incendiary-grenade+leviathal-chorus+unholy-relic",
+     "n": 1
+    },
+    {
+     "key": "heretic-raider+machine-gun",
+     "n": 1
+    },
+    {
+     "key": "heretic-raider+incendiary-grenade+infernal-brand+standard-armour+submachine-gun",
+     "n": 1
+    },
+    {
+     "key": "heretic-raider+standard-armour+submachine-gun",
+     "n": 1
+    },
+    {
+     "key": "heretic-raider+anti-materiel-rifle-hl+shark-tooth-talisman+standard-armour",
+     "n": 1
+    },
+    {
+     "key": "heretic-raider+shark-tooth-talisman+shotgun+sword-axe+trench-shield",
+     "n": 1
+    },
+    {
+     "key": "naval-wretched+combat-helmet+great-hammer-maul+infernal-brand+shark-tooth-talisman+shotgun",
+     "n": 1
     },
     {
      "key": "sin-eater-naval",
      "n": 1
     }
    ],
-   "note": "Up to three Drowned Choristers (one the Leviathal Chorus) push their Unholy Hymns further together, and Wretched fight better near them. Elite: few, well-kitted models. Not simulated: Dread Harmony (enemy Success Rolls within 8\" become Risky).",
+   "note": "Up to three Drowned Choristers (one the Leviathal Chorus) push their Unholy Hymns further together, and Wretched fight better near them. Elite: few, well-kitted models. Not simulated: Chattel; BLAST (aimed at a model, not a point on the ground) (carried by Drowned Chorister).",
    "source": "built"
   },
   {
@@ -5642,47 +5618,43 @@
    "style": "horde",
    "models": [
     {
-     "key": "drowned-chorister+hellblade+incendiary-grenade+machine-gun",
+     "key": "drowned-chorister+heavy-flamethrower",
      "n": 1
     },
     {
-     "key": "drowned-chorister+automatic-shotgun",
+     "key": "drowned-chorister+boarding-axe+shark-tooth-talisman+unholy-relic",
      "n": 1
     },
     {
-     "key": "drowned-chorister+automatic-shotgun+incendiary-grenade+leviathal-chorus+unholy-relic",
+     "key": "drowned-chorister+leviathal-chorus+sword-axe",
      "n": 1
     },
     {
-     "key": "heretic-raider+great-sword-axe+standard-armour+submachine-gun",
+     "key": "heretic-raider+bolt-action-rifle+great-sword-axe",
      "n": 1
     },
     {
-     "key": "heretic-raider+incendiary-grenade+infernal-brand+standard-armour+submachine-gun",
+     "key": "heretic-raider+machine-gun",
      "n": 1
     },
     {
-     "key": "heretic-raider+heavy-flamethrower",
+     "key": "heretic-raider+automatic-shotgun+hellblade",
      "n": 1
     },
     {
-     "key": "heretic-raider+hellblade",
+     "key": "heretic-raider+shotgun+trench-shield",
      "n": 1
     },
     {
-     "key": "heretic-raider+anti-materiel-rifle-hl",
+     "key": "heretic-raider+flamethrower+frag-grenade+infernal-brand",
+     "n": 2
+    },
+    {
+     "key": "heretic-raider+anti-materiel-rifle-hl+shark-tooth-talisman+standard-armour",
      "n": 1
     },
     {
-     "key": "heretic-raider+boarding-axe+semi-automatic-rifle+sword-axe",
-     "n": 1
-    },
-    {
-     "key": "heretic-raider+semi-automatic-rifle+shark-tooth-talisman+sword-axe",
-     "n": 1
-    },
-    {
-     "key": "heretic-raider+bolt-action-rifle+shovel-kit",
+     "key": "heretic-raider+automatic-shotgun+standard-armour+unholy-relic",
      "n": 1
     },
     {
@@ -5690,7 +5662,7 @@
      "n": 1
     }
    ],
-   "note": "Up to three Drowned Choristers (one the Leviathal Chorus) push their Unholy Hymns further together, and Wretched fight better near them. Horde: as many bodies as the Field Strength allows. Not simulated: Dread Harmony (enemy Success Rolls within 8\" become Risky).",
+   "note": "Up to three Drowned Choristers (one the Leviathal Chorus) push their Unholy Hymns further together, and Wretched fight better near them. Horde: as many bodies as the Field Strength allows. Not simulated: BLAST (aimed at a model, not a point on the ground) (carried by Heretic Raider).",
    "source": "built"
   },
   {
@@ -6224,14 +6196,6 @@
      "n": 1
     },
     {
-     "key": "lazarist-communicant+submachine-gun+trench-club",
-     "n": 1
-    },
-    {
-     "key": "lazarist-castigator+anti-tank-hammer+flamethrower",
-     "n": 1
-    },
-    {
      "key": "leper-pilgrim+holy-icon-armour+misericordia+submachine-gun+trench-knife",
      "n": 1
     },
@@ -6245,6 +6209,14 @@
     },
     {
      "key": "procession-stigmatic-nun+great-sword-axe+holy-icon-armour",
+     "n": 1
+    },
+    {
+     "key": "lazarist-castigator+anti-tank-hammer+submachine-gun",
+     "n": 1
+    },
+    {
+     "key": "lazarist-communicant+flamethrower+trench-club",
      "n": 1
     }
    ],
@@ -6261,43 +6233,43 @@
    "style": "horde",
    "models": [
     {
-     "key": "lazarist-prophet+musket+trench-knife",
+     "key": "lazarist-prophet+great-sword-axe+standard-armour+submachine-gun",
      "n": 1
     },
     {
-     "key": "lazarist-communicant+field-shrine+incendiary-grenade+musket",
+     "key": "lazarist-communicant+molotov-cocktail+trench-club",
      "n": 1
     },
     {
-     "key": "lazarist-castigator+holy-icon-shield+submachine-gun",
+     "key": "lazarist-castigator+blunderbuss+holy-icon-armour",
      "n": 1
     },
     {
-     "key": "leper-pilgrim+great-hammer-maul",
+     "key": "leper-pilgrim+standard-armour+trench-club",
      "n": 1
     },
     {
-     "key": "leper-pilgrim+ragged-vestments+shotgun",
+     "key": "leper-pilgrim+medi-kit+musket+zealot-strength",
      "n": 1
     },
     {
-     "key": "procession-stigmatic-nun+sword-axe",
+     "key": "procession-stigmatic-nun+field-shrine+warcross",
      "n": 1
     },
     {
-     "key": "procession-stigmatic-nun+great-hammer-maul",
+     "key": "procession-stigmatic-nun+great-sword-axe+holy-icon-armour",
+     "n": 1
+    },
+    {
+     "key": "procession-ecclesiastic-prisoner+martyrdom-device",
      "n": 2
-    },
-    {
-     "key": "procession-stigmatic-nun+gas-mask+standard-armour+sword-axe+trench-knife",
-     "n": 1
     },
     {
      "key": "procession-anchorite-shrine",
      "n": 1
     },
     {
-     "key": "sister-of-saint-cosmas-procession",
+     "key": "ammo-monk-procession",
      "n": 1
     }
    ],
@@ -6351,51 +6323,55 @@
    "faction": "Procession",
    "variant": null,
    "category": 900,
-   "swap": -2,
+   "swap": 1,
    "style": "horde",
    "models": [
     {
-     "key": "lazarist-prophet+semi-automatic-rifle+trench-club",
+     "key": "lazarist-prophet+great-sword-axe+standard-armour+submachine-gun",
      "n": 1
     },
     {
-     "key": "lazarist-communicant+holy-icon-armour+shotgun+trench-shield",
+     "key": "lazarist-communicant+warcross",
      "n": 1
     },
     {
-     "key": "lazarist-castigator+musket+zealot-strength-castigator",
+     "key": "lazarist-castigator+bolt-action-rifle+field-shrine+incendiary-grenade+reinforced-armour",
      "n": 1
     },
     {
-     "key": "leper-pilgrim+sniper-rifle",
+     "key": "leper-pilgrim+blessed-millstone+incendiary-grenade+mountaineer-kit",
      "n": 1
     },
     {
-     "key": "leper-pilgrim+flail-scourge+medi-kit",
+     "key": "leper-pilgrim+shotgun",
      "n": 1
     },
     {
-     "key": "leper-pilgrim+anti-tank-hammer+holy-icon-armour",
+     "key": "leper-pilgrim+anti-tank-hammer+holy-icon-armour+molotov-cocktail",
      "n": 1
     },
     {
-     "key": "leper-pilgrim+submachine-gun+trench-shield",
+     "key": "leper-pilgrim+great-sword-axe+semi-automatic-rifle+standard-armour",
      "n": 1
     },
     {
-     "key": "procession-stigmatic-nun+anti-tank-hammer+gas-mask+standard-armour",
+     "key": "leper-pilgrim+trench-club",
      "n": 1
     },
     {
-     "key": "procession-stigmatic-nun+trench-club",
-     "n": 2
-    },
-    {
-     "key": "procession-stigmatic-nun+mountaineer-kit+trench-club+trench-shield",
+     "key": "leper-pilgrim+holy-icon-armour+incendiary-grenade",
      "n": 1
     },
     {
-     "key": "witchburner-procession",
+     "key": "procession-stigmatic-nun+anti-tank-hammer",
+     "n": 1
+    },
+    {
+     "key": "procession-anchorite-shrine",
+     "n": 1
+    },
+    {
+     "key": "ammo-monk-procession",
      "n": 1
     }
    ],
@@ -6412,27 +6388,27 @@
    "style": "elite",
    "models": [
     {
-     "key": "lazarist-prophet+trench-knife+trench-shield",
+     "key": "lazarist-prophet+holy-icon-armour+shotgun",
      "n": 1
     },
     {
-     "key": "lazarist-communicant+shotgun+standard-armour",
+     "key": "lazarist-communicant+trench-club+warcross",
      "n": 1
     },
     {
-     "key": "lazarist-communicant+ragged-vestments+sword-axe",
+     "key": "lazarist-communicant+great-hammer-maul+ragged-vestments",
      "n": 1
     },
     {
-     "key": "lazarist-communicant+great-sword-axe+trench-club+warcross",
+     "key": "lazarist-communicant+anti-tank-hammer+trench-club",
      "n": 1
     },
     {
-     "key": "lazarist-castigator+shotgun+standard-armour",
+     "key": "lazarist-castigator+blunderbuss+great-sword-axe+warcross",
      "n": 2
     },
     {
-     "key": "lazarist-castigator+punt-gun+standard-armour+zealot-strength-castigator",
+     "key": "lazarist-castigator+bolt-action-rifle",
      "n": 1
     }
    ],
@@ -6449,19 +6425,19 @@
    "style": "horde",
    "models": [
     {
-     "key": "lazarist-prophet+musket+standard-armour",
+     "key": "lazarist-prophet+molotov-cocktail+musket",
      "n": 1
     },
     {
-     "key": "lazarist-communicant+musket+trench-knife",
-     "n": 2
-    },
-    {
-     "key": "lazarist-castigator+musket+trench-club",
+     "key": "lazarist-communicant+great-sword-axe",
      "n": 1
     },
     {
-     "key": "lazarist-castigator+trench-club+trench-knife+warcross",
+     "key": "lazarist-communicant+ragged-vestments+sword-axe",
+     "n": 1
+    },
+    {
+     "key": "lazarist-castigator+trench-club",
      "n": 1
     },
     {
@@ -6469,19 +6445,23 @@
      "n": 1
     },
     {
-     "key": "procession-stigmatic-nun+misericordia",
+     "key": "lazarist-castigator+blunderbuss+great-hammer-maul",
      "n": 1
     },
     {
-     "key": "procession-ecclesiastic-prisoner+ragged-vestments+trench-shield",
+     "key": "procession-stigmatic-nun+gas-mask+great-sword-axe",
      "n": 1
     },
     {
-     "key": "procession-ecclesiastic-prisoner+flail-scourge",
+     "key": "procession-ecclesiastic-prisoner+flail-scourge+warcross",
      "n": 1
     },
     {
-     "key": "procession-ecclesiastic-prisoner+blunderbuss+ragged-vestments+trench-shield+warcross",
+     "key": "procession-ecclesiastic-prisoner+flail-scourge+trench-shield+warcross",
+     "n": 1
+    },
+    {
+     "key": "procession-ecclesiastic-prisoner+flail-scourge+ragged-vestments+warcross",
      "n": 1
     }
    ],
@@ -6498,35 +6478,35 @@
    "style": "elite",
    "models": [
     {
-     "key": "lazarist-prophet+holy-relic+shotgun+trench-shield",
+     "key": "lazarist-prophet+field-shrine+shotgun+trench-knife",
      "n": 1
     },
     {
-     "key": "lazarist-communicant+flail-scourge+penitents-phylactery+ragged-vestments+sword-axe",
+     "key": "lazarist-communicant+field-shrine+great-flail-scourge+mountaineer-kit+standard-armour",
      "n": 1
     },
     {
-     "key": "lazarist-communicant+flail-scourge+holy-icon-armour+punt-gun",
+     "key": "lazarist-communicant+great-sword-axe+troop-flag",
      "n": 1
     },
     {
-     "key": "lazarist-communicant+ragged-vestments+sword-axe",
+     "key": "lazarist-communicant+flamethrower+sword-axe",
      "n": 1
     },
     {
-     "key": "lazarist-communicant+anti-tank-hammer+trench-club",
+     "key": "lazarist-communicant+anti-tank-hammer+holy-icon-shield",
      "n": 1
     },
     {
-     "key": "lazarist-castigator+flail-scourge+medi-kit+standard-armour+warcross",
+     "key": "lazarist-castigator+shotgun+standard-armour",
      "n": 1
     },
     {
-     "key": "lazarist-castigator+bells-of-warding+field-shrine+warcross+wrath-of-god",
+     "key": "lazarist-castigator+punt-gun+standard-armour+zealot-strength-castigator",
      "n": 1
     }
    ],
-   "note": "Castigators shepherd Lazarist Communicants (one per two) and armed Prisoners; Communicants away from a Castigator roll Risky. Elite: few, well-kitted models.",
+   "note": "Castigators shepherd Lazarist Communicants (one per two) and armed Prisoners; Communicants away from a Castigator roll Risky. Elite: few, well-kitted models. Not simulated: CUMBERSOME (carried by Lazarist Communicant).",
    "source": "built"
   },
   {
@@ -6551,15 +6531,7 @@
      "n": 1
     },
     {
-     "key": "lazarist-communicant+musket+trench-knife",
-     "n": 2
-    },
-    {
      "key": "lazarist-castigator+bolt-action-rifle+sword-axe+zealot-strength-castigator",
-     "n": 1
-    },
-    {
-     "key": "lazarist-castigator+warcross",
      "n": 1
     },
     {
@@ -6575,7 +6547,15 @@
      "n": 1
     },
     {
-     "key": "witchburner-procession",
+     "key": "lazarist-castigator+musket+warcross",
+     "n": 1
+    },
+    {
+     "key": "lazarist-communicant+trench-knife",
+     "n": 2
+    },
+    {
+     "key": "witchburner-procession+musket",
      "n": 1
     }
    ],
@@ -6588,39 +6568,39 @@
    "faction": "Procession",
    "variant": "flock",
    "category": 900,
-   "swap": -1,
+   "swap": -2,
    "style": "elite",
    "models": [
     {
-     "key": "lazarist-prophet+holy-relic+shotgun+trench-shield",
+     "key": "lazarist-prophet+flail-scourge+holy-icon-armour+martyrdom-pills",
      "n": 1
     },
     {
-     "key": "lazarist-communicant+anti-tank-hammer+blessed-icon+holy-icon-shield",
+     "key": "lazarist-communicant+great-sword-axe+troop-flag",
      "n": 1
     },
     {
-     "key": "lazarist-communicant+anti-tank-hammer+shotgun+trench-club",
+     "key": "lazarist-communicant+anti-tank-hammer+holy-icon-shield",
      "n": 1
     },
     {
-     "key": "lazarist-communicant+flail-scourge+holy-icon-armour+punt-gun",
+     "key": "lazarist-castigator+flamethrower+gas-mask+holy-relic+molotov-cocktail",
      "n": 1
     },
     {
-     "key": "lazarist-communicant+great-sword-axe+trench-club+warcross",
+     "key": "lazarist-castigator+bells-of-warding+field-shrine+warcross+wrath-of-god",
      "n": 1
     },
     {
-     "key": "lazarist-castigator+misericordia+sword-axe+zealot-strength-castigator",
+     "key": "lazarist-castigator+bolt-action-rifle+sword-axe+zealot-strength-castigator",
      "n": 1
     },
     {
-     "key": "lazarist-castigator+blessed-icon+standard-armour+trench-club+trench-shield",
+     "key": "procession-stigmatic-nun+field-shrine+great-sword-axe+holy-icon-armour",
      "n": 1
     },
     {
-     "key": "witchburner-procession",
+     "key": "procession-stigmatic-nun+blessed-icon+ragged-vestments+warcross",
      "n": 1
     }
    ],
@@ -6633,11 +6613,19 @@
    "faction": "Procession",
    "variant": "flock",
    "category": 900,
-   "swap": 3,
+   "swap": 5,
    "style": "horde",
    "models": [
     {
-     "key": "lazarist-prophet+standard-armour+trench-club",
+     "key": "lazarist-prophet+great-sword-axe+molotov-cocktail+musket",
+     "n": 1
+    },
+    {
+     "key": "lazarist-communicant+trench-club+warcross",
+     "n": 3
+    },
+    {
+     "key": "lazarist-communicant+blessed-icon+great-sword-axe+trench-club+warcross",
      "n": 1
     },
     {
@@ -6645,35 +6633,23 @@
      "n": 1
     },
     {
-     "key": "lazarist-communicant+molotov-cocktail+musket",
-     "n": 3
-    },
-    {
-     "key": "lazarist-communicant+flail-scourge",
+     "key": "lazarist-communicant+flail-scourge+incendiary-ammunition+misericordia",
      "n": 1
     },
     {
-     "key": "lazarist-communicant+ragged-vestments+sword-axe",
+     "key": "lazarist-castigator+musket+trench-club",
+     "n": 2
+    },
+    {
+     "key": "lazarist-castigator+bolt-action-rifle+sword-axe",
      "n": 1
     },
     {
-     "key": "lazarist-castigator+gas-mask+sword-axe+trench-club",
+     "key": "procession-ecclesiastic-prisoner+flail-scourge+martyrdom-device+trench-shield",
      "n": 1
     },
     {
-     "key": "lazarist-castigator+incendiary-ammunition+musket",
-     "n": 1
-    },
-    {
-     "key": "lazarist-castigator+trench-knife",
-     "n": 1
-    },
-    {
-     "key": "procession-ecclesiastic-prisoner+flail-scourge+musket+ragged-vestments+warcross",
-     "n": 1
-    },
-    {
-     "key": "communicant-anti-tank-hunter-procession",
+     "key": "ammo-monk-procession",
      "n": 1
     }
    ],
@@ -8097,27 +8073,31 @@
    "style": "elite",
    "models": [
     {
-     "key": "war-prophet+incendiary-ammunition+misericordia+shotgun",
+     "key": "war-prophet+anti-tank-hammer+incendiary-grenade+semi-automatic-rifle",
      "n": 1
     },
     {
-     "key": "communicant+flail-scourge+sniper-rifle+trench-club+warcross",
+     "key": "communicant+blessed-icon+medi-kit+reinforced-armour+sniper-rifle+trench-club",
      "n": 1
     },
     {
-     "key": "castigator+holy-icon-shield+standard-armour+submachine-gun",
+     "key": "castigator+misericordia+standard-armour+submachine-gun+trench-shield",
      "n": 1
     },
     {
-     "key": "stigmatic-nun+standard-armour+trench-knife+trench-shield",
-     "n": 4
+     "key": "stigmatic-nun+automatic-pistol+pistol+standard-armour+trench-knife",
+     "n": 2
     },
     {
-     "key": "anchorite-shrine",
+     "key": "stigmatic-nun+flail-scourge+incendiary-ammunition+mountaineer-kit+standard-armour",
+     "n": 1
+    },
+    {
+     "key": "stigmatic-nun+field-shrine+gas-mask+great-hammer-maul+iron-capirote",
      "n": 1
     }
    ],
-   "note": "The War Prophet leads faithful Pilgrims and Stigmatic Nuns forward; numbers and blessings over armour. Elite: few, well-kitted models.",
+   "note": "The War Prophet leads faithful Pilgrims and Stigmatic Nuns forward; numbers and blessings over armour. Elite: few, well-kitted models. Not simulated: PISTOL (no melee use) (carried by Stigmatic Nun).",
    "source": "built"
   },
   {
@@ -8130,11 +8110,11 @@
    "style": "horde",
    "models": [
     {
-     "key": "war-prophet+flamethrower+incendiary-grenade",
+     "key": "war-prophet+misericordia+shotgun",
      "n": 1
     },
     {
-     "key": "communicant+flail-scourge+sniper-rifle+warcross",
+     "key": "communicant+gas-mask+incendiary-grenade+reinforced-armour",
      "n": 1
     },
     {
@@ -8142,20 +8122,20 @@
      "n": 1
     },
     {
-     "key": "trench-pilgrim+misericordia",
+     "key": "trench-pilgrim+molotov-cocktail+punt-gun+sword-axe",
+     "n": 1
+    },
+    {
+     "key": "trench-pilgrim+bolt-action-rifle+flail-scourge",
+     "n": 1
+    },
+    {
+     "key": "trench-pilgrim+flail-scourge+submachine-gun",
      "n": 1
     },
     {
      "key": "stigmatic-nun+standard-armour+sword-axe",
-     "n": 1
-    },
-    {
-     "key": "stigmatic-nun+trench-knife+trench-shield",
      "n": 2
-    },
-    {
-     "key": "stigmatic-nun+sword-axe",
-     "n": 1
     },
     {
      "key": "ecclesiastic-prisoner",
@@ -8179,39 +8159,39 @@
    "faction": "Trench Pilgrims",
    "variant": null,
    "category": 900,
-   "swap": -5,
+   "swap": 0,
    "style": "elite",
    "models": [
     {
-     "key": "war-prophet+anti-tank-hammer+iron-capirote+machine-gun",
+     "key": "war-prophet+anti-tank-hammer+semi-automatic-rifle",
      "n": 1
     },
     {
-     "key": "communicant+blessed-icon+medi-kit+reinforced-armour+sniper-rifle+trench-club",
+     "key": "communicant+anti-tank-hammer+standard-armour+trench-knife",
      "n": 1
     },
     {
-     "key": "castigator+holy-icon-shield+standard-armour+submachine-gun",
+     "key": "castigator+flamethrower+martyrdom-pills+reinforced-armour",
      "n": 1
     },
     {
-     "key": "trench-pilgrim+flail-scourge+martyrdom-pills+submachine-gun",
+     "key": "stigmatic-nun+gas-mask+incendiary-ammunition+misericordia+trench-shield",
      "n": 1
     },
     {
-     "key": "stigmatic-nun+field-shrine+standard-armour+trench-knife",
-     "n": 1
-    },
-    {
-     "key": "stigmatic-nun+flail-scourge+incendiary-ammunition+martyrdom-pills+mountaineer-kit+standard-armour",
-     "n": 1
+     "key": "stigmatic-nun+automatic-pistol+pistol+standard-armour+trench-knife",
+     "n": 2
     },
     {
      "key": "anchorite-shrine",
      "n": 1
+    },
+    {
+     "key": "scripture-guardian-pilgrims",
+     "n": 1
     }
    ],
-   "note": "The War Prophet leads faithful Pilgrims and Stigmatic Nuns forward; numbers and blessings over armour. Elite: few, well-kitted models.",
+   "note": "The War Prophet leads faithful Pilgrims and Stigmatic Nuns forward; numbers and blessings over armour. Elite: few, well-kitted models. Not simulated: PISTOL (no melee use) (carried by Stigmatic Nun).",
    "source": "built"
   },
   {
@@ -8220,51 +8200,55 @@
    "faction": "Trench Pilgrims",
    "variant": null,
    "category": 900,
-   "swap": -1,
+   "swap": 0,
    "style": "horde",
    "models": [
     {
-     "key": "war-prophet+great-sword-axe+martyrdom-pills+mountaineer-kit+shotgun",
+     "key": "war-prophet+holy-icon-shield+submachine-gun+trench-club",
      "n": 1
     },
     {
-     "key": "communicant+musket",
+     "key": "communicant+incendiary-grenade+sword-axe",
      "n": 1
     },
     {
-     "key": "castigator+warcross+zealot-strength-castigator",
+     "key": "castigator+flail-scourge+incendiary-grenade+sniper-rifle+zealot-strength-castigator",
      "n": 1
     },
     {
-     "key": "trench-pilgrim+incendiary-grenade+submachine-gun+trench-club+zealot-strength",
+     "key": "trench-pilgrim+flamethrower+great-hammer-maul",
      "n": 1
     },
     {
-     "key": "trench-pilgrim+blunderbuss+trench-club",
-     "n": 2
-    },
-    {
-     "key": "stigmatic-nun+flail-scourge",
+     "key": "trench-pilgrim+incendiary-grenade+trench-club+zealot-strength",
      "n": 1
     },
     {
-     "key": "stigmatic-nun+flail-scourge+standard-armour",
+     "key": "trench-pilgrim+trench-club",
      "n": 1
     },
     {
-     "key": "stigmatic-nun+trench-knife+trench-shield",
+     "key": "trench-pilgrim+flail-scourge+machine-gun",
      "n": 1
     },
     {
-     "key": "stigmatic-nun+misericordia+trench-club",
+     "key": "trench-pilgrim+gas-mask+incendiary-ammunition+misericordia+semi-automatic-rifle",
+     "n": 1
+    },
+    {
+     "key": "stigmatic-nun+standard-armour+sword-axe",
+     "n": 1
+    },
+    {
+     "key": "stigmatic-nun+great-hammer-maul",
+     "n": 1
+    },
+    {
+     "key": "stigmatic-nun+iron-capirote+trench-knife",
      "n": 1
     },
     {
      "key": "anchorite-shrine",
-     "n": 1
-    },
-    {
-     "key": "scripture-guardian-pilgrims",
      "n": 1
     }
    ],
@@ -8293,11 +8277,19 @@
      "n": 1
     },
     {
-     "key": "stigmatic-nun+great-sword-axe+hyssop-weave+martyrdom-pills",
+     "key": "trench-pilgrim+bolt-action-rifle",
      "n": 1
     },
     {
-     "key": "stigmatic-nun+great-sword-axe+hyssop-weave+incendiary-ammunition",
+     "key": "trench-pilgrim+bolt-action-rifle+standard-armour",
+     "n": 1
+    },
+    {
+     "key": "trench-pilgrim+bolt-action-rifle+trench-knife",
+     "n": 1
+    },
+    {
+     "key": "trench-pilgrim+semi-automatic-rifle+standard-armour+trench-knife",
      "n": 1
     },
     {
@@ -8371,15 +8363,11 @@
    "style": "elite",
    "models": [
     {
-     "key": "war-prophet+shotgun+standard-armour",
+     "key": "war-prophet+hyssop-weave+molotov-cocktail+semi-automatic-rifle",
      "n": 1
     },
     {
-     "key": "communicant+misericordia+reinforced-armour+semi-automatic-rifle",
-     "n": 1
-    },
-    {
-     "key": "castigator+great-sword-axe+hyssop-weave+sacrificial-lamb+sword-axe+zealot-strength-castigator",
+     "key": "castigator+holy-relic+incendiary-ammunition+machine-gun+medi-kit+reinforced-armour",
      "n": 1
     },
     {
@@ -8387,19 +8375,19 @@
      "n": 1
     },
     {
-     "key": "trench-pilgrim+blunderbuss+gas-mask+incendiary-ammunition+trench-shield",
+     "key": "stigmatic-nun+great-hammer-maul+hyssop-weave",
      "n": 1
     },
     {
-     "key": "stigmatic-nun+great-sword-axe+hyssop-weave+martyrdom-pills",
+     "key": "stigmatic-nun+automatic-pistol+field-shrine+standard-armour",
      "n": 1
     },
     {
-     "key": "stigmatic-nun+sword-axe",
+     "key": "stigmatic-nun+hyssop-weave+sword-axe",
      "n": 1
     },
     {
-     "key": "stigmatic-nun+great-sword-axe+hyssop-weave",
+     "key": "stigmatic-nun+automatic-pistol+blood-of-the-lamb-nun+martyrdom-pills+sword-axe",
      "n": 1
     },
     {
@@ -8407,7 +8395,7 @@
      "n": 1
     }
    ],
-   "note": "Favour of the Lord adds a Blessing Marker each Turn, Hyssop Weave moves them; the War Prophet's Day of His Wrath strikes at range. Elite: few, well-kitted models. Not simulated: Blood of the Lamb: the Castigators' extra Battle Scar (campaign).",
+   "note": "Favour of the Lord adds a Blessing Marker each Turn, Hyssop Weave moves them; the War Prophet's Day of His Wrath strikes at range. Elite: few, well-kitted models. Not simulated: Blood of the Lamb: the Castigators' extra Battle Scar (campaign); PISTOL (no melee use) (carried by Stigmatic Nun).",
    "source": "built"
   },
   {
@@ -8473,31 +8461,39 @@
    "faction": "Trench Pilgrims",
    "variant": "cavalcade",
    "category": 900,
-   "swap": -4,
+   "swap": -1,
    "style": "elite",
    "models": [
     {
-     "key": "war-prophet+flamethrower+medi-kit",
+     "key": "war-prophet+hyssop-weave+molotov-cocktail+semi-automatic-rifle",
      "n": 1
     },
     {
-     "key": "communicant+machine-gun+reinforced-armour+trench-club",
+     "key": "communicant+flamethrower",
      "n": 1
     },
     {
-     "key": "trench-pilgrim+machine-gun+sacrificial-lamb",
+     "key": "castigator+anti-tank-hammer+reinforced-armour",
      "n": 1
     },
     {
-     "key": "stigmatic-nun+great-sword-axe+hyssop-weave+martyrdom-pills",
-     "n": 2
+     "key": "trench-pilgrim+field-shrine+great-sword-axe+standard-armour",
+     "n": 1
     },
     {
      "key": "stigmatic-nun+automatic-pistol+blood-of-the-lamb-nun+hyssop-weave+martyrdom-pills+sword-axe",
      "n": 1
     },
     {
-     "key": "stigmatic-nun+automatic-pistol+field-shrine+great-hammer-maul+standard-armour",
+     "key": "stigmatic-nun+automatic-pistol+hyssop-weave+iron-capirote+misericordia+pistol",
+     "n": 1
+    },
+    {
+     "key": "stigmatic-nun+field-shrine+pistol",
+     "n": 1
+    },
+    {
+     "key": "stigmatic-nun+blessed-icon+flail-scourge",
      "n": 1
     },
     {
@@ -8514,27 +8510,31 @@
    "faction": "Trench Pilgrims",
    "variant": "cavalcade",
    "category": 900,
-   "swap": 1,
+   "swap": -1,
    "style": "horde",
    "models": [
     {
-     "key": "war-prophet+flamethrower",
+     "key": "war-prophet+hyssop-weave+semi-automatic-rifle",
      "n": 1
     },
     {
-     "key": "communicant+anti-tank-hammer+shotgun",
+     "key": "communicant+flail-scourge+hyssop-weave+molotov-cocktail+sword-axe",
      "n": 1
     },
     {
-     "key": "castigator+great-sword-axe+hyssop-weave+sacrificial-lamb+sword-axe+zealot-strength-castigator",
+     "key": "castigator+blunderbuss+holy-icon-shield+hyssop-weave",
      "n": 1
     },
     {
-     "key": "trench-pilgrim+martyrdom-pills+semi-automatic-rifle",
+     "key": "trench-pilgrim+great-sword-axe+musket+standard-armour",
      "n": 1
     },
     {
-     "key": "trench-pilgrim+flamethrower+molotov-cocktail+trench-knife+zealot-strength",
+     "key": "trench-pilgrim+molotov-cocktail+trench-shield",
+     "n": 1
+    },
+    {
+     "key": "trench-pilgrim+flamethrower+molotov-cocktail+trench-knife",
      "n": 1
     },
     {
@@ -8542,23 +8542,19 @@
      "n": 1
     },
     {
-     "key": "trench-pilgrim+blunderbuss+warcross",
+     "key": "trench-pilgrim+incendiary-grenade+iron-capirote",
      "n": 1
     },
     {
-     "key": "stigmatic-nun+flail-scourge+iron-capirote+sword-axe",
+     "key": "trench-pilgrim+flail-scourge+martyrdom-pills+semi-automatic-rifle",
      "n": 1
     },
     {
-     "key": "stigmatic-nun+great-hammer-maul+hyssop-weave",
+     "key": "stigmatic-nun+blood-of-the-lamb-nun+great-hammer-maul+martyrdom-pills+mountaineer-kit",
      "n": 1
     },
     {
-     "key": "stigmatic-nun+hyssop-weave+sword-axe",
-     "n": 1
-    },
-    {
-     "key": "stigmatic-nun+gas-mask+great-hammer-maul+standard-armour",
+     "key": "stigmatic-nun+blessed-icon+gas-mask+musical-instrument+trench-club",
      "n": 1
     },
     {
