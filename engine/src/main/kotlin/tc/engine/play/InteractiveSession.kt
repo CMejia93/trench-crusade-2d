@@ -553,8 +553,6 @@ class SeatOptions {
         val active: ModelState, val shoots: List<Option>, val fights: List<Option>, val charges: List<Option>,
         val moveCells: Set<Pos>, val retreatCells: Set<Pos>, val dashCells: Set<Pos> = emptySet(),
         val casts: List<CastView> = emptyList(),
-        /** APP-215: the Goetic Spells of the active model that cannot be cast now, each with its reason ([CastView.blocked]). */
-        val blockedCasts: List<CastView> = emptyList(),
         /** Inches a Move / a Dash could still cover (a Move can be spent in several steps). */
         val moveBudget: Int = 0, val dashBudget: Int = 0,
         /** Sin Markers the warband could pay for Black Heart if the active model may still cast it this activation; 0 when it cannot. */
@@ -572,6 +570,8 @@ class SeatOptions {
         val reach: ReachView = ReachView(),
         /** APP-189: the ranged weapons the model could Shoot with now, with a target or without one. */
         val ranges: List<WeaponRange> = emptyList(),
+        /** APP-215: the Goetic Spells of the active model that cannot be cast now, each with its reason ([CastView.blocked]). */
+        val blockedCasts: List<CastView> = emptyList(),
     ) : Prompt
     /**
      * SIM-15, Puppet Master: [by] of yours may move [target] up to [rolled]" in a straight line to one of [options]; [suggested] is the automatic pick
