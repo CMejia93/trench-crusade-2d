@@ -1,6 +1,7 @@
 package tc.app
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -11,6 +12,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.ui.graphics.drawscope.withTransform
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.coroutineScope
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -1003,6 +1005,16 @@ class CameraCtl {
     fun centre(x: Float, y: Float) { at = Offset(x, y); send("centre") }
 }
 
+/** APP-206: the pulse round the active unit: one beat, and how often it is drawn (8 times a second). */
+private const val PULSE_MS = 1800
+private const val PULSE_STEP_MS = 125
+
+/** How strong the ring is [ms] into a beat: down to 0.4 over the first half and back to 1 over the second. */
+private fun pulseAt(ms: Int): Float {
+    val half = PULSE_MS / 2
+    return if (ms < half) 1f - 0.6f * FastOutSlowInEasing.transform(ms.toFloat() / half) else 0.4f + 0.6f * FastOutSlowInEasing.transform((ms - half).toFloat() / half)
+}
+
 /** The camera commands the game gives; the others are the player's hand on the camera (APP-194). */
 internal val GAME_CAMERA = setOf("", "show", "focus")
 
@@ -1089,13 +1101,15 @@ internal fun BoardPane(
     val latestView by rememberUpdatedState(view)
     val latestInsets by rememberUpdatedState(insetsNow)
     val latestDrag by rememberUpdatedState(drag)
-    // The gold pulse round the active unit. It runs only while a unit is active: an endless animation asks for a new frame 60 times a second
-    // even when nothing else moves, so with nobody active the map is not redrawn at all.
-    val pulseState = remember { Animatable(1f) }
+    // The gold pulse round the active unit, only while a unit is active. APP-206: in steps, PULSE_STEP_MS apart, since an endless animation asks for
+    // a new frame at every refresh even when nothing else moves, which heats the phone.
+    val pulseState = remember { mutableFloatStateOf(1f) }
     val pulsing = view.activeId != null
     LaunchedEffect(pulsing) {
-        if (!pulsing) { pulseState.snapTo(1f); return@LaunchedEffect }
-        while (true) { pulseState.animateTo(0.4f, tween(900)); pulseState.animateTo(1f, tween(900)) }
+        pulseState.floatValue = 1f
+        if (!pulsing) return@LaunchedEffect
+        var ms = 0
+        while (true) { delay(PULSE_STEP_MS.toLong()); ms = (ms + PULSE_STEP_MS) % PULSE_MS; pulseState.floatValue = pulseAt(ms) }
     }
     val paint = remember { TextPen() }
 
@@ -1415,7 +1429,7 @@ internal fun BoardPane(
                 range?.let { drawRangeMarks(it, base) }
                 range?.aim?.let { drawAimLine(it, base) }
                 if (area != null && still) { drawMissRing(area, base); drawAreaGround(area, base) }
-                drawTokens(view, base, paint, pulseState.value, attackable, armedTarget, fx, tc.engine.play.FxTiming.actionT(progress.value, fx?.startAt ?: 0f), previewId, coverShown, pops, popNow, shotEnd, filled = filled, landing = landing, faint = if (decks == null || !still || level == 1) emptySet() else view.models.filter { it.pos.up == 1 && it.id != view.activeId }.mapTo(HashSet()) { it.id }, targets = targets)
+                drawTokens(view, base, paint, pulseState.floatValue, attackable, armedTarget, fx, tc.engine.play.FxTiming.actionT(progress.value, fx?.startAt ?: 0f), previewId, coverShown, pops, popNow, shotEnd, filled = filled, landing = landing, faint = if (decks == null || !still || level == 1) emptySet() else view.models.filter { it.pos.up == 1 && it.id != view.activeId }.mapTo(HashSet()) { it.id }, targets = targets)
                 if (decks != null && still) for (m in view.models) if (m.alive && otherLevel(board, m, level)) otherLevelMark(m, base)   // MOVE-17
                 if (area != null && still) drawAreaMarks(area, view, base)
                 if (route != null && still) drawRoute(route, base, paint)

@@ -88,6 +88,8 @@ object Settings {
     var endPauseMs = 1000; private set
     // ----- display
     var keepAwake = true; private set
+    /** APP-206: the 3D table is drawn at 0.75 of the resolution, without ambient occlusion or depth of field. A very hot phone turns it on for a match ([HeatGuard]). */
+    var batterySaver = false; private set
     var immersive = true; private set
     var landscape = true; private set
     // ----- defaults for new matches and simulations
@@ -125,6 +127,7 @@ object Settings {
         endPauseMs = (sp.int("endPauseMs") ?: 1000).takeIf { it in END_PAUSES } ?: 1000
         suffering = runCatching { SufferingMode.valueOf((sp.string("suffering") ?: "ASK") ?: "ASK") }.getOrDefault(SufferingMode.ASK)
         keepAwake = (sp.bool("keepAwake") ?: true)
+        batterySaver = (sp.bool("batterySaver") ?: false)
         immersive = (sp.bool("immersive") ?: true)
         landscape = (sp.bool("landscape") ?: true)
         style = STYLES.firstOrNull { it.name == (sp.string("style") ?: "") } ?: Personality.BALANCED
@@ -159,6 +162,7 @@ object Settings {
     fun setShowCover(v: Boolean) { showCover = v; p()?.put("showCover", v) }
     fun setShowAllAuras(v: Boolean) { showAllAuras = v; p()?.put("showAllAuras", v) }
     fun setKeepAwake(v: Boolean) { keepAwake = v; p()?.put("keepAwake", v) }
+    fun setBatterySaver(v: Boolean) { batterySaver = v; p()?.put("batterySaver", v) }
     fun setImmersive(v: Boolean) { immersive = v; p()?.put("immersive", v) }
     fun setLandscape(v: Boolean) { landscape = v; p()?.put("landscape", v) }
     fun setStyle(v: Personality) { style = v; p()?.put("style", v.name); Holder.setupStyle = v }

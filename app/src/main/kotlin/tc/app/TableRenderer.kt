@@ -41,7 +41,9 @@ import com.google.android.filament.android.UiHelper
 import tc.engine.play.Focus
 import tc.engine.play.FocusPoint
 import tc.engine.play.FocusSet
+import tc.engine.play.FramePacer
 import tc.engine.play.ModelView
+import tc.engine.play.SpriteRows
 import tc.engine.play.Standee
 import tc.engine.play.TableCamera
 import tc.engine.play.TableMeshes
@@ -111,7 +113,6 @@ class TableRenderer(private val context: Context) {
     // APP-143: the way each sheet model faces now, kept so it turns round only past the dead zone (SpriteRows.facesRight)
     private val facing = HashMap<Int, Boolean>()
     private val shownModels = HashMap<Int, ModelView>()
-    private val uvBuf = ByteBuffer.allocateDirect(32).order(ByteOrder.nativeOrder())
     private val sprites = HashMap<Int, Sprite>()
     private var standees: List<Standee> = emptyList()
     // A standee that changed spot glides there in a straight line over GLIDE_NS instead of jumping (APP-25, until the 3D animations, APP-30).
@@ -157,12 +158,13 @@ class TableRenderer(private val context: Context) {
         val from = startMs + fx.waitMs
         if (p?.id == fx.id) { p.startMs = from; return }   // a tap that lands the dice moves the start
         if (p != null) endPlay(p)
+        touch()
         play = Play(fx.id, fx.motion, from, fx.ms - fx.waitMs, b)
         playFx = fx
     }
 
     private fun endPlay(p: Play) {
-        play = null
+        play = null; touch()
         if (p.t() >= 1f) return
         val now = System.nanoTime()
         for (st in standees) if (p.involves(st.id)) posed(st, p)?.let { (at, _) -> glides[st.id] = Glide(at, st.foot, now) }
@@ -186,7 +188,7 @@ class TableRenderer(private val context: Context) {
         if ((faded[id] ?: 0f) == gone) return
         val s = sprites[id] ?: return
         if (s.sheet?.cut?.atlas?.animations?.containsKey("death") == true) return   // pixel art plays its own end
-        s.mi.setParameter("fade", gone)
+        s.mi.setParameter("fade", gone); touch()
         playView.models.firstOrNull { it.id == id }?.let { ghostColour(s.ghostMi, it.mine, (1f - gone) * (thinned[id]?.second ?: 1f)) }
         if (gone == 0f) faded.remove(id) else faded[id] = gone
     }
@@ -203,7 +205,7 @@ class TableRenderer(private val context: Context) {
             val part = if (id in open) 1f - cut else 1f
             val was = thinned[id]
             if (if (was == null) part == 1f else was.first === s && was.second == part) continue
-            ghostColour(s.ghostMi, m.mine, part * (1f - (faded[id] ?: 0f)))
+            ghostColour(s.ghostMi, m.mine, part * (1f - (faded[id] ?: 0f))); touch()
             if (part == 1f) thinned.remove(id) else thinned[id] = s to part
         }
     }
@@ -211,10 +213,23 @@ class TableRenderer(private val context: Context) {
     private var sentBlur = 1f
     /** The miniature blur, off in the Eye view; APP-100: it fades out as a cut opens, so the model in the opening is sharp. */
     private fun setBlur() {
-        val k = if (eyeCam != null) 0f else 1f - cut
+        val k = if (eyeCam != null || saver) 0f else 1f - cut
         if (k == sentBlur) return
         sentBlur = k
         view.setDepthOfFieldOptions(View.DepthOfFieldOptions().apply { enabled = k > 0f; cocScale = Dials.BLUR * k; maxForegroundCOC = Dials.MAX_BLUR_PX; maxBackgroundCOC = Dials.MAX_BLUR_PX })
+    }
+
+    private fun setOcclusion(on: Boolean) =
+        view.setAmbientOcclusionOptions(View.AmbientOcclusionOptions().apply { enabled = on; radius = 0.025f; intensity = 1.2f; power = 1.2f })
+
+    private var saver = false
+    /** APP-206, the battery saver: fewer pixels ([Dials.SAVER_SCALE] each way), no ambient occlusion and no miniature blur. */
+    fun setSaver(on: Boolean) {
+        if (on == saver) return
+        saver = on; touch()
+        // equal scales fix the resolution (nothing is measured, so every phone can do it)
+        view.setDynamicResolutionOptions(View.DynamicResolutionOptions().apply { enabled = on; homogeneousScaling = true; minScale = Dials.SAVER_SCALE; maxScale = Dials.SAVER_SCALE })
+        setOcclusion(!on); setBlur()
     }
 
     private fun ghostColour(mi: MaterialInstance, mine: Boolean, part: Float) =
@@ -233,15 +248,33 @@ class TableRenderer(private val context: Context) {
 
     var width = 1; private set
     var height = 1; private set
-    /** Frames per second over the last second, for the on-screen counter. */
+    /** Frames drawn per second over the last second, for the on-screen counter: about 5 with nothing moving but the idles (APP-206). */
     var fps = 0f; private set
     var onResize: ((Int, Int) -> Unit)? = null
     private var frames = 0
     private var fpsSince = 0L
     private var running = false
-    /** Frames still to draw in the Eye view after the last change (APP-13). */
-    private var stale = STALE_FRAMES
-    private fun touch() { stale = STALE_FRAMES }
+    // APP-206: a frame is drawn only when the picture changed (before, only the Eye view rested, APP-13): whatever changes it calls touch()
+    private val pacer = FramePacer()
+    private fun touch() = pacer.touch()
+    /** The activity is on screen; while it is not, or the surface is gone, no frame callback is posted. */
+    private var shown = true
+    private var posted = false
+    private var started = false
+    /** Something moved in the frame before: the pictures are placed once more, where they came to rest. */
+    private var wasMoving = false
+    /** The camera moved without turning the pictures to it yet ([aim]). */
+    private var faceDue = false
+    private var idleShown = 0
+
+    private fun schedule() {
+        if (posted || !running || !shown || swapChain == null) return
+        posted = true
+        Choreographer.getInstance().postFrameCallback(frame)
+    }
+    /** Starts drawing again after a pause; the counter starts over, so the pause does not count. */
+    private fun wake() { frames = 0; fpsSince = 0L; touch(); schedule() }
+    fun setShown(on: Boolean) { if (on != shown) { shown = on; if (on) wake() } }
 
     init {
         step("engine")
@@ -292,7 +325,7 @@ class TableRenderer(private val context: Context) {
         view.setDepthOfFieldOptions(View.DepthOfFieldOptions().apply { enabled = true; cocScale = Dials.BLUR; maxForegroundCOC = Dials.MAX_BLUR_PX; maxBackgroundCOC = Dials.MAX_BLUR_PX })
         view.setVignetteOptions(View.VignetteOptions().apply { enabled = true; midPoint = 0.6f; feather = 0.65f; roundness = 0.6f; color = floatArrayOf(0.03f, 0.02f, 0.015f, 1f) })
         view.setFogOptions(View.FogOptions().apply { enabled = true; density = 0.09f; maximumOpacity = 0.35f; color = floatArrayOf(0.55f, 0.46f, 0.36f); height = -0.05f; heightFalloff = 2f; distance = 0.6f })
-        view.setAmbientOcclusionOptions(View.AmbientOcclusionOptions().apply { enabled = true; radius = 0.025f; intensity = 1.2f; power = 1.2f })
+        setOcclusion(true)
 
         // the picture quad: 1 x 1, standing on its bottom edge, centred across; uv v = 1 at the top (v = 0 at the top showed the pictures upside down)
         val quadPos = floatArrayOf(-0.5f, 0f, 0f, 0.5f, 0f, 0f, 0.5f, 1f, 0f, -0.5f, 1f, 0f)
@@ -313,7 +346,10 @@ class TableRenderer(private val context: Context) {
             override fun onNativeWindowChanged(surface: Surface) {
                 swapChain?.let { engine.destroySwapChain(it) }
                 step("swap chain")
-                swapChain = engine.createSwapChain(surface); touch()
+                swapChain = engine.createSwapChain(surface)
+                // APP-206: a 120 Hz screen need not refresh the table twice as often as it is drawn
+                if (android.os.Build.VERSION.SDK_INT >= 30) runCatching { surface.setFrameRate(60f, Surface.FRAME_RATE_COMPATIBILITY_DEFAULT) }
+                wake()
                 surfaceView?.display?.let { displayHelper.attach(renderer, it) }
             }
             override fun onDetachedFromSurface() {
@@ -335,33 +371,36 @@ class TableRenderer(private val context: Context) {
         surfaceView = sv
         uiHelper.attachTo(sv)
         running = true
-        Choreographer.getInstance().postFrameCallback(frame)
+        schedule()
     }
 
     private val frame = object : Choreographer.FrameCallback {
         override fun doFrame(now: Long) {
-            if (!running) return
-            Choreographer.getInstance().postFrameCallback(this)
+            posted = false
+            schedule()
+            if (!posted) return
             val sc = swapChain ?: return
-            if (!uiHelper.isReadyToRender) return
-            if (frames == 0 && fps == 0f) step("first frame")
+            if (!uiHelper.isReadyToRender || pacer.tooSoon(now)) return
+            if (!started) { started = true; step("first frame") }
             onPlay?.let { tell -> val p = play; tell(p?.id, p?.t() ?: 1f) }
             play?.let { if (it.t() >= 1f) play = null }
             if (follow != null) tableCam?.let { applyCamera(it) }
             if (play == null) playFx = null
-            if (glides.isNotEmpty() || play != null || flashed.isNotEmpty() || lightOn || shotShown.isNotEmpty() || landingShown || sprites.values.any { it.sheet != null }) tableCam?.let { faceCamera(it) }
-            val moving = follow != null || play != null || glides.isNotEmpty() || flashed.isNotEmpty() || lightOn || shotShown.isNotEmpty() || landingShown
+            // at rest the pictures are looked at again only when an idle changes frame, all on the same tick (SpriteRows.atRest)
+            val clock = SpriteRows.idleClock(android.os.SystemClock.uptimeMillis())
+            val idle = sprites.values.sumOf { s -> s.sheet?.let { SpriteRows.idleTick(it.cut.atlas, clock) } ?: 0 }
+            if (moving() || wasMoving || faceDue || idle != idleShown) { idleShown = idle; faceDue = false; tableCam?.let { faceCamera(it) } }
+            wasMoving = moving()
             val cutWas = cut
             updateCut(now / 1_000_000L)
-            // APP-13 phase 4: in the Eye view the picture stands still while you think, so a frame is drawn only when something changed (and a few
-            // after it, for the swap chain's buffers); the table view draws every frame as before. A held frame counts as on time in the fps.
-            if (moving || cut != cutWas) touch()
-            if ((eyeCam == null || stale > 0) && renderer.beginFrame(sc, now)) { renderer.render(view); renderer.endFrame(); if (stale > 0) stale-- }
-            frames++
+            if (wasMoving || cut != cutWas) touch()
+            if (pacer.shouldDraw(now) && renderer.beginFrame(sc, now)) { renderer.render(view); renderer.endFrame(); pacer.drawn(now); frames++ }
             if (fpsSince == 0L) fpsSince = now
             if (now - fpsSince >= 1_000_000_000L) { fps = frames * 1e9f / (now - fpsSince); frames = 0; fpsSince = now }
         }
     }
+
+    private fun moving() = follow != null || play != null || glides.isNotEmpty() || flashed.isNotEmpty() || lightOn || shotShown.isNotEmpty() || landingShown
 
     // ------------------------------------------------------------------ the table
 
@@ -500,7 +539,7 @@ class TableRenderer(private val context: Context) {
      */
     fun setHighlights(key: Any, marks: List<Mark>, b: Board) {
         if (key == marksKey && b === board) return
-        marksKey = key
+        marksKey = key; touch()
         clearHighlights()
         if (marks.isEmpty()) return
         val pos = ArrayList<Float>(); val col = ArrayList<Float>(); val idx = ArrayList<Int>()
@@ -581,7 +620,7 @@ class TableRenderer(private val context: Context) {
     /** MOVE-14: lays the ranges on the table in the 3D scene, so walls hide them ([setHighlights]); one mesh, rebuilt only when `key` changes. */
     fun setRanges(key: Any?, ranges: List<Range>, b: Board) {
         if (key == rangesKey && b === rangeBoard) return
-        rangesKey = key; rangeBoard = b
+        rangesKey = key; rangeBoard = b; touch()
         clearRanges()
         // a border that runs on the table's edge takes the height of the cell inside it
         val top = { p: Pos -> TableMeshes.shownTop(b, Pos(p.x.coerceIn(0, b.width - 1), p.y.coerceIn(0, b.height - 1), p.up).let { if (b.inBounds(it)) it else it.flat }, leftOut) }
@@ -697,6 +736,7 @@ class TableRenderer(private val context: Context) {
     private val ghosts = ArrayList<Ghost>()
     private var ghostOf: Int? = null
     private var ghostStands: List<Standee> = emptyList()
+    private var ghostsKey: List<Any?>? = null
 
     /**
      * MOVE-14: half-faded copies of model `id` at `stands`, those from `lostFrom` on in red. They share the model's picture and quad, so a ghost always
@@ -704,7 +744,11 @@ class TableRenderer(private val context: Context) {
      */
     fun setGhosts(id: Int?, stands: List<Standee>, lostFrom: Int) {
         val s = id?.let { sprites[it] }
+        val key = listOf(id, s, stands, lostFrom)
+        if (key == ghostsKey) return
+        touch()
         if (s == null || ghostOf != id) clearGhosts()
+        ghostsKey = key
         ghostStands = if (s == null) emptyList() else stands
         if (s == null) return
         ghostOf = id
@@ -726,7 +770,7 @@ class TableRenderer(private val context: Context) {
     private fun dropGhost(g: Ghost) {
         scene.removeEntity(g.entity); engine.destroyEntity(g.entity); EntityManager.get().destroy(g.entity); engine.destroyMaterialInstance(g.mi)
     }
-    private fun clearGhosts() { ghosts.forEach { dropGhost(it) }; ghosts.clear(); ghostStands = emptyList(); ghostOf = null }
+    private fun clearGhosts() { ghosts.forEach { dropGhost(it) }; ghosts.clear(); ghostStands = emptyList(); ghostOf = null; ghostsKey = null }
 
     // ------------------------------------------------------------------ filled bases (APP-127)
 
@@ -749,7 +793,7 @@ class TableRenderer(private val context: Context) {
      */
     fun setBaseDiscs(discs: List<BaseDisc>, b: Board) {
         if (discs == discsKey && b === discBoard) return
-        discsKey = discs; discBoard = b
+        discsKey = discs; discBoard = b; touch()
         clearBaseDiscs()
         if (discs.isEmpty()) return
         val seg = 24
@@ -800,10 +844,13 @@ class TableRenderer(private val context: Context) {
 
     /** Puts every model that is on the table where it stands; models that left (or are out of action) are taken away. */
     fun setModels(models: List<ModelView>, activeId: Int?, b: Board): List<Standee> {
-        if (sprites.isEmpty()) step("models")
-        touch()   // called after every composition: whatever changed on screen (the aimed area, a model) is drawn
         // the target of a shot that takes it Out of Action stays on the table until the shot has played (APP-30)
         val keep = (play?.motion as? tc.engine.sim.Motion.Strike)?.target
+        // called after every composition: with nothing changed there is nothing to do, and no frame to draw (APP-206)
+        val key = listOf(models, activeId, keep)
+        if (key == modelsKey && b === modelsBoard) return standees
+        if (sprites.isEmpty()) step("models")
+        touch()
         val live = models.filter { (it.alive || it.id == keep) && it.pos.x >= 0 && b.inBounds(it.pos) }
         val ids = live.map { it.id }.toSet()
         for (id in sprites.keys.toList()) if (id !in ids) {
@@ -860,9 +907,12 @@ class TableRenderer(private val context: Context) {
             s.mi.setParameter("tint", dim, dim, dim, 1f)
             restDim[m.id] = dim; flashed.remove(m.id)
         }
+        modelsKey = key; modelsBoard = b
         tableCam?.let { faceCamera(it) }
         return standees
     }
+    private var modelsKey: List<Any?>? = null
+    private var modelsBoard: Board? = null
 
     private fun dropSprite(s: Sprite) {
         for (e in intArrayOf(s.entity, s.ghost)) { scene.removeEntity(e); engine.destroyEntity(e); EntityManager.get().destroy(e) }
@@ -906,14 +956,14 @@ class TableRenderer(private val context: Context) {
     private fun showFrame(s: SheetSprite, row: Int, frame: Int) {
         val k = (row.toLong() shl 20) or frame.toLong()
         if (k == s.uvKey) return
-        s.uvKey = k; touch()
+        s.uvKey = k; pacer.touch(1)   // an idle's step needs one frame; whatever else changes asks for its own
         val bmp = s.cut.bitmap; val a = s.cut.atlas
         val inset = 0.25f   // a quarter texel inside the frame, so a neighbour's edge never bleeds in
         val u0 = (frame * a.frameWidth + inset) / bmp.width; val u1 = ((frame + 1) * a.frameWidth - inset) / bmp.width
         // v = 1 is the top of the picture (as the placeholder quad), so bitmap row y sits at v = 1 - y / height
         val vTop = 1f - (row * a.frameHeight + inset) / bmp.height; val vBot = 1f - ((row + 1) * a.frameHeight - inset) / bmp.height
-        uvBuf.clear(); uvBuf.asFloatBuffer().put(floatArrayOf(u0, vBot, u1, vBot, u1, vTop, u0, vTop)); uvBuf.rewind()
-        s.vb.setBufferAt(engine, 1, uvBuf)
+        // a buffer of its own: Filament reads it later, and APP-206 changes every idle in the same frame, so a shared one gave them all the last one's picture
+        s.vb.setBufferAt(engine, 1, floats(floatArrayOf(u0, vBot, u1, vBot, u1, vTop, u0, vTop)))
     }
 
     /**
@@ -933,7 +983,7 @@ class TableRenderer(private val context: Context) {
         }
         // before its row starts (a target waiting for the blow, an attacker winding up late) a model idles
         if (playing != null && at < playing.startMs) playing = null
-        if (playing == null) { playing = tc.engine.play.SpriteRows.atRest(a, id, (p?.motion as? tc.engine.sim.Motion.Strike)?.takeIf { it.target == id }?.before ?: m.status); at = now.toFloat() }
+        if (playing == null) { playing = tc.engine.play.SpriteRows.atRest(a, id, (p?.motion as? tc.engine.sim.Motion.Strike)?.takeIf { it.target == id }?.before ?: m.status); at = SpriteRows.idleClock(now) }
         val h = heading[id] ?: (0f to 0f)
         val right = tc.engine.play.SpriteRows.facesRight(h.first, h.second, rx, rz, facing[id] ?: true)
         facing[id] = right
@@ -973,7 +1023,8 @@ class TableRenderer(private val context: Context) {
      * point ACTION aims at, [previewId] the previewed unit; [on] is the Options switch (Off: nothing is cut).
      */
     fun setFocus(armedTarget: Int?, aimedCell: Pos?, previewId: Int?, on: Boolean) {
-        armedFocus = armedTarget; aimedFocus = aimedCell; previewFocus = previewId; seeThrough = on
+        if (armedTarget == armedFocus && aimedCell == aimedFocus && previewId == previewFocus && on == seeThrough) return
+        armedFocus = armedTarget; aimedFocus = aimedCell; previewFocus = previewId; seeThrough = on; touch()
     }
 
     private fun updateCut(nowMs: Long) {
@@ -997,7 +1048,7 @@ class TableRenderer(private val context: Context) {
         else { cut = maxOf(0f, cut - dt.toFloat() / CUT_OUT_MS); if (cut == 0f) cutPoints = emptyList() }
         val fk = Pair(cutPoints, camEye)
         if (fk != sentFocus) {
-            sentFocus = fk
+            sentFocus = fk; touch()
             focusBuf.fill(0f)
             for ((i, p) in cutPoints.take(FocusSet.MAX).withIndex()) {
                 focusBuf[i * 4] = (p.x * INCH).toFloat(); focusBuf[i * 4 + 1] = (p.y * INCH).toFloat()
@@ -1024,7 +1075,7 @@ class TableRenderer(private val context: Context) {
             val was = emberAlpha[e] ?: 1f
             if (Math.abs(a - was) < 0.01f) continue
             if (a >= 1f) emberAlpha.remove(e) else emberAlpha[e] = a
-            emberMi[e]?.setParameter("tint", 6f, 2.6f, 0.9f, a)
+            emberMi[e]?.setParameter("tint", 6f, 2.6f, 0.9f, a); touch()
         }
     }
 
@@ -1049,10 +1100,12 @@ class TableRenderer(private val context: Context) {
      */
     var onPlay: ((Int?, Float) -> Unit)? = null
     /** [setCamera] from inside a frame, which then turns the pictures to it itself. */
-    fun aim(c: TableCamera) { tableCam = c; applyCamera(c) }
+    fun aim(c: TableCamera) { if (c != tableCam) { tableCam = c; faceDue = true; touch(); applyCamera(c) } }
 
+    /** Called at every draw of the layer on top, which also redraws for things that are not in the 3D scene. */
     fun setCamera(c: TableCamera) {
-        tableCam = c
+        if (c == tableCam) return
+        tableCam = c; touch()
         applyCamera(c)
         faceCamera(c)
     }
@@ -1062,8 +1115,9 @@ class TableRenderer(private val context: Context) {
     private var eyeCam: tc.engine.play.EyeCamera? = null
     private var eyeHide: Int? = null
     fun setEye(e: tc.engine.play.EyeCamera?, hide: Int?) {
-        if (e != eyeCam) touch()
-        eyeCam = e; eyeHide = if (e != null) hide else null
+        val hid = if (e != null) hide else null
+        if (e == eyeCam && hid == eyeHide) return
+        eyeCam = e; eyeHide = hid; touch()
         setBlur()
         tableCam?.let { applyCamera(it); faceCamera(it) }
     }
@@ -1081,7 +1135,7 @@ class TableRenderer(private val context: Context) {
     val following: Boolean get() = follow != null
     fun followShot(path: List<tc.engine.play.V3>, ms: Int) {
         if (path.size < 2) return
-        follow = Follow(path, android.os.SystemClock.uptimeMillis(), ms)
+        follow = Follow(path, android.os.SystemClock.uptimeMillis(), ms); touch()
         if (shell == 0) {
             shell = EntityManager.get().create()
             val mi = spriteMat.createInstance().apply { setParameter("tex", emberTex, sampler); setParameter("tint", 5f, 3.2f, 1.6f, 1f) }
@@ -1094,7 +1148,7 @@ class TableRenderer(private val context: Context) {
     }
     fun stopFollow() {
         if (follow == null) return
-        follow = null
+        follow = null; touch()
         if (shell != 0) scene.removeEntity(shell)
         tableCam?.let { applyCamera(it); faceCamera(it) }
         onFollowEnd?.invoke()
@@ -1539,6 +1593,8 @@ class TableRenderer(private val context: Context) {
         const val BLUR = 1f
         /** The most a point may be blurred, in pixels. */
         const val MAX_BLUR_PX = 8
+        /** The battery saver's share of the full resolution, each way. */
+        const val SAVER_SCALE = 0.75f
     }
 
     companion object {
@@ -1552,8 +1608,6 @@ class TableRenderer(private val context: Context) {
         const val BLAST_RIM = 0.35f
         /** How long a followed shot holds on its landing before the camera goes back (ms). */
         const val HOLD_MS = 700
-        /** How many frames the Eye view draws after a change before it rests (APP-13). */
-        const val STALE_FRAMES = 4
         /** APP-42: at most this many projectiles at once (a pooled entity each). */
         const val MAX_SHOTS = 24
         /** APP-61: the two sides of a picture laid flat on the table. */

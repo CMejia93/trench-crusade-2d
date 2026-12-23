@@ -44,3 +44,23 @@ Commits: `APP: APP-206 the table is drawn only when something changes`, `APP: AP
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-22T23:46:50-05:00 | 2026-12-23T00:38:12-05:00 | 51m | 86eff333, 5fa188f6, e92bfed8, df6ef67a | stale check: small drift; wait: the second check on the PC |
+| 2 | 2026-12-23T02:40:57-05:00 | 2026-12-23T02:41:25-05:00 | 0m | docs only | done |
+
+Started 2026-12-22T23:46:50-05:00 · Resolved 2026-12-23T02:41:25-05:00 · Elapsed 2h 54m · Active 51m
+
+## Outcome (2026-12-23)
+**Intent:** the phone heats up a lot during a match (Christian, max priority): stop drawing when there is nothing new to see.
+
+**Applied solution** (PR 212), steps 1 to 7 as planned:
+- `engine/.../play/FramePacer.kt` decides when the 3D table draws; `TableRenderer` calls `touch()` where the picture changes, and an unchanged camera, model list, ghosts or focus does nothing. No frame callback while the activity is stopped or the surface is gone. The surface asks for 60 Hz.
+- Idles share one tick (`SpriteRows.atRest`, `idleClock`, `idleTick`), so the pictures are looked at again only 5 times a second at rest. The 2D pulse has 8 steps a second.
+- The counter shows frames really drawn, with "heat n of 6" beside it (Android 10 or later).
+- Options > Display > Battery saver; `HeatGuard` turns it on for the rest of the match at SEVERE (`Holder.hotMatch`, so an Undo keeps it).
+- **Not in the plan:** with every idle changing in the same frame, the one upload buffer they shared put figures beside their bases. Each now has its own (`showFrame`).
+
+**Measured on the PC's emulator:** 5-6 fps at rest (table and Eye view), 57 while dragging the camera, at most 60 in AI moves. No phone was measured.
+**Tests:** `FramePacerTest`, `SpriteRowsTest`, `HeatGuardTest`, `OptionsTest`; app unit tests 342 passed. On the emulator nothing stayed stale: pan, turn, select, highlights, Undo, a shot, a model Out, 2D/3D, Eye view, rotation, Home and back, the saver on and off.
+**Not checked:** pinch (the emulator takes no two-finger input), and the Eye view beside low cover (APP-204's mesh built off the frame loop; `putTerrain` asks for frames itself, but it was not seen).
+**Left out:** the strip over the top of the 3D view that bloom makes, also on main: APP-218 (finding).
+**Phone test:** APP-206 (07 B).

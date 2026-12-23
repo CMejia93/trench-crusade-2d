@@ -38,8 +38,8 @@ internal fun AppRoot(start: (NewMatch, (GameDriver) -> Unit) -> Unit, other: @Co
         var session by remember { mutableStateOf(Holder.session) }
         var builderReturn by remember { mutableStateOf<String?>(null) }   // "play" or "quick" when the builder was opened from a lobby
         var confirmLeave by remember { mutableStateOf(false) }
-        fun leaveGame() { Holder.session?.stop(); Holder.session = null; session = null; screen = "menu" }
-        fun begin(m: NewMatch) = start(m) { Holder.session = it; session = it; screen = "play" }
+        fun leaveGame() { Holder.session?.stop(); Holder.session = null; Holder.hotMatch = false; session = null; screen = "menu" }
+        fun begin(m: NewMatch) = start(m) { Holder.hotMatch = false; Holder.session = it; session = it; screen = "play" }
         BackHandler(enabled = screen == "play" || screen == "reader") {   // menu screens take their own Back from ScreenFrame (APP-110)
             val live = session?.let { it.prompt !is Prompt.GameOver && it.prompt !is Prompt.Failed } == true
             if (screen == "play" && live && Settings.confirmLeave) confirmLeave = true
