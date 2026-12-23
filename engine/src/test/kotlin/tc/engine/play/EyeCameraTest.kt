@@ -89,6 +89,22 @@ class EyeCameraTest {
         assertEquals(EyeCamera.MAX_PITCH, EyeCamera(EyeCamera.eyeOf(g, m), 0.0, 0.0).turned(0.0, 5.0).pitch)
     }
 
+    // ---- APP-222: the view looks where the finger goes
+    @Test fun `a drag to each side looks to that side`() {
+        val b = Board(20, 20, List(400) { Terrain.OPEN }, null)
+        val (g, m) = game(b, Pos(10, 10))
+        val cam = EyeCamera(EyeCamera.eyeOf(g, m), 0.3, 0.0)
+        fun towards(c: EyeCamera, side: V3) = c.forward dot side
+        assertTrue(towards(cam.dragged(100.0, 0.0, 1000.0), cam.right) > 0, "right")
+        assertTrue(towards(cam.dragged(-100.0, 0.0, 1000.0), cam.right) < 0, "left")
+        assertTrue(cam.dragged(0.0, 100.0, 1000.0).pitch < 0, "down")
+        assertTrue(cam.dragged(0.0, -100.0, 1000.0).pitch > 0, "up")
+        assertEquals(EyeCamera.MIN_PITCH, cam.dragged(0.0, 1e6, 1000.0).pitch)
+        assertEquals(EyeCamera.MAX_PITCH, cam.dragged(0.0, -1e6, 1000.0).pitch)
+        val near = cam.zoomed(4.0)
+        assertEquals((cam.dragged(100.0, 0.0, 1000.0).yaw - cam.yaw) / 4, near.dragged(100.0, 0.0, 1000.0).yaw - near.yaw, 1e-9)
+    }
+
     // ---- APP-102: the target of a Shoot ACTION picked from the Eye view
     private val w = 2000.0; private val h = 1000.0
     private fun shot(b: Board, at: Pos, vararg foes: Pos): Triple<GameState, ModelState, List<Standee>> {

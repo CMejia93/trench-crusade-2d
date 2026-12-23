@@ -913,9 +913,7 @@ private fun EyeOverlay(eye: tc.engine.play.EyeCamera, board: Board, aimed: Pos?,
                                 if (zc != 1f) { centring?.cancel(); latestTurn(latest.zoomed(zc.toDouble())) }
                                 if (pc != Offset.Zero) {
                                     centring?.cancel()
-                                    // a full screen width turns the view by its field of view and a bit more, so it feels like looking, not like panning a map
-                                    val k = Math.toRadians(80.0) / size.width * latest.turnScale
-                                    latestTurn(latest.turned(-pc.x * k, pc.y * k))
+                                    latestTurn(latest.dragged(pc.x.toDouble(), pc.y.toDouble(), size.width.toDouble()))
                                 }
                                 ev.changes.forEach { if (it.positionChanged()) it.consume() }
                             }
