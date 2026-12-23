@@ -32,6 +32,11 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.khronos.webgl.ArrayBuffer
 import org.khronos.webgl.Int8Array
 import org.khronos.webgl.get
@@ -155,34 +160,45 @@ private suspend fun fetchBytes(path: String): ByteArray? {
 private suspend fun fetchText(path: String): String? = fetchBytes(path)?.decodeToString()
 
 /**
- * The sprite sheets on the site, under `sprites/`: `sprites/index.json` lists them as `{"sheet": "folder", ..}` (written with the site), and each is
- * `sprites/<folder>/<sheet>.json` with its picture beside it, as in the app's assets.
+ * The sprite sheets on the site, under `sprites/`, packed by `tools/pack_web_sprites.py` (BUILD-23): `sprites/index.json` lists them as
+ * `{"sheet": "faction", ..}`, and each faction has one bundle, `<faction>.json` and `<faction>.webp`, holding the idle row of each of its sheets.
+ * A bundle is fetched when the first of its figures is drawn.
  */
 private object SiteFigures : FigureSource {
+    private class Bundle(val image: ImageBitmap, val sheets: JsonObject)
     private var folders: Map<String, String>? = null
-    private val atlases = HashMap<String, SpriteAtlas>()
+    private val bundles = HashMap<String, Bundle>()
 
     override suspend fun folders(): Map<String, String> = folders ?: run {
-        val text = fetchText("sprites/index.json")
-        val map = text?.let { runCatching { kotlinx.serialization.json.Json.parseToJsonElement(it) }.getOrNull() }
-            ?.let { it as? kotlinx.serialization.json.JsonObject }
-            ?.mapValues { (_, v) -> (v as? kotlinx.serialization.json.JsonPrimitive)?.content.orEmpty() }.orEmpty()
+        val map = fetchText("sprites/index.json")?.let { runCatching { Json.parseToJsonElement(it) }.getOrNull() }
+            ?.let { it as? JsonObject }
+            ?.mapValues { (_, v) -> (v as? JsonPrimitive)?.content.orEmpty() }.orEmpty()
         map.also { folders = it }
     }
 
     override fun foldersNow(): Map<String, String>? = folders
 
-    override suspend fun terrain(): ImageBitmap? = fetchBytes("terrain/terrain.png")?.let { org.jetbrains.skia.Image.makeFromEncoded(it).toComposeImageBitmap() }
+    override suspend fun terrain(): ImageBitmap? = fetchBytes("terrain/terrain.png")?.let { decode(it) }
+
+    private fun decode(bytes: ByteArray): ImageBitmap = org.jetbrains.skia.Image.makeFromEncoded(bytes).toComposeImageBitmap()
+
+    private suspend fun bundle(faction: String): Bundle? {
+        bundles[faction]?.let { return it }
+        val meta = Json.parseToJsonElement(fetchText("sprites/$faction.json") ?: return null).jsonObject
+        val bytes = fetchBytes("sprites/${meta.getValue("image").jsonPrimitive.content}") ?: return null
+        return Bundle(decode(bytes), meta.getValue("sheets").jsonObject).also { bundles[faction] = it }
+    }
 
     override suspend fun idleRow(sheet: String): Figures.Idle? {
-        val folder = folders()[sheet] ?: return null
-        val a = atlases[sheet] ?: SpriteAtlas.parse(fetchText("sprites/$folder/$sheet.json") ?: return null).also { atlases[sheet] = it }
+        val faction = folders()[sheet] ?: return null
+        val b = bundle(faction) ?: return null
+        val entry = b.sheets[sheet]?.jsonObject ?: return null
+        val a = SpriteAtlas.parse(entry.getValue("atlas").toString())
         val an = a.animations["idle"] ?: return null
-        val bytes = fetchBytes("sprites/$folder/${a.image}") ?: return null
-        val whole = org.jetbrains.skia.Image.makeFromEncoded(bytes).toComposeImageBitmap()
+        val top = entry.getValue("y").jsonPrimitive.int
         val w = an.frames * a.frameWidth; val h = a.frameHeight
         val row = ImageBitmap(w, h)
-        Canvas(row).drawImageRect(whole, IntOffset(0, an.row * h), IntSize(w, h), IntOffset.Zero, IntSize(w, h), Paint())
+        Canvas(row).drawImageRect(b.image, IntOffset(0, top), IntSize(w, h), IntOffset.Zero, IntSize(w, h), Paint())
         return Figures.Idle(row, an, a.frameWidth)
     }
 }

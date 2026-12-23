@@ -98,6 +98,10 @@ fun GameState.chargeChance(m: ModelState, plan: Plan): Double {
 /** Weltschmerz Weave (Shroud of Balak): no Dash ACTIONS. */
 fun GameState.noDash(m: ModelState) = data.gearOf(m.def).any { it.id == "shroud-of-balak" } || "dignified-conduct" in m.def.abilities
 private class Node(val pos: Pos, val cost: Int, val risk: Int, val len: Int = 0)
+private val NODE_ORDER = Comparator<Node> { a, b ->
+    if (a.cost != b.cost) a.cost.compareTo(b.cost) else if (a.risk != b.risk) a.risk.compareTo(b.risk) else if (a.len != b.len) a.len.compareTo(b.len)
+    else if (a.pos.y != b.pos.y) a.pos.y.compareTo(b.pos.y) else a.pos.x.compareTo(b.pos.x)
+}
 /** `transit` are cells the route may pass through but not stop on (a friendly model stands there). */
 /**
  * `jumps`: cells entered by Jumping Over a Gap from their parent (Rulebook p.20). `alt`: a second search (with jumps) whose routes serve the cells in `viaAlt`.
@@ -233,25 +237,36 @@ internal fun GameState.dijkstra(start: Pos, budget: Int, canStep: (Pos, Pos) -> 
     @Suppress("NAME_SHADOWING")
     val canStep: (Pos, Pos) -> Boolean = if (board.decks.isEmpty()) open else { a, b -> !deckBars(a, b, pathMover) && open(a, b) }
     val org = origin?.takeIf { it.cell == start && it != Pt.centreOf(start) }
+    if (!board.inBounds(start)) return Search(HashMap<Pos, Int>().also { it[start] = 0 }, HashMap<Pos, Int>().also { it[start] = 0 }, emptyMap(), origin = org)   // off the table: no step leads on
+    val steps = Steps(this, canStep)
     val clear = pathMover?.let { board.clearanceFor(baseMm(it), heightMm(it)) }
     // the straight run from the origin to the centre of `q`, when it is level ground of one kind ([lineRate]) and half the base is clear along it
     fun fromOrigin(q: Pos): Int? {
         if (org == null || (clear != null && !clear.lineClear(org, Pt.centreOf(q)))) return null
-        val rate = lineRate(start, q, canStep, centres = false)
+        val rate = lineRate(start, q, steps, centres = false)
         return if (rate == 0) null else Math.round(org.distTo(Pt.centreOf(q)) * Geometry.UNIT * rate).toInt()
     }
-    val cost = HashMap<Pos, Int>(); val risk = HashMap<Pos, Int>(); val parent = HashMap<Pos, Pos>(); val len = HashMap<Pos, Int>()
     val jumps = HashSet<Pos>(); val overs = HashSet<Pos>(); val blocked = HashMap<Pos, ClimbBlock>()
-    val done = HashSet<Pos>()
-    val pq = PriorityQueue<Node>(compareBy<Node>({ it.cost }, { it.risk }, { it.len }, { it.pos.y }, { it.pos.x }))
-    cost[start] = 0; risk[start] = 0; len[start] = 0; pq.add(Node(start, 0, 0, 0))
+    val pq = PriorityQueue<Node>(NODE_ORDER)
+    // APP-177: what is known of each cell, by its number: hashing a cell for every look was the slowest part of a search
+    val found = Reached(board)
+    fun reach(q: Pos, nc: Int, nr: Int, nl: Int, from: Pos): Boolean {
+        val i = found.index(q)
+        val oc = found.cost[i]
+        if (oc >= 0 && !(nc < oc || (nc == oc && (nr < found.risk[i] || (nr == found.risk[i] && nl < found.len[i]))))) return false
+        found.put(i, q, nc, nr, nl, from); pq.add(Node(q, nc, nr, nl))
+        return true
+    }
+    found.put(found.index(start), start, 0, 0, 0, null); pq.add(Node(start, 0, 0, 0))
     while (true) {
         val n = pq.poll() ?: break
-        if (!done.add(n.pos)) continue
+        val at = found.index(n.pos)
+        if (found.done[at]) continue
+        found.done[at] = true
         if (n.pos != start && stopAt(n.pos)) continue
-        val gp = parent[n.pos]
+        val gp = found.parent[at]; val gi = if (gp == null) -1 else found.index(gp)
         for (q in board.neighbors(n.pos)) {
-            if (q in done || !canStep(n.pos, q)) continue
+            if (found.done[found.index(q)] || !steps.can(n.pos, q)) continue
             val climb = climber != null && climbs(n.pos, q, climber)
             // MOVE-13: no climb onto a surface the base will not stand on; a piece nobody stands on (a wall, a barrel) is Climbed Over instead, and is not
             // marked as refused
@@ -272,39 +287,32 @@ internal fun GameState.dijkstra(start: Pos, budget: Int, canStep: (Pos, Pos) -> 
             if (gp != null && nr == n.risk) {
                 if (gp == start && org != null) {
                     val sc = fromOrigin(q)
-                    if (sc != null && sc < nc) { nc = sc; nl = sc * 10; from = gp; nr = risk.getValue(gp) }
+                    if (sc != null && sc < nc) { nc = sc; nl = sc * 10; from = gp; nr = found.risk[gi] }
                 } else {
                     // a straight run, over Open ground or (counted double) over Difficult ground all the way
-                    if (cost.getValue(gp) + straight(gp, q) < nc) {
-                        val rate = lineRate(gp, q, canStep)
-                        val sc = cost.getValue(gp) + straight(gp, q) * rate
-                        if (rate != 0 && sc < nc) { nc = sc; nl = len.getValue(gp) + straight(gp, q) * 10; from = gp; nr = risk.getValue(gp) }
+                    val run = straight(gp, q)
+                    if (found.cost[gi] + run < nc) {
+                        val rate = lineRate(gp, q, steps)
+                        val sc = found.cost[gi] + run * rate
+                        if (rate != 0 && sc < nc) { nc = sc; nl = found.len[gi] + run * 10; from = gp; nr = found.risk[gi] }
                     }
                 }
             }
             if (nc > budget) { if (climb) blocked[q] = ClimbBlock.MOVEMENT; continue }
-            val oc = cost[q]
-            if (oc == null || nc < oc || (nc == oc && (nr < risk.getValue(q) || (nr == risk.getValue(q) && nl < len.getValue(q))))) {
-                cost[q] = nc; risk[q] = nr; len[q] = nl; parent[q] = from; jumps.remove(q); overs.remove(q); pq.add(Node(q, nc, nr, nl))
-            }
+            if (reach(q, nc, nr, nl, from)) { if (jumps.isNotEmpty()) jumps.remove(q); if (overs.isNotEmpty()) overs.remove(q) }
         }
         if (climber != null) for (j in climbOversFrom(climber, n.pos, n.cost, budget, canStep)) {
-            if (j.to in done) continue
-            val nc = n.cost + j.cost; val nr = n.risk + j.risk; val nl = n.len + j.cost * 10
-            val oc = cost[j.to]
-            if (oc == null || nc < oc || (nc == oc && (nr < risk.getValue(j.to) || (nr == risk.getValue(j.to) && nl < len.getValue(j.to))))) {
-                cost[j.to] = nc; risk[j.to] = nr; len[j.to] = nl; parent[j.to] = n.pos; jumps.remove(j.to); overs += j.to; pq.add(Node(j.to, nc, nr, nl))
-            }
+            if (found.done[found.index(j.to)]) continue
+            if (reach(j.to, n.cost + j.cost, n.risk + j.risk, n.len + j.cost * 10, n.pos)) { jumps.remove(j.to); overs += j.to }
         }
         if (jumper != null) for (j in jumpsFrom(jumper, n.pos, n.cost, budget, if (org != null && n.pos == start) org else Pt.centreOf(n.pos), open)) {
-            if (j.to in done) continue
-            val nc = n.cost + j.cost; val nr = n.risk + j.risk; val nl = n.len + j.cost * 10
-            val oc = cost[j.to]
-            if (oc == null || nc < oc || (nc == oc && (nr < risk.getValue(j.to) || (nr == risk.getValue(j.to) && nl < len.getValue(j.to))))) {
-                cost[j.to] = nc; risk[j.to] = nr; len[j.to] = nl; parent[j.to] = n.pos; jumps += j.to; overs.remove(j.to); pq.add(Node(j.to, nc, nr, nl))
-            }
+            if (found.done[found.index(j.to)]) continue
+            if (reach(j.to, n.cost + j.cost, n.risk + j.risk, n.len + j.cost * 10, n.pos)) { jumps += j.to; overs.remove(j.to) }
         }
     }
+    // the maps, filled in the order the cells were first reached: games walk them
+    val cost = HashMap<Pos, Int>(); val risk = HashMap<Pos, Int>(); val parent = HashMap<Pos, Pos>()
+    for (q in found.order) { val i = found.index(q); cost[q] = found.cost[i]; risk[q] = found.risk[i]; found.parent[i]?.let { parent[q] = it } }
     return Search(cost, risk, parent, jumps = jumps, overs = overs, blocked = blocked.filterKeys { it !in cost }, origin = org)
 }
 
@@ -418,17 +426,69 @@ internal fun Board.lineFrom(a: Pos, b: Pos): List<Pos> = line(a, b).let { if (it
  * along it. Returns what each inch of it costs: 1 over Open ground, 2 over Difficult ground all the way (MOVE-14: Difficult ground counts double, Rulebook
  * p.19, and is measured along a straight run like any other); 0 when it is no such run (mixed ground, a climb, a hazard).
  */
-private fun GameState.lineRate(a: Pos, b: Pos, canStep: (Pos, Pos) -> Boolean, centres: Boolean = true): Int {
+private fun GameState.lineRate(a: Pos, b: Pos, steps: Steps, centres: Boolean = true): Int {
     val pm = pathMover
     if (centres && pm != null && !board.clearanceFor(baseMm(pm), heightMm(pm)).lineClear(Pt.centreOf(a), Pt.centreOf(b))) return 0
     var prev = a; var rate = 0
-    for (c in board.lineFrom(a, b)) {
-        if (!canStep(prev, c) || stepRisk(prev, c) != 0) return 0
-        val r = stepRate(prev, c)
+    val line = board.line(a, b)
+    for (i in 1 until line.size) {
+        val c = line[i]
+        val r = steps.rate(prev, c)
         if (r == 0 || (rate != 0 && r != rate)) return 0
         rate = r; prev = c
     }
     return rate
+}
+
+/** APP-177: the cells a [dijkstra] has reached, by number ([index]): cost (-1: not reached), risk, length and parent, and the order they were first reached in. */
+private class Reached(board: Board) {
+    private val w = board.width; private val area = w * board.height
+    private val n = area * if (board.decks.isEmpty()) 1 else 2
+    val cost = IntArray(n) { -1 }; val risk = IntArray(n); val len = IntArray(n); val parent = arrayOfNulls<Pos>(n); val done = BooleanArray(n)
+    val order = ArrayList<Pos>()
+    fun index(p: Pos): Int = p.up * area + p.y * w + p.x
+    fun put(i: Int, p: Pos, c: Int, r: Int, l: Int, from: Pos?) { if (cost[i] < 0) order += p; cost[i] = c; risk[i] = r; len[i] = l; parent[i] = from }
+}
+
+/**
+ * APP-177: the steps of one [dijkstra], each worked out once: whether [canStep] allows it, and what an inch of it costs in a straight run ([GameState.lineRate]:
+ * 0 when it may not be taken or is risky). The runs tried from cell to cell go over the same steps again and again.
+ */
+private class Steps(private val g: GameState, private val canStep: (Pos, Pos) -> Boolean) {
+    private val w = g.board.width; private val h = g.board.height; private val levels = if (g.board.decks.isEmpty()) 1 else 2
+    private val known = ByteArray(w * h * levels * 9 * levels)
+    private fun key(a: Pos, b: Pos): Int {
+        val dx = b.x - a.x; val dy = b.y - a.y
+        if (dx !in -1..1 || dy !in -1..1 || !g.board.inBounds(a) || !g.board.inBounds(b)) return -1
+        return (((a.up * h + a.y) * w + a.x) * 9 + (dy + 1) * 3 + dx + 1) * levels + b.up
+    }
+    fun can(a: Pos, b: Pos): Boolean {
+        val k = key(a, b); if (k < 0) return canStep(a, b)
+        val v = known[k].toInt()
+        if (v and CAN_KNOWN != 0) return v and CAN != 0
+        return canStep(a, b).also { known[k] = (known[k].toInt() or CAN_KNOWN or (if (it) CAN else 0)).toByte() }
+    }
+    fun rate(a: Pos, b: Pos): Int {
+        val k = key(a, b); if (k < 0) return if (!canStep(a, b)) 0 else g.plainRate(a, b)
+        val v = known[k].toInt()
+        if (v and RATE_KNOWN != 0) return v shr RATE_AT
+        val r = if (!can(a, b)) 0 else g.plainRate(a, b)
+        known[k] = (known[k].toInt() or RATE_KNOWN or (r shl RATE_AT)).toByte()
+        return r
+    }
+    private companion object { const val CAN_KNOWN = 1; const val CAN = 2; const val RATE_KNOWN = 4; const val RATE_AT = 3 }
+}
+private fun GameState.plainRate(from: Pos, to: Pos): Int = if (stepRisk(from, to) != 0) 0 else stepRate(from, to)
+
+/** APP-177: a question about a cell whose answer holds for a whole search, asked once per cell. */
+private fun GameState.once(ask: (Pos) -> Boolean): (Pos) -> Boolean {
+    val area = board.width * board.height; val known = ByteArray(area * if (board.decks.isEmpty()) 1 else 2)
+    return { p ->
+        if (!board.inBounds(p)) ask(p) else {
+            val i = p.up * area + p.y * board.width + p.x
+            when (known[i].toInt()) { 0 -> ask(p).also { known[i] = if (it) 1 else 2 }; 1 -> true; else -> false }
+        }
+    }
 }
 
 /** MOVE-14: 1 for a level step over Open ground, 2 over Difficult ground (its length counted double, Rulebook p.19), 0 for anything else (a climb, a ladder). */
@@ -503,12 +563,14 @@ internal fun GameState.moveSearch(m: ModelState, allowance: Int): Search {
     val enemies = enemiesOf(m)
     pathMover = m
     // models move through friendly models (they just cannot stop on one); enemies stay in the way
-    val sr = walkOrJump(m, allowance) { from, to -> squeezes(from, to, m) && !crowded(to, m) { it.side != m.side } && enemies.none { e -> touch(to, m, e) } }
+    val free = once { to -> !crowded(to, m) { it.side != m.side } && enemies.none { e -> touch(to, m, e) } }
+    val sr = walkOrJump(m, allowance) { from, to -> squeezes(from, to, m) && free(to) }
     return Search(sr.cost, sr.risk, sr.parent, null, sr.cost.keys.filter { it != m.pos && (crowded(it, m) || !fits(it, m)) }.toSet(), sr.jumps, sr.alt, sr.viaAlt, sr.pathCost, sr.overs, sr.blocked, sr.origin)
 }
 
 internal fun GameState.retreatSearch(m: ModelState, allowance: Int): Search { if (isFlying(m)) return flightSearch(m, allowance, keepOffEnemies = false); pathMover = m
-    val sr = walkOrJump(m, allowance) { from, to -> squeezes(from, to, m) && !crowded(to, m) { it.side != m.side } }
+    val free = once { to -> !crowded(to, m) { it.side != m.side } }
+    val sr = walkOrJump(m, allowance) { from, to -> squeezes(from, to, m) && free(to) }
     return Search(sr.cost, sr.risk, sr.parent, null, sr.cost.keys.filter { it != m.pos && (crowded(it, m) || !fits(it, m)) }.toSet(), sr.jumps, sr.alt, sr.viaAlt, sr.pathCost, sr.overs, sr.blocked, sr.origin) }
 
 /**
@@ -948,7 +1010,7 @@ private const val CONTACT_STEP = 2 * Geometry.UNIT
 private fun GameState.chargeSearch(m: ModelState, t: ModelState, dive: Boolean, maxSteps: Int, avoid: Boolean): Plan? {
     pathMover = m
     val others = enemiesOf(m).filter { it.id != t.id && !envyBlocks(m, it) }
-    val ok = { to: Pos -> squeezes(to, m) && !crowded(to, m) { it.side != m.side } && (!avoid || others.none { e -> touch(to, m, e) }) && !dangerousTo(to, m) }
+    val ok = once { to -> squeezes(to, m) && !crowded(to, m) { it.side != m.side } && (!avoid || others.none { e -> touch(to, m, e) }) && !dangerousTo(to, m) }
     val sr = dijkstra(m.pos, hundredths(maxSteps), { from, to -> ok(to) && squeezes(from, to, m) && !climbs(from, to, m) && !falls(from, to, m) }, stopAt = { contact(it, m, t) })
     if (!dive) {
         fun best(at: (Pos) -> Boolean) = sr.cost.filterKeys { it != m.pos && at(it) && !crowded(it, m) && fits(it, m) && (!avoid || others.none { e -> touch(it, m, e) }) }.minWithOrNull(compareBy({ it.value }, { it.key.y }, { it.key.x }))?.key
@@ -987,7 +1049,7 @@ fun GameState.chargeWrapsH(m: ModelState, t: ModelState, from: Pos, spare: Int):
     val others = enemiesOf(m).filter { it.id != t.id }
     if (others.isEmpty()) return emptyList()
     pathMover = m
-    val ok = { to: Pos -> squeezes(to, m) && !crowded(to, m) { it.side != m.side } && contact(to, m, t) && !dangerousTo(to, m) }
+    val ok = once { to -> squeezes(to, m) && !crowded(to, m) { it.side != m.side } && contact(to, m, t) && !dangerousTo(to, m) }
     val sr = dijkstra(from, spare, { f, to -> ok(to) && squeezes(f, to, m) && !climbs(f, to, m) && !falls(f, to, m) })
     val out = ArrayList<WrapOption>()
     for ((c, cost) in sr.cost) {
@@ -1273,7 +1335,7 @@ private fun GameState.walkSteps(m: ModelState, cells: List<Pos>, rng: Rng, walk:
             terrainInjury(m, m.pos, rng)
             endAct(EndReason.RISKY_FAILED, "RISKY WIRE"); return
         }
-        if (mines.isNotEmpty()) checkMines(m, rng, start, { after })
+        if (mines.isNotEmpty()) checkMines(m, rng, start, { after }, walk = walk)
         return
     }
     var rolledDanger = dangerousTo(m.pos, m)
@@ -1292,7 +1354,7 @@ private fun GameState.walkSteps(m: ModelState, cells: List<Pos>, rng: Rng, walk:
                     endAct(EndReason.RISKY_FAILED, "RISKY WIRE"); return
                 }
             }
-            if (mines.isNotEmpty() && !checkMines(m, rng, from, left)) return
+            if (mines.isNotEmpty() && !checkMines(m, rng, from, left, walk = walk)) return
             if (over) return
             continue
         }
@@ -1311,7 +1373,7 @@ private fun GameState.walkSteps(m: ModelState, cells: List<Pos>, rng: Rng, walk:
         }
         val d = drop(from, c, m)
         if (falls(from, c, m)) { fallInjury(m, d, rng); if (m.status != Status.ACTIVE) return }
-        if (mines.isNotEmpty() && !checkMines(m, rng, from, left)) return
+        if (mines.isNotEmpty() && !checkMines(m, rng, from, left, walk = walk)) return
         if (over) return
     }
 }
@@ -1647,14 +1709,15 @@ private fun GameState.retreat(m: ModelState, to: Pos, rng: Rng) {
  * MINED terrain: a model that moves into contact with it sets it off (NEGATE MINED ignores it). False if the move must stop.
  * Defuse Mine (Prussia p.29, SIM-40): as it moves from [from] into contact, the player may halt it to defuse the mine with a Risky Success Roll; the move
  * ends there either way, the Activation only on a Failure. [left]: what is left of the move. [forced]: a forced move ([forcedPath], SIM-32) is not
- * "when you move" it, so nothing is asked.
+ * "when you move" it, so nothing is asked. [walk]: the walk in progress, sent up to here before the question.
  */
 internal fun GameState.besideMine(mine: Pos, p: Pos): Boolean = cheb(mine, p) <= 1 && (mine.up == p.up || Math.abs(board.heightAt(mine) - board.heightAt(p)) <= 1)   // MOVE-17: a mine lies on one level
-private fun GameState.checkMines(m: ModelState, rng: Rng, from: Pos = m.pos, left: () -> Int = { 0 }, forced: Boolean = false): Boolean {
+private fun GameState.checkMines(m: ModelState, rng: Rng, from: Pos = m.pos, left: () -> Int = { 0 }, forced: Boolean = false, walk: Walk? = null): Boolean {
     for (mine in mines.toList()) {
         if (mine.cells.none { besideMine(it, m.pos) }) continue
         if (!forced && "defuse-mine" in m.def.abilities && mine.cells.none { besideMine(it, from) }) {
             val own = mine.setter == m.id; val rest = left()
+            walk?.part()   // APP-192: the way to the mine is shown before the question and its roll, as with a Climb (APP-183)
             if (choosers[m.side]?.defuseMine(this, m, mine.cells, own, rest) ?: autoDefuse(m, mine.cells, own, rest)) {
                 act.halted = true
                 if (riskySuccess(m, rng, 0, "DEFUSE MINE")) { mines.remove(mine); note(Tr.t("log.movement.defuses_the_mine", "m" to name(m))) }

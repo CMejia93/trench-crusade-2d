@@ -40,7 +40,8 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
-        if (isFinishing) Holder.session?.stop()
+        // APP-108: a match over the network can be resumed, so its player only goes away
+        if (isFinishing) if (Online.now != null) { Online.suspend(); Holder.session = null } else Holder.session?.stop()
         super.onDestroy()
     }
 }

@@ -141,9 +141,13 @@ object Geometry {
 
     /** Whether a disc overlaps the cell by more than the tolerance (a base may touch a wall face, not reach into it). */
     fun overlaps(c: Pt, r: Double, cell: Pos): Boolean {
-        val cx = toInches(c.x); val cy = toInches(c.y)
-        val nx = cx.coerceIn(cell.x.toDouble(), cell.x + 1.0); val ny = cy.coerceIn(cell.y.toDouble(), cell.y + 1.0)
-        return hypot(cx - nx, cy - ny) < r - EPS
+        return overlaps(toInches(c.x), toInches(c.y), r, cell.x, cell.y)
+    }
+    private fun overlaps(cx: Double, cy: Double, r: Double, gx: Int, gy: Int): Boolean {
+        val dx = cx - cx.coerceIn(gx.toDouble(), gx + 1.0); val dy = cy - cy.coerceIn(gy.toDouble(), gy + 1.0)
+        // APP-177: the squares settle it (a hypot is slow, on the web most of all), except next to the limit itself
+        val d = dx * dx + dy * dy; val lim = (r - EPS) * (r - EPS)
+        return if (r > EPS && d < lim * (1 - 1e-9)) true else if (d > lim * (1 + 1e-9)) false else hypot(dx, dy) < r - EPS
     }
 
     /** The cells a disc reaches into (see [overlaps]). */
@@ -151,8 +155,7 @@ object Geometry {
         val cx = toInches(c.x); val cy = toInches(c.y)
         val out = ArrayList<Pos>()
         for (gx in floor(cx - r).toInt()..floor(cx + r).toInt()) for (gy in floor(cy - r).toInt()..floor(cy + r).toInt()) {
-            val p = Pos(gx, gy)
-            if (overlaps(c, r, p)) out += p
+            if (overlaps(cx, cy, r, gx, gy)) out += Pos(gx, gy)
         }
         return out
     }
@@ -161,9 +164,14 @@ object Geometry {
     fun inCells(c: Pt, r: Double, cells: Set<Pos>): Boolean = fractionIn(c, r) { it in cells } > 0.5 + 1e-3
     /** The share of the base (0..1) over cells that pass `test`. */
     fun fractionIn(c: Pt, r: Double, test: (Pos) -> Boolean): Double {
-        val cov = coverage(c, r)
-        val total = cov.values.sum()
-        return if (total <= 0) 0.0 else cov.entries.sumOf { (p, a) -> if (test(p)) a else 0.0 } / total
+        // the cells and areas of [coverage], added up without making its map (APP-177)
+        val cx = toInches(c.x); val cy = toInches(c.y)
+        var total = 0.0; var inside = 0.0
+        for (gx in floor(cx - r).toInt()..floor(cx + r).toInt()) for (gy in floor(cy - r).toInt()..floor(cy + r).toInt()) {
+            val a = discRect(cx, cy, r, gx.toDouble(), gy.toDouble(), gx + 1.0, gy + 1.0)
+            if (a > 1e-9) { total += a; if (test(Pos(gx, gy))) inside += a }
+        }
+        return if (total <= 0) 0.0 else inside / total
     }
 
     /** Where and how high a base can stand: `ok` with the standing height, or the reason it cannot. */
@@ -259,8 +267,9 @@ object Geometry {
  * `canPass`: half the base fits (Rulebook p.19, openings at least half the base wide), so a moving model squeezes through gaps it cannot stop in.
  * Built once per board and base size; other models are not in it.
  */
-/** MOVE-17: with decks on the table it answers for both levels (a point or cell with `up` = 1 is on the deck), for a body `body` inches tall. */
-class ClearanceMap(val board: Board, val mm: Int, val body: Double = Geometry.bodyHeight(mm)) {
+/** MOVE-17: with decks on the table it answers for both levels (a point or cell with `up` = 1 is on the deck), for a model [heightMm] tall (0: from its base). */
+class ClearanceMap(val board: Board, val mm: Int, val heightMm: Int = 0) {
+    private val body = Geometry.bodyHeight(mm, heightMm)
     private val step = Geometry.LATTICE
     val cols = board.width * Geometry.UNIT / step + 1
     val rows = board.height * Geometry.UNIT / step + 1
@@ -271,12 +280,25 @@ class ClearanceMap(val board: Board, val mm: Int, val body: Double = Geometry.bo
     // half the base clear of Impassable cells and the table edge, whatever the heights: the width test along a step ([lineClear])
     private val wide = BooleanArray(cols * rows * levels)
 
+    // APP-177: a table with a piece more ([Board.withPieces]) is the table before but for the cells near that piece, so the rest is read from that one's map
+    private val old: ClearanceMap? = board.before?.clearanceFor(mm, heightMm)
+    private val redo: BooleanArray? = old?.let { cellsNear(board.added, Math.ceil(Geometry.radius(mm) * Geometry.UNIT).toInt() + step) }
+    private val redoEdges: BooleanArray? = old?.let { cellsNear(board.added, Math.ceil(Geometry.radius(mm) * Geometry.UNIT).toInt() + step + 2 * Geometry.UNIT) }
+    /** The ground cells, by number, no further than `reach` (hundredths of an inch) from one of [cells]. */
+    private fun cellsNear(cells: Set<Pos>, reach: Int): BooleanArray = BooleanArray(area).also { near ->
+        for (c in cells) for (y in maxOf(0, Math.floorDiv(c.y * Geometry.UNIT - reach, Geometry.UNIT))..minOf(board.height - 1, Math.floorDiv((c.y + 1) * Geometry.UNIT + reach, Geometry.UNIT)))
+            for (x in maxOf(0, Math.floorDiv(c.x * Geometry.UNIT - reach, Geometry.UNIT))..minOf(board.width - 1, Math.floorDiv((c.x + 1) * Geometry.UNIT + reach, Geometry.UNIT))) near[y * board.width + x] = true
+    }
+    private fun asBefore(k: Int): Boolean = redo != null && !redo[k % area]
+
     init {
         val r = Geometry.radius(mm)
         for (up in 0 until levels) for (j in 0 until rows) for (i in 0 until cols) {
+            val k = (up * rows + j) * cols + i
+            val x = i * step / Geometry.UNIT; val y = j * step / Geometry.UNIT
+            if (old != null && x < board.width && y < board.height && asBefore(y * board.width + x)) { stop[k] = old.stop[k]; pass[k] = old.pass[k]; wide[k] = old.wide[k]; continue }
             val p = Pt(i * step, j * step, up)
             if (up != 0 && !board.inBounds(p.cell)) continue
-            val k = (up * rows + j) * cols + i
             stop[k] = Geometry.place(board, p, r, body = body).let { it.ok && it.height == board.heightAt(p.cell) }
             pass[k] = stop[k] || Geometry.place(board, p, r / 2, standing = false, body = body).ok
             wide[k] = pass[k] || (if (levels == 1) Geometry.overlapped(p, r / 2).all { board.inBounds(it) && board.passable(it) } else clearAt(p, r / 2))
@@ -295,7 +317,11 @@ class ClearanceMap(val board: Board, val mm: Int, val body: Double = Geometry.bo
 
     /** The lattice point nearest to `p`. */
     fun snap(p: Pt): Pt = Pt(Math.floorDiv(p.x + step / 2, step) * step, Math.floorDiv(p.y + step / 2, step) * step, p.up)
-    private fun idx(p: Pt): Int { val s = snap(p); val i = s.x / step; val j = s.y / step; return if (s.x < 0 || s.y < 0 || i >= cols || j >= rows || s.up >= levels) -1 else (s.up * rows + j) * cols + i }
+    private fun idx(p: Pt): Int = idx(p.x, p.y, p.up)
+    private fun idx(x: Int, y: Int, up: Int): Int {
+        val i = Math.floorDiv(x + step / 2, step); val j = Math.floorDiv(y + step / 2, step)
+        return if (i < 0 || j < 0 || i >= cols || j >= rows || up >= levels) -1 else (up * rows + j) * cols + i
+    }
     private fun cellIdx(c: Pos): Int = c.up * area + c.y * board.width + c.x
     /**
      * The whole base fits at `p` ([Geometry.place]). Lattice points are read from the map; any other point (the [EDGE_SPOTS]) is worked out once
@@ -306,12 +332,21 @@ class ClearanceMap(val board: Board, val mm: Int, val body: Double = Geometry.bo
         return offLattice.getOrPut(p) { Geometry.place(board, p, Geometry.radius(mm), body = body).let { it.ok && it.height == height(p.cell) } }
     }
     private val offLattice = HashMap<Pt, Boolean>()
+    private val middle = arrayOfNulls<Pt>(area * levels)
+    /**
+     * APP-177: the point a model in cell `c` (on the table) is measured from when it leans to no side ([GameState.ptOf]): the centre, or against a wall the spot
+     * that fits nearest it; also the centre where the base only passes over.
+     */
+    fun spot(c: Pos): Pt {
+        val k = cellIdx(c)
+        return middle[k] ?: Pt.centreOf(c).let { mid -> if (canStop(mid) || !stopsIn(c)) mid else spots(c).firstOrNull { canStop(it) } ?: mid }.also { middle[k] = it }
+    }
     fun canPass(p: Pt): Boolean = idx(p).let { it >= 0 && pass[it] }
 
     /** The lattice points of cell `c` (a quarter inch apart, the cell centre included), nearest the centre first, then its [EDGE_SPOTS]. */
     fun spots(c: Pos): List<Pt> = ALL_SPOTS.map { Pt(c.x * Geometry.UNIT + it.x, c.y * Geometry.UNIT + it.y, c.up) }
-    private val anyStop = BooleanArray(area * levels) { k -> cellOf(k).let { c -> board.inBounds(c) && spots(c).any { canStop(it) } } }
-    private val anyPass = BooleanArray(area * levels) { k -> cellOf(k).let { c -> board.inBounds(c) && spots(c).any { canPass(it) } } }
+    private val anyStop: BooleanArray = BooleanArray(area * levels) { k -> if (old != null && asBefore(k)) old.anyStop[k] else cellOf(k).let { c -> board.inBounds(c) && spots(c).any { canStop(it) } } }
+    private val anyPass: BooleanArray = BooleanArray(area * levels) { k -> if (old != null && asBefore(k)) old.anyPass[k] else cellOf(k).let { c -> board.inBounds(c) && spots(c).any { canPass(it) } } }
     private fun cellOf(k: Int): Pos = Pos(k % area % board.width, k % area / board.width, k / area)
     /**
      * MOVE-6: the cells this base can only stand in on a level above them ([Geometry.raised]), with that level; null when there are none. A cell that also has room
@@ -319,9 +354,10 @@ class ClearanceMap(val board: Board, val mm: Int, val body: Double = Geometry.bo
      */
     private val raised: Map<Pos, Int>? = if (mm < Geometry.RAISED_MM) null else HashMap<Pos, Int>().also { out ->
         val r = Geometry.radius(mm)
+        old?.raised?.forEach { (c, h) -> if (asBefore(cellIdx(c))) out[c] = h }
         for (y in 0 until board.height) for (x in 0 until board.width) {
             val c = Pos(x, y); val k = y * board.width + x
-            if (anyStop[k]) continue
+            if (anyStop[k] || asBefore(k)) continue
             for (p in spots(c)) {
                 val pl = Geometry.place(board, p, r, body = body)
                 if (!pl.ok || out.getOrPut(c) { pl.height } != pl.height) continue
@@ -331,6 +367,11 @@ class ClearanceMap(val board: Board, val mm: Int, val body: Double = Geometry.bo
         }
         offLattice.clear()
     }.takeIf { it.isNotEmpty() }
+    /** APP-177: on a table with decks, the ground lattice points under no deck: [OPEN_POINT] where half the base is clear ([wide]), [SHUT_POINT] where it is not; 0 for the others. */
+    private val ground: ByteArray? = if (levels == 1) null else ByteArray(cols * rows) { k ->
+        val x = k % cols * step / Geometry.UNIT; val y = k / cols * step / Geometry.UNIT
+        if (x >= board.width || y >= board.height || board.deckAt(x, y) != null) 0 else if (wide[k]) OPEN_POINT else SHUT_POINT
+    }
     /** The height this base stands at in cell `c`: the cell's own, or the level it reaches onto from there (MOVE-6). */
     fun height(c: Pos): Int = (if (c.up == 0) raised?.get(c) else null) ?: board.heightAt(c)
     /** The base can stand somewhere in cell `c` (on one of its [spots]). */
@@ -345,25 +386,53 @@ class ClearanceMap(val board: Board, val mm: Int, val body: Double = Geometry.bo
      */
     fun lineClear(a: Pt, b: Pt): Boolean {
         val dx = b.x - a.x; val dy = b.y - a.y
-        val n = maxOf(1, Math.ceil(hypot(dx.toDouble(), dy.toDouble()) / step).toInt())
-        if (levels == 1) { for (i in 0..n) { val k = idx(Pt(a.x + dx * i / n, a.y + dy * i / n)); if (k < 0 || !wide[k]) return false }; return true }
+        val n = maxOf(1, Math.ceil(sqrt((dx.toLong() * dx + dy.toLong() * dy).toDouble()) / step).toInt())
+        if (levels == 1) { for (i in 0..n) { val k = idx(a.x + dx * i / n, a.y + dy * i / n, 0); if (k < 0 || !wide[k]) return false }; return true }
+        val ca = a.cell; val cb = b.cell
+        if (!board.inBounds(ca) || !board.inBounds(cb)) return false
+        // no deck along the way: the ground all through
+        if (ground != null && ca.up == 0 && cb.up == 0) {
+            var i = 0
+            while (i <= n) {
+                val k = idx(a.x + dx * i / n, a.y + dy * i / n, 0)
+                val g = if (k < 0) 0 else ground[k]
+                if (g == SHUT_POINT) return false
+                if (g != OPEN_POINT) break
+                i++
+            }
+            if (i > n) return true
+        }
         // MOVE-17: between the ends, the level met from the height of the point before
-        var h = if (board.inBounds(a.cell)) board.heightAt(a.cell) else return false
+        var h = board.heightAt(ca)
         for (i in 0..n) {
-            val q = snap(Pt(a.x + dx * i / n, a.y + dy * i / n))
-            val c = if (i == 0) a.cell else if (i == n) b.cell else q.cell.let { if (it.x == b.cell.x && it.y == b.cell.y) b.cell else if (it.x == a.cell.x && it.y == a.cell.y) a.cell else if (board.inBounds(it.flat)) board.surface(it.x, it.y, h) else return false }
+            val x = Math.floorDiv(a.x + dx * i / n + step / 2, step) * step; val y = Math.floorDiv(a.y + dy * i / n + step / 2, step) * step
+            val gx = Math.floorDiv(x, Geometry.UNIT); val gy = Math.floorDiv(y, Geometry.UNIT)
+            val c = if (i == 0) ca else if (i == n) cb else if (gx == cb.x && gy == cb.y) cb else if (gx == ca.x && gy == ca.y) ca
+                else if (gx in 0 until board.width && gy in 0 until board.height) board.surface(gx, gy, h) else return false
             if (!board.inBounds(c)) return false
             // the lattice point beside an end may belong to the next cell, where that level may not be
-            val at = q.copy(up = c.up).let { if (board.inBounds(it.cell)) it else q.cell.flat.let { g -> if (!board.inBounds(g)) return false else q.copy(up = board.surface(g.x, g.y, board.heightAt(c)).up) } }
-            val k = idx(at)
+            val on = if (gx == c.x && gy == c.y) c else Pos(gx, gy, c.up).let { if (board.inBounds(it)) it else if (gx !in 0 until board.width || gy !in 0 until board.height) return false else board.surface(gx, gy, board.heightAt(c)) }
+            val k = idx(x, y, on.up)
             if (k < 0 || !wide[k]) return false
-            h = board.heightAt(at.cell)
+            h = board.heightAt(on)
         }
         return true
     }
 
     // for each cell, the 8 neighbour steps that keep half the base clear (bit per direction), worked out on first use
     private val edges = IntArray(area * levels) { -1 }
+    private fun edgesOf(a: Pos): Int {
+        val k = cellIdx(a)
+        var e = edges[k]
+        if (e < 0) {
+            if (old != null && redoEdges != null && !redoEdges[k % area]) e = old.edgesOf(a) else {
+                e = 0
+                for (up in 0 until levels) for ((d, dir) in DIRS.withIndex()) if (edgeClear(a, Pos(a.x + dir.x, a.y + dir.y, up))) e = e or (1 shl (d + 8 * up))
+            }
+            edges[k] = e
+        }
+        return e
+    }
 
     /**
      * A step from cell `a` to the neighbouring cell `b` keeps half the base clear the whole way ([lineClear]): centre to centre, or else between some
@@ -374,14 +443,9 @@ class ClearanceMap(val board: Board, val mm: Int, val body: Double = Geometry.bo
         val dx = b.x - a.x; val dy = b.y - a.y
         if (dx == 0 && dy == 0) return a.up == b.up
         if (abs(dx) > 1 || abs(dy) > 1) return lineClear(Pt.centreOf(a), Pt.centreOf(b))
-        val k = cellIdx(a)
-        var e = edges[k]
-        if (e < 0) {
-            e = 0
-            for (up in 0 until levels) for ((d, dir) in DIRS.withIndex()) if (edgeClear(a, Pos(a.x + dir.x, a.y + dir.y, up))) e = e or (1 shl (d + 8 * up))
-            edges[k] = e
-        }
-        return e and (1 shl (DIRS.indexOf(Pos(dx, dy)) + 8 * b.up)) != 0
+        val e = edgesOf(a)
+        val d = (dy + 1) * 3 + dx + 1   // its place in DIRS, which leaves the middle out
+        return e and (1 shl ((if (d > 4) d - 1 else d) + 8 * b.up)) != 0
     }
 
     private fun edgeClear(a: Pos, b: Pos): Boolean {
@@ -394,6 +458,8 @@ class ClearanceMap(val board: Board, val mm: Int, val body: Double = Geometry.bo
     }
 
     companion object {
+        private const val OPEN_POINT: Byte = 1
+        private const val SHUT_POINT: Byte = 2
         private val DIRS = listOf(Pos(-1, -1), Pos(0, -1), Pos(1, -1), Pos(-1, 0), Pos(1, 0), Pos(-1, 1), Pos(0, 1), Pos(1, 1))
         /** Offsets of the lattice points inside a cell, nearest its centre first. */
         val SPOTS: List<Pt> = (0 until Geometry.UNIT step Geometry.LATTICE).flatMap { x -> (0 until Geometry.UNIT step Geometry.LATTICE).map { y -> Pt(x, y) } }

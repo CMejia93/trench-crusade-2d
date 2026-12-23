@@ -49,12 +49,15 @@ import tc.engine.platform.HashMap
  * Schema 3 (MOVE-17) adds decks: cells with `up` = 1; schema 2 files, which have none, read the same. Schema 2 stores every terrain feature with its id, kind, explicit cell boundary, objective marker, fixed flag and setup order;
  * the gameplay of a cell (terrain, ground height, obstacle height) is stored apart from how it looks (`look` is the only drawing hint). Files without
  * a `schemaVersion` are the first format (a list of non-flat cells plus the pieces' placements): they are migrated by grouping the cells into features.
+ *
+ * SCENARIOS-17: no table has smoke (Christian, 2026-12-23), so the smoke clouds of a file saved before that are left out when it is read.
  */
 object MapIo {
     const val SCHEMA = 4
     /** The last schema that stored a table by its features ([MapDto]). */
     const val FEATURES = 3
     private const val NO_DECKS = 2
+    private val SMOKE = FeatureKind.SMOKE.name
     /** The largest table a file may hold, in inches a side: a guard for files from elsewhere (the book's largest is 48"). */
     private const val MAX_SIDE = 100
     private val json = Json { ignoreUnknownKeys = true }
@@ -78,7 +81,7 @@ object MapIo {
     fun fromFile(d: MapFileDto): MapLayout {
         side(d.width); side(d.height)
         require(d.zoneDepth in 0..d.width / 2) { "zones ${d.zoneDepth}\" deep do not fit" }
-        return MapLayout(d.id, d.name, d.width, d.height, d.placements.map { p -> Placement(piece(p.piece), p.x, p.y, p.central, p.id, p.marker?.let { Pos(it.x, it.y, it.up) }, p.single, p.on) },
+        return MapLayout(d.id, d.name, d.width, d.height, d.placements.filter { it.piece.kind != SMOKE }.map { p -> Placement(piece(p.piece), p.x, p.y, p.central, p.id, p.marker?.let { Pos(it.x, it.y, it.up) }, p.single, p.on) },
             d.blurb, d.levels, d.scene, d.logic, d.madeFor.toSet(), d.fixedTournamentLayout, d.profileId, d.seed, d.objectives.map { Pos(it.x, it.y, it.up) }, d.zoneDepth, d.mirror)
     }
 
@@ -116,7 +119,7 @@ object MapIo {
 
     fun fromDto(d: MapDto): MapLayout {
         // SCENARIOS-12: a book table's zone trenches are dug again when its board is built (Maps.board), whatever form a file saved them in
-        val placements = d.features.filter { d.zoneDepth < Maps.ZONE || !it.id.startsWith(Maps.ZONE_TRENCH_ID) }.sortedBy { it.setupOrder }.map { f ->
+        val placements = d.features.filter { it.kind != SMOKE }.filter { d.zoneDepth < Maps.ZONE || !it.id.startsWith(Maps.ZONE_TRENCH_ID) }.sortedBy { it.setupOrder }.map { f ->
             val xs = f.cells.map { it.x }; val ys = f.cells.map { it.y }
             val x0 = xs.min(); val y0 = ys.min()
             val cells = f.cells.associate { c ->

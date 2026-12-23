@@ -249,6 +249,15 @@ internal class SetupState(val data: GameData, val all: List<Roster>, val own: Li
     }
 }
 
+/** APP-200: checks the own maps that were edited just now, or checked by another version of the app; on the web each one holds the page a moment. */
+@Composable
+internal fun CheckOwnMaps(st: SetupState, device: Device) = LaunchedEffect(st) {
+    for (m in st.unchecked) {
+        delay(50)
+        st.checked(m, withContext(Dispatchers.Default) { TableStore.check(device, m) })
+    }
+}
+
 /** APP-123: which drop-downs are open, so the missing-item note can open the one it names. */
 internal class SetupOpen {
     val mineFaction = mutableStateOf(false)
@@ -273,13 +282,7 @@ internal class SetupOpen {
 fun SetupScreen(onBack: () -> Unit, onOpenBuilder: () -> Unit, onOpenMaps: () -> Unit = {}, onStart: (NewMatch) -> Unit) {
     val device = rememberDevice()
     val st = remember { SetupState(Holder.data, RosterStore.pool(device), TableStore.all(device)) }
-    // APP-200: own maps that were edited just now, or checked by another version of the app; on the web each one holds the page a moment
-    LaunchedEffect(st) {
-        for (m in st.unchecked) {
-            delay(50)
-            st.checked(m, withContext(Dispatchers.Default) { TableStore.check(device, m) })
-        }
-    }
+    CheckOwnMaps(st, device)
     val open = remember { SetupOpen() }
     val builder = { st.save(); onOpenBuilder() }
     val maps = { st.save(); onOpenMaps() }
@@ -403,14 +406,14 @@ private fun SetupPortrait(st: SetupState, open: SetupOpen, onBuilder: () -> Unit
 }
 
 @Composable
-private fun ScenarioBox(st: SetupState, modifier: Modifier) = ChoiceBox(
+internal fun ScenarioBox(st: SetupState, modifier: Modifier) = ChoiceBox(
     Tr.t("ui.setup.scenario"), shownName(st.scenario.name),
     SCENARIOS.map { sc -> Choice(sc, shownName(sc.name), selected = sc === st.scenario) }, { st.scenario = it }, modifier,
 )
 
 /** ⓘ next to the Scenario field: the scenario's brief in a dialog. */
 @Composable
-private fun ScenarioInfo(st: SetupState) {
+internal fun ScenarioInfo(st: SetupState) {
     var show by remember { mutableStateOf(false) }
     var deeds by remember { mutableStateOf(false) }
     val desc = Tr.t("ui.setup.brief")
@@ -434,7 +437,7 @@ private fun ScenarioInfo(st: SetupState) {
 }
 
 @Composable
-private fun FormatBox(st: SetupState, modifier: Modifier) = ChoiceBox(
+internal fun FormatBox(st: SetupState, modifier: Modifier) = ChoiceBox(
     Tr.t("ui.setup.format"), st.format.label,
     Format.entries.map { f -> Choice(f.key, f.label, selected = st.format == f) }, { st.ducats = it }, modifier,
 )
@@ -462,9 +465,9 @@ private fun DeployBox(st: SetupState, modifier: Modifier) = ChoiceBox(
 
 /** APP-113 step 6: your edge, left, right, or rolled at Start. */
 @Composable
-private fun EdgeBox(st: SetupState, modifier: Modifier) {
+internal fun EdgeBox(st: SetupState, modifier: Modifier, two: Boolean = st.two) {
     fun name(e: Edge) = Tr.t("ui.setup.edge." + e.name.lowercase())
-    ChoiceBox(Tr.t(if (st.two) "ui.setup.edge.two" else "ui.setup.edge"), name(st.edge), Edge.entries.map { e -> Choice(e, name(e), selected = st.edge == e) }, { st.edge = it }, modifier)
+    ChoiceBox(Tr.t(if (two) "ui.setup.edge.two" else "ui.setup.edge"), name(st.edge), Edge.entries.map { e -> Choice(e, name(e), selected = st.edge == e) }, { st.edge = it }, modifier)
 }
 
 /** The Table field and, beside it, the way to the map builder (APP-199). */
@@ -479,7 +482,7 @@ private fun TableRow(st: SetupState, onMaps: () -> Unit) {
 
 /** The table: ★ tables built for the scenario first, then the others, greyed with the reason when terrain lies on an objective. */
 @Composable
-private fun TableBox(st: SetupState, modifier: Modifier) {
+internal fun TableBox(st: SetupState, modifier: Modifier) {
     val misfit = Tr.t("ui.setup.misfit", "scenario" to shownName(st.scenario.name))
     val options = listOf(Choice<String?>(null, "★ ${shownName(st.ownMap.name)}", selected = st.picked == null)) +
         st.suited.map { l -> Choice<String?>(l.id, "★ ${shownName(l.name)}", selected = st.picked?.id == l.id) } +
@@ -500,7 +503,7 @@ private fun TableBox(st: SetupState, modifier: Modifier) {
 }
 
 @Composable
-private fun FactionBox(st: SetupState, open: SetupOpen, side: Int, label: String, modifier: Modifier) {
+internal fun FactionBox(st: SetupState, open: SetupOpen, side: Int, label: String, modifier: Modifier) {
     val current = if (side == 0) st.mineFaction else st.theirShownFaction
     ChoiceBox(
         label, current?.let { "${factionIcon(it)} ${factionName(it)}" } ?: Tr.t("ui.builder.chooseFaction"),
@@ -510,7 +513,7 @@ private fun FactionBox(st: SetupState, open: SetupOpen, side: Int, label: String
 }
 
 @Composable
-private fun WarbandBox(st: SetupState, open: SetupOpen, side: Int, label: String, modifier: Modifier) {
+internal fun WarbandBox(st: SetupState, open: SetupOpen, side: Int, label: String, modifier: Modifier) {
     val faction = if (side == 0) st.mineFaction else st.theirShownFaction
     // only built when the list opens or a pick changes: legality and costs are cached in the state (APP-123 step 1)
     val choices = st.warbandChoices(side)
@@ -524,7 +527,7 @@ private fun WarbandBox(st: SetupState, open: SetupOpen, side: Int, label: String
 
 /** APP-123 step 5, APP-147: "<cost> ducats · <n> models" (no lineup since APP-147); a tap shows the whole warband. */
 @Composable
-private fun WarbandSummary(st: SetupState, side: Int) {
+internal fun WarbandSummary(st: SetupState, side: Int) {
     val r = if (side == 0) st.mine else st.theirs
     var info by remember { mutableStateOf(false) }
     Column(

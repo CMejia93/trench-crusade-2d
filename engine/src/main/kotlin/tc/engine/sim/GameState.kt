@@ -26,7 +26,6 @@ import tc.engine.rules.Resolver
 import kotlin.math.abs
 import tc.engine.platform.concurrentMap
 import tc.engine.platform.identityMap
-import tc.engine.platform.identityHash
 import tc.engine.platform.HashMap
 import tc.engine.platform.HashSet
 import tc.engine.platform.formatted
@@ -503,13 +502,17 @@ class GameState(
     private val abilitySets = identityMap<ModelDef, Set<String>>()
     /** The abilities of a model as a set (looked up often, e.g. for auras while pathfinding). */
     internal fun abilitySet(m: ModelState): Set<String> = abilitySets.getOrPut(m.def) { m.def.abilities.toHashSet() }
-    private var allAbilitiesKey = 0
-    private var allAbilities: Set<String> = emptySet()
+    private class Known(val defs: Array<ModelDef>, val abilities: Set<String>)
+    private var known: Known? = null
     /** Whether any model of the game (alive or not) has ability `id`: a quick way out for auras nobody carries. */
     internal fun anyoneHas(id: String): Boolean {
-        var key = 17; for (m in models) key = key * 31 + identityHash(m.def)
-        if (key != allAbilitiesKey || allAbilities.isEmpty()) { allAbilitiesKey = key; allAbilities = models.flatMapTo(HashSet()) { it.def.abilities } + "" }
-        return id in allAbilities
+        val k = known
+        if (k != null && k.defs.size == models.size) {
+            var same = true
+            for (i in k.defs.indices) if (k.defs[i] !== models[i].def) { same = false; break }
+            if (same) return id in k.abilities
+        }
+        return id in Known(Array(models.size) { models[it].def }, models.flatMapTo(HashSet()) { it.def.abilities }).also { known = it }.abilities
     }
     /** A model's base size in mm for measuring and placement. */
     fun baseMm(m: ModelState): Int = m.def.baseMm
@@ -573,6 +576,7 @@ class GameState(
     /** The point `m` measures from if it stood on cell `c`: where it stands if `c` is its cell, else its [standAt] spot nearest `toward`. */
     fun ptOf(m: ModelState, c: Pos, toward: Pt? = null): Pt {
         if (c == m.pos) return m.at
+        if (toward == null && board.inBounds(c)) return board.clearanceFor(baseMm(m), heightMm(m)).spot(c)
         // for measuring, the spot next to the centre nearest `toward` where the base fits the terrain (other bases are [crowded]'s business)
         val cx = c.x * Geometry.UNIT + Geometry.UNIT / 2; val cy = c.y * Geometry.UNIT + Geometry.UNIT / 2
         val lean = if (toward == null) Pt(cx, cy, c.up) else Pt(cx + snapStep(toward.x - cx), cy + snapStep(toward.y - cy), c.up)
@@ -675,7 +679,9 @@ class GameState(
         // nobody near enough to reach into this cell: nothing to be crowded by
         val cx = p.x * Geometry.UNIT + Geometry.UNIT / 2; val cy = p.y * Geometry.UNIT + Geometry.UNIT / 2
         val reach = (rad(m) + 1.2) * Geometry.UNIT + 75
-        if (models.none { o -> o !== m && o.onTable && o.pos.x >= 0 && abs(o.at.x - cx) < reach && abs(o.at.y - cy) < reach && only(o) && !apartByDeck(p, m, o) }) return false
+        var near = false
+        for (i in models.indices) { val o = models[i]; val at = o.at; if (abs(at.x - cx) < reach && abs(at.y - cy) < reach && o !== m && o.onTable && o.pos.x >= 0 && only(o) && !apartByDeck(p, m, o)) { near = true; break } }
+        if (!near) return false
         return standAt(p, m, null, only, terrain = fits(p, m)) == null
     }
     /** The cells around `centre` within `k` cells, the centre excluded: where a model could stand to touch a base `k` cells from its middle. */
@@ -801,6 +807,8 @@ class GameState(
     /** Explosive Charges (Iron Wall p.20): the terrain pieces mined in secret, by side. */
     class HiddenCharges(val side: Int, val cells: Set<Pos>)
     val hiddenCharges = ArrayList<HiddenCharges>()
+    /** RULES-22: the quarters swathed in smoke, one for each Smokescreen used (Rulebook p.73, [smokePenalty]). */
+    val smokeQuarters = ArrayList<SmokeQuarter>()
     /** Guidance (Blessed Flock): the model whose Success Rolls are Risky in this Activation, or -1. */
     internal var guidanceId = -1
     /** Whip of God (Castigator, Trench Pilgrims): D6s set aside per side, each +1 DICE on that side's next Morale Check. */

@@ -1,0 +1,133 @@
+burnt-convoy
+  obj-0 Redoubt 6x6 at 15,15
+  obj-1 Ruined hall 8x6 at 8,3
+  obj-2 Sandbag ring 5x5 at 11,28
+  maj-1 Scaffold tower 4x4 at 9,15
+  maj-2 Gun deck 6x4 at 15,10
+  maj-3 Barbed wire 6x2 at 20,0
+  maj-4 Swamp 6x4 at 22,11
+  maj-5 Equestrian statue 2x2 at 26,23
+  maj-6 Burnt-out transport 5x2 at 19,34
+  cov-7 Crate stack 2x2 at 22,24
+  cov-8 Spent shells 3x2 at 25,34
+  cov-9 Crates 2x1 at 11,13
+  cov-10 Sandbags 1x3 at 17,6
+  cov-11 Crate stack 2x2 at 17,3
+  deck-13 Bridge 2x2 at 21,17
+angels-rest
+  obj-0 Ruined hall 8x6 at 14,15
+  obj-1 Sandbag ring 5x5 at 9,3
+  obj-2 Redoubt 6x6 at 9,25
+  maj-1 Bastion 7x5 at 12,9
+  maj-2 Gun deck 6x4 at 8,32
+  maj-3 Corner ruin 6x6 at 15,2
+  maj-4 Barbed wire 5x2 at 8,0
+  maj-5 Crater field 4x5 at 9,15
+  maj-6 Equestrian statue 2x2 at 9,22
+  maj-7 Masonry wall 1x4 at 9,10
+  cov-8 Crates 3x1 at 17,35
+  cov-9 Crates 2x1 at 16,28
+  cov-10 Crate stack 2x2 at 20,12
+  deck-12 Bridge 2x1 at 22,4
+four-towers
+  obj-0 Ruined hall 8x6 at 14,15
+  obj-1 Ruined building 9x7 at 10,2
+  obj-2 Sandbag ring 5x5 at 9,28
+  maj-1 Scaffold tower 4x4 at 8,11
+  maj-2 Gun deck 6x4 at 11,22
+  maj-3 Barbed wire 6x2 at 10,34
+  maj-4 Crater field 3x3 at 8,17
+  maj-5 Broken angel 2x3 at 26,12
+  maj-6 Scaffold tower 4x4 at 19,22
+  cov-7 Wall fragment 1x4 at 20,4
+  cov-8 Hedge 1x5 at 23,15
+  deck-10 Bridge 2x2 at 17,23
+buried-sap
+  obj-0 Ruined hall 8x6 at 14,15
+  obj-1 Sandbag ring 5x5 at 11,3
+  obj-2 Ruined hall 8x6 at 8,25
+  trench-1 Trench 10x2 at 18,1
+  maj-2 Scaffold tower 4x4 at 8,14
+  maj-3 Gun deck 6x4 at 13,10
+  maj-4 Barbed wire 6x2 at 21,12
+  maj-5 Crater field 4x3 at 9,10
+  maj-6 Statue of a saint 2x3 at 17,27
+  cov-7 Wall fragment 1x5 at 9,3
+  cov-8 Ammunition boxes 3x1 at 21,35
+  cov-9 Wrecked cart 2x1 at 11,20
+  deck-11 Bridge 2x2 at 23,1
+smoke-hollow
+  obj-0 Redoubt 6x6 at 15,15
+  obj-1 Ruined barracks 10x6 at 9,3
+  obj-2 Sandbag ring 7x7 at 8,25
+  maj-1 Rock shelf 5x9 at 8,13
+  maj-2 Gun deck 6x4 at 14,10
+  maj-3 Barbed wire 5x2 at 22,0
+  maj-4 Crater field 4x3 at 18,0
+  maj-5 Statue of a saint 2x3 at 12,18
+  cov-6 Wreck 3x2 at 21,12
+  cov-7 Crate stack 2x2 at 12,0
+  deck-10 Bridge 2x1 at 16,14
+legacy-1
+  obj-0 Ruined hall 9x7 at 17,15
+  obj-1 Ruined hall 7x6 at 11,8
+  obj-2 Ruined hall 9x6 at 11,24
+  maj-1 Raised ground 8x9 at 32,26
+  maj-2 Rock shelf 5x9 at 33,0
+  maj-3 Corner ruin 7x5 at 20,0
+  maj-4 Crater field 5x5 at 11,0
+  maj-5 Barbed wire 7x3 at 33,17
+  maj-6 Wall fragment 1x5 at 14,17
+  cov-7 Wreck 3x2 at 6,14
+  cov-8 Wrecked field gun 3x2 at 11,33
+  cov-9 Pillar 1x1 at 21,13
+  cov-10 Plank barricade 1x3 at 4,26
+  cov-11 Wall fragment 1x3 at 18,3
+  cov-12 Hedge 1x5 at 39,2
+  cov-13 Wall with a ledge 1x4 at 6,21
+  brk-14 Wall fragment 1x6 at 21,6
+  brk-15 Pillar 1x1 at 27,2
+  brk-16 Crate stack 2x2 at 10,21
+  brk-17 Wall with a ledge 1x5 at 11,15
+  haz-18 Barbed wire 6x2 at 3,11
+legacy-2
+  obj-0 Ruined hall 9x7 at 17,15
+  obj-1 Ruined hall 8x7 at 10,6
+  obj-2 Ruined hall 8x7 at 9,23
+  maj-1 Raised ground 9x8 at 8,14
+  maj-2 Rock shelf 6x8 at 21,0
+  maj-3 Corner ruin 6x6 at 6,0
+  maj-4 Crater field 5x5 at 3,7
+  maj-5 Barbed wire 8x2 at 32,3
+  maj-6 Broken wall 1x6 at 36,6
+  maj-7 Crater field 5x3 at 3,20
+  cov-8 Rubble heap 4x4 at 20,23
+  cov-9 Plank barricade 1x2 at 7,14
+  cov-10 Pillar 1x1 at 14,4
+  cov-11 Broken fence 1x4 at 30,0
+  cov-12 Fallen beams 2x4 at 20,4
+  cov-13 Rocks 3x2 at 24,35
+  cov-14 Wreck 3x2 at 16,3
+legacy-3
+  obj-0 Ruined hall 9x7 at 17,15
+  obj-1 Ruined hall 7x7 at 12,6
+  obj-2 Ruined hall 8x7 at 11,24
+  maj-1 Raised ground 9x8 at 28,16
+  maj-2 Rock shelf 7x9 at 4,1
+  maj-3 Corner ruin 6x6 at 20,1
+  maj-4 Crater field 7x3 at 5,34
+  maj-5 Barbed wire 7x2 at 30,14
+  maj-6 Swamp 6x4 at 34,4
+  cov-7 Curved sandbags 3x5 at 20,24
+  cov-8 Crate stack 2x2 at 33,11
+  cov-9 Wall with a ledge 1x4 at 15,16
+  cov-10 Crate stack 2x2 at 15,2
+  cov-11 Spent shells 3x2 at 13,32
+  cov-12 Barrels 2x2 at 3,12
+  cov-13 Wrecked cart 2x1 at 3,20
+  cov-14 Crates 2x1 at 7,27
+  brk-15 Crate stack 2x2 at 28,0
+  brk-16 Broken wall 1x5 at 9,7
+  brk-17 Pillar 1x1 at 20,13
+  brk-18 Pillar 1x1 at 28,14
+  brk-19 Broken wall 1x5 at 24,32

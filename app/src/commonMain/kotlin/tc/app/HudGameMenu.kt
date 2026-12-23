@@ -53,6 +53,7 @@ internal fun HudPauseScreen(
     var keys by remember { mutableStateOf(false) }   // APP-119
     val keyboard = hasKeyboard()
     val saver = LocalMatchSaver.current
+    val online = LocalOnline.current != null   // APP-108: the match does not wait for this screen, and only a rematch starts it again
     BackHandler { if (showLog) showLog = false else onResume() }
     Box(modifier.fillMaxSize().background(P.bg.copy(alpha = PAUSE_SCRIM))
         // the default (Main) pass: the buttons have had the touch before the layer takes it from the map beneath
@@ -74,7 +75,7 @@ internal fun HudPauseScreen(
                 if (keyboard) add { TacticalButton(Tr.t("ui.keys.title"), { keys = true }, it.testTag("pause.keys"), filled = false) }
                 // APP-211
                 if (saver != null) add { TacticalButton(Tr.t("ui.hud.pause.save"), { saver.save() }, it.testTag("pause.save"), filled = false, enabled = !over) }
-                add { TacticalButton(Tr.t("ui.hud.pause.restart"), { ask = PauseAsk.RESTART }, it, color = P.crimson, filled = false) }
+                if (!online) add { TacticalButton(Tr.t("ui.hud.pause.restart"), { ask = PauseAsk.RESTART }, it, color = P.crimson, filled = false) }
                 add { TacticalButton(Tr.t("ui.hud.pause.concede"), { ask = PauseAsk.CONCEDE }, it.testTag("pause.concede"), color = P.crimson, filled = false, enabled = !over) }
                 add { TacticalButton(Tr.t("ui.hud.pause.end"), { ask = PauseAsk.END }, it, color = P.crimson, filled = false) }
             }
@@ -83,7 +84,7 @@ internal fun HudPauseScreen(
             val titled = maxHeight >= 56.dp * rows + 48.dp
             Column(Modifier.align(Alignment.Center).widthIn(max = if (columns == 2) 560.dp else 360.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (titled) Text(Tr.t("ui.hud.paused").uppercase(), color = P.brass, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 4.dp))
+                if (titled) Text(Tr.t(if (online) "ui.online.title" else "ui.hud.paused").uppercase(), color = P.brass, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 4.dp))
                 TacticalButton(Tr.t("ui.hud.pause.resume"), onResume, Modifier.fillMaxWidth())
                 for (row in buttons.chunked(columns)) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (b in row) b(Modifier.weight(1f))
@@ -99,7 +100,7 @@ internal fun HudPauseScreen(
         AlertDialog(
             onDismissRequest = { ask = null },
             title = { Text(Tr.t(a.title)) },
-            text = { Text(Tr.t(a.text), color = P.ash) },
+            text = { Text(Tr.t(if (online && a == PauseAsk.END) "ui.online.leave.text" else a.text), color = P.ash) },
             confirmButton = {
                 TextButton(onClick = { ask = null; when (a) { PauseAsk.RESTART -> onRestart(); PauseAsk.CONCEDE -> onConcede(); PauseAsk.END -> onEnd() } }, modifier = Modifier.testTag("pause.confirm")) {
                     Text(Tr.t(a.yes), color = P.crimson)

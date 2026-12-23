@@ -42,6 +42,8 @@ class MenuFitTest {
     private val main = listOf("play", "saves", "quick")
     private val more = listOf("builder", "sim", "library", "guide", "calc", "options")
     private val device = AndroidDevice(ApplicationProvider.getApplicationContext())
+    /** APP-108: the wide button between them, when the app was built with a relay. */
+    private val online = listOfNotNull(if (device.relay != null) "online" else null)
 
     @After fun restore() { device.prefs("matches").clear(); if (UpdateCheck.available != null) banner(null) }
 
@@ -71,7 +73,7 @@ class MenuFitTest {
             rule.waitForIdle()
             rule.assertNoScroll()
             rule.assertAllInside()
-            for (s in main + more) rule.onNodeWithTag("menu.$s").assertIsDisplayed().assertHasClickAction()
+            for (s in main + online + more) rule.onNodeWithTag("menu.$s").assertIsDisplayed().assertHasClickAction()
             // no text is cut off: every one is laid out whole at the size it settled on (a lone icon's glyph is taller than its line, so those are left out)
             for (n in rule.onAllNodes(hasText("", substring = true), useUnmergedTree = true).fetchSemanticsNodes()) {
                 val laid = mutableListOf<TextLayoutResult>()
@@ -79,7 +81,7 @@ class MenuFitTest {
                 for (l in laid) if (l.layoutInput.text.any { it.isLetter() }) assertFalse("'${l.layoutInput.text}' is cut off", l.cutOff())
             }
             val px = rule.density.density
-            val rows = if (wide) listOf(main, more) else main.map { listOf(it) } + more.chunked(2)
+            val rows = (if (wide) listOf(main) else main.map { listOf(it) }) + online.map { listOf(it) } + if (wide) listOf(more) else more.chunked(2)
             var above = 0f
             for (row in rows) {
                 val boxes = row.map(::box)

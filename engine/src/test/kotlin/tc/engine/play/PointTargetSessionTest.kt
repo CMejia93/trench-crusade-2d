@@ -1,17 +1,26 @@
 package tc.engine.play
 
+import tc.engine.dice.SeededRng
 import tc.engine.sim.Action
+import tc.engine.sim.Board
+import tc.engine.sim.GameState
 import tc.engine.sim.InjurySpend
+import tc.engine.sim.ModelState
+import tc.engine.sim.NoChoice
 import tc.engine.sim.Pos
 import tc.engine.sim.Scenario
+import tc.engine.sim.Terrain
 import tc.engine.sim.TestShared
 import tc.engine.sim.Warband
 import tc.engine.sim.INFERNO_ATTACK
+import tc.engine.sim.beginActivation
 import tc.engine.sim.canInfernoAt
 import tc.engine.sim.canShootPoint
 import tc.engine.sim.infernoAction
+import tc.engine.sim.legalActions
 import tc.engine.sim.pointArea
 import tc.engine.sim.pointContext
+import tc.engine.sim.startTurn
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -51,7 +60,8 @@ class PointTargetSessionTest {
             }
         }
         s.start()
-        assertTrue(done.await(60, TimeUnit.SECONDS), "stuck at ${s.prompt::class.simpleName}")
+        // TEST-16: p24's check takes 23 s, and much longer under the coverage agent of testMap
+        assertTrue(done.await(180, TimeUnit.SECONDS), "stuck at ${s.prompt::class.simpleName}")
         return errors
     }
 
@@ -65,10 +75,11 @@ class PointTargetSessionTest {
             val pw = s.pointWeapons()
             assertEquals(listOf("grenade-launcher"), pw.map { it.id })
             val w = g.data.weapon("grenade-launcher")
+            val legal = g.legalActions(points = true)
             for (x in 0 until g.board.width) for (y in 0 until g.board.height) {
                 val at = Pos(x, y)
                 val pv = s.previewPoint("grenade-launcher", at)
-                assertEquals(g.canShootPoint(m, w, at), pv.legal, "${x},${y}: ${pv.reason}")
+                assertEquals(g.canShootPoint(m, w, at) { legal }, pv.legal, "${x},${y}: ${pv.reason}")
                 if (pv.legal) {
                     assertEquals(Action.Shoot(-1, "grenade-launcher", at = at), pv.action)
                     assertEquals(g.cache.get(g.pointContext(m, w, at)).second.pHit.toDouble(), pv.hit)
@@ -88,6 +99,65 @@ class PointTargetSessionTest {
         if (checked > 0) break
         }
         assertTrue(checked > 0, "no legal point found")
+    }
+
+    // ---- APP-216: whether a model may take the Shoot ACTION does not depend on an enemy to shoot (Rulebook p.24, BLAST: "a visible point on the battlefield")
+    private val launcher = data.weapon("grenade-launcher")
+
+    /** The active model [key] at (2,5) on an open 60" table, and an enemy at each of [foes]. */
+    private fun open(key: String, vararg foes: Pos): Pair<GameState, ModelState> {
+        val b = Board(60, 12, List(60 * 12) { Terrain.OPEN }, null)
+        val models = listOf(ModelState(0, 0, 0, data.model(key), Pos(2, 5))) + foes.mapIndexed { i, at -> ModelState(i + 1, 1, i, data.model("azeb-skirmisher"), at) }
+        val g = GameState(data, b, models, 5, TestShared.cache, ArrayList())
+        g.choosers[0] = NoChoice; g.choosers[1] = NoChoice
+        g.startTurn(SeededRng(1)); g.beginActivation(models[0])
+        return g to models[0]
+    }
+    private val spot = Pos(20, 5)
+    private val gunner = "feldkaplan+grenade-launcher"
+
+    @Test fun `p24 a launcher with no enemy in range can shoot a point`() {
+        val (g, m) = open(gunner, Pos(57, 5))
+        assertTrue(g.legalActions().none { it is Action.Shoot }, "no enemy to shoot, and no Shoot without a target is listed")
+        assertTrue(g.canShootPoint(m, launcher, spot))
+        assertFalse(g.canShootPoint(m, launcher, Pos(45, 5)), "beyond 36\"")
+        g.apply(Action.Shoot(-1, launcher.id, at = spot), SeededRng(3))
+        assertTrue(g.act.shot)
+        assertFalse(g.canShootPoint(m, launcher, spot), "it has shot")
+    }
+
+    @Test fun `p24 what closes the Shoot ACTION closes it for a point too`() {
+        val (moved, a) = open(gunner, Pos(57, 5))
+        moved.apply(Action.Move(Pos(4, 5)), SeededRng(1))
+        assertFalse(moved.canShootPoint(a, launcher, spot), "HEAVY: not after a Move")
+        val (engaged, b) = open(gunner, Pos(3, 5))
+        assertFalse(engaged.canShootPoint(b, launcher, spot), "an enemy within 1\"")
+        val (spent, c) = open(gunner, Pos(57, 5))
+        c.usedUp += launcher.id
+        assertFalse(spent.canShootPoint(c, launcher, spot), "a one-shot weapon already used")
+        val (other, d) = open("yeoman", Pos(57, 5))
+        assertFalse(other.canShootPoint(d, launcher, spot), "not its weapon")
+        val (lured, e) = open(gunner, Pos(57, 5), Pos(10, 5))
+        assertTrue(lured.canShootPoint(e, launcher, spot))
+        e.lured = lured.models[2]
+        assertFalse(lured.canShootPoint(e, launcher, spot), "Call of the Flesh: the first ACTION is a move toward the caster")
+    }
+
+    @Test fun `p24 the session offers a point with no enemy to shoot, and takes it`() {
+        assertTrue((1L..12L).any { seed ->
+            var taken = false
+            val errs = atLauncher(seed) { s, p ->
+                if (p.shoots.isNotEmpty()) return@atLauncher true
+                val g = s.state
+                val at = (0 until g.board.width).flatMap { x -> (0 until g.board.height).map { y -> Pos(x, y) } }.firstOrNull { s.previewPoint(launcher.id, it).legal } ?: return@atLauncher true
+                assertEquals(listOf(launcher.id), s.pointWeapons().map { it.id })
+                assertEquals(1, s.pointWays(listOf(launcher.id), at).ways.size)
+                assertTrue(s.shootPoint(launcher.id, at)); taken = true
+                true
+            }
+            assertTrue(errs.isEmpty(), errs.joinToString { it.message ?: it.toString() })
+            taken
+        }, "no seed in 1..12 has the launcher with nobody to shoot")
     }
 
     // the games these seeds play change whenever movement or the AI does (MOVE-14): the first seed whose game takes a point shot is used
@@ -139,6 +209,71 @@ class PointTargetSessionTest {
         assertEquals(shooter, pa.active.id)
         assertEquals(true, u.view.active?.shot, "the replayed point shot counts as the Shoot")
         u.stop()
+        return true
+    }
+
+    @Test fun `APP-193 previews read a kept list that still matches a fresh check after an ACTION and an Undo`() {
+        assertTrue((1L..40L).any { keptListChecked(it) }, "no seed in 1..40 has a point shot with two enemies in charge reach")
+    }
+
+    /** Every 7th cell and the first legal one: the preview, from the kept list, against [canShootPoint] worked out afresh. Returns the number legal. */
+    private fun sampled(s: InteractiveSession, id: Int): Int {
+        val g = s.state; val m = g.model(id); val w = g.data.weapon("grenade-launcher")
+        val cells = (0 until g.board.width).flatMap { x -> (0 until g.board.height).map { y -> Pos(x, y) } }
+        val sample = cells.filterIndexed { i, _ -> i % 7 == 0 } + listOfNotNull(cells.firstOrNull { s.previewPoint(w.id, it).legal })
+        return sample.count { at -> s.previewPoint(w.id, at).legal.also { assertEquals(g.canShootPoint(m, w, at), it, "${at.x},${at.y}") } }
+    }
+
+    private fun keptListChecked(seed: Long): Boolean {
+        val s = InteractiveSession(data, mine, theirs, Scenario.I, seed, 0, manualDeploy = false).noPause()
+        s.endPauseMs = 0
+        var shooter = -1; var shot = false; var undone: InteractiveSession? = null
+        val errors = CopyOnWriteArrayList<Throwable>(); val done = CountDownLatch(1)
+        s.listener = { p ->
+            try {
+                when (p) {
+                    is Prompt.PickModel -> if (shot) { undone = s.undone(); done.countDown() }
+                        else s.chooseModel(p.candidates.firstOrNull { it.def.name.startsWith("Feldkaplan") } ?: p.candidates.first())
+                    is Prompt.PickAction -> {
+                        val inReach = p.charges.mapNotNull { (it.action as? Action.Charge)?.targetId }.distinct().size
+                        when {
+                            shot -> s.endActivation()
+                            shooter >= 0 -> { assertEquals(0, sampled(s, shooter), "the Shoot is used up"); shot = true; s.endActivation() }
+                            inReach >= 2 && s.pointWeapons().isNotEmpty() -> {
+                                assertTrue(sampled(s, p.active.id) > 0, "a legal point")
+                                val at = (0 until s.state.board.width).flatMap { x -> (0 until s.state.board.height).map { y -> Pos(x, y) } }.first { s.previewPoint("grenade-launcher", it).legal }
+                                shooter = p.active.id; assertTrue(s.shootPoint("grenade-launcher", at))
+                            }
+                            p.moveCells.isNotEmpty() && s.view.active?.moved != true -> s.act(Action.Move(p.moveCells.maxBy { it.x }))
+                            else -> s.endActivation()
+                        }
+                    }
+                    is Prompt.SpendOnTest -> s.spendOnTest(0)
+                    is Prompt.SpendOnAttack -> s.spendOnAttack(0)
+                    is Prompt.SpendOnInjury -> s.spendOnInjury(InjurySpend.NONE)
+                    is Prompt.StrayShot -> s.strayShot(p.options.first())
+                    is Prompt.AutomaticTarget -> s.automaticTarget(p.suggested)
+                    is Prompt.GameOver -> done.countDown()
+                    else -> {}
+                }
+            } catch (e: Throwable) { errors += e; done.countDown() }
+        }
+        s.start()
+        val finished = done.await(60, TimeUnit.SECONDS)
+        s.stop()
+        assertTrue(finished, "stuck at ${s.prompt::class.simpleName}")
+        assertTrue(errors.isEmpty(), errors.joinToString { it.message ?: it.toString() })
+        val u = undone ?: return false
+        val back = CountDownLatch(1); var checkedBack = false
+        u.listener = { p ->
+            if (p is Prompt.PickAction) try { assertEquals(shooter, p.active.id); sampled(u, shooter); checkedBack = true } catch (e: Throwable) { errors += e }
+            if (p is Prompt.PickAction || p is Prompt.PickModel || p is Prompt.GameOver) back.countDown()
+        }
+        u.start()
+        assertTrue(back.await(60, TimeUnit.SECONDS))
+        u.stop()
+        assertTrue(errors.isEmpty(), errors.joinToString { it.message ?: it.toString() })
+        assertTrue(checkedBack, "Undo returns to the shooter's ACTION")
         return true
     }
 

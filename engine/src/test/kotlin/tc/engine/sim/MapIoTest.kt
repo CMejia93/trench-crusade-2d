@@ -52,6 +52,18 @@ class MapIoTest {
         assertFalse(back.mirror, "its pieces are single ones")
     }
 
+    /** SCENARIOS-17: a table saved with smoke opens without it, in both forms a file can have, and everything else is as it was. */
+    @Test fun aTableSavedWithSmokeOpensWithoutIt() {
+        val l = PlayerMaps.fiveObjectives; val old = l.withSmoke(16, 8)
+        assertEquals(16, smokeCells(Maps.board(old)).size)
+        val text = MapIo.toJson(old); assertTrue("\"smoke\":true" in text)
+        val back = MapIo.fromJson(text)
+        assertSameBoard(Maps.board(l), Maps.board(back), l.id); assertEquals(l.mirror, back.mirror)
+        val v3 = MapIo.fromJson(Json { encodeDefaults = true }.encodeToString(MapDto.serializer(), MapIo.toDto(old)))
+        assertEquals(emptySet(), smokeCells(Maps.board(v3)))
+        assertEquals(Maps.board(l).features.associate { it.id to it.cells }, Maps.board(v3).features.associate { it.id to it.cells })
+    }
+
     @Test fun aFileThisBuildCannotReadIsRefusedInWords() {
         assertTrue("map schema 9" in assertFailsWith<IllegalArgumentException> { MapIo.fromJson("{\"schemaVersion\":9}") }.message!!)
         val text = MapIo.toJson(PlayerMaps.empty)

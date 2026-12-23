@@ -348,6 +348,8 @@ import kotlin.concurrent.Volatile
     val logFrom: Int = 0,
     /** APP-169: every aura on the table, for the screens to draw as rings round its source ([Auras]). */
     val auras: List<AuraView> = emptyList(),
+    /** RULES-22: the quarters of the battlefield a Smokescreen swathes in smoke; two may be the same. */
+    val smoke: List<tc.engine.sim.SmokeQuarter> = emptyList(),
 ) {
     companion object { val EMPTY = ViewState(0, 0, "", emptyList(), 0, 0, emptyList(), emptyList(), null) }
 }
@@ -1555,17 +1557,24 @@ class InteractiveSession(
 
     // ---------- point-targeted ACTIONs (SIM-10; the app's tap-a-point mode, APP-6, and Eye view, APP-13) ----------
 
+    /** APP-193: the ACTIONs legal at one PickAction prompt, so that dragging an aim does not work them out again for each cell. */
+    @Volatile private var legalKept: Pair<Prompt.PickAction, List<Action>>? = null
+    private fun legalNow(g: GameState): List<Action> {
+        val p = prompt as? Prompt.PickAction ?: return g.legalActions(points = true)
+        legalKept?.let { (of, list) -> if (of === p) return list }
+        return g.legalActions(points = true).also { legalKept = p to it }
+    }
+
     /** The active model's ACTIONs that can target a point now (empty unless a PickAction prompt for your model is open). */
     fun pointWeapons(): List<PointAction> {
         val p = prompt as? Prompt.PickAction ?: return emptyList()
         val g = state; val m = g.active ?: return emptyList()
         if (m.id != p.active.id) return emptyList()
-        val legal = g.legalActions()
+        val legal = legalNow(g)
         val shots = legal.filterIsInstance<Action.Shoot>().filter { it.mode == "" }.map { it.weaponId }.distinct().mapNotNull { wid ->
             val w = g.data.weaponsOf(m.def).firstOrNull { it.id == wid } ?: g.data.weapon(wid)
             if (g.pointBlast(w)) PointAction(w.id, Names.shown(w.name), false, w.range) else null
         }
-        // a Ranged BLAST weapon with no enemy in range or sight still has no Shoot in the list, so it is not offered (canShootPoint needs one too)
         val rend = if (g.canRend(m)) listOf(PointAction("rend-the-world", Tr.t("prompt.rend_the_world"), true, 12, minOf(g.friendlySin(m), 6))) else emptyList()
         // RULES-15: Burning Inferno at a point (Court p.11, Rulebook p.24), whenever the spell can be cast now; no enemy needs to be in sight
         val inferno = g.infernoPointCosts(m).takeIf { it.isNotEmpty() }?.let { costs ->
@@ -1600,7 +1609,7 @@ class InteractiveSession(
         val w = g.data.weaponsOf(m.def).firstOrNull { it.id == id } ?: return PointPreview(false, Tr.t("prompt.the_model_has_no_such"))
         val reason = when {
             !g.pointBlast(w) -> Tr.t("prompt.cannot_target_a_point", "weapon" to Names.show(NameKind.WEAPON, w.id, w.name))
-            g.legalActions().none { it is Action.Shoot && it.weaponId == w.id && it.mode == "" } -> Tr.t("prompt.cannot_shoot_now", "weapon" to Names.show(NameKind.WEAPON, w.id, w.name))
+            legalNow(g).none { it is Action.Shoot && it.weaponId == w.id && it.mode == "" } -> Tr.t("prompt.cannot_shoot_now", "weapon" to Names.show(NameKind.WEAPON, w.id, w.name))
             !g.board.inBounds(at) -> Tr.t("prompt.off_the_table")
             g.board.at(at) == tc.engine.sim.Terrain.WALL -> Tr.t("prompt.a_wall")
             g.baseAt(tc.engine.sim.Pt.centreOf(at)) != null -> Tr.t("prompt.a_model_stands_there_target")
@@ -1608,7 +1617,7 @@ class InteractiveSession(
             !g.seesPoint(m, at) -> Tr.t("prompt.no_line_of_sight")
             else -> null
         }
-        if (reason != null || !g.canShootPoint(m, w, at)) return PointPreview(false, reason ?: Tr.t("prompt.cannot_shoot_there"))
+        if (reason != null || !g.canShootPoint(m, w, at) { legalNow(g) }) return PointPreview(false, reason ?: Tr.t("prompt.cannot_shoot_there"))
         val long = w.range != null && g.toPoint(m, at) * 2 > w.range
         val hit = g.cache.get(g.pointContext(m, w, at)).second.pHit.toDouble()
         return PointPreview(true, null, long, hit, areaView(g, m, w, g.pointArea(m, w, at)), Action.Shoot(-1, w.id, at = at), g.toPoint(m, at))
@@ -1721,7 +1730,7 @@ class InteractiveSession(
             mineMarks = g.infernalMarks.map { it.pos to (g.model(it.owner).side == side) } +
                 g.hiddenCharges.filter { it.side == side }.map { h -> h.cells.minWith(compareBy({ it.y }, { it.x })) to true },      // SIM-12: only the side that planted them knows
             coverMarks = g.active?.let { a -> if (a.alive && a.pos.x >= 0 && (seats.size == 1 || a.side == side)) coverAgainst(g, a) else null } ?: emptyMap(),
-            auras = Auras.of(g),
+            auras = Auras.of(g), smoke = g.smokeQuarters.toList(),
             history = synchronized(historyLog) { historyLog.toList() },
             activationNo = activationNo, logFrom = maxOf(0, log.size - 200),
         )

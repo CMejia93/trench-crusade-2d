@@ -20,7 +20,7 @@ Status 2026-12-12: first spike, behind the **3D** button in the top right corner
 - Materials: `app/src/main/materials/*.mat`, compiled to `app/src/main/assets/materials/*.filamat` with `tools/build_materials.sh` and the matc of the same Filament release.
 
 ## Why Filament 1.75.1
-Releases from 1.76 on depend on kotlin-stdlib 2.4.0, which the project's Kotlin 2.2.20 compiler cannot read. Moving to a newer Filament means upgrading Kotlin first, then rebuilding the materials with the matching matc.
+Releases from 1.76 on depend on kotlin-stdlib 2.4.0, which the project's Kotlin 2.2.20 compiler could not read. Since BUILD-31 (Kotlin 2.4.21) Kotlin no longer holds Filament here; moving to a newer one means rebuilding the materials with the matching matc.
 
 ## Known gaps (later phases)
 - No animations in 3D yet (models jump), no blast areas, no legend, no marker pips on models; the camera does not follow the action.

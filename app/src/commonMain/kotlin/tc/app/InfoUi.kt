@@ -52,10 +52,10 @@ internal fun ItemInfoDialog(data: GameData, id: String, onClose: () -> Unit) {
 /** The rows of an item's card: in its dialog, and in the card shown when the mouse rests on it (APP-119). */
 @Composable
 internal fun ItemRows(data: GameData, id: String) {
-    ItemInfo.rows(data, id).forEach { (label, value, lore, src) ->
+    ItemInfo.rows(data, id).forEach { (label, value, lore, src, keywords) ->
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(label, color = P.ash, fontWeight = FontWeight.Bold, fontSize = 12.sp, modifier = Modifier.width(76.dp))
-            if (src != null) SourceLink(src, Modifier.weight(1f)) else Text(value, color = P.bone, fontSize = 13.sp, fontStyle = if (lore) FontStyle.Italic else null, modifier = Modifier.weight(1f))
+            if (src != null) SourceLink(src, Modifier.weight(1f)) else if (keywords.isNotEmpty()) KeywordChips(keywords, Modifier.weight(1f)) else Text(value, color = P.bone, fontSize = 13.sp, fontStyle = if (lore) FontStyle.Italic else null, modifier = Modifier.weight(1f))
         }
     }
 }

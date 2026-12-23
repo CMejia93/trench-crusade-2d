@@ -204,7 +204,7 @@ Added by APP-173 (2026-12-22), **not yet reviewed by Christian**. Petty Noble (C
 | Angel's Rest | Descanso del ángel (SCENARIOS-7 P4, to review) | angels-rest |
 | Four Towers | Cuatro torres (SCENARIOS-7 P4, to review) | four-towers |
 | Buried Sap | Zapa enterrada (SCENARIOS-7 P4, to review) | buried-sap |
-| Smoke Hollow | Hondonada de humo (SCENARIOS-7 P4, to review) | smoke-hollow |
+| Redoubt Hollow | Hondonada del Reducto (SCENARIOS-17) | smoke-hollow |
 
 ## Terrain pieces
 

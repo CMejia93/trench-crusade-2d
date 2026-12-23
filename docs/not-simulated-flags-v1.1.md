@@ -39,7 +39,7 @@ Greed: Mammonite Trade Network, The Prince of Greed (campaign). Éire: Followers
 | `hallowed-anchorite` | campaign | labelled in its info panel |
 | `sniper-scope` | not simulated | labelled in its info panel |
 | `great-banner-of-new-antioch` | not simulated | labelled in its info panel |
-| `smokescreen` | not simulated | labelled in its info panel |
+| `smokescreen` | applied | Swathed in Smoke, a quarter chosen after deployment (`GameSmoke.kt`, RULES-22) |
 | `bestial-skin-cloak` | not simulated | labelled in its info panel |
 | `cruel-helmet` | not simulated | labelled in its info panel |
 | `lordship-of-this-world` | not simulated | labelled in its info panel |

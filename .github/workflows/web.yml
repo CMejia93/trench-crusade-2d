@@ -1,0 +1,123 @@
+# BUILD-23: the web game. When "CI" has passed on a push to main (or by hand), builds the site, tries it in Firefox, WebKit and Chromium, and keeps it
+# as the artifact "web-site-<commit>". Then deploys it to Cloudflare (web/wrangler.jsonc, the Worker "tc-web") when the repository has the secrets
+# CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID; without them it says so and stays green.
+name: Web
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  push:   # a change to this file is tried at once, without waiting for CI; such a run never deploys
+    branches: [main]
+    paths: [.github/workflows/web.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and check the site
+    # never a pull request's run (a fork can name its branch main): only a push that CI passed
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # on the job, not the workflow: a run that only skips (CI failed or was cancelled) must not push a waiting one out of the queue
+    concurrency:
+      group: web-build-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          fetch-depth: 0   # the site shows the version, which counts the commits
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Sprite packing test
+        run: |
+          python3 -m pip install --quiet pillow
+          python3 -m unittest tools/test_pack_web_sprites.py
+      - name: Build the site
+        run: tools/ci-gradle.sh web-site -- :app:webSite :engine:webHostSite :engine:parityLines
+      - name: Why the build failed
+        if: ${{ failure() }}
+        run: |
+          { echo '```'; sed -n '/What went wrong/,+30p' build/ci-logs/web-site.log | cut -c1-400; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+      # Cloudflare's free plan takes 20,000 files of at most 25 MiB each
+      - name: Size and limits
+        run: |
+          python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import gzip, pathlib, sys
+          files = [p for p in pathlib.Path('app/build/web-site').rglob('*') if p.is_file()]
+          def mb(ps): return sum(p.stat().st_size for p in ps) / 1e6
+          first = [p for p in files if p.parts[3] not in ('sprites', 'webhost')] + [p for p in files if p.parts[3] == 'webhost']
+          print(f"### Web site\n{len(files)} files, {mb(files):.1f} MB; all but the sprites: {mb(first):.1f} MB, {sum(len(gzip.compress(p.read_bytes(), 6)) for p in first) / 1e6:.1f} MB gzipped; sprites {mb([p for p in files if p.parts[3] == 'sprites']):.1f} MB")
+          big = [f"{p} {p.stat().st_size / 2**20:.1f} MiB" for p in files if p.stat().st_size > 25 * 2**20]
+          if len(files) > 20000 or big: sys.exit(f"over Cloudflare's limits: {len(files)} files {big}")
+          PY
+      - uses: actions/upload-artifact@v6
+        with:
+          name: web-site-${{ github.event.workflow_run.head_sha || github.sha }}
+          path: app/build/web-site
+          retention-days: 7
+      - name: Try it in Firefox, WebKit and Chromium
+        run: |
+          npm install --no-save --no-package-lock playwright@1
+          npx playwright install --with-deps firefox webkit chromium
+          xvfb-run -a node tools/test_web_browsers.mjs app/build/web-site engine/build/web-host-site engine/build/parity/solo.txt build/web-shots
+      - uses: actions/upload-artifact@v6
+        if: ${{ !cancelled() }}
+        with:
+          name: web-screens-${{ github.event.workflow_run.head_sha || github.sha }}
+          path: build/web-shots/
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Upload full Gradle log
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: logs-web-${{ github.event.workflow_run.head_sha || github.sha }}
+          path: build/ci-logs/
+          retention-days: 7
+
+  deploy:
+    name: Deploy to Cloudflare
+    needs: build
+    if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'push' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: web-deploy
+      cancel-in-progress: false
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: No secrets
+        if: ${{ env.CLOUDFLARE_API_TOKEN == '' || env.CLOUDFLARE_ACCOUNT_ID == '' }}
+        run: echo "Not deployed, the Cloudflare secrets are not set. The site is this run's web-site artifact." | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/checkout@v5
+        if: ${{ env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != '' }}
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: actions/download-artifact@v7
+        if: ${{ env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != '' }}
+        with:
+          name: web-site-${{ github.event.workflow_run.head_sha || github.sha }}
+          path: app/build/web-site
+      - name: Deploy
+        if: ${{ env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != '' }}
+        run: npx --yes wrangler@4 deploy --config web/wrangler.jsonc

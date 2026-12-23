@@ -277,7 +277,10 @@ internal fun UnitEditor(base: ModelDef, startKey: String, data: GameData, confir
                             upgrades.forEach { KitRow(it) }
                             if (rest.isNotEmpty() || base.keywords.isNotEmpty()) Text(Tr.t("ui.builder.printed"), color = P.brass, fontSize = 10.sp, modifier = Modifier.padding(top = 6.dp))
                         }
-                        if (base.keywords.isNotEmpty()) Text(Tr.t("ui.builder.keywords", "list" to base.keywords.joinToString(", ")), color = P.ash, fontSize = 11.sp)
+                        if (base.keywords.isNotEmpty()) {
+                            Text(Tr.t("info.keywords"), color = P.ash, fontSize = 11.sp)
+                            KeywordChips(base.keywords, Modifier.padding(top = 2.dp))
+                        }
                         rest.forEach { a ->
                             Text(buildAnnotatedString { withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = P.bone)) { append(shownName(a.name)) }; if (a.text.isNotEmpty()) append(": " + a.text) }, color = P.ash, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
                             a.src?.let { SourceLink(it, size = 11.sp) }

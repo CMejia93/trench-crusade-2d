@@ -36,6 +36,15 @@ class Scenario(
 ) {
     fun board(): Board = boardFactory()
 
+    /**
+     * APP-177: the same scenario with its table built once, for games played one after another: where bases fit on it ([ClearanceMap]) is worked out only for the
+     * first. What models saw is let go between games: the next game's stand elsewhere, and it would only pile up.
+     */
+    fun onOneTable(): Scenario {
+        val b = board()
+        return Scenario(id, name, turns, morale, objectives, vpPerObjectiveEachTurn, deedVp, vpPerTenDucatsTaken, { b.sightCache.clear(); b }, mapId, pointObjectives, unscoredDeeds, zoneDepth, infiltratorsNormal)
+    }
+
     /** The same scenario played on another table of the collection. */
     fun withMap(l: MapLayout) = Scenario(id, name, turns, morale, if (objectives.isEmpty()) objectives else Maps.objectivesOf(l).ifEmpty { pointObjectives }, vpPerObjectiveEachTurn, deedVp, vpPerTenDucatsTaken, { Maps.board(l) }, l.id, pointObjectives, unscoredDeeds, zoneDepth, infiltratorsNormal)
 

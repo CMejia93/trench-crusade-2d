@@ -139,4 +139,20 @@ class GreedTest {
         assertEquals(3, c.asked, "asked after each of three blasts; the third time it refused")
         assertEquals(3, blasts(), log.joinToString(" | "))
     }
+
+    // ---- Amass Wealth (p.20) ----------------------------------------------------------------------------------------------------------------
+    @Test fun `Amass Wealth - 1 more Blessing Marker for a model that Activates with 3 Markers near its own Saint (Court p20)`() {
+        fun blessingAfter(saintSide: Int, blood: Int, blessing: Int, sin: Int): Int {
+            val models = listOf(ModelState(0, 0, 0, data.model("yoke-fiend"), p(2, 2)), ModelState(1, saintSide, 1, data.model("desecrated-saint+amass-wealth"), p(5, 2)),
+                ModelState(2, 1, 2, data.model("wretched"), p(25, 2)))
+            val g = GameState(data, Board(30, 5, List(150) { Terrain.OPEN }), models, 5, cache, ArrayList())
+            g.startTurn(SeededRng(1))
+            models[0].blood = blood; models[0].blessing = blessing; models[0].sin = sin
+            g.beginActivation(models[0])
+            return models[0].blessing
+        }
+        assertEquals(2, blessingAfter(0, blood = 1, blessing = 1, sin = 1), "3 Markers of any kind")
+        assertEquals(0, blessingAfter(0, blood = 1, blessing = 0, sin = 1), "2 Markers are not enough")
+        assertEquals(1, blessingAfter(1, blood = 1, blessing = 1, sin = 1), "an enemy Saint gives nothing")
+    }
 }

@@ -386,6 +386,8 @@ object Deployment {
         }
         // Explosive Charges (Sultanate p.20): planted in secret after deployment
         for (m in g.models.filter { it.onTable && g.hasKit(it, "explosive-charges") }) g.plantCharges(m) { card -> chooser(m)?.chooseCell(card) ?: card.suggested }
+        // Swathed in Smoke (Smokescreen, Rulebook p.73): after deployment
+        order += g.useSmokescreens { m -> chooser(m)?.let { h -> h::choose } }
         return order
     }
 }

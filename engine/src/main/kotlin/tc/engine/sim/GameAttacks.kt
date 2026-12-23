@@ -26,7 +26,7 @@ internal fun GameState.onwardAura(m: ModelState) = "NEW ANTIOCH" in m.def.keywor
     models.any { it.side == m.side && it.status != Status.OUT && "onward-christian-soldiers" in it.def.abilities && within(it, m, AuraRadius.ONWARD) }
 /** Bagpipes: friendly models within 8" of a model carrying them have NEGATE FEAR. */
 internal fun GameState.bagpipesAura(m: ModelState) =
-    models.any { it.side == m.side && it.status != Status.OUT && it.onTable && within(it, m, AuraRadius.BAGPIPES) && data.gearOf(it.def).any { g -> "BAGPIPES" in g.tags } }
+    models.any { it.side == m.side && it.status != Status.OUT && it.onTable && data.gearOf(it.def).any { g -> "BAGPIPES" in g.tags } && within(it, m, AuraRadius.BAGPIPES) }
 /** Unholy Hymns (Chorister, Heretic Legions p.9): [c]'s reach in inches. Mounting Madness (Drowned Choir, Naval Raiders p.36) adds 4" while another friendly Chorister or the Leviathal Chorus is within 8". */
 internal fun GameState.hymnsRadius(c: ModelState): Int = AuraRadius.HYMNS +
     (if ("mounting-madness" in c.def.abilities && models.any { o -> o.id != c.id && o.side == c.side && o.onTable && o.alive && ("drowned-chorister" == o.def.id || "leviathal-chorus" in o.def.abilities) && within(o, c, AuraRadius.HYMNS) }) AuraRadius.HYMNS_MADNESS else 0)
@@ -155,6 +155,8 @@ fun GameState.attackContext(a: ModelState, weapon: WeaponDef, t: ModelState, aPo
         }
         if (!ranged && t.id == retreatingId && "hit-and-run" in t.def.abilities) add("Hit & Run Tactics: the target is making a Retreat" to -1)
         if (ranged && a.id == active?.id && act.aimed) add("Aim ACTION" to 2)
+        // Swathed in Smoke (Smokescreen, Rulebook p.73): -1 DICE when the Line of Sight crosses the quarter in smoke
+        if (ranged) smokePenalty(a, aPos, t, tPos, battery).let { if (it != 0) add(Names.rule("Smokescreen") to it) }
         // Stealth Generator (Death Commando, Heretic Legions p.9): -1 DICE to Ranged Attacks that target it
         if (ranged && "stealth-generator" in t.def.abilities) add("Stealth Generator (Death Commando)" to -1)
         // Sinister Whispers (Urn of the Bitter Ashes, Dirge of the Lost Hegemon p.18): -1 DICE to Ranged Attacks against the bearer or a model within 3" of it
@@ -203,21 +205,23 @@ fun GameState.attackContext(a: ModelState, weapon: WeaponDef, t: ModelState, aPo
         enforceLoadout = battery == null && w.id != INFERNO_ATTACK && w.id != "fools-reward-attack" && w.id != "de-coronate" && w.id != "hellfire-spit" && w.id != "divine-judgement" && w.id != GUT_BURST.id && !w.id.startsWith("martyrdom-blast"),
         offHand = a.id == active?.id && (if (resolvingFight) offHandNow else (offHandNow || fightOffHand(a, w))),
         forceArmourPiercing = (w.id == INFERNO_ATTACK && infernoPaid >= 2) || crushedPlate(a, w, t) || (!ranged && "greedy" in a.def.abilities && aboveThreshold(t)),
-        injParts = (if ("abiotic-life" in t.def.abilities && (a.element == "GAS" || w.tags.any { it == "GAS" || it.startsWith("GAS ") })) listOf("Abiotic Life: a GAS attack" to -1) else emptyList()) +
-            (if (ranged && a.sacrament == "echo") listOf("Echo of his Word Sacrament" to 1) else emptyList()) +
-            (if (!ranged && t.side == a.side && "whip-of-god" in a.def.abilities) listOf("Whip of God: a friendly target" to -1) else emptyList()) +
-            (if (!ranged && "gluttonous" in a.def.abilities && (t.status == Status.DOWN || t.def.baseMm < a.def.baseMm)) listOf("Gluttonous: the target is Down or on a smaller base" to 1) else emptyList()) +
+        injParts = buildList {
+            if ("abiotic-life" in t.def.abilities && (a.element == "GAS" || w.tags.any { it == "GAS" || it.startsWith("GAS ") })) add("Abiotic Life: a GAS attack" to -1)
+            if (ranged && a.sacrament == "echo") add("Echo of his Word Sacrament" to 1)
+            if (!ranged && t.side == a.side && "whip-of-god" in a.def.abilities) add("Whip of God: a friendly target" to -1)
+            if (!ranged && "gluttonous" in a.def.abilities && (t.status == Status.DOWN || t.def.baseMm < a.def.baseMm)) add("Gluttonous: the target is Down or on a smaller base" to 1)
             // Punishing Millstones (Procession p.11): +1 INJURY DICE in melee against a Down target, +2 with a Blessed Millstone (p.16)
-            (if (!ranged && t.status == Status.DOWN && "punishing-millstones" in a.def.abilities) listOf((if (crushing(a)) Tr.t("card.attacks.the_target_is_down", "rule" to Names.rule("Punishing Millstones"), "rule2" to Names.rule("Blessed Millstone")) else Tr.t("card.attacks.the_target_is_down_2", "rule" to Names.rule("Punishing Millstones"))) to (if (crushing(a)) 2 else 1)) else emptyList()) +
+            if (!ranged && t.status == Status.DOWN && "punishing-millstones" in a.def.abilities) add((if (crushing(a)) Tr.t("card.attacks.the_target_is_down", "rule" to Names.rule("Punishing Millstones"), "rule2" to Names.rule("Blessed Millstone")) else Tr.t("card.attacks.the_target_is_down_2", "rule" to Names.rule("Punishing Millstones"))) to (if (crushing(a)) 2 else 1))
             // Barbed Wire Banshee (Trench Ghosts, p.14): +1 INJURY DICE for enemy models within 8" of it; Semi-corporeal: -1 INJURY DICE from Ranged Attacks
-            (if (bansheeAura(t, tPos)) listOf("Barbed Wire Banshee (an enemy Banshee within 8\" of the target)" to 1) else emptyList()) +
+            if (bansheeAura(t, tPos)) add("Barbed Wire Banshee (an enemy Banshee within 8\" of the target)" to 1)
             // Undead Fortitude (Black Grail pp.10-15): -1 INJURY DICE unless FIRE; Corpulent (Amalgam, p.16): -2 INJURY DICE
-            (if ("undead-fortitude" in t.def.abilities && "FIRE" !in w.tags) listOf("Undead Fortitude (no FIRE)" to -1) else emptyList()) +
-            (if ("corpulent" in t.def.abilities) listOf("Corpulent (Amalgam)" to -2) else emptyList()) +
-            (if (ranged && "semi-corporeal" in t.def.abilities) listOf("Semi-corporeal: a Ranged Attack" to -1) else emptyList()) +
-            (if (w.id == INFERNAL_BOMB && blastAt != null && ducks(t, blastAt)) listOf(Tr.t("card.attacks.duck_terrain") to -1) else emptyList()) +
-            (if (w.id == "herodic-hammer" && (ducatValue(t) ?: Int.MAX_VALUE) < (ducatValue(a) ?: 0)) listOf("Herodic Hammer: Beneath Me (target worth less than the attacker)" to 1) else emptyList()) +
-            (if (w.id == "de-coronate" && ("ELITE" in t.def.keywords || t.def.baseMm >= a.def.baseMm)) listOf("De-Coronate: the target is ELITE or on an equal or larger base" to 2) else emptyList()),
+            if ("undead-fortitude" in t.def.abilities && "FIRE" !in w.tags) add("Undead Fortitude (no FIRE)" to -1)
+            if ("corpulent" in t.def.abilities) add("Corpulent (Amalgam)" to -2)
+            if (ranged && "semi-corporeal" in t.def.abilities) add("Semi-corporeal: a Ranged Attack" to -1)
+            if (w.id == INFERNAL_BOMB && blastAt != null && ducks(t, blastAt)) add(Tr.t("card.attacks.duck_terrain") to -1)
+            if (w.id == "herodic-hammer" && (ducatValue(t) ?: Int.MAX_VALUE) < (ducatValue(a) ?: 0)) add("Herodic Hammer: Beneath Me (target worth less than the attacker)" to 1)
+            if (w.id == "de-coronate" && ("ELITE" in t.def.keywords || t.def.baseMm >= a.def.baseMm)) add("De-Coronate: the target is ELITE or on an equal or larger base" to 2)
+        },
         extraEffects = (if (strike) listOf(tc.engine.data.Effect(tc.engine.data.Stat.DEADLY)) else emptyList()) +
             (if (w.id == "lying-knife") mercurial?.effects ?: emptyList() else emptyList()) +
             (if (t.activated && (w.id == "desidian-matchlock" || w.id == "desidian-matchlock-melee")) listOf(tc.engine.data.Effect(tc.engine.data.Stat.INJ_MOD, 1)) else emptyList()),

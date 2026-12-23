@@ -62,7 +62,7 @@ class MapGeneratorTest {
                     // platforms at 3" and at 5"-6" (p.29), the archetype's pieces (p.32), nothing in a zone (p.77: its trench runs whole)
                     val tops = platforms(b).map { t -> b.groundAt(t.first()) }
                     assertTrue(tops.size >= 3 && 3 in tops && tops.any { it in 5..6 }, "seed $seed: platforms $tops")
-                    assertEquals(emptyMap(), noMansLandCounts(b).filterValues { it < 2 }, "seed $seed: too few pieces for No Man's Land")
+                    assertEquals(emptyMap(), noMansLandMisses(b), "seed $seed: the pieces of No Man's Land")
                     assertTrue(r.layout.placements.all { it.x >= r.layout.zone && it.x + it.piece.w <= r.layout.w - r.layout.zone }, "seed $seed: a piece in a zone")
                     // half-turn symmetry down to the feature ids' pairs
                     for (f in b.features.filter { it.pairId != null && it.id.endsWith("-a") }) {
@@ -131,8 +131,26 @@ class MapGeneratorTest {
             assertTrue(MapProfile.forLayout(Maps.byId(pr.id)!!).strictTables, pr.id)
             assertEquals(null, Scenario.I.misfit(r.layout), pr.id)
         }
-        assertEquals(4, Maps.board(smokeHollow).features.count { it.kind == FeatureKind.SMOKE })
         assertTrue(Maps.board(Maps.byId("buried-sap")!!).features.any { it.kind == FeatureKind.TRENCH_CORRIDOR && !Maps.isZoneTrench(it) })
+    }
+
+    /** SCENARIOS-17 (Christian, 2026-12-23): no generated table has smoke. */
+    @Test fun noGeneratedTableHasSmoke() {
+        for (seed in 1L..20L) (MapGenerator.generate(profile, seed) as? MapGenSuccess)?.let { assertEquals(emptySet(), smokeCells(Maps.board(it.layout)), "seed $seed") }
+        val old = MapProfile.LEGACY_43x37.copy(smokeClouds = 2)
+        for (seed in 1L..3L) assertEquals(emptySet(), smokeCells(Maps.board(firstBuild(old, seed)!!)), "legacy seed $seed")
+    }
+
+    private fun firstBuild(p: MapProfile, seed: Long): MapLayout? = (0 until p.maxAttempts).firstNotNullOfOrNull { try { MapGenerator.build(p, seed, it) } catch (e: PlacementFailure) { null } }
+
+    /** SCENARIOS-17: taking the smoke out moved no other piece: the file holds each table's pieces as they were with it (7d702afd), the smoke left out. */
+    @Test fun leavingTheSmokeOutMovesNoOtherPiece() {
+        val old = MapProfile.LEGACY_43x37.copy(smokeClouds = 2)
+        val tables = Maps.generated.map { it.id to it } + (1L..3L).map { "legacy-$it" to firstBuild(old, it)!! }
+        val got = tables.joinToString("") { (name, l) -> "$name\n" + l.placements.joinToString("") { "  ${it.id} ${it.piece.name} ${it.piece.w}x${it.piece.h} at ${it.x},${it.y}\n" } }
+        val f = File("src/test/resources/maps/generated-pieces.txt")
+        if (System.getProperty("updateGolden") != null) f.writeText(got)
+        assertEquals(f.readText().replace("\r\n", "\n"), got, "the generated tables' pieces changed")
     }
 
     // TEST-1: line ends normalised, so a CRLF checkout on Windows (core.autocrlf) still matches.

@@ -49,6 +49,15 @@ data class EyeCamera(val eye: V3, val yaw: Double, val pitch: Double, val fovDeg
     /** Turned by a drag: `dYaw` and `dPitch` in radians, the pitch kept in its limits. */
     fun turned(dYaw: Double, dPitch: Double): EyeCamera = copy(yaw = yaw + dYaw, pitch = (pitch + dPitch).coerceIn(MIN_PITCH, MAX_PITCH))
 
+    /**
+     * APP-222: turned by a finger dragged (`dx`, `dy`) pixels on a screen `width` wide: the view looks where the finger goes. A whole screen width turns
+     * 80 degrees at the widest view, less when zoomed in ([turnScale]).
+     */
+    fun dragged(dx: Double, dy: Double, width: Double): EyeCamera {
+        val k = Math.toRadians(DRAG_DEG) / width * turnScale
+        return turned(-dx * k, -dy * k)
+    }
+
     /** APP-165: zoomed by `factor` (a pinch's zoom, or x1.5 and /1.5 from the buttons): the field of view divided by it, kept to [MIN_FOV_DEG]..[FOV_DEG]. */
     fun zoomed(factor: Double): EyeCamera = if (factor <= 0.0 || factor.isNaN()) this else copy(fovDeg = (fovDeg / factor).coerceIn(MIN_FOV_DEG, FOV_DEG))
 
@@ -216,6 +225,8 @@ data class EyeCamera(val eye: V3, val yaw: Double, val pitch: Double, val fovDeg
 
     companion object {
         const val FOV_DEG = 60.0
+        /** APP-222: how far a drag across the whole screen width turns the view, at the widest. */
+        private const val DRAG_DEG = 80.0
         /** APP-165: the narrowest field of view, zoomed in 5x. */
         const val MIN_FOV_DEG = 12.0
         val MIN_PITCH = Math.toRadians(-60.0)

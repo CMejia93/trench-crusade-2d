@@ -111,12 +111,12 @@ object Sight {
             val end = (cx == ex && cy == ey) || guard-- <= 0
             val t1 = if (end) 1.0 else minOf(tmx, tmy, 1.0)
             if (cx in 0 until b.width && cy in 0 until b.height) {
-                val p = Pos(cx, cy)
+                val i = cy * b.width + cx
                 val z0 = az + (bz - az) * t0; val z1 = az + (bz - az) * t1
                 val low = minOf(z0, z1)
-                if (blocks(b, p, low) && !(b.groundAt(p) <= low + 1e-9 && looksOver(b, p, ax, ay, az, base, feet))) { found = cy * b.width + cx; if (!last) return found }
+                if ((b.solid(i) || b.topOf(i) > low + 1e-9) && !(base >= 0 && b.groundOf(i) <= low + 1e-9 && looksOver(b, Pos(cx, cy), ax, ay, az, base, feet))) { found = i; if (!last) return found }
                 else if (decks) {
-                    val d = b.deckOver(p)
+                    val d = b.deckAt(cx, cy)
                     if (d != null && low < d.h + d.ob - 1e-9 && maxOf(z0, z1) > d.h - Deck.THICKNESS + 1e-9 &&
                         !(low >= d.h - 1e-9 && looksOver(b, Pos(cx, cy, 1), ax, ay, az, base, feet))) { found = b.width * b.height + cy * b.width + cx; if (!last) return found }
                 }
@@ -132,7 +132,7 @@ object Sight {
      * pieces set up during the game are not obstacles.
      */
     fun looksOver(b: Board, p: Pos, ax: Double, ay: Double, az: Double, base: Double, feet: Double): Boolean {
-        if (base < 0 || b.obstacleAt(p) == 0 || b.at(p) == Terrain.WALL || p in b.pieces) return false
+        if (base < 0 || b.obstacleAt(p) == 0 || b.at(p) == Terrain.WALL || b.hasPiece(p)) return false
         val top = b.heightAt(p)
         if (top <= feet + 1e-9 || top >= az - 1e-9 || (p.up == 0 && b.hasSmoke && b.isSmoke(p))) return false
         val dx = ax - ax.coerceIn(p.x.toDouble(), p.x + 1.0); val dy = ay - ay.coerceIn(p.y.toDouble(), p.y + 1.0)
@@ -203,15 +203,8 @@ object Sight {
         return listOfNotNull(ground, deck).minOrNull() ?: 1.0
     }
 
-    /** Whether cell `p` blocks a sight line whose lowest point over it is `low` inches up. */
-    private fun blocks(b: Board, p: Pos, low: Double): Boolean {
-        if (b.at(p) == Terrain.WALL) return true
-        if (b.hasSmoke && b.isSmoke(p)) return true
-        return top(b, p) > low + 1e-9
-    }
-
     /** The height of the top of cell `p`: its ground plus any obstacle (an impassable piece set up during the game counts [PIECE_HEIGHT] high). */
-    fun top(b: Board, p: Pos): Int = b.heightAt(p) + if (p in b.pieces) PIECE_HEIGHT else 0
+    fun top(b: Board, p: Pos): Int = b.heightAt(p) + if (b.hasPiece(p)) PIECE_HEIGHT else 0
 
     /**
      * How much of a body standing at `t` (base `mmT`, feet at `ht`) the eyes of a model at `a` (base `mmA`, feet at `ha`) see: all of it, part of it or
@@ -233,6 +226,19 @@ object Sight {
             if (clear) { if (!whole) return View.FULL; seen++ } else hidden++
         }
         return when { seen == 0 -> if (seenOver(b, a, ha, mmA, t, ht, mmT, hmA, hmT)) View.PARTIAL else View.NONE; hidden == 0 -> View.FULL; else -> View.PARTIAL }
+    }
+
+    /** APP-228: whether one of the sight lines [view] looks along is stopped by smoke before anything else. */
+    internal fun meetsSmoke(b: Board, a: Pt, ha: Double, mmA: Int, t: Pt, ht: Double, mmT: Int, hmA: Int, hmT: Int): Boolean {
+        val ax = Geometry.toInches(a.x); val ay = Geometry.toInches(a.y); val az = ha + Geometry.eyeHeight(mmA, hmA)
+        val tx = Geometry.toInches(t.x); val ty = Geometry.toInches(t.y)
+        val len = sqrt((tx - ax) * (tx - ax) + (ty - ay) * (ty - ay))
+        if (len < 1e-9) return false
+        val r = Geometry.radius(mmT); val body = Geometry.bodyHeight(mmT, hmT); val base = Geometry.radius(mmA)
+        return BODY.any { q ->
+            val hit = blocker(b, ax, ay, az, tx - (ty - ay) / len * q.across * r, ty + (tx - ax) / len * q.across * r, ht + body * q.up, base = base, feet = ha)
+            hit in 0 until b.width * b.height && b.isSmoke(cellOf(b, hit))   // past the ground cells come the decks'
+        }
     }
 
     /** Whether eyes at (a, az) see the 1mm point `p` (its feet at `hp`); `base` and `feet` are the looking model's ([blocker]), a negative `base` a point's. */
@@ -326,3 +332,10 @@ object Sight {
         return hi - lo + abs(nx) + abs(ny)
     }
 }
+
+/**
+ * APP-228: `a` has no Line of Sight to `b` and smoke is why: a sight line from the eyes of `a` to the body of `b` ([Sight.BODY]) meets smoke before anything
+ * else (Rulebook p.31), such as one over the sandbags the lower ones stop at. Only for telling the player; [GameState.sees] is the rule.
+ */
+fun GameState.smokeHides(a: ModelState, b: ModelState): Boolean = board.hasSmoke && !sees(a, b) &&
+    Sight.meetsSmoke(board, a.at, standing(a.at.cell, a), baseMm(a), b.at, standing(b.at.cell, b), baseMm(b), heightMm(a), heightMm(b))

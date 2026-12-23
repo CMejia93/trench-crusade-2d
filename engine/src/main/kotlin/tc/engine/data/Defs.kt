@@ -132,7 +132,12 @@ data class ModelDef(
      * Upgrades change it with `SET-HEIGHT-MM:` and `ADD-HEIGHT-MM:` (Machine Armour, Takwin formulas; [GameData.model]).
      */
     val heightMm: Int = 0,
-)
+) {
+    /** APP-177: what [GameData.weaponsOf] and [GameData.gearOf] found for this definition, and in which data. */
+    internal class Kit<T>(val data: GameData, val items: List<T>)
+    @kotlinx.serialization.Transient internal var weaponKit: Kit<WeaponDef>? = null
+    @kotlinx.serialization.Transient internal var gearKit: Kit<RuleDef>? = null
+}
 
 @Serializable
 data class DataFile<T>(val rulesVersion: String, val items: List<T>)

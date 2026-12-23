@@ -1,11 +1,10 @@
 // Every plugin is declared here, once, so Kotlin and the Android plugin share one classloader.
 plugins {
-    kotlin("multiplatform") version "2.2.20" apply false
-    kotlin("plugin.serialization") version "2.2.20" apply false
+    kotlin("multiplatform") version "2.4.21" apply false
+    kotlin("plugin.serialization") version "2.4.21" apply false
     id("com.android.application") version "8.13.0" apply false
-    id("org.jetbrains.kotlin.android") version "2.2.20" apply false
-    id("org.jetbrains.kotlin.plugin.compose") version "2.2.20" apply false
-    // APP-118: Compose Multiplatform for the app (Android + web); 1.10.3 works with Kotlin 2.2.20 (APP-116 spike)
+    id("org.jetbrains.kotlin.plugin.compose") version "2.4.21" apply false
+    // APP-118: Compose Multiplatform for the app (Android + web); 1.10.3 works with Kotlin 2.4.21 (BUILD-31)
     id("org.jetbrains.compose") version "1.10.3" apply false
 }
 
