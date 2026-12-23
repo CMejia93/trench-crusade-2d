@@ -7,7 +7,7 @@ import tc.engine.sim.InjurySpend
  * default, APP-3) is not turned off by `pace = 0`, so a whole game of 40-80 Activations spent most of its time waiting.
  * Every session test uses this, except `ActivationEndSessionTest`, which tests the pause itself.
  */
-fun InteractiveSession.noPause(): InteractiveSession = apply { endPauseMs = 0 }
+fun InteractiveSession.noPause(): InteractiveSession = apply { endPauseMs = 0; aiBeatMs = 0 }
 
 /** Answers [p] the way a player who takes every suggestion would (no markers spent, the card's suggested pick); prompts not listed are left open. */
 fun GameDriver.answerSuggested(p: Prompt, seat: Int = humanSide) {

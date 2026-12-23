@@ -88,10 +88,10 @@ object Settings {
     var endPauseMs = 1000; private set
     // ----- display
     var keepAwake = true; private set
-    /** APP-206: the 3D table is drawn at 0.75 of the resolution, without ambient occlusion or depth of field. A very hot phone turns it on for a match ([HeatGuard]). */
+    /** APP-206: the 3D table is drawn at 0.75 of the resolution, without ambient occlusion. A very hot phone turns it on for a match ([HeatGuard]). */
     var batterySaver = false; private set
     var immersive = true; private set
-    var landscape = true; private set
+    var landscape = false; private set
     // ----- defaults for new matches and simulations
     var style: Personality = Personality.BALANCED; private set
     var ducats = 700; private set
@@ -129,7 +129,7 @@ object Settings {
         keepAwake = (sp.bool("keepAwake") ?: true)
         batterySaver = (sp.bool("batterySaver") ?: false)
         immersive = (sp.bool("immersive") ?: true)
-        landscape = (sp.bool("landscape") ?: true)
+        landscape = (sp.bool("landscape") ?: false)
         style = STYLES.firstOrNull { it.name == (sp.string("style") ?: "") } ?: Personality.BALANCED
         ducats = (sp.int("ducats") ?: tc.engine.roster.Rosters.MIN_BUDGET).takeIf { tc.engine.roster.Format.byKey(it) != null } ?: tc.engine.roster.Rosters.MIN_BUDGET
         simGames = (sp.int("simGames") ?: 300)

@@ -37,7 +37,6 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 - **BUILDER-26** [THREAD] [Opus] (one thread with BUILDER-25): rifles in the Cavalcade 700 elite list. Plan: `docs/plans/2026-12-21-builder-25-26-guns-in-the-right-hands.md`.
 - **APP-146** [THREAD] [Opus] (Paused at P1's gate by Christian, until all gameplay is ready to test; done: P0, and P1's 25 Janissary rows, on branch `claude/project-thread-g0k3fv`; left: his go, P2-P7): figures drawn by code in parts, posed on skeletons, converted to 160 px pixel art. Plan: `docs/plans/2026-12-21-app-146-generated-sprites-160.md`.
 - **APP-177** [THREAD] [Opus]: Warband vs warband faster on the web. Plan: `docs/plans/2026-12-21-app-177-178-web-speed-and-fonts.md`.
-- **APP-181** [CODE] [Sonnet]: the odds calculator offers the weapons a model can buy. Plan: `docs/plans/2026-12-22-app-175-181-build-25-small.md`.
 - **APP-175** [CODE] [Sonnet]: Compose update for the web console's "Node not found" error. Plan: `docs/plans/2026-12-22-app-175-181-build-25-small.md`.
 - **APP-172** [THREAD] [Opus] (⛓ waits for APP-108: the protocol proven on phones): in a match of two languages each player reads their own. Plan: `docs/plans/2026-12-21-app-172-each-players-language.md`.
 - **APP-103** [CODE] [Sonnet] (after the figures it matches): original faction emblems on the badges. Plan: `docs/plans/2026-12-18-app-103-faction-emblems.md`.
