@@ -408,11 +408,12 @@ fun GameState.spellBlood(side: Int, caster: ModelState? = null) = models.sumOf {
 /**
  * Markers `m` offers to pay for `side`'s Goetic Spells: the Sin Markers of a friendly DEMONIC model on the battlefield, or - for a model devoured by one of the
  * side's Sin Eaters (Mercenaries Compendium p.14) - its Blood Markers and Sin Markers alike.
- * Non Pavebo (Pride, Court p.17): `caster` cannot spend the markers next to another friendly model that has any Goetic Power.
+ * Non Pavebo (Pride, Court p.17): `caster` cannot spend the markers next to another friendly model that has any Goetic Power (RULES-21: one it
+ * always has, such as Blood Magic, counts too).
  */
 fun GameState.spellUnits(m: ModelState, side: Int, caster: ModelState? = null): Int = when {
     !m.alive -> 0
-    caster != null && m !== caster && m.side == side && sideHas(side, "non-pavebo") && m.def.abilities.any { PowerClass.boughtGoetic(data, it) } -> 0
+    caster != null && m !== caster && m.side == side && sideHas(side, "non-pavebo") && m.def.abilities.any { PowerClass.has(data.rules[it]?.tags, PowerClass.GOETIC) } -> 0
     m.inside -> if (models.any { it.devoured === m && it.side == side }) m.sin + m.blood else 0
     m.side == side && ("DEMONIC" in m.def.keywords || sideHas(side, "vetiti-voluptas")) -> m.sin
     else -> 0

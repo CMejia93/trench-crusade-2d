@@ -119,4 +119,27 @@ class SinPaymentTest {
         assertTrue(hit.explain != null && hit.explain!!.sections.size >= 2 && hit.explain!!.sections.any { "to hit" in it.title.lowercase() || "hit" in it.title.lowercase() })
         assertTrue(ev2.all { it.explain != null }, "every roll has an explanation")
     }
+
+    /** A Court warband without Non Pavebo: a Hunter that has moved, two plain Hell Knights and a foe, with a piece of cover to land by. */
+    private fun hunt(): GameState {
+        val cover = p(15, 5)
+        val b = Board(30, 8, List(240) { i -> if (Pos(i % 30, i / 30) == cover) Terrain.COVER else Terrain.OPEN })
+        val ms = listOf(Triple(0, "hunter-left-hand-path", p(2, 3)), Triple(0, "hell-knight", p(2, 5)), Triple(0, "hell-knight", p(4, 5)), Triple(1, "janissary", p(26, 3)))
+        val g = GameState(data, b, ms.mapIndexed { i, (s, id, pos) -> ModelState(i, s, i, data.model(id), pos) }, 5, cache, ArrayList())
+        g.startTurn(SeededRng(1)); g.beginActivation(g.models[0])
+        g.models.forEach { it.sin = 0 }
+        g.act.movedOrCharged = true
+        return g
+    }
+
+    @Test fun `Left-Hand Path is paid with the markers of one friend or of two (Court p 6)`() {
+        // Court p.6: Sin Markers are removed "from any friendly models that have the DEMONIC Keyword"
+        for (held in listOf(listOf(2, 0), listOf(1, 1))) {
+            val g = hunt()
+            g.models[1].sin = held[0]; g.models[2].sin = held[1]
+            val cast = g.castOptions(g.models[0]).first { it.spell == "left-hand-path" }
+            g.apply(cast, SeededRng(1))
+            assertEquals(0, g.models[1].sin, "$held"); assertEquals(0, g.models[2].sin, "$held")
+        }
+    }
 }
