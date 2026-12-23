@@ -686,6 +686,7 @@ private fun DrawScope.drawTokens(
     hits: Set<Int> = emptySet(),
 ) {
     val anim = if (fx != null && t < 1f) fx.motion else null
+    val late = ArrayList<() -> Unit>()   // APP-203: the marks of targets, drawn once every token is, so no neighbour covers one
     val heads = HashMap<Int, Offset>()   // APP-43: the point above each drawn token, where its icons and pops go
     val r = c * 0.38f
     val ringW = 2.dp.toPx()
@@ -774,7 +775,7 @@ private fun DrawScope.drawTokens(
         val row = if (!hidden && effectIconsFor(m) && m.effects.isNotEmpty()) maxOf(c * 0.26f, 11.dp.toPx()) + 3.dp.toPx() else 0f
         val reticle = if (m.id == armed) 12.dp.toPx() else 0f   // its ring and the tick over it
         val markAt = Offset(cx - if (m.id in hits) markR + c * 0.4f else 0f, cy - r - maxOf(row, reticle) - maxOf(c * 0.24f, 11.dp.toPx()))
-        val mark = targets?.sees?.get(m.id)?.also { sightBadge(it, markAt, markR) }
+        val mark = targets?.sees?.get(m.id)?.also { open -> late += { sightBadge(open, markAt, markR) } }
         if (hidden) Unit else if (m.down) {   // prone badge: downward arrow
             proneBadge(Offset(cx + r * 0.75f, cy - r * 0.7f), c * 0.15f)
         } else if (done) {   // activated check
@@ -792,6 +793,7 @@ private fun DrawScope.drawTokens(
             }
         }
     }
+    for (draw in late) draw()
     targets?.point?.let { (p, open) -> sightBadge(open, Offset((p.x + 0.5f) * c, (p.y + 0.5f) * c), maxOf(c * 0.22f, 10.dp.toPx())) }   // APP-203
     // APP-43 E2: each change of a model's effects pops once over it
     if (pops != null) for ((pop, k) in pops.live(popNow)) {
