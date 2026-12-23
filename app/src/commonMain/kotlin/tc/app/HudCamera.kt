@@ -55,6 +55,8 @@ internal object HudLayout {
     fun statHeight(screenH: Dp): Dp = (screenH * 0.22f).coerceIn(120.dp, 160.dp)
     /** APP-186: the room the bar's one row takes at the bottom in portrait while a model is picked; the panel stands above it. */
     val STAT_BOTTOM: Dp = 68.dp
+    /** APP-197: that room during your Activation too ([acting]), when the bar may take two rows ([INSET_BOTTOM_PORTRAIT]). */
+    fun statBottom(acting: Boolean): Dp = if (acting) INSET_BOTTOM_PORTRAIT.dp else STAT_BOTTOM
     /** APP-188: the room the bar of a placement takes at the bottom, its three lines of text included. */
     val PLACE_ROOM: Dp = 74.dp
 

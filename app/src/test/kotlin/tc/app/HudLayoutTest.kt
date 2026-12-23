@@ -678,8 +678,9 @@ class HudLayoutTest {
         for ((w, h) in sizes.filter { it != 1280 to 800 }) {
             val wide = w > h; val sw = w.dp; val sh = h.dp
             // the room at the top in portrait: the scoreboard and the history handle, and the roll strip too while it shows
-            for (top in if (wide) listOf(47.dp) else listOf(150.dp, 232.dp)) {
-                val bottom = if (wide) 84.dp else HudLayout.STAT_BOTTOM
+            // APP-197: during your Activation it stands above a bar of two rows
+            for ((top, bottom) in if (wide) listOf(47.dp to 84.dp) else listOf(150.dp to HudLayout.statBottom(false), 232.dp to HudLayout.statBottom(false), 150.dp to HudLayout.statBottom(true))) {
+                if (!wide) assertTrue("clear of the bar", bottom >= HudLayout.STAT_BOTTOM)
                 val place = { side: SlideEdge -> HudLayout.statRect(side, sw, sh, top, bottom) }
                 for (side in HudLayout.statSides(wide)) assertTrue("$w x $h $side: room for the panel: ${place(side)}", place(side).width >= 160 && place(side).height >= 120)
                 for (x in listOf(30, w / 4, w / 2, w * 3 / 4, w - 30)) for (y in listOf(30, h / 4, h / 2, h * 3 / 4, h - 30)) for (now in listOf(null) + SlideEdge.values()) {
