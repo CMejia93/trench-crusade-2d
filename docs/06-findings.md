@@ -13,7 +13,7 @@
 
 Add findings once, at the end of a task, with the other docs (05-code-conventions.md, "Writing the docs"), and re-read this file first. If a finding is already listed, add to that line instead of making a new one. Remove a finding only when it moves to 03, or when Christian or the planner drops it (say why in the commit message).
 
-Next free: APP-205, BUILDER-27, SIM-54, RULES-21, MOVE-20, SCENARIOS-17, BUILD-31, TEST-17, DOCS-14.
+Next free: APP-206, BUILDER-27, SIM-54, RULES-21, MOVE-20, SCENARIOS-17, BUILD-31, TEST-17, DOCS-14.
 
 ## Findings
 - **APP-201** [THREAD] (SCENARIOS-16, pictures of every piece at four turns; `TableMesh.kt` `vehicle()`, `statue()`, `prop()`, and `obstacleArt` in the app's `Board.kt`): some pieces are drawn without a front, or cell by cell. (1) Tank, transport, gun, horseman, saint, angel and the gun deck's gun look the same turned half way round, so in the map builder a turn of 180 degrees shows no change. (2) Wrong unturned too: fallen beams are a small cross in each cell; the cart is two half carts; the wreck is a block or wheel per cell; vehicles in 2D are one hatch plate per cell; wire (2D) always runs east-west, and so do the stream's ripples; the sandbag curve has gaps between its bags. Looks only, no rule.
