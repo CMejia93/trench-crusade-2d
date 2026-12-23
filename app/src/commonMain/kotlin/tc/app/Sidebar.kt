@@ -372,7 +372,7 @@ internal fun Sidebar(
             }
             // take back the last model action (the game replays up to it and waits again)
             val canUndo = s.canUndo
-            Box(Modifier.width(40.dp).height(44.dp).clickable(enabled = canUndo) { onUndo() }, contentAlignment = Alignment.Center) {
+            if (LocalOnline.current == null) Box(Modifier.width(40.dp).height(44.dp).clickable(enabled = canUndo) { onUndo() }, contentAlignment = Alignment.Center) {
                 Text("↶", color = if (canUndo) P.brass else P.muted, fontWeight = FontWeight.Bold, fontSize = 20.sp)
             }
             Box(Modifier.width(40.dp).height(44.dp).clickable { showGuide = true }, contentAlignment = Alignment.Center) {
@@ -399,13 +399,14 @@ internal fun Sidebar(
         Footer(s, prompt, view, dashOn, armed, setArmed, tapNote, onExit, ::stale, previewId, onRestart, placing)
     }
     if (showGuide) GuideDialog { showGuide = false }
+    val online = LocalOnline.current
     if (confirmQuit) AlertDialog(
         onDismissRequest = { confirmQuit = false },
         title = { Text(Tr.t("ui.game.leave.title")) },
-        text = { Text(Tr.t("ui.game.leave.text"), color = P.ash) },
+        text = { Text(Tr.t(if (online != null) "ui.online.leave.text" else "ui.game.leave.text"), color = P.ash) },
         confirmButton = {
             Row {
-                TextButton(onClick = { confirmQuit = false; onRestart() }) { Text(Tr.t("ui.game.leave.restart"), color = P.gold) }
+                if (online == null) TextButton(onClick = { confirmQuit = false; onRestart() }) { Text(Tr.t("ui.game.leave.restart"), color = P.gold) }
                 TextButton(onClick = { confirmQuit = false; onExit() }) { Text(Tr.t("ui.game.leave.quit"), color = P.crimson) }
             }
         },
@@ -1083,8 +1084,9 @@ internal fun Footer(
                 InjuryDraft.extra = 0; InjuryDraft.bloodbath = false
             }, m)
             is Prompt.GameOver, is Prompt.Failed -> Row(m, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TacticalButton(Tr.t("ui.game.over.restart"), onRestart, Modifier.weight(1f), filled = false)
-                TacticalButton(if (Holder.lastWasQuick) Tr.t("ui.game.over.quick") else Tr.t("ui.game.over.new"), onExit, Modifier.weight(1f))
+                val online = LocalOnline.current
+                if (online != null) RematchButton(online, Modifier.weight(1f)) else TacticalButton(Tr.t("ui.game.over.restart"), onRestart, Modifier.weight(1f), filled = false)
+                TacticalButton(if (online != null) Tr.t("ui.online.leave") else if (Holder.lastWasQuick) Tr.t("ui.game.over.quick") else Tr.t("ui.game.over.new"), onExit, Modifier.weight(1f))
             }
             else -> {}
         }

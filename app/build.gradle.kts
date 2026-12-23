@@ -28,13 +28,16 @@ android {
         // BUILD-3a: versionCode is the git commit count, so every build installs over the last one; versionName 0.<minor>.<count>
         // (minor in gradle.properties). Without git (a copy with no history) it falls back to 2 / 0.<minor>.
         versionCode = gitCommitCount ?: 2
+        // APP-108: the room server of matches over the network (relay/README.md), from gradle.properties; empty: Play online is not shown
+        buildConfigField("String", "RELAY_URL", "\"${providers.gradleProperty("relayUrl").getOrElse("").trim().trimEnd('/')}\"")
         versionName = "0.${providers.gradleProperty("appVersionMinor").getOrElse("2")}" + (gitCommitCount?.let { ".$it" } ?: "")
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    buildFeatures { compose = true }
+    // APP-108: buildConfig for the relay's address
+    buildFeatures { compose = true; buildConfig = true }
     // Robolectric unit tests (app/src/test): they draw tiles into a real bitmap on the JVM, no emulator needed
     // BUILD-7: Android resources too, so Compose screens can be composed in Robolectric smoke tests (app/src/test/.../SmokeTest.kt)
     testOptions { unitTests { isReturnDefaultValues = true; isIncludeAndroidResources = true } }
@@ -83,6 +86,9 @@ kotlin {
                 // HD-2D table view (spike): Filament renders the 3D table. 1.75.1 is the newest release that does not pull in kotlin-stdlib 2.4, which this
                 // project's Kotlin 2.2 compiler cannot read. Materials in src/main/materials are compiled with the same version's matc (tools/build_materials.sh).
                 implementation("com.google.android.filament:filament-android:1.75.1")
+                // APP-108: the WebSocket to the relay, and the room code as a QR code, drawn and scanned
+                implementation("com.squareup.okhttp3:okhttp:4.12.0")
+                implementation("com.journeyapps:zxing-android-embedded:4.3.0")
             }
         }
         val androidUnitTest by getting {

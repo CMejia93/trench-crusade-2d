@@ -23,11 +23,18 @@ class MenuModelTest {
         assertEquals(Tr.t("ui.menu.quick"), m.tile("quick").title)
     }
 
+    /** APP-108: Play online is there only where the app has a relay, and names the opponent of a match to resume. */
+    @Test fun playOnlineOnlyWithARelay() = Tr.with(Lang.EN) {
+        assertNull(MenuModel.of(0, null).online)
+        assertEquals("Play online", MenuModel.of(0, null, online = true).tile("online").title)
+        assertEquals("Resume against Ana", MenuModel.of(0, null, online = true, waiting = "Ana").tile("online").note)
+    }
+
     /** APP-122 decision 4: a tile's title and note fit two lines of the narrowest tile, so nothing is cut off; APP-148: the Rematch rows with a 20-character name too. */
     @Test fun tileTextsStayWithinTheBudgetInBothLanguages() {
         for (lang in listOf(Lang.EN, Lang.ES)) Tr.with(lang) {
-            for (saved in listOf(0, 1, 12)) MenuModel.of(saved, null).let { m ->
-                for (t in m.main + m.more) {
+            for (saved in listOf(0, 1, 12)) MenuModel.of(saved, null, online = true, waiting = if (saved == 1) "N".repeat(24) else null).let { m ->
+                for (t in m.main + m.online!! + m.more) {
                     assertTrue("$lang title '${t.title}'", t.title.length <= 22)
                     assertTrue("$lang note '${t.note}'", t.note.length <= 44)
                 }

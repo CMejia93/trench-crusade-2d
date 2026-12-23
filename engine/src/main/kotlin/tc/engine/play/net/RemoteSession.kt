@@ -191,6 +191,7 @@ class RemoteSession private constructor(
         synchronized(queries) { queries.clear(); asking = null }
         if (!open || lostSince != null) return
         lostSince = clock()
+        resumedAt = null   // the host's next Back is answered at once
         onLost?.invoke()
     }
     /** Goes on over a new line to the same host; everything comes as it is now ([onBack]). The old line is closed. */
@@ -223,6 +224,23 @@ class RemoteSession private constructor(
         prompt = p; open = false
         line.close()
         listener?.invoke(p)
+    }
+
+    // ---------- another match (APP-108) ----------
+    /** The host offers the same match again, or has taken this player's offer; on the transport's thread. */
+    @Volatile var onRematch: (() -> Unit)? = null
+    /** Both have agreed: the new match, on the same line; this session is over. Set its listeners here, as in [join]. */
+    @Volatile var onNext: ((RemoteSession) -> Unit)? = null
+    /** The seal of the new match's secret, once the host has offered one. */
+    @Volatile private var offer: String? = null
+    @Volatile private var wanted = false
+    private var half = ""
+    /** After the end: offers the same match again, or takes the host's offer. */
+    fun rematch() { if (open && prompt is Prompt.GameOver) { wanted = true; synchronized(reading) { agree() } } }
+    /** The half of the new seed is made up only when the host's is sealed. */
+    private fun agree() {
+        if (offer != null && half.isEmpty()) half = FairDice.secret()
+        send(ClientFrame.Rematch(half))
     }
 
     // ---------- the dice (APP-107) ----------
@@ -268,7 +286,7 @@ class RemoteSession private constructor(
         val back = lostSince != null
         lostSince = null
         lastSeq = maxOf(lastSeq, m.seq)
-        if (back) onBack?.invoke()
+        if (back) { onBack?.invoke(); if (wanted) agree() }
         when (f) {
             is HostFrame.View -> show(f)
             is HostFrame.Asked -> {
@@ -298,7 +316,18 @@ class RemoteSession private constructor(
             is HostFrame.QueryReply -> answered(f)
             is HostFrame.Past -> add(f.news)
             is HostFrame.Proof -> proof = f
-            HostFrame.Ping, is HostFrame.Hello, is HostFrame.Offer, is HostFrame.Back, is HostFrame.Error -> {}
+            is HostFrame.Rematch -> {
+                if (f.commitment != offer) { offer = f.commitment; half = "" }
+                if (wanted) agree() else onRematch?.invoke()
+            }
+            is HostFrame.Hello -> if (half.isNotEmpty()) {
+                open = false
+                val next = RemoteSession(data, line, f, ticket.roster, ticket.name, half, offer!!, clock, onError)
+                next.quiet = true; next.options.copySettings(options); next.quiet = false
+                onNext?.invoke(next)
+                next.listen(line)
+            }
+            HostFrame.Ping, is HostFrame.Lobby, is HostFrame.Offer, is HostFrame.Back, is HostFrame.Error -> {}
         }
     }
 
@@ -349,13 +378,13 @@ class RemoteSession private constructor(
 
         /**
          * Asks the host at the other end of [transport] for a seat, with [roster]. [onStart] gets the session when the host has made the match (set its listeners
-         * there: nothing more is read before it returns); [onError] a refusal, or an error later on, in words.
+         * there: nothing more is read before it returns); [onError] a refusal, or an error later on, in words. [onLobby] (APP-108): the host has taken the list, and starts when it likes.
+         * [half] makes this player's half of the seed, given the seal on the host's: a player who joins again may send the same half only under the same seal.
          */
-        /** [half] makes this player's half of the seed; only a test that must play the same match each time gives its own. */
-        fun join(data: GameData, transport: Transport, name: String, roster: Roster, onError: (String) -> Unit = {}, clock: () -> Long = ::now, half: () -> String = FairDice::secret, onStart: (RemoteSession) -> Unit) {
+        fun join(data: GameData, transport: Transport, name: String, roster: Roster, onError: (String) -> Unit = {}, clock: () -> Long = ::now, half: (String) -> String = { FairDice.secret() }, onLobby: (HostFrame.Lobby) -> Unit = {}, onStart: (RemoteSession) -> Unit) {
             var commitment = ""; var nonce = ""
             greet(data, transport, onError, ClientFrame.Hi(PROTOCOL, data.rulesVersion, Tr.lang), onStart,
-                onOffer = { o -> commitment = o.commitment; nonce = half(); ClientFrame.Join(PROTOCOL, data.rulesVersion, name, roster, Tr.lang, nonce) }) { h ->
+                onOffer = { o -> commitment = o.commitment; nonce = half(o.commitment); ClientFrame.Join(PROTOCOL, data.rulesVersion, name, roster, Tr.lang, nonce) }, onLobby = onLobby) { h ->
                 RemoteSession(data, transport, h, roster, name, nonce, commitment, clock, onError)
             }
         }
@@ -366,7 +395,7 @@ class RemoteSession private constructor(
         }
         private fun now() = nanoTime() / 1_000_000
 
-        private fun greet(data: GameData, transport: Transport, onError: (String) -> Unit, first: ClientFrame, onStart: (RemoteSession) -> Unit, onOffer: (HostFrame.Offer) -> ClientFrame?, make: (HostFrame.Hello) -> RemoteSession) {
+        private fun greet(data: GameData, transport: Transport, onError: (String) -> Unit, first: ClientFrame, onStart: (RemoteSession) -> Unit, onOffer: (HostFrame.Offer) -> ClientFrame?, onLobby: (HostFrame.Lobby) -> Unit = {}, make: (HostFrame.Hello) -> RemoteSession) {
             val wire = Wire { null }
             fun otherApp(version: Int, rules: String) = (version != PROTOCOL || rules != data.rulesVersion).also { if (it) { onError(Tr.t("net.other_version")); transport.close() } }
             transport.onMessage = { b ->
@@ -377,6 +406,7 @@ class RemoteSession private constructor(
                         onStart(s)
                         s.listen(transport)
                     }
+                    is HostFrame.Lobby -> onLobby(f)
                     is HostFrame.Error -> onError(f.message)
                     else -> {}
                 }

@@ -16,6 +16,9 @@ import tc.engine.sim.Warband
     /** The seed the session must be made with. */
     val seed: Long get() = FairDice.seed(secret, nonces)
 
+    /** APP-108: the papers of the same players' next match, with what it was agreed on: [secret] and the other halves. */
+    fun next(secret: String, nonces: Map<Int, String>) = MatchPapers(FairDice.secret(), secret, nonces, keys.mapValues { FairDice.secret() }, names)
+
     companion object {
         /** [secret]: the one whose commitment the [JoinDesk] offered; [joins]: who joined, by side; [hostName]: the player on this device, if there is one. */
         fun of(matchId: String, secret: String, joins: Map<Int, ClientFrame.Join>, hostName: String = "") =

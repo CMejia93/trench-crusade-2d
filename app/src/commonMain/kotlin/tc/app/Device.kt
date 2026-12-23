@@ -37,6 +37,8 @@ internal interface Device {
     val passAndPlay: Boolean get() = true
     /** APP-199: long work can run beside the screen (not on the web page, which has one thread). */
     val background: Boolean get() = true
+    /** APP-108: the way to a player on another device; null: Play online is not offered. */
+    val relay: Relay? get() = null
     /** APP-121: the last crash or stopped game, or null. */
     fun crash(): String?
     fun clearCrash()

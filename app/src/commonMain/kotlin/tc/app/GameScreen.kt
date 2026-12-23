@@ -264,8 +264,9 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     var historyModel by remember { mutableStateOf<Int?>(null) }  // APP-52: the model it is filtered on when opened from a model's sheet
     // APP-28 H3: your Activation's choices are the action bar; H4: every other choice opens in the prompt sheet at the bottom (APP-139: Game Over too)
     var promptOpen by remember { mutableStateOf(true) }
+    val online = LocalOnline.current
     // APP-140: the game waits (the opponent's next action, the pause after an Activation) while the pause screen is open
-    DisposableEffect(s, menuOpen && hudLayout) { s.paused = menuOpen && hudLayout; onDispose { s.paused = false } }
+    DisposableEffect(s, menuOpen && hudLayout) { s.paused = menuOpen && hudLayout && online == null; onDispose { s.paused = false } }
     LaunchedEffect(hudLayout, prompt) { if (hudLayout) promptOpen = true }
     // APP-121: a game stopped by an error is kept as the last crash too, so Options > About can still copy it after the match is left
     LaunchedEffect(prompt) { (prompt as? Prompt.Failed)?.let { platform.saveCrash("game", it.details) } }
@@ -1490,7 +1491,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                 MapButton(if (menuOpen) "✕" else "☰", active = menuOpen) { menuOpen = !menuOpen }
                 // APP-86: Undo beside the Menu, as the game panel's ↶ does it (the game rolls back one model action)
                 val canUndo = s.canUndo
-                MapButton("↶", enabled = canUndo) { s.undone()?.let(onSwap) }
+                if (online == null) MapButton("↶", enabled = canUndo) { s.undone()?.let(onSwap) }
                 // APP-190: at any time, the opponent's turn included (from the Eye view it comes back to the table)
                 TapeButton(tapeOn) { setTape(!tapeOn); hoverId = null; hoverFoe = null; hoverCell = null; if (tapeOn) eyeCam = null }
                 if (!promptOpen && prompt.inSheet() && !acting) Text(if (compactRow) "!" else Tr.t("ui.map.yourChoice"), color = P.gold, fontSize = 12.sp, fontWeight = FontWeight.Bold,
