@@ -49,7 +49,9 @@ import tc.engine.play.ViewState
  */
 internal data class BarButton(val id: String, val icon: String, val label: String = "", val count: Int? = null, val selected: Boolean = false, val enabled: Boolean = true,
     /** APP-139: what TalkBack reads for a button whose icon and label say little on their own (♥, ✦ +n); null: the icon and label. */
-    val desc: String? = null)
+    val desc: String? = null,
+    /** APP-215: greyed but still tappable: Act when every spell is blocked (the row tells why). */
+    val dim: Boolean = false)
 
 /**
  * APP-139: Black Heart and the Blessing Markers set aside, for the active model's next Success Roll, as the bar shows them. [heartSin]: the Sin
@@ -87,6 +89,7 @@ internal fun barButtons(p: Prompt.PickAction, dashOn: Boolean, dashed: Boolean, 
     if (p.retreatCells.isNotEmpty()) add(BarButton("retreat", "↩", Tr.t("ui.hud.retreat"), selected = !dashOn && p.moveCells.isEmpty()))
     val spells = (p.casts.map { it.action.spell } + points.filter { it.cast }.map { it.id }).distinct().size
     if (spells > 0) add(BarButton("cast", ActCat.Cast.icon, Tr.t("ui.hud.act"), spells))
+    else if (p.blockedCasts.isNotEmpty()) add(BarButton("cast", ActCat.Cast.icon, Tr.t("ui.hud.act"), dim = true))
     val attacks = p.shoots.size + p.fights.size + points.count { !it.cast }
     // APP-189: with no target too, while a weapon could be shot: a tap shows how far each reaches
     if (attacks > 0 || p.ranges.isNotEmpty()) add(BarButton("attacks", if (p.fights.isEmpty()) ActCat.Shoot.icon else ActCat.Fight.icon, Tr.t("ui.hud.attacks"), attacks))
@@ -167,7 +170,7 @@ internal fun HudBar(list: List<BarButton>, layout: BarLayout, modifier: Modifier
     val hints = LocalKeyHints.current   // APP-119
     @Composable fun button(b: BarButton) {
         val color = barColor(b)
-        val ink = if (!b.enabled) P.muted else if (b.selected) color else P.bone
+        val ink = if (!b.enabled || b.dim) P.muted else if (b.selected) color else P.bone
         val s = RoundedCornerShape(4.dp)
         Box(
             Modifier.testTag("hud-barbtn").let { m -> b.desc?.let { d -> m.semantics { contentDescription = d } } ?: m }.size(layout.buttonW, HudLayout.BAR_BTN_H).clip(s).background(if (b.selected) color.copy(alpha = 0.22f) else P.slate, s)
@@ -204,7 +207,7 @@ private fun barColor(b: BarButton): Color = when (b.id) { "dash" -> P.amber; "re
 @Composable
 private fun SlimBarButton(b: BarButton, layout: BarLayout, onPress: () -> Unit) {
     val color = barColor(b)
-    val ink = if (!b.enabled) P.muted else if (b.selected) color else P.bone
+    val ink = if (!b.enabled || b.dim) P.muted else if (b.selected) color else P.bone
     val s = RoundedCornerShape(4.dp)
     // Dash's 🎲 and distance are state, not a name, so they stay on a narrow button too
     val label = if (b.id == "dash" && !layout.labels) b.label.replace(" ", "")
