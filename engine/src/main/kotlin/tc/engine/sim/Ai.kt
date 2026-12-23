@@ -42,6 +42,8 @@ private val ENDS_ACTIVATION = setOf("submit", "entropys-arrow", "call-of-the-fle
  * from [GameState.legalActions], the same list a human would see.
  */
 class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms draw its shooters (0 only for the comparison tests). */ private val heightPull: Double = HEIGHT_PULL) : Player {
+    /** SIM-51: told the score of the Dash [pickAction] settles on, for MechanicsProbe to count the ones that gain nothing; it changes no choice. */
+    internal var onDash: ((Double) -> Unit)? = null
 
     private fun value(g: GameState, target: ModelState, odds: AttackOdds, tough: Boolean): Double =
         value(g, target, odds.pWound.toDouble(), odds.pDownOrWorse.toDouble(), odds.pOutOfAction.toDouble(), tough)
@@ -786,6 +788,7 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
         }
         // A spell that cannot fail leaves the Risky option open, so it goes first however much better that one scores; after a Move, a Shot or a Charge it may not be the same option.
         if (paying && failChance(g, m, best, moveHazards, dashNet) > 0.0) best = sure.firstOrNull { (s, _) -> s is Action.Cast && staysOpen(g, m, best, s, forCharge(best)) }?.first ?: best
+        onDash?.let { tell -> if (best is Action.Dash) tell(scored.first { it.first === best }.second) }
         return if (best is Action.End) last ?: best else best
     }
 

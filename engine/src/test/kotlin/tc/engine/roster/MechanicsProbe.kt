@@ -34,7 +34,15 @@ class MechanicsProbe {
         private var who = -1; private var turn = -1
         private var early = false; private var became = ""
         /** SIM-47: counts the last Dash taken with the Move unspent under what became of it: failed (the Move is lost too), or what the model did next. */
-        fun closeDash() { if (early) dashes.merge(became, 1, Int::plus); early = false }
+        fun closeDash() { if (early) dashes.merge(became, 1, Int::plus); early = false; closeScore(true) }
+        /** SIM-51: the score of the last Dash, until the next ACTION shows whether its Risky roll passed. */
+        private var dashScore: Double? = null
+        init { ai.onDash = { dashScore = it } }
+        private fun closeScore(failed: Boolean) {
+            val s = dashScore ?: return; dashScore = null
+            if (failed) dashes.merge("any Dash failed", 1, Int::plus)
+            if (s < 0.1) { dashes.merge("gained nothing", 1, Int::plus); if (failed) dashes.merge("gained nothing and failed", 1, Int::plus) }
+        }
         private val seen = HashSet<String>(); private val done = HashSet<String>()
         private fun kind(a: Action): String? = when (a) {
             is Action.Move -> "move"; is Action.Dash -> "dash"; is Action.Charge -> "charge"; is Action.Retreat -> "retreat"
@@ -44,6 +52,7 @@ class MechanicsProbe {
             val m = g.active!!; val name = "${m.slot} ${m.def.id}"
             if (m.id != who || g.turn != turn) { closeDash(); who = m.id; turn = g.turn; seen.clear(); done.clear(); acts.merge(name, 1, Int::plus) }
             for (k in legal.mapNotNullTo(HashSet()) { kind(it) }) if (seen.add(k)) offered.merge("$name|$k", 1, Int::plus)
+            if (!g.act.ended) closeScore(false)
             val a = ai.pickAction(g, legal, rng)
             if (early && !g.act.ended) became = when { a is Action.Charge -> "charged"; became == "charged" -> became; a is Action.Move -> "moved"; became == "moved" -> became; else -> "neither" }
             if (a is Action.Dash && !g.act.dashed) dashes.merge("all", 1, Int::plus)
