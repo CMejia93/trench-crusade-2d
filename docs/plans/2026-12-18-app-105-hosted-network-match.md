@@ -168,6 +168,13 @@ Nothing here needs a design choice. What APP-109 and APP-172 build on:
 - **The host plays through a `SeatDriver`** (`shared = false`), never the bare `InteractiveSession`: the session's `prompt` is the one open for either seat, so the bare session shows the host the joiner's choices. A web host (APP-109) needs the same.
 - **A seat is kept in the lobby too:** a player who leaves the room and comes back needs the token, so the app keeps the last one.
 
+## Amendment (2026-12-23, code: APP-109)
+What APP-172 and later work on online play build on:
+- **`Device.hostTable`** gives where a hosted match runs: `HereTable` (threads of the app, Android) or `WorkerTable` (the web). `OnlineHost` only talks to `HostTable`. **`RoomHost`** (engine, `play/net`) is the match itself without any screen or line, so its test runs on the JVM; `WebRoom.kt` holds the page's end and the Worker's end.
+- **The page's Worker takes three kinds of work,** told apart by the first word of its setup: a match against the AI, `room ` (a hosted match) and `check ` (the check of the dice).
+- **The host's page is itself a seat with a local line** (`HostSeat`), so it plays with the frames a joiner gets. A new frame or prompt field reaches both without more code.
+- **Timers of a hidden tab are slowed by the browser,** so the page's waits run in a small Worker of their own (`Relay.pause`).
+
 ## Execution log
 APP-105:
 | Session | Start | End | Duration | Commits | Result |
@@ -211,6 +218,11 @@ Started 2026-12-23T07:17 · Resolved 2026-12-23T09:15 · Elapsed 1h 58m · Activ
 APP-109:
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (cloud thread) | 2026-12-23T10:02 | 2026-12-23T10:46 | 0h 44m | `APP: APP-109 Play online on the web, host and join` | amended; stale check: no drift; waited for CI |
+| 2 (cloud thread) | 2026-12-23T11:05 | 2026-12-23T11:27 | 0h 07m | `APP: APP-109 no JavaScript on one line that reads as a text of the app` | fix: CI 51372283256 (`NoHardcodedUiTextTest`); waited for CI and the deploy |
+| 3 (cloud thread) | 2026-12-23T12:02 | 2026-12-23T12:08 | 0h 06m | docs close-out | done: tried on the live site |
+
+Started 2026-12-23T10:02 · Resolved 2026-12-23T12:08 · Elapsed 2h 06m · Active 0h 57m
 
 ## Outcome (2026-12-20): APP-105
 **Intent:** one session that two people can play, each with their own prompts, answers and view, as the base of the network items.
@@ -276,3 +288,16 @@ APP-109:
 **Left out:** nothing. A match whose room the relay has forgotten (both players gone for 30 minutes) cannot go on, and the app says so.
 
 **Phone test:** 07, APP-108.
+
+## Outcome (2026-12-23): APP-109
+**Intent:** play online from the web page, hosting or joining, against another browser or an Android phone.
+
+**Applied solution:** the web page has the same **Play online** as Android. A browser that hosts runs the match in the page's Worker and keeps its record after every answer; a browser that joins is a screen for the host's match, as on Android. Reloading either page offers the match again. "Share the code" opens the share sheet on a phone or tablet and copies the text on a PC. The page's relay address comes from `relayUrl` (`relay.txt`, written by the build); with none, Play online is not shown. For iOS the page can be added to the Home Screen (icon, name, full screen).
+
+**Tests:** engine quick suite 2258 passed, 0 failed, 6 skipped; the engine's web tests; the Android compile on the PC. CI passed on the second commit; the first failed on `NoHardcodedUiTextTest`, which read a line of JavaScript as a text of the app. `RoomHostTest` is new. `tools/test_web_host.mjs` and `tools/test_web_browsers.mjs` now also play a hosted match between Workers (`?room`): the joiner's line breaks, the host is closed and opened again, the dice are checked, a rematch, and the host leaves. On the real screens, in two Chrome windows over a local relay: room, code, joining, deployment, a reload of each page and Resume, a move, Concede, the dice check, a rematch and End match, with no error in the console. That page was built with Compose 1.8.2, since the cloud cannot fetch 1.10.3's web files. Then on the live site (0.2.932) with the deployed relay, two tabs in Spanish: room, code, joining, deployment and Turn 1, one tab hidden while the other played, with no error in the console.
+
+**Differs from the plan:** see the amendment of 2026-12-23 (APP-109). The relay also serves the game to iPhone only through the browser, as planned: Safari 18.2 or later.
+
+**Left out:** the web shows no QR code and cannot scan one; the code is typed or pasted. Not tried: a browser against an Android phone, and an iPhone.
+
+**Phone test:** 07, APP-109.
