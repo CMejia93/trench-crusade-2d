@@ -31,3 +31,4 @@ AntiochTest 3
 SkirmisherTest 3
 LoopbackMatchTest 0
 DeckGameTest 1
+PlayerMapGameTest 1

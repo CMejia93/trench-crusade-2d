@@ -26,8 +26,7 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 - **APP-197** [THREAD] [Sonnet] (one thread with APP-196): a tap on any unit opens a small panel with its stats and equipment. Plan: `docs/plans/2026-12-22-app-196-198-status-panels-and-keywords.md`.
 - **APP-196** [THREAD] [Sonnet] (one thread with APP-197): the main status panel, compact. Plan: `docs/plans/2026-12-22-app-196-198-status-panels-and-keywords.md`.
 - **APP-198** [THREAD] [Opus] (⛓ waits for APP-196: same lines of `UnitSheet`): keywords with colours and drawn icons. Plan: `docs/plans/2026-12-22-app-196-198-status-panels-and-keywords.md`.
-- **SCENARIOS-16** [THREAD] [Opus]: map builder, engine side: map file, piece catalogue, edits, play check. Plan: `docs/plans/2026-12-22-scenarios-16-app-199-200-map-builder.md`.
-- **APP-199** [THREAD] [Opus] (⛓ waits for SCENARIOS-16: it calls its edits and check): map builder screen: your maps, palette, drag, mirror, undo, check panel. Plan: `docs/plans/2026-12-22-scenarios-16-app-199-200-map-builder.md`.
+- **APP-199** [THREAD] [Opus]: map builder screen: your maps, palette, drag, mirror, undo, check panel. Plan: `docs/plans/2026-12-22-scenarios-16-app-199-200-map-builder.md`.
 - **APP-200** [CODE] [Sonnet] (⛓ waits for APP-199: its store and screen): play on your own maps in Skirmish, share and import them. Plan: `docs/plans/2026-12-22-scenarios-16-app-199-200-map-builder.md`.
 - **BUILD-30** [THREAD] [Opus] (⛓ waits for BUILD-29: it scores the picks of a current map; gate after the P1 replay): focused tests first for simulator changes. Plan: `docs/plans/2026-12-22-build-29-30-targeted-tests.md`.
 - **SIM-46** [THREAD] [Opus]: the AI brings Unholy Hymns within reach of the enemy. Plan: `docs/plans/2026-12-21-sim-44-47-ai-actions.md`.

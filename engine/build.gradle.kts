@@ -163,7 +163,9 @@ tasks.withType<Test>().configureEach {
 
 // BUILD-18 C2: the coverage map for tools/quicktest.py. `gradlew :engine:testMap` runs the quick suite with the JaCoCo agent, one JVM per test
 // class (so each class also gets the lines run once per JVM, such as data loading), dumps one .exec per class (tc.testmap.DumpPerClass, on this
-// task's classpath only) and writes engine/build/testmap/map.json (tc.testmap.MapReport): which tests reach which lines. Not run by CI.
+// task's classpath only) and writes engine/build/testmap/map.json (tc.testmap.MapReport): which tests reach which lines.
+// BUILD-29: .github/workflows/test-map.yml builds it every night in shards (-PtestMapShard=i/n, a class goes to abs(simple name hashCode) % n) and
+// then runs testMapReport alone on all the shards' files put together in build/testmap/exec.
 val jacocoVersion = "0.8.15"   // supports class files up to Java 26 (the PC runs JDK 17-24)
 val testmapLibs: Configuration by configurations.creating
 val jacocoAgent: Configuration by configurations.creating
@@ -189,6 +191,12 @@ val testMap by tasks.registering(Test::class) {
     useJUnitPlatform { excludeTags("slow") }
     maxParallelForks = testForks
     forkEvery = 1
+    (findProperty("testMapShard") as String?)?.let { spec ->
+        val (i, n) = spec.split("/").map { it.trim().toInt() }
+        exclude { el ->
+            el.name.endsWith(".class") && (Math.abs(el.name.removeSuffix(".class").substringBefore('$').hashCode().toLong()) % n).toInt() != i
+        }
+    }
     outputs.upToDateWhen { false }
     val execDir = testMapDir.get().dir("exec").asFile
     doFirst {
@@ -203,6 +211,7 @@ val testMap by tasks.registering(Test::class) {
 val testMapReport by tasks.registering(JavaExec::class) {
     description = "Writes build/testmap/map.json from the .exec files of testMap."
     classpath = files(testmapClasses) + testmapLibs
+    dependsOn("compileKotlinJvm")   // it reads the main classes, also when it runs without testMap
     mainClass.set("tc.testmap.MapReport")
     val commit = providers.exec { commandLine("git", "rev-parse", "--short", "HEAD") }.standardOutput.asText.map { it.trim() }
     argumentProviders.add(CommandLineArgumentProvider {

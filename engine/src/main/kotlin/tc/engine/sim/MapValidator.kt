@@ -8,7 +8,21 @@ import tc.engine.platform.formatted
 import tc.engine.platform.Math
 
 /** One check of the validator: hard checks decide whether a table is legal and playable, the rest feed the score. */
-data class MapCheck(val id: String, val hard: Boolean, val passed: Boolean, val message: String)
+data class MapCheck(
+    val id: String, val hard: Boolean, val passed: Boolean, val message: String,
+    /** SCENARIOS-16: where it fails, as cells of the whole board, for the map builder to mark; empty when it passes or is about no one place. */
+    val cells: Set<Pos> = emptySet(),
+)
+
+/** SCENARIOS-16: one thing wrong with a player's own table. It [blocks] play, or only warns. */
+data class PlayFinding(val check: MapCheck, val blocks: Boolean)
+
+/** SCENARIOS-16: whether a player's own table can be played on ([MapValidator.playable]): what blocks it, and what it only warns about. */
+class PlayReport(val findings: List<PlayFinding>) {
+    val blocking: List<MapCheck> get() = findings.filter { it.blocks }.map { it.check }
+    val warnings: List<MapCheck> get() = findings.filterNot { it.blocks }.map { it.check }
+    val playable: Boolean get() = findings.none { it.blocks }
+}
 
 /** One category of the soft score (0..1) with the reasons for it. */
 data class CategoryScore(val name: String, val weight: Double, val score: Double, val notes: List<String>)
@@ -89,13 +103,39 @@ object MapValidator {
 
     fun validate(l: MapLayout, profile: MapProfile? = null): MapQualityReport = validate(Maps.board(l), l.id, profile ?: MapProfile.forLayout(l), l)
 
+    /** The checks that stop a player's own table from being played ([playable]): models could not deploy, leave their zone, or reach the enemy or the objectives. */
+    val BLOCKING = setOf("table-size", "feature-ids", "feature-boundaries", "no-overlap", "zone-room", "zones-connected", "zone-exit", "objective-markers", "objectives-reachable")
+
+    /**
+     * SCENARIOS-16 (Christian, 2026-12-22: "Warn, block only broken maps"): whether a player's own table can be played on. The [BLOCKING] checks stop it; every other
+     * check of [validate] that fails, hard or not, only warns: the book's layout rules are advice (Rulebook p.28-32). Never throws, whatever a file holds.
+     */
+    fun playable(l: MapLayout): PlayReport {
+        fun broken(id: String, why: String, cells: Collection<Pos> = emptyList()) = PlayReport(listOf(PlayFinding(MapCheck(id, true, false, why, cells.map { Maps.toBoard(l, it) }.toSet()), blocks = true)))
+        if (l.w < Maps.W || l.h < Maps.H) return broken("table-size", "the table is ${l.w} x ${l.h}; the book's scenarios need at least 36 x 36 (Rulebook p.76, p.96)")
+        MapEdit.problem(l)?.let { p ->
+            val id = when (p.reason) { EditRefusal.SAME_ID -> "feature-ids"; EditRefusal.OFF_TABLE, EditRefusal.BAD_PIECE -> "feature-boundaries"; EditRefusal.NO_MARKER -> "objective-markers"; else -> "no-overlap" }
+            return broken(id, "${p.featureId}: ${p.reason}", p.cells)
+        }
+        val b = try { Maps.board(l) } catch (e: IllegalArgumentException) { return broken("feature-boundaries", e.message ?: "the table cannot be built") }
+        val out = validate(b, l.id, MapProfile.forLayout(l), l).checks.filterNot { it.passed }.map { PlayFinding(it, it.id in BLOCKING) }
+        // the profile asks for as many objectives as the table has; the book's scenario with objectives has five (Rulebook p.79)
+        val n = b.objectiveFeatures.size
+        val five = Maps.BOOK_OBJECTIVES.size
+        val count = if (n == 0 || n == five) emptyList() else listOf(PlayFinding(MapCheck("objective-count", false, false, "$n objective pieces; Claim No Man's Land has $five", b.objectiveFeatures.map { it.objectiveMarker!! }.toSet()), blocks = false))
+        return PlayReport(out + count)
+    }
+
     fun validate(full: Board, id: String, profile: MapProfile, layout: MapLayout? = null): MapQualityReport {
         // SCENARIOS-11: the battlefield alone is measured (the rim beyond it is left out of every count and search); the trench checks read the whole
         // board, whose rim is the outer bank of the zone trenches. The diagnostics are moved back onto the whole board at the end. SCENARIOS-12: the
         // table is measured as its layout draws it, the parapets left out too; leaving a zone is measured on the battlefield, parapets and all
         val b = full.layoutView()
         val checks = ArrayList<MapCheck>()
-        fun check(cid: String, hard: Boolean, ok: Boolean, msg: String) { checks += MapCheck(cid, hard, ok, if (ok) "ok" else msg) }
+        // SCENARIOS-16: [at] is where a failed check fails, in cells of the layout view
+        fun check(cid: String, hard: Boolean, ok: Boolean, msg: String, at: () -> Collection<Pos> = { emptyList() }) {
+            checks += MapCheck(cid, hard, ok, if (ok) "ok" else msg, if (ok) emptySet() else at().map { full.fromLayout(it) }.toSet())
+        }
         val zone = profile.zone
         val all = cells(b)
         val inZone = { p: Pos -> p.x < zone || p.x >= b.width - zone }
@@ -106,29 +146,34 @@ object MapValidator {
         // ground clear and flat for the models to be set up on
         val zoneCells = all.filter(inZone)
         // the zone trench's corridor (SCENARIOS-5 P3; SCENARIOS-12: the whole zone) is ground to set models up on
-        val clearZone = zoneCells.count { (b.at(it) == Terrain.OPEN && b.heightAt(it) == 0 && b.featureAt(it) == null || Maps.isZoneTrench(b.featureAt(it))) && !b.isSmoke(it) }
-        check("zone-room", true, clearZone * 100 >= zoneCells.size * ZONE_CLEAR_PCT, "only $clearZone of the ${zoneCells.size} deployment-zone cells are clear flat ground; $ZONE_CLEAR_PCT% is the least")
+        fun clearSpot(it: Pos) = (b.at(it) == Terrain.OPEN && b.heightAt(it) == 0 && b.featureAt(it) == null || Maps.isZoneTrench(b.featureAt(it))) && !b.isSmoke(it)
+        // SCENARIOS-16: each zone by itself, since a player's own table need not be the same on both sides
+        val (zoneL, zoneR) = zoneCells.partition { it.x < zone }
+        val clearZone = minOf(zoneL.count(::clearSpot), zoneR.count(::clearSpot))
+        check("zone-room", true, clearZone * 100 >= zoneL.size * ZONE_CLEAR_PCT, "only $clearZone of the ${zoneL.size} cells of a deployment zone are clear flat ground; $ZONE_CLEAR_PCT% is the least") {
+            listOf(zoneL, zoneR).filter { z -> z.count(::clearSpot) * 100 < z.size * ZONE_CLEAR_PCT }.flatten().filterNot(::clearSpot) }
         check("table-size", true, b.width >= 36 && b.height >= 36, "the table is ${b.width} x ${b.height}; the book's scenarios need at least 36 x 36 (Rulebook p.76, p.96)")
         val ids = b.features.map { it.id }
         check("feature-ids", true, ids.size == ids.toSet().size, "feature ids are not unique")
         check("feature-boundaries", true, b.features.all { it.cells.isNotEmpty() && it.cells.all { c -> b.inBounds(c) } }, "a feature has no cells or lies off the table")
         val owner = HashMap<Pos, String>(); val clash = ArrayList<String>()
         for (f in b.features) if (f.kind != FeatureKind.SMOKE) for (c in f.cells) { val o = owner.put(c, f.id); if (o != null && f.placedOnId != o) clash += "${f.id}/$o at $c" }
-        check("no-overlap", true, clash.isEmpty(), "pieces overlap: ${clash.take(3)}")
-        val sym = all.firstOrNull { p -> val q = Pos(b.width - 1 - p.x, b.height - 1 - p.y)
+        check("no-overlap", true, clash.isEmpty(), "pieces overlap: ${clash.take(3)}") { val seen = HashSet<Pos>(); b.features.filter { it.kind != FeatureKind.SMOKE && it.placedOnId == null }.flatMap { it.cells }.filterNot { seen.add(it) } }
+        fun uneven(p: Pos): Boolean = if (p.up == 0) { val q = Pos(b.width - 1 - p.x, b.height - 1 - p.y)
             b.at(p) != b.at(q) || b.groundAt(p) != b.groundAt(q) || b.obstacleAt(p) != b.obstacleAt(q) || b.isSmoke(p) != b.isSmoke(q) }
-            ?: b.decks.keys.firstOrNull { p -> val q = Pos(b.width - 1 - p.x, b.height - 1 - p.y, 1); val d = b.decks.getValue(p); val e = b.decks[q]
+            else { val q = Pos(b.width - 1 - p.x, b.height - 1 - p.y, 1); val d = b.decks.getValue(p); val e = b.decks[q]
                 e == null || d.h != e.h || d.t != e.t || d.ob != e.ob || d.post != e.post || (p in b.ladders) != (q in b.ladders) }
-        check("half-turn-symmetry", true, sym == null, "the table is not the same turned half way round (first difference at $sym)")
+        val sym = all.firstOrNull(::uneven) ?: b.decks.keys.firstOrNull(::uneven)
+        check("half-turn-symmetry", true, sym == null, "the table is not the same turned half way round (first difference at $sym)") { all.filter(::uneven) + b.decks.keys.filter(::uneven) }
         val low = lowDecks(b)
-        check("deck-room", true, low.isEmpty(), "a 32mm model does not fit under the deck at ${low.take(3)}")
+        check("deck-room", true, low.isEmpty(), "a 32mm model does not fit under the deck at ${low.take(3)}") { low }
         // cover is a property of terrain pieces (Rulebook p.19: a piece at least 1/2" high), never a marker on bare ground
         val looseCover = all.filter { p -> (b.at(p) == Terrain.COVER || b.at(p) == Terrain.BLOCKER) && (b.obstacleAt(p) < 1 || b.lookAt(p) == Look.NONE || (b.features.isNotEmpty() && b.featureAt(p) == null)) }
-        check("cover-from-pieces", true, looseCover.isEmpty(), "cover that is not part of a terrain piece at least 1\" high at ${looseCover.take(3)}")
+        check("cover-from-pieces", true, looseCover.isEmpty(), "cover that is not part of a terrain piece at least 1\" high at ${looseCover.take(3)}") { looseCover }
         // matches are played from the left and right edges: lines of sandbags, hedges and wall fragments run north-south, facing the deployment zones
         val across = b.features.filter { f -> isLine(b, f) && f.cells.map { it.x }.let { xs -> xs.max() - xs.min() } > f.cells.map { it.y }.let { ys -> ys.max() - ys.min() } }
-        check("lines-face-zones", false, across.isEmpty(), "linear pieces running east-west, side-on to the deployment zones: ${across.take(3).joinToString { it.id }}")
-        check("second-level", true, flatSecondLevel(b).isEmpty(), "flat ground at 1\"-2\" at ${flatSecondLevel(b).take(3)}")
+        check("lines-face-zones", false, across.isEmpty(), "linear pieces running east-west, side-on to the deployment zones: ${across.take(3).joinToString { it.id }}") { across.flatMap { it.cells } }
+        check("second-level", true, flatSecondLevel(b).isEmpty(), "flat ground at 1\"-2\" at ${flatSecondLevel(b).take(3)}") { flatSecondLevel(b) }
         // fixed terrain: objective pieces and pieces with another on top
         check("fixed-flags", true, b.features.none { f -> (f.isObjective || b.features.any { it.placedOnId == f.id }) && !f.fixed }, "an objective piece or a piece with another on it is not marked fixed")
         // objectives
@@ -137,11 +182,12 @@ object MapValidator {
             check("objective-count", true, objs.size == profile.objectiveFeatures, "${objs.size} objective pieces, expected ${profile.objectiveFeatures}")
             val firstN = b.features.filter { it.setupOrder in 1..profile.objectiveFeatures }
             check("objectives-placed-first", true, firstN.size == profile.objectiveFeatures && firstN.all { it.isObjective }, "the first ${profile.objectiveFeatures} pieces of the setup are not the objective pieces")
-            check("objective-markers", true, objs.all { o -> val m = o.objectiveMarker!!; m in o.cells && b.passable(m) && b.at(m) == Terrain.OPEN && b.obstacleAt(m) == 0 }, "an objective marker does not stand on bare floor of its piece")
+            fun bareFloor(o: TerrainFeature): Boolean { val m = o.objectiveMarker!!; return m in o.cells && b.passable(m) && b.at(m) == Terrain.OPEN && b.obstacleAt(m) == 0 }
+            check("objective-markers", true, objs.all(::bareFloor), "an objective marker does not stand on bare floor of its piece") { objs.filterNot(::bareFloor).map { it.objectiveMarker!! } }
             // SCENARIOS-7 (Christian, 2026-12-20): every objective is protected by its piece (a ruined building, a raised redoubt, a sandbag ring),
             // with at least two kinds on a table of three or more objectives
             val kinds = objs.associate { it.id to protectionOf(b, it) }
-            check("objectives-protected", true, kinds.values.all { it != null }, "objective pieces that do not protect their marker: ${kinds.filterValues { it == null }.keys}")
+            check("objectives-protected", true, kinds.values.all { it != null }, "objective pieces that do not protect their marker: ${kinds.filterValues { it == null }.keys}") { objs.filter { kinds[it.id] == null }.flatMap { it.cells } }
             check("objective-protection-kinds", profile.strictTables, objs.size < 3 || kinds.values.filterNotNull().toSet().size >= 2, "every objective is protected the same way (${kinds.values.toSet()}); a table mixes at least two kinds")
         }
         // SCENARIOS-7 (Rulebook p.29, Two (or More) Levels): a level at 3"-4" and one at 5" or more, each flat ground a model stands on. This and the mix
@@ -163,7 +209,7 @@ object MapValidator {
 
         // SCENARIOS-14 (Christian, 2026-12-22): 2" of clear ground between every trench and the terrain beside it
         val tight = trenchCrowders(full)
-        check("trench-clear", true, tight.isEmpty(), "terrain within ${Maps.TRENCH_CLEAR}\" of a trench: ${tight.take(4).joinToString { (f, w) -> "$f by $w" }}")
+        check("trench-clear", true, tight.isEmpty(), "terrain within ${Maps.TRENCH_CLEAR}\" of a trench: ${tight.take(4).joinToString { (f, w) -> "$f by $w" }}") { tight.map { it.first }.toSet().flatMap { b.feature(it)?.cells ?: emptySet() } }
 
         // ---- movement (engine search, per base class)
         val probe = ModelState(0, 0, 0, data.model("janissary"), Pos(1, b.height / 2))
@@ -190,7 +236,7 @@ object MapValidator {
         val leftStart = start((1 downTo 0).toList() + (2 until zone).toList()); val rightStart = start(listOf(b.width - 2, b.width - 1) + ((b.width - zone) downTo (b.width - zone)).toList())
         val std = reach(leftStart, false, flatOpen)
         val unreachable = (playable.filter { b.passable(it) } + b.decks.keys.filter { !inZone(it) && b.passable(it) && b.standableAt(it) }).filter { it !in std }.toSet()
-        check("no-unreachable-cells", true, unreachable.isEmpty(), "${unreachable.size} passable cells cannot be reached from the deployment zone, e.g. ${unreachable.take(3)}")
+        check("no-unreachable-cells", true, unreachable.isEmpty(), "${unreachable.size} passable cells cannot be reached from the deployment zone, e.g. ${unreachable.take(3)}") { unreachable }
         val rightReach = reach(rightStart, false, flatOpen)
         check("zones-connected", true, rightStart in std && leftStart in rightReach, "the deployment zones are not connected")
         // SCENARIOS-5 P3, Rulebook p.77: every model can leave its zone. Each cell a model may be set up on is reached from the zone's start, and a
@@ -209,6 +255,7 @@ object MapValidator {
         fun start60(left: Boolean) = setUp.filter { al60(it) && (it.x < zone) == left }.minByOrNull { Math.abs(it.y - fb.height / 2) }
         val out60 = listOf(true, false).all { left -> start60(left)?.let { st -> fReach(st, true, al60).keys.any { !fZone(it) && !fb.isParapet(it) } } == true }
         check("zone-exit", true, stuck.isEmpty() && out60, if (stuck.isNotEmpty()) "${stuck.size} deployment cells cannot leave the zone, e.g. ${stuck.take(3)}" else "a 60mm base cannot walk out of a deployment zone on level ground")
+        if (stuck.isNotEmpty()) checks[checks.lastIndex] = checks.last().copy(cells = stuck.map { Pos(it.x + full.rim, it.y, it.up) }.toSet())      // [stuck] are cells of the battlefield
 
         // route families: three bands, left edge to right edge, by safe ground (no Dangerous ground, no climbs, no falls)
         val bandH = b.height / 3
@@ -250,9 +297,12 @@ object MapValidator {
             entrances[o.id] = inside
             entranceClusters[o.id] = clusters(inside)
         }
-        if (profile.objectiveFeatures > 0) check("objective-access", true, objs.all { (entranceClusters[it.id] ?: 0) >= 2 }, "objective pieces with fewer than two entrances: ${objs.filter { (entranceClusters[it.id] ?: 0) < 2 }.map { it.id }}")
+        val shut = objs.filter { (entranceClusters[it.id] ?: 0) < 2 }
+        if (profile.objectiveFeatures > 0) check("objective-access", true, shut.isEmpty(), "objective pieces with fewer than two entrances: ${shut.map { it.id }}") { shut.flatMap { it.cells } }
         val markerCost = objs.associate { it.id to (std[it.objectiveMarker!!] ?: Int.MAX_VALUE) }
-        check("objectives-reachable", true, markerCost.values.all { it != Int.MAX_VALUE }, "an objective cannot be reached")
+        // SCENARIOS-16: from both zones, since a player's own table need not be the same on both sides
+        val cutOff = objs.map { it.objectiveMarker!! }.filter { it !in std || it !in rightReach }
+        check("objectives-reachable", true, cutOff.isEmpty(), "an objective cannot be reached") { cutOff }
 
         // ---- cover and Line of Sight sampling (engine rules)
         val rng = SeededRng(7919L + b.width * 31 + b.height)
