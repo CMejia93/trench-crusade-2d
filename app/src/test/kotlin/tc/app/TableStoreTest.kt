@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -14,6 +15,8 @@ import org.robolectric.annotation.Config
 import tc.engine.sim.MapEdit
 import tc.engine.sim.MapIo
 import tc.engine.sim.Maps
+import tc.engine.sim.Placement
+import tc.engine.sim.Pos
 
 /** APP-199: the player's own maps are kept one by one, under ids that never change. */
 @RunWith(RobolectricTestRunner::class)
@@ -74,5 +77,47 @@ class TableStoreTest {
         TableStore.setState(device, "own-a", MapState.READY)
         TableStore.save(device, l)
         assertNull("changed since", TableStore.all(device).single().state)
+    }
+
+    /** APP-200: the text Share sends comes back as the same map, under its id unless a different map has it. */
+    @Test fun aSharedMapIsImportedAsItWas() {
+        val own = TableStore.copyOf(device, Maps.gallowsRedoubt, "Shared")
+        val text = MapIo.toJson(own)
+        val first = TableStore.import(device, "  $text\n") as MapImport.Done
+        assertEquals(own.id, first.map.id)
+        assertFalse(first.wallsChanged)
+        assertEquals(text, MapIo.toJson(TableStore.all(device).single().layout!!))
+        assertEquals("Shared", (TableStore.import(device, text) as MapImport.Already).name)
+        // renamed here: still the same map
+        TableStore.save(device, own.with(name = "Renamed"))
+        assertEquals("Renamed", (TableStore.import(device, text) as MapImport.Already).name)
+        // a different map under the same id gets a new one, and both are kept
+        TableStore.save(device, MapEdit.empty(own.id, "Shared"))
+        val other = TableStore.import(device, text) as MapImport.Done
+        assertNotEquals(own.id, other.map.id)
+        assertEquals("Shared 2", other.map.name)
+        assertEquals(2, TableStore.all(device).size)
+    }
+
+    @Test fun aMapWithABuiltInIdGetsOneOfItsOwnAndSaysWhenItsWallsChange() {
+        val results = Maps.all.map { l -> l to TableStore.import(device, MapIo.toJson(l)) as MapImport.Done }
+        for ((l, r) in results) {
+            assertTrue(r.map.id.startsWith("own-"))
+            val a = Maps.board(l); val b = Maps.board(r.map)
+            val same = a.width == b.width && (0 until a.width).all { x -> (0 until a.height).all { y -> a.at(Pos(x, y)) == b.at(Pos(x, y)) && a.heightAt(Pos(x, y)) == b.heightAt(Pos(x, y)) } }
+            assertEquals(l.id, !same, r.wallsChanged)
+        }
+    }
+
+    @Test fun whatIsNotAPlayableMapFileIsRefused() {
+        fun why(text: String) = (TableStore.import(device, text) as MapImport.Refused).why
+        for (text in listOf("", "hello", "{}", "[1,2]", "{\"schemaVersion\":4}", "{\"schemaVersion\":99}", "[".repeat(100_000), "{\"a\":".repeat(50_000)))
+            assertEquals(text.take(30), "ui.maps.import.notMap", why(text))
+        assertEquals("ui.maps.import.tooBig", why(" ".repeat(MAX_MAP_TEXT + 1)))
+        val l = Maps.gallowsRedoubt.with(id = "own-x")
+        val off = MapIo.toJson(l.with(placements = l.placements.let { listOf(it[0].let { p -> Placement(p.piece, 35, 35, single = true, id = "off") }) }, mirror = false))
+        assertEquals("ui.maps.import.broken", why(off))
+        assertEquals("ui.maps.import.broken", why(MapIo.toJson(l.with(placements = l.placements + l.placements[0].with(id = "again")))))
+        assertTrue(raw.all.isEmpty())
     }
 }

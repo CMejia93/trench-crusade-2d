@@ -10,7 +10,12 @@ import org.junit.Test
 import tc.engine.i18n.Lang
 import tc.engine.i18n.Tr
 import tc.engine.roster.Templates
+import tc.engine.sim.EditResult
+import tc.engine.sim.MapEdit
+import tc.engine.sim.MapLayout
+import tc.engine.sim.Maps
 import tc.engine.sim.Personality
+import tc.engine.sim.PieceCatalog
 import tc.engine.sim.Scenario
 import kotlin.random.Random
 
@@ -165,5 +170,38 @@ class SetupStateTest {
         st.mineName = mine.name; st.mineFaction = factionOf(data, mine); st.theirName = other.name; st.theirShownFaction = factionOf(data, other)
         st.swap()
         assertEquals(other.name, st.mineName); assertEquals(factionOf(data, other), st.mineFaction); assertEquals(factionOf(data, mine), st.theirShownFaction)
+    }
+
+    /** APP-200: an own map is picked by its id and shown as named; one that cannot be played, does not fit or is gone leaves the scenario's own table. */
+    @Test fun anOwnMapIsPickedAndAnUnplayableMisfitOrDeletedOneIsNot() = Tr.with(Lang.ES) {
+        fun own(id: String, l: MapLayout, state: MapState?) = OwnMap(id, "My map", l.with(id = id, name = "My map"), state)
+        val good = own("own-good", Maps.gallowsRedoubt, MapState.READY)
+        val blocked = own("own-blocked", Maps.gallowsRedoubt, MapState.BLOCKED)
+        val fresh = own("own-fresh", Maps.cinderShelf, null)
+        // a map with something on the Midpoint, where Scenario I wants an objective
+        val loose = (MapEdit.setMirror(MapEdit.empty("x", "x"), false) as EditResult.Done).layout
+        val middle = PieceCatalog.palette.values.flatten().mapNotNull { it.piece() }
+            .firstNotNullOf { p -> (MapEdit.place(loose, p, 16, 16) as? EditResult.Done)?.layout?.takeIf { Scenario.I.misfit(it) != null } }
+        val bare = own("own-bare", middle, MapState.WARNINGS)
+        val st = SetupState(data, pool, listOf(good, blocked, fresh, bare))
+        st.mapId = "own-good"
+        assertEquals(good.layout, st.shownMap)
+        assertEquals("own-good", st.play.mapId)
+        assertEquals("a name is never translated", "My map", mapName(st.shownMap))
+        st.mapId = "own-blocked"
+        assertNull(st.picked); assertEquals(st.ownMap, st.shownMap)
+        // not checked by this version yet: not offered, and Start waits for the check
+        st.mapId = "own-fresh"
+        assertNull(st.picked)
+        assertEquals(Tr.t("ui.maps.checking"), st.missing!!.first)
+        st.checked(fresh, MapState.WARNINGS)
+        assertEquals(fresh.layout, st.picked)
+        assertTrue(st.unchecked.isEmpty())
+        // a map the scenario does not fit
+        st.scenario = Scenario.I; st.mapId = "own-bare"
+        assertNull(st.picked)
+        // deleted
+        st.scenario = Scenario.I; st.mapId = "own-deleted"
+        assertNull(st.picked); assertEquals(Scenario.I.mapId, st.play.mapId)
     }
 }

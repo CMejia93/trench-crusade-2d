@@ -71,14 +71,14 @@ Commits: one per ID.
 ## Execution log (APP-204)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
-| 1 | 2026-12-22T23:07:25-05:00 | 2026-12-22T23:48:53-05:00 | 41m | 4e1f1245 | done; stale check: small drift |
+| 1 | 2026-12-22T23:07:25-05:00 | 2026-12-22T23:48:53-05:00 | 41m | PR 208 | done; stale check: small drift |
 
 Started 2026-12-22T23:07:25-05:00 · Resolved 2026-12-22T23:48:53-05:00 · Elapsed 41m · Active 41m
 
 ## Outcome (APP-204, 2026-12-22)
 **Intent:** the Eye view should show what the model sees over the low cover it touches, not the cover.
 
-**Applied solution (4e1f1245).** `Sight.lookedOver` lists the cells `looksOver` is true for, on both levels. `TableMeshes.build(over = ...)` draws only the ground on them; without the set the mesh is the same as before, compared array by array with the old code on all 11 tables. `EyeCamera.leftOut` is the set the app uses. `TableRenderer.setBoard` rebuilds when the set changes (the Eye view opens, closes, or its eye moves), not on a turn or a zoom.
+**Applied solution (PR 208).** `Sight.lookedOver` lists the cells `looksOver` is true for, on both levels. `TableMeshes.build(over = ...)` draws only the ground on them; without the set the mesh is the same as before, compared array by array with the old code on all 11 tables. `EyeCamera.leftOut` is the set the app uses. `TableRenderer.setBoard` rebuilds when the set changes (the Eye view opens, closes, or its eye moves), not on a turn or a zoom.
 - **Build time:** 13 to 20 ms on the PC (median 15.7 ms, 11 tables), 37 to 337 ms on the PC's emulator. So it is built on its own thread, with the old mesh showing until it is ready. Not measured on a phone.
 - **What lies on those cells:** marks, ranges, base discs and the Eye view's rings lie on the ground there. Trench things and gun batteries never stand on such a cell. `EyeInset` is a 2D map and needs nothing. The web has no 3D table, so no Eye view, and needs no change.
 
