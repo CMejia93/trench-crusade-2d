@@ -31,9 +31,9 @@ import tc.engine.roster.Templates
 /**
  * APP-111: what the main menu shows, built from plain values so a unit test can check it. APP-148: the three large play buttons ([main]:
  * Skirmish, Rematch, Quick match), the six small ones ([more]) in their order, the warband count on the builder's tile, and the three
- * Rematch rows when a match setup is remembered (both warbands picked).
+ * Rematch rows when a match setup is remembered (both warbands picked). APP-108: [online], the wide Play online button between them, where there is a relay.
  */
-internal data class MenuModel(val main: List<Tile>, val more: List<Tile>, val rematch: Rematch?, val saved: Int) {
+internal data class MenuModel(val main: List<Tile>, val more: List<Tile>, val rematch: Rematch?, val saved: Int, val online: Tile? = null) {
     /** One tile: the screen it opens (the names [AppRoot] switches on; "rematch" plays at once), a text glyph, the title and a short note. */
     data class Tile(val screen: String, val icon: String, val title: String, val note: String)
 
@@ -43,11 +43,11 @@ internal data class MenuModel(val main: List<Tile>, val more: List<Tile>, val re
     /** The Rematch button's three rows: "700 · Scenario I", "You: My list", "AI: Their list". */
     data class Rematch(val match: String, val mine: String, val theirs: String)
 
-    fun tile(screen: String): Tile = (main + more).first { it.screen == screen }
+    fun tile(screen: String): Tile = (main + listOfNotNull(online) + more).first { it.screen == screen }
 
     companion object {
-        /** [hidden]: the screens this platform does not have ([Device.hidden]). */
-        fun of(saved: Int, pick: Pick?, hidden: Set<String> = emptySet()): MenuModel = MenuModel(
+        /** [hidden]: the screens this platform does not have ([Device.hidden]). [online]: a match over the network can be played; [waiting]: the opponent in the one to resume. */
+        fun of(saved: Int, pick: Pick?, hidden: Set<String> = emptySet(), online: Boolean = false, waiting: String? = null): MenuModel = MenuModel(
             main = listOf(
                 Tile("play", "⚔", Tr.t("ui.setup.title"), Tr.t("ui.menu.setup.note")),
                 Tile("rematch", "↻", Tr.t("ui.menu.rematch"), Tr.t("ui.menu.rematch.none")),
@@ -62,6 +62,7 @@ internal data class MenuModel(val main: List<Tile>, val more: List<Tile>, val re
                 Tile("options", "⚙", Tr.t("ui.menu.options"), Tr.t("ui.menu.options.note")),
             ).filter { it.screen !in hidden },
             rematch = pick?.let(::rematchOf), saved = saved,
+            online = if (online) Tile("online", "🌐", Tr.t("ui.online.title"), if (waiting == null) Tr.t("ui.online.note") else Tr.t("ui.online.note.waiting", "name" to waiting)) else null,
         )
 
         /** The three rows, a template's prefix left out; null unless both warbands were picked. */
@@ -94,7 +95,8 @@ internal data class MenuModel(val main: List<Tile>, val more: List<Tile>, val re
 fun MenuScreen(onStart: (NewMatch) -> Unit = {}, go: (String) -> Unit) {
     val device = rememberDevice()
     val saved = remember { RosterStore.all(device).size }
-    val model = MenuModel.of(saved, MenuModel.holderPick(), device.hidden)
+    val waiting = remember { if (device.relay != null) OnlineStore.read(device)?.opponent else null }
+    val model = MenuModel.of(saved, MenuModel.holderPick(), device.hidden, online = device.relay != null, waiting = waiting)
     // Rematch plays the remembered setup again when both warbands still exist and fit its format; otherwise the match setup opens to fix it
     val rematch = {
         val st = SetupState(Holder.data, RosterStore.pool(device), TableStore.all(device))
@@ -115,12 +117,15 @@ fun MenuScreen(onStart: (NewMatch) -> Unit = {}, go: (String) -> Unit) {
                 Row(tall(1.4f, 160.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (t in model.main) MainButton(t, model.rematch, open, Modifier.weight(1f).fillMaxHeight())
                 }
+                model.online?.let { OnlineButton(it, open, Modifier.fillMaxWidth().height(48.dp)) }
                 Row(tall(1f, 112.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (t in model.more) MenuTile(t, open, stacked = true, Modifier.weight(1f).fillMaxHeight())
                 }
             } else {
-                MenuHeader(if (!short) 64.dp else if (device.update == null) 48.dp else null)
-                for (t in model.main) MainButton(t, model.rematch, open, tall(1.2f, 104.dp))
+                val full = short && model.online != null   // the figures' room goes to the Play online button
+                MenuHeader(if (!short) 64.dp else if (device.update == null && !full) 48.dp else null)
+                for (t in model.main) MainButton(t, model.rematch, open, tall(if (full) 1.35f else 1.2f, 104.dp))
+                model.online?.let { OnlineButton(it, open, Modifier.fillMaxWidth().height(if (short) 44.dp else 56.dp)) }
                 for (row in model.more.chunked(2)) Row(tall(1f, 104.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (t in row) MenuTile(t, open, stacked = false, Modifier.weight(1f).fillMaxHeight())
                 }
@@ -199,6 +204,20 @@ private fun MainButton(t: MenuModel.Tile, rematch: MenuModel.Rematch?, go: (Stri
         if (rows == null) FitText(t.note, maxSp = 13.sp, minSp = 10.sp, maxLines = 2, color = P.ash, style = TIGHT)
         else for (line in listOf(rows.match, rows.mine, rows.theirs))
             FitText(line, maxSp = 13.sp, minSp = 10.sp, maxLines = 2, shrinkFirst = true, color = P.bone, style = TIGHT)
+    }
+}
+
+/** APP-108: the wide Play online button, icon, title and note on one line. */
+@Composable
+private fun OnlineButton(t: MenuModel.Tile, go: (String) -> Unit, modifier: Modifier) {
+    val shape = RoundedCornerShape(4.dp)
+    Row(
+        modifier.testTag("menu.${t.screen}").clip(shape).background(P.slate, shape).border(1.dp, P.gold, shape).clickable(role = Role.Button) { go(t.screen) }.padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(t.icon, fontSize = 18.sp, color = P.gold, style = TIGHT)
+        FitText(t.title.uppercase(), Modifier.weight(1f), maxSp = 16.sp, minSp = 11.sp, color = P.gold, fontWeight = FontWeight.Bold, letterSpacing = 0.04.em, style = TIGHT)
+        FitText(t.note, Modifier.weight(1.4f), maxSp = 13.sp, minSp = 10.sp, maxLines = 2, color = P.ash, style = TIGHT)
     }
 }
 

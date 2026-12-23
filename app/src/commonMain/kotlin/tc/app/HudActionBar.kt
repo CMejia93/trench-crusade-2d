@@ -105,10 +105,12 @@ internal fun barButtons(p: Prompt.PickAction, dashOn: Boolean, dashed: Boolean, 
 /**
  * APP-129: the bar while you pick a model in the tactical HUD: nothing until a model is [previewed]; then ⓘ (its sheet, labelled with its
  * name, cut by the button's ellipsis) and ▶ Activate, in that order. A second tap on the previewed model still activates it (APP-82).
+ * APP-214: ▶ Activate stands under the model on the table, so the bar has it only ([activate]) while the model is off the screen.
  */
-internal fun pickBarButtons(previewed: tc.engine.play.ModelView?, info: Boolean): List<BarButton> = buildList {
+internal fun pickBarButtons(previewed: tc.engine.play.ModelView?, info: Boolean, activate: Boolean = true): List<BarButton> = buildList {
     if (previewed == null) return@buildList
     if (info) add(BarButton("info", "ⓘ", previewed.name))
+    if (!activate) return@buildList
     val (icon, label) = iconAndLabel(Tr.t("ui.hud.activate"))
     add(BarButton("activate", icon, label))
 }

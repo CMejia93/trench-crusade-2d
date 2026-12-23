@@ -1,0 +1,9 @@
+// BUILD-23: the web game on Cloudflare, a Worker that only serves static files (no code of its own). The files are what
+// `gradlew :app:webSite` builds, with their headers in its _headers. .github/workflows/web.yml deploys it.
+{
+  "name": "tc-web",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": { "directory": "../app/build/web-site" }
+}

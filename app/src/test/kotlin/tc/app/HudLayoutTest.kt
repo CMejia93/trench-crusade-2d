@@ -45,7 +45,7 @@ class HudLayoutTest {
     @Before fun settings() { Settings.load(ApplicationProvider.getApplicationContext()) }
     @After fun stop() { session?.stop() }
 
-    private val tags = listOf("hud-top", "hud-camera", "hud-calc", "hud-score", "hud-turn", "hud-targets", "hud-actionbar", "hud-roll", "hud-prompt", "hud-activate", "hud-sheet", "hud-pause", "hud-note", "hud-deploy", "hud-stats", "hud-place")
+    private val tags = listOf("hud-top", "hud-camera", "hud-calc", "hud-score", "hud-turn", "hud-targets", "hud-actionbar", "hud-roll", "hud-prompt", "hud-activate", "hud-sheet", "hud-pause", "hud-note", "hud-deploy", "hud-stats", "hud-place", "pick.prev", "pick.next", "pick.activate")
 
     /** The HUD pieces on screen now, by tag, with their bounds in the root; empty boxes (a calculation column with no bars) are left out. */
     private fun boxes(): Map<String, Rect> = tags.mapNotNull { t ->
@@ -464,6 +464,44 @@ class HudLayoutTest {
         assertEquals(CalcShape(), HudLayout.calcPlacement(360.dp, 100.dp, 34.dp, 39.dp).shape)
     }
 
+    /** APP-214: ‹ › at the model's sides and ▶ under it, on the map and off every panel, at each edge and corner in both orientations. */
+    @Test fun pickMarksStayOnTheScreenAndOffThePanels() {
+        fun rect(l: Int, t: Int, r: Int, b: Int) = tc.engine.play.ScreenRect(l.toDouble(), t.toDouble(), r.toDouble(), b.toDouble())
+        for ((w, h) in listOf(360 to 800, 800 to 360)) {
+            fun marks(x: Int, y: Int, panels: List<tc.engine.play.ScreenRect> = emptyList()) =
+                HudLayout.pickMarks(rect(x - 20, y - 20, x + 20, y + 20), w.dp, h.dp, panels, true)
+            fun check(x: Int, y: Int, panels: List<tc.engine.play.ScreenRect> = emptyList()) {
+                val at = marks(x, y, panels)!!
+                val all = listOf(at.prev!!, at.next!!, at.activate)
+                for (r in all) assertTrue("$w x $h, model at $x,$y: $r off the screen", r.left >= 0 && r.top >= 0 && r.right <= w && r.bottom <= h)
+                for (r in all) for (p in panels) assertFalse("$w x $h, model at $x,$y: $r on the panel $p", r.overlaps(p))
+                for (i in all.indices) for (j in i + 1 until all.size) assertFalse("$w x $h, model at $x,$y: ${all[i]} on ${all[j]}", all[i].overlaps(all[j]))
+            }
+            for (x in listOf(1, w / 2, w - 1)) for (y in listOf(1, h / 2, h - 1)) check(x, y)
+            val mid = marks(w / 2, h / 2)!!
+            assertEquals(rect(w / 2 - 68, h / 2 - 24, w / 2 - 20, h / 2 + 24), mid.prev)
+            assertEquals(rect(w / 2 + 20, h / 2 - 24, w / 2 + 68, h / 2 + 24), mid.next)
+            assertEquals(rect(w / 2 - 56, h / 2 + 24, w / 2 + 56, h / 2 + 72), mid.activate)
+            assertEquals("over the model at the bottom", (h - 30 - 24).toDouble(), marks(w / 2, h - 30)!!.activate.bottom, 0.0)
+            val panels = listOf(rect(0, 0, 170, 40), rect(w - 126, 0, w, 40), rect(w / 2 - 90, h - 60, w / 2 + 90, h), rect(0, 100, 90, 240), rect(w - 90, 100, w, 240))
+            for (p in panels) for (x in listOf(p.left.toInt() + 5, ((p.left + p.right) / 2).toInt(), p.right.toInt() - 5)) check(x.coerceIn(1, w - 1), ((p.top + p.bottom) / 2).toInt().coerceIn(1, h - 1), panels)
+            assertEquals("off the screen", null, marks(-5, h / 2))
+            assertEquals("off the screen", null, marks(w / 2, h + 5))
+        }
+        assertEquals(null, HudLayout.pickMarks(rect(180, 380, 220, 420), 360.dp, 800.dp, emptyList(), false)!!.next)
+        assertEquals(listOf(2, 3, 1), listOf(pickStep(listOf(1, 2, 3), 1, 1), pickStep(listOf(1, 2, 3), 1, -1), pickStep(listOf(1, 2, 3), 3, 1)))
+        assertEquals(1, pickStep(listOf(1, 2, 3), null, 1))
+        assertEquals(null, pickStep(emptyList(), null, 1))
+    }
+
+    /** APP-216: the Eye view's 🎯 Fire stands over the target row and its line, and in landscape over the scoreboard at the lower right too. */
+    @Test fun fireStandsOverTheRowAndTheScoreboard() {
+        assertEquals("over the row's place", HudLayout.TARGET_ROOM + 8.dp, HudLayout.fireBottom(891.dp, false, null, null))
+        assertEquals("over the line on the row", 108.dp, HudLayout.fireBottom(891.dp, false, 791.dp, 60.dp))
+        assertEquals("portrait's scoreboard is at the top", HudLayout.fireBottom(891.dp, false, 791.dp, null), HudLayout.fireBottom(891.dp, false, 791.dp, 60.dp))
+        assertEquals("over the scoreboard", 138.dp, HudLayout.fireBottom(411.dp, true, 311.dp, 281.dp))
+    }
+
     /** APP-129: while you pick a model, the bar is empty until one is previewed, then shows ⓘ (labelled with its name) and ▶ Activate, in that order. */
     @Test fun pickBarShowsInfoAndActivate() {
         val m = tc.engine.play.ModelView(3, 'y', "Yeoman", true, tc.engine.sim.Pos(2, 2), tc.engine.sim.Status.ACTIVE, 0, 6, false, 0)
@@ -473,6 +511,7 @@ class HudLayoutTest {
         assertEquals("Yeoman", b[0].label)
         assertEquals("▶" to tc.engine.i18n.Tr.t("ui.hud.activate").substringAfter(' '), b[1].icon to b[1].label)
         assertEquals(listOf("activate"), pickBarButtons(m, info = false).map { it.id })
+        assertEquals("APP-214: no ▶ while the model shows", listOf("info"), pickBarButtons(m, info = true, activate = false).map { it.id })
     }
 
     /**
@@ -678,8 +717,9 @@ class HudLayoutTest {
         for ((w, h) in sizes.filter { it != 1280 to 800 }) {
             val wide = w > h; val sw = w.dp; val sh = h.dp
             // the room at the top in portrait: the scoreboard and the history handle, and the roll strip too while it shows
-            for (top in if (wide) listOf(47.dp) else listOf(150.dp, 232.dp)) {
-                val bottom = if (wide) 84.dp else HudLayout.STAT_BOTTOM
+            // APP-197: during your Activation it stands above a bar of two rows
+            for ((top, bottom) in if (wide) listOf(47.dp to 84.dp) else listOf(150.dp to HudLayout.statBottom(false), 232.dp to HudLayout.statBottom(false), 150.dp to HudLayout.statBottom(true))) {
+                if (!wide) assertTrue("clear of the bar", bottom >= HudLayout.STAT_BOTTOM)
                 val place = { side: SlideEdge -> HudLayout.statRect(side, sw, sh, top, bottom) }
                 for (side in HudLayout.statSides(wide)) assertTrue("$w x $h $side: room for the panel: ${place(side)}", place(side).width >= 160 && place(side).height >= 120)
                 for (x in listOf(30, w / 4, w / 2, w * 3 / 4, w - 30)) for (y in listOf(30, h / 4, h / 2, h * 3 / 4, h - 30)) for (now in listOf(null) + SlideEdge.values()) {

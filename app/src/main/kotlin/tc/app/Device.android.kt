@@ -33,6 +33,7 @@ internal class AndroidDevice(private val ctx: Context) : Device {
     override val update: AppUpdate? get() = UpdateCheck.available?.let { AppUpdate(it.name, it.url) }
     override val phone get() = true
     override val hidden: Set<String> get() = emptySet()
+    override val relay: Relay? get() = if (BuildConfig.RELAY_URL.isEmpty()) null else OkRelay
     override fun crash(): String? = CrashLog.read(ctx)
     override fun clearCrash() = CrashLog.clear(ctx)
     override fun copy(text: String) {

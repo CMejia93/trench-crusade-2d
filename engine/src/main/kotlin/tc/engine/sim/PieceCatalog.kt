@@ -3,7 +3,7 @@ package tc.engine.sim
 import tc.engine.sim.TerrainPieces.StatueFigure
 
 /** SCENARIOS-16: the groups of the map builder's palette. */
-enum class PieceGroup { RUINS, WALLS_AND_COVER, RAISED_GROUND, TRENCHES, BRIDGES, HAZARDS, LANDMARKS_AND_WRECKS, SMOKE }
+enum class PieceGroup { RUINS, WALLS_AND_COVER, RAISED_GROUND, TRENCHES, BRIDGES, HAZARDS, LANDMARKS_AND_WRECKS }
 
 /**
  * One size of a catalogue entry. `key` is stable: maps are saved with it. `offered`: the palette shows it; the others are only known, so a piece of a built-in or
@@ -65,7 +65,7 @@ object PieceCatalog {
 
     private val middle: (Piece) -> Pos = { Pos(it.w / 2, it.h / 2) }
 
-    val entries: List<PieceEntry> by lazy { ruins() + walls() + raised() + trenches() + bridges() + hazards() + landmarks() + smoke() }
+    val entries: List<PieceEntry> by lazy { ruins() + walls() + raised() + trenches() + bridges() + hazards() + landmarks() }
 
     private val byId: Map<String, PieceEntry> by lazy { entries.associateBy { it.id } }
     fun entry(id: String): PieceEntry? = byId[id]
@@ -183,8 +183,6 @@ object PieceCatalog {
             one("wrecked-cart", g) { TP.wreckedCart() }, one("wreck", g) { TP.wreck() },
         )
     }
-
-    private fun smoke() = listOf(areas("smoke", PieceGroup.SMOKE, 3..5, 2..3, setOf(3 to 2, 4 to 3, 5 to 3)) { w, h -> TP.smokeCloud(w, h) })
 
     private class Known(val ref: PieceRef, val name: String, val kind: FeatureKind)
     private val shapes: Map<Map<Pos, Cell>, List<Known>> by lazy {

@@ -52,8 +52,10 @@ import tc.engine.sim.Warband
  * 4 (MOVE-17 P7): tables have decks; an app from before them would read such a table without its bridges.
  * 5 (APP-183): a move may come in parts ([tc.engine.sim.Motion.Travel.part]).
  * 6 (APP-210): [ClientFrame.Concede], and a [tc.engine.play.Concession] tells a player who conceded from one who left.
+ * 7 (APP-108): [HostFrame.Lobby], and another match between the same two ([HostFrame.Rematch], [ClientFrame.Rematch]).
+ * 8 (RULES-22): [ViewState.smoke], and a Smokescreen asks for its quarter after deployment.
  */
-const val PROTOCOL = 6
+const val PROTOCOL = 8
 
 /** APP-107: a side that has sent nothing for this long sends a Ping, so the other knows the line is alive. */
 const val PING_MS = 15_000L
@@ -68,6 +70,10 @@ const val CLAIM_MS = 120_000L
 @Serializable sealed interface HostFrame {
     /** APP-107: the answer to [ClientFrame.Hi]: the host's secret half of the seed, sealed ([FairDice.commitment]) before the client sends its own half. */
     @Serializable data class Offer(val version: Int, val rules: String, val commitment: String) : HostFrame
+    /** APP-108: the client's [ClientFrame.Join] is taken: whom it will play and what, to show until the host starts. [scenario]: its id; [table], [format]: as the host's screen names them. */
+    @Serializable data class Lobby(val name: String, val roster: Roster, val scenario: String, val table: String, val format: String) : HostFrame
+    /** APP-108: after the end, the host offers the same match again, or takes the client's offer: its new secret, sealed. The client agrees with a [ClientFrame.Rematch] that has a nonce, and a new [Hello] follows. */
+    @Serializable data class Rematch(val commitment: String) : HostFrame
     /**
      * The match, once the client has joined: which [seat] it has, the sides people play, both open lists by side, the scenario and the table at the start.
      * [key] is this seat's own: with it the client takes the seat back ([ClientFrame.Resume]).
@@ -125,12 +131,14 @@ const val CLAIM_MS = 120_000L
      */
     @Serializable data object Undo : ClientFrame
     @Serializable data object Restart : ClientFrame
-    /** APP-117: how long the host's animations and pauses last ([tc.engine.play.InteractiveSession.pace], `endPauseMs`, `diceAnimation`). */
+    /** APP-117: how long the host's animations and pauses last ([tc.engine.play.InteractiveSession.pace], `endPauseMs`, `diceAnimation`), also from the host's own seat (APP-109: [RoomHost]). */
     @Serializable data class Pace(val pace: Double, val endPauseMs: Int, val diceAnimation: Boolean) : ClientFrame
     /** Every message up to [seq] has arrived. */
     @Serializable data class Ack(val seq: Int) : ClientFrame
     /** APP-210: the player gives the match up and stays for its end. */
     @Serializable data object Concede : ClientFrame
+    /** APP-108: the player wants the same match again. [nonce]: its half of the new seed, once the host's [HostFrame.Rematch] has come; empty before that. */
+    @Serializable data class Rematch(val nonce: String = "") : ClientFrame
     /** The player leaves the match, and so gives it up. */
     @Serializable data object Leave : ClientFrame
 }

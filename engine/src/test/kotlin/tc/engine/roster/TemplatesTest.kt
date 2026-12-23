@@ -25,6 +25,12 @@ class TemplatesTest {
         assertTrue(bad.isEmpty(), bad.joinToString("\n"))
     }
 
+    /** BUILDER-25: a gun's hit roll takes the RANGED DICE of the model that fires it (Rulebook p.21), so a gun belongs to the best shot that may carry it. */
+    @Test fun `no template gives a gun to a poor shot while a better one goes without`() {
+        val bad = all.flatMap { t -> misplacedGuns(data, t.roster()).map { "${t.id}: $it" } }
+        assertTrue(bad.isEmpty(), "${bad.size} guns\n" + bad.joinToString("\n"))
+    }
+
     @Test fun `every template loads with unique ids and names and a known faction, category and style`() {
         assertTrue(all.size >= 12, "${all.size}")
         assertEquals(all.size, all.map { it.id }.toSet().size, "ids")

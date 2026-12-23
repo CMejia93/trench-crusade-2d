@@ -44,14 +44,12 @@ class WorkerTransport(worker: String, resources: String, setup: SoloSetup, priva
     override fun send(bytes: ByteArray) { if (!closed && end != null) sendToWorker(end, bytes.decodeToString()) }
     override fun close() { if (closed) return; closed = true; if (end != null) endWorker(end); onClose?.invoke() }
 
-    private companion object {
-        /** Room for the longest message to the host: a [ClientFrame.Join] with its warband, a few KB. */
-        const val BOX_BYTES = 1 shl 20
-    }
 }
+/** Room for the longest message to the host: a [ClientFrame.Join] with its warband, a few KB; a [RoomGame], some more. */
+internal const val BOX_BYTES = 1 shl 20
 
-private fun isolated(): Boolean = js("globalThis.crossOriginIsolated === true")
-private fun openWorker(url: String, resources: String, setup: String, bytes: Int, on: (String, String) -> Unit, fail: (String) -> Unit): JsAny = js("""{
+internal fun isolated(): Boolean = js("globalThis.crossOriginIsolated === true")
+internal fun openWorker(url: String, resources: String, setup: String, bytes: Int, on: (String, String) -> Unit, fail: (String) -> Unit): JsAny = js("""{
     const box = new SharedArrayBuffer(bytes), head = new Int32Array(box, 0, 3), room = new Uint8Array(box, 12), queue = [];
     const worker = new Worker(url, { type: 'module' });
     const next = () => {
@@ -67,8 +65,8 @@ private fun openWorker(url: String, resources: String, setup: String, bytes: Int
         const m = new TextEncoder().encode(s);
         if (m.length > room.length) return fail('a message of ' + m.length + ' bytes');
         queue.push(m); next(); } }; }""")
-private fun sendToWorker(end: JsAny, s: String) { js("end.send(s)") }
-private fun endWorker(end: JsAny) { js("{ end.worker.onmessage = null; end.worker.onerror = null; end.worker.terminate(); }") }
+internal fun sendToWorker(end: JsAny, s: String) { js("end.send(s)") }
+internal fun endWorker(end: JsAny) { js("{ end.worker.onmessage = null; end.worker.onerror = null; end.worker.terminate(); }") }
 
 /** The Worker's end: what it gets comes in with [arrived], while the game waits or between two games. */
 private class HostEnd : Transport {
@@ -79,22 +77,24 @@ private class HostEnd : Transport {
     override fun send(bytes: ByteArray) = post("line", bytes.decodeToString())
     override fun close() {}
 }
-private fun post(t: String, s: String) { js("self.postMessage({ t, s })") }
+internal fun post(t: String, s: String) { js("self.postMessage({ t, s })") }
 private fun onStart(f: (JsAny?, String, String) -> Unit) { js("{ self.onmessage = e => { self.onmessage = null; f(e.data.box, e.data.resources, e.data.setup); }; }") }
 
 /**
- * What the Worker's script runs (src/workerhost): waits for the page's [SoloSetup] (or, with no shared buffer, a [BatchJob] to play: [WebBatch]), then plays and serves its match until the page ends the Worker. It never
+ * What the Worker's script runs (src/workerhost): waits for the page's [SoloSetup] (or the match of a [WebRoom]; or, with no shared buffer, a [BatchJob] to play: [WebBatch], or dice to check: [checkInWorker]), then plays and serves its match until the page ends the Worker. It never
  * comes back to the event loop; everything the page sends is read by [SharedInbox], mostly from inside the rules, where the game waits for an answer.
  */
 fun runWorkerHost() {
     onStart { box, resources, setup ->
         resourceReader = { readText(resources + it.removePrefix("/")) }
         if (box == null) {
+            if (setup.startsWith(CHECK)) { checkHere(setup.substring(CHECK.length)); return@onStart }
             val job = BatchJob.decode(setup)
             Tr.lang = job.lang
             job.play(GameData.loadBundled()) { post("game", it.encode()) }
             return@onStart
         }
+        if (setup.startsWith(ROOM)) { runRoom(box, RoomGame.decode(setup.substring(ROOM.length))); return@onStart }
         val s = SoloSetup.decode(setup)
         Tr.lang = s.lang
         val data = GameData.loadBundled()

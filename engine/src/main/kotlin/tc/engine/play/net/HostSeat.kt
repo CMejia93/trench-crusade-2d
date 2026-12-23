@@ -7,6 +7,7 @@ import tc.engine.play.EndNote
 import tc.engine.play.Fx
 import tc.engine.play.InteractiveSession
 import tc.engine.play.Prompt
+import tc.engine.roster.Roster
 import tc.engine.roster.Rosters
 import tc.engine.roster.Severity
 import tc.engine.sim.Board
@@ -19,8 +20,12 @@ import kotlin.concurrent.Volatile
  * APP-106: waits on [transport] for a client. It answers a [ClientFrame.Hi] with the [commitment] to the host's secret (APP-107) and calls [onJoin] with each
  * [ClientFrame.Join] and its warband, when its protocol and rules are this app's and [Rosters.validate] finds no error in its list (again when a player whose
  * line broke before the match joins anew: the last one counts). Anything else is refused in words. The host then makes the session and a [HostSeat] on the same transport.
+ * APP-108: [check] may refuse a list for a reason of this match (in the joiner's language); [lobby] is sent to a client whose list is taken.
  */
-class JoinDesk(private val data: GameData, private val transport: Transport, private val commitment: String, private val onJoin: (ClientFrame.Join, Warband) -> Unit) {
+class JoinDesk(
+    private val data: GameData, private val transport: Transport, private val commitment: String, private val lobby: HostFrame.Lobby? = null, private val check: (Roster) -> String? = { null },
+    private val onJoin: (ClientFrame.Join, Warband) -> Unit,
+) {
     private val wire = Wire { null }
     init { transport.onMessage = { read(it) } }
 
@@ -32,10 +37,10 @@ class JoinDesk(private val data: GameData, private val transport: Transport, pri
             }
             is ClientFrame.Join -> {
                 val bad = otherApp(data, f.version, f.rules, f.lang) ?: Tr.readAs(f.lang) {
-                    runCatching { Rosters.validate(data, f.roster).firstOrNull { it.severity == Severity.ERROR }?.text }.getOrElse { Tr.t("net.unreadable_list") }
+                    runCatching { Rosters.validate(data, f.roster).firstOrNull { it.severity == Severity.ERROR }?.text ?: check(f.roster) }.getOrElse { Tr.t("net.unreadable_list") }
                         ?.let { Tr.t("net.list_refused", "problem" to it) }
                 }
-                if (bad != null) send(HostFrame.Error(bad, fatal = true)) else onJoin(f, Rosters.warband(data, f.roster, f.name.take(40)))
+                if (bad != null) send(HostFrame.Error(bad, fatal = true)) else { lobby?.let { send(it) }; onJoin(f, Rosters.warband(data, f.roster, f.name.take(40))) }
             }
             else -> {}
         }
@@ -61,6 +66,8 @@ private fun otherApp(data: GameData, version: Int, rules: String, lang: Lang): S
 class HostSeat(
     val session: InteractiveSession, override val seat: Int, transport: Transport, val papers: MatchPapers, join: ClientFrame.Join? = null,
     private val here: Boolean = join != null,
+    /** APP-108: the match before this one on the line ([rematch]): a client that has not heard of this one yet comes back with that one's key. */
+    private val before: MatchPapers? = null,
     private val clock: () -> Long = { nanoTime() / 1_000_000 },
 ) : InteractiveSession.Watcher {
     val name: String get() = papers.names[seat]
@@ -72,6 +79,10 @@ class HostSeat(
     /** APP-117: the player asks for an Undo or a new start of a match against the AI; null: not offered. On the transport's thread. */
     @Volatile var onUndo: (() -> Unit)? = null
     @Volatile var onRestart: (() -> Unit)? = null
+    /** APP-108: the client wants the same match again, once this one is over: with the empty text it offers one, else it has agreed to [offerRematch], and this is its half of the new seed. On the transport's thread. */
+    @Volatile var onRematch: ((nonce: String) -> Unit)? = null
+    /** The seal of the new match's secret, once the host has offered one. */
+    private var offered: String? = null
     private val solo: Boolean get() = session.seats.size == 1
     /** The last message the client says has arrived. */
     @Volatile var acked = 0; private set
@@ -175,7 +186,17 @@ class HostSeat(
     private fun read(f: ClientFrame) {
         heardAt = clock()
         if (f is ClientFrame.Resume) { resume(f); return }
-        if (f is ClientFrame.Hi) { refuse(Tr.readAs(f.lang) { Tr.t("net.unknown_match") }); return }
+        if (f is ClientFrame.Hi) {
+            // APP-108: the match began just as the client's line broke, and it knows nothing of it: it joins again, and shows who it is with its half of the seed
+            if (acked == 0 && papers.secret.isNotEmpty()) synchronized(lock) { if (!gone) raw(HostFrame.Offer(PROTOCOL, session.data.rulesVersion, FairDice.commitment(papers.secret))) }
+            else refuse(Tr.readAs(f.lang) { Tr.t("net.unknown_match") })
+            return
+        }
+        if (f is ClientFrame.Join) {
+            if (acked == 0 && f.nonce.isNotEmpty() && f.nonce == papers.nonces[seat]) resume(ClientFrame.Resume(f.version, f.rules, papers.matchId, papers.keys.getValue(seat), 0, null, null, f.lang))
+            else refuse(Tr.readAs(f.lang) { Tr.t("net.unknown_match") })
+            return
+        }
         if (!synchronized(lock) { known && !gone }) return
         if (away) back()   // it was only silent, on a line that held
         when (f) {
@@ -189,9 +210,10 @@ class HostSeat(
             is ClientFrame.Pause -> if (solo) session.paused = f.on
             ClientFrame.Undo -> if (solo) onUndo?.invoke()
             ClientFrame.Restart -> if (solo) onRestart?.invoke()
-            is ClientFrame.Pace -> if (solo && onUndo != null) { session.pace = f.pace.coerceIn(0.0, 4.0); session.endPauseMs = f.endPauseMs.coerceIn(0, 10_000); session.diceAnimation = f.diceAnimation }
+            is ClientFrame.Pace -> if (if (solo) onUndo != null else line.local) { session.pace = f.pace.coerceIn(0.0, 4.0); session.endPauseMs = f.endPauseMs.coerceIn(0, 10_000); session.diceAnimation = f.diceAnimation }
             is ClientFrame.Ack -> acked = maxOf(acked, minOf(f.seq, synchronized(lock) { seq }))
             ClientFrame.Concede -> session.concede(seat)   // the line stays: the end comes over it
+            is ClientFrame.Rematch -> if (session.prompt is Prompt.GameOver && (f.nonce.isEmpty() || synchronized(lock) { offered } != null)) onRematch?.invoke(f.nonce)
             ClientFrame.Leave -> { session.concede(seat, left = true); if (end()) onLeft?.invoke() }
             ClientFrame.Ping, is ClientFrame.Join, is ClientFrame.Hi, is ClientFrame.Resume -> {}
         }
@@ -199,8 +221,9 @@ class HostSeat(
     private fun refuse(why: String) { synchronized(lock) { if (!gone) raw(HostFrame.Error(why, fatal = true)) } }
 
     private fun resume(f: ClientFrame.Resume) {
-        val bad = otherApp(session.data, f.version, f.rules, f.lang) ?: if (f.matchId != papers.matchId || f.key != papers.keys[seat]) Tr.readAs(f.lang) { Tr.t("net.unknown_match") } else null
+        val bad = otherApp(session.data, f.version, f.rules, f.lang) ?: if (!opens(papers, f) && !opens(before, f)) Tr.readAs(f.lang) { Tr.t("net.unknown_match") } else null
         if (bad != null) { refuse(bad); return }
+        val last = !opens(papers, f)
         synchronized(lock) {
             if (gone) return
             known = true
@@ -209,8 +232,9 @@ class HostSeat(
             f.options?.copy(blessNext = o.blessNext, blackHeartNext = o.blackHeartNext)?.applyTo(o)   // what was set aside for a roll may have been used meanwhile
             seq = maxOf(seq, f.seq)
         }
-        back(f)
+        back(if (last) f.copy(have = null) else f)
     }
+    private fun opens(p: MatchPapers?, f: ClientFrame.Resume) = p != null && f.matchId == p.matchId && f.key == p.keys[seat]
     /** The client is here again; [f]: what it says it holds (null: all that was sent). */
     private fun back(f: ClientFrame.Resume? = null) {
         synchronized(lock) {
@@ -223,6 +247,7 @@ class HostSeat(
             }
             session.unwatch(this); session.watch(this)   // what it was shown before it went is not waited for
             if (session.prompt !== Prompt.Starting) asked()
+            offered?.let { send(HostFrame.Rematch(it)) }
         }
         onBack?.invoke()
     }
@@ -249,6 +274,14 @@ class HostSeat(
     fun claim() { if (claimable) session.concede(seat, gone = true) }
 
     private fun end(): Boolean { synchronized(lock) { if (gone) return false; gone = true }; session.unwatch(this); return true }
+    /** APP-108: after the end: offers the client the same match again, or takes its offer. [commitment]: the seal of the new match's secret. */
+    fun offerRematch(commitment: String) = synchronized(lock) { if (session.prompt is Prompt.GameOver) { offered = commitment; send(HostFrame.Rematch(commitment)) } }
+    /** APP-108: the client's seat in [next], the new match both have agreed on, not started yet: on this seat's line, which this one stops serving. */
+    fun rematch(next: InteractiveSession, papers: MatchPapers): HostSeat {
+        end()
+        next.options(seat).copySettings(session.options(seat))
+        return HostSeat(next, seat, synchronized(lock) { line }, papers, here = !away, clock = clock, before = this.papers)
+    }
     /** APP-117: stops serving the seat and leaves the line open, for the seat that follows this one. */
     internal fun leaveLine() { end() }
     /** Stops serving the seat and closes the line. */

@@ -34,6 +34,9 @@ APP-177:
 
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| APP-177 | 2026-12-23T06:55:14-05:00 | 2026-12-23T08:23:22-05:00 | 1h 28m | `APP: APP-177 faster batch on the web` | done (Opus) |
+
+Started 2026-12-23T06:55:14-05:00 · Resolved 2026-12-23T08:23:22-05:00 · Elapsed 1h 28m · Active 1h 28m
 
 ## Outcome of APP-178 (2026-12-22)
 **Intent:** serif headings on the web as on Android, and a sharp picture after a browser zoom.
@@ -43,3 +46,27 @@ APP-177:
 **Differs from the plan:** the picture is sharp only after the reload. The main menu's headings stay in the default font, as on Android: `Menu.kt` never asks for the serif one.
 
 **Left out:** nothing. **Phone test:** none.
+
+## Outcome of APP-177 (2026-12-23)
+**Intent:** a Warband vs warband batch on the web in minutes, not tens of minutes, with the same results.
+
+**Measured** in the cloud (4 cores), 700 ducats, Court infernal elite against Methodian pilgrimage, Scenario I, seed 77:
+
+| | Before | After | |
+|---|---|---|---|
+| 100 games in Chrome, 4 Workers | 376.6 s | 82.8 s | 4.5 times as fast |
+| 24 games in Chrome, 4 Workers | 115.2 s | 27.4 s | 4.2 times |
+| 24 games on the JVM, one thread | 181.3 s | 32.0 s | 5.7 times |
+| a Worker's start (code ready) | 35 ms | 41 ms | nothing to gain, so no step 2 |
+
+On the PC 100 games took about 80 s in 12 Workers, so 1000 should take about 3 minutes (80 s x 10 / 4.5 = 176 s). That is worked out, not measured there.
+
+**Where the time went** (share of one thread's own time, before): on the JVM `HashMap.put` 16%, `HashMap.getNode` 13%, `computeIfAbsent` 10%, `Geometry.place` 6%, `Sight.blocker` 4%, `crowded` 4%, `clearanceFor` 4%, `lineClear` 3%, `ptOf` 2%, `ArrayList.indexOf` 2%; on the web garbage collection 7%, `HashMap.node` 6%, `ptOf` 5%, `anyoneHas` 4%, `Sight.blocker` 4%, `lineClear` 4%, `crowded` 4%, `clearanceFor` 2%, `floorDiv` 2%, `discRect` 2%. Route searches were about half of it all, and the clearance maps of each new game about a fifth.
+
+**Applied solution:** a Worker builds its table once (`Scenario.onOneTable`), and a table with an Altar or gun set up reads most of its `ClearanceMap` from the table before (`Board.withPieces`). `dijkstra` runs on arrays by cell number, not on maps of `Pos`; `Board` answers decks, pieces, fire and ladders from arrays. Kept instead of worked out again: a model's weapons and gear (`GameData.weaponsOf`, `gearOf`), `Injury.distribution`, `SuccessRoll.passChance`, `ClearanceMap.spot`, objective areas. The web's `HashMap.put` looks its key up once.
+
+**Checked:** the games are the same as before the change: 24 games on the JVM and 100 in Chrome of the match above, and 6 games each of four other matches (Scenarios I, IX, XII, Skirmish) on the JVM. The quick suite, seven slow classes, `:engine:wasmJsNodeTest` and `:engine:webHostTest` pass. New: `ClearanceCopyTest` (a map read from the table before equals one worked out afresh).
+
+**Differs from the plan:** Workers still start anew for each batch, as their start costs nothing. Log text was not among the costly functions, so it was left.
+
+**Left out:** the time on the PC's own browser. Android still builds a table for each game (its games run side by side and `ClearanceMap` is not made for that), but gains the rest. **Phone test:** none.

@@ -15,6 +15,9 @@ Texts made once for both players stay in the host's language: the log and histor
 
 Commit: `APP: APP-172 each player reads the match in their own language`. Tests: `python tools/quicktest.py --run`, `:engine:wasmJsNodeTest`, app compile. **Phone test:** none.
 
+## Amendment (2026-12-23, Christian: hosted play first)
+Now directly after APP-109 in 03. Best after PR 222 (APP-211), SIM-51, SIM-52 and APP-192: they change the same protocol or movement code.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|

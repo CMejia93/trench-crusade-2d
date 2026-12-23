@@ -1,6 +1,7 @@
 package tc.engine.dice
 
 import tc.engine.platform.Math
+import tc.engine.platform.concurrentMap
 
 enum class RollResult { FAILURE, SUCCESS, CRITICAL }
 
@@ -33,7 +34,8 @@ object SuccessRoll {
     }
 
     /** P(success or critical): the usual pass chance for Risky rolls, Dash, Morale, etc. */
-    fun passChance(net: Int): Frac = probabilities(net).let { it.getValue(RollResult.SUCCESS) + it.getValue(RollResult.CRITICAL) }
+    fun passChance(net: Int): Frac = passes.getOrPut(net) { probabilities(net).let { it.getValue(RollResult.SUCCESS) + it.getValue(RollResult.CRITICAL) } }
+    private val passes = concurrentMap<Int, Frac>()   // APP-177: a pool has at most 14 dice, so only a few
 
     private fun modeFor(net: Int) = when {
         net > 0 -> Keep.HIGHEST

@@ -1056,7 +1056,7 @@
    },
    "rules": [
     {
-     "name": "Swathed in Smoke (not simulated)",
+     "name": "Swathed in Smoke",
      "text": "Al inicio de una partida, después del despliegue, si tienes un modelo con una Cortina de humo, puedes decir que la usará. Si lo haces, divide el campo de batalla en 4 cuartos iguales y di cuál queda envuelto en humo. Suma -1 DICE a los ataques a distancia si la línea de visión del ataque cruza cualquier parte del cuarto envuelto en humo.",
      "enHash": "9979f8a4a4432a50"
     }

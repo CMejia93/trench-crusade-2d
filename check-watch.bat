@@ -3,8 +3,9 @@ rem check-watch.bat - leave this window open while Claude agents work on the rep
 rem An agent asks for work by writing check-request.txt containing one word:
 rem   app     -> check.bat app     (app compile; result in build-check.log)
 rem   engine  -> check.bat engine  (engine quick suite; result in build-check.log)
-rem   bundle  -> git bundle create repo.bundle --all  (result in git-check.log)
-rem   pull    -> git pull --ff-only agent.bundle main, then git push (result in git-check.log)
+rem   bundle  -> the GitHub sync below, then git bundle create repo.bundle --all  (result in git-check.log)
+rem   pull    -> the GitHub sync below, git pull --ff-only agent.bundle main, then git push (result in git-check.log)
+rem GitHub sync, only on main: git pull --rebase --autostash, so the PC has what was pushed from elsewhere (SYNC: line).
 rem Nothing else is ever run: any other content in the request file is ignored.
 rem "pull" only fast-forwards: if your branch and the agent's have diverged it changes nothing.
 rem Uncommitted changes: at start the watcher lists them and offers to commit them (and push);
@@ -81,6 +82,7 @@ goto :wait
 echo [%time%] Request: repo bundle
 set "GLOG=%~dp0git-check.log"
 echo Request: bundle > "%GLOG%"
+call :sync
 echo Uncommitted changes below are NOT in the bundle: >> "%GLOG%"
 git status --short >> "%GLOG%" 2>&1
 echo ---- >> "%GLOG%"
@@ -99,6 +101,7 @@ if not exist "agent.bundle" (
   echo RESULT: FAIL - pull - agent.bundle not found >> "%GLOG%"
   goto :wait
 )
+call :sync
 git pull --ff-only agent.bundle main >> "%GLOG%" 2>&1
 if errorlevel 1 goto :pullfail
 echo RESULT: PASS - pull >> "%GLOG%"
@@ -147,6 +150,26 @@ git status --short
 echo To commit, run in PowerShell:  git add .   then   git commit -m "your message"
 echo Or close this window and start it again: it offers to commit for you.
 echo.
+exit /b
+
+rem Brings main up to date with GitHub. A rebase that stops on a conflict is undone, so the folder stays as it was.
+:sync
+set "BRANCH="
+for /f "delims=" %%B in ('git rev-parse --abbrev-ref HEAD 2^>nul') do set "BRANCH=%%B"
+if not "%BRANCH%"=="main" (
+  echo SYNC: SKIPPED - the folder is not on main >> "%GLOG%"
+  exit /b
+)
+set "GIT_TERMINAL_PROMPT=0"
+git pull --rebase --autostash -q >> "%GLOG%" 2>&1
+if errorlevel 1 goto :syncfail
+echo SYNC: OK >> "%GLOG%"
+exit /b
+
+:syncfail
+git rebase --abort >nul 2>&1
+echo SYNC: FAIL - could not pull from GitHub >> "%GLOG%"
+echo [%time%] Could not pull from GitHub. Run  git pull --rebase --autostash  yourself.
 exit /b
 
 rem Sets DIRTY=1 when git reports any uncommitted or untracked file that .gitignore does not hide.

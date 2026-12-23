@@ -46,6 +46,15 @@ class DeckMoveTest {
         assertTrue(g.movePlanH(m, d(9), budget = 600)!!.cells.first().up == 0)
     }
 
+    /** p.19: a deck's open edge bars a step up of more than 1". */
+    @Test fun aDeckTwoInchesUpBarsTheStepAtItsOpenEdge() {
+        fun edge(top: Int): GameState = game(Maps.board(MapLayout("span", "Span", 24, 14, listOf(Placement(TerrainPieces.bridge(top = top), 6, 5, single = true, id = "span")), zone = 3)),
+            "yeoman", Pos(7, 4))
+        val two = edge(2); val one = edge(1)
+        assertTrue(two.deckBars(Pos(7, 4), d(7), two.models[0]), "2 inches up")
+        assertFalse(one.deckBars(Pos(7, 4), d(7), one.models[0]), "1 inch up is a step")
+    }
+
     @Test fun theLadderIsOpenTerrain() {
         val g = game(table(ladder = true), "yeoman", Pos(5, 5)); val m = g.models[0]
         assertFalse(g.climbs(Pos(5, 5), d(6), m)); assertFalse(g.falls(d(6), Pos(5, 5), m))

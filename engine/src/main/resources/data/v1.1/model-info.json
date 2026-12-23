@@ -82,27 +82,11 @@
   "hell-knight": [],
   "wretched": [
    {
-    "name": "Chattel",
-    "text": "In a campaign, Wretched can be sold in the Quartermaster Step for 25 👑 plus half the cost in 👑 of any Battlekit they have."
-   },
-   {
-    "name": "Dark Blessing",
-    "text": "When a Wretched is taken Out of Action, place 1 BLESSING MARKER next to the nearest friendly model with the ELITE and HERETIC Keywords. If two or more eligible models are equally close to the Wretched, you can choose which receives the BLESSING MARKER."
-   },
-   {
     "name": "Law of Hell",
     "text": "If an attack made by a Wretched takes an enemy model with the ELITE Keyword out of Action, the Wretched model gains its freedom and is immediately removed from the game. It no longer counts as being part of the Warband for the purposes of Morale Checks and is removed from the Warband Roster."
    }
   ],
   "wretched-arquebus": [
-   {
-    "name": "Chattel",
-    "text": "In a campaign, Wretched can be sold in the Quartermaster Step for 25 👑 plus half the cost in 👑 of any Battlekit they have."
-   },
-   {
-    "name": "Dark Blessing",
-    "text": "When a Wretched is taken Out of Action, place 1 BLESSING MARKER next to the nearest friendly model with the ELITE and HERETIC Keywords. If two or more eligible models are equally close to the Wretched, you can choose which receives the BLESSING MARKER."
-   },
    {
     "name": "Law of Hell",
     "text": "If an attack made by a Wretched takes an enemy model with the ELITE Keyword out of Action, the Wretched model gains its freedom and is immediately removed from the game. It no longer counts as being part of the Warband for the purposes of Morale Checks and is removed from the Warband Roster."
@@ -283,10 +267,6 @@
   ],
   "janissary-officer": [],
   "holy-warrior": [
-   {
-    "name": "God is With Us! ACTION",
-    "text": "A Trench Cleric can take a God is With Us! ACTION. If they do so, take a Risky Success Roll for the Trench Cleric. If the roll is a Failure, nothing happens, and the Trench Cleric’s Activation ends. If the roll is a Success or a Critical Success, you can place 1 BLESSING MARKER next to the Trench Cleric or a friendly model within 6” of the Trench Cleric."
-   },
    {
     "name": "Onward Christian Soldiers!",
     "text": "Friendly NEW ANTIOCH models within 8” of a Trench Cleric have the NEGATE FEAR Keyword."

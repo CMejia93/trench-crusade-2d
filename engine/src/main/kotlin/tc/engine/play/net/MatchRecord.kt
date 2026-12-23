@@ -2,8 +2,11 @@ package tc.engine.play.net
 
 import kotlinx.serialization.Serializable
 import tc.engine.data.GameData
+import tc.engine.platform.Latch
 import tc.engine.play.Concession
+import tc.engine.play.GameDriver
 import tc.engine.play.InteractiveSession
+import tc.engine.play.Prompt
 import tc.engine.play.Step
 import tc.engine.sim.Personality
 import tc.engine.sim.Warband
@@ -15,6 +18,9 @@ import tc.engine.sim.Warband
 @Serializable data class MatchPapers(val matchId: String, val secret: String, val nonces: Map<Int, String>, val keys: Map<Int, String>, val names: List<String>) {
     /** The seed the session must be made with. */
     val seed: Long get() = FairDice.seed(secret, nonces)
+
+    /** APP-108: the papers of the same players' next match, with what it was agreed on: [secret] and the other halves. */
+    fun next(secret: String, nonces: Map<Int, String>) = MatchPapers(FairDice.secret(), secret, nonces, keys.mapValues { FairDice.secret() }, names)
 
     companion object {
         /** [secret]: the one whose commitment the [JoinDesk] offered; [joins]: who joined, by side; [hostName]: the player on this device, if there is one. */
@@ -47,16 +53,38 @@ import tc.engine.sim.Warband
 
     fun encode(): String = json.encodeToString(serializer(), this)
 
+    /** APP-109: the same two players' next match, not begun, under its own [papers]. */
+    fun again(papers: MatchPapers) = copy(papers = papers, played = played.copy(steps = emptyList(), conceded = null))
+
     /** The match, ready to start, at the point of the record: it plays the answers again without showing them. [seat]: whose screen this device is. */
     fun session(data: GameData, seat: Int = humanSide): InteractiveSession {
         val b = board.board()
         val s = InteractiveSession(data, warbands[seat], warbands[1 - seat], scenario.scenario(b), papers.seed, seat, Personality.byName(played.ai), manualDeploy = played.manualDeploy, blessingPrompts = played.prompts,
-            replay = played.steps.map { it.step() }, seats = people, firstOptions = played.options, givenUp = played.conceded)
+            replay = played.steps.map { it.step() }, seats = people, firstOptions = played.options.takeIf { played.steps.isNotEmpty() }, givenUp = played.conceded)
         for (side in people) (played.steps.mapNotNull { it.options[side] }.lastOrNull() ?: played.options[side]).applyTo(s.options(side))
         return s
     }
 
+    /**
+     * APP-109: plays the match again, with nothing shown, and says how it came out: every dice and the last table, as one text; null when it does not come to an
+     * end. It takes some seconds and holds its thread: not on a screen's.
+     */
+    fun outcome(data: GameData): String? {
+        val s = session(data, humanSide)
+        val stopped = Latch()
+        s.listener = { stopped.open() }   // at the end, or where the record no longer fits the game
+        s.start()
+        val over = stopped.await(300_000) && s.prompt is Prompt.GameOver
+        return (if (over) outcomeOf(s) else null).also { s.stop() }
+    }
+
     companion object {
+        /** What [d]'s screen has seen of its match, as [outcome] tells it. */
+        fun outcomeOf(d: GameDriver): String {
+            val v = d.view
+            val table = listOf<Any?>(v.turn, v.vpMine, v.vpTheirs) + v.models.map { listOf<Any?>(it.id, it.pos, it.atX, it.atY, it.status, it.blood, it.infection, it.sin, it.blessing, it.toughUsed) }
+            return "$table\n" + d.rollHistory().map { e -> listOf<Any?>(e.id, e.turn, e.actorId, e.targetId, e.steps.map { it.dice }) }
+        }
         private val json = Wire { null }.json
         /** Null for a text that is no record, or one of another version of the app or the rules: such a match cannot go on. */
         fun decode(text: String, data: GameData): MatchRecord? =

@@ -1,5 +1,6 @@
 package tc.engine.play
 
+import tc.engine.sim.Action
 import tc.engine.sim.Board
 import tc.engine.sim.GameState
 import tc.engine.sim.Geometry
@@ -9,6 +10,9 @@ import tc.engine.sim.Pos
 import tc.engine.sim.Sight
 import tc.engine.sim.Terrain
 import tc.engine.sim.TestShared
+import tc.engine.sim.beginActivation
+import tc.engine.sim.canShootPoint
+import tc.engine.sim.startTurn
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -87,6 +91,52 @@ class EyeCameraTest {
         val p = EyeCamera.lookingAt(g, m, Pos(7, 5)).hit(b) as EyeCamera.Hit.Point
         assertTrue(abs(p.x - 7.5) < 0.05 && abs(p.z - 5.5) < 0.05, "lands on the cell's centre: $p")
         assertEquals(EyeCamera.MAX_PITCH, EyeCamera(EyeCamera.eyeOf(g, m), 0.0, 0.0).turned(0.0, 5.0).pitch)
+    }
+
+    // ---- APP-222: the view looks where the finger goes
+    @Test fun `a drag to each side looks to that side`() {
+        val b = Board(20, 20, List(400) { Terrain.OPEN }, null)
+        val (g, m) = game(b, Pos(10, 10))
+        val cam = EyeCamera(EyeCamera.eyeOf(g, m), 0.3, 0.0)
+        fun towards(c: EyeCamera, side: V3) = c.forward dot side
+        assertTrue(towards(cam.dragged(100.0, 0.0, 1000.0), cam.right) > 0, "right")
+        assertTrue(towards(cam.dragged(-100.0, 0.0, 1000.0), cam.right) < 0, "left")
+        assertTrue(cam.dragged(0.0, 100.0, 1000.0).pitch < 0, "down")
+        assertTrue(cam.dragged(0.0, -100.0, 1000.0).pitch > 0, "up")
+        assertEquals(EyeCamera.MIN_PITCH, cam.dragged(0.0, 1e6, 1000.0).pitch)
+        assertEquals(EyeCamera.MAX_PITCH, cam.dragged(0.0, -1e6, 1000.0).pitch)
+        val near = cam.zoomed(4.0)
+        assertEquals((cam.dragged(100.0, 0.0, 1000.0).yaw - cam.yaw) / 4, near.dragged(100.0, 0.0, 1000.0).yaw - near.yaw, 1e-9)
+    }
+
+    // ---- APP-221: opened with every enemy out of range
+    @Test fun `with every enemy out of range the view starts at the nearest one and says it is beyond`() {
+        val b = Board(48, 10, List(480) { Terrain.OPEN }, null)
+        val (g, m, foes) = shot(b, Pos(3, 5), Pos(40, 8), Pos(30, 5))
+        val cam = EyeCamera.start(g, m)
+        val under = cam.aim(g, m, foes, listOf(WeaponRange("rifle", "Rifle", 12)))!!
+        assertEquals(2, under.model)
+        assertTrue(under.beyond)
+    }
+
+    // ---- APP-216: 🎯 Fire shoots the point under the crosshair (Rulebook p.24, BLAST), with its level
+    @Test fun `the point fired at is the one under the crosshair, on the ground, on a roof and on a deck`() {
+        // a shooter on a 6" hill at the west; a 3" roof at x 14 to 17 and a 3" deck at x 20 to 24
+        val h = List(40 * 11) { i -> when (i % 40) { in 0..4 -> 6; in 14..17 -> 3; else -> 0 } }
+        val decks = (20..24).flatMap { x -> (3..7).map { y -> Pos(x, y, 1) to tc.engine.sim.Deck(3) } }.toMap()
+        val b = Board(40, 11, List(40 * 11) { Terrain.OPEN }, h, decks = decks)
+        val m = ModelState(0, 0, 0, data.model("feldkaplan+grenade-launcher"), Pos(4, 5))
+        val launcher = data.weapon("grenade-launcher")
+        for (at in listOf(Pos(10, 5), Pos(15, 5), Pos(22, 5, 1), Pos(30, 10))) {
+            val g = GameState(data, b, listOf(m), 5, TestShared.cache, ArrayList())
+            g.startTurn(tc.engine.dice.SeededRng(1)); g.beginActivation(m)
+            val a = EyeCamera.lookingAt(g, m, at).aim(g, m, emptyList(), listOf(gun(36)))!!
+            assertEquals(at, a.cell); assertNull(a.model)
+            assertTrue(a.seen && !a.beyond, "$a")
+            assertTrue(g.canShootPoint(m, launcher, a.cell), "$at")
+            g.apply(Action.Shoot(-1, launcher.id, at = a.cell), tc.engine.dice.SeededRng(2))
+            assertTrue(g.act.shot)
+        }
     }
 
     // ---- APP-102: the target of a Shoot ACTION picked from the Eye view

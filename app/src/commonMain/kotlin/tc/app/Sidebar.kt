@@ -7,6 +7,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
@@ -370,7 +372,7 @@ internal fun Sidebar(
             }
             // take back the last model action (the game replays up to it and waits again)
             val canUndo = s.canUndo
-            Box(Modifier.width(40.dp).height(44.dp).clickable(enabled = canUndo) { onUndo() }, contentAlignment = Alignment.Center) {
+            if (LocalOnline.current == null) Box(Modifier.width(40.dp).height(44.dp).clickable(enabled = canUndo) { onUndo() }, contentAlignment = Alignment.Center) {
                 Text("↶", color = if (canUndo) P.brass else P.muted, fontWeight = FontWeight.Bold, fontSize = 20.sp)
             }
             Box(Modifier.width(40.dp).height(44.dp).clickable { showGuide = true }, contentAlignment = Alignment.Center) {
@@ -397,13 +399,14 @@ internal fun Sidebar(
         Footer(s, prompt, view, dashOn, armed, setArmed, tapNote, onExit, ::stale, previewId, onRestart, placing)
     }
     if (showGuide) GuideDialog { showGuide = false }
+    val online = LocalOnline.current
     if (confirmQuit) AlertDialog(
         onDismissRequest = { confirmQuit = false },
         title = { Text(Tr.t("ui.game.leave.title")) },
-        text = { Text(Tr.t("ui.game.leave.text"), color = P.ash) },
+        text = { Text(Tr.t(if (online != null) "ui.online.leave.text" else "ui.game.leave.text"), color = P.ash) },
         confirmButton = {
             Row {
-                TextButton(onClick = { confirmQuit = false; onRestart() }) { Text(Tr.t("ui.game.leave.restart"), color = P.gold) }
+                if (online == null) TextButton(onClick = { confirmQuit = false; onRestart() }) { Text(Tr.t("ui.game.leave.restart"), color = P.gold) }
                 TextButton(onClick = { confirmQuit = false; onExit() }) { Text(Tr.t("ui.game.leave.quit"), color = P.crimson) }
             }
         },
@@ -779,9 +782,7 @@ private fun MarkerPrompts(s: GameDriver, p: Prompt, view: ViewState, stale: () -
                 // Every number below comes from the engine (IncomingAttack): the same resolver and odds as the attacker's preview.
                 val pct = { d: Double -> tc.engine.rules.Explain.pct(d) }
                 Text(Tr.t("ui.game.incoming.with", Tr.t("ui.game.cast.attack") to inc.attack, "weapon" to inc.weapon), color = P.bone, fontWeight = FontWeight.Bold)
-                if (inc.keywords.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    inc.keywords.forEach { Pill(it, P.gold) }
-                }
+                if (inc.keywords.isNotEmpty()) KeywordChips(inc.keywords)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Pill(Tr.t("ui.game.bloodPill", "n" to (a?.blood ?: p.maxMarkers)), P.crimson)
                     Text(Tr.t("ui.game.incoming.roll", "roll" to (tc.engine.rules.Explain.rollText(inc.hitNet).replaceFirstChar { it.lowercase() }), "crit" to inc.critAt), color = P.ash, fontSize = 12.sp, modifier = Modifier.weight(1f))
@@ -1083,8 +1084,9 @@ internal fun Footer(
                 InjuryDraft.extra = 0; InjuryDraft.bloodbath = false
             }, m)
             is Prompt.GameOver, is Prompt.Failed -> Row(m, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TacticalButton(Tr.t("ui.game.over.restart"), onRestart, Modifier.weight(1f), filled = false)
-                TacticalButton(if (Holder.lastWasQuick) Tr.t("ui.game.over.quick") else Tr.t("ui.game.over.new"), onExit, Modifier.weight(1f))
+                val online = LocalOnline.current
+                if (online != null) RematchButton(online, Modifier.weight(1f)) else TacticalButton(Tr.t("ui.game.over.restart"), onRestart, Modifier.weight(1f), filled = false)
+                TacticalButton(if (online != null) Tr.t("ui.online.leave") else if (Holder.lastWasQuick) Tr.t("ui.game.over.quick") else Tr.t("ui.game.over.new"), onExit, Modifier.weight(1f))
             }
             else -> {}
         }
@@ -1165,142 +1167,174 @@ private fun ActionHistory(id: Int, view: ViewState) {
 
 private fun dice(n: Int?): String = if (n == null) "–" else if (n > 0) "+$n" else "$n"
 
-/** A model's Movement, Ranged, Melee and Armour in one line (the model sheet and APP-186's stat panel). */
+/** A model's Movement, Ranged, Melee and Armour in one line (APP-197's small panel). */
 @Composable
-internal fun StatRow(m: ModelView) = Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+internal fun StatRow(m: ModelView) = Row(Modifier.fillMaxWidth().testTag("unit.stats"), horizontalArrangement = Arrangement.SpaceBetween) { Stats(m) }
+
+@Composable
+private fun Stats(m: ModelView) {
     Stat("👣", "${m.move}\"")
     Stat("🏹", dice(m.ranged))
     Stat("⚔", dice(m.meleeDice))
     Stat("🛡", "${m.armour}")
 }
 
-/** Whether a model is up, Down or Out of Action. */
+/** APP-196: one height for the stats and the marks beside them, whatever the emoji font's own: the landscape sheet has no room for its air. */
+private fun Modifier.statLine(): Modifier = height(18.dp).wrapContentHeight(unbounded = true)
+
+/** APP-196: a state or a mark of this Activation as an icon, with its words for a screen reader. */
 @Composable
-internal fun StatePill(m: ModelView) = when {
-    !m.alive -> Pill("☠", P.crimson)
-    m.down -> Pill(Tr.t("ui.sheet.down"), P.amber)
-    else -> Pill("♥", P.moss)
+private fun Mark(icon: String, words: String, color: Color) = Text(icon, color = color, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.statLine().semantics { contentDescription = words })
+
+/** The marks of a model's state (up, Down or Out of Action; Tough, activated, flying) and of its Activation so far ([act]). */
+@Composable
+private fun StateMarks(m: ModelView, act: tc.engine.play.ActiveInfo?) {
+    when {
+        !m.alive -> Mark("☠", "☠", P.crimson)
+        m.down -> Mark("⤓", Tr.t("ui.sheet.down"), P.amber)
+        else -> Mark("♥", "♥", P.moss)
+    }
+    // APP-43 E3: markers and other effects have chips of their own; a spent TOUGH is one of them
+    if (m.tough && !m.toughUsed) Mark("✚", "TOUGH", P.moss)
+    if (m.flying) Mark("🦅", Tr.t("ui.sheet.flying"), P.blue)
+    if (m.activated) Mark("✓", Tr.t("ui.sheet.acted"), P.ash)
+    // this Activation so far (APP-27): what it did, ticked so it does not read as a stat
+    if (act != null) {
+        if (act.standingUp) Mark("▲", Tr.t("ui.sheet.stood"), P.amber)
+        if (act.moved) Mark("👣✓", Tr.t("ui.sheet.moved"), P.ash)
+        if (act.dashed) Mark("⚡✓", Tr.t("ui.sheet.dashed"), P.amber)
+        if (act.shot) Mark("🏹✓", Tr.t("ui.sheet.shot"), P.ash)
+        if (act.fought) Mark("⚔✓", Tr.t("ui.sheet.fought"), P.ash)
+    }
 }
 
-/** A weapon with its [range] in inches (null: melee). */
-internal fun weaponLine(name: String, range: Int?): String = (if (range == null) "⚔ " else "🏹 ") + name + (if (range != null) "  $range\"" else "")
+/** APP-196: a weapon ([range] in inches, null: melee) or a piece of equipment as a panel lists it; [id] opens its card (null: it has none). */
+internal data class KitLine(val icon: String, val name: String, val range: Int?, val id: String?)
 
-/** Datasheet of a unit: stats, current state and equipment. Shown in the right-hand panel while a unit is previewed. [onClose] (the model sheet): a ✕ at the end of the header row. */
+/** APP-196: a model's weapons, then its equipment. */
+internal fun kitLines(m: ModelView): List<KitLine> {
+    val ranges = m.weaponInfo.toMap()
+    fun weapon(name: String, range: Int?, id: String?) = KitLine(if (range == null) "⚔" else "🏹", name, range, id)
+    return (if (m.weaponRefs.isNotEmpty()) m.weaponRefs.map { weapon(it.name, ranges[it.name], it.id) } else m.weaponInfo.map { (n, r) -> weapon(n, r, null) }) +
+        m.gearRefs.map { KitLine("🎒", it.name, null, it.id) }
+}
+
+/** APP-196: the narrowest column of the weapons and equipment, and the gap between two. */
+private val KIT_COLUMN = 150.dp
+private val KIT_GAP = 8.dp
+
+/** APP-196: how many columns the weapons and equipment take in [width]: two where each gets at least [KIT_COLUMN], else one. */
+internal fun kitColumns(width: Dp): Int = if (width >= KIT_COLUMN * 2 + KIT_GAP) 2 else 1
+
+/** APP-196: weapons and equipment as one block. With [onInfo] a tap on a line opens its card; without it (APP-197's small panel) the lines are only read, and lower. */
+@Composable
+internal fun KitBlock(m: ModelView, onInfo: ((String) -> Unit)? = null) {
+    val lines = kitLines(m)
+    if (lines.isEmpty()) return
+    BoxWithConstraints(Modifier.fillMaxWidth().testTag("unit.kit")) {
+        val columns = kitColumns(maxWidth)
+        Column(verticalArrangement = Arrangement.spacedBy(if (onInfo == null) 2.dp else 0.dp)) {
+            lines.chunked(columns).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(KIT_GAP)) {
+                    row.forEach { l -> Box(Modifier.weight(1f)) { KitRow(l, onInfo) } }
+                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun KitRow(l: KitLine, onInfo: ((String) -> Unit)?) {
+    val id = l.id.takeIf { onInfo != null }
+    val line: @Composable () -> Unit = {
+        Row(
+            Modifier.fillMaxWidth().then(if (onInfo == null) Modifier else Modifier.heightIn(min = 32.dp)).then(if (id != null) Modifier.clickable(role = Role.Button) { onInfo!!(id) } else Modifier).testTag("unit.kit.line"),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(l.icon, color = P.bone, fontSize = 11.sp, lineHeight = 13.sp)
+            Text(l.name, color = P.bone, fontSize = 11.sp, lineHeight = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            if (l.range != null) Text("${l.range}\"", color = P.ash, fontSize = 11.sp, lineHeight = 13.sp, maxLines = 1)
+        }
+    }
+    if (id != null) HoverCard({ ItemRows(Holder.data, id) }, Modifier.fillMaxWidth()) { line() } else line()
+}
+
+/**
+ * Datasheet of a unit: stats, current state and equipment (the model sheet, the PC list, the Classic layout's panels). APP-196: compact, one row for the
+ * name, one for stats and state, the kit in columns, and effects, keywords and abilities as chips. [onClose] (the model sheet): a ✕ at the end of the header row.
+ */
 @Composable
 internal fun UnitSheet(m: ModelView, modifier: Modifier = Modifier, act: tc.engine.play.ActiveInfo? = null, onClose: (() -> Unit)? = null) {
-    Column(modifier.fillMaxWidth().panel(true).padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TokenBadge(m.glyph.toString(), m.mine, 28.dp, dim = !m.alive || m.down)
-            Column(Modifier.weight(1f)) {
-                Text(m.name, color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont, fontSize = 13.sp)
-                if (m.bookName.isNotEmpty() && shownName(m.bookName) != m.bookName) Text(m.bookName, color = P.ash, fontSize = 11.sp)   // APP-64: the books' name under the Spanish one
-                Text(listOfNotNull(m.entryName?.let { "($it)" }, "${m.cost} ◈").joinToString(" · "), color = P.ash, fontSize = 11.sp)
-            }
-            if (m.alive) UnitFigure(m.modelId, 56.dp, look = m.look, moving = !m.down)
+    var info by remember(m.id) { mutableStateOf<String?>(null) }
+    info?.let { ItemInfoDialog(Holder.data, it) { info = null } }
+    var open by remember(m.id) { mutableStateOf<String?>(null) }   // the effect or ability whose text shows, one at a time
+    fun flip(key: String) { open = if (open == key) null else key }
+    Column(modifier.fillMaxWidth().panel(true).padding(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            // the badge stands at the figure's corner: a landscape sheet has no room for both beside the name
+            if (m.alive) Box(Modifier.size(36.dp, 32.dp)) {
+                UnitFigure(m.modelId, 32.dp, Modifier.align(Alignment.CenterEnd), look = m.look, moving = !m.down)
+                Box(Modifier.align(Alignment.BottomStart)) { TokenBadge(m.glyph.toString(), m.mine, 18.dp, dim = m.down) }
+            } else TokenBadge(m.glyph.toString(), m.mine, 28.dp, dim = true)
+            Text(m.name, color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            Text("${m.cost} ◈", color = P.ash, fontSize = 11.sp, maxLines = 1)
             // APP-142: the model sheet's ✕ lives here, no title row above
-            if (onClose != null) Box(Modifier.size(44.dp).clickable(role = Role.Button, onClick = onClose).testTag("sheet.close"), contentAlignment = Alignment.Center) { Text("✕", color = P.bone, fontSize = 16.sp) }
+            if (onClose != null) Box(Modifier.size(36.dp, 32.dp).clickable(role = Role.Button, onClick = onClose).testTag("sheet.close"), contentAlignment = Alignment.Center) { Text("✕", color = P.bone, fontSize = 16.sp) }
         }
-        StatRow(m)
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
-            StatePill(m)
-            // APP-43 E3: markers and other effects are listed below with their rules; a spent TOUGH is one of them
-            if (m.tough && !m.toughUsed) Pill("✚ TOUGH", P.moss)
-            if (m.activated) Pill(Tr.t("ui.sheet.acted"), P.ash)
-            if (m.flying) Pill(Tr.t("ui.sheet.flying"), P.blue)
-            // this Activation so far (APP-27: moved here from the banner over the actions)
-            if (act != null) {
-                if (act.standingUp) Pill(Tr.t("ui.sheet.stood"), P.amber)
-                if (act.moved) Pill(Tr.t("ui.sheet.moved"), P.ash)
-                if (act.dashed) Pill(Tr.t("ui.sheet.dashed"), P.amber)
-                if (act.shot) Pill(Tr.t("ui.sheet.shot"), P.ash)
-                if (act.fought) Pill(Tr.t("ui.sheet.fought"), P.ash)
-            }
-        }
-        // APP-43 E3: what is on the model now: icon, name, count, how long it lasts; a tap shows the rule
+        // APP-64: the books' name when another is shown, and the entry's own (BUILDER-8)
+        val names = listOfNotNull(m.bookName.takeIf { it.isNotEmpty() && shownName(it) != it }, m.entryName?.takeIf { it != m.name }?.let { "($it)" })
+        if (names.isNotEmpty()) Text(names.joinToString(" · "), color = P.ash, fontSize = 11.sp, lineHeight = 13.sp)
+        FlowRow(Modifier.fillMaxWidth().testTag("unit.stats"), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) { Stats(m); StateMarks(m, act) }
+        KitBlock(m) { info = it }
+        // APP-43 E3: what is on the model now: icon, name and count; a tap shows how long it lasts, who gives it and the rule
         if (m.effects.isNotEmpty()) {
-            SheetHeading(Tr.t("ui.sheet.effects"))
-            m.effects.forEach { e -> EffectRow(m.id, e) }
-        }
-        Box(Modifier.fillMaxWidth().height(1.dp).background(P.hair))
-        var info by remember(m.id) { mutableStateOf<String?>(null) }
-        info?.let { ItemInfoDialog(Holder.data, it) { info = null } }
-        if (m.keywords.isNotEmpty()) Text(m.keywords.joinToString(" · "), color = P.muted, fontSize = 10.sp)
-        tc.engine.data.BookRefs.model(m.modelId)?.let { SourceLink(it, size = 11.sp) }   // APP-66: the model's entry in its book
-        val ranges = m.weaponInfo.toMap()
-        if (m.weaponRefs.isNotEmpty()) {
-            SheetHeading(Tr.t("ui.sheet.weapons"))
-            m.weaponRefs.forEach { w ->
-                val r = ranges[w.name]
-                InfoRow(weaponLine(w.name, r), w.id) { info = w.id }
+            Chips { m.effects.forEach { e -> SheetChip(e.icon, effectColor(e.kind), e.label + if (e.count > 0) " ${e.count}" else "", open == "e:${e.id}", e.ruleName, e.text) { flip("e:${e.id}") } } }
+            m.effects.firstOrNull { open == "e:${it.id}" }?.let { e ->
+                val note = listOf(e.until.words, e.source).filter { it.isNotEmpty() }.joinToString(" · ")
+                OpenText { if (note.isNotEmpty()) Text(note, color = P.ash, fontSize = 10.sp); if (e.text.isNotEmpty()) RuleText(e.ruleName, shownName(e.ruleName) + ": " + e.text); e.src?.let { SourceLink(it, size = 11.sp) } }
             }
-        } else m.weaponInfo.forEach { (n, r) -> Text(weaponLine(n, r), color = P.bone, fontSize = 11.sp) }
-        if (m.gearRefs.isNotEmpty()) {
-            SheetHeading(Tr.t("ui.sheet.equipment"))
-            m.gearRefs.forEach { g -> InfoRow("🎒 " + g.name, g.id) { info = g.id } }
         }
+        if (m.keywords.isNotEmpty()) KeywordChips(m.keywords)
         // the model's printed abilities: tap one to read its rules
         if (m.abilityInfo.isNotEmpty()) {
             // powers bought from a list of their own (Goetic Powers, Grail Strains, ...) under that list name, as the books print them
-            val (own, rest) = m.abilityInfo.partition { it.group == null }
-            if (own.isNotEmpty()) SheetHeading(Tr.t("ui.sheet.abilities"))
-            own.forEach { a -> AbilityRow(m.id, a.name, a.text, a.src) }
-            rest.groupBy { it.group!! }.forEach { (g, rs) -> SheetHeading(g.uppercase()); rs.forEach { a -> AbilityRow(m.id, a.name, a.text, a.src) } }
-        } else if (m.abilities.isNotEmpty()) {
-            SheetHeading(Tr.t("ui.sheet.abilities"))
-            Text("✦ " + m.abilities.joinToString(", "), color = P.ash, fontSize = 11.sp)
-        }
+            m.abilityInfo.groupBy { it.group }.toList().sortedBy { it.first != null }.forEach { (group, all) ->
+                if (group != null) SheetHeading(group.uppercase())
+                Chips { all.forEach { a -> SheetChip("✦", P.brass, Names.heading(a.name), open == "a:${a.name}", a.name, a.text) { flip("a:${a.name}") } } }
+                all.firstOrNull { open == "a:${it.name}" && it.text.isNotEmpty() }?.let { a -> OpenText { RuleText(a.name, a.text); a.src?.let { SourceLink(it, size = 11.sp) } } }
+            }
+        } else if (m.abilities.isNotEmpty()) Text("✦ " + m.abilities.joinToString(", "), color = P.ash, fontSize = 11.sp)
+        tc.engine.data.BookRefs.model(m.modelId)?.let { SourceLink(it, size = 11.sp) }   // APP-66: the model's entry in its book
     }
 }
 
 @Composable
 private fun SheetHeading(text: String) = Text(text, color = P.muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em, modifier = Modifier.padding(top = 2.dp))
 
-/** A weapon or item line with an ⓘ that opens the same panel the warband builder has. */
-@Composable
-private fun InfoRow(text: String, id: String, onInfo: () -> Unit) {
-    HoverCard({ ItemRows(Holder.data, id) }, Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().clickable(onClick = onInfo), verticalAlignment = Alignment.CenterVertically) {
-            Text(text, color = P.bone, fontSize = 11.sp, modifier = Modifier.weight(1f))
-            Text("ⓘ", color = P.brass, fontSize = 15.sp, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
-        }
-    }
-}
+private val CHIP = RoundedCornerShape(4.dp)
 
-/** APP-43 E3: one status effect: its icon in the kind's colour, name and count, how long it lasts and who gives it; the rule once tapped. */
 @Composable
-private fun EffectRow(modelId: Int, e: tc.engine.play.StatusEffect) {
-    var open by remember(modelId, e.id) { mutableStateOf(false) }
-    val row: @Composable () -> Unit = {
-        Column(Modifier.fillMaxWidth().clickable(enabled = e.text.isNotEmpty()) { open = !open }, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(e.icon, color = effectColor(e.kind), fontSize = 12.sp)
-                // the note goes under a name that leaves it no room (the landscape sheet is narrow)
-                FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(e.label + if (e.count > 0) " ${e.count}" else "", color = P.bone, fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold)
-                    Text(listOf(e.until.words, e.source).filter { it.isNotEmpty() }.joinToString(" · "), color = P.ash, fontSize = 10.sp, lineHeight = 14.sp)
-                }
-                if (e.text.isNotEmpty()) Text(if (open) "▴" else "▾", color = P.ash, fontSize = 11.sp)
-            }
-            if (open) { RuleText(e.ruleName, shownName(e.ruleName) + ": " + e.text); e.src?.let { SourceLink(it, size = 11.sp) } }
-        }
-    }
-    if (e.text.isNotEmpty() && !open) HoverCard({ RuleText(e.ruleName, shownName(e.ruleName) + ": " + e.text) }, Modifier.fillMaxWidth()) { row() } else row()
-}
+private fun Chips(content: @Composable () -> Unit) = FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) { content() }
 
-/** An ability: the name, and its rules text once tapped. */
+/** APP-196: the text of the open chip, under its chips. */
 @Composable
-private fun AbilityRow(modelId: Int, name: String, text: String, src: tc.engine.data.BookRef?) {
-    var open by remember(modelId, name) { mutableStateOf(false) }
-    val row: @Composable () -> Unit = {
-        Column(Modifier.fillMaxWidth().clickable(enabled = text.isNotEmpty()) { open = !open }, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("✦ ${Names.heading(name)}", color = P.bone, fontSize = 11.sp, modifier = Modifier.weight(1f))
-                if (text.isNotEmpty()) Text(if (open) "▴" else "▾", color = P.ash, fontSize = 11.sp)
-            }
-            if (open) { RuleText(name, text); src?.let { SourceLink(it, size = 11.sp) } }
+private fun OpenText(content: @Composable () -> Unit) = Column(Modifier.fillMaxWidth().testTag("sheet.text"), verticalArrangement = Arrangement.spacedBy(2.dp)) { content() }
+
+/** APP-196: an effect or ability as a chip: its icon and name; a tap opens its text ([on]) under the chips, and the mouse resting on it shows [text], the rule [english] names. */
+@Composable
+private fun SheetChip(icon: String, color: Color, label: String, on: Boolean, english: String, text: String, onTap: () -> Unit) {
+    val chip: @Composable () -> Unit = {
+        Row(
+            Modifier.heightIn(min = 32.dp).clip(CHIP).background(if (on) P.gold.copy(alpha = 0.16f) else P.iron, CHIP).border(1.dp, if (on) P.gold else P.hair, CHIP)
+                .clickable(role = Role.Button, onClick = onTap).padding(horizontal = 6.dp).testTag("sheet.chip"),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(icon, color = color, fontSize = 12.sp)
+            Text(label, color = P.bone, fontSize = 11.sp, lineHeight = 13.sp, modifier = Modifier.weight(1f, fill = false))
         }
     }
-    if (text.isNotEmpty() && !open) HoverCard({ RuleText(name, text) }, Modifier.fillMaxWidth()) { row() } else row()
+    if (text.isNotEmpty() && !on) HoverCard({ RuleText(english, shownName(english) + ": " + text) }) { chip() } else chip()
 }
 
 /** An opened rule: its English name in small type first when the player reads another one (APP-64, to find it in the books), then its text. */
@@ -1332,8 +1366,8 @@ private fun PreviewTargets(pv: tc.engine.play.Preview, view: ViewState) {
 @Composable
 private fun Stat(icon: String, value: String) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-        Text(icon, fontSize = 13.sp)
-        Text(value, color = P.bone, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        Text(icon, color = P.bone, fontSize = 13.sp, modifier = Modifier.statLine())   // ⚔ is a plain glyph, not an emoji: black without a colour
+        Text(value, color = P.bone, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.statLine())
     }
 }
 

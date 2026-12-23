@@ -222,6 +222,7 @@ internal actual fun HdBoardPane(
         try {
             renderer.setSaver(saver)
             renderer.setBoard(board, level == 1, view.batteries.filter { it.fired }.flatMapTo(HashSet()) { it.cells }, leftOut)
+            renderer.setHaze(view.smoke, board)
             renderer.setHighlights(overlays to view.objectives, hdMarks(overlays, view.objectives), board)
             renderer.setBaseDiscs(baseDiscs(view, filled), board)
             renderer.setMotion(fx, fxStart, view, board)
@@ -254,7 +255,7 @@ internal actual fun HdBoardPane(
     }
     var paneW by remember { mutableFloatStateOf(0f) }; var paneH by remember { mutableFloatStateOf(0f) }
     // APP-49: where the running glide is heading (null when none), so the HUD places the roll strip against the resting framing
-    val glideTo = remember { arrayOfNulls<TableCamera>(1) }
+    val glideTo = remember { androidx.compose.runtime.mutableStateListOf<TableCamera?>(null) }
     // APP-194: the unit the camera goes along with (null: none), and the action during which the player took the camera
     val ride = remember { arrayOfNulls<Ride>(1) }
     val taken = remember { arrayOfNulls<Fx>(1) }
@@ -315,8 +316,15 @@ internal actual fun HdBoardPane(
     }
     SideEffect {
         focus?.centre = { Offset(tc.targetX.toFloat(), tc.targetZ.toFloat()) }
+        focus?.moving = { glideTo[0] != null }
+        focus?.let { it.laid++ }
+        fun heading() = (glideTo[0] ?: tc).let { g -> g.copy(turn = tc.turn, spinDeg = tc.spinDeg) }
+        focus?.spot = { p ->
+            if (paneW <= 0f || paneH <= 0f || !board.inBounds(p)) null
+            else heading().project(V3(p.x + 0.5, board.heightAt(p).toDouble(), p.y + 0.5), paneW.toDouble(), paneH.toDouble())?.let { it.x.toFloat() to it.y.toFloat() }
+        }
         focus?.project = { ids ->
-            val c = (glideTo[0] ?: tc).let { g -> g.copy(turn = tc.turn, spinDeg = tc.spinDeg) }
+            val c = heading()
             val w = paneW.toDouble(); val h = paneH.toDouble()
             if (w <= 0 || h <= 0) emptyList()
             else ids.flatMap { id ->
@@ -913,9 +921,7 @@ private fun EyeOverlay(eye: tc.engine.play.EyeCamera, board: Board, aimed: Pos?,
                                 if (zc != 1f) { centring?.cancel(); latestTurn(latest.zoomed(zc.toDouble())) }
                                 if (pc != Offset.Zero) {
                                     centring?.cancel()
-                                    // a full screen width turns the view by its field of view and a bit more, so it feels like looking, not like panning a map
-                                    val k = Math.toRadians(80.0) / size.width * latest.turnScale
-                                    latestTurn(latest.turned(-pc.x * k, pc.y * k))
+                                    latestTurn(latest.dragged(pc.x.toDouble(), pc.y.toDouble(), size.width.toDouble()))
                                 }
                                 ev.changes.forEach { if (it.positionChanged()) it.consume() }
                             }

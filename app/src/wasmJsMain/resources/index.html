@@ -1,1 +1,55 @@
-<!doctype html><meta charset="utf-8"><title>Trench Crusade 2D</title><style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#11100f}#loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:#eae0cc;font:16px sans-serif;pointer-events:none}</style><script src="trench-crusade-sim-web.js"></script><body></body><div id="loading">Loading...</div>
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#11100f">
+<title>Trench Crusade 2D</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<!-- APP-109: on the Home Screen of an iPhone or iPad it opens as an app, without Safari's bars -->
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Trench Crusade">
+<style>
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #11100f }
+  #loading { position: fixed; inset: 0; display: flex; flex-direction: column; gap: 16px; align-items: center; justify-content: center;
+    padding: 24px; box-sizing: border-box; color: #eae0cc; font: 16px/1.5 sans-serif; text-align: center; white-space: pre-line }
+  #loading::before { content: ""; width: 36px; height: 36px; border-radius: 50%; border: 3px solid #3a352d; border-top-color: #c89b3c;
+    animation: spin 1s linear infinite }
+  #loading.fail::before { display: none }
+  @keyframes spin { to { transform: rotate(360deg) } }
+  @media (prefers-reduced-motion: reduce) { #loading::before { animation: none } }
+</style>
+</head>
+<body>
+<div id="loading" role="status">Loading...</div>
+<noscript>This game needs JavaScript. / El juego necesita JavaScript.</noscript>
+<script>
+  // BUILD-23: the game is Kotlin/Wasm, so it needs WebAssembly GC, it draws with WebGL 2, and its engine waits in a Worker on shared memory (the site's
+  // COOP/COEP headers). Each is tested for, not the browser's name.
+  (function () {
+    var es = (navigator.language || '').toLowerCase().indexOf('es') === 0;
+    var note = document.getElementById('loading');
+    function say(en, spanish) { note.textContent = es ? spanish : en; note.className = 'fail'; }
+    var gc = typeof WebAssembly === 'object' && WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 95, 1, 120, 0]));
+    // the game draws with WebGL 2; a browser can have it switched off
+    var gl = !!document.createElement('canvas').getContext('webgl2');
+    if (!gc || !gl || typeof Worker !== 'function' || typeof SharedArrayBuffer !== 'function' || !window.crossOriginIsolated) {
+      say('Your browser is not supported.\nUpdate it, or use a current Chrome, Edge, Firefox or Safari.',
+          'Tu navegador no es compatible.\nActualízalo, o usa una versión reciente de Chrome, Edge, Firefox o Safari.');
+      return;
+    }
+    if (es) note.textContent = 'Cargando...';
+    var failed = function () { if (note.isConnected) say('The game did not load. Reload the page.', 'El juego no se cargó. Recarga la página.'); };
+    window.addEventListener('unhandledrejection', failed);
+    var script = document.createElement('script');
+    script.src = 'trench-crusade-sim-web.js';
+    script.onerror = failed;
+    document.body.appendChild(script);
+  })();
+</script>
+</body>
+</html>

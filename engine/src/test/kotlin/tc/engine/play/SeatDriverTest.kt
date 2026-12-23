@@ -81,6 +81,7 @@ class SeatDriverTest {
         assertTrue(over.await(20, TimeUnit.SECONDS))
         val ends = (0..1).map { (SeatDriver(s, it).prompt as Prompt.GameOver).summary }
         assertEquals(ends[0], ends[1]); assertTrue(ends[0].startsWith("Blues wins. Reds conceded.\n"), ends[0]); assertTrue("Reds ${s.state.vp[0]}, Blues ${s.state.vp[1]}" in ends[0], ends[0])
+        for (side in 0..1) assertEquals(s.summary(side), (SeatDriver(s, side, shared = false).prompt as Prompt.GameOver).summary, "each on a screen of their own")
     }
 
     @Test fun `the seat at the screen is the one that concedes`() {

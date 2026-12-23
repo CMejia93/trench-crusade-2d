@@ -16,7 +16,7 @@ class WebMatch(private val data: GameData, private val worker: String, private v
     class Saved internal constructor(val record: MatchRecord, val ticket: SeatTicket)
 
     /** [half]: as for [RemoteSession.join]. */
-    fun play(setup: SoloSetup, name: String, roster: Roster, onError: (String) -> Unit, half: () -> String = FairDice::secret, onStart: (RemoteSession) -> Unit) {
+    fun play(setup: SoloSetup, name: String, roster: Roster, onError: (String) -> Unit, half: (String) -> String = { FairDice.secret() }, onStart: (RemoteSession) -> Unit) {
         forget()
         RemoteSession.join(data, line(setup, onError), name, roster, onError, half = half) { begin(it, onStart) }
     }

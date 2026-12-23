@@ -24,7 +24,6 @@ import tc.engine.sim.Scenario
 import tc.engine.sim.Simulator
 import kotlin.reflect.KClass
 import tc.engine.platform.nanoTime
-import tc.engine.platform.Latch
 import tc.engine.platform.synchronized
 import tc.engine.platform.Math
 import kotlin.concurrent.Volatile
@@ -191,6 +190,7 @@ class RemoteSession private constructor(
         synchronized(queries) { queries.clear(); asking = null }
         if (!open || lostSince != null) return
         lostSince = clock()
+        resumedAt = null   // the host's next Back is answered at once
         onLost?.invoke()
     }
     /** Goes on over a new line to the same host; everything comes as it is now ([onBack]). The old line is closed. */
@@ -225,32 +225,43 @@ class RemoteSession private constructor(
         listener?.invoke(p)
     }
 
+    // ---------- another match (APP-108) ----------
+    /** The host offers the same match again, or has taken this player's offer; on the transport's thread. */
+    @Volatile var onRematch: (() -> Unit)? = null
+    /** Both have agreed: the new match, on the same line; this session is over. Set its listeners here, as in [join]. */
+    @Volatile var onNext: ((RemoteSession) -> Unit)? = null
+    /** The seal of the new match's secret, once the host has offered one. */
+    @Volatile private var offer: String? = null
+    @Volatile private var wanted = false
+    private var half = ""
+    /** After the end: offers the same match again, or takes the host's offer. */
+    fun rematch() { if (open && prompt is Prompt.GameOver) { wanted = true; synchronized(reading) { agree() } } }
+    /** The half of the new seed is made up only when the host's is sealed. */
+    private fun agree() {
+        if (offer != null && half.isEmpty()) half = FairDice.secret()
+        send(ClientFrame.Rematch(half))
+    }
+
     // ---------- the dice (APP-107) ----------
     @Volatile private var proof: HostFrame.Proof? = null
     /**
      * Plays the finished match again from what the host has shown at its end and compares it with what this player saw: the seed agreed on, every dice and
      * the last table. It takes some seconds: not on the screen's thread. Null while there is nothing to check (the match is not over, or ended without its host).
      */
-    fun checkDice(): DiceCheck? {
-        val p = proof ?: return null
-        return runCatching { fair(p) }.getOrDefault(false).let { DiceCheck(it, Tr.t(if (it) "net.dice_verified" else "net.dice_not_verified")) }
+    fun checkDice(): DiceCheck? { var c: DiceCheck? = null; checkDice({ r, tell -> tell(r.outcome(data)) }) { c = it }; return c }
+    /** APP-109: [checkDice] where the match cannot be played again on this thread (a web page): [replay] gives the [MatchRecord.outcome] of a record, when it has it. */
+    fun checkDice(replay: (MatchRecord, (String?) -> Unit) -> Unit, done: (DiceCheck?) -> Unit) {
+        val p = proof ?: return done(null)
+        fun tell(ok: Boolean) = done(DiceCheck(ok, Tr.t(if (ok) "net.dice_verified" else "net.dice_not_verified")))
+        val r = runCatching { agreed(p) }.getOrNull() ?: return tell(false)
+        runCatching { replay(r) { seen -> tell(seen != null && seen == MatchRecord.outcomeOf(this)) } }.onFailure { tell(false) }
     }
-    private fun fair(p: HostFrame.Proof): Boolean {
-        if (FairDice.commitment(p.secret) != ticket.commitment || p.nonces[humanSide] != ticket.nonce) return false
-        if (hello.warbands[humanSide] != Rosters.warband(data, ticket.roster, ticket.name.take(40))) return false
-        val papers = MatchPapers(matchId, p.secret, p.nonces, emptyMap(), emptyList())
-        val again = MatchRecord(PROTOCOL, data.rulesVersion, papers, humanSide, people, hello.warbands, hello.scenario, hello.board, p.played).session(data, humanSide)
-        val stopped = Latch()
-        again.listener = { stopped.open() }   // at the end, or where the record no longer fits the game
-        again.start()
-        val done = stopped.await(300_000)
-        val same = done && again.prompt is Prompt.GameOver && table(again.view) == table(view) && dice(again.rollHistory()) == dice(rollHistory())
-        again.stop()
-        return same
+    /** The match as [p] says it was played; null when it is not the one agreed on: another seed or another list. */
+    private fun agreed(p: HostFrame.Proof): MatchRecord? {
+        if (FairDice.commitment(p.secret) != ticket.commitment || p.nonces[humanSide] != ticket.nonce) return null
+        if (hello.warbands[humanSide] != Rosters.warband(data, ticket.roster, ticket.name.take(40))) return null
+        return MatchRecord(PROTOCOL, data.rulesVersion, MatchPapers(matchId, p.secret, p.nonces, emptyMap(), emptyList()), humanSide, people, hello.warbands, hello.scenario, hello.board, p.played)
     }
-    private fun table(v: ViewState): List<Any?> = listOf<Any?>(v.turn, v.vpMine, v.vpTheirs) +
-        v.models.map { listOf<Any?>(it.id, it.pos, it.atX, it.atY, it.status, it.blood, it.infection, it.sin, it.blessing, it.toughUsed) }
-    private fun dice(l: List<RollEvent>) = l.map { e -> listOf<Any?>(e.id, e.turn, e.actorId, e.targetId, e.steps.map { it.dice }) }
 
     // ---------- from the host ----------
     private fun read(m: HostMessage) {
@@ -268,7 +279,7 @@ class RemoteSession private constructor(
         val back = lostSince != null
         lostSince = null
         lastSeq = maxOf(lastSeq, m.seq)
-        if (back) onBack?.invoke()
+        if (back) { onBack?.invoke(); if (wanted) agree() }
         when (f) {
             is HostFrame.View -> show(f)
             is HostFrame.Asked -> {
@@ -298,7 +309,18 @@ class RemoteSession private constructor(
             is HostFrame.QueryReply -> answered(f)
             is HostFrame.Past -> add(f.news)
             is HostFrame.Proof -> proof = f
-            HostFrame.Ping, is HostFrame.Hello, is HostFrame.Offer, is HostFrame.Back, is HostFrame.Error -> {}
+            is HostFrame.Rematch -> {
+                if (f.commitment != offer) { offer = f.commitment; half = "" }
+                if (wanted) agree() else onRematch?.invoke()
+            }
+            is HostFrame.Hello -> if (half.isNotEmpty()) {
+                open = false
+                val next = RemoteSession(data, line, f, ticket.roster, ticket.name, half, offer!!, clock, onError)
+                next.quiet = true; next.options.copySettings(options); next.quiet = false
+                onNext?.invoke(next)
+                next.listen(line)
+            }
+            HostFrame.Ping, is HostFrame.Lobby, is HostFrame.Offer, is HostFrame.Back, is HostFrame.Error -> {}
         }
     }
 
@@ -349,13 +371,13 @@ class RemoteSession private constructor(
 
         /**
          * Asks the host at the other end of [transport] for a seat, with [roster]. [onStart] gets the session when the host has made the match (set its listeners
-         * there: nothing more is read before it returns); [onError] a refusal, or an error later on, in words.
+         * there: nothing more is read before it returns); [onError] a refusal, or an error later on, in words. [onLobby] (APP-108): the host has taken the list, and starts when it likes.
+         * [half] makes this player's half of the seed, given the seal on the host's: a player who joins again may send the same half only under the same seal.
          */
-        /** [half] makes this player's half of the seed; only a test that must play the same match each time gives its own. */
-        fun join(data: GameData, transport: Transport, name: String, roster: Roster, onError: (String) -> Unit = {}, clock: () -> Long = ::now, half: () -> String = FairDice::secret, onStart: (RemoteSession) -> Unit) {
+        fun join(data: GameData, transport: Transport, name: String, roster: Roster, onError: (String) -> Unit = {}, clock: () -> Long = ::now, half: (String) -> String = { FairDice.secret() }, onLobby: (HostFrame.Lobby) -> Unit = {}, onStart: (RemoteSession) -> Unit) {
             var commitment = ""; var nonce = ""
             greet(data, transport, onError, ClientFrame.Hi(PROTOCOL, data.rulesVersion, Tr.lang), onStart,
-                onOffer = { o -> commitment = o.commitment; nonce = half(); ClientFrame.Join(PROTOCOL, data.rulesVersion, name, roster, Tr.lang, nonce) }) { h ->
+                onOffer = { o -> commitment = o.commitment; nonce = half(o.commitment); ClientFrame.Join(PROTOCOL, data.rulesVersion, name, roster, Tr.lang, nonce) }, onLobby = onLobby) { h ->
                 RemoteSession(data, transport, h, roster, name, nonce, commitment, clock, onError)
             }
         }
@@ -366,7 +388,7 @@ class RemoteSession private constructor(
         }
         private fun now() = nanoTime() / 1_000_000
 
-        private fun greet(data: GameData, transport: Transport, onError: (String) -> Unit, first: ClientFrame, onStart: (RemoteSession) -> Unit, onOffer: (HostFrame.Offer) -> ClientFrame?, make: (HostFrame.Hello) -> RemoteSession) {
+        private fun greet(data: GameData, transport: Transport, onError: (String) -> Unit, first: ClientFrame, onStart: (RemoteSession) -> Unit, onOffer: (HostFrame.Offer) -> ClientFrame?, onLobby: (HostFrame.Lobby) -> Unit = {}, make: (HostFrame.Hello) -> RemoteSession) {
             val wire = Wire { null }
             fun otherApp(version: Int, rules: String) = (version != PROTOCOL || rules != data.rulesVersion).also { if (it) { onError(Tr.t("net.other_version")); transport.close() } }
             transport.onMessage = { b ->
@@ -377,6 +399,7 @@ class RemoteSession private constructor(
                         onStart(s)
                         s.listen(transport)
                     }
+                    is HostFrame.Lobby -> onLobby(f)
                     is HostFrame.Error -> onError(f.message)
                     else -> {}
                 }

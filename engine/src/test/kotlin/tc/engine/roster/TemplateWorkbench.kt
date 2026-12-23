@@ -27,6 +27,8 @@ import kotlin.test.Test
  * template entries, ready to merge into templates.json) and `report.txt`, for a person to review against the synergy sheet.
  */
 class TemplateWorkbench {
+    private companion object { const val GUN_WORTH = 4.0 }
+
     private val data = TestShared.data
 
     class Recipe(val key: String, val faction: String, val variant: String?, val prefix: String, val label: String, val note: String,
@@ -85,6 +87,10 @@ class TemplateWorkbench {
             val favoured = r.favour.keys.any { p -> p.split('&').any { it == "buy:$id" || it == "kit:$id" || tags.any { tg -> it == "tag:$tg" } } }
             s += when { favoured -> 0.0; data.weapons[id] != null -> 0.2; "ARMOUR" in tags || "SHIELD" in tags -> 0.4; "POWER" in tags -> 0.3; else -> -0.6 }
         }
+        // BUILDER-25: a gun that rolls to hit is worth what the model's own RANGED DICE make of it: its hit chance against a model with +0
+        val shot = Variants.granted(Variants.byId(r.variant), key)
+        val hit = tc.engine.dice.SuccessRoll.passChance(data.model(shot).ranged ?: 0).toDouble() / tc.engine.dice.SuccessRoll.passChance(0).toDouble()
+        s += GUN_WORTH * (hit - 1) * hitRollGuns(data, shot).size
         return s
     }
 
@@ -133,7 +139,7 @@ class TemplateWorkbench {
         return out.toList()
     }
 
-    class Result(val models: Map<String, Int>, val score: Double, val cost: Int, val budget: Int, val glory: Int, val gloryAllowed: Int, val swap: Int, val warnings: List<String>)
+    class Result(val models: Map<String, Int>, val score: Double, val cost: Int, val budget: Int, val glory: Int, val gloryAllowed: Int, val swap: Int, val warnings: List<String>, val misplaced: Int)
 
     private fun allowedWarning(t: String) = "not simulated" in t || "not fully simulated" in t || "no effect in the simulator" in t
 
@@ -214,7 +220,7 @@ class TemplateWorkbench {
             }
         }
         val ro = Roster("w", best, ducats, r.variant, glory, armoury)
-        return Result(best, bestS, Rosters.cost(data, ro), budget, Rosters.gloryCost(data, ro), gAllowed, 0, bestW)
+        return Result(best, bestS, Rosters.cost(data, ro), budget, Rosters.gloryCost(data, ro), gAllowed, 0, bestW, misplacedGuns(data, ro).size)
     }
 
     @Test fun generate() {
@@ -222,6 +228,7 @@ class TemplateWorkbench {
         assumeTrue(want != null, "set TC_WORKBENCH to run the template workbench")
         val only = if (want == "all") null else want!!.split(',').map { it.trim() }.toSet()
         val iters = (System.getProperty("tc.workbenchIters") ?: System.getenv("TC_WORKBENCH_ITERS"))?.toIntOrNull() ?: 2500
+        val ids = System.getProperty("tc.templateOnly")?.split(',')?.map { it.trim() }?.toSet()   // -PtemplateOnly=id,id: make only these lists
         val existing = Templates.all(data)
         val out = File("build/workbench").also { it.mkdirs() }
         val results = java.util.concurrent.ConcurrentHashMap<String, List<Pair<String, String>>>()
@@ -235,6 +242,7 @@ class TemplateWorkbench {
             val lines = ArrayList<Pair<String, String>>()
             for (cat in Templates.CATEGORIES) for (style in listOf("elite", "horde")) {
                 val id = listOfNotNull(r.prefix, r.variant, "$cat", style, r.slug[style] ?: (r.names[style] ?: style).lowercase().split(' ').drop(1).filter { it != style }.joinToString("-").replace(Regex("[^a-z0-9-]"), "").ifEmpty { style }).joinToString("-")
+                if (ids != null && id !in ids) continue
                 // the hand-made and printed lists keep their slot; a generated one (same id) is made again
                 if (existing.any { it.faction == r.faction && it.variant == r.variant && it.category == cat && it.style == style && it.id != id }) continue
                 val fs = mapOf(700 to 10, 800 to 11, 900 to 12).getValue(cat)
@@ -242,14 +250,14 @@ class TemplateWorkbench {
                 val armoury = r.armouryFor(cat, style)
                 val tries = if (cat == 900) (-5..5).toList() else listOf(0)
                 var best: Result? = null
-                fun fits(x: Result) = x.score < 900 && x.cost <= x.budget && x.cost * 100 >= x.budget * 98 && x.glory <= x.gloryAllowed && x.glory >= x.gloryAllowed - 1
+                fun fits(x: Result) = x.score < 900 && x.cost <= x.budget && x.cost * 100 >= x.budget * 98 && x.glory <= x.gloryAllowed && x.glory >= x.gloryAllowed - 1 && x.misplaced == 0
                 var round = 0
                 while (round++ < 3 && best?.let { fits(it) } != true) for (sw in tries) {
                     val ducats = if (cat == 900) 900 + 30 * sw else cat
                     val glory = when (cat) { 700 -> 0; 800 -> 6; else -> 8 - sw }
                     val res = search(r, pool, leaders, ducats, glory, style, target, rnd, (if (cat == 900) iters / 2 else iters) * (if (style == "horde") 2 else 1), armoury)
-                    val cand = Result(res.models, res.score, res.cost, res.budget, res.glory, res.gloryAllowed, sw, res.warnings)
-                    if (best == null || (fits(cand) && !fits(best)) || (fits(cand) == fits(best) && res.score < best.score)) best = Result(res.models, res.score, res.cost, res.budget, res.glory, res.gloryAllowed, sw, res.warnings)
+                    val cand = Result(res.models, res.score, res.cost, res.budget, res.glory, res.gloryAllowed, sw, res.warnings, res.misplaced)
+                    if (best == null || (fits(cand) && !fits(best)) || (fits(cand) == fits(best) && res.score < best.score)) best = Result(res.models, res.score, res.cost, res.budget, res.glory, res.gloryAllowed, sw, res.warnings, res.misplaced)
                 }
                 val b = best!!
                 val name = "${r.names[style] ?: (r.label + " " + style)} $cat"
@@ -334,3 +342,33 @@ internal fun strippedOfMelee(data: GameData, key: String): Boolean {
 /** BUILDER-19: [key] has no weapon of any kind though its entry may buy one (an entry with a fixed kit, like the Ammo Monk, is not counted). */
 internal fun weaponless(data: GameData, key: String, variant: String?) =
     data.weaponsOf(data.model(Variants.granted(Variants.byId(variant), key))).isEmpty() && !Rosters.fullyFixed(data.models.getValue(key.substringBefore('+')))
+
+/** BUILDER-25: the guns [key] bought or carries that roll to hit: Ranged Weapons that are neither Grenades nor always hit (FLAMETHROWER). */
+internal fun hitRollGuns(data: GameData, key: String): List<String> =
+    data.weaponsOf(data.model(key)).filter { w -> isGun(w) && w.effects.none { it.stat == tc.engine.data.Stat.AUTO_HIT } }.map { it.id }
+
+private fun isGun(w: tc.engine.data.WeaponDef) = w.kind == tc.engine.data.WeaponKind.RANGED && "GRENADE" !in w.tags && "INNATE" !in w.tags
+
+/**
+ * BUILDER-25: the guns in [roster] that roll to hit, sit on a model with negative RANGED DICE, and could be handed to a model of the same warband with
+ * better dice and no gun of its own. A hand-over counts when the warband has no error it did not have before ([Rosters.validate]). One line for each gun.
+ */
+internal fun misplacedGuns(data: GameData, roster: Roster): List<String> {
+    fun dice(k: String) = data.model(k).ranged ?: -99
+    fun errors(r: Roster) = Rosters.validate(data, r).filter { it.severity == Severity.ERROR }.map { it.text }.toSet()
+    val before = errors(roster)
+    val out = ArrayList<String>()
+    for (poor in roster.models.keys.filter { dice(it) in -9..-1 }) for (gun in hitRollGuns(data, poor)) {
+        val token = poor.split('+').drop(1).firstOrNull { it.substringBefore('@') == gun } ?: continue   // a fixed gun cannot be handed over
+        val left = poor.split('+').filter { it != token }.joinToString("+")
+        val taker = roster.models.keys.filter { dice(it) > dice(poor) && data.weaponsOf(data.model(it)).none(::isGun) }.firstOrNull { k ->
+            val armed = runCatching { Rosters.withKit(data, k, token) }.getOrNull() ?: return@firstOrNull false
+            val m = LinkedHashMap(roster.models)
+            for (x in listOf(poor, k)) if (m.getValue(x) == 1) m.remove(x) else m[x] = m.getValue(x) - 1
+            for (x in listOf(left, armed)) m[x] = (m[x] ?: 0) + 1
+            runCatching { (errors(roster.copy(models = m)) - before).isEmpty() }.getOrDefault(false)
+        }
+        if (taker != null) out += "$poor: $gun could go to $taker"
+    }
+    return out
+}

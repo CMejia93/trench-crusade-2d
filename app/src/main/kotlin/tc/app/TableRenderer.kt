@@ -81,6 +81,8 @@ class TableRenderer(private val context: Context) {
     private val skybox: Skybox
     private val indirect: IndirectLight
     private val grading: ColorGrading
+    /** APP-219: kept here because a ToneMapper frees its native part when garbage collected, and ColorGrading.Builder holds only its address. */
+    private val toneMapper = ToneMapper.Filmic()
     private val sun: Int
 
     // the table
@@ -307,7 +309,7 @@ class TableRenderer(private val context: Context) {
         camera.setExposure(Dials.APERTURE, 1f, 1.2f * Dials.APERTURE * Dials.APERTURE * 100f)
 
         step("post-processing")
-        grading = ColorGrading.Builder().toneMapper(ToneMapper.Filmic()).contrast(1.1f).saturation(1.08f).vibrance(1.1f).build(engine)
+        grading = ColorGrading.Builder().toneMapper(toneMapper).contrast(1.1f).saturation(1.08f).vibrance(1.1f).build(engine)
         view.setColorGrading(grading)
         view.setAntiAliasing(View.AntiAliasing.FXAA)
         view.setShadowType(View.ShadowType.DPCF)
@@ -473,6 +475,8 @@ class TableRenderer(private val context: Context) {
         step("table on screen; ${m.glows.size} glows")
         terrain = e; terrainVb = vb; terrainIb = ib; terrainMi = mi
 
+        setSmoke(b)
+
         // fire and lava: a warm light and a glowing ember on each (a few lights at most: they are the dearest thing on a phone)
         for ((i, p) in m.glows.withIndex()) {
             if (i < MAX_GLOW_LIGHTS && i % 2 == 0) {
@@ -501,11 +505,123 @@ class TableRenderer(private val context: Context) {
         terrainMi?.let { engine.destroyMaterialInstance(it) }; terrainMi = null
         terrainVb?.let { engine.destroyVertexBuffer(it) }; terrainVb = null
         terrainIb?.let { engine.destroyIndexBuffer(it) }; terrainIb = null
+        clearSmoke()
         for (l in glowLights) { scene.removeEntity(l); engine.destroyEntity(l); EntityManager.get().destroy(l) }
         glowLights.clear()
         for (e in embers) { scene.removeEntity(e); engine.destroyEntity(e); EntityManager.get().destroy(e) }
         for (mi in emberMi.values) engine.destroyMaterialInstance(mi)
         embers.clear(); emberAt.clear(); emberMi.clear(); emberAlpha.clear()
+    }
+
+    // ------------------------------------------------------------------ smoke (APP-228)
+
+    private var smoke: tc.engine.play.SmokeMesh? = null
+    private var smokeKey: Any? = null
+    private var smEntity = 0
+    private var smVb: VertexBuffer? = null
+    private var smIb: IndexBuffer? = null
+    private var smMi: MaterialInstance? = null
+
+    /** The table's smoke clouds as a grey haze that veils what stands behind them; it goes with the terrain ([clearTerrain]). */
+    private fun setSmoke(b: Board) {
+        val m = tc.engine.play.SmokeMesh.of(b)
+        if (m.faces.isEmpty()) return
+        val vb = VertexBuffer.Builder().vertexCount(m.vertexCount).bufferCount(2)
+            .attribute(VertexBuffer.VertexAttribute.POSITION, 0, VertexBuffer.AttributeType.FLOAT3, 0, 12)
+            .attribute(VertexBuffer.VertexAttribute.COLOR, 1, VertexBuffer.AttributeType.FLOAT4, 0, 16)
+            .build(engine)
+        val order = m.indices()
+        val ib = IndexBuffer.Builder().indexCount(order.size).bufferType(IndexBuffer.Builder.IndexType.UINT).build(engine)
+        ib.setBuffer(engine, ByteBuffer.allocateDirect(order.size * 4).order(ByteOrder.nativeOrder()).apply { asIntBuffer().put(order) })
+        smoke = m; smVb = vb; smIb = ib; smokeKey = null
+        shadeSmoke()
+        val mi = highlightMat.createInstance()
+        val e = EntityManager.get().create()
+        val w = b.width.toFloat(); val h = b.height.toFloat()
+        // see-through, so drawn after the figures; before the rings (5) and the marks (6, 7), which stay above it
+        RenderableManager.Builder(1)
+            .boundingBox(Box(w / 2, 5f, h / 2, w / 2 + 1, 10f, h / 2 + 1))
+            .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, vb, ib).material(0, mi)
+            .priority(4).castShadows(false).receiveShadows(false)
+            .build(engine, e)
+        setTransform(e, scaleOnly())
+        scene.addEntity(e)
+        smEntity = e; smMi = mi
+    }
+
+    /** Fills in the smoke's corners: a haze over the table, a wall in the Eye view. Done again only when that view opens, closes or its eye moves. */
+    private fun shadeSmoke() {
+        val m = smoke ?: return; val vb = smVb ?: return
+        val eye = eyeCam?.eye; val key = eye ?: Unit
+        if (key == smokeKey) return
+        smokeKey = key
+        val a = m.alphas(eye); val col = FloatArray(a.size * 4)
+        for (i in a.indices) {
+            val light = if (m.faces[i / 4].isTop) Dials.SMOKE_TOP else 1f
+            for (k in 0..2) col[i * 4 + k] = SMOKE[k] * Dials.SMOKE_LIGHT * light * a[i]   // premultiplied, as transparent materials want
+            col[i * 4 + 3] = a[i]
+        }
+        vb.setBufferAt(engine, 0, floats(m.positions(eye != null)))
+        vb.setBufferAt(engine, 1, floats(col))
+    }
+
+    private fun clearSmoke() {
+        if (smEntity != 0) { scene.removeEntity(smEntity); engine.destroyEntity(smEntity); EntityManager.get().destroy(smEntity); smEntity = 0 }
+        smMi?.let { engine.destroyMaterialInstance(it) }; smMi = null
+        smVb?.let { engine.destroyVertexBuffer(it) }; smVb = null
+        smIb?.let { engine.destroyIndexBuffer(it) }; smIb = null
+        smoke = null; smokeKey = null
+    }
+
+    // ------------------------------------------------------------------ the quarters of a Smokescreen (RULES-22)
+
+    private var hazeKey: List<tc.engine.sim.SmokeQuarter> = emptyList()
+    private var hazeBoard: Board? = null
+    private var hzEntity = 0
+    private var hzVb: VertexBuffer? = null
+    private var hzIb: IndexBuffer? = null
+    private var hzMi: MaterialInstance? = null
+
+    /** Lays the haze of [quarters] over the table, knee high and faint: it is seen through, in the Eye view too. Built again only when the quarters or the table change. */
+    fun setHaze(quarters: List<tc.engine.sim.SmokeQuarter>, b: Board) {
+        if (quarters == hazeKey && (b === hazeBoard || quarters.isEmpty())) return
+        hazeKey = quarters; hazeBoard = b
+        clearHaze(); touch()
+        val m = tc.engine.play.SmokeHaze.of(b, quarters)
+        if (m.vertexCount == 0) return
+        val col = FloatArray(m.vertexCount * 4)
+        for (i in 0 until m.vertexCount) {
+            val a = m.alphas[i]
+            for (k in 0..2) col[i * 4 + k] = SMOKE[k] * Dials.SMOKE_LIGHT * a   // premultiplied, as transparent materials want
+            col[i * 4 + 3] = a
+        }
+        val vb = VertexBuffer.Builder().vertexCount(m.vertexCount).bufferCount(2)
+            .attribute(VertexBuffer.VertexAttribute.POSITION, 0, VertexBuffer.AttributeType.FLOAT3, 0, 12)
+            .attribute(VertexBuffer.VertexAttribute.COLOR, 1, VertexBuffer.AttributeType.FLOAT4, 0, 16)
+            .build(engine)
+        vb.setBufferAt(engine, 0, floats(m.positions))
+        vb.setBufferAt(engine, 1, floats(col))
+        val order = m.indices()
+        val ib = IndexBuffer.Builder().indexCount(order.size).bufferType(IndexBuffer.Builder.IndexType.UINT).build(engine)
+        ib.setBuffer(engine, ByteBuffer.allocateDirect(order.size * 4).order(ByteOrder.nativeOrder()).apply { asIntBuffer().put(order) })
+        val mi = highlightMat.createInstance()
+        val e = EntityManager.get().create()
+        val w = b.width.toFloat(); val h = b.height.toFloat()
+        RenderableManager.Builder(1)
+            .boundingBox(Box(w / 2, 5f, h / 2, w / 2 + 1, 10f, h / 2 + 1))
+            .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, vb, ib).material(0, mi)
+            .priority(4).castShadows(false).receiveShadows(false)
+            .build(engine, e)
+        setTransform(e, scaleOnly())
+        scene.addEntity(e)
+        hzEntity = e; hzVb = vb; hzIb = ib; hzMi = mi
+    }
+
+    private fun clearHaze() {
+        if (hzEntity != 0) { scene.removeEntity(hzEntity); engine.destroyEntity(hzEntity); EntityManager.get().destroy(hzEntity); hzEntity = 0 }
+        hzMi?.let { engine.destroyMaterialInstance(it) }; hzMi = null
+        hzVb?.let { engine.destroyVertexBuffer(it) }; hzVb = null
+        hzIb?.let { engine.destroyIndexBuffer(it) }; hzIb = null
     }
 
     // ------------------------------------------------------------------ highlights
@@ -1108,6 +1224,7 @@ class TableRenderer(private val context: Context) {
         val hid = if (e != null) hide else null
         if (e == eyeCam && hid == eyeHide) return
         eyeCam = e; eyeHide = hid; touch()
+        shadeSmoke()
         tableCam?.let { applyCamera(it); faceCamera(it) }
     }
 
@@ -1540,6 +1657,7 @@ class TableRenderer(private val context: Context) {
         clearBaseDiscs()
         clearRanges()
         clearBlast()
+        clearHaze()
         clearGhosts()
         for (s in sprites.values) dropSprite(s)
         sprites.clear()
@@ -1568,14 +1686,19 @@ class TableRenderer(private val context: Context) {
 
     /** The look's dials in one place, for tuning on the device. */
     object Dials {
-        /** Sunlight in lux at exposure 1: about pi gives a lit surface its own colour. */
-        const val SUN_LUX = 3.6f
-        const val AMBIENT_R = 0.26f
-        const val AMBIENT_G = 0.29f
-        const val AMBIENT_B = 0.38f
+        /** Sunlight in lux at exposure 1: about pi gives a lit surface its own colour.
+         *  APP-227: down from 3.6 as the sky light went up 25% (shade 25% lighter), so flat sunlit ground stays as bright. */
+        const val SUN_LUX = 3.2f
+        const val AMBIENT_R = 0.325f
+        const val AMBIENT_G = 0.3625f
+        const val AMBIENT_B = 0.475f
         const val FIRE_LUMENS = 0.12f
         /** The lens's f-number, for the exposure only. */
         const val APERTURE = 8f
+        /** APP-228: the light on smoke: the tone curve brightens it, so this much of the 2D map's haze comes out in that colour. */
+        const val SMOKE_LIGHT = 0.6f
+        /** APP-228: how much lighter the top of a smoke cloud is than its sides. */
+        const val SMOKE_TOP = 1.15f
         /** The battery saver's share of the full resolution, each way. */
         const val SAVER_SCALE = 0.75f
     }
@@ -1589,6 +1712,8 @@ class TableRenderer(private val context: Context) {
         /** APP-168: how strongly the ball of a BLAST is filled (twice over, its near and far side; the unlit colour reads stronger than its alpha on the dark ground), and the line where terrain cuts it. */
         const val BLAST_FILL = 0.08f
         const val BLAST_RIM = 0.35f
+        /** APP-228: the 2D map's haze (0xB9B4AA), linear. */
+        private val SMOKE = floatArrayOf(0xB9 / 255f, 0xB4 / 255f, 0xAA / 255f).map { Math.pow(it.toDouble(), 2.2).toFloat() }.toFloatArray()
         /** How long a followed shot holds on its landing before the camera goes back (ms). */
         const val HOLD_MS = 700
         /** APP-42: at most this many projectiles at once (a pooled entity each). */

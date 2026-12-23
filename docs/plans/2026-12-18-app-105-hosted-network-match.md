@@ -120,6 +120,61 @@ Nothing here needs a design choice; what changes against the text above:
 - **APP-108:** keep the host's line and each player's `SeatTicket` in mind. Host: `JoinDesk`, then `MatchPapers.of`, a session with `papers.seed`, a `HostSeat`; save `MatchRecord(session, papers).encode()` from `session.onAnswered`; after a restart `MatchRecord.decode(...).session(data)` and a `HostSeat` without a join. A phone with a new socket calls `attach` (host) or `reconnect` (joiner). Joiner: `checkDice()` after the end, off the screen's thread. Concede is `session.concede(side)` and `RemoteSession.stop()`. "Offer rematch" still needs a frame of its own.
 - **BUILD-21:** the longest message is now the proof at the end of the match (the record of 217 answers was 51 KB), well inside the 256 KB limit.
 
+## Amendment (2026-12-23, Christian: hosted play first)
+Written against b54b1593. Christian asked to prioritize hosted multiplayer. Order: BUILD-21, APP-108, BUILD-23, APP-109, APP-172. BUILD-23 can run beside BUILD-21 or APP-108. The model tags stay.
+
+**What Christian does, once, for BUILD-21 and BUILD-23 together** (nothing waits for it but the first deploy):
+1. Create a free Cloudflare account at dash.cloudflare.com.
+2. Workers & Pages > Your subdomain > Change: pick the name in the addresses (`<name>.workers.dev`). Copy the Account ID shown in the dashboard.
+3. Account API tokens > Create Token > "Edit Cloudflare Workers", for this account only. Copy it.
+4. GitHub, `CMejia93/trench-crusade-2d` > Settings > Secrets and variables > Actions: secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. The token never goes into a chat, a file or a commit.
+5. Tell the planner the subdomain name.
+
+**BUILD-21** (gate only before step 6; steps 1 to 5 start now):
+- The Worker is called `tc-relay` (`relay/wrangler.jsonc`), so its address is `tc-relay.<name>.workers.dev`.
+- **Two kinds of WebSocket message.** Binary: a frame of the game (`Transport.send` gives bytes), forwarded as it is. Text: the relay's own words, small JSON (`seat` with the token and room code, `peer` here or away, `refused` with a reason). The relay reads nothing in a binary message.
+- **Step 2, limits:** 20 frames a second is too low: one action sends a view, an animation and dice together, and a drag asks as fast as the answers come. Allow 60 a second on average with bursts of 300. Over that, or over 256 KB (amendment of 2026-12-20), close the socket with a reason: never drop a frame, since the game counts on every one arriving in order. A frame for a player who is away is thrown away; `HostSeat` sends the table again when they come back.
+- **Free plan** (developers.cloudflare.com, 2026-12-23): 100,000 requests a day with 20 incoming messages counted as one, 13,000 GB-s a day, SQLite-backed Durable Objects only; over a limit, calls fail and nothing is charged. Record in the Outcome what one match uses, with the ping every 15 s, which may keep a room awake.
+- **Step 5:** its own workflow, `.github/workflows/relay.yml`, on changes under `relay/`; `ci.yml` is not touched, and `relay/**` is added to its `paths-ignore` only if that leaves its other rules as they are.
+- **Step 6 (new, behind the gate):** the same workflow deploys on a push to `main` when its tests pass and the secrets exist; with no secrets it says so and stays green. This replaces `wrangler deploy` run by hand. After the first deploy: two sockets through the real address, then the address goes into `relayUrl` (below).
+- Runs anywhere with Node; it needs neither Gradle nor the PC. **Done** when steps 1 to 5 are on main; step 6 stays in 03 as what is left if the gate is still closed.
+
+**APP-108** (⛓ waits for BUILD-21 steps 1 to 5 only: the app is built and tested against the relay run locally, `wrangler dev`):
+- **Relay address:** `relayUrl` in `gradle.properties`, read into the build. Empty (until step 6 of BUILD-21): **Play online** is not shown, so main stays releasable.
+- **Step 2:** the screens go in `app/src/commonMain`, in files of their own (`Online*.kt`), so APP-109 has them too; only the socket is per platform (`app/src/main`: OkHttp). The menu gets one wide **Play online** tile between the three large tiles and the small ones, so the row PR 222 changes is left alone.
+- **Step 3** is done (APP-118: `GameScreen` takes a `GameDriver`); only the network-only UI is left. Concede is done too (APP-210, `GameDriver.concede()`). "Offer rematch" needs a frame of its own: `PROTOCOL` goes from 6 to 7.
+- **Step 4 and PR 222** (APP-211, APP-223, not merged, held by Christian): start from main, do not build on that branch or wait for it. Both change `AppRoot.kt`, `Menu.kt`, `MatchRecord.kt`, `HostSeat.kt`, `RemoteSession.kt` and both language files: keep the edits there small. Whichever merges second takes in the other. The hosted match has its own store, not `MatchStore`.
+- **Resume can be slow** until PR 222 is in: a late match took 34 to 46 s to load on the emulator there. Do it off the screen's thread with "Loading...", and tell the other player the host is coming back. Measure it.
+- **Phone check** (07): only after BUILD-21 step 6. The item closes without it, as other items do; the check stays in 07.
+- Size: 4-6 h.
+
+**APP-109:** also after APP-177 (both change how the page runs the engine's Worker).
+
+**APP-172:** as planned, after APP-108; best after PR 222, SIM-51, SIM-52 and APP-192, which change the same protocol or movement code. Its `PROTOCOL` step is one more than whatever main has then.
+
+## Amendment (2026-12-23, the gate is cleared)
+Christian has the Cloudflare account and says both GitHub secrets are saved (not checked from here; the first deploy shows it). The subdomain is `trench2d`: the relay is `tc-relay.trench2d.workers.dev`, the site `tc-web.trench2d.workers.dev`. BUILD-21 step 6 and BUILD-23 step 4 can run.
+
+## Amendment (2026-12-23, code: BUILD-21)
+Nothing here needs a design choice. What APP-108 and APP-109 build on (all of it in `relay/README.md`):
+- `POST /room` answers `{"code":"..."}`; both players then open `/room/<code>`. A seat is taken back with `/room/<code>?token=<token>` (a browser cannot set headers on a WebSocket). The app keeps the token with the code: without it the room is full.
+- Text messages: `seat` (seat, code, token), `peer` (here), `refused` (`no_room`, `full`, `bad_token`; then close 4001). The relay closes with 1003 `binary_only`, 1009 `too_big`, 4000 `replaced`, 4002 `too_fast`.
+- "At most one active room per host connection" holds by construction: a socket belongs to the one room in its address. `POST /room` itself is not limited.
+
+## Amendment (2026-12-23, code: APP-108)
+Nothing here needs a design choice. What APP-109 and APP-172 build on:
+- **`PROTOCOL` is 7.** `HostFrame.Lobby` tells a joiner whose list is taken whom it plays and what; `JoinDesk` takes a `check` that refuses a list for a reason of this match (the format), in the joiner's language. `HostFrame.Rematch` and `ClientFrame.Rematch` agree on another match with a new sealed seed: `HostSeat.offerRematch` and `rematch`, `RemoteSession.rematch` and `onNext`. Whoever offers first, the client's half of the seed goes out only once the host's is sealed.
+- **`Relay` and `Socket`** (`OnlineLine.kt`) are all a platform has to give (`Device.relay`; null hides Play online). `RelayLink` opens the line again by itself after 0.5, 1, 2, 5 and then 10 s; `RelayLine` is the engine's `Transport`. The matches are in `OnlineMatch.kt` (`OnlineHost`, `OnlineGuest`), the screens in `OnlineScreen.kt`.
+- **The host plays through a `SeatDriver`** (`shared = false`), never the bare `InteractiveSession`: the session's `prompt` is the one open for either seat, so the bare session shows the host the joiner's choices. A web host (APP-109) needs the same.
+- **A seat is kept in the lobby too:** a player who leaves the room and comes back needs the token, so the app keeps the last one.
+
+## Amendment (2026-12-23, code: APP-109)
+What APP-172 and later work on online play build on:
+- **`Device.hostTable`** gives where a hosted match runs: `HereTable` (threads of the app, Android) or `WorkerTable` (the web). `OnlineHost` only talks to `HostTable`. **`RoomHost`** (engine, `play/net`) is the match itself without any screen or line, so its test runs on the JVM; `WebRoom.kt` holds the page's end and the Worker's end.
+- **The page's Worker takes three kinds of work,** told apart by the first word of its setup: a match against the AI, `room ` (a hosted match) and `check ` (the check of the dice).
+- **The host's page is itself a seat with a local line** (`HostSeat`), so it plays with the frames a joiner gets. A new frame or prompt field reaches both without more code.
+- **Timers of a hidden tab are slowed by the browser,** so the page's waits run in a small Worker of their own (`Relay.pause`).
+
 ## Execution log
 APP-105:
 | Session | Start | End | Duration | Commits | Result |
@@ -146,14 +201,28 @@ Started 2026-12-20T12:05 · Resolved 2026-12-20T12:45 · Elapsed 0h 40m · Activ
 BUILD-21:
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (cloud thread) | 2026-12-23T07:09 | 2026-12-23T07:16 | 0h 07m | `BUILD: BUILD-21 WebSocket relay for hosted matches` | steps 1 to 5 done; step 6 waits for the Cloudflare secrets; amended; stale check: no drift |
+| 2 (cloud thread) | 2026-12-23T07:22 | 2026-12-23T07:31 | 0h 09m | `BUILD: BUILD-21 the relay workflow deploys from main` | step 6: the deploy failed on the account ID secret (Cloudflare error 7003); waited for Christian |
+| 3 (cloud thread) | 2026-12-23T07:32 | 2026-12-23T07:34 | 0h 02m | `BUILD: BUILD-21 the relay's address` | done |
+
+Started 2026-12-23T07:09 · Resolved 2026-12-23T07:34 · Elapsed 0h 25m · Active 0h 18m
 
 APP-108:
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (cloud thread) | 2026-12-23T07:17 | 2026-12-23T08:27 | 1h 10m | `APP: APP-108 host and join a match over the network` | done; amended; stale check: no drift |
+| 2 (cloud thread) | 2026-12-23T08:58 | 2026-12-23T09:15 | 17m | `APP: APP-108 the host watches while the other player is asked` | fix: CI 51348483723 (`OnlineRoomTest`: the host was shown the joiner's prompts) |
+
+Started 2026-12-23T07:17 · Resolved 2026-12-23T09:15 · Elapsed 1h 58m · Active 1h 27m
 
 APP-109:
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (cloud thread) | 2026-12-23T10:02 | 2026-12-23T10:46 | 0h 44m | `APP: APP-109 Play online on the web, host and join` | amended; stale check: no drift; waited for CI |
+| 2 (cloud thread) | 2026-12-23T11:05 | 2026-12-23T11:27 | 0h 07m | `APP: APP-109 no JavaScript on one line that reads as a text of the app` | fix: CI 51372283256 (`NoHardcodedUiTextTest`); waited for CI and the deploy |
+| 3 (cloud thread) | 2026-12-23T12:02 | 2026-12-23T12:08 | 0h 06m | docs close-out | done: tried on the live site |
+
+Started 2026-12-23T10:02 · Resolved 2026-12-23T12:08 · Elapsed 2h 06m · Active 0h 57m
 
 ## Outcome (2026-12-20): APP-105
 **Intent:** one session that two people can play, each with their own prompts, answers and view, as the base of the network items.
@@ -191,3 +260,44 @@ APP-109:
 **Left out:** nothing.
 
 **Phone test:** none (nothing in the app changed).
+
+## Outcome (2026-12-23): BUILD-21
+**Intent:** a relay that pairs a host and a guest over WebSockets and knows no rules, built and tested before any Cloudflare account exists.
+
+**Applied solution:** `relay/` (Worker `tc-relay`, one SQLite-backed Durable Object per room, WebSocket Hibernation), its README, and `.github/workflows/relay.yml`; `relay/**` added to `ci.yml`'s `paths-ignore`. Passed: `npm run check` and 10 tests against a local Worker (`relay/test/relay.test.mjs`, Node's runner with wrangler's `unstable_startWorker`).
+
+**What one match uses (estimated from the protocol, not measured):** a few thousand incoming messages (answers, views, animations, acks, and a ping each way every 15 s, which is 480 an hour), so 100 to 250 billed requests of the free plan's 100,000 a day. Duration is billed only while the object runs or cannot hibernate, so idle time between pings should not count; check the dashboard after the first real match.
+
+**Step 6:** the workflow deploys on a push to `main` (or by hand) after its tests, and stays green with no secrets. The relay is at `https://tc-relay.trench2d.workers.dev` (`relayUrl` in `gradle.properties`, for APP-108 to read). Checked through that address from a browser: a room is made, binary frames go both ways, a third player is refused, the other hears of a departure, and the token takes the seat again. The limits, the replacing of a live socket and the room's expiry were tested locally only.
+
+**Left out:** nothing.
+
+**Phone test:** none yet (nothing in the app changed).
+
+## Outcome (2026-12-23): APP-108
+**Intent:** two people play a match on two Android phones, wherever they are, with nothing but a room code.
+
+**Applied solution:** **Play online** in the main menu, between the large and the small buttons, shown when the app is built with a `relayUrl`. One player opens a room (warband, scenario, table, format, edge) and shares its code as text or as a QR code; the other types or scans it. The host's phone checks the joiner's list, each sees the other's warband, and the host starts. The match is the usual match screen, with a note while a line is down or the other player is away, "Claim the win" after 2 minutes, no Undo or Restart, a rematch at the end, and the check of the dice for the joiner. A lost line comes back by itself. A match cut short is offered again on both phones: the host plays its record again behind "Loading the match...", and the joiner is told to wait. The menu open does not stop the other player. Android's socket is OkHttp, its scanner `zxing-android-embedded` (`OnlineRelay.android.kt`), which asks for the camera when it is first used.
+
+**Tests:** engine quick suite: 2261 tests, all passed or skipped (14 failed in the first run only because another build rewrote `engine/build` meanwhile; the 6 classes passed when run again), with `RematchTest` (5) new; the engine's web build and test, and the Android compile on the PC. A scratch desktop build of the shared code played whole matches between two apps over a local relay, with lines cut and both apps closed and opened again, once with the host leaving and once with the guest. New app tests: `OnlineLineTest` and `MenuModelTest` passed on that desktop build; `OnlineRoomTest` and `MenuFitTest` run only in CI. CI 51348483723: 389 of 390 passed; `OnlineRoomTest` failed and showed that the host saw the joiner's prompts. Fixed, and the test now checks in either order of deployment that the player who is not asked watches; it passed 6 times out of 6 on the desktop build, and the whole matches passed again. CI after the fix was still to run when this was written. Not tried: the deployed relay, and real phones.
+
+**Measured:** loading a match of 60 history entries again takes 2.4 to 2.8 s on a cloud JVM, a cold start included; the phone is not measured (a late match took 34 to 46 s on the emulator before PR 222).
+
+**Differs from the plan:** see the amendment of 2026-12-23 (APP-108).
+
+**Left out:** nothing. A match whose room the relay has forgotten (both players gone for 30 minutes) cannot go on, and the app says so.
+
+**Phone test:** 07, APP-108.
+
+## Outcome (2026-12-23): APP-109
+**Intent:** play online from the web page, hosting or joining, against another browser or an Android phone.
+
+**Applied solution:** the web page has the same **Play online** as Android. A browser that hosts runs the match in the page's Worker and keeps its record after every answer; a browser that joins is a screen for the host's match, as on Android. Reloading either page offers the match again. "Share the code" opens the share sheet on a phone or tablet and copies the text on a PC. The page's relay address comes from `relayUrl` (`relay.txt`, written by the build); with none, Play online is not shown. For iOS the page can be added to the Home Screen (icon, name, full screen).
+
+**Tests:** engine quick suite 2258 passed, 0 failed, 6 skipped; the engine's web tests; the Android compile on the PC. CI passed on the second commit; the first failed on `NoHardcodedUiTextTest`, which read a line of JavaScript as a text of the app. `RoomHostTest` is new. `tools/test_web_host.mjs` and `tools/test_web_browsers.mjs` now also play a hosted match between Workers (`?room`): the joiner's line breaks, the host is closed and opened again, the dice are checked, a rematch, and the host leaves. On the real screens, in two Chrome windows over a local relay: room, code, joining, deployment, a reload of each page and Resume, a move, Concede, the dice check, a rematch and End match, with no error in the console. That page was built with Compose 1.8.2, since the cloud cannot fetch 1.10.3's web files. Then on the live site (0.2.932) with the deployed relay, two tabs in Spanish: room, code, joining, deployment and Turn 1, one tab hidden while the other played, with no error in the console.
+
+**Differs from the plan:** see the amendment of 2026-12-23 (APP-109). The relay also serves the game to iPhone only through the browser, as planned: Safari 18.2 or later.
+
+**Left out:** the web shows no QR code and cannot scan one; the code is typed or pasted. Not tried: a browser against an Android phone, and an iPhone.
+
+**Phone test:** 07, APP-109.

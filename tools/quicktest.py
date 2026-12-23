@@ -9,6 +9,7 @@ suite, and the nightly run the slow classes.
   python tools/quicktest.py --commit SHA    # what a past commit's main-code change would have picked (checks the rules)
   python tools/quicktest.py --remap         # rebuild the coverage map (gradlew :engine:testMap, BUILD-18), then pick
   python tools/quicktest.py --no-map        # pick by today's rules without the map
+  python tools/quicktest.py --focus         # with the map, only the classes aimed at the change; CI runs the rest (BUILD-30)
   python tools/quicktest.py --check-map F   # the quick test classes a map file lacks (test-map.yml publishes only a whole map)
 
 Rules, first match wins:
@@ -36,12 +37,16 @@ Rules, first match wins:
      and even 150 of them take less than the whole suite; BUILD-18 C4 measured it).
   With a map, also (BUILD-29): the quick test classes added or edited since its commit, and those with a failed test when
   it was built (their coverage is incomplete).
+Every run also notes ("untested?") the engine code a change adds that no test names, the functions it edits that no quick test
+runs, and a code change that comes with no test at all (BUILD-30). It fails nothing.
+--focus (BUILD-30, off by default, never in CI): of the classes picked by the lines they ran or by names, the 60% that run the
+fewest main lines in all, counted in the map, so there is no list to keep; every class picked for another reason stays.
 The map is built every night (.github/workflows/test-map.yml) and downloaded here at most once every 6 hours; --remap builds
 one locally, and the newer of the two is used.
   An app/ change also prints the app compile command. A class tagged slow as a whole goes to :engine:testAll.
 Read-only unless --run.
 """
-import argparse, datetime, json, os, re, subprocess, sys, tempfile, time, urllib.request
+import argparse, datetime, json, math, os, re, subprocess, sys, tempfile, time, urllib.request
 if os.name == "nt":  # Windows: print UTF-8 even when piped
     sys.stdout.reconfigure(encoding="utf-8")
 
@@ -68,6 +73,7 @@ I18N_TESTS = ["CardTextEsTest", "EngineEsSmokeTest", "I18nCatalogTest", "I18nKey
               "TextFreeLogicTest", "TrTest", "ModelProfileTest"]
 APP_TEXT_TESTS = "gradlew :app:testDebugUnitTest --tests tc.app.NoHardcodedUiTextTest --tests tc.app.LanguageTest"
 MAX_CLASSES = 40
+FOCUS = 0.6   # BUILD-30: the share of the mapped classes --focus runs (40 of 41 replayed changes caught in 32% of the class time)
 NAME = re.compile(r"\b(?:class|object|interface|fun|val|var|typealias)\s+(?:<[^>]*>\s*)?([\w.]+)")
 
 
@@ -417,6 +423,74 @@ def pick(files, rev, base="HEAD", m=None):
     return "some", picked, notes
 
 
+def focus(picked, m):
+    """({class: reason} to run, [classes left to CI]): of the classes picked by lines or names, the FOCUS share that runs the fewest
+    main lines (a class the map lacks goes last); the others (changed, newer, failed, texts, data) all stay."""
+    size = {}
+    for ranges in m["lines"].values():
+        for a, b, ts in ranges:
+            for t in ts: size[t] = size.get(t, 0) + b - a + 1
+    ranked = sorted((c for c, why in picked.items() if why.startswith(("runs ", "names "))), key=lambda c: (size.get(c, float("inf")), c))
+    left = ranked[math.ceil(FOCUS * len(ranked)):]
+    return {c: why for c, why in picked.items() if c not in left}, left
+
+
+NEW_DECL = re.compile(r"^\s*(?:(?:public|open|abstract|data|sealed|enum|inline|infix|operator|suspend|value|tailrec|internal)\s+)*"
+                      r"(?:class|object|interface|fun)\s+(?:<[^>]*>\s*)?(?:[\w<>?, ]+\.)?(\w+)")   # not private or override: reached through others
+
+
+def functions(text):
+    """[(first line, last line, name)] of the functions of a Kotlin text, as codemap.py lists them."""
+    with tempfile.NamedTemporaryFile("w", suffix=".kt", delete=False, encoding="utf-8") as t: t.write(text)
+    try:
+        out = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "codemap.py"), t.name],
+                             capture_output=True, text=True, encoding="utf-8").stdout
+    finally: os.unlink(t.name)
+    found = []
+    for line in out.split("\n")[1:]:
+        m, n = re.match(r"\s*(\d+)-(\d+)\s+(.*)", line), NAME.search(line)
+        if m and n and re.search(r"\bfun\b", m.group(3)): found.append((int(m.group(1)), int(m.group(2)), n.group(1).split(".")[-1]))
+    return found
+
+
+def untested(files, rev, base, m):
+    """Notes about engine code this change adds or edits without a test (BUILD-30). A help, never a failure: a test that runs a
+    line may still not check it, and new code reached only through other code shows in the next nightly map."""
+    main = [f for f in files if f.startswith(MAIN) and f.endswith(".kt")]
+    changed = {f: hs for f in main if (hs := [h for h in hunks(base, rev, f) if code_only(h)]) or read(f, base) is None}
+    if not changed: return []
+    new, unrun = [], []
+    for f, hs in changed.items():
+        old, now = read(f, base), read(f, rev)
+        if now is None: continue
+        was = set(re.findall(r"\w+", old or ""))
+        for line in now.split("\n"):
+            d = NEW_DECL.match(line)
+            if d and d.group(1) not in was and d.group(1) not in new: new.append(d.group(1))
+        if not m or old is None or f not in m["lines"]: continue
+        ran = m["lines"][f]
+        known = {x[2] for x in functions(read(f, m["commit"]) or "")}   # a function written after the map: the map cannot tell
+        funs = functions(old)
+        for h in hs:
+            if not h[1]: continue   # a pure insertion: new code, above
+            for n in old_lines(h):
+                inside = [x for x in funs if x[0] <= n <= x[1]]
+                if not inside: continue
+                a, b, name = max(inside)   # the innermost
+                at = translate(list(range(a, b + 1)), base, m["commit"], f)
+                if name in known and name not in unrun and not any(x <= k <= y for k in at for x, y, _ in ran): unrun.append(name)
+    named = {n for ns in tests_naming(new, rev).values() for n in ns} if new else set()
+    for f in files:   # git grep does not see a test file that is not added yet
+        if new and f.startswith(TEST) and f.endswith(".kt"): named |= set(re.findall(r"\w+", read(f, rev) or ""))
+    missing = [n for n in new if n not in named]
+    def some(ns): return ", ".join(ns[:8]) + (f" and {len(ns) - 8} more" if len(ns) > 8 else "")
+    notes = []
+    if missing: notes.append(f"untested? no test names this new code: {some(missing)}")
+    if unrun: notes.append(f"untested? no quick test runs this edited code: {some(unrun)}")
+    if not any(f.startswith(TEST) for f in files): notes.append("untested? engine code changed and no test was added or edited with it")
+    return notes
+
+
 def merge_base(base):
     return git("merge-base", base, "HEAD").strip()
 
@@ -463,11 +537,14 @@ def ci(base, rev):
     classes, why = ci_pick(base, rev, m)
     line = ("full quick suite: " if classes is None else "") + why + (f" (map of {m['commit'][:8]}, built {m['built'][:10]})" if m else "")
     print(line)
+    try: gaps = untested([f for f in git("diff", "--name-only", "--no-renames", base, rev).split("\n") if f], rev, base, m)
+    except Exception as e: gaps = [f"the check for untested code failed ({type(e).__name__}: {e})"]
+    for n in gaps: print("note:", n)
     if classes is not None and os.environ.get("GITHUB_OUTPUT"):
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
             out.write("filter=" + " ".join(f"--tests *.{c}" for c in classes) + "\n")
     if os.environ.get("GITHUB_STEP_SUMMARY"):
-        with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out: out.write(f"### Engine tests\n{line}\n")
+        with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out: out.write(f"### Engine tests\n{line}\n" + "".join(f"\n- {n}" for n in gaps) + "\n")
 
 
 def command(mode, picked, kinds):
@@ -487,6 +564,7 @@ def main():
     ap.add_argument("--commit", help="pick for the main-code files of this past commit (its own test changes left out)")
     ap.add_argument("--remap", action="store_true", help="rebuild the coverage map first (gradlew :engine:testMap, about the time of a quick run)")
     ap.add_argument("--no-map", action="store_true", help="ignore the coverage map")
+    ap.add_argument("--focus", action="store_true", help="with the map, run only the classes aimed at the change and leave the rest to CI")
     ap.add_argument("--check-map", metavar="FILE", help="print the quick test classes a map file lacks; exit 1 if any")
     ap.add_argument("--run", action="store_true", help="run the command (output in engine/build/quicktest.log), then testsum.py")
     a = ap.parse_args()
@@ -516,6 +594,13 @@ def main():
     elif not a.no_map:
         print(f"{why}: picking by names (the \"Test map\" workflow publishes one, --remap builds one)")
     mode, picked, notes = pick(files, rev, base, m)
+    if a.focus and mode == "some" and m:
+        ranked = sum(why.startswith(("runs ", "names ")) for why in picked.values())
+        picked, left = focus(picked, m)
+        notes.append(f"focus: {len(left)} of {ranked} mapped classes left to CI")
+    elif a.focus and mode != "none":
+        notes.append("--focus needs the coverage map: nothing left out" if not m else "--focus does not narrow the full quick suite")
+    if mode != "none": notes += untested(changed_files(base, a.commit), rev, base, m)
     for n in notes: print("note:", n)
     if mode == "none":
         print("no engine tests needed (" + (f"{len(files)} files changed, none under engine/" if files else "nothing changed") + ")")

@@ -1,5 +1,5 @@
 """Tests for tools/quicktest.py (BUILD-18): plain `python -m unittest tools/test_quicktest.py` from the repo root, no Gradle."""
-import datetime, os, shutil, subprocess, sys, tempfile, unittest
+import contextlib, datetime, io, json, os, shutil, subprocess, sys, tempfile, unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import quicktest as q
 
@@ -304,6 +304,98 @@ class InARepo(Repo):
         self.write(TESTS + "SlowTest.kt", a_test("SlowTest", slow=True))
         self.write(TESTS + "BaseTest.kt", "abstract class Base {\n    @Test fun t() {}\n}\n\nclass PartTest : Base()\n")
         self.assertEqual(["BTest", "PartTest"], q.missing_from_map({"tests": ["ATest"]}))
+
+
+class Focus(Repo):
+    """BUILD-30: --focus keeps the 60% of the mapped classes that run the fewest main lines; CI never uses it."""
+    MAP = {"commit": "M", "tests": [], "lines": {SRC: [(1, 9, ["BigTest"]), (3, 3, ["SmallTest", "MidTest", "WideTest", "BigTest"]),
+                                                        (4, 5, ["MidTest"]), (4, 7, ["WideTest"])]}}
+
+    def test_the_classes_that_run_the_fewest_lines_stay(self):
+        picked = {c: "runs X.kt:3" for c in ["BigTest", "MidTest", "SmallTest", "WideTest"]}
+        kept, left = q.focus(picked, self.MAP)
+        self.assertEqual((["MidTest", "SmallTest", "WideTest"], ["BigTest"]), (sorted(kept), left))
+        self.assertEqual(4, len(picked))   # the full pick is not touched
+
+    def test_changed_newer_failed_text_and_data_classes_always_stay(self):
+        always = {"ChangedTest": "changed test", "NewTest": "newer than the map", "FailedTest": "failed when the map was built",
+                  "TrTest": "text catalog changed", "GunTest": "reads weapons.json:rifle"}
+        kept, left = q.focus({"SmallTest": "runs X.kt:3", "BigTest": "runs X.kt:3", "MidTest": "runs X.kt:3", **always}, self.MAP)
+        self.assertEqual(set(always) | {"SmallTest", "MidTest"}, set(kept)); self.assertEqual(["BigTest"], left)
+
+    def test_a_class_picked_by_name_that_the_map_lacks_goes_last(self):
+        kept, left = q.focus({"NamedTest": "names f3 from X.kt", "BigTest": "runs X.kt:3"}, {**self.MAP, "tests": []})
+        self.assertEqual((2, []), (len(kept), left))   # 60% of 2, rounded up
+        kept, left = q.focus({"NamedTest": "names f3 from X.kt", "BigTest": "runs X.kt:3", "MidTest": "runs X.kt:3"}, self.MAP)
+        self.assertEqual(["NamedTest"], left)
+
+    def run_main(self, *args):
+        stub(self, "download_map", lambda *a: None)
+        out = io.StringIO()
+        saved = sys.argv; sys.argv = ["quicktest.py", *args]
+        try:
+            with contextlib.redirect_stdout(out): self.assertEqual(0, q.main())
+        finally: sys.argv = saved
+        return out.getvalue()
+
+    def with_a_map(self):
+        tests = [f"T{i}Test" for i in range(5)]
+        for t in tests: self.write(TESTS + t + ".kt", a_test(t))
+        at = self.commit("tests")
+        ranges = [[3, 3, [0, 1, 2, 3, 4]]] + [[10, 10 + i, [i]] for i in range(5)]
+        self.write(q.MAP, json.dumps({"commit": at, "built": "2026-12-22T10:00:00Z", "tests": tests, "files": {SRC: ranges}}))
+        self.edit_line(3, "fun f3() = 33")
+
+    def test_the_option_says_what_it_leaves_to_ci_and_the_default_runs_all(self):
+        self.with_a_map()
+        out = self.run_main("--focus")
+        self.assertIn("focus: 2 of 5 mapped classes left to CI", out)
+        self.assertNotIn("*.T4Test", out); self.assertIn("*.T0Test", out)
+        out = self.run_main()
+        self.assertNotIn("focus", out); self.assertIn("*.T4Test", out)
+
+    def test_without_a_map_nothing_is_left_out(self):
+        self.edit_line(3, "fun f3() = 33")
+        self.write(TESTS + "ATest.kt", a_test("ATest").replace("{}", "{ f3() }"))
+        out = self.run_main("--focus", "--no-map")
+        self.assertIn("--focus needs the coverage map", out); self.assertIn("*.ATest", out)
+
+
+class Untested(Repo):
+    """BUILD-30 (Christian, 2026-12-23): a change to engine code that has no test says so."""
+
+    def notes(self, m=None):
+        return q.untested(q.changed_files("HEAD", None), None, "HEAD", m or self.map(self.start))
+
+    def test_new_code_that_no_test_names_is_listed(self):
+        self.write(SRC, q.read(SRC, None) + "fun brandNew() = 1\nprivate fun helper() = 2\n")
+        notes = self.notes()
+        self.assertTrue(any("no test names" in n and "brandNew" in n for n in notes), notes)
+        self.assertFalse(any("helper" in n for n in notes))   # private: only reached through others
+        self.assertTrue(any("no test was added or edited" in n for n in notes))
+
+    def test_new_code_with_its_test_says_nothing(self):
+        self.write(SRC, q.read(SRC, None) + "fun brandNew() = 1\n")
+        self.write(TESTS + "NewTest.kt", a_test("NewTest").replace("{}", "{ brandNew() }"))
+        self.assertEqual([], self.notes())
+
+    def test_an_edited_function_that_no_test_runs_is_listed(self):
+        self.edit_line(5, "fun f5() = 55")
+        self.assertTrue(any("no quick test runs" in n and "f5" in n for n in self.notes()))
+
+    def test_an_edited_function_that_a_test_runs_only_asks_for_a_test(self):
+        self.edit_line(3, "fun f3() = 33")
+        notes = self.notes()
+        self.assertEqual(1, len(notes)); self.assertIn("no test was added or edited", notes[0])
+
+    def test_a_function_written_after_the_map_is_not_called_untested(self):
+        self.write(SRC, q.read(SRC, None) + "fun later() = 1\n"); self.commit("after the map")
+        self.edit_line(21, "fun later() = 2")
+        self.assertFalse(any("no quick test runs" in n for n in self.notes()))
+
+    def test_comments_and_other_files_say_nothing(self):
+        self.write(SRC, "// words\n" + q.read(SRC, None)); self.write("docs/a.md", "x")
+        self.assertEqual([], self.notes())
 
 
 class CiPick(Repo):

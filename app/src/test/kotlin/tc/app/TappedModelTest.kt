@@ -3,6 +3,7 @@ package tc.app
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import tc.engine.play.ModelView
+import tc.engine.play.Prompt
 import tc.engine.sim.Pos
 import tc.engine.sim.Status
 
@@ -32,5 +33,18 @@ class TappedModelTest {
         assertEquals("a target while aiming", false, centresOn(1, true, setOf(1, 2), false))
         assertEquals("another model while aiming", true, centresOn(3, true, setOf(1, 2), false))
         assertEquals("the tap armed an attack", false, centresOn(1, false, setOf(1), true))
+    }
+
+    /** APP-197: a tap puts a unit in the small panel; the same one again, or empty ground, closes it. */
+    @Test fun aTapOpensChangesAndClosesTheSmallPanel() {
+        assertEquals(listOf(1, 2, null, null), listOf(statAfter(null, 1), statAfter(1, 2), statAfter(1, 1), statAfter(1, null)))
+    }
+
+    /** APP-197: never while an action plays, a target or a point is being chosen, or a prompt waits for something else. */
+    @Test fun theSmallPanelHasNoPlaceWhileSomethingIsChosenOrPlays() {
+        assertEquals("the opponent's turn", true, statFits(Prompt.Watching, choosing = false, quiet = true))
+        assertEquals("an action plays", false, statFits(Prompt.Watching, choosing = false, quiet = false))
+        assertEquals("a target or a point", false, statFits(Prompt.Watching, choosing = true, quiet = true))
+        assertEquals("another prompt", listOf(false, false), listOf(statFits(Prompt.Starting, false, true), statFits(null, false, true)))
     }
 }

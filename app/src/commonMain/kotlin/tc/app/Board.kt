@@ -493,6 +493,13 @@ internal fun DrawScope.drawSmoke(x: Float, y: Float, s: Float) {
     drawCircle(Color(0xFFE6E1D6).copy(alpha = 0.18f), s * 0.24f, Offset(x + s * 0.68f, y + s * 0.62f))
 }
 
+/** RULES-22: a quarter a Smokescreen swathes in smoke: a light haze that is seen through, with a dashed edge. */
+internal fun DrawScope.drawSmokeQuarter(q: tc.engine.sim.SmokeQuarter, c: Float) {
+    val at = Offset(q.left / 100f * c, q.top / 100f * c); val size = Size((q.right - q.left) / 100f * c, (q.bottom - q.top) / 100f * c)
+    drawRect(Color(0xFFB9B4AA).copy(alpha = 0.18f), at, size)
+    drawRect(Color(0xFFE6E1D6).copy(alpha = 0.7f), at, size, style = Stroke(maxOf(1.5f, c * 0.05f), pathEffect = DASH_SMOKE))
+}
+
 /** On-screen size of a cell (pixels) from which tile icons are drawn. */
 internal const val ICON_PX = 22f
 
@@ -658,6 +665,7 @@ private fun DrawScope.drawBase(
 // Drawn every frame, so made once: dash patterns of the line of sight, the targeting reticle and a route, and the reticle's tick directions.
 private val DASH_SIGHT = PathEffect.dashPathEffect(floatArrayOf(10f, 8f))
 private val DASH_RETICLE = PathEffect.dashPathEffect(floatArrayOf(9f, 7f))
+private val DASH_SMOKE = PathEffect.dashPathEffect(floatArrayOf(16f, 12f))
 private val DASH_ROUTE = PathEffect.dashPathEffect(floatArrayOf(10f, 7f))
 private val RETICLE_TICKS = listOf(0f to -1f, 0f to 1f, -1f to 0f, 1f to 0f)
 
@@ -1183,10 +1191,13 @@ internal fun BoardPane(
             // a followed unit: where the camera stands on it when it sets off, as its dice roll
             fun heading(): Offset = track?.let { standOn(it, 0f, zoom.targetValue) } ?: center.targetValue
             focus?.centre = { if (track != null) centreNow() else center.targetValue }
+            focus?.moving = { center.isRunning || zoom.isRunning }
+            focus?.let { it.laid++ }
             focus?.project = { ids ->
                 val c = heading(); val z = zoom.targetValue
                 ids.mapNotNull { id -> latestView.models.firstOrNull { it.id == id && it.pos.x >= 0 }?.let { m -> ((m.atX - c.x) * base * z + vw / 2) to ((m.atY - c.y) * base * z + vh / 2) } }
             }
+            focus?.spot = { p -> val c = heading(); val z = zoom.targetValue; ((p.x + 0.5f - c.x) * base * z + vw / 2) to ((p.y + 0.5f - c.y) * base * z + vh / 2) }
             // APP-96: the table point under a window point (a model dragged in from the deployment row), where the map shows it now
             focus?.toTable = { w ->
                 paneAt[0]?.takeIf { it.isAttached }?.let { pc ->
@@ -1433,6 +1444,7 @@ internal fun BoardPane(
             range?.rings?.let { drawReachRings(it, onScreen) }   // APP-189
             val still = fx == null || progress.value >= 1f
             withTransform({ translate(tx, ty); scale(z, z, Offset.Zero) }) {
+                for (q in view.smoke) drawSmokeQuarter(q, base)   // RULES-22
                 for ((i, s) in rangeShapes.withIndex()) { val (a, shape) = s; if (decks == null) drawRange(a, shape, base) else drawRangeOnLevels(a, shape, deckRanges.getOrNull(i), decks, level, base) }
                 if (still && auras.isNotEmpty()) drawAuraRings(auras, base)   // APP-169: hidden while an action plays, as the cover marks are
                 range?.let { drawRangeMarks(it, base) }
@@ -1521,10 +1533,6 @@ private fun Legend(modifier: Modifier) {
                 Canvas(Modifier.size(24.dp)) { drawTile(k.t, k.h, 0f, 0f, size.width, false, paint, true, k.ob, k.look); if (k.h != 0) levelTag(k.h, center) }
                 Text(k.label, color = P.bone, fontSize = 11.sp)
             }
-        }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Canvas(Modifier.size(24.dp)) { drawRect(Color(0xFF2A2620)); drawSmoke(0f, 0f, size.width) }
-            Text(Tr.t("ui.legend.smoke"), color = P.bone, fontSize = 11.sp)
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Canvas(Modifier.size(24.dp)) { drawRect(Color(0xFF2A2620)); drawRect(P.gold, Offset(2f, 2f), Size(size.width - 4f, size.height - 4f), style = Stroke(3f)) }

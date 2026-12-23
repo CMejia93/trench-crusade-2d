@@ -34,7 +34,11 @@ import tc.engine.play.SeatDriver
 internal val LocalTwoPlayers = staticCompositionLocalOf { false }
 
 /** APP-161: what a match screen keeps for the next one of the same match (the other player's): whether the table shows in 3D. */
-class ScreenKeep { internal var hd = TABLE_3D }
+class ScreenKeep {
+    internal var hd = TABLE_3D
+    /** The board's camera on the screen now, so a test can tap a unit where it stands. */
+    internal var focus: FocusCtl? = null
+}
 
 /**
  * APP-161 (docs/plans/2026-12-21-app-161-pass-and-play.md): a match of two people on this device. The match screen shows the seat of whoever holds it

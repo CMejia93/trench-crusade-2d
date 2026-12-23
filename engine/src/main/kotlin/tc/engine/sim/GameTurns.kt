@@ -113,7 +113,7 @@ internal fun GameState.releaseSpot(eater: ModelState, d: ModelState): Pos? =
 
 /**
  * Necrotic Gaze is a Ranged Attack with a Range of 24" (Mercenaries Compendium p.13), so the Ranged Attack dice modifiers apply: -1 DICE beyond half range
- * (over 12"), -1 DICE for a target in cover, +2 for an Aim ACTION, +1 from a position 3" or more above the target.
+ * (over 12"), -1 DICE for a target in cover, +2 for an Aim ACTION, +1 from a position 3" or more above the target, -1 DICE through a Smokescreen.
  */
 fun GameState.gazeMod(m: ModelState, t: ModelState, note: Boolean = false): Int =
     gazeParts(m, t).onEach { (why, d) -> if (note) rollNote(why, Names.model(m.def), d) }.sumOf { it.second }
@@ -124,6 +124,7 @@ fun GameState.gazeParts(m: ModelState, t: ModelState): List<Pair<String, Int>> =
     if (inCover(m, t) || coverKeyword(t)) add("Target in cover" to -1)
     if (m.id == active?.id && act.aimed) add("Aim ACTION" to 2)
     if (standing(m.pos, m) - standing(t.pos, t) >= 3) add("Elevated position" to 1)
+    smokePenalty(m, m.pos, t, t.pos).let { if (it != 0) add(Names.rule("Smokescreen") to it) }
 }
 
 fun GameState.presenceBlocks(t: ModelState) = markerLock(t) != null
@@ -406,7 +407,12 @@ fun GameState.gunsReady(): List<Pair<WeaponDef, Int>> {
     return guns.mapNotNull { w -> w.range?.let { w to if (engaged) 1 else it } }
 }
 
-fun GameState.legalActions(): List<Action> {
+/**
+ * What the active model may do now. [points] (APP-216) also lists a Shoot with no target for each BLAST weapon that can be aimed at a point: whether the
+ * ACTION is open, by the same rules as every other Shoot (one-shot weapons, HEAVY, a forced first ACTION, ...), with an enemy to shoot or without one.
+ * [canShootPoint] reads them; they are never applied.
+ */
+fun GameState.legalActions(points: Boolean = false): List<Action> {
     val m = active ?: return listOf(Action.End)
     if (act.ended || !m.alive) return listOf(Action.End)
     if (m.inside) {
@@ -460,6 +466,7 @@ fun GameState.legalActions(): List<Action> {
         for (w in openGuns(m, true)) for (t in enemies.filter { near(m, it) }) out += Action.Shoot(t.id, w.id)
     } else {
         for (w in openGuns(m, false)) {
+            if (points && pointBlast(w)) out += Action.Shoot(-1, w.id)
             for (t in enemies) {
                 val d = apart(m, t)
                 if (w.range != null && d <= w.range + Geometry.EPS && !t.hidden && d > minRange(w) + Geometry.EPS * (if (minRange(w) > 0) 1 else -1) && sees(m, t)) {
