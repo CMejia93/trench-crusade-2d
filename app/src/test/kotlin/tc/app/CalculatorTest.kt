@@ -5,6 +5,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import java.io.File
@@ -28,6 +29,8 @@ import tc.engine.data.WeaponKind
 import tc.engine.dice.Frac
 import tc.engine.i18n.Lang
 import tc.engine.i18n.Tr
+import tc.engine.roster.Roster
+import tc.engine.roster.Rosters
 import tc.engine.rules.Calculator
 
 /** BUILD-24: the calculator's numbers are the fixtures' (those the JS port it replaced was checked against), and its two views fit the screen. */
@@ -103,6 +106,43 @@ class CalculatorTest {
             assertEquals(row.weapon.kind == WeaponKind.MELEE, c.divingCharge && c.attackerCharged)
         }
     }
+
+    /** APP-181: a model without a profile weapon attacks with one it can buy, as `id+weapon`, and is offered only what the Builder offers it. */
+    @Test fun aModelAttacksWithAWeaponItBuys() {
+        for (id in listOf("trench-pilgrim", "heretic-trooper", "plague-knight")) {
+            val m = st.data.model(id)
+            assertTrue("$id has no profile weapon", st.weaponsOf(m).isEmpty())
+            assertTrue("$id is not an attacker", m in st.attackers)
+            st.pickAttacker(m)
+            assertEquals(id, st.attacker.id)
+            assertTrue("$id attacks as ${st.armed.key}", st.armed.key.startsWith("$id+"))
+            val options = Rosters.options(st.data, Roster("t", mapOf(id to 1), 100000, null, 1000), id).filter { it.id in st.data.weapons }
+            val refused = options.filter { !it.allowed }.map { it.id }.toSet()
+            assertTrue(refused.isNotEmpty())
+            assertEquals("$id is offered what the Builder refuses", emptySet<String>(), st.boughtBy(m).map { it.weapon.id }.toSet() intersect refused)
+            for (row in st.boughtBy(m)) { st.weapon = row.weapon; assertTrue("$id ${row.weapon.id}", st.duel().odds.pHit.toDouble() > 0) }
+        }
+    }
+
+    @Test fun everyAttackerHasAWeapon() {
+        assertEquals(emptyList<String>(), st.attackers.filter { st.weaponsOf(it).isEmpty() && st.boughtBy(it).isEmpty() }.map { it.id })
+        assertTrue("a Mercenary with no weapon attacks", st.attackers.none { it.id.startsWith("ammo-monk") })
+        assertTrue("a bought weapon is in the grid", st.rows.all { it.attacker.key == it.attacker.id })
+    }
+
+    /** The list shows the profile's weapons first, then those to buy, each under its heading. */
+    @Test @Config(qualifiers = "w411dp-h891dp") fun theWeaponListStartsWithItsOwn() { Tr.with(Lang.EN) {
+        val yuzbasi = st.data.model("yuzbasi")
+        st.pickAttacker(yuzbasi)
+        assertEquals("yuzbasi", st.armed.key)
+        assertEquals("halberd-gun-ranged", st.weapon.id)
+        assertTrue(st.boughtBy(yuzbasi).isNotEmpty())
+        rule.setContent { TcTheme { CalculatorScreen(st) {} } }
+        rule.onNodeWithTag("calc.weapon").performClick()
+        rule.waitForIdle()
+        fun top(key: String) = rule.onNodeWithText(Tr.t(key).uppercase()).fetchSemanticsNode().positionInRoot.y
+        assertTrue(top("ui.calc.weapon.own") < top("ui.calc.weapon.buy"))
+    } }
 
     /** Every weapon against every model has odds, and the ones the duel shows. */
     @Test fun theGridAgreesWithTheDuel() {
