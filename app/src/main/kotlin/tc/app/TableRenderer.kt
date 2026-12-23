@@ -214,10 +214,23 @@ class TableRenderer(private val context: Context) {
     private var sentBlur = 1f
     /** The miniature blur, off in the Eye view; APP-100: it fades out as a cut opens, so the model in the opening is sharp. */
     private fun setBlur() {
-        val k = if (eyeCam != null) 0f else 1f - cut
+        val k = if (eyeCam != null || saver) 0f else 1f - cut
         if (k == sentBlur) return
         sentBlur = k
         view.setDepthOfFieldOptions(View.DepthOfFieldOptions().apply { enabled = k > 0f; cocScale = Dials.BLUR * k; maxForegroundCOC = Dials.MAX_BLUR_PX; maxBackgroundCOC = Dials.MAX_BLUR_PX })
+    }
+
+    private fun setOcclusion(on: Boolean) =
+        view.setAmbientOcclusionOptions(View.AmbientOcclusionOptions().apply { enabled = on; radius = 0.025f; intensity = 1.2f; power = 1.2f })
+
+    private var saver = false
+    /** APP-206, the battery saver: fewer pixels ([Dials.SAVER_SCALE] each way), no ambient occlusion and no miniature blur. */
+    fun setSaver(on: Boolean) {
+        if (on == saver) return
+        saver = on; touch()
+        // equal scales fix the resolution (nothing is measured, so every phone can do it)
+        view.setDynamicResolutionOptions(View.DynamicResolutionOptions().apply { enabled = on; homogeneousScaling = true; minScale = Dials.SAVER_SCALE; maxScale = Dials.SAVER_SCALE })
+        setOcclusion(!on); setBlur()
     }
 
     private fun ghostColour(mi: MaterialInstance, mine: Boolean, part: Float) =
@@ -313,7 +326,7 @@ class TableRenderer(private val context: Context) {
         view.setDepthOfFieldOptions(View.DepthOfFieldOptions().apply { enabled = true; cocScale = Dials.BLUR; maxForegroundCOC = Dials.MAX_BLUR_PX; maxBackgroundCOC = Dials.MAX_BLUR_PX })
         view.setVignetteOptions(View.VignetteOptions().apply { enabled = true; midPoint = 0.6f; feather = 0.65f; roundness = 0.6f; color = floatArrayOf(0.03f, 0.02f, 0.015f, 1f) })
         view.setFogOptions(View.FogOptions().apply { enabled = true; density = 0.09f; maximumOpacity = 0.35f; color = floatArrayOf(0.55f, 0.46f, 0.36f); height = -0.05f; heightFalloff = 2f; distance = 0.6f })
-        view.setAmbientOcclusionOptions(View.AmbientOcclusionOptions().apply { enabled = true; radius = 0.025f; intensity = 1.2f; power = 1.2f })
+        setOcclusion(true)
 
         // the picture quad: 1 x 1, standing on its bottom edge, centred across; uv v = 1 at the top (v = 0 at the top showed the pictures upside down)
         val quadPos = floatArrayOf(-0.5f, 0f, 0f, 0.5f, 0f, 0f, 0.5f, 1f, 0f, -0.5f, 1f, 0f)
@@ -1548,6 +1561,8 @@ class TableRenderer(private val context: Context) {
         const val BLUR = 1f
         /** The most a point may be blurred, in pixels. */
         const val MAX_BLUR_PX = 8
+        /** The battery saver's share of the full resolution, each way. */
+        const val SAVER_SCALE = 0.75f
     }
 
     companion object {

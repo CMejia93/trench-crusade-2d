@@ -169,6 +169,10 @@ internal actual fun HdBoardPane(
         onDispose { life.removeObserver(watch) }
     }
     val heat = rememberHeat()
+    // a very hot phone draws this match's table cheaper from here on
+    val device = rememberDevice()
+    LaunchedEffect(heat.value) { if (HeatGuard.report(heat.value, Holder.session)) device.toast(Tr.t("ui.map.hot"), long = true) }
+    val saver = HeatGuard.saving(Holder.session)
     // APP-30 A2: how far the action playing has got (0..1), driving the 2D effects drawn onto the table in 3D
     val fxProgress = remember { Animatable(1f) }
     LaunchedEffect(fx?.id, fxStart) {   // APP-73: a tap that lands the dice moves the start
@@ -212,6 +216,7 @@ internal actual fun HdBoardPane(
     // push what is shown to the 3D scene after every composition (each call is cheap when nothing changed)
     SideEffect {
         try {
+            renderer.setSaver(saver)
             renderer.setBoard(board, level == 1, view.batteries.filter { it.fired }.flatMapTo(HashSet()) { it.cells })
             renderer.setHighlights(overlays to view.objectives, hdMarks(overlays, view.objectives), board)
             renderer.setBaseDiscs(baseDiscs(view, filled), board)
