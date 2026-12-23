@@ -69,6 +69,20 @@ data class EyeCamera(val eye: V3, val yaw: Double, val pitch: Double, val fovDeg
         return copy(yaw = yaw + dy, pitch = asin(d.y.coerceIn(-1.0, 1.0)).coerceIn(MIN_PITCH, MAX_PITCH))
     }
 
+    /**
+     * APP-204: the cells the Eye view draws without their obstacle, so the picture shows what is seen over it ([Sight.lookedOver]). A piece that one of
+     * [others] (the other models' pictures) stands on stays, or that model would hang in the air.
+     */
+    fun leftOut(board: Board, others: List<Standee>): Set<Pos> {
+        val over = Sight.lookedOver(board, eye.x, eye.z, eye.y, base, feet)
+        return over.filterTo(LinkedHashSet()) { p ->
+            others.none { s ->
+                val dx = s.foot.x - s.foot.x.coerceIn(p.x.toDouble(), p.x + 1.0); val dz = s.foot.z - s.foot.z.coerceIn(p.y.toDouble(), p.y + 1.0)
+                abs(s.foot.y - board.heightAt(p)) < 1e-6 && hypot(dx, dz) < s.width / 2
+            }
+        }
+    }
+
     /** What the crosshair (or a ray through a pixel) meets first. */
     fun hit(board: Board): Hit = hit(board, forward)
 

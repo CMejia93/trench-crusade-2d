@@ -197,10 +197,12 @@ internal actual fun HdBoardPane(
     val latestHover by androidx.compose.runtime.rememberUpdatedState(onHover)
     val hovered = remember(board) { arrayOfNulls<Pair<Pos, Int?>>(1) }   // APP-119: told only when it changes
     val blastShape = remember(board, blast?.blast) { blast?.blast?.let { BlastShape.of(board, it) } }   // APP-168
+    // APP-204: the low cover the model looks over is not drawn while its Eye view is open; turning and zooming change nothing here
+    val leftOut = remember(board, eye?.eye, eye?.base, eye?.feet, standees, view.activeId) { eye?.leftOut(board, standees.filter { it.id != view.activeId }).orEmpty() }
     // push what is shown to the 3D scene after every composition (each call is cheap when nothing changed)
     SideEffect {
         try {
-            renderer.setBoard(board, level == 1, view.batteries.filter { it.fired }.flatMapTo(HashSet()) { it.cells })
+            renderer.setBoard(board, level == 1, view.batteries.filter { it.fired }.flatMapTo(HashSet()) { it.cells }, leftOut)
             renderer.setHighlights(overlays to view.objectives, hdMarks(overlays, view.objectives), board)
             renderer.setBaseDiscs(baseDiscs(view, filled), board)
             renderer.setMotion(fx, fxStart, view, board)
@@ -504,7 +506,7 @@ internal actual fun HdBoardPane(
         if (eye != null) {
             // a friend in the way does not catch the tap: only enemies are targets, and the friends a spell can take (APP-182)
             val foes = eyeTargets?.let { can -> val mine = view.models.filter { it.mine }.mapTo(HashSet()) { it.id }; standees.filter { it.id !in mine || it.id in can } }
-            EyeOverlay(eye, board, eyeAimed, eyeRange, onEyeTurn, onEyeAim, foes, eyeTargets.orEmpty(), armedTarget, onEyeTarget, range?.aim, auras, eyeGround, blast?.hits.orEmpty(), view, targets?.sees.orEmpty()) { fx != null && fxProgress.value < 1f }
+            EyeOverlay(eye, board, eyeAimed, eyeRange, onEyeTurn, onEyeAim, foes, eyeTargets.orEmpty(), armedTarget, onEyeTarget, range?.aim, auras, eyeGround, blast?.hits.orEmpty(), view, targets?.sees.orEmpty(), leftOut) { fx != null && fxProgress.value < 1f }
             EyeInset(eye, board, view, eyeAimed, eyeRange, if (paneH > 0f) (paneW / paneH).toDouble() else 1.0, Modifier.align(Alignment.TopStart).padding(start = 6.dp, top = HudLayout.TOP_CLEAR + 30.dp))
         }
         // a tap skips the followed shot at once
@@ -818,7 +820,10 @@ private fun EyeOverlay(eye: tc.engine.play.EyeCamera, board: Board, aimed: Pos?,
     /** APP-168: the models an aimed BLAST would hit, marked over their heads in [view]. */
     hits: List<BlastMark> = emptyList(), view: ViewState = ViewState.EMPTY,
     /** APP-182: the enemies in Line of Sight and whether each can be taken ([TargetMarks.sees]). */
-    sees: Map<Int, Boolean> = emptyMap(), hidden: () -> Boolean = { false }) {
+    sees: Map<Int, Boolean> = emptyMap(),
+    /** APP-204: the cells drawn without their obstacle: the rings lie on their ground. */
+    leftOut: Set<Pos> = emptySet(), hidden: () -> Boolean = { false }) {
+    fun lies(c: Pos): Double = (if (!board.inBounds(c)) 0 else if (c in leftOut) board.groundAt(c) else board.heightAt(c)) + 0.05
     val latest by androidx.compose.runtime.rememberUpdatedState(eye)
     val latestFoes by androidx.compose.runtime.rememberUpdatedState(foes)
     val latestTarget by androidx.compose.runtime.rememberUpdatedState(onTarget)
@@ -905,7 +910,7 @@ private fun EyeOverlay(eye: tc.engine.play.EyeCamera, board: Board, aimed: Pos?,
                 val a = 2 * PI * i / 96
                 val x = ex + ringR * cos(a); val z = ez + ringR * kotlin.math.sin(a)
                 val c = Pos(kotlin.math.floor(x).toInt(), kotlin.math.floor(z).toInt())
-                val gy = if (board.inBounds(c)) board.heightAt(c).toDouble() + 0.05 else 0.05
+                val gy = lies(c)
                 val q = eye.project(V3(x, gy, z), w.toDouble(), h.toDouble())?.let { Offset(it.x.toFloat(), it.y.toFloat()) }
                 if (q != null && prev != null && i % 2 == 0) drawLine((if (inner) P.gold else P.amber).copy(alpha = 0.8f), prev, q, 2.dp.toPx())
                 prev = q
@@ -920,7 +925,7 @@ private fun EyeOverlay(eye: tc.engine.play.EyeCamera, board: Board, aimed: Pos?,
                 val ang = 2 * PI * i / 96
                 val x = a.cx + a.r * cos(ang); val z = a.cy + a.r * kotlin.math.sin(ang)
                 val cell = Pos(kotlin.math.floor(x).toInt(), kotlin.math.floor(z).toInt())
-                val gy = if (board.inBounds(cell)) board.heightAt(cell).toDouble() + 0.05 else 0.05
+                val gy = lies(cell)
                 val q = eye.project(V3(x, gy, z), w.toDouble(), h.toDouble())?.let { Offset(it.x.toFloat(), it.y.toFloat()) }
                 if (q != null && prev != null && i % 2 == 0) drawLine(cs[(i / 2) % cs.size].copy(alpha = 0.85f), prev, q, 2.dp.toPx())
                 if (q != null) { val d = (x - eye.eye.x) * (x - eye.eye.x) + (z - eye.eye.z) * (z - eye.eye.z); if (d < nearD) { nearD = d; near = q } }
