@@ -75,8 +75,12 @@ class PassAndPlayTest {
             }
             if (d == null) continue
             // what the screen draws holds this seat's hidden charges and none of the other's
-            val planted = s.state.hiddenCharges.filter { it.side == d.humanSide }.map { h -> h.cells.minWith(compareBy({ it.y }, { it.x })) }
-            if (s.prompt !== Prompt.Starting) assertEquals("hidden charges of ${d.humanSide}", planted, d.view.mineMarks.filter { it.second }.map { it.first })
+            fun planted() = s.state.hiddenCharges.toList().filter { it.side == d.humanSide }.map { h -> h.cells.minWith(compareBy({ it.y }, { it.x })) }
+            fun drawn() = d.view.mineMarks.filter { it.second }.map { it.first }
+            // the game plants a charge on its own thread and takes the view just after: give the view time to follow
+            val late = System.currentTimeMillis() + 5_000
+            while (planted() != drawn() && System.currentTimeMillis() < late) Thread.sleep(5)
+            if (s.prompt !== Prompt.Starting) assertEquals("hidden charges of ${d.humanSide}", planted(), drawn())
             if (d.view.mineMarks.any { !it.second }) throw AssertionError("a charge of the other side is drawn for ${d.humanSide}")
             when (val p = d.prompt) {
                 is Prompt.PickModel -> d.chooseModel(p.candidates.first())
