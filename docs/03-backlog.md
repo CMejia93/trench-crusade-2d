@@ -13,7 +13,6 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 - **APP-36** [THREAD] [Sonnet] (🔒 S5 waits for phone check APP-38; ⛓ waits for APP-146: APP-38 is re-run on its 160 px figures and the tuning starts from them; done S0-S4, S6; left: S5 phone check and tuning, 07 "APP-38"): unit sprites. Plan: `docs/plans/2026-12-13-app-36-unit-sprites.md`.
 
 ## Ranked plans (re-ranked 2026-12-18 at Christian's one-time request: by how critical, then the largest plan first; Team account re-ranked 2026-12-16; each new plan placed by how critical it is)
-- **BUILD-23** [THREAD] [Sonnet] (gate cleared 2026-12-23: name `trench2d`, secrets set): web build and CI deploy. Plan: `docs/plans/2026-12-18-app-116-web-port.md`, BUILD-23, "Amendment (2026-12-23)".
 - **APP-109** [THREAD] [Opus] (⛓ waits for BUILD-23: the site exists; after APP-177): Play online in the web app, host and join. Plan: `docs/plans/2026-12-18-app-105-hosted-network-match.md`, APP-109, "Amendment (2026-12-18, APP-116)", "Amendment (2026-12-23)".
 - **APP-172** [THREAD] [Opus] (best after PR 222, SIM-51, SIM-52, APP-192): in a match of two languages each player reads their own. Plan: `docs/plans/2026-12-21-app-172-each-players-language.md`.
 - **APP-209** [THREAD] [Opus]: the hit is shown before any question about the injury (Blood Magic and the like). Plan: `docs/plans/2026-12-23-app-209-hit-before-injury-questions.md`.
