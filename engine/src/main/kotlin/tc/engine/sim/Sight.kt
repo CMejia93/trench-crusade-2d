@@ -213,6 +213,26 @@ object Sight {
         return false
     }
 
+    /**
+     * Non Pavebo (Court p.17): a terrain piece would give the base at `t` (feet at `h`) Cover, whoever attacks: it touches one rising 1/2" or more that is
+     * at least as wide as the base across the line to it, or more than half of it is under a deck. The same pieces [cover] counts.
+     */
+    fun sheltered(b: Board, t: Pt, h: Double, mm: Int): Boolean {
+        val r = Geometry.radius(mm)
+        if (b.decks.isNotEmpty() && under(b, t, r, h)) return true
+        val cx = Geometry.toInches(t.x); val cy = Geometry.toInches(t.y); val reach = r + Geometry.CONTACT + Geometry.EPS
+        for (gx in floor(cx - reach).toInt()..floor(cx + reach).toInt()) for (gy in floor(cy - reach).toInt()..floor(cy + reach).toInt()) {
+            if (gx !in 0 until b.width || gy !in 0 until b.height) continue
+            val p = Pos(gx, gy)
+            if (!rises(b, p, h) || Geometry.baseToCell(t, r, p) > Geometry.CONTACT + Geometry.EPS) continue
+            val dx = cx.coerceIn(gx.toDouble(), gx + 1.0) - cx; val dy = cy.coerceIn(gy.toDouble(), gy + 1.0) - cy
+            val len = sqrt(dx * dx + dy * dy)
+            val nx = if (len < 1e-9) 1.0 else -dy / len; val ny = if (len < 1e-9) 0.0 else dx / len
+            if (runWidth(b, p, h, nx, ny) + 1e-9 >= mm / 25.4) return true
+        }
+        return false
+    }
+
     /** MOVE-17: more than half the base at `t` (feet at `h`) lies under decks. */
     private fun under(b: Board, t: Pt, r: Double, h: Double): Boolean = Geometry.fractionIn(t, r) { c -> b.deckOver(c).let { it != null && it.h > h + 1 } } > 0.5 + 1e-3
 

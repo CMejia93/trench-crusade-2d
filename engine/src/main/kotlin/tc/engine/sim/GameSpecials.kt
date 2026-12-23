@@ -211,7 +211,7 @@ fun GameState.infernoCosts(m: ModelState): List<Int> {
     val knows = "burning-inferno" in m.def.abilities || "burning-inferno" in act.borrowed || "craven-vassalage-moloch" in m.def.abilities
     if (!knows || m.def.ranged == null || !spellAvailable(m, "burning-inferno")) return emptyList()
     val costs = castCosts.getValue("burning-inferno")
-    return if (act.freeSpell) listOf(costs.max()) else costs.filter { it <= spellBlood(m.side) }
+    return if (act.freeSpell) listOf(costs.max()) else costs.filter { it <= spellBlood(m.side, m) }
 }
 
 /**
@@ -888,7 +888,7 @@ fun GameState.castOptions(m: ModelState): List<Action.Cast> {
     if (act.ended || !m.alive) return emptyList()
     val out = ArrayList<Action.Cast>()
     out += specialOptions(m)
-    val pool = spellBlood(m.side)
+    val pool = spellBlood(m.side, m)
     val enemies = enemiesOf(m)
     fun see(t: ModelState) = sees(m, t)
     for (spell in m.def.abilities + act.borrowed + (if ("craven-vassalage-moloch" in m.def.abilities) listOf("burning-inferno") else emptyList())) {
@@ -1139,7 +1139,7 @@ internal fun GameState.doCast(m: ModelState, a0: Action.Cast, rng: Rng) {
 private val BORROWABLE = setOf("aim", "god-is-with-us", "arise-and-be-healed", "away-serpents", "blessed-psalm", "hold-your-fire", "set-mine", "fortify")
 /** Brand of Moloch: the cost of the dearest Goetic Spell the model could cast for free that its Sin Markers cannot pay for now (0 if none). */
 fun GameState.freeSpellGain(m: ModelState): Int =
-    (m.def.abilities + act.borrowed).filter { it !in m.spellsCast }.mapNotNull { castCosts[it]?.max() }.filter { it > spellBlood(m.side) }.maxOrNull() ?: 0
+    (m.def.abilities + act.borrowed).filter { it !in m.spellsCast }.mapNotNull { castCosts[it]?.max() }.filter { it > spellBlood(m.side, m) }.maxOrNull() ?: 0
 private fun GameState.mockable(e: ModelState): Set<String> = e.def.abilities.filter { it in BORROWABLE || it in castCosts }.toSet()
 
 /** SIM-19: the log line of a marker-removal ACTION, the marker lock when it kept Blood Markers on, and Virtuous Rewards (Tabot) when anything came off. */

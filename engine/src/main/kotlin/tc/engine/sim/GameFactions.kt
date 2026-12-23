@@ -13,6 +13,7 @@ import tc.engine.sim.GameState.Altar
 import tc.engine.sim.GameState.Mercurial
 import tc.engine.platform.HashSet
 import tc.engine.platform.Math
+import tc.engine.roster.PowerClass
 
 // GameState, part: sins, blessings and faction mechanics (Saint auras, Blessing Markers, Weregild thresholds, Lanx, Parted Paths, Totemic Sin, Taedium Operandi, unsummoning, Petty Noble, Mercurial Blade, Altars of Torment, Blood and Sin Marker pools). See docs/agent-reference.md, "sim/ file layout".
 
@@ -144,15 +145,24 @@ internal fun GameState.partedPaths(): List<Pair<ModelState, Set<Pos>>> {
 /** Worth the Weregild Threshold (as Amass Wealth may have halved it) or more in ducats; Mercenaries paid in Glory are neither above nor below it. */
 fun GameState.aboveThreshold(t: ModelState): Boolean = ducatValue(t)?.let { it >= thresholdFor(t) } == true
 internal fun GameState.ducatValue(t: ModelState): Int? = if (t.def.baseCost == 0 && t.def.glory > 0) null else data.totalCost(t.def)
-/** Non Pavebo (Pride): standing in Open terrain with nothing that would give COVER within reach. */
-internal fun GameState.exposed(m: ModelState): Boolean =
-    board.at(m.pos) == Terrain.OPEN && !coverKeyword(m) && (-1..1).none { dx -> (-1..1).any { dy -> val p = m.pos.step(dx, dy); board.inBounds(p) && board.at(p).let { tt -> tt == Terrain.COVER || tt == Terrain.BLOCKER } } }
+/**
+ * Non Pavebo (Pride, Court p.17): more than half the base on Open terrain (trench floors included, Rulebook p.19), and no terrain piece that would give it
+ * COVER ([Sight.sheltered]). The COVER Keyword from Battlekit or Fortify is no terrain piece and does not count.
+ */
+internal fun GameState.exposed(m: ModelState): Boolean {
+    val mm = baseMm(m)
+    val open = Geometry.fractionIn(m.at, Geometry.radius(mm)) { c ->
+        val p = if (m.level == 0) c else Pos(c.x, c.y, m.level)
+        board.inBounds(p) && (board.at(p) == Terrain.OPEN || board.at(p) == Terrain.TRENCH) && !board.isDifficult(p) && !board.dangerous(p)
+    }
+    return open > 0.5 + 1e-3 && !Sight.sheltered(board, m.at, standing(m.pos, m), mm)
+}
 /** Aura of Sin: an enemy model within 6" of a Desecrated Saint does not count as friendly for abilities of its own side. */
 fun GameState.underAuraOfSin(x: ModelState) = saintsWith("aura-of-sin").any { it.side != x.side && within(it, x, AuraRadius.SIN) }
 /** Totemic: a friendly DEMONIC model activating within 1" of another friendly Desecrated Saint gains a Sin Marker. */
 internal fun GameState.totemicSin(m: ModelState) {
     if ("DEMONIC" !in m.def.keywords) return
-    if (saintsWith("totemic").any { it.side == m.side && it.id != m.id && near(it, m) }) { m.sin++; note(Tr.t("log.factions.gains_a_sin_marker", "m" to name(m), "sin" to m.sin, "rule" to Names.rule("Totemic"))) }
+    if (m.sin < 6 && saintsWith("totemic").any { it.side == m.side && it.id != m.id && near(it, m) }) { m.sin++; note(Tr.t("log.factions.gains_a_sin_marker", "m" to name(m), "sin" to m.sin, "rule" to Names.rule("Totemic"))) }
 }
 /** Taedium Operandi: this attacker may still make its once-per-Activation swap (a Sloth warband's active DEMONIC model with room for the Sin Markers). */
 internal fun GameState.taediumOffered(a: ModelState) = a.id == active?.id && !act.taediumDone && "DEMONIC" in a.def.keywords && a.sin < 6 && sideHas(a.side, "taedium-operandi")
@@ -391,15 +401,18 @@ fun GameState.autoWrack(al: Altar): Int = if (al.victim == null) 0 else 3
 
 /** Markers needed to turn an Injury Roll into a Bloodbath Roll. */
 /** Sin Markers (1.1): a Goetic Spell removes Sin Markers from friendly DEMONIC models on the battlefield. */
-private fun GameState.spellPool(side: Int): List<ModelState> = models.filter { spellUnits(it, side) > 0 }
-fun GameState.spellBlood(side: Int) = models.sumOf { spellUnits(it, side) } + altars.filter { it.owner == side }.sumOf { it.sin }
+private fun GameState.spellPool(side: Int, caster: ModelState?): List<ModelState> = models.filter { spellUnits(it, side, caster) > 0 }
+/** The markers `side` can pay with for a Goetic Spell of `caster` (see [spellUnits]). */
+fun GameState.spellBlood(side: Int, caster: ModelState? = null) = models.sumOf { spellUnits(it, side, caster) } + altars.filter { it.owner == side }.sumOf { it.sin }
 
 /**
  * Markers `m` offers to pay for `side`'s Goetic Spells: the Sin Markers of a friendly DEMONIC model on the battlefield, or - for a model devoured by one of the
  * side's Sin Eaters (Mercenaries Compendium p.14) - its Blood Markers and Sin Markers alike.
+ * Non Pavebo (Pride, Court p.17): `caster` cannot spend the markers next to another friendly model that has any Goetic Power.
  */
-fun GameState.spellUnits(m: ModelState, side: Int): Int = when {
+fun GameState.spellUnits(m: ModelState, side: Int, caster: ModelState? = null): Int = when {
     !m.alive -> 0
+    caster != null && m !== caster && m.side == side && sideHas(side, "non-pavebo") && m.def.abilities.any { PowerClass.boughtGoetic(data, it) } -> 0
     m.inside -> if (models.any { it.devoured === m && it.side == side }) m.sin + m.blood else 0
     m.side == side && ("DEMONIC" in m.def.keywords || sideHas(side, "vetiti-voluptas")) -> m.sin
     else -> 0
@@ -409,11 +422,11 @@ fun GameState.spellUnits(m: ModelState, side: Int): Int = when {
 private fun GameState.takeUnits(m: ModelState, n: Int) { val s = minOf(m.sin, n); m.sin -= s; m.blood -= (n - s) }
 
 /**
- * Removes `cost` Sin Markers from the side's friendly DEMONIC models: the ones the side's chooser names when `caster` is given and the choice
+ * Removes `cost` Sin Markers from the side's friendly DEMONIC models: the ones the side's chooser names when `choose` is set and the choice
  * matters, otherwise from the models holding most first. False (nothing removed) if the side does not have enough.
  */
-internal fun GameState.payBlood(cost0: Int, side: Int, caster: ModelState? = null, what: String = ""): Boolean {
-    val pool = spellPool(side)
+internal fun GameState.payBlood(cost0: Int, side: Int, caster: ModelState, what: String = "", choose: Boolean = true): Boolean {
+    val pool = spellPool(side, caster)
     val altarSin = altars.filter { it.owner == side }.sumOf { it.sin }
     if (pool.sumOf { spellUnits(it, side) } + altarSin < cost0) return false
     if (cost0 <= 0) return true
@@ -425,7 +438,7 @@ internal fun GameState.payBlood(cost0: Int, side: Int, caster: ModelState? = nul
         if (cost == 0) return true
     }
     val total = pool.sumOf { spellUnits(it, side) }
-    if (caster != null && pool.size > 1 && total > cost) {
+    if (choose && pool.size > 1 && total > cost) {
         val pick = choosers[side]?.paySin(this, caster, what, cost, pool)
         if (pick != null && pick.values.all { it > 0 } && pick.values.sum() == cost && pick.all { (id, n) -> pool.any { it.id == id && spellUnits(it, side) >= n } }) {
             for ((id, n) in pick) takeUnits(model(id), n)

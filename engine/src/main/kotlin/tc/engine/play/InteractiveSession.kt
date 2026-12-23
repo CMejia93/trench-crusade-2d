@@ -1838,7 +1838,7 @@ class InteractiveSession(
             if (!blessingPrompts) return true
             if (blackHeartNext) { blackHeartNext = false; return true }
             val chances = listOf(tc.engine.dice.SuccessRoll.passChance(dice).toDouble(), tc.engine.dice.SuccessRoll.passChance(dice + 1).toDouble())
-            return ask(Prompt.CastBlackHeart(m, what, dice, g.spellBlood(m.side), chances)) { it is Boolean } as Boolean
+            return ask(Prompt.CastBlackHeart(m, what, dice, g.spellBlood(m.side, m), chances)) { it is Boolean } as Boolean
         }
 
         override fun castBloodMagic(g: GameState, caster: ModelState, target: ModelState, dice: Int, injMod: Int): Boolean {
@@ -1849,7 +1849,7 @@ class InteractiveSession(
                     dist.probWhere { tc.engine.dice.Injury.classify(it) == tc.engine.dice.InjuryOutcome.OUT_OF_ACTION }.toDouble()
             }
             val (d0, o0) = odds(dice); val (d1, o1) = odds(dice + 1)
-            return ask(Prompt.CastBloodMagic(caster, target, dice, g.spellBlood(caster.side), listOf(d0, o0, d1, o1))) { it is Boolean } as Boolean
+            return ask(Prompt.CastBloodMagic(caster, target, dice, g.spellBlood(caster.side, caster), listOf(d0, o0, d1, o1))) { it is Boolean } as Boolean
         }
 
         override fun mortalSuffering(g: GameState, by: ModelState, target: ModelState, rule: String): Boolean {
@@ -2059,7 +2059,7 @@ class InteractiveSession(
         override fun paySin(g: GameState, caster: ModelState, what: String, cost: Int, holders: List<ModelState>): Map<Int, Int>? {
             if (!blessingPrompts) return null
             val a = ask(Prompt.PaySin(caster, what, cost, holders)) { a ->
-                a === AutoSin || (a is SinPayment && a.take.values.all { it > 0 } && a.take.values.sum() == cost && a.take.all { (id, n) -> holders.any { it.id == id && g.spellUnits(it, caster.side) >= n } })
+                a === AutoSin || (a is SinPayment && a.take.values.all { it > 0 } && a.take.values.sum() == cost && a.take.all { (id, n) -> holders.any { it.id == id && g.spellUnits(it, caster.side, caster) >= n } })
             }
             return (a as? SinPayment)?.take
         }

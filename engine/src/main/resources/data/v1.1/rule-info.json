@@ -363,7 +363,7 @@
   },
   "non-pavebo": {
    "name": "Non Pavebo",
-   "text": "Special rule of the High Cathedra of Pride, replacing Mortal Suffering. Whenever a friendly ELITE model Activates in Open terrain and not touching a terrain piece (at least 1/2\" high and as wide as its base) that would give it COVER, place 2 SIN MARKERS next to it."
+   "text": "Special rule of the High Cathedra of Pride, replacing Mortal Suffering. Whenever a friendly ELITE model Activates in Open terrain and not touching a terrain piece (at least 1/2\" high and as wide as its base) that would give it COVER, place 2 SIN MARKERS next to it. When a model in the warband casts a spell, it cannot spend SIN MARKERS next to other friendly models that have any Goetic Powers."
   },
   "burning-shame": {
    "name": "Burning Shame",

@@ -808,7 +808,7 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
         // Blood Magic (Court p.12): cast before the attack's first Injury Roll (1 Sin Marker); +1 INJURY DICE on every Injury Roll of the attack, each model of a BLAST included.
         if ("blood-magic" in a.def.abilities && bloodMagicCast == null && "blood-magic" !in a.spellsCast) {
             // decided once, at the attack's first Injury Roll: with no Sin Marker then, it cannot be cast later in the same attack
-            bloodMagicCast = spellBlood(a.side) >= 1 && (choosers[a.side]?.castBloodMagic(this, a, t, dice, injMod) ?: true) && payBlood(1, a.side, a, "Blood Magic")
+            bloodMagicCast = spellBlood(a.side, a) >= 1 && (choosers[a.side]?.castBloodMagic(this, a, t, dice, injMod) ?: true) && payBlood(1, a.side, a, "Blood Magic")
             if (bloodMagicCast == true) {
                 a.spellsCast += "blood-magic"
                 note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.casts_injury_dice", "a" to name(a), "rule" to Names.rule("Blood Magic")))
@@ -817,8 +817,8 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
         if (bloodMagicCast == true) dice += 1
         if ("blessing-serpent-moon" in t.def.abilities) {
             val room = maxOf(0, 3 + injMod)
-            val pairs = minOf(3, room, spellBlood(t.side) / 2)
-            if (pairs > 0 && payBlood(pairs * 2, t.side)) {
+            val pairs = minOf(3, room, spellBlood(t.side, t) / 2)
+            if (pairs > 0 && payBlood(pairs * 2, t.side, t, choose = false)) {
                 injMod -= pairs
                 note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.casts_injury_modifier", "t" to name(t), "pairs" to pairs, "rule" to Names.rule("Blessing of the Serpent Moon")))
             }
@@ -850,7 +850,7 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
     if (infects && "INFECTION MARKERS" !in w.tags) note(if (w.id == "infested-rifle") tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.semi_sentient_bullets_the_critical") else tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.infection_markers", "rule" to Names.rule("Infested Carcasses")))
     var spellLabel: String? = null
     if (!friendly && (outcome == InjuryOutcome.DOWN || outcome == InjuryOutcome.OUT_OF_ACTION) && "oracle-beast-cloak" in t.def.abilities &&
-        t.oracleTurn != turn && payBlood(3, t.side)) {
+        t.oracleTurn != turn && payBlood(3, t.side, t, choose = false)) {
         t.oracleTurn = turn; outcome = InjuryOutcome.NO_EFFECT; spellLabel = "ORACLE BEAST CLOAK: NO EFFECT"
         note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.casts_the_injury_is_negated", "t" to name(t), "rule" to Names.rule("Oracle Beast Cloak")))
     }
@@ -870,7 +870,7 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
     }
     if (outcome == InjuryOutcome.MINOR_HIT && slothAura(t)) { outcome = InjuryOutcome.DOWN; note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.aura_of_sloth_minor_hit")) }
     var stayUp = false
-    if (outcome == InjuryOutcome.DOWN && "too-proud-to-fall" in t.def.abilities && t.alive && payBlood(2, t.side)) {
+    if (outcome == InjuryOutcome.DOWN && "too-proud-to-fall" in t.def.abilities && t.alive && payBlood(2, t.side, t, choose = false)) {
         stayUp = true; note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.casts_stays_standing", "t" to name(t), "rule" to Names.rule("Too Proud to Fall")))
     }
     if (!friendly && "DEMONIC" in a.def.keywords && sideHas(a.side, "exterminans-omnium") && (a.element == "FIRE" || w.tags.any { it == "FIRE" || it.startsWith("FIRE ") })) {
