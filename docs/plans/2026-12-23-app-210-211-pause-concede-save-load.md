@@ -1,0 +1,42 @@
+# APP-210, APP-211: Concede and a pause menu that fits, save and load a match (plan)
+
+Written against 0026d0c (main, 2026-12-23, the planner). No code changed.
+
+**Lane, model, size:** two threads in this order (both change the pause screen). APP-210 [CODE] [Sonnet], 45-60 min. APP-211 [THREAD] [Opus], 2-3 h.
+
+## Christian's findings (2026-12-23)
+- Smoke step 17: "concede option missing".
+- "pause menu, on landscape end match button displays shorter than the othes, use two rows for the buttons if neccesary".
+- "remove rematch option from main menu, replace with save and load match."
+
+## APP-210: the pause screen
+The cause: `HudPauseScreen` (`HudGameMenu.kt` ~40) is one column of 7 or 8 buttons, taller than a phone on its side. `InteractiveSession.concede(side)` exists (APP-107), but no screen calls it.
+1. Under 480 dp of height the buttons go in two columns up to 560 dp wide, all one size, Resume across the top; in portrait one column as today. If they still do not fit (large font), the block scrolls.
+2. **Concede** (crimson), between Restart and End match. It asks "Concede this match? Your opponent wins." and then the normal Game Over shows, with its result, deeds and Play again. End match still leaves with no result.
+3. `GameDriver.concede()`: `InteractiveSession` and `SeatDriver` for the seat that holds the phone; `RemoteSession` with a new frame that concedes and keeps the line open, so Game Over arrives (`Leave` closes it).
+4. The Game Over text for this case: "You conceded." / "<warband> conceded." in place of "a player left the match" (`net.gave_up`, kept for a player who left). English and Spanish.
+5. Restart and End match open one dialog with both choices today; each gets its own question.
+6. Tests: every pause button has one height and is inside the screen at 800 x 360, 891 x 411 and 360 x 800, with and without a keyboard; Concede from the screen reaches `Prompt.GameOver` with the other side the winner, against the AI, in pass and play (the right seat) and through `SoloHost`.
+7. 07, smoke steps 13 and 18: the two columns, Concede.
+
+## APP-211: save and load in place of Rematch
+`MatchRecord` (APP-107) already writes a whole match (lists, table, every answer) and plays it again up to there; Undo does the same. Its seed comes from `MatchPapers` (two devices); a match on one device has a plain `seed`.
+1. **Engine, `SavedMatch`** (`play/net/`, beside `MatchRecord`, sharing its fields): seed, sides, people, warbands, scenario, board, `Played`, plus the app version, the date, the Turn, the score, and a short digest of the state (Turn, side to act, every model's place, status and markers, Victory Points). `session(data)` replays it.
+2. **It must come back the same.** After the replay the digest is compared. If it differs (a newer app changed a rule or the AI), the match is not opened: "This match was saved by another version of the game and cannot go on." It stays in the list, marked, until deleted. No migration.
+3. **Measure the load:** a finished 5-Turn match at 800 on the PC, and on the emulator. Over 1 s it shows "Loading…" off the UI thread, with ✕. Over 10 s on the emulator: stop and note it as a finding.
+4. **Store:** `MatchStore`, like `TableStore`, in the device's saved values "matches", at most 10. On the web, first see that `SoloHost`'s `save` text reaches the page and how much a browser keeps; `save` false shows "no room".
+5. **Save:** in the pause screen, "Save match", in both kinds of match on one device, whenever the player has a choice to make; at any other moment it saves up to the last answer. A toast says so and the match goes on. Saving the same match again replaces its entry. Not in an online match.
+6. **Load:** the main menu's middle tile becomes "Load match" with the newest save's three lines (format and scenario, you, opponent) and its Turn; greyed with "No saved matches" when there are none. It opens a list, newest first: names, scenario, Turn, score, date; tap loads, 🗑 asks and deletes. Loading keeps the entry; a match that reaches Game Over deletes its own.
+7. **Rematch goes:** its tile, `MenuModel.Rematch`, `ui.menu.rematch*` and what only it used. "Play again" at Game Over stays.
+8. Tests: save in the middle of an Activation, a Dash and a prompt, load, and both sessions play on alike to the end with the same answers; your own map and pass and play; a changed digest is refused; `MenuFitTest` and `MenuModelTest` for the tile; the list at 800 x 360 and 360 x 800.
+9. 07: one smoke line in step 13: save, End match, Load match, the same table.
+
+Commits: `APP: APP-210 Concede, and the pause menu fits`, `SIM: APP-211 saved matches`, `APP: APP-211 save and load in place of Rematch`.
+
+## Execution log (APP-210)
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+
+## Execution log (APP-211)
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
