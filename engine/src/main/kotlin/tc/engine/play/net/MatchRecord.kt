@@ -12,11 +12,17 @@ import tc.engine.sim.Warband
  * APP-107: what the host knows of a match beside the game itself, made once when everybody has joined: its [secret] half of the seed, the other halves and
  * the keys of the seats on other devices by side, and the players' names by side.
  */
-@Serializable data class MatchPapers(val matchId: String, val secret: String, val nonces: Map<Int, String>, val keys: Map<Int, String>, val names: List<String>) {
+@Serializable data class MatchPapers(
+    val matchId: String, val secret: String, val nonces: Map<Int, String>, val keys: Map<Int, String>, val names: List<String>,
+    /** APP-211: the seed of a match on one device, which nobody has to agree on. */
+    val ownSeed: Long? = null,
+) {
     /** The seed the session must be made with. */
-    val seed: Long get() = FairDice.seed(secret, nonces)
+    val seed: Long get() = ownSeed ?: FairDice.seed(secret, nonces)
 
     companion object {
+        /** APP-211: for a match on this device alone. */
+        fun of(s: InteractiveSession) = MatchPapers("", "", emptyMap(), emptyMap(), s.warbands.map { it.name }, s.seed)
         /** [secret]: the one whose commitment the [JoinDesk] offered; [joins]: who joined, by side; [hostName]: the player on this device, if there is one. */
         fun of(matchId: String, secret: String, joins: Map<Int, ClientFrame.Join>, hostName: String = "") =
             MatchPapers(matchId, secret, joins.mapValues { it.value.nonce }, joins.mapValues { FairDice.secret() }, (0..1).map { joins[it]?.name?.take(40) ?: hostName })
@@ -41,9 +47,14 @@ import tc.engine.sim.Warband
 @Serializable data class MatchRecord(
     val protocol: Int, val rules: String, val papers: MatchPapers, val humanSide: Int, val people: Set<Int>, val warbands: List<Warband>, val scenario: ScenarioDto,
     val board: BoardDto, val played: Played,
+    /** APP-211: the table at the last choice a player had, to see that the match comes back the same ([InteractiveSession.agrees]). */
+    val mark: MatchMark? = null,
 ) {
-    constructor(s: InteractiveSession, papers: MatchPapers) :
-        this(PROTOCOL, s.data.rulesVersion, papers, s.humanSide, s.seats, s.warbands, ScenarioDto(s.scenario), BoardDto.of(s.startBoard), Played(s))
+    // the mark is read before the answers: with one more answer it is still a table on the way
+    constructor(s: InteractiveSession, papers: MatchPapers) : this(
+        mark = s.mark, protocol = PROTOCOL, rules = s.data.rulesVersion, papers = papers, humanSide = s.humanSide, people = s.seats, warbands = s.warbands,
+        scenario = ScenarioDto(s.scenario), board = BoardDto.of(s.startBoard), played = Played(s),
+    )
 
     fun encode(): String = json.encodeToString(serializer(), this)
 
@@ -51,7 +62,7 @@ import tc.engine.sim.Warband
     fun session(data: GameData, seat: Int = humanSide): InteractiveSession {
         val b = board.board()
         val s = InteractiveSession(data, warbands[seat], warbands[1 - seat], scenario.scenario(b), papers.seed, seat, Personality.byName(played.ai), manualDeploy = played.manualDeploy, blessingPrompts = played.prompts,
-            replay = played.steps.map { it.step() }, seats = people, firstOptions = played.options, givenUp = played.conceded)
+            replay = played.steps.map { it.step() }, seats = people, firstOptions = played.options, givenUp = played.conceded, expected = mark)
         for (side in people) (played.steps.mapNotNull { it.options[side] }.lastOrNull() ?: played.options[side]).applyTo(s.options(side))
         return s
     }

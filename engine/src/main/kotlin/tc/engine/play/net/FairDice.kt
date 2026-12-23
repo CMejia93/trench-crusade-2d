@@ -17,6 +17,9 @@ object FairDice {
     fun seed(secret: String, nonces: Map<Int, String>): Long =
         sha256((listOf(secret) + nonces.entries.sortedBy { it.key }.map { "${it.key}=${it.value}" }).joinToString(":")).take(8).fold(0L) { n, b -> (n shl 8) or (b.toLong() and 0xff) }
 
+    /** APP-211: a short mark of [text], to see that two are the same. */
+    internal fun digest(text: String): String = hex(sha256(text)).take(16)
+
     private fun sha256(s: String): ByteArray = sha256(s.encodeToByteArray())
     private fun hex(b: ByteArray) = b.joinToString("") { (it.toInt() and 0xff).toString(16).padStart(2, '0') }
 }

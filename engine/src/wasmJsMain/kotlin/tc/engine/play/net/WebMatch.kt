@@ -13,17 +13,29 @@ import kotlin.js.js
  * ([RemoteSession.stop]) or another one begins. To go away without leaving it, just close the page.
  */
 class WebMatch(private val data: GameData, private val worker: String, private val resources: String) {
-    class Saved internal constructor(val record: MatchRecord, val ticket: SeatTicket)
+    class Saved(val record: MatchRecord, val ticket: SeatTicket)
 
     /** [half]: as for [RemoteSession.join]. */
     fun play(setup: SoloSetup, name: String, roster: Roster, onError: (String) -> Unit, half: () -> String = FairDice::secret, onStart: (RemoteSession) -> Unit) {
-        forget()
+        forget(); record = null
         RemoteSession.join(data, line(setup, onError), name, roster, onError, half = half) { begin(it, onStart) }
     }
-    fun resume(s: Saved, onError: (String) -> Unit, onStart: (RemoteSession) -> Unit) {
-        RemoteSession.rejoin(data, line(SoloSetup.of(s.record), onError), s.ticket, onError) { begin(it, onStart) }
+    /** What it returns gives up waiting for the match and ends its Worker. */
+    fun resume(s: Saved, onError: (String) -> Unit, onStart: (RemoteSession) -> Unit): () -> Unit {
+        record = null
+        var line: Transport? = null; var begun = false
+        val failed = { why: String -> if (!begun) line?.close(); onError(why) }
+        val to = line(SoloSetup.of(s.record), failed)
+        line = to
+        RemoteSession.rejoin(data, to, s.ticket, failed) { begun = true; begin(it, onStart) }
+        return { to.close(); forget() }
     }
-    private fun line(setup: SoloSetup, onError: (String) -> Unit) = WorkerTransport(worker, resources, setup, { if (it == null) drop(RECORD) else store(RECORD, it) }, onError)
+    private fun line(setup: SoloSetup, onError: (String) -> Unit) =
+        WorkerTransport(worker, resources, setup, { if (it == null) drop(RECORD) else { record = it; store(RECORD, it) } }, onError)
+    /** The last record the Worker has sent, also when the browser kept none and after the match has ended. */
+    private var record: String? = null
+    /** APP-211: the match played now, as far as its last answer; null before its first prompt. */
+    fun current(s: RemoteSession): Saved? = record?.let { MatchRecord.decode(it, data) }?.let { Saved(it, s.ticket) }
     private fun begin(s: RemoteSession, onStart: (RemoteSession) -> Unit) {
         store(TICKET, Json.encodeToString(SeatTicket.serializer(), s.ticket))
         s.onLeft = { forget() }

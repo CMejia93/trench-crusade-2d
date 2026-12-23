@@ -129,6 +129,7 @@ import tc.engine.sim.castReach
 import tc.engine.sim.pointContext
 import tc.engine.sim.pointArea
 import tc.engine.sim.canRend
+import tc.engine.play.net.MatchMark
 import tc.engine.play.net.OptionsDto
 import tc.engine.sim.Board
 import tc.engine.sim.giveUp
@@ -757,6 +758,8 @@ class InteractiveSession(
     private val firstOptions: List<OptionsDto>? = null,
     /** APP-107: how the game of [replay] was given up after its last answer, if it was. */
     givenUp: Concession? = null,
+    /** APP-211: the table the game of [replay] had at one of its choices, when it was saved ([agrees]). */
+    private val expected: MatchMark? = null,
 ) : GameDriver {
     /** APP-106: both open lists, by side. */
     val warbands: List<Warband> = if (humanSide == 0) listOf(mine, theirs) else listOf(theirs, mine)
@@ -934,8 +937,22 @@ class InteractiveSession(
     /** APP-107: called on the game thread after each answer it takes, before anything comes of it: the moment to save the match ([tc.engine.play.net.MatchRecord]). */
     @Volatile var onAnswered: (() -> Unit)? = null
     private var replayAt = 0
+    /** APP-211: the table at the last choice a player was asked for; null before the first. */
+    @Volatile var mark: MatchMark? = null
+        private set
+    /** APP-211: false when the replay did not come to the table it was saved with: a rule, a list or the AI has changed since. Settled when the first prompt opens. */
+    @Volatile var agrees = expected == null
+        private set
+    private fun markNow(seat: Int): MatchMark {
+        val g = state
+        val table = listOf(g.turn, g.active?.id, seat, g.vp[0], g.vp[1], synchronized(rollLog) { rollLog.size }) +
+            g.models.map { m -> listOf(m.id, m.at.x, m.at.y, m.at.up, m.status.name, m.blood, m.infection, m.sin, m.blessing, m.activated, m.toughUsed, m.inside) }
+        return MatchMark(steps.size, tc.engine.play.net.FairDice.digest(table.toString()))
+    }
     /** True from the start until the game first waits for the player after the replayed answers: no animation, no pauses. */
     @Volatile private var replaying = replay.isNotEmpty()
+    /** APP-211: the answers of an earlier run are still being played again: [answered] does not hold them all yet. */
+    val catchingUp: Boolean get() = replaying
     private val players: Array<Player>
 
     private class Stop : RuntimeException()
@@ -1699,6 +1716,7 @@ class InteractiveSession(
     private fun ask(seat: Int, p: Prompt, valid: (Any) -> Boolean): Any {
         if (stopped) throw Stop()
         if (p is Prompt.PickModel) { options(seat).blackHeartNext = false; inForce[seat].blackHeartNext = false }   // an armed Black Heart belongs to one activation
+        if (expected != null && steps.size == expected.answers) agrees = markNow(seat) == expected
         while (replayAt < replay.size) {
             val r = replay[replayAt++]
             val a = fromStep(r.answer)
@@ -1708,6 +1726,7 @@ class InteractiveSession(
                 return a
             }
             replayAt = replay.size   // the record no longer fits the game: play on live from here
+            if (expected != null) agrees = false
         }
         if (replaying) synchronized(rollLog) { rollLog.lastOrNull()?.id?.let { rollMark = it; rollsSettled = it } }
         if (replaying) for (side in seats) { options(side).blessNext = inForce[side].blessNext; options(side).blackHeartNext = inForce[side].blackHeartNext }   // what was still set aside
@@ -1715,6 +1734,7 @@ class InteractiveSession(
         awaitLooseDice()   // APP-73: the next choice waits for a Success Roll no animation showed
         answers.clear()
         if (conceded != null) throw GivenUp()
+        mark = markNow(seat)
         publish(p, seat)
         try {
             while (true) {

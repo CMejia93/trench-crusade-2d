@@ -249,6 +249,8 @@ class HostSeat(
     fun claim() { if (claimable) session.concede(seat, gone = true) }
 
     private fun end(): Boolean { synchronized(lock) { if (gone) return false; gone = true }; session.unwatch(this); return true }
+    /** APP-211: the match cannot go on: tells the client [why], and nothing after it. */
+    internal fun fail(why: String) { synchronized(lock) { if (!gone) raw(HostFrame.Error(why, fatal = true)) }; end() }
     /** APP-117: stops serving the seat and leaves the line open, for the seat that follows this one. */
     internal fun leaveLine() { end() }
     /** Stops serving the seat and closes the line. */
