@@ -152,6 +152,9 @@ Written against b54b1593. Christian asked to prioritize hosted multiplayer. Orde
 
 **APP-172:** as planned, after APP-108; best after PR 222, SIM-51, SIM-52 and APP-192, which change the same protocol or movement code. Its `PROTOCOL` step is one more than whatever main has then.
 
+## Amendment (2026-12-23, the gate is cleared)
+Christian has the Cloudflare account and says both GitHub secrets are saved (not checked from here; the first deploy shows it). The subdomain is `trench2d`: the relay is `tc-relay.trench2d.workers.dev`, the site `tc-web.trench2d.workers.dev`. BUILD-21 step 6 and BUILD-23 step 4 can run.
+
 ## Amendment (2026-12-23, code: BUILD-21)
 Nothing here needs a design choice. What APP-108 and APP-109 build on (all of it in `relay/README.md`):
 - `POST /room` answers `{"code":"..."}`; both players then open `/room/<code>`. A seat is taken back with `/room/<code>?token=<token>` (a browser cannot set headers on a WebSocket). The app keeps the token with the code: without it the room is full.
