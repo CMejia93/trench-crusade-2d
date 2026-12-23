@@ -15,8 +15,8 @@ internal val InfoJson = Json { ignoreUnknownKeys = true }
 @Serializable data class ItemText(val keywords: List<String> = emptyList(), val lore: String = "", val rules: List<InfoRule> = emptyList())
 @Serializable private data class InfoFile(val rulesVersion: String, val items: Map<String, ItemText>)
 
-/** A row of the info panel; [lore] marks the flavour text, printed in italics; [src] (the Source row, APP-66) the page its button opens. */
-data class InfoLine(val label: String, val value: String, val lore: Boolean = false, val src: BookRef? = null)
+/** A row of the info panel; [lore] marks the flavour text, printed in italics; [src] (the Source row, APP-66) the page its button opens; [keywords] (the Keywords row, APP-198) its words one by one. */
+data class InfoLine(val label: String, val value: String, val lore: Boolean = false, val src: BookRef? = null, val keywords: List<String> = emptyList())
 
 /** The info panel for a weapon, armour, shield or equipment item: stats from the data, rules text and lore from the books. */
 object ItemInfo {
@@ -87,7 +87,7 @@ object ItemInfo {
         if (req.isNotEmpty()) out += Tr.t("info.only_for") to req
         if (rules.isNotEmpty()) out += Tr.t("info.rules") to rules.joinToString("\n") { "${Names.heading(it.name)}: ${it.text}" }
         if ("UNMODELED" in tags) out += Tr.t("info.simulator") to Tr.t("info.this_item_s_effect_is")
-        val lines = out.map { (label, value) -> InfoLine(label, value) }
+        val lines = out.map { (label, value) -> InfoLine(label, value, keywords = if (label == Tr.t("info.keywords")) kw.toList() else emptyList()) }
         val source = listOfNotNull(BookRefs.item(id)?.let { InfoLine(Tr.t("info.source"), it.toString(), src = it) })
         return if (info != null && info.lore.isNotBlank()) lines + source + InfoLine(Tr.t("info.lore"), info.lore, lore = true) else lines + source
     }

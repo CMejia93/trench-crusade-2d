@@ -1694,7 +1694,6 @@
  "ui.builder.import.problems": "Building problems to fix in the editor:",
  "ui.builder.import.title": "Import a warband",
  "ui.builder.itemFrom": "{item} from {who}",
- "ui.builder.keywords": "Keywords: {list}",
  "ui.builder.kit.armour": "🛡 Armour",
  "ui.builder.kit.equipment": "🎒 Equipment",
  "ui.builder.kit.glory": "☼ Glory items",
