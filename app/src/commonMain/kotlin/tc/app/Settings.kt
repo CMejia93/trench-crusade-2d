@@ -88,7 +88,7 @@ object Settings {
     var endPauseMs = 1000; private set
     // ----- display
     var keepAwake = true; private set
-    /** APP-206: the 3D table is drawn at 0.75 of the resolution, without ambient occlusion or depth of field. A very hot phone turns it on for a match ([HeatGuard]). */
+    /** APP-206: the 3D table is drawn at 0.75 of the resolution, without ambient occlusion. A very hot phone turns it on for a match ([HeatGuard]). */
     var batterySaver = false; private set
     var immersive = true; private set
     var landscape = false; private set
