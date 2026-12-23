@@ -37,4 +37,3 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 - **APP-55b** [CODE] [Sonnet] (gate: only if Christian approves downloading the PDFs, which may not be committed): Library phase 4, download on demand. Plan: `docs/plans/2026-12-13-pdf-library.md`.
 - **APP-120** [THREAD] [Opus] (⛓ waits for BUILD-23: the site exists; gate after the P1 spike): the 3D table in the browser. Plan: `docs/plans/2026-12-21-app-120-3d-table-on-the-web.md`.
 - **BUILDER-24** [CODE] [Sonnet] (for later, Christian 2026-12-21; P2 also needs his real export with a Grand Cannon): the export says what it leaves out, then carries the gun batteries. Plan: `docs/plans/2026-12-21-builder-24-export-gun-batteries.md`.
-- **BUILD-25** [CODE] [Opus] (optional: only if data edits are still common, counted in its first step): fewer test classes for one data edit. Plan: `docs/plans/2026-12-22-app-175-181-build-25-small.md`.
