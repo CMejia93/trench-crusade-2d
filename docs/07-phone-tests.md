@@ -222,8 +222,16 @@ From: MOVE-14, MOVE-1, MOVE-2, APP-1, APP-46 step 1. Do it in 2D, then in 3D.
 6. In 3D, tap the middle of the right edge, then of the left edge, away from any model; then twist two fingers. Expect: the table turns 22.5° that way and back; the twist only pans and zooms. (APP-97)
 7. When two small models stand side by side in one square (play until it happens, for example a move ending right beside a friend), tap each one, then long-press each. Expect: each tap previews, and each long press opens, the model under your finger. (SIM-27)
 
+### APP-206: the phone's heat [PHONE]
+From: APP-206 (PR 212).
+1. Options > Show timings on. In 3D, touch nothing for 10 seconds on your turn. Expect: the counter at the top left falls to about 5 fps.
+2. Pinch to zoom, then open the Eye view with a model beside sandbags and close it. Expect: the picture follows at once; nothing old stays on the screen.
+3. Play 15 minutes in 3D, not charging. Expect: warm at most. Note the battery percentage before and after, and the "heat n of 6" beside the counter.
+4. If it is still hot, turn on Options > Display > Battery saver, play 10 more minutes and say whether it helps.
+5. Say if a black or coloured strip ever covers the top of the 3D view (APP-218).
+
 ### Frame rate
-From: APP-30 A3/A5, APP-50, APP-5. Watch the fps counter (bottom right in 3D).
+From: APP-30 A3/A5, APP-50, APP-5. Watch the fps counter (top left in 3D, with Options > Show timings on; it counts frames really drawn, so about 5 at rest is right, APP-206).
 1. Watch an AI turn with several shots in 3D. Expect: smooth; note the fps. A model taken Out fades away after its result shows.
 2. Options > "See-through terrain" Off, then On, during an AI turn. Expect: note both fps numbers; say if On drops it badly, or if the dotted see-through shimmers while the camera moves.
 3. Arm an area attack and pan and zoom with the area showing, in 2D. Expect: no stutter.
