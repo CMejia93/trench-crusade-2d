@@ -11,9 +11,9 @@ name: CI
 on:
   push:
     branches: [main]
-    paths-ignore: ['docs/**', '**/*.md']
+    paths-ignore: ['docs/**', '**/*.md', 'relay/**']
   pull_request:
-    paths-ignore: ['docs/**', '**/*.md']
+    paths-ignore: ['docs/**', '**/*.md', 'relay/**']
   workflow_dispatch:
 
 # A newer push to the same branch cancels the run still going for the older one, so no APK is built for a commit already behind.
