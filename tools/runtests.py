@@ -26,7 +26,7 @@ def gradle_args(argv):
                              cwd=ROOT, capture_output=True, text=True, encoding="utf-8").stdout
         lines = [l for l in out.splitlines() if l.strip()]
         for l in lines:
-            if l.startswith("note:") and "also run" in l: print(l, flush=True)
+            if l.startswith("note:") and ("also run" in l or "focus" in l or "untested?" in l): print(l, flush=True)
         if any("no engine tests needed" in l for l in lines):
             print("no engine tests needed"); return None
         cmd = next((l for l in reversed(lines) if l.startswith("gradlew")), None)
