@@ -73,7 +73,7 @@ Started 2026-12-22T22:11:18-05:00 · Resolved 2026-12-22T23:51:12-05:00 · Elaps
 ## Execution log (APP-203)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
-| 1 (Opus 5.6; tagged Sonnet) | 2026-12-23T03:38:02-05:00 | 2026-12-23T04:09:17-05:00 | 31m | PR 222 | done; stale check: small drift |
+| 1 (Opus 5.6; tagged Sonnet) | 2026-12-23T03:38:02-05:00 | 2026-12-23T04:09:17-05:00 | 31m | PR 223 | done; stale check: small drift |
 
 Started 2026-12-23T03:38:02-05:00 · Resolved 2026-12-23T04:09:17-05:00 · Elapsed 31m · Active 31m
 
@@ -119,7 +119,7 @@ Started 2026-12-22T23:07:25-05:00 · Resolved 2026-12-22T23:48:53-05:00 · Elaps
 ## Outcome (APP-203, 2026-12-23)
 **Intent.** The Eye view's crosshair should say whether the model sees what is under it and whether the weapon reaches it, and every view should tell a target from an enemy that is only seen.
 
-**Applied solution (PR 222).** `EyeCamera.aim` tells what is under the crosshair: the nearest model seen whose picture the middle is on, else the ground, with the distance. The crosshair is red in Line of Sight and in range, an amber X with "Out of range: 26.3" away, 24" at most" beyond it, white otherwise (`drawAimAt`, `HudTargets.kt`). An enemy that can be taken has a drawn gold target icon, one only seen a 👁 ringed in grey (`sightBadge`), in 2D, 3D and the Eye view; the picked target keeps its icon, a target that needs no Line of Sight has one, and so does the point aimed at (👁 when it is seen but refused). Both icons are in the map legend, in English and Spanish.
+**Applied solution (PR 223).** `EyeCamera.aim` tells what is under the crosshair: the nearest model seen whose picture the middle is on, else the ground, with the distance. The crosshair is red in Line of Sight and in range, an amber X with "Out of range: 26.3" away, 24" at most" beyond it, white otherwise (`drawAimAt`, `HudTargets.kt`). An enemy that can be taken has a drawn gold target icon, one only seen a 👁 ringed in grey (`sightBadge`), in 2D, 3D and the Eye view; the picked target keeps its icon, a target that needs no Line of Sight has one, and so does the point aimed at (👁 when it is seen but refused). Both icons are in the map legend, in English and Spanish.
 
 **Differences from the plan.**
 - `aim` takes no screen size (the middle is the same on every one). It takes the weapons that count and gives back the range it judged by.
