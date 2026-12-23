@@ -10,6 +10,7 @@ import tc.engine.sim.INFERNO_ATTACK
 import tc.engine.sim.canInfernoAt
 import tc.engine.sim.canShootPoint
 import tc.engine.sim.infernoAction
+import tc.engine.sim.legalActions
 import tc.engine.sim.pointArea
 import tc.engine.sim.pointContext
 import java.util.concurrent.CopyOnWriteArrayList
@@ -66,10 +67,11 @@ class PointTargetSessionTest {
             val pw = s.pointWeapons()
             assertEquals(listOf("grenade-launcher"), pw.map { it.id })
             val w = g.data.weapon("grenade-launcher")
+            val legal = g.legalActions()
             for (x in 0 until g.board.width) for (y in 0 until g.board.height) {
                 val at = Pos(x, y)
                 val pv = s.previewPoint("grenade-launcher", at)
-                assertEquals(g.canShootPoint(m, w, at), pv.legal, "${x},${y}: ${pv.reason}")
+                assertEquals(g.canShootPoint(m, w, at) { legal }, pv.legal, "${x},${y}: ${pv.reason}")
                 if (pv.legal) {
                     assertEquals(Action.Shoot(-1, "grenade-launcher", at = at), pv.action)
                     assertEquals(g.cache.get(g.pointContext(m, w, at)).second.pHit.toDouble(), pv.hit)
@@ -140,6 +142,71 @@ class PointTargetSessionTest {
         assertEquals(shooter, pa.active.id)
         assertEquals(true, u.view.active?.shot, "the replayed point shot counts as the Shoot")
         u.stop()
+        return true
+    }
+
+    @Test fun `APP-193 previews read a kept list that still matches a fresh check after an ACTION and an Undo`() {
+        assertTrue((1L..40L).any { keptListChecked(it) }, "no seed in 1..40 has a point shot with two enemies in charge reach")
+    }
+
+    /** Every 7th cell and the first legal one: the preview, from the kept list, against [canShootPoint] worked out afresh. Returns the number legal. */
+    private fun sampled(s: InteractiveSession, id: Int): Int {
+        val g = s.state; val m = g.model(id); val w = g.data.weapon("grenade-launcher")
+        val cells = (0 until g.board.width).flatMap { x -> (0 until g.board.height).map { y -> Pos(x, y) } }
+        val sample = cells.filterIndexed { i, _ -> i % 7 == 0 } + listOfNotNull(cells.firstOrNull { s.previewPoint(w.id, it).legal })
+        return sample.count { at -> s.previewPoint(w.id, at).legal.also { assertEquals(g.canShootPoint(m, w, at), it, "${at.x},${at.y}") } }
+    }
+
+    private fun keptListChecked(seed: Long): Boolean {
+        val s = InteractiveSession(data, mine, theirs, Scenario.I, seed, 0, manualDeploy = false).noPause()
+        s.endPauseMs = 0
+        var shooter = -1; var shot = false; var undone: InteractiveSession? = null
+        val errors = CopyOnWriteArrayList<Throwable>(); val done = CountDownLatch(1)
+        s.listener = { p ->
+            try {
+                when (p) {
+                    is Prompt.PickModel -> if (shot) { undone = s.undone(); done.countDown() }
+                        else s.chooseModel(p.candidates.firstOrNull { it.def.name.startsWith("Feldkaplan") } ?: p.candidates.first())
+                    is Prompt.PickAction -> {
+                        val inReach = p.charges.mapNotNull { (it.action as? Action.Charge)?.targetId }.distinct().size
+                        when {
+                            shot -> s.endActivation()
+                            shooter >= 0 -> { assertEquals(0, sampled(s, shooter), "the Shoot is used up"); shot = true; s.endActivation() }
+                            inReach >= 2 && s.pointWeapons().isNotEmpty() -> {
+                                assertTrue(sampled(s, p.active.id) > 0, "a legal point")
+                                val at = (0 until s.state.board.width).flatMap { x -> (0 until s.state.board.height).map { y -> Pos(x, y) } }.first { s.previewPoint("grenade-launcher", it).legal }
+                                shooter = p.active.id; assertTrue(s.shootPoint("grenade-launcher", at))
+                            }
+                            p.moveCells.isNotEmpty() && s.view.active?.moved != true -> s.act(Action.Move(p.moveCells.maxBy { it.x }))
+                            else -> s.endActivation()
+                        }
+                    }
+                    is Prompt.SpendOnTest -> s.spendOnTest(0)
+                    is Prompt.SpendOnAttack -> s.spendOnAttack(0)
+                    is Prompt.SpendOnInjury -> s.spendOnInjury(InjurySpend.NONE)
+                    is Prompt.StrayShot -> s.strayShot(p.options.first())
+                    is Prompt.AutomaticTarget -> s.automaticTarget(p.suggested)
+                    is Prompt.GameOver -> done.countDown()
+                    else -> {}
+                }
+            } catch (e: Throwable) { errors += e; done.countDown() }
+        }
+        s.start()
+        val finished = done.await(60, TimeUnit.SECONDS)
+        s.stop()
+        assertTrue(finished, "stuck at ${s.prompt::class.simpleName}")
+        assertTrue(errors.isEmpty(), errors.joinToString { it.message ?: it.toString() })
+        val u = undone ?: return false
+        val back = CountDownLatch(1); var checkedBack = false
+        u.listener = { p ->
+            if (p is Prompt.PickAction) try { assertEquals(shooter, p.active.id); sampled(u, shooter); checkedBack = true } catch (e: Throwable) { errors += e }
+            if (p is Prompt.PickAction || p is Prompt.PickModel || p is Prompt.GameOver) back.countDown()
+        }
+        u.start()
+        assertTrue(back.await(60, TimeUnit.SECONDS))
+        u.stop()
+        assertTrue(errors.isEmpty(), errors.joinToString { it.message ?: it.toString() })
+        assertTrue(checkedBack, "Undo returns to the shooter's ACTION")
         return true
     }
 
