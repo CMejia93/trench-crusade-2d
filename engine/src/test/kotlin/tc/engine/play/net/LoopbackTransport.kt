@@ -16,6 +16,9 @@ class LoopbackTransport private constructor(override val local: Boolean) : Trans
     /** What this end has sent: the number of messages, all their bytes and the longest one. */
     val sent = AtomicInteger(); val bytes = AtomicLong(); @Volatile var longest = 0; private set
 
+    /** Reads each message this end sends (APP-172). */
+    @Volatile var tap: ((ByteArray) -> Unit)? = null
+
     private val thread = Thread({
         while (true) {
             val b = inbox.take()
@@ -28,6 +31,7 @@ class LoopbackTransport private constructor(override val local: Boolean) : Trans
     override fun send(bytes: ByteArray) {
         if (closed) return
         sent.incrementAndGet(); this.bytes.addAndGet(bytes.size.toLong()); longest = maxOf(longest, bytes.size)
+        tap?.invoke(bytes)
         peer.inbox.put(bytes)
     }
     override fun close() { if (closed) return; closed = true; peer.closed = true; peer.inbox.put(END); inbox.put(END) }

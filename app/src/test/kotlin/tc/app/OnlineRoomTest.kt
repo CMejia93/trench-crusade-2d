@@ -2,6 +2,8 @@ package tc.app
 
 import android.content.Context
 import android.os.Looper
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -10,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ApplicationProvider
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -88,6 +91,41 @@ class OnlineRoomTest {
 
         guest.leave(); until("the host wins") { again.over }
         assertNull("a finished match is not kept", OnlineStore.read(hosts)); assertNull(OnlineStore.read(guests))
+    }
+
+    /** APP-226: a rematch opens on the whole table, not where the camera was left; 2D or 3D stays as chosen, and the phone does not turn between the two. */
+    @Test fun aRematchOpensWithItsOwnCamera() = Tr.with(Lang.EN) {
+        val mine = lists(Format.F700)
+        val host = OnlineHost(hosts, relay, HostPlan("Ana", mine[0], Scenario.I, "Table", Format.F700, 0)).enter()
+        until("a room") { host.code == relay.code }
+        val guest = OnlineGuest(guests, relay, relay.code, "Beto", mine[1]).enter()
+        until("the lobby") { host.guest != null }
+        host.start()
+        until("the match") { host.driver != null && guest.driver != null }
+        val first = host.driver!!
+        val keep = ScreenKeep().apply { hd = false }
+        val holds = ArrayList<String>()
+        val platform = object : AppPlatform { override fun holdForMatch(landscape: Boolean, immersive: Boolean, keepAwake: Boolean): () -> Unit { holds += "held"; return { holds += "let go" } } }
+        rule.mainClock.autoAdvance = false   // the 2D map's ring round the active model pulses without end
+        rule.setContent { CompositionLocalProvider(LocalPlatform provides platform) { TcTheme { OnlineGameScreen(host, host.driver!!, keep) {} } } }
+        fun shown(what: String, ok: () -> Boolean) = until(what) { rule.mainClock.advanceTimeBy(200); rule.waitForIdle(); ok() }
+        shown("the map") { keep.focus?.centre != null }
+        val camera = keep.focus!!; val start = camera.centre!!()
+        // two fingers move apart and to the left: closer, and to one side
+        rule.onNodeWithTag("game.root").performTouchInput {
+            down(0, center - Offset(20f, 0f)); down(1, center + Offset(20f, 0f))
+            for (i in 1..10) { updatePointerTo(0, center - Offset(20f + 16 * i, 0f)); updatePointerTo(1, center + Offset(20f + 4 * i, 0f)); move() }
+            up(0); up(1)
+        }
+        shown("the camera is off the centre") { (camera.centre!!() - start).getDistance() > 1f }
+
+        guest.driver!!.concede()
+        shown("the end for both") { host.over && guest.over }
+        host.rematch(); guest.rematch()
+        shown("the rematch") { host.driver !== first && keep.focus !== camera && keep.focus?.centre != null }
+        assertEquals("centred on the table", start, keep.focus!!.centre!!())
+        assertTrue("still in 2D", !keep.hd)
+        assertEquals("held once, for both matches", listOf("held"), holds)
     }
 
     private fun screen() {

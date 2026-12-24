@@ -85,6 +85,15 @@ object Rosters {
      */
     fun fullyFixed(d: tc.engine.data.ModelDef) = "MERCENARY" in d.keywords && d.fixed.isEmpty()
 
+    /** May the Builder change model [d] in variant [v]? Not a Mercenary, unless the variant sells it a Goetic Power (the Warlock of Greed, Court p.21; the Sin Eater of Gluttony, p.33). */
+    fun hasChoices(v: Variant?, d: tc.engine.data.ModelDef) = !fullyFixed(d) || (v?.extraSlots?.get(d.id) ?: 0) > 0
+
+    /** The Mamluk Faris, with any of its weapons: its Sworn Brethren (Mercenaries p.12) make a Fireteam with an ELITE model. */
+    fun isFaris(d: tc.engine.data.ModelDef) = d.id.startsWith("mamluk-faris")
+
+    /** Does the Builder open its editor on [d]? For its [hasChoices], or for the Fireteam of a Faris, which has no kit to choose (BUILDER-30). */
+    fun opensEditor(v: Variant?, d: tc.engine.data.ModelDef) = hasChoices(v, d) || isFaris(d)
+
     /** The Scripture Guardian chooses its melee weapons: only Melee Weapons of its faction's Armoury (two 1-Handed or one 2-Handed), and no other Battlekit. */
     fun isGuardian(d: tc.engine.data.ModelDef) = d.id.startsWith("scripture-guardian")
 
@@ -193,6 +202,12 @@ object Rosters {
     }
 
 
+    /** The model of [keys] a `firstOnly` price goes to: the one with a bought Goetic Power, which only the first may have (Greed's Warlock, Court p.21), else the first listed. */
+    private fun firstOf(data: GameData, keys: List<String>, id: String): Int {
+        val mine = keys.indices.filter { keys[it].substringBefore('+') == id }
+        return mine.firstOrNull { i -> data.model(keys[i]).abilities.any { PowerClass.boughtGoetic(data, it) } } ?: mine.firstOrNull() ?: -1
+    }
+
     /**
      * BUILDER-9: what each model costs in the warband, with the variant's own prices (`modelPrice`, `kitCost`, Cold Steel), one entry per model in
      * [Roster.modelIds] order; the entries sum exactly to [cost] less [armouryCost]. A `firstOnly` model price and Cold Steel's half price for the first copy of each Melee
@@ -203,11 +218,8 @@ object Rosters {
         val out = keys.map { data.totalCost(data.model(it)) }.toMutableList()
         val v = Variants.byId(r.variant) ?: return out
         for ((id, price) in v.modelPrice) {
-            var first = true
-            for ((i, k) in keys.withIndex()) if (k.substringBefore('+') == id) {
-                if (!price.firstOnly || first) out[i] += price.ducats - (data.models[id]?.baseCost ?: 0)
-                first = false
-            }
+            val first = firstOf(data, keys, id)
+            for ((i, k) in keys.withIndex()) if (k.substringBefore('+') == id && (!price.firstOnly || i == first)) out[i] += price.ducats - (data.models[id]?.baseCost ?: 0)
         }
         for ((id, n) in v.kitCost) {
             if (data.weapons[id] == null && data.rules[id] == null) continue
@@ -231,11 +243,8 @@ object Rosters {
         val v = Variants.byId(r.variant) ?: return out
         if (v.id == "papal") keys.indexOfFirst { data.model(Variants.granted(v, it)).let { d -> "supreme-pontiffs-crucifix" in d.gear } }.let { if (it >= 0) out[it] -= data.rules["supreme-pontiffs-crucifix"]?.glory ?: 0 }
         for ((id, price) in v.modelPrice) {
-            var first = true
-            for ((i, k) in keys.withIndex()) if (k.substringBefore('+') == id) {
-                if (!price.firstOnly || first) out[i] += price.glory - (data.models[id]?.glory ?: 0)
-                first = false
-            }
+            val first = firstOf(data, keys, id)
+            for ((i, k) in keys.withIndex()) if (k.substringBefore('+') == id && (!price.firstOnly || i == first)) out[i] += price.glory - (data.models[id]?.glory ?: 0)
         }
         for (id in v.kitCost.keys) {
             val glory = data.itemGlory(v.faction, id).takeIf { it > 0 } ?: continue
@@ -466,12 +475,13 @@ object Rosters {
      * model has, and whether each other one would be accepted. The answer is `validate` itself: a piece of kit is allowed when adding it (a suit of Armour
      * swapped in, see [withKit]) brings no new error to the warband, counts in the error texts ignored. Kit outside the model's lists ([listed]) is refused
      * without running `validate`, for the same reason `validate` gives. What the variant grants the model is left out (it is not bought). A Mercenary
-     * whose kit is all INNATE has no options.
+     * whose kit is all INNATE has no options, except the Goetic Powers of one its variant gives a slot ([hasChoices]).
      */
     fun options(data: GameData, r: Roster, key: String): List<KitOption> {
         val v = Variants.byId(r.variant)
         val d = data.model(key)
-        if (fullyFixed(d)) return emptyList()
+        if (!hasChoices(v, d)) return emptyList()
+        val powersOnly = fullyFixed(d)
         val rest = LinkedHashMap(r.models).also { m -> val n = m[key] ?: 0; if (n <= 1) m.remove(key) else m[key] = n - 1 }
         fun errsWith(k: String) = kitErrors(data, r.copy(models = LinkedHashMap(rest).also { it[k] = (it[k] ?: 0) + 1 }))
         val before = errsWith(key)
@@ -479,7 +489,7 @@ object Rosters {
         val tokens = key.split('+').drop(1).toSet()
         // what the variant gives this model for free is not a purchase (Hit & Run, Highland Strength, Masters of the Grenade)
         val free = (v?.grants?.get("*").orEmpty() + v?.grants?.get(d.id).orEmpty()).toSet()
-        val dups = d.weapons.distinct().filter { id -> data.weapons[id]?.let { it.hands == 1 && "GRENADE" !in it.tags && "INNATE" !in it.tags } == true && id !in d.fixed }.map { "dup:$it" }
+        val dups = if (powersOnly) emptyList() else d.weapons.distinct().filter { id -> data.weapons[id]?.let { it.hands == 1 && "GRENADE" !in it.tags && "INNATE" !in it.tags } == true && id !in d.fixed }.map { "dup:$it" }
         val out = ArrayList<KitOption>()
         // BUILDER-7: a refusal is NOW when the model would take the piece in a warband of its own (the rest of the warband stops it) or as its bare
         // entry (its current kit stops it: a Bayonet without a lugged gun); otherwise, and for another variant's items, it is NEVER
@@ -493,7 +503,7 @@ object Rosters {
             if (!id.startsWith("dup:") && !variantKitOk(data, v, id)) Block.NEVER else if (needs(id) || okAlone(key, id) || okAlone(bareKey(data, d.id), id)) Block.NOW else Block.NEVER
         // the entry's own printed abilities (FEAR, TOUGH, its ACTIONs) are not purchases: the Builder shows them with the profile, never as kit
         val printed = data.models[d.id]?.abilities.orEmpty().toSet() - tokens
-        for (id in candidates(data).filter { it !in free && it !in printed } + dups) {
+        for (id in candidates(data).filter { it !in free && it !in printed && (!powersOnly || PowerClass.boughtGoetic(data, it)) } + dups) {
             if (if (id.startsWith("dup:")) id in tokens else (id in d.weapons || id in d.gear || id in d.abilities)) { out += KitOption(id, has = true, allowed = true); continue }
             if (!id.startsWith("dup:") && !isGuardian(d) && !listed(data, v, granted, id)) {
                 out += KitOption(id, has = false, allowed = false, reason = "not in the ${d.faction} lists", kind = Block.NEVER); continue
@@ -570,7 +580,8 @@ object Rosters {
                 keep
             }
             val eff = data.model((listOf(b) + toks).joinToString("+"))
-            nv?.forbiddenKit?.filter { it in eff.weapons || it in eff.gear }?.forEach { toks = toks + "~$it"; removed += k to it }
+            // a Mercenary keeps its INNATE Battlekit whatever the variant forbids (Mercenaries p.5)
+            nv?.forbiddenKit?.filter { (it in eff.weapons || it in eff.gear) && !("MERCENARY" in eff.keywords && isInnate(data, eff, it)) }?.forEach { toks = toks + "~$it"; removed += k to it }
             val nk = (listOf(b) + toks.distinct().sorted()).joinToString("+")
             out[nk] = (out[nk] ?: 0) + n
         }
@@ -679,6 +690,14 @@ object Rosters {
             val given = (variant?.grants?.get("*").orEmpty() + variant?.grants?.get(d.id).orEmpty()).toSet()
             for (a in d.abilities.distinct().filter { it !in base.abilities && it !in given }) err(Tr.t("roster.a_buys_only_melee_weapons", "dName" to d.name, "v" to (data.rules[a]?.name ?: a), "model" to Names.modelNamed("Scripture Guardian")))
         }
+        // every other Mercenary: its Battlekit is INNATE and it cannot have any other (Mercenaries p.5; the Warlock of Greed too, Court p.21). Abilities are not Battlekit: variants grant them
+        for (d in entries.distinctBy { it.key }.filter { fullyFixed(it) }) {
+            val base = data.models.getValue(d.id); val own = base.weapons + base.gear; val has = d.weapons + d.gear
+            val given = (variant?.grants?.get("*").orEmpty() + variant?.grants?.get(d.id).orEmpty()).toSet()
+            fun name(id: String) = data.weapons[id]?.name ?: data.rules[id]?.name ?: id
+            for (id in has.toMutableList().also { l -> own.forEach { l.remove(it) } }.distinct().filter { it !in given }) err(Tr.t("roster.cannot_have_any_other_battlekit_3", "dName" to d.name, "v" to name(id)))
+            for (id in own.filter { it !in has }) err(Tr.t("roster.always_has", "dName" to d.name, "rule" to name(id)))
+        }
         val court = entries.any { it.faction == "Court" }
         if (court) {
             if (variant?.needsPraetor != false && entries.none { it.id == "praetor" || it.id == "sorcerer" }) err(Tr.t("roster.a_court_warband_must_include", "model" to Names.modelNamed("Sorcerer"), "model2" to Names.modelNamed("Praetor")))
@@ -694,6 +713,11 @@ object Rosters {
                     val who = data.rule(a).tags.first { it.startsWith("WHO:") }.removePrefix("WHO:").split('+')
                     if (!("ELITE" in who && "ELITE" in d.keywords) && d.id.uppercase() !in who) err(Tr.t("roster.cannot_take", "dName" to d.name, "v" to data.rule(a).name))
                 }
+            }
+            // only the first Goetic Warlock of Greed has the extra Goetic Power (Court p.21), as only it costs ducats
+            for ((id, price) in variant?.modelPrice.orEmpty()) if (price.firstOnly && (variant?.extraSlots?.get(id) ?: 0) > 0) {
+                val n = entries.count { d -> d.id == id && d.abilities.any { PowerClass.boughtGoetic(data, it) } }
+                if (n > 1) err(Tr.t("roster.only_the_first_can_have", "model" to Names.modelNamed(data.models.getValue(id).name.substringBefore(" (")), "n" to n))
             }
             // Battlekit the entry may carry: "REQ:" restrictions (ELITE only, Hell Knights only, ...), which a variant can lift
             for (d in entries.distinctBy { it.key }) {
@@ -763,7 +787,7 @@ object Rosters {
         // Sworn Brethren (Mamluk Faris, Mercenaries p.12): a FIRETEAM of the Faris and 1 other ELITE model, on top of the warband's own Fireteams
         val sworn = entries.filter { "sworn-brethren" in it.abilities }
         if (sworn.isNotEmpty()) {
-            val faris = sworn.filter { it.id.startsWith("mamluk-faris") }
+            val faris = sworn.filter { isFaris(it) }
             if (faris.size != 1) err(Tr.t("roster.the_fireteam_must_hold_exactly", "rule" to Names.rule("Sworn Brethren"), "model2" to Names.modelNamed("Faris")))
             for (d in (sworn - faris.toSet()).distinctBy { it.key }) if ("ELITE" !in d.keywords) err(Tr.t("roster.is_not_elite", "dName" to d.name, "rule" to Names.rule("Sworn Brethren")))
             if (sworn.size > 2) err(Tr.t("roster.the_fireteam_is_the_mamluk", "size" to sworn.size, "rule" to Names.rule("Sworn Brethren"), "model2" to Names.modelNamed("Faris")))

@@ -2,6 +2,7 @@ package tc.engine.play.net
 
 import kotlinx.serialization.Serializable
 import tc.engine.data.GameData
+import tc.engine.i18n.Lang
 import tc.engine.platform.Latch
 import tc.engine.play.Concession
 import tc.engine.play.GameDriver
@@ -65,12 +66,15 @@ import tc.engine.sim.Warband
     val board: BoardDto, val played: Played,
     /** APP-211: the table at the last choice a player had, to see that the match comes back the same ([InteractiveSession.agrees]). */
     val mark: MatchMark? = null,
+    /** APP-172: what the players on other devices read, by side: the match is told to them in it from its start, before they are back. */
+    val langs: Map<Int, Lang> = emptyMap(),
 ) {
     // the mark is read before the answers: with one more answer it is still a table on the way
     constructor(s: InteractiveSession, papers: MatchPapers) : this(
         mark = s.mark, protocol = PROTOCOL, rules = s.data.rulesVersion, papers = papers, humanSide = s.humanSide, people = s.seats, warbands = s.warbands,
         scenario = ScenarioDto(s.scenario), board = BoardDto.of(s.startBoard),
         played = Played(s).let { p -> if (s.seats.size == 1 || papers.ownSeed != null) p.copy(picks = s.picksUpTo(p.steps.size).map { PickDto(it) }) else p },
+        langs = (s.seats - s.humanSide).mapNotNull { side -> s.options(side).lang?.let { side to it } }.toMap(),
     )
 
     fun encode(): String = json.encodeToString(serializer(), this)
@@ -84,6 +88,7 @@ import tc.engine.sim.Warband
         val s = InteractiveSession(data, warbands[seat], warbands[1 - seat], scenario.scenario(b), papers.seed, seat, Personality.byName(played.ai), manualDeploy = played.manualDeploy, blessingPrompts = played.prompts,
             replay = played.steps.map { it.step() }, seats = people, firstOptions = played.options.takeIf { played.steps.isNotEmpty() }, givenUp = played.conceded, expected = mark, known = played.picks?.map { it.pick() })
         for (side in people) (played.steps.mapNotNull { it.options[side] }.lastOrNull() ?: played.options[side]).applyTo(s.options(side))
+        for ((side, l) in langs) s.options(side).lang = l
         return s
     }
 
@@ -107,9 +112,11 @@ import tc.engine.sim.Warband
             val table = listOf<Any?>(v.turn, v.vpMine, v.vpTheirs) + v.models.map { listOf<Any?>(it.id, it.pos, it.atX, it.atY, it.status, it.blood, it.infection, it.sin, it.blessing, it.toughUsed) }
             return "$table\n" + d.rollHistory().map { e -> listOf<Any?>(e.id, e.turn, e.actorId, e.targetId, e.steps.map { it.dice }) }
         }
+        /** The versions of the messages ([PROTOCOL]) whose records this build reads: 8 only lacks the turn of the terrain pieces (APP-201). */
+        private val READS = setOf(8, PROTOCOL)
         private val json = Wire { null }.json
         /** Null for a text that is no record, or one of another version of the app or the rules: such a match cannot go on. */
         fun decode(text: String, data: GameData): MatchRecord? =
-            try { json.decodeFromString(serializer(), text) } catch (_: IllegalArgumentException) { null }?.takeIf { it.protocol == PROTOCOL && it.rules == data.rulesVersion }
+            try { json.decodeFromString(serializer(), text) } catch (_: IllegalArgumentException) { null }?.takeIf { it.protocol in READS && it.rules == data.rulesVersion }
     }
 }

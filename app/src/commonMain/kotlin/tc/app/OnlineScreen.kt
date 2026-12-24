@@ -13,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -254,16 +255,20 @@ private const val NAME_LENGTH = 24
 
 // ---------------------------------------------------------------- the match
 
-/** APP-108: the match screen with what only a match over the network has: how the other player's line stands, and the rematch. [d]: the match now. */
+/**
+ * APP-108: the match screen with what only a match over the network has: how the other player's line stands, and the rematch. [d]: the match now.
+ * APP-226: a rematch gets a screen of its own, with the camera at its start and nothing left open; only what [keep] holds goes over to it.
+ */
 @Composable
-internal fun OnlineGameScreen(play: OnlinePlay, d: GameDriver, onExit: () -> Unit) = CompositionLocalProvider(LocalTwoPlayers provides true, LocalOnline provides play) {
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        // upright: between the buttons in the top corners, over the score; sideways: under the newest roll
-        val wide = maxWidth > maxHeight
-        GameScreen(d, onExit)
-        OnlineNote(play, Modifier.align(Alignment.TopCenter).systemBarsPadding().displayCutoutPadding().padding(top = if (wide) 84.dp else 4.dp, start = 88.dp, end = 88.dp))
+internal fun OnlineGameScreen(play: OnlinePlay, d: GameDriver, keep: ScreenKeep = remember { ScreenKeep() }, onExit: () -> Unit) =
+    CompositionLocalProvider(LocalTwoPlayers provides true, LocalOnline provides play, LocalPlatform provides holdForMatches()) {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            // upright: between the buttons in the top corners, over the score; sideways: under the newest roll
+            val wide = maxWidth > maxHeight
+            key(d) { GameScreen(d, onExit, keep = keep) }
+            OnlineNote(play, Modifier.align(Alignment.TopCenter).systemBarsPadding().displayCutoutPadding().padding(top = if (wide) 84.dp else 4.dp, start = 88.dp, end = 88.dp))
+        }
     }
-}
 
 /** One note at a time over the table, the most pressing first; none while all is well. */
 @Composable

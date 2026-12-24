@@ -1,7 +1,7 @@
 // BUILD-23: the web site in Firefox, WebKit (which stands in for Safari) and Chromium, with Playwright. .github/workflows/web.yml runs it.
 //   node tools/test_web_browsers.mjs <web-site> <web-host-site> <the JVM's lines> <screenshot folder> [browser..]
 // For each browser: the engine's Worker hosts a match for another player (APP-109); it plays a match (with an Undo), the page is closed, the saved match goes on and ends as on the JVM (the pages of
-// test_web_host.mjs); the site opens to its menu; and a browser without WebAssembly GC is told it is not supported.
+// test_web_host.mjs); the site opens to its menu; and a browser without the new Wasm exceptions (try_table, BUILD-33) is told it is not supported.
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'
 import * as playwright from 'playwright'
 
@@ -76,11 +76,12 @@ async function menu(browser, url, shot) {
 
 async function tooOld(browser, url) {
   const page = await browser.newPage()
-  await page.addInitScript(() => { WebAssembly.validate = () => false })
+  // as a browser that has WebAssembly GC and does not know try_table (0x1f)
+  await page.addInitScript(() => { const real = WebAssembly.validate; WebAssembly.validate = b => !b.includes(0x1f) && real(b) })
   await page.goto(url)
   const text = await page.locator('#loading').textContent()
   await page.close()
-  if (!text.includes('not supported')) throw new Error(`without WebAssembly GC the page says: ${text}`)
+  if (!text.includes('not supported')) throw new Error(`without the new Wasm exceptions the page says: ${text}`)
   return 'too-old message shown'
 }
 

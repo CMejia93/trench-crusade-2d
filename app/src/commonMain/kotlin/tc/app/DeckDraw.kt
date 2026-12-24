@@ -1,6 +1,5 @@
 package tc.app
 
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ClipOp
@@ -40,7 +39,7 @@ internal fun levelFor(board: Board, m: ModelView?): Int? = m?.takeIf { it.pos.x 
 private val PLANK = Color(0xFF8A6E4A)
 private val DECK_EDGE = Color(0xFFFFD27A)
 
-/** The decks over the tiles: planks the ground shows through, a gold edge, posts and the height; with the ground showing, only a dashed outline. */
+/** The decks over the tiles: planks the ground shows through, a gold edge and posts (their height is drawn with the other levels', [LevelTags]); with the ground showing, only a dashed outline. */
 internal fun DrawScope.drawDecks(board: Board, overlays: Map<Pos, Overlay>, c: Float, paint: TextPen, icons: Boolean, props: Boolean, level: Int, xs: IntRange, ys: IntRange) {
     val ew = maxOf(1.5f, c * 0.07f)
     val dash = PathEffect.dashPathEffect(floatArrayOf(c * 0.22f, c * 0.16f))
@@ -62,10 +61,6 @@ internal fun DrawScope.drawDecks(board: Board, overlays: Map<Pos, Overlay>, c: F
                 }
             }
             if (d.post && props) drawRect(Color(0xFF3A2A18), Offset(x + c * 0.42f, y + c * 0.42f), Size(c * 0.16f, c * 0.16f))
-            if (props && icons && !joins(-1, 0) && !joins(0, -1)) {
-                drawRoundRect(Color(0xCC1C1A17), Offset(x + c * 0.06f, y + c * 0.06f), Size(c * 0.44f, c * 0.32f), CornerRadius(c * 0.06f))
-                text(paint, "${d.h}\"", x + c * 0.28f, y + c * 0.31f, c * 0.24f, P.bone)
-            }
         }
         overlays[p]?.let { o -> if (level == 1) { if (o in REGIONS) { regionFill(o, x, y, c); regionBorder(o, regionEdges(overlays, p, o), x, y, c) } else overlayCell(o, x, y, c) }
             else drawRect(P.gold.copy(alpha = 0.5f), Offset(x, y), Size(c, c), style = Stroke(ew / 2, pathEffect = dash)) }

@@ -106,6 +106,56 @@ class BuilderOptionsTest {
         assertTrue(accepted("prussia", "feldkaplan", "grenade-launcher"))
     }
 
+    /** The errors about the Battlekit of `key`'s model in a warband of its own. */
+    private fun kitErrs(v: String?, key: String) = errs(Roster("t", mapOf(key to 1), 100000, v, 1000)).filter { "any other Battlekit" in it || "always has" in it }
+
+    @Test fun `a Mercenary carries only its own Battlekit (Mercenaries p5, Court p21)`() {
+        for ((v, k) in listOf("envy" to "goetic-warlock+blunderbuss", "greed" to "goetic-warlock+shotgun", null to "goetic-warlock-legions+shotgun", null to "goetic-warlock-naval+gas-mask", null to "mamluk-faris-antioch-pistol+dup:pistol"))
+            assertEquals(1, kitErrs(v, k).count { "any other Battlekit" in it }, "$v $k: ${kitErrs(v, k)}")
+        for (k in listOf("goetic-warlock+~flaying-iron-claws", "sin-eater+~combat-helmet")) assertEquals(1, kitErrs(null, k).count { "always has" in it }, "$k: ${kitErrs(null, k)}")
+        // bare, every one of them is legal: the Greed Warlock too, which the variant grants abilities
+        for (m in data.models.values.filter { Rosters.fullyFixed(it) }) for (v in listOf<String?>(null) + Variants.forFaction(m.faction).map { it.id }) assertEquals(emptyList(), kitErrs(v, m.id), "$v ${m.id}")
+    }
+
+    @Test fun `Greed's first Goetic Warlock may buy one Goetic Power and nothing else (Court p21)`() {
+        fun offers(v: String?, k: String, others: Map<String, Int> = emptyMap()) = Rosters.options(data, Roster("t", others + (k to 1 + (others[k] ?: 0)), 100000, v, 1000), k).filter { it.allowed && !it.has }.map { it.id }.toSet()
+        val greed = offers("greed", "goetic-warlock")
+        assertTrue(greed.containsAll(listOf("greedy-hearts", "raining-blood", "fools-reward")), "$greed")
+        assertTrue(greed.all { PowerClass.boughtGoetic(data, it) }, "only Goetic Powers: $greed")
+        // what an ELITE model of the Court may buy, and Fool's Reward, which names the Warlock (p.21)
+        assertEquals(data.rules.values.filter { r -> PowerClass.boughtGoetic(data, r.id) && r.tags.none { it.startsWith("VARIANT-ITEM:") && it != "VARIANT-ITEM:greed" } &&
+            r.tags.first { it.startsWith("WHO:") }.removePrefix("WHO:").split('+').any { it == "ELITE" || it == "GOETIC-WARLOCK" } }.map { it.id }.toSet(), greed)
+        assertEquals(emptySet(), offers("greed", "goetic-warlock+greedy-hearts"), "one slot")
+        // the first only: a second Warlock beside one with a power gets none, and two with one are refused
+        assertEquals(emptySet(), offers("greed", "goetic-warlock", mapOf("goetic-warlock+greedy-hearts" to 1)))
+        fun first(vararg m: Pair<String, Int>) = errs(Roster("t", mapOf(*m), 100000, "greed", 1000)).filter { "Only the first" in it }
+        assertEquals(1, first("goetic-warlock+greedy-hearts" to 1, "goetic-warlock+raining-blood" to 1).size)
+        assertEquals(1, first("goetic-warlock+greedy-hearts" to 2).size)
+        assertEquals(0, first("goetic-warlock+greedy-hearts" to 1, "goetic-warlock" to 1).size)
+        for (v in listOf<String?>(null) + Variants.forFaction("Court").map { it.id }.filter { it != "greed" }) assertEquals(emptyList(), Rosters.options(data, Roster("t", mapOf("goetic-warlock" to 1), 1000, v, 10), "goetic-warlock"), "$v")
+        for ((f, k) in listOf("Heretic Legions" to "goetic-warlock-legions", "Heretic Naval Raiders" to "goetic-warlock-naval")) for (v in listOf<String?>(null) + Variants.forFaction(f).map { it.id })
+            assertEquals(emptyList(), Rosters.options(data, Roster("t", mapOf(k to 1), 1000, v, 10), k), "$v $k")
+    }
+
+    @Test fun `the Warlock with the Goetic Power is the one that costs 100 ducats (Court p21)`() {
+        val r = Roster("t", mapOf("goetic-warlock" to 1, "goetic-warlock+greedy-hearts" to 1), 1000, "greed", 10)
+        val ids = r.modelIds(data); val costs = Rosters.modelCosts(data, r); val glory = Rosters.modelGlory(data, r)
+        assertEquals(listOf(0 to 4, 115 to 0), ids.indices.sortedBy { "greedy-hearts" in ids[it] }.map { costs[it] to glory[it] })
+        assertEquals(Rosters.cost(data, r), costs.sum())
+    }
+
+    @Test fun `Gluttony's Sin Eater may buy one Goetic Power and nothing else (Court p33)`() {
+        val o = Rosters.options(data, Roster("t", mapOf("sin-eater" to 1), 100000, "gluttony", 1000), "sin-eater").filter { it.allowed }.map { it.id }
+        assertTrue(o.isNotEmpty() && o.all { PowerClass.boughtGoetic(data, it) }, "$o")
+        assertTrue(Rosters.options(data, Roster("t", mapOf("sin-eater" to 1), 100000, null, 1000), "sin-eater").isEmpty())
+    }
+
+    @Test fun `a change of variant leaves a Mercenary its own Battlekit (Mercenaries p5)`() {
+        // the Blessed Flock forbids Reinforced Armour (Procession p.44), but the Witchburner's is INNATE
+        val r = Rosters.repairForVariant(data, Roster("t", mapOf("witchburner-procession" to 1), 1000, null, 10), "flock").roster
+        assertTrue("witchburner-procession" in r.models, "${r.models}")
+    }
+
     // ---------------------------------------------------------------- Rosters.options
 
     private fun contexts(): List<Triple<String?, ModelDef, String>> = buildList {

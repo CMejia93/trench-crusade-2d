@@ -45,7 +45,24 @@ Commit: `BUILDER: BUILDER-29 Greed's Warlock takes its extra Goetic Power`. **Ph
 ## Execution log (BUILDER-28)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (cloud, second account) | 2026-12-23T17:33:00-05:00 | 2026-12-23T18:00:00-05:00 | 27m | d1f5331b | done (Opus 5.6, tagged Sonnet) |
+
+Started 2026-12-23T17:33:00-05:00 · Resolved 2026-12-23T18:00:00-05:00 · Elapsed 27m · Active 27m
 
 ## Execution log (BUILDER-29)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (cloud, second account) | 2026-12-23T17:43:00-05:00 | 2026-12-23T18:07:11-05:00 | 24m | 7925edb2 | done (Opus 5.6, tagged Sonnet) |
+
+Started 2026-12-23T17:43:00-05:00 · Resolved 2026-12-23T18:07:11-05:00 · Elapsed 24m · Active 24m
+
+## Outcome (2026-12-23)
+**Intent.** A Goetic Warlock, like every Mercenary, carries only its own Battlekit; and Greed's first Warlock can take the extra Goetic Power the book gives it.
+
+**Applied solution.**
+- **BUILDER-28** (d1f5331b): `Rosters.validate` refuses any other weapon or gear on a Mercenary whose kit is all INNATE, and any piece of its own taken off. The four lists of the plan are mended, and a fifth the new check found: `procession-flock-800-horde-of-lambs` had a Witchburner with a Musket, now back on a Communicant. In the Lust list the Shotgun goes to the Yoke Fiend with the Headtaker, not to the Wretched: `misplacedGuns` names it. `Rosters.repairForVariant` took the Witchburner's INNATE Reinforced Armour off when a warband changed to the Blessed Flock; it no longer does.
+- **BUILDER-29** (7925edb2): `Rosters.options` offers a Mercenary with a slot from its variant (`Rosters.hasChoices`) the Goetic Powers it may buy and nothing else, and the Builder shows its Customize and Kit buttons. The same code covers Gluttony's Sin Eaters (Court p.33), which had the same gap. Two Warlocks with a power are refused. The power was free (`GameData.totalCost` charged a Mercenary its base cost only): it now costs its ducats, and the Warlock that has it is the one that costs 100 ducats.
+- **Tests:** five new ones in `BuilderOptionsTest`, one in `GreedTest`. Every template built from the offered kit (the slow test, 1,199 loadouts), the 223 classes `quicktest.py` picks (1,719 tests) and the web compile of the app: all pass. BuilderOptionsTest and TemplatesTest were red first.
+
+**Left out.** BUILDER-30 (finding): the Mamluk Faris has no Kit button, so its Sworn Brethren Fireteam cannot be formed.
+**Phone test:** smoke step 19.

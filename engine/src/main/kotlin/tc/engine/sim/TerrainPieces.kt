@@ -25,19 +25,25 @@ data class Cell(val t: Terrain, val h: Int = 0, val ob: Int = 0, val look: Look 
 class Piece(val name: String, val w: Int, val h: Int, val cells: Map<Pos, Cell>, val about: String = "", val sectionRow: Int? = null, val kind: FeatureKind? = null,
             val sectionCol: Int? = null,
             /** SCENARIOS-16: the entry of [PieceCatalog] the piece was made from, with its size and turn; null for a piece made any other way. */
-            val ref: PieceRef? = null) {
+            val ref: PieceRef? = null,
+            /** APP-201: how many quarter turns clockwise the piece was given since it was made (0-3): which way it faces, where its cells do not say. */
+            val turn: Int = 0) {
     val maxHeight: Int get() = cells.values.maxOf { it.h }
-    fun rotated180(): Piece = Piece(name, w, h, cells.mapKeys { (p, _) -> Pos(w - 1 - p.x, h - 1 - p.y, p.up) }, about, sectionRow?.let { h - 1 - it }, kind, sectionCol?.let { w - 1 - it }, ref?.turned(2))
+    fun rotated180(): Piece = Piece(name, w, h, cells.mapKeys { (p, _) -> Pos(w - 1 - p.x, h - 1 - p.y, p.up) }, about, sectionRow?.let { h - 1 - it }, kind, sectionCol?.let { w - 1 - it }, ref?.turned(2), (turn + 2) % 4)
     /** SCENARIOS-16: the piece turned a quarter, clockwise seen from above: a trench's section row becomes its section column. */
-    fun rotated90(): Piece = Piece(name, h, w, cells.mapKeys { (p, _) -> p.turned(h) }, about, sectionCol, kind, sectionRow?.let { h - 1 - it }, ref?.turned(1))
+    fun rotated90(): Piece = Piece(name, h, w, cells.mapKeys { (p, _) -> p.turned(h) }, about, sectionCol, kind, sectionRow?.let { h - 1 - it }, ref?.turned(1), (turn + 1) % 4)
     /** The piece turned [quarters] quarters clockwise. */
     fun turned(quarters: Int): Piece = (1..((quarters % 4) + 4) % 4).fold(this) { p, _ -> p.rotated90() }
     /** The same piece under another name or catalogue entry. */
-    fun with(name: String = this.name, ref: PieceRef? = this.ref) = Piece(name, w, h, cells, about, sectionRow, kind, sectionCol, ref)
+    fun with(name: String = this.name, ref: PieceRef? = this.ref) = Piece(name, w, h, cells, about, sectionRow, kind, sectionCol, ref, turn)
     val featureKind: FeatureKind get() = FeatureKind.of(this)
-    
+    /** APP-201: the piece looks different turned half way round though its cells may not: a wrecked vehicle or gun, a cart, a statue. */
+    val front: Boolean get() = cells.values.any { it.look in FACING } || TerrainPieces.StatueFigure.of(featureKind, name) != null
+
     /** True if turning the piece half way round gives the same piece (needed to place it across the middle of a table). */
     val isPointSymmetric: Boolean get() = cells.all { (p, c) -> cells[Pos(w - 1 - p.x, h - 1 - p.y, p.up)] == c }
+
+    private companion object { val FACING = setOf(Look.TANK, Look.TRUCK, Look.GUN, Look.CART) }
 }
 
 /** SCENARIOS-16: which piece of [PieceCatalog] a piece is: its entry, one of the entry's sizes, and how many quarter turns clockwise it was given. */
@@ -681,7 +687,18 @@ object TerrainPieces {
     }
 
     /** What stands on a statue's plinth (the 3D view draws it; the rules see only the Impassable plinth). The piece's name says which. */
-    enum class StatueFigure(val title: String) { SAINT("Statue of a saint"), ANGEL("Broken angel"), HORSEMAN("Equestrian statue") }
+    enum class StatueFigure(val title: String) {
+        SAINT("Statue of a saint"), ANGEL("Broken angel"), HORSEMAN("Equestrian statue");
+
+        companion object {
+            /** The figure on the plinth of a piece of this [kind] and [name], or null when it has none. */
+            fun of(kind: FeatureKind, name: String): StatueFigure? {
+                if (kind != FeatureKind.LANDMARK) return null
+                val n = name.lowercase()
+                return when { "angel" in n -> ANGEL; "equestrian" in n || "horse" in n -> HORSEMAN; "statue" in n -> SAINT; else -> null }
+            }
+        }
+    }
 
     /**
      * A statue: a Landmark (Rulebook p.30: Impassable, except to FLYING models; it blocks sight), a [w]" x [h]" plinth (2-3 each) with [figure] on it, and a

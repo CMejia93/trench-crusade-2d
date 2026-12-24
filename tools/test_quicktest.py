@@ -442,6 +442,12 @@ class CiPick(Repo):
         base = self.change("app/src/commonMain/kotlin/A.kt", "fun a() = 1\n")
         self.assertEqual(set(q.I18N_TESTS), set(self.ci(base)[0]))
 
+    def test_the_android_app_module_needs_the_app_compile_and_no_engine_test(self):   # BUILD-36
+        for path in ("androidApp/build.gradle.kts", "androidApp/src/main/AndroidManifest.xml"):
+            mode, picked, notes = q.pick([path], None)
+            self.assertEqual(("none", {}), (mode, picked), path)
+            self.assertTrue(any(":app:compileDebugKotlin" in n for n in notes), path)
+
     def test_an_error_in_the_pick_runs_everything(self):
         classes, why = q.ci_pick("no-such-commit", "HEAD", self.map(self.start, built="2026-12-22T08:00:00Z"), self.NOW)
         self.assertIsNone(classes); self.assertIn("failed", why)

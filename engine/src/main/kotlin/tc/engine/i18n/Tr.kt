@@ -37,6 +37,54 @@ object Tr {
         try { return block() } finally { reader.set(before) }
     }
 
+    // ---------- texts two players read (APP-172) ----------
+    /** This thread makes its texts in every language at once ([forAll]). [telling]: some thread has, so a game with one reader never looks it up. */
+    @PublishedApi internal val teller = PerThread<Boolean>()
+    @PublishedApi @Volatile internal var telling = false
+
+    /**
+     * APP-172: runs [block], the game of two people who may read different languages. A text it makes ([t], [Names]) holds its wording in each language,
+     * between marks, wherever they differ; put together, kept or handed on, it stays so, and [read] takes out the one a player reads. [readAs] inside it
+     * makes texts in one language again.
+     */
+    inline fun <T> forAll(block: () -> T): T {
+        telling = true
+        val before = teller.get()
+        teller.set(true)
+        try { return block() } finally { teller.set(before) }
+    }
+    @PublishedApi internal val forAllNow: Boolean get() = telling && teller.get() == true && reader.get() == null
+
+    /** What [block] words, in each language when this thread makes its texts [forAll]. For a text whose making looks at [lang] or at the letters of another text. */
+    inline fun each(block: () -> String): String {
+        if (!forAllNow) return block()
+        val en = readAs(Lang.EN) { read(block()) }
+        val es = readAs(Lang.ES) { read(block()) }
+        return if (en == es) en else "$OPEN$en$NEXT$es$CLOSE"
+    }
+
+    /** [text] as [l] has it: of every part made [forAll], the wording in that language. Any other text is given back as it is. */
+    fun read(text: String, l: Lang = lang): String {
+        if (!telling || text.indexOf(OPEN) < 0) return text
+        val sb = StringBuilder(text.length)
+        var inPart = false; var at = 0
+        for (c in text) when (c) {
+            OPEN -> { inPart = true; at = 0 }
+            NEXT -> at++
+            CLOSE -> inPart = false
+            else -> if (!inPart || at == l.ordinal) sb.append(c)
+        }
+        return sb.toString()
+    }
+    /** The marks: private characters that no text of the game, no font and no keyboard has. */
+    @PublishedApi internal const val OPEN = '\uE000'
+    @PublishedApi internal const val NEXT = '\uE001'
+    @PublishedApi internal const val CLOSE = '\uE002'
+
+    /** What the caches of texts are kept by: the language they are made in, or that it is all of them. */
+    internal val MAKINGS = Lang.entries.size + 1
+    internal val making: Int get() = if (forAllNow) Lang.entries.size else lang.ordinal
+
     private val catalogs: Map<Lang, Map<String, String>> by lazy { Lang.entries.associateWith(::load) }
     private fun load(l: Lang): Map<String, String> {
         val file = "/i18n/${l.name.lowercase()}.json"
@@ -51,23 +99,28 @@ object Tr {
     fun placeholders(template: String): Set<String> = PLACEHOLDER.findAll(template).map { it.groupValues[1] }.toSet()
 
     /** The text of [key] in [lang] with its placeholders filled: English when the language lacks it, the key itself when English does too. */
-    fun t(key: String, vararg args: Pair<String, Any?>): String {
+    fun t(key: String, vararg args: Pair<String, Any?>): String = each { worded(key, args) }
+    private fun worded(key: String, args: Array<out Pair<String, Any?>>): String {
         val template = catalogs.getValue(lang)[key] ?: run {
             val en = catalogs.getValue(Lang.EN)[key]
             misses.add((if (en == null) "no text: " else "no ${lang.name} text: ") + key)
             en
         } ?: return key
         if ('{' !in template) return template
-        return scan(template) { name -> args.firstOrNull { it.first == name }?.let { spanishName(it) } }
+        return scan(template) { name -> args.firstOrNull { it.first == name }?.let { shownValue(it) } }
     }
 
     /** The keys asked for that the current language lacked (an English fallback) or that no language has, since the last [resetMisses]. A test reads it. */
     val misses: MutableSet<String> = concurrentSet()
     fun resetMisses() = misses.clear()
 
-    /** Under Spanish a value that is a name of the data goes in as its Spanish name ([Names.known]); any other value goes in as it is. */
-    private fun spanishName(arg: Pair<String, Any?>): Pair<String, Any?> =
-        if (lang != Lang.ES) arg else (arg.second as? String)?.let { Names.known(it) }?.let { arg.first to it } ?: arg
+    /** Under Spanish a value that is a name of the data goes in as its Spanish name ([Names.known]); any other value goes in as it is ([read] in this language). */
+    private fun shownValue(arg: Pair<String, Any?>): Pair<String, Any?> {
+        val given = arg.second as? String ?: return arg
+        val s = read(given)
+        val shown = (if (lang == Lang.ES) Names.known(s) else null) ?: s
+        return if (shown === given) arg else arg.first to shown
+    }
 
     /** A text that counts something: `key.one` for exactly 1, `key.many` for any other number, with the number as `{n}`. */
     fun n(key: String, count: Int, vararg args: Pair<String, Any?>): String = t(if (count == 1) "$key.one" else "$key.many", "n" to count, *args)
@@ -112,11 +165,11 @@ object Tr {
     }
 
     /** `58.3` in English, `58,3` in Spanish, whatever the phone's own number format is. */
-    fun num(x: Double, decimals: Int = 1): String {
+    fun num(x: Double, decimals: Int = 1): String = each {
         val s = "%.${decimals}f".formatted(x)
-        return if (lang == Lang.ES) s.replace('.', ',') else s
+        if (lang == Lang.ES) s.replace('.', ',') else s
     }
 
     /** A chance from 0 to 1 as a percentage: `58.3%` in English, `58,3 %` in Spanish (with a no-break space, so the sign never wraps alone). */
-    fun pct(p: Double, decimals: Int = 1): String = num(p * 100, decimals) + if (lang == Lang.ES) " %" else "%"
+    fun pct(p: Double, decimals: Int = 1): String = each { num(p * 100, decimals) + if (lang == Lang.ES) " %" else "%" }
 }

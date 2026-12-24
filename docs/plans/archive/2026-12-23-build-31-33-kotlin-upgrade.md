@@ -57,6 +57,9 @@ Started 2026-12-23T13:09:43-05:00 · Resolved 2026-12-23T15:09:38-05:00 · Elaps
 ## Execution log (BUILD-33)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (cloud, Opus) | 2026-12-23T18:28:02-05:00 | 2026-12-23T19:09:25-05:00 | 41m | 1cc9df7c | done; stale check: small drift |
+
+Started 2026-12-23T18:28:02-05:00 · Resolved 2026-12-23T19:09:25-05:00 · Elapsed 41m · Active 41m
 
 ## Outcome (2026-12-23), BUILD-31
 **Intent:** a Kotlin new enough for Compose 1.13.0, which ends the web page's "Node not found" error (APP-175), with the game playing exactly the same.
@@ -83,3 +86,24 @@ Started 2026-12-23T13:09:43-05:00 · Resolved 2026-12-23T15:09:38-05:00 · Elaps
 **New notices, left alone:** Gradle 8.14.3 is under what Kotlin 2.5.0 will ask for (8.14.4), and `useMocha` in `engine/build.gradle.kts` no longer does anything for the Wasm test, so its 120 s limit is gone (BUILD-34).
 
 **Phone test:** none of its own; the smoke check on the next APK covers it, 3D included.
+
+## Outcome (2026-12-23), BUILD-33
+**Intent:** the web build no longer uses the Wasm exception instruction Firefox calls deprecated.
+
+**Applied solution (1cc9df7c):** `-Xwasm-use-new-exception-proposal` in `wasmJs { compilerOptions }` of both modules. `index.html` validates a small module with a GC struct type and a function with a `try_table`, so an older browser gets "Your browser is not supported"; `tooOld` in `tools/test_web_browsers.mjs` now stands for a browser that has WebAssembly GC and refuses `try_table`. The oldest browsers that work are Chrome and Edge 137, Firefox 131, Safari and iPhone 18.4. Checked in a cloud machine, main built with and without the option:
+
+| | Without | With |
+|---|---|---|
+| Web site | 34,472,169 bytes | 34,481,558 bytes (+0.03%) |
+| The engine's Worker (.wasm) | 2,190,507 bytes | 2,191,314 bytes |
+| 60 games, 4 Workers in Chrome (three runs) | 45.8 s, 41.4 s, 46.3 s | 43.7 s, 45.4 s, 44.2 s |
+| `try` warnings in Firefox 162, the engine's Worker | 1 | 0 |
+| `try` warnings in Firefox 162, the site | 2 | 1 (Skiko's) |
+
+- The 60 games are the same, line by line. `wasmJsNodeTest`, `tools/test_web_host.mjs` and `tools/test_web_browsers.mjs` in Chromium pass; Firefox 162 plays the Worker's match and shows the menu.
+
+**Different from the plan:** one warning about `try` is left in Firefox's console. It comes from `skiko.wasm`, the drawing library Compose brings already built, not from our code; Compose 1.13.0's Skiko (0.156.1) still has the old instruction, so APP-175 does not end it. The batch was 60 games, not 1000. The JVM tests were not run: the option is only read by the web build.
+
+**Left out:** Skiko's warning, BUILD-35 (finding).
+
+**Phone test:** none; the iOS version in the online test (07) is now 18.4.

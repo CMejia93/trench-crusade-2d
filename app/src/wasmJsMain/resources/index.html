@@ -28,16 +28,18 @@
 <div id="loading" role="status">Loading...</div>
 <noscript>This game needs JavaScript. / El juego necesita JavaScript.</noscript>
 <script>
-  // BUILD-23: the game is Kotlin/Wasm, so it needs WebAssembly GC, it draws with WebGL 2, and its engine waits in a Worker on shared memory (the site's
-  // COOP/COEP headers). Each is tested for, not the browser's name.
+  // BUILD-23: the game is Kotlin/Wasm, so it needs WebAssembly GC and the new Wasm exceptions (BUILD-33), it draws with WebGL 2, and its engine waits in a
+  // Worker on shared memory (the site's COOP/COEP headers). Each is tested for, not the browser's name.
   (function () {
     var es = (navigator.language || '').toLowerCase().indexOf('es') === 0;
     var note = document.getElementById('loading');
     function say(en, spanish) { note.textContent = es ? spanish : en; note.className = 'fail'; }
-    var gc = typeof WebAssembly === 'object' && WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 95, 1, 120, 0]));
+    // a module with a GC struct type and a function with a try_table (Chrome and Edge 137, Firefox 131, Safari 18.4)
+    var wasm = typeof WebAssembly === 'object' && WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 8, 2, 96, 0, 0, 95, 1, 120, 0,
+      3, 2, 1, 0, 10, 13, 1, 11, 0, 2, 64, 31, 64, 1, 2, 0, 11, 11, 11]));
     // the game draws with WebGL 2; a browser can have it switched off
     var gl = !!document.createElement('canvas').getContext('webgl2');
-    if (!gc || !gl || typeof Worker !== 'function' || typeof SharedArrayBuffer !== 'function' || !window.crossOriginIsolated) {
+    if (!wasm || !gl || typeof Worker !== 'function' || typeof SharedArrayBuffer !== 'function' || !window.crossOriginIsolated) {
       say('Your browser is not supported.\nUpdate it, or use a current Chrome, Edge, Firefox or Safari.',
           'Tu navegador no es compatible.\nActualízalo, o usa una versión reciente de Chrome, Edge, Firefox o Safari.');
       return;

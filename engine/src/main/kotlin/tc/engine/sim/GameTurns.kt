@@ -120,10 +120,10 @@ fun GameState.gazeMod(m: ModelState, t: ModelState, note: Boolean = false): Int 
 
 /** The modifiers of a Necrotic Gaze Ranged Attack (Mercenaries p.13), each with its reason. */
 fun GameState.gazeParts(m: ModelState, t: ModelState): List<Pair<String, Int>> = buildList {
-    if (apart(m, t) * 2 > 24) add("Long range (beyond 12\")" to -1)
-    if (inCover(m, t) || coverKeyword(t)) add("Target in cover" to -1)
-    if (m.id == active?.id && act.aimed) add("Aim ACTION" to 2)
-    if (standing(m.pos, m) - standing(t.pos, t) >= 3) add("Elevated position" to 1)
+    if (apart(m, t) * 2 > 24) add(Tr.t("mod.long_range", "n" to 12) to -1)
+    if (inCover(m, t) || coverKeyword(t)) add(Tr.t("resolver.target_in_cover") to -1)
+    if (m.id == active?.id && act.aimed) add(Names.rule("Aim ACTION") to 2)
+    if (standing(m.pos, m) - standing(t.pos, t) >= 3) add(Tr.t("mod.elevated_position") to 1)
     smokePenalty(m, m.pos, t, t.pos).let { if (it != 0) add(Names.rule("Smokescreen") to it) }
 }
 
@@ -704,7 +704,7 @@ internal fun GameState.temporalStrike(m: ModelState, first: ModelState, second: 
     val at = landingCell(m, second, null) ?: return
     note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.reappears_beside_at", "m" to name(m), "second" to name(second), "atX" to at.x, "atY" to at.y))
     m.pos = at
-    emitMotion(Motion.Special(m.id, "Temporal Assassin", second.id, SpecialFx.PORTAL))
+    emitMotion(Motion.Special(m.id, Names.rule("Temporal Assassin"), second.id, SpecialFx.PORTAL))
     note(Tr.t("log.turns.fights_with_2", "m" to name(m), "second" to name(second), "weapon" to Names.show(NameKind.WEAPON, w.id, w.name)))
     strike(second)
 }
@@ -721,7 +721,7 @@ internal fun GameState.timeSlip(t: ModelState, blast: Pos? = null, radius: Int =
     val to = cells.filterNot { blast != null && slipCaught(t, it, blast, radius) }.ifEmpty { cells }.minByOrNull { p -> (foes.minOfOrNull { cheb(p, it.pos) } ?: 99) * 1.0 + cheb(p, t.pos) * 0.01 } ?: return
     note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.slips_into_the_future_now", "t" to name(t), "toX" to to.x, "toY" to to.y, "rule" to Names.rule("Time Slip")))
     t.pos = to; t.slipped = true
-    offTurn(OffTurn.TIME_SLIP) { emitMotion(Motion.Special(t.id, "Time Slip", -1, SpecialFx.PORTAL)) }
+    offTurn(OffTurn.TIME_SLIP) { emitMotion(Motion.Special(t.id, Names.rule("Time Slip"), -1, SpecialFx.PORTAL)) }
 }
 
 /** Where Time Slip (Sultanate p.13) can put [t]: within 6", on safe ground it can stand on, not within 1" of an enemy. */

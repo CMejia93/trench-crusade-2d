@@ -18,7 +18,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import tc.engine.play.Surface
-import tc.engine.play.TableMeshes
 import tc.engine.play.TrenchDecor
 import tc.engine.sim.Board
 import tc.engine.sim.Look
@@ -44,11 +43,7 @@ class TerrainTilesTest {
     }
 
     private fun table(board: Board, c: Float, props: Boolean) = draw((board.width * c).toInt(), (board.height * c).toInt()) {
-        for (y in 0 until board.height) for (x in 0 until board.width) {
-            val p = Pos(x, y)
-            drawTile(if (board.isRim(p)) Terrain.OPEN else board.at(p), board.groundAt(p), x * c, y * c, c, (x + y) % 2 == 0, pen, true, board.obstacleAt(p), board.lookAt(p), props, board.isDifficult(p), board.runsNorthSouth(p), TableMeshes.fromAbove(board, p))
-        }
-        for (i in TrenchDecor.of(board)) TerrainTiles.now!!.decor(this, i, c)
+        drawGround(board, c, pen, true, props, 0 until board.width, 0 until board.height)
     }
 
     /** At one screen pixel to a texel, a run of cells shows the tile itself: every cell cut at its own place, so neighbours join. */
@@ -114,5 +109,33 @@ class TerrainTilesTest {
             assertEquals(255, bmp.getPixel(5, 5) ushr 24)
             if (dir != null) java.io.FileOutputStream("$dir/2d-${m.id}.png").use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
         }
+    }
+
+    private fun piece(p: tc.engine.sim.Piece) = table(Maps.board(tc.engine.sim.MapLayout("p", "P", p.w + 2, p.h + 2, listOf(tc.engine.sim.Placement(p, 1, 1, single = true)), zone = 0)), 48f, props = false)
+    private fun entry(id: String, t: Int) = piece(tc.engine.sim.PieceCatalog.entry(id)!!.piece(turn = t)!!)
+
+    /** APP-201: a piece on several cells is drawn whole and turned round looks different, though its cells are the same. */
+    @Test fun aPieceWithAFrontLooksDifferentTurnedRound() {
+        for (id in listOf("wrecked-tank", "wrecked-transport", "wrecked-gun", "wrecked-cart", "statue-saint", "statue-angel", "statue-horseman", "gun-deck")) for (t in 0..1) {
+            val a = entry(id, t); val b = entry(id, t + 2)
+            assertEquals(a.width to a.height, b.width to b.height)
+            val differ = (0 until a.width * a.height).count { a.getPixel(it % a.width, it / a.width) != b.getPixel(it % a.width, it / a.width) }
+            assertTrue("$id turned $t and ${t + 2}: $differ pixels differ", differ > 150)
+        }
+    }
+
+    /** A window that shows one cell of a tank shows the same there as the whole table does. */
+    @Test fun aPieceIsDrawnWhenAnyOfItIsInTheWindow() {
+        val p = tc.engine.sim.PieceCatalog.entry("wrecked-tank")!!.piece()!!; val c = 48f
+        val board = Maps.board(tc.engine.sim.MapLayout("p", "P", p.w + 2, p.h + 2, listOf(tc.engine.sim.Placement(p, 1, 1, single = true)), zone = 0))
+        val all = table(board, c, props = false)
+        val some = draw(all.width, all.height) { drawGround(board, c, pen, true, false, 2..2, 2..2) }
+        assertTrue((100 until 140).all { y -> (100 until 140).all { x -> all.getPixel(x, y) == some.getPixel(x, y) } })
+    }
+
+    @Test fun wireRunsAlongItsPiece() {
+        val wide = piece(tc.engine.sim.TerrainPieces.wireField(7, 2)); val tall = piece(tc.engine.sim.TerrainPieces.wireField(7, 2).rotated90())
+        // the middle of the first cell of each: the same wire, a quarter round
+        assertTrue((0 until 44 * 44).count { wide.getPixel(50 + it % 44, 50 + it / 44) != tall.getPixel(50 + it % 44, 50 + it / 44) } > 300)
     }
 }

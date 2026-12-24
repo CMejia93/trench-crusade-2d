@@ -2,11 +2,20 @@
 plugins {
     kotlin("multiplatform") version "2.4.21" apply false
     kotlin("plugin.serialization") version "2.4.21" apply false
-    id("com.android.application") version "8.13.0" apply false
+    id("com.android.application") version "9.3.1" apply false
+    id("com.android.kotlin.multiplatform.library") version "9.3.1" apply false
     id("org.jetbrains.kotlin.plugin.compose") version "2.4.21" apply false
     // APP-118: Compose Multiplatform for the app (Android + web); 1.10.3 works with Kotlin 2.4.21 (BUILD-31)
     id("org.jetbrains.compose") version "1.10.3" apply false
 }
+
+// BUILD-3a: versionCode is the git commit count, so every build installs over the last one; versionName 0.<minor>.<count> (minor in gradle.properties).
+// Without git (a copy with no history) it falls back to 2 / 0.<minor>. CI checks out the whole history for it. Read by androidApp/ (the APK) and app/ (the web page).
+val gitCommitCount: Int? = runCatching {
+    providers.exec { commandLine("git", "rev-list", "--count", "HEAD"); isIgnoreExitValue = true }.standardOutput.asText.get().trim().toInt()
+}.getOrNull()
+extra["appVersionCode"] = gitCommitCount ?: 2
+extra["appVersionName"] = "0.${providers.gradleProperty("appVersionMinor").getOrElse("2")}" + (gitCommitCount?.let { ".$it" } ?: "")
 
 // One command for a tested debug APK:  gradlew buildApk
 // Runs the quick engine suite and the app compile, assembles the debug APK, then copies it to build/apk/ and prints its version
@@ -21,11 +30,11 @@ gradle.taskGraph.whenReady {
 tasks.register("buildApk") {
     group = "build"
     description = "Quick tests, app compile and debug APK, copied to build/apk/."
-    if (findProject(":app") == null) {
+    if (findProject(":androidApp") == null) {
         doFirst { throw GradleException("No Android SDK found: set ANDROID_HOME or put sdk.dir in local.properties.") }
     } else {
-        dependsOn(":engine:test", ":app:compileDebugKotlin", ":app:assembleDebug")
-        val built = file("app/build/outputs/apk/debug")
+        dependsOn(":engine:test", ":app:compileDebugKotlin", ":androidApp:assembleDebug")
+        val built = file("androidApp/build/outputs/apk/debug")
         val root = rootDir
         doLast {
             val metadata = groovy.json.JsonSlurper().parse(built.resolve("output-metadata.json")) as Map<*, *>
@@ -55,6 +64,6 @@ tasks.register("buildApk") {
     }
 }
 // The app build waits for the tests, so a failing test stops it before any packaging.
-project(":engine").let { engine ->
-    findProject(":app")?.tasks?.matching { it.name == "preBuild" }?.configureEach { mustRunAfter("${engine.path}:test") }
+listOf(":app", ":androidApp").forEach { path ->
+    findProject(path)?.tasks?.matching { it.name == "preBuild" || it.name == "preAndroidMainBuild" }?.configureEach { mustRunAfter(":engine:test") }
 }

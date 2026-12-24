@@ -107,7 +107,7 @@ class EyeTableTest {
         for (l in Maps.all) {
             val b = Maps.board(l)
             for (f in b.features) {
-                val cells = f.cells.filter { it.up == 0 && b.obstacleAt(it) > 0 && b.lookAt(it) in setOf(Look.TANK, Look.TRUCK, Look.GUN) }
+                val cells = f.cells.filter { it.up == 0 && b.obstacleAt(it) > 0 && b.lookAt(it) in setOf(Look.TANK, Look.TRUCK, Look.GUN, Look.CART, Look.WRECK) }
                 if (cells.size < 2) continue
                 found++
                 val gone = cells.first(); val m = TableMeshes.build(b, over = setOf(gone))

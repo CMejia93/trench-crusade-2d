@@ -54,9 +54,10 @@ internal fun zoneFront(board: Board, left: Boolean, snap: DragSnap): Double? {
     return if (gap < -0.05f) null else gap.toDouble().coerceAtLeast(0.0)
 }
 
-/** APP-188: what the spot is, in words: trench floor, how far the zone's front is, and cover from the enemies on the table ([cover]; none there: nothing about it). */
-internal fun placeText(board: Board, left: Boolean, snap: DragSnap, cover: List<CoverMark>): String = buildList {
+/** APP-188: what the spot is, in words: trench floor, the height a base of [mm] stands at there (APP-205), how far the zone's front is, and cover from the enemies on the table ([cover]; none there: nothing about it). */
+internal fun placeText(board: Board, left: Boolean, snap: DragSnap, cover: List<CoverMark>, mm: Int = 0, heightMm: Int = 0): String = buildList {
     if (snap.to.up == 0 && board.inBounds(snap.to) && board.at(snap.to) == Terrain.TRENCH) add(Tr.t("ui.map.place.trench"))
+    heightText(board, snap.to, mm, heightMm)?.let { add(it) }
     zoneFront(board, left, snap)?.let { add(Tr.t("ui.map.place.front", "n" to Tr.num(it))) }
     if (cover.isNotEmpty()) cover.filter { it.sees }.let { seen ->
         add(if (seen.isEmpty()) Tr.t("ui.map.cover.none") else Tr.n("ui.map.cover.some", seen.size, "covered" to seen.count { it.inCover }))

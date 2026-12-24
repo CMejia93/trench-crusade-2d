@@ -33,6 +33,26 @@ The JVM's side does not change, so no golden value and no saved match on Android
 
 **Docs:** none but the log and 08. Commit: `SIM: SIM-55 the browser walks maps exactly as Java does`. **Phone test:** none.
 
+## Amendment (2026-12-23, code)
+Step 1 and the last line before **Docs** no longer hold as written.
+- Game 41 is the same on main today (the tables changed since). At 5ef07990f, where it was found, it differs alone, but the browser is right by Java 17: it was compared with Java 21. **Java 19 changed `HashMap`:** a copy (`HashMap(other)`, `HashSet(other)`, or `putAll` on a map that never held any) of exactly 3, 6, 12, 24, 48, 96... entries has half the buckets it had before, so it is walked in another order. The browser's copy did as Java 17.
+- So the JVM's side does change, on Java 19 or later only: the engine's copies go through `copyOfMap` and `copyOfSet` (`Platform.kt`), which ask for Java 17's buckets, and the common `HashMap` and `HashSet` no longer have a copy constructor. On Java 17 nothing changes.
+- Step 2's `putAll` on a new map leaves out sizes that are multiples of 3, for the same reason; the copies test them.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (cloud, second account) | 2026-12-23T18:27:00-05:00 | 2026-12-23T19:41:00-05:00 | 74m | 65b04a2d | done, amended |
+
+Started 2026-12-23T18:27:00-05:00 · Resolved 2026-12-23T19:41:00-05:00 · Elapsed 74m · Active 74m
+
+## Outcome (2026-12-23)
+**Intent.** A seed plays the same game in the browser and on the JVM.
+
+**Applied solution** (65b04a2d).
+- **The browser's map** (`JavaMaps.kt`) now follows Java's in the three places it did not: early growth, tree buckets, and the size `putAll` gives a new map. The plan's cause was real, but it was not game 41's.
+- **Game 41:** the Java version (the amendment above). `copyOfMap` and `copyOfSet` make a copied map the same on every Java; used in `walkOrJump` and `ReachField`.
+- **Tests:** `Parity.kt` walks diagonals of 8 to 48 cells, 500 routes, 100 rounds of puts and removals in crowded buckets, and copies; red on the old map, green now, and its lines are the same on Java 17 and 21. 1,000 games (four pairs of 700 templates, scenarios I, IX, XII and Skirmish) end the same on Java 17, on Java 21 and under Node. The quick suite's 308 classes (2,304 tests, on Java 21) pass. Speed: 16 games under Node take 45.6 s, 45.8 s before.
+
+**Left out.** SIM-56 (finding): `pow` differs in the last bit for a few values; no game of the 1,000 went another way for it. Game 41 is not in `Parity.kt`: it no longer shows the fault.
+**Phone test:** none.

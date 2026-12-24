@@ -55,6 +55,36 @@ class RangeDrawTest {
         assertEquals("6.5\" / 24\"", near.label)
     }
 
+    /** APP-220: one distance at a time: the aim line's when it shows, otherwise the plain line's, to one decimal and with the height. */
+    @Test fun anAttackShowsOneDistance() {
+        val b = tc.engine.sim.Board(24, 12, List(24 * 12) { tc.engine.sim.Terrain.OPEN }, List(24 * 12) { if (it % 24 >= 18) 3 else 0 })
+        fun mv(id: Int, x: Int, y: Int) = tc.engine.play.ModelView(id, 'x', "m$id", id == 0, Pos(x, y), tc.engine.sim.Status.ACTIVE, 0, 6, false, 0, baseMm = 25)
+        val view = tc.engine.play.ViewState(1, 4, "I", listOf(mv(0, 2, 5), mv(1, 12, 5), mv(2, 20, 5)), 0, 0, emptyList(), emptyList(), 0)
+        assertEquals("9.0\"", sightTag(view, b, 1, null)); assertEquals("9.0\"", sightTag(view, b, 1, RangeDraw(emptyList())))
+        assertEquals("17 across and 3 up", "17.3\"", sightTag(view, b, 2, null))
+        assertEquals("the aim line says it", null, sightTag(view, b, 1, RangeDraw(emptyList(), aim = aimLine(view.models[0], 12.5, 5.5, 9.0, 24, false))))
+        assertEquals("nothing is armed", null, sightTag(view, b, null, null))
+    }
+
+    /** APP-205: the ruler ends with the height the model would stand at where the last ghost in reach is. */
+    @Test fun theRulerSaysTheHeightOfTheLastGhost() = tc.engine.i18n.Tr.with(tc.engine.i18n.Lang.EN) {
+        val b = tc.engine.sim.Board(12, 6, List(72) { tc.engine.sim.Terrain.OPEN }, List(72) { when (it % 12) { in 4..5 -> 3; in 8..9 -> -3; else -> 0 } })
+        val m = tc.engine.play.ModelView(0, 'x', "a", true, Pos(1, 2), tc.engine.sim.Status.ACTIVE, 0, 6, false, 0, baseMm = 25, atX = 1.5f, atY = 2.5f)
+        fun ruler(vararg x: Int): String {
+            val paths = tc.engine.play.GhostPaths({ p, dash -> tc.engine.play.PathView(p, p.map { false }, listOf(Pt(150, 250)) + p, p.map { 100 }, 560, 800, emptyList(), emptyList(), dash, Action.Move(p.last().cell, p.last(), p.dropLast(1)), true) }, { _, _ -> emptyList() })
+            var path = paths.tap(null, Pt(x[0] * 100 + 50, 250), false)
+            for (q in x.drop(1)) path = paths.tap(path, Pt(q * 100 + 50, 250), false)
+            return PathDraw(m, path!!, b).ruler
+        }
+        assertEquals("5.6 of 8 · height 3\"", ruler(4))
+        assertEquals("5.6 of 8 · height -3\"", ruler(9))
+        assertEquals("5.6 of 8 · height 0\"", ruler(2))
+        assertEquals("the last of several", "5.6 of 8 · height -3\"", ruler(4, 8))
+        // a dragged Retreat says the same
+        val g = tc.engine.play.DragSnap(Pos(4, 2), 4.5f, 2.5f, 2.5f, 8f, 0.5f)
+        assertEquals("2.5 of 8 · height 3\"", dragRuler(b, g, m))
+    }
+
     // ---------- APP-189: the reach rings ----------
     private val me = tc.engine.play.ModelView(0, 'x', "a", true, Pos(2, 5), tc.engine.sim.Status.ACTIVE, 0, 6, false, 0, baseMm = 25, atX = 2.5f, atY = 5.5f)
     private val guns = p.copy(ranges = listOf(WeaponRange("rifle", "Rifle", 24), WeaponRange("grenade", "Grenade", 8), WeaponRange("musket", "Musket", 24), WeaponRange("gun-battery-0", "Gun battery", 48, Pt(1100, 600))))

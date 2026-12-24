@@ -9,6 +9,7 @@ import tc.engine.sim.GameState.Plan
 import tc.engine.platform.PriorityQueue
 import tc.engine.platform.HashMap
 import tc.engine.platform.HashSet
+import tc.engine.platform.copyOfMap
 import tc.engine.platform.putIfAbsent
 import tc.engine.platform.Math
 
@@ -18,16 +19,16 @@ import tc.engine.platform.Math
 fun GameState.dashDice(m: ModelState): Int = dashDiceParts(m).sumOf { it.second }
 /** What the Dash dice are made of: (label, DICE). */
 fun GameState.dashDiceParts(m: ModelState): List<Pair<String, Int>> = buildList {
-    if (nearInstrument(m)) add("Fanfare: a friendly Musical Instrument within 4\"" to 1)
-    if (nearInstrument(m) && ("mehteran" in m.def.abilities || "janissary-veteran" in m.def.abilities)) add("Mehteran (Janissary)" to 1)
-    if ("blind-rage" in m.def.abilities) add("Blind Rage" to 1)
-    if (hasKit(m, "thunderbolt-of-alamut")) add("Thunderbolt of Alamut" to 1)
-    if (hasKit(m, "formula-startling-speed")) add("Startling Speed (Alchemical Formula)" to 1)
-    if ("rapid-assault" in m.def.abilities) add("Rapid Assault" to 1)
-    if (wrathAura(m) != 0) add("Seething Heat (Desecrated Saint within 8\")" to wrathAura(m))
-    if (sideHas(m.side, "starving-masses") && "ELITE" !in m.def.keywords) add("Starving Masses (not ELITE)" to 1)
-    if (goadedForth(m) != 0) add("Goaded Forth: a friendly Yoke Fiend within 8\" in sight" to goadedForth(m))
-    if ("mad-dash" in m.def.abilities) add("Mad Dash (Ecclesiastic Prisoner)" to 1)
+    if (nearInstrument(m)) add(Tr.t("mod.friendly_item_within", "rule" to Names.heading("Fanfare"), "item" to Names.rule("Musical Instrument"), "r" to AuraRadius.INSTRUMENT) to 1)
+    if (nearInstrument(m) && ("mehteran" in m.def.abilities || "janissary-veteran" in m.def.abilities)) add(Tr.t("mod.rule_of", "rule" to Names.rule("Mehteran"), "of" to Names.modelNamed("Janissary")) to 1)
+    if ("blind-rage" in m.def.abilities) add(Names.rule("Blind Rage") to 1)
+    if (hasKit(m, "thunderbolt-of-alamut")) add(Names.rule("Thunderbolt of Alamut") to 1)
+    if (hasKit(m, "formula-startling-speed")) add(Tr.t("mod.formula", "rule" to Names.rule("Startling Speed")) to 1)
+    if ("rapid-assault" in m.def.abilities) add(Names.rule("Rapid Assault") to 1)
+    if (wrathAura(m) != 0) add(Tr.t("mod.model_within", "rule" to Names.rule("Seething Heat"), "model" to Names.modelNamed("Desecrated Saint"), "r" to AuraRadius.WRATH) to wrathAura(m))
+    if (sideHas(m.side, "starving-masses") && "ELITE" !in m.def.keywords) add(Tr.t("mod.not_elite", "rule" to Names.rule("Starving Masses")) to 1)
+    if (goadedForth(m) != 0) add(Tr.t("mod.friendly_model_in_sight", "rule" to Names.rule("Goaded Forth"), "model" to Names.modelNamed("Yoke Fiend"), "r" to 8) to goadedForth(m))
+    if ("mad-dash" in m.def.abilities) add(Tr.t("mod.rule_of", "rule" to Names.rule("Mad Dash"), "of" to Names.modelNamed("Ecclesiastic Prisoner")) to 1)
 }
 
 /** PILGRIM models without ELITE (and Envious Yoke Fiends) must end a Dash as close as possible to an enemy that was visible when it began. */
@@ -582,7 +583,7 @@ private fun GameState.walkOrJump(m: ModelState, allowance: Int, canStep: (Pos, P
     val withJumps = dijkstra(m.pos, allowance, canStep, jumper = m, climber = m, origin = m.at)
     if (withJumps.jumps.isEmpty()) return withJumps
     val walking = dijkstra(m.pos, allowance, canStep, climber = m, origin = m.at)
-    val cost = HashMap(walking.cost); val risk = HashMap(walking.risk); val viaAlt = HashSet<Pos>()
+    val cost = copyOfMap(walking.cost); val risk = copyOfMap(walking.risk); val viaAlt = HashSet<Pos>()
     for ((c, v) in withJumps.cost) {
         val r = withJumps.risk.getValue(c)
         if (c !in cost || r < risk.getValue(c)) { cost[c] = v; risk[c] = r; viaAlt += c }

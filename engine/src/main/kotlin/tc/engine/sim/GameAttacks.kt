@@ -67,8 +67,8 @@ fun GameState.proudStandard(side: Int): Boolean = sideHas(side, "proud-standard"
 
 /** The reasons a Critical Success is easier for this attack: Proud Standard, and the Vivisector's Pain Amplifier (1 per Blood Marker next to the target). */
 private fun GameState.critParts(a: ModelState, w: WeaponDef, t: ModelState): List<Pair<String, Int>> = buildList {
-    if (proudStandard(a.side)) add("Proud Standard" to 1)
-    if (w.id == "vivisector" && t.blood > 0) add("Pain Amplifier: ${t.blood} Blood Marker(s) on the target" to t.blood)
+    if (proudStandard(a.side)) add(Names.rule("Proud Standard") to 1)
+    if (w.id == "vivisector" && t.blood > 0) add(Tr.n("mod.pain_amplifier", t.blood, "rule" to Names.heading("Pain Amplifier")) to t.blood)
 }
 
 const val INFERNAL_BOMB = "infernal-bomb"
@@ -131,66 +131,66 @@ fun GameState.attackContext(a: ModelState, weapon: WeaponDef, t: ModelState, aPo
     val long = ranged && w.range != null && (if (battery != null) batteryGap(battery, t, tPos) else gapIn(a, aPos, t, tPos)) * 2 > w.range
     val elevated = ranged && standing(aPos, a) + elevBonus(a) - standing(tPos, t) >= 3
     val parts = buildList<Pair<String, Int>> {
-        if (!ranged && a.id == active?.id && act.bloodFrenzy) add("Blood Frenzy (Shark Tooth Talisman)" to 1)
-        if (lustfulPenalty(a) != 0) add("Lustful (a Yoke Fiend and its friends outnumber the attacker's side nearby)" to -1)
-        if (leechPenalty(a) != 0) add("Leeching Presence (a Desecrated Saint touches the same terrain piece)" to -1)
+        if (!ranged && a.id == active?.id && act.bloodFrenzy) add(Tr.t("mod.rule_of", "rule" to Names.heading("Blood Frenzy"), "of" to Names.rule("Shark Tooth Talisman")) to 1)
+        if (lustfulPenalty(a) != 0) add(Tr.t("preview.a_and_its_friends_outnumber", "model" to Names.modelNamed("Yoke Fiend"), "rule2" to Names.rule("Lustful")) to -1)
+        if (leechPenalty(a) != 0) add(Tr.t("preview.a_touches_the_same_terrain", "rule" to Names.rule("Leeching Presence"), "model2" to Names.modelNamed("Desecrated Saint")) to -1)
         // Slothful (Sloth, p.39): +1 DICE on Melee and Ranged Attacks against a target that has Activated this Turn.
-        if ("slothful" in a.def.abilities && t.activated) add("Slothful: the target has Activated this Turn" to 1)
+        if ("slothful" in a.def.abilities && t.activated) add(Tr.t("mod.target_activated", "rule" to Names.rule("Slothful")) to 1)
         // Tawdry Finery, Most Conspicuous (Gluttony, p.35): -1 DICE on Ranged Attacks against a friend of the wearer within 3" of it (the wearer itself is not counted, as with Queen's Bones).
-        if (ranged && models.any { it.side == t.side && it.id != t.id && it.onTable && it.alive && withinAt(it, it.pos, t, tPos, 3) && data.gearOf(it.def).any { g -> g.id == "tawdry-finery" } }) add("Tawdry Finery: the target stands within 3\" of one" to -1)
+        if (ranged && models.any { it.side == t.side && it.id != t.id && it.onTable && it.alive && withinAt(it, it.pos, t, tPos, 3) && data.gearOf(it.def).any { g -> g.id == "tawdry-finery" } }) add(Tr.t("mod.target_near_one", "rule" to Names.rule("Tawdry Finery"), "r" to 3) to -1)
         // Petty Noble (Envy, p.28): +1 DICE on attacks by a Hell Knight holding 3 or more Sin Markers.
-        if ("petty-noble" in a.def.abilities && a.sin >= 3) add("Petty Noble: 3 or more Sin Markers" to 1)
+        if ("petty-noble" in a.def.abilities && a.sin >= 3) add(Tr.t("preview.or_more_sin_markers", "rule" to Names.rule("Petty Noble")) to 1)
         // Greedy (Greed, p.20): -1 DICE on every attack while another friendly model is within 3".
-        if ("greedy" in a.def.abilities && models.any { it.side == a.side && it.id != a.id && it.onTable && it.alive && withinAt(it, it.pos, a, aPos, 3) }) add("Greedy (a friendly model within 3\")" to -1)
+        if ("greedy" in a.def.abilities && models.any { it.side == a.side && it.id != a.id && it.onTable && it.alive && withinAt(it, it.pos, a, aPos, 3) }) add(Tr.t("mod.friend_within", "rule" to Names.rule("Greedy"), "r" to 3) to -1)
         // Queen's Bones (Greed, p.23): +1 DICE against a model worth the Weregild Threshold or more, from a model within 1" of a carrier.
-        if (aboveThreshold(t) && models.any { it.side == a.side && it.id != a.id && it.onTable && it.alive && "queens-bones" in it.def.gear && near(it, a) }) add("Queen's Bones: Indentured Computation (target worth ${thresholdFor(t)} or more)" to 1)
+        if (aboveThreshold(t) && models.any { it.side == a.side && it.id != a.id && it.onTable && it.alive && "queens-bones" in it.def.gear && near(it, a) }) add(Tr.t("mod.target_worth", "item" to Names.rule("Queen's Bones"), "rule" to Names.heading("Indentured Computation"), "n" to thresholdFor(t)) to 1)
         if (!ranged) {
-            if (wrathAura(a) != 0) add("Seething Heat (Desecrated Saint within 8\")" to wrathAura(a))
-            if (gloryLost(a) != 0) add("Glory Lost: friendly Yoke Fiends hold 3+ Sin Markers" to gloryLost(a))
-            if (a.id == active?.id && act.snapTarget == t.id) add("Snap Shut (Jaws of Iron)" to 1)
+            if (wrathAura(a) != 0) add(Tr.t("mod.model_within", "rule" to Names.rule("Seething Heat"), "model" to Names.modelNamed("Desecrated Saint"), "r" to AuraRadius.WRATH) to wrathAura(a))
+            if (gloryLost(a) != 0) add(Tr.t("mod.glory_lost", "rule" to Names.rule("Glory Lost"), "model" to Names.modelNamed("Yoke Fiend"), "n" to 3) to gloryLost(a))
+            if (a.id == active?.id && act.snapTarget == t.id) add(Tr.t("mod.snap_shut", "weapon" to Names.weaponNamed("Jaws of Iron")) to 1)
         }
         if (!ranged && "chewa" in a.def.abilities) {
             val friends = models.count { it.side == a.side && it.id != a.id && it.onTable && withinAt(it, it.pos, t, tPos, 1) }
-            if (friends > 0) add("Chewa: ${minOf(2, friends)} other friendly model(s) within 1\" of the target" to minOf(2, friends))
+            if (friends > 0) add(Tr.n("mod.chewa", minOf(2, friends), "rule" to Names.rule("Chewa"), "r" to 1) to minOf(2, friends))
         }
-        if (!ranged && t.id == retreatingId && "hit-and-run" in t.def.abilities) add("Hit & Run Tactics: the target is making a Retreat" to -1)
-        if (ranged && a.id == active?.id && act.aimed) add("Aim ACTION" to 2)
+        if (!ranged && t.id == retreatingId && "hit-and-run" in t.def.abilities) add(Tr.t("mod.target_retreats", "rule" to Names.rule("Hit & Run Tactics")) to -1)
+        if (ranged && a.id == active?.id && act.aimed) add(Names.rule("Aim ACTION") to 2)
         // Swathed in Smoke (Smokescreen, Rulebook p.73): -1 DICE when the Line of Sight crosses the quarter in smoke
         if (ranged) smokePenalty(a, aPos, t, tPos, battery).let { if (it != 0) add(Names.rule("Smokescreen") to it) }
         // Stealth Generator (Death Commando, Heretic Legions p.9): -1 DICE to Ranged Attacks that target it
-        if (ranged && "stealth-generator" in t.def.abilities) add("Stealth Generator (Death Commando)" to -1)
+        if (ranged && "stealth-generator" in t.def.abilities) add(Tr.t("mod.rule_of", "rule" to Names.rule("Stealth Generator"), "of" to Names.modelNamed("Death Commando")) to -1)
         // Sinister Whispers (Urn of the Bitter Ashes, Dirge of the Lost Hegemon p.18): -1 DICE to Ranged Attacks against the bearer or a model within 3" of it
-        if (ranged && urnWhispers(t, tPos)) add("Sinister Whispers (Urn of the Bitter Ashes)" to -1)
+        if (ranged && urnWhispers(t, tPos)) add(Tr.t("mod.rule_of", "rule" to Names.heading("Sinister Whispers"), "of" to Names.rule("Urn of the Bitter Ashes")) to -1)
         // Tapeworm Throng (Grail Strain, Black Grail p.13): -1 DICE to Ranged Attacks from within Short Range, unless the shooter has NEGATE FEAR
-        if (ranged && !long && "tapeworm-throng" in t.def.abilities && !negates(a, "FEAR")) add("Tapeworm Throng (Short Range)" to -1)
+        if (ranged && !long && "tapeworm-throng" in t.def.abilities && !negates(a, "FEAR")) add(Tr.t("mod.short_range", "rule" to Names.rule("Tapeworm Throng")) to -1)
         // Mist-Shrouded (Abyssal Commando, Naval Raiders p.23): the same -1 DICE
-        if (ranged && "mist-shrouded" in t.def.abilities) add("Mist-Shrouded (Abyssal Commando)" to -1)
+        if (ranged && "mist-shrouded" in t.def.abilities) add(Tr.t("mod.rule_of", "rule" to Names.rule("Mist-Shrouded"), "of" to Names.modelNamed("Abyssal Commando")) to -1)
         // Unholy Hymns (Chorister, Heretic Legions p.9): -1 DICE to Success Rolls of enemy models within 8" of a Chorister
         // Mounting Madness (Drowned Choir, Naval Raiders p.36): +4" while another friendly Chorister or the Leviathal Chorus is within 8"
-        if (models.any { it.side != a.side && it.onTable && it.alive && "unholy-hymns" in it.def.abilities && withinAt(it, it.pos, a, aPos, hymnsRadius(it)) }) add("Unholy Hymns (an enemy Chorister within 8\")" to -1)
+        if (models.any { it.side != a.side && it.onTable && it.alive && "unholy-hymns" in it.def.abilities && withinAt(it, it.pos, a, aPos, hymnsRadius(it)) }) add(Tr.t("mod.enemy_model_within", "rule" to Names.rule("Unholy Hymns"), "model" to Names.modelNamed("Chorister"), "r" to AuraRadius.HYMNS) to -1)
         // A Wretched Chorus (Drowned Choir, p.36): Melee +1 DICE instead of +0 within 8" of a friendly Drowned Chorister or the Leviathal Chorus
         if (!ranged && wretchedChorus(a, aPos))
-            add("A Wretched Chorus (a Drowned Chorister within 8\")" to 1)
+            add(Tr.t("mod.a_model_within", "rule" to Names.rule("A Wretched Chorus"), "model" to Names.modelNamed("Drowned Chorister"), "r" to AuraRadius.WRETCHED) to 1)
         // Feeding Frenzy (Leviathan Shoal, p.38): +1 DICE per model with BLOOD MARKERS within 1" of the attacker, up to +3
         if (!ranged && "feeding-frenzy" in a.def.abilities) {
             val n = models.count { it.id != a.id && it.onTable && it.status != Status.OUT && it.blood > 0 && near(it, a) }
-            if (n > 0) add("Feeding Frenzy: $n model(s) with BLOOD MARKERS within 1\"" to minOf(3, n))
+            if (n > 0) add(Tr.n("mod.feeding_frenzy", n, "rule" to Names.rule("Feeding Frenzy"), "r" to 1) to minOf(3, n))
         }
         // Overwhelming Horde (Grail Thrall, Black Grail p.13): +1 DICE in melee per other friendly model within 3"
         if (!ranged && "overwhelming-horde" in a.def.abilities) {
             val n = models.count { it.id != a.id && it.side == a.side && it.onTable && it.alive && withinAt(it, it.pos, a, aPos, 3) }
-            if (n > 0) add("Overwhelming Horde: $n other friendly model(s) within 3\"" to n)
+            if (n > 0) add(Tr.n("mod.horde", n, "rule" to Names.rule("Overwhelming Horde"), "r" to 3) to n)
         }
         // Slow and Creeping (Trench Ghosts, Heretic Legions p.14): -1 DICE to attacks against an enemy that is making a Retreat
-        if (t.id == retreatingId && "slow-and-creeping" in a.def.abilities) add("Slow and Creeping: the target is making a Retreat" to -1)
+        if (t.id == retreatingId && "slow-and-creeping" in a.def.abilities) add(Tr.t("mod.target_retreats", "rule" to Names.rule("Slow and Creeping")) to -1)
         // Lightbringer Rifle, Pride Comes Before the Fall (Pride, p.18): +3 DICE against a target standing at least 2" higher than the shooter.
-        if (w.id == "lightbringer-rifle" && standing(tPos, t) - standing(aPos, a) >= 2) add("Pride Comes Before the Fall (target at least 2\" higher)" to 3)
+        if (w.id == "lightbringer-rifle" && standing(tPos, t) - standing(aPos, a) >= 2) add(Tr.t("mod.target_higher", "rule" to Names.heading("Pride Comes Before the Fall"), "r" to 2) to 3)
         // Elevated position (rulebook p.21): +1 DICE when the shooter's base is at least 3" higher than the target's.
         if (elevated && !ignoresElevated(w))
-            if ("marksmanship-iron-wall" in a.def.abilities) add("Elevated position (3\" or more above the target), Marksmanship of the Iron Wall (+2 instead of +1)" to 2)
-            else add("Elevated position (3\" or more above the target)" to 1)
+            if ("marksmanship-iron-wall" in a.def.abilities) add(Tr.t("mod.elevated_iron_wall", "rule" to Names.rule("Marksmanship of the Iron Wall"), "r" to 3) to 2)
+            else add(Tr.t("mod.elevated", "r" to 3) to 1)
         // Siege Jezzail Teams (Defenders of the Iron Wall): +1 DICE with a Siege Jezzail while a friendly model stands within 1" of the shooter.
-        if (ranged && w.id == "siege-jezzail" && "siege-jezzail-teams" in a.def.abilities && models.any { it.side == a.side && it.id != a.id && it.onTable && it.alive && near(it, a) }) add("Siege Jezzail Teams (a friendly model within 1\")" to 1)
+        if (ranged && w.id == "siege-jezzail" && "siege-jezzail-teams" in a.def.abilities && models.any { it.side == a.side && it.id != a.id && it.onTable && it.alive && near(it, a) }) add(Tr.t("mod.friend_within", "rule" to Names.rule("Siege Jezzail Teams"), "r" to 1) to 1)
     }
     val strike = infernalStrike(a, w, t, infernoDirectHit || blastAt == null)
     return AttackContext(
@@ -206,26 +206,26 @@ fun GameState.attackContext(a: ModelState, weapon: WeaponDef, t: ModelState, aPo
         offHand = a.id == active?.id && (if (resolvingFight) offHandNow else (offHandNow || fightOffHand(a, w))),
         forceArmourPiercing = (w.id == INFERNO_ATTACK && infernoPaid >= 2) || crushedPlate(a, w, t) || (!ranged && "greedy" in a.def.abilities && aboveThreshold(t)),
         injParts = buildList {
-            if ("abiotic-life" in t.def.abilities && (a.element == "GAS" || w.tags.any { it == "GAS" || it.startsWith("GAS ") })) add("Abiotic Life: a GAS attack" to -1)
-            if (ranged && a.sacrament == "echo") add("Echo of his Word Sacrament" to 1)
-            if (!ranged && t.side == a.side && "whip-of-god" in a.def.abilities) add("Whip of God: a friendly target" to -1)
-            if (!ranged && "gluttonous" in a.def.abilities && (t.status == Status.DOWN || t.def.baseMm < a.def.baseMm)) add("Gluttonous: the target is Down or on a smaller base" to 1)
+            if ("abiotic-life" in t.def.abilities && (a.element == "GAS" || w.tags.any { it == "GAS" || it.startsWith("GAS ") })) add(Tr.t("mod.gas_attack", "rule" to Names.rule("Abiotic Life")) to -1)
+            if (ranged && a.sacrament == "echo") add(Tr.t("mod.echo_sacrament") to 1)
+            if (!ranged && t.side == a.side && "whip-of-god" in a.def.abilities) add(Tr.t("mod.friendly_target", "rule" to Names.rule("Whip of God")) to -1)
+            if (!ranged && "gluttonous" in a.def.abilities && (t.status == Status.DOWN || t.def.baseMm < a.def.baseMm)) add(Tr.t("mod.target_down_or_smaller", "rule" to Names.rule("Gluttonous")) to 1)
             // Punishing Millstones (Procession p.11): +1 INJURY DICE in melee against a Down target, +2 with a Blessed Millstone (p.16)
             if (!ranged && t.status == Status.DOWN && "punishing-millstones" in a.def.abilities) add((if (crushing(a)) Tr.t("card.attacks.the_target_is_down", "rule" to Names.rule("Punishing Millstones"), "rule2" to Names.rule("Blessed Millstone")) else Tr.t("card.attacks.the_target_is_down_2", "rule" to Names.rule("Punishing Millstones"))) to (if (crushing(a)) 2 else 1))
             // Barbed Wire Banshee (Trench Ghosts, p.14): +1 INJURY DICE for enemy models within 8" of it; Semi-corporeal: -1 INJURY DICE from Ranged Attacks
-            if (bansheeAura(t, tPos)) add("Barbed Wire Banshee (an enemy Banshee within 8\" of the target)" to 1)
+            if (bansheeAura(t, tPos)) add(Tr.t("mod.banshee", "rule" to Names.rule("Barbed Wire Banshee"), "r" to AuraRadius.BANSHEE) to 1)
             // Undead Fortitude (Black Grail pp.10-15): -1 INJURY DICE unless FIRE; Corpulent (Amalgam, p.16): -2 INJURY DICE
-            if ("undead-fortitude" in t.def.abilities && "FIRE" !in w.tags) add("Undead Fortitude (no FIRE)" to -1)
-            if ("corpulent" in t.def.abilities) add("Corpulent (Amalgam)" to -2)
-            if (ranged && "semi-corporeal" in t.def.abilities) add("Semi-corporeal: a Ranged Attack" to -1)
+            if ("undead-fortitude" in t.def.abilities && "FIRE" !in w.tags) add(Tr.t("mod.no_fire", "rule" to Names.rule("Undead Fortitude")) to -1)
+            if ("corpulent" in t.def.abilities) add(Tr.t("mod.rule_of", "rule" to Names.rule("Corpulent"), "of" to Names.modelNamed("Amalgam")) to -2)
+            if (ranged && "semi-corporeal" in t.def.abilities) add(Tr.t("mod.ranged_attack", "rule" to Names.rule("Semi-corporeal")) to -1)
             if (w.id == INFERNAL_BOMB && blastAt != null && ducks(t, blastAt)) add(Tr.t("card.attacks.duck_terrain") to -1)
-            if (w.id == "herodic-hammer" && (ducatValue(t) ?: Int.MAX_VALUE) < (ducatValue(a) ?: 0)) add("Herodic Hammer: Beneath Me (target worth less than the attacker)" to 1)
-            if (w.id == "de-coronate" && ("ELITE" in t.def.keywords || t.def.baseMm >= a.def.baseMm)) add("De-Coronate: the target is ELITE or on an equal or larger base" to 2)
+            if (w.id == "herodic-hammer" && (ducatValue(t) ?: Int.MAX_VALUE) < (ducatValue(a) ?: 0)) add(Tr.t("mod.target_worth_less", "weapon" to Names.weaponNamed("Herodic Hammer"), "rule" to Names.heading("Beneath Me")) to 1)
+            if (w.id == "de-coronate" && ("ELITE" in t.def.keywords || t.def.baseMm >= a.def.baseMm)) add(Tr.t("mod.target_elite_or_larger", "weapon" to Names.weaponNamed("De-Coronate")) to 2)
         },
         extraEffects = (if (strike) listOf(tc.engine.data.Effect(tc.engine.data.Stat.DEADLY)) else emptyList()) +
             (if (w.id == "lying-knife") mercurial?.effects ?: emptyList() else emptyList()) +
             (if (t.activated && (w.id == "desidian-matchlock" || w.id == "desidian-matchlock-melee")) listOf(tc.engine.data.Effect(tc.engine.data.Stat.INJ_MOD, 1)) else emptyList()),
-        extraEffectsLabel = if (strike) "Infernal Strike" else if (w.id.startsWith("desidian-matchlock")) "Half-Cocked (Desidian Matchlock): the target has Activated this Turn" else "Mercurial Blade",
+        extraEffectsLabel = if (strike) Names.heading("Infernal Strike") else if (w.id.startsWith("desidian-matchlock")) Tr.t("mod.half_cocked", "rule" to Names.heading("Half-Cocked"), "weapon" to Names.weaponNamed("Desidian Matchlock")) else if (w.id == "lying-knife") Names.heading("Mercurial Blade") else "",
         forceIgnoreArmour = (w.id == INFERNO_ATTACK && infernoPaid >= 3 && infernoDirectHit) || (w.id == "iron-maiden-flail" && a.crushed),
     )
 }
@@ -1029,7 +1029,7 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
         blowBack(t, a, d, rng, inflictPain = true)
     }
     // Terrifying Hallucinations (Parasite Grenades, Black Grail p.8): after the Injury Roll the target can be moved up to 3" in a straight line
-    if (w.id == "parasite-grenades" && t.alive && t.onTable && !over) forcedLine(a, t, 3, Tr.t("card.attacks.hallucinations", "rule" to Names.rule("Terrifying")), rng)
+    if (w.id == "parasite-grenades" && t.alive && t.onTable && !over) forcedLine(a, t, 3, Names.heading("Terrifying Hallucinations"), rng)
     return true
 }
 

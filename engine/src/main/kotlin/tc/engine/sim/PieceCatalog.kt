@@ -26,7 +26,7 @@ class PieceEntry(val id: String, val group: PieceGroup, val sizes: List<PieceSiz
     fun sizeOf(key: String): PieceSize? = sizes.firstOrNull { it.key == key }
 
     private val turnsBySize: Map<String, List<Int>> by lazy { sizes.associate { it.key to turnsOf(it.piece) } }
-    /** The quarter turns that give a different piece: one for a pillar, two for a straight wall, four for a corner. */
+    /** The quarter turns that give a different piece: one for a pillar, two for a straight wall, four for a corner or a piece with a front ([Piece.front]). */
     fun turns(size: String): List<Int> = turnsBySize[size] ?: listOf(0)
 
     /** The piece in this [size], turned; null when the entry has no such size. */
@@ -44,7 +44,7 @@ class PieceEntry(val id: String, val group: PieceGroup, val sizes: List<PieceSiz
 
     companion object {
         /** The quarter turns that give a different piece. */
-        fun turnsOf(p: Piece): List<Int> = when { p.rotated90().cells == p.cells -> listOf(0); p.isPointSymmetric -> listOf(0, 1); else -> listOf(0, 1, 2, 3) }
+        fun turnsOf(p: Piece): List<Int> = when { p.front -> listOf(0, 1, 2, 3); p.rotated90().cells == p.cells -> listOf(0); p.isPointSymmetric -> listOf(0, 1); else -> listOf(0, 1, 2, 3) }
     }
 }
 
@@ -193,11 +193,13 @@ object PieceCatalog {
 
     /**
      * The entry, size and turn that give [piece], cell for cell and of the same kind; null when none does. A piece's name decides between two that are alike
-     * but for what stands on them (a saint's plinth and an angel's); any other name is the table's own ("Chapter house").
+     * but for what stands on them (a saint's plinth and an angel's); any other name is the table's own ("Chapter house"). A piece with a front is alike at
+     * several turns: its own [Piece.turn] decides, or else the first.
      */
     fun identify(piece: Piece): PieceRef? {
         val alike = shapes[piece.cells]?.filter { it.kind == piece.featureKind } ?: return null
-        return (alike.firstOrNull { it.name == piece.name } ?: alike.firstOrNull())?.ref
+        val first = alike.firstOrNull { it.name == piece.name } ?: alike.firstOrNull() ?: return null
+        return (if (piece.front) alike.firstOrNull { it.name == first.name && it.ref.turn == piece.turn } ?: first else first).ref
     }
 
     /** [piece] with its catalogue entry known, if it has one. */

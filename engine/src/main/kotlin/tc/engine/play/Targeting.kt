@@ -1,8 +1,7 @@
 package tc.engine.play
 
-import tc.engine.platform.Math
 import tc.engine.sim.Action
-import tc.engine.sim.Geometry
+import tc.engine.sim.Board
 import tc.engine.sim.Pos
 
 /*
@@ -27,7 +26,7 @@ data class TargetWay(val option: Option? = null, val cast: CastView? = null, val
 
 /**
  * One icon of the row: the model [id] and every way to take it, [options] before [casts]; the active model's own entry holds the casts with no target
- * and the abilities that are not simulated. [POINT] is a point on the table, for the point ACTIONs [points]. [gap]: inches from the active model, base to base.
+ * and the abilities that are not simulated. [POINT] is a point on the table, for the point ACTIONs [points]. [gap]: inches from the active model, base to base, height included.
  */
 data class TargetEntry(
     val id: Int, val options: List<Option> = emptyList(), val casts: List<CastView> = emptyList(), val points: List<PointAction> = emptyList(),
@@ -92,35 +91,34 @@ data class Targeting(
 
     companion object {
         /** The targets of [kind] in the prompt [p], nearest first, then the table itself when one of the [points] can be aimed at it. */
-        fun entries(kind: TargetKind, p: Prompt.PickAction, points: List<PointAction>, view: ViewState): List<TargetEntry> {
+        fun entries(kind: TargetKind, p: Prompt.PickAction, points: List<PointAction>, view: ViewState, board: Board): List<TargetEntry> {
             val me = p.active.id
             val options = when (kind) { TargetKind.ATTACKS -> p.shoots + p.fights; TargetKind.CHARGE -> p.charges; else -> emptyList() }.groupBy { it.targetId }
             // what has no target is the active model's own
             // APP-215: the spells that cannot be cast now come last
             val casts = if (kind == TargetKind.CASTS) (p.casts.sortedBy { it.notSimulated != null } + p.blockedCasts).groupBy { c -> c.action.targetId.takeIf { it >= 0 } ?: me } else emptyMap()
-            val models = (options.keys.filterNotNull() + casts.keys).distinct().map { id -> TargetEntry(id, options[id].orEmpty(), casts[id].orEmpty().bySpell(), gap = gap(view, me, id)) }.sortedBy { it.gap }
+            val models = (options.keys.filterNotNull() + casts.keys).distinct().map { id -> TargetEntry(id, options[id].orEmpty(), casts[id].orEmpty().bySpell(), gap = gap(view, board, me, id)) }.sortedBy { it.gap }
             val aimed = points.filter { if (kind == TargetKind.CASTS) it.cast else kind == TargetKind.ATTACKS && !it.cast }
             return if (aimed.isEmpty()) models else models + TargetEntry(TargetEntry.POINT, points = aimed)
         }
 
         /** APP-189: the choice of a target of [kind]; null when there is nothing to choose. An attack is opened with no target too when a weapon could be shot ([Prompt.PickAction.ranges]): the table then shows how far each reaches. */
-        fun of(kind: TargetKind, p: Prompt.PickAction, points: List<PointAction>, view: ViewState): Targeting? =
-            entries(kind, p, points, view).let { e -> if (e.isEmpty() && (kind != TargetKind.ATTACKS || p.ranges.isEmpty())) null else Targeting(kind, e) }
+        fun of(kind: TargetKind, p: Prompt.PickAction, points: List<PointAction>, view: ViewState, board: Board): Targeting? =
+            entries(kind, p, points, view, board).let { e -> if (e.isEmpty() && (kind != TargetKind.ATTACKS || p.ranges.isEmpty())) null else Targeting(kind, e) }
 
         /** The models a question asks you to choose from, nearest to the model [from] first. */
-        fun answers(ids: List<Int>, from: Int, view: ViewState): Targeting =
-            Targeting(TargetKind.ANSWER, ids.map { TargetEntry(it, answer = true, gap = gap(view, from, it)) }.sortedBy { it.gap })
+        fun answers(ids: List<Int>, from: Int, view: ViewState, board: Board): Targeting =
+            Targeting(TargetKind.ANSWER, ids.map { TargetEntry(it, answer = true, gap = gap(view, board, from, it)) }.sortedBy { it.gap })
 
         /** A cast's ways together: the costs of one spell on one target, cheapest first, in the order the spells came. */
         private fun List<CastView>.bySpell(): List<CastView> = groupBy { it.action.spell to it.action.cmd }.values.flatMap { l -> l.sortedBy { it.cost } }
 
-        private fun gap(view: ViewState, a: Int, b: Int): Double {
+        private fun gap(view: ViewState, board: Board, a: Int, b: Int): Double {
             val m = view.models.firstOrNull { it.id == a }; val t = view.models.firstOrNull { it.id == b }
-            return if (m == null || t == null || a == b) 0.0 else gap(m, t)
+            return if (m == null || t == null || a == b) 0.0 else gap(m, t, board)
         }
 
-        /** Inches between the bases of [a] and [b] on the table. */
-        fun gap(a: ModelView, b: ModelView): Double =
-            maxOf(0.0, Math.hypot((a.atX - b.atX).toDouble(), (a.atY - b.atY).toDouble()) - Geometry.radius(a.baseMm) - Geometry.radius(b.baseMm))
+        /** Inches between the bases of [a] and [b] where they stand on [board], height included: what the rules measure ([tc.engine.sim.GameState.apart]) and the tape reads. */
+        fun gap(a: ModelView, b: ModelView, board: Board): Double = measure(TapeEnd.of(a, board), TapeEnd.of(b, board)).inches
     }
 }

@@ -353,11 +353,12 @@ interface BloodChooser {
 
 /** Caches resolved dice for each attack situation; shared across games (thread-safe). */
 class OddsCache(val data: GameData) {
-    private val map = concurrentMap<AttackContext, Pair<ResolvedAttack, AttackOdds>>()
+    /** By the language of their texts (APP-172, [Tr.making]): two players of a match may read different ones, and the game itself keeps both. */
+    private val maps = List(Tr.MAKINGS) { concurrentMap<AttackContext, Pair<ResolvedAttack, AttackOdds>>() }
     private val specs = concurrentMap<tc.engine.dice.AttackSpec, AttackOdds>()
     fun odds(spec: tc.engine.dice.AttackSpec): AttackOdds = specs.getOrPut(spec) { Attacks.exact(spec) }
     fun get(ctx: AttackContext): Pair<ResolvedAttack, AttackOdds> =
-        map.getOrPut(ctx) { val r = Resolver.resolve(data, ctx); r to Attacks.exact(r.spec) }
+        maps[Tr.making].getOrPut(ctx) { val r = Resolver.resolve(data, ctx); r to odds(r.spec) }
 }
 
 /**
@@ -918,7 +919,7 @@ class GameState(
             if (firstRolled) { lines += notes; firstRolled = false }
             val injury = injuryStep(s)
             val chance = if (injury) "" else " " + Tr.t("game.to_pass_before_rolling", "v" to tc.engine.rules.Explain.pct(SuccessRoll.passChance(s.netDice).toDouble()))
-            val title = if (merged) Tr.t("explain.rolled") else Tr.t("game.roll", "v" to (s.labelText.lowercase().replaceFirstChar { it.uppercase() }))
+            val title = if (merged) Tr.t("explain.rolled") else Tr.t("game.roll", "v" to Tr.each { s.labelText.lowercase().replaceFirstChar { it.uppercase() } })
             return tc.engine.rules.ExplainSection(title, lines, "${s.verdictText}$chance", pool = tc.engine.rules.DicePool((s.dice.size - kotlin.math.abs(s.netDice)).coerceAtLeast(1), s.netDice),
                 kind = if (injury) SectionKind.INJURY else SectionKind.HIT, rolled = s.dice, kept = s.kept, injury = injury)
         }

@@ -5,15 +5,15 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** What a tile shows: the table is always drawn, what the ground does only while a move is planned. */
+/** What a tile shows: the table and its heights are always drawn, what the ground does only while a move is planned. */
 class TileLookTest {
-    private fun marks(t: Terrain, props: Boolean, icons: Boolean = true, rough: Boolean = t == Terrain.DIFFICULT, h: Int = 0, ob: Int = 0) =
-        TileLook.marks(t, rough, h, ob, props, icons)
+    private fun marks(t: Terrain, props: Boolean, icons: Boolean = true, rough: Boolean = t == Terrain.DIFFICULT, h: Int = 0, ob: Int = 0, standable: Boolean = false) =
+        TileLook.marks(t, rough, h, ob, standable, props, icons)
 
     private val groundTerrains = Terrain.values().toList()
 
     @Test fun withoutPropsNoTileShowsAnyPropertyMark() {
-        for (t in groundTerrains) for (icons in listOf(true, false)) for (rough in listOf(true, false)) for (h in listOf(0, 3, 12)) for (ob in listOf(0, 2)) {
+        for (t in groundTerrains) for (icons in listOf(true, false)) for (rough in listOf(true, false)) for (h in listOf(-3, 0, 3, 12)) for (ob in listOf(0, 2)) {
             val m = marks(t, props = false, icons = icons, rough = rough, h = h, ob = ob)
             assertTrue(m.none { it.isProperty }, "$t icons=$icons rough=$rough h=$h ob=$ob shows ${m.filter { it.isProperty }}")
         }
@@ -54,10 +54,15 @@ class TileLookTest {
         assertEquals(setOf(TileMark.OBSTACLE_ART), marks(Terrain.BLOCKER, false))
     }
 
-    @Test fun heightsAreTintedAndLabelledOnlyWithProps() {
-        assertEquals(setOf(TileMark.HEIGHT_TINT, TileMark.HEIGHT_LABEL), marks(Terrain.OPEN, true, h = 3))
-        assertEquals(setOf(TileMark.HEIGHT_TINT), marks(Terrain.OPEN, true, icons = false, h = 3), "no label on a tile too small for text")
-        assertEquals(emptySet(), marks(Terrain.OPEN, false, h = 3))
+    /** APP-205: the tint tells how far a level reaches, so it always shows, above the table and below it. */
+    @Test fun heightsAreTintedWithOrWithoutProps() {
+        for (h in listOf(-3, 1, 3, 12)) for (props in listOf(true, false)) for (icons in listOf(true, false)) assertEquals(setOf(TileMark.HEIGHT_TINT), marks(Terrain.OPEN, props, icons, h = h))
+        assertEquals(setOf(TileMark.TRENCH_PLANKS, TileMark.HEIGHT_TINT), marks(Terrain.TRENCH, false, h = -3))
+        assertEquals(setOf(TileMark.TRENCH_PLANKS), marks(Terrain.TRENCH, false, h = 0))
+    }
+
+    @Test fun onlyAnObstacleNobodyStandsOnHasALabelOfItsOwnWithProps() {
+        assertFalse(TileMark.OBSTACLE_HEIGHT_LABEL in marks(Terrain.BLOCKER, true, ob = 3, standable = true), "its height is in the level's number")
         assertTrue(TileMark.OBSTACLE_HEIGHT_LABEL in marks(Terrain.COVER, true, ob = 2))
         assertFalse(TileMark.OBSTACLE_HEIGHT_LABEL in marks(Terrain.COVER, false, ob = 2))
         assertFalse(TileMark.HEIGHT_TINT in marks(Terrain.WALL, true, h = 3), "a wall is not tinted by height")
@@ -71,13 +76,13 @@ class TileLookTest {
     }
 
     @Test fun theTabulatedAnswerEqualsTheRuleForEveryInput() {
-        for (t in groundTerrains) for (rough in listOf(true, false)) for (h in listOf(0, 1, 3, 12)) for (ob in listOf(0, 1, 3)) for (props in listOf(true, false)) for (icons in listOf(true, false))
-            assertEquals(TileLook.compute(t, rough, h, ob, props, icons), TileLook.marks(t, rough, h, ob, props, icons), "$t rough=$rough h=$h ob=$ob props=$props icons=$icons")
+        for (t in groundTerrains) for (rough in listOf(true, false)) for (h in listOf(-3, 0, 1, 3, 12)) for (ob in listOf(0, 1, 3)) for (stand in listOf(true, false)) for (props in listOf(true, false)) for (icons in listOf(true, false))
+            assertEquals(TileLook.compute(t, rough, h, ob, stand, props, icons), TileLook.marks(t, rough, h, ob, stand, props, icons), "$t rough=$rough h=$h ob=$ob props=$props icons=$icons")
     }
 
     @Test fun redrawingAllocatesNothingAndTheSharedSetsCannotBeChanged() {
-        val a = TileLook.marks(Terrain.DIFFICULT, true, 0, 0, true, true)
-        assertTrue(a === TileLook.marks(Terrain.DIFFICULT, true, 0, 0, true, true), "the same set comes back")
+        val a = TileLook.marks(Terrain.DIFFICULT, true, 0, 0, true, true, true)
+        assertTrue(a === TileLook.marks(Terrain.DIFFICULT, true, 0, 0, true, true, true), "the same set comes back")
         @Suppress("UNCHECKED_CAST")
         val m = a as MutableSet<TileMark>
         var failed = false

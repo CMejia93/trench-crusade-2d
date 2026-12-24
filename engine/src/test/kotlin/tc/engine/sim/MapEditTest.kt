@@ -47,11 +47,12 @@ class MapEditTest {
     }
 
     @Test fun turningGoesThroughTheTurnsOfThePieceAndComesBack() {
-        for ((id, n) in listOf("l-wall" to 4, "hedge" to 2, "wrecked-tank" to 2)) {
+        for ((id, n) in listOf("l-wall" to 4, "hedge" to 2, "wrecked-tank" to 4, "statue-saint" to 4)) {
             val first = ok(MapEdit.place(alone, p(id), 12, 12)).layout
             val turns = PieceCatalog.entry(id)!!.turns(PieceCatalog.entry(id)!!.first.key).size
-            assertTrue(turns >= n, "$id has $turns turns")
-            var l = first; repeat(turns) { l = ok(MapEdit.turn(l, "p1")).layout }
+            assertEquals(n, turns, "$id has $turns turns")
+            var l = first; val faced = ArrayList<Int>(); repeat(turns) { l = ok(MapEdit.turn(l, "p1")).layout; faced += l.placements.single().piece.turn }
+            assertEquals((1..turns).map { if (n == 4) it % 4 else faced[it - 1] }, faced, "$id goes through its turns")
             assertEquals(first.placements.single().let { Triple(it.x, it.y, it.piece.cells) }, l.placements.single().let { Triple(it.x, it.y, it.piece.cells) }, id)
         }
         assertEquals(EditRefusal.SAME_TURNED, no(MapEdit.turn(ok(MapEdit.place(alone, p("pillar"), 5, 5)).layout, "p1")))
@@ -126,7 +127,8 @@ class MapEditTest {
                         assertNull(MapEdit.problem(l), "seed $seed edit $n")
                         val b = try { Maps.board(l) } catch (e: Exception) { throw AssertionError("seed $seed edit $n: ${e.message}") }
                         assertEquals(b.features.size, b.features.map { it.id }.toSet().size)
-                        if (l.mirror) for (y in 0 until l.h) for (x in 0 until l.w) { val v = b.layoutView().at(Pos(x, y)); if (v != b.layoutView().at(Pos(l.w - 1 - x, l.h - 1 - y))) throw AssertionError("seed $seed edit $n: not mirrored at $x,$y") }
+                        val flat = b.layoutView()
+                        if (l.mirror) for (y in 0 until l.h) for (x in 0 until l.w) { val v = flat.at(Pos(x, y)); if (v != flat.at(Pos(l.w - 1 - x, l.h - 1 - y))) throw AssertionError("seed $seed edit $n: not mirrored at $x,$y") }
                         if (n % 25 == 0) assertEquals(MapIo.toJson(l), MapIo.toJson(MapIo.fromJson(MapIo.toJson(l))))
                     }
                 }
@@ -134,5 +136,14 @@ class MapEditTest {
         }
         println("random edits: $done done, $refused refused $why")
         assertTrue(done > 500 && refused > 200); for (r in listOf(EditRefusal.OFF_TABLE, EditRefusal.OVERLAP, EditRefusal.NO_ROOM_FOR_TWIN)) assertNotNull(why[r])
+    }
+
+    /** APP-201: turning one of a pair keeps them half a turn apart. */
+    @Test fun aTurnedPairStaysAPair() {
+        var l = ok(MapEdit.place(PlayerMaps.empty, p("wrecked-tank"), 12, 8)).layout
+        for (t in listOf(1, 2, 3, 0)) {
+            l = ok(MapEdit.turn(l, "p1")).layout
+            assertEquals(listOf(t, (t + 2) % 4), Maps.board(l).features.filter { it.pairId == "p1" }.sortedBy { it.id }.map { it.turn })
+        }
     }
 }

@@ -48,6 +48,7 @@ import tc.engine.play.TargetWay
 import tc.engine.play.Targeting
 import tc.engine.play.ViewState
 import tc.engine.sim.Action
+import tc.engine.sim.Board
 import tc.engine.sim.Pos
 
 /*
@@ -73,12 +74,12 @@ internal fun targetMarks(t: Targeting, view: ViewState, refused: Pos? = null): T
 }
 
 /** Why the enemy [m], tapped while choosing a target of [t], cannot be taken: out of sight, out of every ranged weapon's range, or no attack at it. */
-internal fun whyNotTarget(t: Targeting, m: ModelView, view: ViewState, smoke: Boolean = false): String {
+internal fun whyNotTarget(t: Targeting, m: ModelView, view: ViewState, board: Board, smoke: Boolean = false): String {
     if (view.coverMarks[m.id]?.sees != true) return Tr.t(if (smoke) "ui.target.smoke" else "ui.target.noSight")
     val me = view.activeId?.let { view.model(it) }
     val range = me?.weaponInfo?.mapNotNull { it.second }?.maxOrNull()
     if (t.kind != TargetKind.ATTACKS || me == null || range == null) return Tr.t("ui.map.note.noAttack")
-    val gap = Targeting.gap(me, m)
+    val gap = Targeting.gap(me, m, board)
     return if (gap > range) Tr.t("ui.target.outOfRange", "d" to Tr.num(kotlin.math.round(gap * 10) / 10), "range" to range) else Tr.t("ui.map.note.noAttack")
 }
 

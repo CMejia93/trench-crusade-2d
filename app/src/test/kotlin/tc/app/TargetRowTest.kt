@@ -214,7 +214,7 @@ class TargetRowTest {
         tap("target.entry")
         assertEquals("a tap only picks", emptyList<Any>(), d.sent)
         tap("target.back"); tap("target.entry", 1); tap("target.ok")
-        val far = Targeting.answers(enemies.map { it.id }, pa.active.id, s.view).entries[1].id
+        val far = Targeting.answers(enemies.map { it.id }, pa.active.id, s.view, s.state.board).entries[1].id
         assertEquals("the farther one", listOf(far), d.sent.map { (it as ModelState).id })
     }
 
@@ -234,11 +234,11 @@ class TargetRowTest {
         assertEquals(setOf(b), after.hide); assertEquals("the picked one keeps its target icon", mapOf(a to true, b to false), after.sees); assertEquals("the aim frames the pair", null, after.frame)
         // a tap on the other one says why
         val far = v.models.first { it.id == b }
-        assertTrue(whyNotTarget(t, far, v).startsWith(Tr.t("ui.target.outOfRange", "d" to "#", "range" to 1).substringBefore("#")))
-        assertEquals(Tr.t("ui.target.noSight"), whyNotTarget(t, far, v.copy(coverMarks = emptyMap())))
-        assertEquals("APP-228", Tr.t("ui.target.smoke"), whyNotTarget(t, far, v.copy(coverMarks = emptyMap()), smoke = true))
-        assertEquals("seen past the smoke", whyNotTarget(t, far, v), whyNotTarget(t, far, v, smoke = true))
-        assertEquals(Tr.t("ui.map.note.noAttack"), whyNotTarget(t.copy(kind = TargetKind.CHARGE), far, v))
+        assertTrue(whyNotTarget(t, far, v, s.state.board).startsWith(Tr.t("ui.target.outOfRange", "d" to "#", "range" to 1).substringBefore("#")))
+        assertEquals(Tr.t("ui.target.noSight"), whyNotTarget(t, far, v.copy(coverMarks = emptyMap()), s.state.board))
+        assertEquals("APP-228", Tr.t("ui.target.smoke"), whyNotTarget(t, far, v.copy(coverMarks = emptyMap()), s.state.board, smoke = true))
+        assertEquals("seen past the smoke", whyNotTarget(t, far, v, s.state.board), whyNotTarget(t, far, v, s.state.board, smoke = true))
+        assertEquals(Tr.t("ui.map.note.noAttack"), whyNotTarget(t.copy(kind = TargetKind.CHARGE), far, v, s.state.board))
     }
 
     /** APP-203: what can be taken without a Line of Sight (Divine Judgement) is marked too, and so is the point aimed at. */

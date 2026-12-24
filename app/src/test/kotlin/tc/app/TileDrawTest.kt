@@ -8,21 +8,23 @@ import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import tc.engine.sim.Board
 import tc.engine.sim.Look
 import tc.engine.sim.Terrain
 
 /**
  * Draws single terrain tiles into a bitmap and compares pixels: with `props` off every tile that is only a property of the ground (Difficult, Dangerous,
- * cover tint, sight-blocker outline, heights) must look exactly like open ground, while the table itself (walls, trench boards, barrels) stays; with
+ * cover tint, sight-blocker outline) must look exactly like open ground, while the table itself (walls, trench boards, barrels, the tint of a height) stays; with
  * `props` on they must differ. The marks themselves are tested without a screen in the engine module (`TileLookTest`).
  *
- * Run with `./gradlew :app:testDebugUnitTest` (needs the Android SDK; the first run downloads Robolectric's Android framework jars, about 350 MB).
+ * Run with `./gradlew :app:testAndroidHostTest` (needs the Android SDK; the first run downloads Robolectric's Android framework jars, about 350 MB).
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -59,8 +61,24 @@ class TileDrawTest {
         assertArrayEquals("swamp water", open, render(Terrain.DANGEROUS, props = false, rough = true))
     }
 
-    @Test fun withoutPropsRaisedGroundAndItsLabelsAreHidden() {
-        for (icons in listOf(true, false)) assertArrayEquals("icons=$icons", open, render(Terrain.OPEN, props = false, icons = icons, h = 6))
+    private fun light(px: IntArray) = px.sumOf { ((it shr 16) and 255) + ((it shr 8) and 255) + (it and 255) }
+
+    /** APP-205: lighter with every inch up, darker with every inch down, whatever is being done. */
+    @Test fun heightsAreTintedWithOrWithoutProps() {
+        for (h in listOf(-3, 3, 6)) for (icons in listOf(true, false)) assertArrayEquals("h=$h icons=$icons", render(Terrain.OPEN, props = true, icons = icons, h = h), render(Terrain.OPEN, props = false, icons = icons, h = h))
+        val light = listOf(-6, -3, 0, 3, 6).map { light(render(Terrain.OPEN, props = false, h = it)) }
+        assertTrue("$light", light.zipWithNext().all { (a, b) -> a < b })
+    }
+
+    /** APP-229: the bright line along the high side of a sheer edge is always there, in Deployment too. */
+    @Test fun aBankHasItsEdgeLineWithOrWithoutProps() {
+        val bank = Board(6, 4, List(24) { Terrain.OPEN }, List(24) { if (it % 6 >= 3) 3 else 0 })
+        for (props in listOf(true, false)) {
+            val pic = boardPicture(bank, px.toFloat(), Density(1f), props)
+            val all = IntArray(pic.width * pic.height); pic.readPixels(all)
+            // 2 pixels into the high side, down the middle of each row of cells
+            for (y in 0 until 4) assertEquals("props=$props row $y", 0xFFFFD27A.toInt(), all[(y * px + px / 2) * pic.width + 3 * px + 2])
+        }
     }
 
     @Test fun withPropsDifficultAndDangerousGroundStandOutAtBothZoomLevels() {

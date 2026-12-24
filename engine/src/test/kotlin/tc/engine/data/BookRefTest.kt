@@ -1,6 +1,7 @@
 package tc.engine.data
 
 import tc.engine.i18n.Lang
+import tc.engine.i18n.Names
 import tc.engine.i18n.Tr
 import tc.engine.play.StatusEffects
 import tc.engine.rules.AttackContext
@@ -11,6 +12,7 @@ import tc.engine.rules.ExplainRefs
 import tc.engine.rules.ExplainSection
 import tc.engine.rules.Explanation
 import tc.engine.sim.TestShared
+import java.io.File
 import kotlin.test.*
 
 /** APP-66 "View in book": every weapon, item, rule, model and printed ability names the V1.1 book page that defines it (`book-refs.json`). */
@@ -77,6 +79,30 @@ class BookRefTest {
         val all = e.sections.flatMap { it.lines }.mapNotNull { it.ref }
         assertTrue(all.containsAll(listOf("great-hammer-maul", "mubarizun")))
         assertEquals(emptyList(), all.filter { ItemInfo.rows(data, it).isEmpty() })
+    }
+
+    /** The labels of the modifiers (`mod.`) that the engine asks for, with the names it puts in them, in the language of now; a number reads as 2. */
+    private fun modLabels(): List<Pair<String, String>> {
+        val src = listOf(File("src/main/kotlin/tc/engine/sim"), File("engine/src/main/kotlin/tc/engine/sim")).first { it.isDirectory }
+        val call = Regex("Tr\\.[tn]\\(\"(mod\\.[a-z_]+)\"((?:[^()]|\\([^()]*\\))*)\\)"); val arg = Regex("\"(\\w+)\" to (?:Names\\.(\\w+)\\(\"([^\"]+)\"\\))?")
+        return src.listFiles()!!.filter { it.extension == "kt" }.sortedBy { it.name }.flatMap { call.findAll(it.readText()).toList() }.map { c ->
+            val args = arg.findAll(c.groupValues[2]).associate { a ->
+                val name = a.groupValues[3]
+                a.groupValues[1] to when (a.groupValues[2]) { "rule" -> Names.rule(name); "heading" -> Names.heading(name); "modelNamed" -> Names.modelNamed(name); "weaponNamed" -> Names.weaponNamed(name); "" -> "2"; else -> error(c.value) }
+            }
+            val texts = Tr.catalog(Tr.lang); val key = c.groupValues[1]
+            key to Tr.fill(texts[key] ?: texts.getValue("$key.many"), args + ("n" to "2"))
+        }
+    }
+
+    /** APP-230: a modifier opens the same card in Spanish as in English. */
+    @Test fun `the label of a modifier finds its rule in both languages`() {
+        val en = modLabels(); val inEnglish = ExplainRefs(data).let { r -> en.map { r.find(it.second) } }
+        val (es, inSpanish) = Tr.with(Lang.ES) { modLabels().let { l -> l to ExplainRefs(data).let { r -> l.map { r.find(it.second) } } } }
+        assertEquals(Tr.catalog(Lang.EN).keys.filter { it.startsWith("mod.") }.map { it.removeSuffix(".one").removeSuffix(".many") }.toSet(), en.map { it.first }.toSet(), "each label is asked for with its names written there")
+        assertEquals(emptyList(), (en + es).filter { '{' in it.second })
+        assertTrue(inEnglish.count { it != null } > 25, "$inEnglish")
+        assertEquals(emptyList(), en.indices.filter { inEnglish[it] != null && inEnglish[it] != inSpanish[it] }.map { "${en[it].second}: ${inEnglish[it]}; ${es[it].second}: ${inSpanish[it]}" })
     }
 
     @Test fun `a line that only names its rule finds it`() {

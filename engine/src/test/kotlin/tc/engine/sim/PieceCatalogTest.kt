@@ -40,7 +40,7 @@ class PieceCatalogTest {
     @Test fun everyOfferedPieceStandsOnATableAtEveryTurn() {
         for (e in PieceCatalog.palette.values.flatten()) for (s in e.offered) {
             val turns = e.turns(s.key)
-            assertEquals(turns.size, turns.map { e.piece(s.key, it)!!.cells }.toSet().size, "${e.id} ${s.key}: its turns differ")
+            assertEquals(turns.size, turns.map { t -> e.piece(s.key, t)!!.let { p -> p.cells to (if (p.front) p.turn else 0) } }.toSet().size, "${e.id} ${s.key}: its turns differ")
             for (t in turns) {
                 val p = e.piece(s.key, t)!!; val name = "${e.id} ${s.key} turned $t"
                 assertEquals(PieceRef(e.id, s.key, t), p.ref, name)
@@ -61,5 +61,29 @@ class PieceCatalogTest {
         val unknown = (TerrainPieces.all + Maps.all.flatMap { l -> l.placements.map { it.piece } }).filter { PieceCatalog.identify(it) == null }.map { "${it.name} ${it.w}x${it.h}" }.toSet()
         assertEquals(emptySet(), unknown)
         for (l in Maps.all) for (pl in l.placements) { val r = PieceCatalog.identify(pl.piece)!!; assertEquals(pl.piece.cells, PieceCatalog.entry(r.id)!!.piece(r.size, r.turn)!!.cells, "${l.id} ${pl.piece.name}") }
+    }
+
+    private val fronts = listOf("wrecked-tank", "wrecked-transport", "wrecked-gun", "wrecked-cart", "statue-saint", "statue-angel", "statue-horseman", "gun-deck")
+
+    /** APP-201: a piece with a front is another piece at each of its four turns, though its cells may be the same at two or all of them. */
+    @Test fun aPieceWithAFrontHasFourTurns() {
+        for (id in fronts) {
+            val e = PieceCatalog.entry(id)!!; val p = e.piece()!!
+            assertTrue(p.front, id); assertEquals(listOf(0, 1, 2, 3), e.turns(e.first.key), id)
+            assertEquals(listOf(0, 1, 2, 3), (0..3).map { e.piece(turn = it)!!.turn }, id)
+            assertEquals(0, p.turned(4 - 1).rotated90().turn); assertEquals(2, p.rotated180().turn)
+            for (t in 0..3) assertEquals(t, PieceCatalog.identify(e.piece(turn = t)!!)!!.turn, "$id turned $t is known again")
+        }
+        for (id in listOf("pillar", "hedge", "crates", "shrine")) assertTrue(!PieceCatalog.entry(id)!!.piece()!!.front, id)
+        // a made piece, as the tables have them, that is told apart by its turn alone
+        assertEquals(PieceRef("wrecked-tank", "1", 2), PieceCatalog.known(TerrainPieces.wreckedTank().rotated180()).ref)
+    }
+
+    /** APP-201: the piece and its half-turn twin look opposite ways, and the feature on the table says so. */
+    @Test fun aTwinFacesTheOtherWay() {
+        for (id in fronts) for (t in 0..3) {
+            val l = PlayerMaps.done(MapEdit.place(PlayerMaps.empty, PlayerMaps.piece(id, turn = t), 12, 8)).layout
+            assertEquals(listOf(t, (t + 2) % 4), Maps.board(l).features.filter { it.pairId == l.placements.single().id }.sortedBy { it.id }.map { it.turn }, "$id turned $t")
+        }
     }
 }

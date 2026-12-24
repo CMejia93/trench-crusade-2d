@@ -38,7 +38,13 @@ object Math {
     fun ceil(x: Double): Double = kotlin.math.ceil(x)
     fun sqrt(x: Double): Double = kotlin.math.sqrt(x)
     fun hypot(x: Double, y: Double): Double = kotlin.math.hypot(x, y)
-    fun pow(x: Double, n: Double): Double = x.pow(n)
+    /** SIM-56: a whole power from 0 to 64 is multiplied out, since the JVM's own and the browser's differ in the last bit. */
+    fun pow(x: Double, n: Double): Double {
+        if (n < 0.0 || n > 64.0 || n != floor(n)) return x.pow(n)
+        var r = 1.0
+        repeat(n.toInt()) { r *= x }
+        return r
+    }
     fun toRadians(degrees: Double): Double = degrees * 0.017453292519943295
     /** Half up; NaN is 0 (Kotlin's own throws). */
     fun round(x: Double): Long = if (x.isNaN()) 0L else x.roundToLong()
@@ -56,11 +62,10 @@ expect fun sha256(bytes: ByteArray): ByteArray
 
 // ---------- collections ----------
 
-/** `java.util.HashMap`. In the browser a copy that is walked in the same order: Kotlin's own there keeps insertion order, and a game that walks a map would go another way. */
+/** `java.util.HashMap`. In the browser a copy that is walked in the same order: Kotlin's own there keeps insertion order, and a game that walks a map would go another way. To copy one: [copyOfMap]. */
 expect class HashMap<K, V> : MutableMap<K, V> {
     constructor()
     constructor(initialCapacity: Int)
-    constructor(original: Map<out K, V>)
     override val size: Int
     override fun isEmpty(): Boolean
     override fun containsKey(key: K): Boolean
@@ -74,11 +79,10 @@ expect class HashMap<K, V> : MutableMap<K, V> {
     override val values: MutableCollection<V>
     override val entries: MutableSet<MutableMap.MutableEntry<K, V>>
 }
-/** `java.util.HashSet`, with its order: see [HashMap]. */
+/** `java.util.HashSet`, with its order: see [HashMap]. To copy one: [copyOfSet]. */
 expect class HashSet<E> : MutableSet<E> {
     constructor()
     constructor(initialCapacity: Int)
-    constructor(elements: Collection<E>)
     override val size: Int
     override fun isEmpty(): Boolean
     override fun contains(element: E): Boolean
@@ -91,6 +95,13 @@ expect class HashSet<E> : MutableSet<E> {
     override fun retainAll(elements: Collection<E>): Boolean
     override fun clear()
 }
+/**
+ * SIM-55: a copy of [m] that is walked in the same order on every Java. Java's own copy constructors (left out of [HashMap] and [HashSet]) give a map of
+ * exactly 3, 6, 12, 24... entries half the buckets from Java 19 on, and a game that walked one went another way; this asks for the buckets Java 17 gave.
+ */
+fun <K, V> copyOfMap(m: Map<K, V>): HashMap<K, V> = if (m.isEmpty()) HashMap() else HashMap<K, V>((m.size / 0.75f + 1f).toInt()).also { it.putAll(m) }
+/** [copyOfMap] for a set. */
+fun <E> copyOfSet(c: Collection<E>): HashSet<E> = HashSet<E>(maxOf((c.size / 0.75f).toInt() + 1, 16)).also { it.addAll(c) }
 /** `java.util.PriorityQueue`: among equal elements the same one comes out first on every platform. */
 expect class PriorityQueue<E : Any>(comparator: Comparator<in E>) {
     fun add(element: E): Boolean

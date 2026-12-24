@@ -122,6 +122,12 @@ class GreedTest {
         assertFalse(g.legalActions().any { it is Action.Cast && it.spell == "fools-reward" }, "12 inches is out of range")
     }
 
+    @Test fun `a Goetic Warlock casts the Goetic Power it bought (Court p21)`() {
+        val g = game(Triple(0, data.model("goetic-warlock+fools-reward"), p(2, 2)), Triple(1, data.model("hell-knight"), p(6, 2)), Triple(0, data.model("hell-knight"), p(1, 2)))
+        g.models[2].sin = 3
+        assertTrue(g.legalActions().any { it is Action.Cast && it.spell == "fools-reward" && it.targetId == 1 })
+    }
+
     @Test fun `a target that refuses to fill its pockets takes one blast`() {
         val g = foolsGame()
         val c = Pockets(0); g.choosers[1] = c

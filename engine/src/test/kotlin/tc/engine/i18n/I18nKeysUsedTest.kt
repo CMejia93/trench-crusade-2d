@@ -28,8 +28,17 @@ class I18nKeysUsedTest {
         assertEquals(emptyList(), used)
     }
 
+    /** APP-230: a modifier's label shows in the calculation of a roll, so it is a catalog text or a rule's name, never a plain English one. */
+    @Test fun `no modifier of a roll has its label written as a plain text`() {
+        val files = setOf("GameAttacks.kt", "GameMovement.kt", "GameTurns.kt", "GameRolls.kt")
+        val read = sources.filter { File(it.first).name in files }
+        assertEquals(files, read.map { File(it.first).name }.toSet())
+        val plain = Regex("add\\(\\(?\"[A-Z].*\" to ")
+        assertEquals(emptyList(), read.flatMap { (f, text) -> text.lines().mapIndexedNotNull { i, l -> if (plain.containsMatchIn(l)) "${File(f).name}:${i + 1}" else null } }, "labels with no Spanish")
+    }
+
     @Test fun `keys held as plain strings exist too`() {
-        val missing = keysOf(Regex("\"((?:map|effect)\\.[a-z0-9_]+)\"")).filter { it.second !in en }
+        val missing = keysOf(Regex("\"((?:map|effect|offturn)\\.[a-z0-9_]+)\"")).filter { it.second !in en }
         assertEquals(emptyList(), missing.take(10))
     }
 }

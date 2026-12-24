@@ -13,7 +13,7 @@ suite, and the nightly run the slow classes.
   python tools/quicktest.py --check-map F   # the quick test classes a map file lacks (test-map.yml publishes only a whole map)
 
 Rules, first match wins:
-  1. nothing under engine/, app/ or the build files changed: no engine tests needed.
+  1. nothing under engine/, app/, androidApp/ or the build files changed: no engine tests needed.
   1b. the text catalogs (engine/src/main/resources/i18n/) changed and no English text was reworded (keys added or
      removed, Spanish changed): they add the text tests (BUILD-18 C1; I18N_TESTS), alone or to what the other files pick.
      A reworded English value can break any test that reads the English text, so that is rule 2, except a "ui." text:
@@ -43,7 +43,7 @@ runs, and a code change that comes with no test at all (BUILD-30). It fails noth
 fewest main lines in all, counted in the map, so there is no list to keep; every class picked for another reason stays.
 The map is built every night (.github/workflows/test-map.yml) and downloaded here at most once every 6 hours; --remap builds
 one locally, and the newer of the two is used.
-  An app/ change also prints the app compile command. A class tagged slow as a whole goes to :engine:testAll.
+  An app/ or androidApp/ change also prints the app compile command. A class tagged slow as a whole goes to :engine:testAll.
 Read-only unless --run.
 """
 import argparse, datetime, json, math, os, re, subprocess, sys, tempfile, time, urllib.request
@@ -71,7 +71,7 @@ DATA_OPEN = "/data/v1.1/"   # BUILD-19: a test that opens a data file itself (no
 # and ModelProfileTest (every ability needs its info text)
 I18N_TESTS = ["CardTextEsTest", "EngineEsSmokeTest", "I18nCatalogTest", "I18nKeysUsedTest", "NamesEsTest", "NamesShownTest",
               "TextFreeLogicTest", "TrTest", "ModelProfileTest"]
-APP_TEXT_TESTS = "gradlew :app:testDebugUnitTest --tests tc.app.NoHardcodedUiTextTest --tests tc.app.LanguageTest"
+APP_TEXT_TESTS = "gradlew :app:testAndroidHostTest --tests tc.app.NoHardcodedUiTextTest --tests tc.app.LanguageTest"
 MAX_CLASSES = 40
 FOCUS = 0.6   # BUILD-30: the share of the mapped classes --focus runs (40 of 41 replayed changes caught in 32% of the class time)
 NAME = re.compile(r"\b(?:class|object|interface|fun|val|var|typealias)\s+(?:<[^>]*>\s*)?([\w.]+)")
@@ -368,8 +368,8 @@ def pick(files, rev, base="HEAD", m=None):
     """Returns (mode, {class: reason}, notes): mode is 'none', 'full' or 'some'. `base`: the old side of the change;
     `m`: the coverage map (load_map) or None."""
     notes = []
-    if any(f.startswith("app/") for f in files):
-        notes.append("app/ changed: also run  gradlew :app:compileDebugKotlin")
+    if any(f.startswith(("app/", "androidApp/")) for f in files):
+        notes.append("app/ or androidApp/ changed: also run  gradlew :app:compileDebugKotlin")
     eng = [f for f in files if f.startswith(("engine/",) + CORE[:5])]
     if not eng:
         return "none", {}, notes

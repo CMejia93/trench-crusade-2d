@@ -131,7 +131,8 @@ class GameData private constructor(
     /** Base cost plus every weapon, gear item and ability. */
     fun totalCost(m: ModelDef): Int =
         // a Mercenary whose kit is all INNATE (not the Scripture Guardian, which buys melee weapons) pays only its Glory price: its kit has no ducat cost
-        if ("MERCENARY" in m.keywords && m.fixed.isEmpty()) m.baseCost else
+        // (and a Goetic Power it buys: Greed's first Warlock, Court p.21; Gluttony's Sin Eater, p.33)
+        if ("MERCENARY" in m.keywords && m.fixed.isEmpty()) m.baseCost + abilitiesOf(m).filter { it.id !in models[m.id]?.abilities.orEmpty() }.sumOf { itemCost(m.faction, it.id) } else
         // a Mercenary's fixed kit is INNATE and inside its Glory price (Mercenaries p.5): the Scripture Guardian's Armour and Helmet cost no ducats
         ("MERCENARY" in m.keywords).let { merc ->
             m.baseCost + weaponsOf(m).filter { !merc || it.id !in m.fixed }.sumOf { itemCost(m.faction, it.id, m.kitSource[it.id]) } + gearOf(m).filter { !merc || it.id !in m.fixed }.sumOf { itemCost(m.faction, it.id, m.kitSource[it.id]) } +

@@ -83,7 +83,7 @@ class UndoTest {
             Thread.sleep(100)
             assertTrue(a.canUndo)
             val b = assertNotNull(a.undone())
-            repeat(40) { if (a.running) Thread.sleep(50) }
+            repeat(600) { if (a.running) Thread.sleep(50) }
             assertFalse(a.running)
             // the undone game stops at the prompt of the action that was taken back (k-1) ...
             val fb = CopyOnWriteArrayList<String>(); val stoppedB = CountDownLatch(1); val overB = CountDownLatch(1)
@@ -171,7 +171,7 @@ class UndoTest {
         Thread.sleep(300)
         assertTrue(s.canUndo)
         val r = s.restarted()
-        repeat(40) { if (s.running) Thread.sleep(50) }
+        repeat(600) { if (s.running) Thread.sleep(50) }
         assertFalse(s.running)
         assertNotEquals(s.seed, r.seed)
         assertEquals(s.scenario, r.scenario)

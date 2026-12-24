@@ -101,7 +101,7 @@ class SpellSheetTest {
         val toScreen = s.listener!!
         s.listener = { p -> toScreen(p); heard.set(p) }
         // APP-182: the Praetor's own entry is the last (a point can follow it), then the piece to burn; with one ACTION the row is at ✔ at once
-        val t = tc.engine.play.Targeting(tc.engine.play.TargetKind.CASTS, tc.engine.play.Targeting.entries(tc.engine.play.TargetKind.CASTS, pa, emptyList(), s.view))
+        val t = tc.engine.play.Targeting(tc.engine.play.TargetKind.CASTS, tc.engine.play.Targeting.entries(tc.engine.play.TargetKind.CASTS, pa, emptyList(), s.view, s.state.board))
         fun tapNth(tag: String, i: Int) { rule.onAllNodesWithTag(tag, useUnmergedTree = true)[i].let { n -> runCatching { n.performScrollTo() }; n.performClick() }; rule.waitForIdle() }
         tapNth("target.entry", t.entries.indexOfFirst { it.id == pa.active.id })
         val ways = t.pick(pa.active.id).ways

@@ -14,9 +14,9 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 def application_id() -> str:
-    m = re.search(r'applicationId\s*=\s*"([^"]+)"', (ROOT / "app" / "build.gradle.kts").read_text(encoding="utf-8"))
+    m = re.search(r'applicationId\s*=\s*"([^"]+)"', (ROOT / "androidApp" / "build.gradle.kts").read_text(encoding="utf-8"))
     if not m:
-        sys.exit("applicationId not found in app/build.gradle.kts")
+        sys.exit("applicationId not found in androidApp/build.gradle.kts")
     return m.group(1)
 
 
