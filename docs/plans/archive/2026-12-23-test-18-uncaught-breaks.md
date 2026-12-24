@@ -45,3 +45,17 @@ Started 2026-12-23 13:04 · Resolved 2026-12-23 13:10 · Elapsed 6m · Active 6m
 ## Execution log (P2)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (Opus) | 2026-12-24 05:49 | 2026-12-24 06:08 | 19m | 0a8ab1ca | done (Opus, tagged Sonnet); stale check: small drift |
+
+Started 2026-12-23 13:04 · Resolved 2026-12-24 06:08 · Elapsed 17h 4m · Active 25m (P1 6m, P2 19m).
+
+## Outcome (2026-12-24)
+**Intent:** 12 of the 23 deliberate breaks of BUILD-30 failed no quick test; give each of those rules a test that does.
+
+**Applied solution:** P1 (c1ec6424): Slothful guns, Amass Wealth, Pin and the bars of a deck. P2 (0a8ab1ca): `AiValueTest`, six tests with no whole game: the reach of a Charge, the worth of an Injury Roll (plain, TOUGH and TOUGH already used), Black Heart, a mine one and two Moves away, the way round a charged model, and the pull of cover. `reachProb` and `mineWorth` in `Ai.kt` are now `internal` so the test can call them; nothing the AI does changed. The six breaks of the P2 table (Down and Out of Action one at a time), and the 12 inch limit of a Charge, were made by hand and each failed its test. With the odds of a Charge from Down no longer halved, `ChargeMovementTest` and two tests of `AiChargeOddsTest` fail, so nothing was added there.
+
+**Differs from the plan:** Out of Action is read from 9 up, 10 of the 36 rolls, as the plan's own count says; the "10" in its table is the break. `reachProb` at 0 steps is asked by no caller today (each asks only beyond contact), so its test guards the function, not a choice a game shows. Avoiding cover does show in a choice, so it kept its test.
+
+**Tests:** the picks of `quicktest.py`: 910 passed in 106 classes, and the 3 of the two tools skip themselves.
+
+**Left out:** nothing. **Phone test:** none.
