@@ -25,10 +25,11 @@ A planning conversation (a T block) reads `docs/00-team-conventions.md` instead 
 
 ## What this is
 
-A Trench Crusade (tabletop wargame, rules V1.1) simulator: warband builder and validation, dice odds, and a full game simulation with AI. Two Gradle modules:
+A Trench Crusade (tabletop wargame, rules V1.1) simulator: warband builder and validation, dice odds, and a full game simulation with AI. Three Gradle modules:
 
 - `:engine`: plain Kotlin/JVM, all rules and simulation, and nearly all the tests. Builds anywhere.
-- `:app`: Android (Compose, Filament for the HD-2D table view) and the web page (Kotlin/Wasm, `src/wasmJsMain`); the screens both share are in `src/commonMain`. Only included in the build when an Android SDK is found (`local.properties` `sdk.dir`, or `ANDROID_HOME`/`ANDROID_SDK_ROOT`).
+- `:app`: a library with all the app's code: Android (Compose, Filament for the HD-2D table view) and the web page (Kotlin/Wasm, `src/wasmJsMain`); the screens both share are in `src/commonMain`. It and `:androidApp` are only included in the build when an Android SDK is found (`local.properties` `sdk.dir`, or `ANDROID_HOME`/`ANDROID_SDK_ROOT`).
+- `:androidApp`: the APK: manifest, icon, version and signing; no code.
 
 ## Commands
 
@@ -44,8 +45,8 @@ python tools/quicktest.py --run               # the tests for what changed, whil
 ```
 
 - **Where builds run (Christian, 2026-12-19):** Gradle and Android builds run on Christian's PC (device msi; Android Studio and the SDK are installed), never in the cloud: the cloud blocks `dl.google.com` and cannot build.
-- Gradle 8.14.4 / Kotlin 2.4.21 need JDK 17-24 (JDK 25 fails immediately). Never run two Gradle builds at once; run tests in the shell you already have, no new window, output in `build\test-run.log`, read through `runtests.py` or `testsum.py`, never the console or the full log.
-- **Which tests (Christian, 2026-12-18):** UI-only changes run only the app compile, `:app:testDebugUnitTest` and CI; a change to `engine/` runs `python tools/quicktest.py --run` once plus only the slow classes that test the changed feature (list: `docs/testing.md`), never the full suite locally. Full rules: `docs/05-code-conventions.md`, Essentials ("Tests").
+- Gradle 9.5.0 / Kotlin 2.4.21 need JDK 17-24 (JDK 25 fails immediately). Never run two Gradle builds at once; run tests in the shell you already have, no new window, output in `build\test-run.log`, read through `runtests.py` or `testsum.py`, never the console or the full log.
+- **Which tests (Christian, 2026-12-18):** UI-only changes run only the app compile, `:app:testAndroidHostTest` and CI; a change to `engine/` runs `python tools/quicktest.py --run` once plus only the slow classes that test the changed feature (list: `docs/testing.md`), never the full suite locally. Full rules: `docs/05-code-conventions.md`, Essentials ("Tests").
 - Run the app compile only when `app/` changed or an engine API it calls changed.
 - `check.bat` / `check-watch.bat` are a fixed-command watcher used by remote agents (request file `check-request.txt`). Never edit them to run other commands.
 
