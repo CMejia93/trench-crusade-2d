@@ -445,7 +445,7 @@ internal fun GameState.blastWatch(stood: List<Pos>, rng: Rng) {
         val gut = "bolgias-gut" in b.def.abilities
         val victims = detonateVictims(b)
         val foes = victims.count { it.first.side != b.side }; val friends = victims.size - foes
-        val what = if (gut) "Bolgias Gut" else "Sarcophagus Mine"
+        val what = Names.rule(if (gut) "Bolgias Gut" else "Sarcophagus Mine")
         if (choosers[b.side]?.sarcophagusTrigger(this, b, foes, friends, what) ?: (foes > friends)) { if (gut) burstGut(b, rng) else detonateMine(b, rng) }
     }
     for (mk in infernalMarks.toList()) {
@@ -775,7 +775,7 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
         "burst" -> burstGut(m, rng)
         "detonate-infernal" -> infernalMarks.firstOrNull { it.owner == m.id }?.let { detonateInfernal(it, rng) }
         "hegemons-will" -> command(m, t!!, a.cmd, rng)
-        "puppet-master" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "PUPPET MASTER")) forcedLine(m, t!!, rng.d6(), "Puppet Master", rng) else endAct(EndReason.RISKY_FAILED, "PUPPET MASTER")
+        "puppet-master" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "PUPPET MASTER")) forcedLine(m, t!!, rng.d6(), Names.rule("Puppet Master"), rng) else endAct(EndReason.RISKY_FAILED, "PUPPET MASTER")
         "hide", "fade" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, a.spell.uppercase())) { m.hidden = true; note(Tr.t("log.specials.is_hidden_enemies_cannot_choose", "m" to name(m))) } else endAct(EndReason.RISKY_FAILED, a.spell.uppercase())
         "price-of-greed" -> {
             var dice = testDice(m, actionRoll(m, a)!!.net, true, "PRICE OF GREED")

@@ -67,7 +67,7 @@ internal fun GameState.testDice(m: ModelState, dice0: Int, risky: Boolean, what:
 internal fun GameState.blackHeart(m: ModelState, dice: Int, risky: Boolean, what: String): Int {
     if (!wantsBlackHeart(m, dice, risky, what) || !payBlood(1, m.side, m, "Black Heart")) return dice
     m.spellsCast += "black-heart"; note(tc.engine.play.LogText.DETAIL + Tr.t("log.rolls.casts_dice", "m" to name(m), "rule" to Names.rule("Black Heart"))); rollNote(Tr.t("log.rolls.sin_marker_paid", "rule" to Names.rule("Black Heart")), m.def.name, 1)
-    emitMotion(Motion.Special(m.id, "Black Heart", -1, FxStyle.spell("black-heart", true), spell = "black-heart"))
+    emitMotion(Motion.Special(m.id, Names.rule("Black Heart"), -1, FxStyle.spell("black-heart", true), spell = "black-heart"))
     return dice + 1
 }
 

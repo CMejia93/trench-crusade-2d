@@ -38,7 +38,7 @@ class I18nKeysUsedTest {
     }
 
     @Test fun `keys held as plain strings exist too`() {
-        val missing = keysOf(Regex("\"((?:map|effect)\\.[a-z0-9_]+)\"")).filter { it.second !in en }
+        val missing = keysOf(Regex("\"((?:map|effect|offturn)\\.[a-z0-9_]+)\"")).filter { it.second !in en }
         assertEquals(emptyList(), missing.take(10))
     }
 }

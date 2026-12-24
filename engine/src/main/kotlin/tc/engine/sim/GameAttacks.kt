@@ -1029,7 +1029,7 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
         blowBack(t, a, d, rng, inflictPain = true)
     }
     // Terrifying Hallucinations (Parasite Grenades, Black Grail p.8): after the Injury Roll the target can be moved up to 3" in a straight line
-    if (w.id == "parasite-grenades" && t.alive && t.onTable && !over) forcedLine(a, t, 3, Tr.t("card.attacks.hallucinations", "rule" to Names.rule("Terrifying")), rng)
+    if (w.id == "parasite-grenades" && t.alive && t.onTable && !over) forcedLine(a, t, 3, Names.heading("Terrifying Hallucinations"), rng)
     return true
 }
 

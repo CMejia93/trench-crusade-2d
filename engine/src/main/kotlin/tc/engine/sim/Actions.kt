@@ -1,6 +1,8 @@
 package tc.engine.sim
 
 import kotlinx.serialization.Serializable
+import tc.engine.i18n.Names
+import tc.engine.i18n.Tr
 
 /** Everything a player (human or AI) can do with the active model. The engine lists the legal ones. */
 @Serializable sealed interface Action {
@@ -31,15 +33,18 @@ import kotlinx.serialization.Serializable
  * SIM-16: the rules that let a model other than the active one act, with the page. Every [Motion] of a model that is not active has one
  * ([GameState.offTurn] sets it, [GameState.emitMotion] checks it).
  */
-enum class OffTurn(val text: String) {
-    FREE_STRIKE_RETREAT("free strike (Retreat, Rulebook p.18)"),
-    FREE_STRIKE_FORCED("free strike (moved away, Rulebook p.18)"),
-    EVADE("SKIRMISHER evade (Rulebook p.27)"),
-    FORCED_MOVE("forced move"),
-    LOTUS_EATER("Lotus Eater charge (Court p.42)"),
-    TIME_SLIP("Time Slip (Sultanate p.13)"),
-    COMMANDED("ordered by the active model"),
-    MINE("a mine or device goes off"),
+enum class OffTurn(private val key: String, private val rule: String? = null) {
+    FREE_STRIKE_RETREAT("offturn.free_strike_retreat"),
+    FREE_STRIKE_FORCED("offturn.free_strike_forced"),
+    EVADE("offturn.evade"),
+    FORCED_MOVE("offturn.forced_move"),
+    LOTUS_EATER("offturn.lotus_eater", "Lotus Eater"),
+    TIME_SLIP("offturn.time_slip", "Time Slip"),
+    COMMANDED("offturn.commanded"),
+    MINE("offturn.mine");
+
+    /** Its words, in the language of whoever asks now (APP-230). */
+    val text: String get() = if (rule == null) Tr.t(key) else Tr.t(key, "rule" to Names.heading(rule))
 }
 
 /** What just happened on the board, for a UI that animates it. Sent after the state has already changed. */

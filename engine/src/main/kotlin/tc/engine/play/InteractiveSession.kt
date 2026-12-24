@@ -579,12 +579,12 @@ class SeatOptions {
      * SIM-15, Puppet Master: [by] of yours may move [target] up to [rolled]" in a straight line to one of [options]; [suggested] is the automatic pick
      * ([target]'s own cell: leave it). Answer with [InteractiveSession.puppetMove].
      */
-    @Serializable data class PuppetMove(val by: ModelState, val target: ModelState, val rolled: Int, val options: List<Pos>, val suggested: Pos, val what: String = "Puppet Master") : Prompt
+    @Serializable data class PuppetMove(val by: ModelState, val target: ModelState, val rolled: Int, val options: List<Pos>, val suggested: Pos, val what: String = Names.rule("Puppet Master")) : Prompt
     /**
      * SIM-15, Sarcophagus Mine: an enemy finished a move within 3" of your [bearer]. Detonate now ([foes] enemies and [friends] of yours would be hit, and
      * the bearer goes Out of Action)? [suggested] is the automatic answer. Answer with [InteractiveSession.triggerMine].
      */
-    @Serializable data class SarcophagusMine(val bearer: ModelState, val foes: Int, val friends: Int, val suggested: Boolean, val what: String = "Sarcophagus Mine") : Prompt {
+    @Serializable data class SarcophagusMine(val bearer: ModelState, val foes: Int, val friends: Int, val suggested: Boolean, val what: String = Names.rule("Sarcophagus Mine")) : Prompt {
         /** An Infernal Mine marker of [bearer] goes off, not something it carries. */
         val infernal get() = what == tc.engine.sim.INFERNAL_MINE
     }
@@ -1377,7 +1377,7 @@ class InteractiveSession(
         val reaction = reactionFor(humanSide)
         fun nm(id: Int) = Names.model(g.model(id).def)
         // what it did, without its name: the unit's own history shows only this
-        fun strikeResult(s: tc.engine.sim.Motion.Strike) = if (s.result == "MINE") Tr.t("prompt.left_as_a_mine") else s.result   // APP-70
+        fun strikeResult(s: tc.engine.sim.Motion.Strike) = if (s.result == "MINE") Tr.t("prompt.left_as_a_mine") else tc.engine.sim.RollText.word(s.result)   // APP-70
         // APP-183: the parts of one move are one entry, made when the move is over, with all its inches and rolls
         val part = m is tc.engine.sim.Motion.Travel && m.part
         // APP-212: the AI waits a beat before each of its actions: once for a move in parts, and not for a reaction to yours
@@ -1389,9 +1389,9 @@ class InteractiveSession(
             walked = Math.round(all); partInches = if (part) all else 0f
         } else if (m is tc.engine.sim.Motion.Activate) partInches = 0f
         val deed = when (m) {
-            is tc.engine.sim.Motion.Activate -> "activates"
-            is tc.engine.sim.Motion.Travel -> "${when (m.kind) { "charge" -> "charges"; "dash" -> "dashes"; "retreat" -> "retreats"; "evade" -> "evades"; else -> "moves" }} $walked\""
-            is tc.engine.sim.Motion.Strike -> if (m.fx.burstOnly) Tr.t("prompt.mine_goes_off", "weapon" to m.weapon) else if (m.atPoint) Tr.t("prompt.shoots_at_a_point", "weapon" to m.weapon, "result" to strikeResult(m)) else Tr.t("prompt.with", "v" to (if (m.ranged) "shoots" else "strikes"), "v2" to nm(m.target), "weapon" to m.weapon, "result" to strikeResult(m))
+            is tc.engine.sim.Motion.Activate -> Tr.t("prompt.deed_activates")
+            is tc.engine.sim.Motion.Travel -> when (m.kind) { "charge" -> Tr.t("prompt.deed_charges", "n" to walked); "dash" -> Tr.t("prompt.deed_dashes", "n" to walked); "retreat" -> Tr.t("prompt.deed_retreats", "n" to walked); "evade" -> Tr.t("prompt.deed_evades", "n" to walked); else -> Tr.t("prompt.deed_moves", "n" to walked) }
+            is tc.engine.sim.Motion.Strike -> if (m.fx.burstOnly) Tr.t("prompt.mine_goes_off", "weapon" to m.weapon) else if (m.atPoint) Tr.t("prompt.shoots_at_a_point", "weapon" to m.weapon, "result" to strikeResult(m)) else Tr.t("prompt.with", "v" to Tr.t(if (m.ranged) "log.attacks.verb_shoots" else "log.attacks.verb_strikes"), "v2" to nm(m.target), "weapon" to m.weapon, "result" to strikeResult(m))
             is tc.engine.sim.Motion.Special -> m.label
         }
         val plain = nm(m.actor) + (if (m is tc.engine.sim.Motion.Special) ": " else " ") + deed

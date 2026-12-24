@@ -81,7 +81,7 @@ class TwoLanguagesTest : NetMatches() {
         }
         assertEquals(mixed[0].log.size, mixed[1].log.size); assertTrue(mixed[0].log.zip(mixed[1].log).count { (x, y) -> x != y } > mixed[0].log.size / 2, "two languages")
         val (dice, lines) = mixed[1].log.partition { "\uD83C\uDFB2" in it }
-        val said = lines + mixed[1].history + mixed[1].shown   // not the calculations: many of their modifiers have no Spanish yet, in any match (APP-230)
+        val said = lines + mixed[1].history + mixed[1].shown + mixed[1].rolls.flatMap(::texts)
         assertEquals(emptyList(), said.distinct().map { it to SpanishText.englishWords(it) }.filter { it.second.isNotEmpty() }.take(12), "English for the Spanish reader")
         assertEquals(emptyList(), dice.map { it to SpanishText.rollWords(it) }.filter { it.second.isNotEmpty() }.take(12), "English roll words for the Spanish reader")
         val foreign = Regex("[áéíóúñ¿¡]|\\b(el|los|las|del|con|una|para|que)\\b")
