@@ -24,6 +24,9 @@ P1:
 
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| secondary account, cloud (Opus) | 2026-12-24T05:50:00-05:00 | 2026-12-24T06:22:00-05:00 | 32m | this doc commit; the trial f8241de9 is not merged | gate: build part 2 with three.js (recommended), with Filament, or not at all; stale check: small drift |
+
+P1 results: `docs/web-3d-spike.md`. The frame rate on the PC and a phone waits for Christian (the page "3D table trial").
 
 P2:
 
