@@ -13,6 +13,9 @@ plugins {
 /** The androidx Compose version Compose Multiplatform 1.13.0 uses on Android; the test libraries must match it. */
 val composeUi = "1.13.0"
 
+/** Filament draws the 3D table on Android and on the web (APP-120); the materials are compiled with the same version's matc (tools/build_materials.sh). */
+val filament = "1.75.1"
+
 /** APP-108: the room server of matches over the network (relay/README.md), from gradle.properties; empty: Play online is not shown. */
 val relayUrl = providers.gradleProperty("relayUrl").map { it.trim().trimEnd('/') }.orElse("")
 
@@ -62,8 +65,8 @@ kotlin {
                 implementation("androidx.activity:activity-compose:1.9.3")
                 implementation("androidx.core:core-ktx:1.15.0")
                 // HD-2D table view (spike): Filament renders the 3D table. 1.76 and later need kotlin-stdlib 2.4, which the project's
-                // compiler reads since BUILD-31; raising it also means rebuilding the materials. Materials in src/main/materials are compiled with the same version's matc (tools/build_materials.sh).
-                implementation("com.google.android.filament:filament-android:1.75.1")
+                // compiler reads since BUILD-31; raising it also means rebuilding the materials.
+                implementation("com.google.android.filament:filament-android:$filament")
                 // APP-108: the WebSocket to the relay, and the room code as a QR code, drawn and scanned
                 implementation("com.squareup.okhttp3:okhttp:4.12.0")
                 implementation("com.journeyapps:zxing-android-embedded:4.3.0")
@@ -143,6 +146,9 @@ val webRelay by tasks.registering {
 val webFonts: Configuration by configurations.creating { isTransitive = false }
 dependencies { webFonts("org.robolectric:nativeruntime-dist-compat:1.0.16") }
 val WEB_FONTS = listOf("NotoSansSymbols-Regular-Subsetted.ttf", "NotoSansSymbols-Regular-Subsetted2.ttf", "NotoColorEmoji.ttf", "DroidSansMono.ttf", "NotoSerif-Regular.ttf", "NotoSerif-Bold.ttf")
+/** APP-120: Filament for the browser, from its releases (settings.gradle.kts; npm has no version as new as Android's). */
+val webFilament: Configuration by configurations.creating { isTransitive = false }
+dependencies { webFilament("filament-web:filament:$filament@tgz") }
 /** The engine's data files, listed so that the page can fetch them all before it starts. */
 val resourceIndex by tasks.registering {
     val root = project(":engine").file("src/main/resources")
@@ -164,15 +170,21 @@ val webSite by tasks.registering(Sync::class) {
     from(webRelay)
     from(resourceIndex) { into("resources") }
     from({ zipTree(webFonts.singleFile) }) { include(WEB_FONTS.map { "fonts/$it" }); includeEmptyDirs = false }
+    // APP-120: the 3D table, fetched by the page when it is first opened
+    from("src/wasmJsMain/table3d/gpu.mjs") { into("table3d"); filter { it.replace("@FILAMENT@", filament) } }
+    from("src/main/assets/materials") { into("table3d/materials"); include("*.filamat") }
+    from("src/wasmJsMain/table3d/LICENSE") { into("table3d/$filament") }
+    from({ tarTree(resources.gzip(webFilament.singleFile)) }) { into("table3d/$filament"); include("**/filament.js", "**/filament.wasm"); eachFile { path = "table3d/$filament/$name" }; includeEmptyDirs = false }
     into(layout.buildDirectory.dir("web-site"))
     // BUILD-23: the headers Cloudflare sends (a Worker's static assets read _headers). COOP and COEP let the page share memory with the engine's
-    // Worker; the .wasm files named by a hash of their content are kept for a year, everything else is checked again at each visit (the default);
+    // Worker; the .wasm files named by a hash of their content and Filament are kept for a year, everything else is checked again at each visit (the default);
     // noindex, since the site is unlisted.
     doLast {
         val hashed = destinationDir.listFiles().orEmpty().map { it.name }.filter { it.matches(Regex("[0-9a-f]{16,}\\.wasm")) }.sorted()
         destinationDir.resolve("_headers").writeText(buildString {
             append("/*\n  Cross-Origin-Opener-Policy: same-origin\n  Cross-Origin-Embedder-Policy: require-corp\n  X-Robots-Tag: noindex\n")
-            hashed.forEach { append("\n/$it\n  ! Cache-Control\n  Cache-Control: public, max-age=31536000, immutable\n") }
+            // Filament's own files lie in a folder named after its version; its materials are ours and are checked again
+            (hashed + listOf("filament.js", "filament.wasm").map { "table3d/$filament/$it" }).forEach { append("\n/$it\n  ! Cache-Control\n  Cache-Control: public, max-age=31536000, immutable\n") }
         })
     }
 }

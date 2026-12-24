@@ -156,7 +156,7 @@ private suspend fun fetchText(path: String): String? = fetchBytes(path)?.decodeT
  * `{"sheet": "faction", ..}`, and each faction has one bundle, `<faction>.json` and `<faction>.webp`, holding the idle row of each of its sheets.
  * A bundle is fetched when the first of its figures is drawn.
  */
-private object SiteFigures : FigureSource {
+internal object SiteFigures : FigureSource {
     private class Bundle(val image: ImageBitmap, val sheets: JsonObject)
     private var folders: Map<String, String>? = null
     private val bundles = HashMap<String, Bundle>()
@@ -181,7 +181,14 @@ private object SiteFigures : FigureSource {
         return Bundle(decode(bytes), meta.getValue("sheets").jsonObject).also { bundles[faction] = it }
     }
 
-    override suspend fun idleRow(sheet: String): Figures.Idle? {
+    override suspend fun idleRow(sheet: String): Figures.Idle? = idle(sheet)?.second
+
+    /** APP-120: [sheet] with only its idle row, for the 3D table. */
+    suspend fun idleCut(sheet: String): SheetCut? = idle(sheet)?.let { (a, row) ->
+        SheetCut("$sheet|idle", a.copy(animations = mapOf("idle" to row.anim.copy(row = 0)), attacks = emptyMap()), row.row)
+    }
+
+    private suspend fun idle(sheet: String): Pair<SpriteAtlas, Figures.Idle>? {
         val faction = folders()[sheet] ?: return null
         val b = bundle(faction) ?: return null
         val entry = b.sheets[sheet]?.jsonObject ?: return null
@@ -191,7 +198,7 @@ private object SiteFigures : FigureSource {
         val w = an.frames * a.frameWidth; val h = a.frameHeight
         val row = ImageBitmap(w, h)
         Canvas(row).drawImageRect(b.image, IntOffset(0, top), IntSize(w, h), IntOffset.Zero, IntSize(w, h), Paint())
-        return Figures.Idle(row, an, a.frameWidth)
+        return a to Figures.Idle(row, an, a.frameWidth)
     }
 }
 

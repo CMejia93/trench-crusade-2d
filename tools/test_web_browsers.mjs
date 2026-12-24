@@ -1,7 +1,7 @@
 // BUILD-23: the web site in Firefox, WebKit (which stands in for Safari) and Chromium, with Playwright. .github/workflows/web.yml runs it.
 //   node tools/test_web_browsers.mjs <web-site> <web-host-site> <the JVM's lines> <screenshot folder> [browser..]
 // For each browser: the engine's Worker hosts a match for another player (APP-109); it plays a match (with an Undo), the page is closed, the saved match goes on and ends as on the JVM (the pages of
-// test_web_host.mjs); the site opens to its menu; and a browser without the new Wasm exceptions (try_table, BUILD-33) is told it is not supported.
+// test_web_host.mjs); the site opens to its menu; a match shows its table in 3D (APP-120); and a browser without the new Wasm exceptions (try_table, BUILD-33) is told it is not supported.
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'
 import * as playwright from 'playwright'
 
@@ -74,6 +74,64 @@ async function menu(browser, url, shot) {
   return `menu in ${seconds} s`
 }
 
+/** What the app's screen says, each with its middle: Compose keeps it in the page for screen readers. */
+const said = page => page.evaluate(() => {
+  const found = [], walk = root => { for (const e of root.querySelectorAll('*')) {
+    if (e.shadowRoot) walk(e.shadowRoot)
+    const text = (e.getAttribute('aria-label') || (e.children.length ? '' : e.textContent) || '').trim(), b = e.getBoundingClientRect()
+    if (text && b.width) found.push([text, b.x + b.width / 2, b.y + b.height / 2])
+  } }
+  walk(document.body); return found
+})
+/** Clicks what has `text` (after a sign, or none) on a line of its own, once it is there. */
+async function press(page, text, seconds = 60) {
+  for (let i = 0; i < seconds * 2; i++) {
+    const at = (await said(page)).find(([t]) => t.split('\n').some(l => l.replace(/^\W+/, '') === text))
+    if (at) { await page.mouse.click(at[1], at[2]); return }
+    await page.waitForTimeout(500)
+  }
+  throw new Error(`no "${text}" on the screen: ${(await said(page)).map(n => n[0]).join(' | ')}`)
+}
+
+/** APP-120: the 3D table of a quick match. Drawn without a graphics card here, so slowly: a small window and few frames. */
+async function table3d(browser, url, shot) {
+  const page = await browser.newPage({ viewport: { width: 900, height: 500 } }), problems = []
+  page.on('pageerror', e => problems.push(e.stack || e.message))
+  await page.goto(url + '?3d=1')
+  await press(page, 'QUICK MATCH', 120); await press(page, 'START'); await press(page, '3D')
+  const canvases = () => page.evaluate(() => document.querySelectorAll('body > canvas').length)
+  // how many colours the table's own canvas has, read right after it is drawn
+  const colours = () => page.evaluate(() => {
+    if (!window.table3dTime?.(1)) return 0
+    const x = Object.assign(document.createElement('canvas'), { width: 90, height: 50 }).getContext('2d'); x.drawImage(document.querySelector('body > canvas'), 0, 0, 90, 50)
+    return new Set(new Uint32Array(x.getImageData(0, 0, 90, 50).data.buffer)).size
+  })
+  let n = 0
+  for (let i = 0; i < 60 && n < 100; i++) {
+    await page.waitForTimeout(1000)
+    if ((await said(page)).some(([t]) => t.startsWith('The 3D view'))) {
+      await page.screenshot({ path: shot }); await page.close()
+      return 'no 3D here, and the page says so'
+    }
+    n = await colours()
+  }
+  await page.waitForTimeout(2000)
+  await page.screenshot({ path: shot })
+  if (n < 100) problems.push(`the table has ${n} colours`)
+  for (let i = 0; i < 20; i++) {
+    await press(page, '2D'); await page.waitForTimeout(300)
+    if (await canvases()) problems.push(`switch ${i + 1}: the table's canvas is still there in 2D`)
+    await press(page, '3D')
+    for (let k = 0; k < 40 && !await canvases(); k++) await page.waitForTimeout(250)
+    if (await canvases() !== 1) problems.push(`switch ${i + 1}: ${await canvases()} canvases in 3D`)
+  }
+  await page.waitForTimeout(2000)
+  if ((n = await colours()) < 100) problems.push(`after 20 switches the table has ${n} colours`)
+  await page.close()
+  if (problems.length) throw new Error(problems.slice(0, 5).join('\n  '))
+  return 'the table in 3D, also after 20 switches'
+}
+
 async function tooOld(browser, url) {
   const page = await browser.newPage()
   // as a browser that has WebAssembly GC and does not know try_table (0x1f)
@@ -95,7 +153,7 @@ for (const name of names.length ? names : ['firefox', 'webkit', 'chromium']) {
     browser = await playwright[name].launch(name === 'firefox' && process.env.DISPLAY ? { headless: false, firefoxUserPrefs: { 'webgl.force-enabled': true } } : {})
     console.log(`${name} ${browser.version()}`)
   } catch (e) { console.log(`${name}: did not start: ${e.message}`); failed++; continue }
-  for (const [what, run] of [['worker', () => worker(browser, host.url)], ['site', () => menu(browser, site.url, path.join(shots, `${name}.png`))], ['old browser', () => tooOld(browser, site.url)]]) {
+  for (const [what, run] of [['worker', () => worker(browser, host.url)], ['site', () => menu(browser, site.url, path.join(shots, `${name}.png`))], ['3D table', () => table3d(browser, site.url, path.join(shots, `${name}-3d.png`))], ['old browser', () => tooOld(browser, site.url)]]) {
     try { console.log(`  ${what}: ${await run()}`) } catch (e) { console.log(`  ${what}: FAILED: ${e.message}`); failed++ }
   }
   await browser.close()

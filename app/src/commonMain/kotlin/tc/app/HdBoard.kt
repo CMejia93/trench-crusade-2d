@@ -215,6 +215,7 @@ internal fun HdBoardPane(
     // APP-204: the low cover the model looks over is not drawn while its Eye view is open; turning and zooming change nothing here
     val leftOut = remember(board, eye?.eye, eye?.base, eye?.feet, standees, view.activeId) { eye?.leftOut(board, standees.filter { it.id != view.activeId }).orEmpty() }
     // push what is shown to the 3D scene after every composition (each call is cheap when nothing changed)
+    sheets.arrived   // APP-120: read here, so that art that comes later is put up
     SideEffect {
         try {
             renderer.setSaver(saver)
@@ -228,7 +229,7 @@ internal fun HdBoardPane(
             renderer.setRanges(range?.areas to path?.path?.ring, hdRanges(range, path), board)
             renderer.setBlast(blastShape, SideColors.side(view.models.firstOrNull { it.id == view.activeId }?.mine ?: true).let { floatArrayOf(it.red, it.green, it.blue) }, board)
             renderer.setFocus(armedTarget, aimedCell, previewId, Settings.seeThrough != 0)
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             log3d("update failed", e)
             failure = "${e::class.simpleName}: ${e.message}"
         }

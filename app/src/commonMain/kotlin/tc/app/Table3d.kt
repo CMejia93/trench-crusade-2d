@@ -6,8 +6,10 @@ import androidx.compose.ui.Modifier
 
 // APP-120: what the 3D table (HdBoard.kt, TableRenderer.kt) needs from the platform it runs on, besides Gpu3d.kt.
 
-/** APP-118: whether this platform has the 3D table (Filament on Android; not yet on the web, APP-120). */
+/** APP-118: whether this platform has the 3D table. */
 internal expect val TABLE_3D: Boolean
+/** Whether a match opens on it, not on the 2D map. */
+internal expect val START_3D: Boolean
 
 /** What the 3D table is drawn with, made for one [HdBoardPane]; null while it is still being fetched, a failure when it cannot start here. */
 @Composable

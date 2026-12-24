@@ -18,6 +18,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 // APP-120: Android's side of Table3d.kt; the drawing itself is in AndroidGpu.kt.
 
 internal actual val TABLE_3D: Boolean = true
+internal actual val START_3D: Boolean = true
 
 @Composable
 internal actual fun rememberGpu(): Result<Gpu3d>? {

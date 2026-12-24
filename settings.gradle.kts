@@ -11,6 +11,16 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // APP-120: Filament for the browser is only on its releases page
+        exclusiveContent {
+            forRepository {
+                ivy("https://github.com/google/filament/releases/download") {
+                    patternLayout { artifact("v[revision]/filament-v[revision]-web.[ext]") }
+                    metadataSources { artifact() }
+                }
+            }
+            filter { includeGroup("filament-web") }
+        }
     }
 }
 

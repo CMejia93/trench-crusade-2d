@@ -14,7 +14,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Trench Crusade">
 <style>
-  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #11100f }
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden }
+  html { background: #11100f }   /* not the body's: the 3D table's canvas lies behind it (APP-120) */
   #loading { position: fixed; inset: 0; display: flex; flex-direction: column; gap: 16px; align-items: center; justify-content: center;
     padding: 24px; box-sizing: border-box; color: #eae0cc; font: 16px/1.5 sans-serif; text-align: center; white-space: pre-line }
   #loading::before { content: ""; width: 36px; height: 36px; border-radius: 50%; border: 3px solid #3a352d; border-top-color: #c89b3c;
@@ -27,6 +28,8 @@
 <body>
 <div id="loading" role="status">Loading...</div>
 <noscript>This game needs JavaScript. / El juego necesita JavaScript.</noscript>
+<!-- APP-120: the 3D table, fetched when it is first opened; here, since webpack rewrites an import() in Kotlin's js() -->
+<script>window.openTable3d = lost => import(new URL('table3d/gpu.mjs', document.baseURI).href).then(m => m.open(lost))</script>
 <script>
   // BUILD-23: the game is Kotlin/Wasm, so it needs WebAssembly GC and the new Wasm exceptions (BUILD-33), it draws with WebGL 2, and its engine waits in a
   // Worker on shared memory (the site's COOP/COEP headers). Each is tested for, not the browser's name.
