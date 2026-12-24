@@ -13,6 +13,6 @@
 
 Add findings once, at the end of a task, with the other docs (05-code-conventions.md, "Writing the docs"), and re-read this file first. If a finding is already listed, add to that line instead of making a new one. Remove a finding only when it moves to 03, or when Christian or the planner drops it (say why in the commit message).
 
-Next free: APP-233, BUILDER-31, SIM-59, RULES-23, MOVE-22, SCENARIOS-18, BUILD-38, TEST-22, DOCS-15.
+Next free: APP-235, BUILDER-31, SIM-59, RULES-23, MOVE-22, SCENARIOS-19, BUILD-38, TEST-22, DOCS-15.
 
 ## Findings
