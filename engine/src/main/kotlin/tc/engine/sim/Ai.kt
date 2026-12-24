@@ -4,6 +4,7 @@ import tc.engine.data.WeaponDef
 import tc.engine.dice.AttackOdds
 import tc.engine.dice.Injury
 import tc.engine.dice.SuccessRoll
+import tc.engine.rules.RangeBand
 import tc.engine.rules.ResolvedAttack
 import tc.engine.dice.Rng
 import tc.engine.platform.HashMap
@@ -49,7 +50,7 @@ private val ENDS_ACTIVATION = setOf("submit", "entropys-arrow", "call-of-the-fle
  * from the calculator), minus a penalty for ending in positions where enemies can hurt it. It only ever picks
  * from [GameState.legalActions], the same list a human would see.
  */
-class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms draw its shooters (0 only for the comparison tests). */ private val heightPull: Double = HEIGHT_PULL) : Player {
+class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms draw its shooters (0 only for the comparison tests). */ private val heightPull: Double = HEIGHT_PULL, /** SIM-44: what a gun that cannot fire yet counts for (0 only for the comparison tests). */ private val gunPull: Double = GUN_PULL) : Player {
     /** SIM-51: told the score of the Dash [pickAction] settles on, for MechanicsProbe to count the ones that gain nothing; it changes no choice. */
     internal var onDash: ((Double) -> Unit)? = null
 
@@ -69,8 +70,9 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
     /** The chance of a special ACTION's Success Roll, from the same dice the resolver rolls (GameState.actionRoll). */
     private fun chance(g: GameState, m: ModelState, a: Action.Cast): Double = g.specialTest(m, a)?.second ?: 1.0
 
-    private fun attackValue(g: GameState, a: ModelState, w: WeaponDef, t: ModelState, aPos: Pos = a.pos, tPos: Pos = t.pos, charged: Boolean = a.chargedThisTurn, dive: Boolean = a.divingBonus && w.kind == tc.engine.data.WeaponKind.MELEE, blastAt: Pt? = null): Double {
-        val (resolved, odds) = g.cache.get(g.attackContext(a, w, t, aPos, tPos, charged, dive, blastAt = blastAt))
+    private fun attackValue(g: GameState, a: ModelState, w: WeaponDef, t: ModelState, aPos: Pos = a.pos, tPos: Pos = t.pos, charged: Boolean = a.chargedThisTurn, dive: Boolean = a.divingBonus && w.kind == tc.engine.data.WeaponKind.MELEE, blastAt: Pt? = null, near: Boolean = false): Double {
+        val ctx = g.attackContext(a, w, t, aPos, tPos, charged, dive, blastAt = blastAt)
+        val (resolved, odds) = g.cache.get(if (near) ctx.copy(range = RangeBand.SHORT) else ctx)
         // Power of the Black Grail: the shield's Success Roll takes 2 DICE off the attack (or fails it) before it is rolled
         val k = resolved.spec.hitNet; val s = SuccessRoll.passChance(0).toDouble()
         val grail = if (w.kind == tc.engine.data.WeaponKind.RANGED && "black-grail-shield" in t.def.gear && !resolved.spec.autoHit) 1 - s + s * SuccessRoll.passChance(k - 2).toDouble() / SuccessRoll.passChance(k).toDouble() else 1.0
@@ -106,8 +108,24 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
         return if (!g.apartByDeck(pos, m, e)) d else maxOf(d, g.clearance(m, e)) + Math.abs(g.standHeight(pos, m) - g.standHeight(e.pos, e))
     }
 
-    /** Best attack value the model could make from `pos` this activation (shooting, fighting or charging). */
-    private fun potentialAt(g: GameState, m: ModelState, pos: Pos, canShoot: Boolean, moved: Boolean): Double {
+    /** SIM-44: whether [m]'s best shot, were every enemy in sight and at Short Range, is worth more than its best fight: only then does a gun that cannot fire yet pull it. */
+    internal fun shootsBest(g: GameState, m: ModelState): Boolean {
+        val foes = g.enemiesOf(m); val guns = g.rangedWeapons(m).filter { it.range != null }
+        if (gunPull == 0.0 || guns.isEmpty() || foes.isEmpty()) return false
+        return foes.maxOf { e -> guns.maxOf { attackValue(g, m, it, e, near = true) * g.autoCount(it) } } > foes.maxOf { bestMelee(g, m, it, charged = true) }
+    }
+
+    /**
+     * SIM-44: what a gun of [m] at [pos] that cannot fire at [e] yet counts for: a small share of its shot, less with every inch it is short of its range, and
+     * twice as much where only a HEAVY weapon's Move stops it (Rulebook p.26), since it can fire from there next Turn.
+     */
+    private fun gunPullAt(g: GameState, m: ModelState, w: WeaponDef, pos: Pos, e: ModelState, clear: Boolean): Double {
+        val short = maxOf(0, gridDist(g, m, pos, e) - w.range!!)
+        return attackValue(g, m, w, e, pos, e.pos) * gunPull * (if (clear) 2 else 1) * (1.0 - short / 30.0).coerceAtLeast(0.0)
+    }
+
+    /** Best attack value the model could make from `pos` this activation (shooting, fighting or charging); for a [gunner] ([shootsBest]) also a little for the shots to come. */
+    private fun potentialAt(g: GameState, m: ModelState, pos: Pos, canShoot: Boolean, moved: Boolean, gunner: Boolean = false): Double {
         var best = 0.0
         // SIM-25: a gun battery beside it, which it may fire only if it does not move (Sultanate p.21)
         if (canShoot && !moved && pos == m.pos && g.batteries.isNotEmpty())
@@ -116,8 +134,11 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
             val d = gridDist(g, m, pos, e)
             val dc = d - (g.clearance(m, e) - 1)    // grid distance as if both bases were one cell: contact is 1
             if (canShoot && dc > 1) for (w in g.rangedWeapons(m)) {
-                if (moved && g.isHeavy(m, w)) continue
-                if (w.range != null && g.withinAt(m, pos, e, e.pos, w.range) && g.seesAt(m, pos, e, e.pos)) best = maxOf(best, attackValue(g, m, w, e, pos, e.pos))
+                val heavy = moved && g.isHeavy(m, w)
+                if (w.range == null || (heavy && !gunner)) continue
+                val clear = g.withinAt(m, pos, e, e.pos, w.range) && g.seesAt(m, pos, e, e.pos)
+                if (clear && !heavy) best = maxOf(best, attackValue(g, m, w, e, pos, e.pos))
+                else if (gunner) best = maxOf(best, gunPullAt(g, m, w, pos, e, clear))
             }
             val melee = bestMelee(g, m, e, pos, e.pos, charged = dc > 1)
             if (dc <= 1) best = maxOf(best, melee)
@@ -495,7 +516,8 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
     override fun pickAction(g: GameState, legal: List<Action>, rng: Rng): Action {
         val m = g.active!!
         val flags = g.act
-        val baseline by lazy { potentialAt(g, m, m.pos, canShoot = !flags.shot, moved = false) }
+        val gunner by lazy { shootsBest(g, m) }
+        val baseline by lazy { potentialAt(g, m, m.pos, canShoot = !flags.shot, moved = false, gunner = gunner) }
         val baseExposure by lazy { exposureAt(g, m, m.pos) }
         val plans by lazy { g.allMovePlans(m) }
         val pull by lazy { crewPull(g, m) }
@@ -525,7 +547,7 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
         val infernoPoints = if (g.infernoCosts(m).isNotEmpty()) g.infernoPointCasts() else emptyList()
         fun moveScore(to: Pos, plan: GameState.Plan): Double {
             val hazards = g.planHazards(m, plan).also { moveHazards[to] = it }
-            val moved = potentialAt(g, m, to, canShoot = !flags.shot, moved = true)
+            val moved = potentialAt(g, m, to, canShoot = !flags.shot, moved = true, gunner = gunner)
             var v = (moved - baseline) * p.aggression * 0.8
             v -= p.caution * (exposureAt(g, m, to) - baseExposure)
             v += objectiveValue(g, m, to) - objectiveValue(g, m, m.pos)
@@ -915,6 +937,8 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
  * (five tables, 2026-12-22): 0.6 won 346 to 327 with 38% of shooters up against 28%; 0.3 won 350 to 323 with 34%; 1.5 won no more and climbed more.
  */
 internal const val HEIGHT_PULL = 0.6
+/** SIM-44: an eighth of the shot (a quarter, for every model, cost the Black Grail lists too many games: SIM-24). */
+internal const val GUN_PULL = 0.125
 
 /**
  * Pull toward objective pieces the side does not already hold: worth more the more turns are left to score it.
