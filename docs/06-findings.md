@@ -13,7 +13,7 @@
 
 Add findings once, at the end of a task, with the other docs (05-code-conventions.md, "Writing the docs"), and re-read this file first. If a finding is already listed, add to that line instead of making a new one. Remove a finding only when it moves to 03, or when Christian or the planner drops it (say why in the commit message).
 
-Next free: APP-230, BUILDER-31, SIM-57, RULES-23, MOVE-22, SCENARIOS-18, BUILD-36, TEST-22, DOCS-14.
+Next free: APP-230, BUILDER-31, SIM-57, RULES-23, MOVE-22, SCENARIOS-18, BUILD-38, TEST-22, DOCS-14.
 
 ## Findings
 - **SIM-56** [CODE] (SIM-55, measured on Java 21 against Node): `Math.pow` differs in the last bit between the JVM and the browser for 27 of 324 pairs of n/36 to the power 0 to 8, such as (3/36)^6; `hypot` never did. The engine uses it for whole powers only (`Ai.kt` ~262 and ~834, `GamePreviews.kt` ~634, `GameRolls.kt` ~102), so a near tie of the AI could go another way; none did in 1,000 games. Likely fix: `Math.pow` in `Platform.kt` multiplies when the power is whole. It changes the JVM's last bits too, so check the golden values.
