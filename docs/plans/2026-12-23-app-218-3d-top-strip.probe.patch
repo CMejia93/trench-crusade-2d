@@ -1,0 +1,114 @@
+diff --git a/app/src/main/kotlin/tc/app/MainActivity.kt b/app/src/main/kotlin/tc/app/MainActivity.kt
+index 32e27a50..3f307a4a 100644
+--- a/app/src/main/kotlin/tc/app/MainActivity.kt
++++ b/app/src/main/kotlin/tc/app/MainActivity.kt
+@@ -15,6 +15,7 @@ class MainActivity : ComponentActivity() {
+         CrashLog.install(this)   // APP-121: an uncaught error is written to files/last-crash.txt before the app closes
+         Settings.load(this)
+         if (!Holder.defaultsApplied) { Settings.applyDefaultsToSetup(); Holder.defaultsApplied = true }
++        Probe218.begin(intent)
+         setContent {
+             val platform = remember { AndroidPlatform(this@MainActivity) }
+             CompositionLocalProvider(LocalLang provides Settings.lang, LocalPlatform provides platform) {
+diff --git a/app/src/main/kotlin/tc/app/Probe218.kt b/app/src/main/kotlin/tc/app/Probe218.kt
+new file mode 100644
+index 00000000..2bea83dd
+--- /dev/null
++++ b/app/src/main/kotlin/tc/app/Probe218.kt
+@@ -0,0 +1,30 @@
++package tc.app
++
++import android.content.Context
++import android.content.Intent
++import java.io.File
++
++/** TEMPORARY, APP-218, never committed. */
++object Probe218 {
++    fun read(c: Context): Map<String, String> = runCatching {
++        File(c.filesDir, "probe218").readText().trim().split(",").filter { "=" in it }.associate { it.substringBefore("=") to it.substringAfter("=") }
++    }.getOrDefault(emptyMap())
++
++    fun begin(i: Intent) {
++        val map = i.getStringExtra("map") ?: return
++        Settings.setBatterySaver(i.getBooleanExtra("saver", false))
++        if (Holder.session != null) return
++        val d = Holder.data
++        val sc = tc.engine.sim.Scenario.all.let { all -> val m = tc.engine.sim.Maps.byId(map)!!; all.firstOrNull { it.mapId == map } ?: all.first { s -> tc.engine.play.QuickMatch.tables(s).any { it.id == map } }.withMap(m) }
++        val seed = i.getIntExtra("seed", 1).toLong()
++        val pool = tc.engine.roster.Templates.rosters(d)
++        val el = tc.engine.play.QuickMatch.eligible(d, pool, tc.engine.roster.Format.F700)
++        val r = kotlin.random.Random(seed)
++        val a = el[r.nextInt(el.size)]; val b = tc.engine.play.QuickMatch.drawOpponent(d, pool, tc.engine.roster.Format.F700, null, a, r)!!
++        val m = NewMatch(a, b, sc, seed, 0, tc.engine.sim.Personality.BALANCED, manualDeploy = i.getBooleanExtra("manual", false))
++        android.util.Log.i("TC3D", "probe match map=$map seed=$seed scenario=${sc.id} ${a.name} v ${b.name}")
++        Holder.lastWasQuick = true
++        tc.engine.play.probe218Ai = i.getBooleanExtra("ai", false)
++        Holder.session = m.session(d)
++    }
++}
+diff --git a/app/src/main/kotlin/tc/app/TableRenderer.kt b/app/src/main/kotlin/tc/app/TableRenderer.kt
+index dacaba1f..fad73853 100644
+--- a/app/src/main/kotlin/tc/app/TableRenderer.kt
++++ b/app/src/main/kotlin/tc/app/TableRenderer.kt
+@@ -376,6 +376,7 @@ class TableRenderer(private val context: Context) {
+             if (!posted) return
+             val sc = swapChain ?: return
+             if (!uiHelper.isReadyToRender || pacer.tooSoon(now)) return
++            probe()
+             if (!started) { started = true; step("first frame") }
+             onPlay?.let { tell -> val p = play; tell(p?.id, p?.t() ?: 1f) }
+             play?.let { if (it.t() >= 1f) play = null }
+@@ -391,10 +392,33 @@ class TableRenderer(private val context: Context) {
+             if (wasMoving || cut != cutWas) touch()
+             if (pacer.shouldDraw(now) && renderer.beginFrame(sc, now)) { renderer.render(view); renderer.endFrame(); pacer.drawn(now); frames++ }
+             if (fpsSince == 0L) fpsSince = now
+-            if (now - fpsSince >= 1_000_000_000L) { fps = frames * 1e9f / (now - fpsSince); frames = 0; fpsSince = now }
++            if (now - fpsSince >= 1_000_000_000L) { fps = frames * 1e9f / (now - fpsSince); if (probed?.get("fps") != null) step("fps %.1f".format(fps)); frames = 0; fpsSince = now }
+         }
+     }
+ 
++    // TEMPORARY APP-218 probe
++    private var probed: Map<String, String>? = null
++    private var probeAt = 0L
++    private var ownClear: Renderer.ClearOptions? = null
++    private fun probe() {
++        val t = android.os.SystemClock.uptimeMillis(); if (t - probeAt < 400) return; probeAt = t
++        val p = Probe218.read(context); if (p == probed) return; probed = p; touch(); step("probe $p ${width}x$height")
++        fun i(k: String, d: Int) = p[k]?.toInt() ?: d
++        view.setPostProcessingEnabled(i("post", 1) == 1)
++        view.setBloomOptions(View.BloomOptions().apply { enabled = i("bloom", 1) == 1; strength = p["strength"]?.toFloat() ?: 0.22f; threshold = i("threshold", 1) == 1; levels = i("levels", 6); resolution = i("res", 384) })
++        view.setFogOptions(View.FogOptions().apply { enabled = i("fog", 1) == 1; density = 0.09f; maximumOpacity = 0.35f; color = floatArrayOf(0.55f, 0.46f, 0.36f); height = -0.05f; heightFalloff = 2f; distance = 0.6f })
++        view.setShadowingEnabled(i("shadow", 1) == 1)
++        // clear=0: as main; 1: black; nan/inf/bright: poison the rows Filament pads the picture with
++        val own = ownClear ?: renderer.clearOptions.also { ownClear = it }
++        renderer.setClearOptions(if (p["clear"] == null) own else Renderer.ClearOptions().apply { clear = p["clear"] != "0"; clearColor = when (p["clear"]) { "nan" -> doubleArrayOf(0.0, Double.NaN, 0.0, 1.0); "inf" -> doubleArrayOf(0.0, Double.POSITIVE_INFINITY, 0.0, 1.0); else -> doubleArrayOf(0.0, 0.0, 0.0, 1.0) } })
++        val rm = engine.renderableManager
++        fun vis(e: Int, on: Boolean) { val inst = rm.getInstance(e); if (inst != 0) rm.setLayerMask(inst, 0xff, if (on) 1 else 0) }
++        if (terrain != 0) vis(terrain, i("terrain", 1) == 1)
++        for (s in sprites.values) { vis(s.entity, i("figs", 1) == 1); vis(s.ghost, i("figs", 1) == 1 && i("ghosts", 1) == 1) }
++        for (e in embers) vis(e, i("embers", 1) == 1)
++        for (e in listOf(smEntity)) if (e != 0) vis(e, i("extra", 1) == 1)
++    }
++
+     private fun moving() = follow != null || play != null || glides.isNotEmpty() || flashed.isNotEmpty() || lightOn || shotShown.isNotEmpty() || landingShown
+ 
+     // ------------------------------------------------------------------ the table
+diff --git a/engine/src/main/kotlin/tc/engine/play/InteractiveSession.kt b/engine/src/main/kotlin/tc/engine/play/InteractiveSession.kt
+index 4c1ea3bc..c6dcf1ed 100644
+--- a/engine/src/main/kotlin/tc/engine/play/InteractiveSession.kt
++++ b/engine/src/main/kotlin/tc/engine/play/InteractiveSession.kt
+@@ -978,7 +978,7 @@ class InteractiveSession(
+         state.motion = { onMotion(it) }
+         state.activationEnded = { onActivationEnd(it) }
+         state.multiStepSides = seats
+-        players = Array(2) { if (it in seats) Human(it) else HeuristicAi(aiStyle) }
++        players = Array(2) { if (it in seats && !probe218Ai) Human(it) else HeuristicAi(aiStyle) }
+     }
+ 
+     override fun start() {
+@@ -2259,3 +2259,5 @@ internal const val MOVE_PACE = 0.5f
+ 
+ /** APP-212: how long the game waits before each of the AI's actions (ms), whatever the pace. */
+ const val AI_BEAT_MS = 500
++
++var probe218Ai = false   // TEMPORARY APP-218
