@@ -9,6 +9,7 @@ import tc.engine.sim.GameState.Plan
 import tc.engine.platform.PriorityQueue
 import tc.engine.platform.HashMap
 import tc.engine.platform.HashSet
+import tc.engine.platform.copyOfMap
 import tc.engine.platform.putIfAbsent
 import tc.engine.platform.Math
 
@@ -582,7 +583,7 @@ private fun GameState.walkOrJump(m: ModelState, allowance: Int, canStep: (Pos, P
     val withJumps = dijkstra(m.pos, allowance, canStep, jumper = m, climber = m, origin = m.at)
     if (withJumps.jumps.isEmpty()) return withJumps
     val walking = dijkstra(m.pos, allowance, canStep, climber = m, origin = m.at)
-    val cost = HashMap(walking.cost); val risk = HashMap(walking.risk); val viaAlt = HashSet<Pos>()
+    val cost = copyOfMap(walking.cost); val risk = copyOfMap(walking.risk); val viaAlt = HashSet<Pos>()
     for ((c, v) in withJumps.cost) {
         val r = withJumps.risk.getValue(c)
         if (c !in cost || r < risk.getValue(c)) { cost[c] = v; risk[c] = r; viaAlt += c }

@@ -2,6 +2,7 @@ package tc.engine.sim
 
 import tc.engine.platform.HashMap
 import tc.engine.platform.HashSet
+import tc.engine.platform.copyOfSet
 import tc.engine.platform.Math
 
 /** MOVE-14: which ACTION a [ReachField] is for. A Move and a Dash keep 1" from enemies; a Retreat ends more than 1" from them (Rulebook p.17-18). */
@@ -151,8 +152,8 @@ fun GameState.reachField(m: ModelState, from: Pt, budget: Int, mode: MoveMode, c
         // costs are kept up to two lattice steps' worth past the budget, so the border falls between two known costs
         val allowance = budget + ROUTE_MARGIN
         val sr = if (mode == MoveMode.RETREAT) retreatSearch(m, allowance) else moveSearch(m, allowance)
-        val reached = HashSet<Pos>(sr.cost.keys); reached += m.pos
-        val tryCells = HashSet<Pos>(reached)
+        val reached = copyOfSet(sr.cost.keys); reached += m.pos
+        val tryCells = copyOfSet(reached)
         for (c in reached) for (n in board.neighbors(c)) tryCells += n
         if (cells != null) tryCells.retainAll(cells)
         val step = Geometry.LATTICE; val per = Geometry.UNIT / step
