@@ -14,12 +14,13 @@ class MenuModelTest {
     private fun saved(title: MatchTitle, turn: Int = 2) = SavedMatch("a", "1", 1L, title, turn, 5, listOf(0, 0))
     private val newest = saved(MatchTitle("700", "Scenario I", "My Pilgrims", "Iron Wall"))
 
-    /** APP-148: the three large play buttons, then the six small ones, in Christian's order. */
-    @Test fun threeMainButtonsThenSixInOrder() = Tr.with(Lang.EN) {
+    /** APP-233: the large play buttons, then the seven small ones, in Christian's order. */
+    @Test fun theMainButtonsThenSevenSmallOnesInOrder() = Tr.with(Lang.EN) {
         val m = MenuModel.of(0, null)
-        assertEquals(listOf("play", "saves", "quick"), m.main.map { it.screen })
-        assertEquals(listOf("builder", "sim", "library", "guide", "calc", "options"), m.more.map { it.screen })
+        assertEquals(listOf("play", "quick", "saves"), m.main.map { it.screen })
+        assertEquals(listOf("builder", "maps", "sim", "library", "guide", "calc", "options"), m.more.map { it.screen })
         assertEquals("Skirmish", m.tile("play").title)
+        assertEquals("Map builder", m.tile("maps").title)
         assertEquals("Load match", m.tile("saves").title)
         assertEquals("No saved matches", m.tile("saves").note)
         assertEquals(Tr.t("ui.menu.quick"), m.tile("quick").title)
@@ -27,7 +28,8 @@ class MenuModelTest {
 
     /** APP-108: Play online is there only where the app has a relay, and names the opponent of a match to resume. */
     @Test fun playOnlineOnlyWithARelay() = Tr.with(Lang.EN) {
-        assertNull(MenuModel.of(0, null).online)
+        assertTrue(MenuModel.of(0, null).main.none { it.screen == "online" })
+        assertEquals(listOf("play", "online", "quick", "saves"), MenuModel.of(0, null, online = true).main.map { it.screen })
         assertEquals("Play online", MenuModel.of(0, null, online = true).tile("online").title)
         assertEquals("Resume against Ana", MenuModel.of(0, null, online = true, waiting = "Ana").tile("online").note)
     }
@@ -36,7 +38,7 @@ class MenuModelTest {
     @Test fun tileTextsStayWithinTheBudgetInBothLanguages() {
         for (lang in listOf(Lang.EN, Lang.ES)) Tr.with(lang) {
             for (saved in listOf(0, 1, 12)) MenuModel.of(saved, null, online = true, waiting = if (saved == 1) "N".repeat(24) else null).let { m ->
-                for (t in m.main + m.online!! + m.more) {
+                for (t in m.main + m.more) {
                     assertTrue("$lang title '${t.title}'", t.title.length <= 22)
                     assertTrue("$lang note '${t.note}'", t.note.length <= 44)
                 }

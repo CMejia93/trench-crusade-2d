@@ -2421,6 +2421,8 @@
  "ui.menu.load": "Cargar partida",
  "ui.menu.load.desc": "Continuar esta partida",
  "ui.menu.load.none": "No hay partidas guardadas",
+ "ui.menu.maps": "Creador de mapas",
+ "ui.menu.maps.note": "Haz tus propias mesas",
  "ui.menu.options": "Opciones",
  "ui.menu.options.note": "Idioma, avisos, cámara",
  "ui.menu.quick": "Partida rápida",

@@ -28,29 +28,31 @@ import tc.engine.i18n.Tr
 import tc.engine.play.net.SavedMatch
 
 /**
- * APP-111: what the main menu shows, built from plain values so a unit test can check it. APP-148: the three large play buttons ([main]:
- * Skirmish, Load match, Quick match), the six small ones ([more]) in their order, the warband count on the builder's tile, and the three
- * rows of the newest saved match, when there is one (APP-211). APP-108: [online], the wide Play online button between them, where there is a relay.
+ * APP-111: what the main menu shows, built from plain values so a unit test can check it. APP-233: the large play buttons ([main]: Skirmish,
+ * Play online where there is a relay, Quick match, Load match), the seven small ones ([more]) in their order, the warband count on the builder's
+ * tile, and the three rows of the newest saved match, when there is one (APP-211).
  */
-internal data class MenuModel(val main: List<Tile>, val more: List<Tile>, val load: Load?, val saved: Int, val online: Tile? = null) {
+internal data class MenuModel(val main: List<Tile>, val more: List<Tile>, val load: Load?, val saved: Int) {
     /** One tile: the screen it opens (the names [AppRoot] switches on), a text glyph, the title and a short note. */
     data class Tile(val screen: String, val icon: String, val title: String, val note: String)
 
     /** The Load match button's three rows: "700 · Scenario I · Turn 2", "You: My list", "AI: Their list". */
     data class Load(val match: String, val mine: String, val theirs: String)
 
-    fun tile(screen: String): Tile = (main + listOfNotNull(online) + more).first { it.screen == screen }
+    fun tile(screen: String): Tile = (main + more).first { it.screen == screen }
 
     companion object {
         /** [hidden]: the screens this platform does not have ([Device.hidden]). [online]: a match over the network can be played; [waiting]: the opponent in the one to resume. */
         fun of(saved: Int, newest: SavedMatch?, hidden: Set<String> = emptySet(), online: Boolean = false, waiting: String? = null): MenuModel = MenuModel(
-            main = listOf(
+            main = listOfNotNull(
                 Tile("play", "⚔", Tr.t("ui.setup.title"), Tr.t("ui.menu.setup.note")),
-                Tile("saves", "📂", Tr.t("ui.menu.load"), Tr.t("ui.menu.load.none")),
+                if (online) Tile("online", "🌐", Tr.t("ui.online.title"), if (waiting == null) Tr.t("ui.online.note") else Tr.t("ui.online.note.waiting", "name" to waiting)) else null,
                 Tile("quick", "🎲", Tr.t("ui.menu.quick"), Tr.t("ui.menu.quick.note")),
+                Tile("saves", "📂", Tr.t("ui.menu.load"), Tr.t("ui.menu.load.none")),
             ),
             more = listOf(
                 Tile("builder", "✎", Tr.t("ui.menu.builder"), Tr.n("ui.menu.builder.saved", saved)),
+                Tile("maps", "🗺", Tr.t("ui.menu.maps"), Tr.t("ui.menu.maps.note")),
                 Tile("sim", "⇄", Tr.t("ui.menu.versus"), Tr.t("ui.menu.versus.note")),
                 Tile("library", "📚", Tr.t("ui.menu.library"), Tr.t("ui.menu.library.note")),
                 Tile("guide", "📖", Tr.t("ui.menu.guide"), Tr.t("ui.menu.guide.note")),
@@ -58,7 +60,6 @@ internal data class MenuModel(val main: List<Tile>, val more: List<Tile>, val lo
                 Tile("options", "⚙", Tr.t("ui.menu.options"), Tr.t("ui.menu.options.note")),
             ).filter { it.screen !in hidden },
             load = newest?.let(::loadOf), saved = saved,
-            online = if (online) Tile("online", "🌐", Tr.t("ui.online.title"), if (waiting == null) Tr.t("ui.online.note") else Tr.t("ui.online.note.waiting", "name" to waiting)) else null,
         )
 
         /** The three rows, as the list of saved matches has them too. */
@@ -71,23 +72,25 @@ internal data class MenuModel(val main: List<Tile>, val more: List<Tile>, val lo
 }
 
 /**
- * APP-148: the main menu, filling the screen with no scrolling (a page scroll only below [fitsWithoutScroll]). Wide (landscape phone): a slim
- * title strip, a row of the three large buttons (Skirmish, Load match, Quick match) and a row of the six small ones. Narrow (portrait): a compact
- * header, the three large buttons stacked, then the small ones in three rows of two.
+ * APP-148, APP-233: the main menu, filling the screen with no scrolling (a page scroll only below [fitsWithoutScroll]). Wide (landscape phone): a
+ * slim title strip, a row of the large buttons and a row of the small ones. Narrow (portrait): a compact header, the four large buttons two by two
+ * (three, with no Play online, stacked), then the small ones two to a row, a last one alone filling its row. [online]: whether Play online is there.
  */
 @Composable
-fun MenuScreen(go: (String) -> Unit) {
+fun MenuScreen(online: Boolean = rememberDevice().relay != null, go: (String) -> Unit) {
     val device = rememberDevice()
     val saved = remember { RosterStore.all(device).size }
     val newest = remember { MatchStore.all(device).firstOrNull() }
-    val waiting = remember { if (device.relay != null) OnlineStore.read(device)?.opponent else null }
-    val model = MenuModel.of(saved, newest, device.hidden, online = device.relay != null, waiting = waiting)
+    val waiting = remember { if (online) OnlineStore.read(device)?.opponent else null }
+    val model = MenuModel.of(saved, newest, device.hidden, online = online, waiting = waiting)
     BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding().displayCutoutPadding()) {
         val fits = fitsWithoutScroll(maxWidth, maxHeight)
         val short = maxHeight < 720.dp
         val wide = lobbyIsWide(maxWidth, maxHeight)
+        val two = model.main.size == 4
+        val tight = !wide && short && !two   // seven rows on a short screen: narrower gaps, and a lower last row
         val body = Modifier.fillMaxSize().then(if (fits) Modifier else Modifier.verticalScroll(rememberScrollState())).padding(8.dp)
-        Column(body, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(body, verticalArrangement = Arrangement.spacedBy(if (tight) 6.dp else 8.dp)) {
             // a share of the height when it all fits, a fixed height inside the page scroll
             fun tall(share: Float, fixed: Dp) = Modifier.fillMaxWidth().then(if (fits) Modifier.weight(share) else Modifier.height(fixed))
             if (wide) {
@@ -95,16 +98,15 @@ fun MenuScreen(go: (String) -> Unit) {
                 Row(tall(1.4f, 160.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (t in model.main) MainButton(t, model.load, go, Modifier.weight(1f).fillMaxHeight())
                 }
-                model.online?.let { OnlineButton(it, go, Modifier.fillMaxWidth().height(48.dp)) }
                 Row(tall(1f, 112.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (t in model.more) MenuTile(t, go, stacked = true, Modifier.weight(1f).fillMaxHeight())
                 }
             } else {
-                val full = short && model.online != null   // the figures' room goes to the Play online button
-                MenuHeader(if (!short) 64.dp else if (device.update == null && !full) 48.dp else null)
-                for (t in model.main) MainButton(t, model.load, go, tall(if (full) 1.35f else 1.2f, 104.dp))
-                model.online?.let { OnlineButton(it, go, Modifier.fillMaxWidth().height(if (short) 44.dp else 56.dp)) }
-                for (row in model.more.chunked(2)) Row(tall(1f, 104.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                MenuHeader(if (short) null else 64.dp)   // on a short screen the buttons need the figures' room
+                for (row in model.main.chunked(if (two) 2 else 1)) Row(tall(if (two) 1.5f else if (tight) 1.35f else 1.2f, 104.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (t in row) MainButton(t, model.load, go, Modifier.weight(1f).fillMaxHeight())
+                }
+                for (row in model.more.chunked(2)) Row(tall(if (tight && row.size == 1) 0.75f else 1f, 104.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (t in row) MenuTile(t, go, stacked = false, Modifier.weight(1f).fillMaxHeight())
                 }
             }
@@ -159,7 +161,7 @@ private const val APP_TITLE = "Trench Crusade 2D Alpha"
 private val MENU_FIGURES = listOf("lieutenant", "praetor", "janissary", "plague-knight")
 
 /**
- * APP-148: one of the three large play buttons: icon and title, then the note. Load match shows the newest one's three rows instead (each on one
+ * APP-148: one of the large play buttons: icon and title, then the note. Load match shows the newest one's three rows instead (each on one
  * line that shrinks, wrapping only at the smallest size); with no match saved it is greyed and off, and keeps its note.
  */
 @Composable
@@ -176,7 +178,7 @@ private fun MainButton(t: MenuModel.Tile, load: MenuModel.Load?, go: (String) ->
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(t.icon, fontSize = 20.sp, color = P.gold, style = TIGHT)
-            FitText(t.title.uppercase(), Modifier.weight(1f), maxSp = 18.sp, minSp = 12.sp, color = P.gold, fontWeight = FontWeight.Bold, letterSpacing = 0.04.em, style = TIGHT)
+            FitText(t.title.uppercase(), Modifier.weight(1f), maxSp = 18.sp, minSp = 12.sp, maxLines = 2, shrinkFirst = true, color = P.gold, fontWeight = FontWeight.Bold, letterSpacing = 0.04.em, style = TIGHT)
         }
         Spacer(Modifier.height(3.dp))
         if (rows == null) FitText(t.note, maxSp = 13.sp, minSp = 10.sp, maxLines = 2, color = P.ash, style = TIGHT)
@@ -185,22 +187,8 @@ private fun MainButton(t: MenuModel.Tile, load: MenuModel.Load?, go: (String) ->
     }
 }
 
-/** APP-108: the wide Play online button, icon, title and note on one line. */
-@Composable
-private fun OnlineButton(t: MenuModel.Tile, go: (String) -> Unit, modifier: Modifier) {
-    val shape = RoundedCornerShape(4.dp)
-    Row(
-        modifier.testTag("menu.${t.screen}").clip(shape).background(P.slate, shape).border(1.dp, P.gold, shape).clickable(role = Role.Button) { go(t.screen) }.padding(horizontal = 12.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text(t.icon, fontSize = 18.sp, color = P.gold, style = TIGHT)
-        FitText(t.title.uppercase(), Modifier.weight(1f), maxSp = 16.sp, minSp = 11.sp, color = P.gold, fontWeight = FontWeight.Bold, letterSpacing = 0.04.em, style = TIGHT)
-        FitText(t.note, Modifier.weight(1.4f), maxSp = 13.sp, minSp = 10.sp, maxLines = 2, color = P.ash, style = TIGHT)
-    }
-}
-
 /**
- * One of the six small buttons: icon beside the title, the note under them; [stacked] (landscape): the icon above the title, centred, the note
+ * One of the small buttons: icon beside the title, the note under them; [stacked] (landscape): the icon above the title, centred, the note
  * only when the button is at least 120 dp wide.
  */
 @Composable
@@ -213,7 +201,7 @@ private fun MenuTile(t: MenuModel.Tile, go: (String) -> Unit, stacked: Boolean, 
         if (stacked) Column(Modifier.padding(horizontal = 4.dp, vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(t.icon, fontSize = 22.sp, color = P.brass, style = TIGHT)
             Spacer(Modifier.height(4.dp))
-            FitText(t.title.uppercase(), maxSp = 14.sp, minSp = 10.sp, maxLines = 3, color = P.brass, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, letterSpacing = 0.04.em, style = TIGHT)
+            FitText(t.title.uppercase(), maxSp = 14.sp, minSp = 9.sp, maxLines = 3, color = P.brass, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, letterSpacing = 0.04.em, style = TIGHT)
             if (this@BoxWithConstraints.maxWidth >= 120.dp) {
                 Spacer(Modifier.height(4.dp))
                 FitText(t.note, maxSp = 11.sp, minSp = 9.sp, maxLines = 3, color = P.ash, textAlign = TextAlign.Center, style = TIGHT)

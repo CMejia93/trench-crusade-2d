@@ -46,6 +46,7 @@ internal fun AppRoot(start: (NewMatch, (GameDriver) -> Unit) -> Unit, keeper: Ma
         var screen by remember { mutableStateOf(if (Holder.session != null) "play" else if (Online.now != null) "online" else "menu") }
         var session by remember { mutableStateOf(Holder.session) }
         var builderReturn by remember { mutableStateOf<String?>(null) }   // "play", "quick" or "online" when the builder was opened from a lobby
+        var mapsReturn by remember { mutableStateOf("menu") }            // "play" when the map builder was opened from Skirmish (APP-233)
         var confirmLeave by remember { mutableStateOf(false) }
         fun leaveGame() { if (Online.now != null) Online.leave() else Holder.session?.stop(); Holder.session = null; Holder.hotMatch = false; session = null; screen = "menu" }
         val device = rememberDevice()
@@ -94,7 +95,7 @@ internal fun AppRoot(start: (NewMatch, (GameDriver) -> Unit) -> Unit, keeper: Ma
             transitionSpec = { if (targetState in NO_FADE_SCREENS || initialState in NO_FADE_SCREENS) EnterTransition.None togetherWith ExitTransition.None else fadeIn(tween(150)) togetherWith fadeOut(tween(150)) },
         ) { shown ->
             when {
-                shown == "menu" -> MenuScreen { screen = it }
+                shown == "menu" -> MenuScreen { if (it == "maps") mapsReturn = "menu"; screen = it }
                 shown == "saves" -> SavesScreen(lists, onBack = { screen = "menu" }, onLoad = ::load)
                 // APP-121: once the match starts this outgoing screen stays empty, so it is never a second match screen for the session
                 shown == "quick" -> if (s == null) QuickMatchScreen(
@@ -109,10 +110,10 @@ internal fun AppRoot(start: (NewMatch, (GameDriver) -> Unit) -> Unit, keeper: Ma
                     onBack = { screen = builderReturn ?: "menu"; builderReturn = null },
                     onSavedReturn = { screen = builderReturn ?: "play"; builderReturn = null },
                 )
-                shown == "maps" -> MapBuilderScreen { edited -> if (edited != null) Holder.setupMapId = edited; screen = "play" }   // APP-199, from Skirmish
+                shown == "maps" -> MapBuilderScreen { edited -> if (edited != null) Holder.setupMapId = edited; screen = mapsReturn }   // APP-199
                 shown == "online" -> if (hosted == null) OnlineScreen(onBack = { screen = "menu" }) { builderReturn = "online"; screen = "builder" } else Unit
                 shown != "play" -> other(shown) { screen = it }
-                s == null -> SetupScreen(onBack = { screen = "menu" }, onOpenBuilder = { builderReturn = "play"; screen = "builder" }, onOpenMaps = { screen = "maps" }) { Holder.lastWasQuick = false; begin(it) }
+                s == null -> SetupScreen(onBack = { screen = "menu" }, onOpenBuilder = { builderReturn = "play"; screen = "builder" }, onOpenMaps = { mapsReturn = "play"; screen = "maps" }) { Holder.lastWasQuick = false; begin(it) }
                 online != null -> OnlineGameScreen(online, hosted ?: s) { leaveGame() }
                 // APP-161: two people on this device
                 s is InteractiveSession && s.seats.size > 1 -> CompositionLocalProvider(LocalMatchSaver provides saver) {

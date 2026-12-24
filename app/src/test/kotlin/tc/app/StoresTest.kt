@@ -46,9 +46,9 @@ class StoresTest {
 
     @Test fun aScreenTheDeviceLacksHasNoTile() {
         val shown = MenuModel.of(0, null, setOf("library", "sim", "calc"))
-        assertEquals(listOf("builder", "guide", "options"), shown.more.map { it.screen })
+        assertEquals(listOf("builder", "maps", "guide", "options"), shown.more.map { it.screen })
         assertEquals(3, shown.main.size)
-        assertEquals(6, MenuModel.of(0, null, device.hidden).more.size)
+        assertEquals(7, MenuModel.of(0, null, device.hidden).more.size)
     }
 
     @Test fun aMatchIsPlayedAsItWasSetUp() {

@@ -2421,6 +2421,8 @@
  "ui.menu.load": "Load match",
  "ui.menu.load.desc": "Go on with this match",
  "ui.menu.load.none": "No saved matches",
+ "ui.menu.maps": "Map builder",
+ "ui.menu.maps.note": "Build your own tables",
  "ui.menu.options": "Options",
  "ui.menu.options.note": "Language, prompts, camera",
  "ui.menu.quick": "Quick match",
