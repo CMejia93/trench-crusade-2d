@@ -10,8 +10,8 @@ plugins {
     id("org.jetbrains.compose")
 }
 
-/** The androidx Compose version Compose Multiplatform 1.10.3 uses on Android; the test libraries must match it. */
-val composeUi = "1.10.5"
+/** The androidx Compose version Compose Multiplatform 1.13.0 uses on Android; the test libraries must match it. */
+val composeUi = "1.13.0"
 
 /** APP-108: the room server of matches over the network (relay/README.md), from gradle.properties; empty: Play online is not shown. */
 val relayUrl = providers.gradleProperty("relayUrl").map { it.trim().trimEnd('/') }.orElse("")
@@ -30,7 +30,7 @@ val androidRelayUrl by tasks.registering(RelayUrlTask::class) {
 kotlin {
     android {
         namespace = "tc.app"
-        compileSdk = 36
+        compileSdk { version = release(37) { minorApiLevel = 1 } }   // APP-175: Compose 1.13.0 asks for 37.1; targetSdk stays
         minSdk = 26
         compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
         androidResources { enable = true }   // without it a library module has no assets, and they are left out of the APK without a word

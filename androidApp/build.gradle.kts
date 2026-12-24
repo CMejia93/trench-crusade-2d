@@ -3,7 +3,7 @@ plugins { id("com.android.application") }
 
 android {
     namespace = "tc.sim.app"
-    compileSdk = 36
+    compileSdk { version = release(37) { minorApiLevel = 1 } }   // APP-175: Compose 1.13.0 asks for 37.1; targetSdk stays
     enableKotlin = false   // BUILD-37: no Kotlin here, so the Android plugin's own Kotlin support stays off
 
     defaultConfig {

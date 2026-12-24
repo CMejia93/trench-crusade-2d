@@ -45,14 +45,6 @@ import tc.engine.play.SpriteAtlas
 
 // APP-118: the web page's side of Platform.kt, Table3d.kt and the figures in UnitFigure.kt.
 
-/** APP-178: how many screen pixels the browser draws per unit now; a browser zoom, or another monitor, changes it. */
-internal fun pixelRatio(): Double = window.devicePixelRatio
-/** Calls [then] at every change of [pixelRatio] (the query names one ratio, so each change asks for the next). */
-internal fun onPixelRatioChange(then: () -> Unit) { js("""{
-    const arm = () => window.matchMedia('(resolution: ' + window.devicePixelRatio + 'dppx)').addEventListener('change', () => { arm(); then(); }, { once: true });
-    arm();
-}""") }
-
 private fun performanceNow(): Double = js("performance.now()")
 internal actual fun uptimeMillis(): Long = performanceNow().toLong()
 
