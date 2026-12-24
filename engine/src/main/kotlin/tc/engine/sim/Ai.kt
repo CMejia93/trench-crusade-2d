@@ -35,6 +35,12 @@ private const val WIND_KEEP = 3.0
 private const val WIND_LATE = 0.5
 /** SIM-51: the least a Dash must be worth, the same as a sure ACTION's: a failed Risky roll ends the Activation (Rulebook p.17), so one that gains nothing is not taken. */
 private const val DASH_KEEP = 0.1
+/**
+ * SIM-46: what the Unholy Hymns take off an enemy's attack: about a third of its expected damage (-1 DICE: a roll at +1 DICE passes 28% less often, one at +0 45%),
+ * and the weight of the danger that is spared a friend, the 0.6 of [HeuristicAi.exposureAt].
+ */
+private const val HYMNS_SHARE = 0.35
+private const val HYMNS_WEIGHT = 0.6
 /** ACTIONS that end the Activation (or the model) themselves: never counted as something to do first. */
 private val ENDS_ACTIVATION = setOf("submit", "entropys-arrow", "call-of-the-flesh", "hold-your-fire", "cloud-of-gas", "burst", "detonate", "trigger-mine", "voice-of-god", FAITHFUL_SWITCH)
 
@@ -176,6 +182,30 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
             for (e in g.enemiesOf(m)) total += threat(g, m, pos, e)
             return total * 0.6
         } finally { if (leaves) m.fortified = true }
+    }
+
+    /**
+     * SIM-46: the enemies an aura of [m] that weakens attacks should reach, each with the expected ducats the aura saves [m]'s friends; what it saves [m] itself is
+     * left out, so it never walks into danger for its own sake. Only the Unholy Hymns so far (Heretic Legions p.9, Naval Raiders p.25): they do not add up, so an
+     * enemy that another Chorister reaches already counts for nothing. An enemy that has been Activated attacks only next Turn: half, and nothing in the last Turn.
+     */
+    internal fun hymnsPull(g: GameState, m: ModelState): List<Pair<ModelState, Double>> {
+        if ("unholy-hymns" !in m.def.abilities) return emptyList()
+        val friends = g.models.filter { it.side == m.side && it.id != m.id && it.onTable && it.alive }
+        val others = friends.filter { "unholy-hymns" in it.def.abilities }
+        return g.enemiesOf(m).mapNotNull { e ->
+            val turns = if (!e.activated) 1.0 else if (g.turn < g.maxTurns) 0.5 else 0.0
+            if (turns == 0.0 || others.any { g.withinAt(it, it.pos, e, e.pos, g.hymnsRadius(it)) }) return@mapNotNull null
+            // the odds count the Hymns where [m] stands now, so an enemy in reach already looks weaker than it is without them
+            val open = if (g.withinAt(m, m.pos, e, e.pos, g.hymnsRadius(m))) 1 - HYMNS_SHARE else 1.0
+            val worst = friends.maxOfOrNull { threat(g, it, it.pos, e) } ?: 0.0
+            if (worst > 0.0) e to worst / open * HYMNS_SHARE * turns else null
+        }
+    }
+    /** What the aura of [m] saves standing at [pos]: [pull] over the enemies it reaches from there. */
+    private fun hymnsWorth(g: GameState, m: ModelState, pull: List<Pair<ModelState, Double>>, pos: Pos): Double {
+        val r = g.hymnsRadius(m, pos)
+        return pull.sumOf { (e, v) -> if (g.withinAt(m, pos, e, e.pos, r)) v else 0.0 } * HYMNS_WEIGHT
     }
 
     /** SIM-45, Fortify ACTION (Sultanate p.14, Prussia p.29): what the COVER Keyword (Rulebook p.25) saves [m] where it stands, before the chance of the roll. */
@@ -470,6 +500,7 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
         val plans by lazy { g.allMovePlans(m) }
         val pull by lazy { crewPull(g, m) }
         val perches by lazy { perches(g, m) }
+        val hymns by lazy { hymnsPull(g, m) }
         val moveScores = HashMap<Pos, Double>()
         val moveHazards = HashMap<Pos, List<Pair<Pos, Pos>>>()
         val scored = ArrayList<Pair<Action, Double>>()
@@ -500,6 +531,7 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
             v += objectiveValue(g, m, to) - objectiveValue(g, m, m.pos)
             if (pull.isNotEmpty()) v += (crewWorth(g, m, pull, to) - crewWorth(g, m, pull, m.pos)) * p.aggression
             if (perches.isNotEmpty()) v += (perchWorth(g, m, perches, to) - perchWorth(g, m, perches, m.pos)) * p.aggression
+            if (hymns.isNotEmpty()) v += (hymnsWorth(g, m, hymns, to) - hymnsWorth(g, m, hymns, m.pos)) * p.caution
             if (hazards.isNotEmpty()) v -= hazardCost(g, m, hazards) + mineCost(g, m, plan.cells)
             if (g.board.at(to).let { it == Terrain.COVER || it == Terrain.BLOCKER }) v += p.caution * g.aiWorth(m) * 0.03
             return v

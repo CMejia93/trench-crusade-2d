@@ -27,9 +27,9 @@ internal fun GameState.onwardAura(m: ModelState) = "NEW ANTIOCH" in m.def.keywor
 /** Bagpipes: friendly models within 8" of a model carrying them have NEGATE FEAR. */
 internal fun GameState.bagpipesAura(m: ModelState) =
     models.any { it.side == m.side && it.status != Status.OUT && it.onTable && data.gearOf(it.def).any { g -> "BAGPIPES" in g.tags } && within(it, m, AuraRadius.BAGPIPES) }
-/** Unholy Hymns (Chorister, Heretic Legions p.9): [c]'s reach in inches. Mounting Madness (Drowned Choir, Naval Raiders p.36) adds 4" while another friendly Chorister or the Leviathal Chorus is within 8". */
-internal fun GameState.hymnsRadius(c: ModelState): Int = AuraRadius.HYMNS +
-    (if ("mounting-madness" in c.def.abilities && models.any { o -> o.id != c.id && o.side == c.side && o.onTable && o.alive && ("drowned-chorister" == o.def.id || "leviathal-chorus" in o.def.abilities) && within(o, c, AuraRadius.HYMNS) }) AuraRadius.HYMNS_MADNESS else 0)
+/** Unholy Hymns (Chorister, Heretic Legions p.9): the reach in inches of [c] standing at [at]. Mounting Madness (Drowned Choir, Naval Raiders p.36) adds 4" while another friendly Chorister or the Leviathal Chorus is within 8". */
+internal fun GameState.hymnsRadius(c: ModelState, at: Pos = c.pos): Int = AuraRadius.HYMNS +
+    (if ("mounting-madness" in c.def.abilities && models.any { o -> o.id != c.id && o.side == c.side && o.onTable && o.alive && ("drowned-chorister" == o.def.id || "leviathal-chorus" in o.def.abilities) && withinAt(o, o.pos, c, at, AuraRadius.HYMNS) }) AuraRadius.HYMNS_MADNESS else 0)
 /** A Wretched Chorus (Drowned Choir, Naval Raiders p.36): [m], a Wretched standing at [at], is within 8" of a friendly Drowned Chorister (or the Leviathal Chorus): Melee +1 DICE instead of +0. */
 internal fun GameState.wretchedChorus(m: ModelState, at: Pos = m.pos) = "wretched-chorus" in m.def.abilities &&
     models.any { it.side == m.side && it.onTable && it.alive && it.def.id == "drowned-chorister" && withinAt(it, it.pos, m, at, AuraRadius.WRETCHED) }
