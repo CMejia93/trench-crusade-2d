@@ -47,3 +47,40 @@ APP-223's finding is planned here and in 03. When main is merged into the branch
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-23T04:56:12-05:00 | 2026-12-23T06:06:00-05:00 | 1h 10m | 577320c, e69148b, 1585bb3, 6ace30a, 04a5add (PR 222) | part: steps 1 to 8 built with their tests, CI green; the PC went away before step 9 |
+| 2 | 2026-12-23T17:45:15-05:00 | 2026-12-23T18:04:00-05:00 | 19m | f6dfdae (main merged) | wait: CI green, the PC offline |
+| 3 | 2026-12-23T23:12:10-05:00 | 2026-12-24T00:06:00-05:00 | 54m | b720383 (main merged), this docs commit | part: step 9 begun, one load 9.3 s; paused by Christian and handed to the secondary account ("Handoff") |
+
+## Handoff (2026-12-24, to the secondary account)
+Christian paused all work and moves it to the secondary account. Branch `claude/project-thread-g6k89t`, PR 222 (APP-211 and APP-223 together), open, **not to be merged before the gate of step 9 is passed** (Christian, 2026-12-23: "Hold until loading is faster"). The main account pushes nothing more to it.
+
+**Done.**
+- Steps 1 to 8. The game's picks go through `PickMemory` (`Simulator.kt`); `InteractiveSession` keeps them as `Pick`, a file as `PickDto` in `Played.picks`; `SeededRng.drawn` and `skip`; `GameState.apply(checked = false)` for a known action, in place of the flag of step 6; the mark holds the number of draws.
+- Differences from the plan: a player's only candidate is not noted (it costs nothing to find again), only a lone End is; `MatchRecord` leaves the picks out of an online match, and a guest's dice check drops any it is sent.
+- CI green on b720383 (main up to 96fc9f6b merged: online play, module split, Gradle 9.5.0). On the PC, f6dfdae: 14 engine classes, 85 passed.
+- `quicktest.py --run` was not run (CI ran instead). The wasm compile and `webHostTest` passed on the PC only at 7412d34, before APP-223; later commits have only CI's.
+
+**Measured** (800 ducats, debug build on Medium_Phone_API_37.0; before: APP-211's numbers).
+
+| What | Before | Now (f6dfdae) |
+|---|---|---|
+| `SavedMatchTest`'s load on the PC | 5.2 s (577320c) | 0.4 s |
+| Scenario XII, seed 12, Turn 5 of 5, first load | 45.6 s | 9.3 s |
+| The same, second load | 42.0 s | not measured |
+| Scenario I, seed 11, Turn 4 of 4, both loads | 36.5 s, 33.7 s | not measured |
+| Undo in the loaded Turn 5 match, twice | not measured | at most 1.8 s and 1.5 s |
+| Size of the save in `SavedMatchTest` | 30 KB | 47 KB with 146 picks |
+
+The 9.3 s was taken while another thread was building, and it is one load close to the limit: it does not settle the gate.
+
+**Left, in this order.**
+1. Step 9 on the PC with no build running: both loads of Scenario XII and of Scenario I, and two Undos. Gate: every load at most 10 s. A build of the branch's newest commit is better than the kept one, which is older than the last merge.
+2. Not passed: stop, put a new profile and what is left in the Outcome, leave PR 222 open.
+3. Passed: merge main again and wait for CI. Then close out both items: Outcome here (with the note on AI updates above) and in `2026-12-23-app-210-211-pause-concede-save-load.md` (its Execution log for APP-211 has session 1; as built: an 11th save is refused with a message, and the Classic layout has no Save); both entries out of 03 and into 08; both plans to `archive/`, with the APP-210 entry's pointer in 08. The 07 lines are already on the branch.
+4. Merge PR 222 (05: own PR, CI green). APP-224 in 03 then becomes free.
+
+**Only on Christian's PC** (nothing of it is needed to go on; it only saves time), in the worktree `C:\Users\Crist\OneDrive\Documentos\tcsim-app211`, detached at f6dfdae, clean:
+- `app\build\outputs\apk\debug\app-debug.apk`: the debug app, 0.2.991.
+- `build\app223\`: `matches.xml` (both saves), the timing scripts, and `make_probe.py`, which writes the temporary test that makes the saves.
+- The emulator Medium_Phone_API_37.0 (closed) holds 0.2.991 and the two test saves in place of another thread's 0.2.1013, whose copy is `build\app223\app-1013.apk`. Take the two saves out when the timing is done.
+- Remove the worktree after the merge (`git worktree remove`).
