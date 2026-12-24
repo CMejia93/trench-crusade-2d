@@ -193,6 +193,15 @@ Christian: "I want add another step when collecting references from the pdfs. Ta
 
 **The Janissary:** designed and approved before this, so its design stands and it is not redone, unless Christian asks for it at P1's gate. Its size and times do not include steps 2-4: the first unit of P2 is timed on its own before the rest are sized.
 
+## Amendment (2026-12-24, Christian: weapons first, by faction, then figures by variant)
+Christian, 17:18 to 17:20 Lima: "I'd like to see all the faction weapons first before the models, with the same workflow that draws them in hight quality first from front and side views, if approves generates the 3/4 view"; "Include the factions special glory weapons"; "we will work per faction variant actually since a unti differs in description depending on variant. But the weapon models should be only one model per faction"; "I want to start from new Antioch and variants, then court and its variants".
+
+- **Order:** New Antioch, then the Court, then the other factions. In each faction, all its weapons first; its figures only after his yes on them.
+- **Weapons of a faction:** every weapon its armoury and its variants' lists sell, the Glory ones included. One design a weapon and faction, shared by all its variants: New Antioch's sword is not the Sultanate's. Attacks made with the body (claws, trample) are not weapons. The Mercenaries' own weapons are a set of their own.
+- **Steps:** (1) the list from `weapons.json` and the texts, with the books' pictures looked at for shape and material only; (2) large drawings, side and front, a blade's front seen from its edge and a gun's from the muzzle; (3) his yes; (4) the 3/4 view, made by `view.py` from the approved side view and its thickness, checked in the hand in its key pose. Other equipment gets no pictures.
+- **Figures:** designed by variant, because the books describe the same unit differently in each one. A unit whose text and pictures do not differ keeps one design, and that is said when it is shown.
+- **Where it is:** nothing of the figures or weapons is on `main` yet; the work is on the branch `app-146`.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
