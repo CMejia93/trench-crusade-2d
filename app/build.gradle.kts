@@ -64,6 +64,8 @@ android {
 kotlin {
     androidTarget { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
     wasmJs {
+        // BUILD-33: the new Wasm exceptions, as in engine/build.gradle.kts
+        compilerOptions { freeCompilerArgs.add("-Xwasm-use-new-exception-proposal") }
         browser { commonWebpackConfig { outputFileName = "trench-crusade-sim-web.js" } }
         binaries.executable()
     }

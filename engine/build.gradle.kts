@@ -11,6 +11,8 @@ kotlin {
     // Java 17 bytecode (what Android needs) with whatever JDK 17+ is installed.
     jvm { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
     wasmJs {
+        // BUILD-33: the Wasm exceptions of the final standard (try_table; the old ones make Firefox warn). app/build.gradle.kts has it too, and index.html tests for it
+        compilerOptions { freeCompilerArgs.add("-Xwasm-use-new-exception-proposal") }
         nodejs { testTask { environment("TC_ENGINE", projectDir.absolutePath) } }
         browser { testTask { enabled = false } }   // the same test as under Node; webHostTest is the one in a browser
         // APP-117: two programs on top of the engine: the Web Worker's script (src/workerhost), and the page that tests it (src/workertest)
