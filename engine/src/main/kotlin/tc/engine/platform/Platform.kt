@@ -38,7 +38,13 @@ object Math {
     fun ceil(x: Double): Double = kotlin.math.ceil(x)
     fun sqrt(x: Double): Double = kotlin.math.sqrt(x)
     fun hypot(x: Double, y: Double): Double = kotlin.math.hypot(x, y)
-    fun pow(x: Double, n: Double): Double = x.pow(n)
+    /** SIM-56: a whole power from 0 to 64 is multiplied out, since the JVM's own and the browser's differ in the last bit. */
+    fun pow(x: Double, n: Double): Double {
+        if (n < 0.0 || n > 64.0 || n != floor(n)) return x.pow(n)
+        var r = 1.0
+        repeat(n.toInt()) { r *= x }
+        return r
+    }
     fun toRadians(degrees: Double): Double = degrees * 0.017453292519943295
     /** Half up; NaN is 0 (Kotlin's own throws). */
     fun round(x: Double): Long = if (x.isNaN()) 0L else x.roundToLong()

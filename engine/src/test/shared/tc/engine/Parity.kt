@@ -4,6 +4,7 @@ import tc.engine.data.GameData
 import tc.engine.dice.SeededRng
 import tc.engine.platform.HashMap
 import tc.engine.platform.HashSet
+import tc.engine.platform.Math
 import tc.engine.platform.PriorityQueue
 import tc.engine.platform.copyOfMap
 import tc.engine.platform.copyOfSet
@@ -26,6 +27,7 @@ fun parityLines(): List<String> {
     out += "format " + "%d %+d %3d %-5s| %s %%".formatted(7, 7, 7, "ab", "c")
     out += "sha256 " + sha256("trench \u00e9".encodeToByteArray()).joinToString(",")
     out += "nfd " + nfd("\u00e1\u00f1\u00fc").map { it.code }
+    out += "pow " + (0..36).joinToString(",") { n -> (0..8).joinToString("/") { Math.pow(n / 36.0, it.toDouble()).toRawBits().toString() } }   // SIM-56
     val r = SeededRng(9)
     val map = HashMap<Pos, Int>(); val set = HashSet<String>()
     repeat(400) { val p = Pos(r.nextInt(48), r.nextInt(48)); map[p] = it; set.add("k${r.nextInt(900)}"); if (it % 5 == 0) { map.remove(map.keys.first()); set.remove(set.first()) } }
