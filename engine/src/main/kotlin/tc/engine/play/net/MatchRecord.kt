@@ -85,9 +85,11 @@ import tc.engine.sim.Warband
             val table = listOf<Any?>(v.turn, v.vpMine, v.vpTheirs) + v.models.map { listOf<Any?>(it.id, it.pos, it.atX, it.atY, it.status, it.blood, it.infection, it.sin, it.blessing, it.toughUsed) }
             return "$table\n" + d.rollHistory().map { e -> listOf<Any?>(e.id, e.turn, e.actorId, e.targetId, e.steps.map { it.dice }) }
         }
+        /** The versions of the messages ([PROTOCOL]) whose records this build reads: 8 only lacks the turn of the terrain pieces (APP-201). */
+        private val READS = setOf(8, PROTOCOL)
         private val json = Wire { null }.json
         /** Null for a text that is no record, or one of another version of the app or the rules: such a match cannot go on. */
         fun decode(text: String, data: GameData): MatchRecord? =
-            try { json.decodeFromString(serializer(), text) } catch (_: IllegalArgumentException) { null }?.takeIf { it.protocol == PROTOCOL && it.rules == data.rulesVersion }
+            try { json.decodeFromString(serializer(), text) } catch (_: IllegalArgumentException) { null }?.takeIf { it.protocol in READS && it.rules == data.rulesVersion }
     }
 }

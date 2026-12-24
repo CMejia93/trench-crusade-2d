@@ -70,4 +70,22 @@ class MapIoTest {
         assertFailsWith<IllegalArgumentException> { MapIo.fromJson(text.replace("\"width\":36", "\"width\":36000")) }
         assertFailsWith<IllegalArgumentException> { MapIo.fromJson("not a map") }
     }
+
+    /** APP-201: which way a piece faces survives a map file and a board on the wire; a file from before it reads as not turned. */
+    @Test fun theTurnOfAPieceIsKept() {
+        fun turns(l: MapLayout) = Maps.board(l).features.associate { it.id to it.turn }
+        val known = PlayerMaps.done(MapEdit.place(PlayerMaps.empty, PlayerMaps.piece("wrecked-tank", turn = 3), 12, 8)).layout
+        val made = PlayerMaps.empty.with(placements = listOf(Placement(TerrainPieces.wreckedTank().turned(2), 12, 8, id = "p1")))     // no catalogue entry
+        for ((l, t) in listOf(known to 3, made to 2)) {
+            val text = MapIo.toJson(l)
+            assertEquals(t, turns(l)["p1-a"]); assertEquals(turns(l), turns(MapIo.fromJson(text)))
+            val b = Maps.board(l); val dto = wire.decodeFromString(tc.engine.play.net.BoardDto.serializer(), wire.encodeToString(tc.engine.play.net.BoardDto.serializer(), tc.engine.play.net.BoardDto.of(b)))
+            assertEquals(b.features, dto.board().features)
+            assertEquals(0, turns(MapIo.fromJson(text.replace(Regex(",\"turn\":\\d"), "")))["p1-a"], "a file without turns")
+        }
+        assertFalse("\"turn\"" in MapIo.toJson(PlayerMaps.empty.with(placements = listOf(Placement(TerrainPieces.wreckedTank(), 12, 8, id = "p1")))))
+        val old = wire.encodeToString(TerrainFeature.serializer(), Maps.board(made).features.first()).replace(",\"turn\":2", "")
+        assertEquals(0, Json.decodeFromString(TerrainFeature.serializer(), old).turn)
+    }
+    private val wire = Json { allowStructuredMapKeys = true }
 }

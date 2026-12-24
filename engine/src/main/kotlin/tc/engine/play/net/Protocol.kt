@@ -54,8 +54,9 @@ import tc.engine.sim.Warband
  * 6 (APP-210): [ClientFrame.Concede], and a [tc.engine.play.Concession] tells a player who conceded from one who left.
  * 7 (APP-108): [HostFrame.Lobby], and another match between the same two ([HostFrame.Rematch], [ClientFrame.Rematch]).
  * 8 (RULES-22): [ViewState.smoke], and a Smokescreen asks for its quarter after deployment.
+ * 9 (APP-201): [TerrainFeature.turn]. A match saved with 8 still opens ([MatchRecord.READS]): its pieces face the way they were made.
  */
-const val PROTOCOL = 8
+const val PROTOCOL = 9
 
 /** APP-107: a side that has sent nothing for this long sends a Ping, so the other knows the line is alive. */
 const val PING_MS = 15_000L

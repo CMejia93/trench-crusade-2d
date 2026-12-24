@@ -353,7 +353,7 @@ object Maps {
         val rank = IntArray(drafts.size); order.forEachIndexed { r, i -> rank[i] = r + 1 }
         val features = drafts.mapIndexed { i, d ->
             val maxH = d.cells.maxOfOrNull { c -> if (c.up != 0) decks.getValue(c).let { it.h + it.ob } else ht[c.y * l.w + c.x] + ob[c.y * l.w + c.x] } ?: 0
-            TerrainFeature(d.id, d.piece.featureKind, d.piece.name, d.cells, d.marker, d.fixed || d.marker != null, d.onTopOf, d.pairId, rank[i], (rank[i] - 1) % 2, maxH)
+            TerrainFeature(d.id, d.piece.featureKind, d.piece.name, d.cells, d.marker, d.fixed || d.marker != null, d.onTopOf, d.pairId, rank[i], (rank[i] - 1) % 2, maxH, turn = d.piece.turn)
         }
         val rim = rimOf(l)
         if (rim == 0) return Board(l.w, l.h, t.toList(), ht.toList(), sections, ob.toList(), lk.toList(), features, smoke, ladders = ladders, zoneDepth = l.zone, decks = decks)

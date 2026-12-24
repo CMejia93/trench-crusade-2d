@@ -89,6 +89,8 @@ enum class FeatureKind {
     val placedBy: Int = 0,
     val maxHeight: Int = 0,
     val tags: Set<String> = emptySet(),
+    /** APP-201: the quarter turns clockwise its piece was given ([Piece.turn]): which way it faces. 0 on a table saved before this. */
+    val turn: Int = 0,
 ) {
     val isObjective: Boolean get() = objectiveMarker != null
     val x: Int get() = cells.minOf { it.x }
