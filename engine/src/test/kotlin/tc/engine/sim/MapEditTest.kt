@@ -127,7 +127,8 @@ class MapEditTest {
                         assertNull(MapEdit.problem(l), "seed $seed edit $n")
                         val b = try { Maps.board(l) } catch (e: Exception) { throw AssertionError("seed $seed edit $n: ${e.message}") }
                         assertEquals(b.features.size, b.features.map { it.id }.toSet().size)
-                        if (l.mirror) for (y in 0 until l.h) for (x in 0 until l.w) { val v = b.layoutView().at(Pos(x, y)); if (v != b.layoutView().at(Pos(l.w - 1 - x, l.h - 1 - y))) throw AssertionError("seed $seed edit $n: not mirrored at $x,$y") }
+                        val flat = b.layoutView()
+                        if (l.mirror) for (y in 0 until l.h) for (x in 0 until l.w) { val v = flat.at(Pos(x, y)); if (v != flat.at(Pos(l.w - 1 - x, l.h - 1 - y))) throw AssertionError("seed $seed edit $n: not mirrored at $x,$y") }
                         if (n % 25 == 0) assertEquals(MapIo.toJson(l), MapIo.toJson(MapIo.fromJson(MapIo.toJson(l))))
                     }
                 }
