@@ -110,7 +110,7 @@ class HudLayoutTest {
         rule.waitForIdle()
         val root = rule.onRoot().fetchSemanticsNode().boundsInRoot
         val keys = listOfNotNull("ui.hud.pause.resume", "ui.menu.options", "ui.hud.pause.rules", "ui.hud.menu.log", "ui.deeds.menu", "ui.keys.title".takeIf { keyboard },
-            "ui.hud.pause.restart", "ui.hud.pause.concede", "ui.hud.pause.end")
+            "ui.hud.pause.save", "ui.hud.pause.restart", "ui.hud.pause.concede", "ui.hud.pause.end")
         assertEquals("the Keys button", keyboard, rule.onAllNodesWithTag("pause.keys").fetchSemanticsNodes().isNotEmpty())
         // the button is the merged, clickable node; positionInRoot and size are not clipped by the scrolling block, boundsInRoot is
         val nodes = keys.map { k -> rule.onNodeWithText(tc.engine.i18n.Tr.t(k).uppercase()).fetchSemanticsNode() }
@@ -245,7 +245,9 @@ class HudLayoutTest {
 
     private fun start(deploying: Boolean) {
         val s = newSession(deploying)
-        rule.setContent { TcTheme { GameScreen(s, onExit = {}) } }
+        // APP-211: with Save match in the pause screen, as in the app
+        val saver = MatchSaver(AndroidDevice(ApplicationProvider.getApplicationContext()), s, DeviceKeeper)
+        rule.setContent { TcTheme { androidx.compose.runtime.CompositionLocalProvider(LocalMatchSaver provides saver) { GameScreen(s, onExit = {}) } } }
         rule.waitForIdle()
     }
 

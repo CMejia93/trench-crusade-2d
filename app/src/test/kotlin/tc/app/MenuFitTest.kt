@@ -27,24 +27,25 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import tc.engine.i18n.Lang
 import tc.engine.i18n.Tr
-import tc.engine.roster.Templates
+import tc.engine.play.net.MatchTitle
+import tc.engine.play.net.SavedMatch
 
 /**
  * APP-148 (docs/plans/2026-12-18-app-148-main-menu-play-row-and-rematch-tile.md; sizes from APP-122): the main menu at four screen sizes, with
- * and without a remembered match: no scrolling, every button inside the screen in Christian's order, the last row down to the bottom edge.
+ * and without a saved match (APP-211): no scrolling, every button inside the screen in Christian's order, the last row down to the bottom edge.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34])
 class MenuFitTest {
     @get:Rule val rule = createComposeRule()
-    private val main = listOf("play", "rematch", "quick")
+    private val main = listOf("play", "saves", "quick")
     private val more = listOf("builder", "sim", "library", "guide", "calc", "options")
+    private val device = AndroidDevice(ApplicationProvider.getApplicationContext())
     /** APP-108: the wide button between them, when the app was built with a relay. */
-    private val online = listOfNotNull(if (AndroidDevice(ApplicationProvider.getApplicationContext()).relay != null) "online" else null)
-    private val before = Holder.setupMine to Holder.setupTheirs
+    private val online = listOfNotNull(if (device.relay != null) "online" else null)
 
-    @After fun restore() { Holder.setupMine = before.first; Holder.setupTheirs = before.second; if (UpdateCheck.available != null) banner(null) }
+    @After fun restore() { device.prefs("matches").clear(); if (UpdateCheck.available != null) banner(null) }
 
     /** The update banner from a kept answer (as UpdateCheckTest), or none. */
     private fun banner(tag: String?) {
@@ -64,11 +65,11 @@ class MenuFitTest {
     private fun check(wide: Boolean, match: Boolean, lang: Lang = Lang.EN, update: Boolean = false) {
         if (update) banner("v0.2.99999")
         assertEquals(update, UpdateCheck.available != null)
-        Holder.setupMine = if (match) "The Pilgrims of Antioch" else null
-        Holder.setupTheirs = if (match) Templates.PREFIX + "Iron Wall" else null
+        val newest = SavedMatch("a", "1", 1L, MatchTitle("700", "Scenario I", "The Pilgrims of Antioch", "Iron Wall"), 3, 5, listOf(2, 1))
+        if (match) MatchStore.save(device, newest, "")
         Tr.with(lang) {
             val went = mutableListOf<String>()
-            rule.setContent { TcTheme { MenuScreen(go = { went += it }) } }
+            rule.setContent { TcTheme { MenuScreen { went += it } } }
             rule.waitForIdle()
             rule.assertNoScroll()
             rule.assertAllInside()
@@ -90,22 +91,20 @@ class MenuFitTest {
             }
             val root = rule.onRoot().fetchSemanticsNode().boundsInRoot
             assertTrue("the last row ends at $above of ${root.bottom}", root.bottom - above <= 16 * px)
-            // the texts are laid out in full inside the Rematch button, not pushed past its edge
-            val r = MenuModel.of(0, MenuModel.holderPick()).rematch
-            val lines = if (r == null) listOf(Tr.t("ui.menu.rematch.none")) else listOf(r.match, r.mine, r.theirs)
-            var y = box("rematch").top
+            // the texts are laid out in full inside the Load match button, not pushed past its edge
+            val r = if (match) MenuModel.loadOf(newest) else null
+            val lines = if (r == null) listOf(Tr.t("ui.menu.load.none")) else listOf(r.match, r.mine, r.theirs)
+            var y = box("saves").top
             for (line in lines) {
                 val n = rule.onNodeWithText(line, useUnmergedTree = true).assertIsDisplayed().fetchSemanticsNode()
                 assertTrue("'$line' is ${n.size.height} px tall", n.size.height >= 10 * px)
                 assertTrue("'$line' under the line above", n.positionInRoot.y >= y - 1f)
                 y = n.positionInRoot.y + n.size.height
-                assertTrue("'$line' ends at $y of ${box("rematch").bottom}", y <= box("rematch").bottom)
+                assertTrue("'$line' ends at $y of ${box("saves").bottom}", y <= box("saves").bottom)
             }
-            if (r != null) assertEquals(0, rule.onAllNodesWithText(Tr.t("ui.menu.rematch.none"), useUnmergedTree = true).fetchSemanticsNodes().size)
-            else {
-                rule.onNodeWithTag("menu.rematch").performClick()
-                assertEquals("a greyed Rematch opens Skirmish", listOf("play"), went)
-            }
+            if (r != null) assertEquals(0, rule.onAllNodesWithText(Tr.t("ui.menu.load.none"), useUnmergedTree = true).fetchSemanticsNodes().size)
+            rule.onNodeWithTag("menu.saves").performClick()
+            assertEquals("greyed and off with no saved match", if (match) listOf("saves") else emptyList(), went)
         }
     }
 

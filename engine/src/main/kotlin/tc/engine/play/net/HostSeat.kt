@@ -274,6 +274,8 @@ class HostSeat(
     fun claim() { if (claimable) session.concede(seat, gone = true) }
 
     private fun end(): Boolean { synchronized(lock) { if (gone) return false; gone = true }; session.unwatch(this); return true }
+    /** APP-211: the match cannot go on: tells the client [why], and nothing after it. */
+    internal fun fail(why: String) { synchronized(lock) { if (!gone) raw(HostFrame.Error(why, fatal = true)) }; end() }
     /** APP-108: after the end: offers the client the same match again, or takes its offer. [commitment]: the seal of the new match's secret. */
     fun offerRematch(commitment: String) = synchronized(lock) { if (session.prompt is Prompt.GameOver) { offered = commitment; send(HostFrame.Rematch(commitment)) } }
     /** APP-108: the client's seat in [next], the new match both have agreed on, not started yet: on this seat's line, which this one stops serving. */

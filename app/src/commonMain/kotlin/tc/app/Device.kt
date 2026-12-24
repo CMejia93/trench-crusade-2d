@@ -6,6 +6,7 @@ import tc.engine.data.GameData
 import tc.engine.play.InteractiveSession
 import tc.engine.play.net.DiceCheck
 import tc.engine.play.net.RemoteSession
+import tc.engine.play.net.MatchTitle
 import tc.engine.roster.Roster
 import tc.engine.roster.Rosters
 import tc.engine.roster.Templates
@@ -26,7 +27,7 @@ internal class Shared(val title: String, val text: String, val mime: String, val
 internal class AppUpdate(val version: String, val url: String)
 
 internal interface Device {
-    /** The saved values kept under [name]: "options", "rosters" or "presets". */
+    /** The saved values kept under [name]: "options", "rosters", "tables", "matches".... */
     fun prefs(name: String): Prefs
     /** "0.2.136 (136)": the version name and code (BUILD-3a; the code is the commit count). */
     val version: String
@@ -72,7 +73,9 @@ internal expect fun rememberDevice(): Device
 internal expect fun playBatch(data: GameData, job: BatchJob, progress: (Int) -> Unit, failed: (String) -> Unit, done: (BatchResult) -> Unit): () -> Unit
 
 /** A match against the AI, or with both sides in [seats] of two people on this device (APP-161), as a menu screen set it up, everything random in it already drawn. Android plays it here ([session]), the web page in its Worker. */
-class NewMatch(val mine: Roster, val theirs: Roster, val scenario: Scenario, val seed: Long, val humanSide: Int, val style: Personality, val manualDeploy: Boolean, val seats: Set<Int> = setOf(humanSide)) {
+class NewMatch(val mine: Roster, val theirs: Roster, val scenario: Scenario, val seed: Long, val humanSide: Int, val style: Personality, val manualDeploy: Boolean, val seats: Set<Int> = setOf(humanSide), val format: String = "") {
+    /** APP-211: what a list of matches calls it. */
+    val title: MatchTitle get() = MatchTitle(format, scenario.name, mine.name.removePrefix(Templates.PREFIX), theirs.name.removePrefix(Templates.PREFIX), seats.size > 1)
     /** The sides' names in the match: You and AI, or each warband's own, told apart when they are the same. */
     val names: Pair<String, String> get() {
         if (seats.size == 1) return "You" to "AI"

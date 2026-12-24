@@ -74,7 +74,8 @@ class SoloHost(private val data: GameData, private val line: Transport, private 
         s.onAnswered = { record() }
         var shown = false
         s.listener = {
-            if (it is Prompt.GameOver || it is Prompt.Failed) { if (session === s) save(null) }
+            if (!s.agrees) { on.fail(Tr.readAs(s.options(s.humanSide).lang) { Tr.t("net.saved_differs") }); s.stop() }   // APP-211
+            else if (it is Prompt.GameOver || it is Prompt.Failed) { if (session === s) save(null) }
             else if (!shown) { shown = true; record() }   // a match just begun or, after an Undo, the one to go back to
         }
         launch(s)

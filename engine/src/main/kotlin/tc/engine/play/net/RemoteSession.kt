@@ -260,7 +260,7 @@ class RemoteSession private constructor(
     private fun agreed(p: HostFrame.Proof): MatchRecord? {
         if (FairDice.commitment(p.secret) != ticket.commitment || p.nonces[humanSide] != ticket.nonce) return null
         if (hello.warbands[humanSide] != Rosters.warband(data, ticket.roster, ticket.name.take(40))) return null
-        return MatchRecord(PROTOCOL, data.rulesVersion, MatchPapers(matchId, p.secret, p.nonces, emptyMap(), emptyList()), humanSide, people, hello.warbands, hello.scenario, hello.board, p.played)
+        return MatchRecord(PROTOCOL, data.rulesVersion, MatchPapers(matchId, p.secret, p.nonces, emptyMap(), emptyList()), humanSide, people, hello.warbands, hello.scenario, hello.board, p.played.copy(picks = null))
     }
 
     // ---------- from the host ----------

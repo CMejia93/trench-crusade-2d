@@ -38,7 +38,7 @@ import tc.engine.play.ViewState
  * APP-140 (docs/plans/2026-12-18-app-130-dice-colours-and-hud-panels.md): the pause screen the Menu button (☰, top left) opens over the whole match,
  * replacing the APP-91 left menu. The dark see-through layer takes every touch (the map cannot be turned or zoomed under it) and holds the game:
  * the caller sets `InteractiveSession.paused` while it is open. Buttons, large and centred: Resume, Options, Rules, Log (the structured log of APP-92 at full height,
- * with a way back), Restart, Concede and End match, each with its own question (APP-210: Concede ends the match with its result, End match leaves it with none;
+ * with a way back), Save match (APP-211, where the match can be saved), Restart, Concede and End match, each with its own question (APP-210: Concede ends the match with its result, End match leaves it with none;
  * on a screen too low for one column the buttons stand in two under Resume); APP-139 removed its "Game panel" button with the panel. System back is Resume,
  * or back from the log. Its own ✕ sits where the ☰ was, so the screen can be closed from the same place.
  */
@@ -52,6 +52,7 @@ internal fun HudPauseScreen(
     var deeds by remember { mutableStateOf(false) }
     var keys by remember { mutableStateOf(false) }   // APP-119
     val keyboard = hasKeyboard()
+    val saver = LocalMatchSaver.current
     val online = LocalOnline.current != null   // APP-108: the match does not wait for this screen, and only a rematch starts it again
     BackHandler { if (showLog) showLog = false else onResume() }
     Box(modifier.fillMaxSize().background(P.bg.copy(alpha = PAUSE_SCRIM))
@@ -72,13 +73,18 @@ internal fun HudPauseScreen(
                 add { TacticalButton(Tr.t("ui.hud.menu.log"), { showLog = true }, it, filled = false) }
                 add { TacticalButton(Tr.t("ui.deeds.menu"), { deeds = true }, it.testTag("pause.deeds"), filled = false) }   // APP-126
                 if (keyboard) add { TacticalButton(Tr.t("ui.keys.title"), { keys = true }, it.testTag("pause.keys"), filled = false) }
+                // APP-211
+                if (saver != null) add { TacticalButton(Tr.t("ui.hud.pause.save"), { saver.save() }, it.testTag("pause.save"), filled = false, enabled = !over) }
                 if (!online) add { TacticalButton(Tr.t("ui.hud.pause.restart"), { ask = PauseAsk.RESTART }, it, color = P.crimson, filled = false) }
                 add { TacticalButton(Tr.t("ui.hud.pause.concede"), { ask = PauseAsk.CONCEDE }, it.testTag("pause.concede"), color = P.crimson, filled = false, enabled = !over) }
                 add { TacticalButton(Tr.t("ui.hud.pause.end"), { ask = PauseAsk.END }, it, color = P.crimson, filled = false) }
             }
+            // the title gives its room to the buttons when they need all of the height
+            val rows = (buttons.size + columns - 1) / columns + 1
+            val titled = maxHeight >= 56.dp * rows + 48.dp
             Column(Modifier.align(Alignment.Center).widthIn(max = if (columns == 2) 560.dp else 360.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(Tr.t(if (online) "ui.online.title" else "ui.hud.paused").uppercase(), color = P.brass, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 4.dp))
+                if (titled) Text(Tr.t(if (online) "ui.online.title" else "ui.hud.paused").uppercase(), color = P.brass, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 4.dp))
                 TacticalButton(Tr.t("ui.hud.pause.resume"), onResume, Modifier.fillMaxWidth())
                 for (row in buttons.chunked(columns)) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (b in row) b(Modifier.weight(1f))

@@ -51,6 +51,7 @@ class ProtocolRoundTripTest {
         val c = t as Class<*>
         return when {
             c == Int::class.java || c == Integer::class.java -> ++n
+            c == Long::class.java || c == java.lang.Long::class.java -> (++n).toLong()
             c == Double::class.java || c == java.lang.Double::class.java -> ++n + 0.1
             c == Float::class.java || c == java.lang.Float::class.java -> ++n + 0.5f
             c == Boolean::class.java || c == java.lang.Boolean::class.java -> true

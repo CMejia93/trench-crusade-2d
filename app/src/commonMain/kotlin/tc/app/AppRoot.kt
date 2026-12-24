@@ -13,16 +13,24 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import tc.engine.i18n.Tr
 import tc.engine.play.GameDriver
 import tc.engine.play.InteractiveSession
 import tc.engine.play.Prompt
+import tc.engine.play.net.MatchTitle
+import tc.engine.play.net.SavedMatch
 
 /** Screens that open or close without a fade: the match and the PDF reader are heavy (APP-110). */
 private val NO_FADE_SCREENS = setOf("play", "reader")
@@ -30,17 +38,39 @@ private val NO_FADE_SCREENS = setOf("play", "reader")
 /**
  * The app's screens and the way between them (APP-118 part 2: from `MainActivity`, for Android and the web). [start] makes a match's game and hands it
  * over, at once on Android, when its Worker is ready on the web. [other] draws the screens only one platform has, by name, and goes to another with its
- * second argument.
+ * second argument. [keeper] saves and loads matches where they are played (APP-211).
  */
 @Composable
-internal fun AppRoot(start: (NewMatch, (GameDriver) -> Unit) -> Unit, other: @Composable (screen: String, go: (String) -> Unit) -> Unit) {
+internal fun AppRoot(start: (NewMatch, (GameDriver) -> Unit) -> Unit, keeper: MatchKeeper = DeviceKeeper, other: @Composable (screen: String, go: (String) -> Unit) -> Unit) {
     Surface(Modifier.fillMaxSize(), color = P.bg) {
         var screen by remember { mutableStateOf(if (Holder.session != null) "play" else if (Online.now != null) "online" else "menu") }
         var session by remember { mutableStateOf(Holder.session) }
         var builderReturn by remember { mutableStateOf<String?>(null) }   // "play", "quick" or "online" when the builder was opened from a lobby
         var confirmLeave by remember { mutableStateOf(false) }
         fun leaveGame() { if (Online.now != null) Online.leave() else Holder.session?.stop(); Holder.session = null; Holder.hotMatch = false; session = null; screen = "menu" }
-        fun begin(m: NewMatch) = start(m) { Holder.hotMatch = false; Holder.session = it; session = it; screen = "play" }
+        val device = rememberDevice()
+        fun enter(s: GameDriver, title: MatchTitle) { MatchStore.play(device, title); Holder.hotMatch = false; Holder.session = s; session = s; screen = "play" }
+        fun begin(m: NewMatch) = start(m) { enter(it, m.title) }
+        // APP-211: a saved match is played again up to where it was, beside this screen
+        val scope = rememberCoroutineScope()
+        val work = remember { arrayOfNulls<Job>(1) }
+        var loading by remember { mutableStateOf(false) }
+        var lists by remember { mutableIntStateOf(0) }
+        fun load(m: SavedMatch) {
+            if (loading) return
+            loading = true
+            work[0] = scope.launch {
+                try {
+                    val s = MatchStore.record(device, m.id)?.let { keeper.load(it, m.ticket) }
+                    if (s != null) { Holder.lastWasQuick = false; enter(s, m.title) }
+                    else { MatchStore.refuse(device, m); lists++; device.toast(Tr.t("net.saved_differs"), long = true) }
+                } catch (e: CancellationException) { throw e
+                } catch (e: IllegalStateException) { device.toast(e.message ?: "$e", long = true)
+                } finally { loading = false }
+            }
+        }
+        fun stopLoading() { work[0]?.cancel(); loading = false }
+        val saver = remember(session) { session?.let { MatchSaver(device, it, keeper) } }
         // APP-108: a match over the network opens when both players are in it, and after a rematch the next one
         val online = Online.now
         val hosted = online?.driver
@@ -64,7 +94,8 @@ internal fun AppRoot(start: (NewMatch, (GameDriver) -> Unit) -> Unit, other: @Co
             transitionSpec = { if (targetState in NO_FADE_SCREENS || initialState in NO_FADE_SCREENS) EnterTransition.None togetherWith ExitTransition.None else fadeIn(tween(150)) togetherWith fadeOut(tween(150)) },
         ) { shown ->
             when {
-                shown == "menu" -> MenuScreen(onStart = { Holder.lastWasQuick = false; begin(it) }) { screen = it }
+                shown == "menu" -> MenuScreen { screen = it }
+                shown == "saves" -> SavesScreen(lists, onBack = { screen = "menu" }, onLoad = ::load)
                 // APP-121: once the match starts this outgoing screen stays empty, so it is never a second match screen for the session
                 shown == "quick" -> if (s == null) QuickMatchScreen(
                     onBack = { screen = "menu" }, onOpenBuilder = { builderReturn = "quick"; screen = "builder" }, onCustomise = { screen = "play" },
@@ -84,14 +115,17 @@ internal fun AppRoot(start: (NewMatch, (GameDriver) -> Unit) -> Unit, other: @Co
                 s == null -> SetupScreen(onBack = { screen = "menu" }, onOpenBuilder = { builderReturn = "play"; screen = "builder" }, onOpenMaps = { screen = "maps" }) { Holder.lastWasQuick = false; begin(it) }
                 online != null -> OnlineGameScreen(online, hosted ?: s) { leaveGame() }
                 // APP-161: two people on this device
-                s is InteractiveSession && s.seats.size > 1 -> PassAndPlayScreen(s, onExit = { leaveGame() }, onSwap = { n -> Holder.session = n; session = n })
+                s is InteractiveSession && s.seats.size > 1 -> CompositionLocalProvider(LocalMatchSaver provides saver) {
+                    PassAndPlayScreen(s, onExit = { leaveGame() }, onSwap = { n -> Holder.session = n; session = n })
+                }
                 // after a quick match's Game Over, "Quick match again" rolls another at the same size
-                else -> GameScreen(s, {
+                else -> CompositionLocalProvider(LocalMatchSaver provides saver) { GameScreen(s, {
                     val again = Holder.lastWasQuick && s.prompt is Prompt.GameOver
                     leaveGame()
                     if (again) screen = "quick"
-                }, onSwap = { n -> Holder.session = n; session = n })
+                }, onSwap = { n -> Holder.session = n; session = n }) }
             }
         }
+        if (loading) LoadingMatch { stopLoading() }
     }
 }

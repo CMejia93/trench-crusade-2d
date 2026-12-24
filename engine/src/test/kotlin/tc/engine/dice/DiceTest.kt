@@ -57,6 +57,15 @@ class DiceTest {
     }
 
     @Test
+    fun `skipping numbers leaves the dice where drawing them does`() {
+        for (bound in listOf(6, 1000, 8, (1 shl 30) + 1)) for (n in listOf(0, 1, 7, 100)) {   // the last bound draws about every other number again
+            val a = SeededRng(99); repeat(n) { a.nextInt(bound) }
+            val b = SeededRng(99); b.skip(a.drawn)
+            assertEquals(a.drawn, b.drawn); assertEquals(List(20) { a.nextInt(bound) }, List(20) { b.nextInt(bound) }, "bound $bound, $n numbers")
+        }
+    }
+
+    @Test
     fun `scripted dice replay physical rolls`() {
         val rng = ScriptedRng(listOf(6, 6, 1))
         assertEquals(RollResult.CRITICAL, SuccessRoll.roll(0, rng))

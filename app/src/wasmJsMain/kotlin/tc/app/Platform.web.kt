@@ -53,6 +53,9 @@ internal actual fun postToUi(block: () -> Unit) { window.setTimeout({ block(); n
 private fun browserLanguage(): String = js("(navigator.language || 'en')")
 internal actual fun deviceLanguage(): String = browserLanguage().substringBefore('-').lowercase()
 
+private fun localeDate(ms: Double, lang: String): String = js("Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' }).format(ms)")
+internal actual fun dateText(ms: Long): String = localeDate(ms.toDouble(), if (tc.engine.i18n.Tr.lang == tc.engine.i18n.Lang.ES) "es" else "en")
+
 private fun localeCompare(a: String, b: String, lang: String): Int = js("a.localeCompare(b, lang)")
 internal actual fun nameOrder(): Comparator<String> {
     val lang = if (tc.engine.i18n.Tr.lang == tc.engine.i18n.Lang.ES) "es" else "en"
