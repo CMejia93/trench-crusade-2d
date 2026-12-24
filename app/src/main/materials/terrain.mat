@@ -18,7 +18,7 @@ material {
     parameters : [
         { type : sampler2dArray, name : tiles },
         { type : float, name : roughness },
-        { type : float4[4], name : focus },
+        { type : mat4, name : focus },
         { type : float3, name : camPos },
         { type : float, name : cut }
     ]

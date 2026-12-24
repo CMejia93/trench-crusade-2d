@@ -13,7 +13,7 @@ import tc.engine.sim.Sight
 
 /**
  * SIM-53: Line of Sight is to "any part of the target model" (Rulebook V1.1 p.15), so the points the engine looks at ([Sight.BODY]) must lie on the drawn
- * figures. Each is looked up in the first idle frame of every sheet, at the size the table draws it ([SheetSprites.Cut.frameInches]).
+ * figures. Each is looked up in the first idle frame of every sheet, at the size the table draws it ([SheetCut.frameInches]).
  */
 class SightPointsTest {
     private val root = listOf(File("src/main/assets/sprites"), File("app/src/main/assets/sprites")).first { it.isDirectory }

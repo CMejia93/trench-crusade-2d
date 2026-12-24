@@ -1,15 +1,11 @@
 package tc.app
 
-import android.os.Build
-import android.os.PowerManager
-import android.view.SurfaceView
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -35,24 +31,24 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Matrix
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
-import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -79,6 +75,9 @@ import tc.engine.sim.Geometry
 import tc.engine.sim.Pos
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.exp
+import kotlin.math.floor
+import kotlin.math.ln
 import kotlin.math.sin
 import kotlin.math.sqrt
 
@@ -92,84 +91,82 @@ private class Ride(val fx: Fx, val start: TableCamera) { val done = kotlinx.coro
  * pinch stops a glide. Not yet here (later phases): animations, blast areas, the legend and the pips of markers on the models.
  */
 @Composable
-internal actual fun HdBoardPane(
+internal fun HdBoardPane(
     board: Board, view: ViewState, overlays: Map<Pos, Overlay>, attackable: Set<Int>, armedTarget: Int?, cam: CameraCtl,
-    modifier: Modifier, onTap: (Pos, Int?, Offset) -> Unit, route: RouteDraw?,
-    onHover: (Pos?, Int?, Offset) -> Unit,
+    modifier: Modifier, onTap: (Pos, Int?, Offset) -> Unit, route: RouteDraw? = null,
+    /** APP-119: the mouse rests over a cell (and maybe a model); all null when it leaves the table. */
+    onHover: (Pos?, Int?, Offset) -> Unit = { _, _, _ -> },
     /** Dragging the active model's ghost base (null: no drag). */
-    drag: DragCtl?,
+    drag: DragCtl? = null,
     /** Cover markers by model id (APP-23): true 🛡 in cover from the threat, false 👁 seen in the open. */
-    cover: Map<Int, Boolean>,
+    cover: Map<Int, Boolean> = emptyMap(),
     /** The action playing and when it started (APP-18): the camera follows it (APP-32). */
-    fx: Fx?, fxStart: Long?,
+    fx: Fx? = null, fxStart: Long? = null,
     /** The unit being previewed and what to frame with it (APP-32). */
-    previewId: Int?, previewFocus: List<Pos>?,
+    previewId: Int? = null, previewFocus: List<Pos>? = null,
     /** APP-13 phase 4: the Eye view from the active model's eyes (null: the table camera), turned by a drag; a tap aims at the cell under it. */
-    eye: tc.engine.play.EyeCamera?, onEyeTurn: (tc.engine.play.EyeCamera) -> Unit, onEyeAim: (Pos) -> Unit, eyeAimed: Pos?, eyeRange: Int?,
+    eye: tc.engine.play.EyeCamera? = null, onEyeTurn: (tc.engine.play.EyeCamera) -> Unit = {}, onEyeAim: (Pos) -> Unit = {}, eyeAimed: Pos? = null, eyeRange: Int? = null,
     /** APP-102: choosing a Shoot ACTION's target in the Eye view: the models it can take (null: none to pick), and a tap on an enemy's picture.
      *  APP-166: with [eyeGround] (a point is aimed), a tap that picks no picture aims at the ground instead. */
-    eyeTargets: Set<Int>?, onEyeTarget: (Int) -> Unit, eyeGround: Boolean,
+    eyeTargets: Set<Int>? = null, onEyeTarget: (Int) -> Unit = {}, eyeGround: Boolean = false,
     /** APP-203: what is under the Eye view's crosshair (null: a wall, smoke or the sky). */
-    eyeSight: tc.engine.play.EyeCamera.Aim?,
+    eyeSight: tc.engine.play.EyeCamera.Aim? = null,
     /** APP-95: you are placing your models: the first time, the view starts from behind your Deployment Zone, which is on the table's left when [ownLeft]. */
-    deploying: Boolean, ownLeft: () -> Boolean,
+    deploying: Boolean = false, ownLeft: () -> Boolean = { true },
     /** APP-13 phase 5: a shot at a point to follow with the camera (null: none); [onFlightDone] when it has landed or was skipped. */
-    flight: tc.engine.sim.ShotFlight?, onFlightDone: () -> Unit,
+    flight: tc.engine.sim.ShotFlight? = null, onFlightDone: () -> Unit = {},
     /** APP-99: the [fx] is a long shot the camera follows: first close on the shooter, then along with the projectile. */
-    followFx: Boolean,
+    followFx: Boolean = false,
     /** APP-49: the bands the HUD covers; framings keep the models in the rest of the view. */
-    insets: tc.engine.play.ViewInsets,
+    insets: tc.engine.play.ViewInsets = tc.engine.play.ViewInsets.NONE,
     /** APP-141: the bands of the HUD pieces that show now, read when an action starts or a target is picked. */
-    insetsNow: () -> tc.engine.play.ViewInsets,
+    insetsNow: () -> tc.engine.play.ViewInsets = { insets },
     /** APP-49: where models stand on screen, for the roll strip's placement. */
-    focus: FocusCtl?,
+    focus: FocusCtl? = null,
     /** APP-53: a long press on a model or cell opens a model sheet. */
-    onLong: (Pos, Int?) -> Unit,
+    onLong: (Pos, Int?) -> Unit = { _, _ -> },
     /** APP-50: the cell a point ACTION aims at (null: none); with the action playing, the aim and the preview it says what terrain turns see-through. */
-    aimedCell: Pos?,
+    aimedCell: Pos? = null,
     /** APP-43: the status effect pops to play over the models. */
-    pops: EffectPops?,
+    pops: EffectPops? = null,
     /** APP-127: the models whose base disc is filled in their side's colour (they can still activate), drawn in the 3D scene. */
-    filled: Set<Int>,
+    filled: Set<Int> = emptySet(),
     /** MOVE-14: the range of the active model, and the path of ghosts being laid. */
-    range: RangeDraw?, path: PathDraw?,
+    range: RangeDraw? = null, path: PathDraw? = null,
     /** APP-96: the models that show a ✔ over them (placed in this deployment). */
-    marks: Set<Int>,
+    marks: Set<Int> = emptySet(),
     /** APP-169: the aura rings to draw on the ground (empty: none). */
-    auras: List<AuraRing>,
-    /** MOVE-17: the level showing on a table with decks (0: the decks are left out). */
-    level: Int,
+    auras: List<AuraRing> = emptyList(),
+    /** MOVE-17: the level showing on a table with decks: 1 the decks, 0 the ground under them (the decks are left out). */
+    level: Int = 1,
     /** APP-168: the BLAST being aimed (null: none): its ball, cut by terrain, and the marks on the models it would hit. */
-    blast: AreaDraw?,
+    blast: AreaDraw? = null,
     /** APP-182: a target is being chosen (null: no): what to frame, who is seen, and whose status is hidden. */
-    targets: TargetMarks?,
+    targets: TargetMarks? = null,
 ) {
     val latestPath by androidx.compose.runtime.rememberUpdatedState(path)
     val popNow = rememberPopClock(pops)
     val latestDrag by androidx.compose.runtime.rememberUpdatedState(drag)
     val latestView by androidx.compose.runtime.rememberUpdatedState(view)
     val latestLong by androidx.compose.runtime.rememberUpdatedState(onLong)
-    val ctx = LocalContext.current
+    val gpu = rememberGpu()
+    if (gpu == null) { Box(modifier.background(P.bg)); return }
+    val sheets = rememberSheets()
     // a failure in the 3D view shows its message on the map instead of closing the app (a crash inside Filament's native code still closes it)
     var failure by remember { mutableStateOf<String?>(null) }
-    val made = remember { runCatching { TableRenderer(ctx) } }
+    val made = remember(gpu) { gpu.mapCatching { g -> try { TableRenderer(g, sheets) } catch (e: Throwable) { runCatching { g.stop(); g.close() }; throw e } } }
     val renderer = made.getOrNull()
     if (renderer == null || failure != null) {
         val e = made.exceptionOrNull()
         Box(modifier.background(P.bg).padding(16.dp)) {
-            Text(Tr.t("ui.map.no3d", "why" to (failure ?: "${e?.javaClass?.simpleName}: ${e?.message}")), color = P.bone, fontSize = 13.sp)
+            Text(Tr.t("ui.map.no3d", "why" to (failure ?: "${e?.let { it::class.simpleName }}: ${e?.message}")), color = P.bone, fontSize = 13.sp)
         }
-        if (e != null) android.util.Log.e("TC3D", "start-up failed", e)
+        if (e != null) log3d("start-up failed", e)
         return
     }
     DisposableEffect(renderer) { onDispose { runCatching { renderer.destroy() } } }
     // APP-206: nothing is drawn while the app is not on screen
-    val life = LocalLifecycleOwner.current.lifecycle
-    DisposableEffect(renderer, life) {
-        val watch = LifecycleEventObserver { _, e -> if (e == Lifecycle.Event.ON_START) renderer.setShown(true) else if (e == Lifecycle.Event.ON_STOP) renderer.setShown(false) }
-        life.addObserver(watch)
-        onDispose { life.removeObserver(watch) }
-    }
+    WhileShown(renderer::setShown)
     val heat = rememberHeat()
     // a very hot phone draws this match's table cheaper from here on
     val device = rememberDevice()
@@ -179,7 +176,7 @@ internal actual fun HdBoardPane(
     val fxProgress = remember { Animatable(1f) }
     LaunchedEffect(fx?.id, fxStart) {   // APP-73: a tap that lands the dice moves the start
         val f = fx ?: return@LaunchedEffect
-        val el = fxStart?.let { android.os.SystemClock.uptimeMillis() - it } ?: 0L
+        val el = fxStart?.let { uptimeMillis() - it } ?: 0L
         val at = tc.engine.play.FxTiming.resume(f.ms, el) ?: run { fxProgress.snapTo(1f); return@LaunchedEffect }
         fxProgress.snapTo(at)
         fxProgress.animateTo(1f, tween(maxOf(1, (f.ms - el).toInt()), easing = androidx.compose.animation.core.LinearEasing))
@@ -198,9 +195,9 @@ internal actual fun HdBoardPane(
         val from = V3(sh.atX.toDouble(), board.standHeight(sh.pos, sh.baseMm, sh.heightMm) + Geometry.eyeHeight(sh.baseMm, sh.heightMm), sh.atY.toDouble())
         val to = ground(f.landing ?: f.aimed)
         val path = tc.engine.play.ShotPath.path(board, from, to, f.arcing, if (f.scattered) ground(f.aimed) else null)
-        renderer.onFollowEnd = { android.os.Handler(android.os.Looper.getMainLooper()).post { following = false; latestDone() } }
+        renderer.onFollowEnd = { postToUi { following = false; latestDone() } }
         // timed to land with the shell of the attack now playing
-        val el = fxStart?.let { (android.os.SystemClock.uptimeMillis() - (latestStart ?: it)).toInt() - wait } ?: 0
+        val el = fxStart?.let { (uptimeMillis() - (latestStart ?: it)).toInt() - wait } ?: 0
         renderer.followShot(path, tc.engine.play.Projectiles.followMs(f, fx?.motion, view, board, fx?.actMs ?: 0, fx?.id ?: 0, el))
         following = true
     }
@@ -232,13 +229,13 @@ internal actual fun HdBoardPane(
             renderer.setBlast(blastShape, SideColors.side(view.models.firstOrNull { it.id == view.activeId }?.mine ?: true).let { floatArrayOf(it.red, it.green, it.blue) }, board)
             renderer.setFocus(armedTarget, aimedCell, previewId, Settings.seeThrough != 0)
         } catch (e: Exception) {
-            android.util.Log.e("TC3D", "update failed", e)
-            failure = "${e.javaClass.simpleName}: ${e.message}"
+            log3d("update failed", e)
+            failure = "${e::class.simpleName}: ${e.message}"
         }
     }
 
     // read in a flow, not in composition: a camera that moves every frame (APP-194) must not compose the pane every frame
-    LaunchedEffect(board.width, board.height) { androidx.compose.runtime.snapshotFlow { tc.yaw }.collect { cam.yawDeg = Math.toDegrees(it).toFloat() } }
+    LaunchedEffect(board.width, board.height) { androidx.compose.runtime.snapshotFlow { tc.yaw }.collect { cam.yawDeg = degrees(it).toFloat() } }
     // The camera glides (APP-32): centre and zoom move together from where they are (zoom in log space, so it feels even); a new glide replaces
     // the old one, a drag or pinch stops it, and the turn animation runs alongside untouched.
     val scope = androidx.compose.runtime.rememberCoroutineScope()
@@ -280,7 +277,7 @@ internal actual fun HdBoardPane(
         val w = paneW.toDouble(); val h = paneH.toDouble()
         val v = latestView; val from = tc; val zoom = from.followZoom(w, h, bands)
         val way = (f.motion as Motion.Travel).path
-        val began = android.os.SystemClock.uptimeMillis()
+        val began = uptimeMillis()
         fun stand(t: Float, k: Double, turned: TableCamera): TableCamera? = CameraDirector.followed(f, v, t)?.let { (x, z) ->
             val c = from.copy(turn = turned.turn, spinDeg = turned.spinDeg).following(x.toDouble(), z.toDouble(), zoom, k, w, h, bands)
             turned.copy(targetX = c.targetX, targetZ = c.targetZ, zoom = c.zoom)
@@ -291,7 +288,7 @@ internal actual fun HdBoardPane(
             if (id != null && id != f.id) return@step      // a newer action, whose own framing is about to start
             // stopped short and taken back (an Undo): the camera stays where it is
             if (id == null && latestView.models.firstOrNull { it.id == f.motion.actor }?.pos != way.last()) { endRide(true); return@step }
-            val k = if (late) 1.0 else CameraDirector.followEase(android.os.SystemClock.uptimeMillis() - began)
+            val k = if (late) 1.0 else CameraDirector.followEase(uptimeMillis() - began)
             stand(t, k, tc)?.let { tc = it; renderer.aim(it) }
             if (t >= 1f && k >= 1.0) endRide(true)
         }
@@ -306,10 +303,10 @@ internal actual fun HdBoardPane(
         glideJob = scope.launch {
             try {
                 val a = Animatable(0f)
-                val lz0 = Math.log(from.zoom); val lz1 = Math.log(toZoom)
+                val lz0 = ln(from.zoom); val lz1 = ln(toZoom)
                 a.animateTo(1f, tween(ms, easing = FastOutSlowInEasing)) {
                     val k = value.toDouble()
-                    tc = tc.copy(targetX = from.targetX + (toX - from.targetX) * k, targetZ = from.targetZ + (toZ - from.targetZ) * k, zoom = Math.exp(lz0 + (lz1 - lz0) * k))
+                    tc = tc.copy(targetX = from.targetX + (toX - from.targetX) * k, targetZ = from.targetZ + (toZ - from.targetZ) * k, zoom = exp(lz0 + (lz1 - lz0) * k))
                 }
             } finally { if (glideTo[0] === dest) glideTo[0] = null }
         }
@@ -352,7 +349,7 @@ internal actual fun HdBoardPane(
     LaunchedEffect(fx?.id) {
         val f = fx ?: return@LaunchedEffect
         if (!Settings.cameraFollow) return@LaunchedEffect
-        val el = fxStart?.let { android.os.SystemClock.uptimeMillis() - it } ?: 0L
+        val el = fxStart?.let { uptimeMillis() - it } ?: 0L
         val f0 = FxTiming.resume(f.ms, el) ?: return@LaunchedEffect
         if (taken[0]?.let { CameraDirector.goesOn(it, f) } == true) { taken[0] = f; return@LaunchedEffect }   // the player has the camera for the whole move
         taken[0] = null
@@ -369,11 +366,11 @@ internal actual fun HdBoardPane(
     LaunchedEffect(fx?.id) {
         val f = fx?.takeIf { followFx } ?: return@LaunchedEffect
         val (path, land) = Projectiles.longFlight(f.motion, view, board, f.actMs, f.id) ?: return@LaunchedEffect
-        val began = android.os.SystemClock.uptimeMillis()
+        val began = uptimeMillis()
         waitUntil { maxOf((latestStart ?: 0L) + f.waitMs, began + minOf(CameraDirector.SHOOTER_MS, (land - Projectiles.FOLLOW_MIN_MS).coerceAtLeast(0) + f.waitMs)) }
-        val el = (android.os.SystemClock.uptimeMillis() - (latestStart ?: began)).toInt() - f.waitMs
+        val el = (uptimeMillis() - (latestStart ?: began)).toInt() - f.waitMs
         if (el >= land) return@LaunchedEffect      // the pane appeared late: the shot has landed
-        renderer.onFollowEnd = { android.os.Handler(android.os.Looper.getMainLooper()).post { following = false; latestDone() } }
+        renderer.onFollowEnd = { postToUi { following = false; latestDone() } }
         renderer.followShot(path, maxOf(Projectiles.FOLLOW_MIN_MS, land - el))
         following = true
         if (Settings.cameraFollow) frame(CameraDirector.forFx(f, latestView), 0, latestInsets())
@@ -441,7 +438,7 @@ internal actual fun HdBoardPane(
     }
 
     Box(modifier.background(P.bg).clipToBounds().onSizeChanged { paneW = it.width.toFloat(); paneH = it.height.toFloat() }) {
-        AndroidView(factory = { c -> SurfaceView(c).also { renderer.attach(it) } }, modifier = Modifier.fillMaxSize())
+        GpuSurface(gpu.getOrThrow(), Modifier.fillMaxSize())
         Canvas(
             Modifier.fillMaxSize()
                 .onGloballyPositioned { paneAt[0] = it }
@@ -455,7 +452,7 @@ internal actual fun HdBoardPane(
                             val m = TableSprites.pick(tc, p.x.toDouble(), p.y.toDouble(), w, hh, latestStandees)
                             val spot = if (m != null) null else tc.pickSpot(p.x.toDouble(), p.y.toDouble(), w, hh, board, latestLevel == 1)
                             val at = m?.let { it.foot.x to it.foot.z } ?: spot?.let { it.x to it.z }
-                            at?.let { val cell = Pos(Math.floor(it.first).toInt(), Math.floor(it.second).toInt(), spot?.up ?: latestView.models.firstOrNull { v -> v.id == m?.id }?.pos?.up ?: 0); if (board.inBounds(cell)) Triple(cell, m?.id?.takeIf { id -> id > PathDraw.GHOST_ID }, Offset(it.first.toFloat(), it.second.toFloat())) else null }
+                            at?.let { val cell = Pos(floor(it.first).toInt(), floor(it.second).toInt(), spot?.up ?: latestView.models.firstOrNull { v -> v.id == m?.id }?.pos?.up ?: 0); if (board.inBounds(cell)) Triple(cell, m?.id?.takeIf { id -> id > PathDraw.GHOST_ID }, Offset(it.first.toFloat(), it.second.toFloat())) else null }
                         }
                         val now = hit?.let { it.first to it.second }
                         if (now != hovered[0]) { hovered[0] = now; latestHover(hit?.first, hit?.second, hit?.third ?: Offset.Zero) }
@@ -470,7 +467,7 @@ internal actual fun HdBoardPane(
                         val spot = if (hit != null) null else tc.pickSpot(o.x.toDouble(), o.y.toDouble(), w, h, board, latestLevel == 1)
                         val at = hit?.let { it.foot.x to it.foot.z } ?: spot?.let { it.x to it.z } ?: return null
                         val up = spot?.up ?: latestView.models.firstOrNull { it.id == hit?.id }?.pos?.up ?: latestPath?.path?.ghosts?.getOrNull(PathDraw.GHOST_ID - (hit?.id ?: 0))?.up ?: 0
-                        val cell = Pos(Math.floor(at.first).toInt(), Math.floor(at.second).toInt(), up)
+                        val cell = Pos(floor(at.first).toInt(), floor(at.second).toInt(), up)
                         return cell.takeIf { board.inBounds(it) }?.let { Triple(it, hit?.id?.takeIf { id -> id > PathDraw.GHOST_ID }, Offset(at.first.toFloat(), at.second.toFloat())) }
                     }
                     detectTapGestures(
@@ -552,20 +549,6 @@ private fun FrameRate(renderer: TableRenderer, heat: State<Int?>, modifier: Modi
         "${kotlin.math.round(fps).toInt()} fps" + (heat.value?.let { " · " + Tr.t("ui.map.heat", "n" to it) } ?: ""), color = P.bone.copy(alpha = 0.7f), fontSize = 11.sp,
         modifier = modifier.testTag("hud-fps").background(Color(0x88000000)).padding(horizontal = 4.dp),
     )
-}
-
-/** APP-206: the phone's thermal status (PowerManager.THERMAL_STATUS_*: 0 none to 6 shutdown), told as it changes; null before Android 10. */
-@Composable
-private fun rememberHeat(): State<Int?> {
-    val ctx = LocalContext.current
-    val heat = remember { mutableStateOf<Int?>(null) }
-    if (Build.VERSION.SDK_INT >= 29) DisposableEffect(ctx) {
-        val power = ctx.getSystemService(PowerManager::class.java)
-        val listener = PowerManager.OnThermalStatusChangedListener { heat.value = it }
-        runCatching { heat.value = power.currentThermalStatus; power.addThermalStatusListener(ctx.mainExecutor, listener) }
-        onDispose { runCatching { power.removeThermalStatusListener(listener) } }
-    }
-    return heat
 }
 
 /** Highlights over the 3D table, drawn flat at their projected places: cells to move or deploy to, objectives, rings round models, route, sight line. */
@@ -749,7 +732,7 @@ private fun DrawScope.drawHdOverlay(
 
     // MOVE-14: the end points of a bound Dash, the refused climbs, and the path being laid, along the ground
     fun onGround(o: Offset, up: Double = 0.05): Offset? {
-        val c = Pos(Math.floor(o.x.toDouble()).toInt(), Math.floor(o.y.toDouble()).toInt())
+        val c = Pos(floor(o.x.toDouble()).toInt(), floor(o.y.toDouble()).toInt())
         return pt(o.x.toDouble(), (if (board.inBounds(c)) stand(c) else 0.0) + up, o.y.toDouble())
     }
     fun round(at: Offset, r: Double): Path? {
@@ -1022,22 +1005,25 @@ private const val EYE_CENTRE_STEPS = 6
 @Composable
 private fun EyeInset(eye: tc.engine.play.EyeCamera, board: Board, view: ViewState, aimed: Pos?, range: Int?, ratio: Double, modifier: Modifier) {
     val ground = remember(board) {
-        val px = IntArray(board.width * board.height) { i ->
-            val p = Pos(i % board.width, i / board.width)
-            if (board.at(p) == tc.engine.sim.Terrain.WALL) 0xFFC9CDD3.toInt()
-            else { val v = (44 + 18 * board.heightAt(p)).coerceIn(24, 150); android.graphics.Color.rgb(v, v, v + 8) }
+        ImageBitmap(board.width, board.height).also { img ->
+            val c = androidx.compose.ui.graphics.Canvas(img); val paint = Paint().apply { isAntiAlias = false }
+            for (y in 0 until board.height) for (x in 0 until board.width) {
+                val p = Pos(x, y)
+                paint.color = if (board.at(p) == tc.engine.sim.Terrain.WALL) Color(0xFFC9CDD3)
+                    else { val v = (44 + 18 * board.heightAt(p)).coerceIn(24, 150); Color(v, v, v + 8) }
+                c.drawRect(Rect(x.toFloat(), y.toFloat(), x + 1f, y + 1f), paint)
+            }
         }
-        android.graphics.Bitmap.createBitmap(px, board.width, board.height, android.graphics.Bitmap.Config.ARGB_8888)
     }
     val longest = 110.dp; val k = maxOf(board.width, board.height)
     Canvas(modifier.size(longest * (board.width.toFloat() / k), longest * (board.height.toFloat() / k)).border(1.dp, P.hair).clipToBounds()) {
         val cell = size.width / board.width
-        drawIntoCanvas { it.nativeCanvas.drawBitmap(ground, null, android.graphics.RectF(0f, 0f, size.width, size.height), android.graphics.Paint().apply { isFilterBitmap = false; alpha = 225 }) }
+        drawImage(ground, dstSize = IntSize(size.width.toInt(), size.height.toInt()), alpha = 225 / 255f, filterQuality = FilterQuality.None)
         val o = Offset(eye.eye.x.toFloat() * cell, eye.eye.z.toFloat() * cell)
         // the field of view as wide as the screen shows it; as deep as the weapon reaches. Table yaw 0 looks down the map (+y), a canvas angle of 90 degrees.
-        val half = Math.toDegrees(kotlin.math.atan(kotlin.math.tan(Math.toRadians(eye.fovDeg / 2)) * ratio)).toFloat()
+        val half = degrees(kotlin.math.atan(kotlin.math.tan(JMath.toRadians(eye.fovDeg / 2)) * ratio)).toFloat()
         val r = (range ?: 24) * cell
-        val mid = 90f - Math.toDegrees(eye.yaw).toFloat()
+        val mid = 90f - degrees(eye.yaw).toFloat()
         drawArc(P.gold.copy(alpha = 0.28f), mid - half, 2 * half, true, Offset(o.x - r, o.y - r), androidx.compose.ui.geometry.Size(2 * r, 2 * r))
         for (m in view.models) if (m.alive && m.pos.x >= 0) drawCircle(SideColors.side(m.mine), 2.2.dp.toPx(), Offset(m.atX * cell, m.atY * cell))
         aimed?.let { drawCircle(P.gold, 3.5.dp.toPx(), Offset((it.x + 0.5f) * cell, (it.y + 0.5f) * cell), style = Stroke(1.5.dp.toPx())) }
@@ -1071,21 +1057,50 @@ private fun DrawScope.drawTableFx(tc: TableCamera, board: Board, view: ViewState
         dst[2 * i] = q.x.toFloat(); dst[2 * i + 1] = q.y.toFloat()
         src[2 * i] = (c.first * FX_PX).toFloat(); src[2 * i + 1] = (c.second * FX_PX).toFloat()
     }
-    val mat = android.graphics.Matrix()
-    if (!mat.setPolyToPoly(src, 0, dst, 0, 4)) return
+    val mat = fourPoints(src, dst) ?: return
     val paint = TextPen(bold = false, centred = false)
     drawIntoCanvas { cv ->
-        cv.nativeCanvas.save(); cv.nativeCanvas.concat(mat)
+        cv.save(); cv.concat(mat)
         try {
             when (m) {
                 is tc.engine.sim.Motion.Travel -> drawTravelFx(m, view, FX_PX, t, paint)
                 is tc.engine.sim.Motion.Strike -> drawStrikeFx(m, view, FX_PX, t, paint)
                 else -> {}
             }
-        } finally { cv.nativeCanvas.restore() }
+        } finally { cv.restore() }
     }
 }
 
 /** Board-space pixels per inch for [drawTableFx]: the 2D effects are drawn at this cell size, then laid on the table. */
 private const val FX_PX = 40f
-internal actual val TABLE_3D: Boolean = true
+
+private fun degrees(rad: Double) = rad / PI * 180.0
+
+/**
+ * The perspective transform that takes the four points [src] (x, y after one another) to [dst], for [androidx.compose.ui.graphics.Canvas.concat]; null when
+ * there is none (three of the points in a line). Found by elimination from the eight equations the corners give.
+ */
+internal fun fourPoints(src: FloatArray, dst: FloatArray): Matrix? {
+    // x' = (a x + b y + c) / (g x + h y + 1) and y' = (d x + e y + f) / (the same), a..h unknown
+    val m = Array(8) { DoubleArray(9) }
+    for (i in 0..3) {
+        val x = src[2 * i].toDouble(); val y = src[2 * i + 1].toDouble()
+        for (k in 0..1) {
+            val to = dst[2 * i + k].toDouble(); val row = m[2 * i + k]
+            row[3 * k] = x; row[3 * k + 1] = y; row[3 * k + 2] = 1.0
+            row[6] = -x * to; row[7] = -y * to; row[8] = to
+        }
+    }
+    for (c in 0..7) {
+        val best = (c..7).maxBy { kotlin.math.abs(m[it][c]) }
+        if (kotlin.math.abs(m[best][c]) < 1e-9) return null
+        val row = m[best]; m[best] = m[c]; m[c] = row
+        for (r in 0..7) if (r != c) { val k = m[r][c] / row[c]; if (k != 0.0) for (j in c..8) m[r][j] -= k * row[j] }
+    }
+    val d = DoubleArray(8) { m[it][8] / m[it][it] }
+    // corners in a line press the square flat
+    if (kotlin.math.abs(d[0] * (d[4] - d[5] * d[7]) - d[1] * (d[3] - d[5] * d[6]) + d[2] * (d[3] * d[7] - d[4] * d[6])) < 1e-9) return null
+    val v = FloatArray(8) { d[it].toFloat() }
+    // column by column, z left alone
+    return Matrix(floatArrayOf(v[0], v[3], 0f, v[6], v[1], v[4], 0f, v[7], 0f, 0f, 1f, 0f, v[2], v[5], 0f, 1f))
+}

@@ -1,0 +1,172 @@
+package tc.app
+
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.toPixelMap
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import tc.engine.play.Fx
+import tc.engine.play.ModelView
+import tc.engine.play.SpriteAtlas
+import tc.engine.play.TableCamera
+import tc.engine.play.TableSprites
+import tc.engine.play.V3
+import tc.engine.play.ViewState
+import tc.engine.sim.AttackFx
+import tc.engine.sim.BlastAt
+import tc.engine.sim.BlastShape
+import tc.engine.sim.Board
+import tc.engine.sim.Motion
+import tc.engine.sim.Pos
+import tc.engine.sim.Pt
+import tc.engine.sim.Status
+import tc.engine.sim.StrikeFx
+import tc.engine.sim.Terrain
+
+/** APP-120: the 3D table's renderer, shared by Android and the web, on a graphics card that only keeps count ([FakeGpu]). */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34])
+class TableRendererTest {
+    private fun board(fires: Set<Pos> = setOf(Pos(3, 3))) = Board(20, 12, List(240) { if (it == 70) Terrain.WALL else Terrain.OPEN }, List(240) { 0 }, fire = fires)
+    private fun mv(id: Int, x: Int, y: Int, modelId: String = "") = ModelView(id, 'a', "m$id", id % 2 == 0, Pos(x, y), Status.ACTIVE, 0, 6, false, 30, modelId = modelId)
+    private val two = listOf(mv(0, 2, 5), mv(1, 14, 5))
+    private fun view(models: List<ModelView> = two) = ViewState.EMPTY.copy(models = models)
+
+    private class Sheets : SheetSource {
+        val here = HashMap<String, String>()
+        override val names = setOf("praetor")
+        override var arrived = 0
+        override fun key(sheet: String, weaponIds: Collection<String>) = here[sheet]
+        override fun cut(sheet: String, weaponIds: Collection<String>) = SheetCut(here.getValue(sheet), atlas, ImageBitmap(96, 96))
+        private val atlas = SpriteAtlas.parse("""{"model":"praetor","image":"praetor.png","frameWidth":96,"frameHeight":96,"anchor":{"x":48,"y":80},"figurePx":60,"animations":{"idle":{"row":0,"frames":1,"fps":4,"loop":true}},"attacks":{}}""")
+    }
+
+    private val balls = HashMap<Board, BlastShape>()
+
+    /** Everything a match can put on the table. */
+    private fun fill(r: TableRenderer, b: Board, models: List<ModelView> = two) {
+        r.setBoard(b); r.setCamera(TableCamera(b.width, b.height)); r.setModels(models, 0, b)
+        r.setHighlights(1, listOf(TableRenderer.Mark(Pos(5, 5), 1f, 0f, 0f, 0.3f, strike = true), TableRenderer.Mark(Pos(6, 5), 1f, 0f, 0f, 0f, outlineOnly = true)), b)
+        r.setBaseDiscs(listOf(TableRenderer.BaseDisc(Pos(2, 5), 2.5, 5.5, 0.5, 0f, 0f, 1f, 0.4f)), b)
+        r.setRanges(1, listOf(TableRenderer.Range(listOf(listOf(Pt(200, 200), Pt(600, 200), Pt(600, 600), Pt(200, 600))), 0f, 0f, 1f, 0.2f, true)), b)
+        r.setBlast(balls.getOrPut(b) { BlastShape.of(b, BlastAt(10.0, 0.5, 6.0, 3.0, 1.0)) }, floatArrayOf(1f, 0f, 0f), b)
+        r.setGhosts(0, listOf(TableSprites.standee(-1, b, Pos(4, 5), 25), TableSprites.standee(-2, b, Pos(6, 5), 25)), 1)
+    }
+
+    @Test fun everythingMadeIsGivenBack() {
+        val g = FakeGpu(); val r = TableRenderer(g, Sheets()); g.open()
+        val b = board(); fill(r, b); g.refresh(5)
+        // a new board, as when a fire is lit
+        val lit = board(setOf(Pos(3, 3), Pos(9, 9))); fill(r, lit); g.refresh(5)
+        // a shot that hits, a grenade that misses, a walk, and a followed shot
+        val v = view()
+        for ((i, m) in listOf(
+            Motion.Strike(0, 1, "w", true, "DOWN", Status.ACTIVE, StrikeFx(AttackFx.RIFLE)),
+            Motion.Strike(0, 1, "w", true, "MISS", Status.ACTIVE, StrikeFx(AttackFx.GRENADE, blast = 3), landedAt = Pos(12, 5)),
+            Motion.Strike(0, 1, "w", true, "OUT OF ACTION", Status.ACTIVE, StrikeFx(AttackFx.FLAME, fire = true)),
+            Motion.Travel(0, listOf(Pos(2, 5), Pos(3, 5), Pos(4, 5)), "move"),
+        ).withIndex()) {
+            val fx = Fx(i + 1, m, 1000, false, "")
+            for (ms in 0..1000 step 100) { r.setMotion(fx, uptimeMillis() - ms, v, lit); g.refresh() }
+        }
+        r.setMotion(null, null, v, lit)
+        r.followShot(listOf(V3(2.0, 1.0, 5.0), V3(8.0, 2.0, 5.0), V3(14.0, 1.0, 5.0)), 5000); g.refresh(3); r.stopFollow()
+        r.setModels(listOf(two[1]), null, lit); g.refresh(3)
+        r.setHighlights(2, emptyList(), lit); r.setBlast(null, floatArrayOf(1f, 0f, 0f), lit)
+        assertTrue(g.alive.isNotEmpty())
+        r.destroy()
+        assertEquals("left on the graphics card", emptyList<GpuHandle>(), g.alive.toList())
+        assertTrue(g.closed)
+    }
+
+    @Test fun openingAndClosingTheTableAgainAndAgainLeavesNothing() {
+        repeat(3) { val g = FakeGpu(); val r = TableRenderer(g, Sheets()); g.open(); fill(r, board()); g.refresh(2); r.destroy(); assertEquals(0, g.alive.size) }
+    }
+
+    @Test fun nothingIsMadeAgainWhenNothingChanged() {
+        val g = FakeGpu(); val r = TableRenderer(g, Sheets()); g.open()
+        val b = board(); fill(r, b); g.refresh(10)
+        val made = g.made
+        repeat(5) { fill(r, b); g.refresh() }
+        assertEquals(made, g.made)
+        assertEquals("a table at rest draws no frame", 0, g.refresh(30))
+        r.destroy()
+    }
+
+    @Test fun aRefusedFrameIsAskedForAgain() {
+        val g = FakeGpu(); val r = TableRenderer(g, Sheets()); g.open()
+        val b = board(); fill(r, b); g.takes = false
+        assertEquals("asked at every refresh", 20, g.refresh(20))
+        g.takes = true
+        assertEquals("then the frames a change needs", 4, g.refresh(20))
+        r.destroy()
+    }
+
+    @Test fun nothingIsDrawnWithoutASurfaceOrOffTheScreen() {
+        val g = FakeGpu(); val r = TableRenderer(g, Sheets())
+        fill(r, board()); assertEquals(0, g.refresh(5))
+        g.open(); assertTrue(g.refresh(5) > 0)
+        r.setShown(false); r.setCamera(TableCamera(20, 12, zoom = 2.0)); g.refresh()
+        assertEquals(0, g.refresh(5))
+        r.setShown(true); assertTrue(g.refresh(5) > 0)
+        r.destroy()
+    }
+
+    /** APP-204: the Eye view's table is built beside the old one, which shows until then; one asked for before the last is dropped. */
+    @Test fun aTableForTheEyeViewReplacesTheOldOneWhenItIsReady() {
+        val g = FakeGpu(); val r = TableRenderer(g, Sheets()); g.open()
+        val b = board(); r.setBoard(b)
+        fun tables() = g.nodes.filter { it.inst.material == GpuMaterial.TERRAIN }
+        val first = tables().single()
+        r.setBoard(b, over = setOf(Pos(10, 3))); r.setBoard(b)
+        assertEquals(listOf(first), tables())
+        g.finishWork()
+        val last = tables().single(); assertTrue(last !== first)
+        r.setBoard(b, over = setOf(Pos(10, 3))); r.destroy(); g.finishWork()
+        assertEquals(0, g.alive.size)
+    }
+
+    /** On the web a sheet comes after its figure is on the table. */
+    @Test fun aSheetThatComesLateTakesTheFiguresPlaceOnce() {
+        val g = FakeGpu(); val s = Sheets(); val r = TableRenderer(g, s); g.open()
+        val b = board(); val models = listOf(mv(0, 2, 5, "praetor"), mv(1, 14, 5)); fill(r, b, models)
+        fun figures() = g.nodes.filter { it.inst.material == GpuMaterial.GHOST }.map { it.inst.textures["tex"]!!.image!!.width }
+        assertEquals("the stand-in figures", listOf(128, 128), figures())
+        s.here["praetor"] = "praetor|"; s.arrived++
+        fill(r, b, models); assertEquals(listOf(96, 128), figures().sorted())
+        val made = g.made; fill(r, b, models); g.refresh(); assertEquals(made, g.made)
+        r.destroy(); assertEquals(0, g.alive.size)
+    }
+
+    @Test fun theStandInFigureIsDrawn() {
+        val g = FakeGpu(); val r = TableRenderer(g, Sheets()); val b = board(); r.setModels(two, null, b)
+        val img = g.nodes.first { it.inst.material == GpuMaterial.GHOST }.inst.textures["tex"]!!.image!!
+        assertEquals(128 to 205, img.width to img.height)
+        val px = img.toPixelMap()
+        assertEquals("clear beside the head", 0f, px[2, 2].alpha, 0f)
+        assertEquals("the cloak", 1f, px[64, 180].alpha, 0f)
+        r.destroy()
+    }
+
+    @Test fun fourPointsGoWhereTheyBelong() {
+        val src = floatArrayOf(-320f, -320f, 320f, -320f, 320f, 320f, -320f, 320f)
+        val dst = floatArrayOf(410f, 220f, 700f, 260f, 820f, 590f, 150f, 470f)
+        val m = fourPoints(src, dst); assertNotNull(m)
+        for (i in 0..3) {
+            val p = m!!.map(androidx.compose.ui.geometry.Offset(src[2 * i], src[2 * i + 1]))
+            assertEquals(dst[2 * i], p.x, 0.01f); assertEquals(dst[2 * i + 1], p.y, 0.01f)
+        }
+        // the middle of the square lies where the lines between the corners cross
+        val o = m!!.map(androidx.compose.ui.geometry.Offset.Zero)
+        fun off(a: Int, b: Int) = (dst[2 * b] - dst[2 * a]) * (o.y - dst[2 * a + 1]) - (dst[2 * b + 1] - dst[2 * a + 1]) * (o.x - dst[2 * a])
+        assertEquals(0f, off(0, 2) / 500f, 0.01f); assertEquals(0f, off(1, 3) / 500f, 0.01f)
+        assertNull("three in a line", fourPoints(src, floatArrayOf(0f, 0f, 1f, 1f, 2f, 2f, 5f, 0f)))
+    }
+}

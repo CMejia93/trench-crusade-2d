@@ -39,7 +39,7 @@ class NoHardcodedUiTextTest {
         // whole literals in pairs, then their plain words (a template's code is dropped)
         val literal = Regex("\"((?:[^\"\\\\]|\\\\.)*)\"")
         val sentence = Regex("\\p{L}{2,} \\p{L}{2,}")
-        val notShown = Regex("ruleName|removePrefix\\(tc|(Name|modelName)\\(\"|Log\\.|step\\(|failure|error\\(|@Suppress|newPlainText")
+        val notShown = Regex("ruleName|removePrefix\\(tc|(Name|modelName)\\(\"|Log\\.|log3d\\(|step\\(|failure|error\\(|@Suppress|newPlainText")
         val found = sources.flatMap { f ->
             f.readLines().withIndex().filter { (_, l) -> !l.trimStart().startsWith("//") && !l.trimStart().startsWith("*") && !l.trimStart().startsWith("/*") }.flatMap { (i, l) ->
                 val code = l.substringBefore(" // ")
