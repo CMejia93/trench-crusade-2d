@@ -109,7 +109,7 @@ object Maps {
             S(TP.scaffoldTower(4, 5, ladders = false), 16, 10, "stack"),     // sheer all round, so it is climbed or crossed to
             S(TP.bridge(1, 2, 5), 15, 11, "bridge"),                      // shelf to stack
             S(TP.gunDeck(6, 4), 20, 0, "deck"),
-            S(TP.cornerRuin("Corner ruin", 0), 8, 19),
+            S(TP.cornerRuin("443.34", "43112", 2 to 2), 8, 19, "ruin"),
             S(TP.swamp(6, 4), 18, 32),
             S(TP.rubbleHeap(2, "Rubble corner"), 16, 5),
             S(TP.statue(TerrainPieces.StatueFigure.HORSEMAN, 2, 3), 9, 0),

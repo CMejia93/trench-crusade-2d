@@ -41,10 +41,10 @@ class RimTest {
         val l = MapLayout("one", "One", 36, 36, listOf(Placement(piece, 10, 5, id = "hall", objective = Pos(12, 7))))
         val b = Maps.board(l)
         val a = b.feature("hall-a")!!
-        assertEquals(piece.cells.keys.map { Pos(14 + it.x, 5 + it.y) }.toSet(), a.cells)
+        assertEquals(piece.cells.keys.map { Pos(14 + it.x, 5 + it.y, it.up) }.toSet(), a.cells)
         assertEquals(Pos(16, 7), a.objectiveMarker)
         // the twin, turned half way round the layout, then moved the same way
-        assertEquals(piece.cells.keys.map { Pos(4 + 36 - piece.w - 10 + it.x, 36 - piece.h - 5 + it.y) }.toSet(), b.feature("hall-b")!!.cells)
+        assertEquals(piece.rotated180().cells.keys.map { Pos(4 + 36 - piece.w - 10 + it.x, 36 - piece.h - 5 + it.y, it.up) }.toSet(), b.feature("hall-b")!!.cells)
         assertEquals(Pos(4 + 35 - 12, 35 - 7), b.feature("hall-b")!!.objectiveMarker)
         assertTrue(Maps.objectivesOf(l).all { b.onBattlefield(it) })
         assertTrue(b.trenchSections.flatten().all { b.onBattlefield(it) })

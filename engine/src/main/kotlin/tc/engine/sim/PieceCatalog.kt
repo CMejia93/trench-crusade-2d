@@ -78,14 +78,25 @@ object PieceCatalog {
 
     private fun ruins(): List<PieceEntry> {
         val g = PieceGroup.RUINS
+        /** SCENARIOS-18: a corner ruin by its two wall plans and its floor ([TerrainPieces.cornerRuin]); its key is its width and depth. */
+        fun ruin(row: String, col: String, floor: Pair<Int, Int>? = null) = size("${row.length}x${col.length + 1}") { TP.cornerRuin(row, col, floor) }
+        fun corner(id: String, before: List<PieceSize>, first: String?, vararg ruins: PieceSize) = PieceEntry(id, g, before + ruins, firstKey = first)
         val halls = setOf(6 to 6, 8 to 6, 10 to 6, 10 to 8)
         fun hall(id: String, variant: Int) = areas(id, g, 6..10, 6..8, halls, middle) { w, h -> TP.objectiveRuin(w, h, variant) }
         return listOf(
             hall("hall-end-doors", 0), hall("hall-side-doors", 1), hall("hall-breached", 2),
-            one("ruined-building", g, { Pos(3, 4) }) { TP.ruinedBuilding() },
+            // size "1" of these: their upper floor raised ground with stairs of earth, as it was before SCENARIOS-18
+            PieceEntry("ruined-building", g, listOf(size("1", false) { TP.ruinedBuilding(deck = false) }, size("9x7") { TP.ruinedBuilding() }), { Pos(3, 4) }),
             one("barracks", g, { Pos(2, 2, 1) }) { TP.barracks(deck = true) },
             one("barracks-solid", g, { Pos(2, 2) }, offered = false) { TP.barracks() },          // its upper floor solid ground: the tables' has room under it (MOVE-17)
-            one("corner-ruin-floor", g) { TP.cornerRuin(variant = 0) }, one("corner-ruin-long", g) { TP.cornerRuin(variant = 1) }, one("corner-ruin-stubs", g) { TP.cornerRuin(variant = 2) },
+            // "-table": the ones the random tables use
+            corner("corner-ruin-floor", listOf(size("1", false) { TP.cornerRuin(variant = 0, deck = false) }, size("6x6-table", false) { TP.cornerRuin(variant = 0) }), "6x6",
+                ruin("44311", "4321", 2 to 2), ruin("443.34", "43112", 2 to 2), ruin("4443..43", "44312", 3 to 2), ruin("443113", "443..34", 2 to 3)),
+            corner("corner-ruin-long", listOf(size("1", false) { TP.cornerRuin(variant = 1, deck = false) }, size("7x5-table", false) { TP.cornerRuin(variant = 1) }), null,
+                ruin("4431123", "3321", 2 to 2), ruin("4431143.34", "431", 2 to 2)),
+            corner("corner-ruin-stubs", listOf(size("1") { TP.cornerRuin(variant = 2) }), null, ruin("42r1", "321"), ruin("3.211", "21")),
+            corner("corner-ruin-tall", emptyList(), null, ruin("441144", "44..4"), ruin("44114..4", "41144")),
+            corner("corner-ruin-low", emptyList(), null, ruin("221.2", "2112"), ruin("2211.21", "211")),
             PieceEntry("tower", g, listOf(size("7") { TP.tower() }, size("5") { TP.tower(5) })),
         )
     }

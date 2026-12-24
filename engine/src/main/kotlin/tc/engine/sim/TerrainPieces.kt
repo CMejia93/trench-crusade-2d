@@ -171,7 +171,7 @@ object TerrainPieces {
     }
 
     /** A ruined building: walls (impassable, block sight) with two doors and a breach, rubble inside and a broken first floor reached by a ladder (3"). */
-    fun ruinedBuilding(name: String = "Ruined building"): Piece {
+    fun ruinedBuilding(name: String = "Ruined building", deck: Boolean = true): Piece {
         val c = Canvas(9, 7)
         c.rect(0, 0, 9, 7, Terrain.OPEN, 0)
         // masonry, climbed (Rulebook p.30, SCENARIOS-6): broken tops, windows (1"), a door in each long side, breaches full of rubble
@@ -179,33 +179,68 @@ object TerrainPieces {
         c.wallRun(c.row(0, 8, 6), "4211.3434")
         c.wallRun(c.col(0, 1, 5), "34r24")
         c.wallRun(c.col(8, 1, 5), "311r4")
-        c.rect(1, 1, 3, 2, Terrain.OPEN, 3)                         // first floor remnant
-        c.put(1, 3, Terrain.OPEN, 2); c.put(1, 4, Terrain.OPEN, 1)   // ladder
+        if (deck) c.floorOnWalls(3, 2)                               // what is left of the first floor (SCENARIOS-18), room under it
+        else {
+            c.rect(1, 1, 3, 2, Terrain.OPEN, 3)                      // the same as raised ground, on maps saved before
+            c.put(1, 3, Terrain.OPEN, 2); c.put(1, 4, Terrain.OPEN, 1)
+        }
         c.put(5, 4, Terrain.DIFFICULT); c.put(6, 4, Terrain.DIFFICULT); c.put(6, 5, Terrain.DIFFICULT)
         c.masonry(5, 1, 3); c.masonry(5, 2, 2)                     // inner wall, broken down
         return c.build(name, "Broken masonry walls (climbed) with windows, rubble and a 3\" floor", kind = FeatureKind.RUINED_BUILDING)
     }
 
     /**
-     * Two ruined masonry walls in an L, with broken tops and windows (SCENARIOS-6). `variant` (Christian, 2026-12-21: more variety): 0 two 6" walls round the
-     * remains of an upper floor (3") reached by stairs, rubble below; 1 a long 7" wall and a short one with a breach, a floor remnant with stairs, crates; 2 two
-     * shattered stubs with a doorway and a gap, rubble, fallen beams and debris inside, no floor.
+     * SCENARIOS-18: what is left of an upper floor in the north-west corner of a ruin: a deck 3" up, [fw]" by [fh]" from (1, 1), resting on the walls along row 0 and
+     * column 0, with bare ground under it and before its ladder, which is on the cell farthest from both walls. It is climbed only at the cells beside a wall.
      */
-    fun cornerRuin(name: String = "Corner ruin", variant: Int = 0): Piece {
+    private fun Canvas.floorOnWalls(fw: Int, fh: Int) {
+        rect(1, 1, fw, fh, Terrain.OPEN, 0)
+        put(fw + 1, fh, Terrain.OPEN); put(fw, fh + 1, Terrain.OPEN)
+        for (x in 1..fw) for (y in 1..fh) deck(x, y, 3, post = x == 1 && y < h && m[Pos(0, y)]?.look == Look.MASONRY || y == 1 && m[Pos(x, 0)]?.look == Look.MASONRY, ladder = x == fw && y == fh)
+    }
+
+    /**
+     * SCENARIOS-18: a corner ruin of any shape: [row] is its wall along the north and [col] the one down the west from the second cell, both as [Canvas.wallRun] reads
+     * them (a digit is the height, `1` a window's sill, `.` a door, `r` a breach); [floor] is how wide and deep the floor left on the walls is ([floorOnWalls]), or null.
+     * Rubble and a crate lie inside, never in a doorway.
+     */
+    fun cornerRuin(row: String, col: String, floor: Pair<Int, Int>?, name: String = "Corner ruin"): Piece {
+        val c = Canvas(row.length, col.length + 1)
+        c.wallRun(c.row(0, c.w - 1, 0), row); c.wallRun(c.col(0, 1, c.h - 1), col)
+        if (floor != null) c.floorOnWalls(floor.first, floor.second)
+        val (rx, ry) = floor?.let { (fw, fh) -> fw + 1 to fh + 1 } ?: (2 to 2)
+        c.put(rx, ry, Terrain.DIFFICULT); if (c.w > 4 && c.h > 3) c.put(rx + 1, ry, Terrain.DIFFICULT)
+        if (c.w > 5) (c.w - 2 downTo 2).firstOrNull { row[it] != '.' && Pos(it, 2) !in c.m }?.let { c.cover(it, 2, 2, Look.CRATES) }
+        return c.build(name, "Two broken masonry walls in an L (climbed) with windows and rubble" + if (floor != null) ", and a 3\" floor on them" else "", kind = FeatureKind.RUINED_CORNER)
+    }
+
+    /**
+     * Two ruined masonry walls in an L, with broken tops and windows (SCENARIOS-6), as the random tables use them. `variant` (Christian, 2026-12-21: more variety):
+     * 0 two 6" walls round the remains of an upper floor (3"), rubble below; 1 a long 7" wall and a short one with a breach, a floor remnant, crates; 2 two
+     * shattered stubs with a doorway and a gap, rubble, fallen beams and debris inside, no floor. [deck] false: the floor is raised ground with stairs of
+     * earth, as on maps saved before SCENARIOS-18.
+     */
+    fun cornerRuin(name: String = "Corner ruin", variant: Int = 0, deck: Boolean = true): Piece {
         val c: Canvas
         when (((variant % 3) + 3) % 3) {
             0 -> {
                 c = Canvas(6, 6)
                 c.wallRun(c.row(0, 5, 0), "443113"); c.wallRun(c.col(0, 1, 5), "43112")
-                c.put(1, 1, Terrain.OPEN, 3); c.put(2, 1, Terrain.OPEN, 3); c.put(1, 2, Terrain.OPEN, 3)
-                c.put(3, 1, Terrain.OPEN, 2); c.put(4, 1, Terrain.OPEN, 1)
-                c.put(2, 3, Terrain.DIFFICULT); c.put(3, 2, Terrain.DIFFICULT); c.put(3, 3, Terrain.DIFFICULT)
+                if (deck) { c.floorOnWalls(2, 2); c.put(3, 1, Terrain.OPEN); c.put(4, 1, Terrain.DIFFICULT); c.put(3, 3, Terrain.DIFFICULT) }
+                else {
+                    c.put(1, 1, Terrain.OPEN, 3); c.put(2, 1, Terrain.OPEN, 3); c.put(1, 2, Terrain.OPEN, 3)
+                    c.put(3, 1, Terrain.OPEN, 2); c.put(4, 1, Terrain.OPEN, 1)
+                    c.put(2, 3, Terrain.DIFFICULT); c.put(3, 2, Terrain.DIFFICULT); c.put(3, 3, Terrain.DIFFICULT)
+                }
             }
             1 -> {
                 c = Canvas(7, 5)
                 c.wallRun(c.row(0, 6, 0), "4431123"); c.wallRun(c.col(0, 1, 4), "3r21")
-                c.put(1, 1, Terrain.OPEN, 3); c.put(2, 1, Terrain.OPEN, 3); c.put(3, 1, Terrain.OPEN, 2); c.put(4, 1, Terrain.OPEN, 1)
-                c.put(1, 2, Terrain.DIFFICULT); c.put(2, 2, Terrain.DIFFICULT); c.put(1, 3, Terrain.DIFFICULT)
+                if (deck) { c.floorOnWalls(2, 2); c.put(3, 1, Terrain.OPEN); c.put(4, 1, Terrain.DIFFICULT); c.put(1, 3, Terrain.DIFFICULT) }
+                else {
+                    c.put(1, 1, Terrain.OPEN, 3); c.put(2, 1, Terrain.OPEN, 3); c.put(3, 1, Terrain.OPEN, 2); c.put(4, 1, Terrain.OPEN, 1)
+                    c.put(1, 2, Terrain.DIFFICULT); c.put(2, 2, Terrain.DIFFICULT); c.put(1, 3, Terrain.DIFFICULT)
+                }
                 c.cover(4, 3, 2, Look.CRATES); c.cover(5, 3, 1, Look.AMMO)
             }
             else -> {

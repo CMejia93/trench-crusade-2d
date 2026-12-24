@@ -74,12 +74,13 @@ class BuilderPiecesTest {
 
     /** A map holds its pieces' cells: one saved before keeps its old shapes, still known, and takes the new one by its size. */
     @Test fun aMapSavedBeforeKeepsItsOldPieces() {
-        for ((id, new) in listOf("barrels" to "3x1in", "sandbag-emplacement" to "4x3")) {
+        for ((id, new) in listOf("barrels" to "3x1in", "sandbag-emplacement" to "4x3", "corner-ruin-floor" to "6x6", "corner-ruin-long" to "7x5", "ruined-building" to "9x7")) {
             val old = entry(id).piece("1")!!
-            assertEquals(2, old.cells.values.maxOf { it.ob }, id)
+            if (entry(id).group == PieceGroup.RUINS) assertTrue(old.cells.keys.none { it.up == 1 } && old.maxHeight == 3, "$id: its floor is raised ground")
+            else assertEquals(2, old.cells.values.maxOf { it.ob }, id)
             assertEquals(PieceRef(id, "1"), PieceCatalog.identify(old.with(ref = null)), id)
-            assertTrue(entry(id).offered.none { it.key == "1" }, id); assertEquals(new, entry(id).first.key)
-            val saved = PlayerMaps.done(MapEdit.place(PlayerMaps.empty, old, 12, 12))
+            assertTrue(entry(id).offered.none { it.key == "1" }, id); assertTrue(entry(id).offered.any { it.key == new }, id)
+            val saved = PlayerMaps.done(MapEdit.place(PlayerMaps.empty, old, 8, 4))
             val back = MapIo.fromJson(MapIo.toJson(saved.layout))
             assertEquals(old.cells, back.placements.single().piece.cells, id); assertEquals(PieceRef(id, "1"), back.placements.single().piece.ref)
             val now = PlayerMaps.done(MapEdit.resize(back, back.placements.single().id!!, new)).layout.placements.single().piece
@@ -90,5 +91,71 @@ class BuilderPiecesTest {
     @Test fun thePaletteStillPutsDownThreeInchesOfSandbagsFirst() {
         assertEquals("3", entry("sandbags").first.key); assertEquals(listOf("1", "2", "3", "4", "6", "8"), entry("sandbags").offered.map { it.key })
         assertEquals(listOf(0, 1, 2, 3), entry("sandbag-corner").turns("3x3"))
+    }
+
+    // ------------------------------------------------------------ P2: corner ruins
+
+    /** Every offered corner ruin and the ruined building, by its name and its piece as it is made. */
+    private val ruins = PieceCatalog.entries.filter { it.id.startsWith("corner-ruin") || it.id == "ruined-building" }.flatMap { e -> e.sizes.filter { it.key != "1" || e.id == "corner-ruin-stubs" }.map { "${e.id} ${it.key}" to e.piece(it.key)!! } }
+    private val floored = ruins.filter { (_, p) -> p.cells.keys.any { it.up == 1 } }
+    private fun game(b: Board, vararg ms: Pair<String, Pos>): GameState {
+        val g = GameState(data, b, ms.mapIndexed { i, (id, at) -> ModelState(i, i % 2, i, data.model(id), at) }, 5, TestShared.cache, ArrayList())
+        g.startTurn(SeededRng(1)); g.beginActivation(g.models[0]); return g
+    }
+
+    @Test fun theCornerRuinsComeInManyShapes() {
+        assertEquals(listOf("5x5", "6x6", "8x6", "6x8"), entry("corner-ruin-floor").offered.map { it.key }); assertEquals("6x6", entry("corner-ruin-floor").first.key)
+        assertEquals(4, ruins.count { it.first.startsWith("corner-ruin-tall") || it.first.startsWith("corner-ruin-low") })
+        assertEquals(setOf("corner-ruin-floor", "corner-ruin-long", "ruined-building"), floored.map { it.first.substringBefore(" ") }.toSet())
+    }
+
+    @Test fun `p30 a ruin's floor rests on its walls with no raised ground under it`() {
+        for ((name, p) in ruins) assertTrue(p.cells.none { (q, c) -> q.up == 0 && c.h != 0 }, "$name: no earth")
+        for ((name, p) in floored) {
+            val floor = p.cells.keys.filter { it.up == 1 }.toSet()
+            fun wall(q: Pos) = p.cells[q]?.let { it.look == Look.MASONRY && it.ob >= 3 } == true
+            fun touches(q: Pos) = wall(Pos(q.x - 1, q.y)) || wall(Pos(q.x, q.y - 1))
+            for (q in floor) {
+                val c = p.cells.getValue(q)
+                assertEquals(3, c.h, "$name $q"); assertTrue(!c.post || touches(q), "$name $q: a post only by a wall")
+                assertTrue(touches(q) || listOf(q.step(-1, 0), q.step(0, -1)).any { it in floor && touches(it) || it.step(-1, 0) in floor && touches(it.step(-1, 0)) }, "$name $q hangs on nothing")
+            }
+            assertEquals(listOf(Pos(floor.maxOf { it.x }, floor.maxOf { it.y }, 1)), p.cells.filterValues { it.ladder }.keys.toList(), name)
+        }
+    }
+
+    @Test fun `p15 p19 p30 a model goes up the ladder without a Climb, stands on the floor and one stands under it`() {
+        for ((name, p) in floored) {
+            val b = bare(put(p, 3, 3)); val up = b.decks.keys; val ladder = b.ladders.single(); val foot = Pos(ladder.x + 1, ladder.y)
+            for (id in listOf("wretched" to 25, "janissary" to 32, "sorcerer" to 50)) {
+                val g = game(b, id.first to Pos(14, 14)); val m = g.models[0]
+                assertEquals(id.second, g.baseMm(m), id.first)
+                val on = up.filter { g.fits(it, m) && g.standAt(it, m) != null }
+                assertTrue(on.isNotEmpty(), "$name: a ${id.second}mm base stands on it"); assertTrue(on.all { g.standing(it) == 3.0 }, name)
+                val h = game(b, id.first to Pos(foot.x + 1, foot.y + 1)); val n = h.models[0]
+                val plan = on.firstNotNullOfOrNull { h.movePlanH(n, it, budget = 1200)?.takeIf { r -> h.routeTests(n, r, dash = false).isEmpty() } }
+                assertNotNull(plan, "$name: a ${id.second}mm base goes up its ladder with no roll")
+            }
+            val g = game(b, "janissary" to Pos(14, 14))
+            assertTrue(up.any { g.fits(it.flat, g.models[0]) }, "$name: a model stands under it")
+        }
+    }
+
+    @Test fun `p20 p30 a door is walked through, a window is seen through and its sill crossed`() {
+        var doors = 0; var windows = 0
+        for ((name, p) in ruins.filter { it.first.startsWith("corner-ruin") && !it.first.endsWith("-table") }) for (x in 1 until p.w - 1) {
+            val c = p.cells[Pos(x, 0)] ?: continue
+            val door = c.t == Terrain.OPEN && c.ob == 0; val window = c.look == Look.MASONRY && c.ob == 1
+            if (!door && !window) continue
+            val out = Pos(3 + x, 5); val within = Pos(3 + x, 7); val b = bare(put(p, 3, 6))
+            assertTrue(b.obstacleAt(within) == 0 && b.at(within) != Terrain.WALL, "$name: something stands in the opening at $x")
+            val g = game(b, "wretched" to out, "wretched" to Pos(14, 14)); val m = g.models[0]
+            val plan = assertNotNull(g.movePlanH(m, within, budget = 600), "$name at $x")
+            assertEquals(200, plan.len, "$name at $x: straight through"); assertEquals(emptyList(), g.routeTests(m, plan, dash = false), "$name at $x")
+            val s = game(b, "janissary" to Pos(3 + x, 3), "janissary" to within)
+            assertTrue(s.view(s.models[0], s.models[1]) != Sight.View.NONE, "$name: seen through the opening at $x")
+            if (door) doors++ else windows++
+        }
+        assertTrue(doors >= 6 && windows >= 10, "$doors doors, $windows windows")
     }
 }

@@ -51,6 +51,45 @@ class DeckViewTest {
         }
     }
 
+    /** SCENARIOS-18: a floor beside a masonry wall rests on it: no post on that side, its boards go on to the wall's face, a beam runs into the wall. */
+    @Test fun aFloorRestsOnTheWallsOfItsRuin() {
+        for (piece in listOf(TerrainPieces.cornerRuin("443.34", "43112", 2 to 2), TerrainPieces.ruinedBuilding(), TerrainPieces.barracks(deck = true), TerrainPieces.gantry(6))) for (turn in 0..3) {
+            val p = piece.turned(turn); val name = "${piece.name} turned $turn"
+            val b = Maps.board(MapLayout("t", "T", 20, 20, listOf(Placement(p, 5, 5, single = true)), zone = 0)); val m = TableMeshes.build(b)
+            fun v(i: Int) = V3(m.positions[i * 3].toDouble(), m.positions[i * 3 + 1].toDouble(), m.positions[i * 3 + 2].toDouble())
+            val tris = (0 until m.triangleCount).map { t -> (0 until 3).map { v(m.indices[t * 3 + it]) } }
+            val boards = tris.filter { t -> t.all { abs(it.y - 3.0) < 1e-6 } }
+            var sides = 0
+            for (d in b.decks.keys) for ((dx, dy) in listOf(-1 to 0, 1 to 0, 0 to -1, 0 to 1)) {
+                val w = d.flat.step(dx, dy); if (d.step(dx, dy) in b.decks || b.lookAt(w) != tc.engine.sim.Look.MASONRY || b.heightAt(w) < 3) continue
+                sides++
+                val x = d.x + 0.5 + dx * 0.65; val z = d.y + 0.5 + dy * 0.65          // in the strip between the cell's edge and the wall
+                assertTrue(boards.any { t -> val s = (0..2).map { i -> val a = t[i]; val c = t[(i + 1) % 3]; (c.x - a.x) * (z - a.z) - (c.z - a.z) * (x - a.x) }; s.all { it >= -1e-9 } || s.all { it <= 1e-9 } }, "$name: a gap between the boards of $d and the wall")
+                // a post is 0.16" square, just inside the edge of its cell, from the ground to the boards
+                val px = d.x + 0.5 + dx * 0.38; val pz = d.y + 0.5 + dy * 0.38
+                assertTrue(tris.none { t -> t.all { abs(it.x - px) < 0.1 && abs(it.z - pz) < 0.1 } && t.maxOf { it.y } - t.minOf { it.y } > 2 }, "$name: a post on $d against the wall")
+            }
+            assertTrue(sides >= 3, name)
+            assertTrue(tris.any { t -> t.all { abs(it.y - 2.57) < 1e-6 } }, "$name: a beam under the boards")
+        }
+    }
+
+    /** SCENARIOS-18: doors and windows between walls at least 3" high carry a lintel over any head; other gaps do not. */
+    @Test fun aDoorAndAWindowHaveALintel() {
+        fun openings(p: tc.engine.sim.Piece): Map<Pos, Int> {
+            val b = Maps.board(MapLayout("t", "T", 20, 20, listOf(Placement(p, 5, 5, single = true)), zone = 0))
+            return b.features.single().cells.flatMap { q -> listOf(1 to 0, 0 to 1).map { (dx, dy) -> Pos(q.x - 5, q.y - 5) to TableMeshes.opening(b, q, dx, dy).size } }.filter { it.second > 0 }.toMap()
+        }
+        assertEquals(mapOf(Pos(2, 0) to 1), openings(TerrainPieces.cornerRuin("443.34", "43112", 2 to 2)), "the door; the west wall's window ends in a 2\" stub")
+        assertEquals(mapOf(Pos(1, 0) to 2, Pos(0, 2) to 2), openings(TerrainPieces.cornerRuin("441144", "44..4", null)))
+        assertEquals(emptyMap(), openings(TerrainPieces.cornerRuin("221.2", "2112", null)), "low walls")
+        for (l in Maps.all) { val b = Maps.board(l); val m = TableMeshes.build(b)
+            for (f in b.features) for (q in f.cells) for ((dx, dy) in listOf(1 to 0, 0 to 1)) for (o in TableMeshes.opening(b, q, dx, dy)) {
+                val low = (0 until m.vertexCount).filter { m.normals[it * 3 + 1] < -0.9f && abs(m.positions[it * 3] - o.x - 0.5f) < 1.6f && abs(m.positions[it * 3 + 2] - o.y - 0.5f) < 1.6f }.minOf { m.positions[it * 3 + 1] }
+                assertTrue(low >= 2.5f, "${l.id}: something hangs $low over the opening at $o")
+            } }
+    }
+
     @Test fun aTapFindsTheDeckOrTheGroundUnderIt() {
         val cam = TableCamera(20, 11); val w = 1000.0; val h = 700.0
         val on = assertNotNull(cam.project(V3(10.5, 3.0, 5.5), w, h))

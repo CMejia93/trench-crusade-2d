@@ -137,9 +137,11 @@ class NewTablesTest {
         Crossing("gallows-redoubt", "bridge", Pos(14, 11), d(15, 11), d(16, 11), Pos(17, 11), Pos(15, 11)),
         Crossing("gallows-redoubt", "bridge-mid", Pos(17, 13), d(17, 14), d(17, 14), Pos(17, 16), null),
         Crossing("cinder-shelf", "bridge", Pos(14, 11), d(15, 11), d(15, 11), Pos(16, 11), null),
+        Crossing("cinder-shelf", "ruin", Pos(11, 21), d(10, 21), d(9, 20), d(9, 20), Pos(9, 20)),                   // SCENARIOS-18: up its ladder and over its floor
         Crossing("barracks-row", "obj-q1", Pos(13, 3), d(12, 3), d(10, 6), Pos(13, 3), Pos(11, 5)),
         Crossing("barracks-row", "bridge", Pos(11, 8), d(11, 7), d(11, 7), d(11, 6), null),
         Crossing("shattered-abbey", "bridge", Pos(12, 20), d(14, 20), d(14, 20), Pos(16, 19), null),
+        Crossing("shattered-abbey", "obj-q2", Pos(13, 26), d(12, 26), d(10, 25), d(10, 25), Pos(10, 26)),
         Crossing("forward-saps", "bridge", Pos(18, 10), d(19, 10), d(19, 10), Pos(20, 10), null),
         Crossing("forward-saps", "boards-n", Pos(7, 9), d(8, 9), d(9, 9), Pos(10, 9), Pos(8, 9)),
         Crossing("forward-saps", "boards-s", Pos(7, 25), d(8, 25), d(9, 25), Pos(10, 25), Pos(8, 25)),

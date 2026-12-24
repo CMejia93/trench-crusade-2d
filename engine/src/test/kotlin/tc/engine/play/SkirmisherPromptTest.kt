@@ -113,8 +113,8 @@ class SkirmisherPromptTest {
         assertEquals(emptyList(), pathErrors.toList())
     }
 
-    /** TEST-6: quick sample = seeds 10 and 11 (both see a charge since SIM-48; seeds 4-6 before); all 8 seeds are the slow test. */
-    @Test fun `an evade is asked quick sample`() = evadeAsked(10L..11L)
+    /** TEST-6: quick sample = seeds 14 and 15 (both see a charge since SCENARIOS-18; seeds 10 and 11 before); all 8 seeds are the slow test. */
+    @Test fun `an evade is asked quick sample`() = evadeAsked(14L..15L)
 
     @Test @Tag("slow") fun `an evade is asked with both chances and the charger's route, then where to, from legal cells only`() = evadeAsked(1L..8L)
 

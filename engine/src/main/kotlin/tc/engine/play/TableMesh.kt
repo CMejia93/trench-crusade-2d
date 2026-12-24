@@ -134,6 +134,7 @@ object TableMeshes {
             t == Terrain.DANGEROUS -> 0x4A2A22
             t == Terrain.DIFFICULT -> 0x3A3020
             t == Terrain.TRENCH -> 0x4A3624
+            stairs(board, p) -> 0x7E766A
             board.groundAt(p) > 0 -> 0x6A5B46
             else -> 0x4E4232
         }
@@ -154,10 +155,14 @@ object TableMeshes {
             t == Terrain.DANGEROUS && f?.kind != FeatureKind.CRATER_FIELD -> Surface.WIRE to c
             t == Terrain.DANGEROUS || t == Terrain.DIFFICULT -> Surface.MUD to 0x3A3020
             t == Terrain.TRENCH -> Surface.DUCKBOARDS to c
+            stairs(board, p) -> Surface.ASHLAR to 0x7E766A
             board.groundAt(p) > 0 -> (raisedSurface(board, p) ?: Surface.EARTH) to 0x5E503E
             else -> Surface.EARTH to c
         }
     }
+
+    /** SCENARIOS-18: raised ground inside a ruin is stone, its stairs or a floor filled in under them, never earth. */
+    private fun stairs(board: Board, p: Pos): Boolean = board.groundAt(p) > 0 && board.featureAt(p)?.kind.let { it == FeatureKind.RUINED_BUILDING || it == FeatureKind.RUINED_CORNER }
 
     /** APP-171: rock for a rock shelf, scrub for a hill, by the piece's name; null for any other raised ground (earth). */
     private fun raisedSurface(board: Board, p: Pos): Surface? {
@@ -404,8 +409,10 @@ object TableMeshes {
             b.quad(V3(x0, top, z0), V3(x1, top, z0), V3(x1, top, z1), V3(x0, top, z1), TableCamera.UP, linear(col?.color ?: groundColor(board, p), shade))
 
             // sides facing lower neighbours (cliffs, wall faces, the table's edge)
-            val sideRgb = col?.color ?: if (g > 0) 0x4A3E30 else 0x2E261C
-            if (col == null) b.skin(Surface.EARTH, if (g > 0 && raisedSurface(board, p) == Surface.ROCK) Surface.ROCK_SIDE else Surface.EARTH_SIDE, sideRgb)
+            val stone = stairs(board, p)
+            val sideRgb = col?.color ?: if (stone) 0x6E665C else if (g > 0) 0x4A3E30 else 0x2E261C
+            val sideOf = if (stone) Surface.ASHLAR else if (g > 0 && raisedSurface(board, p) == Surface.ROCK) Surface.ROCK_SIDE else Surface.EARTH_SIDE
+            if (col == null) b.skin(Surface.EARTH, sideOf, sideRgb)
             val sides = listOf(
                 Triple(Pos(x - 1, y), V3(-1.0, 0.0, 0.0), listOf(V3(x0, 0.0, z0), V3(x0, 0.0, z1))),
                 Triple(Pos(x + 1, y), V3(1.0, 0.0, 0.0), listOf(V3(x1, 0.0, z0), V3(x1, 0.0, z1))),
@@ -425,7 +432,7 @@ object TableMeshes {
                 } else b.quad(V3(a.x, low, a.z), V3(c.x, low, c.z), V3(c.x, top, c.z), V3(a.x, top, a.z), n, linear(sideRgb, 0.85))
                 if (p in board.ladders && top - low > 1) {
                     ladder(b, a, c, n, low, top)
-                    if (col != null) columnSkin(b, board, p, col.color) else b.skin(Surface.EARTH, if (raisedSurface(board, p) == Surface.ROCK) Surface.ROCK_SIDE else Surface.EARTH_SIDE, sideRgb)
+                    if (col != null) columnSkin(b, board, p, col.color) else b.skin(Surface.EARTH, sideOf, sideRgb)
                 }
             }
 
@@ -434,6 +441,7 @@ object TableMeshes {
             val oh = board.obstacleAt(p).toDouble()
             if (col == null && oh > 0 && p !in over && p !in drawnWhole) { b.tint = grime(p); prop(b, board, p, g, oh); b.tint = null }
         }
+        for (y in 0 until board.height) for (x in 0 until board.width) for ((dx, dy) in listOf(1 to 0, 0 to 1)) lintel(b, board, Pos(x, y), dx, dy, over)
         if (decks) for ((p, d) in board.decks) deck(b, board, p, d, over)
         for (i in TrenchDecor.of(board)) decor(b, board, i)
         // SCENARIOS-6, APP-201: each wrecked vehicle, cart and wreck, the fallen beams and the statues' figures
@@ -567,6 +575,44 @@ object TableMeshes {
         }
     }
 
+    /**
+     * SCENARIOS-18: the cells of a door or a window (`.` or `1` in [tc.engine.sim.Canvas.wallRun]) that begins beside the wall cell [p] toward `dx`, `dy`: one or two of
+     * them, with masonry of the same piece at least 3" high at both ends, one of which goes on as a wall. Empty when there is none.
+     */
+    internal fun opening(board: Board, p: Pos, dx: Int, dy: Int): List<Pos> {
+        if (p.up != 0 || !board.inBounds(p)) return emptyList()
+        val f = board.featureAt(p) ?: return emptyList(); val g = board.groundAt(p)
+        fun jamb(q: Pos) = board.lookAt(q) == Look.MASONRY && board.obstacleAt(q) >= 3
+        fun open(q: Pos) = board.groundAt(q) == g && if (board.obstacleAt(q) == 0) board.at(q) == Terrain.OPEN else board.lookAt(q) == Look.MASONRY && board.obstacleAt(q) == 1
+        if (!jamb(p)) return emptyList()
+        val out = ArrayList<Pos>(2); var q = p.step(dx, dy)
+        while (out.size < 3 && board.inBounds(q) && board.featureAt(q) == f && open(q)) { out += q; q = q.step(dx, dy) }
+        return if (out.size in 1..2 && board.inBounds(q) && board.featureAt(q) == f && jamb(q) && (mate(board, p, -dx, -dy) || mate(board, q, dx, dy))) out else emptyList()
+    }
+
+    /** SCENARIOS-18: how thick a lintel is; its underside is at least 2.6" up, over any model's head. */
+    const val LINTEL = 0.3
+
+    /**
+     * SCENARIOS-18: the stone over the [opening] beside [p], level with the lower of its two ends, so a door or a window reads as one. It is drawn only: the rules
+     * see and move through the opening whatever the height, so a shot from high up can pass where the lintel is.
+     */
+    private fun lintel(b: Builder, board: Board, p: Pos, dx: Int, dy: Int, over: Set<Pos>) {
+        val cells = opening(board, p, dx, dy); if (cells.isEmpty()) return
+        val end = cells.last().step(dx, dy)
+        if (over.isNotEmpty() && (p in over || end in over || cells.any { it in over })) return
+        val g = board.groundAt(p).toDouble(); val top = g + minOf(board.obstacleAt(p), board.obstacleAt(end)) + 0.03
+        // it lies 0.2" into the wall at both ends and stands a little proud of its faces
+        val x0 = if (dx != 0) p.x + 0.8 else p.x + 0.5; val z0 = if (dy != 0) p.y + 0.8 else p.y + 0.5
+        b.tint = grime(p); b.skin(Surface.ASHLAR, Surface.ASHLAR, 0x8A8276, turnTop = dy != 0)
+        b.slab(x0, z0, x0 + dx * (cells.size + 0.4), z0 + dy * (cells.size + 0.4), MASONRY_THICK + 0.08, g, listOf(top, top), 0x8A8276, deep = LINTEL)
+        b.tint = null
+    }
+
+    /** SCENARIOS-18: whether the wall cell [p] holds a lintel on some side: it then stands whole, with no steps down toward the opening. */
+    private fun holdsLintel(board: Board, p: Pos): Boolean = SIDES.any { (dx, dy) -> opening(board, p, dx, dy).isNotEmpty() }
+    private val SIDES = listOf(-1 to 0, 1 to 0, 0 to -1, 0 to 1)
+
     /** APP-234: the wood of a barrel's staves and the iron of its hoops. */
     private const val STAVES = 0x7A4A2C
     private const val IRON = 0x4A4A3A
@@ -574,10 +620,13 @@ object TableMeshes {
     /** MOVE-17: the timber of a deck's planks and posts. */
     private const val PLANKS = 0x7D6444
     private const val POST = 0x5A452E
+    /** SCENARIOS-18: how thick the beam under a floor that rests on a wall is. */
+    private const val BEAM = 0.18
     /**
      * MOVE-17: the deck on cell [p]: planks laid across its run, an edge where it ends, its underside, a post down to the ground at its outer sides where one holds
      * it up (none where the wall under it reaches it), the ladder on a side it can be climbed from, and the rail or sandbags on it. It is part of the terrain
-     * mesh, so APP-50's see-through cut opens it over a model under it.
+     * mesh, so APP-50's see-through cut opens it over a model under it. SCENARIOS-18: a side along a masonry wall as high as its underside rests on that wall: no
+     * post on that cell, the boards go on to the wall's face, and a beam under them, across the whole floor, is let into it.
      */
     private fun deck(b: Builder, board: Board, p: Pos, d: Deck, over: Set<Pos>) {
         fun below(q: Pos) = if (q in over) board.groundAt(q).toDouble() else drawnTop(board, q)
@@ -588,24 +637,53 @@ object TableMeshes {
         val walk = board.featureAt(p)?.cells?.filter { it.up == p.up }.orEmpty()
         val turned = walk.isNotEmpty() && (walk.maxOf { it.x } - walk.minOf { it.x }).let { wide -> wide <= 1 && walk.maxOf { it.y } - walk.minOf { it.y } > wide }
         val ns = turned || (joins(0, -1) || joins(0, 1)) && !(joins(-1, 0) || joins(1, 0))
+        // whether the deck on [q] rests on a masonry wall that runs along its side `dx`, `dy`
+        fun rests(q: Pos, dx: Int, dy: Int): Boolean = q.flat.step(dx, dy).let { w -> board.inBounds(w) && w !in over && board.lookAt(w) == Look.MASONRY && board.heightAt(w) >= low &&
+            (mate(board, w, dy, dx) || mate(board, w, -dy, -dx)) }
+        val reach = (1 - MASONRY_THICK) / 2
+        fun toWall(dx: Int, dy: Int) = if (!joins(dx, dy) && rests(p, dx, dy)) reach else 0.0
+        val ax = x0 - toWall(-1, 0); val bx = x1 + toWall(1, 0); val az = z0 - toWall(0, -1); val bz = z1 + toWall(0, 1)
         b.tint = grime(p)
         b.skin(Surface.PLANKS, Surface.PLANKS, PLANKS, turnTop = !ns)
-        b.quad(V3(x0, top, z0), V3(x1, top, z0), V3(x1, top, z1), V3(x0, top, z1), TableCamera.UP, linear(PLANKS, if (d.t == Terrain.DIFFICULT) 0.7 else 1.0))
-        b.quad(V3(x0, low, z0), V3(x1, low, z0), V3(x1, low, z1), V3(x0, low, z1), V3(0.0, -1.0, 0.0), linear(PLANKS, 0.45))
+        b.quad(V3(ax, top, az), V3(bx, top, az), V3(bx, top, bz), V3(ax, top, bz), TableCamera.UP, linear(PLANKS, if (d.t == Terrain.DIFFICULT) 0.7 else 1.0))
+        b.quad(V3(ax, low, az), V3(bx, low, az), V3(bx, low, bz), V3(ax, low, bz), V3(0.0, -1.0, 0.0), linear(PLANKS, 0.45))
+        // the beam: down the column of the floor when a wall stands at an end of it, else along the row
+        fun wallAlong(dx: Int, dy: Int): Boolean { var q = p; while (board.decks[q.step(dx, dy)]?.h == d.h) q = q.step(dx, dy); return rests(q, dx, dy) }
+        val down = wallAlong(0, -1) || wallAlong(0, 1)
+        if (down || wallAlong(-1, 0) || wallAlong(1, 0)) {
+            b.skin(Surface.PLANKS, Surface.PLANKS, PLANKS)
+            // from inside the wall, or the edge of the cell
+            fun box(x0: Double, x1: Double, z0: Double, z1: Double) {
+                b.box(x0, x1, low - BEAM, low, z0, z1, POST)
+                b.quad(V3(x0, low - BEAM, z0), V3(x1, low - BEAM, z0), V3(x1, low - BEAM, z1), V3(x0, low - BEAM, z1), V3(0.0, -1.0, 0.0), linear(POST, 0.6))
+            }
+            val inWall = 0.1; fun into(at: Double, edge: Double) = if (at < edge) at - inWall else if (at > edge) at + inWall else at
+            if (down) box(x0 + 0.5 - BEAM / 2, x0 + 0.5 + BEAM / 2, into(az, z0), into(bz, z1)) else box(into(ax, x0), into(bx, x1), z0 + 0.5 - BEAM / 2, z0 + 0.5 + BEAM / 2)
+        }
         val ground = below(p.flat); val half = 0.08
-        var ladder = p in board.ladders; var posts = d.post && ground < low - 1e-9
+        var ladder = p in board.ladders
+        // a cell that rests on a wall needs no post on its open sides either: the wall and the beam carry it
+        val held = SIDES.any { (dx, dy) -> !joins(dx, dy) && rests(p, dx, dy) }; var posts = d.post && !held && ground < low - 1e-9
         val sides = listOf(
             Triple(p.step(-1, 0), V3(-1.0, 0.0, 0.0), V3(x0, 0.0, z0) to V3(x0, 0.0, z1)), Triple(p.step(1, 0), V3(1.0, 0.0, 0.0), V3(x1, 0.0, z0) to V3(x1, 0.0, z1)),
             Triple(p.step(0, -1), V3(0.0, 0.0, -1.0), V3(x0, 0.0, z0) to V3(x1, 0.0, z0)), Triple(p.step(0, 1), V3(0.0, 0.0, 1.0), V3(x0, 0.0, z1) to V3(x1, 0.0, z1)))
         // the ladder goes up the end of the walkway, not its long side
         for ((s, n, e) in if (turned) sides.takeLast(2) + sides.take(2) else sides) {
-            if (board.decks[s]?.h == d.h) continue
-            val (a, c) = e
+            val dx = n.x.toInt(); val dy = n.z.toInt()
             b.skin(Surface.PLANKS, Surface.PLANKS, PLANKS)
-            b.quad(V3(a.x, low, a.z), V3(c.x, low, c.z), V3(c.x, top, c.z), V3(a.x, top, a.z), n, linear(PLANKS, 0.65))
+            fun edge(a: V3, c: V3) = b.quad(V3(a.x, low, a.z), V3(c.x, low, c.z), V3(c.x, top, c.z), V3(a.x, top, a.z), n, linear(PLANKS, 0.65))
+            if (board.decks[s]?.h == d.h) {
+                // the end of the boards that reach a wall, where the next cell's do not
+                if (dx != 0) { if (az < z0 && !rests(s, 0, -1)) edge(V3(e.first.x, 0.0, az), V3(e.first.x, 0.0, z0)); if (bz > z1 && !rests(s, 0, 1)) edge(V3(e.first.x, 0.0, z1), V3(e.first.x, 0.0, bz)) }
+                else { if (ax < x0 && !rests(s, -1, 0)) edge(V3(ax, 0.0, e.first.z), V3(x0, 0.0, e.first.z)); if (bx > x1 && !rests(s, 1, 0)) edge(V3(x1, 0.0, e.first.z), V3(bx, 0.0, e.first.z)) }
+                continue
+            }
+            val (a, c) = e
+            if (dx != 0) (if (dx < 0) ax else bx).let { edge(V3(it, 0.0, az), V3(it, 0.0, bz)) } else (if (dy < 0) az else bz).let { edge(V3(ax, 0.0, it), V3(bx, 0.0, it)) }
+            if (rests(p, dx, dy)) continue
             val side = s.flat
             if (ladder && board.inBounds(side) && top - below(side) > 1) { ladder(b, a, c, n, below(side), top); ladder = false }
-            if (d.post && ground < low - 1e-9) {
+            if (d.post && !held && ground < low - 1e-9) {
                 val cx = (a.x + c.x) / 2 - n.x * half * 1.5; val cz = (a.z + c.z) / 2 - n.z * half * 1.5
                 b.skin(Surface.PLANKS, Surface.PLANKS, PLANKS, turnSide = true)
                 b.box(cx - half, cx + half, ground, low, cz - half, cz + half, POST); posts = false
@@ -656,11 +734,11 @@ object TableMeshes {
     /** How many of the four-cell lengths of a wall have a broken stretch in them. */
     private const val BROKEN = 0.9
 
-    /** APP-234: a cell of a wall that can have a [brokenTop]: not a corner, a wall of one cell or the sill of a window. */
+    /** APP-234: a cell of a wall that can have a [brokenTop]: not a corner, a wall of one cell, the sill of a window or the end that holds a [lintel]. */
     internal fun mayBreak(board: Board, p: Pos): Boolean {
         if (!board.inBounds(p) || board.obstacleAt(p) == 0 || board.lookAt(p).let { it != Look.MASONRY && it != Look.STONE_WALL }) return false
         val ns = mate(board, p, 0, -1) || mate(board, p, 0, 1); val ew = mate(board, p, -1, 0) || mate(board, p, 1, 0)
-        if (ns == ew) return false
+        if (ns == ew || holdsLintel(board, p)) return false
         // the sill of a window: the cells beyond both ends of its row are higher
         val h = board.heightAt(p)
         fun higherBeyond(side: Int): Boolean {
@@ -733,9 +811,10 @@ object TableMeshes {
                 else slope(from, from + 1, listOf(edge(q0)) + listOf(top, deep, top - oh * dip * 0.3 * j).let { if (hash(p, 9) > 0.5) it else it.reversed() } + edge(q1))
             } else if (corners.isEmpty() || n || s || w || e) {
                 // toward a curve the arm ends just past the middle, where the slanting one takes over
-                fun end(joined: Boolean, side: Int) = if (joined || corners.any { (dx, dy) -> (if (ns) dy else dx) == side }) 0 else steps
+                fun curve(side: Int) = corners.any { (dx, dy) -> (if (ns) dy else dx) == side }
+                fun end(joined: Boolean, side: Int) = if (joined || curve(side) || opening(board, p, if (ns) 0 else side, if (ns) side else 0).isNotEmpty()) 0 else steps
                 val from = if (ns) z0 else x0; val before = if (ns) n else w; val after = if (ns) s else e
-                val lo = if (!before && end(false, -1) == 0) 0.5 - t / 2 else 0.0; val hi = if (!after && end(false, 1) == 0) 0.5 + t / 2 else 1.0
+                val lo = if (!before && curve(-1)) 0.5 - t / 2 else 0.0; val hi = if (!after && curve(1)) 0.5 + t / 2 else 1.0
                 arm(ns, from + lo, from + hi, end(before, -1), end(after, 1))
             }
             val alone = corners.size == 1 && !(n || s || w || e)
