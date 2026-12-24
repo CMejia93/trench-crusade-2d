@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import tc.engine.play.BaseSpot
 import tc.engine.play.FxPose
 import tc.engine.play.GhostPath
 import tc.engine.play.ModelView
@@ -111,6 +112,8 @@ internal class PathDraw(val model: ModelView, val path: GhostPath, board: Board)
         }
         out
     }
+    /** Where the ghosts stand: the numbers of the levels keep clear of them (APP-231). */
+    val spots: List<BaseSpot> = path.ghosts.map { g -> g.inches().let { BaseSpot(it.x, it.y, model.baseMm / 50.8f) } }
     /** How far (inches) is left from the held ghost, for the plain circle drawn while it is dragged; null when none is held. */
     val circle: Pair<Offset, Float>? = path.held?.let { h -> path.view?.takeIf { it.chain && it.left > 0 }?.let { v -> path.ghosts[h].inches() to v.left / 100f } }
 
@@ -196,13 +199,18 @@ private fun DrawScope.ghostToken(m: ModelView, at: Offset, c: Float, paint: Text
 
 /** The lengths of the legs and the ruler above the last ghost in reach; `at` turns a table point (inches) into a screen point. */
 internal fun DrawScope.drawPathLabels(d: PathDraw, paint: TextPen, at: (Offset) -> Offset?, head: (Offset) -> Offset?) {
+    for ((s, o) in pathLabels(d, paint.bold, at, head)) rulerLabel(s, o, paint)
+}
+
+/** The labels of a path and where each goes, the ruler last. */
+internal fun DrawScope.pathLabels(d: PathDraw, bold: Boolean, at: (Offset) -> Offset?, head: (Offset) -> Offset?): List<Pair<String, Offset>> = buildList {
     val ruler = d.path.ghosts.getOrNull(d.path.good - 1)?.let { head(it.inches()) }
-    val half = if (ruler == null || d.legLabels.isEmpty()) 0f else TextPen(paint.bold).apply { textSize = 13.sp.toPx(); fakeBold = true }.measureText(d.ruler) / 2 + 24.dp.toPx()
+    val half = if (ruler == null || d.legLabels.isEmpty()) 0f else rulerBox(d.ruler, ruler, bold).width / 2 + 18.dp.toPx()
     for ((o, s) in d.legLabels) at(o)?.let { p ->
         val q = p + Offset(0f, 12.dp.toPx())
         // the ruler hides the length of a short last leg: that length goes just under it
         val hidden = ruler != null && kotlin.math.abs(q.x - ruler.x) < half && kotlin.math.abs(q.y - ruler.y) < 22.dp.toPx()
-        rulerLabel(s, if (hidden) Offset(q.x, ruler!!.y + 22.dp.toPx()) else q, paint)
+        add(s to if (hidden) Offset(q.x, ruler!!.y + 22.dp.toPx()) else q)
     }
-    if (ruler != null) rulerLabel(d.ruler, ruler, paint)
+    if (ruler != null) add(d.ruler to ruler)
 }

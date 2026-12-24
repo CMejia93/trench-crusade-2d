@@ -10,6 +10,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import tc.engine.i18n.Tr
 import tc.engine.play.BaseSpot
+import tc.engine.play.Covered
 import tc.engine.play.DragSnap
 import tc.engine.play.Level
 import tc.engine.play.LevelLabels
@@ -20,28 +21,37 @@ import tc.engine.sim.Pos
 
 // APP-205: the 2D map always shows the height a model stands at on each level of the table (LevelLabels, engine), at one size on screen whatever the zoom.
 
-/** The numbers of the levels of a table, and where they were last put: they are placed again only when the levels, the size of a cell or the bases change. */
+/** The numbers of the levels of a table, and where they were last put: they are placed again only when the levels, the size of a cell, the bases or the
+ * path being laid change. */
 internal class LevelTags(val levels: List<Level>) {
     private val pen = TextPen()
     private var cell = 0f
     private var textPx = 0f
     private var bases: List<BaseSpot>? = null
+    private var path: PathDraw? = null
+    private var laid: PathDraw? = null
     private var tags: List<LevelTag> = emptyList()
+    /** The numbers as last placed. */
+    val shown: List<LevelTag> get() = tags
 
-    /** The numbers for cells of [c] pixels, clear of the bases [on] the table. */
-    fun DrawScope.placed(c: Float, on: List<BaseSpot>): List<LevelTag> {
+    /** The numbers for cells of [c] pixels, clear of the bases [on] the table and of the ghosts and labels of the path [p]. */
+    fun DrawScope.placed(c: Float, on: List<BaseSpot>, p: PathDraw? = null): List<LevelTag> {
         val px = levelPen(pen).textSize
-        if (c != cell || px != textPx || on != bases) {
-            tags = LevelLabels.place(levels, c, { tagWidth(it, pen) }, tagHeight(pen), 48.dp.toPx(), on)
-            cell = c; textPx = px; bases = on
+        if (c != cell || px != textPx || on != bases || p !== path) {
+            tags = LevelLabels.place(levels, c, { tagWidth(it, pen) }, tagHeight(pen), 48.dp.toPx(), on + p?.spots.orEmpty(), p?.let { pathBoxes(it, c, pen.bold) }.orEmpty())
+            cell = c; textPx = px; bases = on; path = p
         }
         return tags
     }
 
-    /** Draws them on the screen: [corner] is where the table's corner is, a cell is [c] pixels. */
-    fun draw(scope: DrawScope, corner: Offset, c: Float, on: List<BaseSpot>) = with(scope) {
-        for (t in placed(c, on)) {
-            val at = corner + Offset((t.cell.x + 0.5f) * c, (t.cell.y + 0.5f) * c)
+    /**
+     * Draws them on the screen: [corner] is where the table's corner is, a cell is [c] pixels. While a ghost is [carried] they stay clear of the [path] as it
+     * was before (APP-231): they do not jump about under the finger, and are placed again when it is put down.
+     */
+    fun draw(scope: DrawScope, corner: Offset, c: Float, on: List<BaseSpot>, path: PathDraw? = null, carried: Boolean = false) = with(scope) {
+        if (!carried) laid = path
+        for (t in placed(c, on, laid)) {
+            val at = corner + Offset(t.x * c, t.y * c)
             val out = 40.dp.toPx()
             if (at.x > -out && at.y > -out && at.x < this.size.width + out && at.y < this.size.height + out) levelTag(t.h, at, pen)
         }
@@ -50,6 +60,10 @@ internal class LevelTags(val levels: List<Level>) {
 
 /** The bases of the models on the table: the numbers keep clear of them. */
 internal fun baseSpots(models: List<ModelView>): List<BaseSpot> = models.filter { it.alive && it.pos.x >= 0 }.map { BaseSpot(it.atX, it.atY, it.baseMm / 50.8f) }
+
+/** The labels of a path where a cell is [c] pixels, in the pixels of the map: the numbers keep clear of them. */
+private fun DrawScope.pathBoxes(d: PathDraw, c: Float, bold: Boolean): List<Covered> = pathLabels(d, bold, { it * c }) { (it - Offset(0f, d.model.baseMm / 50.8f)) * c }
+    .map { (s, at) -> rulerBox(s, at, bold).let { Covered(it.left, it.top, it.right, it.bottom) } }
 
 private fun levelText(h: Int) = "$h\""
 private fun DrawScope.levelPen(pen: TextPen) = pen.apply { textSize = 11.sp.toPx(); color = P.bone.toArgb(); fakeBold = true }
