@@ -45,6 +45,10 @@ Started 2026-12-23T01:26:03-05:00 · Resolved 2026-12-23T03:37:58-05:00 · Elaps
 ## Execution log (APP-211)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-23T03:41:17-05:00 | 2026-12-23T04:30:00-05:00 | 49m | 6921ae9, 90fc581, 5ff0a32, 3b0d1d7 (PR 222, not merged) | paused at step 3: a load takes 34 to 46 s on the emulator (APP-223). Steps 1, 2 and 4 to 9 are built and tested. As built: an 11th save is refused with a message, the oldest is not dropped; the Classic layout has no pause screen, so no Save there |
+| 2 | 2026-12-24T00:31:25-05:00 | 2026-12-24T06:01:00-05:00 | with APP-223's session 4 | 95e85908 | done: merged after APP-223 |
+
+Started 2026-12-23T03:41:17-05:00 · Resolved 2026-12-24T06:01:00-05:00 · Elapsed 26h 24m · Active 49m (session 1; the rest is under APP-223)
 
 ## Outcome (APP-210, 2026-12-23)
 **Intent.** The pause screen had no way to concede, its last button was squeezed on a phone held sideways, and one question served both Restart and End match.
@@ -57,3 +61,17 @@ Started 2026-12-23T01:26:03-05:00 · Resolved 2026-12-23T03:37:58-05:00 · Elaps
 **Tests.** `HudLayoutTest` (buttons at 800 x 360, 891 x 411 and 360 x 800, with and without a keyboard; Concede against the AI to Game Over), `PassAndPlayTest`, `SeatDriverTest`, `SoloHostTest`, `LoopbackMatchTest`.
 
 **Left out.** The Classic layout has no pause screen; its ✕ keeps the old question, without Concede. **Phone test:** smoke steps 13 and 18.
+
+## Outcome (APP-211, 2026-12-24)
+**Intent.** Save and load a match, in place of the main menu's Rematch.
+
+**Applied solution** (95e85908, PR 222).
+- Engine: `MatchRecord` holds the match (`MatchPapers.ownSeed` for one device), `MatchMark` the digest of the table at the last choice, `SavedMatch` the entry of the list. `InteractiveSession.agrees` is false when a replay does not come to that table: the match is refused in words and marked in the list.
+- App: `MatchStore`, at most 10; `Saves.kt`, the list; Save match in the pause screen, against the AI and in pass and play; Load match is the menu's middle tile. On the web the record comes from the Worker, which does the same check, also when a page is reloaded.
+- Rematch, its tile and its texts are gone; Play again at Game Over stays.
+
+**Differs from the plan.** An 11th save is refused with a message, the oldest is not dropped. The load time was its own item, APP-223.
+
+**Tests.** `SavedMatchTest`, `SavesTest`, `MenuFitTest`, `MenuModelTest`, `HudLayoutTest`.
+
+**Left out.** The Classic layout has no pause screen, so no Save there. **Phone test:** smoke step 13; APP-122 steps 1 to 3 and APP-200 step 2 name Load match.
