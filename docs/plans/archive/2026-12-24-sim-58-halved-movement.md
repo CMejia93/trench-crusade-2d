@@ -47,3 +47,23 @@ Commit: `SIM: SIM-58 a halved Movement keeps its half inch`.
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-24T06:05:05-05:00 | 2026-12-24T06:31:44-05:00 | 27m | ca08dfd9 | done (Opus, tagged Sonnet); stale check: small drift |
+
+Started 2026-12-24T06:05:05-05:00 · Resolved 2026-12-24T06:31:44-05:00 · Elapsed 27m · Active 27m.
+
+## Outcome (2026-12-24)
+**Intent.** A model that stands up has its Movement halved, and the Rulebook (p.15) keeps the fraction. The game dropped the half inch in Moves and Charges and did not halve jumps, Othismos or the Charge's route picture at all.
+
+**Applied solution** (ca08dfd9).
+- `GameState.moveAllowanceH` (hundredths) replaces `moveAllowance`; `standUpHalf` is the one place that halves, and leaves Relentless alone. Move, Dash, Retreat, Reposition! and the ranges on the map read it. Slow caps a Dash at 3" after the half.
+- `chargeReachH` replaces `chargeInches`: 12" first, then the half. `chargeSplit` halves the Movement of a model that stood up.
+- `jumpsFrom`, `othismosEnd` and `othismos` use the halved Movement.
+- The Dash button and the Move and Dash pills show the budget with one decimal when it is not whole (`budgetInches`): 2.5", or 2,5" in Spanish. A split Move's rest shows its decimal too (1.6", before 1").
+
+**Different from the plan.** `standsUp(m)` answers the question for a model that is not active as well: a Down model looked at before it is chosen shows the jumps it will have. The same change gives the Witchburner (Dignified Conduct) its whole Movement in that preview, as in play.
+
+**Tests.** New `StandUpMovementTest` (9); 4 more in `ChargeMovementTest`; `HudLayoutTest` "halfAnInchFitsTheDashButton". With the old rounding put back, 5 of the engine ones fail. The whole quick suite (2,379 tests), the 15 slow classes for movement and the AI (27 tests) and `:engine:wasmJsNodeTest` pass. No seeded test or golden value had to change.
+
+**For SIM-46, SIM-44 and SIM-48:** the "before" numbers in SIM-51's plan are older than this rule; play new ones.
+
+**Left out:** nothing. **Phone test:** none.
