@@ -88,6 +88,12 @@ object Rosters {
     /** May the Builder change model [d] in variant [v]? Not a Mercenary, unless the variant sells it a Goetic Power (the Warlock of Greed, Court p.21; the Sin Eater of Gluttony, p.33). */
     fun hasChoices(v: Variant?, d: tc.engine.data.ModelDef) = !fullyFixed(d) || (v?.extraSlots?.get(d.id) ?: 0) > 0
 
+    /** The Mamluk Faris, with any of its weapons: its Sworn Brethren (Mercenaries p.12) make a Fireteam with an ELITE model. */
+    fun isFaris(d: tc.engine.data.ModelDef) = d.id.startsWith("mamluk-faris")
+
+    /** Does the Builder open its editor on [d]? For its [hasChoices], or for the Fireteam of a Faris, which has no kit to choose (BUILDER-30). */
+    fun opensEditor(v: Variant?, d: tc.engine.data.ModelDef) = hasChoices(v, d) || isFaris(d)
+
     /** The Scripture Guardian chooses its melee weapons: only Melee Weapons of its faction's Armoury (two 1-Handed or one 2-Handed), and no other Battlekit. */
     fun isGuardian(d: tc.engine.data.ModelDef) = d.id.startsWith("scripture-guardian")
 
@@ -781,7 +787,7 @@ object Rosters {
         // Sworn Brethren (Mamluk Faris, Mercenaries p.12): a FIRETEAM of the Faris and 1 other ELITE model, on top of the warband's own Fireteams
         val sworn = entries.filter { "sworn-brethren" in it.abilities }
         if (sworn.isNotEmpty()) {
-            val faris = sworn.filter { it.id.startsWith("mamluk-faris") }
+            val faris = sworn.filter { isFaris(it) }
             if (faris.size != 1) err(Tr.t("roster.the_fireteam_must_hold_exactly", "rule" to Names.rule("Sworn Brethren"), "model2" to Names.modelNamed("Faris")))
             for (d in (sworn - faris.toSet()).distinctBy { it.key }) if ("ELITE" !in d.keywords) err(Tr.t("roster.is_not_elite", "dName" to d.name, "rule" to Names.rule("Sworn Brethren")))
             if (sworn.size > 2) err(Tr.t("roster.the_fireteam_is_the_mamluk", "size" to sworn.size, "rule" to Names.rule("Sworn Brethren"), "model2" to Names.modelNamed("Faris")))

@@ -309,24 +309,25 @@ internal fun UnitEditor(base: ModelDef, startKey: String, data: GameData, confir
                     inGroup.forEach { KitRow(it) }
                 }
                 // Sworn Brethren (Mamluk Faris, Mercenaries p.12): the Faris and 1 ELITE model of the warband form a Fireteam (Rosters.validate checks the pair)
-                val faris = base.id.startsWith("mamluk-faris")
-                if (faris || ("ELITE" in base.keywords && others.keys.any { runCatching { data.model(it).id.startsWith("mamluk-faris") }.getOrDefault(false) })) {
+                val faris = Rosters.isFaris(base)
+                if (faris || ("ELITE" in base.keywords && others.keys.any { runCatching { Rosters.isFaris(data.model(it)) }.getOrDefault(false) })) {
                     Text(Tr.t("ui.builder.sworn", "rule" to ruleName("Sworn Brethren").uppercase(), "model" to modelName("Mamluk Faris").uppercase()), color = P.ash, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Chip(Tr.t("ui.no"), "sworn-brethren" !in picked, { picked = picked - "sworn-brethren" })
                         Chip(Tr.t("ui.yes"), "sworn-brethren" in picked, { picked = picked + "sworn-brethren" })
                     }
                 }
+                val ownTeams = !Rosters.fullyFixed(base)   // BUILDER-30: the warband's own Fireteams are not offered to a Mercenary
                 // Killing Squad (Fida'i of Alamut p.17) and Enslaved Mind (House of Wisdom p.23): Rosters.validate checks the pairs (SIM-12)
                 val mind = "enslaved-partner" in picked || (base.id != "takwin-homunculus" && others.keys.any { runCatching { "formula-enslaved-mind" in data.model(it).gear }.getOrDefault(false) })
-                for ((on, id, title) in listOf(Triple(vd?.id == "fidai", "fireteam-a", Tr.t("ui.builder.squad", "rule" to ruleName("Killing Squad").uppercase())), Triple(vd?.id == "wisdom" && mind, "enslaved-partner", Tr.t("ui.builder.mind", "rule" to ruleName("Enslaved Mind").uppercase(), "model" to modelName("Homunculus").uppercase())))) if (on) {
+                for ((on, id, title) in listOf(Triple(vd?.id == "fidai", "fireteam-a", Tr.t("ui.builder.squad", "rule" to ruleName("Killing Squad").uppercase())), Triple(vd?.id == "wisdom" && mind, "enslaved-partner", Tr.t("ui.builder.mind", "rule" to ruleName("Enslaved Mind").uppercase(), "model" to modelName("Homunculus").uppercase())))) if (on && ownTeams) {
                     Text(title, color = P.ash, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Chip(Tr.t("ui.no"), id !in picked, { picked = picked - id })
                         Chip(Tr.t("ui.yes"), id in picked, { picked = picked + id })
                     }
                 }
-                if (na) {
+                if (na && ownTeams) {
                     Text(Tr.t("ui.builder.fireteam"), color = P.ash, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf<String?>(null, "fireteam-a", "fireteam-b").plus(if (vd?.id == "prussia") listOf("fireteam-c") else emptyList()).forEach { f ->
@@ -706,7 +707,7 @@ internal fun WarbandEditor(initial: Roster?, faction: String, newFormat: Format,
                             IconBtn("+", { add(key) }, enabled = ofKind(d.id) < maxOfKind(base) && !overLimit(key), size = 36)
                             Spacer(Modifier.weight(1f))
                             if (!merc && diff.isNotEmpty()) IconBtn(if (preset != null) "★" else "☆", { naming = Triple(key, preset?.name ?: (d.name + " " + diff.replace("+ ", "+").replace("− ", "−").replace(", ", " ")).take(40), preset != null) }, color = P.gold, size = 36)
-                            if (Rosters.hasChoices(vDef, d)) TacticalButton(Tr.t("ui.builder.kitButton"), { edit = base to key }, Modifier.height(36.dp))
+                            if (Rosters.opensEditor(vDef, d)) TacticalButton(Tr.t("ui.builder.kitButton"), { edit = base to key }, Modifier.height(36.dp))
                         }
                     }
                 }
@@ -766,7 +767,7 @@ internal fun WarbandEditor(initial: Roster?, faction: String, newFormat: Format,
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                             TacticalButton(Tr.t("ui.builder.add"), { add(plainKey(d)) }, Modifier.height(36.dp), enabled = room)
-                            if (Rosters.hasChoices(vDef, d)) TacticalButton(Tr.t("ui.builder.customize"), { edit = d to null }, Modifier.height(36.dp), filled = false, enabled = room)
+                            if (Rosters.opensEditor(vDef, d)) TacticalButton(Tr.t("ui.builder.customize"), { edit = d to null }, Modifier.height(36.dp), filled = false, enabled = room)
                         }
                     }
                 }
