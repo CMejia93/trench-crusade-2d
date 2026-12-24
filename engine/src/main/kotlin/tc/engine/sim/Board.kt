@@ -331,6 +331,16 @@ class Board(
         val ys = f.cells.map { it.y }; val xs = f.cells.map { it.x }
         return ys.max() - ys.min() > xs.max() - xs.min()
     }
+    /**
+     * APP-201: the corners (steps in x and y) of a line's cell where the line goes on in the cell beyond that corner and in neither cell beside it: a curve of
+     * sandbags. Empty for every other cell; a wall with its own piece's rubble or floor in the corner is no curve.
+     */
+    fun cornersJoined(p: Pos): List<Pair<Int, Int>> {
+        if (!inBounds(p) || obstacleAt(p) == 0 || lookAt(p) !in CURVED) return emptyList()
+        val f = featureAt(p) ?: return emptyList()
+        fun own(dx: Int, dy: Int) = p.step(dx, dy).let { inBounds(it) && featureAt(it) == f }
+        return CORNERS.filter { (dx, dy) -> own(dx, dy) && p.step(dx, dy).let { obstacleAt(it) > 0 && lookAt(it) == lookAt(p) } && !own(dx, 0) && !own(0, dy) }
+    }
     /** True when some ground is 3" or more above other ground, so Diving Charges can exist at all. */
     val hasDrops: Boolean by lazy { maxOf(total.maxOrNull() ?: 0, decks.values.maxOfOrNull { it.h } ?: 0) - (total.minOrNull() ?: 0) >= 3 }
     /**
@@ -496,6 +506,9 @@ class Board(
     }
 
     companion object {
+        /** The looks of a line drawn as one band of its own thickness, which may bend round a corner ([cornersJoined]). */
+        private val CURVED = setOf(Look.SANDBAGS, Look.HEDGE, Look.STONE_WALL, Look.MASONRY)
+        private val CORNERS = listOf(-1 to -1, 1 to -1, 1 to 1, -1 to 1)
         /** Eye height of a model above the ground it stands on, in inches. */
         const val EYE = 1.5
 

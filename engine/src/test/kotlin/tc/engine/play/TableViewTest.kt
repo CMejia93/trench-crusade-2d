@@ -4,8 +4,12 @@ import tc.engine.sim.Board
 import tc.engine.sim.Look
 import tc.engine.sim.MapLayout
 import tc.engine.sim.Maps
+import tc.engine.sim.Piece
+import tc.engine.sim.PieceCatalog
+import tc.engine.sim.Placement
 import tc.engine.sim.Pos
 import tc.engine.sim.Terrain
+import tc.engine.sim.TerrainPieces
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -466,5 +470,110 @@ class TableViewTest {
         assertEquals(Pos(2, 1), cam.pick(500.0, 400.0, 1000.0, 800.0, b))
         // from the other edge (turn 5) the same cell is in plain view
         assertEquals(Pos(1, 1), cam.copy(turn = 5).pick(500.0, 400.0, 1000.0, 800.0, b))
+    }
+
+    // ---- APP-201: pieces drawn whole, with a front
+
+    private val wholes = listOf("wrecked-tank", "wrecked-transport", "wrecked-gun", "wrecked-cart", "wreck", "fallen-beams", "statue-saint", "statue-angel", "statue-horseman", "gun-deck")
+
+    /** The piece [id] turned [t], alone on a table with 2" round it. */
+    private fun alone(id: String, t: Int = 0): Board = PieceCatalog.entry(id)!!.piece(turn = t)!!.let { p -> Maps.board(MapLayout("p", "P", p.w + 4, p.h + 4, listOf(Placement(p, 2, 2, single = true)), zone = 0)) }
+
+    /** The outline of a part on the table: the corners of a box or a slab, the rim of a drum. */
+    private fun outline(p: WholePiece.Part): List<Pair<Double, Double>> = when (p) {
+        is WholePiece.Box -> listOf(p.x0 to p.z0, p.x1 to p.z0, p.x1 to p.z1, p.x0 to p.z1)
+        is WholePiece.Slab -> { val l = kotlin.math.hypot(p.x1 - p.x0, p.z1 - p.z0); val ox = (p.z1 - p.z0) / l * p.thick / 2; val oz = (p.x0 - p.x1) / l * p.thick / 2
+            listOf(p.x0 + ox to p.z0 + oz, p.x0 - ox to p.z0 - oz, p.x1 + ox to p.z1 + oz, p.x1 - ox to p.z1 - oz) }
+        is WholePiece.Drum -> listOf(p.x - p.r to p.z, p.x + p.r to p.z, p.x to p.z - p.r, p.x to p.z + p.r)
+    }
+
+    @Test
+    fun aWholePieceStaysInItsCellsAndUnderTheirHeight() {
+        for (id in wholes) for (t in 0..3) {
+            val b = alone(id, t); val w = WholePiece.of(b).single()
+            val high = w.cells.maxOf { b.heightAt(it) }.toDouble()
+            for (p in w.parts) {
+                if (!w.onPlinth) assertTrue(p.top <= high + 1e-9, "$id turned $t: a part reaches ${p.top}, over $high")
+                // a wheel that came off may lie beside the piece
+                if (p is WholePiece.Drum && p.y0 == b.groundAt(w.cells.first()).toDouble()) continue
+                for ((x, z) in outline(p)) assertTrue(w.cells.any { x in it.x - 1e-6..it.x + 1 + 1e-6 && z in it.y - 1e-6..it.y + 1 + 1e-6 }, "$id turned $t: a part reaches $x, $z")
+            }
+            if (!w.onPlinth) assertEquals(high, w.parts.maxOf { it.top }, 0.01, "$id turned $t is drawn at its height")
+        }
+    }
+
+    @Test
+    fun aPieceTurnedHalfWayRoundIsItsOwnMirrorImage() {
+        for (id in wholes) for (t in 0..1) {
+            val a = alone(id, t); val c = alone(id, t + 2)
+            fun shape(b: Board, turned: Boolean) = WholePiece.of(b).single().parts.map { p -> outline(p).map { (x, z) -> (if (turned) b.width - x to b.height - z else x to z).let { (u, v) -> Math.round(u * 1000) to Math.round(v * 1000) } }.toSet() to Math.round(p.top * 1000) }
+            assertEquals(shape(a, true), shape(c, false), "$id turned $t"); assertTrue(shape(a, false) != shape(c, false), "$id turned $t looks the same from both sides")
+        }
+        assertTrue(!TableMeshes.build(alone("wrecked-tank", 0)).positions.contentEquals(TableMeshes.build(alone("wrecked-tank", 2)).positions))
+    }
+
+    @Test
+    fun aWreckIsFlatOnTopOverEachOfItsCells() {
+        for (t in 0..3) {
+            val b = alone("wreck", t); val cells = WholePiece.of(b).single().cells
+            assertEquals(5, cells.size)
+            val tops = raised(TableMeshes.build(b)).filter { (c, n) -> n.y > 0.995 && c.all { abs(it.y - 3.0) < 1e-6 } }.map { it.first }
+            for (p in cells) for ((dx, dz) in listOf(0.2 to 0.3, 0.5 to 0.5, 0.8 to 0.6)) assertTrue(tops.any { over(it, p.x + dx, p.y + dz) }, "turned $t: a hole at $p")
+        }
+    }
+
+    /** Whether the point is inside the triangle seen from above. */
+    private fun over(t: List<V3>, x: Double, z: Double): Boolean {
+        val s = (0..2).map { i -> val a = t[i]; val b = t[(i + 1) % 3]; (b.x - a.x) * (z - a.z) - (b.z - a.z) * (x - a.x) }
+        return s.all { it >= -1e-9 } || s.all { it <= 1e-9 }
+    }
+
+    /** APP-217: with one cell looked over, that one shows its ground and each other still something as high as its obstacle. */
+    @Test
+    fun aPieceWithACellLookedOverFallsBackToFragments() {
+        for (id in wholes.filter { !it.startsWith("statue") }) for (t in 0..3) {
+            val b = alone(id, t); val cells = WholePiece.of(b).single().cells; val gone = cells.first()
+            val tris = raised(TableMeshes.build(b, over = setOf(gone))).map { it.first }
+            fun highest(p: Pos) = tris.filter { c -> (c.sumOf { it.x } / 3).let { it > p.x && it < p.x + 1 } && (c.sumOf { it.z } / 3).let { it > p.y && it < p.y + 1 } }.maxOfOrNull { c -> c.maxOf { it.y } } ?: 0.0
+            assertTrue(highest(gone) <= b.groundAt(gone) + 1e-6, "$id turned $t: something stands on $gone")
+            for (p in cells.drop(1)) assertTrue(highest(p) > b.groundAt(p) + 0.65 * b.obstacleAt(p), "$id turned $t: ${highest(p)} at $p")
+        }
+        val statue = alone("statue-saint"); val plinth = WholePiece.of(statue).single().cells
+        assertTrue(raised(TableMeshes.build(statue, over = setOf(plinth.first()))).all { (c, _) -> c.all { it.y <= TableMeshes.PLINTH + 1e-6 } }, "no figure over a plinth looked over")
+    }
+
+    @Test
+    fun aBareCellAndALoneBeamKeepTheirFragment() {
+        for (look in listOf(Look.TANK, Look.TRUCK, Look.GUN, Look.CART, Look.WRECK, Look.BEAMS)) obstacles(look, 2, ew).let { b ->
+            assertEquals(0, WholePiece.of(b).size); assertTrue(raised(TableMeshes.build(b)).isNotEmpty(), "$look") }
+        for (l in Maps.all) { val b = Maps.board(l); for (w in WholePiece.of(b)) assertTrue(w.cells.size > 1 || b.lookAt(w.cells.single()) == Look.GUN, "${l.id}: ${w.cells}") }
+    }
+
+    /** A tank whose turn is not known (a table saved before APP-201) still lies along its cells. */
+    @Test
+    fun aPieceWithoutATurnLiesAlongItsCells() {
+        val ns = TerrainPieces.wreckedTank().turned(1).let { p -> Piece(p.name, p.w, p.h, p.cells, kind = p.kind) }
+        val b = Maps.board(MapLayout("p", "P", 8, 8, listOf(Placement(ns, 2, 2, single = true)), zone = 0))
+        assertEquals(0, b.features.single().turn)
+        val hull = WholePiece.of(b).single().parts.first() as WholePiece.Box
+        assertTrue(hull.z1 - hull.z0 > 3 && hull.x1 - hull.x0 < 1, "its tracks run down the table")
+    }
+
+    @Test
+    fun wireAndWaterRunAlongTheirPiece() {
+        fun turned(p: Piece) = Maps.board(MapLayout("p", "P", 20, 20, listOf(Placement(p, 2, 2, single = true)), zone = 0)).let { b -> b.features.single().cells.map { TableMeshes.fromAbove(b, it) }.filter { it.first in setOf(Surface.WIRE, Surface.WATER) }.map { it.second }.toSet() }
+        for (p in listOf(TerrainPieces.wireField(7, 2), TerrainPieces.stream(14, 3, 9).rotated90())) { assertEquals(setOf(false), turned(p), p.name); assertEquals(setOf(true), turned(p.rotated90()), p.name) }
+    }
+
+    @Test
+    fun aCurveOfSandbagsHasNoGaps() {
+        for (t in 0..3) {
+            val b = alone("sandbag-curve", t); val cells = b.features.single().cells
+            assertEquals(listOf(1, 1, 2, 2, 2), cells.map { b.cornersJoined(it).size }.sorted())
+            val tris = raised(TableMeshes.build(b)).map { it.first }.filter { c -> c.minOf { it.y } > 0.5 }
+            for (p in cells) for ((dx, dz) in b.cornersJoined(p)) for (k in listOf(0.0, 0.2, 0.35, 0.499))
+                assertTrue(tris.any { over(it, p.x + 0.5 + dx * k, p.y + 0.5 + dz * k) }, "turned $t: a gap on $p toward its corner $dx, $dz")
+        }
+        for (l in Maps.all) { val b = Maps.board(l); for (f in b.features) if (f.name != "Curved sandbags") for (p in f.cells) assertEquals(emptyList(), b.cornersJoined(p), "${l.id}: ${f.name}") }
     }
 }

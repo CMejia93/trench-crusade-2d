@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.TransformOrigin
@@ -63,6 +64,7 @@ import tc.engine.play.TrenchDecor
 import tc.engine.sim.Motion
 import tc.engine.sim.Status
 import tc.engine.play.ViewState
+import tc.engine.play.WholePiece
 import tc.engine.sim.Board
 import tc.engine.sim.Look
 import tc.engine.sim.Pos
@@ -111,7 +113,15 @@ internal fun DrawScope.text(paint: TextPen, str: String, x: Float, y: Float, siz
  * blockers). The obstacle is the cover: nothing else marks it. A cell of a line (sandbags, hedge, wall fragment) that runs north-south (`upright`,
  * [Board.runsNorthSouth]) is drawn turned a quarter, so the line faces the deployment zones at the left and right edges.
  */
-private fun DrawScope.drawObstacle(look: Look, x: Float, y: Float, s: Float, sw: Float, upright: Boolean = false) {
+private fun DrawScope.drawObstacle(look: Look, x: Float, y: Float, s: Float, sw: Float, upright: Boolean = false, corners: List<Pair<Int, Int>> = emptyList()) {
+    if (corners.isNotEmpty()) {
+        // APP-201: a curve: an arm of the same band from the middle of the cell to each corner it goes on beyond, the end of one a little past the middle
+        val c = Offset(x + s * 0.5f, y + s * 0.5f); val far = s * 0.7072f; val back = if (corners.size == 1) s * 0.42f else s * 0.1f
+        for ((dx, dy) in corners) rotate(if (dx > 0) dy * 45f else dy * 135f, c) {
+            clipRect(c.x - back, y - s, c.x + far, y + 2 * s) { for (k in listOf(-0.2928f, 0.2072f)) obstacleArt(look, x + s * k, y, s, sw) }
+        }
+        return
+    }
     // SCENARIOS-16: a cart is two cells long, so it is turned with its piece too
     if (upright && (look in LINE_LOOKS || look == Look.CART)) rotate(90f, Offset(x + s * 0.5f, y + s * 0.5f)) { obstacleArt(look, x, y, s, sw) }
     else obstacleArt(look, x, y, s, sw)
@@ -280,6 +290,8 @@ private fun DrawScope.obstacleArt(look: Look, x: Float, y: Float, s: Float, sw: 
  * Dangerous ground, cover) is left out, and the cell looks like open ground. The map shows those properties while a Move, Dash, Charge or Retreat is being planned.
  */
 internal fun DrawScope.drawTile(t: Terrain, h: Int, x: Float, y: Float, s: Float, checker: Boolean, paint: TextPen, icons: Boolean = true, ob: Int = 0, look: Look = Look.NONE, props: Boolean = true, rough: Boolean = t == Terrain.DIFFICULT, upright: Boolean = false,
+    /** APP-201: the corners its line goes on beyond ([Board.cornersJoined]), and whether what stands on it is drawn with its whole piece ([drawWhole]) instead. */
+    corners: List<Pair<Int, Int>> = emptyList(), whole: Boolean = false,
     /** APP-171: what the cell is made of ([TableMeshes.fromAbove]) and whether its boards are turned; null draws it by its terrain alone (the legend). */
     ground: Pair<Surface, Boolean>? = null) {
     // what to draw is decided by TileLook (tested in the engine module); this only paints the marks
@@ -323,8 +335,8 @@ internal fun DrawScope.drawTile(t: Terrain, h: Int, x: Float, y: Float, s: Float
         }
         drawRect(Color(0xFF111418), Offset(x, y), Size(s, s), style = Stroke(sw * 1.4f))
     }
-    if (TileMark.OBSTACLE_ART in marks) drawObstacle(look, x, y, s, sw, upright)
-    if (TileMark.BLOCKER_OUTLINE in marks) {
+    if (TileMark.OBSTACLE_ART in marks && !whole) drawObstacle(look, x, y, s, sw, upright, corners)
+    if (TileMark.BLOCKER_OUTLINE in marks && !whole) {
         // a tall obstacle: dark heavy outline so it reads as something that hides what is behind it
         drawRect(Color(0xFF1A1410), Offset(x, y), Size(s, s), style = Stroke(sw * 1.6f))
         drawRect(Color(0xFFE0C58A), Offset(x + sw * 1.6f, y + sw * 1.6f), Size(s - sw * 3.2f, s - sw * 3.2f), style = Stroke(sw * 0.5f))
@@ -370,9 +382,58 @@ internal fun DrawScope.drawTile(t: Terrain, h: Int, x: Float, y: Float, s: Float
         drawLine(c, Offset(x + s * 0.66f, y + s * 0.94f), Offset(x + s * 0.94f, y + s * 0.66f), sw)
     }
     drawRect(Color(0x38000000), Offset(x, y), Size(s, s), style = Stroke(1f))
-    if (TileMark.OBSTACLE_HEIGHT_LABEL in marks) {
-        drawRect(Color(0xAA000000), Offset(x + s * 0.04f, y + s * 0.66f), Size(s * 0.4f, s * 0.3f))
-        text(paint, "$ob\"", x + s * 0.24f, y + s * 0.9f, s * 0.22f, Color(0xFFE0C58A))
+    if (TileMark.OBSTACLE_HEIGHT_LABEL in marks && !whole) obstacleLabel(paint, ob, x, y, s)
+}
+
+private fun DrawScope.obstacleLabel(paint: TextPen, ob: Int, x: Float, y: Float, s: Float) {
+    drawRect(Color(0xAA000000), Offset(x + s * 0.04f, y + s * 0.66f), Size(s * 0.4f, s * 0.3f))
+    text(paint, "$ob\"", x + s * 0.24f, y + s * 0.9f, s * 0.22f, Color(0xFFE0C58A))
+}
+
+/** APP-201: a piece on several cells of [c] pixels, from above: the parts the 3D table has, lowest first, each in its surface and colour with a dark outline. */
+internal fun DrawScope.drawWhole(w: WholePiece, c: Float) {
+    val tiles = TerrainTiles.now; val dark = Color(0xFF1A120A); val line = Stroke(maxOf(1f, c * 0.035f))
+    // the surface under the part's colour, so its grain still shows
+    fun part(rgb: Int, left: Float, top: Float, width: Float, height: Float, turned: Boolean = w.turned) {
+        val colour = Color(0xFF000000.toInt() or rgb)
+        if (tiles == null) drawRect(colour, Offset(left, top), Size(width, height))
+        else { tiles.fill(this, w.surface, left, top, width, height, c, turned); drawRect(colour.copy(alpha = 0.5f), Offset(left, top), Size(width, height)) }
+    }
+    for (p in w.parts.sortedBy { it.top }) when (p) {
+        is WholePiece.Box -> {
+            val at = Offset(p.x0.toFloat() * c, p.z0.toFloat() * c); val size = Size((p.x1 - p.x0).toFloat() * c, (p.z1 - p.z0).toFloat() * c)
+            part(p.rgb, at.x, at.y, size.width, size.height); drawRect(dark, at, size, style = line)
+        }
+        is WholePiece.Slab -> {
+            val from = Offset(p.x0.toFloat() * c, p.z0.toFloat() * c); val dx = (p.x1 - p.x0).toFloat() * c; val dy = (p.z1 - p.z0).toFloat() * c
+            val length = kotlin.math.sqrt(dx * dx + dy * dy); val t = p.thick.toFloat() * c; val at = Offset(from.x, from.y - t / 2)
+            // drawn as if it ran to the right, then turned about its start: its boards run along it
+            rotate(kotlin.math.atan2(dy, dx) * 180f / JMath.PI.toFloat(), from) { part(p.rgb, at.x, at.y, length, t, turned = false); drawRect(dark, at, Size(length, t), style = line) }
+        }
+        is WholePiece.Drum -> {
+            val at = Offset(p.x.toFloat() * c, p.z.toFloat() * c); val r = p.r.toFloat() * c
+            clipPath(Path().apply { addOval(androidx.compose.ui.geometry.Rect(at, r)) }) { part(p.rgb, at.x - r, at.y - r, 2 * r, 2 * r) }
+            drawCircle(dark, r, at, style = line); drawCircle(dark, r * 0.25f, at, style = line)
+        }
+    }
+}
+
+/** APP-201: what is drawn over a whole piece: the outline of a tall one, along its edge only, and the height of each of its cells. */
+internal fun DrawScope.wholeMarks(board: Board, w: WholePiece, c: Float, paint: TextPen, props: Boolean, icons: Boolean) {
+    val own = w.cells.toSet(); val sw = maxOf(1.5f, c * 0.06f)
+    for (p in w.cells) {
+        val marks = TileLook.marks(board.at(p), board.isDifficult(p), board.groundAt(p), board.obstacleAt(p), board.lookAt(p).standable, props, icons)
+        val x = p.x * c; val y = p.y * c
+        if (TileMark.BLOCKER_OUTLINE in marks) {
+            val open = listOf(0 to -1, 0 to 1, -1 to 0, 1 to 0).filter { (dx, dy) -> p.step(dx, dy) !in own }
+            // the dark line on the edge itself, the pale one inside it, joined where the edge goes on in the next cell
+            for ((inset, colour, width) in listOf(Triple(0f, Color(0xFF1A1410), sw * 1.6f), Triple(sw * 1.6f, Color(0xFFE0C58A), sw * 0.5f))) for ((dx, dy) in open) {
+                fun end(ex: Int, ey: Int) = when { p.step(ex, ey) !in own -> inset; p.step(ex + dx, ey + dy) in own -> -inset; else -> 0f }
+                if (dx == 0) { val ly = if (dy < 0) y + inset else y + c - inset; drawLine(colour, Offset(x + end(-1, 0), ly), Offset(x + c - end(1, 0), ly), width) }
+                else { val lx = if (dx < 0) x + inset else x + c - inset; drawLine(colour, Offset(lx, y + end(0, -1)), Offset(lx, y + c - end(0, 1)), width) }
+            }
+        }
+        if (TileMark.OBSTACLE_HEIGHT_LABEL in marks) obstacleLabel(paint, board.obstacleAt(p), x, y, c)
     }
 }
 
@@ -549,6 +610,22 @@ private fun renderTerrain(board: Board, view: ViewState, overlays: Map<Pos, Over
     return bmp
 }
 
+/** The terrain alone: the tiles of [xs] by [ys] and what stands and lies on them. */
+internal fun DrawScope.drawGround(board: Board, c: Float, paint: TextPen, icons: Boolean, props: Boolean, xs: IntRange, ys: IntRange) {
+    val pieces = WholePiece.of(board).filter { w -> w.cells.any { it.x in xs && it.y in ys } }
+    val whole = if (pieces.isEmpty()) emptySet() else pieces.filter { !it.onPlinth }.flatMapTo(HashSet()) { it.cells }
+    for (y in ys) for (x in xs) {
+        val p = Pos(x, y)
+        // SCENARIOS-11: the rim beyond the battlefield is drawn as the bank it is (raised ground), not as an impassable block
+        drawTile(if (board.isRim(p)) Terrain.OPEN else board.at(p), board.groundAt(p), x * c, y * c, c, (x + y) % 2 == 0, paint, icons, board.obstacleAt(p), board.lookAt(p), props, board.isDifficult(p), board.runsNorthSouth(p), board.cornersJoined(p), p in whole,
+            if (TerrainTiles.now == null) null else TableMeshes.fromAbove(board, p))
+    }
+    // SCENARIOS-15: what lies about in the trenches, under everything the game marks
+    TerrainTiles.now?.let { tiles -> for (i in TrenchDecor.of(board)) if (i.cells.any { it.x in xs && it.y in ys }) tiles.decor(this, i, c) }
+    // APP-201: the pieces that are one thing on several cells, under everything the game marks
+    for (w in pieces) { drawWhole(w, c); if (!w.onPlinth) wholeMarks(board, w, c, paint, props, icons) }
+}
+
 /**
  * The terrain in map coordinates (a cell is `c` pixels). `px` is the on-screen cell size, which only decides whether icons are drawn.
  * `xs` / `ys` limit the tiles to a window of cells (zoomed in, only what is on screen is drawn); the few objective, altar and fire marks are always drawn.
@@ -558,14 +635,7 @@ private fun DrawScope.drawBase(
     xs: IntRange = 0 until board.width, ys: IntRange = 0 until board.height, level: Int = 1,
 ) {
     val icons = px >= ICON_PX
-    for (y in ys) for (x in xs) {
-        val p = Pos(x, y)
-        // SCENARIOS-11: the rim beyond the battlefield is drawn as the bank it is (raised ground), not as an impassable block
-        drawTile(if (board.isRim(p)) Terrain.OPEN else board.at(p), board.groundAt(p), x * c, y * c, c, (x + y) % 2 == 0, paint, icons, board.obstacleAt(p), board.lookAt(p), props, board.isDifficult(p), board.runsNorthSouth(p),
-            if (TerrainTiles.now == null) null else TableMeshes.fromAbove(board, p))
-    }
-    // SCENARIOS-15: what lies about in the trenches, under everything the game marks
-    TerrainTiles.now?.let { tiles -> for (i in TrenchDecor.of(board)) if (i.cells.any { it.x in xs && it.y in ys }) tiles.decor(this, i, c) }
+    drawGround(board, c, paint, icons, props, xs, ys)
     for (y in ys) for (x in xs) {
         val p = Pos(x, y)
         overlays[p]?.let { o -> if (o in REGIONS) regionFill(o, x * c, y * c, c) else overlayCell(o, x * c, y * c, c) }
