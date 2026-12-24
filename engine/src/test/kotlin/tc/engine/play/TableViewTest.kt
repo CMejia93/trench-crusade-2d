@@ -254,13 +254,16 @@ class TableViewTest {
 
     private val ns = listOf(Pos(2, 1), Pos(2, 2), Pos(2, 3)); private val ew = listOf(Pos(1, 2), Pos(2, 2), Pos(3, 2)); private val corner = listOf(Pos(2, 1), Pos(2, 2), Pos(1, 2))
 
+    private val squared = setOf(Look.MASONRY, Look.STONE_WALL, Look.SANDBAGS)
+
     @Test
     fun piecesNobodyStandsOnHaveNoFlatTopAndStayInTheirCells() {
         // SCENARIOS-3: an obstacle that is not standable must not read as a floor; one that is keeps a flat top
         for (look in Look.entries.filter { it != Look.NONE }) for (ob in 1..3) for (at in listOf(ns, ew, corner, listOf(Pos(2, 2)))) {
             val tris = raised(TableMeshes.build(obstacles(look, ob, at)))
             val flat = tris.count { (_, n) -> n.y > 0.995 }
-            if (look.standable) assertTrue(flat > 0, "$look ${ob}\" has no flat top") else assertEquals(0, flat, "$look ${ob}\" at $at has a flat top")
+            // APP-234: walls and sandbags are squared; being thinner than their cell tells them from a floor
+            if (look.standable || look in squared) assertTrue(flat > 0, "$look ${ob}\" has no flat top") else assertEquals(0, flat, "$look ${ob}\" at $at has a flat top")
             assertEquals(ob.toDouble(), tris.maxOf { (c, _) -> c.maxOf { it.y } }, if (look == Look.ROCKS) 0.35 * ob else 0.01, "$look ${ob}\" is drawn at its height")
             for ((c, n) in tris) {
                 val mid = (c[0] + c[1] + c[2]) * (1 / 3.0)
@@ -279,9 +282,71 @@ class TableViewTest {
             val up = raised(TableMeshes.build(obstacles(look, 1, ew))).flatMap { it.first }.map { it.z }
             assertTrue(up.max() - up.min() <= TableMeshes.THIN + 0.01, "$look running east-west is ${up.max() - up.min()}\" thick")
         }
+        for ((at, axis) in listOf<Pair<List<Pos>, (V3) -> Double>>(ns to { it.x }, ew to { it.z })) {
+            // the wall itself: the buttress and the fallen stones at its foot stand beside it, below its top
+            val c = raised(TableMeshes.build(obstacles(Look.MASONRY, 4, at))).flatMap { it.first }.filter { it.y > 3.05 }.map(axis)
+            assertTrue(c.max() - c.min() <= TableMeshes.MASONRY_THICK + 0.01, "masonry is ${c.max() - c.min()}\" thick")
+        }
         // where a wall turns, both arms reach the corner: it is drawn right up to the edges it shares with its neighbours
         val turn = raised(TableMeshes.build(obstacles(Look.STONE_WALL, 3, corner))).filter { (c, _) -> c.all { it.x in 1.99..3.01 && it.z in 1.99..3.01 } }.flatMap { it.first }
         assertEquals(2.0, turn.minOf { it.x }, 0.01); assertEquals(2.0, turn.minOf { it.z }, 0.01)
+    }
+
+    /** A row of obstacles of [look] from (1, 1) on a table one inch wider all round, as high as the digits of [tops]. */
+    private fun row(look: Look, tops: String): Board {
+        val w = tops.length + 2; fun h(i: Int) = if (i / w == 1) tops.getOrNull(i % w - 1)?.digitToInt() ?: 0 else 0
+        return Board(w, 3, List(w * 3) { if (h(it) == 0) Terrain.OPEN else if (h(it) > 2) Terrain.BLOCKER else Terrain.COVER }, obstacles = List(w * 3) { h(it) }, looks = List(w * 3) { if (h(it) == 0) Look.NONE else look })
+    }
+
+    /** The lowest and highest place of the drawn top over [x] in the middle of a [row]. */
+    private fun topAt(m: TableMesh, x: Double): Double = raised(m).filter { (c, n) -> n.y > 0.01 && over(c, x, 1.5) }.maxOf { (c, _) ->
+        val (a, b, d) = c; val k = (b - a) cross (d - a); a.y - (k.x * (x - a.x) + k.z * (1.5 - a.z)) / k.y }
+
+    /** APP-234 (Christian, 2026-12-24): whole cells of one height make one straight line, broken ones dip at most half as deep as they did. */
+    @Test
+    fun aWallsTopIsLevelButForItsBrokenCellsAndItsEnds() {
+        for ((look, most) in listOf(Look.MASONRY to 0.12, Look.STONE_WALL to 0.10, Look.SANDBAGS to 0.0)) for (h in 1..4) {
+            val b = row(look, "$h".repeat(24)); val m = TableMeshes.build(b); var broken = 0
+            for (x in 2..23) {
+                val tops = (0..19).map { topAt(m, x + 0.025 + it * 0.05) }
+                if (TableMeshes.brokenTop(b, Pos(x, 1))) { broken++; assertTrue(tops.min() < h - 0.01 && tops.min() >= h * (1 - most) - 1e-3, "$look $h\" at $x: ${tops.min()}") }
+                else for (t in tops) assertEquals(h.toDouble(), t, 1e-3, "$look $h\" at $x")
+            }
+            assertEquals(look != Look.SANDBAGS, broken > 0, "$look")
+            // a loose end comes down by a step, not to a point
+            for (x in listOf(1.05, 24.95)) assertTrue(topAt(m, x) in h * 0.65..h - 0.05, "$look $h\" ends at ${topAt(m, x)}")
+        }
+    }
+
+    @Test
+    fun aWindowHasALevelSillBetweenUprightSides() {
+        val b = row(Look.MASONRY, "44114"); val m = TableMeshes.build(b)
+        for (k in 0..19) assertEquals(1.0, topAt(m, 3.05 + k * 0.1), 1e-3)
+        for (x in listOf(2.99, 5.01)) assertEquals(4.0, topAt(m, x), 1e-3)
+        assertTrue(raised(m).none { (c, n) -> n.x != 0.0 && abs(n.x) < 0.99 && c.any { it.y > 1.01 } && c.all { it.x in 2.9..5.1 } && c.all { it.z in 1.2..1.8 } }, "a side of the window slopes")
+    }
+
+    /** APP-234: of the cells that can break (no corner, no sill) enough are for a ruin to look like one, in stretches of at most three cells, never at a sill. */
+    @Test
+    fun aQuarterToAHalfOfTheMasonryIsBroken() {
+        var all = 0; var broken = 0
+        for (l in Maps.all) {
+            val b = Maps.board(l)
+            for (y in 0 until b.height) for (x in 0 until b.width) Pos(x, y).let { p -> if (b.lookAt(p) == Look.MASONRY && TableMeshes.mayBreak(b, p)) { all++; if (TableMeshes.brokenTop(b, p)) broken++ } }
+            assertTrue(TableMeshes.build(b).positions.contentEquals(TableMeshes.build(Maps.board(l)).positions), "${l.id} looks different the second time")
+        }
+        println("broken $broken of $all"); assertTrue(broken * 4 >= all && broken * 2 <= all, "$broken of $all")
+        val long = row(Look.MASONRY, "4".repeat(60)); var run = 0
+        for (x in 1..60) { run = if (TableMeshes.brokenTop(long, Pos(x, 1))) run + 1 else 0; assertTrue(run <= 3, "$run broken cells in a row") }
+    }
+
+    @Test
+    fun aBarrelIsAsHighAsItsCellAndNoWiderThanItIs() {
+        for (h in 1..2) for (x in 0..4) for (y in 0..4) {
+            val c = raised(TableMeshes.build(obstacles(Look.BARREL, h, listOf(Pos(x, y))))).flatMap { it.first }
+            assertEquals(h.toDouble(), c.maxOf { it.y }, 1e-3)
+            for (a in listOf(c.map { it.x - x }, c.map { it.z - y })) assertTrue(a.max() - a.min() <= 0.95 && a.min() >= 0 && a.max() <= 1, "$x, $y: ${a.min()} to ${a.max()}")
+        }
     }
 
     /** SIM-25: a gun battery (Sultanate p.21) is drawn as a cannon on its 50mm base, an altar as a dark block; the tops other code reads agree with it. */
