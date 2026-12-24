@@ -39,6 +39,9 @@ Started 2026-12-22T20:50:42-05:00 · Resolved 2026-12-22T21:11:48-05:00 · Elaps
 ## Execution log (SIM-48)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (Opus 5.6) | 2026-12-24T11:51:00-05:00 | 2026-12-24T13:07:36-05:00 | 1h 16m | e23216cd | done; stale check: small drift |
+
+Started 2026-12-24T11:51:00-05:00 · Resolved 2026-12-24T13:07:36-05:00 · Elapsed 1h 16m · Active 1h 16m
 
 ## Outcome (SIM-50, 2026-12-22)
 **Intent.** A model in a raised nest could not shoot at enemies close in front, because the sandbags it stands at hid the ground up to about 13".
@@ -51,3 +54,28 @@ Started 2026-12-22T20:50:42-05:00 · Resolved 2026-12-22T21:11:48-05:00 · Elaps
 - Speed, 100 games of Scenario I, 5 runs each: median 21.3 s before, 21.9 s after (+2.8%, limit 3%; the runs of one version differ by about 3 s). Seeded games change: that batch went from 68-29 (3 draws) to 59-34 (7 draws), too few games to say the balance moved.
 
 **Left out.** Nothing. **Phone test:** none.
+
+## Outcome (SIM-48, 2026-12-24)
+**Intent.** Cinder Shelf is the same table turned half way round, so neither side should win more on it, yet the right side did.
+
+**Measured first** (d974ac02; the AI against itself, 194 templates of at most 14 models, each pair played both ways round, Scenario I and Elimination, 400 games a table): Cinder Shelf 178 left, 212 right, 10 draws (right +8.5%); Gallows Redoubt 210, 182, 8 (left +7.0%). One such run swings by about 5% by chance.
+
+**Causes** (found by comparing each score, route and spot with its turned twin):
+1. The AI measured objectives to the marker's cell. The middle of the table lies between four cells, so the marker is a cell nearer the right and bottom edges. In Scenario I, 1181 of 8383 turned Moves were scored differently; 22 of 7068 after causes 1 and 2 were fixed.
+2. `Board.platformSpots` took each platform block's top left corner, whichever side looked at it.
+3. Straight runs were computed from their leftmost end and equal routes settled from the top left, so a few ways existed for one side only.
+4. Equal places (deployment, Infiltrators, charge ends, Dashes that set up a Charge) went to the first in scan or hash order.
+
+**Applied solution** (e23216cd). `Board.objectiveSteps` measures to the objective's area. `platformSpots` reads each half of the table from its own edge. `Board.lineFrom` computes a run from the mover's end. `NodeOrder`, `placeOrder` and `Deployment.fromOwnEdge` settle equals from the model's own table edge. Test: `TurnedTableTest` (objectives; platform spots on every table; routes; deployments and one first choice on three tables against their turned twins).
+- **Seeded games change.** "Before" numbers older than e23216cd no longer count. New seeds in `BloodFrenzyPromptTest`, `SkirmisherPromptTest`, `PointTargetSessionTest`, `DiceTimelineTest` and `CoverViewTest`: their old games no longer reached the moment they check. No check was loosened.
+- **Measured again** (seeds 101 and 102 together, Scenarios I, XII and Elimination on Cinder Shelf, I and Elimination on Gallows Redoubt; the rule, both tables under 5% over all games, was fixed before the second run):
+
+| Table | Games | Left | Right | Draws | Right minus left |
+|---|---|---|---|---|---|
+| Cinder Shelf | 1600 | 783 | 784 | 33 | +0.1% (chance: 2.5%) |
+| Gallows Redoubt | 800 | 385 | 389 | 26 | +0.5% (chance: 3.5%) |
+
+  By scenario Cinder Shelf reads I +4.0% (600), XII +2.0% (400), Elimination -5.2% (600; chance 4.1%): opposite signs, each about one swing of chance or less than one and a half.
+- Tests: the quick selection (260 classes, 2,103 tests; the five classes above re-run after their new seeds) and 15 slow classes.
+
+**Left out.** Twins are not identical in every case: the grid a base is placed on is itself uneven (MOVE-22, finding). It showed no lean in the games. **Phone test:** none.
