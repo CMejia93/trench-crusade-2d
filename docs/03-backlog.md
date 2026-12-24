@@ -19,6 +19,7 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 - **SIM-46** [THREAD] [Opus]: the AI brings Unholy Hymns within reach of the enemy. Plan: `docs/plans/2026-12-21-sim-44-47-ai-actions.md`.
 - **SIM-44** [THREAD] [Opus] (gate cleared: approved 2026-12-21; ⛓ waits for SIM-46: measured on top of it): a small value for guns that are out of range. Plan: `docs/plans/2026-12-21-sim-44-47-ai-actions.md`.
 - **SIM-48** [THREAD] [Opus] (after SIM-44; not beside another AI item): why the right side wins more on Cinder Shelf. Plan: `docs/plans/2026-12-22-sim-48-50-ai-and-sight.md`.
+- **APP-120** [THREAD] [Opus] (done: P1; left: P2a-P2d; P2a on the PC, it needs the emulator; not on the day of another drawing item): the 3D table in the browser with Filament, one renderer shared with Android. Plan: `docs/plans/2026-12-21-app-120-3d-table-on-the-web.md`, "Amendment (2026-12-24".
 - **APP-146** [THREAD] [Opus] (Paused at P1's gate by Christian, until all gameplay is ready to test; done: P0, and P1's 25 Janissary rows, on branch `claude/project-thread-g0k3fv`; left: his go, P2-P7): figures drawn by code in parts, posed on skeletons, converted to 160 px pixel art. Plan: `docs/plans/2026-12-21-app-146-generated-sprites-160.md`.
 - **APP-103** [CODE] [Sonnet] (after the figures it matches): original faction emblems on the badges. Plan: `docs/plans/2026-12-18-app-103-faction-emblems.md`.
 
@@ -26,5 +27,4 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 - **BUILD-1** [TEAM] [Opus] (campaign; a decision for Christian): campaign-only rules gathered under one CAMPAIGN group, and whether to plan a campaign mode. Plan: `docs/plans/2026-12-13-build-1-campaign-costs.md`.
 - **BUILD-3b** [THREAD] [Sonnet] (when a public build is wanted): signed release with Christian's keystore. Plan: `docs/plans/2026-12-13-build-release-and-test-deps.md`.
 - **APP-55b** [CODE] [Sonnet] (gate: only if Christian approves downloading the PDFs, which may not be committed): Library phase 4, download on demand. Plan: `docs/plans/2026-12-13-pdf-library.md`.
-- **APP-120** [THREAD] [Opus] (Done: P1, `docs/web-3d-spike.md`. Left: P2 with Filament (Christian, 2026-12-24), once its steps are planned): the 3D table in the browser. Plan: `docs/plans/2026-12-21-app-120-3d-table-on-the-web.md`.
 - **BUILDER-24** [CODE] [Sonnet] (for later, Christian 2026-12-21; P2 also needs his real export with a Grand Cannon): the export says what it leaves out, then carries the gun batteries. Plan: `docs/plans/2026-12-21-builder-24-export-gun-batteries.md`.
