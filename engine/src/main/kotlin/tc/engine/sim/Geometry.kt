@@ -10,6 +10,7 @@ import kotlin.math.roundToInt
 import kotlin.math.sqrt
 import tc.engine.platform.HashMap
 import tc.engine.platform.Math
+import tc.engine.platform.concurrentMap
 
 /**
  * A point on the table in hundredths of an inch (fixed point, so positions compare and hash exactly; docs/tabletop-movement-v1.1.md, decision 1).
@@ -164,15 +165,28 @@ object Geometry {
     fun inCells(c: Pt, r: Double, cells: Set<Pos>): Boolean = fractionIn(c, r) { it in cells } > 0.5 + 1e-3
     /** The share of the base (0..1) over cells that pass `test`. */
     fun fractionIn(c: Pt, r: Double, test: (Pos) -> Boolean): Double {
-        // the cells and areas of [coverage], added up without making its map (APP-177)
-        val cx = toInches(c.x); val cy = toInches(c.y)
-        var total = 0.0; var inside = 0.0
-        for (gx in floor(cx - r).toInt()..floor(cx + r).toInt()) for (gy in floor(cy - r).toInt()..floor(cy + r).toInt()) {
-            val a = discRect(cx, cy, r, gx.toDouble(), gy.toDouble(), gx + 1.0, gy + 1.0)
-            if (a > 1e-9) { total += a; if (test(Pos(gx, gy))) inside += a }
-        }
-        return if (total <= 0) 0.0 else inside / total
+        val ox = Math.floorDiv(c.x, UNIT); val oy = Math.floorDiv(c.y, UNIT)
+        val fx = c.x - ox * UNIT; val fy = c.y - oy * UNIT
+        val f = if (keeps(fx) && keeps(fy)) footprints.getOrPut(Spot(r, fx, fy)) { Footprint(fx, fy, r) } else Footprint(fx, fy, r)
+        var inside = 0.0
+        for (i in f.area.indices) if (test(Pos(ox + f.dx[i], oy + f.dy[i]))) inside += f.area[i]
+        return if (f.total <= 0) 0.0 else inside / f.total
     }
+
+    /**
+     * SIM-57: the [coverage] of a base whose centre is (fx, fy) into its own cell, with the cells counted from that one. It is the same wherever that cell is, and
+     * slow to work out, so it is kept for a cell's [ClearanceMap.ALL_SPOTS] (25 for each base size), where nearly every base is looked at.
+     */
+    private class Footprint(fx: Int, fy: Int, r: Double) {
+        private val cover = coverage(Pt(fx, fy), r).entries.toList()
+        val dx = IntArray(cover.size) { cover[it].key.x }
+        val dy = IntArray(cover.size) { cover[it].key.y }
+        val area = DoubleArray(cover.size) { cover[it].value }
+        val total = area.sum()
+    }
+    private fun keeps(f: Int): Boolean = f % LATTICE == 0 || f == UNIT - 1
+    private data class Spot(val r: Double, val fx: Int, val fy: Int)
+    private val footprints = concurrentMap<Spot, Footprint>()
 
     /** Where and how high a base can stand: `ok` with the standing height, or the reason it cannot. */
     data class Placement(val ok: Boolean, val height: Int, val reason: String = "")

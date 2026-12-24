@@ -97,6 +97,15 @@ class GeometryTest {
         assertEquals(setOf(Pos(4, 4)), small.keys)
     }
 
+    /** SIM-57: the areas kept for one cell give every other cell the same share, on the points that are kept and on the others. */
+    @Test fun shareOfTheBaseIsTheSameInEveryCell() {
+        for (mm in listOf(25, 32, 40, 50, 60, 80, 100, 120)) for (at in listOf(Pos(0, 0), Pos(7, 3), Pos(46, 30), Pos(-2, 5))) for (fx in listOf(0, 25, 50, 75, 99, 13)) for (fy in listOf(0, 25, 50, 75, 99, 61)) {
+            val c = Pt(at.x * 100 + fx, at.y * 100 + fy); val cov = Geometry.coverage(c, r(mm))
+            val tests = listOf<(Pos) -> Boolean>({ it.x < at.x }, { it.y <= at.y }, { (it.x + it.y) % 2 == 0 }, { true }, { false })
+            for (t in tests) assertEquals(cov.filterKeys(t).values.sum() / cov.values.sum(), Geometry.fractionIn(c, r(mm), t), 1e-9, "$mm mm at $c")
+        }
+    }
+
     /**
      * Rulebook p.15, Model Placement: a base cannot overlap Impassable terrain. This is the clipping seen in the HD-2D view: a 50mm base on the cell
      * next to a wall reaches 0.48" into the wall; a 25mm base fits.
