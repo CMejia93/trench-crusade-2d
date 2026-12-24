@@ -8,12 +8,14 @@ import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import tc.engine.sim.Board
 import tc.engine.sim.Look
 import tc.engine.sim.Terrain
 
@@ -66,6 +68,17 @@ class TileDrawTest {
         for (h in listOf(-3, 3, 6)) for (icons in listOf(true, false)) assertArrayEquals("h=$h icons=$icons", render(Terrain.OPEN, props = true, icons = icons, h = h), render(Terrain.OPEN, props = false, icons = icons, h = h))
         val light = listOf(-6, -3, 0, 3, 6).map { light(render(Terrain.OPEN, props = false, h = it)) }
         assertTrue("$light", light.zipWithNext().all { (a, b) -> a < b })
+    }
+
+    /** APP-229: the bright line along the high side of a sheer edge is always there, in Deployment too. */
+    @Test fun aBankHasItsEdgeLineWithOrWithoutProps() {
+        val bank = Board(6, 4, List(24) { Terrain.OPEN }, List(24) { if (it % 6 >= 3) 3 else 0 })
+        for (props in listOf(true, false)) {
+            val pic = boardPicture(bank, px.toFloat(), Density(1f), props)
+            val all = IntArray(pic.width * pic.height); pic.readPixels(all)
+            // 2 pixels into the high side, down the middle of each row of cells
+            for (y in 0 until 4) assertEquals("props=$props row $y", 0xFFFFD27A.toInt(), all[(y * px + px / 2) * pic.width + 3 * px + 2])
+        }
     }
 
     @Test fun withPropsDifficultAndDangerousGroundStandOutAtBothZoomLevels() {

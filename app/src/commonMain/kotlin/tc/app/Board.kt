@@ -587,7 +587,7 @@ private fun DrawScope.drawBase(
     }
     // sheer faces (a step of 2" or more): a bright line on the high side of the edge, and a dark one on the low side
     val edge = Color(0xFFFFD27A); val shade = Color(0xCC000000); val ew = maxOf(2f, c * 0.09f)
-    if (props) for (y in ys) for (x in xs) {
+    for (y in ys) for (x in xs) {
         val h0 = board.heightAt(Pos(x, y))
         if (x + 1 < board.width) {
             val d = h0 - board.heightAt(Pos(x + 1, y))
@@ -602,7 +602,7 @@ private fun DrawScope.drawBase(
     }
     if (board.decks.isNotEmpty()) drawDecks(board, overlays, c, paint, icons, props, level, xs, ys)   // MOVE-17
     // MOVE-5: ladders and rugged faces, drawn as rungs across the sheer edge (climbed with no Risky roll)
-    if (props) for (q in board.ladders) {
+    for (q in board.ladders) {
         if (q.x !in xs || q.y !in ys) continue
         val hq = board.heightAt(q)
         for ((dx, dy) in listOf(-1 to 0, 1 to 0, 0 to -1, 0 to 1)) {
@@ -998,9 +998,9 @@ internal fun TerrainLayer(board: Board, objectives: List<Pos>, base: Float, vw: 
     }
 }
 
-/** APP-199: a small board (one piece of the palette) as a picture, [cell] pixels to a cell. */
-internal fun boardPicture(board: Board, cell: Float, density: androidx.compose.ui.unit.Density): androidx.compose.ui.graphics.ImageBitmap =
-    renderTerrain(board, ViewState.EMPTY, emptyMap(), cell, 0f, true, density, 1)
+/** APP-199: a small board (one piece of the palette) as a picture, [cell] pixels to a cell; [props] as in [BoardPane]. */
+internal fun boardPicture(board: Board, cell: Float, density: androidx.compose.ui.unit.Density, props: Boolean = true): androidx.compose.ui.graphics.ImageBitmap =
+    renderTerrain(board, ViewState.EMPTY, emptyMap(), cell, 0f, props, density, 1)
 
 /** Commands from the side panel to the camera: zoom in, zoom out, or fit the whole table. */
 class CameraCtl {
@@ -1041,7 +1041,7 @@ internal fun BoardPane(
     legend: Boolean, cam: CameraCtl,
     /** A tap: the cell, the id of the model whose base is under the finger (two small bases may share a cell, SIM-27) and the table point in inches. [onLong] the first two. */
     modifier: Modifier, onTap: (Pos, Int?, Offset) -> Unit, fx: Fx? = null, previewId: Int? = null, previewFocus: List<Pos>? = null, route: RouteDraw? = null,
-    /** Whether the terrain's properties (Difficult / Dangerous ground, cover, sheer edges) are drawn; the heights always are (APP-205); the game screen turns them on while a move is being planned. */
+    /** Whether the terrain's properties (Difficult / Dangerous ground, cover) are drawn; the heights (APP-205), sheer edges and ladders (APP-229) always are; the game screen turns them on while a move is being planned. */
     props: Boolean = true,
     /** The area and models an armed attack or ACTION would affect; drawn above the terrain picture. */
     area: AreaDraw? = null,
