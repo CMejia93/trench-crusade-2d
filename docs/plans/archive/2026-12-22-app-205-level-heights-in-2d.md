@@ -59,6 +59,6 @@ Where it differs from the plan:
 - The map builder draws the same numbers: it had used the label of each cell.
 - The length of a path's last leg keeps clear of the ruler by the ruler's measured width, since the ruler is longer now.
 
-**Not checked.** Nobody has looked at the pictures yet: Christian's PC was offline and the cloud cannot download CI artifacts. They are in the artifact `logs-app-...` of CI run 51457266958 (`pictures/`, kept 7 days).
+**Pictures.** Taken by CI run 51457266958 from the real `BoardPane` and looked at on 2026-12-24: every number is readable, none overlap or stand under a model, the ruler is whole and the tint reads. What can be better is APP-231 (06). The pictures are in `build/app-205/` on Christian's PC.
 
 **Phone test.** Smoke step 5.
