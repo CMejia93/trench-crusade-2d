@@ -271,10 +271,10 @@ object TerrainPieces {
     // ------------------------------------------------------------ cover obstacles: up to 2" high, Cover, never block Line of Sight
 
     /** A cluster of three barrels, 2" high. */
-    fun barrels(name: String = "Barrels"): Piece {
+    fun barrels(name: String = "Barrels", high: Int = 1): Piece {
         val c = Canvas(2, 2)
-        listOf(0 to 0, 1 to 0, 0 to 1).forEach { (x, y) -> c.cover(x, y, 2, Look.BARREL) }
-        return c.build(name, "Barrels, 2\" high: Cover, does not block sight")
+        listOf(0 to 0, 1 to 0, 0 to 1).forEach { (x, y) -> c.cover(x, y, high, Look.BARREL) }
+        return c.build(name, "Barrels, $high\" high: Cover, does not block sight")
     }
 
     /** Wooden crates in a row, 2" high. */
@@ -720,12 +720,21 @@ object TerrainPieces {
         return c.build(name, "Sandbags, 1\" high: Cover, crossed as Open", kind = FeatureKind.LINEAR_COVER)
     }
 
-    /** A U-shaped sandbag emplacement, 2" high, open to the west: 4" across and 3" deep. */
-    fun sandbagEmplacement(name: String = "Sandbag emplacement"): Piece {
+    /** SCENARIOS-18: two arms of 1" sandbags, one [w]" along the north and one [h]" down the west: with strips ([sandbagsV]) they make any line. */
+    fun sandbagCorner(w: Int = 3, h: Int = 3, name: String = "Sandbag corner"): Piece {
+        require(w in 2..4 && h in 2..4) { "a sandbag corner has arms of 2\"-4\"" }
+        val c = Canvas(w, h)
+        for (x in 0 until w) c.cover(x, 0, 1, Look.SANDBAGS)
+        for (y in 1 until h) c.cover(0, y, 1, Look.SANDBAGS)
+        return c.build(name, "Sandbags in an L, 1\" high: Cover, crossed as Open", kind = FeatureKind.LINEAR_COVER)
+    }
+
+    /** A U-shaped sandbag emplacement, 1" [high] (2" on maps saved before SCENARIOS-18), open to the west: 4" across and 3" deep. */
+    fun sandbagEmplacement(name: String = "Sandbag emplacement", high: Int = 1): Piece {
         val c = Canvas(3, 4)
-        for (y in 0..3) c.cover(2, y, 2, Look.SANDBAGS)
-        for (x in 0..1) { c.cover(x, 0, 2, Look.SANDBAGS); c.cover(x, 3, 2, Look.SANDBAGS) }
-        return c.build(name, "Sandbag emplacement, 2\" high, open at the back: Cover, does not block sight", kind = FeatureKind.LINEAR_COVER)
+        for (y in 0..3) c.cover(2, y, high, Look.SANDBAGS)
+        for (x in 0..1) { c.cover(x, 0, high, Look.SANDBAGS); c.cover(x, 3, high, Look.SANDBAGS) }
+        return c.build(name, "Sandbag emplacement, $high\" high, open at the back: Cover, does not block sight", kind = FeatureKind.LINEAR_COVER)
     }
 
     /**
@@ -953,7 +962,7 @@ object TerrainPieces {
         listOf(
             masonryWall(6, 4), buttressedWall(), windowWall(), firingStepWall(), rampart(), barracks(),
             statue(StatueFigure.SAINT), statue(StatueFigure.ANGEL, 2, 2, rubble = true), statue(StatueFigure.HORSEMAN, 2, 3),
-            sandbagCurve(), sandbagEmplacement(), sandbagRing(), sandbagBank(), rubbleHeap(0), rubbleHeap(1, "Rubble spill"), rubbleHeap(2, "Rubble corner"),
+            sandbagCurve(), sandbagCorner(), sandbagEmplacement(), sandbagRing(), sandbagBank(), rubbleHeap(0), rubbleHeap(1, "Rubble spill"), rubbleHeap(2, "Rubble corner"),
             fallenBeams(), wreckedCart(), redoubt(),
             cornerRuin("Corner ruin", 1), cornerRuin("Corner ruin", 2), supplyDump(), ammoBoxes(), spentShells(), wreckedTank(), wreckedTransport(), wreckedGun(),
         )

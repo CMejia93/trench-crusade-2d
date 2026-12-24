@@ -636,9 +636,8 @@ object TableMeshes {
         Look.NONE -> Triple(Surface.RUBBLE, Surface.RUBBLE, 0x6A5E50)
     }
 
-    /** The next cell of the same line: an obstacle of the same look and piece `dx`, `dy` from [p]. */
-    private fun mate(board: Board, p: Pos, dx: Int, dy: Int): Boolean = p.step(dx, dy).let { q ->
-        board.inBounds(q) && board.obstacleAt(q) > 0 && board.featureAt(q) == board.featureAt(p) && board.lookAt(q) == board.lookAt(p) }
+    /** The next cell of the same line, `dx`, `dy` from [p] ([Board.lineGoesOn]). */
+    private fun mate(board: Board, p: Pos, dx: Int, dy: Int): Boolean = board.lineGoesOn(p, dx, dy)
 
     /**
      * APP-234: whether the wall on cell [p] is drawn with a broken top; every other cell of a wall has a level one. Broken cells come in stretches of one to

@@ -14,14 +14,17 @@ class PieceSize(val key: String, val offered: Boolean, private val make: () -> P
     val piece: Piece by lazy(make)
 }
 
-/** One piece of the palette, in every size it comes in. `marker`: the cell of a size's unturned piece where an objective marker goes; null for a piece that holds none. */
-class PieceEntry(val id: String, val group: PieceGroup, val sizes: List<PieceSize>, private val marker: ((Piece) -> Pos)? = null) {
+/**
+ * One piece of the palette, in every size it comes in. `marker`: the cell of a size's unturned piece where an objective marker goes; null for a piece that holds
+ * none. `firstKey`: the size the palette places first, when that is not the first it offers.
+ */
+class PieceEntry(val id: String, val group: PieceGroup, val sizes: List<PieceSize>, private val marker: ((Piece) -> Pos)? = null, private val firstKey: String? = null) {
     /** The key of its name in the catalogs. */
     val nameKey: String get() = "piece.$id"
     val holdsObjective: Boolean get() = marker != null
     val offered: List<PieceSize> get() = sizes.filter { it.offered }
     /** The size the palette places first. */
-    val first: PieceSize get() = sizes.firstOrNull { it.offered } ?: sizes.first()
+    val first: PieceSize get() = firstKey?.let(::sizeOf) ?: sizes.firstOrNull { it.offered } ?: sizes.first()
 
     fun sizeOf(key: String): PieceSize? = sizes.firstOrNull { it.key == key }
 
@@ -58,7 +61,8 @@ object PieceCatalog {
     private fun size(key: String, offered: Boolean = true, make: () -> Piece) = PieceSize(key, offered, make)
     private fun one(id: String, group: PieceGroup, marker: ((Piece) -> Pos)? = null, offered: Boolean = true, make: () -> Piece) = PieceEntry(id, group, listOf(size("1", offered, make)), marker)
     /** An entry whose sizes are lengths: those in [shown] are offered. */
-    private fun lengths(id: String, group: PieceGroup, all: IntRange, shown: Set<Int>, make: (Int) -> Piece) = PieceEntry(id, group, all.map { n -> size("$n", n in shown) { make(n) } })
+    private fun lengths(id: String, group: PieceGroup, all: IntRange, shown: Set<Int>, first: Int? = null, make: (Int) -> Piece) =
+        PieceEntry(id, group, all.map { n -> size("$n", n in shown) { make(n) } }, firstKey = first?.toString())
     /** An entry whose sizes are a width and a depth: those in [shown] are offered. */
     private fun areas(id: String, group: PieceGroup, ws: IntRange, hs: IntRange, shown: Set<Pair<Int, Int>>, marker: ((Piece) -> Pos)? = null, make: (Int, Int) -> Piece) =
         PieceEntry(id, group, ws.flatMap { w -> hs.map { h -> size("${w}x$h", (w to h) in shown) { make(w, h) } } }, marker)
@@ -103,13 +107,16 @@ object PieceCatalog {
             PieceEntry("l-wall", g, (3..6).flatMap { n -> (2..4).map { a -> size("${n}x$a", (n to a) in setOf(4 to 3, 6 to 4)) { TP.wallL(n, a) } } }),
             gapped("hedge", 3..8, setOf(4, 6, 8), 1..2) { n, gaps -> TP.lowWallV(n, gaps = gaps) },
             gapped("fence", 3..8, setOf(4, 6, 8), 1..2) { n, gaps -> TP.fenceV(n, gaps = gaps) },
-            lengths("sandbags", g, 2..8, setOf(3, 4, 6)) { TP.sandbagsV(it) },
-            one("sandbag-curve", g) { TP.sandbagCurve() }, one("sandbag-emplacement", g) { TP.sandbagEmplacement() },
+            lengths("sandbags", g, 1..8, setOf(1, 2, 3, 4, 6, 8), first = 3) { TP.sandbagsV(it) },
+            PieceEntry("sandbag-corner", g, listOf(2 to 2, 3 to 3, 4 to 4, 3 to 2, 2 to 3).map { (w, h) -> size("${w}x$h") { TP.sandbagCorner(w, h) } }, firstKey = "3x3"),
+            one("sandbag-curve", g) { TP.sandbagCurve() },
+            // size "1" of these two: 2" high, as they were before SCENARIOS-18
+            PieceEntry("sandbag-emplacement", g, listOf(size("1", false) { TP.sandbagEmplacement(high = 2) }, size("4x3") { TP.sandbagEmplacement() })),
             PieceEntry("sandbag-ring", g, listOf(5, 7).flatMap { n -> listOf(2, 3).map { k -> size("$n-gaps$k") { TP.sandbagRing(n, k) } } }, middle),
             lengths("sandbag-bank", g, 3..8, setOf(3, 5, 8)) { TP.sandbagBank(it) },
             lengths("barricade", g, 2..4, setOf(2, 3, 4)) { TP.barricadeV(it) },
             lengths("crates", g, 2..3, setOf(2, 3)) { TP.crates(it) },
-            one("crate-stack", g) { TP.crateStack() }, one("barrels", g) { TP.barrels() },
+            one("crate-stack", g) { TP.crateStack() }, PieceEntry("barrels", g, listOf(size("1", false) { TP.barrels(high = 2) }, size("3x1in") { TP.barrels() })),
             lengths("ammo-boxes", g, 2..3, setOf(2, 3)) { TP.ammoBoxes(it) },
             one("supply-dump", g) { TP.supplyDump() }, one("spent-shells", g) { TP.spentShells() },
             one("rocks", g) { TP.rocks() }, one("debris", g) { TP.debris() },

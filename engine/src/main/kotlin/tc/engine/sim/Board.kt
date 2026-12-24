@@ -324,16 +324,26 @@ class Board(
     private val northSouth: BooleanArray by lazy { BooleanArray(width * height) { i -> runOf(Pos(i % width, i / width)) } }
 
     /**
+     * Whether the line of the obstacle on [p] goes on `dx`, `dy` from it, as it is drawn: the same look in the same piece; SCENARIOS-18: for sandbags also another
+     * piece's, of the same height, so strips and corners laid end to end are one line. Only drawing asks this: a piece stays a piece to the rules.
+     */
+    fun lineGoesOn(p: Pos, dx: Int, dy: Int): Boolean {
+        val q = p.step(dx, dy)
+        if (!inBounds(q) || obstacleAt(q) == 0 || lookAt(q) != lookAt(p)) return false
+        return featureAt(q) == featureAt(p) || lookAt(p) == Look.SANDBAGS && obstacleAt(q) == obstacleAt(p) && heightAt(q) == heightAt(p)
+    }
+
+    /**
      * For a cell of an obstacle (sandbags, a hedge, a wall fragment): true when the line it belongs to runs north-south (along the table's height), so
-     * its picture is drawn turned a quarter and faces the deployment zones at the left and right edges. Read off the obstacle cells of the same piece
-     * beside it; a lone cell (between two gaps) follows the shape of its piece. Corners and clusters count as east-west.
+     * its picture is drawn turned a quarter and faces the deployment zones at the left and right edges. Read off the obstacle cells of the same line
+     * beside it ([lineGoesOn]); a lone cell (between two gaps) follows the shape of its piece. Corners and clusters count as east-west.
      */
     fun runsNorthSouth(p: Pos): Boolean = inBounds(p) && (if (p.up == 0) northSouth[p.y * width + p.x] else runOf(p))
 
     private fun runOf(p: Pos): Boolean {
         if (obstacleAt(p) == 0) return false
         val f = featureAt(p)
-        fun same(dx: Int, dy: Int): Boolean { val q = p.step(dx, dy); return inBounds(q) && obstacleAt(q) > 0 && lookAt(q) == lookAt(p) && featureAt(q) == f }
+        fun same(dx: Int, dy: Int) = lineGoesOn(p, dx, dy)
         val ns = same(0, -1) || same(0, 1); val ew = same(-1, 0) || same(1, 0)
         if (ns != ew) return ns
         if (ns) return false
@@ -348,8 +358,8 @@ class Board(
     fun cornersJoined(p: Pos): List<Pair<Int, Int>> {
         if (!inBounds(p) || obstacleAt(p) == 0 || lookAt(p) !in CURVED) return emptyList()
         val f = featureAt(p) ?: return emptyList()
-        fun own(dx: Int, dy: Int) = p.step(dx, dy).let { inBounds(it) && featureAt(it) == f }
-        return CORNERS.filter { (dx, dy) -> own(dx, dy) && p.step(dx, dy).let { obstacleAt(it) > 0 && lookAt(it) == lookAt(p) } && !own(dx, 0) && !own(0, dy) }
+        fun own(dx: Int, dy: Int) = p.step(dx, dy).let { inBounds(it) && featureAt(it) == f } || lineGoesOn(p, dx, dy)
+        return CORNERS.filter { (dx, dy) -> lineGoesOn(p, dx, dy) && !own(dx, 0) && !own(0, dy) }
     }
     /** True when some ground is 3" or more above other ground, so Diving Charges can exist at all. */
     val hasDrops: Boolean by lazy { maxOf(total.maxOrNull() ?: 0, decks.values.maxOfOrNull { it.h } ?: 0) - (total.minOrNull() ?: 0) >= 3 }
