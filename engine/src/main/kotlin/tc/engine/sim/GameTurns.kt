@@ -120,10 +120,10 @@ fun GameState.gazeMod(m: ModelState, t: ModelState, note: Boolean = false): Int 
 
 /** The modifiers of a Necrotic Gaze Ranged Attack (Mercenaries p.13), each with its reason. */
 fun GameState.gazeParts(m: ModelState, t: ModelState): List<Pair<String, Int>> = buildList {
-    if (apart(m, t) * 2 > 24) add("Long range (beyond 12\")" to -1)
-    if (inCover(m, t) || coverKeyword(t)) add("Target in cover" to -1)
-    if (m.id == active?.id && act.aimed) add("Aim ACTION" to 2)
-    if (standing(m.pos, m) - standing(t.pos, t) >= 3) add("Elevated position" to 1)
+    if (apart(m, t) * 2 > 24) add(Tr.t("mod.long_range", "n" to 12) to -1)
+    if (inCover(m, t) || coverKeyword(t)) add(Tr.t("resolver.target_in_cover") to -1)
+    if (m.id == active?.id && act.aimed) add(Names.rule("Aim ACTION") to 2)
+    if (standing(m.pos, m) - standing(t.pos, t) >= 3) add(Tr.t("mod.elevated_position") to 1)
     smokePenalty(m, m.pos, t, t.pos).let { if (it != 0) add(Names.rule("Smokescreen") to it) }
 }
 

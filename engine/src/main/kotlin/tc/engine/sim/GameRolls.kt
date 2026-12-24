@@ -120,9 +120,9 @@ internal fun GameState.eyeOfGod(m: ModelState, what: String, dice: Int, first: t
  */
 fun GameState.elementalGuard(t: ModelState, fire: Boolean, gas: Boolean): List<Pair<String, Int>> = buildList {
     val gear = data.gearOf(t.def)
-    if ((fire || gas) && gear.any { "PROTECTION FROM HARM" in it.tags }) add("Alchemist Armour (Protection From Harm)" to -1)
-    if (fire && gear.any { it.id == "fire-shield" }) add("Fire Shield (Flame Repellent)" to -1)
-    if ((fire || gas) && gear.any { it.id == "formula-elemental-resistance" }) add("Elemental Resistance (Alchemical Formula)" to -1)
+    if ((fire || gas) && gear.any { "PROTECTION FROM HARM" in it.tags }) add(Tr.t("mod.rule_of", "rule" to Names.rule("Alchemist Armour"), "of" to Names.heading("Protection From Harm")) to -1)
+    if (fire && gear.any { it.id == "fire-shield" }) add(Tr.t("mod.rule_of", "rule" to Names.rule("Fire Shield"), "of" to Names.heading("Flame Repellent")) to -1)
+    if ((fire || gas) && gear.any { it.id == "formula-elemental-resistance" }) add(Tr.t("mod.formula", "rule" to Names.rule("Elemental Resistance")) to -1)
 }
 
 /** The Injury Roll of DANGEROUS TERRAIN at [c]; on an Elemental Obstacle of GAS or SHRAPNEL (Chemistry & Alchemy) the Keyword adds its Blood Marker, as FIRE does. */
