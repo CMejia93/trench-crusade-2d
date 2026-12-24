@@ -30,7 +30,6 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 - **SIM-48** [THREAD] [Opus] (after SIM-44; not beside another AI item): why the right side wins more on Cinder Shelf. Plan: `docs/plans/2026-12-22-sim-48-50-ai-and-sight.md`.
 - **APP-146** [THREAD] [Opus] (Paused at P1's gate by Christian, until all gameplay is ready to test; done: P0, and P1's 25 Janissary rows, on branch `claude/project-thread-g0k3fv`; left: his go, P2-P7): figures drawn by code in parts, posed on skeletons, converted to 160 px pixel art. Plan: `docs/plans/2026-12-21-app-146-generated-sprites-160.md`.
 - **APP-175** [CODE] [Opus] (Paused at step 2; BUILD-31 is done: Kotlin 2.4.21; gate at step 3; best after PR 222): Compose 1.13.0 ends the web console's "Node not found" error (APP-225 too). Plan: `docs/plans/2026-12-22-app-175-181-build-25-small.md`, "Amendment (2026-12-23".
-- **BUILD-33** [CODE] [Sonnet] (BUILD-31 is done): the web build uses the Wasm exceptions Firefox does not call deprecated. Plan: `docs/plans/2026-12-23-build-31-33-kotlin-upgrade.md`.
 - **APP-103** [CODE] [Sonnet] (after the figures it matches): original faction emblems on the badges. Plan: `docs/plans/2026-12-18-app-103-faction-emblems.md`.
 
 ## Team decisions, optional and gated items (code threads skip these until Christian or the planner clears them)
