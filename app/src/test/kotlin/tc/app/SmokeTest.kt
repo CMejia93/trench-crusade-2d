@@ -18,7 +18,7 @@ import tc.engine.sim.Warband
 
 /**
  * BUILD-7: each main screen composes with sample data without crashing, on the JVM (Robolectric), so a layout or state break shows up in CI
- * before a phone check. Run with `./gradlew :app:testDebugUnitTest`.
+ * before a phone check. Run with `./gradlew :app:testAndroidHostTest`.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

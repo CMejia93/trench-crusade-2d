@@ -29,14 +29,14 @@ internal object OkRelay : Relay {
     /** The WebSocket pings notice a phone that has lost its network; the game's own notice a silent player. */
     private val http by lazy { OkHttpClient.Builder().pingInterval(20, TimeUnit.SECONDS).build() }
 
-    override fun newRoom(done: (String?) -> Unit) = http.newCall(Request.Builder().url(BuildConfig.RELAY_URL + "/room").post(ByteArray(0).toRequestBody()).build()).enqueue(object : Callback {
+    override fun newRoom(done: (String?) -> Unit) = http.newCall(Request.Builder().url(RELAY_URL + "/room").post(ByteArray(0).toRequestBody()).build()).enqueue(object : Callback {
         override fun onFailure(call: Call, e: IOException) = done(null)
         override fun onResponse(call: Call, response: Response) = done(response.use { r ->
             runCatching { Json.parseToJsonElement(r.body!!.string()).jsonObject["code"]!!.jsonPrimitive.content }.getOrNull().takeIf { r.isSuccessful }
         })
     })
 
-    override fun open(path: String, events: SocketEvents): Socket = OkSocket(http.newWebSocket(Request.Builder().url(BuildConfig.RELAY_URL + path).build(), object : WebSocketListener() {
+    override fun open(path: String, events: SocketEvents): Socket = OkSocket(http.newWebSocket(Request.Builder().url(RELAY_URL + path).build(), object : WebSocketListener() {
         private val ended = AtomicBoolean()
         private fun end() { if (ended.compareAndSet(false, true)) events.closed() }
         override fun onOpen(webSocket: WebSocket, response: Response) = events.opened(OkSocket(webSocket))

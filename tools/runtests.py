@@ -3,7 +3,7 @@
 
   python tools/runtests.py --quick                       # the tests for what changed (quicktest.py picks them)
   python tools/runtests.py :engine:test --tests '*EnvyTest'
-  python tools/runtests.py :app:testDebugUnitTest
+  python tools/runtests.py :app:testAndroidHostTest
   python tools/runtests.py --summarize engine/build/test-results   # CI: no Gradle, summarize existing results (all of them, whatever their age)
 
 Prints one line when all pass ("1,787 passed, 0 failed, 3 skipped, 212 s"), or, for each failing test,

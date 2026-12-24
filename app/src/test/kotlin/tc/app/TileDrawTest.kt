@@ -22,7 +22,7 @@ import tc.engine.sim.Terrain
  * cover tint, sight-blocker outline) must look exactly like open ground, while the table itself (walls, trench boards, barrels, the tint of a height) stays; with
  * `props` on they must differ. The marks themselves are tested without a screen in the engine module (`TileLookTest`).
  *
- * Run with `./gradlew :app:testDebugUnitTest` (needs the Android SDK; the first run downloads Robolectric's Android framework jars, about 350 MB).
+ * Run with `./gradlew :app:testAndroidHostTest` (needs the Android SDK; the first run downloads Robolectric's Android framework jars, about 350 MB).
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

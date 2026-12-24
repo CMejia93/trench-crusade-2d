@@ -106,7 +106,7 @@ jobs:
           fi
           echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/tc-stable.jks"
           export TC_KEYSTORE="$RUNNER_TEMP/tc-stable.jks"
-          ./gradlew :app:assembleDebug
+          ./gradlew :androidApp:assembleDebug
       - if: steps.gate.outputs.go == 'true'
         name: Publish the release
         env:
@@ -116,7 +116,7 @@ jobs:
           version="${{ steps.gate.outputs.version }}"
           tag="v${version}"
           mkdir -p out
-          cp app/build/outputs/apk/debug/*.apk "out/trench-crusade-sim-${version}.apk"
+          cp androidApp/build/outputs/apk/debug/*.apk "out/trench-crusade-sim-${version}.apk"
           # the change log: every commit since the previous release, newest first, without the docs-only ones
           last="${{ steps.gate.outputs.last }}"
           range="HEAD"
