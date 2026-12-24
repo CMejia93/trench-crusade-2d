@@ -197,7 +197,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     fun landDice(): Boolean {
         play?.let { if (tapDice(it)) return true }
         val now = uptimeMillis()
-        val c = snap.view.rolls.lastOrNull { it.success }?.let { diceClocks[it] }?.takeIf { it.rolling(now) } ?: return false
+        val c = snap.view.rolls.lastOrNull { it.success || it.open }?.let { diceClocks[it] }?.takeIf { it.rolling(now) } ?: return false
         c.tap(); return true
     }
     // whether the action playing has begun (its dice are done): until then nothing on the map tells how the roll went
@@ -209,7 +209,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     var diceRolling by remember { mutableStateOf(false) }
     LaunchedEffect(snap.n) {
         val now = uptimeMillis()
-        val c = snap.view.rolls.lastOrNull { it.success }?.let { diceClocks[it] }?.takeIf { it.rolling(now) }
+        val c = snap.view.rolls.lastOrNull { it.success || it.open }?.let { diceClocks[it] }?.takeIf { it.rolling(now) }
         diceRolling = c != null
         // one wait to when its last dice land (a tap that lands them early sends a new snapshot, which restarts this)
         if (c != null) kotlinx.coroutines.delay((c.end() - now).coerceIn(0L, 10_000L))
@@ -1822,7 +1822,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
  * the camera bar when it fits between them, else under them), read 100 ms after the roll so the camera has started its glide. Its dice roll in step
  * with the action (APP-51, [clockOf]); it hides 2.5 s after they land. A tap while they roll lands them at once, one while the game shows their result
  * goes on (APP-93); after that a tap pins it and shows the full [RollCard], a second tap or ✕ closes it. Shown once per roll; the rolls of one action take
- * turns. [onShown] tells the screen whether it shows (the calculation bars start under it).
+ * turns. APP-209: the hit of an attack that asks something stays until the attack goes on. [onShown] tells the screen whether it shows (the calculation bars start under it).
  */
 @Composable
 private fun BoxScope.HudRolls(view: ViewState, screenW: androidx.compose.ui.unit.Dp, portrait: Boolean, clockOf: (tc.engine.sim.RollEvent) -> DiceClock, onShown: (Boolean) -> Unit,
@@ -1831,8 +1831,10 @@ private fun BoxScope.HudRolls(view: ViewState, screenW: androidx.compose.ui.unit
     val latestClock by rememberUpdatedState(clockOf)
     var shown by remember { mutableStateOf<tc.engine.sim.RollEvent?>(null) }
     var pinned by remember { mutableStateOf(false) }
-    LaunchedEffect(last?.id) {
+    LaunchedEffect(newestRoll(view)) {
         if (last == null) return@LaunchedEffect
+        // APP-209: the attack ended with no more dice, so the newest roll is one from before it
+        shown?.let { if (it.open && last.id < it.id) { if (!pinned) shown = null; return@LaunchedEffect } }
         kotlinx.coroutines.delay(100)
         val now = uptimeMillis()
         for (r in view.rolls.filter { it === last || latestClock(it).rolling(now) }) {
@@ -1843,6 +1845,7 @@ private fun BoxScope.HudRolls(view: ViewState, screenW: androidx.compose.ui.unit
             // APP-51: the 2.5 s start when the dice have landed (a tap lands them at once); APP-93: a later roll of the action waits its turn
             if (r === last) waitUntil { clock.end() } else waitUntil { clock.over() }
         }
+        if (last.open) return@LaunchedEffect
         kotlinx.coroutines.delay(2500)
         if (shown === last && !pinned) shown = null
     }

@@ -11,7 +11,7 @@ import kotlin.concurrent.Volatile
 class SeatDriver(val session: InteractiveSession, override val humanSide: Int, private val shared: Boolean = true) : GameDriver by session, InteractiveSession.Watcher {
     override val seat: Int get() = humanSide
     /** The other player saw the dice of the rolls made before this seat took the screen: they do not roll again. */
-    private val settled = session.rollHistory().lastOrNull()?.id ?: 0
+    private val settled = session.rollHistory().maxOfOrNull { it.id } ?: 0
     private val options = session.options(humanSide)
 
     /** The seat's own prompt; the end of a [shared] match is told to both at once ([InteractiveSession.sharedSummary]). */

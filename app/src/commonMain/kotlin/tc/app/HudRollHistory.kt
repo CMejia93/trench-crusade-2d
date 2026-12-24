@@ -82,7 +82,7 @@ internal fun rollsByTurn(rolls: List<RollEvent>): List<Pair<Int, List<RollEvent>
 @Composable
 internal fun RollHistorySheet(s: GameDriver, view: ViewState, modelId: Int?, onClose: (() -> Unit)?, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(6.dp)
-    val latest = view.rolls.lastOrNull()?.id
+    val latest = newestRoll(view)
     val all = remember(s, latest) { s.rollHistory() }
     var filter by remember(modelId) { mutableStateOf(if (modelId != null) RollFilter.MODEL else RollFilter.ALL) }
     var open by remember { mutableStateOf(setOf<Int>()) }
@@ -164,7 +164,7 @@ internal fun BoxScope.HudHistoryDrawer(s: GameDriver, view: ViewState, modelId: 
     val change by rememberUpdatedState(onOpenChange)
     LaunchedEffect(open, panelPx) { if (state.targetValue != open) state.animateTo(open) }
     LaunchedEffect(state) { snapshotFlow { state.settledValue }.drop(1).collect { if (it != openNow) change(it) } }
-    val latest = view.rolls.lastOrNull()?.id
+    val latest = newestRoll(view)
     val count = remember(s, latest) { s.rollHistory().size }
     val offset = state.offset.let { if (it.isNaN()) 0f else it }
     val progress = (offset / panelPx).coerceIn(0f, 1f)

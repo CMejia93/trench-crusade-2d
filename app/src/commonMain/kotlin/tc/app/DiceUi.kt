@@ -257,26 +257,34 @@ internal class DiceClock(start: Long, val beat: tc.engine.play.RollBeat, private
 /**
  * APP-51: the clocks of one match's rolls, by roll id, fixed the first time a roll is seen: a roll that goes with the animation playing
  * ([tc.engine.play.Fx.rollIds]) rolls in its turn of that animation's sequence ([tc.engine.play.Fx.beats], APP-93); any other new roll (a test at
- * a prompt, a Blood Marker roll, a Success Roll of an ACTION) rolls each step for [tc.engine.play.FxTiming.stepMs] (APP-130); rolls made during an undo's replay ([tc.engine.play.ViewState.rollsSettled]) and with the dice animation off show settled.
+ * a prompt, a Blood Marker roll, a Success Roll of an ACTION, the hit of an attack that asks something) rolls each step for [tc.engine.play.FxTiming.stepMs] (APP-130); rolls made during an undo's replay ([tc.engine.play.ViewState.rollsSettled]) and with the dice animation off show settled.
+ * APP-209: a roll seen before with fewer steps (a hit shown before a question) gets a new clock for the steps that have come: the first ones do not roll again.
  */
 internal class DiceClocks {
-    private val clocks = HashMap<Int, DiceClock>()
+    private class Seen(val steps: Int, val clock: DiceClock)
+    // by the first dice too: a roll still being made has the id it will have if no other roll comes first (APP-209)
+    private val clocks = HashMap<Pair<Int, List<Int>?>, Seen>()
+    private fun key(e: tc.engine.sim.RollEvent) = e.id to e.steps.firstOrNull()?.dice
     /** APP-73: told the roll whose dice were tapped. */
     var onTap: (tc.engine.sim.RollEvent) -> Unit = {}
     fun see(view: tc.engine.play.ViewState, fx: tc.engine.play.Fx?, fxStart: Long?) { view.rolls.forEach { of(it, view, fx, fxStart) } }
-    fun of(e: tc.engine.sim.RollEvent, view: tc.engine.play.ViewState, fx: tc.engine.play.Fx?, fxStart: Long?): DiceClock = clocks.getOrPut(e.id) {
+    fun of(e: tc.engine.sim.RollEvent, view: tc.engine.play.ViewState, fx: tc.engine.play.Fx?, fxStart: Long?): DiceClock {
+        val key = key(e); val before = clocks[key]
+        if (before != null && before.steps >= e.steps.size) return before.clock
         val now = uptimeMillis()
         val still = tc.engine.play.RollBeat(e.id, emptyList(), 0)
-        when {
+        val clock = when {
             fx != null && fxStart != null && e.id in fx.rollIds -> DiceClock(fxStart, fx.beats.firstOrNull { it.rollId == e.id } ?: still) { onTap(e) }
             !Settings.diceAnimation || e.id <= view.rollsSettled -> DiceClock(now, still)
-            else -> DiceClock(now, tc.engine.play.FxTiming.sequence(listOf(tc.engine.play.RollSpan(e.id, e.steps.map { it.dice.size })), Settings.pace).firstOrNull() ?: still) { onTap(e) }
+            else -> DiceClock(now, tc.engine.play.FxTiming.sequence(listOf(tc.engine.play.RollSpan(e.id, e.steps.map { it.dice.size }, before?.steps ?: 0)), Settings.pace).firstOrNull() ?: still) { onTap(e) }
         }
+        clocks[key] = Seen(e.steps.size, clock)
+        return clock
     }
     /** The clock already fixed for [e], if any. */
-    operator fun get(e: tc.engine.sim.RollEvent): DiceClock? = clocks[e.id]
+    operator fun get(e: tc.engine.sim.RollEvent): DiceClock? = clocks[key(e)]?.clock
     /** APP-93: a tap moved the sequence of these rolls to [start]. */
-    fun move(rollIds: List<Int>, start: Long) { rollIds.forEach { clocks[it]?.start = start } }
+    fun move(rollIds: List<Int>, start: Long) { for ((k, c) in clocks) if (k.first in rollIds) c.clock.start = start }
 }
 
 /** The time the strip draws at: the frame clock until [clock]'s dice have landed and its pill has popped, then fixed. */
@@ -320,3 +328,6 @@ internal const val HINT_LINE = 11.0
 /** The strip's height in dp for [e] as drawn, before it is measured (header, step lines, "+N more", padding). */
 internal fun rollStripHeight(e: tc.engine.sim.RollEvent): Double = ROLL_SCALE *
     (8.0 + 20.0 + minOf(e.steps.size, STRIP_STEPS) * (STRIP_LINE.value + 2.0) + (if (e.steps.size > STRIP_STEPS) 14.0 else 0.0) + HINT_LINE + 2.0)
+
+/** APP-209: what tells the newest roll of [view] from the one before it: its id, and how far it has come. */
+internal fun newestRoll(view: tc.engine.play.ViewState): Any? = view.rolls.lastOrNull()?.let { Triple(it.id, it.steps.size, it.open) }

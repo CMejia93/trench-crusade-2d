@@ -782,11 +782,17 @@ class InteractiveSession(
 
     /** APP-52: every roll made so far, oldest first (a copy; snapshots keep only the last 30). After an Undo the new session holds only the replayed rolls. */
     override fun rollHistory(): List<RollEvent> = rollHistory(humanSide)
-    /** APP-172: the rolls after the one with the id [after], as [side] reads them. */
-    fun rollHistory(side: Int, after: Int = 0): List<RollEvent> = synchronized(rollLog) { rollLog.filter { it.id > after } }.let { rs -> if (two) langOf(side).let { l -> rs.map { it.told(l) } } else rs }
+    /** APP-172: the rolls after the one with the id [after], as [side] reads them; last, what has been shown of the attack being made ([RollEvent.open], APP-209). */
+    fun rollHistory(side: Int, after: Int = 0): List<RollEvent> = (synchronized(rollLog) { rollLog.filter { it.id > after } } + soFar).let { rs -> if (two) langOf(side).let { l -> rs.map { it.told(l) } } else rs }
     /** APP-51: the id of the last roll handed to an animation (or passed over while none played): later rolls go with the next [Fx]. */
     private var rollMark = 0
     @Volatile private var rollsSettled = 0
+    /** APP-209: what the last view shows of the rolls being made ([GameState.shownSoFar]). */
+    @Volatile private var soFar: List<RollEvent> = emptyList()
+    /** APP-209: how many steps of an attack's roll came down before a question, by the id of the finished roll: they do not roll again. */
+    private val rolledSteps = HashMap<Int, Int>()
+    /** APP-209: the table as the Injury dice of the last attack came down, before they had any effect. */
+    private var injuryView: Pair<tc.engine.sim.RollSoFar, Views>? = null
     private val flightLog = ArrayList<tc.engine.sim.ShotFlight>()
     override val state: GameState
     /** What is open now, and the seat that is asked (null: nobody, or both). One value, so a reader never pairs a prompt with the wrong seat. */
@@ -890,7 +896,7 @@ class InteractiveSession(
      * APP-107: the options the game plays by: those each seat had when the last answer was taken. A change made while the game runs on counts from the
      * next answer, so the answers and their options ([Step]) are all a replay needs to ask the same questions.
      */
-    private val inForce = Array(2) { SeatOptions() }
+    internal val inForce = Array(2) { SeatOptions() }
     /** APP-107: the options by side the game started with; what is set now until it starts. */
     @Volatile var startOptions: List<OptionsDto> = emptyList()
         get() = field.ifEmpty { seatOptions.map { OptionsDto(it) } }
@@ -973,7 +979,7 @@ class InteractiveSession(
     @Volatile private var replaying = replay.isNotEmpty()
     /** APP-211: the answers of an earlier run are still being played again: [answered] does not hold them all yet. */
     val catchingUp: Boolean get() = replaying
-    private val players: Array<Player>
+    internal val players: Array<Player>
 
     private class Stop : RuntimeException()
     private class GivenUp : RuntimeException()
@@ -1005,7 +1011,8 @@ class InteractiveSession(
         state = Simulator.newGameUndeployed(data, OddsCache(data), a, b, aOnLeft = true, scenario = scenario, log = log)
         startBoard = state.board
         views = Views(ViewState.EMPTY, ViewState.EMPTY, startBoard, listOf(emptyMap(), emptyMap()))
-        state.rollListener = { rollLog.add(it); if (it.success) rolledView = if (!unseen && (diceListener != null || watchers.isNotEmpty())) snapshot() else null }
+        state.rollListener = { e -> finished(e); rollLog.add(e); if (e.success) rolledView = if (!unseen && (diceListener != null || watchers.isNotEmpty())) snapshot() else null }
+        state.injuryRolled = { r -> injuryView = if (!unseen && (diceListener != null || watchers.isNotEmpty())) r to snapshot() else null }
         state.flightListener = { synchronized(flightLog) { flightLog.add(it) } }
         state.motion = { onMotion(it) }
         state.activationEnded = { onActivationEnd(it) }
@@ -1385,9 +1392,42 @@ class InteractiveSession(
         rollMark = maxOf(rollMark, last.id)
         val l = diceListener
         if (l == null && watchers.isEmpty()) return
-        val ms = if (!diceAnimation) 0 else FxTiming.sequence(listOf(RollSpan(last.id, last.steps.map { it.dice.size })), pace).lastOrNull()?.steps?.last()?.land ?: 0
+        val ms = if (!diceAnimation) 0 else FxTiming.sequence(listOf(span(last)), pace).lastOrNull()?.steps?.last()?.land ?: 0
         if (unseen || ms <= 0) return
-        val vs = rolledView ?: snapshot(); views = vs; val v = vs.own
+        showDice(rolledView ?: snapshot(), ms)
+    }
+    private fun span(r: RollEvent) = RollSpan(r.id, r.steps.map { it.dice.size }, rolledSteps[r.id] ?: 0)
+
+    /** APP-209: the roll of an attack is finished: what was shown of it keeps its place under the final id. */
+    private fun finished(e: RollEvent) {
+        soFar = emptyList()
+        state.finished?.takeIf { it.id == e.id && it.rolled > 0 }?.let { rolledSteps[e.id] = it.rolled }
+    }
+
+    /**
+     * APP-209: a question inside an attack waits until every die rolled for that attack has landed: its hit, then its injury, with the table as it stood
+     * before they had any effect. What is shown here does not roll again with the attack's own animation.
+     */
+    private fun awaitAttackDice() {
+        if (unseen || !state.attacking) return
+        state.rollsSoFar.forEach { it.shown = it.stages.size }
+        if (diceListener == null && watchers.isEmpty()) return
+        val loose = synchronized(rollLog) { rollLog.filter { it.id > rollMark }.toList() }
+        val open = state.rollsSoFar.filter { it.stages.size > it.rolled }
+        if (loose.isEmpty() && open.isEmpty()) return
+        val spans = loose.map { span(it) } + open.map { r -> RollSpan(0, r.stages.map { it.step.dice.size }, r.rolled) }
+        loose.lastOrNull()?.let { rollMark = it.id }
+        open.forEach { it.rolled = it.stages.size }
+        val ms = if (!diceAnimation) 0 else FxTiming.sequence(spans, pace).lastOrNull()?.steps?.last()?.land ?: 0
+        if (ms <= 0) return
+        val before = injuryView?.takeIf { (r, _) -> r in open }?.second
+        showDice(if (before == null) snapshot() else Views(before.own.copy(rolls = rollsFor(humanSide)), if (two) before.other.copy(rolls = rollsFor(1 - humanSide)) else before.other, before.board, before.deeds), ms)
+    }
+
+    /** Shows [vs] while the dice of its last rolls come down, for [ms] or until they are skipped. */
+    private fun showDice(vs: Views, ms: Int) {
+        val l = diceListener
+        views = vs; val v = vs.own
         val wait = waitFor(0, l)
         diceWait = wait
         l?.invoke(v)
@@ -1400,6 +1440,7 @@ class InteractiveSession(
     private fun onMotion(m: tc.engine.sim.Motion) {
         if (stopped) throw Stop()
         if (!replaying) holdWhilePaused()   // APP-140: the opponent's next action waits for the pause screen
+        injuryView = null   // APP-209: the table has moved on
         // APP-51: the rolls made since the last animation are this one's dice (taken here even when nothing plays, so they never go with a later one)
         val taken = synchronized(rollLog) { rollLog.filter { it.id > rollMark }.toList() }
         val g = state
@@ -1460,7 +1501,7 @@ class InteractiveSession(
         val own = (base * 1.1 * 1.25 * pace).toInt()
         // APP-93, APP-130: every action follows its dice, which roll one test at a time, each step for as long as it has dice
         val shown = if (m is tc.engine.sim.Motion.Activate) emptyList() else rolls
-        val beats = if (!diceAnimation) emptyList() else FxTiming.sequence(shown.map { r -> RollSpan(r.id, r.steps.map { it.dice.size }) }, pace)
+        val beats = if (!diceAnimation) emptyList() else FxTiming.sequence(shown.map { span(it) }, pace)
         val diceMs = beats.lastOrNull()?.end ?: 0
         val ms = diceMs + own
         if (ms <= 0) return
@@ -1710,6 +1751,13 @@ class InteractiveSession(
     /** APP-172: two people play, so the game words its texts for both and each seat takes its own. */
     private val two: Boolean get() = seats.size > 1
 
+    /** The last rolls in the language being read, with what has been shown of the attack being made (APP-209). On the game thread. */
+    private fun rollsNow(): List<RollEvent> {
+        soFar = state.shownSoFar()
+        return (synchronized(rollLog) { rollLog.takeLast(30).toList() } + soFar).let { rs -> if (two) rs.map { it.told(Tr.lang) } else rs }
+    }
+    private fun rollsFor(side: Int): List<RollEvent> = reading(side) { rollsNow() }
+
     /** The table as [side] may see it: whose models, points and objectives are its own, and only its own secrets. */
     private fun snapshotFor(side: Int): ViewState = reading(side) {
         val g = state
@@ -1733,7 +1781,7 @@ class InteractiveSession(
             altars = g.altars.filter { it.placed }.map { AltarView(it.owner == side, it.cells, it.tortured, it.blood, it.sin) },
             batteries = g.batteries.filter { it.placed }.map { BatteryView(it.owner == side, it.cells, it.firedTurn == g.turn && g.turn > 0) },
             active = if (g.active == null) null else g.act.let { ActiveInfo(it.movedOrCharged, it.dashed, it.shot, it.fought, it.standingUp) },
-            rolls = synchronized(rollLog) { rollLog.takeLast(30).toList() }.let { rs -> if (two) rs.map { it.told(Tr.lang) } else rs }, rollsSettled = rollsSettled,
+            rolls = rollsNow(), rollsSettled = rollsSettled,
             flights = synchronized(flightLog) { flightLog.takeLast(5).toList() },
             pairId = g.pairWaiting?.takeIf { it.alive && g.pairFlags?.ended == false }?.id,
             mineMarks = g.infernalMarks.map { it.pos to (g.model(it.owner).side == side) } +
@@ -1794,9 +1842,14 @@ class InteractiveSession(
         if (stopped) throw Stop()
         if (p is Prompt.PickModel) { options(seat).blackHeartNext = false; inForce[seat].blackHeartNext = false }   // an armed Black Heart belongs to one activation
         recorded(seat, valid)?.let { return it }
-        if (replaying) synchronized(rollLog) { rollLog.lastOrNull()?.id?.let { rollMark = it; rollsSettled = it } }
+        if (replaying) {
+            synchronized(rollLog) { rollLog.lastOrNull()?.id?.let { rollMark = it; rollsSettled = it } }
+            state.rollsSoFar.forEach { it.shown = it.stages.size; it.rolled = it.shown }
+            state.shownSoFar().maxOfOrNull { it.id }?.let { rollsSettled = it }
+        }
         if (replaying) for (side in seats) { options(side).blessNext = inForce[side].blessNext; options(side).blackHeartNext = inForce[side].blackHeartNext }   // what was still set aside
         replaying = false
+        awaitAttackDice()
         awaitLooseDice()   // APP-73: the next choice waits for a Success Roll no animation showed
         answers.clear()
         if (conceded != null) throw GivenUp()

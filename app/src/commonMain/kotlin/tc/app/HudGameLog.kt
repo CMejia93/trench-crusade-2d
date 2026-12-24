@@ -64,7 +64,7 @@ internal fun logKey(a: LogActivation) = "${a.turn}/${a.no}"
 @OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun StructuredLog(s: GameDriver, view: ViewState, modifier: Modifier = Modifier) {
-    val latest = view.rolls.lastOrNull()?.id
+    val latest = newestRoll(view)
     val rolls = remember(s, latest) { s.rollHistory() }
     val byId = remember(rolls) { rolls.associateBy { it.id } }
     val turns = remember(view.history, rolls) { GameLog.build(view.history, rolls) { id -> view.model(id)?.name ?: "#$id" } }

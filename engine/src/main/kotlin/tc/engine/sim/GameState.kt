@@ -893,6 +893,22 @@ class GameState(
     /** Called on the game thread for every roll that matters. */
     var rollListener: ((RollEvent) -> Unit)? = null
     private var rollSeq = 0
+    /** APP-209: the rolls of the attacks being made, the innermost last; empty when nobody listens. */
+    internal val rollsSoFar = ArrayList<RollSoFar>()
+    /** APP-209: the last of [rollsSoFar] that [emit] has finished, set before the [rollListener] hears of it. */
+    internal var finished: RollSoFar? = null
+    /** APP-209: called when the Injury dice of a roll of [rollsSoFar] are down, before they have any effect. */
+    internal var injuryRolled: ((RollSoFar) -> Unit)? = null
+    /** APP-209: the hit another model takes in the target's place (Meat Shield, Bodyguard), for the roll of the attack on that model. */
+    internal var hitTaken: RollSoFar? = null
+    /** APP-209: an attack is being made. */
+    internal val attacking: Boolean get() = bloodMagicScope
+    /** APP-209: the part already shown of the rolls being made, the innermost last, each under the id it will have if no other roll comes first. */
+    internal fun shownSoFar(): List<RollEvent> = rollsSoFar.mapIndexedNotNull { i, r ->
+        if (r.shown == 0) return@mapIndexedNotNull null
+        val steps = r.stages.take(r.shown).map { it.step }; val at = r.stages[r.shown - 1]
+        RollEvent(rollSeq + rollsSoFar.size - i, turn, r.title, r.actor.id, r.target.id, steps, at.outcome, at.tone, rollExplanation(r.title, steps, at.outcome, rollNotes.toList(), r.base), open = true)
+    }
     /** APP-13 phase 5: called for every shot at a point and every scattered BLAST shot, after its landing is known. */
     var flightListener: ((ShotFlight) -> Unit)? = null
     private var flightSeq = 0
@@ -954,8 +970,9 @@ class GameState(
         return tc.engine.rules.Explanation(RollText.title(title), RollText.word(outcome), sections)
     }
 
-    internal fun emit(title: String, actor: ModelState?, target: ModelState?, steps: List<DiceStep>, outcome: String, tone: Tone, base: (() -> tc.engine.rules.Explanation)? = null, success: Boolean = false) {
+    internal fun emit(title: String, actor: ModelState?, target: ModelState?, steps: List<DiceStep>, outcome: String, tone: Tone, base: (() -> tc.engine.rules.Explanation)? = null, success: Boolean = false, soFar: RollSoFar? = null) {
         val notes = rollNotes.toList(); rollNotes.clear()
+        if (soFar != null) { rollsSoFar.remove(soFar); soFar.id = rollSeq + 1; finished = soFar }
         rollListener?.let { it(RollEvent(++rollSeq, turn, title, actor?.id, target?.id, steps, outcome, tone, rollExplanation(title, steps, outcome, notes, base), success)) }
         if (log != null) {
             // The log keeps every die: counted dice plain, dropped dice in brackets.

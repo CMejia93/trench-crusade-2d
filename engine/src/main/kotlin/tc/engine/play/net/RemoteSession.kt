@@ -89,7 +89,9 @@ class RemoteSession private constructor(
     private val log = ArrayList<String>()
     private val history = ArrayList<HistoryEntry>()
     private val rolls = ArrayList<RollEvent>()
-    override fun rollHistory(): List<RollEvent> = synchronized(rolls) { rolls.toList() }
+    /** APP-209: what the last view shows of the attack being made. */
+    @Volatile private var soFar: List<RollEvent> = emptyList()
+    override fun rollHistory(): List<RollEvent> = synchronized(rolls) { rolls.toList() } + soFar
 
     // ---------- to the host ----------
     private fun send(f: ClientFrame) { sentAt = clock(); line.send(wire.encode(f)) }
@@ -334,8 +336,8 @@ class RemoteSession private constructor(
     private var startTable: Board? = null
     private fun show(f: HostFrame.View) {
         noteId = null
-        add(f.news)
-        val v = f.view.copy(log = log.takeLast(200), history = history.toList(), rolls = rolls.takeLast(30))
+        add(f.news); soFar = f.news.open
+        val v = f.view.copy(log = log.takeLast(200), history = history.toList(), rolls = rolls.takeLast(30) + soFar)
         (f.board?.board() ?: startTable)?.let { state.board = it }
         startTable = null
         draw(v, f.deeds)

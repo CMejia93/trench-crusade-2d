@@ -147,7 +147,7 @@ class HostSeat(
     private fun sendView() {
         val v = session.viewFor(seat)
         val logTo = v.logFrom + v.log.size
-        var lastRoll = v.rolls.lastOrNull()?.id ?: 0
+        var lastRoll = v.rolls.lastOrNull { !it.open }?.id ?: 0
         var restart = false
         if (catchUp) {
             catchUp = false
@@ -157,7 +157,7 @@ class HostSeat(
         lastRoll = maxOf(lastRoll, sentRoll)
         val log = v.log.drop(maxOf(0, sentLog - v.logFrom))
         var history = v.history.drop(sentHistory)
-        var rolls = if (lastRoll > sentRoll) session.rollHistory(seat, after = sentRoll).filter { it.id <= lastRoll } else emptyList()
+        var rolls = if (lastRoll > sentRoll) session.rollHistory(seat, after = sentRoll).filter { !it.open && it.id <= lastRoll } else emptyList()
         sentLog = maxOf(sentLog, logTo); sentHistory = maxOf(sentHistory, v.history.size); sentRoll = lastRoll
         // much was missed: in pieces, so that no message is too long for the relay
         while (history.size > PIECE || rolls.size > PIECE) {
@@ -166,7 +166,7 @@ class HostSeat(
         }
         val b = session.shownBoard.takeIf { it !== sentBoard }
         if (b != null) sentBoard = b
-        send(HostFrame.View(v.copy(log = emptyList(), history = emptyList(), rolls = emptyList()), News(log, history, rolls, sentLog, sentHistory, restart), session.shownDeeds, b?.let { BoardDto.of(it) }))
+        send(HostFrame.View(v.copy(log = emptyList(), history = emptyList(), rolls = emptyList()), News(log, history, rolls, sentLog, sentHistory, restart, v.rolls.filter { it.open }), session.shownDeeds, b?.let { BoardDto.of(it) }))
     }
     private val watching: Boolean get() = session.promptFor(seat) === Prompt.Watching
 

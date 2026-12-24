@@ -34,13 +34,14 @@ object FxTiming {
      * APP-93: one roll test after another. [rolls] are the rolls in order, each with the number of dice of each of its steps ([stepMs] times each).
      * A step starts only when the result of the one before has shown for [RESULT_HOLD_MS]; after the last of two or more the action waits as long
      * again, while a single step's action starts as it lands (APP-73). Empty when nothing rolls at this [pace].
+     * APP-209: the steps already shown ([RollSpan.shown]) take no time: they are down when their roll's turn comes.
      */
     fun sequence(rolls: List<RollSpan>, pace: Double): List<RollBeat> {
-        val real = if ((STEP_BASE_MS * pace).toInt() > 0) rolls.filter { it.dice.isNotEmpty() } else emptyList()
+        val real = if ((STEP_BASE_MS * pace).toInt() > 0) rolls.filter { it.dice.size > it.shown } else emptyList()
         val hold = if (real.sumOf { it.dice.size } > 1) (RESULT_HOLD_MS * pace).toInt() else 0
         var at = 0
         return real.map { r ->
-            val steps = r.dice.map { d -> StepBeat(at, at + (stepMs(d) * pace).toInt().coerceAtLeast(1)).also { b -> at = b.land + hold } }
+            val steps = r.dice.mapIndexed { i, d -> if (i < r.shown) StepBeat(at, at) else StepBeat(at, at + (stepMs(d) * pace).toInt().coerceAtLeast(1)).also { b -> at = b.land + hold } }
             RollBeat(r.rollId, steps, at)
         }
     }
@@ -63,8 +64,8 @@ object FxTiming {
         if (startAt <= 0f) t else if (startAt >= 1f) (if (t >= 1f) 1f else 0f) else ((t - startAt) / (1f - startAt)).coerceIn(0f, 1f)
 }
 
-/** APP-93, APP-130: one roll of a sequence before it is timed: its id ([tc.engine.sim.RollEvent.id]) and the number of dice of each of its steps. */
-data class RollSpan(val rollId: Int, val dice: List<Int>)
+/** APP-93, APP-130: one roll of a sequence before it is timed: its id ([tc.engine.sim.RollEvent.id]) and the number of dice of each of its steps. APP-209: the first [shown] of them have been on screen before. */
+data class RollSpan(val rollId: Int, val dice: List<Int>, val shown: Int = 0)
 /** When one dice step starts rolling and when it lands (ms from the start of the sequence). */
 @Serializable data class StepBeat(val start: Int, val land: Int)
 /** APP-93: when each step of one roll rolls, and [end], when what follows it (the next roll or the action) starts ([FxTiming.sequence]). */

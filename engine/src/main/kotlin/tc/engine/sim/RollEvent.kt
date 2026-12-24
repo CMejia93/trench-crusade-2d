@@ -44,7 +44,24 @@ enum class Tone { GOOD, WARN, BAD, NEUTRAL }
     val explain: tc.engine.rules.Explanation? = null,
     /** APP-73: the Success Roll of an ACTION (a Dash, a RISKY or tested ACTION, a spell), not an attack's or an Injury Roll: the action plays once it has landed. */
     val success: Boolean = false,
+    /** APP-209: an attack's roll while the attack is still being made: only its first [steps]; the finished roll takes its place. */
+    val open: Boolean = false,
 ) {
     val titleText: String get() = RollText.title(title)
     val outcomeText: String get() = RollText.word(outcome)
+}
+
+/**
+ * APP-209: an attack's roll while it is being made, from its hit until [GameState.emit] finishes it: a question asked in between shows the dice rolled so far.
+ * An attack inside an attack has its own.
+ */
+internal class RollSoFar(val title: String, val actor: ModelState, val target: ModelState, val base: () -> tc.engine.rules.Explanation) {
+    /** A step rolled, and how the whole roll reads up to it. */
+    class Stage(val step: DiceStep, val outcome: String, val tone: Tone)
+    val stages = ArrayList<Stage>()
+    /** How many [stages] a question has shown with it, and how many of those rolled on a screen. */
+    var shown = 0
+    var rolled = 0
+    /** The id of the finished [RollEvent]; 0 until then. */
+    var id = 0
 }

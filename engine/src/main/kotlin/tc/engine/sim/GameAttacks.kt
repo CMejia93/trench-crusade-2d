@@ -655,6 +655,12 @@ private fun GameState.resolveAttackMercurial(a: ModelState, w: WeaponDef, t: Mod
 }
 
 private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelState, rng: Rng, dive: Boolean, skipHit: Boolean, forceCrit: Boolean, reactOnly: Boolean): Boolean {
+    val outer = rollsSoFar.size
+    try { return attackCore(a, w0, t, rng, dive, skipHit, forceCrit, reactOnly) } finally { while (rollsSoFar.size > outer) rollsSoFar.removeAt(rollsSoFar.lastIndex) }
+}
+
+private fun GameState.attackCore(a: ModelState, w0: WeaponDef, t: ModelState, rng: Rng, dive: Boolean, skipHit: Boolean, forceCrit: Boolean, reactOnly: Boolean): Boolean {
+    val taken = hitTaken; hitTaken = null
     val w = carried(a, w0)
     val attackCtx = attackContext(a, w, t, dive = dive)
     if (w.kind == WeaponKind.MELEE && a.id == active?.id) {
@@ -663,7 +669,7 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
     }
     val (resolved, odds0) = cache.get(attackCtx)
     val spec = resolved.spec
-    val attackBase: () -> tc.engine.rules.Explanation = {
+    val ownBase: () -> tc.engine.rules.Explanation = {
         val dist = inch(shotGap(a, w, t))
         val situation = buildList {
             add(Tr.t("card.attacks.attacks_with", "v" to a.def.name, "v2" to t.def.name, "weapon" to Names.show(NameKind.WEAPON, w.id, w.name)))
@@ -672,6 +678,12 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
             if (attackCtx.attackerCharged && w.kind == WeaponKind.MELEE) add(Tr.t("card.attacks.the_attacker_charged_this_activation"))
         }
         tc.engine.rules.Explain.attack("${Names.shown(w.name)}: ${Names.model(a.def)} → ${Names.model(t.def)}", situation, resolved, odds0)
+    }
+    // APP-209: a hit taken for another model was rolled against that one: its calculation goes with it
+    val attackBase = if (taken?.stages?.isNotEmpty() != true) ownBase else { ->
+        fun hit(s: tc.engine.rules.ExplainSection) = s.kind == tc.engine.rules.SectionKind.HIT || s.kind == tc.engine.rules.SectionKind.ROLL
+        val e = ownBase(); val at = e.sections.indexOfFirst { hit(it) }.coerceAtLeast(0)
+        e.copy(sections = e.sections.take(at) + taken.base().sections.filter { hit(it) } + e.sections.drop(at).filterNot { hit(it) })
     }
     val friendly = t.side == a.side
     val wasDown = t.status == Status.DOWN
@@ -704,7 +716,7 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
     val roll = if (grail == RollResult.CRITICAL) RollResult.FAILURE else if (hitRolled == null) (if (forceCrit) RollResult.CRITICAL else RollResult.SUCCESS) else SuccessRoll.classify(hitRolled.sum, spec.critAt)
     taediumOutcome(a, taediumRisky, roll != RollResult.FAILURE)
     val title = "${w.name} -> ${t.def.name}"
-    val hitStep = hitRolled?.let { successStep("HIT", hitNet, it) }
+    val hitStep = hitRolled?.let { successStep("HIT", hitNet, it) } ?: taken?.stages?.firstOrNull()?.step
     lastHitSum = hitRolled?.sum ?: 0
     if ("FUMBLE" in w.tags && hitRolled != null && hitRolled.sum == 2) {
         note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.fumble_drops_the_at_its_2", "a" to name(a), "weapon" to Names.show(NameKind.WEAPON, w.id, w.name)))
@@ -731,12 +743,18 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
         return false
     }
     val critical = roll == RollResult.CRITICAL
+    // APP-209: whatever is asked from here on comes after the hit has been seen
+    val soFar = if (rollListener == null) null else RollSoFar(title, a, t, attackBase).also { r ->
+        if (hitStep != null) r.stages += RollSoFar.Stage(hitStep, if (critical) "CRIT HIT" else "HIT", Tone.GOOD)
+        r.shown = taken?.shown ?: 0; r.rolled = taken?.rolled ?: 0
+        rollsSoFar += r
+    }
     // Meat Shield (Envy, p.29): a model within 1" of a friendly Wretched of the Court may say the Wretched takes the hit and make the Injury Roll for it instead (not against attacks that hit several models).
     if (!friendly && "meat-shield" in t.def.abilities && !shielding && !hitsMany(w)) {
         val wr = models.filter { it.side == t.side && it.id != t.id && it.onTable && it.alive && it.def.id.startsWith("wretched") && near(it, t) }.minByOrNull { aiWorth(it) }
         if (wr != null && (choosers[t.side]?.meatShield(this, t, wr, a) ?: autoMeatShield(t, wr))) {
             note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.takes_the_hit_meant_for", "wr" to name(wr), "t" to name(t), "rule" to Names.rule("Meat Shield")))
-            shielding = true
+            shielding = true; hitTaken = soFar; rollsSoFar.remove(soFar)
             val sum = lastHitSum   // the Wretched's Injury Roll takes no Success Roll; keep this one for Enhanced Bullets
             try { return resolveAttackCore(a, w, wr, rng, dive, true, critical, reactOnly) } finally { shielding = false; lastHitSum = sum }
         }
@@ -750,7 +768,7 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
         val bg = models.filter { it.side == t.side && it.id != t.id && it.onTable && it.alive && (guard in it.def.abilities || (guard == "takwin" && it.def.id == "takwin-homunculus")) && near(it, t) }.minByOrNull { aiWorth(it) }
         if (bg != null && (choosers[t.side]?.bodyguard(this, t, bg, a) ?: autoMeatShield(t, bg))) {
             note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.takes_the_hit_meant_for_2", "v" to (if (guard == "takwin") Tr.t("log.attacks.text", "rule" to Names.rule("Secrets of Takwin")) else Tr.t("log.attacks.text", "rule" to Names.rule("Bodyguard"))), "bg" to name(bg), "t" to name(t)))
-            shielding = true
+            shielding = true; hitTaken = soFar; rollsSoFar.remove(soFar)
             val sum = lastHitSum
             try { return resolveAttackCore(a, w, bg, rng, dive, true, critical, reactOnly) } finally { shielding = false; lastHitSum = sum }
         }
@@ -765,7 +783,7 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
             val moved = pullToward(t, a, 12, rng)
             note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.dragged_forwards_is_dragged_toward", "t" to name(t), "moved" to moved, "a" to name(a)))
         }
-        emit(title, a, t, listOfNotNull(hitStep), "DRAGGED", Tone.GOOD, attackBase)
+        emit(title, a, t, listOfNotNull(hitStep), "DRAGGED", Tone.GOOD, attackBase, soFar = soFar)
         return true
     }
 
@@ -847,6 +865,7 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
     var outcome = r.outcome
     if (scourgeMinor && outcome == InjuryOutcome.MINOR_HIT) { outcome = InjuryOutcome.NO_EFFECT; note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.the_minor_hit_counts_as")) }
     val injStep = injuryStep(dice, injMod, bloodbath, injRolled)
+    if (soFar != null) { soFar.stages += RollSoFar.Stage(injStep, (if (critical) "CRIT HIT" else "HIT") + " - " + injStep.verdict, injStep.tone); injuryRolled?.invoke(soFar) }
     val bloodBefore = t.blood
     val infectionBefore = t.infection
     // INFECTION MARKERS (Rulebook p.26, keyword): the Injury Roll places Infection Markers instead of Blood Markers
@@ -998,7 +1017,7 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
         val toughNote = if (r.outcome == InjuryOutcome.OUT_OF_ACTION && outcome == InjuryOutcome.DOWN) "TOUGH: OUT -> DOWN" else null
         val label = spellLabel ?: toughNote ?: injStep.verdict
         val tone = when (outcome) { InjuryOutcome.DOWN -> Tone.WARN; InjuryOutcome.OUT_OF_ACTION -> Tone.BAD; else -> Tone.GOOD }
-        emit(title, a, t, listOfNotNull(hitStep, injStep.copy(verdict = label, tone = tone)), (if (critical) "CRIT HIT" else "HIT") + " - " + label, tone, attackBase)
+        emit(title, a, t, listOfNotNull(hitStep, injStep.copy(verdict = label, tone = tone)), (if (critical) "CRIT HIT" else "HIT") + " - " + label, tone, attackBase, soFar = soFar)
     }
     note(Tr.t("log.attacks.with_hit", "a" to name(a), "v" to (if (w.kind == WeaponKind.RANGED) Tr.t("log.attacks.verb_shoots") else Tr.t("log.attacks.verb_strikes")), "t" to name(t), "weapon" to Names.show(NameKind.WEAPON, w.id, w.name), "v2" to (if (r.critical) Tr.t("log.attacks.critical") + " " else ""), "v3" to (if (bloodbath) " " + Tr.t("log.attacks.bloodbath") else ""), "v4" to outcome.label()))
     if (t.id == active?.id && !t.alive) endAct(EndReason.OUT_OF_ACTION)

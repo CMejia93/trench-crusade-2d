@@ -55,8 +55,9 @@ import tc.engine.sim.Warband
  * 7 (APP-108): [HostFrame.Lobby], and another match between the same two ([HostFrame.Rematch], [ClientFrame.Rematch]).
  * 8 (RULES-22): [ViewState.smoke], and a Smokescreen asks for its quarter after deployment.
  * 9 (APP-201): [TerrainFeature.turn]. A match saved with 8 still opens ([MatchRecord.READS]): its pieces face the way they were made.
+ * 10 (APP-209): [News.open], the roll of an attack being made; an app from before it would lose the whole message. A match saved with 9 still opens.
  */
-const val PROTOCOL = 9
+const val PROTOCOL = 10
 
 /** APP-107: a side that has sent nothing for this long sends a Ping, so the other knows the line is alive. */
 const val PING_MS = 15_000L
@@ -149,7 +150,9 @@ const val CLAIM_MS = 120_000L
  * [logTo], [historyTo]: how many entries the whole log and history have with these, so what comes twice after a lost line is added once (APP-107);
  * [restart]: these lists start again, forget the old ones.
  */
-@Serializable data class News(val log: List<String> = emptyList(), val history: List<HistoryEntry> = emptyList(), val rolls: List<RollEvent> = emptyList(), val logTo: Int = 0, val historyTo: Int = 0, val restart: Boolean = false)
+@Serializable data class News(val log: List<String> = emptyList(), val history: List<HistoryEntry> = emptyList(), val rolls: List<RollEvent> = emptyList(), val logTo: Int = 0, val historyTo: Int = 0, val restart: Boolean = false,
+    /** APP-209: what has been shown of the attack being made; the next News replaces it. */
+    val open: List<RollEvent> = emptyList())
 
 /** APP-107: what a client holds of the lists [News] adds to: lines of the log, entries of the history, and the id of its last roll. */
 @Serializable data class Have(val log: Int, val history: Int, val roll: Int)

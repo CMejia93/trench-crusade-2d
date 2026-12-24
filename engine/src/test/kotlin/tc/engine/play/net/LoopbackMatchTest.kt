@@ -29,6 +29,8 @@ import kotlin.test.assertTrue
 /** APP-106: a whole match between two players on other devices, each behind a [RemoteSession], over an in-memory line. */
 class LoopbackMatchTest : NetMatches() {
     @Volatile private var hostOf: InteractiveSession? = null
+    /** APP-209: the questions that came with the dice of an attack still being made. */
+    private val midAttack = java.util.concurrent.atomic.AtomicInteger()
     /** Plays one match with nobody remote and one over the line, with the same players and seed, and compares them. Returns the line's host ends. */
     private fun same(seed: Long, a: Roster, b: Roster): List<LoopbackTransport> {
         val local = atOneTable(seed, a, b)
@@ -39,6 +41,7 @@ class LoopbackMatchTest : NetMatches() {
                 else if (p !== Prompt.Watching && p !== Prompt.Starting) {
                     // the host waits for this seat now, so both ends can be compared
                     val h = hostOf!!
+                    if (c.view.rolls.lastOrNull()?.open == true) midAttack.incrementAndGet()
                     if (c.view != h.viewFor(c.humanSide)) wrong += "the view of ${c.humanSide} at ${p::class.simpleName}: ${differs(c.view, h.viewFor(c.humanSide))}"
                     if (c.rollHistory() != h.rollHistory()) wrong += "the rolls"
                     for (x in h.state.models) c.state.models[x.id].let { y -> if (x.at != y.at || x.status != y.status || x.blood != y.blood || x.sin != y.sin || x.inside != y.inside) wrong += "the copy of model ${x.id}" }
@@ -63,6 +66,7 @@ class LoopbackMatchTest : NetMatches() {
     @Tag("slow")
     @Test fun `many matches over the line are the same as at one table`() {
         val longest = (0 until 12).maxOf { i -> same(100L + i, rosters[(2 * i) % rosters.size], rosters[(2 * i + 5) % rosters.size]).maxOf { it.longest } }
+        assertTrue(midAttack.get() > 0, "some question showed the hit before it")
         println("APP-106 size: the longest message of 12 matches ${longest / 1024} KB")
         assertTrue(longest < 256 * 1024, "the relay takes messages up to 256 KB (BUILD-21): $longest")
     }
