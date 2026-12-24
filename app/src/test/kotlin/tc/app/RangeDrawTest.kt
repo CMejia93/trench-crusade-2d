@@ -55,6 +55,17 @@ class RangeDrawTest {
         assertEquals("6.5\" / 24\"", near.label)
     }
 
+    /** APP-220: one distance at a time: the aim line's when it shows, otherwise the plain line's, to one decimal and with the height. */
+    @Test fun anAttackShowsOneDistance() {
+        val b = tc.engine.sim.Board(24, 12, List(24 * 12) { tc.engine.sim.Terrain.OPEN }, List(24 * 12) { if (it % 24 >= 18) 3 else 0 })
+        fun mv(id: Int, x: Int, y: Int) = tc.engine.play.ModelView(id, 'x', "m$id", id == 0, Pos(x, y), tc.engine.sim.Status.ACTIVE, 0, 6, false, 0, baseMm = 25)
+        val view = tc.engine.play.ViewState(1, 4, "I", listOf(mv(0, 2, 5), mv(1, 12, 5), mv(2, 20, 5)), 0, 0, emptyList(), emptyList(), 0)
+        assertEquals("9.0\"", sightTag(view, b, 1, null)); assertEquals("9.0\"", sightTag(view, b, 1, RangeDraw(emptyList())))
+        assertEquals("17 across and 3 up", "17.3\"", sightTag(view, b, 2, null))
+        assertEquals("the aim line says it", null, sightTag(view, b, 1, RangeDraw(emptyList(), aim = aimLine(view.models[0], 12.5, 5.5, 9.0, 24, false))))
+        assertEquals("nothing is armed", null, sightTag(view, b, null, null))
+    }
+
     /** APP-205: the ruler ends with the height the model would stand at where the last ghost in reach is. */
     @Test fun theRulerSaysTheHeightOfTheLastGhost() = tc.engine.i18n.Tr.with(tc.engine.i18n.Lang.EN) {
         val b = tc.engine.sim.Board(12, 6, List(72) { tc.engine.sim.Terrain.OPEN }, List(72) { when (it % 12) { in 4..5 -> 3; in 8..9 -> -3; else -> 0 } })

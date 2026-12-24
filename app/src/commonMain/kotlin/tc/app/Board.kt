@@ -669,6 +669,13 @@ private val DASH_SMOKE = PathEffect.dashPathEffect(floatArrayOf(16f, 12f))
 private val DASH_ROUTE = PathEffect.dashPathEffect(floatArrayOf(10f, 7f))
 private val RETICLE_TICKS = listOf(0f to -1f, 0f to 1f, -1f to 0f, 1f to 0f)
 
+/** APP-220: the distance on the plain line to the armed target, as the rules measure it; null when there is no such line: nothing is armed, or the aim line ([RangeDraw.aim]) shows and says it. */
+internal fun sightTag(view: ViewState, board: Board, armed: Int?, range: RangeDraw?): String? {
+    val a = view.activeId?.let { view.model(it) }; val t = armed?.let { view.model(it) }
+    if (a == null || t == null || t.pos.x < 0 || range?.aim != null) return null
+    return Tr.num(JMath.round(tc.engine.play.Targeting.gap(a, t, board) * 10) / 10.0) + "\""
+}
+
 private fun DrawScope.drawTokens(
     view: ViewState, c: Float, paint: TextPen, pulse: Float, attackable: Set<Int>, armed: Int?,
     fx: Fx? = null, t: Float = 1f, preview: Int? = null,
@@ -688,6 +695,8 @@ private fun DrawScope.drawTokens(
     targets: TargetMarks? = null,
     /** APP-203: the models with the burst of an aimed BLAST over them ([drawAreaMarks]). */
     hits: Set<Int> = emptySet(),
+    /** APP-220: the distance on the line to the armed target ([sightTag]); null: neither is drawn. */
+    sight: String? = null,
 ) {
     val anim = if (fx != null && t < 1f) fx.motion else null
     val late = ArrayList<() -> Unit>()   // APP-203: the marks of targets, drawn once every token is, so no neighbour covers one
@@ -697,14 +706,13 @@ private fun DrawScope.drawTokens(
     val active = view.models.firstOrNull { it.id == view.activeId }
     val target = view.models.firstOrNull { it.id == armed }
     // line of sight / range indicator between the active unit and the armed target
-    if (active != null && target != null && target.pos.x >= 0) {
+    if (active != null && target != null && sight != null) {
         val a = Offset((active.atX) * c, (active.atY) * c)
         val b = Offset((target.atX) * c, (target.atY) * c)
         drawLine(P.gold.copy(alpha = 0.85f), a, b, 2.dp.toPx(), pathEffect = DASH_SIGHT)
-        val d = maxOf(JMath.abs(active.pos.x - target.pos.x), JMath.abs(active.pos.y - target.pos.y))
         val mx = (a.x + b.x) / 2; val my = (a.y + b.y) / 2
-        drawRect(Color(0xCC000000), Offset(mx - c * 0.55f, my - c * 0.3f), Size(c * 1.1f, c * 0.6f))
-        text(paint, "$d\"", mx, my + c * 0.14f, c * 0.4f, P.gold)
+        drawRect(Color(0xCC000000), Offset(mx - c * 0.7f, my - c * 0.3f), Size(c * 1.4f, c * 0.6f))
+        text(paint, sight, mx, my + c * 0.14f, c * 0.4f, P.gold)
     }
     // SIM-15: Infernal Mine markers left on the table (SIM-12: and your own hidden Explosive Charges)
     for ((p, mine) in view.mineMarks) {
@@ -1454,7 +1462,7 @@ internal fun BoardPane(
             levelTags.draw(this, Offset(tx, ty), base * z, bases)
             withTransform({ translate(tx, ty); scale(z, z, Offset.Zero) }) {
                 drawTokens(view, base, paint, pulseState.floatValue, attackable, armedTarget, fx, tc.engine.play.FxTiming.actionT(progress.value, fx?.startAt ?: 0f), previewId, coverShown, pops, popNow, shotEnd, filled = filled, landing = landing, faint = if (decks == null || !still || level == 1) emptySet() else view.models.filter { it.pos.up == 1 && it.id != view.activeId }.mapTo(HashSet()) { it.id }, targets = targets,
-                    hits = if (area != null && still) area.hits.mapTo(HashSet()) { it.id } else emptySet())
+                    hits = if (area != null && still) area.hits.mapTo(HashSet()) { it.id } else emptySet(), sight = sightTag(view, board, armedTarget, range))
                 if (decks != null && still) for (m in view.models) if (m.alive && otherLevel(board, m, level)) otherLevelMark(m, base)   // MOVE-17
                 if (area != null && still) drawAreaMarks(area, view, base)
                 if (route != null && still) drawRoute(route, base, paint)

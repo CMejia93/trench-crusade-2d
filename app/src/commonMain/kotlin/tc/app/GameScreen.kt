@@ -402,7 +402,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     /** Starts the choice of a target of [kind], [pick] already picked; false when there is none (or [pick] is not one). */
     fun openTargets(kind: TargetKind, pick: Int? = null): Boolean {
         val cur = s.prompt as? Prompt.PickAction ?: return false
-        val t = Targeting.of(kind, cur, pointActs, view) ?: return false
+        val t = Targeting.of(kind, cur, pointActs, view, s.state.board) ?: return false
         if (pick != null && t.entries.none { it.id == pick }) return false
         pendingMove = null; lifted = false; ghost = null
         setTape(false)   // the taps pick a target now
@@ -441,7 +441,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
             e != null -> aimAt(p)
             else -> tapped(view.models.filter { !it.mine && it.alive }, p, id)?.takeIf { it.id != t.entry?.id }?.let { m ->
                 val g = s.state; val foe = g.models.firstOrNull { it.id == m.id }
-                tapNote = whyNotTarget(t, m, view, foe != null && runCatching { g.active?.let { g.smokeHides(it, foe) } }.getOrNull() == true)
+                tapNote = whyNotTarget(t, m, view, g.board, foe != null && runCatching { g.active?.let { g.smokeHides(it, foe) } }.getOrNull() == true)
             }
         }
     }
@@ -460,8 +460,8 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         target(when {
             !hudLayout -> null
             // APP-182: these two ask only for a target
-            prompt is Prompt.StrayShot -> Targeting.answers(prompt.options.map { it.id }, prompt.shooter.id, view)
-            prompt is Prompt.AutomaticTarget -> Targeting.answers(prompt.options.map { it.id }, prompt.shooter.id, view)
+            prompt is Prompt.StrayShot -> Targeting.answers(prompt.options.map { it.id }, prompt.shooter.id, view, s.state.board)
+            prompt is Prompt.AutomaticTarget -> Targeting.answers(prompt.options.map { it.id }, prompt.shooter.id, view, s.state.board)
             else -> null
         }, prompt)
     }
@@ -909,7 +909,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         val direct = if (foe == null) emptyList() else enemyWays(foe.id, on.entry.points, cur)
         when {
             cell == null -> crossAsked = on to CrossShots(emptyList(), Tr.t("prompt.no_line_of_sight"))
-            points.isEmpty() -> crossAsked = on to CrossShots(direct, if (direct.isEmpty() && foe != null) outOfRange(eyeSight) ?: whyNotTarget(targeting!!, foe, view) else null)
+            points.isEmpty() -> crossAsked = on to CrossShots(direct, if (direct.isEmpty() && foe != null) outOfRange(eyeSight) ?: whyNotTarget(targeting!!, foe, view, s.state.board) else null)
             else -> s.ask(Ask.pointWays(points.map { it.id }, cell)) { r -> crossAsked = on to CrossShots(direct + r.ways.map { TargetWay(point = it) }, r.reason) }
         }
     }
