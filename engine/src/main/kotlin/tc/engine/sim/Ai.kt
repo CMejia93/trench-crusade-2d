@@ -79,7 +79,7 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
      * Chance that move + charge bonus covers `steps` cells: the rough estimate of [potentialAt] and [threat], which have no route to ask [chargeOdds] about.
      * SIM-52: with the game's own Movement and Charge Bonus here too, one measured list lost more games than the limit, so it keeps the printed Movement and one D6.
      */
-    private fun reachProb(g: GameState, m: ModelState, steps: Int, standing: Boolean = false): Double {
+    internal fun reachProb(g: GameState, m: ModelState, steps: Int, standing: Boolean = false): Double {
         if (steps <= 0) return 1.0
         var ok = 0
         val bonuses = if (g.noChargeBonus(m)) listOf(0) else (1..6).toList()
@@ -192,7 +192,7 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
      * mine would hurt (Rulebook p.26) counts with its chance to come into contact with the piece next Turn, up to the dearest of them, since the mine goes off once;
      * friends in contact with it count against it. Nothing for a piece its own side has to cross.
      */
-    private fun mineWorth(g: GameState, m: ModelState): Double {
+    internal fun mineWorth(g: GameState, m: ModelState): Double {
         val piece = g.terrainPiece(m.pos) ?: return 0.0
         fun near(pos: Pos) = piece.minOf { cheb(it, pos) }
         fun hurts(o: ModelState) = o.onTable && o.alive && "NEGATE MINED" !in o.def.keywords
