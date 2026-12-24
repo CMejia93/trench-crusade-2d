@@ -85,6 +85,21 @@ kotlin {
     }
 }
 
+// BUILD-35: Compose brings Skiko, its drawing library, already built with the old Wasm exceptions, which Firefox calls deprecated. The Binaryen that Kotlin
+// downloads rewrites them as the new ones (BUILD-33), in place, before webpack packs the page. If Compose renames its task, this line fails: look for the new name.
+interface ExecService { @get:Inject val exec: ExecOperations }
+tasks.named("unpackSkikoRuntimeForWasmJs") {
+    val binaryen = project.the<org.jetbrains.kotlin.gradle.targets.wasm.binaryen.BinaryenEnvSpec>()
+    val wasmOpt = binaryen.executable
+    val service = objects.newInstance<ExecService>()
+    dependsOn(with(binaryen) { project.binaryenSetupTaskProvider })
+    inputs.property("binaryen", binaryen.version)
+    doLast {
+        val wasm = outputs.files.singleFile.resolve("skiko.wasm")
+        service.exec.exec { commandLine(wasmOpt.get(), "-all", "--translate-to-exnref", wasm.path, "-o", wasm.path) }
+    }
+}
+
 // BUILD-24: CalculatorTest reads the engine's odds fixtures
 tasks.withType<Test>().configureEach { inputs.dir(rootProject.file("engine/src/test/resources")).withPropertyName("engineFixtures").withPathSensitivity(PathSensitivity.RELATIVE) }
 
