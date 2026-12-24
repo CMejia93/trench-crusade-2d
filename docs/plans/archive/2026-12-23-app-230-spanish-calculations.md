@@ -37,3 +37,25 @@ Commits: `APP: APP-230 the calculations of a roll in Spanish`, `APP: APP-230 cap
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (cloud) | 2026-12-23T21:57:42-05:00 | 2026-12-23T22:36:00-05:00 | 38m | 84763da4, 334ea489 | done (Opus, tagged Sonnet); amended |
+
+Started 2026-12-23T21:57:42-05:00 · Resolved 2026-12-23T22:36:00-05:00 · Elapsed 38m · Active 38m
+
+**Amended while running (no design choice):**
+- Rules printed on an item's card (Pain Amplifier, Fanfare, Terrifying Hallucinations and the like) take their name from `Names.heading`, not `Names.rule`: only the `card` table has their Spanish.
+- Labels worded the same as one of the point shot's reuse its key (`preview.a_and_its_friends_outnumber`, `preview.a_touches_the_same_terrain`, `preview.or_more_sin_markers`) instead of a new `mod.` one.
+- Also still English and fixed here, one line each: the label of the extra effects of an attack (Infernal Strike, Half-Cocked, Mercurial Blade) and the name in the question of the Sarcophagus Mine and the Bolgias Gut.
+- Step 7 timed another way: whole games vary by more than 3% from run to run with the same code (the Java compiler's choices), so the share of the time spent making the labels was sampled as well.
+
+## Outcome (2026-12-23)
+**Intent:** a match in Spanish reads in Spanish all through: also the calculation of a roll, the captions, the history and the reason of a reaction.
+
+**Applied solution:** the 56 labels are catalog texts (`mod.`) or a rule's name, the captions are `prompt.deed_` texts, the result of an attack goes through `RollText.word`, and `OffTurn.text` asks the catalog (`offturn.`) each time it is read. `Names` gives every rule, item and model named in them. The English is the same letter by letter (all 56 compared).
+
+**Tests:** `I18nKeysUsedTest` (no label written as a plain text), `BookRefTest` (a label opens the same card in Spanish as in English), `TwoLanguagesTest` (now also the calculations) and more words in `SpanishText`; the first three fail on the old code. The 215 classes `quicktest.py` picked (1,810 tests), the slow tests of `TwoLanguagesTest` and `EngineEsSmokeTest`, and `wasmJsNodeTest` pass.
+
+**Speed:** the same 40 seeded AI games end the same before and after, in English and in Spanish. Making the labels takes 0.09% (English) and 0.03% (Spanish) of the time of an AI game (sampled over 24 of them; one match-up, Court against Trench Pilgrims), so they stay plain texts. The odds cache was already kept per language and by the label; the number of labels has not grown.
+
+**For Christian, wording the glossary does not cover:** "golpe de oportunidad (al ser alejado)", "evasión de SKIRMISHER", "por orden del modelo activo", "estalla una mina o un artefacto", "a 3\" o menos de un portador" (Tawdry Finery). "Snap Shut" and "Echo of his Word" stay in English, as in the texts that already had them.
+
+**Left out:** nothing. **Phone test:** none.
