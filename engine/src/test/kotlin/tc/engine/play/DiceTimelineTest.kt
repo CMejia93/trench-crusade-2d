@@ -97,7 +97,7 @@ class DiceTimelineTest {
     private class Seen(val fx: List<Fx>, val rolls: Map<Int, RollEvent>, val log: List<RollEvent>, val history: List<HistoryEntry>)
 
     /** One game in which the human attacks when it can, at [pace]; every animation is skipped at once so the test runs fast. */
-    private fun play(pace: Double, dice: Boolean, seed: Long = 2L): Seen {   // seed 2: both sides attack (re-chosen for the climbs of MOVE-21; seed 6 before)
+    private fun play(pace: Double, dice: Boolean, seed: Long = 8L): Seen {   // seed 8: both sides attack, some with an injury roll (re-chosen for SIM-48; seed 2 before)
         val s = InteractiveSession(data, mine, theirs, Scenario.I, seed, 0, manualDeploy = false).noPause()
         s.pace = pace; s.endPauseMs = 0; s.askBlessing = false; s.diceAnimation = dice
         val fx = CopyOnWriteArrayList<Fx>(); val rolls = java.util.concurrent.ConcurrentHashMap<Int, RollEvent>(); val done = CountDownLatch(1)
@@ -171,7 +171,7 @@ class DiceTimelineTest {
     }
 
     @Test fun `with the dice animation off nothing changes but the dice timing`() {
-        for (seed in listOf(1L, 2L, 13L)) {   // TEST-17: 1 and 13 have an Injury Roll over a model that does not move
+        for (seed in listOf(8L, 12L, 13L)) {   // TEST-17: 12 and 13 have an Injury Roll over a model that does not move
             val on = play(1.0, dice = true, seed); val off = play(1.0, dice = false, seed)
             // the game itself first: the same rolls with the same dice, and the same history
             fun rolled(s: Seen) = s.log.map { r -> "${r.title}: ${r.steps.map { it.dice }}" }

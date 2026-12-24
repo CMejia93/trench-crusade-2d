@@ -114,10 +114,21 @@ fun GameState.chargeChance(m: ModelState, plan: Plan): Double {
 /** Weltschmerz Weave (Shroud of Balak): no Dash ACTIONS. */
 fun GameState.noDash(m: ModelState) = data.gearOf(m.def).any { it.id == "shroud-of-balak" } || "dignified-conduct" in m.def.abilities
 private class Node(val pos: Pos, val cost: Int, val risk: Int, val len: Int = 0)
-private val NODE_ORDER = Comparator<Node> { a, b ->
-    if (a.cost != b.cost) a.cost.compareTo(b.cost) else if (a.risk != b.risk) a.risk.compareTo(b.risk) else if (a.len != b.len) a.len.compareTo(b.len)
-    else if (a.pos.y != b.pos.y) a.pos.y.compareTo(b.pos.y) else a.pos.x.compareTo(b.pos.x)
+/** The order cells are looked at in: cheapest, least risk, shortest, then by place, from the top left or ([d] = -1) from the bottom right. */
+private class NodeOrder(private val d: Int) : Comparator<Node> {
+    override fun compare(a: Node, b: Node): Int =
+        if (a.cost != b.cost) a.cost.compareTo(b.cost) else if (a.risk != b.risk) a.risk.compareTo(b.risk) else if (a.len != b.len) a.len.compareTo(b.len)
+        else if (a.pos.y != b.pos.y) (a.pos.y - b.pos.y) * d else (a.pos.x - b.pos.x) * d
 }
+/**
+ * SIM-48: equal routes are settled from the mover's own table edge, so both sides find the same ways over a table that is the same turned half way round (which cell
+ * comes first decides where a straight run starts, and so what is in reach).
+ */
+private val FROM_LEFT = NodeOrder(1)
+private val FROM_RIGHT = NodeOrder(-1)
+private fun GameState.fromRight(m: ModelState?) = m != null && m.side != leftSide
+/** The same for the cells a model might end on ([FROM_LEFT]): the row, then the column. */
+private fun GameState.placeOrder(m: ModelState): Comparator<Pos> { val d = if (fromRight(m)) -1 else 1; return Comparator { a, b -> if (a.y != b.y) (a.y - b.y) * d else (a.x - b.x) * d } }
 /** `transit` are cells the route may pass through but not stop on (a friendly model stands there). */
 /**
  * `jumps`: cells entered by Jumping Over a Gap from their parent (Rulebook p.20). `alt`: a second search (with jumps) whose routes serve the cells in `viaAlt`.
@@ -237,7 +248,7 @@ fun hundredths(inches: Int) = inches * Geometry.UNIT
 private fun GameState.stepRisk(from: Pos, to: Pos): Int =
     (if (climbs(from, to, pathMover)) 1 else 0) + (if (dangerousTo(to, pathMover) && !dangerousTo(from, pathMover)) 1 else 0) + (if (falls(from, to, pathMover)) 1 else 0)
 
-/** Cheapest routes by movement spent, `budget` and costs in hundredths of an inch (ties: fewest risks, then position, so results are deterministic). */
+/** Cheapest routes by movement spent, `budget` and costs in hundredths of an inch (ties: fewest risks, then position from the mover's own edge, so results are deterministic). */
 /**
  * With a `climber` (a Move, Dash or Retreat), MOVE-13: a climb is only taken onto a cell where the climber's base fits (more than half of it on the surface,
  * Rulebook p.15) and with the movement to clear all of it (p.19); a thin piece it cannot stand on is Climbed Over in one step ([climbOversFrom]). The climbs
@@ -263,7 +274,7 @@ internal fun GameState.dijkstra(start: Pos, budget: Int, canStep: (Pos, Pos) -> 
         return if (rate == 0) null else Math.round(org.distTo(Pt.centreOf(q)) * Geometry.UNIT * rate).toInt()
     }
     val jumps = HashSet<Pos>(); val overs = HashSet<Pos>(); val blocked = HashMap<Pos, ClimbBlock>()
-    val pq = PriorityQueue<Node>(NODE_ORDER)
+    val pq = PriorityQueue<Node>(if (fromRight(pathMover)) FROM_RIGHT else FROM_LEFT)
     // APP-177: what is known of each cell, by its number: hashing a cell for every look was the slowest part of a search
     val found = Reached(board)
     fun reach(q: Pos, nc: Int, nr: Int, nl: Int, from: Pos): Boolean {
@@ -434,9 +445,6 @@ private fun gapWidth(from: Pos, to: Pos): Int = (cheb(from, to) - 1) * (if (from
 /** MOVE-17: the cell at a spot on the level something at height `h` meets there ([Board.surface]). */
 private fun GameState.met(x: Int, y: Int, h: Int): Pos = board.surface(x, y, h)
 
-/** The cells from `a` (excluded) to `b` along a straight line. */
-internal fun Board.lineFrom(a: Pos, b: Pos): List<Pos> = line(a, b).let { if (it.first() == a) it else it.reversed() }.drop(1)
-
 /**
  * A straight run from `a` to `b` over level ground of one kind: every step allowed, none climbing, falling or risky, and half the mover's base clear
  * along it. Returns what each inch of it costs: 1 over Open ground, 2 over Difficult ground all the way (MOVE-14: Difficult ground counts double, Rulebook
@@ -446,8 +454,8 @@ private fun GameState.lineRate(a: Pos, b: Pos, steps: Steps, centres: Boolean = 
     val pm = pathMover
     if (centres && pm != null && !board.clearanceFor(baseMm(pm), heightMm(pm)).lineClear(Pt.centreOf(a), Pt.centreOf(b))) return 0
     var prev = a; var rate = 0
-    val line = board.line(a, b)
-    for (i in 1 until line.size) {
+    val line = board.lineFrom(a, b)
+    for (i in line.indices) {
         val c = line[i]
         val r = steps.rate(prev, c)
         if (r == 0 || (rate != 0 && r != rate)) return 0
@@ -518,7 +526,7 @@ internal fun GameState.planTo(start: Pos, goal: Pos, sr: Search): Plan {
     if (sr.alt != null && goal in sr.viaAlt) return planTo(start, goal, sr.alt)
     if (sr.flyFrom != null) {
         // FLYING: the path is measured through the air, a straight line.
-        val line = board.line(start, goal).drop(1)
+        val line = board.lineFrom(start, goal)
         val o = sr.origin ?: Pt.centreOf(start)
         return Plan(line, line.map { Math.round(o.distTo(Pt.centreOf(it)) * Geometry.UNIT).toInt() }, pts = listOf(o, Pt.centreOf(goal)),
             ptsCum = listOf(0, Math.round(o.distTo(Pt.centreOf(goal)) * Geometry.UNIT).toInt()))
@@ -996,8 +1004,8 @@ private fun GameState.chargePlan0(m: ModelState, t: ModelState, dive: Boolean, m
         val free = ring(t.pos, clearance(m, t) + 2).filter { it != m.pos && reaches(it, m, t) && walkable(it, m) && !dangerousTo(it, m) && others.none { e -> touch(it, m, e) } && straight(m.pos, it) <= hundredths(maxSteps) && !slabBetween(m.pos, it) }
         // SIM-36: with no free cell in base contact, one within 1" of the target completes the charge too (p.18)
         val goals = free.filter { contact(it, m, t) }.ifEmpty { free }
-        for (g in goals.sortedWith(compareBy({ straight(m.pos, it) }, { it.y }, { it.x }))) {
-            val line = board.line(m.pos, g).drop(1)
+        for (g in goals.sortedWith(compareBy<Pos> { straight(m.pos, it) }.then(placeOrder(m)))) {
+            val line = board.lineFrom(m.pos, g)
             if (line.dropLast(1).any { c -> others.any { e -> touch(c, m, e) } }) continue
             return Plan(line, line.map { straight(m.pos, it) })
         }
@@ -1029,7 +1037,7 @@ private fun GameState.chargeSearch(m: ModelState, t: ModelState, dive: Boolean, 
     val ok = once { to -> squeezes(to, m) && !crowded(to, m) { it.side != m.side } && (!avoid || others.none { e -> touch(to, m, e) }) && !dangerousTo(to, m) }
     val sr = dijkstra(m.pos, hundredths(maxSteps), { from, to -> ok(to) && squeezes(from, to, m) && !climbs(from, to, m) && !falls(from, to, m) }, stopAt = { contact(it, m, t) })
     if (!dive) {
-        fun best(at: (Pos) -> Boolean) = sr.cost.filterKeys { it != m.pos && at(it) && !crowded(it, m) && fits(it, m) && (!avoid || others.none { e -> touch(it, m, e) }) }.minWithOrNull(compareBy({ it.value }, { it.key.y }, { it.key.x }))?.key
+        fun best(at: (Pos) -> Boolean) = sr.cost.filterKeys { it != m.pos && at(it) && !crowded(it, m) && fits(it, m) && (!avoid || others.none { e -> touch(it, m, e) }) }.minWithOrNull(compareBy<Map.Entry<Pos, Int>> { it.value }.thenBy(placeOrder(m)) { it.key })?.key
         // SIM-36: a target whose base no reachable stand spot touches (it stands on a 1" crate, or beside a wall with the touching spots out of reach)
         // can still be charged: ending within 1" of it completes the charge (Rulebook p.18)
         // and when base contact means walking on round it, the charge stops at the near side: it goes by the shortest route directly towards the target (p.18)
@@ -1044,7 +1052,7 @@ private fun GameState.chargeSearch(m: ModelState, t: ModelState, dive: Boolean, 
             if (!reaches(g, m, t) || !ok(g) || !squeezes(n, g, m) || crowded(g, m) || !fits(g, m) || drop(n, g, m) < 3 || deckBars(n, g, m)) continue
             val total = c + stepCost(n, g)
             if (total > hundredths(maxSteps)) continue
-            if (best == null || total < best.third || (total == best.third && (g.y < best.second.y || (g.y == best.second.y && g.x < best.second.x)))) best = Triple(n, g, total)
+            if (best == null || total < best.third || (total == best.third && placeOrder(m).compare(g, best.second) < 0)) best = Triple(n, g, total)
         }
     }
     val (n, g, _) = best ?: return null

@@ -194,6 +194,16 @@ class Board(
         return out
     }
 
+    /**
+     * SIM-48: how many cells [p] is from the area of the objective whose marker is at [marker], 0 inside it. Never measured to the marker itself: the middle
+     * of the table lies between four cells, so its marker is a cell nearer the right and bottom edges than the left and top ones.
+     */
+    fun objectiveSteps(marker: Pos, p: Pos): Int = areaSteps.getOrPut(marker) {
+        val area = objectiveArea(marker)
+        IntArray(width * height) { i -> area.minOf { maxOf(Math.abs(it.x - i % width), Math.abs(it.y - i / width)) } }
+    }[p.y * width + p.x]
+    private val areaSteps = concurrentMap<Pos, IntArray>()
+
     /** On the table; for a cell with `up` = 1, there is a deck there. */
     fun inBounds(p: Pos) = p.x in 0 until width && p.y in 0 until height && (p.up == 0 || (p.up == 1 && deckAt(p.x, p.y) != null))
     /** The deck over a spot (whatever the level of `p`), or null. */
@@ -345,17 +355,23 @@ class Board(
     val hasDrops: Boolean by lazy { maxOf(total.maxOrNull() ?: 0, decks.values.maxOfOrNull { it.h } ?: 0) - (total.minOrNull() ?: 0) >= 3 }
     /**
      * SCENARIOS-7 P5: spots on the table's platforms, for the AI to look at: clear ground (or a deck) 3" or more above the table in a level block of 2" x 2" or
-     * more, one spot of each such block. The [parapet]s are no platforms.
+     * more, one spot of each such block, on the block's side toward the nearer Deployment Zone (SIM-48: each half of the table is read from its own edge, so
+     * a table that is the same turned half way round has the same spots turned). The [parapet]s are no platforms.
      */
     val platformSpots: List<Pos> by lazy {
         val out = ArrayList<Pos>()
-        for (up in 0..(if (decks.isEmpty()) 0 else 1)) for (x in fieldLeft until fieldRight) for (y in 0 until height - 1) {
+        for (up in 0..(if (decks.isEmpty()) 0 else 1)) for (d in listOf(1, -1)) {
             fun top(p: Pos): Int = if (!inBounds(p) || (up == 1 && p !in decks) || !passable(p) || obstacleAt(p) > 0 || isParapet(p) || isRim(p)) -1 else heightAt(p)
-            val h = top(Pos(x, y, up)); if (h < 3) continue
-            val block = listOf(Pos(x + 1, y, up), Pos(x, y + 1, up), Pos(x + 1, y + 1, up))
-            if (block.all { top(it) == h } && out.none { it.up == up && it.x in x - 1..x + 1 && it.y in y - 1..y + 1 }) out += Pos(x, y, up)
+            val half = ArrayList<Pos>()
+            for (i in 0..(width - 1) / 2) for (j in 0 until height) {
+                val x = if (d > 0) i else width - 1 - i; val y = if (d > 0) j else height - 1 - j
+                val h = top(Pos(x, y, up)); if (h < 3) continue
+                val block = listOf(Pos(x + d, y, up), Pos(x, y + d, up), Pos(x + d, y + d, up))
+                if (block.all { top(it) == h } && half.none { it.x in x - 1..x + 1 && it.y in y - 1..y + 1 }) half += Pos(x, y, up)
+            }
+            out += half
         }
-        out
+        out.distinct()
     }
     fun passable(p: Pos) = inBounds(p) && at(p) != Terrain.WALL && !pieceOn.has(p)
     /** APP-177: for [Sight.blocker], the ground cell number `i` (y * width + x): whether nothing is seen through it whatever the height, the height of its top ([Sight.top]) and of its ground. */
@@ -415,7 +431,16 @@ class Board(
     /** MOVE-17: the ends keep their level; between them each cell is on the level met there from the height of the cell before ([surface]). Bresenham line, both endpoints included. Computed from a canonical end so a->b equals b->a. */
     fun line(a: Pos, b: Pos): List<Pos> {
         val forth = a.x < b.x || (a.x == b.x && a.y <= b.y)
-        val s = if (forth) a else b; val e = if (forth) b else a
+        return if (forth) lineOut(a, b) else lineOut(b, a).asReversed()
+    }
+
+    /**
+     * SIM-48: the cells from [a] (excluded) to [b], for a model going that way. Computed from [a], not from the leftmost end as [line] is: where a line passes between two cells it
+     * takes the one on the same hand whichever way the model faces, so both sides find the same straight runs.
+     */
+    fun lineFrom(a: Pos, b: Pos): List<Pos> = lineOut(a, b).drop(1)
+
+    private fun lineOut(s: Pos, e: Pos): List<Pos> {
         val pts = ArrayList<Pos>()
         var x = s.x; var y = s.y
         val dx = abs(e.x - s.x); val dy = abs(e.y - s.y)
@@ -430,12 +455,11 @@ class Board(
             if (e2 < dx) { err += dx; y += sy }
         }
         if (decks.isNotEmpty()) {
-            if (pts.size == 1 && a != b) return listOf(a, b)
+            if (pts.size == 1 && s != e) return listOf(s, e)
             pts[0] = s; pts[pts.size - 1] = e
             var h = if (inBounds(s)) heightAt(s) else 0
             for (i in 1 until pts.size - 1) { val q = surface(pts[i].x, pts[i].y, h); pts[i] = q; if (inBounds(q)) h = heightAt(q) }
         }
-        if (s != a) pts.reverse()
         return pts
     }
 

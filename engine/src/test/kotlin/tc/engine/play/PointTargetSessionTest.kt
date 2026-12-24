@@ -213,7 +213,8 @@ class PointTargetSessionTest {
     }
 
     @Test fun `APP-193 previews read a kept list that still matches a fresh check after an ACTION and an Undo`() {
-        assertTrue((1L..40L).any { keptListChecked(it) }, "no seed in 1..40 has a point shot with two enemies in charge reach")
+        val seeds = listOf(98L, 160L, 349L)   // each has such a shot (chosen for SIM-48, about 1 game in 90 has one; 1..40 before)
+        assertTrue(seeds.any { keptListChecked(it) }, "none of the seeds $seeds has a point shot with two enemies in charge reach")
     }
 
     /** Every 7th cell and the first legal one: the preview, from the kept list, against [canShootPoint] worked out afresh. Returns the number legal. */

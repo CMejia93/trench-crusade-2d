@@ -102,7 +102,7 @@ class CoverViewTest {
     @Test
     fun anAttackOptionShowsTheResolversCoverAndTheActiveModelsMarksAgree() {
         var shots = 0
-        val errs = play(11L, 30) { s, p ->
+        val errs = play(40L, 30) { s, p ->   // seed 40: 11 shots are offered (re-chosen for SIM-48; seed 11 before)
             val g = s.state; val m = g.model(p.active.id)
             val against = s.coverAgainst(m.id)
             assertEquals(against, s.view.coverMarks.takeIf { s.view.activeId == m.id } ?: against, "the view's marks are the active model's")

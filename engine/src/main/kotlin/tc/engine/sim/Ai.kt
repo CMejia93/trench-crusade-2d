@@ -527,7 +527,11 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
         val moveHazards = HashMap<Pos, List<Pair<Pos, Pos>>>()
         val scored = ArrayList<Pair<Action, Double>>()
         val dashNet = g.dashDice(m)
-        val chargeSetups by lazy { dashChargeSetups(g, m, legal.filterIsInstance<Action.Dash>().map { it.to }) }
+        // SIM-48: the cells to go to in the order they lie from the model's own table edge, not as the search found them, so the random term and equal [dashChargeSetups] treat both sides alike
+        val edge = Deployment.fromOwnEdge(g, m.side)
+        val moves = legal.filterIsInstance<Action.Move>().sortedWith { x, y -> edge.compare(x.to, y.to) }
+        val dashes = legal.filterIsInstance<Action.Dash>().sortedWith { x, y -> edge.compare(x.to, y.to) }
+        val chargeSetups by lazy { dashChargeSetups(g, m, dashes.map { it.to }) }
         var best: Action = Action.End
         var bestScore = 0.0
         // A spell that ends the Activation is weighed only once nothing else is worth doing.
@@ -558,7 +562,7 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
             if (g.board.at(to).let { it == Terrain.COVER || it == Terrain.BLOCKER }) v += p.caution * g.aiWorth(m) * 0.03
             return v
         }
-        for (a in legal + pointShots + infernoPoints) {
+        for (a in moves + dashes + legal.filter { it !is Action.Move && it !is Action.Dash } + pointShots + infernoPoints) {
             val s = when (a) {
                 is Action.End, is Action.Retreat -> continue
                 is Action.Cast -> {
@@ -866,7 +870,7 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
         val without = maxOf(0.0, scored.filter { it.first is Action.Charge || it.first is Action.Move }.maxOfOrNull { it.second } ?: 0.0)
         val canMove = legal.any { it is Action.Move }
         val charges = legal.filterIsInstance<Action.Charge>().filter { !it.dive && it.second < 0 }
-        fun takes(pos: Pos) = g.scenario.vpPerObjectiveEachTurn > 0 && g.scenario.objectives.any { cheb(pos, it) <= 1 && g.objectiveController(it) != m.side }
+        fun takes(pos: Pos) = g.scenario.vpPerObjectiveEachTurn > 0 && g.scenario.objectives.any { g.board.objectiveSteps(it, pos) == 0 && g.objectiveController(it) != m.side }
         val taken = plans.keys.any { takes(it) }
         val shoots = g.rangedWeapons(m).any { !g.isHeavy(m, it) } && !(plans.keys + m.pos).any { shotFrom(g, m, it) > 0.0 }
         var best = 0.0
@@ -957,7 +961,7 @@ internal fun aiObjectiveValue(g: GameState, m: ModelState, pos: Pos): Double {
     val perVp = 12.0 * minOf(turnsLeft, 3)
     var best = 0.0
     for (o in sc.objectives) {
-        val d = maxOf(0, cheb(pos, o) - 1)
+        val d = g.board.objectiveSteps(o, pos)
         val mine = g.objectiveController(o) == m.side
         val v = sc.vpPerObjectiveEachTurn * perVp * (if (mine) 0.6 else 1.0)
         best = maxOf(best, if (d == 0) v else v * (1.0 - d / 26.0).coerceAtLeast(0.0) * 0.5)

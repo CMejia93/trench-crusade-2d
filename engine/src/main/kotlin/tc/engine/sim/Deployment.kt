@@ -88,11 +88,20 @@ object Deployment {
         return if (a > b) 0 else 1
     }
 
+    /**
+     * SIM-48: cells in the order they lie from [side]'s own table edge (then from its left hand), so what the AI takes first among equals, and which dice go to which cell, is the
+     * same for both sides: never the top left of the table.
+     */
+    internal fun fromOwnEdge(g: GameState, side: Int): Comparator<Pos> {
+        val d = if (isLeft(g, side)) 1 else -1
+        return Comparator { p, q -> if (p.x != q.x) (p.x - q.x) * d else if (p.y != q.y) (p.y - q.y) * d else p.up - q.up }
+    }
+
     private fun backRanks(m: ModelState) = (m.def.ranged ?: -9) > (m.def.melee ?: -9)
 
     /** A sensible AI placement: shooters at the back (in cover if they can), fighters at the front, a little noise. */
     fun aiChoose(g: GameState, m: ModelState, rng: Rng, noise: Boolean = true): Pos {
-        val free = allowedCells(g, m).toList().ifEmpty { zoneCells(g, m.side, m) }
+        val free = allowedCells(g, m).toList().ifEmpty { zoneCells(g, m.side, m) }.sortedWith(fromOwnEdge(g, m.side))
         val left = isLeft(g, m.side)
         val mid = (g.board.height - 1) / 2.0
         return free.maxByOrNull { p ->
@@ -264,7 +273,7 @@ object Deployment {
      */
     fun aiInfiltrate(g: GameState, m: ModelState, rng: Rng, objectiveTerm: Boolean = true): Pos {
         val deployed = g.deployedModels
-        val cells = allowedCells(g, m)
+        val cells = allowedCells(g, m).sortedWith(fromOwnEdge(g, m.side))
         val foes = deployed.filter { it.side != m.side }
         if (foes.isEmpty() || cells.isEmpty()) return aiChoose(g, m, rng)
         val reach = g.moveStat(m) + 4.0
