@@ -38,7 +38,7 @@ class DashCellsTest {
                 val m = g.models[0]; val where = "${t.id} ${def.id} on ${if (b === open) "open ground" else "Barracks Row"}"
                 if (g.noDash(m) || g.dashBudgetH() == 0) { assertTrue(g.dashes().isEmpty(), where); continue }
                 fun check(step: String) {
-                    val full = g.moveCells(m, g.moveAllowance(m))
+                    val full = g.moveCellsH(m, g.moveAllowanceH(m))
                     val dash = g.dashes(); val why = g.dashLimit(m)
                     assertTrue(full.containsAll(dash), "$where $step")
                     if (why == null) { assertEquals(full, dash, "$where $step"); free += t.faction }
@@ -72,7 +72,7 @@ class DashCellsTest {
             val wall = Board(48, 48, List(48 * 48) { if (it % 48 == 20) Terrain.WALL else Terrain.OPEN })
             val hidden = game(wall, Triple(0, def, Pos(10, 20)), Triple(1, data.model("azeb-skirmisher"), Pos(32, 20)))
             assertNull(hidden.dashLimit(hidden.models[0]), "$rule: no visible enemy, the Dash is free")
-            assertEquals(hidden.moveCells(hidden.models[0], hidden.moveAllowance(hidden.models[0])), hidden.dashes())
+            assertEquals(hidden.moveCellsH(hidden.models[0], hidden.moveAllowanceH(hidden.models[0])), hidden.dashes())
         }
     }
 

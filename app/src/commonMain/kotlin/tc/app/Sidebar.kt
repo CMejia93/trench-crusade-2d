@@ -515,7 +515,7 @@ internal fun ActionBody(
             val shown = armedCat ?: if (castSpell != null && cat == null) ActCat.Cast else cat
             val activeBless = view.activeId?.let { view.model(it) }?.blessing ?: 0
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                ModePills(p.moveBudget, p.dashBudget, view.active?.dashed == true, p, dashOn, setDash)
+                ModePills(budgetInches(p.reach.moveBudget), budgetInches(p.reach.dashBudget), view.active?.dashed == true, p, dashOn, setDash)
                 if (shown == null) {
                     if (p.blackHeartSin > 0) BlackHeartArm(p.blackHeartSin, armHeart) { if (!stale()) { s.blackHeartNext = !s.blackHeartNext; armHeart = s.blackHeartNext; onBlackHeart() } }
                     if (activeBless > 0) BlessingSetAside(activeBless, setAside) { n -> if (!stale()) { s.blessNext = n; setAside = n } }
@@ -992,7 +992,7 @@ private fun MarkerPrompts(s: GameDriver, p: Prompt, view: ViewState, stale: () -
 internal object InjuryDraft { var extra by mutableStateOf(0); var bloodbath by mutableStateOf(false) }
 
 @Composable
-private fun ModePills(move: Int, dashLeft: Int, dashed: Boolean, p: Prompt.PickAction, dashOn: Boolean, setDash: (Boolean) -> Unit) {
+private fun ModePills(move: String, dashLeft: String, dashed: Boolean, p: Prompt.PickAction, dashOn: Boolean, setDash: (Boolean) -> Unit) {
     val canDash = p.dashCells.isNotEmpty()
     val canMove = p.moveCells.isNotEmpty()
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {

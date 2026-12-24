@@ -64,4 +64,43 @@ class ChargeMovementTest {
         val other = standing(data.model("yoke-fiend"))
         assertEquals(0.0, other.first); assertTrue(other.second <= 6)
     }
+
+    /** A Yeoman (6") that stood up, and an enemy [cells] cells ahead of it and [aside] to the side (a diagonal step is 1.41"). */
+    private fun stoodUp(cells: Int = 7, aside: Int = 0, d: ModelDef = data.model("yeoman")): GameState =
+        game(Triple(0, d, p(2, 3)), Triple(1, data.model("janissary"), p(2 + cells, 3 + aside))) { it.models[0].status = Status.DOWN }
+    private fun GameState.plan() = chargePlan(models[0], models[1])!!
+
+    @Test fun `SIM-58 - half of 7 inches is 3 and a half, so a Charge Bonus of 1 covers a route of 3 and a half (Rulebook p11, p15, p18)`() {
+        val g = (4..8).flatMap { c -> (0..2).map { stoodUp(c, it) } }.first { it.plan().needH in 301..350 }
+        assertTrue(g.act.standingUp)
+        assertEquals(1.0, g.chargeChance(g.models[0], g.plan()), 1e-9)
+        assertEquals(350, g.chargeReachH(g.models[0], 1, true)); assertEquals(600, g.chargeReachH(g.models[0], 6, true))
+    }
+
+    @Test fun `SIM-58 - the 12 inches of a Charge come before the half (Rulebook p18)`() {
+        val g = stoodUp(d = data.model("yeoman").copy(move = 9))
+        assertEquals(listOf(500, 550, 600, 600, 600, 600), (1..6).map { g.chargeReachH(g.models[0], it, true) })
+        assertEquals(listOf(1000, 1100, 1200, 1200, 1200, 1200), (1..6).map { g.chargeReachH(g.models[0], it, false) })
+    }
+
+    @Test fun `SIM-58 - the route picture of a model that stood up starts the Charge Bonus at half its Movement`() {
+        val g = stoodUp(); val m = g.models[0]; val plan = g.plan()
+        assertTrue(plan.cum.any { it in 301..600 }, "the route goes past 3 inches")
+        assertEquals(plan.cum.count { it <= 300 }, g.chargeSplit(m, plan))
+    }
+
+    @Test fun `SIM-58 - the odds shown are those played, for every Charge Bonus`() {
+        val seen = HashSet<Double>()
+        for (cells in 4..9) for (aside in 0..2) {
+            fun set() = stoodUp(cells, aside)
+            val shown = set().let { it.chargeChance(it.models[0], it.plan()) }
+            val reached = (1..6).count { bonus ->
+                val g = set(); val m = g.models[0]; val t = g.models[1]
+                g.apply(g.legalActions().filterIsInstance<Action.Charge>().first { it.targetId == 1 && !it.dive }, ScriptedRng(listOf(bonus) + List(60) { 1 }))
+                g.near(m, t)
+            }
+            assertEquals(shown, reached / 6.0, 1e-9, "$cells cells ahead, $aside aside"); seen += shown
+        }
+        assertTrue(seen.size > 2, "$seen")
+    }
 }

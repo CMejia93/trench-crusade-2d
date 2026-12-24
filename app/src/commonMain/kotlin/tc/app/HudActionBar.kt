@@ -76,6 +76,9 @@ internal fun iconAndLabel(text: String): Pair<String, String> {
     return if (cut > 0 && text.substring(0, cut).none { it.isLetterOrDigit() }) text.substring(0, cut) to text.substring(cut + 1).trim() else "" to text
 }
 
+/** SIM-58: a movement budget in hundredths of an inch as the buttons show it: whole inches, or one decimal in the player's number format ("2.5"). */
+internal fun budgetInches(h: Int): String = ((h + 5) / 10).let { if (it % 10 == 0) "${it / 10}" else Tr.num(it / 10.0) }
+
 /**
  * APP-85: the action bar's buttons in Christian's order: ⓘ, ⚡ Dash, Charge / Retreat, Spells, Attacks, the Faithful Followers switch (SIM-3),
  * End. [retreating]: the Retreat cells are the ones shown (Dash off and no Move cells). APP-139: ♥ Black Heart and ✦ +n (Blessing Markers set
@@ -84,7 +87,7 @@ internal fun iconAndLabel(text: String): Pair<String, String> {
 internal fun barButtons(p: Prompt.PickAction, dashOn: Boolean, dashed: Boolean, info: Boolean, switchName: String?, points: List<PointAction> = emptyList(),
     boosts: RollBoosts = RollBoosts()): List<BarButton> = buildList {
     if (info) add(BarButton("info", "ⓘ"))
-    if (p.dashCells.isNotEmpty() || dashed) add(BarButton("dash", "⚡", (if (dashed) "" else "🎲 ") + "${p.dashBudget}\"", selected = dashOn, enabled = p.dashCells.isNotEmpty()))
+    if (p.dashCells.isNotEmpty() || dashed) add(BarButton("dash", "⚡", (if (dashed) "" else "🎲 ") + "${budgetInches(p.reach.dashBudget)}\"", selected = dashOn, enabled = p.dashCells.isNotEmpty()))
     if (p.charges.isNotEmpty()) add(BarButton("charge", ActCat.Charge.icon, ActCat.Charge.title, p.charges.size))
     if (p.retreatCells.isNotEmpty()) add(BarButton("retreat", "↩", Tr.t("ui.hud.retreat"), selected = !dashOn && p.moveCells.isEmpty()))
     val spells = (p.casts.map { it.action.spell } + points.filter { it.cast }.map { it.id }).distinct().size

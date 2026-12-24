@@ -438,7 +438,7 @@ fun GameState.explainCharge(m: ModelState, plan: Plan, target: ModelState? = nul
         else -> Tr.t("preview.charge_bonus_roll_d_and_5")
     }
     val bonuses = chargeBonuses(m)
-    val ok = bonuses.count { b -> hundredths(chargeInches(m, b, standing)) >= plan.needH }
+    val ok = bonuses.count { b -> chargeReachH(m, b, standing) >= plan.needH }
     val notes = ArrayList<String>()
     if (plan.dive) notes += Tr.t("preview.diving_charge_the_landing_is")
     for (c in minesOnRoute(m, plan.cells)) notes += Tr.t("preview.charge_sets_off_a_mine", "x" to c.x, "y" to c.y)

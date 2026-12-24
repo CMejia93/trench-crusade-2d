@@ -764,7 +764,15 @@ class GameState(
     fun isLeader(m: ModelState) = data.isLeader(m.def)
     /** Death From On High (Tank Palanquin, Heretic Legions p.14): +3" to the height of the model when deciding Elevated Position for its Ranged Attacks. */
     fun elevBonus(m: ModelState): Int = if ("tank-palanquin" in m.def.gear) 3 else 0
-    fun moveAllowance(m: ModelState, standing: Boolean = false) = if (standing && "relentless" !in m.def.abilities) moveStat(m) / 2 else moveStat(m)
+    /**
+     * SIM-58: the Movement Characteristic in hundredths of an inch, halved for a model that stood up in this Activation (Rulebook p.11, p.23) and keeping its
+     * half inch (p.15, Fractions), but not with Relentless (Desecrated Saint, Court p.15).
+     */
+    fun moveAllowanceH(m: ModelState, standing: Boolean = false): Int = standUpHalf(m, Geometry.inches(moveStat(m)), standing)
+    /** [units] halved when [m] stood up ([standing]) and has no Relentless. */
+    internal fun standUpHalf(m: ModelState, units: Int, standing: Boolean): Int = if (standing && "relentless" !in m.def.abilities) Geometry.halve(units) else units
+    /** Whether the Movement of [m] is the one of a model that stands up: it did in this Activation, or it is Down and would have to (not with Dignified Conduct). */
+    fun standsUp(m: ModelState): Boolean = if (m.id == active?.id) act.standingUp else m.status == Status.DOWN && "dignified-conduct" !in m.def.abilities
     fun livingCount(side: Int) = models.count { it.side == side && it.alive }
     fun score(side: Int) = models.filter { it.side != side }.filter { !it.alive && !it.freed }.sumOf { cost(it) }
 

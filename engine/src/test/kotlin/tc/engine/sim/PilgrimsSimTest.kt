@@ -53,7 +53,7 @@ class PilgrimsSimTest {
     @Test fun `Path of Righteousness - a PILGRIM dashing within 6 inches of a Castigator is not bound to the enemy`() {
         fun cells(castigatorAt: Pos): Int {
             val g = game(Triple(0, m("stigmatic-nun"), p(10, 3)), Triple(0, m("castigator"), castigatorAt), Triple(1, m("azeb-skirmisher"), p(25, 3)))
-            return g.dashCells(g.models[0], 4).size
+            return g.dashCells(g.models[0], 400).size
         }
         assertTrue(cells(p(10, 6)) > cells(p(1, 7)), "near the Castigator the Dash may end anywhere in reach")
     }

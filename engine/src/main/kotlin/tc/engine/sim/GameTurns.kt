@@ -425,7 +425,7 @@ fun GameState.legalActions(points: Boolean = false): List<Action> {
     val out = ArrayList<Action>()
     val enemies = enemiesOf(m)
     val isEngaged = enemies.any { near(it, m) }
-    val allowance = moveAllowance(m, act.standingUp)
+    val allowance = moveAllowanceH(m, act.standingUp)
 
     val mb = moveBudgetH(); val db = dashBudgetH()
     // Elitist (Witchburner): it may Move or Charge while no enemy within 1" of it is ELITE
@@ -434,7 +434,7 @@ fun GameState.legalActions(points: Boolean = false): List<Action> {
         else if ("amalgam-rules" in m.def.abilities) enemies.any { near(it, m) && !unstoppable(m, it) }   // Unstoppable (Black Grail p.16)
         else isEngaged
     val reachable = if (!held && !act.heavyShot && mb > 0) moveCellsH(m, mb) else emptySet()
-    if (db > 0 && !act.heavyShot && !isEngaged && !act.ended && !noDash(m)) dashCells(m, db / Geometry.UNIT, if (db == mb) reachable else moveCellsH(m, db)).forEach { out += Action.Dash(it) }
+    if (db > 0 && !act.heavyShot && !isEngaged && !act.ended && !noDash(m)) dashCells(m, db, if (db == mb) reachable else moveCellsH(m, db)).forEach { out += Action.Dash(it) }
     if (!held && !act.heavyShot) reachable.forEach { out += Action.Move(it) }
     // Slashing Attack (Assassin's Dagger, Sultanate p.8): once it has drawn blood, a Dash ACTION may retreat
     if (slashDash(m) && db > 0 && !act.heavyShot && isEngaged && !act.ended && !noDash(m)) retreatCellsH(m, db).forEach { out += Action.Retreat(it) }
@@ -459,7 +459,7 @@ fun GameState.legalActions(points: Boolean = false): List<Action> {
             val gluttonousHeld = "gluttonous" in m.def.abilities && enemiesOf(m).any { near(it, m) && it.blood > 0 }
             // Sacred Code (Knights of Saint Lazarus, Procession p.44): no voluntary Retreat ACTION (the warband is known by its Leper-Knights' Knightly Code)
             val sacredCode = sideHas(m.side, "knightly-code")
-            if ("prideful" !in m.def.abilities && !gluttonousHeld && !sacredCode) retreatCells(m, allowance).forEach { out += Action.Retreat(it) }
+            if ("prideful" !in m.def.abilities && !gluttonousHeld && !sacredCode) retreatCellsH(m, allowance).forEach { out += Action.Retreat(it) }
         }
     }
     if (isEngaged) {

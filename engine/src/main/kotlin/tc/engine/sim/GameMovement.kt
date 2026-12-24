@@ -43,7 +43,8 @@ internal fun GameState.dashPrey(m: ModelState): List<ModelState> {
     if (righteousPath(m)) return emptyList()
     return enemiesOf(m).filter { sees(m, it) }
 }
-fun GameState.dashCells(m: ModelState, allowance: Int, cells: Set<Pos> = moveCells(m, allowance)): Set<Pos> {
+/** Cells a Dash of `allowance` hundredths of an inch may end on. */
+fun GameState.dashCells(m: ModelState, allowance: Int, cells: Set<Pos> = moveCellsH(m, allowance)): Set<Pos> {
     val seen = dashPrey(m)
     if (seen.isEmpty() || cells.isEmpty()) return cells
     return nearestEnds(seen, cells) { c, e -> gapIn(m, c, e, e.pos) }
@@ -62,17 +63,18 @@ internal fun <T> nearestEnds(prey: List<ModelState>, ends: Collection<T>, gap: (
     return out
 }
 /** Slow (Scripture Guardian, Mercenaries p.11) and Slow and Creeping (Trench Ghosts, Heretic Legions p.14): the model counts as Movement 3" when it takes a Dash ACTION. */
+private const val SLOW_DASH = 300
 private fun slowDash(m: ModelState) = "slow" in m.def.abilities || "slow-and-creeping" in m.def.abilities
 /** Why the Dash area of [m] is smaller than its Move area, in words for the map (MOVE-9); null when no rule narrows it. */
 fun GameState.dashLimit(m: ModelState, standing: Boolean = false): String? = listOfNotNull(
-    if (slowDash(m) && moveAllowance(m, standing) > 3) Tr.t("prompt.dash_slow", "rule" to Names.rule(if ("slow" in m.def.abilities) "Slow" else "Slow and Creeping")) else null,
+    if (slowDash(m) && moveAllowanceH(m, standing) > SLOW_DASH) Tr.t("prompt.dash_slow", "rule" to Names.rule(if ("slow" in m.def.abilities) "Slow" else "Slow and Creeping")) else null,
     if (dashPrey(m).isNotEmpty()) Tr.t("prompt.dash_bound", "rule" to if (pilgrimBound(m)) "PILGRIM" else Names.rule("Envious")) else null,
 ).joinToString(" · ").ifEmpty { null }
 /** Machine Armour halves the Charge Bonus (D3); Celtic Machine Armour (Kingdom of Alba) keeps the full D6. */
 internal fun GameState.bulkyCharge(m: ModelState) = data.gearOf(m.def).any { "BULKY" in it.tags } && "celtic-machine-armour" !in m.def.abilities
 /** Hundredths of an inch a Move (or a Dash) could still cover right now. */
-fun GameState.moveBudgetH(): Int { val m = active ?: return 0; return if (multiStep && act.moveOpen) act.moveLeft else if (!act.movedOrCharged) hundredths(moveAllowance(m, act.standingUp)) else 0 }
-fun GameState.dashBudgetH(): Int { val m = active ?: return 0; if (data.gearOf(m.def).any { it.id == "book-of-battle-prayers" }) return 0; return if (multiStep && act.dashOpen) act.dashLeft else if (!act.dashed) hundredths(moveAllowance(m, act.standingUp).let { a -> if (slowDash(m)) minOf(3, a) else a }) else 0 }
+fun GameState.moveBudgetH(): Int { val m = active ?: return 0; return if (multiStep && act.moveOpen) act.moveLeft else if (!act.movedOrCharged) moveAllowanceH(m, act.standingUp) else 0 }
+fun GameState.dashBudgetH(): Int { val m = active ?: return 0; if (data.gearOf(m.def).any { it.id == "book-of-battle-prayers" }) return 0; return if (multiStep && act.dashOpen) act.dashLeft else if (!act.dashed) moveAllowanceH(m, act.standingUp).let { a -> if (slowDash(m)) minOf(SLOW_DASH, a) else a } else 0 }
 /** Whole inches a Move (or a Dash) could still cover right now (for the screen; [moveBudgetH] has the fractions). */
 fun GameState.moveBudget(): Int = moveBudgetH() / Geometry.UNIT
 fun GameState.dashBudget(): Int = dashBudgetH() / Geometry.UNIT
@@ -95,18 +97,17 @@ internal fun GameState.chargeBonuses(m: ModelState): List<Int> = when {
 /** The Movement Characteristic a Charge starts from, before the Charge Bonus: 12" with Charge of Hatred (Court p.37), otherwise [GameState.moveStat]. */
 fun GameState.chargeMove(m: ModelState): Int = if ("charge-of-hatred" in m.def.abilities) 12 else moveStat(m)
 /**
- * Inches a Charge covers with this Charge Bonus: at most 12" (Rulebook p.18), halved for a model that stood up in this Activation (p.11, p.23), but not with
- * Relentless (Desecrated Saint, Court p.15).
+ * Hundredths of an inch a Charge covers with this Charge Bonus: at most 12" (Rulebook p.18), halved for a model that stood up in this Activation (p.11, p.23),
+ * keeping its half inch (p.15), but not with Relentless (Desecrated Saint, Court p.15).
  */
-internal fun GameState.chargeInches(m: ModelState, bonus: Int, standing: Boolean): Int =
-    minOf(12, chargeMove(m) + bonus).let { if (standing && "relentless" !in m.def.abilities) it / 2 else it }
+internal fun GameState.chargeReachH(m: ModelState, bonus: Int, standing: Boolean): Int = standUpHalf(m, hundredths(minOf(12, chargeMove(m) + bonus)), standing)
 /** How many cells of a Charge's route the Movement alone covers; the rest needs the Charge Bonus (Rulebook p.18), for the route picture. */
-fun GameState.chargeSplit(m: ModelState, plan: Plan): Int = hundredths(chargeMove(m)).let { h -> plan.cum.count { it <= h } }
+fun GameState.chargeSplit(m: ModelState, plan: Plan): Int = chargeReachH(m, 0, active?.id == m.id && act.standingUp).let { h -> plan.cum.count { it <= h } }
 /** Chance that a charge along `plan` reaches its target: the Charge Bonus distribution of the model against the distance needed. */
 fun GameState.chargeChance(m: ModelState, plan: Plan): Double {
     val bonuses = chargeBonuses(m)
     val standing = active?.id == m.id && act.standingUp
-    val ok = bonuses.count { b -> hundredths(chargeInches(m, b, standing)) >= plan.needH }
+    val ok = bonuses.count { b -> chargeReachH(m, b, standing) >= plan.needH }
     return ok.toDouble() / bonuses.size
 }
 
@@ -370,14 +371,14 @@ internal class Jump(val to: Pos, val cost: Int, val risk: Int, val gap: Int, val
 
 /**
  * Rulebook p.20, Jumping Over Gaps: from `from`, in each of the 8 directions, a run of cells at least 1" lower than both sides, as wide as the base
- * (a narrower gap the base just steps across, as a gap is crossed on the table) and no wider than half the Movement Characteristic, with the far side
- * reachable in what is left of `budget`. A far side higher than the takeoff adds its height to the jump. `at`: where in `from` the base stands; the cost
+ * (a narrower gap the base just steps across, as a gap is crossed on the table) and no wider than half the Movement Characteristic (itself halved after
+ * standing up, SIM-58), with the far side reachable in what is left of `budget`. A far side higher than the takeoff adds its height to the jump. `at`: where in `from` the base stands; the cost
  * is measured from there to the centre of the landing cell ([gapCost]).
  */
 internal fun GameState.jumpsFrom(m: ModelState, from: Pos, spent: Int, budget: Int, at: Pt = Pt.centreOf(from), canStep: (Pos, Pos) -> Boolean): List<Jump> {
     if (isFlying(m)) return emptyList()
     val hT = standHeight(from, m)
-    val move = hundredths(moveStat(m))
+    val move = moveAllowanceH(m, standsUp(m))
     var out: ArrayList<Jump>? = null
     for (dx in -1..1) for (dy in -1..1) {
         if (dx == 0 && dy == 0) continue
@@ -639,7 +640,7 @@ fun GameState.retreatPointOk(m: ModelState, p: Pt): Boolean =
     canStandAt(m, p) && enemiesOf(m).none { e -> Geometry.edgeDistance(p, rad(m), standing(p.cell, m), e.at, rad(e), standing(e.pos, e)) <= 1 + Geometry.EPS }
 
 fun GameState.reachAt(m: ModelState, p: Pt, budget: Int? = null): Int? {
-    val allowance = budget ?: hundredths(moveAllowance(m, act.standingUp))
+    val allowance = budget ?: moveAllowanceH(m, act.standingUp)
     // MOVE-14 M0: a point up to 0.71" past its cell's centre may be in reach when the centre is not, so the cell's route is searched a little further ([ROUTE_MARGIN])
     return reachAt(m, p, allowance, if (p.cell == m.pos) null else movePlanH(m, p.cell, budget = allowance + ROUTE_MARGIN))
 }
@@ -935,7 +936,7 @@ internal fun GameState.legLine(m: ModelState, p: Pt, leg: Plan?): List<Pt> {
 fun GameState.movePlan(m: ModelState, to: Pos, retreat: Boolean = false, budget: Int? = null): Plan? = movePlanH(m, to, retreat, budget?.let { hundredths(it) })
 /** [movePlan] with the budget in hundredths of an inch. */
 fun GameState.movePlanH(m: ModelState, to: Pos, retreat: Boolean = false, budget: Int? = null): Plan? {
-    val allowance = budget ?: hundredths(moveAllowance(m, act.standingUp))
+    val allowance = budget ?: moveAllowanceH(m, act.standingUp)
     val sr = if (retreat) retreatSearch(m, allowance) else moveSearch(m, allowance)
     return if (to in sr.dest && to != m.pos) planTo(m.pos, to, sr) else null
 }
@@ -959,7 +960,7 @@ fun GameState.allMovePlansFor(m: ModelState): Map<Pos, Plan> {
 
 /** Every reachable Move destination with its route (one search, for the AI). */
 fun GameState.allMovePlans(m: ModelState): Map<Pos, Plan> {
-    val sr = moveSearch(m, hundredths(moveAllowance(m, act.standingUp)))
+    val sr = moveSearch(m, moveAllowanceH(m, act.standingUp))
     return (sr.dest.keys - m.pos).associateWith { planTo(m.pos, it, sr) }
 }
 
@@ -1223,10 +1224,10 @@ internal fun GameState.doCharge(m: ModelState, declared: ModelState, declaredDiv
     }
     val hadLos = sees(m, t)
     val bonus = rollChargeBonus(m, rng)
-    val total = chargeInches(m, bonus, act.standingUp)
+    val total = chargeReachH(m, bonus, act.standingUp)
     val cells = plan?.cells.orEmpty()
     val startAt = m.at
-    var steps = plan?.cum?.count { it <= hundredths(total) } ?: 0
+    var steps = plan?.cum?.count { it <= total } ?: 0
     while (steps > 0 && (!board.passable(cells[steps - 1]) || crowded(cells[steps - 1], m) || !fits(cells[steps - 1], m))) steps--   // a charge that falls short cannot stop on a wall or a model
     // within 1" of the target at the end of the move: the charge succeeds (Rulebook p.18); base contact is the end of the route
     var reached = plan != null && steps > 0 && (steps == cells.size || reaches(cells[steps - 1], m, t))
@@ -1234,7 +1235,7 @@ internal fun GameState.doCharge(m: ModelState, declared: ModelState, declaredDiv
     var wrapNote = ""
     if (reached && !dive && steps == cells.size && contact(cells.last(), m, t)) {
         // Contact made with movement to spare: the model may carry on around the target to finish near other enemies too.
-        val spare = hundredths(total) - plan!!.len
+        val spare = total - plan!!.len
         val at = cells.last()
         val options = chargeWrapsH(m, t, at, spare)
         if (options.isNotEmpty()) {

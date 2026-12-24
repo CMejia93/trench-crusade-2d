@@ -342,8 +342,8 @@ class CourtTest {
     @Test
     fun `relentless saint keeps its full movement when it stands up`() {
         val g = game(Triple(0, "desecrated-saint", p(5, 2)), Triple(1, "azeb-skirmisher", p(25, 2)))
-        assertEquals(6, g.moveAllowance(g.models[0], standing = true))
-        assertEquals(3, g.moveAllowance(g.models[0].also { it.def = data.model("yoke-fiend") }, standing = true))
+        assertEquals(600, g.moveAllowanceH(g.models[0], standing = true))
+        assertEquals(300, g.moveAllowanceH(g.models[0].also { it.def = data.model("yoke-fiend") }, standing = true))
     }
 
     @Test
@@ -619,9 +619,9 @@ class SultanateOneOneTest {
     fun `wind amulet adds three inches of movement for the activation`() {
         val g = game(Triple(0, "lion-of-jabir+wind-amulet", p(2, 2)), Triple(1, "azeb-skirmisher", p(25, 2)))
         val cast = g.legalActions().filterIsInstance<Action.Cast>().first { it.spell == "wind-amulet" }
-        val before = g.moveAllowance(g.models[0])
+        val before = g.moveAllowanceH(g.models[0])
         g.apply(cast, SeededRng(1))
-        assertEquals(before + 3, g.moveAllowance(g.models[0]))
+        assertEquals(before + 300, g.moveAllowanceH(g.models[0]))
     }
 
     @Test

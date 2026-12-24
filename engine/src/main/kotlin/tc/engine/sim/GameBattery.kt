@@ -118,10 +118,10 @@ fun GameState.repositionSteps(m: ModelState, b: GameState.Battery): List<Pos> {
     val bare = b.bare(board); val c = b.centre; val ground = b.cells.maxOf { board.groundAt(it) }
     val dx = (c.x - m.at.x).toDouble(); val dy = (c.y - m.at.y).toDouble(); val len = Math.hypot(dx, dy)
     if (len < 1) return emptyList()
-    val move = moveAllowance(m, act.standingUp)
+    val move = Geometry.toInches(moveAllowanceH(m, act.standingUp))
     val others = models.filter { it !== m && it.onTable && it.pos.x >= 0 }
     val out = ArrayList<Pos>()
-    for (d in 1..move) {
+    for (d in 1..move.toInt()) {
         val by = Pos(Math.round(d * dx / len).toInt(), Math.round(d * dy / len).toInt())
         if (by == out.lastOrNull()) continue
         if (Math.hypot(by.x.toDouble(), by.y.toDouble()) > move + Geometry.EPS) break

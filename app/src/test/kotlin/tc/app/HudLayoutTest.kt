@@ -167,6 +167,20 @@ class HudLayoutTest {
         assertEquals("cut on the narrowest button", emptyList<String>(), labels.filter { cut(it) })
     }
 
+    /** SIM-58: a halved Movement keeps its half inch on the buttons (Rulebook p.15), in the player's number format, and fits the narrowest one. */
+    @Test @Config(qualifiers = "w360dp-h800dp-port") fun halfAnInchFitsTheDashButton() {
+        val es = tc.engine.i18n.Tr.with(tc.engine.i18n.Lang.ES) { budgetInches(250) }
+        tc.engine.i18n.Tr.with(tc.engine.i18n.Lang.EN) {
+            assertEquals(listOf("6", "2.5", "0", "1.6"), listOf(600, 250, 0, 159).map { budgetInches(it) }); assertEquals("2,5", es)
+            val label = "🎲 ${budgetInches(250)}\""
+            rule.setContent { HudBar(listOf(BarButton("dash", "⚡", label)), BarLayout(HudLayout.BAR_BTN_MIN, 1, 1, counterAbove = false)) {} }
+            rule.waitForIdle()
+            val out = ArrayList<androidx.compose.ui.text.TextLayoutResult>()
+            rule.onAllNodesWithText(label, useUnmergedTree = true).fetchSemanticsNodes().single().config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action!!(out)
+            assertTrue("\"$label\" is whole", !out.single().isLineEllipsized(0))
+        }
+    }
+
     private fun checkActionBar() {
         start(false)
         val s = session!!

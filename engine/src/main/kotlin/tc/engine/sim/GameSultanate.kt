@@ -119,7 +119,7 @@ private fun GameState.othismosDir(m: ModelState, t: ModelState): Triple<Int, Int
 /** Where the push of [t] by [m] would end, walked without moving anything: the same steps [othismos] takes, shared with the AI. */
 internal fun GameState.othismosEnd(m: ModelState, t: ModelState): OthismosEnd {
     val (sx, sy, step) = othismosDir(m, t)
-    var tp = t.pos; var mp = m.pos; var left = moveStat(m).toDouble()
+    var tp = t.pos; var mp = m.pos; var left = Geometry.toInches(moveAllowanceH(m, standsUp(m)))
     while (left + Geometry.EPS >= step) {
         othismosStep(m, t, tp, mp, sx, sy)?.let { return it }
         tp = Pos(tp.x + sx, tp.y + sy); mp = Pos(mp.x + sx, mp.y + sy); left -= step
@@ -127,8 +127,8 @@ internal fun GameState.othismosEnd(m: ModelState, t: ModelState): OthismosEnd {
     return OthismosEnd.SPENT
 }
 /**
- * The Bull moves up to its Movement straight at the enemy, which is pushed ahead of it. Another model in the way stops both; so does terrain more than 1/2"
- * high, with an Injury Roll for the enemy; over a ledge the enemy Falls and the Bull stops. The push is not a retreat: nobody makes free strikes.
+ * The Bull moves up to its Movement (halved if it stood up, SIM-58) straight at the enemy, which is pushed ahead of it. Another model in the way
+ * stops both; so does terrain more than 1/2" high, with an Injury Roll for the enemy; over a ledge the enemy Falls and the Bull stops. The push is not a retreat: nobody makes free strikes.
  */
 internal fun GameState.othismos(m: ModelState, t: ModelState, rng: Rng) {
     act.movedOrCharged = true; m.fortified = false; t.fortified = false
@@ -136,7 +136,7 @@ internal fun GameState.othismos(m: ModelState, t: ModelState, rng: Rng) {
     val from = t.pos; val start = m.pos
     val trail = arrayListOf(from); val mine = arrayListOf(start)
     val wasDown = t.status == Status.DOWN   // APP-78: how the target's trail is drawn depends on how it began
-    var left = moveStat(m).toDouble()
+    var left = Geometry.toInches(moveAllowanceH(m, standsUp(m)))
     while (left + Geometry.EPS >= step && !over) {
         val n = Pos(t.pos.x + sx, t.pos.y + sy); val b = Pos(m.pos.x + sx, m.pos.y + sy)
         val end = othismosStep(m, t, t.pos, m.pos, sx, sy)

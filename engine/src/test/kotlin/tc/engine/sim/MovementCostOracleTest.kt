@@ -89,7 +89,7 @@ class MovementCostOracleTest {
                     if (b.at(s) == Terrain.WALL || cheb(s, enemyAt) < 8) continue
                     val g = game(b, id, s, enemyAt)
                     val m = g.models[0]; val mm = g.baseMm(m)
-                    val allowance = g.moveAllowance(m)
+                    val allowance = g.moveAllowanceH(m) / 100
                     // a step keeps half the base clear the whole way (p.19), not only at the cell it ends in: a diagonal between two wall corners is no gap.
                     // MOVE-13: a climb ends with more than half the base on the surface (p.15) and may not stop partway up (p.19), so the oracle climbs only
                     // onto a cell the base fits on (the engine Climbs Over thinner pieces in one step, which the route check below treats like a jump)

@@ -96,10 +96,9 @@ import tc.engine.sim.reachField
 import tc.engine.sim.dashPrey
 import tc.engine.sim.legLine
 import tc.engine.sim.legPlan
-import tc.engine.sim.hundredths
 import tc.engine.sim.ROUTE_MARGIN
 import tc.engine.sim.climbsOver
-import tc.engine.sim.moveCells
+import tc.engine.sim.moveCellsH
 import tc.engine.sim.movePlan
 import tc.engine.sim.movePlanH
 import tc.engine.sim.reachAt
@@ -1247,7 +1246,7 @@ class InteractiveSession(
         }
         val move = if (moves.isEmpty()) emptyList() else f(mb, tc.engine.sim.MoveMode.MOVE).outlines()
         val dashField = if (dashes.isEmpty()) null else f(db, tc.engine.sim.MoveMode.DASH)
-        val retreatBudget = maxOf(hundredths(g.moveAllowance(m, g.act.standingUp)), db)
+        val retreatBudget = maxOf(g.moveAllowanceH(m, g.act.standingUp), db)
         return ReachView(
             move = move, dash = if (dashField == null || bound) emptyList() else dashField.outlines(),
             retreat = if (retreats.isEmpty()) emptyList() else f(retreatBudget, tc.engine.sim.MoveMode.RETREAT).outlines(),
@@ -1655,8 +1654,8 @@ class InteractiveSession(
         val g = state
         val enemies = g.enemiesOf(m)
         val engaged = enemies.any { g.near(it, m) }
-        val allowance = g.moveAllowance(m, m.status == Status.DOWN)
-        val moves = if (engaged) emptySet() else g.moveCells(m, allowance)
+        val allowance = g.moveAllowanceH(m, g.standsUp(m))
+        val moves = if (engaged) emptySet() else g.moveCellsH(m, allowance)
         val dash = if (engaged) emptySet() else g.dashCells(m, allowance, moves)
         val shoot = LinkedHashMap<Int, MutableList<String>>()
         if (!engaged) for (w in g.rangedWeapons(m) + g.batteriesInReach(m)) for (e in enemies) {
@@ -1665,7 +1664,7 @@ class InteractiveSession(
         }
         val charge = if (engaged) emptySet() else enemies.filter { g.sees(m, it) && g.within(m, it, 12) && g.chargePlan(m, it) != null }.map { it.id }.toSet()
         val melee = if (engaged) enemies.filter { g.near(it, m) }.map { it.id }.toSet() else emptySet()
-        val reach = if (moves.isEmpty()) emptyList() else g.reachField(m, m.at, hundredths(allowance), tc.engine.sim.MoveMode.MOVE, if (m.lured != null) moves else null).outlines()
+        val reach = if (moves.isEmpty()) emptyList() else g.reachField(m, m.at, allowance, tc.engine.sim.MoveMode.MOVE, if (m.lured != null) moves else null).outlines()
         return Preview(m.id, moves, dash, shoot, charge, melee, engaged, reach)
     }
 
