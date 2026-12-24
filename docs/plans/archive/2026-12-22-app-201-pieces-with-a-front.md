@@ -32,6 +32,21 @@ Written against 226c755 (main, 2026-12-22, the planner). No code changed.
 
 Commits: `APP: APP-201 pieces know which way they face`, `APP: APP-201 whole pieces drawn once in 3D and 2D`.
 
+## Amendment (2026-12-23, code)
+Stale check: small drift (`Board.kt`, `Maps.kt`), nothing the steps rely on.
+- **Step 1:** `front` is worked out from the piece's looks and name, not stored, so a piece read from a file has it too.
+- **Step 3:** the message version goes up to 9, since an app from before this cannot read a board with turns. A match saved with version 8 still opens (`MatchRecord.READS`).
+- **Step 7:** beams in another shape than the piece's (the two in a ruin) keep today's fragments, and a statue's figure is left out when its plinth is looked over.
+- **Step 8:** the outline of a tall piece runs along its edge only, not round each cell; the height stays on each cell.
+- **Step 10:** in a curve's cell the slanting arms replace the straight one, which stuck out of the line. Only where neither cell beside the corner is the piece's own, so ruined walls stay as they were.
+- **A tank turned a quarter** was the mirror image of the one it is now: its loose wheel and hatch change sides.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (cloud) | 2026-12-23T19:50:04-05:00 | 2026-12-23T20:47:19-05:00 | 57m | ea18c6fe, d1df5482 | done; CI green (0.2.999) |
+
+Started 2026-12-23T19:50:04-05:00 · Resolved 2026-12-23T20:47:19-05:00 · Elapsed 57m · Active 57m
+
+## Outcome (2026-12-23)
+**Intent:** a tank, a cart or a statue looks like one thing, and turning it round shows. **Applied:** `Piece.turn` and `front`, `TerrainFeature.turn`, four turns in the map builder, kept in map files and online; `WholePiece` holds the parts of each piece, drawn by `TableMeshes` and by `drawWhole` (`Board.kt`); wire and water run along their piece; curved sandbags have no gaps (`Board.cornersJoined`). Looks only: no cell, height or rule changed. **Checked:** the tests the plan asks for (`PieceCatalogTest`, `MapEditTest`, `MapIoTest`, `TableViewTest`, `EyeTableTest`, `TerrainTilesTest`); every piece at its four turns in 2D and 3D, before and after, in test renders (not in the app); triangles of the 11 tables: at most 0.7% more, one 1.4% fewer. CI green, build 0.2.999. `MapEditTest` builds each table once: four minutes down to three seconds (7bd34ef5). **Left out:** nothing. **Phone test:** none.
