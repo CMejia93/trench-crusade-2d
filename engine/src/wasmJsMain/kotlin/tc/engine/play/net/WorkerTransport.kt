@@ -78,15 +78,31 @@ private class HostEnd : Transport {
     override fun close() {}
 }
 internal fun post(t: String, s: String) { js("self.postMessage({ t, s })") }
-private fun onStart(f: (JsAny?, String, String) -> Unit) { js("{ self.onmessage = e => { self.onmessage = null; f(e.data.box, e.data.resources, e.data.setup); }; }") }
+
+/**
+ * Calls [f] once with what the page sent: the shared buffer, the address of the data files and the set-up; and with the data files, all fetched at once (APP-232):
+ * those that `index.json` names, by name, without any that could not be had (with no list, none). [f] never comes back, so it starts from a timer: an error
+ * inside it reaches the page's `worker.onerror`, which it would not from a promise.
+ */
+private fun onStart(f: (JsAny?, String, String, JsAny) -> Unit) { js("""{
+    const text = async url => { const r = await fetch(url); if (!r.ok) throw new Error(url); return r.text(); };
+    self.onmessage = async e => {
+        self.onmessage = null;
+        const { box, resources, setup } = e.data, files = new Map();
+        try {
+            const names = JSON.parse(await text(resources + 'index.json'));
+            await Promise.all(names.map(async n => { try { files.set(n, await text(resources + n)); } catch { } }));
+        } catch { }
+        setTimeout(() => f(box, resources, setup, files), 0); }; }""") }
+private fun fetched(files: JsAny, name: String): String? = js("files.get(name) ?? null")
 
 /**
  * What the Worker's script runs (src/workerhost): waits for the page's [SoloSetup] (or the match of a [WebRoom]; or, with no shared buffer, a [BatchJob] to play: [WebBatch], or dice to check: [checkInWorker]), then plays and serves its match until the page ends the Worker. It never
  * comes back to the event loop; everything the page sends is read by [SharedInbox], mostly from inside the rules, where the game waits for an answer.
  */
 fun runWorkerHost() {
-    onStart { box, resources, setup ->
-        resourceReader = { readText(resources + it.removePrefix("/")) }
+    onStart { box, resources, setup, files ->
+        resourceReader = { val name = it.removePrefix("/"); fetched(files, name) ?: readText(resources + name) }
         if (box == null) {
             if (setup.startsWith(CHECK)) { checkHere(setup.substring(CHECK.length)); return@onStart }
             val job = BatchJob.decode(setup)
@@ -108,7 +124,7 @@ fun runWorkerHost() {
     post("ready", "")
 }
 
-/** The text at [url], or null when there is none. It holds its thread until the text is here: meant for a Worker; a page should fetch its files beforehand. */
+/** The text at [url], or null when there is none. It holds its thread until the text is here: the Worker uses it only for a data file that it could not fetch beforehand. */
 fun readText(url: String): String? = js("""{
     const r = new XMLHttpRequest(); r.open('GET', url, false); r.overrideMimeType('text/plain; charset=utf-8'); r.send();
     return r.status === 200 ? r.responseText : null; }""")

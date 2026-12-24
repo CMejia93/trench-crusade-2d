@@ -78,6 +78,9 @@ val webHostSite by tasks.registering(Sync::class) {
     from("src/workertest/index.html")
     from("src/main/resources") { into("resources") }
     into(layout.buildDirectory.dir("web-host-site"))
+    // the list the Worker fetches its files by; the real site's is resourceIndex in app/build.gradle.kts
+    val root = file("src/main/resources")
+    doLast { destinationDir.resolve("resources/index.json").writeText(root.walkTopDown().filter { it.isFile }.map { it.relativeTo(root).invariantSeparatorsPath }.sorted().joinToString(",\n", "[\n", "\n]\n") { " \"$it\"" }) }
 }
 tasks.register<Exec>("webHostTest") {
     description = "Plays a match in a headless browser with the engine in a Web Worker and compares it with the JVM's."

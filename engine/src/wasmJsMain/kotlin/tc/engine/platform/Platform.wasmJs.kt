@@ -4,7 +4,7 @@ package tc.engine.platform
 import kotlin.js.ExperimentalWasmJsInterop
 import kotlin.js.js
 
-/** How a bundled text is read here: set it before anything of the engine is used (the Worker fetches the files first, a test reads them from the disk). */
+/** How a bundled text is read here: set it before anything of the engine is used (the page and the Worker fetch the files first, a test reads them from the disk). */
 var resourceReader: (path: String) -> String? = { null }
 actual fun resourceText(path: String): String? = resourceReader(path)
 

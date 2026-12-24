@@ -10,7 +10,9 @@ if (!exe) { console.error('no Chrome or Edge found: set CHROME to one'); process
 // the files, with the headers that let a page share memory with its Worker
 const root = path.resolve(site)
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.wasm': 'application/wasm', '.json': 'application/json' }
+const asked = new Map()   // the data files the Workers asked for, by name (APP-232): the Referer is the Worker's script
 const server = http.createServer((q, r) => {
+  if (q.url.startsWith('/resources/') && q.headers.referer?.includes('/webhost/')) asked.set(q.url.slice(11), (asked.get(q.url.slice(11)) ?? 0) + 1)
   const p = path.join(root, decodeURIComponent(q.url.split('?')[0]))
   const h = { 'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Embedder-Policy': 'require-corp' }
   if (!p.startsWith(root + path.sep) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { r.writeHead(404, h); return r.end() }
@@ -43,13 +45,18 @@ ws.onmessage = e => {
 send('Runtime.enable'); send('Page.enable')
 /** Opens the page and returns its `= ` lines when it says DONE. */
 async function step(query, seconds) {
-  const lines = []; const t0 = Date.now()
+  const lines = []; const t0 = Date.now(); asked.clear()
   const end = await new Promise(done => {
     const timer = setTimeout(() => done(`DONE FAIL nothing more after ${seconds} s`), seconds * 1000)
     heard = s => { if (s.startsWith('DONE')) { clearTimeout(timer); heard = () => {}; done(s) } else if (s.startsWith('= ')) lines.push(s.slice(2)); else console.log(`  ${s}`) }
     send('Page.navigate', { url: base + query })
   })
   if (end !== 'DONE') await fail(`${query}: ${end.slice(5)}`)
+  // each Worker fetches every file once and side by side: also templates.json, which no match reads
+  const list = path.join(root, 'resources/index.json'), files = fs.existsSync(list) ? JSON.parse(fs.readFileSync(list, 'utf8')) : []
+  const times = asked.get('data/v1.1/templates.json') ?? 0
+  const odd = files.filter(f => asked.get(f) !== times)
+  if (!times || odd.length) await fail(`${query}: the Workers asked ${times} times for templates.json, but for ${odd.map(f => `${f} ${asked.get(f) ?? 0}`).join(', ') || 'no file'}`)
   console.log(`${query} ${((Date.now() - t0) / 1000).toFixed(1)} s`)
   return lines
 }
