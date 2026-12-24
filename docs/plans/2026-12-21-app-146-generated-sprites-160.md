@@ -169,7 +169,27 @@ Christian: "remove this plan as it shoud be covered by APP-146". APP-170 (backlo
 - **The Court (17 sheets, 128 px):** if Christian has the Court done again after P1, its new sheets bring the pose. If not, P7 gives its current sheets the pose from their own rigs (`kit.up_down`, `praetor_unit.anim_down`, `pit_locust.down`; five figures are drawn by `redraw_court.py` and `redraw_court2.py`), about 1 h, and he approves a contact sheet.
 - **Phone test:** 07 `APP-38` step 4 is reworded to: knock a model Down; it falls to one knee (a beast crouches) and holds that pose, greyed, with the amber badge.
 
+## Amendment (2026-12-24, Christian: body part snapshots, and front and side views first)
+Christian: "I want add another step when collecting references from the pdfs. Take snapshots of all appendages and body parts to also use as reference. Also generate front, side views only first, if i aprove the high quality draw then proceed with the 3/4 pose and the skeleton animations". It changes the order of work for every unit not yet designed; it does not restart the item, which stays paused at P1's gate.
+
+**Each unit now goes in this order:**
+1. **Description,** as Design 1.
+2. **Snapshots (new).** From the unit's pictures in the V1.1 PDFs, one close crop of each body part and appendage the picture shows: head, face or mask, headgear, neck, chest, back, shoulders, upper arms, forearms, hands, waist, thighs, shins, feet, and every wing, tail, horn, extra limb or extra head; also cloak or skirt, things worn on the back, weapons and shield.
+   - Cropped from the page drawn at 300 dpi or more, or from the picture stored in the PDF when that is larger. Named `<part>.png`, with one contact sheet for the unit, `parts.png`, giving book and page.
+   - A part that is hidden, cut off or not in the picture is listed as "not shown" and is designed from the text and the parts beside it; nothing is guessed silently.
+   - Kept only on the PC beside the PDFs, in `TrenchCrusade_Documentos\figure-references\<faction>\<unit>\`, outside the repo. Design 1's rule stands: book pictures are never saved in the repo, copied or traced. The crops are looked at for shape, proportion, layering, material and colour while our own part is drawn, and the unit's JSON names, for each part, what was taken from its crop.
+3. **Front and side views (new), and nothing else.** Two large pictures of the whole character drawn by code from its parts, in a neutral stand, arms a little away from the body, default weapon apart beside it: one seen from the front, one from the side facing right. Each on its own 1280 x 1280 px canvas, in the final colours and tones, with the same heights in both (eyes, shoulders, waist, knees, ground). No 3/4 view, no pose and no animation is drawn yet.
+4. **Gate: Christian's yes on that large drawing.** He gets one picture with both views side by side and the description. If he asks for a change, both views are corrected and shown again. Several units may wait here at once.
+5. **3/4 view, skeleton and animations,** only after his yes, as Design 2-4 and 6-7: the approved design turned to 3/4 looking right, its parts on the skeleton, all rows, the 160 px conversion. Proportions, colours, armour and gear are those of the approved views. He is shown the 3/4 figure and one GIF a row together.
+
+**What no longer holds:** Design 5's approval on the 3/4 idle frame (step 4 replaces it), and "first the poses" as the first thing drawn for a unit (the skeleton now comes after his yes). A new body type's mannequin GIFs (Design 2) are still shown, in step 5.
+
+**Tools to add when the item restarts, before the first new unit (tests first, in `test_parts.py`):** `design.py` draws the front and side sheet; a unit's class gets `front_view` and `side_view` beside its 3/4 parts, sharing its colours and measures. Tests: both views have the limbs in `appendages`, their heights agree within 8 px, and nothing leaves the canvas. The snapshot script takes the PDF, page and boxes as arguments and refuses a folder inside the repo.
+
+**The Janissary:** designed and approved before this, so its design stands and it is not redone, unless Christian asks for it at P1's gate. Its size and times do not include steps 2-4: the first unit of P2 is timed on its own before the rest are sized.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
 | 1 | 2026-12-21, after 18:48 | 2026-12-21 19:25 | about 35m | 7d360c07, 6b8cc622, 29c40271, 254c45c8 | part: P0, P1; gate: P1's go; paused: Christian, until all gameplay is ready to test |
+| 2 | 2026-12-24 15:04 | 2026-12-24 15:26 | 22m | this commit | amended; no figure work: branch rebased on f69a88d6 as a trial (no conflicts, its tests pass), not pushed; still gate: P1's go |
