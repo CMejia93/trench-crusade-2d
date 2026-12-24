@@ -153,7 +153,7 @@ object Resolver {
         else if (ranged && ctx.range == RangeBand.LONG) add(Phase.HIT, Tr.t("resolver.long_range_penalty_ignored"), if (shotgun) "SHOTGUN" else src(Stat.IGNORE_LONG_RANGE), null, Kind.INFO, ref = ref(Stat.IGNORE_LONG_RANGE))
         // Cover (ranged) and Defended Obstacle (melee) are the same -1 DICE for a target in cover from the attacker (rulebook p.21); IGNORE COVER lifts the ranged one.
         val coverName = if (ranged) Tr.t("resolver.target_in_cover") else Tr.t("resolver.defended_obstacle")
-        if (ctx.targetInCover && !(ranged && has(Stat.IGNORE_COVER))) { hit += rangeCover; add(Phase.HIT, "$coverName$inv", "", rangeCover, Kind.DICE, Tr.t("resolver.hit_dice", "v" to signed(rangeCover), "v2" to (coverName.replaceFirstChar { it.lowercase() }), "v3" to (if (inverted) Tr.t("resolver.unnatural_inversion") else ""))) }
+        if (ctx.targetInCover && !(ranged && has(Stat.IGNORE_COVER))) { hit += rangeCover; add(Phase.HIT, "$coverName$inv", "", rangeCover, Kind.DICE, Tr.t("resolver.hit_dice", "v" to signed(rangeCover), "v2" to Tr.each { Tr.read(coverName).replaceFirstChar { it.lowercase() } }, "v3" to (if (inverted) Tr.t("resolver.unnatural_inversion") else ""))) }
         else if (ranged && ctx.targetInCover) add(Phase.HIT, Tr.t("resolver.cover_ignored"), src(Stat.IGNORE_COVER), null, Kind.INFO, mark = LineMark.COVER_IGNORED, ref = ref(Stat.IGNORE_COVER))
         if (ctx.elevatedIgnored) add(Phase.HIT, Tr.t("resolver.elevated_position_ignored"), src(Stat.IGNORE_ELEVATED), null, Kind.INFO, ref = ref(Stat.IGNORE_ELEVATED))
         if (ctx.hitAdjust != 0) {

@@ -157,7 +157,7 @@ class HostSeat(
         lastRoll = maxOf(lastRoll, sentRoll)
         val log = v.log.drop(maxOf(0, sentLog - v.logFrom))
         var history = v.history.drop(sentHistory)
-        var rolls = if (lastRoll > sentRoll) session.rollHistory().filter { it.id in (sentRoll + 1)..lastRoll } else emptyList()
+        var rolls = if (lastRoll > sentRoll) session.rollHistory(seat, after = sentRoll).filter { it.id <= lastRoll } else emptyList()
         sentLog = maxOf(sentLog, logTo); sentHistory = maxOf(sentHistory, v.history.size); sentRoll = lastRoll
         // much was missed: in pieces, so that no message is too long for the relay
         while (history.size > PIECE || rolls.size > PIECE) {

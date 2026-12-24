@@ -763,11 +763,14 @@ class InteractiveSession(
     /** APP-106: both open lists, by side. */
     val warbands: List<Warband> = if (humanSide == 0) listOf(mine, theirs) else listOf(theirs, mine)
 
+    /** The whole log. With two people each line is in every language ([Tr.forAll]): a seat reads it in its view, anyone else with [Tr.read]. */
     val log = ArrayList<String>()
     private val rollLog = synchronizedList<RollEvent>()
 
     /** APP-52: every roll made so far, oldest first (a copy; snapshots keep only the last 30). After an Undo the new session holds only the replayed rolls. */
-    override fun rollHistory(): List<RollEvent> = synchronized(rollLog) { rollLog.toList() }
+    override fun rollHistory(): List<RollEvent> = rollHistory(humanSide)
+    /** APP-172: the rolls after the one with the id [after], as [side] reads them. */
+    fun rollHistory(side: Int, after: Int = 0): List<RollEvent> = synchronized(rollLog) { rollLog.filter { it.id > after } }.let { rs -> if (two) langOf(side).let { l -> rs.map { it.told(l) } } else rs }
     /** APP-51: the id of the last roll handed to an animation (or passed over while none played): later rolls go with the next [Fx]. */
     private var rollMark = 0
     @Volatile private var rollsSettled = 0
@@ -982,7 +985,7 @@ class InteractiveSession(
         check(thread == null) { "already started" }
         startOptions = firstOptions ?: seatOptions.map { OptionsDto(it) }
         startOptions.forEachIndexed { side, o -> o.applyTo(inForce[side]) }
-        thread = GameThread("game") {
+        fun play() {
             try {
                 // The wheel and the Pain Engine are warband choices, asked with automatic deployment too (SIM-22); the placing ones only come with manual deployment.
                 class Hooks(val side: Int) : tc.engine.sim.AltarHooks {
@@ -1026,6 +1029,7 @@ class InteractiveSession(
                 if (!stopped) fail(e)
             }
         }
+        thread = GameThread("game") { if (two) Tr.forAll { play() } else play() }
         thread!!.start()   // after it is kept: in the browser start() returns when the game is over, and stop() needs it
     }
 
@@ -1324,17 +1328,17 @@ class InteractiveSession(
         val me = side; val them = 1 - side; val person = them in seats   // APP-105: the opponent is a person, not the AI
         val head = when (state.winner) { me -> Tr.t("prompt.you_win"); them -> Tr.t(if (person) "prompt.your_opponent_wins" else "prompt.the_ai_wins"); else -> Tr.t("prompt.draw") }
         val vp = "\n" + Tr.t(if (person) "prompt.victory_points_you_opponent" else "prompt.victory_points_you_ai", "v" to state.vp[me], "v2" to state.vp[them])
-        "$head ${because(me)}$vp" + deedLines(listOf(me to Tr.t("prompt.your"), them to Tr.t(if (person) "prompt.your_opponent_s" else "prompt.ai_name")))
+        "$head ${Tr.read(because(me))}$vp" + deedLines(listOf(me to Tr.t("prompt.your"), them to Tr.t(if (person) "prompt.your_opponent_s" else "prompt.ai_name")))
     }
     /** A line for each side of [who] (with the name it goes by) that completed deeds. */
     private fun deedLines(who: List<Pair<Int, String>>): String = who.filter { state.deeds[it.first].isNotEmpty() }
         .joinToString("") { "\n" + Tr.t("prompt.deeds", "second" to it.second, "v" to state.deeds[it.first].keys.joinToString { d -> Tr.t("scenario.brief.deed", "name" to Names.shown(d), "vp" to tc.engine.sim.ScenarioBrief.vpOf(scenario, d)) }) }
     /** APP-161: how the game ended, for two people at one screen: each side by its warband's name. */
-    fun sharedSummary(): String {
+    fun sharedSummary(): String = reading(humanSide) {
         val a = humanSide; val b = 1 - humanSide
         val head = state.winner?.takeIf { it in 0..1 }?.let { Tr.t("prompt.warband_wins", "warband" to warbands[it].name) } ?: Tr.t("prompt.draw")
         val vp = Tr.t("prompt.victory_points_named", "a" to warbands[a].name, "v" to state.vp[a], "b" to warbands[b].name, "v2" to state.vp[b])
-        return "$head ${because(null)}\n$vp" + deedLines(listOf(a, b).map { it to warbands[it].name })
+        "$head ${Tr.read(because(null))}\n$vp" + deedLines(listOf(a, b).map { it to warbands[it].name })
     }
 
     // ---------- animation ----------
@@ -1434,12 +1438,13 @@ class InteractiveSession(
         // APP-42: the shooter's kick and muzzle flash wait for the moment its first shot is launched
         val timed = if (m is tc.engine.sim.Motion.Strike && m.fx.kind.ranged)
             m.copy(fx = m.fx.copy(launchAt = Projectiles.launchAt(m, v, state.board, own, id))) else m
-        val fx = Fx(id, timed, ms, byAi, text, reaction, shown.map { it.id }, diceMs, startAt = diceMs.toFloat() / ms, beats = beats)
+        val told = Fx(id, timed, ms, byAi, text, reaction, shown.map { it.id }, diceMs, startAt = diceMs.toFloat() / ms, beats = beats)
+        val fx = if (two) told.told(langOf(humanSide)) else told
         // a latch rather than a sleep so the UI can cut the wait short (skipFx); set before the listener so a skip from it is not lost
         val wait = waitFor(fx.id, l)
         fxWait = wait
         l?.invoke(fx, prompt, v)
-        for (w in watchers) w.fx(if (w.seat == humanSide) fx else fx.copy(byAi = actorSide != w.seat, reaction = reactionFor(w.seat), text = textFor(w.seat)))
+        for (w in watchers) w.fx(if (w.seat == humanSide) fx else told.copy(byAi = actorSide != w.seat, reaction = reactionFor(w.seat), text = textFor(w.seat)).told(langOf(w.seat)))
         val w0 = nanoTime()
         try { wait.latch.await(ms.toLong()) } catch (e: InterruptedException) { throw Stop() } finally { fxWait = null; timing?.let { it.waits += msSince(w0) } }
         if (stopped) throw Stop()
@@ -1460,13 +1465,14 @@ class InteractiveSession(
         val l = endListener
         if (l == null && watchers.isEmpty()) return
         val ms = endPauseMs.coerceAtLeast(0)
-        val note = EndNote(++fxId, e, Names.model(m.def), mine, text, ms)
+        val told = EndNote(++fxId, e, Names.model(m.def), mine, text, ms)
+        val note = if (two) told.told(langOf(humanSide)) else told
         val wait = waitFor(note.id, l)
         // while the game waits nothing can be answered: the old ACTION buttons give way to the watching panel
         if (ms > 0) { pauseWait = wait; prompt = Prompt.Watching }
         val vs = snapshot(); views = vs; val v = vs.own
         l?.invoke(note, prompt, v)
-        for (w in watchers) w.ended(if (w.seat == humanSide) note else note.copy(mine = m.side == w.seat))
+        for (w in watchers) w.ended(if (w.seat == humanSide) note else told.copy(mine = m.side == w.seat).told(langOf(w.seat)))
         if (ms <= 0) return
         sit(wait, ms)
     }
@@ -1665,7 +1671,10 @@ class InteractiveSession(
     }
 
     /** APP-106: runs [block] with its texts in the language [side] reads ([SeatOptions.lang]). */
-    private inline fun <T> reading(side: Int, block: () -> T): T = Tr.readAs(options(side).lang, block)
+    private inline fun <T> reading(side: Int, block: () -> T): T = Tr.readAs(if (two) langOf(side) else options(side).lang, block)
+    private fun langOf(side: Int): tc.engine.i18n.Lang = options(side).lang ?: Tr.lang
+    /** APP-172: two people play, so the game words its texts for both and each seat takes its own. */
+    private val two: Boolean get() = seats.size > 1
 
     /** The table as [side] may see it: whose models, points and objectives are its own, and only its own secrets. */
     private fun snapshotFor(side: Int): ViewState = reading(side) {
@@ -1685,24 +1694,24 @@ class InteractiveSession(
                     atX = it.at.x / 100f, atY = it.at.y / 100f,
                     effects = StatusEffects.of(g, it, blackHeartArmed = options(side).blackHeartNext && it.side == side))
             },
-            g.vp[side], g.vp[1 - side], log.toList().takeLast(200), scenario.objectives, g.active?.id,
+            g.vp[side], g.vp[1 - side], log.toList().takeLast(200).map { Tr.read(it) }, scenario.objectives, g.active?.id,
             objectiveOwners = scenario.objectives.map { o -> val c = g.objectiveController(o); if (c < 0) -1 else if (c == side) 0 else 1 },
             altars = g.altars.filter { it.placed }.map { AltarView(it.owner == side, it.cells, it.tortured, it.blood, it.sin) },
             batteries = g.batteries.filter { it.placed }.map { BatteryView(it.owner == side, it.cells, it.firedTurn == g.turn && g.turn > 0) },
             active = if (g.active == null) null else g.act.let { ActiveInfo(it.movedOrCharged, it.dashed, it.shot, it.fought, it.standingUp) },
-            rolls = synchronized(rollLog) { rollLog.takeLast(30).toList() }, rollsSettled = rollsSettled,
+            rolls = synchronized(rollLog) { rollLog.takeLast(30).toList() }.let { rs -> if (two) rs.map { it.told(Tr.lang) } else rs }, rollsSettled = rollsSettled,
             flights = synchronized(flightLog) { flightLog.takeLast(5).toList() },
             pairId = g.pairWaiting?.takeIf { it.alive && g.pairFlags?.ended == false }?.id,
             mineMarks = g.infernalMarks.map { it.pos to (g.model(it.owner).side == side) } +
                 g.hiddenCharges.filter { it.side == side }.map { h -> h.cells.minWith(compareBy({ it.y }, { it.x })) to true },      // SIM-12: only the side that planted them knows
             coverMarks = g.active?.let { a -> if (a.alive && a.pos.x >= 0 && (seats.size == 1 || a.side == side)) coverAgainst(g, a) else null } ?: emptyMap(),
             auras = Auras.of(g), smoke = g.smokeQuarters.toList(),
-            history = synchronized(historyLog) { historyLog.toList() },
+            history = synchronized(historyLog) { historyLog.toList() }.let { es -> if (two) es.map { it.told(Tr.lang) } else es },
             activationNo = activationNo, logFrom = maxOf(0, log.size - 200),
         )
     }
 
-    private fun publish(p: Prompt, seat: Int? = null) { views = snapshot(); open = Open(p, seat, open.id + 1); listener?.invoke(p); watchers.forEach { it.asked() } }
+    private fun publish(asked: Prompt, seat: Int? = null) { val p = if (two && seat != null) asked.told(langOf(seat)) else asked; views = snapshot(); open = Open(p, seat, open.id + 1); listener?.invoke(p); watchers.forEach { it.asked() } }
 
     /** Opens a prompt for [seat] and waits for an answer of that seat that `valid` accepts; anything else is ignored. A replayed game answers from its record first. */
     private fun ask(seat: Int, p: Prompt, valid: (Any) -> Boolean): Any {

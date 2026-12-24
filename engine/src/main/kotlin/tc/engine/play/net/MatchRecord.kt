@@ -2,6 +2,7 @@ package tc.engine.play.net
 
 import kotlinx.serialization.Serializable
 import tc.engine.data.GameData
+import tc.engine.i18n.Lang
 import tc.engine.platform.Latch
 import tc.engine.play.Concession
 import tc.engine.play.GameDriver
@@ -47,9 +48,12 @@ import tc.engine.sim.Warband
 @Serializable data class MatchRecord(
     val protocol: Int, val rules: String, val papers: MatchPapers, val humanSide: Int, val people: Set<Int>, val warbands: List<Warband>, val scenario: ScenarioDto,
     val board: BoardDto, val played: Played,
+    /** APP-172: what the players on other devices read, by side: the match is told to them in it from its start, before they are back. */
+    val langs: Map<Int, Lang> = emptyMap(),
 ) {
     constructor(s: InteractiveSession, papers: MatchPapers) :
-        this(PROTOCOL, s.data.rulesVersion, papers, s.humanSide, s.seats, s.warbands, ScenarioDto(s.scenario), BoardDto.of(s.startBoard), Played(s))
+        this(PROTOCOL, s.data.rulesVersion, papers, s.humanSide, s.seats, s.warbands, ScenarioDto(s.scenario), BoardDto.of(s.startBoard), Played(s),
+            (s.seats - s.humanSide).mapNotNull { side -> s.options(side).lang?.let { side to it } }.toMap())
 
     fun encode(): String = json.encodeToString(serializer(), this)
 
@@ -62,6 +66,7 @@ import tc.engine.sim.Warband
         val s = InteractiveSession(data, warbands[seat], warbands[1 - seat], scenario.scenario(b), papers.seed, seat, Personality.byName(played.ai), manualDeploy = played.manualDeploy, blessingPrompts = played.prompts,
             replay = played.steps.map { it.step() }, seats = people, firstOptions = played.options.takeIf { played.steps.isNotEmpty() }, givenUp = played.conceded)
         for (side in people) (played.steps.mapNotNull { it.options[side] }.lastOrNull() ?: played.options[side]).applyTo(s.options(side))
+        for ((side, l) in langs) s.options(side).lang = l
         return s
     }
 

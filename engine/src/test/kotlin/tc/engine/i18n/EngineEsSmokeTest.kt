@@ -14,20 +14,6 @@ class EngineEsSmokeTest {
     private val cache = TestShared.cache
     private val placeholder = Regex("\\{[A-Za-z][A-Za-z0-9]*\\}")
 
-    /** Words that only an English sentence has: a Spanish text never holds one (names from the data are taken out first). */
-    private val english = Regex("\\b(the|with|its|is|are|gains|takes|from|this|that|into|until|stays|fails)\\b")
-    private val dataNames: List<String> by lazy {
-        (data.models.values.map { it.name } + data.weapons.values.map { it.name } + data.rules.values.map { it.name }).map { it.substringBefore(" (") }
-            .filter { it.length > 3 }.sortedByDescending { it.length }
-    }
-    private val tag = Regex("[^#\\n]+?#\\d+\\([AB]\\)")
-
-    private fun englishWords(line: String): List<String> {
-        var s = tag.replace(line, " ")
-        for (n in dataNames) if (n in s) s = s.replace(n, " ")
-        return english.findAll(s.lowercase()).map { it.value }.toList()
-    }
-
     private fun warband(faction: String) = Warband(faction, data.models.values.filter { it.faction == faction && "MERCENARY" !in it.keywords }.map { Rosters.bareKey(data, it.id) })
     private val factions = listOf("Sultanate", "Court", "New Antioch", "Trench Pilgrims", "Procession", "Heretic Legions", "Heretic Naval Raiders", "Black Grail")
 
@@ -54,15 +40,13 @@ class EngineEsSmokeTest {
         assertTrue(lines.size > 100, "the games wrote a log")
         assertEquals(emptyList(), lines.filter { placeholder.containsMatchIn(it) }.take(5), "placeholders left over")
         assertEquals(emptyList(), Tr.misses.toList(), "texts the log asked for that Spanish lacks")
-        val eng = lines.filter { "\uD83C\uDFB2" !in it }.map { it to englishWords(it) }.filter { it.second.isNotEmpty() }.distinctBy { it.first.replace(Regex("[0-9]+"), "#") }
+        val eng = lines.filter { "\uD83C\uDFB2" !in it }.map { it to SpanishText.englishWords(it) }.filter { it.second.isNotEmpty() }.distinctBy { it.first.replace(Regex("[0-9]+"), "#") }
         assertEquals(emptyList(), eng.take(12).map { "${it.second}: ${it.first}" }, "English sentences in the Spanish log (${eng.size})")
         val rolls = lines.filter { "\uD83C\uDFB2" in it }
         assertTrue(rolls.size > 50, "the games rolled dice")
-        val words = rolls.map { it to rollWords.findAll(tag.replace(it, " ")).map { w -> w.value }.toList() }.filter { it.second.isNotEmpty() }
+        val words = rolls.map { it to SpanishText.rollWords(it) }.filter { it.second.isNotEmpty() }
         assertEquals(emptyList(), words.take(12).map { "${it.second}: ${it.first}" }, "English roll words in the Spanish log (${words.size})")
     }
-    /** Words of a roll's title, steps, verdicts and outcome that have a Spanish one (APP-68); TOUGH, FUMBLE and the weapon Keywords stay. */
-    private val rollWords = Regex("\\b(HIT|MISS|SUCCESS|FAIL|FAILED|CRITICAL|CRIT|MINOR|EFFECT|DOWN|ACTION|INJURY(?! (?:DICE|MODIFIER))|DASH|CLIMB|WIRE|TERRAIN|MORALE|PASSED|SCATTER|side|BLESSING|SHIELD|ACTIVATION)\\b")
 
     @Test fun `a roster with problems, the Guide and an Explanation run under Spanish`() {
         Tr.resetMisses()
@@ -76,7 +60,7 @@ class EngineEsSmokeTest {
             val e = Explain.attack("t", emptyList(), r, tc.engine.dice.Attacks.exact(r.spec))
             val all = texts + e.sections.flatMap { s -> listOf(s.title, s.result.orEmpty()) + s.lines.map { it.label } }
             assertEquals(emptyList(), all.filter { placeholder.containsMatchIn(it) }.take(5))
-            assertEquals(emptyList(), all.map { it to englishWords(it) }.filter { it.second.isNotEmpty() }.take(8).map { "${it.second}: ${it.first}" })
+            assertEquals(emptyList(), all.map { it to SpanishText.englishWords(it) }.filter { it.second.isNotEmpty() }.take(8).map { "${it.second}: ${it.first}" })
         }
         assertEquals(emptyList(), Tr.misses.toList())
     }

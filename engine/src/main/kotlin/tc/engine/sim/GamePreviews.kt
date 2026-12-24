@@ -416,7 +416,7 @@ fun GameState.explainTest(m: ModelState, label: String): tc.engine.rules.Explana
     if (m.id == active?.id && "black-heart" in m.def.abilities && "black-heart" !in m.spellsCast && spellBlood(m.side, m) > 0)
         dice += tc.engine.rules.ExplainLine(Tr.t("preview.may_pay_sin_marker_for", "rule" to Names.rule("Black Heart")), m.def.name, null, tc.engine.rules.Kind.INFO)
     val net = dice.filter { it.kind == tc.engine.rules.Kind.DICE }.sumOf { it.amount ?: 0 }
-    val title = RollText.title(label).lowercase().replaceFirstChar { it.uppercase() }
+    val title = Tr.each { RollText.title(label).lowercase().replaceFirstChar { it.uppercase() } }
     return tc.engine.rules.Explain.test(title, what, dice, net, if (m.acedia) 1.0 else SuccessRoll.passChance(net).toDouble(),
         if (m.acedia) Tr.t("preview.the_next_risky_success_roll", "rule" to Names.rule("Charm of Acedia")) else null)
 }
