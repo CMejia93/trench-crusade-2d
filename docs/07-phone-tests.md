@@ -220,6 +220,7 @@ Skirmish > ✎ Maps (beside the Table list). Do steps 2 to 5 in portrait, then a
 5. Pinch and drag with two fingers, starting on the selected piece. Expect: the table zooms and moves; no piece moves.
 6. Tap 3D. Expect: the same table in 3D, that you can turn; ← goes back to the editor.
 7. Leave with ← and open the map again. Expect: everything is where you left it.
+8. Lay sandbags in a line and round a corner from strips and corner pieces. Expect: they look like one line.
 
 ### APP-200: play on your maps, and share them [PHONE]
 1. Skirmish > ✎ Maps > New map > copy of a built-in table, then ← twice. Expect: Skirmish has that map picked, under Your maps in the Table list.

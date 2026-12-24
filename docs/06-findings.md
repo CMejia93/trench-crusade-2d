@@ -13,7 +13,8 @@
 
 Add findings once, at the end of a task, with the other docs (05-code-conventions.md, "Writing the docs"), and re-read this file first. If a finding is already listed, add to that line instead of making a new one. Remove a finding only when it moves to 03, or when Christian or the planner drops it (say why in the commit message).
 
-Next free: APP-235, BUILDER-31, SIM-59, RULES-23, MOVE-23, SCENARIOS-19, BUILD-38, TEST-22, DOCS-15.
+Next free: APP-235, BUILDER-31, SIM-60, RULES-23, MOVE-23, SCENARIOS-19, BUILD-38, TEST-22, DOCS-15.
 
 ## Findings
+- **SIM-59** [THREAD] [Opus] (SCENARIOS-18, balance games on the new Cinder Shelf): the right side may win more in Elimination: 274 left, 315 right, 11 draws over 600 games (+6.8%, chance 4.0%), while SIM-48 read -5.2% (left ahead) over 600 before the new ruin. Scenario I is even (+1.2%), both together +4.0% over 1200. Not proof: play 1200 more Elimination games on new seeds first, and look for a cause only if the lean stays over 5%.
 - **MOVE-22** [THREAD] [Opus] (SIM-48, turned tables compared): a base can stand 0.5" left of or above a cell's middle but only 0.25" right of or below it, so beside a wall a base of 40 mm or more gets another spot than its turned twin (about 400 to 600 cells a table), and 2 to 18 cells a table can be stood on or passed by one side only. No lean showed in 2,400 games. The middle objective of the bare table is a cell off the middle for the same reason, and the AI's `mineWorth` still measures to an objective's marker. A fix changes seeded games.

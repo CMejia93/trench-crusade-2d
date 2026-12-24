@@ -65,3 +65,17 @@ Commit: `SCENARIOS: SCENARIOS-18 P2 corner ruins in more shapes, their floors on
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| cloud thread (Opus) | 2026-12-24T14:15:00-05:00 | 2026-12-24T14:59:43-05:00 | 44m | f59ae51a, f69a88d6 | done |
+
+Started 2026-12-24 14:15 · Resolved 2026-12-24 2:59 PM · Elapsed 44m · Active 44m (Lima)
+
+## Outcome (2026-12-24)
+- **Intent:** Christian: sandbags "can't be placed at will( add strips and corners)"; ruined corners with "more variations on walls length and height, also windows / doors between walls" and a floor "that supports itself with the actuall walls"; barrels and the emplacement too high.
+- **Applied solution, P1 (f59ae51a):** strips of 1, 2, 3, 4, 6 and 8 (3 first) and `sandbag-corner` in five sizes; sandbags of one height join across pieces, in the drawing only (`Board.lineGoesOn`, `TableMesh.mate`). Barrels and the emplacement are 1" high; the 2" shapes stay known under "1", not offered.
+- **Applied solution, P2 (f69a88d6):** `TerrainPieces.cornerRuin(row, col, floor)` makes the corner ruins of the plan's table, with the new high and low walls. Floors are decks at 3" held by the walls (`Canvas.floorOnWalls`), with a ladder and room under them; `TableMesh.deck` lets the beams into the wall, and 1-2 cell doors and windows between walls of 3" or more get a stone lintel, drawn only. The ruined building has the same floor. Cinder Shelf and Shattered Abbey use the new ruins; the barracks' stairs are drawn as stone.
+- **Differs from the plan:** a floor cell that rests on a wall has no post at all (the plan kept those on its open sides); the old 2x2-floor sizes "6x6-table" and "7x5-table" stay known, not offered, for the generator's three variants. No generated preset needed a new seed.
+- **Stale plan check:** small drift only.
+- **Balance** (Cinder Shelf, Scenarios I and Elimination, sides and first pick balanced): the plan's 400 games (seed 201) read 185 left, 207 right, 8 draws, right +5.5%. 800 more (seed 202) read +3.2%. All 1200: 559, 607, 34, right +4.0% (chance 2.8%); Scenario I +1.2%, Elimination +6.8% (chance 4.0% each). Finding SIM-59.
+- **Tests:** `BuilderPiecesTest` (new), `DeckViewTest` (floor on its walls, lintels), `RimTest` and `NewTablesTest` (the new decks; two new crossings). New seeds in `BloodFrenzyPromptTest` and `SkirmisherPromptTest`: their old games no longer reached the moment they check. The whole quick suite (320 classes, 2,429 tests; those two re-run after their new seeds) instead of `quicktest.py`, the slow parts of `PlayerMapGameTest`, `MapPickerTest`, `BloodFrenzyPromptTest` and `SkirmisherPromptTest`, and the app's map drawing tests; CI green (f69a88d6). Pictures went to Christian.
+- **Left out:** the way down a ladder of the two new crossings is not checked there, since the shortest route is a jump down; `LadderClimbTest` covers ladders down.
+- **Phone test:** APP-199, step 8.
