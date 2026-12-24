@@ -33,6 +33,8 @@ private const val FORFEIT_WEIGHT = 1.0
 /** SIM-45: what the Wind Amulet has to gain, in expected ducats, to be used up: before the last two Turns, and in them. */
 private const val WIND_KEEP = 3.0
 private const val WIND_LATE = 0.5
+/** SIM-51: the least a Dash must be worth, the same as a sure ACTION's: a failed Risky roll ends the Activation (Rulebook p.17), so one that gains nothing is not taken. */
+private const val DASH_KEEP = 0.1
 /** ACTIONS that end the Activation (or the model) themselves: never counted as something to do first. */
 private val ENDS_ACTIVATION = setOf("submit", "entropys-arrow", "call-of-the-flesh", "hold-your-fire", "cloud-of-gas", "burst", "detonate", "trigger-mine", "voice-of-god", FAITHFUL_SWITCH)
 
@@ -777,6 +779,7 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
                 }
             }
             val noisy = s + rng.nextInt(1000) / 1_000_000.0
+            if (a is Action.Dash && s < DASH_KEEP) continue   // SIM-51: its number is drawn all the same, so the dice of the rest of the game stay
             scored += a to noisy
         }
         // SIM-45: Fortify is for a model that means to stay (the cover ends when it moves away), so not while a Dash is worth taking
