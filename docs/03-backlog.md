@@ -19,7 +19,6 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 - **SIM-44** [THREAD] [Opus] (approved 2026-12-21; SIM-46 is done: its Outcome has part of the "before" numbers): a small value for guns that are out of range. Plan: `docs/plans/2026-12-21-sim-44-47-ai-actions.md`.
 - **SIM-48** [THREAD] [Opus] (after SIM-44; not beside another AI item): why the right side wins more on Cinder Shelf. Plan: `docs/plans/2026-12-22-sim-48-50-ai-and-sight.md`.
 - **APP-120** [THREAD] [Opus] (done: P1; left: P2a-P2d; P2a on the PC, it needs the emulator; not on the day of another drawing item): the 3D table in the browser with Filament, one renderer shared with Android. Plan: `docs/plans/2026-12-21-app-120-3d-table-on-the-web.md`, "Amendment (2026-12-24".
-- **APP-232** [CODE] [Sonnet] (any day, also beside APP-120): a web match starts sooner: the engine's Worker fetches its data files side by side, not one after another. Plan: `docs/plans/2026-12-24-app-232-worker-files-side-by-side.md`.
 - **APP-146** [THREAD] [Opus] (Paused at P1's gate by Christian, until all gameplay is ready to test; done: P0, and P1's 25 Janissary rows, on branch `claude/project-thread-g0k3fv`; left: his go, P2-P7): figures drawn by code in parts, posed on skeletons, converted to 160 px pixel art. Plan: `docs/plans/2026-12-21-app-146-generated-sprites-160.md`.
 - **APP-103** [CODE] [Sonnet] (after the figures it matches): original faction emblems on the badges. Plan: `docs/plans/2026-12-18-app-103-faction-emblems.md`.
 

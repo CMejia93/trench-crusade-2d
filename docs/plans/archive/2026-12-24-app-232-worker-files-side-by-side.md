@@ -29,3 +29,27 @@ Commit: `APP: APP-232 the engine's Worker fetches its data files side by side`. 
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-24T09:29:00-05:00 | 2026-12-24T09:52:00-05:00 | 23m | 31588d9f | wait: the Web run |
+| 2 | 2026-12-24T10:19:00-05:00 | 2026-12-24T10:22:00-05:00 | 3m | this docs commit | done (Opus, tagged Sonnet) |
+
+Started 2026-12-24T09:29:00-05:00 · Resolved 2026-12-24T10:22:00-05:00 · Elapsed 53m · Active 26m
+
+## Outcome (2026-12-24)
+**Intent.** The engine's Worker asked the site about each data file one after another, about 1 s of every web match's start.
+
+**Applied solution** (31588d9f), as planned: when the page's message comes, the Worker fetches `index.json` and then all 15 files at once (`onStart` in `WorkerTransport.kt`), and starts the engine from a timer once they are in. A file it could not get, or a site without the list, is read the old way. `webHostSite` writes the list for the test site.
+
+**Timing.** The built site in the cloud, Chrome, each request 150 ms late, a saved 700 match (Scenario I, last Turn), six reloads each, taken in turns; seconds:
+
+| | Before | After |
+|---|---|---|
+| Reload to the first prompt drawn | 5.21 to 5.50 (mean 5.40) | 4.42 to 4.82 (mean 4.70) |
+| Worker ready to the first prompt drawn | 2.71 | 2.06 |
+
+About 0.65 to 0.7 s saved, over the plan's limit of 0.3 s. Not timed on the live site.
+
+**Tests.** `webHostTest` (room, play, resume; the match ends as on the JVM) and `wasmJsNodeTest` pass. The new check fails with the old Worker. By hand: without `index.json` the match still plays; with a 404 for `models.json` to the Worker only, the page says "missing resource" and does not hang. The JVM quick suite was left to CI: no JVM code changed. CI #750 and Web #53 (the pages in Firefox, WebKit and Chromium) are green.
+
+**Not as planned.** `book-refs.json` is read by a match after all, so the check compares every file with `templates.json`, which is not. The Worker now also fetches the seven files a match does not read.
+
+**Left out:** nothing. **Phone test:** none.
