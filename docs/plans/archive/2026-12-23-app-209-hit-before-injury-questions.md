@@ -30,3 +30,21 @@ Commit: `APP: APP-209 the hit is shown before a question about the injury`.
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (cloud) | 2026-12-24T06:05:15-05:00 | 2026-12-24T07:12:55-05:00 | 1h 7m | 6b85cd3e | stale check: small drift; done |
+
+Started 2026-12-24T06:05:15-05:00 · Resolved 2026-12-24T07:12:55-05:00 · Elapsed 1h 7m · Active 1h 7m
+
+## Outcome (2026-12-24)
+**Intent.** A question about the injury came before the player had seen whether the attack hit. The dice rolled so far must be seen first.
+
+**Applied solution.** Commit 6b85cd3e.
+- `GameState` keeps the roll of each attack being made (`RollSoFar`, from the hit to `emit`; an attack inside an attack stacks). `InteractiveSession.ask` plays the dice of the attack not seen yet (`awaitAttackDice`) and waits for them, over the table as it stood before the injury had any effect; the attack's animation then gets only the steps left (`RollSpan.shown`). With the dice animation off the result shows at once with the question.
+- One entry: an unfinished roll is a `RollEvent` with `open`, under the id it will have; the finished one takes its place. The strip keeps an open roll until the attack goes on.
+- Online: `News.open` carries it. An app from before would lose the whole message, so `PROTOCOL` is 10; matches saved with 8 or 9 still open.
+- It covers every question asked inside an attack: before the injury, after it (Mortal Suffering, Self Sacrifice), Meat Shield, and "leave it as a mine?" after a miss.
+- Beyond the plan: when a Wretched or a bodyguard takes the hit, its roll now keeps the hit's dice, which nobody saw before. The id is not reserved at the hit: another roll made in between takes it, and the finished attack gets the next one.
+- Tests: `HitBeforeQuestionTest` (new, in place of cases in `DiceTimelineTest`), `LoopbackMatchTest` (the hit reaches the other device), `DiceClockTest` and `HitQuestionTest` (app).
+
+**Left out.** Nothing.
+
+**Phone test.** Smoke step 9.
