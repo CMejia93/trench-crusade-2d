@@ -3,7 +3,7 @@
 Nothing of the trial is on `main`. Its code is one commit on `claude/app-120-spike` (f8241de9), kept as `app-120/spike.bundle` in the secondary project's files, with the pictures (`app-120/shots/`); `tools/spike3d/README.md` in it says how to build it. Plan: `docs/plans/2026-12-21-app-120-3d-table-on-the-web.md`.
 
 ## Result
-Both ways work, in the real web app and in a real match: the table is drawn on a page canvas under Compose's, the HUD and the rings stay on top and in step, and taps, the mouse wheel, pinch and the edge taps that turn the view reach it. **Recommended: B, three.js.** The frame rate on Christian's graphics card is not measured yet; it is the number that could change this.
+Both ways work, in the real web app and in a real match: the table is drawn on a page canvas under Compose's, the HUD and the rings stay on top and in step, and taps, the mouse wheel, pinch and the edge taps that turn the view reach it. **Christian chose A, Filament, as on Android (2026-12-24)**; the trial had recommended B, three.js. The frame rate on Christian's graphics card is not measured yet; it says how much of the look (ambient occlusion, bloom, resolution) the web can afford.
 
 | | A: Filament 1.75.1, web build | B: three.js 0.188 |
 |---|---|---|
@@ -17,7 +17,7 @@ Both ways work, in the real web app and in a real match: the table is drawn on a
 
 Both share about 85 lines of binding (`WebTable.kt`, `glue.mjs`) and the same pane. The software timings only compare the two; they say nothing about a real frame rate.
 
-## Why B
+## Why the trial recommended B
 A fifteenth of the download, about a quarter of the drawing work here, and a library that is kept up for the web. Its price: a change to the table's light or materials on Android has to be made again in the web's renderer. A's gain is the exact look, but its web side is thin:
 - its JavaScript `setImage` fills only the first layer of a texture array; the trial widens the WebGL call as it passes to get all 23 surfaces in;
 - it has no way to set an array parameter, which `terrain.mat` needs for the see-through walls (`focus`), so that material would need a web version;
