@@ -44,7 +44,7 @@ python tools/quicktest.py --run               # the tests for what changed, whil
 ```
 
 - **Where builds run (Christian, 2026-12-19):** Gradle and Android builds run on Christian's PC (device msi; Android Studio and the SDK are installed), never in the cloud: the cloud blocks `dl.google.com` and cannot build.
-- Gradle 8.14.3 / Kotlin 2.2.20 need JDK 17-24 (JDK 25 fails immediately). Never run two Gradle builds at once; run tests in the shell you already have, no new window, output in `build\test-run.log`, read through `runtests.py` or `testsum.py`, never the console or the full log.
+- Gradle 8.14.4 / Kotlin 2.4.21 need JDK 17-24 (JDK 25 fails immediately). Never run two Gradle builds at once; run tests in the shell you already have, no new window, output in `build\test-run.log`, read through `runtests.py` or `testsum.py`, never the console or the full log.
 - **Which tests (Christian, 2026-12-18):** UI-only changes run only the app compile, `:app:testDebugUnitTest` and CI; a change to `engine/` runs `python tools/quicktest.py --run` once plus only the slow classes that test the changed feature (list: `docs/testing.md`), never the full suite locally. Full rules: `docs/05-code-conventions.md`, Essentials ("Tests").
 - Run the app compile only when `app/` changed or an engine API it calls changed.
 - `check.bat` / `check-watch.bat` are a fixed-command watcher used by remote agents (request file `check-request.txt`). Never edit them to run other commands.
