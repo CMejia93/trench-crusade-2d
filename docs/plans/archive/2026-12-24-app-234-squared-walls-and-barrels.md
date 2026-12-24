@@ -42,3 +42,15 @@ Commit: `APP: APP-234 squared walls and sandbags, barrels that look like barrels
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| cloud thread (Opus) | 2026-12-24T12:43:00-05:00 | 2026-12-24T12:54:59-05:00 | 11m | 04cfe0ecb | done |
+
+Started 2026-12-24 12:43 · Resolved 2026-12-24 12:54 PM · Elapsed 11m · Active 11m (Lima)
+
+## Outcome (2026-12-24)
+- **Intent:** Christian: "Too many walls at the top have some sort of spiky ends, make some of them squared same with sandbags"; barrels "dont look like barrels".
+- **Applied solution (04cfe0ecb, `TableMesh.kt` only):** `squared()` draws walls and sandbags with a level top, upright steps between heights and one or two square steps at a loose end; `brokenTop` picks stretches of 1-3 cells of a wall that dip (masonry 12% of its height at most, stone 10%, before up to 34% and 20%, more at a loose end); level brick tops show the brick, broken ones the rubble. Sandbags are always level. `Builder.barrel` is the new barrel (belly, two hoops, sunk lid, one barrel to an inch of height; a small one beside some or one on its side). Hedges as before. Nothing the rules or the AI read changed.
+- **Differs from the plan:** "a quarter to a half of the masonry cells are broken" is measured over the cells that can break (`mayBreak`: no corner, sill or one-cell wall): 117 of 310, or of 570 in all (21%), since the ruins are mostly corners, ends and sills.
+- **Triangles:** Gallows Redoubt 11,064 to about 9,000 (-19%); most tables -13% to -20%, Shattered Abbey -1%, Crossing Saps +11% (its barrels).
+- **Tests:** `TableViewTest` (level tops, dips, window, share of broken cells, barrel size); the 8 classes `quicktest.py` picks: 96 passed. Before and after pictures went to Christian.
+- **Left out:** nothing. Heights of barrels and emplacement, strips and corner ruins are SCENARIOS-18.
+- **Phone test:** none.
