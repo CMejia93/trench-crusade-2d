@@ -1529,7 +1529,7 @@ internal fun BoardPane(
                 range?.aim?.let { drawAimLine(it, base) }
                 if (area != null && still) { drawMissRing(area, base); drawAreaGround(area, base) }
             }
-            levelTags.draw(this, Offset(tx, ty), base * z, bases)
+            levelTags.draw(this, Offset(tx, ty), base * z, bases, path, carried = path?.path?.held != null || drag?.ghost != null)
             withTransform({ translate(tx, ty); scale(z, z, Offset.Zero) }) {
                 drawTokens(view, base, paint, pulseState.floatValue, attackable, armedTarget, fx, tc.engine.play.FxTiming.actionT(progress.value, fx?.startAt ?: 0f), previewId, coverShown, pops, popNow, shotEnd, filled = filled, landing = landing, faint = if (decks == null || !still || level == 1) emptySet() else view.models.filter { it.pos.up == 1 && it.id != view.activeId }.mapTo(HashSet()) { it.id }, targets = targets,
                     hits = if (area != null && still) area.hits.mapTo(HashSet()) { it.id } else emptySet(), sight = sightTag(view, board, armedTarget, range))
@@ -1669,11 +1669,17 @@ private fun DrawScope.drawHeld(m: ModelView, c: Float) {
 
 /** The ruler's text ("5.6 of 8") on a dark tag, centred above `at` (screen pixels). */
 internal fun DrawScope.rulerLabel(text: String, at: Offset, paint: TextPen, ink: Color = Color(0xE8, 0xDF, 0xC8)) {
-    val p = TextPen(paint.bold).apply { textSize = 13.sp.toPx(); color = ink.toArgb(); fakeBold = true }
-    val w = p.measureText(text); val h = p.textSize
-    val y = at.y - 8.dp.toPx()
-    val left = at.x - w / 2 - 6.dp.toPx(); val top = y - h
-    drawRoundRect(Color(0x1C, 0x1A, 0x17, 220), Offset(left, top), Size(at.x + w / 2 + 6.dp.toPx() - left, y + 5.dp.toPx() - top), CornerRadius(4.dp.toPx()))
-    drawPen(p, text, at.x, y)
+    val p = rulerPen(paint.bold).apply { color = ink.toArgb() }
+    val box = rulerBox(text, at, paint.bold)
+    drawRoundRect(Color(0x1C, 0x1A, 0x17, 220), box.topLeft, box.size, CornerRadius(4.dp.toPx()))
+    drawPen(p, text, at.x, at.y - 8.dp.toPx())
+}
+
+private fun DrawScope.rulerPen(bold: Boolean) = TextPen(bold).apply { textSize = 13.sp.toPx(); fakeBold = true }
+
+/** The dark tag of [rulerLabel]: the one source of its size. */
+internal fun DrawScope.rulerBox(text: String, at: Offset, bold: Boolean): androidx.compose.ui.geometry.Rect {
+    val p = rulerPen(bold); val half = p.measureText(text) / 2 + 6.dp.toPx(); val y = at.y - 8.dp.toPx()
+    return androidx.compose.ui.geometry.Rect(at.x - half, y - p.textSize, at.x + half, y + 5.dp.toPx())
 }
 
