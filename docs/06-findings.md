@@ -16,4 +16,3 @@ Add findings once, at the end of a task, with the other docs (05-code-convention
 Next free: APP-233, BUILDER-31, SIM-59, RULES-23, MOVE-22, SCENARIOS-18, BUILD-38, TEST-22, DOCS-15.
 
 ## Findings
-- **APP-232** [CODE] (APP-224, live site): the engine's Worker fetches 8 data files the page has already fetched, one after another (`readText` in `WorkerTransport.kt`), about 1 s of each web match's start and more on a slow connection. The page could hand them over with the setup, or the Worker fetch them side by side. Not urgent: a match opens in 4.4 to 6.9 s.
