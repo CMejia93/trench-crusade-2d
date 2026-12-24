@@ -31,3 +31,21 @@ Commit: `APP: APP-233 Play online among the main buttons, the map builder in the
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-24T12:41:10-05:00 | 2026-12-24T12:54:00-05:00 | 13m | ec8dc9f7 | wait: CI |
+| 2 | 2026-12-24T13:03:35-05:00 | 2026-12-24T13:06:35-05:00 | 3m | this docs commit | done (Opus, tagged Sonnet) |
+
+Started 2026-12-24T12:41:10-05:00 · Resolved 2026-12-24T13:06:35-05:00 · Elapsed 25m · Active 16m
+
+## Outcome (2026-12-24)
+**Intent.** Christian: "show online game at the same level of importance as skirmish and quick play", and the map builder in the main menu too.
+
+**Applied solution** (ec8dc9f7), as planned: `MenuModel.main` is Skirmish, Play online, Quick match, Load match, all one size: a row in landscape, two by two in portrait; with no relay the other three, stacked in portrait. Map builder is the seventh small button (six on the web). `AppRoot.mapsReturn` sends the map builder back to the menu or to Skirmish.
+
+**Not as planned.** All to keep every text whole on the small sizes:
+- The four sprite figures are left out of the portrait header on every screen under 720 dp high; before, only with Play online or the update banner.
+- The title of a large button may take a second line at its smallest size (Spanish at 640 x 360), and the small buttons' titles in landscape go down to 9 sp.
+- With no relay, 360 x 640 has 6 dp gaps and a lower last row. Two small buttons to a row were enough there, so three to a row was not used.
+
+**Tests.** `MenuModelTest`, `StoresTest`, `MenuFitTest` (each size with and without Play online) and the new `MapsReturnTest`. On CI #753 (4fe9161, which has this commit; #752 was cancelled by that push) the app tests, the web compile and the APK are green; its engine tests were still running at this close-out. The ten engine text tests `quicktest.py` picks pass in the cloud.
+
+**Left out:** nothing. **Phone test:** APP-122 steps 1 and 3 (reworded).
