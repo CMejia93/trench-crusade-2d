@@ -4,6 +4,7 @@ plugins { id("com.android.application") }
 android {
     namespace = "tc.sim.app"
     compileSdk = 36
+    enableKotlin = false   // BUILD-37: no Kotlin here, so the Android plugin's own Kotlin support stays off
 
     defaultConfig {
         applicationId = "tc.sim"
