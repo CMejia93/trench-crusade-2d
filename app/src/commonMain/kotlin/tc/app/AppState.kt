@@ -13,6 +13,8 @@ object Holder {
     var session: GameDriver? = null
     /** APP-206: the phone got very hot in this match, so its battery saver stays on (HeatGuard); an Undo, which makes a new [session], keeps it. */
     var hotMatch by mutableStateOf(false)
+    /** APP-120: what the 3D table has given up in this match because the graphics card is slow ([SpeedGuard]). */
+    var slowMatch by mutableStateOf(0)
     // Match setup choices, kept while the player visits the warband builder and comes back, and across restarts (APP-113, SetupPick).
     var setupScenario: Scenario = Scenario.I
     /** The map picked in the match setup; null = the scenario's own. */

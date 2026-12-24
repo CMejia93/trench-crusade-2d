@@ -29,6 +29,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.await
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
@@ -41,6 +43,7 @@ import org.khronos.webgl.ArrayBuffer
 import org.khronos.webgl.Int8Array
 import org.khronos.webgl.get
 import org.w3c.fetch.Response
+import kotlin.js.Promise
 import tc.engine.play.SpriteAtlas
 
 // APP-118: the web page's side of Platform.kt, Table3d.kt and the figures in UnitFigure.kt.
@@ -151,6 +154,8 @@ private suspend fun fetchBytes(path: String): ByteArray? {
 
 private suspend fun fetchText(path: String): String? = fetchBytes(path)?.decodeToString()
 
+private fun fetchPicture(url: String): Promise<JsAny> = js("fetch(url).then(r => r.blob()).then(createImageBitmap)") // a page that says "not found" is no picture: it fails too
+
 /**
  * The sprite sheets on the site, under `sprites/`, packed by `tools/pack_web_sprites.py` (BUILD-23): `sprites/index.json` lists them as
  * `{"sheet": "faction", ..}`, and each faction has one bundle, `<faction>.json` and `<faction>.webp`, holding the idle row of each of its sheets.
@@ -174,7 +179,8 @@ internal object SiteFigures : FigureSource {
 
     private fun decode(bytes: ByteArray): ImageBitmap = org.jetbrains.skia.Image.makeFromEncoded(bytes).toComposeImageBitmap()
 
-    private suspend fun bundle(faction: String): Bundle? {
+    private val fetching = Mutex()
+    private suspend fun bundle(faction: String): Bundle? = fetching.withLock {
         bundles[faction]?.let { return it }
         val meta = Json.parseToJsonElement(fetchText("sprites/$faction.json") ?: return null).jsonObject
         val bytes = fetchBytes("sprites/${meta.getValue("image").jsonPrimitive.content}") ?: return null
@@ -186,6 +192,13 @@ internal object SiteFigures : FigureSource {
     /** APP-120: [sheet] with only its idle row, for the 3D table. */
     suspend fun idleCut(sheet: String): SheetCut? = idle(sheet)?.let { (a, row) ->
         SheetCut("$sheet|idle", a.copy(animations = mapOf("idle" to row.anim.copy(row = 0)), attacks = emptyMap()), row.row)
+    }
+
+    /** APP-120: the whole of [sheet] as the browser unpacks it, with its atlas. */
+    suspend fun whole(sheet: String): Pair<SpriteAtlas, JsAny>? {
+        val a = bundle(folders()[sheet] ?: return null)?.sheets?.get(sheet)?.jsonObject ?: return null
+        val picture = runCatching { fetchPicture("sprites/sheets/$sheet.webp").await<JsAny>() }.getOrNull() ?: return null
+        return SpriteAtlas.parse(a.getValue("atlas").toString()) to picture
     }
 
     private suspend fun idle(sheet: String): Pair<SpriteAtlas, Figures.Idle>? {

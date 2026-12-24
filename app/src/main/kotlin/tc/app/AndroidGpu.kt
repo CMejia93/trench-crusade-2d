@@ -265,6 +265,8 @@ internal class AndroidGpu(private val context: Context) : Gpu3d {
     override fun resolution(scale: Float) =
         view.setDynamicResolutionOptions(View.DynamicResolutionOptions().apply { enabled = scale != 1f; homogeneousScaling = true; minScale = scale; maxScale = scale })
 
+    override val card: String? get() = null
+
     // ------------------------------------------------------------------ the camera and the frames
 
     override fun lens(fovDeg: Double, aspect: Double, near: Double, far: Double) = camera.setProjection(fovDeg, aspect, near, far, Camera.Fov.VERTICAL)

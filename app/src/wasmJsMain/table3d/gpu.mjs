@@ -119,6 +119,12 @@ class Table {
     if (mipmaps) t.generateMipmaps(this.engine)
     return t
   }
+  /** Rows of a unit sheet: `rows` holds each one's place in it and its number of frames. */
+  sheet(bmp, fw, fh, rows, w) {
+    const n = rows.length / 2, x = new OffscreenCanvas(w, n * fh).getContext('2d', { willReadFrequently: true })
+    for (let i = 0; i < n; i++) x.drawImage(bmp, 0, rows[2 * i] * fh, rows[2 * i + 1] * fw, fh, 0, i * fh, rows[2 * i + 1] * fw, fh)
+    return this.picture(premultiply(new Uint8Array(x.getImageData(0, 0, w, n * fh).data.buffer)), w, n * fh, 0, false)
+  }
   tiles() { return this.picture(this.stone.data, this.stone.px, this.stone.px, this.stone.layers, true) }
 
   light(r, g, b, lumens, falloff, x, y, z) {
@@ -203,6 +209,12 @@ class Table {
     return ok
   }
 
+  /** "NVIDIA GeForce RTX 3060 Laptop GPU" out of "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002560) Direct3D11 vs_5_0 ps_5_0, D3D11)". */
+  card() {
+    const gl = this.engine.context, all = String(gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER))
+    return (/^ANGLE \([^,]*, (.*), [^,]*\)$/.exec(all)?.[1] ?? all).replace(/ \(0x.*| Direct3D.*/, '')
+  }
+
   stop() { this.stopped = true; if (this.raf) cancelAnimationFrame(this.raf); this.raf = 0 }
   close() {
     if (this.closed) return
@@ -257,7 +269,7 @@ function time(frames = 300, settings = {}) {
     set(occlusion.enabled, bloom.enabled, scale, w, h); t.camera.lookAt(look.slice(0, 3), look.slice(3), [0, 1, 0]); t.draw(true)
   }
   ms.sort((a, b) => a - b)
-  const gl = t.engine.context, card = gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER), at = p => Math.round(ms[Math.floor(p * (ms.length - 1))] * 100) / 100
-  return { card, size: `${pw}x${ph}`, median: at(0.5), slowest5: at(0.95) }
+  const at = p => Math.round(ms[Math.floor(p * (ms.length - 1))] * 100) / 100
+  return { card: t.card(), size: `${pw}x${ph}`, median: at(0.5), slowest5: at(0.95) }
 }
 if (new URLSearchParams(location.search).has('3d')) window.table3dTime = time

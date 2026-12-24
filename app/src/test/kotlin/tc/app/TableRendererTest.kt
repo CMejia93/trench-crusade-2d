@@ -145,6 +145,17 @@ class TableRendererTest {
         r.destroy(); assertEquals(0, g.alive.size)
     }
 
+    @Test fun aCutHasTheRowsTheKitNeeds() {
+        fun row(n: Int) = "{\"row\":$n,\"frames\":2,\"fps\":4,\"loop\":true}"
+        val a = SpriteAtlas.parse("{\"model\":\"x\",\"image\":\"x.png\",\"frameWidth\":96,\"frameHeight\":96,\"anchor\":{\"x\":48,\"y\":80}," +
+            "\"animations\":{\"idle\":${row(0)},\"melee:sword\":${row(1)},\"death\":${row(3)},\"shoot:gun\":${row(2)}},\"attacks\":{\"sword\":[\"melee:sword\"],\"gun\":[\"shoot:gun\"]}}")
+        val (from, cut) = SheetCut.rows(a, listOf("gun"))
+        assertEquals("rows of the sheet", listOf(0, 2, 3), from.map { it.row })
+        assertEquals(mapOf("idle" to 0, "shoot:gun" to 1, "death" to 2), cut.animations.mapValues { it.value.row })
+        assertEquals(mapOf("gun" to listOf("shoot:gun")), cut.attacks)
+        assertEquals(SheetCut.key("x", listOf("a", "b")), SheetCut.key("x", listOf("b", "a")))
+    }
+
     @Test fun theStandInFigureIsDrawn() {
         val g = FakeGpu(); val r = TableRenderer(g, Sheets()); val b = board(); r.setModels(two, null, b)
         val img = g.nodes.first { it.inst.material == GpuMaterial.GHOST }.inst.textures["tex"]!!.image!!

@@ -103,6 +103,9 @@ internal interface Gpu3d {
     /** Draws at this share of the full resolution, each way (1: all of it). */
     fun resolution(scale: Float)
 
+    /** The graphics card's name where the table must adapt to it ([SpeedGuard]): the web, which runs on any; null on Android. */
+    val card: String?
+
     // ---- the camera and the frames
     /** [fovDeg] from top to bottom. */
     fun lens(fovDeg: Double, aspect: Double, near: Double, far: Double)

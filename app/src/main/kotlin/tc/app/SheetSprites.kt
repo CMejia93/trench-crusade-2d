@@ -33,32 +33,25 @@ internal class SheetSprites(private val context: Context) : SheetSource {
     /** APP-135: the faction folder of each sheet (`sultanate` for `praetor`..), for the avatar picker. */
     val folders: Map<String, String> get() = folderOf
 
-    /**
-     * The cut of sheet [sheet] for a model carrying weapons [weaponIds]: every row that is not an attack (idle, move, charge, hit, down, death,
-     * fly, cast, teleport, devour ..) plus the attack rows of those weapons. Models with the same sheet and kit share one ([key]).
-     */
-    override fun key(sheet: String, weaponIds: Collection<String>): String = sheet + "|" + weaponIds.sorted().joinToString(",")
+    override fun key(sheet: String, weaponIds: Collection<String>): String = SheetCut.key(sheet, weaponIds)
 
     override fun cut(sheet: String, weaponIds: Collection<String>): SheetCut {
         val a = atlases.getValue(sheet)
-        val attackRows = weaponIds.flatMap { a.attacks[it].orEmpty() }.toSet()
-        val keep = a.animations.filter { (n, _) -> ':' !in n || n in attackRows }.entries.sortedBy { it.value.row }
+        val (keep, atlas) = SheetCut.rows(a, weaponIds)
         val fw = a.frameWidth; val fh = a.frameHeight
-        val out = Bitmap.createBitmap(keep.maxOf { it.value.frames } * fw, keep.size * fh, Bitmap.Config.ARGB_8888)
+        val out = Bitmap.createBitmap(keep.maxOf { it.frames } * fw, keep.size * fh, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(out)
         val opts = BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.ARGB_8888; inScaled = false }
         context.assets.open("$ROOT/${folderOf.getValue(sheet)}/${a.image}").use { input ->
             @Suppress("DEPRECATION") val dec = BitmapRegionDecoder.newInstance(input, false)!!
             try {
-                keep.forEachIndexed { i, (_, an) ->
+                keep.forEachIndexed { i, an ->
                     val part = dec.decodeRegion(Rect(0, an.row * fh, an.frames * fw, (an.row + 1) * fh), opts)
                     canvas.drawBitmap(part, 0f, (i * fh).toFloat(), null)
                     part.recycle()
                 }
             } finally { dec.recycle() }
         }
-        val rows = keep.mapIndexed { i, (n, an) -> n to an.copy(row = i) }.toMap()
-        val atlas = a.copy(animations = rows, attacks = a.attacks.mapValues { (_, r) -> r.filter { it in rows } }.filterValues { it.isNotEmpty() })
         return SheetCut(key(sheet, weaponIds), atlas, out.asImageBitmap()) { out.recycle() }
     }
 

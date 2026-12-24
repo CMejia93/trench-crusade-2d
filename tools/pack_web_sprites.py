@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
 """BUILD-23: packs the sprite sheets for the web site, one bundle per faction.
 
-The web page draws only each sheet's idle row (the 3D table is Android only), so a bundle holds those rows, one under another,
-in a lossless WebP:
+The 2D screens draw only each sheet's idle row, so a bundle holds those rows, one under another, in a lossless WebP. The 3D table
+plays the other rows too, so each sheet is also there whole, by itself: a match fetches only those of its own models (APP-120):
   <out>/<faction>.webp
   <out>/<faction>.json   {"image": "<faction>.webp", "sheets": {sheet: {"y": top of its row, "atlas": the sheet's own JSON}}}
   <out>/index.json       {sheet: faction}
+  <out>/sheets/<sheet>.webp
 
   python3 tools/pack_web_sprites.py app/src/main/assets/sprites <out>
 Needs Pillow (pip install pillow). `gradlew :app:webSite` runs it.
 """
 import json
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 try:
@@ -47,10 +49,17 @@ def pack_faction(folder: Path, out: Path) -> list:
     return list(sheets)
 
 
+def whole(atlas: Path, out: Path) -> None:
+    """Writes one sheet with all its rows."""
+    with Image.open(atlas.parent / json.loads(atlas.read_text(encoding="utf-8"))["image"]) as image:
+        image.convert("RGBA").save(out / f"{atlas.stem}.webp", "WEBP", lossless=True, method=4, exact=True)
+
+
 def pack(sprites: Path, out: Path) -> dict:
-    """Writes every bundle and index.json; returns the index."""
-    out.mkdir(parents=True, exist_ok=True)
-    for old in [*out.glob("*.webp"), *out.glob("*.json")]:
+    """Writes every bundle, the whole sheets and index.json; returns the index."""
+    sheets = out / "sheets"
+    sheets.mkdir(parents=True, exist_ok=True)
+    for old in [*out.glob("*.webp"), *out.glob("*.json"), *sheets.glob("*.webp")]:
         old.unlink()
     index = {}
     for folder in sorted(p for p in sprites.iterdir() if p.is_dir()):
@@ -58,6 +67,8 @@ def pack(sprites: Path, out: Path) -> dict:
             if sheet in index:
                 raise ValueError(f"two sheets called {sheet}: {index[sheet]} and {folder.name}")
             index[sheet] = folder.name
+    with ThreadPoolExecutor() as pool:  # Pillow lets go of the interpreter while it packs
+        list(pool.map(lambda sheet: whole(sprites / index[sheet] / f"{sheet}.json", sheets), index))
     (out / "index.json").write_text(json.dumps(index, indent=1), encoding="utf-8")
     return index
 

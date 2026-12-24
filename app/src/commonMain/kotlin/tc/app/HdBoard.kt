@@ -172,6 +172,8 @@ internal fun HdBoardPane(
     val device = rememberDevice()
     LaunchedEffect(heat.value) { if (HeatGuard.report(heat.value)) device.toast(Tr.t("ui.map.hot"), long = true) }
     val saver = HeatGuard.saving
+    val slow = Holder.slowMatch   // APP-120: on the web, a slow graphics card
+    DisposableEffect(renderer) { renderer.onSlow = { Holder.slowMatch = SpeedGuard.next(Holder.slowMatch) }; onDispose { renderer.onSlow = {} } }
     // APP-30 A2: how far the action playing has got (0..1), driving the 2D effects drawn onto the table in 3D
     val fxProgress = remember { Animatable(1f) }
     LaunchedEffect(fx?.id, fxStart) {   // APP-73: a tap that lands the dice moves the start
@@ -218,7 +220,7 @@ internal fun HdBoardPane(
     sheets.arrived   // APP-120: read here, so that art that comes later is put up
     SideEffect {
         try {
-            renderer.setSaver(saver)
+            renderer.setSaver(saver || slow > 0); renderer.setBloom(slow < 2)
             renderer.setBoard(board, level == 1, view.batteries.filter { it.fired }.flatMapTo(HashSet()) { it.cells }, leftOut)
             renderer.setHaze(view.smoke, board)
             renderer.setHighlights(overlays to view.objectives, hdMarks(overlays, view.objectives), board)
@@ -541,13 +543,13 @@ internal fun HdBoardPane(
     }
 }
 
-/** APP-79, APP-206: how many frames a second the table draws and how hot the phone says it is. On its own, so a new number composes nothing else. */
+/** APP-79, APP-206: how many frames a second the table draws, how hot the phone says it is and, on the web, which graphics card draws (APP-120). On its own, so a new number composes nothing else. */
 @Composable
 private fun FrameRate(renderer: TableRenderer, heat: State<Int?>, modifier: Modifier) {
     var fps by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(renderer) { while (true) { delay(500); fps = renderer.fps } }
     Text(
-        "${kotlin.math.round(fps).toInt()} fps" + (heat.value?.let { " · " + Tr.t("ui.map.heat", "n" to it) } ?: ""), color = P.bone.copy(alpha = 0.7f), fontSize = 11.sp,
+        "${kotlin.math.round(fps).toInt()} fps" + (heat.value?.let { " · " + Tr.t("ui.map.heat", "n" to it) } ?: "") + (renderer.card?.let { " · $it" } ?: ""), color = P.bone.copy(alpha = 0.7f), fontSize = 11.sp,
         modifier = modifier.testTag("hud-fps").background(Color(0x88000000)).padding(horizontal = 4.dp),
     )
 }

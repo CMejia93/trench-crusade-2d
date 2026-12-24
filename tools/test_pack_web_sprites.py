@@ -14,7 +14,7 @@ SPRITES = Path(__file__).parent.parent / "app/src/main/assets/sprites"
 
 
 class PackTest(unittest.TestCase):
-    def test_every_idle_row_is_in_its_bundle_pixel_for_pixel(self):
+    def test_every_idle_row_and_sheet_is_there_pixel_for_pixel(self):
         with tempfile.TemporaryDirectory() as t:
             out = Path(t)
             index = p.pack(SPRITES, out)
@@ -30,6 +30,10 @@ class PackTest(unittest.TestCase):
                     want = sheet.crop((0, idle["row"] * h, w, (idle["row"] + 1) * h))
                     got = bundle.crop((0, entry["y"], w, entry["y"] + h))
                     self.assertEqual(want.tobytes(), got.tobytes(), name)
+                    whole = Image.open(out / "sheets" / f"{name}.webp").convert("RGBA")
+                    self.assertEqual(sheet.size, whole.size, name)
+                    self.assertEqual(sheet.tobytes(), whole.tobytes(), name)
+            self.assertEqual(len(index), len(list((out / "sheets").iterdir())))
 
 
 if __name__ == "__main__":

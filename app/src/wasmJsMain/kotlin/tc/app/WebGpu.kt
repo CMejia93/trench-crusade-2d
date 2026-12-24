@@ -10,6 +10,7 @@ import org.jetbrains.skia.ColorType
 import org.jetbrains.skia.ImageInfo
 import org.khronos.webgl.ArrayBufferView
 import org.khronos.webgl.Float32Array
+import org.khronos.webgl.Int32Array
 import org.khronos.webgl.toFloat32Array
 import org.khronos.webgl.toInt32Array
 import org.khronos.webgl.toInt8Array
@@ -35,6 +36,7 @@ internal external interface PageTable : JsAny {
     fun place(e: JsAny, m: Float32Array)
     fun picture(data: ArrayBufferView, w: Int, h: Int, layers: Int, mipmaps: Boolean): JsAny
     fun tiles(): JsAny
+    fun sheet(picture: JsAny, frameW: Int, frameH: Int, rows: Int32Array, w: Int): JsAny
     fun light(r: Float, g: Float, b: Float, lumens: Float, falloff: Float, x: Float, y: Float, z: Float): JsAny
     fun lightColour(e: JsAny, r: Float, g: Float, b: Float)
     fun lightAt(e: JsAny, x: Float, y: Float, z: Float)
@@ -58,6 +60,7 @@ internal external interface PageTable : JsAny {
     fun look(ex: Double, ey: Double, ez: Double, tx: Double, ty: Double, tz: Double)
     fun at(x: Double, y: Double, w: Double, h: Double, pw: Int, ph: Int): Boolean
     fun nextFrame(then: (Double) -> Unit)
+    fun card(): String
     fun draw(force: Boolean): Boolean
     fun stop()
     fun close()
@@ -104,6 +107,8 @@ internal class WebGpu(private val page: PageTable) : Gpu3d {
         val px = checkNotNull(image.asSkiaBitmap().readPixels(info, image.width * 4, 0, 0))
         return Tex(page.picture(px.toInt8Array(), image.width, image.height, 0, mipmaps))
     }
+    /** The rows of a sheet the browser unpacked ([picture]) at [rows], each a row of frames, one under another and [w] wide. Its pixels never come to Kotlin: that took 25 ms a MB. */
+    fun sheet(picture: JsAny, frameW: Int, frameH: Int, rows: IntArray, w: Int): GpuTexture = Tex(page.sheet(picture, frameW, frameH, rows.toInt32Array(), w))
     override fun tiles(): GpuTexture = Tex(page.tiles())
     override fun light(r: Float, g: Float, b: Float, lumens: Float, falloff: Float, x: Float, y: Float, z: Float): GpuLight = Light(page.light(r, g, b, lumens, falloff, x, y, z))
     override fun destroy(h: GpuHandle) = when (h) {
@@ -128,6 +133,8 @@ internal class WebGpu(private val page: PageTable) : Gpu3d {
         page.fog(density, maxOpacity, r, g, b, height, heightFalloff, distance)
     override fun occlusion(on: Boolean, radius: Float, intensity: Float, power: Float) = page.occlusion(on, radius, intensity, power)
     override fun resolution(scale: Float) = page.resolution(scale)
+
+    override val card: String by lazy { page.card() }
 
     override fun lens(fovDeg: Double, aspect: Double, near: Double, far: Double) = page.lens(fovDeg, aspect, near, far)
     override fun look(ex: Double, ey: Double, ez: Double, tx: Double, ty: Double, tz: Double) = page.look(ex, ey, ez, tx, ty, tz)

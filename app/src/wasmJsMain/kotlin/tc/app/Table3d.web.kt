@@ -20,7 +20,10 @@ import kotlinx.browser.window
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.await
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import org.w3c.dom.events.Event
+import tc.engine.play.SpriteAtlas
 
 // APP-120: the web page's side of Table3d.kt; the drawing itself is in WebGpu.kt.
 
@@ -50,26 +53,50 @@ internal actual fun GpuSurface(gpu: Gpu3d, modifier: Modifier) = Canvas(modifier
 }) { drawRect(Color.Transparent, blendMode = BlendMode.Clear) }
 
 @Composable
-internal actual fun rememberSheets(): SheetSource = remember { WebSheets.apply { opened() } }
+internal actual fun rememberSheets(): SheetSource {
+    remember { WebSheets.opened() }
+    DisposableEffect(Unit) { onDispose { WebSheets.closed() } }
+    return WebSheets
+}
 
-/** The figures' idle rows, from the packed sheets ([SiteFigures]): each is asked for when the first model that needs it is put up. */
+/**
+ * The figures' sheets from the site ([SiteFigures]), each asked for when the first model that needs it is put up, four at a time. Until it is there the
+ * figure stands on its idle row, which comes for a whole faction at once; until that is there, a stand-in figure is drawn.
+ */
 private object WebSheets : SheetSource {
     private val scope = MainScope()
-    private val cuts = HashMap<String, SheetCut>()
+    private val turns = Semaphore(4)
+    private val idles = HashMap<String, SheetCut>()
+    /** Unpacked, 10 MB or so each, so only while the table is open; the browser keeps the files. */
+    private val sheets = HashMap<String, Pair<SpriteAtlas, JsAny>>()
+    private var opening = 0
     private val asked = HashSet<String>()
     override var arrived by mutableIntStateOf(0); private set
 
-    /** What did not come the last time is asked for again. */
-    fun opened() { asked.clear(); if (SiteFigures.foldersNow() == null) scope.launch { SiteFigures.folders(); arrived++ } }
+    /** The 3D table opens: what did not come the last time is asked for again. */
+    fun opened() { opening++; asked.clear(); if (SiteFigures.foldersNow() == null) scope.launch { SiteFigures.folders(); arrived++ } }
+
+    fun closed() { opening++; sheets.values.forEach { closePicture(it.second) }; sheets.clear() }
 
     override val names: Set<String> get() = SiteFigures.foldersNow()?.keys.orEmpty()
     override fun key(sheet: String, weaponIds: Collection<String>): String? {
-        cuts[sheet]?.let { return it.key }
-        if (asked.add(sheet)) scope.launch { SiteFigures.idleCut(sheet)?.let { cuts[sheet] = it; arrived++ } }
-        return null
+        if (sheet in sheets && sheet in idles) return SheetCut.key(sheet, weaponIds)
+        val now = opening
+        if (asked.add(sheet)) scope.launch {
+            if (sheet !in idles) SiteFigures.idleCut(sheet)?.let { idles[sheet] = it; arrived++ }
+            turns.withPermit { if (now == opening) SiteFigures.whole(sheet) else null }?.let { if (now == opening) { sheets[sheet] = it; arrived++ } else closePicture(it.second) }
+        }
+        return idles[sheet]?.key
     }
-    override fun cut(sheet: String, weaponIds: Collection<String>): SheetCut = cuts.getValue(sheet)
+    override fun cut(sheet: String, weaponIds: Collection<String>): SheetCut {
+        val idle = idles.getValue(sheet); val (whole, picture) = sheets[sheet] ?: return idle
+        val (keep, a) = SheetCut.rows(whole, weaponIds)
+        val w = keep.maxOf { it.frames } * a.frameWidth
+        return SheetCut(SheetCut.key(sheet, weaponIds), a, w, keep.size * a.frameHeight, idle.idle, 0,
+            { (it as WebGpu).sheet(picture, a.frameWidth, a.frameHeight, IntArray(keep.size * 2) { i -> keep[i / 2].let { r -> if (i % 2 == 0) r.row else r.frames } }, w) })
+    }
 }
+private fun closePicture(bitmap: JsAny) { js("bitmap.close()") }
 
 @Composable
 internal actual fun WhileShown(shown: (Boolean) -> Unit) = DisposableEffect(shown) {

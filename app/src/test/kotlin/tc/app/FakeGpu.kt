@@ -83,6 +83,7 @@ internal class FakeGpu : Gpu3d {
     override fun fog(density: Float, maxOpacity: Float, r: Float, g: Float, b: Float, height: Float, heightFalloff: Float, distance: Float) {}
     override fun occlusion(on: Boolean, radius: Float, intensity: Float, power: Float) {}
     override fun resolution(scale: Float) {}
+    override var card: String? = null
     override fun lens(fovDeg: Double, aspect: Double, near: Double, far: Double) {}
     override fun look(ex: Double, ey: Double, ez: Double, tx: Double, ty: Double, tz: Double) {}
 

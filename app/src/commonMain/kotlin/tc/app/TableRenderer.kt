@@ -166,6 +166,16 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
     private fun setOcclusion(on: Boolean) =
         gpu.occlusion(on, radius = 0.025f, intensity = 1.2f, power = 1.2f)
 
+    /** The graphics card's name, on the web. */
+    val card: String? get() = gpu.card
+    /** APP-120: told when the table draws too slowly ([SpeedGuard]), where it must adapt ([Gpu3d.card]). */
+    var onSlow: () -> Unit = {}
+    private val speed = SpeedGuard()
+    private var camShown: TableCamera? = null
+    private var bloom = true
+    private fun putBloom() = gpu.bloom(bloom, strength = 0.22f, levels = 6)
+    fun setBloom(on: Boolean) { if (on != bloom) { bloom = on; putBloom(); touch() } }
+
     private var saver = false
     /** APP-206, the battery saver: fewer pixels ([Dials.SAVER_SCALE] each way) and no ambient occlusion. */
     fun setSaver(on: Boolean) {
@@ -234,7 +244,7 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
 
         step("post-processing")
         gpu.grading(contrast = 1.1f, saturation = 1.08f, vibrance = 1.1f)
-        gpu.bloom(true, strength = 0.22f, levels = 6)
+        putBloom()
         // APP-213: no depth of field. Focused on the ground, it blurred the models standing on platforms
         gpu.vignette(midPoint = 0.6f, feather = 0.65f, roundness = 0.6f, 0.03f, 0.02f, 0.015f)
         gpu.fog(density = 0.09f, maxOpacity = 0.35f, 0.55f, 0.46f, 0.36f, height = -0.05f, heightFalloff = 2f, distance = 0.6f)
@@ -275,7 +285,11 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
         val cutWas = cut
         updateCut(now / 1_000_000L)
         if (wasMoving || cut != cutWas) touch()
-        if (pacer.shouldDraw(now) && gpu.draw(now)) { pacer.drawn(now); frames++ }
+        if (pacer.shouldDraw(now) && gpu.draw(now)) {
+            pacer.drawn(now); frames++
+            if (gpu.card != null && speed.drawn(now, wasMoving || tableCam != camShown)) onSlow()
+            camShown = tableCam
+        }
         if (fpsSince == 0L) fpsSince = now
         if (now - fpsSince >= 1_000_000_000L) { fps = frames * 1e9f / (now - fpsSince); frames = 0; fpsSince = now }
     }
@@ -745,8 +759,8 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
         val key = sheets.key(name, weapons) ?: return null
         val (cut, _) = cutTex.getOrPut(key) {
             val c = runCatching { sheets.cut(name, weapons) }.getOrElse { step("sprite sheet $name: ${it.message}"); return null }
-            val t = gpu.texture(c.image, mipmaps = false)
-            step("sprite sheet $key: ${c.image.width}x${c.image.height}, ${cutTex.size + 1} cuts, ${(cutTex.values.sumOf { it.first.bytes } + c.bytes) / 1_048_576} MB")
+            val t = c.texture(gpu)
+            step("sprite sheet $key: ${c.width}x${c.height}, ${cutTex.size + 1} cuts, ${(cutTex.values.sumOf { it.first.bytes } + c.bytes) / 1_048_576} MB")
             c to t
         }
         val a = cut.atlas
@@ -767,7 +781,7 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
         val k = (row.toLong() shl 20) or frame.toLong()
         if (k == s.uvKey) return
         s.uvKey = k; pacer.touch(1)   // an idle's step needs one frame; whatever else changes asks for its own
-        val bmp = s.cut.image; val a = s.cut.atlas
+        val bmp = s.cut; val a = s.cut.atlas
         val inset = 0.25f   // a quarter texel inside the frame, so a neighbour's edge never bleeds in
         val u0 = (frame * a.frameWidth + inset) / bmp.width; val u1 = ((frame + 1) * a.frameWidth - inset) / bmp.width
         // v = 1 is the top of the picture (as the placeholder quad), so bitmap row y sits at v = 1 - y / height

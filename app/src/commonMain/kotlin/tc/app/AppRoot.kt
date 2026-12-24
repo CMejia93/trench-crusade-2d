@@ -48,9 +48,9 @@ internal fun AppRoot(start: (NewMatch, (GameDriver) -> Unit) -> Unit, keeper: Ma
         var builderReturn by remember { mutableStateOf<String?>(null) }   // "play", "quick" or "online" when the builder was opened from a lobby
         var mapsReturn by remember { mutableStateOf("menu") }            // "play" when the map builder was opened from Skirmish (APP-233)
         var confirmLeave by remember { mutableStateOf(false) }
-        fun leaveGame() { if (Online.now != null) Online.leave() else Holder.session?.stop(); Holder.session = null; Holder.hotMatch = false; session = null; screen = "menu" }
+        fun leaveGame() { if (Online.now != null) Online.leave() else Holder.session?.stop(); Holder.session = null; Holder.hotMatch = false; Holder.slowMatch = 0; session = null; screen = "menu" }
         val device = rememberDevice()
-        fun enter(s: GameDriver, title: MatchTitle) { MatchStore.play(device, title); Holder.hotMatch = false; Holder.session = s; session = s; screen = "play" }
+        fun enter(s: GameDriver, title: MatchTitle) { MatchStore.play(device, title); Holder.hotMatch = false; Holder.slowMatch = 0; Holder.session = s; session = s; screen = "play" }
         fun begin(m: NewMatch) = start(m) { enter(it, m.title) }
         // APP-211: a saved match is played again up to where it was, beside this screen
         val scope = rememberCoroutineScope()
@@ -75,7 +75,7 @@ internal fun AppRoot(start: (NewMatch, (GameDriver) -> Unit) -> Unit, keeper: Ma
         // APP-108: a match over the network opens when both players are in it, and after a rematch the next one
         val online = Online.now
         val hosted = online?.driver
-        LaunchedEffect(hosted) { if (hosted != null) { Holder.lastWasQuick = false; Holder.hotMatch = false; Holder.session = hosted; session = hosted; screen = "play" } }
+        LaunchedEffect(hosted) { if (hosted != null) { Holder.lastWasQuick = false; Holder.hotMatch = false; Holder.slowMatch = 0; Holder.session = hosted; session = hosted; screen = "play" } }
         BackHandler(enabled = screen == "play" || screen == "reader") {   // menu screens take their own Back from ScreenFrame (APP-110)
             val live = session?.let { it.prompt !is Prompt.GameOver && it.prompt !is Prompt.Failed } == true
             if (screen == "play" && live && (Settings.confirmLeave || online != null)) confirmLeave = true
