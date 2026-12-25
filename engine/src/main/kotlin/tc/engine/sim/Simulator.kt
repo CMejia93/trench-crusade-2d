@@ -89,6 +89,7 @@ object Simulator {
         data: GameData, cache: OddsCache, a: Warband, b: Warband, aOnLeft: Boolean, rng: Rng,
         maxTurns: Int? = null, board: Board? = null, log: MutableList<String>? = null, scenario: Scenario = Scenario.SKIRMISH,
     ): GameState {
+        @Suppress("NAME_SHADOWING") val a = a.withCompanion(data); @Suppress("NAME_SHADOWING") val b = b.withCompanion(data)
         val board = board ?: scenario.board()
         val models = ArrayList<ModelState>()
         val taken = HashSet<Pos>()
@@ -120,6 +121,7 @@ object Simulator {
         data: GameData, cache: OddsCache, a: Warband, b: Warband, aOnLeft: Boolean,
         scenario: Scenario = Scenario.SKIRMISH, log: MutableList<String>? = null,
     ): GameState {
+        @Suppress("NAME_SHADOWING") val a = a.withCompanion(data); @Suppress("NAME_SHADOWING") val b = b.withCompanion(data)
         val models = ArrayList<ModelState>()
         a.modelIds.indices.forEach { slot -> models += ModelState(models.size, 0, slot, a.def(data, slot), Pos(-1, -1)) }
         b.modelIds.indices.forEach { slot -> models += ModelState(models.size, 1, slot, b.def(data, slot), Pos(-1, -1)) }
@@ -144,7 +146,7 @@ object Simulator {
         val rng = SeededRng(seed * 1_000_003L + index)
         val state = newGame(data, cache, a, b, aOnLeft = index % 2 == 0, rng = rng, maxTurns = maxTurns, log = log, scenario = scenario)
         Game(state, arrayOf(HeuristicAi(pa), HeuristicAi(pb))).play(rng, afterAction)
-        val sizes = intArrayOf(a.modelIds.size, b.modelIds.size)
+        val sizes = IntArray(2) { s -> state.models.count { it.side == s } }   // a Trench Companion is a model more
         val ooa = Array(2) { BooleanArray(sizes[it]) }
         val kills = Array(2) { IntArray(sizes[it]) }
         val vt = Array(2) { IntArray(sizes[it]) }
@@ -204,7 +206,7 @@ class BatchResult(
                 if (r.winner < 0) draws++ else wins[r.winner]++
                 if (r.fledSide >= 0) fled[r.fledSide]++
             }
-            val wbs = listOf(a, b)
+            val wbs = listOf(a.withCompanion(data), b.withCompanion(data))
             fun avg(f: (GameResult, Int) -> Double) = DoubleArray(2) { s -> rs.sumOf { f(it, s) } / n }
             return BatchResult(
                 a, b, pa, pb, n, wins, draws, rs.sumOf { it.turns.toDouble() } / n, fled,

@@ -727,6 +727,8 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
                         }
                         // Voice of God: worth a little when a friend near the enemy can go before the enemy does
                         "voice-of-god" -> if (t!!.side != m.side || g.act.taken == 0 || g.enemiesOf(t).none { g.within(t, it, 12) }) continue else chance(g, m, a) * 0.8
+                        // out of reach of an enemy that could finish the friend off: worth less than standing it up
+                        "drag" -> { val gain = g.dragCells(m, t!!).maxOfOrNull { g.dragGain(t, it) } ?: continue; if (gain < 1.0) continue else g.aiWorth(t) * 0.05 * minOf(gain, 4.0) }
                         "othismos" -> {
                             // over a ledge, or against terrain close behind the enemy (the same walk as the action itself, SIM-39)
                             val v = if (g.othismosEnd(m, t!!) in setOf(OthismosEnd.FALL, OthismosEnd.CRUSHED)) g.aiWorth(t) * 0.1 else 0.0

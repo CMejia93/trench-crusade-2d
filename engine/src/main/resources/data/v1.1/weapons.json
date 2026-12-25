@@ -298,6 +298,48 @@
    "hands": 0
   },
   {
+   "id": "hellbeast-fire",
+   "name": "Hellbeast Teeth and Claws (FIRE)",
+   "kind": "MELEE",
+   "cost": 0,
+   "tags": [
+    "FIRE",
+    "INNATE",
+    "ABILITY-ATTACK"
+   ],
+   "effects": [
+    {
+     "stat": "HIT_DICE",
+     "amount": 1,
+     "when": [
+      "MELEE"
+     ]
+    }
+   ],
+   "hands": 0
+  },
+  {
+   "id": "hellbeast-gas",
+   "name": "Hellbeast Teeth and Claws (GAS)",
+   "kind": "MELEE",
+   "cost": 0,
+   "tags": [
+    "GAS",
+    "INNATE",
+    "ABILITY-ATTACK"
+   ],
+   "effects": [
+    {
+     "stat": "HIT_DICE",
+     "amount": 1,
+     "when": [
+      "MELEE"
+     ]
+    }
+   ],
+   "hands": 0
+  },
+  {
    "id": "trample",
    "name": "Trample (action)",
    "kind": "MELEE",

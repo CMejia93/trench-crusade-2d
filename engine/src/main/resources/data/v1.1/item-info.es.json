@@ -1165,9 +1165,63 @@
    },
    "rules": [
     {
-     "name": "Trench Companion (1.1) (not simulated)",
-     "text": "Antes se llamaba Perro de trinchera. Un animal que lucha junto a su dueño como un segundo modelo con su propio perfil. Por más Gloria puede formar un Fireteam con su dueño o ganar una habilidad especial.",
-     "enHash": "bd35ae9b4dc9103a"
+     "name": "Trench Companion (1.1)",
+     "text": "Un animal que lucha junto a su dueño como un segundo modelo: Movimiento 8\", Melee +0 DICE, sin característica de Ranged, sin Armadura, peana de 25 mm. Es Ágil, ataca sin arma y sin penalización y no puede tener Battlekit. Tiene la Faction Keyword de su dueño y puede desplegarse justo después de él. Cuenta como un modelo para la Iniciativa y la Fuerza de combate, no para los Morale Checks. Por 1 de Gloria cada cosa puede formar un Fireteam con su dueño y tener una habilidad especial.",
+     "enHash": "c942b5593b6e3a0f"
+    }
+   ]
+  },
+  "companion-fireteam": {
+   "rules": [
+    {
+     "name": "Companion Fireteam",
+     "text": "El Trench Companion y su dueño forman un Fireteam: pueden activarse a la vez y, en una warband de New Antioch, tienen Ataque concentrado.",
+     "enHash": "49102654368553ab"
+    }
+   ]
+  },
+  "companion-guardian": {
+   "rules": [
+    {
+     "name": "Guardian",
+     "text": "Los modelos enemigos no pueden usar INFILTRATOR para desplegarse a 12\" o menos del Trench Companion.",
+     "enHash": "e4a1bd16cd5fc189"
+    }
+   ]
+  },
+  "companion-hellbeast": {
+   "rules": [
+    {
+     "name": "Hellbeast",
+     "text": "El Trench Companion tiene NEGATE FIRE, y sus ataques tienen +1 DICE y la Keyword FIRE.",
+     "enHash": "b40f693716eccf03"
+    }
+   ]
+  },
+  "companion-hellbeast-gas": {
+   "rules": [
+    {
+     "name": "Hellbeast",
+     "text": "El Trench Companion tiene NEGATE FIRE, y sus ataques tienen +1 DICE y la Keyword GAS. Solo en warbands de Grial Negro y de Caballeros de la Avaricia.",
+     "enHash": "670a57685f6bfc86"
+    }
+   ]
+  },
+  "companion-martyrdom": {
+   "rules": [
+    {
+     "name": "Martyrdom Companion",
+     "text": "El Trench Companion tiene un Artefacto de martirio, con las mismas reglas que el de un Prisionero eclesiástico.",
+     "enHash": "42684fbfeb187623"
+    }
+   ]
+  },
+  "companion-mercy": {
+   "rules": [
+    {
+     "name": "Mercy Companion",
+     "text": "El Trench Companion tiene un Botiquín y puede usarlo. Cuando hace un Move desde el contacto con un modelo amigo Down que está a más de 1\" de todo enemigo, puede arrastrarlo con el Movimiento reducido a la mitad. No con un Dash, un Retreat ni un Charge.",
+     "enHash": "453f85de736bb996"
     }
    ]
   },

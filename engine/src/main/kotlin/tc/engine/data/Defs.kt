@@ -144,4 +144,4 @@ data class ModelDef(
 }
 
 @Serializable
-data class DataFile<T>(val rulesVersion: String, val items: List<T>)
+data class DataFile<T>(val rulesVersion: String, val items: List<T>, /** RULES-34, models only: entries no warband list has; a piece of Battlekit brings them. */ val kept: List<T> = emptyList())

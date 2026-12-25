@@ -1192,8 +1192,56 @@
    "lore": "A great many animals serve in the trenches alongside the soldiers. Wardogs are by far the most common, but tame ocelots, barbary apes, small bears, and other unusual pets abound, while the forces of Hell keep hellhounds and other Infernal beasts as pets.",
    "rules": [
     {
-     "name": "Trench Companion (1.1) (not simulated)",
-     "text": "Renamed from Trench Dog. An animal that fights beside its owner as a second model with its own profile. For more Glory it can form a Fireteam with its owner or gain one special ability."
+     "name": "Trench Companion (1.1)",
+     "text": "An animal that fights beside its owner as a second model: Movement 8\", Melee +0 DICE, no Ranged Characteristic, no Armour, a 25mm base. It is Agile, attacks without a weapon at no penalty and cannot have Battlekit. It has its owner's Faction Keyword and may deploy right after its owner. It counts as a model for Initiative and Field Strength, not for Morale Checks. For 1 Glory each it can form a Fireteam with its owner and have one special ability."
+    }
+   ]
+  },
+  "companion-fireteam": {
+   "rules": [
+    {
+     "name": "Companion Fireteam",
+     "text": "The Trench Companion and its owner form a Fireteam: they can be Activated simultaneously, and in a New Antioch Warband they have Concentrated Attack."
+    }
+   ]
+  },
+  "companion-guardian": {
+   "rules": [
+    {
+     "name": "Guardian",
+     "text": "Enemy models cannot use INFILTRATOR to deploy within 12\" of the Trench Companion."
+    }
+   ]
+  },
+  "companion-hellbeast": {
+   "rules": [
+    {
+     "name": "Hellbeast",
+     "text": "The Trench Companion has NEGATE FIRE, and its attacks have +1 DICE and the Keyword FIRE."
+    }
+   ]
+  },
+  "companion-hellbeast-gas": {
+   "rules": [
+    {
+     "name": "Hellbeast",
+     "text": "The Trench Companion has NEGATE FIRE, and its attacks have +1 DICE and the Keyword GAS. Black Grail and Knights of Avarice Warbands only."
+    }
+   ]
+  },
+  "companion-martyrdom": {
+   "rules": [
+    {
+     "name": "Martyrdom Companion",
+     "text": "The Trench Companion has a Martyrdom Device, with the same rules as an Ecclesiastic Prisoner's."
+    }
+   ]
+  },
+  "companion-mercy": {
+   "rules": [
+    {
+     "name": "Mercy Companion",
+     "text": "The Trench Companion has a Medi-kit and can use it. When it Moves from contact with a Down friendly model that is more than 1\" from every enemy, it can drag that model along with its Movement halved. Not with a Dash, a Retreat or a Charge."
     }
    ]
   },

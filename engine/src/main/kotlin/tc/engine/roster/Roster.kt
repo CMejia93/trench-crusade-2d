@@ -852,6 +852,16 @@ object Rosters {
             val need = (data.rules[k]?.tags ?: data.weapons[k]?.tags)?.firstOrNull { it.startsWith("NEEDS-ANY:") }?.removePrefix("NEEDS-ANY:")?.split('+') ?: continue
             if (need.none { it in d.gear }) err(Tr.t("roster.needs", "dName" to d.name, "v" to (data.rules[k]?.name ?: data.weapons[k]!!.name), "v2" to (need.joinToString(" " + Tr.t("roster.or") + " ") { data.rules[it]?.name ?: it })))
         }
+        // Trench Companion (Rulebook p.74): one special ability; a Hellbeast has GAS in a Black Grail or Knights of Avarice Warband and FIRE in the other Fallen ones
+        for (d in entries.distinctBy { it.key }) {
+            val special = d.gear.filter { it.startsWith("companion-") && it != "companion-fireteam" }
+            if (special.size > 1) err(Tr.t("roster.companion_one_ability", "dName" to d.name, "rule" to Names.rule("Trench Companion")))
+            val gas = d.faction == "Black Grail" || v0?.id == "avarice"
+            if ("companion-hellbeast-gas" in special && !gas) err(Tr.t("roster.companion_hellbeast_fire", "dName" to d.name, "rule" to Names.rule("Hellbeast (GAS)"), "f1" to Names.faction("Black Grail"), "f2" to Names.variantNamed("Knights of Avarice")))
+            if ("companion-hellbeast" in special && gas) err(Tr.t("roster.companion_hellbeast_gas", "dName" to d.name, "rule" to Names.rule("Hellbeast (GAS)")))
+            if ("companion-fireteam" in d.gear && ("formula-enslaved-mind" in d.gear || d.abilities.any { a -> data.rules[a]?.tags?.any { it.startsWith("FIRETEAM:") } == true }))
+                err(Tr.t("roster.a_model_cannot_be_in", "rule" to Names.rule("Companion Fireteam")))
+        }
         if (entries.none { data.isLeader(it) }) warn(Tr.t("roster.no_leader_the_warband_gets") +
             (if (!leaderEntryAvailable(data, faction, v0) && troopFlagSold(data, faction, v0)) " " + Tr.t("roster.a_glory_gives_one", "rule" to Names.rule("Troop Flag")) else ""))
         val distinct = entries.distinctBy { it.key }

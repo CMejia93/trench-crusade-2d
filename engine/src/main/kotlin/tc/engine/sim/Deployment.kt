@@ -173,7 +173,7 @@ object Deployment {
     fun isFlanker(m: ModelState) = "flanking" in m.def.abilities && !isInfiltrator(m)
     /** Automaton Destrier (Mamluk Faris, Mercenaries p.7): after any Infiltrators, within 1" of any battlefield edge and more than 8" from every enemy. */
     fun isDestrier(m: ModelState) = m.def.id.startsWith("mamluk-faris") && !isInfiltrator(m) && !isFlanker(m)
-    private fun phaseOf(m: ModelState) = if (isDestrier(m)) 3 else if (isInfiltrator(m)) 2 else if (isFlanker(m)) 1 else 0
+    private fun GameState.phaseOf(m: ModelState): Int = ownerOf(m)?.takeIf { it.alive && !it.reserve && it !== m }?.let { phaseOf(it) } ?:  if (isDestrier(m)) 3 else if (isInfiltrator(m)) 2 else if (isFlanker(m)) 1 else 0
 
     /**
      * INFILTRATOR (1.1): anywhere on the battlefield out of the Line of Sight of every enemy already deployed and at least 8" from the
@@ -241,7 +241,10 @@ object Deployment {
         fun nearZone(own: Set<Pos>) = (0 until b0.width).flatMap { x -> (0 until b0.height).map { y -> Pos(x, y) } }.filter { p ->
             p !in own && b0.passable(p) && !b0.dangerous(p) && g.standHeight(p, m) == 0 && !taken(g, p, m) && own.any { z -> cheb(p, z) <= 6 }
         }
-        if (g.scenario.infiltratorsNormal) return zone.toSet() + nearZone(zone.toSet())
+        // Guardian (Trench Companion, Rulebook p.74): no INFILTRATOR of the other side within 12" of it
+        val guards = deployed.filter { it.side != m.side && g.hasKit(it, "companion-guardian") && isCompanion(it) }
+        fun unguarded(p: Pos) = guards.none { f -> g.gapIn(m, p, f, f.pos) <= 12 + Geometry.EPS }
+        if (g.scenario.infiltratorsNormal) return zone.toSet() + nearZone(zone.toSet()).filter(::unguarded)
         val foes = deployed.filter { it.side != m.side }
         val scouts = foes.filter { f -> g.data.gearOf(f.def).any { "BINOCULARS" in it.tags } }
         val own = zone.toSet()
@@ -255,12 +258,12 @@ object Deployment {
         }
         val cells = (0 until b.width).flatMap { x -> (0 until b.height).map { y -> Pos(x, y) } }.filter { p ->
             b.passable(p) && !b.dangerous(p) && g.standHeight(p, m) == 0 && !taken(g, p, m) &&
-                foes.all { f -> g.gapIn(m, p, f, f.pos) >= 8 - Geometry.EPS && !g.seesAt(f, f.pos, m, p) } &&
+                foes.all { f -> g.gapIn(m, p, f, f.pos) >= 8 - Geometry.EPS && !g.seesAt(f, f.pos, m, p) } && unguarded(p) &&
                 (p in own || scouts.none { f -> g.gapIn(m, p, f, f.pos) < 16 - Geometry.EPS })
         }
         if (cells.isNotEmpty()) return cells.toSet() + own
         // No legal infiltrator cell: up to 6" outside the Deployment Zone (1.1).
-        return own + nearZone(own)
+        return own + nearZone(own).filter(::unguarded)
     }
 
     private fun cheb(a: Pos, b: Pos) = maxOf(Math.abs(a.x - b.x), Math.abs(a.y - b.y))
@@ -344,14 +347,17 @@ object Deployment {
         order += Tr.t("deploy.side_deploys_first", "v" to ('A' + turn), "v2" to (if (g.models.count { it.side == 0 } == g.models.count { it.side == 1 }) Tr.t("deploy.die_roll") else Tr.t("deploy.more_models")))
         val noRoom = ArrayList<GameState.Battery>()
         for (phase in 0..3) {
-            val remaining = Array(2) { s -> g.models.filter { it.side == s && it.alive && !it.reserve && phaseOf(it) == phase }.toMutableList() }
+            val remaining = Array(2) { s -> g.models.filter { it.side == s && it.alive && !it.reserve && g.phaseOf(it) == phase }.toMutableList() }
             // SIM-25: a gun battery takes its side's place in the order like a unit (Sultanate p.21); the AI deploys its own after its models, next to its crew
+            // Trench Companion (Rulebook p.74): it can be deployed immediately after its owner, so it waits for it and its side then goes on with it
+            val next = arrayOfNulls<ModelState>(2)
+            fun turnOf(s: Int): List<ModelState> = next[s]?.let { listOf(it) } ?: remaining[s].filter { c -> g.ownerOf(c).let { o -> o == null || o in deployed || !o.alive || o.reserve } }.ifEmpty { remaining[s] }.toList()
             fun guns(s: Int) = if (phase == 0) g.batteriesToDeploy(s).filter { it !in noRoom } else emptyList()
             while ((0..1).any { remaining[it].isNotEmpty() || guns(it).isNotEmpty() }) {
                 if (remaining[turn].isEmpty() && guns(turn).isEmpty()) turn = 1 - turn
                 val m: ModelState; val at: Pos; var pt: Pt? = null
                 val asked = byHand(turn) && (remaining[turn].isNotEmpty() || g.batteryAnchors(turn).isNotEmpty())
-                val choice = if (asked) ask(turn, remaining[turn].toList()) else null   // APP-121: a copy, the screen lists it while Deploy rest empties the live list
+                val choice = if (asked) ask(turn, turnOf(turn)) else null   // APP-121: a copy, the screen lists it while Deploy rest empties the live list
                 if (choice == DeployChoice.Auto) auto += turn
                 if (choice is DeployChoice.PlaceBattery || (choice !is DeployChoice.Place && remaining[turn].isEmpty())) {
                     val gun = guns(turn).first()
@@ -366,17 +372,18 @@ object Deployment {
                 if (choice != null) {
                     when (choice) {
                         is DeployChoice.Place -> { m = choice.model; at = choice.at; pt = choice.pt }
-                        else -> { m = remaining[turn].first(); at = if (phase >= 1) aiInfiltrate(g, m, rng) else aiChoose(g, m, rng) }
+                        else -> { m = turnOf(turn).first(); at = if (phase >= 1) aiInfiltrate(g, m, rng) else aiChoose(g, m, rng) }
                     }
                 } else {
-                    m = remaining[turn].first(); at = if (phase >= 1) aiInfiltrate(g, m, rng) else aiChoose(g, m, rng)
+                    m = turnOf(turn).first(); at = if (phase >= 1) aiInfiltrate(g, m, rng) else aiChoose(g, m, rng)
                 }
-                require(m in remaining[turn]) { Tr.t("deploy.model_already_deployed") }
+                require(m in turnOf(turn)) { Tr.t("deploy.model_already_deployed") }
                 require(at in allowedCells(g, m)) { Tr.t("deploy.is_not_a_legal_cell", "at" to at, "v" to m.def.name) }
                 m.pos = at
                 if (pt != null && pt.cell == at && pointOk(g, m, pt)) m.at = pt
                 remaining[turn].remove(m)
                 deployed += m
+                next[turn] = g.companionOf(m)?.takeIf { it in remaining[turn] }
                 order += Tr.t("deploy.deployed_at", "v" to g.name(m), "atX" to at.x, "atY" to at.y, "v2" to (if (phase == 2) " " + Tr.t("deploy.infiltrating") else if (phase == 3 && !inZone(g, m.side, at)) " " + Tr.t("deploy.automaton_destrier") else if (phase == 1 && !inZone(g, m.side, at)) " " + Tr.t("deploy.flanking") else ""))
                 // After the carrier is deployed its Altar of Torment may be set up anywhere wholly inside its Deployment Zone (the carrier no longer carries it).
                 altarOf[m.id]?.let { al ->
@@ -389,7 +396,7 @@ object Deployment {
                 }
                 // Anqa Guard, Pre-battle Deployment (Sultanate p.20): anywhere wholly within the Deployment Zone
                 if (g.hasKit(m, "anqa-guard")) g.deployGuard(m, g.altarAnchors(m.side).toList()) { card -> (if (byHand(m.side)) hooks(m.side)?.chooseCell(card) else null) ?: card.suggested }
-                turn = 1 - turn
+                if (next[turn] == null) turn = 1 - turn
             }
             if (phase == 0) for (s in 0..1) if (s !in manual) rapidRedeploy(g, s, rng, order) else if (byHand(s)) hooks(s)?.let { humanRedeploy(g, s, it, order) }
         }
