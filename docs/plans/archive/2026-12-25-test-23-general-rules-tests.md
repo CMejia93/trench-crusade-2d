@@ -32,3 +32,7 @@ Commit: `TEST: TEST-23 the 13 general rules without a test have one`. **Phone te
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| code thread (cloud, with BUILDER-31) | 2026-12-25 00:02 Lima | 2026-12-25 00:20 Lima | 18m | a814166 | done |
+
+## Outcome
+The 13 rules have their tests in `GeneralRulesTest` (deeds too, in Scenario.I and IX rather than `DeedsTest`, as SCENARIOS-19 takes them out of Elimination); no rule turned out wrong. `tools/rule_tests.py --no-map`: 808 rules, 0 none. Full quick suite: 2,560 tests.

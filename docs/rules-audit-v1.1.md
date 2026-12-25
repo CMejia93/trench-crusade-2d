@@ -83,5 +83,5 @@ Every name in the 11 books that could be a rule was compared once with the game'
 
 - **Known but not played:** Battlekit and abilities the app labels "not simulated" although they matter in a match are one finding, RULES-34.
 - **Set aside:** lore, campaign rules (pp.45-75, with the Campaign Glory Items a warband can only find in a campaign, p.65), the nine scenarios the app leaves out (II-VIII, X, XI), and 02 "Known gaps".
-- **General rules** (pp.10-33, 42-43, 77-98) are listed by name and page in `tools/general-rules.json`: 160 names. 13 of them have no test (TEST-23).
+- **General rules** (pp.10-33, 42-43, 77-98) are listed by name and page in `tools/general-rules.json`: 160 names. 13 of them had no test; TEST-23 added them.
 - **Limits of this check:** it finds a rule the game does not have at all. It does not find a rule applied partly wrong.
