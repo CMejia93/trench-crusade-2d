@@ -29,7 +29,7 @@ class ClimbCostTest {
     /** What a drag onto each legal point of the first cell of the top costs. */
     private fun dragCosts(g: GameState, to: Pos = Pos(5, 3)): List<Int> {
         val m = g.models[0]
-        return g.board.clearanceFor(g.baseMm(m)).spots(to).mapNotNull { g.reachAt(m, it, 600) }.also { assertTrue(it.isNotEmpty(), "somewhere to stand") }
+        return g.board.clearanceFor(g.baseMm(m)).lattice(to).mapNotNull { g.reachAt(m, it, 600) }.also { assertTrue(it.isNotEmpty(), "somewhere to stand") }
     }
 
     @Test fun `p19 a tap on the top of a sheer surface costs its height`() {
@@ -70,7 +70,7 @@ class ClimbCostTest {
     @Test fun `p19 a dragged climb leaves only the rest of the Move`() {
         for (high in 2..4) {
             val g = game(board(high)); val m = g.models[0]; g.multiStepSide = 0
-            val at = assertNotNull(g.board.clearanceFor(g.baseMm(m)).spots(Pos(5, 3)).filter { g.reachAt(m, it, 600) != null }.minByOrNull { it.x })
+            val at = assertNotNull(g.board.clearanceFor(g.baseMm(m)).lattice(Pos(5, 3)).filter { g.reachAt(m, it, 600) != null }.minByOrNull { it.x })
             g.applyAction(Action.Move(Pos(5, 3), at), ScriptedRng(listOf(6, 6, 6, 6)))
             assertEquals(Pos(5, 3), m.pos, "the climb succeeds")
             assertTrue(g.moveBudgetH() <= 600 - high * 100, "$high\" climbed, ${g.moveBudgetH()} hundredths left of 600")

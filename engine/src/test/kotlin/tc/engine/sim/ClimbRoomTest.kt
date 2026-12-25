@@ -35,21 +35,29 @@ class ClimbRoomTest {
             looks = List(w * h) { i -> if (piece(i)) Look.STONE_WALL else Look.NONE })
     }
 
-    private fun game(b: Board, id: String = "janissary"): GameState {
-        val m = ModelState(0, 0, 0, data.model(id), start)
+    private fun game(b: Board, id: String = "janissary", at: Pos = start): GameState {
+        val m = ModelState(0, 0, 0, data.model(id), at)
         return GameState(data, b, listOf(m), 5, TestShared.cache, ArrayList()).also { it.startTurn(SeededRng(1)); it.beginActivation(m) }
     }
 
-    @Test fun `p15 p19 small bases climb onto a 1in ledge, 40mm and 60mm bases are refused for want of room`() {
-        for (id in listOf("azeb-skirmisher", "janissary")) {
-            val g = game(ledge(1), id); val m = g.models[0]
-            assertTrue(Pos(6, 4) in g.moveCellsH(m, 600), "$id (${m.def.baseMm}mm): more than half its base on a 1\" ledge")
-        }
-        for (id in listOf("hell-knight", "brazen-bull")) {
-            val g = game(ledge(1), id); val m = g.models[0]
-            assertFalse(Pos(6, 4) in g.moveCellsH(m, 600), "$id (${m.def.baseMm}mm): a 1\" ledge is too narrow")
-            assertNull(g.movePlanH(m, Pos(6, 4), budget = 600), "$id: no route stops partway up")
-            assertEquals(ClimbBlock.ROOM, g.blockedClimbsH(m, 600)[Pos(6, 4)], "$id: shown as refused, no room for the base")
+    /**
+     * MOVE-22: a 40mm base centred just inside the ledge's edge has a little more than half of itself on it (Rulebook p.15). It was taken there on a ledge
+     * facing right and refused on one facing left; now both sides of the table are played alike.
+     */
+    @Test fun `p15 p19 bases up to 40mm climb onto a 1in ledge from either side, a 60mm base is refused for want of room`() {
+        for (turned in listOf(false, true)) {
+            fun at(p: Pos) = if (turned) Pos(w - 1 - p.x, h - 1 - p.y) else p
+            val b = ledge(1).let { l -> if (turned) Board(w, h, List(w * h) { Terrain.OPEN }, List(w * h) { i -> l.heightAt(at(Pos(i % w, i / w))) }) else l }
+            for (id in listOf("azeb-skirmisher", "janissary", "hell-knight")) {
+                val g = game(b, id, at(start)); val m = g.models[0]
+                assertTrue(at(Pos(6, 4)) in g.moveCellsH(m, 600), "$id (${m.def.baseMm}mm, turned $turned): more than half its base on a 1\" ledge")
+                val spot = g.ptOf(m, at(Pos(6, 4)))
+                assertTrue(Geometry.fractionIn(spot, g.rad(m)) { b.heightAt(it) == 3 } > 0.5, "$id at $spot")
+            }
+            val g = game(b, "brazen-bull", at(start)); val m = g.models[0]
+            assertFalse(at(Pos(6, 4)) in g.moveCellsH(m, 600), "${m.def.baseMm}mm, turned $turned: a 1\" ledge is too narrow")
+            assertNull(g.movePlanH(m, at(Pos(6, 4)), budget = 600), "no route stops partway up")
+            assertEquals(ClimbBlock.ROOM, g.blockedClimbsH(m, 600)[at(Pos(6, 4))], "shown as refused, no room for the base")
         }
     }
 

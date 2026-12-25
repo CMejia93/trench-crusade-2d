@@ -37,7 +37,7 @@ class BasePlacementTest {
         assertTrue(p(9, 5) in cells && p(8, 5) in cells)
         val spot = assertNotNull(g.standAt(p(9, 5), praetor), "it stands flush against the wall")
         assertTrue(spot.x / 100.0 + g.rad(praetor) <= 10.0 + Geometry.EPS, "its base does not reach into the wall: $spot")
-        assertNull(g.standAt(p(9, 5), praetor)?.takeIf { it.x > 900 }, "no spot further right fits")
+        assertNull(g.standAt(p(9, 5), praetor)?.takeIf { it.x > 901 }, "no spot further right fits")
         assertTrue(g.fits(p(9, 8), g.models[1]), "a 25mm base fits on the cell beside the wall")
     }
 

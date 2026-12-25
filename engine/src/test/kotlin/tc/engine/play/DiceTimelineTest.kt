@@ -97,7 +97,7 @@ class DiceTimelineTest {
     private class Seen(val fx: List<Fx>, val rolls: Map<Int, RollEvent>, val log: List<RollEvent>, val history: List<HistoryEntry>)
 
     /** One game in which the human attacks when it can, at [pace]; every animation is skipped at once so the test runs fast. */
-    private fun play(pace: Double, dice: Boolean, seed: Long = 8L): Seen {   // seed 8: both sides attack, some with an injury roll (re-chosen for SIM-48; seed 2 before)
+    private fun play(pace: Double, dice: Boolean, seed: Long = 9L): Seen {   // seed 9: both sides attack, some with an injury roll (re-chosen for MOVE-22; seed 8 before)
         val s = InteractiveSession(data, mine, theirs, Scenario.I, seed, 0, manualDeploy = false).noPause()
         s.pace = pace; s.endPauseMs = 0; s.askBlessing = false; s.diceAnimation = dice
         val fx = CopyOnWriteArrayList<Fx>(); val rolls = java.util.concurrent.ConcurrentHashMap<Int, RollEvent>(); val done = CountDownLatch(1)
@@ -297,7 +297,7 @@ class DiceTimelineTest {
         val back = r.fx.last().motion as Motion.Travel
         assertTrue(back.back, "${r.seen}"); assertEquals(cells(6..9), r.travel(0).path)
         assertEquals(Pos(9, 8), back.path.first()); assertEquals(r.at, back.path.last()); assertTrue(r.at.x < 9)
-        assertEquals(r.at.x - 6, r.entries.single().inches, "as far as it got")
+        assertEquals(Math.round(FxPose.travelInches(r.travel(0)) - FxPose.travelInches(back)), r.entries.single().inches, "as far as it got")
     }
 
     @Test fun `APP-183 a move with no roll on the way stays one motion`() {

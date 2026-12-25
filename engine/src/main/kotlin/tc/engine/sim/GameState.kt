@@ -544,17 +544,17 @@ class GameState(
         var near: ArrayList<ModelState>? = null
         for (o in models) if (o !== m && o.onTable && o.pos.x >= 0 && abs(o.at.x - cx) < reach && abs(o.at.y - cy) < reach && only(o) && !apartByDeck(p, m, o)) (near ?: ArrayList<ModelState>(4).also { near = it }).add(o)
         // leaning toward a point uses the spots next to the centre first (a lattice step either way), so the measured route is not stretched by more than
-        // that; spots further out are only for a base that does not fit nearer the centre (against a wall). Without a point: nearest the centre first.
+        // that; the edge spots are only for a base that does not fit nearer the centre (against a wall, MOVE-4). Without a point: nearest the centre first.
+        // MOVE-22: equal spots by the cell's own half of the table
         var best: Pt? = null; var bestKey = Long.MAX_VALUE
-        // MOVE-4: the edge spots come after every lattice spot, so they are used only where no lattice spot fits
-        for (k in ClearanceMap.ALL_SPOTS.indices) {
-            val off = ClearanceMap.ALL_SPOTS[k]
+        val all = ClearanceMap.spotsIn(board, p)
+        for (k in all.indices) {
+            val off = all[k]
             val sx = x0 + off.x; val sy = y0 + off.y
             val edge = if (k >= ClearanceMap.SPOTS.size) 1L shl 56 else 0L
             val key = edge + if (toward == null) k.toLong() else {
-                val inner = if (abs(sx - cx) <= Geometry.LATTICE && abs(sy - cy) <= Geometry.LATTICE) 0L else 1L
                 val dx = (sx - toward.x).toLong(); val dy = (sy - toward.y).toLong()
-                (inner shl 50) + (dx * dx + dy * dy) * 32 + k
+                (dx * dx + dy * dy) * 32 + k
             }
             if (key >= bestKey) continue
             val s = Pt(sx, sy, p.up)
@@ -591,8 +591,9 @@ class GameState(
         // against a wall: the spot that fits, nearest the centre (then nearest `toward`)
         var best = lean; var bestKey = Long.MAX_VALUE
         val x0 = c.x * Geometry.UNIT; val y0 = c.y * Geometry.UNIT
-        for (k in ClearanceMap.ALL_SPOTS.indices) {
-            val off = ClearanceMap.ALL_SPOTS[k]; val s = Pt(x0 + off.x, y0 + off.y, c.up)
+        val all = ClearanceMap.spotsIn(board, c)
+        for (k in all.indices) {
+            val off = all[k]; val s = Pt(x0 + off.x, y0 + off.y, c.up)
             if (!map.canStop(s)) continue
             val edge = if (k >= ClearanceMap.SPOTS.size) 1L shl 56 else 0L
             val key = edge + if (toward == null) k.toLong() else { val dx = (s.x - toward.x).toLong(); val dy = (s.y - toward.y).toLong(); (dx * dx + dy * dy) * 32 + k }

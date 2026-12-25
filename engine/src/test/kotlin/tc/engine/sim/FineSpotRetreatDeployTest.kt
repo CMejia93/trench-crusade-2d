@@ -20,7 +20,7 @@ class FineSpotRetreatDeployTest {
         g.startTurn(SeededRng(1)); g.beginActivation(g.models[0])
         val m = g.models[0]; val e = g.models[1]
         val r = g.legalActions().filterIsInstance<Action.Retreat>().maxBy { Math.abs(it.to.x - e.pos.x) + Math.abs(it.to.y - e.pos.y) }
-        val pts = g.board.clearanceFor(g.baseMm(m)).spots(r.to).filter { g.retreatPointOk(m, it) && it != g.ptOf(m, r.to) }
+        val pts = g.board.clearanceFor(g.baseMm(m)).lattice(r.to).filter { g.retreatPointOk(m, it) && it != g.ptOf(m, r.to) }
         assertTrue(pts.isNotEmpty(), "some other point of ${r.to} fits")
         val near = Pt(e.at.x - Geometry.UNIT, e.at.y)
         assertTrue(!g.retreatPointOk(m, near))
@@ -35,8 +35,8 @@ class FineSpotRetreatDeployTest {
         var chosen: Pt? = null
         Deployment.run(g, SeededRng(5), humanSide = 0) { remaining ->
             val m = remaining.first()
-            val cell = Deployment.allowedCells(g, m).first { c -> g.board.clearanceFor(g.baseMm(m)).spots(c).any { it != g.ptOf(m, c) && g.canStandAt(m, it) } }
-            val pt = g.board.clearanceFor(g.baseMm(m)).spots(cell).first { it != g.ptOf(m, cell) && g.canStandAt(m, it) }
+            val cell = Deployment.allowedCells(g, m).first { c -> g.board.clearanceFor(g.baseMm(m)).lattice(c).any { it != g.ptOf(m, c) && g.canStandAt(m, it) } }
+            val pt = g.board.clearanceFor(g.baseMm(m)).lattice(cell).first { it != g.ptOf(m, cell) && g.canStandAt(m, it) }
             chosen = pt
             DeployChoice.Place(m, cell, pt)
         }

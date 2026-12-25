@@ -85,7 +85,7 @@ class DragSessionTest {
                             val home = m.pos
                             m.pos = from
                             val plan = g.movePlanH(m, to, budget = g.moveBudgetH())
-                            if (plan != null && plan.cells == listOf(to)) for (q in b.clearanceFor(g.baseMm(m)).spots(to)) {
+                            if (plan != null && plan.cells == listOf(to)) for (q in b.clearanceFor(g.baseMm(m)).lattice(to)) {
                                 val sn = s.dragTo(q.x / 100f, q.y / 100f, setOf(to)) ?: continue
                                 if (sn.to != to) continue
                                 // the point the drag settled on: `q` itself may have no room for the base, and the nearest one that has may take another way

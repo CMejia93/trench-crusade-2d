@@ -57,7 +57,7 @@ class FineSpotTest {
     @Test fun `every point reachAt accepts can be moved to, and the Movement left counts the route`() {
         val g = game(p(2, 3), p(22, 0))
         val m = g.models[0]
-        val pts = g.board.clearanceFor(g.baseMm(m)).spots(p(5, 4)).filter { g.reachAt(m, it, g.moveBudgetH()) != null }
+        val pts = g.board.clearanceFor(g.baseMm(m)).lattice(p(5, 4)).filter { g.reachAt(m, it, g.moveBudgetH()) != null }
         assertTrue(pts.size >= 8, "most of the cell's 16 points")
         for (pt in pts) {
             val g2 = game(p(2, 3), p(22, 0)); val m2 = g2.models[0]
