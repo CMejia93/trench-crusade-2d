@@ -134,4 +134,14 @@ class LargeBaseLevelTest {
         }
         assertTrue(raised > 0, "some tables have such cells (Corner ruins, tower tops)")
     }
+
+    @Test fun `Ropes and Pitons - a Mountaineer Kit adds 1 DICE to the Risky Climb (Rulebook p41)`() {
+        fun arrives(key: String): Boolean {
+            val g = game(ruin(), key, Pos(5, 5))
+            g.apply(Action.Move(notch), tc.engine.dice.ScriptedRng(listOf(1, 1, 6) + List(20) { 1 }))   // 2 without the third die, 7 with it
+            return g.models[0].pos == notch
+        }
+        assertTrue(arrives("brazen-bull+mountaineer-kit"))
+        assertFalse(arrives("brazen-bull"))
+    }
 }

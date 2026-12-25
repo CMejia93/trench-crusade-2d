@@ -315,4 +315,15 @@ class GunBatteryTest {
         own.apply(own.legalActions().filterIsInstance<Action.Shoot>().first(), rolls())
         assertNull(seen.last().origin, "a model's own shot leaves the model")
     }
+
+    @Test fun `Unstoppable Object - a survivor of the Mobile Grand Cannon is pushed D6 inches away (Rulebook p72)`() {
+        fun thrown(key: String, weapon: String): Int {
+            val g = bench(at(0, key, 5), at(1, "yeoman", 20))
+            g.resolveAttack(g.models[0], data.weapon(weapon), g.models[1], tc.engine.dice.ScriptedRng(listOf(6, 6, 1, 1, 1, 1) + List(20) { 3 }))
+            assertEquals(Status.ACTIVE, g.models[1].status)
+            return g.models[1].pos.x - 20
+        }
+        assertEquals(3, thrown("brazen-bull+mobile-grand-cannon", "mobile-grand-cannon"))
+        assertEquals(0, thrown("lieutenant+bolt-action-rifle", "bolt-action-rifle"))
+    }
 }
