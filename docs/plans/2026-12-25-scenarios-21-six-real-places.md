@@ -4,7 +4,7 @@ Written against 75af02ec (main, 2026-12-25, the planner). No code changed or run
 
 **Lane, model, size:** [THREAD] [Opus], 3-5 h Active in four parts, a gate after P1; the balance games of P3 add about 2-3 h of machine time in the background. Compare SCENARIOS-7 (3 h 46 min) and SIM-48 (1 h 16 min for one table's lean).
 **Waits:** ⛓ SCENARIOS-20: the buildings, paving and pieces these tables are made of.
-**Collisions checked (75af02ec):** SCENARIOS-20: locked. The rest as in SCENARIOS-20: none.
+**Collisions checked (75af02ec):** SCENARIOS-20: locked. SCENARIOS-22 to 28: `Maps.kt`, `Scenario.mapId`, `ScenarioTest`, split below. The rest as in SCENARIOS-20: none.
 
 ## Choices: asked 2026-12-25, planned on the recommended answer
 1. **One-off buildings** (recommended) or mirrored tables. A town has one town hall, so pieces stand once and the sides are made even by measuring (P3). Mirrored: every place gets a half-turn twin of each building, P3 shrinks to a check, and a station gets two station houses.
@@ -31,7 +31,8 @@ All 36" square, the zones and their trenches unchanged (SCENARIOS-5, 12, 14): pi
 1. Draw the six as `MapLayout`s in a probe (not committed). Each passes every hard check of the validator. Longest open lane 24" or less; neither zone sees into the other from its floor.
 2. A sheet a place: from above, and in 3D from both zones; pieces, heights, markers and routes for 60 mm bases marked; two lines on the story (p.29, "Imagine a little story for the battlefield").
 3. A quick lean: 200 games each, to catch a layout that is far off before it is shown.
-4. **Gate:** Christian approves, changes or renames each place. He can approve some and send back others: P2 starts with those.
+4. The Villa also has a piece on each of II's four spots, (18,8) (18,28) (11,18) (25,18) (SCENARIOS-22, "The book's numbers"), so it can become II's table. If I's five and II's four do not fit together, say so at the gate and keep I's.
+5. **Gate:** Christian approves, changes or renames each place. He can approve some and send back others: P2 starts with those.
 
 ## P2: build them (about 1-1.5 h)
 1. `Maps.places` replaces `Maps.newTables`; `MapProfile.strictTables` reads it. `MapLayout.madeFor` becomes a list, its first entry the home scenario.
@@ -54,8 +55,21 @@ All 36" square, the zones and their trenches unchanged (SCENARIOS-5, 12, 14): pi
 Commits: `SCENARIOS: SCENARIOS-21 P2 six places, each built for a scenario (Rulebook p.29-32, p.77-98)`, `P3 even sides`, `P4 the table list by scenario; the six old tables removed`.
 
 ## Shared with the other plans
-- **The eight scenarios not in the app** are another plan. Their rules, markers and table sizes belong there; their places follow this pattern (one place, one home scenario, the pieces of SCENARIOS-20). Proposed homes: II Hunt for Heroes, the Villa (3 markers); III Relic Hunt, an abbey and its graveyard; IV Trench Warfare, a fortified farm; V Armoured Train, a railway bridge (48", p.84; the wagon is the book's size); VI Dragon Hunt, a burning village street; VII Supply Raid, the Train Station's goods yard; VIII From Below, a quarry; X Don't Breathe, a gasworks (48"); XI The High Ground, a hill town (five pieces 5" or taller).
-- II and I need different markers on the Villa: a piece holds one marker for all scenarios today. The first plan that needs it adds markers by scenario; this one does not.
+- **The nine scenarios not in the app** are SCENARIOS-22 to 28. Rules, markers and table sizes belong there; the places belong here and follow this pattern (one place, one home scenario, the pieces of SCENARIOS-20). A scenario built before its place gets a plain table with its mandatory pieces, which the place replaces. Those places are not in this plan's size: plan each once its scenario is under way. Proposed homes, checked against SCENARIOS-22's table of sizes and archetypes:
+
+| Scenario | Place | Table | Must hold |
+|---|---|---|---|
+| II Hunt for Heroes | the Villa | 36" | four objective pieces |
+| III Relic Hunt | an abbey and its graveyard | 36" | six reliquaries on reachable ground |
+| IV Trench Warfare | a fortified farm | 36" | three 8" x 4" trench sections in the defender's zone, nothing else in either zone |
+| V Armoured Train | a railway bridge | 48" | two embankments 5" high, a bridge, three 4" x 8" wagons |
+| VI Dragon Hunt | burning farmland with a ruined hamlet (No Man's Land or Trench Lines only) | 40" | room for a 120 mm base |
+| VII Supply Raid | the Train Station's goods yard | 36" | room for six caches |
+| VIII From Below | a quarry | 40" | three 4" pits, no terrain within 1" |
+| X Don't Breathe | a gasworks | 48" | six trench sections, four bunkers, nothing else in either zone |
+| XI The High Ground | a hill town | 36" | five pieces 5" or taller, 3" apart, the middle one tallest |
+
+- II and I need different markers on the Villa: a table has one set of markers for all scenarios today. The first plan that needs it adds markers by scenario; this one does not.
 - **Campaign mode** picks scenarios (p.51), and a scenario brings its place: nothing to wait for either way.
 
 ## Tests to run

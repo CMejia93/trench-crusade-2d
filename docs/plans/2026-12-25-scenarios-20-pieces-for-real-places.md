@@ -4,7 +4,7 @@ Written against 75af02ec (main, 2026-12-25, the planner). No code changed or run
 
 **Lane, model, size:** [THREAD] [Opus], 2-3 h Active in three parts, a commit each. Compare SCENARIOS-6 (3 h 22 min, more pieces) and SCENARIOS-18 (44 min).
 **Waits:** none. SCENARIOS-21 (backlog) builds the places from this.
-**Collisions checked (75af02ec):** APP-227: light values only, only Christian's look is left; APP-146: figures, no shared file, on branches kept on the PC; BUILDER-24, BUILDER-19, APP-28, APP-39, APP-36, APP-103: none; 06 has no open finding. Unmerged branches naming SCENARIOS IDs are leftovers of finished items. The campaign and remaining-scenarios plans were being written at the same time and could not be read: see "Shared with the other plans" in SCENARIOS-21.
+**Collisions checked (75af02ec):** APP-227: light values only, only Christian's look is left; APP-146: figures, no shared file, on branches kept on the PC; BUILDER-24, BUILDER-19, APP-28, APP-39, APP-36, APP-103: none; 06 has no open finding. Unmerged branches naming SCENARIOS IDs are leftovers of finished items. SCENARIOS-22 to 28 (planned the same day): `Maps.board`, `BoardDto` and `TerrainPieces`, ordered, not locked: whoever lands second rebases; SCENARIOS-25 uses the wagon, and whoever builds it first, the other reuses it. The campaign plan was still being written and could not be read.
 
 ## Why
 Today a table is loose pieces on bare earth, each with a twin turned half way round. Three things stop it reading as a place: every building is a small box from a fixed maker, there are no roads, rails or floors, and nothing can stand once only without failing `half-turn-symmetry`.
@@ -21,7 +21,7 @@ Drawing only: a paved cell plays exactly as it did. Movement, cover and sight ne
 1. Five surfaces in `tools/terrain/surfaces.py`: `cobbles`, `road` (rutted, two wheel tracks), `rails` (sleepers and track), `flagstones`, `floorboards`. `scrub` is the lawn. The README says to add at the end of `SURFACES`; the two decor layers are baked after it, so in `TableMesh.Surface` the new entries go after HEDGE and before DECOR_FACE. `bake.py --check` passes.
 2. `MapLayout.paving: List<Paving>`: a surface, a rectangle in layout cells, and whether it is turned. `Maps.board` puts it on `Board.paving: Map<Pos, Paved>`. The later rectangle wins. Paving may cross a zone's level gaps, never its trench, parapet or rim.
 3. `TableMesh.groundSurface` and `groundTurned` read it for flat OPEN cells at 0" only (the 2D map follows through `fromAbove`). A building's own floor is `floorboards` or `flagstones`, chosen by the building.
-4. Carry it wherever a board is copied: `layoutView`, `onOneTable`, Lordship of This World's moved piece (`Board.kt`, the `copy` near line 444), `BoardDto` (default empty; `PROTOCOL` 12 to 13, since `Wire` refuses unknown fields), saved matches (an old one opens with none).
+4. Carry it wherever a board is copied: `layoutView`, `onOneTable`, Lordship of This World's moved piece (`Board.kt`, the `copy` near line 444), `BoardDto` (default empty; `PROTOCOL` up by one, since `Wire` refuses unknown fields), saved matches (an old one opens with none).
 5. `MapIo`: `paving` with an empty default in `MapFileDto`, schema stays 4 (it ignores unknown keys). The map builder keeps a copied table's paving; painting it is not in this plan.
 
 Commit: `SCENARIOS: SCENARIOS-20 P2 roads, rails and paved ground, drawn only`.
