@@ -162,7 +162,7 @@ internal fun GameState.applyHazardInjury(t: ModelState, dice0: Int, rng: Rng, wh
         InjuryOutcome.DOWN -> { addBlood(t, if (t.status == Status.DOWN) 2 else 1); t.status = Status.DOWN }
         InjuryOutcome.OUT_OF_ACTION -> {
             t.status = Status.OUT
-            scoreTaken(t)
+            onOut(t)
         }
     }
     note(tc.engine.play.LogText.DETAIL + Tr.t("log.rolls.outcome_line", "t" to name(t), "why" to why, "outcome" to outcome.label()))

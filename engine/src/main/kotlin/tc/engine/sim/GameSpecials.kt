@@ -413,7 +413,7 @@ internal fun GameState.detonateMine(b: ModelState, rng: Rng) {
     offTurn(OffTurn.MINE) { for ((v, extra) in detonateVictims(b)) if (!over && v.alive) resolveAttack(b, MARTYRDOM_BLAST[extra], v, rng, skipHit = true) }
     if (!over && b.alive) {
         b.status = Status.OUT
-        scoreTaken(b)
+        onOut(b)
         note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.is_taken_out_of_action", "b" to name(b)))
         if (b.id == active?.id) endAct(EndReason.OUT_OF_ACTION)
         checkElimination()
@@ -426,7 +426,7 @@ internal fun GameState.burstGut(b: ModelState, rng: Rng) {
     offTurn(OffTurn.MINE) { for ((v, _) in detonateVictims(b)) if (!over && v.alive) resolveAttack(b, GUT_BURST, v, rng, skipHit = true) }
     if (!over && b.alive) {
         b.status = Status.OUT
-        scoreTaken(b)
+        onOut(b)
         note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.is_taken_out_of_action_2", "b" to name(b)))
         if (b.id == active?.id) endAct(EndReason.OUT_OF_ACTION)
         checkElimination()
@@ -574,7 +574,7 @@ private fun GameState.detonate(m: ModelState, rng: Rng) {
     if (!m.alive) { m.usedUp += "awaited-out"; return }
     if ("minenhelm" in m.def.gear) {
         m.status = Status.OUT; m.usedUp += "awaited-out"
-        scoreTaken(m)
+        onOut(m)
         note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.last_act_is_killed_by", "m" to name(m), "rule" to Names.rule("Minenhelm")))
         if (m.id == active?.id) endAct(EndReason.OUT_OF_ACTION)
         checkElimination()
