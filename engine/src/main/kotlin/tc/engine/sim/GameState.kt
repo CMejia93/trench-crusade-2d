@@ -725,12 +725,18 @@ class GameState(
     fun isStrong(m: ModelState) = "STRONG" in m.def.keywords
     /** BUILDER-9: what each model cost in its warband (by side, then slot), with the variant's prices; null: the plain price. */
     var warbandCosts: Array<List<Int>?> = arrayOf(null, null)
-    /** SIM-30: Glory Points per model at the variant's own prices, for the AI's [aiWorth] and for [worth]. */
+    /** SIM-30: Glory Points per model at the variant's own prices ([gloryOf]). */
     var warbandGlory: Array<List<Int>?> = arrayOf(null, null)
     /** Ducats the model cost: its share of its warband's price when the game knows it (a Prussian Incendiary at 15), else its plain price. */
     fun cost(m: ModelState) = warbandCosts[m.side]?.getOrNull(m.slot) ?: data.totalCost(m.def)
+    /** The Glory Points a model and its Battlekit cost: at its warband's own prices when the game knows them, else the plain price. */
+    fun gloryOf(m: ModelState) = warbandGlory[m.side]?.getOrNull(m.slot) ?: data.gloryCost(m.def)
     /** SCENARIOS-19: what a model is worth on the table: its Cost, Battlekit included, and [GLORY_VALUE] for each Glory Point, at the warband's own prices. */
-    fun worth(m: ModelState) = cost(m) + GLORY_VALUE * (warbandGlory[m.side]?.getOrNull(m.slot) ?: data.gloryCost(m.def))
+    fun worth(m: ModelState) = cost(m) + GLORY_VALUE * gloryOf(m)
+    /** RULES-31, Great War (Rulebook p.98): the Victory Points for a model Out of Action: its ducats divided by 10, rounded up, and 3 for each Glory Point, worked out apart. */
+    fun takenVp(m: ModelState) = (cost(m) + 9) / 10 + 3 * gloryOf(m)
+    /** [m] is Out of Action: in the Great War its opponent scores [takenVp], whoever or whatever did it. */
+    internal fun scoreTaken(m: ModelState) { if (scenario.vpPerTenDucatsTaken) vp[1 - m.side] += takenVp(m) }
     fun rangedWeapons(m: ModelState): List<WeaponDef> = if (m.def.ranged == null) emptyList() else
         data.weaponsOf(m.def).filter { it.kind == WeaponKind.RANGED }.distinctBy { it.id }
     fun meleeWeapons(m: ModelState): List<WeaponDef> = if (m.def.melee == null) emptyList() else data.weaponsOf(m.def).filter { it.kind == WeaponKind.MELEE } + deCoronate(m)

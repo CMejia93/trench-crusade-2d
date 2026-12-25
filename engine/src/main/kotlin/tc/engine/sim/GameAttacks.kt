@@ -926,7 +926,7 @@ private fun GameState.attackCore(a: ModelState, w0: WeaponDef, t: ModelState, rn
                 a.usedUp += "chosen-sons-used"; a.def = data.model(a.def.key + "+tough").copy(name = a.def.name); note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.gains_tough_for_the_rest", "a" to name(a), "rule" to Names.rule("Chosen Sons")))
             }
             if (w.kind == WeaponKind.MELEE && t.side == a.side && "whip-of-god" in a.def.abilities) { whipDice[a.side]++; note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.a_d_is_set_aside", "v" to whipDice[a.side], "rule" to Names.rule("Whip of God"))) }
-            if (scenario.vpPerTenDucatsTaken) vp[1 - t.side] += (cost(t) + 9) / 10   // friendly-fire losses also score for the opponent
+            scoreTaken(t)   // friendly-fire losses also score for the opponent
             if (t.side != a.side) {
             if (bloodbath && t.enemyKills > 0) deed(a.side, "Personal Revenge")
             if (a.startedActivationDown && a.id == active?.id) deed(a.side, "Resist and Bite")
