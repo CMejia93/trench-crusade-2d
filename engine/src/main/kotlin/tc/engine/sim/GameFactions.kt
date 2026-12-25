@@ -292,7 +292,7 @@ internal fun GameState.procesionKill(a: ModelState, t: ModelState) {
  * (the Cavalcade is known by its War Prophet's Day of His Wrath). The default picks an ELITE model before others, the one nearest an enemy.
  */
 internal fun GameState.favourOfTheLord() {
-    for (side in 0..1) {
+    for (side in taskOrder) {
         if (!sideHas(side, "day-of-his-wrath")) continue
         val options = models.filter { it.side == side && it.onTable && it.alive }
         if (options.isEmpty()) continue
@@ -304,7 +304,7 @@ internal fun GameState.favourOfTheLord() {
 fun GameState.autoFavour(options: List<ModelState>): ModelState? =
     options.minWithOrNull(compareBy<ModelState>({ if ("ELITE" in it.def.keywords) 0 else 1 }, { m -> enemiesOf(m).filter { it.onTable }.minOfOrNull { apart(m, it) } ?: 99.0 }))
 internal fun GameState.pettyNobleSin() {
-    for (side in 0..1) {
+    for (side in taskOrder) {
         val ks = models.filter { it.side == side && it.alive && "petty-noble" in it.def.abilities }
         if (ks.isEmpty()) continue
         val fewest = ks.minOf { it.sin }
