@@ -838,8 +838,7 @@ private fun GameState.passMorale(s: Int) {
 
 private fun GameState.morale(rng: Rng) {
     val needs = BooleanArray(2) { s ->
-        // Awaited (Ecclesiastic Prisoner): taken Out of Action by its own Martyrdom Device, it does not count for the Morale Check
-        val down = models.count { it.side == s && it.status != Status.ACTIVE && !it.freed && !(it.status == Status.OUT && "awaited-out" in it.usedUp) }
+        val down = lostForMorale(s)
         !models.any { it.side == s && it.alive && "proud-defiance" in it.def.abilities } &&
             (shaken[s] || down * 2 >= rosterSize[s] - models.count { it.side == s && it.freed } + minOf(9, 3 * shrines[s]))
     }

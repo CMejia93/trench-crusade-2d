@@ -1143,9 +1143,9 @@
   "regimental-kasik": {
    "rules": [
     {
-     "name": "Regimental Kaşik (not simulated)",
-     "text": "No cuentes a los Jenízaros aliados que están fuera de combate en la fase de moral. Cuenta como un Instrumento musical para la habilidad Mehterân.",
-     "enHash": "ec3bd46d5ee06268"
+     "name": "Regimental Kaşik",
+     "text": "Mientras un modelo con esto esté en el campo de batalla, no cuentes a los Jenízaros aliados que están derribados o fuera de combate en la fase de moral. Cuenta como un Instrumento musical para la habilidad Mehterân.",
+     "enHash": "130e1b893d3016f0"
     }
    ]
   },

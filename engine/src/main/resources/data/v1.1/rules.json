@@ -2145,8 +2145,7 @@
     "REQ:janissary+yuzbasi+janissary-officer",
     "LIMIT:1",
     "EQUIPMENT",
-    "LEADER",
-    "UNMODELED"
+    "LEADER"
    ]
   },
   {

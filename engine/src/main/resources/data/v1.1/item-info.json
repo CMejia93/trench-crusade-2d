@@ -1167,8 +1167,8 @@
    "lore": "",
    "rules": [
     {
-     "name": "Regimental Kaşik (not simulated)",
-     "text": "Do not count friendly Janissaries that are Out of Action in the Morale Phase. Counts as a Musical Instrument for the Mehterân ability."
+     "name": "Regimental Kaşik",
+     "text": "While a model with this is on the battlefield, do not count friendly Janissaries that are Down or Out of Action in the Morale Phase. Counts as a Musical Instrument for the Mehterân ability."
     }
    ]
   },
