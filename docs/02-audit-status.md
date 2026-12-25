@@ -20,7 +20,7 @@
 | Movement and measuring (Rulebook pp.15-26) | Done (plan ee14c50, P1 20d8dcb, P2 9682d1c, P3 3ab2209 + 883e0ba, P4 384fe9c, P5 232ce69 + 0e2819b + 22e819d, P6 d71fbbd) | `docs/tabletop-movement-v1.1.md` | Tabletop measuring replaces the cell grid: every model stands on a real point (hundredths of an inch), bases fit the terrain and touch, never overlap; distances base to base with height; moves any angle; jumping gaps (p.20); Line of Sight from eyes to body, partial LoS and Cover (pp.15, 19). Both views draw models at their spot, a ghost base is dragged with a ruler, reach regions are one shape. The old grid mode is gone. Speed 1.17x/1.73x of the grid (budget 2x). |
 
 ## Known gaps in audited factions (rules the builder prices or validates but the simulator does not apply)
-- General: Patron Skills (Dragonslayer, Followers of Saint Patrick); general rules the game lacks: RULES-30 to RULES-33, RULES-35; labelled kit: RULES-34 (06, found by RULES-24).
+- General: Patron Skills (Dragonslayer, Followers of Saint Patrick); labelled kit: RULES-34 (06, found by RULES-24).
 - Tables (SCENARIOS-5): models deploy at ground level only, so a shooter reaches the bank by climbing in its first Activation.
 - New Antioch: Cold Steel discount only in the warband total; Specialist Force campaign parts; Flanking ignores a Scenario that makes Infiltrators deploy normally.
 - Sultanate: nothing (the Grand Cannon gun battery is simulated since SIM-25; the rest since SIM-12).

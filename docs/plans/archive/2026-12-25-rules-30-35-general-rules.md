@@ -64,29 +64,53 @@ Commit: `RULES: RULES-32 an engaged model may Move or Dash within 1" of its enem
 After each item its own tests. At the end `python tools/quicktest.py --run` and the slow classes of `docs/testing.md` that play whole games. Seeded games change: golden values move in the commit that changes them, and it says so. CI judges the rest.
 **Phone test:** one line in 07 for RULES-32 (a model next to an enemy: tap Move, only the cells beside it light up).
 
+## Amendment (2026-12-25, code)
+- **RULES-35, a pair that does meet:** with Chemistry & Alchemy on both sides, each sets up its Elemental Obstacle at the start of the first Turn, and the second may not use the piece the first took. So its Initiative holder is asked who goes first (`ChoiceCard`, own first by default). No other pair can change the other's result.
+- **RULES-30, more places:** the Lance's New Sensations, the Murad Bombard's echo and the Eye of God also take models Down. `ledgeSpot` measures from the base to the edge, so the Lightbringer Rifle's 2" is now a true 2".
+- **RULES-32, the Retreat button:** the app took a drag for a Retreat only when no Move was open, so with both open nobody could have dragged a Retreat. The bar's Retreat button (and its key) now chooses which one a drag means; a tap goes by the cell, since no cell is in both.
+- **RULES-32, measured another way:** instead of ten lists before and after, every template played itself, one side's AI offered the new moves and the other's not. That answers the question directly, with less noise.
+
 ## Execution log
 RULES-33:
 
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| secondary account, cloud (Opus) | 2026-12-25T02:16:00-05:00 | 2026-12-25T02:18:00-05:00 | 2m | 1464531f | done |
 
 RULES-31:
 
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| secondary account, cloud (Opus) | 2026-12-25T02:18:00-05:00 | 2026-12-25T02:23:00-05:00 | 5m | 5d4c1734 | done, amended |
 
 RULES-35:
 
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| secondary account, cloud (Opus) | 2026-12-25T02:23:00-05:00 | 2026-12-25T02:25:00-05:00 | 2m | fd77ab0a | done, amended |
 
 RULES-30:
 
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| secondary account, cloud (Opus) | 2026-12-25T02:25:00-05:00 | 2026-12-25T02:30:00-05:00 | 5m | aae19ba1 | done, amended |
 
 RULES-32:
 
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| secondary account, cloud (Opus) | 2026-12-25T02:30:00-05:00 | 2026-12-25T03:25:00-05:00 | 55m | 11c4e720 | done, amended |
 
+## Outcome (2026-12-25)
+**Intent.** Play five general rules of the Rulebook the game lacked or did differently.
+
+**Applied solution** (pull request 243).
+- **RULES-33** (1464531f): `testDice(forced)`, and the mover's side handed to `forcedPath`, `forcedClimb` and `blowBack`. `ForcedRollMarkersTest`.
+- **RULES-31** (5d4c1734): `gloryOf`, `takenVp` and `scoreTaken`, read by the six places. `GreatWarGloryTest`. The AI counts a ☼ as 30 ducats in XII and Elimination: against itself at 10 it won 751 to 737 in XII and 976 to 981 in Elimination, so nothing is lost; kept, as the scores count it.
+- **RULES-35** (fd77ab0a): `taskOrder` and `startOfTurnTasks`, after the Initiative. `TaskOrderTest`. The list of pairs is in `docs/rules-audit-v1.1.md`.
+- **RULES-30** (aae19ba1): `ledgeCheck` after `placeDown`, `takeDown`, an attack's Down and a hazard's; while a move is under way it waits for its end (`holdLedges`, `settleLedges`). A model that a Fall put Down and the table has no room for goes back up without falling again. `creditKill` counts the attacker's kill for both. `LedgeDownTest`. The AI's odds leave out the Fall.
+- **RULES-32** (11c4e720): `moveSearch` gives a model with enemies within 1" the cells beside all of them (`engagedSearch`); one they do not hold (Elitist, Grand Anchorite, Amalgam) keeps its free Move too, but a Dash leaves nobody. Points, ghosts, routes and ranges follow. `EngagedMoveTest`. An AI offered these moves won 373 to 353 in Scenario I and 298 to 286 in Elimination against one that was not (195 warbands, each against itself). 100 games take 1.7% longer than just before it.
+
+**Left out** (RULES-36). The Herodic Hammer's second attack (Press Down) is worked out before the Fall. The Slavemaster's "move" is still not offered for a Yoke Fiend beside an enemy, since the game picks that move's cell itself.
+
+**Phone test:** smoke check step 5.

@@ -13,6 +13,7 @@
 
 Add findings once, at the end of a task, with the other docs (05-code-conventions.md, "Writing the docs"), and re-read this file first. If a finding is already listed, add to that line instead of making a new one. Remove a finding only when it moves to 03, or when Christian or the planner drops it (say why in the commit message).
 
-Next free: APP-239, BUILDER-32, SIM-60, RULES-36, MOVE-23, SCENARIOS-20, BUILD-38, TEST-24, DOCS-17.
+Next free: APP-239, BUILDER-32, SIM-60, RULES-37, MOVE-23, SCENARIOS-20, BUILD-38, TEST-24, DOCS-17.
 
 ## Findings
+- **RULES-36** [CODE] (RULES-30, RULES-32, 2026-12-25): two leftovers. The Herodic Hammer's Press Down second attack is worked out before the Fall of a model its first took Down at a ledge (`GameAttacks.kt`, `ledgeCheck`). The Slavemaster's "move" is not offered for a Yoke Fiend within 1" of an enemy, though it could now Move beside it (`GameSpecials.kt`, "slavemaster"); the game picks that move's cell itself, so it is worth little.

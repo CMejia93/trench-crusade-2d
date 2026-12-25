@@ -11,7 +11,7 @@ Scope: bless/sin/blood markers, initiative and turn flow, movement and terrain, 
 | Blessing spent: +1 DICE on a roll, or -1 INJURY DICE against an Injury Roll | 14 | yes |
 | Blood spent by the opponent: -1 DICE on a roll, +1 INJURY DICE | 14 | yes |
 | Bloodbath Roll: 6 Blood Markers (3 if the target is Down), never below 2 | 22 | `bloodbathCost` |
-| Down: ends the activation, -1 DICE, +1 INJURY DICE in melee, stands up at half Movement | 23 | yes, but not the Fall of a model taken Down near a ledge (RULES-30) |
+| Down: ends the activation, -1 DICE, +1 INJURY DICE in melee, stands up at half Movement | 23 | yes |
 | Initiative: fewest models standing, roll-off on a tie | 16 | yes |
 | Morale: half the warband (rounded up) Down or Out; Shaken; second failure loses; LEADER +1 DICE | 23, 26 | yes |
 | Charge Bonus D6 added to Movement, cap 12"; Diving Charge Risky roll | 18, 22 | yes |
@@ -69,7 +69,7 @@ Every name in the 11 books that could be a rule was compared once with the game'
 
 | Book | Names | Matched by name | Left over | Rules the game does not know |
 |---|---|---|---|---|
-| Digital Rulebook | 972 | 373 | 599 | RULES-30, RULES-31, RULES-32, RULES-33, RULES-35, BUILDER-31 |
+| Digital Rulebook | 972 | 373 | 599 | six, all in the game since 2026-12-25 (RULES-30 to 33, RULES-35, BUILDER-31) |
 | Court of the Seven-Headed Serpent | 304 | 267 | 37 | none |
 | New Antioch | 154 | 133 | 21 | none |
 | Free State of Prussia | 134 | 80 | 54 | none |
@@ -85,3 +85,15 @@ Every name in the 11 books that could be a rule was compared once with the game'
 - **Set aside:** lore, campaign rules (pp.45-75, with the Campaign Glory Items a warband can only find in a campaign, p.65), the nine scenarios the app leaves out (II-VIII, X, XI), and 02 "Known gaps".
 - **General rules** (pp.10-33, 42-43, 77-98) are listed by name and page in `tools/general-rules.json`: 160 names. 13 of them had no test; TEST-23 added them.
 - **Limits of this check:** it finds a rule the game does not have at all. It does not find a rule applied partly wrong.
+
+## General rules added on 2026-12-25 (RULES-30 to 33, RULES-35)
+| Rule | Page | Engine |
+|---|---|---|
+| No markers for -DICE against a Success Roll an enemy's ability forces | 15 | `testDice(forced)`: forced climbs, and Dangerous Terrain on a forced move. Blessing Markers stay allowed; a model moved by a friend is not forced by an enemy |
+| A model that starts within 1" of enemies may Move or Dash if it stays within 1" of all of them | 17 | `engagedSearch`: all the way, and never within 1" of another enemy; Down enemies count |
+| Taken Down within 1" of a ledge: a Success Roll, or it Falls from the nearest and is then Down | 23, 20 | `ledgeCheck`: with no Down penalty; a ledge is a drop of 3" or more; not for FLYING or levitating models, nor for one already Down |
+| A model that dies of that Fall was taken Out of Action by the attacker | 78 | `creditKill`; Sharpshooter does not count |
+| XII: 3 Victory Points per ☼ of a model Out of Action, on top of 1 per 10 ducats rounded up | 98 | `takenVp`, at the warband's own prices |
+| Tasks at the same moment go in the order the Initiative holder chooses | 16, 23, 77 | the holder's own first (`taskOrder`), after the Initiative |
+
+**Tasks that can meet, and whether their order matters (RULES-35):** two Elemental Obstacles at the start of the first Turn: yes, the second cannot use the piece the first took, so the holder is asked. Petty Noble, Favour of the Lord, Conspicuous Consumption: no, each touches its own side only. Trench Raider and the objectives at the end of a Turn: no. Morale Checks: the holder's first, as before.

@@ -41,7 +41,7 @@ Interpretations I made (tell me if the rulebook says otherwise):
 - Scenario I has 5 objectives: centre plus four symmetric ones. Real tables place them by hand.
 - Each Glorious Deed is scored once per warband.
 - Scenario XII: a model lost to friendly fire (a shot that strays into melee) scores for the opponent.
-- Scenario XII's "1 VP per 10 ducats + 3 VP per Glory Point" is reduced to ceil(cost/10); Glory Points are not in the data yet.
+- Scenario XII's "1 VP per 10 ducats + 3 VP per Glory Point" counts both parts since RULES-31.
 
 Deeds implemented: Bloodletting, Hold Your Ground, Lord of War, Resist and Bite (Scenario I, Rulebook p.79); Death From Above, Elite Hunter, No Escape, Personal Revenge, Reaper, Risk It All (two successful Risky rolls from climbing, wire or a Diving Charge in one activation), The Real Killer, Trench Raider (Scenario IX, p.93); Sharpshooter (II, p.80: the shooter in cover) and The Other Dragon (VI, p.88) are detected but no scenario the app plays scores them. The rows shown to the player (how to complete each, VP, page) come from `ScenarioBrief.deeds`. Scenario I no longer scores "Sniper", which V1.1 does not have (SCENARIOS-4).
 Deeds not implemented: Suicidal Bravery (a charge here engages one model; SIM-37), listed greyed in the deeds table. Victory or Death is campaign only. Scenario IX is now fully scoreable but still draws often (about 30% in a sample run) because deeds are rare. No Escape cannot currently trigger because charges here always require line of sight.

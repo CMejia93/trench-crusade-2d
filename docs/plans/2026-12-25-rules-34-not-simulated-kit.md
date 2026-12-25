@@ -4,7 +4,7 @@ Written against 4fb08465 (main, 2026-12-25, the planner). No code changed or run
 
 **Lane, model, size:** [THREAD] [Opus], one thread, a commit per item. Part A (common kit) 4-5 h, part B (☼ items) 3 h. Part C (Trench Companion, Lordship of This World, Piece of Silver) about 10 h more, and **only if Christian asks for it** (question sent 2026-12-25).
 **Order:** after MOVE-22 is merged or closed, and after the RULES-30 to 35 thread (same files: `GameAttacks.kt`, `GameTurns.kt`, `GameMovement.kt`).
-**Collisions checked (4fb08465):** as `2026-12-25-rules-30-35-general-rules.md`. RULES-27 edits `item-info.json` too (another entry).
+**Collisions checked (4fb08465):** as `archive/2026-12-25-rules-30-35-general-rules.md`. RULES-27 edits `item-info.json` too (another entry).
 
 **Used today:** Blasphemous Staff in 3 templates (Shoal), Bestial Skin Cloak in 1 (Lust Divan), the Warlock of Heretic Legions in templates of that faction; the rest in none. Only their games change.
 
