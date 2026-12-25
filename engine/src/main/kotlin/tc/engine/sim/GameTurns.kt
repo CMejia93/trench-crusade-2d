@@ -16,6 +16,8 @@ fun GameState.startTurn(rng: Rng) {
     lastSide = -1
     // A Shovel on Open ground gives COVER from the start of the game until the model moves. (A model broken on the wheel or tortured on an Altar before deployment never came to the table.)
     if (turn == 1) for (m in models) if (m.onTable && board.at(m.pos) == Terrain.OPEN && data.weaponsOf(m.def).any { it.id == "shovel" || it.id == "shovel-kit" || it.id == "marid-shovel" }) m.fortified = true
+    // Gruesome Weight (Cruel Helmet, Rulebook p.70): its bearer is deployed Down; nothing took it Down, so without a Blood Marker
+    if (turn == 1) for (m in models) if (m.onTable && m.status == Status.ACTIVE && "cruel-helmet" in m.def.gear) { m.status = Status.DOWN; note(Tr.t("log.turns.cruel_helmet", "rule" to Names.heading("Gruesome Weight"), "m" to name(m))) }
     if (!startEffectsDone) {
         startEffectsDone = true
         // Iron Maiden Flail - Crushed Inside: a Wretched of the same warband is removed from the game (not a casualty).

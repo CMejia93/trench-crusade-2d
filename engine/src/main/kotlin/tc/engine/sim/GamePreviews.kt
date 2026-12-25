@@ -94,7 +94,7 @@ fun GameState.actionRoll(m: ModelState, a: Action.Cast, vs: ModelState? = null):
             Tr.t("preview.school_of", "rule" to Names.rule("Medicine")) to 1)
         "elemental-change" -> r(Tr.t("preview.text", "rule" to Names.rule("Elemental Change ACTION")), true, Tr.t("preview.the_weapons_element_becomes", "cmd" to a.cmd), ends, Tr.t("preview.sultanate_p_3"))
         "ilm-al-mizan" -> r(Tr.t("preview.ilm_al_mizan_action"), true, Tr.t("preview.stands_up_and_loses_up_2", "tn" to tn), ends, Tr.t("preview.sultanate_p_4"))
-        "torture" -> r(Tr.t("preview.torture_action_melee_attack"), false, Tr.t("preview.is_taken_down_no_injury", "tn" to tn), Tr.t("preview.nothing_happens"), Tr.t("preview.court_p"),
+        "torture" -> r(Tr.t("preview.torture_action_melee_attack"), false, Tr.t(if (t != null && gruesome(t)) "preview.torture_gruesome" else "preview.is_taken_down_no_injury", "tn" to tn), Tr.t(if (t != null && gruesome(t)) "preview.torture_gruesome_miss" else "preview.nothing_happens"), Tr.t("preview.court_p"),
             Tr.t("preview.melee_stat") to (m.def.melee ?: 0), Tr.t("preview.text", "rule" to Names.rule("Mutual Satisfaction")) to (if ("mutual-satisfaction" in m.def.abilities) 2 else 0))
         "battering-ram" -> if (t == null) null else r(Tr.t("preview.against", "tn" to tn, "rule" to Names.rule("Living Battering Ram")), false, Tr.t("preview.is_taken_down", "tn" to tn), Tr.t("preview.stays_standing", "tn" to tn), Tr.t("preview.sultanate_p_5"),
             Tr.t("preview.target_on_a_mm_base") to (if (t.def.baseMm >= 40) -1 else 0))
