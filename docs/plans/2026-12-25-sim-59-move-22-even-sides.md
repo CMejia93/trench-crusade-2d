@@ -6,6 +6,8 @@ Written against 03649cf5, checked again on be66ad2b (main, 2026-12-24, the plann
 **Order:** SIM-59's step 1 before any MOVE-22 change: MOVE-22 changes the games, so "before" numbers cannot be taken after it.
 **Collisions checked (be66ad2b):** APP-231 (built, not on main): `LevelLabels.kt`, `LevelDraw.kt`, the app's `Board.kt`; APP-120 (its bundles), APP-218, APP-227, APP-103: `app/` only; APP-146: figures only. No shared file with this plan. TEST-22, RULES-24: new tests and tools only. RULES-23 (finding): `Ai.kt`, other lines, but it changes the games of warbands with an Unholy Trinket: merge it before SIM-59 step 1 or after MOVE-22, not between. DOCS-15 (finding): texts only. The unmerged branches on GitHub are leftovers or named above.
 
+**Amendment (2026-12-25, the planner), rule fixes that change these games:** RULES-23 is merged. RULES-29 (`2026-12-25-rules-25-29-app-235-docs-16.md`) lands before SIM-59 step 1. RULES-27 may change four Court lists: before step 1 or after MOVE-22, never between, and SIM-59 does not wait for it. RULES-25 and RULES-26 change none of the lists played.
+
 **Tools:** `/mnt/project-files/tcsim-requests/sim-48/tools/` (`lean.sh`, `sum.py`: the lean of a table; `TwinProbe.kt`, `GeoProbe.kt`: a position and a table against their half-turn twins; `Seed.java`: new seeds for session tests). SIM-48's Outcome (`docs/plans/archive/2026-12-22-sim-48-50-ai-and-sight.md`) says how they were used. None is ever committed.
 
 ## SIM-59: Elimination on the new Cinder Shelf
