@@ -2297,8 +2297,7 @@
     "ARMOURY:COURT",
     "REQ:praetor+sorcerer",
     "LIMIT:1",
-    "SPECIAL",
-    "UNMODELED"
+    "SPECIAL"
    ]
   },
   {

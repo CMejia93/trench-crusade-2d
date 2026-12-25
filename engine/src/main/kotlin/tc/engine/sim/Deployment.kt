@@ -400,6 +400,8 @@ object Deployment {
             }
             if (phase == 0) for (s in 0..1) if (s !in manual) rapidRedeploy(g, s, rng, order) else if (byHand(s)) hooks(s)?.let { humanRedeploy(g, s, it, order) }
         }
+        // Lordship of This World (Rulebook p.72): after both sides have deployed
+        order += g.lordship(rng) { s -> if (s in choosers) hooks(s) else null }
         // Explosive Charges (Sultanate p.20): planted in secret after deployment
         for (m in g.models.filter { it.onTable && g.hasKit(it, "explosive-charges") }) g.plantCharges(m) { card -> chooser(m)?.chooseCell(card) ?: card.suggested }
         // Swathed in Smoke (Smokescreen, Rulebook p.73): after deployment

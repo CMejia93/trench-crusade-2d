@@ -1121,7 +1121,7 @@
    },
    "rules": [
     {
-     "name": "Mark of the Pit (not simulated)",
+     "name": "Mark of the Pit",
      "text": "El modelo lleva una marca, como un tatuaje viviente o una runa pintada o tallada por la mano de su patrón infernal. Al inicio de cada partida, después de que ambos bandos hayan desplegado, si un modelo aliado con Señorío de este mundo está en el campo de batalla puedes elegir 1 pieza de terreno que mida hasta 8\" por 8\" y que no tenga encima modelos de tu Warband. Puedes mover la pieza de terreno 6\" en cualquier dirección, pero debe terminar por completo dentro del campo de batalla y no encima de ningún modelo de tu Warband. Los modelos enemigos que estén sobre la pieza de terreno se mueven con ella. Los modelos enemigos sobre los que se mueva la pieza de terreno se quitan del campo de batalla y tu rival los redespliega de inmediato donde quiera dentro de su zona de despliegue.",
      "enHash": "9e5167ec3a9dfcf3"
     }
