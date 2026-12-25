@@ -58,6 +58,23 @@ class Known(unittest.TestCase):
         self.assertEqual([], rt.apply_known(found, t, {"burning-shame": "text only: nothing to run"}))
 
 
+class General(unittest.TestCase):
+    def test_only_the_json_gives_a_general_rule_its_test(self):
+        found = rt.general_rows([{"name": "Move", "page": 17}, {"name": "GAS", "page": 25}])
+        t = tests('assertTrue("GAS" in w.tags)', "a Move is a Move")
+        self.assertEqual([], rt.apply_known(found, t, {"general/Move": "XTest.a Move is a Move"}))
+        self.assertEqual(["tested", "none"], [r["state"] for r in found])
+        rt.not_run(found, {"G.kt": 'if ("move" in s) {\n    a()\n}\n'}, {"G.kt": set()})
+        self.assertEqual("tested", found[0]["state"])
+        self.assertIn("p25  GAS  [general/GAS]", rt.report(found).replace("p25    ", "p25  "))
+
+    def test_the_file_holds_names_and_pages_only(self):
+        rules = rt.json.loads(rt.read(rt.GENERAL))
+        self.assertTrue(all(set(r) == {"name", "page"} and len(r["name"]) <= 45 for r in rules))
+        self.assertEqual(len(rules), len({r["name"] for r in rules}))
+        self.assertEqual(sorted(r["page"] for r in rules), [r["page"] for r in rules])
+
+
 class NotRun(unittest.TestCase):
     def test_a_line_of_the_branch_no_test_ran(self):
         src = 'fun f() {\n    if ("burning-shame" in s) {\n        a()\n        // c\n    }\n}\n'

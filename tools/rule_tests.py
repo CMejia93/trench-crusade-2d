@@ -6,6 +6,8 @@
   python tools/rule_tests.py --no-map   # without the nightly coverage map: no "not run"
 
 The rules come from model-info, faction-rules, rule-info and item-info, one row per name and owner; pages from book-refs.
+The general rules of the Rulebook (RULES-24) are not in the data: tools/general-rules.json lists their names and pages. Their names are everyday words
+(Move, Cover, FIRE), so a test that says one proves nothing: only tools/rule-tests.json gives them a test ("general/<name>"), and without it they are none.
 Left out: what is flagged as not simulated ("sim": false, UNMODELED, a "(not simulated)" name) and campaign rules.
   tested     the name or id is in the name of a @Test, or in the code of one that asserts (not only a warband list or a model key)
   mentioned  in the tests, but only in a list, a key or a comment
@@ -21,6 +23,7 @@ DATA = "engine/src/main/resources/data/v1.1/"
 TESTS = "engine/src/test/kotlin"
 MAIN = "engine/src/main/kotlin"
 KNOWN = "tools/rule-tests.json"
+GENERAL = "tools/general-rules.json"
 CAMPAIGN = re.compile(r"\(campaign\)|campaign only|in a campaign|after (a|each) game|at the end of each game|Quartermaster Step", re.I)
 TEST_AT = re.compile(r"@(?:Test|ParameterizedTest|RepeatedTest|TestFactory)\b")
 FUN = re.compile(r"fun\s+(?:`([^`]+)`|(\w+))\s*\(")
@@ -97,6 +100,12 @@ def gather(data, book_refs):
         row["needs"] = norm(row["owner"]) if row["owner"] and len(shared[norm(row["name"])] - {""}) > 1 else None
         row["id"] = row["ids"][0]
     return rows
+
+
+def general_rows(rules):
+    """The rows of tools/general-rules.json ([{name, page}], pages of the Rulebook)."""
+    return [{"name": r["name"], "owner": "", "ids": [f"general/{r['name']}"], "page": {"book": "rulebook", "page": r["page"]}, "text": "",
+             "terms": [], "needs": None, "id": f"general/{r['name']}"} for r in rules]
 
 
 def load_data():
@@ -330,7 +339,7 @@ def main(argv=None):
     a = ap.parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"): sys.stdout.reconfigure(encoding="utf-8")
     data, refs = load_data()
-    rows = gather(data, refs)
+    rows = gather(data, refs) + general_rows(json.loads(read(GENERAL)))
     known = json.loads(read(KNOWN)) if os.path.exists(os.path.join(ROOT, KNOWN)) else {}
     wrong = apply_known(rows, Tests(test_sources()), known)
     if not a.no_map:
