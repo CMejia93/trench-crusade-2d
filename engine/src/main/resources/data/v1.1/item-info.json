@@ -1000,8 +1000,8 @@
    "lore": "A Sniper Scope is a type of telescope mounted on a rifle or similar weapon. Some feature night-vision enhancements and superb, adjustable crystal lenses, while those crafted by the foundry-monastery of Saint Sebastian for Sniper Priests have an in-built reliquary instead.",
    "rules": [
     {
-     "name": "Enhanced Accuracy (not simulated)",
-     "text": "When this Glory Item is given to a model, you must choose 1 Ranged Weapon that the model already has and which has the word \"Rifle\" as part of its name. That Weapon gains the IGNORE LONG RANGE Keyword. A Sniper Scope cannot be reallocated during the Quartermaster Step."
+     "name": "Enhanced Accuracy",
+     "text": "When this Glory Item is given to a model, you must choose 1 Ranged Weapon that the model already has and which has the word \"Rifle\" as part of its name. That Weapon gains the IGNORE LONG RANGE Keyword. A Sniper Scope cannot be reallocated during the Quartermaster Step. (With two such weapons, the simulator puts it on the more expensive one.)"
     }
    ]
   },

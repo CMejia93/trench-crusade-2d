@@ -955,9 +955,9 @@
    },
    "rules": [
     {
-     "name": "Enhanced Accuracy (not simulated)",
-     "text": "Cuando se da este objeto de gloria a un modelo, debes elegir 1 arma a distancia que el modelo ya tenga y que tenga la palabra \"Rifle\" como parte de su nombre en inglés. Esa arma gana la palabra clave IGNORE LONG RANGE. Una Mira de francotirador no puede reasignarse durante el paso de Quartermaster.",
-     "enHash": "1fd7f3ec13c63bd4"
+     "name": "Enhanced Accuracy",
+     "text": "Cuando se da este objeto de gloria a un modelo, debes elegir 1 arma a distancia que el modelo ya tenga y que tenga la palabra \"Rifle\" como parte de su nombre en inglés. Esa arma gana la palabra clave IGNORE LONG RANGE. Una Mira de francotirador no puede reasignarse durante el paso de Quartermaster. (Con dos armas así, el simulador la pone en la más cara.)",
+     "enHash": "7d9c0877de7d9dc1"
     }
    ]
   },
