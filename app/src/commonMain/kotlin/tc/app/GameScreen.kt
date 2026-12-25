@@ -286,9 +286,9 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     var grabbed by remember { mutableStateOf<Int?>(null) }                    // the ghost the finger carries (null: the model itself)
     var tapNote by remember { mutableStateOf("") }
     var legend by remember { mutableStateOf(false) }
-    // the HD-2D table (3D terrain, models as standing pictures) instead of the flat map; the 3D view is the default, the 2D button goes back
+    // the HD-2D table (3D terrain, models as standing pictures) instead of the flat map; the 3D view is the default on Android, the map on the web (START_3D)
     var hd by remember { mutableStateOf(keep.hd) }
-    LaunchedEffect(hd) { if (hd && !TABLE_3D) hd = false; keep.hd = hd }   // APP-118: no 3D table on the web yet
+    LaunchedEffect(hd) { if (hd && !TABLE_3D) hd = false; keep.hd = hd }   // APP-118: a platform without the 3D table
     // a tap on 2D/3D while an action plays: the switch waits for the action to end (APP-18; a second tap cancels it)
     var pendingSwitch by remember { mutableStateOf(false) }
     LaunchedEffect(acting) { if (!acting && pendingSwitch) { pendingSwitch = false; hd = !hd } }

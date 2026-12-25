@@ -27,8 +27,8 @@ import tc.engine.play.SpriteAtlas
 
 // APP-120: the web page's side of Table3d.kt; the drawing itself is in WebGpu.kt.
 
-/** Only with `?3d=1` in the address, until it has been timed and tried (APP-120 P2d). */
-internal actual val TABLE_3D: Boolean = Regex("[?&]3d=1(&|$)").containsMatchIn(window.location.search)
+internal actual val TABLE_3D: Boolean = true
+/** A match opens on the 2D map: nothing of the 3D table is fetched before its button is pressed. */
 internal actual val START_3D: Boolean = false
 
 @Composable

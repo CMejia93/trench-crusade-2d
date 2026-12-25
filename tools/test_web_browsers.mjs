@@ -97,15 +97,22 @@ async function press(page, text, seconds = 60) {
 async function table3d(browser, url, shot) {
   const page = await browser.newPage({ viewport: { width: 900, height: 500 } }), problems = []
   page.on('pageerror', e => problems.push(e.stack || e.message))
-  await page.goto(url + '?3d=1')
-  await press(page, 'QUICK MATCH', 120); await press(page, 'START'); await press(page, '3D')
+  const asked = []
+  page.on('request', r => { if (/\/table3d\/|\/sprites\/sheets\//.test(r.url())) asked.push(new URL(r.url()).pathname) })
+  await page.goto(url)
+  await press(page, 'QUICK MATCH', 120); await press(page, 'START')
+  // a match opens on the 2D map, and what only the 3D table needs waits for its button
+  for (let i = 0; i < 120 && !(await said(page)).some(([t]) => t === '3D'); i++) await page.waitForTimeout(500)
+  await page.waitForTimeout(3000)
+  if (asked.length) problems.push(`before 3D was pressed the page asked for ${asked.slice(0, 3).join(', ')}`)
+  await press(page, '3D')
   const canvases = () => page.evaluate(() => document.querySelectorAll('body > canvas').length)
-  // how many colours the table's own canvas has, read right after it is drawn
-  const colours = () => page.evaluate(() => {
-    if (!window.table3dTime?.(1)) return 0
-    const x = Object.assign(document.createElement('canvas'), { width: 90, height: 50 }).getContext('2d'); x.drawImage(document.querySelector('body > canvas'), 0, 0, 90, 50)
+  // how many colours the middle of the screen has, where the table is
+  const colours = async () => await canvases() && page.evaluate(async png => {
+    const x = Object.assign(document.createElement('canvas'), { width: 90, height: 50 }).getContext('2d')
+    x.drawImage(await createImageBitmap(await (await fetch('data:image/png;base64,' + png)).blob()), 0, 0, 90, 50)
     return new Set(new Uint32Array(x.getImageData(0, 0, 90, 50).data.buffer)).size
-  })
+  }, (await page.screenshot({ clip: { x: 300, y: 100, width: 360, height: 300 } })).toString('base64'))
   let n = 0
   for (let i = 0; i < 60 && n < 100; i++) {
     await page.waitForTimeout(1000)

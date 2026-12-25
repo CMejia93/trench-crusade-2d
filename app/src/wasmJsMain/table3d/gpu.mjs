@@ -27,16 +27,13 @@ const download = () => files ??= (async () => {
   return { stone, mats }
 })().catch(e => { files = undefined; throw e })
 
-/** `window.table3dTime` (below) times the table opened last. */
-let latest = null
-
 export async function open(lost) {
   const { stone, mats } = await download()
   const F = globalThis.Filament, canvas = document.createElement('canvas')
   // under the page's own canvas (Compose's), which has a hole where the table goes
   canvas.style.cssText = 'position:fixed;z-index:-1;left:0;top:0;width:0;height:0'
   document.body.appendChild(canvas)
-  try { return latest = new Table(F, canvas, stone, mats, lost) } catch (e) { canvas.remove(); throw e }
+  try { return new Table(F, canvas, stone, mats, lost) } catch (e) { canvas.remove(); throw e }
 }
 
 class Table {
@@ -59,7 +56,7 @@ class Table {
       new F.TextureSampler(F.MinFilter.NEAREST, F.MagFilter.NEAREST, clamp),
       new F.TextureSampler(F.MinFilter.NEAREST_MIPMAP_LINEAR, F.MagFilter.NEAREST, F.WrapMode.REPEAT),
     ]
-    this.w = 0; this.h = 0; this.now = {}
+    this.w = 0; this.h = 0
     this.moved = false; this.ran = -1; this.raf = 0; this.stopped = false; this.closed = false
   }
 
@@ -158,18 +155,18 @@ class Table {
     this.colours = this.F.ColorGrading.Builder().toneMapping(this.F.ColorGrading$ToneMapping.FILMIC).contrast(contrast).saturation(saturation).vibrance(vibrance).build(this.engine)
     this.view.setColorGrading(this.colours)
   }
-  bloom(enabled, strength, levels) { this.view.setBloomOptions(this.now.bloom = { enabled, strength, threshold: true, levels }) }
+  bloom(enabled, strength, levels) { this.view.setBloomOptions({ enabled, strength, threshold: true, levels }) }
   vignette(midPoint, feather, roundness, r, g, b) { this.view.setVignetteOptions({ enabled: true, midPoint, feather, roundness, color: [r, g, b, 1] }) }
   fog(density, maximumOpacity, r, g, b, height, heightFalloff, distance) { this.view.setFogOptions({ enabled: true, density, maximumOpacity, color: [r, g, b], height, heightFalloff, distance }) }
-  occlusion(enabled, radius, intensity, power) { this.view.setAmbientOcclusionOptions(this.now.occlusion = { enabled, radius, intensity, power }) }
+  occlusion(enabled, radius, intensity, power) { this.view.setAmbientOcclusionOptions({ enabled, radius, intensity, power }) }
   resolution(scale) {   // unlike the others, this one wants every field
-    this.now.scale = scale; const v = this.view
+    const v = this.view
     v.setDynamicResolutionOptions(v.setDynamicResolutionOptionsDefaults({ enabled: scale !== 1, homogeneousScaling: true, minScale: [scale, scale], maxScale: [scale, scale] }))
   }
 
   // ---- the camera and the frames
-  lens(fov, aspect, near, far) { this.now.lens = [fov, aspect, near, far]; this.camera.setProjectionFov(fov, aspect, near, far, this.F.Camera$Fov.VERTICAL); this.turned() }
-  look(...a) { this.now.look = a; this.camera.lookAt(a.slice(0, 3), a.slice(3), [0, 1, 0]); this.turned() }
+  lens(fov, aspect, near, far) { this.camera.setProjectionFov(fov, aspect, near, far, this.F.Camera$Fov.VERTICAL); this.turned() }
+  look(...a) { this.camera.lookAt(a.slice(0, 3), a.slice(3), [0, 1, 0]); this.turned() }
   /** Where the table is on the page, in its own pixels; true when its size in the screen's changed. */
   at(x, y, w, h, pw, ph) {
     Object.assign(this.canvas.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' })
@@ -219,7 +216,6 @@ class Table {
   close() {
     if (this.closed) return
     this.closed = true; this.stop()
-    if (latest === this) latest = null
     const e = this.engine, gl = e.context
     this.canvas.removeEventListener('webglcontextlost', this.onLost)
     try {
@@ -236,40 +232,4 @@ class Table {
       this.canvas.remove()
     }
   }
-
-  /** The graphics card's time for one frame, in ms: its last pixel is read back, so all its work is done. */
-  timed() {
-    const gl = this.engine.context, t = performance.now(), was = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING)
-    this.draw(true)
-    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, was)
-    return performance.now() - t
-  }
 }
-
-/**
- * Times the table on the screen, drawn `frames` times from a camera that goes round it a little each time, with no need of the browser's own frames (a hidden
- * page has none). `settings`: { width, height, occlusion, bloom, scale }, each as it is now when left out. In ms: the middle one and the slowest in twenty.
- */
-function time(frames = 300, settings = {}) {
-  const t = latest; if (!t?.now.look) return null
-  const { look, occlusion, bloom, scale = 1, lens } = t.now, w = t.w, h = t.h
-  const set = (o, b, s, pw, ph) => {
-    t.view.setAmbientOcclusionOptions({ ...occlusion, enabled: o }); t.view.setBloomOptions({ ...bloom, enabled: b }); t.resolution(s); t.size(pw, ph)
-    t.camera.setProjectionFov(lens[0], pw / ph, lens[2], lens[3], t.F.Camera$Fov.VERTICAL)
-  }
-  const pw = settings.width ?? w, ph = settings.height ?? h, ms = []
-  set(settings.occlusion ?? occlusion.enabled, settings.bloom ?? bloom.enabled, settings.scale ?? scale, pw, ph)
-  try {
-    for (let i = -10; i < frames; i++) {   // the first ten are not counted
-      const a = (i + 10) * 0.01, c = Math.cos(a), s = Math.sin(a), dx = look[0] - look[3], dz = look[2] - look[5]
-      t.camera.lookAt([look[3] + dx * c - dz * s, look[1], look[5] + dx * s + dz * c], look.slice(3), [0, 1, 0])
-      const took = t.timed(); if (i >= 0) ms.push(took)
-    }
-  } finally {
-    set(occlusion.enabled, bloom.enabled, scale, w, h); t.camera.lookAt(look.slice(0, 3), look.slice(3), [0, 1, 0]); t.draw(true)
-  }
-  ms.sort((a, b) => a - b)
-  const at = p => Math.round(ms[Math.floor(p * (ms.length - 1))] * 100) / 100
-  return { card: t.card(), size: `${pw}x${ph}`, median: at(0.5), slowest5: at(0.95) }
-}
-if (new URLSearchParams(location.search).has('3d')) window.table3dTime = time
