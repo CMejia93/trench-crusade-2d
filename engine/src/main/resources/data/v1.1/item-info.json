@@ -1055,7 +1055,7 @@
    "lore": "A famed standard, army's battle banner, or regimental colour. It may also be the flag of one of the many free companies or forces in the service of the Church. Warband leaders often possess their own battle banner adorned with the awards and ribbons their units have won, carried proudly by a trusted warrior.",
    "rules": [
     {
-     "name": "Rally to the Flag (not simulated)",
+     "name": "Rally to the Flag",
      "text": "If a model with a Great Banner of New Antioch is on the battlefield when you take a Morale Check (even if they are Down), you can choose for the Morale Check to be a Success or for your Warband to flee."
     }
    ]

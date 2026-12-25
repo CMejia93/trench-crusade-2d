@@ -1017,7 +1017,7 @@
    },
    "rules": [
     {
-     "name": "Rally to the Flag (not simulated)",
+     "name": "Rally to the Flag",
      "text": "Si un modelo con un Gran estandarte de Nueva Antioquía está en el campo de batalla cuando haces un chequeo de moral (aunque esté derribado), puedes elegir que el chequeo de moral sea un éxito o que tu Warband huya.",
      "enHash": "ae58333daf279059"
     }
