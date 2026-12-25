@@ -90,6 +90,12 @@ class GameData private constructor(
     private fun batteryShot(id: String): WeaponDef? = if (!id.startsWith(BATTERY_SHOT)) null else weapons["grand-cannon"]?.let { w -> batteryShots.getOrPut(id) { w.copy(id = id) } }
     fun rule(id: String) = rules[id] ?: error("unknown rule '$id'")
 
+    /**
+     * Enhanced Accuracy (Sniper Scope, Rulebook p.74): the Ranged Weapon with "Rifle" in its name that has the scope; of two, the dearer one (the Builder does not
+     * ask). Null: no scope, or no rifle.
+     */
+    fun scopedRifle(m: ModelDef): WeaponDef? =
+        if ("sniper-scope" !in m.gear) null else weaponsOf(m).filter { it.kind == WeaponKind.RANGED && "Rifle" in it.name }.maxByOrNull { it.cost }
     fun gearOf(m: ModelDef): List<RuleDef> = (m.gearKit?.takeIf { it.data === this } ?: ModelDef.Kit(this, m.gear.map { rule(it) }).also { m.gearKit = it }).items
     /**
      * A model counts as a LEADER for the Keyword's effect (Rulebook p.26: +1 DICE to Morale Checks) by its own Keywords or by Equipment with the Keyword
