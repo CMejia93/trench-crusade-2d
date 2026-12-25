@@ -891,7 +891,7 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
 
     /** SIM-31: nothing is lost when a Risky roll fails: this is the last ACTION anyway (Slothful, Sloth p.39), or an Inspiring Relic or an unused Talisman keeps the Activation going. */
     private fun failureCostsNothing(g: GameState, m: ModelState): Boolean = ("slothful" in m.def.abilities && g.act.taken >= 1) ||
-        g.data.gearOf(m.def).any { "INSPIRING RELIC" in it.tags } || (g.hasKit(m, "blessed-icon") && "blessed-icon" !in m.usedUp)
+        g.data.gearOf(m.def).any { "INSPIRING RELIC" in it.tags } || g.talisman(m) != null
 
     private fun weaponTags(g: GameState, m: ModelState, id: String) = (g.data.weaponsOf(m.def).firstOrNull { it.id == id } ?: g.data.weapon(id)).tags
 

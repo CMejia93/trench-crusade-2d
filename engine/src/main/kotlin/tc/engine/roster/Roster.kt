@@ -873,8 +873,7 @@ object Rosters {
         for ((note, who) in weaponNotes) warn(Tr.t("roster.weapon_rules_not_simulated_carried", "note" to note, "v" to who.sorted().joinToString()))
         for (d in distinct) for (g in d.gear) {
             val rule = data.rules[g] ?: continue
-            if (rule.id == "unholy-trinket") warn(Tr.t("roster.has_no_effect_in_the", "dName" to d.name, "ruleName" to rule.name))
-            else if ("UNMODELED" in rule.tags) warn(Tr.t("roster.is_not_simulated", "dName" to d.name, "ruleName" to rule.name))
+            if ("UNMODELED" in rule.tags) warn(Tr.t("roster.is_not_simulated", "dName" to d.name, "ruleName" to rule.name))
         }
         return out
     }

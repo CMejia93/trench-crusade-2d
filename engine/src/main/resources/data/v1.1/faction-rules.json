@@ -92,7 +92,7 @@
     },
     {
      "name": "Wrath of God",
-     "text": "Up to 1 Lazarist Castigator, Leper-Pilgrim or Martyr Penitent can have Wrath of God for 15 ducats: NEGATE FEAR, 32mm base, never Broken on the Wheel, no Ranged Weapons or Armour (a Shield is allowed). BLOOD MARKERS are never placed next to it (not simulated)."
+     "text": "Up to 1 Lazarist Castigator, Leper-Pilgrim or Martyr Penitent can have Wrath of God for 15 ducats: NEGATE FEAR, 32mm base, never Broken on the Wheel, no Ranged Weapons or Armour (a Shield is allowed). BLOOD MARKERS are never placed next to it."
     }
    ],
    "keyword": "PILGRIM",
@@ -360,7 +360,7 @@
     },
     {
      "name": "Starving Masses, Indolent Elites",
-     "text": "Models without ELITE add +1 DICE to the Risky Success Roll of a Dash. ELITE models have BLOCK and a Charge Bonus of D3\" instead of D6\" (the smaller bonus is not simulated)."
+     "text": "Models without ELITE add +1 DICE to the Risky Success Roll of a Dash. ELITE models have BLOCK and a Charge Bonus of D3\" instead of D6\"."
     },
     {
      "name": "Gluttonous",
@@ -877,7 +877,7 @@
     },
     {
      "name": "Sacred Code",
-     "text": "1-6 Stigmatic Nuns; no Lazarist Communicants or Lazarist Castigators. Models cannot voluntarily take a Retreat ACTION (not simulated: the AI may still retreat)."
+     "text": "1-6 Stigmatic Nuns; no Lazarist Communicants or Lazarist Castigators. Models cannot voluntarily take a Retreat ACTION."
     }
    ]
   },

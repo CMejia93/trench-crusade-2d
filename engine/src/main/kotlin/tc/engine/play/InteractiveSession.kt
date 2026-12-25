@@ -697,8 +697,11 @@ class SeatOptions {
     @Serializable data class FavourOfTheLord(val side: Int, val options: List<ModelState>) : Prompt
     /** Meat Shield (Envy): [attacker] hit your [target]; your Wretched [wretched] within 1" can take the hit instead. Answer with [InteractiveSession.meatShield]: true lets the Wretched take it. */
     @Serializable data class MeatShield(val target: ModelState, val wretched: ModelState, val attacker: ModelState, val rule: String = "Meat Shield") : Prompt
-    /** Blessed Icon (Talisman, once a game): your [model] failed [what], a Risky Success Roll. Answer with [InteractiveSession.blessedIcon]: true keeps the Activation going. */
-    @Serializable data class BlessedIcon(val model: ModelState, val what: String) : Prompt
+    /** Blessed Icon or Unholy Trinket (Talisman, once a game): your [model] failed [what], a Risky Success Roll. Answer with [InteractiveSession.blessedIcon]: true keeps the Activation going. */
+    @Serializable data class BlessedIcon(val model: ModelState, val what: String) : Prompt {
+        /** The English name of the item asked about, the one the model carries. */
+        val item: String get() = if ("unholy-trinket" in model.def.gear) "Unholy Trinket" else "Blessed Icon"
+    }
     /** Mercurial Blade (Envy): [attacker]'s Lying Knife is about to hit [target]; pick one of [options] to borrow from a Melee Weapon of the target. Answer with [InteractiveSession.mercurialBlade] (the index, or -1 for none). */
     @Serializable data class MercurialBlade(val attacker: ModelState, val target: ModelState, val options: List<String>) : Prompt
     /** Taedium Operandi (Sloth): your [model] is about to make [what] (a roll with a [chance] of passing). Answer with [InteractiveSession.taediumOperandi]: true makes it a Risky Success Roll and places [sin] Sin Marker(s) next to the model. */

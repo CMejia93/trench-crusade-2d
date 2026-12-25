@@ -1038,7 +1038,7 @@ internal fun Footer(
             is Prompt.PettyNoble -> Tr.t("ui.foot.noble", "rule" to ruleName("Petty Noble"), "model" to modelName("Hell Knight")) to P.ash
             is Prompt.FavourOfTheLord -> Tr.t("ui.foot.favour", "rule" to ruleName("Favour of the Lord")) to P.ash
             is Prompt.MeatShield -> Tr.t("ui.foot.shield", "rule" to prompt.rule, "name" to prompt.wretched.def.name) to P.ash
-            is Prompt.BlessedIcon -> Tr.t("ui.foot.icon", "rule" to ruleName("Blessed Icon")) to P.ash
+            is Prompt.BlessedIcon -> Tr.t("ui.foot.icon", "rule" to ruleName(prompt.item)) to P.ash
             is Prompt.MercurialBlade -> Tr.t("ui.foot.mercurial", "rule" to ruleName("Mercurial Blade")) to P.ash
             is Prompt.TaediumOperandi -> Tr.t("ui.foot.taedium", "rule" to ruleName("Taedium Operandi")) to P.ash
             is Prompt.MorpheanMind -> Tr.t("ui.foot.morphean", "rule" to ruleName("Morphean Mind")) to P.ash
@@ -1835,9 +1835,9 @@ private fun EnvyPrompts(s: GameDriver, p: Prompt, view: ViewState, stale: () -> 
                 Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.favourOfTheLord(null) }.padding(14.dp)) { Text(Tr.t("ui.prompt.favour.none"), color = P.ash, fontWeight = FontWeight.Bold) }
             }
             is Prompt.BlessedIcon -> {
-                Text(ruleName("Blessed Icon").uppercase(), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
-                Text(Tr.t("ui.prompt.icon.text", "item" to ruleName("Blessed Icon"), "model" to (view.model(p.model.id)?.name ?: p.model.def.name), "what" to RollText.title(p.what)), color = P.bone)
-                Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.blessedIcon(true) }.padding(14.dp)) { Text(Tr.t("ui.prompt.icon.yes"), color = P.bone, fontWeight = FontWeight.Bold) }
+                Text(ruleName(p.item).uppercase(), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
+                Text(Tr.t("ui.prompt.icon.text", "item" to ruleName(p.item), "model" to (view.model(p.model.id)?.name ?: p.model.def.name), "what" to RollText.title(p.what)), color = P.bone)
+                Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.blessedIcon(true) }.padding(14.dp)) { Text(Tr.t("ui.prompt.icon.yes", "item" to ruleName(p.item)), color = P.bone, fontWeight = FontWeight.Bold) }
                 Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.blessedIcon(false) }.padding(14.dp)) { Text(Tr.t("ui.prompt.icon.no"), color = P.ash, fontWeight = FontWeight.Bold) }
             }
             is Prompt.MercurialBlade -> {

@@ -71,6 +71,30 @@ class NotSimulatedLabelsTest {
         assertTrue(stale.isEmpty(), "labels with nothing behind them (the engine applies it, or the flag is missing): $stale")
     }
 
+    /** Texts that rightly say "not simulated" in part, with nothing else flagging it: "file|id|rule name" to the reason. */
+    private val textAllow = mapOf(
+        "faction-rules|prussia|Tank-Splitter Sword" to "Patron Skills are a campaign rule: the Dragonslayer exemption has nothing to exempt",
+    )
+
+    /** DOCS-15: seven texts said "not simulated" inside them, where the label check does not look, of rules the engine applies. */
+    @Test fun `a not simulated note inside a text names something the engine leaves out`() {
+        val stale = ArrayList<String>(); val used = HashSet<String>()
+        fun check(file: String, id: String, rule: JsonObject, backed: Boolean) {
+            fun s(k: String) = (rule[k] as? JsonPrimitive)?.contentOrNull.orEmpty()
+            if (!s("text").contains("not simulated", ignoreCase = true) && !s("text").contains("the simulator never", ignoreCase = true)) return
+            val key = "$file|$id|${s("name")}"
+            if (key in textAllow) used += key
+            else if (!backed && (rule["sim"] as? JsonPrimitive)?.boolean != false && !isLabel(s("name"))) stale += key
+        }
+        for ((id, v) in res("item-info.json")["items"] as JsonObject)
+            for (r in ((v as? JsonObject)?.get("rules") as? JsonArray).orEmpty()) check("item-info", id, r as JsonObject, unmodeled(id))
+        val f = res("faction-rules.json")
+        for (section in listOf("factions", "variants")) for ((id, v) in f[section] as JsonObject)
+            for (r in ((v as? JsonObject)?.get("rules") as? JsonArray).orEmpty()) check("faction-rules", id, r as JsonObject, false)
+        assertTrue(stale.isEmpty(), "texts that say 'not simulated' of a rule the engine applies, or that need a flag: $stale")
+        assertTrue(used == textAllow.keys, "allowed texts that no longer say it: ${textAllow.keys - used}")
+    }
+
     @Test fun `every unmodeled item that has an info entry says so`() {
         val items = res("item-info.json")["items"] as JsonObject
         val missing = ArrayList<String>()
