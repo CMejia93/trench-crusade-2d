@@ -458,7 +458,7 @@ def untested(files, rev, base, m):
     line may still not check it, and new code reached only through other code shows in the next nightly map."""
     main = [f for f in files if f.startswith(MAIN) and f.endswith(".kt")]
     changed = {f: hs for f in main if (hs := [h for h in hunks(base, rev, f) if code_only(h)]) or read(f, base) is None}
-    if not changed: return []
+    if not changed: return new_rules(files, rev, base)
     new, unrun = [], []
     for f, hs in changed.items():
         old, now = read(f, base), read(f, rev)
@@ -488,7 +488,27 @@ def untested(files, rev, base, m):
     if missing: notes.append(f"untested? no test names this new code: {some(missing)}")
     if unrun: notes.append(f"untested? no quick test runs this edited code: {some(unrun)}")
     if not any(f.startswith(TEST) for f in files): notes.append("untested? engine code changed and no test was added or edited with it")
-    return notes
+    return notes + new_rules(files, rev, base)
+
+
+def new_rules(files, rev, base):
+    """TEST-22: the rule ids this change adds to the data that no test names (rule_tests.py)."""
+    import rule_tests as rt
+    stems = [f[:-len(".json")] for f in (os.path.basename(x) for x in files if x.startswith(rt.DATA))
+             if f in ("model-info.json", "faction-rules.json", "rule-info.json", "item-info.json")]
+    if not stems: return []
+    def rules_at(r):
+        data = {}
+        for s in ("model-info", "faction-rules", "rule-info", "item-info", "rules", "weapons"):
+            d = json.loads(read(rt.DATA + s + ".json", r) or "{}")
+            data[s] = {"items": d} if isinstance(d, list) else d
+        return rt.gather(data, {})
+    had = {i for row in rules_at(base) for i in row["ids"]}
+    added = [row for row in rules_at(rev) if not had & set(row["ids"])]
+    if not added: return []
+    tests = rt.Tests({f: read(f, rev) or "" for f in test_files(rev)})
+    bare = [row["id"] for row in added if tests.state(row)[0] == "none"]
+    return [f"untested? no test names this new rule: {', '.join(bare[:8])}" + (f" and {len(bare) - 8} more" if len(bare) > 8 else "")] if bare else []
 
 
 def merge_base(base):
