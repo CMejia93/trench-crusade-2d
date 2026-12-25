@@ -1,0 +1,91 @@
+# RULES-30, 31, 32, 33, 35: five general rules of the Rulebook the game lacks (plan)
+
+Written against 4fb08465 (main, 2026-12-25, the planner). No code changed or run. The pages were not open to the planner: each item starts by reading its page in `rules/` (on the PC, as text). Where the page differs from this plan, the page wins.
+
+**Lane, model, size:** [THREAD] [Opus], one thread, one commit each, 5-7 h. In this order: RULES-33 (30 min), RULES-31 (1 h), RULES-35 (45 min), RULES-30 (2-3 h), RULES-32 (1.5-2 h, the AI plays differently).
+**Order:** after MOVE-22 is merged or closed: all five change games. Not beside another AI or movement item, nor beside RULES-34 (same files).
+**Collisions checked (4fb08465):** SIM-59 and MOVE-22 have started (`Ai.kt`, `GameState.standAt`, geometry): wait for them. RULES-27: one block of `GameTurns.kt` and texts; before or after, not at the same moment. APP-237, APP-227, APP-103, APP-146: `app/` only. BUILDER-31: `Roster.kt`. TEST-23: tests and `tools/rule-tests.json`; rebase on it. Branches on GitHub: `claude/app-238` (display of roll parts), the rest merged.
+
+**For every item:** log and card texts in English and Spanish. The rule's name goes into `tools/general-rules.json` with its page and its test into `tools/rule-tests.json` (`general/<name>`) if not there yet. The line in `docs/rules-audit-v1.1.md` says it is applied.
+
+## RULES-33: no markers against a roll an ability forces (p.15)
+1. Read p.15, Out of Activation Abilities: does it bar only markers that add -DICE, or Blessing Markers (+DICE) too? The finding says only -DICE.
+2. `testDice` (`GameRolls.kt`) gets `forced: Boolean = false`; when true it skips `bloodOnTest` (Overindulgence too). Fixed penalties (Lustful, Leeching Presence, Unholy Hymns) are not markers and stay.
+3. Pass `forced = true` in `forcedClimb` and in `forcedPath`'s Dangerous Terrain roll (`GameMovement.kt`), but only when the ability belongs to the other side: a model moved by a friend is not an enemy. `forcedPath` does not know who moves the model: add the mover's side to it and give it at every caller.
+4. Not touched, by the planner's reading: KNEEL BEFORE ME (the charger's own Activation), RAPT IN PLEASURE and POWER OF THE BLACK GRAIL (the model's own rule). Check them against the page.
+5. What is shown: where a preview counts markers for such a roll, the same.
+6. Tests: a model with 3 Blood Markers pushed up a step and into wire by an enemy: `spendOnTest` is never asked; the same climb in its own Move: it is.
+
+Commit: `RULES: RULES-33 no markers against a roll an enemy ability forces`
+
+## RULES-31: ☼ count for Victory Points in the Great War (p.98)
+1. Read p.98: 1 VP per 10 ducats rounded up, plus 3 VP per ☼ of its Cost, worked out apart. Does kit bought with ☼ count as Cost? Planner's reading: yes, as ducats do.
+2. `GameState.gloryOf(m)`: the variant's own price (`warbandGlory`, now used by the AI only; correct its comment), else `data.gloryCost(m.def)`. `GameState.takenVp(m)` = `(cost(m) + 9) / 10 + 3 * gloryOf(m)`.
+3. The six places call it: `GameAttacks.kt:929`, `GameRolls.kt:161`, `GameSpecials.kt:416, 429, 577`, `GameFactions.kt:239`. Best as one `scoreTaken(m)` that also holds the scenario check. Make sure a restored match and an online one have `warbandGlory` as they have `warbandCosts`.
+4. **Elimination follows** (default): it was made to score "as in XII", so it keeps one sum with it. Christian is told and can turn it round; then a flag on `Scenario`.
+5. Texts: `scenario.brief.vpPerTen` (EN, ES) and the comments of `Scenario.kt`; search `docs/` and the app for other words of the sum. The AI's worth of a kill in these scenarios: use `takenVp` where `Ai.kt` works out the VP of a kill, if it does.
+6. Tests: a Mercenary with a ☼ price and one ducat-only model, in XII and Elimination, by an attack, a fall and Unsummon; Scenario I unchanged.
+
+Commit: `RULES: RULES-31 a model's ☼ score Victory Points in XII and Elimination`
+
+## RULES-35: the holder of the Initiative orders simultaneous tasks (pp.16, 23, 77)
+1. Read the three pages. In `startTurn` (`GameTurns.kt`) work out the Initiative first (the count, the roll-off, Morphean Mind), then the start-of-turn tasks: `pettyNobleSin`, `favourOfTheLord`, and `elementalObstacles` on Turn 1 if the page counts it as one. Neither of the first two rolls dice, so the seeds stay the same; check `elementalObstacles`.
+2. Every loop `for (side in 0..1)` over such tasks goes in the order `initiative, 1 - initiative`, as `morale` does. The same in `endTurn` and `endOfGame` where the order can matter.
+3. **No question to the player:** the holder's own tasks go first. List each pair of tasks that can meet; if for one of them the order changes the result, add a prompt for that pair only (through `BloodChooser`, default: own first). Planner's reading: there is none today. Write the list in `docs/rules-audit-v1.1.md`.
+4. Tests: with side B holding the Initiative its Petty Noble and Favour come first in the log; a prompt inside a task sees the right `initiative`.
+
+Commit: `RULES: RULES-35 start-of-turn tasks come after the Initiative, its holder's first`
+
+## RULES-30: taken Down beside a ledge (p.23)
+1. Read p.23 and p.20 (Falling): which roll (planner: a plain Success Roll, not Risky), from how far (1"), does it count for a model already Down, for FLYING or a model that cannot be moved, who chooses the spot.
+2. One function in `GameMovement.kt`, `ledgeCheck(m, rng)`: nothing for a model off the table, inside another, FLYING or levitating (`levitates`). It finds the nearest free cell that `falls` within 1" of the base, measured in inches between base and edge, not in cells: take the search of `pushOverLedge` and give it the reach (2" there, 1" here; keep `deckBars`). No such cell: no roll. Else `testDice` and `blessRoll`, the roll's card ("LEDGE", EN and ES), and on a Failure the model moves there, drawn with `Motion` as the other falls are, and takes `fallInjury`.
+3. **Call it once per time a model goes from standing to Down**, after the card of the roll that did it. The places (4fb08465): `GameAttacks.kt:912`, `GameRolls.kt:158` (from falls and Dangerous Terrain: a model that has just fallen lies at the foot, so this seldom matters), `placeDown` (`GameTurns.kt:98`; its callers must hand over `rng`), `GameMovement.kt:1282` and `1294`, `GameSpecials.kt:745, 835, 879, 881`. Not `GameSpecials.kt:717` and `GameTurns.kt:188` (inside a Sin Eater). Better: a single `takeDown(m, rng)` for all of them, so none is forgotten.
+4. **Traps:** the model may be gone or somewhere else afterwards. A second attack of the same ACTION must ask again whether it is still in reach (the CLEAVE loop does, `near(m, t)`); the end of a move that stops on the way (`walkTrail` moves a model back to where it can stand) must not pull it back up; a mine or Dangerous Terrain at the foot; `endAct` for the active model; Lightbringer's own push must not fall twice. A model that falls while already Down does not roll again.
+5. Undo, a saved match and online play repeat rolls in order: the new roll goes through the same `rng` and `emit`, so nothing else is needed. Matches saved before may come back different (`MatchMark` says so).
+6. AI: no change now; its odds leave out the extra injury, as they leave out other small things. A finding if it matters.
+7. Tests, on a table with a platform 3" high: Down at the edge with a failed roll falls and takes the Injury Roll; with a passed one stays; 1.5" from the edge no roll; FLYING no roll; an already Down model hit again no roll; a charge's Diving failure; the second CLEAVE swing does not follow it down.
+
+Commit: `RULES: RULES-30 a model taken Down beside a ledge may Fall`
+
+## RULES-32: moving while engaged (p.17)
+**Rule:** a model that starts within 1" of enemies may Move or Dash if it stays within 1" of every one of them for the whole move. `docs/tabletop-movement-v1.1.md` line 112 has it.
+1. Read p.17-18: is coming within 1" of a further enemy allowed on such a move (planner: no, only a Charge does that)? Do Down enemies count?
+2. `engagedSearch(m, allowance)` beside `moveSearch`: the same walk, but a cell is free only if the base is within 1" (`touch`) of every enemy it started with, and of no other. FLYING: the same condition along the whole line, not only at the end. Not across a Jump or a climb over whose middle leaves an enemy.
+3. `legalActions` (`GameTurns.kt`): an engaged model that is `held` gets these cells as `Action.Move`, and as `Action.Dash` with the Dash's own limits (`dashCells`, `noDash`). Models that may leave anyway (Elitist, Grand Anchorite, Amalgam) keep what they have plus these. `apply`, `movePlanH` and the route drawn must use the same search: find every reader of `moveSearch` and `moveCellsH`. No free strike: the model never leaves anyone.
+4. A model within 1" of a Saint with Wrathful Cherub Face, or held by the Tormentor Chain, keeps those rules (`act.cherub`, `retreatCellsH`).
+5. App: Move and Dash are now lit for an engaged model with somewhere to go; the reason shown on a grey button must stay true. No new control.
+6. **AI:** the new cells cost time and may tempt it to shuffle. Score them as any Move (`Ai.kt:825`); check that the threat and free-strike terms do not count the enemies it stays beside twice. Time 100 games before and after (under 3% slower), then the usual measure (`tools/` of SIM-51/52, memory "ai-measuring"): ten lists, seeds 11 and 12. No list may lose clearly beyond the noise written there; if one does, the AI does not offer itself the move unless it reaches an objective, cover or height, and players keep it.
+7. Tests: turn round the two that say otherwise (`SimTest` "an engaged model can fight or retreat but not move, charge or shoot": now not charge or shoot, and moves only within 1"; `DashTest` "no dash while engaged"); a model between two enemies; one that would brush a third; a FLYING one. New seeds for `SkirmisherPromptTest` and `TwoSeatSessionTest` only if they no longer reach their moment.
+
+Commit: `RULES: RULES-32 an engaged model may Move or Dash within 1" of its enemies`
+
+## Checks
+After each item its own tests. At the end `python tools/quicktest.py --run` and the slow classes of `docs/testing.md` that play whole games. Seeded games change: golden values move in the commit that changes them, and it says so. CI judges the rest.
+**Phone test:** one line in 07 for RULES-32 (a model next to an enemy: tap Move, only the cells beside it light up).
+
+## Execution log
+RULES-33:
+
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+
+RULES-31:
+
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+
+RULES-35:
+
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+
+RULES-30:
+
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+
+RULES-32:
+
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+
