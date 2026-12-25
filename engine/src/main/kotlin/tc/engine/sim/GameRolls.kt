@@ -114,7 +114,7 @@ internal fun GameState.eyeOfGod(m: ModelState, what: String, dice: Int, first: t
     rollNote(Tr.t("log.rolls.re_rolled_a", "sum" to first.sum, "rule" to Names.rule("Eye of God")), m.def.name, null)
     if (again.dice.none { it == 1 }) return again
     note(tc.engine.play.LogText.DETAIL + Tr.t("log.rolls.a_the_roll_fails_and", "m" to name(m)))
-    if (m.status == Status.ACTIVE) placeDown(m)
+    if (m.status == Status.ACTIVE) { addBlood(m, 1); m.status = Status.DOWN; if (m !in ledgeDue) ledgeDue += m }   // it may Fall once the ACTION this roll is part of is over
     if (m.id == active?.id) endAct(EndReason.TAKEN_DOWN)
     return tc.engine.dice.Pool.Rolled(again.dice, again.kept, again.sum.coerceIn(3, 6))
 }
@@ -140,6 +140,7 @@ internal fun GameState.terrainInjury(t: ModelState, c: Pos, rng: Rng) {
 
 /** Applies an Injury Table result that did not come from an attack (falls, Dangerous terrain). */
 internal fun GameState.applyHazardInjury(t: ModelState, dice0: Int, rng: Rng, why: String, armour: Boolean = true, fire: Boolean = false, sumAll: Int = 0) {
+    val stood = t.status == Status.ACTIVE
     // DANGEROUS TERRAIN (FIRE) (Undo Creation, Wrath): the Injury Roll carries the FIRE Keyword, so an Alchemist's Protection From Harm takes away a die.
     val dice = dice0 + elementalGuard(t, fire, false).sumOf { (label, d) -> note(tc.engine.play.LogText.DETAIL + Tr.t("log.rolls.s_injury_dice", "t" to name(t), "label" to label, "d" to d)); d }
     val hmod = if (armour) -minOf(3, Resolver.armourOf(data, t.def.key)) else 0
@@ -172,4 +173,5 @@ internal fun GameState.applyHazardInjury(t: ModelState, dice0: Int, rng: Rng, wh
     }
     if (t.id == active?.id && t.status != Status.ACTIVE) endAct(if (t.status == Status.OUT) EndReason.OUT_OF_ACTION else EndReason.TAKEN_DOWN)
     if (outcome == InjuryOutcome.OUT_OF_ACTION) checkElimination()
+    if (stood && t.status == Status.DOWN) { if (t !in ledgeDue) ledgeDue += t; settleLedges(rng) }
 }

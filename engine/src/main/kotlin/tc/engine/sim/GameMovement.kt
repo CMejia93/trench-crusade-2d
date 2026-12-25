@@ -809,7 +809,8 @@ fun GameState.pointMoveLegal(m: ModelState, a: Action): Boolean {
  * MOVE-14 M2: walks the active model along a path through `via` to `at` (each leg the route from the end of the one before), so mines, Dangerous ground,
  * climbs, jumps and falls happen in order; stops where a leg leaves the model short of its point (a fall, a mine) or no longer Active.
  */
-internal fun GameState.walkPath(m: ModelState, via: List<Pt>, at: Pt, budget: Int, rng: Rng, kind: String) {
+internal fun GameState.walkPath(m: ModelState, via: List<Pt>, at: Pt, budget: Int, rng: Rng, kind: String) = holdLedges(rng) { walkLegs(m, via, at, budget, rng, kind) }
+private fun GameState.walkLegs(m: ModelState, via: List<Pt>, at: Pt, budget: Int, rng: Rng, kind: String) {
     var left = budget; val wasEnded = act.ended || over
     // M5: the whole path is one motion, along the line the ghosts showed ([legLine]); APP-183: in parts where it takes a Success Roll
     val walk = Walk(this, m, kind)
@@ -1256,7 +1257,7 @@ internal fun GameState.doCharge(m: ModelState, declared: ModelState, declaredDiv
         }
     }
     var whole = true   // it went as far as the Charge Bonus let it
-    if (route.isNotEmpty()) {
+    if (route.isNotEmpty()) holdLedges(rng) {
         // SIM-42, MINED (Rulebook p.26): a charge is a move, so a mine on the way goes off; taken Down or Out, or halted to defuse it, the model stops there
         val walked = walkCharge(m, route, startAt, rng)
         whole = walked.size == route.size
@@ -1281,6 +1282,7 @@ internal fun GameState.doCharge(m: ModelState, declared: ModelState, declaredDiv
             note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.diving_charge_fails_is_taken", "m" to name(m)))
             m.status = Status.DOWN; addBlood(m, 1)
             fallInjury(m, fell, rng)
+            ledgeCheck(m, rng)   // where it landed there may be another ledge
             endAct(EndReason.RISKY_FAILED, "DIVING CHARGE")
         }
     }
@@ -1291,7 +1293,7 @@ internal fun GameState.doCharge(m: ModelState, declared: ModelState, declaredDiv
         val ok = tc.engine.dice.SuccessRoll.classify(rolled.sum) != tc.engine.dice.RollResult.FAILURE
         emit("KNEEL BEFORE ME - ${m.def.name}", m, null, listOf(successStep("KNEEL", dice, rolled)), if (ok) "STAYS ON ITS FEET" else "DOWN", if (ok) Tone.GOOD else Tone.BAD)
         note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.kneel_before_me", "m" to name(m), "v" to (if (ok) Tr.t("log.movement.stays_on_its_feet") else Tr.t("log.movement.falls_down")), "rule" to Names.rule("Standard of Mammon")))
-        if (!ok) { m.status = Status.DOWN; endAct(EndReason.TAKEN_DOWN) }
+        if (!ok) { takeDown(m, rng); endAct(EndReason.TAKEN_DOWN) }
     }
 }
 
@@ -1321,14 +1323,16 @@ private fun GameState.walkCharge(m: ModelState, cells: List<Pos>, startAt: Pt, r
 internal fun GameState.fallInjury(m: ModelState, inches: Int, rng: Rng) {
     if (inches < 3) return
     if (levitates(m)) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.takes_no_injury_roll_for", "v" to levitateName(m), "m" to name(m))); return }
+    if (m.status == Status.ACTIVE) fellTo[m.id] = m.pos
     applyHazardInjury(m, inches / 3, rng, Tr.t("card.movement.falls", "inches" to inches))
+    if (m !in ledgeDue) fellTo.remove(m.id)
 }
 
 /** Walks a model along a route, taking the Risky rolls and Falling Injury Rolls the terrain demands. */
 internal fun GameState.walk(m: ModelState, cells: List<Pos>, rng: Rng, kind: String = "move") {
     val walk = Walk(this, m, kind)
     // MOVE-14 M5: drawn from the point the base stood on to the one it ends on
-    try { walkTrail(m, cells, rng, walk) } finally { walk.stop(); walk.end() }
+    holdLedges(rng) { try { walkTrail(m, cells, rng, walk) } finally { walk.stop(); walk.end() } }
 }
 
 /** [walk] without its last motion: the cells walked are added to `walk`. `after`: what the move still goes on past them (later legs), in hundredths of an inch. */
@@ -1569,7 +1573,8 @@ internal fun GameState.forcedLine(m: ModelState, t: ModelState, d: Int, what: St
  * (APP-183: the way to a Success Roll before the roll, as [Walk] does). [by] is the side whose ability moves it: against an enemy it makes roll, no Blood
  * Markers may be spent (RULES-33, Rulebook p.15); a model its own side moves is not "an enemy".
  */
-internal fun GameState.forcedPath(t: ModelState, cells: List<Pos>, by: Int, rng: Rng) {
+internal fun GameState.forcedPath(t: ModelState, cells: List<Pos>, by: Int, rng: Rng) = holdLedges(rng) { forcedSteps(t, cells, by, rng) }
+private fun GameState.forcedSteps(t: ModelState, cells: List<Pos>, by: Int, rng: Rng) {
     val start = t.pos; val trail = arrayListOf(start)
     val wasDown = t.status == Status.DOWN   // APP-78: how the move is drawn depends on how it began
     val flies = isFlying(t)
@@ -1612,15 +1617,66 @@ internal fun GameState.forcedPath(t: ModelState, cells: List<Pos>, by: Int, rng:
 /** APP-78: the kind of the motion of a forced move: "forced" (thrown, not walked), "forced-down" for a model that was Down when it began (held still on its idle frame). */
 internal fun forcedKind(wasDown: Boolean): String = if (wasDown) "forced-down" else "forced"
 
-/** The nearest free cell within 2" of [t] that is a drop of 3" or more (a ledge): [t] falls there and takes the Falling Injury Roll. */
+/**
+ * Where [t] lands when it goes over the nearest ledge (a drop of 3" or more, [falls]) within [reach]" of its base: the nearest flat surface beneath that it can
+ * occupy (Rulebook p.20), at the foot of the ledge or a step or two further out for a large base. Null: no such ledge.
+ */
+internal fun GameState.ledgeSpot(t: ModelState, reach: Int): Pos? {
+    val k = reach + Math.ceil(rad(t)).toInt() + 2
+    fun away(c: Pos) = Geometry.baseToCell(t.at, rad(t), c)
+    val low = ring(t.pos, k).filter { board.inBounds(it) && board.passable(it) && falls(t.pos, it, t) && !deckBars(t.pos, it, t) }
+    val edge = low.filter { away(it) <= reach + Geometry.EPS }
+    if (edge.isEmpty()) return null
+    return low.filter { c -> edge.any { cheb(it, c) <= 2 } && walkable(c, t) }.minWithOrNull(compareBy({ away(it) }, { cheb(it, t.pos) }, { it.y }, { it.x }))
+}
+
+/** Lightbringer Rifle: [t] falls over the nearest ledge within 2" ([ledgeSpot]) and takes the Falling Injury Roll. */
 internal fun GameState.pushOverLedge(t: ModelState, rng: Rng) {
-    val spot = (-2..2).flatMap { dx -> (-2..2).flatMap { dy -> board.levels(t.pos.x + dx, t.pos.y + dy) } }.filter { it != t.pos && board.passable(it) && !crowded(it, t) && falls(t.pos, it, t) && !deckBars(t.pos, it, t) }
-        .minByOrNull { cheb(it, t.pos) } ?: return
+    val spot = ledgeSpot(t, 2) ?: return
     if (cannotBeMoved(t)) return
     val d = drop(t.pos, spot, t)
     note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.pride_comes_before_the_fall", "t" to name(t), "d" to d))
     t.pos = spot
     fallInjury(t, d, rng)
+}
+
+/**
+ * RULES-30, Down Results (Rulebook p.23): a model that would be taken Down within 1" of a ledge takes a Success Roll first, so without the -1 DICE of a Down
+ * model. Success: it is Down where it is. Failure: it Falls from the nearest ledge (p.20) and is then taken Down. The caller has set [m] Down already and asks
+ * this once, when it was standing. A FLYING or levitating model does not Fall. [killed] runs when the Fall takes it Out of Action.
+ */
+internal fun GameState.ledgeCheck(m: ModelState, rng: Rng, killed: () -> Unit = {}) {
+    if (over || !m.alive || !m.onTable || levitates(m) || isFlying(m)) return
+    val spot = ledgeSpot(m, 1) ?: return
+    val held = rollNotes.toList(); rollNotes.clear()   // those of the attack this may come in the middle of
+    val dice = blessRoll(m, testDice(m, 0, false, "LEDGE"), false, "LEDGE")
+    val rolled = tc.engine.dice.SuccessRoll.rollDetailed(dice, rng)
+    val ok = tc.engine.dice.SuccessRoll.classify(rolled.sum) != tc.engine.dice.RollResult.FAILURE
+    emit("LEDGE - ${m.def.name}", m, null, listOf(successStep("LEDGE", dice, rolled)), if (ok) "HOLDS ON" else "FALLS", if (ok) Tone.GOOD else Tone.BAD, base = { explainTest(m, "LEDGE") })
+    rollNotes += held
+    val d = drop(m.pos, spot, m)
+    if (ok) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.down_beside_a_ledge_holds", "m" to name(m))); return }
+    note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.down_beside_a_ledge_falls", "m" to name(m), "d" to d))
+    val from = m.pos
+    m.pos = spot; m.fortified = false
+    offTurn(OffTurn.FORCED_MOVE) { emitMotion(Motion.Travel(m.id, listOf(from, spot), forcedKind(false))) }
+    // it is not Down yet while it Falls: a Down result of the Fall places one Blood Marker, and it is not asked again
+    ledgeHold++
+    m.status = Status.ACTIVE
+    try { fallInjury(m, d, rng) } finally { ledgeHold--; ledgeDue.remove(m); fellTo.remove(m.id) }
+    if (!m.alive) { killed(); return }
+    m.status = Status.DOWN
+}
+
+/** RULES-30: runs a move; a model it takes Down is asked whether it Falls ([ledgeCheck]) once the move is over and drawn. */
+internal inline fun GameState.holdLedges(rng: Rng, block: () -> Unit) {
+    ledgeHold++
+    try { block() } finally { ledgeHold-- }
+    settleLedges(rng)
+}
+/** Asks [ledgeCheck] of every model in [GameState.ledgeDue] that still lies Down, unless a move is under way. */
+internal fun GameState.settleLedges(rng: Rng) {
+    while (ledgeHold == 0 && ledgeDue.isNotEmpty()) { val m = ledgeDue.removeAt(0); val fell = fellTo.remove(m.id); if (m.status == Status.DOWN && (fell == null || fell == m.pos)) ledgeCheck(m, rng) }
 }
 
 /** [cannotBeMoved] without its log line, for the AI's estimates. */

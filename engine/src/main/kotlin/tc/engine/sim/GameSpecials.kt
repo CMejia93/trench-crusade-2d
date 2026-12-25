@@ -692,7 +692,7 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
         } else endAct(EndReason.RISKY_FAILED, "ARISE AND BE HEALED!")
         "away-serpents" -> {
             t!!
-            if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "AWAY SERPENTS!")) { placeDown(t); note(Tr.t("log.specials.orders_to_crawl_like_a", "m" to name(m), "t" to name(t))) } else endAct(EndReason.RISKY_FAILED, "AWAY SERPENTS!")
+            if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "AWAY SERPENTS!")) { note(Tr.t("log.specials.orders_to_crawl_like_a", "m" to name(m), "t" to name(t))); placeDown(t, rng) } else endAct(EndReason.RISKY_FAILED, "AWAY SERPENTS!")
         }
         "infanticide" -> {
             t!!.status = Status.OUT
@@ -735,14 +735,14 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
             if (!ok) lanxFail(m)
             if (ok) terrainPiece(m.pos)?.let { mines += Mine(it, m.id); note(Tr.t("log.specials.mines_the_terrain_piece", "m" to name(m))) }
         }
-        "battering-ram" -> for (v in ramTargets(m)) {
+        "battering-ram" -> for (v in ramTargets(m)) if (v.alive && !over) {
             val dice = testDice(m, actionRoll(m, a, v)!!.net, false, "BATTERING RAM")
             val tdm = taediumSwap(m, "BATTERING RAM", dice)
             val rolled = SuccessRoll.rollDetailed(dice, rng)
             val ok = SuccessRoll.classify(rolled.sum) != RollResult.FAILURE
             taediumOutcome(m, tdm, ok)
             emit("BATTERING RAM - ${v.def.name}", m, v, listOf(successStep("HIT", dice, rolled)), if (ok) "DOWN" else "RESISTED", if (ok) Tone.GOOD else Tone.BAD, success = true)
-            if (ok) { v.status = Status.DOWN; note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.is_bowled_over_by_the", "v" to name(v), "rule" to Names.rule("Living Battering Ram"))) }
+            if (ok) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.is_bowled_over_by_the", "v" to name(v), "rule" to Names.rule("Living Battering Ram"))); takeDown(v, rng) }
         }
         "wind-amulet" -> { m.usedUp += "wind-amulet"; m.windActive = true; note(Tr.t("log.specials.uses_the_movement_this_activation", "m" to name(m), "rule" to Names.rule("Wind Amulet"))) }
         "ilm-al-mizan" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "ILM-AL-MIZAN")) {
@@ -832,7 +832,7 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
             taediumOutcome(m, tdm, ok)
             emit("TORTURE - ${t!!.def.name}", m, t, listOf(successStep("HIT", td, rolled)), if (ok) "SUCCESS" else "FAILED", if (ok) Tone.GOOD else Tone.BAD, success = true)
             if (!ok) lanxFail(m)
-            if (ok) { t.status = Status.DOWN; m.sin++; note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.is_put_down_by_torture", "t" to name(t), "m" to name(m), "sin" to m.sin)) }
+            if (ok) { m.sin++; note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.is_put_down_by_torture", "t" to name(t), "m" to name(m), "sin" to m.sin)); takeDown(t, rng) }
         }
         "wrack" -> {
             // Wrack with Pain (Altar of Torment): an Injury Roll for the Tortured model with up to +3 INJURY DICE, 2 Sin Markers next to the Altar for each of those dice.
@@ -876,9 +876,9 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
             note(Tr.t("log.specials.tempts_fate_s_player_bets", "m" to name(m), "t" to name(t), "betText" to betText, "roll" to roll, "v" to (if (right) Tr.t("log.specials.bet_right") else Tr.t("log.specials.bet_wrong"))))
             if (bet != 0) {
                 m.sin = minOf(6, m.sin + 1)
-                if (!right) { t.status = Status.DOWN; note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.is_taken_down_gains_a", "t" to name(t), "m" to name(m), "sin" to m.sin)) } else note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.gains_a_sin_marker", "m" to name(m), "sin" to m.sin))
+                if (!right) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.is_taken_down_gains_a", "t" to name(t), "m" to name(m), "sin" to m.sin)); takeDown(t, rng) } else note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.gains_a_sin_marker", "m" to name(m), "sin" to m.sin))
             } else if (right) { addBlessing(t); note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.gains_a_blessing_marker", "t" to name(t), "blessing" to t.blessing)) }
-            else { m.sin = minOf(6, m.sin + 3); t.status = Status.DOWN; note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.is_taken_down_gains_sin", "t" to name(t), "m" to name(m), "sin" to m.sin)) }
+            else { m.sin = minOf(6, m.sin + 3); note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.is_taken_down_gains_sin", "t" to name(t), "m" to name(m), "sin" to m.sin)); takeDown(t, rng) }
         }
         "break-vessel" -> { m.usedUp += "chthonic-vessel"; m.sin += 2; note(Tr.t("log.specials.breaks_the_sin_markers", "m" to name(m), "sin" to m.sin, "rule" to Names.rule("Chthonic Vessel"))) }
         "fortify" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "FORTIFY")) { m.fortified = true; act.dugCover = true; note(Tr.t("log.specials.fortifies_cover_until_it_moves", "m" to name(m))) } else endAct(EndReason.RISKY_FAILED, "FORTIFY")

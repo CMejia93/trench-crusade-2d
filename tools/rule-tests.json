@@ -85,7 +85,7 @@
  "general/Determining the Initiative": "GeneralRulesTest.p16 Determining the Initiative - with equal numbers the higher D6 holds it and a tied roll is rolled again",
  "general/Difficult Terrain": "TerrainTest.difficult ground costs double movement",
  "general/Diving Charge": "TerrainTest.a successful diving charge adds a die to the next melee attack and is cleared after it",
- "general/Down Near a Ledge": "not in the game, a model taken Down near a ledge never falls: RULES-30 (finding)",
+ "general/Down Near a Ledge": "LedgeDownTest.Down at the edge with a failed roll - it Falls, takes the Injury Roll and is Down (Rulebook p20, p23)",
  "general/Down Results": "SimTest.a Down model stands up and moves at half speed",
  "general/Dual-Purpose Battlekit": "SharedMechanicsTest.a pistol can be used in place of a melee attack when engaged",
  "general/Elevated Position": "RulebookV11Test.shootingFromThreeInchesAboveTheTargetAddsOneDice",
