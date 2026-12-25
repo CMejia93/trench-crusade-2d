@@ -24,3 +24,10 @@ Commit: `BUILDER: DOCS-17 no "not simulated" warning for BLAST, CUMBERSOME and P
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| code thread (cloud) | 2026-12-25T09:15:00-05:00 | 2026-12-25T09:33:00-05:00 | 18m | 23f86907 (PR 245) | done |
+
+## Outcome (2026-12-25)
+- **Intent:** the Builder and the template notes stop calling rules that are played "not simulated".
+- **Applied solution:** as planned, in 23f86907 (PR 245, CI green): the weapon-rule warning and its text are gone, `proud-standard` lost `UNMODELED`, 140 template notes lost their "Not simulated:" sentence and `TemplateWorkbench` no longer writes it. `TemplatesTest` and `NotSimulatedLabelsTest` check it; one line of `RosterWarningsTest` that expected the CUMBERSOME warning was turned around.
+- **Left out:** nothing.
+- **Phone test:** DOCS-17 in 07.

@@ -204,6 +204,10 @@ From: `APP: APP-120 P2d`.
 1. In landscape, activate a model that can attack and Charge, and tap each button of the bar five times, without looking closely, as when playing. Expect: the right button answers every time, although the buttons are drawn half as high as in portrait (the touch area reaches a little above and below them). **Note any miss, and which button.**
 2. Look at a bar with six or more buttons. Expect: they show icons and counts with no labels, and you can still tell which is which.
 
+### DOCS-17: no stale "not simulated" (APK and web) [PHONE]
+From: 23f86907.
+1. In the Builder load any New Antioch template. Expect: its note has no "Not simulated" sentence, and no warning names BLAST, CUMBERSOME or PISTOL.
+
 ### RULES-34: the cards of the kit now played [PHONE]
 From: PR 244. In the Builder give one model Tartarus Claws (Heretic Legions) and another warband's model the Bestial Skin Cloak.
 1. Tartarus Claws: Fight until an attack takes the target Down or Out. Expect: a choice of where to move, up to 3", or to stay; after moving next to another enemy, Attack is offered again, against that enemy only, and only once per Turn.
