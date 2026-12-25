@@ -1,9 +1,11 @@
 package tc.engine.sim
 
+import tc.engine.dice.ScriptedRng
 import tc.engine.dice.SeededRng
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /** BUILDER-21: the AI casts the Court's Goetic Spells where they help and keeps its Sin Markers where they do not (Court of the Seven-Headed Serpent Compendium). */
@@ -159,5 +161,109 @@ class CourtSpellAiTest {
             val c = it.altarCells(p(28, 5)); it.board = it.board.withPieces(c); it.anqaGuards[1] = c
         }
         assertEquals(listOf("anqa-guard"), activate(h).cast("uncaring-gluttony").map { it.cmd })
+    }
+
+    // ---- the AI's and the previews' branches no test ran (TEST-22) -----------------------------------------------------------------------------
+
+    private fun offered(g: GameState, spell: String) = g.legalActions().filterIsInstance<Action.Cast>().filter { it.spell == spell }
+    /** What the AI takes when its only choice besides ending the Activation is one of these casts. */
+    private fun takes(g: GameState, spell: String): Action.Cast? =
+        (HeuristicAi(Personality.BALANCED).pickAction(g, offered(g, spell) + Action.End, SeededRng(1)) as? Action.Cast)?.also { assertEquals(spell, it.spell, "$it") }
+
+    @Test fun `Light of Samael is cast at an enemy in sight, with its odds to show (p17)`() {
+        val g = game(Triple(0, "praetor+light-of-samael", p(5, 5)), Triple(1, "lieutenant", p(20, 5)))
+        val cast = takes(g, "light-of-samael")
+        assertEquals(1, cast?.targetId)
+        assertTrue(g.samaelOdds(g.models[1]).pDownOrWorse.toDouble() > 0.0)
+    }
+
+    @Test fun `Exquisite Pain is aimed at an enemy, never at a friend (Lust p25)`() {
+        val g = game(Triple(0, "praetor+exquisite-pain", p(5, 5)), Triple(1, "lieutenant", p(12, 5)), Triple(0, "wretched", p(8, 8)))
+        assertEquals(1, takes(g, "exquisite-pain")?.targetId)
+        val alone = game(Triple(0, "praetor+exquisite-pain", p(5, 5)), Triple(0, "wretched", p(8, 8)), Triple(1, "lieutenant", p(38, 0)), board = open(cover = arrayOf()))
+        alone.models[2].status = Status.OUT
+        assertTrue(offered(alone, "exquisite-pain").isNotEmpty(), "it is offered on the friend")
+        assertEquals(null, takes(alone, "exquisite-pain"))
+    }
+
+    @Test fun `Dispassionate Gaze places 1 Blood Marker, 2 on a model that has Activated (p40)`() {
+        for ((activated, markers) in listOf(false to 1, true to 2)) {
+            val g = game(Triple(0, "hell-knight+dispassionate-gaze", p(5, 5)), Triple(1, "lieutenant", p(12, 5)))
+            g.models[1].activated = activated
+            val cast = assertNotNull(takes(g, "dispassionate-gaze"))
+            val blood = object : BloodChooser by NoChoice { override fun mortalSuffering(g: GameState, by: ModelState, target: ModelState, rule: String) = false }
+            for (side in 0..1) g.choosers[side] = blood
+            g.apply(cast, ScriptedRng(List(12) { 6 }))
+            assertEquals(markers, g.models[1].blood, "activated $activated")
+        }
+    }
+
+    @Test fun `Fool's Reward - the AI shoots it, with its flamethrower attack to show (p21)`() {
+        // friends beside the target keep the AI's Burning Inferno (which catches them) from being the better cast
+        val g = game(Triple(0, "sorcerer+fools-reward", p(5, 5)), Triple(1, "yeoman", p(10, 5)), Triple(0, "praetor", p(11, 4)), Triple(0, "praetor", p(11, 6)))
+        val cast = assertNotNull(takes(g, "fools-reward"))
+        assertEquals("fools-reward-attack", g.castAttack(g.models[0], cast)?.weapon?.id)
+    }
+
+    @Test fun `Hellfire Spit - a Pit Locust with 2 Sin Markers spits at an enemy within 4 inches (p36)`() {
+        val g = game(Triple(0, "pit-locust+hellfire-spit", p(5, 5)), Triple(1, "yeoman", p(8, 5)), sin = 2)
+        val cast = assertNotNull(takes(g, "hellfire-spit"))
+        assertTrue("FIRE" in g.castAttack(g.models[0], cast)!!.weapon.tags)
+        assertTrue(offered(game(Triple(0, "pit-locust+hellfire-spit", p(5, 5)), Triple(1, "yeoman", p(8, 5)), sin = 1), "hellfire-spit").isEmpty())
+    }
+
+    @Test fun `Greedy Hearts - the preview lists the models above the Weregild Threshold (p21)`() {
+        val g = game(Triple(0, "praetor+greedy-hearts", p(5, 5)), Triple(1, "lieutenant", p(7, 5))) { it.turn = 4; it.models[1].blessing = 3 }
+        val area = g.castArea(g.models[0], offered(g, "greedy-hearts").first())!!
+        assertTrue(area.affected.any { it.model === g.models[1] && it.role == AreaRole.MARKERS })
+    }
+
+    @Test fun `Infanticide - a Wretched is given up only when a spell it pays for is worth casting (p31)`() {
+        val g = game(Triple(0, "praetor+brand-of-moloch+raining-blood", p(5, 5)), Triple(0, "wretched", p(6, 5)), Triple(1, "yeoman", p(20, 5)), sin = 0)
+        assertEquals(1, takes(g, "infanticide")?.targetId)
+        val nothing = game(Triple(0, "praetor+brand-of-moloch", p(5, 5)), Triple(0, "wretched", p(6, 5)), Triple(1, "yeoman", p(20, 5)), sin = 0)
+        assertEquals(null, takes(nothing, "infanticide"))
+    }
+
+    @Test fun `Mocking Reflection borrows an ACTION of an enemy within 1 inch (p31)`() {
+        val g = game(Triple(0, "hell-knight+pyrite-mirror-pavise", p(5, 5)), Triple(1, "praetor+raining-blood", p(6, 5)))
+        val cast = assertNotNull(takes(g, "mocking-reflection"))
+        assertEquals(1, cast.targetId)
+        assertTrue(offered(game(Triple(0, "hell-knight+pyrite-mirror-pavise", p(5, 5)), Triple(1, "praetor+raining-blood", p(16, 5))), "mocking-reflection").isEmpty())
+    }
+
+    @Test fun `Lotus Eater - cast only when the enemy can reach the caster with its Movement and the Charge Bonus (p42)`() {
+        val g = game(Triple(0, "hell-knight+flower-of-lytos", p(5, 5)), Triple(1, "wretched", p(12, 5)))
+        assertEquals(1, takes(g, "lotus-eater")?.targetId)
+        val far = game(Triple(0, "hell-knight+flower-of-lytos", p(5, 5)), Triple(1, "wretched", p(17, 5)))
+        assertTrue(offered(far, "lotus-eater").isNotEmpty())
+        assertEquals(null, takes(far, "lotus-eater"))
+    }
+
+    @Test fun `Slavemaster - the Yoke Fiend is commanded to attack, with the Fiend as the attacker to show (p9)`() {
+        val g = game(Triple(0, "praetor+slavemaster", p(3, 5)), Triple(0, "yoke-fiend", p(10, 5)), Triple(1, "lieutenant", p(11, 5)))
+        val cast = assertNotNull(takes(g, "slavemaster"), "${offered(g, "slavemaster")}")
+        assertTrue(cast.cmd.startsWith("fight:"), cast.cmd)
+        assertEquals(g.models[1], g.castAttack(g.models[0], cast)?.attacker)
+        assertEquals(null, g.castArea(g.models[0], cast), "a melee command has no area to draw")
+    }
+
+    @Test fun `Rend the World - taken against enemies on the line, the preview names the markers (p38)`() {
+        val g = game(Triple(0, "hell-knight+spear-of-apollyon", p(5, 5)), Triple(1, "lieutenant", p(9, 5)), Triple(1, "lieutenant", p(13, 5)))
+        val cast = assertNotNull(takes(g, "rend-the-world"))
+        val area = g.castArea(g.models[0], cast)!!
+        assertEquals(setOf(0, 1, 2), area.affected.filter { it.role == AreaRole.LINE }.map { it.model.id }.toSet())
+        assertTrue(g.areaOdds(g.models[0], null, area, cast = cast).all { it.note.isNotEmpty() })
+    }
+
+    @Test fun `Too Proud to Fall - 2 Sin Markers keep the caster standing when taken Down (p17)`() {
+        fun struck(sin: Int): ModelState {
+            val g = game(Triple(0, "yeoman+sword-axe", p(5, 5)), Triple(1, "praetor+too-proud-to-fall", p(6, 5)), sin = 0) { it.models[1].sin = sin }
+            g.resolveAttack(g.models[0], data.weapon("sword-axe"), g.models[1], ScriptedRng(listOf(6, 6, 6, 6) + List(20) { 6 }))
+            return g.models[1]
+        }
+        val (kept, fell) = struck(6) to struck(0)
+        assertEquals(Status.DOWN, fell.status, "the roll takes it Down")
+        assertEquals(Status.ACTIVE, kept.status)
     }
 }
