@@ -16,4 +16,3 @@ Add findings once, at the end of a task, with the other docs (05-code-convention
 Next free: APP-239, BUILDER-32, SIM-60, RULES-36, MOVE-23, SCENARIOS-20, BUILD-38, TEST-24, DOCS-17.
 
 ## Findings
-- **APP-238** [CODE] [QUICK] [Sonnet] (Batch A of 2026-12-25, APP-235): in the "how is this calculated" panel of a rolled Risky Success Roll, Lustful, Leeching Presence and Unholy Hymns show twice: in the calculation (since APP-235) and again in the adjustments made at the table (`testDice`'s `rollNote`). The dice rolled are right. Fix: in `GameState.rollExplanation`, when `base` is given, leave out the notes of these three rules that a line of `base` already names; a roll without `base` keeps them. Test: in `RollExplanationOrderTest`, a Dash under each of the three shows its rule once with the right dice, and a roll without `base` still shows it.
