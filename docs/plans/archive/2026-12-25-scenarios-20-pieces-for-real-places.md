@@ -63,3 +63,17 @@ Commit: `SCENARIOS: SCENARIOS-20 P3 pieces for stations, factories, docks and vi
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| P1-P3, code thread | 2026-12-25T16:58:00-05:00 | 2026-12-25T17:38:11-05:00 | 40m | 951c1e43, de989187, b0010e80 | done |
+
+Started 2026-12-25T16:58:00-05:00 · Resolved 2026-12-25T17:38:11-05:00 · Elapsed 40m · Active 40m
+
+## Outcome (2026-12-25)
+- **Intent:** give SCENARIOS-21 what its six places need: buildings drawn as a floor plan, roads and rails, pieces for a station, a factory, a dock and a villa, and tables whose two sides are not twins.
+- **Applied solution** (PR 252: 951c1e43, de989187, b0010e80):
+  - P1: `TerrainPieces.building(name, plan, floors)`. It refuses a deck over a wall or outside, one that rests on no wall, one with no ladder, a building with too few ways in, and a room no 32 mm base can enter. `FloorPlanBuildingTest`.
+  - P2: `Pavement`, `Paving`, `MapLayout.paving`, `Piece.floor`, `Board.paving`; five new surfaces in the terrain atlas (26 now) and the lawn; drawn in 3D and on the 2D map, read by no rule. `PavingTest`. Protocol 13; matches of 12 still open.
+  - P3: the plan's thirteen pieces in the map builder (`PieceCatalog`, both languages), the canal also with one or both ends open so that lengths join. What a piece is drawn as is `Piece.dress` (`Dress`), saved and sent with it; its extra parts (doors, wheels, the crane's arm, the sails) are drawn only, in `WholePiece`. `MapValidator` leaves `half-turn-symmetry` out for `mirror = false` and there compares what each side pays to reach all the objectives. `PlacePiecesTest`.
+- **Differences from the plan:** paving is drawn under walls, barrels and other cover too, not on Open cells alone, since they stood on squares of earth. A canal is drawn with water but plays as a dug trench, as planned. The boilers are 3x2 and 4x2 for the plan's "boiler / machine". A layout with single pieces has `mirror = false` by default, so a test that wants the symmetry check on one says `mirror = true`.
+- **What else expects twins:** `zoneTrenchRuns` already takes a hole on either side for both, so a piece in one zone leaves both zones the same trenches; `wallThickness` reads only the table's id; `TurnedTableTest` now plays mirrored tables only.
+- **Left out:** nothing.
+- **Phone test:** none; SCENARIOS-21 has it.
