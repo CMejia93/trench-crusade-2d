@@ -2303,7 +2303,7 @@
    "lore": "A sophisticated sidearm made of orichalcum or other holy metals, or from Infernal iron taken from the very prisons of Hell to muffle the wails of the damned.",
    "rules": [
     {
-     "name": "Silent (not simulated)",
+     "name": "Silent",
      "text": "Add +1 DICE to the roll if the attacker is in contact with a terrain piece that is at least 1/2\" tall and that lies in between it and the target model."
     }
    ]
