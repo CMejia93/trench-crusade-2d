@@ -2,7 +2,7 @@
 
 Written against 63418e59 (main, 2026-12-25, the planner). No code changed.
 
-**Lane, model, size:** [THREAD] [Opus], 3-4 h, two sessions (P1-P2, then P3-P4). Drawing and the page only: no rules, no engine change, no `PROTOCOL` change.
+**Lane, model, size:** [THREAD] [Opus], 4-5 h, two sessions (P1 and P3, then P2 and P4; order: amendment). Drawing and the page only: no rules, no engine change, no `PROTOCOL` change.
 **Collisions checked (63418e59):** SCENARIOS-20 (being built, `Board.kt` uncommitted in its worktree): paving and pieces in the drawn ground; ordered, P2 starts from a main that has its drawing commits, or rebases on them. SCENARIOS-22 (being built): no shared drawing file seen. APP-227: `TableRenderer.kt`, its light values only. APP-28 H7: `GameScreen.kt`, removes the Classic layout, ordered. APP-39: see its amendment of today. Open PRs 146 and 147 and the APP-146 branches: none (the PRs' items are done, 08).
 
 ## Christian's report (2026-12-25)
@@ -63,6 +63,22 @@ The planner's table, same size and steps, before and after, in the Outcome. **Ta
 ## Phone check (07 B, add it with P2)
 `### APP-239: lag on the web page [PHONE]`
 On each phone, in its browser, Options > Show timings on. In 2D: tap a unit, Activate, Move, Dash, End. Then the same in 3D. Expect: no visible stop after a tap. Send one screenshot of the timings for each, with the phone and browser. Not a gate.
+
+## Amendment (2026-12-25, Christian: both phones played in 3D)
+Safari on the iPhone 17 Pro was "way too" laggy, Brave on Android "a bit". So 3D comes first. **New order: P1, P3, the phone check for 3D, then P2, P4.** The first session (P1, P3) does not touch `Board.kt` and waits for nothing; only P2 follows SCENARIOS-20's drawing commits.
+
+**What is known about 3D.** On the PC the page's thread is nearly idle there, so the 2D cause does not explain this report. The likely place is the phone's graphics side: Filament's frame, Compose's full-size canvas drawn over it at each camera move, and the browser joining the two. The PC cannot tell which: 100 frames at 2622x1206, 1748x804 and 1311x603, with and without ambient occlusion and bloom, took 5 to 15 ms with no order by size (two rounds, the second about twice as slow as the first in most looks). Pixels are cause 4, still unproven.
+
+**P1 also gets, for 3D:**
+1. The counter's line adds the canvas's size and how many frames Filament refused in the last second (`beginFrame` false: the graphics card is behind).
+2. With the timings on, a button "Time the 3D table": it turns the table by itself for about 2 s in each look and copies one line for each (frames a second, slowest 5%, refused): as now; at 2 and at 1.5 pixels to the point; no ambient occlusion; no bloom; no sun shadow; as now without Compose's layer over the table. It then puts everything back. `SpeedGuard` rests meanwhile.
+
+**P3 also:**
+3. Take what the phone's numbers name; the cap of 2 pixels to the point goes in at once, as it is safe.
+4. Try `powerPreference: 'default'` in `gpu.mjs` (two places). WebKit bug 276959 had `high-performance` at 20 frames a second on an iPhone; it was fixed in August 2024, so it is a cheap trial, not the expected cause.
+5. If Compose's layer is the dear part: draw it again only when what it shows moves on the screen, or at 2 pixels to the point while the camera moves.
+
+**Phone check for 3D, a gate for the rest of P3** (07 B, with P1): on both phones, 3D, "Time the 3D table", send the copied text. **Target:** at least 45 frames a second while the table turns, on both.
 
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
