@@ -1722,7 +1722,6 @@
  "roster.unknown_warband_variant": "Unknown warband variant '{variant}'",
  "roster.up_to_pieces_of_anchorite": "{dName}: up to 2 pieces of Anchorite Battlekit",
  "roster.weapon_collections": "Weapon Collections",
- "roster.weapon_rules_not_simulated_carried": "Weapon rules not simulated - {note} (carried by {v})",
  "roster.weapons_need_the_alchemical_formula": "{dName}: Weapons need the {rule} Alchemical Formula",
  "scenario.brief.deed": "{name} {vp} VP",
  "scenario.brief.deeds": "Glorious Deeds: {list}",

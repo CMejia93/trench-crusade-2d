@@ -863,18 +863,6 @@ object Rosters {
             if ("UNMODELED" in rule.tags && "SPECIAL-RULE" !in rule.tags && "ABILITY-OF-VARIANT" !in rule.tags) warn(Tr.t("roster.is_not_simulated", "dName" to d.name, "ruleName" to rule.name))
         }
         for (d in distinct) for (wid in d.weapons) { val w = data.weapons[wid] ?: continue; if ("UNMODELED" in w.tags) warn(Tr.t("roster.is_not_fully_simulated", "dName" to d.name, "weapon" to Names.show(NameKind.WEAPON, w.id, w.name))) }
-        val weaponNotes = LinkedHashMap<String, MutableSet<String>>()
-        for (d in distinct) for (wid in d.weapons) {
-            val w = data.weapons[wid] ?: continue
-            val notes = ArrayList<String>()
-            for (t in w.tags) when {
-                t.startsWith("BLAST") -> notes += "BLAST (aimed at a model, not a point on the ground)"
-                t == "CUMBERSOME" -> notes += "CUMBERSOME"
-                t == "PISTOL" -> notes += "PISTOL (no melee use)"
-            }
-            if (notes.isNotEmpty()) weaponNotes.getOrPut("${w.name}: ${notes.joinToString(", ")}") { mutableSetOf() }.add(d.name)
-        }
-        for ((note, who) in weaponNotes) warn(Tr.t("roster.weapon_rules_not_simulated_carried", "note" to note, "v" to who.sorted().joinToString()))
         for (d in distinct) for (g in d.gear) {
             val rule = data.rules[g] ?: continue
             if ("UNMODELED" in rule.tags) warn(Tr.t("roster.is_not_simulated", "dName" to d.name, "ruleName" to rule.name))

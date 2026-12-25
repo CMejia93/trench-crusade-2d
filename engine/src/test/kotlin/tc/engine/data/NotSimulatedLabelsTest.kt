@@ -114,4 +114,16 @@ class NotSimulatedLabelsTest {
         assertTrue(w.none { "Troop Flag" in it && "no effect" in it }, "Troop Flag still warned as useless: $w")
         assertTrue(w.none { it.startsWith("No LEADER") }, "a Troop Flag counts as the LEADER: $w")
     }
+
+    /** DOCS-17: the Builder said "not simulated" of BLAST, CUMBERSOME and PISTOL weapons, which are all played. */
+    @Test fun `a BLAST, CUMBERSOME or PISTOL weapon gets no not simulated warning`() {
+        fun warns(vararg models: Pair<String, Int>) =
+            tc.engine.roster.Rosters.validate(data, tc.engine.roster.Roster("t", mapOf(*models), 700)).map { it.text }
+        val keys = listOf("BLAST", "CUMBERSOME", "PISTOL").map { tag ->
+            tag to data.models.keys.first { k -> data.model(k).weapons.any { w -> data.weapon(w).tags.any { it.startsWith(tag) } } }
+        }
+        for ((tag, key) in keys) assertTrue(warns(key to 1).none { it.startsWith("Weapon rules") || (tag in it && "not simulated" in it) }, "$tag $key: ${warns(key to 1)}")
+        val hospital = "combat-engineer+field-hospital"
+        assertTrue(warns(hospital to 1).any { "Field Hospital" in it && "not simulated" in it }, "$hospital: ${warns(hospital to 1)}")
+    }
 }
