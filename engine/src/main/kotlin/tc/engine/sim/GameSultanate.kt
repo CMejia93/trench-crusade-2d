@@ -64,9 +64,16 @@ fun GameState.obstacleAnchors(): List<Pos> {
         c.all { p -> bare(p) && b.neighbors(p).all(::bare) } && all.none { m -> c.any { toCell(m, it) <= 6 + Geometry.EPS } }
     }
 }
-/** At the start of the first Turn each Alchemist with Chemistry & Alchemy may set up its Elemental Obstacle. */
+/**
+ * At the start of the first Turn each Alchemist with Chemistry & Alchemy may set up its Elemental Obstacle. An obstacle stands more than 1" from other terrain,
+ * so the first one set up limits the next: when both sides have one, the holder of the Initiative chooses who goes first (RULES-35, Rulebook p.16).
+ */
 internal fun GameState.elementalObstacles() {
-    for (m in models.filter { it.onTable && hasKit(it, "secret-chemistry") }) {
+    val builders = models.filter { it.onTable && hasKit(it, "secret-chemistry") }
+    if (builders.isEmpty()) return
+    val card = ChoiceCard(Names.rule("Chemistry & Alchemy"), Tr.t("card.sultanate.you_hold_the_initiative_who"), listOf(Tr.t("card.sultanate.my_side_first"), Tr.t("card.sultanate.the_opponent_first")), 0)
+    val first = if (builders.map { it.side }.distinct().size == 2 && choosers[initiative]?.choose(this, card) == 1) 1 - initiative else initiative
+    for (m in builders.sortedBy { if (it.side == first) 0 else 1 }) {
         val cells = obstacleAnchors()
         if (cells.isEmpty()) { note(Tr.t("log.sultanate.there_is_no_room_for", "m" to name(m), "rule" to Names.rule("Chemistry & Alchemy"))); continue }
         val mid = Pos(board.width / 2 - 1, board.height / 2 - 3)

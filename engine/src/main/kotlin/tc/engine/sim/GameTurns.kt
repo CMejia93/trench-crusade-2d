@@ -29,12 +29,6 @@ fun GameState.startTurn(rng: Rng) {
             victim.status = Status.OUT; victim.freed = true; k.crushed = true
             note(Tr.t("log.turns.crushed_inside_a_is_fed", "k" to name(k), "weapon" to Names.weaponNamed("Iron Maiden Flail"), "model2" to Names.modelNamed("Wretched")))
         }
-        // Conspicuous Consumption (Gluttony, p.33): 2 Sin Markers go to the model worth most (Tawdry Finery counts as the highest; ties to the first model listed).
-        for (side in 0..1) if (sideHas(side, "conspicuous-consumption")) {
-            val pool = models.filter { it.side == side && it.onTable && it.alive }
-            val top = pool.firstOrNull { data.gearOf(it.def).any { g -> g.id == "tawdry-finery" } } ?: pool.maxWithOrNull(compareBy({ cost(it) }, { -it.id }))
-            if (top != null) { top.sin = minOf(6, top.sin + 2); note(Tr.t("log.turns.gains_sin_markers", "top" to name(top), "sin" to top.sin, "rule" to Names.rule("Conspicuous Consumption"))) }
-        }
         for (m in models.filter { it.alive && "forbidden-pleasures" in it.def.abilities }) {
             val slave = models.filter { it.side == m.side && it.alive && "DEMONIC" !in it.def.keywords }.maxByOrNull { cost(it) } ?: continue
             slave.blood = minOf(6, slave.blood + 3)
@@ -44,9 +38,6 @@ fun GameState.startTurn(rng: Rng) {
     morpheanBar = -1; morpheanBarSide = -1
     models.forEach { it.activated = false; it.deferred = false; it.chargedThisTurn = false; it.meleeKillsThisTurn = 0; it.avoidId = -1; it.lured = null; it.teamHits.clear() }
     jointTeam = null; voiceNext = -1
-    if (turn == 1) elementalObstacles()
-    pettyNobleSin()
-    favourOfTheLord()
     forcedNext = -1
     lureCaller = null
     val n = IntArray(2) { s -> models.count { it.side == s && it.status == Status.ACTIVE } }
@@ -65,8 +56,27 @@ fun GameState.startTurn(rng: Rng) {
         }
     }
     note(Tr.t("log.turns.turn_side_holds_initiative", "v" to tc.engine.play.LogText.TURN, "turn" to turn, "v2" to ('A' + initiative)))
+    startOfTurnTasks()
     goSecond = choosers[initiative]?.goFirst(this, initiative) == false
     if (goSecond) note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.side_lets_side_make_the", "v" to ('A' + initiative), "v2" to ('A' + firstSide)))
+}
+/** RULES-35, Rulebook p.16: tasks and activities that happen at once are carried out in the order the holder of the Initiative chooses: its own first, then the opponent's. */
+internal val GameState.taskOrder: List<Int> get() = listOf(initiative, 1 - initiative)
+
+/** RULES-35, Rulebook p.16: the tasks of the start of the Turn come after the Initiative is determined and before the first Activation, side by side in [taskOrder]. */
+private fun GameState.startOfTurnTasks() {
+    if (turn == 1) { conspicuousConsumption(); elementalObstacles() }
+    pettyNobleSin()
+    favourOfTheLord()
+}
+
+/** Conspicuous Consumption (Gluttony, p.33), at the start of the first Turn: 2 Sin Markers go to the model worth most (Tawdry Finery counts as the highest; ties to the first model listed). */
+private fun GameState.conspicuousConsumption() {
+    for (side in taskOrder) if (sideHas(side, "conspicuous-consumption")) {
+        val pool = models.filter { it.side == side && it.onTable && it.alive }
+        val top = pool.firstOrNull { data.gearOf(it.def).any { g -> g.id == "tawdry-finery" } } ?: pool.maxWithOrNull(compareBy({ cost(it) }, { -it.id }))
+        if (top != null) { top.sin = minOf(6, top.sin + 2); note(Tr.t("log.turns.gains_sin_markers", "top" to name(top), "sin" to top.sin, "rule" to Names.rule("Conspicuous Consumption"))) }
+    }
 }
 fun GameState.candidates(side: Int): List<ModelState> {
     // Voice of God: the model it picked is Activated now
@@ -297,7 +307,7 @@ fun Board.raidSections(enemyLeft: Boolean): List<List<Pos>> =
 
 fun GameState.checkTrenchRaid() {
     if ("Trench Raider" !in scenario.deedVp) return
-    for (side in 0..1) {
+    for (side in taskOrder) {
         if ("Trench Raider" in deeds[side]) continue
         for (sec in raidSections(side)) {
             val mine = models.any { it.side == side && it.onTable && it.pos in sec }
@@ -803,7 +813,7 @@ private fun GameState.morale(rng: Rng) {
         !models.any { it.side == s && it.alive && "proud-defiance" in it.def.abilities } &&
             (shaken[s] || down * 2 >= rosterSize[s] - models.count { it.side == s && it.freed } + minOf(9, 3 * shrines[s]))
     }
-    for (s in listOf(initiative, 1 - initiative)) {
+    for (s in taskOrder) {
         if (!needs[s]) continue
         val dice = moraleDice(s)
         whipDice[s] = 0      // Whip of God: the dice set aside are used on this check and discarded
