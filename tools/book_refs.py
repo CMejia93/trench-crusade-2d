@@ -114,7 +114,7 @@ FIXED = {
 for _id in ("scripture-guardian", "scripture-guardian-sultanate", "scripture-guardian-antioch", "scripture-guardian-pilgrims", "scripture-guardian-procession"):
     FIXED[f"ability:{_id}/Vengeful Scripture"] = ("mercenaries", 11)
 for _id in ("ammo-monk-antioch", "ammo-monk-pilgrims", "ammo-monk-procession"): FIXED[f"ability:{_id}/No weapons"] = ("mercenaries", 7)
-for _id in ("goetic-warlock-legions", "goetic-warlock-naval"): FIXED[f"ability:{_id}/Goetic Magick in a Heretic Legions warband (not simulated)"] = ("mercenaries", 13)
+for _id in ("goetic-warlock-legions", "goetic-warlock-naval"): FIXED[f"ability:{_id}/Goetic Magick in a Heretic Legions warband"] = ("mercenaries", 13)
 for _id in ("lazarist-prophet", "lazarist-communicant", "lazarist-castigator", "leper-pilgrim", "procession-stigmatic-nun", "procession-ecclesiastic-prisoner", "procession-anchorite-shrine", "leper-knight"):
     FIXED[f"ability:{_id}/Punishing Millstones"] = ("sacred-affliction", 11)
 # No page of its own: "kind:id" -> why

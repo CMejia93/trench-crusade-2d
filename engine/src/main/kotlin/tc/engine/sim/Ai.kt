@@ -374,6 +374,10 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
             } ?: 0
         } ?: 0
 
+    /** What a spell paid with Blood Markers costs ([paysInBlood]): the markers taken off enemies are lost to our later rolls, those off our own Wretched are lost to theirs. */
+    private fun bloodPrice(g: GameState, m: ModelState, cost: Int): Double = if (!paysInBlood(m) || g.act.freeSpell) 0.0 else
+        g.spellBill(cost, m.side, m).sumOf { (t, n) -> n * markerWorth(g, t) * (if (t.side == m.side) -1 else 1) }
+
     /** How good the model's place is for it, in the same terms as a Move's score: what it could do from there, what could be done to it, and the objectives. */
     private fun placeValue(g: GameState, m: ModelState): Double =
         potentialAt(g, m, m.pos, canShoot = !g.act.shot, moved = g.act.movedOrCharged || g.act.dashed) * p.aggression * 0.8 -
@@ -842,7 +846,7 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
                     s
                 }
             }
-            val noisy = s + rng.nextInt(1000) / 1_000_000.0
+            val noisy = s - (if (a is Action.Cast && a.cost > 0) bloodPrice(g, m, a.cost) else 0.0) + rng.nextInt(1000) / 1_000_000.0
             if (a is Action.Dash && s < DASH_KEEP) continue   // SIM-51: its number is drawn all the same, so the dice of the rest of the game stay
             scored += a to noisy
         }

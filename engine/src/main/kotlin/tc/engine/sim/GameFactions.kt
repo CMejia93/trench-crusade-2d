@@ -449,54 +449,76 @@ fun GameState.autoWrack(al: Altar): Int = if (al.victim == null) 0 else 3
 
 /** Markers needed to turn an Injury Roll into a Bloodbath Roll. */
 /** Sin Markers (1.1): a Goetic Spell removes Sin Markers from friendly DEMONIC models on the battlefield. */
+/**
+ * Goetic Magick of a Goetic Warlock hired by Heretic Legions (Mercenaries p.13): its spells are paid with the BLOOD MARKERS next to enemy models or friendly
+ * Wretched, not with Sin Markers. The page is silent on the Naval Raiders, whose Warlock could pay nothing otherwise: the same rule (a reading, RULES-34).
+ */
+fun paysInBlood(caster: ModelState) = caster.def.id == "goetic-warlock-legions" || caster.def.id == "goetic-warlock-naval"
 private fun GameState.spellPool(side: Int, caster: ModelState?): List<ModelState> = models.filter { spellUnits(it, side, caster) > 0 }
 /** The markers `side` can pay with for a Goetic Spell of `caster` (see [spellUnits]). */
-fun GameState.spellBlood(side: Int, caster: ModelState? = null) = models.sumOf { spellUnits(it, side, caster) } + altars.filter { it.owner == side }.sumOf { it.sin }
+fun GameState.spellBlood(side: Int, caster: ModelState? = null) = models.sumOf { spellUnits(it, side, caster) } + if (caster != null && paysInBlood(caster)) 0 else altars.filter { it.owner == side }.sumOf { it.sin }
 
 /**
  * Markers `m` offers to pay for `side`'s Goetic Spells: the Sin Markers of a friendly DEMONIC model on the battlefield, or - for a model devoured by one of the
  * side's Sin Eaters (Mercenaries Compendium p.14) - its Blood Markers and Sin Markers alike.
  * Non Pavebo (Pride, Court p.17): `caster` cannot spend the markers next to another friendly model that has any Goetic Power (RULES-21: one it
  * always has, such as Blood Magic, counts too).
+ * A caster that [paysInBlood] is offered Blood Markers instead: those of enemy models and of friendly Wretched.
  */
 fun GameState.spellUnits(m: ModelState, side: Int, caster: ModelState? = null): Int = when {
     !m.alive -> 0
+    caster != null && paysInBlood(caster) -> if (m.side != side && (m.onTable || m.inside) || m.side == side && m.onTable && "wretched" in m.def.id) m.blood else 0
     caster != null && m !== caster && m.side == side && sideHas(side, "non-pavebo") && m.def.abilities.any { PowerClass.has(data.rules[it]?.tags, PowerClass.GOETIC) } -> 0
     m.inside -> if (models.any { it.devoured === m && it.side == side }) m.sin + m.blood else 0
     m.side == side && ("DEMONIC" in m.def.keywords || sideHas(side, "vetiti-voluptas")) -> m.sin
     else -> 0
 }
 
-/** Takes `n` markers off `m` for a spell: Sin Markers first, then (a devoured model) Blood Markers. */
-private fun GameState.takeUnits(m: ModelState, n: Int) { val s = minOf(m.sin, n); m.sin -= s; m.blood -= (n - s) }
+/** Takes `n` markers off `m` for a spell of `caster`: Sin Markers first, then (a devoured model) Blood Markers; only Blood Markers when the caster [paysInBlood]. */
+private fun takeUnits(m: ModelState, n: Int, caster: ModelState) { val s = if (paysInBlood(caster)) 0 else minOf(m.sin, n); m.sin -= s; m.blood -= (n - s) }
 
 /**
- * Removes `cost` Sin Markers from the side's friendly DEMONIC models: the ones the side's chooser names when `choose` is set and the choice
- * matters, otherwise from the models holding most first. False (nothing removed) if the side does not have enough.
+ * Who pays `cost` markers for a spell of `caster` when nobody chooses: the models holding most first. A caster that [paysInBlood] takes them from its own
+ * Wretched first, who are better off without them, then from the enemies worth least.
+ */
+internal fun GameState.spellBill(cost: Int, side: Int, caster: ModelState): List<Pair<ModelState, Int>> {
+    val pool = spellPool(side, caster).let { p ->
+        if (paysInBlood(caster)) p.sortedWith(compareBy({ it.side != side }, { aiWorth(it) }, { it.id })) else p.sortedByDescending { spellUnits(it, side, caster) }
+    }
+    var left = cost
+    return buildList { for (p in pool) { if (left <= 0) break; val take = minOf(spellUnits(p, side, caster), left); add(p to take); left -= take } }
+}
+
+/**
+ * Removes `cost` markers from the models that pay for `caster`'s spells ([spellUnits]): the ones the side's chooser names when `choose` is set and the choice
+ * matters, otherwise as [spellBill] says. False (nothing removed) if the side does not have enough.
  */
 internal fun GameState.payBlood(cost0: Int, side: Int, caster: ModelState, what: String = "", choose: Boolean = true): Boolean {
     val pool = spellPool(side, caster)
-    val altarSin = altars.filter { it.owner == side }.sumOf { it.sin }
-    if (pool.sumOf { spellUnits(it, side) } + altarSin < cost0) return false
+    val altarSin = if (paysInBlood(caster)) 0 else altars.filter { it.owner == side }.sumOf { it.sin }
+    val total = pool.sumOf { spellUnits(it, side, caster) }
+    if (total + altarSin < cost0) return false
     if (cost0 <= 0) return true
     // Sin Markers next to an Altar of Torment count as if next to a friendly DEMONIC model. They are spent first: no model holds them, so none is lost with a model that falls.
     var cost = cost0
-    for (al in altars.filter { it.owner == side && it.sin > 0 }) {
+    if (altarSin > 0) for (al in altars.filter { it.owner == side && it.sin > 0 }) {
         val take = minOf(al.sin, cost); al.sin -= take; al.spent += take; cost -= take
         note(tc.engine.play.LogText.DETAIL + Tr.n("log.factions.sin_marker_from_the", take, "what" to what, "rule" to Names.rule("Altar of Torment")))
         if (cost == 0) return true
     }
-    val total = pool.sumOf { spellUnits(it, side) }
+    fun paid(list: List<Pair<ModelState, Int>>) = note(tc.engine.play.LogText.DETAIL + Tr.t("log.factions.sin_paid", "what" to what,
+        "list" to list.joinToString { (m, n) -> Tr.n(if (paysInBlood(caster)) "log.factions.blood_paid_from" else "log.factions.sin_paid_from", n, "m" to name(m)) }))
     if (choose && pool.size > 1 && total > cost) {
         val pick = choosers[side]?.paySin(this, caster, what, cost, pool)
-        if (pick != null && pick.values.all { it > 0 } && pick.values.sum() == cost && pick.all { (id, n) -> pool.any { it.id == id && spellUnits(it, side) >= n } }) {
-            for ((id, n) in pick) takeUnits(model(id), n)
-            note(tc.engine.play.LogText.DETAIL + Tr.t("log.factions.sin_paid", "what" to what, "list" to pick.entries.joinToString { (id, n) -> Tr.n("log.factions.sin_paid_from", n, "m" to name(model(id))) }))
+        if (pick != null && pick.values.all { it > 0 } && pick.values.sum() == cost && pick.all { (id, n) -> pool.any { it.id == id && spellUnits(it, side, caster) >= n } }) {
+            for ((id, n) in pick) takeUnits(model(id), n, caster)
+            paid(pick.entries.map { model(it.key) to it.value })
             return true
         }
     }
-    var left = cost
-    for (p in pool.sortedByDescending { spellUnits(it, side) }) { val take = minOf(spellUnits(p, side), left); takeUnits(p, take); left -= take; if (left == 0) break }
+    val bill = spellBill(cost, side, caster)
+    for ((p, n) in bill) takeUnits(p, n, caster)
+    if (paysInBlood(caster)) paid(bill)
     return true
 }
 

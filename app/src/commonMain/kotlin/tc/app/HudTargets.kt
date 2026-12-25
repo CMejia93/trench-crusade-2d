@@ -49,6 +49,7 @@ import tc.engine.play.Targeting
 import tc.engine.play.ViewState
 import tc.engine.sim.Action
 import tc.engine.sim.Board
+import tc.engine.sim.ModelState
 import tc.engine.sim.Pos
 
 /*
@@ -188,19 +189,19 @@ internal fun wayVerb(w: TargetWay): String = when (w.action) {
 
 private fun optionIcon(a: Action): String = when (a) { is Action.Shoot -> ActCat.Shoot.icon; is Action.Fight -> ActCat.Fight.icon; else -> ActCat.Charge.icon }
 
-private fun wayName(w: TargetWay): String {
+private fun wayName(w: TargetWay, caster: ModelState?): String {
     w.option?.let { o -> return "${optionIcon(o.action)} ${o.weapon ?: o.label}" + if (o.diving) " · ${Tr.t("ui.game.dive")}" else "" }
-    w.cast?.let { c -> return if (c.notSimulated != null) "✕ ${c.label}" else "${ActCat.Cast.icon} ${spellName(c.action.spell)}" + cost(c.cost) }
-    w.point?.let { p -> return "◎ ${p.name}" + cost(p.sin) }
+    w.cast?.let { c -> return if (c.notSimulated != null) "✕ ${c.label}" else "${ActCat.Cast.icon} ${spellName(c.action.spell)}" + cost(c.cost, caster) }
+    w.point?.let { p -> return "◎ ${p.name}" + cost(p.sin, caster) }
     return "✔"
 }
 
-private fun cost(n: Int) = if (n > 0) " · ${sinMarkers(n)}" else ""
+private fun cost(n: Int, caster: ModelState?) = if (n > 0) " · ${spellMarkers(n, caster)}" else ""
 
-/** The ways' chips, in order: the weapon, or the spell and what it costs; two that would read the same show their whole label instead. */
-internal fun wayLabels(ways: List<TargetWay>): List<String> {
-    val short = ways.map { wayName(it) }
-    return ways.mapIndexed { i, w -> if (short.count { it == short[i] } < 2) short[i] else w.option?.let { "${optionIcon(it.action)} ${it.label}" } ?: w.cast?.let { "${ActCat.Cast.icon} ${it.label}${cost(it.cost)}" } ?: short[i] }
+/** The ways' chips, in order: the weapon, or the spell and what it costs; two that would read the same show their whole label instead. [caster] pays the spells ([spellMarkers]). */
+internal fun wayLabels(ways: List<TargetWay>, caster: ModelState? = null): List<String> {
+    val short = ways.map { wayName(it, caster) }
+    return ways.mapIndexed { i, w -> if (short.count { it == short[i] } < 2) short[i] else w.option?.let { "${optionIcon(it.action)} ${it.label}" } ?: w.cast?.let { "${ActCat.Cast.icon} ${it.label}${cost(it.cost, caster)}" } ?: short[i] }
 }
 
 /** The chances of a way in one line: a charge's reach, the attack's hit, Down and Out, or the Success Roll it asks for. */
@@ -240,7 +241,7 @@ internal fun targetTitle(t: Targeting, of: Prompt): String = when {
 internal fun HudTargetRow(
     t: Targeting, view: ViewState, title: String, note: String, onPick: (Int) -> Unit, onChoose: (TargetWay) -> Unit, onBack: () -> Unit, onCancel: (() -> Unit)?, onGo: () -> Unit,
     modifier: Modifier = Modifier, onEye: (() -> Unit)? = null, eyeOn: Boolean = false, onInfo: ((Int) -> Unit)? = null, onRefused: (String) -> Unit = {},
-    boosts: RollBoosts = RollBoosts(), onHeart: () -> Unit = {}, onBless: () -> Unit = {},
+    boosts: RollBoosts = RollBoosts(), onHeart: () -> Unit = {}, onBless: () -> Unit = {}, caster: ModelState? = null,
 ) {
     val shape = RoundedCornerShape(6.dp)
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -256,10 +257,10 @@ internal fun HudTargetRow(
                     TargetStage.AIM -> Text("◎ " + t.entry?.points.orEmpty().joinToString(" · ") { p -> p.name + (p.range?.let { " ≤ $it\"" } ?: "") }, color = P.gold, fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, maxLines = 3, overflow = TextOverflow.Ellipsis)
                     TargetStage.ACTION -> Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
                         Picked(t, view, onInfo)
-                        val labels = wayLabels(t.ways)
+                        val labels = wayLabels(t.ways, caster)
                         t.ways.forEachIndexed { i, w -> WayChip(labels[i], w, { onChoose(w) }, { onRefused(w.cast?.blocked ?: Tr.t("ui.game.cast.notSim")) }) }
                     }
-                    TargetStage.CONFIRM -> t.choice?.let { Confirmation(t, it, view, onInfo) }
+                    TargetStage.CONFIRM -> t.choice?.let { Confirmation(t, it, view, onInfo, caster) }
                 }
             }
             if (t.stage == TargetStage.CONFIRM && t.kind != TargetKind.ANSWER) {
@@ -316,14 +317,14 @@ private fun WayChip(label: String, w: TargetWay, onTap: () -> Unit, onRefused: (
 
 /** The last step: the target, what is done to it and the chances. */
 @Composable
-private fun Confirmation(t: Targeting, w: TargetWay, view: ViewState, onInfo: ((Int) -> Unit)?) {
+private fun Confirmation(t: Targeting, w: TargetWay, view: ViewState, onInfo: ((Int) -> Unit)?, caster: ModelState?) {
     val m = t.entry?.let { view.model(it.id) }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Picked(t, view, onInfo)
         Column {
             val cover = if (w.option?.cover == true) " 🛡" else ""
             Text((m?.name ?: Tr.t("ui.target.point")) + cover, color = P.bone, fontSize = 13.sp, lineHeight = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (w.answer == null) Text(wayLabels(t.ways).getOrNull(t.ways.indexOf(w)) ?: "", color = P.ash, fontSize = 11.sp, lineHeight = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (w.answer == null) Text(wayLabels(t.ways, caster).getOrNull(t.ways.indexOf(w)) ?: "", color = P.ash, fontSize = 11.sp, lineHeight = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val odds = wayOdds(w)
             if (odds.isNotEmpty()) Text(odds, color = P.gold, fontSize = 11.sp, lineHeight = 13.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("target.odds"))
             if (w.option?.targetTough == true) Text(Tr.t("ui.game.toughNote"), color = P.amber, fontSize = 9.sp, lineHeight = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)

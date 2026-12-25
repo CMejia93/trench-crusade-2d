@@ -49,6 +49,7 @@ import tc.engine.play.Targeting
 import tc.engine.play.ViewState
 import tc.engine.sim.Action
 import tc.engine.sim.ModelState
+import tc.engine.sim.paysInBlood
 import tc.engine.sim.Pos
 import tc.engine.sim.smokeHides
 
@@ -817,11 +818,12 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
             is Prompt.PaySin -> {
                 // tapping a model that holds Sin Markers takes one more from it (up to what it holds); one tap beyond that clears it
                 val h = tapped(v.models.filter { mv -> cur.holders.any { it.id == mv.id } }, p, id)?.let { mv -> cur.holders.first { it.id == mv.id } }
-                if (h == null) tapNote = Tr.t("ui.map.note.sin")
+                val blood = paysInBlood(cur.caster)
+                if (h == null) tapNote = Tr.t(if (blood) "ui.map.note.blood" else "ui.map.note.sin")
                 else {
                     val now = sinPick[h.id] ?: 0
                     val total = sinPick.values.sum()
-                    sinPick = if (now < h.sin && total < cur.cost) sinPick + (h.id to now + 1) else sinPick - h.id
+                    sinPick = if (now < (if (blood) h.blood else h.sin) && total < cur.cost) sinPick + (h.id to now + 1) else sinPick - h.id
                 }
             }
             is Prompt.StrayShot -> {
@@ -1663,7 +1665,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                         onBack = { if (live()) { if (eyeNow != null) eyeCam = null else target(t.back()) } },
                         onCancel = if (t.kind == TargetKind.ANSWER) null else ({ if (live()) target(null) }), onGo = { if (live()) fire() },
                         onEye = if (TABLE_3D && eyeOffered && q != null) ({ if (live()) eyeSwitch() }) else null, eyeOn = hd && eyeNow != null,
-                        onInfo = { id -> sheetId = id }, onRefused = { tapNote = it }, boosts = rowBoosts,
+                        onInfo = { id -> sheetId = id }, onRefused = { tapNote = it }, boosts = rowBoosts, caster = q?.active,
                         onHeart = { if (live()) { s.blackHeartNext = !s.blackHeartNext; heartTick++ } },
                         onBless = { if (live()) { s.blessNext = nextBless(s.blessNext, rowBoosts.blessMax); blessTick++ } },
                         modifier = Modifier.padding(start = left, end = right, bottom = 6.dp).hudRect("hud-targets", hudRects, density))
