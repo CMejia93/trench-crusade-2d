@@ -293,7 +293,9 @@ internal fun DrawScope.drawTile(t: Terrain, h: Int, x: Float, y: Float, s: Float
     /** APP-201: the corners its line goes on beyond ([Board.cornersJoined]), and whether what stands on it is drawn with its whole piece ([drawWhole]) instead. */
     corners: List<Pair<Int, Int>> = emptyList(), whole: Boolean = false,
     /** APP-171: what the cell is made of ([TableMeshes.fromAbove]) and whether its boards are turned; null draws it by its terrain alone (the legend). */
-    ground: Pair<Surface, Boolean>? = null) {
+    ground: Pair<Surface, Boolean>? = null,
+    /** SCENARIOS-20: the middle of the road or track it is part of ([TableMeshes.lane]). */
+    lane: Double? = null) {
     // what to draw is decided by TileLook (tested in the engine module); this only paints the marks
     val marks = TileLook.marks(t, rough, h, ob, look.standable, props, icons)
     val openFill = if (checker) Color(0xFF2E2A23) else Color(0xFF2A2620)
@@ -316,7 +318,7 @@ internal fun DrawScope.drawTile(t: Terrain, h: Int, x: Float, y: Float, s: Float
             Terrain.DANGEROUS -> Surface.WIRE to false
             else -> Surface.EARTH to false
         }
-        tiles.fill(this, surface, x, y, s, s, s, turned)
+        tiles.fill(this, surface, x, y, s, s, s, turned, lane = lane)
         if (checker) drawRect(Color(0x0EFFFFFF), Offset(x, y), Size(s, s))
         if (TileMark.BLOCKER_TINT in marks || TileMark.DIFFICULT_TINT in marks || TileMark.DANGEROUS_TINT in marks) drawRect(fill.copy(alpha = 0.45f), Offset(x, y), Size(s, s))
     }
@@ -618,7 +620,7 @@ internal fun DrawScope.drawGround(board: Board, c: Float, paint: TextPen, icons:
         val p = Pos(x, y)
         // SCENARIOS-11: the rim beyond the battlefield is drawn as the bank it is (raised ground), not as an impassable block
         drawTile(if (board.isRim(p)) Terrain.OPEN else board.at(p), board.groundAt(p), x * c, y * c, c, (x + y) % 2 == 0, paint, icons, board.obstacleAt(p), board.lookAt(p), props, board.isDifficult(p), board.runsNorthSouth(p), board.cornersJoined(p), p in whole,
-            if (TerrainTiles.now == null) null else TableMeshes.fromAbove(board, p))
+            if (TerrainTiles.now == null) null else TableMeshes.fromAbove(board, p), TableMeshes.lane(board, p))
     }
     // SCENARIOS-15: what lies about in the trenches, under everything the game marks
     TerrainTiles.now?.let { tiles -> for (i in TrenchDecor.of(board)) if (i.cells.any { it.x in xs && it.y in ys }) tiles.decor(this, i, c) }

@@ -102,7 +102,7 @@ internal object TableStore {
 
     /** A new map of the player's with the pieces of [l]: its own id and [name], and none of a built-in table's texts. */
     fun copyOf(d: Device, l: MapLayout, name: String): MapLayout =
-        MapLayout(newId(d), name, l.w, l.h, l.placements, levels = l.levels, objectives = l.objectives, zone = l.zone, mirror = l.mirror)
+        MapLayout(newId(d), name, l.w, l.h, l.placements, levels = l.levels, objectives = l.objectives, zone = l.zone, mirror = l.mirror, paving = l.paving)
 
     /** [name], or with the first free number after it when a saved map has that name. */
     fun freeName(d: Device, name: String): String {

@@ -27,15 +27,17 @@ class Piece(val name: String, val w: Int, val h: Int, val cells: Map<Pos, Cell>,
             /** SCENARIOS-16: the entry of [PieceCatalog] the piece was made from, with its size and turn; null for a piece made any other way. */
             val ref: PieceRef? = null,
             /** APP-201: how many quarter turns clockwise the piece was given since it was made (0-3): which way it faces, where its cells do not say. */
-            val turn: Int = 0) {
+            val turn: Int = 0,
+            /** SCENARIOS-20: what its open cells at ground level are laid with, drawing only: a building's floor. */
+            val floor: Pavement? = null) {
     val maxHeight: Int get() = cells.values.maxOf { it.h }
-    fun rotated180(): Piece = Piece(name, w, h, cells.mapKeys { (p, _) -> Pos(w - 1 - p.x, h - 1 - p.y, p.up) }, about, sectionRow?.let { h - 1 - it }, kind, sectionCol?.let { w - 1 - it }, ref?.turned(2), (turn + 2) % 4)
+    fun rotated180(): Piece = Piece(name, w, h, cells.mapKeys { (p, _) -> Pos(w - 1 - p.x, h - 1 - p.y, p.up) }, about, sectionRow?.let { h - 1 - it }, kind, sectionCol?.let { w - 1 - it }, ref?.turned(2), (turn + 2) % 4, floor)
     /** SCENARIOS-16: the piece turned a quarter, clockwise seen from above: a trench's section row becomes its section column. */
-    fun rotated90(): Piece = Piece(name, h, w, cells.mapKeys { (p, _) -> p.turned(h) }, about, sectionCol, kind, sectionRow?.let { h - 1 - it }, ref?.turned(1), (turn + 1) % 4)
+    fun rotated90(): Piece = Piece(name, h, w, cells.mapKeys { (p, _) -> p.turned(h) }, about, sectionCol, kind, sectionRow?.let { h - 1 - it }, ref?.turned(1), (turn + 1) % 4, floor)
     /** The piece turned [quarters] quarters clockwise. */
     fun turned(quarters: Int): Piece = (1..((quarters % 4) + 4) % 4).fold(this) { p, _ -> p.rotated90() }
     /** The same piece under another name or catalogue entry. */
-    fun with(name: String = this.name, ref: PieceRef? = this.ref) = Piece(name, w, h, cells, about, sectionRow, kind, sectionCol, ref, turn)
+    fun with(name: String = this.name, ref: PieceRef? = this.ref) = Piece(name, w, h, cells, about, sectionRow, kind, sectionCol, ref, turn, floor)
     val featureKind: FeatureKind get() = FeatureKind.of(this)
     /** APP-201: the piece looks different turned half way round though its cells may not: a wrecked vehicle or gun, a cart, a statue. */
     val front: Boolean get() = cells.values.any { it.look in FACING } || TerrainPieces.StatueFigure.of(featureKind, name) != null
@@ -93,7 +95,7 @@ class Canvas(val w: Int, val h: Int) {
     fun deck(x: Int, y: Int, ht: Int, post: Boolean = false, t: Terrain = Terrain.OPEN, ob: Int = 0, look: Look = Look.NONE, ladder: Boolean = false) {
         if (x in 0 until w && y in 0 until h) m[Pos(x, y, 1)] = Cell(t, ht, ob, look, ladder = ladder, post = post)
     }
-    fun build(name: String, about: String = "", sectionRow: Int? = null, kind: FeatureKind? = null, sectionCol: Int? = null) = Piece(name, w, h, m.toMap(), about, sectionRow, kind, sectionCol)
+    fun build(name: String, about: String = "", sectionRow: Int? = null, kind: FeatureKind? = null, sectionCol: Int? = null, floor: Pavement? = null) = Piece(name, w, h, m.toMap(), about, sectionRow, kind, sectionCol, floor = floor)
     fun smoke(x: Int, y: Int) { if (x in 0 until w && y in 0 until h) m[Pos(x, y)] = Cell(Terrain.OPEN, smoke = true) }
 }
 
@@ -193,12 +195,12 @@ object TerrainPieces {
      * SCENARIOS-20: a ruined building from its floor plan (Rulebook p.30). [plan] is one string a row from the north, one character a cell, read as [Canvas.wallRun]
      * reads a wall: `1`-`4` masonry that high (1 is a window's sill), `.` floor or a doorway, `r` rubble (Difficult), and `x` no part of the building, so it can be an L
      * or a U. [floors], when given, has the same shape: `d` a cell of the upper floor, a deck 3" up, and `L` one with a ladder on its open sides; anything else is
-     * no deck. The floor rests on the walls beside it as [floorOnWalls]' does.
+     * no deck. The floor rests on the walls beside it as [floorOnWalls]' does. [floor] is what the ground floor is laid with, drawing only.
      *
      * Refused: more than 12" either way; an upper floor joined to no wall 3" or higher, or with no ladder a model can reach from the ground; fewer than two ways
      * in at ground level (doors and breaches, counted as the map validator counts them); a room no 32 mm base can enter.
      */
-    fun building(name: String, plan: List<String>, floors: List<String> = emptyList(), kind: FeatureKind = FeatureKind.RUINED_BUILDING): Piece {
+    fun building(name: String, plan: List<String>, floors: List<String> = emptyList(), kind: FeatureKind = FeatureKind.RUINED_BUILDING, floor: Pavement? = Pavement.FLAGSTONES): Piece {
         val w = plan.firstOrNull()?.length ?: 0; val h = plan.size
         fun check(ok: Boolean, why: () -> String) = require(ok) { "$name: ${why()}" }
         check(w > 0 && plan.all { it.length == w }) { "a floor plan's rows are all as long" }
@@ -241,7 +243,7 @@ object TerrainPieces {
         for (part in groups(ground) { it.sides() }) check(part.any { inside(it).let { q -> q in seen && room.stopsIn(q) } } && part.none { inside(it).let { q -> q !in seen && room.stopsIn(q) } }) {
             "no 32 mm base can enter the room at ${part.first().x},${part.first().y}"
         }
-        return c.build(name, "Broken masonry walls (climbed) round rooms with doors, windows and rubble" + if (up.isNotEmpty()) ", and a 3\" floor on them" else "", kind = kind)
+        return c.build(name, "Broken masonry walls (climbed) round rooms with doors, windows and rubble" + if (up.isNotEmpty()) ", and a 3\" floor on them" else "", kind = kind, floor = floor)
     }
 
     /** [cells] parted into groups whose cells are [beside] one another, in the order they are met. */

@@ -91,6 +91,8 @@ enum class FeatureKind {
     val tags: Set<String> = emptySet(),
     /** APP-201: the quarter turns clockwise its piece was given ([Piece.turn]): which way it faces. 0 on a table saved before this. */
     val turn: Int = 0,
+    /** SCENARIOS-20: what the floor of a building is laid with ([Piece.floor]), or null for bare ground. */
+    val floor: Pavement? = null,
 ) {
     val isObjective: Boolean get() = objectiveMarker != null
     val x: Int get() = cells.minOf { it.x }
@@ -100,6 +102,18 @@ enum class FeatureKind {
     /** Square inches on the table; a deck and the cell under it count once (MOVE-17). */
     val area: Int get() = if (cells.none { it.up != 0 }) cells.size else cells.mapTo(HashSet()) { it.flat }.size
 }
+
+/**
+ * SCENARIOS-20: what a road, a square or a floor is made of. Drawing only: a paved cell plays exactly as the bare ground it is, and nothing in movement, cover or
+ * sight reads it. [ROAD] and [RAILS] run along their rectangle, the wheel ruts or the track down its middle.
+ */
+@Serializable enum class Pavement { COBBLES, ROAD, RAILS, FLAGSTONES, FLOORBOARDS, LAWN }
+
+/** SCENARIOS-20: a cell's paving ([Board.paving]). [turned]: its road, track or boards run north to south, not west to east. */
+@Serializable data class Paved(val surface: Pavement, val turned: Boolean = false)
+
+/** SCENARIOS-20: a paved rectangle of a [MapLayout], in its cells. A later one lies over an earlier one. */
+@Serializable data class Paving(val surface: Pavement, val x: Int, val y: Int, val w: Int, val h: Int, val turned: Boolean = false)
 
 /** One step of a terrain setup: which feature, placed by which player. */
 data class SetupStep(val order: Int, val featureId: String, val player: Int)
