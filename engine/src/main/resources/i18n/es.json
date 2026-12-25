@@ -2573,7 +2573,7 @@
  "ui.options.blood": "Preguntar antes de las tiradas de éxito enemigas",
  "ui.options.blood.note": "Una ventana para gastar los marcadores de sangre de un enemigo (-1 DICE cada uno) antes de sus carreras, escaladas y otras tiradas de éxito que no atacan a un modelo. Desactivado: solo puedes elegir cuando te atacan.",
  "ui.options.camera": "La cámara sigue la acción",
- "ui.options.camera.note": "La cámara del mapa va a cada movimiento y ataque, tuyos y de la IA, en 2D y 3D, y se queda centrada en la miniatura que eliges o mueves: arrastrar no mueve entonces el mapa, pellizcar acerca o aleja y en 3D un toque en un borde lateral lo gira. ⤢ o ⟲ te deja mirar alrededor; otra vez, o tu siguiente paso, la devuelve. En 3D también gira para mostrar de lado a lado el ataque que apuntas. Desactivado: solo encuadra la unidad que revisas.",
+ "ui.options.camera.note": "La cámara del mapa va a cada movimiento y ataque, tuyos y de la IA, en 2D y 3D, y se queda centrada en la miniatura que estás eligiendo, y en una miniatura mientras camina: arrastrar no mueve entonces el mapa, pellizcar acerca o aleja y en 3D un toque en un borde lateral lo gira. ⤢ o ⟲ te deja mirar alrededor; otra vez, o la siguiente miniatura que elijas, la devuelve. Mientras eliges adónde mover, la cámara queda libre. En 3D también gira para mostrar de lado a lado el ataque que apuntas. Desactivado: solo encuadra la unidad que revisas.",
  "ui.options.clear.presets": "Borrar plantillas",
  "ui.options.clear.presetsText": "Se borran de este dispositivo todas las plantillas guardadas ({n}).",
  "ui.options.clear.presetsTitle": "¿Borrar las plantillas guardadas?",

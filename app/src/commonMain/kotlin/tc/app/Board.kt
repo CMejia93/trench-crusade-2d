@@ -1090,7 +1090,7 @@ class CameraCtl {
     var yawDeg by mutableStateOf(45f)
     /** For "centre" (APP-101): the table point to put in the middle of the view, in inches. */
     var at = Offset.Zero
-    /** APP-237: whether the game keeps the camera on a model now ([lockOn]), and whether ⤢ or ⟲ has freed it until the next pick or step of the move. */
+    /** APP-237: whether the game keeps the camera on a model now ([lockOn]), and whether ⤢ or ⟲ has freed it until the next pick or action. */
     var locked = false
     var freed by mutableStateOf(false)
     fun send(c: String, radius: Float = 0f) {

@@ -137,7 +137,7 @@ class SelectionTest {
     }
 
     /** APP-237: on the screen the camera stays on the unit you preview and then activate, whatever you drag; ⤢ frees it, the next pick takes it back. */
-    @Test fun theCameraStaysOnTheUnitYouPickAndActivate() {
+    @Test fun theCameraStaysOnTheUnitYouPickAndIsFreeOnceItIsActive() {
         val s = start(false)
         picked("a unit is selected")
         val p = s.prompt as Prompt.PickModel
@@ -168,29 +168,28 @@ class SelectionTest {
         assertEquals("still in the middle", table.width / 2, at(first).x, 2f)
         val put = at(first)
         rule.onNodeWithTag("game.root").performTouchInput { down(Offset(table.width * 0.1f, table.height * 0.3f)); repeat(4) { moveBy(Offset(0f, 25f)) }; up() }; settle()
-        near("a drag leaves it", put, at(first))
+        assertTrue("a drag pans while you choose the route: $put, ${at(first)}", (at(first) - put).getDistance() > 40f)
     }
 
     /** APP-237: the model the camera stays on, for each prompt and choice. */
-    @Test fun theCameraIsLockedWhileYouPickAndMove() {
+    @Test fun theCameraIsLockedWhileYouPickAndWhileAUnitWalks() {
         val s = start(false)
         val pick = s.prompt as Prompt.PickModel
         val id = pick.candidates.first().id
-        assertEquals("the previewed unit", id, lockOn(null, pick, id, moving = false, was = null))
-        assertNull("none previewed", lockOn(null, pick, null, moving = false, was = id))
-        assertNull("not one to pick", lockOn(null, pick, 999, moving = false, was = null))
+        assertEquals("the previewed unit", id, lockOn(null, pick, id, was = null))
+        assertNull("none previewed", lockOn(null, pick, null, was = id))
+        assertNull("not one to pick", lockOn(null, pick, 999, was = null))
         fun fx(m: tc.engine.sim.Motion) = tc.engine.play.Fx(1, m, 1000, true, "")
         val walk = listOf(Pos(1, 1), Pos(5, 1))
-        for (kind in listOf("move", "dash", "retreat", "evade")) assertEquals("a $kind, the opponent's too", 7, lockOn(fx(tc.engine.sim.Motion.Travel(7, walk, kind)), Prompt.Watching, null, moving = false, was = null))
-        assertEquals("a unit is activated", 7, lockOn(fx(tc.engine.sim.Motion.Activate(7)), Prompt.Watching, null, moving = false, was = null))
-        assertNull("a Charge frames both", lockOn(fx(tc.engine.sim.Motion.Travel(7, walk, "charge")), Prompt.Watching, null, moving = false, was = 7))
-        assertEquals("between two actions it stays", 7, lockOn(null, Prompt.Watching, null, moving = false, was = 7))
+        for (kind in listOf("move", "dash", "retreat", "evade")) assertEquals("a $kind, the opponent's too", 7, lockOn(fx(tc.engine.sim.Motion.Travel(7, walk, kind)), Prompt.Watching, null, was = null))
+        assertEquals("a unit is activated", 7, lockOn(fx(tc.engine.sim.Motion.Activate(7)), Prompt.Watching, null, was = null))
+        assertNull("a Charge frames both", lockOn(fx(tc.engine.sim.Motion.Travel(7, walk, "charge")), Prompt.Watching, null, was = 7))
+        assertEquals("between two actions it stays", 7, lockOn(null, Prompt.Watching, null, was = 7))
         rule.runOnUiThread { s.chooseModel(pick.candidates.first()) }
         until("activated") { s.prompt is Prompt.PickAction }
         val act = s.prompt as Prompt.PickAction
-        assertEquals("a tap moves it", id, lockOn(null, act, null, moving = true, was = null))
-        assertNull("a target or a point is chosen, or it cannot move", lockOn(null, act, null, moving = false, was = id))
-        assertNull(lockOn(null, Prompt.Starting, null, moving = true, was = id))
+        assertNull("free while you choose the route", lockOn(null, act, null, was = id))
+        assertNull(lockOn(null, Prompt.Starting, null, was = id))
     }
 
     @Test fun yourTurnStartsOnTheNearestModelInPortrait() = checkSelection()

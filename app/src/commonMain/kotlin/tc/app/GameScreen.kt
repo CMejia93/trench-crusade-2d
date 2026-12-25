@@ -129,13 +129,12 @@ internal fun centresOn(id: Int?, aiming: Boolean, targets: Set<Int>, armed: Bool
 
 /**
  * APP-237: the model the camera stays on, null for none. While an action plays ([fx]): the one it activates or that walks on its own, yours or the
- * opponent's; else the unit you preview while picking one, and the active one while a tap on the ground moves it ([moving]). In the wait between two
- * actions it stays on the one it [was] on. A shot, a target or a point being chosen and a question are about more than one model: no lock.
+ * opponent's; else the unit you preview while picking one. In the wait between two actions it stays on the one it [was] on. Once your unit is activated
+ * the camera is free while you choose (a route, a target, a point), so you can look round the table (Christian, 2026-12-25).
  */
-internal fun lockOn(fx: Fx?, prompt: Prompt, previewId: Int?, moving: Boolean, was: Int?): Int? = when {
+internal fun lockOn(fx: Fx?, prompt: Prompt, previewId: Int?, was: Int?): Int? = when {
     fx != null -> fx.motion.actor.takeIf { fx.motion is tc.engine.sim.Motion.Activate || tc.engine.play.CameraDirector.follows(fx) }
     prompt is Prompt.PickModel -> previewId?.takeIf { id -> prompt.candidates.any { it.id == id } }
-    prompt is Prompt.PickAction -> prompt.active.id.takeIf { moving }
     prompt === Prompt.Watching -> was
     else -> null
 }
@@ -1015,10 +1014,9 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         }
     }
     val hoverMode = (prompt as? Prompt.PickAction)?.takeIf { pendingMove == null && armed == null && !lifted && pointAim == null && targeting == null && !acting }?.let { moveMode(it) }
-    // APP-237: the model the camera stays on; ⤢ and ⟲ free it until the next pick, the next step of the move or the next action
+    // APP-237: the model the camera stays on; ⤢ and ⟲ free it until the next pick or the next action
     val lastLock = remember { arrayOfNulls<Int>(1) }
-    val lockId = if (!Settings.cameraFollow) null else lockOn(play?.fx, prompt, previewId,
-        moving = armed == null && castSpell == null && pointAim == null && targeting == null && (prompt as? Prompt.PickAction)?.let { moveMode(it).cells.isNotEmpty() } == true, lastLock[0])
+    val lockId = if (!Settings.cameraFollow) null else lockOn(play?.fx, prompt, previewId, lastLock[0])
     SideEffect { lastLock[0] = lockId; cam.locked = lockId != null }
     LaunchedEffect(prompt, previewId) { if (prompt is Prompt.PickModel || prompt is Prompt.PickAction) cam.freed = false }
     val lastFx = remember { arrayOfNulls<Fx>(1) }
