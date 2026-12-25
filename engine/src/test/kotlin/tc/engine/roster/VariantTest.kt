@@ -63,4 +63,31 @@ class VariantTest {
         assertEquals(data.totalCost(data.model("yuzbasi")), data.totalCost(data.model("silahdar")))
         assertTrue(errs(null, "yuzbasi+grand-cannon" to 1).any { "variant" in it })
     }
+
+    @Test fun `Alamut Alone, Private Venture - the models those Sultanate variants cannot recruit`() {
+        for (id in listOf("yuzbasi", "jabirean-alchemist", "janissary", "lion-of-jabir", "brazen-bull"))
+            assertTrue(errs("fidai", "master-assassin" to 1, id to 1).any { "not allowed" in it }, "fidai $id")
+        for (id in listOf("yuzbasi", "janissary", "sultanate-assassin"))
+            assertTrue(errs("wisdom", "jabirean-alchemist" to 1, id to 1).any { "not allowed" in it }, "wisdom $id")
+        assertTrue(errs("wisdom", "jabirean-alchemist" to 1, "azeb-skirmisher" to 1).none { "not allowed" in it })
+    }
+
+    @Test fun `Noble Guardians and Janissary Officers - 0-2 ELITE Faris and ELITE Janissaries at no extra cost`() {
+        for ((variant, id, lead) in listOf(Triple("wisdom", "janissary-faris", "jabirean-alchemist"), Triple("ironwall", "janissary-officer", "silahdar"))) {
+            assertTrue("ELITE" in data.model(id).keywords, id)
+            assertFalse("ELITE" in data.model("janissary").keywords)
+            assertEquals(data.model("janissary").baseCost, data.model(id).baseCost, id)
+            assertTrue(errs(variant, lead to 1, id to 3).any { "at most 2" in it }, id)
+            assertTrue(errs(variant, lead to 1, id to 2).none { "at most 2" in it && data.model(id).name in it }, id)
+        }
+    }
+
+    @Test fun `Dervishes - IGNORE OFF-HAND WEAPON instead of STRONG, and Whirling Dervish`() {
+        val d = data.model("dervish")
+        assertTrue("IGNORE OFF-HAND" in d.keywords, "${d.keywords}")
+        assertFalse("STRONG" in d.keywords)
+        fun hit(target: String) = tc.engine.rules.Resolver.resolve(data, tc.engine.rules.AttackContext("yuzbasi", "jezzail", target, range = tc.engine.rules.RangeBand.SHORT, targetActivated = true, enforceLoadout = false)).spec.hitNet
+        assertEquals(hit("janissary") - 1, hit("dervish"))
+        assertTrue(errs("fidai", "master-assassin" to 1, "dervish" to 4).none { "at most 4" in it })
+    }
 }
