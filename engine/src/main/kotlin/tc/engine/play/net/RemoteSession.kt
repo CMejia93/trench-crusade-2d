@@ -221,7 +221,7 @@ class RemoteSession private constructor(
     /** Ends the match here, won by this player, when [claimable]. */
     fun claim() {
         if (!claimable) return
-        val p = Prompt.GameOver(Tr.t("prompt.you_win") + " (" + Tr.t("net.was_away") + ")\n" + Tr.t("prompt.victory_points_you_opponent", "v" to view.vpMine, "v2" to view.vpTheirs))
+        val p = Prompt.GameOver(Tr.t("prompt.you_win") + " (" + Tr.t("net.was_away") + ")\n" + Tr.t(if (view.valueWins) "prompt.value_you_opponent" else "prompt.victory_points_you_opponent", "v" to view.vpMine, "v2" to view.vpTheirs))
         prompt = p; open = false
         line.close()
         listener?.invoke(p)

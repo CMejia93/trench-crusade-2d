@@ -13,14 +13,14 @@ Run with no arguments to list model ids.
 - `Simulator.runBatch` plays many games in parallel. Every game is seeded from (seed, game number), so any result can be replayed and results do not depend on thread timing. Deployment edges swap every game so neither side gets the "left" start.
 
 ## Rules modelled
-Initiative (fewer active models; ties roll off; the holder may let the opponent activate first), alternating activations, Move, Charge (1d6 bonus, no bonus for HEAVY unless STRONG, max 12; the enemy in the way must be charged instead of a farther one), Retreat and forced moves with v1.1 free strikes, Shoot (range, line of sight, cover, elevated position +1 DICE, shooting into melee: on 1-3 the shooter picks one of its own models in reach or the shot fails), Fight (CLEAVE, Defended Obstacle -1 DICE against a target in cover), Down and standing up at half speed, TOUGH, HEAVY and ASSAULT limits, morale with Shaken (and Sounding the Retreat for a human after a failed check), turn limit with a ducats-taken tiebreak (5 turns).
+Initiative (fewer active models; ties roll off; the holder may let the opponent activate first), alternating activations, Move, Charge (1d6 bonus, no bonus for HEAVY unless STRONG, max 12; the enemy in the way must be charged instead of a farther one), Retreat and forced moves with v1.1 free strikes, Shoot (range, line of sight, cover, elevated position +1 DICE, shooting into melee: on 1-3 the shooter picks one of its own models in reach or the shot fails), Fight (CLEAVE, Defended Obstacle -1 DICE against a target in cover), Down and standing up at half speed, TOUGH, HEAVY and ASSAULT limits, morale with Shaken (and Sounding the Retreat for a human after a failed check), turn limit, decided in Elimination by the value taken (5 turns).
 
 ## Deliberate simplifications (v1)
 - Grid: 1 cell = 1", Chebyshev distance (diagonal = 1). 24 x 14 table, symmetric walls and cover. Each model stands on one cell; its base size changes how much room it takes (see Base sizes below).
 - Cover: target on a cover cell, or a cover cell between it and the attacker. Walls block movement and sight. Dash is supported (see below).
 - An engaged model cannot Move (it can Fight or Retreat). Retreat exists in the engine but the AI never chooses it yet.
 - Flame Cannon and other line or blast weapons hit one target. No FIRE/GAS/SHRAPNEL extra markers, no Risky rolls from terrain (climbing, difficult ground), Set Mine, Fortify, Skirmisher evade, Mastery of the Elements, Trample as a separate action, Living Battering Ram.
-- Default Elimination mode (`--scenario=skirmish` or `elimination`) has no objectives: a game ends by elimination, a warband fleeing, or the turn limit (winner = more VP: kill points plus deeds, see below; equal = draw). Use `--scenario=` for the rulebook scenarios below.
+- Default Elimination mode (`--scenario=skirmish` or `elimination`) has no objectives: a game ends by elimination, a warband fleeing, or the turn limit (winner = more value taken Out of Action, see below; equal = draw). Use `--scenario=` for the rulebook scenarios below.
 - Models deploy at random cells in their 3-column strip.
 
 ## Reading results
@@ -31,7 +31,7 @@ Rules read from the Digital Rulebook with v1.1 changes applied. Each game ends a
 
 | | Turns | Morale / fleeing | Victory points |
 |---|---|---|---|
-| **Elimination** (the app's own game, not a book scenario; SCENARIOS-4) | 5 | yes | ceil(cost / 10) VP per enemy model taken Out of Action, as XII; 5 VP per deed (a house value) at the end of the game |
+| **Elimination** (the app's own game, not a book scenario; SCENARIOS-4, SCENARIOS-19) | 5 | yes | No Victory Points or deeds: the value of the enemy models Out of Action (ducats with Battlekit, each ☼ as 30; no rounding). Win rates measured in Elimination before SCENARIOS-19 used the old scoring (kill points and deeds) |
 | **I - Claim No Man's Land** (25x15 board) | 4 | yes | 2 VP per controlled objective at the end of every turn; 1 VP per completed deed at the end of the game |
 | **IX - Fields of Glory** | 4 | yes | End of game only: 1 VP per deed (The Real Killer included), +1 Elite Hunter, +1 Risk It All, +1 Personal Revenge, +2 Trench Raider |
 | **XII - Great War** | 5 | none | ceil(cost / 10) VP per enemy model taken Out of Action; no deeds; immediate win only if no enemy models remain |
@@ -43,7 +43,7 @@ Interpretations I made (tell me if the rulebook says otherwise):
 - Scenario XII: a model lost to friendly fire (a shot that strays into melee) scores for the opponent.
 - Scenario XII's "1 VP per 10 ducats + 3 VP per Glory Point" is reduced to ceil(cost/10); Glory Points are not in the data yet.
 
-Deeds implemented: Bloodletting, Hold Your Ground, Lord of War, Resist and Bite (Scenario I, Rulebook p.79); Death From Above, Elite Hunter, No Escape, Personal Revenge, Reaper, Risk It All (two successful Risky rolls from climbing, wire or a Diving Charge in one activation), The Real Killer, Trench Raider (Scenario IX, p.93); Elimination borrows Bloodletting, Hold Your Ground, Lord of War, Resist and Bite, Reaper, Elite Hunter, Sharpshooter (II, p.80: the shooter in cover) and The Other Dragon (VI, p.88). The rows shown to the player (how to complete each, VP, page) come from `ScenarioBrief.deeds`. Scenario I no longer scores "Sniper", which V1.1 does not have (SCENARIOS-4).
+Deeds implemented: Bloodletting, Hold Your Ground, Lord of War, Resist and Bite (Scenario I, Rulebook p.79); Death From Above, Elite Hunter, No Escape, Personal Revenge, Reaper, Risk It All (two successful Risky rolls from climbing, wire or a Diving Charge in one activation), The Real Killer, Trench Raider (Scenario IX, p.93); Sharpshooter (II, p.80: the shooter in cover) and The Other Dragon (VI, p.88) are detected but no scenario the app plays scores them. The rows shown to the player (how to complete each, VP, page) come from `ScenarioBrief.deeds`. Scenario I no longer scores "Sniper", which V1.1 does not have (SCENARIOS-4).
 Deeds not implemented: Suicidal Bravery (a charge here engages one model; SIM-37), listed greyed in the deeds table. Victory or Death is campaign only. Scenario IX is now fully scoreable but still draws often (about 30% in a sample run) because deeds are rare. No Escape cannot currently trigger because charges here always require line of sight.
 The AI values objectives in Scenario I (moves toward and holds pieces); it does not chase deeds.
 

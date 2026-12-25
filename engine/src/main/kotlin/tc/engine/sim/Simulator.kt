@@ -186,7 +186,7 @@ class BatchResult(
         appendLine(Tr.t("sim.report.win_rate", "a" to Tr.pct(wins[0].toDouble() / games), "b" to Tr.pct(wins[1].toDouble() / games), "draws" to Tr.pct(draws.toDouble() / games)))
         appendLine(Tr.t("sim.report.turns", "turns" to num(avgTurns, 2), "a" to fled[0], "b" to fled[1]))
         both("sim.report.ducats", avgDucatsTaken, 0)
-        both("sim.report.vp", avgVp, 2)
+        both(if (scenario.valueWins) "sim.report.value" else "sim.report.vp", avgVp, 2)
         both("sim.report.survivors", avgSurvivors, 2)
         for (s in 0..1) {
             appendLine(Tr.t("sim.report.warband", "side" to ('A' + s)))

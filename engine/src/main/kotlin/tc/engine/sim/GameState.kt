@@ -366,6 +366,9 @@ class OddsCache(val data: GameData) {
  * One skirmish. Players (AI or human) only ever call [legalActions] and [apply]; every rule lives here.
  * Simplifications for the prototype are listed in docs/sim-prototype.md.
  */
+/** SCENARIOS-19: what a Glory Point adds to a model's value in Elimination (Christian, 2026-12-25). */
+const val GLORY_VALUE = 30
+
 class GameState(
     val data: GameData,
     startBoard: Board,
@@ -721,10 +724,12 @@ class GameState(
     fun isStrong(m: ModelState) = "STRONG" in m.def.keywords
     /** BUILDER-9: what each model cost in its warband (by side, then slot), with the variant's prices; null: the plain price. */
     var warbandCosts: Array<List<Int>?> = arrayOf(null, null)
-    /** SIM-30: Glory Points per model at the variant's own prices, for the AI's [aiWorth] only. */
+    /** SIM-30: Glory Points per model at the variant's own prices, for the AI's [aiWorth] and for [worth]. */
     var warbandGlory: Array<List<Int>?> = arrayOf(null, null)
     /** Ducats the model cost: its share of its warband's price when the game knows it (a Prussian Incendiary at 15), else its plain price. */
     fun cost(m: ModelState) = warbandCosts[m.side]?.getOrNull(m.slot) ?: data.totalCost(m.def)
+    /** SCENARIOS-19: what a model is worth on the table: its Cost, Battlekit included, and [GLORY_VALUE] for each Glory Point, at the warband's own prices. */
+    fun worth(m: ModelState) = cost(m) + GLORY_VALUE * (warbandGlory[m.side]?.getOrNull(m.slot) ?: data.gloryCost(m.def))
     fun rangedWeapons(m: ModelState): List<WeaponDef> = if (m.def.ranged == null) emptyList() else
         data.weaponsOf(m.def).filter { it.kind == WeaponKind.RANGED }.distinctBy { it.id }
     fun meleeWeapons(m: ModelState): List<WeaponDef> = if (m.def.melee == null) emptyList() else data.weaponsOf(m.def).filter { it.kind == WeaponKind.MELEE } + deCoronate(m)
@@ -777,7 +782,9 @@ class GameState(
     /** Whether the Movement of [m] is the one of a model that stands up: it did in this Activation, or it is Down and would have to (not with Dignified Conduct). */
     fun standsUp(m: ModelState): Boolean = if (m.id == active?.id) act.standingUp else m.status == Status.DOWN && "dignified-conduct" !in m.def.abilities
     fun livingCount(side: Int) = models.count { it.side == side && it.alive }
-    fun score(side: Int) = models.filter { it.side != side }.filter { !it.alive && !it.freed }.sumOf { cost(it) }
+    fun score(side: Int) = models.filter { it.side != side }.filter { !it.alive && !it.freed }.sumOf { worth(it) }
+    /** SCENARIOS-19: with [Scenario.valueWins] the Victory Points are the [score], kept up to date as models go Out of Action. */
+    internal fun tally() { if (scenario.valueWins) for (s in 0..1) vp[s] = score(s) }
 
     /** True while an Off-Hand attack of a Fight ACTION is being resolved. */
     internal var offHandNow = false

@@ -350,6 +350,8 @@ import kotlin.concurrent.Volatile
     val auras: List<AuraView> = emptyList(),
     /** RULES-22: the quarters of the battlefield a Smokescreen swathes in smoke; two may be the same. */
     val smoke: List<tc.engine.sim.SmokeQuarter> = emptyList(),
+    /** SCENARIOS-19: [vpMine] and [vpTheirs] are values taken Out of Action, not Victory Points. */
+    val valueWins: Boolean = false,
 ) {
     companion object { val EMPTY = ViewState(0, 0, "", emptyList(), 0, 0, emptyList(), emptyList(), null) }
 }
@@ -1371,7 +1373,7 @@ class InteractiveSession(
     fun summary(side: Int = humanSide): String = reading(side) {
         val me = side; val them = 1 - side; val person = them in seats   // APP-105: the opponent is a person, not the AI
         val head = when (state.winner) { me -> Tr.t("prompt.you_win"); them -> Tr.t(if (person) "prompt.your_opponent_wins" else "prompt.the_ai_wins"); else -> Tr.t("prompt.draw") }
-        val vp = "\n" + Tr.t(if (person) "prompt.victory_points_you_opponent" else "prompt.victory_points_you_ai", "v" to state.vp[me], "v2" to state.vp[them])
+        val vp = "\n" + Tr.t(if (scenario.valueWins) { if (person) "prompt.value_you_opponent" else "prompt.value_you_ai" } else { if (person) "prompt.victory_points_you_opponent" else "prompt.victory_points_you_ai" }, "v" to state.vp[me], "v2" to state.vp[them])
         "$head ${Tr.read(because(me))}$vp" + deedLines(listOf(me to Tr.t("prompt.your"), them to Tr.t(if (person) "prompt.your_opponent_s" else "prompt.ai_name")))
     }
     /** A line for each side of [who] (with the name it goes by) that completed deeds. */
@@ -1381,7 +1383,7 @@ class InteractiveSession(
     fun sharedSummary(): String = reading(humanSide) {
         val a = humanSide; val b = 1 - humanSide
         val head = state.winner?.takeIf { it in 0..1 }?.let { Tr.t("prompt.warband_wins", "warband" to warbands[it].name) } ?: Tr.t("prompt.draw")
-        val vp = Tr.t("prompt.victory_points_named", "a" to warbands[a].name, "v" to state.vp[a], "b" to warbands[b].name, "v2" to state.vp[b])
+        val vp = Tr.t(if (scenario.valueWins) "prompt.value_named" else "prompt.victory_points_named", "a" to warbands[a].name, "v" to state.vp[a], "b" to warbands[b].name, "v2" to state.vp[b])
         "$head ${Tr.read(because(null))}\n$vp" + deedLines(listOf(a, b).map { it to warbands[it].name })
     }
 
@@ -1780,6 +1782,7 @@ class InteractiveSession(
                     effects = StatusEffects.of(g, it, blackHeartArmed = options(side).blackHeartNext && it.side == side))
             },
             g.vp[side], g.vp[1 - side], log.toList().takeLast(200).map { Tr.read(it) }, scenario.objectives, g.active?.id,
+            valueWins = scenario.valueWins,
             objectiveOwners = scenario.objectives.map { o -> val c = g.objectiveController(o); if (c < 0) -1 else if (c == side) 0 else 1 },
             altars = g.altars.filter { it.placed }.map { AltarView(it.owner == side, it.cells, it.tortured, it.blood, it.sin) },
             batteries = g.batteries.filter { it.placed }.map { BatteryView(it.owner == side, it.cells, it.firedTurn == g.turn && g.turn > 0) },

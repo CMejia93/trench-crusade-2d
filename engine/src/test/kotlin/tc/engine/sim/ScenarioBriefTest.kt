@@ -6,7 +6,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** APP-113 (`docs/plans/2026-12-18-app-110-menus-and-lobby.md`): the match setup's scenario brief is built from what the engine plays, in both languages; SCENARIOS-4: the deed rows. */
+/** APP-113 (`docs/plans/2026-12-18-app-110-menus-and-lobby.md`): the match setup's scenario brief is built from what the engine plays, in both languages; SCENARIOS-4: the deed rows; SCENARIOS-19: Elimination has none. */
 class ScenarioBriefTest {
     @Test fun everyScenarioHasItsLinesInBothLanguagesWithNoMissingText() {
         for (lang in Lang.entries) Tr.with(lang) {
@@ -32,9 +32,9 @@ class ScenarioBriefTest {
         assertTrue(xii.any { it.startsWith("No Morale Checks") } && xii.any { it.startsWith("1 VP per 10 ducats") } && xii.none { "Deeds" in it }, "$xii")
         // Fields of Glory: deeds only, Trench Raider worth 3
         assertTrue(ScenarioBrief.lines(Scenario.IX).any { "Trench Raider 3 VP" in it })
-        // Elimination (SCENARIOS-4): kill points as XII, deeds at 5 VP, said to be the app's own
+        // Elimination (SCENARIOS-19): the value taken Out of Action, each Glory Point as 30; no VP, no deeds
         val elim = ScenarioBrief.lines(Scenario.SKIRMISH)
-        assertTrue(elim.any { it.startsWith("1 VP per 10 ducats") } && elim.any { "Sharpshooter 5 VP" in it } && elim.any { "this app's own" in it }, "$elim")
+        assertTrue(elim.any { "more value Out of Action wins" in it && "30" in it } && elim.none { "VP" in it || "Deeds" in it }, "$elim")
     }
 
     @Test fun spanishReadsItsOwnWords() = Tr.with(Lang.ES) {
@@ -45,12 +45,9 @@ class ScenarioBriefTest {
     }
 
     /** SCENARIOS-4: the deeds table rows, from the book pages (Rulebook V1.1 p.79 I, p.80 II, p.88 VI, p.93 IX, p.98 XII). */
-    @Test fun theDeedRowsFollowTheBookAndElimination() = Tr.with(Lang.EN) {
-        val elim = ScenarioBrief.deeds(Scenario.SKIRMISH)
-        assertEquals(listOf("Bloodletting", "Hold Your Ground", "Lord of War", "Resist and Bite", "Reaper", "Elite Hunter", "Sharpshooter", "The Other Dragon"), elim.map { it.name })
-        assertTrue(elim.all { it.vp == 5 && it.scored }, "$elim")
-        assertEquals("from II, Rulebook p.80", elim.single { it.name == "Sharpshooter" }.source)
-        assertEquals("from VI, Rulebook p.88", elim.single { it.name == "The Other Dragon" }.source)
+    @Test fun theDeedRowsFollowTheBook() = Tr.with(Lang.EN) {
+        assertEquals(emptyList(), ScenarioBrief.deeds(Scenario.SKIRMISH, listOf("Petty Noble")))
+        assertEquals("No Glorious Deeds in this scenario: only the value taken Out of Action counts", ScenarioBrief.noDeedsLine(Scenario.SKIRMISH))
         // I: five scored deeds at 1 VP, Suicidal Bravery included (SIM-37, Rulebook p.79), none greyed
         val one = ScenarioBrief.deeds(Scenario.I)
         assertEquals(listOf("Bloodletting", "Hold Your Ground", "Lord of War", "Resist and Bite", "Suicidal Bravery"), one.map { it.name })

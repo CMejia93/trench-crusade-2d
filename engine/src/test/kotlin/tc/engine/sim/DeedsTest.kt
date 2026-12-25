@@ -9,12 +9,13 @@ import kotlin.test.assertTrue
 
 /**
  * SCENARIOS-4 (`docs/plans/2026-12-18-scenarios-4-glorious-deeds-for-every-scenario.md`): the Glorious Deeds added or corrected against the V1.1
- * Rulebook, and Elimination's scoring (kill points as in XII plus 5 VP per deed, this app's own values).
+ * Rulebook. Sharpshooter and The Other Dragon are in no scenario the app plays (SCENARIOS-19 took the deeds out of Elimination): their tests make one.
  */
 class DeedsTest {
     private val data = TestShared.data
     private val cache = TestShared.cache
     private fun p(x: Int, y: Int) = Pos(x, y)
+    private val others = Scenario("others", "Others", 5, true, deedVp = mapOf("Sharpshooter" to 1, "The Other Dragon" to 1))
 
     /** A 20x11 table; `pieces` maps cells to (kind, obstacle height), as in SightTest. */
     private fun board(pieces: Map<Pos, Pair<Terrain, Int>> = emptyMap()): Board {
@@ -41,7 +42,7 @@ class DeedsTest {
     private fun barricade(x: Int) = (4..6).associate { Pos(x, it) to (Terrain.COVER to 1) }
 
     @Test fun `p80 Sharpshooter scores when the shooter is in cover at Long Range on an ELITE`() {
-        val g = game(Scenario.SKIRMISH, board(barricade(3)), Triple(0, "azeb-skirmisher", p(2, 5)), Triple(1, "jabirean-alchemist", p(14, 5)))
+        val g = game(others, board(barricade(3)), Triple(0, "azeb-skirmisher", p(2, 5)), Triple(1, "jabirean-alchemist", p(14, 5)))
         assertTrue(g.inCover(g.models[1], g.models[0]), "the shooter touches the barricade between it and the target")
         assertEquals(tc.engine.rules.RangeBand.LONG, g.attackContext(g.models[0], g.rangedWeapons(g.models[0]).first(), g.models[1]).range)
         g.shoot()
@@ -50,14 +51,14 @@ class DeedsTest {
     }
 
     @Test fun `p80 Sharpshooter does not score when only the target is in cover`() {
-        val g = game(Scenario.SKIRMISH, board(barricade(13)), Triple(0, "azeb-skirmisher", p(2, 5)), Triple(1, "jabirean-alchemist", p(14, 5)))
+        val g = game(others, board(barricade(13)), Triple(0, "azeb-skirmisher", p(2, 5)), Triple(1, "jabirean-alchemist", p(14, 5)))
         g.shoot()
         assertFalse(g.models[1].alive)
         assertFalse("Sharpshooter" in g.deeds[0])
     }
 
     @Test fun `p80 Sharpshooter needs an ELITE target`() {
-        val g = game(Scenario.SKIRMISH, board(barricade(3)), Triple(0, "azeb-skirmisher", p(2, 5)), Triple(1, "azeb-skirmisher", p(14, 5)))
+        val g = game(others, board(barricade(3)), Triple(0, "azeb-skirmisher", p(2, 5)), Triple(1, "azeb-skirmisher", p(14, 5)))
         g.shoot()
         assertFalse(g.models[1].alive)
         assertFalse("Sharpshooter" in g.deeds[0])
@@ -71,11 +72,11 @@ class DeedsTest {
     }
 
     @Test fun `p88 The Other Dragon is an enemy with ELITE and LEADER taken Out of Action`() {
-        val g = game(Scenario.SKIRMISH, board(), Triple(0, "azeb-skirmisher", p(5, 5)), Triple(1, "lieutenant", p(6, 5)))
+        val g = game(others, board(), Triple(0, "azeb-skirmisher", p(5, 5)), Triple(1, "lieutenant", p(6, 5)))
         g.strike()
         assertFalse(g.models[1].alive)
         assertTrue("The Other Dragon" in g.deeds[0])
-        val h = game(Scenario.SKIRMISH, board(), Triple(0, "azeb-skirmisher", p(5, 5)), Triple(1, "jabirean-alchemist", p(6, 5)))
+        val h = game(others, board(), Triple(0, "azeb-skirmisher", p(5, 5)), Triple(1, "jabirean-alchemist", p(6, 5)))
         h.strike()
         assertFalse(h.models[1].alive)
         assertFalse("The Other Dragon" in h.deeds[0], "ELITE without LEADER")
@@ -100,21 +101,5 @@ class DeedsTest {
         assertFalse(g.models[1].alive)
         assertTrue(g.deeds[0].isEmpty())
         assertEquals((g.cost(g.models[1]) + 9) / 10, g.vp[0])
-    }
-
-    @Test fun `Elimination scores kill points and 5 VP per deed, and the total decides the winner`() {
-        // side B has taken more ducats (as if it had killed models); side A kills the Lieutenant and completes The Other Dragon
-        val g = game(Scenario.SKIRMISH, board(), Triple(0, "azeb-skirmisher", p(5, 5)), Triple(1, "lieutenant", p(6, 5)),
-            Triple(1, "azeb-skirmisher", p(15, 2)), Triple(1, "azeb-skirmisher", p(15, 8)), Triple(1, "azeb-skirmisher", p(15, 5)))
-        val kill = (g.cost(g.models[1]) + 9) / 10
-        g.vp[1] = kill + 2
-        g.strike()
-        assertFalse(g.models[1].alive)
-        assertEquals(kill, g.vp[0], "ceil(cost / 10) for the enemy taken Out of Action")
-        g.turn = g.maxTurns
-        g.endTurn(sixes)
-        assertTrue(g.over)
-        assertEquals(kill + 5, g.vp[0], "The Other Dragon is worth 5 VP in Elimination")
-        assertEquals(0, g.winner, g.endReason)
     }
 }

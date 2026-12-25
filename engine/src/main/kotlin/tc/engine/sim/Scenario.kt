@@ -20,8 +20,10 @@ class Scenario(
     val vpPerObjectiveEachTurn: Int = 0,
     /** Glorious Deeds that can score, with the VP each is worth at the end of the game, in the order the book (or [ScenarioBrief]) lists them. */
     val deedVp: Map<String, Int> = emptyMap(),
-    /** Scenario XII and Elimination: ceil(cost / 10) VP for every enemy model taken Out of Action. */
+    /** Scenario XII: ceil(cost / 10) VP for every enemy model taken Out of Action. */
     val vpPerTenDucatsTaken: Boolean = false,
+    /** Elimination (SCENARIOS-19): the score is the value of the enemy models Out of Action ([GameState.worth]), with no other points. */
+    val valueWins: Boolean = false,
     val boardFactory: () -> Board = { Board.skirmish() },
     /** The id of the [MapLayout] the table is built from, if it comes from one. */
     val mapId: String? = null,
@@ -42,11 +44,11 @@ class Scenario(
      */
     fun onOneTable(): Scenario {
         val b = board()
-        return Scenario(id, name, turns, morale, objectives, vpPerObjectiveEachTurn, deedVp, vpPerTenDucatsTaken, { b.sightCache.clear(); b }, mapId, pointObjectives, unscoredDeeds, zoneDepth, infiltratorsNormal)
+        return Scenario(id, name, turns, morale, objectives, vpPerObjectiveEachTurn, deedVp, vpPerTenDucatsTaken, valueWins, { b.sightCache.clear(); b }, mapId, pointObjectives, unscoredDeeds, zoneDepth, infiltratorsNormal)
     }
 
     /** The same scenario played on another table of the collection. */
-    fun withMap(l: MapLayout) = Scenario(id, name, turns, morale, if (objectives.isEmpty()) objectives else Maps.objectivesOf(l).ifEmpty { pointObjectives }, vpPerObjectiveEachTurn, deedVp, vpPerTenDucatsTaken, { Maps.board(l) }, l.id, pointObjectives, unscoredDeeds, zoneDepth, infiltratorsNormal)
+    fun withMap(l: MapLayout) = Scenario(id, name, turns, morale, if (objectives.isEmpty()) objectives else Maps.objectivesOf(l).ifEmpty { pointObjectives }, vpPerObjectiveEachTurn, deedVp, vpPerTenDucatsTaken, valueWins, { Maps.board(l) }, l.id, pointObjectives, unscoredDeeds, zoneDepth, infiltratorsNormal)
 
     /**
      * Why this scenario cannot be played on `l`, or null when it can: every objective (the 3x3 cells round its centre) needs plain flat ground,
@@ -79,13 +81,11 @@ class Scenario(
         // SCENARIOS-7 P3: each scenario's own table is one of the new tables (Elimination: Shattered Abbey, I: Gallows Redoubt, IX: Forward Saps,
         // XII: Barracks Row); the others can still be picked
         /**
-         * Elimination (SCENARIOS-4): not a book scenario, the app's own game. Kill points as in XII (ceil(cost / 10) VP per enemy taken Out of Action)
-         * and eight book deeds that need no markers, each worth a house value of 5 VP (the book's 1 VP would vanish against 30 to 80 kill points).
+         * Elimination (SCENARIOS-4): not a book scenario, the app's own game. No objectives, deeds or Victory Points: the side that takes more value
+         * Out of Action wins (SCENARIOS-19, [valueWins]).
          */
         val SKIRMISH = Scenario(
-            "skirmish", "Elimination", 5, true,
-            deedVp = mapOf("Bloodletting" to 5, "Hold Your Ground" to 5, "Lord of War" to 5, "Resist and Bite" to 5, "Reaper" to 5, "Elite Hunter" to 5, "Sharpshooter" to 5, "The Other Dragon" to 5),
-            vpPerTenDucatsTaken = true,
+            "skirmish", "Elimination", 5, true, valueWins = true,
             boardFactory = { Maps.board(Maps.shatteredAbbey) }, mapId = Maps.shatteredAbbey.id,
         )
 

@@ -8,7 +8,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** SIM-30: the AI counts [GLORY_DUCATS] ducats per Glory Point; the game's own ducat counts do not (Goetic Warlock, Mercenaries p.13: 4 Glory, no ducats). */
+/** SIM-30: the AI counts [GLORY_DUCATS] ducats per Glory Point; the game's Cost does not (Goetic Warlock, Mercenaries p.13: 4 Glory, no ducats). Elimination's value counts each as 30 (SCENARIOS-19). */
 class GloryWorthTest {
     private val data = TestShared.data
     private val cache = TestShared.cache
@@ -44,11 +44,11 @@ class GloryWorthTest {
         assertTrue(a is Action.Shoot && a.targetId == 1, "$a")
     }
 
-    @Test fun `the ducat count of a game does not change`() {
+    @Test fun `the value taken counts a Glory Point as 30 ducats`() {
         val g = game(Triple(0, "yeoman", Pos(2, 5)), Triple(1, "goetic-warlock", Pos(12, 3)), Triple(1, "wretched", Pos(12, 7)))
         g.models[1].status = Status.OUT
-        assertEquals(0, g.score(0), "a Goetic Warlock has no ducat price")
+        assertEquals(4 * GLORY_VALUE, g.score(0), "a Goetic Warlock costs 4 Glory and no ducats")
         g.models[2].status = Status.OUT
-        assertEquals(data.totalCost(g.models[2].def), g.score(0))
+        assertEquals(4 * GLORY_VALUE + data.totalCost(g.models[2].def), g.score(0))
     }
 }

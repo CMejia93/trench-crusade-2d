@@ -18,19 +18,22 @@ object ScenarioBrief {
         if (s.objectives.isNotEmpty() && s.vpPerObjectiveEachTurn > 0) add(Tr.t("scenario.brief.objectives", "n" to s.objectives.size, "vp" to s.vpPerObjectiveEachTurn))
         if (s.vpPerTenDucatsTaken) add(Tr.t("scenario.brief.vpPerTen"))
         if (s.deedVp.isNotEmpty()) add(Tr.t("scenario.brief.deeds", "list" to s.deedVp.entries.joinToString(", ") { (d, vp) -> Tr.t("scenario.brief.deed", "name" to Names.shown(d), "vp" to vp) }))
-        if (s.id == Scenario.SKIRMISH.id) add(Tr.t("scenario.brief.houseDeeds"))
+        if (s.valueWins) add(Tr.t("scenario.brief.value", "n" to GLORY_VALUE))
     }
 
     /** One Glorious Deed as the deeds table shows it. `scored = false`: the book has it, the app cannot score it (shown greyed, worth nothing here). */
     data class DeedRow(val name: String, val how: String, val vp: Int, val source: String, val scored: Boolean)
 
-    /** Where each deed is printed: the book scenario (its numeral) and the Rulebook V1.1 PDF page; warband deeds by their book and page. */
+    /** Where each deed is printed: the Rulebook V1.1 PDF page; warband deeds by their book and page. */
     private val origin = mapOf(
-        "Bloodletting" to ("I" to 79), "Hold Your Ground" to ("I" to 79), "Lord of War" to ("I" to 79), "Resist and Bite" to ("I" to 79), "Suicidal Bravery" to ("I" to 79),
-        "Sharpshooter" to ("II" to 80), "The Other Dragon" to ("VI" to 88),
-        "Death From Above" to ("IX" to 93), "Elite Hunter" to ("IX" to 93), "No Escape" to ("IX" to 93), "Personal Revenge" to ("IX" to 93),
-        "Reaper" to ("IX" to 93), "Risk It All" to ("IX" to 93), "The Real Killer" to ("IX" to 93), "Trench Raider" to ("IX" to 93),
+        "Bloodletting" to 79, "Hold Your Ground" to 79, "Lord of War" to 79, "Resist and Bite" to 79, "Suicidal Bravery" to 79,
+        "Sharpshooter" to 80, "The Other Dragon" to 88,
+        "Death From Above" to 93, "Elite Hunter" to 93, "No Escape" to 93, "Personal Revenge" to 93,
+        "Reaper" to 93, "Risk It All" to 93, "The Real Killer" to 93, "Trench Raider" to 93,
     )
+
+    /** Deeds that only a match saved before SCENARIOS-19 still scores (its Elimination had them): they keep their Spanish names. */
+    val savedMatchDeeds = listOf("Sharpshooter", "The Other Dragon")
 
     /** Glorious Deeds that a warband's own rules add (Petty Noble, Envy: Court p.28), worth 1 VP in a scenario that has deeds. */
     val warbandDeedVp = mapOf("Petty Noble" to 1)
@@ -42,15 +45,14 @@ object ScenarioBrief {
     fun slug(name: String) = name.lowercase().replace(' ', '-')
 
     /**
-     * The rows of the deeds table for `s`, in the book's order (Elimination: the order of its plan), then the book deeds it cannot score, then the
-     * warband deeds in `extra` (names from [warbandDeedVp]). Empty for a scenario without deeds (XII, Rulebook p.98): show [noDeedsLine] instead.
+     * The rows of the deeds table for `s`, in the book's order, then the book deeds it cannot score, then the
+     * warband deeds in `extra` (names from [warbandDeedVp]). Empty for a scenario without deeds (XII, Rulebook p.98, and Elimination): show [noDeedsLine] instead.
      */
     fun deeds(s: Scenario, extra: Collection<String> = emptyList()): List<DeedRow> {
         if (s.deedVp.isEmpty()) return emptyList()
-        val own = s.id != Scenario.SKIRMISH.id
         fun source(name: String): String {
-            val (sc, page) = origin[name] ?: return Tr.t("deed.source.court")
-            return if (own) Tr.t("deed.source.page", "page" to page) else Tr.t("deed.source.from", "scenario" to sc, "page" to page)
+            val page = origin[name] ?: return Tr.t("deed.source.court")
+            return Tr.t("deed.source.page", "page" to page)
         }
         fun row(name: String, vp: Int, scored: Boolean) = DeedRow(name, Tr.t("deed.${slug(name)}.how", "model" to Names.modelNamed("Hell Knight")), vp, source(name), scored)
         return s.deedVp.map { (d, vp) -> row(d, vp, true) } + s.unscoredDeeds.map { row(it, 0, false) } +
@@ -62,5 +64,5 @@ object ScenarioBrief {
         if (g.models.count { it.side == side && "petty-noble" in it.def.abilities } >= 2) listOf("Petty Noble") else emptyList()
 
     /** The line shown instead of a table when `s` has no Glorious Deeds (XII Great War, Rulebook p.98), or null when it has some. */
-    fun noDeedsLine(s: Scenario): String? = if (s.deedVp.isEmpty()) Tr.t("deed.none") else null
+    fun noDeedsLine(s: Scenario): String? = if (s.deedVp.isEmpty()) Tr.t(if (s.valueWins) "deed.noneValue" else "deed.none") else null
 }

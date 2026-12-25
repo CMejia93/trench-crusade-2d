@@ -30,7 +30,7 @@ class NamesEsTest {
             "variant" to Variants.all.associate { it.id to it.name },
             "scenario" to Scenario.all.associate { it.id to it.name },
             "map" to Maps.all.associate { it.id to it.name },
-            "deed" to Scenario.all.flatMap { it.deedVp.keys + it.unscoredDeeds }.distinct().associateBy { ScenarioBrief.slug(it) },
+            "deed" to (Scenario.all.flatMap { it.deedVp.keys + it.unscoredDeeds } + ScenarioBrief.savedMatchDeeds).distinct().associateBy { ScenarioBrief.slug(it) },
             "piece" to Maps.all.flatMap { m -> m.placements.map { it.piece.name } }.distinct().associate { Names.idOf(it) to it },
         )
     }
@@ -66,7 +66,7 @@ class NamesEsTest {
 
     /** APP-173: the deeds table, the log and the scenario lines show the Spanish name; the game's own key stays English. */
     @Test fun `every Glorious Deed is shown in Spanish and Petty Noble by its rule name`() {
-        val keys = Scenario.all.flatMap { it.deedVp.keys + it.unscoredDeeds }.distinct()
+        val keys = (Scenario.all.flatMap { it.deedVp.keys + it.unscoredDeeds } + ScenarioBrief.savedMatchDeeds).distinct()
         assertEquals(15, keys.size)
         assertEquals(keys.map { ScenarioBrief.slug(it) }.toSet(), table.getValue("deed").keys, "a name for no deed")
         Tr.with(Lang.ES) {

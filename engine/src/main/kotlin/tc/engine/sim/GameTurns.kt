@@ -104,7 +104,7 @@ internal fun GameState.release(eater: ModelState, why: String, stayIfNoRoom: Boo
     if (spot == null && stayIfNoRoom && d.alive) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.cannot_be_placed_within_of", "d" to name(d), "eater" to name(eater), "why" to why)); return }
     eater.devoured = null; d.inside = false
     if (spot != null && d.alive) { d.pos = spot; d.status = Status.ACTIVE; placeDown(d); note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.is_released_from_and_lands", "d" to name(d), "eater" to name(eater), "why" to why, "spotX" to spot.x, "spotY" to spot.y)) }
-    else if (d.alive) { d.status = Status.OUT; note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.is_released_from_with_no", "d" to name(d), "eater" to name(eater), "why" to why)) }
+    else if (d.alive) { d.status = Status.OUT; note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.is_released_from_with_no", "d" to name(d), "eater" to name(eater), "why" to why)); tally() }
 }
 
 /** Where a model released by a Sin Eater lands: a free cell within 1" of it (next to enemy models is fine), or null. */
@@ -743,11 +743,13 @@ internal fun GameState.slipCaught(t: ModelState, p: Pos, blast: Pos, radius: Int
 
 internal fun GameState.checkElimination() {
     for (e in models.filter { !it.alive && it.devoured != null }) release(e, Tr.t("card.turns.the_was_taken_out_of", "model" to Names.modelNamed("Sin Eater")))
+    tally()
     for (s in 0..1) if (livingCount(s) == 0) finish(1 - s, Tr.t("card.turns.side_eliminated", "v" to ('A' + s)))
 }
 
 private fun GameState.finish(w: Int, reason: String) {
     if (over) return
+    tally()
     over = true; winner = w; endReason = reason
     note(Tr.t("log.turns.game_over", "v" to tc.engine.play.LogText.GAME, "v2" to (if (w < 0) Tr.t("log.turns.draw") else Tr.t("log.turns.side_wins", "v" to ('A' + w))), "reason" to reason))
 }
@@ -790,7 +792,8 @@ private fun GameState.endOfGame() {
     for (e in models.filter { it.inside }) { e.inside = false; e.status = Status.OUT; note(Tr.t("log.turns.is_still_inside_a_taken", "e" to name(e), "model" to Names.modelNamed("Sin Eater"))) }
     checkTrenchRaid()
     for (s in 0..1) for (d in deeds[s].keys) vp[s] += scenario.deedVp[d] ?: EXTRA_DEEDS.getValue(d)
-    finish(if (vp[0] > vp[1]) 0 else if (vp[1] > vp[0]) 1 else -1, Tr.t("card.turns.turn_limit_vp_a_b", "v" to vp[0], "v2" to vp[1]))
+    tally()
+    finish(if (vp[0] > vp[1]) 0 else if (vp[1] > vp[0]) 1 else -1, Tr.t(if (scenario.valueWins) "card.turns.turn_limit_value_a_b" else "card.turns.turn_limit_vp_a_b", "v" to vp[0], "v2" to vp[1]))
 }
 
 /** The DICE on a side's Morale Check: a standing LEADER, Brave (Alba), and Philosophy, Poetry and Theology (House of Wisdom) while the Alchemist that has it is neither Down nor Out of Action. */

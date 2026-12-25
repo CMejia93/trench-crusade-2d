@@ -1578,7 +1578,7 @@ internal fun ScenarioPill(v: ViewState, modifier: Modifier) {
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Pill(if (v.turn == 0) "⛺" else "⏳ ${v.turn}/${v.maxTurns}", P.brass)
-        Text(Tr.t("ui.map.vp"), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        Text(Tr.t(if (v.valueWins) "ui.map.value" else "ui.map.vp"), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold)
         Pill("${v.vpMine}", SideColors.mine, filled = true)
         Text(":", color = P.ash)
         Pill("${v.vpTheirs}", SideColors.theirs, filled = true)
