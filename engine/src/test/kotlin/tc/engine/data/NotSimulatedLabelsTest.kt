@@ -74,6 +74,8 @@ class NotSimulatedLabelsTest {
     /** Texts that rightly say "not simulated" in part, with nothing else flagging it: "file|id|rule name" to the reason. */
     private val textAllow = mapOf(
         "faction-rules|prussia|Tank-Splitter Sword" to "Patron Skills are a campaign rule: the Dragonslayer exemption has nothing to exempt",
+        "rule-info|battlefield-vivisection|Battlefield Vivisection" to "no code tracks the Deed",
+        "rule-info|amalgam-rules|Absorb, Trample, Unstoppable, Curse on Creation" to "Curse on Creation is a campaign rule",
     )
 
     /** DOCS-15: seven texts said "not simulated" inside them, where the label check does not look, of rules the engine applies. */
@@ -88,6 +90,9 @@ class NotSimulatedLabelsTest {
         }
         for ((id, v) in res("item-info.json")["items"] as JsonObject)
             for (r in ((v as? JsonObject)?.get("rules") as? JsonArray).orEmpty()) check("item-info", id, r as JsonObject, unmodeled(id))
+        // DOCS-16: the rule and model texts too
+        for (file in listOf("rule-info", "model-info")) for ((id, v) in res("$file.json")["items"] as JsonObject)
+            for (r in if (v is JsonArray) v.toList() else listOf(v)) check(file, id, r as JsonObject, unmodeled(id))
         val f = res("faction-rules.json")
         for (section in listOf("factions", "variants")) for ((id, v) in f[section] as JsonObject)
             for (r in ((v as? JsonObject)?.get("rules") as? JsonArray).orEmpty()) check("faction-rules", id, r as JsonObject, false)

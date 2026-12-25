@@ -355,7 +355,7 @@
   "anchorite-shrine": [
    {
     "name": "Broken on the Wheel",
-    "text": "At the start of each game, before deployment, you can say that one Trench Pilgrim or Ecclesiastic Prisoner will be broken on the wheel. The model you choose is permanently removed from your Warband (in a campaign you can add their Battlekit to your Warband's Arsenal). Until the Anchorite Shrine suffers an Out of Action result on the Injury Table it has an Armour Characteristic of 0, does not have the NEGATE SHRAPNEL and TOUGH Keywords, and treats Down results as Minor Hit results. The first time it suffers an Out of Action result it is treated as No Effect, its BLOOD MARKERS are removed, and from then on it has Armour -3, NEGATE SHRAPNEL and TOUGH. (Not simulated: the Shrine plays with its printed profile.)"
+    "text": "At the start of each game, before deployment, you can say that one Trench Pilgrim or Ecclesiastic Prisoner will be broken on the wheel. The model you choose is permanently removed from your Warband (in a campaign you can add their Battlekit to your Warband's Arsenal). Until the Anchorite Shrine suffers an Out of Action result on the Injury Table it has an Armour Characteristic of 0, does not have the NEGATE SHRAPNEL and TOUGH Keywords, and treats Down results as Minor Hit results. The first time it suffers an Out of Action result it is treated as No Effect, its BLOOD MARKERS are removed, and from then on it has Armour -3, NEGATE SHRAPNEL and TOUGH."
    }
   ],
   "communicant-anti-tank-hunter-pilgrims": [],
@@ -397,7 +397,7 @@
   "mamluk-faris-antioch": [
    {
     "name": "Automaton Destrier",
-    "text": "If the scenario lets Infiltrators use their special deployment, after them the Mamluk Faris can deploy within 1\" of any battlefield edge and more than 8\" from enemy models. Not simulated."
+    "text": "If the scenario lets Infiltrators use their special deployment, after them the Mamluk Faris can deploy within 1\" of any battlefield edge and more than 8\" from enemy models."
    },
    {
     "name": "Martial Prowess",
@@ -405,13 +405,13 @@
    },
    {
     "name": "Sworn Brethren",
-    "text": "When recruited, it can form a FIRETEAM with 1 other ELITE model of the warband, in addition to the warband's other Fireteams; with a New Antioch model only that model can use Concentrated Attack. Not simulated."
+    "text": "When recruited, it can form a FIRETEAM with 1 other ELITE model of the warband, in addition to the warband's other Fireteams; with a New Antioch model only that model can use Concentrated Attack."
    }
   ],
   "mamluk-faris-antioch-polearm": [
    {
     "name": "Automaton Destrier",
-    "text": "If the scenario lets Infiltrators use their special deployment, after them the Mamluk Faris can deploy within 1\" of any battlefield edge and more than 8\" from enemy models. Not simulated."
+    "text": "If the scenario lets Infiltrators use their special deployment, after them the Mamluk Faris can deploy within 1\" of any battlefield edge and more than 8\" from enemy models."
    },
    {
     "name": "Martial Prowess",
@@ -419,13 +419,13 @@
    },
    {
     "name": "Sworn Brethren",
-    "text": "When recruited, it can form a FIRETEAM with 1 other ELITE model of the warband, in addition to the warband's other Fireteams; with a New Antioch model only that model can use Concentrated Attack. Not simulated."
+    "text": "When recruited, it can form a FIRETEAM with 1 other ELITE model of the warband, in addition to the warband's other Fireteams; with a New Antioch model only that model can use Concentrated Attack."
    }
   ],
   "mamluk-faris-antioch-pistol": [
    {
     "name": "Automaton Destrier",
-    "text": "If the scenario lets Infiltrators use their special deployment, after them the Mamluk Faris can deploy within 1\" of any battlefield edge and more than 8\" from enemy models. Not simulated."
+    "text": "If the scenario lets Infiltrators use their special deployment, after them the Mamluk Faris can deploy within 1\" of any battlefield edge and more than 8\" from enemy models."
    },
    {
     "name": "Martial Prowess",
@@ -433,13 +433,13 @@
    },
    {
     "name": "Sworn Brethren",
-    "text": "When recruited, it can form a FIRETEAM with 1 other ELITE model of the warband, in addition to the warband's other Fireteams; with a New Antioch model only that model can use Concentrated Attack. Not simulated."
+    "text": "When recruited, it can form a FIRETEAM with 1 other ELITE model of the warband, in addition to the warband's other Fireteams; with a New Antioch model only that model can use Concentrated Attack."
    }
   ],
   "mamluk-faris-sultanate": [
    {
     "name": "Automaton Destrier",
-    "text": "If the scenario lets Infiltrators use their special deployment, after them the Mamluk Faris can deploy within 1\" of any battlefield edge and more than 8\" from enemy models. Not simulated."
+    "text": "If the scenario lets Infiltrators use their special deployment, after them the Mamluk Faris can deploy within 1\" of any battlefield edge and more than 8\" from enemy models."
    },
    {
     "name": "Martial Prowess",
@@ -447,13 +447,13 @@
    },
    {
     "name": "Sworn Brethren",
-    "text": "When recruited, it can form a FIRETEAM with 1 other ELITE model of the warband, in addition to the warband's other Fireteams; with a New Antioch model only that model can use Concentrated Attack. Not simulated."
+    "text": "When recruited, it can form a FIRETEAM with 1 other ELITE model of the warband, in addition to the warband's other Fireteams; with a New Antioch model only that model can use Concentrated Attack."
    }
   ],
   "mamluk-faris-sultanate-polearm": [
    {
     "name": "Automaton Destrier",
-    "text": "If the scenario lets Infiltrators use their special deployment, after them the Mamluk Faris can deploy within 1\" of any battlefield edge and more than 8\" from enemy models. Not simulated."
+    "text": "If the scenario lets Infiltrators use their special deployment, after them the Mamluk Faris can deploy within 1\" of any battlefield edge and more than 8\" from enemy models."
    },
    {
     "name": "Martial Prowess",
@@ -461,13 +461,13 @@
    },
    {
     "name": "Sworn Brethren",
-    "text": "When recruited, it can form a FIRETEAM with 1 other ELITE model of the warband, in addition to the warband's other Fireteams; with a New Antioch model only that model can use Concentrated Attack. Not simulated."
+    "text": "When recruited, it can form a FIRETEAM with 1 other ELITE model of the warband, in addition to the warband's other Fireteams; with a New Antioch model only that model can use Concentrated Attack."
    }
   ],
   "mamluk-faris-sultanate-pistol": [
    {
     "name": "Automaton Destrier",
-    "text": "If the scenario lets Infiltrators use their special deployment, after them the Mamluk Faris can deploy within 1\" of any battlefield edge and more than 8\" from enemy models. Not simulated."
+    "text": "If the scenario lets Infiltrators use their special deployment, after them the Mamluk Faris can deploy within 1\" of any battlefield edge and more than 8\" from enemy models."
    },
    {
     "name": "Martial Prowess",
@@ -475,7 +475,7 @@
    },
    {
     "name": "Sworn Brethren",
-    "text": "When recruited, it can form a FIRETEAM with 1 other ELITE model of the warband, in addition to the warband's other Fireteams; with a New Antioch model only that model can use Concentrated Attack. Not simulated."
+    "text": "When recruited, it can form a FIRETEAM with 1 other ELITE model of the warband, in addition to the warband's other Fireteams; with a New Antioch model only that model can use Concentrated Attack."
    }
   ],
   "lazarist-prophet": [
@@ -581,7 +581,7 @@
   "procession-anchorite-shrine": [
    {
     "name": "Broken on the Wheel",
-    "text": "At the start of each game, before deployment, you can say that one Leper-Pilgrim or Ecclesiastic Prisoner will be broken on the wheel. The model you choose is permanently removed from your Warband (in a campaign you can add their Battlekit to your Warband's Arsenal). Until the Anchorite Shrine suffers an Out of Action result on the Injury Table it has an Armour Characteristic of 0, does not have the NEGATE SHRAPNEL and TOUGH Keywords, and treats Down results as Minor Hit results. The first time it suffers an Out of Action result it is treated as No Effect, its BLOOD MARKERS are removed, and from then on it has Armour -3, NEGATE SHRAPNEL and TOUGH. (Not simulated: the Shrine plays with its printed profile.)"
+    "text": "At the start of each game, before deployment, you can say that one Leper-Pilgrim or Ecclesiastic Prisoner will be broken on the wheel. The model you choose is permanently removed from your Warband (in a campaign you can add their Battlekit to your Warband's Arsenal). Until the Anchorite Shrine suffers an Out of Action result on the Injury Table it has an Armour Characteristic of 0, does not have the NEGATE SHRAPNEL and TOUGH Keywords, and treats Down results as Minor Hit results. The first time it suffers an Out of Action result it is treated as No Effect, its BLOOD MARKERS are removed, and from then on it has Armour -3, NEGATE SHRAPNEL and TOUGH."
    },
    {
     "name": "Punishing Millstones",
@@ -632,7 +632,7 @@
    },
    {
     "name": "Knightly Code",
-    "text": "When a Leper-Knight makes a Melee Attack that takes an enemy model Out of Action, you can remove 1 BLOOD MARKER from the Leper-Knight or a friendly model within 3\" of the Leper-Knight. If the enemy model had the ELITE Keyword, you can place 1 BLESSING MARKER beside the Leper-Knight instead of removing a BLOOD MARKER. (Knights of Saint Lazarus, Procession p.41; not simulated.)"
+    "text": "When a Leper-Knight makes a Melee Attack that takes an enemy model Out of Action, you can remove 1 BLOOD MARKER from the Leper-Knight or a friendly model within 3\" of the Leper-Knight. If the enemy model had the ELITE Keyword, you can place 1 BLESSING MARKER beside the Leper-Knight instead of removing a BLOOD MARKER. (Knights of Saint Lazarus, Procession p.41.)"
    },
    {
     "name": "Knightly Order",
@@ -743,7 +743,7 @@
    },
    {
     "name": "Puppet Master ACTION",
-    "text": "A Risky Success Roll; on a Success make a forced move of up to D6\" with a model within 12\" and in Line of Sight. Not simulated."
+    "text": "A Risky Success Roll; on a Success make a forced move of up to D6\" with a model within 12\" and in Line of Sight."
    }
   ],
   "abyssal-commando": [
@@ -753,15 +753,15 @@
    },
    {
     "name": "Mist-Shrouded",
-    "text": "-1 DICE to Ranged Attacks that target it (simulated)."
+    "text": "-1 DICE to Ranged Attacks that target it."
    },
    {
     "name": "Fade ACTION",
-    "text": "Not simulated."
+    "text": "Abyssal Commando (p.23): in contact with water terrain or terrain at least 1/2\" high, a Risky Success Roll at +1 DICE; on a Success enemies cannot target it with Ranged Attacks or Charges until it moves, attacks, or an enemy moves within 1.5\" (BLAST still hits it)."
    },
    {
     "name": "Abyssal Armour",
-    "text": "Reinforced Armour can be upgraded for +5 (not simulated)."
+    "text": "Reinforced Armour can be upgraded for +5."
    }
   ],
   "drowned-chorister": [

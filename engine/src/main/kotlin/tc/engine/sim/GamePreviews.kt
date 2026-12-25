@@ -112,13 +112,16 @@ fun GameState.actionChance(m: ModelState, r: ActionRoll): Double {
 
 /**
  * Rules of `m` that need or change a Success Roll but are not simulated (their rule text says so): the panel shows "not simulated" for them instead of numbers.
- * Today: the Observer's Voice of God ACTION and Eye of God re-rolls (Mercenaries).
+ * No rule is listed today (DOCS-16); kept for one added later.
  */
 fun GameState.notSimulatedRolls(m: ModelState): List<Pair<String, String>> = m.def.abilities.mapNotNull { id ->
     val text = tc.engine.data.RuleInfo.text(id) ?: return@mapNotNull null
     val book = tc.engine.data.RuleInfo.bookText(id).orEmpty()
-    if ("Not simulated" in book && "Success Roll" in book) (tc.engine.data.RuleInfo.name(id) ?: data.rules[id]?.name ?: id) to text else null
+    if (namesUnplayedRoll(book)) (tc.engine.data.RuleInfo.name(id) ?: data.rules[id]?.name ?: id) to text else null
 }
+
+/** Whether a rule's book text says it needs a Success Roll that the game does not play. */
+fun namesUnplayedRoll(book: String): Boolean = "Not simulated" in book && "Success Roll" in book
 
 /** The success test a special ACTION asks for, as (name, chance), or null if it needs none. */
 fun GameState.specialTest(m: ModelState, a: Action.Cast): Pair<String, Double>? = actionRoll(m, a)?.let { it.title to actionChance(m, it) }

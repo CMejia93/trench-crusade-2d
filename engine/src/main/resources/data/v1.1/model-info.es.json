@@ -421,8 +421,8 @@
   "anchorite-shrine": [
    {
     "name": "Broken on the Wheel",
-    "text": "Al inicio de cada partida, antes del despliegue, puedes decir que un Peregrino de las trincheras o un Prisionero eclesiástico será roto en la rueda. El modelo que elijas se quita para siempre de tu Warband (en una campaña puedes añadir su equipo de combate al arsenal de tu Warband). Hasta que el Santuario anacoreta sufra un resultado de fuera de combate en la tabla de heridas, tiene característica de Armadura 0, no tiene las palabras clave NEGATE SHRAPNEL y TOUGH, y trata los resultados de derribado como impacto menor. La primera vez que sufre un resultado de fuera de combate se trata como sin efecto, se quitan sus BLOOD MARKERS y desde entonces tiene Armadura -3, NEGATE SHRAPNEL y TOUGH. (No simulado: el Santuario juega con su perfil impreso.)",
-    "enHash": "0ba0a07f0e830504"
+    "text": "Al inicio de cada partida, antes del despliegue, puedes decir que un Peregrino de las trincheras o un Prisionero eclesiástico será roto en la rueda. El modelo que elijas se quita para siempre de tu Warband (en una campaña puedes añadir su equipo de combate al arsenal de tu Warband). Hasta que el Santuario anacoreta sufra un resultado de fuera de combate en la tabla de heridas, tiene característica de Armadura 0, no tiene las palabras clave NEGATE SHRAPNEL y TOUGH, y trata los resultados de derribado como impacto menor. La primera vez que sufre un resultado de fuera de combate se trata como sin efecto, se quitan sus BLOOD MARKERS y desde entonces tiene Armadura -3, NEGATE SHRAPNEL y TOUGH.",
+    "enHash": "4824ce49e544d1ba"
    }
   ],
   "communicant-anti-tank-hunter-pilgrims": [],
@@ -470,8 +470,8 @@
   "mamluk-faris-antioch": [
    {
     "name": "Automaton Destrier",
-    "text": "Si el escenario permite a los INFILTRATOR usar su despliegue especial, después de ellos el Faris mameluco puede desplegarse a 1\" o menos de cualquier borde del campo de batalla y a más de 8\" de los modelos enemigos. No simulado.",
-    "enHash": "a773056171fc48b2"
+    "text": "Si el escenario permite a los INFILTRATOR usar su despliegue especial, después de ellos el Faris mameluco puede desplegarse a 1\" o menos de cualquier borde del campo de batalla y a más de 8\" de los modelos enemigos.",
+    "enHash": "f243ccc3ac49a2c2"
    },
    {
     "name": "Martial Prowess",
@@ -480,15 +480,15 @@
    },
    {
     "name": "Sworn Brethren",
-    "text": "Cuando se recluta, puede formar un FIRETEAM con 1 otro modelo ELITE de la Warband, además de los otros Fireteams de la Warband; con un modelo de Nueva Antioquía solo ese modelo puede usar Ataque concentrado. No simulado.",
-    "enHash": "0e41545e45bc34d1"
+    "text": "Cuando se recluta, puede formar un FIRETEAM con 1 otro modelo ELITE de la Warband, además de los otros Fireteams de la Warband; con un modelo de Nueva Antioquía solo ese modelo puede usar Ataque concentrado.",
+    "enHash": "5984aeb0bdfa08ae"
    }
   ],
   "mamluk-faris-antioch-polearm": [
    {
     "name": "Automaton Destrier",
-    "text": "Si el escenario permite a los INFILTRATOR usar su despliegue especial, después de ellos el Faris mameluco puede desplegarse a 1\" o menos de cualquier borde del campo de batalla y a más de 8\" de los modelos enemigos. No simulado.",
-    "enHash": "a773056171fc48b2"
+    "text": "Si el escenario permite a los INFILTRATOR usar su despliegue especial, después de ellos el Faris mameluco puede desplegarse a 1\" o menos de cualquier borde del campo de batalla y a más de 8\" de los modelos enemigos.",
+    "enHash": "f243ccc3ac49a2c2"
    },
    {
     "name": "Martial Prowess",
@@ -497,15 +497,15 @@
    },
    {
     "name": "Sworn Brethren",
-    "text": "Cuando se recluta, puede formar un FIRETEAM con 1 otro modelo ELITE de la Warband, además de los otros Fireteams de la Warband; con un modelo de Nueva Antioquía solo ese modelo puede usar Ataque concentrado. No simulado.",
-    "enHash": "0e41545e45bc34d1"
+    "text": "Cuando se recluta, puede formar un FIRETEAM con 1 otro modelo ELITE de la Warband, además de los otros Fireteams de la Warband; con un modelo de Nueva Antioquía solo ese modelo puede usar Ataque concentrado.",
+    "enHash": "5984aeb0bdfa08ae"
    }
   ],
   "mamluk-faris-antioch-pistol": [
    {
     "name": "Automaton Destrier",
-    "text": "Si el escenario permite a los INFILTRATOR usar su despliegue especial, después de ellos el Faris mameluco puede desplegarse a 1\" o menos de cualquier borde del campo de batalla y a más de 8\" de los modelos enemigos. No simulado.",
-    "enHash": "a773056171fc48b2"
+    "text": "Si el escenario permite a los INFILTRATOR usar su despliegue especial, después de ellos el Faris mameluco puede desplegarse a 1\" o menos de cualquier borde del campo de batalla y a más de 8\" de los modelos enemigos.",
+    "enHash": "f243ccc3ac49a2c2"
    },
    {
     "name": "Martial Prowess",
@@ -514,15 +514,15 @@
    },
    {
     "name": "Sworn Brethren",
-    "text": "Cuando se recluta, puede formar un FIRETEAM con 1 otro modelo ELITE de la Warband, además de los otros Fireteams de la Warband; con un modelo de Nueva Antioquía solo ese modelo puede usar Ataque concentrado. No simulado.",
-    "enHash": "0e41545e45bc34d1"
+    "text": "Cuando se recluta, puede formar un FIRETEAM con 1 otro modelo ELITE de la Warband, además de los otros Fireteams de la Warband; con un modelo de Nueva Antioquía solo ese modelo puede usar Ataque concentrado.",
+    "enHash": "5984aeb0bdfa08ae"
    }
   ],
   "mamluk-faris-sultanate": [
    {
     "name": "Automaton Destrier",
-    "text": "Si el escenario permite a los INFILTRATOR usar su despliegue especial, después de ellos el Faris mameluco puede desplegarse a 1\" o menos de cualquier borde del campo de batalla y a más de 8\" de los modelos enemigos. No simulado.",
-    "enHash": "a773056171fc48b2"
+    "text": "Si el escenario permite a los INFILTRATOR usar su despliegue especial, después de ellos el Faris mameluco puede desplegarse a 1\" o menos de cualquier borde del campo de batalla y a más de 8\" de los modelos enemigos.",
+    "enHash": "f243ccc3ac49a2c2"
    },
    {
     "name": "Martial Prowess",
@@ -531,15 +531,15 @@
    },
    {
     "name": "Sworn Brethren",
-    "text": "Cuando se recluta, puede formar un FIRETEAM con 1 otro modelo ELITE de la Warband, además de los otros Fireteams de la Warband; con un modelo de Nueva Antioquía solo ese modelo puede usar Ataque concentrado. No simulado.",
-    "enHash": "0e41545e45bc34d1"
+    "text": "Cuando se recluta, puede formar un FIRETEAM con 1 otro modelo ELITE de la Warband, además de los otros Fireteams de la Warband; con un modelo de Nueva Antioquía solo ese modelo puede usar Ataque concentrado.",
+    "enHash": "5984aeb0bdfa08ae"
    }
   ],
   "mamluk-faris-sultanate-polearm": [
    {
     "name": "Automaton Destrier",
-    "text": "Si el escenario permite a los INFILTRATOR usar su despliegue especial, después de ellos el Faris mameluco puede desplegarse a 1\" o menos de cualquier borde del campo de batalla y a más de 8\" de los modelos enemigos. No simulado.",
-    "enHash": "a773056171fc48b2"
+    "text": "Si el escenario permite a los INFILTRATOR usar su despliegue especial, después de ellos el Faris mameluco puede desplegarse a 1\" o menos de cualquier borde del campo de batalla y a más de 8\" de los modelos enemigos.",
+    "enHash": "f243ccc3ac49a2c2"
    },
    {
     "name": "Martial Prowess",
@@ -548,15 +548,15 @@
    },
    {
     "name": "Sworn Brethren",
-    "text": "Cuando se recluta, puede formar un FIRETEAM con 1 otro modelo ELITE de la Warband, además de los otros Fireteams de la Warband; con un modelo de Nueva Antioquía solo ese modelo puede usar Ataque concentrado. No simulado.",
-    "enHash": "0e41545e45bc34d1"
+    "text": "Cuando se recluta, puede formar un FIRETEAM con 1 otro modelo ELITE de la Warband, además de los otros Fireteams de la Warband; con un modelo de Nueva Antioquía solo ese modelo puede usar Ataque concentrado.",
+    "enHash": "5984aeb0bdfa08ae"
    }
   ],
   "mamluk-faris-sultanate-pistol": [
    {
     "name": "Automaton Destrier",
-    "text": "Si el escenario permite a los INFILTRATOR usar su despliegue especial, después de ellos el Faris mameluco puede desplegarse a 1\" o menos de cualquier borde del campo de batalla y a más de 8\" de los modelos enemigos. No simulado.",
-    "enHash": "a773056171fc48b2"
+    "text": "Si el escenario permite a los INFILTRATOR usar su despliegue especial, después de ellos el Faris mameluco puede desplegarse a 1\" o menos de cualquier borde del campo de batalla y a más de 8\" de los modelos enemigos.",
+    "enHash": "f243ccc3ac49a2c2"
    },
    {
     "name": "Martial Prowess",
@@ -565,8 +565,8 @@
    },
    {
     "name": "Sworn Brethren",
-    "text": "Cuando se recluta, puede formar un FIRETEAM con 1 otro modelo ELITE de la Warband, además de los otros Fireteams de la Warband; con un modelo de Nueva Antioquía solo ese modelo puede usar Ataque concentrado. No simulado.",
-    "enHash": "0e41545e45bc34d1"
+    "text": "Cuando se recluta, puede formar un FIRETEAM con 1 otro modelo ELITE de la Warband, además de los otros Fireteams de la Warband; con un modelo de Nueva Antioquía solo ese modelo puede usar Ataque concentrado.",
+    "enHash": "5984aeb0bdfa08ae"
    }
   ],
   "lazarist-prophet": [
@@ -694,8 +694,8 @@
   "procession-anchorite-shrine": [
    {
     "name": "Broken on the Wheel",
-    "text": "Al inicio de cada partida, antes del despliegue, puedes decir que un Peregrino leproso o un Prisionero eclesiástico será roto en la rueda. El modelo que elijas se quita para siempre de tu Warband (en una campaña puedes añadir su equipo de combate al arsenal de tu Warband). Hasta que el Santuario anacoreta sufra un resultado de fuera de combate en la tabla de heridas, tiene característica de Armadura 0, no tiene las palabras clave NEGATE SHRAPNEL y TOUGH, y trata los resultados de derribado como impacto menor. La primera vez que sufre un resultado de fuera de combate se trata como sin efecto, se quitan sus BLOOD MARKERS y desde entonces tiene Armadura -3, NEGATE SHRAPNEL y TOUGH. (No simulado: el Santuario juega con su perfil impreso.)",
-    "enHash": "97e314ecd6f6a724"
+    "text": "Al inicio de cada partida, antes del despliegue, puedes decir que un Peregrino leproso o un Prisionero eclesiástico será roto en la rueda. El modelo que elijas se quita para siempre de tu Warband (en una campaña puedes añadir su equipo de combate al arsenal de tu Warband). Hasta que el Santuario anacoreta sufra un resultado de fuera de combate en la tabla de heridas, tiene característica de Armadura 0, no tiene las palabras clave NEGATE SHRAPNEL y TOUGH, y trata los resultados de derribado como impacto menor. La primera vez que sufre un resultado de fuera de combate se trata como sin efecto, se quitan sus BLOOD MARKERS y desde entonces tiene Armadura -3, NEGATE SHRAPNEL y TOUGH.",
+    "enHash": "99805ced7b1f3ed4"
    },
    {
     "name": "Punishing Millstones",
@@ -755,8 +755,8 @@
    },
    {
     "name": "Knightly Code",
-    "text": "Cuando un Caballero leproso hace un ataque cuerpo a cuerpo que deja fuera de combate a un modelo enemigo, puedes quitar 1 BLOOD MARKER al Caballero leproso o a un modelo aliado a 3\" o menos de él. Si el modelo enemigo tenía la palabra clave ELITE, puedes colocar 1 BLESSING MARKER junto al Caballero leproso en lugar de quitar un BLOOD MARKER. (Los Caballeros de San Lázaro, Procession p.41; no simulado.)",
-    "enHash": "4631a7e39ae15a2d"
+    "text": "Cuando un Caballero leproso hace un ataque cuerpo a cuerpo que deja fuera de combate a un modelo enemigo, puedes quitar 1 BLOOD MARKER al Caballero leproso o a un modelo aliado a 3\" o menos de él. Si el modelo enemigo tenía la palabra clave ELITE, puedes colocar 1 BLESSING MARKER junto al Caballero leproso en lugar de quitar un BLOOD MARKER. (Los Caballeros de San Lázaro, Procession p.41.)",
+    "enHash": "e6ccfb6254d50cf7"
    },
    {
     "name": "Knightly Order",
@@ -888,8 +888,8 @@
    },
    {
     "name": "Puppet Master ACTION",
-    "text": "Una tirada de éxito arriesgada; con un éxito haz un movimiento forzado de hasta D6\" con un modelo a 12\" o menos y en línea de visión. No simulado.",
-    "enHash": "81435d0b1600d0c3"
+    "text": "Una tirada de éxito arriesgada; con un éxito haz un movimiento forzado de hasta D6\" con un modelo a 12\" o menos y en línea de visión.",
+    "enHash": "29c508b427457092"
    }
   ],
   "abyssal-commando": [
@@ -900,18 +900,18 @@
    },
    {
     "name": "Mist-Shrouded",
-    "text": "-1 DICE a los ataques a distancia que le apunten (simulado).",
-    "enHash": "639379ed11695bc4"
+    "text": "-1 DICE a los ataques a distancia que le apunten.",
+    "enHash": "aafdeed527f58464"
    },
    {
     "name": "Fade ACTION",
-    "text": "No simulado.",
-    "enHash": "3766ea50bae2783a"
+    "text": "Comando abisal (p.23): en contacto con terreno de agua o terreno de al menos 1/2\" de alto, una tirada de éxito arriesgada con +1 DICE; con un éxito los enemigos no pueden apuntarle con ataques a distancia ni cargas hasta que se mueva, ataque, o un enemigo se mueva a 1,5\" o menos (BLAST aún lo impacta).",
+    "enHash": "36c8467b8c2b6f37"
    },
    {
     "name": "Abyssal Armour",
-    "text": "La Armadura reforzada se puede mejorar por +5 (no simulado).",
-    "enHash": "10bf95cccd84759d"
+    "text": "La Armadura reforzada se puede mejorar por +5.",
+    "enHash": "7c5bb3bb1eba3d45"
    }
   ],
   "drowned-chorister": [

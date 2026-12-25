@@ -13,7 +13,10 @@ import tc.engine.sim.RollEvent
 import tc.engine.sim.RollText
 import tc.engine.sim.TestShared
 import tc.engine.sim.Tone
+import tc.engine.sim.legalActions
 import tc.engine.sim.notSimulatedRolls
+import tc.engine.sim.startTurn
+import tc.engine.sim.beginActivation
 import kotlin.test.*
 
 /** APP-64 L2b (APP-68, APP-71): a roll's ids stay English for the code, its words are the player's; the breakdowns and area rows read in Spanish too. */
@@ -83,17 +86,22 @@ class RollTextTest {
         Tr.with(Lang.ES) { AreaRole.entries.forEachIndexed { i, r -> assertNotEquals(en[i], r.text, "$r"); assertFalse(r.text.startsWith("area.")) } }
     }
 
-    /** It searched the English rules text for translated words, so under Spanish the panel lost its "not simulated" rows. */
+    /** The panel's "not simulated" rows come from the English book text, under either language (it once searched it for translated words). */
     @Test fun `rules not simulated are found in both languages`() {
-        val g = observerGame() ?: return fail("no model has a rule that is not simulated and needs a Success Roll")
-        val en = g.models[0].let { g.notSimulatedRolls(it).map { r -> r.first } }
-        assertTrue(en.isNotEmpty())
-        assertEquals(en, Tr.with(Lang.ES) { g.notSimulatedRolls(g.models[0]).map { it.first } })
-    }
-    private fun observerGame(): tc.engine.sim.GameState? {
+        assertTrue(tc.engine.sim.namesUnplayedRoll("A Risky Success Roll; on a Success it moves. Not simulated."))
+        assertFalse(tc.engine.sim.namesUnplayedRoll("A Risky Success Roll; on a Success it moves."))
+        assertFalse(tc.engine.sim.namesUnplayedRoll("It cannot be deployed there. Not simulated."))
         val data = TestShared.data
-        val m = data.models.values.firstOrNull { d -> d.abilities.any { a -> tc.engine.data.RuleInfo.bookText(a).orEmpty().let { "Not simulated" in it && "Success Roll" in it } } } ?: return null
-        val w = tc.engine.sim.Warband("t", listOf(m.id))
-        return tc.engine.sim.Simulator.newGame(data, TestShared.cache, w, w, true, tc.engine.dice.SeededRng(1))
+        for (m in data.models.values) {
+            val w = tc.engine.sim.Warband("t", listOf(m.id))
+            val g = tc.engine.sim.Simulator.newGame(data, TestShared.cache, w, w, true, tc.engine.dice.SeededRng(1))
+            val model = g.models[0]
+            g.startTurn(tc.engine.dice.SeededRng(1)); g.beginActivation(model)
+            val en = g.notSimulatedRolls(model).map { it.first }
+            assertEquals(en.size, Tr.with(Lang.ES) { g.notSimulatedRolls(model).size }, m.id)
+            // DOCS-16: no rule is listed as not simulated while its ACTION is offered
+            val offered = g.legalActions().filterIsInstance<tc.engine.sim.Action.Cast>().map { data.rules[it.spell]?.name ?: it.spell }
+            assertEquals(emptyList(), en.filter { n -> offered.any { it in n } }, m.id)
+        }
     }
 }

@@ -838,8 +838,8 @@
   },
   "broken-on-the-wheel": {
    "name": "Broken on the Wheel",
-   "text": "Al inicio de cada partida, antes del despliegue, puedes decir que un Peregrino de las trincheras o un Prisionero eclesiástico será roto en la rueda. El modelo que elijas se quita para siempre de tu Warband (en una campaña puedes añadir su equipo de combate al arsenal de tu Warband). Hasta que el Santuario anacoreta sufra un resultado de fuera de combate en la tabla de heridas, tiene una característica de Armadura de 0, no tiene las palabras clave NEGATE SHRAPNEL y TOUGH, y trata los resultados de derribado como resultados de impacto menor. La primera vez que sufre un resultado de fuera de combate se trata como sin efecto, se quitan sus BLOOD MARKERS y desde entonces tiene Armadura -3, NEGATE SHRAPNEL y TOUGH. (No simulado: el Santuario juega con su perfil impreso.)",
-   "enHash": "0ba0a07f0e830504"
+   "text": "Al inicio de cada partida, antes del despliegue, puedes decir que un Peregrino de las trincheras o un Prisionero eclesiástico será roto en la rueda. El modelo que elijas se quita para siempre de tu Warband (en una campaña puedes añadir su equipo de combate al arsenal de tu Warband). Hasta que el Santuario anacoreta sufra un resultado de fuera de combate en la tabla de heridas, tiene una característica de Armadura de 0, no tiene las palabras clave NEGATE SHRAPNEL y TOUGH, y trata los resultados de derribado como resultados de impacto menor. La primera vez que sufre un resultado de fuera de combate se trata como sin efecto, se quitan sus BLOOD MARKERS y desde entonces tiene Armadura -3, NEGATE SHRAPNEL y TOUGH.",
+   "enHash": "4824ce49e544d1ba"
   },
   "feeble-flailing": {
    "name": "Feeble Flailing",
@@ -863,33 +863,33 @@
   },
   "dignified-conduct": {
    "name": "Dignified Conduct",
-   "text": "Un Quemabrujas no puede hacer una ACTION de Correr, no reduce a la mitad su Movimiento cuando se levanta al inicio de una activación, y nunca puede ser obligado a hacer un movimiento forzado (Mercenaries p.6). No simulado.",
-   "enHash": "53764a0d4e431521"
+   "text": "Un Quemabrujas no puede hacer una ACTION de Correr, no reduce a la mitad su Movimiento cuando se levanta al inicio de una activación, y nunca puede ser obligado a hacer un movimiento forzado (Mercenaries p.6).",
+   "enHash": "3b12850281d29068"
   },
   "divine-judgement": {
    "name": "Divine Judgement ACTION",
-   "text": "El Quemabrujas hace un ataque a distancia con un alcance de 18\" que tiene FIRE, IGNORE COVER e IGNORE LONG RANGE y no necesita línea de visión. Un resultado de fuera de combate en la tabla de heridas por este ataque es en su lugar un resultado de derribado (Mercenaries p.6). No simulado.",
-   "enHash": "1aa7fc46fc143725"
+   "text": "El Quemabrujas hace un ataque a distancia con un alcance de 18\" que tiene FIRE, IGNORE COVER e IGNORE LONG RANGE y no necesita línea de visión. Un resultado de fuera de combate en la tabla de heridas por este ataque es en su lugar un resultado de derribado (Mercenaries p.6).",
+   "enHash": "6d7b44ef474b1bd5"
   },
   "elitist": {
    "name": "Elitist",
-   "text": "Los modelos enemigos sin la palabra clave ELITE no pueden hacer golpes de oportunidad cuando un Quemabrujas a 1\" o menos de ellos se retira, y un Quemabrujas puede hacer una ACTION de Mover o Cargar si ningún modelo enemigo a 1\" o menos de él es ELITE (Mercenaries p.6). No simulado.",
-   "enHash": "fb3e20d186125604"
+   "text": "Los modelos enemigos sin la palabra clave ELITE no pueden hacer golpes de oportunidad cuando un Quemabrujas a 1\" o menos de ellos se retira, y un Quemabrujas puede hacer una ACTION de Mover o Cargar si ningún modelo enemigo a 1\" o menos de él es ELITE (Mercenaries p.6).",
+   "enHash": "281138c9a8a723aa"
   },
   "found-guilty": {
    "name": "Found Guilty",
-   "text": "Después de una tirada de herida de un Mazo de la justicia o de Juicio divino contra un modelo de una Warband caída (Fallen), coloca 1 BLOOD MARKER adicional junto a él, aunque la tirada quede sin efecto (Mercenaries p.6). No simulado.",
-   "enHash": "f4e5192f3c28dc8c"
+   "text": "Después de una tirada de herida de un Mazo de la justicia o de Juicio divino contra un modelo de una Warband caída (Fallen), coloca 1 BLOOD MARKER adicional junto a él, aunque la tirada quede sin efecto (Mercenaries p.6).",
+   "enHash": "66534c76fc194f2d"
   },
   "ammunition-sacrament": {
    "name": "Ammunition Sacrament ACTION",
-   "text": "Una tirada de éxito arriesgada para el Monje municionero; con un éxito elige 1 modelo aliado a 1\" o menos y en línea de visión y dale un Sacramento hasta el final de su siguiente activación (uno a la vez): Bullet of the Guided Path (IGNORE COVER e IGNORE LONG RANGE en sus ataques a distancia), Cartridge of his Wrath (BLAST 2\" y SHRAPNEL en armas a distancia sin AUTOMATIC, BLAST, HEAVY ni FLAMETHROWER) o Echo of his Word (+1 INJURY DICE en sus ataques a distancia) (Mercenaries p.7). No simulado.",
-   "enHash": "ebb8b3e2e8b90b79"
+   "text": "Una tirada de éxito arriesgada para el Monje municionero; con un éxito elige 1 modelo aliado a 1\" o menos y en línea de visión y dale un Sacramento hasta el final de su siguiente activación (uno a la vez): Bullet of the Guided Path (IGNORE COVER e IGNORE LONG RANGE en sus ataques a distancia), Cartridge of his Wrath (BLAST 2\" y SHRAPNEL en armas a distancia sin AUTOMATIC, BLAST, HEAVY ni FLAMETHROWER) o Echo of his Word (+1 INJURY DICE en sus ataques a distancia) (Mercenaries p.7).",
+   "enHash": "4c17155ddac0b543"
   },
   "faithful-followers": {
    "name": "Faithful Followers",
-   "text": "Cuando activas un modelo a 1\" o menos del Monje municionero puedes activar también al Monje si no se ha activado este Turn; los dos hacen sus ACTIONS en cualquier orden, y si una activación termina la otra continúa (Mercenaries p.7). No simulado.",
-   "enHash": "afb6567e2ffa39f7"
+   "text": "Cuando activas un modelo a 1\" o menos del Monje municionero puedes activar también al Monje si no se ha activado este Turn; los dos hacen sus ACTIONS en cualquier orden, y si una activación termina la otra continúa (Mercenaries p.7).",
+   "enHash": "40763768601d5199"
   },
   "blood-of-the-lamb-nun": {
    "name": "Blood of the Lamb",
@@ -1098,8 +1098,8 @@
   },
   "wretched-chorus": {
    "name": "A Wretched Chorus",
-   "text": "El coro ahogado (p.36): los Miserables cuestan 30 y tienen Cuerpo a cuerpo +0 DICE, o +1 DICE en su lugar a 8\" o menos de un Corista ahogado o del Coro de Leviathal (simulado para los ataques cuerpo a cuerpo).",
-   "enHash": "ec3b1557882aef35"
+   "text": "El coro ahogado (p.36): los Miserables cuestan 30 y tienen Cuerpo a cuerpo +0 DICE, o +1 DICE en su lugar a 8\" o menos de un Corista ahogado o del Coro de Leviathal.",
+   "enHash": "53aca77eda5f9efc"
   },
   "mounting-madness": {
    "name": "Mounting Madness",

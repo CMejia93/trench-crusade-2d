@@ -15,6 +15,7 @@ A core rule carries `"sim": false` when the builder prices or validates it but t
 | Prussia | Tank-Splitter Sword (Melt Armour) | `Injury.rollDetailed(melt)` |
 | Abyssinia | Vanguard Forces (Flanking) | `Deployment.kt` |
 | Procession, Naval Raiders | Knightly Code, Wrath of God, Chosen Sons, Leviathan Bell | `GameFactions.kt`, `GameAttacks.kt`, `GameMovement.kt`; their info labels cleared by DOCS-3 |
+| Rule and model texts (DOCS-16) | Sworn Brethren, Automaton Destrier, Knightly Code, Puppet Master, Fade, Abyssal Armour, Broken on the Wheel, the Witchburner's four rules, the Ammo Monk's two, Unholy Hymns, Frightening Speed | the "not simulated" words inside these `rule-info` and `model-info` texts were stale; `NotSimulatedLabelsTest` now reads both files. Still true: Battlefield Vivisection, Curse on Creation (campaign), Goetic Magick in a Heretic Legions warband |
 
 ## Flag moved to the rule that is really unsimulated
 - Pride: the flag now sits on "Armoury (Superior Arms)" (Petals of Blood Roses, Glorious Advance BLAST redirection).
