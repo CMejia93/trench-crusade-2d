@@ -57,6 +57,13 @@ Commit: `TEST: TEST-22 P1 the rules no test names`.
 ## Execution log (TEST-22)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1, Sonnet, cloud | 2026-12-24 8:59 PM Lima | 9:54 PM | 55m | d0d84a48..13b8b7be | P1 and P2 done; one row stays "not run" (RULES-28) |
+
+## Outcome (2026-12-24)
+**Intent:** find the rules no test checks and write the missing tests, so a rule that stops working is noticed.
+**Applied solution:** `tools/rule_tests.py` with `tools/rule-tests.json` and `tools/test_rule_tests.py`, an `untested?` note in `quicktest.py` for a new rule id, a section in `docs/testing.md`, and the missing tests, book by book. Tests only; no engine change.
+**Numbers:** at the start 648 rules, 122 none, 36 not run, 61 mentioned. At the end 647, none 0, mentioned 0. The coverage map built at 65450708 still showed 11 not run; tests added after it run 10 of those (each proved by breaking the code), and the map was not rebuilt. The one left is Piston Legs' Grind to Dust, which crashes the game (RULES-28).
+**Found, not fixed:** RULES-26, RULES-27, RULES-28, APP-235 (06).
 
 ## Execution log (RULES-24)
 | Session | Start | End | Duration | Commits | Result |
