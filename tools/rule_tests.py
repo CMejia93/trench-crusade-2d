@@ -161,7 +161,7 @@ def parse_tests(src, cls):
     """[(Class, test name, code of the body without comments)] of one test file."""
     code, _ = split_comments(src)
     bare = blank_strings(code)
-    classes = [(m.start(), m.group(1)) for m in re.finditer(r"\bclass\s+(\w+)", bare)]
+    classes = [(m.start(), m.group(1)) for m in re.finditer(r"^(?:(?:internal|public|open|abstract)\s+)*class\s+(\w+)", bare, re.M)]
     out = []
     for at in TEST_AT.finditer(bare):
         fun = FUN.search(code, at.end())
