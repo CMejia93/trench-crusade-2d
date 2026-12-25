@@ -451,6 +451,11 @@ class GameState(
     val batteries = ArrayList<Battery>()
     /** Where each Anqa Guard was set up, by the id of the model that carried it. */
     val anqaGuards = HashMap<Int, Set<Pos>>()
+    /** RULES-30: models taken Down while a move or a roll is still being worked out: whether they Fall is settled after it ([settleLedges]). [ledgeHold] counts the moves under way. */
+    internal val ledgeDue = ArrayList<ModelState>()
+    internal var ledgeHold = 0
+    /** Where each of them landed that a Fall of its own took Down, by id: one the table has no room for there is put back where it fell from, and does not Fall again. */
+    internal val fellTo = HashMap<Int, Pos>()
     /** Hold Your Fire!: the model the opponent must activate next (-1 for none). */
     var forcedNext = -1
     internal var lastHitSum = 0

@@ -477,7 +477,7 @@ private fun GameState.blastAtPoint0(m: ModelState, at: Pos, w: WeaponDef, radius
     try {
         for (v in victims) if (!over && v.alive) {
             if (w.id == "murad-bombard" && v === directHit) resolveAttack(m, w, v, rng, skipHit = true, reactOnly = true)
-            else if (w.id == "murad-bombard") { placeDown(v); note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.echoing_blast_is_thrown_down", "v" to name(v))) }
+            else if (w.id == "murad-bombard") { note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.echoing_blast_is_thrown_down", "v" to name(v))); placeDown(v, rng) { creditKill(m, w, v, fell = true) } }
             else resolveAttack(m, w, v, rng, skipHit = true, reactOnly = true)
         }
     } finally { blastLanding = null; blastPoint = null; infernoDirect = -1 }
@@ -522,7 +522,7 @@ private fun GameState.blastResolve(a: ModelState, w: WeaponDef, t: ModelState, r
     try {
         for (v in victims) if (!over && v.alive) {
             if (w.id == "murad-bombard" && v === directHit) resolveAttack(a, w, v, rng, skipHit = true, reactOnly = true)
-            else if (w.id == "murad-bombard") { placeDown(v); note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.echoing_blast_is_thrown_down", "v" to name(v))) }
+            else if (w.id == "murad-bombard") { note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.echoing_blast_is_thrown_down", "v" to name(v))); placeDown(v, rng) { creditKill(a, w, v, fell = true) } }
             else resolveAttack(a, w, v, rng, skipHit = true, reactOnly = true)
         }
     } finally { blastLanding = null }
@@ -662,6 +662,38 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
     try { return attackCore(a, w0, t, rng, dive, skipHit, forceCrit, reactOnly) } finally { while (rollsSoFar.size > outer) rollsSoFar.removeAt(rollsSoFar.lastIndex) }
 }
 
+/**
+ * [a] took [t] Out of Action with [w]: its count of kills, what its rules give it for one, and the Glorious Deeds. [fell]: the attack took [t] Down beside a ledge
+ * and the Fall killed it, which counts as the attacker's (RULES-30, Rulebook p.78), but not for Sharpshooter, as that page says.
+ */
+private fun GameState.creditKill(a: ModelState, w: WeaponDef, t: ModelState, bloodbath: Boolean = false, dive: Boolean = false, fell: Boolean = false) {
+    a.kills++; a.valueTaken += cost(t)
+    a.killsThisActivation++
+    if (t.side != a.side) a.enemyKills++
+    if ("ELITE" in t.def.keywords) a.eliteKills++
+    if (w.kind == WeaponKind.MELEE) a.meleeKillsThisTurn++
+    if (w.kind == WeaponKind.MELEE && t.side != a.side) procesionKill(a, t)
+    if (!fell) darkBlessing(t)
+    // Chosen Sons (Leviathan Shoal): the first enemy an Anointed Heretic Raider takes Out of Action in melee gives it TOUGH for the rest of the game
+    if (w.kind == WeaponKind.MELEE && t.side != a.side && "chosen-sons" in a.def.abilities && a.alive && "chosen-sons-used" !in a.usedUp) {
+        a.usedUp += "chosen-sons-used"; a.def = data.model(a.def.key + "+tough").copy(name = a.def.name); note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.gains_tough_for_the_rest", "a" to name(a), "rule" to Names.rule("Chosen Sons")))
+    }
+    if (w.kind == WeaponKind.MELEE && t.side == a.side && "whip-of-god" in a.def.abilities) { whipDice[a.side]++; note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.a_d_is_set_aside", "v" to whipDice[a.side], "rule" to Names.rule("Whip of God"))) }
+    if (t.side == a.side) return
+    if (bloodbath && t.enemyKills > 0) deed(a.side, "Personal Revenge")
+    if (a.startedActivationDown && a.id == active?.id) deed(a.side, "Resist and Bite")
+    if (a.meleeKillsThisTurn >= 2) deed(a.side, "Lord of War")
+    if (a.eliteKills >= 2) deed(a.side, "Elite Hunter")
+    if (a.enemyKills >= 3) deed(a.side, "Reaper")
+    if (dive && w.kind == WeaponKind.MELEE) deed(a.side, "Death From Above")
+    // Sharpshooter (II, Rulebook p.80): the shooter, not the target, is in cover; Long Range on an ELITE target (scored where listed: Elimination)
+    if (w.kind == WeaponKind.RANGED && "ELITE" in t.def.keywords && !fell && attackContext(a, w, t, dive = dive).range == RangeBand.LONG && (inCover(t, a) || coverKeyword(a))) deed(a.side, "Sharpshooter")
+    // The Other Dragon (VI, Rulebook p.88): an enemy with both ELITE and LEADER
+    if ("ELITE" in t.def.keywords && isLeader(t)) deed(a.side, "The Other Dragon")
+    // The Real Killer (IX, Rulebook p.93): the enemy stood on Dangerous or Difficult terrain (wire, rubble, water, fire)
+    if (board.dangerous(t.pos) || board.isDifficult(t.pos)) deed(a.side, "The Real Killer")
+}
+
 private fun GameState.attackCore(a: ModelState, w0: WeaponDef, t: ModelState, rng: Rng, dive: Boolean, skipHit: Boolean, forceCrit: Boolean, reactOnly: Boolean): Boolean {
     val taken = hitTaken; hitTaken = null
     val w = carried(a, w0)
@@ -797,7 +829,7 @@ private fun GameState.attackCore(a: ModelState, w0: WeaponDef, t: ModelState, rn
             val moved = pullToward(t, a, rng.d6(), rng)
             if (moved > 0) note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.yours_to_take_is_pulled", "t" to name(t), "moved" to moved, "a" to name(a)))
         }
-        if (critical) for (v in models.filter { it.onTable && it.alive && it.side != a.side && within(it, t, 2) }) if (v.status != Status.DOWN) { v.status = Status.DOWN; note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.new_sensations_is_taken_down", "v" to name(v))) }
+        if (critical) for (v in models.filter { it.onTable && it.alive && it.side != a.side && within(it, t, 2) }) if (v.status != Status.DOWN) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.new_sensations_is_taken_down", "v" to name(v))); takeDown(v, rng) { creditKill(a, w, v, fell = true) } }
         if (!t.alive || over) return true
     }
     val bloodAtHit = t.blood
@@ -914,34 +946,8 @@ private fun GameState.attackCore(a: ModelState, w0: WeaponDef, t: ModelState, rn
             t.status = Status.OUT
             // Usurper's Saw-Wire, Bitterly Unsatisfying: taking an enemy Out of Action with De-Coronate places 2 Sin Markers next to the attacker.
             if (w.id == "de-coronate" && t.side != a.side) { a.sin = minOf(6, a.sin + 2); note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.bitterly_unsatisfying_gains_sin_markers", "a" to name(a), "sin" to a.sin)) }
-            a.kills++; a.valueTaken += cost(t)
-            a.killsThisActivation++
-            if (t.side != a.side) a.enemyKills++
-            if ("ELITE" in t.def.keywords) a.eliteKills++
-            if (w.kind == WeaponKind.MELEE) a.meleeKillsThisTurn++
-            if (w.kind == WeaponKind.MELEE && t.side != a.side) procesionKill(a, t)
-            darkBlessing(t)
-            // Chosen Sons (Leviathan Shoal): the first enemy an Anointed Heretic Raider takes Out of Action in melee gives it TOUGH for the rest of the game
-            if (w.kind == WeaponKind.MELEE && t.side != a.side && "chosen-sons" in a.def.abilities && a.alive && "chosen-sons-used" !in a.usedUp) {
-                a.usedUp += "chosen-sons-used"; a.def = data.model(a.def.key + "+tough").copy(name = a.def.name); note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.gains_tough_for_the_rest", "a" to name(a), "rule" to Names.rule("Chosen Sons")))
-            }
-            if (w.kind == WeaponKind.MELEE && t.side == a.side && "whip-of-god" in a.def.abilities) { whipDice[a.side]++; note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.a_d_is_set_aside", "v" to whipDice[a.side], "rule" to Names.rule("Whip of God"))) }
             scoreTaken(t)   // friendly-fire losses also score for the opponent
-            if (t.side != a.side) {
-            if (bloodbath && t.enemyKills > 0) deed(a.side, "Personal Revenge")
-            if (a.startedActivationDown && a.id == active?.id) deed(a.side, "Resist and Bite")
-            if (a.meleeKillsThisTurn >= 2) deed(a.side, "Lord of War")
-            if (a.eliteKills >= 2) deed(a.side, "Elite Hunter")
-            if (a.enemyKills >= 3) deed(a.side, "Reaper")
-            val ctx = attackContext(a, w, t, dive = dive)
-            if (dive && w.kind == WeaponKind.MELEE) deed(a.side, "Death From Above")
-            // Sharpshooter (II, Rulebook p.80): the shooter, not the target, is in cover; Long Range on an ELITE target (scored where listed: Elimination)
-            if (w.kind == WeaponKind.RANGED && "ELITE" in t.def.keywords && ctx.range == RangeBand.LONG && (inCover(t, a) || coverKeyword(a))) deed(a.side, "Sharpshooter")
-            // The Other Dragon (VI, Rulebook p.88): an enemy with both ELITE and LEADER
-            if ("ELITE" in t.def.keywords && isLeader(t)) deed(a.side, "The Other Dragon")
-            // The Real Killer (IX, Rulebook p.93): the enemy stood on Dangerous or Difficult terrain (wire, rubble, water, fire)
-            if (board.dangerous(t.pos) || board.isDifficult(t.pos)) deed(a.side, "The Real Killer")
-            }
+            creditKill(a, w, t, bloodbath, dive)
         }
     }
     val markersPlaced = (t.blood - bloodBefore) + (t.infection - infectionBefore) > 0
@@ -956,6 +962,7 @@ private fun GameState.attackCore(a: ModelState, w0: WeaponDef, t: ModelState, rn
     // Rune of Mammon (Coin Hammer, Avarice): an Injury Roll that placed Blood Markers gives the wielder a Blessing Marker
     if (w.id == "coin-hammer" && t.blood > bloodBefore && a.alive) { addBlessing(a); note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.rune_of_mammon_gains_a", "a" to name(a), "blessing" to a.blessing)) }
     val newlyDown = outcome == InjuryOutcome.DOWN && !stayUp && !wasDown
+    val stood = t.pos
     if (newlyDown && "DEMONIC" in a.def.keywords && sideHas(a.side, "omnia-devoranda")) { a.sin++; note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.took_down_and_gains_a", "a" to name(a), "t" to name(t), "sin" to a.sin, "rule" to Names.rule("Omnia Devoranda"))) }
     if (!friendly && (newlyDown || outcome == InjuryOutcome.OUT_OF_ACTION) && sideHas(a.side, "potestas-negata"))
         models.filter { it.side == a.side && it.id != a.id && it.alive && "DEMONIC" in it.def.keywords && within(it, a, 6) }.forEach { it.sin++; note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.gains_a_sin_marker", "it" to name(it), "sin" to it.sin, "rule" to Names.rule("Potestas Negata"))) }
@@ -1028,6 +1035,8 @@ private fun GameState.attackCore(a: ModelState, w0: WeaponDef, t: ModelState, rn
     emitMotion(Motion.Strike(a.id, t.id, w.name, w.kind == WeaponKind.RANGED, when (outcome) {
         InjuryOutcome.NO_EFFECT -> "NO EFFECT"; InjuryOutcome.MINOR_HIT -> "MINOR HIT"; InjuryOutcome.DOWN -> "DOWN"; InjuryOutcome.OUT_OF_ACTION -> "OUT OF ACTION"
     }, before, strikeFx(w).copy(reactOnly = reactOnly), w.id, landedAt = if (w.kind == WeaponKind.RANGED) blastLanding else null, origin = batteryOf(w)?.centre))
+    // RULES-30: and so does the Fall of a model this attack takes Down beside a ledge (Rulebook p.23), unless the Lightbringer has already pushed it over one
+    if (newlyDown && t.status == Status.DOWN && t.pos == stood) ledgeCheck(t, rng) { creditKill(a, w, t, dive = dive, fell = true) }
     // SIM-29: the blow-backs come after the blow has been shown, so the model is seen hit where it stood and then flying
     // Mighty Explosion (Infernal Bomb, Heretic Legions p.12, Naval Raiders p.34) and Choking Gas (Gas Bombs, Heretic Legions p.16): a model hit and not
     // taken Out of Action moves D3" in a straight line, even if Down: the model hit directly goes away from the attacker, one caught in the BLAST away

@@ -420,6 +420,7 @@ fun GameState.explainTest(m: ModelState, label: String): tc.engine.rules.Explana
         "CHARGE OF HATRED" -> Tr.t("preview.charging_a_target_that_is", "rule" to Names.rule("Charge of Hatred"))
         "DIVING CHARGE" -> Tr.t("preview.diving_charge_a_risky_success")
         "RISKY PRAYER" -> Tr.t("preview.god_is_with_us_a")
+        "LEDGE" -> Tr.t("preview.taken_down_beside_a_ledge")
         "RISKY FORTIFY" -> Tr.t("preview.fortify_a_risky_success_roll")
         "DEFUSE MINE" -> Tr.t("preview.prussia_p_the_halts_at", "model" to Names.modelNamed("Combat Engineer"), "rule2" to Names.rule("Defuse Mine"))
         else -> Tr.t("preview.a_risky_success_roll_a")

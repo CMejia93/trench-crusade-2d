@@ -104,8 +104,15 @@ fun GameState.sideToAct(): Int? {
     return if (has(next)) next else null
 }
 
-/** Taken or placed Down are the same thing (1.1): a Down result also puts a Blood Marker on the model (2 if it was already Down). */
-internal fun GameState.placeDown(v: ModelState) { addBlood(v, if (v.status == Status.DOWN) 2 else 1); v.status = Status.DOWN }
+/** Taken or placed Down are the same thing (1.1): a Down result also puts a Blood Marker on the model (2 if it was already Down). It may Fall ([takeDown]). */
+internal fun GameState.placeDown(v: ModelState, rng: Rng, killed: () -> Unit = {}) { addBlood(v, if (v.status == Status.DOWN) 2 else 1); takeDown(v, rng, killed) }
+
+/** [v] is taken Down: standing beside a ledge it may Fall ([ledgeCheck], RULES-30). [killed]: what is counted when that Fall takes it Out of Action. */
+internal fun GameState.takeDown(v: ModelState, rng: Rng, killed: () -> Unit = {}) {
+    val stood = v.status == Status.ACTIVE
+    v.status = Status.DOWN
+    if (stood) ledgeCheck(v, rng, killed)
+}
 
 /** A Sin Eater lets go of its devoured model: it is deployed Down within 1", or taken Out of Action if there is no room. */
 internal fun GameState.release(eater: ModelState, why: String, stayIfNoRoom: Boolean = false) {
@@ -113,7 +120,7 @@ internal fun GameState.release(eater: ModelState, why: String, stayIfNoRoom: Boo
     val spot = releaseSpot(eater, d)
     if (spot == null && stayIfNoRoom && d.alive) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.cannot_be_placed_within_of", "d" to name(d), "eater" to name(eater), "why" to why)); return }
     eater.devoured = null; d.inside = false
-    if (spot != null && d.alive) { d.pos = spot; d.status = Status.ACTIVE; placeDown(d); note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.is_released_from_and_lands", "d" to name(d), "eater" to name(eater), "why" to why, "spotX" to spot.x, "spotY" to spot.y)) }
+    if (spot != null && d.alive) { d.pos = spot; d.status = Status.DOWN; addBlood(d, 1); note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.is_released_from_and_lands", "d" to name(d), "eater" to name(eater), "why" to why, "spotX" to spot.x, "spotY" to spot.y)) }
     else if (d.alive) { d.status = Status.OUT; note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.is_released_from_with_no", "d" to name(d), "eater" to name(eater), "why" to why)); tally() }
 }
 
@@ -227,7 +234,7 @@ fun GameState.beginActivation(m: ModelState, rng: Rng? = null) {
     if (rng != null && dangerousTo(m.pos, m) && !riskySuccess(m, rng, 0, "RISKY TERRAIN")) {
         note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.fails_a_risky_roll_in", "m" to name(m)))
         terrainInjury(m, m.pos, rng)
-        endAct(EndReason.RISKY_FAILED, "RISKY TERRAIN")
+        endAct(EndReason.RISKY_FAILED, "RISKY TERRAIN"); settleLedges(rng)
     }
     note(Tr.t("log.turns.activates_at_move", "m" to name(m), "v" to m.pos.x, "v2" to m.pos.y, "v3" to m.def.move, "v4" to (if (act.standingUp) Tr.t("log.turns.standing_up", "v" to (if ("relentless" in m.def.abilities) "" else Tr.t("log.turns.half_movement"))) else "")))
     emitMotion(Motion.Activate(m.id))
@@ -673,6 +680,7 @@ internal fun GameState.applyAction(a: Action, rng: Rng, checked: Boolean = true)
         m.usedUp += talisman; act.ended = false; act.endReason = null; act.endDetail = null
         note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.uses_its_talisman_the_activation", "m" to name(m), "rule" to Names.rule(data.rule(talisman).name)))
     }
+    settleLedges(rng)
     if (m.status != Status.ACTIVE) endAct(if (m.status == Status.OUT) EndReason.OUT_OF_ACTION else EndReason.TAKEN_DOWN)       // a model that is Down (or gone) cannot act any more this turn
     allAreBeneathMe(m)
 }

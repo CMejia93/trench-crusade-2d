@@ -137,7 +137,8 @@ internal fun GameState.othismosEnd(m: ModelState, t: ModelState): OthismosEnd {
  * The Bull moves up to its Movement (halved if it stood up, SIM-58) straight at the enemy, which is pushed ahead of it. Another model in the way
  * stops both; so does terrain more than 1/2" high, with an Injury Roll for the enemy; over a ledge the enemy Falls and the Bull stops. The push is not a retreat: nobody makes free strikes.
  */
-internal fun GameState.othismos(m: ModelState, t: ModelState, rng: Rng) {
+internal fun GameState.othismos(m: ModelState, t: ModelState, rng: Rng) = holdLedges(rng) { othismosPush(m, t, rng) }
+private fun GameState.othismosPush(m: ModelState, t: ModelState, rng: Rng) {
     act.movedOrCharged = true; m.fortified = false; t.fortified = false
     val (sx, sy, step) = othismosDir(m, t)
     val from = t.pos; val start = m.pos
