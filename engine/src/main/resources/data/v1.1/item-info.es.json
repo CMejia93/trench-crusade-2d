@@ -2090,7 +2090,7 @@
   "blasphemous-staff": {
    "rules": [
     {
-     "name": "Evil Power (not simulated)",
+     "name": "Evil Power",
      "text": "Suma +1 DICE a las tiradas de un modelo con un Bastón blasfemo, salvo las tiradas para hacer una ACTION de Correr o para ataques a distancia o cuerpo a cuerpo.",
      "enHash": "57a498e6857f8eec"
     }

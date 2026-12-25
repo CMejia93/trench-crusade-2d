@@ -19,8 +19,14 @@ import tc.engine.platform.Math
 fun GameState.riskyChance(m: ModelState, dice: Int = 0): Double = if (m.acedia) 1.0 else SuccessRoll.passChance(dice).toDouble()
 
 // ---------- Success Rolls of special ACTIONs and spells: one source for the roll and for the odds shown ----------
-/** Modifiers every Success Roll of `m` gets that nobody chooses: Lustful, Leeching Presence and Unholy Hymns (the resolver adds them in `testDice`). */
-fun GameState.fixedTestParts(m: ModelState): List<Pair<String, Int>> = buildList {
+/** The rolls [evilPower] leaves alone, by their labels: Dash ACTIONS, and the ACTIONS that are themselves an attack (Torture a Melee Attack, Necrotic Gaze a Ranged one). */
+private val NO_EVIL_POWER = setOf("RISKY DASH", "TORTURE", "NECROTIC GAZE")
+/** Evil Power (Blasphemous Staff, Heretic Legions p.7): +1 DICE on the Success Rolls taken for its bearer, apart from Dash ACTIONS and Ranged and Melee Attacks. */
+fun GameState.evilPower(m: ModelState, what: String = ""): Int = if (what !in NO_EVIL_POWER && data.weaponsOf(m.def).any { it.id == "blasphemous-staff" }) 1 else 0
+
+/** Modifiers every Success Roll of `m` gets that nobody chooses: Lustful, Leeching Presence, Unholy Hymns and Evil Power, which looks at the roll's label [what] (the resolver adds them in `testDice`). */
+fun GameState.fixedTestParts(m: ModelState, what: String = ""): List<Pair<String, Int>> = buildList {
+    evilPower(m, what).takeIf { it != 0 }?.let { add(Tr.t("mod.rule_of", "rule" to Names.heading("Evil Power"), "of" to Names.weaponNamed("Blasphemous Staff")) to it) }
     lustfulPenalty(m).takeIf { it != 0 }?.let { add(Tr.t("rolls.lustful_outnumber", "rule" to Names.rule("Lustful"), "model" to Names.modelNamed("Yoke Fiend")) to it) }
     leechPenalty(m).takeIf { it != 0 }?.let { add(Tr.t("rolls.leeching_same_piece", "rule" to Names.rule("Leeching Presence"), "model" to Names.modelNamed("Desecrated Saint")) to it) }
     hymnsPenalty(m).takeIf { it != 0 }?.let { add(Tr.t("mod.enemy_model_within", "rule" to Names.rule("Unholy Hymns"), "model" to Names.modelNamed("Chorister"), "r" to AuraRadius.HYMNS) to it) }
@@ -64,7 +70,9 @@ internal fun GameState.testDice(m: ModelState, dice0: Int, risky: Boolean, what:
     if (leech != 0) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.rolls.takes_dice_on", "m" to name(m), "what" to RollText.title(what), "rule" to Names.rule("Leeching Presence"))); rollNote(Tr.t("log.rolls.the_saint_touches_the_same", "rule" to Names.rule("Leeching Presence")), m.def.name, leech) }
     val hymns = hymnsPenalty(m)
     if (hymns != 0) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.rolls.takes_dice_on", "m" to name(m), "what" to RollText.title(what), "rule" to Names.rule("Unholy Hymns"))); rollNote(Tr.t("mod.enemy_model_within", "rule" to Names.rule("Unholy Hymns"), "model" to Names.modelNamed("Chorister"), "r" to AuraRadius.HYMNS), m.def.name, hymns) }
-    val dice = dice0 + pen + leech + hymns
+    val evil = evilPower(m, what)
+    if (evil != 0) rollNote(Tr.t("mod.rule_of", "rule" to Names.heading("Evil Power"), "of" to Names.weaponNamed("Blasphemous Staff")), m.def.name, evil)
+    val dice = dice0 + pen + leech + hymns + evil
     val d = if (forced) dice else bloodOnTest(m, dice, what)
     return if (m.id == active?.id) blackHeart(m, d, risky, what) else d
 }
