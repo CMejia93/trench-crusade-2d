@@ -4,6 +4,8 @@ import kotlinx.serialization.json.*
 import tc.engine.data.GameData
 import tc.engine.data.ModelDef
 import tc.engine.data.WeaponKind
+import tc.engine.i18n.Names
+import tc.engine.i18n.Tr
 import tc.engine.rules.Resolver
 
 /**
@@ -28,6 +30,23 @@ object TrenchCompanionExport {
     private fun signed(n: Int) = if (n > 0) "+$n" else n.toString()
     private fun item(vararg kv: Pair<String, JsonElement>) = JsonObject(mapOf(*kv))
     private fun str(s: String) = JsonPrimitive(s)
+
+    /**
+     * BUILDER-24: what [export] does not write although the warband has paid for it, as "2 x Grand Cannon" lines in the player's language: the
+     * gun batteries of the Armoury, and the second copy of a weapon a model carries twice.
+     */
+    fun leftOut(data: GameData, r: Roster): List<String> {
+        val v = Variants.byId(r.variant)
+        val batteries = r.armoury.filterValues { it > 0 }.map { (id, n) ->
+            "$n x " + Names.shown(data.weapons[id]?.name ?: data.rules[id]?.name ?: id)
+        }
+        val seconds = LinkedHashMap<String, Int>()
+        for ((key, n) in r.models) if (n > 0) {
+            val carried = data.model(Variants.granted(v, key)).weapons.mapNotNull { data.weapons[it] }.filter { "INNATE" !in it.tags }
+            for ((name, copies) in carried.groupingBy { it.name }.eachCount()) if (copies > 1) seconds.merge(name.substringBefore(" ("), (copies - 1) * n, Int::plus)
+        }
+        return batteries + seconds.map { (name, n) -> "$n x " + Tr.t("roster.second_copy", "name" to Names.weaponNamed(name)) }
+    }
 
     // prettyPrintIndent is experimental; kept so exports stay byte-identical to earlier ones (BUILD-6)
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
