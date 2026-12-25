@@ -101,6 +101,8 @@ class ModelState(val id: Int, val side: Int, val slot: Int, var def: ModelDef, p
     var fortified = false
     /** Hegemon's Will (Dirge, p.17): the Turn in which this Bereaved carried out a Command (one each Turn). */
     var commandedTurn = 0
+    /** Spirit of the Beast (Bestial Skin Cloak): the Turn in which this model last used it (once per Turn). */
+    var beastTurn = 0
     /** Harrowing Assault (Tartarus Claws): the Turn in which this model last used it (once per Turn). */
     var harrowTurn = 0
     /** Fireteam hits on this model this Turn: team -> the member that hit it (Concentrated Attack). */

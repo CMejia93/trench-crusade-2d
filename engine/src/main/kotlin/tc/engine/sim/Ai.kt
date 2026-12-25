@@ -364,7 +364,7 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
     /** Sin Markers to leave for the dearest other Goetic Spell the active model or a friend still to Activate could cast, or for an Oracle Beast Cloak (Cost 3, at any time) or a Black Heart (Cost 1): a Blood Marker is the least of their uses. */
     private fun sinReserve(g: GameState, m: ModelState): Int =
         g.models.filter { it.side == m.side && it.onTable && it.alive }.maxOfOrNull { o ->
-            o.def.abilities.filter { it != "raining-blood" && it !in o.spellsCast }.maxOfOrNull {
+            o.def.abilities.filter { it != "raining-blood" && it !in o.spellsCast && !(it == "oracle-beast-cloak" && "bestial-skin-cloak" in o.def.gear) }.maxOfOrNull {
                 when {
                     it == "oracle-beast-cloak" -> 3
                     o !== m && o.activated -> 0
@@ -536,7 +536,7 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
         val moveScores = HashMap<Pos, Double>()
         val moveHazards = HashMap<Pos, List<Pair<Pos, Pos>>>()
         val scored = ArrayList<Pair<Action, Double>>()
-        val dashNet = g.dashDice(m)
+        val dashNet = g.dashDice(m) + (if (g.beastReady(m)) 1 else 0)
         // SIM-48: the cells to go to in the order they lie from the model's own table edge, not as the search found them, so the random term and equal [dashChargeSetups] treat both sides alike
         val edge = Deployment.fromOwnEdge(g, m.side)
         val moves = legal.filterIsInstance<Action.Move>().sortedWith { x, y -> edge.compare(x.to, y.to) }

@@ -1112,7 +1112,7 @@
    "lore": "The proud nobles of the Court hunt the mighty creatures of the Path of the Beast for sport, much as a trophy hunter might slay a lion or a tiger for the sake of glory or vanity. The ferocious and malignant spirit of the fallen beast still lingers in its skin influencing its wearer to become ever more bestial in combat. The cloak bristles and moves on its own, seeping blood that covers its bearer.",
    "rules": [
     {
-     "name": "Spirit of the Beast (not simulated)",
+     "name": "Spirit of the Beast",
      "text": "Once per Turn, you can do one of the following things for a model that has a Bestial Skin Cloak. * Add +1 DICE to the roll for a Melee Attack made by the model. * Add +1 INJURY DICE to the roll for a Melee Attack made by the model. * Add +1 DICE to the Risky Success Roll when the model takes a Dash ACTION. A Hunter of the Left-Hand Path cannot cast the Oracle Beast Cloak Goetic Spell if it has a Bestial Skin Cloak."
     }
    ]
