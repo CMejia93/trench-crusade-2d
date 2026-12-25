@@ -256,6 +256,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     var rowDrag by remember { mutableStateOf<Int?>(null) }            // APP-96: the model being carried out of the deployment row
     var rowFinger by remember { mutableStateOf<androidx.compose.ui.geometry.Offset?>(null) }   // APP-96: where that finger is, in the window (null over the row)
     var dashMode by remember { mutableStateOf(false) }
+    var retreatMode by remember { mutableStateOf(false) }   // RULES-32: with both open, a drag means a Retreat, not a Move beside the enemies
     var previewId by remember { mutableStateOf<Int?>(null) }          // unit being looked at before activating it
     var tappedPreview by remember { mutableStateOf<Int?>(null) }      // APP-101: the previewed unit, when it was tapped on the map
     var statId by remember { mutableStateOf<Int?>(null) }             // APP-197: the unit in the small panel: `previewId` once selected, else the one tapped
@@ -471,6 +472,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         // full allowance after a Dash step, and the next tap became a new Move ACTION (fixed-bugs.md, split Dash).
         if (prompt is Prompt.PickModel || (prompt is Prompt.PickAction && (prompt.active.id != lastDashFor || view.active?.dashed != true))) lastDashFor = null
         dashMode = prompt is Prompt.PickAction && lastDashFor == prompt.active.id && prompt.dashCells.isNotEmpty()
+        retreatMode = false
         moveIntent = dashMode     // the next step of a Dash in progress keeps the terrain visible
         target(when {
             !hudLayout -> null
@@ -602,10 +604,18 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
 
     // Switching between Move and Dash re-plans a route that is already waiting for confirmation, so ✔ never confirms the other mode's action.
     fun setDashMode(on: Boolean) {
-        dashMode = on
+        dashMode = on; retreatMode = false
         val pm = pendingMove ?: return
         // MOVE-14: the ghosts still in the new range stay, the rest turn red
         if (pm.path == null) setPath(null) else ghosts.lay({ pendingMove?.path?.let { switchTo(it, on) } }) { setPath(it) }
+    }
+
+    /** RULES-32: a model within 1" of enemies may Move beside them or Retreat: Retreat on the bar chooses which one a drag means. A tap goes by the cell. */
+    fun retreatOn(p: Prompt) = p is Prompt.PickAction && p.retreatCells.isNotEmpty() && !dashOn(p) && (retreatMode || p.moveCells.isEmpty())
+    fun toggleRetreat(p: Prompt.PickAction) {
+        val on = !retreatOn(p) || p.moveCells.isEmpty()
+        if (on) pendingMove = null     // a path of ghosts is a Move's
+        setDashMode(false); retreatMode = on
     }
 
     // Black Heart armed or taken back in the side panel changes the odds of the roll a waiting route needs: ask the engine again.
@@ -615,11 +625,11 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         s.ask(Ask.route(to, retreat = true)) { r -> if (pendingMove === pm) pendingMove = PendingMove(pm.action, pm.from, pm.cells, pm.cost, pm.notes, r.tests) }
     }
 
-    // What dragging or putting down the active model means now: the cells of the current mode (Move, Dash with the toggle on, or Retreat when only that is open).
+    // What dragging or putting down the active model means now: the cells of the current mode (Move, Dash with the toggle on, or Retreat when only that is open or its button is on).
     class MoveMode(val cells: Set<Pos>, val dash: Boolean, val retreat: Boolean)
     fun moveMode(pa: Prompt.PickAction): MoveMode {
         val dash = dashOn(pa)
-        val retreat = !dash && pa.moveCells.isEmpty() && pa.retreatCells.isNotEmpty()
+        val retreat = retreatOn(pa)
         return MoveMode(if (dash) pa.dashCells else if (retreat) pa.retreatCells else pa.moveCells, dash, retreat)
     }
 
@@ -1122,6 +1132,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         }
         fun dash(on: Boolean) { moveIntent = true; setDashMode(on); cam.send("focus", (if (on) cur.dashBudget else cur.moveBudget).toFloat()) }
         when {
+            cmd == Cmd.MOVE && !dashOn(cur) && cur.moveCells.isNotEmpty() && cur.retreatCells.isNotEmpty() -> { moveIntent = true; toggleRetreat(cur) }
             cmd == Cmd.MOVE && (cur.moveCells.isNotEmpty() || cur.retreatCells.isNotEmpty()) -> dash(false)
             cmd == Cmd.DASH && cur.dashCells.isNotEmpty() -> dash(!dashOn(cur))
             cmd == Cmd.INFO -> sheetId = cur.active.id
@@ -1706,6 +1717,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                     boosts = boosts ?: RollBoosts(),
                     onHeart = { if (s.prompt === bp) { s.blackHeartNext = !s.blackHeartNext; heartTick++; pendingMove?.let { pm -> withFreshTests(pm) } } },
                     onBless = { if (s.prompt === bp) { s.blessNext = nextBless(s.blessNext, boosts?.blessMax ?: 0); blessTick++ } },
+                    retreating = retreatOn(bp), onRetreat = { if (s.prompt === bp) { moveIntent = true; toggleRetreat(bp); cam.send("focus", bp.moveBudget.toFloat()) } },
                     modifier = Modifier.hudRect("hud-actionbar", hudRects, density))
                 } }
             }

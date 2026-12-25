@@ -151,7 +151,8 @@ fun GameState.reachField(m: ModelState, from: Pt, budget: Int, mode: MoveMode, c
         m.at = from
         // costs are kept up to two lattice steps' worth past the budget, so the border falls between two known costs
         val allowance = budget + ROUTE_MARGIN
-        val sr = if (mode == MoveMode.RETREAT) retreatSearch(m, allowance) else moveSearch(m, allowance)
+        val sr = if (mode == MoveMode.RETREAT) retreatSearch(m, allowance) else moveSearch(m, allowance, dash = mode == MoveMode.DASH)
+        val by = if (mode == MoveMode.DASH) engagers(m) else emptyList()   // RULES-32: a Dash leaves none of them
         val reached = copyOfSet(sr.cost.keys); reached += m.pos
         val tryCells = copyOfSet(reached)
         for (c in reached) for (n in board.neighbors(c)) tryCells += n
@@ -171,7 +172,7 @@ fun GameState.reachField(m: ModelState, from: Pt, budget: Int, mode: MoveMode, c
                     MoveMode.RETREAT -> if (!retreatPointOk(m, p)) null
                         else if (c == m.pos) Math.round(from.distTo(p) * Geometry.UNIT).toInt().takeIf { board.clearanceFor(baseMm(m), heightMm(m)).lineClear(from, p) }
                         else plan?.len
-                    else -> reachAt(m, p, allowance, plan)
+                    else -> if (staysBy(m, p, by)) reachAt(m, p, allowance, plan) else null
                 } ?: continue
                 (if (c.up == 0) v else high!!)[(p.y / step - minY) * cols + (p.x / step - minX)] = cost
             }

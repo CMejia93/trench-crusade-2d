@@ -54,9 +54,10 @@ class MercenariesSimTest {
 
     @Test fun `Elitist - may Move away from non-ELITE enemies, not from ELITE ones`() {
         val g = game(Triple(0, m(wb), p(5, 3)), Triple(1, m("azeb-skirmisher"), p(6, 3)))
-        assertTrue(g.legalActions().any { it is Action.Move })
+        fun GameState.leaves() = legalActions().any { it is Action.Move && !touch(it.to, models[0], models[1]) }
+        assertTrue(g.leaves())
         val e = game(Triple(0, m(wb), p(5, 3)), Triple(1, m("yuzbasi"), p(6, 3)))
-        assertTrue(e.legalActions().none { it is Action.Move })
+        assertTrue(!e.leaves(), "it may only Move beside it (RULES-32)")
     }
 
     @Test fun `Ammunition Sacrament - a Risky roll gives a friend within 1 inch a Sacrament until the end of its next Activation (p7)`() {

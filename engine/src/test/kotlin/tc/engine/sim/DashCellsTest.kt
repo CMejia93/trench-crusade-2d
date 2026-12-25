@@ -76,11 +76,13 @@ class DashCellsTest {
         }
     }
 
-    @Test fun `p17 - Dash and Retreat are never offered together, so neither area hides the other`() {
+    @Test fun `p17 - Dash and Retreat never offer the same cell, so neither area hides the other`() {
         for (x in 11..14) {
             val g = game(open, Triple(0, data.model("janissary"), Pos(10, 20)), Triple(1, data.model("azeb-skirmisher"), Pos(x, 20)))
             val acts = g.legalActions()
-            assertTrue(acts.none { it is Action.Dash } || acts.none { it is Action.Retreat }, "enemy ${x - 10}\" away")
+            // RULES-32: a Dash or a Move beside an enemy stays within 1" of it, a Retreat ends further away
+            val out = acts.filterIsInstance<Action.Retreat>().map { it.to }.toSet()
+            assertTrue(acts.none { (it is Action.Dash && it.to in out) || (it is Action.Move && it.to in out) }, "enemy ${x - 10}\" away")
             assertTrue(acts.any { it is Action.Dash } || acts.any { it is Action.Retreat }, "enemy ${x - 10}\" away")
         }
     }

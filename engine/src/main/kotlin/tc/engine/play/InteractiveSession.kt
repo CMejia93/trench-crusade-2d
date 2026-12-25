@@ -1251,10 +1251,11 @@ class InteractiveSession(
     private fun reachView(g: GameState, m: ModelState, moves: Set<Pos>, dashes: Set<Pos>, retreats: Set<Pos>, blocked: Map<Pos, String>, dashBlocked: Map<Pos, String>): ReachView {
         val mb = g.moveBudgetH(); val db = g.dashBudgetH()
         val bound = dashes.isNotEmpty() && g.dashPrey(m).isNotEmpty()
+        val own = bound || g.engaged(m)   // RULES-32: a model that may walk away from its enemies may not with a Dash
         val cache = HashMap<Triple<Int, Set<Pos>?, Boolean>, tc.engine.sim.ReachField>()
         fun f(budget: Int, mode: tc.engine.sim.MoveMode): tc.engine.sim.ReachField {
             val cells = rangeCells(g, m, mode, moves, retreats)
-            return if (mode == tc.engine.sim.MoveMode.RETREAT) g.reachField(m, m.at, budget, mode, cells) else cache.getOrPut(Triple(budget, cells, bound && mode == tc.engine.sim.MoveMode.DASH)) { g.reachField(m, m.at, budget, mode, cells) }
+            return if (mode == tc.engine.sim.MoveMode.RETREAT) g.reachField(m, m.at, budget, mode, cells) else cache.getOrPut(Triple(budget, cells, own && mode == tc.engine.sim.MoveMode.DASH)) { g.reachField(m, m.at, budget, mode, cells) }
         }
         val move = if (moves.isEmpty()) emptyList() else f(mb, tc.engine.sim.MoveMode.MOVE).outlines()
         val dashField = if (dashes.isEmpty()) null else f(db, tc.engine.sim.MoveMode.DASH)
@@ -1701,8 +1702,8 @@ class InteractiveSession(
         val enemies = g.enemiesOf(m)
         val engaged = enemies.any { g.near(it, m) }
         val allowance = g.moveAllowanceH(m, g.standsUp(m))
-        val moves = if (engaged) emptySet() else g.moveCellsH(m, allowance)
-        val dash = if (engaged) emptySet() else g.dashCells(m, allowance, moves)
+        val moves = g.moveCellsH(m, allowance)
+        val dash = if (engaged) g.dashCells(m, allowance) else g.dashCells(m, allowance, moves)
         val shoot = LinkedHashMap<Int, MutableList<String>>()
         if (!engaged) for (w in g.rangedWeapons(m) + g.batteriesInReach(m)) for (e in enemies) {
             val d = g.shotGap(m, w, e)

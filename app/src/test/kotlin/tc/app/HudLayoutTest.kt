@@ -201,6 +201,10 @@ class HudLayoutTest {
         assertEquals(setOf("attacks", "cast"), barButtons(none, false, false, true, null, points).map { it.id }.filter { it == "attacks" || it == "cast" }.toSet())
         // APP-189: with a gun and no target Attack shows too, with a count of 0
         assertEquals(0, barButtons(none.copy(ranges = listOf(tc.engine.play.WeaponRange("rifle", "Rifle", 24))), false, false, true, null).single { it.id == "attacks" }.count)
+        // RULES-32: next to an enemy a Move beside it and a Retreat are both open: the Retreat button lights only when it is chosen
+        val both = none.copy(moveCells = setOf(tc.engine.sim.Pos(1, 1)), retreatCells = setOf(tc.engine.sim.Pos(4, 4)))
+        fun lit(p: tc.engine.play.Prompt.PickAction, on: Boolean) = barButtons(p, false, false, true, null, retreating = on).single { it.id == "retreat" }.selected
+        assertEquals(listOf(false, true, true), listOf(lit(both, false), lit(both, true), lit(both.copy(moveCells = emptySet()), false)))
         // APP-88: the bar waits until the Activation's own animation and dice are done
         rule.waitUntil(30_000) { rule.onAllNodesWithTag("hud-actionbar", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
         rule.waitForIdle()

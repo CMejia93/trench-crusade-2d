@@ -142,7 +142,7 @@
  "general/Model Placement": "GeometryTest.placementP15MoreThanHalfSupported",
  "general/Morale Check": "SimTest.failing morale twice makes a warband flee and lose",
  "general/Move": "FreeMoveTest.p17 a Move to an exact point puts the base there and spends its distance",
- "general/Moving While Within 1 Inch of Enemies": "not offered to an engaged model: RULES-32 (finding)",
+ "general/Moving While Within 1 Inch of Enemies": "EngagedMoveTest.it walks round its enemy, never leaving it, with no free strike (Rulebook p17)",
  "general/Moving and Removing Terrain Pieces": "for a real table: the app's terrain pieces do not move",
  "general/Moving into Terrain": "GeometryTest.inTerrainP19MoreThanHalfTheBase",
  "general/Moving through Openings": "GeometryTest.openingsP19HalfTheBaseToPassWholeBaseToStop",

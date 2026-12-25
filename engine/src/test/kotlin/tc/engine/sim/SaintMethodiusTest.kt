@@ -49,9 +49,10 @@ class SaintMethodiusTest {
     @Test fun `Grand Anchorite Impossible to Stop - it may Move while within 1 inch of an enemy`() {
         val grand = game(t(0, "anchorite-shrine+anchorite-armoury+grand-anchorite", 5), t(1, "azeb-skirmisher", 7))
         assertTrue(grand.near(grand.models[0], grand.models[1]))
-        assertTrue(grand.legalActions().any { it is Action.Move })
+        fun GameState.leaves() = legalActions().any { it is Action.Move && !touch(it.to, models[0], models[1]) }
+        assertTrue(grand.leaves())
         val plain = game(t(0, "anchorite-shrine", 5), t(1, "azeb-skirmisher", 7))
-        assertTrue(plain.legalActions().none { it is Action.Move })
+        assertFalse(plain.leaves(), "any other may only Move beside the enemy (RULES-32)")
     }
 
     @Test fun `Holy Diesel Engine Advanced Design - +2 DICE on the Dash for a Blood Marker`() {

@@ -81,15 +81,15 @@ internal fun budgetInches(h: Int): String = ((h + 5) / 10).let { if (it % 10 == 
 
 /**
  * APP-85: the action bar's buttons in Christian's order: ⓘ, ⚡ Dash, Charge / Retreat, Spells, Attacks, the Faithful Followers switch (SIM-3),
- * End. [retreating]: the Retreat cells are the ones shown (Dash off and no Move cells). APP-139: ♥ Black Heart and ✦ +n (Blessing Markers set
+ * End. [retreating]: a drag means a Retreat and not a Move beside the enemies (RULES-32), as it always does with no Move cells. APP-139: ♥ Black Heart and ✦ +n (Blessing Markers set
  * aside) after Attacks, each only when the model can use it ([boosts]). APP-182: [points], the ACTIONs that can be aimed at a point, count with Act or Attacks.
  */
 internal fun barButtons(p: Prompt.PickAction, dashOn: Boolean, dashed: Boolean, info: Boolean, switchName: String?, points: List<PointAction> = emptyList(),
-    boosts: RollBoosts = RollBoosts()): List<BarButton> = buildList {
+    boosts: RollBoosts = RollBoosts(), retreating: Boolean = false): List<BarButton> = buildList {
     if (info) add(BarButton("info", "ⓘ"))
     if (p.dashCells.isNotEmpty() || dashed) add(BarButton("dash", "⚡", (if (dashed) "" else "🎲 ") + "${budgetInches(p.reach.dashBudget)}\"", selected = dashOn, enabled = p.dashCells.isNotEmpty()))
     if (p.charges.isNotEmpty()) add(BarButton("charge", ActCat.Charge.icon, ActCat.Charge.title, p.charges.size))
-    if (p.retreatCells.isNotEmpty()) add(BarButton("retreat", "↩", Tr.t("ui.hud.retreat"), selected = !dashOn && p.moveCells.isEmpty()))
+    if (p.retreatCells.isNotEmpty()) add(BarButton("retreat", "↩", Tr.t("ui.hud.retreat"), selected = !dashOn && (retreating || p.moveCells.isEmpty())))
     val spells = (p.casts.map { it.action.spell } + points.filter { it.cast }.map { it.id }).distinct().size
     if (spells > 0) add(BarButton("cast", ActCat.Cast.icon, Tr.t("ui.hud.act"), spells))
     else if (p.blockedCasts.isNotEmpty()) add(BarButton("cast", ActCat.Cast.icon, Tr.t("ui.hud.act"), dim = true))
@@ -107,9 +107,9 @@ internal fun barButtons(p: Prompt.PickAction, dashOn: Boolean, dashed: Boolean, 
 
 /** APP-128: the bar's buttons as [HudActionBar] shows them, so the screen can lay the bar out (and move the counter) before drawing it. */
 internal fun barButtonsFor(p: Prompt.PickAction, view: ViewState, dashOn: Boolean, info: Boolean, switch: Boolean, points: List<PointAction> = emptyList(),
-    boosts: RollBoosts = RollBoosts()): List<BarButton> {
+    boosts: RollBoosts = RollBoosts(), retreating: Boolean = false): List<BarButton> {
     val switchName = if (!switch) null else view.pairId?.let { view.model(it) }?.name ?: Tr.t("ui.hud.switch")
-    return barButtons(p, dashOn, view.active?.dashed == true, info, switchName, points, boosts)
+    return barButtons(p, dashOn, view.active?.dashed == true, info, switchName, points, boosts, retreating)
 }
 
 /** APP-139: the bar's ♥ and ✦ for the active model, read from the prompt, the view (its Blessing Markers) and what the player has set. */
@@ -131,14 +131,16 @@ internal fun HudActionBar(
     points: List<PointAction> = emptyList(),
     /** APP-139: ♥ and ✦ as shown ([rollBoosts]); a tap on ♥ toggles Black Heart, one on ✦ steps the markers set aside ([nextBless]). */
     boosts: RollBoosts = RollBoosts(), onHeart: () -> Unit = {}, onBless: () -> Unit = {},
+    /** RULES-32: the bar's Retreat is on ([barButtons]); a tap on it chooses between a Retreat and a Move beside the enemies. */
+    retreating: Boolean = false, onRetreat: () -> Unit = { setDash(false) },
 ) {
-    val list = barButtonsFor(p, view, dashOn, onInfo != null, onSwitch != null, points, boosts)
+    val list = barButtonsFor(p, view, dashOn, onInfo != null, onSwitch != null, points, boosts, retreating)
     HudBar(list, layout, modifier) { b ->
         when (b.id) {
             "info" -> onInfo?.invoke()
             "dash" -> setDash(!dashOn)
             "charge" -> onTargets(TargetKind.CHARGE)
-            "retreat" -> setDash(false)
+            "retreat" -> onRetreat()
             "cast" -> onTargets(TargetKind.CASTS)
             "attacks" -> onTargets(TargetKind.ATTACKS)
             "heart" -> onHeart()
