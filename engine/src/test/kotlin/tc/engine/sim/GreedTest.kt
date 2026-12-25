@@ -99,6 +99,46 @@ class GreedTest {
         assertEquals(0, press("pit-locust"))
     }
 
+    /** A Hell Knight's Herodic Hammer hits the Wretched; the cells with x up to 10 are 3" up, and the Wretched stands on the last of them. Every die shows [dice] in turn. */
+    private fun pressAtLedge(dice: List<Int>): GameState {
+        log.clear()
+        val b = Board(30, 5, List(150) { Terrain.OPEN }, heights = List(150) { if (it % 30 <= 10) 3 else 0 })
+        val g = GameState(data, b, listOf(ModelState(0, 0, 0, data.model("hell-knight+herodic-hammer"), p(9, 2)), ModelState(1, 1, 0, data.model("wretched"), p(10, 2))), 5, cache, log)
+        g.choosers[0] = NoChoice; g.choosers[1] = NoChoice
+        g.startTurn(SeededRng(1)); g.beginActivation(g.models[0])
+        g.resolveAttack(g.models[0], data.weapon("herodic-hammer"), g.models[1], ScriptedRng(dice))
+        return g
+    }
+    private fun at(text: String) = log.indexOfFirst { it.contains(text) }
+
+    @Test fun `Press Down waits for the first blow's log line and its Fall, and a target out of reach is not struck again (Court p23, Rulebook p23) - RULES-36`() {
+        val w = data.weapon("herodic-hammer")
+        val probe = pressAtLedge(List(80) { 1 })   // a miss: only its dice counts are read
+        probe.models[1].status = Status.ACTIVE; probe.models[1].pos = p(10, 2)
+        val spec = resolve(probe, 0, w, 1).spec
+        val hit = List(2 + kotlin.math.abs(spec.hitNet)) { 5 }
+        // the dice of the Injury Roll that make its result a Down (7 or 8) with this attack's modifier
+        val sum = 7 - spec.injMod
+        val injury = listOf(sum / 2, sum - sum / 2) + List(kotlin.math.abs(spec.injDice)) { 1 }
+        val holds = pressAtLedge(hit + injury + listOf(5, 5) + List(80) { 1 })
+        assertEquals(p(10, 2), holds.models[1].pos, log.toString())
+        assertTrue(at("Press Down") > at("ledge") && at("ledge") >= 0, log.toString())
+        assertTrue(at("Press Down") > at("strikes") && at("strikes") >= 0, log.toString())
+        val falls = pressAtLedge(hit + injury + List(80) { 1 })
+        assertTrue(falls.models[1].alive && falls.models[1].pos.x > 10, log.toString())
+        assertFalse(falls.near(falls.models[0], falls.models[1]))
+        assertEquals(-1, at("Press Down"), log.toString())
+    }
+
+    @Test fun `Belly of the Beast marks the attacker once for each blow of a Press Down (Court p23) - RULES-36`() {
+        val g = game(Triple(0, data.model("hell-knight+herodic-hammer"), p(2, 2)), Triple(1, with("wretched", "belly-of-the-beast"), p(3, 2)))
+        g.choosers[0] = NoChoice.declineSuffering(); g.choosers[1] = NoChoice
+        val rng = ScriptedRng(listOf(3, 4, 3, 4, 1, 1, 1, 3, 4, 3, 4) + List(80) { 1 })   // each blow hits and is a Minor Hit
+        g.resolveAttack(g.models[0], data.weapon("herodic-hammer"), g.models[1], rng)
+        assertEquals(1, log.count { it.contains("Press Down") }, log.toString())
+        assertEquals(2, g.models[0].blood, log.toString())
+    }
+
     // ---- Fool's Reward (p.21) -------------------------------------------------------------------------------------------------------------
     private class Pockets(val fills: Int) : BloodChooser {
         var asked = 0
