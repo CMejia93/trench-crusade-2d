@@ -266,4 +266,70 @@ class CourtSpellAiTest {
         assertEquals(Status.DOWN, fell.status, "the roll takes it Down")
         assertEquals(Status.ACTIVE, kept.status)
     }
+
+    @Test fun `Goetic Portal weighs taking an adjacent model along (Mercenaries p 9)`() {
+        val g = game(Triple(0, "goetic-warlock", p(4, 5)), Triple(1, "yeoman", p(4, 6)), Triple(1, "lieutenant", p(22, 5))) { it.act.dashed = true }
+        assertTrue(offered(g, "goetic-portal").any { it.targetId == 1 }, "the adjacent enemy can be taken along")
+        takes(g, "goetic-portal")
+    }
+
+    @Test fun `Undo Creation is cast on a piece that enemies stand by and not on one friends stand by`() {
+        val woods = Board(40, 12, List(480) { i -> if (i % 40 in 14..16 && i / 40 in 4..6) Terrain.COVER else Terrain.OPEN })
+        val g = game(Triple(0, "praetor+undo-creation", p(5, 5)), Triple(1, "lieutenant", p(17, 4)), Triple(1, "lieutenant", p(17, 6)), board = woods)
+        assertNotNull(takes(g, "undo-creation"), "${offered(g, "undo-creation")}")
+        val friends = game(Triple(0, "praetor+undo-creation", p(5, 5)), Triple(0, "wretched", p(17, 4)), Triple(0, "wretched", p(17, 6)), Triple(1, "lieutenant", p(38, 11)), board = woods)
+        assertEquals(null, takes(friends, "undo-creation"))
+    }
+
+    @Test fun `Eater of the Flesh takes off a Blood Marker for each one the melee attack places (p 33)`() {
+        fun marks(att: String, def: String): Int {
+            val g = game(Triple(0, att, p(5, 5)), Triple(1, def, p(6, 5)), sin = 0)
+            g.models[0].blood = 2
+            g.choosers[0] = object : BloodChooser by NoChoice { override fun mortalSuffering(g: GameState, by: ModelState, target: ModelState, rule: String) = false }
+            g.resolveAttack(g.models[0], g.fightWeapons(g.models[0]).first(), g.models[1], ScriptedRng(listOf(6, 6) + List(40) { 3 }))
+            return g.models[0].blood
+        }
+        assertTrue(marks("pit-locust+eater-of-the-flesh", "yeoman") < 2)
+        assertEquals(2, marks("pit-locust", "yeoman"))
+    }
+
+    @Test fun `Divine Judgement is weighed by the computer and shows its attack (Mercenaries p6)`() {
+        val g = game(Triple(0, "witchburner-antioch", p(5, 5)), Triple(1, "lieutenant", p(17, 5)))
+        val cast = assertNotNull(takes(g, "divine-judgement"), "${offered(g, "divine-judgement")}")
+        assertEquals(cast.targetId, g.castAttack(g.models[0], cast)?.target?.id)
+    }
+
+    @Test fun `Devour the Guilty on a friend needs no Risky Success Roll (Mercenaries p14)`() {
+        val g = game(Triple(0, "sin-eater", p(5, 5)), Triple(0, "wretched", p(6, 5)), Triple(1, "lieutenant", p(30, 5)))
+        g.apply(offered(g, "devour-the-guilty").single { it.targetId == 1 }, ScriptedRng(List(20) { 1 }))
+        assertFalse(g.act.ended, "a Failure on a friend does not end the Activation")
+        assertEquals(Status.ACTIVE, g.models[1].status)
+    }
+
+    @Test fun `Slavemaster moves a Yoke Fiend toward the enemy (p9)`() {
+        val g = game(Triple(0, "praetor+slavemaster", p(3, 5)), Triple(0, "yoke-fiend", p(10, 5)), Triple(1, "lieutenant", p(30, 5)))
+        g.apply(offered(g, "slavemaster").first { it.cmd == "move" }, SeededRng(1))
+        assertTrue(g.models[1].pos.x > 10, "${g.models[1].pos}")
+    }
+
+    @Test fun `Gift of the Sacrament and Day of His Wrath are weighed by the computer`() {
+        val g = game(Triple(0, "lazarist-prophet", p(5, 5)), Triple(0, "leper-pilgrim", p(8, 5)), Triple(1, "lieutenant", p(30, 5)))
+        g.models[1].blood = 3
+        assertEquals(1, takes(g, "gift-of-the-sacrament")?.targetId)
+        val day = game(Triple(0, "war-prophet+day-of-his-wrath", p(5, 5)), Triple(1, "lieutenant", p(7, 5)))
+        assertNotNull(takes(day, "day-of-his-wrath"), "${offered(day, "day-of-his-wrath")}")
+    }
+
+    @Test fun `Enforced Orthodoxy - a Failure ends the Activation and nobody stands (p10)`() {
+        val g = game(Triple(0, "castigator", p(3, 3)), Triple(0, "stigmatic-nun", p(6, 3)), Triple(1, "lieutenant", p(28, 6)))
+        g.models[1].status = Status.DOWN
+        g.apply(Action.Cast("enforced-orthodoxy"), ScriptedRng(listOf(1, 1, 1)))
+        assertEquals(Status.DOWN, g.models[1].status)
+        assertTrue(g.act.ended)
+    }
+
+    @Test fun `Cloud of Gas is weighed by the computer (p16)`() {
+        val cloud = game(Triple(0, "anchorite-shrine+anchorite-armoury+gas-censer", p(5, 5)), Triple(1, "yeoman", p(9, 4)), Triple(1, "yeoman", p(9, 6)))
+        assertNotNull(takes(cloud, "cloud-of-gas"), "${offered(cloud, "cloud-of-gas")}")
+    }
 }
