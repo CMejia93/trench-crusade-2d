@@ -273,6 +273,9 @@ class TableRenderer(private val context: Context) {
         step("engine")
         engine = Engine.create()
         renderer = engine.createRenderer()
+        // APP-218: Filament pads the picture to a multiple of 16 and draws only inside the real size. Uncleared, the padding held leftover
+        // graphics memory, and bloom, which reads the padding too, spread one bad value there into a black or coloured strip at the edge
+        renderer.setClearOptions(Renderer.ClearOptions().apply { clear = true; clearColor = doubleArrayOf(0.0, 0.0, 0.0, 1.0) })
         scene = engine.createScene()
         view = engine.createView()
         cameraEntity = EntityManager.get().create()
