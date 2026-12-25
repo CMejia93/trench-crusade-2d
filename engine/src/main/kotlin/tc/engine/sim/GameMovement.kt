@@ -20,7 +20,8 @@ fun GameState.dashDice(m: ModelState): Int = dashDiceParts(m).sumOf { it.second 
 /** What the Dash dice are made of: (label, DICE). */
 fun GameState.dashDiceParts(m: ModelState): List<Pair<String, Int>> = buildList {
     if (nearInstrument(m)) add(Tr.t("mod.friendly_item_within", "rule" to Names.heading("Fanfare"), "item" to Names.rule("Musical Instrument"), "r" to AuraRadius.INSTRUMENT) to 1)
-    if (nearInstrument(m) && ("mehteran" in m.def.abilities || "janissary-veteran" in m.def.abilities)) add(Tr.t("mod.rule_of", "rule" to Names.rule("Mehteran"), "of" to Names.modelNamed("Janissary")) to 1)
+    // Regimental Kaşik (Rulebook p.73): an instrument for the Mehterân alone
+    if ((nearInstrument(m) || nearKasik(m)) && ("mehteran" in m.def.abilities || "janissary-veteran" in m.def.abilities)) add(Tr.t("mod.rule_of", "rule" to Names.rule("Mehteran"), "of" to Names.modelNamed("Janissary")) to 1)
     if ("blind-rage" in m.def.abilities) add(Names.rule("Blind Rage") to 1)
     if (hasKit(m, "thunderbolt-of-alamut")) add(Names.rule("Thunderbolt of Alamut") to 1)
     if (hasKit(m, "formula-startling-speed")) add(Tr.t("mod.formula", "rule" to Names.rule("Startling Speed")) to 1)
