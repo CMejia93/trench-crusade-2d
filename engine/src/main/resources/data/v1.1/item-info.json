@@ -1043,7 +1043,7 @@
      "text": "Change the Movement Characteristic of a model that has the Ducal Winged Armour to 10\"/Flying."
     },
     {
-     "name": "Steadfast (not simulated)",
+     "name": "Standfast",
      "text": "When a model that has Ducal Winged Armour suffers a Down result on the Injury table, it is treated as a Minor Hit result instead."
     }
    ]

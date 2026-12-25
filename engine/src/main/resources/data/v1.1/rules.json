@@ -2050,7 +2050,7 @@
     "NEEDS-ANY:battlefield-title+knighthood",
     "KEYWORD:FLYING",
     "SET-MOVE:10",
-    "UNMODELED"
+    "STANDFAST"
    ],
    "effects": [
     {
