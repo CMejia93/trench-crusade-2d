@@ -962,9 +962,7 @@ private fun GameState.attackCore(a: ModelState, w0: WeaponDef, t: ModelState, rn
         t.toughUsed = true; outcome = InjuryOutcome.DOWN
         note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.s_tough_turns_out_of", "t" to name(t)))
     }
-    if (outcome == InjuryOutcome.DOWN && data.gearOf(t.def).any { "STANDFAST" in it.tags }) {
-        outcome = InjuryOutcome.MINOR_HIT; note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.s_standfast_down_is_treated", "t" to name(t), "rule" to Names.rule("Machine Armour")))
-    }
+    outcome = standfast(t, outcome)
     if (outcome == InjuryOutcome.MINOR_HIT && slothAura(t)) { outcome = InjuryOutcome.DOWN; note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.aura_of_sloth_minor_hit")) }
     var stayUp = false
     if (outcome == InjuryOutcome.DOWN && "too-proud-to-fall" in t.def.abilities && t.alive && payBlood(2, t.side, t, choose = false)) {

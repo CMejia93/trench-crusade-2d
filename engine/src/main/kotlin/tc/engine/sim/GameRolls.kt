@@ -147,6 +147,14 @@ internal fun GameState.terrainInjury(t: ModelState, c: Pos, rng: Rng) {
 }
 
 /** Applies an Injury Table result that did not come from an attack (falls, Dangerous terrain). */
+/** Standfast (Machine Armour, New Antioch p.13; Ducal Winged Armour, Rulebook p.70): a Down result on the Injury Table, whatever caused the roll, is a Minor Hit instead. */
+internal fun GameState.standfast(t: ModelState, outcome: InjuryOutcome): InjuryOutcome {
+    if (outcome != InjuryOutcome.DOWN) return outcome
+    val armour = data.gearOf(t.def).firstOrNull { "STANDFAST" in it.tags } ?: return outcome
+    note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.s_standfast_down_is_treated", "t" to name(t), "rule" to Names.rule(armour.name)))
+    return InjuryOutcome.MINOR_HIT
+}
+
 internal fun GameState.applyHazardInjury(t: ModelState, dice0: Int, rng: Rng, why: String, armour: Boolean = true, fire: Boolean = false, sumAll: Int = 0) {
     val stood = t.status == Status.ACTIVE
     // DANGEROUS TERRAIN (FIRE) (Undo Creation, Wrath): the Injury Roll carries the FIRE Keyword, so an Alchemist's Protection From Harm takes away a die.
@@ -164,6 +172,7 @@ internal fun GameState.applyHazardInjury(t: ModelState, dice0: Int, rng: Rng, wh
         t.toughUsed = true; outcome = InjuryOutcome.DOWN
         note(tc.engine.play.LogText.DETAIL + Tr.t("log.rolls.s_tough_turns_out_of", "t" to name(t)))
     }
+    outcome = standfast(t, outcome)
     when (outcome) {
         InjuryOutcome.NO_EFFECT -> {}
         InjuryOutcome.MINOR_HIT -> addBlood(t, 1)
