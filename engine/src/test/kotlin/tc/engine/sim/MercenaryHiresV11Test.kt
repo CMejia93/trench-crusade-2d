@@ -152,4 +152,8 @@ class MercenaryHiresV11Test {
         t.teamHits[team] = g.models[0].id
         assertTrue(g.concentrated(g.models[1], t), "the New Antioch model can use the Mamluk's hit")
     }
+
+    @Test fun `the Mamluk's Jezzail keeps the Shield Combo (Mercenaries p12)`() {
+        assertTrue("SHIELD COMBO" in data.weapon("mamluk-jezzail").tags)
+    }
 }

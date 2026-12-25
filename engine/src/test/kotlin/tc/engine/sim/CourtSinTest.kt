@@ -280,4 +280,14 @@ class CourtSinTest {
         assertEquals(1, retreat(sin("pride", "hell-knight")))
         assertEquals(0, retreat("hell-knight"))
     }
+
+    @Test fun `Sin Eaters and Goetic Warlocks join the Court as ELITE members of Gluttony and Greed`() {
+        for ((v, id, rule) in listOf(Triple("gluttony", "sin-eater", "sin-eater-glutton"), Triple("greed", "goetic-warlock", "warlock-of-greed"))) {
+            val m = data.model(Variants.granted(Variants.byId(v), id))
+            assertTrue(rule in m.abilities, "$id: ${m.abilities}")
+            // Not asserted: the entry also loses MERCENARY, which the game does not do yet (06-findings).
+            assertTrue("ELITE" in m.keywords && "THE COURT" in m.keywords, "$id: ${m.keywords}")
+            assertFalse("THE COURT" in data.model(id).keywords, id)
+        }
+    }
 }
