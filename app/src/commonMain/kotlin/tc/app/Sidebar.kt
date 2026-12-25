@@ -1643,8 +1643,8 @@ private fun AltarPrompts(s: GameDriver, p: Prompt, view: ViewState, stale: () ->
     else if (p is Prompt.PuppetMove) Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             // SIM-15 (Heretic Legions p.8, Heretic Naval Raiders p.22)
             val tn = view.model(p.target.id)?.name ?: p.target.def.name
-            val command = p.what == tc.engine.play.HEGEMONS_WILL
-            Text(if (command) Tr.t("ui.prompt.puppet.command", "rule" to ruleName("Hegemon's Will").uppercase()) else "${p.what.uppercase()}: ${p.rolled}\"", color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
+            val command = p.what == tc.engine.play.HEGEMONS_WILL || p.what == tc.engine.play.SLAVEMASTER
+            Text(if (command) Tr.t("ui.prompt.puppet.command", "rule" to ruleName(p.what).uppercase()) else "${p.what.uppercase()}: ${p.rolled}\"", color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
             Text(if (command) Tr.t("ui.prompt.puppet.commandText", "model" to tn) else Tr.t("ui.prompt.puppet.text", "model" to tn, "rolled" to p.rolled), color = P.bone)
             if (p.suggested != p.target.pos) Box(Modifier.fillMaxWidth().panel(true).choice { if (!stale()) s.puppetMove(p.suggested) }.padding(14.dp)) { Text(Tr.t("ui.prompt.useSuggested", "x" to p.suggested.x, "y" to p.suggested.y), color = P.bone, fontWeight = FontWeight.Bold) }
             if (!command) Box(Modifier.fillMaxWidth().panel(p.suggested == p.target.pos).choice { if (!stale()) s.puppetMove(p.target.pos) }.padding(14.dp)) { Text(Tr.t("ui.prompt.puppet.leave"), color = P.ash, fontWeight = FontWeight.Bold) }

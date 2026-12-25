@@ -504,6 +504,8 @@ data class Pick(val at: Int, val answer: Any, val draws: Long, val chosen: Boole
 
 /** [Prompt.PuppetMove.what] of a Move Command (Dirge of the Lost Hegemon): a Move ACTION, not a straight line. */
 const val HEGEMONS_WILL = "Hegemon's Will"
+/** The same for the Slavemaster's Move Command (Court p.9). */
+const val SLAVEMASTER = "Slavemaster"
 
 /**
  * APP-105: what one human seat has set for itself: which windows it is asked about, and what it has set aside for its next roll. [InteractiveSession]
@@ -2058,10 +2060,10 @@ class InteractiveSession(
             return ask(Prompt.PuppetMove(by, t, rolled, options, auto, what)) { it is Pos && (it == t.pos || it in options) } as Pos
         }
 
-        override fun commandMove(g: GameState, by: ModelState, f: ModelState, options: List<Pos>): Pos {
+        override fun commandMove(g: GameState, by: ModelState, f: ModelState, options: List<Pos>, what: String): Pos {
             val auto = g.autoCommandMove(f, options)
             if (!blessingPrompts || options.size <= 1) return auto
-            return ask(Prompt.PuppetMove(by, f, 0, options, auto, HEGEMONS_WILL)) { it is Pos && it in options } as Pos
+            return ask(Prompt.PuppetMove(by, f, 0, options, auto, what)) { it is Pos && it in options } as Pos
         }
 
         override fun selfSacrifice(g: GameState, a: ModelState, t: ModelState, max: Int): Int {

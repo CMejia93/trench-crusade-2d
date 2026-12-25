@@ -266,8 +266,8 @@ interface BloodChooser {
      * [t]'s own cell leaves it where it is. The default: [autoPuppet].
      */
     fun puppetMove(g: GameState, by: ModelState, t: ModelState, rolled: Int, options: List<Pos>, what: String): Pos = g.autoPuppet(by, t, options)
-    /** Hegemon's Will, Move Command (Dirge of the Lost Hegemon p.17): where the Bereaved [f] goes. The default: as near the enemy as it gets safely. */
-    fun commandMove(g: GameState, by: ModelState, f: ModelState, options: List<Pos>): Pos = g.autoCommandMove(f, options)
+    /** A Move Command, [what] being its rule (Hegemon's Will, Dirge of the Lost Hegemon p.17; Slavemaster, Court p.9): where [f] goes. The default: as near the enemy as it gets safely. */
+    fun commandMove(g: GameState, by: ModelState, f: ModelState, options: List<Pos>, what: String): Pos = g.autoCommandMove(f, options)
     /** Self Sacrifice (Viscera Cannon, Black Grail p.9): how many Blood Markers (0 to [max]) [a] takes to put as many Infection Markers on [t]. */
     fun selfSacrifice(g: GameState, a: ModelState, t: ModelState, max: Int): Int = g.autoSacrifice(a, t, max)
     /** Infernal Mine (Sea Hag): leave the bomb that landed at [at] as a mine, instead of exploding now on [foes] enemies and [friends] friends? */

@@ -780,7 +780,6 @@
  "log.specials.loudspeakers_surges_toward": "Loudspeakers: {f} surges {moved}\" toward {e}",
  "log.specials.mimics_its_actions_can_be": "{m} mimics {t}: its ACTIONS ({v}) can be taken as its own",
  "log.specials.mines_the_terrain_piece": "{m} mines the terrain piece",
- "log.specials.moves_toward_the_enemy": "{t} moves toward the enemy",
  "log.specials.must_reload_activation_ends": "{m} must reload: activation ends",
  "log.specials.on": "on {t}",
  "log.specials.orders_to_crawl_like_a": "{m} orders {t} to crawl like a snake: it is taken Down",

@@ -541,18 +541,26 @@ private fun GameState.command(m: ModelState, f: ModelState, cmd: String, rng: Rn
     from.infection--
     act.commanding = true; f.commandedTurn = turn
     note(Tr.t("log.specials.commands_infection_marker_leaves", "m" to name(m), "f" to name(f), "from" to name(from), "infection" to from.infection, "rule" to Names.rule("Hegemon's Will")))
-    asActive(f) {
+    if (parts[0] == "move") commandedMove(m, f, tc.engine.play.HEGEMONS_WILL, rng)
+    else asActive(f) {
         val a = when (parts[0]) {
-            "move" -> {
-                val cells = legalActions().filterIsInstance<Action.Move>().map { it.to }
-                Action.Move(choosers[m.side]?.commandMove(this, m, f, cells)?.takeIf { it in cells } ?: autoCommandMove(f, cells))
-            }
             "charge" -> Action.Charge(aim)
             "fight" -> Action.Fight(aim, parts[2])
             else -> Action.Shoot(aim, parts[2])
         }
         applyAction(a, rng)
     }
+    endIfFallen(m)
+}
+
+/** A Move Command ([what]: Hegemon's Will or Slavemaster): [f] carries out a Move ACTION to the cell that the player of [by] picks. */
+private fun GameState.commandedMove(by: ModelState, f: ModelState, what: String, rng: Rng) = asActive(f) {
+    val cells = legalActions().filterIsInstance<Action.Move>().map { it.to }
+    if (cells.isNotEmpty()) applyAction(Action.Move(choosers[by.side]?.commandMove(this, by, f, cells, what)?.takeIf { it in cells } ?: autoCommandMove(f, cells)), rng)
+}
+
+/** After a Command: the Activation of [m] ends if what the Command set off (a mine) took it Down or Out of Action. */
+private fun GameState.endIfFallen(m: ModelState) {
     if (m.status != Status.ACTIVE) endAct(if (m.status == Status.OUT) EndReason.OUT_OF_ACTION else EndReason.TAKEN_DOWN)
 }
 
@@ -914,10 +922,10 @@ fun GameState.castOptions(m: ModelState): List<Action.Cast> {
             "slavemaster" -> for (f in alliesOf(m).filter { it.def.id.startsWith("yoke-fiend") && within(m, it, reach(spell)) }) {
                 out += Action.Cast(spell, f.id, c, "sacrifice")
                 if (f.status != Status.ACTIVE) continue
+                if (asActive(f) { legalActions() }.any { it is Action.Move }) out += Action.Cast(spell, f.id, c, "move")
                 val engaged = enemiesOf(f).filter { near(f, it) }
                 if (engaged.isNotEmpty()) { for (e in engaged) for (w in meleeWeapons(f)) out += Action.Cast(spell, f.id, c, "fight:${e.id}:${w.id}") }
                 else {
-                    out += Action.Cast(spell, f.id, c, "move")
                     for (w in rangedWeapons(f)) for (e in enemiesOf(f)) if (w.range != null && within(f, e, w.range) && sees(f, e)) out += Action.Cast(spell, f.id, c, "shoot:${e.id}:${w.id}")
                 }
             }
@@ -1114,13 +1122,7 @@ internal fun GameState.doCast(m: ModelState, a0: Action.Cast, rng: Rng) {
             val parts = a.cmd.split(':')
             when (parts[0]) {
                 "sacrifice" -> { t.status = Status.OUT; note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.is_sacrificed", "t" to name(t))) ; checkElimination() }
-                "move" -> {
-                    val foes = enemiesOf(t)
-                    val plans = allMovePlansFor(t)
-                    val best = plans.filter { (_, pl) -> planHazards(t, pl).isEmpty() }.keys
-                        .minWithOrNull(compareBy({ c -> foes.minOfOrNull { e -> cheb(c, e.pos) } ?: 0 }, { it.y }, { it.x }))
-                    if (best != null) { t.pos = best; note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.moves_toward_the_enemy", "t" to name(t))) }
-                }
+                "move" -> { commandedMove(m, t, tc.engine.play.SLAVEMASTER, rng); endIfFallen(m) }   // RULES-36 (Court p.9): a Move ACTION
                 "fight" -> { val v = model(parts[1].toInt()); val w = data.weapon(parts[2]); offTurn(OffTurn.COMMANDED) { repeat(cleaveCount(w)) { if (!over && v.alive && t.alive && near(t, v)) resolveAttack(t, w, v, rng) } } }
                 "shoot" -> { val v = model(parts[1].toInt()); offTurn(OffTurn.COMMANDED) { if (!over) resolveAttack(t, data.weapon(parts[2]), v, rng) } }
             }
