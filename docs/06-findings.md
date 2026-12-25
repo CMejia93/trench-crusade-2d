@@ -13,6 +13,7 @@
 
 Add findings once, at the end of a task, with the other docs (05-code-conventions.md, "Writing the docs"), and re-read this file first. If a finding is already listed, add to that line instead of making a new one. Remove a finding only when it moves to 03, or when Christian or the planner drops it (say why in the commit message).
 
-Next free: APP-238, BUILDER-31, SIM-60, RULES-30, MOVE-23, SCENARIOS-19, BUILD-38, TEST-23, DOCS-17.
+Next free: APP-239, BUILDER-31, SIM-60, RULES-30, MOVE-23, SCENARIOS-19, BUILD-38, TEST-23, DOCS-17.
 
 ## Findings
+- **APP-238** [CODE] (Batch A of 2026-12-25, APP-235): in the "how is this calculated" panel of a rolled Risky Success Roll, Lustful, Leeching Presence and Unholy Hymns show twice: in the calculation (since APP-235) and again in the adjustments made at the table (`testDice`'s `rollNote`). The dice rolled are right. Fix in `GameState.rollExplanation` or `testDice`.
