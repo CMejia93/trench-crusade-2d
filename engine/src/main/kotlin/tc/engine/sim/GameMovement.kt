@@ -1415,8 +1415,19 @@ private fun GameState.climbRoll(m: ModelState, rng: Rng, walk: Walk): Boolean {
 /** The Risky Success Roll of a model that has just moved into DANGEROUS TERRAIN (Rulebook p.25). */
 private fun GameState.wireRoll(m: ModelState, rng: Rng, walk: Walk): Boolean { walk.part(); return riskySuccess(m, rng, 0, "RISKY WIRE") }
 /** What [m] adds to its Risky Success Roll to Climb, whether it walks or is moved by force. */
-private fun GameState.climbDice(m: ModelState): Int =
-    agile(m) + (if (data.gearOf(m.def).any { "MOUNTAINEER" in it.tags }) 1 else 0) + (if ("sappers-corps" in m.def.abilities) 1 else 0) + (if (data.weaponsOf(m.def).any { it.id == "boarding-axe" }) 1 else 0)
+private fun GameState.climbDice(m: ModelState): Int = climbDiceParts(m).sumOf { it.second }
+/** What the Climb dice are made of: (label, DICE). The roll and the odds shown (APP-235) both read it. */
+fun GameState.climbDiceParts(m: ModelState): List<Pair<String, Int>> = buildList {
+    addAll(agileParts(m))
+    data.gearOf(m.def).firstOrNull { "MOUNTAINEER" in it.tags }?.let { add(Names.rule(it.name) to 1) }
+    if ("sappers-corps" in m.def.abilities) add(Names.rule("Sappers Corps") to 1)
+    if (data.weaponsOf(m.def).any { it.id == "boarding-axe" }) add(Names.weaponNamed("Boarding Axe") to 1)
+}
+/** [GameState.agile] as (label, DICE): the Agile ability and Leap of Faith. */
+fun GameState.agileParts(m: ModelState): List<Pair<String, Int>> = buildList {
+    if ("agile" in m.def.abilities) add(Names.rule("Agile") to 1)
+    if (leapOfFaith(m) != 0) add(Names.rule("Leap of Faith") to leapOfFaith(m))
+}
 /**
  * SIM-38: the Risky Success Roll to Climb (Rulebook p.19) of a model moved by force. A Failure only stops the move: the model is not activating, so no
  * Activation ends and it counts for no Deed ([riskySuccess] does both).

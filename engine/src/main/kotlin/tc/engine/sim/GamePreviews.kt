@@ -21,13 +21,15 @@ fun GameState.routeTests(m: ModelState, plan: Plan, dash: Boolean, heart: Boolea
     val out = ArrayList<Pair<String, Double>>()
     // Black Heart (cast ahead): its +1 DICE goes to the first Success Roll of the route, the one that is taken first
     var extra = if (heart && blackHeartSin(m) > 0) 1 else 0
-    fun add(label: String, dice: Int = 0) { out += label to riskyChance(m, dice + extra); extra = 0 }
+    // APP-235: Lustful, Leeching Presence and Unholy Hymns are read where the model starts
+    val fixed = fixedTestParts(m).sumOf { it.second }
+    fun add(label: String, dice: Int = 0) { out += label to riskyChance(m, dice + fixed + extra); extra = 0 }
     if (dash && !act.dashed) add("RISKY DASH", dashDice(m) + agile(m) + lopingDash(m))
     if (isFlying(m)) { if (planHazards(m, plan).isNotEmpty()) add("RISKY WIRE"); return out }
     var from = m.pos; var danger = dangerousTo(from, m)
     val halt = haltStep(m, plan.cells)
     for ((i, c) in plan.cells.withIndex()) {
-        if ((climbs(from, c, m) || climbsOver(from, c, m)) && !levitates(m)) add("RISKY CLIMB", if (data.weaponsOf(m.def).any { it.id == "boarding-axe" }) 1 else 0)
+        if ((climbs(from, c, m) || climbsOver(from, c, m)) && !levitates(m)) add("RISKY CLIMB", climbDiceParts(m).sumOf { it.second })
         if (dangerousTo(c, m) && !danger) add("RISKY WIRE")
         if (dangerousTo(c, m)) danger = true
         // Defuse Mine (Prussia p.29): listed only when the model will halt for the mine (as `checkMines` does), which ends the route; a player is asked on the way
@@ -40,12 +42,13 @@ fun GameState.routeTests(m: ModelState, plan: Plan, dash: Boolean, heart: Boolea
 /** Tests a Charge asks for besides the Charge Bonus: Charge of Hatred against a farther target, Defuse Mine where it is expected to halt, and the Diving Charge landing. */
 fun GameState.chargeTests(m: ModelState, t: ModelState, dive: Boolean): List<Pair<String, Double>> {
     val out = ArrayList<Pair<String, Double>>()
+    val fixed = fixedTestParts(m).sumOf { it.second }
     if ("charge-of-hatred" in m.def.abilities) {
         val closest = enemiesOf(m).filter { sees(m, it) }.minOfOrNull { apart(m, it) }
-        if (closest != null && apart(m, t) > closest) out += "CHARGE OF HATRED" to riskyChance(m)
+        if (closest != null && apart(m, t) > closest) out += "CHARGE OF HATRED" to riskyChance(m, fixed)
     }
-    if (mines.isNotEmpty() && chargePlan(m, t, dive)?.let { haltStep(m, it.cells) >= 0 } == true) out += "DEFUSE MINE" to riskyChance(m)
-    if (dive) out += "DIVING CHARGE" to riskyChance(m)
+    if (mines.isNotEmpty() && chargePlan(m, t, dive)?.let { haltStep(m, it.cells) >= 0 } == true) out += "DEFUSE MINE" to riskyChance(m, fixed)
+    if (dive) out += "DIVING CHARGE" to riskyChance(m, fixed)
     return out
 }
 
@@ -399,13 +402,17 @@ private fun GameState.diceLine(label: String, n: Int, source: String = "") = tc.
 fun GameState.explainTest(m: ModelState, label: String): tc.engine.rules.Explanation {
     val dice = ArrayList<tc.engine.rules.ExplainLine>()
     val what = when (label) {
-        "RISKY DASH" -> { dashDiceParts(m).forEach { (l, n) -> dice += diceLine(l, n, Names.model(m.def)) }; Tr.t("preview.dash_before_the_extra_movement") }
+        "RISKY DASH" -> {
+            (dashDiceParts(m) + agileParts(m)).forEach { (l, n) -> dice += diceLine(l, n, Names.model(m.def)) }
+            if (lopingDash(m) != 0) dice += diceLine(Names.rule(data.rule(listOf("loping-dash", "fast-as-lightning", "frightening-speed").first { it in m.def.abilities }).name), lopingDash(m), Names.model(m.def))
+            Tr.t("preview.dash_before_the_extra_movement")
+        }
         "RISKY AIM" -> { dice += diceLine(Tr.t("preview.text", "rule" to Names.rule("Aim ACTION")), 2, m.def.name); Tr.t("preview.aim_a_risky_success_roll") }
         "RISKY TREAT" -> { if ("expert-medic" in m.def.abilities) dice += diceLine(Tr.t("preview.text", "rule" to Names.rule("Expert Medic")), 2, m.def.name); if (holyWater(m)) dice += diceLine(Tr.t("preview.text", "rule" to Names.rule("Holy Water of Lalibela")), 1, m.def.name); Tr.t("preview.treat_a_risky_success_roll") }
         "RISKY ARISE" -> { if (holyWater(m)) dice += diceLine(Tr.t("preview.text", "rule" to Names.rule("Holy Water of Lalibela")), 1, m.def.name); Tr.t("preview.arise_and_be_healed_a") }
         "RISKY SERPENTS" -> Tr.t("preview.away_serpents_a_risky_success")
         "SET MINE" -> { dice += diceLine(Tr.t("preview.set_mine"), 2, m.def.name); Tr.t("preview.set_mine_a_success_roll") }
-        "RISKY CLIMB" -> Tr.t("preview.climbing_a_sheer_surface_a")
+        "RISKY CLIMB" -> { climbDiceParts(m).forEach { (l, n) -> dice += diceLine(l, n, Names.model(m.def)) }; Tr.t("preview.climbing_a_sheer_surface_a") }
         "RISKY WIRE" -> Tr.t("preview.entering_dangerous_ground_barbed_wire")
         "CHARGE OF HATRED" -> Tr.t("preview.charging_a_target_that_is", "rule" to Names.rule("Charge of Hatred"))
         "DIVING CHARGE" -> Tr.t("preview.diving_charge_a_risky_success")
@@ -414,6 +421,7 @@ fun GameState.explainTest(m: ModelState, label: String): tc.engine.rules.Explana
         "DEFUSE MINE" -> Tr.t("preview.prussia_p_the_halts_at", "model" to Names.modelNamed("Combat Engineer"), "rule2" to Names.rule("Defuse Mine"))
         else -> Tr.t("preview.a_risky_success_roll_a")
     }
+    fixedTestParts(m).forEach { (l, n) -> dice += diceLine(l, n, Names.model(m.def)) }
     if (m.id == active?.id && "black-heart" in m.def.abilities && "black-heart" !in m.spellsCast && spellBlood(m.side, m) > 0)
         dice += tc.engine.rules.ExplainLine(Tr.t("preview.may_pay_sin_marker_for", "rule" to Names.rule("Black Heart")), m.def.name, null, tc.engine.rules.Kind.INFO)
     val net = dice.filter { it.kind == tc.engine.rules.Kind.DICE }.sumOf { it.amount ?: 0 }
