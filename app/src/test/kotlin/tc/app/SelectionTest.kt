@@ -15,6 +15,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ApplicationProvider
 import org.junit.After
@@ -82,6 +83,9 @@ class SelectionTest {
     private fun press(tag: String) { rule.onNodeWithTag(tag, useUnmergedTree = true).performClick(); rule.waitForIdle() }
     private fun settle() { rule.mainClock.advanceTimeBy(600); rule.waitForIdle() }
 
+    /** APP-236: while you pick, the row of models and its Activate show. */
+    private fun picked(what: String) = until(what) { settle(); shown("pick.activate") }
+
     private fun checkSelection() {
         val s = start(false)
         rule.waitUntil(30_000) { shown("hud-stats") }
@@ -90,28 +94,32 @@ class SelectionTest {
         val near = CameraFocus.focusOf(p, s.view, s.state.board.width / 2.0, s.state.board.height / 2.0)!!
         val name = s.view.model(near)!!.name
         assertTrue("the nearest one's stats: $name", rule.onAllNodesWithText(name, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
-        assertTrue("▶ is offered, and nothing is activated", shown("hud-actionbar") && s.prompt === p)
+        picked("▶ is offered")
+        assertTrue("and nothing is activated", s.prompt === p)
         val panel = box("hud-stats")!!
-        for (t in listOf("hud-top", "hud-camera", "hud-score", "hud-turn", "hud-actionbar", "hud-note")) box(t)?.let { assertFalse("the panel $panel meets $t $it", panel.overlaps(it)) }
+        for (t in listOf("hud-top", "hud-camera", "hud-score", "hud-turn", "hud-actionbar", "hud-note", "hud-deploy")) box(t)?.let { assertFalse("the panel $panel meets $t $it", panel.overlaps(it)) }
         // "Full status" opens the full sheet in its place; closing that brings the panel back
         press("stats.full")
         until("the sheet instead of the panel") { settle(); shown("hud-sheet") && !shown("hud-stats") }
         press("sheet.close")
-        until("the panel and the bar are back") { settle(); shown("hud-stats") && shown("hud-actionbar") && !shown("hud-sheet") }
-        // in portrait the sheet covers the bar, and a tap on the table only closes it (APP-191)
+        until("the panel and ▶ are back") { settle(); shown("hud-stats") && shown("pick.activate") && !shown("hud-sheet") }
+        assertFalse("no action bar while picking", shown("hud-actionbar"))
+        // in portrait the sheet takes the bar's place, and a tap on the table only closes it (APP-191)
         val root = box("game.root")!!
         if (root.height > root.width) {
             press("stats.full")
             until("the sheet") { settle(); shown("hud-sheet") && !shown("hud-stats") }
             val sheet = box("hud-sheet")!!
-            assertFalse("the sheet stands in the bar's place", shown("hud-actionbar"))
+            assertFalse("no ▶ under the sheet", shown("pick.activate"))
             rule.onNodeWithTag("game.root").performTouchInput { click(Offset(root.width / 4, sheet.top - 20 * rule.density.density)) }
             settle()
-            assertTrue("the tap only closed the sheet", shown("hud-stats") && shown("hud-actionbar") && !shown("hud-sheet") && s.prompt === p)
+            picked("the tap closed the sheet")
+            assertTrue("and did nothing else", shown("hud-stats") && !shown("hud-sheet") && s.prompt === p)
         }
         // "Close" closes it, the model stays selected
         press("stats.close"); settle()
-        assertTrue("closed, still selected", !shown("hud-stats") && shown("hud-actionbar"))
+        picked("still selected")
+        assertFalse("closed", shown("hud-stats"))
         // your next turn starts on a model again; the 2D map's ring round the active model pulses without end, so the clock is moved by hand
         rule.mainClock.autoAdvance = false
         // ▶ Activate; while dice of the opponent's turn still roll a press only lands them
@@ -122,7 +130,8 @@ class SelectionTest {
         s.endActivation()
         until("the next model") { s.prompt is Prompt.PickModel && s.prompt !== p }
         until("the panel of the next model") { settle(); shown("hud-stats") }
-        assertTrue("selected, not activated", s.prompt is Prompt.PickModel && shown("hud-actionbar"))
+        picked("selected")
+        assertTrue("not activated", s.prompt is Prompt.PickModel && !shown("hud-actionbar"))
     }
 
     @Test fun yourTurnStartsOnTheNearestModelInPortrait() = checkSelection()
@@ -141,71 +150,53 @@ class SelectionTest {
         /** The opponent's Activation ends, then the choice is yours. */
         fun yourTurn(n: Int) {
             s.endListener!!.invoke(note, Prompt.Watching, s.view)
-            until("the note") { settle(); shown("hud-note") && !shown("hud-actionbar") }
+            until("the note") { settle(); shown("hud-note") && !shown("pick.activate") }
             s.endListener!!.invoke(note, p, s.view.copy(activationNo = s.view.activationNo + n))
             repeat(3) { rule.mainClock.advanceTimeBy(100); rule.waitForIdle() }   // well inside the note's time
-            assertTrue("the note first, with no bar", shown("hud-note") && !shown("hud-actionbar") && !shown("hud-stats"))
+            assertTrue("the note first, with nothing picked", shown("hud-note") && !shown("pick.activate") && !shown("hud-stats"))
         }
         yourTurn(1)
         rule.mainClock.advanceTimeBy(NOTE_HOLD_MS)
-        until("then the bar, with no note") { settle(); shown("hud-actionbar") && shown("hud-stats") && !shown("hud-note") }
+        until("then the model, with no note") { settle(); shown("pick.activate") && shown("hud-stats") && !shown("hud-note") }
+        assertFalse("no action bar while picking", shown("hud-actionbar"))
         yourTurn(2)
         val root = box("game.root")!!
         rule.onNodeWithTag("game.root").performTouchInput { click(Offset(root.width / 4, root.height / 2)) }
         // the map waits for a second tap first (300 ms), then the note slides out
         rule.mainClock.advanceTimeBy(900); rule.waitForIdle()
         assertFalse("a tap ends the note at once", shown("hud-note"))
-        until("and the bar comes in, the model still selected") { settle(); shown("hud-actionbar") && shown("hud-stats") }
+        until("and ▶ comes in, the model still selected") { settle(); shown("pick.activate") && shown("hud-stats") }
         assertSame("nothing else", p, s.prompt)
     }
 
-    /** APP-214: no orange cells; › goes round every model and back, ‹ undoes it, and ▶ Activate starts the one previewed. */
-    private fun checkPickMarks() {
+    /** APP-236: the row lists the models that can activate, a tap previews one and Activate starts it; no arrows, no bar. */
+    private fun checkPickRow() {
         val s = start(false)
         val p = s.prompt as Prompt.PickModel
         val ids = p.candidates.map { it.id }
-        // the model the marks stand round (names can be alike, so by id)
-        fun marked() = ids.single { rule.onAllNodesWithTag("pick.unit.$it", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
-        fun marks() = until("the marks") { settle(); shown("pick.next") && shown("hud-stats") }
-        fun step(tag: String): Int { marks(); press(tag); settle(); marks(); return marked() }
-        marks()
-        assertEquals("the bar has no ▶ while the model shows", 1, rule.onAllNodesWithTag("hud-barbtn", useUnmergedTree = true).fetchSemanticsNodes().size)
-        val first = marked()
-        val round = ids.indices.map { step("pick.next") }
-        assertEquals("every model once", ids.toSet(), round.toSet())
-        assertEquals("and back to the first", first, round.last())
-        val on = step("pick.next")
-        assertEquals("‹ undoes ›", first, step("pick.prev"))
-        assertEquals(on, step("pick.next"))
-        marks()
+        fun token(id: Int) = rule.onAllNodes(hasTestTag("pick.unit.$id") or hasTestTag("pick.other.$id"), useUnmergedTree = true).fetchSemanticsNodes()
+        // the one previewed (names can be alike, so by id)
+        fun previewed() = ids.single { rule.onAllNodesWithTag("pick.unit.$it", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        picked("the row")
+        assertTrue("every candidate has a token: ${ids.filter { token(it).isEmpty() }}", ids.all { token(it).isNotEmpty() })
+        assertEquals("and nothing else", ids.size, rule.onAllNodesWithTag("hud-deploy-token", useUnmergedTree = true).fetchSemanticsNodes().size)
+        assertTrue("no bar, no arrows, no Deploy rest", !shown("hud-actionbar") && !shown("pick.next") && !shown("hud-deploy-rest"))
+        val on = ids.first { it != previewed() }
+        rule.onNode(hasTestTag("pick.other.$on"), useUnmergedTree = true).performScrollTo()
+        // the tap is on the picture and name, over ⓘ
+        rule.onNode(hasTestTag("pick.other.$on"), useUnmergedTree = true).performTouchInput { click(Offset(width / 2f, height / 3f)) }
+        settle(); picked("the row")
+        assertEquals("a tap previews it", on, previewed())
+        assertSame("nothing is activated", p, s.prompt)
         rule.mainClock.autoAdvance = false   // the ring round the active model pulses without end
         // while dice of the opponent's turn still roll a press only lands them
         until("activated") { settle(); if (s.prompt === p && shown("pick.activate")) press("pick.activate"); s.prompt is Prompt.PickAction }
         assertEquals("the one previewed", on, (s.prompt as Prompt.PickAction).active.id)
-        assertFalse("no marks once activated", shown("pick.activate"))
+        settle()
+        assertFalse("no row once activated", shown("pick.activate"))
     }
-    @Test fun theArrowsChooseTheUnitInPortrait() = checkPickMarks()
-    @Test @Config(qualifiers = "w800dp-h360dp-land") fun theArrowsChooseTheUnitInLandscape() = checkPickMarks()
-
-    /** APP-214: the marks over a table whose projection is faked (the 3D table has no picture here); off the screen there are none. */
-    @Test fun theMarksFollowTheProjectionOfTheTable() {
-        var at by androidx.compose.runtime.mutableStateOf(200f to 300f)
-        val focus = FocusCtl().apply { project = { _ -> val d = rule.density.density; listOf(at.first * d to at.second * d, at.first * d to (at.second - 30f) * d) } }
-        var off = false; val steps = ArrayList<Int>(); var activated = 0
-        rule.setContent { TcTheme {
-            PickMarks(focus, 1, arrows = true, dragging = false, panels = { _, _ -> emptyList() }, onOff = { off = it }, onStep = { steps += it },
-                onActivate = { activated++ }, modifier = androidx.compose.ui.Modifier.size(411.dp, 700.dp))
-        } }
-        until("the marks") { settle(); shown("pick.activate") }
-        val d = rule.density.density
-        val prev = box("pick.prev")!!; val next = box("pick.next")!!; val go = box("pick.activate")!!
-        assertTrue("at the two sides: $prev $next", prev.right <= 200 * d && next.left >= 200 * d)
-        assertTrue("under it: $go", go.top >= 300 * d)
-        press("pick.next"); press("pick.prev"); press("pick.activate")
-        assertEquals(listOf(1, -1), steps); assertEquals(1, activated)
-        rule.runOnIdle { at = 900f to 300f }
-        until("off the screen") { settle(); off && !shown("pick.activate") && !shown("pick.next") }
-    }
+    @Test fun theRowChoosesTheUnitInPortrait() = checkPickRow()
+    @Test @Config(qualifiers = "w800dp-h360dp-land") fun theRowChoosesTheUnitInLandscape() = checkPickRow()
 
     /** The session with [prompt] in place of its own, keeping what the screen sends instead of playing it. */
     private class Asking(private val s: InteractiveSession, override val prompt: Prompt) : GameDriver by s {
@@ -256,7 +247,7 @@ class SelectionTest {
         val panel = box("hud-stats")!!
         val (x, y) = focus!!.project!!(listOf(id)).single()
         assertFalse("the panel $panel covers the unit at $x, $y", panel.contains(Offset(x, y)))
-        for (t in listOf("hud-top", "hud-camera", "hud-score", "hud-turn", "hud-actionbar", "hud-note")) box(t)?.let { assertFalse("the panel $panel meets $t $it", panel.overlaps(it)) }
+        for (t in listOf("hud-top", "hud-camera", "hud-score", "hud-turn", "hud-actionbar", "hud-note", "hud-deploy")) box(t)?.let { assertFalse("the panel $panel meets $t $it", panel.overlaps(it)) }
         assertTrue("both buttons", shown("stats.close") && shown("stats.full"))
     }
 
@@ -268,7 +259,7 @@ class SelectionTest {
         val mine = d.panel()
         keep.tap(d, foe.id)
         assertEquals(foe.name, d.panel()); keep.clear(foe.id)
-        assertTrue("yours is still selected", shown("hud-actionbar"))
+        picked("yours is still selected")
         press("stats.full")
         until("the main panel in its place") { settle(); shown("hud-sheet") && !shown("hud-stats") }
         press("sheet.close")
@@ -278,16 +269,17 @@ class SelectionTest {
         assertNull("the same unit again closes it", d.panel())
         keep.tap(d, foe.id); press("stats.close"); settle()
         assertNull("Close", d.panel())
-        // APP-214: a model under one of the selected one's marks cannot be tapped, the arrows reach it
+        // APP-236: a model under the row cannot be tapped on the table, its token reaches it
         rule.onAllNodesWithText("⤢", useUnmergedTree = true)[0].performClick(); settle(); settle()
-        val marks = listOfNotNull(box("pick.prev"), box("pick.next"), box("pick.activate"))
+        val marks = listOfNotNull(box("hud-deploy"))
         (d.prompt as Prompt.PickModel).candidates.lastOrNull { c ->
             d.view.model(c.id)!!.name != mine && keep.focus!!.project!!(listOf(c.id)).single().let { (x, y) -> marks.none { it.contains(Offset(x, y)) } }
         }?.let { other ->
             keep.tap(d, other.id)
             assertEquals("one that can activate is selected", d.view.model(other.id)!!.name, d.panel())
         }
-        assertTrue("$mine", mine != null && shown("hud-actionbar"))
+        picked("one of yours is selected")
+        assertTrue("$mine", mine != null && !shown("hud-actionbar"))
         assertEquals("nothing reached the game", emptyList<Any>(), d.sent)
     }
 

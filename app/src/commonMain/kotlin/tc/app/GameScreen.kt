@@ -257,11 +257,10 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     var sheetH by remember { mutableStateOf<androidx.compose.ui.unit.Dp?>(null) }  // APP-185: the model sheet's, as a bottom sheet in portrait (the note goes above it)
     val rowCovered = remember { booleanArrayOf(false) }                            // APP-184: the model sheet stands in the target row's place: Enter does not fire
     val pcNow = remember { booleanArrayOf(false) }                                 // APP-197: the wide PC window, whose list at the left shows a unit's sheet instead of the small panel
-    val barCovered = remember { booleanArrayOf(false) }                            // APP-186: the model sheet stands in the action bar's place: a tap on the table only closes it
+    val barCovered = remember { booleanArrayOf(false) }                            // APP-186: the model sheet stands in the pick row's place: a tap on the table only closes it
     val density = androidx.compose.ui.platform.LocalDensity.current
     val focusCtl = remember { FocusCtl().also { keep.focus = it } }        // APP-49: where the board shows the acting models
     val hudRects = remember { HudRects() }        // APP-49: where the HUD pieces are
-    var pickOff by remember { mutableStateOf(false) }            // APP-214: the model about to be activated is off the screen
     var dragging by remember { mutableStateOf(false) }           // APP-214: a finger drags the map
     val pickOrder = remember { arrayOfNulls<Pair<Prompt, List<Int>>>(1) }   // APP-214: the choice and its models, left to right as it opened
     var deedsOpen by remember { mutableStateOf(false) }          // APP-126: the Glorious Deeds table, opened by a tap on the scoreboard
@@ -1133,7 +1132,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     fun tapMap(p: Pos, id: Int?, at: androidx.compose.ui.geometry.Offset) {
         if (tapeOn) return   // APP-190: while it is on the table is only measured
         if (noteHold && endNote != null) { skipPause(); return }   // APP-187: this tap only ends the note
-        if (sheetId != null && barCovered[0] && s.prompt is Prompt.PickModel) { sheetId = null; return }   // APP-186: ▶ and the stat panel come back, the same model selected
+        if (sheetId != null && barCovered[0] && s.prompt is Prompt.PickModel) { sheetId = null; return }   // APP-186: the row and the stat panel come back, the same model selected
         val free = !acting && !s.pausing && !diceRolling && pointAim == null && targetNow() == null
         val aiming = armed != null || castSpell != null; val targets = attackable
         val note = endNote
@@ -1173,9 +1172,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         LaunchedEffect(promptShown, sheetId, sheetSides) { if (promptShown && sheetSides) sheetId = null }
         LaunchedEffect(prompt is Prompt.Deploy) { if (sheetSides && prompt is Prompt.Deploy) sheetId = null }
         LaunchedEffect(targeting) { if (targeting != null && !pc && (targeting.picking || sheetSides)) sheetId = null }
-        SideEffect { pcNow[0] = pc; rowCovered[0] = covered(HudPanel.TARGETS); barCovered[0] = covered(HudPanel.BAR) }
-        // APP-96: while you deploy, the row of models to place takes the bottom instead of the prompt sheet (APP-184: a column at the left in landscape)
-        val rowShown = hudLayout && !menuOpen && prompt is Prompt.Deploy && !covered(HudPanel.DEPLOY) && placing == null
+        SideEffect { pcNow[0] = pc; rowCovered[0] = covered(HudPanel.TARGETS); barCovered[0] = covered(HudPanel.DEPLOY) }
         // APP-188: while a placement waits, its bar (✕ and ✔) takes the place of the row, or of the Altar's prompt sheet
         val placeShown = placing != null && !menuOpen && !covered(HudPanel.PLACE)
         // APP-182: while a target is chosen, its row takes the action bar's place; a question to answer does not wait for the note of the last action
@@ -1187,9 +1184,10 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         val counterAt = HudLayout.counterTop(wide, hudRects.rects["hud-top"]?.bottom?.dp, hudRects.rects["hud-camera"]?.bottom?.dp)
         // its bottom edge, which the bars and the roll strip clear
         val counterUnder = counterAt?.takeIf { counterShown }?.let { at -> at + (hudRects.rects["hud-score"]?.let { (it.bottom - it.top).dp } ?: HudLayout.COUNTER_HEIGHT) }
-        // APP-129: while you pick a model, the previewed one: the bar's ⓘ and ▶ Activate, and (APP-186) its stat panel
-        val pickModel = (prompt as? Prompt.PickModel)?.takeIf { !menuOpen && quiet() && !(noteHold && endNote != null) }
-            ?.let { pm -> previewId?.takeIf { id -> pm.candidates.any { it.id == id } }?.let { view.model(it) } }
+        // APP-236: while you pick a model, the deployment row's panel lists those that can still activate (APP-96: while you deploy, those to place);
+        // it takes the bottom instead of the prompt sheet (APP-184: a column at the left in landscape)
+        val pickShown = hudLayout && !menuOpen && prompt is Prompt.PickModel && quiet() && !(noteHold && endNote != null) && !covered(HudPanel.DEPLOY)
+        val rowShown = pickShown || hudLayout && !menuOpen && prompt is Prompt.Deploy && !covered(HudPanel.DEPLOY) && placing == null
         // APP-186, APP-197: the small panel stands at the side away from the unit and waits while a full sheet or the roll history is open; what is chosen
         // on the table during your Activation closes it (the wide PC window has the unit's sheet in its list at the left)
         val choosing = targeting != null || pointAim != null || pendingMove != null || lifted || placing != null
@@ -1199,18 +1197,19 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         val statTop = if (wide) maxOf(hudRects.rects["hud-top"]?.bottom?.dp ?: 0.dp, hudRects.rects["hud-camera"]?.bottom?.dp ?: 0.dp, HudLayout.CAMERA_TOP + HudLayout.CAMERA_HEIGHT) + HudLayout.SHEET_GAP
             // under the roll strip while it shows, and the roll history's handle
             else maxOf(counterUnder ?: HudLayout.INSET_TOP_PORTRAIT.dp, hudRects.rects["hud-roll"]?.takeIf { rollOn && !it.isEmpty }?.bottom?.dp ?: 0.dp) + HistoryDrawer.HANDLE_HEIGHT + 8.dp
-        val statBottom = if (!wide) HudLayout.statBottom(prompt is Prompt.PickAction) else maxOf(HudLayout.COUNTER_BOTTOM_ROOM, hudRects.rects["hud-score"]?.takeIf { !it.isEmpty }?.let { screenH - it.top.dp } ?: 0.dp) + HudLayout.SHEET_GAP
+        val statBottom = if (!wide) (if (pickShown) HudLayout.deployRoom() else HudLayout.statBottom(prompt is Prompt.PickAction)) else maxOf(HudLayout.COUNTER_BOTTOM_ROOM, hudRects.rects["hud-score"]?.takeIf { !it.isEmpty }?.let { screenH - it.top.dp } ?: 0.dp) + HudLayout.SHEET_GAP
         val lastSide = remember { arrayOfNulls<SlideEdge>(1) }
         fun sideFor(id: Int): SlideEdge {
+            if (wide && pickShown) return SlideEdge.RIGHT   // APP-236: the pick column is at the left
             val at = focusCtl.project?.invoke(listOf(id)).orEmpty().map { with(density) { it.first.toDp().value.toDouble() to it.second.toDp().value.toDouble() } }
             return HudLayout.panelSide(tc.engine.play.ScreenRect.around(at, STAT_CLEAR), wide, screenW, screenH, lastSide[0]) { HudLayout.statRect(it, screenW, screenH, statTop, statBottom) }.also { lastSide[0] = it }
         }
         // picked as the model is selected, so the camera centres it in the room the panel leaves; the board's camera is not read into this composition
-        var statSide by remember(statModel?.id, wide, screenW, screenH) {
-            mutableStateOf(statModel?.let { m -> androidx.compose.runtime.snapshots.Snapshot.withoutReadObservation { sideFor(m.id) } } ?: lastSide[0] ?: HudLayout.edgeOf(HudPanel.STATS, wide))
+        var statSide by remember(statModel?.id, wide, screenW, screenH, pickShown) {
+            mutableStateOf(statModel?.let { m -> androidx.compose.runtime.snapshots.Snapshot.withoutReadObservation { sideFor(m.id) } } ?: if (wide && pickShown) SlideEdge.RIGHT else lastSide[0] ?: HudLayout.edgeOf(HudPanel.STATS, wide))
         }
         // and again whenever the map moves under it
-        LaunchedEffect(statModel?.id, wide, screenW, screenH, hd, statTop, statBottom) { statModel?.id?.let { id -> snapshotFlow { sideFor(id) }.collect { statSide = it } } }
+        LaunchedEffect(statModel?.id, wide, screenW, screenH, hd, statTop, statBottom, pickShown) { statModel?.id?.let { id -> snapshotFlow { sideFor(id) }.collect { statSide = it } } }
         fun statAt(side: SlideEdge) = statModel != null && statSide == side
         val statRoom = HudLayout.statWidth(screenW) + 6.dp; val statH = HudLayout.statHeight(screenH)
         val promptH = HudLayout.promptHeight(screenH)
@@ -1380,19 +1379,15 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         val calcTests: List<tc.engine.play.TestView> = pendingMove?.tests ?: ((shownOption?.tests ?: emptyList()) + listOfNotNull(armedCast?.test))
         explainItems?.let { ExplainDialog(it) { explainItems = null } }
         val timingLines = { s.timingsNow().takeLast(TIMINGS_SHOWN).map { it.text() } }
-        // APP-214: ‹ › and ▶ Activate round the model about to be activated, while nothing else is open
-        val marked = pickModel?.takeIf { (sheetId == null || pc) && !historyOpen && !rulesOpen && !optionsOpen && !deedsOpen && explainItems == null && !tapeOn && !(hd && eyeNow != null) }
-        if (marked == null) SideEffect { pickOff = false }
-        // what the marks keep off, in the map's dp: the HUD's pieces that show while a model is picked
-        // (APP-216: or, [aiming], while a point is aimed at)
-        fun markPanels(aiming: Boolean): (androidx.compose.ui.unit.Dp, androidx.compose.ui.unit.Dp) -> List<tc.engine.play.ScreenRect> = { mapW, _ ->
+        // APP-216: what 🎯 Fire's mark keeps off while a point is aimed at, in the map's dp
+        val markPanels: (androidx.compose.ui.unit.Dp, androidx.compose.ui.unit.Dp) -> List<tc.engine.play.ScreenRect> = { mapW, _ ->
             fun rect(l: androidx.compose.ui.unit.Dp, t: androidx.compose.ui.unit.Dp, r: androidx.compose.ui.unit.Dp, b: androidx.compose.ui.unit.Dp) =
                 tc.engine.play.ScreenRect(l.value.toDouble(), t.value.toDouble(), r.value.toDouble(), b.value.toDouble())
             // the Classic layout: only the map's own buttons at the upper right
             if (!hudLayout) listOf(rect(mapW - 52.dp, 0.dp, mapW, 200.dp))
             else buildList {
                 hudRects.layoutTick   // read: a piece has moved
-                for (tag in listOfNotNull("hud-top", "hud-camera", "hud-actionbar".takeIf { !aiming && !covered(HudPanel.BAR) }, "hud-targets".takeIf { aiming }, "hud-calc".takeIf { aiming }, "hud-score".takeIf { counterShown },
+                for (tag in listOfNotNull("hud-top", "hud-camera", "hud-targets", "hud-calc", "hud-score".takeIf { counterShown },
                     "hud-turn".takeIf { wide }, "hud-roll".takeIf { rollOn })) hudRects.rects[tag]?.takeIf { !it.isEmpty }?.let { add(it) }
                 if (statModel != null) add(HudLayout.statRect(statSide, screenW, screenH, statTop, statBottom))
             }
@@ -1400,14 +1395,10 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         val mapWithOverlays: @Composable (Modifier) -> Unit = { mod ->
             Box(mod.watchDrag { dragging = it }) {
                 board(Modifier.fillMaxSize())
-                marked?.let { m ->
-                    PickMarks(focusCtl, m.id, (prompt as? Prompt.PickModel)?.candidates.orEmpty().size > 1, dragging, markPanels(false),
-                        onOff = { pickOff = it }, onStep = { nextModel(it) }, onActivate = { activatePreviewed() }, modifier = Modifier.matchParentSize())
-                }
                 // APP-216: 🎯 Fire by the point aimed at on the table; the Eye view has its own button
                 targeting?.takeIf { targetShown && it.point != null && !(hd && eyeNow != null) && prompt is Prompt.PickAction && !historyOpen && !rulesOpen && !optionsOpen && !deedsOpen && explainItems == null }?.let { t ->
                     fireWay(t.aims, t.choice)?.let { w ->
-                        FireMark(focusCtl, t.point!!, waySin(w), dragging, markPanels(true), onFire = { if (s.prompt === prompt) fire() }, modifier = Modifier.matchParentSize())
+                        FireMark(focusCtl, t.point!!, waySin(w), dragging, markPanels, onFire = { if (s.prompt === prompt) fire() }, modifier = Modifier.matchParentSize())
                     }
                 }
                 // the 3D switch and the view's turn buttons sit on the map itself: the sidebar's button row is too narrow on a phone
@@ -1603,20 +1594,18 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
             val bar = prompt is Prompt.PickAction && !menuOpen && pendingMove == null && targeting == null && calm
             // APP-80: no list of models to activate (a tap on the map previews one); the two forces show instead, on the scoreboard:
             // at the bottom right in landscape, at the top centre in portrait (APP-159).
-            val barShown = (bar || pickModel != null) && !covered(HudPanel.BAR)
-            // what the bar shows (or last showed, while it slides out): your Activation's choices, or the model you are about to activate
-            val barShows: Any? = rememberLast(if (bar) pa else pickModel)
-            val barPrompt = barShows as? Prompt.PickAction
-            val pickShown = barShows as? tc.engine.play.ModelView
+            // APP-236: none while you pick a model, the pick row has Activate
+            val barShown = bar && !covered(HudPanel.BAR)
+            // the Activation the bar shows (or last showed, while it slides out)
+            val barPrompt = rememberLast(pa.takeIf { bar })
             // APP-128: the bar's equal buttons, sized by how many show; the counter goes above the bar when a centred bar would reach it
             // APP-139: ♥ Black Heart and ✦ Blessing Markers set aside, read again after a tap on either (they take no snapshot)
             val boosts = barPrompt?.let { bp -> remember(bp, view, heartTick, blessTick) { rollBoosts(bp, view, s.blackHeartNext, s.blessNext) } }
             val barLayout = barPrompt?.let { bp -> HudLayout.barLayout(screenW, barButtonsFor(bp, view, dashOn(bp), info = true, switch = true, points = pointActs, boosts = boosts ?: RollBoosts()).size, wide) }
-                ?: pickShown?.let { HudLayout.barLayout(screenW, pickBarButtons(it, info = true, activate = pickOff).size, wide) }
             val counterLift = HudLayout.counterBottom(barRoom.dp.takeIf { barShown && barLayout?.counterAbove != false })
-            // APP-185: the notification stands in the action bar's place, never with it (a model picked to activate brings the bar and sends the note away),
+            // APP-185: the notification stands in the action bar's place, never with it (nor with the row you pick a model in),
             // nor with the bar of a placement (APP-188)
-            val noteShown = note != null && !barShown && !placeShown && !targetShown
+            val noteShown = note != null && !barShown && !pickShown && !placeShown && !targetShown
             val noteAt = HudLayout.notePlace(screenW, wide, sideLeft, sheetRight, if (wide) emptyList() else listOf((promptH + 6.dp).takeIf { promptShown },
                 HudLayout.deployRoom().takeIf { rowShown }, ((sheetH ?: 0.dp) + 6.dp).takeIf { sheetUp }))
             // the tops of what the panels at the right end above in landscape (APP-83): the action bar, the note when it runs under them, the counter
@@ -1698,11 +1687,6 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                     onBless = { if (s.prompt === bp) { s.blessNext = nextBless(s.blessNext, boosts?.blessMax ?: 0); blessTick++ } },
                     modifier = Modifier.hudRect("hud-actionbar", hudRects, density))
                 } }
-                if (barPrompt == null) pickShown?.let { pm -> Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
-                    HudBar(pickBarButtons(pm, info = true, activate = pickOff), barLayout ?: HudLayout.barLayout(screenW, 1, wide), Modifier.hudRect("hud-actionbar", hudRects, density)) { b ->
-                        when (b.id) { "info" -> sheetId = pm.id; "activate" -> activatePreviewed() }
-                    }
-                } }
             }
             // APP-28 H4: the prompt sheet: the game panel's own list and button for this choice, with the map live beside it.
             // APP-180: from the left under the ☰ row in landscape, from the bottom in portrait
@@ -1725,14 +1709,20 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                 }
             }
             // APP-96: the models still to deploy, side by side along the bottom, each with ⓘ for its status panel; dragged onto the table
-            val rowPrompt = rememberLast((prompt as? Prompt.Deploy)?.takeIf { rowShown })
+            val rowPrompt = rememberLast(prompt.takeIf { rowShown })
             HudSlide(rowShown, HudLayout.edgeOf(HudPanel.DEPLOY, wide), panelAlign) {
-                rowPrompt?.let { dp ->
+                val rowPlace = (if (wide) leftPanel(HudLayout.DEPLOY_COL_W) else Modifier.padding(6.dp).fillMaxWidth()).hudRect("hud-deploy", hudRects, density)
+                (rowPrompt as? Prompt.PickModel)?.let { pm ->
+                    HudPickRow(pm.candidates.mapNotNull { view.model(it.id) }, previewId, tapNote,
+                        onPick = { id -> if (s.prompt === pm) { select(id, tapped = true); noteHold = false; view.model(id)?.let { cam.centre(it.atX, it.atY) } } },
+                        onInfo = { id -> sheetId = id }, onActivate = { if (s.prompt === pm) activatePreviewed() }, column = wide, modifier = rowPlace)
+                }
+                (rowPrompt as? Prompt.Deploy)?.let { dp ->
                     HudDeployRow(dp, view, if (dp.placesBattery(gunPicked)) null else selected?.takeIf { it in dp.remaining } ?: dp.remaining.firstOrNull(), tapNote, rowDrag,
                         onPick = { m -> if (s.prompt === dp) { selected = m; gunPicked = false; tapNote = "" } },
                         onPickGun = { if (s.prompt === dp) { gunPicked = true; tapNote = "" } }, gunDrag = gunDragCtl, onInfo = { id -> sheetId = id },
                         onRest = { if (s.prompt === dp) s.deployRest() }, drag = rowDragCtl, column = wide,
-                        modifier = (if (wide) leftPanel(HudLayout.DEPLOY_COL_W) else Modifier.padding(6.dp).fillMaxWidth()).hudRect("hud-deploy", hudRects, density))
+                        modifier = rowPlace)
                 }
             }
             // APP-96: the carried model's token under the finger while it is off its zone (over its zone the ghost base shows instead)

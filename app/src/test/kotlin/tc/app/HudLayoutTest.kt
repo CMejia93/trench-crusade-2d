@@ -45,7 +45,7 @@ class HudLayoutTest {
     @Before fun settings() { Settings.load(ApplicationProvider.getApplicationContext()) }
     @After fun stop() { session?.stop() }
 
-    private val tags = listOf("hud-top", "hud-camera", "hud-calc", "hud-score", "hud-turn", "hud-targets", "hud-actionbar", "hud-roll", "hud-prompt", "hud-activate", "hud-sheet", "hud-pause", "hud-note", "hud-deploy", "hud-stats", "hud-place", "pick.prev", "pick.next", "pick.activate")
+    private val tags = listOf("hud-top", "hud-camera", "hud-calc", "hud-score", "hud-turn", "hud-targets", "hud-actionbar", "hud-roll", "hud-prompt", "hud-activate", "hud-sheet", "hud-pause", "hud-note", "hud-deploy", "hud-stats", "hud-place")
 
     /** The HUD pieces on screen now, by tag, with their bounds in the root; empty boxes (a calculation column with no bars) are left out. */
     private fun boxes(): Map<String, Rect> = tags.mapNotNull { t ->
@@ -328,8 +328,9 @@ class HudLayoutTest {
         rule.waitForIdle()
         val b = boxes()
         assertTrue("the ☰ row and the camera bar are on screen: $b", "hud-top" in b && "hud-camera" in b)
-        // APP-96: deployment has its own row of models at the bottom instead of the prompt sheet
-        assertEquals("the deployment row shows while deploying and only then: $b", deploying, "hud-deploy" in b)
+        // APP-96: deployment has its own row of models at the bottom instead of the prompt sheet; APP-236: so does picking the model to activate
+        // (seed 7: the AI shoots first, and while its note shows neither the row nor the panel does)
+        if (deploying) assertTrue("the row of models shows while deploying: $b", "hud-deploy" in b)
         assertTrue("no prompt sheet here: $b", "hud-prompt" !in b)
         val top = b.getValue("hud-top"); val camera = b.getValue("hud-camera")
         // APP-87: the camera row is in the upper right corner, one row high (in portrait under the height of the Menu row)
@@ -355,10 +356,11 @@ class HudLayoutTest {
             assertTrue("no Turn panel of its own: $b", "hud-turn" !in b)
         }
         assertEquals("no roster rail", 0, rule.onAllNodesWithTag("hud-rail", useUnmergedTree = true).fetchSemanticsNodes().size)
-        // APP-82: no separate Activate button; APP-129: ▶ Activate is in the bar while a model is selected, which it is from the start of your turn (APP-187)
+        // APP-82: no separate Activate button. APP-236: no action bar while you pick a model; one is selected from the start of your turn (APP-187), with its panel
         assertTrue("no Activate button: $b", "hud-activate" !in b)
-        if (deploying) assertTrue("nothing is selected while deploying: $b", "hud-actionbar" !in b && "hud-stats" !in b)
-        else assertEquals("the bar and the stat panel show together: $b", "hud-actionbar" in b, "hud-stats" in b)
+        assertTrue("no action bar while deploying or picking: $b", "hud-actionbar" !in b)
+        if (deploying) assertTrue("nothing is selected while deploying: $b", "hud-stats" !in b)
+        else assertEquals("the row and the stat panel show together: $b", "hud-deploy" in b, "hud-stats" in b)
         val keys = b.keys.toList()
         for (i in keys.indices) for (j in i + 1 until keys.size) {
             val r1 = b.getValue(keys[i]); val r2 = b.getValue(keys[j])
@@ -480,31 +482,24 @@ class HudLayoutTest {
         assertEquals(CalcShape(), HudLayout.calcPlacement(360.dp, 100.dp, 34.dp, 39.dp).shape)
     }
 
-    /** APP-214: ‹ › at the model's sides and ▶ under it, on the map and off every panel, at each edge and corner in both orientations. */
-    @Test fun pickMarksStayOnTheScreenAndOffThePanels() {
+    /** APP-216: 🎯 Fire under the point aimed at, on the map and off every panel, at each edge and corner in both orientations. */
+    @Test fun fireMarkStaysOnTheScreenAndOffThePanels() {
         fun rect(l: Int, t: Int, r: Int, b: Int) = tc.engine.play.ScreenRect(l.toDouble(), t.toDouble(), r.toDouble(), b.toDouble())
         for ((w, h) in listOf(360 to 800, 800 to 360)) {
-            fun marks(x: Int, y: Int, panels: List<tc.engine.play.ScreenRect> = emptyList()) =
-                HudLayout.pickMarks(rect(x - 20, y - 20, x + 20, y + 20), w.dp, h.dp, panels, true)
+            fun mark(x: Int, y: Int, panels: List<tc.engine.play.ScreenRect> = emptyList()) = HudLayout.underMark(rect(x - 20, y - 20, x + 20, y + 20), w.dp, h.dp, panels)
             fun check(x: Int, y: Int, panels: List<tc.engine.play.ScreenRect> = emptyList()) {
-                val at = marks(x, y, panels)!!
-                val all = listOf(at.prev!!, at.next!!, at.activate)
-                for (r in all) assertTrue("$w x $h, model at $x,$y: $r off the screen", r.left >= 0 && r.top >= 0 && r.right <= w && r.bottom <= h)
-                for (r in all) for (p in panels) assertFalse("$w x $h, model at $x,$y: $r on the panel $p", r.overlaps(p))
-                for (i in all.indices) for (j in i + 1 until all.size) assertFalse("$w x $h, model at $x,$y: ${all[i]} on ${all[j]}", all[i].overlaps(all[j]))
+                val r = mark(x, y, panels)!!
+                assertTrue("$w x $h, point at $x,$y: $r off the screen", r.left >= 0 && r.top >= 0 && r.right <= w && r.bottom <= h)
+                for (p in panels) assertFalse("$w x $h, point at $x,$y: $r on the panel $p", r.overlaps(p))
             }
             for (x in listOf(1, w / 2, w - 1)) for (y in listOf(1, h / 2, h - 1)) check(x, y)
-            val mid = marks(w / 2, h / 2)!!
-            assertEquals(rect(w / 2 - 68, h / 2 - 24, w / 2 - 20, h / 2 + 24), mid.prev)
-            assertEquals(rect(w / 2 + 20, h / 2 - 24, w / 2 + 68, h / 2 + 24), mid.next)
-            assertEquals(rect(w / 2 - 56, h / 2 + 24, w / 2 + 56, h / 2 + 72), mid.activate)
-            assertEquals("over the model at the bottom", (h - 30 - 24).toDouble(), marks(w / 2, h - 30)!!.activate.bottom, 0.0)
+            assertEquals(rect(w / 2 - 56, h / 2 + 24, w / 2 + 56, h / 2 + 72), mark(w / 2, h / 2))
+            assertEquals("over the point at the bottom", (h - 30 - 24).toDouble(), mark(w / 2, h - 30)!!.bottom, 0.0)
             val panels = listOf(rect(0, 0, 170, 40), rect(w - 126, 0, w, 40), rect(w / 2 - 90, h - 60, w / 2 + 90, h), rect(0, 100, 90, 240), rect(w - 90, 100, w, 240))
             for (p in panels) for (x in listOf(p.left.toInt() + 5, ((p.left + p.right) / 2).toInt(), p.right.toInt() - 5)) check(x.coerceIn(1, w - 1), ((p.top + p.bottom) / 2).toInt().coerceIn(1, h - 1), panels)
-            assertEquals("off the screen", null, marks(-5, h / 2))
-            assertEquals("off the screen", null, marks(w / 2, h + 5))
+            assertEquals("off the screen", null, mark(-5, h / 2))
+            assertEquals("off the screen", null, mark(w / 2, h + 5))
         }
-        assertEquals(null, HudLayout.pickMarks(rect(180, 380, 220, 420), 360.dp, 800.dp, emptyList(), false)!!.next)
         assertEquals(listOf(2, 3, 1), listOf(pickStep(listOf(1, 2, 3), 1, 1), pickStep(listOf(1, 2, 3), 1, -1), pickStep(listOf(1, 2, 3), 3, 1)))
         assertEquals(1, pickStep(listOf(1, 2, 3), null, 1))
         assertEquals(null, pickStep(emptyList(), null, 1))
@@ -516,46 +511,6 @@ class HudLayoutTest {
         assertEquals("over the line on the row", 108.dp, HudLayout.fireBottom(891.dp, false, 791.dp, 60.dp))
         assertEquals("portrait's scoreboard is at the top", HudLayout.fireBottom(891.dp, false, 791.dp, null), HudLayout.fireBottom(891.dp, false, 791.dp, 60.dp))
         assertEquals("over the scoreboard", 138.dp, HudLayout.fireBottom(411.dp, true, 311.dp, 281.dp))
-    }
-
-    /** APP-129: while you pick a model, the bar is empty until one is previewed, then shows ⓘ (labelled with its name) and ▶ Activate, in that order. */
-    @Test fun pickBarShowsInfoAndActivate() {
-        val m = tc.engine.play.ModelView(3, 'y', "Yeoman", true, tc.engine.sim.Pos(2, 2), tc.engine.sim.Status.ACTIVE, 0, 6, false, 0)
-        assertEquals(emptyList<BarButton>(), pickBarButtons(null, info = true))
-        val b = pickBarButtons(m, info = true)
-        assertEquals(listOf("info", "activate"), b.map { it.id })
-        assertEquals("Yeoman", b[0].label)
-        assertEquals("▶" to tc.engine.i18n.Tr.t("ui.hud.activate").substringAfter(' '), b[1].icon to b[1].label)
-        assertEquals(listOf("activate"), pickBarButtons(m, info = false).map { it.id })
-        assertEquals("APP-214: no ▶ while the model shows", listOf("info"), pickBarButtons(m, info = true, activate = false).map { it.id })
-    }
-
-    /**
-     * APP-129: the pick bar's two buttons are laid out like the action bar: centred, at the widest size, and in landscape the centred bar
-     * ends before the force counter (in portrait the counter is at the top); a tap on ▶ activates, on ⓘ opens the sheet.
-     */
-    @Test @Config(qualifiers = "w640dp-h360dp-land") fun pickBarIsCentredAndClearsTheCounter() {
-        for ((w, wide) in listOf(640.dp to true, 800.dp to true, 360.dp to false)) {
-            val l = HudLayout.barLayout(w, pickBarButtons(tc.engine.play.ModelView(1, 'y', "Yeoman", true, tc.engine.sim.Pos(0, 0), tc.engine.sim.Status.ACTIVE, 0, 6, false, 0), true).size, wide)
-            assertEquals("$w: two buttons at the widest size", HudLayout.BAR_BTN_MAX, l.buttonW)
-            if (wide) assertTrue("$w: the centred bar ends before the counter: $l", !l.counterAbove && (w + l.width) / 2 <= w - HudLayout.COUNTER_WIDTH - 6.dp)
-            else assertTrue("$w: nothing above the bar in portrait (APP-150)", !l.counterAbove)
-        }
-        val pressed = mutableListOf<String>()
-        val m = tc.engine.play.ModelView(1, 'y', "Yeoman", true, tc.engine.sim.Pos(0, 0), tc.engine.sim.Status.ACTIVE, 0, 6, false, 0)
-        rule.setContent { TcTheme { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.size(640.dp, 360.dp), contentAlignment = androidx.compose.ui.Alignment.BottomCenter) {
-            HudBar(pickBarButtons(m, true), HudLayout.barLayout(640.dp, 2, true), androidx.compose.ui.Modifier.testTag("hud-actionbar")) { pressed += it.id }
-        } } }
-        rule.waitForIdle()
-        val buttons = rule.onAllNodesWithTag("hud-barbtn", useUnmergedTree = true).fetchSemanticsNodes().map { it.boundsInRoot }
-        assertEquals(2, buttons.size)
-        assertEquals("the same size", buttons[0].width, buttons[1].width, 0.5f)
-        val bar = rule.onAllNodesWithTag("hud-actionbar").fetchSemanticsNodes().single().boundsInRoot
-        assertEquals("centred: $bar", 320f * rule.density.density, bar.center.x, rule.density.density)
-        rule.onNodeWithText(tc.engine.i18n.Tr.t("ui.hud.activate").substringAfter(' ')).performClick()
-        rule.onNodeWithText("Yeoman").performClick()
-        rule.waitForIdle()
-        assertEquals(listOf("activate", "info"), pressed)
     }
 
     /** APP-83: the landscape model sheet takes about 30% of the width and keeps clear of the camera row, the pieces along the bottom and both edges, at 16:9 and 20:9. */

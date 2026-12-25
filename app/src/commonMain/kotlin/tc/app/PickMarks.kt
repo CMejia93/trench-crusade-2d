@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,7 +36,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
-import tc.engine.i18n.Tr
 import tc.engine.play.ScreenRect
 import tc.engine.sim.Pos
 
@@ -66,31 +64,30 @@ internal fun pickStep(order: List<Int>, current: Int?, step: Int): Int? {
     return if (i < 0) (if (step > 0) order.first() else order.last()) else order[(i + step).mod(order.size)]
 }
 
-private data class PickLook(val moving: Boolean, val off: Boolean, val at: PickMarksAt?)
+private data class PickLook(val moving: Boolean, val at: ScreenRect?)
 
 /**
- * APP-214: where the marks round [what] stand once the map is still ([HudLayout.pickMarks]), null while the camera moves or it is off the screen.
- * [points]: its place in the board's pixels, null before the board is laid out. [onOff] is told whether it is off the screen.
+ * APP-214: where the mark under [what] stands once the map is still ([HudLayout.underMark]), null while the camera moves or it is off the map.
+ * [points]: its place in the board's pixels, null before the board is laid out.
  */
 @Composable
-private fun restingMarks(focus: FocusCtl, what: Any, arrows: Boolean, w: Dp, h: Dp, panels: (Dp, Dp) -> List<ScreenRect>, onOff: (Boolean) -> Unit = {}, points: () -> List<Pair<Float, Float>>?): PickMarksAt? {
+private fun restingMark(focus: FocusCtl, what: Any, w: Dp, h: Dp, panels: (Dp, Dp) -> List<ScreenRect>, points: () -> List<Pair<Float, Float>>?): ScreenRect? {
     val density = LocalDensity.current
     val latestPanels by rememberUpdatedState(panels)
     val latestPoints by rememberUpdatedState(points)
-    val told by rememberUpdatedState(onOff)
-    var shown by remember(what) { mutableStateOf<PickMarksAt?>(null) }
-    LaunchedEffect(focus, what, arrows, w, h) {
+    var shown by remember(what) { mutableStateOf<ScreenRect?>(null) }
+    LaunchedEffect(focus, what, w, h) {
         snapshotFlow {
             focus.laid   // read: the board has been laid out again
             val places = latestPoints()
             val unit = places?.let { list -> ScreenRect.around(list.map { with(density) { it.first.toDp().value.toDouble() to it.second.toDp().value.toDouble() } }, PICK_CLEAR) }
-            val at = unit?.let { HudLayout.pickMarks(it, w, h, latestPanels(w, h), arrows) }
-            PickLook(focus.moving?.invoke() == true, places != null && at == null, at)
+            val at = unit?.let { HudLayout.underMark(it, w, h, latestPanels(w, h)) }
+            PickLook(focus.moving?.invoke() == true, at)
         }.collectLatest { look ->
             if (look.moving) { shown = null; return@collectLatest }
             if (shown != look.at) shown = null
             delay(PICK_SETTLE_MS)
-            shown = look.at; told(look.off)
+            shown = look.at
         }
     }
     return shown
@@ -100,37 +97,17 @@ private fun Modifier.at(r: ScreenRect) = offset(r.left.dp, r.top.dp).size(r.widt
 
 /** The button under what it acts on, inside its touch box [r]. */
 @Composable
-private fun UnderMark(r: ScreenRect, tag: String, text: String, edge: Color, inner: Modifier = Modifier, onTap: () -> Unit) =
+private fun UnderMark(r: ScreenRect, tag: String, text: String, edge: Color, onTap: () -> Unit) =
     Box(Modifier.at(r).testTag(tag).clickable { onTap() }, contentAlignment = Alignment.Center) {
         val shape = RoundedCornerShape(17.dp)
-        Box(inner.width((r.width - 6).dp).height(34.dp).clip(shape).background(P.iron.copy(alpha = 0.94f)).border(1.dp, edge, shape).padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.width((r.width - 6).dp).height(34.dp).clip(shape).background(P.iron.copy(alpha = 0.94f)).border(1.dp, edge, shape).padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
             Text(text, color = P.bone, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         }
     }
 
-/** APP-216: 🎯 Fire by the point [spot] aimed at on the table, placed as ▶ Activate is by a model; [sin]: the Sin Markers it costs, 0 for none. */
+/** APP-216: 🎯 Fire under the point [spot] aimed at on the table; [sin]: the Sin Markers it costs, 0 for none. */
 @Composable
 internal fun FireMark(focus: FocusCtl, spot: Pos, sin: Int, dragging: Boolean, panels: (Dp, Dp) -> List<ScreenRect>, onFire: () -> Unit, modifier: Modifier = Modifier) = BoxWithConstraints(modifier) {
-    val at = restingMarks(focus, spot, false, maxWidth, maxHeight, panels) { focus.spot?.let { f -> listOfNotNull(f(spot)) } }.takeIf { !dragging } ?: return@BoxWithConstraints
-    UnderMark(at.activate, "fire.table", fireText(sin), P.gold, onTap = onFire)
-}
-
-/**
- * APP-214: ‹ and › at the two sides of the model about to be activated and ▶ Activate under it, over the table. They follow the model
- * ([FocusCtl.project]) and are gone while a finger [dragging] the map or the camera moves. [panels]: what they keep off, in dp of this box.
- * [onOff] is told whether the model is off the screen (the bar then offers ▶ Activate).
- */
-@Composable
-internal fun PickMarks(focus: FocusCtl, id: Int, arrows: Boolean, dragging: Boolean, panels: (Dp, Dp) -> List<ScreenRect>,
-    onOff: (Boolean) -> Unit, onStep: (Int) -> Unit, onActivate: () -> Unit, modifier: Modifier = Modifier) = BoxWithConstraints(modifier) {
-    val at = restingMarks(focus, id, arrows, maxWidth, maxHeight, panels, onOff) { focus.project?.invoke(listOf(id)) }.takeIf { !dragging } ?: return@BoxWithConstraints
-    @Composable fun arrow(r: ScreenRect, tag: String, sign: String, step: Int) =
-        Box(Modifier.at(r).testTag(tag).clickable { onStep(step) }, contentAlignment = Alignment.Center) {
-            Box(Modifier.size(34.dp).clip(CircleShape).background(P.iron.copy(alpha = 0.9f)).border(1.dp, P.brass, CircleShape), contentAlignment = Alignment.Center) {
-                Text(sign, color = P.bone, fontSize = 22.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold)
-            }
-        }
-    at.prev?.let { arrow(it, "pick.prev", "‹", -1) }
-    at.next?.let { arrow(it, "pick.next", "›", 1) }
-    UnderMark(at.activate, "pick.activate", Tr.t("ui.hud.activate"), P.moss, Modifier.testTag("pick.unit.$id"), onActivate)
+    val at = restingMark(focus, spot, maxWidth, maxHeight, panels) { focus.spot?.let { f -> listOfNotNull(f(spot)) } }.takeIf { !dragging } ?: return@BoxWithConstraints
+    UnderMark(at, "fire.table", fireText(sin), P.gold, onTap = onFire)
 }

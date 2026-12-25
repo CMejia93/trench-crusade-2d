@@ -1,5 +1,10 @@
 package tc.app
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -76,16 +81,9 @@ internal fun HudDeployRow(
     onPick: (ModelState) -> Unit, onInfo: (Int) -> Unit, onRest: () -> Unit, drag: RowDrag, modifier: Modifier = Modifier,
     onPickGun: () -> Unit = {}, gunDrag: PieceDrag? = null, column: Boolean = false,
 ) {
-    val shape = RoundedCornerShape(6.dp)
     val rowAt = remember { arrayOfNulls<LayoutCoordinates>(1) }
-    Column(
-        modifier.let { if (column) it else it.height(HudLayout.DEPLOY_ROW_H) }.clip(shape).background(P.iron.copy(alpha = 0.95f), shape).border(1.dp, P.gold, shape)
-            .onGloballyPositioned { rowAt[0] = it }.padding(horizontal = 6.dp, vertical = 4.dp),
-        verticalArrangement = Arrangement.spacedBy(3.dp),
-    ) {
-        val title = if (prompt.redeploy) Tr.t("ui.game.deploy.redeploy", "rule" to ruleName("Rapid Redeployment").uppercase()) else Tr.t("ui.game.deploy.drag")
-        Text(note.ifEmpty { title }, color = if (note.isNotEmpty()) P.crimson else P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold,
-            maxLines = if (column) 3 else 1, lineHeight = 12.sp, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth().testTag("hud-deploy-note"))
+    val title = if (prompt.redeploy) Tr.t("ui.game.deploy.redeploy", "rule" to ruleName("Rapid Redeployment").uppercase()) else Tr.t("ui.game.deploy.drag")
+    RowFrame(title, note, column, modifier.onGloballyPositioned { rowAt[0] = it }) {
         // over the row itself the finger offers no cell
         val offRow: (Offset) -> Offset? = { w ->
             val r = rowAt[0]?.takeIf { it.isAttached }
@@ -107,7 +105,7 @@ internal fun HudDeployRow(
                     }
                 }
             }
-            RestButton(rest, onRest, Modifier.fillMaxWidth())
+            RowButton(rest, "hud-deploy-rest", onRest, Modifier.fillMaxWidth())
         } else Row(Modifier.fillMaxWidth().weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             LazyRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(prompt.remaining, key = { it.id }) { m ->
@@ -117,37 +115,97 @@ internal fun HudDeployRow(
                 }
                 if (prompt.batteries > 0) item(key = "gun") { GunToken(prompt.batteries, picked == null, dragging == GUN_TOKEN, onPickGun, gunDrag, offRow) }
             }
-            RestButton(rest, onRest, Modifier.width(HudLayout.DEPLOY_REST_W))
+            RowButton(rest, "hud-deploy-rest", onRest, Modifier.width(HudLayout.DEPLOY_REST_W))
         }
     }
 }
 
-/** "Deploy rest": its words in full, on two lines where one is too short (Spanish, the portrait row). */
+/** The row's panel: [note] (or [title]) over [content]; [column] as in [HudDeployRow]. */
 @Composable
-private fun RestButton(text: String, onTap: () -> Unit, modifier: Modifier) {
+private fun RowFrame(title: String, note: String, column: Boolean, modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
+    val shape = RoundedCornerShape(6.dp)
+    Column(
+        modifier.let { if (column) it else it.height(HudLayout.DEPLOY_ROW_H) }.clip(shape).background(P.iron.copy(alpha = 0.95f), shape).border(1.dp, P.gold, shape)
+            .padding(horizontal = 6.dp, vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        Text(note.ifEmpty { title }, color = if (note.isNotEmpty()) P.crimson else P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold,
+            maxLines = if (column) 3 else 1, lineHeight = 12.sp, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth().testTag("hud-deploy-note"))
+        content()
+    }
+}
+
+/**
+ * APP-236: the deployment row's panel while you pick the model to activate: [models] are those that still can, [picked] the one previewed
+ * (a tap on a token previews it, [onPick]) and "Activate" ends the row. The same [column] in landscape.
+ */
+@Composable
+internal fun HudPickRow(
+    models: List<tc.engine.play.ModelView>, picked: Int?, note: String, onPick: (Int) -> Unit, onInfo: (Int) -> Unit, onActivate: () -> Unit,
+    modifier: Modifier = Modifier, column: Boolean = false,
+) {
+    val at = models.indexOfFirst { it.id == picked }
+    @Composable fun token(mv: tc.engine.play.ModelView) =
+        RowToken(mv, mv.id == picked, false, Modifier, { onPick(mv.id) }, { onInfo(mv.id) }, Modifier.testTag(if (mv.id == picked) "pick.unit.${mv.id}" else "pick.other.${mv.id}"))
+    val go = Tr.t("ui.hud.activate")
+    RowFrame(Tr.t("ui.game.pick.title"), note, column, modifier) {
+        if (column) {
+            val scroll = rememberScrollState()
+            Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (pair in models.chunked(2)) {
+                    val seen = remember { BringIntoViewRequester() }
+                    LaunchedEffect(picked) { if (pair.any { it.id == picked }) seen.bringIntoView() }
+                    Row(Modifier.bringIntoViewRequester(seen), horizontalArrangement = Arrangement.spacedBy(6.dp)) { for (mv in pair) key(mv.id) { token(mv) } }
+                }
+            }
+            RowButton(go, "pick.activate", onActivate, Modifier.fillMaxWidth())
+        } else Row(Modifier.fillMaxWidth().weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            val list = rememberLazyListState()
+            // the previewed one is brought into the row, as when it is tapped on the table or stepped to with Tab
+            LaunchedEffect(picked) {
+                val info = list.layoutInfo
+                if (at >= 0 && info.visibleItemsInfo.none { it.index == at && it.offset >= 0 && it.offset + it.size <= info.viewportEndOffset }) list.animateScrollToItem(at)
+            }
+            LazyRow(Modifier.weight(1f), state = list, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                items(models, key = { it.id }) { token(it) }
+            }
+            RowButton(go, "pick.activate", onActivate, Modifier.width(HudLayout.DEPLOY_REST_W))
+        }
+    }
+}
+
+/** The button that ends a row: its words in full, on two lines where one is too short (Spanish, the portrait row). */
+@Composable
+private fun RowButton(text: String, tag: String, onTap: () -> Unit, modifier: Modifier) {
     val shape = RoundedCornerShape(4.dp)
-    Box(modifier.testTag("hud-deploy-rest").height(48.dp).clip(shape).border(1.dp, P.brass, shape).clickable(onClick = onTap).padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
+    Box(modifier.testTag(tag).height(48.dp).clip(shape).border(1.dp, P.brass, shape).clickable(onClick = onTap).padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
         FitText(text.uppercase(), maxSp = 13.sp, minSp = 9.sp, maxLines = 2, color = P.brass, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
     }
 }
 
-/** APP-96: one model of the row: picture (its token when it has no sprite sheet), name, base size, and ⓘ under it. */
+/** APP-96: one model to deploy. */
 @Composable
 private fun DeployToken(
     mv: tc.engine.play.ModelView, m: ModelState, picked: Boolean, carried: Boolean, onTap: () -> Unit, onInfo: () -> Unit, drag: RowDrag,
     offRow: (Offset) -> Offset?,
 ) {
-    val shape = RoundedCornerShape(4.dp)
     val at = remember { arrayOfNulls<LayoutCoordinates>(1) }
     val latestDrag by rememberUpdatedState(drag)
     val latestOff by rememberUpdatedState(offRow)
+    RowToken(mv, picked, carried, Modifier.onGloballyPositioned { at[0] = it }
+        .pointerInputDrag(m.id, { at[0] }, { PieceDrag({ latestDrag.onStart(m) }, { latestDrag.onMove(m, it) }, { latestDrag.onEnd(m) }, { latestDrag.onCancel(m) }) }, { latestOff }), onTap, onInfo)
+}
+
+/** One model of a row: picture (its token when it has no sprite sheet), name, base size, and ⓘ under it. */
+@Composable
+private fun RowToken(mv: tc.engine.play.ModelView, picked: Boolean, carried: Boolean, dragging: Modifier, onTap: () -> Unit, onInfo: () -> Unit, tag: Modifier = Modifier) {
+    val shape = RoundedCornerShape(4.dp)
     Column(Modifier.width(HudLayout.DEPLOY_TOKEN_W).alpha(if (carried) 0.35f else 1f).testTag("hud-deploy-token"), horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Column(
             Modifier.fillMaxWidth().clip(shape).background(if (picked) P.moss.copy(alpha = 0.25f) else P.bg.copy(alpha = 0.5f), shape)
                 .border(1.dp, if (picked) P.moss else P.hair, shape)
-                .onGloballyPositioned { at[0] = it }
-                .pointerInputDrag(m.id, { at[0] }, { PieceDrag({ latestDrag.onStart(m) }, { latestDrag.onMove(m, it) }, { latestDrag.onEnd(m) }, { latestDrag.onCancel(m) }) }, { latestOff })
+                .then(tag).then(dragging)
                 .clickable(onClick = onTap).padding(vertical = 2.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {

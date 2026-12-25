@@ -105,19 +105,6 @@ internal fun barButtons(p: Prompt.PickAction, dashOn: Boolean, dashed: Boolean, 
     add(BarButton("end", endIcon, endLabel))
 }
 
-/**
- * APP-129: the bar while you pick a model in the tactical HUD: nothing until a model is [previewed]; then ⓘ (its sheet, labelled with its
- * name, cut by the button's ellipsis) and ▶ Activate, in that order. A second tap on the previewed model still activates it (APP-82).
- * APP-214: ▶ Activate stands under the model on the table, so the bar has it only ([activate]) while the model is off the screen.
- */
-internal fun pickBarButtons(previewed: tc.engine.play.ModelView?, info: Boolean, activate: Boolean = true): List<BarButton> = buildList {
-    if (previewed == null) return@buildList
-    if (info) add(BarButton("info", "ⓘ", previewed.name))
-    if (!activate) return@buildList
-    val (icon, label) = iconAndLabel(Tr.t("ui.hud.activate"))
-    add(BarButton("activate", icon, label))
-}
-
 /** APP-128: the bar's buttons as [HudActionBar] shows them, so the screen can lay the bar out (and move the counter) before drawing it. */
 internal fun barButtonsFor(p: Prompt.PickAction, view: ViewState, dashOn: Boolean, info: Boolean, switch: Boolean, points: List<PointAction> = emptyList(),
     boosts: RollBoosts = RollBoosts()): List<BarButton> {
@@ -164,7 +151,6 @@ internal fun HudActionBar(
 
 /**
  * APP-128: a bar of equal buttons laid out by [layout] (rows of `perRow`), each an icon over a short label with its count as a badge.
- * APP-129: shared by the action bar ([HudActionBar]) and the bar while you pick a model ([pickBarButtons]).
  * APP-184: in landscape ([BarLayout.slim]) it is half as high: icon, label and count on one line in a 24 dp button that takes touches over 40 dp;
  * a narrow button drops its label, which TalkBack still reads (a label of up to 3 characters, the ✦ button's "+1", stays: it is the button's state).
  */

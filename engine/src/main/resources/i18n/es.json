@@ -2086,6 +2086,7 @@
  "ui.game.perversion.bloodSub": "Es más fácil herirlo: los marcadores de sangre se gastan en dados de herida extra o en una tirada de baño de sangre",
  "ui.game.perversion.sin": "Quitar un marcador de pecado a {target}",
  "ui.game.perversion.sinSub": "Le quita combustible para hechizos goéticos; no se coloca marcador de sangre",
+ "ui.game.pick.title": "ELIGE LA UNIDAD QUE ACTIVAR",
  "ui.game.placing": "Colocando",
  "ui.game.preview": "Vista previa",
  "ui.game.refuse": "Rechazar",

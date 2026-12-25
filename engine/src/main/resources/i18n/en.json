@@ -2086,6 +2086,7 @@
  "ui.game.perversion.bloodSub": "Makes it easier to wound: Blood Markers can be spent for extra injury dice or a Bloodbath Roll",
  "ui.game.perversion.sin": "Remove a Sin Marker from {target}",
  "ui.game.perversion.sinSub": "Takes away fuel for Goetic Spells; no Blood Marker is placed",
+ "ui.game.pick.title": "CHOOSE A UNIT TO ACTIVATE",
  "ui.game.placing": "Placing",
  "ui.game.preview": "Preview",
  "ui.game.refuse": "Refuse",
