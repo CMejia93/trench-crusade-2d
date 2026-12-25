@@ -1,0 +1,31 @@
+# SCENARIOS-25: V Armoured Train (plan)
+
+Written against 75af02ec (main, 2026-12-25). No code changed. Numbers and readings: the SCENARIOS-22 plan.
+
+**Lane, model, size:** [THREAD] [Opus]. 3.5-4.5 h active in three parts, a gate after part 1.
+**Order:** ⛓ waits for SCENARIOS-23 part 1 (`Action.Task`). After SCENARIOS-24 by campaign need only.
+**Collisions checked (75af02ec):** SCENARIOS-20/21: a train station or yard may use the same wagon pieces; whoever builds them first, the other reuses them. BUILD-1: reads Field Strength 15 (campaign only) from `ScenarioRules.force`.
+
+## Part 1: the 48" table and the train (about 1.5 h), then a gate
+1. A 48" square board with 12" zones. Check the generator's `SQUARE_48` profile, the cameras, the move search and the AI's time for a Turn on it; write the time beside the 36" one in the Outcome.
+2. Pieces: embankment 12" x 20", 5" high, sides Open terrain (XI's cell flag); bridge 8" x 8" between them, walked under from the sides (a `Deck`); wagon 4" x 8", flat Open top, ladders on both long sides (no Risky roll), a door in the middle of each. Ours: wagons 3" high, bridge 8" wide so models pass the wagon.
+3. The middle wagon stands on the bridge deck. `Pos.up` has one deck level for each cell: try the wagon as an obstacle on the deck first. If the engine cannot hold ground, deck and wagon roof in one cell, stop and report it (01, case 2); do not add a third level here.
+4. **Gate:** Christian looks at the table in 2D and 3D.
+
+## Part 2: crates and the gun (about 1.5 h)
+1. Carried markers, general (`SceneState.carried`), since SCENARIOS-27 uses them: a model carrying a crate can only Move or Retreat, besides Drop and Escape; the crate falls within 1" when the model is chosen as the target of a Melee Attack, or goes Down or Out.
+2. Tasks (p.84-85): Unlock Wagon (Success Roll; the first door opened puts D3 crates beside the wagon), Carry Crate, Destroy Crate and Draw Supplies (Success Roll; the book's text repeats "Carry Crate" inside both, read as each one's own name), Drop Crate (ends the Activation; a friend within 1" may take it), Escape With The Crate (at a table edge in either zone; the model leaves but does not count as lost for Morale).
+3. The gun on the middle wagon: `GameBattery` with no owner, for a model within 1" that has not moved: 48", +2 INJURY MODIFIER, HEAVY, IGNORE ARMOUR; a model hit and not taken Out is pushed D6" straight back (`forcedLine`).
+
+## Part 3: scoring, deeds, AI (about 1 h)
+- At the end: 1 VP for each crate drawn from, 2 destroyed, 3 escaped with.
+- Deeds: King of the Hill (three Activations in a row on an embankment or the bridge, within 3" of a wagon; not XI's deed of the same name, so give each its own key), Meat-Grinder, No Stone Left Unturned, Over the Enemy Line, Supply Run.
+- AI: goals are doors, then crates, then the nearest edge in a zone for a carrier; it guards its carriers and fires the gun when the shot is worth more than its own.
+
+## Tests
+`ArmouredTrainTest`, one test for each rule with its page; `PlayableMapTest` and the validator on the 48" table; slow whole-game classes. App compile, `:app:testAndroidHostTest`, `:engine:compileKotlinWasmJs`. `PROTOCOL` up by one.
+Smoke line (07, replacing one if A is full): unlock a wagon, carry a crate off the table, fire the gun, walk under the bridge; note whether the table is slow.
+
+## Execution log
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
