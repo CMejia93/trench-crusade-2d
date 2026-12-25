@@ -285,9 +285,27 @@ class CourtSinTest {
         for ((v, id, rule) in listOf(Triple("gluttony", "sin-eater", "sin-eater-glutton"), Triple("greed", "goetic-warlock", "warlock-of-greed"))) {
             val m = data.model(Variants.granted(Variants.byId(v), id))
             assertTrue(rule in m.abilities, "$id: ${m.abilities}")
-            // Not asserted: the entry also loses MERCENARY, which the game does not do yet (06-findings).
+            // MERCENARY is replaced by THE COURT, ELITE and LIMITED POTENTIAL (Court p.33, p.21); the Battlekit stays INNATE
             assertTrue("ELITE" in m.keywords && "THE COURT" in m.keywords, "$id: ${m.keywords}")
+            assertFalse("MERCENARY" in m.keywords, "$id: ${m.keywords}")
             assertFalse("THE COURT" in data.model(id).keywords, id)
+            assertTrue(Rosters.fullyFixed(m), id)
+            assertEquals(data.totalCost(data.model(id)), data.totalCost(m), id)
         }
+        val power = data.model("goetic-warlock+warlock-of-greed+greedy-hearts")
+        assertEquals(data.totalCost(data.model("goetic-warlock+greedy-hearts")), data.totalCost(power))
+        assertEquals(emptyList(), errs("greed", "praetor" to 1, "goetic-warlock" to 1))
+        assertEquals(emptyList(), errs("greed", "praetor" to 1, "goetic-warlock+greedy-hearts" to 1))
+        assertEquals(emptyList(), errs("gluttony", "praetor" to 1, "sin-eater" to 1))
+    }
+
+    @Test fun `a Sin Eater of Gluttony and a Warlock of Greed count as Court against Terrifying - a hired Sin Eater does not (Black Grail p6)`() {
+        fun terror(id: String): Int {
+            fun dice(enemy: String) = game(Triple(0, id, p(3, 2)), Triple(1, enemy, p(20, 2))).moraleDice(0)
+            return dice("plague-knight") - dice("heretic-trooper")
+        }
+        assertEquals(0, terror("sin-eater+sin-eater-glutton"))
+        assertEquals(0, terror("goetic-warlock+warlock-of-greed"))
+        assertEquals(-1, terror("sin-eater"))
     }
 }

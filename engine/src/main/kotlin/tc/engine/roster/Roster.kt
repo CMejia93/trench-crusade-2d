@@ -83,7 +83,7 @@ object Rosters {
      * A Mercenary whose whole kit is INNATE (everything but the Scripture Guardian, whose melee weapons are bought from its faction's Armoury,
      * compendium p.6 - its `fixed` list holds what always stays).
      */
-    fun fullyFixed(d: tc.engine.data.ModelDef) = "MERCENARY" in d.keywords && d.fixed.isEmpty()
+    fun fullyFixed(d: tc.engine.data.ModelDef) = d.innateKit && d.fixed.isEmpty()
 
     /** May the Builder change model [d] in variant [v]? Not a Mercenary, unless the variant sells it a Goetic Power (the Warlock of Greed, Court p.21; the Sin Eater of Gluttony, p.33). */
     fun hasChoices(v: Variant?, d: tc.engine.data.ModelDef) = !fullyFixed(d) || (v?.extraSlots?.get(d.id) ?: 0) > 0
@@ -581,7 +581,7 @@ object Rosters {
             }
             val eff = data.model((listOf(b) + toks).joinToString("+"))
             // a Mercenary keeps its INNATE Battlekit whatever the variant forbids (Mercenaries p.5)
-            nv?.forbiddenKit?.filter { (it in eff.weapons || it in eff.gear) && !("MERCENARY" in eff.keywords && isInnate(data, eff, it)) }?.forEach { toks = toks + "~$it"; removed += k to it }
+            nv?.forbiddenKit?.filter { (it in eff.weapons || it in eff.gear) && !(eff.innateKit && isInnate(data, eff, it)) }?.forEach { toks = toks + "~$it"; removed += k to it }
             val nk = (listOf(b) + toks.distinct().sorted()).joinToString("+")
             out[nk] = (out[nk] ?: 0) + n
         }
@@ -1088,7 +1088,7 @@ object Rosters {
                 val vi = tags.firstOrNull { it.startsWith("VARIANT-ITEM:") }?.removePrefix("VARIANT-ITEM:")
                 if (vi != null && vi != v.id && "ARMOURY:${factionTag(faction)}" !in tags) err(Tr.t("roster.belongs_to_another_variant", "dName" to d.name, "name" to name))
                 // a Mercenary's fixed kit is part of its hire price, not the warband's Battlekit (Mercenaries p.5): the Scripture Guardian keeps its Reinforced Armour
-                if (k in v.forbiddenKit && d.id !in v.naKit && !("MERCENARY" in d.keywords && isInnate(data, d, k))) err(Tr.t("roster.is_not_allowed_in_2", "dName" to d.name, "name" to name, "vName" to v.name))
+                if (k in v.forbiddenKit && d.id !in v.naKit && !(d.innateKit && isInnate(data, d, k))) err(Tr.t("roster.is_not_allowed_in_2", "dName" to d.name, "name" to name, "vName" to v.name))
                 for (t in tags.filter { it.startsWith("NOT:") }) {
                     val other = t.removePrefix("NOT:")
                     val unless = tags.firstOrNull { it.startsWith("NOT-UNLESS:") }?.removePrefix("NOT-UNLESS:")
@@ -1131,7 +1131,7 @@ object Rosters {
         // a Mercenary's kit is INNATE and comes with it (Mercenaries p.5): the variant's Battlekit restrictions do not apply to it
         // (nor to the fixed kit of a Scripture Guardian, only to the Melee Weapons it buys)
         val buyers = entries.distinctBy { it.key }.filter { !fullyFixed(it) }
-        fun innate(d: tc.engine.data.ModelDef, i: String) = "MERCENARY" in d.keywords && i in data.models.getValue(d.id).fixed
+        fun innate(d: tc.engine.data.ModelDef, i: String) = d.innateKit && i in data.models.getValue(d.id).fixed
         for (d in buyers) {
             val items = (d.weapons + d.gear + d.abilities).distinct().filter { !innate(d, it) }
             for (i in items) {

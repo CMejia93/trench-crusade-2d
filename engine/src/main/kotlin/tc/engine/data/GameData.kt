@@ -49,6 +49,8 @@ class GameData private constructor(
             val newAmmo = extra.filter { r -> "AMMUNITION" in r.tags && r.id !in base.ammoOn }
             val bound = newAmmo.mapNotNull { r -> allWeapons.firstOrNull { w -> weapons[w]?.kind == WeaponKind.RANGED && "GRENADE" !in weapons[w]!!.tags && (r.onlyWeapons.isEmpty() || w in r.onlyWeapons) }?.let { w -> r.id to w } }.toMap()
             fun setTag(prefix: String) = extra.flatMap { r -> r.tags.filter { t -> t.startsWith(prefix) } }.mapNotNull { t -> t.removePrefix(prefix).toIntOrNull() }
+            // a granted rule can take a Keyword away (UNKEYWORD:ELITE, the Blessed Flock's Communicants, Procession p.44)
+            val keywords = (base.keywords + kw) - extra.flatMap { r -> r.tags.filter { t -> t.startsWith("UNKEYWORD:") }.map { t -> t.removePrefix("UNKEYWORD:") } }.toSet()
             base.copy(
                 key = it,
                 kitSource = sources,
@@ -62,8 +64,8 @@ class GameData private constructor(
                 weapons = (base.weapons + newWeapons).filter { w -> w !in removed && !(base.id == "takwin-homunculus" && w == "pummelling-blows" && newWeapons.any { n -> weapons[n]?.kind == WeaponKind.MELEE }) } + dups,
                 gear = (base.gear + extra.filter { r -> "POWER" !in r.tags }.map { r -> r.id }).filter { g -> g !in removed },
                 abilities = (base.abilities - dropped) + powers.map { r -> r.id },
-                // a granted rule can take a Keyword away (UNKEYWORD:ELITE, the Blessed Flock's Communicants, Procession p.44)
-                keywords = (base.keywords + kw) - extra.flatMap { r -> r.tags.filter { t -> t.startsWith("UNKEYWORD:") }.map { t -> t.removePrefix("UNKEYWORD:") } }.toSet(),
+                keywords = keywords,
+                joined = "MERCENARY" in base.keywords && "MERCENARY" !in keywords,
                 // RULES-14: an upgrade that makes the model bigger sets its height (never lower: Machine Armour on Mechanized Heavy Infantry), Wings add to it
                 heightMm = (setTag("SET-HEIGHT-MM:").maxOrNull()?.let { h -> maxOf(base.heightMm, h) } ?: base.heightMm).let { h -> if (h > 0) h + setTag("ADD-HEIGHT-MM:").sum() else h },
                 baseMm = setTag("SET-MM:").maxOrNull()?.let { m -> maxOf(base.baseMm, m) } ?: if ((base.gear + extra.filter { r -> "POWER" !in r.tags }.map { r -> r.id }).filter { g -> g !in removed }.any { g -> rules[g]?.tags?.contains("BULKY") == true }) maxOf(base.baseMm, 40) else base.baseMm,
@@ -132,9 +134,9 @@ class GameData private constructor(
     fun totalCost(m: ModelDef): Int =
         // a Mercenary whose kit is all INNATE (not the Scripture Guardian, which buys melee weapons) pays only its Glory price: its kit has no ducat cost
         // (and a Goetic Power it buys: Greed's first Warlock, Court p.21; Gluttony's Sin Eater, p.33)
-        if ("MERCENARY" in m.keywords && m.fixed.isEmpty()) m.baseCost + abilitiesOf(m).filter { it.id !in models[m.id]?.abilities.orEmpty() }.sumOf { itemCost(m.faction, it.id) } else
+        if (m.innateKit && m.fixed.isEmpty()) m.baseCost + abilitiesOf(m).filter { it.id !in models[m.id]?.abilities.orEmpty() }.sumOf { itemCost(m.faction, it.id) } else
         // a Mercenary's fixed kit is INNATE and inside its Glory price (Mercenaries p.5): the Scripture Guardian's Armour and Helmet cost no ducats
-        ("MERCENARY" in m.keywords).let { merc ->
+        m.innateKit.let { merc ->
             m.baseCost + weaponsOf(m).filter { !merc || it.id !in m.fixed }.sumOf { itemCost(m.faction, it.id, m.kitSource[it.id]) } + gearOf(m).filter { !merc || it.id !in m.fixed }.sumOf { itemCost(m.faction, it.id, m.kitSource[it.id]) } +
                 abilitiesOf(m).sumOf { itemCost(m.faction, it.id) }
         }

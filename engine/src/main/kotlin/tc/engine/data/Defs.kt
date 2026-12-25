@@ -132,7 +132,11 @@ data class ModelDef(
      * Upgrades change it with `SET-HEIGHT-MM:` and `ADD-HEIGHT-MM:` (Machine Armour, Takwin formulas; [GameData.model]).
      */
     val heightMm: Int = 0,
+    /** RULES-26: a hired model a warband rule took into its ranks: not a MERCENARY any more, its Battlekit still INNATE (Court p.21, p.33). Set by [GameData.model]. */
+    val joined: Boolean = false,
 ) {
+    /** The kit is INNATE: paid for in the hire price, and it cannot be changed (Mercenaries p.5). */
+    val innateKit: Boolean get() = "MERCENARY" in keywords || joined
     /** APP-177: what [GameData.weaponsOf] and [GameData.gearOf] found for this definition, and in which data. */
     internal class Kit<T>(val data: GameData, val items: List<T>)
     @kotlinx.serialization.Transient internal var weaponKit: Kit<WeaponDef>? = null
