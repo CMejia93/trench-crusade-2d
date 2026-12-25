@@ -10,6 +10,8 @@ import tc.engine.roster.Severity
 import tc.engine.roster.Templates
 import tc.engine.sim.Action
 import tc.engine.sim.Maps
+import tc.engine.sim.Pavement
+import tc.engine.sim.Paving
 import tc.engine.sim.Pos
 import tc.engine.sim.Scenario
 import tc.engine.sim.TestShared
@@ -89,7 +91,16 @@ class SavedMatchTest {
     @Test fun `a match against the AI saved at any choice plays on alike`() = savesPlayOnAlike(game(Format.F700, 5), "against the AI")
 
     @Test fun `a match of two people on a map of their own plays on alike`() =
-        savesPlayOnAlike(game(Format.F700, 6, setOf(0, 1), Scenario.I.withMap(Maps.gallowsRedoubt.with(id = "own-abc123", name = "Mine"))), "two people")
+        savesPlayOnAlike(game(Format.F700, 6, setOf(0, 1), Scenario.I.withMap(paved)), "two people")
+
+    /** SCENARIOS-20: the player's map has a road: the saved match keeps it, and one saved by the version before opens with none. */
+    private val paved = Maps.gallowsRedoubt.with(id = "own-abc123", name = "Mine", paving = listOf(Paving(Pavement.ROAD, 0, 17, 36, 3)))
+    @Test fun `a saved match keeps the roads of its table, and an older one opens without`() {
+        val s = game(Format.F700, 6, setOf(0, 1), Scenario.I.withMap(paved)); val text = MatchRecord(s, MatchPapers.of(s)).encode()
+        val r = assertNotNull(MatchRecord.decode(text, data)); assertTrue(r.board.board().paving.isNotEmpty()); assertEquals(Maps.board(paved).paving, r.board.board().paving)
+        val old = MatchRecord(s, MatchPapers.of(s)).copy(protocol = 12).let { it.copy(board = it.board.copy(paving = "")) }.encode()
+        assertTrue("paving" !in old); assertTrue(assertNotNull(MatchRecord.decode(old, data)).board.board().paving.isEmpty())
+    }
 
     /** A session at its first choice after the answers of [text], or at its end. */
     private fun opened(r: MatchRecord): InteractiveSession {

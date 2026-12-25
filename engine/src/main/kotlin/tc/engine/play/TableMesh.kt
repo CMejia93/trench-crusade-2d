@@ -5,6 +5,8 @@ import tc.engine.sim.Deck
 import tc.engine.sim.FeatureKind
 import tc.engine.sim.Look
 import tc.engine.sim.Maps
+import tc.engine.sim.Paved
+import tc.engine.sim.Pavement
 import tc.engine.sim.Pos
 import tc.engine.sim.Terrain
 import tc.engine.sim.TerrainPieces
@@ -37,6 +39,8 @@ enum class Surface(val id: String) {
     EARTH("earth"), MUD("mud"), SCRUB("scrub"), DUCKBOARDS("duckboards"), REVETMENT("revetment"), SANDBAGS("sandbags"), SANDBAGS_TOP("sandbags-top"),
     BRICK("brick"), ASHLAR("ashlar"), ROCK("rock"), ROCK_SIDE("rock-side"), EARTH_SIDE("earth-side"), PLANKS("planks"), RUBBLE("rubble"), METAL("metal"),
     WIRE("wire"), SWAMP("swamp"), WATER("water"), LAVA("lava"), STATUE("statue"), HEDGE("hedge"),
+    /** SCENARIOS-20: roads, tracks and floors ([tc.engine.sim.Pavement]). */
+    COBBLES("cobbles"), ROAD("road"), RAILS("rails"), FLAGSTONES("flagstones"), FLOORBOARDS("floorboards"),
     /** SCENARIOS-15: no repeating tiles but the pictures of [TrenchDecor], with clear pixels round them. */
     DECOR_FACE("decor-face"), DECOR_TOP("decor-top");
 
@@ -122,6 +126,43 @@ object TableMeshes {
     /** SCENARIOS-6: how high a statue's plinth is drawn; the figure stands on it. */
     const val PLINTH = 1.4
 
+    /**
+     * SCENARIOS-20: what the ground of cell [p] is laid with: a building's own floor, or the table's paving. Only flat ground at table level shows it, under a wall or
+     * a barrel too, and not a stream's ford: mud, wire, a trench or a slope over a road is drawn as itself.
+     */
+    private fun paved(board: Board, p: Pos): Paved? {
+        if (p.up != 0 || board.at(p) !in LAID || board.groundAt(p) != 0) return null
+        val f = board.featureAt(p)
+        if (f?.kind == FeatureKind.STREAM || f?.kind == FeatureKind.SWAMP) return null
+        return f?.floor?.let { Paved(it) } ?: board.paving[p]
+    }
+
+    private val LAID = setOf(Terrain.OPEN, Terrain.COVER, Terrain.BLOCKER)
+
+    /** SCENARIOS-20: the surface of a [Pavement] and the plain colour it stands for. */
+    private fun paving(k: Pavement): Pair<Surface, Int> = when (k) {
+        Pavement.COBBLES -> Surface.COBBLES to 0x5E584F
+        Pavement.ROAD -> Surface.ROAD to 0x54483A
+        Pavement.RAILS -> Surface.RAILS to 0x55504A
+        Pavement.FLAGSTONES -> Surface.FLAGSTONES to 0x6E685D
+        Pavement.FLOORBOARDS -> Surface.FLOORBOARDS to 0x5F4A32
+        Pavement.LAWN -> Surface.SCRUB to 0x4B4B34
+    }
+
+    /**
+     * SCENARIOS-20: a road's ruts and a track's rails run down the middle of their strip: the middle of the lane cell [p] is in, in inches from the table's north edge,
+     * or from its west edge when the strip runs north to south. A strip holds one lane for each 3" of its width. Null for any other ground.
+     */
+    fun lane(board: Board, p: Pos): Double? {
+        val v = paved(board, p)?.takeIf { it.surface == Pavement.ROAD || it.surface == Pavement.RAILS } ?: return null
+        val dx = if (v.turned) 1 else 0; val dy = 1 - dx
+        // the strip as it was laid, under whatever stands on it
+        fun run(k: Int): Int { var n = 0; while (board.paving[Pos(p.x + dx * k * (n + 1), p.y + dy * k * (n + 1))] == v) n++; return n }
+        val before = run(-1); val wide = before + 1 + run(1)
+        val each = wide / maxOf(1, (wide + 1) / 3).toDouble()
+        return (if (v.turned) p.x else p.y) - before + (((before + 0.5) / each).toInt() + 0.5) * each
+    }
+
     /** The colour of a cell's ground (sRGB, 0xRRGGBB), by what it is. */
     private fun groundColor(board: Board, p: Pos): Int {
         val kind = board.featureAt(p)?.kind
@@ -135,6 +176,7 @@ object TableMeshes {
             t == Terrain.DIFFICULT -> 0x3A3020
             t == Terrain.TRENCH -> 0x4A3624
             stairs(board, p) -> 0x7E766A
+            paved(board, p) != null -> paving(paved(board, p)!!.surface).second
             board.groundAt(p) > 0 -> 0x6A5B46
             else -> 0x4E4232
         }
@@ -157,7 +199,7 @@ object TableMeshes {
             t == Terrain.TRENCH -> Surface.DUCKBOARDS to c
             stairs(board, p) -> Surface.ASHLAR to 0x7E766A
             board.groundAt(p) > 0 -> (raisedSurface(board, p) ?: Surface.EARTH) to 0x5E503E
-            else -> Surface.EARTH to c
+            else -> paved(board, p)?.let { paving(it.surface) } ?: (Surface.EARTH to c)
         }
     }
 
@@ -180,7 +222,7 @@ object TableMeshes {
     private fun groundTurned(board: Board, p: Pos, s: Surface): Boolean = when (s) {
         Surface.DUCKBOARDS -> !trenchRunsNorthSouth(board, p)
         Surface.WIRE, Surface.WATER -> board.featureAt(p)?.let { it.h > it.w } ?: false
-        else -> false
+        else -> paved(board, p)?.turned ?: false
     }
 
     /** APP-171: a full-cell solid piece ([Column]), top and sides: brick for ruins, iron for an altar, dressed stone for the rest; broken tops show rubble. */
@@ -224,15 +266,15 @@ object TableMeshes {
         var tint: DoubleArray? = null
         private val srf = ArrayList<Float>()
         private var top = Surface.EARTH; private var side = Surface.EARTH_SIDE; private var plain = linear(0x4E4232)
-        private var turnTop = false; private var turnSide = false
+        private var turnTop = false; private var turnSide = false; private var lane: Double? = null
 
         /**
          * APP-171: what the faces drawn from here on are made of: [top] for those that face up or down, [side] for the rest. [rgb] is the plain colour the
          * texture stands for: a face in that colour shows the texture as drawn, one in another colour is tinted by the difference. Boards and courses run
-         * across (left to right); [turnTop] and [turnSide] turn them a quarter.
+         * across (left to right); [turnTop] and [turnSide] turn them a quarter. [lane]: where the middle of the texture lies across them on the top ([TableMeshes.lane]).
          */
-        fun skin(top: Surface, side: Surface, rgb: Int, turnTop: Boolean = false, turnSide: Boolean = false) {
-            this.top = top; this.side = side; plain = linear(rgb); this.turnTop = turnTop; this.turnSide = turnSide
+        fun skin(top: Surface, side: Surface, rgb: Int, turnTop: Boolean = false, turnSide: Boolean = false, lane: Double? = null) {
+            this.lane = lane; this.top = top; this.side = side; plain = linear(rgb); this.turnTop = turnTop; this.turnSide = turnSide
         }
 
         /** Where a point of a face with normal [n] lies in its texture: from its place on the table, so the density is the same on every piece. */
@@ -242,7 +284,8 @@ object TableMeshes {
             val u = if (up) p.x else (p.x * n.z - p.z * n.x) / across      // along the face, left to right seen from outside
             val v = if (up) p.z else -p.y / across                         // down the face, along its slope
             val turn = if (up) turnTop else turnSide
-            srf += ((if (turn) v else u) / Surface.TILE_INCHES).toFloat(); srf += ((if (turn) u else v) / Surface.TILE_INCHES).toFloat()
+            srf += ((if (turn) v else u) / Surface.TILE_INCHES).toFloat(); val mid = lane
+            srf += (if (up && mid != null) ((if (turn) u else v) - mid) / Surface.TILE_INCHES + 0.5 else (if (turn) u else v) / Surface.TILE_INCHES).toFloat()
             srf += (if (up) top else side).ordinal.toFloat()
         }
 
@@ -404,7 +447,7 @@ object TableMeshes {
 
             // the top: a column's cap, or the ground (duckboards across a trench, slight unevenness elsewhere)
             if (col != null) { b.tint = grime(p); columnSkin(b, board, p, col.color) }
-            else groundSurface(board, p).let { (s, c) -> b.skin(s, Surface.EARTH_SIDE, c, turnTop = groundTurned(board, p, s)) }
+            else groundSurface(board, p).let { (s, c) -> b.skin(s, Surface.EARTH_SIDE, c, turnTop = groundTurned(board, p, s), lane = lane(board, p)) }
             val shade = if (col != null) 1.1 else 0.96 + 0.06 * hash(p) + (if ((x + y) % 2 == 0) 0.03 else 0.0)
             b.quad(V3(x0, top, z0), V3(x1, top, z0), V3(x1, top, z1), V3(x0, top, z1), TableCamera.UP, linear(col?.color ?: groundColor(board, p), shade))
 

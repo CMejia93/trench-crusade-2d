@@ -46,6 +46,11 @@
   "lava",
   "statue",
   "hedge",
+  "cobbles",
+  "road",
+  "rails",
+  "flagstones",
+  "floorboards",
   "decor-face",
   "decor-top"
  ]
