@@ -205,4 +205,30 @@ class PilgrimsSimTest {
         for (id in listOf("memento-mori", "path-of-righteousness", "blessed-stigmata", "mad-dash", "laying-on-of-hands", "enforced-orthodoxy", "awaited", "martyrdom-device", "minenhelm", "bodyguard", "whip-of-god", "blessed-icon", "loudspeakers")) assertFalse("UNMODELED" in data.rule(id).tags, id)
         for (id in listOf("anti-tank-hammer", "flail-scourge", "punt-gun")) assertFalse("UNMODELED" in data.weapon(id).tags, id)
     }
+
+    @Test fun `Agile and Mad Dash - +1 DICE on a Dash for the Stigmatic Nun and the Ecclesiastic Prisoner`() {
+        val g = game(Triple(0, m("stigmatic-nun"), p(3, 3)), Triple(0, m("ecclesiastic-prisoner"), p(5, 3)), Triple(0, m("trench-pilgrim"), p(7, 3)), Triple(1, m("azeb-skirmisher"), p(25, 3)))
+        val (nun, prisoner, pilgrim) = g.models
+        assertEquals(1, g.agile(nun)); assertEquals(0, g.agile(pilgrim))
+        assertEquals(1, g.dashDice(prisoner)); assertEquals(0, g.dashDice(pilgrim))
+    }
+
+    @Test fun `Feeble Flailing - a Melee Attack at -1 DICE, which Minenhelm Slam takes away`() {
+        fun net(att: String) = Resolver.resolve(data, AttackContext(att, "feeble-flailing-attack", "azeb-skirmisher", enforceLoadout = false)).spec.hitNet
+        val bare = net("ecclesiastic-prisoner+martyrdom-device")
+        assertEquals((data.model("ecclesiastic-prisoner").melee ?: 0) - 1, bare)
+        assertEquals(bare + 1, net("ecclesiastic-prisoner+martyrdom-device+minenhelm"))
+    }
+
+    @Test fun `Punishing Millstones - +1 INJURY DICE on a Down target, +2 with a Blessed Millstone`() {
+        fun dice(att: String, down: Boolean): Int {
+            val g = game(Triple(0, m(att), p(3, 3)), Triple(1, m("azeb-skirmisher"), p(4, 3)))
+            if (down) g.models[1].status = Status.DOWN
+            return Resolver.resolve(data, g.attackContext(g.models[0], data.weapon("sword-axe"), g.models[1])).spec.injDice
+        }
+        fun extra(att: String) = dice(att, true) - dice(att, false)
+        val usual = extra("trench-pilgrim+sword-axe")
+        assertEquals(usual + 1, extra("leper-knight+sword-axe"))
+        assertEquals(usual + 2, extra("leper-pilgrim+sword-axe+blessed-millstone"))
+    }
 }
