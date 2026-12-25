@@ -36,13 +36,16 @@ export async function open(lost) {
   try { return new Table(F, canvas, stone, mats, lost) } catch (e) { canvas.remove(); throw e }
 }
 
+/** APP-239: a phone has one graphics chip, and asking for the fast one once made Safari slower (WebKit bug 276959); a computer may have two. */
+const powerPreference = matchMedia('(hover: none) and (pointer: coarse)').matches ? 'default' : 'high-performance'
+
 class Table {
   constructor(F, canvas, stone, mats, lost) {
-    if (!canvas.getContext('webgl2', { alpha: false, antialias: false, depth: true, powerPreference: 'high-performance' })) throw new Error('WebGL 2')
+    if (!canvas.getContext('webgl2', { alpha: false, antialias: false, depth: true, powerPreference })) throw new Error('WebGL 2')
     this.F = F; this.canvas = canvas; this.stone = stone
     this.onLost = e => { e.preventDefault(); if (!this.stopped) lost() }
     canvas.addEventListener('webglcontextlost', this.onLost)
-    const engine = this.engine = F.Engine.create(canvas, { powerPreference: 'high-performance' })
+    const engine = this.engine = F.Engine.create(canvas, { powerPreference })
     this.entities = F.EntityManager.get(); this.transforms = engine.getTransformManager(); this.lights = engine.getLightManager()
     this.scene = engine.createScene(); this.view = engine.createView(); this.renderer = engine.createRenderer(); this.swap = engine.createSwapChain()
     this.renderer.setClearOptions({ clear: true, clearColor: [0, 0, 0, 1] })   // the picture's padding too, which bloom reads (APP-218)
@@ -194,17 +197,28 @@ class Table {
     this.tick = t => {
       this.raf = 0; this.ran = document.timeline.currentTime
       then(t)
-      if (this.moved && !this.stopped && this.w) this.draw()
+      if (this.moved && !this.stopped && this.w && this.asked !== this.ran) this.draw()   // a frame just refused waits for the next refresh
     }
     this.raf = requestAnimationFrame(this.tick)
   }
   /** False when Filament refused the frame because the graphics card is behind; `force` draws all the same. */
   draw(force) {
+    const began = performance.now()
+    this.asked = document.timeline.currentTime
     const ok = this.renderer.beginFrame(this.swap) || !!force
     if (ok) { this.renderer.renderView(this.view); this.renderer.endFrame(); this.moved = false }
     this.engine.execute()
+    const n = this.notes
+    if (n) { n[1] += performance.now() - began; if (!ok) n[0]++; else if (n.length === 2 || n[n.length - 1] !== this.asked) n.push(this.asked) }
     return ok
   }
+
+  // ---- APP-239: "Time the 3D table"
+  sunShadow(on) { this.lit(this.sunlight, i => this.lights.setShadowCaster(i, on)); this.moved = true }
+  /** Everything of the page but the table is hidden while `on` is false: the browser then has nothing to lay over it. */
+  layer(on) { for (const e of document.body.children) if (e !== this.canvas) e.style.visibility = on ? '' : 'hidden' }
+  watch() { this.notes = [0, 0] }
+  seen() { const n = this.notes ?? [0, 0]; this.notes = null; return new Float64Array(n) }
 
   /** "NVIDIA GeForce RTX 3060 Laptop GPU" out of "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002560) Direct3D11 vs_5_0 ps_5_0, D3D11)". */
   card() {
@@ -212,7 +226,7 @@ class Table {
     return (/^ANGLE \([^,]*, (.*), [^,]*\)$/.exec(all)?.[1] ?? all).replace(/ \(0x.*| Direct3D.*/, '')
   }
 
-  stop() { this.stopped = true; if (this.raf) cancelAnimationFrame(this.raf); this.raf = 0 }
+  stop() { this.layer(true); this.stopped = true; if (this.raf) cancelAnimationFrame(this.raf); this.raf = 0 }
   close() {
     if (this.closed) return
     this.closed = true; this.stop()

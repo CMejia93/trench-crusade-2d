@@ -105,6 +105,8 @@ internal interface Gpu3d {
 
     /** The graphics card's name where the table must adapt to it ([SpeedGuard]): the web, which runs on any; null on Android. */
     val card: String?
+    /** APP-239: null where there is nothing to try out (Android). */
+    val trial: GpuTrial? get() = null
 
     // ---- the camera and the frames
     /** [fovDeg] from top to bottom. */

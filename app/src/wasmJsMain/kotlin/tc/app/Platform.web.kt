@@ -53,6 +53,13 @@ internal actual fun uptimeMillis(): Long = performanceNow().toLong()
 
 internal actual fun postToUi(block: () -> Unit) { window.setTimeout({ block(); null }, 0) }
 
+internal actual fun eachRefresh(seen: () -> Unit): (() -> Unit)? {
+    var on = true
+    fun next() { window.requestAnimationFrame { if (on) { next(); seen() } } }
+    next()
+    return { on = false }
+}
+
 private fun browserLanguage(): String = js("(navigator.language || 'en')")
 internal actual fun deviceLanguage(): String = browserLanguage().substringBefore('-').lowercase()
 
