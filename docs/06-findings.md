@@ -16,5 +16,3 @@ Add findings once, at the end of a task, with the other docs (05-code-convention
 Next free: APP-239, BUILDER-32, SIM-60, RULES-37, MOVE-23, SCENARIOS-20, BUILD-38, TEST-24, DOCS-18.
 
 ## Findings
-- **DOCS-17** [CODE] (RULES-34, 2026-12-25): many template notes in `templates.json` still say "Not simulated: …" of rules simulated long ago (Puppet Master, Fade, PISTOL in melee, BLAST at a point, Autocannon Full Auto, and now Petals of Blood Roses and the Blasphemous Staff). Fix: regenerate the notes from the flags of `rules.json`, or drop that sentence, with a test that a note names only labelled rules.
-- **RULES-36** [CODE] (RULES-30, RULES-32, 2026-12-25): two leftovers. The Herodic Hammer's Press Down second attack is worked out before the Fall of a model its first took Down at a ledge (`GameAttacks.kt`, `ledgeCheck`). The Slavemaster's "move" is not offered for a Yoke Fiend within 1" of an enemy, though it could now Move beside it (`GameSpecials.kt`, "slavemaster"); the game picks that move's cell itself, so it is worth little.
