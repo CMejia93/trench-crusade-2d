@@ -106,7 +106,8 @@ class TargetRowTest {
         return d
     }
 
-    private fun settle() { if (!rule.mainClock.autoAdvance) rule.mainClock.advanceTimeBy(600); rule.waitForIdle() }
+    /** Idle first: under Robolectric what a tap changed reaches the composition only then, and with nothing else moving the time would pass before it. */
+    private fun settle() { rule.waitForIdle(); if (!rule.mainClock.autoAdvance) rule.mainClock.advanceTimeBy(600); rule.waitForIdle() }
     private fun nodes(tag: String) = rule.onAllNodesWithTag(tag, useUnmergedTree = true)
     private fun count(tag: String) = nodes(tag).fetchSemanticsNodes().size
     private fun shown(tag: String) = count(tag) > 0
