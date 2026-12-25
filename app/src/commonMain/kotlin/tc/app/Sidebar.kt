@@ -1407,7 +1407,8 @@ private fun BlackHeartArm(sin: Int, armed: Boolean, onToggle: () -> Unit) {
 @Composable
 private fun SilverArm(n: Int, armed: Boolean, onToggle: () -> Unit) {
     Column(Modifier.fillMaxWidth().panel(armed).choice { onToggle() }.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text("⚅ " + tc.engine.i18n.Names.heading("Luck of the Devil").uppercase() + " ($n)", color = P.brass, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+        val ruleName = tc.engine.i18n.Names.heading("Luck of the Devil")
+        Text("⚅ " + ruleName.uppercase() + " ($n)", color = P.brass, fontWeight = FontWeight.Bold, fontSize = 12.sp)
         Text(Tr.t(if (armed) "ui.game.silver.armed" else "ui.game.silver.arm", "n" to n), color = P.ash, fontSize = 12.sp)
     }
 }
