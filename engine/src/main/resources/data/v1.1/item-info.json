@@ -1125,8 +1125,8 @@
    "lore": "This heavy, cumbersome helmet always includes a gruesome mask. Crafted from the iron of Dis, it retains some of the searing heat of the Inferno, its touch causing skin to blister and peel. Due to its weight, it is almost impossible for its wearer to stand for long periods of time. Praetors and Sorcerers often force these dreadful devices onto their Wretched slaves.",
    "rules": [
     {
-     "name": "Gruesome Weight (not simulated)",
-     "text": "When a model with a Cruel Helmet is deployed for the first time in a game, they are placed Down. In addition, if they are the target of an attack on the first Turn before they have been Activated, place 1 extra BLOOD MARKER next to them (even if the attack misses or the Injury Roll for it has No Effect)."
+     "name": "Gruesome Weight",
+     "text": "When a model with a Cruel Helmet is deployed for the first time in a game, it is placed Down. In addition, if it is the target of a Torture ACTION on the first Turn before it has been Activated, place 1 extra SIN MARKER next to the model that takes the ACTION (even if the attack misses)."
     }
    ]
   },

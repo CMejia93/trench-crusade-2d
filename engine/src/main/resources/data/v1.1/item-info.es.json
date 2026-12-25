@@ -1095,9 +1095,9 @@
    },
    "rules": [
     {
-     "name": "Gruesome Weight (not simulated)",
-     "text": "Cuando un modelo con un Yelmo cruel se despliega por primera vez en una partida, se coloca derribado. Además, si es el objetivo de un ataque en el primer Turn antes de haber sido activado, coloca 1 BLOOD MARKER adicional junto a él (aunque el ataque falle o su tirada de herida quede sin efecto).",
-     "enHash": "97cc70d286b66d82"
+     "name": "Gruesome Weight",
+     "text": "Cuando un modelo con un Yelmo cruel se despliega por primera vez en una partida, se coloca derribado. Además, si es el objetivo de una ACTION de Tortura en el primer Turn antes de haber sido activado, coloca 1 SIN MARKER adicional junto al modelo que hace la ACTION (aunque el ataque falle).",
+     "enHash": "365aeb1ff7657030"
     }
    ]
   },

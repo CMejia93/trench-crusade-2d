@@ -633,6 +633,8 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
                         }
                         "tempt-fate" -> g.aiWorth(t!!) * 0.17 * p.aggression
                         "wrack" -> { val d = g.autoWrack(g.altars[a.cmd.toInt()]); if (d == 0) continue else 2.2 * d * p.aggression }
+                        // Gruesome Weight: 1 Sin Marker for certain and another on a Success, from a friend that lies Down anyway
+                        "torture" -> if (g.gruesome(t!!)) ALTAR_SIN * (1 + chance(g, m, a)) else continue
                         "infanticide" -> { val gain = g.freeSpellGain(m); if (gain == 0) continue else gain * 1.6 - g.aiWorth(t!!) * 0.05 }
                         "mocking-reflection" -> 0.3
                         "dispassionate-gaze" -> markerWorth(g, t!!) * (if (t.activated) 2 else 1) * 1.2 * p.aggression

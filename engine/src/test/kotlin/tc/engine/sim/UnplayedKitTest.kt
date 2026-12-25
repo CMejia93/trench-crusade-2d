@@ -68,7 +68,7 @@ class UnplayedKitTest {
         assertEquals(1, row.vp); assertTrue("Mercenaries" in row.source)
     }
 
-    @Test fun `Goetic Magick in Heretic Legions - the Warlock pays with Blood Markers of enemies and friendly Wretched (Mercenaries p13)`() {
+    @Test fun `Goetic Magick in a Heretic Legions warband - the Warlock pays with Blood Markers of enemies and friendly Wretched (Mercenaries p13)`() {
         val g = game(t(0, "goetic-warlock-legions", 5), t(0, "legion-wretched", 6), t(1, "yeoman", 9), t(1, "yeoman", 20))
         val (w, own, e) = g.models
         w.sin = 5; w.blood = 3
@@ -136,5 +136,94 @@ class UnplayedKitTest {
         g.blastAtPoint(g.models[0], Pos(13, 5), grenade, 2, ScriptedRng(List(80) { 6 }))
         assertEquals(listOf("Glorious Advance"), p.asked)
         assertEquals(Status.ACTIVE, g.models[1].status); assertEquals(0, g.models[1].blood)
+    }
+
+    // ---------- part B: Glory items (Rulebook pp.68-74) ----------
+    private fun ones(n: Int = 60) = List(n) { 1 }
+    private class Answer(val option: Int? = null) : BloodChooser by NoChoice {
+        val cards = ArrayList<ChoiceCard>()
+        override fun choose(g: GameState, card: ChoiceCard): Int { cards += card; return option ?: card.suggested }
+    }
+
+    /** Side 0 has four models of which three are Down, so it needs a Morale Check at the end of the Turn. */
+    private fun shaky(first: String, second: String, chooser: BloodChooser): GameState {
+        val g = game(t(0, first, 3), t(0, second, 5), t(0, second, 7), t(0, second, 9), t(1, "yeoman", 30), chooser = chooser, scenario = Scenario.I)
+        for (i in 1..3) g.models[i].status = Status.DOWN
+        return g
+    }
+    private fun GameState.failMorale() = endTurn(ScriptedRng(ones()))
+
+    @Test fun `Rally to the Flag - a Great Banner makes the Morale Check a Success, also with its bearer Down (Rulebook p71)`() {
+        val a = Answer()
+        val g = shaky("lieutenant+great-banner-of-new-antioch", "yeoman", a)
+        g.models[0].status = Status.DOWN; g.shaken[0] = true
+        g.failMorale()
+        assertEquals(1, a.cards.size); assertFalse(g.over); assertFalse(g.shaken[0])
+        assertTrue("Hold Your Ground" in g.deeds[0])
+        val h = shaky("lieutenant+great-banner-of-new-antioch", "yeoman", Answer(1)).also { it.failMorale() }
+        assertTrue(h.over); assertEquals(0, h.fledSide)
+        val gone = shaky("lieutenant+great-banner-of-new-antioch", "yeoman", a).also { it.models[0].status = Status.OUT; it.failMorale() }
+        assertTrue(gone.shaken[0], "no banner on the battlefield: the roll fails")
+    }
+
+    @Test fun `Standfast - Ducal Winged Armour and Machine Armour turn Down into a Minor Hit, also in a Fall (Rulebook p70)`() {
+        for (key in listOf("lieutenant+battlefield-title+ducal-winged-armour", "lieutenant+machine-armour")) {
+            val g = game(t(0, key, 5), t(1, "yeoman", 20))
+            g.applyHazardInjury(g.models[0], 0, ScriptedRng(listOf(4, 4) + ones()), "test", armour = false)
+            assertEquals(Status.ACTIVE, g.models[0].status, key); assertEquals(1, g.models[0].blood, key)
+        }
+        val bare = game(t(0, "lieutenant", 5), t(1, "yeoman", 20))
+        bare.applyHazardInjury(bare.models[0], 0, ScriptedRng(listOf(4, 4) + ones()), "test", armour = false)
+        assertEquals(Status.DOWN, bare.models[0].status)
+    }
+
+    @Test fun `Myrmidon Wings - Ducal Winged Armour gives a 10 inch flying move (Rulebook p70)`() {
+        val m = data.model("lieutenant+battlefield-title+ducal-winged-armour")
+        assertEquals(10, m.move); assertTrue("FLYING" in m.keywords, "${m.keywords}")
+    }
+
+    @Test fun `Regimental Kasik - Janissaries that fall do not count for Morale and it leads their Mehteran (Rulebook p73)`() {
+        val g = shaky("janissary-officer+regimental-kasik", "janissary", Answer())
+        assertEquals(0, g.lostForMorale(0))
+        g.models[0].status = Status.OUT
+        assertEquals(4, g.lostForMorale(0), "the bearer is gone")
+        val h = game(t(0, "janissary+mehteran", 5), t(0, "janissary-officer+regimental-kasik", 7), t(0, "azeb-skirmisher", 6), t(1, "yeoman", 30))
+        assertEquals(1, h.dashDice(h.models[0]), "${h.dashDiceParts(h.models[0])}")
+        assertEquals(0, h.dashDice(h.models[2]), "no Fanfare for the others")
+    }
+
+    @Test fun `Enhanced Accuracy - a Sniper Scope takes Long Range off one Rifle, the dearer of two (Rulebook p74)`() {
+        fun range(key: String, w: String): Int { val g = game(t(0, key, 2), t(1, "yeoman", 22)); return TestShared.cache.get(g.attackContext(g.models[0], data.weapon(w), g.models[1])).first.spec.hitNet }
+        assertEquals(range("lieutenant+bolt-action-rifle", "bolt-action-rifle") + 1, range("lieutenant+bolt-action-rifle+sniper-scope", "bolt-action-rifle"))
+        assertEquals("semi-automatic-rifle", data.scopedRifle(data.model("lieutenant+bolt-action-rifle+semi-automatic-rifle+sniper-scope"))!!.id)
+        assertEquals(null, data.scopedRifle(data.model("lieutenant+pistol+sniper-scope")))
+        assertEquals(setOf("Ophidian Rifle", "Automatic Rifle", "Bolt-Action Rifle", "Bolt-Action Rifle (Yeoman)", "Semi-Automatic Rifle", "Sniper Rifle", "Lightbringer Rifle", "Anti-Materiel Rifle", "Infested Rifle"),
+            data.weapons.values.filter { it.kind == tc.engine.data.WeaponKind.RANGED && "Rifle" in it.name }.map { it.name }.toSet())
+    }
+
+    @Test fun `Spirit of the Beast - a Bestial Skin Cloak adds a die to one attack or Dash each Turn (Rulebook p70)`() {
+        val a = Answer(0)
+        val g = game(t(0, "praetor+bestial-skin-cloak", 5), t(1, "yeoman", 6), chooser = a)
+        val w = g.meleeWeapons(g.models[0]).first()
+        g.resolveAttack(g.models[0], w, g.models[1], ScriptedRng(ones()))
+        g.resolveAttack(g.models[0], w, g.models[1], ScriptedRng(ones()))
+        assertEquals(1, a.cards.size, "once per Turn"); assertEquals(3, a.cards[0].options.size)
+        assertEquals(0, g.beastDash(g.models[0], 0), "and spent for the Dash too")
+        val keep = Answer(1)
+        val h = game(t(0, "praetor+bestial-skin-cloak", 5), t(1, "yeoman", 30), chooser = keep)
+        assertEquals(0, h.beastDash(h.models[0], 0)); assertTrue(h.beastReady(h.models[0]), "kept for later")
+        val ai = game(t(0, "praetor+bestial-skin-cloak", 5), t(1, "yeoman", 30), chooser = Answer())
+        assertEquals(1, ai.beastDash(ai.models[0], 0)); assertFalse(ai.beastReady(ai.models[0]))
+    }
+
+    @Test fun `Gruesome Weight - a Cruel Helmet starts Down, and torturing it on Turn 1 pays a Sin Marker more (Rulebook p70)`() {
+        fun start() = game(t(0, "praetor+torture-instrument", 5), t(0, "wretched+cruel-helmet", 6), t(0, "wretched", 4), t(1, "yeoman", 30))
+        val g = start()
+        assertEquals(Status.DOWN, g.models[1].status); assertEquals(0, g.models[1].blood); assertEquals(Status.ACTIVE, g.models[2].status)
+        val a = g.legalActions().filterIsInstance<Action.Cast>().first { it.spell == "torture" && it.targetId == 1 }
+        fun gain(x: GameState, die: Int): Int { val before = x.models[0].sin; x.apply(a, ScriptedRng(List(60) { die })); return x.models[0].sin - before }
+        assertEquals(1, gain(g, 1), "a miss still pays 1"); assertEquals(2, gain(start(), 6))
+        val late = start(); late.models[1].activated = true
+        assertTrue(late.legalActions().none { it is Action.Cast && it.spell == "torture" && it.targetId == 1 }, "once it has Activated a Down model cannot be tortured")
     }
 }

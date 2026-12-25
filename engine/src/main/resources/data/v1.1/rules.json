@@ -2173,8 +2173,7 @@
     "LIMIT:2",
     "NEGATE SHRAPNEL",
     "HEAVY",
-    "EQUIPMENT",
-    "UNMODELED"
+    "EQUIPMENT"
    ]
   },
   {
