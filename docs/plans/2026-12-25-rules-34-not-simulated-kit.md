@@ -43,3 +43,12 @@ Each item's test; after each part `python tools/quicktest.py --run` and the slow
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| secondary account, cloud (Opus) | 2026-12-25T03:26:00-05:00 | 2026-12-25T04:29:00-05:00 | 1h 3m | 33591b1e to 463e9046 | parts A and B done, A7 amended; part C waits for Christian |
+
+## Progress (2026-12-25)
+Parts A and B are on main (pull request 244). Part C is not started: it needs Christian's yes. The Outcome is written when part C is built or dropped.
+- **A1 Silenced Pistol** (33591b1e), **A2 Hellbound Soul Contract** (aecedd5c, `onOut`), **A3 Blasphemous Staff** (b7617d9a), **A4 Tartarus Claws** (17b9182c, `harrowingAssault`, a card for a human), **A5 Goetic Warlock** (72bbde63, `paysInBlood`), **A6 Gather Knowledge** (78b1cf10), **A7 Petals of Blood Roses** (9cb6ec66, `gloriousAdvance`).
+- **B1 Great Banner** (fd28362d, `rally`), **B2 Ducal Winged Armour** (7261be14, `standfast`, now for falls and hazards too, so for Machine Armour as well), **B3 Regimental Kaşik** (70477de5, `lostForMorale`), **B4 Sniper Scope** (c732dc54, `scopedRifle`), **B5 Bestial Skin Cloak** (016c9b65, `beastSpirit`, `beastDash`, cards for a human), **B6 Cruel Helmet** (efd15ecf, `gruesome`). The texts of Trench Companion and Lordship of This World say what the book says (463e9046); both stay labelled.
+- Tests: `UnplayedKitTest`, one per item or more. Seven lists against the New Antioch line, 120 games each on seed 11, and two of them again on seed 12: 440 wins of 1,080 after, 446 before. No list moved beyond chance.
+
+**Phone test:** 07 "RULES-34".

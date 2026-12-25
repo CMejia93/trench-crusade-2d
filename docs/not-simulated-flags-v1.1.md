@@ -15,10 +15,10 @@ A core rule carries `"sim": false` when the builder prices or validates it but t
 | Prussia | Tank-Splitter Sword (Melt Armour) | `Injury.rollDetailed(melt)` |
 | Abyssinia | Vanguard Forces (Flanking) | `Deployment.kt` |
 | Procession, Naval Raiders | Knightly Code, Wrath of God, Chosen Sons, Leviathan Bell | `GameFactions.kt`, `GameAttacks.kt`, `GameMovement.kt`; their info labels cleared by DOCS-3 |
-| Rule and model texts (DOCS-16) | Sworn Brethren, Automaton Destrier, Knightly Code, Puppet Master, Fade, Abyssal Armour, Broken on the Wheel, the Witchburner's four rules, the Ammo Monk's two, Unholy Hymns, Frightening Speed | the "not simulated" words inside these `rule-info` and `model-info` texts were stale; `NotSimulatedLabelsTest` now reads both files. Still true: Battlefield Vivisection, Curse on Creation (campaign), Goetic Magick in a Heretic Legions warband |
+| Rule and model texts (DOCS-16) | Sworn Brethren, Automaton Destrier, Knightly Code, Puppet Master, Fade, Abyssal Armour, Broken on the Wheel, the Witchburner's four rules, the Ammo Monk's two, Unholy Hymns, Frightening Speed | the "not simulated" words inside these `rule-info` and `model-info` texts were stale; `NotSimulatedLabelsTest` now reads both files. Still true: Battlefield Vivisection, Curse on Creation (campaign). Battlefield Vivisection and Goetic Magick in a Heretic Legions warband are played since RULES-34 |
 
 ## Flag moved to the rule that is really unsimulated
-- Pride: the flag now sits on "Armoury (Superior Arms)" (Petals of Blood Roses, Glorious Advance BLAST redirection).
+- Pride: the flag sat on "Armoury (Superior Arms)" for Petals of Blood Roses until RULES-34 played it.
 - Envy: "Envious Eyes" (builder limits the borrowed kit to the New Antioch and Sultanate armouries).
 - Gluttony: "Recruitment" (the Desecrated Saint's Seek Exploration Skill is a campaign step).
 
@@ -38,14 +38,14 @@ Greed: Mammonite Trade Network, The Prince of Greed (campaign). Éire: Followers
 | `salvage-golem` | campaign | labelled in its info panel |
 | `esaus-bargain` | campaign | labelled in its info panel |
 | `hallowed-anchorite` | campaign | labelled in its info panel |
-| `sniper-scope` | not simulated | labelled in its info panel |
-| `great-banner-of-new-antioch` | not simulated | labelled in its info panel |
+| `sniper-scope` | applied | Enhanced Accuracy, the dearer of two Rifles (`GameData.scopedRifle`, RULES-34) |
+| `great-banner-of-new-antioch` | applied | Rally to the Flag (`rally`, RULES-34) |
 | `smokescreen` | applied | Swathed in Smoke, a quarter chosen after deployment (`GameSmoke.kt`, RULES-22) |
-| `bestial-skin-cloak` | not simulated | labelled in its info panel |
-| `cruel-helmet` | not simulated | labelled in its info panel |
+| `bestial-skin-cloak` | applied | Spirit of the Beast (`beastSpirit`, `beastDash`, RULES-34) |
+| `cruel-helmet` | applied | Gruesome Weight (`gruesome`, RULES-34) |
 | `lordship-of-this-world` | not simulated | labelled in its info panel |
 | `piece-of-silver` | not simulated | labelled in its info panel |
-| `regimental-kasik` | not simulated | labelled in its info panel |
+| `regimental-kasik` | applied | (`lostForMorale`, `nearKasik`, RULES-34) |
 | `trench-companion` | not simulated | labelled in its info panel |
-| `petals-of-blood-roses` | not simulated | labelled in its info panel |
-| `ducal-winged-armour` | partly | armour, movement and FLYING applied; Steadfast labelled not simulated |
+| `petals-of-blood-roses` | applied | Glorious Advance (`gloriousAdvance`, RULES-34) |
+| `ducal-winged-armour` | applied | armour, movement, FLYING and Standfast (`standfast`, RULES-34) |

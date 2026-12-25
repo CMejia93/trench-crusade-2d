@@ -20,7 +20,7 @@
 | Movement and measuring (Rulebook pp.15-26) | Done (plan ee14c50, P1 20d8dcb, P2 9682d1c, P3 3ab2209 + 883e0ba, P4 384fe9c, P5 232ce69 + 0e2819b + 22e819d, P6 d71fbbd) | `docs/tabletop-movement-v1.1.md` | Tabletop measuring replaces the cell grid: every model stands on a real point (hundredths of an inch), bases fit the terrain and touch, never overlap; distances base to base with height; moves any angle; jumping gaps (p.20); Line of Sight from eyes to body, partial LoS and Cover (pp.15, 19). Both views draw models at their spot, a ghost base is dragged with a ruler, reach regions are one shape. The old grid mode is gone. Speed 1.17x/1.73x of the grid (budget 2x). |
 
 ## Known gaps in audited factions (rules the builder prices or validates but the simulator does not apply)
-- General: Patron Skills (Dragonslayer, Followers of Saint Patrick); labelled kit: RULES-34 (06, found by RULES-24).
+- General: Patron Skills (Dragonslayer, Followers of Saint Patrick); the only match kit still labelled "not simulated" is Trench Companion, Lordship of This World and Piece of Silver (RULES-34 part C, 03).
 - Tables (SCENARIOS-5): models deploy at ground level only, so a shooter reaches the bank by climbing in its first Activation.
 - New Antioch: Cold Steel discount only in the warband total; Specialist Force campaign parts; Flanking ignores a Scenario that makes Infiltrators deploy normally.
 - Sultanate: nothing (the Grand Cannon gun battery is simulated since SIM-25; the rest since SIM-12).
@@ -30,8 +30,8 @@
 - Pride/Greed campaign-only items.
 - Trench Pilgrims, Saint Methodius: Hallowed Anchorite (campaign), Patron (the Anchorite kit is simulated since SIM-14, 2026-12-13).
 - Procession: Broken on the Wheel as Trench Pilgrims (simulated; choice screen SIM-22, backlog).
-- Heretic Legions: Chattel (campaign); Avarice: the Place Altar ACTION of the Golden Calf Altar, Worship Mammon (campaign); Blasphemous Staff, Tartarus Claws and the Goetic Warlock's BLOOD MARKERS (RULES-34). The rest is simulated since SIM-15.
-- Heretic Naval Raiders: campaign Tormentor Chains (3 Glory, L2) not in the data; Blasphemous Staff, Tartarus Claws and the Goetic Warlock's BLOOD MARKERS (RULES-34). The rest is simulated since SIM-15.
+- Heretic Legions: Chattel (campaign); Avarice: the Place Altar ACTION of the Golden Calf Altar, Worship Mammon (campaign). The rest is simulated since SIM-15.
+- Heretic Naval Raiders: campaign Tormentor Chains (3 Glory, L2) not in the data. The rest is simulated since SIM-15.
 - Black Grail: Curse on Creation (campaign). The rest is simulated since SIM-13.
 
 ## Book inconsistencies decided in favour of the Rulebook or the sister book

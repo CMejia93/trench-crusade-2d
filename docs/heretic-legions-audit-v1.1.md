@@ -24,12 +24,14 @@ Dark Blessing, Law of Hell, Abiotic Life, Levitate, Loping Dash) are on the entr
 
 ## Simulated
 Stealth Generator (-1 DICE to Ranged Attacks at a Death Commando); Unholy Hymns on every Success Roll within 8" (attacks; the rest since RULES-29); Loping Dash; Law of Hell (the Court's code);
-the Infernal Bomb's BLAST, SCATTER, IGNORE COVER, IGNORE LONG RANGE, and (RULES-6) Infernal Strike, Mighty Explosion and Duck; the War Wolf's attacks; Legionnaire profiles; every Builder rule.
+the Infernal Bomb's BLAST, SCATTER, IGNORE COVER, IGNORE LONG RANGE, and (RULES-6) Infernal Strike, Mighty Explosion and Duck; the War Wolf's attacks; Legionnaire profiles; every Builder rule; and since RULES-34 Silenced Pistol Silent, Hellbound Soul Contract Fiery Exodus,
+Blasphemous Staff Evil Power, Tartarus Claws Harrowing Assault and the Goetic Warlock paying its spells with BLOOD MARKERS.
+
+**Readings (RULES-34, 2026-12-25).** Evil Power is for Success Rolls, not Injury Rolls. Harrowing Assault works only in the bearer's own Activation, after both attacks of a CLEAVE.
 
 ## Not simulated (flagged)
 Puppet Master, Hide, Chattel (campaign) (Dark Blessing, Abiotic Life, Levitate: simulated by SIM-15), Infernal Bomb
-IGNORE ELEVATED POSITION, Silenced Pistol Silent, Blasphemous Staff Evil Power, Tartarus Claws Harrowing Assault, Hellbound Soul Contract
-Fiery Exodus, Goetic Warlock paying spells with BLOOD MARKERS in this faction.
+IGNORE ELEVATED POSITION.
 
 ## Book inconsistencies
 - Blasphemous Staff: "2 ☼" in the Armoury table (p.6), "2 👑" on p.7. The table is followed (2 ☼); check the PDF.

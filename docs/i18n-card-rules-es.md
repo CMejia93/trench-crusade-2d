@@ -160,8 +160,7 @@ Added by APP-158 (2026-12-22), **not yet seen by Christian**: Fell Arrows = "Fle
 | Slashing Attack | Ataque de tajo | assassins-dagger |
 | Speak a Blessing ACTION | Pronunciar una bendición (ACTION) | book-of-battle-prayers |
 | Spirit of the Beast | Espíritu de la bestia | bestial-skin-cloak |
-| Standfast | Mantener la posición | machine-armour, tank-palanquin |
-| Steadfast | Firme | ducal-winged-armour |
+| Standfast | Mantener la posición | machine-armour, tank-palanquin, ducal-winged-armour |
 | Survey the Land | Reconocer el terreno | binoculars |
 | Swathed in Smoke | Envuelto en humo | smokescreen |
 | Swinging Blow | Golpe de vaivén | tenderiser-maul, tenderiser-maul-crushing |

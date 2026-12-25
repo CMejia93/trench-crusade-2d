@@ -67,7 +67,7 @@ Rulebook BLAST (p.24): one Success Roll; on a hit every model within X" that has
 | Lance of Asmoday, New Sensations | Court p.27 | on a Critical, enemies within 2" of the target Down | yes | target + enemies within 2", chance of a Critical (APP-7 G3; measured before the pull of Yours to Take) |
 | AUTOMATIC weapons (e.g. Heavy Flamethrower) | Rulebook | later attacks may switch to a model within 6" | yes (engine picks) | first target only |
 | Masterwork Jezzail, Enhanced Bullets | Sultanate p.7 | roll > 7: Injury Roll for the closest enemy within (roll-7)" | yes: `enhancedBulletsVictim`, role `PASS_THROUGH` with the chance of a roll that reaches it (F2 fixed 2026-12-11) | - |
-| Petals of Blood Roses | Court (Pride) | BLAST redirection | not simulated (flagged) | - |
+| Petals of Blood Roses | Court (Pride) | BLAST redirection | played (RULES-34); not in the odds, since the new point is rolled for | - |
 | Oppressive Brilliance | Court (Pride) | every enemy within 8" at the end of the Saint's Activation | yes | passive, nothing to confirm |
 
 ## Findings (not changed here: no rule changes in this task)
