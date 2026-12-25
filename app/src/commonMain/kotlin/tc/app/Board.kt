@@ -228,9 +228,9 @@ private fun DrawScope.obstacleArt(look: Look, x: Float, y: Float, s: Float, sw: 
             }
             drawRoundRect(Color(0xFF9A7A3A), Offset(x + s * 0.3f, y + s * 0.62f), Size(s * 0.5f, s * 0.18f), androidx.compose.ui.geometry.CornerRadius(s * 0.09f))
         }
-        Look.TANK, Look.TRUCK, Look.GUN -> {
+        Look.TANK, Look.TRUCK, Look.GUN, Look.WAGON, Look.BOILER -> {
             // SCENARIOS-6: scorched armour plate, riveted, with a burnt hole
-            val plate = when (look) { Look.TANK -> Color(0xFF4A4A3A); Look.TRUCK -> Color(0xFF5A3A26); else -> Color(0xFF4E4A40) }
+            val plate = when (look) { Look.TANK -> Color(0xFF4A4A3A); Look.TRUCK, Look.WAGON -> Color(0xFF5A3A26); else -> Color(0xFF4E4A40) }
             box(plate, Offset(x + s * 0.04f, y + s * 0.04f), Size(s * 0.92f, s * 0.92f))
             for ((ox, oy) in listOf(0.14f to 0.14f, 0.86f to 0.14f, 0.14f to 0.86f, 0.86f to 0.86f)) drawCircle(Color(0xFF8A8A7A), s * 0.04f, Offset(x + s * ox, y + s * oy))
             drawCircle(Color(0xFF1A1612), s * 0.16f, Offset(x + s * 0.55f, y + s * 0.45f))

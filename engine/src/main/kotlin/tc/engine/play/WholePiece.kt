@@ -1,6 +1,7 @@
 package tc.engine.play
 
 import tc.engine.sim.Board
+import tc.engine.sim.Dress
 import tc.engine.sim.Look
 import tc.engine.sim.Pos
 import tc.engine.sim.Terrain
@@ -20,7 +21,7 @@ class WholePiece private constructor(
     val surface: Surface, val plain: Int,
     /** Its boards run down the table, not across. */
     val turned: Boolean,
-    /** A figure standing on [cells], which are drawn as they are. */
+    /** A figure standing on [cells], or parts of a building added to them (SCENARIOS-20): the cells are drawn as they are. */
     val onPlinth: Boolean,
     val parts: List<Part>,
 ) {
@@ -71,7 +72,7 @@ class WholePiece private constructor(
 
     companion object {
         private val VEHICLES = setOf(Look.TANK, Look.TRUCK, Look.GUN)
-        private val LOOKS = VEHICLES + setOf(Look.BEAMS, Look.CART, Look.WRECK)
+        private val LOOKS = VEHICLES + setOf(Look.BEAMS, Look.CART, Look.WRECK, Look.WAGON, Look.BOILER)
 
         // the last table worked out: the views ask again for the same board each time they are drawn
         private var last: Pair<Board, List<WholePiece>>? = null
@@ -87,7 +88,7 @@ class WholePiece private constructor(
                 val plinth = f.cells.filter { it.up == 0 && board.at(it) == Terrain.WALL }
                 return if (plinth.isEmpty()) emptyList() else listOf(statue(board, figure, plinth, f.turn))
             }
-            return f.cells.filter { it.up == 0 && board.obstacleAt(it) > 0 && board.lookAt(it) in LOOKS }.groupBy { board.lookAt(it) }.mapNotNull { (look, cells) -> piece(board, look, cells, f.turn) }
+            return dressed(board, f) + f.cells.filter { it.up == 0 && board.obstacleAt(it) > 0 && board.lookAt(it) in LOOKS }.groupBy { board.lookAt(it) }.mapNotNull { (look, cells) -> piece(board, look, cells, f.turn) }
         }
 
         private fun piece(board: Board, look: Look, cells: List<Pos>, turn: Int): WholePiece? {
@@ -96,6 +97,8 @@ class WholePiece private constructor(
             val pen = (0..3).map { Pen(cells, (turn + it).mod(4), g) }.firstOrNull { it.fits(look) } ?: return null
             when (look) {
                 Look.BEAMS -> { pen.beams(oh); return pen.piece(cells, Surface.PLANKS, 0x6A4C2C) }
+                Look.WAGON -> { pen.brokenWagon(oh); return pen.piece(cells, Surface.PLANKS, 0x7A5A34) }
+                Look.BOILER -> pen.boiler(oh)
                 Look.CART -> { pen.cart(oh); return pen.piece(cells, Surface.PLANKS, 0x6A4C2C) }
                 Look.WRECK -> pen.wreck(oh)
                 Look.TANK -> pen.tank(oh)
@@ -107,13 +110,123 @@ class WholePiece private constructor(
 
         /** Whether the cells lie as the drawing of [look] does. */
         private fun Pen.fits(look: Look): Boolean = when (look) {
-            in VEHICLES -> len >= wid
+            in VEHICLES, Look.BOILER -> len >= wid
+            Look.WAGON -> len > wid && wid == 2.0
             Look.CART -> wid == 0.5 && len >= 1 && own.size == (2 * len).toInt()
             // four cells in a row and two beside its middle
             Look.BEAMS -> len == 2.0 && wid == 1.0 && own.size == 6 && own.count { it.second > 0 } == 4 && own.all { (a, c) -> c > 0 || abs(a) < 1 }
             // a whole row, and one beside it that stops short of the front
             else -> wid == 1.0 && len > wid && own.count { it.second < 0 } == (2 * len).toInt() &&
                 own.filter { it.second > 0 }.map { it.first }.let { r -> r.isNotEmpty() && r.min() == 0.5 - len && r.size < 2 * len && r.max() - r.min() == r.size - 1.0 }
+        }
+
+        /** SCENARIOS-20: what is added to the cells of a piece with a [Dress], by what it is made of. Looks only: a crane's arm and a mill's sails stop nobody. */
+        private fun dressed(board: Board, f: TerrainFeature): List<WholePiece> {
+            val cells = f.cells.filter { it.up == 0 || f.dress == Dress.BARGE }.map { it.flat }.ifEmpty { return emptyList() }
+            val out = ArrayList<WholePiece>()
+            fun made(of: Surface, plain: Int, y: Double = 0.0, draw: Pen.() -> Unit) { out += Pen(cells, f.turn, y).also(draw).piece(cells, of, plain, onPlinth = true) }
+            fun wood(draw: Pen.() -> Unit) = made(Surface.PLANKS, 0x7A5A34, draw = draw)
+            fun iron(draw: Pen.() -> Unit) = made(Surface.METAL, 0x4A4A3A, draw = draw)
+            /** A band round the whole piece; its roof stays in sight on the 2D map. */
+            fun Pen.band(y0: Double, y1: Double, out: Double, rgb: Int) {
+                for (s in listOf(-1.0, 1.0)) { box(-len - out, len + out, y0, y1, s * (wid - 0.02), s * (wid + out), rgb); box(s * (len - 0.02), s * (len + out), y0, y1, -wid, wid, rgb) }
+            }
+            when (f.dress) {
+                Dress.WAGON -> {
+                    wood { for (s in listOf(-1.0, 1.0)) { box(-1.0, 1.0, 0.72, 2.7, s * wid, s * (wid + 0.07), 0x54291E); box(-0.04, 0.04, 0.72, 2.7, s * wid, s * (wid + 0.1), 0x2E2019) } }
+                    iron {
+                        band(0.0, 0.62, 0.03, 0x25221F); band(2.86, 2.97, 0.05, 0x3A3430)
+                        for (s in listOf(-1.0, 1.0)) {
+                            for (a in listOf(-3.9, -2.6, 2.6, 3.9)) box(a - 0.05, a + 0.05, 0.62, 2.86, s * wid, s * (wid + 0.05), 0x3A3430)
+                            box(-1.9, 1.9, 2.7, 2.78, s * wid, s * (wid + 0.09), 0x55504A)                    // the rail its door slides on
+                            for (a in listOf(-2.9, -1.9, 1.9, 2.9)) wheel(a, 0.4, 0.4, s * (wid + 0.02), s * (wid + 0.12), 0x4A4038)
+                        }
+                        for (e in listOf(-1.0, 1.0)) for (c in listOf(-1.1, 1.1)) box(e * len, e * (len + 0.16), 0.75, 1.0, c - 0.14, c + 0.14, 0x55504A)   // buffers
+                    }
+                }
+                Dress.WATER_TOWER -> iron {
+                    for (y in listOf(0.7, 2.0, 3.3, 4.6)) band(y, y + 0.14, 0.04, 0x54402F)
+                    box(len, len + 0.7, 2.4, 2.62, -1.2, -0.95, 0x4A4A3A); box(len + 0.5, len + 0.7, 1.7, 2.4, -1.2, -0.95, 0x4A4A3A)      // the spout
+                }
+                Dress.CRANE -> iron {
+                    for (a in listOf(-1.0, 1.0)) for (c in listOf(-1.0, 1.0)) box(a * (len - 0.3), a * (len + 0.05), 0.0, 4.95, c * (wid - 0.3), c * (wid + 0.05), 0x5A4A38)
+                    band(4.6, 4.92, 0.04, 0x5A4A38)
+                    for (s in listOf(-1.0, 1.0)) { slope(-len + 0.2, len - 0.2, s * (wid + 0.02), 0.06, 0.0, listOf(0.5, 4.6), 0x6A5640, 0.24); slope(-len + 0.2, len - 0.2, s * (wid + 0.02), 0.06, 0.0, listOf(4.6, 0.5), 0x6A5640, 0.24) }
+                    box(len - 0.75, len - 0.3, 5.0, 7.3, -0.22, 0.22, 0x5A4A38)                                 // the mast, on the deck's edge
+                    slope(len - 1.7, len + 3.0, 0.0, 0.26, 5.0, listOf(6.5, 9.0), 0x6A5640, 0.26)               // the arm over the quay
+                    box(len + 2.74, len + 2.8, 4.6, 8.7, -0.03, 0.03, 0x2A2826); box(len + 2.6, len + 2.94, 4.25, 4.6, -0.12, 0.12, 0x3A3632)     // its cable and hook
+                }
+                Dress.BARGE -> wood {
+                    box(-len + 0.12, len - 0.12, -1.3, -0.26, -wid + 0.12, wid - 0.12, 0x4A3A2A)              // the hull under the deck
+                    for (s in listOf(-1.0, 1.0)) { box(-len, len, -0.3, 0.1, s * (wid - 0.1), s * wid, 0x3E2F22); box(s * (len - 0.1), s * len, -0.3, 0.1, -wid, wid, 0x3E2F22) }
+                }
+                Dress.WINDMILL -> {
+                    wood {
+                        val a = len + 0.22
+                        beam(a, -2.3, a, 2.3, 0.14, 0.0, listOf(1.7, 6.7), 0x5E4630, 0.24)                    // a whole arm, and one snapped off
+                        beam(a, -1.9, a, 0.4, 0.14, 0.0, listOf(6.3, 3.9), 0x5E4630, 0.24)
+                        for (k in 0..4) { val c = 0.8 + k * 0.32; val y = 4.2 + c * 1.087; beam(a, c - 0.35, a, c + 0.45, 0.06, 0.0, listOf(y + 0.42, y - 0.42), 0x7A6040, 0.1) }     // the slats of one sail
+                    }
+                    iron { box(len, len + 0.4, 3.95, 4.45, -0.25, 0.25, 0x3A3632) }
+                }
+                Dress.CHIMNEY -> made(Surface.BRICK, 0x8A7F70, board.groundAt(cells.first()) + TableMeshes.PLINTH) {
+                    val red = 0x8A7F70
+                    box(-1.1, 1.1, 0.0, 1.6, -1.1, 1.1, red); box(-0.95, 0.95, 1.6, 4.0, -0.95, 0.95, red); box(-1.03, 1.03, 1.55, 1.8, -1.03, 1.03, 0x9A8F80)
+                    box(-0.62, 0.62, 4.0, 4.02, -0.62, 0.62, 0x120F0D)                                          // the flue
+                    box(-0.95, 0.95, 4.0, 4.7, -0.95, -0.62, red); box(-0.95, -0.62, 4.0, 5.5, -0.95, 0.35, red); box(0.62, 0.95, 4.0, 4.35, -0.95, 0.5, red); box(-0.95, -0.3, 4.0, 4.4, 0.62, 0.95, red)
+                }
+                Dress.FOUNTAIN -> {
+                    val y = board.groundAt(cells.first()) + TableMeshes.BASIN
+                    made(Surface.WATER, 0x24393A, y) { box(-len + 0.25, len - 0.25, 0.0, 0.08, -wid + 0.25, wid - 0.25, 0x24393A) }
+                    made(Surface.STATUE, 0xA49E92, y) {
+                        val pale = 0xA49E92
+                        for (s in listOf(-1.0, 1.0)) { box(-len, len, 0.0, 0.32, s * (wid - 0.26), s * wid, pale); box(s * (len - 0.26), s * len, 0.0, 0.32, -wid, wid, pale) }
+                        drum(0.0, 0.0, 0.3, 0.0, 1.2, 0x8A8478); drum(0.0, 0.0, 0.8, 1.15, 1.32, pale); drum(0.0, 0.0, 0.16, 1.3, 2.1, 0x8A8478)
+                    }
+                }
+                // lumps of coal, more of them toward the middle
+                Dress.COAL -> made(Surface.ROCK, 0x6A655C) {
+                    box(-len + 0.1, len - 0.1, 0.0, 0.04, -wid + 0.1, wid - 0.1, 0x1B1A19)
+                    for ((i, at) in own.withIndex()) for (k in 0..2) {
+                        val (a, c) = at; val far = maxOf(abs(a) / len, abs(c) / wid); val h = 0.12 + 0.42 * (1 - far) - 0.05 * k
+                        val o = ((i * 7 + k * 5) % 11) / 11.0 - 0.5; val u = ((i * 5 + k * 3) % 7) / 7.0 - 0.5
+                        beam(a + o * 0.5 - 0.2, c + u * 0.6 - 0.12, a + o * 0.5 + 0.2, c + u * 0.6 + 0.12 * (k - 1), 0.42, 0.0, listOf(h, h * 0.7), if ((i + k) % 3 == 0) 0x33302E else 0x242220)
+                    }
+                }
+                Dress.STONEWORK, Dress.CANAL, null -> {}
+            }
+            return out
+        }
+
+        /** A wheel on edge, [r] in radius about ([a], [y]), its faces at [c0] and [c1] across the piece. */
+        private fun Pen.wheel(a: Double, y: Double, r: Double, c0: Double, c1: Double, rgb: Int) {
+            box(a - r, a + r, y - r * 0.45, y + r * 0.45, c0, c1, rgb); box(a - r * 0.45, a + r * 0.45, y - r, y + r, c0, c1, rgb); box(a - r * 0.75, a + r * 0.75, y - r * 0.75, y + r * 0.75, c0, c1, rgb)
+        }
+
+        /** SCENARIOS-20: a wagon on its side, broken in two: its roof to one side, the frame and the wheels to the other. */
+        private fun Pen.brokenWagon(oh: Double) {
+            val red = 0x6E3828; val dark = 0x2A2522; val rust = 0x54402F
+            for (s in listOf(-1.0, 1.0)) {
+                val k = if (s < 0) 0.0 else 0.12                                                                 // one half lies a little askew
+                box(s * 1.1, s * (len - 0.05), 0.0, oh, -1.25 + k, wid - 0.15 - k, red)
+                box(s * 1.02, s * 1.1, 0.25, oh - 0.3, -1.0 + k, wid - 0.4 - k, 0x17120F)                       // the dark inside
+                slope(s * 1.1, s * 1.9, wid - 0.1 - k, 0.12, 0.0, listOf(oh * 0.35, oh * 0.9), 0x5E5044)        // the roof, torn at the break
+                box(s * 1.8, s * (len - 0.05), 0.0, oh * 0.97, wid - 0.15 - k, wid - 0.03 - k, 0x5E5044)
+                box(s * 1.2, s * (len - 0.1), 0.35, oh - 0.35, -1.5 + k, -1.25 + k, dark)                       // the frame
+                for (y in listOf(0.6, oh - 0.6)) wheel(s * (len - 1.0), y, 0.42, -1.85 + k, -1.5 + k, rust)
+                for (a in listOf(1.7, 2.6, 3.5)) box(s * (a - 0.05), s * (a + 0.05), 0.0, oh + 0.0, -1.29 + k, wid - 0.02 - k, dark)
+            }
+        }
+
+        /** SCENARIOS-20: a boiler torn from its bed: the barrel in hoops, the firebox at its back, a stub of pipe. */
+        private fun Pen.boiler(oh: Double) {
+            val iron = 0x4A4A3A; val rust = 0x5C402C
+            box(-len + 0.7, len - 0.2, oh * 0.08, oh * 0.92, -0.5, 0.5, iron); box(-len + 0.7, len - 0.2, oh * 0.24, oh * 0.76, -0.85, 0.85, iron); box(-len + 0.7, len - 0.2, oh * 0.15, oh * 0.85, -0.7, 0.7, iron)
+            for (a in listOf(-len + 1.1, 0.35, len - 0.45)) { box(a - 0.07, a + 0.07, oh * 0.06, oh * 0.95, -0.54, 0.54, rust); box(a - 0.07, a + 0.07, oh * 0.22, oh * 0.78, -0.9, 0.9, rust) }
+            box(-len + 0.06, -len + 0.8, 0.0, oh, -0.9, 0.9, 0x3A3630)                                         // the firebox
+            box(-len + 0.02, -len + 0.06, oh * 0.2, oh * 0.55, -0.35, 0.35, 0x17120F)
+            box(len - 0.2, len - 0.12, oh * 0.35, oh * 0.65, -0.35, 0.35, 0x2A2622)
+            for (a in listOf(-0.1, len - 0.8)) box(a, a + 0.25, 0.0, oh * 0.3, -0.75, 0.75, 0x3A2E26)           // its cradles
         }
 
         /** SCENARIOS-6: a wrecked tank: tracks, a hull with its glacis, the turret knocked askew and its barrel drooping. */

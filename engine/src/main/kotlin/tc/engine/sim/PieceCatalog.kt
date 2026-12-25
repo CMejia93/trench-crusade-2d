@@ -150,6 +150,10 @@ object PieceCatalog {
                 size("${w}x${d}x$top", (w to d) in setOf(5 to 5, 6 to 6, 7 to 7)) { TP.bastion(w, d, top) } }),
             lengths("redoubt", g, 6..8, setOf(6, 7, 8)) { TP.redoubt(it) }.let { PieceEntry(it.id, it.group, it.sizes, middle) },
             one("ridge", g) { TP.ridge() },
+            // SCENARIOS-20
+            one("railway-wagon", g, middle) { TP.railwayWagon() }, PieceEntry("station-platform", g, listOf(8, 10, 12).map { n -> size("$n") { TP.stationPlatform(n) } }, middle),
+            one("water-tower", g) { TP.waterTower() }, one("quay-crane", g) { TP.quayCrane() }, PieceEntry("terrace", g, listOf(8, 12).map { n -> size("$n") { TP.terrace(n) } }),
+            one("windmill-stump", g) { TP.windmillStump() },
             PieceEntry("ziggurat", g, listOf(size("12x10") { TP.ziggurat12x10() }, size("13x11") { TP.ziggurat() })),
         )
     }
@@ -162,6 +166,11 @@ object PieceCatalog {
             PieceEntry("trench-joined", g, listOf(6, 8, 12).map { n -> size("$n") { TP.dugTrenchV(n, stepSouth = false) } }),
             PieceEntry("trench-middle", g, listOf(6, 8, 12).map { n -> size("$n") { TP.dugTrenchV(n, stepNorth = false, stepSouth = false) } }),
             PieceEntry("trench-bend", g, listOf(size("7x6") { TP.dugBend() }, size("9x8") { TP.dugBend(9, 7) })),
+            // SCENARIOS-20
+            PieceEntry("canal", g, listOf(6, 8, 10, 12).flatMap { n -> (2..4).map { w -> size("${n}x$w") { TP.canal(n, w) } } }, firstKey = "10x3"),
+            PieceEntry("canal-joined", g, listOf(6, 8, 12).flatMap { n -> (2..4).map { w -> size("${n}x$w") { TP.canal(n, w, stepSouth = false) } } }, firstKey = "8x3"),
+            PieceEntry("canal-middle", g, listOf(6, 8, 12).flatMap { n -> (2..4).map { w -> size("${n}x$w") { TP.canal(n, w, stepNorth = false, stepSouth = false) } } }, firstKey = "8x3"),
+            PieceEntry("canal-basin", g, listOf(size("7x6") { TP.canalBasin() }, size("9x8") { TP.canalBasin(9, 7, 3) })),
             one("trench-junction", g, { Pos(5, 6) }) { TP.junction() },
             // the first form of a trench, bare cells at table level: known on old maps, no v1.1 trench (Rulebook p.31), so not offered
             one("trench-flat", g, offered = false) { TP.trenchSection() }, one("trench-flat-bend", g, offered = false) { TP.trenchBend() },
@@ -173,6 +182,7 @@ object PieceCatalog {
         return listOf(
             PieceEntry("bridge", g, (3..6).flatMap { top -> (1..2).flatMap { w -> (1..8).map { n -> size("${n}x${w}x$top", top != 4 && top != 6 && n in setOf(2, 3, 4, 5)) { TP.bridge(n, w, top) } } } }),
             PieceEntry("duckboards", g, (2..4).flatMap { n -> (1..2).map { w -> size("${n}x$w", w == 2) { TP.bridge(n, w, 0, name = "Duckboards") } } }),
+            one("barge", g) { TP.barge() },
             PieceEntry("catwalk", g, (3..4).flatMap { top -> (1..2).flatMap { w -> (3..12).map { n -> size("${n}x${w}x$top", n in setOf(4, 6, 8)) { TP.catwalk(n, w, top) } } } }),
             PieceEntry("gantry", g, listOf(4, 6, 8, 10).map { n -> size("$n") { TP.gantry(n) } }),
         )
@@ -186,6 +196,7 @@ object PieceCatalog {
             areas("swamp", g, 5..7, 4..5, setOf(5 to 4, 6 to 4, 7 to 5)) { w, h -> TP.swamp(w, h) },
             areas("lava", g, 4..6, 4..4, setOf(4 to 4, 6 to 4)) { w, h -> TP.lavaPool(w, h) },
             one("stream", g) { TP.stream(14, 3, 9) },
+            PieceEntry("coal-heap", g, listOf(4, 5).map { w -> size("${w}x4") { TP.coalHeap(w) } }),
         )
     }
 
@@ -199,23 +210,25 @@ object PieceCatalog {
             one("shrine", g) { TP.landmark() },
             one("wrecked-tank", g) { TP.wreckedTank() }, one("wrecked-transport", g) { TP.wreckedTransport() }, one("wrecked-gun", g) { TP.wreckedGun() },
             one("wrecked-cart", g) { TP.wreckedCart() }, one("wreck", g) { TP.wreck() },
+            one("wagon-on-side", g) { TP.wagonOnSide() }, PieceEntry("boiler", g, listOf(3, 4).map { n -> size("${n}x2") { TP.boiler(n) } }),
+            one("chimney-stump", g) { TP.chimneyStump() }, one("fountain", g) { TP.fountain() },
         )
     }
 
-    private class Known(val ref: PieceRef, val name: String, val kind: FeatureKind)
+    private class Known(val ref: PieceRef, val name: String, val kind: FeatureKind, val dress: Dress?)
     private val shapes: Map<Map<Pos, Cell>, List<Known>> by lazy {
         val out = LinkedHashMap<Map<Pos, Cell>, ArrayList<Known>>()
-        for (e in entries) for (s in e.sizes) for (t in e.turns(s.key)) e.piece(s.key, t)!!.let { p -> out.getOrPut(p.cells) { ArrayList() } += Known(p.ref!!, p.name, p.featureKind) }
+        for (e in entries) for (s in e.sizes) for (t in e.turns(s.key)) e.piece(s.key, t)!!.let { p -> out.getOrPut(p.cells) { ArrayList() } += Known(p.ref!!, p.name, p.featureKind, p.dress) }
         out
     }
 
     /**
-     * The entry, size and turn that give [piece], cell for cell and of the same kind; null when none does. A piece's name decides between two that are alike
+     * The entry, size and turn that give [piece], cell for cell, of the same kind and drawn as the same thing; null when none does. A piece's name decides between two that are alike
      * but for what stands on them (a saint's plinth and an angel's); any other name is the table's own ("Chapter house"). A piece with a front is alike at
      * several turns: its own [Piece.turn] decides, or else the first.
      */
     fun identify(piece: Piece): PieceRef? {
-        val alike = shapes[piece.cells]?.filter { it.kind == piece.featureKind } ?: return null
+        val alike = shapes[piece.cells]?.filter { it.kind == piece.featureKind && it.dress == piece.dress } ?: return null
         val first = alike.firstOrNull { it.name == piece.name } ?: alike.firstOrNull() ?: return null
         return (if (piece.front) alike.firstOrNull { it.name == first.name && it.ref.turn == piece.turn } ?: first else first).ref
     }

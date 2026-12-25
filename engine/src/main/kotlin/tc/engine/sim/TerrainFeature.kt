@@ -93,6 +93,8 @@ enum class FeatureKind {
     val turn: Int = 0,
     /** SCENARIOS-20: what the floor of a building is laid with ([Piece.floor]), or null for bare ground. */
     val floor: Pavement? = null,
+    /** SCENARIOS-20: what the piece is drawn as ([Piece.dress]). */
+    val dress: Dress? = null,
 ) {
     val isObjective: Boolean get() = objectiveMarker != null
     val x: Int get() = cells.minOf { it.x }
@@ -108,6 +110,12 @@ enum class FeatureKind {
  * sight reads it. [ROAD] and [RAILS] run along their rectangle, the wheel ruts or the track down its middle.
  */
 @Serializable enum class Pavement { COBBLES, ROAD, RAILS, FLAGSTONES, FLOORBOARDS, LAWN }
+
+/**
+ * SCENARIOS-20: what a piece is drawn as when its cells do not say: the roof of a wagon and the top of a platform are raised ground alike, and a canal is a trench
+ * faced in stone. Drawing only.
+ */
+@Serializable enum class Dress { WAGON, STONEWORK, WATER_TOWER, CHIMNEY, COAL, CRANE, CANAL, BARGE, FOUNTAIN, WINDMILL }
 
 /** SCENARIOS-20: a cell's paving ([Board.paving]). [turned]: its road, track or boards run north to south, not west to east. */
 @Serializable data class Paved(val surface: Pavement, val turned: Boolean = false)

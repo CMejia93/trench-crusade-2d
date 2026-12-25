@@ -62,12 +62,14 @@ enum class Terrain { OPEN, COVER, WALL, DIFFICULT, DANGEROUS, TRENCH, BLOCKER }
  * PLANKS (a barricade) and FENCE are line pieces, crossed; LEDGE is the flat broad end of a ruined wall, stood on (SCENARIOS-3). NONE is a bare obstacle with no look (test tables): standable, as before.
  * MASONRY is the wall of a ruined building, a corner ruin or a masonry wall piece (SCENARIOS-6): brick or stone, up to [MAX_BLOCKER_HEIGHT], climbed over as a sheer
  * surface (Rulebook p.30) and never stood on. BUNKS (a barracks' bunks), BEAMS (fallen timbers), CART (a wrecked cart), AMMO (ammunition boxes), SHELLS (spent shell cases), TANK, TRUCK and GUN
- * (a wrecked tank, transport and field gun, SCENARIOS-6) are crossed or climbed, never stood on.
+ * (a wrecked tank, transport and field gun, SCENARIOS-6), WAGON (one on its side) and BOILER (SCENARIOS-20) are crossed or climbed, never stood on.
  */
 enum class Look(val standable: Boolean) {
     NONE(true), BARREL(false), CRATES(false), ROCKS(true), DEBRIS(true), HEDGE(false), SANDBAGS(false), STONE_WALL(false), PILLAR(false),
     CRATE_STACK(true), WRECK(true), PLANKS(false), FENCE(false), LEDGE(true), MASONRY(false), BUNKS(false), BEAMS(false), CART(false),
-    AMMO(false), SHELLS(false), TANK(false), TRUCK(false), GUN(false)
+    AMMO(false), SHELLS(false), TANK(false), TRUCK(false), GUN(false),
+    // SCENARIOS-20; add new ones at the end: a saved match names them by their place
+    WAGON(false), BOILER(false)
 }
 
 /** The tallest a cover obstacle and a Line-of-Sight blocker may be, in inches (4": the masonry walls of ruined buildings, SCENARIOS-6). */

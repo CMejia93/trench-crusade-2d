@@ -164,7 +164,9 @@ object MapValidator {
             else { val q = Pos(b.width - 1 - p.x, b.height - 1 - p.y, 1); val d = b.decks.getValue(p); val e = b.decks[q]
                 e == null || d.h != e.h || d.t != e.t || d.ob != e.ob || d.post != e.post || (p in b.ladders) != (q in b.ladders) }
         val sym = all.firstOrNull(::uneven) ?: b.decks.keys.firstOrNull(::uneven)
-        check("half-turn-symmetry", true, sym == null, "the table is not the same turned half way round (first difference at $sym)") { all.filter(::uneven) + b.decks.keys.filter(::uneven) }
+        // SCENARIOS-20: a table set piece by piece (a real place) has no twins to compare; what each side pays to reach the objectives says whether it is fair
+        val twins = layout?.mirror ?: true
+        if (twins) check("half-turn-symmetry", true, sym == null, "the table is not the same turned half way round (first difference at $sym)") { all.filter(::uneven) + b.decks.keys.filter(::uneven) }
         val low = lowDecks(b)
         check("deck-room", true, low.isEmpty(), "a 32mm model does not fit under the deck at ${low.take(3)}") { low }
         // cover is a property of terrain pieces (Rulebook p.19: a piece at least 1/2" high), never a marker on bare ground
@@ -396,16 +398,17 @@ object MapValidator {
         val fairNotes = ArrayList<String>(); var fair = 1.0
         run {
             val sym2 = if (sym == null) 1.0 else 0.0
-            var d = 0.0; var n = 0
+            var d = 0.0; var n = 0; var left = 0.0; var right = 0.0
             for (o in objs) {
                 val m = o.objectiveMarker!!
-                val rm = Pos(b.width - 1 - m.x, b.height - 1 - m.y, m.up)
+                val rm = if (twins) Pos(b.width - 1 - m.x, b.height - 1 - m.y, m.up) else m
                 val cl = std[m]; val cr = rightReach[rm]
-                if (cl != null && cr != null) { d += Math.abs(cl - cr) / maxOf(1.0, maxOf(cl, cr).toDouble()); n++ }
+                if (cl != null && cr != null) { d += Math.abs(cl - cr) / maxOf(1.0, maxOf(cl, cr).toDouble()); n++; left += cl; right += cr }
             }
-            val costDiff = if (n == 0) 0.0 else d / n
-            fair = 0.7 * sym2 + 0.3 * (1.0 - costDiff).coerceIn(0.0, 1.0)
-            fairNotes += if (sym == null) "turned half way round the table is identical" else "not half-turn symmetric"
+            // without twins, both sides' way to all the objectives together
+            val costDiff = if (n == 0) 0.0 else if (twins) d / n else Math.abs(left - right) / maxOf(1.0, left, right)
+            fair = if (twins) 0.7 * sym2 + 0.3 * (1.0 - costDiff).coerceIn(0.0, 1.0) else (1.0 - costDiff).coerceIn(0.0, 1.0)
+            fairNotes += if (!twins) "set piece by piece, no twin sides" else if (sym == null) "turned half way round the table is identical" else "not half-turn symmetric"
             fairNotes += "objective approach costs differ by %.0f%% between the sides".formatted(costDiff * 100)
         }
         val vNotes = ArrayList<String>()
