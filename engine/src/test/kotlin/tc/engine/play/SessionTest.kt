@@ -211,4 +211,34 @@ class SessionTest {
         assertTrue(h.map { it.actor }.distinct().size >= 2, "both sides are recorded")
         assertEquals(h.map { it.turn }, h.map { it.turn }.sorted(), "oldest first")
     }
+
+    @Test
+    fun `the player picks where a Slavemaster's Yoke Fiend moves (Court p9) - RULES-36`() {
+        val court = Warband("me", listOf("sorcerer+slavemaster", "yoke-fiend"))
+        val s = InteractiveSession(data, court, theirs, Scenario.I, 5L, 0, manualDeploy = false, blessingPrompts = true).noPause()
+        val done = CountDownLatch(1); var card: Prompt.PuppetMove? = null; var goal: Pos? = null; var end: Pos? = null; var free = false
+        s.listener = { p ->
+            when (p) {
+                is Prompt.PickModel -> s.chooseModel(p.candidates.firstOrNull { it.def.id.startsWith("sorcerer") }?.also { it.sin = 3 } ?: p.candidates.first())
+                is Prompt.PickAction -> {
+                    val fiend = s.state.models.first { it.def.id.startsWith("yoke-fiend") }
+                    val cast = p.casts.firstOrNull { it.action.spell == "slavemaster" && it.action.cmd == "move" }
+                    if (card != null) { end = fiend.pos; free = !fiend.activated; done.countDown(); s.stop() }
+                    else if (cast != null) s.act(cast.action) else s.endActivation()
+                }
+                is Prompt.PuppetMove -> { card = p; goal = p.options.first { it != p.suggested }; s.puppetMove(goal!!) }
+                is Prompt.GoFirst -> s.goFirst(true)
+                is Prompt.SpendOnTest -> s.spendOnTest(0)
+                is Prompt.SpendOnAttack -> s.spendOnAttack(0)
+                is Prompt.SpendOnInjury -> s.spendOnInjury(InjurySpend.NONE)
+                is Prompt.GameOver -> done.countDown()
+                else -> {}
+            }
+        }
+        s.start()
+        assertTrue(done.await(60, TimeUnit.SECONDS), "stuck at ${s.prompt::class.simpleName}")
+        assertEquals(SLAVEMASTER, card?.what)
+        assertTrue(card!!.target.def.id.startsWith("yoke-fiend") && card!!.options.size > 1)
+        assertEquals(goal, end); assertTrue(free, "it can still be Activated this Turn")
+    }
 }

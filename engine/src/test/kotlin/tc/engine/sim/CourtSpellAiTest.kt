@@ -312,6 +312,41 @@ class CourtSpellAiTest {
         assertTrue(g.models[1].pos.x > 10, "${g.models[1].pos}")
     }
 
+    /** A Slavemaster Move Command to the cell [pick] chooses; returns the cells its player was offered. */
+    private fun commanded(g: GameState, pick: (List<Pos>) -> Pos): List<Pos> {
+        var cells = emptyList<Pos>()
+        g.choosers[0] = object : BloodChooser by NoChoice {
+            override fun commandMove(g: GameState, by: ModelState, f: ModelState, options: List<Pos>, what: String): Pos { assertEquals("Slavemaster", what); cells = options; return pick(options) }
+        }
+        g.apply(offered(g, "slavemaster").single { it.cmd == "move" }, SeededRng(1))
+        return cells
+    }
+
+    @Test fun `Slavemaster - the Move Command is a Move ACTION to the cell its player picks, and the Yoke Fiend can still be Activated (p9) - RULES-36`() {
+        val g = game(Triple(0, "praetor+slavemaster", p(3, 5)), Triple(0, "yoke-fiend", p(10, 5)), Triple(1, "lieutenant", p(30, 5)))
+        val motions = ArrayList<Motion>(); g.motion = { motions += it }
+        val cells = commanded(g) { it.first { c -> c == p(10, 8) } }
+        assertEquals(p(10, 8), g.models[1].pos)
+        assertTrue(cells.size > 20, "$cells")
+        assertTrue(motions.any { it is Motion.Travel }, "it walks there: $motions")
+        assertEquals(g.models[0], g.active); assertFalse(g.act.ended); assertFalse(g.models[1].activated)
+    }
+
+    @Test fun `Slavemaster - an engaged Yoke Fiend can be moved, as in a Move ACTION of its own (p9) - RULES-36`() {
+        val g = game(Triple(0, "praetor+slavemaster", p(3, 5)), Triple(0, "yoke-fiend", p(10, 5)), Triple(1, "lieutenant", p(11, 5)))
+        val cells = commanded(g) { it.first() }
+        assertTrue(cells.isNotEmpty() && g.models[1].pos == cells.first())
+        for (c in cells) { g.models[1].pos = c; assertTrue(g.near(g.models[1], g.models[2]), "$c leaves the enemy") }
+    }
+
+    @Test fun `Slavemaster - the commanded Move sets off a mine on its way (p9) - RULES-36`() {
+        val g = game(Triple(0, "praetor+slavemaster", p(3, 5)), Triple(0, "yoke-fiend", p(10, 5)), Triple(1, "lieutenant", p(30, 5)))
+        g.mines += GameState.Mine((0 until 12).map { p(13, it) }.toSet(), 2)
+        commanded(g) { it.maxBy { c -> c.x } }
+        assertTrue(g.mines.isEmpty(), "the mine went off")
+        assertEquals(g.models[0], g.active)
+    }
+
     @Test fun `Gift of the Sacrament and Day of His Wrath are weighed by the computer`() {
         val g = game(Triple(0, "lazarist-prophet", p(5, 5)), Triple(0, "leper-pilgrim", p(8, 5)), Triple(1, "lieutenant", p(30, 5)))
         g.models[1].blood = 3
