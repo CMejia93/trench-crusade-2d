@@ -43,7 +43,7 @@ object TrenchCompanionExport {
         val seconds = LinkedHashMap<String, Int>()
         for ((key, n) in r.models) if (n > 0) {
             val carried = data.model(Variants.granted(v, key)).weapons.mapNotNull { data.weapons[it] }.filter { "INNATE" !in it.tags }
-            for ((name, copies) in carried.groupingBy { it.name }.eachCount()) if (copies > 1) seconds.merge(name.substringBefore(" ("), (copies - 1) * n, Int::plus)
+            for ((name, copies) in carried.groupingBy { it.name }.eachCount()) if (copies > 1) name.substringBefore(" (").let { seconds[it] = (seconds[it] ?: 0) + (copies - 1) * n }
         }
         return batteries + seconds.map { (name, n) -> "$n x " + Tr.t("roster.second_copy", "name" to Names.weaponNamed(name)) }
     }
