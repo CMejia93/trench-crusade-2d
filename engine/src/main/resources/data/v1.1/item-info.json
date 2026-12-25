@@ -2317,7 +2317,7 @@
    "lore": "",
    "rules": [
     {
-     "name": "Evil Power (not simulated)",
+     "name": "Evil Power",
      "text": "Add +1 DICE to rolls for a model with a Blasphemous Staff, apart from rolls for taking a Dash ACTION or for Ranged or Melee Attacks."
     }
    ]

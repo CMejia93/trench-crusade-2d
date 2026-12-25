@@ -23,8 +23,8 @@ fun GameState.routeTests(m: ModelState, plan: Plan, dash: Boolean, heart: Boolea
     var extra = if (heart && blackHeartSin(m) > 0) 1 else 0
     // APP-235: Lustful, Leeching Presence and Unholy Hymns are read where the model starts
     val fixed = fixedTestParts(m).sumOf { it.second }
-    fun add(label: String, dice: Int = 0) { out += label to riskyChance(m, dice + fixed + extra); extra = 0 }
-    if (dash && !act.dashed) add("RISKY DASH", dashDice(m) + agile(m) + lopingDash(m))
+    fun add(label: String, dice: Int = 0, always: Int = fixed) { out += label to riskyChance(m, dice + always + extra); extra = 0 }
+    if (dash && !act.dashed) add("RISKY DASH", dashDice(m) + agile(m) + lopingDash(m), fixedTestParts(m, "RISKY DASH").sumOf { it.second })
     if (isFlying(m)) { if (planHazards(m, plan).isNotEmpty()) add("RISKY WIRE"); return out }
     var from = m.pos; var danger = dangerousTo(from, m)
     val halt = haltStep(m, plan.cells)
@@ -61,7 +61,7 @@ fun GameState.actionRoll(m: ModelState, a: Action.Cast, vs: ModelState? = null):
     val tn = t?.def?.name ?: Tr.t("preview.the_model")
     val self = t?.id == m.id
     fun r(title: String, risky: Boolean, pass: String, fail: String, src: String, vararg parts: Pair<String, Int>) =
-        ActionRoll(title, parts.filter { it.second != 0 }, risky, pass, fail, src)
+        ActionRoll(title, parts.filter { it.second != 0 }, risky, pass, fail, src, when (a.spell) { "torture" -> "TORTURE"; "necrotic-gaze" -> "NECROTIC GAZE"; else -> "" })
     val ends = Tr.t("preview.nothing_happens_and_the_activation")
     return when (a.spell) {
         "aim" -> r(Tr.t("preview.text", "rule" to Names.rule("Aim ACTION")), true, Tr.t("preview.dice_to_this_model_s"), ends, Tr.t("preview.new_antioch_p"), Tr.t("preview.text", "rule" to Names.rule("Aim ACTION")) to 2)
@@ -106,7 +106,7 @@ fun GameState.actionRoll(m: ModelState, a: Action.Cast, vs: ModelState? = null):
 
 /** Chance that [actionRoll] succeeds, before any choice (Blood Markers the opponent spends, Blessing Markers or Black Heart you spend). */
 fun GameState.actionChance(m: ModelState, r: ActionRoll): Double {
-    val net = r.net + fixedTestParts(m).sumOf { it.second }
+    val net = r.net + fixedTestParts(m, r.what).sumOf { it.second }
     return if (r.risky) riskyChance(m, net) else SuccessRoll.passChance(net).toDouble()
 }
 
@@ -130,8 +130,8 @@ fun GameState.specialTest(m: ModelState, a: Action.Cast): Pair<String, Double>? 
 fun GameState.explainAction(m: ModelState, a: Action.Cast, r: ActionRoll): tc.engine.rules.Explanation {
     val lines = ArrayList<tc.engine.rules.ExplainLine>()
     r.parts.forEach { (l, n) -> lines += diceLine(l, n, Names.model(m.def)) }
-    fixedTestParts(m).forEach { (l, n) -> lines += diceLine(l, n, Names.model(m.def)) }
-    val net = (r.parts + fixedTestParts(m)).sumOf { it.second }
+    fixedTestParts(m, r.what).forEach { (l, n) -> lines += diceLine(l, n, Names.model(m.def)) }
+    val net = (r.parts + fixedTestParts(m, r.what)).sumOf { it.second }
     fun info(s: String) = tc.engine.rules.ExplainLine(s, Names.model(m.def), null, tc.engine.rules.Kind.INFO)
     if (m.markers > 0) lines += info(Tr.t("preview.your_opponent_may_spend_this", "markers" to m.markers))
     if (m.blessing > 0) lines += info(Tr.t("preview.you_may_spend_blessing_markers"))
@@ -425,7 +425,7 @@ fun GameState.explainTest(m: ModelState, label: String): tc.engine.rules.Explana
         "DEFUSE MINE" -> Tr.t("preview.prussia_p_the_halts_at", "model" to Names.modelNamed("Combat Engineer"), "rule2" to Names.rule("Defuse Mine"))
         else -> Tr.t("preview.a_risky_success_roll_a")
     }
-    fixedTestParts(m).forEach { (l, n) -> dice += diceLine(l, n, Names.model(m.def)) }
+    fixedTestParts(m, label).forEach { (l, n) -> dice += diceLine(l, n, Names.model(m.def)) }
     if (m.id == active?.id && "black-heart" in m.def.abilities && "black-heart" !in m.spellsCast && spellBlood(m.side, m) > 0)
         dice += tc.engine.rules.ExplainLine(Tr.t("preview.may_pay_sin_marker_for", "rule" to Names.rule("Black Heart")), m.def.name, null, tc.engine.rules.Kind.INFO)
     val net = dice.filter { it.kind == tc.engine.rules.Kind.DICE }.sumOf { it.amount ?: 0 }

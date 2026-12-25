@@ -46,7 +46,7 @@ data class AffectedOdds(val model: ModelState, val role: AreaRole, val pHit: Dou
  * The base dice of a Success Roll that a special ACTION or a spell asks for (the parts printed in the book), whether it is Risky, and what success and
  * failure do. [GameState.actionRoll] is read both by the resolver (to roll) and by the odds shown to the player, so the two cannot drift apart.
  */
-data class ActionRoll(val title: String, val parts: List<Pair<String, Int>>, val risky: Boolean, val onPass: String, val onFail: String, val source: String) {
+data class ActionRoll(val title: String, val parts: List<Pair<String, Int>>, val risky: Boolean, val onPass: String, val onFail: String, val source: String, /** The roll's label for [fixedTestParts]: set for an ACTION that is itself an attack. */ val what: String = "") {
     val net get() = parts.sumOf { it.second }
 }
 
