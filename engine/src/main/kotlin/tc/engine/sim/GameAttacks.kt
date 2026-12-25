@@ -742,8 +742,10 @@ private fun GameState.creditKill(a: ModelState, w: WeaponDef, t: ModelState, blo
     if (a.meleeKillsThisTurn >= 2) deed(a.side, "Lord of War")
     if (a.eliteKills >= 2) deed(a.side, "Elite Hunter")
     if (a.enemyKills >= 3) deed(a.side, "Reaper")
-    if (dive && w.kind == WeaponKind.MELEE) deed(a.side, "Death From Above")
-    // Sharpshooter (II, Rulebook p.80): the shooter, not the target, is in cover; Long Range on an ELITE target (scored where listed: Elimination)
+    if (dive && w.kind == WeaponKind.MELEE && !fell) deed(a.side, "Death From Above")   // p.78: when the Fall did it, the Melee Attack did not
+    sceneKill(a, w, t, dive, fell)
+    if (fell) sceneFall(t, fellFrom, a.side)
+    // Sharpshooter (II, Rulebook p.80): the shooter, not the target, is in cover; Long Range on an ELITE target (scored where listed)
     if (w.kind == WeaponKind.RANGED && "ELITE" in t.def.keywords && !fell && attackContext(a, w, t, dive = dive).range == RangeBand.LONG && (inCover(t, a) || coverKeyword(a))) deed(a.side, "Sharpshooter")
     // The Other Dragon (VI, Rulebook p.88): an enemy with both ELITE and LEADER
     if ("ELITE" in t.def.keywords && isLeader(t)) deed(a.side, "The Other Dragon")
@@ -1061,7 +1063,7 @@ private fun GameState.attackCore(a: ModelState, w0: WeaponDef, t: ModelState, rn
         addBlood(a, placed, t)
     }
     // Lightbringer Rifle, Pride Comes Before the Fall (Pride, p.18): a Success or Critical Success makes a target within 2" of a ledge fall over the nearest one.
-    if (w.id == "lightbringer-rifle" && roll != RollResult.FAILURE && t.alive && "FLYING" !in t.def.keywords) pushOverLedge(t, rng)
+    if (w.id == "lightbringer-rifle" && roll != RollResult.FAILURE && t.alive && "FLYING" !in t.def.keywords) pushOverLedge(t, a.side, rng)
     if (w.kind == WeaponKind.MELEE && t.alive && t.blood > bloodBefore) {
         val placed = t.blood - bloodBefore
         if ("belly-of-the-beast" in t.def.abilities) { addBlood(a, 1, t); note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.blood_marker_on_3", "a" to name(a), "rule" to Names.rule("Belly of the Beast"))) }

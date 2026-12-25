@@ -62,12 +62,14 @@ enum class Terrain { OPEN, COVER, WALL, DIFFICULT, DANGEROUS, TRENCH, BLOCKER }
  * PLANKS (a barricade) and FENCE are line pieces, crossed; LEDGE is the flat broad end of a ruined wall, stood on (SCENARIOS-3). NONE is a bare obstacle with no look (test tables): standable, as before.
  * MASONRY is the wall of a ruined building, a corner ruin or a masonry wall piece (SCENARIOS-6): brick or stone, up to [MAX_BLOCKER_HEIGHT], climbed over as a sheer
  * surface (Rulebook p.30) and never stood on. BUNKS (a barracks' bunks), BEAMS (fallen timbers), CART (a wrecked cart), AMMO (ammunition boxes), SHELLS (spent shell cases), TANK, TRUCK and GUN
- * (a wrecked tank, transport and field gun, SCENARIOS-6) are crossed or climbed, never stood on.
+ * (a wrecked tank, transport and field gun, SCENARIOS-6), WAGON (one on its side) and BOILER (SCENARIOS-20) are crossed or climbed, never stood on.
  */
 enum class Look(val standable: Boolean) {
     NONE(true), BARREL(false), CRATES(false), ROCKS(true), DEBRIS(true), HEDGE(false), SANDBAGS(false), STONE_WALL(false), PILLAR(false),
     CRATE_STACK(true), WRECK(true), PLANKS(false), FENCE(false), LEDGE(true), MASONRY(false), BUNKS(false), BEAMS(false), CART(false),
-    AMMO(false), SHELLS(false), TANK(false), TRUCK(false), GUN(false)
+    AMMO(false), SHELLS(false), TANK(false), TRUCK(false), GUN(false),
+    // SCENARIOS-20; add new ones at the end: a saved match names them by their place
+    WAGON(false), BOILER(false)
 }
 
 /** The tallest a cover obstacle and a Line-of-Sight blocker may be, in inches (4": the masonry walls of ruined buildings, SCENARIOS-6). */
@@ -110,6 +112,8 @@ class Board(
     val parapet: Int = 0,
     /** MOVE-17: the decks, each keyed by its cell with `up` = 1. */
     val decks: Map<Pos, Deck> = emptyMap(),
+    /** SCENARIOS-20: the paved cells, by ground cell. Only the drawing reads it: movement, cover and sight never do. */
+    val paving: Map<Pos, Paved> = emptyMap(),
 ) {
     // what the board was built from, so [withPieces] can make a copy
     private val srcCells = cells.toList()
@@ -282,7 +286,7 @@ class Board(
         val feats = features.filter { keepParapet > 0 || !Maps.isParapet(it) }.map { f -> f.copy(cells = crop(f.cells), objectiveMarker = f.objectiveMarker?.takeIf(::keep)?.let(::sh)) }.filter { it.cells.isNotEmpty() }
         return Board(w, height, crop(srcCells, Terrain.OPEN), crop(srcHeights ?: List(width * height) { 0 }, 0), trenchSections.map { s -> s.filter(::keep).map(::sh) }.filter { it.isNotEmpty() },
             srcObst?.let { crop(it, 0) }, srcLooks?.let { crop(it, Look.NONE) }, feats, crop(srcSmoke), crop(pieces), crop(fire), crop(ladders),
-            elements.filterKeys(::keep).mapKeys { sh(it.key) }, crop(guns), zoneDepth, 0, keepParapet, decks.filterKeys(::keep).mapKeys { sh(it.key) })
+            elements.filterKeys(::keep).mapKeys { sh(it.key) }, crop(guns), zoneDepth, 0, keepParapet, decks.filterKeys(::keep).mapKeys { sh(it.key) }, paving.filterKeys(::keep).mapKeys { sh(it.key) })
     }
 
     /** What [Sight] has worked out between two spots on this table, shared by every game on it (see [Sight.key]). */
@@ -391,17 +395,17 @@ class Board(
     /** One of the [pieces] stands on `p`. */
     fun hasPiece(p: Pos): Boolean = pieceOn.has(p)
     /** A copy of this board with more impassable pieces on it (the board itself never changes, games run side by side on one table). */
-    fun withPieces(extra: Set<Pos>, gun: Boolean = false): Board = Board(width, height, srcCells, srcHeights, trenchSections, srcObst, srcLooks, features, srcSmoke, pieces + extra, fire, ladders, elements, if (gun) guns + extra else guns, zoneDepth, rim, parapet, decks).also { it.before = this; it.added = extra }
+    fun withPieces(extra: Set<Pos>, gun: Boolean = false): Board = Board(width, height, srcCells, srcHeights, trenchSections, srcObst, srcLooks, features, srcSmoke, pieces + extra, fire, ladders, elements, if (gun) guns + extra else guns, zoneDepth, rim, parapet, decks, paving).also { it.before = this; it.added = extra }
     /** APP-177: for a copy made by [withPieces], the board it was made from and the pieces put on it: its [ClearanceMap]s differ from that board's only round them. */
     internal var before: Board? = null
     internal var added: Set<Pos> = emptySet(); private set
     /** The other way round: these set-up pieces taken off again, with the ground under them as it was (RULES-12). */
-    fun withoutPieces(gone: Set<Pos>): Board = Board(width, height, srcCells, srcHeights, trenchSections, srcObst, srcLooks, features, srcSmoke, pieces - gone, fire, ladders, elements, guns - gone, zoneDepth, rim, parapet, decks)
+    fun withoutPieces(gone: Set<Pos>): Board = Board(width, height, srcCells, srcHeights, trenchSections, srcObst, srcLooks, features, srcSmoke, pieces - gone, fire, ladders, elements, guns - gone, zoneDepth, rim, parapet, decks, paving)
     /** A copy of this board with more cells ablaze (Undo Creation). */
-    fun withFire(extra: Set<Pos>): Board = Board(width, height, srcCells, srcHeights, trenchSections, srcObst, srcLooks, features, srcSmoke, pieces, fire + extra, ladders, elements, guns, zoneDepth, rim, parapet, decks)
+    fun withFire(extra: Set<Pos>): Board = Board(width, height, srcCells, srcHeights, trenchSections, srcObst, srcLooks, features, srcSmoke, pieces, fire + extra, ladders, elements, guns, zoneDepth, rim, parapet, decks, paving)
     /** A copy of this board with an Elemental Obstacle on it (SIM-12). */
     fun withElement(cells: Set<Pos>, element: String): Board =
-        Board(width, height, srcCells, srcHeights, trenchSections, srcObst, srcLooks, features, srcSmoke, pieces, fire, ladders, elements + cells.associateWith { element }, guns, zoneDepth, rim, parapet, decks)
+        Board(width, height, srcCells, srcHeights, trenchSections, srcObst, srcLooks, features, srcSmoke, pieces, fire, ladders, elements + cells.associateWith { element }, guns, zoneDepth, rim, parapet, decks, paving)
     /** A copy of this board with a terrain piece taken away: its cells become Open ground at the level beside them (Explosive Charges, Sultanate p.20). */
     fun without(gone: Set<Pos>): Board {
         val level = gone.flatMap { neighbors(it) }.filter { it.up == 0 && it !in gone }.minOfOrNull { groundAt(it) } ?: 0
@@ -409,7 +413,7 @@ class Board(
         val lost = features.filter { f -> f.cells.any { it in gone } }.flatMap { it.cells }.toSet()          // MOVE-17: a destroyed piece takes its decks with it
         return Board(width, height, swap(srcCells, Terrain.OPEN), swap(ground.toList(), level), trenchSections, srcObst?.let { swap(it, 0) }, srcLooks?.let { swap(it, Look.NONE) },
             features.filter { f -> f.cells.none { it in gone } }, srcSmoke, pieces, fire - gone, ladders - gone, elements - gone, guns = guns, zoneDepth = zoneDepth, rim = rim, parapet = parapet,
-            decks = decks.filterKeys { it !in gone && it !in lost })
+            decks = decks.filterKeys { it !in gone && it !in lost }, paving = paving)
     }
     /** RULES-34: the ground level beside the cells [of], the lowest there is. */
     private fun levelBeside(of: Set<Pos>): Int = of.flatMap { neighbors(it) }.filter { it.up == 0 && it !in of }.minOfOrNull { groundAt(it) } ?: 0
@@ -444,7 +448,7 @@ class Board(
         val feats = features.map { o -> if (o === f) f.copy(cells = f.cells.map(::sh).toSet()) else if (Maps.isZoneTrench(o)) o.copy(cells = o.cells - covered) else o }.filter { it.cells.isNotEmpty() }
         return Board(width, height, lay(bare.srcCells) { at(it) }, lay(bare.ground.toList()) { groundAt(it) + up }, trenchSections.map { s -> if (s.all { it in f.cells }) s.map(::sh) else s },
             lay(bare.obst.toList()) { obstacleAt(it) }, lay(bare.looks.toList()) { lookAt(it) }, feats, srcSmoke, pieces, swap(fire), swap(ladders), elements, guns, zoneDepth, rim, parapet,
-            bare.decks + decks.filterKeys { it in f.cells }.map { (p, d) -> sh(p) to d.copy(h = d.h + up) })
+            bare.decks + decks.filterKeys { it in f.cells }.map { (p, d) -> sh(p) to d.copy(h = d.h + up) }, paving)
     }
     /**
      * MOVE-5, Rulebook p.19: "ladders, ramps, ropes, stairs, and other devices meant for climbing ... are treated as Open terrain". A step between

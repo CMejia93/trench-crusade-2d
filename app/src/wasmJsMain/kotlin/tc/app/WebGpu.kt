@@ -10,7 +10,9 @@ import org.jetbrains.skia.ColorType
 import org.jetbrains.skia.ImageInfo
 import org.khronos.webgl.ArrayBufferView
 import org.khronos.webgl.Float32Array
+import org.khronos.webgl.Float64Array
 import org.khronos.webgl.Int32Array
+import org.khronos.webgl.toDoubleArray
 import org.khronos.webgl.toFloat32Array
 import org.khronos.webgl.toInt32Array
 import org.khronos.webgl.toInt8Array
@@ -61,6 +63,10 @@ internal external interface PageTable : JsAny {
     fun at(x: Double, y: Double, w: Double, h: Double, pw: Int, ph: Int): Boolean
     fun nextFrame(then: (Double) -> Unit)
     fun card(): String
+    fun sunShadow(on: Boolean)
+    fun layer(on: Boolean)
+    fun watch()
+    fun seen(): Float64Array
     fun draw(force: Boolean): Boolean
     fun stop()
     fun close()
@@ -136,6 +142,16 @@ internal class WebGpu(private val page: PageTable) : Gpu3d {
 
     override val card: String by lazy { page.card() }
 
+    override val trial = object : GpuTrial {
+        override val density: Double get() = place?.let { it.pw / it.w } ?: 1.0
+        override fun sharpness(most: Double) { this@WebGpu.most = most; put() }
+        override fun sunShadow(on: Boolean) = page.sunShadow(on)
+        override fun layer(on: Boolean) = page.layer(on)
+        override fun watch() = page.watch()
+        /** The page's numbers: refused, its own ms, then when each frame was drawn. */
+        override fun seen(): TableTimes = page.seen().toDoubleArray().let { TableTimes(it.drop(2), it[0].toInt(), it[1]) }
+    }
+
     override fun lens(fovDeg: Double, aspect: Double, near: Double, far: Double) = page.lens(fovDeg, aspect, near, far)
     override fun look(ex: Double, ey: Double, ez: Double, tx: Double, ty: Double, tz: Double) = page.look(ex, ey, ez, tx, ty, tz)
 
@@ -145,10 +161,22 @@ internal class WebGpu(private val page: PageTable) : Gpu3d {
     override val canDraw: Boolean get() = hasSurface
     private var stopped = false
 
-    /** The table's place on the page: [x], [y] and the size in the page's pixels, [pw] x [ph] in the screen's. */
+    private class Place(val x: Double, val y: Double, val w: Double, val h: Double, val pw: Int, val ph: Int)
+    private var place: Place? = null
+    private var most = TABLE_SHARPNESS
+
+    /** The table's place on the page: [x], [y] and the size in the page's pixels (points), [pw] x [ph] in the screen's. */
     fun at(x: Double, y: Double, w: Double, h: Double, pw: Int, ph: Int) {
-        if (stopped || pw < 1 || ph < 1) return
-        if (page.at(x, y, w, h, pw, ph)) onResize(pw, ph)
+        if (pw < 1 || ph < 1) return
+        place = Place(x, y, w, h, pw, ph)
+        put()
+    }
+    /** APP-239: drawn at no more than [most] pixels to the point; the browser stretches it over its place. */
+    private fun put() {
+        val p = place ?: return
+        if (stopped) return
+        val k = p.pw / p.w; val pw = tablePixels(p.pw, k, most); val ph = tablePixels(p.ph, k, most)
+        if (page.at(p.x, p.y, p.w, p.h, pw, ph)) onResize(pw, ph)
         if (!hasSurface) { hasSurface = true; onSurface() }
     }
 

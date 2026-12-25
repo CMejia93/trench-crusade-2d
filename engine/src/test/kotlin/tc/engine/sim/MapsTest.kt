@@ -305,7 +305,8 @@ class MapPickerTest {
 
     @Test fun scenarioIWithObjectivesOnlyFitsTablesWhereTheyAreClear() {
         // every table of the collection carries its five objective pieces (SCENARIOS-7); a table with bare points fits only where they are clear
-        assertTrue(Maps.all.all { Scenario.I.misfit(it) == null })
+        assertTrue((Maps.all - Maps.brokenManors).all { Scenario.I.misfit(it) == null })
+        assertTrue(Scenario.I.misfit(Maps.brokenManors) != null, "SCENARIOS-22: the table of Hunt for Heroes has four objectives")
         val wire = MapLayout("wired", "Wired", 36, 36, listOf(Placement(TerrainPieces.redoubt(6), 15, 15, central = true)))
         assertTrue(Scenario.I.misfit(wire) != null, "a redoubt stands on the middle objective")
         assertEquals(null, Scenario.I.misfit(MapLayout("bare", "Bare", 36, 36, emptyList())))
@@ -325,7 +326,8 @@ class MapPickerTest {
     @Test fun everyModeHasSeveralTablesBuiltForIt() {
         for (sc in Scenario.all) {
             val own = Maps.madeFor(sc.id)
-            assertTrue(own.size >= 2, "${sc.id} has ${own.size} tables built for it")
+            // SCENARIOS-22: II and XI have one plain table each, with their mandatory pieces, until SCENARIOS-20 and SCENARIOS-21 give them a place
+            assertTrue(own.size >= if (Maps.byId(sc.mapId!!) in Maps.scenarioTables) 1 else 2, "${sc.id} has ${own.size} tables built for it")
             assertTrue(own.any { it.id == sc.mapId }, "${sc.id}'s default table is not built for it")
             for (l in own) assertEquals(null, sc.misfit(l), "${sc.id} does not fit ${l.id}, which is built for it")
         }

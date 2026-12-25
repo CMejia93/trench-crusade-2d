@@ -1,6 +1,7 @@
 package tc.engine.play
 
 import tc.engine.sim.Board
+import tc.engine.sim.Dress
 import tc.engine.sim.Look
 import tc.engine.sim.Maps
 import tc.engine.sim.Pos
@@ -82,7 +83,7 @@ object TrenchDecor {
 
     private class Slot(val p: Pos, val wx: Int, val wy: Int, val rise: Int) { val x get() = p.x + 0.5 + wx * 0.5; val y get() = p.y + 0.5 + wy * 0.5 }
 
-    private fun corridor(b: Board, p: Pos) = b.inBounds(p) && b.at(p) == Terrain.TRENCH && (b.groundAt(p) < 0 || Maps.isZoneTrench(b.featureAt(p)))
+    private fun corridor(b: Board, p: Pos) = b.inBounds(p) && b.at(p) == Terrain.TRENCH && (b.groundAt(p) < 0 || Maps.isZoneTrench(b.featureAt(p))) && b.featureAt(p)?.dress != Dress.CANAL
 
     /** The wall on one side of a corridor cell, or null: no wall 2" high, scatter or a deck in the way, an objective, a ladder that is climbed. */
     private fun slot(b: Board, p: Pos, wx: Int, wy: Int): Slot? {

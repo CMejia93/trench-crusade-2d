@@ -964,21 +964,11 @@ internal const val GUN_PULL = 0.125
  * placement (SIM-17).
  */
 internal fun aiObjectiveValue(g: GameState, m: ModelState, pos: Pos): Double {
-    val sc = g.scenario
-    if ("Trench Raider" in sc.deedVp && "Trench Raider" !in g.deeds[m.side]) {
-        val v = sc.deedVp.getValue("Trench Raider") * 12.0 * 2
-        val d = g.raidSections(m.side).minOfOrNull { sec -> sec.minOf { cheb(pos, it) } } ?: return 0.0
-        return if (d == 0) v else v * (1.0 - d / 26.0).coerceAtLeast(0.0) * 0.5
-    }
-    if (sc.vpPerObjectiveEachTurn == 0) return 0.0
-    val turnsLeft = (g.maxTurns - g.turn + 1).coerceAtLeast(1)
-    val perVp = 12.0 * minOf(turnsLeft, 3)
     var best = 0.0
-    for (o in sc.objectives) {
-        val d = g.board.objectiveSteps(o, pos)
-        val mine = g.objectiveController(o) == m.side
-        val v = sc.vpPerObjectiveEachTurn * perVp * (if (mine) 0.6 else 1.0)
-        best = maxOf(best, if (d == 0) v else v * (1.0 - d / 26.0).coerceAtLeast(0.0) * 0.5)
+    // SCENARIOS-22: each scenario lists its own goals ([goals])
+    for (goal in g.goals(m)) {
+        val d = goal.steps(pos)
+        best = maxOf(best, if (d == 0) goal.on else goal.on * (1.0 - d / 26.0).coerceAtLeast(0.0) * 0.5, if (d <= 1) goal.near else 0.0)
     }
     return best
 }

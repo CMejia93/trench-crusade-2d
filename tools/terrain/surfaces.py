@@ -521,6 +521,109 @@ def hedge(t):
                 t.dots([(y + s * d // 2, x + d)], light(q) if k == 2 and d < 2 else q)
 
 
+def cobbles(t):
+    """A street of small set stones in bowed rows, dirt in the joints."""
+    seam = rgb(0x322C26)
+    t.fill(seam)
+    ys = _cuts(t.n, 11)
+    worn = t.noise(28)
+    for i in range(11):
+        h = ys[i + 1] - ys[i]
+        k = 11 + i % 2
+        xs = _cuts(t.n, k)
+        off = int(t.r.integers(0, t.n))
+        for a, b in zip(xs, xs[1:]):
+            c = rgb([0x6B655B, 0x615B52, 0x756E63, 0x5A554E, 0x66594B][t.r.integers(5)])
+            if worn[(ys[i] + h // 2) % t.n, (a + off) % t.n] > 0.78:
+                c = _c(c * 0.86)
+            t.block(ys[i], a + off, h, b - a, c, 1, seam, max(2, t.px(3)))
+    dirt = (t.noise(15) > 0.8) & (t.noise(3) > 0.45)
+    t.put(dirt, rgb(0x4A3F31))
+
+
+def road(t):
+    """A dirt road, left to right: two wheel ruts either side of the middle, pressed smooth and wet, a crown between them."""
+    c = rgb(0x5A4C39)
+    _soil(t, c)
+    wob = ((t.noise(24, 90) - 0.5) * 0.16)
+    d = (t.y + 0.5) / (t.n / TILE_INCHES) - TILE_INCHES / 2 + wob
+    for at in (-0.62, 0.62):
+        rut = np.abs(d - at)
+        t.put(rut < 0.24, dark(c) * 1.12)
+        t.put((rut < 0.24) & (t.noise(16, 2) > 0.72), mid(c))
+        t.put((np.abs(d - at + 0.2) < 0.035), line(c) * 1.5)                 # its upper edge in shadow
+        t.put((np.abs(d - at - 0.24) < 0.035), light(c) * 0.95)              # its lower edge lit
+        t.put((rut < 0.16) & (t.noise(20, 5) > 0.86), rgb(0x414745))           # water standing in it
+    for y, x in t.spots(16, 17):
+        t.pebble(y, x, t.r.integers(3, 6), t.r.integers(2, 4), rgb([0x736C60, 0x655845, 0x5F5A52][t.r.integers(3)]))
+
+
+def rails(t):
+    """A railway track, left to right: ballast, sleepers across, two rails."""
+    t.fill(rgb(0x3A3631))
+    for y, x in sorted((tuple(p) for p in t.spots(420, 3.6)), key=lambda p: p[0]):
+        t.pebble(y, x, t.r.integers(3, 6), t.r.integers(3, 5), rgb([0x66615A, 0x5A554E, 0x706A60, 0x4F4A45][t.r.integers(4)]))
+    ppi = (t.n / TILE_INCHES)
+    row = lambda v: int(round((TILE_INCHES / 2 + v) * ppi))
+    y0, y1 = row(-0.92), row(0.92)
+    xs = _cuts(t.n, 5)
+    for i in range(5):                                                      # sleepers, their grain running along them
+        c = rgb([0x4E3C2A, 0x57432F, 0x463626][i % 3])
+        w = t.px(13)
+        x0 = xs[i] + t.px(6) + int(t.r.integers(0, t.px(2) + 1))
+        a, b = y0 + int(t.r.integers(0, t.px(3) + 1)), y1 - int(t.r.integers(0, t.px(3) + 1))
+        t.block(a, x0, b - a, w, c, 1)
+        for _ in range(7):
+            gx, gy, ln = x0 + int(t.r.integers(2, w - 3)), int(t.r.integers(a + 2, b - 12)), int(t.r.integers(5, 16) * t.k)
+            t.dots([(q, gx) for q in range(gy, min(gy + ln, b - 2))], mid(c))
+    steel = rgb(0x7C7A76)
+    for v in (-0.56, 0.56):
+        y, h = row(v) - t.px(3), t.px(6)
+        t.a[y - 1] = line(steel)
+        t.a[y:y + h] = rgb(0x5C4838)                                          # its rusty foot
+        t.a[y + t.px(1):y + h - t.px(2)] = steel
+        t.a[y + t.px(1)] = light(steel) * 1.1
+        t.a[y + h] = line(steel)
+        t.a[y + h + 1] = t.a[y + h + 1] * 0.6
+        rust = t.noise(9, 3)[y + t.px(2)] > 0.72
+        t.a[y + t.px(2), rust] = rgb(0x6A4630)
+        for x in xs[:-1]:                                                    # the chairs that hold it
+            t.dots([(y - 2, x + t.px(12)), (y - 2, x + t.px(13)), (y + h + 1, x + t.px(12)), (y + h + 1, x + t.px(13))], light(rgb(0x4A4A3A)))
+
+
+def flagstones(t):
+    """Large paving slabs, worn and cracked, moss and dirt in the joints."""
+    seam = rgb(0x39332B)
+    ys = _cuts(t.n, 4)
+    for i in range(4):
+        xs = [0] + sorted(int(t.n * v) for v in ((0.32, 0.6), (0.24, 0.58), (0.4, 0.7), (0.3, 0.66))[i]) + [t.n]
+        off = int(t.r.integers(0, t.n))
+        for a, b in zip(xs, xs[1:]):
+            c = rgb([0x736C61, 0x6A6359, 0x7B7469, 0x645E55][t.r.integers(4)])
+            t.block(ys[i], a + off, ys[i + 1] - ys[i], b - a, c, 1, seam, 2)
+            for _ in range(5):                                                 # wear
+                y, x = ys[i] + int(t.r.integers(4, ys[i + 1] - ys[i] - 5)), a + off + int(t.r.integers(4, b - a - 9))
+                t.dots([(y, x + d) for d in range(int(t.r.integers(2, 7)))], mid(c) if t.r.random() < 0.75 else light(c))
+    moss = (np.abs(t.a - seam).sum(-1) < 3) & (t.noise(12) > 0.6)
+    t.put(moss, rgb(0x454A30))
+    t.put((t.noise(17) > 0.87) & (t.noise(3) > 0.35), rgb(0x50483B))
+    for y, x in t.spots(4, 40):
+        t.crack(y, x, 20, seam, 0.55, light(rgb(0x6A6359)))
+
+
+def floorboards(t):
+    """A house's floor: long narrow boards, dull with dust and trodden plaster."""
+    ys = _cuts(t.n, 9)
+    for i in range(9):
+        c = rgb([0x5E4830, 0x553F29, 0x674F35, 0x594430][(i * 3 + i // 4) % 4])
+        cut = int(t.r.integers(0, t.n))
+        w = int(t.n * t.r.uniform(0.38, 0.62))
+        _wood(t, ys[i], cut, ys[i + 1] - ys[i], w, c)
+        _wood(t, ys[i], cut + w, ys[i + 1] - ys[i], t.n - w, _c(c * t.r.uniform(0.9, 1.05)))
+    dust = (t.noise(24) > 0.68) & (t.noise(3, 2) > 0.55)
+    t.put(dust, _c(t.a[dust] * 0.75 + (26, 24, 21)))
+
+
 # id, painter, where it is used. The order is the texture array's layer order: add new surfaces at the end.
 SURFACES = [
     ("earth", earth, "open ground, banks and hills from above"),
@@ -544,6 +647,11 @@ SURFACES = [
     ("lava", lava, "lava"),
     ("statue", statue, "statues"),
     ("hedge", hedge, "hedges"),
+    ("cobbles", cobbles, "streets and squares"),
+    ("road", road, "dirt roads, ruts left to right about the middle"),
+    ("rails", rails, "railway tracks, left to right about the middle"),
+    ("flagstones", flagstones, "paved yards, quays and floors"),
+    ("floorboards", floorboards, "wooden floors"),
 ]
 
 

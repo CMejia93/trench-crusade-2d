@@ -1,0 +1,67 @@
+# SCENARIOS-29: six war-torn battlefields, one for each 36" scenario in the app (plan)
+
+Written against 4a315521 (main, 2026-12-25, the planner). No code changed or run. Christian, 2026-12-25, on the six designs of SCENARIOS-21: "All good, would like also more battlefield/ war themed maps too".
+
+**Lane, model, size:** [THREAD] [Opus], 2-3 h Active in four parts, a gate after P1; the balance games of P3 add 2-3 h of machine time in the background. Compare SCENARIOS-20 (thirteen pieces, 40 min) and SCENARIOS-21 P1 (six designs with sheets, about 30 min).
+**Waits:** ⛓ SCENARIOS-21: `Maps.places`, `PlacesTest`, the home scenario and the table list grouped by scenario.
+**Collisions checked (4a315521):** SCENARIOS-21 (being built): locked. SCENARIOS-23 (being built) and 24 to 28: `Maps.kt`, `TerrainPieces.kt`, `PieceCatalog.kt`, ordered: whoever lands second rebases. SCENARIOS-24 and 28 need 8" x 4" trench sections and bunkers: reuse this plan's pillbox if it is there. APP-239: it changes how the 3D table is drawn, so a new surface or look goes in after a rebase over it. SIM-60 (finding): the AI's play in II and XI, no shared file. APP-146, BUILD-1, RULES-37, the rest: none. Uncommitted work in the threads building SCENARIOS-21 and 23 could not be seen.
+
+## The battlefields
+The six of SCENARIOS-21 are places the war came to. These are the war's own ground. All 36" square, zones unchanged; the rules for a place are SCENARIOS-21's: a 3" level and one of 5" or more, cover from zone to zone, two routes for a 60 mm base and some for infantry only, no smoke (SCENARIOS-17), buildings and pieces standing once.
+
+| Battlefield (id) | Home scenario | Also | Archetype (p.32) | What is there |
+|---|---|---|---|---|
+| The Gun Line (`gun-line`) | I | XII | No Man's Land | an artillery position in a shell-torn wood: three gun pits with their field guns, a ruined forester's house and a ruined battery office hold the five objectives; shattered trunks, felled trees, shell stores, a 5" observation post, a light railway, wire |
+| The Command Post (`command-post`) | II | XII | No Man's Land | a headquarters dug in behind the line: four objective pieces, two concrete pillboxes, a ruined farmhouse and a signal station; a dug trench between them, a 5" lookout, staff cars and a wrecked transport, a roadside shrine, sandbag walls |
+| The Old Front Line (`old-front-line`) | IX | XII | Trench Lines | a fire trench with traverses dug 3" from the top edge to the bottom one, a support trench behind it and two communication trenches joining them; dugout entrances, duckboards, machine-gun nests at 3", a 5" sandbagged strongpoint, thick wire. No ruined buildings (not on p.32's list) |
+| The Broken Fort (`broken-fort`) | XI | XII | Decimated Ruins | a star fort after the bombardment: four corner bastions at 5" and the keep at 6" are the five objectives; breached curtain walls, casemates, a barrack block, a dry ditch, rubble ramps |
+| The Tank Graveyard (`tank-graveyard`) | XII | Elimination | No Man's Land | an assault that stopped here: wrecked tanks and transports in two lines, rows of tank traps, shell holes, a broken causeway at 3", a 5" wrecked landship to climb on, a flattened hamlet's last two walls, flooded ground |
+| The Mine Crater (`mine-crater`) | Elimination | XII | No Man's Land | a mine blown under the line: a 12" crater in the middle, 3" deep, with a raised lip; the cut ends of a trench on both sides, a 5" spoil heap, a ruined pumping house, a chapel wall, splintered trees, wire |
+
+- **Markers.** I: (18,18) (12,6) (23,6) (12,29) (23,29). II: (18,8) (18,28) (11,18) (25,18). XI: (10,10) (26,10) (10,26) (26,26) (18,18), each piece 5" or taller, 3" apart, the middle one tallest, with handholds (p.97; as `Maps.fiveSummits` has them). Each protected as the validator asks, in at least two ways on I's and II's. The book prefers ruined buildings for I and II (p.79, p.80): use one wherever the scene allows it.
+- **Archetype counts (p.32)** hold as for every place: No Man's Land two of each kind but smoke, Decimated Ruins six ruined buildings (over 8" counts as two).
+- **Defaults:** the Broken Fort becomes XI's table and the plain Five Summits goes; it takes the place of the hill town SCENARIOS-21 proposed for XI. The Command Post becomes II's table only if SCENARIOS-21 did not make the Villa so; the plain Broken Manors goes once II has a place of its own. The other four are extra choices beside today's defaults.
+- **Not here:** places for scenarios not yet in the app (a fortified farm, a railway bridge, burning farmland, a quarry, a gasworks) come with SCENARIOS-23 to 28.
+
+## P0: the pieces (about 30-40 min)
+Each in `PieceCatalog` with names in both catalogs, so the map builder has them too. Reuse first: wrecked tank, transport and gun, wire, craters, sandbag rings, duckboards, trenches, bastions, firing-step walls.
+
+| Piece | Size | Plays as |
+|---|---|---|
+| Pillbox | 6x5, 5x5 | a ruined building: 3" concrete walls with 1" loopholes and two ways in, its roof a deck at 3" with a ladder |
+| Gun pit with field gun | 5x5, 6x5 | a sandbag ring open at the back, the gun 2" high inside, a clear cell for a marker |
+| Shattered trunk | 1x1, 2x2 group | sight blocker 3" high |
+| Felled tree | 5x2, 7x2 | Difficult (p.29) |
+| Tank traps | rows of 3, 5 and 7, a gap every second cell | 1" cover, crossed as Open (p.30) |
+| Great crater | 12x12, 9x9 | ground stepping down 1" a cell to a flat floor 3" below the table; a broken lip 1" high as cover; walked in and out of everywhere, its floor hidden from the table |
+| Wrecked landship | 8x4 at 5" | raised ground, sheer, a ladder on one side and a broken track to climb by |
+| Spoil heap | 6x6 at 5" | raised ground, a slope on one side |
+| Sandbagged strongpoint | 5x5 at 5" | raised ground, steps, a 1" parapet with gaps |
+
+- Two surfaces, drawn only: `concrete`, and `churned` (torn, dry earth). `churned` must not be taken for `mud`, which means Difficult ground.
+- The crater's steps are not flat levels: check `second-level`, `trench-clear`, `no-unreachable-cells` and `no-overlap` with ground below 0 that is no trench.
+
+Commit: `SCENARIOS: SCENARIOS-29 P0 pillboxes, gun pits, a mine crater and other battlefield pieces (Rulebook p.29-31)`.
+
+## P1: the designs, then a gate (about 40 min)
+As SCENARIOS-21 P1: `MapLayout`s in a probe, every hard check passed, the longest open lane 24" or less, neither zone's floor sees the other's, a sheet each (from above, 3D from both zones, heights, markers, routes for 60 mm bases, two lines of story), 200 games each. Reuse its sheet tool.
+**Gate:** Christian approves, changes or renames each battlefield; P2 starts with those he approves.
+
+## P2: build them (about 30-40 min)
+1. The six join `Maps.places` with their home scenario, texts and names in English and Spanish (names marked for Christian in `docs/i18n-names-es.md`). Defaults as above; the plain tables they replace go, with their texts. A saved setup naming one falls back to the scenario's default.
+2. Failing tests first: `PlacesTest` covers them by its loops; add II's and XI's markers and XI's heights and spacing. `HuntAndHighGroundTest` moves to the new tables, or to a bare board, checking the same rules.
+
+## P3: even sides (about 30 min, plus the games)
+As SCENARIOS-21 P3: 1,200 games each in the home scenario, right minus left under 5%, terrain moved if not, a finding after three tries; then 400 in each other scenario it is listed for, only 10% or more acted on. Run them in parallel, no more at once than the PC has room for beside the other threads.
+
+Commits: `SCENARIOS: SCENARIOS-29 P2 six battlefields (Rulebook p.29-32, p.79-98)`, `SCENARIOS: SCENARIOS-29 P3 even sides`. Close: `docs/map-audit-v1.1.md`.
+
+## Tests to run
+- P0, failing first: each piece's heights, cover and ways up (`PlatformStandTest` for 60 mm bases on the roof, landship, heap and strongpoint); a shot out through a loophole; a model on the crater's floor is hidden from the table and walks out on any side without a Climb; tank traps crossed as Open; `PieceCatalogTest`.
+- `python tools/quicktest.py --run` once a part, the slow map and whole-game classes (`docs/testing.md`), `:engine:compileKotlinWasmJs`, app compile, CI.
+
+**Phone test:** the line SCENARIOS-21 adds to 07 ("can you tell what it is without its name?") covers these too.
+
+## Execution log
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|

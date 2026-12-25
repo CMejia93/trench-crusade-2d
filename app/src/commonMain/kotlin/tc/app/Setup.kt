@@ -480,13 +480,12 @@ private fun TableRow(st: SetupState, onMaps: () -> Unit) {
     }
 }
 
-/** The table: ★ tables built for the scenario first, then the others, greyed with the reason when terrain lies on an objective. */
+/** The table: ★ tables built for the scenario first, then the others, greyed with the reason when the scenario cannot be played on them. */
 @Composable
 internal fun TableBox(st: SetupState, modifier: Modifier) {
-    val misfit = Tr.t("ui.setup.misfit", "scenario" to shownName(st.scenario.name))
     val options = listOf(Choice<String?>(null, "★ ${shownName(st.ownMap.name)}", selected = st.picked == null)) +
         st.suited.map { l -> Choice<String?>(l.id, "★ ${shownName(l.name)}", selected = st.picked?.id == l.id) } +
-        st.rest.map { l -> Choice<String?>(l.id, shownName(l.name), enabled = st.scenario.misfit(l) == null, reason = misfit, selected = st.picked?.id == l.id) } +
+        st.rest.map { l -> val why = st.scenario.misfit(l); Choice<String?>(l.id, shownName(l.name), enabled = why == null, reason = why, selected = st.picked?.id == l.id) } +
         // APP-200: your own maps, by the name you typed
         st.own.map { m ->
             val l = m.layout
@@ -587,9 +586,8 @@ private fun TableNotes(st: SetupState) {
     else Text(m.blurb, color = P.ash, fontSize = 12.sp)
     Text(Tr.t("ui.setup.size", "w" to m.w - 2 * m.zone, "h" to m.h, "zone" to m.zone, "levels" to (m.levels.joinToString(", ") { "$it\"" })), color = P.ash, fontSize = 12.sp)
     st.scenario.advice(m)?.let { Text("⚠ $it", color = P.amber, fontSize = 12.sp) }
-    st.rest.filter { st.scenario.misfit(it) != null }.takeIf { it.isNotEmpty() }?.let { off ->
-        Text(Tr.t("ui.setup.greyed", "scenario" to shownName(st.scenario.name), "tables" to (off.joinToString { shownName(it.name) })), color = P.ash, fontSize = 12.sp)
-    }
+    for ((why, off) in st.rest.groupBy { st.scenario.misfit(it) }) if (why != null)
+        Text(Tr.t("ui.setup.greyed", "scenario" to shownName(st.scenario.name), "why" to why, "tables" to (off.joinToString { shownName(it.name) })), color = P.ash, fontSize = 12.sp)
 }
 
 @Composable

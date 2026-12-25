@@ -1,5 +1,8 @@
 package tc.app
 
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.clickable
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -508,6 +511,42 @@ internal fun HdBoardPane(
         swing(300)
     }
 
+    // APP-239: "Time the 3D table": the view turns by itself in one look after another, then everything is put back
+    var timing by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    suspend fun timeTable(trial: GpuTrial) {
+        take(); swingJob?.cancel()
+        val from = tc; val looks = TrialLook.on(trial.density); val lines = ArrayList<String>()
+        fun at(began: Long) = from.copy(spinDeg = from.spinDeg + TableTrial.spin(uptimeMillis() - began))
+        TableTrial.lines = emptyList(); TableTrial.copied = false
+        lines += Tr.t("ui.timings.trial", "card" to renderer.card.orEmpty(), "density" to trial.density, "step" to Holder.slowMatch)
+        try {
+            for ((i, l) in looks.withIndex()) {
+                timing = i + 1 to looks.size
+                renderer.look = l
+                trial.sharpness(l.sharpness); trial.sunShadow(l.shadow); trial.layer(l.layer)
+                val began = uptimeMillis()
+                val stop = if (l.redrawn) null else eachRefresh { renderer.aim(at(began)) }
+                try {
+                    var watching = false
+                    while (true) {
+                        val el = uptimeMillis() - began
+                        if (!watching && el >= TableTrial.WARM_MS) { watching = true; trial.watch() }
+                        if (el >= TableTrial.WARM_MS + TableTrial.COUNT_MS) break
+                        if (l.redrawn) androidx.compose.runtime.withFrameNanos { tc = at(began) }
+                        else delay(if (watching) TableTrial.COUNT_MS + TableTrial.WARM_MS - el else TableTrial.WARM_MS - el)
+                    }
+                } finally { stop?.invoke() }
+                lines += trial.seen().line(Tr.t("ui.timings.look." + l.text), renderer.width, renderer.height)
+            }
+            TableTrial.lines = lines
+        } finally {
+            renderer.look = null
+            trial.sharpness(TABLE_SHARPNESS); trial.sunShadow(true); trial.layer(true)
+            tc = from; renderer.aim(from)
+            timing = null
+        }
+    }
+
     Box(modifier.background(P.bg).clipToBounds().onSizeChanged { paneW = it.width.toFloat(); paneH = it.height.toFloat() }) {
         GpuSurface(gpu.getOrThrow(), Modifier.fillMaxSize())
         Canvas(
@@ -608,7 +647,16 @@ internal fun HdBoardPane(
         // a tap skips the followed shot at once
         if (following) Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { renderer.stopFollow() } })
         // APP-79: the frame rate only with Options > Show timings, at the top left under the Menu row (the bottom right holds the force counter)
-        if (Settings.showTimings) FrameRate(renderer, heat, Modifier.align(Alignment.TopStart).padding(start = 6.dp, top = HudLayout.TOP_CLEAR))
+        // APP-239: on the web in the middle, with the button, as the row of units covers the left; in portrait under the force counter
+        val trial = renderer.trial
+        if (Settings.showTimings) Column(Modifier.align(if (trial == null) Alignment.TopStart else Alignment.TopCenter).padding(start = 6.dp, top = if (trial != null && paneH > paneW) HudLayout.TOP_CLEAR + 124.dp else HudLayout.TOP_CLEAR), horizontalAlignment = if (trial == null) Alignment.Start else Alignment.CenterHorizontally) {
+            FrameRate(renderer, heat, Modifier)
+            // not in the Eye view, whose camera is another
+            if (trial != null && eye == null) Text(
+                timing?.let { (n, of) -> Tr.t("ui.timings.timing", "n" to n, "of" to of) } ?: Tr.t("ui.timings.time3d"), color = P.gold, fontSize = 12.sp,
+                modifier = Modifier.testTag("hud-time-3d").padding(top = 4.dp).background(Color(0xCC000000)).clickable(enabled = timing == null) { scope.launch { timeTable(trial) } }.padding(horizontal = 8.dp, vertical = 8.dp),
+            )
+        }
     }
 }
 
@@ -616,9 +664,10 @@ internal fun HdBoardPane(
 @Composable
 private fun FrameRate(renderer: TableRenderer, heat: State<Int?>, modifier: Modifier) {
     var fps by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(renderer) { while (true) { delay(500); fps = renderer.fps } }
+    var refused by remember { mutableIntStateOf(0) }
+    LaunchedEffect(renderer) { while (true) { delay(500); if (renderer.look == null) { fps = renderer.fps; refused = renderer.refused } } }
     Text(
-        "${kotlin.math.round(fps).toInt()} fps" + (heat.value?.let { " · " + Tr.t("ui.map.heat", "n" to it) } ?: "") + (renderer.card?.let { " · $it" } ?: ""), color = P.bone.copy(alpha = 0.7f), fontSize = 11.sp,
+        "${kotlin.math.round(fps).toInt()} fps" + (heat.value?.let { " · " + Tr.t("ui.map.heat", "n" to it) } ?: "") + (renderer.card?.let { " · ${renderer.width}x${renderer.height} · " + Tr.t("ui.timings.refused", "n" to refused) + " · $it" } ?: ""), color = P.bone.copy(alpha = 0.7f), fontSize = 11.sp,
         modifier = modifier.testTag("hud-fps").background(Color(0x88000000)).padding(horizontal = 4.dp),
     )
 }

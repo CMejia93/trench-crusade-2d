@@ -44,6 +44,9 @@ internal actual fun visibleWindowHeight(): androidx.compose.ui.unit.Dp {
 private val mainHandler by lazy { android.os.Handler(android.os.Looper.getMainLooper()) }
 internal actual fun postToUi(block: () -> Unit) { mainHandler.post(block) }
 
+/** Only the web's timings need it: a game on this device clocks itself (APP-39). */
+internal actual fun eachRefresh(seen: () -> Unit): (() -> Unit)? = null
+
 internal actual fun deviceLanguage(): String = java.util.Locale.getDefault().language
 
 internal actual fun dateText(ms: Long): String = java.text.DateFormat.getDateTimeInstance(

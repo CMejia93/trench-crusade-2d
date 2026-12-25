@@ -116,6 +116,7 @@ import tc.engine.sim.canStandAt
 import tc.engine.sim.retreatPointOk
 import tc.engine.sim.notSimulatedRolls
 import tc.engine.sim.objectiveController
+import tc.engine.sim.picksOf
 import tc.engine.sim.dangerousTo
 import tc.engine.sim.minesOnRoute
 import tc.engine.sim.planHazards
@@ -354,6 +355,8 @@ import kotlin.concurrent.Volatile
     val valueWins: Boolean = false,
     /** Luck of the Devil (Piece of Silver): the dice you have put aside. */
     val silver: Int = 0,
+    /** SCENARIOS-22: what you picked in secret after deployment, and what the opponent has revealed of its own (all of it once the game is over). */
+    val picks: tc.engine.sim.ScenePicks = tc.engine.sim.ScenePicks(), val picksTheirs: tc.engine.sim.ScenePicks = tc.engine.sim.ScenePicks(),
 ) {
     companion object { val EMPTY = ViewState(0, 0, "", emptyList(), 0, 0, emptyList(), emptyList(), null) }
 }
@@ -1774,6 +1777,12 @@ class InteractiveSession(
     /** The table as [side] may see it: whose models, points and objectives are its own, and only its own secrets. */
     private fun snapshotFor(side: Int): ViewState = reading(side) {
         val g = state
+        val picks = g.picksOf(side, own = true); val picksTheirs = g.picksOf(1 - side, own = false)
+        // SCENARIOS-22: a Mark and an Asset show on the model, to the side that picked it until it is revealed
+        fun picked(id: Int): List<StatusEffect> = buildList {
+            if (id in picks.marks || id in picksTheirs.marks) add(StatusEffect("mark", Tr.t("effect.mark"), StatusEffect.Kind.MARKER, icon = "◎", text = Tr.t("effect.mark_text")))
+            if (id == picks.asset || id == picksTheirs.asset) add(StatusEffect("asset", Tr.t("effect.asset"), StatusEffect.Kind.MARKER, icon = "★", text = Tr.t("effect.asset_text")))
+        }
         ViewState(
             g.turn, g.maxTurns, Names.shown(scenario.name),
             g.models.filter { !it.inside }.map {
@@ -1787,7 +1796,7 @@ class InteractiveSession(
                     gearRefs = g.data.gearOf(it.def).map { r -> ItemRef(r.id, Names.shown(r.name)) },
                     bookName = it.def.name, abilityInfo = tc.engine.data.ModelInfo.profile(g.data, it.def), keywords = it.def.keywords,
                     atX = it.at.x / 100f, atY = it.at.y / 100f,
-                    effects = StatusEffects.of(g, it, blackHeartArmed = options(side).blackHeartNext && it.side == side))
+                    effects = StatusEffects.of(g, it, blackHeartArmed = options(side).blackHeartNext && it.side == side) + (if (it.alive) picked(it.id) else emptyList()))
             },
             g.vp[side], g.vp[1 - side], log.toList().takeLast(200).map { Tr.read(it) }, scenario.objectives, g.active?.id,
             valueWins = scenario.valueWins, silver = g.silver[side],
@@ -1804,6 +1813,7 @@ class InteractiveSession(
             auras = Auras.of(g), smoke = g.smokeQuarters.toList(),
             history = synchronized(historyLog) { historyLog.toList() }.let { es -> if (two) es.map { it.told(Tr.lang) } else es },
             activationNo = activationNo, logFrom = maxOf(0, log.size - 200),
+            picks = picks, picksTheirs = picksTheirs,
         )
     }
 

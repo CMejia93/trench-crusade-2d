@@ -6,11 +6,9 @@ Written against 75af02ec (main, 2026-12-25, the planner). No code changed or run
 **Waits:** ⛓ SCENARIOS-20: the buildings, paving and pieces these tables are made of.
 **Collisions checked (75af02ec):** SCENARIOS-20: locked. SCENARIOS-22 to 28: `Maps.kt`, `Scenario.mapId`, `ScenarioTest`, split below. The rest as in SCENARIOS-20: none.
 
-## Choices: asked 2026-12-25, planned on the recommended answer
-1. **One-off buildings** (recommended) or mirrored tables. A town has one town hall, so pieces stand once and the sides are made even by measuring (P3). Mirrored: every place gets a half-turn twin of each building, P3 shrinks to a check, and a station gets two station houses.
-2. **What goes:** the six hand-made tables go once the places are in (recommended). The five random ones stay in the list under "Random ground", or Scenario I would drop from eleven tables to two.
-
-If he answers otherwise, amend before P1.
+## Decided (Christian, 2026-12-25)
+1. **Buildings stand once:** no half-turn twins. The sides are made even by measuring (P3).
+2. **The six hand-made tables go** once the places are in. The five random ones stay in the list under "Random ground", or Scenario I would drop from eleven tables to two.
 
 ## The places
 All 36" square, the zones and their trenches unchanged (SCENARIOS-5, 12, 14): pieces stand in x 8 to 27, only paving and craters reach further. Each has a 3" level and one of 5" or more (p.29), cover from zone to zone, two routes wide enough for a 60 mm base and some for infantry only (p.29, "Lanes and Shortcuts").

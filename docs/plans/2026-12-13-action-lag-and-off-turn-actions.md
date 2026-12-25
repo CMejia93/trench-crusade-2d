@@ -161,6 +161,9 @@ APP-73 (backlog, plan `docs/plans/archive/2026-12-16-app-73-75-success-roll-befo
 ## Amendment (2026-12-17, code)
 **Recommended model:** [Opus]. Christian (2026-12-17): every plan states the model to start it with; the tag on its 03 line.
 
+## Amendment (2026-12-25, APP-239)
+The lag Christian reported on the web page (two phones, 2026-12-25) is APP-239 (backlog): the page's drawing, not L3-L5. "Show timings" is empty on the web until APP-239 P1, so phone check APP-39 needs the Android app. L3-L5 still wait for its numbers.
+
 ## Progress (moved from the 03 entry on 2026-12-18, verbatim)
 - **APP-39** [THREAD] [Opus] (🔒 waits for phone check APP-39: L3-L5 start only after Christian sends the lag numbers; nothing else of APP-39 is left) (from 06; plan 2026-12-13) (L1 done 2026-12-13: `ActionTiming`, Options > Show timings, `SessionTimingTest`; on the PC a snapshot takes about 0.2 ms and a prompt build up to 6 ms, so the 2D animation wait is the main cost; phone numbers wanted before L3-L5; L2 done 2026-12-13: your own actions no longer hold the game in 2D or 3D, own moves at walking pace; left: L3-L5 only if the phone numbers call for them): actions lag behind the tap: a Dash starts late, and after it the Dash option stays on before the shoot and charge targets appear. Likely: the 2D view waits out your own animation (about 1.6 s for 6"), and the next prompt (odds and charge plans for every enemy) and a full `snapshot()` are built only after it. Plan: `docs/plans/2026-12-13-action-lag-and-off-turn-actions.md`, Part 1, and "Amendment (2026-12-16, APP-73)" (a Dash now waits for its dice; L5's second bullet dropped).
 

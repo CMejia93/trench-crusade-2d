@@ -113,7 +113,7 @@ private fun GameState.othismosStep(m: ModelState, t: ModelState, tp: Pos, mp: Po
     if (!board.passable(n) || drop(n, tp, t) > 0 || !fits(n, t)) return OthismosEnd.CRUSHED
     // the Bull is moving up behind it, so only other models are in the way
     if (crowded(n, t) { it !== m } || crowded(b, m) { it !== t } || !board.passable(b) || !fits(b, m) || Math.abs(drop(b, mp, m)) > 1 || board.dangerous(b)) return OthismosEnd.BLOCKED
-    return if (falls(tp, n, t)) OthismosEnd.FALL else null
+    return if (ledge(tp, n, t)) OthismosEnd.FALL else null
 }
 
 /** The straight push's direction, one cell per step. */
@@ -153,9 +153,9 @@ private fun GameState.othismosPush(m: ModelState, t: ModelState, rng: Rng) {
             applyHazardInjury(t, 0, rng, Tr.t("card.sultanate.is_crushed")); break
         }
         if (end == OthismosEnd.BLOCKED) break
-        val down = drop(t.pos, n, t)
+        val down = drop(t.pos, n, t); val edge = t.pos
         t.pos = n; trail += n; left -= step
-        if (end == OthismosEnd.FALL) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.sultanate.is_pushed_over_the_edge", "t" to name(t))); fallInjury(t, down, rng); break }
+        if (end == OthismosEnd.FALL) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.sultanate.is_pushed_over_the_edge", "t" to name(t))); fallInjury(t, down, rng, edge, m.side); break }
         m.pos = b; mine += b
         if (dangerousTo(n, t)) { terrainInjury(t, n, rng); if (!t.alive) break }
     }

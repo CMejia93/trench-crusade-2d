@@ -100,7 +100,7 @@ class MapGeneratorTest {
     }
 
     @Test fun aLowDeckAndADeckWithNoTwinAreRejected() {
-        fun report(piece: Piece, single: Boolean) = MapValidator.validate(MapLayout("d", "d", 43, 37, listOf(Placement(piece, 12, 10, single = single, id = "d")), zone = 3), flat)
+        fun report(piece: Piece, single: Boolean) = MapValidator.validate(MapLayout("d", "d", 43, 37, listOf(Placement(piece, 12, 10, single = single, id = "d")), zone = 3, mirror = true), flat)
         assertTrue(report(TerrainPieces.bridge(3, 2, 3), false).checks.filter { it.id == "deck-room" || it.id == "half-turn-symmetry" }.all { it.passed })
         assertTrue(report(TerrainPieces.bridge(3, 2, 1), false).hardFailures.any { it.id == "deck-room" })
         assertTrue(report(TerrainPieces.bridge(3, 2, 3), true).hardFailures.any { it.id == "half-turn-symmetry" })
@@ -361,7 +361,8 @@ class MapGeneratorTest {
         assertEquals(filed, l.objectives)
         assertEquals(filed, Maps.objectivesOf(l))
         assertEquals(3, l.zone)
-        assertTrue(Scenario.I.misfit(l) == null)
+        // SCENARIOS-22: it still loads and Elimination still takes it, but the book's scenarios are for 36" square tables with 6" zones
+        assertTrue(Scenario.SKIRMISH.misfit(l) == null); assertTrue(Scenario.I.misfit(l) != null)
     }
 
     @Test fun aBareCoverCellOfTheFirstFormatBecomesAnInchOfDebris() {

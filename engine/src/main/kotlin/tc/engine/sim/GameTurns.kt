@@ -301,6 +301,7 @@ fun GameState.endActivation() {
         for (e in enemiesOf(m).filter { within(it, m, 8) }) { addBlood(e, 1, m); note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.blood_marker_on", "e" to name(e), "rule" to Names.rule("Oppressive Brilliance"))) }
     if (m != null && m.sacrament != null && m.sacramentLive) { m.sacrament = null; m.sacramentLive = false; note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.s_ammunition_sacrament_ends", "m" to name(m))) }
     active = null; checkTrenchRaid()
+    if (m != null) sceneActivationEnd(m)
     if (m != null) { val e = settleEnd(m); lastEnd = e; activationEnded?.invoke(e) }
 }
 
@@ -781,11 +782,13 @@ internal fun GameState.deed(side: Int, name: String) {
 /**
  * Majority of the models standing on the objective wins control; ties and empty objectives are uncontrolled. The objective is the whole terrain
  * piece the marker `o` lies on (v1.1), or the 3x3 cells round the marker on a table that only has a point.
+ * In The High Ground the side with the higher model controls it first ([higherOn], Rulebook p.97).
  * Unresolved in the bundled v1.1 text: ties (kept uncontrolled) and how a base lying half over the edge counts (its centre decides).
  */
 fun GameState.objectiveController(o: Pos): Int {
     val n = IntArray(2)
     val area = board.objectiveArea(o)
+    higherOn(area)?.let { return it }
     for (m in models) if (m.onTable && m.pos in area) n[m.side]++
     return when { n[0] > n[1] -> 0; n[1] > n[0] -> 1; else -> -1 }
 }
@@ -793,6 +796,7 @@ fun GameState.objectiveController(o: Pos): Int {
 fun GameState.endTurn(rng: Rng) {
     if (over) return
     if (scenario.morale) { morale(rng); if (over) return }
+    sceneTurnEnd()
     if (scenario.vpPerObjectiveEachTurn > 0) for (o in scenario.objectives) {
         val c = objectiveController(o)
         if (c >= 0) { vp[c] += scenario.vpPerObjectiveEachTurn; note(Tr.t("log.turns.side_holds_objective_vp", "v" to ('A' + c), "oX" to o.x, "oY" to o.y, "vpPerObjectiveEachTurn" to scenario.vpPerObjectiveEachTurn)) }
@@ -803,6 +807,7 @@ fun GameState.endTurn(rng: Rng) {
 private fun GameState.endOfGame() {
     for (e in models.filter { it.inside }) { e.inside = false; e.status = Status.OUT; note(Tr.t("log.turns.is_still_inside_a_taken", "e" to name(e), "model" to Names.modelNamed("Sin Eater"))) }
     checkTrenchRaid()
+    sceneGameEnd()
     for (s in 0..1) for (d in deeds[s].keys) vp[s] += scenario.deedVp[d] ?: EXTRA_DEEDS.getValue(d)
     tally()
     finish(if (vp[0] > vp[1]) 0 else if (vp[1] > vp[0]) 1 else -1, Tr.t(if (scenario.valueWins) "card.turns.turn_limit_value_a_b" else "card.turns.turn_limit_vp_a_b", "v" to vp[0], "v2" to vp[1]))

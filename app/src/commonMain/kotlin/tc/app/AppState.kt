@@ -38,5 +38,6 @@ object Holder {
     val data: GameData by lazy { GameData.loadBundled() }
 }
 
-internal val SCENARIOS = listOf(Scenario.SKIRMISH, Scenario.I, Scenario.IX, Scenario.XII)
+/** Every scenario, in the book's order after the app's own (SCENARIOS-22). */
+internal val SCENARIOS = Scenario.all
 internal val STYLES = listOf(Personality.BALANCED, Personality.AGGRESSIVE, Personality.DEFENSIVE)

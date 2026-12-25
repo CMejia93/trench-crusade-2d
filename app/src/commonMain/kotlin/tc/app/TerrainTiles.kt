@@ -32,17 +32,21 @@ internal class TerrainTiles(strip: ImageBitmap) {
 
     /**
      * Fills a rectangle with [surface], in the map's coordinates ([s] is a cell). The pattern is laid from the map's corner, so neighbouring cells join;
-     * [turned] lays it a quarter round. Never smoothed: hard pixels, as the figures'.
+     * [turned] lays it a quarter round; [lane] (in cells) is where the middle of the pattern lies across it, a road's or a track's. Never smoothed: hard pixels, as the figures'.
      */
-    fun fill(scope: DrawScope, surface: Surface, x: Float, y: Float, w: Float, h: Float, s: Float, turned: Boolean = false, alpha: Float = 1f) {
+    fun fill(scope: DrawScope, surface: Surface, x: Float, y: Float, w: Float, h: Float, s: Float, turned: Boolean = false, alpha: Float = 1f, lane: Double? = null) {
         val shader = shaders.getOrNull(surface.ordinal) ?: return
         val k = perInch / s
         // a paint of its own each time: the map is painted off the UI thread too
         val paint = Paint().also { it.shader = shader; it.filterQuality = FilterQuality.None; it.isAntiAlias = false; it.alpha = alpha }
         scope.drawIntoCanvas { c ->
             c.save(); c.scale(1 / k, 1 / k)
-            if (turned) { c.rotate(90f); c.drawRect(Rect(y * k, -(x + w) * k, (y + h) * k, -x * k), paint) }
-            else c.drawRect(Rect(x * k, y * k, (x + w) * k, (y + h) * k), paint)
+            if (turned) c.rotate(90f)
+            // the pattern moved across, so its middle lies on the lane
+            val o = if (lane == null) 0f else ((if (turned) -lane else lane) * perInch).toFloat() - px / 2f
+            c.translate(0f, o)
+            if (turned) c.drawRect(Rect(y * k, -(x + w) * k - o, (y + h) * k, -x * k - o), paint)
+            else c.drawRect(Rect(x * k, y * k - o, (x + w) * k, (y + h) * k - o), paint)
             c.restore()
         }
     }
