@@ -236,12 +236,24 @@ data class TableCamera(
         val free = insets.free(w, h)
         return copy(spinDeg = 0.0).centredOn(x, z).panned((free.left + free.right) / 2 - w / 2, (free.top + free.bottom) / 2 - h / 2, h).copy(spinDeg = spinDeg)
     }
+    /**
+     * APP-237: this view, its zoom and turn kept, moved so that the table point ([x], [z]) is drawn exactly in the middle of the part of a [w] x [h] screen the
+     * HUD leaves free. Unlike [centring] the middle of the view may lie off the table, so a model in a corner stays where it is while the view turns.
+     */
+    fun standing(x: Double, z: Double, w: Double, h: Double, insets: ViewInsets = ViewInsets.NONE): TableCamera {
+        val free = insets.free(w, h)
+        val on = copy(targetX = x, targetZ = z)
+        // where the free middle meets the ground when the view looks straight at the point: the view moves by the difference
+        val eye = on.eye; val d = on.ray((free.left + free.right) / 2, (free.top + free.bottom) / 2, w, h)
+        val hit = eye + d * (eye.y / -d.y)
+        return copy(targetX = 2 * x - hit.x, targetZ = 2 * z - hit.z)
+    }
     /** APP-194: this view's zoom, or the closest one at which a unit and [CameraDirector.AROUND] inches round it still fit the part of the screen the HUD leaves free. */
     fun followZoom(w: Double, h: Double, insets: ViewInsets = ViewInsets.NONE): Double =
         minOf(zoom, framing(Shot(boardW / 2.0, boardH / 2.0, CameraDirector.AROUND, CameraDirector.AROUND, 0), w, h, insets).zoom)
-    /** APP-194: the view [k] of the way (0..1) from this one to standing on the table point ([x], [z]) at [toZoom], as [centring] puts it; the turn is this view's own. */
+    /** APP-194: the view [k] of the way (0..1) from this one to [standing] on the table point ([x], [z]) at [toZoom]; the turn is this view's own. */
     fun following(x: Double, z: Double, toZoom: Double, k: Double, w: Double, h: Double, insets: ViewInsets = ViewInsets.NONE): TableCamera {
-        val to = copy(zoom = toZoom).centring(x, z, w, h, insets)
+        val to = copy(zoom = toZoom).standing(x, z, w, h, insets)
         if (k >= 1) return to
         return copy(targetX = targetX + (to.targetX - targetX) * k, targetZ = targetZ + (to.targetZ - targetZ) * k, zoom = zoom * (toZoom / zoom).pow(k))
     }

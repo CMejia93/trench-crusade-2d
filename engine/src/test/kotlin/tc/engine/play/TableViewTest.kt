@@ -516,6 +516,30 @@ class TableViewTest {
         }
     }
 
+    /** APP-237: locked on a model the view may leave the table: a model in a corner stands exactly in the middle of the free screen, and stays there on every step and frame of a turn. */
+    @Test
+    fun aLockedModelStaysPutWhileTheViewTurns() {
+        val w = 800.0; val h = 360.0
+        for (insets in listOf(ViewInsets.NONE, ViewInsets.of(w, h, 200.0, 40.0, 0.0, 70.0))) for ((x, z) in listOf(0.5 to 0.5, 29.5 to 0.5, 14.0 to 29.0)) {
+            val free = insets.free(w, h)
+            for (step in 0 until TableCamera.STEPS) for (spin in listOf(0.0, -22.5, -7.0)) {
+                val c = TableCamera(30, 30, targetX = 15.0, targetZ = 9.0, turn = step, zoom = 3.0, spinDeg = spin).standing(x, z, w, h, insets)
+                assertEquals(3.0, c.zoom); assertEquals(step, c.turn); assertEquals(spin, c.spinDeg)
+                val p = assertNotNull(c.project(V3(x, 0.0, z), w, h))
+                assertEquals((free.left + free.right) / 2, p.x, 1e-6, "across, turn $step $spin"); assertEquals((free.top + free.bottom) / 2, p.y, 1e-6, "down, turn $step $spin")
+            }
+        }
+    }
+
+    /** APP-237: what a locked camera has to show fits a box round its model. */
+    @Test
+    fun aShotRoundALockedModelHoldsAllOfIt() {
+        val s = Shot(10.0, 12.0, 3.0, 4.0, 400).around(6.0, 13.0)
+        assertEquals(listOf(6.0, 13.0, 7.0, 5.0), listOf(s.cx, s.cz, s.halfW, s.halfH))
+        val p = Shot(0.0, 0.0, 1.0, 1.0, 400, points = listOf(FramePoint(5.0, 5.0, 0.5, 1.0), FramePoint(9.0, 5.0, 0.5, 1.0))).around(5.0, 5.0)
+        assertEquals(listOf(5.0, 5.0, 4.5, 0.5), listOf(p.cx, p.cz, p.halfW, p.halfH)); assertTrue(p.points.isEmpty())
+    }
+
     /** APP-97: a tap on the middle of a side edge turns the view one step that way; the corners and the rest of the screen do not. */
     @Test
     fun aTapOnTheMiddleOfASideEdgeTurnsTheView() {

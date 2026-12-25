@@ -82,7 +82,13 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /** APP-194: the 3D camera going along with the unit of [fx]; [start]: the view standing on it as it sets off; [done]: true once it has arrived, false when something else took the camera. */
-private class Ride(val fx: Fx, val start: TableCamera) { val done = kotlinx.coroutines.CompletableDeferred<Boolean>() }
+private class Ride(val fx: Fx, val start: TableCamera, var zoom: Double) { val done = kotlinx.coroutines.CompletableDeferred<Boolean>() }
+
+/**
+ * APP-237: the 3D camera locked on the model [id], which stands at ([x], [z]) inches, inside the HUD's [bands]: it gets there from [from] as [k] goes to 1,
+ * at [zoom], which the fingers change meanwhile.
+ */
+private class HdHold(val id: Int, val x: Double, val z: Double, val bands: ViewInsets, var from: TableCamera, var zoom: Double) { var k = 0.0 }
 
 /**
  * The HD-2D map (spike): the Filament table (TableRenderer) with a thin Compose layer on top that draws the highlights at their projected places
@@ -143,6 +149,8 @@ internal fun HdBoardPane(
     blast: AreaDraw? = null,
     /** APP-182: a target is being chosen (null: no): what to frame, who is seen, and whose status is hidden. */
     targets: TargetMarks? = null,
+    /** APP-237: the model the camera stays on (null: none); a drag does not pan then, and a zoom or a turn keeps the model in the middle. */
+    lock: Int? = null,
 ) {
     val latestPath by androidx.compose.runtime.rememberUpdatedState(path)
     val popNow = rememberPopClock(pops)
@@ -245,24 +253,34 @@ internal fun HdBoardPane(
     var glideJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     // the view swings round to its new step instead of jumping (22.5° steps, APP-97); a later turn carries on from where the view is
     var swingJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    // APP-237: the model the camera is locked on
+    val hold = remember { arrayOfNulls<HdHold>(1) }
+    val opening = remember { booleanArrayOf(lock != null) }   // a pane that appears with a lock (the 2D/3D switch) starts on the model
+    var paneW by remember { mutableFloatStateOf(0f) }; var paneH by remember { mutableFloatStateOf(0f) }
+    // APP-194: the unit the camera goes along with (null: none), and the action during which the player took the camera
+    val ride = remember { arrayOfNulls<Ride>(1) }
+    val taken = remember { arrayOfNulls<Fx>(1) }
+    /** [c] moved so that the model the camera is locked on stays where it is on the screen, whatever [c]'s turn (APP-237); a ride moves the camera itself. */
+    fun stay(c: TableCamera): TableCamera {
+        val h = hold[0]?.takeIf { ride[0] == null && paneW > 0f && paneH > 0f } ?: return c
+        val to = h.from.copy(turn = c.turn, spinDeg = c.spinDeg).following(h.x, h.z, h.zoom, h.k, paneW.toDouble(), paneH.toDouble(), h.bands)
+        return c.copy(targetX = to.targetX, targetZ = to.targetZ, zoom = to.zoom)
+    }
     fun swing(ms: Int) {
         swingJob?.cancel()
         if (tc.spinDeg == 0.0) return
         swingJob = scope.launch {
             val spin = Animatable(tc.spinDeg.toFloat())
-            spin.animateTo(0f, tween(ms, easing = FastOutSlowInEasing)) { tc = tc.copy(spinDeg = value.toDouble()) }
+            spin.animateTo(0f, tween(ms, easing = FastOutSlowInEasing)) { tc = stay(tc.copy(spinDeg = value.toDouble())) }
         }
     }
-    var paneW by remember { mutableFloatStateOf(0f) }; var paneH by remember { mutableFloatStateOf(0f) }
     // APP-49: where the running glide is heading (null when none), so the HUD places the roll strip against the resting framing
     val glideTo = remember { androidx.compose.runtime.mutableStateListOf<TableCamera?>(null) }
-    // APP-194: the unit the camera goes along with (null: none), and the action during which the player took the camera
-    val ride = remember { arrayOfNulls<Ride>(1) }
-    val taken = remember { arrayOfNulls<Fx>(1) }
     fun endRide(arrived: Boolean) {
         val r = ride[0] ?: return
         ride[0] = null; renderer.onPlay = null
         if (glideTo[0] === r.start) glideTo[0] = null
+        hold[0]?.let { it.from = tc; it.zoom = r.zoom; it.k = if (arrived) 1.0 else 0.0 }   // APP-237: locked where it is
         r.done.complete(arrived)
     }
     /** The player's hand on the camera wins over a glide (APP-32) and over following a unit, for the rest of its action (APP-194). */
@@ -278,25 +296,42 @@ internal fun HdBoardPane(
     fun follow(f: Fx, late: Boolean, bands: ViewInsets) {
         glideJob?.cancel(); glideTo[0] = null
         val w = paneW.toDouble(); val h = paneH.toDouble()
-        val v = latestView; val from = tc; val zoom = from.followZoom(w, h, bands)
+        val v = latestView; val from = tc
+        // APP-237: a camera that shows the whole field comes closer
+        val near = hold[0]?.zoom ?: if (from.zoom >= CameraDirector.LOCK_ZOOM) from.zoom else TableCamera.MAX_ZOOM
+        val zoom = from.copy(zoom = near).followZoom(w, h, bands)
         val way = (f.motion as Motion.Travel).path
         val began = uptimeMillis()
-        fun stand(t: Float, k: Double, turned: TableCamera): TableCamera? = CameraDirector.followed(f, v, t)?.let { (x, z) ->
-            val c = from.copy(turn = turned.turn, spinDeg = turned.spinDeg).following(x.toDouble(), z.toDouble(), zoom, k, w, h, bands)
+        fun stand(t: Float, k: Double, turned: TableCamera, at: Double): TableCamera? = CameraDirector.followed(f, v, t)?.let { (x, z) ->
+            val c = from.copy(turn = turned.turn, spinDeg = turned.spinDeg).following(x.toDouble(), z.toDouble(), at, k, w, h, bands)
             turned.copy(targetX = c.targetX, targetZ = c.targetZ, zoom = c.zoom)
         }
-        val r = Ride(f, stand(0f, 1.0, from) ?: return)
+        val r = Ride(f, stand(0f, 1.0, from, zoom) ?: return, zoom)
         glideTo[0] = r.start; ride[0] = r
         renderer.onPlay = step@{ id, t ->
             if (id != null && id != f.id) return@step      // a newer action, whose own framing is about to start
             // stopped short and taken back (an Undo): the camera stays where it is
             if (id == null && latestView.models.firstOrNull { it.id == f.motion.actor }?.pos != way.last()) { endRide(true); return@step }
             val k = if (late) 1.0 else CameraDirector.followEase(uptimeMillis() - began)
-            stand(t, k, tc)?.let { tc = it; renderer.aim(it) }
+            stand(t, k, tc, r.zoom)?.let { tc = it; renderer.aim(it) }
             if (t >= 1f && k >= 1.0) endRide(true)
         }
     }
+    /** APP-237: the camera goes to the model of [h] in [ms] and stays locked on it; it keeps the turn, which may change on the way. */
+    fun settle(h: HdHold, ms: Int) {
+        endRide(false)
+        glideJob?.cancel()
+        hold[0] = h; h.k = 0.0
+        if (ms <= 0) { h.k = 1.0; tc = stay(tc); glideTo[0] = null; return }
+        val dest = tc.copy(zoom = h.zoom).standing(h.x, h.z, paneW.toDouble(), paneH.toDouble(), h.bands)
+        glideTo[0] = dest
+        glideJob = scope.launch {
+            try { Animatable(0f).animateTo(1f, tween(ms, easing = FastOutSlowInEasing)) { h.k = value.toDouble(); tc = stay(tc) } }
+            finally { if (glideTo[0] === dest) glideTo[0] = null }
+        }
+    }
     fun glide(toX: Double, toZ: Double, toZoom: Double, ms: Int) {
+        hold[0]?.let { settle(HdHold(it.id, it.x, it.z, it.bands, tc, toZoom), ms); return }   // APP-237: a locked camera only zooms
         endRide(false)
         glideJob?.cancel()
         val from = tc
@@ -313,6 +348,13 @@ internal fun HdBoardPane(
                 }
             } finally { if (glideTo[0] === dest) glideTo[0] = null }
         }
+    }
+    /** APP-237: a pinch or the wheel under a lock: closer to the model or farther from it, also on its way there and while it walks. */
+    fun zoomLocked(by: Double) {
+        val h = hold[0] ?: return
+        h.zoom = (h.zoom * by).coerceIn(TableCamera.MIN_ZOOM, TableCamera.MAX_ZOOM)
+        ride[0]?.zoom = h.zoom
+        tc = stay(tc)
     }
     SideEffect {
         focus?.centre = { Offset(tc.targetX.toFloat(), tc.targetZ.toFloat()) }
@@ -345,8 +387,33 @@ internal fun HdBoardPane(
     }
     fun frame(shot: Shot?, ms: Int = shot?.ms ?: 0, bands: tc.engine.play.ViewInsets = insets) {
         if (shot == null || paneW <= 0f || paneH <= 0f) return
+        hold[0]?.let { h -> glide(h.x, h.z, tc.framing(shot.around(h.x, h.z), paneW.toDouble(), paneH.toDouble(), h.bands).zoom, ms); return }   // APP-237: far enough out for it all
         val c = tc.framing(shot.on(board), paneW.toDouble(), paneH.toDouble(), bands)
         glide(c.targetX, c.targetZ, c.zoom, ms)
+    }
+    // APP-237: the camera locked on a model; before every other framing, which then only zooms, or takes a camera just let go
+    val on = lock?.let { id -> view.models.firstOrNull { it.id == id && it.pos.x >= 0 } }
+    LaunchedEffect(on?.id, on?.atX, on?.atY, if (on == null) null else insets, paneW, paneH) {
+        if (paneW <= 0f || paneH <= 0f) return@LaunchedEffect
+        if (on == null) {
+            if (hold[0] == null) return@LaunchedEffect
+            hold[0] = null; glideJob?.cancel(); glideTo[0] = null
+            if (cam.freed) endRide(false)
+            ride[0]?.done?.await()
+            val back = tc.centredOn(tc.targetX, tc.targetZ)
+            if (glideTo[0] == null && (back.targetX != tc.targetX || back.targetZ != tc.targetZ)) glide(back.targetX, back.targetZ, back.zoom, CameraDirector.LOCK_MS)
+            return@LaunchedEffect
+        }
+        val was = hold[0]?.takeIf { it.id == on.id }
+        val zoom = was?.zoom ?: if (tc.zoom >= CameraDirector.LOCK_ZOOM) tc.zoom else tc.framing(CameraDirector.forPrompt(on), paneW.toDouble(), paneH.toDouble(), insets).zoom
+        val h = HdHold(on.id, on.atX.toDouble(), on.atY.toDouble(), insets, tc, zoom)
+        // the figure may still walk when its next choice is already there (APP-39)
+        while (true) {
+            val r = ride[0]?.takeIf { it.fx.motion.actor == on.id } ?: break
+            h.zoom = r.zoom; hold[0] = h; r.done.await(); h.from = tc
+        }
+        settle(h, if (opening[0]) 0 else CameraDirector.LOCK_MS)
+        opening[0] = false
     }
     // follow the action (the Options switch can turn it off); a pane that appears late (the view switch) jumps to the end framing (APP-18)
     LaunchedEffect(fx?.id) {
@@ -358,7 +425,8 @@ internal fun HdBoardPane(
         taken[0] = null
         endRide(false)
         // APP-194: a unit that moves on its own: the camera goes along with it
-        if (CameraDirector.follows(f) && paneW > 0f && paneH > 0f) { follow(f, f0 >= FxTiming.FOLLOW_UNTIL, latestInsets()); return@LaunchedEffect }
+        if (CameraDirector.follows(f) && paneW > 0f && paneH > 0f) { if (!cam.freed) follow(f, f0 >= FxTiming.FOLLOW_UNTIL, hold[0]?.bands ?: latestInsets()); return@LaunchedEffect }
+        if (lock != null || cam.freed) return@LaunchedEffect   // APP-237: the camera is on its model already, or stays where ⤢ or ⟲ put it
         // APP-99: a long shot that is followed starts close on the shooter while its dice roll
         val shooter = if (followFx && f0 < FxTiming.FOLLOW_UNTIL) latestView.models.firstOrNull { it.id == f.motion.actor } else null
         val shot = shooter?.let { CameraDirector.forShooter(it) } ?: CameraDirector.forFx(f, latestView) ?: return@LaunchedEffect
@@ -421,7 +489,7 @@ internal fun HdBoardPane(
         frame(CameraDirector.forPreview(previewFocus ?: return@LaunchedEffect))
     }
     LaunchedEffect(cam.n) {
-        if (cam.cmd !in GAME_CAMERA) take()
+        if (cam.cmd !in GAME_CAMERA && lock == null) take()
         when (cam.cmd) {
             "in" -> { val z = (tc.zoom * 1.35).coerceIn(TableCamera.MIN_ZOOM, TableCamera.MAX_ZOOM); glide(tc.targetX, tc.targetZ, z, 200) }
             "out" -> { val z = (tc.zoom / 1.35).coerceIn(TableCamera.MIN_ZOOM, TableCamera.MAX_ZOOM); glide(tc.targetX, tc.targetZ, z, 200) }
@@ -433,7 +501,7 @@ internal fun HdBoardPane(
             // APP-194: a question that comes while your unit still walks is shown once it has arrived, as in 2D; not when the camera was taken meanwhile
             "show" -> if (ride[0]?.done?.await() != false) frame(cam.shot, bands = latestInsets())
             // APP-101: the zoom and the turn stay
-            "centre" -> if (paneW > 0f && paneH > 0f) tc.centring(cam.at.x.toDouble(), cam.at.y.toDouble(), paneW.toDouble(), paneH.toDouble(), insets).let { glide(it.targetX, it.targetZ, it.zoom, 300) }
+            "centre" -> if (lock == null && paneW > 0f && paneH > 0f) tc.centring(cam.at.x.toDouble(), cam.at.y.toDouble(), paneW.toDouble(), paneH.toDouble(), insets).let { glide(it.targetX, it.targetZ, it.zoom, 300) }
             "focus" -> view.models.firstOrNull { it.id == view.activeId }?.let { a -> frame(CameraDirector.forFocus(a, cam.radius)) }
             else -> {}
         }
@@ -447,8 +515,8 @@ internal fun HdBoardPane(
                 .onGloballyPositioned { paneAt[0] = it }
                 .mouseCamera(
                     board,
-                    onZoom = { f, _ -> take(); tc = tc.zoomedBy(f.toDouble()) },
-                    onPan = { d -> take(); tc = tc.panned(d.x.toDouble(), d.y.toDouble(), paneH.toDouble()) },
+                    onZoom = { f, _ -> if (hold[0] != null) zoomLocked(f.toDouble()) else { take(); tc = tc.zoomedBy(f.toDouble()) } },
+                    onPan = { d -> if (hold[0] == null) { take(); tc = tc.panned(d.x.toDouble(), d.y.toDouble(), paneH.toDouble()) } },
                     onHover = { o ->
                         val hit = o?.let { p ->
                             val w = paneW.toDouble(); val hh = paneH.toDouble()
@@ -479,7 +547,7 @@ internal fun HdBoardPane(
                             // APP-97: the middle of the left or right edge turns the table, unless a model (or a ghost) is under the finger
                             val w = size.width.toDouble(); val h = size.height.toDouble()
                             val by = TableCamera.edgeTurn(o.x.toDouble(), o.y.toDouble(), w, h)
-                            if (by != 0 && TableSprites.pick(tc, o.x.toDouble(), o.y.toDouble(), w, h, latestStandees + latestPath?.standees.orEmpty()) == null) { take(); tc = tc.turned(by); swing(300) }
+                            if (by != 0 && TableSprites.pick(tc, o.x.toDouble(), o.y.toDouble(), w, h, latestStandees + latestPath?.standees.orEmpty()) == null) { if (hold[0] == null) take(); tc = tc.turned(by); swing(300) }
                             else cellAt(o)?.let { (p, id, at) -> latestTap(p, id, at) }
                         },
                     )
@@ -501,7 +569,8 @@ internal fun HdBoardPane(
                                     if (kotlin.math.abs(1 - zoom) * cs > slop || pan.getDistance() > slop) pastSlop = true
                                 }
                                 if (pastSlop) {
-                                    if (zc != 1f || pc != Offset.Zero) {
+                                    if (hold[0] != null) { if (zc != 1f) zoomLocked(zc.toDouble()) }   // APP-237: a drag does not pan
+                                    else if (zc != 1f || pc != Offset.Zero) {
                                         take()      // the player's hand wins (APP-32, APP-194)
                                         tc = tc.panned(pc.x.toDouble(), pc.y.toDouble(), size.height.toDouble()).zoomedBy(zc.toDouble())
                                     }

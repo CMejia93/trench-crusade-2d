@@ -28,6 +28,8 @@ data class Shot(val cx: Double, val cz: Double, val halfW: Double, val halfH: Do
         val z0 = points.minOf { it.z - it.r }; val z1 = points.maxOf { it.z + it.r }
         return copy(cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, halfW = (x1 - x0) / 2, halfH = (z1 - z0) / 2)
     }
+    /** APP-237: all it shows, in a box centred on ([x], [z]): how far a camera locked there has to zoom out for it. */
+    fun around(x: Double, z: Double): Shot = flat().let { it.copy(cx = x, cz = z, halfW = it.halfW + Math.abs(it.cx - x), halfH = it.halfH + Math.abs(it.cz - z), points = emptyList()) }
 }
 
 /**
@@ -109,6 +111,10 @@ object CameraDirector {
     /** APP-194: how far the camera has eased [ms] into following, from where it was (0) to standing on the unit (1). */
     fun followEase(ms: Long): Double = (ms.toDouble() / FOLLOW_MS).coerceIn(0.0, 1.0).let { it * it * (3 - 2 * it) }
     const val FOLLOW_MS = 250
+
+    /** APP-237: how long the camera takes to reach the unit it locks on, and the zoom under which it also comes closer (the whole field), as [forPrompt] frames it. */
+    const val LOCK_MS = 300
+    const val LOCK_ZOOM = 1.5
 
     /** APP-194: [now] is the next part of the same move as [before] (APP-183), so a player who took the camera during that part keeps it. */
     fun goesOn(before: Fx, now: Fx): Boolean {

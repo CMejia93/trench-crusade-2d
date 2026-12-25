@@ -126,6 +126,19 @@ internal fun nearestOf(ids: List<Int>, view: ViewState): Int? {
  */
 internal fun centresOn(id: Int?, aiming: Boolean, targets: Set<Int>, armed: Boolean): Boolean = id != null && !armed && !(aiming && id in targets)
 
+/**
+ * APP-237: the model the camera stays on, null for none. While an action plays ([fx]): the one it activates or that walks on its own, yours or the
+ * opponent's; else the unit you preview while picking one, and the active one while a tap on the ground moves it ([moving]). In the wait between two
+ * actions it stays on the one it [was] on. A shot, a target or a point being chosen and a question are about more than one model: no lock.
+ */
+internal fun lockOn(fx: Fx?, prompt: Prompt, previewId: Int?, moving: Boolean, was: Int?): Int? = when {
+    fx != null -> fx.motion.actor.takeIf { fx.motion is tc.engine.sim.Motion.Activate || tc.engine.play.CameraDirector.follows(fx) }
+    prompt is Prompt.PickModel -> previewId?.takeIf { id -> prompt.candidates.any { it.id == id } }
+    prompt is Prompt.PickAction -> prompt.active.id.takeIf { moving }
+    prompt === Prompt.Watching -> was
+    else -> null
+}
+
 @Composable
 /**
  * [onSwap] hands over a new session of the same match: the game rolled back one model action, or started again. APP-161: [keep] is what the match's next
@@ -950,7 +963,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         val m = CameraFocus.focusOf(prompt, view, c.x.toDouble(), c.y.toDouble())?.let { view.model(it) } ?: return@LaunchedEffect
         // APP-187: your turn starts with that model selected (not activated), unless you have already tapped one while the last action played
         if (prompt is Prompt.PickModel) { if (previewId != null) return@LaunchedEffect; select(m.id, tapped = true); noteHold = endNote != null }
-        if (Settings.cameraFollow) cam.show(tc.engine.play.CameraDirector.forPrompt(m))
+        if (Settings.cameraFollow && prompt !is Prompt.PickModel) cam.show(tc.engine.play.CameraDirector.forPrompt(m))
     }
     // APP-102: an enemy's picture tapped in the Eye view is armed as the target, with the weapon already chosen when it can reach it
     fun eyeTarget(id: Int) {
@@ -990,6 +1003,14 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         }
     }
     val hoverMode = (prompt as? Prompt.PickAction)?.takeIf { pendingMove == null && armed == null && !lifted && pointAim == null && targeting == null && !acting }?.let { moveMode(it) }
+    // APP-237: the model the camera stays on; ⤢ and ⟲ free it until the next pick, the next step of the move or the next action
+    val lastLock = remember { arrayOfNulls<Int>(1) }
+    val lockId = if (!Settings.cameraFollow) null else lockOn(play?.fx, prompt, previewId,
+        moving = armed == null && castSpell == null && pointAim == null && targeting == null && (prompt as? Prompt.PickAction)?.let { moveMode(it).cells.isNotEmpty() } == true, lastLock[0])
+    SideEffect { lastLock[0] = lockId; cam.locked = lockId != null }
+    LaunchedEffect(prompt, previewId) { if (prompt is Prompt.PickModel || prompt is Prompt.PickAction) cam.freed = false }
+    val lastFx = remember { arrayOfNulls<Fx>(1) }
+    LaunchedEffect(play?.fx?.id) { play?.fx?.let { f -> if (lastFx[0]?.let { tc.engine.play.CameraDirector.goesOn(it, f) } != true) cam.freed = false; lastFx[0] = f } }
     val hoverTo = hoverCell?.takeIf { hoverMode != null && it in hoverMode.cells }
     val hoverRoute: tc.engine.play.Reply.Route? = rememberAsk(s, prompt, hoverTo, hoverMode?.dash, initial = null) {
         hoverTo?.let { to -> Ask.route(to, retreat = hoverMode!!.retreat, dash = hoverMode.dash) }
@@ -1349,13 +1370,13 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                 deploying = (prompt as? Prompt.Deploy)?.redeploy == false, ownLeft = { tc.engine.sim.Deployment.isLeft(s.state, s.humanSide) },
                 range = rangeDraw, path = pathDraw,
                 followFx = followFx, flight = toFollow, onFlightDone = { followedId = maxOf(followedId, view.flights.lastOrNull()?.id ?: 0); firedFromEye = false },
-                aimedCell = pointAt.takeIf { pointAim != null }, pops = effectPops, filled = filled, marks = placed, level = level, blast = areaDraw?.takeIf { it.blast != null }, targets = targetDraw)
+                aimedCell = pointAt.takeIf { pointAim != null }, lock = lockId.takeUnless { cam.freed }, pops = effectPops, filled = filled, marks = placed, level = level, blast = areaDraw?.takeIf { it.blast != null }, targets = targetDraw)
             else BoardPane(
                 s.state.board, view, overlays, attackable, armedTarget, legend, cam, mod, { p, id, at -> tapMap(p, id, at) },   // a lambda, not ::tap: references to a local function compare equal, so the board kept the first one (and its session) after Undo
                 play?.fx, shownPreviewId, previewFocus, routeDraw, showProps, areaDraw, dragCtl,
                 fxStart = play?.startedAt, cover = coverMap, auras = auraRings, insets = hudInsets, insetsNow = { hudRects.now?.invoke() ?: hudInsets }, focus = focusCtl, onLong = longPress,
                 aimedCell = pointAt.takeIf { pointAim != null }, pops = effectPops, filled = filled, range = rangeDraw, path = pathDraw, marks = placed,
-                onHover = { p, id, at -> hover(p, id, at) }, level = level, targets = targetDraw,
+                onHover = { p, id, at -> hover(p, id, at) }, level = level, targets = targetDraw, lock = lockId.takeUnless { cam.freed },
             )
         }
         val tools: @Composable () -> Unit = {

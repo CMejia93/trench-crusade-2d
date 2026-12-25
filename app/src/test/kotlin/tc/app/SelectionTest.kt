@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -53,6 +54,7 @@ import tc.engine.sim.Warband
 class SelectionTest {
     @get:Rule val rule = createComposeRule()
     private var session: InteractiveSession? = null
+    private val keep = ScreenKeep().apply { hd = false }
 
     @Before fun settings() { Settings.load(ApplicationProvider.getApplicationContext()); Settings.setHudLayout(true) }
     @After fun stop() { session?.stop() }
@@ -73,7 +75,7 @@ class SelectionTest {
         if (s.prompt is Prompt.PainEngine) s.painEngine(false)
         until("the first choice") { if (deploying) s.prompt is Prompt.Deploy else s.prompt is Prompt.PickModel }
         before(s)
-        rule.setContent { TcTheme { GameScreen(s, onExit = {}, keep = ScreenKeep().apply { hd = false }) } }
+        rule.setContent { TcTheme { GameScreen(s, onExit = {}, keep = keep) } }
         rule.waitForIdle()
         return s
     }
@@ -132,6 +134,63 @@ class SelectionTest {
         until("the panel of the next model") { settle(); shown("hud-stats") }
         picked("selected")
         assertTrue("not activated", s.prompt is Prompt.PickModel && !shown("hud-actionbar"))
+    }
+
+    /** APP-237: on the screen the camera stays on the unit you preview and then activate, whatever you drag; ⤢ frees it, the next pick takes it back. */
+    @Test fun theCameraStaysOnTheUnitYouPickAndActivate() {
+        val s = start(false)
+        picked("a unit is selected")
+        val p = s.prompt as Prompt.PickModel
+        val focus = keep.focus!!
+        val table = box("game.root")!!
+        fun at(id: Int): Offset = rule.runOnUiThread { focus.project!!(listOf(id)).first().let { Offset(it.first, it.second) } }
+        fun drag() { rule.onNodeWithTag("game.root").performTouchInput { down(Offset(table.width * 0.2f, table.height * 0.45f)); repeat(4) { moveBy(Offset(30f, 20f)) }; up() }; settle() }
+        fun near(what: String, a: Offset, b: Offset) = assertTrue("$what: $a, $b", (a - b).getDistance() < 2f)
+        val ids = p.candidates.map { it.id }
+        val first = CameraFocus.focusOf(p, s.view, s.state.board.width / 2.0, s.state.board.height / 2.0)!!
+        val spot = at(first)
+        assertEquals("in the middle across", table.width / 2, spot.x, 2f)
+        drag()
+        near("a drag leaves it", spot, at(first))
+        // the row takes the lock along
+        val other = ids.first { it != first }
+        rule.onNodeWithTag("pick.other.$other", useUnmergedTree = true).performClick(); settle()
+        assertEquals("the other one now", table.width / 2, at(other).x, 2f)
+        // ⤢ frees it
+        rule.onAllNodesWithText("⤢", useUnmergedTree = true).onFirst().performClick(); settle()
+        val free = at(other)
+        assertTrue("the whole field: $free", (free - spot).getDistance() > 10f)
+        rule.onNodeWithTag("pick.other.$first", useUnmergedTree = true).performClick(); settle()
+        near("the next pick", spot, at(first))
+        rule.mainClock.autoAdvance = false
+        until("activated") { settle(); if (s.prompt === p && shown("pick.activate")) rule.onNodeWithTag("pick.activate", useUnmergedTree = true).performClick(); settle(); s.prompt is Prompt.PickAction }
+        repeat(4) { settle() }
+        assertEquals("still in the middle", table.width / 2, at(first).x, 2f)
+        val put = at(first)
+        rule.onNodeWithTag("game.root").performTouchInput { down(Offset(table.width * 0.1f, table.height * 0.3f)); repeat(4) { moveBy(Offset(0f, 25f)) }; up() }; settle()
+        near("a drag leaves it", put, at(first))
+    }
+
+    /** APP-237: the model the camera stays on, for each prompt and choice. */
+    @Test fun theCameraIsLockedWhileYouPickAndMove() {
+        val s = start(false)
+        val pick = s.prompt as Prompt.PickModel
+        val id = pick.candidates.first().id
+        assertEquals("the previewed unit", id, lockOn(null, pick, id, moving = false, was = null))
+        assertNull("none previewed", lockOn(null, pick, null, moving = false, was = id))
+        assertNull("not one to pick", lockOn(null, pick, 999, moving = false, was = null))
+        fun fx(m: tc.engine.sim.Motion) = tc.engine.play.Fx(1, m, 1000, true, "")
+        val walk = listOf(Pos(1, 1), Pos(5, 1))
+        for (kind in listOf("move", "dash", "retreat", "evade")) assertEquals("a $kind, the opponent's too", 7, lockOn(fx(tc.engine.sim.Motion.Travel(7, walk, kind)), Prompt.Watching, null, moving = false, was = null))
+        assertEquals("a unit is activated", 7, lockOn(fx(tc.engine.sim.Motion.Activate(7)), Prompt.Watching, null, moving = false, was = null))
+        assertNull("a Charge frames both", lockOn(fx(tc.engine.sim.Motion.Travel(7, walk, "charge")), Prompt.Watching, null, moving = false, was = 7))
+        assertEquals("between two actions it stays", 7, lockOn(null, Prompt.Watching, null, moving = false, was = 7))
+        rule.runOnUiThread { s.chooseModel(pick.candidates.first()) }
+        until("activated") { s.prompt is Prompt.PickAction }
+        val act = s.prompt as Prompt.PickAction
+        assertEquals("a tap moves it", id, lockOn(null, act, null, moving = true, was = null))
+        assertNull("a target or a point is chosen, or it cannot move", lockOn(null, act, null, moving = false, was = id))
+        assertNull(lockOn(null, Prompt.Starting, null, moving = true, was = id))
     }
 
     @Test fun yourTurnStartsOnTheNearestModelInPortrait() = checkSelection()
