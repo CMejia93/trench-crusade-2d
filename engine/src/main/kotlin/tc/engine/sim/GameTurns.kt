@@ -813,6 +813,29 @@ fun GameState.moraleDice(s: Int): Int {
     return (if (leader) 1 else 0) + (if (models.any { it.side == s && "brave" in it.def.abilities }) 1 else 0) + (if (philosophy) 1 else 0) + whipDice[s] - (if (terrified) 1 else 0)
 }
 
+/**
+ * The models of a side that are Down or Out of Action, as a Morale Check counts them. Awaited (Ecclesiastic Prisoner): taken Out of Action by its own
+ * Martyrdom Device, it does not count. Regimental Kaşik (Rulebook p.73): no Janissary counts while a bearer is on the battlefield.
+ */
+internal fun GameState.lostForMorale(s: Int): Int {
+    val kasik = models.any { it.side == s && it.onTable && it.alive && "regimental-kasik" in it.def.gear }
+    return models.count { it.side == s && it.status != Status.ACTIVE && !it.freed && !(it.status == Status.OUT && "awaited-out" in it.usedUp) && !(kasik && it.def.id.startsWith("janissary")) }
+}
+
+/** Rally to the Flag (Great Banner of New Antioch, Rulebook p.71): with a bearer on the battlefield, even Down, the player chooses a Success or to flee. Null: no banner, roll. */
+private fun GameState.rally(s: Int): Boolean? {
+    val bearer = models.firstOrNull { it.side == s && it.onTable && it.alive && "great-banner-of-new-antioch" in it.def.gear } ?: return null
+    val card = ChoiceCard(Names.heading("Rally to the Flag"), Tr.t("card.turns.rally", "m" to bearer.def.name), listOf(Tr.t("card.turns.rally_success"), Tr.t("card.turns.rally_flee")), 0)
+    val stay = (choosers[s]?.choose(this, card) ?: 0) != 1
+    note(Tr.t(if (stay) "log.turns.rally_success" else "log.turns.rally_flee", "rule" to Names.heading("Rally to the Flag"), "m" to name(bearer), "v" to ('A' + s)))
+    return stay
+}
+
+private fun GameState.passMorale(s: Int) {
+    shaken[s] = false
+    if (!firstMoralePass) { firstMoralePass = true; deed(s, "Hold Your Ground") }
+}
+
 private fun GameState.morale(rng: Rng) {
     val needs = BooleanArray(2) { s ->
         // Awaited (Ecclesiastic Prisoner): taken Out of Action by its own Martyrdom Device, it does not count for the Morale Check
@@ -822,16 +845,19 @@ private fun GameState.morale(rng: Rng) {
     }
     for (s in taskOrder) {
         if (!needs[s]) continue
+        val rallied = rally(s)
+        if (rallied != null) {
+            if (!rallied) { fledSide = s; finish(1 - s, Tr.t("card.turns.side_flees", "v" to ('A' + s))); return }
+            passMorale(s)
+            continue
+        }
         val dice = moraleDice(s)
         whipDice[s] = 0      // Whip of God: the dice set aside are used on this check and discarded
         val mr = SuccessRoll.rollDetailed(dice, rng)
         val pass = SuccessRoll.classify(mr.sum) != RollResult.FAILURE
         emit("MORALE - side ${'A' + s}", null, null, listOf(successStep("MORALE", dice, mr)), if (pass) "PASSED" else "FAILED", if (pass) Tone.GOOD else Tone.BAD)
         note(Tr.t("log.turns.morale_check_for_side", "v" to ('A' + s), "v2" to (if (pass) Tr.t("log.turns.morale_pass") else Tr.t("log.turns.morale_fail"))))
-        if (pass) {
-            shaken[s] = false
-            if (!firstMoralePass) { firstMoralePass = true; deed(s, "Hold Your Ground") }
-        }
+        if (pass) passMorale(s)
         else if (shaken[s]) { fledSide = s; finish(1 - s, Tr.t("card.turns.side_flees", "v" to ('A' + s))); return }
         else if (choosers[s]?.soundRetreat(this, s) == true) { finish(1 - s, Tr.t("card.turns.side_sounds_the_retreat", "v" to ('A' + s))); return }
         else shaken[s] = true
