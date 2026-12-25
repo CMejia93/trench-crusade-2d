@@ -946,6 +946,13 @@ class GameState(
     internal var scatterRadius = 0
     /** SIM-23: the model whose Time Slip waits until the failed SCATTER attack on it has scattered (Sultanate p.13; -1: none). */
     internal var pendingSlip = -1
+    /** Glorious Advance (Petals of Blood Roses): what [gloriousAdvance] did to the BLAST whose hit is being made, for [blastResolve]; null: nothing. */
+    internal var petals: Petals? = null
+    /** The BLAST's target point moved to [to], or found no point (null) and the attack is a miss. */
+    internal class Petals(val to: Pos?)
+    /** The models the targeted BLAST under way catches and its radius, while its Success Roll is made; empty outside [blastResolve]. */
+    internal var blastCaught: List<ModelState> = emptyList()
+    internal var blastRadiusNow = 0
     /** APP-70: the answer to "leave it as a mine?" ([leftAsMine]) given while the miss was drawn; null: not asked yet. */
     internal var mineAnswer: Boolean? = null
     /** APP-42, for the pictures only: where the BLAST whose victims are being resolved came down, when that is not its target. */

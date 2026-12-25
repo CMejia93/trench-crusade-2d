@@ -368,9 +368,32 @@ private fun GameState.greekFire(m: ModelState, t: ModelState, w: WeaponDef, rng:
 
 /** Where the opponent drops a blast of [a] that scatters [dist]" from [from]: the visible point on that ring that hurts [a]'s side most (APP-7 G1 previews it). */
 internal fun GameState.scatterLanding(a: ModelState, from: Pos, radius: Int, dist: Int): Pos? {
-    val ring = (-dist..dist).flatMap { dx -> (-dist..dist).map { dy -> board.surface(from.x + dx, from.y + dy, if (board.inBounds(from)) board.heightAt(from) else 0) } }
+    return pointsAt(from, dist).maxByOrNull { p -> blastVictims(p, radius, a).sumOf { v -> if (v.side == a.side) aiWorth(v) else -aiWorth(v) } }
+}
+
+/** The points `dist` inches from the point `from` with a Line of Sight between the two. */
+private fun GameState.pointsAt(from: Pos, dist: Int): List<Pos> =
+    (-dist..dist).flatMap { dx -> (-dist..dist).map { dy -> board.surface(from.x + dx, from.y + dy, if (board.inBounds(from)) board.heightAt(from) else 0) } }
         .filter { cheb(it, from) == dist && board.inBounds(it) && board.at(it) != Terrain.WALL && pointSeesPoint(from, it) }
-    return ring.maxByOrNull { p -> blastVictims(p, radius, a).sumOf { v -> if (v.side == a.side) aiWorth(v) else -aiWorth(v) } }
+
+/**
+ * Glorious Advance (Petals of Blood Roses, Court p.19): a Ranged Attack with BLAST that would hit a friendly DEMONIC model within 3" of a model with the Petals gets a new
+ * target point 1D6" from the old one ([from]), chosen by the bearer's player; who is hit is then worked out from there. Without a point the attack is a miss. Once per
+ * attack, before any Injury Roll; the defender's Petals come first. Null: no Petals, the BLAST lands where it was aimed.
+ */
+private fun GameState.gloriousAdvance(a: ModelState, w: WeaponDef, from: Pos, radius: Int, caught: List<ModelState>, rng: Rng): GameState.Petals? {
+    if (w.kind != WeaponKind.RANGED) return null
+    val saved = caught.filter { "DEMONIC" in it.def.keywords }.sortedBy { it.side == a.side }
+    val (bearer, _) = saved.firstNotNullOfOrNull { d -> models.firstOrNull { it.side == d.side && it.onTable && "petals-of-blood-roses" in it.def.gear && within(it, d, 3) }?.let { it to d } } ?: return null
+    val dist = rng.d6()
+    val rule = Names.heading("Glorious Advance")
+    val points = pointsAt(from, dist)
+    if (points.isEmpty()) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.glorious_advance_miss", "rule" to rule, "m" to name(bearer), "n" to dist)); return GameState.Petals(null) }
+    val best = points.maxBy { p -> blastVictims(p, radius, a).sumOf { v -> if (v.side == bearer.side) -aiWorth(v) else aiWorth(v) } }
+    val card = CellCard(bearer, rule, Tr.t("card.attacks.glorious_advance", "n" to dist), points, best)
+    val to = choosers[bearer.side]?.chooseCell(this, card)?.takeIf { it in points } ?: best
+    note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.glorious_advance", "rule" to rule, "m" to name(bearer), "n" to dist, "x" to to.x, "y" to to.y))
+    return GameState.Petals(to)
 }
 
 /** Models hit by a blast centred on `c`: everything within `radius` that sees it, plus the attacker's friends within 1" of an enemy hit. */
@@ -458,6 +481,7 @@ private fun GameState.blastAtPoint0(m: ModelState, at: Pos, w: WeaponDef, radius
     if (ok) {
         emit(title, m, null, steps, "HIT", Tone.GOOD)
         victims = blastHits(at, radius, m).map { it.first }
+        petals = gloriousAdvance(m, w, at, radius, victims, rng)
     } else {
         emit(title, m, null, steps, if ("SCATTER" in w.tags) "SCATTER" else "MISS", Tone.BAD)
         if ("RISKY" in w.tags && m.id == active?.id) { endAct(EndReason.RISKY_FAILED, "RISKY ${w.name}"); note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.risky_weapon_the_failed_success")) }
@@ -466,12 +490,14 @@ private fun GameState.blastAtPoint0(m: ModelState, at: Pos, w: WeaponDef, radius
         if (best == null) { if ("SCATTER" !in w.tags) note(Tr.t("log.attacks.s_misses_the_point", "m" to name(m), "weapon" to Names.show(NameKind.WEAPON, w.id, w.name))); victims = emptyList() }
         else { victims = blastVictims(best, radius, m); direct = best }
     }
-    val landing = if (ok) at else direct
+    val moved = petals.also { petals = null }
+    if (moved != null) { direct = moved.to; victims = moved.to?.let { blastVictims(it, radius, m) }.orEmpty() }
+    val landing = if (ok && moved == null) at else direct
     val mine = landing != null && leftAsMine(m, w, landing, victims)
     if (mine) victims = emptyList()
-    flight(m, at, landing, !ok && direct != null, victims, radius > 0)
+    flight(m, at, landing, direct != null, victims, radius > 0)
     // APP-62: the shot is drawn once, here; the models it catches only react
-    emitMotion(Motion.Strike(m.id, Motion.Strike.POINT, w.name, true, if (mine) "MINE" else if (ok) "HIT" else if (landing != null) "SCATTER" else "MISS", Status.ACTIVE, strikeFx(w), w.id, landedAt = landing ?: at))
+    emitMotion(Motion.Strike(m.id, Motion.Strike.POINT, w.name, true, if (mine) "MINE" else if (ok && moved == null) "HIT" else if (landing != null) "SCATTER" else "MISS", Status.ACTIVE, strikeFx(w), w.id, landedAt = landing ?: at))
     blastLanding = landing
     blastPoint = landing?.let { Pt.centreOf(it) }
     val directHit = direct?.let { d -> baseAt(Pt.centreOf(d)) { it in victims } }
@@ -499,15 +525,17 @@ private fun GameState.blastResolve(a: ModelState, w: WeaponDef, t: ModelState, r
     pendingSlip = -1; mineAnswer = null
     // who else a hit catches, worked out before the target's own roll: the hit may blow the target away (Mighty Explosion) or take it off the table
     val caught = blastHits(aimed, radius, a, target = t).map { it.first }.filter { it.id != t.id }
-    val hit = try { resolveAttack(a, w, t, rng) } finally { scatterRadius = 0 }
+    blastCaught = caught + t; blastRadiusNow = radius
+    val hit = try { resolveAttack(a, w, t, rng) } finally { scatterRadius = 0; blastCaught = emptyList() }
+    val moved = petals.also { petals = null }
     val slips = pendingSlip == t.id
     pendingSlip = -1
     infernoDirect = -1
     var direct: Pos? = null
     var victims: List<ModelState>
     if (hit) victims = caught
-    else if ("SCATTER" in w.tags) {
-        val best = scatterPoint(a, w, aimed, radius)
+    else if (moved != null || "SCATTER" in w.tags) {
+        val best = if (moved != null) moved.to else scatterPoint(a, w, aimed, radius)
         if (slips) timeSlip(t, best, radius)
         if (best == null) return
         victims = blastVictims(best, radius, a)
@@ -786,6 +814,14 @@ private fun GameState.attackCore(a: ModelState, w0: WeaponDef, t: ModelState, rn
         if (hitStep != null) r.stages += RollSoFar.Stage(hitStep, if (critical) "CRIT HIT" else "HIT", Tone.GOOD)
         r.shown = taken?.shown ?: 0; r.rolled = taken?.rolled ?: 0
         rollsSoFar += r
+    }
+    if (blastCaught.isNotEmpty() && !skipHit) gloriousAdvance(a, w, t.pos, blastRadiusNow, blastCaught, rng)?.let { p ->
+        petals = p
+        rollsSoFar.remove(soFar)
+        note(Tr.t("log.attacks.with_hit_moved", "a" to name(a), "t" to name(t), "weapon" to Names.show(NameKind.WEAPON, w.id, w.name)))
+        emit(title, a, t, listOfNotNull(hitStep), "HIT", Tone.GOOD, attackBase, soFar = soFar)
+        emitMotion(Motion.Strike(a.id, t.id, w.name, true, "MISS", before, strikeFx(w), w.id, landedAt = p.to, origin = batteryOf(w)?.centre))
+        return false
     }
     // Meat Shield (Envy, p.29): a model within 1" of a friendly Wretched of the Court may say the Wretched takes the hit and make the Injury Roll for it instead (not against attacks that hit several models).
     if (!friendly && "meat-shield" in t.def.abilities && !shielding && !hitsMany(w)) {

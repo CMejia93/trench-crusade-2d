@@ -290,7 +290,6 @@ object Variants {
                 "*" to listOf("non-pavebo", "burning-shame", "proud-standard"),
             ),
             unmuzzled = setOf("prideful"),
-            notSimulated = listOf("Glorious Advance (Petals of Blood Roses): the BLAST redirection is not applied"),
         ),
         Variant("greed", "The Golden Seat of Greed", "Court",
             max = mapOf("goetic-warlock" to 2),

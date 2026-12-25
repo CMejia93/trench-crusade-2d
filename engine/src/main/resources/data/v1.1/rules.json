@@ -2874,8 +2874,7 @@
     "EQUIPMENT",
     "VARIANT-ITEM:pride",
     "REQ:wretched+wretched-arquebus",
-    "LIMIT:2",
-    "UNMODELED"
+    "LIMIT:2"
    ]
   },
   {
