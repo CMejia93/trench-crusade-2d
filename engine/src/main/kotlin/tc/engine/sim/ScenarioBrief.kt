@@ -16,6 +16,14 @@ object ScenarioBrief {
         add(Tr.t("scenario.brief.turns", "n" to s.turns))
         add(Tr.t(if (s.morale) "scenario.brief.morale" else "scenario.brief.noMorale"))
         if (s.objectives.isNotEmpty() && s.vpPerObjectiveEachTurn > 0) add(Tr.t("scenario.brief.objectives", "n" to s.objectives.size, "vp" to s.vpPerObjectiveEachTurn))
+        val r = s.rules
+        if (r.nearVp > 0) add(Tr.t("scenario.brief.near", "vp" to r.nearVp))
+        if (r.controlByHeight) add(Tr.t("scenario.brief.height"))
+        if (r.openSides) add(Tr.t("scenario.brief.openSides"))
+        if (r.diveVp > 0) add(Tr.t("scenario.brief.dive", "vp" to r.diveVp))
+        if (r.secretPicks == SecretPicks.MARKS) add(Tr.t("scenario.brief.marks", "mark" to r.markVp, "asset" to r.assetVp))
+        if (r.secretPicks == SecretPicks.PRIORITY) add(Tr.t("scenario.brief.priority", "vp" to r.priorityVp))
+        if (r.infiltratorGap > 0) add(Tr.t("scenario.brief.infiltrators", "n" to r.infiltratorGap))
         if (s.vpPerTenDucatsTaken) add(Tr.t("scenario.brief.vpPerTen"))
         if (s.deedVp.isNotEmpty()) add(Tr.t("scenario.brief.deeds", "list" to s.deedVp.entries.joinToString(", ") { (d, vp) -> Tr.t("scenario.brief.deed", "name" to Names.shown(d), "vp" to vp) }))
         if (s.valueWins) add(Tr.t("scenario.brief.value", "n" to GLORY_VALUE))
@@ -27,12 +35,15 @@ object ScenarioBrief {
     /** Where each deed is printed: the Rulebook V1.1 PDF page; warband deeds by their book and page. */
     private val origin = mapOf(
         "Bloodletting" to 79, "Hold Your Ground" to 79, "Lord of War" to 79, "Resist and Bite" to 79, "Suicidal Bravery" to 79,
-        "Sharpshooter" to 80, "The Other Dragon" to 88,
+        "High Risk, High Reward" to 80, "Kill their Leaders" to 80, "Linebreaker" to 80, "Sharpshooter" to 80, "The Other Dragon" to 88,
         "Death From Above" to 93, "Elite Hunter" to 93, "No Escape" to 93, "Personal Revenge" to 93,
         "Reaper" to 93, "Risk It All" to 93, "The Real Killer" to 93, "Trench Raider" to 93,
+        "Back to the Mud" to 97, "Castle Raider" to 97, "Down with You" to 97, "King of the Hill" to 97,
     )
+    /** Death From Above is printed in II, IX and XI: the table names the page of the scenario played. */
+    private val diveDeedPage = mapOf("II" to 80, "XI" to 97)
 
-    /** Deeds that only a match saved before SCENARIOS-19 still scores (its Elimination had them): they keep their Spanish names. */
+    /** Deeds that a match saved before SCENARIOS-19 still scores (its Elimination had them): they keep their Spanish names. */
     val savedMatchDeeds = listOf("Sharpshooter", "The Other Dragon")
 
     /** Glorious Deeds that a warband's own rules add (Petty Noble, Envy: Court p.28; Gather Knowledge, Combat Biologist: Mercenaries p.9), worth 1 VP in a scenario that has deeds. */
@@ -42,7 +53,7 @@ object ScenarioBrief {
     fun vpOf(s: Scenario, deed: String): Int = s.deedVp[deed] ?: warbandDeedVp[deed] ?: 0
 
     /** The catalog slug of a deed name: "Hold Your Ground" -> "hold-your-ground". */
-    fun slug(name: String) = name.lowercase().replace(' ', '-')
+    fun slug(name: String) = name.lowercase().replace(",", "").replace(' ', '-')
 
     /**
      * The rows of the deeds table for `s`, in the book's order, then the book deeds it cannot score, then the
@@ -51,7 +62,7 @@ object ScenarioBrief {
     fun deeds(s: Scenario, extra: Collection<String> = emptyList()): List<DeedRow> {
         if (s.deedVp.isEmpty()) return emptyList()
         fun source(name: String): String {
-            val page = origin[name] ?: return Tr.t(if (name == "Gather Knowledge") "deed.source.biologist" else "deed.source.court")
+            val page = (if (name == "Death From Above") diveDeedPage[s.id] else null) ?: origin[name] ?: return Tr.t(if (name == "Gather Knowledge") "deed.source.biologist" else "deed.source.court")
             return Tr.t("deed.source.page", "page" to page)
         }
         fun row(name: String, vp: Int, scored: Boolean) = DeedRow(name, Tr.t("deed.${slug(name)}.how", "model" to Names.modelNamed("Hell Knight")), vp, source(name), scored)

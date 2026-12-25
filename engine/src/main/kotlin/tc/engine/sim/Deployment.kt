@@ -97,7 +97,7 @@ object Deployment {
         return Comparator { p, q -> if (p.x != q.x) (p.x - q.x) * d else if (p.y != q.y) (p.y - q.y) * d else p.up - q.up }
     }
 
-    private fun backRanks(m: ModelState) = (m.def.ranged ?: -9) > (m.def.melee ?: -9)
+    internal fun backRanks(m: ModelState) = (m.def.ranged ?: -9) > (m.def.melee ?: -9)
 
     /** A sensible AI placement: shooters at the back (in cover if they can), fighters at the front, a little noise. */
     fun aiChoose(g: GameState, m: ModelState, rng: Rng, noise: Boolean = true): Pos {
@@ -256,8 +256,11 @@ object Deployment {
             }
             if (free.isNotEmpty()) return free.toSet() + own
         }
+        // SCENARIOS-22: some scenarios keep special deployment away from their objectives (II, Rulebook p.80: 8"; XI, p.97: 3")
+        val keepOff = g.scenario.rules.infiltratorGap
+        fun clearOf(p: Pos) = keepOff == 0 || p in own || g.scenario.objectives.none { g.objectiveGap(it, m, Pt.centreOf(p)) <= keepOff + Geometry.EPS }
         val cells = (0 until b.width).flatMap { x -> (0 until b.height).map { y -> Pos(x, y) } }.filter { p ->
-            b.passable(p) && !b.dangerous(p) && g.standHeight(p, m) == 0 && !taken(g, p, m) &&
+            b.passable(p) && !b.dangerous(p) && g.standHeight(p, m) == 0 && !taken(g, p, m) && clearOf(p) &&
                 foes.all { f -> g.gapIn(m, p, f, f.pos) >= 8 - Geometry.EPS && !g.seesAt(f, f.pos, m, p) } && unguarded(p) &&
                 (p in own || scouts.none { f -> g.gapIn(m, p, f, f.pos) < 16 - Geometry.EPS })
         }
@@ -383,6 +386,7 @@ object Deployment {
                 if (pt != null && pt.cell == at && pointOk(g, m, pt)) m.at = pt
                 remaining[turn].remove(m)
                 deployed += m
+                if (phase == 2 && !inZone(g, m.side, at)) g.scene.infiltrated += m.id
                 next[turn] = g.companionOf(m)?.takeIf { it in remaining[turn] }
                 order += Tr.t("deploy.deployed_at", "v" to g.name(m), "atX" to at.x, "atY" to at.y, "v2" to (if (phase == 2) " " + Tr.t("deploy.infiltrating") else if (phase == 3 && !inZone(g, m.side, at)) " " + Tr.t("deploy.automaton_destrier") else if (phase == 1 && !inZone(g, m.side, at)) " " + Tr.t("deploy.flanking") else ""))
                 // After the carrier is deployed its Altar of Torment may be set up anywhere wholly inside its Deployment Zone (the carrier no longer carries it).
@@ -406,6 +410,9 @@ object Deployment {
         for (m in g.models.filter { it.onTable && g.hasKit(it, "explosive-charges") }) g.plantCharges(m) { card -> chooser(m)?.chooseCell(card) ?: card.suggested }
         // Swathed in Smoke (Smokescreen, Rulebook p.73): after deployment
         order += g.useSmokescreens { m -> chooser(m)?.let { h -> h::choose } }
+        // SCENARIOS-22: Marks and Assets (Rulebook p.80), the top priority objective (p.97): in secret, so nothing of them goes in the order of placements
+        g.secretPicks { s -> if (s in choosers) hooks(s)?.let { h -> h::choose } else null }
+        g.visitAll()
         return order
     }
 }

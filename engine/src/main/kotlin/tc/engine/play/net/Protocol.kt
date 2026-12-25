@@ -59,8 +59,9 @@ import tc.engine.sim.Warband
  * 11 (SCENARIOS-19): [ScenarioDto.valueWins] and [ViewState.valueWins]; an app from before it would score Elimination by VP. A match saved with 10 still
  * opens and ends by the scoring it began with.
  * 12 (RULES-34): [ViewState.silver], [HostFrame.Asked.silverNext] and [OptionsDto.silverNext], the Piece of Silver. A match saved with 11 still opens.
+ * 13 (SCENARIOS-22): [ScenarioDto.rules], [ViewState.picks] and [ViewState.picksTheirs]. A match saved with 12 still opens.
  */
-const val PROTOCOL = 12
+const val PROTOCOL = 13
 
 /** APP-107: a side that has sent nothing for this long sends a Ping, so the other knows the line is alive. */
 const val PING_MS = 15_000L
@@ -244,9 +245,10 @@ const val CLAIM_MS = 120_000L
     val id: String, val name: String, val turns: Int, val morale: Boolean, val objectives: List<Pos>, val vpPerObjectiveEachTurn: Int, val deedVp: Map<String, Int>,
     val vpPerTenDucatsTaken: Boolean, val mapId: String?, val pointObjectives: List<Pos>, val unscoredDeeds: List<String>,
     val zoneDepth: Int = tc.engine.sim.Maps.ZONE, val infiltratorsNormal: Boolean = false, val valueWins: Boolean = false,
+    val rules: tc.engine.sim.ScenarioRules = tc.engine.sim.ScenarioRules(),
 ) {
-    constructor(s: Scenario) : this(s.id, s.name, s.turns, s.morale, s.objectives, s.vpPerObjectiveEachTurn, s.deedVp, s.vpPerTenDucatsTaken, s.mapId, s.pointObjectives, s.unscoredDeeds, s.zoneDepth, s.infiltratorsNormal, s.valueWins)
-    fun scenario(board: Board) = Scenario(id, name, turns, morale, objectives, vpPerObjectiveEachTurn, deedVp, vpPerTenDucatsTaken, valueWins, { board }, mapId, pointObjectives, unscoredDeeds, zoneDepth, infiltratorsNormal)
+    constructor(s: Scenario) : this(s.id, s.name, s.turns, s.morale, s.objectives, s.vpPerObjectiveEachTurn, s.deedVp, s.vpPerTenDucatsTaken, s.mapId, s.pointObjectives, s.unscoredDeeds, s.zoneDepth, s.infiltratorsNormal, s.valueWins, s.rules)
+    fun scenario(board: Board) = Scenario(id, name, turns, morale, objectives, vpPerObjectiveEachTurn, deedVp, vpPerTenDucatsTaken, valueWins, { board }, mapId, pointObjectives, unscoredDeeds, zoneDepth, infiltratorsNormal, rules)
 }
 
 /**

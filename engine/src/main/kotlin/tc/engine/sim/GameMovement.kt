@@ -193,7 +193,7 @@ internal fun GameState.deckBars(from: Pos, to: Pos, m: ModelState?): Boolean {
     if (board.decks.isEmpty()) return false
     val a = standHeight(from, m); val b = standHeight(to, m)
     if (Math.abs(a - b) <= 1) return false
-    if (to.up != 0 && b > a && !board.decks.getValue(to).post && !board.ladderBetween(from, to)) return true
+    if (to.up != 0 && b > a && !board.decks.getValue(to).post && !board.ladderBetween(from, to) && !handholds(from, to, m)) return true
     return !overhead(from, maxOf(a, b), m) || !overhead(to, maxOf(a, b), m)
 }
 /** MOVE-17: the body of `m` with its feet at height `h` clears the underside of the deck over the ground cell `c` (true with none there, or on the deck itself). */
@@ -203,7 +203,7 @@ private fun GameState.overhead(c: Pos, h: Int, m: ModelState?): Boolean {
     return d.h - Deck.THICKNESS - h + 1e-9 >= (if (m == null) 0.0 else Geometry.bodyHeight(baseMm(m), heightMm(m)))
 }
 /** The steps of `m` (its own standing heights, MOVE-6; with no model the cells' heights). A step up of more than 1" is a sheer surface to Climb (a trench wall or a side of a trench's bank of up to 3" is not one, nor a face with a ladder, MOVE-5). */
-fun GameState.climbs(from: Pos, to: Pos, m: ModelState? = null) = standHeight(to, m) - standHeight(from, m) > 1 && !openStep(from, to, m) && !board.ladderBetween(from, to)
+fun GameState.climbs(from: Pos, to: Pos, m: ModelState? = null) = standHeight(to, m) - standHeight(from, m) > 1 && !openStep(from, to, m) && !board.ladderBetween(from, to) && !handholds(from, to, m)
 fun GameState.drop(from: Pos, to: Pos, m: ModelState? = null) = standHeight(from, m) - standHeight(to, m)
 /**
  * MOVE-13 (Christian, 2026-12-17; Rulebook p.15 and p.19): why a climb was refused. [ROOM]: more than half the base would not end on the surface (Model
@@ -218,7 +218,9 @@ enum class ClimbBlock { ROOM, MOVEMENT }
 fun GameState.climbsOver(from: Pos, to: Pos, m: ModelState? = null): Boolean = cheb(from, to) > 1 && climbs(from, board.lineFrom(from, to).first(), m)
 
 /** A step down of 3" or more counts as Falling (a trench wall or a side of a trench's bank of 3" does not, nor climbing down a ladder, MOVE-5). */
-fun GameState.falls(from: Pos, to: Pos, m: ModelState? = null) = drop(from, to, m) >= 3 && !openStep(from, to, m) && !board.ladderBetween(from, to)
+fun GameState.falls(from: Pos, to: Pos, m: ModelState? = null) = ledge(from, to, m) && !handholds(from, to, m)
+/** SCENARIOS-22: an edge a model Falls over when it is thrown or knocked down there: as [falls], and also the side of a piece with handholds, which it does not climb down then. */
+internal fun GameState.ledge(from: Pos, to: Pos, m: ModelState? = null) = drop(from, to, m) >= 3 && !openStep(from, to, m) && !board.ladderBetween(from, to)
 
 /** NEGATE DIFFICULT TERRAIN: the Desecrated Saint, and the unmuzzled Yoke Fiends of the Wrath variant (Wrathful). */
 fun GameState.negatesDifficult(m: ModelState) = "NEGATE DIFFICULT TERRAIN" in m.def.keywords || "wrathful" in m.def.abilities
@@ -242,7 +244,7 @@ fun GameState.stepCost(from: Pos, to: Pos): Int = maxOf(levelCost(from, to), hei
 
 /** The part of [stepCost] that is height: what a climb, or a ladder either way (MOVE-5), has to clear whatever its length (Rulebook p.19); 0 for any other step. */
 private fun GameState.heightCost(from: Pos, to: Pos): Int =
-    if (climbs(from, to, pathMover) || board.ladderBetween(from, to)) Math.abs(drop(from, to, pathMover)) * Geometry.UNIT else 0
+    if (climbs(from, to, pathMover) || board.ladderBetween(from, to) || handholds(from, to, pathMover)) Math.abs(drop(from, to, pathMover)) * Geometry.UNIT else 0
 
 /** The part of [stepCost] that is length over the ground. */
 private fun GameState.levelCost(from: Pos, to: Pos): Int {
@@ -1395,11 +1397,13 @@ private fun GameState.walkCharge(m: ModelState, cells: List<Pos>, startAt: Pt, r
 }
 
 /** Falling 3" or more: an Injury Roll with +1 INJURY DICE for every 3" (none for FLYING models, which never fall). */
-internal fun GameState.fallInjury(m: ModelState, inches: Int, rng: Rng) {
+/** [from]: where it stood before it Fell; [by]: the side that made it Fall, the active model's unless another is named (SCENARIOS-22, [sceneFall]). */
+internal fun GameState.fallInjury(m: ModelState, inches: Int, rng: Rng, from: Pos? = null, by: Int? = active?.side) {
     if (inches < 3) return
     if (levitates(m)) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.takes_no_injury_roll_for", "v" to levitateName(m), "m" to name(m))); return }
     if (m.status == Status.ACTIVE) fellTo[m.id] = m.pos
     applyHazardInjury(m, inches / 3, rng, Tr.t("card.movement.falls", "inches" to inches))
+    sceneFall(m, from, by)
     if (m !in ledgeDue) fellTo.remove(m.id)
 }
 
@@ -1448,6 +1452,7 @@ private fun GameState.walkSteps(m: ModelState, cells: List<Pos>, rng: Rng, walk:
             val climbOver = climbsOver(m.pos, c, m)
             if (!(if (climbOver) climbOver(m, c, rng, walk) else jumpGap(m, c, rng, walk))) return
             trail += c
+            visit(m)
             if (climbOver && dangerousTo(c, m) && !rolledDanger) {
                 rolledDanger = true
                 if (!wireRoll(m, rng, walk)) {
@@ -1465,6 +1470,7 @@ private fun GameState.walkSteps(m: ModelState, cells: List<Pos>, rng: Rng, walk:
         }
         m.pos = c
         trail += c
+        visit(m)
         if (dangerousTo(c, m) && !rolledDanger) {
             rolledDanger = true
             if (!wireRoll(m, rng, walk)) {
@@ -1474,7 +1480,7 @@ private fun GameState.walkSteps(m: ModelState, cells: List<Pos>, rng: Rng, walk:
             }
         }
         val d = drop(from, c, m)
-        if (falls(from, c, m)) { fallInjury(m, d, rng); if (m.status != Status.ACTIVE) return }
+        if (falls(from, c, m)) { fallInjury(m, d, rng, from); if (m.status != Status.ACTIVE) return }
         if (mines.isNotEmpty() && !checkMines(m, rng, from, left, walk = walk)) return
         if (over) return
     }
@@ -1670,6 +1676,7 @@ private fun GameState.forcedSteps(t: ModelState, cells: List<Pos>, by: Int, rng:
         }
         if (!forcedStep(t, c, rng)) break
         trail += c
+        if (!flies) visit(t)
         if (dangerousTo(c, t) && !danger && (!flies || i == cells.lastIndex)) {
             danger = true
             send(part = true)
@@ -1679,7 +1686,7 @@ private fun GameState.forcedSteps(t: ModelState, cells: List<Pos>, by: Int, rng:
             emit("DANGEROUS TERRAIN - ${t.def.name}", t, null, listOf(successStep("RISKY", dice, rolled)), if (ok) "SUCCESS" else "INJURED", if (ok) Tone.GOOD else Tone.BAD)
             if (!ok) { terrainInjury(t, c, rng); break }
         }
-        if (!flies && falls(from, c, t)) { fallInjury(t, drop(from, c, t), rng); break }
+        if (!flies && ledge(from, c, t)) { fallInjury(t, drop(from, c, t), rng, from, by); break }
         // SIM-32, Rulebook p.26: a forced move is a move, so moving into contact with a mine sets it off; a model still standing goes on
         if (!flies && mines.isNotEmpty() && !checkMines(t, rng, forced = true)) break
     }
@@ -1693,26 +1700,27 @@ private fun GameState.forcedSteps(t: ModelState, cells: List<Pos>, by: Int, rng:
 internal fun forcedKind(wasDown: Boolean): String = if (wasDown) "forced-down" else "forced"
 
 /**
- * Where [t] lands when it goes over the nearest ledge (a drop of 3" or more, [falls]) within [reach]" of its base: the nearest flat surface beneath that it can
+ * Where [t] lands when it goes over the nearest ledge (a drop of 3" or more, [ledge]) within [reach]" of its base: the nearest flat surface beneath that it can
  * occupy (Rulebook p.20), at the foot of the ledge or a step or two further out for a large base. Null: no such ledge.
  */
 internal fun GameState.ledgeSpot(t: ModelState, reach: Int): Pos? {
     val k = reach + Math.ceil(rad(t)).toInt() + 2
     fun away(c: Pos) = Geometry.baseToCell(t.at, rad(t), c)
-    val low = ring(t.pos, k).filter { board.inBounds(it) && board.passable(it) && falls(t.pos, it, t) && !deckBars(t.pos, it, t) }
+    val low = ring(t.pos, k).filter { board.inBounds(it) && board.passable(it) && ledge(t.pos, it, t) && !deckBars(t.pos, it, t) }
     val edge = low.filter { away(it) <= reach + Geometry.EPS }
     if (edge.isEmpty()) return null
     return low.filter { c -> edge.any { cheb(it, c) <= 2 } && walkable(c, t) }.minWithOrNull(compareBy({ away(it) }, { cheb(it, t.pos) }, { it.y }, { it.x }))
 }
 
 /** Lightbringer Rifle: [t] falls over the nearest ledge within 2" ([ledgeSpot]) and takes the Falling Injury Roll. */
-internal fun GameState.pushOverLedge(t: ModelState, rng: Rng) {
+internal fun GameState.pushOverLedge(t: ModelState, by: Int, rng: Rng) {
     val spot = ledgeSpot(t, 2) ?: return
     if (cannotBeMoved(t)) return
     val d = drop(t.pos, spot, t)
     note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.pride_comes_before_the_fall", "t" to name(t), "d" to d))
+    val from = t.pos
     t.pos = spot
-    fallInjury(t, d, rng)
+    fallInjury(t, d, rng, from, by)
 }
 
 /**
@@ -1738,8 +1746,8 @@ internal fun GameState.ledgeCheck(m: ModelState, rng: Rng, killed: () -> Unit = 
     // it is not Down yet while it Falls: a Down result of the Fall places one Blood Marker, and it is not asked again
     ledgeHold++
     m.status = Status.ACTIVE
-    try { fallInjury(m, d, rng) } finally { ledgeHold--; ledgeDue.remove(m); fellTo.remove(m.id) }
-    if (!m.alive) { killed(); return }
+    try { fallInjury(m, d, rng, from) } finally { ledgeHold--; ledgeDue.remove(m); fellTo.remove(m.id) }
+    if (!m.alive) { fellFrom = from; try { killed() } finally { fellFrom = null }; return }
     m.status = Status.DOWN
 }
 
@@ -1792,12 +1800,12 @@ private fun GameState.awayCells(t: ModelState, dx: Double, dy: Double, dist: Int
         val next = along(i)
         if (next == here) continue
         if (board.inBounds(next) && deckBars(here, next, t)) break
-        if (!inflictPain && board.inBounds(next) && falls(here, next, t) && board.passable(next) && !fits(next, t)) {
+        if (!inflictPain && board.inBounds(next) && ledge(here, next, t) && board.passable(next) && !fits(next, t)) {
             // too close under the ledge for its base: it lands on the first flat surface it can occupy beneath (p.20), a step or two further out
             (1..2).map { along(i + it) }.takeWhile { board.inBounds(it) && board.passable(it) }.firstOrNull { standHeight(it, t) <= standHeight(next, t) && walkable(it, t) }?.let { cells += it }
             break
         }
-        if (!board.inBounds(next) || !walkable(next, t) || !squeezes(here, next, t) || climbs(here, next, t)) break
+        if (!board.inBounds(next) || !walkable(next, t) || !squeezes(here, next, t) || climbs(here, next, t) || (drop(next, here, t) > 1 && handholds(here, next, t))) break
         // a step down that would be a Climb the other way is a Jump Down
         if (inflictPain && (climbs(next, here, t) || clearOf.any { touch(next, t, it) })) break
         cells += next

@@ -76,6 +76,8 @@ class ScenarioTest {
     @Test
     fun `scenario lengths and morale rules match the rulebook`() {
         assertEquals(4, Scenario.I.turns); assertEquals(4, Scenario.IX.turns); assertEquals(5, Scenario.XII.turns)
+        assertEquals(5, Scenario.II.turns); assertEquals(5, Scenario.XI.turns)   // SCENARIOS-22, p.80 and p.97
+        assertTrue(Scenario.II.morale && Scenario.XI.morale)
         assertTrue(Scenario.I.morale && Scenario.IX.morale); assertFalse(Scenario.XII.morale)
     }
 
@@ -125,6 +127,25 @@ class ScenarioTest {
             assertEquals(emptyList(), g.invariantViolations())
             assertTrue(g.deeds.all { m -> m.keys.all { it in Scenario.I.deedVp } })
             for (s in 0..1) assertEquals(g.deeds[s].keys.size, g.deeds[s].keys.toSet().size)
+        }
+    }
+
+    @org.junit.jupiter.api.Tag("slow")
+    @Test
+    fun `whole games of II and XI keep to their length, score their objectives and deeds, and stay fair in a mirror match`() {
+        for (sc in listOf(Scenario.II, Scenario.XI)) {
+            var held = 0; val seen = HashSet<String>()
+            repeat(60) { i ->
+                val g = play(sc, i)
+                assertTrue(g.turn <= 5); assertEquals(emptyList(), g.invariantViolations())
+                for (s in 0..1) { assertTrue(g.deeds[s].keys.all { it in sc.deedVp }); seen += g.deeds[s].keys }
+                held += g.vp.sum()
+            }
+            println("SCENARIOS-22 ${sc.id}: ${held / 60.0} VP a game, deeds $seen")
+            assertTrue(held > 60, "${sc.id}: $held VP in 60 games"); assertTrue(seen.isNotEmpty(), sc.id)
+            val r = Simulator.runBatch(data, a, a, 200, seed = 4, cache = cache, scenario = sc)
+            println("SCENARIOS-22 ${sc.id} mirror: ${r.winRate(0)} to ${r.winRate(1)}, VP ${r.avgVp.toList()}")
+            assertTrue(kotlin.math.abs(r.winRate(0) - r.winRate(1)) < 0.18, "${sc.id}: ${r.winRate(0)} vs ${r.winRate(1)}")
         }
     }
 

@@ -1,0 +1,56 @@
+package tc.engine.sim
+
+import kotlinx.serialization.Serializable
+
+/** SCENARIOS-22: what each player writes down in secret after deployment. */
+@Serializable enum class SecretPicks {
+    NONE,
+    /** II (Rulebook p.80): up to three enemy ELITE models as Marks and one friendly ELITE model as the Asset. */
+    MARKS,
+    /** XI (Rulebook p.97): one of the objectives as the top priority. */
+    PRIORITY,
+}
+
+/** SCENARIOS-22: whose Force a scenario halves. Read by the campaign's Force picker (BUILD-1); a one-off game uses the whole warband. */
+@Serializable enum class HalvedForce { NONE, ATTACKER, DEFENDER }
+
+/** SCENARIOS-22: how a scenario limits the Force of a campaign game (Rulebook p.76, p.80). Nothing in a one-off game reads it: every model of the warband plays. */
+@Serializable data class ForceRules(
+    /** The players are an attacker and a defender. */
+    val roles: Boolean = false,
+    /** As many ELITE models as possible must be in the Force (II, Rulebook p.80). */
+    val eliteFirst: Boolean = false,
+    val halved: HalvedForce = HalvedForce.NONE,
+    /** The Force keeps to the warband's Field Strength. */
+    val fieldStrength: Boolean = true,
+)
+
+/**
+ * SCENARIOS-22 (`docs/plans/2026-12-25-scenarios-22-scenario-rules-hunt-for-heroes-high-ground.md`): the rules of one scenario past what every scenario has
+ * ([Scenario]'s own fields). Every field has a default that means "no such rule", so a scenario names only its own, and a new rule is one field here: the whole
+ * record goes to the other device and into a saved match as it is ([tc.engine.play.net.ScenarioDto]).
+ */
+@Serializable data class ScenarioRules(
+    val force: ForceRules = ForceRules(),
+    /** The table's side in inches (the book's square); 0: any table will do. */
+    val size: Int = Maps.W,
+    /** The table must have exactly as many objective pieces as the scenario has objectives, not just as many or more. */
+    val exactObjectives: Boolean = false,
+    /** Every objective piece is at least this many inches tall, and the middle one the tallest (XI, Rulebook p.97); 0: any piece. */
+    val pieceHeight: Int = 0,
+    /** Infiltrators that use their special deployment rules stay more than this many inches from every objective (0: no such rule). */
+    val infiltratorGap: Int = 0,
+    /** VP at the end of each Turn for each objective within 1" of one or more of a side's models (II, Rulebook p.80). */
+    val nearVp: Int = 0,
+    /** VP each time a model takes an enemy Out of Action with a Melee Attack that has the Diving Charge modifier (XI, Rulebook p.97). */
+    val diveVp: Int = 0,
+    /** With both sides on an objective, the one with the higher model controls it, whatever the numbers (XI, Rulebook p.97). */
+    val controlByHeight: Boolean = false,
+    /** The sides of the objective pieces have steps and handholds, crossed as Open terrain (XI, Rulebook p.97). */
+    val openSides: Boolean = false,
+    val secretPicks: SecretPicks = SecretPicks.NONE,
+    /** VP at the end of the game for each Mark Out of Action, and for an Asset that is not (II, Rulebook p.80). */
+    val markVp: Int = 0, val assetVp: Int = 0,
+    /** VP at the end of the game for controlling the opponent's top priority objective, and the same for one's own (XI, Rulebook p.97). */
+    val priorityVp: Int = 0,
+)
