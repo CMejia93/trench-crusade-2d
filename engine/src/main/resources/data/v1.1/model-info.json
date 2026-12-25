@@ -662,7 +662,7 @@
   "chorister": [
    {
     "name": "Unholy Hymns",
-    "text": "Chorister (p.9): add -1 DICE to Success Rolls taken for enemy models within 8\" of friendly Choristers. Simulated for enemy attacks; other Success Rolls (Dash, ACTIONs) are not simulated."
+    "text": "Chorister (p.9): add -1 DICE to Success Rolls taken for enemy models within 8\" of friendly Choristers."
    }
   ],
   "heretic-trooper": [
@@ -767,7 +767,7 @@
   "drowned-chorister": [
    {
     "name": "Unholy Hymns (p.25)",
-    "text": "-1 DICE to Success Rolls for enemy models within 8\" of one or more Drowned Choristers (simulated for attacks)."
+    "text": "-1 DICE to Success Rolls for enemy models within 8\" of one or more Drowned Choristers."
    },
    {
     "name": "Leviathan Bell",

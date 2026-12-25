@@ -39,7 +39,7 @@ Grail Devotee build: two items, `grail-devotee` (15 ducats) and `grail-devotee-g
 | Corpse Guard | 55, 0-3 | Bodyguard and Parasite Host (no), Undead Fortitude; ELITE FEAR NEGATE GAS |
 | Grail Thrall | 25 | no Battlekit, fixed unarmed melee attack; Overwhelming Horde +1 DICE per friendly model within 3" (yes); 1 Grail Strain, 2 at a Threshold of 1,000 or more: Bolgias Gut 10 (no), Hellfly Host 0 (6" FLYING, loses Undead Fortitude), Leech Grip 7 (Melee +0; Retreat marker no), Tapeworm Throng 10 (no) |
 | Herald of Beelzebub | 50, 0-4 | 10" FLYING, Ranged Weapons and a Compound Eyes Helmet only; Infected Proboscis (fixed attack); Maddening Buzzing +10 on 1 (no) |
-| Grail Hound | 55, 0-3 | 8", no Battlekit, Teeth & Claws (fixed attack), Frightening Speed (Dash +1 DICE yes; standing up no), Disease Carrier (no), Infested Carcasses +5 (no) |
+| Grail Hound | 55, 0-3 | 8", no Battlekit, Teeth & Claws (fixed attack), Frightening Speed (Dash +1 DICE and standing up, RULES-29), Disease Carrier (no), Infested Carcasses +5 (no) |
 | Amalgam | 150, 0-1 | Armour -1, 60mm; Gluttonous Arsenal fixed INNATE as two profiles (Melee CLEAVE 3 and 16" ASSAULT AUTOMATIC 3); Corpulent -2 INJURY DICE (yes); Vile Corpus: Bombardment Horde +20 (Ranged +1, Melee +0; BLAST option no); Absorb, Trample, Unstoppable, Curse on Creation (no); TOUGH |
 
 Requirement: at least 1 Lord of Tumours or 1 Plague Knight; with a Lord, at most 2 Plague Knights; without, 1-3. The Lord or a Plague Knight leads.
@@ -52,7 +52,7 @@ Requirement: at least 1 Lord of Tumours or 1 Plague Knight; with a Lord, at most
 
 ## Result
 - Built as its own faction "Black Grail" (tag GRAIL); fixed attacks (Crushing Blows, the Thrall, Herald and Hound attacks) are INNATE `ABILITY-ATTACK` weapons like the War Wolf's; the Gluttonous Arsenal is two fixed INNATE weapon profiles (melee and 16").
-- Simulated: Undead Fortitude, Corpulent, Overwhelming Horde, Frightening Speed (Dash), Compound Eyes Helmet, Grail Devotees, all weapon profiles.
+- Simulated: Undead Fortitude, Corpulent, Overwhelming Horde, Frightening Speed, Compound Eyes Helmet, Grail Devotees, all weapon profiles.
 - Simulated by SIM-13 batch 1: INFECTION MARKERS (placement by the INFECTION MARKERS keyword, Semi-Sentient Bullets on a Critical, Infested Carcasses; spread at Activation; spent with Blood Markers, Blood first; 6 of each; Bloodletting on the 6th of either), Terrifying, Beelzebub's Touch, Parasite Host, Maddening Buzzing, Disease Carrier.
 - Simulated by SIM-13 batch 2 (105def6): everything that was on this list. Not simulated: Curse on Creation (campaign).
 

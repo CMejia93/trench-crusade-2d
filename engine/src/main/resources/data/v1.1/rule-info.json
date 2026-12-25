@@ -775,7 +775,7 @@
   },
   "unholy-hymns": {
    "name": "Unholy Hymns",
-   "text": "Chorister (p.9): add -1 DICE to Success Rolls taken for enemy models within 8\" of friendly Choristers. Simulated for enemy attacks; other Success Rolls (Dash, ACTIONs) are not simulated."
+   "text": "Chorister (p.9): add -1 DICE to Success Rolls taken for enemy models within 8\" of friendly Choristers."
   },
   "legionnaire-ranged": {
    "name": "Heretic Legionnaire (Ranged +1)",
@@ -935,7 +935,7 @@
   },
   "frightening-speed": {
    "name": "Frightening Speed",
-   "text": "Grail Hound (p.15): +1 DICE to the Dash Risky Success Roll (simulated); its Movement is not halved when it stands up (not simulated)."
+   "text": "Grail Hound (p.15): +1 DICE to the Dash Risky Success Roll; its Movement is not halved when it stands up."
   },
   "corpulent": {
    "name": "Corpulent",

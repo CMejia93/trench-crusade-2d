@@ -19,10 +19,11 @@ import tc.engine.platform.Math
 fun GameState.riskyChance(m: ModelState, dice: Int = 0): Double = if (m.acedia) 1.0 else SuccessRoll.passChance(dice).toDouble()
 
 // ---------- Success Rolls of special ACTIONs and spells: one source for the roll and for the odds shown ----------
-/** Modifiers every Success Roll of `m` gets that nobody chooses: Lustful and Leeching Presence (the resolver adds them in `testDice`). */
+/** Modifiers every Success Roll of `m` gets that nobody chooses: Lustful, Leeching Presence and Unholy Hymns (the resolver adds them in `testDice`). */
 fun GameState.fixedTestParts(m: ModelState): List<Pair<String, Int>> = buildList {
     lustfulPenalty(m).takeIf { it != 0 }?.let { add(Tr.t("rolls.lustful_outnumber", "rule" to Names.rule("Lustful"), "model" to Names.modelNamed("Yoke Fiend")) to it) }
     leechPenalty(m).takeIf { it != 0 }?.let { add(Tr.t("rolls.leeching_same_piece", "rule" to Names.rule("Leeching Presence"), "model" to Names.modelNamed("Desecrated Saint")) to it) }
+    hymnsPenalty(m).takeIf { it != 0 }?.let { add(Tr.t("mod.enemy_model_within", "rule" to Names.rule("Unholy Hymns"), "model" to Names.modelNamed("Chorister"), "r" to AuraRadius.HYMNS) to it) }
 }
 
 // ---------- Black Heart and Blood Markers on Success Rolls ----------
@@ -58,7 +59,9 @@ internal fun GameState.testDice(m: ModelState, dice0: Int, risky: Boolean, what:
     if (pen != 0) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.rolls.takes_dice_on", "m" to name(m), "what" to RollText.title(what), "rule" to Names.rule("Lustful"))); rollNote(Tr.t("log.rolls.outnumbering_its_foes", "model" to Names.modelNamed("Yoke Fiend"), "rule2" to Names.rule("Lustful")), m.def.name, pen) }
     val leech = leechPenalty(m)
     if (leech != 0) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.rolls.takes_dice_on", "m" to name(m), "what" to RollText.title(what), "rule" to Names.rule("Leeching Presence"))); rollNote(Tr.t("log.rolls.the_saint_touches_the_same", "rule" to Names.rule("Leeching Presence")), m.def.name, leech) }
-    val dice = dice0 + pen + leech
+    val hymns = hymnsPenalty(m)
+    if (hymns != 0) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.rolls.takes_dice_on", "m" to name(m), "what" to RollText.title(what), "rule" to Names.rule("Unholy Hymns"))); rollNote(Tr.t("mod.enemy_model_within", "rule" to Names.rule("Unholy Hymns"), "model" to Names.modelNamed("Chorister"), "r" to AuraRadius.HYMNS), m.def.name, hymns) }
+    val dice = dice0 + pen + leech + hymns
     val d = bloodOnTest(m, dice, what)
     return if (m.id == active?.id) blackHeart(m, d, risky, what) else d
 }

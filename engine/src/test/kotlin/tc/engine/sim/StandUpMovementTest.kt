@@ -55,6 +55,15 @@ class StandUpMovementTest {
         assertEquals(500, game(m("witchburner-antioch", 5)).moveBudgetH())
     }
 
+    @Test fun `Frightening Speed - the Grail Hound stands up at its full Movement, the Corpse Guard does not (Black Grail p15)`() {
+        val g = game(m("grail-hound")); val hound = g.models[0]
+        assertTrue(g.act.standingUp)
+        assertEquals(hound.def.move * 100, g.moveBudgetH())
+        assertEquals(g.chargeReachH(hound, 3, standing = false), g.chargeReachH(hound, 3, standing = true))
+        val guard = game(m("corpse-guard"))
+        assertEquals(guard.models[0].def.move * 50, guard.moveBudgetH())
+    }
+
     @Test fun `Slow caps the Dash at 3 inches after the half (Mercenaries p11)`() {
         assertEquals(250, game(m("scripture-guardian", 5)).dashBudgetH())
         val fast = game(m("scripture-guardian", 8))

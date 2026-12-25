@@ -23,11 +23,11 @@ Entries: `heretic-priest` 80 (exactly 1), `death-commando` 0-1 90, `chorister` 0
 Dark Blessing, Law of Hell, Abiotic Life, Levitate, Loping Dash) are on the entries, never bought. Mercenaries: `goetic-warlock-legions`, `sin-eater-legions`.
 
 ## Simulated
-Stealth Generator (-1 DICE to Ranged Attacks at a Death Commando); Unholy Hymns for enemy attacks within 8"; Loping Dash; Law of Hell (the Court's code);
+Stealth Generator (-1 DICE to Ranged Attacks at a Death Commando); Unholy Hymns on every Success Roll within 8" (attacks; the rest since RULES-29); Loping Dash; Law of Hell (the Court's code);
 the Infernal Bomb's BLAST, SCATTER, IGNORE COVER, IGNORE LONG RANGE, and (RULES-6) Infernal Strike, Mighty Explosion and Duck; the War Wolf's attacks; Legionnaire profiles; every Builder rule.
 
 ## Not simulated (flagged)
-Puppet Master, Hide, Unholy Hymns on non-attack Success Rolls, Chattel (campaign) (Dark Blessing, Abiotic Life, Levitate: simulated by SIM-15), Infernal Bomb
+Puppet Master, Hide, Chattel (campaign) (Dark Blessing, Abiotic Life, Levitate: simulated by SIM-15), Infernal Bomb
 IGNORE ELEVATED POSITION, Silenced Pistol Silent, Blasphemous Staff Evil Power, Tartarus Claws Harrowing Assault, Hellbound Soul Contract
 Fiery Exodus, Goetic Warlock paying spells with BLOOD MARKERS in this faction.
 

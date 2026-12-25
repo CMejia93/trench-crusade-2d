@@ -216,6 +216,7 @@ fun GameState.pointContext(a: ModelState, w: WeaponDef, at: Pos): tc.engine.rule
     val parts = buildList<Pair<String, Int>> {
         if (lustfulPenalty(a) != 0) add(Tr.t("preview.a_and_its_friends_outnumber", "model" to Names.modelNamed("Yoke Fiend"), "rule2" to Names.rule("Lustful")) to -1)
         if (leechPenalty(a) != 0) add(Tr.t("preview.a_touches_the_same_terrain", "rule" to Names.rule("Leeching Presence"), "model2" to Names.modelNamed("Desecrated Saint")) to -1)
+        hymnsPenalty(a).let { if (it != 0) add(Tr.t("mod.enemy_model_within", "rule" to Names.rule("Unholy Hymns"), "model" to Names.modelNamed("Chorister"), "r" to AuraRadius.HYMNS) to it) }
         if ("petty-noble" in a.def.abilities && a.sin >= 3) add(Tr.t("preview.or_more_sin_markers", "rule" to Names.rule("Petty Noble")) to 1)
         if ("greedy" in a.def.abilities && models.any { it.side == a.side && it.id != a.id && it.onTable && it.alive && within(it, a, 3) }) add(Tr.t("preview.a_friendly_model_within", "rule" to Names.rule("Greedy")) to -1)
         if (a.id == active?.id && act.aimed) add(Tr.t("preview.text", "rule" to Names.rule("Aim ACTION")) to 2)

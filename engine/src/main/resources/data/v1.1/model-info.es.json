@@ -791,8 +791,8 @@
   "chorister": [
    {
     "name": "Unholy Hymns",
-    "text": "Corista (p.9): suma -1 DICE a las tiradas de éxito de los modelos enemigos a 8\" o menos de Coristas aliados. Simulado para los ataques enemigos; otras tiradas de éxito (correr, ACTIONs) no se simulan.",
-    "enHash": "8239af573623ab1c"
+    "text": "Corista (p.9): suma -1 DICE a las tiradas de éxito de los modelos enemigos a 8\" o menos de Coristas aliados.",
+    "enHash": "6e0df3736fb33f36"
    }
   ],
   "heretic-trooper": [
@@ -917,8 +917,8 @@
   "drowned-chorister": [
    {
     "name": "Unholy Hymns (p.25)",
-    "text": "-1 DICE a las tiradas de éxito de los modelos enemigos a 8\" o menos de uno o más Coristas ahogados (simulado para los ataques).",
-    "enHash": "c5284ff8d67bc5b3"
+    "text": "-1 DICE a las tiradas de éxito de los modelos enemigos a 8\" o menos de uno o más Coristas ahogados.",
+    "enHash": "d36df7185eb63376"
    },
    {
     "name": "Leviathan Bell",

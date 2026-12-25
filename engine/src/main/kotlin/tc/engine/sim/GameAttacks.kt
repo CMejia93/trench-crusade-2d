@@ -30,6 +30,9 @@ internal fun GameState.bagpipesAura(m: ModelState) =
 /** Unholy Hymns (Chorister, Heretic Legions p.9): the reach in inches of [c] standing at [at]. Mounting Madness (Drowned Choir, Naval Raiders p.36) adds 4" while another friendly Chorister or the Leviathal Chorus is within 8". */
 internal fun GameState.hymnsRadius(c: ModelState, at: Pos = c.pos): Int = AuraRadius.HYMNS +
     (if ("mounting-madness" in c.def.abilities && models.any { o -> o.id != c.id && o.side == c.side && o.onTable && o.alive && ("drowned-chorister" == o.def.id || "leviathal-chorus" in o.def.abilities) && withinAt(o, o.pos, c, at, AuraRadius.HYMNS) }) AuraRadius.HYMNS_MADNESS else 0)
+/** Unholy Hymns (Heretic Legions p.9): -1 DICE to a Success Roll of [m], standing at [at], when an enemy Chorister reaches it; one -1 however many do. */
+internal fun GameState.hymnsPenalty(m: ModelState, at: Pos = m.pos): Int =
+    if (models.any { it.side != m.side && it.onTable && it.alive && "unholy-hymns" in it.def.abilities && withinAt(it, it.pos, m, at, hymnsRadius(it)) }) -1 else 0
 /** A Wretched Chorus (Drowned Choir, Naval Raiders p.36): [m], a Wretched standing at [at], is within 8" of a friendly Drowned Chorister (or the Leviathal Chorus): Melee +1 DICE instead of +0. */
 internal fun GameState.wretchedChorus(m: ModelState, at: Pos = m.pos) = "wretched-chorus" in m.def.abilities &&
     models.any { it.side == m.side && it.onTable && it.alive && it.def.id == "drowned-chorister" && withinAt(it, it.pos, m, at, AuraRadius.WRETCHED) }
@@ -165,9 +168,9 @@ fun GameState.attackContext(a: ModelState, weapon: WeaponDef, t: ModelState, aPo
         if (ranged && !long && "tapeworm-throng" in t.def.abilities && !negates(a, "FEAR")) add(Tr.t("mod.short_range", "rule" to Names.rule("Tapeworm Throng")) to -1)
         // Mist-Shrouded (Abyssal Commando, Naval Raiders p.23): the same -1 DICE
         if (ranged && "mist-shrouded" in t.def.abilities) add(Tr.t("mod.rule_of", "rule" to Names.rule("Mist-Shrouded"), "of" to Names.modelNamed("Abyssal Commando")) to -1)
-        // Unholy Hymns (Chorister, Heretic Legions p.9): -1 DICE to Success Rolls of enemy models within 8" of a Chorister
+        // Unholy Hymns (Chorister, Heretic Legions p.9): -1 DICE, as on every other Success Roll
         // Mounting Madness (Drowned Choir, Naval Raiders p.36): +4" while another friendly Chorister or the Leviathal Chorus is within 8"
-        if (models.any { it.side != a.side && it.onTable && it.alive && "unholy-hymns" in it.def.abilities && withinAt(it, it.pos, a, aPos, hymnsRadius(it)) }) add(Tr.t("mod.enemy_model_within", "rule" to Names.rule("Unholy Hymns"), "model" to Names.modelNamed("Chorister"), "r" to AuraRadius.HYMNS) to -1)
+        hymnsPenalty(a, aPos).let { if (it != 0) add(Tr.t("mod.enemy_model_within", "rule" to Names.rule("Unholy Hymns"), "model" to Names.modelNamed("Chorister"), "r" to AuraRadius.HYMNS) to it) }
         // A Wretched Chorus (Drowned Choir, p.36): Melee +1 DICE instead of +0 within 8" of a friendly Drowned Chorister or the Leviathal Chorus
         if (!ranged && wretchedChorus(a, aPos))
             add(Tr.t("mod.a_model_within", "rule" to Names.rule("A Wretched Chorus"), "model" to Names.modelNamed("Drowned Chorister"), "r" to AuraRadius.WRETCHED) to 1)

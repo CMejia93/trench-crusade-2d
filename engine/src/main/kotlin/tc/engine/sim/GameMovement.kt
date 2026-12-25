@@ -98,7 +98,7 @@ internal fun GameState.chargeBonuses(m: ModelState): List<Int> = when {
 fun GameState.chargeMove(m: ModelState): Int = if ("charge-of-hatred" in m.def.abilities) 12 else moveStat(m)
 /**
  * Hundredths of an inch a Charge covers with this Charge Bonus: at most 12" (Rulebook p.18), halved for a model that stood up in this Activation (p.11, p.23),
- * keeping its half inch (p.15), but not with Relentless (Desecrated Saint, Court p.15).
+ * keeping its half inch (p.15), but not with Relentless (Desecrated Saint, Court p.15) or Frightening Speed (Black Grail p.15).
  */
 internal fun GameState.chargeReachH(m: ModelState, bonus: Int, standing: Boolean): Int = standUpHalf(m, hundredths(minOf(12, chargeMove(m) + bonus)), standing)
 /** How many cells of a Charge's route the Movement alone covers; the rest needs the Charge Bonus (Rulebook p.18), for the route picture. */
