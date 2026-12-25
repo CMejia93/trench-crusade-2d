@@ -657,8 +657,8 @@
    "rules": [
     {
      "name": "Brought to Heel",
-     "text": "Suma +1 DICE a las tiradas de un ataque a distancia hecho por un Demonio del yugo que tiene un Bozal de sujeción. Además, la habilidad Odioso no se aplica a un Demonio del yugo que tiene un Bozal de sujeción.",
-     "enHash": "b5cce52a12b9756f"
+     "text": "Suma +1 DICE a las tiradas de un ataque a distancia hecho por un Demonio del yugo que tiene un Bozal de sujeción.",
+     "enHash": "2f510f5006bd3d5b"
     }
    ]
   },
@@ -1179,8 +1179,8 @@
    "rules": [
     {
      "name": "Brought to Heel",
-     "text": "Suma +1 DICE a las tiradas de un ataque a distancia hecho por un Demonio del yugo que tiene un Bozal de sujeción. Además, la habilidad Odioso no se aplica a un Demonio del yugo que tiene un Bozal de sujeción.",
-     "enHash": "b5cce52a12b9756f"
+     "text": "Suma +1 DICE a las tiradas de un ataque a distancia hecho por un Demonio del yugo que tiene un Bozal de sujeción.",
+     "enHash": "2f510f5006bd3d5b"
     }
    ]
   },

@@ -724,7 +724,7 @@
    "rules": [
     {
      "name": "Brought to Heel",
-     "text": "Add +1 DICE to rolls made for a Ranged Attack made by a Yoke Fiend that has a Restraining Muzzle. In addition, the Hateful ability does not apply to a Yoke Fiend that has a Restraining Muzzle."
+     "text": "Add +1 DICE to rolls made for a Ranged Attack made by a Yoke Fiend that has a Restraining Muzzle."
     }
    ]
   },
@@ -1203,7 +1203,7 @@
    "rules": [
     {
      "name": "Brought to Heel",
-     "text": "Add +1 DICE to rolls made for a Ranged Attack made by a Yoke Fiend that has a Restraining Muzzle. In addition, the Hateful ability does not apply to a Yoke Fiend that has a Restraining Muzzle."
+     "text": "Add +1 DICE to rolls made for a Ranged Attack made by a Yoke Fiend that has a Restraining Muzzle."
     }
    ]
   },

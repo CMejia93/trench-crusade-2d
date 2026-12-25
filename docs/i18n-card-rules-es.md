@@ -194,7 +194,6 @@ These English names are left in `item-info.es.json` texts (N2 step 3 replaces th
 
 | English term | Español | where |
 |---|---|---|
-| Hateful | Odioso | restraining-muzzle (altar/muzzle: "la habilidad Hateful") |
 | Pain Engine | Motor de dolor | altar-of-torment |
 | Wrack with Pain | Atormentar con dolor | altar-of-torment |
 | Detonate | Detonar | martyrdom-device, minenhelm ("ACTION de Detonate") |

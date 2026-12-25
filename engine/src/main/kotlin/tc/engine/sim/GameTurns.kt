@@ -518,15 +518,6 @@ fun GameState.legalActions(points: Boolean = false): List<Action> {
     if (cherubNear(m)) out.removeAll { a -> a is Action.Dash || (a is Action.Cast && actionRoll(m, a)?.risky == true) ||
         (a is Action.Shoot && "RISKY" in (data.weaponsOf(m.def).firstOrNull { it.id == a.weaponId }?.tags ?: emptyList())) ||
         (a is Action.Shoot && a.mode == "fullauto") || (a is Action.Fight && "RISKY" in (data.weaponsOf(m.def).firstOrNull { it.id == a.weaponId }?.tags ?: emptyList())) }
-    if ("hateful" in m.def.abilities && !isEngaged && !act.movedOrCharged) {
-        // Hateful: must charge the closest enemy that is not Demonic or Black Grail, if one is within 12" and visible.
-        val prey = enemies.filter { within(m, it, 12) && sees(m, it) && "DEMONIC" !in it.def.keywords && "BLACK GRAIL" !in it.def.keywords }
-            .minByOrNull { apart(m, it) }
-        if (prey != null) {
-            val forced = out.filter { it is Action.Charge && it.targetId == prey.id }
-            if (forced.isNotEmpty()) return forced
-        }
-    }
     // Target of Wrath (Tarnished Armour, Heretic Legions p.15): within 12" of a wearer in Line of Sight that it can reach, the first ACTION must be a Charge at the wearer
     // without crossing Dangerous terrain, climbing, jumping, jumping down or a Diving Charge
     if (act.taken == 0 && !act.movedOrCharged) {
