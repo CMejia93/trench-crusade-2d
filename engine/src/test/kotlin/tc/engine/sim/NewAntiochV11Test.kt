@@ -162,4 +162,82 @@ class NewAntiochV11Test {
         assertEquals(46, data.totalCost(data.model("yeoman+trench-mole")), "30 + Bolt-Action Rifle 5 + Trench Knife 1 + Trench Mole 10")
         assertTrue("POWER" in data.rule("trench-mole").tags && "EQUIPMENT" !in data.rule("trench-mole").tags, "an ability, not Battlekit")
     }
+
+    @Test fun `Standfast - Machine Armour treats a Down result as a Minor Hit (p8)`() {
+        fun struck(kit: String): ModelState {
+            val g = bench(at(0, "yeoman+sword-axe", 5), at(1, "mech-infantry$kit", 6))
+            g.hit("sword-axe", 4, 4, 5, 6)
+            return g.models[1]
+        }
+        assertEquals(Status.ACTIVE, struck("+machine-armour").status)
+        assertTrue(struck("+machine-armour").blood > 0)
+    }
+
+    @Test fun `Ballistic Box Armour - one INJURY DICE less against SHRAPNEL, though NEGATE SHRAPNEL is already there (p12)`() {
+        fun log(weapon: String, kit: String): String {
+            val g = bench(at(0, "lieutenant+$weapon", 5), at(1, "combat-engineer$kit", 8))
+            g.hit(weapon, 4, 4)
+            return g.log!!.joinToString("\n")
+        }
+        assertTrue("Ballistic Box" in log("alaybozan", "+engineer-body-armour"))
+        assertFalse("Ballistic Box" in log("bolt-action-rifle", "+engineer-body-armour"))
+        assertFalse("Ballistic Box" in bench(at(0, "lieutenant+alaybozan", 5), at(1, "yeoman", 8)).let { it.hit("alaybozan", 4, 4); it.log!!.joinToString() })
+    }
+
+    @Test fun `Aim ACTION - the Sniper Priest takes it before a shot, and a Success adds +2 DICE (p10)`() {
+        val g = bench(at(0, "sniper-priest+sniper-rifle", 2), at(1, "lieutenant", 25))
+        val legal = g.casts("aim") + g.legalActions().filterIsInstance<Action.Shoot>() + Action.End
+        val pick = HeuristicAi(Personality.BALANCED).pickAction(g, legal, SeededRng(1))
+        assertTrue(pick is Action.Cast && pick.spell == "aim", "$pick")
+        fun net() = g.attackContext(g.models[0], data.weapon("sniper-rifle"), g.models[1])
+        val before = g.cache.get(net()).first.spec.hitNet
+        g.apply(g.casts("aim").single(), ScriptedRng(listOf(6, 6, 6, 6)))
+        assertEquals(before + 2, g.cache.get(net()).first.spec.hitNet)
+        assertTrue(g.explainTest(g.models[0], "RISKY AIM").toString().contains("Aim"))
+    }
+
+    @Test fun `Expert Medic - +2 DICE on the Combat Medic's Treat Risky Success Roll (p13)`() {
+        fun dice(key: String): String = bench(at(0, key, 5), at(1, "yeoman", 30)).let { it.explainTest(it.models[0], "RISKY TREAT").toString() }
+        assertTrue("Expert Medic" in dice("combat-medic+medi-kit"))
+        assertFalse("Expert Medic" in dice("lieutenant+medi-kit"))
+    }
+
+    @Test fun `Blessed Psalm - the Holy Warrior passes one Blessing Marker to a friend (p14)`() {
+        val g = bench(at(0, "holy-warrior+blessed-psalm", 5), at(0, "yeoman", 8), at(1, "yeoman", 30), activate = false)
+        g.models[0].blessing = 2; g.beginActivation(g.models[0])
+        val before = g.models[1].blessing
+        g.apply(g.casts("blessed-psalm").first { it.targetId == 1 }, ScriptedRng(List(8) { 6 }))
+        assertEquals(1, g.models[0].blessing); assertEquals(before + 1, g.models[1].blessing)
+        g.models[0].blessing = 0
+        assertTrue(g.casts("blessed-psalm").isEmpty(), "no Marker to give")
+    }
+
+    @Test fun `Bypass Shield - a Shotel ignores what a Shield takes from the Injury Roll (p15)`() {
+        val bare = odds("yeoman", "shotel", "praetor")
+        val shielded = odds("yeoman", "shotel", "praetor+trench-shield")
+        assertEquals(bare.injMod, shielded.injMod)
+        assertEquals(odds("yeoman", "sword-axe", "praetor").injMod - 1, odds("yeoman", "sword-axe", "praetor+trench-shield").injMod)
+    }
+
+    @Test fun `Healing Waters - Holy Water of Lalibela adds +1 DICE to the bearer's Risky Success Rolls (p15)`() {
+        fun dice(kit: String): String = bench(at(0, "combat-medic+medi-kit$kit", 5), at(1, "yeoman", 30)).let { it.explainTest(it.models[0], "RISKY TREAT").toString() }
+        assertTrue("Holy Water" in dice("+holy-water-of-lalibela"))
+        assertFalse("Holy Water" in dice(""))
+    }
+
+    @Test fun `Token of Honour - an Anfarro adds +1 DICE to Melee Attacks and not to Ranged (p15)`() {
+        assertEquals(odds("lieutenant", "sword-axe", "yeoman").hitNet + 1, odds("lieutenant+anfarro", "sword-axe", "yeoman").hitNet)
+        assertEquals(odds("lieutenant", "bolt-action-rifle", "yeoman").hitNet, odds("lieutenant+anfarro", "bolt-action-rifle", "yeoman").hitNet)
+    }
+
+    @Test fun `Inspiring Relic - a failed Risky Success Roll does not end the bearer's Activation (p16)`() {
+        fun ended(kit: String): Boolean {
+            val g = bench(at(0, "combat-medic+medi-kit$kit", 5), at(0, "yeoman", 6), at(1, "yeoman", 30), activate = false)
+            g.models[1].blood = 2; g.beginActivation(g.models[0])
+            g.apply(g.casts("treat").first(), ScriptedRng(List(8) { 1 }))
+            return g.act.ended
+        }
+        assertTrue(ended(""))
+        assertFalse(ended("+supreme-pontiffs-crucifix"))
+    }
 }

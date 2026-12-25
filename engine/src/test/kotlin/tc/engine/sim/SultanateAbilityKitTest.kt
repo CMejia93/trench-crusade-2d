@@ -1,6 +1,7 @@
 package tc.engine.sim
 
 import tc.engine.data.Stat
+import tc.engine.dice.ScriptedRng
 import tc.engine.dice.SeededRng
 import tc.engine.roster.Roster
 import tc.engine.roster.Rosters
@@ -165,5 +166,80 @@ class SultanateAbilityKitTest {
         assertTrue(g.isAssault(jz))
         // Polearm, Trench Shield and the Jezzail together: the shield is allowed by Shield Combo on both 2-Handed weapons
         assertTrue(tc.engine.roster.Loadout.violations(data, data.model("sipahi-automaton-polearm")).isEmpty())
+    }
+
+    @Test fun `Blend In - a Cloak of Alamut in Cover costs -2 DICE instead of -1 (p9)`() {
+        fun net(kit: String, cover: Boolean) = odds("yeoman", "bolt-action-rifle", "janissary$kit", cover = cover).hitNet
+        assertEquals(net("", true) - 1, net("+cloak-of-alamut", true))
+        assertEquals(net("", false), net("+cloak-of-alamut", false))
+    }
+
+    @Test fun `Industrial Tool - a Brazen Bull with a Marid Shovel has COVER on Open ground until it moves (p9)`() {
+        val g = bench(at(0, "brazen-bull+marid-shovel", 5), at(1, "yeoman", 30))
+        assertTrue(g.models[0].fortified)
+        g.apply(g.legalActions().filterIsInstance<Action.Move>().first(), SeededRng(1))
+        assertFalse(g.models[0].fortified)
+    }
+
+    @Test fun `Cause Confusion - a failed Melee Attack on a Takwin Anqa Bird ends the attacker's Activation (p10)`() {
+        fun ended(kit: String): Boolean {
+            val g = bench(at(0, "yeoman+sword-axe", 5), at(1, "janissary$kit", 6))
+            g.hit("sword-axe", 1, 1, 1, 1)
+            return g.act.ended
+        }
+        assertTrue(ended("+takwin-anqa-bird"))
+        assertFalse(ended(""))
+    }
+
+    @Test fun `Gusts of Wind - the Wind Amulet adds 3 inches of Movement once a game (p10)`() {
+        val g = bench(at(0, "azeb-skirmisher+wind-amulet", 5), at(1, "yeoman", 38, 0))
+        fun reach() = g.legalActions().filterIsInstance<Action.Move>().maxOf { it.to.x }
+        val before = reach()
+        g.apply(g.casts("wind-amulet").single(), SeededRng(1))
+        assertEquals(before + 3, reach())
+        assertTrue(g.casts("wind-amulet").isEmpty())
+    }
+
+    @Test fun `Elemental Change - a Success swaps the Alchemist's element, a Failure ends the Activation (p12)`() {
+        fun cast(die: Int): Pair<String?, Boolean> {
+            val g = bench(at(0, "jabirean-alchemist+mastery-of-elements+elemental-change", 5), at(1, "yeoman", 30))
+            assertEquals("FIRE", g.models[0].element)
+            g.apply(g.casts("elemental-change").single { it.cmd == "GAS" }, ScriptedRng(List(8) { die }))
+            return g.models[0].element to g.act.ended
+        }
+        assertEquals("GAS" to false, cast(6))
+        assertEquals("FIRE" to true, cast(1))
+    }
+
+    @Test fun `Temporal Assassin - a charge may also pick a second enemy to strike through time (p13)`() {
+        fun seconds(key: String) = bench(at(0, key, 5), at(1, "yeoman", 9), at(1, "yeoman", 12, 7))
+            .legalActions().filterIsInstance<Action.Charge>().filter { it.second >= 0 }.map { it.targetId to it.second }.toSet()
+        assertTrue((1 to 2) in seconds("sultanate-assassin"))
+        assertTrue(seconds("janissary").isEmpty())
+    }
+
+    @Test fun `Agile and Artificial Life - the Lion of Jabir adds a die to Dashes and Climbs and takes one off Injury Rolls (p15)`() {
+        val g = bench(at(0, "lion-of-jabir", 5), at(1, "janissary", 30))
+        assertEquals(1 to 0, g.agile(g.models[0]) to g.agile(g.models[1]))
+        assertEquals(-1, odds("yeoman", "sword-axe", "lion-of-jabir").injDice)
+        assertEquals(0, odds("yeoman", "sword-axe", "janissary").injDice)
+    }
+
+    @Test fun `Artificial Life - -1 INJURY DICE against the Brazen Bull (p16) and the Takwin Homunculus (p24)`() {
+        for (id in listOf("brazen-bull", "takwin-homunculus")) assertEquals(-1, odds("yeoman", "sword-axe", id).injDice, id)
+    }
+
+    @Test fun `Kavass and Light Skirmishers - an Azeb may buy SKIRMISHER, a Kavass fights better and may not (p14, p22)`() {
+        for (id in listOf("azeb-skirmisher", "azeb-flamer")) {
+            assertTrue("SKIRMISHER" in data.model("$id+light-skirmishers").keywords, id)
+            assertEquals(data.totalCost(data.model(id)) + 5, data.totalCost(data.model("$id+light-skirmishers")), id)
+        }
+        for (id in listOf("azeb-kavass-flamer", "azeb-kavass-skirmisher")) assertEquals(0, data.model(id).melee, id)
+        assertEquals(-1, data.model("azeb-flamer").melee)
+    }
+
+    @Test fun `Fountain of Life - an Elixir of Al-Khidr gives the model TOUGH (p26)`() {
+        assertTrue("TOUGH" in data.model("azeb-skirmisher+elixir-of-al-khidr").keywords)
+        assertFalse("TOUGH" in data.model("azeb-skirmisher").keywords)
     }
 }

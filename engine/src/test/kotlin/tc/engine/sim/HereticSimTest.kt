@@ -1,6 +1,7 @@
 package tc.engine.sim
 
 import tc.engine.data.ModelDef
+import tc.engine.dice.ScriptedRng
 import tc.engine.dice.SeededRng
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -66,5 +67,41 @@ class HereticSimTest {
         g2.models[1].blood = 1
         g2.doFight(g2.models[0], g2.models[1], w, SeededRng(3))
         assertTrue("blood-frenzy" in g2.models[0].usedUp)
+    }
+
+    @Test fun `Rune of Mammon - a Coin Hammer Injury Roll that places Blood Markers gives its wielder a Blessing Marker (p16)`() {
+        fun after(weapon: String): Pair<Int, Int> {
+            val g = bench(at(0, "anointed-heavy-infantry+$weapon", 5), at(1, "brazen-bull", 7))
+            val before = g.models[0].blessing
+            g.hit(weapon, 4, 4)
+            return (g.models[0].blessing - before) to g.models[1].blood
+        }
+        val (blessed, blood) = after("coin-hammer")
+        assertEquals(1, blessed); assertTrue(blood > 0)
+        assertEquals(0, after("great-hammer-maul").first)
+    }
+
+    @Test fun `Tank Palanquin - a Down result is a Minor Hit, on a 50mm base with a D3 Charge Bonus (p14)`() {
+        fun struck(kit: String): ModelState {
+            val g = bench(at(0, "yeoman+sword-axe", 5), at(1, "heretic-priest$kit", 7))
+            g.hit("sword-axe", 4, 4, 5, 6)
+            return g.models[1]
+        }
+        val g = bench(at(0, "heretic-priest+tank-palanquin", 5), at(1, "yeoman", 30))
+        assertEquals(50, g.models[0].def.baseMm)
+        assertTrue(g.bulkyCharge(g.models[0]))
+        assertEquals(Status.ACTIVE, struck("+tank-palanquin").status, "Standfast")
+        assertTrue(struck("+tank-palanquin").blood > 0)
+    }
+
+    @Test fun `Law of Hell - a Wretched that takes an ELITE enemy Out of Action leaves the game, free (Legions p11)`() {
+        fun wretched(target: String): ModelState {
+            val g = bench(at(0, "legion-wretched+sword-axe", 5), at(1, target, 6))
+            g.hit("sword-axe", 6, 6, 6, 6, 6)
+            assertEquals(Status.OUT, g.models[1].status, target)
+            return g.models[0]
+        }
+        assertEquals(Status.OUT to true, wretched("sniper-priest").let { it.status to it.freed })
+        assertEquals(Status.ACTIVE to false, wretched("yeoman").let { it.status to it.freed })
     }
 }

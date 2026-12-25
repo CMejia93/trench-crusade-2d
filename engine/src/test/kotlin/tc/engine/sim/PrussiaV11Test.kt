@@ -187,4 +187,22 @@ class PrussiaV11Test {
         val plain = game(Triple(0, "shock-trooper+great-hammer-maul+~shotgun+~sword-axe", p(5, 2)), Triple(1, "yeoman", p(25, 2)))
         assertFalse(plain.isHeavy(plain.model(0), hammer))
     }
+
+    @Test fun `God is With Us - a Success puts a Blessing Marker on the chosen friend, a Failure ends the Activation (p23)`() {
+        fun cast(die: Int): GameState {
+            val g = bench(at(0, "feldkaplan", 5), at(0, "yeoman", 8), at(1, "yeoman", 30))
+            g.apply(g.casts("god-is-with-us").first { it.targetId == 1 }, ScriptedRng(List(8) { die }))
+            return g
+        }
+        assertEquals(1, cast(6).models[1].blessing)
+        assertEquals(0, cast(1).models[1].blessing); assertTrue(cast(1).act.ended)
+    }
+
+    @Test fun `Onward Christian Soldiers - NEGATE FEAR for NEW ANTIOCH within 8 inches of the Feldkaplan (p23)`() {
+        fun net(chaplainAt: Int): Int {
+            val g = bench(at(0, "yeoman+sword-axe", 10), at(1, "hell-knight+fear-upgrade", 11), at(0, "feldkaplan", chaplainAt))
+            return g.cache.get(g.attackContext(g.models[0], data.weapon("sword-axe"), g.models[1])).first.spec.hitNet
+        }
+        assertEquals(net(30) + 1, net(14))
+    }
 }
