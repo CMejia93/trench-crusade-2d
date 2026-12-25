@@ -2521,7 +2521,7 @@
  "ui.options.blood": "Ask before enemy Success Rolls",
  "ui.options.blood.note": "A window to spend an enemy's Blood Markers (-1 DICE each) before its Dashes, climbs and other Success Rolls that do not attack a model. Off: you only get the choice when you are attacked.",
  "ui.options.camera": "Camera follows the action",
- "ui.options.camera.note": "The map's camera moves to each move and attack, yours and the AI's, in 2D and 3D. In 3D it also turns to show an attack you aim side by side. Off: it only frames a unit you preview.",
+ "ui.options.camera.note": "The map's camera moves to each move and attack, yours and the AI's, in 2D and 3D, and stays centred on the model you pick or move: a drag does not move the map then, a pinch zooms and in 3D a tap on a side edge turns it. ⤢ or ⟲ lets you look round; again, or your next step, brings it back. In 3D it also turns to show an attack you aim side by side. Off: it only frames a unit you preview.",
  "ui.options.clear.presets": "Clear presets",
  "ui.options.clear.presetsText": "All {n} saved presets are deleted from this device.",
  "ui.options.clear.presetsTitle": "Clear saved presets?",

@@ -1090,7 +1090,14 @@ class CameraCtl {
     var yawDeg by mutableStateOf(45f)
     /** For "centre" (APP-101): the table point to put in the middle of the view, in inches. */
     var at = Offset.Zero
-    fun send(c: String, radius: Float = 0f) { cmd = c; this.radius = radius; n++ }
+    /** APP-237: whether the game keeps the camera on a model now ([lockOn]), and whether ⤢ or ⟲ has freed it until the next pick or step of the move. */
+    var locked = false
+    var freed by mutableStateOf(false)
+    fun send(c: String, radius: Float = 0f) {
+        // APP-237: ⤢ and ⟲ free a locked camera; either of them again puts it back on the model
+        if (locked && c in FREES) { freed = !freed; if (!freed) return }
+        cmd = c; this.radius = radius; n++
+    }
     /** For "show" (APP-98): what to frame, in what the HUD leaves free at that moment. */
     var shot: tc.engine.play.Shot? = null
     fun show(s: tc.engine.play.Shot) { shot = s; send("show") }
@@ -1107,11 +1114,17 @@ private fun pulseAt(ms: Int): Float {
     return if (ms < half) 1f - 0.6f * FastOutSlowInEasing.transform(ms.toFloat() / half) else 0.4f + 0.6f * FastOutSlowInEasing.transform((ms - half).toFloat() / half)
 }
 
+/** APP-237: the camera buttons that free a locked camera. */
+private val FREES = setOf("fit", "reset")
+
 /** The camera commands the game gives; the others are the player's hand on the camera (APP-194). */
 internal val GAME_CAMERA = setOf("", "show", "focus")
 
-/** APP-194: the 2D camera going along with the unit of [fx], played in [view], from the centre [from], inside the HUD's [bands]. */
-private class Track(val fx: Fx, val view: ViewState, val bands: tc.engine.play.ViewInsets, val from: Offset)
+/**
+ * APP-237: the 2D camera locked on the model [id], which stands at [at] (inches), inside the HUD's [bands]; it gets there from the centre [from] as [ease] goes to 1.
+ * [walk]: the action in which the model goes there on its own (APP-194), null when it stands still.
+ */
+private class Hold(val id: Int, val at: Offset, val bands: tc.engine.play.ViewInsets, val from: Offset, val walk: Fx?) { val ease = Animatable(0f) }
 
 @Composable
 internal fun BoardPane(
@@ -1155,6 +1168,8 @@ internal fun BoardPane(
     level: Int = 1,
     /** APP-182: a target is being chosen (null: no): what to frame, who is seen, and whose status is hidden. */
     targets: TargetMarks? = null,
+    /** APP-237: the model the camera stays on (null: none); a drag does not pan then, and a zoom keeps the model in the middle. */
+    lock: Int? = null,
 ) {
     val latestLevel by rememberUpdatedState(level)
     val progress = remember { Animatable(1f) }
@@ -1180,10 +1195,9 @@ internal fun BoardPane(
     // The camera: a zoom and a centre in cell coordinates. Dragging pans in any direction, pinching zooms.
     val zoom = remember { Animatable(1f) }
     val center = remember { Animatable(Offset(board.width / 2f, board.height / 2f), Offset.VectorConverter) }
-    // APP-194: the unit the camera goes along with, until the next framing or the player's hand takes the camera
-    var track by remember { mutableStateOf<Track?>(null) }
-    val trackEase = remember { Animatable(1f) }
-    val taken = remember { arrayOfNulls<Fx>(1) }       // the action during which the player took the camera
+    // APP-237: the model the camera is locked on, walking or not
+    var hold by remember { mutableStateOf<Hold?>(null) }
+    val opening = remember { booleanArrayOf(lock != null) }   // a pane that appears with a lock (the 2D/3D switch) starts on the model
     val latestFx by rememberUpdatedState(fx)
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
@@ -1217,31 +1231,28 @@ internal fun BoardPane(
             val y = if (hy * 2 >= board.height) board.height / 2f else c.y.coerceIn(hy, board.height - hy)
             return Offset(x, y)
         }
-        /** The centre at zoom [z] that shows the table point [p] in the middle of the part of the map [bands] leave free. */
+        /** The centre at zoom [z] that shows the table point [p] in the middle of the part of the map [bands] leave free, wherever on the table it is. */
         fun centring(p: Offset, z: Float, bands: tc.engine.play.ViewInsets): Offset {
             val free = bands.free(vw.toDouble(), vh.toDouble()); val k = base * z
-            return clamp(Offset(p.x - ((free.left + free.right) / 2 - vw / 2).toFloat() / k, p.y - ((free.top + free.bottom) / 2 - vh / 2).toFloat() / k), z)
+            return Offset(p.x - ((free.left + free.right) / 2 - vw / 2).toFloat() / k, p.y - ((free.top + free.bottom) / 2 - vh / 2).toFloat() / k)
         }
-        /** Where the followed unit puts the centre at zoom [z], with its action [t] of the way. */
-        fun standOn(tr: Track, t: Float, z: Float): Offset? =
-            tc.engine.play.CameraDirector.followed(tr.fx, tr.view, t)?.let { (x, y) -> centring(Offset(x, y), z, tr.bands) }
         /**
-         * The centre of the view now. While a unit is followed (APP-194) it is worked out from the figure's own clock each time it is read, so the two
-         * never drift apart; once its action is over it is the end of its way.
+         * The centre of the view now. Locked on a model (APP-237) it is worked out each time it is read, from the figure's own clock while it walks
+         * (APP-194), so the two never drift apart and a lock at rest asks for no frames. The model is in the middle even at the table's edge.
          */
         fun centreNow(): Offset {
-            val tr = track ?: return center.value
-            val t = if (latestFx?.id == tr.fx.id) tc.engine.play.FxTiming.actionT(progress.value, tr.fx.startAt) else 1f
-            val to = standOn(tr, t, zoom.value) ?: return center.value
-            return clamp(androidx.compose.ui.geometry.lerp(tr.from, to, trackEase.value), zoom.value)
+            val h = hold ?: return center.value
+            val walk = h.walk?.takeIf { it.id == latestFx?.id }
+            val at = walk?.let { tc.engine.play.CameraDirector.followed(it, latestView, tc.engine.play.FxTiming.actionT(progress.value, it.startAt)) }?.let { (x, y) -> Offset(x, y) } ?: h.at
+            return androidx.compose.ui.geometry.lerp(h.from, centring(at, zoom.value, h.bands), h.ease.value)
         }
-        /** Ends the following; the camera stays where it is. */
-        suspend fun letGo() { if (track != null) { center.snapTo(centreNow()); track = null } }
-        /** APP-194: the player's hand on the camera: no more following for this action. */
-        suspend fun take() { track?.let { taken[0] = it.fx; zoom.stop() }; letGo() }
+        /** Ends the lock; the camera stays where it is. */
+        suspend fun letGo() { if (hold != null) { val c = centreNow(); hold = null; center.snapTo(c) } }
+        /** Moves the camera to the centre [c] at zoom [z]; a locked one only zooms (APP-237). */
         suspend fun moveCam(c: Offset, z: Float, ms: Int) {
-            letGo()
-            val zz = z.coerceIn(1f, 4f); val cc = clamp(c, zz)
+            val zz = z.coerceIn(1f, 4f)
+            if (hold != null) { if (ms <= 0) zoom.snapTo(zz) else zoom.animateTo(zz, tween(ms)); return }
+            val cc = clamp(c, zz)
             if (ms <= 0) { zoom.snapTo(zz); center.snapTo(cc); return }
             coroutineScope {
                 launch { zoom.animateTo(zz, tween(ms)) }
@@ -1250,26 +1261,33 @@ internal fun BoardPane(
         }
         /** Zoom at which a box of half-size (hw, hh) cells around the centre fills the view. */
         fun zoomFor(hw: Float, hh: Float) = minOf(vw / (2 * hw * base), vh / (2 * hh * base)).coerceIn(1f, 3.2f)
+        /** The zoom at which [s] fills what [bands] leave free (APP-141: with points, its box and the map's closest zoom). */
+        fun zoomOf(s: tc.engine.play.Shot, bands: tc.engine.play.ViewInsets): Float {
+            val fit = s.points.isNotEmpty()
+            val free = bands.free(vw.toDouble(), vh.toDouble())
+            val keep = if (fit) 1 - 2 * tc.engine.play.TableCamera.POINT_MARGIN.toFloat() else 1f
+            val fw = free.width.toFloat() * keep; val fh = free.height.toFloat() * keep
+            return (if (s.single) tc.engine.play.CameraDirector.SINGLE_ZOOM_2D
+                else minOf(fw / (2 * s.halfW.toFloat() * base), fh / (2 * s.halfH.toFloat() * base)).coerceIn(1f, if (fit) 4f else 3.2f)).coerceIn(1f, 4f)
+        }
         /**
          * A framing from the shared rules (APP-32, `CameraDirector`) as this map's centre and zoom; with HUD [insets] (APP-49) the box is sized to
          * the free part of the map and centred there. APP-141: a shot with points fits the box round their bases, up to the map's closest zoom.
          */
         suspend fun moveTo(shot: tc.engine.play.Shot, ms: Int = shot.ms, bands: tc.engine.play.ViewInsets = insets) {
-            val s = shot.flat(); val fit = s.points.isNotEmpty()
-            val free = bands.free(vw.toDouble(), vh.toDouble())
-            val keep = if (fit) 1 - 2 * tc.engine.play.TableCamera.POINT_MARGIN.toFloat() else 1f
-            val fw = free.width.toFloat() * keep; val fh = free.height.toFloat() * keep
-            val z = (if (s.single) tc.engine.play.CameraDirector.SINGLE_ZOOM_2D
-                else minOf(fw / (2 * s.halfW.toFloat() * base), fh / (2 * s.halfH.toFloat() * base)).coerceIn(1f, if (fit) 4f else 3.2f)).coerceIn(1f, 4f)
-            val dx = ((free.left + free.right) / 2 - vw / 2).toFloat(); val dy = ((free.top + free.bottom) / 2 - vh / 2).toFloat()
-            moveCam(Offset(s.cx.toFloat() - dx / (base * z), s.cz.toFloat() - dy / (base * z)), z, ms)
+            hold?.let { h -> moveCam(h.at, zoomOf(shot.around(h.at.x.toDouble(), h.at.y.toDouble()), h.bands), ms); return }   // APP-237: far enough out for it all
+            val s = shot.flat(); val z = zoomOf(s, bands)
+            moveCam(centring(Offset(s.cx.toFloat(), s.cz.toFloat()), z, bands), z, ms)
         }
         // APP-49: model positions on screen where the camera is heading (read by the HUD once per roll)
         SideEffect {
-            // a followed unit: where the camera stands on it when it sets off, as its dice roll
-            fun heading(): Offset = track?.let { standOn(it, 0f, zoom.targetValue) } ?: center.targetValue
-            focus?.centre = { if (track != null) centreNow() else center.targetValue }
-            focus?.moving = { center.isRunning || zoom.isRunning }
+            // a model the camera is locked on: where it stands, or while it walks where it sets off, as its dice roll
+            fun heading(): Offset = hold?.let { h ->
+                val from = h.walk?.takeIf { it.id == latestFx?.id }?.let { tc.engine.play.CameraDirector.followed(it, latestView, 0f) }?.let { (x, y) -> Offset(x, y) }
+                centring(from ?: h.at, zoom.targetValue, h.bands)
+            } ?: center.targetValue
+            focus?.centre = { if (hold != null) centreNow() else center.targetValue }
+            focus?.moving = { center.isRunning || zoom.isRunning || hold?.ease?.isRunning == true }
             focus?.let { it.laid++ }
             focus?.project = { ids ->
                 val c = heading(); val z = zoom.targetValue
@@ -1286,17 +1304,45 @@ internal fun BoardPane(
             }
         }
 
+        // APP-237: the camera locked on a model; before every other framing, which then only zooms, or takes a camera just let go
+        val on = lock?.let { id -> view.models.firstOrNull { it.id == id && it.pos.x >= 0 } }
+        val walk = fx?.takeIf { on != null && it.motion.actor == on.id && tc.engine.play.CameraDirector.follows(it) }
+        LaunchedEffect(on?.id, on?.atX, on?.atY, walk?.id, if (on == null) null else insets, vw, vh) {
+            if (on == null) {
+                if (hold == null) return@LaunchedEffect
+                letGo()
+                val back = clamp(center.value, zoom.value)
+                if (back != center.value) center.animateTo(back, tween(tc.engine.play.CameraDirector.LOCK_MS))
+                return@LaunchedEffect
+            }
+            val was = hold; val at = Offset(on.atX, on.atY); val fresh = was?.id != on.id
+            val going = walk?.takeIf { fxAt(it) != null }
+            if (!fresh && going == null && was?.at == at && was.bands == insets) return@LaunchedEffect
+            val h = Hold(on.id, at, insets, centreNow(), going)
+            hold = h; center.stop()
+            var z = zoom.value
+            if (fresh && z < tc.engine.play.CameraDirector.LOCK_ZOOM) z = zoomOf(tc.engine.play.CameraDirector.forPrompt(on), insets)
+            if (going != null) {   // APP-194: not too close to see the ground round a unit that walks
+                val free = insets.free(vw.toDouble(), vh.toDouble())
+                z = minOf(z, minOf(free.width.toFloat(), free.height.toFloat()) / (2 * tc.engine.play.CameraDirector.AROUND.toFloat() * base)).coerceIn(1f, 4f)
+            }
+            if (opening[0]) { h.ease.snapTo(1f); zoom.snapTo(z) }
+            else {
+                // in the pane's own scope: a short action, or a panel that comes in, may start this again before the camera is there
+                val ms = if (going != null) tc.engine.play.CameraDirector.FOLLOW_MS else tc.engine.play.CameraDirector.LOCK_MS
+                scope.launch { h.ease.animateTo(1f, tween(ms)) }
+                if (z != zoom.value) scope.launch { zoom.animateTo(z, tween(ms)) }
+            }
+            opening[0] = false
+        }
+
         LaunchedEffect(cam.n) {
-            if (cam.cmd !in GAME_CAMERA) take()
             when (cam.cmd) {
                 "in" -> moveCam(center.value, zoom.value * 1.35f, 200)
                 "out" -> moveCam(center.value, zoom.value / 1.35f, 200)
                 "fit", "reset" -> moveCam(Offset(board.width / 2f, board.height / 2f), 1f, 300)   // APP-87: the 2D map starts on the whole field
                 "show" -> cam.shot?.let { moveTo(it, bands = latestInsets()) }
-                "centre" -> {   // APP-101: the zoom stays
-                    val free = insets.free(vw.toDouble(), vh.toDouble()); val k = base * zoom.value
-                    moveCam(Offset(cam.at.x - ((free.left + free.right) / 2 - vw / 2).toFloat() / k, cam.at.y - ((free.top + free.bottom) / 2 - vh / 2).toFloat() / k), zoom.value, 300)
-                }
+                "centre" -> if (lock == null) moveCam(centring(cam.at, zoom.value, insets), zoom.value, 300)   // APP-101: the zoom stays
                 "focus" -> {
                     val v = latestView
                     val a = v.models.firstOrNull { it.id == v.activeId } ?: return@LaunchedEffect
@@ -1312,24 +1358,8 @@ internal fun BoardPane(
             val f0 = fxAt(f)?.first ?: return@LaunchedEffect
             val late = f0 >= tc.engine.play.FxTiming.FOLLOW_UNTIL
             if (!Settings.cameraFollow) return@LaunchedEffect      // Options: the camera does not follow each action
-            if (taken[0]?.let { tc.engine.play.CameraDirector.goesOn(it, f) } == true) { taken[0] = f; return@LaunchedEffect }   // the player has the camera for the whole move
-            taken[0] = null
-            // APP-194: a unit that moves on its own: the camera goes along with it, at this zoom unless that is too close to see the ground round it
-            if (tc.engine.play.CameraDirector.follows(f) && latestView.models.any { it.id == f.motion.actor && it.pos.x >= 0 }) {
-                val bands = latestInsets(); val free = bands.free(vw.toDouble(), vh.toDouble())
-                val around = 2 * tc.engine.play.CameraDirector.AROUND.toFloat() * base
-                val z = minOf(zoom.value, minOf(free.width.toFloat(), free.height.toFloat()) / around).coerceIn(1f, 4f)
-                val from = centreNow()
-                center.snapTo(from); zoom.stop(); trackEase.snapTo(if (late) 1f else 0f)
-                track = Track(f, latestView, bands, from)
-                if (late) zoom.snapTo(z) else {
-                    // in the pane's own scope: a short action may end before the camera is there
-                    val ease = tween<Float>(tc.engine.play.CameraDirector.FOLLOW_MS)
-                    scope.launch { trackEase.animateTo(1f, ease) }
-                    if (z != zoom.value) scope.launch { zoom.animateTo(z, ease) }
-                }
-                return@LaunchedEffect
-            }
+            // APP-237: the camera is on its model already; it goes along with a unit that moves on its own (APP-194), or stays where ⤢ or ⟲ put it
+            if (lock != null || cam.freed || tc.engine.play.CameraDirector.follows(f) && latestView.models.any { it.id == f.motion.actor && it.pos.x >= 0 }) return@LaunchedEffect
             val shot = tc.engine.play.CameraDirector.forFx(f, latestView) ?: return@LaunchedEffect
             moveTo(shot, if (late) 0 else shot.ms, latestInsets())
         }
@@ -1463,7 +1493,7 @@ internal fun BoardPane(
                     board,
                     onZoom = { f, o ->
                         scope.launch {
-                            take()
+                            if (hold != null) { zoom.snapTo((zoom.value * f).coerceIn(1f, 4f)); return@launch }   // APP-237: about the model
                             // the table point under the pointer stays under it
                             val was = zoom.value; val z = (was * f).coerceIn(1f, 4f)
                             val at = Offset(center.value.x + (o.x - vw / 2) / (base * was), center.value.y + (o.y - vh / 2) / (base * was))
@@ -1471,7 +1501,7 @@ internal fun BoardPane(
                             center.snapTo(clamp(Offset(at.x - (o.x - vw / 2) / (base * z), at.y - (o.y - vh / 2) / (base * z)), z))
                         }
                     },
-                    onPan = { d -> scope.launch { take(); val z = zoom.value; center.snapTo(clamp(Offset(center.value.x - d.x / (base * z), center.value.y - d.y / (base * z)), z)) } },
+                    onPan = { d -> if (hold == null) scope.launch { val z = zoom.value; center.snapTo(clamp(Offset(center.value.x - d.x / (base * z), center.value.y - d.y / (base * z)), z)) } },
                     onHover = { o ->
                         val hit = o?.let { p ->
                             val cp = base * zoom.value
@@ -1502,10 +1532,9 @@ internal fun BoardPane(
                 .pointerInput(board, vw, vh) {
                     detectTransformGestures { _, pan, gz, _ ->
                         scope.launch {
-                            take()
                             val z = (zoom.value * gz).coerceIn(1f, 4f)
-                            zoom.snapTo(z)
-                            center.snapTo(clamp(Offset(center.value.x - pan.x / (base * z), center.value.y - pan.y / (base * z)), z))
+                            if (hold == null || gz != 1f) zoom.snapTo(z)
+                            if (hold == null) center.snapTo(clamp(Offset(center.value.x - pan.x / (base * z), center.value.y - pan.y / (base * z)), z))
                         }
                     }
                 }

@@ -30,7 +30,7 @@ import tc.engine.sim.Pos
 import tc.engine.sim.Status
 import tc.engine.sim.Terrain
 
-/** APP-194: the 2D map's camera goes along with a unit that moves, until the player's hand takes it. */
+/** APP-194, APP-237: the 2D map's camera stays on the model it is locked on, also while that walks, until ⤢ or ⟲ frees it. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp-port")
@@ -39,17 +39,21 @@ class CameraFollowTest {
     private val cam = CameraCtl()
     private val focus = FocusCtl()
     private var playing by mutableStateOf<Pair<Fx, Long>?>(null)
+    private var lock by mutableStateOf<Int?>(null)
+    /** Where the model stands on the table. */
+    private var spot by mutableStateOf(Offset(20.5f, 15.5f))
 
     @Before fun settings() { Settings.load(ApplicationProvider.getApplicationContext()) }
 
     /** The table zoomed in on its middle, (15, 15), in a square pane. */
     private fun start() {
         val board = Board(30, 30, List(900) { Terrain.OPEN })
-        val view = ViewState(1, 4, "I", listOf(ModelView(1, 'A', "m1", true, Pos(20, 15), Status.ACTIVE, 0, 6, false, 10, atX = 20.5f, atY = 15.5f)), 0, 0, emptyList(), emptyList(), null)
         rule.mainClock.autoAdvance = false
         rule.setContent {
+            val view = ViewState(1, 4, "I", listOf(ModelView(1, 'A', "m1", true, Pos(spot.x.toInt(), spot.y.toInt()), Status.ACTIVE, 0, 6, false, 10, atX = spot.x, atY = spot.y)), 0, 0, emptyList(), emptyList(), null)
+            cam.locked = lock != null
             BoardPane(board, view, emptyMap(), emptySet(), null, false, cam, Modifier.size(300.dp).testTag("map"), { _, _, _ -> },
-                fx = playing?.first, fxStart = playing?.second, focus = focus)
+                fx = playing?.first, fxStart = playing?.second, focus = focus, lock = lock.takeUnless { cam.freed })
         }
         run(100)
         repeat(4) { rule.runOnUiThread { cam.send("in") }; run(300) }
@@ -58,7 +62,7 @@ class CameraFollowTest {
     private fun run(ms: Long) { rule.mainClock.advanceTimeBy(ms); rule.waitForIdle() }
     private fun centre(): Offset = rule.runOnUiThread { focus.centre!!() }
     private fun play(id: Int, from: Int, to: Int, kind: String = "move", part: Boolean = false) {
-        rule.runOnUiThread { playing = Fx(id, Motion.Travel(1, listOf(Pos(from, 15), Pos(to, 15)), kind, part = part), 2000, false, "") to uptimeMillis() }
+        rule.runOnUiThread { if (Settings.cameraFollow) lock = 1; playing = Fx(id, Motion.Travel(1, listOf(Pos(from, 15), Pos(to, 15)), kind, part = part), 2000, false, "") to uptimeMillis() }
         run(50)
     }
     private fun drag() = rule.onNodeWithTag("map").performTouchInput { down(center); moveBy(Offset(60f, 0f)); moveBy(Offset(40f, 0f)); up() }
@@ -79,22 +83,85 @@ class CameraFollowTest {
         assertEquals("the action is over", 20.5f, centre().x, 0.05f)
     }
 
-    @Test fun aDragDuringAMoveKeepsTheCameraWhereItWasPut() {
+    private fun lockOn(x: Float, y: Float) { rule.runOnUiThread { spot = Offset(x, y); lock = 1 }; run(500) }
+    private fun pinch() = rule.onNodeWithTag("map").performTouchInput {
+        val c = center + Offset(30f, 30f)
+        down(0, c - Offset(20f, 0f)); down(1, c + Offset(20f, 0f))
+        for (d in listOf(30f, 40f, 50f)) { updatePointerTo(0, c - Offset(d, 0f)); updatePointerTo(1, c + Offset(d, 0f)); move() }
+        up(0); up(1)
+    }
+    /** How wide a cell shows, in pixels. */
+    private fun cell(): Float = rule.runOnUiThread { focus.spot!!(Pos(11, 11))!!.first - focus.spot!!(Pos(10, 11))!!.first }
+
+    /** APP-237: a drag leaves the camera on the model, before its move, during it and after it. */
+    @Test fun aDragDoesNotTakeTheCameraFromALockedModel() {
         start()
-        play(1, 10, 15, part = true)
-        run(450)
-        drag()
-        run(50)
-        val put = centre()
-        run(1800)
-        assertEquals("the hand has it", put, centre())
-        // the next part of the same move leaves it there too; another move is followed again
-        play(2, 15, 20)
-        run(2200)
-        assertEquals("still the same move", put, centre())
-        play(3, 20, 12, "dash")
-        run(2200)
-        assertEquals("a new action", 12.5f, centre().x, 0.05f)
+        lockOn(10.5f, 15.5f)
+        assertEquals("on the model", Offset(10.5f, 15.5f), centre())
+        drag(); run(300)
+        assertEquals("a drag does not pan", Offset(10.5f, 15.5f), centre())
+        rule.runOnUiThread { spot = Offset(20.5f, 15.5f) }
+        play(1, 10, 20)
+        run(400)
+        assertTrue("it sets off with the unit: ${centre()}", centre().x in 11f..14f)
+        drag(); run(1900)
+        assertEquals("and arrives with it", 20.5f, centre().x, 0.05f)
+        rule.runOnUiThread { playing = null }
+        run(300)
+        assertEquals(20.5f, centre().x, 0.05f)
+    }
+
+    /** APP-237: a pinch away from the middle, and + and −, zoom about the model; so does a framing that needs more room. */
+    @Test fun aZoomKeepsTheLockedModelInTheMiddle() {
+        start()
+        rule.runOnUiThread { cam.send("out") }; run(300)
+        lockOn(8.5f, 9.5f)
+        val was = cell()
+        pinch(); run(300)
+        assertTrue("closer", cell() > was * 1.2f)
+        assertEquals(Offset(8.5f, 9.5f), centre())
+        rule.runOnUiThread { cam.send("out") }; run(300)
+        assertEquals(Offset(8.5f, 9.5f), centre())
+        rule.runOnUiThread { cam.centre(20f, 20f) }; run(400)
+        assertEquals("another model's tap leaves it", Offset(8.5f, 9.5f), centre())
+    }
+
+    /** APP-237: a model in the table's corner is in the middle too; when the lock ends the view goes back inside the table. */
+    @Test fun aModelInACornerIsInTheMiddle() {
+        start()
+        lockOn(0.5f, 29.5f)
+        assertEquals(Offset(0.5f, 29.5f), centre())
+        rule.runOnUiThread { lock = null }; run(500)
+        val c = centre()
+        assertTrue("inside again: $c", c.x > 3f && c.y < 27f)
+    }
+
+    /** APP-237: ⤢ shows the whole field and frees the camera; ⤢ again, or the next pick or step (which clears [CameraCtl.freed]), locks it. */
+    @Test fun theWholeFieldFreesTheCamera() {
+        start()
+        lockOn(5.5f, 5.5f)
+        rule.runOnUiThread { cam.send("fit") }; run(500)
+        assertEquals(Offset(15f, 15f), centre())
+        rule.runOnUiThread { cam.send("in"); }; run(300)
+        rule.runOnUiThread { cam.send("in"); }; run(300)
+        drag(); run(100)
+        assertTrue("a drag pans: ${centre()}", centre().x < 14f)
+        rule.runOnUiThread { cam.send("fit") }; run(500)
+        assertEquals("back on the model", Offset(5.5f, 5.5f), centre())
+        rule.runOnUiThread { cam.send("reset") }; run(500)
+        assertEquals(Offset(15f, 15f), centre())
+        rule.runOnUiThread { cam.freed = false }; run(500)
+        assertEquals("the next step", Offset(5.5f, 5.5f), centre())
+    }
+
+    /** APP-237: from the whole field the camera also comes closer. */
+    @Test fun aLockFromTheWholeFieldComesCloser() {
+        start()
+        rule.runOnUiThread { cam.send("fit") }; run(500)
+        val was = cell()
+        lockOn(5.5f, 5.5f)
+        assertTrue("closer: $was, ${cell()}", cell() > was * 1.5f)
+        assertEquals(Offset(5.5f, 5.5f), centre())
     }
 
     @Test fun nothingIsFollowedWithTheOptionOff() {
