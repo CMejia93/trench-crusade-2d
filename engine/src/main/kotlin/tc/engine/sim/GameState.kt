@@ -101,6 +101,8 @@ class ModelState(val id: Int, val side: Int, val slot: Int, var def: ModelDef, p
     var fortified = false
     /** Hegemon's Will (Dirge, p.17): the Turn in which this Bereaved carried out a Command (one each Turn). */
     var commandedTurn = 0
+    /** Harrowing Assault (Tartarus Claws): the Turn in which this model last used it (once per Turn). */
+    var harrowTurn = 0
     /** Fireteam hits on this model this Turn: team -> the member that hit it (Concentrated Attack). */
     val teamHits = HashMap<String, Int>()
     /** Consumable weapons (Satchel Charge) already used. */
@@ -133,6 +135,10 @@ class ActivationFlags {
     var frenzyDeclined = false
     /** Temporal Slipstream (Bow of Alamut): the model the shot put Blood Markers on, until the attacker has chosen; -1 for none. */
     var slipTo = -1
+    /** Harrowing Assault (Tartarus Claws): an attack of the ACTION under way took a model Down or Out of Action, so the attacker may move when it is over. */
+    var harrow = false
+    /** Harrowing Assault: the enemies that move came within 1" of; while there are any, a second Fight ACTION against one of them is open. */
+    var harrowFoes: Set<Int> = emptySet()
     /** Slashing Attack (Assassin's Dagger): a Melee Attack with it placed a Blood Marker this Activation, so a retreat draws no free strikes. */
     var slashed = false
     /** Brand of Moloch, Infanticide: the next Goetic Spell this Activation costs no Sin Markers (a variable cost is paid at its maximum). */

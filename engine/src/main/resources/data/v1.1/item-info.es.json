@@ -2100,7 +2100,7 @@
   "tartarus-claws": {
    "rules": [
     {
-     "name": "Harrowing Assault (not simulated)",
+     "name": "Harrowing Assault",
      "text": "Una vez por Turn, si un ataque hecho con Garras del Tártaro deja a un modelo derribado o fuera de combate, puedes mover de inmediato al modelo atacante hasta 3\" sin sufrir golpes de oportunidad. Puedes usarlo para moverte a 1\" o menos de otro modelo enemigo, y si lo haces, puede hacer una segunda ACTION de Luchar contra él.",
      "enHash": "410e91c534a3afb6"
     }
