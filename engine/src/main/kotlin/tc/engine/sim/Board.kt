@@ -408,8 +408,43 @@ class Board(
         fun <T> swap(l: List<T>, v: T) = l.mapIndexed { i, x -> if (Pos(i % width, i / width) in gone) v else x }
         val lost = features.filter { f -> f.cells.any { it in gone } }.flatMap { it.cells }.toSet()          // MOVE-17: a destroyed piece takes its decks with it
         return Board(width, height, swap(srcCells, Terrain.OPEN), swap(ground.toList(), level), trenchSections, srcObst?.let { swap(it, 0) }, srcLooks?.let { swap(it, Look.NONE) },
-            features.filter { f -> f.cells.none { it in gone } }, srcSmoke, pieces, fire - gone, ladders - gone, elements - gone, zoneDepth = zoneDepth, rim = rim, parapet = parapet,
+            features.filter { f -> f.cells.none { it in gone } }, srcSmoke, pieces, fire - gone, ladders - gone, elements - gone, guns = guns, zoneDepth = zoneDepth, rim = rim, parapet = parapet,
             decks = decks.filterKeys { it !in gone && it !in lost })
+    }
+    /** RULES-34: the ground level beside the cells [of], the lowest there is. */
+    private fun levelBeside(of: Set<Pos>): Int = of.flatMap { neighbors(it) }.filter { it.up == 0 && it !in of }.minOfOrNull { groundAt(it) } ?: 0
+    /**
+     * RULES-34, Lordship of This World (Rulebook p.72): the one level the piece [f] would stand on when shifted by [dx], [dy], or null where it cannot: a cell off the
+     * battlefield, or on another terrain piece, an obstacle, a set-up piece, burning ground or ground of two levels. The floor of a zone trench is ground.
+     */
+    fun levelFor(f: TerrainFeature, dx: Int, dy: Int): Int? {
+        var level = -1
+        for (c in f.cells) {
+            if (c.up != 0) continue
+            val p = Pos(c.x + dx, c.y + dy)
+            if (!onBattlefield(p)) return null
+            val own = p in f.cells
+            if (!own && (featureAt(p).let { it != null && !Maps.isZoneTrench(it) } || (at(p) != Terrain.OPEN && at(p) != Terrain.TRENCH) || obstacleAt(p) != 0 || deckOver(p) != null)) return null
+            if (hasPiece(p) || dangerous(p) && !own) return null
+            val h = if (own) levelBeside(f.cells) else groundAt(p)
+            if (level < 0) level = h else if (level != h) return null
+        }
+        return level.takeIf { it >= 0 }
+    }
+    /** RULES-34: a copy of this board with the piece [f] moved by [dx], [dy], with its heights, looks, ladders and decks, and open ground where it stood; null where [levelFor] refuses. */
+    fun moved(f: TerrainFeature, dx: Int, dy: Int): Board? {
+        val to = levelFor(f, dx, dy) ?: return null
+        val up = to - levelBeside(f.cells)
+        fun sh(p: Pos) = Pos(p.x + dx, p.y + dy, p.up)
+        fun swap(s: Set<Pos>): Set<Pos> = s.filterTo(HashSet()) { it !in f.cells } + s.filter { it in f.cells }.map(::sh)
+        val bare = without(f.cells)
+        val from = f.cells.filter { it.up == 0 }.associateBy(::sh)
+        fun <T> lay(l: List<T>, what: (Pos) -> T) = l.mapIndexed { i, x -> from[Pos(i % width, i / width)]?.let(what) ?: x }
+        val covered = from.keys
+        val feats = features.map { o -> if (o === f) f.copy(cells = f.cells.map(::sh).toSet()) else if (Maps.isZoneTrench(o)) o.copy(cells = o.cells - covered) else o }.filter { it.cells.isNotEmpty() }
+        return Board(width, height, lay(bare.srcCells) { at(it) }, lay(bare.ground.toList()) { groundAt(it) + up }, trenchSections.map { s -> if (s.all { it in f.cells }) s.map(::sh) else s },
+            lay(bare.obst.toList()) { obstacleAt(it) }, lay(bare.looks.toList()) { lookAt(it) }, feats, srcSmoke, pieces, swap(fire), swap(ladders), elements, guns, zoneDepth, rim, parapet,
+            bare.decks + decks.filterKeys { it in f.cells }.map { (p, d) -> sh(p) to d.copy(h = d.h + up) })
     }
     /**
      * MOVE-5, Rulebook p.19: "ladders, ramps, ropes, stairs, and other devices meant for climbing ... are treated as Open terrain". A step between
