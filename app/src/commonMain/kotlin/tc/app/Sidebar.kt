@@ -502,6 +502,7 @@ internal fun ActionBody(
         is Prompt.PickAction -> {
             var setAside by remember(p.hashCode(), view.activeId) { mutableStateOf(s.blessNext) }
             var armHeart by remember(p.hashCode(), view.activeId) { mutableStateOf(s.blackHeartNext) }
+            var armSilver by remember(p.hashCode(), view.activeId) { mutableStateOf(s.silverNext) }
             var cat by remember(p) { mutableStateOf<ActCat?>(null) }
             var castTgt by remember(p) { mutableStateOf<Pair<Int, String>?>(null) }   // (target id, command) of the spell being cast
             // a target tapped on the map arms an option: show the family it belongs to
@@ -519,6 +520,7 @@ internal fun ActionBody(
                 ModePills(budgetInches(p.reach.moveBudget), budgetInches(p.reach.dashBudget), view.active?.dashed == true, p, dashOn, setDash)
                 if (shown == null) {
                     if (p.blackHeartSin > 0) BlackHeartArm(p.blackHeartSin, armHeart) { if (!stale()) { s.blackHeartNext = !s.blackHeartNext; armHeart = s.blackHeartNext; onBlackHeart() } }
+                    if (view.silver > 0) SilverArm(view.silver, armSilver) { if (!stale()) { s.silverNext = !s.silverNext; armSilver = s.silverNext; onBlackHeart() } }
                     if (activeBless > 0) BlessingSetAside(activeBless, setAside) { n -> if (!stale()) { s.blessNext = n; setAside = n } }
                     val counts = mapOf(ActCat.Shoot to p.shoots.size, ActCat.Fight to p.fights.size, ActCat.Charge to p.charges.size, ActCat.Cast to p.casts.map { it.action.spell }.distinct().size)
                     for (c in ActCat.values()) {
@@ -1398,6 +1400,15 @@ private fun BlackHeartArm(sin: Int, armed: Boolean, onToggle: () -> Unit) {
     Column(Modifier.fillMaxWidth().panel(armed).choice { onToggle() }.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(if (armed) Tr.t("ui.game.heart.ready", "rule" to ruleName("Black Heart").uppercase()) else "♥ " + ruleName("Black Heart").uppercase(), color = P.brass, fontWeight = FontWeight.Bold, fontSize = 12.sp)
         Text(if (armed) Tr.t("ui.game.heart.armed", "sin" to sin) else Tr.t("ui.game.heart.arm", "sin" to sin), color = P.ash, fontSize = 12.sp)
+    }
+}
+
+/** Luck of the Devil (Piece of Silver): lets the player have one die of the next roll count as a 6. */
+@Composable
+private fun SilverArm(n: Int, armed: Boolean, onToggle: () -> Unit) {
+    Column(Modifier.fillMaxWidth().panel(armed).choice { onToggle() }.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text("⚅ " + tc.engine.i18n.Names.heading("Luck of the Devil").uppercase() + " ($n)", color = P.brass, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+        Text(Tr.t(if (armed) "ui.game.silver.armed" else "ui.game.silver.arm", "n" to n), color = P.ash, fontSize = 12.sp)
     }
 }
 

@@ -610,7 +610,7 @@ private fun GameState.rendTheWorld(m: ModelState, a: Action.Cast, rng: Rng) {
         val take = minOf(o.sin, left); o.sin -= take; left -= take
         if (left == 0) break
     }
-    val dice = List(n) { rng.d6() }.sorted()
+    val dice = List(n) { if (it == 0) d6(m.side, rng) else rng.d6() }.sorted()
     note(Tr.t("log.specials.rends_the_world_sin_marker", "m" to name(m), "n" to n, "v" to (dice.joinToString(", ", "D6: ")), "v2" to (touched.joinToString { name(it) })))
     val order = listOf(m) + touched.filter { it.side != m.side }.sortedWith(compareByDescending<ModelState> { aiWorth(it) }.thenBy { it.id }) + touched.filter { it.side == m.side && it.id != m.id }
     val enemiesFirst = dice.drop(1).sortedDescending()
@@ -670,7 +670,7 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
         "speak-a-blessing" -> {
             val dice = testDice(m, blessRoll(m, actionRoll(m, a)!!.net, false, "SPEAK A BLESSING"), false, "SPEAK A BLESSING")
             val tdm = taediumSwap(m, "SPEAK A BLESSING", dice)
-            val rolled = SuccessRoll.rollDetailed(dice, rng)
+            val rolled = successDice(m.side, dice, rng)
             val ok = SuccessRoll.classify(rolled.sum) != RollResult.FAILURE
             taediumOutcome(m, tdm, ok)
             emit("SPEAK A BLESSING - ${t!!.def.name}", m, t, listOf(successStep("BLESSING", dice, rolled)), if (ok) "BLESSED" else "NOTHING HAPPENS", if (ok) Tone.GOOD else Tone.BAD, success = true)
@@ -683,7 +683,7 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
         "ammunition-sacrament" -> {
             var dice = testDice(m, actionRoll(m, a)!!.net, true, "AMMUNITION SACRAMENT")
             dice = blessRoll(m, dice, true, "AMMUNITION SACRAMENT")
-            val rolled = SuccessRoll.rollDetailed(dice, rng)
+            val rolled = successDice(m.side, dice, rng)
             val ok = SuccessRoll.classify(rolled.sum) != RollResult.FAILURE
             emit("AMMUNITION SACRAMENT - ${t!!.def.name}", m, t, listOf(successStep("RISKY", dice, rolled)), if (ok) "BLESSED AMMUNITION" else "FAILED - ACTIVATION ENDS", if (ok) Tone.GOOD else Tone.BAD, success = true)
             if (!ok) { riskyFailed = true; endAct(EndReason.RISKY_FAILED, "AMMUNITION SACRAMENT") }
@@ -699,7 +699,7 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
             if (t!!.status == Status.DOWN) { t.status = Status.ACTIVE; note(Tr.t("log.specials.raises_it_stands_up", "m" to name(m), "t" to name(t))) }
             // the D3 is rolled as before SIM-19 (always, unless a lock keeps every marker on), so seeded games keep their dice
             if (presenceBlocks(t) && t.infection == 0) { if (t.blood > 0) note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.the_blood_markers_cannot_be", "v" to markerLock(t), "t" to name(t))) }
-            else healed(m, t, removeMarkers(t, (rng.d6() + 1) / 2, MarkerKinds.MIX), "heals")
+            else healed(m, t, removeMarkers(t, (d6(m.side, rng) + 1) / 2, MarkerKinds.MIX), "heals")
         } else endAct(EndReason.RISKY_FAILED, "ARISE AND BE HEALED!")
         "away-serpents" -> {
             t!!
@@ -720,7 +720,7 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
             t!!
             val ok = if (t.side != m.side) riskySuccess(m, rng, actionRoll(m, a)!!.net, "DEVOUR THE GUILTY")
             else {
-                val dd = testDice(m, actionRoll(m, a)!!.net, false, "DEVOUR"); val tdm = taediumSwap(m, "DEVOUR", dd); val rr = SuccessRoll.rollDetailed(dd, rng)
+                val dd = testDice(m, actionRoll(m, a)!!.net, false, "DEVOUR"); val tdm = taediumSwap(m, "DEVOUR", dd); val rr = successDice(m.side, dd, rng)
                 val okd = SuccessRoll.classify(rr.sum) != RollResult.FAILURE
                 emit("DEVOUR -> ${t.def.name}", m, t, listOf(successStep("DEVOUR", dd, rr)), if (okd) "DEVOURED" else "NOTHING", Tone.WARN, success = true)
                 taediumOutcome(m, tdm, okd); okd
@@ -739,7 +739,7 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
         "set-mine" -> {
             val md = testDice(m, actionRoll(m, a)!!.net, false, "SET MINE")
             val tdm = taediumSwap(m, "SET MINE", md)
-            val rolled = SuccessRoll.rollDetailed(md, rng)
+            val rolled = successDice(m.side, md, rng)
             val ok = SuccessRoll.classify(rolled.sum) != RollResult.FAILURE
             taediumOutcome(m, tdm, ok)
             emit("SET MINE - ${m.def.name}", m, null, listOf(successStep("SET MINE", md, rolled)), if (ok) "SUCCESS" else "FAILED", if (ok) Tone.GOOD else Tone.BAD, success = true)
@@ -749,7 +749,7 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
         "battering-ram" -> for (v in ramTargets(m)) if (v.alive && !over) {
             val dice = testDice(m, actionRoll(m, a, v)!!.net, false, "BATTERING RAM")
             val tdm = taediumSwap(m, "BATTERING RAM", dice)
-            val rolled = SuccessRoll.rollDetailed(dice, rng)
+            val rolled = successDice(m.side, dice, rng)
             val ok = SuccessRoll.classify(rolled.sum) != RollResult.FAILURE
             taediumOutcome(m, tdm, ok)
             emit("BATTERING RAM - ${v.def.name}", m, v, listOf(successStep("HIT", dice, rolled)), if (ok) "DOWN" else "RESISTED", if (ok) Tone.GOOD else Tone.BAD, success = true)
@@ -758,12 +758,12 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
         "wind-amulet" -> { m.usedUp += "wind-amulet"; m.windActive = true; note(Tr.t("log.specials.uses_the_movement_this_activation", "m" to name(m), "rule" to Names.rule("Wind Amulet"))) }
         "ilm-al-mizan" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "ILM-AL-MIZAN")) {
             if (t!!.status == Status.DOWN) { t.status = Status.ACTIVE; note(Tr.t("log.specials.s_ilm_al_mizan_stands", "m" to name(m), "t" to name(t))) }
-            val n = (rng.d6() + 1) / 2
+            val n = (d6(m.side, rng) + 1) / 2
             if (t.markers > 0) healed(m, t, removeMarkers(t, n, MarkerKinds.MIX), "restores")
         } else endAct(EndReason.RISKY_FAILED, "ILM-AL-MIZAN")
         "laying-on-of-hands", "gift-of-the-sacrament" -> {
             val md = testDice(m, actionRoll(m, a)!!.net, false, "LAYING ON OF HANDS")
-            val rolled = SuccessRoll.rollDetailed(md, rng)
+            val rolled = successDice(m.side, md, rng)
             val res = SuccessRoll.classify(rolled.sum)
             emit("LAYING ON OF HANDS - ${t!!.def.name}", m, t, listOf(successStep("LAYING ON OF HANDS", md, rolled)), if (res == RollResult.FAILURE) "FAILED" else "HEALED", if (res == RollResult.FAILURE) Tone.BAD else Tone.GOOD, success = true)
             if (res != RollResult.FAILURE) {
@@ -787,12 +787,12 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
         "burst" -> burstGut(m, rng)
         "detonate-infernal" -> infernalMarks.firstOrNull { it.owner == m.id }?.let { detonateInfernal(it, rng) }
         "hegemons-will" -> command(m, t!!, a.cmd, rng)
-        "puppet-master" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "PUPPET MASTER")) forcedLine(m, t!!, rng.d6(), Names.rule("Puppet Master"), rng) else endAct(EndReason.RISKY_FAILED, "PUPPET MASTER")
+        "puppet-master" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "PUPPET MASTER")) forcedLine(m, t!!, d6(m.side, rng), Names.rule("Puppet Master"), rng) else endAct(EndReason.RISKY_FAILED, "PUPPET MASTER")
         "hide", "fade" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, a.spell.uppercase())) { m.hidden = true; note(Tr.t("log.specials.is_hidden_enemies_cannot_choose", "m" to name(m))) } else endAct(EndReason.RISKY_FAILED, a.spell.uppercase())
         "price-of-greed" -> {
             var dice = testDice(m, actionRoll(m, a)!!.net, true, "PRICE OF GREED")
             dice = blessRoll(m, dice, true, "PRICE OF GREED")
-            val rolled = SuccessRoll.rollDetailed(dice, rng)
+            val rolled = successDice(m.side, dice, rng)
             val res = SuccessRoll.classify(rolled.sum)
             emit("PRICE OF GREED - ${t!!.def.name}", m, t, listOf(successStep("RISKY", dice, rolled)), if (res == RollResult.FAILURE) "FAILED - ACTIVATION ENDS" else "THE PRICE IS PAID", if (res == RollResult.FAILURE) Tone.BAD else Tone.GOOD, success = true)
             if (res == RollResult.FAILURE) { riskyFailed = true; endAct(EndReason.RISKY_FAILED, "PRICE OF GREED") }
@@ -815,7 +815,7 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
             // a Risky Success Roll; Success: an IGNORE ARMOUR Injury Roll for the enemy, Critical Success: with +1 INJURY DICE as well
             var dice = testDice(m, actionRoll(m, a)!!.net, true, "DAY OF HIS WRATH")
             dice = blessRoll(m, dice, true, "DAY OF HIS WRATH")
-            val rolled = SuccessRoll.rollDetailed(dice, rng)
+            val rolled = successDice(m.side, dice, rng)
             val res = SuccessRoll.classify(rolled.sum)
             emit("DAY OF HIS WRATH - ${t!!.def.name}", m, t, listOf(successStep("RISKY", dice, rolled)), if (res == RollResult.FAILURE) "FAILED - ACTIVATION ENDS" else "SMITTEN", if (res == RollResult.FAILURE) Tone.BAD else Tone.GOOD, success = true)
             if (res == RollResult.FAILURE) { riskyFailed = true; endAct(EndReason.RISKY_FAILED, "DAY OF HIS WRATH") }
@@ -825,7 +825,7 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
         "loudspeakers" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "LOUDSPEAKERS")) loudspeakers(m, rng) else endAct(EndReason.RISKY_FAILED, "LOUDSPEAKERS")
         "school-of-medicine" -> {
             val md = testDice(m, actionRoll(m, a)!!.net, false, "SCHOOL OF MEDICINE")
-            val rolled = SuccessRoll.rollDetailed(md, rng)
+            val rolled = successDice(m.side, md, rng)
             val ok = SuccessRoll.classify(rolled.sum) != RollResult.FAILURE
             emit("SCHOOL OF MEDICINE - ${t!!.def.name}", m, t, listOf(successStep("MEDICINE", md, rolled)), if (ok) "HEALED" else "FAILED", if (ok) Tone.GOOD else Tone.BAD, success = true)
             if (ok) {
@@ -838,7 +838,7 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
             act.fought = true
             val td = testDice(m, actionRoll(m, a)!!.net, false, "TORTURE")
             val tdm = taediumSwap(m, "TORTURE", td)
-            val rolled = SuccessRoll.rollDetailed(td, rng)
+            val rolled = successDice(m.side, td, rng)
             val ok = SuccessRoll.classify(rolled.sum) != RollResult.FAILURE
             taediumOutcome(m, tdm, ok)
             emit("TORTURE - ${t!!.def.name}", m, t, listOf(successStep("HIT", td, rolled)), if (ok) "SUCCESS" else "FAILED", if (ok) Tone.GOOD else Tone.BAD, success = true)
@@ -882,7 +882,7 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
             t!!
             m.usedUp += "astragaloi"
             val bet = (choosers[t.side]?.temptFate(this, t, m) ?: 1).coerceIn(-1, 1)
-            val roll = rng.d6() + rng.d6()
+            val roll = d6(m.side, rng) + rng.d6()
             val right = roll.compareTo(7) == bet
             val betText = when (bet) { -1 -> Tr.t("card.specials.less_than"); 0 -> Tr.t("card.specials.exactly"); else -> Tr.t("card.specials.more_than") }
             note(Tr.t("log.specials.tempts_fate_s_player_bets", "m" to name(m), "t" to name(t), "betText" to betText, "roll" to roll, "v" to (if (right) Tr.t("log.specials.bet_right") else Tr.t("log.specials.bet_wrong"))))
@@ -1096,7 +1096,7 @@ internal fun GameState.doCast(m: ModelState, a0: Action.Cast, rng: Rng) {
             gazeMod(m, t, note = true)
             val dice = testDice(m, actionRoll(m, a)!!.net, false, "NECROTIC GAZE")
             val tdm = taediumSwap(m, "NECROTIC GAZE", dice)
-            val rr = SuccessRoll.rollDetailed(dice, rng)
+            val rr = successDice(m.side, dice, rng)
             val res = SuccessRoll.classify(rr.sum)
             taediumOutcome(m, tdm, res != RollResult.FAILURE)
             emit("NECROTIC GAZE -> ${t.def.name}", m, t, listOf(successStep("GAZE", dice, rr)), if (res == RollResult.FAILURE) "NOTHING" else "BLOOD", if (res == RollResult.FAILURE) Tone.BAD else Tone.GOOD, success = true)
@@ -1137,7 +1137,7 @@ internal fun GameState.doCast(m: ModelState, a0: Action.Cast, rng: Rng) {
             t!!
             applyHazardInjury(t, 0, rng, Tr.t("card.specials.is_struck_by_the", "rule" to Names.rule("Light of Samael")))
             // SIM-33: a forced move straight away from the caster, even if it is Down (Court p.17), through forcedPath
-            if (t.alive && t.onTable && !over && t.def.baseMm <= 40 && !cannotBeMoved(t)) driveBack(t, m, rng.d6(), rng)
+            if (t.alive && t.onTable && !over && t.def.baseMm <= 40 && !cannotBeMoved(t)) driveBack(t, m, d6(m.side, rng), rng)
             checkElimination()
         }
         "undo-creation" -> {

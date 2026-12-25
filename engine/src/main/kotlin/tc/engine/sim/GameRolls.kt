@@ -18,6 +18,26 @@ import tc.engine.platform.Math
 /** Chance that a Risky Success Roll with `dice` extra dice passes (certain if the Charm of Acedia is waiting). */
 fun GameState.riskyChance(m: ModelState, dice: Int = 0): Double = if (m.acedia) 1.0 else SuccessRoll.passChance(dice).toDouble()
 
+// ---------- Luck of the Devil (Piece of Silver, Rulebook p.74) ----------
+/** What the AI spends a silver die for: a clear gain, or any at all in the last Turn. */
+internal fun GameState.autoSilver(gain: Double): Boolean = gain >= if (turn >= maxTurns) 0.05 else 0.15
+
+/** Whether [side] puts one of its silver dice in the place of one it is about to roll: it is not rolled and counts as a 6. One per roll, and never an Injury Roll. */
+internal fun GameState.silverDie(side: Int, noted: Boolean = false, gain: () -> Double = { 0.0 }): Boolean {
+    if (silver[side] <= 0) return false
+    val g = gain()
+    if (!(choosers[side]?.silver(this, side, g) ?: autoSilver(g))) return false
+    silver[side]--
+    note(tc.engine.play.LogText.DETAIL + Tr.t("log.rolls.silver_die", "rule" to Names.heading("Luck of the Devil"), "v" to ('A' + side), "n" to silver[side]))
+    if (noted) rollNote(Tr.t("mod.rule_of", "rule" to Names.heading("Luck of the Devil"), "of" to Names.rule("Piece of Silver")), "", null)
+    return true
+}
+/** The dice of a Success Roll that [side] makes, one of them a silver die if it uses one. */
+internal fun GameState.successDice(side: Int, net: Int, rng: Rng, gain: () -> Double = { 0.0 }): tc.engine.dice.Pool.Rolled =
+    SuccessRoll.rollDetailed(net, rng, if (silverDie(side, noted = true, gain)) 1 else 0)
+/** A D6 that [side] rolls for anything but an Injury Roll. */
+internal fun GameState.d6(side: Int, rng: Rng): Int = if (silverDie(side)) 6 else rng.d6()
+
 // ---------- Success Rolls of special ACTIONs and spells: one source for the roll and for the odds shown ----------
 /** The rolls [evilPower] leaves alone, by their labels: Dash ACTIONS, and the ACTIONS that are themselves an attack (Torture a Melee Attack, Necrotic Gaze a Ranged one). */
 private val NO_EVIL_POWER = setOf("RISKY DASH", "TORTURE", "NECROTIC GAZE")
@@ -96,7 +116,7 @@ internal fun GameState.riskySuccess(m: ModelState, rng: Rng, dice: Int = 0, why:
     }
     var dice = testDice(m, dice, true, why)
     dice = blessRoll(m, dice, true, why)
-    val rolled = eyeOfGod(m, why, dice, SuccessRoll.rollDetailed(dice, rng), true, rng)
+    val rolled = eyeOfGod(m, why, dice, successDice(m.side, dice, rng), true, rng)
     val ok = SuccessRoll.classify(rolled.sum) != RollResult.FAILURE
     if (!ok) riskyFailed = true
     val testLabel = when (why) { "AIM" -> "RISKY AIM"; "TREAT" -> "RISKY TREAT"; "GOD IS WITH US!" -> "RISKY PRAYER"; "FORTIFY" -> "RISKY FORTIFY"; "RISKY DASH", "RISKY CLIMB", "RISKY WIRE", "CHARGE OF HATRED", "DIVING CHARGE" -> why; else -> null }

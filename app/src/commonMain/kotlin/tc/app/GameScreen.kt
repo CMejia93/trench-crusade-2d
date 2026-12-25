@@ -1634,7 +1634,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
             val barPrompt = rememberLast(pa.takeIf { bar })
             // APP-128: the bar's equal buttons, sized by how many show; the counter goes above the bar when a centred bar would reach it
             // APP-139: ♥ Black Heart and ✦ Blessing Markers set aside, read again after a tap on either (they take no snapshot)
-            val boosts = barPrompt?.let { bp -> remember(bp, view, heartTick, blessTick) { rollBoosts(bp, view, s.blackHeartNext, s.blessNext) } }
+            val boosts = barPrompt?.let { bp -> remember(bp, view, heartTick, blessTick) { rollBoosts(bp, view, s.blackHeartNext, s.blessNext, s.silverNext) } }
             val barLayout = barPrompt?.let { bp -> HudLayout.barLayout(screenW, barButtonsFor(bp, view, dashOn(bp), info = true, switch = true, points = pointActs, boosts = boosts ?: RollBoosts()).size, wide) }
             val counterLift = HudLayout.counterBottom(barRoom.dp.takeIf { barShown && barLayout?.counterAbove != false })
             // APP-185: the notification stands in the action bar's place, never with it (nor with the row you pick a model in),
@@ -1658,7 +1658,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                 val live = { s.prompt === of }
                 val (left, right) = HudLayout.targetSides(wide)
                 val q = of as? Prompt.PickAction
-                val rowBoosts = q?.let { remember(it, view, heartTick, blessTick) { rollBoosts(it, view, s.blackHeartNext, s.blessNext) } } ?: RollBoosts()
+                val rowBoosts = q?.let { remember(it, view, heartTick, blessTick) { rollBoosts(it, view, s.blackHeartNext, s.blessNext, s.silverNext) } } ?: RollBoosts()
                 CompositionLocalProvider(LocalChoiceKeys provides choices) {
                     HudTargetRow(t, view, targetTitle(t, of), if (of is Prompt.PickAction || t.picking) tapNote else "",
                         onPick = { id -> if (live()) { target(t.pick(id)); lookAtPicked() } }, onChoose = { w -> if (live()) target(t.choose(w)) },
@@ -1668,6 +1668,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                         onInfo = { id -> sheetId = id }, onRefused = { tapNote = it }, boosts = rowBoosts, caster = q?.active,
                         onHeart = { if (live()) { s.blackHeartNext = !s.blackHeartNext; heartTick++ } },
                         onBless = { if (live()) { s.blessNext = nextBless(s.blessNext, rowBoosts.blessMax); blessTick++ } },
+                        onSilver = { if (live()) { s.silverNext = !s.silverNext; blessTick++ } },
                         modifier = Modifier.padding(start = left, end = right, bottom = 6.dp).hudRect("hud-targets", hudRects, density))
                 }
             } }
@@ -1719,6 +1720,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                     boosts = boosts ?: RollBoosts(),
                     onHeart = { if (s.prompt === bp) { s.blackHeartNext = !s.blackHeartNext; heartTick++; pendingMove?.let { pm -> withFreshTests(pm) } } },
                     onBless = { if (s.prompt === bp) { s.blessNext = nextBless(s.blessNext, boosts?.blessMax ?: 0); blessTick++ } },
+                    onSilver = { if (s.prompt === bp) { s.silverNext = !s.silverNext; blessTick++; pendingMove?.let { pm -> withFreshTests(pm) } } },
                     retreating = retreatOn(bp), onRetreat = { if (s.prompt === bp) { moveIntent = true; toggleRetreat(bp); cam.send("focus", bp.moveBudget.toFloat()) } },
                     modifier = Modifier.hudRect("hud-actionbar", hudRects, density))
                 } }

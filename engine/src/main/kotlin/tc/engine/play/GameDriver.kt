@@ -60,6 +60,7 @@ interface GameDriver {
     var askBlessing: Boolean
     var blessNext: Int
     var blackHeartNext: Boolean
+    var silverNext: Boolean
 
     /** Asks the game about what the player is aiming or dragging ([Ask]); [done] gets the answer, at once or later on the driver's thread, or never when a later question took its place. */
     fun <R> query(ask: Ask<R>, done: (R) -> Unit)

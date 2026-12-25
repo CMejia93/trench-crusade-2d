@@ -1261,7 +1261,7 @@ internal fun GameState.travelPath(m: ModelState, a: Pos, b: Pos): List<Pos> {
 /** Lets `t` evade if it can and wants to; returns whether it did. */
 private fun GameState.tryEvade(m: ModelState, t: ModelState, rng: Rng): Boolean {
     if (!canEvade(t) || !(choosers[t.side]?.evade(this, t, m) ?: autoEvade(m, t))) return false
-    val inches = (rng.d6() + 1) / 2
+    val inches = (d6(t.side, rng) + 1) / 2
     val options = evadeCells(t, inches)
     val to = (choosers[t.side]?.evadeTo(this, t, m, options) ?: autoEvadeCell(m, t, options)).takeIf { it in options } ?: t.pos
     note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.skirmisher_evades_d", "t" to name(t), "inches" to inches, "v" to t.pos.x, "v2" to t.pos.y, "toX" to to.x, "toY" to to.y))
@@ -1278,10 +1278,10 @@ fun GameState.chargePath(m: ModelState, t: ModelState, maxSteps: Int = 12): List
 
 /** The Charge Bonus a model rolls (none for Charge of Hatred or NO CHARGE BONUS; D3 for Machine Armour and Indolent Elites; the best of two dice with Shock Charge). */
 internal fun GameState.rollChargeBonus(m: ModelState, rng: Rng): Int = if ("charge-of-hatred" in m.def.abilities || noChargeBonus(m)) 0 else when {
-    bulkyCharge(m) -> (rng.d6() + 1) / 2          // Machine Armour: D3 instead of D6
-    "shock-charge" in m.def.abilities -> if (indolent(m)) maxOf((rng.d6() + 1) / 2, (rng.d6() + 1) / 2) else maxOf(rng.d6(), rng.d6())   // Shock Charge: 2 dice, keep the highest
-    indolent(m) -> (rng.d6() + 1) / 2             // Indolent Elites (Gluttony): D3 instead of D6
-    else -> rng.d6()
+    bulkyCharge(m) -> (d6(m.side, rng) + 1) / 2          // Machine Armour: D3 instead of D6
+    "shock-charge" in m.def.abilities -> if (indolent(m)) maxOf((d6(m.side, rng) + 1) / 2, (rng.d6() + 1) / 2) else maxOf(d6(m.side, rng), rng.d6())   // Shock Charge: 2 dice, keep the highest
+    indolent(m) -> (d6(m.side, rng) + 1) / 2             // Indolent Elites (Gluttony): D3 instead of D6
+    else -> d6(m.side, rng)
 }
 
 internal fun GameState.doCharge(m: ModelState, declared: ModelState, declaredDive: Boolean, rng: Rng, second: Int = -1) {
@@ -1364,7 +1364,7 @@ internal fun GameState.doCharge(m: ModelState, declared: ModelState, declaredDiv
     // Kneel Before Me (Standard of Mammon, Heretic Legions p.16): a Success Roll for a model that finishes a charge within 1" of the bearer; on a Failure it is Down
     if (m.onTable && m.status == Status.ACTIVE && !over && kneelBefore(m)) {
         val dice = blessRoll(m, testDice(m, 0, false, "KNEEL BEFORE ME"), false, "KNEEL BEFORE ME")
-        val rolled = tc.engine.dice.SuccessRoll.rollDetailed(dice, rng)
+        val rolled = successDice(m.side, dice, rng)
         val ok = tc.engine.dice.SuccessRoll.classify(rolled.sum) != tc.engine.dice.RollResult.FAILURE
         emit("KNEEL BEFORE ME - ${m.def.name}", m, null, listOf(successStep("KNEEL", dice, rolled)), if (ok) "STAYS ON ITS FEET" else "DOWN", if (ok) Tone.GOOD else Tone.BAD)
         note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.kneel_before_me", "m" to name(m), "v" to (if (ok) Tr.t("log.movement.stays_on_its_feet") else Tr.t("log.movement.falls_down")), "rule" to Names.rule("Standard of Mammon")))
@@ -1514,7 +1514,7 @@ fun GameState.agileParts(m: ModelState): List<Pair<String, Int>> = buildList {
 private fun GameState.forcedClimb(t: ModelState, to: Pos, by: Int, rng: Rng): Boolean {
     if (levitates(t) || isFlying(t)) return true
     val dice = blessRoll(t, testDice(t, climbDice(t), true, "RISKY CLIMB", forced = by != t.side), true, "RISKY CLIMB")
-    val rolled = tc.engine.dice.SuccessRoll.rollDetailed(dice, rng)
+    val rolled = successDice(t.side, dice, rng)
     val ok = tc.engine.dice.SuccessRoll.classify(rolled.sum) != tc.engine.dice.RollResult.FAILURE
     emit("RISKY CLIMB - ${t.def.name}", t, null, listOf(successStep("RISKY", dice, rolled)), if (ok) "SUCCESS" else "FAILED", if (ok) Tone.GOOD else Tone.BAD, base = { explainTest(t, "RISKY CLIMB") })
     if (!ok) note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.forced_climb_fails", "m" to name(t), "cX" to to.x, "cY" to to.y))
@@ -1674,7 +1674,7 @@ private fun GameState.forcedSteps(t: ModelState, cells: List<Pos>, by: Int, rng:
             danger = true
             send(part = true)
             val dice = testDice(t, 0, true, "DANGEROUS TERRAIN", forced = by != t.side)
-            val rolled = tc.engine.dice.SuccessRoll.rollDetailed(dice, rng)
+            val rolled = successDice(t.side, dice, rng)
             val ok = tc.engine.dice.SuccessRoll.classify(rolled.sum) != tc.engine.dice.RollResult.FAILURE
             emit("DANGEROUS TERRAIN - ${t.def.name}", t, null, listOf(successStep("RISKY", dice, rolled)), if (ok) "SUCCESS" else "INJURED", if (ok) Tone.GOOD else Tone.BAD)
             if (!ok) { terrainInjury(t, c, rng); break }
@@ -1725,7 +1725,7 @@ internal fun GameState.ledgeCheck(m: ModelState, rng: Rng, killed: () -> Unit = 
     val spot = ledgeSpot(m, 1) ?: return
     val held = rollNotes.toList(); rollNotes.clear()   // those of the attack this may come in the middle of
     val dice = blessRoll(m, testDice(m, 0, false, "LEDGE"), false, "LEDGE")
-    val rolled = tc.engine.dice.SuccessRoll.rollDetailed(dice, rng)
+    val rolled = successDice(m.side, dice, rng)
     val ok = tc.engine.dice.SuccessRoll.classify(rolled.sum) != tc.engine.dice.RollResult.FAILURE
     emit("LEDGE - ${m.def.name}", m, null, listOf(successStep("LEDGE", dice, rolled)), if (ok) "HOLDS ON" else "FALLS", if (ok) Tone.GOOD else Tone.BAD, base = { explainTest(m, "LEDGE") })
     rollNotes += held

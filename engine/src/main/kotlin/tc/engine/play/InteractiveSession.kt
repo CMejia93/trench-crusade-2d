@@ -352,6 +352,8 @@ import kotlin.concurrent.Volatile
     val smoke: List<tc.engine.sim.SmokeQuarter> = emptyList(),
     /** SCENARIOS-19: [vpMine] and [vpTheirs] are values taken Out of Action, not Victory Points. */
     val valueWins: Boolean = false,
+    /** Luck of the Devil (Piece of Silver): the dice you have put aside. */
+    val silver: Int = 0,
 ) {
     companion object { val EMPTY = ViewState(0, 0, "", emptyList(), 0, 0, emptyList(), emptyList(), null) }
 }
@@ -538,6 +540,8 @@ class SeatOptions {
     var blessNext by Opt(0)
     /** Black Heart is armed: the active model casts it (if it can pay) before its next Success Roll without being asked. Cleared when it is cast and when the next model is picked. */
     var blackHeartNext by Opt(false)
+    /** Luck of the Devil (Piece of Silver) is armed: the next roll this side makes, Injury Rolls apart, has one die that counts as a 6. Cleared when it is used and when the next model is picked. */
+    var silverNext by Opt(false)
 
     /** Takes the settings of [o]; what is set aside for a roll is not a setting. */
     internal fun copySettings(o: SeatOptions) {
@@ -917,6 +921,7 @@ class InteractiveSession(
     override var askBlessing by seatOptions[humanSide]::askBlessing
     override var blessNext by seatOptions[humanSide]::blessNext
     override var blackHeartNext by seatOptions[humanSide]::blackHeartNext
+    override var silverNext by seatOptions[humanSide]::silverNext
     /** The human seat whose model acts now: the seat the previews and the aiming functions work for. */
     private val acting: Int get() = state.active?.side?.takeIf { it in seats } ?: humanSide
     private var fxId = 0
@@ -1318,7 +1323,7 @@ class InteractiveSession(
                     val plan = if (at.cell == m.pos) null else g.legPlan(m, at, g.movePlanH(m, at.cell, budget = left + ROUTE_MARGIN))
                     line += g.legLine(m, at, plan).drop(1)
                     if (plan != null) {
-                        tests += g.routeTests(m, plan, dash && i == 0, options(acting).blackHeartNext && i == 0).map { (l, c) -> TestView(tc.engine.sim.RollText.title(l), c, g.explainTest(m, l)) }
+                        tests += g.routeTests(m, plan, dash && i == 0, options(acting).blackHeartNext && i == 0, options(acting).silverNext && i == 0).map { (l, c) -> TestView(tc.engine.sim.RollText.title(l), c, g.explainTest(m, l)) }
                         notes += hazardNotes(g, m, plan, later = i > 0)
                     }
                     left -= cost; from = at
@@ -1348,7 +1353,7 @@ class InteractiveSession(
     fun routeTests(to: Pos, retreat: Boolean = false, dash: Boolean = false): List<TestView> {
         val g = state; val m = g.active ?: return emptyList()
         val plan = g.movePlanH(m, to, retreat, if (retreat) null else if (dash) g.dashBudgetH() else g.moveBudgetH()) ?: return emptyList()
-        return g.routeTests(m, plan, dash, options(acting).blackHeartNext).map { (l, c) -> TestView(tc.engine.sim.RollText.title(l), c, g.explainTest(m, l)) }
+        return g.routeTests(m, plan, dash, options(acting).blackHeartNext, options(acting).silverNext).map { (l, c) -> TestView(tc.engine.sim.RollText.title(l), c, g.explainTest(m, l)) }
     }
 
     fun routeNotes(to: Pos, retreat: Boolean = false, dash: Boolean = false): List<String> {
@@ -1785,7 +1790,7 @@ class InteractiveSession(
                     effects = StatusEffects.of(g, it, blackHeartArmed = options(side).blackHeartNext && it.side == side))
             },
             g.vp[side], g.vp[1 - side], log.toList().takeLast(200).map { Tr.read(it) }, scenario.objectives, g.active?.id,
-            valueWins = scenario.valueWins,
+            valueWins = scenario.valueWins, silver = g.silver[side],
             objectiveOwners = scenario.objectives.map { o -> val c = g.objectiveController(o); if (c < 0) -1 else if (c == side) 0 else 1 },
             altars = g.altars.filter { it.placed }.map { AltarView(it.owner == side, it.cells, it.tortured, it.blood, it.sin) },
             batteries = g.batteries.filter { it.placed }.map { BatteryView(it.owner == side, it.cells, it.firedTurn == g.turn && g.turn > 0) },
@@ -1849,14 +1854,14 @@ class InteractiveSession(
     /** Opens a prompt for [seat] and waits for an answer of that seat that `valid` accepts; anything else is ignored. A replayed game answers from its record first. */
     private fun ask(seat: Int, p: Prompt, valid: (Any) -> Boolean): Any {
         if (stopped) throw Stop()
-        if (p is Prompt.PickModel) { options(seat).blackHeartNext = false; inForce[seat].blackHeartNext = false }   // an armed Black Heart belongs to one activation
+        if (p is Prompt.PickModel) for (o in listOf(options(seat), inForce[seat])) { o.blackHeartNext = false; o.silverNext = false }   // what is armed belongs to one activation
         recorded(seat, valid)?.let { return it }
         if (replaying) {
             synchronized(rollLog) { rollLog.lastOrNull()?.id?.let { rollMark = it; rollsSettled = it } }
             state.rollsSoFar.forEach { it.shown = it.stages.size; it.rolled = it.shown }
             state.shownSoFar().maxOfOrNull { it.id }?.let { rollsSettled = it }
         }
-        if (replaying) for (side in seats) { options(side).blessNext = inForce[side].blessNext; options(side).blackHeartNext = inForce[side].blackHeartNext }   // what was still set aside
+        if (replaying) for (side in seats) { options(side).blessNext = inForce[side].blessNext; options(side).blackHeartNext = inForce[side].blackHeartNext; options(side).silverNext = inForce[side].silverNext }   // what was still set aside
         replaying = false
         awaitAttackDice()
         awaitLooseDice()   // APP-73: the next choice waits for a Success Roll no animation showed
@@ -2002,6 +2007,9 @@ class InteractiveSession(
         private var blackHeartNext: Boolean
             get() = own.blackHeartNext
             set(v) { own.blackHeartNext = v; options(side).blackHeartNext = v }
+        private var silverNext: Boolean
+            get() = own.silverNext
+            set(v) { own.silverNext = v; options(side).silverNext = v }
         private val askBlessing by own::askBlessing
         private val askBloodOnTests by own::askBloodOnTests
         private val askEvade by own::askEvade
@@ -2025,6 +2033,12 @@ class InteractiveSession(
             if (blackHeartNext) { blackHeartNext = false; return true }
             val chances = listOf(tc.engine.dice.SuccessRoll.passChance(dice).toDouble(), tc.engine.dice.SuccessRoll.passChance(dice + 1).toDouble())
             return ask(Prompt.CastBlackHeart(m, what, dice, g.spellBlood(m.side, m), chances)) { it is Boolean } as Boolean
+        }
+
+        /** Never asked: it could come before almost every roll. */
+        override fun silver(g: GameState, side: Int, gain: Double): Boolean {
+            if (!blessingPrompts) return super.silver(g, side, gain)
+            return silverNext.also { if (it) silverNext = false }
         }
 
         override fun castBloodMagic(g: GameState, caster: ModelState, target: ModelState, dice: Int, injMod: Int): Boolean {

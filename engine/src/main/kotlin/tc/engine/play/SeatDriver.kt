@@ -48,4 +48,5 @@ class SeatDriver(val session: InteractiveSession, override val humanSide: Int, p
     override var askBlessing by options::askBlessing
     override var blessNext by options::blessNext
     override var blackHeartNext by options::blackHeartNext
+    override var silverNext by options::silverNext
 }

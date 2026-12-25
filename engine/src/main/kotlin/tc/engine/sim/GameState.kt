@@ -348,6 +348,11 @@ interface BloodChooser {
     fun taediumOperandi(g: GameState, m: ModelState, what: String, sin: Int, chance: Double): Boolean = g.autoTaedium(m, sin, chance)
     /** Morphean Mind (Sloth): `side` would hold the Initiative. Return the id of the enemy model (one of `enemies`) to bar from Activating first while giving the Initiative away, or -1 to keep it. The default keeps it. */
     fun morpheanMind(g: GameState, side: Int, enemies: List<ModelState>): Int = -1
+    /**
+     * Luck of the Devil (Piece of Silver): [side] is about to roll, and may put one of its [GameState.silver] dice in the place of one it would roll. [gain]: how much more
+     * likely what matters gets (a target taken Down, a Morale Check passed; 0 for any other roll). A person arms it before the roll and is not asked. The default: [autoSilver].
+     */
+    fun silver(g: GameState, side: Int, gain: Double): Boolean = g.autoSilver(gain)
     /** Iscariot's Rope (Sloth): `m` is in peril between ACTIONS. Unsummon it (take it Out of Action)? The default decides by how badly it is hurt. */
     fun unsummon(g: GameState, m: ModelState): Boolean = g.autoUnsummon(m)
 }
@@ -376,6 +381,8 @@ class OddsCache(val data: GameData) {
  */
 /** SCENARIOS-19: what a Glory Point adds to a model's value in Elimination (Christian, 2026-12-25). */
 const val GLORY_VALUE = 30
+/** Luck of the Devil (Piece of Silver): the dice put aside before deployment. */
+const val SILVER_DICE = 3
 
 class GameState(
     val data: GameData,
@@ -409,6 +416,8 @@ class GameState(
     /** The side that lost by failing a Morale Check while Shaken, or -1. */
     var fledSide = -1; internal set
     val choosers = arrayOfNulls<BloodChooser>(2)
+    /** Luck of the Devil (Piece of Silver, Rulebook p.74): the dice each side has put aside showing a 6. */
+    val silver = IntArray(2) { s -> if (models.any { it.side == s && "piece-of-silver" in it.def.gear }) SILVER_DICE else 0 }
     var active: ModelState? = null
     var act = ActivationFlags()
     internal var lastSide = -1
@@ -975,6 +984,7 @@ class GameState(
     private fun rollExplanation(title: String, steps: List<DiceStep>, outcome: String, notes: List<tc.engine.rules.ExplainLine>, base: (() -> tc.engine.rules.Explanation)?): tc.engine.rules.Explanation {
         val sections = ArrayList<tc.engine.rules.ExplainSection>()
         var firstRolled = true
+        val silver = Names.heading("Luck of the Devil").let { rule -> notes.any { it.label.startsWith(rule) } }
         val calc = base?.invoke()
         // APP-238: Lustful, Leeching Presence and Unholy Hymns are noted by `testDice` too; one that the calculation already names is not shown again at the table
         fun starts(l: tc.engine.rules.ExplainLine, rule: String) = Tr.read(l.label, Lang.EN).startsWith(rule)
@@ -988,7 +998,7 @@ class GameState(
             lines += tc.engine.rules.ExplainLine(Tr.t("game.rolled", "faces" to faces) + (if (s.dice.size > 2) " " + Tr.t("game.dice_in_brackets_are_dropped") else "") + (if (s.flatMod != 0) Tr.t("game.modifier", "v" to (if (s.flatMod > 0) "+" else ""), "flatMod" to s.flatMod) else "") + Tr.t("game.total", "total" to s.total))
             if (firstRolled) { lines += table; firstRolled = false }
             val injury = injuryStep(s)
-            val chance = if (injury) "" else " " + Tr.t("game.to_pass_before_rolling", "v" to tc.engine.rules.Explain.pct(SuccessRoll.passChance(s.netDice).toDouble()))
+            val chance = if (injury) "" else " " + Tr.t("game.to_pass_before_rolling", "v" to tc.engine.rules.Explain.pct((if (silver) SuccessRoll.passWithSix(s.netDice) else SuccessRoll.passChance(s.netDice)).toDouble()))
             val title = if (merged) Tr.t("explain.rolled") else Tr.t("game.roll", "v" to Tr.each { s.labelText.lowercase().replaceFirstChar { it.uppercase() } })
             return tc.engine.rules.ExplainSection(title, lines, "${s.verdictText}$chance", pool = tc.engine.rules.DicePool((s.dice.size - kotlin.math.abs(s.netDice)).coerceAtLeast(1), s.netDice),
                 kind = if (injury) SectionKind.INJURY else SectionKind.HIT, rolled = s.dice, kept = s.kept, injury = injury)

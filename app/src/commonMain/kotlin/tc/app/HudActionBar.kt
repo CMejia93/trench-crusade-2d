@@ -58,7 +58,9 @@ internal data class BarButton(val id: String, val icon: String, val label: Strin
  * Markers that can pay for Black Heart (0: no ♥); [heartArmed]: it is cast on the next roll. [blessMax]: the Blessing Markers the model can
  * set aside (0: no ✦); [blessNext]: how many are set aside now.
  */
-internal data class RollBoosts(val heartSin: Int = 0, val heartArmed: Boolean = false, val blessMax: Int = 0, val blessNext: Int = 0)
+internal data class RollBoosts(val heartSin: Int = 0, val heartArmed: Boolean = false, val blessMax: Int = 0, val blessNext: Int = 0,
+    /** Luck of the Devil (Piece of Silver): the dice put aside (0: no ⚅), and whether the next roll takes one. */
+    val silver: Int = 0, val silverArmed: Boolean = false)
 
 /** APP-139: the most Blessing Markers the ✦ button steps through, as the game panel's row offered them (0 to 6). */
 internal const val BLESS_STEP_MAX = 6
@@ -100,6 +102,7 @@ internal fun barButtons(p: Prompt.PickAction, dashOn: Boolean, dashed: Boolean, 
         desc = Tr.t(if (boosts.heartArmed) "ui.game.heart.armed" else "ui.game.heart.arm", "sin" to boosts.heartSin)))
     if (boosts.blessMax > 0) add(BarButton("bless", "✦", "+${boosts.blessNext}", selected = boosts.blessNext > 0,
         desc = Tr.t("ui.hud.bless.desc", "n" to boosts.blessNext, "max" to boosts.blessMax.coerceAtMost(BLESS_STEP_MAX))))
+    if (boosts.silver > 0) add(BarButton("silver", "⚅", Tr.t("ui.hud.silver"), boosts.silver, selected = boosts.silverArmed, desc = Tr.t(if (boosts.silverArmed) "ui.game.silver.armed" else "ui.game.silver.arm", "n" to boosts.silver)))
     if (p.switchTo != null && switchName != null) add(BarButton("switch", "⇄", switchName))
     val (endIcon, endLabel) = iconAndLabel(Tr.t("ui.hud.end"))
     add(BarButton("end", endIcon, endLabel))
@@ -113,8 +116,8 @@ internal fun barButtonsFor(p: Prompt.PickAction, view: ViewState, dashOn: Boolea
 }
 
 /** APP-139: the bar's ♥ and ✦ for the active model, read from the prompt, the view (its Blessing Markers) and what the player has set. */
-internal fun rollBoosts(p: Prompt.PickAction, view: ViewState, heartArmed: Boolean, blessNext: Int): RollBoosts =
-    RollBoosts(p.blackHeartSin, heartArmed && p.blackHeartSin > 0, view.activeId?.let { view.model(it) }?.blessing ?: 0, blessNext)
+internal fun rollBoosts(p: Prompt.PickAction, view: ViewState, heartArmed: Boolean, blessNext: Int, silverArmed: Boolean = false): RollBoosts =
+    RollBoosts(p.blackHeartSin, heartArmed && p.blackHeartSin > 0, view.activeId?.let { view.model(it) }?.blessing ?: 0, blessNext, view.silver, silverArmed && view.silver > 0)
 
 @Composable
 internal fun HudActionBar(
@@ -130,7 +133,7 @@ internal fun HudActionBar(
     /** The ACTIONs that can be aimed at a point now ([barButtons]). */
     points: List<PointAction> = emptyList(),
     /** APP-139: ♥ and ✦ as shown ([rollBoosts]); a tap on ♥ toggles Black Heart, one on ✦ steps the markers set aside ([nextBless]). */
-    boosts: RollBoosts = RollBoosts(), onHeart: () -> Unit = {}, onBless: () -> Unit = {},
+    boosts: RollBoosts = RollBoosts(), onHeart: () -> Unit = {}, onBless: () -> Unit = {}, onSilver: () -> Unit = {},
     /** RULES-32: the bar's Retreat is on ([barButtons]); a tap on it chooses between a Retreat and a Move beside the enemies. */
     retreating: Boolean = false, onRetreat: () -> Unit = { setDash(false) },
 ) {
@@ -145,6 +148,7 @@ internal fun HudActionBar(
             "attacks" -> onTargets(TargetKind.ATTACKS)
             "heart" -> onHeart()
             "bless" -> onBless()
+            "silver" -> onSilver()
             "switch" -> p.switchTo?.let { onSwitch?.invoke(it) }
             "end" -> onEnd()
         }
