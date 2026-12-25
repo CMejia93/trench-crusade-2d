@@ -255,6 +255,54 @@ internal fun GameState.unsummonWindow() {
 }
 
 // ---------- The Black Klismos of Envy (Court compendium, pp.28-31) ----------
+/**
+ * RULES-34: [m] has just gone Out of Action, whatever did it, and still stands where it fell. Its opponent's Victory Points ([GameState.scoreTaken]);
+ * Fiery Exodus (Hellbound Soul Contract, Rulebook p.40): 1 Blood Marker on each enemy within 1" of its bearer without NEGATE FIRE;
+ * Gather Knowledge (Combat Biologist, Mercenaries p.9): the third enemy to go Out of Action within 1" of a friendly Combat Biologist completes the deed.
+ */
+internal fun GameState.onOut(m: ModelState) {
+    scoreTaken(m)
+    if (m.inside || m.reserve) return
+    if ("hellbound-soul-contract" in m.def.gear) for (e in enemiesOf(m).filter { near(it, m) && !negatesFire(it) }) {
+        val before = e.blood; addBlood(e, 1, m)
+        if (e.blood > before) note(tc.engine.play.LogText.DETAIL + Tr.t("log.factions.fiery_exodus", "rule" to Names.heading("Fiery Exodus"), "m" to name(m), "e" to name(e)))
+    }
+    val by = 1 - m.side
+    if (anyoneHas("battlefield-vivisection") && models.any { it.side == by && it.onTable && "battlefield-vivisection" in it.def.abilities && near(it, m) } && ++studied[by] >= 3) deed(by, "Gather Knowledge")
+}
+
+// ---------- Harrowing Assault (Tartarus Claws, Heretic Legions p.7) ----------
+private const val HARROW_MOVE = 300   // 3", in hundredths of an inch
+/**
+ * Once per Turn, when an attack with the claws took a model Down or Out of Action: up to 3" at once without free strikes, also to within 1" of another enemy,
+ * and then a second Fight ACTION may be taken against one it was not engaged with before ([ActivationFlags.harrowFoes]). It is offered once the ACTION's attacks
+ * are over (CLEAVE 2), and only in the model's own Activation. The suggested cell, the AI's: beside the new enemy worth attacking most, else it stays.
+ */
+internal fun GameState.harrowingAssault(m: ModelState, rng: Rng) {
+    val search = retreatSearch(m, HARROW_MOVE)
+    val cells = search.dest.keys.filter { it != m.pos }.sortedWith(compareBy({ it.y }, { it.x }, { it.up }))
+    if (cells.isEmpty()) return
+    val before = engagers(m).map { it.id }.toSet()
+    val fresh = enemiesOf(m).filter { it.id !in before && within(m, it, HARROW_MOVE / 100 + 2) }
+    val claws = data.weapon("tartarus-claws")
+    val worth = fresh.associateWith { cache.get(attackContext(m, claws, it)).second.pDownOrWorse.toDouble() * aiWorth(it) }
+    val best = cells.filter { (search.risk[it] ?: 0) == 0 && !board.dangerous(it) }.mapNotNull { c ->
+        val by = fresh.filter { touch(c, m, it) }
+        by.maxOfOrNull { worth.getValue(it) }?.let { v -> Triple(c, v - 0.01 * search.cost.getValue(c) / 100, by.size) }
+    }.minWithOrNull(compareBy({ -it.second }, { it.third }))?.first
+    val card = CellCard(m, Names.heading("Harrowing Assault"), Tr.t("card.factions.harrowing", "m" to m.def.name), cells, best ?: m.pos, m.pos, Tr.t("card.sultanate.stay_here"))
+    val to = choosers[m.side]?.chooseCell(this, card)?.takeIf { it in cells } ?: (if (choosers[m.side] == null) card.suggested else m.pos)
+    m.harrowTurn = turn
+    if (to == m.pos) return
+    note(tc.engine.play.LogText.DETAIL + Tr.t("log.factions.harrowing", "rule" to Names.heading("Harrowing Assault"), "m" to name(m), "x" to to.x, "y" to to.y))
+    m.fortified = false
+    walk(m, movePlanH(m, to, retreat = true, budget = HARROW_MOVE)!!.cells, rng)
+    act.fought = true
+    if (over || act.ended || m.status != Status.ACTIVE) return
+    act.harrowFoes = engagers(m).map { it.id }.toSet() - before
+    if (act.harrowFoes.isNotEmpty()) act.fightWeapons.clear()
+}
+
 /** Petty Noble: the Hell Knights of a side with 2 or more of them in the warband can complete the Petty Noble deed (a 6th Sin Marker next to one of them). */
 internal fun GameState.pettyNobleCheck() {
     for (side in 0..1) {

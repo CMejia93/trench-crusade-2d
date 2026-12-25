@@ -495,8 +495,9 @@ fun GameState.legalActions(points: Boolean = false): List<Action> {
         // SIM-25: a Shoot ACTION with a gun battery (Sultanate p.21)
         for (w in batteryGuns(m)) for (t in enemies) if (!t.hidden && shotGap(m, w, t) <= w.range!! + Geometry.EPS && shotSees(m, w, t)) out += Action.Shoot(t.id, w.id)
     }
-    if (!act.fought && isEngaged && !act.shotNonAssault) {
+    if ((!act.fought || act.harrowFoes.isNotEmpty()) && isEngaged && !act.shotNonAssault) {
         for (w in fightWeapons(m).distinctBy { it.id }) for (t in enemies) {
+            if (act.harrowFoes.isNotEmpty() && t.id !in act.harrowFoes) continue
             if (copiesLeft(m, w) <= 0) continue
             if (!near(m, t)) continue
             if (w.id == "trample") continue
@@ -667,6 +668,7 @@ internal fun GameState.applyAction(a: Action, rng: Rng, checked: Boolean = true)
     if (acediaActive && !act.ended) m.acedia = true
     acediaActive = false
     if (act.slipTo >= 0) { val t = model(act.slipTo); act.slipTo = -1; if (!over && m.status == Status.ACTIVE && t.alive && t.onTable) slipstream(m, t) }
+    if (act.harrow) { act.harrow = false; if (!over && !act.ended && m.status == Status.ACTIVE && m.onTable) harrowingAssault(m, rng) }
     if (m.lured != null && (a is Action.Move || a is Action.Retreat || a is Action.Charge)) { m.avoidId = m.lured!!.id; m.lured = null }
     // Inspiring Relic: the bearer does not end its activation after a failed Risky Success Roll
     if (riskyFailed && !wasEnded && act.ended && m.status == Status.ACTIVE && data.gearOf(m.def).any { "INSPIRING RELIC" in it.tags }) { act.ended = false; act.endReason = null; act.endDetail = null; note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.s_inspiring_relic_the_activation", "m" to name(m))) }

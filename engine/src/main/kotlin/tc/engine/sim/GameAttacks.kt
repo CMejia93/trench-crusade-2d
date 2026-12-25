@@ -558,6 +558,7 @@ internal fun GameState.doFight(m: ModelState, t: ModelState, w: WeaponDef, rng: 
     // same Fight ACTION (the Off-Hand attack, -1 DICE): the ACTION is complete once two weapons have been used or none are left.
     act.fought = if ("annihilator" in m.def.abilities || armMelee(m)) meleeWeapons(m).size <= act.fightWeapons.size
         else act.fightWeapons.size >= 2 || fightWeapons(m).none { it.id != "trample" && copiesLeft(m, it) > 0 }
+    if (act.fought) act.harrowFoes = emptySet()       // and so is the second one of a Harrowing Assault
     if (w.id == "de-coronate") act.fought = true      // it takes the place of every Melee Weapon: the Fight ACTION is complete
     note(Tr.t("log.attacks.fights_with", "m" to name(m), "t" to name(t), "weapon" to Names.show(NameKind.WEAPON, w.id, w.name), "v" to (if (off) " " + Tr.t("log.attacks.off_hand_dice") else "")))
     offHandNow = off
@@ -965,6 +966,7 @@ private fun GameState.attackCore(a: ModelState, w0: WeaponDef, t: ModelState, rn
     if (w.id == "coin-hammer" && t.blood > bloodBefore && a.alive) { addBlessing(a); note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.rune_of_mammon_gains_a", "a" to name(a), "blessing" to a.blessing)) }
     val newlyDown = outcome == InjuryOutcome.DOWN && !stayUp && !wasDown
     val stood = t.pos
+    if (w.id == "tartarus-claws" && a.id == active?.id && a.harrowTurn != turn && (newlyDown || outcome == InjuryOutcome.OUT_OF_ACTION)) act.harrow = true
     if (newlyDown && "DEMONIC" in a.def.keywords && sideHas(a.side, "omnia-devoranda")) { a.sin++; note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.took_down_and_gains_a", "a" to name(a), "t" to name(t), "sin" to a.sin, "rule" to Names.rule("Omnia Devoranda"))) }
     if (!friendly && (newlyDown || outcome == InjuryOutcome.OUT_OF_ACTION) && sideHas(a.side, "potestas-negata"))
         models.filter { it.side == a.side && it.id != a.id && it.alive && "DEMONIC" in it.def.keywords && within(it, a, 6) }.forEach { it.sin++; note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.gains_a_sin_marker", "it" to name(it), "sin" to it.sin, "rule" to Names.rule("Potestas Negata"))) }

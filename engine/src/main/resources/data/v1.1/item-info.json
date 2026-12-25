@@ -2341,7 +2341,7 @@
    "lore": "",
    "rules": [
     {
-     "name": "Harrowing Assault (not simulated)",
+     "name": "Harrowing Assault",
      "text": "Once per Turn, if an attack made with Tartarus Claws takes a model Down or Out of Action, you can immediately move the attacking model up to 3\" without taking any free strikes. You can use this to move within 1\" of another enemy model, and if you do so, it can take a second Fight ACTION targeting it."
     }
    ]
