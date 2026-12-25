@@ -20,14 +20,17 @@ data class Personality(val name: String, val aggression: Double, val caution: Do
     }
 }
 
-/** SIM-30: what the AI counts a Glory Point as, in ducats (Christian, 2026-12-16, after measuring 30). Only its own choices use it, never a score or a rule that names ducats. */
+/** SIM-30: what the AI counts a Glory Point as, in ducats (Christian, 2026-12-16, after measuring 30), where a scenario does not score one ([gloryDucats]). Only its own choices use it, never a score or a rule that names ducats. */
 const val GLORY_DUCATS = 10
 /** RULES-12: what a Sin Marker on an Altar of Torment is worth (the score of a Wrack with Pain, for each die), and the Cover an Anqa Guard gives one model. */
 private const val ALTAR_SIN = 2.2
 private const val GUARD_COVER = 2.0
 
-/** SIM-30: what a model is worth to the AI: its ducats plus [GLORY_DUCATS] for each Glory Point it and its kit cost at the warband's own prices ([GameState.cost] alone leaves a Goetic Warlock at 0). */
-fun GameState.aiWorth(m: ModelState): Int = cost(m) + GLORY_DUCATS * (warbandGlory[m.side]?.getOrNull(m.slot) ?: data.gloryCost(m.def))
+/** RULES-31: a Glory Point to the AI, in ducats: [GLORY_VALUE] where the scenario scores it so (3 VP beside 1 per 10 ducats in the Great War, the value of Elimination), else [GLORY_DUCATS]. */
+fun GameState.gloryDucats(): Int = if (scenario.vpPerTenDucatsTaken || scenario.valueWins) GLORY_VALUE else GLORY_DUCATS
+
+/** SIM-30: what a model is worth to the AI: its ducats plus [gloryDucats] for each Glory Point it and its kit cost at the warband's own prices ([GameState.cost] alone leaves a Goetic Warlock at 0). */
+fun GameState.aiWorth(m: ModelState): Int = cost(m) + gloryDucats() * gloryOf(m)
 
 /** SIM-31: how much of the [HeuristicAi.forfeit] a Risky option pays, times its chance to fail. */
 private const val FORFEIT_WEIGHT = 1.0
@@ -414,12 +417,12 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
         return GUARD_COVER * g.models.count { o -> o.side == t.side && o.onTable && o.alive && cells.any { g.toCell(o, it) <= 1 + Geometry.EPS } }
     }
 
-    /** Uncaring Gluttony: the price of the Equipment (a Glory Point counts as [GLORY_DUCATS]) and any protection the enemy loses with it; a DEPLOYABLE: [pieceWorth]. */
+    /** Uncaring Gluttony: the price of the Equipment (a Glory Point counts as [gloryDucats]) and any protection the enemy loses with it; a DEPLOYABLE: [pieceWorth]. */
     private fun gearWorth(g: GameState, t: ModelState, id: String): Double {
         val rule = g.data.rule(id)
         if ("DEPLOYABLE" in rule.tags) return pieceWorth(g, t, id)
         fun hurt(key: String) = injuryValue(g, t, 0, -minOf(3, tc.engine.rules.Resolver.armourOf(g.data, key)), false, tc.engine.rules.Resolver.hasTough(g.data, key))
-        return (rule.cost + rule.glory * GLORY_DUCATS) * 0.1 + (hurt(t.def.key + "+~" + id) - hurt(t.def.key)).coerceAtLeast(0.0) * 0.5
+        return (rule.cost + rule.glory * g.gloryDucats()) * 0.1 + (hurt(t.def.key + "+~" + id) - hurt(t.def.key)).coerceAtLeast(0.0) * 0.5
     }
 
     /** After a charge reaches its target with movement left: circle round to a cell in reach of more enemies when its melee prospects beat the exposure it adds. */

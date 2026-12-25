@@ -20,7 +20,7 @@ class Scenario(
     val vpPerObjectiveEachTurn: Int = 0,
     /** Glorious Deeds that can score, with the VP each is worth at the end of the game, in the order the book (or [ScenarioBrief]) lists them. */
     val deedVp: Map<String, Int> = emptyMap(),
-    /** Scenario XII: ceil(cost / 10) VP for every enemy model taken Out of Action. */
+    /** Scenario XII: ceil(ducats / 10) VP and 3 VP per Glory Point for every enemy model taken Out of Action ([GameState.takenVp], Rulebook p.98). */
     val vpPerTenDucatsTaken: Boolean = false,
     /** Elimination (SCENARIOS-19): the score is the value of the enemy models Out of Action ([GameState.worth]), with no other points. */
     val valueWins: Boolean = false,

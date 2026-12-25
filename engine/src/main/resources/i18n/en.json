@@ -1689,7 +1689,7 @@
  "scenario.brief.objectives": "{n} objectives: {vp} VP for each you control at the end of every Turn",
  "scenario.brief.turns": "{n} Turns",
  "scenario.brief.value": "The side that takes more value Out of Action wins: the ducats of the models and their Battlekit, each ☼ counting as {n}",
- "scenario.brief.vpPerTen": "1 VP per 10 ducats (rounded up) of every enemy model taken Out of Action",
+ "scenario.brief.vpPerTen": "1 VP per 10 ducats (rounded up) and 3 VP per ☼ of every enemy model taken Out of Action",
  "scenario.no_trench_section": "no trench section of 6\" or more lies within 8\" of a deployment zone, so the Trench Raider deed cannot be scored here",
  "scenario.terrain_lies_on_an_objective": "terrain lies on an objective",
  "scenario.the_objectives_do_not_fit": "the objectives do not fit on this table",
