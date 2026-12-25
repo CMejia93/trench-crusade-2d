@@ -38,8 +38,8 @@ object Names {
             NameKind.VARIANT to Variants.all.map { it.id to it.name },
             NameKind.SCENARIO to Scenario.all.map { it.id to it.name },
             NameKind.MAP to Maps.all.map { it.id to it.name },
-            // APP-173: a deed has no id of its own; Petty Noble, a warband's own deed, is a rule and has its name there
-            NameKind.DEED to (Scenario.all.flatMap { it.deedVp.keys + it.unscoredDeeds } + ScenarioBrief.savedMatchDeeds).distinct().map { ScenarioBrief.slug(it) to it },
+            // APP-173: a deed has no id of its own; Petty Noble, a warband's own deed, is a rule and has its name there (Gather Knowledge is none)
+            NameKind.DEED to (Scenario.all.flatMap { it.deedVp.keys + it.unscoredDeeds } + ScenarioBrief.savedMatchDeeds + "Gather Knowledge").distinct().map { ScenarioBrief.slug(it) to it },
         )
     }
     private val byEnglish: Map<NameKind, Map<String, String>> by lazy {

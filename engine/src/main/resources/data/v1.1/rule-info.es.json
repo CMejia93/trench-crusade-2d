@@ -648,8 +648,8 @@
   },
   "battlefield-vivisection": {
    "name": "Battlefield Vivisection",
-   "text": "Una Warband que incluye un Biólogo de combate añade la hazaña gloriosa Gather Knowledge (3 o más modelos enemigos fuera de combate a 1\" o menos de un Biólogo de combate aliado) a las hazañas de cada escenario. No simulado: no se lleva la cuenta de la hazaña.",
-   "enHash": "fd306824086787ab"
+   "text": "Una Warband que incluye un Biólogo de combate añade la hazaña gloriosa Gather Knowledge (3 o más modelos enemigos fuera de combate a 1\" o menos de un Biólogo de combate aliado) a las hazañas de cada escenario.",
+   "enHash": "46fc6c4198dbb986"
   },
   "temporal-fugue": {
    "name": "Temporal Fugue",

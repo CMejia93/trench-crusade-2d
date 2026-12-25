@@ -766,7 +766,7 @@ private fun GameState.finish(w: Int, reason: String) {
 internal fun GameState.giveUp(side: Int, reason: String) = finish(1 - side, reason)
 
 // ---------- end of turn ----------
-/** Glorious Deeds that a warband's own rules add to the scenario's list (Petty Noble, Envy), worth 1 VP: the compendium gives no value of its own. */
+/** Glorious Deeds that a warband's own rules add to the scenario's list (Petty Noble, Envy; Gather Knowledge, Combat Biologist), worth 1 VP: the compendium gives no value of its own. */
 private val EXTRA_DEEDS = ScenarioBrief.warbandDeedVp
 internal fun GameState.deed(side: Int, name: String) {
     if ((name !in scenario.deedVp && !(name in EXTRA_DEEDS && scenario.deedVp.isNotEmpty())) || name in deeds[side]) return
