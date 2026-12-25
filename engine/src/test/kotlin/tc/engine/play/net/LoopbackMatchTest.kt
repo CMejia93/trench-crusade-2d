@@ -32,10 +32,10 @@ class LoopbackMatchTest : NetMatches() {
     /** APP-209: the questions that came with the dice of an attack still being made. */
     private val midAttack = java.util.concurrent.atomic.AtomicInteger()
     /** Plays one match with nobody remote and one over the line, with the same players and seed, and compares them. Returns the line's host ends. */
-    private fun same(seed: Long, a: Roster, b: Roster): List<LoopbackTransport> {
-        val local = atOneTable(seed, a, b)
+    private fun same(seed: Long, a: Roster, b: Roster, scenario: Scenario = Scenario.I): List<LoopbackTransport> {
+        val local = atOneTable(seed, a, b, scenario)
         val done = CountDownLatch(2); val far = listOf(Bot(seed), Bot(seed + 1)); val wrong = CopyOnWriteArrayList<String>()
-        val m = match(seed, listOf(a, b)) { c ->
+        val m = match(seed, listOf(a, b), scenario = scenario) { c ->
             c.listener = { p ->
                 if (p is Prompt.GameOver || p is Prompt.Failed) done.countDown()
                 else if (p !== Prompt.Watching && p !== Prompt.Starting) {
@@ -61,6 +61,11 @@ class LoopbackMatchTest : NetMatches() {
     @Test fun `two players on other devices play the same match as at one table`() {
         val lines = same(7, rosters[0], rosters[1])
         for ((i, l) in lines.withIndex()) println("APP-106 size, seat $i: ${l.sent} messages, ${l.bytes.get() / 1024} KB in all, the longest ${l.longest / 1024} KB")
+    }
+
+    @Tag("slow")
+    @Test fun `Hunt for Heroes and The High Ground play the same over the line, their secret picks included`() {
+        for (sc in listOf(Scenario.II, Scenario.XI)) same(21, rosters[0], rosters[1], sc)
     }
 
     @Tag("slow")

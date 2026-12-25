@@ -361,7 +361,8 @@ class MapGeneratorTest {
         assertEquals(filed, l.objectives)
         assertEquals(filed, Maps.objectivesOf(l))
         assertEquals(3, l.zone)
-        assertTrue(Scenario.I.misfit(l) == null)
+        // SCENARIOS-22: it still loads and Elimination still takes it, but the book's scenarios are for 36" square tables with 6" zones
+        assertTrue(Scenario.SKIRMISH.misfit(l) == null); assertTrue(Scenario.I.misfit(l) != null)
     }
 
     @Test fun aBareCoverCellOfTheFirstFormatBecomesAnInchOfDebris() {

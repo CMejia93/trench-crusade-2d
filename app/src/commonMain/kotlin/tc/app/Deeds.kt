@@ -28,6 +28,7 @@ import tc.engine.play.GameDriver
 import tc.engine.play.InteractiveSession
 import tc.engine.sim.Scenario
 import tc.engine.sim.ScenarioBrief
+import tc.engine.sim.picksLines
 
 /**
  * APP-126 (docs/plans/2026-12-18-scenarios-4-glorious-deeds-for-every-scenario.md): the Glorious Deeds table: Deed (bold, its book page under it),
@@ -68,12 +69,21 @@ internal fun DeedsTable(scenario: Scenario, extra: List<String>, done: List<Map<
 
 /** APP-126: the table in a dialog titled "Glorious Deeds · <scenario>". */
 @Composable
-internal fun DeedsDialog(scenario: Scenario, extra: List<String>, done: List<Map<String, Int>>?, onClose: () -> Unit) {
+internal fun DeedsDialog(scenario: Scenario, extra: List<String>, done: List<Map<String, Int>>?, secret: List<String> = emptyList(), onClose: () -> Unit) {
     AlertDialog(
         onDismissRequest = onClose,
         confirmButton = { TextButton(onClick = onClose) { Text(Tr.t("ui.close")) } },
         title = { Text(Tr.t("ui.deeds.title", "scenario" to shownName(scenario.name))) },
-        text = { DeedsTable(scenario, extra, done, Modifier.heightIn(max = 360.dp)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                // SCENARIOS-22: what you picked in secret, and what the opponent has revealed
+                if (secret.isNotEmpty()) Column(Modifier.testTag("deeds.secret"), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(Tr.t("ui.deeds.secret"), color = P.ash, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    for (l in secret) Text(l, color = P.bone, fontSize = 13.sp)
+                }
+                DeedsTable(scenario, extra, done, Modifier.heightIn(max = 360.dp))
+            }
+        },
         containerColor = P.slate,
     )
 }
@@ -83,7 +93,7 @@ internal fun DeedsDialog(scenario: Scenario, extra: List<String>, done: List<Map
 internal fun GameDeedsDialog(s: GameDriver, onClose: () -> Unit) {
     val g = s.state
     val extra = (0..1).flatMap { ScenarioBrief.warbandDeeds(g, it) }.distinct()
-    DeedsDialog(s.scenario, extra, listOf(g.deeds[s.humanSide].toMap(), g.deeds[1 - s.humanSide].toMap()), onClose)
+    DeedsDialog(s.scenario, extra, listOf(g.deeds[s.humanSide].toMap(), g.deeds[1 - s.humanSide].toMap()), g.picksLines(s.view.picks, s.view.picksTheirs), onClose)
 }
 
 /** APP-126: the "Glorious Deeds (n) ▸" link under a scenario; it opens the table. [n] is the number of deeds the scenario lists. */

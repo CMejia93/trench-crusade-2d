@@ -102,3 +102,18 @@ Every name in the 11 books that could be a rule was compared once with the game'
 Where the page is silent or leaves it to the table, the app does this. Christian can change any of them.
 - **Lordship of This World (p.72).** The page moves the piece 6"; the app lets it stop short, does not turn it, and does not let it end on another piece or on an objective. Objectives, a piece with an objective or another piece on it, fixed pieces, and the trenches and parapets of a deployment zone stay where they are.
 - **Trench Companion (p.74).** It fights on when its owner is Out of Action. The Mercy Companion drags a Down friend on a Move, not on a Dash.
+
+## Readings of the scenarios (SCENARIOS-22, 2026-12-25)
+Where the book is silent or at odds with itself, the app does this.
+- **II, how many objectives (p.80).** The text says the first three terrain pieces cover them, the map shows four. Four (Christian, 2026-12-25).
+- **Table sizes.** V: 48" with 12" zones, as the printed distances leave. VI and VIII print none: 40" with 6" zones, from the 28" between them. Built with their scenarios.
+- **Battlefield archetype by roll-off.** The player picks the table.
+- **II, Kill their Leaders and the VP for Marks (p.80).** They count whatever took the Mark Out of Action.
+- **II, Linebreaker (p.80).** An Infiltrator set up in its own zone deployed normally, so it can score it.
+- **II and XI, Infiltrators near objectives (p.80, p.97).** The distance binds the special deployment only. A Hallucinogen Disguise ignores it: its own text sets the other INFILTRATOR restrictions aside.
+- **XI, handholds (p.97).** Crossing the side costs the movement of its height, like a ladder, with no Risky roll. It is still a ledge for a model thrown or knocked over it.
+- **XI, control by height (p.97).** Models at equal height go by numbers.
+- **XI, King of the Hill (p.97).** A model that crosses a piece has been on it.
+- **XI, how tall an objective is (p.97).** Its highest point, walls and decks included.
+- **XI, Back to the Mud (p.97).** When nothing else names who made the model Fall, it is the side whose Activation it is.
+- **Death From Above (p.78, p.80, p.93, p.97).** It does not score when the Fall, not the Melee Attack, took the enemy Out of Action.

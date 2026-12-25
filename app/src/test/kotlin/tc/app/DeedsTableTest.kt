@@ -67,4 +67,16 @@ class DeedsTableTest {
         rule.waitForIdle()
         assertTrue("one tap, one open", taps == 1)
     }
+
+    /** SCENARIOS-22: the deeds window opens with what you picked in secret; a scenario without secrets has no such part. */
+    @Test fun secretPicksStandAboveTheDeeds() {
+        rule.setContent { TcTheme { DeedsDialog(Scenario.II, emptyList(), null, listOf("Your Asset: Ana")) {} } }
+        rule.onNodeWithTag("deeds.secret").assertExists(); rule.onNodeWithText("Your Asset: Ana").assertExists()
+        rule.onAllNodesWithTag("deeds.row").assertCountEquals(5)
+    }
+
+    @Test fun aScenarioWithoutSecretsShowsNoSecretPart() {
+        rule.setContent { TcTheme { DeedsDialog(Scenario.IX, emptyList(), null) {} } }
+        rule.onAllNodesWithTag("deeds.secret").assertCountEquals(0)
+    }
 }

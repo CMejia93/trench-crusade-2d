@@ -856,6 +856,12 @@ class GameState(
     /** Explosive Charges (Iron Wall p.20): the terrain pieces mined in secret, by side. */
     class HiddenCharges(val side: Int, val cells: Set<Pos>)
     val hiddenCharges = ArrayList<HiddenCharges>()
+    /** SCENARIOS-22: what the scenario keeps track of (secret picks and the like). */
+    val scene = SceneState()
+    /** While what a Fall counts for is worked out: where the model stood before it ([ledgeCheck]). */
+    internal var fellFrom: Pos? = null
+    /** The cells of the objective pieces whose sides are crossed as Open terrain ([handholds]); null in a scenario without that rule. */
+    internal val openFaces: Set<Pos>? by lazy { if (scenario.rules.openSides) scenario.objectives.flatMapTo(HashSet()) { board.objectiveArea(it) } else null }
     /** RULES-22: the quarters swathed in smoke, one for each Smokescreen used (Rulebook p.73, [smokePenalty]). */
     val smokeQuarters = ArrayList<SmokeQuarter>()
     /** Guidance (Blessed Flock): the model whose Success Rolls are Risky in this Activation, or -1. */
@@ -878,6 +884,7 @@ class GameState(
         if (a !is Action.End && !carriedOn) act.taken++
         if (had.isNotEmpty() && act.borrowed === had) act.borrowed = emptySet()   // a borrowed ACTION is taken right away or not at all
         pettyNobleCheck()
+        visitAll()
         if (ropeBearers.isNotEmpty() && !over) unsummonWindow()
     }
 

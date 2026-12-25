@@ -3,6 +3,7 @@ package tc.engine.sim
 import tc.engine.i18n.Tr
 import tc.engine.i18n.Names
 import tc.engine.i18n.NameKind
+import tc.engine.platform.Math
 
 /**
  * Scenario rules from the Trench Crusade rulebook (v1.1 overrides). A scenario decides game length, whether
@@ -35,6 +36,8 @@ class Scenario(
     val zoneDepth: Int = Maps.ZONE,
     /** Rulebook p.77: "Infiltrators must deploy normally": an INFILTRATOR deploys in or up to 6" outside its side's Deployment Zone (Scenario I, p.79). */
     val infiltratorsNormal: Boolean = false,
+    /** SCENARIOS-22: the rules only some scenarios have. */
+    val rules: ScenarioRules = ScenarioRules(),
 ) {
     fun board(): Board = boardFactory()
 
@@ -44,19 +47,27 @@ class Scenario(
      */
     fun onOneTable(): Scenario {
         val b = board()
-        return Scenario(id, name, turns, morale, objectives, vpPerObjectiveEachTurn, deedVp, vpPerTenDucatsTaken, valueWins, { b.sightCache.clear(); b }, mapId, pointObjectives, unscoredDeeds, zoneDepth, infiltratorsNormal)
+        return Scenario(id, name, turns, morale, objectives, vpPerObjectiveEachTurn, deedVp, vpPerTenDucatsTaken, valueWins, { b.sightCache.clear(); b }, mapId, pointObjectives, unscoredDeeds, zoneDepth, infiltratorsNormal, rules)
     }
 
     /** The same scenario played on another table of the collection. */
-    fun withMap(l: MapLayout) = Scenario(id, name, turns, morale, if (objectives.isEmpty()) objectives else Maps.objectivesOf(l).ifEmpty { pointObjectives }, vpPerObjectiveEachTurn, deedVp, vpPerTenDucatsTaken, valueWins, { Maps.board(l) }, l.id, pointObjectives, unscoredDeeds, zoneDepth, infiltratorsNormal)
+    fun withMap(l: MapLayout) = Scenario(id, name, turns, morale, if (objectives.isEmpty()) objectives else Maps.objectivesOf(l).ifEmpty { pointObjectives }, vpPerObjectiveEachTurn, deedVp, vpPerTenDucatsTaken, valueWins, { Maps.board(l) }, l.id, pointObjectives, unscoredDeeds, zoneDepth, infiltratorsNormal, rules)
 
     /**
-     * Why this scenario cannot be played on `l`, or null when it can: every objective (the 3x3 cells round its centre) needs plain flat ground,
-     * with no obstacle, water, wire, rubble, wall or step on it.
+     * Why this scenario cannot be played on `l`, or null when it can. The table is as big as the scenario says, with zones as deep (SCENARIOS-22), and has the
+     * objective pieces it asks for; on a table with none, every objective (the 3x3 cells round its centre) needs plain flat ground, with no obstacle, water,
+     * wire, rubble, wall or step on it.
      */
     fun misfit(l: MapLayout): String? {
+        if (rules.size > 0 && (l.w != rules.size || l.h != rules.size || l.zone != zoneDepth)) return Tr.t("scenario.other_table_size", "size" to rules.size, "zone" to zoneDepth)
         if (objectives.isEmpty()) return null
         val b = Maps.board(l)
+        if (rules.exactObjectives && b.objectiveFeatures.size != objectives.size) return Tr.t("scenario.needs_objective_pieces", "n" to objectives.size)
+        if (rules.pieceHeight > 0) {
+            val tall = Maps.objectivesOf(l).associateWith { b.objectiveHeight(it) }
+            val middle = tall.keys.minBy { Math.abs(2 * it.x + 1 - b.width) + Math.abs(2 * it.y + 1 - b.height) }
+            if (tall.any { (o, h) -> h < rules.pieceHeight || (o != middle && h >= tall.getValue(middle)) }) return Tr.t("scenario.needs_tall_pieces", "h" to rules.pieceHeight)
+        }
         // a table with objective pieces carries its own objectives: it fits when it has as many as the scenario needs
         if (b.objectiveFeatures.isNotEmpty()) return if (b.objectiveFeatures.size >= objectives.size) null else Tr.t("scenario.the_table_has_fewer_objective")
         for (o in Maps.objectivesOf(l).ifEmpty { pointObjectives }) for (dx in -1..1) for (dy in -1..1) {
@@ -79,14 +90,14 @@ class Scenario(
 
     companion object {
         // SCENARIOS-7 P3: each scenario's own table is one of the new tables (Elimination: Shattered Abbey, I: Gallows Redoubt, IX: Forward Saps,
-        // XII: Barracks Row); the others can still be picked
+        // XII: Barracks Row); the others can still be picked. SCENARIOS-22: II and XI have the plain table that holds their mandatory pieces
         /**
          * Elimination (SCENARIOS-4): not a book scenario, the app's own game. No objectives, deeds or Victory Points: the side that takes more value
          * Out of Action wins (SCENARIOS-19, [valueWins]).
          */
         val SKIRMISH = Scenario(
             "skirmish", "Elimination", 5, true, valueWins = true,
-            boardFactory = { Maps.board(Maps.shatteredAbbey) }, mapId = Maps.shatteredAbbey.id,
+            boardFactory = { Maps.board(Maps.shatteredAbbey) }, mapId = Maps.shatteredAbbey.id, rules = ScenarioRules(size = 0),
         )
 
         val I = Scenario(
@@ -99,6 +110,16 @@ class Scenario(
             infiltratorsNormal = true,
         )
 
+        /** SCENARIOS-22, Rulebook p.80. Four objectives, as the map shows, not the text's three (Christian, 2026-12-25); Victory or Death is campaign only. */
+        val II = Scenario(
+            "II", "II - Hunt for Heroes", 5, true,
+            objectives = Maps.objectivesOf(Maps.brokenManors),
+            vpPerObjectiveEachTurn = 1,
+            deedVp = mapOf("Death From Above" to 1, "High Risk, High Reward" to 1, "Kill their Leaders" to 1, "Linebreaker" to 1, "Sharpshooter" to 1),
+            boardFactory = { Maps.board(Maps.brokenManors) }, mapId = Maps.brokenManors.id,
+            rules = ScenarioRules(force = ForceRules(eliteFirst = true), exactObjectives = true, infiltratorGap = 8, nearVp = 1, secretPicks = SecretPicks.MARKS, markVp = 2, assetVp = 3),
+        )
+
         val IX = Scenario(
             "IX", "IX - Fields of Glory", 4, true,
             // Rulebook p.93: 1 VP each, +1 for Elite Hunter, Personal Revenge and Risk It All, +2 for Trench Raider; Victory or Death is campaign only
@@ -106,9 +127,20 @@ class Scenario(
             boardFactory = { Maps.board(Maps.forwardSaps) }, mapId = Maps.forwardSaps.id,
         )
 
+        /** SCENARIOS-22, Rulebook p.96-97. Its table has the five pieces its rules ask for; Victory or Death is campaign only. */
+        val XI = Scenario(
+            "XI", "XI - The High Ground", 5, true,
+            objectives = Maps.objectivesOf(Maps.fiveSummits),
+            vpPerObjectiveEachTurn = 2,
+            deedVp = mapOf("Back to the Mud" to 1, "Castle Raider" to 1, "Death From Above" to 1, "Down with You" to 1, "King of the Hill" to 1),
+            boardFactory = { Maps.board(Maps.fiveSummits) }, mapId = Maps.fiveSummits.id,
+            rules = ScenarioRules(exactObjectives = true, pieceHeight = 5, infiltratorGap = 3, diveVp = 1, controlByHeight = true, openSides = true, secretPicks = SecretPicks.PRIORITY, priorityVp = 3),
+        )
+
         val XII = Scenario("XII", "XII - Great War", 5, false, vpPerTenDucatsTaken = true, boardFactory = { Maps.board(Maps.barracksRow) }, mapId = Maps.barracksRow.id)
 
-        val all = listOf(SKIRMISH, I, IX, XII)
+        /** In the book's order, after the app's own. */
+        val all = listOf(SKIRMISH, I, II, IX, XI, XII)
         fun byId(s: String) = all.firstOrNull { it.id.equals(s, true) || it.name.equals(s, true) } ?: error("unknown scenario '$s' (use ${all.joinToString { it.id }})")
     }
 }

@@ -37,7 +37,7 @@ abstract class NetMatches {
     protected var clock: () -> Long = { System.nanoTime() / 1_000_000 }
 
     /** Both players join; [set] gets each client before the match starts. [real]: the seed comes from what the two clients sent, as in a real match; the host's secret and both halves come from [seed], so it is the same match each time. */
-    protected fun match(seed: Long, rosters: List<Roster>, langs: List<Lang> = listOf(Lang.EN, Lang.EN), host: (InteractiveSession) -> Unit = {}, real: Boolean = false, set: (RemoteSession) -> Unit): Match {
+    protected fun match(seed: Long, rosters: List<Roster>, langs: List<Lang> = listOf(Lang.EN, Lang.EN), host: (InteractiveSession) -> Unit = {}, real: Boolean = false, scenario: Scenario = Scenario.I, set: (RemoteSession) -> Unit): Match {
         val lines = (0..1).map { LoopbackTransport.pair() }; val secret = if (real) "secret $seed" else FairDice.secret()
         val joins = arrayOfNulls<Pair<ClientFrame.Join, tc.engine.sim.Warband>>(2); val joined = CountDownLatch(2); val started = CountDownLatch(2)
         val clients = arrayOfNulls<RemoteSession>(2)
@@ -47,14 +47,14 @@ abstract class NetMatches {
         }
         assertTrue(joined.await(20, TimeUnit.SECONDS), "both join")
         val papers = if (real) MatchPapers.of("match", secret, joins.withIndex().associate { it.index to it.value!!.first }) else papers(seed)
-        val s = InteractiveSession(data, joins[0]!!.second, joins[1]!!.second, Scenario.I, papers.seed, 0, blessingPrompts = true, seats = setOf(0, 1)).also { it.endPauseMs = 0; it.pace = 0.0; host(it) }
+        val s = InteractiveSession(data, joins[0]!!.second, joins[1]!!.second, scenario, papers.seed, 0, blessingPrompts = true, seats = setOf(0, 1)).also { it.endPauseMs = 0; it.pace = 0.0; host(it) }
         val seats = lines.mapIndexed { i, (h, _) -> HostSeat(s, i, h, papers, joins[i]!!.first) { clock() } }
         assertTrue(started.await(20, TimeUnit.SECONDS), "both start")
         return Match(s, seats, lines.map { it.first }, clients.map { it!! }, papers)
     }
     /** The same match with both players at one table, played to its end by two [Bot]s. */
-    protected fun atOneTable(seed: Long, a: Roster, b: Roster): InteractiveSession {
-        val local = InteractiveSession(data, Rosters.warband(data, a, "Player 0"), Rosters.warband(data, b, "Player 1"), Scenario.I, papers(seed).seed, 0, blessingPrompts = true, seats = setOf(0, 1)).also { it.endPauseMs = 0; it.pace = 0.0 }
+    protected fun atOneTable(seed: Long, a: Roster, b: Roster, scenario: Scenario = Scenario.I): InteractiveSession {
+        val local = InteractiveSession(data, Rosters.warband(data, a, "Player 0"), Rosters.warband(data, b, "Player 1"), scenario, papers(seed).seed, 0, blessingPrompts = true, seats = setOf(0, 1)).also { it.endPauseMs = 0; it.pace = 0.0 }
         val over = CountDownLatch(1); val bots = listOf(Bot(seed), Bot(seed + 1))
         local.listener = { p -> val seat = local.promptSeat; if (p is Prompt.GameOver || p is Prompt.Failed) over.countDown() else if (seat != null) bots[seat].play(local, p, seat) }
         local.start(); assertTrue(over.await(90, TimeUnit.SECONDS), "the local game finishes"); assertNull(local.failure)
