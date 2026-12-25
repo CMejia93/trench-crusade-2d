@@ -699,6 +699,30 @@ private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelSt
  * [a] took [t] Out of Action with [w]: its count of kills, what its rules give it for one, and the Glorious Deeds. [fell]: the attack took [t] Down beside a ledge
  * and the Fall killed it, which counts as the attacker's (RULES-30, Rulebook p.78), but not for Sharpshooter, as that page says.
  */
+/** Spirit of the Beast (Bestial Skin Cloak, Rulebook p.70) is still unused this Turn. */
+internal fun GameState.beastReady(m: ModelState) = "bestial-skin-cloak" in m.def.gear && m.beastTurn != turn
+
+/**
+ * Spirit of the Beast, on a Melee Attack: +1 DICE or +1 INJURY DICE, asked before the roll with what each does to the chances. The suggestion, the AI's:
+ * whichever makes Down or worse likelier.
+ */
+private fun GameState.beastSpirit(a: ModelState, w: WeaponDef, t: ModelState, ctx: AttackContext): AttackContext {
+    if (w.kind != WeaponKind.MELEE || t.side == a.side || !beastReady(a)) return ctx
+    val rule = Names.heading("Spirit of the Beast")
+    val hit = ctx.copy(hitAdjust = ctx.hitAdjust + 1, hitParts = ctx.hitParts + (rule to 1))
+    val injury = ctx.copy(injParts = ctx.injParts + (rule to 1))
+    fun odds(c: AttackContext) = cache.get(c).second
+    fun line(key: String, c: AttackContext) = odds(c).let { Tr.t(key, "hit" to Tr.pct(it.pHit.toDouble(), 0), "down" to Tr.pct(it.pDownOrWorse.toDouble(), 0), "out" to Tr.pct(it.pOutOfAction.toDouble(), 0)) }
+    val best = if (odds(injury).pDownOrWorse.toDouble() > odds(hit).pDownOrWorse.toDouble()) 1 else 0
+    val card = ChoiceCard(rule, Tr.t("card.attacks.beast_ask", "m" to a.def.name, "t" to t.def.name, "weapon" to Names.show(NameKind.WEAPON, w.id, w.name)),
+        listOf(line("card.attacks.beast_hit", hit), line("card.attacks.beast_injury", injury), line("card.attacks.beast_keep", ctx)), best)
+    val pick = choosers[a.side]?.choose(this, card) ?: best
+    if (pick !in 0..1) return ctx
+    a.beastTurn = turn
+    note(tc.engine.play.LogText.DETAIL + Tr.t(if (pick == 0) "log.attacks.beast_hit" else "log.attacks.beast_injury", "rule" to rule, "m" to name(a)))
+    return if (pick == 0) hit else injury
+}
+
 private fun GameState.creditKill(a: ModelState, w: WeaponDef, t: ModelState, bloodbath: Boolean = false, dive: Boolean = false, fell: Boolean = false) {
     a.kills++; a.valueTaken += cost(t)
     a.killsThisActivation++
@@ -730,7 +754,7 @@ private fun GameState.creditKill(a: ModelState, w: WeaponDef, t: ModelState, blo
 private fun GameState.attackCore(a: ModelState, w0: WeaponDef, t: ModelState, rng: Rng, dive: Boolean, skipHit: Boolean, forceCrit: Boolean, reactOnly: Boolean): Boolean {
     val taken = hitTaken; hitTaken = null
     val w = carried(a, w0)
-    val attackCtx = attackContext(a, w, t, dive = dive)
+    val attackCtx = attackContext(a, w, t, dive = dive).let { if (skipHit) it else beastSpirit(a, w, t, it) }
     if (w.kind == WeaponKind.MELEE && a.id == active?.id) {
         if (act.meleeAttacks == 0) { act.firstMelee = w.id; act.firstMeleeTarget = t.id }
         act.meleeAttacks++
@@ -949,7 +973,7 @@ private fun GameState.attackCore(a: ModelState, w0: WeaponDef, t: ModelState, rn
     if (infects && "INFECTION MARKERS" !in w.tags) note(if (w.id == "infested-rifle") tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.semi_sentient_bullets_the_critical") else tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.infection_markers", "rule" to Names.rule("Infested Carcasses")))
     var spellLabel: String? = null
     if (!friendly && (outcome == InjuryOutcome.DOWN || outcome == InjuryOutcome.OUT_OF_ACTION) && "oracle-beast-cloak" in t.def.abilities &&
-        t.oracleTurn != turn && payBlood(3, t.side, t, choose = false)) {
+        t.oracleTurn != turn && "bestial-skin-cloak" !in t.def.gear && payBlood(3, t.side, t, choose = false)) {
         t.oracleTurn = turn; outcome = InjuryOutcome.NO_EFFECT; spellLabel = "ORACLE BEAST CLOAK: NO EFFECT"
         note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.casts_the_injury_is_negated", "t" to name(t), "rule" to Names.rule("Oracle Beast Cloak")))
     }

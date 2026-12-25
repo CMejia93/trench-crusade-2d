@@ -2157,8 +2157,7 @@
     "ARMOURY:COURT",
     "REQ:ELITE",
     "LIMIT:1",
-    "EQUIPMENT",
-    "UNMODELED"
+    "EQUIPMENT"
    ]
   },
   {

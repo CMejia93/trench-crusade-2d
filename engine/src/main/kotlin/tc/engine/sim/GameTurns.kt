@@ -625,6 +625,7 @@ internal fun GameState.applyAction(a: Action, rng: Rng, checked: Boolean = true)
             if (first && hasKit(m, "holy-diesel-engine") && (choosers[m.side]?.advancedDesign(this, m, bonus + agile(m) + lopingDash(m)) ?: false)) {
                 bonus += 2; addBlood(m, 1); note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.advanced_design_takes_a_blood", "m" to name(m), "blood" to m.blood))
             }
+            if (first) bonus += beastDash(m, bonus + agile(m) + lopingDash(m))
             if (!first || riskySuccess(m, rng, bonus + agile(m) + lopingDash(m), "RISKY DASH")) {
                 if (multiStep) { act.dashLeft = budget - len; act.dashOpen = act.dashLeft > 0 }
                 note(Tr.t("log.turns.dashes_of", "m" to name(m), "v" to m.pos.x, "v2" to m.pos.y, "v3" to a.to.x, "v4" to a.to.y, "v5" to (inch(len / 100.0)), "v6" to (inch(budget / 100.0))))
@@ -639,7 +640,8 @@ internal fun GameState.applyAction(a: Action, rng: Rng, checked: Boolean = true)
         is Action.Charge -> doCharge(m, model(a.targetId), a.dive, rng, a.second)
         is Action.Retreat -> if (slashDash(m)) {
             act.dashed = true
-            if (riskySuccess(m, rng, dashDice(m) + agile(m) + lopingDash(m), "RISKY DASH")) {
+            val dice = dashDice(m) + agile(m) + lopingDash(m)
+            if (riskySuccess(m, rng, dice + beastDash(m, dice), "RISKY DASH")) {
                 note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.slashing_attack_dashes_out_of", "m" to name(m)))
                 doRetreat(m, a.to, rng)
             } else { note(Tr.t("log.turns.fails_the_risky_roll_to", "m" to name(m))); endAct(EndReason.RISKY_FAILED, "RISKY DASH") }

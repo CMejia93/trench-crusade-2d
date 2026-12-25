@@ -5,6 +5,7 @@ import tc.engine.i18n.Names
 import tc.engine.i18n.NameKind
 import tc.engine.data.WeaponKind
 import tc.engine.dice.Rng
+import tc.engine.dice.SuccessRoll
 import tc.engine.sim.GameState.Plan
 import tc.engine.platform.PriorityQueue
 import tc.engine.platform.HashMap
@@ -30,6 +31,21 @@ fun GameState.dashDiceParts(m: ModelState): List<Pair<String, Int>> = buildList 
     if (sideHas(m.side, "starving-masses") && "ELITE" !in m.def.keywords) add(Tr.t("mod.not_elite", "rule" to Names.rule("Starving Masses")) to 1)
     if (goadedForth(m) != 0) add(Tr.t("mod.friendly_model_in_sight", "rule" to Names.rule("Goaded Forth"), "model" to Names.modelNamed("Yoke Fiend"), "r" to 8) to goadedForth(m))
     if ("mad-dash" in m.def.abilities) add(Tr.t("mod.rule_of", "rule" to Names.rule("Mad Dash"), "of" to Names.modelNamed("Ecclesiastic Prisoner")) to 1)
+}
+
+/**
+ * Spirit of the Beast (Bestial Skin Cloak, Rulebook p.70) on a Dash whose roll has [dice] so far: 1 when its player uses it now, 0 when it is spent or kept for a Melee
+ * Attack. Suggested, and what the AI does: use it, because a failed Dash ends the Activation and there is no attack left to keep it for.
+ */
+internal fun GameState.beastDash(m: ModelState, dice: Int): Int {
+    if (!beastReady(m)) return 0
+    val rule = Names.heading("Spirit of the Beast")
+    fun chance(n: Int) = Tr.pct(SuccessRoll.passChance(n + fixedTestParts(m, "RISKY DASH").sumOf { it.second }).toDouble(), 0)
+    val card = ChoiceCard(rule, Tr.t("card.movement.beast_dash", "m" to m.def.name), listOf(Tr.t("card.movement.beast_use", "p" to chance(dice + 1)), Tr.t("card.movement.beast_keep", "p" to chance(dice))), 0)
+    if ((choosers[m.side]?.choose(this, card) ?: 0) != 0) return 0
+    m.beastTurn = turn
+    note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.beast_hit", "rule" to rule, "m" to name(m)))
+    return 1
 }
 
 /** PILGRIM models without ELITE (and Envious Yoke Fiends) must end a Dash as close as possible to an enemy that was visible when it began. */

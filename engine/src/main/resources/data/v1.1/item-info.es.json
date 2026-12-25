@@ -1082,7 +1082,7 @@
    },
    "rules": [
     {
-     "name": "Spirit of the Beast (not simulated)",
+     "name": "Spirit of the Beast",
      "text": "Una vez por Turn, puedes hacer una de las siguientes cosas para un modelo que tiene una Capa de piel bestial. * Suma +1 DICE a la tirada de un ataque cuerpo a cuerpo hecho por el modelo. * Suma +1 INJURY DICE a la tirada de un ataque cuerpo a cuerpo hecho por el modelo. * Suma +1 DICE a la tirada de éxito arriesgada cuando el modelo hace una ACTION de Correr. Un Cazador de la senda de la mano izquierda no puede lanzar el hechizo goético Capa de la bestia oráculo si tiene una Capa de piel bestial.",
      "enHash": "9028a9db8e429135"
     }
