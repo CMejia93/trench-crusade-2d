@@ -21,3 +21,4 @@ Commits: `BUILDER: BUILDER-24 the export names what it leaves out`, `BUILDER: BU
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 2026-12-25 code thread | 2026-12-25 | 2026-12-25 | under 1 h | f5cad96c | P1 done (stale check: no drift). `leftOut` also names a weapon's second copy (BUILDER-32, finding). P2 still waits for the real export. |

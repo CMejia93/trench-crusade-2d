@@ -31,4 +31,4 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 ## Team decisions, optional and gated items (code threads skip these until Christian or the planner clears them)
 - **BUILD-3b** [THREAD] [Sonnet] (when a public build is wanted): signed release with Christian's keystore. Plan: `docs/plans/2026-12-13-build-release-and-test-deps.md`.
 - **APP-55b** [CODE] [Sonnet] (gate: only if Christian approves downloading the PDFs, which may not be committed): Library phase 4, download on demand. Plan: `docs/plans/2026-12-13-pdf-library.md`.
-- **BUILDER-24** [CODE] [Sonnet] (for later, Christian 2026-12-21; P2 also needs his real export with a Grand Cannon): the export says what it leaves out, then carries the gun batteries. Plan: `docs/plans/2026-12-21-builder-24-export-gun-batteries.md`.
+- **BUILDER-24** [CODE] [Sonnet] (for later, Christian 2026-12-21; P2 also needs his real export with a Grand Cannon): the export says what it leaves out, then carries the gun batteries. Done: P1 (2026-12-25). Plan: `docs/plans/2026-12-21-builder-24-export-gun-batteries.md`.
