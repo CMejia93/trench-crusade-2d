@@ -445,14 +445,11 @@ fun GameState.legalActions(points: Boolean = false): List<Action> {
     val allowance = moveAllowanceH(m, act.standingUp)
 
     val mb = moveBudgetH(); val db = dashBudgetH()
-    // Elitist (Witchburner): it may Move or Charge while no enemy within 1" of it is ELITE
-    // Grand Anchorite, Impossible to Stop (Saint Methodius, p.17): it may Move or Charge even when it starts within 1" of enemies
-    val held = if ("elitist" in m.def.abilities) enemies.any { near(it, m) && "ELITE" in it.def.keywords } else if (hasKit(m, "grand-anchorite")) false
-        else if ("amalgam-rules" in m.def.abilities) enemies.any { near(it, m) && !unstoppable(m, it) }   // Unstoppable (Black Grail p.16)
-        else isEngaged
-    val reachable = if (!held && !act.heavyShot && mb > 0) moveCellsH(m, mb) else emptySet()
-    if (db > 0 && !act.heavyShot && !isEngaged && !act.ended && !noDash(m)) dashCells(m, db, if (db == mb) reachable else moveCellsH(m, db)).forEach { out += Action.Dash(it) }
-    if (!held && !act.heavyShot) reachable.forEach { out += Action.Move(it) }
+    val held = held(m)
+    // RULES-32 (Rulebook p.17): a model within 1" of enemies may Move or Dash as long as it stays within 1" of all of them ([moveSearch])
+    val reachable = if (!act.heavyShot && mb > 0) moveCellsH(m, mb) else emptySet()
+    if (db > 0 && !act.heavyShot && !act.ended && !noDash(m)) dashCells(m, db, if (db == mb && held == isEngaged) reachable else moveCellsH(m, db, dash = true)).forEach { out += Action.Dash(it) }
+    reachable.forEach { out += Action.Move(it) }
     // Slashing Attack (Assassin's Dagger, Sultanate p.8): once it has drawn blood, a Dash ACTION may retreat
     if (slashDash(m) && db > 0 && !act.heavyShot && isEngaged && !act.ended && !noDash(m)) retreatCellsH(m, db).forEach { out += Action.Retreat(it) }
     if (!act.movedOrCharged && !act.heavyShot) {

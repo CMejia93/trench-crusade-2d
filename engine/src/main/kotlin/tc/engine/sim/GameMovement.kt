@@ -44,7 +44,7 @@ internal fun GameState.dashPrey(m: ModelState): List<ModelState> {
     return enemiesOf(m).filter { sees(m, it) }
 }
 /** Cells a Dash of `allowance` hundredths of an inch may end on. */
-fun GameState.dashCells(m: ModelState, allowance: Int, cells: Set<Pos> = moveCellsH(m, allowance)): Set<Pos> {
+fun GameState.dashCells(m: ModelState, allowance: Int, cells: Set<Pos> = moveCellsH(m, allowance, dash = true)): Set<Pos> {
     val seen = dashPrey(m)
     if (seen.isEmpty() || cells.isEmpty()) return cells
     return nearestEnds(seen, cells) { c, e -> gapIn(m, c, e, e.pos) }
@@ -565,8 +565,31 @@ internal fun straight(a: Pos, b: Pos): Int { val dx = (a.x - b.x).toDouble(); va
 internal fun GameState.slabBetween(a: Pos, b: Pos): Boolean =
     board.decks.isNotEmpty() && a.up != b.up && board.line(a, b).all { board.deckOver(it) != null }
 
-private fun GameState.flightSearch(m: ModelState, allowance: Int, keepOffEnemies: Boolean): Search {
-    val enemies = if (keepOffEnemies) enemiesOf(m) else emptyList()
+/**
+ * RULES-32: the enemies within 1" of [m] where it stands. It may Move or Dash as long as it stays within 1" of every one of them for the whole move
+ * (Rulebook p.17); leaving any of them is a Retreat. Down enemies are enemies too.
+ */
+internal fun GameState.engagers(m: ModelState): List<ModelState> = enemiesOf(m).filter { near(it, m) }
+
+/** Whether the enemies within 1" of [m] hold it: it may not simply walk away from them, nor Charge. [by]: those enemies ([engagers]). */
+internal fun GameState.held(m: ModelState, by: List<ModelState> = engagers(m)): Boolean = when {
+    // Elitist (Witchburner): it may Move or Charge while no enemy within 1" of it is ELITE
+    "elitist" in m.def.abilities -> by.any { "ELITE" in it.def.keywords }
+    // Grand Anchorite, Impossible to Stop (Saint Methodius, p.17): it may Move or Charge even when it starts within 1" of enemies
+    hasKit(m, "grand-anchorite") -> false
+    "amalgam-rules" in m.def.abilities -> by.any { !unstoppable(m, it) }   // Unstoppable (Black Grail p.16)
+    else -> by.isNotEmpty()
+}
+
+/** Inches between the base of [m] put down at the point [p] and [e]. */
+private fun GameState.gapAt(m: ModelState, p: Pt, e: ModelState): Double = Geometry.edgeDistance(p, rad(m), standing(p.cell, m), e.at, rad(e), standing(e.pos, e))
+
+/** RULES-32: whether the point [p] keeps [m] within 1" of all of [by]. Two such points have a straight line between them that does so all the way. */
+internal fun GameState.staysBy(m: ModelState, p: Pt, by: List<ModelState>): Boolean = by.all { gapAt(m, p, it) <= 1 + Geometry.EPS }
+
+/** [stay]: the enemies a flight may not leave (RULES-32); it flies past no other one within 1" then. */
+private fun GameState.flightSearch(m: ModelState, allowance: Int, keepOffEnemies: Boolean, stay: List<ModelState> = emptyList()): Search {
+    val enemies = if (keepOffEnemies) enemiesOf(m) - stay.toSet() else emptyList()
     val cost = HashMap<Pos, Int>()
     cost[m.pos] = 0
     val k = allowance / Geometry.UNIT + 1
@@ -576,13 +599,44 @@ private fun GameState.flightSearch(m: ModelState, allowance: Int, keepOffEnemies
         // Illusions (Golden Calf Altar): the inches flown within 3" of an enemy's Altar count twice
         val d = Math.round(m.at.distTo(Pt.centreOf(c)) * Geometry.UNIT).toInt() + (if (calfBearers.isEmpty()) 0 else board.lineFrom(m.pos, c).count { p -> illusions(m, p) } * Geometry.UNIT)
         if (d > allowance || enemies.any { e -> touch(c, m, e) }) continue
+        if (stay.isNotEmpty() && (!stay.all { e -> touch(c, m, e) } || board.lineFrom(m.pos, c).any { q -> enemies.any { e -> touch(q, m, e) } })) continue
         cost[c] = d
       }
     }
     return Search(cost, emptyMap(), emptyMap(), flyFrom = m.pos, origin = m.at)
 }
 
-internal fun GameState.moveSearch(m: ModelState, allowance: Int): Search {
+/**
+ * The cells a Move of [m] may end on, with their routes; for a Dash with [dash]. A model that starts within 1" of enemies stays with them ([engagedSearch]); one they
+ * do not hold ([held]) may also walk away as if they were not there, but not with a Dash: its rule speaks of a Move or a Charge.
+ */
+internal fun GameState.moveSearch(m: ModelState, allowance: Int, dash: Boolean = false): Search {
+    val by = engagers(m)
+    if (by.isEmpty()) return freeSearch(m, allowance)
+    if (dash || held(m, by)) return engagedSearch(m, allowance, by)
+    // the two never share a cell or a way: one keeps more than 1" from every enemy, the other within 1" of these
+    val away = freeSearch(m, allowance); val stay = engagedSearch(m, allowance, by, jumps = false)
+    val cost = copyOfMap(away.cost).also { it.putAll(stay.cost) }
+    return Search(cost, copyOfMap(away.risk).also { it.putAll(stay.risk) }, copyOfMap(away.parent).also { it.putAll(stay.parent) }, away.flyFrom, away.transit + stay.transit,
+        away.jumps, away.alt, away.viaAlt, copyOfMap(away.pathCost).also { it.putAll(stay.pathCost) }, away.overs + stay.overs,
+        (stay.blocked + away.blocked).filterKeys { it !in cost }, away.origin)
+}
+
+/**
+ * RULES-32 (Rulebook p.17): where [m] can Move or Dash while it stays within 1" of every enemy of [by] all the way, and of no other enemy. A jump or a climb over
+ * leaves nobody either: both its ends are within 1" of them, so all of it is.
+ */
+private fun GameState.engagedSearch(m: ModelState, allowance: Int, by: List<ModelState>, jumps: Boolean = true): Search {
+    if (isFlying(m)) return flightSearch(m, allowance, keepOffEnemies = true, stay = by)
+    val others = enemiesOf(m) - by.toSet()
+    pathMover = m
+    val free = once { to -> by.all { e -> touch(to, m, e) } && !crowded(to, m) { it.side != m.side } && others.none { e -> touch(to, m, e) } }
+    val canStep = { from: Pos, to: Pos -> squeezes(from, to, m) && free(to) }
+    val sr = if (jumps) walkOrJump(m, allowance, canStep) else dijkstra(m.pos, allowance, canStep, climber = m, origin = m.at)
+    return Search(sr.cost, sr.risk, sr.parent, null, sr.cost.keys.filter { it != m.pos && (crowded(it, m) || !fits(it, m)) }.toSet(), sr.jumps, sr.alt, sr.viaAlt, sr.pathCost, sr.overs, sr.blocked, sr.origin)
+}
+
+private fun GameState.freeSearch(m: ModelState, allowance: Int): Search {
     if (isFlying(m)) return flightSearch(m, allowance, keepOffEnemies = true)
     val enemies = enemiesOf(m)
     pathMover = m
@@ -615,10 +669,10 @@ private fun GameState.walkOrJump(m: ModelState, allowance: Int, canStep: (Pos, P
         blocked = (withJumps.blocked + walking.blocked).filterKeys { it !in cost }, origin = walking.origin)
 }
 
-/** Cells the model can Move to with `allowance` inches (cannot enter within 1" of an enemy). */
+/** Cells the model can Move to with `allowance` inches (cannot enter within 1" of an enemy, nor leave one it started within 1" of). */
 fun GameState.moveCells(m: ModelState, allowance: Int): Set<Pos> = moveCellsH(m, hundredths(allowance))
 /** [moveCells] with the allowance in hundredths of an inch (what is left of a split move). */
-fun GameState.moveCellsH(m: ModelState, allowance: Int): Set<Pos> = moveSearch(m, allowance).dest.keys - m.pos
+fun GameState.moveCellsH(m: ModelState, allowance: Int, dash: Boolean = false): Set<Pos> = moveSearch(m, allowance, dash).dest.keys - m.pos
 /**
  * MOVE-13: cells a Move with `allowance` hundredths could not reach only because the climb onto them is refused, with the reason (Rulebook p.15, p.19):
  * the legal-move overlay shows them as not allowed. Cells the model reaches another way are not in it.
@@ -680,13 +734,14 @@ internal fun GameState.cellsAlong(a: Pt, b: Pt): List<Pos> {
 /**
  * MOVE-14 M0: a straight run from point `a` to point `b` over level ground of one kind, as a tape measure lays it (Rulebook p.17): half the base clear
  * along it (p.19, openings), every cell it crosses passable, with no climb, drop, fall or Dangerous ground, no enemy base in the way, and (for a Move or
- * Dash, `keepOff`) never within 1" of an enemy. Returns what each inch costs: 1 over Open ground, 2 over Difficult ground all the way (p.19); 0 when
+ * Dash, `keepOff`) never within 1" of an enemy, but for those it stays with (RULES-32, [staysBy]). Returns what each inch costs: 1 over Open ground, 2 over Difficult ground all the way (p.19); 0 when
  * it is no such run.
  */
 internal fun GameState.ptLineRate(m: ModelState, a: Pt, b: Pt, keepOff: Boolean = true): Int {
     if (!board.clearanceFor(baseMm(m), heightMm(m)).lineClear(a, b)) return 0
     pathMover = m
-    val enemies = if (keepOff) enemiesOf(m) else emptyList()
+    val by = if (keepOff) engagers(m) else emptyList()
+    val enemies = if (!keepOff) emptyList() else if (by.isNotEmpty() && staysBy(m, a, by) && staysBy(m, b, by)) enemiesOf(m) - by.toSet() else enemiesOf(m)
     var prev = a.cell; var rate = 0
     for (c in cellsAlong(a, b)) {
         if (!board.inBounds(c) || !board.passable(c) || stepRisk(prev, c) != 0 || deckBars(prev, c, m)) return 0
@@ -711,8 +766,10 @@ fun GameState.reachAt(m: ModelState, p: Pt, allowance: Int, plan: Plan?): Int? {
     if (!board.inBounds(p.cell) || !map.canStop(p)) return null
     if (models.any { o -> o !== m && o.onTable && o.pos.x >= 0 && laps(p, m, o) }) return null
     val c = p.cell
-    // as for whole cells (touch): a Move never ends within 1" of an enemy, only a Charge does
-    if (enemiesOf(m).any { e -> Geometry.edgeDistance(p, rad(m), standing(c, m), e.at, rad(e), standing(e.pos, e)) <= 1 + Geometry.EPS }) return null
+    // as for whole cells (touch): a Move never ends within 1" of an enemy, only a Charge does; a model that starts there stays with all of them (RULES-32)
+    val by = engagers(m); val stays = by.isNotEmpty() && staysBy(m, p, by)
+    if ((if (stays) enemiesOf(m) - by.toSet() else enemiesOf(m)).any { e -> gapAt(m, p, e) <= 1 + Geometry.EPS }) return null
+    if (if (stays) c != m.pos && !by.all { touch(c, m, it) } else held(m, by)) return null
     fun dist(a: Pt) = Math.round(a.distTo(p) * Geometry.UNIT).toInt()
     var best = Int.MAX_VALUE
     if (isFlying(m)) {
@@ -767,8 +824,9 @@ fun GameState.reachAt(m: ModelState, p: Pt, allowance: Int, plan: Plan?): Int? {
  * the exact point where the one before ended ([reachAt] from there, so it bends round walls and keeps 1" from enemies by itself), or null when a leg
  * cannot be walked within what is left of `budget`. The model is set down at each ghost while its next leg is measured, then put back.
  */
-fun GameState.pathLegs(m: ModelState, via: List<Pt>, at: Pt, budget: Int): List<Int>? {
+fun GameState.pathLegs(m: ModelState, via: List<Pt>, at: Pt, budget: Int, dash: Boolean = false): List<Int>? {
     val home = m.at
+    if (dash) { val by = engagers(m); if ((via + at).any { !staysBy(m, it, by) }) return null }   // RULES-32: a Dash leaves no enemy, whoever may walk away
     try {
         var spent = 0; val out = ArrayList<Int>(via.size + 1)
         for (p in via + at) {
@@ -797,7 +855,7 @@ fun GameState.pointMoveLegal(m: ModelState, a: Action): Boolean {
         is Action.Dash -> {
             val at = a.at ?: return false
             val bound = dashPrey(m).isNotEmpty()
-            at.cell == a.to && legal.any { it is Action.Dash } && pathLegs(m, a.via, at, dashBudgetH()) != null &&
+            at.cell == a.to && legal.any { it is Action.Dash } && pathLegs(m, a.via, at, dashBudgetH(), dash = true) != null &&
                 (!bound || a.via.isEmpty() && reachField(m, m.at, dashBudgetH(), MoveMode.DASH).costAt(at) != null)
         }
         is Action.Retreat -> { val at = a.at ?: return false; at.cell == a.to && Action.Retreat(a.to) in legal && retreatPointOk(m, at) }

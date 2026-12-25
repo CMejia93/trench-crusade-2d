@@ -146,10 +146,11 @@ class BlackGrailRulesTest {
         val small = game(t(0, "amalgam", 10), t(1, "azeb-skirmisher", 12))
         assertTrue(small.near(small.models[0], small.models[1]))
         assertTrue(small.legalActions().any { it is Action.Move })
-        small.apply(small.legalActions().filterIsInstance<Action.Retreat>().firstOrNull() ?: Action.Move(small.legalActions().filterIsInstance<Action.Move>().first().to), SeededRng(1))
+        small.apply(small.legalActions().filterIsInstance<Action.Retreat>().firstOrNull() ?: small.legalActions().first { it is Action.Move && !small.touch(it.to, small.models[0], small.models[1]) }, SeededRng(1))
         assertTrue(small.log!!.none { "free strike" in it })
         val big = game(t(0, "amalgam", 10), t(1, "brazen-bull", 13))
-        assertTrue(big.near(big.models[0], big.models[1]) && big.legalActions().none { it is Action.Move })
+        // held: only a Move beside it (RULES-32)
+        assertTrue(big.near(big.models[0], big.models[1]) && big.legalActions().none { it is Action.Move && !big.touch(it.to, big.models[0], big.models[1]) })
     }
 
     @Test fun `Amalgam - Absorb removes a Blood Marker and gives TOUGH back for a large model (p16)`() {

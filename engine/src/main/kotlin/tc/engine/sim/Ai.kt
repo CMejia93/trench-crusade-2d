@@ -716,7 +716,7 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
                             when (parts[0]) {
                                 "fight", "shoot" -> { val w = g.data.weapon(parts[2]); attackValue(g, f, w, g.model(parts[1].toInt())) * g.autoCount(w) * p.aggression * 0.9 }
                                 "charge" -> bestMelee(g, f, g.model(parts[1].toInt()), charged = true) * 0.3 * p.aggression
-                                else -> 0.3
+                                else -> if (g.engaged(f)) continue else 0.3   // RULES-32: a step round the enemy it fights is not worth an Infection Marker
                             }
                         }
                         // Voice of God: worth a little when a friend near the enemy can go before the enemy does
@@ -766,7 +766,7 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
                         "school-of-medicine" -> chance(g, m, a) * (if (a.cmd == "stand") g.aiWorth(t!!) * 0.3 else markerWorth(g, t!!) * (if (t.infection > 0) 1.5 else minOf(2, t.blood).toDouble()))
                         "ilm-al-mizan" -> chance(g, m, a) * ((if (t!!.status == Status.DOWN) g.aiWorth(t) * 0.3 else 0.0) + markerWorth(g, t) * minOf(2, maxOf(1, t.markers)))
                         // SIM-45: Fortify and Set Mine; the Wind Amulet is weighed below, against what the model can do without it
-                        "fortify" -> { val v = if (legal.any { it is Action.Move }) 0.0 else fortifySaves(g, m); if (v < 0.5) continue else chance(g, m, a) * v }
+                        "fortify" -> { val v = if (legal.any { it is Action.Move } && !g.engaged(m)) 0.0 else fortifySaves(g, m); if (v < 0.5) continue else chance(g, m, a) * v }
                         "set-mine" -> { val v = mineWorth(g, m); if (v < 0.5) continue else chance(g, m, a) * v }
                         else -> continue
                     }

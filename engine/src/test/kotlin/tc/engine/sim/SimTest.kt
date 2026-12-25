@@ -47,12 +47,15 @@ class SimTest {
 
     // ---------- legal actions ----------
     @Test
-    fun `an engaged model can fight or retreat but not move, charge or shoot`() {
+    fun `an engaged model can fight, retreat or move beside its enemy but not charge or shoot`() {
         val g = setup(Triple(0, "janissary", p(5, 5)), Triple(1, "azeb-skirmisher", p(6, 5))).start(0)
         val legal = g.legalActions()
         assertTrue(legal.any { it is Action.Fight })
         assertTrue(legal.any { it is Action.Retreat })
-        assertTrue(legal.none { it is Action.Move || it is Action.Charge || it is Action.Shoot })
+        assertTrue(legal.none { it is Action.Charge || it is Action.Shoot })
+        // RULES-32 (Rulebook p.17): it may Move as long as it stays within 1" of every enemy it started within 1" of
+        val moves = legal.filterIsInstance<Action.Move>()
+        assertTrue(moves.isNotEmpty() && moves.all { g.touch(it.to, g.models[0], g.models[1]) })
     }
 
     @Test

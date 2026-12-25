@@ -70,9 +70,9 @@ class DashTest {
     }
 
     @Test
-    fun `no dash while engaged`() {
+    fun `a dash while engaged stays beside the enemy (Rulebook p17)`() {
         val g = game(Triple(0, "janissary", p(2, 2)), Triple(1, "azeb-skirmisher", p(3, 2)))
-        assertTrue(g.dashes().isEmpty())
+        assertTrue(g.dashes().isNotEmpty() && g.dashes().all { g.touch(it.to, g.models[0], g.models[1]) })
     }
 
     @Test
