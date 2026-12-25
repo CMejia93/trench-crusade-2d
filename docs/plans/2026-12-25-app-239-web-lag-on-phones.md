@@ -80,6 +80,14 @@ Safari on the iPhone 17 Pro was "way too" laggy, Brave on Android "a bit". So 3D
 
 **Phone check for 3D, a gate for the rest of P3** (07 B, with P1): on both phones, 3D, "Time the 3D table", send the copied text. **Target:** at least 45 frames a second while the table turns, on both.
 
+## Session 1: as built (P1, first part of P3)
+- **P1:** `AnswerClock` clocks an answer from the last tap before the game's first news (the 108 places that answer are left alone; keys are not clocked), and its longest stop runs until 0.5 s after the next choice, as the screen draws that choice then. The counters and the button stand in the middle at the top on the web: the row of units covers the left.
+- **"Time the 3D table"** (`TableTrial`): 10 looks of 0.4 s warm-up and 1.8 s counted, about 22 s. "As now" is already 2 pixels to the point, so "full sharpness" is the look before the cap. Added: all savings together, Compose's layer still (shown, not redrawn) apart from hidden, "as now" once more at the end, and the page's own ms a frame. The lines come up in the timings' box; a tap copies them (Safari copies only on a tap).
+- **P3.1** cap of 2 pixels to the point. **P3.2** `SpeedGuard`: one second without its longest stop, so one hitch changes nothing; the limit is 44, as a 90 Hz screen that draws every other refresh gets exactly 45. A phone that holds its browser at 30 (low power mode) now gets the saver's look.
+- **P3.4** `powerPreference: 'default'` on touch screens only: on a computer with two graphics chips it could pick the slow one. The button cannot compare the two.
+- **On the PC** (headless Chromium, RTX 3060 Laptop, 144 Hz, 3 pixels to the point, one run each): the button works in landscape and portrait. All looks drew 82 to 151 frames a second with no order by size, as in the planner's timing. In landscape Filament refused about a third of the frames in the looks where Compose redraws its layer, and none with that layer still or hidden, nor in "as now, again" after them; in portrait it refused about as many in every look. Unexplained: compare with the phones' "refused".
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-25T17:36:00-05:00 | 2026-12-25T18:08:36-05:00 | 0h 32m | `eea084e1` | part: P1, P3.1, P3.2, P3.4; gate: 3D timings from both phones |
