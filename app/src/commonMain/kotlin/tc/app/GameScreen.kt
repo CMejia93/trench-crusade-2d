@@ -156,17 +156,20 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     var play by remember { mutableStateOf<FxPlay?>(null) }
     // Why the last Activation ended (the engine's reason): shown over the map while the game waits, then for a moment more.
     var endNote by remember { mutableStateOf<EndNote?>(null) }
+    // APP-239: the timings of a match played elsewhere (a game on this device clocks its own answers, APP-39)
+    val clock = remember(s) { if (s.local == null) AnswerClock { TableTrial.answered() } else null }
     DisposableEffect(s) {
         // a new session (undo, restart) replaces the old one: show its state, not the old prompt
         snap = Snap(s.prompt, s.view, snap.n + 1); play = null; endNote = null
         s.setEndPause(Settings.endPauseMs)
-        val listener: (Prompt) -> Unit = { p -> postToUi { snap = Snap(p, s.view, snap.n + 1) } }
+        clock?.asked(uptimeMillis(), s.prompt)
+        val listener: (Prompt) -> Unit = { p -> clock?.asked(uptimeMillis(), p); postToUi { snap = Snap(p, s.view, snap.n + 1) } }
         // Each move or attack: show the new state and play its animation; the game thread waits for it.
-        val fxListener: (tc.engine.play.Fx, Prompt, ViewState) -> Unit = { f, p, v -> postToUi { snap = Snap(p, v, snap.n + 1); play = FxPlay(f, uptimeMillis()); endNote = null } }
+        val fxListener: (tc.engine.play.Fx, Prompt, ViewState) -> Unit = { f, p, v -> clock?.news(uptimeMillis(), f.motion::class.simpleName.orEmpty()); postToUi { snap = Snap(p, v, snap.n + 1); play = FxPlay(f, uptimeMillis()); endNote = null } }
         // APP-73: a Success Roll with no animation (a failed Dash): its dice roll while the game thread waits for them
-        val diceListener: (ViewState) -> Unit = { v -> postToUi { snap = Snap(s.prompt, v, snap.n + 1) } }
+        val diceListener: (ViewState) -> Unit = { v -> clock?.news(uptimeMillis(), "dice"); postToUi { snap = Snap(s.prompt, v, snap.n + 1) } }
         // An Activation ended: the game thread waits endPauseMs (a tap skips it) before the next one starts.
-        val endListener: (tc.engine.play.EndNote, Prompt, ViewState) -> Unit = { n, p, v -> postToUi { snap = Snap(p, v, snap.n + 1); endNote = n } }
+        val endListener: (tc.engine.play.EndNote, Prompt, ViewState) -> Unit = { n, p, v -> clock?.news(uptimeMillis(), "end"); postToUi { snap = Snap(p, v, snap.n + 1); endNote = n } }
         s.listener = listener; s.fxListener = fxListener; s.diceListener = diceListener; s.endListener = endListener
         if (s.prompt == Prompt.Starting && !s.running) s.start()
         // APP-121: take off only this screen's own listeners. For a moment two screens can show one session (the Quick match screen turns into
@@ -1174,7 +1177,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     }
 
     BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding().displayCutoutPadding()
-        .testTag("game.root").secondaryCancel { cancel() }
+        .testTag("game.root").clocksTaps(clock.takeIf { Settings.showTimings }).secondaryCancel { cancel() }
         .onPreviewKeyEvent { e ->
             val k = keyCommand(e.key)
             if (k == null || e.isCtrlPressed || e.isAltPressed || e.isMetaPressed) false
@@ -1410,7 +1413,9 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         val armedCast = (prompt as? Prompt.PickAction)?.casts?.firstOrNull { it.action == armed }
         val calcTests: List<tc.engine.play.TestView> = pendingMove?.tests ?: ((shownOption?.tests ?: emptyList()) + listOfNotNull(armedCast?.test))
         explainItems?.let { ExplainDialog(it) { explainItems = null } }
-        val timingLines = { s.timingsNow().takeLast(TIMINGS_SHOWN).map { it.text() } }
+        if (clock != null && Settings.showTimings) ClockFrames(clock)
+        val timingLines = { TableTrial.lines.ifEmpty { clock?.lines ?: s.timingsNow().takeLast(TIMINGS_SHOWN).map { it.text() } } }
+        val pageRate: @Composable (Modifier) -> Unit = { mod -> if (clock != null && !hd && Settings.showTimings) PageRate(clock, mod.padding(start = 6.dp, top = HudLayout.TOP_CLEAR)) }
         // APP-216: what 🎯 Fire's mark keeps off while a point is aimed at, in the map's dp
         val markPanels: (androidx.compose.ui.unit.Dp, androidx.compose.ui.unit.Dp) -> List<tc.engine.play.ScreenRect> = { mapW, _ ->
             fun rect(l: androidx.compose.ui.unit.Dp, t: androidx.compose.ui.unit.Dp, r: androidx.compose.ui.unit.Dp, b: androidx.compose.ui.unit.Dp) =
@@ -1497,7 +1502,8 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                     TestsBar(calcTests, Modifier.clickable { calcTests.mapNotNull { it.explain }.takeIf { it.isNotEmpty() }?.let { explainItems = it } })
                 } }
                 // APP-39: in the Classic layout the timings lie on the map (the HUD draws them over its own pieces, below)
-                if (!hudLayout && Settings.showTimings) TimingsPanel(timingLines(), Modifier.align(Alignment.CenterStart))
+                if (!hudLayout) pageRate(Modifier.align(Alignment.TopCenter))
+                if (!hudLayout && Settings.showTimings) TimingsPanel(timingLines(), Modifier.align(Alignment.CenterStart)) { TableTrial.copied = true }
                 // APP-185: in the Classic layout the notification lies on the map (the HUD draws it over its own pieces, below)
                 if (!hudLayout) BoxWithConstraints(Modifier.fillMaxSize()) {
                     val w = minOf(HudLayout.NOTE_MAX, maxWidth - HudLayout.NOTE_EDGES)
@@ -1804,7 +1810,8 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                 onPull = { historyModel = null; historyOpen = true },
                 modifier = Modifier.hudRect("hud-roll", hudRects, density))
             // APP-39: the timings, after the map's pieces so none of them covers the lines
-            if (Settings.showTimings) TimingsPanel(timingLines(), Modifier.align(Alignment.CenterStart))
+            pageRate(Modifier.align(Alignment.TopCenter))
+            if (Settings.showTimings) TimingsPanel(timingLines(), Modifier.align(Alignment.CenterStart)) { TableTrial.copied = true }
             // APP-136: the roll history is pulled down from a handle at the top centre, under the roll strip while it shows; any other panel hides the handle and closes it
             val otherPanel = menuOpen || sheetId != null || promptShown || armed != null || targeting != null || tapeOn || explainItems != null || rulesOpen || optionsOpen || deedsOpen
             LaunchedEffect(otherPanel) { if (otherPanel) historyOpen = false }

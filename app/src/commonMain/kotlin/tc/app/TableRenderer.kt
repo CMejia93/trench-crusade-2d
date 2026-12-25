@@ -170,19 +170,27 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
     val card: String? get() = gpu.card
     /** APP-120: told when the table draws too slowly ([SpeedGuard]), where it must adapt ([Gpu3d.card]). */
     var onSlow: () -> Unit = {}
-    private val speed = SpeedGuard()
+    private var speed = SpeedGuard()
     private var camShown: TableCamera? = null
     private var bloom = true
-    private fun putBloom() = gpu.bloom(bloom, strength = 0.22f, levels = 6)
+    private fun putBloom() = gpu.bloom(look?.bloom ?: bloom, strength = 0.22f, levels = 6)
     fun setBloom(on: Boolean) { if (on != bloom) { bloom = on; putBloom(); touch() } }
+
+    val trial: GpuTrial? get() = gpu.trial
+    /** APP-239: the look being timed, in place of the match's own (null: none); [SpeedGuard] rests meanwhile. */
+    var look: TrialLook? = null
+        set(v) { field = v; speed = SpeedGuard(); putSaver(); putBloom(); touch() }
 
     private var saver = false
     /** APP-206, the battery saver: fewer pixels ([Dials.SAVER_SCALE] each way) and no ambient occlusion. */
     fun setSaver(on: Boolean) {
         if (on == saver) return
         saver = on; touch()
-        gpu.resolution(if (on) Dials.SAVER_SCALE else 1f)
-        setOcclusion(!on)
+        putSaver()
+    }
+    private fun putSaver() {
+        gpu.resolution(if (saver && look == null) Dials.SAVER_SCALE else 1f)
+        setOcclusion(look?.occlusion ?: !saver)
     }
 
     private fun ghostColour(mi: GpuInstance, mine: Boolean, part: Float) =
@@ -204,7 +212,10 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
     /** Frames drawn per second over the last second, for the on-screen counter: about 5 with nothing moving but the idles (APP-206). */
     var fps = 0f; private set
     var onResize: ((Int, Int) -> Unit)? = null
+    /** Frames Filament refused in that second: the graphics card was behind. */
+    var refused = 0; private set
     private var frames = 0
+    private var refusals = 0
     private var fpsSince = 0L
     private var running = true
     // APP-206: a frame is drawn only when the picture changed (before, only the Eye view rested, APP-13): whatever changes it calls touch()
@@ -226,7 +237,7 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
         gpu.nextFrame(::frame)
     }
     /** Starts drawing again after a pause; the counter starts over, so the pause does not count. */
-    private fun wake() { frames = 0; fpsSince = 0L; touch(); schedule() }
+    private fun wake() { frames = 0; refusals = 0; fpsSince = 0L; touch(); schedule() }
     fun setShown(on: Boolean) { if (on != shown) { shown = on; if (on) wake() } }
 
     init {
@@ -285,13 +296,13 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
         val cutWas = cut
         updateCut(now / 1_000_000L)
         if (wasMoving || cut != cutWas) touch()
-        if (pacer.shouldDraw(now) && gpu.draw(now)) {
+        if (pacer.shouldDraw(now)) if (!gpu.draw(now)) refusals++ else {
             pacer.drawn(now); frames++
-            if (gpu.card != null && speed.drawn(now, wasMoving || tableCam != camShown)) onSlow()
+            if (gpu.card != null && look == null && speed.drawn(now, wasMoving || tableCam != camShown)) onSlow()
             camShown = tableCam
         }
         if (fpsSince == 0L) fpsSince = now
-        if (now - fpsSince >= 1_000_000_000L) { fps = frames * 1e9f / (now - fpsSince); frames = 0; fpsSince = now }
+        if (now - fpsSince >= 1_000_000_000L) { fps = frames * 1e9f / (now - fpsSince); refused = refusals; frames = 0; refusals = 0; fpsSince = now }
     }
 
     private fun moving() = follow != null || play != null || glides.isNotEmpty() || flashed.isNotEmpty() || lightOn || shotShown.isNotEmpty() || landingShown

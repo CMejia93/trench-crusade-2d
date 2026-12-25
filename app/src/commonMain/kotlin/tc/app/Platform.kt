@@ -15,6 +15,9 @@ internal expect fun uptimeMillis(): Long
 /** Runs [block] on the UI thread, after what runs now (a game thread's news reaches the screen this way). */
 internal expect fun postToUi(block: () -> Unit)
 
+/** APP-239: calls [seen] at every refresh of the screen until what it returns is called, and draws nothing for it; null: this platform does not tell. */
+internal expect fun eachRefresh(seen: () -> Unit): (() -> Unit)?
+
 /** The device's language code ("es", "en", ...), for the "auto" language setting. */
 internal expect fun deviceLanguage(): String
 
