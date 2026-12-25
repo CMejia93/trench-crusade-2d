@@ -113,7 +113,11 @@ private fun shareWarband(device: Device, data: GameData, r: Roster) {
 private fun exportToCompanion(device: Device, data: GameData, r: Roster) {
     val json = tc.engine.roster.TrenchCompanionExport.export(data, r)
     device.copy(json)
-    device.toast(Tr.t("ui.builder.tc.copied"))
+    // BUILDER-24: say what the file does not carry
+    val missing = tc.engine.roster.TrenchCompanionExport.leftOut(data, r)
+    val copied = Tr.t("ui.builder.tc.copied")
+    if (missing.isEmpty()) device.toast(copied)
+    else device.toast(copied + "\n" + Tr.t("ui.builder.tc.leftOut", "list" to missing.joinToString()), long = true)
     device.share(Shared(Tr.t("ui.builder.tc.export"), json, "application/json", r.name, r.name + "-trench-companion", json))
 }
 

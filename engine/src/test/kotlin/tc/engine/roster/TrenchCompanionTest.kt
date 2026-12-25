@@ -62,6 +62,17 @@ class TrenchCompanionExportTest {
         assertEquals(7, (root["models"] as kotlinx.serialization.json.JsonArray).size)
     }
 
+    /** BUILDER-24: a Grand Cannon kept as a gun battery (Sultanate p.21) is not written to the file, so the export names it. */
+    @Test
+    fun `the export names the gun batteries and second copies it leaves out`() {
+        val plain = Roster("t", mapOf("janissary" to 1), 700)
+        assertEquals(emptyList<String>(), TrenchCompanionExport.leftOut(data, plain))
+        val battery = plain.copy(armoury = mapOf("grand-cannon" to 2))
+        assertEquals(listOf("2 x " + data.weapons.getValue("grand-cannon").name), TrenchCompanionExport.leftOut(data, battery))
+        val twice = Roster("t", mapOf("janissary+trench-knife+dup:trench-knife" to 3), 700)
+        assertEquals(listOf("3 x " + data.weapons.getValue("trench-knife").name.substringBefore(" (") + " (second copy)"), TrenchCompanionExport.leftOut(data, twice))
+    }
+
     @Test
     fun `sample rosters of every faction round trip`() {
         for (m in listOf(
