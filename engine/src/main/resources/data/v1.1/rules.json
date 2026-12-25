@@ -4392,7 +4392,6 @@
     "ARMOURY:HL",
     "REQ-HL:heretic-trooper",
     "LIMIT:3",
-    "UNMODELED",
     "ARMOURY:NAVAL",
     "REQ-NAVAL:heretic-raider"
    ]

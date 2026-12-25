@@ -593,6 +593,7 @@
  "log.factions.blessing_markers_spent": "Marcadores de bendición gastados",
  "log.factions.blood_marker_comes_off": "{rule}: 1 marcador de sangre sale de {f} ({blood})",
  "log.factions.favour_of_the_lord_a": "Favour of the Lord: un marcador de bendición para {pick} ({blessing})",
+ "log.factions.fiery_exodus": "{rule}: {m} queda fuera de combate y se coloca un marcador de sangre junto a {e}",
  "log.factions.gains_a_blessing_marker": "{rule}: {to} gana un marcador de bendición ({blessing})",
  "log.factions.gains_a_sin_marker": "{rule}: {m} gana un marcador de pecado ({sin})",
  "log.factions.gains_a_sin_marker_2": "{rule}: {pick} gana un marcador de pecado ({sin})",

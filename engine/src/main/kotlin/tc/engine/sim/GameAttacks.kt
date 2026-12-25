@@ -948,7 +948,7 @@ private fun GameState.attackCore(a: ModelState, w0: WeaponDef, t: ModelState, rn
             t.status = Status.OUT
             // Usurper's Saw-Wire, Bitterly Unsatisfying: taking an enemy Out of Action with De-Coronate places 2 Sin Markers next to the attacker.
             if (w.id == "de-coronate" && t.side != a.side) { a.sin = minOf(6, a.sin + 2); note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.bitterly_unsatisfying_gains_sin_markers", "a" to name(a), "sin" to a.sin)) }
-            scoreTaken(t)   // friendly-fire losses also score for the opponent
+            onOut(t)   // friendly-fire losses also score for the opponent
             creditKill(a, w, t, bloodbath, dive)
         }
     }

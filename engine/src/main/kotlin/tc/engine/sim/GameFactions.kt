@@ -236,7 +236,7 @@ internal fun GameState.unsummon(m: ModelState) {
     m.usedUp += "iscariots-rope"
     m.status = Status.OUT
     note(Tr.t("log.factions.unsummons_itself_with_out_of", "m" to name(m), "rule" to Names.rule("Iscariot's Rope")))
-    scoreTaken(m)
+    onOut(m)
     if (m.id == active?.id) endAct(EndReason.OUT_OF_ACTION)
     checkElimination()
 }

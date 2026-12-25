@@ -2134,7 +2134,7 @@
    },
    "rules": [
     {
-     "name": "Fiery Exodus (not simulated)",
+     "name": "Fiery Exodus",
      "text": "Si un modelo con un Contrato de alma condenada queda fuera de combate, antes de retirarlo añade 1 BLOOD MARKER a cada modelo enemigo a 1\" o menos de él, salvo que ese modelo tenga NEGATE FIRE.",
      "enHash": "c6b39a9fe6665d7a"
     }

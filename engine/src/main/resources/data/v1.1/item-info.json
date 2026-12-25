@@ -2403,7 +2403,7 @@
    "lore": "An infernal contract signed by a Heretic and the demon who will come to collect the damned soul when death is close.",
    "rules": [
     {
-     "name": "Fiery Exodus (not simulated)",
+     "name": "Fiery Exodus",
      "text": "If a model with a Hellbound Soul Contract is taken Out of Action, before removing it add 1 BLOOD MARKER to each enemy model within 1\" of it, unless that model has NEGATE FIRE."
     }
    ]

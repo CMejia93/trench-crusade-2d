@@ -593,6 +593,7 @@
  "log.factions.blessing_markers_spent": "Blessing Markers spent",
  "log.factions.blood_marker_comes_off": "{rule}: 1 Blood Marker comes off {f} ({blood})",
  "log.factions.favour_of_the_lord_a": "Favour of the Lord: a Blessing Marker for {pick} ({blessing})",
+ "log.factions.fiery_exodus": "{rule}: {m} goes Out of Action and a Blood Marker is placed next to {e}",
  "log.factions.gains_a_blessing_marker": "{rule}: {to} gains a Blessing Marker ({blessing})",
  "log.factions.gains_a_sin_marker": "{rule}: {m} gains a Sin Marker ({sin})",
  "log.factions.gains_a_sin_marker_2": "{rule}: {pick} gains a Sin Marker ({sin})",
