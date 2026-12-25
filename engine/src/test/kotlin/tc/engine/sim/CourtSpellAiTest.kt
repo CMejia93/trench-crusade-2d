@@ -332,4 +332,11 @@ class CourtSpellAiTest {
         val cloud = game(Triple(0, "anchorite-shrine+anchorite-armoury+gas-censer", p(5, 5)), Triple(1, "yeoman", p(9, 4)), Triple(1, "yeoman", p(9, 6)))
         assertNotNull(takes(cloud, "cloud-of-gas"), "${offered(cloud, "cloud-of-gas")}")
     }
+
+    @Test fun `Grind to Dust strikes a Down enemy, and the computer weighs it (p17) - RULES-28`() {
+        val g = game(Triple(0, "anchorite-shrine+anchorite-armoury+piston-legs", p(5, 5)), Triple(1, "yeoman", p(7, 5))) { it.models[1].status = Status.DOWN }
+        val cast = assertNotNull(takes(g, "grind-to-dust"), "${offered(g, "grind-to-dust")}")
+        g.apply(cast, ScriptedRng(List(40) { 6 }))
+        assertEquals(Status.OUT, g.models[1].status)
+    }
 }
