@@ -150,7 +150,7 @@
  "general/No Escape": "GeneralRulesTest.p93 No Escape is a charge that arrives at an enemy the charger had no Line of Sight to",
  "general/One Piece of Each Equipment": "a model's key holds each piece of Equipment once (GameData drops a second copy)",
  "general/Open Terrain": "RulebookV11Test.aStepOfOneInchIsOpenGroundEverywhere",
- "general/Out of Activation Abilities": "the -DICE limit on forced rolls is not in the game: RULES-33 (finding)",
+ "general/Out of Activation Abilities": "ForcedRollMarkersTest.an enemy's ability moves it up a step and into wire - its Blood Markers cannot be spent (Rulebook p15)",
  "general/PISTOL": "SharedMechanicsTest.a pistol can be used in place of a melee attack when engaged",
  "general/Partial Line of Sight": "SightTest.p19 a 1 inch barricade the target touches gives a partial Line of Sight and Cover",
  "general/Personal Revenge": "BloodTest.personal revenge needs a bloodbath that takes out a model that had killed a friend",

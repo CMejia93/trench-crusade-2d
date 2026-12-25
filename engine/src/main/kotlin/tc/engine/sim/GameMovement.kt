@@ -1430,11 +1430,11 @@ fun GameState.agileParts(m: ModelState): List<Pair<String, Int>> = buildList {
 }
 /**
  * SIM-38: the Risky Success Roll to Climb (Rulebook p.19) of a model moved by force. A Failure only stops the move: the model is not activating, so no
- * Activation ends and it counts for no Deed ([riskySuccess] does both).
+ * Activation ends and it counts for no Deed ([riskySuccess] does both). [by]: the side that moves it ([forcedPath]).
  */
-private fun GameState.forcedClimb(t: ModelState, to: Pos, rng: Rng): Boolean {
+private fun GameState.forcedClimb(t: ModelState, to: Pos, by: Int, rng: Rng): Boolean {
     if (levitates(t) || isFlying(t)) return true
-    val dice = blessRoll(t, testDice(t, climbDice(t), true, "RISKY CLIMB"), true, "RISKY CLIMB")
+    val dice = blessRoll(t, testDice(t, climbDice(t), true, "RISKY CLIMB", forced = by != t.side), true, "RISKY CLIMB")
     val rolled = tc.engine.dice.SuccessRoll.rollDetailed(dice, rng)
     val ok = tc.engine.dice.SuccessRoll.classify(rolled.sum) != tc.engine.dice.RollResult.FAILURE
     emit("RISKY CLIMB - ${t.def.name}", t, null, listOf(successStep("RISKY", dice, rolled)), if (ok) "SUCCESS" else "FAILED", if (ok) Tone.GOOD else Tone.BAD, base = { explainTest(t, "RISKY CLIMB") })
@@ -1557,7 +1557,7 @@ internal fun GameState.forcedLine(m: ModelState, t: ModelState, d: Int, what: St
     if (lines.isEmpty()) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.there_is_nowhere_to_move")); return }
     val to = choosers[m.side]?.puppetMove(this, m, t, d, lines.keys.toList(), what) ?: autoPuppet(m, t, lines.keys.toList())
     val line = lines[to] ?: run { note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.is_left_where_it_is", "t" to name(t))); return }
-    forcedPath(t, line, rng)
+    forcedPath(t, line, m.side, rng)
     note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.is_moved_to", "t" to name(t), "v" to t.pos.x, "v2" to t.pos.y))
 }
 
@@ -1566,9 +1566,10 @@ internal fun GameState.forcedLine(m: ModelState, t: ModelState, d: Int, what: St
  * roll for the first Dangerous terrain it enters (p.25; a FLYING model only where the move ends), and a Fall of 3" or more takes its Injury Roll and ends the
  * move (p.20; a FLYING model does not Fall). SIM-38: a step up a sheer surface takes a Risky roll to Climb, and a Failure stops the move at its foot (p.19); the
  * caller lets such a step through only where the rule that moves the model allows a Climb. Ends Fortify when it moved, and sends the move to the screen
- * (APP-183: the way to a Success Roll before the roll, as [Walk] does).
+ * (APP-183: the way to a Success Roll before the roll, as [Walk] does). [by] is the side whose ability moves it: against an enemy it makes roll, no Blood
+ * Markers may be spent (RULES-33, Rulebook p.15); a model its own side moves is not "an enemy".
  */
-internal fun GameState.forcedPath(t: ModelState, cells: List<Pos>, rng: Rng) {
+internal fun GameState.forcedPath(t: ModelState, cells: List<Pos>, by: Int, rng: Rng) {
     val start = t.pos; val trail = arrayListOf(start)
     val wasDown = t.status == Status.DOWN   // APP-78: how the move is drawn depends on how it began
     val flies = isFlying(t)
@@ -1585,14 +1586,14 @@ internal fun GameState.forcedPath(t: ModelState, cells: List<Pos>, rng: Rng) {
         if (climbs(from, c, t)) {
             if (cannotBeMoved(t)) break
             if (!levitates(t) && !flies) send(part = true)
-            if (!forcedClimb(t, c, rng)) break
+            if (!forcedClimb(t, c, by, rng)) break
         }
         if (!forcedStep(t, c, rng)) break
         trail += c
         if (dangerousTo(c, t) && !danger && (!flies || i == cells.lastIndex)) {
             danger = true
             send(part = true)
-            val dice = testDice(t, 0, true, "DANGEROUS TERRAIN")
+            val dice = testDice(t, 0, true, "DANGEROUS TERRAIN", forced = by != t.side)
             val rolled = tc.engine.dice.SuccessRoll.rollDetailed(dice, rng)
             val ok = tc.engine.dice.SuccessRoll.classify(rolled.sum) != tc.engine.dice.RollResult.FAILURE
             emit("DANGEROUS TERRAIN - ${t.def.name}", t, null, listOf(successStep("RISKY", dice, rolled)), if (ok) "SUCCESS" else "INJURED", if (ok) Tone.GOOD else Tone.BAD)
@@ -1639,13 +1640,13 @@ internal fun GameState.staysDown(t: ModelState): Boolean =
  * terrain or a climb. [inflictPain] adds the limits of the Vivisector's rule (Mercenaries p.9): no Jump Down, and not within 1" of an enemy it was clear of.
  */
 internal fun GameState.blowBack(t: ModelState, from: ModelState, dist: Int, rng: Rng, inflictPain: Boolean = false) =
-    blowBack(t, (t.pos.x - from.pos.x).toDouble(), (t.pos.y - from.pos.y).toDouble(), dist, rng, inflictPain)
-/** RULES-6: the same, straight away from a point on the battlefield. */
-internal fun GameState.blowBack(t: ModelState, from: Pt, dist: Int, rng: Rng) =
-    blowBack(t, (t.at.x - from.x).toDouble(), (t.at.y - from.y).toDouble(), dist, rng, false)
-private fun GameState.blowBack(t: ModelState, dx: Double, dy: Double, dist: Int, rng: Rng, inflictPain: Boolean) {
+    blowBack(t, (t.pos.x - from.pos.x).toDouble(), (t.pos.y - from.pos.y).toDouble(), dist, from.side, rng, inflictPain)
+/** RULES-6: the same, straight away from a point on the battlefield, by an attack of the side [by]. */
+internal fun GameState.blowBack(t: ModelState, from: Pt, dist: Int, by: Int, rng: Rng) =
+    blowBack(t, (t.at.x - from.x).toDouble(), (t.at.y - from.y).toDouble(), dist, by, rng, false)
+private fun GameState.blowBack(t: ModelState, dx: Double, dy: Double, dist: Int, by: Int, rng: Rng, inflictPain: Boolean) {
     val origin = t.pos
-    forcedPath(t, awayCells(t, dx, dy, dist, inflictPain), rng)
+    forcedPath(t, awayCells(t, dx, dy, dist, inflictPain), by, rng)
     if (t.pos != origin) note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.is_blown_back_by_the", "t" to name(t), "v" to (cheb(t.pos, origin))))
 }
 /** The cells of a blow-back of up to [dist]" from [t] along (dx, dy), stopping before the table edge, a model, Impassable terrain or a climb (see [blowBack]). */
@@ -1679,7 +1680,7 @@ private fun GameState.awayCells(t: ModelState, dx: Double, dy: Double, dist: Int
  */
 internal fun GameState.driveBack(t: ModelState, from: ModelState, dist: Int, rng: Rng) {
     val origin = t.pos
-    forcedPath(t, awayCells(t, (t.pos.x - from.pos.x).toDouble(), (t.pos.y - from.pos.y).toDouble(), dist, false), rng)
+    forcedPath(t, awayCells(t, (t.pos.x - from.pos.x).toDouble(), (t.pos.y - from.pos.y).toDouble(), dist, false), from.side, rng)
     if (t.pos != origin) note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.is_driven_back", "t" to name(t)))
 }
 
@@ -1707,7 +1708,7 @@ internal fun GameState.pullToward(t: ModelState, to: ModelState, dist: Int, rng:
         if (climbs(here, next, t)) { rise += drop(next, here, t); if (i + rise > dist) break }
         cells += next
     }
-    forcedPath(t, cells, rng)
+    forcedPath(t, cells, to.side, rng)
     return Math.round(Math.hypot((t.pos.x - origin.x).toDouble(), (t.pos.y - origin.y).toDouble())).toInt()
 }
 private fun GameState.retreat(m: ModelState, to: Pos, rng: Rng) {
