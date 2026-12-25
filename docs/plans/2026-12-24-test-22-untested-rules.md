@@ -57,7 +57,7 @@ Commit: `TEST: TEST-22 P1 the rules no test names`.
 ## Execution log (TEST-22)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
-| 1, Sonnet, cloud | 2026-12-24 8:59 PM Lima | 9:54 PM | 55m | d0d84a48..13b8b7be | P1 and P2 done; one row stays "not run" (RULES-28) |
+| 1, Sonnet, cloud | 2026-12-24 8:59 PM Lima | 9:54 PM | 55m | a1f3f7d4..e3ff0932 | P1 and P2 done; one row stays "not run" (RULES-28) |
 
 ## Outcome (2026-12-24)
 **Intent:** find the rules no test checks and write the missing tests, so a rule that stops working is noticed.
