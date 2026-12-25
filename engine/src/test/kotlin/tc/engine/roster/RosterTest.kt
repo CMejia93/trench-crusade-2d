@@ -61,11 +61,11 @@ class RosterWarningsTest {
     private fun warnings(m: Map<String, Int>) = Rosters.validate(data, Roster("t", m)).filter { it.severity == Severity.WARNING }.map { it.text }
 
     @Test
-    fun `warnings cover leaders, unmodelled model rules and unmodelled weapon rules`() {
+    fun `warnings cover leaders, unmodelled model rules, not played weapon rules`() {
         val w = warnings(mapOf("hell-knight" to 1, "wretched-arquebus" to 1, "pit-locust" to 1))
         assertTrue(w.any { it.startsWith("No LEADER") })
         assertTrue(w.none { it.contains("Batter") }, "the Arquebus melee profile is simulated now")
-        assertTrue(w.any { it.contains("Arquebus") && it.contains("CUMBERSOME") }, "CUMBERSOME is still a general gap")
+        assertTrue(w.none { it.contains("CUMBERSOME") }, "CUMBERSOME is played (DOCS-17)")
         assertTrue(warnings(mapOf("combat-biologist-sultanate" to 1)).none { it.contains("Vivisection") && it.contains("not simulated") }, "Battlefield Vivisection is simulated since RULES-34")
         assertTrue(warnings(mapOf("observer" to 1)).none { it.contains("Voice of God") && it.contains("not simulated") }, "the Observer is simulated since SIM-12")
         assertTrue(w.none { it.contains("Flying movement") })   // flying is simulated now

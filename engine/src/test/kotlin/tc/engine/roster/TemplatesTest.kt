@@ -72,7 +72,7 @@ class TemplatesTest {
         assertEquals(emptyList(), missing)
     }
 
-    /** Only "not simulated" warnings, named in the note (plan B1); a warband with no LEADER entry to take (Envy has no Praetor or Sorcerer, Court p.28) may warn so. */
+    /** Only "not simulated" warnings, none repeated in the note (DOCS-17); a warband with no LEADER entry to take (Envy has no Praetor or Sorcerer, Court p.28) may warn so. */
     @Test fun `every template warns only about rules the simulator does not apply`() {
         val failures = ArrayList<String>()
         for (t in all) {
@@ -81,7 +81,7 @@ class TemplatesTest {
             val warns = Rosters.validate(data, t.roster()).filter { it.severity == Severity.WARNING }.map { it.text }
             val bad = warns.filterNot { "not simulated" in it || "not fully simulated" in it || "no effect in the simulator" in it || (noLeader && it.startsWith("No LEADER")) }
             if (bad.isNotEmpty()) failures += "${t.id}: $bad"
-            if (warns.any { "not simulated" in it || "no effect in the simulator" in it } && t.source == "built" && "Not simulated" !in t.note) failures += "${t.id}: the note does not name what is not simulated: $warns"
+            if ("ot simulated" in t.note) failures += "${t.id}: the note says not simulated"
         }
         assertEquals(emptyList(), failures)
     }

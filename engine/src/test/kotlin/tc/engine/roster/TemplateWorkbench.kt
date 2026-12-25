@@ -261,9 +261,7 @@ class TemplateWorkbench {
                 }
                 val b = best!!
                 val name = "${r.names[style] ?: (r.label + " " + style)} $cat"
-                val ns = b.warnings.filter { allowedWarning(it) }.map { it.substringAfter(": ").substringBefore(" is not").substringBefore(" has no effect").removePrefix("not simulated - ") }.distinct()
-                val note = (r.note + (if (style == "elite") " Elite: few, well-kitted models." else " Horde: as many bodies as the Field Strength allows.") +
-                    (if (ns.isNotEmpty()) " Not simulated: ${ns.joinToString("; ")}." else "")).trim()
+                val note = (r.note + (if (style == "elite") " Elite: few, well-kitted models." else " Horde: as many bodies as the Field Strength allows.")).trim()
                 val sb = StringBuilder()
                 sb.append("{\"id\":${q(id)},\"name\":${q(name)},\"faction\":${q(r.faction)},\"variant\":${r.variant?.let { q(it) } ?: "null"},\"category\":$cat,\"swap\":${b.swap},\"style\":${q(style)},\"models\":[")
                 sb.append(b.models.entries.sortedBy { data.models.keys.indexOf(it.key.substringBefore('+')) }.joinToString(",") { "{\"key\":${q(it.key)},\"n\":${it.value}}" })

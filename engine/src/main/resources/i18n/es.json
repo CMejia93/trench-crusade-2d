@@ -1722,7 +1722,6 @@
  "roster.unknown_warband_variant": "Variante de Warband desconocida '{variant}'",
  "roster.up_to_pieces_of_anchorite": "{dName}: hasta 2 piezas de equipo de combate Anchorite",
  "roster.weapon_collections": "Weapon Collections",
- "roster.weapon_rules_not_simulated_carried": "Reglas de armas no simuladas - {note} (las lleva {v})",
  "roster.weapons_need_the_alchemical_formula": "{dName}: las armas necesitan la fórmula alquímica {rule}",
  "scenario.brief.deed": "{name} {vp} PV",
  "scenario.brief.deeds": "Hazañas gloriosas: {list}",
