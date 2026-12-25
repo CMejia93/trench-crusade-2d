@@ -906,6 +906,7 @@
  "map.smoke_hollow_scene": "Un reducto ocupa el fondo de la hondonada; las repisas de roca lo dominan, y a un lado quedan unos cuarteles en ruinas.",
  "mod.a_model_within": "{rule} (un {model} a {r}\" o menos)",
  "mod.banshee": "{rule} (una Banshee enemiga a {r}\" o menos del objetivo)",
+ "mod.behind_terrain": "{rule} ({weapon}: en contacto con terreno entre él y el objetivo)",
  "mod.chewa.many": "{rule}: {n} modelos aliados más a {r}\" o menos del objetivo",
  "mod.chewa.one": "{rule}: {n} modelo aliado más a {r}\" o menos del objetivo",
  "mod.echo_sacrament": "Sacramento Echo of his Word",

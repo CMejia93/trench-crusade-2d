@@ -906,6 +906,7 @@
  "map.smoke_hollow_scene": "A redoubt holds the bottom of the hollow; rock shelves look down on it, and ruined barracks stand to the side.",
  "mod.a_model_within": "{rule} (a {model} within {r}\")",
  "mod.banshee": "{rule} (an enemy Banshee within {r}\" of the target)",
+ "mod.behind_terrain": "{rule} ({weapon}: in contact with terrain between it and the target)",
  "mod.chewa.many": "{rule}: {n} other friendly model(s) within {r}\" of the target",
  "mod.chewa.one": "{rule}: {n} other friendly model(s) within {r}\" of the target",
  "mod.echo_sacrament": "Echo of his Word Sacrament",

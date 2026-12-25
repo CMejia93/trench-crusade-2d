@@ -2081,7 +2081,7 @@
    },
    "rules": [
     {
-     "name": "Silent (not simulated)",
+     "name": "Silent",
      "text": "Suma +1 DICE a la tirada si el atacante está en contacto con una pieza de terreno de al menos 1/2\" de alto que se encuentre entre él y el modelo objetivo.",
      "enHash": "76c6ae2bf4f5c4dc"
     }

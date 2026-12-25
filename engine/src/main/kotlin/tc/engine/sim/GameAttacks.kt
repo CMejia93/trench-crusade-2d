@@ -160,6 +160,8 @@ fun GameState.attackContext(a: ModelState, weapon: WeaponDef, t: ModelState, aPo
         if (ranged && a.id == active?.id && act.aimed) add(Names.rule("Aim ACTION") to 2)
         // Swathed in Smoke (Smokescreen, Rulebook p.73): -1 DICE when the Line of Sight crosses the quarter in smoke
         if (ranged) smokePenalty(a, aPos, t, tPos, battery).let { if (it != 0) add(Names.rule("Smokescreen") to it) }
+        // Silent (Silenced Pistol, Rulebook p.35): +1 DICE when the attacker touches a terrain piece at least 1/2" tall that lies between it and the target: the test for its own cover
+        if (w.id == "silenced-pistol" && inCover(t, a, tPos, aPos)) add(Tr.t("mod.behind_terrain", "rule" to Names.heading("Silent"), "weapon" to Names.weaponNamed("Silenced Pistol")) to 1)
         // Stealth Generator (Death Commando, Heretic Legions p.9): -1 DICE to Ranged Attacks that target it
         if (ranged && "stealth-generator" in t.def.abilities) add(Tr.t("mod.rule_of", "rule" to Names.rule("Stealth Generator"), "of" to Names.modelNamed("Death Commando")) to -1)
         // Sinister Whispers (Urn of the Bitter Ashes, Dirge of the Lost Hegemon p.18): -1 DICE to Ranged Attacks against the bearer or a model within 3" of it
