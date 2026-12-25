@@ -40,7 +40,7 @@ Table and zones in inches; x from the left edge, y from the top. "36/6" = 36" sq
 | XI p.96-97 | 36/6 | objectives (10,10) (26,10) (10,26) (26,26) (18,18), each on a piece 5" tall or more, 3" apart, the middle one tallest, sides crossed as Open terrain | No Man's Land or Decimated Ruins | 5 | yes | special, not within 3" of an objective |
 
 ## Readings (ours, where the book is silent or at odds; record each in `docs/rules-audit-v1.1.md`)
-- **II, how many objectives (the book contradicts itself):** the text says the first three terrain pieces cover the objectives, the map has four white crosses. Four, as on the map, until Christian says otherwise. Keep the count in data.
+- **II, how many objectives (the book contradicts itself):** the text says the first three terrain pieces cover the objectives, the map has four white crosses. Four, as on the map (Christian, 2026-12-25).
 - **V:** the printed distances leave 12" for each zone on a 48" table, though the drawing shows them narrower.
 - **VI and VIII:** no table size is printed. 28" between the zones and 6" zones like the others make 40"; VIII's 12" + pit + 12" also gives a 4" pit.
 - **Archetype by roll-off:** the player picks the table, as today.
