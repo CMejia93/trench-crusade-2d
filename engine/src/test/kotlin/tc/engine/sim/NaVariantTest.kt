@@ -169,6 +169,11 @@ class NaVariantTest {
     }
 
     @Test fun `alba limits and armour`() {
+        // Strained Supply: 1 each
+        for (w in listOf("automatic-shotgun", "grenade-launcher", "sniper-rifle", "submachine-gun")) {
+            assertTrue(errs("alba", "lieutenant" to 1, "shock-trooper+$w+~shotgun" to 2).any { "limit 1" in it }, w)
+            assertTrue(errs("alba", "lieutenant" to 1, "shock-trooper+$w+~shotgun" to 1).none { "limit 1" in it }, w)
+        }
         assertTrue(errs("alba", "lieutenant" to 1, "shock-trooper+machine-gun+~shotgun" to 2).any { "limit 1" in it })
         assertTrue(errs("alba", "lieutenant" to 1, "yeoman+dum-dum-bullets" to 4).any { "limit 3" in it })
         assertEquals(emptyList(), errs("alba", "lieutenant+reinforced-armour+~standard-armour" to 1, "mech-infantry" to 1))
@@ -212,6 +217,9 @@ class NaVariantTest {
     // ---------------------------------------------------------------- Stosstruppen of Prussia
 
     @Test fun `prussia troop selection and equipment`() {
+        // Specialised Equipment: Sniper Rifles 2, not 3
+        assertTrue(errs("prussia", "lieutenant" to 1, "shock-trooper+sniper-rifle+~shotgun" to 3).any { "limit 2" in it })
+        assertTrue(errs("prussia", "lieutenant" to 1, "shock-trooper+sniper-rifle+~shotgun" to 2).none { "limit 2" in it })
         assertTrue(errs("prussia", "lieutenant" to 1, "shock-trooper" to 1).any { "2-8" in it })
         assertEquals(emptyList(), errs("prussia", "lieutenant" to 1, "shock-trooper" to 8))
         assertTrue(errs("prussia", "lieutenant" to 1, "shock-trooper" to 9).any { "at most 8" in it })
@@ -257,6 +265,8 @@ class NaVariantTest {
     // ---------------------------------------------------------------- Expeditionary Forces of Abyssinia
 
     @Test fun `abyssinia roster rules`() {
+        assertTrue(errs("abyssinia", "lieutenant" to 1, "combat-medic+misericordia" to 2, "shock-trooper+misericordia" to 1).any { "limit 2" in it })
+        assertTrue(errs("abyssinia", "lieutenant" to 1, "combat-medic+misericordia" to 2).none { "limit 2" in it })
         assertTrue(errs("abyssinia", "lieutenant" to 1, "sniper-priest" to 1).any { "not allowed" in it })
         assertEquals(emptyList(), errs("abyssinia", "lieutenant" to 1, "trench-cleric" to 1, "holy-warrior" to 2))
         assertTrue(errs("abyssinia", "lieutenant" to 1, "holy-warrior" to 3).any { "at most 2" in it })
@@ -317,5 +327,13 @@ class NaVariantTest {
             val res = Simulator.runBatch(data, Warband("A", r.modelIds(data)), Warband("B", foe.modelIds(data)), 6, 7L, Personality.BALANCED, Personality.BALANCED, scenario = Scenario.SKIRMISH)
             assertTrue(res.games == 6, v)
         }
+    }
+
+    @Test fun `Prussian Engineers - a Combat Engineer loses Battlefield Demolition, so its Satchel Charge is HEAVY`() {
+        val satchel = data.weapon("satchel-charge")
+        val prussian = game(Triple(0, granted("prussia", "combat-engineer+satchel-charge"), p(5, 2)), Triple(1, "yeoman", p(8, 2)))
+        assertTrue(prussian.isHeavy(prussian.models[0], satchel))
+        val plain = game(Triple(0, "combat-engineer+satchel-charge", p(5, 2)), Triple(1, "yeoman", p(8, 2)))
+        assertFalse(plain.isHeavy(plain.models[0], satchel))
     }
 }

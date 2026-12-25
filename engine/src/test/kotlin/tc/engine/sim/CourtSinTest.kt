@@ -1,6 +1,7 @@
 package tc.engine.sim
 
 import tc.engine.data.GameData
+import tc.engine.dice.ScriptedRng
 import tc.engine.dice.SeededRng
 import tc.engine.roster.Roster
 import tc.engine.roster.Rosters
@@ -190,7 +191,10 @@ class CourtSinTest {
 
     @Test fun `the Weregild Threshold falls each Turn`() {
         val g = game(Triple(0, "praetor", p(2, 2)), Triple(1, "yuzbasi", p(25, 2)))
-        assertEquals(100, g.weregildThreshold())
+        for ((turn, ducats) in listOf(1 to 100, 2 to 80, 3 to 60, 4 to 40, 5 to 40)) {
+            g.turn = turn
+            assertEquals(ducats, g.weregildThreshold(), "Turn $turn")
+        }
     }
 
     @org.junit.jupiter.api.Tag("slow")
@@ -220,5 +224,60 @@ class CourtSinTest {
         assertEquals(setOf("praetor", "desecrated-saint", "hell-knight"), back.models.keys)
         val sultan = Roster("x", mapOf("yuzbasi" to 1), 700, null)
         assertEquals(sultan, Rosters.fromJson(Rosters.toJson(sultan)).single())
+    }
+
+    private fun sin(v: String, id: String) = Variants.granted(Variants.byId(v), id)
+
+    @Test fun `Avaritian Audit - a Blood Marker beside a model worth the Weregild Threshold becomes a Sin Marker`() {
+        fun table(att: String) = game(Triple(0, att, p(2, 2)), Triple(1, "brazen-bull", p(3, 2)), Triple(1, "yeoman", p(1, 2)))
+        val g = table(sin("greed", "hell-knight")); val (by, rich, cheap) = g.models
+        val before = by.sin
+        g.addBlood(rich, 1, by)
+        assertEquals(before + 1, by.sin); assertEquals(0, rich.blood)
+        g.addBlood(cheap, 1, by)
+        assertEquals(before + 1, by.sin, "a Yeoman is under the threshold"); assertEquals(1, cheap.blood)
+        val h = table(sin("wrath", "hell-knight"))
+        h.addBlood(h.models[1], 1, h.models[0])
+        assertEquals(1, h.models[1].blood, "another Sin has no Avaritian Audit")
+    }
+
+    @Test fun `Potestas Negata - a kill places a Sin Marker on every other friendly DEMONIC model within 6 inches`() {
+        fun strike(variant: String?, vararg dice: Int): List<Int> {
+            val id = if (variant == null) "hell-knight" else sin(variant, "hell-knight")
+            val g = game(Triple(0, id, p(2, 2)), Triple(1, "yeoman", p(3, 2)), Triple(0, id, p(2, 4)), Triple(0, id, p(14, 2)))
+            g.models.forEach { it.sin = 0 }   // none to spend on the attack
+            val before = g.models.map { it.sin }
+            g.resolveAttack(g.models[0], g.fightWeapons(g.models[0]).first(), g.models[1], ScriptedRng(dice.toList() + List(40) { 1 }))
+            return g.models.indices.map { g.models[it].sin - before[it] }
+        }
+        assertEquals(listOf(0, 0, 1, 0), strike("envy", *IntArray(12) { 6 }), "not the killer, not the friend 12 inches away")
+        assertEquals(listOf(0, 0, 0, 0), strike("envy", 1, 1), "a miss takes nobody Down")
+        assertEquals(listOf(0, 0, 0, 0), strike(null, *IntArray(12) { 6 }))
+    }
+
+    @Test fun `Omnia Devoranda - a Sin Marker for taking a model Down and one for the first Melee Attack at a Down model`() {
+        val g = game(Triple(0, sin("gluttony", "hell-knight"), p(2, 2)), Triple(1, "yeoman", p(3, 2)))
+        val (a, t) = g.models
+        val sword = g.fightWeapons(a).first()
+        a.sin = 0
+        var before = a.sin
+        g.resolveAttack(a, sword, t, ScriptedRng(listOf(6, 6, 6, 6, 4, 4) + List(40) { 1 }))
+        assertEquals(Status.DOWN, t.status)
+        assertEquals(before + 1, a.sin, "took it Down")
+        a.sin = 0; before = 0
+        g.resolveAttack(a, sword, t, ScriptedRng(List(40) { 1 }))
+        assertEquals(before + 1, a.sin, "first Melee Attack at a Down model")
+        g.resolveAttack(a, sword, t, ScriptedRng(List(40) { 1 }))
+        assertEquals(before + 1, a.sin, "only the first each Activation")
+    }
+
+    @Test fun `Burning Shame - a retreat places a Blessing Marker on an enemy`() {
+        fun retreat(att: String): Int {
+            val g = game(Triple(0, att, p(5, 2)), Triple(1, "yuzbasi", p(6, 2)))
+            g.apply(g.legalActions().filterIsInstance<Action.Retreat>().first(), ScriptedRng(List(60) { 1 }))
+            return g.models[1].blessing
+        }
+        assertEquals(1, retreat(sin("pride", "hell-knight")))
+        assertEquals(0, retreat("hell-knight"))
     }
 }
