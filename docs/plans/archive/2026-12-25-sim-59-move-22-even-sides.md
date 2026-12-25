@@ -50,8 +50,44 @@ SIM-59:
 
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| secondary account, cloud (Opus) | 2026-12-24T23:42:00-05:00 | 2026-12-25T01:40:00-05:00 | 1h 38m | docs only | done: closed at step 2; stale check: small drift; SCENARIOS-19 changed how Elimination is scored on the way, so the games were scored both ways |
+
+Started 2026-12-24T23:42 · Resolved 2026-12-25T01:40 · Elapsed 1h 58m · Active 1h 38m (the MOVE-22 code was written while the games ran)
 
 MOVE-22:
 
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| secondary account, cloud (Opus) | 2026-12-24T23:50:00-05:00 | 2026-12-25T02:01:00-05:00 | 1h 51m | d70f333d | done; steps 1 to 6 as planned |
+
+Started 2026-12-24T23:50 · Resolved 2026-12-25T02:01 · Elapsed 2h 11m · Active 1h 51m
+
+## Outcome (2026-12-25)
+**Intent.** Tell whether the right side wins more in Elimination on Cinder Shelf (SIM-59), and let a base stand in the same places on both halves of a table (MOVE-22).
+
+**SIM-59: no lean, closed at step 2 with no code.** 2,400 Elimination games on Cinder Shelf (seeds 301 and 302, 1,200 each; on 9ad4a6e6, before MOVE-22). SCENARIOS-19 changes only who wins at the turn limit, so the same games were read both ways:
+
+| Scored by | Left | Right | Draws | Right minus left |
+|---|---|---|---|---|
+| Victory Points (before SCENARIOS-19) | 1178 | 1182 | 40 | +0.2% (chance: 2.0%) |
+| value taken, ☼ as 30 ducats (SCENARIOS-19) | 1194 | 1192 | 14 | -0.1% (chance: 2.0%) |
+
+**MOVE-22, counted first** (11 tables, bases of 25 to 60 mm): 10 to 36 cells a table, all base sizes together, that only one of two twins could be stood in (232 in all, bases of 40 mm and more), 68 cells a 60 mm base passed on one side only, and 1,274 spots more than 0.02" from their twin's, nearly all by a quarter inch. After it: none, and every spot is its twin's exactly.
+
+**Applied solution** (d70f333d, pull request 242). `ClearanceMap.SPOTS` are the nine inner points of a cell, `EDGE_SPOTS` those a hundredth from its edges, on all four sides; `spotsIn` gives them in the order of the cell's own half of the table, for `spot`, `standAt` and `ptOf`. `canPass` works out a point off the lattice where it is; `canStop` keeps those points in an array. `lattice` gives the player's points (0, 25, 50, 75) to the drag, the Retreat and deployment. `mineWorth` measures an objective with `Board.objectiveSteps`. Tests: three new ones in `TurnedTableTest` (every table and base size; spots taken beside and toward other models; a mine's worth); all three failed before.
+- **A rule that now reads alike both ways:** a 40mm base may climb a 1" ledge, with 50.8% of it on the ledge (Rulebook p.15, more than half). It was allowed on a ledge facing right and refused on one facing left. `ClimbRoomTest`, which had only the second, now checks both.
+- Other tests: `BasePlacementTest` allows the spot a hundredth nearer the wall (inside the 0.01" tolerance); `DiceTimelineTest` works out how far a stopped move got from its line; new seeds in `DiceTimelineTest` (9) and the slow part of `SkirmisherPromptTest` (13 to 20). No golden value moved.
+- **Speed:** the same 100 positions (routes and spots of every model) 7.7% faster; 100 whole games +1.4% (limit 3%).
+- **The sides after it** (Scenario I and Elimination, real winners; the rule, under 5% a table, was the plan's):
+
+| Table | Games | Left | Right | Draws | Right minus left |
+|---|---|---|---|---|---|
+| Cinder Shelf (seed 401) | 800 | 390 | 394 | 16 | +0.5% (chance: 3.5%) |
+| Gallows Redoubt (seed 401) | 800 | 410 | 368 | 22 | -5.2% (chance: 3.5%) |
+| Gallows Redoubt (seeds 401 and 402) | 1600 | 807 | 757 | 36 | -3.1% (chance: 2.5%) |
+
+  The first 800 games on Gallows Redoubt were just over the limit, so 800 more were played, as the plan says; the second 800 read -1.0%.
+- Tests run: the quick selection (252 classes, 2,156 tests), 13 slow classes (before the last rebase, which brought only scoring and app changes), `:engine:wasmJsNodeTest`, and the pull request's CI.
+- Tools (not committed): `/mnt/project-files/tcsim-requests/move-22/`.
+
+**Left out.** The bare middle objective, as planned (step 7). **Phone test:** none.
