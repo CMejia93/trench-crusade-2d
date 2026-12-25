@@ -202,6 +202,44 @@ Christian, 17:18 to 17:20 Lima: "I'd like to see all the faction weapons first b
 - **Figures:** designed by variant, because the books describe the same unit differently in each one. A unit whose text and pictures do not differ keeps one design, and that is said when it is shown.
 - **Where it is:** nothing of the figures or weapons is on `main` yet; the work is on the branch `app-146`.
 
+## Handoff (2026-12-25, paused by Christian; goes to the main account)
+All of it is unmerged, on two branches that are **not on GitHub**: the repository is public and Christian has not approved these designs. Do not push them before his yes. (`claude/project-thread-g0k3fv` on GitHub is only the first version, P0-P1.)
+
+**Where it is:** on the PC, `TrenchCrusade-images_to_process\handover-2026-12-25\app-146\` in the repo folder (git-ignored, so in no worktree). After `git pull`, in the repo folder:
+```
+git fetch TrenchCrusade-images_to_process/handover-2026-12-25/app-146/app-146.bundle app-146:app-146
+git fetch TrenchCrusade-images_to_process/handover-2026-12-25/app-146/app-146-court.bundle app-146-court:app-146-court
+```
+- `app-146` (9dfc15b8, 22 commits on 03649cf5): the tools, the Sultanate's Janissary, New Antioch's weapons and soldiers. `app-146-court` (65756414) is `app-146` plus the Court's weapons, so it holds everything.
+- Checked on 2026-12-25: `app-146-court` merges into main fa7737d3 with no conflict, and its `test_parts.py` passes (35 tests, about 2 min). SpriteAtlasTest and SpriteRowsTest were not run again. Never run in the app itself.
+- **Read this plan on that branch:** its amendments of 2026-12-24 (strikes by weapon, elbows, two-handed grips, the equipped weapon in every row) and log rows 3 to 18 are only there.
+- Beside the bundles: the current pictures (`new-antioch\`, `court\`, `sultanate\`) and `grim-paint-trial\`.
+
+**Christian's rules, newest first**
+1. Models are generated as front and side views only, and without their weapons (8:33 PM). A soldier who can wear Machine Armour gets a second model for it (8:42 PM).
+2. The first designs were too cartoon: every faction uses the grim paint with leaner bodies (smaller heads and hands, longer legs) and more detail in the large pictures (8:22 to 8:33 PM).
+3. The weapon shown is the one equipped, in every row (6:50 PM).
+4. Melee strikes differ by weapon type and weight; elbows point down and away from the body; on a two-handed weapon the far hand holds ahead of the near one (6:14 to 6:37 PM).
+5. Flamethrowers show their fuel tanks (5:34 PM). The Sultanate's has none yet.
+6. A faction's weapons first, one design each shared by its variants, then its figures, by variant. New Antioch, then the Court, then the others. Other equipment gets no pictures.
+7. Each design: large side and front, his yes, then 3/4.
+
+Rule 1 came after the 3/4 figures were drawn, so ask him before drawing more 3/4 figures or their rows.
+
+**Waiting for his answer**
+- The eight New Antioch soldiers in the grim style, and the Lieutenant in Machine Armour (`new-antioch\*-grim-front-side.png`). The book has no picture of that Lieutenant; the design is ours.
+- Whether the Sniper Priest and the Trench Cleric get a Machine Armour model too (recommended: yes).
+- The shapes of the Court's 38 weapons (`court\`), still in the old paint.
+
+**Next, in order, once he says go**
+1. Turn the grim paint into shared code in `tools/sprites/parts` with tests. It is trial code today, stills only: `hdx.py <folder>/ [unit...]` draws the eight soldiers and the Machine Armour in under a minute. It reads `grimdark-trial.py` as `/tmp/grim.py`, `hd.py` and `hd2.py` from `/tmp`, and the branch from `/home/claude/tcsim`: change those paths on the PC.
+2. Redraw New Antioch's 30 weapons in it (side and front, his yes, then 3/4), then the Court's 38.
+3. New Antioch's variants: Prussia has pictures, Papal States no descriptions of its own, Abyssinia, Éire and Alba only text. Then the Court's figures. The Mercenaries' own weapons are a later set.
+4. In the app: `SpriteAtlas` reads `held` and shows the equipped weapon (rule and sizes in the branch's 6:50 PM amendment). It waited for APP-120, which is now on main.
+5. Bake the Janissary again with the new strikes before Christian sees him; he is still the old style, so ask whether he is redrawn too. 13 Sultanate weapons are drafts (`weapons_sultanate.py`), not shown to him.
+
+**Traps:** draw small crosses with `paint.pixel_cross`: a turned one came out hooked at 160 px and looked like a swastika. Each faction's own melee weapon must name its `strike`. The body part snapshots were never copied to the PC; `snapshots.py` (needs pymupdf) makes them again from the PDFs, outside the repo.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|

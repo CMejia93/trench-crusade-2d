@@ -14,7 +14,7 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 
 ## Ranked plans (re-ranked 2026-12-18 at Christian's one-time request: by how critical, then the largest plan first; Team account re-ranked 2026-12-16; each new plan placed by how critical it is; UI items first, Christian 2026-12-24)
 - **APP-227** [CODE] [Sonnet] (on the PC's emulator; one sitting with APP-218, a commit each): terrain shadows in the 3D view 25% lighter, the sunlit ground unchanged. Plan: `docs/plans/2026-12-23-app-227-lighter-terrain-shadows.md`. Done: the light values (steps 2-3, computed). Left: Christian's look on the next APK (steps 4-5); not for a thread to redo.
-- **APP-146** [THREAD] [Opus] (Paused at P1's gate by Christian, until all gameplay is ready to test; done: P0, and P1's 25 Janissary rows, on branch `claude/project-thread-g0k3fv`; left: his go, P2-P7): figures drawn by code in parts, posed on skeletons, converted to 160 px pixel art. Plan: `docs/plans/2026-12-21-app-146-generated-sprites-160.md`.
+- **APP-146** [THREAD] [Opus] (Paused by Christian; gate: his yes on New Antioch's eight soldiers and the Court's 38 weapons; done: P0, New Antioch's and the Court's weapons drawn; on branches kept on the PC, not on GitHub: plan, "Handoff"): figures drawn by code in parts, posed on skeletons, converted to 160 px pixel art. Plan: `docs/plans/2026-12-21-app-146-generated-sprites-160.md`.
 - **APP-103** [CODE] [Sonnet] (after the figures it matches): original faction emblems on the badges. Plan: `docs/plans/2026-12-18-app-103-faction-emblems.md`.
 
 ## Team decisions, optional and gated items (code threads skip these until Christian or the planner clears them)
