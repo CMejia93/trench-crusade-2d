@@ -1245,8 +1245,8 @@
    "lore": "",
    "rules": [
     {
-     "name": "Glorious Advance (not simulated)",
-     "text": "If a friendly DEMONIC model within 3\" of a model with these is hit by a Ranged Attack with BLAST (direct hit or otherwise), roll 1D6 and move the target that many inches in a direction of your choice to a point it has Line of Sight to; if that is impossible treat the attack as a miss and determine again who is hit."
+     "name": "Glorious Advance",
+     "text": "If a Ranged Attack with BLAST would hit a friendly DEMONIC model within 3\" of a model with these (as its target or in the blast), roll 1D6 before any Injury Roll: you pick a new target point exactly that many inches from the old one, in any direction, with a Line of Sight between the two, and who is hit is worked out again from there. If there is no such point, the attack is a miss."
     }
    ]
   },

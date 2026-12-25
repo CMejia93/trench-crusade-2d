@@ -1214,9 +1214,9 @@
   "petals-of-blood-roses": {
    "rules": [
     {
-     "name": "Glorious Advance (not simulated)",
-     "text": "Si un modelo DEMONIC aliado a 3\" o menos de un modelo con estos es impactado por un ataque a distancia con BLAST (impacto directo o no), tira 1D6 y mueve el objetivo esa cantidad de pulgadas en la dirección que elijas hasta un punto hacia el que tenga línea de visión; si es imposible, trata el ataque como un fallo y determina de nuevo quién es impactado.",
-     "enHash": "3bace5099e113148"
+     "name": "Glorious Advance",
+     "text": "Si un ataque a distancia con BLAST fuera a impactar a un modelo DEMONIC aliado a 3\" o menos de un modelo con estos (como objetivo o dentro del BLAST), tira 1D6 antes de cualquier tirada de herida: eliges un nuevo punto objetivo exactamente a esa cantidad de pulgadas del anterior, en cualquier dirección y con línea de visión entre ambos, y se determina de nuevo desde allí quién es impactado. Si no hay ningún punto así, el ataque falla.",
+     "enHash": "17e8147679a47608"
     }
    ]
   },
