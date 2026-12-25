@@ -1155,7 +1155,7 @@
    "lore": "Said to be a sliver of one of the thirty pieces of silver that Judas Iscariot accepted in return for betraying the Redeemer, there can be no talisman more potent to the servants of Hell.",
    "rules": [
     {
-     "name": "Luck of the Devil (not simulated)",
+     "name": "Luck of the Devil",
      "text": "At the start of each game, before deployment, if you have a model with a Piece of Silver in your Warband, take 3 D6, set them to 6, and put them aside. During the game, unless you are making an Injury Roll or a Bloodbath Roll, you can replace a D6 that you are about to roll with one of the dice you put aside. It is not rolled and is always treated as having rolled a 6 (roll any other dice normally). You can only use one of the dice you set aside per roll. If the model with the Piece of Silver is taken Out of Action, any of the dice you set aside that remain are discarded and cannot be used."
     }
    ]

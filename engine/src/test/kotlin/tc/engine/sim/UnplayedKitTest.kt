@@ -226,4 +226,49 @@ class UnplayedKitTest {
         val late = start(); late.models[1].activated = true
         assertTrue(late.legalActions().none { it is Action.Cast && it.spell == "torture" && it.targetId == 1 }, "once it has Activated a Down model cannot be tortured")
     }
+
+    // ---------- part C ----------
+    private class Silver(var use: Boolean) : BloodChooser by NoChoice {
+        val gains = ArrayList<Double>()
+        override fun silver(g: GameState, side: Int, gain: Double): Boolean { gains += gain; return use }
+    }
+
+    @Test fun `Luck of the Devil - three dice of a Piece of Silver count as a 6, one per roll and never on an Injury Roll (Rulebook p74)`() {
+        val yes = Silver(false)
+        val g = game(t(0, "praetor+piece-of-silver", 5), t(1, "yeoman", 6), chooser = yes)
+        assertEquals(listOf(3, 0), g.silver.toList()); yes.use = true
+        val rolled = g.successDice(0, 0, ScriptedRng(listOf(1)))
+        assertEquals(listOf(6, 1), rolled.dice, "one die is not rolled"); assertEquals(2, g.silver[0])
+        assertEquals(6, g.d6(0, ScriptedRng(emptyList()))); assertEquals(1, g.silver[0])
+        val before = g.silver[0]
+        g.applyHazardInjury(g.models[0], 0, ScriptedRng(ones()), "test", armour = false)
+        assertEquals(before, g.silver[0], "an Injury Roll takes none")
+        assertEquals(4, g.d6(1, ScriptedRng(listOf(4))), "the other side has none")
+        g.d6(0, ScriptedRng(emptyList())); assertEquals(2, g.d6(0, ScriptedRng(listOf(2))), "all three are used")
+        val no = game(t(0, "praetor+piece-of-silver", 5), t(1, "yeoman", 6), chooser = Silver(false))
+        assertEquals(listOf(2, 3), no.successDice(0, 0, ScriptedRng(listOf(2, 3))).dice); assertEquals(3, no.silver[0])
+    }
+
+    @Test fun `Luck of the Devil - the dice are lost when the bearer goes Out of Action (Rulebook p74)`() {
+        val g = game(t(0, "praetor+piece-of-silver", 5), t(0, "yoke-fiend", 7), t(1, "yeoman", 20))
+        g.models[1].status = Status.OUT; g.onOut(g.models[1]); assertEquals(3, g.silver[0], "another model")
+        g.models[0].status = Status.OUT; g.onOut(g.models[0]); assertEquals(0, g.silver[0])
+    }
+
+    @Test fun `Luck of the Devil - the odds with a die that counts as a 6, and what the AI uses it for (Rulebook p74)`() {
+        assertEquals(1.0, tc.engine.dice.SuccessRoll.passWithSix(0).toDouble(), "6 and at least 1 is a Success")
+        assertEquals(21.0 / 36, tc.engine.dice.SuccessRoll.passWithSix(-1).toDouble(), 1e-9)
+        val chooser = Silver(false)
+        val g = game(t(0, "praetor+piece-of-silver", 5), t(1, "yeoman", 6), chooser = chooser)
+        val w = g.meleeWeapons(g.models[0]).first()
+        val plain = TestShared.cache.get(g.attackContext(g.models[0], w, g.models[1])).first.spec
+        val gain = TestShared.cache.odds(plain.copy(hitSix = true)).pDownOrWorse.toDouble() - TestShared.cache.odds(plain).pDownOrWorse.toDouble()
+        assertTrue(gain > 0)
+        g.resolveAttack(g.models[0], w, g.models[1], ScriptedRng(ones()))
+        assertEquals(gain, chooser.gains.max(), 1e-9)
+        val row = g.tableChoices(g.models[0], w, g.models[1], g.attackContext(g.models[0], w, g.models[1]), TestShared.cache.get(g.attackContext(g.models[0], w, g.models[1])).first).single { "Luck of the Devil" in it.label }
+        assertEquals(TestShared.cache.odds(plain.copy(hitSix = true)).pHit.toDouble(), row.pHit, 1e-9)
+        assertTrue(g.autoSilver(0.2)); assertFalse(g.autoSilver(0.1)); assertFalse(g.autoSilver(0.0))
+        g.turn = g.maxTurns; assertTrue(g.autoSilver(0.1)); assertFalse(g.autoSilver(0.0))
+    }
 }

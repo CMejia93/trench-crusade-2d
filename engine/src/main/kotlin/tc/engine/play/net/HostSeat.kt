@@ -176,7 +176,7 @@ class HostSeat(
             sendView()
             val o = session.options(seat); val p = session.promptFor(seat)
             if (p is Prompt.GameOver && !solo) send(HostFrame.Proof(papers.secret, papers.nonces, Played(session)))
-            send(HostFrame.Asked(session.promptId, p, o.blessNext, o.blackHeartNext, onUndo != null && session.canUndo))
+            send(HostFrame.Asked(session.promptId, p, o.blessNext, o.blackHeartNext, o.silverNext, onUndo != null && session.canUndo))
         }
     }
     override fun fx(fx: Fx) { synchronized(lock) { if (awaySince == null) { sendView(); send(HostFrame.FxEvent(fx, watching)) } } }
@@ -229,7 +229,7 @@ class HostSeat(
             known = true
             val o = session.options(seat)
             o.lang = f.lang
-            f.options?.copy(blessNext = o.blessNext, blackHeartNext = o.blackHeartNext)?.applyTo(o)   // what was set aside for a roll may have been used meanwhile
+            f.options?.copy(blessNext = o.blessNext, blackHeartNext = o.blackHeartNext, silverNext = o.silverNext)?.applyTo(o)   // what was set aside for a roll may have been used meanwhile
             seq = maxOf(seq, f.seq)
         }
         back(if (last) f.copy(have = null) else f)

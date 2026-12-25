@@ -21,21 +21,26 @@ object SuccessRoll {
 
     fun roll(net: Int, rng: Rng, critAt: Int = 12): RollResult = classify(rollSum(net, rng), critAt)
 
-    fun rollDetailed(net: Int, rng: Rng): Pool.Rolled = Pool.rollDetailed(BASE + Math.abs(net), BASE, modeFor(net), rng)
+    /** [sixes]: dice of the roll that are not rolled but count as a 6 (Piece of Silver). */
+    fun rollDetailed(net: Int, rng: Rng, sixes: Int = 0): Pool.Rolled = Pool.rollDetailed(BASE + Math.abs(net), BASE, modeFor(net), rng, sixes)
 
     fun rollSum(net: Int, rng: Rng): Int = Pool.roll(BASE + Math.abs(net), BASE, modeFor(net), rng)
 
-    fun sumDistribution(net: Int): Dist = Pool.distribution(BASE + Math.abs(net), BASE, modeFor(net))
+    fun sumDistribution(net: Int, sixes: Int = 0): Dist = Pool.distribution(BASE + Math.abs(net), BASE, modeFor(net), sixes)
 
     /** Exact probabilities of each [RollResult]. */
-    fun probabilities(net: Int, critAt: Int = 12): Map<RollResult, Frac> {
-        val d = sumDistribution(net)
+    fun probabilities(net: Int, critAt: Int = 12, sixes: Int = 0): Map<RollResult, Frac> {
+        val d = sumDistribution(net, sixes)
         return RollResult.entries.associateWith { r -> d.probWhere { classify(it, critAt) == r } }
     }
 
     /** P(success or critical): the usual pass chance for Risky rolls, Dash, Morale, etc. */
     fun passChance(net: Int): Frac = passes.getOrPut(net) { probabilities(net).let { it.getValue(RollResult.SUCCESS) + it.getValue(RollResult.CRITICAL) } }
     private val passes = concurrentMap<Int, Frac>()   // APP-177: a pool has at most 14 dice, so only a few
+
+    /** [passChance] with one die that counts as a 6 (Piece of Silver). */
+    fun passWithSix(net: Int): Frac = sixPasses.getOrPut(net) { probabilities(net, sixes = 1).let { it.getValue(RollResult.SUCCESS) + it.getValue(RollResult.CRITICAL) } }
+    private val sixPasses = concurrentMap<Int, Frac>()
 
     private fun modeFor(net: Int) = when {
         net > 0 -> Keep.HIGHEST

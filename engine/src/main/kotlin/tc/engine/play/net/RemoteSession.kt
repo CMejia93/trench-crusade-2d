@@ -109,6 +109,7 @@ class RemoteSession private constructor(
     override var askBlessing by options::askBlessing
     override var blessNext by options::blessNext
     override var blackHeartNext by options::blackHeartNext
+    override var silverNext by options::silverNext
 
     /** A question to the host, waiting to be sent or answered. */
     private class Asking(val query: Query, val read: (Reply) -> Unit)
@@ -286,7 +287,7 @@ class RemoteSession private constructor(
             is HostFrame.View -> show(f)
             is HostFrame.Asked -> {
                 quiet = true
-                options.blessNext = f.blessNext; options.blackHeartNext = f.blackHeartNext
+                options.blessNext = f.blessNext; options.blackHeartNext = f.blackHeartNext; options.silverNext = f.silverNext
                 quiet = false
                 promptId = f.promptId; prompt = f.prompt; undoable = f.canUndo
                 send(ClientFrame.Ack(m.seq))

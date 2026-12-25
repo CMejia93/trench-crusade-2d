@@ -267,7 +267,7 @@ private fun GameState.intoMelee(m: ModelState, w: WeaponDef, aimed: ModelState, 
     if (friends.isEmpty() || (w.id == "vengeful-scripture" && near(m, aimed))) return aimed
     // Masterwork Jezzail, Enhanced Bullets (Sultanate p.7): no D6 to see if a friendly model is hit.
     if (w.id == MASTERWORK_JEZZAIL) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.enhanced_bullets_no_roll_to")); return aimed }
-    if (rng.d6() > 3) return aimed
+    if (d6(m.side, rng) > 3) return aimed
     val options = friends.filter { f -> shotSees(m, w, f) && (w.range == null || shotGap(m, w, f) <= w.range + Geometry.EPS) }
     if (options.isEmpty()) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.shot_into_melee_no_friendly")); return null }
     val pick = choosers[m.side]?.strayShot(this, m, w, aimed, options)?.takeIf { p -> options.any { it.id == p.id } }
@@ -387,7 +387,7 @@ private fun GameState.gloriousAdvance(a: ModelState, w: WeaponDef, from: Pos, ra
     if (w.kind != WeaponKind.RANGED) return null
     val saved = caught.filter { "DEMONIC" in it.def.keywords }.sortedBy { it.side == a.side }
     val (bearer, _) = saved.firstNotNullOfOrNull { d -> models.firstOrNull { it.side == d.side && it.onTable && "petals-of-blood-roses" in it.def.gear && within(it, d, 3) }?.let { it to d } } ?: return null
-    val dist = rng.d6()
+    val dist = d6(bearer.side, rng)
     val rule = Names.heading("Glorious Advance")
     val points = pointsAt(from, dist)
     if (points.isEmpty()) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.glorious_advance_miss", "rule" to rule, "m" to name(bearer), "n" to dist)); return GameState.Petals(null) }
@@ -466,7 +466,7 @@ private fun GameState.blastAtPoint0(m: ModelState, at: Pos, w: WeaponDef, radius
     if (acediaHit) { acediaActive = false; rollNote(Tr.t("log.attacks.the_hit_roll_is_an", "rule" to Names.rule("Charm of Acedia")), m.def.name, null) }
     if (!acediaHit) net = blessRoll(m, net, false, title)
     val taediumRisky = !acediaHit && taediumSwap(m, title, net, alreadyRisky = "RISKY" in w.tags)
-    val rolled = if (acediaHit) null else SuccessRoll.rollDetailed(net, rng)
+    val rolled = if (acediaHit) null else successDice(m.side, net, rng)
     lastHitSum = rolled?.sum ?: 0
     val ok = rolled == null || SuccessRoll.classify(rolled.sum, spec.critAt) != RollResult.FAILURE
     taediumOutcome(m, taediumRisky, ok)
@@ -620,7 +620,7 @@ private fun GameState.grailPower(t: ModelState, rng: Rng): RollResult {
     rollNotes.clear()
     val what = "POWER OF THE BLACK GRAIL"
     val dice = blessRoll(t, testDice(t, 0, false, what), false, what)
-    val rolled = SuccessRoll.rollDetailed(dice, rng)
+    val rolled = successDice(t.side, dice, rng)
     val r = SuccessRoll.classify(rolled.sum)
     emit("$what - ${t.def.name}", t, null, listOf(successStep("SHIELD", dice, rolled)),
         when (r) { RollResult.CRITICAL -> "THE ATTACK FAILS"; RollResult.SUCCESS -> "-2 DICE TO THE ATTACK"; else -> "NO EFFECT" }, if (r == RollResult.FAILURE) Tone.BAD else Tone.GOOD)
@@ -751,6 +751,9 @@ private fun GameState.creditKill(a: ModelState, w: WeaponDef, t: ModelState, blo
     if (board.dangerous(t.pos) || board.isDifficult(t.pos)) deed(a.side, "The Real Killer")
 }
 
+/** How much a silver die (Luck of the Devil) on the to-hit roll of [spec] adds to the chance of taking the target Down or worse. */
+private fun GameState.silverGain(spec: tc.engine.dice.AttackSpec): Double = cache.odds(spec.copy(hitSix = true)).pDownOrWorse.toDouble() - cache.odds(spec).pDownOrWorse.toDouble()
+
 private fun GameState.attackCore(a: ModelState, w0: WeaponDef, t: ModelState, rng: Rng, dive: Boolean, skipHit: Boolean, forceCrit: Boolean, reactOnly: Boolean): Boolean {
     val taken = hitTaken; hitTaken = null
     val w = carried(a, w0)
@@ -804,7 +807,7 @@ private fun GameState.attackCore(a: ModelState, w0: WeaponDef, t: ModelState, rn
     // Taedium Operandi (Sloth, p.39): once per Activation a friendly DEMONIC model's Success Roll can become a Risky Success Roll for Sin Markers.
     val taediumRisky = !spec.autoHit && !skipHit && !acediaHit &&
         taediumSwap(a, "${w.name} -> ${t.def.name}", hitNet, alreadyRisky = "RISKY" in w.tags || (w.kind == WeaponKind.MELEE && data.gearOf(t.def).any { "TAKWIN BIRD" in it.tags }))
-    val hitRolled = if (grail == RollResult.CRITICAL || spec.autoHit || acediaHit || skipHit) null else eyeOfGod(a, Tr.t("card.attacks.the_attack_on", "v" to t.def.name), hitNet, SuccessRoll.rollDetailed(hitNet, rng), "RISKY" in w.tags, rng)
+    val hitRolled = if (grail == RollResult.CRITICAL || spec.autoHit || acediaHit || skipHit) null else eyeOfGod(a, Tr.t("card.attacks.the_attack_on", "v" to t.def.name), hitNet, successDice(a.side, hitNet, rng) { silverGain(spec.copy(hitNet = hitNet)) }, "RISKY" in w.tags, rng)
     val roll = if (grail == RollResult.CRITICAL) RollResult.FAILURE else if (hitRolled == null) (if (forceCrit) RollResult.CRITICAL else RollResult.SUCCESS) else SuccessRoll.classify(hitRolled.sum, spec.critAt)
     taediumOutcome(a, taediumRisky, roll != RollResult.FAILURE)
     val title = "${w.name} -> ${t.def.name}"
@@ -891,7 +894,7 @@ private fun GameState.attackCore(a: ModelState, w0: WeaponDef, t: ModelState, rn
     if (w.id == "lance-of-asmoday" && !friendly && t.alive) {
         // SIM-33: a forced move through forcedPath; a Down target stays where it is (Rulebook p.11)
         if (t.onTable && !over && !staysDown(t)) {
-            val moved = pullToward(t, a, rng.d6(), rng)
+            val moved = pullToward(t, a, d6(a.side, rng), rng)
             if (moved > 0) note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.yours_to_take_is_pulled", "t" to name(t), "moved" to moved, "a" to name(a)))
         }
         if (critical) for (v in models.filter { it.onTable && it.alive && it.side != a.side && within(it, t, 2) }) if (v.status != Status.DOWN) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.new_sensations_is_taken_down", "v" to name(v))); takeDown(v, rng) { creditKill(a, w, v, fell = true) } }
@@ -1100,20 +1103,20 @@ private fun GameState.attackCore(a: ModelState, w0: WeaponDef, t: ModelState, rn
     // taken Out of Action moves D3" in a straight line, even if Down: the model hit directly goes away from the attacker, one caught in the BLAST away
     // from the point (from the attacker when it stands right on that point). No Climb.
     if ((w.id == INFERNAL_BOMB || w.id == "gas-bombs") && t.alive && outcome != InjuryOutcome.OUT_OF_ACTION && !cannotBeMoved(t)) {
-        val d = (rng.d6() + 1) / 2
+        val d = (d6(a.side, rng) + 1) / 2
         note(tc.engine.play.LogText.DETAIL + Tr.t(if (w.id == INFERNAL_BOMB) "log.attacks.mighty_explosion_is_blown_away" else "log.attacks.choking_gas_staggers", "t" to name(t), "d" to d))
         val p = blastPoint?.takeIf { t.id != infernoDirect && it != t.at }
         if (p == null) blowBack(t, a, d, rng) else blowBack(t, p, d, a.side, rng)
     }
     // Unstoppable Object (Sultanate Grand Cannon, Sultanate p.21 and the Glory Item): a model hit and not taken Out of Action makes a forced move D6" straight away
     if ((w.id == "grand-cannon" || w.id == "mobile-grand-cannon" || batteryOf(w) != null) && roll != RollResult.FAILURE && t.alive && outcome != InjuryOutcome.OUT_OF_ACTION && !cannotBeMoved(t) && !staysDown(t)) {
-        val d = rng.d6(); note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.unstoppable_object_is_thrown_back", "t" to name(t), "d" to d)); blowBack(t, a, d, rng)
+        val d = d6(a.side, rng); note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.unstoppable_object_is_thrown_back", "t" to name(t), "d" to d)); blowBack(t, a, d, rng)
     }
     // Disposable Rocket (Rulebook p.73): the same, blown D6"
-    if (w.id == "rocket-propelled-grenade" && t.alive && outcome != InjuryOutcome.OUT_OF_ACTION && !cannotBeMoved(t) && !staysDown(t)) blowBack(t, a, rng.d6(), rng)
+    if (w.id == "rocket-propelled-grenade" && t.alive && outcome != InjuryOutcome.OUT_OF_ACTION && !cannotBeMoved(t) && !staysDown(t)) blowBack(t, a, d6(a.side, rng), rng)
     // Vivisector, Inflict Pain: a Critical Success that leaves a small (40mm or less), non-ARTIFICIAL target standing moves it D3" straight away as a retreat.
     if (w.id == "vivisector" && roll == RollResult.CRITICAL && t.alive && outcome != InjuryOutcome.OUT_OF_ACTION && t.def.baseMm <= 40 && "ARTIFICIAL" !in t.def.keywords && !cannotBeMoved(t) && !staysDown(t)) {
-        val d = (rng.d6() + 1) / 2
+        val d = (d6(a.side, rng) + 1) / 2
         note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.inflict_pain_is_driven_back", "t" to name(t), "d" to d))
         blowBack(t, a, d, rng, inflictPain = true)
     }

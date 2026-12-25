@@ -58,8 +58,9 @@ import tc.engine.sim.Warband
  * 10 (APP-209): [News.open], the roll of an attack being made; an app from before it would lose the whole message. A match saved with 9 still opens.
  * 11 (SCENARIOS-19): [ScenarioDto.valueWins] and [ViewState.valueWins]; an app from before it would score Elimination by VP. A match saved with 10 still
  * opens and ends by the scoring it began with.
+ * 12 (RULES-34): [ViewState.silver], [HostFrame.Asked.silverNext] and [OptionsDto.silverNext], the Piece of Silver. A match saved with 11 still opens.
  */
-const val PROTOCOL = 11
+const val PROTOCOL = 12
 
 /** APP-107: a side that has sent nothing for this long sends a Ping, so the other knows the line is alive. */
 const val PING_MS = 15_000L
@@ -95,9 +96,9 @@ const val CLAIM_MS = 120_000L
     @Serializable data object Ping : HostFrame
     /** The table now, as this seat may see it ([News] fills in the long lists of [view]); [board] only when it has changed; [deeds] by side. */
     @Serializable data class View(val view: ViewState, val news: News, val deeds: List<Map<String, Int>>, val board: BoardDto? = null) : HostFrame
-    /** What the seat sees now and, when it is the one asked, must answer, naming [promptId]. [blessNext], [blackHeartNext]: what is still set aside for its next roll.
+    /** What the seat sees now and, when it is the one asked, must answer, naming [promptId]. [blessNext], [blackHeartNext], [silverNext]: what is still set aside for its next roll.
      * [canUndo] (APP-117): the host would take an [ClientFrame.Undo] now. */
-    @Serializable data class Asked(val promptId: Int, val prompt: Prompt, val blessNext: Int = 0, val blackHeartNext: Boolean = false, val canUndo: Boolean = false) : HostFrame
+    @Serializable data class Asked(val promptId: Int, val prompt: Prompt, val blessNext: Int = 0, val blackHeartNext: Boolean = false, val silverNext: Boolean = false, val canUndo: Boolean = false) : HostFrame
     /** An animation to play, with the view sent just before it; [watching]: the seat's prompt has closed. */
     @Serializable data class FxEvent(val fx: Fx, val watching: Boolean) : HostFrame
     @Serializable data class EndNoteEvent(val note: EndNote, val watching: Boolean) : HostFrame
@@ -162,12 +163,12 @@ const val CLAIM_MS = 120_000L
 /** [SeatOptions] as the client sets them. */
 @Serializable data class OptionsDto(
     val chargeWrapMode: WrapMode, val askBloodOnTests: Boolean, val askEvade: Boolean, val askBloodFrenzy: Boolean, val sufferingMode: SufferingMode,
-    val perversionMode: SufferingMode, val askBlessing: Boolean, val blessNext: Int, val blackHeartNext: Boolean,
+    val perversionMode: SufferingMode, val askBlessing: Boolean, val blessNext: Int, val blackHeartNext: Boolean, val silverNext: Boolean = false,
 ) {
-    constructor(o: SeatOptions) : this(o.chargeWrapMode, o.askBloodOnTests, o.askEvade, o.askBloodFrenzy, o.sufferingMode, o.perversionMode, o.askBlessing, o.blessNext, o.blackHeartNext)
+    constructor(o: SeatOptions) : this(o.chargeWrapMode, o.askBloodOnTests, o.askEvade, o.askBloodFrenzy, o.sufferingMode, o.perversionMode, o.askBlessing, o.blessNext, o.blackHeartNext, o.silverNext)
     fun applyTo(o: SeatOptions) {
         o.chargeWrapMode = chargeWrapMode; o.askBloodOnTests = askBloodOnTests; o.askEvade = askEvade; o.askBloodFrenzy = askBloodFrenzy; o.sufferingMode = sufferingMode
-        o.perversionMode = perversionMode; o.askBlessing = askBlessing; o.blessNext = blessNext.coerceIn(0, 6); o.blackHeartNext = blackHeartNext
+        o.perversionMode = perversionMode; o.askBlessing = askBlessing; o.blessNext = blessNext.coerceIn(0, 6); o.blackHeartNext = blackHeartNext; o.silverNext = silverNext
     }
 }
 

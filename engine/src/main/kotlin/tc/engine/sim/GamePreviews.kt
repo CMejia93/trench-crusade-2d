@@ -17,13 +17,14 @@ import tc.engine.platform.Math
 
 private fun GameState.holyWater(m: ModelState) = data.gearOf(m.def).any { "HOLY WATER" in it.tags }
 /** The Risky Success Rolls a Move or Dash along `plan` will need, as (name, chance). Falls are injury rolls, not tests, so they are not listed. */
-fun GameState.routeTests(m: ModelState, plan: Plan, dash: Boolean, heart: Boolean = false): List<Pair<String, Double>> {
+fun GameState.routeTests(m: ModelState, plan: Plan, dash: Boolean, heart: Boolean = false, silverNext: Boolean = false): List<Pair<String, Double>> {
     val out = ArrayList<Pair<String, Double>>()
     // Black Heart (cast ahead): its +1 DICE goes to the first Success Roll of the route, the one that is taken first
     var extra = if (heart && blackHeartSin(m) > 0) 1 else 0
+    var six = silverNext && silver[m.side] > 0   // Luck of the Devil (Piece of Silver), armed: the same roll
     // APP-235: Lustful, Leeching Presence and Unholy Hymns are read where the model starts
     val fixed = fixedTestParts(m).sumOf { it.second }
-    fun add(label: String, dice: Int = 0, always: Int = fixed) { out += label to riskyChance(m, dice + always + extra); extra = 0 }
+    fun add(label: String, dice: Int = 0, always: Int = fixed) { out += label to (if (six && !m.acedia) SuccessRoll.passWithSix(dice + always + extra).toDouble() else riskyChance(m, dice + always + extra)); extra = 0; six = false }
     if (dash && !act.dashed) add("RISKY DASH", dashDice(m) + agile(m) + lopingDash(m), fixedTestParts(m, "RISKY DASH").sumOf { it.second })
     if (isFlying(m)) { if (planHazards(m, plan).isNotEmpty()) add("RISKY WIRE"); return out }
     var from = m.pos; var danger = dangerousTo(from, m)
@@ -136,6 +137,7 @@ fun GameState.explainAction(m: ModelState, a: Action.Cast, r: ActionRoll): tc.en
     if (m.markers > 0) lines += info(Tr.t("preview.your_opponent_may_spend_this", "markers" to m.markers))
     if (m.blessing > 0) lines += info(Tr.t("preview.you_may_spend_blessing_markers"))
     if (m.id == active?.id && blackHeartSin(m) > 0) lines += info(Tr.t("preview.you_may_pay_sin_marker", "rule" to Names.rule("Black Heart")))
+    if (silver[m.side] > 0) lines += info(Tr.t("preview.you_may_use_silver", "rule" to Names.heading("Luck of the Devil"), "v" to tc.engine.rules.Explain.pct(SuccessRoll.passWithSix(net).toDouble())))
     val lanx = !r.risky && lanxRisky(m)
     val kind = when { r.risky -> Tr.t("preview.a_risky_success_roll"); lanx -> Tr.t("preview.a_success_roll_made_risky", "rule" to Names.rule("Lanx Ciborum Exquisitorum")); else -> Tr.t("preview.a_success_roll") }
     val fail = if (lanx) Tr.t("preview.nothing_happens_and_the_activation") else r.onFail
@@ -608,7 +610,8 @@ fun GameState.tableChoices(m: ModelState, w: tc.engine.data.WeaponDef, t: ModelS
     val sin = minOf(if ("ELITE" in m.def.keywords) 2 else 1, 6 - m.sin)
     val risky = "RISKY" in w.tags || lanxRisky(m)
     val taedium = if (!risky && taediumOffered(m)) listOf(choice(Tr.n("preview.with_sin_marker_2", sin, "rule" to Names.rule("Taedium Operandi")), 0, Tr.t("preview.text", "rule" to Names.rule("Taedium Operandi"))).copy(note = Tr.t("preview.a_miss_ends_the_activation"))) else emptyList()
-    return heart + taedium + bless + blood
+    val six = if (silver[m.side] > 0) cache.odds(r.spec.copy(hitSix = true)).let { o -> listOf(TableChoice(Tr.t("preview.with_silver_die", "rule" to Names.heading("Luck of the Devil")), 0, o.pHit.toDouble(), o.pDownOrWorse.toDouble(), Tr.t("preview.silver_die"))) } else emptyList()
+    return heart + six + taedium + bless + blood
 }
 
 /**

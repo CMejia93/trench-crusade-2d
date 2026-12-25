@@ -31,6 +31,8 @@ data class AttackSpec(
     val critAt: Int = 12,
     /** Melt Armour (Tank-Splitter Sword): one Injury die is put aside showing a 6, the rest are rolled, and it counts as a 6. */
     val melt: Boolean = false,
+    /** Luck of the Devil (Piece of Silver): one die of the Success Roll is not rolled and counts as a 6. */
+    val hitSix: Boolean = false,
 )
 
 /** Exact per-attack odds. `pOutOfAction` is raw, before TOUGH / GOLEM downgrades. */
@@ -106,7 +108,7 @@ object Attacks {
             pPlain = Frac.ONE
             pCrit = Frac.ZERO
         } else {
-            val p = SuccessRoll.probabilities(s.hitNet, s.critAt)
+            val p = SuccessRoll.probabilities(s.hitNet, s.critAt, if (s.hitSix) 1 else 0)
             pPlain = p.getValue(RollResult.SUCCESS)
             pCrit = p.getValue(RollResult.CRITICAL)
         }

@@ -46,7 +46,7 @@ fun GameState.startTurn(rng: Rng) {
     initiative = when {
         n[0] < n[1] -> 0
         n[1] < n[0] -> 1
-        else -> { var a: Int; var b: Int; do { a = rng.d6(); b = rng.d6() } while (a == b); if (a > b) 0 else 1 }
+        else -> { var a: Int; var b: Int; do { a = d6(0, rng); b = d6(1, rng) } while (a == b); if (a > b) 0 else 1 }
     }
     // Morphean Mind (Sloth, p.39): the side that would hold the Initiative may give it to the opponent and bar one of its models from Activating first.
     if (sideHas(initiative, "morphean-mind")) {
@@ -254,7 +254,7 @@ internal fun GameState.hornHolds(m: ModelState) =
 private fun GameState.raptInPleasure(m: ModelState, rng: Rng): Boolean {
     val dice = testDice(m, 0, false, "RAPT IN PLEASURE")
     val tdm = taediumSwap(m, "RAPT IN PLEASURE", dice)
-    val rolled = SuccessRoll.rollDetailed(dice, rng)
+    val rolled = successDice(m.side, dice, rng)
     val ok = SuccessRoll.classify(rolled.sum) != RollResult.FAILURE
     taediumOutcome(m, tdm, ok)
     emit("RAPT IN PLEASURE - ${m.def.name}", m, null, listOf(successStep("STAND", dice, rolled)), if (ok) "STANDS UP" else "STAYS DOWN", if (ok) Tone.GOOD else Tone.BAD)
@@ -856,7 +856,7 @@ private fun GameState.morale(rng: Rng) {
         }
         val dice = moraleDice(s)
         whipDice[s] = 0      // Whip of God: the dice set aside are used on this check and discarded
-        val mr = SuccessRoll.rollDetailed(dice, rng)
+        val mr = successDice(s, dice, rng) { (SuccessRoll.passWithSix(dice).toDouble() - SuccessRoll.passChance(dice).toDouble()) }
         val pass = SuccessRoll.classify(mr.sum) != RollResult.FAILURE
         emit("MORALE - side ${'A' + s}", null, null, listOf(successStep("MORALE", dice, mr)), if (pass) "PASSED" else "FAILED", if (pass) Tone.GOOD else Tone.BAD)
         note(Tr.t("log.turns.morale_check_for_side", "v" to ('A' + s), "v2" to (if (pass) Tr.t("log.turns.morale_pass") else Tr.t("log.turns.morale_fail"))))

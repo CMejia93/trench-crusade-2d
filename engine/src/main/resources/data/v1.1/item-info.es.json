@@ -1134,7 +1134,7 @@
    },
    "rules": [
     {
-     "name": "Luck of the Devil (not simulated)",
+     "name": "Luck of the Devil",
      "text": "Al inicio de cada partida, antes del despliegue, si tienes un modelo con una Moneda de plata en tu Warband, toma 3 D6, ponlos en 6 y apártalos. Durante la partida, salvo que estés haciendo una tirada de herida o una tirada de baño de sangre, puedes reemplazar un D6 que estés a punto de tirar por uno de los dados que apartaste. No se tira y siempre se trata como si hubiera sacado un 6 (tira los demás dados con normalidad). Solo puedes usar uno de los dados apartados por tirada. Si el modelo con la Moneda de plata queda fuera de combate, los dados apartados que queden se descartan y no pueden usarse.",
      "enHash": "87171e3aac2ff376"
     }

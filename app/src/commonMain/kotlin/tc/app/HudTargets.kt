@@ -241,7 +241,7 @@ internal fun targetTitle(t: Targeting, of: Prompt): String = when {
 internal fun HudTargetRow(
     t: Targeting, view: ViewState, title: String, note: String, onPick: (Int) -> Unit, onChoose: (TargetWay) -> Unit, onBack: () -> Unit, onCancel: (() -> Unit)?, onGo: () -> Unit,
     modifier: Modifier = Modifier, onEye: (() -> Unit)? = null, eyeOn: Boolean = false, onInfo: ((Int) -> Unit)? = null, onRefused: (String) -> Unit = {},
-    boosts: RollBoosts = RollBoosts(), onHeart: () -> Unit = {}, onBless: () -> Unit = {}, caster: ModelState? = null,
+    boosts: RollBoosts = RollBoosts(), onHeart: () -> Unit = {}, onBless: () -> Unit = {}, onSilver: () -> Unit = {}, caster: ModelState? = null,
 ) {
     val shape = RoundedCornerShape(6.dp)
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -266,6 +266,7 @@ internal fun HudTargetRow(
             if (t.stage == TargetStage.CONFIRM && t.kind != TargetKind.ANSWER) {
                 if (boosts.heartSin > 0) RowButton("target.heart", "♥", Tr.t(if (boosts.heartArmed) "ui.game.heart.armed" else "ui.game.heart.arm", "sin" to boosts.heartSin), onHeart, if (boosts.heartArmed) P.gold else P.bone)
                 if (boosts.blessMax > 0) RowButton("target.bless", "✦${boosts.blessNext}", Tr.t("ui.hud.bless.desc", "n" to boosts.blessNext, "max" to boosts.blessMax.coerceAtMost(BLESS_STEP_MAX)), onBless, if (boosts.blessNext > 0) P.gold else P.bone)
+                if (boosts.silver > 0) RowButton("target.silver", "⚅${boosts.silver}", Tr.t(if (boosts.silverArmed) "ui.game.silver.armed" else "ui.game.silver.arm", "n" to boosts.silver), onSilver, if (boosts.silverArmed) P.gold else P.bone)
             }
             if (onEye != null) RowButton("target.eye", if (eyeOn) "⤢" else "👁", Tr.t(if (eyeOn) "ui.target.table" else "ui.target.eye"), onEye, P.gold)
             if (onCancel != null) RowButton("target.cancel", "✕", Tr.t("ui.target.cancel"), onCancel, P.crimson)
