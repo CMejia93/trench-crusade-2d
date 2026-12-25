@@ -53,8 +53,11 @@ private fun GameState.bloodOnTest(m: ModelState, dice: Int, what: String): Int {
     return dice - j
 }
 
-/** Dice for a Success Roll of `m` that is not an attack: the opponent's Blood Marker window, then `m`'s own Black Heart. */
-internal fun GameState.testDice(m: ModelState, dice0: Int, risky: Boolean, what: String): Int {
+/**
+ * Dice for a Success Roll of `m` that is not an attack: the opponent's Blood Marker window, then `m`'s own Black Heart. [forced]: an enemy's ability makes
+ * `m` do what needs the roll, so no markers may be spent to add -DICE (RULES-33, Rulebook p.15); the fixed penalties are not markers and stay.
+ */
+internal fun GameState.testDice(m: ModelState, dice0: Int, risky: Boolean, what: String, forced: Boolean = false): Int {
     val pen = lustfulPenalty(m)
     if (pen != 0) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.rolls.takes_dice_on", "m" to name(m), "what" to RollText.title(what), "rule" to Names.rule("Lustful"))); rollNote(Tr.t("log.rolls.outnumbering_its_foes", "model" to Names.modelNamed("Yoke Fiend"), "rule2" to Names.rule("Lustful")), m.def.name, pen) }
     val leech = leechPenalty(m)
@@ -62,7 +65,7 @@ internal fun GameState.testDice(m: ModelState, dice0: Int, risky: Boolean, what:
     val hymns = hymnsPenalty(m)
     if (hymns != 0) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.rolls.takes_dice_on", "m" to name(m), "what" to RollText.title(what), "rule" to Names.rule("Unholy Hymns"))); rollNote(Tr.t("mod.enemy_model_within", "rule" to Names.rule("Unholy Hymns"), "model" to Names.modelNamed("Chorister"), "r" to AuraRadius.HYMNS), m.def.name, hymns) }
     val dice = dice0 + pen + leech + hymns
-    val d = bloodOnTest(m, dice, what)
+    val d = if (forced) dice else bloodOnTest(m, dice, what)
     return if (m.id == active?.id) blackHeart(m, d, risky, what) else d
 }
 

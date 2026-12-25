@@ -118,7 +118,7 @@ class DeckMoveTest {
         val g = game(table(), "yeoman", d(9), "yeoman" to d(6)); val (t, e) = g.models   // more than 1" apart: no free strike
         g.blowBack(t, e, 1, ScriptedRng(emptyList())); assertEquals(d(10), t.pos)
         t.pos = d(8)
-        g.blowBack(t, Pt(850, 450), 1, SeededRng(3)); assertEquals(Pos(8, 6), t.pos)
+        g.blowBack(t, Pt(850, 450), 1, e.side, SeededRng(3)); assertEquals(Pos(8, 6), t.pos)
         val u = game(table(), "yeoman", Pos(9, 5), "yeoman" to Pos(6, 5)); u.blowBack(u.models[0], u.models[1], 2, ScriptedRng(emptyList()))
         assertEquals(Pos(11, 5), u.models[0].pos)
     }

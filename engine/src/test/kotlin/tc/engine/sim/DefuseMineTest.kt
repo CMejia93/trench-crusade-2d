@@ -93,7 +93,7 @@ class DefuseMineTest {
 
     @Test fun `a forced move past a mine takes no roll and asks nothing (Prussia p29, when you move)`() {
         val ask = Asker(true); val g = game(ask)
-        g.forcedPath(g.models[0], (4..10).map { Pos(it, 5) }, none)
+        g.forcedPath(g.models[0], (4..10).map { Pos(it, 5) }, by = 1, none)
         assertEquals(Pos(10, 5), g.models[0].pos, log.toString())
         assertEquals(1, g.mines.size); assertEquals(0, ask.own.size); assertFalse(g.act.ended)
     }

@@ -1036,7 +1036,7 @@ private fun GameState.attackCore(a: ModelState, w0: WeaponDef, t: ModelState, rn
         val d = (rng.d6() + 1) / 2
         note(tc.engine.play.LogText.DETAIL + Tr.t(if (w.id == INFERNAL_BOMB) "log.attacks.mighty_explosion_is_blown_away" else "log.attacks.choking_gas_staggers", "t" to name(t), "d" to d))
         val p = blastPoint?.takeIf { t.id != infernoDirect && it != t.at }
-        if (p == null) blowBack(t, a, d, rng) else blowBack(t, p, d, rng)
+        if (p == null) blowBack(t, a, d, rng) else blowBack(t, p, d, a.side, rng)
     }
     // Unstoppable Object (Sultanate Grand Cannon, Sultanate p.21 and the Glory Item): a model hit and not taken Out of Action makes a forced move D6" straight away
     if ((w.id == "grand-cannon" || w.id == "mobile-grand-cannon" || batteryOf(w) != null) && roll != RollResult.FAILURE && t.alive && outcome != InjuryOutcome.OUT_OF_ACTION && !cannotBeMoved(t) && !staysDown(t)) {

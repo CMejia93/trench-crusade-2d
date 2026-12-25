@@ -88,7 +88,7 @@ class LargeBaseLevelTest {
         assertEquals(3, g.drop(notch, ground, m)); assertTrue(g.falls(notch, ground, m))
         assertFalse(g.falls(notch, ground), "the cells alone are level")
         val log = g.log!!; val before = log.size
-        g.forcedPath(m, listOf(ground), SeededRng(3))
+        g.forcedPath(m, listOf(ground), by = 1, SeededRng(3))
         assertEquals(ground, m.pos)
         assertTrue(log.drop(before).any { "fall" in it.lowercase() }, "it took a Falling Injury Roll: ${log.drop(before)}")
     }
