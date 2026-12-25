@@ -45,4 +45,36 @@ class RollExplanationOrderTest {
         val inj = e.sections.first { it.kind == SectionKind.INJURY && it.rolled.isNotEmpty() }
         assertTrue(inj.rolled.size >= 3 && inj.pool!!.base == 3, "base ${inj.pool?.base} with ${inj.rolled.size} dice")
     }
+
+    /** A Risky Dash by a Yeoman under one of the rules every Success Roll gets (Lustful: Court p.25; Leeching Presence: p.32; Unholy Hymns: Heretic Legions p.9). */
+    private fun dash(rule: String, why: String): RollEvent {
+        val wall = { i: Int -> rule == "Leeching Presence" && i % 30 == 6 }
+        val board = Board(30, 5, List(150) { if (wall(it)) Terrain.BLOCKER else Terrain.OPEN }, List(150) { 0 },
+            obstacles = List(150) { if (wall(it)) 3 else 0 }, looks = List(150) { if (wall(it)) Look.STONE_WALL else Look.NONE })
+        fun has(id: String, ability: String) = data.model(id).let { it.copy(abilities = it.abilities + ability) }
+        val (foe, at) = when (rule) {
+            "Lustful" -> has("yoke-fiend", "lustful") to p(6, 2)
+            "Leeching Presence" -> has("desecrated-saint", "leeching-presence") to p(5, 0)
+            else -> data.model("chorister") to p(9, 2)
+        }
+        val g = GameState(data, board, listOf(ModelState(0, 0, 0, data.model("yeoman"), p(5, 2)), ModelState(1, 1, 0, foe, at)), 5, cache, ArrayList())
+        g.startTurn(SeededRng(1)); g.beginActivation(g.models[0])
+        val ev = ArrayList<RollEvent>(); g.rollListener = { ev += it }
+        g.riskySuccess(g.models[0], ScriptedRng(List(30) { 4 }), 0, why)
+        return ev.single()
+    }
+    private fun RollEvent.lines(rule: String) = explain!!.sections.flatMap { it.lines }.filter { it.label.startsWith(rule) }
+
+    @Test fun `a rule of every Success Roll shows once in a Dash`() {
+        for (rule in listOf("Lustful", "Leeching Presence", "Unholy Hymns")) {
+            val ev = dash(rule, "RISKY DASH")
+            assertEquals(listOf<Int?>(-1), ev.lines(rule).map { it.amount }, rule)
+            assertEquals(-1, ev.steps.single().netDice, rule)
+        }
+    }
+
+    @Test fun `a roll with no calculation still shows the rule`() {
+        for (rule in listOf("Lustful", "Leeching Presence", "Unholy Hymns"))
+            assertEquals(listOf<Int?>(-1), dash(rule, "RISKY ROLL").lines(rule).map { it.amount }, rule)
+    }
 }
