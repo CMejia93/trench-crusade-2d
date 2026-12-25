@@ -1,0 +1,30 @@
+# SCENARIOS-28: X Don't Breathe (plan)
+
+Written against 75af02ec (main, 2026-12-25). No code changed. Numbers and readings: the SCENARIOS-22 plan.
+
+**Lane, model, size:** [THREAD] [Opus]. 3-4 h active in two parts.
+**Order:** ⛓ waits for SCENARIOS-24 (mines, trench sections, `endRoll`), SCENARIOS-23 part 1 (reinforcements) and SCENARIOS-25 part 1 (the 48" table).
+**Collisions checked (75af02ec):** SCENARIOS-20/21: a 48" table with uneven zones and four intact buildings. Otherwise none.
+
+## Part 1: the table, mines and gas (about 2 h)
+1. Zones of different depth: attacker 10", defender 18" (p.94). `Board.zoneDepth` is one number for both sides: give it one for each, with every reader (`Deployment`, `raidSections`, `BoardDto`, `MapIo`, the tint and the deployment camera). Old saved maps read as before.
+2. Six trench sections as in IV; four bunkers, intact buildings that models stand on or beside. Defender 6 models, attacker 6 + D3, the rest as reinforcements (SCENARIOS-23).
+3. 12 gas mines: at least 8 in the 20" between the zones, up to 4 in the defender's; 4 are duds, picked in secret. They go off as IV's do, with GAS in place of SHRAPNEL, and leave a Gas Cloud. If one move sets off several, the defender chooses the order.
+4. Gas Cloud: 1 BLOOD MARKER for each model within 6" when it appears, and for a model that is Activated within 6". It explodes when hit by a BLAST or FIRE weapon, or caught in a BLAST: an Injury Roll within 3" with +2 INJURY DICE and FIRE, then a push D3" straight away that stops at a model, Impassable terrain or a climb. NEGATE GAS as for any GAS (check p.26 for what it covers and note the reading).
+
+## Part 2: bunkers, scoring, AI (about 1.5 h)
+1. Every ELITE model of the attacker has one Demo Charge. Place Demo Charge (in contact with a bunker) and Detonate Demo Charge (any later ACTION, in any Turn): an Injury Roll with IGNORE ARMOUR for each model within 3" of the bunker, and the building is no longer a bunker. If the model that placed it goes Out, the charge is lost.
+2. Each Turn: trench sections as in IV; attacker 2 VP for each bunker destroyed that Turn. At the end 4 VP for each bunker a side controls (more models within 1").
+3. Deeds: Burning Sight, Combustive, Deep Breaths, Iron Lungs, Poisonous Rage.
+4. An Infiltrator of the attacker cannot deploy within 8" of a bunker.
+5. AI: attacker ELITE models head for bunkers and detonate once clear, unless the enemies caught are worth more; both sides count the gas in a route's cost and shoot clouds with enemies near. Measure 400 games as in SCENARIOS-24.
+6. App: the clouds in 2D and 3D (the smoke drawing, in another colour), charges, buttons; both languages.
+
+## Tests
+`DontBreatheTest`, one test for each rule with its page; map files saved before still load (`MapIoTest`); slow whole-game classes. App compile, `:app:testAndroidHostTest`, `:engine:compileKotlinWasmJs`. `PROTOCOL` up by one.
+Smoke line (07, replacing one if A is full): set off a gas mine, explode the cloud, blow up a bunker.
+When this is done all twelve scenarios are played: update `docs/02-audit-status.md`.
+
+## Execution log
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
