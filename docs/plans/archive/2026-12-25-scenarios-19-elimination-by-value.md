@@ -29,13 +29,13 @@ Commit: `SCENARIOS: SCENARIOS-19 Elimination is won by the value taken from the 
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
-| code thread (cloud) | 2026-12-25 00:09 Lima | 2026-12-25 00:37 Lima | 28m | aca5f75 | done (Sonnet) |
+| code thread (cloud) | 2026-12-25 00:09 Lima | 2026-12-25 00:37 Lima | 28m | 34ec43cc | done (Sonnet) |
 
 Started 2026-12-25 00:09 Lima · Resolved 2026-12-25 00:37 Lima · Elapsed 28m · Active 28m
 
 ## Outcome (2026-12-25)
 **Intent:** Elimination is won by the value taken from the table, with no other points (Christian).
-**Applied solution** (aca5f75): `Scenario.valueWins`, `GameState.worth` (Cost with Battlekit + 30 for each Glory Point), `score` sums `worth` and is the number beside the Turn (👑) and on the end card; no deeds in this mode; PROTOCOL 11, matches saved with 10 open and keep their scoring. Tests: `EliminationValueTest`; four seeds play the same game under the old and new scoring (60 checked once). Quick suite 2,569 passed, and the slow classes that read scores (Terrain, Sim, Blood, Scenario, LoopbackMatch, EngineEsSmoke).
+**Applied solution** (34ec43cc): `Scenario.valueWins`, `GameState.worth` (Cost with Battlekit + 30 for each Glory Point), `score` sums `worth` and is the number beside the Turn (👑) and on the end card; no deeds in this mode; PROTOCOL 11, matches saved with 10 open and keep their scoring. Tests: `EliminationValueTest`; four seeds play the same game under the old and new scoring (60 checked once). Quick suite 2,569 passed, and the slow classes that read scores (Terrain, Sim, Blood, Scenario, LoopbackMatch, EngineEsSmoke).
 **Differences from the plan:** `score` uses `worth` in every mode, so the report's "Ducats of enemy taken out" now counts Glory as 30 in I, IX and XII too (`GloryWorthTest` updated). Sharpshooter and The Other Dragon keep their Spanish names for matches saved before (`ScenarioBrief.savedMatchDeeds`).
 **Not checked in the thread:** the app compile and app tests (cloud; CI builds them).
 **Win rates** measured in Elimination before this commit used the old scoring (templates, SIM-44 to SIM-52).
