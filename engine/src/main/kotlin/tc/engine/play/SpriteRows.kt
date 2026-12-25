@@ -62,7 +62,7 @@ object SpriteRows {
     private const val DASH_SPEED = 1.5f
 
     /** Builder entries drawn with another model's sheet: the same figure with another kit (the idle row shows the sheet's default kit). */
-    private val SAME_FIGURE = mapOf("wretched-arquebus" to "wretched", "yoke-fiend-muzzled" to "yoke-fiend") +
+    private val SAME_FIGURE = mapOf("wretched-arquebus" to "wretched", "yoke-fiend-muzzled" to "yoke-fiend", tc.engine.data.GameData.COMPANION to "grail-hound") +
         // the same Mercenary hired by another faction (APP-37)
         listOf("sultanate", "antioch", "pilgrims", "procession").associate { "scripture-guardian-$it" to "scripture-guardian" } +
         // the six Mercenaries New Antioch hires, and the same figures hired by the Sultanate, Trench Pilgrims and Procession (APP-63 P1)

@@ -425,7 +425,7 @@ class GameState(
     internal val shrines = IntArray(2)
     /** Models already placed during deployment (INFILTRATORS need to know where the enemy stands). */
     val deployedModels = ArrayList<ModelState>()
-    internal val rosterSize = IntArray(2).also { r -> models.forEach { r[it.side]++ } }
+    internal val rosterSize = IntArray(2).also { r -> models.forEach { if (!isCompanion(it)) r[it.side]++ } }
 
     /** A terrain piece with the MINED keyword. */
     class Mine(val cells: Set<Pos>, val setter: Int)
@@ -773,11 +773,11 @@ class GameState(
     fun autoCount(w: WeaponDef): Int = w.tags.firstOrNull { it.startsWith("AUTOMATIC") }?.substringAfter(' ')?.toIntOrNull() ?: 1
     fun blastRadius(w: WeaponDef): Int = w.tags.firstOrNull { it.startsWith("BLAST") }?.substringAfter(' ')?.toIntOrNull() ?: 0
     fun fireteamOf(m: ModelState): String? = m.def.abilities.firstNotNullOfOrNull { a -> data.rules[a]?.tags?.firstOrNull { it.startsWith("FIRETEAM:") }?.removePrefix("FIRETEAM:") }
-        ?: if (hasKit(m, "formula-enslaved-mind")) "MIND" else null      // Enslaved Mind (House of Wisdom p.23): the Homunculus and its partner
+        ?: if (hasKit(m, "companion-fireteam")) "COMPANION" else if (hasKit(m, "formula-enslaved-mind")) "MIND" else null      // Enslaved Mind (House of Wisdom p.23): the Homunculus and its partner
     /** Concentrated Attack (New Antioch p.6). A Mercenary does not benefit from rules for "models in a [Faction] Warband" (Mercenaries p.5); its hits still count for its partner. */
     fun concentrated(a: ModelState, t: ModelState): Boolean = "MERCENARY" !in a.def.keywords && fireteamOf(a)?.let { team ->
         // Sworn Brethren: only a New Antioch partner of the Mamluk Faris has Concentrated Attack (it is a New Antioch rule)
-        (team != "SWORN" || a.def.faction == "New Antioch") && t.teamHits[team]?.let { it != a.id } == true } == true
+        (team != "SWORN" && team != "COMPANION" || a.def.faction == "New Antioch") && t.teamHits[team]?.let { it != a.id } == true } == true
     internal fun coverKeyword(m: ModelState) = m.fortified || inWaterCover(m) || data.gearOf(m.def).any { "COVER" in it.tags }
     fun isAssault(w: WeaponDef) = "ASSAULT" in w.tags
     fun noChargeBonus(m: ModelState) = !isStrong(m) && data.weaponsOf(m.def).any { "HEAVY" in it.tags && !heavyIgnored(m, it) }

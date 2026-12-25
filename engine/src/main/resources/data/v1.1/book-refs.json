@@ -349,6 +349,14 @@
    "book": "court",
    "page": 14
   },
+  "hellbeast-fire": {
+   "book": "rulebook",
+   "page": 74
+  },
+  "hellbeast-gas": {
+   "book": "rulebook",
+   "page": 74
+  },
   "desidian-matchlock": {
    "book": "court",
    "page": 42
@@ -1162,6 +1170,30 @@
    "page": 70
   },
   "trench-companion": {
+   "book": "rulebook",
+   "page": 74
+  },
+  "companion-fireteam": {
+   "book": "rulebook",
+   "page": 74
+  },
+  "companion-guardian": {
+   "book": "rulebook",
+   "page": 74
+  },
+  "companion-hellbeast": {
+   "book": "rulebook",
+   "page": 74
+  },
+  "companion-hellbeast-gas": {
+   "book": "rulebook",
+   "page": 74
+  },
+  "companion-martyrdom": {
+   "book": "rulebook",
+   "page": 74
+  },
+  "companion-mercy": {
    "book": "rulebook",
    "page": 74
   },

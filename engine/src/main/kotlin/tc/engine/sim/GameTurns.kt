@@ -823,7 +823,7 @@ fun GameState.moraleDice(s: Int): Int {
  */
 internal fun GameState.lostForMorale(s: Int): Int {
     val kasik = models.any { it.side == s && it.onTable && it.alive && "regimental-kasik" in it.def.gear }
-    return models.count { it.side == s && it.status != Status.ACTIVE && !it.freed && !(it.status == Status.OUT && "awaited-out" in it.usedUp) && !(kasik && it.def.id.startsWith("janissary")) }
+    return models.count { it.side == s && it.status != Status.ACTIVE && !it.freed && !isCompanion(it) && !(it.status == Status.OUT && "awaited-out" in it.usedUp) && !(kasik && it.def.id.startsWith("janissary")) }
 }
 
 /** Rally to the Flag (Great Banner of New Antioch, Rulebook p.71): with a bearer on the battlefield, even Down, the player chooses a Success or to flee. Null: no banner, roll. */

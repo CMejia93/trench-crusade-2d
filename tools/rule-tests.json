@@ -299,5 +299,6 @@
  "wisdom/Private Venture": "VariantTest.Alamut Alone, Private Venture - the models those Sultanate variants cannot recruit",
  "wrath/Armoury (Armoury of Ira)": "CourtSinTest.armouries differ per Sin",
  "wrath/Recruitment": "CourtSinTest.model limits and required models differ per Sin",
- "wrathful-cherub-face/Cower Before The Lord": "SaintMethodiusTest.Wrathful Cherub Face - an enemy without FEAR starting next to it must Retreat and may not Dash"
+ "wrathful-cherub-face/Cower Before The Lord": "SaintMethodiusTest.Wrathful Cherub Face - an enemy without FEAR starting next to it must Retreat and may not Dash",
+ "trench-companion/Trench Companion (1.1)": "CompanionTest.the animal is a model of its own with its profile and its owner's Faction Keyword (Rulebook p74)"
 }

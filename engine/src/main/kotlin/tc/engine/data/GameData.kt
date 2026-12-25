@@ -17,6 +17,8 @@ class GameData private constructor(
     val models: Map<String, ModelDef>,
     val weapons: Map<String, WeaponDef>,
     val rules: Map<String, RuleDef>,
+    /** RULES-34: models that no warband list has and a piece of Battlekit brings (the Trench Companion). [model] finds them; [models] does not list them. */
+    private val kept: Map<String, ModelDef> = emptyMap(),
 ) {
     private val variants = concurrentMap<String, ModelDef>()
 
@@ -32,7 +34,8 @@ class GameData private constructor(
             val sources = it.split('+').drop(1).filter { t -> '@' in t && !t.startsWith("~") && !t.startsWith("dup:") }
                 .associate { t -> t.substringBefore('@') to t.substringAfter('@') }
             val parts = it.split('+').mapIndexed { i, t -> if (i > 0 && '@' in t && !t.startsWith("~") && !t.startsWith("dup:")) t.substringBefore('@') else t }.mapNotNull { t -> if (t in LEGACY) LEGACY[t] else t }
-            val base = models[parts[0]] ?: error("unknown model '${parts[0]}'")
+            val base = models[parts[0]] ?: kept[parts[0]] ?: error("unknown model '${parts[0]}'")
+            if (parts[0] in kept) return@computeIfAbsent keptModel(it, base, parts.drop(1))
             // an Anchorite Ranged Weapon replaces the Shrine's Catherine Wheel (War Pilgrimage of Saint Methodius, Trench Pilgrims p.16)
             val replaced = if (parts.drop(1).any { g -> weapons[g]?.tags?.contains("ANCHORITE-RANGED") == true }) setOf("catherine-wheel") else emptySet()
             val removed = parts.drop(1).filter { g -> g.startsWith("~") }.map { g -> g.removePrefix("~") }.toSet() + replaced
@@ -72,6 +75,22 @@ class GameData private constructor(
             )
         }
     }
+    /**
+     * RULES-34: a Trench Companion (Rulebook p.74) by its key: `of:<its owner's entry>` gives it the faction and its Keyword, the other tokens are what was bought
+     * for it ([tc.engine.sim.withCompanion] writes the key).
+     */
+    private fun keptModel(key: String, base: ModelDef, tokens: List<String>): ModelDef {
+        val owner = tokens.firstOrNull { it.startsWith("of:") }?.let { model(it.removePrefix("of:")) }
+        val hellbeast = tokens.firstOrNull { it.startsWith("companion-hellbeast") }
+        val kit = when { "companion-martyrdom" in tokens -> listOf("martyrdom-device"); "companion-mercy" in tokens -> listOf("medi-kit"); else -> emptyList() }
+        return base.copy(
+            key = key, faction = owner?.faction ?: base.faction,
+            keywords = base.keywords + owner?.keywords.orEmpty().filter { it in FACTION_KEYWORDS } + (if (hellbeast != null) listOf("NEGATE FIRE") else emptyList()) + (if ("companion-fireteam" in tokens) listOf("FIRETEAM") else emptyList()),
+            weapons = if (hellbeast == null) base.weapons else listOf(if (hellbeast.endsWith("-gas")) "hellbeast-gas" else "hellbeast-fire"),
+            gear = tokens.filter { it in rules } + kit,
+        )
+    }
+
     /**
      * Model-key tokens of earlier versions, read as today's: the Pit Locust's stingers were a weapon until 2026-12-10 ("poison-stingers",
      * and "fire-stingers" in the Iron Curule of Wrath); they are now the Insectile Stingers ability (Court compendium pp.14 and 36). Null drops the token.
@@ -152,6 +171,10 @@ class GameData private constructor(
         m.glory + weaponsOf(m).sumOf { itemGlory(m.faction, it.id, m.kitSource[it.id]) } + gearOf(m).sumOf { itemGlory(m.faction, it.id, m.kitSource[it.id]) } + abilitiesOf(m).sumOf { itemGlory(m.faction, it.id) }
 
     companion object {
+        private val FACTION_KEYWORDS = setOf("NEW ANTIOCH", "PILGRIM", "SULTANATE", "HERETIC", "BLACK GRAIL", "THE COURT")
+        /** RULES-34: the entry of a Trench Companion, a model a piece of Battlekit brings (Rulebook p.74). */
+        const val COMPANION = "companion-beast"
+
         /** RULES-1: the faction whose prices an armoury tag stands for, for a piece borrowed from it (`id@SRC` in a model key). */
         val ARMOURY_FACTION = mapOf("NA" to "New Antioch", "TP" to "Trench Pilgrims", "SULTANATE" to "Sultanate", "HL" to "Heretic Legions",
             "PROCESSION" to "Procession", "NAVAL" to "Heretic Naval Raiders", "GRAIL" to "Black Grail", "COURT" to "Court")
@@ -205,7 +228,7 @@ class GameData private constructor(
             }
             if (problems.isNotEmpty()) throw DataError(problems)
             // BUILD-19: recorded only after the checks above, which read every entry; off (the plain maps) outside the test map
-            return GameData(models.rulesVersion, DataReads.recording("models.json", mMap), DataReads.recording("weapons.json", wMap), DataReads.recording("rules.json", rMap))
+            return GameData(models.rulesVersion, DataReads.recording("models.json", mMap), DataReads.recording("weapons.json", wMap), DataReads.recording("rules.json", rMap), unique("model", models.kept) { it.id })
         }
 
         /** Loads the bundled pilot data for a rules version, e.g. "v1.1". */

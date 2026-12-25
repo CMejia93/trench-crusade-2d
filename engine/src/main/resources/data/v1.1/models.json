@@ -3423,5 +3423,32 @@
    "max": 1,
    "heightMm": 40
   }
+ ],
+ "kept": [
+  {
+   "id": "companion-beast",
+   "name": "Trench Companion",
+   "role": "Beast",
+   "baseMm": 25,
+   "move": 8,
+   "melee": 0,
+   "baseCost": 0,
+   "glory": 1,
+   "weapons": [
+    "teeth-and-claws"
+   ],
+   "gear": [],
+   "abilities": [
+    "agile"
+   ],
+   "keywords": [
+    "UNPROMOTABLE"
+   ],
+   "fixed": [
+    "teeth-and-claws"
+   ],
+   "faction": "",
+   "heightMm": 22
+  }
  ]
 }

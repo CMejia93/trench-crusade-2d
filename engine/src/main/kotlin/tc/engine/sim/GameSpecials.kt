@@ -111,6 +111,7 @@ fun GameState.castLabel(c: Action.Cast): String {
             "fight" -> Tr.t("card.specials.fights", "v" to model(p[1].toInt()).def.name); else -> Tr.t("card.specials.shoots", "v" to model(p[1].toInt()).def.name, "v2" to data.weapon(p[2]).name) } }
         "trigger-mine" -> Tr.t("card.specials.trigger_action_detonate", "rule" to Names.rule("Sarcophagus Mine"))
         "voice-of-god" -> Tr.t("card.specials.action_is_activated_next", "v" to t!!.def.name, "rule" to Names.rule("Voice of God"))
+        "drag" -> Tr.t("card.specials.drag", "rule" to Names.rule("Mercy Companion"), "v" to t!!.def.name)
         "othismos" -> Tr.t("card.specials.othismos_action_push", "v" to t!!.def.name)
         "reposition" -> Tr.t("card.specials.reposition")
         "combat-deployment" -> Tr.t("card.specials.combat_deployment_action", "rule" to Names.rule("Anqa Guard"))
@@ -124,7 +125,7 @@ fun GameState.castLabel(c: Action.Cast): String {
 }
 
 internal val SACRAMENTS = mapOf("guided" to Tr.t("card.specials.bullet_of_the_guided_path"), "wrath" to Tr.t("card.specials.cartridge_of_his_wrath_blast"), "echo" to Tr.t("card.specials.echo_of_his_word_injury"))
-private val SPECIALS = setOf("voice-of-god", "othismos", "reposition", "combat-deployment", "detonate-charges", "hegemons-will", "burst", "detonate-infernal", "puppet-master", "hide", "fade", "price-of-greed", "trigger-mine", "cloud-of-gas", "grind-to-dust", "ammunition-sacrament", "divine-judgement", "gift-of-the-sacrament", "day-of-his-wrath", "purifying-rite", "loudspeakers", "laying-on-of-hands", "enforced-orthodoxy", "detonate", "devour-the-guilty", "purge", "battering-ram", "wind-amulet", "ilm-al-mizan", "school-of-medicine", "elemental-change", "torture", "break-vessel", "tempt-fate", "wrack", "submit", "aim", "god-is-with-us", "hold-your-fire", "treat", "set-mine", "fortify", "arise-and-be-healed", "away-serpents", "blessed-psalm", "speak-a-blessing", "infanticide", "mocking-reflection", "rend-the-world", "lotus-eater", "unsummon", "hellfire-spit")
+private val SPECIALS = setOf("voice-of-god", "drag", "othismos", "reposition", "combat-deployment", "detonate-charges", "hegemons-will", "burst", "detonate-infernal", "puppet-master", "hide", "fade", "price-of-greed", "trigger-mine", "cloud-of-gas", "grind-to-dust", "ammunition-sacrament", "divine-judgement", "gift-of-the-sacrament", "day-of-his-wrath", "purifying-rite", "loudspeakers", "laying-on-of-hands", "enforced-orthodoxy", "detonate", "devour-the-guilty", "purge", "battering-ram", "wind-amulet", "ilm-al-mizan", "school-of-medicine", "elemental-change", "torture", "break-vessel", "tempt-fate", "wrack", "submit", "aim", "god-is-with-us", "hold-your-fire", "treat", "set-mine", "fortify", "arise-and-be-healed", "away-serpents", "blessed-psalm", "speak-a-blessing", "infanticide", "mocking-reflection", "rend-the-world", "lotus-eater", "unsummon", "hellfire-spit")
 
 /** The terrain piece (up to 8" x 8") the model is in contact with, if any. */
 internal fun GameState.terrainPiece(p: Pos): Set<Pos>? {
@@ -317,6 +318,7 @@ private fun GameState.specialOptions(m: ModelState): List<Action.Cast> {
         if (f.blood > 0) add("treat", f.id, "blood")
         if (f.status == Status.DOWN && f.id != m.id) add("treat", f.id, "stand")
     }
+    for (f in draggable(m)) add("drag", f.id)   // Mercy Companion
     if ("set-mine" in ab) terrainPiece(m.pos)?.let { piece -> if (mines.none { it.cells == piece }) add("set-mine") }
     if ("fortify" in ab && !m.fortified) add("fortify")
     if ("living-battering-ram" in ab && act.charged && ramTargets(m).isNotEmpty()) add("battering-ram")
@@ -780,6 +782,7 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
         "voice-of-god" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "VOICE OF GOD")) {
             voiceNext = a.targetId; note(Tr.t("log.specials.speaks_with_the_is_activated", "m" to name(m), "v" to name(t!!), "rule" to Names.rule("Voice of God"))); endAct(EndReason.RULE, Names.rule("Voice of God"))
         } else endAct(EndReason.RISKY_FAILED, "VOICE OF GOD")
+        "drag" -> drag(m, t!!, rng)
         "othismos" -> othismos(m, t!!, rng)
         "reposition" -> reposition(m, batteries[a.cmd.toInt()])
         "combat-deployment" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "COMBAT DEPLOYMENT")) deployGuard(m, guardSpots(m)) else endAct(EndReason.RISKY_FAILED, "COMBAT DEPLOYMENT")
@@ -1216,6 +1219,7 @@ private val USED_AT_DEPLOYMENT = setOf("hashashin-leaf", "elixir-of-al-khidr", "
  */
 internal fun GameState.gluttonyCanPick(t: ModelState, id: String): Boolean {
     val tags = data.rule(id).tags
+    if (id == "trench-companion" || id.startsWith("companion-")) return false   // on the battlefield it is a model, not Battlekit (Rulebook p.74)
     if ("CONSUMABLE" in tags) {
         if ("AMMUNITION" in tags || id in USED_AT_DEPLOYMENT) return false
         // the Shark Tooth Talisman's use is recorded under the name of what it does

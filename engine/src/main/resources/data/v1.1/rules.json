@@ -2014,12 +2014,110 @@
    "tags": [
     "GLORY",
     "ARMOURY:NA",
+    "ARMOURY:TP",
+    "ARMOURY:PROCESSION",
     "ARMOURY:SULTANATE",
+    "ARMOURY:HL",
+    "ARMOURY:NAVAL",
+    "ARMOURY:GRAIL",
     "ARMOURY:COURT",
     "LIMIT:1",
     "SPECIAL",
-    "DEPLOYABLE",
-    "UNMODELED"
+    "DEPLOYABLE"
+   ]
+  },
+  {
+   "id": "companion-fireteam",
+   "name": "Companion Fireteam",
+   "cost": 0,
+   "glory": 1,
+   "tags": [
+    "GLORY",
+    "ARMOURY:NA",
+    "ARMOURY:TP",
+    "ARMOURY:PROCESSION",
+    "ARMOURY:SULTANATE",
+    "ARMOURY:HL",
+    "ARMOURY:NAVAL",
+    "ARMOURY:GRAIL",
+    "ARMOURY:COURT",
+    "LIMIT:1",
+    "SPECIAL",
+    "NEEDS-ANY:trench-companion"
+   ]
+  },
+  {
+   "id": "companion-guardian",
+   "name": "Guardian",
+   "cost": 0,
+   "glory": 1,
+   "tags": [
+    "GLORY",
+    "ARMOURY:NA",
+    "ARMOURY:TP",
+    "ARMOURY:PROCESSION",
+    "ARMOURY:SULTANATE",
+    "ARMOURY:HL",
+    "ARMOURY:NAVAL",
+    "LIMIT:1",
+    "SPECIAL",
+    "NEEDS-ANY:trench-companion"
+   ]
+  },
+  {
+   "id": "companion-hellbeast",
+   "name": "Hellbeast (FIRE)",
+   "cost": 0,
+   "glory": 1,
+   "tags": [
+    "GLORY",
+    "ARMOURY:HL",
+    "ARMOURY:NAVAL",
+    "ARMOURY:COURT",
+    "LIMIT:1",
+    "SPECIAL",
+    "NEEDS-ANY:trench-companion"
+   ]
+  },
+  {
+   "id": "companion-hellbeast-gas",
+   "name": "Hellbeast (GAS)",
+   "cost": 0,
+   "glory": 1,
+   "tags": [
+    "GLORY",
+    "ARMOURY:HL",
+    "ARMOURY:GRAIL",
+    "LIMIT:1",
+    "SPECIAL",
+    "NEEDS-ANY:trench-companion"
+   ]
+  },
+  {
+   "id": "companion-martyrdom",
+   "name": "Martyrdom Companion",
+   "cost": 0,
+   "glory": 1,
+   "tags": [
+    "GLORY",
+    "ARMOURY:TP",
+    "ARMOURY:PROCESSION",
+    "LIMIT:1",
+    "SPECIAL",
+    "NEEDS-ANY:trench-companion"
+   ]
+  },
+  {
+   "id": "companion-mercy",
+   "name": "Mercy Companion",
+   "cost": 0,
+   "glory": 1,
+   "tags": [
+    "GLORY",
+    "ARMOURY:NA",
+    "LIMIT:1",
+    "SPECIAL",
+    "NEEDS-ANY:trench-companion"
    ]
   },
   {
