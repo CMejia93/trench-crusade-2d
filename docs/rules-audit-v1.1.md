@@ -11,7 +11,7 @@ Scope: bless/sin/blood markers, initiative and turn flow, movement and terrain, 
 | Blessing spent: +1 DICE on a roll, or -1 INJURY DICE against an Injury Roll | 14 | yes |
 | Blood spent by the opponent: -1 DICE on a roll, +1 INJURY DICE | 14 | yes |
 | Bloodbath Roll: 6 Blood Markers (3 if the target is Down), never below 2 | 22 | `bloodbathCost` |
-| Down: ends the activation, -1 DICE, +1 INJURY DICE in melee, stands up at half Movement, ledge Success Roll | 23 | yes |
+| Down: ends the activation, -1 DICE, +1 INJURY DICE in melee, stands up at half Movement | 23 | yes, but not the Fall of a model taken Down near a ledge (RULES-30) |
 | Initiative: fewest models standing, roll-off on a tie | 16 | yes |
 | Morale: half the warband (rounded up) Down or Out; Shaken; second failure loses; LEADER +1 DICE | 23, 26 | yes |
 | Charge Bonus D6 added to Movement, cap 12"; Diving Charge Risky roll | 18, 22 | yes |
@@ -41,7 +41,6 @@ Rulings made with the player: trench walls up to 3" are Open (D3); swamps stay b
 ## Open
 - **Charge range:** the rulebook says the target is within 12". The engine uses straight-line distance for the target and 12" of route for the movement. Left as is.
 - **Swamp:** listed under Difficult (p.19) and Dangerous (p.29). Both kept.
-- **Battlekit in the rulebook but not in the data:** Anti-Tank Hammer, Molotov Cocktail, Holy Icon Shield, Blessed Icon, Tracer Bullets, Incendiary Ammunition, Hellbound Soul Contract, Infernal Brand. Which warbands may take them is a compendium question.
 - **Perversion of God's Laws (Court 6):** the opponent chooses whether to remove a Sin Marker instead of placing a Blood Marker; the engine decides automatically. Compendium pass.
 - **Map generation spec** (`trench_crusade_1_1_tournament_map_generation_spec.md`) is not part of the PDF package and has not been checked against it.
 
@@ -51,7 +50,7 @@ The official Quickstart Rules (4 pages) are in the app as a paraphrased guide: m
 Checked against the rulebook while writing it: everything in the booklet agrees with the Digital Rulebook except one typo. The booklet's Blood Markers paragraph says a marker spent on an Injury Roll adds "-1 INJURY DICE"; the rulebook (p.14) and the booklet's own modifier list say +1 INJURY DICE, which is what the engine does and what the guide says.
 
 ## Not yet covered
-Scenarios (rulebook pp.76-98), Campaign rules, and every compendium (Court, Sultanate, New Antioch and the rest).
+Campaign rules. The compendia have their own audit docs; the scenarios were compared by RULES-24 (last section).
 
 ## SKIRMISHER (Keywords Glossary), added after commit110
 The rule: a model with the Keyword that is selected as the target of a charge can evade before the charge move, if it is not within 1" of an enemy. It rolls a D3, moves that many inches and finishes more than 1" from all enemies. If that leaves a model interposed, the charger must charge that model instead.
@@ -64,3 +63,25 @@ Readings used by the engine:
 - A model forced into the way that also has SKIRMISHER may evade too, once per model per charge.
 
 Choices: the engine decides for AI and human alike (evade a stronger fighter when it lowers the charger's chance by 15 points or more; stay on a scoring objective). `BloodChooser.evade` / `evadeTo` are the hooks for a human prompt, which the app does not have yet. Only a few destinations are compared (the farthest, and the farthest beside a friend). The AI and the charge odds shown use the same numbers (`GameState.evadeOdds`). Tests: `SkirmisherTest`.
+
+## The books against the game's rule list (RULES-24, 2026-12-24)
+Every name in the 11 books that could be a rule was compared once with the game's data and engine. "Matched" is a name (or its id) in the data or the code. The names left over were then sorted by hand, with the page read where the name could be a rule: nearly all are headings, lore, credits, campaign rules, or a rule the game has under another name. In the Rulebook the pages read for this are 10-44, 65-66 and those of scenarios I, IX and XII; its campaign pages and the other scenarios were set aside.
+
+| Book | Names | Matched by name | Left over | Rules the game does not know |
+|---|---|---|---|---|
+| Digital Rulebook | 972 | 373 | 599 | RULES-30, RULES-31, RULES-32, RULES-33, RULES-35, BUILDER-31 |
+| Court of the Seven-Headed Serpent | 304 | 267 | 37 | none |
+| New Antioch | 154 | 133 | 21 | none |
+| Free State of Prussia | 134 | 80 | 54 | none |
+| Sultanate of the Iron Wall | 198 | 176 | 22 | none |
+| Trench Pilgrims | 150 | 136 | 14 | none |
+| Procession of the Sacred Affliction | 171 | 109 | 62 | none |
+| Heretic Legions | 139 | 124 | 15 | none |
+| Heretic Naval Raiders | 152 | 93 | 59 | none |
+| Cult of the Black Grail | 126 | 109 | 17 | none |
+| Mercenaries | 63 | 55 | 8 | none |
+
+- **Known but not played:** Battlekit and abilities the app labels "not simulated" although they matter in a match are one finding, RULES-34.
+- **Set aside:** lore, campaign rules (pp.45-75, with the Campaign Glory Items a warband can only find in a campaign, p.65), the nine scenarios the app leaves out (II-VIII, X, XI), and 02 "Known gaps".
+- **General rules** (pp.10-33, 42-43, 77-98) are listed by name and page in `tools/general-rules.json`: 160 names. 13 of them have no test (TEST-23).
+- **Limits of this check:** it finds a rule the game does not have at all. It does not find a rule applied partly wrong.

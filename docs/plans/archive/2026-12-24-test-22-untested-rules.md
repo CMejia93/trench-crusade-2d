@@ -68,3 +68,13 @@ Commit: `TEST: TEST-22 P1 the rules no test names`.
 ## Execution log (RULES-24)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1, Opus, cloud (books from the PC) | 2026-12-24 11:44 PM Lima | 11:52 PM | 8m | 9af38e8c | done |
+
+Started 2026-12-24 11:44 PM · Resolved 2026-12-24 11:52 PM · Elapsed 8m · Active 8m
+
+## Outcome (2026-12-24, RULES-24)
+**Intent:** find the rules in the books that the game does not know, once, and give the general rules a test state too.
+**Applied solution:** a throwaway script listed the names of the 11 books, and the page of each one without a match was read. `tools/general-rules.json` lists 160 general rules by name and page; `tools/rule_tests.py` reads it, and `tools/rule-tests.json` names the test of each (`general/<name>`) or why it has none. Difference from the plan: a general rule counts as tested only when the JSON names its test, because names like Move or Cover are in every test. The totals per book are in `docs/rules-audit-v1.1.md`, last section. No engine change, no book text in the repo.
+**Numbers:** the ten compendia hold no rule the game does not know. The Rulebook holds six (RULES-30 to RULES-33, RULES-35, BUILDER-31). The script now lists 808 rules, 13 with no test.
+**Left out (06):** RULES-30 to RULES-35, BUILDER-31, TEST-23. RULES-27 has an amendment: no book prints Hateful.
+**Phone test:** none.
