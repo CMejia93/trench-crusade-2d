@@ -24,7 +24,7 @@ A general rule counts as tested only when `tools/rule-tests.json` names its test
 | No Escape (p.93) | `GameMovement.kt:1271` | a charge that arrives at an enemy it had no Line of Sight to; not one it saw |
 | Reaper (p.93) | `GameAttacks.kt:935` | the third enemy one model takes Out of Action, not the second |
 
-For the deeds use a scenario that scores them (`Scenario.I`, `IX`, `SKIRMISH`): `deed` ignores others. `Scenario.IX` for the three of p.93.
+For the deeds use `Scenario.I` (the four of p.79) and `Scenario.IX` (the three of p.93), never `SKIRMISH`: Elimination loses its deeds with SCENARIOS-19.
 
 **Check:** `python3 tools/rule_tests.py --no-map` says 0 none; the two classes pass; `python tools/test_rule_tests.py`.
 Commit: `TEST: TEST-23 the 13 general rules without a test have one`. **Phone test:** none.

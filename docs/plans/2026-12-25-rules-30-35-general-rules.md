@@ -22,11 +22,11 @@ Commit: `RULES: RULES-33 no markers against a roll an enemy ability forces`
 1. **The page:** ducats divided by 10, rounded up, plus 3 per ☼, worked out apart. Battlekit, Glory Items and upgrades count in both. Its example is a test: 100 ducats and 6 ☼ give 28 VP.
 2. `GameState.gloryOf(m)`: the variant's own price (`warbandGlory`, now used by the AI only; correct its comment), else `data.gloryCost(m.def)`. `GameState.takenVp(m)` = `(cost(m) + 9) / 10 + 3 * gloryOf(m)`.
 3. The six places call it: `GameAttacks.kt:929`, `GameRolls.kt:161`, `GameSpecials.kt:416, 429, 577`, `GameFactions.kt:239`. Best as one `scoreTaken(m)` that also holds the scenario check. Make sure a restored match and an online one have `warbandGlory` as they have `warbandCosts`.
-4. **Elimination follows** (default): it was made to score "as in XII", so it keeps one sum with it. Christian is told and can turn it round; then a flag on `Scenario`.
-5. Texts: `scenario.brief.vpPerTen` (EN, ES) and the comments of `Scenario.kt`; search `docs/` and the app for other words of the sum. The AI's worth of a kill in these scenarios: use `takenVp` where `Ai.kt` works out the VP of a kill, if it does.
-6. Tests: a Mercenary with a ☼ price and one ducat-only model, in XII and Elimination, by an attack, a fall and Unsummon; Scenario I unchanged.
+4. **Elimination is not part of this:** it is won by value, each ☼ worth 30 ducats (SCENARIOS-19, which should be in first; use its `worth` helpers). This item is XII only.
+5. Texts: `scenario.brief.vpPerTen` (EN, ES) and the comments of `Scenario.kt`; search `docs/` and the app for other words of the sum. **The AI:** `GLORY_DUCATS` (`Ai.kt:24`) counts a ☼ as 10 ducats, while XII and Elimination now score it as 30. Set it to 30 in those two, 10 elsewhere, and measure the lists with ☼ (seeds 11 and 12); keep 10 if they lose clearly.
+6. Tests: a Mercenary with a ☼ price and one ducat-only model, in XII, by an attack, a fall and Unsummon; Scenario I unchanged.
 
-Commit: `RULES: RULES-31 a model's ☼ score Victory Points in XII and Elimination`
+Commit: `RULES: RULES-31 a model's ☼ score Victory Points in XII`
 
 ## RULES-35: the holder of the Initiative orders simultaneous tasks (pp.16, 23, 77)
 1. **The pages:** first the Initiative, then the start-of-turn tasks, in the order its holder chooses; the end-of-turn tasks, after the Morale Phase, and things that happen at once likewise. In `startTurn` (`GameTurns.kt`) work out the Initiative first (the count, the roll-off, Morphean Mind), then the start-of-turn tasks: `pettyNobleSin`, `favourOfTheLord`, and `elementalObstacles` on Turn 1 if its own text says "start of the turn". Neither of the first two rolls dice, so the seeds stay the same; check `elementalObstacles`.
