@@ -35,8 +35,8 @@ object ScenarioBrief {
     /** Deeds that only a match saved before SCENARIOS-19 still scores (its Elimination had them): they keep their Spanish names. */
     val savedMatchDeeds = listOf("Sharpshooter", "The Other Dragon")
 
-    /** Glorious Deeds that a warband's own rules add (Petty Noble, Envy: Court p.28), worth 1 VP in a scenario that has deeds. */
-    val warbandDeedVp = mapOf("Petty Noble" to 1)
+    /** Glorious Deeds that a warband's own rules add (Petty Noble, Envy: Court p.28; Gather Knowledge, Combat Biologist: Mercenaries p.9), worth 1 VP in a scenario that has deeds. */
+    val warbandDeedVp = mapOf("Petty Noble" to 1, "Gather Knowledge" to 1)
 
     /** APP-126: the VP a completed deed is worth in `s`: its own, or a warband deed's ([warbandDeedVp]); 0 for a name that scores nothing. */
     fun vpOf(s: Scenario, deed: String): Int = s.deedVp[deed] ?: warbandDeedVp[deed] ?: 0
@@ -51,7 +51,7 @@ object ScenarioBrief {
     fun deeds(s: Scenario, extra: Collection<String> = emptyList()): List<DeedRow> {
         if (s.deedVp.isEmpty()) return emptyList()
         fun source(name: String): String {
-            val page = origin[name] ?: return Tr.t("deed.source.court")
+            val page = origin[name] ?: return Tr.t(if (name == "Gather Knowledge") "deed.source.biologist" else "deed.source.court")
             return Tr.t("deed.source.page", "page" to page)
         }
         fun row(name: String, vp: Int, scored: Boolean) = DeedRow(name, Tr.t("deed.${slug(name)}.how", "model" to Names.modelNamed("Hell Knight")), vp, source(name), scored)
@@ -59,9 +59,10 @@ object ScenarioBrief {
             extra.filter { it in warbandDeedVp && it !in s.deedVp }.distinct().map { row(it, warbandDeedVp.getValue(it), true) }
     }
 
-    /** The warband deeds side `side` of `g` can complete: Petty Noble with 2 or more Hell Knights (Court p.28). */
+    /** The warband deeds side `side` of `g` can complete: Petty Noble with 2 or more Hell Knights (Court p.28), Gather Knowledge with a Combat Biologist (Mercenaries p.9). */
     fun warbandDeeds(g: GameState, side: Int): List<String> =
-        if (g.models.count { it.side == side && "petty-noble" in it.def.abilities } >= 2) listOf("Petty Noble") else emptyList()
+        listOfNotNull("Petty Noble".takeIf { g.models.count { it.side == side && "petty-noble" in it.def.abilities } >= 2 },
+            "Gather Knowledge".takeIf { g.models.any { it.side == side && "battlefield-vivisection" in it.def.abilities } })
 
     /** The line shown instead of a table when `s` has no Glorious Deeds (XII Great War, Rulebook p.98), or null when it has some. */
     fun noDeedsLine(s: Scenario): String? = if (s.deedVp.isEmpty()) Tr.t(if (s.valueWins) "deed.noneValue" else "deed.none") else null

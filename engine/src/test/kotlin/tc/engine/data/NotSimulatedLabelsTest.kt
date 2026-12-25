@@ -71,7 +71,6 @@ class NotSimulatedLabelsTest {
     /** Texts that rightly say "not simulated" in part, with nothing else flagging it: "file|id|rule name" to the reason. */
     private val textAllow = mapOf(
         "faction-rules|prussia|Tank-Splitter Sword" to "Patron Skills are a campaign rule: the Dragonslayer exemption has nothing to exempt",
-        "rule-info|battlefield-vivisection|Battlefield Vivisection" to "no code tracks the Deed",
         "rule-info|amalgam-rules|Absorb, Trample, Unstoppable, Curse on Creation" to "Curse on Creation is a campaign rule",
     )
 

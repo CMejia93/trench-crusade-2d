@@ -850,6 +850,8 @@ class GameState(
     internal var guidanceId = -1
     /** Whip of God (Castigator, Trench Pilgrims): D6s set aside per side, each +1 DICE on that side's next Morale Check. */
     val whipDice = IntArray(2)
+    /** Gather Knowledge (Combat Biologist, Mercenaries p.9): enemies each side has seen go Out of Action within 1" of one of its Combat Biologists. */
+    internal val studied = IntArray(2)
     /** [checked]: false for an action of a game played again, which was legal the first time (APP-223). */
     fun apply(a: Action, rng: Rng, checked: Boolean = true) {
         if (a is Action.Cast && a.spell == FAITHFUL_SWITCH) { switchPair(); return }   // switching halves of a paired Activation is no ACTION
