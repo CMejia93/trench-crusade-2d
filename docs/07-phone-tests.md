@@ -192,6 +192,10 @@ From: `APP: APP-109`. The PC at https://tc-web.trench2d.workers.dev and the phon
 3. The other way round: the phone hosts and the PC joins, to Turn 2.
 4. If you have an iPhone or iPad (iOS 18.4 or later) at hand: open the page in Safari, Share > Add to Home Screen, open it from there and join a room. Expect: it fills the screen, the keyboard opens for the name and the code, and the match plays. **Note anything that is slow or cannot be tapped.**
 
+### APP-120: the 3D table in the phone's browser [PHONE]
+From: `APP: APP-120 P2d`.
+1. Open https://tc-web.trench2d.workers.dev in the phone's browser, start a Quick match and press 3D. Expect: the table opens within a few seconds. Turn it, zoom and play one attack. **Note whether it is smooth, and the phone and browser.**
+
 ### APP-161: Pass and play [PHONE]
 1. Skirmish > Opponent > Pass and play, pick both warbands (one with Explosive Charges or mines) and Start; two people play a full Turn each. Expect: "Pass the phone to <warband>" comes at each change of player and shows nothing of the other side; the phone does not turn round when it comes up. **Note how long the 3D table takes to come back** after "I have it".
 2. Options > "Skip the curtain" on, play a few Activations. Expect: the table changes to the other player at once.

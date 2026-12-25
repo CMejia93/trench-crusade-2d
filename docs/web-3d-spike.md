@@ -2,7 +2,7 @@
 
 Part 2 built it with Filament; it is on the site since 2026-12-25. The timing on a graphics card is in the last section; the rest is the trial as it was written.
 
-Nothing of the trial is on `main`. Its code is one commit on `claude/app-120-spike` (f8241de9), kept as `app-120/spike.bundle` in the secondary project's files, with the pictures (`app-120/shots/`); `tools/spike3d/README.md` in it says how to build it. Plan: `docs/plans/2026-12-21-app-120-3d-table-on-the-web.md`.
+Nothing of the trial is on `main`. Its code is one commit on `claude/app-120-spike` (f8241de9), kept as `app-120/spike.bundle` in the secondary project's files, with the pictures (`app-120/shots/`); `tools/spike3d/README.md` in it says how to build it. Plan: `docs/plans/archive/2026-12-21-app-120-3d-table-on-the-web.md`.
 
 ## Result
 Both ways work, in the real web app and in a real match: the table is drawn on a page canvas under Compose's, the HUD and the rings stay on top and in step, and taps, the mouse wheel, pinch and the edge taps that turn the view reach it. **Christian chose A, Filament, as on Android (2026-12-24)**; the trial had recommended B, three.js. The frame rate on Christian's graphics card: last section.

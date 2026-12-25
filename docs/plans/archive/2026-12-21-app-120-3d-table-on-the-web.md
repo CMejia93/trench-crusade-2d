@@ -95,3 +95,27 @@ P2:
 
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| secondary account, cloud (Opus) | 2026-12-24T07:47:00-05:00 | 2026-12-24T09:12:00-05:00 | 1h 25m | - | P2a-P2c built and tested in the cloud; wait: the Android check needed Remote Control |
+| same, with the PC | 2026-12-24T16:52:00-05:00 | 2026-12-24T18:16:00-05:00 | 1h 24m | - | Android check on the PC's emulator passed; wait: a day without another drawing change (the rule was dropped that night) |
+| same | 2026-12-24T23:43:00-05:00 | 2026-12-25T01:03:44-05:00 | 0h 55m | dd79b1fe, 67b701c9, 4fb08465, f8e245d2, c8eee62e | P2a-P2d on main, timed, live; 25m waiting for CI not counted |
+
+Started 2026-12-24T05:50:00-05:00 · Resolved 2026-12-25T01:03:44-05:00 · Elapsed 19h 13m · Active 4h 16m
+
+## Outcome (2026-12-25)
+**Intent.** The web shows the same 3D table as the Android app, not only the 2D map.
+
+**Applied solution.** One renderer for both, drawn by Filament 1.75.1.
+- **P2a** (dd79b1fe): `TableRenderer`, `HdBoard` and `HeatGuard` moved to `commonMain` over the new interface `Gpu3d`; Android's side is `AndroidGpu.kt`. `terrain.mat` takes its see-through spots as one `mat4`, because the web cannot set an array. On the PC's emulator 18 pairs of pictures before and after look alike and the frame rate is within -3% to +6%.
+- **P2b** (67b701c9): the web's side, `WebGpu.kt` and `table3d/gpu.mjs`; Filament's files come from its GitHub release at build time (`settings.gradle.kts`, `app/build.gradle.kts`) and are fetched when 3D is first opened. APP-218's fix is in both sides.
+- **P2c** (4fb08465): whole sprite sheets, one file each (`sprites/sheets/`, 7.8 MB, only those of the match). They are cut in the page's JavaScript: handing pixels to Kotlin/Wasm costs about 25 ms a MB and stopped the page for 1.7 s. The look also adapts to a slow graphics card here (`SpeedGuard`), planned for P2d.
+- **Timing** (f8e245d2, `docs/web-3d-spike.md`): 2.02 ms a frame at 1920x1080 on an RTX 3060 Laptop, so the web starts with the full look.
+- **P2d** (c8eee62e): the 2D/3D button for everybody. A match opens on the 2D map and fetches nothing of 3D before the button.
+
+Tests: `TableRendererTest` (10, on `FakeGpu`), `SpeedGuardTest` (4), `test_pack_web_sprites.py`, and the 3D match of `test_web_browsers.mjs` in Firefox, WebKit and Chromium. Tried by hand in Chromium: camera, wheel, pinch, edge turn, hover, tap, long press, dragging a model with mouse and finger, a shot, Eye view, menu, resizing, screen scaling, a hidden tab, the map builder, a failed download, a lost graphics context.
+
+Differences from the plan:
+- The materials (`table3d/materials/`) are checked at each visit, not kept a year: their names carry no version.
+- The browser test does not tap a figure.
+- `sprite.filamat`, rebuilt from its unchanged source, differs in 12 bytes; the old file was kept.
+
+**Left out.** Not tried on the web: a BLAST aim and its ring, a table with fire or smoke, the followed shot. They run the same shared code as on Android, where a BLAST aim and a lava table were checked. Not measured: the time to open 3D in an ordinary browser window, and a phone's browser. **Phone test:** APP-120.
