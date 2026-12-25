@@ -34,3 +34,15 @@ Commit: `RULES: RULES-36 the Slavemaster's Move Command is a Move ACTION to the 
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| secondary account, cloud (Opus) | 2026-12-25T09:15:00-05:00 | 2026-12-25T09:41:00-05:00 | 26m | 2c9e1509, 50335cfb | done (PR 246); stale check: no drift |
+
+## Outcome (2026-12-25)
+**Intent.** Press Down was worked out in the middle of the first blow, and the Slavemaster's Move Command was a jump to a cell the game picked, never offered beside an enemy.
+
+**Applied solution** (PR 246, as planned).
+- **Press Down** (2c9e1509): the second attack is the last step of the first, and needs the target still on the table and within 1". `GreedTest`.
+- **Slavemaster** (50335cfb): `commandedMove` in `GameSpecials.kt` carries out the Move ACTION for both Hegemon's Will and Slavemaster; the prompt names the rule. `CourtSpellAiTest`, `SessionTest`.
+
+**Left out:** nothing.
+
+**Phone test:** RULES-36 in 07.
