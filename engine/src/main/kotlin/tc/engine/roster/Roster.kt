@@ -41,6 +41,7 @@ enum class Block { NEVER, NOW }
 data class Problem(val severity: Severity, val text: String, val budget: Boolean = false)
 
 object Rosters {
+    private const val MAX_ELITES = 6
     private val json = Json { ignoreUnknownKeys = true; prettyPrint = false }
 
     /**
@@ -680,6 +681,9 @@ object Rosters {
             val max = variant?.max?.get(id) ?: data.models.getValue(id).max
             if (max != null && defs.size > max) err(Tr.t("roster.at_most_you_have", "v" to data.models.getValue(id).name, "max" to max, "size" to defs.size))
         }
+        // Maximum Elites (Rulebook p.42): the Keyword counts after the variant's own rules, Mercenaries included
+        val elites = entries.count { "ELITE" in it.keywords }
+        if (elites > MAX_ELITES) err(Tr.t("roster.at_most_elites", "max" to MAX_ELITES, "size" to elites))
         // a Mercenary entry with several loadouts is still 0-1 (Mamluk Faris, Mercenaries p.12)
         for (ids in MAMLUK) { val n = entries.count { it.id in ids }; if (n > 1) err(Tr.t("roster.mamluk_at_most_whatever_its", "n" to n, "model" to Names.modelNamed("Faris"))) }
         for (d in entries.distinctBy { it.key }.filter { isGuardian(it) }) {

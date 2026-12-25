@@ -126,7 +126,7 @@
  "general/Line of Sight": "SimTest.walls block line of sight and the line is symmetric",
  "general/Linear Terrain": "ObstacleSqueezeTest.p19 a model crosses a sandbag line in one move but cannot stop on it",
  "general/MINED": "MineChargeTest.a charge sets off a mine on its way and a model still standing goes on into contact (Rulebook p26)",
- "general/Maximum Elites": "not in the game, the Builder accepts more than 6 ELITE models: BUILDER-31 (finding)",
+ "general/Maximum Elites": "CourtBuilderTest.p42 Maximum Elites - a warband never has more than 6 ELITE models, a hired Mercenary included",
  "general/Measuring the Range": "GeometryTest.rangeP20FromBaseEdges",
  "general/Melee Attacks": "ResolverTest.resolver builds the fixture's dice and odds from names alone",
  "general/Mercenaries": "MercenaryHiresV11Test.every variant of a hiring faction can hire them (p5)",

@@ -1550,6 +1550,7 @@
  "roster.at_most_heavy_ranged_weapons": "{vName}: como máximo {heavyRangedMax} armas a distancia HEAVY (tienes {n})",
  "roster.at_most_models_can_have": "{vName}: como máximo {most} modelos pueden tener {v} (tienes {n})",
  "roster.at_most_of_together_you": "{vName}: como máximo {most} de {v} en total (tienes {n})",
+ "roster.at_most_elites": "Modelos ELITE: como máximo {max} (tienes {size})",
  "roster.at_most_you_have": "{v}: como máximo {max} (tienes {size})",
  "roster.belongs_to_a_different_warband": "{dName} pertenece a otra variante de Warband",
  "roster.belongs_to_a_warband_variant": "{dName} pertenece a una variante de Warband (elige la variante)",

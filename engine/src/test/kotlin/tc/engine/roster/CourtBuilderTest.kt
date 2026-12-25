@@ -100,4 +100,15 @@ class CourtBuilderTest {
         assertEquals(2, data.gloryCost(data.model("hell-knight+iscariots-rope")) - data.gloryCost(data.model("hell-knight")))
         assertEquals(listOf("LEADER"), data.rule("ostentatious-ornamentation").tags.first { it.startsWith("REQ:") }.removePrefix("REQ:").split('+'))
     }
+
+    @Test fun `p42 Maximum Elites - a warband never has more than 6 ELITE models, a hired Mercenary included`() {
+        // in the Golden Seat of Greed the Goetic Warlock is ELITE: Praetor, Sorcerer, Hunter, 3 Hell Knights and the Warlock are 7
+        val six = arrayOf("praetor" to 1, "sorcerer" to 1, "hunter-left-hand-path" to 1, "hell-knight" to 2, "goetic-warlock" to 1)
+        val seven = arrayOf("praetor" to 1, "sorcerer" to 1, "hunter-left-hand-path" to 1, "hell-knight" to 3, "goetic-warlock" to 1)
+        val limit = "ELITE models: at most 6 (you have 7)"
+        assertTrue(limit in errs(*seven, variant = "greed", budget = 5000), "${errs(*seven, variant = "greed", budget = 5000)}")
+        assertTrue(errs(*six, variant = "greed", budget = 5000).none { "ELITE models" in it })
+        // the Hungering Throne's ELITE Sin Eater counts too (its shared limit with the Hell Knights refuses this one as well)
+        assertTrue(limit in errs("praetor" to 1, "sorcerer" to 1, "hunter-left-hand-path" to 1, "hell-knight" to 3, "sin-eater" to 1, variant = "gluttony", budget = 5000))
+    }
 }

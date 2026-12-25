@@ -1550,6 +1550,7 @@
  "roster.at_most_heavy_ranged_weapons": "{vName}: at most {heavyRangedMax} HEAVY Ranged Weapons (you have {n})",
  "roster.at_most_models_can_have": "{vName}: at most {most} models can have {v} (you have {n})",
  "roster.at_most_of_together_you": "{vName}: at most {most} of {v} together (you have {n})",
+ "roster.at_most_elites": "ELITE models: at most {max} (you have {size})",
  "roster.at_most_you_have": "{v}: at most {max} (you have {size})",
  "roster.belongs_to_a_different_warband": "{dName} belongs to a different warband variant",
  "roster.belongs_to_a_warband_variant": "{dName} belongs to a warband variant (pick the variant)",
