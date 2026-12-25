@@ -56,10 +56,7 @@ class NotSimulatedLabelsTest {
     private fun unmodeled(id: String) = "UNMODELED" in (data.rules[id]?.tags ?: data.weapons[id]?.tags ?: emptyList())
 
     /** Labels that stay although nothing flags the rule: the engine really lacks it, and the item is not tagged UNMODELED (tagging it would add a Builder warning). */
-    private val labelAllow = mapOf(
-        "goetic-warlock-legions|Goetic Magick in a Heretic Legions warband" to "flagged in the Heretic Legions core rule 'Goetic Warlock' under another name",
-        "goetic-warlock-naval|Goetic Magick in a Heretic Legions warband" to "flagged in the Heretic Legions core rule 'Goetic Warlock' under another name",
-    )
+    private val labelAllow = emptyMap<String, String>()
 
     @Test fun `every not simulated label names something the engine leaves out`() {
         val stale = ArrayList<String>()

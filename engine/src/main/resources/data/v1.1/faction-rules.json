@@ -113,8 +113,7 @@
     },
     {
      "name": "Goetic Warlock",
-     "text": "A Goetic Warlock hired by Heretic Legions pays its spells with BLOOD MARKERS on enemies or friendly Wretched (not simulated).",
-     "sim": false
+     "text": "A Goetic Warlock hired by Heretic Legions pays its spells with BLOOD MARKERS on enemies or friendly Wretched."
     }
    ],
    "keyword": "HERETIC",

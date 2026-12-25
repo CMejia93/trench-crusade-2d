@@ -50,6 +50,7 @@ import tc.engine.play.ViewState
 import tc.engine.sim.Action
 import tc.engine.sim.MarkerTake
 import tc.engine.sim.kindName
+import tc.engine.sim.paysInBlood
 import tc.engine.sim.DiceStep
 import tc.engine.sim.RollEvent
 import tc.engine.sim.Status
@@ -657,25 +658,27 @@ internal fun ActionBody(
         }
         is Prompt.PaySin -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val total = sinPick.values.sum()
-            Text(Tr.t("ui.game.pay.head"), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
-            Text(Tr.t("ui.game.pay.text", "what" to p.what, "cost" to sinMarkers(p.cost)), color = P.bone, fontSize = 13.sp)
+            val blood = paysInBlood(p.caster)   // a Warlock of the Heretic Legions pays with the Blood Markers of enemies and friendly Wretched
+            val price = spellMarkers(p.cost, p.caster)
+            Text(Tr.t(if (blood) "ui.game.pay.headBlood" else "ui.game.pay.head"), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
+            Text(Tr.t(if (blood) "ui.game.pay.textBlood" else "ui.game.pay.text", "what" to p.what, "cost" to price), color = P.bone, fontSize = 13.sp)
             Text(Tr.t("ui.game.pay.chosen", "total" to total, "cost" to p.cost), color = if (total == p.cost) P.moss else P.gold, fontWeight = FontWeight.Bold)
             for (h in p.holders) {
                 val mv = view.model(h.id)
                 val n = sinPick[h.id] ?: 0
-                val have = if (h.inside) h.sin + h.blood else h.sin   // a devoured model pays with its Blood Markers too
+                val have = if (blood) h.blood else if (h.inside) h.sin + h.blood else h.sin   // a devoured model pays with its Blood Markers too
                 Row(Modifier.fillMaxWidth().panel(n > 0).padding(8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (mv != null) TokenBadge(mv.glyph.toString(), mv.mine, 28.dp)
                     Column(Modifier.weight(1f)) {
                         Text(mv?.name ?: "", color = P.bone, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                        Text(if (h.inside) Tr.t("ui.game.pay.devoured", "sin" to sinMarkers(h.sin), "blood" to bloodMarkers(h.blood)) else Tr.t(if (h.id == p.caster.id) "ui.game.pay.caster" else "ui.game.pay.holds", "sin" to sinMarkers(h.sin)), color = P.ash, fontSize = 11.sp)
+                        Text(if (blood) Tr.t("ui.game.pay.holds", "sin" to bloodMarkers(h.blood)) else if (h.inside) Tr.t("ui.game.pay.devoured", "sin" to sinMarkers(h.sin), "blood" to bloodMarkers(h.blood)) else Tr.t(if (h.id == p.caster.id) "ui.game.pay.caster" else "ui.game.pay.holds", "sin" to sinMarkers(h.sin)), color = P.ash, fontSize = 11.sp)
                     }
                     Chip("−", false, { if (n > 0) setSinPick(if (n == 1) sinPick - h.id else sinPick + (h.id to n - 1)) }, enabled = n > 0)
                     Text("$n", color = if (n > 0) P.gold else P.ash, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                     Chip("+", false, { if (n < have && total < p.cost) setSinPick(sinPick + (h.id to n + 1)) }, enabled = n < have && total < p.cost)
                 }
             }
-            TacticalButton(Tr.t("ui.game.pay.do", "cost" to sinMarkers(p.cost)), { if (!stale() && total == p.cost) s.paySin(sinPick) }, Modifier.fillMaxWidth(), enabled = total == p.cost)
+            TacticalButton(Tr.t("ui.game.pay.do", "cost" to price), { if (!stale() && total == p.cost) s.paySin(sinPick) }, Modifier.fillMaxWidth(), enabled = total == p.cost)
             TacticalButton(Tr.t("ui.game.pay.auto"), { if (!stale()) s.paySinAuto() }, Modifier.fillMaxWidth(), filled = false)
         }
         is Prompt.ChargeWrap -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1063,7 +1066,7 @@ internal fun Footer(
             is Prompt.DeployAltar -> Tr.t("ui.foot.altar") to P.moss
             is Prompt.WrackWithPain -> Tr.t("ui.foot.wrack", "rule" to ruleName("Wrack with Pain")) to P.ash
             is Prompt.ChargeWrap -> Tr.t("ui.foot.wrap") to P.moss
-            is Prompt.PaySin -> Tr.t("ui.foot.paySin") to P.gold
+            is Prompt.PaySin -> Tr.t(if (paysInBlood(prompt.caster)) "ui.foot.payBlood" else "ui.foot.paySin") to P.gold
             is Prompt.GoFirst -> Tr.t("ui.foot.first") to P.gold
             is Prompt.StrayShot -> Tr.t("ui.foot.stray") to P.amber
             is Prompt.AutomaticTarget -> Tr.t("ui.foot.auto") to P.gold
@@ -1442,7 +1445,7 @@ internal fun CastFlow(
             val costs = list.map { it.cost }.distinct().sorted()
             val sub = when {
                 costs.all { it == 0 } -> Tr.t("ui.game.cast.free")
-                costs.size == 1 -> Tr.t("ui.game.cast.cost", "cost" to sinMarkers(costs[0]))
+                costs.size == 1 -> Tr.t("ui.game.cast.cost", "cost" to spellMarkers(costs[0], p.active))
                 else -> Tr.t("ui.game.cast.range", "from" to costs.first(), "to" to costs.last())
             }
             val n = list.map { it.action.targetId to it.action.cmd }.distinct().size
@@ -1490,7 +1493,7 @@ internal fun CastFlow(
     if (prices.size > 1) Text(Tr.t("ui.game.cast.howMany"), color = P.ash, fontSize = 11.sp)
     for (c in prices) {
         val isArmed = armed == c.action
-        val title = if (c.cost == 0) Tr.t("ui.game.cast.take") else Tr.t("ui.game.cast.spend", "cost" to sinMarkers(c.cost))
+        val title = if (c.cost == 0) Tr.t("ui.game.cast.take") else Tr.t("ui.game.cast.spend", "cost" to spellMarkers(c.cost, p.active))
         val sub = listOfNotNull(if (c.test != null) Tr.t("ui.game.cast.roll") else null, c.stats?.let { Tr.t("ui.game.cast.attack") }, c.area?.let { Tr.n("ui.game.affected", it.rows.size) }).joinToString(" • ").ifEmpty { null }
         MenuRow("✦", title, sub, isArmed, null) {
             if (stale()) return@MenuRow

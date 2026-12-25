@@ -3,11 +3,15 @@ package tc.app
 import tc.engine.i18n.NameKind
 import tc.engine.i18n.Names
 import tc.engine.i18n.Tr
+import tc.engine.sim.ModelState
+import tc.engine.sim.paysInBlood
 
 // APP-64: small phrases that many screens put into their sentences, each with its own singular and plural.
 
 internal fun sinMarkers(n: Int) = Tr.n("ui.n.sin", n)
 internal fun bloodMarkers(n: Int) = Tr.n("ui.n.blood", n)
+/** What a spell costs [caster]: Sin Markers, or Blood Markers for a Warlock of the Heretic Legions (RULES-34). */
+internal fun spellMarkers(n: Int, caster: ModelState?) = if (caster != null && paysInBlood(caster)) bloodMarkers(n) else sinMarkers(n)
 internal fun enemies(n: Int) = Tr.n("ui.n.enemy", n)
 
 /** [label], marked as the choice the game suggests when [on]. */

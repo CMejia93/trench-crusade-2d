@@ -969,9 +969,9 @@ fun GameState.castBlocked(m: ModelState, offered: List<Action.Cast> = castOption
         val reason = when {
             !spellAvailable(m, spell) -> Tr.t("prompt.cast_already")
             !act.freeSpell && cost > have -> {
-                val needs = Tr.n("prompt.cast_needs_sin", cost, "have" to have)
+                val needs = Tr.n(if (paysInBlood(m)) "prompt.cast_needs_blood" else "prompt.cast_needs_sin", cost, "have" to have)
                 // Non Pavebo (Court p.17): the friends whose markers this caster cannot spend
-                val locked = models.filter { it !== m && it.side == m.side && spellUnits(it, m.side) > 0 && spellUnits(it, m.side, m) == 0 }
+                val locked = models.filter { !paysInBlood(m) && it !== m && it.side == m.side && spellUnits(it, m.side) > 0 && spellUnits(it, m.side, m) == 0 }
                 if (locked.isEmpty()) needs else needs + " " + Tr.t("prompt.cast_locked", "rule" to Names.rule("Non Pavebo"), "names" to locked.joinToString { name(it) })
             }
             spell in options -> Tr.t("prompt.cast_not_now")
@@ -1052,7 +1052,7 @@ internal fun GameState.doCast(m: ModelState, a0: Action.Cast, rng: Rng) {
     if (a.spell in castCosts) { if (a.spell in act.castSpells) act.doubled = true; act.castSpells += a.spell }
     showCast(m, a)
     val t = if (a.targetId >= 0) model(a.targetId) else null
-    note(Tr.t("log.specials.casts_sin_markers", "m" to name(m), "v" to Names.shown(spellName(a.spell)), "cost" to a.cost, "v2" to (if (t != null) " " + Tr.t("log.specials.on", "t" to name(t)) else "")))
+    note(Tr.t(if (paysInBlood(m)) "log.specials.casts_blood_markers" else "log.specials.casts_sin_markers", "m" to name(m), "v" to Names.shown(spellName(a.spell)), "cost" to a.cost, "v2" to (if (t != null) " " + Tr.t("log.specials.on", "t" to name(t)) else "")))
     when (a.spell) {
         "charm-of-acedia" -> m.acedia = true
         "dispassionate-gaze" -> {

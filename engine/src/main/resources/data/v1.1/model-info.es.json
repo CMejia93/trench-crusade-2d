@@ -862,7 +862,7 @@
   ],
   "goetic-warlock-legions": [
    {
-    "name": "Goetic Magick in a Heretic Legions warband (not simulated)",
+    "name": "Goetic Magick in a Heretic Legions warband",
     "text": "El Brujo paga sus hechizos con BLOOD MARKERS junto a modelos enemigos o Miserables aliados en lugar de SIN MARKERS (Mercenaries p.13).",
     "enHash": "b1ee750aae138a2d"
    }
@@ -971,7 +971,7 @@
   ],
   "goetic-warlock-naval": [
    {
-    "name": "Goetic Magick in a Heretic Legions warband (not simulated)",
+    "name": "Goetic Magick in a Heretic Legions warband",
     "text": "El Brujo paga sus hechizos con BLOOD MARKERS junto a modelos enemigos o Miserables aliados en lugar de SIN MARKERS (Mercenaries p.13).",
     "enHash": "b1ee750aae138a2d"
    }
