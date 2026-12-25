@@ -1059,12 +1059,6 @@ private fun GameState.attackCore(a: ModelState, w0: WeaponDef, t: ModelState, rn
     }
     // Lightbringer Rifle, Pride Comes Before the Fall (Pride, p.18): a Success or Critical Success makes a target within 2" of a ledge fall over the nearest one.
     if (w.id == "lightbringer-rifle" && roll != RollResult.FAILURE && t.alive && "FLYING" !in t.def.keywords) pushOverLedge(t, rng)
-    // Herodic Hammer, Press Down (Greed, p.23): a hit that leaves a small non-ELITE enemy (32mm or less) in the fight earns one more Melee Attack against it.
-    if (w.id == "herodic-hammer" && !pressingDown && !friendly && roll != RollResult.FAILURE && a.alive && t.alive && "ELITE" !in t.def.keywords && t.def.baseMm <= 32 && !over) {
-        note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.press_down_swings_the_again", "a" to name(a), "t" to name(t), "weapon" to Names.weaponNamed("Herodic Hammer")))
-        pressingDown = true
-        try { resolveAttack(a, w, t, rng) } finally { pressingDown = false }
-    }
     if (w.kind == WeaponKind.MELEE && t.alive && t.blood > bloodBefore) {
         val placed = t.blood - bloodBefore
         if ("belly-of-the-beast" in t.def.abilities) { addBlood(a, 1, t); note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.blood_marker_on_3", "a" to name(a), "rule" to Names.rule("Belly of the Beast"))) }
@@ -1125,6 +1119,13 @@ private fun GameState.attackCore(a: ModelState, w0: WeaponDef, t: ModelState, rn
     }
     // Terrifying Hallucinations (Parasite Grenades, Black Grail p.8): after the Injury Roll the target can be moved up to 3" in a straight line
     if (w.id == "parasite-grenades" && t.alive && t.onTable && !over) forcedLine(a, t, 3, Names.heading("Terrifying Hallucinations"), rng)
+    // Herodic Hammer, Press Down (Greed, p.23): a hit that leaves a small non-ELITE enemy (32mm or less) in the fight earns one more Melee Attack against it,
+    // RULES-36: once all of the first is done (its log line, Strike and Fall); a target that fell out of reach is not struck again.
+    if (w.id == "herodic-hammer" && !pressingDown && !friendly && roll != RollResult.FAILURE && a.alive && t.alive && "ELITE" !in t.def.keywords && t.def.baseMm <= 32 && !over && a.onTable && t.onTable && near(a, t)) {
+        note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.press_down_swings_the_again", "a" to name(a), "t" to name(t), "weapon" to Names.weaponNamed("Herodic Hammer")))
+        pressingDown = true
+        try { resolveAttack(a, w, t, rng) } finally { pressingDown = false }
+    }
     return true
 }
 
