@@ -1,1 +1,16 @@
-{}
+{
+ "amalgam-rules": "BlackGrailRulesTest.Amalgam - Absorb removes a Blood Marker and gives TOUGH back for a large model (p16)",
+ "amalgam/Amalgam (p.16)": "BlackGrailV11Test.entry Battlekit sentences (pp13-16)",
+ "bereaved/The Bereaved (p.17)": "DirgeV11Test.The Bereaved - Ranged Weapons, Grenades and some kit, only Hellfly Host (p17)",
+ "broken-crown/Locus of Despair": "BlackGrailRulesTest.Broken Crown - enemies within 1 inch gain an Infection Marker when the wearer is Activated (p18)",
+ "corpse-guard/Corpse Guard (p.12)": "BlackGrailV11Test.a full legal warband at the printed prices",
+ "executor/The Executor (p.17)": "DirgeV11Test.The Executor and The Fallen - 1 Executor, 0-2 Plague Knights, no Lord, Amalgam or Thralls (p17)",
+ "gluttonous-arsenal-ranged/One weapon, two profiles": "BlackGrailRulesTest.Putrid Spray - the Gluttonous Arsenal infects in melee and is also a 16 inch AUTOMATIC 3 gun (p16)",
+ "gluttonous-arsenal/One weapon, two profiles": "BlackGrailRulesTest.Putrid Spray - the Gluttonous Arsenal infects in melee and is also a 16 inch AUTOMATIC 3 gun (p16)",
+ "grail-hound/Grail Hound (p.15)": "BlackGrailV11Test.entry Battlekit sentences (pp13-16)",
+ "grail-thrall/Grail Thrall (p.13)": "BlackGrailV11Test.entry Battlekit sentences (pp13-16)",
+ "herald-of-beelzebub/Herald of Beelzebub (p.14)": "BlackGrailV11Test.entry Battlekit sentences (pp13-16)",
+ "lord-of-tumours/Lord of Tumours (p.10)": "BlackGrailV11Test.the Order of the Fly - a Lord with up to 2 Plague Knights, or 1-3 Plague Knights (pp10-11)",
+ "plague-knight/Plague Knight (p.11)": "BlackGrailV11Test.the Order of the Fly - a Lord with up to 2 Plague Knights, or 1-3 Plague Knights (pp10-11)",
+ "thrall-attack/Overwhelming Horde (unarmed)": "BlackGrailSimTest.Overwhelming Horde - +1 DICE per other friendly model within 3 inches"
+}

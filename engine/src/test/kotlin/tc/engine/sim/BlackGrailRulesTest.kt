@@ -200,4 +200,114 @@ class BlackGrailRulesTest {
             assertTrue(g.invariantViolations().isEmpty(), "${g.invariantViolations()}")
         })
     }
+
+    private fun ctx(g: GameState, a: Int, weapon: String, t: Int) = g.attackContext(g.models[a], data.weapon(weapon), g.models[t])
+    private fun spec(g: GameState, a: Int, weapon: String, t: Int) = g.cache.get(ctx(g, a, weapon, t)).first.spec
+    /** One Melee Attack of model 0 on model 1 with every die a 4: it hits and places markers without taking the target Out. */
+    private fun GameState.strike(weapon: String) = resolveAttack(models[0], data.weapon(weapon), models[1], ScriptedRng(List(30) { 4 }))
+
+    @Test fun `Grovelling Followers - each Grail Devotee adds +1 INJURY MODIFIER to Melee Attacks only (p8)`() {
+        fun mods(kit: String): Pair<Int, Int> {
+            val g = game(t(0, "corpse-guard+sword-axe+putrid-shotgun$kit", 5), t(1, "azeb-skirmisher", 6))
+            return spec(g, 0, "sword-axe", 1).injMod to spec(g, 0, "putrid-shotgun", 1).injMod
+        }
+        val (melee, ranged) = mods("")
+        assertEquals(melee + 1 to ranged, mods("+grail-devotee"))
+        assertEquals(melee + 2 to ranged, mods("+grail-devotee+grail-devotee-glory"))
+    }
+
+    @Test fun `Enhanced Vision - the Compound Eyes Helmet gives +1 DICE to Ranged Attacks, not to Melee (p8)`() {
+        fun nets(kit: String): Pair<Int, Int> {
+            val g = game(t(0, "corpse-guard+sword-axe+putrid-shotgun$kit", 5), t(1, "azeb-skirmisher", 6))
+            return spec(g, 0, "putrid-shotgun", 1).hitNet to spec(g, 0, "sword-axe", 1).hitNet
+        }
+        val (ranged, melee) = nets("")
+        assertEquals(ranged + 1 to melee, nets("+compound-eyes-helmet"))
+    }
+
+    @Test fun `Infection Markers - Beelzebub's Axe and the Putrid Shotgun place them instead of Blood Markers (pp8-9)`() {
+        for (weapon in listOf("beelzebubs-axe", "putrid-shotgun")) {
+            val g = game(t(0, "corpse-guard+$weapon", 5), t(1, "brazen-bull", 7))
+            g.strike(weapon)
+            assertTrue(g.models[1].infection > 0, weapon); assertEquals(0, g.models[1].blood, weapon)
+        }
+        val g = game(t(0, "azeb-skirmisher+sword-axe", 5), t(1, "brazen-bull", 7))
+        g.strike("sword-axe")
+        assertTrue(g.models[1].blood > 0); assertEquals(0, g.models[1].infection)
+    }
+
+    @Test fun `Semi-Sentient Bullets - the Infested Rifle places Infection Markers on a Critical Success only (p8)`() {
+        fun markers(die: Int): Pair<Int, Int> {
+            val g = game(t(0, "herald-of-beelzebub+infested-rifle", 5), t(1, "brazen-bull", 15))
+            g.resolveAttack(g.models[0], data.weapon("infested-rifle"), g.models[1], ScriptedRng(List(30) { die }))
+            return g.models[1].infection to g.models[1].blood
+        }
+        val (crit, critBlood) = markers(6)
+        assertTrue(crit > 0); assertEquals(0, critBlood)
+        val (plain, plainBlood) = markers(4)
+        assertEquals(0, plain); assertTrue(plainBlood > 0)
+    }
+
+    @Test fun `Beelzebub's Touch - a Melee Attack of the Lord that places markers adds 1 Infection Marker (p10)`() {
+        val g = game(t(0, "lord-of-tumours+sword-axe", 5), t(1, "brazen-bull", 7))
+        g.strike("sword-axe")
+        assertTrue(g.models[1].blood > 0); assertEquals(1, g.models[1].infection)
+        val other = game(t(0, "plague-knight+sword-axe", 5), t(1, "brazen-bull", 7))
+        other.strike("sword-axe")
+        assertEquals(0, other.models[1].infection)
+    }
+
+    @Test fun `Crushing Blows - the Lord without a Melee Weapon attacks with CLEAVE 2 (p10)`() {
+        val g = game(t(0, "lord-of-tumours", 5), t(1, "brazen-bull", 7))
+        assertEquals(listOf("crushing-blows"), g.legalActions().filterIsInstance<Action.Fight>().map { it.weaponId }.distinct())
+        assertTrue("CLEAVE 2" in data.weapon("crushing-blows").tags)
+        g.apply(g.legalActions().filterIsInstance<Action.Fight>().first(), ScriptedRng(List(60) { 2 }))
+        assertEquals(2, g.log!!.count { "strikes" in it && "with Crushing Blows" in it }, g.log.toString())
+    }
+
+    @Test fun `Parasite Host - the Corpse Guard removes its own Infection Marker first when its Melee Attack places markers (p12)`() {
+        val g = game(t(0, "corpse-guard+sword-axe", 5), t(1, "brazen-bull", 7))
+        g.models[0].infection = 1; g.models[0].blood = 1
+        g.strike("sword-axe")
+        assertEquals(0 to 1, g.models[0].infection to g.models[0].blood)
+        val other = game(t(0, "plague-knight+sword-axe", 5), t(1, "brazen-bull", 7))
+        other.models[0].infection = 1
+        other.strike("sword-axe")
+        assertEquals(1, other.models[0].infection)
+    }
+
+    @Test fun `Infested Carcasses - the Grail Hound's Teeth & Claws place Infection Markers once bought (p15)`() {
+        fun placed(key: String): Pair<Int, Int> {
+            val g = game(t(0, key, 5), t(1, "brazen-bull", 7))
+            assertEquals(listOf("grail-hound-teeth"), g.legalActions().filterIsInstance<Action.Fight>().map { it.weaponId }.distinct())
+            g.strike("grail-hound-teeth")
+            return g.models[1].infection to g.models[1].blood
+        }
+        val (infected, blood) = placed("grail-hound+infested-carcasses")
+        assertTrue(infected > 0); assertEquals(0, blood)
+        assertEquals(0, placed("grail-hound").first)
+    }
+
+    @Test fun `Putrid Spray - the Gluttonous Arsenal infects in melee and is also a 16 inch AUTOMATIC 3 gun (p16)`() {
+        val melee = data.weapon("gluttonous-arsenal"); val gun = data.weapon("gluttonous-arsenal-ranged")
+        assertTrue("CLEAVE 3" in melee.tags); assertTrue("ASSAULT" in gun.tags && "AUTOMATIC 3" in gun.tags && "INFECTION MARKERS" !in gun.tags); assertEquals(16, gun.range)
+        val g = game(t(0, "amalgam", 5), t(1, "brazen-bull", 8))
+        assertTrue("gluttonous-arsenal" in g.legalActions().filterIsInstance<Action.Fight>().map { it.weaponId })
+        g.strike("gluttonous-arsenal")
+        assertTrue(g.models[1].infection > 0); assertEquals(0, g.models[1].blood)
+    }
+
+    /** What the computer takes when its only choice besides ending the Activation is one of these spells. */
+    private fun aiCasts(g: GameState, spell: String): Boolean {
+        val pick = HeuristicAi(Personality.BALANCED).pickAction(g, casts(g, spell) + Action.End, SeededRng(1))
+        return pick is Action.Cast && pick.spell == spell
+    }
+
+    @Test fun `Hegemon's Will - the computer commands a Bereaved when it has Infection Markers to spend (p17)`() {
+        val g = game(t(0, "executor+hegemons-will", 3), t(0, "bereaved+musket", 5, 8), t(1, "azeb-skirmisher", 18))
+        g.models[2].infection = 3
+        assertTrue(aiCasts(g, "hegemons-will"), "${casts(g, "hegemons-will")}")
+        g.models[2].infection = 0
+        assertFalse(aiCasts(g, "hegemons-will"))
+    }
 }
