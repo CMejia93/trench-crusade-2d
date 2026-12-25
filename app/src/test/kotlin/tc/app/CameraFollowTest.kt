@@ -59,7 +59,8 @@ class CameraFollowTest {
         repeat(4) { rule.runOnUiThread { cam.send("in") }; run(300) }
         assertEquals(15f, centre().x, 0.01f)
     }
-    private fun run(ms: Long) { rule.mainClock.advanceTimeBy(ms); rule.waitForIdle() }
+    /** Idle first: under Robolectric a state written here reaches the composition only then, and with nothing else moving [ms] would pass before it. */
+    private fun run(ms: Long) { rule.waitForIdle(); rule.mainClock.advanceTimeBy(ms); rule.waitForIdle() }
     private fun centre(): Offset = rule.runOnUiThread { focus.centre!!() }
     private fun play(id: Int, from: Int, to: Int, kind: String = "move", part: Boolean = false) {
         rule.runOnUiThread { if (Settings.cameraFollow) lock = 1; playing = Fx(id, Motion.Travel(1, listOf(Pos(from, 15), Pos(to, 15)), kind, part = part), 2000, false, "") to uptimeMillis() }
