@@ -2,7 +2,7 @@
 
 Written against 4fb08465 (main, 2026-12-25, the planner). No code changed or run. Checked by the planner against the pages (2026-12-25): the book wins over `item-info.json`, which is wrong in the places named below. The books are not needed again except where it says "read". Never copy book text into the repo.
 
-**Lane, model, size:** [THREAD] [Opus], one thread, a commit per item. Part A (common kit) 4-5 h, part B (☼ items) 3 h. Part C (Trench Companion, Lordship of This World, Piece of Silver) about 10 h more, and **only if Christian asks for it** (question sent 2026-12-25).
+**Lane, model, size:** [THREAD] [Opus], one thread, a commit per item. Part A (common kit) 4-5 h, part B (☼ items) 3 h. Part C (Trench Companion, Lordship of This World, Piece of Silver) about 10 h more, **approved by Christian on 2026-12-25**; it starts once RULES-36 and DOCS-17 are on main (same files).
 **Order:** after MOVE-22 is merged or closed, and after the RULES-30 to 35 thread (same files: `GameAttacks.kt`, `GameTurns.kt`, `GameMovement.kt`).
 **Collisions checked (4fb08465):** as `archive/2026-12-25-rules-30-35-general-rules.md`. RULES-27 edits `item-info.json` too (another entry).
 
@@ -27,12 +27,12 @@ Written against 4fb08465 (main, 2026-12-25, the planner). No code changed or run
 5. **Bestial Skin Cloak, Spirit of the Beast:** once per Turn +1 DICE or +1 INJURY DICE on a Melee Attack, or +1 DICE on a Dash. As the other once-per-Turn choices: asked before the roll. AI: the Dash if it would then charge, else whichever adds more to the chance of Down. The Hunter who has it cannot cast Oracle Beast Cloak: `oracleTurn`'s condition and its odds.
 6. **Cruel Helmet, Gruesome Weight:** the model is deployed Down. **Our text for the rest is wrong:** the book says that when it is the target of a **Torture ACTION** on Turn 1 before it has Activated, the model that tortures gains 1 extra **SIN MARKER**, even if the attack misses. Correct EN and ES. A Torture of a Down model is not offered today (`GameSpecials.kt:361`, `it.status == Status.ACTIVE`), and Court p.9 does not ask for a standing one: allow it at least for this model, and AI and odds with it. Deployed Down is without a Blood Marker: nothing took it Down.
 
-## Part C: only with Christian's yes
+## Part C: approved by Christian (2026-12-25)
 0. **Trench Companion** (1-3 ☼, p.74): not a small effect but a **second model**, an animal with its own profile (8", +0 Melee, no armour, 25 mm, Agile, no Battlekit). It deploys after its owner, counts for the Initiative and not for Morale Checks. Options at +1 ☼ each: a Fireteam with its owner; one of Guardian, Hellbeast, Martyrdom Companion, Mercy Companion (the last drags Down friends). Our text ("cannot be disbanded") is not in the book: correct it in any case, in part B. Needs the Builder (a model that hangs on an item), deployment, a figure, the AI. About 4 h.
 1. **Lordship of This World** (9 ☼): after deployment, move one terrain piece up to 8" by 8" by 6", with enemies on it carried along and those under it deployed again. The board, its sight and clearance maps, objectives, 2D and 3D pictures and online play must all take a changed table before Turn 1, plus a screen to pick and drag the piece. About 4 h.
 2. **Piece of Silver** (12 ☼): three dice set to 6 that may replace a die about to be rolled, one per roll, never an Injury or Bloodbath Roll. Asked before nearly every roll: it needs a control that does not interrupt (a counter to arm before the roll), a rule for the AI, and dice that come from a pool in `SuccessRoll`. About 2 h.
 The page of Lordship says nothing of 1" from other terrain, which our text adds: correct it.
-Without a yes the three stay labelled "not simulated", and 02 "Known gaps" names them as the only ones.
+As each one is built, take it off 02 "Known gaps", which names these three as the only match kit left. One commit per item, each on main by itself, in the order Piece of Silver, Trench Companion, Lordship of This World (smallest first).
 
 Commits: `RULES: RULES-34 <item>: <what it now does>`.
 
@@ -46,7 +46,7 @@ Each item's test; after each part `python tools/quicktest.py --run` and the slow
 | secondary account, cloud (Opus) | 2026-12-25T03:26:00-05:00 | 2026-12-25T04:29:00-05:00 | 1h 3m | 33591b1e to 463e9046 | parts A and B done, A7 amended; part C waits for Christian |
 
 ## Progress (2026-12-25)
-Parts A and B are on main (pull request 244). Part C is not started: it needs Christian's yes. The Outcome is written when part C is built or dropped.
+Parts A and B are on main (pull request 244). Part C is approved (Christian, 2026-12-25) and not started. The Outcome is written when it is built.
 - **A1 Silenced Pistol** (33591b1e), **A2 Hellbound Soul Contract** (aecedd5c, `onOut`), **A3 Blasphemous Staff** (b7617d9a), **A4 Tartarus Claws** (17b9182c, `harrowingAssault`, a card for a human), **A5 Goetic Warlock** (72bbde63, `paysInBlood`), **A6 Gather Knowledge** (78b1cf10), **A7 Petals of Blood Roses** (9cb6ec66, `gloriousAdvance`).
 - **B1 Great Banner** (fd28362d, `rally`), **B2 Ducal Winged Armour** (7261be14, `standfast`, now for falls and hazards too, so for Machine Armour as well), **B3 Regimental Kaşik** (70477de5, `lostForMorale`), **B4 Sniper Scope** (c732dc54, `scopedRifle`), **B5 Bestial Skin Cloak** (016c9b65, `beastSpirit`, `beastDash`, cards for a human), **B6 Cruel Helmet** (efd15ecf, `gruesome`). The texts of Trench Companion and Lordship of This World say what the book says (463e9046); both stay labelled.
 - Tests: `UnplayedKitTest`, one per item or more. Seven lists against the New Antioch line, 120 games each on seed 11, and two of them again on seed 12: 440 wins of 1,080 after, 446 before. No list moved beyond chance.
