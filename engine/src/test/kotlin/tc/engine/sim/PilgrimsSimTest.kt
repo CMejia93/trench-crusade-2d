@@ -151,6 +151,24 @@ class PilgrimsSimTest {
         assertTrue(plain.act.ended)
     }
 
+    @Test fun `Unholy Trinket - the same Talisman as the Blessed Icon, once a game (Rulebook p 41) - RULES-23`() {
+        val g = game(Triple(0, m("heretic-trooper+unholy-trinket"), p(3, 3)), Triple(1, m("azeb-skirmisher"), p(28, 6)))
+        assertEquals("unholy-trinket", g.talisman(g.models[0]))
+        g.apply(g.legalActions().filterIsInstance<Action.Dash>().first(), ScriptedRng(List(6) { 1 }))
+        assertFalse(g.act.ended, "the Trinket keeps the Activation going")
+        assertTrue("unholy-trinket" in g.models[0].usedUp)
+        assertFalse("blessed-icon" in g.models[0].usedUp)
+        assertTrue(g.log!!.any { "Unholy Trinket (Talisman)" in it }, "the log names the Trinket: ${g.log}")
+        assertEquals("Unholy Trinket", tc.engine.play.Prompt.BlessedIcon(g.models[0], "x").item)
+
+        val spent = game(Triple(0, m("heretic-trooper+unholy-trinket"), p(3, 3)), Triple(1, m("azeb-skirmisher"), p(28, 6)))
+        spent.models[0].usedUp += "unholy-trinket"
+        spent.apply(spent.legalActions().filterIsInstance<Action.Dash>().first(), ScriptedRng(List(6) { 1 }))
+        assertTrue(spent.act.ended, "once a game")
+        val w = tc.engine.roster.Rosters.validate(data, tc.engine.roster.Roster("t", mapOf("heretic-trooper+unholy-trinket" to 1), 700)).map { it.text }
+        assertTrue(w.none { "Trinket" in it }, "no warning in the Builder: $w")
+    }
+
     @Test fun `Whip of God - the Castigator may strike a friend within 1 inch, and a friend taken Out adds a die to the next Morale Check`() {
         val g = game(Triple(0, m("castigator+trench-club"), p(3, 3)), Triple(0, m("trench-pilgrim"), p(4, 3)), Triple(1, m("azeb-skirmisher"), p(28, 6)))
         val fight = g.legalActions().filterIsInstance<Action.Fight>().single { it.targetId == 1 }

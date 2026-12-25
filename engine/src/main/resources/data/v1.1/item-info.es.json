@@ -1723,8 +1723,8 @@
    "rules": [
     {
      "name": "Dangerous",
-     "text": "Coloca 1 BLOOD MARKER junto al modelo que usa esta arma si hace un ataque cuerpo a cuerpo y la tirada de éxito es un éxito o un éxito crítico. (No simulado.)",
-     "enHash": "9dc1f657bd2e60e6"
+     "text": "Coloca 1 BLOOD MARKER junto al modelo que usa esta arma si hace un ataque cuerpo a cuerpo y la tirada de éxito es un éxito o un éxito crítico.",
+     "enHash": "0f2d031ef71331d3"
     }
    ]
   },
@@ -1755,8 +1755,8 @@
    "rules": [
     {
      "name": "Overcharge",
-     "text": "Al elegir una Escopeta de barco para hacer un ataque a distancia, puedes decir que el modelo atacante sobrecargará el arma (Sobrecarga). Para hacerlo, el modelo debe tener la palabra clave STRONG o estar en contacto con un modelo aliado. Un ataque a distancia sobrecargado gana las palabras clave BLAST 3\" y RELOAD. Después de resolver un ataque sobrecargado, coloca 1 BLOOD MARKER junto al modelo que hizo el ataque, y su activación termina de inmediato. (No simulado: el simulador nunca sobrecarga.)",
-     "enHash": "913904d586c317ee"
+     "text": "Al elegir una Escopeta de barco para hacer un ataque a distancia, puedes decir que el modelo atacante sobrecargará el arma (Sobrecarga). Para hacerlo, el modelo debe tener la palabra clave STRONG o estar en contacto con un modelo aliado. Un ataque a distancia sobrecargado gana las palabras clave BLAST 3\" y RELOAD. Después de resolver un ataque sobrecargado, coloca 1 BLOOD MARKER junto al modelo que hizo el ataque, y su activación termina de inmediato.",
+     "enHash": "785e85c84833a3db"
     }
    ]
   },
@@ -1786,8 +1786,8 @@
    "rules": [
     {
      "name": "Talisman",
-     "text": "Una vez durante la partida, cuando una tirada de éxito arriesgada de un modelo con un Icono bendito es un fracaso, puedes decir que el modelo lo usará. Si lo haces, la activación del modelo no termina. (No simulado.)",
-     "enHash": "fedc5f9c2d0a3572"
+     "text": "Una vez durante la partida, cuando una tirada de éxito arriesgada de un modelo con un Icono bendito es un fracaso, puedes decir que el modelo lo usará. Si lo haces, la activación del modelo no termina.",
+     "enHash": "793f77f5a332565f"
     }
    ]
   },
@@ -1808,11 +1808,6 @@
      "name": "Seek Martyrdom",
      "text": "Cuando un Prisionero eclesiástico hace una ACTION de Detonar, haz una tirada de herida para el Prisionero eclesiástico tirando 4D6 y sumando los 4 dados. Si un Prisionero eclesiástico detona su Artefacto de martirio y sobrevive a la partida, debes comprarle un nuevo Artefacto de martirio por 25 ducados o usarlo sin uno.",
      "enHash": "2c202fcb2614bfea"
-    },
-    {
-     "name": "Simulator",
-     "text": "No simulado: la ACTION de Detonar.",
-     "enHash": "4fda72e5b684624b"
     }
    ]
   },
@@ -1820,8 +1815,8 @@
    "rules": [
     {
      "name": "Last Act",
-     "text": "Suma +1 INJURY DICE a las tiradas de herida de los modelos que estén a 1\" o menos de un Prisionero eclesiástico con un Minenhelm cuando hace una ACTION de Detonar (para un total de +2 INJURY DICE en lugar de +1). Los Prisioneros eclesiásticos que tienen un Minenhelm mueren automáticamente cuando detona su Artefacto de martirio. (No simulado.)",
-     "enHash": "845b269ae5151434"
+     "text": "Suma +1 INJURY DICE a las tiradas de herida de los modelos que estén a 1\" o menos de un Prisionero eclesiástico con un Minenhelm cuando hace una ACTION de Detonar (para un total de +2 INJURY DICE en lugar de +1). Los Prisioneros eclesiásticos que tienen un Minenhelm mueren automáticamente cuando detona su Artefacto de martirio.",
+     "enHash": "487c8f93c14ed332"
     },
     {
      "name": "Minenhelm Slam",
@@ -2055,8 +2050,8 @@
    "rules": [
     {
      "name": "Weighted with Sin",
-     "text": "Resta 1\" a la característica de Movimiento de un modelo con una Piedra de molino bendita, pero suma +2 INJURY DICE por la regla especial Piedras de molino castigadoras en lugar del habitual +1 INJURY DICE (simulado). Si el modelo deja fuera de combate a un enemigo con un ataque cuerpo a cuerpo puede liberarse de la Piedra de molino, recuperando su Movimiento completo más 1\" y usando Piedras de molino castigadoras con normalidad (no simulado).",
-     "enHash": "ea662c1fbbbe026b"
+     "text": "Resta 1\" a la característica de Movimiento de un modelo con una Piedra de molino bendita, pero suma +2 INJURY DICE por la regla especial Piedras de molino castigadoras en lugar del habitual +1 INJURY DICE. Si el modelo deja fuera de combate a un enemigo con un ataque cuerpo a cuerpo puede liberarse de la Piedra de molino, recuperando su Movimiento completo más 1\" y usando Piedras de molino castigadoras con normalidad.",
+     "enHash": "72e1f12b72f6b6f5"
     }
    ]
   },

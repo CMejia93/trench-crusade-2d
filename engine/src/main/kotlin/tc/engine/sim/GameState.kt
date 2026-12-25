@@ -250,7 +250,7 @@ interface BloodChooser {
     fun meatShield(g: GameState, target: ModelState, wretched: ModelState, attacker: ModelState): Boolean = g.autoMeatShield(target, wretched)
     /** Bodyguard (Trench Pilgrims): the Communicant [guard] could take the hit that landed on the PILGRIM [target]. */
     fun bodyguard(g: GameState, target: ModelState, guard: ModelState, attacker: ModelState): Boolean = g.autoMeatShield(target, guard)
-    /** Blessed Icon, Talisman (once a game): [m]'s Risky Success Roll ([what]) failed; use the Icon so that the Activation does not end? The default uses it. */
+    /** Blessed Icon or Unholy Trinket, Talisman (once a game): [m]'s Risky Success Roll ([what]) failed; use the item so that the Activation does not end? The default uses it. */
     fun blessedIcon(g: GameState, m: ModelState, what: String): Boolean = true
     /**
      * Puppet Master ACTION (Heretic Legions p.8, Naval Raiders p.22): [by] may make a forced move with [t] to one of [options] (straight lines of up to [rolled]");
@@ -760,6 +760,8 @@ class GameState(
     /** The Movement Characteristic as it stands: the Wind Amulet's +3, Thunderbolt of Alamut's +2, the Sandstorm's -1. */
     fun moveStat(m: ModelState): Int = maxOf(0, m.def.move + (if ("millstone-freed" in m.usedUp) 2 else 0) + (if (m.windActive) 3 else 0) + (if (hasKit(m, "thunderbolt-of-alamut")) 2 else 0) - (if (m.sandstorm) 1 else 0))
     fun hasKit(m: ModelState, id: String) = id in m.def.gear || id in m.def.abilities
+    /** The Talisman [m] carries and has not used yet, by its id: a Blessed Icon (Rulebook p.39) or an Unholy Trinket (p.41). */
+    fun talisman(m: ModelState): String? = TALISMANS.firstOrNull { hasKit(m, it) && it !in m.usedUp }
     /** SIM-6: does this model have the LEADER Keyword's effect, by itself or from its Equipment ([GameData.isLeader])? */
     fun isLeader(m: ModelState) = data.isLeader(m.def)
     /** Death From On High (Tank Palanquin, Heretic Legions p.14): +3" to the height of the model when deciding Elevated Position for its Ranged Attacks. */
@@ -1044,3 +1046,6 @@ internal val HELLFIRE_SPIT = WeaponDef(
 
 /** The Ranged Attack a Burning Inferno spell makes (Court p.11). Burning Inferno itself is an innate Goetic Spell, cast with a Cast Spell ACTION: this profile is never a weapon the model carries or shoots. */
 const val INFERNO_ATTACK = "burning-inferno-attack"
+
+/** The items with the Talisman rule: once a game a failed Risky Success Roll does not end the Activation (Rulebook p.39, p.41). */
+val TALISMANS = listOf("blessed-icon", "unholy-trinket")

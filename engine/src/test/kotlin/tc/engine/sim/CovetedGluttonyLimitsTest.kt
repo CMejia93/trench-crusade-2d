@@ -75,7 +75,7 @@ class CovetedGluttonyLimitsTest {
     }
 
     @Test fun `CONSUMABLE Equipment used in play cannot be picked, unused it can (p 33)`() {
-        for ((item, used) in listOf("blessed-icon" to "blessed-icon", "shark-tooth-talisman" to "blood-frenzy", "flower-of-lytos" to "flower-of-lytos")) {
+        for ((item, used) in listOf("blessed-icon" to "blessed-icon", "unholy-trinket" to "unholy-trinket", "shark-tooth-talisman" to "blood-frenzy", "flower-of-lytos" to "flower-of-lytos")) {
             val g = gluttony("azeb-skirmisher+$item")
             assertTrue(item in g.chewable(), item)
             g.models[1].usedUp += used

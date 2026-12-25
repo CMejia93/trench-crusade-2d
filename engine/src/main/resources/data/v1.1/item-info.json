@@ -1876,7 +1876,7 @@
    "rules": [
     {
      "name": "Dangerous",
-     "text": "Place 1 BLOOD MARKER next to the model using this Weapon if it makes a Melee Attack and the Success Roll is a Success or a Critical Success. (Not simulated.)"
+     "text": "Place 1 BLOOD MARKER next to the model using this Weapon if it makes a Melee Attack and the Success Roll is a Success or a Critical Success."
     }
    ]
   },
@@ -1919,7 +1919,7 @@
    "rules": [
     {
      "name": "Overcharge",
-     "text": "When choosing a Punt Gun to make a Ranged Attack, you can say that the attacking model will Overcharge the weapon. To do so, the model has to either have the STRONG Keyword or be in contact with a friendly model. An Overcharged Ranged Attack gains the BLAST 3\" and RELOAD Keywords. After an Overcharged attack has been carried out, place 1 BLOOD MARKER next to the model that made the attack, and its Activation immediately ends. (Not simulated: the simulator never Overcharges.)"
+     "text": "When choosing a Punt Gun to make a Ranged Attack, you can say that the attacking model will Overcharge the weapon. To do so, the model has to either have the STRONG Keyword or be in contact with a friendly model. An Overcharged Ranged Attack gains the BLAST 3\" and RELOAD Keywords. After an Overcharged attack has been carried out, place 1 BLOOD MARKER next to the model that made the attack, and its Activation immediately ends."
     }
    ]
   },
@@ -1956,7 +1956,7 @@
    "rules": [
     {
      "name": "Talisman",
-     "text": "Once during a game, when a Risky Success Roll for a model with a Blessed Icon is a Failure, you can say that the model will use it. If you do, the model's Activation does not end. (Not simulated.)"
+     "text": "Once during a game, when a Risky Success Roll for a model with a Blessed Icon is a Failure, you can say that the model will use it. If you do, the model's Activation does not end."
     }
    ]
   },
@@ -1986,10 +1986,6 @@
     {
      "name": "Seek Martyrdom",
      "text": "When an Ecclesiastic Prisoner takes a Detonate ACTION, make an Injury Roll for the Ecclesiastic Prisoner by rolling 4D6 and adding all 4 dice together. If an Ecclesiastic Prisoner detonates its Martyrdom Device and survives the game, you must either buy it a new Martyrdom Device for 25 ducats or use it without one."
-    },
-    {
-     "name": "Simulator",
-     "text": "The Detonate ACTION is not simulated."
     }
    ]
   },
@@ -2001,7 +1997,7 @@
    "rules": [
     {
      "name": "Last Act",
-     "text": "Add +1 INJURY DICE to the Injury Rolls for models that are within 1\" of an Ecclesiastic Prisoner with a Minenhelm when it takes a Detonate ACTION (for a total of +2 INJURY DICE instead of +1). Ecclesiastic Prisoners that have a Minenhelm are automatically killed when their Martyrdom Device detonates. (Not simulated.)"
+     "text": "Add +1 INJURY DICE to the Injury Rolls for models that are within 1\" of an Ecclesiastic Prisoner with a Minenhelm when it takes a Detonate ACTION (for a total of +2 INJURY DICE instead of +1). Ecclesiastic Prisoners that have a Minenhelm are automatically killed when their Martyrdom Device detonates."
     },
     {
      "name": "Minenhelm Slam",
@@ -2271,7 +2267,7 @@
    "rules": [
     {
      "name": "Weighted with Sin",
-     "text": "Subtract 1\" from the Movement Characteristic of a model with a Blessed Millstone, but add +2 INJURY DICE because of the Punishing Millstones special rule instead of the usual +1 INJURY DICE (simulated). If the model takes an enemy Out of Action with a Melee Attack it can be freed of the Millstone, regaining its full Movement plus 1\" and using Punishing Millstones normally (not simulated)."
+     "text": "Subtract 1\" from the Movement Characteristic of a model with a Blessed Millstone, but add +2 INJURY DICE because of the Punishing Millstones special rule instead of the usual +1 INJURY DICE. If the model takes an enemy Out of Action with a Melee Attack it can be freed of the Millstone, regaining its full Movement plus 1\" and using Punishing Millstones normally."
     }
    ]
   },

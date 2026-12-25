@@ -101,7 +101,7 @@ interface GameDriver {
     fun favourOfTheLord(m: ModelState?, seat: Int = humanSide) = answer(m ?: NO_FAVOUR, seat)
     /** Answers a [Prompt.MeatShield]: true lets the Wretched take the hit. */
     fun meatShield(yes: Boolean, seat: Int = humanSide) = answer(yes, seat)
-    /** Answers a [Prompt.BlessedIcon]: true uses the Icon. */
+    /** Answers a [Prompt.BlessedIcon]: true uses the Icon or the Trinket. */
     fun blessedIcon(yes: Boolean, seat: Int = humanSide) = answer(yes, seat)
     /** Answers a [Prompt.TaediumOperandi]. */
     fun taediumOperandi(yes: Boolean, seat: Int = humanSide) = answer(yes, seat)

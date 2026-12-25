@@ -665,11 +665,12 @@ internal fun GameState.applyAction(a: Action, rng: Rng, checked: Boolean = true)
     if (m.lured != null && (a is Action.Move || a is Action.Retreat || a is Action.Charge)) { m.avoidId = m.lured!!.id; m.lured = null }
     // Inspiring Relic: the bearer does not end its activation after a failed Risky Success Roll
     if (riskyFailed && !wasEnded && act.ended && m.status == Status.ACTIVE && data.gearOf(m.def).any { "INSPIRING RELIC" in it.tags }) { act.ended = false; act.endReason = null; act.endDetail = null; note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.s_inspiring_relic_the_activation", "m" to name(m))) }
-    // Blessed Icon, Talisman (Rulebook Equipment): once a game, after a failed Risky Success Roll, the model's Activation does not end
-    if (riskyFailed && !wasEnded && act.ended && act.endReason == EndReason.RISKY_FAILED && m.status == Status.ACTIVE && hasKit(m, "blessed-icon") && "blessed-icon" !in m.usedUp &&
+    // Blessed Icon and Unholy Trinket, Talisman (Rulebook p.39, p.41): once a game, after a failed Risky Success Roll, the model's Activation does not end
+    val talisman = talisman(m)
+    if (riskyFailed && !wasEnded && act.ended && act.endReason == EndReason.RISKY_FAILED && m.status == Status.ACTIVE && talisman != null &&
         choosers[m.side]?.blessedIcon(this, m, act.endDetail ?: Tr.t("card.turns.a_risky_success_roll")) != false) {
-        m.usedUp += "blessed-icon"; act.ended = false; act.endReason = null; act.endDetail = null
-        note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.uses_its_talisman_the_activation", "m" to name(m), "rule" to Names.rule("Blessed Icon")))
+        m.usedUp += talisman; act.ended = false; act.endReason = null; act.endDetail = null
+        note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.uses_its_talisman_the_activation", "m" to name(m), "rule" to Names.rule(data.rule(talisman).name)))
     }
     if (m.status != Status.ACTIVE) endAct(if (m.status == Status.OUT) EndReason.OUT_OF_ACTION else EndReason.TAKEN_DOWN)       // a model that is Down (or gone) cannot act any more this turn
     allAreBeneathMe(m)

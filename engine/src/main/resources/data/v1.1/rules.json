@@ -387,6 +387,7 @@
    "cost": 15,
    "tags": [
     "EQUIPMENT",
+    "CONSUMABLE",
     "ARMOURY:COURT",
     "ARMOURY:HL",
     "ARMOURY:NAVAL",
