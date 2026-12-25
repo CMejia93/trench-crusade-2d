@@ -256,6 +256,7 @@
  "papal/Specialist Force": "NaVariantTest.papal has 200 fewer ducats and 11 more Glory",
  "papal/Supreme Blessing": "NaVariantTest.papal needs a Trench Cleric and the Crucifix but not a Lieutenant",
  "plague-knight/Plague Knight (p.11)": "BlackGrailV11Test.the Order of the Fly - a Lord with up to 2 Plague Knights, or 1-3 Plague Knights (pp10-11)",
+ "pride/Armoury (Superior Arms)": "UnplayedKitTest.Glorious Advance - the Petals move the target point of a BLAST off a DEMONIC model (Court p19)",
  "pride/Burning Shame": "CourtSinTest.Burning Shame - a retreat places a Blessing Marker on an enemy",
  "pride/Recruitment": "CourtSinTest.Pride must buy a Troop Flag and cannot use the plain one",
  "procession-ecclesiastic-prisoner/Awaited": "PilgrimsSimTest.Seek Martyrdom - the Prisoner rolls 4D6 added together, the device is used up",

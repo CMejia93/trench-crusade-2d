@@ -1146,7 +1146,7 @@
    "rules": [
     {
      "name": "Mark of the Pit (not simulated)",
-     "text": "The model carries a mark such as a living tattoo or a rune painted or carved by the hand of its infernal patron. At the start of each game, after both sides have deployed, if a friendly model with the Lordship of This World is on the battlefield you can pick 1 terrain piece that measures up to 8\" by 8\" and does not have any models from your Warband on it. You can move the terrain piece 6\" in any direction, but it must finish wholly upon the battlefield, more than 1\" from any other terrain pieces, and not on top of any of the models from your Warband. Any enemy models that are on the terrain piece are moved with it. Enemy models that the terrain piece is moved on top of are removed from the battlefield and then immediately redeployed by your opponent anywhere they desire within their deployment zone."
+     "text": "The model carries a mark such as a living tattoo or a rune painted or carved by the hand of its infernal patron. At the start of each game, after both sides have deployed, if a friendly model with the Lordship of This World is on the battlefield you can pick 1 terrain piece that measures up to 8\" by 8\" and does not have any models from your Warband on it. You can move the terrain piece 6\" in any direction, but it must finish wholly upon the battlefield and not on top of any of the models from your Warband. Any enemy models that are on the terrain piece are moved with it. Enemy models that the terrain piece is moved on top of are removed from the battlefield and then immediately redeployed by your opponent anywhere they desire within their deployment zone."
     }
    ]
   },
@@ -1193,7 +1193,7 @@
    "rules": [
     {
      "name": "Trench Companion (1.1) (not simulated)",
-     "text": "Renamed from Trench Dog. If a Trench Companion forms a Fireteam with a model, the Fireteam cannot be disbanded."
+     "text": "Renamed from Trench Dog. An animal that fights beside its owner as a second model with its own profile. For more Glory it can form a Fireteam with its owner or gain one special ability."
     }
    ]
   },

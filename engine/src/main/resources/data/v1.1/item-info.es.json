@@ -1122,8 +1122,8 @@
    "rules": [
     {
      "name": "Mark of the Pit (not simulated)",
-     "text": "El modelo lleva una marca, como un tatuaje viviente o una runa pintada o tallada por la mano de su patrón infernal. Al inicio de cada partida, después de que ambos bandos hayan desplegado, si un modelo aliado con Señorío de este mundo está en el campo de batalla puedes elegir 1 pieza de terreno que mida hasta 8\" por 8\" y que no tenga encima modelos de tu Warband. Puedes mover la pieza de terreno 6\" en cualquier dirección, pero debe terminar por completo dentro del campo de batalla, a más de 1\" de cualquier otra pieza de terreno, y no encima de ningún modelo de tu Warband. Los modelos enemigos que estén sobre la pieza de terreno se mueven con ella. Los modelos enemigos sobre los que se mueva la pieza de terreno se quitan del campo de batalla y tu rival los redespliega de inmediato donde quiera dentro de su zona de despliegue.",
-     "enHash": "f86a358438a5b9d8"
+     "text": "El modelo lleva una marca, como un tatuaje viviente o una runa pintada o tallada por la mano de su patrón infernal. Al inicio de cada partida, después de que ambos bandos hayan desplegado, si un modelo aliado con Señorío de este mundo está en el campo de batalla puedes elegir 1 pieza de terreno que mida hasta 8\" por 8\" y que no tenga encima modelos de tu Warband. Puedes mover la pieza de terreno 6\" en cualquier dirección, pero debe terminar por completo dentro del campo de batalla y no encima de ningún modelo de tu Warband. Los modelos enemigos que estén sobre la pieza de terreno se mueven con ella. Los modelos enemigos sobre los que se mueva la pieza de terreno se quitan del campo de batalla y tu rival los redespliega de inmediato donde quiera dentro de su zona de despliegue.",
+     "enHash": "9e5167ec3a9dfcf3"
     }
    ]
   },
@@ -1166,8 +1166,8 @@
    "rules": [
     {
      "name": "Trench Companion (1.1) (not simulated)",
-     "text": "Antes se llamaba Perro de trinchera. Si un Trench Companion forma un Fireteam con un modelo, el Fireteam no puede disolverse.",
-     "enHash": "4fe016c6e193e5a4"
+     "text": "Antes se llamaba Perro de trinchera. Un animal que lucha junto a su dueño como un segundo modelo con su propio perfil. Por más Gloria puede formar un Fireteam con su dueño o ganar una habilidad especial.",
+     "enHash": "bd35ae9b4dc9103a"
     }
    ]
   },
