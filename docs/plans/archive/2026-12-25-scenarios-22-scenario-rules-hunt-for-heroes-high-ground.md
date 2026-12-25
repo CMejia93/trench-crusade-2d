@@ -70,3 +70,15 @@ Smoke line (07, replacing one if A is full): start II and XI, make the secret pi
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| Thread, Opus | 2026-12-25T16:57:00-05:00 | 2026-12-25T17:52:00-05:00 | 55m | 84194556, 54cb874d (PR 255) | done, all three parts |
+
+## Outcome (2026-12-25)
+- **Intent:** a base every rulebook scenario can use, and the first two of the nine missing ones, II Hunt for Heroes and XI The High Ground.
+- **Applied solution** (PR 255: 84194556, 54cb874d):
+  - Base: `sim/ScenarioRules.kt` (`Scenario.rules`, sent in `ScenarioDto`; protocol 14, matches from 8 on still open) and `sim/ScenarioPlay.kt` (`SceneState` in `GameState.scene`, the secret picks, near-objective and end-of-game VP, the deeds, and `goals`, what the AI wants to stand on). `misfit` refuses a table of another size or without the pieces a scenario asks for, and the setup screen now gives that reason. `force` is recorded for BUILD-1; no match reads it yet.
+  - II and XI in `Scenario.all`, each on a plain table with its mandatory pieces (`Maps.brokenManors`, `Maps.fiveSummits`, in `Maps.scenarioTables`), as the plan's split says; SCENARIOS-21 gives them places.
+  - Secret picks: `ViewState.picks` and `picksTheirs`. A side sees its Marks (◎) and Asset (★) on the models and in the Glorious Deeds window; the opponent only what was revealed.
+  - Tests: `HuntAndHighGroundTest` (one per rule, with its page), whole games of both in `ScenarioTest` (slow), both over the line in `LoopbackMatchTest` (slow), `DeedsTableTest`.
+- **Differences from the plan:** the tests of the rules are in their own class, not in `ScenarioTest`. Handholds cost the movement of their height, like a ladder, so more than `climbs` and `falls` reads them. Death From Above no longer scores when the Fall, not the attack, took the enemy out (p.78), which changes IX too. A saved table that is not 36" with 6" zones now plays Elimination only.
+- **Left out:** SIM-60 (finding), the AI does not try for the deeds of II and XI. Victory or Death is BUILD-1's.
+- **Phone test:** smoke check, step 2.
