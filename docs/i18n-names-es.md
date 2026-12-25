@@ -570,6 +570,7 @@ The screens do not show piece names today; drafted in case they ever do.
 | Cloak of the Morningstar (3 Glory) | Capa del lucero del alba | cloak-of-the-morningstar |
 | Combat Helmet | Casco de combate | combat-helmet |
 | Communicant Cross | Cruz del comulgante | communicant-cross |
+| Companion Fireteam | Fireteam del Trench Companion (new 2026-12-25, not yet approved) | companion-fireteam |
 | Compound Eyes Helmet | Casco de ojos compuestos | compound-eyes-helmet |
 | Concentrated Attack | Ataque concentrado | concentrated-attack |
 | Conspicuous Consumption | Consumo ostentoso | conspicuous-consumption |
@@ -662,6 +663,7 @@ The screens do not show piece names today; drafted in case they ever do.
 | Great Banner of New Antioch | Gran estandarte de Nueva Antioquía | great-banner-of-new-antioch |
 | Greedy | Codicioso | greedy |
 | Greedy Hearts | Corazones codiciosos | greedy-hearts |
+| Guardian | Guardián (new 2026-12-25, not yet approved) | companion-guardian |
 | Hallowed Anchorite | Anacoreta santificado | hallowed-anchorite |
 | Hallucinogen Disguise | Disfraz alucinógeno | hallucinogen-disguise |
 | Hashashin Leaf | Hoja hashashin | hashashin-leaf |
@@ -669,6 +671,8 @@ The screens do not show piece names today; drafted in case they ever do.
 | Heaven Awaits | El Cielo aguarda | heaven-awaits |
 | Heavy Ballistic Shield | Escudo balístico pesado | heavy-ballistic-shield |
 | Hegemon's Will | Voluntad del Hegemón | hegemons-will |
+| Hellbeast (FIRE) | Bestia infernal (FIRE) (new 2026-12-25, not yet approved) | companion-hellbeast |
+| Hellbeast (GAS) | Bestia infernal (GAS) (new 2026-12-25, not yet approved) | companion-hellbeast-gas |
 | Hellbound Soul Contract | Contrato de alma condenada | hellbound-soul-contract |
 | Hellfire Spit | Escupitajo de fuego infernal | hellfire-spit |
 | Heretic Legionnaire (Melee +1) | Legionario hereje (cuerpo a cuerpo +1) | legionnaire-melee |
@@ -742,6 +746,7 @@ The screens do not show piece names today; drafted in case they ever do.
 | Mammonite Trade Network | Red comercial mammonita | mammonite-trade-network |
 | Marksmanship of the Iron Wall | Puntería del Muro de Hierro | marksmanship-iron-wall |
 | Martyr Penitent | Mártir penitente | martyr-penitent |
+| Martyrdom Companion | Compañero de martirio (new 2026-12-25, not yet approved) | companion-martyrdom |
 | Martyrdom Device | Artefacto de martirio | martyrdom-device |
 | Martyrdom Pills | Píldoras de martirio | martyrdom-pills |
 | Massive Size | Tamaño enorme | formula-massive-size |
@@ -754,6 +759,7 @@ The screens do not show piece names today; drafted in case they ever do.
 | Mehterân | Mehterân | mehteran |
 | Melee-focused | Centrado en el cuerpo a cuerpo | melee-focused |
 | Memento Mori | Memento Mori | memento-mori |
+| Mercy Companion | Compañero de misericordia (new 2026-12-25, not yet approved) | companion-mercy |
 | Minenhelm | Minenhelm | minenhelm |
 | Mirage of Time | Espejismo del tiempo | mirage-of-time |
 | Mist-Shrouded | Envuelto en niebla | mist-shrouded |

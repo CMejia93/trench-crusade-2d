@@ -43,9 +43,9 @@ Greed: Mammonite Trade Network, The Prince of Greed (campaign). Éire: Followers
 | `smokescreen` | applied | Swathed in Smoke, a quarter chosen after deployment (`GameSmoke.kt`, RULES-22) |
 | `bestial-skin-cloak` | applied | Spirit of the Beast (`beastSpirit`, `beastDash`, RULES-34) |
 | `cruel-helmet` | applied | Gruesome Weight (`gruesome`, RULES-34) |
-| `lordship-of-this-world` | not simulated | labelled in its info panel |
-| `piece-of-silver` | not simulated | labelled in its info panel |
+| `lordship-of-this-world` | applied | Mark of the Pit (`lordship`, RULES-34) |
+| `piece-of-silver` | applied | Luck of the Devil (`silver`, RULES-34) |
 | `regimental-kasik` | applied | (`lostForMorale`, `nearKasik`, RULES-34) |
-| `trench-companion` | not simulated | labelled in its info panel |
+| `trench-companion` | applied | a second model with its options (`Companion.kt`, RULES-34) |
 | `petals-of-blood-roses` | applied | Glorious Advance (`gloriousAdvance`, RULES-34) |
 | `ducal-winged-armour` | applied | armour, movement, FLYING and Standfast (`standfast`, RULES-34) |

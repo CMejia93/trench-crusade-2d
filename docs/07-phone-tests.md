@@ -214,10 +214,13 @@ From: PR 246. APK and web.
 2. End that Activation. Expect: the Fiend can still be activated that Turn.
 
 ### RULES-34: the cards of the kit now played [PHONE]
-From: PR 244. In the Builder give one model Tartarus Claws (Heretic Legions) and another warband's model the Bestial Skin Cloak.
+From: PR 244, 247, 248 and 250. In the Builder give one model Tartarus Claws (Heretic Legions) and another warband's model the Bestial Skin Cloak.
 1. Tartarus Claws: Fight until an attack takes the target Down or Out. Expect: a choice of where to move, up to 3", or to stay; after moving next to another enemy, Attack is offered again, against that enemy only, and only once per Turn.
 2. Bestial Skin Cloak: Fight, or Dash. Expect: before the roll a card asks whether to use the cloak (+1 DICE or +1 INJURY DICE in a Fight, +1 DICE on a Dash); once used it is not asked again that Turn.
 3. A Goetic Warlock hired by Heretic Legions: cast a spell with a Blood Marker on an enemy. Expect: the panel counts Blood Markers, not Sin Markers, and asks whose to take when there are several.
+4. Piece of Silver (Praetor): before an attack press the silver button, then attack. Expect: the odds rise, one die counts as a 6, two are left, and it is off again for the next roll.
+5. Trench Companion: give it to a model, with the Mercy Companion, and start a match. Expect: the animal is placed right after its owner; beside a Down friend away from enemies, a Move can take the friend along at half distance.
+6. Lordship of This World (Praetor): start a match. Expect: after both sides are placed you tap a piece, then where it goes, see the table changed in 2D and 3D, and can keep it or try again. Do it once online too: both screens show the same table.
 
 ### APP-190: the measuring tape by touch [PHONE]
 From: PR 185.

@@ -29,7 +29,7 @@ Written against 4fb08465 (main, 2026-12-25, the planner). No code changed or run
 
 ## Part C: approved by Christian (2026-12-25)
 0. **Trench Companion** (1-3 ☼, p.74): not a small effect but a **second model**, an animal with its own profile (8", +0 Melee, no armour, 25 mm, Agile, no Battlekit). It deploys after its owner, counts for the Initiative and not for Morale Checks. Options at +1 ☼ each: a Fireteam with its owner; one of Guardian, Hellbeast, Martyrdom Companion, Mercy Companion (the last drags Down friends). Our text ("cannot be disbanded") is not in the book: correct it in any case, in part B. Needs the Builder (a model that hangs on an item), deployment, a figure, the AI. About 4 h.
-1. **Lordship of This World** (9 ☼): after deployment, move one terrain piece up to 8" by 8" by 6", with enemies on it carried along and those under it deployed again. The board, its sight and clearance maps, objectives, 2D and 3D pictures and online play must all take a changed table before Turn 1, plus a screen to pick and drag the piece. About 4 h.
+1. **Lordship of This World** (9 ☼): after deployment, move one terrain piece of up to 8" by 8" exactly 6" (corrected 2026-12-25: the 6" is the move, not a size), with enemies on it carried along and those under it deployed again. The board, its sight and clearance maps, objectives, 2D and 3D pictures and online play must all take a changed table before Turn 1, plus a screen to pick and drag the piece. About 4 h.
 2. **Piece of Silver** (12 ☼): three dice set to 6 that may replace a die about to be rolled, one per roll, never an Injury or Bloodbath Roll. Asked before nearly every roll: it needs a control that does not interrupt (a counter to arm before the roll), a rule for the AI, and dice that come from a pool in `SuccessRoll`. About 2 h.
 The page of Lordship says nothing of 1" from other terrain, which our text adds: correct it.
 As each one is built, take it off 02 "Known gaps", which names these three as the only match kit left. One commit per item, each on main by itself, in the order Piece of Silver, Trench Companion, Lordship of This World (smallest first).
@@ -44,11 +44,26 @@ Each item's test; after each part `python tools/quicktest.py --run` and the slow
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
 | secondary account, cloud (Opus) | 2026-12-25T03:26:00-05:00 | 2026-12-25T04:29:00-05:00 | 1h 3m | 33591b1e to 463e9046 | parts A and B done, A7 amended; part C waits for Christian |
+| secondary account, cloud (Opus) | 2026-12-25T09:59:00-05:00 | 2026-12-25T11:24:00-05:00 | 1h 25m | 9440da86, 382c8bee, 08b90eca | part C done (PR 247, 248, 250) |
 
 ## Progress (2026-12-25)
-Parts A and B are on main (pull request 244). Part C is approved (Christian, 2026-12-25) and not started. The Outcome is written when it is built.
+Parts A and B are on main (pull request 244). Part C is in the Outcome below.
 - **A1 Silenced Pistol** (33591b1e), **A2 Hellbound Soul Contract** (aecedd5c, `onOut`), **A3 Blasphemous Staff** (b7617d9a), **A4 Tartarus Claws** (17b9182c, `harrowingAssault`, a card for a human), **A5 Goetic Warlock** (72bbde63, `paysInBlood`), **A6 Gather Knowledge** (78b1cf10), **A7 Petals of Blood Roses** (9cb6ec66, `gloriousAdvance`).
 - **B1 Great Banner** (fd28362d, `rally`), **B2 Ducal Winged Armour** (7261be14, `standfast`, now for falls and hazards too, so for Machine Armour as well), **B3 Regimental Kaşik** (70477de5, `lostForMorale`), **B4 Sniper Scope** (c732dc54, `scopedRifle`), **B5 Bestial Skin Cloak** (016c9b65, `beastSpirit`, `beastDash`, cards for a human), **B6 Cruel Helmet** (efd15ecf, `gruesome`). The texts of Trench Companion and Lordship of This World say what the book says (463e9046); both stay labelled.
 - Tests: `UnplayedKitTest`, one per item or more. Seven lists against the New Antioch line, 120 games each on seed 11, and two of them again on seed 12: 440 wins of 1,080 after, 446 before. No list moved beyond chance.
+
+**Phone test:** 07 "RULES-34".
+
+## Outcome (2026-12-25)
+**Intent.** Battlekit and ☼ items that matter in a match were labelled "not simulated"; they should do what the book says.
+
+**Applied solution.** Parts A and B: see Progress above. Part C (approved by Christian), one commit and one pull request each:
+- **Piece of Silver** (9440da86, PR 247): three dice a game that count as a 6, at most one per roll, never an Injury or Bloodbath Roll. The player arms one with a button before a roll, so no card interrupts; the odds shown count it; the AI has its own rule. `SilverPromptTest` and the item's rule test.
+- **Trench Companion** (382c8bee, PR 248): `Companion.kt`. The item brings a second model, which the warband list does not show as a member: `Warband.withCompanion` adds it when a game is made. Its Fireteam and its one ability are six purchases (`companion-…`) that need the item. It deploys right after its owner, counts for the Initiative, not for Morale Checks or the warband's size. `CompanionTest`.
+- **Lordship of This World** (08b90eca, PR 250): `Lordship.kt`, right after the deployment. The player taps the piece, then where its middle goes, sees the table changed and keeps it or tries again. The board of the match is replaced (`Board.moved`), which 2D, 3D and online play already took. The AI tries its four nearest pieces and moves one only when that gives it better shots or hides its models. `LordshipTest`, `LordshipPromptTest`.
+
+**House readings** (the pages are silent or need a table's judgement): `docs/rules-audit-v1.1.md`, "Readings of the ☼ items".
+
+**Left out.** The Trench Companion is drawn with the Grail Hound's figure: its own drawing belongs with the figure work (APP-146). Its Spanish names wait for Christian's word.
 
 **Phone test:** 07 "RULES-34".

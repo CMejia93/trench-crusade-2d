@@ -81,7 +81,7 @@ Every name in the 11 books that could be a rule was compared once with the game'
 | Cult of the Black Grail | 126 | 109 | 17 | none |
 | Mercenaries | 63 | 55 | 8 | none |
 
-- **Known but not played:** Battlekit and abilities the app labels "not simulated" although they matter in a match are one finding, RULES-34: played since 2026-12-25, all but Trench Companion, Lordship of This World and Piece of Silver.
+- **Known but not played:** Battlekit and abilities the app labels "not simulated" although they matter in a match are one finding, RULES-34: played since 2026-12-25.
 - **Set aside:** lore, campaign rules (pp.45-75, with the Campaign Glory Items a warband can only find in a campaign, p.65), the nine scenarios the app leaves out (II-VIII, X, XI), and 02 "Known gaps".
 - **General rules** (pp.10-33, 42-43, 77-98) are listed by name and page in `tools/general-rules.json`: 160 names. 13 of them had no test; TEST-23 added them.
 - **Limits of this check:** it finds a rule the game does not have at all. It does not find a rule applied partly wrong.
@@ -97,3 +97,8 @@ Every name in the 11 books that could be a rule was compared once with the game'
 | Tasks at the same moment go in the order the Initiative holder chooses | 16, 23, 77 | the holder's own first (`taskOrder`), after the Initiative |
 
 **Tasks that can meet, and whether their order matters (RULES-35):** two Elemental Obstacles at the start of the first Turn: yes, the second cannot use the piece the first took, so the holder is asked. Petty Noble, Favour of the Lord, Conspicuous Consumption: no, each touches its own side only. Trench Raider and the objectives at the end of a Turn: no. Morale Checks: the holder's first, as before.
+
+## Readings of the ☼ items (RULES-34, 2026-12-25)
+Where the page is silent or leaves it to the table, the app does this. Christian can change any of them.
+- **Lordship of This World (p.72).** The page moves the piece 6"; the app lets it stop short, does not turn it, and does not let it end on another piece or on an objective. Objectives, a piece with an objective or another piece on it, fixed pieces, and the trenches and parapets of a deployment zone stay where they are.
+- **Trench Companion (p.74).** It fights on when its owner is Out of Action. The Mercy Companion drags a Down friend on a Move, not on a Dash.
