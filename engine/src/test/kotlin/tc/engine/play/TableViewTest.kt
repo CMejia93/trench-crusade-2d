@@ -563,7 +563,7 @@ class TableViewTest {
 
     // ---- APP-201: pieces drawn whole, with a front
 
-    private val wholes = listOf("wrecked-tank", "wrecked-transport", "wrecked-gun", "wrecked-cart", "wreck", "fallen-beams", "statue-saint", "statue-angel", "statue-horseman", "gun-deck")
+    private val wholes = listOf("wrecked-tank", "wrecked-transport", "wrecked-gun", "wrecked-cart", "wreck", "fallen-beams", "statue-saint", "statue-angel", "statue-horseman", "gun-deck", "wagon-on-side", "boiler")
 
     /** The piece [id] turned [t], alone on a table with 2" round it. */
     private fun alone(id: String, t: Int = 0): Board = PieceCatalog.entry(id)!!.piece(turn = t)!!.let { p -> Maps.board(MapLayout("p", "P", p.w + 4, p.h + 4, listOf(Placement(p, 2, 2, single = true)), zone = 0)) }
@@ -633,7 +633,7 @@ class TableViewTest {
 
     @Test
     fun aBareCellAndALoneBeamKeepTheirFragment() {
-        for (look in listOf(Look.TANK, Look.TRUCK, Look.GUN, Look.CART, Look.WRECK, Look.BEAMS)) obstacles(look, 2, ew).let { b ->
+        for (look in listOf(Look.TANK, Look.TRUCK, Look.GUN, Look.CART, Look.WRECK, Look.BEAMS, Look.WAGON, Look.BOILER)) obstacles(look, 2, ew).let { b ->
             assertEquals(0, WholePiece.of(b).size); assertTrue(raised(TableMeshes.build(b)).isNotEmpty(), "$look") }
         for (l in Maps.all) { val b = Maps.board(l); for (w in WholePiece.of(b)) assertTrue(w.cells.size > 1 || b.lookAt(w.cells.single()) == Look.GUN, "${l.id}: ${w.cells}") }
     }

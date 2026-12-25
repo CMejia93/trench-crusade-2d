@@ -100,7 +100,7 @@ class MapGeneratorTest {
     }
 
     @Test fun aLowDeckAndADeckWithNoTwinAreRejected() {
-        fun report(piece: Piece, single: Boolean) = MapValidator.validate(MapLayout("d", "d", 43, 37, listOf(Placement(piece, 12, 10, single = single, id = "d")), zone = 3), flat)
+        fun report(piece: Piece, single: Boolean) = MapValidator.validate(MapLayout("d", "d", 43, 37, listOf(Placement(piece, 12, 10, single = single, id = "d")), zone = 3, mirror = true), flat)
         assertTrue(report(TerrainPieces.bridge(3, 2, 3), false).checks.filter { it.id == "deck-room" || it.id == "half-turn-symmetry" }.all { it.passed })
         assertTrue(report(TerrainPieces.bridge(3, 2, 1), false).hardFailures.any { it.id == "deck-room" })
         assertTrue(report(TerrainPieces.bridge(3, 2, 3), true).hardFailures.any { it.id == "half-turn-symmetry" })

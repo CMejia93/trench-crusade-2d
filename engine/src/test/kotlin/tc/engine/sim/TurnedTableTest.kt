@@ -6,7 +6,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * SIM-48: every table of the collection is the same turned half way round (the validator's half-turn-symmetry), so the AI must play its left and its right
+ * SIM-48: every table of the collection that is made of twins (SCENARIOS-20: not one set piece by piece) is the same turned half way round (the validator's half-turn-symmetry), so the AI must play its left and its right
  * side alike. Each test plays a position and the same one turned, with the same dice, and compares what the AI does.
  */
 class TurnedTableTest {
@@ -30,12 +30,12 @@ class TurnedTableTest {
     }
 
     @Test fun `the platform spots are the same turned`() {
-        for (l in Maps.all) { val bd = Maps.board(l); assertEquals(bd.platformSpots.toSet(), bd.platformSpots.map { turned(bd, it) }.toSet(), l.name) }
+        for (l in Maps.all.filter { it.mirror }) { val bd = Maps.board(l); assertEquals(bd.platformSpots.toSet(), bd.platformSpots.map { turned(bd, it) }.toSet(), l.name) }
     }
 
     /** MOVE-22, Rulebook p.15 (Model Placement) and p.19 (Moving through Openings): what a base can do in a cell it can do in the cell's twin, on the same point turned. */
     @Test fun `a base stands and passes in the same places turned, on every table`() {
-        for (l in Maps.all) {
+        for (l in Maps.all.filter { it.mirror }) {
             val bd = Maps.board(l)
             val cells = (0 until bd.width).flatMap { x -> (0 until bd.height).flatMap { y -> bd.levels(x, y) } }
             for (mm in listOf(25, 32, 40, 50, 60)) {

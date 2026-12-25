@@ -29,15 +29,17 @@ class Piece(val name: String, val w: Int, val h: Int, val cells: Map<Pos, Cell>,
             /** APP-201: how many quarter turns clockwise the piece was given since it was made (0-3): which way it faces, where its cells do not say. */
             val turn: Int = 0,
             /** SCENARIOS-20: what its open cells at ground level are laid with, drawing only: a building's floor. */
-            val floor: Pavement? = null) {
+            val floor: Pavement? = null,
+            /** SCENARIOS-20: what it is drawn as, where its cells do not say. */
+            val dress: Dress? = null) {
     val maxHeight: Int get() = cells.values.maxOf { it.h }
-    fun rotated180(): Piece = Piece(name, w, h, cells.mapKeys { (p, _) -> Pos(w - 1 - p.x, h - 1 - p.y, p.up) }, about, sectionRow?.let { h - 1 - it }, kind, sectionCol?.let { w - 1 - it }, ref?.turned(2), (turn + 2) % 4, floor)
+    fun rotated180(): Piece = Piece(name, w, h, cells.mapKeys { (p, _) -> Pos(w - 1 - p.x, h - 1 - p.y, p.up) }, about, sectionRow?.let { h - 1 - it }, kind, sectionCol?.let { w - 1 - it }, ref?.turned(2), (turn + 2) % 4, floor, dress)
     /** SCENARIOS-16: the piece turned a quarter, clockwise seen from above: a trench's section row becomes its section column. */
-    fun rotated90(): Piece = Piece(name, h, w, cells.mapKeys { (p, _) -> p.turned(h) }, about, sectionCol, kind, sectionRow?.let { h - 1 - it }, ref?.turned(1), (turn + 1) % 4, floor)
+    fun rotated90(): Piece = Piece(name, h, w, cells.mapKeys { (p, _) -> p.turned(h) }, about, sectionCol, kind, sectionRow?.let { h - 1 - it }, ref?.turned(1), (turn + 1) % 4, floor, dress)
     /** The piece turned [quarters] quarters clockwise. */
     fun turned(quarters: Int): Piece = (1..((quarters % 4) + 4) % 4).fold(this) { p, _ -> p.rotated90() }
-    /** The same piece under another name or catalogue entry. */
-    fun with(name: String = this.name, ref: PieceRef? = this.ref) = Piece(name, w, h, cells, about, sectionRow, kind, sectionCol, ref, turn, floor)
+    /** The same piece under another name or catalogue entry, or drawn as something else. */
+    fun with(name: String = this.name, ref: PieceRef? = this.ref, dress: Dress? = this.dress, about: String = this.about) = Piece(name, w, h, cells, about, sectionRow, kind, sectionCol, ref, turn, floor, dress)
     val featureKind: FeatureKind get() = FeatureKind.of(this)
     /** APP-201: the piece looks different turned half way round though its cells may not: a wrecked vehicle or gun, a cart, a statue. */
     val front: Boolean get() = cells.values.any { it.look in FACING } || TerrainPieces.StatueFigure.of(featureKind, name) != null
@@ -45,7 +47,7 @@ class Piece(val name: String, val w: Int, val h: Int, val cells: Map<Pos, Cell>,
     /** True if turning the piece half way round gives the same piece (needed to place it across the middle of a table). */
     val isPointSymmetric: Boolean get() = cells.all { (p, c) -> cells[Pos(w - 1 - p.x, h - 1 - p.y, p.up)] == c }
 
-    private companion object { val FACING = setOf(Look.TANK, Look.TRUCK, Look.GUN, Look.CART) }
+    private companion object { val FACING = setOf(Look.TANK, Look.TRUCK, Look.GUN, Look.CART, Look.WAGON, Look.BOILER) }
 }
 
 /** SCENARIOS-16: which piece of [PieceCatalog] a piece is: its entry, one of the entry's sizes, and how many quarter turns clockwise it was given. */
@@ -95,7 +97,8 @@ class Canvas(val w: Int, val h: Int) {
     fun deck(x: Int, y: Int, ht: Int, post: Boolean = false, t: Terrain = Terrain.OPEN, ob: Int = 0, look: Look = Look.NONE, ladder: Boolean = false) {
         if (x in 0 until w && y in 0 until h) m[Pos(x, y, 1)] = Cell(t, ht, ob, look, ladder = ladder, post = post)
     }
-    fun build(name: String, about: String = "", sectionRow: Int? = null, kind: FeatureKind? = null, sectionCol: Int? = null, floor: Pavement? = null) = Piece(name, w, h, m.toMap(), about, sectionRow, kind, sectionCol, floor = floor)
+    fun build(name: String, about: String = "", sectionRow: Int? = null, kind: FeatureKind? = null, sectionCol: Int? = null, floor: Pavement? = null, dress: Dress? = null) =
+        Piece(name, w, h, m.toMap(), about, sectionRow, kind, sectionCol, floor = floor, dress = dress)
     fun smoke(x: Int, y: Int) { if (x in 0 until w && y in 0 until h) m[Pos(x, y)] = Cell(Terrain.OPEN, smoke = true) }
 }
 
@@ -1075,12 +1078,109 @@ object TerrainPieces {
     /** The pieces SCENARIOS-7 adds for its tables. */
     val scenarios7: List<Piece> by lazy { listOf(bastion(), gunDeck(), scaffoldTower(), scaffoldTower(ladders = false), junction()) }
 
+    // SCENARIOS-20: pieces that make a table a real place: a station, a factory, a dock, a villa. Flat ground is at 0" or at 3" and above (Rulebook p.29)
+
+    /** A railway wagon on its wheels (Scenario V, Rulebook p.84: 8" x 4", a flat Open top reached by a ladder on both sides): sheer, 3" high; the door drawn in the middle of each side is shut. */
+    fun railwayWagon(name: String = "Railway wagon"): Piece {
+        val c = Canvas(8, 4)
+        c.rect(0, 0, 8, 4, Terrain.OPEN, 3)
+        c.ladder(2, 0); c.ladder(5, 3)
+        return c.build(name, "Railway wagon: a flat roof 3\" up, sheer sides, a ladder on each long side", kind = FeatureKind.RAISED_GROUND, dress = Dress.WAGON)
+    }
+
+    /** A wagon thrown on its side and broken in two, 3" high: blocks sight, gives Cover, climbed, not stood on; a 2" gap between the halves. */
+    fun wagonOnSide(name: String = "Wagon on its side"): Piece {
+        val c = Canvas(8, 4)
+        c.rect(0, 0, 8, 4)
+        for (x in 0..7) if (x !in 3..4) for (y in 0..3) c.blocker(x, y, 3, Look.WAGON)
+        return c.build(name, "Overturned wagon, 3\" high: Cover, blocks sight, climbed, a 2\" gap in its middle", kind = FeatureKind.SIGHT_BLOCKER)
+    }
+
+    /** A station platform, 3" high, a ramp (1", 2") at each end, edged with flagstones. */
+    fun stationPlatform(len: Int = 10, name: String = "Station platform"): Piece {
+        require(len in 8..12) { "a platform is 8\"-12\" long" }
+        val c = Canvas(len, 3)
+        for (x in 0 until len) for (y in 0..2) c.put(x, y, Terrain.OPEN, minOf(3, x + 1, len - x))
+        return c.build(name, "Station platform: 3\" raised ground, a ramp at each end", kind = FeatureKind.RAISED_GROUND, dress = Dress.STONEWORK)
+    }
+
+    /** A water tower's tank, 4" x 4", its lid 5" up, a ladder on two sides. */
+    fun waterTower(name: String = "Water tower"): Piece = scaffoldTower(4, 5).with(name = name, dress = Dress.WATER_TOWER, about = "Water tower: a flat lid 5\" up, sheer sides, two ladders")
+
+    /** What is left of a factory chimney on its base: a landmark, Impassable. */
+    fun chimneyStump(name: String = "Chimney stump"): Piece = solid(3, name, Dress.CHIMNEY)
+
+    /** A dry fountain, its basin and bowl: a landmark, Impassable. */
+    fun fountain(name: String = "Fountain"): Piece = solid(3, name, Dress.FOUNTAIN)
+    private fun solid(n: Int, name: String, dress: Dress): Piece = Canvas(n, n).also { it.rect(0, 0, n, n, Terrain.WALL) }.build(name, "Landmark: Impassable, blocks sight", kind = FeatureKind.LANDMARK, dress = dress)
+
+    /** A boiler or another machine, 2" high: blocks the sight of models on the ground, Cover, climbed. */
+    fun boiler(len: Int = 3, name: String = "Boiler"): Piece {
+        require(len in 3..4) { "a boiler is 3\"-4\" long" }
+        val c = Canvas(len, 2)
+        for (x in 0 until len) for (y in 0..1) c.blocker(x, y, 2, Look.BOILER)
+        return c.build(name, "Boiler, 2\" high: Cover, blocks sight, climbed", kind = FeatureKind.SIGHT_BLOCKER)
+    }
+
+    /** A spread heap of coal: Difficult ground. */
+    fun coalHeap(w: Int = 4, name: String = "Coal heap"): Piece {
+        require(w in 4..5) { "a coal heap is 4\"-5\" wide" }
+        val c = Canvas(w, 4)
+        c.rect(0, 0, w, 4, Terrain.DIFFICULT)
+        return c.build(name, "Loose coal: Difficult", kind = FeatureKind.CRATER_FIELD, dress = Dress.COAL)
+    }
+
+    /** A quay crane's portal, 4" x 4", its deck 5" up, one ladder; the arm over it is drawn only. */
+    fun quayCrane(name: String = "Quay crane"): Piece {
+        val c = Canvas(4, 4)
+        c.rect(0, 0, 4, 4, Terrain.OPEN, 5); c.ladder(0, 1)
+        return c.build(name, "Quay crane: a deck 5\" up, sheer sides, a ladder", kind = FeatureKind.RAISED_GROUND, dress = Dress.CRANE)
+    }
+
+    /** A canal: a dug trench faced in stone, [wide]" wide ([dugTrenchV]); it plays as one (Rulebook p.31). An end that joins another length has no steps. */
+    fun canal(len: Int = 10, wide: Int = 3, stepNorth: Boolean = true, stepSouth: Boolean = true, name: String = "Canal"): Piece =
+        dugTrenchV(len, wide, stepNorth = stepNorth, stepSouth = stepSouth).with(name = name, dress = Dress.CANAL, about = "Canal: a $wide\" cut 3\" deep faced in stone, played as a dug trench")
+
+    /** A basin where a canal turns ([dugBend]). */
+    fun canalBasin(a: Int = 7, b: Int = 5, wide: Int = 2, name: String = "Canal basin"): Piece =
+        dugBend(a, b, wide).with(name = name, dress = Dress.CANAL, about = "Canal basin: a bend $wide\" wide cut 3\" deep, faced in stone, played as a dug trench")
+
+    /** A barge moored in a canal, 8" x 3", its deck at table level: a way across, over the canal's floor. */
+    fun barge(name: String = "Barge"): Piece {
+        val c = Canvas(8, 3)
+        for (x in 0..7) for (y in 0..2) c.deck(x, y, 0)
+        return c.build(name, "Barge: a deck at table level over a canal", kind = FeatureKind.OTHER, dress = Dress.BARGE)
+    }
+
+    /** A villa's terrace, 3" high: stairs 4" wide in the middle of its front, a stone balustrade (1", Cover) on either side of them. */
+    fun terrace(w: Int = 8, name: String = "Terrace"): Piece {
+        require(w in 8..12) { "a terrace is 8\"-12\" wide" }
+        val c = Canvas(w, 4)
+        c.rect(0, 0, w, 4, Terrain.OPEN, 3)
+        for (x in 0 until w) if (x in w / 2 - 2..w / 2 + 1) { c.put(x, 2, Terrain.OPEN, 2); c.put(x, 3, Terrain.OPEN, 1) } else c.put(x, 3, Terrain.COVER, 3, 1, Look.STONE_WALL)
+        return c.build(name, "Terrace: 3\" raised ground, wide stairs, a 1\" balustrade", kind = FeatureKind.RAISED_GROUND, dress = Dress.STONEWORK)
+    }
+
+    /** The stump of a windmill, 5" x 5", its floor 5" up: a stair (1"-4") along its south side, a ladder on the west; the sails that hang on it are drawn only. */
+    fun windmillStump(name: String = "Windmill stump"): Piece {
+        val c = Canvas(5, 5)
+        c.rect(0, 0, 5, 5, Terrain.OPEN, 5)
+        for (x in 0..3) c.put(x, 4, Terrain.OPEN, x + 1)
+        c.ladder(0, 1)
+        return c.build(name, "Windmill stump: a floor 5\" up, a stair and a ladder", kind = FeatureKind.RAISED_GROUND, dress = Dress.WINDMILL)
+    }
+
+    /** The pieces SCENARIOS-20 adds; the barge lies over a canal, so it is not among the pieces that stand alone. */
+    val scenarios20: List<Piece> by lazy {
+        listOf(railwayWagon(), wagonOnSide(), stationPlatform(), waterTower(), chimneyStump(), boiler(), coalHeap(), quayCrane(), canal(), canalBasin(), fountain(), terrace(), windmillStump())
+    }
+
     val all: List<Piece> by lazy {
         listOf(
             hill(9, 9, 3, "Low rise"), hill(11, 11, 5, "Tall hill"), mesa(6, 4, 6, "Rock shelf"), ziggurat(), tower(), ruinedBuilding(), cornerRuin(),
             lowWallV(8), trenchSection(), trenchBend(), craterField(), wireField(), swamp(), lavaPool(), stream(14, 3, 9), landmark(), ridge(),
             barrels(), crates(), rocks(), debris(), sandbagsV(), ruinWallV(5), pillar(), crateStack(), wreck(),
             wallL(), brokenWallV(6), ledgeWallV(5), barricadeV(), fenceV(), columnRowV(),
-        ) + scenarios6 + scenarios7
+        ) + scenarios6 + scenarios7 + scenarios20
     }
 }

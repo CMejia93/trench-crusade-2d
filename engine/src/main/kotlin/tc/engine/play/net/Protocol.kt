@@ -61,7 +61,7 @@ import tc.engine.sim.Warband
  * 11 (SCENARIOS-19): [ScenarioDto.valueWins] and [ViewState.valueWins]; an app from before it would score Elimination by VP. A match saved with 10 still
  * opens and ends by the scoring it began with.
  * 12 (RULES-34): [ViewState.silver], [HostFrame.Asked.silverNext] and [OptionsDto.silverNext], the Piece of Silver. A match saved with 11 still opens.
- * 13 (SCENARIOS-20): [BoardDto.paving] and [TerrainFeature.floor], the roads and floors of a table. A match saved with 12 still opens, with none.
+ * 13 (SCENARIOS-20): [BoardDto.paving], [TerrainFeature.floor] and [TerrainFeature.dress], the roads, floors and new pieces of a table. A match saved with 12 still opens, with none.
  */
 const val PROTOCOL = 13
 
