@@ -190,6 +190,73 @@ object TerrainPieces {
     }
 
     /**
+     * SCENARIOS-20: a ruined building from its floor plan (Rulebook p.30). [plan] is one string a row from the north, one character a cell, read as [Canvas.wallRun]
+     * reads a wall: `1`-`4` masonry that high (1 is a window's sill), `.` floor or a doorway, `r` rubble (Difficult), and `x` no part of the building, so it can be an L
+     * or a U. [floors], when given, has the same shape: `d` a cell of the upper floor, a deck 3" up, and `L` one with a ladder on its open sides; anything else is
+     * no deck. The floor rests on the walls beside it as [floorOnWalls]' does.
+     *
+     * Refused: more than 12" either way; an upper floor joined to no wall 3" or higher, or with no ladder a model can reach from the ground; fewer than two ways
+     * in at ground level (doors and breaches, counted as the map validator counts them); a room no 32 mm base can enter.
+     */
+    fun building(name: String, plan: List<String>, floors: List<String> = emptyList(), kind: FeatureKind = FeatureKind.RUINED_BUILDING): Piece {
+        val w = plan.firstOrNull()?.length ?: 0; val h = plan.size
+        fun check(ok: Boolean, why: () -> String) = require(ok) { "$name: ${why()}" }
+        check(w > 0 && plan.all { it.length == w }) { "a floor plan's rows are all as long" }
+        check(w <= 12 && h <= 12) { "$w x $h is more than 12\" either way (Rulebook p.30)" }
+        check(floors.isEmpty() || floors.size == h && floors.all { it.length == w }) { "the upper floor's plan is as large as the ground's" }
+        val c = Canvas(w, h)
+        for (y in 0 until h) for (x in 0 until w) when (val ch = plan[y][x]) {
+            'x' -> {}
+            '.', 'r', in '1'..'4' -> c.wallRun(listOf(x to y), "$ch")
+            else -> throw IllegalArgumentException("$name: '$ch' at $x,$y is no part of a floor plan")
+        }
+        fun Pos.sides() = listOf(Pos(x, y - 1), Pos(x + 1, y), Pos(x, y + 1), Pos(x - 1, y))
+        val ground = c.m.filterValues { it.ob == 0 }.keys.toSet()
+        // the upper floors
+        val up = HashSet<Pos>()
+        for ((y, row) in floors.withIndex()) for ((x, ch) in row.withIndex()) if (ch == 'd' || ch == 'L') {
+            check(Pos(x, y) in ground) { "the upper floor at $x,$y is over a wall or outside" }
+            up += Pos(x, y)
+        }
+        fun holds(q: Pos) = c.m[q]?.let { it.look == Look.MASONRY && it.ob >= 3 } == true
+        for (q in up) c.deck(q.x, q.y, 3, post = q.sides().any(::holds), ladder = floors[q.y][q.x] == 'L')
+        for (part in groups(up) { it.sides() }) {
+            check(part.any { q -> q.sides().any(::holds) }) { "the upper floor at ${part.first().x},${part.first().y} rests on no wall 3\" or higher" }
+            check(part.any { q -> floors[q.y][q.x] == 'L' && q.sides().any { it in ground && it !in up } }) { "no ladder goes up to the upper floor at ${part.first().x},${part.first().y}" }
+        }
+        // the ways in, and the rooms: a 32 mm base walks in from outside, over sills too (Open, p.30)
+        val edge = ground.filter { q -> q.sides().any { it !in c.m } }.toSet()
+        val ways = groups(edge) { q -> (-1..1).flatMap { dx -> (-1..1).map { dy -> Pos(q.x + dx, q.y + dy) } } }.size
+        check(ways >= 2) { "$ways way in, a building has at least two" }
+        val m = 2                                                          // open ground round it, so the walk can go all the way round
+        val bw = w + 2 * m; val bh = h + 2 * m
+        fun at(i: Int): Cell = c.m[Pos(i % bw - m, i / bw - m)] ?: Cell(Terrain.OPEN)
+        val room = Board(bw, bh, List(bw * bh) { at(it).t }, obstacles = List(bw * bh) { at(it).ob }, looks = List(bw * bh) { at(it).look }).clearanceFor(32)
+        fun inside(q: Pos) = Pos(q.x + m, q.y + m)
+        val seen = hashSetOf(Pos(1, 1)); val todo = ArrayDeque(seen)
+        while (todo.isNotEmpty()) {
+            val a = todo.removeFirst()
+            for (b in a.sides()) if (b !in seen && room.board.inBounds(b) && room.board.obstacleAt(b) <= 1 && room.passesBetween(a, b) && (room.board.obstacleAt(b) == 1 || room.passesIn(b))) { seen += b; todo += b }
+        }
+        for (part in groups(ground) { it.sides() }) check(part.any { inside(it).let { q -> q in seen && room.stopsIn(q) } } && part.none { inside(it).let { q -> q !in seen && room.stopsIn(q) } }) {
+            "no 32 mm base can enter the room at ${part.first().x},${part.first().y}"
+        }
+        return c.build(name, "Broken masonry walls (climbed) round rooms with doors, windows and rubble" + if (up.isNotEmpty()) ", and a 3\" floor on them" else "", kind = kind)
+    }
+
+    /** [cells] parted into groups whose cells are [beside] one another, in the order they are met. */
+    private fun groups(cells: Set<Pos>, beside: (Pos) -> List<Pos>): List<Set<Pos>> {
+        val left = cells.toHashSet(); val out = ArrayList<Set<Pos>>()
+        for (first in cells.sortedWith(compareBy({ it.y }, { it.x }))) {
+            if (!left.remove(first)) continue
+            val part = linkedSetOf(first); val todo = ArrayDeque(part)
+            while (todo.isNotEmpty()) for (q in beside(todo.removeFirst())) if (left.remove(q)) { part += q; todo += q }
+            out += part
+        }
+        return out
+    }
+
+    /**
      * SCENARIOS-18: what is left of an upper floor in the north-west corner of a ruin: a deck 3" up, [fw]" by [fh]" from (1, 1), resting on the walls along row 0 and
      * column 0, with bare ground under it and before its ladder, which is on the cell farthest from both walls. It is climbed only at the cells beside a wall.
      */
