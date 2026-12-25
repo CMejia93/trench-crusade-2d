@@ -7,7 +7,7 @@ Written against accfd131 (main, 2026-12-25, the planner). No code changed or run
 **Asked (Christian, 2026-12-25):** while moving, the camera stays centred on the acting model and can still rotate; the same while choosing the model to activate; the buttons that cycle through the models square; the action bar hidden, "only while picking".
 
 **Lane, model, size:** APP-236 [CODE] [Sonnet], 1-1.5 h. APP-237 [THREAD] [Opus], 3-4 h. Two threads.
-**Order:** APP-236 done. APP-237 after APP-120's P2a to P2c are on main (Dec 26, Lima): they move `HdBoard.kt` to `commonMain` and rewrite about 200 of its lines, and the web then has the same 3D camera. APP-237 may be built that day but lands on another (not on the day of another drawing item), and after APP-236 (both edit `GameScreen.kt`).
+**Order:** APP-236 done. APP-237 after APP-120's P2a to P2c are on main (Dec 26, Lima): they move `HdBoard.kt` to `commonMain` and rewrite about 200 of its lines, and the web then has the same 3D camera. APP-237 lands after APP-236 (both edit `GameScreen.kt`), on any day.
 **Collisions checked (accfd131):** APP-231 (`Board.kt` drawing, `LevelDraw.kt`, `MoveDraw.kt`): APP-237 edits other parts of `Board.kt` and comes after it. APP-120's bundle: none of APP-236's files. APP-218: `TableRenderer.kt` only, 3 lines; no shared file. APP-28 H7 deletes the Classic layout later: nothing here depends on it. RULES-25 to 29, SIM-59, MOVE-22: `engine/` rules only. APP-103, APP-146, APP-227: none.
 
 ## APP-236: a row of units to activate, no action bar while picking

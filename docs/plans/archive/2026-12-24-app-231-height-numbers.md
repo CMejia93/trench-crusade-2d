@@ -36,3 +36,18 @@ Commit: `APP: APP-231 mirrored levels numbered alike, numbers in the middle and 
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-24T05:49:00-05:00 | 2026-12-24T06:02:00-05:00 | 13m | - | stale check: no drift; wait: merge day |
+| 2 | 2026-12-24T23:30:00-05:00 | 2026-12-24T23:44:26-05:00 | 14m | 2ccaf989 | done (Opus, tagged Sonnet) |
+
+Started 2026-12-24T05:49:00-05:00 · Resolved 2026-12-24T23:44:26-05:00 · Elapsed 17h 55m · Active 27m
+
+## Outcome (2026-12-24)
+**Intent.** The height numbers of the 2D map read the same on both sides of a mirrored table, sit in the middle of a narrow level, and are never under a path being laid.
+
+**Applied solution** (2ccaf989, PR 239). `Level.twin`, `Level.middle` and `LevelTag` as a point (`LevelLabels.kt`); `LevelTags.draw` takes the path and whether a ghost is carried (`LevelDraw.kt`); `rulerBox` (`Board.kt`) and `pathLabels` (`MoveDraw.kt`) are the one source of the labels' places and sizes. Tests: `LevelLabelsTest` (5 new; every table), `LevelDrawTest` (1 new). Pictures of Gallows Redoubt before and after were attached to the report. Differences from the plan:
+- All numbers are first placed as if nothing covered them; then only those under a base, a ghost or a label move. So a base never moves another level's number, for a level without a twin too.
+- The leg lengths of a path are kept clear, as well as the ruler.
+- No table needed the one-by-one exception: `everyTableHasItsLevelsNumbered` passes with the pairs on every table.
+- The wait for another day was dropped with the rule behind it (Christian, 2026-12-24: drawing changes no longer land one per day).
+
+**Left out.** Nothing. **Phone test:** none new; smoke step 5.
