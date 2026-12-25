@@ -31,7 +31,11 @@ import tc.engine.platform.HashMap
 )
 
 /** SCENARIOS-16 (schema 4): a terrain piece written in full, so a saved map opens after the piece is redrawn or removed. `row` / `col`: its Trench section ([Piece.sectionRow]). `turn`: the turn of a piece without a `ref` (APP-201). */
-@Serializable data class PieceDto(val name: String, val kind: String, val w: Int, val h: Int, val row: Int? = null, val col: Int? = null, val ref: PieceRef? = null, val turn: Int? = null, val cells: List<CellDto>)
+@Serializable data class PieceDto(val name: String, val kind: String, val w: Int, val h: Int, val row: Int? = null, val col: Int? = null, val ref: PieceRef? = null, val turn: Int? = null, val cells: List<CellDto>,
+    /** SCENARIOS-20: what a building's floor is laid with ([Piece.floor]). */
+    val floor: Pavement? = null,
+    /** SCENARIOS-20: what it is drawn as ([Piece.dress]). */
+    val dress: Dress? = null)
 /** SCENARIOS-16 (schema 4): a [Placement]: a half-turn pair unless `central` or `single`; `on` is the piece it stands on. */
 @Serializable data class PlacementDto(val id: String? = null, val x: Int, val y: Int, val central: Boolean = false, val single: Boolean = false, val on: String? = null, val marker: PosDto? = null, val piece: PieceDto)
 /** SCENARIOS-16: a table's file since schema 4: its placements as the layout has them. The texts are stored as they are (a key of the catalogs, or the player's own words). */
@@ -40,6 +44,8 @@ import tc.engine.platform.HashMap
     val fixedTournamentLayout: Boolean = true, val profileId: String? = null, val seed: Long? = null,
     val levels: List<Int> = emptyList(), val blurb: String = "", val scene: String = "", val logic: String = "", val madeFor: List<String> = emptyList(),
     val objectives: List<PosDto> = emptyList(), val placements: List<PlacementDto>,
+    /** SCENARIOS-20: the paved rectangles ([MapLayout.paving]); none in a file saved before. */
+    val paving: List<Paving> = emptyList(),
 )
 
 /**
@@ -63,10 +69,10 @@ object MapIo {
     private val json = Json { ignoreUnknownKeys = true }
 
     private fun toDto(p: Piece) = PieceDto(p.name, p.featureKind.name, p.w, p.h, p.sectionRow, p.sectionCol, p.ref, p.turn.takeIf { p.ref == null && it != 0 },
-        p.cells.entries.sortedWith(compareBy({ it.key.y }, { it.key.x }, { it.key.up })).map { (q, c) -> CellDto(q.x, q.y, c.t.name, c.h, c.ob, c.look.name, c.smoke, c.ladder, q.up, c.post) })
+        p.cells.entries.sortedWith(compareBy({ it.key.y }, { it.key.x }, { it.key.up })).map { (q, c) -> CellDto(q.x, q.y, c.t.name, c.h, c.ob, c.look.name, c.smoke, c.ladder, q.up, c.post) }, p.floor, p.dress)
 
     fun toFile(l: MapLayout) = MapFileDto(SCHEMA, l.id, l.name, l.w, l.h, l.zone, l.mirror, l.fixedTournamentLayout, l.profileId, l.seed, l.levels, l.blurbRaw, l.sceneRaw, l.logicRaw, l.madeFor.sorted(),
-        l.objectives.map { PosDto(it.x, it.y, it.up) }, l.placements.map { p -> PlacementDto(p.id, p.x, p.y, p.central, p.single, p.onTopOf, p.objective?.let { PosDto(it.x, it.y, it.up) }, toDto(p.piece)) })
+        l.objectives.map { PosDto(it.x, it.y, it.up) }, l.placements.map { p -> PlacementDto(p.id, p.x, p.y, p.central, p.single, p.onTopOf, p.objective?.let { PosDto(it.x, it.y, it.up) }, toDto(p.piece)) }, l.paving)
 
     private fun side(n: Int) = require(n in 1..MAX_SIDE) { "a side of $n\" is not supported (at most $MAX_SIDE\")" }
 
@@ -75,14 +81,14 @@ object MapIo {
     private fun piece(d: PieceDto): Piece {
         side(d.w); side(d.h)
         require(d.cells.isNotEmpty() && d.cells.all { it.x in 0 until d.w && it.y in 0 until d.h && it.up in 0..1 }) { "${d.name} has no cells, or some outside its ${d.w} x ${d.h}" }
-        return Piece(d.name, d.w, d.h, d.cells.associate { Pos(it.x, it.y, it.up) to cell(it) }, "", d.row, FeatureKind.valueOf(d.kind), d.col, d.ref, (d.ref?.turn ?: d.turn ?: 0).mod(4))
+        return Piece(d.name, d.w, d.h, d.cells.associate { Pos(it.x, it.y, it.up) to cell(it) }, "", d.row, FeatureKind.valueOf(d.kind), d.col, d.ref, (d.ref?.turn ?: d.turn ?: 0).mod(4), d.floor, d.dress)
     }
 
     fun fromFile(d: MapFileDto): MapLayout {
         side(d.width); side(d.height)
         require(d.zoneDepth in 0..d.width / 2) { "zones ${d.zoneDepth}\" deep do not fit" }
         return MapLayout(d.id, d.name, d.width, d.height, d.placements.filter { it.piece.kind != SMOKE }.map { p -> Placement(piece(p.piece), p.x, p.y, p.central, p.id, p.marker?.let { Pos(it.x, it.y, it.up) }, p.single, p.on) },
-            d.blurb, d.levels, d.scene, d.logic, d.madeFor.toSet(), d.fixedTournamentLayout, d.profileId, d.seed, d.objectives.map { Pos(it.x, it.y, it.up) }, d.zoneDepth, d.mirror)
+            d.blurb, d.levels, d.scene, d.logic, d.madeFor.toSet(), d.fixedTournamentLayout, d.profileId, d.seed, d.objectives.map { Pos(it.x, it.y, it.up) }, d.zoneDepth, d.mirror, d.paving)
     }
 
     /** A table by its features, as schema 3 stored it: cell for cell, the pairs and the Trench sections lost. */

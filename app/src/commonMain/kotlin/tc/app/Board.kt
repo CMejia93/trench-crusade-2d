@@ -228,9 +228,9 @@ private fun DrawScope.obstacleArt(look: Look, x: Float, y: Float, s: Float, sw: 
             }
             drawRoundRect(Color(0xFF9A7A3A), Offset(x + s * 0.3f, y + s * 0.62f), Size(s * 0.5f, s * 0.18f), androidx.compose.ui.geometry.CornerRadius(s * 0.09f))
         }
-        Look.TANK, Look.TRUCK, Look.GUN -> {
+        Look.TANK, Look.TRUCK, Look.GUN, Look.WAGON, Look.BOILER -> {
             // SCENARIOS-6: scorched armour plate, riveted, with a burnt hole
-            val plate = when (look) { Look.TANK -> Color(0xFF4A4A3A); Look.TRUCK -> Color(0xFF5A3A26); else -> Color(0xFF4E4A40) }
+            val plate = when (look) { Look.TANK -> Color(0xFF4A4A3A); Look.TRUCK, Look.WAGON -> Color(0xFF5A3A26); else -> Color(0xFF4E4A40) }
             box(plate, Offset(x + s * 0.04f, y + s * 0.04f), Size(s * 0.92f, s * 0.92f))
             for ((ox, oy) in listOf(0.14f to 0.14f, 0.86f to 0.14f, 0.14f to 0.86f, 0.86f to 0.86f)) drawCircle(Color(0xFF8A8A7A), s * 0.04f, Offset(x + s * ox, y + s * oy))
             drawCircle(Color(0xFF1A1612), s * 0.16f, Offset(x + s * 0.55f, y + s * 0.45f))
@@ -293,7 +293,9 @@ internal fun DrawScope.drawTile(t: Terrain, h: Int, x: Float, y: Float, s: Float
     /** APP-201: the corners its line goes on beyond ([Board.cornersJoined]), and whether what stands on it is drawn with its whole piece ([drawWhole]) instead. */
     corners: List<Pair<Int, Int>> = emptyList(), whole: Boolean = false,
     /** APP-171: what the cell is made of ([TableMeshes.fromAbove]) and whether its boards are turned; null draws it by its terrain alone (the legend). */
-    ground: Pair<Surface, Boolean>? = null) {
+    ground: Pair<Surface, Boolean>? = null,
+    /** SCENARIOS-20: the middle of the road or track it is part of ([TableMeshes.lane]). */
+    lane: Double? = null) {
     // what to draw is decided by TileLook (tested in the engine module); this only paints the marks
     val marks = TileLook.marks(t, rough, h, ob, look.standable, props, icons)
     val openFill = if (checker) Color(0xFF2E2A23) else Color(0xFF2A2620)
@@ -316,7 +318,7 @@ internal fun DrawScope.drawTile(t: Terrain, h: Int, x: Float, y: Float, s: Float
             Terrain.DANGEROUS -> Surface.WIRE to false
             else -> Surface.EARTH to false
         }
-        tiles.fill(this, surface, x, y, s, s, s, turned)
+        tiles.fill(this, surface, x, y, s, s, s, turned, lane = lane)
         if (checker) drawRect(Color(0x0EFFFFFF), Offset(x, y), Size(s, s))
         if (TileMark.BLOCKER_TINT in marks || TileMark.DIFFICULT_TINT in marks || TileMark.DANGEROUS_TINT in marks) drawRect(fill.copy(alpha = 0.45f), Offset(x, y), Size(s, s))
     }
@@ -618,7 +620,7 @@ internal fun DrawScope.drawGround(board: Board, c: Float, paint: TextPen, icons:
         val p = Pos(x, y)
         // SCENARIOS-11: the rim beyond the battlefield is drawn as the bank it is (raised ground), not as an impassable block
         drawTile(if (board.isRim(p)) Terrain.OPEN else board.at(p), board.groundAt(p), x * c, y * c, c, (x + y) % 2 == 0, paint, icons, board.obstacleAt(p), board.lookAt(p), props, board.isDifficult(p), board.runsNorthSouth(p), board.cornersJoined(p), p in whole,
-            if (TerrainTiles.now == null) null else TableMeshes.fromAbove(board, p))
+            if (TerrainTiles.now == null) null else TableMeshes.fromAbove(board, p), TableMeshes.lane(board, p))
     }
     // SCENARIOS-15: what lies about in the trenches, under everything the game marks
     TerrainTiles.now?.let { tiles -> for (i in TrenchDecor.of(board)) if (i.cells.any { it.x in xs && it.y in ys }) tiles.decor(this, i, c) }

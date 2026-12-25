@@ -46,8 +46,8 @@ class PieceCatalogTest {
                 assertEquals(PieceRef(e.id, s.key, t), p.ref, name)
                 // duckboards lie over a trench
                 var l = PlayerMaps.unmirrored
-                if (e.id == "duckboards") {
-                    l = PlayerMaps.done(MapEdit.place(l, PlayerMaps.piece("trench", "12x3", t + 1), 12, 12)).layout
+                if (e.id == "duckboards" || e.id == "barge") {
+                    l = PlayerMaps.done(MapEdit.place(l, if (e.id == "barge") PlayerMaps.piece("canal", "12x3", t + 1) else PlayerMaps.piece("trench", "12x3", t + 1), 12, 12)).layout
                     l = (12..26).firstNotNullOfOrNull { x -> (12..26).firstNotNullOfOrNull { y -> (MapEdit.place(l, p, x, y) as? EditResult.Done)?.layout } } ?: throw AssertionError("$name: no room over a trench")
                 }
                 else { val r = PlayerMaps.done(MapEdit.place(l, p, 12, 12)); l = if (e.holdsObjective) PlayerMaps.done(MapEdit.setMarker(r.layout, r.id!!, true)).layout else r.layout }
@@ -63,7 +63,7 @@ class PieceCatalogTest {
         for (l in Maps.all) for (pl in l.placements) { val r = PieceCatalog.identify(pl.piece)!!; assertEquals(pl.piece.cells, PieceCatalog.entry(r.id)!!.piece(r.size, r.turn)!!.cells, "${l.id} ${pl.piece.name}") }
     }
 
-    private val fronts = listOf("wrecked-tank", "wrecked-transport", "wrecked-gun", "wrecked-cart", "statue-saint", "statue-angel", "statue-horseman", "gun-deck")
+    private val fronts = listOf("wrecked-tank", "wrecked-transport", "wrecked-gun", "wrecked-cart", "statue-saint", "statue-angel", "statue-horseman", "gun-deck", "wagon-on-side", "boiler")
 
     /** APP-201: a piece with a front is another piece at each of its four turns, though its cells may be the same at two or all of them. */
     @Test fun aPieceWithAFrontHasFourTurns() {

@@ -17,7 +17,8 @@ class PlayableMapTest {
     @Test fun everyBuiltInTableAndThePlayersOnesCanBePlayed() {
         for (l in Maps.all + listOf(PlayerMaps.empty, PlayerMaps.crowded, PlayerMaps.fiveObjectives)) assertEquals(emptyList(), MapValidator.playable(l).blocking.map { it.id to it.message }, l.id)
         assertTrue(PlayerMaps.crowded.placements.size >= 15, "crowded: ${PlayerMaps.crowded.placements.size} pieces")
-        assertTrue("half-turn-symmetry" in ids(MapValidator.playable(PlayerMaps.crowded).warnings))
+        // SCENARIOS-20: a table built with the mirror off has no twins to miss
+        assertFalse("half-turn-symmetry" in ids(MapValidator.playable(PlayerMaps.crowded).warnings))
     }
 
     /** The book's layout rules (two levels, spacing) are advice: an empty table only warns (Rulebook p.28-32). */
@@ -47,7 +48,7 @@ class PlayableMapTest {
 
     @Test fun theMarkedCellsAreCellsOfTheBoard() {
         val l = ok(MapEdit.place(alone, p("l-wall"), 9, 9)).layout; val b = Maps.board(l)
-        val uneven = MapValidator.playable(l).warnings.single { it.id == "half-turn-symmetry" }
+        val uneven = MapValidator.playable(MapLayout("x", "X", 36, 36, l.placements, mirror = true)).warnings.single { it.id == "half-turn-symmetry" }
         assertEquals(2 * b.features.single { it.id == "p1" }.cells.size, uneven.cells.size, "the piece and the bare ground across the table")
         assertTrue(uneven.cells.containsAll(b.features.single { it.id == "p1" }.cells))
         var many = l; for (x in listOf(9, 20)) { val r = ok(MapEdit.place(many, p("sandbag-ring", "5-gaps2"), x, 20)); many = ok(MapEdit.setMarker(r.layout, r.id!!, true)).layout }

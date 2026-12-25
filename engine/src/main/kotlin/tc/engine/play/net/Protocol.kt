@@ -38,6 +38,8 @@ import tc.engine.sim.InjurySpend
 import tc.engine.sim.Look
 import tc.engine.sim.MarkerTake
 import tc.engine.sim.ModelState
+import tc.engine.sim.Paved
+import tc.engine.sim.Pavement
 import tc.engine.sim.Pos
 import tc.engine.sim.Pt
 import tc.engine.sim.RollEvent
@@ -59,9 +61,10 @@ import tc.engine.sim.Warband
  * 11 (SCENARIOS-19): [ScenarioDto.valueWins] and [ViewState.valueWins]; an app from before it would score Elimination by VP. A match saved with 10 still
  * opens and ends by the scoring it began with.
  * 12 (RULES-34): [ViewState.silver], [HostFrame.Asked.silverNext] and [OptionsDto.silverNext], the Piece of Silver. A match saved with 11 still opens.
- * 13 (SCENARIOS-22): [ScenarioDto.rules], [ViewState.picks] and [ViewState.picksTheirs]. A match saved with 12 still opens.
+ * 13 (SCENARIOS-20): [BoardDto.paving], [TerrainFeature.floor] and [TerrainFeature.dress], the roads, floors and new pieces of a table. A match saved with 12 still opens, with none.
+ * 14 (SCENARIOS-22): [ScenarioDto.rules], [ViewState.picks] and [ViewState.picksTheirs]. A match saved with 13 still opens.
  */
-const val PROTOCOL = 13
+const val PROTOCOL = 14
 
 /** APP-107: a side that has sent nothing for this long sends a Ping, so the other knows the line is alive. */
 const val PING_MS = 15_000L
@@ -266,17 +269,23 @@ const val CLAIM_MS = 120_000L
     val parapet: Int = 0,
     /** MOVE-17: the decks ([Board.decks]). */
     val decks: Map<Pos, tc.engine.sim.Deck> = emptyMap(),
+    /** SCENARIOS-20: the paving ([Board.paving]), one letter for each cell, a space where there is none; empty for a table without any. */
+    val paving: String = "",
 ) {
     fun board(): Board {
         fun <T> read(s: String, all: List<T>) = s.map { c -> all.getOrNull(c - 'a') ?: throw SerializationException("no cell of kind $c") }
-        return Board(width, height, read(terrain, Terrain.entries), ground, trenches, obstacles, read(looks, Look.entries), features, smoke, pieces, fire, ladders, elements, guns, zoneDepth, rim, parapet, decks)
+        return Board(width, height, read(terrain, Terrain.entries), ground, trenches, obstacles, read(looks, Look.entries), features, smoke, pieces, fire, ladders, elements, guns, zoneDepth, rim, parapet, decks, roads())
+    }
+    private fun roads(): Map<Pos, Paved> = paving.withIndex().filter { it.value != ' ' }.associate { (i, c) ->
+        Pos(i % width, i / width) to Paved(Pavement.entries.getOrNull((c - 'a') / 2) ?: throw SerializationException("no paving of kind $c"), (c - 'a') % 2 == 1)
     }
     companion object {
         fun of(b: Board): BoardDto {
             val cells = (0 until b.width * b.height).map { Pos(it % b.width, it / b.width) }
             fun text(i: (Pos) -> Int) = cells.joinToString("") { ('a' + i(it)).toString() }
             return BoardDto(b.width, b.height, text { b.at(it).ordinal }, cells.map { b.groundAt(it) }, cells.map { b.obstacleAt(it) }, text { b.lookAt(it).ordinal }, b.trenchSections,
-                b.features, cells.filter { b.isSmoke(it) }.toSet(), b.pieces, b.fire, b.ladders, b.elements, b.guns, b.zoneDepth, b.rim, b.parapet, b.decks)
+                b.features, cells.filter { b.isSmoke(it) }.toSet(), b.pieces, b.fire, b.ladders, b.elements, b.guns, b.zoneDepth, b.rim, b.parapet, b.decks,
+                if (b.paving.isEmpty()) "" else cells.joinToString("") { p -> b.paving[p]?.let { ('a' + (it.surface.ordinal * 2 + if (it.turned) 1 else 0)).toString() } ?: " " })
         }
     }
 }
