@@ -175,7 +175,7 @@ object Geometry {
 
     /**
      * SIM-57: the [coverage] of a base whose centre is (fx, fy) into its own cell, with the cells counted from that one. It is the same wherever that cell is, and
-     * slow to work out, so it is kept for a cell's [ClearanceMap.ALL_SPOTS] (25 for each base size), where nearly every base is looked at.
+     * slow to work out, so it is kept for a cell's [ClearanceMap.ALL_SPOTS] and lattice points (36 for each base size), where nearly every base is looked at.
      */
     private class Footprint(fx: Int, fy: Int, r: Double) {
         private val cover = coverage(Pt(fx, fy), r).entries.toList()
@@ -184,7 +184,7 @@ object Geometry {
         val area = DoubleArray(cover.size) { cover[it].value }
         val total = area.sum()
     }
-    private fun keeps(f: Int): Boolean = f % LATTICE == 0 || f == UNIT - 1
+    private fun keeps(f: Int): Boolean = f % LATTICE == 0 || f == UNIT - 1 || f == 1
     private data class Spot(val r: Double, val fx: Int, val fy: Int)
     private val footprints = concurrentMap<Spot, Footprint>()
 
@@ -338,14 +338,21 @@ class ClearanceMap(val board: Board, val mm: Int, val heightMm: Int = 0) {
     }
     private fun cellIdx(c: Pos): Int = c.up * area + c.y * board.width + c.x
     /**
-     * The whole base fits at `p` ([Geometry.place]). Lattice points are read from the map; any other point (the [EDGE_SPOTS]) is worked out once
-     * and kept.
+     * The whole base fits at `p` ([Geometry.place]). Lattice points are read from the map; the [EDGE_SPOTS] of a cell are worked out once and kept, any
+     * other point each time.
      */
     fun canStop(p: Pt): Boolean {
         if (p.x % step == 0 && p.y % step == 0) return idx(p).let { it >= 0 && stop[it] }
-        return offLattice.getOrPut(p) { Geometry.place(board, p, Geometry.radius(mm), body = body).let { it.ok && it.height == height(p.cell) } }
+        val c = p.cell
+        val i = EDGE_NUMBER[p.x - c.x * Geometry.UNIT]; val j = EDGE_NUMBER[p.y - c.y * Geometry.UNIT]
+        if (i < 0 || j < 0 || !board.inBounds(c)) return fitsAt(p, c)
+        val k = cellIdx(c) * PER_CELL + j * ROW + i
+        if (edgeStop[k] == UNKNOWN) edgeStop[k] = if (fitsAt(p, c)) FITS else NO_FIT
+        return edgeStop[k] == FITS
     }
-    private val offLattice = HashMap<Pt, Boolean>()
+    private fun fitsAt(p: Pt, c: Pos): Boolean = Geometry.place(board, p, Geometry.radius(mm), body = body).let { it.ok && it.height == height(c) }
+    /** [canStop] on the [EDGE_SPOTS] of every cell, filled as they are asked for. */
+    private val edgeStop = ByteArray(area * levels * PER_CELL)
     private val middle = arrayOfNulls<Pt>(area * levels)
     /**
      * APP-177: the point a model in cell `c` (on the table) is measured from when it leans to no side ([GameState.ptOf]): the centre, or against a wall the spot
@@ -355,10 +362,15 @@ class ClearanceMap(val board: Board, val mm: Int, val heightMm: Int = 0) {
         val k = cellIdx(c)
         return middle[k] ?: Pt.centreOf(c).let { mid -> if (canStop(mid) || !stopsIn(c)) mid else spots(c).firstOrNull { canStop(it) } ?: mid }.also { middle[k] = it }
     }
-    fun canPass(p: Pt): Boolean = idx(p).let { it >= 0 && pass[it] }
+    /** Half the base fits at `p`: a point off the lattice (the [EDGE_SPOTS]) is worked out where it is, on its own cell's height (MOVE-22). */
+    fun canPass(p: Pt): Boolean =
+        if (p.x % step == 0 && p.y % step == 0) idx(p).let { it >= 0 && pass[it] }
+        else canStop(p) || Geometry.place(board, p, Geometry.radius(mm) / 2, standing = false, body = body).ok
 
-    /** The lattice points of cell `c` (a quarter inch apart, the cell centre included), nearest the centre first, then its [EDGE_SPOTS]. */
-    fun spots(c: Pos): List<Pt> = ALL_SPOTS.map { Pt(c.x * Geometry.UNIT + it.x, c.y * Geometry.UNIT + it.y, c.up) }
+    /** The points of cell `c` the game puts a base on by itself: nearest the centre first (the centre included), then its [EDGE_SPOTS]; in the order of [spotsIn]. */
+    fun spots(c: Pos): List<Pt> = spotsIn(board, c).map { Pt(c.x * Geometry.UNIT + it.x, c.y * Geometry.UNIT + it.y, c.up) }
+    /** The quarter-inch points of cell `c`, its left and top edge included, nearest the centre first: where a player may put a base (MOVE-2). */
+    fun lattice(c: Pos): List<Pt> = LATTICE_POINTS.map { Pt(c.x * Geometry.UNIT + it.x, c.y * Geometry.UNIT + it.y, c.up) }
     private val anyStop: BooleanArray = BooleanArray(area * levels) { k -> if (old != null && asBefore(k)) old.anyStop[k] else cellOf(k).let { c -> board.inBounds(c) && spots(c).any { canStop(it) } } }
     private val anyPass: BooleanArray = BooleanArray(area * levels) { k -> if (old != null && asBefore(k)) old.anyPass[k] else cellOf(k).let { c -> board.inBounds(c) && spots(c).any { canPass(it) } } }
     private fun cellOf(k: Int): Pos = Pos(k % area % board.width, k % area / board.width, k / area)
@@ -376,10 +388,12 @@ class ClearanceMap(val board: Board, val mm: Int, val heightMm: Int = 0) {
                 val pl = Geometry.place(board, p, r, body = body)
                 if (!pl.ok || out.getOrPut(c) { pl.height } != pl.height) continue
                 anyStop[k] = true; anyPass[k] = true
-                if (p.x % step == 0 && p.y % step == 0) { val i = idx(p); stop[i] = true; pass[i] = true; wide[i] = true }
             }
+            // the lattice points too, those on the cell's edge included: a player may put the base there
+            val h = out[c] ?: continue
+            for (p in lattice(c)) if (Geometry.place(board, p, r, body = body).let { it.ok && it.height == h }) { val i = idx(p); stop[i] = true; pass[i] = true; wide[i] = true }
         }
-        offLattice.clear()
+        edgeStop.fill(UNKNOWN)
     }.takeIf { it.isNotEmpty() }
     /** APP-177: on a table with decks, the ground lattice points under no deck: [OPEN_POINT] where half the base is clear ([wide]), [SHUT_POINT] where it is not; 0 for the others. */
     private val ground: ByteArray? = if (levels == 1) null else ByteArray(cols * rows) { k ->
@@ -475,22 +489,37 @@ class ClearanceMap(val board: Board, val mm: Int, val heightMm: Int = 0) {
         private const val OPEN_POINT: Byte = 1
         private const val SHUT_POINT: Byte = 2
         private val DIRS = listOf(Pos(-1, -1), Pos(0, -1), Pos(1, -1), Pos(-1, 0), Pos(1, 0), Pos(-1, 1), Pos(0, 1), Pos(1, 1))
-        /** Offsets of the lattice points inside a cell, nearest its centre first. */
-        val SPOTS: List<Pt> = (0 until Geometry.UNIT step Geometry.LATTICE).flatMap { x -> (0 until Geometry.UNIT step Geometry.LATTICE).map { y -> Pt(x, y) } }
-            .sortedWith(compareBy({ (it.x - Geometry.UNIT / 2) * (it.x - Geometry.UNIT / 2) + (it.y - Geometry.UNIT / 2) * (it.y - Geometry.UNIT / 2) }, { it.x }, { it.y }))
+        private const val EDGE = 1   // hundredths from a cell's edge to its edge spots
+        private fun toMiddle(p: Pt): Int { val h = Geometry.UNIT / 2; return (p.x - h) * (p.x - h) + (p.y - h) * (p.y - h) }
+        private fun nearestFirst(l: List<Pt>): List<Pt> = l.sortedWith(compareBy({ toMiddle(it) }, { it.x }, { it.y }))
+        private fun grid(offs: List<Int>): List<Pt> = offs.flatMap { x -> offs.map { y -> Pt(x, y) } }
+        private val INNER = (Geometry.LATTICE until Geometry.UNIT step Geometry.LATTICE).toList()
+        /** Offsets of the lattice points inside a cell and not on its edge, nearest its centre first. MOVE-22: they are the same turned half way round. */
+        val SPOTS: List<Pt> = nearestFirst(grid(INNER))
         /**
-         * MOVE-4 (Rulebook p.15, Model Placement): points on the far edges of a cell (0.99" in), used only when no lattice point of the cell fits. A base
+         * MOVE-4 (Rulebook p.15, Model Placement): points a hundredth of an inch inside the edges of a cell, used only when none of [SPOTS] fits. A base
          * in the inside corner of an L-shaped floor (the Corner ruin's 3" floor) has to sit with its centre right on the corner of the cells to clear
-         * both walls; on the lattice that point belongs to the cell outside the floor, so the base was read as standing on the ground below and
-         * refused, although three quarters of it are on the floor. 0.99" keeps the centre, and so the standing height, on the floor's cell.
+         * both walls; that point itself belongs to one cell only, so the base was read as standing on the ground below and refused, although three
+         * quarters of it are on the floor. The hundredth keeps the centre, and so the standing height, on the floor's cell. MOVE-22: on all four edges,
+         * so the points of a cell are the same turned half way round; the points right on an edge ([LATTICE_POINTS]) are left to the player.
          */
-        val EDGE_SPOTS: List<Pt> = run {
-            val e = Geometry.UNIT - 1
-            val offs = (0 until Geometry.UNIT step Geometry.LATTICE).toList() + e
-            offs.flatMap { x -> offs.map { y -> Pt(x, y) } }.filter { it.x == e || it.y == e }
-                .sortedWith(compareBy({ (it.x - Geometry.UNIT / 2) * (it.x - Geometry.UNIT / 2) + (it.y - Geometry.UNIT / 2) * (it.y - Geometry.UNIT / 2) }, { it.x }, { it.y }))
-        }
+        val EDGE_SPOTS: List<Pt> = nearestFirst(grid(listOf(EDGE) + INNER + (Geometry.UNIT - EDGE)).filter { it !in SPOTS })
         /** [SPOTS] then [EDGE_SPOTS]. */
         val ALL_SPOTS: List<Pt> = SPOTS + EDGE_SPOTS
+        private val TURNED_SPOTS: List<Pt> = ALL_SPOTS.map { Pt(Geometry.UNIT - it.x, Geometry.UNIT - it.y) }
+        /**
+         * MOVE-22: [ALL_SPOTS] in the order cell `c` of `board` takes them: of spots equally near, the top left one first on the left half of the table and
+         * the bottom right one on the right half, so a table that is the same turned half way round has the same spots turned.
+         */
+        fun spotsIn(board: Board, c: Pos): List<Pt> { val d = 2 * c.x + 1 - board.width; return if (d > 0 || (d == 0 && 2 * c.y + 1 > board.height)) TURNED_SPOTS else ALL_SPOTS }
+        private val LATTICE_POINTS: List<Pt> = nearestFirst(grid((0 until Geometry.UNIT step Geometry.LATTICE).toList()))
+
+        // [canStop] is kept for the points of a cell by the number of their offset each way; -1: no spot has that offset
+        private const val ROW = 5
+        private const val PER_CELL = ROW * ROW
+        private val EDGE_NUMBER = IntArray(Geometry.UNIT) { (listOf(EDGE) + INNER + (Geometry.UNIT - EDGE)).indexOf(it) }
+        private const val UNKNOWN: Byte = 0
+        private const val FITS: Byte = 1
+        private const val NO_FIT: Byte = 2
     }
 }

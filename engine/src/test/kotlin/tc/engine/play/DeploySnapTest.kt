@@ -42,7 +42,7 @@ class DeploySnapTest {
         var crossing = 0
         for (m in p.remaining) for (c in p.zoneOf(m)) {
             assertTrue(Deployment.pointOk(g, m, g.ptOf(m, c)), "best spot of $c for ${m.def.id}")
-            for (pt in g.board.clearanceFor(g.baseMm(m)).spots(c)) {
+            for (pt in g.board.clearanceFor(g.baseMm(m)).lattice(c)) {
                 val over = pt.x + g.rad(m) * Geometry.UNIT > line + 1.5
                 if (over) { if (g.canStandAt(m, pt)) crossing++; assertFalse(Deployment.pointOk(g, m, pt), "$pt for ${m.def.id}") }
             }
@@ -72,7 +72,7 @@ class DeploySnapTest {
 
     @Test fun `deploying on the snapped point puts the base there, and a point over the line is not accepted`() = game(listOf("azeb-skirmisher", "azeb-skirmisher", "azeb-skirmisher")) { s, p, placed ->
         val g = s.state; val m: ModelState = p.remaining.first()
-        val bad = p.zoneOf(m).flatMap { c -> g.board.clearanceFor(g.baseMm(m)).spots(c) }.first { g.canStandAt(m, it) && !Deployment.pointOk(g, m, it) }
+        val bad = p.zoneOf(m).flatMap { c -> g.board.clearanceFor(g.baseMm(m)).lattice(c) }.first { g.canStandAt(m, it) && !Deployment.pointOk(g, m, it) }
         s.deploy(m, bad.cell, bad)                                  // dropped: the prompt stays open
         val snap = p.zoneOf(m).sortedWith(compareBy({ it.x }, { it.y })).firstNotNullOf { c -> s.deploySnap(m, c.x + 0.8f, c.y + 0.8f)?.takeIf { it.at != null } }
         s.deploy(m, snap.to, snap.at)

@@ -113,10 +113,10 @@ class SkirmisherPromptTest {
         assertEquals(emptyList(), pathErrors.toList())
     }
 
-    /** TEST-6: quick sample = seeds 14 and 15 (both see a charge since SCENARIOS-18; seeds 10 and 11 before); all 8 seeds are the slow test. */
+    /** TEST-6: quick sample = seeds 14 and 15 (15 sees a charge); 8 seeds are the slow test (13 to 20 since MOVE-22, three of them see a charge; 1 to 8 before). */
     @Test fun `an evade is asked quick sample`() = evadeAsked(14L..15L)
 
-    @Test @Tag("slow") fun `an evade is asked with both chances and the charger's route, then where to, from legal cells only`() = evadeAsked(1L..8L)
+    @Test @Tag("slow") fun `an evade is asked with both chances and the charger's route, then where to, from legal cells only`() = evadeAsked(13L..20L)
 
     private fun optionOff(seeds: LongRange) {
         val choices = CopyOnWriteArrayList<Prompt.EvadeChoice>(); val wheres = CopyOnWriteArrayList<Prompt.EvadeWhere>()

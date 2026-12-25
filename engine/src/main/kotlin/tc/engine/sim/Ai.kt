@@ -252,9 +252,12 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
         fun crosses(o: ModelState): Double {
             val d = near(o.pos) - 1; val move = g.moveStat(o)
             if (d <= 0 || d > 2 * move) return 0.0
-            val goals = listOfNotNull(g.enemiesOf(o).filter { it.onTable }.minByOrNull { cheb(o.pos, it.pos) }?.pos,
-                g.scenario.objectives.filter { g.objectiveController(it) != o.side }.minByOrNull { cheb(o.pos, it) })
-            if (goals.none { near(o.pos) + near(it) <= cheb(o.pos, it) + 1 }) return 0.0
+            fun onTheWay(fromModel: Int, fromPiece: Int) = near(o.pos) + fromPiece <= fromModel + 1
+            // MOVE-22: an objective is measured to its area, as everywhere else ([Board.objectiveSteps])
+            val foe = g.enemiesOf(o).filter { it.onTable }.minByOrNull { cheb(o.pos, it.pos) }?.pos
+            val goal = g.scenario.objectives.filter { g.objectiveController(it) != o.side }.minByOrNull { g.board.objectiveSteps(it, o.pos) }
+            if ((foe == null || !onTheWay(cheb(o.pos, foe), near(foe))) &&
+                (goal == null || !onTheWay(g.board.objectiveSteps(goal, o.pos), piece.minOf { g.board.objectiveSteps(goal, it) }))) return 0.0
             // a FLYING model sets a mine off only where its move ends (Rulebook p.26)
             return (if (d <= move) 0.5 else 0.25) * (if (g.isFlying(o)) 0.3 else 1.0)
         }

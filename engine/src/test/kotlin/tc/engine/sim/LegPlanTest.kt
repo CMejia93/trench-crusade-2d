@@ -28,7 +28,7 @@ class LegPlanTest {
         val plan = assertNotNull(g.movePlanH(m, top))
         assertEquals(1, g.planHazards(m, plan).size, "the route to the middle of the cell Climbs across the corner: ${plan.cells}")
         var stepped = 0; var climbed = 0
-        for (q in g.board.clearanceFor(g.baseMm(m)).spots(top)) {
+        for (q in g.board.clearanceFor(g.baseMm(m)).lattice(top)) {
             val cost = g.reachAt(m, q, 600) ?: continue
             val leg = assertNotNull(g.legPlan(m, q, g.movePlanH(m, top, budget = 600 + ROUTE_MARGIN)))
             val climbs = g.planHazards(m, leg).isNotEmpty()
