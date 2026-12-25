@@ -1,6 +1,7 @@
 package tc.engine.sim
 
 import kotlinx.serialization.Serializable
+import tc.engine.i18n.Lang
 import tc.engine.i18n.Tr
 import tc.engine.i18n.Names
 import tc.engine.i18n.NameKind
@@ -937,19 +938,24 @@ class GameState(
     private fun rollExplanation(title: String, steps: List<DiceStep>, outcome: String, notes: List<tc.engine.rules.ExplainLine>, base: (() -> tc.engine.rules.Explanation)?): tc.engine.rules.Explanation {
         val sections = ArrayList<tc.engine.rules.ExplainSection>()
         var firstRolled = true
+        val calc = base?.invoke()
+        // APP-238: Lustful, Leeching Presence and Unholy Hymns are noted by `testDice` too; one that the calculation already names is not shown again at the table
+        fun starts(l: tc.engine.rules.ExplainLine, rule: String) = Tr.read(l.label, Lang.EN).startsWith(rule)
+        val named = if (calc == null) emptyList() else listOf("Lustful", "Leeching Presence", "Unholy Hymns").map { Tr.read(Names.rule(it), Lang.EN) }
+            .filter { r -> calc.sections.any { s -> s.lines.any { starts(it, r) } } }
+        val table = notes.filterNot { n -> named.any { starts(n, it) } }
         fun injuryStep(s: DiceStep) = s.label == "INJURY" || s.label == "BLOODBATH"
         fun rolledSection(s: DiceStep, merged: Boolean): tc.engine.rules.ExplainSection {
             val lines = ArrayList<tc.engine.rules.ExplainLine>()
             val faces = s.dice.indices.joinToString(", ") { k -> if (s.kept.getOrElse(k) { true }) "${s.dice[k]}" else "(${s.dice[k]})" }
             lines += tc.engine.rules.ExplainLine(Tr.t("game.rolled", "faces" to faces) + (if (s.dice.size > 2) " " + Tr.t("game.dice_in_brackets_are_dropped") else "") + (if (s.flatMod != 0) Tr.t("game.modifier", "v" to (if (s.flatMod > 0) "+" else ""), "flatMod" to s.flatMod) else "") + Tr.t("game.total", "total" to s.total))
-            if (firstRolled) { lines += notes; firstRolled = false }
+            if (firstRolled) { lines += table; firstRolled = false }
             val injury = injuryStep(s)
             val chance = if (injury) "" else " " + Tr.t("game.to_pass_before_rolling", "v" to tc.engine.rules.Explain.pct(SuccessRoll.passChance(s.netDice).toDouble()))
             val title = if (merged) Tr.t("explain.rolled") else Tr.t("game.roll", "v" to Tr.each { s.labelText.lowercase().replaceFirstChar { it.uppercase() } })
             return tc.engine.rules.ExplainSection(title, lines, "${s.verdictText}$chance", pool = tc.engine.rules.DicePool((s.dice.size - kotlin.math.abs(s.netDice)).coerceAtLeast(1), s.netDice),
                 kind = if (injury) SectionKind.INJURY else SectionKind.HIT, rolled = s.dice, kept = s.kept, injury = injury)
         }
-        val calc = base?.invoke()
         val hits = ArrayDeque(steps.filter { !injuryStep(it) }); val injuries = ArrayDeque(steps.filter { injuryStep(it) })
         if (steps.isEmpty()) sections += tc.engine.rules.ExplainSection(Tr.t("game.result"), notes.ifEmpty { listOf(tc.engine.rules.ExplainLine(RollText.word(outcome))) }, RollText.word(outcome))
         val before = ArrayList<tc.engine.rules.ExplainSection>()
