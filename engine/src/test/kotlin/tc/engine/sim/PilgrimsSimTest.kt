@@ -201,6 +201,16 @@ class PilgrimsSimTest {
         assertTrue(g.models[3].status != Status.ACTIVE || g.models[3].blood > 0, "the blast caught the second enemy")
     }
 
+    // RULES-25: Trench Pilgrims p.7 (Overcharge), p.16 (the Shrine's Punt Gun has the same rule; the Shrine is STRONG)
+    @Test fun `Punt Gun Overcharge - a lone Anchorite Shrine may, then takes a Blood Marker and its Activation ends`() {
+        val g = game(Triple(0, m("anchorite-shrine+anchorite-armoury+anchorite-punt-gun"), p(3, 3)), Triple(1, m("azeb-skirmisher"), p(10, 3)))
+        val oc = g.legalActions().filterIsInstance<Action.Shoot>().single { it.mode == "overcharge" }
+        g.apply(oc, ScriptedRng(List(60) { 6 }))
+        assertEquals(1, g.models[0].blood)
+        assertTrue(g.act.ended)
+        assertFalse("UNMODELED" in data.weapon("anchorite-punt-gun").tags)
+    }
+
     @Test fun `the simulated rules are no longer flagged as not simulated`() {
         for (id in listOf("memento-mori", "path-of-righteousness", "blessed-stigmata", "mad-dash", "laying-on-of-hands", "enforced-orthodoxy", "awaited", "martyrdom-device", "minenhelm", "bodyguard", "whip-of-god", "blessed-icon", "loudspeakers")) assertFalse("UNMODELED" in data.rule(id).tags, id)
         for (id in listOf("anti-tank-hammer", "flail-scourge", "punt-gun")) assertFalse("UNMODELED" in data.weapon(id).tags, id)

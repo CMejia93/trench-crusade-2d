@@ -2123,7 +2123,7 @@
    "rules": [
     {
      "name": "Overcharge",
-     "text": "When choosing a Punt Gun to make a Ranged Attack, you can say that the attacking model will Overcharge the weapon. To do so, the model has to either have the STRONG Keyword or be in contact with a friendly model. An Overcharged Ranged Attack gains the BLAST 3\" and RELOAD Keywords. After an Overcharged attack has been carried out, place 1 BLOOD MARKER next to the model that made the attack, and its Activation immediately ends. (Not simulated: the simulator never Overcharges.)"
+     "text": "When choosing a Punt Gun to make a Ranged Attack, you can say that the attacking model will Overcharge the weapon. To do so, the model has to either have the STRONG Keyword or be in contact with a friendly model. An Overcharged Ranged Attack gains the BLAST 3\" and RELOAD Keywords. After an Overcharged attack has been carried out, place 1 BLOOD MARKER next to the model that made the attack, and its Activation immediately ends."
     }
    ]
   },

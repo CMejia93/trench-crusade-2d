@@ -234,15 +234,15 @@ fun GameState.attackContext(a: ModelState, weapon: WeaponDef, t: ModelState, aPo
 private fun GameState.crushedPlate(a: ModelState, w: WeaponDef, t: ModelState) =
     w.kind == WeaponKind.MELEE && a.id == active?.id && act.meleeAttacks > 0 && act.firstMelee == "ruinous-pernach" && act.firstMeleeTarget == t.id
 
-/** Fiendbound Gatling Gun, Excruciate: the model must be STRONG or in contact with a friendly model. */
 /** Punt Gun, Overcharge (Trench Pilgrims): STRONG or in contact with a friendly model. */
-fun GameState.canOvercharge(m: ModelState, w: WeaponDef) = w.id == "punt-gun" && (isStrong(m) || alliesOf(m).any { it.onTable && near(it, m) })
+fun GameState.canOvercharge(m: ModelState, w: WeaponDef) = (w.id == "punt-gun" || w.id == "anchorite-punt-gun") && (isStrong(m) || alliesOf(m).any { it.onTable && near(it, m) })
 /** The Overcharged Punt Gun: BLAST 3" and RELOAD added (the resolver keeps reading the Punt Gun itself). */
 fun overcharged(w: WeaponDef) = w.copy(tags = w.tags + listOf("BLAST 3", "RELOAD"))
 /** Autocannon, Full Auto (Saint Methodius, Trench Pilgrims p.16): AUTOMATIC 3 becomes AUTOMATIC 5, with RISKY and RELOAD. */
 fun fullAuto(w: WeaponDef) = w.copy(tags = w.tags.map { if (it.startsWith("AUTOMATIC")) "AUTOMATIC 5" else it } + listOf("RISKY", "RELOAD"))
 /** Trench Mortar, High Trajectory (p.16): the target (model or point) cannot be within this many inches of the attacker (tag MIN-RANGE:n). */
 fun minRange(w: WeaponDef): Double = w.tags.firstOrNull { it.startsWith("MIN-RANGE:") }?.substringAfter(':')?.toDoubleOrNull() ?: 0.0
+/** Fiendbound Gatling Gun, Excruciate: the model must be STRONG or in contact with a friendly model. */
 fun GameState.canExcruciate(m: ModelState, w: WeaponDef) = w.id == "fiendbound-gatling-gun" && (isStrong(m) || alliesOf(m).any { near(it, m) })
 
 /** Cartridge of his Wrath Sacrament: BLAST 2" and SHRAPNEL on a Ranged Weapon without AUTOMATIC, BLAST, HEAVY or FLAMETHROWER. */

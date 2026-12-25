@@ -1905,8 +1905,8 @@
    "rules": [
     {
      "name": "Overcharge",
-     "text": "Al elegir una Escopeta de barco para hacer un ataque a distancia, puedes decir que el modelo atacante sobrecargará el arma (Sobrecarga). Para hacerlo, el modelo debe tener la palabra clave STRONG o estar en contacto con un modelo aliado. Un ataque a distancia sobrecargado gana las palabras clave BLAST 3\" y RELOAD. Después de resolver un ataque sobrecargado, coloca 1 BLOOD MARKER junto al modelo que hizo el ataque, y su activación termina de inmediato. (No simulado: el simulador nunca sobrecarga.)",
-     "enHash": "913904d586c317ee"
+     "text": "Al elegir una Escopeta de barco para hacer un ataque a distancia, puedes decir que el modelo atacante sobrecargará el arma (Sobrecarga). Para hacerlo, el modelo debe tener la palabra clave STRONG o estar en contacto con un modelo aliado. Un ataque a distancia sobrecargado gana las palabras clave BLAST 3\" y RELOAD. Después de resolver un ataque sobrecargado, coloca 1 BLOOD MARKER junto al modelo que hizo el ataque, y su activación termina de inmediato.",
+     "enHash": "785e85c84833a3db"
     }
    ]
   },
