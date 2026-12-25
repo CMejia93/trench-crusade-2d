@@ -1,9 +1,11 @@
-# The 3D table in the browser: trial results (APP-120 part 1, 2026-12-24)
+# The 3D table in the browser: trial results (APP-120 part 1, 2026-12-24) and timing (part 2)
+
+Part 2 built it with Filament; it is on the site since 2026-12-25. The timing on a graphics card is in the last section; the rest is the trial as it was written.
 
 Nothing of the trial is on `main`. Its code is one commit on `claude/app-120-spike` (f8241de9), kept as `app-120/spike.bundle` in the secondary project's files, with the pictures (`app-120/shots/`); `tools/spike3d/README.md` in it says how to build it. Plan: `docs/plans/2026-12-21-app-120-3d-table-on-the-web.md`.
 
 ## Result
-Both ways work, in the real web app and in a real match: the table is drawn on a page canvas under Compose's, the HUD and the rings stay on top and in step, and taps, the mouse wheel, pinch and the edge taps that turn the view reach it. **Christian chose A, Filament, as on Android (2026-12-24)**; the trial had recommended B, three.js. The frame rate on Christian's graphics card is not measured yet; it says how much of the look (ambient occlusion, bloom, resolution) the web can afford.
+Both ways work, in the real web app and in a real match: the table is drawn on a page canvas under Compose's, the HUD and the rings stay on top and in step, and taps, the mouse wheel, pinch and the edge taps that turn the view reach it. **Christian chose A, Filament, as on Android (2026-12-24)**; the trial had recommended B, three.js. The frame rate on Christian's graphics card: last section.
 
 | | A: Filament 1.75.1, web build | B: three.js 0.188 |
 |---|---|---|
@@ -35,3 +37,18 @@ A fifteenth of the download, about a quarter of the drawing work here, and a lib
 - The frame rate on a real graphics card or a phone: the private page "3D table trial" times both (button "Time both"); Christian opens it.
 - Firefox and Safari, and a picture from an Android device beside these two. A runs the Android app's Filament version, materials and settings, so it stands in for it, but it is not a device picture.
 - In the trial the figures stand still, and there are no fires, smoke, aim marks on the ground, Eye view, camera moves or effects.
+
+## Timing on a graphics card (part 2, 2026-12-25)
+The live site in Claude's browser pane on Christian's PC: **NVIDIA GeForce RTX 3060 Laptop GPU**, Gallows Redoubt, both Warbands on the table (17 models), the camera turning a little each frame, 300 frames each. Milliseconds a frame, until its last pixel is read back: the median, and what the slowest 5% take at least.
+
+| Look | 1920x1080 | 1280x720 |
+|---|---|---|
+| Full | 2.02 / 2.51 | 1.56 / 1.80 |
+| No ambient occlusion | 1.56 / 1.81 | 1.37 / 1.51 |
+| No bloom | 1.62 / 1.79 | 1.41 / 1.55 |
+| Neither | 1.38 / 1.54 | 1.21 / 1.38 |
+| Neither, at 0.75 of the resolution | 1.34 / 1.47 | 1.23 / 1.54 |
+
+A second run of the full look at 1920x1080: 1.87 median (slowest 5% from 8.81, a hiccup). **The plan's rule: up to 4 ms, so the web starts with the full look.** A built-in graphics chip was taken as about 8 times slower, an estimate: about 16 ms, still 60 frames a second. Where it is slower, the page adapts (`SpeedGuard`).
+
+**From the tap on 3D to the first picture:** about 3 s both times, but mostly the pane's doing: it gave the page only about 1.5 frames a second, and opening waits for several. The page's own long stretches of work were about 0.1 and 0.3 s; the first time the download comes on top (about 1.5 s there, 2.3 MB). Not measured in an ordinary browser window.
