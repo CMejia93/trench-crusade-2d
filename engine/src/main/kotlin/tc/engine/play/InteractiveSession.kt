@@ -325,7 +325,7 @@ import kotlin.concurrent.Volatile
 @Serializable data class BatteryView(val mine: Boolean, val cells: Set<Pos>, val fired: Boolean)
 
 /** SCENARIOS-23: a marker of the scenario, its middle at ([x], [y]) inches. [owner]: who has claimed it this Turn, 0 = you, 1 = the opponent, -1 = nobody. */
-@Serializable data class MarkerView(val kind: tc.engine.sim.SceneMarkerKind, val number: Int, val x: Float, val y: Float, val at: Pos, val owner: Int = -1)
+@Serializable data class MarkerView(val kind: tc.engine.sim.SceneMarkerKind, val number: Int, val x: Float, val y: Float, val at: Pos, val owner: Int = -1, val height: Float = 0f)
 
 @Serializable data class ViewState(
     val turn: Int, val maxTurns: Int, val scenarioName: String, val models: List<ModelView>,
@@ -1837,7 +1837,7 @@ class InteractiveSession(
             history = synchronized(historyLog) { historyLog.toList() }.let { es -> if (two) es.map { it.told(Tr.lang) } else es },
             activationNo = activationNo, logFrom = maxOf(0, log.size - 200),
             picks = picks, picksTheirs = picksTheirs,
-            markers = g.scene.markers.filter { !it.gone }.map { MarkerView(it.kind, it.number, it.at.x / 100f, it.at.y / 100f, it.at.cell, if (it.claimedBy < 0) -1 else if (it.claimedBy == side) 0 else 1) },
+            markers = g.scene.markers.filter { !it.gone }.map { MarkerView(it.kind, it.number, it.at.x / 100f, it.at.y / 100f, it.at.cell, if (it.claimedBy < 0) -1 else if (it.claimedBy == side) 0 else 1, it.height.toFloat()) },
             waitingMine = g.awaitingOf(side).size, waitingTheirs = g.awaitingOf(1 - side).size,
             attacking = if (g.scene.attacker < 0) null else g.scene.attacker == side,
         )
