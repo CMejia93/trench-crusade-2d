@@ -69,7 +69,7 @@ class DragSessionTest {
 
     /** MOVE-11, Rulebook p.19: "enough movement to clear the entire surface"; the drag's ruler never reads less than the height of the wall the route climbs. */
     @Test fun `p19 the ruler of a dragged climb reads at least its height`() {
-        val s = InteractiveSession(data, Warband("me", listOf("yuzbasi", "janissary")), Warband("ai", listOf("azeb-skirmisher", "azeb-flamer")), Scenario.I.withMap(tc.engine.sim.Maps.gallowsRedoubt), 7L, 0, manualDeploy = false).noPause()
+        val s = InteractiveSession(data, Warband("me", listOf("yuzbasi", "janissary")), Warband("ai", listOf("azeb-skirmisher", "azeb-flamer")), Scenario.I.withMap(tc.engine.sim.Places.crossroads), 7L, 0, manualDeploy = false).noPause()
         val done = CountDownLatch(1)
         var measured = 0; val short = ArrayList<String>()
         s.listener = { p ->

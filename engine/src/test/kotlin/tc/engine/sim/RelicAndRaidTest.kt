@@ -189,7 +189,7 @@ class RelicAndRaidTest {
     }
 
     @Test fun `a table with terrain on a Reliquary's place is refused, and the rules travel with the scenario`() {
-        assertNotNull(Scenario.III.misfit(Maps.brokenManors)); assertNull(Scenario.III.misfit(Maps.gallowsRedoubt))
+        assertNotNull(Scenario.III.misfit(Maps.brokenManors)); assertNull(Scenario.III.misfit(Places.crossroads))
         for (sc in listOf(Scenario.III, Scenario.VII)) assertEquals(sc.rules, ScenarioDto(sc).scenario(sc.board()).rules)
     }
 

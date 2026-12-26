@@ -3,6 +3,7 @@ package tc.app
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -30,7 +31,7 @@ class SetupStateTest {
     @After fun restore() { kept.toHolder() }
 
     @Test fun theSetupRoundTripsThroughThePreferences() {
-        val p = SetupPick("XII", "cinder-shelf", 800, "defensive", false, Edge.RANDOM.ordinal, "My list", RANDOM, "Court", two = true)
+        val p = SetupPick("XII", "villa", 800, "defensive", false, Edge.RANDOM.ordinal, "My list", RANDOM, "Court", two = true)
         assertEquals(p, SetupPick.fromPrefs(p.toPrefs()))
         p.toHolder()
         assertEquals(Scenario.XII, Holder.setupScenario)
@@ -46,13 +47,32 @@ class SetupStateTest {
         assertTrue(SetupPick.KEYS.containsAll(p.toPrefs().keys))
     }
 
-    // SCENARIOS-7 P3: a saved setup that names a table removed from the collection plays the scenario's own table, with no crash
+    // SCENARIOS-21: a saved setup that names a table removed from the collection plays the scenario's own table, with no crash
     @Test fun aSavedSetupNamingARemovedTableFallsBackToTheScenariosOwn() {
-        SetupPick("XII", "highlands", 700, "balanced", true, 0, null, null, null).toHolder()
+        SetupPick("XII", "shattered-abbey", 700, "balanced", true, 0, null, null, null).toHolder()
         val st = SetupState(data, pool)
-        assertEquals("barracks-row", st.shownMap.id)
+        assertEquals("factory", st.shownMap.id)
         assertNull(st.picked)
         assertEquals(Scenario.XII.mapId, st.play.mapId)
+    }
+
+    /** SCENARIOS-21: the table list by group; every table is in it once, and each scenario's own is the first. */
+    @Test fun theTablesAreListedByWhatTheyAreBuiltFor() = Tr.with(Lang.EN) {
+        val st = SetupState(data, pool)
+        fun groups(sc: Scenario): Map<String, List<String?>> { st.scenario = sc; return tableChoices(st).groupBy({ it.group!! }, { it.value }) }
+        for (sc in Scenario.all) {
+            val g = groups(sc); val all = g.values.flatten()
+            assertEquals(sc.id, null, all.first()); assertEquals(sc.id, Maps.all.map { it.id }.toSet() - sc.mapId, all.drop(1).toSet()); assertEquals(sc.id, Maps.all.size, all.size)
+            assertEquals(Maps.generated.map { it.id } - sc.mapId!!, g.getValue("Random ground"))   // III's own table is one of them
+        }
+        assertEquals(listOf(null, "villa"), groups(Scenario.I).getValue("Built for I - Claim No Man's Land"))
+        assertEquals(listOf(null, "train-station", "factory"), groups(Scenario.SKIRMISH).getValue("Built for Elimination"))
+        assertEquals(listOf(null, "crossroads", "villa", "town-square", "train-station", "canal-docks"), groups(Scenario.XII).getValue("Built for XII - Great War"))
+        // a place with no objective markers is greyed for I, with the reason; the random tables are starred for it
+        st.scenario = Scenario.I
+        val docks = tableChoices(st).single { it.value == "canal-docks" }
+        assertEquals("Other places", docks.group); assertFalse(docks.enabled); assertNotNull(docks.reason)
+        assertTrue(tableChoices(st).filter { it.group == "Random ground" }.all { it.enabled && it.text.startsWith("★") })
     }
 
     @Test fun aRandomOpponentIsReadyWhenAWarbandFitsTheFormat() = Tr.with(Lang.EN) {
@@ -175,9 +195,9 @@ class SetupStateTest {
     /** APP-200: an own map is picked by its id and shown as named; one that cannot be played, does not fit or is gone leaves the scenario's own table. */
     @Test fun anOwnMapIsPickedAndAnUnplayableMisfitOrDeletedOneIsNot() = Tr.with(Lang.ES) {
         fun own(id: String, l: MapLayout, state: MapState?) = OwnMap(id, "My map", l.with(id = id, name = "My map"), state)
-        val good = own("own-good", Maps.gallowsRedoubt, MapState.READY)
-        val blocked = own("own-blocked", Maps.gallowsRedoubt, MapState.BLOCKED)
-        val fresh = own("own-fresh", Maps.cinderShelf, null)
+        val good = own("own-good", tc.engine.sim.Places.crossroads, MapState.READY)
+        val blocked = own("own-blocked", tc.engine.sim.Places.crossroads, MapState.BLOCKED)
+        val fresh = own("own-fresh", tc.engine.sim.Places.villa, null)
         // a map with something on the Midpoint, where Scenario I wants an objective
         val loose = (MapEdit.setMirror(MapEdit.empty("x", "x"), false) as EditResult.Done).layout
         val middle = PieceCatalog.palette.values.flatten().mapNotNull { it.piece() }

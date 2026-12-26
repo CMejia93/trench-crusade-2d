@@ -88,6 +88,17 @@ class EngagedMoveTest {
         for (to in g.moves()) { assertTrue(g.touch(to, m, g.models[1])); assertTrue(g.board.lineFrom(m.pos, to).none { g.touch(it, m, g.models[2]) }, "$to") }
     }
 
+    /** SCENARIOS-21: found on the Canal Docks: the AI looked for the Dash among its Moves' routes and stopped the game. */
+    @Test fun `a Dash that jumps a gap beside an enemy that does not hold it has a route, for the AI too (Rulebook p17, p20)`() {
+        val b = Board(12, 12, List(144) { Terrain.OPEN }, List(144) { if (it % 12 in 5..7 && it != 8 * 12 + 6) 0 else 9 })
+        val g = game(t(0, "anchorite-shrine+anchorite-armoury+grand-anchorite", 4, 7), t(1, "azeb-skirmisher", 6, 8), b = b); val m = g.models[0]
+        assertFalse(g.held(m))
+        val only = g.dashes().filter { it !in g.allMovePlans(m) }
+        assertTrue(only.isNotEmpty(), "a cell only the Dash reaches: ${g.dashes()}")
+        for (c in only) assertEquals(c, g.movePlanH(m, c, budget = g.dashBudgetH(), dash = true)!!.cells.last())
+        HeuristicAi(Personality.BALANCED).pickAction(g, only.map { Action.Dash(it) } + Action.End, SeededRng(1))
+    }
+
     @Test fun `one its enemies do not hold may walk away or stay, but a Dash leaves nobody`() {
         val g = game(t(0, "anchorite-shrine+anchorite-armoury+grand-anchorite", 9, 10), t(1, "azeb-skirmisher", 11, 10)); val m = g.models[0]; val e = g.models[1]
         assertTrue(g.near(m, e)); assertFalse(g.held(m))

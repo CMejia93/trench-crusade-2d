@@ -139,7 +139,7 @@ class ClimbCostTest {
     }
 
     @Test fun `p19 both sides of a zone parapet on a real table are Open`() {
-        val b = Maps.board(Maps.newTables.first { Maps.board(it).features.any(Maps::isParapet) })
+        val b = Maps.board(Maps.places.first { Maps.board(it).features.any(Maps::isParapet) })
         val g = GameState(data, b, listOf(ModelState(0, 0, 0, data.model("janissary"), Pos(b.fieldLeft + 1, b.height / 2))), 5, TestShared.cache, ArrayList())
         var sides = 0
         for (f in b.features.filter(Maps::isParapet)) for (c in f.cells) for (n in b.neighbors(c)) if (b.standableAt(n) && b.obstacleAt(c) == 0 && b.heightAt(c) - b.heightAt(n) in 2..3 && b.obstacleAt(n) == 0) {

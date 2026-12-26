@@ -94,7 +94,7 @@ class SavedMatchTest {
         savesPlayOnAlike(game(Format.F700, 6, setOf(0, 1), Scenario.I.withMap(paved)), "two people")
 
     /** SCENARIOS-20: the player's map has a road: the saved match keeps it, and one saved by the version before opens with none. */
-    private val paved = Maps.gallowsRedoubt.with(id = "own-abc123", name = "Mine", paving = listOf(Paving(Pavement.ROAD, 0, 17, 36, 3)))
+    private val paved = tc.engine.sim.Places.crossroads.with(id = "own-abc123", name = "Mine", paving = listOf(Paving(Pavement.ROAD, 0, 17, 36, 3)))
     @Test fun `a saved match keeps the roads of its table, and an older one opens without`() {
         val s = game(Format.F700, 6, setOf(0, 1), Scenario.I.withMap(paved)); val text = MatchRecord(s, MatchPapers.of(s)).encode()
         val r = assertNotNull(MatchRecord.decode(text, data)); assertTrue(r.board.board().paving.isNotEmpty()); assertEquals(Maps.board(paved).paving, r.board.board().paving)

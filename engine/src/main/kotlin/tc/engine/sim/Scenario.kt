@@ -90,15 +90,15 @@ class Scenario(
     }
 
     companion object {
-        // SCENARIOS-7 P3: each scenario's own table is one of the new tables (Elimination: Shattered Abbey, I: Gallows Redoubt, IX: Forward Saps,
-        // XII: Barracks Row); the others can still be picked. SCENARIOS-22: II and XI have the plain table that holds their mandatory pieces
+        // SCENARIOS-21: each scenario's own table is the place built for it (Elimination: the Town Square, I: the Crossroads, IX: the Canal Docks,
+        // XII: the Factory; until their own are built, III plays on the Burnt Convoy and VII on the Train Station); the others can still be picked. SCENARIOS-22: II and XI have the plain table that holds their mandatory pieces
         /**
          * Elimination (SCENARIOS-4): not a book scenario, the app's own game. No objectives, deeds or Victory Points: the side that takes more value
          * Out of Action wins (SCENARIOS-19, [valueWins]).
          */
         val SKIRMISH = Scenario(
             "skirmish", "Elimination", 5, true, valueWins = true,
-            boardFactory = { Maps.board(Maps.shatteredAbbey) }, mapId = Maps.shatteredAbbey.id, rules = ScenarioRules(size = 0),
+            boardFactory = { Maps.board(Places.townSquare) }, mapId = Places.townSquare.id, rules = ScenarioRules(size = 0),
         )
 
         val I = Scenario(
@@ -125,7 +125,7 @@ class Scenario(
         val III = Scenario(
             "III", "III - Relic Hunt", 4, false,
             deedVp = mapOf("Blood Sacrifice" to 1, "Implacable Control" to 1, "Protect the Relic" to 1, "Relic Hunter" to 1, "Resist and Bite" to 1),
-            boardFactory = { Maps.board(Maps.cinderShelf) }, mapId = Maps.cinderShelf.id, infiltratorsNormal = true,
+            boardFactory = { Maps.board(Maps.byId("burnt-convoy")!!) }, mapId = "burnt-convoy", infiltratorsNormal = true,
             rules = ScenarioRules(
                 deployCap = 6, bigBasesCountTwo = true, claimVp = 1, claimMax = 4, lastClaimVp = 2,
                 relics = listOf(Relic(12, 6, 1), Relic(24, 30, 1), Relic(24, 6, 2), Relic(12, 30, 2), Relic(18, 15), Relic(18, 21)),
@@ -136,7 +136,7 @@ class Scenario(
         val VII = Scenario(
             "VII", "VII - Supply Raid", 4, true,
             deedVp = mapOf("Daring Raid" to 1, "Hold Your Ground" to 1, "Rampage" to 1, "Save the Supplies!" to 1, "Stop Them!" to 1),
-            boardFactory = { Maps.board(Maps.shatteredAbbey) }, mapId = Maps.shatteredAbbey.id,
+            boardFactory = { Maps.board(Places.trainStation) }, mapId = Places.trainStation.id,
             rules = ScenarioRules(force = ForceRules(roles = true), deployCap = 6, attackerCapD3 = true, caches = 6, cacheVp = 1, cacheKeptVp = 2, outVp = 1),
         )
 
@@ -144,7 +144,7 @@ class Scenario(
             "IX", "IX - Fields of Glory", 4, true,
             // Rulebook p.93: 1 VP each, +1 for Elite Hunter, Personal Revenge and Risk It All, +2 for Trench Raider; Victory or Death is campaign only
             deedVp = mapOf("Death From Above" to 1, "Elite Hunter" to 2, "No Escape" to 1, "Personal Revenge" to 2, "Reaper" to 1, "Risk It All" to 2, "The Real Killer" to 1, "Trench Raider" to 3),
-            boardFactory = { Maps.board(Maps.forwardSaps) }, mapId = Maps.forwardSaps.id,
+            boardFactory = { Maps.board(Places.canalDocks) }, mapId = Places.canalDocks.id,
         )
 
         /** SCENARIOS-22, Rulebook p.96-97. Its table has the five pieces its rules ask for; Victory or Death is campaign only. */
@@ -157,7 +157,7 @@ class Scenario(
             rules = ScenarioRules(exactObjectives = true, pieceHeight = 5, infiltratorGap = 3, diveVp = 1, controlByHeight = true, openSides = true, secretPicks = SecretPicks.PRIORITY, priorityVp = 3),
         )
 
-        val XII = Scenario("XII", "XII - Great War", 5, false, vpPerTenDucatsTaken = true, boardFactory = { Maps.board(Maps.barracksRow) }, mapId = Maps.barracksRow.id)
+        val XII = Scenario("XII", "XII - Great War", 5, false, vpPerTenDucatsTaken = true, boardFactory = { Maps.board(Places.factory) }, mapId = Places.factory.id)
 
         /** In the book's order, after the app's own. */
         val all = listOf(SKIRMISH, I, II, III, VII, IX, XI, XII)

@@ -26,14 +26,15 @@ class ScenarioTest {
     }
 
     @Test
-    fun `scenario I objectives sit on passable cells and are symmetric`() {
-        val b = Scenario.I.board()
-        for (o in Scenario.I.objectives) {
+    fun `scenario I objectives sit on passable cells and are symmetric on a table made of twins`() {
+        for (l in listOf(Places.crossroads, Places.villa)) Scenario.I.withMap(l).let { sc -> assertEquals(5, sc.objectives.size); for (o in sc.objectives) assertTrue(sc.board().passable(o), "${l.id}: objective $o") }
+        val sc = Scenario.I.withMap(Maps.generated.first()); val b = sc.board()
+        for (o in sc.objectives) {
             assertTrue(b.passable(o), "objective $o")
             val mirror = Pos(b.width - 1 - o.x, b.height - 1 - o.y)
             // SCENARIOS-5: the Midpoint of the even 36" table is a cell corner, so its marker stands on the cell just past it, a diagonal step from its mirror
             val midpoint = o == Pos(b.width / 2, b.height / 2)
-            assertTrue(mirror in Scenario.I.objectives || (midpoint && mirror == Pos(o.x - 1, o.y - 1)), "no mirror for $o")
+            assertTrue(mirror in sc.objectives || (midpoint && mirror == Pos(o.x - 1, o.y - 1)), "no mirror for $o")
         }
         assertEquals(5, Scenario.I.objectives.size)
     }

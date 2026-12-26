@@ -219,13 +219,13 @@ class TerrainTest {
     // ---------- trench raider ----------
     @Test
     fun `scenario IX trenches are 6 to 12 inches long and each side can only raid the ones near the enemy zone`() {
-        // SCENARIOS-7 P3: Forward Saps: three zone-trench runs a side and the dug trench in front of each zone in three 12" lengths
+        // SCENARIOS-21: the Canal Docks: three zone-trench runs a side, and the canal down the middle in three 12" lengths, too far from either zone to raid
         val b = Scenario.IX.board()
-        assertEquals(12, b.trenchSections.size)
+        assertEquals(9, b.trenchSections.size)
         assertTrue(b.trenchSections.all { it.size in 6..12 && it.all { c -> b.at(c) == Terrain.TRENCH } })
         val g = game(b, Triple(0, "janissary", p(1, 1)), Triple(1, "azeb-skirmisher", p(38, 12)), sc = Scenario.IX)  // side A on the left
-        assertEquals(6, g.raidSections(0).size)
-        assertEquals(6, g.raidSections(1).size)
+        assertEquals(3, g.raidSections(0).size)
+        assertEquals(3, g.raidSections(1).size)
         assertTrue(g.raidSections(0).all { sec -> sec.all { it.x > b.width / 2 } })    // A raids the right-hand trenches
         assertTrue(g.raidSections(1).all { sec -> sec.all { it.x < b.width / 2 } })
     }
@@ -255,10 +255,10 @@ class TerrainTest {
 
     // ---------- boards ----------
     @Test
-    fun `scenario boards are symmetric, legal and the objectives are on open ground`() {
+    fun `scenario boards made of twins are symmetric, all are legal and the objectives are on open ground`() {
         for (sc in listOf(Scenario.I, Scenario.IX, Scenario.XII)) {
             val b = sc.board()
-            for (x in 0 until b.width) for (y in 0 until b.height) {
+            if (Maps.byId(sc.mapId!!)!!.mirror) for (x in 0 until b.width) for (y in 0 until b.height) {
                 val q = p(b.width - 1 - x, b.height - 1 - y)
                 assertEquals(b.at(p(x, y)), b.at(q), "${sc.id} terrain $x,$y")
                 assertEquals(b.heightAt(p(x, y)), b.heightAt(q), "${sc.id} height $x,$y")

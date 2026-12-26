@@ -79,7 +79,7 @@ class EyeTableTest {
         for (l in Maps.all) {
             val b = Maps.board(l); val m = TableMeshes.build(b)
             // a set over bare ground takes nothing away
-            val bare = (0 until b.height).flatMap { y -> (0 until b.width).map { x -> Pos(x, y) } }.filter { b.obstacleAt(it) == 0 && b.at(it) == Terrain.OPEN }.take(40).toSet()
+            val bare = (0 until b.height).flatMap { y -> (0 until b.width).map { x -> Pos(x, y) } }.filter { b.obstacleAt(it) == 0 && b.at(it) == Terrain.OPEN && b.featureAt(it)?.kind != tc.engine.sim.FeatureKind.RUINED_BUILDING }.take(40).toSet()
             same(m, TableMeshes.build(b, over = emptySet()), l.name); same(m, TableMeshes.build(b, over = bare), "${l.name}, bare cells")
         }
     }

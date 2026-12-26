@@ -6,6 +6,7 @@ import tc.engine.sim.Pos
 import tc.engine.sim.Scenario
 import tc.engine.sim.TestShared
 import tc.engine.sim.Warband
+import tc.engine.sim.canStandAt
 import tc.engine.sim.movePlanH
 import tc.engine.sim.moveBudgetH
 import java.util.concurrent.CountDownLatch
@@ -38,8 +39,9 @@ class DefuseMinePromptTest {
                 }
                 p is Prompt.PickAction -> {
                     val g = s.state; val m = p.active
+                    // it halts on the cell before the mine, so its base can stand there (Rulebook p.19)
                     val route = if ("defuse-mine" !in m.def.abilities) null else p.moveCells.mapNotNull { g.movePlanH(m, it, budget = g.moveBudgetH()) }.filter { pl ->
-                        pl.cells.size >= 5 && pl.cells[3].let { c -> cheb(c, m.pos) > 1 && pl.cells.take(2).none { cheb(c, it) <= 1 } } }.maxByOrNull { it.cells.size }
+                        pl.cells.size >= 5 && pl.cells[3].let { c -> cheb(c, m.pos) > 1 && pl.cells.take(2).none { cheb(c, it) <= 1 } } && g.canStandAt(m, tc.engine.sim.Pt.centreOf(pl.cells[2])) }.maxByOrNull { it.cells.size }
                     if (route == null) s.endActivation()
                     else {
                         moved = true; g.mines += GameState.Mine(setOf(route.cells[3]), 99); seen.end = route.cells.last()

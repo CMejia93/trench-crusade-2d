@@ -847,7 +847,7 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
                 }
                 is Action.Move, is Action.Dash -> {
                     val to = if (a is Action.Move) a.to else (a as Action.Dash).to
-                    var s = moveScores.getOrPut(to) { moveScore(to, plans.getValue(to)) }
+                    var s = moveScores.getOrPut(to) { moveScore(to, plans[to] ?: g.movePlanH(m, to, budget = g.dashBudgetH(), dash = true)!!) }   // a Dash may jump where a Move does not
                     if (a is Action.Dash) {
                         // A Risky roll: success is worth the follow-up, failure forfeits the rest of the activation.
                         val pOk = if (m.acedia) 1.0 else SuccessRoll.passChance(dashNet).toDouble()

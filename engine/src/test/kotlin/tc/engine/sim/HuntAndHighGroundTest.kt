@@ -55,7 +55,7 @@ class HuntAndHighGroundTest {
     @Test fun `a table of another size, or without the pieces the scenario asks for, is refused`() {
         val small = MapLayout("old", "Old", 43, 37, emptyList(), zone = 3)
         for (sc in Scenario.all) assertEquals(sc != Scenario.SKIRMISH, sc.misfit(small) != null, sc.id)
-        assertNotNull(Scenario.II.misfit(Maps.gallowsRedoubt)); assertNotNull(Scenario.XI.misfit(Maps.gallowsRedoubt)); assertNotNull(Scenario.XI.misfit(Maps.brokenManors))
+        assertNotNull(Scenario.II.misfit(Places.crossroads)); assertNotNull(Scenario.XI.misfit(Places.crossroads)); assertNotNull(Scenario.XI.misfit(Maps.brokenManors))
         assertNull(Scenario.II.misfit(Maps.brokenManors)); assertNull(Scenario.XI.misfit(Maps.fiveSummits))
     }
 

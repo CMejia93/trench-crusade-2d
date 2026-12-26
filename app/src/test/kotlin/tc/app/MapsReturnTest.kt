@@ -29,7 +29,7 @@ class MapsReturnTest {
     private val device = AndroidDevice(ApplicationProvider.getApplicationContext())
     private val pickedBefore = Holder.setupMapId
 
-    @Before fun aMap() { device.prefs("tables").clear(); TableStore.save(device, TableStore.copyOf(device, Maps.forwardSaps, "Saps"), MapState.READY) }
+    @Before fun aMap() { device.prefs("tables").clear(); TableStore.save(device, TableStore.copyOf(device, tc.engine.sim.Places.canalDocks, "Saps"), MapState.READY) }
     @After fun after() { device.prefs("tables").clear(); Holder.setupMapId = pickedBefore }
 
     private fun tap(tag: String) { rule.onNodeWithTag(tag).performClick(); rule.waitForIdle() }

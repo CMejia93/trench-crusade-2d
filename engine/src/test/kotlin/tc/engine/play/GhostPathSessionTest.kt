@@ -25,7 +25,7 @@ class GhostPathSessionTest {
     private val data = GameData.loadBundled()
 
     @Test fun `p16 p17 the ranges come with the prompt and a ghost path is measured, then walked`() {
-        val s = InteractiveSession(data, Warband("me", listOf("yuzbasi", "janissary")), Warband("ai", listOf("azeb-skirmisher", "azeb-flamer")), Scenario.I.withMap(tc.engine.sim.Maps.gallowsRedoubt), 7L, 0, manualDeploy = false).noPause()
+        val s = InteractiveSession(data, Warband("me", listOf("yuzbasi", "janissary")), Warband("ai", listOf("azeb-skirmisher", "azeb-flamer")), Scenario.I.withMap(tc.engine.sim.Places.crossroads), 7L, 0, manualDeploy = false).noPause()
         val done = CountDownLatch(1)
         var sent: Action? = null; var start: Pt? = null; var moverId = -1
         var failure: Throwable? = null

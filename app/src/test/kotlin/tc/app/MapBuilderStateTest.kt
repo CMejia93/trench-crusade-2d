@@ -158,15 +158,15 @@ class MapBuilderStateTest {
     }
 
     @Test fun aTapTakesTheUpperPieceThenTheOneUnderIt() {
-        val st = editor(TableLike.saps())
-        val boards = st.stands.first { it.id == "boards-n" && !it.twin }
+        val st = editor(TableLike.docks())
+        val boards = st.stands.first { it.id == "gates-1" && !it.twin }
         val x = boards.x + 0.5f; val y = boards.y + 0.5f
         st.pickAt(x, y)
-        assertEquals("boards-n", st.selected!!.id)
+        assertEquals("gates-1", st.selected!!.id)
         st.pickAt(x, y)
-        assertTrue(st.selected!!.id.startsWith("trench"))
+        assertTrue(st.selected!!.id.startsWith("canal"))
         st.pickAt(x, y)
-        assertEquals("boards-n", st.selected!!.id)
+        assertEquals("gates-1", st.selected!!.id)
         val e = editor(); e.put(piece("pillar"), 20, 5); e.select(null)
         e.pickAt(21.8f, 5.5f)
         assertNull("beside it", e.selected)
@@ -174,7 +174,7 @@ class MapBuilderStateTest {
         assertNotNull("within a finger's width", e.selected)
     }
 
-    private object TableLike { fun saps() = Maps.forwardSaps.with(id = "own-saps") }
+    private object TableLike { fun docks() = tc.engine.sim.Places.canalDocks.with(id = "own-docks") }
 
     @Test fun everyBuiltInTableOpensUnchangedAndIsChecked() {
         for (l in Maps.all) {
@@ -184,7 +184,7 @@ class MapBuilderStateTest {
             assertEquals(l.id, Maps.board(l).features.size, st.board.features.size)
             assertEquals(MapIo.toJson(l).length > 0, true)
         }
-        val c = Checked.of(Maps.gallowsRedoubt)
+        val c = Checked.of(tc.engine.sim.Places.crossroads)
         assertNull(c.lines.firstOrNull { it.blocks })
         assertTrue(c.fits.any { it.id == "I" })
         val none = Checked.of(MapEdit.empty("own-e", "E"))
@@ -226,7 +226,7 @@ class MapBuilderStateTest {
 
     /** The board has rims and parapets the layout has not: every cell of the layout is found again from the board's middle of it. */
     @Test fun theBoardsPlacesAreTheLayouts() {
-        val l = Maps.gallowsRedoubt
+        val l = tc.engine.sim.Places.crossroads
         for (x in 0 until l.w) assertEquals(x + 0.5f, layoutX(l, Maps.toBoard(l, Pos(x, 0)).x + 0.5f), 0.001f)
         assertEquals(6f, layoutX(l, 9f), 0f)
         assertEquals(30f, layoutX(l, 35f), 0f)

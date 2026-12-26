@@ -5,6 +5,7 @@ import tc.engine.roster.Format
 import tc.engine.roster.Roster
 import tc.engine.sim.MapLayout
 import tc.engine.sim.Maps
+import tc.engine.sim.Places
 import tc.engine.sim.Scenario
 import kotlin.random.Random
 import tc.engine.platform.HashSet
@@ -34,7 +35,7 @@ object QuickMatch {
 
     /** The tables a quick match of [s] may use: its own, and the tables built for it whose terrain keeps clear of its objectives. */
     fun tables(s: Scenario): List<MapLayout> {
-        val own = Maps.byId(s.mapId ?: "") ?: Maps.shatteredAbbey
+        val own = Maps.byId(s.mapId ?: "") ?: Places.townSquare
         return listOf(own) + Maps.madeFor(s.id).filter { it.id != own.id && s.misfit(it) == null }
     }
 

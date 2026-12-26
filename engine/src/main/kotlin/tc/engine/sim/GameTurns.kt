@@ -702,7 +702,7 @@ internal fun GameState.applyAction(a: Action, rng: Rng, checked: Boolean = true)
         }
         is Action.Dash -> {
             val budget = dashBudgetH()
-            val plan = if (a.at != null) null else movePlanH(m, a.to, budget = budget) ?: GameState.Plan(emptyList(), emptyList())
+            val plan = if (a.at != null) null else movePlanH(m, a.to, budget = budget, dash = true) ?: GameState.Plan(emptyList(), emptyList())
             val len = if (a.at != null) pathLegs(m, a.via, a.at, budget)!!.last() else plan!!.len
             val first = !act.dashed
             act.dashed = true
