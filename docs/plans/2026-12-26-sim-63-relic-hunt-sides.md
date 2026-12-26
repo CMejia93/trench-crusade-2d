@@ -24,6 +24,9 @@ Seeded games of III change; re-seed only tests of III. Other scenarios' games mu
 **Tests:** `TurnedTableTest`, `RelicAndRaidTest`, `ReinforcementsTest`, `python tools/quicktest.py --run`, slow `ScenarioTest`, app compile. `PROTOCOL` up by one if `MarkerView` changes shape.
 Commit: `SIM: SIM-63 a Reliquary is as near and as high from both sides (Rulebook p.81)`. **Phone test:** none.
 
+## Amendment (2026-12-26, code)
+Step 2's height is the **lowest** of the cells a marker touches, not the highest. On the Burnt Convoy, III's own table, Reliquaries 5 and 6 stand on the edge of a 4" wall: on top of it no base under 60 mm can come within 1" of either, at any spot the game puts it on, and these two are the only ones left in Turns 3 and 4. The lowest cell is as even for both sides and keeps what `relicMisfit` asks for, that a model can walk up to it. The book gives no height (Rulebook p.81).
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
