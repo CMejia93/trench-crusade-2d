@@ -116,4 +116,11 @@ Where the book is silent or at odds with itself, the app does this.
 - **XI, King of the Hill (p.97).** A model that crosses a piece has been on it.
 - **XI, how tall an objective is (p.97).** Its highest point, walls and decks included.
 - **XI, Back to the Mud (p.97).** When nothing else names who made the model Fall, it is the side whose Activation it is.
+- **III and VII, the size of a marker (p.81, p.89).** None is printed: a round token of 25mm. In play distances go to its edge, at set-up to its middle.
+- **III and VII, when reinforcements come (p.81, p.90).** After the Initiative and the start-of-Turn tasks. Those with no room this Turn wait for the next one. A side whose every model is Out of Action, reinforcements included, loses at once; both sides without a model on the table is a draw.
+- **VII, Morale (p.90).** Reinforcements still to come count as standing. III has no Morale Checks.
+- **III and VII, the limit (p.81, p.90).** Gun batteries do not count towards it. A player over it is asked how many places to keep for models that deploy after the others (Infiltrators, Flanking).
+- **III, claiming (p.81).** A Down model may claim, as it may take other ACTIONS, and one with an enemy within 1" too.
+- **VII, attacking a cache (p.89).** Cover protects it from a Ranged Attack, as a small target; nothing does in melee. AUTOMATIC and CLEAVE go on at the same cache until it is destroyed. A weapon that needs no Success Roll (Flame Cannon) destroys it. "A player" is either side, so the defender may destroy one too, without the attacker's deeds.
+- **VII, caches with no room (p.89).** The app offers only places that leave room for the rest while there are any; if none is left, no more are set up.
 - **Death From Above (p.78, p.80, p.93, p.97).** It does not score when the Fall, not the Melee Attack, took the enemy Out of Action.

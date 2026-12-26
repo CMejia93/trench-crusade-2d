@@ -60,6 +60,7 @@ class Scenario(
      */
     fun misfit(l: MapLayout): String? {
         if (rules.size > 0 && (l.w != rules.size || l.h != rules.size || l.zone != zoneDepth)) return Tr.t("scenario.other_table_size", "size" to rules.size, "zone" to zoneDepth)
+        if (rules.relics.isNotEmpty()) relicMisfit(Maps.board(l), rules)?.let { return it }
         if (objectives.isEmpty()) return null
         val b = Maps.board(l)
         if (rules.exactObjectives && b.objectiveFeatures.size != objectives.size) return Tr.t("scenario.needs_objective_pieces", "n" to objectives.size)
@@ -120,6 +121,25 @@ class Scenario(
             rules = ScenarioRules(force = ForceRules(eliteFirst = true), exactObjectives = true, infiltratorGap = 8, nearVp = 1, secretPicks = SecretPicks.MARKS, markVp = 2, assetVp = 3),
         )
 
+        /** SCENARIOS-23, Rulebook p.81. The Reliquaries stand where the map shows them, in inches from its top left corner; Victory or Death is campaign only. */
+        val III = Scenario(
+            "III", "III - Relic Hunt", 4, false,
+            deedVp = mapOf("Blood Sacrifice" to 1, "Implacable Control" to 1, "Protect the Relic" to 1, "Relic Hunter" to 1, "Resist and Bite" to 1),
+            boardFactory = { Maps.board(Maps.cinderShelf) }, mapId = Maps.cinderShelf.id, infiltratorsNormal = true,
+            rules = ScenarioRules(
+                deployCap = 6, bigBasesCountTwo = true, claimVp = 1, claimMax = 4, lastClaimVp = 2,
+                relics = listOf(Relic(12, 6, 1), Relic(24, 30, 1), Relic(24, 6, 2), Relic(12, 30, 2), Relic(18, 15), Relic(18, 21)),
+            ),
+        )
+
+        /** SCENARIOS-23, Rulebook p.89-90. Victory or Death is campaign only. */
+        val VII = Scenario(
+            "VII", "VII - Supply Raid", 4, true,
+            deedVp = mapOf("Daring Raid" to 1, "Hold Your Ground" to 1, "Rampage" to 1, "Save the Supplies!" to 1, "Stop Them!" to 1),
+            boardFactory = { Maps.board(Maps.shatteredAbbey) }, mapId = Maps.shatteredAbbey.id,
+            rules = ScenarioRules(force = ForceRules(roles = true), deployCap = 6, attackerCapD3 = true, caches = 6, cacheVp = 1, cacheKeptVp = 2, outVp = 1),
+        )
+
         val IX = Scenario(
             "IX", "IX - Fields of Glory", 4, true,
             // Rulebook p.93: 1 VP each, +1 for Elite Hunter, Personal Revenge and Risk It All, +2 for Trench Raider; Victory or Death is campaign only
@@ -140,7 +160,7 @@ class Scenario(
         val XII = Scenario("XII", "XII - Great War", 5, false, vpPerTenDucatsTaken = true, boardFactory = { Maps.board(Maps.barracksRow) }, mapId = Maps.barracksRow.id)
 
         /** In the book's order, after the app's own. */
-        val all = listOf(SKIRMISH, I, II, IX, XI, XII)
+        val all = listOf(SKIRMISH, I, II, III, VII, IX, XI, XII)
         fun byId(s: String) = all.firstOrNull { it.id.equals(s, true) || it.name.equals(s, true) } ?: error("unknown scenario '$s' (use ${all.joinToString { it.id }})")
     }
 }

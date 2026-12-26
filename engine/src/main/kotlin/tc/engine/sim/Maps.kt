@@ -98,7 +98,7 @@ object Maps {
             S(TP.supplyDump(), 11, 15),
         ),
         "map.gallows_redoubt_blurb", levels = listOf(3, 5, 6),
-        scene = "map.gallows_redoubt_scene", logic = "map.gallows_redoubt_logic", madeFor = setOf("I", "skirmish"),
+        scene = "map.gallows_redoubt_scene", logic = "map.gallows_redoubt_logic", madeFor = setOf("I", "III", "skirmish"),
     )
 
     /** No Man's Land: 6" cinder shelves and 5" rock stacks (no ladders: climbed, or crossed to by a bridge) round a burnt hall; a redoubt and a sandbag ring at the quarters. */
@@ -117,7 +117,7 @@ object Maps {
             S(TP.statue(TerrainPieces.StatueFigure.HORSEMAN, 2, 3), 9, 0),
         ),
         "map.cinder_shelf_blurb", levels = listOf(3, 5, 6),
-        scene = "map.cinder_shelf_scene", logic = "map.cinder_shelf_logic", madeFor = setOf("I", "XII"),
+        scene = "map.cinder_shelf_scene", logic = "map.cinder_shelf_logic", madeFor = setOf("I", "III", "XII"),
     )
 
     /** Decimated Ruins: a street of ruined barracks round a guildhall; scaffold towers and gun decks look down it. */
@@ -136,7 +136,7 @@ object Maps {
             S(TP.wireField(4, 2), 14, 0),
         ),
         "map.barracks_row_blurb", levels = listOf(3, 5),
-        scene = "map.barracks_row_scene", logic = "map.barracks_row_logic", madeFor = setOf("XII", "skirmish"),
+        scene = "map.barracks_row_scene", logic = "map.barracks_row_logic", madeFor = setOf("XII", "VII", "skirmish"),
     )
 
     /** Decimated Ruins: an abbey broken by shellfire: the altar dais in the middle, a chapter house and a refectory, bell-tower bases and fallen spires. */
@@ -154,7 +154,7 @@ object Maps {
             S(TP.craterField(3, 4), 7, 32),
         ),
         "map.shattered_abbey_blurb", levels = listOf(3, 5, 6),
-        scene = "map.shattered_abbey_scene", logic = "map.shattered_abbey_logic", madeFor = setOf("skirmish", "XII"),
+        scene = "map.shattered_abbey_scene", logic = "map.shattered_abbey_logic", madeFor = setOf("skirmish", "VII", "XII"),
     )
 
     /** Trench Lines: a trench dug 3" deep runs edge to edge in front of each zone; bastions and towers over a dugout ruin between them. */

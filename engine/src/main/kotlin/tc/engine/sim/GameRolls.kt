@@ -46,6 +46,7 @@ fun GameState.evilPower(m: ModelState, what: String = ""): Int = if (what !in NO
 
 /** Modifiers every Success Roll of `m` gets that nobody chooses: Lustful, Leeching Presence, Unholy Hymns and Evil Power, which looks at the roll's label [what] (the resolver adds them in `testDice`). */
 fun GameState.fixedTestParts(m: ModelState, what: String = ""): List<Pair<String, Int>> = buildList {
+    if (what == CACHE_ATTACK) return@buildList   // an attack: its own context has counted these
     evilPower(m, what).takeIf { it != 0 }?.let { add(Tr.t("mod.rule_of", "rule" to Names.heading("Evil Power"), "of" to Names.weaponNamed("Blasphemous Staff")) to it) }
     lustfulPenalty(m).takeIf { it != 0 }?.let { add(Tr.t("rolls.lustful_outnumber", "rule" to Names.rule("Lustful"), "model" to Names.modelNamed("Yoke Fiend")) to it) }
     leechPenalty(m).takeIf { it != 0 }?.let { add(Tr.t("rolls.leeching_same_piece", "rule" to Names.rule("Leeching Presence"), "model" to Names.modelNamed("Desecrated Saint")) to it) }

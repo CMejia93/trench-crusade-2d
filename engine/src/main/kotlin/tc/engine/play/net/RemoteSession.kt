@@ -352,6 +352,7 @@ class RemoteSession private constructor(
             if (s == null) continue
             m.at = Pt(Math.round(s.atX * 100), Math.round(s.atY * 100), s.pos.up)
             m.status = s.status; m.blood = s.blood; m.infection = s.infection; m.sin = s.sin; m.blessing = s.blessing
+            m.awaiting = v.turn > 0 && state.scenario.rules.deployCap > 0 && m.alive && s.pos.x < 0   // SCENARIOS-23: a reinforcement still to come
             m.activated = s.activated; m.toughUsed = s.toughUsed
         }
         state.turn = v.turn

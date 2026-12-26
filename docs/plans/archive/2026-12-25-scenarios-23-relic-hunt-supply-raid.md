@@ -33,6 +33,22 @@ Marker tokens in 2D and 3D (reliquary with its number, cache), the ACTION button
 `ReinforcementsTest` (caps, the 40mm rule, 8" and edge, compulsory, no early loss) and one test for each rule of III and VII, with pages. Slow whole-game classes over both. App compile, `:app:testAndroidHostTest`, `:engine:compileKotlinWasmJs`. `PROTOCOL` up by one.
 Smoke line (07, replacing one if A is full): in III hold back models, bring them on, claim a reliquary; in VII place caches and destroy one by shooting and one in melee.
 
+## Amendment (2026-12-25, code)
+Part 1 step 5: no new `Action.Task`. A scenario ACTION is an `Action.Cast` with an id of its own and the marker (and weapon) in `cmd`. The app's buttons and target list, the odds, the line and the replay carry such an ACTION already, so each needed a line or none; a new type would have needed all of them again. Finding SCENARIOS-30 tells the later plans.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| Thread, Opus | 2026-12-25T18:47:00-05:00 | 2026-12-25T23:40:00-05:00 | 4h 53m (2h 31m active) | PR 258: aabc0a66, a341aeaa | done, amended (part 1 step 5), all three parts |
+
+## Outcome (2026-12-25)
+- **Intent:** III Relic Hunt and VII Supply Raid, and with them reinforcements, attacker and defender, and markers that models act on, which later scenarios use.
+- **Applied solution** (PR 258: aabc0a66, a341aeaa):
+  - `sim/Reinforcements.kt`: roles, the deployment limit (`ScenarioRules.deployCap`, `ModelState.awaiting`), the arrivals at the start of each Turn, and the loss of a side with nobody on the table after them. `Deployment.run` and `Simulator.newGame` both use it.
+  - `sim/ScenarioTasks.kt`: `SceneMarker` (Reliquaries, caches), claiming, attacking a cache with the odds of any attack, the Victory Points, the deeds, and what the AI wants of them.
+  - III on Cinder Shelf and Gallows Redoubt, VII on Shattered Abbey and Barracks Row; III refuses a table with terrain on a Reliquary's place.
+  - App: markers in 2D and 3D (numbered, in the colour of the side that has claimed them), the ACTIONS with their odds, ⚔ or 🛡 and "6+2" models on the scoreboard, the places left or reinforcements over the row of models to deploy. Protocol 15; matches saved with 14 still open.
+  - Tests: `ReinforcementsTest`, `RelicAndRaidTest` (one per rule, with its page), whole games of both in `ScenarioTest` (slow) and over the line in `LoopbackMatchTest` (slow), `HudLayoutTest`.
+- **Differences from the plan:** the amendment above. A player over the limit is also asked how many places to keep for models that deploy last.
+- **Left out:** SIM-61 (finding), a smarter AI in both. Victory or Death is BUILD-1's.
+- **Phone test:** smoke check, step 2.

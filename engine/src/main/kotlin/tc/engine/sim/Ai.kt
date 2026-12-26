@@ -589,6 +589,8 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
                             val (takes, v) = g.suggestTakes(m, g.theftCandidates(m, a.spell, a.targetId), theftKinds(a.spell), limit)
                             if (v < 1.0 || (a.spell == "what-is-yours-is-mine" && takes.sumOf { it.n } < limit)) continue else v
                         }
+                        CLAIM_RELIC -> g.markerWorth(m, a) * chance(g, m, a)
+                        DESTROY_CACHE -> g.markerWorth(m, a).also { if (it <= 0) continue }
                         "charm-of-acedia" -> if (sureBest < 1.0) continue else {
                             // Before the attack it is for: it has to beat that attack's own score to be cast first.
                             val next = legal.maxOf { x -> when (x) {

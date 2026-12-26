@@ -64,8 +64,8 @@ class LoopbackMatchTest : NetMatches() {
     }
 
     @Tag("slow")
-    @Test fun `Hunt for Heroes and The High Ground play the same over the line, their secret picks included`() {
-        for (sc in listOf(Scenario.II, Scenario.XI)) same(21, rosters[0], rosters[1], sc)
+    @Test fun `the scenarios with rules of their own play the same over the line, secret picks and reinforcements included`() {
+        for (sc in listOf(Scenario.II, Scenario.III, Scenario.VII, Scenario.XI)) same(21, rosters[0], rosters[1], sc)
     }
 
     @Tag("slow")

@@ -123,8 +123,10 @@ class ModelState(val id: Int, val side: Int, val slot: Int, var def: ModelDef, p
     var devoured: ModelState? = null
     /** Secret Paths (Fida'i of Alamut p.17): off the table until it is Activated, from the second Turn on. */
     var reserve = false
-    /** Alive and on the battlefield (not devoured, not on the Secret Paths). */
-    val onTable get() = alive && !inside && !reserve
+    /** SCENARIOS-23: a reinforcement that has not arrived yet (III, Rulebook p.81; VII, p.90): off the table, it cannot be Activated. */
+    var awaiting = false
+    /** Alive and on the battlefield (not devoured, not on the Secret Paths, not a reinforcement still to come). */
+    val onTable get() = alive && !inside && !reserve && !awaiting
 }
 
 /** What the active model has already done this activation. */
@@ -290,6 +292,11 @@ interface BloodChooser {
     fun choose(g: GameState, card: ChoiceCard): Int = card.suggested
     /** SIM-12: a rule asks this side for a cell. The default takes the suggested one. */
     fun chooseCell(g: GameState, card: CellCard): Pos = card.suggested
+    /**
+     * SCENARIOS-23: a reinforcement of [side] arrives: which of the models of [spots], and where (one of its points there). [left]: how many the side may still bring this Turn.
+     * Null: the AI's choice ([aiReinforcement]).
+     */
+    fun reinforce(g: GameState, side: Int, spots: Map<ModelState, Map<Pos, List<Pt>>>, left: Int): DeployChoice.Place? = null
     /** Holy Diesel Engine, Advanced Design (Saint Methodius): +2 DICE on [m]'s Dash roll for 1 Blood Marker on it? The default: when the roll has no DICE of its own and [m] holds fewer than 2 Blood Markers. */
     fun advancedDesign(g: GameState, m: ModelState, dice: Int): Boolean = dice <= 0 && m.blood < 2
     /** Lying Knife, Mercurial Blade: which keyword of the target's Melee Weapons to add (an index into [options]; -1 for none). */
@@ -858,6 +865,8 @@ class GameState(
     val hiddenCharges = ArrayList<HiddenCharges>()
     /** SCENARIOS-22: what the scenario keeps track of (secret picks and the like). */
     val scene = SceneState()
+    /** Whether the last attack on a point was a Success ([attackPoint]). */
+    internal var pointHit = false
     /** While what a Fall counts for is worked out: where the model stood before it ([ledgeCheck]). */
     internal var fellFrom: Pos? = null
     /** The cells of the objective pieces whose sides are crossed as Open terrain ([handholds]); null in a scenario without that rule. */

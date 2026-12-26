@@ -553,6 +553,16 @@ class HudLayoutTest {
         assertEquals("Deployment", turnText(v.copy(turn = 0)))
     }
 
+    /** SCENARIOS-23: the reinforcements to come and who attacks (VII, Rulebook p.89) are on the scoreboard, the places left over the row of models. */
+    @Test fun reinforcementsAndRolesAreShown() {
+        val v = tc.engine.play.ViewState.EMPTY.copy(waitingMine = 2, waitingTheirs = 1, attacking = true)
+        assertEquals(listOf(2 to true, 1 to false), scoreRows(v, null, null).map { it.waiting to it.attacks })
+        assertEquals(listOf<Boolean?>(null, null), scoreRows(v.copy(attacking = null), null, null).map { it.attacks })
+        val p = tc.engine.play.Prompt.Deploy(emptyList(), emptyMap())
+        assertEquals(null, deployLimit(p)); assertEquals("PLACES LEFT: 3", deployLimit(p.copy(places = 3))); assertEquals("REINFORCEMENTS: 2 THIS TURN", deployLimit(p.copy(arriving = 2)))
+        assertEquals("Claim Reliquary ACTION", spellName(tc.engine.sim.CLAIM_RELIC))
+    }
+
     /** APP-80: the counts leave out models Out of Action; the badge letters and the side's faction. */
     @Test fun forceCounterCountsAndBadges() {
         fun m(id: Int, mine: Boolean, st: tc.engine.sim.Status) = tc.engine.play.ModelView(id, 'x', "m", mine, tc.engine.sim.Pos(0, 0), st, 0, 6, false, 0)
