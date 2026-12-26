@@ -211,7 +211,7 @@ From: `APP: APP-239 P2`. Both phones passed the 3D timing (60 fps). On each phon
 4. (APP-240) Press 3D. Expect: the map stays and answers until the table is there, and nothing freezes. Go back to 2D and press 3D again.
 
 ### APP-244: sound effects [PHONE]
-1. With your own music playing, play two Turns of a Quick match in 2D. Expect: shots, blows, steps and dice are heard as the picture shows them, and the music goes on. A bow, a new Blood Marker, a charge and an order are still silent.
+1. With your own music playing, play two Turns of a Quick match in 2D. Expect: shots, blows, steps and dice are heard as the picture shows them, and the music goes on.
 2. The same for one Turn in 3D.
 3. Leave the app in the middle of an action. Expect: the sound stops.
 4. Options > Pace, animation and sound: set both volumes to Off, then back. Expect: silence, then a sample at each volume you pick.
