@@ -1830,7 +1830,7 @@ class InteractiveSession(
             rolls = rollsNow(), rollsSettled = rollsSettled,
             flights = synchronized(flightLog) { flightLog.takeLast(5).toList() },
             pairId = g.pairWaiting?.takeIf { it.alive && g.pairFlags?.ended == false }?.id,
-            mineMarks = g.infernalMarks.map { it.pos to (g.model(it.owner).side == side) } +
+            mineMarks = g.infernalMarks.map { it.pos to (g.model(it.owner).side == side) } + g.deviceMarkers.map { it.pos to (g.model(it.model).side == side) } +
                 g.hiddenCharges.filter { it.side == side }.map { h -> h.cells.minWith(compareBy({ it.y }, { it.x })) to true },      // SIM-12: only the side that planted them knows
             coverMarks = g.active?.let { a -> if (a.alive && a.pos.x >= 0 && (seats.size == 1 || a.side == side)) coverAgainst(g, a) else null } ?: emptyMap(),
             auras = Auras.of(g), smoke = g.smokeQuarters.toList(),

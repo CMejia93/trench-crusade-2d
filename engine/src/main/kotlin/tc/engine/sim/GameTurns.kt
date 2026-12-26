@@ -270,6 +270,7 @@ fun GameState.beginActivation(m: ModelState, rng: Rng? = null) {
     m.spellsCast.clear()
     m.riskySuccesses = 0
     m.startedActivationDown = m.status == Status.DOWN
+    sanctumStart(m)
     if (m.inside) { m.status = Status.DOWN; note(Tr.t("log.turns.struggles_inside_its_captor", "m" to name(m))); emitMotion(Motion.Activate(m.id)); return }
     m.devoured?.let { d ->
         if (!d.alive) m.devoured = null
@@ -355,8 +356,10 @@ fun GameState.sinThreatensObjectiveHolders(courtSide: Int): Boolean {
 fun GameState.negatesFire(m: ModelState): Boolean =
     "NEGATE FIRE" in m.def.keywords || data.gearOf(m.def).any { "NEGATE FIRE" in it.tags } || data.abilitiesOf(m.def).any { "NEGATE FIRE" in it.tags }
 
-fun GameState.endActivation() {
+/** [rng]: for what the end of an Activation may roll (a model taken Down beside a ledge); null in a test that needs none. */
+fun GameState.endActivation(rng: Rng? = null) {
     val m = active
+    if (m != null && !over) sanctumEnd(m, rng)
     if (m != null && m.alive && data.gearOf(m.def).any { it.id == "crown-of-hellfire" }) {
         // Searing Flames (compendium p.8): 1 Blood Marker next to each enemy within 1", except models with NEGATE FIRE. The marker is a placement like any other:
         // Mortal Suffering may turn it into a Sin Marker for the bearer, Perversion of God's Laws may turn it into a Sin Marker lost.

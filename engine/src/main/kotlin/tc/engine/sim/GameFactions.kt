@@ -265,8 +265,10 @@ internal fun GameState.unsummonWindow() {
 internal fun GameState.onOut(m: ModelState) {
     scoreTaken(m)
     marksDown()
+    leadToDeath(m)
     if (silver[m.side] > 0 && "piece-of-silver" in m.def.gear) { silver[m.side] = 0; note(tc.engine.play.LogText.DETAIL + Tr.t("log.factions.silver_lost", "rule" to Names.heading("Luck of the Devil"), "m" to name(m))) }
     if (m.inside || m.reserve || m.awaiting) return
+    leaveDevice(m)
     if ("hellbound-soul-contract" in m.def.gear) for (e in enemiesOf(m).filter { near(it, m) && !negatesFire(it) }) {
         val before = e.blood; addBlood(e, 1, m)
         if (e.blood > before) note(tc.engine.play.LogText.DETAIL + Tr.t("log.factions.fiery_exodus", "rule" to Names.heading("Fiery Exodus"), "m" to name(m), "e" to name(e)))
@@ -611,6 +613,7 @@ fun GameState.addBlood(t: ModelState, n0: Int, by: ModelState? = null) {
             t.sin--; note(tc.engine.play.LogText.DETAIL + Tr.t("log.factions.perversion_of_god_s_laws", "t" to name(t), "sin" to t.sin))
         } else {
             if (t.blood < 6 && "aureate-skin" in t.def.abilities) pocketed[t.side] += 5   // campaign, Rulebook p.46
+            if (t.blood < 6) markOfCain(t)
             t.blood = minOf(6, t.blood + 1)
         }
     }

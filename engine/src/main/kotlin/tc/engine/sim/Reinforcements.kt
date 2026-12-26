@@ -140,5 +140,6 @@ private fun GameState.arrive(m: ModelState, at: Pt) {
         placeAltar(al, choosers[m.side]?.chooseCell(this, card)?.takeIf { it in anchors } ?: best)
     }
     if (hasKit(m, "anqa-guard") && "anqa-guard" !in m.usedUp) deployGuard(m, altarAnchors(m.side).toList())
+    deploySanctum(m)
     visit(m)
 }

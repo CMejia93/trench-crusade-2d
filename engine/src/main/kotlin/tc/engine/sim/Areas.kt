@@ -14,7 +14,7 @@ enum class AreaRole(private val key: String) {
     EACH("area.role.each"),
     /** Taken Down without an Injury Roll if the attack hits (M.U.R.A.D. Bombard, Echoing Blast). */
     DOWN_ONLY("area.role.down_only"),
-    /** Reached by a Masterwork Jezzail's Enhanced Bullets after the target (Sultanate p.7): an Injury Roll if the roll is high enough. */
+    /** Reached by a Masterwork Jezzail's Enhanced Bullets after the target (Sultanate p.7), or by a Locust Spitter's Devouring Swarm (Rulebook p.71): an Injury Roll if the roll is high enough. */
     PASS_THROUGH("area.role.pass_through"),
     /** Gets or loses markers, no roll (Raining Blood, Greedy Hearts). */
     MARKERS("area.role.markers"),

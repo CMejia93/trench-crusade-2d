@@ -175,6 +175,9 @@ fun GameState.attackContext(a: ModelState, weapon: WeaponDef, t: ModelState, aPo
         if (ranged && urnWhispers(t, tPos)) add(Tr.t("mod.rule_of", "rule" to Names.heading("Sinister Whispers"), "of" to Names.rule("Urn of the Bitter Ashes")) to -1)
         // Tapeworm Throng (Grail Strain, Black Grail p.13): -1 DICE to Ranged Attacks from within Short Range, unless the shooter has NEGATE FEAR
         if (ranged && !long && "tapeworm-throng" in t.def.abilities && !negates(a, "FEAR")) add(Tr.t("mod.short_range", "rule" to Names.rule("Tapeworm Throng")) to -1)
+        // Tapeworm Throng Favoured (Blessings of Beelzebub, Rulebook p.68): another -1 DICE at Long Range, unless the attack ignores it
+        if (ranged && long && a.sacrament != "guided" && !negates(a, "FEAR") && favoured(t, "tapeworm-throng") && w.effects.none { it.stat == tc.engine.data.Stat.IGNORE_LONG_RANGE || it.stat == tc.engine.data.Stat.SHOTGUN })
+            add(Names.heading("Tapeworm Throng Favoured") to -1)
         // Mist-Shrouded (Abyssal Commando, Naval Raiders p.23): the same -1 DICE
         if (ranged && "mist-shrouded" in t.def.abilities) add(Tr.t("mod.rule_of", "rule" to Names.rule("Mist-Shrouded"), "of" to Names.modelNamed("Abyssal Commando")) to -1)
         // Unholy Hymns (Chorister, Heretic Legions p.9): -1 DICE, as on every other Success Roll
@@ -217,7 +220,7 @@ fun GameState.attackContext(a: ModelState, weapon: WeaponDef, t: ModelState, aPo
         hitAdjust = parts.sumOf { it.second }, hitParts = parts, elevatedIgnored = elevated && ignoresElevated(w), critParts = critParts(a, w, t), armourNegated = lustNegates(t),
         targetLiving = "DEMONIC" !in t.def.keywords && "BLACK GRAIL" !in t.def.keywords, negateFearAura = !ranged && (onwardAura(a) || bagpipesAura(a)),
         profile = w.takeIf { battery == null && it.id !in data.weapons },
-        enforceLoadout = battery == null && w.id != INFERNO_ATTACK && w.id != "fools-reward-attack" && w.id != "de-coronate" && w.id != "hellfire-spit" && w.id != "divine-judgement" && w.id != GRIND_TO_DUST.id && w.id != GUT_BURST.id && !w.id.startsWith("martyrdom-blast"),
+        enforceLoadout = battery == null && w.id != INFERNO_ATTACK && w.id != "fools-reward-attack" && w.id != "de-coronate" && w.id != "hellfire-spit" && w.id != "divine-judgement" && w.id != GRIND_TO_DUST.id && w.id != GUT_BURST.id && w.id != SUCKED_DRY && !w.id.startsWith("martyrdom-blast"),
         offHand = a.id == active?.id && (if (resolvingFight) offHandNow else (offHandNow || fightOffHand(a, w))),
         forceArmourPiercing = (w.id == INFERNO_ATTACK && infernoPaid >= 2) || crushedPlate(a, w, t) || (!ranged && "greedy" in a.def.abilities && aboveThreshold(t)),
         attackerFear = a.fearTurn == turn, defenderFear = t.fearTurn == turn,
@@ -233,8 +236,9 @@ fun GameState.attackContext(a: ModelState, weapon: WeaponDef, t: ModelState, aPo
             // Barbed Wire Banshee (Trench Ghosts, p.14): +1 INJURY DICE for enemy models within 8" of it; Semi-corporeal: -1 INJURY DICE from Ranged Attacks
             if (bansheeAura(t, tPos)) add(Tr.t("mod.banshee", "rule" to Names.rule("Barbed Wire Banshee"), "r" to AuraRadius.BANSHEE) to 1)
             // Undead Fortitude (Black Grail pp.10-15): -1 INJURY DICE unless FIRE; Corpulent (Amalgam, p.16): -2 INJURY DICE
-            if ("undead-fortitude" in t.def.abilities && "FIRE" !in w.tags) add(Tr.t("mod.no_fire", "rule" to Names.rule("Undead Fortitude")) to -1)
+            if (("undead-fortitude" in t.def.abilities || favoured(t, "hellfly-host")) && "FIRE" !in w.tags) add(Tr.t("mod.no_fire", "rule" to Names.rule("Undead Fortitude")) to -1)
             if ("corpulent" in t.def.abilities) add(Tr.t("mod.rule_of", "rule" to Names.rule("Corpulent"), "of" to Names.modelNamed("Amalgam")) to -2)
+            if (hasKit(t, "trenchant-galero") && w.tags.any { it.startsWith("BLAST ") }) add(Tr.t("mod.rule_of", "rule" to Names.heading("Trenchant Defense"), "of" to Names.rule("Trenchant Galero")) to -1)   // Rulebook p.75
             if (ranged && "semi-corporeal" in t.def.abilities) add(Tr.t("mod.ranged_attack", "rule" to Names.rule("Semi-corporeal")) to -1)
             if (w.id == INFERNAL_BOMB && blastAt != null && ducks(t, blastAt)) add(Tr.t("card.attacks.duck_terrain") to -1)
             if (w.id == "herodic-hammer" && (ducatValue(t) ?: Int.MAX_VALUE) < (ducatValue(a) ?: 0)) add(Tr.t("mod.target_worth_less", "weapon" to Names.weaponNamed("Herodic Hammer"), "rule" to Names.heading("Beneath Me")) to 1)
@@ -354,6 +358,7 @@ internal fun GameState.doShoot(m: ModelState, original: ModelState, w0: WeaponDe
         }
         val tgt = intoMelee(m, w, aimed, rng)
         val hit = if (tgt == null) false else if (radius > 0) { blast(m, w, tgt, radius, rng); null } else resolveAttack(m, w, tgt, rng)
+        if (hit == true && w.id == LOCUST_SPITTER) devouringSwarm(m, w, tgt!!, rng)
         if (hit == true && w.id == MASTERWORK_JEZZAIL) enhancedBullets(m, w, tgt!!, lastHitSum, rng)
         if (w.id == "ring-gun-40") coinSong.add(hit == true)
     }
@@ -405,8 +410,8 @@ private fun GameState.greekFire(m: ModelState, t: ModelState, w: WeaponDef, rng:
 }
 
 /** Where the opponent drops a blast of [a] that scatters [dist]" from [from]: the visible point on that ring that hurts [a]'s side most (APP-7 G1 previews it). */
-internal fun GameState.scatterLanding(a: ModelState, from: Pos, radius: Int, dist: Int): Pos? {
-    return pointsAt(from, dist).maxByOrNull { p -> blastVictims(p, radius, a).sumOf { v -> if (v.side == a.side) aiWorth(v) else -aiWorth(v) } }
+internal fun GameState.scatterLanding(a: ModelState, from: Pos, radius: Int, dist: Int, w: WeaponDef? = null): Pos? {
+    return pointsAt(from, dist).maxByOrNull { p -> blastVictims(p, radius, a, w).sumOf { v -> if (v.side == a.side) aiWorth(v) else -aiWorth(v) } }
 }
 
 /** The points `dist` inches from the point `from` with a Line of Sight between the two. */
@@ -435,13 +440,14 @@ private fun GameState.gloriousAdvance(a: ModelState, w: WeaponDef, from: Pos, ra
 }
 
 /** Models hit by a blast centred on `c`: everything within `radius` that sees it, plus the attacker's friends within 1" of an enemy hit. */
-private fun GameState.blastVictims(c: Pos, radius: Int, a: ModelState): List<ModelState> = blastHits(c, radius, a).map { it.first }
+private fun GameState.blastVictims(c: Pos, radius: Int, a: ModelState, w: WeaponDef? = null): List<ModelState> = blastHits(c, radius, a, w = w).map { it.first }
 
 /** [blastVictims] with the reason each model is hit: inside the radius (BLAST) or a friend of the attacker within 1" of an enemy hit (NEAR_FRIEND). */
-internal fun GameState.blastHits(c: Pos, radius: Int, a: ModelState, target: ModelState? = null): List<Pair<ModelState, AreaRole>> {
+internal fun GameState.blastHits(c: Pos, radius: Int, a: ModelState, target: ModelState? = null, w: WeaponDef? = null): List<Pair<ModelState, AreaRole>> {
+    val through = w?.id == DEMONIC_AURA   // Deadly Light (Rulebook p.69): terrain in the way saves nobody
     // p.24: every model with a Line of Sight to the target (a model's body, or the 1mm point) within the radius, measured from the target's centre
     val inside = models.filter {
-        it.onTable && blastReach(c, it, target) <= radius + Geometry.EPS && (if (target != null) it === target || sees(it, target) else pointSees(c, it))
+        it.onTable && blastReach(c, it, target) <= radius + Geometry.EPS && (through || if (target != null) it === target || sees(it, target) else pointSees(c, it))
     }
     val enemiesHit = inside.filter { it.side != a.side }
     val extra = models.filter { it.onTable && it.side == a.side && it !in inside && enemiesHit.any { e -> near(e, it) } }
@@ -454,7 +460,7 @@ private fun GameState.scatterInches() = (7 - lastHitSum).coerceAtLeast(1)
 /** SCATTER (Rulebook p.27): a missed BLAST attack moves 7 minus the roll in inches from `from`; the opponent picks the direction (the visible point that hurts the attacker's side most). Null: no point, the attack misses. */
 private fun GameState.scatterPoint(a: ModelState, w: WeaponDef, from: Pos, radius: Int): Pos? {
     val dist = scatterInches()
-    val best = scatterLanding(a, from, radius, dist)
+    val best = scatterLanding(a, from, radius, dist, w)
     if (best == null) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.scatter_finds_no_point_the")); return null }
     note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.scatters_to", "weapon" to Names.show(NameKind.WEAPON, w.id, w.name), "dist" to dist, "bestX" to best.x, "bestY" to best.y))
     return best
@@ -521,7 +527,7 @@ private fun GameState.blastAtPoint0(m: ModelState, at: Pos, w: WeaponDef, radius
     var victims: List<ModelState>
     if (ok) {
         emit(title, m, null, steps, "HIT", Tone.GOOD)
-        victims = if (radius == 0) emptyList() else blastHits(at, radius, m).map { it.first }
+        victims = if (radius == 0) emptyList() else blastHits(at, radius, m, w = w).map { it.first }
         petals = gloriousAdvance(m, w, at, radius, victims, rng)
     } else {
         emit(title, m, null, steps, if ("SCATTER" in w.tags) "SCATTER" else "MISS", Tone.BAD)
@@ -530,10 +536,10 @@ private fun GameState.blastAtPoint0(m: ModelState, at: Pos, w: WeaponDef, radius
         val best = if ("SCATTER" in w.tags) scatterPoint(m, w, at, radius) else null
         if (radius == 0) victims = emptyList()
         else if (best == null) { if ("SCATTER" !in w.tags) note(Tr.t("log.attacks.s_misses_the_point", "m" to name(m), "weapon" to Names.show(NameKind.WEAPON, w.id, w.name))); victims = emptyList() }
-        else { victims = blastVictims(best, radius, m); direct = best }
+        else { victims = blastVictims(best, radius, m, w); direct = best }
     }
     val moved = petals.also { petals = null }
-    if (moved != null) { direct = moved.to; victims = moved.to?.let { blastVictims(it, radius, m) }.orEmpty() }
+    if (moved != null) { direct = moved.to; victims = moved.to?.let { blastVictims(it, radius, m, w) }.orEmpty() }
     val landing = if (ok && moved == null) at else direct
     val mine = landing != null && leftAsMine(m, w, landing, victims)
     if (mine) victims = emptyList()
@@ -566,7 +572,7 @@ private fun GameState.blastResolve(a: ModelState, w: WeaponDef, t: ModelState, r
     val aimed = t.pos   // the scatter is measured from here, also when the target then slips away
     pendingSlip = -1; mineAnswer = null
     // who else a hit catches, worked out before the target's own roll: the hit may blow the target away (Mighty Explosion) or take it off the table
-    val caught = blastHits(aimed, radius, a, target = t).map { it.first }.filter { it.id != t.id }
+    val caught = blastHits(aimed, radius, a, target = t, w = w).map { it.first }.filter { it.id != t.id }
     blastCaught = caught + t; blastRadiusNow = radius
     val hit = try { resolveAttack(a, w, t, rng) } finally { scatterRadius = 0; blastCaught = emptyList() }
     val moved = petals.also { petals = null }
@@ -580,7 +586,7 @@ private fun GameState.blastResolve(a: ModelState, w: WeaponDef, t: ModelState, r
         val best = if (moved != null) moved.to else scatterPoint(a, w, aimed, radius)
         if (slips) timeSlip(t, best, radius)
         if (best == null) return
-        victims = blastVictims(best, radius, a)
+        victims = blastVictims(best, radius, a, w)
         direct = best
         blastPoint = Pt.centreOf(best)
         if (leftAsMine(a, w, best, victims)) { mineAnswer = null; flight(a, aimed, best, true, emptyList(), true); return }
@@ -639,10 +645,12 @@ internal fun GameState.doFight(m: ModelState, t: ModelState, w: WeaponDef, rng: 
     offHandNow = off
     resolvingFight = true
     try { doFightAttacks(m, t, w, rng) } finally { offHandNow = false; resolvingFight = false }
+    act.suckOpen = hasKit(m, "armour-of-the-fly")
 }
 
 /** Makes the Melee Attacks of one weapon: [once], or X of them with CLEAVE X; the second has -1 DICE when the CLEAVE is a Champion's (campaign, Rulebook p.56). */
 internal inline fun GameState.cleave(m: ModelState, w: WeaponDef, once: Boolean = false, attack: () -> Unit) {
+    embraced = -1; embraceHits = 0
     repeat(if (once || w.kind == WeaponKind.RANGED) 1 else cleaveCount(w, m)) { i ->
         championSecond = i > 0 && tc.engine.data.CHAMPION_CLEAVE in w.tags
         try { attack() } finally { championSecond = false }
@@ -892,7 +900,7 @@ private fun GameState.attackCore(a: ModelState, w0: WeaponDef, t: ModelState, rn
         val slips = "time-slip" in t.def.abilities && !friendly
         val scatters = scatterRadius > 0 && "SCATTER" in w.tags
         // APP-42: the picture plays before [blastResolve] scatters the shot, so it asks for the same point here; APP-70: and whether the bomb stays there as a mine
-        val landing = if (scatters) scatterLanding(a, t.pos, scatterRadius, scatterInches()) else null
+        val landing = if (scatters) scatterLanding(a, t.pos, scatterRadius, scatterInches(), w) else null
         if (landing != null && w.id == INFERNAL_BOMB) mineAnswer = wouldLeaveMine(a, w, landing, blastVictims(landing, scatterRadius, a).filter { !slips || it !== t })
         emitMotion(Motion.Strike(a.id, t.id, w.name, w.kind == WeaponKind.RANGED, if (landing != null && mineAnswer == true) "MINE" else "MISS", before, strikeFx(w), w.id,
             landedAt = landing, origin = batteryOf(w)?.centre))
@@ -941,6 +949,23 @@ private fun GameState.attackCore(a: ModelState, w0: WeaponDef, t: ModelState, rn
     }
     if (a.id == active?.id && w.id == "jaws-of-iron") { act.snapTarget = t.id; note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.snap_shut_dice_on_s", "a" to name(a), "t" to name(t))) }
     if (w.id == "iron-maiden-flail" && a.crushed) { a.sin++; note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.crushed_inside_gains_a_sin", "a" to name(a), "sin" to a.sin)) }
+    if (w.id == SUCKED_DRY) {   // no Injury Roll: 1 Blood Marker (Rulebook p.67)
+        addBlood(t, 1, a)
+        emit(title, a, t, listOfNotNull(hitStep), "HIT", Tone.GOOD, attackBase, soFar = soFar)
+        return true
+    }
+    if (w.id == EMBRACE_ATTACK) {
+        if (embraced == t.id) embraceHits++ else { embraced = t.id; embraceHits = 1 }
+        if (embraceHits >= 4 && t.def.baseMm <= 32) {
+            // Many-Legged Form (Rulebook p.68): the fourth hit takes it Out of Action; no Injury Roll, and nothing changes the result
+            t.status = Status.OUT
+            note(tc.engine.play.LogText.DETAIL + Tr.t("log.glory.embraced", "rule" to Names.heading("Many-Legged Form"), "t" to name(t)))
+            onOut(t); creditKill(a, w, t)
+            emit(title, a, t, listOfNotNull(hitStep), "OUT_OF_ACTION", Tone.GOOD, attackBase, soFar = soFar)
+            checkElimination()
+            return true
+        }
+    }
     if (w.id == "tormentor-chain" && !friendly) {
         // Dragged Forwards (Rulebook p.36): no Injury Roll; 1 Blood Marker (+1 for SHRAPNEL), then a target on a 40mm base or smaller is dragged up to 12" in a
         // straight line, as close to the attacker as it gets (SIM-33: a forced move, so free strikes, Dangerous terrain and Falls; a Down model stays put, p.11).
@@ -1018,6 +1043,7 @@ private fun GameState.attackCore(a: ModelState, w0: WeaponDef, t: ModelState, rn
             }
         }
     }
+    if (a.element == "SHRAPNEL" || w.tags.any { it == "SHRAPNEL" || it.startsWith("SHRAPNEL ") }) galeroBlessing(t)
     if (!friendly && t.blessing > 0) {
         val bl = (choosers[t.side]?.spendBlessingOnInjury(this, t, a, dice) ?: autoBlessingInjury(t, dice)).coerceIn(0, t.blessing)
         if (bl > 0) { t.blessing -= bl; dice -= bl; note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.spends_blessing_marker_s_injury", "t" to name(t), "bl" to bl, "bl" to bl)) }
@@ -1073,12 +1099,13 @@ private fun GameState.attackCore(a: ModelState, w0: WeaponDef, t: ModelState, rn
     }
     // Anti-Tank Hammer, Dangerous (Rulebook Battlekit): a Melee Attack whose Success Roll succeeds places 1 BLOOD MARKER on its wielder
     if (w.id == "anti-tank-hammer" && a.alive) { addBlood(a, 1); note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.dangerous_the_places_a_blood", "a" to name(a), "blood" to a.blood, "weapon" to Names.weaponNamed("Anti-Tank Hammer"))) }
+    val doubled = spec.agonising || w.id == DEMONIC_AURA
     if (w.id == "assassins-dagger" && (outcome == InjuryOutcome.MINOR_HIT || outcome == InjuryOutcome.DOWN) && a.id == active?.id) act.slashed = true
     when (outcome) {
         InjuryOutcome.NO_EFFECT -> {}
-        // Agonising Injuries (Torture Instrument) double the Blood Markers the roll causes
-        InjuryOutcome.MINOR_HIT -> placeMarkers(t, if (spec.agonising) 2 else 1, a, infects)
-        InjuryOutcome.DOWN -> { placeMarkers(t, (if (t.status == Status.DOWN) 2 else 1) * (if (spec.agonising) 2 else 1), a, infects); if (!stayUp) t.status = Status.DOWN }
+        // Agonising Injuries (Torture Instrument) double the Blood Markers the roll causes; so does Deadly Light (Rulebook p.69)
+        InjuryOutcome.MINOR_HIT -> placeMarkers(t, if (doubled) 2 else 1, a, infects)
+        InjuryOutcome.DOWN -> { placeMarkers(t, (if (t.status == Status.DOWN) 2 else 1) * (if (doubled) 2 else 1), a, infects); if (!stayUp) t.status = Status.DOWN }
         InjuryOutcome.OUT_OF_ACTION -> {
             t.status = Status.OUT
             // Usurper's Saw-Wire, Bitterly Unsatisfying: taking an enemy Out of Action with De-Coronate places 2 Sin Markers next to the attacker.

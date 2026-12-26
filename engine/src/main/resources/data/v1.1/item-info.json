@@ -2915,6 +2915,218 @@
      "text": "With this Vile Corpus the Gluttonous Arsenal may be shot with BLAST 3\" and SCATTER instead of AUTOMATIC 3."
     }
    ]
+  },
+  "armoured-sanctum": {
+   "keywords": [
+    "Deployable",
+    "Impassable Terrain"
+   ],
+   "lore": "",
+   "rules": [
+    {
+     "name": "Place of Worship",
+     "text": "The Sanctum is a terrain piece on an 80mm base, Impassable. Once its bearer has been deployed you may set it up anywhere wholly within your Deployment Zone; from then on the model no longer carries it."
+    },
+    {
+     "name": "Eat of His Flesh",
+     "text": "A PILGRIM that ends its Activation within 1\" of an Armoured Sanctum can lose 1 BLOOD MARKER."
+    },
+    {
+     "name": "Supplication under Fire",
+     "text": "At the end of its Activation a PILGRIM within 4\" of an Armoured Sanctum may choose to go Down. When a Down PILGRIM within 4\" of it is Activated, it can gain 1 BLESSING MARKER."
+    }
+   ]
+  },
+  "donkeys-jawbone": {
+   "keywords": [
+    "+2 Injury Dice"
+   ],
+   "lore": "",
+   "rules": []
+  },
+  "holy-grenade": {
+   "keywords": [
+    "Assault",
+    "Blast 2\"",
+    "Ignore Cover",
+    "Ignore Long Range",
+    "Shrapnel"
+   ],
+   "lore": "",
+   "rules": [
+    {
+     "name": "Spirit of Vengeance",
+     "text": "+1 INJURY DICE against BLACK GRAIL and DEMONIC models."
+    }
+   ]
+  },
+  "horn-of-joshua": {
+   "keywords": [],
+   "lore": "",
+   "rules": [
+    {
+     "name": "Blow Thy Horn ACTION",
+     "text": "A Risky Success Roll with +1 DICE. If it succeeds, choose a terrain piece of up to 8\" by 8\" within 12\": every model touching it, friend or foe, takes an Injury Roll, and the piece is removed. Models that stood on it drop to the battlefield, with another Injury Roll if they Fall 3\" or more. It succeeds only once per game."
+    }
+   ]
+  },
+  "trenchant-galero": {
+   "keywords": [
+    "Blessed 1",
+    "Negate Fear",
+    "Negate Shrapnel"
+   ],
+   "lore": "",
+   "rules": [
+    {
+     "name": "Trenchant Defense",
+     "text": "-1 INJURY DICE against BLAST attacks. When an Injury Roll with SHRAPNEL is made for the wearer, it first gains 1 BLESSING MARKER."
+    }
+   ]
+  },
+  "writ-of-absolution": {
+   "keywords": [],
+   "lore": "",
+   "rules": [
+    {
+     "name": "Words of Absolution ACTION",
+     "text": "A Success Roll. If it succeeds, choose a model with a Martyrdom Device within 8\": it takes a Detonate ACTION. A friendly model taken Out of Action with its device unused leaves a Marker where it fell, which these words can detonate in the same way; the Marker is then removed and that model is lost to the warband."
+    },
+    {
+     "name": "Rhadamanthine Presence",
+     "text": "An Ecclesiastic Prisoner with a Martyrdom Device within 8\" of the bearer has +1 DICE on its Dash."
+    }
+   ]
+  },
+  "armour-of-cobar": {
+   "keywords": [
+    "-3 Injury Modifier"
+   ],
+   "lore": "",
+   "rules": [
+    {
+     "name": "Lead to Death",
+     "text": "Each time a friendly model is taken Out of Action, the wearer gains 1 BLESSING MARKER."
+    },
+    {
+     "name": "Weight of Sins",
+     "text": "-1 DICE on the wearer's Dash. It cannot have a Shield."
+    }
+   ]
+  },
+  "demonic-aura-grenade": {
+   "keywords": [
+    "Assault",
+    "Blast 3\"",
+    "Ignore Armour",
+    "Ignore Cover",
+    "Scatter"
+   ],
+   "lore": "",
+   "rules": [
+    {
+     "name": "Deadly Light",
+     "text": "Its Injury Rolls place twice as many BLOOD MARKERS. It hits every model within 3\" of the point where it goes off, even behind terrain that blocks Line of Sight."
+    }
+   ]
+  },
+  "executioners-axe": {
+   "keywords": [
+    "+2 Injury Dice",
+    "Cleave 2",
+    "Critical"
+   ],
+   "lore": "",
+   "rules": []
+  },
+  "mark-of-cain": {
+   "keywords": [],
+   "lore": "",
+   "rules": [
+    {
+     "name": "Retribution",
+     "text": "When a model's ACTION places BLOOD MARKERS next to the bearer, as many are placed next to the model that took the ACTION."
+    }
+   ]
+  },
+  "armour-of-the-fly": {
+   "keywords": [
+    "-2 Injury Modifier",
+    "Flying",
+    "Negate Shrapnel"
+   ],
+   "lore": "",
+   "rules": [
+    {
+     "name": "Insect Wings",
+     "text": "The wearer's Movement becomes 8\"/Flying."
+    },
+    {
+     "name": "Sucked Dry",
+     "text": "Right after a Fight ACTION the wearer can make one more Melee Attack with +1 DICE. A hit makes no Injury Roll: it places 1 BLOOD MARKER next to the target."
+    }
+   ]
+  },
+  "beelzebubs-embrace": {
+   "keywords": [
+    "Innate"
+   ],
+   "lore": "",
+   "rules": [
+    {
+     "name": "Many-Legged Form",
+     "text": "The model cannot have Weapons, Grenades, Shields or HELD Equipment. It makes Melee Attacks with CLEAVE 4 without a weapon. If all 4 hit the same model, and its base is 32mm or smaller, the fourth hit takes it Out of Action with no Injury Roll, whatever its rules say."
+    }
+   ]
+  },
+  "blessings-of-beelzebub": {
+   "keywords": [],
+   "lore": "",
+   "rules": [
+    {
+     "name": "Favoured Strain",
+     "text": "At the start of each game choose 1 Grail Strain. Friendly models that have it gain its Favoured effect for that game."
+    },
+    {
+     "name": "Bolgias Gut Favoured",
+     "text": "Burst ACTIONS lose their -1 INJURY DICE."
+    },
+    {
+     "name": "Hellfly Host Favoured",
+     "text": "The model gains Undead Fortitude."
+    },
+    {
+     "name": "Leech Grip Favoured",
+     "text": "An enemy that takes a Retreat ACTION within 1\" of the model gets D3 BLOOD MARKERS instead of 1."
+    },
+    {
+     "name": "Tapeworm Throng Favoured",
+     "text": "A further -1 DICE to Ranged Attacks at the model that have the Long Range modifier."
+    }
+   ]
+  },
+  "cup-of-filth": {
+   "keywords": [],
+   "lore": "",
+   "rules": [
+    {
+     "name": "Drink from the Cup",
+     "text": "Before either side deploys, pick 1 ELITE model or up to 4 Thralls. They have +1 DICE on their Dash for the rest of the game."
+    }
+   ]
+  },
+  "locust-spitter": {
+   "keywords": [
+    "-1 Injury Dice",
+    "Ignore Armour"
+   ],
+   "lore": "",
+   "rules": [
+    {
+     "name": "Devouring Swarm",
+     "text": "After a hit and the target's Injury Roll, take the distance to the target from 18\". The closest model, friend or foe, within what is left and in the target's Line of Sight takes an Injury Roll too. The swarm goes on from model to model, each one only once, until the distance runs out."
+    }
+   ]
   }
  }
 }

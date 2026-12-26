@@ -198,6 +198,7 @@ fun GameState.elementalGuard(t: ModelState, fire: Boolean, gas: Boolean): List<P
 /** The Injury Roll of DANGEROUS TERRAIN at [c]; on an Elemental Obstacle of GAS or SHRAPNEL (Chemistry & Alchemy) the Keyword adds its Blood Marker, as FIRE does. */
 internal fun GameState.terrainInjury(t: ModelState, c: Pos, rng: Rng) {
     val kw = board.elements[c]
+    if (kw == "SHRAPNEL") galeroBlessing(t)
     applyHazardInjury(t, 0, rng, Tr.t("card.rolls.is_injured"), fire = board.ablaze(c))
     if (kw != null && kw != "FIRE" && t.alive && !negates(t, kw)) { addBlood(t, 1); note(tc.engine.play.LogText.DETAIL + Tr.t("log.rolls.blood_marker_on", "kw" to kw, "t" to name(t))) }
 }

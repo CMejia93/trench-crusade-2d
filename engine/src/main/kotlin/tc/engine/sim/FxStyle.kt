@@ -91,8 +91,8 @@ object FxStyle {
         "devour-the-guilty", "purge" -> SpecialFx.DEVOUR
         "set-mine", "fortify" -> SpecialFx.DIG
         "ruinous-gospel", "sympathetic-exchange", "torture", "break-vessel", "wrack", "submit", "infanticide" -> SpecialFx.TORTURE
-        "tempt-fate", "rend-the-world" -> SpecialFx.CURSE
-        "undo-creation" -> SpecialFx.ELEMENT
+        "tempt-fate", "rend-the-world", WRIT -> SpecialFx.CURSE
+        "undo-creation", HORN_OF_JOSHUA -> SpecialFx.ELEMENT
         "battering-ram" -> SpecialFx.RAM
         "elemental-change", "wind-amulet" -> SpecialFx.ELEMENT
         else -> if (isSpell) SpecialFx.CURSE else SpecialFx.GENERIC

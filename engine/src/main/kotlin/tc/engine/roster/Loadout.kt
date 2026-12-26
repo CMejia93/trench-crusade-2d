@@ -145,6 +145,12 @@ object Loadout {
                 if (!ok) out += KitProblem(d.name, Tr.t("kit.with_a_shield_weapons_are", "v" to (if (kind == WeaponKind.RANGED) Tr.t("kit.ranged") else Tr.t("kit.melee")), "v2" to units(ofKind)))
             }
         }
+        // Weight of Sins (Armour of Cobar, Rulebook p.67)
+        if (shields.isNotEmpty()) gear.firstOrNull { "BARS-SHIELD" in it.tags }?.let { out += KitProblem(d.name, Tr.t("kit.no_shield_with", "item" to Names.rule(it.name))) }
+        // Beelzebub's Embrace (Rulebook p.68): no Weapons, Grenades, Shields or HELD Equipment; what is part of the model or an ability is none of them
+        gear.firstOrNull { "BARE-HANDS" in it.tags }?.let { g ->
+            if (shields.isNotEmpty() || held.isNotEmpty() || ws.any { "INNATE" !in it.tags && "ABILITY-ATTACK" !in it.tags && "SPECIAL" !in it.tags }) out += KitProblem(d.name, Tr.t("kit.bare_hands", "item" to Names.rule(g.name)))
+        }
         if (held.isNotEmpty()) {
             val others = counted.filter { it !in held }
             if (held.size > 2) out += KitProblem(d.name, Tr.t("kit.only_two_hands_to_hold"))
@@ -170,9 +176,10 @@ object Loadout {
     }
 
     /** Warband limit of a weapon or rule for the faction (Court weapons use `limit`, others `limitBy`), or null. */
-    fun limitOf(data: GameData, faction: String, id: String, variant: Variant? = null): Int? {
+    fun limitOf(data: GameData, faction: String, id: String, variant: Variant? = null, campaign: Boolean = false): Int? {
         variant?.kitLimit?.get(id)?.let { return it }
-        data.weapons[id]?.let { w -> return w.limitBy[faction] ?: if (faction == "Court") w.limit else null }
+        // RULES-37: the Limit of a Campaign Glory Item is the campaign's: one borrowed for a one-off game has the borrowing rule's own
+        data.weapons[id]?.let { w -> return w.limitBy[faction]?.takeIf { campaign || "CAMPAIGN:${Rosters.factionTag(faction)}" !in w.tags } ?: if (faction == "Court") w.limit else null }
         val r = data.rules[id] ?: return null
         // the faction's own Limit (LIMIT-SULTANATE:, LIMIT-COURT:, LIMIT-TP:) before the general one
         val own = "LIMIT-${Rosters.factionTag(faction)}:"

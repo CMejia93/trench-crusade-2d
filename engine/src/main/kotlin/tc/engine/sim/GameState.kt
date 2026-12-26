@@ -211,6 +211,8 @@ class ActivationFlags {
     /** Melee weapons already used by a Fight ACTION (Annihilator: one Fight ACTION per weapon). */
     /** Trample (Brazen Bull, Amalgam): an ACTION of its own, beside the Fight ACTION. */
     var trampled = false
+    /** Sucked Dry (Armour of the Fly, Rulebook p.67): a Fight ACTION was just taken, so the extra Melee Attack may follow. */
+    var suckOpen = false
     /** Hegemon's Will: a Command Bereaved ACTION is under way; each further Command removes another Infection Marker. */
     var commanding = false
     val fightWeapons = ArrayList<String>()
@@ -904,15 +906,18 @@ class GameState(
     /** [checked]: false for an action of a game played again, which was legal the first time (APP-223). */
     fun apply(a: Action, rng: Rng, checked: Boolean = true) {
         if (a is Action.Cast && a.spell == FAITHFUL_SWITCH) { switchPair(); return }   // switching halves of a paired Activation is no ACTION
-        val had = act.borrowed
+        val had = act.borrowed; val taker = active
         val carriedOn = (a is Action.Move && act.moveOpen) || (a is Action.Dash && act.dashOpen)
         if (act.commanding && !(a is Action.Cast && a.spell == "hegemons-will")) act.commanding = false
         val stood = models.map { it.pos }; val wasUp = if (absorbers.isEmpty()) null else models.map { it.alive }
+        if (cainBearers.isNotEmpty()) cainOwed = 0
         applyAction(a, rng, checked)
+        retribution(taker)
+        if (a !is Action.Fight) act.suckOpen = false
         if (models.any { it.hidden }) hideCheck(a, stood)
         if (!over) blastWatch(stood, rng)
         if (wasUp != null) absorb(stood, wasUp)
-        if (a !is Action.End && !carriedOn) act.taken++
+        if (a !is Action.End && !carriedOn && !(a is Action.Cast && a.spell == SUCKED_DRY)) act.taken++
         if (had.isNotEmpty() && act.borrowed === had) act.borrowed = emptySet()   // a borrowed ACTION is taken right away or not at all
         pettyNobleCheck()
         visitAll()
@@ -934,6 +939,22 @@ class GameState(
     /** Infernal Mine (Sea Hag, Naval Raiders p.34): a bomb left where it landed; [owner] is the Sea Hag's id. One per Sea Hag. */
     class InfernalMark(val owner: Int, val pos: Pos)
     val infernalMarks = ArrayList<InfernalMark>()
+    /** RULES-37, the Mark of Cain (Rulebook p.73): Blood Markers the ACTION under way has put next to its bearers; -1 between ACTIONS. */
+    internal var cainOwed = -1
+    internal val cainBearers by lazy { models.filter { MARK_OF_CAIN in it.def.gear } }
+    /** RULES-37, Blessings of Beelzebub (Rulebook p.68): the Grail Strain each side's Lord of Tumours favours in this game. */
+    internal val favouredStrain = arrayOfNulls<String>(2)
+    /** RULES-37, Cup of Filth (Rulebook p.69): the ids of the models that drank from it before deployment. */
+    internal val drankFilth = HashSet<Int>()
+    /** RULES-37, Beelzebub's Embrace (Rulebook p.68): the model its attacks have hit and how many times in a row in the Melee Attack under way. */
+    internal var embraced = -1
+    internal var embraceHits = 0
+    /** RULES-37, an Armoured Sanctum set up on the table (Rulebook pp.67-68); [carrier] is the id of the model that brought it. */
+    class Sanctum(val carrier: Int, val cells: Set<Pos>)
+    val sanctums = ArrayList<Sanctum>()
+    /** RULES-37, Writ of Absolution (Rulebook p.75): the Marker left where the model with id [model] fell with its Martyrdom Device unused. */
+    class DeviceMarker(val model: Int, val pos: Pos, val at: Pt)
+    val deviceMarkers = ArrayList<DeviceMarker>()
     internal val ropeBearers by lazy { models.filter { data.gearOf(it.def).any { g -> g.id == "iscariots-rope" } } }
     internal var shielding = false
     /** RULES-18: inside one attack (a BLAST makes many Injury Rolls); [bloodMagicCast] is null until Blood Magic is decided for it, then true once it is cast. */
