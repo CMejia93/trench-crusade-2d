@@ -147,9 +147,9 @@ internal fun GameState.handholds(from: Pos, to: Pos, m: ModelState?): Boolean {
 /** What the AI wants to stand on: an objective, by how many cells [steps] a cell is from it, and what being on it ([on]) or beside it ([near]) is worth. */
 internal class Goal(val on: Double, val near: Double = 0.0, val steps: (Pos) -> Int)
 
-/** SCENARIOS-22: the goals of [m]'s side in its scenario, for `aiObjectiveValue`: worth more the more Turns are left to score them, and less when the side holds them already. */
-internal fun GameState.goals(m: ModelState): List<Goal> {
-    if (scenario.rules.hasMarkers) return markerGoals(m)
+/** SCENARIOS-22: the goals of [m]'s side in its scenario, for `aiObjectiveValue`: worth more the more Turns are left to score them, and less when the side holds them already. [forDeeds]: the `deeds` of [markerGoals]. */
+internal fun GameState.goals(m: ModelState, forDeeds: Boolean = true): List<Goal> {
+    if (scenario.rules.hasMarkers) return markerGoals(m, forDeeds)
     if ("Trench Raider" in scenario.deedVp && "Trench Raider" !in deeds[m.side]) {
         val v = scenario.deedVp.getValue("Trench Raider") * 12.0 * 2
         return raidSections(m.side).map { sec -> Goal(v) { p -> sec.minOf { cheb(p, it) } } }
@@ -195,12 +195,13 @@ internal fun GameState.sceneKill(a: ModelState, w: tc.engine.data.WeaponDef, t: 
 }
 
 /**
- * SIM-60: what it scores the side of [a] to take [t] Out of Action with [w], to the AI: 12 for each Victory Point, as [sceneKill] and [marksDown] would give them; a deed
+ * SIM-60: what it scores the side of [a] to take [t] Out of Action with [w], to the AI: 12 for each Victory Point, as [sceneKill], [marksDown] and [scoreRaid] would give them; a deed
  * the side has already counts nothing. [ctx]: the attack, from [aPos] at [tPos]. It reads only what the side of [a] picked itself, never the other's picks.
  */
 internal fun GameState.sceneKillWorth(a: ModelState, w: tc.engine.data.WeaponDef, t: ModelState, ctx: tc.engine.rules.AttackContext, aPos: Pos, tPos: Pos): Double {
     val r = scenario.rules; val s = a.side
-    if (r.secretPicks == SecretPicks.NONE || t.side == s) return 0.0
+    if ((r.secretPicks == SecretPicks.NONE && !r.hasMarkers) || t.side == s) return 0.0
+    if (r.hasMarkers) return 12.0 * markerKillVp(a, t, tPos)
     val melee = w.kind == WeaponKind.MELEE; val dive = ctx.divingCharge; var n = 0
     fun open(deed: String) = deed in scenario.deedVp && deed !in deeds[s]
     fun worth(deed: String) = scenario.deedVp.getValue(deed)
