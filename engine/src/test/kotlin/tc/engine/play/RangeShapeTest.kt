@@ -51,6 +51,11 @@ class RangeShapeTest {
         assertEquals(2.0, at(1.05, 2.95), "the corner lies on its own cell"); assertEquals(0.0, at(-0.05, 2.95), "off the table it goes on from the strip")
     }
 
+    @Test fun `a corner on ground level with neither strip is left out, so no square lies on its own beside a bank`() {
+        val ss = strips(RangeShape.around(setOf(Pos(3, 3)), w, false) { p -> if (p == Pos(4, 4)) 0.0 else 3.0 })
+        assertEquals(4 + 3, ss.size); assertTrue(ss.none { it.has(4.05, 4.05) } && ss.all { it.y == 3.0 })
+    }
+
     @Test fun `a dashed ring has gaps, keeps its corners and stays inside the solid one`() {
         val area = setOf(Pos(3, 3), Pos(4, 3), Pos(5, 3))
         val solid = strips(RangeShape.around(area, w, false) { 0.0 }); val dashed = strips(RangeShape.around(area, w, true) { 0.0 })

@@ -899,7 +899,9 @@ fun GameState.objectivePoints(o: Pos): IntArray {
 }
 
 /** The side that would score more from the objective at `o` if the Turn ended now ([objectivePoints]); -1: nobody, or both the same. */
-fun GameState.objectiveLeader(o: Pos): Int = objectivePoints(o).let { p -> if (p[0] > p[1]) 0 else if (p[1] > p[0]) 1 else -1 }
+fun GameState.objectiveLeader(o: Pos): Int = leaderOf(objectivePoints(o))
+/** The side with more of `points` (by side), -1 when they are the same. */
+internal fun leaderOf(points: IntArray): Int = if (points[0] > points[1]) 0 else if (points[1] > points[0]) 1 else -1
 
 fun GameState.endTurn(rng: Rng) {
     if (over) return

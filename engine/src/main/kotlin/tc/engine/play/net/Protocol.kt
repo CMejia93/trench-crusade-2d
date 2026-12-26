@@ -67,8 +67,9 @@ import tc.engine.sim.Warband
  * 16 (SIM-63): [tc.engine.play.MarkerView.height]. A match saved with 15 still opens.
  * 17 (SCENARIOS-29): new kinds of [tc.engine.sim.Look], [Pavement] and [tc.engine.sim.Dress], a battlefield's pieces. A match saved with 16 still opens.
  * 18 (SCENARIOS-24): [Prompt.PickForce], Mine Markers in [ViewState.markers], [ViewState.leftSide] and [ViewState.leftOut]. A match saved with 17 still opens.
+ * 19 (APP-242): [ViewState.sectionOwners]. A match saved with 18 still opens.
  */
-const val PROTOCOL = 18
+const val PROTOCOL = 19
 
 /** APP-107: a side that has sent nothing for this long sends a Ping, so the other knows the line is alive. */
 const val PING_MS = 15_000L

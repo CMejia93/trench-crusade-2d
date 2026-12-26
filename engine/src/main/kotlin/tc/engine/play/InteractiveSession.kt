@@ -120,6 +120,7 @@ import tc.engine.sim.canStandAt
 import tc.engine.sim.retreatPointOk
 import tc.engine.sim.notSimulatedRolls
 import tc.engine.sim.objectiveLeader
+import tc.engine.sim.sectionLeaders
 import tc.engine.sim.picksOf
 import tc.engine.sim.dangerousTo
 import tc.engine.sim.mineMarkers
@@ -377,6 +378,8 @@ import kotlin.concurrent.Volatile
     val leftSide: Int = 0,
     /** SCENARIOS-24: the models left out of a halved Force, which are not in [models]. */
     val leftOut: List<Int> = emptyList(),
+    /** APP-242: as [objectiveOwners], for each Trench section of a scenario that scores them (IV), in the order of [tc.engine.sim.Board.scoredSections]; empty in any other. */
+    val sectionOwners: List<Int> = emptyList(),
 ) {
     companion object { val EMPTY = ViewState(0, 0, "", emptyList(), 0, 0, emptyList(), emptyList(), null) }
 }
@@ -1850,6 +1853,7 @@ class InteractiveSession(
             picks = picks, picksTheirs = picksTheirs,
             markers = g.scene.markers.filter { !it.gone }.map { MarkerView(it.kind, it.number, it.at.x / 100f, it.at.y / 100f, it.at.cell, if (it.claimedBy < 0) -1 else if (it.claimedBy == side) 0 else 1, it.height.toFloat()) } +
                 g.mineMarkers().map { MarkerView(tc.engine.sim.SceneMarkerKind.MINE, it.number, it.at.x / 100f, it.at.y / 100f, it.at.cell, if (it.side == side) 0 else 1, it.height.toFloat(), it.live.takeIf { _ -> it.known || it.side == side }) },
+            sectionOwners = g.sectionLeaders().map { if (it < 0) -1 else if (it == side) 0 else 1 },
             leftSide = g.leftSide, leftOut = g.models.filter { it.benched }.map { it.id },
             waitingMine = g.awaitingOf(side).size, waitingTheirs = g.awaitingOf(1 - side).size,
             attacking = if (g.scene.attacker < 0) null else g.scene.attacker == side,

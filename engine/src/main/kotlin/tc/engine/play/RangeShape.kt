@@ -103,10 +103,12 @@ object RangeShape {
                     k++
                 }
             }
-            // an outer corner: a square of its own, drawn in a dashed ring too, on the ground of the cell it lies on
+            // an outer corner: a square of its own, drawn in a dashed ring too, on the ground of the cell it lies on; left out where that is level with neither strip
             if (across) for (s in intArrayOf(-1, 1)) {
-                val d = Pos(o.x + s, o.y)
-                if (d !in flat && Pos(c.x + s, c.y) !in flat) strip(if (s < 0) at - width else at + 1.0, if (s < 0) at.toDouble() else at + 1.0 + width, top(d) ?: y)
+                val d = Pos(o.x + s, o.y); val beside = Pos(c.x + s, c.y)
+                if (d in flat || beside in flat) continue
+                val h = top(d) ?: y
+                if (h == y || h == (top(beside) ?: top(c) ?: 0.0)) strip(if (s < 0) at - width else at + 1.0, if (s < 0) at.toDouble() else at + 1.0 + width, h)
             }
         }
         return out.get()

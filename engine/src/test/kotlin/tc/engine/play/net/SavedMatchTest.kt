@@ -120,6 +120,7 @@ class SavedMatchTest {
         assertFalse(agrees(r.copy(papers = r.papers.copy(ownSeed = 8))), "other dice")
         assertFalse(agrees(r.copy(played = r.played.copy(steps = r.played.steps.drop(1)))), "an answer the game does not take, or one too few")
         assertNull(MatchRecord.decode(text.replace("\"protocol\":$PROTOCOL", "\"protocol\":1"), data))
+        assertNotNull(MatchRecord.decode(text.replace("\"protocol\":$PROTOCOL", "\"protocol\":18"), data), "APP-242: a match saved by the build before still opens")
     }
 
     private fun MatchRecord.withoutPicks() = copy(played = played.copy(picks = null))

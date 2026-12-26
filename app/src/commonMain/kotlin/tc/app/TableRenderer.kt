@@ -492,7 +492,7 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
      * 8 east): a reach region outlines only its border, so it reads as one shape rather than a grid of tiles. `strike`: a diagonal bar across the cell
      * (MOVE-13, a climb not allowed).
      */
-    class Mark(val pos: Pos, val r: Float, val g: Float, val b: Float, val fill: Float, val outlineOnly: Boolean = false, val edges: Int = 15, val strike: Boolean = false)
+    class Mark(val pos: Pos, val r: Float, val g: Float, val b: Float, val fill: Float, val edges: Int = 15, val strike: Boolean = false)
 
     private var marksKey: Any? = null
     private var highlights: Mesh? = null
@@ -520,9 +520,9 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
             if (!b.inBounds(m.pos)) continue
             val y = TableMeshes.shownTop(b, m.pos, leftOut) + 0.04
             val x0 = m.pos.x.toDouble(); val z0 = m.pos.y.toDouble(); val x1 = x0 + 1; val z1 = z0 + 1
-            if (!m.outlineOnly) quad(x0, z0, x1, z1, y, m, m.fill)
-            // the outline: strips along the sides in `edges` (a region's border; all four for an objective)
-            val a = if (m.outlineOnly) 0.95f else 0.75f; val t = 0.07
+            quad(x0, z0, x1, z1, y, m, m.fill)
+            // the outline: strips along the sides in `edges` (a region's border)
+            val a = 0.75f; val t = 0.07
             val n = m.edges and 1 != 0; val so = m.edges and 2 != 0; val w = m.edges and 4 != 0; val ea = m.edges and 8 != 0
             if (n) quad(x0, z0, x1, z0 + t, y + 0.005, m, a)
             if (so) quad(x0, z1 - t, x1, z1, y + 0.005, m, a)
@@ -586,6 +586,44 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
     }
 
     private fun clearRanges() { drop(rangeMesh); rangeMesh = null }
+
+    // ------------------------------------------------------------------ the border of what scores (APP-242)
+
+    /** The border round an area that scores at the end of the Turn, in a colour (sRGB, 0..1). [held]: a side would score more from it now: solid and wide, else dashed. */
+    class ObjectiveRing(val area: Set<Pos>, val r: Float, val g: Float, val b: Float, val held: Boolean)
+
+    private var objectivesKey: Any? = null
+    private var objectivesBoard: Board? = null
+    private var objectivesMesh: Mesh? = null
+
+    /** APP-242: lays the rings on the ground in the 3D scene, so walls hide them ([setHighlights]); one mesh, rebuilt only when `key` changes. */
+    fun setObjectives(key: Any?, rings: List<ObjectiveRing>, board: Board) {
+        if (key == objectivesKey && board === objectivesBoard) return
+        objectivesKey = key; objectivesBoard = board; touch()
+        clearObjectives()
+        val strips = rings.map { m -> tc.engine.play.RangeShape.around(m.area, if (m.held) 0.16 else 0.09, !m.held) { p -> if (board.inBounds(p)) TableMeshes.shownTop(board, p, leftOut) else null } }
+        val quads = strips.sumOf { it.size / 9 }
+        if (quads == 0) return
+        val pos = FloatArray(quads * 12); val col = FloatArray(quads * 16); val idx = IntArray(quads * 6)
+        var n = 0
+        for ((i, m) in rings.withIndex()) {
+            val e = strips[i]; val a = 0.95f
+            val rgb = floatArrayOf(m.r, m.g, m.b).map { it.toDouble().pow(2.2).toFloat() * a }   // premultiplied, as transparent materials want
+            for (q in e.indices step 9) {
+                for (k in 0..3) {
+                    val v = n * 4 + k
+                    pos[v * 3] = e[q + 2 * k].toFloat(); pos[v * 3 + 1] = (e[q + 8] + 0.05).toFloat(); pos[v * 3 + 2] = e[q + 2 * k + 1].toFloat()
+                    for (j in 0..2) col[v * 4 + j] = rgb[j]
+                    col[v * 4 + 3] = a
+                }
+                intArrayOf(0, 1, 2, 0, 2, 3).forEachIndexed { j, k -> idx[n * 6 + j] = n * 4 + k }
+                n++
+            }
+        }
+        objectivesMesh = veil(pos, col, idx, box(board), priority = 6)
+    }
+
+    private fun clearObjectives() { drop(objectivesMesh); objectivesMesh = null }
 
     // ------------------------------------------------------------------ the ball of an aimed BLAST (APP-168)
 
@@ -1368,6 +1406,7 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
         clearHighlights()
         clearBaseDiscs()
         clearRanges()
+        clearObjectives()
         clearBlast()
         clearHaze()
         clearGhosts()
