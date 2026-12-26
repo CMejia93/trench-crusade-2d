@@ -196,6 +196,8 @@ fun OptionsScreen(onBack: () -> Unit) {
     var timingsShow by remember { mutableStateOf(Settings.showTimings) }
     var analysisShow by remember { mutableStateOf(Settings.mapAnalysis) }
     var diceRoll by remember { mutableStateOf(Settings.diceAnimation) }
+    var unitSound by remember { mutableStateOf(Settings.unitSound) }
+    var uiSound by remember { mutableStateOf(Settings.uiSound) }
     var suffering by remember { mutableStateOf(Settings.suffering) }
     var awake by remember { mutableStateOf(Settings.keepAwake) }
     var saver by remember { mutableStateOf(Settings.batterySaver) }
@@ -258,6 +260,9 @@ fun OptionsScreen(onBack: () -> Unit) {
                 SwitchRow(Tr.t("ui.options.dice"), Tr.t("ui.options.dice.note"), diceRoll) { diceRoll = it; Settings.setDiceAnimation(it) }
                 ChoiceRow(Tr.t("ui.options.pause"), Tr.t("ui.options.pause.note"), endPause,
                     listOf(Tr.t("ui.options.off") to 0, "${Tr.num(0.5)} s" to 500, "1 s" to 1000, "2 s" to 2000), "pause") { endPause = it; Settings.setEndPause(it) }
+                val volumes = listOf(Tr.t("ui.options.off") to 0, Tr.t("ui.options.sound.low") to 1, Tr.t("ui.options.sound.medium") to 2, Tr.t("ui.options.sound.high") to 3)
+                ChoiceRow(Tr.t("ui.options.sound.units"), Tr.t("ui.options.sound.units.note"), unitSound, volumes, "unitSound") { unitSound = it; Settings.setUnitSound(it); Sounds.unit("slash") }
+                ChoiceRow(Tr.t("ui.options.sound.ui"), Tr.t("ui.options.sound.ui.note"), uiSound, volumes, "uiSound") { uiSound = it; Settings.setUiSound(it); Sounds.ui(UiSound.CONFIRM) }
             }
             "display" -> {
                 SwitchRow(Tr.t("ui.options.awake"), Tr.t("ui.options.awake.note"), awake) { awake = it; Settings.setKeepAwake(it) }
@@ -278,7 +283,7 @@ fun OptionsScreen(onBack: () -> Unit) {
                 }
                 TacticalButton(Tr.t("ui.options.reset"), {
                     Settings.resetAllIn(device.prefs("options"))
-                    language = Settings.language; pace = Settings.pace; endPause = Settings.endPauseMs; followShotPick = Settings.followShot; seeThroughPick = Settings.seeThrough; ask = Settings.askBlessing; wrap = Settings.chargeWrap; confirm = Settings.confirmLeave; noCurtain = Settings.skipCurtain; bloodAsk = Settings.askBloodOnTests; evadeAsk = Settings.askEvade; frenzyAsk = Settings.askBloodFrenzy; timingsShow = Settings.showTimings; analysisShow = Settings.mapAnalysis; diceRoll = Settings.diceAnimation; suffering = Settings.suffering; showCover = Settings.showCover; follow = Settings.cameraFollow; pips = Settings.markerPips; effectIconsPick = Settings.effectIcons; hud = Settings.hudLayout
+                    language = Settings.language; pace = Settings.pace; endPause = Settings.endPauseMs; followShotPick = Settings.followShot; seeThroughPick = Settings.seeThrough; ask = Settings.askBlessing; wrap = Settings.chargeWrap; confirm = Settings.confirmLeave; noCurtain = Settings.skipCurtain; bloodAsk = Settings.askBloodOnTests; evadeAsk = Settings.askEvade; frenzyAsk = Settings.askBloodFrenzy; timingsShow = Settings.showTimings; analysisShow = Settings.mapAnalysis; diceRoll = Settings.diceAnimation; unitSound = Settings.unitSound; uiSound = Settings.uiSound; suffering = Settings.suffering; showCover = Settings.showCover; follow = Settings.cameraFollow; pips = Settings.markerPips; effectIconsPick = Settings.effectIcons; hud = Settings.hudLayout
                     awake = Settings.keepAwake; saver = Settings.batterySaver; immersive = Settings.immersive; landscape = Settings.landscape
                     style = Settings.style; ducats = Settings.ducats; games = Settings.simGames
                 }, Modifier.fillMaxWidth(), filled = false)
@@ -290,6 +295,7 @@ fun OptionsScreen(onBack: () -> Unit) {
             "about" -> {
                 Text("Trench Crusade 2D Alpha", color = P.bone, fontWeight = FontWeight.Bold)
                 Text(Tr.t("ui.options.about.text"), color = P.ash, fontSize = 12.sp)
+                Text(Tr.t("ui.options.about.sounds"), color = P.ash, fontSize = 12.sp)
                 Text(Tr.t("ui.options.version", "v" to device.version), color = P.ash, fontSize = 12.sp)
                 // APP-121: the last crash or stopped game, to copy into a report
                 var crash by remember { mutableStateOf(device.crash()) }
