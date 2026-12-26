@@ -25,7 +25,7 @@ class RelicAndRaidTest {
         val g = GameState(data, board, models, turns, cache, scenario = sc)
         if (sc.rules.force.roles) g.scene.attacker = attacker
         g.placeRelics()
-        caches.forEachIndexed { i, c -> g.scene.markers += SceneMarker(SceneMarkerKind.CACHE, i + 1, Pt.centreOf(c)) }
+        caches.forEachIndexed { i, c -> g.scene.markers += g.sceneMarker(SceneMarkerKind.CACHE, i + 1, Pt.centreOf(c)) }
         g.startTurn(SeededRng(1)); g.beginActivation(models[0])
         for (m in models) m.toughUsed = true
         return g

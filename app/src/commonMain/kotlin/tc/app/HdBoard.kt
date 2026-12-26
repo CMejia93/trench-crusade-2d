@@ -746,7 +746,7 @@ private fun DrawScope.drawHdOverlay(
 
     // SCENARIOS-23: a Reliquary or a supply cache, standing on its spot with a ring on the ground the size of its base
     for (k in view.markers) {
-        val y = stand(k.at) + 0.03; val r = Geometry.radius(MARKER_MM)
+        val y = k.height + 0.03; val r = Geometry.radius(MARKER_MM)
         val c = if (k.owner < 0) P.gold else SideColors.side(k.owner == 0)
         val rim = (0..20).mapNotNull { i -> val q = 2 * PI * i / 20; pt(k.x + r * cos(q), y, k.y + r * sin(q)) }
         for (i in 1 until rim.size) drawLine(c, rim[i - 1], rim[i], 2.dp.toPx())
