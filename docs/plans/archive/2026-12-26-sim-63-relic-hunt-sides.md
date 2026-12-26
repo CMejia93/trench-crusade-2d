@@ -30,3 +30,28 @@ Step 2's height is the **lowest** of the cells a marker touches, not the highest
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| Claude Code (PC) | 2026-12-26T06:16:02-05:00 | 2026-12-26T07:27:32-05:00 | 1h 11m | 1ce6b718 (PR 267) | done; amended |
+
+Started 2026-12-26T06:16:02-05:00 · Resolved 2026-12-26T07:27:32-05:00 · Elapsed 1h 11m · Active 1h 11m (part of it waiting for other threads' builds)
+
+## Outcome (2026-12-26)
+**Intent.** III Relic Hunt should be as easy from the left as from the right on a table whose halves match.
+
+**Failing before the fix** (`TurnedTableTest`): the height of a Reliquary (Burnt Convoy, 5 at 4" and its twin 6 at 0"), the distance to it from a base of 25, 40 or 60 mm, and the AI's steps to it (15 from one side, 14 from the other). The AI's first choice in Turns 1, 2 and 4 and the reinforcements were already the same turned.
+
+**Applied solution** (1ce6b718, PR 267). `SceneMarker.cells` are the cells its middle touches; `steps` goes to the nearest and `height` is the lowest of them (Amendment). `markerGap`, `markerGoals`, `relicMisfit`, `MarkerView.height` and the 3D view read them; a friend is "there" by `byMarker` alone. `PROTOCOL` 16; a match saved with 15 still opens. Caches do not change.
+
+**Measured**, right minus left, 1,200 games each, new seeds:
+
+| Table | Before | After |
+|---|---|---|
+| Burnt Convoy | -8.6% | -3.7% (494 left, 450 right, 256 draws; chance: 2.6%) |
+| Crossroads | -13.3% | -22.5% (679 left, 409 right, 112 draws) |
+
+The Burnt Convoy is under 5%, so step 5 was not needed. The Crossroads' halves do not match and it was not built for III; its terrain stays. The Villa was not measured again.
+
+**Step 3, not done:** refusing a table where the four cells differ by more than 1" would lose the Burnt Convoy itself, III's own table.
+
+**Left out:** SCENARIOS-31 (finding): only bases of 25 mm can claim Reliquaries 5 and 6 on the Burnt Convoy.
+
+**Tests:** six in `TurnedTableTest`; 2,306 quick tests, slow `ScenarioTest`, the app compile and CI green. **Phone test:** none.
