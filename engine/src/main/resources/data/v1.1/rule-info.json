@@ -1040,6 +1040,10 @@
   "bagpipes-aura": {
    "name": "Bagpipes",
    "text": "New Antioch p.18 (Kingdom of Alba). Friendly models within 8\" of a model that has a set of Bagpipes have the NEGATE FEAR Keyword."
+  },
+  "promoted": {
+   "name": "Promoted (ELITE)",
+   "text": "Campaign: this Troop was promoted after a game. It has the ELITE Keyword for the rest of the campaign (Rulebook p.55)."
   }
  }
 }

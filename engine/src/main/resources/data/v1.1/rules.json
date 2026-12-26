@@ -5304,6 +5304,18 @@
     "POWER",
     "ABILITY"
    ]
+  },
+  {
+   "id": "promoted",
+   "name": "Promoted (ELITE)",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "KEYWORD:ELITE"
+   ]
   }
  ]
 }

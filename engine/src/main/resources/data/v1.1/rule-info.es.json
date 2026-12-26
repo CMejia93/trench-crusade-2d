@@ -1300,6 +1300,11 @@
    "name": "Bagpipes",
    "text": "New Antioch p.18 (Reino de Alba). Los modelos aliados a 8\" o menos de un modelo que tiene unas Gaitas tienen la palabra clave NEGATE FEAR.",
    "enHash": "b9b26f0b65d3a85d"
+  },
+  "promoted": {
+   "name": "Promoted (ELITE)",
+   "text": "Campaña: este soldado fue ascendido después de una partida. Tiene la Keyword ELITE el resto de la campaña (Rulebook p.55).",
+   "enHash": "6825c173db44af7d"
   }
  }
 }

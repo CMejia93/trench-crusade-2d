@@ -40,6 +40,19 @@ enum class Block { NEVER, NOW }
 /** Something [Rosters.validate] found. [budget]: it is about the warband's ducats or Glory, not about a model or its kit. */
 data class Problem(val severity: Severity, val text: String, val budget: Boolean = false)
 
+/**
+ * BUILD-1: what [Rosters.validate] must know about a warband in the middle of a campaign (Rulebook pp.42-44, 52, 63-64). There is no cap in ducats or Glory (the
+ * Threshold holds the Force, not the warband), and a model or piece that "must be included" need not be replaced once it is lost (p.44).
+ */
+data class CampaignRules(
+    /** Most ELITE models: 6, or 7 with Bad Company (Rulebook p.57). */
+    val maxElites: Int = 6,
+    /** Pieces of Battlekit whose warband limit is raised, and by how many. */
+    val limitRaises: Map<String, Int> = emptyMap(),
+    /** Every limit on a Troop entry is 1 higher (Logistical Skills, Sultan's Favour, Rulebook pp.47, 49). */
+    val moreTroops: Boolean = false,
+)
+
 object Rosters {
     private const val MAX_ELITES = 6
     private val json = Json { ignoreUnknownKeys = true; prettyPrint = false }
@@ -605,7 +618,7 @@ object Rosters {
     }
 
     /** Warband-building checks that the data can express. Errors make the warband illegal; warnings are worth a look. */
-    fun validate(data: GameData, r: Roster): List<Problem> {
+    fun validate(data: GameData, r: Roster, camp: CampaignRules? = null): List<Problem> {
         val out = ArrayList<Problem>()
         fun err(t: String, budget: Boolean = false) { out += Problem(Severity.ERROR, t, budget) }
         fun warn(t: String) { out += Problem(Severity.WARNING, t) }
@@ -618,22 +631,24 @@ object Rosters {
         if (entries.map { it.faction }.distinct().size > 1) err(Tr.t("roster.a_warband_cannot_mix_factions", "v" to (entries.map { it.faction }.distinct().joinToString())))
         val total = cost(data, r)
         val budget = r.budget + (v0?.budgetAdjust ?: 0)
-        if (total > budget) err(Tr.t("roster.over_budget_of_ducats", "total" to total, "budget" to budget) + if (v0 != null && v0.budgetAdjust != 0) " " + Tr.t("roster.has_fewer_than_the_game", "v0Name" to v0.name, "v" to -v0.budgetAdjust) else "", budget = true)
+        if (camp == null && total > budget) err(Tr.t("roster.over_budget_of_ducats", "total" to total, "budget" to budget) + if (v0 != null && v0.budgetAdjust != 0) " " + Tr.t("roster.has_fewer_than_the_game", "v0Name" to v0.name, "v" to -v0.budgetAdjust) else "", budget = true)
 
         val gloryUsed = gloryCost(data, r)
         val gloryAllowed = r.glory + (v0?.gloryBonus ?: 0)
-        if (gloryUsed > gloryAllowed) err(Tr.t("roster.over_glory_budget_of", "gloryUsed" to gloryUsed, "gloryAllowed" to gloryAllowed), budget = true)
+        if (camp == null && gloryUsed > gloryAllowed) err(Tr.t("roster.over_glory_budget_of", "gloryUsed" to gloryUsed, "gloryAllowed" to gloryAllowed), budget = true)
         // 0-1 / 0-3 limits per entry
         val variant = Variants.byId(r.variant)
+        // "must include 1 X" holds when the warband is created: once killed, X need not be replaced (Rulebook p.44)
+        fun wrongLeader(n: Int) = if (camp == null) n != 1 else n > 1
         if (r.variant != null && variant == null) err(Tr.t("roster.unknown_warband_variant", "variant" to r.variant))
         val faction0 = entries.first().faction
-        if (faction0 == "Sultanate" && variant == null) { val n = entries.count { it.id == "yuzbasi" }; if (n != 1) err(Tr.t("roster.an_iron_sultanate_warband_must", "n" to n, "model" to Names.modelNamed("Yüzbaşı"))) }
-        if (faction0 == "Trench Pilgrims" && variant == null) { val n = entries.count { it.id == "war-prophet" }; if (n != 1) err(Tr.t("roster.a_trench_pilgrims_warband_must", "n" to n, "model" to Names.modelNamed("War Prophet"))) }
+        if (faction0 == "Sultanate" && variant == null) { val n = entries.count { it.id == "yuzbasi" }; if (wrongLeader(n)) err(Tr.t("roster.an_iron_sultanate_warband_must", "n" to n, "model" to Names.modelNamed("Yüzbaşı"))) }
+        if (faction0 == "Trench Pilgrims" && variant == null) { val n = entries.count { it.id == "war-prophet" }; if (wrongLeader(n)) err(Tr.t("roster.a_trench_pilgrims_warband_must", "n" to n, "model" to Names.modelNamed("War Prophet"))) }
         // "A Sacred Affliction Warband must include 1 Lazarist Prophet" (Procession p.21)
-        if (faction0 == "Procession") { val n = entries.count { it.id == "lazarist-prophet" }; if (n != 1) err(Tr.t("roster.a_procession_of_the_sacred", "n" to n, "model" to Names.modelNamed("Lazarist Prophet"))) }
+        if (faction0 == "Procession") { val n = entries.count { it.id == "lazarist-prophet" }; if (wrongLeader(n)) err(Tr.t("roster.a_procession_of_the_sacred", "n" to n, "model" to Names.modelNamed("Lazarist Prophet"))) }
         // "A Heretic Legions Warband must include 1 Heretic Priest" (p.8); Artillery Witch Battery: a 2nd Artillery Witch at a Threshold of 1,000 or more (p.12)
         if (faction0 == "Heretic Legions") {
-            val n = entries.count { it.id == "heretic-priest" }; if (n != 1) err(Tr.t("roster.a_heretic_legions_warband_must", "n" to n, "model" to Names.modelNamed("Heretic Priest")))
+            val n = entries.count { it.id == "heretic-priest" }; if (wrongLeader(n)) err(Tr.t("roster.a_heretic_legions_warband_must", "n" to n, "model" to Names.modelNamed("Heretic Priest")))
             val witches = entries.count { it.id == "artillery-witch" }; if (witches > 1 && r.budget < 1000) err(Tr.t("roster.a_nd_one_needs_a", "witches" to witches, "model" to Names.modelNamed("Artillery Witch")))
             // Heretic Legionnaires (p.10): never more Legionnaires than Heretic Troopers
             val leg = entries.count { it.id == "heretic-trooper" && ("legionnaire-ranged" in it.abilities || "legionnaire-melee" in it.abilities) }
@@ -642,12 +657,12 @@ object Rosters {
         }
         // "A Heretic Naval Raiders Warband must include 1 Heretic Captain" (p.20); Legionnaires (p.27); Unseen Advance (p.11); Abyssal Armour (p.22)
         if (faction0 == "Heretic Naval Raiders") {
-            val n = entries.count { it.id == "heretic-captain" }; if (n != 1 && variant?.id != "choir") err(Tr.t("roster.a_heretic_naval_raiders_warband", "n" to n, "model" to Names.modelNamed("Heretic Captain")))
+            val n = entries.count { it.id == "heretic-captain" }; if (wrongLeader(n) && variant?.id != "choir") err(Tr.t("roster.a_heretic_naval_raiders_warband", "n" to n, "model" to Names.modelNamed("Heretic Captain")))
             val leg = entries.count { it.id == "heretic-raider" && ("naval-legionnaire-ranged" in it.abilities || "naval-legionnaire-melee" in it.abilities) }
             val raiders = entries.count { it.id == "heretic-raider" } - leg
             if (leg > raiders) err(Tr.t("roster.legionnaires_no_more_legionnaires_than", "leg" to leg, "raiders" to raiders, "model" to Names.modelNamed("Heretic Raider")))
             for (d in entries.distinctBy { it.key }) {
-                if ("unseen-advance" in d.abilities && "ELITE" in data.models.getValue(d.id).keywords) err(Tr.t("roster.is_only_for_models_without", "dName" to d.name, "rule" to Names.rule("Unseen Advance")))
+                if ("unseen-advance" in d.abilities && "ELITE" in d.keywords) err(Tr.t("roster.is_only_for_models_without", "dName" to d.name, "rule" to Names.rule("Unseen Advance")))
                 if ("abyssal-armour" in d.abilities && "reinforced-armour" !in d.gear) err(Tr.t("roster.is_an_upgrade_of", "dName" to d.name, "rule" to Names.rule("Reinforced Armour"), "rule2" to Names.rule("Abyssal Armour")))
             }
         }
@@ -656,7 +671,7 @@ object Rosters {
         if (faction0 == "Black Grail") {
             val lords = entries.count { it.id == "lord-of-tumours" }; val knights = entries.count { it.id == "plague-knight" }
             // (Dirge of the Lost Hegemon, p.17: 1 Executor and 0-2 Plague Knights instead, checked by the variant)
-            if (variant?.id != "dirge" && lords == 0 && knights !in 1..3) err(Tr.t("roster.a_cult_of_the_black", "knights" to knights, "model" to Names.modelNamed("Lord of Tumours")))
+            if (variant?.id != "dirge" && lords == 0 && knights !in (if (camp == null) 1 else 0)..3) err(Tr.t("roster.a_cult_of_the_black", "knights" to knights, "model" to Names.modelNamed("Lord of Tumours")))
             if (lords > 0 && knights > 2) err(Tr.t("roster.a_can_be_accompanied_by", "knights" to knights, "model" to Names.modelNamed("Lord of Tumours")))
             val strains = if (r.budget >= 1000) 2 else 1
             for (d in entries.distinctBy { it.key }) if (d.abilities.count { PowerClass.has(data.rules[it]?.tags, PowerClass.GRAIL_STRAIN) } > strains) err(Tr.n("roster.at_most_grail_strain", strains, "dName" to d.name))
@@ -666,7 +681,7 @@ object Rosters {
         // Shepherds and Lambs (Blessed Flock, Procession p.44): 1 Lazarist Castigator for each 2 Lazarist Communicants or part thereof
         if (variant?.id == "flock") { val c = entries.count { it.id == "lazarist-communicant" }; val k = entries.count { it.id == "lazarist-castigator" }
             if (k < (c + 1) / 2) err(Tr.t("roster.lazarist_communicants_need_lazarist_castigators", "c" to c, "v" to (c + 1) / 2, "k" to k, "rule" to Names.rule("Shepherds and Lambs"))) }
-        if (variant != null) variant(data, variant, entries, faction0, ::err, ::warn)
+        if (variant != null) variant(data, variant, entries, faction0, camp, ::err, ::warn)
         else {
             val vOnly = Variants.all.flatMap { it.own }.toSet()
             for (d in entries.distinctBy { it.id }) if (d.id in vOnly) err(Tr.t("roster.belongs_to_a_warband_variant", "dName" to d.name))
@@ -678,12 +693,16 @@ object Rosters {
             }
         }
         for ((id, defs) in entries.groupBy { it.id }) {
-            val max = variant?.max?.get(id) ?: data.models.getValue(id).max
+            val entry = data.models.getValue(id)
+            // Logistical Skills, Sultan's Favour (Rulebook pp.47, 49): not for ELITE models, Mercenaries or bases of 50mm and more
+            val more = if (camp?.moreTroops == true && "ELITE" !in entry.keywords && "MERCENARY" !in entry.keywords && entry.baseMm < 50) 1 else 0
+            val max = (variant?.max?.get(id) ?: entry.max)?.plus(more)
             if (max != null && defs.size > max) err(Tr.t("roster.at_most_you_have", "v" to data.models.getValue(id).name, "max" to max, "size" to defs.size))
         }
         // Maximum Elites (Rulebook p.42): the Keyword counts after the variant's own rules, Mercenaries included
         val elites = entries.count { "ELITE" in it.keywords }
-        if (elites > MAX_ELITES) err(Tr.t("roster.at_most_elites", "max" to MAX_ELITES, "size" to elites))
+        val maxElites = camp?.maxElites ?: MAX_ELITES
+        if (elites > maxElites) err(Tr.t("roster.at_most_elites", "max" to maxElites, "size" to elites))
         // a Mercenary entry with several loadouts is still 0-1 (Mamluk Faris, Mercenaries p.12)
         for (ids in MAMLUK) { val n = entries.count { it.id in ids }; if (n > 1) err(Tr.t("roster.mamluk_at_most_whatever_its", "n" to n, "model" to Names.modelNamed("Faris"))) }
         for (d in entries.distinctBy { it.key }.filter { isGuardian(it) }) {
@@ -704,7 +723,7 @@ object Rosters {
         }
         val court = entries.any { it.faction == "Court" }
         if (court) {
-            if (variant?.needsPraetor != false && entries.none { it.id == "praetor" || it.id == "sorcerer" }) err(Tr.t("roster.a_court_warband_must_include", "model" to Names.modelNamed("Sorcerer"), "model2" to Names.modelNamed("Praetor")))
+            if (camp == null && variant?.needsPraetor != false && entries.none { it.id == "praetor" || it.id == "sorcerer" }) err(Tr.t("roster.a_court_warband_must_include", "model" to Names.modelNamed("Sorcerer"), "model2" to Names.modelNamed("Praetor")))
             val wretched = entries.count { it.id.startsWith("wretched") }
             val demonic = entries.count { "DEMONIC" in it.keywords }
             if (variant?.wretchedLimit != false && wretched > 0 && wretched >= demonic) err(Tr.t("roster.must_be_outnumbered_by_demonic", "wretched" to wretched, "demonic" to demonic, "model" to Names.modelNamed("Wretched")))
@@ -779,13 +798,13 @@ object Rosters {
         for ((id, n) in ruleCount) {
             val rule = data.rules[id] ?: continue
             val lim = Loadout.limitOf(data, entries.first().faction, id)
-            val eff = v0?.kitLimit?.get(id) ?: if (id == "alchemist-armour" && r.variant == "wisdom") 2 else lim
+            val eff = (v0?.kitLimit?.get(id) ?: if (id == "alchemist-armour" && r.variant == "wisdom") 2 else lim)?.plus(camp?.limitRaises?.get(id) ?: 0)
             if (eff != null && n > eff) err(Tr.t("roster.limit_per_warband_you_have", "ruleName" to rule.name, "eff" to eff, "n" to n))
         }
         val faction = entries.first().faction
         for ((id, n) in weaponCount) {
             val w = data.weapons[id] ?: continue
-            val lim = v0?.kitLimit?.get(id) ?: w.limitBy[faction] ?: if (faction == "Court") w.limit else null
+            val lim = (v0?.kitLimit?.get(id) ?: w.limitBy[faction] ?: if (faction == "Court") w.limit else null)?.plus(camp?.limitRaises?.get(id) ?: 0)
             if (lim != null && n > lim) err(Tr.t("roster.limit_per_warband_you_have_2", "weapon" to Names.show(NameKind.WEAPON, w.id, w.name), "lim" to lim, "n" to n))
         }
         // Sworn Brethren (Mamluk Faris, Mercenaries p.12): a FIRETEAM of the Faris and 1 other ELITE model, on top of the warband's own Fireteams
@@ -812,7 +831,7 @@ object Rosters {
             else if (minds == 1 && bound == 0) warn(Tr.t("roster.pick_the_model_that_forms", "rule" to Names.rule("Enslaved Mind")))
             if (entries.any { "enslaved-partner" in it.abilities && ("formula-enslaved-mind" in it.gear || "fireteam-a" in it.abilities) }) err(Tr.t("roster.a_model_cannot_be_in", "rule" to Names.rule("Enslaved Mind")))
         }
-        if (faction == "New Antioch") antioch(data, entries, r.budget, v0, ::err, ::warn)
+        if (faction == "New Antioch") antioch(data, entries, r.budget, v0, camp, ::err, ::warn)
         if (faction != "New Antioch") for (d in entries.distinctBy { it.key }) {
             val given = v0?.grants?.values?.flatten()?.toSet() ?: emptySet()
             val kitTokens = d.key.split('+').drop(1).filter { it !in given && (it.removePrefix("~") in data.weapons || it.startsWith("~")) }
@@ -1066,7 +1085,7 @@ object Rosters {
     }
 
     /** Variant checks: forbidden / required / own entries, per-model picks (assassin arts, alchemist secrets, Homunculus formulas). */
-    private fun variant(data: GameData, v: Variant, entries: List<tc.engine.data.ModelDef>, faction: String, err: (String) -> Unit, warn: (String) -> Unit) {
+    private fun variant(data: GameData, v: Variant, entries: List<tc.engine.data.ModelDef>, faction: String, camp: CampaignRules?, err: (String) -> Unit, warn: (String) -> Unit) {
         if (faction != v.faction) err(Tr.t("roster.is_a_variant", "vName" to v.name, "faction" to v.faction))
         for (d in entries.distinctBy { it.id }) {
             if (d.id in v.forbidden) err(Tr.t("roster.is_not_allowed_in", "dName" to d.name, "vName" to v.name))
@@ -1076,7 +1095,7 @@ object Rosters {
         for ((id, range) in v.required) {
             val n = entries.count { it.id == id }
             val name = data.models[id]?.name ?: id
-            if (n !in range) err(Tr.t("roster.needs_you_have", "vName" to v.name, "v" to (if (range.first == range.last) Tr.t("roster.exactly", "first" to range.first) else "${range.first}-${range.last}"), "name" to name, "n" to n))
+            if (n !in range && !(camp != null && n < range.first)) err(Tr.t("roster.needs_you_have", "vName" to v.name, "v" to (if (range.first == range.last) Tr.t("roster.exactly", "first" to range.first) else "${range.first}-${range.last}"), "name" to name, "n" to n))
         }
         val homunculi = entries.count { it.id == "takwin-homunculus" }
         val alchemists = entries.count { it.id == "jabirean-alchemist" }
@@ -1175,7 +1194,7 @@ object Rosters {
         }
         for ((item, range) in v.requiredKit) {
             val n = entries.count { item in it.weapons || item in it.gear || item in it.abilities }   // (an upgrade bought as an ability: the Leviathal Chorus)
-            if (n !in range) err(Tr.t("roster.needs_you_have_2", "vName" to v.name, "v" to (if (range.first == range.last) Tr.t("roster.exactly", "first" to range.first) else "${range.first}-${range.last}"), "v2" to nameOf(item), "n" to n))
+            if (n !in range && !(camp != null && n < range.first)) err(Tr.t("roster.needs_you_have_2", "vName" to v.name, "v" to (if (range.first == range.last) Tr.t("roster.exactly", "first" to range.first) else "${range.first}-${range.last}"), "v2" to nameOf(item), "n" to n))
         }
         if (v.collections.isNotEmpty()) {
             // Weapon Collections (House of Wisdom, Sultanate p.23): 1 piece of Battlekit from each other armoury; a piece both sell counts for either one
@@ -1222,8 +1241,8 @@ object Rosters {
     }
 
     /** New Antioch warband-building rules: the Lieutenant, Fireteams, Trench Moles, Battlekit restrictions. */
-    private fun antioch(data: GameData, entries: List<tc.engine.data.ModelDef>, budget: Int, variant: Variant?, err: (String) -> Unit, warn: (String) -> Unit) {
-        if (entries.none { it.id == "lieutenant" } && variant?.needsLieutenant != false) err(Tr.t("roster.a_new_antioch_warband_must", "model" to Names.modelNamed("Lieutenant")))
+    private fun antioch(data: GameData, entries: List<tc.engine.data.ModelDef>, budget: Int, variant: Variant?, camp: CampaignRules?, err: (String) -> Unit, warn: (String) -> Unit) {
+        if (camp == null && entries.none { it.id == "lieutenant" } && variant?.needsLieutenant != false) err(Tr.t("roster.a_new_antioch_warband_must", "model" to Names.modelNamed("Lieutenant")))
         // Fireteams: up to 2, each of 2 models.
         val teams = entries.flatMap { d -> d.abilities.mapNotNull { a -> data.rules[a]?.tags?.firstOrNull { it.startsWith("FIRETEAM:") } } }
         for ((team, members) in teams.groupBy { it }) {
