@@ -109,13 +109,15 @@ enum class FeatureKind {
  * SCENARIOS-20: what a road, a square or a floor is made of. Drawing only: a paved cell plays exactly as the bare ground it is, and nothing in movement, cover or
  * sight reads it. [ROAD] and [RAILS] run along their rectangle, the wheel ruts or the track down its middle.
  */
-@Serializable enum class Pavement { COBBLES, ROAD, RAILS, FLAGSTONES, FLOORBOARDS, LAWN }
+@Serializable enum class Pavement { COBBLES, ROAD, RAILS, FLAGSTONES, FLOORBOARDS, LAWN, /** SCENARIOS-29; add new ones at the end: a saved match names them by their place. */ CONCRETE, CHURNED }
 
 /**
  * SCENARIOS-20: what a piece is drawn as when its cells do not say: the roof of a wagon and the top of a platform are raised ground alike, and a canal is a trench
  * faced in stone. Drawing only.
  */
-@Serializable enum class Dress { WAGON, STONEWORK, WATER_TOWER, CHIMNEY, COAL, CRANE, CANAL, BARGE, FOUNTAIN, WINDMILL }
+@Serializable enum class Dress { WAGON, STONEWORK, WATER_TOWER, CHIMNEY, COAL, CRANE, CANAL, BARGE, FOUNTAIN, WINDMILL,
+    /** SCENARIOS-29 ([BattlefieldPieces]). */
+    PILLBOX, GUN_PIT, FELLED_TREE, CRATER, LANDSHIP, SPOIL, STRONGPOINT }
 
 /** SCENARIOS-20: a cell's paving ([Board.paving]). [turned]: its road, track or boards run north to south, not west to east. */
 @Serializable data class Paved(val surface: Pavement, val turned: Boolean = false)
