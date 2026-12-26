@@ -168,7 +168,7 @@ object Quartermaster {
         if (p.ducats > strongbox) Tr.t("campaign.no.ducats") else if (p.glory > maxOf(0, glory)) Tr.t("campaign.no.glory") else null
 
     /** What the Builder's list offers model [id]: `Rosters.options` under the campaign's rules. */
-    fun options(data: GameData, w: CampaignWarband, id: Int, game: Int) = w.models.first { it.id == id }.let { Rosters.options(data, w.toRoster(data, Threshold.value(game)), it.key(data), w.rules()) }.filter { it.id != MARTYR || it.has } + imported(data, w, id, game)
+    fun options(data: GameData, w: CampaignWarband, id: Int, game: Int) = w.models.first { it.id == id }.let { m -> Rosters.options(data, w.toRoster(data, Threshold.value(game)), m.key(data), w.rules()).filter { it.has || (it.id != MARTYR && (it.id != UNSEEN || !m.promoted)) } } + imported(data, w, id, game)
     /** The piece an Imported Wares names, which is in no list of the warband (Rulebook p.49). */
     private fun imported(data: GameData, w: CampaignWarband, id: Int, game: Int): List<KitOption> {
         val m = w.models.first { it.id == id }; val item = m.choices["imported-wares"]?.takeIf { c -> m.kit.none { it.id == c } } ?: return emptyList()
@@ -226,7 +226,7 @@ object Quartermaster {
     private fun buy(data: GameData, d: Desk, a: Act.Buy): Result {
         val w = d.band; val bare = a.id.substringBefore('@'); val t = tags(data, bare)
         if (bare !in data.weapons && bare !in data.rules) return no(Tr.t("campaign.no.listed"))
-        if (bare == MARTYR) return no(Tr.t("campaign.no.listed"))   // only the dead become one (Trench Pilgrims p.11)
+        if (bare == MARTYR || (bare == UNSEEN && a.model != null && w.models.any { it.id == a.model && it.promoted })) return no(Tr.t("campaign.no.listed"))   // only the dead become one (Trench Pilgrims p.11)
         val m = a.model?.let { id -> w.models.firstOrNull { it.id == id } ?: return no(Tr.t("campaign.no.target")) }
         if (m == null && d.reinforcing) return no(Tr.t("campaign.no.arsenal"))
         val inStock = a.id in stock(data, w)
@@ -279,6 +279,8 @@ object Quartermaster {
     }
 
     private const val MARTYR = "martyr-penitent"
+    /** Bought before its promotion a model keeps it; an ELITE model cannot buy it (Naval Raiders p.11). */
+    private const val UNSEEN = "unseen-advance"
     private const val MARTYR_COST = 45
     /** What it costs to bring the dead [m] back, or null for a model that stays dead. */
     fun returns(data: GameData, w: CampaignWarband, m: CampaignModel): Price? {

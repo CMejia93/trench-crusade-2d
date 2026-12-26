@@ -85,6 +85,15 @@ class FactionCampaignTest {
         val two = ok(ok(w, Act.Buy("tormentor-chain")).band, Act.Buy("tormentor-chain")).band; assertEquals(14, two.glory); refused(two, Act.Buy("tormentor-chain"))
     }
 
+    @Test fun `a promotion breaks no rule of what the model already had - Naval Raiders p11, Mercenaries p5`() {
+        val w = band("Heretic Naval Raiders").plus("heretic-raider+unseen-advance"); val m = w.models.last()
+        val up = w.edit { it.copy(promoted = true, skills = listOf("dodge")) }
+        assertEquals(emptySet(), up.problems(data, 2000).map { it.text }.toSet() - w.problems(data, 2000).map { it.text }.toSet())
+        val plain = w.edit { it.copy(promoted = true, upgrades = emptyList()) }; refused(plain, Act.Buy("unseen-advance", m.id)); assertTrue(Quartermaster.options(data, plain, m.id, 2).none { it.id == "unseen-advance" })
+        val c = band("Court"); val guard = Quartermaster.entries(data, c).first { it.startsWith("scripture-guardian") }; val g = c.plus(guard)
+        assertEquals(emptySet(), g.edit { it.copy(promoted = true, skills = listOf("dodge", "hunter")) }.problems(data, 2000).map { it.text }.toSet() - g.problems(data, 2000).map { it.text }.toSet())
+    }
+
     @Test fun `the weapon of a Knight of the Rotten Cross stays with it - Black Grail p11`() {
         val w = band("Black Grail").plus("plague-knight+knight-rotten-cross+pistol@NA"); val i = w.models.last().kit.first { it.id == "pistol" }
         refused(w, Act.Sell(i.uid)); refused(w, Act.Move(i.uid))

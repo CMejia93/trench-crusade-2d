@@ -123,6 +123,8 @@ object Rosters {
     fun guardianBan(data: GameData, d: tc.engine.data.ModelDef, id: String): String? {
         // its own standard and fixed kit stays; INNATE kit of other entries or variants is not a Melee Weapon it may buy
         if (!isGuardian(d) || data.models.getValue(d.id).let { id in it.fixed || id in it.weapons || id in it.gear }) return null
+        // what a campaign gave it (a promotion, Skills, Injuries) was not bought
+        if (data.rules[id]?.tags.orEmpty().let { "CAMPAIGN-RULE" in it && "DISCOVERY" !in it }) return null
         val w = data.weapons[id] ?: return "a Scripture Guardian carries only Melee Weapons bought from its Armoury"
         if (w.kind != tc.engine.data.WeaponKind.MELEE) return "a Scripture Guardian carries only Melee Weapons"
         val fac = factionTag(d.faction)
@@ -675,7 +677,7 @@ object Rosters {
             val raiders = entries.count { it.id == "heretic-raider" } - leg
             if (leg > raiders) err(Tr.t("roster.legionnaires_no_more_legionnaires_than", "leg" to leg, "raiders" to raiders, "model" to Names.modelNamed("Heretic Raider")))
             for (d in entries.distinctBy { it.key }) {
-                if ("unseen-advance" in d.abilities && "ELITE" in d.keywords) err(Tr.t("roster.is_only_for_models_without", "dName" to d.name, "rule" to Names.rule("Unseen Advance")))
+                if ("unseen-advance" in d.abilities && "ELITE" in d.keywords && tc.engine.campaign.PROMOTED !in d.gear + d.abilities) err(Tr.t("roster.is_only_for_models_without", "dName" to d.name, "rule" to Names.rule("Unseen Advance")))
                 if ("abyssal-armour" in d.abilities && "reinforced-armour" !in d.gear) err(Tr.t("roster.is_an_upgrade_of", "dName" to d.name, "rule" to Names.rule("Reinforced Armour"), "rule2" to Names.rule("Abyssal Armour")))
             }
         }
