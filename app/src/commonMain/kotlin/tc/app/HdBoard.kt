@@ -165,7 +165,7 @@ internal fun HdBoardPane(
     val sheets = rememberSheets()
     // a failure in the 3D view shows its message on the map instead of closing the app (a crash inside Filament's native code still closes it)
     var failure by remember { mutableStateOf<String?>(null) }
-    val made = remember(gpu) { gpu.mapCatching { g -> try { TableRenderer(g, sheets) } catch (e: Throwable) { runCatching { g.stop(); g.close() }; throw e } } }
+    val made = remember(gpu) { gpu.mapCatching { g -> try { timedPart("setup") { TableRenderer(g, sheets) } } catch (e: Throwable) { runCatching { g.stop(); g.close() }; throw e } } }
     val renderer = made.getOrNull()
     if (renderer == null || failure != null) {
         val e = made.exceptionOrNull()
@@ -175,7 +175,7 @@ internal fun HdBoardPane(
         if (e != null) log3d("start-up failed", e)
         return
     }
-    DisposableEffect(renderer) { onDispose { runCatching { renderer.destroy() } } }
+    DisposableEffect(renderer) { renderer.onOpen = { OpenClock.shown(uptimeMillis()) }; onDispose { runCatching { renderer.destroy() } } }
     // APP-206: nothing is drawn while the app is not on screen
     WhileShown(renderer::setShown)
     val heat = rememberHeat()

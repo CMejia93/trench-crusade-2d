@@ -9,13 +9,17 @@ const script = url => new Promise((ok, no) => {
 /** The colours of a canvas's pixels times their alpha, as Filament wants them. */
 const premultiply = d => { for (let i = 0; i < d.length; i += 4) { const a = d[i + 3]; if (a < 255) for (let k = i; k < i + 3; k++) d[k] = Math.round(d[k] * a / 255) } return d }
 
+/** APP-240: tells Kotlin's OpenClock how long `work`, a part of opening the table, took. */
+let tell
+const timed = (part, work) => { const at = performance.now(), r = work(); tell?.(part, performance.now() - at); return r }
+
 let files, started
 /** Everything there is to download, once a visit; tried again at the next opening when it failed. */
 const download = () => files ??= (async () => {
   const tiles = async () => {
     const bmp = await createImageBitmap(await (await get(new URL('../terrain/terrain.png', here))).blob())
     const x = new OffscreenCanvas(bmp.width, bmp.height).getContext('2d', { willReadFrequently: true }); x.drawImage(bmp, 0, 0)
-    return { px: bmp.width, layers: bmp.height / bmp.width, data: premultiply(new Uint8Array(x.getImageData(0, 0, bmp.width, bmp.height).data.buffer)) }
+    return { px: bmp.width, layers: bmp.height / bmp.width, data: timed('stone', () => premultiply(new Uint8Array(x.getImageData(0, 0, bmp.width, bmp.height).data.buffer))) }
   }
   const [stone, mats] = await Promise.all([
     tiles(),
@@ -27,7 +31,8 @@ const download = () => files ??= (async () => {
   return { stone, mats }
 })().catch(e => { files = undefined; throw e })
 
-export async function open(lost) {
+export async function open(lost, told) {
+  tell = told
   const { stone, mats } = await download()
   const F = globalThis.Filament, canvas = document.createElement('canvas')
   // under the page's own canvas (Compose's), which has a hole where the table goes
@@ -45,14 +50,14 @@ class Table {
     this.F = F; this.canvas = canvas; this.stone = stone
     this.onLost = e => { e.preventDefault(); if (!this.stopped) lost() }
     canvas.addEventListener('webglcontextlost', this.onLost)
-    const engine = this.engine = F.Engine.create(canvas, { powerPreference })
+    const engine = this.engine = timed('engine', () => F.Engine.create(canvas, { powerPreference }))
     this.entities = F.EntityManager.get(); this.transforms = engine.getTransformManager(); this.lights = engine.getLightManager()
     this.scene = engine.createScene(); this.view = engine.createView(); this.renderer = engine.createRenderer(); this.swap = engine.createSwapChain()
     this.renderer.setClearOptions({ clear: true, clearColor: [0, 0, 0, 1] })   // the picture's padding too, which bloom reads (APP-218)
     this.eye = this.entities.create(); this.camera = engine.createCamera(this.eye)
     this.view.setScene(this.scene); this.view.setCamera(this.camera)
     this.view.setAntiAliasing(F.View$AntiAliasing.FXAA); this.view.setShadowType(F.View$ShadowType.DPCF)
-    this.materials = mats.map(m => engine.createMaterial(m))
+    this.materials = timed('materials', () => mats.map(m => engine.createMaterial(m)))
     const clamp = F.WrapMode.CLAMP_TO_EDGE
     this.samplers = [   // GpuSampler's order
       new F.TextureSampler(F.MinFilter.LINEAR_MIPMAP_LINEAR, F.MagFilter.LINEAR, clamp),
@@ -122,8 +127,12 @@ class Table {
   /** Rows of a unit sheet: `rows` holds each one's place in it and its number of frames. */
   sheet(bmp, fw, fh, rows, w) {
     const n = rows.length / 2, x = new OffscreenCanvas(w, n * fh).getContext('2d', { willReadFrequently: true })
-    for (let i = 0; i < n; i++) x.drawImage(bmp, 0, rows[2 * i] * fh, rows[2 * i + 1] * fw, fh, 0, i * fh, rows[2 * i + 1] * fw, fh)
-    return this.picture(premultiply(new Uint8Array(x.getImageData(0, 0, w, n * fh).data.buffer)), w, n * fh, 0, false)
+    const px = timed('read', () => {
+      for (let i = 0; i < n; i++) x.drawImage(bmp, 0, rows[2 * i] * fh, rows[2 * i + 1] * fw, fh, 0, i * fh, rows[2 * i + 1] * fw, fh)
+      return new Uint8Array(x.getImageData(0, 0, w, n * fh).data.buffer)
+    })
+    timed('premultiply', () => premultiply(px))
+    return timed('send', () => this.picture(px, w, n * fh, 0, false))
   }
   tiles() { return this.picture(this.stone.data, this.stone.px, this.stone.px, this.stone.layers, true) }
 

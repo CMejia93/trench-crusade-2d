@@ -1416,7 +1416,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         val calcTests: List<tc.engine.play.TestView> = pendingMove?.tests ?: ((shownOption?.tests ?: emptyList()) + listOfNotNull(armedCast?.test))
         explainItems?.let { ExplainDialog(it) { explainItems = null } }
         if (clock != null && Settings.showTimings) ClockFrames(clock)
-        val timingLines = { TableTrial.lines.ifEmpty { clock?.lines ?: s.timingsNow().takeLast(TIMINGS_SHOWN).map { it.text() } } }
+        val timingLines = { TableTrial.lines.ifEmpty { clock?.let { it.lines + OpenClock.lines } ?: s.timingsNow().takeLast(TIMINGS_SHOWN).map { it.text() } } }
         val pageRate: @Composable (Modifier) -> Unit = { mod -> if (clock != null && !hd && Settings.showTimings) PageRate(clock, mod.padding(start = 6.dp, top = HudLayout.TOP_CLEAR)) }
         // APP-216: what 🎯 Fire's mark keeps off while a point is aimed at, in the map's dp
         val markPanels: (androidx.compose.ui.unit.Dp, androidx.compose.ui.unit.Dp) -> List<tc.engine.play.ScreenRect> = { mapW, _ ->

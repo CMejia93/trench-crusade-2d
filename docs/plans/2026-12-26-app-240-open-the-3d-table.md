@@ -19,6 +19,24 @@ Written against fbeaf927 (main, 2026-12-26, planning conversation). No code chan
 ## P1. Measure (about 30 min)
 `performance.mark` and `measure` around each part above, kept in the code behind Show timings, one line each in `TimingsPanel`. Same table, warbands and size as APP-239's table. Write the parts in this plan; the order of P2 follows the numbers, and a part under 30 ms is left alone.
 
+**The numbers before** (today's code with P1's timings; headless Chromium, RTX 3060, 874 x 402 at 3x, a Quick match with a fixed seed, deployed; two runs; ms):
+| | First opening | Again |
+|---|---|---|
+| Longest stop | 1,452 and 1,531 | 382 and 383 |
+| Other stops over 100 | 634 to 638, 281 to 301, 158, 132, 117 to 125, 111 | 291 to 301, 207 to 261, 142 to 175, 103 |
+| First frame with the table, since the tap | 2,495 and 2,571 | 748 and 746 |
+
+| Part | ms each | What P2 does |
+|---|---|---|
+| First frame | 1,096 to 1,177 (again 281 to 291) | about 990 of it is WebGL waiting for some 26 shader programs to link, the longest 244, and 160 for them to compile |
+| Sheet, colours times alpha | 15 to 82, some 14 sheets, up to four in a row | faster loop, one sheet a frame |
+| Sheet read back | 8 to 18 | the same |
+| Figure's idle row copied and sent | 17 to 31, ten in a row | one a frame |
+| Engine | 32 to 64 | alone in its task already |
+| Table's mesh | 44 to 60 | a job of its own |
+| Lights and look | 29 to 50 | a task of its own |
+| Surfaces read, sent; normals, numbers packed; idle bundle unpacked; materials | under 18 | left alone |
+
 ## P2. In pieces (about 1.5-2 h)
 1. **The 2D map stays until the table is ready.** `HdBoardPane` shows a dark box while `rememberGpu()` is null; keep the 2D map drawn, taps included, until the first 3D frame with the terrain is up, with a small "3D..." on the button.
 2. **One piece a frame:** a queue in `WebGpu.work` that runs one job between frames, instead of at once; `setBoard`'s first build goes through `gpu.work` too on the web. `asked` already drops a mesh that comes back late.

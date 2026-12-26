@@ -23,6 +23,9 @@ internal expect fun GpuSurface(gpu: Gpu3d, modifier: Modifier)
 @Composable
 internal expect fun rememberSheets(): SheetSource
 
+/** APP-240: notes for the browser's own profiler that [part] of opening the table ran from [from] (ms of [uptimeMillis]) until now. */
+internal expect fun markPart(part: String, from: Long)
+
 /** Tells [shown] whether the app is on screen, each time that changes. */
 @Composable
 internal expect fun WhileShown(shown: (Boolean) -> Unit)
