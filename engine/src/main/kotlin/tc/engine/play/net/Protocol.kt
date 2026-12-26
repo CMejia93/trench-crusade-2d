@@ -66,7 +66,7 @@ import tc.engine.sim.Warband
  * 15 (SCENARIOS-23): the scene's markers, roles and reinforcements in [ViewState], and [Prompt.Deploy.places] and [Prompt.Deploy.arriving]. A match saved with 14 still opens.
  * 16 (SIM-63): [tc.engine.play.MarkerView.height]. A match saved with 15 still opens.
  * 17 (SCENARIOS-29): new kinds of [tc.engine.sim.Look], [Pavement] and [tc.engine.sim.Dress], a battlefield's pieces. A match saved with 16 still opens.
- * 18 (SCENARIOS-24): [Prompt.PickForce], Mine Markers in [ViewState.markers] and [ViewState.leftSide]. A match saved with 17 still opens.
+ * 18 (SCENARIOS-24): [Prompt.PickForce], Mine Markers in [ViewState.markers], [ViewState.leftSide] and [ViewState.leftOut]. A match saved with 17 still opens.
  */
 const val PROTOCOL = 18
 

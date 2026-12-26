@@ -348,7 +348,8 @@ class RemoteSession private constructor(
         val seen = v.models.associateBy { it.id }
         for (m in state.models) {
             val s = seen[m.id]
-            m.inside = s == null   // a devoured model is in no view, nor one left out of a halved Force
+            if (m.id in v.leftOut) { tc.engine.sim.leaveOut(m); continue }   // SCENARIOS-24
+            m.inside = s == null   // a devoured model is in no view
             if (s == null) continue
             m.at = Pt(Math.round(s.atX * 100), Math.round(s.atY * 100), s.pos.up)
             m.status = s.status; m.blood = s.blood; m.infection = s.infection; m.sin = s.sin; m.blessing = s.blessing

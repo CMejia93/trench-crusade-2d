@@ -375,6 +375,8 @@ import kotlin.concurrent.Volatile
     val attacking: Boolean? = null,
     /** SCENARIOS-24: the side with the left Deployment Zone: a scenario may give it to the attacker once the match has begun. */
     val leftSide: Int = 0,
+    /** SCENARIOS-24: the models left out of a halved Force, which are not in [models]. */
+    val leftOut: List<Int> = emptyList(),
 ) {
     companion object { val EMPTY = ViewState(0, 0, "", emptyList(), 0, 0, emptyList(), emptyList(), null) }
 }
@@ -1848,7 +1850,7 @@ class InteractiveSession(
             picks = picks, picksTheirs = picksTheirs,
             markers = g.scene.markers.filter { !it.gone }.map { MarkerView(it.kind, it.number, it.at.x / 100f, it.at.y / 100f, it.at.cell, if (it.claimedBy < 0) -1 else if (it.claimedBy == side) 0 else 1, it.height.toFloat()) } +
                 g.mineMarkers().map { MarkerView(tc.engine.sim.SceneMarkerKind.MINE, it.number, it.at.x / 100f, it.at.y / 100f, it.at.cell, if (it.side == side) 0 else 1, it.height.toFloat(), it.live.takeIf { _ -> it.known || it.side == side }) },
-            leftSide = g.leftSide,
+            leftSide = g.leftSide, leftOut = g.models.filter { it.benched }.map { it.id },
             waitingMine = g.awaitingOf(side).size, waitingTheirs = g.awaitingOf(1 - side).size,
             attacking = if (g.scene.attacker < 0) null else g.scene.attacker == side,
         )

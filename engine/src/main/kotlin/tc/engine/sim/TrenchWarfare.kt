@@ -76,11 +76,14 @@ internal fun GameState.settleForce(rng: Rng, choose: (side: Int) -> ((ChoiceCard
     val card = forceCard(s)
     val pick = force(s)?.invoke(card)?.takeIf { card.fits(it) } ?: card.auto
     val plays = pick.drop(1).toSet()
-    for (m in models.filter { it.side == s && (ownerOf(it) ?: it).id !in plays }) { m.status = Status.OUT; m.freed = true; m.benched = true; m.pos = Pos(-1, -1) }
+    for (m in models.filter { it.side == s && (ownerOf(it) ?: it).id !in plays }) leaveOut(m)
     if (models.none { it.side == s && !it.benched && "piece-of-silver" in it.def.gear }) silver[s] = 0
     note(Tr.t(if (card.halves[pick[0]].byModels) "log.scene.force_models" else "log.scene.force_ducats", "side" to side(s), "n" to plays.size, "of" to card.rows.size,
         "cost" to card.rows.filter { it.id in plays }.sumOf { it.cost }))
 }
+
+/** [m] is not in the halved Force: it takes no part in the match, and is no casualty of it. */
+internal fun leaveOut(m: ModelState) { m.status = Status.OUT; m.freed = true; m.benched = true; m.pos = Pos(-1, -1) }
 
 // ---------- the Trench sections ----------
 
