@@ -184,6 +184,8 @@ class Board(
     fun isSmoke(p: Pos): Boolean = inBounds(p) && smokeAt[p.y * width + p.x]
     val hasSmoke: Boolean by lazy { smokeAt.any { it } }
     val objectiveFeatures: List<TerrainFeature> by lazy { features.filter { it.isObjective } }
+    /** APP-242: the Trench sections IV scores ([sectionAreas]), found once for the screens. */
+    val scoredSections: List<Set<Pos>> by lazy { sectionAreas() }
 
     /**
      * The cells that count for an objective whose marker is at `marker`: the whole terrain piece the marker stands on (v1.1: the piece is the objective,

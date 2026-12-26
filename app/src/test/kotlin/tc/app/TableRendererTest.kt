@@ -48,12 +48,14 @@ class TableRendererTest {
         private val atlas = SpriteAtlas.parse("""{"model":"praetor","image":"praetor.png","frameWidth":96,"frameHeight":96,"anchor":{"x":48,"y":80},"figurePx":60,"animations":{"idle":{"row":0,"frames":1,"fps":4,"loop":true}},"attacks":{}}""")
     }
 
+    private fun ring(red: Float, held: Boolean = true) = TableRenderer.ObjectiveRing(setOf(Pos(8, 8), Pos(9, 8), Pos(9, 9)), red, 0f, 1f, held)
     private val balls = HashMap<Board, BlastShape>()
 
     /** Everything a match can put on the table. */
     private fun fill(r: TableRenderer, b: Board, models: List<ModelView> = two) {
         r.setBoard(b); r.setCamera(TableCamera(b.width, b.height)); r.setModels(models, 0, b)
-        r.setHighlights(1, listOf(TableRenderer.Mark(Pos(5, 5), 1f, 0f, 0f, 0.3f, strike = true), TableRenderer.Mark(Pos(6, 5), 1f, 0f, 0f, 0f, outlineOnly = true)), b)
+        r.setHighlights(1, listOf(TableRenderer.Mark(Pos(5, 5), 1f, 0f, 0f, 0.3f, strike = true)), b)
+        r.setObjectives(1, listOf(ring(0f), ring(1f, held = false)), b)
         r.setBaseDiscs(listOf(TableRenderer.BaseDisc(Pos(2, 5), 2.5, 5.5, 0.5, 0f, 0f, 1f, 0.4f)), b)
         r.setRanges(1, listOf(TableRenderer.Range(listOf(listOf(Pt(200, 200), Pt(600, 200), Pt(600, 600), Pt(200, 600))), 0f, 0f, 1f, 0.2f, true)), b)
         r.setBlast(balls.getOrPut(b) { BlastShape.of(b, BlastAt(10.0, 0.5, 6.0, 3.0, 1.0)) }, floatArrayOf(1f, 0f, 0f), b)
@@ -98,6 +100,21 @@ class TableRendererTest {
         assertEquals(made, g.made)
         assertEquals("a table at rest draws no frame", 0, g.refresh(30))
         r.destroy()
+    }
+
+    /** APP-242: the border of an objective is made again when its owner or a colour changes, and not otherwise. */
+    @Test fun anObjectivesBorderFollowsItsOwnerAndTheColours() {
+        val g = FakeGpu(); val r = TableRenderer(g, Sheets()); g.open(); val b = board(); r.setBoard(b)
+        fun corners() = g.nodes.filter { it.inst.material == GpuMaterial.HIGHLIGHT }.map { (it.v as FakeGpu.Vertices).count }
+        r.setObjectives(listOf(0, "blue"), listOf(ring(0f)), b)
+        val solid = corners().single(); val made = g.made; val node = g.nodes.last()
+        r.setObjectives(listOf(0, "blue"), listOf(ring(0f)), b); assertEquals("the same key", made, g.made)
+        r.setObjectives(listOf(0, "pink"), listOf(ring(1f)), b); assertTrue("another colour", node !in g.alive); assertEquals(solid, corners().single())
+        r.setObjectives(listOf(-1, "pink"), listOf(ring(1f, held = false)), b); assertTrue("nobody's is dashed", corners().single() > solid)
+        val again = board(setOf(Pos(9, 9))); val was = g.nodes.last { it.inst.material == GpuMaterial.HIGHLIGHT }
+        r.setObjectives(listOf(-1, "pink"), listOf(ring(1f, held = false)), again); assertTrue("another board", was !in g.alive)
+        r.setObjectives(emptyList<Int>(), emptyList(), again); assertEquals(emptyList<Int>(), corners())
+        r.destroy(); assertEquals(0, g.alive.size)
     }
 
     @Test fun aRefusedFrameIsAskedForAgain() {

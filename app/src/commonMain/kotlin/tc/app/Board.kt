@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -40,6 +41,7 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
@@ -531,36 +533,41 @@ internal fun DrawScope.overlayCell(o: Overlay, x: Float, y: Float, s: Float) {
     }
 }
 
-/**
- * An objective: on a table with an objective piece (a ruined hall) a gold outline round the whole piece, the objective area; on a table with a bare
- * point, gold corner brackets round the 3x3 cells. Either way a dashed inner border and an ownership marker on the marker cell.
- */
-private fun DrawScope.drawObjective(o: Pos, area: Set<Pos>, owner: Int, c: Float, pieceArea: Boolean) {
-    val sw = maxOf(2.5f, c * 0.09f)
-    if (pieceArea) {
-        // the boundary of the piece: every cell edge that has no neighbour in the area
-        for (p in area) {
-            val x = p.x * c; val y = p.y * c
-            if (Pos(p.x - 1, p.y) !in area) drawLine(P.gold, Offset(x, y), Offset(x, y + c), sw)
-            if (Pos(p.x + 1, p.y) !in area) drawLine(P.gold, Offset(x + c, y), Offset(x + c, y + c), sw)
-            if (Pos(p.x, p.y - 1) !in area) drawLine(P.gold, Offset(x, y), Offset(x + c, y), sw)
-            if (Pos(p.x, p.y + 1) !in area) drawLine(P.gold, Offset(x, y + c), Offset(x + c, y + c), sw)
-        }
-    } else {
-        val x0 = (o.x - 1) * c; val y0 = (o.y - 1) * c; val w = 3 * c
-        val arm = c * 0.5f
-        fun corner(cx: Float, cy: Float, dx: Float, dy: Float) {
-            drawLine(P.gold, Offset(cx, cy), Offset(cx + dx * arm, cy), sw)
-            drawLine(P.gold, Offset(cx, cy), Offset(cx, cy + dy * arm), sw)
-        }
-        corner(x0, y0, 1f, 1f); corner(x0 + w, y0, -1f, 1f); corner(x0, y0 + w, 1f, -1f); corner(x0 + w, y0 + w, -1f, -1f)
-        drawRect(
-            P.gold.copy(alpha = 0.55f), Offset(x0 + c * 0.12f, y0 + c * 0.12f), Size(w - c * 0.24f, w - c * 0.24f),
-            style = Stroke(maxOf(1.5f, c * 0.04f), pathEffect = PathEffect.dashPathEffect(floatArrayOf(c * 0.2f, c * 0.14f))),
-        )
+/** APP-242: an area that scores at the end of the Turn: an objective's ([Board.objectiveArea]) or a Trench section's. [owner]: who would score more from it now, 0 you, 1 the opponent, -1 nobody. */
+internal class ScoreArea(val area: Set<Pos>, val owner: Int)
+
+internal fun scoreAreas(board: Board, objectives: List<Pos>, objectiveOwners: List<Int>, sectionOwners: List<Int>): List<ScoreArea> =
+    objectives.mapIndexed { i, o -> ScoreArea(board.objectiveArea(o), objectiveOwners.getOrElse(i) { -1 }) } +
+        (if (sectionOwners.isEmpty()) emptyList() else board.scoredSections.mapIndexed { i, a -> ScoreArea(a, sectionOwners.getOrElse(i) { -1 }) })
+
+/** APP-242: the colour of the border of a [ScoreArea]. */
+internal fun ownerColour(owner: Int): Color = when (owner) { 0 -> SideColors.mine; 1 -> SideColors.theirs; else -> P.gold }
+
+/** APP-242: the border round an area that scores: solid and thick in the colour of the side that would score more from it if the Turn ended now, else thinner, dashed and gold. */
+internal fun DrawScope.scoreBorder(a: ScoreArea, c: Float) {
+    val flat = a.area.mapTo(HashSet()) { it.flat }   // MOVE-17: the cells under a deck and on it are one
+    val lines = ArrayList<Pair<Offset, Offset>>()
+    for (p in flat) {
+        val x = p.x * c; val y = p.y * c
+        if (Pos(p.x - 1, p.y) !in flat) lines += Offset(x, y) to Offset(x, y + c)
+        if (Pos(p.x + 1, p.y) !in flat) lines += Offset(x + c, y) to Offset(x + c, y + c)
+        if (Pos(p.x, p.y - 1) !in flat) lines += Offset(x, y) to Offset(x + c, y)
+        if (Pos(p.x, p.y + 1) !in flat) lines += Offset(x, y + c) to Offset(x + c, y + c)
     }
+    if (a.owner >= 0) {
+        val w = maxOf(3.5f, c * 0.13f); val col = ownerColour(a.owner)
+        for ((from, to) in lines) drawLine(Color(0xFF14100C), from, to, w + maxOf(2f, c * 0.06f), StrokeCap.Square)   // so it reads on light ground
+        for ((from, to) in lines) drawLine(col, from, to, w, StrokeCap.Square)
+    } else {
+        val dash = PathEffect.dashPathEffect(floatArrayOf(c * 0.3f, c * 0.2f))   // two to a cell side, so they go on from one cell to the next
+        for ((from, to) in lines) drawLine(P.gold, from, to, maxOf(2.5f, c * 0.09f), pathEffect = dash)
+    }
+}
+
+/** The diamond on an objective's marker cell, filled in the colour of [owner]. */
+private fun DrawScope.drawObjective(o: Pos, owner: Int, c: Float) {
     val cx = (o.x + 0.5f) * c; val cy = (o.y + 0.5f) * c
-    val col = when (owner) { 0 -> SideColors.mine; 1 -> SideColors.theirs; else -> P.gold }
+    val col = ownerColour(owner)
     val r = c * 0.18f
     val path = Path().apply { moveTo(cx, cy - r); lineTo(cx + r, cy); lineTo(cx, cy + r); lineTo(cx - r, cy); close() }
     if (owner >= 0) drawPath(path, col.copy(alpha = 0.9f), style = Fill)
@@ -775,10 +782,8 @@ private fun DrawScope.drawOver(
         val label = (if (al.tortured) "⚙ " else "") + (if (al.sin > 0) "S${al.sin} " else "") + (if (al.blood > 0) "B${al.blood}" else "")
         if (label.isNotBlank()) text(paint, label.trim(), x0 + c * 0.1f, y0 + c * 1.1f, c * 0.5f, if (al.mine) Color(0xFFE6C97A) else Color(0xFFD28A8A))
     }
-    view.objectives.forEachIndexed { i, o ->
-        val pieceArea = board.objectiveFeatures.any { it.objectiveMarker == o }
-        drawObjective(o, board.objectiveArea(o), view.objectiveOwners.getOrElse(i) { -1 }, c, pieceArea)
-    }
+    for (a in scoreAreas(board, view.objectives, view.objectiveOwners, view.sectionOwners)) scoreBorder(a, c)
+    view.objectives.forEachIndexed { i, o -> drawObjective(o, view.objectiveOwners.getOrElse(i) { -1 }, c) }
 }
 
 // Drawn every frame, so made once: dash patterns of the line of sight, the targeting reticle and a route, and the reticle's tick directions.
@@ -1718,7 +1723,14 @@ private fun Legend(modifier: Modifier) {
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Canvas(Modifier.size(24.dp)) { drawRect(Color(0xFF2A2620)); drawRect(P.gold, Offset(2f, 2f), Size(size.width - 4f, size.height - 4f), style = Stroke(3f)) }
+            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                for (owner in listOf(-1, 0, 1)) Canvas(Modifier.size(20.dp)) {
+                    drawRect(Color(0xFF2A2620))
+                    // one cell with a border, as on the map
+                    val c = size.width * 0.76f
+                    translate((size.width - c) / 2, (size.height - c) / 2) { scoreBorder(ScoreArea(setOf(Pos(0, 0)), owner), c) }
+                }
+            }
             Text(Tr.t("ui.legend.objective"), color = P.bone, fontSize = 11.sp)
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

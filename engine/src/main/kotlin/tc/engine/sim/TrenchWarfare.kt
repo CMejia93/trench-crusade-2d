@@ -103,12 +103,23 @@ internal fun SectionRules.score(a: Int, d: Int): Pair<Int, Int> =
 /** How many models of each side are in [area], [but] left out; a model Down in it counts, as on an objective. */
 private fun GameState.countIn(area: Set<Pos>, but: ModelState? = null): IntArray = IntArray(2).also { n -> for (m in models) if (m !== but && m.alive && m.onTable && m.pos in area) n[m.side]++ }
 
+/** APP-242: the VP each Trench section would score each side, by side, if the Turn ended now (IV, Rulebook p.83); none before the attacker is settled. */
+fun GameState.sectionPoints(): List<IntArray> {
+    val r = scenario.rules.sections ?: return emptyList()
+    return sections().map { area ->
+        val out = IntArray(2)
+        if (scene.attacker >= 0) { val n = countIn(area); val (a, d) = r.score(n[scene.attacker], n[1 - scene.attacker]); out[scene.attacker] = a; out[1 - scene.attacker] = d }
+        out
+    }
+}
+
+/** The side that would score more from each Trench section if the Turn ended now ([sectionPoints]); -1: nobody. */
+fun GameState.sectionLeaders(): List<Int> = sectionPoints().map(::leaderOf)
+
 /** The end of a Turn in IV (Rulebook p.83): the VP of each Trench section. */
 internal fun GameState.scoreSections() {
-    val r = scenario.rules.sections ?: return
-    sections().forEachIndexed { i, area ->
-        val n = countIn(area); val (a, d) = r.score(n[scene.attacker], n[1 - scene.attacker])
-        for ((s, gain) in listOf(scene.attacker to a, 1 - scene.attacker to d)) if (gain > 0) { vp[s] += gain; note(Tr.t("log.scene.section_vp", "side" to side(s), "n" to i + 1, "vp" to gain)) }
+    sectionPoints().forEachIndexed { i, points ->
+        for ((s, gain) in listOf(scene.attacker, 1 - scene.attacker).map { it to points.getOrElse(it) { 0 } }) if (gain > 0) { vp[s] += gain; note(Tr.t("log.scene.section_vp", "side" to side(s), "n" to i + 1, "vp" to gain)) }
     }
 }
 
