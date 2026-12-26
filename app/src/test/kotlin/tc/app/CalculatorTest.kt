@@ -16,7 +16,9 @@ import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -114,6 +116,9 @@ class CalculatorTest {
             assertTrue("$id has no profile weapon", st.weaponsOf(m).isEmpty())
             assertTrue("$id is not an attacker", m in st.attackers)
             st.pickAttacker(m)
+            assertTrue("$id has a weapon before it is known what it buys", st.waiting)
+            runBlocking { st.load(m) }
+            assertFalse(st.waiting)
             assertEquals(id, st.attacker.id)
             assertTrue("$id attacks as ${st.armed.key}", st.armed.key.startsWith("$id+"))
             val options = Rosters.options(st.data, Roster("t", mapOf(id to 1), 100000, null, 1000), id).filter { it.id in st.data.weapons }
@@ -124,7 +129,30 @@ class CalculatorTest {
         }
     }
 
+    /** APP-241: what a model can buy comes a moment later: its own weapon is there at once, one it must buy waits, and a late answer changes no other attacker. */
+    @Test fun theWeaponsToBuyComeLater() {
+        val asked = ArrayList<String>()
+        val late = CalculatorState(Holder.data) { asked += it; Rosters.arms(Holder.data, it) }
+        assertFalse("the first attacker carries its weapon", late.waiting)
+        val rifle = late.weapon
+        val pilgrim = late.data.model("trench-pilgrim"); val yuzbasi = late.data.model("yuzbasi")
+        late.pickAttacker(pilgrim)
+        assertTrue(late.waiting); assertEquals("kept until it is known", rifle, late.weapon)
+        late.pickAttacker(yuzbasi)
+        late.weapon = late.weaponsOf(yuzbasi).last()
+        val own = late.weapon
+        assertFalse("its own weapon needs no answer", late.waiting)
+        runBlocking { late.load(pilgrim) }
+        assertEquals(own, late.weapon); assertEquals(yuzbasi, late.attacker)
+        runBlocking { late.load(yuzbasi); late.load(yuzbasi) }
+        assertEquals("a weapon picked meanwhile stays", own, late.weapon)
+        assertEquals("asked once each", listOf("trench-pilgrim", "yuzbasi"), asked)
+        late.pickAttacker(pilgrim)
+        assertFalse("known by now", late.waiting); assertTrue(late.armed.key.startsWith("trench-pilgrim+"))
+    }
+
     @Test fun everyAttackerHasAWeapon() {
+        runBlocking { st.attackers.filter { st.weaponsOf(it).isEmpty() }.forEach { st.load(it) } }
         assertEquals(emptyList<String>(), st.attackers.filter { st.weaponsOf(it).isEmpty() && st.boughtBy(it).isEmpty() }.map { it.id })
         assertTrue("a Mercenary with no weapon attacks", st.attackers.none { it.id.startsWith("ammo-monk") })
         assertTrue("a bought weapon is in the grid", st.rows.all { it.attacker.key == it.attacker.id })
@@ -134,6 +162,7 @@ class CalculatorTest {
     @Test @Config(qualifiers = "w411dp-h891dp") fun theWeaponListStartsWithItsOwn() { Tr.with(Lang.EN) {
         val yuzbasi = st.data.model("yuzbasi")
         st.pickAttacker(yuzbasi)
+        runBlocking { st.load(yuzbasi) }
         assertEquals("yuzbasi", st.armed.key)
         assertEquals("halberd-gun-ranged", st.weapon.id)
         assertTrue(st.boughtBy(yuzbasi).isNotEmpty())

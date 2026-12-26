@@ -611,12 +611,12 @@ internal class TerrainPictures(private val room: Int) {
     }
 }
 
-/** The longest the page's only thread paints before it gives the browser a turn (APP-239). */
-private val PAINT_SLICE = 6.milliseconds
+/** The longest the page's only thread works before it gives the browser a turn (APP-239). */
+internal val WORK_SLICE = 6.milliseconds
 
 /** Paints the whole ground into a picture: away from the UI thread, or where there is only one thread a slice at a time. */
 internal suspend fun paintGround(key: TerrainKey, cell: Float, density: androidx.compose.ui.unit.Density): androidx.compose.ui.graphics.ImageBitmap =
-    if (ONE_THREAD) paintSliced(key, cell, density, PAINT_SLICE) { kotlinx.coroutines.delay(1) }
+    if (ONE_THREAD) paintSliced(key, cell, density, WORK_SLICE) { kotlinx.coroutines.delay(1) }
     else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { paintSliced(key, cell, density, kotlin.time.Duration.INFINITE) {} }
 
 /** [paintGround] in slices of about [slice] with [pause] between them; it reads only immutable data and has its own Paint. */
