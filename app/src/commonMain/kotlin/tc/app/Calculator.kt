@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import tc.engine.data.GameData
 import tc.engine.data.ModelDef
@@ -37,9 +38,7 @@ import tc.engine.data.WeaponKind
 import tc.engine.dice.AttackOdds
 import tc.engine.i18n.Names
 import tc.engine.i18n.Tr
-import tc.engine.roster.Roster
 import tc.engine.roster.Rosters
-import tc.engine.roster.Variants
 import tc.engine.rules.AttackContext
 import tc.engine.rules.CalcResult
 import tc.engine.rules.Calculator
@@ -50,6 +49,7 @@ import tc.engine.rules.Resolver
 import tc.engine.sim.OddsCache
 import kotlin.math.ceil
 import kotlin.math.roundToInt
+import kotlin.time.TimeSource
 
 /** BUILD-24: what can be true of the attack; [kind]: only for that kind of attack (null: both). In melee, cover is a Defended Obstacle (Rulebook p.21). */
 internal enum class Situation(val id: String, val kind: WeaponKind? = null) {
@@ -73,8 +73,8 @@ internal enum class Metric(val key: String, val of: (AttackOdds) -> Double) {
     WOUND("explain.wound", { it.pWound.toDouble() }), HIT("explain.hit_label", { it.pHit.toDouble() }),
 }
 
-/** BUILD-24: the odds calculator's choices, and its numbers, all of them the engine's ([Resolver] and [OddsCache]). */
-internal class CalculatorState(val data: GameData) {
+/** BUILD-24: the odds calculator's choices, and its numbers, all of them the engine's ([Resolver] and [OddsCache]). [arms]: what a model can buy, by its id ([Rosters.arms]). */
+internal class CalculatorState(val data: GameData, private val arms: suspend (String) -> List<String> = { Rosters.arms(data, it) }) {
     class GridRow(val attacker: ModelDef, val weapon: WeaponDef)
 
     /** Every model, one faction after another. */
@@ -97,28 +97,29 @@ internal class CalculatorState(val data: GameData) {
     fun weaponsOf(m: ModelDef): List<WeaponDef> = data.weaponsOf(m).distinctBy { it.id }
         .filter { w -> (if (w.kind == WeaponKind.RANGED) m.ranged else m.melee) != null || w.effects.any { it.stat == Stat.AUTO_HIT } }
 
-    private val buys = HashMap<String, List<GridRow>>()
-    /**
-     * APP-181: the weapons a model can buy, each with the model that carries it (`id+weapon`): what the Builder offers it ([Rosters.options]) in a
-     * warband of that one model, of the first variant that may field it. Worked out the first time the model attacks, then kept.
-     */
-    fun boughtBy(m: ModelDef): List<GridRow> = buys.getOrPut(m.id) {
-        val variant = if (Rosters.variantAllows(null, m.id)) null else Variants.all.firstOrNull { Rosters.variantAllows(it, m.id) }?.id
-        val own = weaponsOf(m).map { it.id }.toSet()
-        Rosters.options(data, Roster("calculator", mapOf(m.id to 1), 100000, variant, 1000), m.id)
-            .filter { it.allowed && !it.has && !it.id.startsWith("dup:") && it.id.substringBefore('@') in data.weapons }
+    private val buys = mutableStateMapOf<String, List<GridRow>>()
+    /** APP-181: the weapons a model can buy, each with the model that carries it (`id+weapon`); none until they are known ([load]). */
+    fun boughtBy(m: ModelDef): List<GridRow> = buys[m.id].orEmpty()
+    /** Finds out what [m] can buy, the first time it attacks; then kept. */
+    suspend fun load(m: ModelDef) {
+        if (m.id !in buys) {
+            val own = weaponsOf(m).map { it.id }.toSet()
             // a dual-purpose weapon brings its Melee profile too
-            .flatMap { o -> data.model(Rosters.withKit(data, m.id, o.id)).let { armed -> weaponsOf(armed).filter { it.id !in own }.map { GridRow(armed, it) } } }
-            .distinctBy { it.weapon.id }
+            buys[m.id] = arms(m.id).flatMap { id -> data.model(Rosters.withKit(data, m.id, id)).let { armed -> weaponsOf(armed).filter { it.id !in own }.map { GridRow(armed, it) } } }
+                .distinctBy { it.weapon.id }
+        }
+        if (attacker.id == m.id) settle()
     }
+    /** APP-241: the picked weapon is none of the attacker's own, and whether it can buy it is not known yet. */
+    val waiting: Boolean get() = attacker.id !in buys && weaponsOf(attacker).none { it.id == weapon.id }
     /** The attacker as it fights: with the picked weapon bought when its profile has none such. */
     val armed: ModelDef get() = if (weaponsOf(attacker).any { it.id == weapon.id }) attacker else boughtBy(attacker).firstOrNull { it.weapon.id == weapon.id }?.attacker ?: attacker
 
-    /** Another attacker; the weapon stays when the new one has it or can buy it. */
-    fun pickAttacker(m: ModelDef) {
-        val all = weaponsOf(m) + boughtBy(m).map { it.weapon }
+    /** Another attacker; the weapon stays when the new one has it or can buy it, which may take a moment to know ([waiting]). */
+    fun pickAttacker(m: ModelDef) { attacker = m; if (!waiting) settle() }
+    private fun settle() {
+        val all = weaponsOf(attacker) + boughtBy(attacker).map { it.weapon }
         weapon = all.firstOrNull { it.id == weapon.id } ?: all.firstOrNull() ?: return
-        attacker = m
     }
     fun toggle(s: Situation) { on = if (s in on) on - s else on + s }
     /** A cell of the grid as a duel. */
@@ -146,7 +147,8 @@ internal class CalculatorState(val data: GameData) {
     fun duel(): CalcResult = Calculator.duel(data, context(armed, weapon, target, on, blood))
 
     private val cache = OddsCache(data)
-    fun rowOdds(row: GridRow, on: Set<Situation>): List<AttackOdds> = models.map { d -> cache.odds(Resolver.resolve(data, context(row.attacker, row.weapon, d, on)).spec) }
+    fun cellOdds(row: GridRow, d: ModelDef, on: Set<Situation>): AttackOdds = cache.odds(Resolver.resolve(data, context(row.attacker, row.weapon, d, on)).spec)
+    fun rowOdds(row: GridRow, on: Set<Situation>): List<AttackOdds> = models.map { d -> cellOdds(row, d, on) }
 
     private var table: Pair<Set<Situation>, SnapshotStateList<List<AttackOdds>?>>? = null
     /** The grid's numbers in the current situation, a row at a time (null: not worked out yet); kept until the situation changes. */
@@ -175,12 +177,15 @@ private fun kindName(k: WeaponKind) = Tr.t(if (k == WeaponKind.RANGED) "resolver
  */
 @Composable
 internal fun CalculatorScreen(onBack: () -> Unit) {
-    val st = remember { CalculatorState(Holder.data) }
+    val device = rememberDevice()
+    HoldWorker(device)
+    val st = remember { CalculatorState(Holder.data, device::armsOf) }
     CalculatorScreen(st, onBack)
 }
 
 @Composable
 internal fun CalculatorScreen(st: CalculatorState, onBack: () -> Unit) {
+    LaunchedEffect(st.attacker.id) { st.load(st.attacker) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = lobbyIsWide(maxWidth, maxHeight)
         val left = (maxWidth * 0.42f).coerceIn(260.dp, 420.dp)
@@ -258,7 +263,8 @@ private fun SituationChips(st: CalculatorState, kind: WeaponKind?) {
 private fun DuelResults(st: CalculatorState) {
     val problem = st.problem
     if (problem != null) { Text(problem, color = P.amber, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.testTag("calc.problem")); return }
-    val r = remember(st.attacker, st.weapon, st.target, st.on, st.blood, Tr.lang) { st.duel() }
+    if (st.waiting) { Text(Tr.t("ui.campaign.working"), color = P.ash, fontSize = 14.sp, modifier = Modifier.testTag("calc.waiting")); return }
+    val r = remember(st.armed.key, st.weapon, st.target, st.on, st.blood, Tr.lang) { st.duel() }
     val spec = r.resolved.spec
     val a = Names.model(st.attacker); val d = Names.model(st.target); val w = Names.weaponNamed(st.weapon.name)
     val dice = if (spec.autoHit) Tr.t("ui.calc.autoHit") else Tr.t("ui.calc.hitDice", "n" to signed(spec.hitNet))
@@ -311,10 +317,14 @@ private val CELL_H = 40.dp
 @Composable
 private fun GridView(st: CalculatorState, modifier: Modifier) {
     val table = remember(st.on) { st.table() }
-    // Off the UI thread on Android; on the web, which has one, the page draws between two rows.
+    // Off the UI thread on Android; on the web, which has one, the page gets a turn after every few cells.
     LaunchedEffect(table) {
         val on = st.on
-        st.rows.forEachIndexed { i, row -> if (table[i] == null) table[i] = withContext(Dispatchers.Default) { st.rowOdds(row, on) } }
+        var began = TimeSource.Monotonic.markNow()
+        st.rows.forEachIndexed { i, row ->
+            if (table[i] == null) table[i] = if (!ONE_THREAD) withContext(Dispatchers.Default) { st.rowOdds(row, on) }
+            else st.models.map { d -> if (began.elapsedNow() > WORK_SLICE) { delay(1); began = TimeSource.Monotonic.markNow() }; st.cellOdds(row, d, on) }
+        }
     }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         SituationChips(st, null)

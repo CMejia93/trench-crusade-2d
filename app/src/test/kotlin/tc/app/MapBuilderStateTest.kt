@@ -174,6 +174,7 @@ class MapBuilderStateTest {
         assertNotNull("within a finger's width", e.selected)
     }
 
+    private fun checkedOf(l: MapLayout) = Checked(l, tc.engine.sim.TableCheck.of(l))
     private object TableLike { fun docks() = tc.engine.sim.Places.canalDocks.with(id = "own-docks") }
 
     @Test fun everyBuiltInTableOpensUnchangedAndIsChecked() {
@@ -184,17 +185,17 @@ class MapBuilderStateTest {
             assertEquals(l.id, Maps.board(l).features.size, st.board.features.size)
             assertEquals(MapIo.toJson(l).length > 0, true)
         }
-        val c = Checked.of(tc.engine.sim.Places.crossroads)
+        val c = checkedOf(tc.engine.sim.Places.crossroads)
         assertNull(c.lines.firstOrNull { it.blocks })
         assertTrue(c.fits.any { it.id == "I" })
-        val none = Checked.of(MapEdit.empty("own-e", "E"))
+        val none = checkedOf(MapEdit.empty("own-e", "E"))
         assertEquals(MapState.WARNINGS, none.state)
     }
 
     @Test fun aScenarioThatNeedsMoreObjectivesSaysSo() {
         val st = editor()
         st.put(piece("redoubt"), 9, 8); st.mark(true)
-        val c = Checked.of(st.layout)
+        val c = checkedOf(st.layout)
         val m = c.misfits.single { it.scenario.id == "I" }
         assertEquals(5 to 2, m.need to m.have)
         assertTrue(c.lines.any { it.key == "objective-count" && it.cells.isNotEmpty() })
@@ -203,7 +204,7 @@ class MapBuilderStateTest {
     @Test fun everyRandomTableCanBeEdited() {
         for (seed in 1L..4L) { val st = editor(TableLikeRandom.of(seed)); assertTrue(st.stands.size > 10) }
     }
-    private object TableLikeRandom { fun of(seed: Long) = randomTable(seed, checked = false) }
+    private object TableLikeRandom { fun of(seed: Long) = tc.engine.sim.randomTable(seed, checked = false) }
 
     /** Every name, size, reason and check has its text in both languages, and no two sizes of a piece read the same. */
     @Test fun everythingHasItsText() {

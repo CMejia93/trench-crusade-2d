@@ -1,7 +1,13 @@
 package tc.app
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import tc.engine.campaign.Campaign
+import tc.engine.campaign.CampaignAi
+import tc.engine.campaign.PhaseView
 import tc.engine.data.GameData
 import tc.engine.play.InteractiveSession
 import tc.engine.play.net.DiceCheck
@@ -12,9 +18,13 @@ import tc.engine.roster.Rosters
 import tc.engine.roster.Templates
 import tc.engine.sim.BatchJob
 import tc.engine.sim.BatchResult
+import tc.engine.sim.MapLayout
 import tc.engine.sim.Personality
 import tc.engine.sim.Scenario
+import tc.engine.sim.TableCheck
 import tc.engine.sim.Warband
+import tc.engine.sim.randomTable
+import kotlin.random.Random
 
 /*
  * APP-118 part 2: what the setup and menu screens need of the device they run on (Android, or a web page): saved values, the clipboard, sharing, short
@@ -40,8 +50,19 @@ internal interface Device {
     val hidden: Set<String>
     /** APP-161: a match can be played by two people here (not on the web page, whose game runs in a Worker for one seat). */
     val passAndPlay: Boolean get() = true
-    /** APP-199: long work can run beside the screen (not on the web page, which has one thread). */
-    val background: Boolean get() = true
+    /*
+     * APP-241: long work beside the screen: on Android another thread, on the web page, which has one, the engine's Worker (or the page itself, held for that
+     * long, where the Worker cannot start).
+     */
+    suspend fun checkMap(l: MapLayout): TableCheck = withContext(Dispatchers.Default) { TableCheck.of(l) }
+    /** A table made at random ([randomTable]), wherever it can be one the generator accepts. */
+    suspend fun randomMap(): MapLayout = withContext(Dispatchers.Default) { randomTable(Random.nextLong(), checked = true) }
+    /** The weapons a model can buy ([Rosters.arms]). */
+    suspend fun armsOf(id: String): List<String> = withContext(Dispatchers.Default) { Rosters.arms(Holder.data, id) }
+    /** The Campaign Phase of [c] played on by the rivals ([CampaignAi.play]). */
+    suspend fun playPhase(c: Campaign): PhaseView = withContext(Dispatchers.Default) { CampaignAi.play(Holder.data, c) }
+    /** More of this work is to come: what does it stays ready until what this returns is called. */
+    fun holdWorker(): () -> Unit = {}
     /** APP-108: the way to a player on another device; null: Play online is not offered. */
     val relay: Relay? get() = null
     /** APP-109: what plays the matches this device hosts for a player on another. */
@@ -65,6 +86,10 @@ internal interface Device {
 
 /** BUILD-1: plays a game of two rivals of a campaign away from the UI thread; [done] or [failed] is called on it. */
 internal expect fun playRivals(data: GameData, game: tc.engine.campaign.RivalGame, failed: (String) -> Unit, done: (List<tc.engine.campaign.MatchReport>) -> Unit)
+
+/** APP-241: [Device.holdWorker] for as long as the screen that calls this is open. */
+@Composable
+internal fun HoldWorker(device: Device) = DisposableEffect(Unit) { val end = device.holdWorker(); onDispose { end() } }
 
 /** This platform's [Device]. */
 @Composable

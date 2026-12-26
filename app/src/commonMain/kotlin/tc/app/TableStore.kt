@@ -1,5 +1,6 @@
 package tc.app
 
+import kotlinx.coroutines.CancellationException
 import tc.engine.i18n.Tr
 import tc.engine.sim.Board
 import tc.engine.sim.MapEdit
@@ -59,9 +60,9 @@ internal object TableStore {
 
     fun delete(d: Device, id: String) = prefs(d).put(mapOf(id to null, id + CHECK to null))
 
-    /** APP-200: whether a map can be played on, checked now and kept; a check that fails counts as blocked and is not kept. Takes 0.1 to 0.7 s. */
-    fun check(d: Device, m: OwnMap): MapState {
-        val state = runCatching { Checked.of(m.layout!!).state }.getOrNull() ?: return MapState.BLOCKED
+    /** APP-200: whether a map can be played on, checked now and kept; null when the check itself fails, which is not kept. */
+    suspend fun check(d: Device, m: OwnMap): MapState? {
+        val state = try { Checked(m.layout!!, d.checkMap(m.layout)).state } catch (e: CancellationException) { throw e } catch (e: Throwable) { return null }
         setState(d, m.id, state)
         return state
     }

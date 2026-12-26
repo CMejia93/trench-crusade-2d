@@ -80,7 +80,6 @@ import tc.engine.sim.PieceRef
 import tc.engine.sim.Placement
 import tc.engine.sim.Pos
 import kotlin.math.abs
-import kotlin.random.Random
 
 // APP-199 (docs/plans/2026-12-22-scenarios-16-app-199-200-map-builder.md): the map builder, for Android and the web: "Your maps" and the editor. What an edit does is in
 // MapBuilderState and the engine's MapEdit; the maps are kept by TableStore.
@@ -91,6 +90,7 @@ internal fun MapBuilderScreen(onBack: (edited: String?) -> Unit) {
     val device = rememberDevice()
     var editing by remember { mutableStateOf<MapLayout?>(null) }
     var last by remember { mutableStateOf<String?>(null) }      // APP-200: Skirmish comes back with the map last edited picked
+    HoldWorker(device)
     val l = editing
     if (l == null) MapHome(device, { onBack(last?.takeIf { id -> TableStore.all(device).any { it.id == id } }) }) { editing = it; last = it.id }
     else key(l.id) { MapEditor(device, l) { editing = null } }
@@ -112,23 +112,14 @@ private fun MapHome(device: Device, onBack: () -> Unit, onEdit: (MapLayout) -> U
         if (TableStore.save(device, own)) onEdit(own) else device.toast(Tr.t("ui.maps.full"), long = true)
     }
     // maps not checked yet, or by another version of the app
-    if (device.background) LaunchedEffect(saved) {
-        for (m in saved) if (m.layout != null && m.state == null) {
-            val state = withContext(Dispatchers.Default) { runCatching { Checked.of(m.layout).state }.getOrNull() } ?: continue
-            TableStore.setState(device, m.id, state); refresh++
-        }
-    }
+    LaunchedEffect(saved) { for (m in saved) if (m.layout != null && m.state == null && TableStore.check(device, m) != null) refresh++ }
     ScreenFrame(Tr.t("ui.maps.title"), onBack) {
         Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 NewMap(!working, Modifier.weight(1f), onEmpty = { create(MapEdit.empty("new", "new"), Tr.t("ui.maps.newName")) }, onCopy = { create(it, shownName(it.name)) }, onRandom = {
                     working = true
                     scope.launch {
-                        try {
-                            delay(50)      // the note is on the screen first: on the web this holds the page
-                            val l = withContext(Dispatchers.Default) { randomTable(Random.nextLong(), device.background) }
-                            create(l, Tr.t("ui.maps.randomName"))
-                        } finally { working = false }
+                        try { create(device.randomMap(), Tr.t("ui.maps.randomName")) } finally { working = false }
                     }
                 })
                 TacticalButton(Tr.t("ui.maps.import"), { importing = true }, Modifier.testTag("maps.import"), enabled = !working, filled = false)
@@ -194,8 +185,6 @@ private fun ImportMap(device: Device, onClose: () -> Unit, onDone: () -> Unit) {
             is MapImport.Refused -> note = Tr.t(r.why)
             is MapImport.Already -> { device.toast(Tr.t("ui.maps.import.same", "name" to r.name), long = true); onDone() }
             is MapImport.Done -> {
-                // where the list does not check in the background (web), the map is checked now
-                if (!device.background) TableStore.check(device, OwnMap(r.map.id, r.map.name, r.map, null))
                 device.toast(Tr.t("ui.maps.imported", "name" to r.map.name) + (if (r.wallsChanged) " " + Tr.t("ui.maps.import.walls") else ""), long = true)
                 onDone()
             }
@@ -286,23 +275,18 @@ private fun MapEditor(device: Device, start: MapLayout, onClose: () -> Unit) {
     var solid by remember { mutableStateOf(false) }         // the 3D look
     var askMirror by remember { mutableStateOf(false) }
     var checking by remember { mutableStateOf(false) }
-    var leaving by remember { mutableStateOf(false) }
 
     suspend fun check() {
         checking = true
         try {
-            delay(50)       // "Checking" is on the screen first: on the web the check holds the page
             val l = st.layout
-            val c = withContext(Dispatchers.Default) { Checked.of(l) }
+            val c = Checked(l, device.checkMap(l))
             if (st.layout === l) { st.checked = c; TableStore.setState(device, l.id, c.state) }
         } finally { checking = false }
     }
-    if (device.background) LaunchedEffect(st.layout) { if (!st.fresh) { delay(1000); check() } }
+    LaunchedEffect(st.layout) { if (!st.fresh) { delay(1000); check() } }
     fun leave() {
-        if (solid) { solid = false; return }
-        if (leaving) return
-        // on the web the check waits for this moment; on Android Your maps makes one that is still missing
-        if (device.background || st.fresh) onClose() else { leaving = true; scope.launch { runCatching { check() }; onClose() } }
+        if (solid) solid = false else onClose()   // Your maps makes a check that is still missing
     }
     // a refusal is read, then goes
     LaunchedEffect(st.refusal, st.dropped) { if (st.refusal != null || st.dropped > 0) { delay(4000); st.clearNotes() } }
