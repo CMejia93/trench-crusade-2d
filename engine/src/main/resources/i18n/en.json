@@ -2779,7 +2779,7 @@
  "ui.legend.difficult": "Difficult: moving costs double",
  "ui.legend.low": "Sandbags, hedges and low walls: 1\" lines of cover that run north-south, facing the deployment zones",
  "ui.legend.move": "Move (safe)",
- "ui.legend.objective": "Objective piece: the whole outlined piece is the objective",
+ "ui.legend.objective": "Objective: the border has the colour of the side that would score it if the Turn ended now; dashed gold: nobody",
  "ui.legend.raised": "Raised ground (height in inches; levels start at 3\"). Steps of 1\" are free; a bright edge is a sheer face: climbing is risky, drops of 3\"+ hurt; rungs across an edge are a ladder: no roll up or down",
  "ui.legend.retreat": "Retreat",
  "ui.legend.seen": "In Line of Sight of the active model, but not a target it can take",

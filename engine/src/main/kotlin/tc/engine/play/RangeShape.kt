@@ -74,6 +74,44 @@ object RangeShape {
         }
         return out.get()
     }
+    /**
+     * APP-242: a ring on the ground round `area` (an objective's cells, whatever their level), in the strips of [border]: for each cell side with no
+     * neighbour in the area, a strip just outside it at the `top` of the cell outside, so the ring does not climb the walls of the piece. `top` is null off
+     * the table: the strip there takes the height of the cell inside. Strips meet at the corners and never overlap (they are drawn see-through).
+     */
+    fun around(area: Set<Pos>, width: Double, dashed: Boolean, top: (Pos) -> Double?): DoubleArray {
+        val out = Doubles()
+        val flat = area.mapTo(LinkedHashSet()) { it.flat }
+        fun rect(x0: Double, z0: Double, x1: Double, z1: Double, y: Double) = out.add(x0, z0, x1, z0, x1, z1, x0, z1, y)
+        for (c in flat) for ((dx, dy) in SIDES) {
+            val o = Pos(c.x + dx, c.y + dy)
+            if (o in flat) continue
+            val y = top(o) ?: top(c) ?: 0.0
+            val across = dy != 0                                        // the side runs along x
+            val near = if (across) (if (dy < 0) c.y - width else c.y + 1.0) else (if (dx < 0) c.x - width else c.x + 1.0)
+            fun strip(a: Double, b: Double, h: Double) = if (across) rect(a, near, b, near + width, h) else rect(near, a, near + width, b, h)
+            val at = if (across) c.x else c.y
+            var from = at.toDouble(); var to = at + 1.0
+            // an inner corner: the strip across it stops short of the other one, which has the corner
+            if (across && Pos(o.x - 1, o.y) in flat) from += width
+            if (across && Pos(o.x + 1, o.y) in flat) to -= width
+            if (!dashed) strip(from, to, y) else {
+                var k = floor(from / (DASH_ON + DASH_OFF)).toInt()
+                while (k * (DASH_ON + DASH_OFF) < to) {
+                    val a = maxOf(from, k * (DASH_ON + DASH_OFF)); val b = minOf(to, k * (DASH_ON + DASH_OFF) + DASH_ON)
+                    if (b - a > 1e-6) strip(a, b, y)
+                    k++
+                }
+            }
+            // an outer corner: a square of its own, drawn in a dashed ring too, on the ground of the cell it lies on
+            if (across) for (s in intArrayOf(-1, 1)) {
+                val d = Pos(o.x + s, o.y)
+                if (d !in flat && Pos(c.x + s, c.y) !in flat) strip(if (s < 0) at - width else at + 1.0, if (s < 0) at.toDouble() else at + 1.0 + width, top(d) ?: y)
+            }
+        }
+        return out.get()
+    }
+    private val SIDES = listOf(0 to -1, 1 to 0, 0 to 1, -1 to 0)
     private const val DASH_ON = 0.35
     private const val DASH_OFF = 0.2
 

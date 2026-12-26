@@ -2779,7 +2779,7 @@
  "ui.legend.difficult": "Difícil: moverse cuesta el doble",
  "ui.legend.low": "Sacos de arena, setos y muros bajos: líneas de cobertura de 1\" que van de norte a sur, de cara a las zonas de despliegue",
  "ui.legend.move": "Mover (seguro)",
- "ui.legend.objective": "Pieza de objetivo: toda la pieza marcada es el objetivo",
+ "ui.legend.objective": "Objetivo: el borde tiene el color del bando que puntuaría si el Turno acabara ahora; dorado discontinuo: nadie",
  "ui.legend.raised": "Terreno elevado (altura en pulgadas; los niveles empiezan en 3\"). Los escalones de 1\" son gratis; un borde brillante es una pared vertical: trepar es arriesgado y las caídas de 3\" o más hieren; los peldaños en un borde son una escalera: sin tirada para subir ni bajar",
  "ui.legend.retreat": "Retirarse",
  "ui.legend.seen": "En la línea de visión del modelo activo, pero no es un objetivo que pueda elegir",

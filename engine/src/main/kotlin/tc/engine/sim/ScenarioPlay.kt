@@ -216,11 +216,14 @@ internal fun GameState.sceneActivationEnd(m: ModelState) {
     if (Deployment.inZone(this, 1 - m.side, m.pos)) { reveal(m.side, m); deed(m.side, "Linebreaker", m) }
 }
 
+/** II (Rulebook p.80): one of side [s]'s models is within 1" of the objective whose marker is at [o]. */
+internal fun GameState.nearObjective(o: Pos, s: Int): Boolean = models.any { it.side == s && it.onTable && objectiveGap(o, it) <= 1 + Geometry.EPS }
+
 /** The end of a Turn, before the VP for objectives held: II's 1 VP for each objective within 1" of one of a side's models (Rulebook p.80). */
 internal fun GameState.sceneTurnEnd() {
     scoreClaims()
     val near = scenario.rules.nearVp
-    if (near > 0) for (o in scenario.objectives) for (s in 0..1) if (models.any { it.side == s && it.onTable && objectiveGap(o, it) <= 1 + Geometry.EPS }) {
+    if (near > 0) for (o in scenario.objectives) for (s in 0..1) if (nearObjective(o, s)) {
         vp[s] += near
         note(Tr.t("log.scene.near_vp", "side" to side(s), "x" to o.x, "y" to o.y, "vp" to near))
     }

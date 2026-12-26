@@ -883,6 +883,21 @@ fun GameState.objectiveController(o: Pos): Int {
     return when { n[0] > n[1] -> 0; n[1] > n[0] -> 1; else -> -1 }
 }
 
+/**
+ * APP-242: the VP each side would get from the objective whose marker is at `o` if the Turn ended now: for controlling it, and II's for a model within 1"
+ * (Rulebook p.80). Not the points of the end of the game (XI's secret priority objectives), nor the models that may flee in the Morale step.
+ */
+fun GameState.objectivePoints(o: Pos): IntArray {
+    val out = IntArray(2)
+    val c = objectiveController(o)
+    if (c >= 0) out[c] += scenario.vpPerObjectiveEachTurn
+    if (scenario.rules.nearVp > 0) for (s in 0..1) if (nearObjective(o, s)) out[s] += scenario.rules.nearVp
+    return out
+}
+
+/** The side that would score more from the objective at `o` if the Turn ended now ([objectivePoints]); -1: nobody, or both the same. */
+fun GameState.objectiveLeader(o: Pos): Int = objectivePoints(o).let { p -> if (p[0] > p[1]) 0 else if (p[1] > p[0]) 1 else -1 }
+
 fun GameState.endTurn(rng: Rng) {
     if (over) return
     if (scenario.morale) { morale(rng); if (over) return }

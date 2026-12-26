@@ -75,6 +75,35 @@ class ScenarioTest {
     }
 
     @Test
+    fun `APP-242 the leader of an objective in I is the side that would score it, and a tie or an empty piece has none (p79)`() {
+        val os = Scenario.I.objectives
+        val area = Scenario.I.board().objectiveArea(os[1]).filter { Scenario.I.board().passable(it) }
+        val g = gameWith(
+            Scenario.I,
+            Triple(0, "janissary", os[0]), Triple(0, "janissary", area.first()),
+            Triple(1, "azeb-skirmisher", area.last()), Triple(1, "azeb-skirmisher", os[2]),
+        )
+        assertEquals(listOf(0, -1, 1, -1, -1), os.map { g.objectiveLeader(it) })
+        assertEquals(listOf(2, 0), g.objectivePoints(os[0]).toList()); assertEquals(listOf(0, 0), g.objectivePoints(os[1]).toList())
+        g.models[3].status = Status.OUT
+        assertEquals(-1, g.objectiveLeader(os[2]), "its only model is Out of Action")
+    }
+
+    @Test
+    fun `APP-242 the forecast in I is what the end of the Turn scores (p79)`() {
+        val os = Scenario.I.objectives
+        val g = gameWith(
+            Scenario.I,
+            Triple(0, "janissary", os[0]), Triple(0, "janissary", os[1]),
+            Triple(1, "azeb-skirmisher", os[2]), Triple(1, "azeb-skirmisher", Pos(1, 1)),
+        )
+        g.startTurn(SeededRng(1))
+        val forecast = (0..1).map { s -> os.sumOf { g.objectivePoints(it)[s] } }; val before = g.vp.toList()
+        g.endTurn(SeededRng(1))
+        assertEquals(listOf(4, 2), forecast); assertEquals(forecast, (0..1).map { g.vp[it] - before[it] })
+    }
+
+    @Test
     fun `scenario lengths and morale rules match the rulebook`() {
         assertEquals(4, Scenario.I.turns); assertEquals(4, Scenario.IX.turns); assertEquals(5, Scenario.XII.turns)
         assertEquals(5, Scenario.II.turns); assertEquals(5, Scenario.XI.turns)   // SCENARIOS-22, p.80 and p.97
