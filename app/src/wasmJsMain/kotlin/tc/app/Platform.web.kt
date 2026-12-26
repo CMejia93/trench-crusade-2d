@@ -158,7 +158,7 @@ private suspend fun fetchBytes(path: String): ByteArray? {
     val r = runCatching { window.fetch(path).await<Response>() }.getOrNull() ?: return null
     if (!r.ok) return null
     val b = Int8Array(r.arrayBuffer().await<ArrayBuffer>())
-    return ByteArray(b.length) { b[it] }
+    return timedPart("copy") { ByteArray(b.length) { b[it] } }
 }
 
 private suspend fun fetchText(path: String): String? = fetchBytes(path)?.decodeToString()
@@ -193,7 +193,7 @@ internal object SiteFigures : FigureSource {
         bundles[faction]?.let { return it }
         val meta = Json.parseToJsonElement(fetchText("sprites/$faction.json") ?: return null).jsonObject
         val bytes = fetchBytes("sprites/${meta.getValue("image").jsonPrimitive.content}") ?: return null
-        return Bundle(decode(bytes), meta.getValue("sheets").jsonObject).also { bundles[faction] = it }
+        return Bundle(timedPart("idle") { decode(bytes) }, meta.getValue("sheets").jsonObject).also { bundles[faction] = it }
     }
 
     override suspend fun idleRow(sheet: String): Figures.Idle? = idle(sheet)?.second

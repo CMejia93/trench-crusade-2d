@@ -212,6 +212,9 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
     /** Frames drawn per second over the last second, for the on-screen counter: about 5 with nothing moving but the idles (APP-206). */
     var fps = 0f; private set
     var onResize: ((Int, Int) -> Unit)? = null
+    /** APP-240: told once, after the first frame with the table in it. */
+    var onOpen: () -> Unit = {}
+    private var opened = false
     private var frames = 0
     private var fpsSince = 0L
     private var running = true
@@ -295,6 +298,7 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
         if (wasMoving || cut != cutWas) touch()
         if (pacer.shouldDraw(now) && gpu.draw(now)) {
             pacer.drawn(now); frames++
+            if (!opened && terrain != null) { opened = true; onOpen() }
             if (gpu.card != null && look == null && speed.drawn(now, wasMoving || tableCam != camShown)) onSlow()
             camShown = tableCam
         }
@@ -341,7 +345,7 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
 
     private fun ready(b: Board, decks: Boolean, fired: Set<Pos>, over: Set<Pos>): Ready {
         val t0 = nanoTime()
-        val m = TableMeshes.build(b, decks, fired, over)
+        val m = timedPart("mesh") { TableMeshes.build(b, decks, fired, over) }
         val n = m.vertexCount; val t1 = nanoTime()
         return Ready(m, listOf(gpu.pack(m.positions), gpu.packNormals(m.normals), gpu.pack(m.colors), gpu.pack(m.surfaces)), gpu.pack(m.indices))
             .also { step("table mesh: $n vertices, ${over.size} cells looked over, built in ${(t1 - t0) / 1_000_000} ms, packed in ${(nanoTime() - t1) / 1_000_000} ms") }
@@ -375,7 +379,7 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
             setMatrix("focus", FloatArray(16))
         }
         sentCut = 0f; sentFocus = null
-        terrain = mesh(VertexLayout.TERRAIN, m.vertexCount, r.buffers, m.indices.size, r.order, mi, box(b), shadows = true)
+        terrain = timedPart("terrain") { mesh(VertexLayout.TERRAIN, m.vertexCount, r.buffers, m.indices.size, r.order, mi, box(b), shadows = true) }
         step("table on screen; ${m.glows.size} glows")
 
         setSmoke(b)

@@ -36,11 +36,12 @@ internal actual fun rememberGpu(): Result<Gpu3d>? {
     var gpu by remember { mutableStateOf<Result<Gpu3d>?>(null) }
     DisposableEffect(Unit) {
         var open: WebGpu? = null; var gone = false
+        if (Settings.showTimings) OpenClock.begin(uptimeMillis())
         MainScope().launch {
             val r = runCatching { WebGpu(openPageTable { gpu = Result.failure(IllegalStateException("WebGL context lost")) }.await()) }
             if (gone) r.onSuccess { it.stop(); it.close() } else { open = r.getOrNull(); gpu = r }
         }
-        onDispose { gone = true; open?.let { runCatching { it.stop(); it.close() } } }
+        onDispose { gone = true; OpenClock.drop(); open?.let { runCatching { it.stop(); it.close() } } }
     }
     return gpu
 }
@@ -97,6 +98,9 @@ private object WebSheets : SheetSource {
     }
 }
 private fun closePicture(bitmap: JsAny) { js("bitmap.close()") }
+
+private fun measure(name: String, start: Double) { js("performance.measure(name, { start })") }
+internal actual fun markPart(part: String, from: Long) = measure("3D $part", from.toDouble())
 
 @Composable
 internal actual fun WhileShown(shown: (Boolean) -> Unit) = DisposableEffect(shown) {
