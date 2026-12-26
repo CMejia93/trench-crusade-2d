@@ -39,6 +39,32 @@ Written against fbeaf927 (main, 2026-12-26, the planner). No code changed or run
 
 Commit: `APP: APP-242 objective borders in the colour of the side that would score`.
 
+## Amendment (2026-12-26, SCENARIOS-24)
+IV Trench Warfare, added since, scores its three Trench sections at the end of every Turn (Rulebook p.83), so they get the border too. They are areas, not entries of `Scenario.objectives`:
+- Step 1 also: `TrenchWarfare.kt`: `sectionPoints()`, the VP each section would score each side, which `scoreSections` now uses as well (same scoring, order and log lines), and `sectionLeaders()`. `ViewState.sectionOwners` (default empty) carries the leaders; the screens take the areas from `Board.scoredSections`. Protocol 19; a match saved with 18 still opens.
+- Steps 3 and 4: objectives and sections go through one list of areas (`scoreAreas` in `Board.kt`).
+- Tests: `TrenchWarfareTest`: empty, attacker alone, defender alone, both, and the forecast is what `scoreSections` adds. Step 6: IV with a section of each colour.
+- `RangeShape.around` takes a `top` that is null off the table (it then uses the cell inside). A corner square level with neither strip is left out: beside a trench bank it looked like a stray dot.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-26T07:18:00-05:00 | 2026-12-26T08:48:17-05:00 | 1h 30m | e9bb135a | part: steps 1-2; stale check: small drift; wait: APP-240 |
+| 2 | 2026-12-26T11:21:00-05:00 | 2026-12-26T11:50:19-05:00 | 29m | 0c5de5d6 (PR 277) | done; amended |
+
+Started 2026-12-26T07:18:00-05:00 · Resolved 2026-12-26T11:50:19-05:00 · Elapsed 4h 32m · Active 2h 0m
+
+## Outcome (2026-12-26)
+**Intent.** Christian asked for a border round each objective in the colour of the player who would get its points at the end of the round.
+
+**Applied solution.**
+- Engine: `objectivePoints` and `objectiveLeader` (`GameTurns.kt`), `sectionPoints` and `sectionLeaders` (`TrenchWarfare.kt`); `ViewState.objectiveOwners` and the new `sectionOwners` come from them.
+- 3D: `RangeShape.around` makes the ring, `TableRenderer.setObjectives` draws it; the gold square on the marker cell is gone (`Mark.outlineOnly` with it).
+- 2D: `scoreBorder` in `Board.kt`, used by the map and by the legend's three squares.
+- Differences from the plan: the amendment above, and the corners of a dashed ring are always drawn. A ring beside a hedge or a bank lies on top of it, so it changes height with the ground.
+
+**Tests.** Quick picks 2,656 passed, all app tests 495 passed, `ScenarioTest` with its slow whole games, the Android and web compiles, CI on PR 277. On the emulator (`-gpu host`), 2D and 3D, portrait and landscape: I (one each, a tie, an empty one), XI with a 5" piece held, IV with a section of each colour, a table with decks in its objectives, a Move range over a ring.
+
+**Left out.** Nothing.
+
+**Phone test:** smoke step 5 (Move).
