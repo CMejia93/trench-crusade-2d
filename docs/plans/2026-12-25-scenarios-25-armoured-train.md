@@ -35,7 +35,7 @@ Here: Unlock Wagon, Carry Crate, Destroy Crate, Draw Supplies, Drop Crate, Escap
 |---|---|---|---|---|---|
 | 1 (part 1) | 2026-12-26 11:45 | 2026-12-26 12:40 | about 1 h | the PR of part 1 | Table, embankments, bridge and wagons; waits at the gate |
 | 1 (part 1, second table) | 2026-12-26 14:51 | 2026-12-26 16:40 | about 2 h | PR 279 | First table refused at the gate; trenched zones and a full No Man's Land; waits at the gate again |
-| 1 (part 1, third table) | 2026-12-26 16:48 | 2026-12-26 18:00 | about 1 h | PR 279 | Nothing behind the trenches; the AI's shooters stay in them; waits at the gate again |
+| 1 (part 1, third table) | 2026-12-26 16:48 | 2026-12-26 17:38 | 50 min | PR 279 | Nothing behind the trenches; the AI's shooters stay in them; waits at the gate again |
 
 ### Part 1 notes (2026-12-26)
 - **Stale check (75af02ec to 3f529de5):** steps hold with the Amendment above.
