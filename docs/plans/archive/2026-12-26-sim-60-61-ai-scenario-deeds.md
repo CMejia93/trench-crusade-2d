@@ -28,10 +28,51 @@ Written against fbeaf927 (main, 2026-12-26, planning conversation). No code chan
 **Tests:** `ScenarioDeedAiTest`, one position for each part, failing first (the Asset walks into the zone; the shot at the Mark over the dearer model; the defender goes to the bare cache); step 4 of SIM-60; `HuntAndHighGroundTest`, `RelicAndRaidTest`, `TurnedTableTest`; `python tools/quicktest.py --run`, slow `ScenarioTest`. Games of I, IX, XII and Elimination must come out as before, dice included (IX has Death From Above: leave IX out).
 Commits: `SIM: SIM-60 the AI plays for the Marks, the Asset and the deeds of II and XI (Rulebook p.80, p.97)`, `SIM: SIM-61 the AI plays for the relics and caches of III and VII (Rulebook p.81, p.90)`. **Phone test:** none.
 
+## Amendment (2026-12-26, code)
+- **Linebreaker (SIM-60, step 2):** the risk in the enemy's zone counts only as far as it is greater than where the Asset stands now. With the full risk the goal was almost never worth anything.
+- **Secrets (SIM-60, step 4):** `goals` read the enemy's top priority before it was revealed; it no longer does.
+- **Reliquaries (SIM-61, steps 2 and 3):** the AI wants only those its base can come near, from the cells it can claim them on. On the Burnt Convoy it went to the floor 3" above a Reliquary, and models on 40 mm bases went to gaps too narrow for them.
+- **Step 3's idle models: left as they are.** See the Outcome.
+- The goals are worked out once for each choice, not once for each place.
+
 ## Execution log: SIM-60
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| Claude Code (PC) | 2026-12-26T07:18:08-05:00 | 2026-12-26T08:24:13-05:00 | 1h 6m | e3320750 (PR 269) | done; amended |
 
 ## Execution log: SIM-61
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| Claude Code (PC) | 2026-12-26T07:48:00-05:00 | 2026-12-26T08:36:30-05:00 | 48m | 025adaac (PR 271) | done; amended |
+
+The two overlap: SIM-61 was written while SIM-60's checks ran. Part of both was waiting for other threads' builds.
+
+## Outcome (2026-12-26)
+**Intent.** The AI should play for what scores in II, III, VII and XI, not only for the dearest target.
+
+**Applied solution** (e3320750, PR 269; 025adaac, PR 271). `sceneKillWorth` adds 12 for each Victory Point a kill would score, times the chance of Out of Action; `breakThrough` is Linebreaker; `markerGoals` and `markerWorth` hold what the Reliquaries, caches and their deeds are worth. `HeuristicAi(sceneDeeds = false)` is the AI as it was, for comparison only.
+
+**Measured**, new AI against old, 400 games a row, sides and lists balanced:
+
+| Scenario | New won | Old won | Draws | New, draws half | Time per Turn |
+|---|---|---|---|---|---|
+| II | 197 | 189 | 14 | 51.0% (52.9% before Linebreaker's change) | -7.3% |
+| XI | 182 | 171 | 47 | 51.4% | +1.2% |
+| III | 167 | 142 | 91 | 53.1% (49.9% before the claim cells) | -19.0% |
+| VII | 194 | 197 | 9 | 49.6% | -12.1% |
+
+All are above 48%, so no weight was halved. The standard deviation of 400 games is about 2.5 points, so none of these is a proven gain: the new AI is as strong as the old one and scores most of these deeds more often.
+
+**Deeds scored in 400 games, new and old AI:**
+- II: High Risk, High Reward 72 and 61; Kill their Leaders 72 and 57; Sharpshooter 8 and 2; Linebreaker 3 and 0; Death From Above 0 and 0.
+- XI: Back to the Mud 83 and 73; Down with You 29 and 24; Castle Raider, Death From Above and King of the Hill 0 and 0.
+- III: Protect the Relic 70 and 63; Implacable Control 23 and 11; Relic Hunter 16 and 7; Blood Sacrifice 3 and 7.
+- VII: Save the Supplies! 173 and 162; Rampage 64 and 51; Daring Raid 17 and 31; Stop Them! 6 and 7.
+
+**Below the plan's five in 400:** Linebreaker, Blood Sacrifice (3 each), Castle Raider and Death From Above (none). The positions hardly come up: in 26 games of XI a Diving Charge was open for 12 of 3,725 actions, always beside a plain Charge at the same enemy, and no fight was with an enemy in cover on an objective. The Asset's way into the zone seldom beats an objective. The tests show the AI takes these when they are there. Daring Raid is scored less than before. The rare deeds are mostly chance: in earlier runs of 400, before the last changes, Sharpshooter was 3 and 12, Blood Sacrifice 7 and 10.
+
+**Step 3, not done:** over 60 games of III a side ends Turns 1 to 4 with 0.87, 0.38, 0.06 and 0.09 models by a Reliquary, and only 0.3 to 0.45 shooters with no target. Shooters do not hang back, so by the plan nothing was added. Reliquaries 5 and 6 are hardly claimable on the Burnt Convoy: SCENARIOS-31 (finding).
+
+**Same games as before:** I, IX, XII and Elimination, 12 each, dice included.
+
+**Tests:** 12 in `ScenarioDeedAiTest`; 2,343 quick tests; slow `ScenarioTest` 11 passed; CI green. **Phone test:** none.
