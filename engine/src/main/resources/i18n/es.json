@@ -3155,7 +3155,7 @@
  "ui.online.waitGuest": "Esperando a que entre un jugador...",
  "ui.online.waitStart": "Esperando a que {name} empiece...",
  "ui.options.about": "Acerca de",
- "ui.options.about.sounds": "@@",
+ "ui.options.about.sounds": "Efectos de sonido: Kenney, rubberduck, qubodup, HaelDB, Thimras, StarNinjas, Independent.nu, Exewin, Vehicle, The Free Firearm Sound Library y otros, todos CC0, de OpenGameArt.org.",
  "ui.options.about.text": "Reglas v1.1. Herramienta hecha por fans: no está afiliada a la editorial del juego.",
  "ui.options.always": "Siempre",
  "ui.options.ask": "Preguntarme",

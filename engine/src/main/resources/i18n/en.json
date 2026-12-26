@@ -3155,7 +3155,7 @@
  "ui.online.waitGuest": "Waiting for a player to join...",
  "ui.online.waitStart": "Waiting for {name} to start...",
  "ui.options.about": "About",
- "ui.options.about.sounds": "@@",
+ "ui.options.about.sounds": "Sound effects: Kenney, rubberduck, qubodup, HaelDB, Thimras, StarNinjas, Independent.nu, Exewin, Vehicle, The Free Firearm Sound Library and others, all CC0, from OpenGameArt.org.",
  "ui.options.about.text": "Rules v1.1. Fan-made tool: it is not affiliated with the game's publisher.",
  "ui.options.always": "Always",
  "ui.options.ask": "Ask me",
