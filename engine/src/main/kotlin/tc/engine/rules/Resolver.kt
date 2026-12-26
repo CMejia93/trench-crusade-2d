@@ -216,7 +216,7 @@ object Resolver {
         // Melt Armour (Tank-Splitter Sword): against a target with an Armour Characteristic of -1 or worse, wearing Armour or carrying a Shield, one Injury die counts as a 6.
         val melt = !ranged && "MELT ARMOUR" in weapon.tags && (defender.armour > 0 || data.gearOf(defender).any { "ARMOUR" in it.tags || "SHIELD" in it.tags })
         if (melt) add(Phase.INJURY, Tr.t("resolver.melt_armour_one_injury_die"), weapon.name, null, Kind.INFO, Tr.t("resolver.melt_armour_one_injury_die_2"))
-        val slayer = !ranged && "dragonslayer" in attacker.abilities
+        val slayer = !ranged && "dragonslayer" in attacker.abilities && weapon.id != "tank-splitter-sword"   // Prussia p.11: not affected by it
         if (slayer) add(Phase.INJURY, Tr.t("resolver.dragonslayer", "rule" to tc.engine.i18n.Names.rule("Dragonslayer")), "", null, Kind.INFO, Tr.t("resolver.dragonslayer", "rule" to tc.engine.i18n.Names.rule("Dragonslayer")))
         val spec = AttackSpec(hit, injDice, injMod, crit, auto, ctx.bloodbath, deadly = has(Stat.DEADLY), agonising = has(Stat.AGONISING), critAt = critAt, melt = melt, slayer = slayer)
         return ResolvedAttack(spec, log, targetTough, lines)

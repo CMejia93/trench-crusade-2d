@@ -62,6 +62,7 @@ import tc.engine.campaign.Threshold
 import tc.engine.campaign.def
 import tc.engine.campaign.isElite
 import tc.engine.campaign.patronsFor
+import tc.engine.campaign.threshold
 import tc.engine.campaign.shownName
 import tc.engine.campaign.shownRule
 import tc.engine.i18n.Tr
@@ -155,7 +156,7 @@ private fun NewCampaign(onBack: () -> Unit, onDone: (Campaign) -> Unit) {
                 Choice(r, r.name.removePrefix(Templates.PREFIX), note = priceText(Rosters.cost(data, r), Rosters.gloryCost(data, r)) + " · " + Tr.n("ui.n.model", r.size), enabled = why == null, reason = why?.let { "✖ $it" }, selected = r == pick)
             }, { pick = it; patron = null }, Modifier.fillMaxWidth().testTag("campaign.warband"), enabled = faction != null)
             pick?.let { r ->
-                val patrons = remember(r) { patronsFor(data, r.models.keys.map { data.model(it) }) }
+                val patrons = remember(r) { patronsFor(data, r.models.keys.map { data.model(it) }, r.variant) }
                 Label(Tr.t("ui.campaign.patron"))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     for (p in patrons) Chip(patronName(p.id), patron == p.id, { patron = p.id }, modifier0 = Modifier.testTag("campaign.patron"))
@@ -224,7 +225,7 @@ private fun NextGame(c: Campaign, stage: Stage, game: Int, error: String?, keep:
             Text(meeting(f), color = P.bone, fontSize = 14.sp)
             Text(scenarioName(f.scenario!!), color = P.ash, fontSize = 13.sp)
             if (Scenario.byId(f.scenario!!).rules.force.roles) Text(Tr.t(if (f.attacker == c.me) "ui.campaign.attacker" else "ui.campaign.defender"), color = P.ash, fontSize = 13.sp)
-            Text(Tr.t("ui.campaign.limits", "n" to Threshold.value(c.round), "m" to Threshold.fieldStrength(c.round)), color = P.ash, fontSize = 13.sp)
+            Text(Tr.t("ui.campaign.limits", "n" to c.players[c.me].warband.threshold(c.round), "m" to Threshold.fieldStrength(c.round)), color = P.ash, fontSize = 13.sp)
             if (c.live != null) Text(Tr.t("ui.campaign.left"), color = P.amber, fontSize = 13.sp)
             TacticalButton(Tr.t("ui.campaign.force"), onForce, Modifier.fillMaxWidth().testTag("camp.force"))
             TacticalButton(Tr.t("ui.campaign.miss"), { missing = true }, Modifier.fillMaxWidth().testTag("camp.miss"), filled = false)
@@ -400,8 +401,8 @@ private fun PhaseScreen(c: Campaign, onBack: () -> Unit, keep: (Campaign) -> Uni
 }
 
 private fun stepOf(a: Ask) = when (a) {
-    Ask.RANSOM_ASK, Ask.RANSOM_PAY, Ask.TRAUMA_REROLL, Ask.ENGINE, Ask.HOSPITAL -> "trauma"
-    Ask.PROMOTION_DIE, Ask.TABLE, Ask.SKILL, Ask.EXPERTISE, Ask.DEED_XP, Ask.WAR_STORIES, Ask.SKILL_ITEM, Ask.FREE_SKILL, Ask.PARTNER, Ask.WORM, Ask.SWAP, Ask.SWAP_FOR -> "promotions"
+    Ask.RANSOM_ASK, Ask.RANSOM_PAY, Ask.TRAUMA_REROLL, Ask.ENGINE, Ask.HOSPITAL, Ask.BARGAIN -> "trauma"
+    Ask.PROMOTION_DIE, Ask.TABLE, Ask.SKILL, Ask.EXPERTISE, Ask.DEED_XP, Ask.WAR_STORIES, Ask.SKILL_ITEM, Ask.FREE_SKILL, Ask.PARTNER, Ask.WORM, Ask.SWAP, Ask.SWAP_FOR, Ask.CURSE -> "promotions"
     Ask.REINFORCE, Ask.RECRUIT -> "reinforcements"
     Ask.QUARTERMASTER -> "quartermaster"
     else -> "exploration"

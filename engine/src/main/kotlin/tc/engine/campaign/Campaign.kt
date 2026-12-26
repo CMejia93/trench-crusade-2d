@@ -62,6 +62,8 @@ data class CampaignWarband(
     val perks: List<String> = emptyList(),
     /** Warband limits of pieces of Battlekit raised by 1 (Knowledge of Sciences, Money Can Buy Anything): the item, once for each time. */
     val limitRaises: List<String> = emptyList(),
+    /** Killed in this Campaign Phase, and may still be brought back in its Quartermaster Step: Re-creation (Sultanate p.25), Resurrection (Trench Pilgrims p.11). */
+    val fallen: List<CampaignModel> = emptyList(),
     /** The next number for a model or an item; never used twice. */
     val nextId: Int = 1,
 )
@@ -99,6 +101,8 @@ data class CampaignModel(
     val promotionFails: Int = 0,
     /** Tokens of the model key that a discovery gave the model (Holy DNA, the Golem's own...), by rule id (Rulebook pp.61-63). */
     val gifts: List<String> = emptyList(),
+    /** Experience Points of a Re-creation, for the next Promotions Step (our reading: the Quartermaster Step makes no Advancement Rolls). */
+    val owedXp: Int = 0,
     /** It cannot play the next game (Minor Wound, Rulebook p.54). */
     val sitsOut: Boolean = false,
 ) {
@@ -132,6 +136,9 @@ object Threshold {
     fun value(n: Int) = VALUES[(n - 1).coerceIn(VALUES.indices)]
     fun fieldStrength(n: Int) = FIELD[(n - 1).coerceIn(FIELD.indices)]
 }
+
+/** The Threshold Value of the warband's game [game]: 200 less for a Papal States Intervention Force (Specialist Force, New Antioch p.16). */
+fun CampaignWarband.threshold(game: Int): Int = Threshold.value(game) + (tc.engine.roster.Variants.byId(variant)?.budgetAdjust ?: 0)
 
 object Campaigns {
     /** The version of the save format; [fromJson] brings older ones up to it and refuses newer ones. */

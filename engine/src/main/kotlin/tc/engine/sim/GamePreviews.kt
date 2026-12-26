@@ -500,7 +500,7 @@ fun GameState.explainCharge(m: ModelState, plan: Plan, target: ModelState? = nul
 )
 
 /** Weapon tags that are bookkeeping (armoury, hands, requirements), not Keywords that change an attack. */
-private val QUIET_TAGS = setOf("INNATE", "ABILITY-ATTACK", "CONSUMABLE", "UNMODELED", "DEPLOYABLE", "GLORY", "SPECIAL", "HELD", "TWO-HANDED", "SHOVEL",
+private val QUIET_TAGS = setOf("INNATE", "ABILITY-ATTACK", "CONSUMABLE", "UNMODELED", "CAMPAIGN-ONLY", "DEPLOYABLE", "GLORY", "SPECIAL", "HELD", "TWO-HANDED", "SHOVEL",
     "BAYONET LUG", "SHIELD COMBO", "PISTOL", "RELOAD", "HEAVY", "CUMBERSOME", "BLOCK", "GRENADE")
 
 /** How the attack is made, for the prompt: Shoot or Fight with a carried weapon; otherwise the spell or ability that makes it. */

@@ -69,9 +69,7 @@ class NotSimulatedLabelsTest {
     }
 
     /** Texts that rightly say "not simulated" in part, with nothing else flagging it: "file|id|rule name" to the reason. */
-    private val textAllow = mapOf(
-        "faction-rules|prussia|Tank-Splitter Sword" to "Patron Skills are a campaign rule: the Dragonslayer exemption has nothing to exempt",
-        "rule-info|amalgam-rules|Absorb, Trample, Unstoppable, Curse on Creation" to "Curse on Creation is a campaign rule",
+    private val textAllow = mapOf<String, String>(
     )
 
     /** DOCS-15: seven texts said "not simulated" inside them, where the label check does not look, of rules the engine applies. */
@@ -124,6 +122,6 @@ class NotSimulatedLabelsTest {
         }
         for ((tag, key) in keys) assertTrue(warns(key to 1).none { it.startsWith("Weapon rules") || (tag in it && "not simulated" in it) }, "$tag $key: ${warns(key to 1)}")
         val hospital = "combat-engineer+field-hospital"
-        assertTrue(warns(hospital to 1).any { "Field Hospital" in it && "not simulated" in it }, "$hospital: ${warns(hospital to 1)}")
+        assertTrue(warns(hospital to 1).any { "Field Hospital" in it && "campaign" in it }, "$hospital: ${warns(hospital to 1)}")
     }
 }

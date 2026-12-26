@@ -943,7 +943,7 @@
   },
   "amalgam-rules": {
    "name": "Absorb, Trample, Unstoppable, Curse on Creation",
-   "text": "Amalgam (p.16): Absorb (removes BLOOD MARKERS and may restore TOUGH), Trample ACTION (IGNORE ARMOUR attack on a Down enemy), Unstoppable (no free strikes from 32mm or smaller), Curse on Creation (campaign, not simulated)."
+   "text": "Amalgam (p.16): Absorb (removes BLOOD MARKERS and may restore TOUGH), Trample ACTION (IGNORE ARMOUR attack on a Down enemy), Unstoppable (no free strikes from 32mm or smaller), Curse on Creation (campaign: 6 Grail Thralls for a second Amalgam)."
   },
   "knight-companion-ranged": {
    "name": "Knight Companion of the Fly (Ranged +1)",

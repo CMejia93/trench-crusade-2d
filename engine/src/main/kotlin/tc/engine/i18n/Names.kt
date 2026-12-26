@@ -55,10 +55,11 @@ object Names {
     fun shown(english: String): String = Tr.each { if (Tr.lang != Lang.ES) english else known(english) ?: english }
 
     /** A rule's printed heading as the player reads it: its name, with the note "(not simulated)" that some carry in the player's language too. */
-    fun heading(english: String): String = Tr.each { if (english.endsWith(NOT_SIMULATED)) cardHeading(english.removeSuffix(NOT_SIMULATED)) + " " + Tr.t("info.not_simulated") else cardHeading(english) }
+    fun heading(english: String): String = Tr.each { if (english.endsWith(NOT_SIMULATED)) cardHeading(english.removeSuffix(NOT_SIMULATED)) + " " + Tr.t("info.not_simulated") else if (english.endsWith(CAMPAIGN)) cardHeading(english.removeSuffix(CAMPAIGN)) + " " + Tr.t("info.campaign") else cardHeading(english) }
     /** APP-154: an item card's rule heading: the `card` table, else the name of the data, else a rule or weapon with the same id. */
     private fun cardHeading(english: String): String = if (Tr.lang != Lang.ES) english else table[NameKind.CARD]?.get(idOf(english)) ?: shown(english).takeIf { it != english } ?: table[NameKind.RULE]?.get(idOf(english)) ?: table[NameKind.WEAPON]?.get(idOf(english)) ?: english
     private const val NOT_SIMULATED = " (not simulated)"
+    private const val CAMPAIGN = " (campaign)"
 
     /** The name to show for [id], whose name in the data is [english]: the Spanish one under Spanish, found by id or else by the English name. */
     fun show(kind: NameKind, id: String, english: String): String =

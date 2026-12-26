@@ -929,7 +929,7 @@
    },
    "rules": [
     {
-     "name": "Famous Deeds (not simulated)",
+     "name": "Famous Deeds (campaign)",
      "text": "Al final de cada partida, tu Warband recibe 1 ☼ por cada modelo con Orden de caballería que esté en el campo de batalla. Solo campaña.",
      "enHash": "a4464c6c403429d7"
     }
@@ -942,7 +942,7 @@
    },
    "rules": [
     {
-     "name": "Privileged Access (not simulated)",
+     "name": "Privileged Access (campaign)",
      "text": "Elige 1 arma o armadura de tus tablas de armería que tenga la regla especial Límite. Anota en la lista de tu Warband que el límite aumenta en 1. El aumento se mantiene aunque el modelo que tiene el Título de batalla se quite de tu lista más adelante en la campaña. Te animamos a inventar un título especial para el arma o la armadura a la que has obtenido acceso.",
      "enHash": "92e1acc55ee7d415"
     }
@@ -968,7 +968,7 @@
    },
    "rules": [
     {
-     "name": "Battlefield Surgery (not simulated)",
+     "name": "Battlefield Surgery (campaign)",
      "text": "Un Hospital de campaña no puede asignarse a un modelo, sino que se añade a tu arsenal. Si tu Warband también incluye un Médico de combate, un Alquimista jabiriano o una Hermana de san Cosme, al final del paso de Trauma en la fase de campaña puedes usar un Hospital de campaña para tratar a 1 modelo de tu Warband que tenga 1 o más cicatrices de batalla. Si lo haces, tira 2D6. Con un resultado de 7+ puedes quitar 1 de las cicatrices de batalla del modelo; con un resultado de 3-6 no pasa nada; con un resultado de 2 el modelo recibe 1 cicatriz de batalla adicional.",
      "enHash": "f2bfcaec169cf4a0"
     }
@@ -1030,7 +1030,7 @@
    },
    "rules": [
     {
-     "name": "Holy Machine (not simulated)",
+     "name": "Holy Machine (campaign)",
      "text": "Una Máquina de resurrección no se asigna a un modelo (simplemente añádela a tu arsenal). Una vez durante la campaña, puedes usar la Máquina de resurrección para cambiar el resultado obtenido en la tabla de Trauma por un resultado de Recuperación total. La Máquina de resurrección se consume cuando se usa.",
      "enHash": "15736868e1304427"
     }
@@ -1043,7 +1043,7 @@
    },
    "rules": [
     {
-     "name": "Helpful Servitor (not simulated)",
+     "name": "Helpful Servitor (campaign)",
      "text": "Un Gólem de salvamento no se asigna a un modelo (simplemente añádelo a tu arsenal). Al final de cada partida, tu Warband recibe D6x5 👑 adicionales por cada Gólem de salvamento que tenga en su arsenal. Solo campaña.",
      "enHash": "b0455a6557dabe77"
     }
@@ -1336,12 +1336,12 @@
   "esaus-bargain": {
    "rules": [
     {
-     "name": "Of the Field (not simulated)",
+     "name": "Of the Field (campaign)",
      "text": "Duplica los puntos de experiencia que gana el modelo. Solo campaña.",
      "enHash": "2d9d9bce42e5fc70"
     },
     {
-     "name": "Mnemoharvest (not simulated)",
+     "name": "Mnemoharvest (campaign)",
      "text": "Después de una tirada de Trauma de un modelo con al menos 1 Skill puedes tratarla como Recuperación total; si lo haces, quita 1 Skill del modelo. Solo campaña.",
      "enHash": "2332007e74f6b1d8"
     }
@@ -2010,7 +2010,7 @@
    },
    "rules": [
     {
-     "name": "Manifold Blessings (campaign) (not simulated)",
+     "name": "Manifold Blessings (campaign)",
      "text": "Un Santuario Anacoreta santificado no tiene la palabra clave UNPROMOTABLE y puede ascender a la categoría ELITE en el paso de ascensos y experiencia de la fase de campaña.",
      "enHash": "634f56c2ead8c059"
     }

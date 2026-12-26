@@ -83,10 +83,14 @@ fun CampaignWarband.rules(): CampaignRules = CampaignRules(maxElites = if (model
     moreTroops = models.any { m -> m.skills.any { it == "logistical-skills" || it == "sultans-favour" } },
     spare = arsenal.filter { it.id != Rosters.GUN_BATTERY || variant != "ironwall" }.groupingBy { it.id }.eachCount(),
     allowed = (if (FIRE_SHIELDS in perks) setOf("fire-shield") else emptySet()) + models.mapNotNull { it.choices["imported-wares"] },
+    moreOf = if (CURSE in perks) mapOf("amalgam" to 1) else emptyMap(),
     eliteKit = if (models.any { "whats-mine-is-yours" in it.skills }) 3 else 0)
 
 /** The pieces of Battlekit whose limit is 1 higher, once for each time: Battlefield Titles, and the Skills of the models still in the warband (Rulebook pp.46, 47, 68). */
 fun CampaignWarband.raises(): List<String> = limitRaises + models.flatMap { m -> listOf("knowledge-of-sciences", "money-can-buy-anything").mapNotNull { m.choices[it] } }
+
+/** The warband made its second Amalgam (Curse on Creation, Black Grail p.16): a perk. */
+const val CURSE = "curse-on-creation"
 
 /** Armour treated with Golgotha tektites (Rulebook p.63): the mark on the [Item] and the rule the model plays with. */
 const val TEKTITES = "golgotha-tektites"

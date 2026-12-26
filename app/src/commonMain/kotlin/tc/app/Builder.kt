@@ -219,6 +219,7 @@ internal fun UnitEditor(base: ModelDef, startKey: String, data: GameData, confir
                         fixed -> Tr.t("ui.builder.always")
                         limit != null -> Tr.t("ui.builder.limit", "n" to limit)
                         "UNMODELED" in tagsOf(id) -> Tr.t("ui.builder.notSim")
+                        "CAMPAIGN-ONLY" in tagsOf(id) -> Tr.t("ui.builder.campaignOnly")
                         else -> ""
                     }
                     Row(Modifier.fillMaxWidth().clickable(enabled = !fixed) { if (ok) toggle(id, !has(id)) else device.toast(why, long = true) }, verticalAlignment = Alignment.CenterVertically) {

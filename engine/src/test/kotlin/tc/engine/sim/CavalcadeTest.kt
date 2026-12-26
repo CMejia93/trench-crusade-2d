@@ -65,8 +65,8 @@ class CavalcadeTest {
         assertEquals(2, g.models[0].blood, "only the first")
     }
 
-    @Test fun `only the campaign rule is left as not simulated`() {
-        assertEquals(listOf("Blood of the Lamb: the Castigators' extra Battle Scar (campaign)"), Variants.byId("cavalcade")!!.notSimulated)
+    @Test fun `nothing is left as not simulated`() {
+        assertEquals(emptyList(), Variants.byId("cavalcade")!!.notSimulated)
         for (id in listOf("day-of-his-wrath", "hyssop-weave", "sacrificial-lamb")) assertFalse("UNMODELED" in data.rule(id).tags, id)
     }
 }

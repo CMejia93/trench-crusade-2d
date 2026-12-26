@@ -258,7 +258,7 @@ private fun GameState.campaignParts(a: ModelState, w: WeaponDef, t: ModelState, 
     if (a.shocked) add(Names.rule("Shell-shocked") to -1)
     if (w.kind != WeaponKind.MELEE) return@buildList
     // BLOCK as a Keyword of the model (Necromantic Ward, Rulebook p.46)
-    if (a.chargedThisTurn && "necromantic-ward" in t.def.abilities) add(Tr.t("mod.block", "rule" to "BLOCK") to -1)
+    if (a.chargedThisTurn && "necromantic-ward" in t.def.abilities && data.weaponsOf(t.def).none { x -> x.effects.any { it.scope == tc.engine.data.Scope.DEFENDING && tc.engine.data.Cond.CHARGED in it.conditions } }) add(Tr.t("mod.block", "rule" to "BLOCK") to -1)
     // Patron Skills (Rulebook pp.49-50)
     if ("david-and-goliath" in a.def.abilities && t.def.baseMm >= 40) add(Tr.t("mod.large_base", "rule" to Names.rule("David and Goliath")) to 1)
     if ("janissary-training" in a.def.abilities && a.id == active?.id && act.chargedFirst) add(Tr.t("mod.first_charge", "rule" to Names.rule("Janissary Training")) to 1)

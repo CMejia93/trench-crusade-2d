@@ -90,7 +90,7 @@ fun CampaignWarband.forcePick(data: GameData, game: Int, scenario: Scenario, att
         ForcePick.Candidate(m.id, m.value, data.totalCost(d) + 30 * data.gloryCost(d), "ELITE" in d.keywords, data.isLeader(d),
             when { m.sitsOut -> Tr.t("force.sits_out", "m" to m.shownName(data, variant)); sick -> Tr.t("force.no_treatment", "m" to m.shownName(data, variant), "n" to TREATMENT_COST); else -> null })
     }
-    val ducats = Threshold.value(game); val most = if (rules.fieldStrength) Threshold.fieldStrength(game) else models.size
+    val ducats = threshold(game); val most = if (rules.fieldStrength) Threshold.fieldStrength(game) else models.size
     val halved = rules.halved == (if (attacker) HalvedForce.ATTACKER else HalvedForce.DEFENDER)
     return when { !halved -> ForcePick(all, ducats, most, rules.eliteFirst); halveModels -> ForcePick.halvedModels(all, ducats, most, rules.eliteFirst); else -> ForcePick.halvedDucats(all, ducats, most, rules.eliteFirst) }
 }

@@ -118,7 +118,7 @@ class CavalcadeV11Test {
         )
         val r = Roster("t", mapOf(*full), 1000, "cavalcade", 10)
         assertEquals(emptyList(), Rosters.validate(data, r).filter { it.severity == Severity.ERROR }.map { it.text })
-        assertTrue(Rosters.validate(data, r).any { it.severity != Severity.ERROR && "not simulated" in it.text })
+        assertTrue(Rosters.validate(data, r).none { "Blood of the Lamb" in it.text }, "played since BUILD-1")
         // printed prices: War Prophet 90, Communicant 5 Glory and no ducats, Hyssop Weave 10, Sacrificial Lamb 5, STRONG Nun +5
         val plain = Rosters.cost(data, Roster("t", mapOf(*full), 1000, null, 10))
         assertEquals(plain - 100, Rosters.cost(data, r))

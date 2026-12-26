@@ -44,6 +44,8 @@ object CampaignAi {
             Ask.LUCKY -> if (q.options[0].text.toInt() > q.options[1].text.toInt()) CampaignPhase.YES else CampaignPhase.NO
             Ask.DISCOVERY -> DISCOVERIES.firstOrNull { it in ids } ?: ids.first()
             Ask.DISCOVERY_MODEL -> best { it.worth(data, w) }
+            Ask.BARGAIN -> if (q.about in GRAVE || m!!.scars >= 2) ids.last() else CampaignPhase.NO
+            Ask.CURSE -> CampaignPhase.YES
             Ask.PARTNER -> best { it.worth(data, w) }
             Ask.WORM -> ids.firstOrNull { it in GRAVE } ?: ids.first()
             Ask.SWAP -> "enough"
@@ -67,7 +69,7 @@ object CampaignAi {
 
     /** Reinforcements when they give more than the Strongbox, the Arsenal and an average exploration would. */
     private fun reinforce(data: GameData, v: PhaseView, w: CampaignWarband, who: Int): String {
-        val gain = Threshold.value(v.now.round + 1) - w.models.sumOf { it.value }
+        val gain = w.threshold(v.now.round + 1) - w.models.sumOf { it.value }
         val lose = w.strongbox + w.arsenal.sumOf { Quartermaster.sale(data, w, it).ducats } + 35 * Exploration.dice(v.now.players[who].played) + 40
         return if (gain > lose) CampaignPhase.YES else CampaignPhase.NO
     }
@@ -96,6 +98,7 @@ object CampaignAi {
         if (!d.reinforcing) {
             for (i in d.band.arsenal.filter { it.id == "curative-fluids" || it.id == "salvaged-resurrection-machine" })
                 d.band.models.filter { it.scars > 0 }.maxByOrNull { it.scars * 1000 + it.worth(data, d.band) }?.let { m -> if (!act(Act.Heal(i.uid, m.id, m.injuries.firstOrNull { it !in MILD }))) act(Act.Heal(i.uid, m.id)) }
+            for (f in d.band.fallen.sortedByDescending { it.value }) act(Act.Raise(f.id))
             if (GIFT in d.band.perks) gloryItems(data, d).firstOrNull { act(Act.Buy(it, gift = true)) }
             outfit(data, { d }, ::act)
             for (i in d.band.arsenal.filter { "ARSENAL" !in tags(it.id) && it.id != Rosters.GUN_BATTERY }) act(Act.Sell(i.uid))
@@ -103,7 +106,7 @@ object CampaignAi {
         // losses made good, then growth: up to the models and ducats the next game lets it field
         var tries = 0
         while (d.band.models.size < Threshold.fieldStrength(d.game) && tries++ < 12) {
-            val room = Threshold.value(d.game) - d.band.models.sumOf { it.value }
+            val room = d.band.threshold(d.game) - d.band.models.sumOf { it.value }
             val key = recruits(data, d, minOf(d.band.strongbox, room)).firstOrNull { k -> act(Act.Hire(k.substringBefore('+'))) } ?: break
             equip(data, key, d.band.models.last().id, { d }, ::act)
         }
@@ -161,7 +164,7 @@ object CampaignAi {
         val stock = Quartermaster.stock(data, d().band).filter { id -> data.rules[id]?.tags?.let { "GLORY" !in it && ("ARMOUR" in it || "SHIELD" in it || "HEADGEAR" in it) } == true }
             .sortedByDescending { Quartermaster.price(data, d().band, it).ducats }
         for (id in who) for (s in stock) {
-            if (d().band.models.sumOf { it.value } + Quartermaster.price(data, d().band, s).ducats > Threshold.value(d().game)) continue
+            if (d().band.models.sumOf { it.value } + Quartermaster.price(data, d().band, s).ducats > d().band.threshold(d().game)) continue
             act(Act.Buy(s, id))
         }
     }

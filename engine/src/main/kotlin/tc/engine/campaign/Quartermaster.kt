@@ -36,7 +36,14 @@ object Quartermaster {
         data class Retire(val model: Int) : Act()
         /** Buy [id] (`id@SRC` from another armoury) for [model], or for the Arsenal. [gift]: the free Glory Item of the Treasure of the Holies. */
         data class Buy(val id: String, val model: Int? = null, val gift: Boolean = false) : Act()
-        data class Sell(val uid: Int) : Act()
+        /** [full]: at its full price, once in each step (Mammonite Trade Network, Court p.21). */
+        data class Sell(val uid: Int, val full: Boolean = false) : Act()
+        /** Sell a Wretched itself (Chattel, Heretic Legions p.11). */
+        data class Chattel(val model: Int) : Act()
+        /** Bring back a model of [CampaignWarband.fallen]: Re-creation (Sultanate p.25), Resurrection (Trench Pilgrims p.11). */
+        data class Raise(val model: Int) : Act()
+        /** Another of the loadouts of a Mamluk Faris or a Sipahi: the entry it is then (Mercenaries p.12). */
+        data class Loadout(val model: Int, val entry: String) : Act()
         /** Hand the piece [uid] to [model], or put it in the Arsenal. */
         data class Move(val uid: Int, val model: Int? = null) : Act()
         /** Put [model] in the Fireteam of rule [team], or in none. */
@@ -47,7 +54,7 @@ object Quartermaster {
         data class Title(val uid: Int, val id: String) : Act()
 
         fun write(): String = when (this) {
-            is Hire -> "hire $entry"; is Retire -> "retire $model"; is Buy -> (if (gift) "gift" else "buy") + " $id ${model ?: "-"}"; is Sell -> "sell $uid"
+            is Hire -> "hire $entry"; is Retire -> "retire $model"; is Buy -> (if (gift) "gift" else "buy") + " $id ${model ?: "-"}"; is Sell -> (if (full) "sellfull" else "sell") + " $uid"; is Chattel -> "chattel $model"; is Raise -> "raise $model"; is Loadout -> "loadout $model $entry"
             is Move -> "move $uid ${model ?: "-"}"; is Team -> "team $model ${team ?: "-"}"; is Heal -> "heal $uid $model ${injury ?: "-"}"; is Title -> "title $uid $id"
         }
         companion object {
@@ -55,7 +62,8 @@ object Quartermaster {
             fun read(t: String): Act? = try {
                 val p = t.split(' '); fun or(i: Int) = p[i].takeIf { it != "-" }
                 when (p[0]) {
-                    "hire" -> Hire(p[1]); "retire" -> Retire(p[1].toInt()); "buy", "gift" -> Buy(p[1], or(2)?.toInt(), p[0] == "gift"); "sell" -> Sell(p[1].toInt())
+                    "hire" -> Hire(p[1]); "retire" -> Retire(p[1].toInt()); "buy", "gift" -> Buy(p[1], or(2)?.toInt(), p[0] == "gift"); "sell", "sellfull" -> Sell(p[1].toInt(), p[0] == "sellfull")
+                    "chattel" -> Chattel(p[1].toInt()); "raise" -> Raise(p[1].toInt()); "loadout" -> Loadout(p[1].toInt(), p[2])
                     "move" -> Move(p[1].toInt(), or(2)?.toInt()); "team" -> Team(p[1].toInt(), or(2)); "heal" -> Heal(p[1].toInt(), p[2].toInt(), or(3)); "title" -> Title(p[1].toInt(), p[2]); else -> null
                 }
             } catch (e: Exception) { null }
@@ -63,7 +71,7 @@ object Quartermaster {
     }
 
     /** Where the warband stands: the [game] it prepares, and in this step the models hired and those that paid ☼ to learn a Goetic Power. */
-    data class Desk(val band: CampaignWarband, val game: Int, val hired: List<Int> = emptyList(), val taught: List<Int> = emptyList(), val reinforcing: Boolean = false)
+    data class Desk(val band: CampaignWarband, val game: Int, val hired: List<Int> = emptyList(), val taught: List<Int> = emptyList(), val reinforcing: Boolean = false, val traded: Boolean = false)
 
     /** [desk] null: refused, for [why]. */
     class Result(val desk: Desk?, val why: String? = null, val note: String = "", val args: Map<String, String> = emptyMap(), val model: Int? = null)
@@ -102,9 +110,9 @@ object Quartermaster {
         if (Variants.byId(w.variant)?.coldSteel == true && data.weapons[id].let { it != null && it.kind == WeaponKind.MELEE && "INNATE" !in it.tags } && (w.arsenal + w.models.flatMap { it.kit }).none { it.id == id }) cost / 2 else 0
 
     /** What a piece sells for: half its Cost, rounded up (Rulebook p.63); one bought for less than that sells for no more than it cost, so that nothing is gained by trading. */
-    fun sale(data: GameData, w: CampaignWarband, i: Item): Price {
+    fun sale(data: GameData, w: CampaignWarband, i: Item, full: Boolean = false): Price {
         val v = if (i.source == null) Variants.byId(w.variant)?.kitCost?.get(i.id) else null
-        fun half(list: Int, paid: Int) = ((list + 1) / 2).let { if (i.free) it else minOf(it, paid) }
+        fun half(list: Int, paid: Int) = (if (full) list else (list + 1) / 2).let { if (i.free) it else minOf(it, paid) }
         return Price(half(v ?: data.itemCost(w.faction, i.id, i.source), i.paidDucats), half(if (v != null) 0 else data.itemGlory(w.faction, i.id, i.source), i.paidGlory))
     }
 
@@ -160,7 +168,7 @@ object Quartermaster {
         if (p.ducats > strongbox) Tr.t("campaign.no.ducats") else if (p.glory > maxOf(0, glory)) Tr.t("campaign.no.glory") else null
 
     /** What the Builder's list offers model [id]: `Rosters.options` under the campaign's rules. */
-    fun options(data: GameData, w: CampaignWarband, id: Int, game: Int) = w.models.first { it.id == id }.let { Rosters.options(data, w.toRoster(data, Threshold.value(game)), it.key(data), w.rules()) } + imported(data, w, id, game)
+    fun options(data: GameData, w: CampaignWarband, id: Int, game: Int) = w.models.first { it.id == id }.let { Rosters.options(data, w.toRoster(data, Threshold.value(game)), it.key(data), w.rules()) }.filter { it.id != MARTYR || it.has } + imported(data, w, id, game)
     /** The piece an Imported Wares names, which is in no list of the warband (Rulebook p.49). */
     private fun imported(data: GameData, w: CampaignWarband, id: Int, game: Int): List<KitOption> {
         val m = w.models.first { it.id == id }; val item = m.choices["imported-wares"]?.takeIf { c -> m.kit.none { it.id == c } } ?: return emptyList()
@@ -175,7 +183,10 @@ object Quartermaster {
             is Act.Hire -> hire(data, d, act.entry)
             is Act.Retire -> retire(d, act.model)
             is Act.Buy -> buy(data, d, act)
-            is Act.Sell -> sell(data, d, act.uid)
+            is Act.Sell -> sell(data, d, act)
+            is Act.Chattel -> chattel(data, d, act.model)
+            is Act.Raise -> raise(data, d, act.model)
+            is Act.Loadout -> loadout(data, d, act)
             is Act.Move -> move(data, d, act)
             is Act.Team -> team(data, d, act)
             is Act.Heal -> heal(d, act)
@@ -215,6 +226,7 @@ object Quartermaster {
     private fun buy(data: GameData, d: Desk, a: Act.Buy): Result {
         val w = d.band; val bare = a.id.substringBefore('@'); val t = tags(data, bare)
         if (bare !in data.weapons && bare !in data.rules) return no(Tr.t("campaign.no.listed"))
+        if (bare == MARTYR) return no(Tr.t("campaign.no.listed"))   // only the dead become one (Trench Pilgrims p.11)
         val m = a.model?.let { id -> w.models.firstOrNull { it.id == id } ?: return no(Tr.t("campaign.no.target")) }
         if (m == null && d.reinforcing) return no(Tr.t("campaign.no.arsenal"))
         val inStock = a.id in stock(data, w)
@@ -250,20 +262,89 @@ object Quartermaster {
         arsenal.firstOrNull { it.uid == uid }?.let { it to null } ?: models.firstNotNullOfOrNull { m -> m.kit.firstOrNull { it.uid == uid }?.let { it to m } }
     private fun CampaignWarband.without(uid: Int) = copy(arsenal = arsenal.filter { it.uid != uid }, models = models.map { m -> if (m.kit.any { it.uid == uid }) m.copy(kit = m.kit.filter { it.uid != uid }) else m })
 
-    private fun sell(data: GameData, d: Desk, uid: Int): Result {
+    /** A piece its model can neither sell nor hand on: INNATE or PERMANENT, or the Weapon of a Knight of the Rotten Cross (Black Grail p.11). */
+    fun stuck(data: GameData, w: CampaignWarband, i: Item): Boolean = tags(data, i.id).any { it == "INNATE" || it == "PERMANENT" } ||
+        (w.faction == "Black Grail" && i.source != null && i.id in data.weapons)
+
+    /** May this warband sell a piece for its full price in this step (Mammonite Trade Network)? */
+    fun trades(d: Desk): Boolean = d.band.variant == "greed" && !d.traded && !d.reinforcing
+
+    /** What a Wretched sells for: 25 ducats and half of its Battlekit's (Chattel, Heretic Legions p.11); null for any other model. */
+    fun chattelPrice(data: GameData, w: CampaignWarband, m: CampaignModel): Price? =
+        if ("chattel" !in m.def(data, w.variant).abilities) null else Price(25 + m.kit.filter { !stuck(data, w, it) }.sumOf { sale(data, w, it).ducats }, 0)
+    private fun chattel(data: GameData, d: Desk, id: Int): Result {
+        val m = d.band.models.firstOrNull { it.id == id } ?: return no(Tr.t("campaign.no.target"))
+        val p = chattelPrice(data, d.band, m) ?: return no(Tr.t("campaign.no.target"))
+        return Result(d.copy(band = d.band.copy(models = d.band.models - m).pay(Price(-p.ducats, 0))), note = "chattel", args = mapOf("cost" to p.shown()), model = id)
+    }
+
+    private const val MARTYR = "martyr-penitent"
+    private const val MARTYR_COST = 45
+    /** What it costs to bring the dead [m] back, or null for a model that stays dead. */
+    fun returns(data: GameData, w: CampaignWarband, m: CampaignModel): Price? {
+        val a = m.def(data, w.variant).abilities
+        return when {
+            m.base == "takwin-homunculus" -> Price((m.value + 1) / 2, 0)
+            "resurrection" in a && MARTYR !in a && MARTYR !in Variants.byId(w.variant)?.forbiddenKit.orEmpty() -> Price(MARTYR_COST, 0)
+            else -> null
+        }
+    }
+    private fun raise(data: GameData, d: Desk, id: Int): Result {
+        val w = d.band; val f = w.fallen.firstOrNull { it.id == id } ?: return no(Tr.t("campaign.no.target"))
+        val p = returns(data, w, f) ?: return no(Tr.t("campaign.no.target"))
+        w.short(p)?.let { return no(it) }
+        val left = w.pay(p).copy(fallen = w.fallen - f)
+        val after = if (f.base == "takwin-homunculus") {
+            if (f.promoted && f.scars >= 2) return no(Tr.t("campaign.no.unfit"))
+            left.copy(models = w.models + if (f.promoted) f.copy(scars = f.scars + 1, owedXp = f.owedXp + 1) else f)
+        } else {
+            // the Battlekit and Zealot Strength stay; scars, Experience and Advancements do not; Martyrdom Pills would do nothing for it
+            val (pills, kit) = f.kit.partition { it.id == "martyrdom-pills" }
+            val extra = data.itemCost(w.faction, MARTYR)
+            left.copy(models = w.models + CampaignModel(f.id, f.name, f.base, MARTYR_COST - extra, 0, f.upgrades + Item(w.nextId, MARTYR, paidDucats = extra, bound = true), kit, f.strips),
+                arsenal = left.arsenal + pills, nextId = w.nextId + 1)
+        }
+        fresh(data, w, after, d.game)?.let { return no(it) }
+        return Result(d.copy(band = after), note = "raised", args = mapOf("cost" to p.shown()), model = id)
+    }
+
+    /** The other loadouts of a Mamluk Faris or a Sipahi, by entry. */
+    fun loadouts(data: GameData, w: CampaignWarband, m: CampaignModel): List<String> {
+        val stem = LOADED.firstOrNull { m.base.startsWith(it) } ?: return emptyList()
+        val same = m.base.removeSuffix("-polearm").removeSuffix("-pistol")
+        return entries(data, w).filter { it.startsWith(stem) && it != m.base && it.removeSuffix("-polearm").removeSuffix("-pistol") == same }
+    }
+    private val LOADED = listOf("mamluk-faris", "sipahi-automaton")
+    private fun loadout(data: GameData, d: Desk, a: Act.Loadout): Result {
+        val w = d.band; val m = w.models.firstOrNull { it.id == a.model } ?: return no(Tr.t("campaign.no.target"))
+        if (a.entry !in loadouts(data, w, m)) return no(Tr.t("campaign.no.target"))
+        // a loadout is swapped whole: what was sold or lost of it does not come back this way
+        val rest = m.kit.toMutableList()
+        for (i in recruit(data, w, m.base).first.kit) { val k = rest.indexOfFirst { it.id == i.id }; if (k < 0) return no(Tr.t("campaign.no.loadout")); rest.removeAt(k) }
+        val (new, next) = recruit(data, w, a.entry)
+        val kit = new.kit + rest
+        val now = m.copy(base = new.base, kit = kit, paidDucats = m.value - m.upgrades.sumOf { it.paidDucats } - kit.sumOf { it.paidDucats }, paidGlory = m.valueGlory - m.upgrades.sumOf { it.paidGlory } - kit.sumOf { it.paidGlory })
+        val after = w.set(now).copy(nextId = next)
+        fresh(data, w, after, d.game)?.let { return no(it) }
+        return Result(d.copy(band = after), note = "loadout", model = m.id)
+    }
+
+    private fun sell(data: GameData, d: Desk, a: Act.Sell): Result {
+        val uid = a.uid
         val (i, m) = d.band.find(uid) ?: return no(Tr.t("campaign.no.target"))
         // what a model may not take off it may not sell; an entry's own discounted piece only stays off the others (Rulebook pp.63-64)
-        if (m != null && tags(data, i.id).any { it == "INNATE" || it == "PERMANENT" }) return no(Tr.t("campaign.no.bound"))
-        val p = sale(data, d.band, i)
+        if (m != null && stuck(data, d.band, i)) return no(Tr.t("campaign.no.bound"))
+        val p = sale(data, d.band, i, a.full)
+        if (a.full && (!trades(d) || p.ducats == 0)) return no(Tr.t("campaign.no.once"))
         val after = d.band.without(uid).pay(Price(-p.ducats, -p.glory))
         fresh(data, d.band, after, d.game)?.let { return no(it) }
-        return Result(d.copy(band = after), note = "sold", args = mapOf("rule" to nm(i.id), "cost" to p.shown()))
+        return Result(d.copy(band = after, traded = d.traded || a.full), note = "sold", args = mapOf("rule" to nm(i.id), "cost" to p.shown()))
     }
 
     private fun move(data: GameData, d: Desk, a: Act.Move): Result {
         val (i, m) = d.band.find(a.uid) ?: return no(Tr.t("campaign.no.target"))
         if (m?.id == a.model) return no(Tr.t("campaign.no.target"))
-        if (m != null && (i.bound || "PERMANENT" in tags(data, i.id))) return no(Tr.t("campaign.no.bound"))
+        if (m != null && (i.bound || stuck(data, d.band, i))) return no(Tr.t("campaign.no.bound"))
         if (a.model == null && d.reinforcing) return no(Tr.t("campaign.no.arsenal"))
         if (a.model != null && d.band.models.none { it.id == a.model }) return no(Tr.t("campaign.no.target"))
         if (a.model != null && "ARSENAL" in tags(data, i.id)) return no(Tr.t("campaign.no.stays"))

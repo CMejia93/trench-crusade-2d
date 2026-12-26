@@ -30,6 +30,8 @@ data class Phase(
     /** In the Quartermaster Step being done: the models hired, and those that paid ☼ to learn a Goetic Power. */
     val hired: List<Int> = emptyList(),
     val taught: List<Int> = emptyList(),
+    /** The Mammonite Trade Network has sold its piece in this step (Court p.21). */
+    val traded: Boolean = false,
 )
 
 /** One line of what happened. [args] with `@` before the value name a rule by its id, so that the line can be read in either language later. */
@@ -46,6 +48,8 @@ enum class Ask { RANSOM_ASK, RANSOM_PAY, TRAUMA_REROLL, PROMOTION_DIE, TABLE, SK
     RECRUIT, QUARTERMASTER,
     /** A piece of Battlekit for a Skill (Knowledge of Sciences, Imported Wares), and a Skill picked freely (Walk with God, Sword of Allah). */
     SKILL_ITEM, FREE_SKILL,
+    /** A Skill forgotten for a Full Recovery (Esau's Bargain, Court p.23); six Grail Thralls for an Amalgam (Curse on Creation, Black Grail p.16). */
+    BARGAIN, CURSE,
     /** The partner of a Plutocracy, the Injury the Undying Worm takes, the Goetic Powers a Tabula Rasa exchanges and for what. */
     PARTNER, WORM, SWAP, SWAP_FOR }
 
@@ -94,7 +98,7 @@ object CampaignPhase {
             val prompt = run.play()
             if (prompt != null) return PhaseView(now, now.copy(players = run.players.toList()), prompt, p.notes + run.notes)
             now = now.copy(rolls = now.rolls + rng.drawn, players = run.players.toList(),
-                phase = p.copy(at = p.at + 1, answers = emptyList(), notes = p.notes + run.notes, reinforced = p.reinforced + run.reinforced, hired = emptyList(), taught = emptyList()))
+                phase = p.copy(at = p.at + 1, answers = emptyList(), notes = p.notes + run.notes, reinforced = p.reinforced + run.reinforced, hired = emptyList(), taught = emptyList(), traded = false))
         }
     }
 
@@ -111,7 +115,7 @@ object CampaignPhase {
     fun desk(v: PhaseView): Quartermaster.Desk? {
         val q = v.prompt ?: return null; val p = v.campaign.phase ?: return null
         if (q.ask != Ask.QUARTERMASTER && q.ask != Ask.RECRUIT) return null
-        return Quartermaster.Desk(v.campaign.players[q.player].warband, v.campaign.round + 1, p.hired, p.taught, q.ask == Ask.RECRUIT)
+        return Quartermaster.Desk(v.campaign.players[q.player].warband, v.campaign.round + 1, p.hired, p.taught, q.ask == Ask.RECRUIT, p.traded)
     }
 
     /** One act of the trading ([desk]): done for good and saved, with no dice. The view after it, or null and why it is refused. */
@@ -120,9 +124,9 @@ object CampaignPhase {
         val desk = checkNotNull(desk(v)) { "no trading now" }; val who = v.prompt!!.player; val p = v.campaign.phase!!
         val r = Quartermaster.run(data, desk, act)
         val d = r.desk ?: return null to r.why
-        val m = r.model?.let { id -> d.band.models.firstOrNull { it.id == id } ?: desk.band.models.first { it.id == id } }
+        val m = r.model?.let { id -> d.band.models.firstOrNull { it.id == id } ?: (desk.band.models + desk.band.fallen).first { it.id == id } }
         val note = if (r.note.isEmpty()) emptyList() else listOf(PhaseNote(steps(p)[p.at].first, who, "campaign.note." + r.note, r.args + listOfNotNull(m?.let { "m" to it.shownName(data, d.band.variant) }), model = m?.id))
-        val now = v.campaign.copy(players = v.campaign.players.mapIndexed { i, x -> if (i == who) x.copy(warband = d.band) else x }, phase = p.copy(notes = p.notes + note, hired = d.hired, taught = d.taught))
+        val now = v.campaign.copy(players = v.campaign.players.mapIndexed { i, x -> if (i == who) x.copy(warband = d.band) else x }, phase = p.copy(notes = p.notes + note, hired = d.hired, taught = d.taught, traded = d.traded))
         return view(data, now, dice) to null
     }
 
@@ -157,7 +161,7 @@ internal class PhaseRun(val data: GameData, c: Campaign, val phase: Phase, val s
             Step.REINFORCEMENTS -> reinforcements()
             Step.RECRUITING -> recruiting()
             Step.EXPLORATION -> explore()
-            Step.QUARTERMASTER -> ask(Ask.QUARTERMASTER, Tr.t("campaign.ask.quartermaster", "n" to band.strongbox, "g" to band.glory), listOf(opt(CampaignPhase.DONE, Tr.t("campaign.opt.done"))))
+            Step.QUARTERMASTER -> ask(Ask.QUARTERMASTER, Tr.t("campaign.ask.quartermaster", "n" to band.strongbox, "g" to band.glory), listOf(opt(CampaignPhase.DONE, Tr.t("campaign.opt.done")))).also { band = band.copy(fallen = emptyList()) }
         }
         null
     } catch (p: Pause) { p.prompt }
@@ -198,6 +202,12 @@ internal class PhaseRun(val data: GameData, c: Campaign, val phase: Phase, val s
         band = band.copy(models = band.models.filter { it.id != m.id }, arsenal = band.arsenal + if (keepKit) m.kit.filter { !it.bound } else emptyList())
     }
 
+    /** [m] is killed: off the roster with its Battlekit, unless its rules can bring it back in the Quartermaster Step. */
+    private fun killed(m: CampaignModel) {
+        remove(m, keepKit = false)
+        if (Quartermaster.returns(data, band, m) != null) { band = band.copy(fallen = band.fallen + m); note("campaign.note.may_return", m = m) }
+    }
+
     // ---------- Trauma Step (Rulebook pp.53-54) ----------
     private fun trauma() {
         // the game's own result first: Campaign Victory Points (p.50), Glory for the Glorious Deeds (p.52), what was used up or paid
@@ -208,7 +218,7 @@ internal class PhaseRun(val data: GameData, c: Campaign, val phase: Phase, val s
         if (glory > 0) note("campaign.note.glory", "n" to glory)
         if (report.ducats > 0) note("campaign.note.ducats", "n" to report.ducats)
         if (report.ducats < 0) note("campaign.note.paid", "n" to -report.ducats)
-        band = band.copy(glory = band.glory + glory, strongbox = maxOf(0, band.strongbox + report.ducats), models = band.models.map { m ->
+        band = band.copy(fallen = emptyList(), glory = band.glory + glory, strongbox = maxOf(0, band.strongbox + report.ducats), models = band.models.map { m ->
             val left = report.used[m.id].orEmpty().toMutableList()
             m.copy(sitsOut = false, kit = m.kit.filter { !left.remove(it.id) })
         }, perks = band.perks.filter { it != "moonshine" })
@@ -228,13 +238,17 @@ internal class PhaseRun(val data: GameData, c: Campaign, val phase: Phase, val s
         val debt = band.models.any { "eternal-debt" in it.skills }   // Bank of Mammon, p.46
         for (m in troops) {
             if (debt && "wretched" in m.base) { note("campaign.note.debt", "rule" to "@eternal-debt", m = m); continue }
+            if (unsummoned(m)) continue
             val d = rng.d6()
-            if (d <= 2) { note("campaign.note.troop_dead", m = m, dice = listOf(d)); remove(m, keepKit = false) }
+            if (d <= 2) { note("campaign.note.troop_dead", m = m, dice = listOf(d)); killed(m) }
             else note("campaign.note.troop_lives", m = m, dice = listOf(d))
         }
-        for (m in elites) if (debt && "wretched" in m.base) note("campaign.note.debt", "rule" to "@eternal-debt", m = m) else injured(m.id)
+        for (m in elites) if (debt && "wretched" in m.base) note("campaign.note.debt", "rule" to "@eternal-debt", m = m) else if (!unsummoned(m)) injured(m.id)
         hospital()
     }
+    /** Unsummon (Iscariot's Rope, Court p.42): the model that took itself Out of Action has a Full Recovery. */
+    private fun unsummoned(m: CampaignModel): Boolean =
+        ("iscariots-rope" in report.used[m.id].orEmpty()).also { if (it) note("campaign.note.saved_by", "rule" to "@iscariots-rope", m = m) }
 
     /** Battlefield Surgery (Field Hospital, Rulebook p.70). */
     private fun hospital() {
@@ -254,7 +268,8 @@ internal class PhaseRun(val data: GameData, c: Campaign, val phase: Phase, val s
         while (true) {
             val m = model(id)!!
             val dice = listOf(rng.d6(), rng.d6())
-            val row = CampaignTables.all.trauma["${dice[0]}${dice[1]}"]
+            // Absolute Faith (Sniper Priest, New Antioch p.9): a Lost an Eye is a Full Recovery
+            val row = CampaignTables.all.trauma["${dice[0]}${dice[1]}"].takeUnless { it == "injury-lost-an-eye" && "absolute-faith" in def(m).abilities }
             // the same Injury twice: roll again (p.53), but a second Lost an Eye blinds the model (p.54)
             if (row != null && row != "injury-lost-an-eye" && row !in ABOUT_A_FOE_AGAIN && row != "injury-hardened" && m.injuries.any { it.startsWith(row) }) {
                 note("campaign.note.again", "rule" to rowName(row), m = m, dice = dice); continue
@@ -272,6 +287,15 @@ internal class PhaseRun(val data: GameData, c: Campaign, val phase: Phase, val s
                     listOf(opt(CampaignPhase.NO, Tr.t("campaign.keep")), opt(CampaignPhase.YES, Tr.t("campaign.row.recovery"))), m, about = row) == CampaignPhase.YES) {
                 band = band.copy(arsenal = band.arsenal - engine); note("campaign.note.engine", "rule" to "@resurrection-engine", m = m, dice = dice); return
             }
+            // Mnemoharvest (Esau's Bargain, Court p.23)
+            if (row != null && m.skills.isNotEmpty() && m.kit.any { it.id == "esaus-bargain" }) {
+                val a = ask(Ask.BARGAIN, Tr.t("campaign.ask.bargain", "item" to shownRule(data, "esaus-bargain"), "m" to m.shown(), "rule" to PhaseNote(step, who, "campaign.name", mapOf("rule" to rowName(row))).text(data)),
+                    listOf(opt(CampaignPhase.NO, Tr.t("campaign.keep"))) + m.skills.distinct().map { opt(it, Tr.t("campaign.opt.forget", "rule" to shownRule(data, it))) }, m, about = row)
+                if (a != CampaignPhase.NO) {
+                    put(m.copy(skills = m.skills - a, choices = m.choices - a, expertise = m.expertise.takeIf { a != "skill-and-expertise" }))
+                    note("campaign.note.bargain", "rule" to "@esaus-bargain", "item" to "@$a", m = m, dice = dice); return
+                }
+            }
             apply(m, row, dice)
             return
         }
@@ -286,7 +310,7 @@ internal class PhaseRun(val data: GameData, c: Campaign, val phase: Phase, val s
     private fun apply(m: CampaignModel, row: String?, dice: List<Int>) {
         when (row) {
             null -> note("campaign.note.recovery", m = m, dice = dice)
-            "dead" -> { note("campaign.note.dead", m = m, dice = dice); remove(m, keepKit = false) }
+            "dead" -> { note("campaign.note.dead", m = m, dice = dice); killed(m) }
             "captured" -> captured(m, dice)
             "robbed" -> { note("campaign.note.robbed", m = m, dice = dice); put(m.copy(kit = m.kit.filter(::permanent))) }
             "bitter-lessons" -> { val n = (rng.d6() + 1) / 2; note("campaign.note.lessons", "n" to n, m = m, dice = dice + n); gain(m.id, n) }
@@ -295,7 +319,7 @@ internal class PhaseRun(val data: GameData, c: Campaign, val phase: Phase, val s
                 put(mark(m, row))
             }
             else -> {
-                if (row == "injury-lost-an-eye" && row in m.injuries) { note("campaign.note.blinded", m = m, dice = dice); remove(m, keepKit = false); return }
+                if (row == "injury-lost-an-eye" && row in m.injuries) { note("campaign.note.blinded", m = m, dice = dice); killed(m); return }
                 val id = if (row == "injury-hand-wound") if (rng.nextInt(2) == 0) "$row-main" else "$row-off" else row
                 note("campaign.note.trauma", "rule" to "@$id", m = m, dice = dice)
                 var hurt = mark(m, id).copy(scars = m.scars + 1, sitsOut = id == "injury-minor-wound")
@@ -311,7 +335,8 @@ internal class PhaseRun(val data: GameData, c: Campaign, val phase: Phase, val s
         m.copy(injuries = (m.injuries + id).distinct(), foes = if (id !in ABOUT_A_FOE) m.foes else m.foes + (id to (m.foes[id].orEmpty() + report.opponent).distinct()))
 
     /** The Battle Scar that makes [m] Unfit for Duty: the third (p.53), one more for each rule that says so. */
-    private fun scarLimit(m: CampaignModel) = 3 + m.skills.count { it == "war-luck" || it == "endure-the-suffering" } + (if (m.kit.any { it.id == "damascus-armour" }) 1 else 0)   // Inspiring Gift, p.69
+    private fun scarLimit(m: CampaignModel) = 3 + m.skills.count { it == "war-luck" || it == "endure-the-suffering" } + (if (m.kit.any { it.id == "damascus-armour" }) 1 else 0) + (if (m.base == "castigator" && band.variant == "cavalcade") 1 else 0)   // Blood of the Lamb, Trench Pilgrims p.14
+          // Inspiring Gift, p.69
 
     /** Lost Arm (p.54): what the model can no longer hold goes to the Arsenal, the most hands first. */
     private fun oneHand(id: Int) {
@@ -334,7 +359,7 @@ internal class PhaseRun(val data: GameData, c: Campaign, val phase: Phase, val s
             listOf(opt(CampaignPhase.YES, Tr.t("campaign.ransom_take", "n" to price)), opt(CampaignPhase.NO, Tr.t("campaign.execute"))), m, foe) == CampaignPhase.YES
         val paid = offered && ask(Ask.RANSOM_PAY, Tr.t("campaign.ask.ransom_pay", "m" to m.shown(), "who" to report.opponent, "n" to price),
             listOf(opt(CampaignPhase.YES, Tr.t("campaign.ransom_pay", "n" to price)), opt(CampaignPhase.NO, Tr.t("campaign.abandon"))), m) == CampaignPhase.YES
-        if (!paid) { note(if (rich) "campaign.note.executed" else "campaign.note.executed_poor", "n" to price, m = m); remove(m, keepKit = false); return }
+        if (!paid) { note(if (rich) "campaign.note.executed" else "campaign.note.executed_poor", "n" to price, m = m); killed(m); return }
         band = band.copy(strongbox = band.strongbox - price)
         players[foe] = players[foe].let { p -> p.copy(warband = p.warband.copy(strongbox = p.warband.strongbox + price)) }
         note("campaign.note.ransomed", "n" to price, m = m)
@@ -345,11 +370,24 @@ internal class PhaseRun(val data: GameData, c: Campaign, val phase: Phase, val s
     private fun eliteCount() = band.models.count { it.elite() }
     private fun headWound(m: CampaignModel) = "injury-head-wound" in m.injuries
     /** Promotion Dice go to Troops, and to ELITE models with a Head Wound (p.54). */
-    private fun promotable(m: CampaignModel) = if (m.elite()) headWound(m) else "UNPROMOTABLE" !in def(m).keywords
+    private fun promotable(m: CampaignModel) = if (m.elite()) headWound(m) else "UNPROMOTABLE" !in def(m).keywords || m.kit.any { it.id == "hallowed-anchorite" }   // Manifold Blessings, Trench Pilgrims p.17
 
     private fun promotions() {
         if (eliteCount() < eliteLimit) promote()
         experience()
+        curse()
+    }
+
+    /** Curse on Creation (Black Grail p.16): from a game of 1,000 ducats on, six Grail Thralls for one Amalgam more. The six of least value go. */
+    private fun curse() {
+        val thralls = band.models.filter { it.base == "grail-thrall" }.sortedBy { it.value }
+        if (Threshold.value(round) < 1000 || thralls.size < 6 || "amalgam" !in Quartermaster.entries(data, band) || band.models.count { it.base == "amalgam" } >= 2) return
+        val names = arrayOf("thralls" to Names.modelNamed("Grail Thrall"), "amalgam" to Names.modelNamed("Amalgam"))
+        if (ask(Ask.CURSE, Tr.t("campaign.ask.curse", *names), listOf(opt(CampaignPhase.NO, Tr.t("campaign.keep")), opt(CampaignPhase.YES, Tr.t("campaign.curse_yes", *names)))) != CampaignPhase.YES) return
+        band = band.copy(models = band.models - thralls.take(6).toSet(), perks = (band.perks + CURSE).distinct())
+        val (m, next) = Quartermaster.recruit(data, band, "amalgam")
+        band = band.copy(models = band.models + m.copy(paidDucats = 0, kit = m.kit.map { it.copy(paidDucats = 0, free = true) }), nextId = next)
+        note("campaign.note.curse", *names)
     }
 
     private fun promote() {
@@ -405,7 +443,9 @@ internal class PhaseRun(val data: GameData, c: Campaign, val phase: Phase, val s
                 told += m.id; points[m.id] = (points[m.id] ?: 0) + 1
             }
         }
-        for ((id, n) in points) gain(id, n)
+        for (m in band.models.filter { it.owedXp > 0 && it.elite() }) { points[m.id] = (points[m.id] ?: 0) + m.owedXp; put(m.copy(owedXp = 0)) }
+        // Of the Field (Esau's Bargain, Court p.23): twice the points of this step
+        for ((id, n) in points) gain(id, if (model(id)!!.kit.any { it.id == "esaus-bargain" }) 2 * n else n)
     }
 
     /** [n] Experience Points for a model, with an Advancement Roll at each circle of the roster sheet (p.55). */
@@ -499,12 +539,13 @@ internal class PhaseRun(val data: GameData, c: Campaign, val phase: Phase, val s
 
     // ---------- Reinforcements Step (Rulebook p.58) ----------
     private fun reinforcements() {
-        val budget = Threshold.value(round + 1) - band.models.sumOf { it.value }
+        val budget = band.threshold(round + 1) - band.models.sumOf { it.value }
         if (budget <= 0) return
         if (ask(Ask.REINFORCE, Tr.t("campaign.ask.reinforce", "n" to budget, "have" to band.strongbox, "kit" to band.arsenal.size),
                 listOf(opt(CampaignPhase.NO, Tr.t("campaign.reinforce_no")), opt(CampaignPhase.YES, Tr.t("campaign.reinforce_yes")))) == CampaignPhase.NO) return
         note("campaign.note.reinforced", "n" to budget)
         band = band.copy(arsenal = emptyList(), strongbox = budget)
+        if (band.variant == "papal") { band = band.copy(glory = band.glory + 4); note("campaign.note.specialist", "n" to 4) }   // Specialist Force, New Antioch p.16
         reinforced += who
     }
 

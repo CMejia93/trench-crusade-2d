@@ -47,7 +47,7 @@ object Rounds {
             val fresh = pool.filter { t -> players.none { it.warband.faction == t.faction } }.ifEmpty { pool }
             val t = fresh[rng.nextInt(fresh.size)]; pool.remove(t)
             val w = campaignWarband(data, t.roster()).copy(name = t.name.let { n -> if (players.any { it.name == n }) "$n ${players.size}" else n })
-            val patrons = patronsFor(data, w.models.map { it.def(data, w.variant) })
+            val patrons = patronsFor(data, w.models.map { it.def(data, w.variant) }, w.variant)
             players += CampaignPlayer(w.name, false, w.copy(patron = patrons.getOrNull(rng.nextInt(maxOf(1, patrons.size)))?.id))
         }
         return prepare(Campaign(id, seed, rng.drawn, length, players = players))

@@ -27,8 +27,15 @@ data class CampaignTables(val rulesVersion: String, val trauma: Map<String, Stri
 }
 
 /** The Patrons a warband may have: those of its Faction's Keyword (Rulebook p.45), read from its people. */
-fun patronsFor(data: GameData, models: Collection<ModelDef>): List<Patron> =
-    CampaignTables.all.patrons.filter { p -> models.any { d -> "MERCENARY" !in d.keywords && p.keywords.any { it in d.keywords } } }
+fun patronsFor(data: GameData, models: Collection<ModelDef>, variant: String? = null): List<Patron> {
+    val all = CampaignTables.all.patrons
+    // Followers of Saint Patrick and of Saint Methodius, Worship Mammon: always this one
+    ONLY_PATRON[variant]?.let { id -> return all.filter { it.id == id } }
+    // Followers of Saint Lazarus, The Prince of Greed: this one too
+    return all.filter { p -> p.id == MORE_PATRON[variant] || models.any { d -> "MERCENARY" !in d.keywords && p.keywords.any { it in d.keywords } } }
+}
+private val ONLY_PATRON = mapOf("eire" to "learned-saint", "methodius" to "learned-saint", "avarice" to "bank-of-mammon")
+private val MORE_PATRON = mapOf("lazarus" to "temporal-lord", "greed" to "bank-of-mammon")
 
 /** The ACTIONs Skill & Expertise may name (Rulebook p.57): a Common ACTION apart from Fight and Shoot, or one of the model's own entry. */
 enum class Expertise { MOVE, CHARGE, RETREAT, DASH, OWN }

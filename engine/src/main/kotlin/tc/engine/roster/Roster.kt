@@ -55,6 +55,8 @@ data class CampaignRules(
     val spare: Map<String, Int> = emptyMap(),
     /** Pieces of another warband's armoury that a discovery lets this one have (Fire Shields, Rulebook p.62). */
     val allowed: Set<String> = emptySet(),
+    /** Entries the warband may have more of, and by how many (a second Amalgam: Curse on Creation, Black Grail p.16). */
+    val moreOf: Map<String, Int> = emptyMap(),
     /** How many models without ELITE may carry Battlekit only ELITE models may (What's Mine Is Yours, Rulebook p.48). */
     val eliteKit: Int = 0,
 )
@@ -714,7 +716,7 @@ object Rosters {
             val entry = data.models.getValue(id)
             // Logistical Skills, Sultan's Favour (Rulebook pp.47, 49): not for ELITE models, Mercenaries or bases of 50mm and more
             val more = if (camp?.moreTroops == true && "ELITE" !in entry.keywords && "MERCENARY" !in entry.keywords && entry.baseMm < 50) 1 else 0
-            val max = (variant?.max?.get(id) ?: entry.max)?.plus(more)
+            val max = (variant?.max?.get(id) ?: entry.max)?.plus(more + (camp?.moreOf?.get(id) ?: 0))
             if (max != null && defs.size > max) err(Tr.t("roster.at_most_you_have", "v" to data.models.getValue(id).name, "max" to max, "size" to defs.size))
         }
         // Maximum Elites (Rulebook p.42): the Keyword counts after the variant's own rules, Mercenaries included
@@ -914,6 +916,7 @@ object Rosters {
         for (d in distinct) for (wid in d.weapons) { val w = data.weapons[wid] ?: continue; if ("UNMODELED" in w.tags) warn(Tr.t("roster.is_not_fully_simulated", "dName" to d.name, "weapon" to Names.show(NameKind.WEAPON, w.id, w.name))) }
         for (d in distinct) for (g in d.gear) {
             val rule = data.rules[g] ?: continue
+            if ("CAMPAIGN-ONLY" in rule.tags && camp == null) warn(Tr.t("roster.campaign_no_effect", "dName" to d.name, "ruleName" to rule.name))
             if ("UNMODELED" in rule.tags) warn(Tr.t("roster.is_not_simulated", "dName" to d.name, "ruleName" to rule.name))
         }
         return out
@@ -990,6 +993,8 @@ object Rosters {
         for (id in bought) {
             val tags = data.weapons[id]?.tags ?: data.rules[id]?.tags ?: continue
             if ("SPECIAL-RULE" in tags || "ABILITY-OF-VARIANT" in tags) continue
+            // Tormentor Chains are a Campaign Glory Item of the Naval Raiders (p.13)
+            if (tag == "NAVAL" && id == "tormentor-chain" && camp == null) { err(Tr.t("roster.is_not_in_the_armoury_2", "dName" to d.name, "id" to name(id), "fname" to fname)); continue }
             if ("ARMOURY:$tag" !in tags && "OPTION:$tag" !in tags && tags.none { it.startsWith("VARIANT-ITEM:") } && id !in (variant?.extraKit ?: emptySet())) {
                 // Corrupt Merchants (Knights of Avarice, Heretic Legions p.15): a piece of the New Antioch or Iron Sultanate Armoury, with its stipulations;
                 // Knight of the Rotten Cross (Black Grail p.11): a Ranged or Melee Weapon from the New Antioch or Heretic Legions Armoury

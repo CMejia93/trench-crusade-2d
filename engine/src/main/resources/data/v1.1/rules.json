@@ -1961,7 +1961,7 @@
     "REQ:ELITE",
     "LIMIT:1",
     "SPECIAL",
-    "UNMODELED"
+    "CAMPAIGN-ONLY"
    ]
   },
   {
@@ -1976,7 +1976,7 @@
     "REQ:ELITE",
     "LIMIT:1",
     "SPECIAL",
-    "UNMODELED"
+    "CAMPAIGN-ONLY"
    ]
   },
   {
@@ -2003,7 +2003,7 @@
     "ARMOURY:SULTANATE",
     "LIMIT:1",
     "SPECIAL",
-    "UNMODELED",
+    "CAMPAIGN-ONLY",
     "ARSENAL"
    ]
   },
@@ -2182,7 +2182,7 @@
     "LIMIT:1",
     "CONSUMABLE",
     "SPECIAL",
-    "UNMODELED",
+    "CAMPAIGN-ONLY",
     "ARSENAL"
    ]
   },
@@ -2196,7 +2196,7 @@
     "ARMOURY:NA",
     "LIMIT:1",
     "SPECIAL",
-    "UNMODELED",
+    "CAMPAIGN-ONLY",
     "ARSENAL"
    ]
   },
@@ -3027,7 +3027,7 @@
     "SPECIAL",
     "REQ:ELITE",
     "LIMIT:1",
-    "UNMODELED"
+    "CAMPAIGN-ONLY"
    ],
    "glory": 5
   },
@@ -3340,8 +3340,7 @@
     "POWER",
     "ABILITY",
     "SPECIAL-RULE",
-    "VARIANT-ITEM:greed",
-    "UNMODELED"
+    "VARIANT-ITEM:greed"
    ]
   },
   {
@@ -3352,8 +3351,7 @@
     "POWER",
     "ABILITY",
     "SPECIAL-RULE",
-    "VARIANT-ITEM:greed",
-    "UNMODELED"
+    "VARIANT-ITEM:greed"
    ]
   },
   {
@@ -4264,7 +4262,7 @@
     "ANCHORITE-KIT",
     "VARIANT-ITEM:methodius",
     "REQ-TP:anchorite-shrine",
-    "UNMODELED",
+    "CAMPAIGN-ONLY",
     "LIMIT:1"
    ]
   },
@@ -4563,8 +4561,7 @@
    "name": "Chattel",
    "cost": 0,
    "tags": [
-    "ABILITY",
-    "UNMODELED"
+    "ABILITY"
    ]
   },
   {

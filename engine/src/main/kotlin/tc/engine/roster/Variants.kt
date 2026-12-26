@@ -123,7 +123,7 @@ object Variants {
             budgetAdjust = -200, gloryBonus = 11,
             requiredKit = mapOf("supreme-pontiffs-crucifix" to 1..1),
             grants = mapOf("trench-cleric" to listOf("lector", "arise-and-be-healed")),
-            notSimulated = listOf("Specialist Force is a campaign rule: here the warband has 200 fewer ducats and 11 more Glory than the game size"),
+            notSimulated = emptyList(),
         ),
         Variant("eire", "Éire Rangers", "New Antioch",
             max = mapOf("mech-infantry" to 1, "combat-engineer" to 4, "trench-cleric" to 2),
@@ -137,7 +137,7 @@ object Variants {
                 "trench-cleric" to listOf("eire-cleric-drop", "arise-and-be-healed", "away-serpents"),
                 "*" to listOf("hit-and-run"),
             ),
-            notSimulated = listOf("Followers of Saint Patrick (Patrons are not simulated)"),
+            notSimulated = emptyList(),
         ),
         Variant("alba", "Kingdom of Alba Assault Detachment", "New Antioch",
             kitLimit = mapOf("automatic-shotgun" to 1, "grenade-launcher" to 1, "machine-gun" to 1, "sniper-rifle" to 1, "submachine-gun" to 1, "dum-dum-bullets" to 3),
@@ -185,9 +185,7 @@ object Variants {
             forbiddenKit = setOf("martyr-penitent"),                            // Heaven Awaits
             kitBan = mapOf("sacrificial-lamb" to setOf("ecclesiastic-prisoner")),   // Only the Righteous
             grants = mapOf("war-prophet" to listOf("day-of-his-wrath"), "trench-pilgrim" to listOf("heaven-awaits")),
-            notSimulated = listOf(
-                "Blood of the Lamb: the Castigators' extra Battle Scar (campaign)",
-            ),
+            notSimulated = emptyList(),
         ),
 
         // ---- Trench Pilgrims: War Pilgrimage of Saint Methodius (V1.1 compendium pp.15-17)
@@ -202,9 +200,7 @@ object Variants {
             kitCost = mapOf("automatic-rifle" to 40, "machine-gun" to 50, "submachine-gun" to 30),
             kitLimit = mapOf("automatic-rifle" to 1, "machine-gun" to 2, "submachine-gun" to 1),
             grants = mapOf("anchorite-shrine" to listOf("anchorite-armoury", "mortal-sin"), "trench-pilgrim" to listOf("treasure-in-heaven")),
-            notSimulated = listOf(
-                "Hallowed Anchorite (campaign)", "Followers of Saint Methodius (Patron, campaign)",
-            ),
+            notSimulated = emptyList(),
         ),
 
         // ---- Procession of the Sacred Affliction (V1.1 compendium pp.39-44)
@@ -216,7 +212,7 @@ object Variants {
             // Blessed Armoury: no Ranged Weapon over 15 ducats or costing Glory
             forbiddenKit = setOf("flamethrower", "punt-gun", "sniper-rifle", "submachine-gun"),
             kitCost = mapOf("automatic-pistol" to 15, "great-sword-axe" to 7),
-            notSimulated = listOf("Followers of Saint Lazarus (Temporal Lord Patron, campaign)"),
+            notSimulated = emptyList(),
         ),
         Variant("flock", "Procession of the Blessed Flock", "Procession",
             required = mapOf("lazarist-castigator" to 1..3, "lazarist-communicant" to 1..6),   // Shepherds and Lambs
@@ -245,7 +241,7 @@ object Variants {
             noTags = setOf("FIRE", "SHRAPNEL"),
             forbiddenKit = setOf("incendiary-ammunition", "grenade-launcher"),
             grants = mapOf("artillery-witch" to listOf("~infernal-bomb", "gas-bombs", "gas-bombs-witch"), "heretic-priest" to listOf("price-of-greed")),
-            notSimulated = listOf("Golden Calf Altar: Place Altar ACTION", "Worship Mammon (Patron, campaign)"),
+            notSimulated = listOf("Golden Calf Altar: Place Altar ACTION"),
         ),
 
         // ---- Heretic Naval Raiders (V1.1 compendium pp.35-38)
@@ -304,7 +300,7 @@ object Variants {
                 "*" to listOf("avaritian-audit", "mammonite-trade-network", "prince-of-greed"),
             ),
             unmuzzled = setOf("greedy"),
-            notSimulated = listOf("Mammonite Trade Network and the Bank of Mammon Patron are campaign rules", "The Goetic Warlock's ELITE Keywords apply to every Warlock; only the first costs 100 ducats"),
+            notSimulated = listOf("The Goetic Warlock's ELITE Keywords apply to every Warlock; only the first costs 100 ducats"),
         ),
         Variant("lust", "The Flesh Divan of Lust", "Court",
             forbiddenKit = setOf("flamethrower", "heavy-flamethrower", "altar-of-torment"),
@@ -350,7 +346,7 @@ object Variants {
                 "*" to listOf("omnia-devoranda", "conspicuous-consumption", "overindulgence", "starving-masses"),
             ),
             unmuzzled = setOf("gluttonous"),
-            notSimulated = listOf("Seek Exploration (Desecrated Saint): a campaign Exploration Step Skill, with no effect in a single game"),
+            notSimulated = emptyList(),
         ),
         Variant("wrath", "The Iron Curule of Wrath", "Court",
             max = mapOf("pit-locust" to 5),

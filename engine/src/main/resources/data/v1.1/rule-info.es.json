@@ -1178,8 +1178,8 @@
   },
   "amalgam-rules": {
    "name": "Absorb, Trample, Unstoppable, Curse on Creation",
-   "text": "Amalgama (p.16): Absorber (quita BLOOD MARKERS y puede restaurar TOUGH), ACTION de Pisotear (ataque IGNORE ARMOUR contra un enemigo derribado), Imparable (sin golpes de oportunidad de bases de 32mm o menores), Maldición de la Creación (campaña, no simulado).",
-   "enHash": "0e4b003cb89c4ada"
+   "text": "Amalgama (p.16): Absorber (quita BLOOD MARKERS y puede restaurar TOUGH), ACTION de Pisotear (ataque IGNORE ARMOUR contra un enemigo derribado), Imparable (sin golpes de oportunidad de bases de 32mm o menores), Maldición de la Creación (campaña: 6 Siervos del Grial por una segunda Amalgama).",
+   "enHash": "ce7ba74c83bf5f91"
   },
   "knight-companion-ranged": {
    "name": "Knight Companion of the Fly (Ranged +1)",

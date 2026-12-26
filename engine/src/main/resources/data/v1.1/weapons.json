@@ -1295,7 +1295,8 @@
     "SHRAPNEL",
     "REQ:hell-knight+desecrated-saint",
     "ARMOURY:COURT",
-    "ARMOURY:HL"
+    "ARMOURY:HL",
+    "ARMOURY:NAVAL"
    ],
    "effects": [
     {
@@ -1308,7 +1309,8 @@
    "hands": 1,
    "glory": 3,
    "limitBy": {
-    "Heretic Legions": 2
+    "Heretic Legions": 2,
+    "Heretic Naval Raiders": 2
    }
   },
   {

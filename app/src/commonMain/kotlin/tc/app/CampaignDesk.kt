@@ -68,8 +68,9 @@ internal fun DeskView(desk: Quartermaster.Desk, recruiting: Boolean, busy: Boole
     @Composable fun Piece(i: Item, m: CampaignModel?) = Column(Modifier.fillMaxWidth().panel().padding(8.dp).testTag("desk.piece"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(shownRule(data, i.id), color = P.bone, fontSize = 14.sp, fontWeight = FontWeight.Bold)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            val fixed = m != null && tags(i.id).any { it == "INNATE" || it == "PERMANENT" }
+            val fixed = m != null && Quartermaster.stuck(data, w, i)
             if (!fixed) Chip(Tr.t("ui.campaign.sell", "cost" to Quartermaster.sale(data, w, i).shown()), false, { go(Act.Sell(i.uid)) }, modifier0 = Modifier.testTag("desk.sell"))
+            if (!fixed && Quartermaster.trades(desk)) Quartermaster.sale(data, w, i, full = true).takeIf { it.ducats > 0 }?.let { p -> Chip(Tr.t("ui.campaign.sellFull", "cost" to p.shown()), false, { go(Act.Sell(i.uid, full = true)) }) }
             if (m != null && !fixed && !i.bound && !recruiting) Chip(Tr.t("ui.campaign.store"), false, { go(Act.Move(i.uid)) }, modifier0 = Modifier.testTag("desk.store"))
             if (!fixed && !i.bound && "ARSENAL" !in tags(i.id)) Chip(Tr.t("ui.campaign.hand"), false, { give(i) }, modifier0 = Modifier.testTag("desk.give"))
             if (m == null && (i.id == "curative-fluids" || i.id == "salvaged-resurrection-machine") && w.models.any { it.scars > 0 }) Chip(Tr.t("ui.campaign.use"), false, { heal(i) })
@@ -105,6 +106,11 @@ internal fun DeskView(desk: Quartermaster.Desk, recruiting: Boolean, busy: Boole
                     items(m.kit, key = { it.uid }) { Piece(it, m) }
                     if (!recruiting) items(w.arsenal.filter { "ARSENAL" !in tags(it.id) }, key = { it.uid }) { i -> OptionRow(Tr.t("ui.campaign.take", "item" to shownRule(data, i.id)), Modifier.testTag("desk.take"), info = i.id, enabled = !busy) { go(Act.Move(i.uid, m.id)) } }
                     if (m.scars >= 2 && !recruiting) item { OptionRow(Tr.t("ui.campaign.retire"), Modifier.testTag("desk.retire"), enabled = !busy) { picking = Picking(Tr.t("ui.campaign.retire"), listOf(name(m) to { who = null; go(Act.Retire(m.id)) })) } }
+                    if (!recruiting) Quartermaster.chattelPrice(data, w, m)?.let { p -> item { OptionRow(Tr.t("ui.campaign.sellModel"), enabled = !busy, note = p.shown()) { picking = Picking(Tr.t("ui.campaign.sellModel"), listOf(name(m) to { who = null; go(Act.Chattel(m.id)) })) } } }
+                    if (!recruiting) items(Quartermaster.loadouts(data, w, m), key = { it }) { id ->
+                        val kit = data.models.getValue(id).let { d -> (d.weapons + d.gear).filter { k -> k !in m.def(data, w.variant).let { it.weapons + it.gear } } }
+                        OptionRow(Tr.t("ui.campaign.loadout", "kit" to kit.joinToString(", ") { shownRule(data, it) }), enabled = !busy) { go(Act.Loadout(m.id, id)) }
+                    }
                     items(offers.filter { o -> o.id.startsWith("fireteam") }, key = { it.id }) { o -> OptionRow(shownRule(data, o.id), info = o.id, enabled = o.allowed && !busy) { go(Act.Team(m.id, o.id)) } }
                     if (m.upgrades.any { it.id.startsWith("fireteam") }) item { OptionRow(Tr.t("ui.campaign.noTeam"), enabled = !busy) { go(Act.Team(m.id)) } }
                     buying(offers.filter { it.allowed && !it.id.startsWith("fireteam") }.map { it.id }, m.id)
@@ -121,7 +127,13 @@ internal fun DeskView(desk: Quartermaster.Desk, recruiting: Boolean, busy: Boole
                     } }
                     buying(stock, null)
                 }
-                else -> items(w.models, key = { it.id }) { x -> ModelRow(w, x) { who = x.id } }
+                else -> {
+                    if (!recruiting) items(w.fallen, key = { it.id }) { f ->
+                        val p = Quartermaster.returns(data, w, f) ?: return@items
+                        OptionRow(Tr.t("ui.campaign.raise", "m" to name(f)), Modifier.testTag("desk.raise"), enabled = !busy && p.ducats <= w.strongbox, note = p.shown()) { go(Act.Raise(f.id)) }
+                    }
+                    items(w.models, key = { it.id }) { x -> ModelRow(w, x) { who = x.id } }
+                }
             }
         }
         TacticalButton(Tr.t("campaign.opt.done"), onDone, Modifier.fillMaxWidth().padding(bottom = 12.dp).testTag("desk.done"), enabled = !busy)
