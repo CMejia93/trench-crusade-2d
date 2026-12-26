@@ -18,6 +18,10 @@ From the real file: copy the shape into `export`, read it in `TrenchCompanion.im
 
 Commits: `BUILDER: BUILDER-24 the export names what it leaves out`, `BUILDER: BUILDER-24 gun batteries in the Trench Companion file`. Tests: `python tools/quicktest.py --run`, app compile. **Phone test:** none.
 
+## Amendment (2026-12-26, BUILDER-32)
+New **P3: a weapon carried twice** (30 min, same gate as P2: Christian's real export, which must also have a model with two copies of one weapon). `TrenchCompanionExport.model` writes such a weapon once (`distinctBy` name) and `TrenchCompanion.import` reads equipment into a set, so the second copy is lost both ways. From the real file: write each copy as it does, read a second one as the `dup:` token of the model key (`Rosters.withKit`), and `leftOut` no longer names it. Test: a round trip of a model with two of the same Pistol, and of two models with one each.
+Commit: `BUILDER: BUILDER-32 a weapon carried twice in the Trench Companion file`.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|

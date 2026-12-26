@@ -62,6 +62,9 @@ Commits: `SCENARIOS: SCENARIOS-29 P2 six battlefields (Rulebook p.29-32, p.79-98
 
 **Phone test:** the line SCENARIOS-21 adds to 07 ("can you tell what it is without its name?") covers these too.
 
+## Amendment (2026-12-26, SIM-60)
+SCENARIOS-21 is done: nothing to wait for. SIM-60 changes how the AI plays II and XI and stands before this item in 03: P3's games in those two are played after it. If SIM-60 is not done by then, play the other four first.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|

@@ -26,6 +26,10 @@ Written against 75af02ec (main, 2026-12-25). No code changed. Numbers and readin
 `ArmouredTrainTest`, one test for each rule with its page; `PlayableMapTest` and the validator on the 48" table; slow whole-game classes. App compile, `:app:testAndroidHostTest`, `:engine:compileKotlinWasmJs`. `PROTOCOL` up by one.
 Smoke line (07, replacing one if A is full): unlock a wagon, carry a crate off the table, fire the gun, walk under the bridge; note whether the table is slow.
 
+## Amendment (2026-12-26, SCENARIOS-30)
+SCENARIOS-23 is done: nothing to wait for. A scenario ACTION is not a new `Action.Task`: it is an `Action.Cast` with an id of its own, and the marker (and weapon) in `cmd`, as `CLAIM_RELIC` and `DESTROY_CACHE` (`sim/ScenarioTasks.kt`). The app, the odds, the line and the replay carry it already. Each new one is added to: `specialOptions`, `doSpecial` or `doCast` and `castLabel` (`GameSpecials.kt`), `actionRoll` (`GamePreviews.kt`), `pickAction` (`Ai.kt`), `spellName` (`Sidebar.kt`), and its marker's kind to `SceneMarkerKind`. A marker's height and the steps to it come from the cells it touches (SIM-63), never from `at.cell`: on a corner that is another cell for each side.
+Here: Unlock Wagon, Carry Crate, Destroy Crate, Draw Supplies, Drop Crate, Escape With The Crate and firing the gun are ids of this kind; wagon doors and crates are marker kinds. An ACTION with no roll gives `actionRoll` null.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|

@@ -19,6 +19,11 @@ Written against 75af02ec (main, 2026-12-25). No code changed. Numbers and readin
 `FromBelowTest`, one test for each rule with its page; slow whole-game classes. App compile, `:app:testAndroidHostTest`, `:engine:compileKotlinWasmJs`. `PROTOCOL` up by one.
 Smoke line (07, replacing one if A is full): take samples from a pit, hand some over, steal from a Down enemy, secure them.
 
+## Amendment (2026-12-26, SCENARIOS-30 and BUILD-1)
+A scenario ACTION is not a new `Action.Task`: it is an `Action.Cast` with an id of its own, and the marker (and weapon) in `cmd`, as `CLAIM_RELIC` and `DESTROY_CACHE` (`sim/ScenarioTasks.kt`). The app, the odds, the line and the replay carry it already. Each new one is added to: `specialOptions`, `doSpecial` or `doCast` and `castLabel` (`GameSpecials.kt`), `actionRoll` (`GamePreviews.kt`), `pickAction` (`Ai.kt`), `spellName` (`Sidebar.kt`), and its marker's kind to `SceneMarkerKind`. A marker's height and the steps to it come from the cells it touches (SIM-63), never from `at.cell`: on a corner that is another cell for each side.
+Here: Take, Trade, Steal and Secure Samples, none with a roll (`actionRoll` null); for Trade and Steal the other model goes in `targetId`. Pits and loose samples are marker kinds.
+Step 1: `ForcePick` exists since BUILD-1; use the Force sheet SCENARIOS-24 makes, once for each side.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
