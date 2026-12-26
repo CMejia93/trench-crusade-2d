@@ -980,7 +980,7 @@
    "lore": "War is the crucible that bestows honorifics more rapidly than any other endeavour. Those who achieve great fame may be granted ranks such as baron, marquis, bishop or other prestigious titles. Within the taifas of the Iron Sultanate, there are many titles to be had, from chelebi knight to the mighty sheik. Hell too has its own twisted ranks of nobility, where those who commit the vilest deeds are bestowed a rank amongst the Infernal principalities.",
    "rules": [
     {
-     "name": "Famous Deeds (not simulated)",
+     "name": "Famous Deeds (campaign)",
      "text": "At the end of each game, your Warband receives 1 ☼ for each model with a Knighthood that is on the battlefield. Campaign only."
     }
    ]
@@ -990,7 +990,7 @@
    "lore": "Glorious deeds on the battlefield may earn the most determined, ruthless and deadly officers a rank within the Holy Orders of the Church, knighthood of the Teutonic Order, or the title of accuser knight to one of the dukes or princes of Hell. Such a warrior is granted the right to carry the heraldic device of their house upon their wargear, and they enjoy many privileges when it comes to accessing an enhanced allocation of the most precious weapons and armour.",
    "rules": [
     {
-     "name": "Privileged Access (not simulated)",
+     "name": "Privileged Access (campaign)",
      "text": "Pick 1 Weapon or suit of Armour from your Armoury Tables that has the Limit special rule. Note on your Warband Roster that the Limit is increased by 1. The increase will remain in place even if the model that has the Battlefield Title is removed from your Roster later during the campaign. You are encouraged to come up with a special title for the Weapon or Armour that you have gained access to."
     }
    ]
@@ -1010,7 +1010,7 @@
    "lore": "Field Hospitals have saved many warriors in the immediate aftermath of a bloody battle. Though simpler than the mighty hospices of New Antioch, Athens or New Damascus, they are still highly sought-after by successful warband leaders.",
    "rules": [
     {
-     "name": "Battlefield Surgery (not simulated)",
+     "name": "Battlefield Surgery (campaign)",
      "text": "A Field Hospital cannot be allocated to a model, but is added to your Arsenal. If your Warband also includes a Combat Medic, a Jabirean Alchemist, or a Sister of Saint Cosmas, at the end of the Trauma Step in the Campaign Phase you can use a Field Hospital to treat 1 model from your Warband that has 1 or more Battle Scars. If you do so, roll 2D6. On a roll of 7+ you can remove 1 of the model's Battle Scars; on a roll of 3-6 nothing happens; on a roll of 2 the model receives 1 extra Battle Scar."
     }
    ]
@@ -1067,7 +1067,7 @@
    "lore": "This miraculous holy clockwork machine grants the ability to bring the dead back to life thanks to the grace of God and the research of the Holy Science Academies of New Antioch.",
    "rules": [
     {
-     "name": "Holy Machine (not simulated)",
+     "name": "Holy Machine (campaign)",
      "text": "A Resurrection Engine is not allocated to a model (just add it to your Arsenal instead). Once during the campaign, you can use the Resurrection Engine to change the result rolled on the Trauma Table to a Full Recovery result. The Resurrection Engine is Consumed when it is used."
     }
    ]
@@ -1077,7 +1077,7 @@
    "lore": "Golem servitors, created by the rabbis of the Kabbalistic School of Prague to alleviate the constant strain on supplies, are equipped with sophisticated sensors and metal detectors. Slow, difficult to maintain and methodical, they are not well-suited for combat, but prove invaluable during lulls in battle as they uncover hidden caches of loot.",
    "rules": [
     {
-     "name": "Helpful Servitor (not simulated)",
+     "name": "Helpful Servitor (campaign)",
      "text": "A Salvage Golem is not allocated to a model (just add it to your Arsenal instead). At the end of each game, your Warband receives an extra D6x5 👑 for each Salvage Golem it has in its Arsenal. Campaign only."
     }
    ]
@@ -1381,11 +1381,11 @@
    "lore": "",
    "rules": [
     {
-     "name": "Of the Field (not simulated)",
+     "name": "Of the Field (campaign)",
      "text": "Double the Experience Points the model gains. Campaign only."
     },
     {
-     "name": "Mnemoharvest (not simulated)",
+     "name": "Mnemoharvest (campaign)",
      "text": "After a Trauma roll for a model with at least 1 Skill you may treat it as Full Recovery; if you do, remove 1 Skill of the model. Campaign only."
     }
    ]
@@ -2225,7 +2225,7 @@
    "lore": "The Anchorite has been anointed with holy chrism, the oil made of pure myrrh, the ash from burnt icons and fifty-six other sacred ingredients.",
    "rules": [
     {
-     "name": "Manifold Blessings (campaign) (not simulated)",
+     "name": "Manifold Blessings (campaign)",
      "text": "A Hallowed Anchorite Shrine does not have the UNPROMOTABLE Keyword and can be promoted to ELITE status in the Promotions & Experience Step of the Campaign Phase."
     }
    ]

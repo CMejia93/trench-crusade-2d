@@ -20,10 +20,14 @@ fun GameState.startTurn(rng: Rng) {
     if (turn == 1) for (m in models) if (m.onTable && m.status == Status.ACTIVE && "cruel-helmet" in m.def.gear) { m.status = Status.DOWN; note(Tr.t("log.turns.cruel_helmet", "rule" to Names.heading("Gruesome Weight"), "m" to name(m))) }
     if (!startEffectsDone) {
         startEffectsDone = true
+        for (s in 0..1) study(s)
+        for (s in 0..1) { silver(s, rng); infect(s, rng); guide(s) }
         // Iron Maiden Flail - Crushed Inside: a Wretched of the same warband is removed from the game (not a casualty).
         for (r in models) { if (data.gearOf(r.def).any { "FIELD SHRINE" in it.tags }) { shrines[r.side]++; note(Tr.t("log.turns.site_of_worship_side_sets", "v" to ('A' + r.side), "rule" to Names.rule("Field Shrine"))) }
             // BLESSED (X): X Blessing Markers when the model is first deployed (Holy Relic is BLESSED 1).
             val blessed = (data.gearOf(r.def).flatMap { it.tags } + r.def.keywords).sumOf { tg -> if (tg.startsWith("BLESSED ") && tg != "BLESSED PSALM") tg.substringAfter(' ').toIntOrNull() ?: 0 else 0 }
+            // Blessings of the Warrior Saint (campaign, Rulebook p.50): BLESSED D3
+            if ("blessings-of-the-warrior-saint" in r.def.abilities) addBlessing(r, (d6(r.side, rng) + 1) / 2).let { n -> if (n > 0) note(Tr.t("log.turns.blessed_starts_with_blessing_marker", "blessed" to "D3", "r" to name(r), "n" to n)) }
             if (blessed > 0) { val n = addBlessing(r, blessed); if (n > 0) note(Tr.t("log.turns.blessed_starts_with_blessing_marker", "blessed" to blessed, "r" to name(r), "n" to n)) }
             if ("mastery-of-elements" in r.def.abilities) { r.element = "FIRE"; note(Tr.t("log.turns.s_weapons_are_fire", "r" to name(r), "rule" to Names.rule("Mastery of the Elements"))) } }
         for (k in models.filter { m -> data.weaponsOf(m.def).any { it.id == "iron-maiden-flail" } }) {
@@ -42,7 +46,7 @@ fun GameState.startTurn(rng: Rng) {
     jointTeam = null; voiceNext = -1
     forcedNext = -1
     lureCaller = null
-    val n = IntArray(2) { s -> models.count { it.side == s && it.status == Status.ACTIVE && !it.awaiting } }
+    val n = IntArray(2) { s -> models.count { it.side == s && it.status == Status.ACTIVE && !it.awaiting && "not-of-this-earth" !in it.def.abilities } }
     initiative = when {
         n[0] < n[1] -> 0
         n[1] < n[0] -> 1
@@ -64,6 +68,61 @@ fun GameState.startTurn(rng: Rng) {
     goSecond = choosers[initiative]?.goFirst(this, initiative) == false
     if (goSecond) note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.side_lets_side_make_the", "v" to ('A' + initiative), "v2" to ('A' + firstSide)))
 }
+/** Esoteric Library (campaign, Rulebook p.62), after deployment: 1 INFECTION MARKER, or 1 BLOOD MARKER (a SIN MARKER on a DEMONIC friend), next to a model the player picks. */
+private fun GameState.study(s: Int) {
+    val foes = models.filter { it.side != s && it.onTable && it.alive }.sortedByDescending { cost(it) }
+    for (id in listOf("unleashed-plague", "goetic-study")) if (sideHas(s, id)) {
+        val rule = Names.rule(data.rule(id).name)
+        val picks = foes.map { it to if (id == "unleashed-plague") "INFECTION MARKER" else "BLOOD MARKER" } +
+            (if (id == "goetic-study") models.filter { it.side == s && it.onTable && it.alive && "DEMONIC" in it.def.keywords && it.sin < 6 }.map { it to "SIN MARKER" } else emptyList())
+        if (picks.isEmpty()) continue
+        val card = ChoiceCard(rule, Tr.t("card.deploy.study", "rule" to rule, "marker" to picks.map { it.second }.distinct().joinToString(" / ")), picks.map { "${name(it.first)}: ${it.second}" } + Tr.t("card.deploy.nobody"), 0)
+        val (m, marker) = picks.getOrNull(choosers[s]?.choose(this, card) ?: 0) ?: continue
+        when (marker) { "INFECTION MARKER" -> addInfection(m, 1); "SIN MARKER" -> m.sin++; else -> addBlood(m, 1) }
+        note(Tr.t("log.deploy.study", "rule" to rule, "marker" to marker, "m" to name(m)))
+    }
+}
+
+/** 30 Pieces of Silver (campaign, Rulebook p.47): the warband plays with the Skill only while its Strongbox can pay ([tc.engine.campaign.toWarband]). */
+private fun GameState.silver(s: Int, rng: Rng) {
+    if (!sideHas(s, "30-pieces-of-silver")) return
+    val foes = models.filter { it.side != s && it.alive && "ELITE" in it.def.keywords }.sortedByDescending { cost(it) }
+    if (foes.isEmpty()) return
+    val rule = Names.rule("30 Pieces of Silver")
+    val m = foes.getOrNull(choosers[s]?.choose(this, ChoiceCard(rule, Tr.t("card.deploy.silver", "rule" to rule), foes.map { name(it) } + Tr.t("card.deploy.nobody"), foes.size)) ?: foes.size) ?: return
+    val n = (d6(s, rng) + 1) / 2
+    pocketed[s] -= 30; pocketed[1 - s] += 30
+    addBlood(m, n); note(Tr.t("log.deploy.silver", "rule" to rule, "n" to n, "m" to name(m)))
+}
+/** After deployment, once for each model on the battlefield with it: Grail Plague (campaign, Rulebook p.48) and Infect the Mind (p.45). */
+private fun GameState.infect(s: Int, rng: Rng) {
+    for (m in models.filter { it.side == s && it.onTable && it.alive }) {
+        val foes = models.filter { it.side != s && it.onTable && it.alive }.sortedByDescending { cost(it) }
+        if ("grail-plague" in m.def.abilities) {
+            val rule = Names.rule("Grail Plague"); val at = foes.filter { "BLACK GRAIL" !in it.def.keywords }
+            at.getOrNull(if (at.isEmpty()) 0 else choosers[s]?.choose(this, ChoiceCard(rule, Tr.t("card.deploy.study", "rule" to rule, "marker" to "INFECTION MARKER"), at.map { name(it) } + Tr.t("card.deploy.nobody"), 0)) ?: 0)
+                ?.let { addInfection(it, 1); note(Tr.t("log.deploy.study", "rule" to rule, "marker" to "INFECTION MARKER", "m" to name(it))) }
+        }
+        if ("infect-the-mind" in m.def.abilities && foes.isNotEmpty()) {
+            val rule = Names.rule("Infect the Mind"); val best = foes.indices.maxBy { i -> foes[i].let { f -> puppetLines(f, 6).keys.maxOfOrNull { puppetWorth(m, f, it) } ?: 0.0 } }
+            foes.getOrNull(choosers[s]?.choose(this, ChoiceCard(rule, Tr.t("card.deploy.infect", "rule" to rule), foes.map { name(it) } + Tr.t("card.deploy.nobody"), best)) ?: best)?.let { forcedLine(m, it, 6, rule, rng) }
+        }
+    }
+}
+
+/** Rightly Guided (campaign, Rulebook p.49), after deployment: one ACTION of the enemy's models that targets a model cannot be used on [ModelState.guidedFrom]'s holder. */
+private fun GameState.guide(s: Int) {
+    for (m in models.filter { it.side == s && it.alive && "rightly-guided" in it.def.abilities }) {
+        val against = models.filter { it.side != s && it.alive }.flatMap { data.abilitiesOf(it.def) + data.gearOf(it.def) }.filter { it.id in AIMED_ACTIONS }.distinctBy { it.id }
+        if (against.isEmpty()) continue
+        val rule = Names.rule("Rightly Guided")
+        val card = ChoiceCard(rule, Tr.t("card.deploy.guided", "rule" to rule, "m" to name(m)), against.map { Names.rule(it.name) }, 0)
+        val pick = against.getOrNull(choosers[s]?.choose(this, card) ?: 0) ?: against[0]
+        m.guidedFrom = AIMED_ACTIONS[pick.id]
+        note(Tr.t("log.deploy.guided", "m" to name(m), "action" to Names.rule(pick.name), "rule" to rule))
+    }
+}
+
 /** RULES-35, Rulebook p.16: tasks and activities that happen at once are carried out in the order the holder of the Initiative chooses: its own first, then the opponent's. */
 internal val GameState.taskOrder: List<Int> get() = listOf(initiative, 1 - initiative)
 
@@ -168,6 +227,11 @@ fun GameState.beginActivation(m: ModelState, rng: Rng? = null) {
     if (m.sacrament != null) m.sacramentLive = true
     // The Infection Spreads (Black Grail compendium p.6): a model Activating with Infection Markers gains 1 more before anything else
     if (m.infection > 0 && m.infection < 6) { m.infection++; note(Tr.t("log.turns.the_infection_spreads_gains_an", "m" to name(m), "infection" to m.infection)) }
+    // Sample of Holy DNA (campaign, Rulebook p.63): always worth it, so nobody is asked
+    if ("holy-dna" in m.def.abilities && m.markers > 0) {
+        if (m.infection > 0) m.infection-- else m.blood--
+        addBlessing(m); note(Tr.t("log.turns.holy_dna", "m" to name(m), "rule" to Names.rule("Holy DNA")))
+    }
     // Disease Carrier (Grail Hound, Black Grail p.15): an enemy Activated within 1" of a Grail Hound gains 1 Infection Marker before its Actions
     if (models.any { it.side != m.side && it.alive && it.onTable && "disease-carrier" in it.def.abilities && near(it, m) }) { note(Tr.t("log.turns.activates_next_to_a", "m" to name(m), "rule" to Names.rule("Disease Carrier"), "model2" to Names.modelNamed("Grail Hound"))); addInfection(m, 1) }
     // Locus of Despair (Broken Crown, Dirge of the Lost Hegemon p.18): 1 Infection Marker on each enemy within 1" when the wearer is Activated
@@ -229,6 +293,8 @@ fun GameState.beginActivation(m: ModelState, rng: Rng? = null) {
     }
     if (m.status == Status.DOWN && m.def.baseMm <= 40 && enemiesOf(m).any { "pin" in it.def.abilities && near(it, m) }) { endAct(EndReason.STAYS_DOWN, Tr.t("card.turns.pin", "model" to Names.modelNamed("Lion of Jabir"))); note(Tr.t("log.turns.is_pinned_by_a_and", "m" to name(m), "model" to Names.modelNamed("Lion of Jabir"))) }
     else if (m.status == Status.DOWN && kneelBefore(m)) { endAct(EndReason.STAYS_DOWN, Tr.t("card.turns.kneel_before_me", "rule" to Names.rule("Standard of Mammon"))); note(Tr.t("log.turns.cannot_stand_up_next_to", "m" to name(m), "rule" to Names.rule("Standard of Mammon"))) }
+    // On your Knees! (campaign, Rulebook p.50)
+    else if (m.status == Status.DOWN && onKnees(m)) { endAct(EndReason.STAYS_DOWN, Tr.t("card.turns.on_your_knees", "rule" to Names.rule("On your Knees!"))); note(Tr.t("log.turns.on_your_knees", "m" to name(m), "rule" to Names.rule("On your Knees!"))) }
     else if (rng != null && hornHolds(m) && !raptInPleasure(m, rng)) {
         endAct(EndReason.STAYS_DOWN, Tr.t("card.turns.rapt_in_pleasure", "rule" to Names.rule("Horn of Luxuria"))); note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.cannot_tear_itself_away_from", "m" to name(m), "rule" to Names.rule("Horn of Luxuria")))
     }
@@ -330,6 +396,8 @@ fun GameState.checkTrenchRaid() {
 }
 
 /** Standard of Mammon, Kneel Before Me (Knights of Avarice): an enemy bearer within 1" of [m]. */
+/** On your Knees! (campaign, Rulebook p.50): a Down model within 1" of an enemy with it cannot stand up. */
+fun GameState.onKnees(m: ModelState) = enemiesOf(m).any { "on-your-knees" in it.def.abilities && it.onTable && it.alive && near(it, m) }
 fun GameState.kneelBefore(m: ModelState) = enemiesOf(m).any { hasKit(it, "standard-of-mammon") && it.onTable && it.alive && near(it, m) }
 
 /**
@@ -517,6 +585,13 @@ fun GameState.legalActions(points: Boolean = false): List<Action> {
         for (w in fightWeapons(m).distinctBy { it.id }) for (f in alliesOf(m).filter { it.onTable && near(m, it) }) if (copiesLeft(m, w) > 0) out += Action.Fight(f.id, w.id)
     if (m.avoidId >= 0) out.removeAll { (it is Action.Shoot && it.targetId == m.avoidId) || (it is Action.Fight && it.targetId == m.avoidId) || (it is Action.Charge && it.targetId == m.avoidId) }
     if (capped) { out.retainAll { (it is Action.Move && act.moveOpen) || (it is Action.Dash && act.dashOpen) }; out += Action.End; return out.distinct() }
+    // Possessed (campaign, Rulebook p.54): more than 1" from every enemy, the first ACTION is a Dash, "even if another rule states that it cannot"; the first 3" lead
+    // straight away from where it started, "if it is possible"
+    if (possessedNow(m, isEngaged)) {
+        val runs = out.filterIsInstance<Action.Dash>().ifEmpty { if (db > 0) dashCells(m, db, moveCellsH(m, db, dash = true)).map { Action.Dash(it) } else emptyList() }
+        val straight = runs.filter { straightAway(m, it.to) }
+        if (runs.isNotEmpty()) return straight.ifEmpty { runs }
+    }
     val lure = m.lured
     if (lure != null && lure.alive && !act.movedOrCharged) {
         // Call of the Flesh: the first ACTION must be a Move, Charge or Retreat toward the caster.
@@ -557,6 +632,12 @@ fun GameState.legalActions(points: Boolean = false): List<Action> {
     out += Action.End
     return out.distinct()
 }
+
+internal fun GameState.possessedNow(m: ModelState, engaged: Boolean = enemiesOf(m).any { near(it, m) }) =
+    "injury-possessed" in m.def.abilities && !engaged && act.taken == 0 && !act.movedOrCharged && !act.dashed && !act.shot && !act.fought
+/** Ends 3" or more from where [m] stands, so the way there can begin with 3" in a straight line. */
+internal fun straightAway(m: ModelState, to: Pos): Boolean = Pt.centreOf(to).let { c ->
+    val dx = Geometry.toInches(c.x - m.at.x); val dy = Geometry.toInches(c.y - m.at.y); dx * dx + dy * dy >= 9 - Geometry.EPS }
 
 /** Rend the World at a point that is not an enemy's position (SIM-10): checked by [canRendAt], as point shots are by [canShootPoint]. */
 internal fun GameState.isRendAtPoint(m: ModelState, a: Action): Boolean {
@@ -602,6 +683,10 @@ internal fun GameState.applyAction(a: Action, rng: Rng, checked: Boolean = true)
     if (a is Action.Dash) act.moveOpen = false
     if (a is Action.Move) act.dashOpen = false
     act.halted = false
+    act.doing = when (a) {
+        is Action.Move -> Doing.MOVE; is Action.Dash -> Doing.DASH; is Action.Charge -> Doing.CHARGE; is Action.Retreat -> Doing.RETREAT
+        is Action.Cast -> Doing.OWN; else -> Doing.OTHER
+    }
     when (a) {
         is Action.End -> { if (legalActions().size > 1) act.endChosen = true; act.ended = true; note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.ends_its_activation", "m" to name(m))) }
         is Action.Move -> {
@@ -669,7 +754,7 @@ internal fun GameState.applyAction(a: Action, rng: Rng, checked: Boolean = true)
             else if (a.mode == "fullauto" && w.id == "autocannon") { note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.turns_the_to_full_auto", "m" to name(m), "weapon" to Names.weaponNamed("Autocannon"))); doShoot(m, model(a.targetId), fullAuto(w), rng) }
             else doShoot(m, model(a.targetId), w, rng, excruciate = a.mode == "excruciate" && canExcruciate(m, w))
         }
-        is Action.Fight -> doFight(m, model(a.targetId), data.weapon(a.weaponId), rng)
+        is Action.Fight -> doFight(m, model(a.targetId), data.weaponOf(m.def, a.weaponId), rng)
         is Action.Cast -> { doCast(m, a, rng); playTested() }   // APP-73: one whose roll never came still shows
     }
     // Charm of Acedia lasts until the caster's next Success Roll this Activation (Court p.40): an ACTION without one (a Move) leaves it in place.
@@ -714,7 +799,7 @@ internal fun GameState.temporalStrike(m: ModelState, first: ModelState, second: 
     val w = meleeWeapons(m).maxByOrNull { cache.get(attackContext(m, it, first, charged = true)).second.pDownOrWorse } ?: return
     act.fought = true
     note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.splits_itself_through_time", "m" to name(m), "rule" to Names.rule("Temporal Assassin")))
-    fun strike(t: ModelState) { repeat(cleaveCount(w, m)) { if (!over && t.alive && m.status == Status.ACTIVE && near(m, t)) resolveAttack(m, w, t, rng) } }
+    fun strike(t: ModelState) { cleave(m, w) { if (!over && t.alive && m.status == Status.ACTIVE && near(m, t)) resolveAttack(m, w, t, rng) } }
     note(Tr.t("log.turns.fights_with", "m" to name(m), "first" to name(first), "weapon" to Names.show(NameKind.WEAPON, w.id, w.name)))
     strike(first)
     if (over || !m.alive || !second.alive) return
@@ -776,9 +861,11 @@ internal fun GameState.giveUp(side: Int, reason: String) = finish(1 - side, reas
 // ---------- end of turn ----------
 /** Glorious Deeds that a warband's own rules add to the scenario's list (Petty Noble, Envy; Gather Knowledge, Combat Biologist), worth 1 VP: the compendium gives no value of its own. */
 private val EXTRA_DEEDS = ScenarioBrief.warbandDeedVp
-internal fun GameState.deed(side: Int, name: String) {
+/** [by]: the model that did it; none for a deed of the whole warband. */
+internal fun GameState.deed(side: Int, name: String, by: ModelState? = null) {
     if ((name !in scenario.deedVp && !(name in EXTRA_DEEDS && scenario.deedVp.isNotEmpty())) || name in deeds[side]) return
     deeds[side][name] = turn
+    if (by != null) deedBy[side][name] = by.id
     note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.glorious_deed_for_side", "v" to ('A' + side), "name" to Names.shown(name)))
 }
 
@@ -822,7 +909,9 @@ fun GameState.moraleDice(s: Int): Int {
     val philosophy = models.any { it.side == s && it.status == Status.ACTIVE && hasKit(it, "secret-philosophy") }
     // Terrifying (Black Grail p.6): -1 DICE to the opponent's Morale Checks unless its Faction Keyword is THE COURT or BLACK GRAIL
     val terrified = models.any { it.side != s && "terrifying" in it.def.abilities } && models.none { it.side == s && (it.def.faction == "Court" || it.def.faction == "Black Grail") && !it.def.keywords.contains("MERCENARY") }
-    return (if (leader) 1 else 0) + (if (models.any { it.side == s && "brave" in it.def.abilities }) 1 else 0) + (if (philosophy) 1 else 0) + whipDice[s] - (if (terrified) 1 else 0)
+    return (if (leader) 1 else 0) + (if (models.any { it.side == s && "brave" in it.def.abilities }) 1 else 0) + (if (philosophy) 1 else 0) + whipDice[s] - (if (terrified) 1 else 0) +
+        // campaign discoveries (Rulebook pp.60-62)
+        (if (sideHas(s, "moonshine")) 2 else 0) + (if (sideHas(s, "indulgence")) 1 else 0) + (if (models.any { it.side == s && it.status == Status.ACTIVE && it.onTable && "screaming-skull" in it.def.gear }) 2 else 0)
 }
 
 /**
@@ -850,9 +939,11 @@ private fun GameState.passMorale(s: Int) {
 
 private fun GameState.morale(rng: Rng) {
     val needs = BooleanArray(2) { s ->
-        val down = lostForMorale(s)
+        // Not of this Earth (campaign, Rulebook p.46): it counts as 2 models for Morale
+        val twice = models.filter { it.side == s && "not-of-this-earth" in it.def.abilities && !it.freed }
+        val down = lostForMorale(s) + twice.count { it.status != Status.ACTIVE }
         !models.any { it.side == s && it.alive && "proud-defiance" in it.def.abilities } &&
-            (shaken[s] || down * 2 >= rosterSize[s] - models.count { it.side == s && it.freed } + minOf(9, 3 * shrines[s]))
+            (shaken[s] || down * 2 >= rosterSize[s] + twice.size - models.count { it.side == s && it.freed } + minOf(9, 3 * shrines[s]))
     }
     for (s in taskOrder) {
         if (!needs[s]) continue

@@ -943,7 +943,7 @@
   },
   "amalgam-rules": {
    "name": "Absorb, Trample, Unstoppable, Curse on Creation",
-   "text": "Amalgam (p.16): Absorb (removes BLOOD MARKERS and may restore TOUGH), Trample ACTION (IGNORE ARMOUR attack on a Down enemy), Unstoppable (no free strikes from 32mm or smaller), Curse on Creation (campaign, not simulated)."
+   "text": "Amalgam (p.16): Absorb (removes BLOOD MARKERS and may restore TOUGH), Trample ACTION (IGNORE ARMOUR attack on a Down enemy), Unstoppable (no free strikes from 32mm or smaller), Curse on Creation (campaign: 6 Grail Thralls for a second Amalgam)."
   },
   "knight-companion-ranged": {
    "name": "Knight Companion of the Fly (Ranged +1)",
@@ -1040,6 +1040,570 @@
   "bagpipes-aura": {
    "name": "Bagpipes",
    "text": "New Antioch p.18 (Kingdom of Alba). Friendly models within 8\" of a model that has a set of Bagpipes have the NEGATE FEAR Keyword."
+  },
+  "promoted": {
+   "name": "Promoted (ELITE)",
+   "text": "Campaign: this Troop was promoted after a game. It has the ELITE Keyword for the rest of the campaign (Rulebook p.55)."
+  },
+  "injury-severe-nerve-damage": {
+   "name": "Severe Nerve Damage",
+   "text": "Injury: all Success Rolls for this model are Risky Success Rolls (Rulebook p.54)."
+  },
+  "injury-hand-wound-main": {
+   "name": "Hand Wound (main hand)",
+   "text": "Injury: -1 DICE to attacks with a Melee Weapon held, or held in part, by this model's main hand (Rulebook p.54)."
+  },
+  "injury-hand-wound-off": {
+   "name": "Hand Wound (off hand)",
+   "text": "Injury: -1 DICE to attacks with a Melee Weapon held, or held in part, by this model's off hand (Rulebook p.54)."
+  },
+  "injury-lost-an-eye": {
+   "name": "Lost an Eye",
+   "text": "Injury: -1 DICE to this model's Ranged Attacks. A second time, it is blinded and leaves the Warband (Rulebook p.54)."
+  },
+  "injury-chest-wound": {
+   "name": "Chest Wound",
+   "text": "Injury: +1 INJURY DICE to Injury Rolls for this model (Rulebook p.54)."
+  },
+  "injury-insomniac": {
+   "name": "Insomniac",
+   "text": "Injury: this model is always the first one you deploy, and it loses the INFILTRATOR Keyword (Rulebook p.54)."
+  },
+  "injury-head-wound": {
+   "name": "Head Wound",
+   "text": "Injury: this model gains no more Experience Points. Promotion Dice can be assigned to it as if it were a Troop, and a 6 lets it gain them again (Rulebook p.54)."
+  },
+  "injury-shell-shocked": {
+   "name": "Shell-shocked",
+   "text": "Injury: roll a D6 when this model is deployed. On a 1-2, -1 DICE to its rolls for the rest of the game (Rulebook p.54)."
+  },
+  "injury-dark-memory": {
+   "name": "Dark Memory",
+   "text": "Injury: -1 DICE to this model's Melee Attacks against the Warband that gave it this Injury (Rulebook p.54)."
+  },
+  "injury-paranoid": {
+   "name": "Paranoid",
+   "text": "Injury: this model cannot be deployed within 8\" of a friendly model. Friendly models can be deployed within 8\" of it afterwards (Rulebook p.54)."
+  },
+  "injury-lost-arm": {
+   "name": "Lost Arm",
+   "text": "Injury: this model cannot use Battlekit that needs 2 hands, and only one piece that needs 1 hand (Rulebook p.54)."
+  },
+  "injury-leg-wound": {
+   "name": "Leg Wound",
+   "text": "Injury: -2\" to this model's Movement, and -1 DICE to its Risky Success Roll when it Dashes (Rulebook p.54)."
+  },
+  "injury-expensive-treatment": {
+   "name": "Expensive Treatment",
+   "text": "Injury: pay 10 ducats from the Strongbox each time this model plays. They do not count toward the Threshold Value (Rulebook p.54)."
+  },
+  "injury-possessed": {
+   "name": "Possessed",
+   "text": "Injury: when this model is Activated more than 1\" from any enemy, its first ACTION must be a Dash, and the first 3\" go in a straight line away from where it started (Rulebook p.54)."
+  },
+  "injury-muscle-damage": {
+   "name": "Muscle Damage",
+   "text": "Injury: this model cannot have Battlekit with the HEAVY Keyword. What it had is lost (Rulebook p.54)."
+  },
+  "injury-minor-wound": {
+   "name": "Minor Wound",
+   "text": "Injury: this model cannot play the next game (Rulebook p.54)."
+  },
+  "injury-hardened": {
+   "name": "Hardened",
+   "text": "Trauma: this model has the NEGATE FEAR Keyword (Rulebook p.54)."
+  },
+  "injury-prominent-scar": {
+   "name": "Prominent Scar",
+   "text": "Trauma: +1 DICE to this model's Melee Attacks against the Warband that gave it this scar (Rulebook p.54)."
+  },
+  "stand-firm": {
+   "name": "Stand Firm",
+   "text": "The first time this model suffers a Down result on the Injury Table, it is a Minor Hit instead (Rulebook p.56)."
+  },
+  "parry": {
+   "name": "Parry",
+   "text": "-1 DICE to Melee Attacks that target this model (Rulebook p.56)."
+  },
+  "close-quarters-combat": {
+   "name": "Close Quarters Combat",
+   "text": "+1 DICE and +1 INJURY DICE to this model's Melee Attacks while it is in contact with a terrain piece (Rulebook p.56)."
+  },
+  "relentless-charge": {
+   "name": "Relentless Charge",
+   "text": "+1 DICE to this model's Melee Attacks if it successfully charged earlier in the same Activation (Rulebook p.56)."
+  },
+  "melee-proficiency": {
+   "name": "Melee Proficiency",
+   "text": "+1 DICE to this model's Melee Characteristic (Rulebook p.56)."
+  },
+  "strength-of-samson": {
+   "name": "Strength of Samson",
+   "text": "+1 INJURY DICE to this model's attacks with a Melee Weapon, and it has the STRONG Keyword (Rulebook p.56)."
+  },
+  "hard-as-nails": {
+   "name": "Hard as Nails",
+   "text": "The first time this model suffers a Down result on the Injury Table, it is No Effect instead (Rulebook p.56)."
+  },
+  "surgical-strike": {
+   "name": "Surgical Strike",
+   "text": "Once per Activation, one Injury Roll of this model's Melee Attacks has the IGNORE ARMOUR Keyword (Rulebook p.56)."
+  },
+  "champion": {
+   "name": "Champion",
+   "text": "This model's Melee Weapons without the CLEAVE Keyword gain CLEAVE 2, with -1 DICE to the second attack made with each (Rulebook p.56)."
+  },
+  "hunter": {
+   "name": "Hunter",
+   "text": "This model's Ranged Attacks have the IGNORE COVER Keyword (Rulebook p.56)."
+  },
+  "gunslinger": {
+   "name": "Gunslinger",
+   "text": "With two PISTOL weapons, this model can Shoot with one and then at once with the other. Its PISTOL weapons have the ASSAULT and IGNORE OFF-HAND WEAPON Keywords (Rulebook p.56)."
+  },
+  "far-shot": {
+   "name": "Far Shot",
+   "text": "+6\" to the Range of this model's PISTOL weapons, and of weapons with \"Rifle\", \"Jezzail\" or \"Arquebus\" in their name (Rulebook p.56)."
+  },
+  "sharp-eyes": {
+   "name": "Sharp Eyes",
+   "text": "This model's Ranged Attacks have the IGNORE LONG RANGE Keyword (Rulebook p.56)."
+  },
+  "ranged-proficiency": {
+   "name": "Ranged Proficiency",
+   "text": "+1 DICE to this model's Ranged Characteristic (Rulebook p.56)."
+  },
+  "snipers-nest": {
+   "name": "Sniper's Nest",
+   "text": "This model's Ranged Attacks from an Elevated Position have +2 DICE instead of +1 DICE (Rulebook p.56)."
+  },
+  "point-blank": {
+   "name": "Point Blank",
+   "text": "This model's Ranged Weapons count as having the PISTOL Keyword, except those with BLAST (Rulebook p.56)."
+  },
+  "hip-shot": {
+   "name": "Hip Shot",
+   "text": "This model's Ranged Weapons count as having the ASSAULT Keyword (Rulebook p.56)."
+  },
+  "headshot": {
+   "name": "Headshot",
+   "text": "This model's Ranged Attacks have the IGNORE ARMOUR Keyword when they are a Critical Success (Rulebook p.56)."
+  },
+  "sixth-sense": {
+   "name": "Sixth Sense",
+   "text": "A Down result on the Injury Table is a Minor Hit for this model while it has no BLOOD MARKERS. If it is TOUGH, once per game, when that Keyword turns Out of Action into Down, this Skill turns it into No Effect (Rulebook p.57)."
+  },
+  "assassinate": {
+   "name": "Assassinate",
+   "text": "+1 DICE to this model's attacks if the target has not been Activated yet this Turn (Rulebook p.57)."
+  },
+  "shadow-stalker": {
+   "name": "Shadow Stalker",
+   "text": "One more -1 DICE to Ranged Attacks that target this model at Long Range (Rulebook p.57)."
+  },
+  "athletic": {
+   "name": "Athletic",
+   "text": "+1 DICE to this model's Risky Success Rolls to Climb, Jump or make a Diving Charge, and -1 INJURY DICE if it Falls (Rulebook p.57)."
+  },
+  "sprinter": {
+   "name": "Sprinter",
+   "text": "+1 DICE to this model's Risky Success Roll when it Dashes (Rulebook p.57)."
+  },
+  "disengage": {
+   "name": "Disengage",
+   "text": "Enemies cannot make free strikes against this model (Rulebook p.57)."
+  },
+  "incoming": {
+   "name": "Incoming",
+   "text": "Roll 1 extra D6 for this model's Charge Bonus and use the highest (Rulebook p.57)."
+  },
+  "nimble": {
+   "name": "Nimble",
+   "text": "This model's Movement is not halved when it stands up (Rulebook p.57)."
+  },
+  "dodge": {
+   "name": "Dodge",
+   "text": "-1 DICE to Ranged Attacks that target this model (Rulebook p.57)."
+  },
+  "war-luck": {
+   "name": "War-Luck",
+   "text": "Campaign: this model can suffer 1 more Battle Scar before it is Unfit for Duty (Rulebook p.57)."
+  },
+  "tis-but-a-scratch": {
+   "name": "'Tis But a Scratch",
+   "text": "Campaign: you can re-roll this model's result on the Trauma Table (Rulebook p.57)."
+  },
+  "bad-company": {
+   "name": "Bad Company",
+   "text": "Campaign: the Warband can have 7 ELITE models. Only one model of a Warband can have this Skill (Rulebook p.57)."
+  },
+  "scavenger": {
+   "name": "Scavenger",
+   "text": "Campaign: the Warband rolls 1 extra Exploration Dice (Rulebook p.57)."
+  },
+  "skill-and-expertise": {
+   "name": "Skill & Expertise",
+   "text": "Choose one ACTION when the model learns this. In each Activation, +1 DICE to the first Success Roll of that ACTION (Rulebook p.57)."
+  },
+  "show-off": {
+   "name": "Show Off",
+   "text": "Campaign: 1 more die in the Promotion Pool (Rulebook p.57)."
+  },
+  "friends-in-high-places": {
+   "name": "Friends In High Places",
+   "text": "Campaign: the Warband can re-roll 1 more Exploration Dice (Rulebook p.57)."
+  },
+  "glory-hound": {
+   "name": "Glory Hound",
+   "text": "Campaign: the Warband gains 1 more Glory Point if this model is on the battlefield at the end of the game (Rulebook p.57)."
+  },
+  "war-stories": {
+   "name": "War Stories",
+   "text": "Campaign: after each game, up to 2 other ELITE models without this Skill gain 1 more Experience Point (Rulebook p.57)."
+  },
+  "expertise-move": {
+   "name": "Skill & Expertise (Move)",
+   "text": "In each Activation, +1 DICE to the first Success Roll of a Move ACTION (Rulebook p.57)."
+  },
+  "expertise-charge": {
+   "name": "Skill & Expertise (Charge)",
+   "text": "In each Activation, +1 DICE to the first Success Roll of a Charge ACTION (Rulebook p.57)."
+  },
+  "expertise-retreat": {
+   "name": "Skill & Expertise (Retreat)",
+   "text": "In each Activation, +1 DICE to the first Success Roll of a Retreat ACTION (Rulebook p.57)."
+  },
+  "expertise-dash": {
+   "name": "Skill & Expertise (Dash)",
+   "text": "In each Activation, +1 DICE to the Success Roll of a Dash ACTION (Rulebook p.57)."
+  },
+  "expertise-own": {
+   "name": "Skill & Expertise (own ACTION)",
+   "text": "In each Activation, +1 DICE to the first Success Roll of an ACTION of its own Warband Entry (Rulebook p.57)."
+  },
+  "explore-extra-dice": {
+   "name": "Extra Dice",
+   "text": "Exploration Skill (campaign): roll 1 extra Exploration Dice (Rulebook p.59)."
+  },
+  "explore-duplicate": {
+   "name": "Duplicate",
+   "text": "Exploration Skill (campaign): after the Exploration Roll, add a copy of one of the dice (Rulebook p.59)."
+  },
+  "explore-re-roll": {
+   "name": "Re-roll",
+   "text": "Exploration Skill (campaign): re-roll up to 1 Exploration Dice (Rulebook p.59)."
+  },
+  "explore-set-dice": {
+   "name": "Set Dice",
+   "text": "Exploration Skill (campaign): after the Exploration Roll, turn one of the dice to the result you choose (Rulebook p.59)."
+  },
+  "explore-seek": {
+   "name": "Seek Exploration",
+   "text": "Exploration Skill (campaign): add 1 to the Exploration Roll (Rulebook p.59)."
+  },
+  "explore-circle-back": {
+   "name": "Circle Back",
+   "text": "Exploration Skill (campaign): subtract 1 from the Exploration Roll (Rulebook p.59)."
+  },
+  "explore-lucky": {
+   "name": "Lucky",
+   "text": "Exploration Skill (campaign): after the Exploration Roll, pick one of the dice and roll an extra one: keep either (Rulebook p.59)."
+  },
+  "angelic-instrument": {
+   "name": "Angelic Instrument",
+   "text": "Found on the battlefield (campaign): a Musical Instrument whose Fanfare reaches 8\" instead of 4\" (Rulebook p.61)."
+  },
+  "saintly-relic": {
+   "name": "Saintly Relic",
+   "text": "Found on the battlefield (campaign), ELITE only: the model is TOUGH, loses INFILTRATOR, and enemy attacks against it IGNORE COVER (Rulebook p.61)."
+  },
+  "skull-relic": {
+   "name": "Skull Relic",
+   "text": "Found on the battlefield (campaign, Faithful Warbands): the bearer has INFILTRATOR (Rulebook p.62)."
+  },
+  "screaming-skull": {
+   "name": "Screaming Skull",
+   "text": "Found on the battlefield (campaign, Fallen Warbands): +2 DICE to your Morale Checks while the bearer is on the battlefield and not Down, and 1 ☼ at the end of a game in which it is (Rulebook p.62)."
+  },
+  "lock-of-samsons-hair": {
+   "name": "Lock of Samson's Hair",
+   "text": "Found on the battlefield (campaign): the model is STRONG and its Melee Attacks have +1 INJURY DICE (Rulebook p.63)."
+  },
+  "curative-fluids": {
+   "name": "Curative Fluids",
+   "text": "Kept in the Arsenal (campaign): once, in a Quartermaster Step, remove 1 Battle Scar from a model, but not the effects of an Injury (Rulebook p.61)."
+  },
+  "salvaged-resurrection-machine": {
+   "name": "Salvaged Resurrection Machine",
+   "text": "Kept in the Arsenal (campaign): once, in a Quartermaster Step, remove 1 Battle Scar and its Injury from a model (Rulebook p.62)."
+  },
+  "golgotha-tektites": {
+   "name": "Golgotha Tektites",
+   "text": "Campaign: Armour treated with them has NEGATE FIRE, NEGATE GAS and NEGATE SHRAPNEL (Rulebook p.63)."
+  },
+  "holy-dna": {
+   "name": "Holy DNA",
+   "text": "Campaign: when the model is Activated, before its ACTIONS, 1 BLOOD MARKER or INFECTION MARKER on it turns into a BLESSING MARKER (Rulebook p.63)."
+  },
+  "fruit-of-knowledge": {
+   "name": "Fruit of Knowledge",
+   "text": "Campaign: the model ate the Fruit from the Tree of Good and Evil Knowledge: it is DEMONIC and learned a Skill of your choice (Rulebook p.63)."
+  },
+  "moonshine": {
+   "name": "Moonshine",
+   "text": "Campaign: +2 DICE to your Morale Checks in the next game (Rulebook p.60)."
+  },
+  "indulgence": {
+   "name": "Indulgence",
+   "text": "Campaign: +1 DICE to your Morale Checks for the rest of the campaign (Rulebook p.61)."
+  },
+  "unleashed-plague": {
+   "name": "Unleashed Plague",
+   "text": "Campaign: after deployment you can place 1 INFECTION MARKER next to a model of your choice (Rulebook p.62)."
+  },
+  "goetic-study": {
+   "name": "Goetic Study",
+   "text": "Campaign: after deployment you can place 1 BLOOD MARKER or SIN MARKER next to a model of your choice (Rulebook p.62)."
+  },
+  "favoured-by-god": {
+   "name": "Favoured by God",
+   "text": "Patron Skill (campaign). At the end of each game the warband gains 1 more ☼ if this model is on the battlefield (Rulebook p.47)."
+  },
+  "healing-arts": {
+   "name": "Healing Arts",
+   "text": "Patron Skill (campaign). You can re-roll the result on the Trauma Table for this model (Rulebook p.47)."
+  },
+  "knowledge-of-sciences": {
+   "name": "Knowledge of Sciences",
+   "text": "Patron Skill (campaign). The limit of one piece of Battlekit, chosen when the Skill is learnt and never a Glory Item, is 1 higher while this model is in the warband. One model for each warband (Rulebook p.47)."
+  },
+  "logistical-skills": {
+   "name": "Logistical Skills",
+   "text": "Patron Skill (campaign). Every limit on the number of models without ELITE, on bases smaller than 50mm and not Mercenaries, is 1 higher while this model is in the warband. One model for each warband (Rulebook p.47)."
+  },
+  "pennies-from-heaven": {
+   "name": "Pennies from Heaven",
+   "text": "Patron Skill (campaign). At the end of each game the warband gains D6x5 more ducats if this model is on the battlefield (Rulebook p.47)."
+  },
+  "walk-with-god": {
+   "name": "Walk with God",
+   "text": "Patron Skill (campaign). The model also learns a Skill of your choice from any Skill Table open to it, or an Exploration Skill (Rulebook p.47)."
+  },
+  "light-of-the-world": {
+   "name": "Light of the World",
+   "text": "Patron Skill (campaign). Attacks of your warband against enemy models within 6\" of this model have IGNORE COVER (Rulebook p.48)."
+  },
+  "listen-here-children": {
+   "name": "Listen Here, Children",
+   "text": "Patron Skill (campaign). Friendly PILGRIM models that begin a Dash within 3\" of this model need not end it as close as possible to an enemy (Rulebook p.48)."
+  },
+  "of-the-earth": {
+   "name": "Of the Earth",
+   "text": "Patron Skill (campaign). The model has NEGATE DIFFICULT TERRAIN and NEGATE DANGEROUS TERRAIN (Rulebook p.48)."
+  },
+  "regicidal": {
+   "name": "Regicidal",
+   "text": "Patron Skill (campaign). +1 INJURY DICE to the Melee Attacks of this model against ELITE models, and also +1 INJURY MODIFIER against LEADER models (Rulebook p.48)."
+  },
+  "tend-to-the-flock": {
+   "name": "Tend to the Flock",
+   "text": "Patron Skill (campaign). +2 DICE when this model takes an ACTION that removes BLOOD MARKERS or INFECTION MARKERS from friendly models (Rulebook p.48)."
+  },
+  "whats-mine-is-yours": {
+   "name": "What's Mine Is Yours",
+   "text": "Patron Skill (campaign). Up to 3 models without ELITE may carry Battlekit that only ELITE models may, while this model is in the warband. One model for each warband (Rulebook p.48)."
+  },
+  "gures": {
+   "name": "Güreş",
+   "text": "Patron Skill (campaign). +1 DICE and +1 INJURY DICE to the Melee Attacks of this model against Down models, and its Success Rolls do not have the -1 DICE of being Down (Rulebook p.49)."
+  },
+  "imported-wares": {
+   "name": "Imported Wares",
+   "text": "Patron Skill (campaign). One Weapon or suit of Armour from the Armoury of New Antioch, chosen when the Skill is learnt, can be bought for this model, and again if it is lost (Rulebook p.49)."
+  },
+  "janissary-training": {
+   "name": "Janissary Training",
+   "text": "Patron Skill (campaign). If the first ACTION of an Activation is a Charge, +1 DICE to the Melee Attacks of this model for the rest of it. The model also has IGNORE OFF-HAND (Rulebook p.49)."
+  },
+  "rightly-guided": {
+   "name": "Rightly Guided",
+   "text": "Patron Skill (campaign). After deployment, pick 1 ACTION that targets or affects an enemy, other than Charge, Shoot or Fight: for this game it cannot be used on this model (Rulebook p.49)."
+  },
+  "sultans-favour": {
+   "name": "Sultan's Favour",
+   "text": "Patron Skill (campaign). Every limit on the number of models without ELITE, on bases smaller than 50mm and not Mercenaries, is 1 higher while this model is in the warband. One model for each warband (Rulebook p.49)."
+  },
+  "sword-of-allah": {
+   "name": "Sword of Allah",
+   "text": "Patron Skill (campaign). The model also learns a Skill of your choice from the Melee & Strength table (Rulebook p.49)."
+  },
+  "armour-and-equipment-procurement": {
+   "name": "Armour & Equipment Procurement",
+   "text": "Patron Skill (campaign). Armour, Shields and Equipment that cost 15 ducats or more are bought for 5 less while this model is in the warband. One model for each warband (Rulebook p.49)."
+  },
+  "melee-weapon-procurement": {
+   "name": "Melee Weapon Procurement",
+   "text": "Patron Skill (campaign). Melee Weapons that cost 10 ducats or more are bought for 5 less while this model is in the warband. One model for each warband (Rulebook p.49)."
+  },
+  "mendelist-chemicals": {
+   "name": "Mendelist Chemicals",
+   "text": "Patron Skill (campaign). The opponent cannot spend the BLOOD MARKERS of this model for INJURY DICE, only for a Bloodbath Roll (Rulebook p.49)."
+  },
+  "ranged-weapon-procurement": {
+   "name": "Ranged Weapon Procurement",
+   "text": "Patron Skill (campaign). Ranged Weapons and Grenades that cost 20 ducats or more are bought for 5 less while this model is in the warband. One model for each warband. The page says \"Melee Weapon\"; its title is followed (Rulebook p.49)."
+  },
+  "sniper-school": {
+   "name": "Sniper School",
+   "text": "Patron Skill (campaign). The Ranged Attacks of this model need 1 less BLOOD MARKER for a Bloodbath Roll (Rulebook p.49)."
+  },
+  "special-assault-training": {
+   "name": "Special Assault Training",
+   "text": "Patron Skill (campaign). The Melee Attacks of this model need 1 less BLOOD MARKER for a Bloodbath Roll (Rulebook p.49)."
+  },
+  "blessings-of-the-warrior-saint": {
+   "name": "Blessings of the Warrior Saint",
+   "text": "Patron Skill (campaign). The model has BLESSED D3: it begins the game with D3 BLESSING MARKERS (Rulebook p.50)."
+  },
+  "david-and-goliath": {
+   "name": "David and Goliath",
+   "text": "Patron Skill (campaign). +1 DICE to the Melee Attacks of this model against models on a base of 40mm or larger (Rulebook p.50)."
+  },
+  "dragonslayer": {
+   "name": "Dragonslayer",
+   "text": "Patron Skill (campaign). One D6 of each Injury Roll of the Melee Attacks of this model is changed to a 6 (Rulebook p.50)."
+  },
+  "endure-the-suffering": {
+   "name": "Endure the Suffering",
+   "text": "Patron Skill (campaign). The model can have 1 more Battle Scar before it is Unfit for Duty (Rulebook p.50)."
+  },
+  "on-your-knees": {
+   "name": "On your Knees!",
+   "text": "Patron Skill (campaign). Down enemies within 1\" of this model cannot stand up (Rulebook p.50)."
+  },
+  "warriors-prayer": {
+   "name": "Warrior's Prayer",
+   "text": "Patron Skill (campaign). Divine Protection ACTION: a Risky Success Roll; on a Success the model has FEAR until the end of the Turn and you can remove 1 BLOOD MARKER from it (Rulebook p.50)."
+  },
+  "beelzebubs-wisdom": {
+   "name": "Beelzebub's Wisdom",
+   "text": "Patron Skill (campaign). An enemy that charges this model has no Charge Bonus (Rulebook p.45)."
+  },
+  "eye-of-beelzebub": {
+   "name": "Eye of Beelzebub",
+   "text": "Patron Skill (campaign). Overwhelming Gaze ACTION: a Success Roll; on a Success an enemy in Cover within 24\", with none of your models within 1\" of it, makes a forced move of 1\" to where this model sees it out of Cover, more than 1\" from your models (Rulebook p.45)."
+  },
+  "feast-on-disease": {
+   "name": "Feast on Disease",
+   "text": "Patron Skill (campaign). The Melee Attacks of this model against a target with INFECTION MARKERS need 1 less marker for a Bloodbath Roll (Rulebook p.45)."
+  },
+  "infect-the-mind": {
+   "name": "Infect the Mind",
+   "text": "Patron Skill (campaign). After deployment you can make a forced move of up to 6\" with an enemy model (Rulebook p.45)."
+  },
+  "silvered-tongue": {
+   "name": "Silvered Tongue",
+   "text": "Patron Skill (campaign). Ruinous Gospel ACTION: a Success Roll; on a Success an enemy within 1\" makes one Melee Attack against itself, with the Melee Weapon you choose (Rulebook p.45)."
+  },
+  "swine-hybrid": {
+   "name": "Swine Hybrid",
+   "text": "Patron Skill (campaign). +2\" to the Movement Characteristic of this model (Rulebook p.45)."
+  },
+  "aureate-skin": {
+   "name": "Aureate Skin",
+   "text": "Patron Skill (campaign). The warband gains 5 ducats each time a BLOOD MARKER is placed on this model (Rulebook p.46)."
+  },
+  "crooked-dice": {
+   "name": "Crooked Dice",
+   "text": "Patron Skill (campaign). Once per game, re-roll all the dice of a Success Roll of this model or of an Injury Roll of one of its attacks (Rulebook p.46)."
+  },
+  "eternal-debt": {
+   "name": "Eternal Debt",
+   "text": "Patron Skill (campaign). Wretched of the warband that were taken Out of Action always make a full recovery (Rulebook p.46)."
+  },
+  "money-can-buy-anything": {
+   "name": "Money Can Buy Anything",
+   "text": "Patron Skill (campaign). The limit of one piece of Battlekit, chosen when the Skill is learnt and never a Glory Item, is 1 higher while this model is in the warband. One model for each warband (Rulebook p.46)."
+  },
+  "plutocracy": {
+   "name": "Plutocracy",
+   "text": "Patron Skill (campaign). The model forms a FIRETEAM with 1 model without ELITE. While both are Activated together, their Risky Success Rolls are normal Success Rolls (Rulebook p.46)."
+  },
+  "unsecured-loan": {
+   "name": "Unsecured Loan",
+   "text": "Patron Skill (campaign). 100 ducats go to the Strongbox when the Skill is learnt (Rulebook p.46)."
+  },
+  "gifted-familiar": {
+   "name": "Gifted Familiar",
+   "text": "Patron Skill (campaign). The model can have 1 more Goetic Power, and learns them in the Quartermaster Step without paying 1 ☼ (Rulebook p.46)."
+  },
+  "mark-of-the-undying-worm": {
+   "name": "Mark of the Undying Worm",
+   "text": "Patron Skill (campaign). When the Skill is learnt, 1 Injury and 1 Battle Scar are removed from the model (Rulebook p.46)."
+  },
+  "necromantic-ward": {
+   "name": "Necromantic Ward",
+   "text": "Patron Skill (campaign). The model has BLOCK and SKIRMISHER (Rulebook p.46)."
+  },
+  "not-of-this-earth": {
+   "name": "Not of this Earth",
+   "text": "Patron Skill (campaign). The model does not count when the Initiative is determined, and counts as 2 models for Morale. One model for each warband (Rulebook p.46)."
+  },
+  "tabula-rasa": {
+   "name": "Tabula Rasa",
+   "text": "Patron Skill (campaign). When the Skill is learnt, any number of Goetic Powers of the model are exchanged for others at no cost. It can be learnt more than once (Rulebook p.46)."
+  },
+  "trickery-and-illusion": {
+   "name": "Trickery & Illusion",
+   "text": "Patron Skill (campaign). Once the friendly models are deployed, D3 of them can be redeployed if this model is on the battlefield. One model for each warband (Rulebook p.46)."
+  },
+  "30-pieces-of-silver": {
+   "name": "30 Pieces of Silver",
+   "text": "Patron Skill (campaign). At the start of each game you can pay 30 ducats to the opponent to place D3 BLOOD MARKERS on one of its ELITE models. One model for each warband (Rulebook p.47)."
+  },
+  "blessed-murder": {
+   "name": "Blessed Murder",
+   "text": "Patron Skill (campaign). The model gains 1 BLESSING MARKER when one of its Melee Attacks takes an enemy Out of Action (Rulebook p.47)."
+  },
+  "blood-sacrifice": {
+   "name": "Blood Sacrifice",
+   "text": "Patron Skill (campaign). Sympathetic Exchange ACTION: a Success Roll; on a Success 1 BLOOD MARKER goes from this model to another within 6\" in its Line of Sight that is not ARTIFICIAL, BLACK GRAIL or DEMONIC (Rulebook p.47)."
+  },
+  "hellfire": {
+   "name": "Hellfire",
+   "text": "Patron Skill (campaign). Fire and Brimstone ACTION: a Success Roll; on a Success pick a friend within 18\" in Line of Sight: every other model on the straight line between the two takes an Injury Roll with FIRE (Rulebook p.47)."
+  },
+  "lash-of-acheron": {
+   "name": "Lash of Acheron",
+   "text": "Patron Skill (campaign). To the River of Woe ACTION: a Success Roll; on a Success an enemy within 6\" in Line of Sight takes an Injury Roll with IGNORE ARMOUR (Rulebook p.47)."
+  },
+  "sadistic": {
+   "name": "Sadistic",
+   "text": "Patron Skill (campaign). +1 DICE and +1 INJURY DICE to the Melee Attacks of this model against Down models (Rulebook p.47)."
+  },
+  "cockroach-vitality": {
+   "name": "Cockroach Vitality",
+   "text": "Patron Skill (campaign). The opponent cannot spend the BLOOD MARKERS of this model for INJURY DICE, only for a Bloodbath Roll (Rulebook p.48)."
+  },
+  "deceit-of-beelzebub": {
+   "name": "Deceit of Beelzebub",
+   "text": "Patron Skill (campaign). Corrupt the Earth ACTION: a Risky Success Roll; on a Success this model and an enemy within 8\" swap places, if both fit (Rulebook p.48)."
+  },
+  "eyes-of-the-fly": {
+   "name": "Eyes of the Fly",
+   "text": "Patron Skill (campaign). The Ranged Attacks of this model have IGNORE COVER and IGNORE LONG RANGE (Rulebook p.48)."
+  },
+  "grail-plague": {
+   "name": "Grail Plague",
+   "text": "Patron Skill (campaign). After deployment you can place 1 INFECTION MARKER on an enemy without BLACK GRAIL if this model is on the battlefield (Rulebook p.48)."
+  },
+  "knight-of-the-flies": {
+   "name": "Knight of the Flies",
+   "text": "Patron Skill (campaign). -1 DICE to Ranged Attacks against this model (Rulebook p.48)."
+  },
+  "wings-of-the-fly": {
+   "name": "Wings of the Fly",
+   "text": "Patron Skill (campaign). The model has FLYING (Rulebook p.48)."
   }
  }
 }

@@ -1,6 +1,8 @@
 @file:OptIn(ExperimentalWasmJsInterop::class)
 package tc.engine.play.net
 
+import tc.engine.campaign.MatchReport
+import tc.engine.campaign.RivalGame
 import tc.engine.sim.BatchGame
 import tc.engine.sim.BatchJob
 import kotlin.js.ExperimentalWasmJsInterop
@@ -33,6 +35,14 @@ class WebBatch(worker: String, resources: String, job: BatchJob, onProgress: (In
 
     private companion object { const val MOST = 12 }
 }
+
+/** BUILD-1: plays [game] in a Web Worker of its own, as [WebBatch] does its games. */
+class WebRivals(worker: String, resources: String, game: RivalGame, private val onFail: (String) -> Unit, private val onDone: (List<MatchReport>) -> Unit) {
+    private var closed = false
+    private val end: JsAny = openBatch(worker, resources, RIVALS + game.encode(), { if (!closed) { close(); onDone(RivalGame.reports(it)) } }) { if (!closed) { close(); onFail(it) } }
+    fun close() { if (closed) return; closed = true; endBatch(end) }
+}
+internal const val RIVALS = "rivals:"
 
 private fun cores(): Int = js("navigator.hardwareConcurrency || 2")
 private fun openBatch(url: String, resources: String, setup: String, onGame: (String) -> Unit, fail: (String) -> Unit): JsAny = js("""{

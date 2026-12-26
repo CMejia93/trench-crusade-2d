@@ -303,8 +303,8 @@
    },
    {
     "name": "Re-creation",
-    "text": "Si un Homúnculo Takwin muere en la secuencia posterior a la batalla, no tienes que quitarlo de tu lista. En su lugar, puedes gastar 40 👑 en el siguiente paso de Quartermaster para dejarlo en la lista.",
-    "enHash": "031f51b9dbbb82c0"
+    "text": "Si un Homúnculo Takwin muere en la secuencia posterior a la batalla, no tienes que quitarlo de tu lista. En su lugar, puedes gastar la mitad de su costo total en 👑, con sus fórmulas alquímicas, en el siguiente paso de Quartermaster para dejarlo en la lista.",
+    "enHash": "6b8e440444593bd0"
    }
   ],
   "silahdar": [

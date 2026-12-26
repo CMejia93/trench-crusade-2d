@@ -300,9 +300,9 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
     /** Value of keeping one Blood Marker on a model for later: roughly one extra injury die on a future hit. */
     private fun markerWorth(g: GameState, m: ModelState) = 0.07 * g.aiWorth(m)
 
-    internal fun injuryValue(g: GameState, t: ModelState, dice: Int, mod: Int, bloodbath: Boolean, tough: Boolean, deadly: Boolean = false, agonising: Boolean = false, melt: Boolean = false): Double {
+    internal fun injuryValue(g: GameState, t: ModelState, dice: Int, mod: Int, bloodbath: Boolean, tough: Boolean, deadly: Boolean = false, agonising: Boolean = false, melt: Boolean = false, slayer: Boolean = false): Double {
         // The exact pool stops at 14 dice (base up to 4 + 10); more extra dice change the odds by almost nothing, so the estimate caps them.
-        val d = Injury.distribution(dice.coerceIn(-10, 10), mod, bloodbath, deadly, agonising, melt)
+        val d = Injury.distribution(dice.coerceIn(-10, 10), mod, bloodbath, deadly, agonising, melt, slayer)
         val pWound = 1.0 - d.probWhere { it <= 1 }.toDouble()
         val pDown = d.probWhere { it >= 7 }.toDouble()
         val pOoa = d.probWhere { it >= 9 }.toDouble()
@@ -471,14 +471,14 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
         val dice = spec.injDice + if (critical) spec.critBonus else 0
         val hold = markerWorth(g, target)
         var best = InjurySpend.NONE
-        var bestScore = injuryValue(g, target, dice, spec.injMod, false, resolved.targetHasTough, spec.deadly, spec.agonising, spec.melt)
-        val bbCost = g.bloodbathCost(target, attacker)
+        var bestScore = injuryValue(g, target, dice, spec.injMod, false, resolved.targetHasTough, spec.deadly, spec.agonising, spec.melt, spec.slayer)
+        val bbCost = g.bloodbathCost(target, attacker, weapon)
         for (bb in listOf(false, true)) {
             val need = if (bb) bbCost else 0
             if (need > target.markers) continue
-            for (k in 0..(target.markers - need)) {
+            for (k in 0..(if (g.bathOnly(target)) 0 else target.markers - need)) {
                 if (!bb && k == 0) continue
-                val v = injuryValue(g, target, dice + k, spec.injMod, bb, resolved.targetHasTough, spec.deadly, spec.agonising, spec.melt) - (need + k) * hold
+                val v = injuryValue(g, target, dice + k, spec.injMod, bb, resolved.targetHasTough, spec.deadly, spec.agonising, spec.melt, spec.slayer) - (need + k) * hold
                 if (v > bestScore) { bestScore = v; best = InjurySpend(k, bb) }
             }
         }
@@ -550,8 +550,8 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
         // Charm of Acedia: the attack that gains most from a certain Success Roll.
         val sureBest by lazy {
             legal.maxOf { a -> when (a) {
-                is Action.Shoot -> if (a.at == null) sureGain(g, m, g.data.weapon(a.weaponId), g.model(a.targetId)) else 0.0
-                is Action.Fight -> if (g.model(a.targetId).side != m.side) sureGain(g, m, g.data.weapon(a.weaponId), g.model(a.targetId)) else 0.0
+                is Action.Shoot -> if (a.at == null) sureGain(g, m, g.data.weaponOf(m.def, a.weaponId), g.model(a.targetId)) else 0.0
+                is Action.Fight -> if (g.model(a.targetId).side != m.side) sureGain(g, m, g.data.weaponOf(m.def, a.weaponId), g.model(a.targetId)) else 0.0
                 else -> 0.0
             } } * p.aggression
         }
@@ -594,8 +594,8 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
                         "charm-of-acedia" -> if (sureBest < 1.0) continue else {
                             // Before the attack it is for: it has to beat that attack's own score to be cast first.
                             val next = legal.maxOf { x -> when (x) {
-                                is Action.Shoot -> if (x.at == null) attackValue(g, m, g.data.weapon(x.weaponId), g.model(x.targetId)) * g.autoCount(g.data.weapon(x.weaponId)) else 0.0
-                                is Action.Fight -> if (g.model(x.targetId).side != m.side) attackValue(g, m, g.data.weapon(x.weaponId), g.model(x.targetId)) else 0.0
+                                is Action.Shoot -> if (x.at == null) attackValue(g, m, g.data.weaponOf(m.def, x.weaponId), g.model(x.targetId)) * g.autoCount(g.data.weaponOf(m.def, x.weaponId)) else 0.0
+                                is Action.Fight -> if (g.model(x.targetId).side != m.side) attackValue(g, m, g.data.weaponOf(m.def, x.weaponId), g.model(x.targetId)) else 0.0
                                 else -> 0.0
                             } } * p.aggression
                             next + sureBest
@@ -684,7 +684,7 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
                             attackValue(g, fiend, g.data.weapon(parts[2]), v) * p.aggression * 0.9
                         }
                         "aim" -> {
-                            val best = legal.filterIsInstance<Action.Shoot>().maxOfOrNull { attackValue(g, m, g.data.weapon(it.weaponId), g.model(it.targetId)) } ?: continue
+                            val best = legal.filterIsInstance<Action.Shoot>().maxOfOrNull { attackValue(g, m, g.data.weaponOf(m.def, it.weaponId), g.model(it.targetId)) } ?: continue
                             SuccessRoll.passChance(2).toDouble() * best * 1.4 * p.aggression
                         }
                         "necrotic-gaze" -> if (t!!.side == m.side) continue else chance(g, m, a) * markerWorth(g, t) * maxOf(1, t.blood) * 1.2
@@ -708,6 +708,13 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
                             gain * p.aggression
                         }
                         "grind-to-dust" -> attackValue(g, m, GRIND_TO_DUST, t!!) * p.aggression
+                        "river-of-woe" -> chance(g, m, a) * injuryValue(g, t!!, 0, 0, false, tc.engine.rules.Resolver.hasTough(g.data, t.def.key)) * p.aggression
+                        "fire-and-brimstone" -> { val v = g.burned(m, t!!).sumOf { b -> (if (b.side == m.side) -1.3 else 1.0) * injuryValue(g, b, 0, -minOf(3, tc.engine.rules.Resolver.armourOf(g.data, b.def.key)), false, tc.engine.rules.Resolver.hasTough(g.data, b.def.key)) }; if (v <= 0.0) continue else chance(g, m, a) * v * p.aggression }
+                        "sympathetic-exchange" -> if (t!!.side == m.side) continue else chance(g, m, a) * (markerWorth(g, t) + markerWorth(g, m))
+                        "ruinous-gospel" -> chance(g, m, a) * attackValue(g, t!!, g.data.weaponOf(t.def, a.cmd), t) * p.aggression
+                        "overwhelming-gaze" -> chance(g, m, a) * g.aiWorth(t!!) * 0.04
+                        "corrupt-the-earth" -> continue
+                        "divine-protection" -> chance(g, m, a) * g.aiWorth(m) * ((if (m.blood > 0) 0.05 else 0.0) + (if (g.enemiesOf(m).any { it.onTable && g.within(it, m, 12) }) 0.06 else 0.0))
                         "hide", "fade" -> if (m.hidden) continue else chance(g, m, a) * g.aiWorth(m) * 0.1 * p.aggression
                         // the best cell within an average D6 (3"): worth it for a ledge, Dangerous ground or a free strike, a little to bring a fighter up
                         "puppet-master" -> {
@@ -783,14 +790,14 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
                 }
                 is Action.Shoot -> if (a.at != null) {
                     // A shot at a point: every model the blast would catch, each with the chance the shot hits times its own Injury Roll.
-                    val w = g.data.weapon(a.weaponId)
+                    val w = g.data.weaponOf(m.def, a.weaponId)
                     val area = g.pointArea(m, w, a.at)
                     if (area.affected.any { it.model.side == m.side }) continue
                     g.areaOdds(m, w, area).sumOf { r -> value(g, r.model, r.pWound, r.pDown, r.pOut, r.tough) } * p.aggression
                 } else {
                     val t = g.model(a.targetId)
                     val oc = a.mode == "overcharge" || a.mode == "fullauto"   // both end the Activation (Full Auto by RELOAD, and it is RISKY)
-                    val w = g.data.weapon(a.weaponId).let { if (a.mode == "overcharge") overcharged(it) else if (a.mode == "fullauto") fullAuto(it) else it }
+                    val w = g.data.weaponOf(m.def, a.weaponId).let { if (a.mode == "overcharge") overcharged(it) else if (a.mode == "fullauto") fullAuto(it) else it }
                     val r = g.blastRadius(w)
                     if (w.id == "flame-cannon") {
                         // Greek Fire: weigh everything the stream touches; friends in the flames count against it.
@@ -813,8 +820,8 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
                         (if (m.acedia) sureGain(g, m, w, t) * p.aggression else 0.0)
                     }
                 }
-                is Action.Fight -> if (g.model(a.targetId).side == m.side) continue else attackValue(g, m, g.data.weapon(a.weaponId), g.model(a.targetId)) * p.aggression +
-                    (if (m.acedia) sureGain(g, m, g.data.weapon(a.weaponId), g.model(a.targetId)) * p.aggression else 0.0)
+                is Action.Fight -> if (g.model(a.targetId).side == m.side) continue else attackValue(g, m, g.data.weaponOf(m.def, a.weaponId), g.model(a.targetId)) * p.aggression +
+                    (if (m.acedia) sureGain(g, m, g.data.weaponOf(m.def, a.weaponId), g.model(a.targetId)) * p.aggression else 0.0)
                 is Action.Charge -> {
                     val t = g.model(a.targetId)
                     val plan = g.chargePlan(m, t, a.dive)!!
@@ -859,7 +866,7 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
         // SIM-45: Fortify is for a model that means to stay (the cover ends when it moves away), so not while a Dash is worth taking
         if (scored.any { it.first is Action.Dash && it.second > 0.1 }) scored.removeAll { (a, _) -> a is Action.Cast && a.spell == "fortify" }
         legal.firstOrNull { it is Action.Cast && it.spell == "wind-amulet" }?.let { amulet ->
-            val heavyShot = scored.maxByOrNull { it.second }?.first.let { it is Action.Shoot && g.isHeavy(m, g.data.weapon(it.weaponId)) }
+            val heavyShot = scored.maxByOrNull { it.second }?.first.let { it is Action.Shoot && g.isHeavy(m, g.data.weaponOf(m.def, it.weaponId)) }
             if (!heavyShot && windGain(g, m, legal, scored, plans, ::moveScore) >= (if (g.turn >= g.maxTurns - 1) WIND_LATE else WIND_KEEP)) return amulet
         }
         // SIM-31: a Risky option pays for what its failure throws away, so a sure ACTION that loses nothing by going first does go first.
@@ -921,8 +928,8 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
         is Action.Charge -> if (a.dive) 1 - g.riskyChance(m) else 0.0
         is Action.Cast -> g.actionRoll(m, a)?.let { if (it.risky) 1 - g.actionChance(m, it) else 0.0 } ?: 0.0
         is Action.Shoot -> if (a.mode.isEmpty() && a.at == null && weaponTags(g, m, a.weaponId).let { "RISKY" in it && "RELOAD" !in it })
-            1 - g.cache.get(g.attackContext(m, g.data.weapon(a.weaponId), g.model(a.targetId))).second.pHit.toDouble() else 0.0
-        is Action.Fight -> if ("RISKY" in weaponTags(g, m, a.weaponId)) 1 - g.cache.get(g.attackContext(m, g.data.weapon(a.weaponId), g.model(a.targetId))).second.pHit.toDouble() else 0.0
+            1 - g.cache.get(g.attackContext(m, g.data.weaponOf(m.def, a.weaponId), g.model(a.targetId))).second.pHit.toDouble() else 0.0
+        is Action.Fight -> if ("RISKY" in weaponTags(g, m, a.weaponId)) 1 - g.cache.get(g.attackContext(m, g.data.weaponOf(m.def, a.weaponId), g.model(a.targetId))).second.pHit.toDouble() else 0.0
         else -> 0.0
     }
 
@@ -941,12 +948,12 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
 
     /** SIM-31: [s] could still be taken after [risky] succeeds, so only a failure loses it. After a Dash [forCharge] the model Charges instead of Moving. */
     private fun staysOpen(g: GameState, m: ModelState, risky: Action, s: Action, forCharge: Boolean): Boolean {
-        fun heavy(x: Action.Shoot) = g.isHeavy(m, g.data.weapon(x.weaponId))
+        fun heavy(x: Action.Shoot) = g.isHeavy(m, g.data.weaponOf(m.def, x.weaponId))
         return when (risky) {
             is Action.Dash -> (s is Action.Move && !forCharge) || s is Action.Charge || s is Action.Cast || (s is Action.Shoot && !heavy(s))
             is Action.Move -> s is Action.Cast || (s is Action.Shoot && !heavy(s))
             is Action.Cast -> s !is Action.Cast || s.spell != risky.spell
-            is Action.Shoot -> s is Action.Cast || (s is Action.Move && !heavy(risky)) || (s is Action.Charge && g.isAssault(g.data.weapon(risky.weaponId)))
+            is Action.Shoot -> s is Action.Cast || (s is Action.Move && !heavy(risky)) || (s is Action.Charge && g.isAssault(g.data.weaponOf(m.def, risky.weaponId)))
             else -> s is Action.Cast
         }
     }

@@ -65,7 +65,7 @@ class SoloHost(private val data: GameData, private val line: Transport, private 
     private fun take(on: HostSeat) {
         seat = on
         on.onUndo = { swap { it.undone() ?: it } }
-        on.onRestart = { papers = papers.copy(secret = FairDice.secret()); swap { it.restarted(papers.seed) } }
+        on.onRestart = { papers = papers.copy(secret = FairDice.secret(), ownSeed = null); swap { it.restarted(papers.seed) } }
     }
     private fun serve(s: InteractiveSession, on: HostSeat) {
         session = s; take(on)

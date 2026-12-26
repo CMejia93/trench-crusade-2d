@@ -71,7 +71,7 @@ object ItemInfo {
         }
         val kw = LinkedHashSet<String>(info?.keywords.orEmpty())
         STIPULATIONS.forEach { (t, label) -> if (t in tags && kw.none { it.equals(label, true) }) kw += label }
-        if (info == null && !ability) tags.filter { it == it.uppercase() && ':' !in it && it !in STIPULATIONS && it !in setOf("EQUIPMENT", "ARMOUR", "SHIELD", "AMMUNITION", "POWER", "UNMODELED") }.forEach { kw += pretty(it) }
+        if (info == null && !ability) tags.filter { it == it.uppercase() && ':' !in it && it !in STIPULATIONS && it !in setOf("EQUIPMENT", "ARMOUR", "SHIELD", "AMMUNITION", "POWER", "UNMODELED", "CAMPAIGN-ONLY") }.forEach { kw += pretty(it) }
         if (kw.isNotEmpty()) out += Tr.t("info.keywords") to kw.joinToString(", ")
         val faction = null as String?
         val limit = w?.limit?.let { Tr.t("info.court", "it" to it) }
@@ -86,6 +86,7 @@ object ItemInfo {
         }
         if (req.isNotEmpty()) out += Tr.t("info.only_for") to req
         if (rules.isNotEmpty()) out += Tr.t("info.rules") to rules.joinToString("\n") { "${Names.heading(it.name)}: ${it.text}" }
+        if ("CAMPAIGN-ONLY" in tags) out += Tr.t("info.simulator") to Tr.t("info.campaign_only")
         if ("UNMODELED" in tags) out += Tr.t("info.simulator") to Tr.t("info.this_item_s_effect_is")
         val lines = out.map { (label, value) -> InfoLine(label, value, keywords = if (label == Tr.t("info.keywords")) kw.toList() else emptyList()) }
         val source = listOfNotNull(BookRefs.item(id)?.let { InfoLine(Tr.t("info.source"), it.toString(), src = it) })

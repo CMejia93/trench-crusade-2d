@@ -173,7 +173,19 @@ object Deployment {
     fun isFlanker(m: ModelState) = "flanking" in m.def.abilities && !isInfiltrator(m)
     /** Automaton Destrier (Mamluk Faris, Mercenaries p.7): after any Infiltrators, within 1" of any battlefield edge and more than 8" from every enemy. */
     fun isDestrier(m: ModelState) = m.def.id.startsWith("mamluk-faris") && !isInfiltrator(m) && !isFlanker(m)
-    private fun GameState.phaseOf(m: ModelState): Int = ownerOf(m)?.takeIf { it.alive && !it.reserve && it !== m }?.let { phaseOf(it) } ?:  if (isDestrier(m)) 3 else if (isInfiltrator(m)) 2 else if (isFlanker(m)) 1 else 0
+    /** Insomniac (campaign, Rulebook p.54): always the first model its side deploys. */
+    private fun isInsomniac(m: ModelState) = "injury-insomniac" in m.def.abilities
+    /** Paranoid (campaign, Rulebook p.54): not within 8" of a friendly model. Where every place is, it stands as far from them as it can. */
+    private fun apartFromFriends(g: GameState, m: ModelState, cells: Set<Pos>): Set<Pos> {
+        val friends = g.deployedModels.filter { it.side == m.side && it !== m }
+        if ("injury-paranoid" !in m.def.abilities || friends.isEmpty() || cells.isEmpty()) return cells
+        fun gap(p: Pos) = friends.minOf { f -> g.gapIn(m, p, f, f.pos) }
+        val free = cells.filter { gap(it) > 8 + Geometry.EPS }
+        if (free.isNotEmpty()) return free.toSet()
+        val far = cells.maxOf { gap(it) }
+        return cells.filter { gap(it) >= far - Geometry.EPS }.toSet()
+    }
+    private fun GameState.phaseOf(m: ModelState): Int = ownerOf(m)?.takeIf { it.alive && !it.reserve && it !== m }?.let { phaseOf(it) } ?: if (isInsomniac(m)) 0 else if (isDestrier(m)) 3 else if (isInfiltrator(m)) 2 else if (isFlanker(m)) 1 else 0
 
     /**
      * INFILTRATOR (1.1): anywhere on the battlefield out of the Line of Sight of every enemy already deployed and at least 8" from the
@@ -186,7 +198,7 @@ object Deployment {
         // Rulebook p.77: set up wholly within the Deployment Zone (a cell outside the zone was allowed by a rule that places the model elsewhere)
         val zone = zoneCells(g, m.side, m).toSet()
         val whole = free.filter { it !in zone || g.whollyIn(it, m, zone) }
-        return (whole.ifEmpty { free }).toSet()
+        return apartFromFriends(g, m, (whole.ifEmpty { free }).toSet())
     }
 
     /**
@@ -300,6 +312,14 @@ object Deployment {
         } ?: aiChoose(g, m, rng)
     }
 
+    /** Shell-shocked (campaign, Rulebook p.54): a D6 as the model is deployed; on a 1-2 its rolls have -1 DICE for the rest of the game. */
+    private fun shellShock(g: GameState, m: ModelState, rng: Rng) {
+        if ("injury-shell-shocked" !in m.def.abilities) return
+        val roll = g.d6(m.side, rng)
+        m.shocked = roll <= 2
+        g.note(tc.engine.play.LogText.DETAIL + Tr.t(if (m.shocked) "log.deploy.shell_shocked" else "log.deploy.not_shell_shocked", "m" to g.name(m), "roll" to roll, "rule" to Names.rule("Shell-shocked")))
+    }
+
     /**
      * Runs the whole deployment. `human` is asked for each of its side's placements (null = the AI places everything).
      * Models with Flanking are deployed after all the others, and models with INFILTRATOR after those. Returns the order of placements for the log.
@@ -365,7 +385,7 @@ object Deployment {
             // SIM-25: a gun battery takes its side's place in the order like a unit (Sultanate p.21); the AI deploys its own after its models, next to its crew
             // Trench Companion (Rulebook p.74): it can be deployed immediately after its owner, so it waits for it and its side then goes on with it
             val next = arrayOfNulls<ModelState>(2)
-            fun turnOf(s: Int): List<ModelState> = next[s]?.let { listOf(it) } ?: remaining[s].filter { c -> g.ownerOf(c).let { o -> o == null || o in deployed || !o.alive || o.reserve || o.awaiting } }.ifEmpty { remaining[s] }.toList()
+            fun turnOf(s: Int): List<ModelState> = next[s]?.let { listOf(it) } ?: remaining[s].filter { c -> g.ownerOf(c).let { o -> o == null || o in deployed || !o.alive || o.reserve || o.awaiting } }.ifEmpty { remaining[s] }.let { all -> all.filter { isInsomniac(it) }.ifEmpty { all } }.toList()
             fun guns(s: Int) = if (phase == 0) g.batteriesToDeploy(s).filter { it !in noRoom } else emptyList()
             // SCENARIOS-23: the models there is no place left for wait as reinforcements; the AI picks whom it deploys, a player by deploying the others
             fun holdBack(s: Int) {
@@ -405,6 +425,7 @@ object Deployment {
                 if (pt != null && pt.cell == at && pointOk(g, m, pt)) m.at = pt
                 remaining[turn].remove(m)
                 deployed += m
+                shellShock(g, m, rng)
                 if (phase == 2 && !inZone(g, m.side, at)) g.scene.infiltrated += m.id
                 holdBack(turn)
                 next[turn] = g.companionOf(m)?.takeIf { it in remaining[turn] }
@@ -423,6 +444,19 @@ object Deployment {
                 if (next[turn] == null) turn = 1 - turn
             }
             if (phase == 0) for (s in 0..1) if (s !in manual) rapidRedeploy(g, s, rng, order) else if (byHand(s)) hooks(s)?.let { humanRedeploy(g, s, it, order) }
+        }
+        // Trickery & Illusion (campaign, Rulebook p.46): D3 friendly models are placed again
+        for (s in 0..1) if (g.models.any { it.side == s && it.onTable && it.alive && "trickery-and-illusion" in it.def.abilities }) {
+            val rule = Names.rule("Trickery & Illusion"); val n = (rng.d6() + 1) / 2; val left = g.models.filter { it.side == s && it.onTable && it.alive && it in g.deployedModels }.toMutableList()
+            val h = (if (s in choosers) hooks(s) else null) ?: continue
+            for (k in 1..n) {
+                val m = left.getOrNull(h.choose(ChoiceCard(rule, Tr.t("card.deploy.trick", "rule" to rule, "k" to k, "n" to n), left.map { g.name(it) } + Tr.t("card.deploy.nobody"), left.size))) ?: break
+                left -= m
+                val before = m.pos
+                val to = h.chooseCell(CellCard(m, rule, Tr.t("card.deploy.trick_cell", "rule" to rule, "m" to g.name(m)), redeployCells(g, m).toList(), before))
+                g.deployedModels -= m; m.pos = to; g.deployedModels += m
+                if (to != before) order += Tr.t("deploy.redeployed_from_to", "v" to g.name(m), "beforeX" to before.x, "beforeY" to before.y, "atX" to to.x, "atY" to to.y)
+            }
         }
         // Lordship of This World (Rulebook p.72): after both sides have deployed
         order += g.lordship(rng) { s -> if (s in choosers) hooks(s) else null }

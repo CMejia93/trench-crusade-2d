@@ -117,8 +117,12 @@ internal fun WebRoot() {
             Box(Modifier.fillMaxSize().background(P.bg)) {
                 if (ready) AppRoot(keeper = remember { WebKeeper(web) }, start = { m, begin -> if (!waiting) {
                     waiting = true
+                    // BUILD-1: a campaign's warbands are no lists to join with: the Worker goes on with a match that has not begun
+                    if (m.bands != null) MatchRecord.Fresh(m.session(Holder.data)).let { f -> web.resume(WebMatch.Saved(f.record, f.ticket), { error = it; waiting = false }) { asSet(it); waiting = false; begin(it) } }
+                    else {
                     val setup = SoloSetup.of(Rosters.warband(Holder.data, m.theirs, "AI"), m.scenario, m.humanSide, m.style, m.manualDeploy)
                     web.play(setup, "You", m.mine, { error = it; waiting = false }) { asSet(it); waiting = false; begin(it) }
+                    }
                 } }) { shown, go ->
                     when (shown) {
                         "sim" -> SimScreen { go("menu") }

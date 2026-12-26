@@ -142,6 +142,7 @@ class TerrainTest {
         g.apply(Action.Move(p(7, 2)), ScriptedRng(listOf(4, 4, 4, 4)))    // the climb, then the wire
         assertEquals(p(7, 2), g.models[0].pos)
         assertTrue("Risk It All" in g.deeds[0])
+        assertNotNull(g.deedBy[0]["Risk It All"])
     }
 
     @Test
@@ -237,6 +238,7 @@ class TerrainTest {
         g.models[0].pos = sec[2]
         g.checkTrenchRaid()
         assertTrue("Trench Raider" in g.deeds[0])
+        assertNull(g.deedBy[0]["Trench Raider"], "the warband's deed, no model's")
         assertFalse("Trench Raider" in g.deeds[1])
     }
 

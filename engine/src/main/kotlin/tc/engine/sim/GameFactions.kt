@@ -109,7 +109,9 @@ fun GameState.leechPenalty(e: ModelState): Int {
 /** Lanx Ciborum Exquisitorum: a model without BLACK GRAIL or DEMONIC within 8" of an enemy's bearer makes its Success Rolls Risky. */
 private fun GameState.lanxCarriers(side: Int) = models.filter { it.side == side && it.onTable && it.alive && data.gearOf(it.def).any { g -> g.id == "lanx-ciborum-exquisitorum" } }
 internal fun GameState.lanxAffects(m: ModelState) = "DEMONIC" !in m.def.keywords && "BLACK GRAIL" !in m.def.keywords
-fun GameState.lanxRisky(m: ModelState) = (lanxAffects(m) && lanxCarriers(1 - m.side).any { within(it, m, AuraRadius.LANX) }) || guidanceRisky(m) || buzzingRisky(m) || dreadHarmony(m)
+fun GameState.lanxRisky(m: ModelState) = (lanxAffects(m) && lanxCarriers(1 - m.side).any { within(it, m, AuraRadius.LANX) }) || guidanceRisky(m) || buzzingRisky(m) || dreadHarmony(m) || nerveDamage(m)
+/** Severe Nerve Damage (campaign, Rulebook p.54): all the Success Rolls of the model are Risky. */
+fun GameState.nerveDamage(m: ModelState) = "injury-severe-nerve-damage" in m.def.abilities
 /** Dread Harmony (Leviathal Chorus, Heretic Naval Raiders p.37): enemy Success Rolls within 8" of the Drowned Chorister become Risky. */
 fun GameState.dreadHarmony(m: ModelState) = models.any { it.side != m.side && it.alive && it.onTable && "leviathal-chorus" in it.def.abilities && within(it, m, AuraRadius.HARMONY) }
 /** Maddening Buzzing (Herald of Beelzebub, Black Grail p.14): enemy Success Rolls within 8" of the Herald become Risky. */
@@ -117,7 +119,7 @@ fun GameState.buzzingRisky(m: ModelState) = models.any { it.side != m.side && it
 /** Guidance (Procession of the Blessed Flock, p.44): a Lazarist Communicant that Activated more than 6" from every friendly Lazarist Castigator makes its Success Rolls Risky in that Activation. */
 fun GameState.guidanceRisky(m: ModelState) = guidanceId == m.id && m.id == active?.id
 /** A Success Roll the Lanx made Risky has failed: the activation ends. */
-internal fun GameState.lanxFail(m: ModelState) { if (m.id == active?.id && lanxRisky(m)) { val why = if (guidanceRisky(m)) "Guidance" else if (dreadHarmony(m) && !(lanxAffects(m) && lanxCarriers(1 - m.side).any { within(it, m, 8) })) "Dread Harmony" else if (buzzingRisky(m) && !(lanxAffects(m) && lanxCarriers(1 - m.side).any { within(it, m, 8) })) "Maddening Buzzing" else "Irresistible Delights"; endAct(EndReason.RISKY_FAILED, why); note(tc.engine.play.LogText.DETAIL + Tr.t("log.factions.the_failed_success_roll_was", "why" to why, "m" to name(m))) } }
+internal fun GameState.lanxFail(m: ModelState) { if (m.id == active?.id && lanxRisky(m)) { val why = if (nerveDamage(m)) "Severe Nerve Damage" else if (guidanceRisky(m)) "Guidance" else if (dreadHarmony(m) && !(lanxAffects(m) && lanxCarriers(1 - m.side).any { within(it, m, 8) })) "Dread Harmony" else if (buzzingRisky(m) && !(lanxAffects(m) && lanxCarriers(1 - m.side).any { within(it, m, 8) })) "Maddening Buzzing" else "Irresistible Delights"; endAct(EndReason.RISKY_FAILED, why); note(tc.engine.play.LogText.DETAIL + Tr.t("log.factions.the_failed_success_roll_was", "why" to why, "m" to name(m))) } }
 /**
  * Irresistible Delights: when a bearer activates, every other model within 8" without BLACK GRAIL or DEMONIC makes a forced move of 3" straight toward it, nearest first
  * (free strikes as for any forced move). Climbs of more than 1" and drops stop the move; Dangerous ground and Diving Charges are not simulated.
@@ -184,7 +186,7 @@ internal fun GameState.taediumSwap(m: ModelState, what: String, dice: Int, alrea
 /** The outcome of a roll that Taedium Operandi made Risky: a failure ends the Activation, a success counts toward Risk It All. */
 internal fun GameState.taediumOutcome(m: ModelState, swapped: Boolean, ok: Boolean) {
     if (!swapped || m.id != active?.id) return
-    if (ok) { if (++m.riskySuccesses >= 2) deed(m.side, "Risk It All") }
+    if (ok) { if (++m.riskySuccesses >= 2) deed(m.side, "Risk It All", m) }
     else { riskyFailed = true; endAct(EndReason.RISKY_FAILED, Names.rule("Taedium Operandi")); note(tc.engine.play.LogText.DETAIL + Tr.t("log.factions.the_failed_risky_roll_ends", "m" to name(m), "rule" to Names.rule("Taedium Operandi"))) }
 }
 /**
@@ -270,7 +272,7 @@ internal fun GameState.onOut(m: ModelState) {
         if (e.blood > before) note(tc.engine.play.LogText.DETAIL + Tr.t("log.factions.fiery_exodus", "rule" to Names.heading("Fiery Exodus"), "m" to name(m), "e" to name(e)))
     }
     val by = 1 - m.side
-    if (anyoneHas("battlefield-vivisection") && models.any { it.side == by && it.onTable && "battlefield-vivisection" in it.def.abilities && near(it, m) } && ++studied[by] >= 3) deed(by, "Gather Knowledge")
+    if (anyoneHas("battlefield-vivisection")) models.firstOrNull { it.side == by && it.onTable && "battlefield-vivisection" in it.def.abilities && near(it, m) }?.let { if (++studied[by] >= 3) deed(by, "Gather Knowledge", it) }
 }
 
 // ---------- Harrowing Assault (Tartarus Claws, Heretic Legions p.7) ----------
@@ -309,7 +311,7 @@ internal fun GameState.harrowingAssault(m: ModelState, rng: Rng) {
 internal fun GameState.pettyNobleCheck() {
     for (side in 0..1) {
         val ks = models.filter { it.side == side && "petty-noble" in it.def.abilities }
-        if (ks.size >= 2 && ks.any { it.sin >= 6 }) deed(side, "Petty Noble")
+        if (ks.size >= 2) ks.firstOrNull { it.sin >= 6 }?.let { deed(side, "Petty Noble", it) }
     }
 }
 /** At the start of each Turn, before anyone Activates, the friendly Hell Knight with the fewest Sin Markers gains one (the player chooses among ties). */
@@ -607,6 +609,9 @@ fun GameState.addBlood(t: ModelState, n0: Int, by: ModelState? = null) {
             by.sin++; note(tc.engine.play.LogText.DETAIL + Tr.t("log.factions.is_worth_threshold_gains_a", "t" to name(t), "v" to ducatValue(t), "v2" to thresholdFor(t), "by" to name(by), "sin" to by.sin, "rule" to Names.rule("Avaritian Audit")))
         } else if ("DEMONIC" in t.def.keywords && t.sin > 0 && courtSide(t.side) && choosers[1 - t.side]?.perversion(this, t, by) != false) {
             t.sin--; note(tc.engine.play.LogText.DETAIL + Tr.t("log.factions.perversion_of_god_s_laws", "t" to name(t), "sin" to t.sin))
-        } else t.blood = minOf(6, t.blood + 1)
+        } else {
+            if (t.blood < 6 && "aureate-skin" in t.def.abilities) pocketed[t.side] += 5   // campaign, Rulebook p.46
+            t.blood = minOf(6, t.blood + 1)
+        }
     }
 }

@@ -49,7 +49,12 @@ object Loadout {
     private fun kitProblems(data: GameData, d: ModelDef): List<KitProblem> {
         if (Rosters.fullyFixed(d)) return emptyList()
         val base = data.models[d.id]
-        val own = violations(data, d)
+        val own = violations(data, d) + buildList {
+            if (!lostArmOk(data, d)) add(KitProblem(d.name, Tr.t("kit.lost_arm")))
+            // Muscle Damage (campaign, Rulebook p.54): no HEAVY Battlekit; what is part of the model itself does not count
+            if ("injury-muscle-damage" in d.abilities && (d.weapons + d.gear).any { "HEAVY" in tags(data, it) && (base == null || !Rosters.isInnate(data, base, it)) })
+                add(KitProblem(d.name, Tr.t("kit.muscle_damage")))
+        }
         if (base != null && d.key != d.id) {
             val std = violations(data, base).toSet()
             return own.filter { it !in std }
@@ -77,6 +82,35 @@ object Loadout {
         if (carried.any { it.kind != WeaponKind.MELEE && !forSaint(it.tags) }) out += KitProblem(d.name, Tr.t("kit.can_only_carry_melee_weapons"))
         if (d.gear.any { !forSaint(data.rules[it]?.tags.orEmpty()) }) out += KitProblem(d.name, Tr.t("kit.cannot_have_any_other_battlekit"))
         return out
+    }
+
+    /** Hands a piece of kit takes, by itself. */
+    fun handsNeeded(data: GameData, id: String): Int = when {
+        "INNATE" in tags(data, id) -> 0
+        else -> data.weapons[id]?.hands ?: if (tags(data, id).any { it == "SHIELD" || it == "HELD" }) 1 else 0
+    }
+
+    /**
+     * Does the main hand of [d], or its [off] hand, hold the weapon [id] (Hand Wound, Rulebook p.54)? Both hold one that needs 2 hands. Of the pieces that need 1,
+     * in the order it carries them, the first is in the main hand and the next in the off hand.
+     */
+    fun held(data: GameData, d: ModelDef, id: String, off: Boolean): Boolean {
+        val owner = d.weapons.firstOrNull { w -> tags(data, w).any { it == "DUAL:$id" } } ?: id
+        return when (handsNeeded(data, owner)) {
+            0 -> false
+            1 -> (d.weapons + d.gear).filter { handsNeeded(data, it) == 1 && (it == owner || d.weapons.none { w -> tags(data, w).any { t -> t == "DUAL:$it" } }) }
+                .withIndex().any { (i, w) -> w == owner && (i > 0) == off }
+            else -> true
+        }
+    }
+
+    /** Lost Arm (campaign, Rulebook p.54): nothing that needs 2 hands, and one piece that needs 1. What is part of the model itself does not count. */
+    fun lostArmOk(data: GameData, d: ModelDef): Boolean {
+        if ("injury-lost-arm" !in d.abilities) return true
+        val base = data.models[d.id]
+        val twins = d.weapons.flatMap { w -> tags(data, w).filter { it.startsWith("DUAL:") }.map { it.removePrefix("DUAL:") } }.toSet()
+        val hands = (d.weapons + d.gear).filter { it !in twins && (base == null || !Rosters.isInnate(data, base, it)) }.map { handsNeeded(data, it) }
+        return hands.sum() <= 1
     }
 
     /** Violations of the capacity rules by this exact kit, with no allowance for the standard kit. */

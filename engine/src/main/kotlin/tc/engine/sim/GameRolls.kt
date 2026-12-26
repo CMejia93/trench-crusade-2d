@@ -51,7 +51,28 @@ fun GameState.fixedTestParts(m: ModelState, what: String = ""): List<Pair<String
     lustfulPenalty(m).takeIf { it != 0 }?.let { add(Tr.t("rolls.lustful_outnumber", "rule" to Names.rule("Lustful"), "model" to Names.modelNamed("Yoke Fiend")) to it) }
     leechPenalty(m).takeIf { it != 0 }?.let { add(Tr.t("rolls.leeching_same_piece", "rule" to Names.rule("Leeching Presence"), "model" to Names.modelNamed("Desecrated Saint")) to it) }
     hymnsPenalty(m).takeIf { it != 0 }?.let { add(Tr.t("mod.enemy_model_within", "rule" to Names.rule("Unholy Hymns"), "model" to Names.modelNamed("Chorister"), "r" to AuraRadius.HYMNS) to it) }
+    addAll(campaignTest(m, what))
 }
+/** Campaign: Shell-shocked (Rulebook p.54) on every Success Roll, and Skill & Expertise (p.57) on the first one of the chosen ACTION, when the roll's label [what] tells the ACTION. */
+private fun GameState.campaignTest(m: ModelState, what: String, now: Boolean = false): List<Pair<String, Int>> = buildList {
+    if (m.shocked) add(Names.rule("Shell-shocked") to -1)
+    if (expert(m, what, now)) add(Names.rule("Skill & Expertise") to 1)
+}
+/** Does Skill & Expertise add its die to a Success Roll labelled [what]? [now]: it is being rolled, so the ACTION under way tells it. */
+internal fun GameState.expert(m: ModelState, what: String, now: Boolean = false): Boolean {
+    val own = m.def.abilities.firstOrNull { it.startsWith("expertise-") } ?: return false
+    if (m.id == active?.id && act.expertDone) return false
+    if (now) return m.id == active?.id && act.doing?.name?.lowercase() == own.removePrefix("expertise-")
+    return when (own.removePrefix("expertise-")) {
+        "dash" -> what == "RISKY DASH"
+        "charge" -> what == "DIVING CHARGE" || what == "CHARGE OF HATRED"
+        "retreat" -> what == "CAUSE CONFUSION"
+        "own" -> what.isNotEmpty() && what !in NO_ENTRY
+        else -> false   // a Move: only the first roll of its route, which `routeTests` knows
+    }
+}
+/** Labels of Success Rolls that are not part of an ACTION of the model's Warband Entry. */
+private val NO_ENTRY = setOf("RISKY DASH", "DIVING CHARGE", "CHARGE OF HATRED", "CAUSE CONFUSION", "RISKY CLIMB", "RISKY JUMP", "RISKY WIRE", "DEFUSE MINE", "LEDGE", "RISKY TERRAIN", "RISKY PRAYER", "GOD IS WITH US!")
 
 // ---------- Black Heart and Blood Markers on Success Rolls ----------
 /** Sin Markers available to pay for Black Heart if `m` has it and has not cast it this activation, else 0. */
@@ -93,7 +114,9 @@ internal fun GameState.testDice(m: ModelState, dice0: Int, risky: Boolean, what:
     if (hymns != 0) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.rolls.takes_dice_on", "m" to name(m), "what" to RollText.title(what), "rule" to Names.rule("Unholy Hymns"))); rollNote(Tr.t("mod.enemy_model_within", "rule" to Names.rule("Unholy Hymns"), "model" to Names.modelNamed("Chorister"), "r" to AuraRadius.HYMNS), m.def.name, hymns) }
     val evil = evilPower(m, what)
     if (evil != 0) rollNote(Tr.t("mod.rule_of", "rule" to Names.heading("Evil Power"), "of" to Names.weaponNamed("Blasphemous Staff")), m.def.name, evil)
-    val dice = dice0 + pen + leech + hymns + evil
+    var own = 0
+    for ((label, n) in campaignTest(m, what, now = true)) { own += n; rollNote(label, m.def.name, n); if (n > 0) act.expertDone = true }
+    val dice = dice0 + pen + leech + hymns + evil + own
     val d = if (forced) dice else bloodOnTest(m, dice, what)
     return if (m.id == active?.id) blackHeart(m, d, risky, what) else d
 }
@@ -112,7 +135,7 @@ internal fun GameState.riskySuccess(m: ModelState, rng: Rng, dice: Int = 0, why:
     if (acediaActive && m.id == active?.id) {
         acediaActive = false
         emit("$why - ${m.def.name}", m, null, emptyList(), "CHARM OF ACEDIA: AUTOMATIC SUCCESS", Tone.GOOD, success = action)
-        if (++m.riskySuccesses >= 2) deed(m.side, "Risk It All")
+        if (++m.riskySuccesses >= 2) deed(m.side, "Risk It All", m)
         return true
     }
     var dice = testDice(m, dice, true, why)
@@ -123,15 +146,27 @@ internal fun GameState.riskySuccess(m: ModelState, rng: Rng, dice: Int = 0, why:
     val testLabel = when (why) { "AIM" -> "RISKY AIM"; "TREAT" -> "RISKY TREAT"; "GOD IS WITH US!" -> "RISKY PRAYER"; "FORTIFY" -> "RISKY FORTIFY"; "RISKY DASH", "RISKY CLIMB", "RISKY WIRE", "CHARGE OF HATRED", "DIVING CHARGE" -> why; else -> null }
     emit("$why - ${m.def.name}", m, null, listOf(successStep("RISKY", dice, rolled)), if (ok) "SUCCESS" else "FAILED - ACTIVATION ENDS", if (ok) Tone.GOOD else Tone.BAD, success = action,
         base = testLabel?.let { l -> { explainTest(m, l) } })
-    if (ok && m.id == active?.id && ++m.riskySuccesses >= 2) deed(m.side, "Risk It All")
+    if (ok && m.id == active?.id && ++m.riskySuccesses >= 2) deed(m.side, "Risk It All", m)
     return ok
 }
+
+/** Crooked Dice (campaign, Rulebook p.46): asked once a roll of [m] went badly ([bad]), until it is used. */
+internal fun GameState.crooked(m: ModelState, what: String, first: tc.engine.dice.Pool.Rolled, bad: Boolean): Boolean {
+    if (!bad || "crooked-dice" !in m.def.abilities || "crooked-dice" in m.usedUp || !m.alive) return false
+    val rule = Names.rule("Crooked Dice")
+    val card = ChoiceCard(rule, Tr.t("card.rolls.crooked", "rule" to rule, "what" to what, "dice" to first.dice.joinToString(" ")), listOf(Tr.t("card.rolls.re_roll"), Tr.t("campaign.keep")), 0)
+    if ((choosers[m.side]?.choose(this, card) ?: 0) != 0) return false
+    m.usedUp += "crooked-dice"
+    return true
+}
+internal fun GameState.crookedNote(m: ModelState, again: tc.engine.dice.Pool.Rolled) = note(Tr.t("log.rolls.crooked", "m" to name(m), "rule" to Names.rule("Crooked Dice"), "dice" to again.dice.joinToString(" ")))
 
 /**
  * Eye of God (Observer, Mercenaries p.10): a failed Success Roll may be re-rolled; if any re-rolled die shows a 1 the roll is a Failure, the Observer is
  * taken Down and its Activation ends. Returns the roll that counts.
  */
 internal fun GameState.eyeOfGod(m: ModelState, what: String, dice: Int, first: tc.engine.dice.Pool.Rolled, risky: Boolean, rng: Rng): tc.engine.dice.Pool.Rolled {
+    if (crooked(m, RollText.title(what), first, SuccessRoll.classify(first.sum) == RollResult.FAILURE)) return SuccessRoll.rollDetailed(dice, rng).also { crookedNote(m, it) }
     if ("eye-of-god" !in m.def.abilities || !m.alive || SuccessRoll.classify(first.sum) != RollResult.FAILURE) return first
     val n = SuccessRoll.BASE + Math.abs(dice)
     val one = ((1 - Math.pow(5.0 / 6, n.toDouble())) * 100).toInt()
@@ -171,15 +206,34 @@ internal fun GameState.terrainInjury(t: ModelState, c: Pos, rng: Rng) {
 /** Standfast (Machine Armour, New Antioch p.13; Ducal Winged Armour, Rulebook p.70): a Down result on the Injury Table, whatever caused the roll, is a Minor Hit instead. */
 internal fun GameState.standfast(t: ModelState, outcome: InjuryOutcome): InjuryOutcome {
     if (outcome != InjuryOutcome.DOWN) return outcome
-    val armour = data.gearOf(t.def).firstOrNull { "STANDFAST" in it.tags } ?: return outcome
+    val armour = data.gearOf(t.def).firstOrNull { "STANDFAST" in it.tags } ?: return skillDown(t)
     note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.s_standfast_down_is_treated", "t" to name(t), "rule" to Names.rule(armour.name)))
     return InjuryOutcome.MINOR_HIT
+}
+
+/** Campaign Skills against a Down result (Rulebook pp.56-57): Sixth Sense with no Blood Markers, then the first time in the game Hard as Nails or Stand Firm. */
+private fun GameState.skillDown(t: ModelState): InjuryOutcome {
+    fun says(rule: String, to: InjuryOutcome): InjuryOutcome { note(tc.engine.play.LogText.DETAIL + Tr.t("log.rolls.down_counts_as", "t" to name(t), "rule" to Names.rule(rule), "outcome" to to.label())); return to }
+    if ("sixth-sense" in t.def.abilities && t.markers == 0) return says("Sixth Sense", InjuryOutcome.MINOR_HIT)
+    if ("first-down" in t.usedUp) return InjuryOutcome.DOWN
+    val nails = "hard-as-nails" in t.def.abilities
+    if (!nails && "stand-firm" !in t.def.abilities) return InjuryOutcome.DOWN
+    t.usedUp += "first-down"
+    return if (nails) says("Hard as Nails", InjuryOutcome.NO_EFFECT) else says("Stand Firm", InjuryOutcome.MINOR_HIT)
+}
+/** Sixth Sense on a TOUGH model (Rulebook p.57): the Down that TOUGH, once per game, makes of an Out of Action becomes No Effect. */
+internal fun GameState.toughSense(t: ModelState, outcome: InjuryOutcome): InjuryOutcome {
+    if ("sixth-sense" !in t.def.abilities) return outcome
+    note(tc.engine.play.LogText.DETAIL + Tr.t("log.rolls.down_counts_as", "t" to name(t), "rule" to Names.rule("Sixth Sense"), "outcome" to InjuryOutcome.NO_EFFECT.label()))
+    return InjuryOutcome.NO_EFFECT
 }
 
 internal fun GameState.applyHazardInjury(t: ModelState, dice0: Int, rng: Rng, why: String, armour: Boolean = true, fire: Boolean = false, sumAll: Int = 0) {
     val stood = t.status == Status.ACTIVE
     // DANGEROUS TERRAIN (FIRE) (Undo Creation, Wrath): the Injury Roll carries the FIRE Keyword, so an Alchemist's Protection From Harm takes away a die.
-    val dice = dice0 + elementalGuard(t, fire, false).sumOf { (label, d) -> note(tc.engine.play.LogText.DETAIL + Tr.t("log.rolls.s_injury_dice", "t" to name(t), "label" to label, "d" to d)); d }
+    // Chest Wound (campaign, Rulebook p.54)
+    val chest = if ("injury-chest-wound" in t.def.abilities) 1.also { note(tc.engine.play.LogText.DETAIL + Tr.t("log.rolls.s_injury_dice", "t" to name(t), "label" to Names.rule("Chest Wound"), "d" to "+1")) } else 0
+    val dice = dice0 + chest + elementalGuard(t, fire, false).sumOf { (label, d) -> note(tc.engine.play.LogText.DETAIL + Tr.t("log.rolls.s_injury_dice", "t" to name(t), "label" to label, "d" to d)); d }
     val hmod = if (armour) -minOf(3, Resolver.armourOf(data, t.def.key)) else 0
     // Seek Martyrdom (Trench Pilgrims): "rolling 4D6 and adding all 4 dice together"
     val hr = if (sumAll > 0) tc.engine.dice.Pool.rollDetailed(sumAll, sumAll, tc.engine.dice.Keep.ALL, rng) else Injury.rollDetailed(dice, false, rng)
@@ -192,6 +246,7 @@ internal fun GameState.applyHazardInjury(t: ModelState, dice0: Int, rng: Rng, wh
     if (outcome == InjuryOutcome.OUT_OF_ACTION && Resolver.hasTough(data, t.def.key) && !t.toughUsed) {
         t.toughUsed = true; outcome = InjuryOutcome.DOWN
         note(tc.engine.play.LogText.DETAIL + Tr.t("log.rolls.s_tough_turns_out_of", "t" to name(t)))
+        outcome = toughSense(t, outcome)
     }
     outcome = standfast(t, outcome)
     when (outcome) {

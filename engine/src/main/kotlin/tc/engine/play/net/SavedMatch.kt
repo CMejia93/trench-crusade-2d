@@ -7,7 +7,9 @@ import kotlinx.serialization.json.Json
 @Serializable data class MatchMark(val answers: Int, val table: String)
 
 /** APP-211: how the lists name a match: its format, its scenario (untranslated), the warbands of the player and the opponent, and whether [two] people play it here. */
-@Serializable data class MatchTitle(val format: String, val scenario: String, val mine: String, val theirs: String, val two: Boolean = false) {
+@Serializable data class MatchTitle(val format: String, val scenario: String, val mine: String, val theirs: String, val two: Boolean = false,
+    /** BUILD-1: the game of a campaign it is ([tc.engine.campaign.LiveGames.tag]). */
+    val campaign: String? = null) {
     fun encode(): String = json.encodeToString(serializer(), this)
     companion object {
         private val json = Json { ignoreUnknownKeys = true }

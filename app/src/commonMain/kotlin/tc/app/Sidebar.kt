@@ -742,7 +742,7 @@ internal fun ActionBody(
                     })
                     Text(Tr.t("ui.game.injury.bath", "cost" to p.bloodbathCost), color = P.bone)
                 }
-                val maxExtra = p.markers - if (InjuryDraft.bloodbath) p.bloodbathCost else 0
+                val maxExtra = if (p.bathOnly) 0 else p.markers - if (InjuryDraft.bloodbath) p.bloodbathCost else 0
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     TacticalButton("-", { if (InjuryDraft.extra > 0) InjuryDraft.extra-- }, Modifier.width(56.dp), filled = false)
                     Text(Tr.t("ui.game.injury.extra", "n" to InjuryDraft.extra), color = P.bone, fontWeight = FontWeight.Bold, fontSize = 18.sp)
@@ -1090,8 +1090,8 @@ internal fun Footer(
             }, m)
             is Prompt.GameOver, is Prompt.Failed -> Row(m, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 val online = LocalOnline.current
-                if (online != null) RematchButton(online, Modifier.weight(1f)) else TacticalButton(Tr.t("ui.game.over.restart"), onRestart, Modifier.weight(1f), filled = false)
-                TacticalButton(if (online != null) Tr.t("ui.online.leave") else if (Holder.lastWasQuick) Tr.t("ui.game.over.quick") else Tr.t("ui.game.over.new"), onExit, Modifier.weight(1f))
+                if (online != null) RematchButton(online, Modifier.weight(1f)) else if (Holder.campaignGame == null) TacticalButton(Tr.t("ui.game.over.restart"), onRestart, Modifier.weight(1f), filled = false)
+                TacticalButton(if (online != null) Tr.t("ui.online.leave") else if (Holder.campaignGame != null) Tr.t("ui.campaign.back") else if (Holder.lastWasQuick) Tr.t("ui.game.over.quick") else Tr.t("ui.game.over.new"), onExit, Modifier.weight(1f))
             }
             else -> {}
         }

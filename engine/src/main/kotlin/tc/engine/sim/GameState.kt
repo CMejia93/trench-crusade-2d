@@ -109,6 +109,12 @@ class ModelState(val id: Int, val side: Int, val slot: Int, var def: ModelDef, p
     val teamHits = HashMap<String, Int>()
     /** Consumable weapons (Satchel Charge) already used. */
     val usedUp = HashSet<String>()
+    /** Campaign, Shell-shocked (Rulebook p.54): the D6 at its deployment was a 1-2, so its rolls have -1 DICE this game. */
+    var shocked = false
+    /** Campaign, Divine Protection (Warrior's Prayer, Rulebook p.50): it has FEAR until the end of this Turn. */
+    var fearTurn = -1
+    /** Campaign, Rightly Guided (Rulebook p.49): the ACTION that cannot be used on it this game. */
+    var guidedFrom: String? = null
     /** SIM-3, Ammunition Sacrament (Mendelist Ammo Monk): "guided", "wrath" or "echo", until the end of the model's next Activation ([sacramentLive] once it has begun). */
     var sacrament: String? = null
     var sacramentLive = false
@@ -170,6 +176,8 @@ class ActivationFlags {
     val castSpells = ArrayList<String>()
     var doubled = false
     var charged = false
+    /** The first ACTION of this Activation was a Charge (Janissary Training, campaign, Rulebook p.49). */
+    var chargedFirst = false
     var shot = false
     var shotNonAssault = false
     var heavyShot = false
@@ -206,7 +214,14 @@ class ActivationFlags {
     /** Hegemon's Will: a Command Bereaved ACTION is under way; each further Command removes another Infection Marker. */
     var commanding = false
     val fightWeapons = ArrayList<String>()
+    /** Campaign, Skill & Expertise (Rulebook p.57): the ACTION under way, and whether its +1 DICE has been used this Activation. */
+    var doing: Doing? = null
+    var expertDone = false
+    /** Campaign, Surgical Strike (p.56): the models that have used it this Activation. */
+    val surgical = HashSet<Int>()
 }
+/** The ACTIONS that Skill & Expertise tells apart; [OWN]: one of the model's Warband Entry. */
+enum class Doing { MOVE, CHARGE, RETREAT, DASH, OWN, OTHER }
 
 /**
  * A place a charging model can finish after reaching its target: it keeps going around the target (staying in contact
@@ -414,6 +429,8 @@ class GameState(
     internal var startEffectsDone = false
     val vp = IntArray(2)
     val deeds = arrayOf(linkedMapOf<String, Int>(), linkedMapOf<String, Int>())   // deed -> turn completed
+    /** BUILD-1: the model that did each deed (its id), where one did: a campaign gives it Experience (Rulebook p.55). */
+    val deedBy = arrayOf(HashMap<String, Int>(), HashMap<String, Int>())
     internal var firstMoralePass = false
     var initiative = 0
     val shaken = BooleanArray(2)
@@ -723,7 +740,7 @@ class GameState(
     fun ring(centre: Pos, k: Int): List<Pos> = (-k..k).flatMap { dx -> (-k..k).flatMap { dy -> board.levels(centre.x + dx, centre.y + dy) } }.filter { it != centre }
     /** A friendly model (itself included) within 4" carries a Musical Instrument. */
     fun nearKasik(m: ModelState) = models.any { it.side == m.side && it.onTable && it.alive && "regimental-kasik" in it.def.gear && within(it, m, AuraRadius.INSTRUMENT) }
-    fun nearInstrument(m: ModelState) = models.any { it.side == m.side && it.status != Status.OUT && ("musical-instrument" in it.def.gear || "bells-of-warding" in it.def.gear) && within(it, m, AuraRadius.INSTRUMENT) }
+    fun nearInstrument(m: ModelState) = models.any { it.side == m.side && it.status != Status.OUT && ("musical-instrument" in it.def.gear || "bells-of-warding" in it.def.gear) && within(it, m, AuraRadius.INSTRUMENT) || it.side == m.side && it.status != Status.OUT && "angelic-instrument" in it.def.gear && within(it, m, AuraRadius.ANGELIC_INSTRUMENT) }
     /** Glory Lost (Yoke Fiend): +1 DICE on melee attacks while friendly Yoke Fiends hold 3+ Sin Markers between them. */
     fun gloryLost(m: ModelState) =
         if ("glory-lost" in m.def.abilities && models.filter { it.alive && it.side == m.side && "glory-lost" in it.def.abilities }.sumOf { it.sin } >= 3) 1 else 0
@@ -742,12 +759,14 @@ class GameState(
     internal var pathCells: List<Pair<ModelState, Set<Pos>>> = emptyList()
     internal val pathCarriers by lazy { models.filter { data.gearOf(it.def).any { g -> g.id == "ostentatious-ornamentation" } } }
     /** NEGATE X from Battlekit or from the model's own keywords. */
-    fun negates(t: ModelState, kw: String) = "NEGATE $kw" in t.def.keywords || data.gearOf(t.def).any { "NEGATE $kw" in it.tags }
+    fun negates(t: ModelState, kw: String) = "NEGATE $kw" in t.def.keywords || (kw != "FEAR" && "golgotha-tektites" in t.def.abilities) || data.gearOf(t.def).any { "NEGATE $kw" in it.tags }
     /** Agile (Lion of Jabir): +1 DICE to Risky Success Rolls for Climbing, Jumping, Diving Charges and Dashes. */
     /** Levitate (Artillery Witch, Sea Hag) and the Leviathan Bell (Drowned Chorister): no Risky roll to Climb or Jump, no Injury Roll for a Fall. */
     fun levitates(m: ModelState) = "levitate" in m.def.abilities || "leviathan-bell" in m.def.abilities
     fun levitateName(m: ModelState) = if ("leviathan-bell" in m.def.abilities) "Leviathan Bell" else "Levitate"
     fun agile(m: ModelState) = (if ("agile" in m.def.abilities) 1 else 0) + leapOfFaith(m)
+    /** Athletic (campaign, Rulebook p.57): +1 DICE to Climb, Jump or make a Diving Charge, not to Dash. */
+    fun athletic(m: ModelState) = if ("athletic" in m.def.abilities) 1 else 0
     /** Leap of Faith (Ragged Vestments, Procession p.17): +1 DICE to the same Risky rolls as Agile, without a Shield or a HEAVY Weapon. */
     fun leapOfFaith(m: ModelState) = if ("ragged-vestments" in m.def.gear && data.gearOf(m.def).none { "SHIELD" in it.tags } && data.weaponsOf(m.def).none { "HEAVY" in it.tags }) 1 else 0
     /** Loping Dash (War Wolf, Heretic Legions p.13): +1 DICE to the Risky Success Roll for a Dash ACTION only. */
@@ -787,7 +806,8 @@ class GameState(
         (team != "SWORN" && team != "COMPANION" || a.def.faction == "New Antioch") && t.teamHits[team]?.let { it != a.id } == true } == true
     internal fun coverKeyword(m: ModelState) = m.fortified || inWaterCover(m) || data.gearOf(m.def).any { "COVER" in it.tags }
     fun isAssault(w: WeaponDef) = "ASSAULT" in w.tags
-    fun noChargeBonus(m: ModelState) = !isStrong(m) && data.weaponsOf(m.def).any { "HEAVY" in it.tags && !heavyIgnored(m, it) }
+    /** [t], the target of the charge: against Beelzebub's Wisdom nobody has a Charge Bonus (campaign, Rulebook p.45). */
+    fun noChargeBonus(m: ModelState, t: ModelState? = null) = (t != null && "beelzebubs-wisdom" in t.def.abilities) || !isStrong(m) && data.weaponsOf(m.def).any { "HEAVY" in it.tags && !heavyIgnored(m, it) }
     fun cleaveCount(w: WeaponDef, m: ModelState? = null): Int =
         if (m != null && ((w.id == "teeth-and-claws" && "cleave-upgrade" in m.def.abilities) || (w.id == "pummelling-blows" && "formula-additional-arm" in m.def.gear))) 2
         else w.tags.firstOrNull { it.startsWith("CLEAVE") }?.substringAfter(' ')?.toIntOrNull() ?: 1
@@ -801,7 +821,9 @@ class GameState(
     /** Indolent Elites (Gluttony, p.33): ELITE models of a Hungering Throne roll D3 for the Charge Bonus instead of D6. */
     fun indolent(m: ModelState) = sideHas(m.side, "starving-masses") && "ELITE" in m.def.keywords
     /** The Movement Characteristic as it stands: the Wind Amulet's +3, Thunderbolt of Alamut's +2, the Sandstorm's -1. */
-    fun moveStat(m: ModelState): Int = maxOf(0, m.def.move + (if ("millstone-freed" in m.usedUp) 2 else 0) + (if (m.windActive) 3 else 0) + (if (hasKit(m, "thunderbolt-of-alamut")) 2 else 0) - (if (m.sandstorm) 1 else 0))
+    fun moveStat(m: ModelState): Int = maxOf(0, m.def.move + (if ("millstone-freed" in m.usedUp) 2 else 0) + (if ("swine-hybrid" in m.def.abilities) 2 else 0) + (if (m.windActive) 3 else 0) + (if (hasKit(m, "thunderbolt-of-alamut")) 2 else 0) - (if (m.sandstorm) 1 else 0) - (if ("injury-leg-wound" in m.def.abilities) 2 else 0))
+    /** Campaign, Champion (Rulebook p.56): the attack under way is the second one of a weapon that has CLEAVE from this Skill. */
+    internal var championSecond = false
     fun hasKit(m: ModelState, id: String) = id in m.def.gear || id in m.def.abilities
     /** The Talisman [m] carries and has not used yet, by its id: a Blessed Icon (Rulebook p.39) or an Unholy Trinket (p.41). */
     fun talisman(m: ModelState): String? = TALISMANS.firstOrNull { hasKit(m, it) && it !in m.usedUp }
@@ -815,7 +837,7 @@ class GameState(
      */
     fun moveAllowanceH(m: ModelState, standing: Boolean = false): Int = standUpHalf(m, Geometry.inches(moveStat(m)), standing)
     /** [units] halved when [m] stood up ([standing]) and has neither Relentless nor Frightening Speed. */
-    internal fun standUpHalf(m: ModelState, units: Int, standing: Boolean): Int = if (standing && "relentless" !in m.def.abilities && "frightening-speed" !in m.def.abilities) Geometry.halve(units) else units
+    internal fun standUpHalf(m: ModelState, units: Int, standing: Boolean): Int = if (standing && "relentless" !in m.def.abilities && "frightening-speed" !in m.def.abilities && "nimble" !in m.def.abilities) Geometry.halve(units) else units
     /** Whether the Movement of [m] is the one of a model that stands up: it did in this Activation, or it is Down and would have to (not with Dignified Conduct). */
     fun standsUp(m: ModelState): Boolean = if (m.id == active?.id) act.standingUp else m.status == Status.DOWN && "dignified-conduct" !in m.def.abilities
     fun livingCount(side: Int) = models.count { it.side == side && it.alive }

@@ -59,7 +59,8 @@ class MenuFitTest {
     private fun TextLayoutResult.cutOff() = multiParagraph.didExceedMaxLines || multiParagraph.height > size.height + 1f ||
         (0 until lineCount).any { getLineRight(it) > size.width + 1f }
 
-    private fun check(wide: Boolean, match: Boolean, lang: Lang = Lang.EN, update: Boolean = false, online: Boolean = true) {
+    private fun check(wide: Boolean, match: Boolean, lang: Lang = Lang.EN, update: Boolean = false, online: Boolean = true, campaign: Boolean = false) {
+        val more = if (campaign) listOf("campaign") + this.more else this.more
         val main = listOfNotNull("play", if (online) "online" else null, "quick", "saves")
         if (update) banner("v0.2.99999")
         assertEquals(update, UpdateCheck.available != null)
@@ -67,7 +68,7 @@ class MenuFitTest {
         if (match) MatchStore.save(device, newest, "")
         Tr.with(lang) {
             val went = mutableListOf<String>()
-            rule.setContent { TcTheme { MenuScreen(online) { went += it } } }
+            rule.setContent { TcTheme { MenuScreen(online, campaign) { went += it } } }
             rule.waitForIdle()
             rule.assertNoScroll()
             rule.assertAllInside()
@@ -109,6 +110,9 @@ class MenuFitTest {
 
     @Test @Config(qualifiers = "w891dp-h411dp-land") fun landscapePhone() = check(wide = true, match = false)
     @Test @Config(qualifiers = "w891dp-h411dp-land") fun landscapePhoneOffline() = check(wide = true, match = false, online = false)
+    /** BUILD-1: with the campaign, an eighth small button. */
+    @Test @Config(qualifiers = "w640dp-h360dp-land") fun smallLandscapeWithTheCampaign() = check(wide = true, match = true, lang = Lang.ES, campaign = true)
+    @Test @Config(qualifiers = "w360dp-h640dp") fun smallPortraitWithTheCampaign() = check(wide = false, match = true, lang = Lang.ES, update = true, campaign = true)
     @Test @Config(qualifiers = "w891dp-h411dp-land") fun landscapePhoneWithAMatch() = check(wide = true, match = true)
     @Test @Config(qualifiers = "w891dp-h411dp-land") fun landscapePhoneWithAMatchOffline() = check(wide = true, match = true, online = false)
     @Test @Config(qualifiers = "w640dp-h360dp-land") fun smallLandscape() = check(wide = true, match = false)

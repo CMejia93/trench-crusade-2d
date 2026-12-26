@@ -2268,6 +2268,570 @@
   "bagpipes-aura": {
    "book": "new-antioch",
    "page": 18
+  },
+  "promoted": {
+   "book": "rulebook",
+   "page": 55
+  },
+  "injury-severe-nerve-damage": {
+   "book": "rulebook",
+   "page": 54
+  },
+  "injury-hand-wound-main": {
+   "book": "rulebook",
+   "page": 54
+  },
+  "injury-hand-wound-off": {
+   "book": "rulebook",
+   "page": 54
+  },
+  "injury-lost-an-eye": {
+   "book": "rulebook",
+   "page": 54
+  },
+  "injury-chest-wound": {
+   "book": "rulebook",
+   "page": 54
+  },
+  "injury-insomniac": {
+   "book": "rulebook",
+   "page": 54
+  },
+  "injury-head-wound": {
+   "book": "rulebook",
+   "page": 54
+  },
+  "injury-shell-shocked": {
+   "book": "rulebook",
+   "page": 54
+  },
+  "injury-dark-memory": {
+   "book": "rulebook",
+   "page": 54
+  },
+  "injury-paranoid": {
+   "book": "rulebook",
+   "page": 54
+  },
+  "injury-lost-arm": {
+   "book": "rulebook",
+   "page": 54
+  },
+  "injury-leg-wound": {
+   "book": "rulebook",
+   "page": 54
+  },
+  "injury-expensive-treatment": {
+   "book": "rulebook",
+   "page": 54
+  },
+  "injury-possessed": {
+   "book": "rulebook",
+   "page": 54
+  },
+  "injury-muscle-damage": {
+   "book": "rulebook",
+   "page": 54
+  },
+  "injury-minor-wound": {
+   "book": "rulebook",
+   "page": 54
+  },
+  "injury-hardened": {
+   "book": "rulebook",
+   "page": 54
+  },
+  "injury-prominent-scar": {
+   "book": "rulebook",
+   "page": 54
+  },
+  "stand-firm": {
+   "book": "rulebook",
+   "page": 56
+  },
+  "parry": {
+   "book": "rulebook",
+   "page": 56
+  },
+  "close-quarters-combat": {
+   "book": "rulebook",
+   "page": 56
+  },
+  "relentless-charge": {
+   "book": "rulebook",
+   "page": 56
+  },
+  "melee-proficiency": {
+   "book": "rulebook",
+   "page": 56
+  },
+  "strength-of-samson": {
+   "book": "rulebook",
+   "page": 56
+  },
+  "hard-as-nails": {
+   "book": "rulebook",
+   "page": 56
+  },
+  "surgical-strike": {
+   "book": "rulebook",
+   "page": 56
+  },
+  "champion": {
+   "book": "rulebook",
+   "page": 56
+  },
+  "hunter": {
+   "book": "rulebook",
+   "page": 56
+  },
+  "gunslinger": {
+   "book": "rulebook",
+   "page": 56
+  },
+  "far-shot": {
+   "book": "rulebook",
+   "page": 56
+  },
+  "sharp-eyes": {
+   "book": "rulebook",
+   "page": 56
+  },
+  "ranged-proficiency": {
+   "book": "rulebook",
+   "page": 56
+  },
+  "snipers-nest": {
+   "book": "rulebook",
+   "page": 56
+  },
+  "point-blank": {
+   "book": "rulebook",
+   "page": 56
+  },
+  "hip-shot": {
+   "book": "rulebook",
+   "page": 56
+  },
+  "headshot": {
+   "book": "rulebook",
+   "page": 56
+  },
+  "sixth-sense": {
+   "book": "rulebook",
+   "page": 57
+  },
+  "assassinate": {
+   "book": "rulebook",
+   "page": 57
+  },
+  "shadow-stalker": {
+   "book": "rulebook",
+   "page": 57
+  },
+  "athletic": {
+   "book": "rulebook",
+   "page": 57
+  },
+  "sprinter": {
+   "book": "rulebook",
+   "page": 57
+  },
+  "disengage": {
+   "book": "rulebook",
+   "page": 57
+  },
+  "incoming": {
+   "book": "rulebook",
+   "page": 57
+  },
+  "nimble": {
+   "book": "rulebook",
+   "page": 57
+  },
+  "dodge": {
+   "book": "rulebook",
+   "page": 57
+  },
+  "war-luck": {
+   "book": "rulebook",
+   "page": 57
+  },
+  "tis-but-a-scratch": {
+   "book": "rulebook",
+   "page": 57
+  },
+  "bad-company": {
+   "book": "rulebook",
+   "page": 57
+  },
+  "scavenger": {
+   "book": "rulebook",
+   "page": 57
+  },
+  "skill-and-expertise": {
+   "book": "rulebook",
+   "page": 57
+  },
+  "show-off": {
+   "book": "rulebook",
+   "page": 57
+  },
+  "friends-in-high-places": {
+   "book": "rulebook",
+   "page": 57
+  },
+  "glory-hound": {
+   "book": "rulebook",
+   "page": 57
+  },
+  "war-stories": {
+   "book": "rulebook",
+   "page": 57
+  },
+  "expertise-move": {
+   "book": "rulebook",
+   "page": 57
+  },
+  "expertise-charge": {
+   "book": "rulebook",
+   "page": 57
+  },
+  "expertise-retreat": {
+   "book": "rulebook",
+   "page": 57
+  },
+  "expertise-dash": {
+   "book": "rulebook",
+   "page": 57
+  },
+  "expertise-own": {
+   "book": "rulebook",
+   "page": 57
+  },
+  "explore-extra-dice": {
+   "book": "rulebook",
+   "page": 59
+  },
+  "explore-duplicate": {
+   "book": "rulebook",
+   "page": 59
+  },
+  "explore-re-roll": {
+   "book": "rulebook",
+   "page": 59
+  },
+  "explore-set-dice": {
+   "book": "rulebook",
+   "page": 59
+  },
+  "explore-seek": {
+   "book": "rulebook",
+   "page": 59
+  },
+  "explore-circle-back": {
+   "book": "rulebook",
+   "page": 59
+  },
+  "explore-lucky": {
+   "book": "rulebook",
+   "page": 59
+  },
+  "angelic-instrument": {
+   "book": "rulebook",
+   "page": 61
+  },
+  "saintly-relic": {
+   "book": "rulebook",
+   "page": 61
+  },
+  "skull-relic": {
+   "book": "rulebook",
+   "page": 62
+  },
+  "screaming-skull": {
+   "book": "rulebook",
+   "page": 62
+  },
+  "lock-of-samsons-hair": {
+   "book": "rulebook",
+   "page": 63
+  },
+  "curative-fluids": {
+   "book": "rulebook",
+   "page": 61
+  },
+  "salvaged-resurrection-machine": {
+   "book": "rulebook",
+   "page": 62
+  },
+  "golgotha-tektites": {
+   "book": "rulebook",
+   "page": 63
+  },
+  "holy-dna": {
+   "book": "rulebook",
+   "page": 63
+  },
+  "fruit-of-knowledge": {
+   "book": "rulebook",
+   "page": 63
+  },
+  "moonshine": {
+   "book": "rulebook",
+   "page": 60
+  },
+  "indulgence": {
+   "book": "rulebook",
+   "page": 61
+  },
+  "unleashed-plague": {
+   "book": "rulebook",
+   "page": 62
+  },
+  "goetic-study": {
+   "book": "rulebook",
+   "page": 62
+  },
+  "favoured-by-god": {
+   "book": "rulebook",
+   "page": 47
+  },
+  "healing-arts": {
+   "book": "rulebook",
+   "page": 47
+  },
+  "knowledge-of-sciences": {
+   "book": "rulebook",
+   "page": 47
+  },
+  "logistical-skills": {
+   "book": "rulebook",
+   "page": 47
+  },
+  "pennies-from-heaven": {
+   "book": "rulebook",
+   "page": 47
+  },
+  "walk-with-god": {
+   "book": "rulebook",
+   "page": 47
+  },
+  "light-of-the-world": {
+   "book": "rulebook",
+   "page": 48
+  },
+  "listen-here-children": {
+   "book": "rulebook",
+   "page": 48
+  },
+  "of-the-earth": {
+   "book": "rulebook",
+   "page": 48
+  },
+  "regicidal": {
+   "book": "rulebook",
+   "page": 48
+  },
+  "tend-to-the-flock": {
+   "book": "rulebook",
+   "page": 48
+  },
+  "whats-mine-is-yours": {
+   "book": "rulebook",
+   "page": 48
+  },
+  "gures": {
+   "book": "rulebook",
+   "page": 49
+  },
+  "imported-wares": {
+   "book": "rulebook",
+   "page": 49
+  },
+  "janissary-training": {
+   "book": "rulebook",
+   "page": 49
+  },
+  "rightly-guided": {
+   "book": "rulebook",
+   "page": 49
+  },
+  "sultans-favour": {
+   "book": "rulebook",
+   "page": 49
+  },
+  "sword-of-allah": {
+   "book": "rulebook",
+   "page": 49
+  },
+  "armour-and-equipment-procurement": {
+   "book": "rulebook",
+   "page": 49
+  },
+  "melee-weapon-procurement": {
+   "book": "rulebook",
+   "page": 49
+  },
+  "mendelist-chemicals": {
+   "book": "rulebook",
+   "page": 49
+  },
+  "ranged-weapon-procurement": {
+   "book": "rulebook",
+   "page": 49
+  },
+  "sniper-school": {
+   "book": "rulebook",
+   "page": 49
+  },
+  "special-assault-training": {
+   "book": "rulebook",
+   "page": 49
+  },
+  "blessings-of-the-warrior-saint": {
+   "book": "rulebook",
+   "page": 50
+  },
+  "david-and-goliath": {
+   "book": "rulebook",
+   "page": 50
+  },
+  "dragonslayer": {
+   "book": "rulebook",
+   "page": 50
+  },
+  "endure-the-suffering": {
+   "book": "rulebook",
+   "page": 50
+  },
+  "on-your-knees": {
+   "book": "rulebook",
+   "page": 50
+  },
+  "warriors-prayer": {
+   "book": "rulebook",
+   "page": 50
+  },
+  "beelzebubs-wisdom": {
+   "book": "rulebook",
+   "page": 45
+  },
+  "eye-of-beelzebub": {
+   "book": "rulebook",
+   "page": 45
+  },
+  "feast-on-disease": {
+   "book": "rulebook",
+   "page": 45
+  },
+  "infect-the-mind": {
+   "book": "rulebook",
+   "page": 45
+  },
+  "silvered-tongue": {
+   "book": "rulebook",
+   "page": 45
+  },
+  "swine-hybrid": {
+   "book": "rulebook",
+   "page": 45
+  },
+  "aureate-skin": {
+   "book": "rulebook",
+   "page": 46
+  },
+  "crooked-dice": {
+   "book": "rulebook",
+   "page": 46
+  },
+  "eternal-debt": {
+   "book": "rulebook",
+   "page": 46
+  },
+  "money-can-buy-anything": {
+   "book": "rulebook",
+   "page": 46
+  },
+  "plutocracy": {
+   "book": "rulebook",
+   "page": 46
+  },
+  "unsecured-loan": {
+   "book": "rulebook",
+   "page": 46
+  },
+  "gifted-familiar": {
+   "book": "rulebook",
+   "page": 46
+  },
+  "mark-of-the-undying-worm": {
+   "book": "rulebook",
+   "page": 46
+  },
+  "necromantic-ward": {
+   "book": "rulebook",
+   "page": 46
+  },
+  "not-of-this-earth": {
+   "book": "rulebook",
+   "page": 46
+  },
+  "tabula-rasa": {
+   "book": "rulebook",
+   "page": 46
+  },
+  "trickery-and-illusion": {
+   "book": "rulebook",
+   "page": 46
+  },
+  "30-pieces-of-silver": {
+   "book": "rulebook",
+   "page": 47
+  },
+  "blessed-murder": {
+   "book": "rulebook",
+   "page": 47
+  },
+  "blood-sacrifice": {
+   "book": "rulebook",
+   "page": 47
+  },
+  "hellfire": {
+   "book": "rulebook",
+   "page": 47
+  },
+  "lash-of-acheron": {
+   "book": "rulebook",
+   "page": 47
+  },
+  "sadistic": {
+   "book": "rulebook",
+   "page": 47
+  },
+  "cockroach-vitality": {
+   "book": "rulebook",
+   "page": 48
+  },
+  "deceit-of-beelzebub": {
+   "book": "rulebook",
+   "page": 48
+  },
+  "eyes-of-the-fly": {
+   "book": "rulebook",
+   "page": 48
+  },
+  "grail-plague": {
+   "book": "rulebook",
+   "page": 48
+  },
+  "knight-of-the-flies": {
+   "book": "rulebook",
+   "page": 48
+  },
+  "wings-of-the-fly": {
+   "book": "rulebook",
+   "page": 48
   }
  },
  "models": {

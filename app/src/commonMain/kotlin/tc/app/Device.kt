@@ -14,6 +14,7 @@ import tc.engine.sim.BatchJob
 import tc.engine.sim.BatchResult
 import tc.engine.sim.Personality
 import tc.engine.sim.Scenario
+import tc.engine.sim.Warband
 
 /*
  * APP-118 part 2: what the setup and menu screens need of the device they run on (Android, or a web page): saved values, the clipboard, sharing, short
@@ -62,6 +63,9 @@ internal interface Device {
     val openTextFile: (((String) -> Unit) -> Unit)?
 }
 
+/** BUILD-1: plays a game of two rivals of a campaign away from the UI thread; [done] or [failed] is called on it. */
+internal expect fun playRivals(data: GameData, game: tc.engine.campaign.RivalGame, failed: (String) -> Unit, done: (List<tc.engine.campaign.MatchReport>) -> Unit)
+
 /** This platform's [Device]. */
 @Composable
 internal expect fun rememberDevice(): Device
@@ -73,9 +77,11 @@ internal expect fun rememberDevice(): Device
 internal expect fun playBatch(data: GameData, job: BatchJob, progress: (Int) -> Unit, failed: (String) -> Unit, done: (BatchResult) -> Unit): () -> Unit
 
 /** A match against the AI, or with both sides in [seats] of two people on this device (APP-161), as a menu screen set it up, everything random in it already drawn. Android plays it here ([session]), the web page in its Worker. */
-class NewMatch(val mine: Roster, val theirs: Roster, val scenario: Scenario, val seed: Long, val humanSide: Int, val style: Personality, val manualDeploy: Boolean, val seats: Set<Int> = setOf(humanSide), val format: String = "") {
+class NewMatch(val mine: Roster, val theirs: Roster, val scenario: Scenario, val seed: Long, val humanSide: Int, val style: Personality, val manualDeploy: Boolean, val seats: Set<Int> = setOf(humanSide), val format: String = "",
+    /** BUILD-1: the warbands of a campaign game by side, which no [Roster] can hold ([mine] and [theirs] only name them), and the game it is. */
+    val bands: List<Warband>? = null, val campaign: String? = null) {
     /** APP-211: what a list of matches calls it. */
-    val title: MatchTitle get() = MatchTitle(format, scenario.name, mine.name.removePrefix(Templates.PREFIX), theirs.name.removePrefix(Templates.PREFIX), seats.size > 1)
+    val title: MatchTitle get() = MatchTitle(format, scenario.name, mine.name.removePrefix(Templates.PREFIX), theirs.name.removePrefix(Templates.PREFIX), seats.size > 1, campaign)
     /** The sides' names in the match: You and AI, or each warband's own, told apart when they are the same. */
     val names: Pair<String, String> get() {
         if (seats.size == 1) return "You" to "AI"
@@ -83,6 +89,6 @@ class NewMatch(val mine: Roster, val theirs: Roster, val scenario: Scenario, val
         return if (a != b) a to b else "$a (1)" to "$b (2)"
     }
     fun session(data: GameData): InteractiveSession = Settings.applyTo(
-        InteractiveSession(data, Rosters.warband(data, mine, names.first), Rosters.warband(data, theirs, names.second), scenario, seed, humanSide, style, manualDeploy, blessingPrompts = true, seats = seats),
+        InteractiveSession(data, bands?.get(humanSide)?.copy(name = names.first) ?: Rosters.warband(data, mine, names.first), bands?.get(1 - humanSide)?.copy(name = names.second) ?: Rosters.warband(data, theirs, names.second), scenario, seed, humanSide, style, manualDeploy, blessingPrompts = true, seats = seats),
     )
 }

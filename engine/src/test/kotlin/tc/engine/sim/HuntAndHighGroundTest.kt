@@ -120,7 +120,7 @@ class HuntAndHighGroundTest {
         g.scene.marks[0] += listOf(1, 2)
         g.strike(t = 1); assertFalse("Kill their Leaders" in g.deeds[0])
         g.strike(t = 2); assertFalse(g.models[2].alive)
-        assertTrue("Kill their Leaders" in g.deeds[0]); assertEquals(setOf(1, 2), g.picksOf(0, own = false).marks.toSet())
+        assertEquals(0, g.deedBy[0]["Kill their Leaders"]); assertTrue("Kill their Leaders" in g.deeds[0]); assertEquals(setOf(1, 2), g.picksOf(0, own = false).marks.toSet())
     }
 
     @Test fun `Linebreaker - the Asset ends its Activation in the enemy zone, unless it infiltrated (p80)`() {
@@ -219,7 +219,7 @@ class HuntAndHighGroundTest {
         // knocked Down at the edge by the active side: it fails to hold on (1s) and the Fall takes it (6s)
         val g = game(Scenario.XI, Triple(0, soldier, Pos(38, 20)), Triple(1, soldier, edge), Triple(1, soldier, Pos(38, 1)))
         g.placeDown(g.models[1], ScriptedRng(listOf(1, 1) + List(20) { 6 }))
-        assertFalse(g.models[1].alive); assertTrue("Back to the Mud" in g.deeds[0])
+        assertFalse(g.models[1].alive); assertEquals(0, g.deedBy[0]["Back to the Mud"]); assertTrue("Back to the Mud" in g.deeds[0])
     }
 
     @Test fun `Castle Raider - an enemy on an objective taken out in melee over a Defended Obstacle (p97)`() {
@@ -246,7 +246,7 @@ class HuntAndHighGroundTest {
         for (o in towers.drop(1)) { g.models[0].pos = o; g.visitAll() }
         assertFalse("King of the Hill" in g.deeds[0], "two models between them do not count")
         g.models[1].pos = Pos(5, 3); g.models[0].pos = towers[0]; g.visitAll()
-        assertTrue("King of the Hill" in g.deeds[0])
+        assertEquals(0, g.deedBy[0]["King of the Hill"]); assertTrue("King of the Hill" in g.deeds[0])
     }
 
     @Test fun `the deeds of both scenarios are the book's, with its pages (p80, p97)`() = tc.engine.i18n.Tr.with(tc.engine.i18n.Lang.EN) {

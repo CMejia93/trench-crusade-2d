@@ -1,6 +1,7 @@
 @file:OptIn(ExperimentalWasmJsInterop::class)
 package tc.engine.play.net
 
+import tc.engine.campaign.RivalGame
 import tc.engine.data.GameData
 import tc.engine.i18n.Tr
 import tc.engine.platform.Inbox
@@ -104,6 +105,7 @@ fun runWorkerHost() {
     onStart { box, resources, setup, files ->
         resourceReader = { val name = it.removePrefix("/"); fetched(files, name) ?: readText(resources + name) }
         if (box == null) {
+            if (setup.startsWith(RIVALS)) { post("game", RivalGame.encode(RivalGame.decode(setup.substring(RIVALS.length)).also { Tr.lang = it.lang }.play(GameData.loadBundled()))); return@onStart }
             if (setup.startsWith(CHECK)) { checkHere(setup.substring(CHECK.length)); return@onStart }
             val job = BatchJob.decode(setup)
             Tr.lang = job.lang

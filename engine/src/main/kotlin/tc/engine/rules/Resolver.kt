@@ -56,6 +56,9 @@ data class AttackContext(
     val extraEffectsLabel: String = "Mercurial Blade",
     /** The attack targets a point on the battlefield, not a model (a BLAST weapon, Rulebook p.24): no defender rules apply to the Success Roll. */
     val pointTarget: Boolean = false,
+    /** FEAR the attacker or the defender has for this Turn only (Divine Protection, Rulebook p.50). */
+    val attackerFear: Boolean = false,
+    val defenderFear: Boolean = false,
 )
 
 /** The reduced attack plus a human-readable list of every modifier that was applied. */
@@ -122,7 +125,10 @@ object Resolver {
             Cond.LIGHT_WEAPON -> "HEAVY" !in weapon.tags && "GRENADE" !in weapon.tags
         }
 
-        val active = (atkSrc + defSrc).filter { s -> s.e.conditions.all(::holds) }
+        val met = (atkSrc + defSrc).filter { s -> s.e.conditions.all(::holds) }
+        // Shadow Stalker (Rulebook p.57): only "if the attack would have the Long Range Ranged Attack modifier"
+        val noLong = met.any { it.e.stat == Stat.IGNORE_LONG_RANGE || it.e.stat == Stat.SHOTGUN }
+        val active = if (noLong) met.filterNot { it.ref == "shadow-stalker" } else met
         fun sum(stat: Stat) = active.filter { it.e.stat == stat }.sumOf { it.e.amount }
         fun has(stat: Stat) = active.any { it.e.stat == stat }
         fun src(stat: Stat) = active.firstOrNull { it.e.stat == stat }?.let { "${it.label} (${it.owner})" } ?: ""
@@ -167,9 +173,9 @@ object Resolver {
         // SIM-2: Flail/Scourge, Unwieldy (Rulebook Battlekit): its +1 DICE does not apply when it is used as an Off-Hand Weapon
         if (ctx.offHand && weapon.id == "flail-scourge") { hit -= 1; add(Phase.HIT, Tr.t("resolver.unwieldy_no_dice_as_an"), "", -1, Kind.DICE, Tr.t("resolver.hit_dice_unwieldy")) }
         if (ctx.attackerDown) { hit -= 1; add(Phase.HIT, Tr.t("resolver.attacker_is_down"), "", -1, Kind.DICE, Tr.t("resolver.hit_dice_attacker_down")) }
-        val atkFear = atkSrc.any { it.e.stat == Stat.FEAR }
+        val atkFear = ctx.attackerFear || atkSrc.any { it.e.stat == Stat.FEAR }
         val atkNegate = ctx.negateFearAura || atkSrc.any { it.e.stat == Stat.NEGATE_FEAR }
-        val defFear = defSrc.any { it.e.stat == Stat.FEAR }
+        val defFear = (ctx.defenderFear && !ctx.pointTarget) || defSrc.any { it.e.stat == Stat.FEAR }
         if (!ranged && defFear && !atkFear && !atkNegate) { hit -= 1; add(Phase.HIT, Tr.t("resolver.target_causes_fear"), src(Stat.FEAR), -1, Kind.DICE, Tr.t("resolver.hit_dice_target_fear"), ref = ref(Stat.FEAR)) }
         else if (!ranged && defFear) add(Phase.HIT, Tr.t("resolver.target_s_fear_cancelled_attacker"), "", null, Kind.INFO, Tr.t("resolver.target_fear_cancelled"))
 
@@ -210,7 +216,9 @@ object Resolver {
         // Melt Armour (Tank-Splitter Sword): against a target with an Armour Characteristic of -1 or worse, wearing Armour or carrying a Shield, one Injury die counts as a 6.
         val melt = !ranged && "MELT ARMOUR" in weapon.tags && (defender.armour > 0 || data.gearOf(defender).any { "ARMOUR" in it.tags || "SHIELD" in it.tags })
         if (melt) add(Phase.INJURY, Tr.t("resolver.melt_armour_one_injury_die"), weapon.name, null, Kind.INFO, Tr.t("resolver.melt_armour_one_injury_die_2"))
-        val spec = AttackSpec(hit, injDice, injMod, crit, auto, ctx.bloodbath, deadly = has(Stat.DEADLY), agonising = has(Stat.AGONISING), critAt = critAt, melt = melt)
+        val slayer = !ranged && "dragonslayer" in attacker.abilities && weapon.id != "tank-splitter-sword"   // Prussia p.11: not affected by it
+        if (slayer) add(Phase.INJURY, Tr.t("resolver.dragonslayer", "rule" to tc.engine.i18n.Names.rule("Dragonslayer")), "", null, Kind.INFO, Tr.t("resolver.dragonslayer", "rule" to tc.engine.i18n.Names.rule("Dragonslayer")))
+        val spec = AttackSpec(hit, injDice, injMod, crit, auto, ctx.bloodbath, deadly = has(Stat.DEADLY), agonising = has(Stat.AGONISING), critAt = critAt, melt = melt, slayer = slayer)
         return ResolvedAttack(spec, log, targetTough, lines)
     }
 

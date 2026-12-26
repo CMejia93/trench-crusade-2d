@@ -79,7 +79,7 @@ class TemplatesTest {
             val v = Variants.byId(t.variant)
             val noLeader = !Rosters.leaderEntryAvailable(data, t.faction, v)
             val warns = Rosters.validate(data, t.roster()).filter { it.severity == Severity.WARNING }.map { it.text }
-            val bad = warns.filterNot { "not simulated" in it || "not fully simulated" in it || "no effect in the simulator" in it || (noLeader && it.startsWith("No LEADER")) }
+            val bad = warns.filterNot { "not simulated" in it || "only does something in a campaign" in it || "not fully simulated" in it || "no effect in the simulator" in it || (noLeader && it.startsWith("No LEADER")) }
             if (bad.isNotEmpty()) failures += "${t.id}: $bad"
             if ("ot simulated" in t.note) failures += "${t.id}: the note says not simulated"
         }

@@ -168,9 +168,8 @@
      "text": "The opponent adds -1 DICE to Morale Checks unless it is THE COURT or BLACK GRAIL (p.6)."
     },
     {
-     "name": "Not simulated",
-     "text": "The Amalgam's Curse on Creation (campaign).",
-     "sim": false
+     "name": "Curse on Creation",
+     "text": "In a campaign, from a Threshold Value of 1,000 👑 on, after the Advancement Rolls of any Promotions Step you can take 6 Grail Thralls off the roster: the warband can then have 2 Amalgams, and recruits one at no cost (p.16)."
     },
     {
      "name": "Mercenaries",
@@ -228,7 +227,8 @@
    "rules": [
     {
      "name": "Recruitment",
-     "text": "A Praetor or a Sorcerer (or both), 0-3 Hell Knights, Wretched outnumbered by DEMONIC models, 0-3 Pit Locusts, Yoke Fiends, 0-1 Desecrated Saint. The Battlekit carried by each Praetor, Sorcerer, Hell Knight and Yoke Fiend must cost at least 50 ducats. 0-2 Goetic Warlocks; the first one costs 100 ducats instead of Glory, becomes ELITE and THE COURT, can have 1 extra Goetic Power, its Battlekit is INNATE and it cannot buy more."
+     "text": "A Praetor or a Sorcerer (or both), 0-3 Hell Knights, Wretched outnumbered by DEMONIC models, 0-3 Pit Locusts, Yoke Fiends, 0-1 Desecrated Saint. The Battlekit carried by each Praetor, Sorcerer, Hell Knight and Yoke Fiend must cost at least 50 ducats. 0-2 Goetic Warlocks; the first one costs 100 ducats instead of Glory, becomes ELITE and THE COURT, can have 1 extra Goetic Power, its Battlekit is INNATE and it cannot buy more.",
+     "sim": false
     },
     {
      "name": "Avaritian Audit",
@@ -244,13 +244,11 @@
     },
     {
      "name": "Mammonite Trade Network",
-     "text": "In each Quartermaster Step you may sell 1 piece of Battlekit that has a ducat cost for full price.",
-     "sim": false
+     "text": "In each Quartermaster Step you may sell 1 piece of Battlekit that has a ducat cost for full price."
     },
     {
      "name": "The Prince of Greed",
-     "text": "The warband may choose the Bank of Mammon as its Patron.",
-     "sim": false
+     "text": "The warband may choose the Bank of Mammon as its Patron."
     },
     {
      "name": "Goetic Powers",
@@ -341,8 +339,7 @@
    "rules": [
     {
      "name": "Recruitment",
-     "text": "A Praetor or a Sorcerer (or both), 0-3 Hell Knights or Sin Eaters together, 0-1 Hunter, Wretched outnumbered by DEMONIC models, 0-4 Pit Locusts (may take Eater of the Flesh), Yoke Fiends, 0-1 Desecrated Saint with the Seek Exploration Skill. A Sin Eater costs 140 ducats instead of Glory, becomes ELITE and THE COURT, can have 1 Goetic Power, and its Battlekit is INNATE. No model can have CONSUMABLE Battlekit. (The Desecrated Saint's Seek Exploration Skill is a campaign step and does nothing in a single game.)",
-     "sim": false
+     "text": "A Praetor or a Sorcerer (or both), 0-3 Hell Knights or Sin Eaters together, 0-1 Hunter, Wretched outnumbered by DEMONIC models, 0-4 Pit Locusts (may take Eater of the Flesh), Yoke Fiends, 0-1 Desecrated Saint with the Seek Exploration Skill. A Sin Eater costs 140 ducats instead of Glory, becomes ELITE and THE COURT, can have 1 Goetic Power, and its Battlekit is INNATE. No model can have CONSUMABLE Battlekit. (The Desecrated Saint's Seek Exploration Skill is a campaign step and does nothing in a single game.)"
     },
     {
      "name": "Omnia Devoranda",
@@ -494,8 +491,7 @@
     },
     {
      "name": "Followers of Saint Patrick",
-     "text": "The Patron of an Éire Rangers warband is always a Learned Saint.",
-     "sim": false
+     "text": "The Patron of an Éire Rangers warband is always a Learned Saint."
     },
     {
      "name": "Hit & Run Tactics",
@@ -612,7 +608,7 @@
     },
     {
      "name": "Tank-Splitter Sword",
-     "text": "Prussian Battlekit (15 👑, Limit 2): 2-Handed, +1 INJURY DICE, CRITICAL, CUMBERSOME. Melt Armour: against a target with an Armour Characteristic that is -1 or greater (any Armour Characteristic), or one wearing Armour or carrying a Shield, one Injury die always counts as a 6. (Patron Skills are not simulated, so the Dragonslayer exemption has no effect.)"
+     "text": "Prussian Battlekit (15 👑, Limit 2): 2-Handed, +1 INJURY DICE, CRITICAL, CUMBERSOME. Melt Armour: against a target with an Armour Characteristic that is -1 or greater (any Armour Characteristic), or one wearing Armour or carrying a Shield, one Injury die always counts as a 6. The Dragonslayer Patron Skill does not affect it."
     },
     {
      "name": "Troop Selection",
@@ -774,8 +770,7 @@
    "rules": [
     {
      "name": "Blood of the Lamb",
-     "text": "Up to 1 Stigmatic Nun can have the STRONG Keyword at a cost of +5 ducats. Castigators can suffer 1 extra Battle Scar before they are Unfit for Duty. (The STRONG Nun is simulated; the Battle Scar is a campaign rule.)",
-     "sim": false
+     "text": "Up to 1 Stigmatic Nun can have the STRONG Keyword at a cost of +5 ducats. Castigators can suffer 1 extra Battle Scar before they are Unfit for Duty."
     },
     {
      "name": "Day of His Wrath",
@@ -813,13 +808,11 @@
    "rules": [
     {
      "name": "Anchorite Armoury",
-     "text": "Anchorite Shrines have a Ranged Characteristic of +0 DICE and can replace their Catherine Wheel with one Anchorite Ranged Weapon (counted as 1-Handed): Anti-Materiel Rifle 40, Autocannon 55, Gas Censer 50, Heavy Flamethrower 45, Punt Gun 10, Trench Mortar 40.",
-     "sim": false
+     "text": "Anchorite Shrines have a Ranged Characteristic of +0 DICE and can replace their Catherine Wheel with one Anchorite Ranged Weapon (counted as 1-Handed): Anti-Materiel Rifle 40, Autocannon 55, Gas Censer 50, Heavy Flamethrower 45, Punt Gun 10, Trench Mortar 40."
     },
     {
      "name": "Anchorite Battlekit",
-     "text": "An Anchorite Shrine can have up to 2 of: Gas Filters 5, Grand Anchorite 15 (Limit 1), Hallowed Anchorite 10 (Limit 1), Holy Diesel Engine 10, Piston Legs 10, Sacred Geometry 10 (Limit 1), Wrathful Cherub Face 20. Gas Filters and Sacred Geometry are simulated; the others are not.",
-     "sim": false
+     "text": "An Anchorite Shrine can have up to 2 of: Gas Filters 5, Grand Anchorite 15 (Limit 1), Hallowed Anchorite 10 (Limit 1), Holy Diesel Engine 10, Piston Legs 10, Sacred Geometry 10 (Limit 1), Wrathful Cherub Face 20."
     },
     {
      "name": "Anchorite Cloister",
@@ -835,8 +828,7 @@
     },
     {
      "name": "Followers of Saint Methodius",
-     "text": "The warband's Patron is always a Learned Saint (campaign: the app has no Patron choice).",
-     "sim": false
+     "text": "The warband's Patron is always a Learned Saint (campaign)."
     },
     {
      "name": "Mortal Sin",
@@ -862,8 +854,7 @@
     },
     {
      "name": "Followers of Saint Lazarus",
-     "text": "The warband may have a Temporal Lord as its Patron (campaign: the app has no Patron choice).",
-     "sim": false
+     "text": "The warband may have a Temporal Lord as its Patron (campaign)."
     },
     {
      "name": "Knightly Order",
@@ -977,8 +968,7 @@
     },
     {
      "name": "Worship Mammon",
-     "text": "The Patron is always the Bank of Mammon (campaign).",
-     "sim": false
+     "text": "The Patron is always the Bank of Mammon (campaign)."
     },
     {
      "name": "Battlekit",

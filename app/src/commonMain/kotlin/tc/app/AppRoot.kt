@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import tc.engine.campaign.LiveGames
 import tc.engine.i18n.Tr
 import tc.engine.play.GameDriver
 import tc.engine.play.InteractiveSession
@@ -43,14 +44,14 @@ private val NO_FADE_SCREENS = setOf("play", "reader")
 @Composable
 internal fun AppRoot(start: (NewMatch, (GameDriver) -> Unit) -> Unit, keeper: MatchKeeper = DeviceKeeper, other: @Composable (screen: String, go: (String) -> Unit) -> Unit) {
     Surface(Modifier.fillMaxSize(), color = P.bg) {
-        var screen by remember { mutableStateOf(if (Holder.session != null) "play" else if (Online.now != null) "online" else "menu") }
+        var screen by remember { mutableStateOf(if (Holder.session != null) "play" else if (Online.now != null) "online" else if (Holder.campaign != null) "campaign" else "menu") }
         var session by remember { mutableStateOf(Holder.session) }
         var builderReturn by remember { mutableStateOf<String?>(null) }   // "play", "quick" or "online" when the builder was opened from a lobby
         var mapsReturn by remember { mutableStateOf("menu") }            // "play" when the map builder was opened from Skirmish (APP-233)
         var confirmLeave by remember { mutableStateOf(false) }
-        fun leaveGame() { if (Online.now != null) Online.leave() else Holder.session?.stop(); Holder.session = null; Holder.hotMatch = false; Holder.slowMatch = 0; session = null; screen = "menu" }
+        fun leaveGame() { if (Online.now != null) Online.leave() else Holder.session?.stop(); Holder.session = null; Holder.hotMatch = false; Holder.slowMatch = 0; session = null; screen = if (Holder.campaignGame != null) "campaign" else "menu"; Holder.campaignGame = null }
         val device = rememberDevice()
-        fun enter(s: GameDriver, title: MatchTitle) { MatchStore.play(device, title); Holder.hotMatch = false; Holder.slowMatch = 0; Holder.session = s; session = s; screen = "play" }
+        fun enter(s: GameDriver, title: MatchTitle) { MatchStore.play(device, title); Holder.campaignGame = title.campaign; title.campaign?.let { Holder.campaign = LiveGames.campaignOf(it) }; Holder.hotMatch = false; Holder.slowMatch = 0; Holder.session = s; session = s; screen = "play" }
         fun begin(m: NewMatch) = start(m) { enter(it, m.title) }
         // APP-211: a saved match is played again up to where it was, beside this screen
         val scope = rememberCoroutineScope()
@@ -75,7 +76,7 @@ internal fun AppRoot(start: (NewMatch, (GameDriver) -> Unit) -> Unit, keeper: Ma
         // APP-108: a match over the network opens when both players are in it, and after a rematch the next one
         val online = Online.now
         val hosted = online?.driver
-        LaunchedEffect(hosted) { if (hosted != null) { Holder.lastWasQuick = false; Holder.hotMatch = false; Holder.slowMatch = 0; Holder.session = hosted; session = hosted; screen = "play" } }
+        LaunchedEffect(hosted) { if (hosted != null) { Holder.lastWasQuick = false; Holder.campaignGame = null; Holder.hotMatch = false; Holder.slowMatch = 0; Holder.session = hosted; session = hosted; screen = "play" } }
         BackHandler(enabled = screen == "play" || screen == "reader") {   // menu screens take their own Back from ScreenFrame (APP-110)
             val live = session?.let { it.prompt !is Prompt.GameOver && it.prompt !is Prompt.Failed } == true
             if (screen == "play" && live && (Settings.confirmLeave || online != null)) confirmLeave = true
@@ -102,6 +103,7 @@ internal fun AppRoot(start: (NewMatch, (GameDriver) -> Unit) -> Unit, keeper: Ma
                     onBack = { screen = "menu" }, onOpenBuilder = { builderReturn = "quick"; screen = "builder" }, onCustomise = { screen = "play" },
                     onStart = { begin(it) },
                 ) else Unit
+                shown == "campaign" -> if (s == null) CampaignScreen(onBack = { screen = "menu" }) { Holder.lastWasQuick = false; begin(it) } else Unit
                 shown == "options" -> OptionsScreen { screen = "menu" }
                 shown == "guide" -> GuideScreen { screen = "menu" }
                 shown == "calc" -> CalculatorScreen { screen = "menu" }

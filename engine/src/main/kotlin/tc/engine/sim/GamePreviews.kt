@@ -24,7 +24,8 @@ fun GameState.routeTests(m: ModelState, plan: Plan, dash: Boolean, heart: Boolea
     var six = silverNext && silver[m.side] > 0   // Luck of the Devil (Piece of Silver), armed: the same roll
     // APP-235: Lustful, Leeching Presence and Unholy Hymns are read where the model starts
     val fixed = fixedTestParts(m).sumOf { it.second }
-    fun add(label: String, dice: Int = 0, always: Int = fixed) { out += label to (if (six && !m.acedia) SuccessRoll.passWithSix(dice + always + extra).toDouble() else riskyChance(m, dice + always + extra)); extra = 0; six = false }
+    var move = !dash && "expertise-move" in m.def.abilities && !(m.id == active?.id && act.expertDone)   // Skill & Expertise (Rulebook p.57): the first roll of a Move
+    fun add(label: String, dice0: Int = 0, always: Int = fixed) { val dice = dice0 + (if (move) 1 else 0); move = false; out += label to (if (six && !m.acedia) SuccessRoll.passWithSix(dice + always + extra).toDouble() else riskyChance(m, dice + always + extra)); extra = 0; six = false }
     if (dash && !act.dashed) add("RISKY DASH", dashDice(m) + agile(m) + lopingDash(m), fixedTestParts(m, "RISKY DASH").sumOf { it.second })
     if (isFlying(m)) { if (planHazards(m, plan).isNotEmpty()) add("RISKY WIRE"); return out }
     var from = m.pos; var danger = dangerousTo(from, m)
@@ -46,12 +47,17 @@ fun GameState.chargeTests(m: ModelState, t: ModelState, dive: Boolean): List<Pai
     val fixed = fixedTestParts(m).sumOf { it.second }
     if ("charge-of-hatred" in m.def.abilities) {
         val closest = enemiesOf(m).filter { sees(m, it) }.minOfOrNull { apart(m, it) }
-        if (closest != null && apart(m, t) > closest) out += "CHARGE OF HATRED" to riskyChance(m, fixed)
+        if (closest != null && apart(m, t) > closest) out += "CHARGE OF HATRED" to riskyChance(m, fixed + (if (expert(m, "CHARGE OF HATRED")) 1 else 0))
     }
     if (mines.isNotEmpty() && chargePlan(m, t, dive)?.let { haltStep(m, it.cells) >= 0 } == true) out += "DEFUSE MINE" to riskyChance(m, fixed)
-    if (dive) out += "DIVING CHARGE" to riskyChance(m, fixed)
+    if (dive) out += "DIVING CHARGE" to riskyChance(m, fixed + agile(m) + athletic(m) + (if (out.isEmpty() && expert(m, "DIVING CHARGE")) 1 else 0))
     return out
 }
+
+/** Tend to the Flock (campaign, Rulebook p.48): +2 DICE to an ACTION that removes Blood or Infection Markers from a friend. */
+private fun GameState.tending(m: ModelState, a: Action.Cast, t: ModelState?): List<Pair<String, Int>> =
+    if ("tend-to-the-flock" in m.def.abilities && a.cmd != "stand" && a.spell in TENDING && t?.side == m.side && t.markers > 0) listOf(Names.rule("Tend to the Flock") to 2) else emptyList()
+private val TENDING = setOf("treat", "arise-and-be-healed", "gift-of-the-sacrament", "laying-on-of-hands", "school-of-medicine", "ilm-al-mizan", "purifying-rite")
 
 /**
  * The Success Roll a special ACTION or spell asks for: its printed dice, whether it is Risky, and what success and failure do; null if it needs no roll.
@@ -62,7 +68,7 @@ fun GameState.actionRoll(m: ModelState, a: Action.Cast, vs: ModelState? = null):
     val tn = t?.def?.name ?: Tr.t("preview.the_model")
     val self = t?.id == m.id
     fun r(title: String, risky: Boolean, pass: String, fail: String, src: String, vararg parts: Pair<String, Int>) =
-        ActionRoll(title, parts.filter { it.second != 0 }, risky, pass, fail, src, when (a.spell) { "torture" -> "TORTURE"; "necrotic-gaze" -> "NECROTIC GAZE"; else -> "" })
+        ActionRoll(title, (parts.toList() + tending(m, a, t)).filter { it.second != 0 }, risky, pass, fail, src, when (a.spell) { "torture" -> "TORTURE"; "necrotic-gaze" -> "NECROTIC GAZE"; else -> "" })
     val ends = Tr.t("preview.nothing_happens_and_the_activation")
     return when (a.spell) {
         CLAIM_RELIC -> r(Tr.t("scene.claim_action"), false, Tr.t("scene.claim_pass", "n" to (markerOf(a)?.number ?: 0)), Tr.t("scene.claim_fail"), Tr.t("deed.source.page", "page" to 81))
@@ -75,6 +81,13 @@ fun GameState.actionRoll(m: ModelState, a: Action.Cast, vs: ModelState? = null):
             Tr.t("preview.text", "rule" to Names.rule("Holy Water of Lalibela")) to (if (holyWater(m)) 1 else 0))
         "away-serpents" -> r(Tr.t("preview.text", "rule" to Names.rule("Away Serpents! ACTION")), true, Tr.t("preview.is_taken_down", "tn" to tn), ends, Tr.t("preview.new_antioch_variant", "variant" to Names.variantNamed("Éire Rangers")),
             Tr.t("preview.target_on_a_mm_base") to (if ((t?.def?.baseMm ?: 0) >= 40) -1 else 0))
+        "overwhelming-gaze" -> r(Names.rule("Eye of Beelzebub"), false, Tr.t("preview.gaze_pass", "t" to tn), Tr.t("preview.nothing_happens"), Tr.t("preview.patron", "p" to 45))
+        "ruinous-gospel" -> r(Names.rule("Silvered Tongue"), false, Tr.t("preview.gospel_pass", "t" to tn), Tr.t("preview.nothing_happens"), Tr.t("preview.patron", "p" to 45))
+        "sympathetic-exchange" -> r(Names.rule("Blood Sacrifice"), false, Tr.t("preview.exchange_pass", "t" to tn), Tr.t("preview.nothing_happens"), Tr.t("preview.patron", "p" to 47))
+        "fire-and-brimstone" -> r(Names.rule("Hellfire"), false, Tr.t("preview.brimstone_pass", "t" to tn), Tr.t("preview.nothing_happens"), Tr.t("preview.patron", "p" to 47))
+        "river-of-woe" -> r(Names.rule("Lash of Acheron"), false, Tr.t("preview.woe_pass", "t" to tn), Tr.t("preview.nothing_happens"), Tr.t("preview.patron", "p" to 47))
+        "corrupt-the-earth" -> r(Names.rule("Deceit of Beelzebub"), true, Tr.t("preview.corrupt_pass", "t" to tn), ends, Tr.t("preview.patron", "p" to 48))
+        "divine-protection" -> r(Names.rule("Warrior's Prayer"), true, Tr.t("preview.prayer_pass"), ends, Tr.t("preview.patron", "p" to 50))
         "hide", "fade" -> r(if (a.spell == "hide") Tr.t("preview.text", "rule" to Names.rule("Hide ACTION")) else Tr.t("preview.text", "rule" to Names.rule("Fade ACTION")), true, Tr.t("preview.enemies_cannot_choose_this_model"), ends,
             if (a.spell == "hide") Tr.t("preview.heretic_legions_p", "model" to Names.modelNamed("Death Commando")) else Tr.t("preview.heretic_naval_raiders_p", "model" to Names.modelNamed("Abyssal Commando")), (if (a.spell == "hide") Tr.t("preview.text", "rule" to Names.rule("Hide ACTION")) else Tr.t("preview.text", "rule" to Names.rule("Fade ACTION"))) to 1)
         "voice-of-god" -> r(Tr.t("preview.action", "rule" to Names.rule("Voice of God")), true, Tr.t("preview.this_activation_ends_and_is", "tn" to tn), ends, Tr.t("preview.mercenaries_p"))
@@ -422,7 +435,7 @@ fun GameState.explainTest(m: ModelState, label: String): tc.engine.rules.Explana
         "RISKY CLIMB" -> { climbDiceParts(m).forEach { (l, n) -> dice += diceLine(l, n, Names.model(m.def)) }; Tr.t("preview.climbing_a_sheer_surface_a") }
         "RISKY WIRE" -> Tr.t("preview.entering_dangerous_ground_barbed_wire")
         "CHARGE OF HATRED" -> Tr.t("preview.charging_a_target_that_is", "rule" to Names.rule("Charge of Hatred"))
-        "DIVING CHARGE" -> Tr.t("preview.diving_charge_a_risky_success")
+        "DIVING CHARGE" -> { agileParts(m).forEach { (l, n) -> dice += diceLine(l, n, Names.model(m.def)) }; if (athletic(m) != 0) dice += diceLine(Names.rule("Athletic"), 1, Names.model(m.def)); Tr.t("preview.diving_charge_a_risky_success") }
         "RISKY PRAYER" -> Tr.t("preview.god_is_with_us_a")
         "LEDGE" -> Tr.t("preview.taken_down_beside_a_ledge")
         "RISKY FORTIFY" -> Tr.t("preview.fortify_a_risky_success_roll")
@@ -443,7 +456,8 @@ fun GameState.explainCharge(m: ModelState, plan: Plan, target: ModelState? = nul
     val hatred = "charge-of-hatred" in m.def.abilities
     val bulky = bulkyCharge(m)
     val shock = "shock-charge" in m.def.abilities
-    val none = noChargeBonus(m)
+    val incoming = "incoming" in m.def.abilities && !hatred && !noChargeBonus(m, target)
+    val none = noChargeBonus(m, target)
     val standing = active?.id == m.id && act.standingUp && "relentless" !in m.def.abilities   // Court p.15
     val rule = when {
         hatred -> Tr.t("preview.the_model_always_charges_no", "rule" to Names.rule("Charge of Hatred"))
@@ -454,9 +468,10 @@ fun GameState.explainCharge(m: ModelState, plan: Plan, target: ModelState? = nul
         indolent(m) -> Tr.t("preview.charge_bonus_roll_d_and_4")
         else -> Tr.t("preview.charge_bonus_roll_d_and_5")
     }
-    val bonuses = chargeBonuses(m)
+    val bonuses = chargeBonuses(m, target)
     val ok = bonuses.count { b -> chargeReachH(m, b, standing) >= plan.needH }
     val notes = ArrayList<String>()
+    if (incoming) notes += Tr.t("preview.incoming", "rule" to Names.rule("Incoming"))
     if (plan.dive) notes += Tr.t("preview.diving_charge_the_landing_is")
     for (c in minesOnRoute(m, plan.cells)) notes += Tr.t("preview.charge_sets_off_a_mine", "x" to c.x, "y" to c.y)
     val evading = target?.let { evadeOdds(m, it) }
@@ -485,7 +500,7 @@ fun GameState.explainCharge(m: ModelState, plan: Plan, target: ModelState? = nul
 )
 
 /** Weapon tags that are bookkeeping (armoury, hands, requirements), not Keywords that change an attack. */
-private val QUIET_TAGS = setOf("INNATE", "ABILITY-ATTACK", "CONSUMABLE", "UNMODELED", "DEPLOYABLE", "GLORY", "SPECIAL", "HELD", "TWO-HANDED", "SHOVEL",
+private val QUIET_TAGS = setOf("INNATE", "ABILITY-ATTACK", "CONSUMABLE", "UNMODELED", "CAMPAIGN-ONLY", "DEPLOYABLE", "GLORY", "SPECIAL", "HELD", "TWO-HANDED", "SHOVEL",
     "BAYONET LUG", "SHIELD COMBO", "PISTOL", "RELOAD", "HEAVY", "CUMBERSOME", "BLOCK", "GRENADE")
 
 /** How the attack is made, for the prompt: Shoot or Fight with a carried weapon; otherwise the spell or ability that makes it. */

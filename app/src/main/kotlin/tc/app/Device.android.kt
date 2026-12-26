@@ -60,6 +60,10 @@ internal actual fun playBatch(data: GameData, job: BatchJob, progress: (Int) -> 
     return {}
 }
 
+internal actual fun playRivals(data: GameData, game: tc.engine.campaign.RivalGame, failed: (String) -> Unit, done: (List<tc.engine.campaign.MatchReport>) -> Unit) {
+    Thread { val r = runCatching { game.play(data) }; postToUi { r.fold(done) { failed(it.message ?: "$it") } } }.start()
+}
+
 @Composable
 internal actual fun rememberDevice(): Device { val ctx = LocalContext.current; return remember(ctx) { AndroidDevice(ctx) } }
 

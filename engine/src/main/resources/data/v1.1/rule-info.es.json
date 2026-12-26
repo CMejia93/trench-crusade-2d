@@ -1178,8 +1178,8 @@
   },
   "amalgam-rules": {
    "name": "Absorb, Trample, Unstoppable, Curse on Creation",
-   "text": "Amalgama (p.16): Absorber (quita BLOOD MARKERS y puede restaurar TOUGH), ACTION de Pisotear (ataque IGNORE ARMOUR contra un enemigo derribado), Imparable (sin golpes de oportunidad de bases de 32mm o menores), Maldición de la Creación (campaña, no simulado).",
-   "enHash": "0e4b003cb89c4ada"
+   "text": "Amalgama (p.16): Absorber (quita BLOOD MARKERS y puede restaurar TOUGH), ACTION de Pisotear (ataque IGNORE ARMOUR contra un enemigo derribado), Imparable (sin golpes de oportunidad de bases de 32mm o menores), Maldición de la Creación (campaña: 6 Siervos del Grial por una segunda Amalgama).",
+   "enHash": "ce7ba74c83bf5f91"
   },
   "knight-companion-ranged": {
    "name": "Knight Companion of the Fly (Ranged +1)",
@@ -1300,6 +1300,711 @@
    "name": "Bagpipes",
    "text": "New Antioch p.18 (Reino de Alba). Los modelos aliados a 8\" o menos de un modelo que tiene unas Gaitas tienen la palabra clave NEGATE FEAR.",
    "enHash": "b9b26f0b65d3a85d"
+  },
+  "promoted": {
+   "name": "Promoted (ELITE)",
+   "text": "Campaña: este soldado fue ascendido después de una partida. Tiene la Keyword ELITE el resto de la campaña (Rulebook p.55).",
+   "enHash": "6825c173db44af7d"
+  },
+  "injury-severe-nerve-damage": {
+   "name": "Severe Nerve Damage",
+   "text": "Lesión: todas las tiradas de éxito de este modelo son tiradas de éxito arriesgadas (Rulebook p.54).",
+   "enHash": "1fe5afdba3ae5191"
+  },
+  "injury-hand-wound-main": {
+   "name": "Hand Wound (main hand)",
+   "text": "Lesión: -1 DICE a los ataques con un arma cuerpo a cuerpo que sujete, sola o junto a la otra, la mano principal de este modelo (Rulebook p.54).",
+   "enHash": "2258bd93e9efa5b3"
+  },
+  "injury-hand-wound-off": {
+   "name": "Hand Wound (off hand)",
+   "text": "Lesión: -1 DICE a los ataques con un arma cuerpo a cuerpo que sujete, sola o junto a la otra, la mano secundaria de este modelo (Rulebook p.54).",
+   "enHash": "13421ada65a1ee29"
+  },
+  "injury-lost-an-eye": {
+   "name": "Lost an Eye",
+   "text": "Lesión: -1 DICE a los ataques a distancia de este modelo. Si la sufre otra vez, queda ciego y deja la Warband (Rulebook p.54).",
+   "enHash": "6a3eadf532617a43"
+  },
+  "injury-chest-wound": {
+   "name": "Chest Wound",
+   "text": "Lesión: +1 INJURY DICE a las tiradas de herida contra este modelo (Rulebook p.54).",
+   "enHash": "bfe6d3dda7d1e2fb"
+  },
+  "injury-insomniac": {
+   "name": "Insomniac",
+   "text": "Lesión: este modelo es siempre el primero que despliegas y pierde la palabra clave INFILTRATOR (Rulebook p.54).",
+   "enHash": "61ef58be3fbb885b"
+  },
+  "injury-head-wound": {
+   "name": "Head Wound",
+   "text": "Lesión: este modelo no gana más puntos de experiencia. Se le pueden asignar dados de ascenso como si fuera tropa, y con un 6 vuelve a ganarlos (Rulebook p.54).",
+   "enHash": "d027331d49887905"
+  },
+  "injury-shell-shocked": {
+   "name": "Shell-shocked",
+   "text": "Lesión: tira un D6 cuando se despliega este modelo. Con 1-2, -1 DICE a sus tiradas el resto de la partida (Rulebook p.54).",
+   "enHash": "f77ebf85e00b6c19"
+  },
+  "injury-dark-memory": {
+   "name": "Dark Memory",
+   "text": "Lesión: -1 DICE a los ataques cuerpo a cuerpo de este modelo contra la Warband que le causó esta lesión (Rulebook p.54).",
+   "enHash": "f399a0152e51b9cc"
+  },
+  "injury-paranoid": {
+   "name": "Paranoid",
+   "text": "Lesión: este modelo no se puede desplegar a 8\" o menos de un modelo aliado. Después, los aliados sí se pueden desplegar a 8\" o menos de él (Rulebook p.54).",
+   "enHash": "e9bc37efb9c3c5e5"
+  },
+  "injury-lost-arm": {
+   "name": "Lost Arm",
+   "text": "Lesión: este modelo no puede usar equipo de combate que requiera 2 manos, y solo una pieza que requiera 1 mano (Rulebook p.54).",
+   "enHash": "b47f15033a413853"
+  },
+  "injury-leg-wound": {
+   "name": "Leg Wound",
+   "text": "Lesión: -2\" al Movimiento de este modelo y -1 DICE a su tirada de éxito arriesgada al correr (Rulebook p.54).",
+   "enHash": "7b49a4ea0632a397"
+  },
+  "injury-expensive-treatment": {
+   "name": "Expensive Treatment",
+   "text": "Lesión: paga 10 ducados de la caja fuerte cada vez que juegue este modelo. No cuentan para el valor umbral (Rulebook p.54).",
+   "enHash": "381e884a158bfa52"
+  },
+  "injury-possessed": {
+   "name": "Possessed",
+   "text": "Lesión: cuando este modelo se activa a más de 1\" de todo enemigo, su primera ACTION debe ser correr, y las primeras 3\" van en línea recta alejándose de donde empezó (Rulebook p.54).",
+   "enHash": "855a1a719555a75f"
+  },
+  "injury-muscle-damage": {
+   "name": "Muscle Damage",
+   "text": "Lesión: este modelo no puede tener equipo de combate con la palabra clave HEAVY. El que tenía se pierde (Rulebook p.54).",
+   "enHash": "70c3997e04d73194"
+  },
+  "injury-minor-wound": {
+   "name": "Minor Wound",
+   "text": "Lesión: este modelo no puede jugar la siguiente partida (Rulebook p.54).",
+   "enHash": "6676c80cf9dcc905"
+  },
+  "injury-hardened": {
+   "name": "Hardened",
+   "text": "Trauma: este modelo tiene la palabra clave NEGATE FEAR (Rulebook p.54).",
+   "enHash": "9b8f6578184e0a7a"
+  },
+  "injury-prominent-scar": {
+   "name": "Prominent Scar",
+   "text": "Trauma: +1 DICE a los ataques cuerpo a cuerpo de este modelo contra la Warband que le dejó esta cicatriz (Rulebook p.54).",
+   "enHash": "bb5e05009763c32d"
+  },
+  "stand-firm": {
+   "name": "Stand Firm",
+   "text": "La primera vez que este modelo sufre un resultado de derribado en la tabla de heridas, es un impacto menor (Rulebook p.56).",
+   "enHash": "f418c00503c6a16d"
+  },
+  "parry": {
+   "name": "Parry",
+   "text": "-1 DICE a los ataques cuerpo a cuerpo cuyo objetivo sea este modelo (Rulebook p.56).",
+   "enHash": "c5056381a1235ac9"
+  },
+  "close-quarters-combat": {
+   "name": "Close Quarters Combat",
+   "text": "+1 DICE y +1 INJURY DICE a los ataques cuerpo a cuerpo de este modelo mientras esté en contacto con una pieza de terreno (Rulebook p.56).",
+   "enHash": "0d3ff0f4829cf401"
+  },
+  "relentless-charge": {
+   "name": "Relentless Charge",
+   "text": "+1 DICE a los ataques cuerpo a cuerpo de este modelo si antes, en la misma activación, cargó con éxito (Rulebook p.56).",
+   "enHash": "992081b8317d7850"
+  },
+  "melee-proficiency": {
+   "name": "Melee Proficiency",
+   "text": "+1 DICE a la característica Cuerpo a cuerpo de este modelo (Rulebook p.56).",
+   "enHash": "6d2dfce14572566d"
+  },
+  "strength-of-samson": {
+   "name": "Strength of Samson",
+   "text": "+1 INJURY DICE a los ataques de este modelo con un arma cuerpo a cuerpo, y tiene la palabra clave STRONG (Rulebook p.56).",
+   "enHash": "b3994cd039714d41"
+  },
+  "hard-as-nails": {
+   "name": "Hard as Nails",
+   "text": "La primera vez que este modelo sufre un resultado de derribado en la tabla de heridas, es sin efecto (Rulebook p.56).",
+   "enHash": "34b4b99a2a708b83"
+  },
+  "surgical-strike": {
+   "name": "Surgical Strike",
+   "text": "Una vez por activación, una tirada de herida de los ataques cuerpo a cuerpo de este modelo tiene la palabra clave IGNORE ARMOUR (Rulebook p.56).",
+   "enHash": "322174579d05f357"
+  },
+  "champion": {
+   "name": "Champion",
+   "text": "Las armas cuerpo a cuerpo de este modelo sin la palabra clave CLEAVE ganan CLEAVE 2, con -1 DICE al segundo ataque de cada una (Rulebook p.56).",
+   "enHash": "b54c97308a379755"
+  },
+  "hunter": {
+   "name": "Hunter",
+   "text": "Los ataques a distancia de este modelo tienen la palabra clave IGNORE COVER (Rulebook p.56).",
+   "enHash": "7e1909ae9ae6df68"
+  },
+  "gunslinger": {
+   "name": "Gunslinger",
+   "text": "Con dos armas PISTOL, este modelo puede disparar con una y enseguida con la otra. Sus armas PISTOL tienen las palabras clave ASSAULT e IGNORE OFF-HAND WEAPON (Rulebook p.56).",
+   "enHash": "850b13d149c99899"
+  },
+  "far-shot": {
+   "name": "Far Shot",
+   "text": "+6\" al alcance de las armas PISTOL de este modelo y de las que sean rifles, jezzails o arcabuces por su nombre (Rulebook p.56).",
+   "enHash": "fcedc5ddb8babcf5"
+  },
+  "sharp-eyes": {
+   "name": "Sharp Eyes",
+   "text": "Los ataques a distancia de este modelo tienen la palabra clave IGNORE LONG RANGE (Rulebook p.56).",
+   "enHash": "bd191a1a26defafc"
+  },
+  "ranged-proficiency": {
+   "name": "Ranged Proficiency",
+   "text": "+1 DICE a la característica A distancia de este modelo (Rulebook p.56).",
+   "enHash": "7bac95019821a61b"
+  },
+  "snipers-nest": {
+   "name": "Sniper's Nest",
+   "text": "Los ataques a distancia de este modelo desde una posición elevada tienen +2 DICE en vez de +1 DICE (Rulebook p.56).",
+   "enHash": "8154077b889b8a26"
+  },
+  "point-blank": {
+   "name": "Point Blank",
+   "text": "Las armas a distancia de este modelo cuentan como si tuvieran la palabra clave PISTOL, salvo las que tienen BLAST (Rulebook p.56).",
+   "enHash": "2289cedb690bff2d"
+  },
+  "hip-shot": {
+   "name": "Hip Shot",
+   "text": "Las armas a distancia de este modelo cuentan como si tuvieran la palabra clave ASSAULT (Rulebook p.56).",
+   "enHash": "5be8eb1281cd5e50"
+  },
+  "headshot": {
+   "name": "Headshot",
+   "text": "Los ataques a distancia de este modelo tienen la palabra clave IGNORE ARMOUR cuando son un éxito crítico (Rulebook p.56).",
+   "enHash": "c5407fee2dad720f"
+  },
+  "sixth-sense": {
+   "name": "Sixth Sense",
+   "text": "Un resultado de derribado en la tabla de heridas es un impacto menor para este modelo mientras no tenga BLOOD MARKERS. Si es TOUGH, una vez por partida, cuando esa palabra clave cambia fuera de combate por derribado, esta habilidad lo cambia por sin efecto (Rulebook p.57).",
+   "enHash": "889c51309c9afb3b"
+  },
+  "assassinate": {
+   "name": "Assassinate",
+   "text": "+1 DICE a los ataques de este modelo si el objetivo aún no se ha activado este Turn (Rulebook p.57).",
+   "enHash": "8464e63b04bd3142"
+  },
+  "shadow-stalker": {
+   "name": "Shadow Stalker",
+   "text": "Otro -1 DICE a los ataques a distancia contra este modelo a alcance largo (Rulebook p.57).",
+   "enHash": "9b855b23f4ca9a05"
+  },
+  "athletic": {
+   "name": "Athletic",
+   "text": "+1 DICE a las tiradas de éxito arriesgadas de este modelo para trepar, saltar o hacer una carga en caída, y -1 INJURY DICE si cae (Rulebook p.57).",
+   "enHash": "f67517bcbcf4ca50"
+  },
+  "sprinter": {
+   "name": "Sprinter",
+   "text": "+1 DICE a la tirada de éxito arriesgada de este modelo al correr (Rulebook p.57).",
+   "enHash": "4e2bccca10fd0c6d"
+  },
+  "disengage": {
+   "name": "Disengage",
+   "text": "Los enemigos no pueden dar golpes de oportunidad a este modelo (Rulebook p.57).",
+   "enHash": "afb0889e87af99af"
+  },
+  "incoming": {
+   "name": "Incoming",
+   "text": "Tira 1 D6 más para el bono de carga de este modelo y usa el más alto (Rulebook p.57).",
+   "enHash": "01b08735512a7e6e"
+  },
+  "nimble": {
+   "name": "Nimble",
+   "text": "El Movimiento de este modelo no se reduce a la mitad al levantarse (Rulebook p.57).",
+   "enHash": "27ff1688bdc9e6bc"
+  },
+  "dodge": {
+   "name": "Dodge",
+   "text": "-1 DICE a los ataques a distancia cuyo objetivo sea este modelo (Rulebook p.57).",
+   "enHash": "0e09c243665d3fce"
+  },
+  "war-luck": {
+   "name": "War-Luck",
+   "text": "Campaña: este modelo puede sufrir 1 cicatriz de batalla más antes de quedar no apto para el servicio (Rulebook p.57).",
+   "enHash": "4556d4326b05e448"
+  },
+  "tis-but-a-scratch": {
+   "name": "'Tis But a Scratch",
+   "text": "Campaña: puedes repetir la tirada de este modelo en la tabla de trauma (Rulebook p.57).",
+   "enHash": "4ad795bdd7fbdedb"
+  },
+  "bad-company": {
+   "name": "Bad Company",
+   "text": "Campaña: la Warband puede tener 7 modelos ELITE. Solo un modelo de la Warband puede tener esta habilidad (Rulebook p.57).",
+   "enHash": "72b512f6a9d2b217"
+  },
+  "scavenger": {
+   "name": "Scavenger",
+   "text": "Campaña: la Warband tira 1 dado de exploración más (Rulebook p.57).",
+   "enHash": "8686f7bdf8ffa389"
+  },
+  "skill-and-expertise": {
+   "name": "Skill & Expertise",
+   "text": "Elige una ACTION cuando el modelo la aprende. En cada activación, +1 DICE a la primera tirada de éxito de esa ACTION (Rulebook p.57).",
+   "enHash": "8174633abafc43dd"
+  },
+  "show-off": {
+   "name": "Show Off",
+   "text": "Campaña: 1 dado más en la reserva de ascensos (Rulebook p.57).",
+   "enHash": "5786cca36b64bb19"
+  },
+  "friends-in-high-places": {
+   "name": "Friends In High Places",
+   "text": "Campaña: la Warband puede repetir la tirada de 1 dado de exploración más (Rulebook p.57).",
+   "enHash": "e770973fd6402af1"
+  },
+  "glory-hound": {
+   "name": "Glory Hound",
+   "text": "Campaña: la Warband gana 1 punto de gloria más si este modelo está en el campo de batalla al final de la partida (Rulebook p.57).",
+   "enHash": "7918a7199931d0e6"
+  },
+  "war-stories": {
+   "name": "War Stories",
+   "text": "Campaña: después de cada partida, hasta 2 modelos ELITE más sin esta habilidad ganan 1 punto de experiencia más (Rulebook p.57).",
+   "enHash": "f568cdcf310d7f5c"
+  },
+  "expertise-move": {
+   "name": "Skill & Expertise (Move)",
+   "text": "En cada activación, +1 DICE a la primera tirada de éxito de una ACTION de mover (Rulebook p.57).",
+   "enHash": "b2aadcd20b0bc915"
+  },
+  "expertise-charge": {
+   "name": "Skill & Expertise (Charge)",
+   "text": "En cada activación, +1 DICE a la primera tirada de éxito de una ACTION de cargar (Rulebook p.57).",
+   "enHash": "5f42eee506110b09"
+  },
+  "expertise-retreat": {
+   "name": "Skill & Expertise (Retreat)",
+   "text": "En cada activación, +1 DICE a la primera tirada de éxito de una ACTION de retirarse (Rulebook p.57).",
+   "enHash": "ecc2bd2113c0dbad"
+  },
+  "expertise-dash": {
+   "name": "Skill & Expertise (Dash)",
+   "text": "En cada activación, +1 DICE a la tirada de éxito de una ACTION de correr (Rulebook p.57).",
+   "enHash": "d16beceb7eeac8e9"
+  },
+  "expertise-own": {
+   "name": "Skill & Expertise (own ACTION)",
+   "text": "En cada activación, +1 DICE a la primera tirada de éxito de una ACTION de su propia entrada de la Warband (Rulebook p.57).",
+   "enHash": "0bfe7058cf18621d"
+  },
+  "explore-extra-dice": {
+   "name": "Extra Dice",
+   "text": "Habilidad de exploración (campaña): tira 1 dado de exploración más (Reglamento p.59).",
+   "enHash": "e826d63842047cc9"
+  },
+  "explore-duplicate": {
+   "name": "Duplicate",
+   "text": "Habilidad de exploración (campaña): tras la tirada de exploración, añade una copia de uno de los dados (Reglamento p.59).",
+   "enHash": "f46358c2fd9b8a6d"
+  },
+  "explore-re-roll": {
+   "name": "Re-roll",
+   "text": "Habilidad de exploración (campaña): repite la tirada de hasta 1 dado de exploración (Reglamento p.59).",
+   "enHash": "4e7cbc8d37997c62"
+  },
+  "explore-set-dice": {
+   "name": "Set Dice",
+   "text": "Habilidad de exploración (campaña): tras la tirada de exploración, pon uno de los dados en el resultado que elijas (Reglamento p.59).",
+   "enHash": "9fce2a0df7af531e"
+  },
+  "explore-seek": {
+   "name": "Seek Exploration",
+   "text": "Habilidad de exploración (campaña): suma 1 a la tirada de exploración (Reglamento p.59).",
+   "enHash": "7ce742b392838561"
+  },
+  "explore-circle-back": {
+   "name": "Circle Back",
+   "text": "Habilidad de exploración (campaña): resta 1 a la tirada de exploración (Reglamento p.59).",
+   "enHash": "b02497ccaf75a77c"
+  },
+  "explore-lucky": {
+   "name": "Lucky",
+   "text": "Habilidad de exploración (campaña): tras la tirada de exploración, elige uno de los dados y tira otro: quédate con el que quieras (Reglamento p.59).",
+   "enHash": "861503cb50429f02"
+  },
+  "angelic-instrument": {
+   "name": "Angelic Instrument",
+   "text": "Hallado en el campo de batalla (campaña): un instrumento musical cuya Fanfarria alcanza 8\" en vez de 4\" (Reglamento p.61).",
+   "enHash": "00e8a7dd7fde21f9"
+  },
+  "saintly-relic": {
+   "name": "Saintly Relic",
+   "text": "Hallada en el campo de batalla (campaña), solo ELITE: la miniatura es TOUGH, pierde INFILTRATOR y los ataques enemigos contra ella tienen IGNORE COVER (Reglamento p.61).",
+   "enHash": "2c0453804012d0e0"
+  },
+  "skull-relic": {
+   "name": "Skull Relic",
+   "text": "Hallada en el campo de batalla (campaña, Warbands fieles): quien la lleva tiene INFILTRATOR (Reglamento p.62).",
+   "enHash": "bf8309cf8274a153"
+  },
+  "screaming-skull": {
+   "name": "Screaming Skull",
+   "text": "Hallado en el campo de batalla (campaña, Warbands caídas): +2 DICE a tus chequeos de moral mientras quien lo lleva esté en el campo de batalla sin estar derribado, y 1 ☼ al final de la partida en que siga así (Reglamento p.62).",
+   "enHash": "bf939f4d0e901fda"
+  },
+  "lock-of-samsons-hair": {
+   "name": "Lock of Samson's Hair",
+   "text": "Hallado en el campo de batalla (campaña): la miniatura es STRONG y sus ataques cuerpo a cuerpo tienen +1 INJURY DICE (Reglamento p.63).",
+   "enHash": "008fc908a933b9c9"
+  },
+  "curative-fluids": {
+   "name": "Curative Fluids",
+   "text": "Se guardan en el arsenal (campaña): una vez, en un paso de intendencia, quita 1 cicatriz de batalla a una miniatura, pero no los efectos de una lesión (Reglamento p.61).",
+   "enHash": "ec2bcf8364a34d62"
+  },
+  "salvaged-resurrection-machine": {
+   "name": "Salvaged Resurrection Machine",
+   "text": "Se guarda en el arsenal (campaña): una vez, en un paso de intendencia, quita 1 cicatriz de batalla y su lesión a una miniatura (Reglamento p.62).",
+   "enHash": "2ef2cb5f27a39359"
+  },
+  "golgotha-tektites": {
+   "name": "Golgotha Tektites",
+   "text": "Campaña: la armadura tratada con ellas tiene NEGATE FIRE, NEGATE GAS y NEGATE SHRAPNEL (Reglamento p.63).",
+   "enHash": "bd994e5ce85b4d3f"
+  },
+  "holy-dna": {
+   "name": "Holy DNA",
+   "text": "Campaña: al activar la miniatura, antes de sus ACTIONS, 1 BLOOD MARKER o INFECTION MARKER que tenga se convierte en un BLESSING MARKER (Reglamento p.63).",
+   "enHash": "5996655bf4585a8f"
+  },
+  "fruit-of-knowledge": {
+   "name": "Fruit of Knowledge",
+   "text": "Campaña: la miniatura comió el fruto del árbol del conocimiento del bien y del mal: es DEMONIC y aprendió la habilidad que elegiste (Reglamento p.63).",
+   "enHash": "9835eca40392f20b"
+  },
+  "moonshine": {
+   "name": "Moonshine",
+   "text": "Campaña: +2 DICE a tus chequeos de moral en la próxima partida (Reglamento p.60).",
+   "enHash": "785b4e7fbcb70ff8"
+  },
+  "indulgence": {
+   "name": "Indulgence",
+   "text": "Campaña: +1 DICE a tus chequeos de moral durante el resto de la campaña (Reglamento p.61).",
+   "enHash": "f08bd573281c7a85"
+  },
+  "unleashed-plague": {
+   "name": "Unleashed Plague",
+   "text": "Campaña: tras el despliegue puedes poner 1 INFECTION MARKER junto a la miniatura que elijas (Reglamento p.62).",
+   "enHash": "0a1e3ba28dc173bb"
+  },
+  "goetic-study": {
+   "name": "Goetic Study",
+   "text": "Campaña: tras el despliegue puedes poner 1 BLOOD MARKER o SIN MARKER junto a la miniatura que elijas (Reglamento p.62).",
+   "enHash": "0eb377a236315ff4"
+  },
+  "favoured-by-god": {
+   "name": "Favoured by God",
+   "text": "Habilidad de patrón (campaña). Al final de cada partida, la Warband gana 1 ☼ más si esta miniatura está en el campo de batalla (Rulebook p.47).",
+   "enHash": "787b1df0b75206ce"
+  },
+  "healing-arts": {
+   "name": "Healing Arts",
+   "text": "Habilidad de patrón (campaña). Puedes repetir el resultado de la tabla de trauma para esta miniatura (Rulebook p.47).",
+   "enHash": "4e62f2c10ea6889b"
+  },
+  "knowledge-of-sciences": {
+   "name": "Knowledge of Sciences",
+   "text": "Habilidad de patrón (campaña). El límite de una pieza de equipo de combate, elegida al aprender la habilidad y nunca un Glory Item, es 1 más alto mientras esta miniatura esté en la Warband. Una miniatura por Warband (Rulebook p.47).",
+   "enHash": "05d6649f8bd7fc47"
+  },
+  "logistical-skills": {
+   "name": "Logistical Skills",
+   "text": "Habilidad de patrón (campaña). Todo límite al número de miniaturas sin ELITE, en peanas menores de 50 mm y que no sean mercenarias, es 1 más alto mientras esta miniatura esté en la Warband. Una miniatura por Warband (Rulebook p.47).",
+   "enHash": "be3bfa87370ea113"
+  },
+  "pennies-from-heaven": {
+   "name": "Pennies from Heaven",
+   "text": "Habilidad de patrón (campaña). Al final de cada partida, la Warband gana D6x5 ducados más si esta miniatura está en el campo de batalla (Rulebook p.47).",
+   "enHash": "a7eab1a7271654ca"
+  },
+  "walk-with-god": {
+   "name": "Walk with God",
+   "text": "Habilidad de patrón (campaña). La miniatura aprende además una habilidad a tu elección de cualquier tabla de habilidades a su alcance, o una habilidad de exploración (Rulebook p.47).",
+   "enHash": "eb267753b72f248e"
+  },
+  "light-of-the-world": {
+   "name": "Light of the World",
+   "text": "Habilidad de patrón (campaña). Los ataques de tu Warband contra miniaturas enemigas a 6\" o menos de esta tienen IGNORE COVER (Rulebook p.48).",
+   "enHash": "6a67e39524015cc6"
+  },
+  "listen-here-children": {
+   "name": "Listen Here, Children",
+   "text": "Habilidad de patrón (campaña). Las miniaturas PILGRIM amigas que empiecen a Correr a 3\" o menos de esta no están obligadas a acabar lo más cerca posible de un enemigo (Rulebook p.48).",
+   "enHash": "7300be40d29741ee"
+  },
+  "of-the-earth": {
+   "name": "Of the Earth",
+   "text": "Habilidad de patrón (campaña). La miniatura tiene NEGATE DIFFICULT TERRAIN y NEGATE DANGEROUS TERRAIN (Rulebook p.48).",
+   "enHash": "15bc73aae8ff924d"
+  },
+  "regicidal": {
+   "name": "Regicidal",
+   "text": "Habilidad de patrón (campaña). +1 INJURY DICE a los ataques cuerpo a cuerpo de esta miniatura contra miniaturas ELITE, y además +1 INJURY MODIFIER contra miniaturas LEADER (Rulebook p.48).",
+   "enHash": "3fc440caa4b4d9cf"
+  },
+  "tend-to-the-flock": {
+   "name": "Tend to the Flock",
+   "text": "Habilidad de patrón (campaña). +2 DICE cuando esta miniatura realiza una ACTION que retira BLOOD MARKERS o INFECTION MARKERS de miniaturas amigas (Rulebook p.48).",
+   "enHash": "0877cbb5fe4179ea"
+  },
+  "whats-mine-is-yours": {
+   "name": "What's Mine Is Yours",
+   "text": "Habilidad de patrón (campaña). Hasta 3 miniaturas sin ELITE pueden llevar equipo de combate reservado a miniaturas ELITE mientras esta miniatura esté en la Warband. Una miniatura por Warband (Rulebook p.48).",
+   "enHash": "99332260c1bf40bf"
+  },
+  "gures": {
+   "name": "Güreş",
+   "text": "Habilidad de patrón (campaña). +1 DICE y +1 INJURY DICE a los ataques cuerpo a cuerpo de esta miniatura contra miniaturas derribadas, y sus tiradas de éxito no tienen el -1 DICE por estar derribada (Rulebook p.49).",
+   "enHash": "d4b4ce37df351249"
+  },
+  "imported-wares": {
+   "name": "Imported Wares",
+   "text": "Habilidad de patrón (campaña). Un arma o armadura de la armería de New Antioch, elegida al aprender la habilidad, se puede comprar para esta miniatura, y otra vez si se pierde (Rulebook p.49).",
+   "enHash": "0d247573463b31e2"
+  },
+  "janissary-training": {
+   "name": "Janissary Training",
+   "text": "Habilidad de patrón (campaña). Si la primera ACTION de una activación es una Carga, +1 DICE a los ataques cuerpo a cuerpo de esta miniatura durante el resto de ella. La miniatura tiene además IGNORE OFF-HAND (Rulebook p.49).",
+   "enHash": "371585080062b436"
+  },
+  "rightly-guided": {
+   "name": "Rightly Guided",
+   "text": "Habilidad de patrón (campaña). Tras el despliegue, elige 1 ACTION que tenga por objetivo o afecte a un enemigo, salvo Carga, Disparar o Luchar: en esta partida no se puede usar contra esta miniatura (Rulebook p.49).",
+   "enHash": "1fa92fa7906f1f9b"
+  },
+  "sultans-favour": {
+   "name": "Sultan's Favour",
+   "text": "Habilidad de patrón (campaña). Todo límite al número de miniaturas sin ELITE, en peanas menores de 50 mm y que no sean mercenarias, es 1 más alto mientras esta miniatura esté en la Warband. Una miniatura por Warband (Rulebook p.49).",
+   "enHash": "fc5f3ebc04772469"
+  },
+  "sword-of-allah": {
+   "name": "Sword of Allah",
+   "text": "Habilidad de patrón (campaña). La miniatura aprende además una habilidad a tu elección de la tabla de combate y fuerza (Rulebook p.49).",
+   "enHash": "7181406ba0bd9e67"
+  },
+  "armour-and-equipment-procurement": {
+   "name": "Armour & Equipment Procurement",
+   "text": "Habilidad de patrón (campaña). Las armaduras, escudos y equipo que cuesten 15 ducados o más se compran por 5 menos mientras esta miniatura esté en la Warband. Una miniatura por Warband (Rulebook p.49).",
+   "enHash": "a8966a947943875a"
+  },
+  "melee-weapon-procurement": {
+   "name": "Melee Weapon Procurement",
+   "text": "Habilidad de patrón (campaña). Las armas cuerpo a cuerpo que cuesten 10 ducados o más se compran por 5 menos mientras esta miniatura esté en la Warband. Una miniatura por Warband (Rulebook p.49).",
+   "enHash": "916b3c16ee15ffa9"
+  },
+  "mendelist-chemicals": {
+   "name": "Mendelist Chemicals",
+   "text": "Habilidad de patrón (campaña). El rival no puede gastar los BLOOD MARKERS de esta miniatura para obtener INJURY DICE, solo para una tirada de baño de sangre (Rulebook p.49).",
+   "enHash": "68473c771915cad8"
+  },
+  "ranged-weapon-procurement": {
+   "name": "Ranged Weapon Procurement",
+   "text": "Habilidad de patrón (campaña). Las armas a distancia y granadas que cuesten 20 ducados o más se compran por 5 menos mientras esta miniatura esté en la Warband. Una miniatura por Warband. La página dice «arma cuerpo a cuerpo»; se sigue su título (Rulebook p.49).",
+   "enHash": "3a271d5e4e5d62f0"
+  },
+  "sniper-school": {
+   "name": "Sniper School",
+   "text": "Habilidad de patrón (campaña). Los ataques a distancia de esta miniatura necesitan 1 BLOOD MARKER menos para una tirada de baño de sangre (Rulebook p.49).",
+   "enHash": "2909569f3248ac51"
+  },
+  "special-assault-training": {
+   "name": "Special Assault Training",
+   "text": "Habilidad de patrón (campaña). Los ataques cuerpo a cuerpo de esta miniatura necesitan 1 BLOOD MARKER menos para una tirada de baño de sangre (Rulebook p.49).",
+   "enHash": "5d2dffde4e1eddf4"
+  },
+  "blessings-of-the-warrior-saint": {
+   "name": "Blessings of the Warrior Saint",
+   "text": "Habilidad de patrón (campaña). La miniatura tiene BLESSED D3: empieza la partida con D3 BLESSING MARKERS (Rulebook p.50).",
+   "enHash": "6b4099ac5d3c3cfc"
+  },
+  "david-and-goliath": {
+   "name": "David and Goliath",
+   "text": "Habilidad de patrón (campaña). +1 DICE a los ataques cuerpo a cuerpo de esta miniatura contra miniaturas en peana de 40 mm o más (Rulebook p.50).",
+   "enHash": "642306bda81f8b2d"
+  },
+  "dragonslayer": {
+   "name": "Dragonslayer",
+   "text": "Habilidad de patrón (campaña). Un D6 de cada tirada de herida de los ataques cuerpo a cuerpo de esta miniatura se cambia a un 6 (Rulebook p.50).",
+   "enHash": "f67cb136215e5d14"
+  },
+  "endure-the-suffering": {
+   "name": "Endure the Suffering",
+   "text": "Habilidad de patrón (campaña). La miniatura puede tener 1 cicatriz de batalla más antes de quedar no apta para el servicio (Rulebook p.50).",
+   "enHash": "a99cb170d6e16b74"
+  },
+  "on-your-knees": {
+   "name": "On your Knees!",
+   "text": "Habilidad de patrón (campaña). Los enemigos derribados a 1\" o menos de esta miniatura no pueden levantarse (Rulebook p.50).",
+   "enHash": "4202772b65f064ea"
+  },
+  "warriors-prayer": {
+   "name": "Warrior's Prayer",
+   "text": "Habilidad de patrón (campaña). ACTION Protección divina: una tirada de éxito arriesgada; con un éxito la miniatura tiene FEAR hasta el final del turno y puedes retirarle 1 BLOOD MARKER (Rulebook p.50).",
+   "enHash": "4dcdf1539c48b450"
+  },
+  "beelzebubs-wisdom": {
+   "name": "Beelzebub's Wisdom",
+   "text": "Habilidad de patrón (campaña). Un enemigo que carga contra esta miniatura no tiene bonificación de carga (Rulebook p.45).",
+   "enHash": "7ccd4dc2e782255f"
+  },
+  "eye-of-beelzebub": {
+   "name": "Eye of Beelzebub",
+   "text": "Habilidad de patrón (campaña). ACTION Mirada abrumadora: una tirada de éxito; con un éxito, un enemigo en cobertura a 24\" o menos, sin miniaturas tuyas a 1\" o menos, hace un movimiento forzado de 1\" hasta donde esta miniatura lo vea sin cobertura, a más de 1\" de tus miniaturas (Rulebook p.45).",
+   "enHash": "bc66ef798d15c177"
+  },
+  "feast-on-disease": {
+   "name": "Feast on Disease",
+   "text": "Habilidad de patrón (campaña). Los ataques cuerpo a cuerpo de esta miniatura contra un objetivo con INFECTION MARKERS necesitan 1 marcador menos para una tirada de baño de sangre (Rulebook p.45).",
+   "enHash": "660e073adc20149f"
+  },
+  "infect-the-mind": {
+   "name": "Infect the Mind",
+   "text": "Habilidad de patrón (campaña). Tras el despliegue puedes hacer un movimiento forzado de hasta 6\" con una miniatura enemiga (Rulebook p.45).",
+   "enHash": "6dc0faa24750ec01"
+  },
+  "silvered-tongue": {
+   "name": "Silvered Tongue",
+   "text": "Habilidad de patrón (campaña). ACTION Evangelio ruinoso: una tirada de éxito; con un éxito, un enemigo a 1\" o menos hace un ataque cuerpo a cuerpo contra sí mismo, con el arma que elijas (Rulebook p.45).",
+   "enHash": "388b9bb5175f4f1c"
+  },
+  "swine-hybrid": {
+   "name": "Swine Hybrid",
+   "text": "Habilidad de patrón (campaña). +2\" al atributo de movimiento de esta miniatura (Rulebook p.45).",
+   "enHash": "a725bcf76b9f4c8a"
+  },
+  "aureate-skin": {
+   "name": "Aureate Skin",
+   "text": "Habilidad de patrón (campaña). La Warband gana 5 ducados cada vez que se coloca un BLOOD MARKER en esta miniatura (Rulebook p.46).",
+   "enHash": "4f6bace148ebaa96"
+  },
+  "crooked-dice": {
+   "name": "Crooked Dice",
+   "text": "Habilidad de patrón (campaña). Una vez por partida, repite todos los dados de una tirada de éxito de esta miniatura o de una tirada de herida de uno de sus ataques (Rulebook p.46).",
+   "enHash": "d1cb59cfb83218f5"
+  },
+  "eternal-debt": {
+   "name": "Eternal Debt",
+   "text": "Habilidad de patrón (campaña). Los Miserables de la Warband que quedaron fuera de combate siempre se recuperan por completo (Rulebook p.46).",
+   "enHash": "bb65c22a453eab0b"
+  },
+  "money-can-buy-anything": {
+   "name": "Money Can Buy Anything",
+   "text": "Habilidad de patrón (campaña). El límite de una pieza de equipo de combate, elegida al aprender la habilidad y nunca un Glory Item, es 1 más alto mientras esta miniatura esté en la Warband. Una miniatura por Warband (Rulebook p.46).",
+   "enHash": "f1fc514d908b7fd6"
+  },
+  "plutocracy": {
+   "name": "Plutocracy",
+   "text": "Habilidad de patrón (campaña). La miniatura forma un FIRETEAM con 1 miniatura sin ELITE. Mientras ambas se activan a la vez, sus tiradas de éxito arriesgadas son tiradas de éxito normales (Rulebook p.46).",
+   "enHash": "58d96fd6076c847d"
+  },
+  "unsecured-loan": {
+   "name": "Unsecured Loan",
+   "text": "Habilidad de patrón (campaña). 100 ducados van a la caja fuerte al aprender la habilidad (Rulebook p.46).",
+   "enHash": "bcb57e53f59b6de8"
+  },
+  "gifted-familiar": {
+   "name": "Gifted Familiar",
+   "text": "Habilidad de patrón (campaña). La miniatura puede tener 1 poder goético más y los aprende en el paso de intendencia sin pagar 1 ☼ (Rulebook p.46).",
+   "enHash": "ee7750bd8b2c805b"
+  },
+  "mark-of-the-undying-worm": {
+   "name": "Mark of the Undying Worm",
+   "text": "Habilidad de patrón (campaña). Al aprender la habilidad se retiran 1 herida y 1 cicatriz de batalla de la miniatura (Rulebook p.46).",
+   "enHash": "c24a754cdf041e5d"
+  },
+  "necromantic-ward": {
+   "name": "Necromantic Ward",
+   "text": "Habilidad de patrón (campaña). La miniatura tiene BLOCK y SKIRMISHER (Rulebook p.46).",
+   "enHash": "d243a03eb0ca33aa"
+  },
+  "not-of-this-earth": {
+   "name": "Not of this Earth",
+   "text": "Habilidad de patrón (campaña). La miniatura no cuenta al determinar la iniciativa y cuenta como 2 miniaturas para la moral. Una miniatura por Warband (Rulebook p.46).",
+   "enHash": "b481a1aae277a2ea"
+  },
+  "tabula-rasa": {
+   "name": "Tabula Rasa",
+   "text": "Habilidad de patrón (campaña). Al aprender la habilidad, cualquier número de poderes goéticos de la miniatura se cambian por otros sin coste. Se puede aprender más de una vez (Rulebook p.46).",
+   "enHash": "767025429176647c"
+  },
+  "trickery-and-illusion": {
+   "name": "Trickery & Illusion",
+   "text": "Habilidad de patrón (campaña). Cuando las miniaturas amigas están desplegadas, D3 de ellas se pueden volver a desplegar si esta miniatura está en el campo de batalla. Una miniatura por Warband (Rulebook p.46).",
+   "enHash": "24341659d1a52216"
+  },
+  "30-pieces-of-silver": {
+   "name": "30 Pieces of Silver",
+   "text": "Habilidad de patrón (campaña). Al principio de cada partida puedes pagar 30 ducados al rival para colocar D3 BLOOD MARKERS en una de sus miniaturas ELITE. Una miniatura por Warband (Rulebook p.47).",
+   "enHash": "ffe9298f0eed8593"
+  },
+  "blessed-murder": {
+   "name": "Blessed Murder",
+   "text": "Habilidad de patrón (campaña). La miniatura gana 1 BLESSING MARKER cuando uno de sus ataques cuerpo a cuerpo deja fuera de combate a un enemigo (Rulebook p.47).",
+   "enHash": "3b05728e1e8ef3b9"
+  },
+  "blood-sacrifice": {
+   "name": "Blood Sacrifice",
+   "text": "Habilidad de patrón (campaña). ACTION Intercambio simpático: una tirada de éxito; con un éxito, 1 BLOOD MARKER pasa de esta miniatura a otra a 6\" o menos en su línea de visión que no sea ARTIFICIAL, BLACK GRAIL ni DEMONIC (Rulebook p.47).",
+   "enHash": "5ed008b0da41d8ad"
+  },
+  "hellfire": {
+   "name": "Hellfire",
+   "text": "Habilidad de patrón (campaña). ACTION Fuego y azufre: una tirada de éxito; con un éxito, elige una miniatura amiga a 18\" o menos en la línea de visión: toda otra miniatura en la línea recta entre las dos recibe una tirada de herida con FIRE (Rulebook p.47).",
+   "enHash": "8b587f8643d07dc5"
+  },
+  "lash-of-acheron": {
+   "name": "Lash of Acheron",
+   "text": "Habilidad de patrón (campaña). ACTION Al río de la aflicción: una tirada de éxito; con un éxito, un enemigo a 6\" o menos en la línea de visión recibe una tirada de herida con IGNORE ARMOUR (Rulebook p.47).",
+   "enHash": "b39d028f9e076e2f"
+  },
+  "sadistic": {
+   "name": "Sadistic",
+   "text": "Habilidad de patrón (campaña). +1 DICE y +1 INJURY DICE a los ataques cuerpo a cuerpo de esta miniatura contra miniaturas derribadas (Rulebook p.47).",
+   "enHash": "5b4d464f30ed4e9c"
+  },
+  "cockroach-vitality": {
+   "name": "Cockroach Vitality",
+   "text": "Habilidad de patrón (campaña). El rival no puede gastar los BLOOD MARKERS de esta miniatura para obtener INJURY DICE, solo para una tirada de baño de sangre (Rulebook p.48).",
+   "enHash": "ab3d98f7cdc89603"
+  },
+  "deceit-of-beelzebub": {
+   "name": "Deceit of Beelzebub",
+   "text": "Habilidad de patrón (campaña). ACTION Corromper la tierra: una tirada de éxito arriesgada; con un éxito, esta miniatura y un enemigo a 8\" o menos intercambian sus posiciones, si ambas caben (Rulebook p.48).",
+   "enHash": "bf71a11037874ab6"
+  },
+  "eyes-of-the-fly": {
+   "name": "Eyes of the Fly",
+   "text": "Habilidad de patrón (campaña). Los ataques a distancia de esta miniatura tienen IGNORE COVER e IGNORE LONG RANGE (Rulebook p.48).",
+   "enHash": "80f2f2939b2faeb3"
+  },
+  "grail-plague": {
+   "name": "Grail Plague",
+   "text": "Habilidad de patrón (campaña). Tras el despliegue puedes colocar 1 INFECTION MARKER en un enemigo sin BLACK GRAIL si esta miniatura está en el campo de batalla (Rulebook p.48).",
+   "enHash": "97806e407810abc6"
+  },
+  "knight-of-the-flies": {
+   "name": "Knight of the Flies",
+   "text": "Habilidad de patrón (campaña). -1 DICE a los ataques a distancia contra esta miniatura (Rulebook p.48).",
+   "enHash": "3d9a6c8223652005"
+  },
+  "wings-of-the-fly": {
+   "name": "Wings of the Fly",
+   "text": "Habilidad de patrón (campaña). La miniatura tiene FLYING (Rulebook p.48).",
+   "enHash": "8ecf70ef7a64bbac"
   }
  }
 }

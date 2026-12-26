@@ -99,7 +99,10 @@ internal class MatchSaver(private val device: Device, private val s: GameDriver,
         }
     }
 
-    fun over() { if (MatchStore.all(device).isNotEmpty()) keeper.record(s)?.let { MatchStore.delete(device, SavedMatch.idOf(it.record)) } }
+    /** BUILD-1: a campaign game goes on again after its end, by an Undo. */
+    fun live() { Holder.campaignGame?.let { CampaignStore.match(device, s, it, over = false) } }
+
+    fun over() { Holder.campaignGame?.let { CampaignStore.match(device, s, it, over = true) }; if (MatchStore.all(device).isNotEmpty()) keeper.record(s)?.let { MatchStore.delete(device, SavedMatch.idOf(it.record)) } }
 }
 
 /** Null where a match cannot be saved: the pause screen then has no button for it. */
