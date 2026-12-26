@@ -146,7 +146,7 @@ object Places {
         s(T.boiler(3, "Machine"), 18, 22, "machine-4", "hall-s"),
         s(PP.building("boiler-house"), 21, 2, "boiler-house"),
         s(T.chimneyStump(), 17, 2, "chimney"),
-        s(PP.stoneBlock("Coal bunker"), 23, 9, "bunker"),
+        s(PP.stoneBlock("Coal bunker").turned(2), 23, 9, "bunker"),   // its ladder and parapet serve the right side, which was the weak one (1,200 games)
         s(PP.building("office"), 20, 29, "office"),
         s(T.railwayWagon().turned(1), 8, 20, "wagon"),
         s(T.coalHeap(4), 12, 20, "coal-1"),
