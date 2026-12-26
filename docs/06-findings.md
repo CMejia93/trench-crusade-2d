@@ -13,7 +13,7 @@
 
 Add findings once, at the end of a task, with the other docs (05-code-conventions.md, "Writing the docs"), and re-read this file first. If a finding is already listed, add to that line instead of making a new one. Remove a finding only when it moves to 03, or when Christian or the planner drops it (say why in the commit message).
 
-Next free: APP-242, BUILDER-34, SIM-65, RULES-38, MOVE-23, SCENARIOS-31, BUILD-38, TEST-25, DOCS-18.
+Next free: APP-243, BUILDER-34, SIM-65, RULES-38, MOVE-23, SCENARIOS-31, BUILD-38, TEST-25, DOCS-18.
 
 ## Findings
 - **SIM-63** [THREAD] (SCENARIOS-21, 1,200 AI games a table, the same lists on both sides): in III Relic Hunt the left side wins more on every table with terrain: Burnt Convoy 8.6% though its two halves match, Crossroads 13.3%, Villa 22.7%; an empty table 2.3%, which is chance. So part of it is the game or the AI, not the map: look at the order of ties in the AI's choice of route, Reliquary and reinforcement cell (`ScenarioTasks.kt`, `Reinforcements.kt`). Affects: the balance games of any place built for III.
