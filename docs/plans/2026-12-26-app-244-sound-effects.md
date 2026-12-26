@@ -11,7 +11,7 @@ Written against db3929b (main, 2026-12-26, planning conversation). No code chang
 ## Decisions
 | Matter | Decision |
 |---|---|
-| Style | Christian's choice, see "Open choice". Written for recorded, realistic sounds |
+| Style | Recorded, realistic sounds, not retro 8-bit ones (Christian, 2026-12-26) |
 | Licence | Only CC0 files go in: the GitHub repo is public, so each file is handed out to anyone, not only played by the app. No CC-BY-NC, no "free for use in your project" bundles (Sonniss GDC: its text covers use inside your own projects and does not clearly allow posting the files alone). No sounds from other games, films or the publisher |
 | Format | Ogg Vorbis, mono, 44.1 kHz. SoundPool plays it, and so do Chrome, Edge, Firefox and Safari 18.4 on iOS 18.4 and macOS 15.4. Safari 18.4 on macOS 13 or 14 gets no Ogg: there the game stays silent, without an error |
 | Size | All files together at most 1.5 MB, each at most 3 s (SoundPool cuts a sound at 1 MB decoded, about 11 s in mono) |
@@ -92,9 +92,6 @@ If a site refuses a download by script or asks for an account (Freesound does fo
 **Phone test** (07, new): on Android, a match of two Turns in 2D and one in 3D: shots, blows and steps fall with the picture; your own music goes on; leaving the app stops the sound. If there is an iPhone at hand, the page in Safari: sound after the first tap, none with the silent switch on.
 
 Commits: `APP: APP-244 P1 the sounds and where they come from`, `APP: APP-244 P2 the sound player and its options`, `APP: APP-244 P3 interface sounds`, `APP: APP-244 P4 sounds of unit actions`.
-
-## Open choice (Christian)
-Recorded, realistic sounds (recommended, and what this plan assumes), or retro 8-bit ones to match the pixel-art figures. Retro changes only P1: its files are made by a script, so there are no outside sources, and P1 is about 30 min shorter.
 
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
