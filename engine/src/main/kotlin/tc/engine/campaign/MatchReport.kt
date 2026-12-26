@@ -39,6 +39,8 @@ data class MatchReport(
     val used: Map<Int, List<String>> = emptyMap(),
     /** Ducats a rule of the game put in the Strongbox (Fool's Reward). */
     val ducats: Int = 0,
+    /** Glory Points a piece of kit earned: the Screaming Skull on a bearer neither Down nor Out of Action at the end (Rulebook p.62). */
+    val glory: Int = 0,
 ) {
     companion object {
         /** Victory or Death (Rulebook pp.79-97): campaign only, for the winner of a scenario that has Glorious Deeds, and worth no Victory Points. */
@@ -59,6 +61,7 @@ data class MatchReport(
                 standing = if (fled) emptyList() else ids(mine.filter { it.alive && it.onTable }),
                 gone = ids(mine.filter { it.freed && it !in victims }), tortured = ids(mine.filter { it in victims }),
                 deeds = deeds, used = mine.associate { force[it.slot] to usedBy(g.data, it) }.filterValues { it.isNotEmpty() }, ducats = g.pocketed[side],
+                glory = if (fled) 0 else mine.count { it.status == Status.ACTIVE && it.onTable && "screaming-skull" in it.def.gear },
             )
         }
 

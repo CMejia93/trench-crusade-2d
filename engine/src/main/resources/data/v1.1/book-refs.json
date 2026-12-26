@@ -2508,6 +2508,90 @@
   "expertise-own": {
    "book": "rulebook",
    "page": 57
+  },
+  "explore-extra-dice": {
+   "book": "rulebook",
+   "page": 59
+  },
+  "explore-duplicate": {
+   "book": "rulebook",
+   "page": 59
+  },
+  "explore-re-roll": {
+   "book": "rulebook",
+   "page": 59
+  },
+  "explore-set-dice": {
+   "book": "rulebook",
+   "page": 59
+  },
+  "explore-seek": {
+   "book": "rulebook",
+   "page": 59
+  },
+  "explore-circle-back": {
+   "book": "rulebook",
+   "page": 59
+  },
+  "explore-lucky": {
+   "book": "rulebook",
+   "page": 59
+  },
+  "angelic-instrument": {
+   "book": "rulebook",
+   "page": 61
+  },
+  "saintly-relic": {
+   "book": "rulebook",
+   "page": 61
+  },
+  "skull-relic": {
+   "book": "rulebook",
+   "page": 62
+  },
+  "screaming-skull": {
+   "book": "rulebook",
+   "page": 62
+  },
+  "lock-of-samsons-hair": {
+   "book": "rulebook",
+   "page": 63
+  },
+  "curative-fluids": {
+   "book": "rulebook",
+   "page": 61
+  },
+  "salvaged-resurrection-machine": {
+   "book": "rulebook",
+   "page": 62
+  },
+  "golgotha-tektites": {
+   "book": "rulebook",
+   "page": 63
+  },
+  "holy-dna": {
+   "book": "rulebook",
+   "page": 63
+  },
+  "fruit-of-knowledge": {
+   "book": "rulebook",
+   "page": 63
+  },
+  "moonshine": {
+   "book": "rulebook",
+   "page": 60
+  },
+  "indulgence": {
+   "book": "rulebook",
+   "page": 61
+  },
+  "unleashed-plague": {
+   "book": "rulebook",
+   "page": 62
+  },
+  "goetic-study": {
+   "book": "rulebook",
+   "page": 62
   }
  },
  "models": {

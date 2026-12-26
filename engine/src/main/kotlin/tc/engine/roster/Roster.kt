@@ -51,6 +51,10 @@ data class CampaignRules(
     val limitRaises: Map<String, Int> = emptyMap(),
     /** Every limit on a Troop entry is 1 higher (Logistical Skills, Sultan's Favour, Rulebook pp.47, 49). */
     val moreTroops: Boolean = false,
+    /** What the Arsenal holds: it counts against the warband's limits like what the models carry (Rulebook p.63). */
+    val spare: Map<String, Int> = emptyMap(),
+    /** Pieces of another warband's armoury that a discovery lets this one have (Fire Shields, Rulebook p.62). */
+    val allowed: Set<String> = emptySet(),
 )
 
 object Rosters {
@@ -481,8 +485,8 @@ object Rosters {
 
     private fun norm(t: String) = t.replace(Regex("[0-9]+"), "#")
     /** Budget and Glory are the warband's business, not a reason to hide a piece of kit. */
-    private fun kitErrors(data: GameData, r: Roster): Map<String, String> =
-        validate(data, r).filter { it.severity == Severity.ERROR && !it.budget }.associate { norm(it.text) to it.text }
+    private fun kitErrors(data: GameData, r: Roster, camp: CampaignRules? = null): Map<String, String> =
+        validate(data, r, camp).filter { it.severity == Severity.ERROR && !it.budget }.associate { norm(it.text) to it.text }
 
     /**
      * What the Builder may list for the model `key` of roster `r` (`r.models` holds it at least once; one copy is the one being edited): every candidate the
@@ -491,13 +495,13 @@ object Rosters {
      * without running `validate`, for the same reason `validate` gives. What the variant grants the model is left out (it is not bought). A Mercenary
      * whose kit is all INNATE has no options, except the Goetic Powers of one its variant gives a slot ([hasChoices]).
      */
-    fun options(data: GameData, r: Roster, key: String): List<KitOption> {
+    fun options(data: GameData, r: Roster, key: String, camp: CampaignRules? = null): List<KitOption> {
         val v = Variants.byId(r.variant)
         val d = data.model(key)
         if (!hasChoices(v, d)) return emptyList()
         val powersOnly = fullyFixed(d)
         val rest = LinkedHashMap(r.models).also { m -> val n = m[key] ?: 0; if (n <= 1) m.remove(key) else m[key] = n - 1 }
-        fun errsWith(k: String) = kitErrors(data, r.copy(models = LinkedHashMap(rest).also { it[k] = (it[k] ?: 0) + 1 }))
+        fun errsWith(k: String) = kitErrors(data, r.copy(models = LinkedHashMap(rest).also { it[k] = (it[k] ?: 0) + 1 }), camp)
         val before = errsWith(key)
         val granted = data.model(Variants.granted(v, key))
         val tokens = key.split('+').drop(1).toSet()
@@ -508,8 +512,8 @@ object Rosters {
         // BUILDER-7: a refusal is NOW when the model would take the piece in a warband of its own (the rest of the warband stops it) or as its bare
         // entry (its current kit stops it: a Bayonet without a lugged gun); otherwise, and for another variant's items, it is NEVER
         fun okAlone(k: String, with: String): Boolean = runCatching {
-            val b = kitErrors(data, Roster("t", mapOf(k to 1), r.budget, r.variant, r.glory))
-            (kitErrors(data, Roster("t", mapOf(withKit(data, k, with) to 1), r.budget, r.variant, r.glory)).keys - b.keys).isEmpty()
+            val b = kitErrors(data, Roster("t", mapOf(k to 1), r.budget, r.variant, r.glory), camp)
+            (kitErrors(data, Roster("t", mapOf(withKit(data, k, with) to 1), r.budget, r.variant, r.glory), camp).keys - b.keys).isEmpty()
         }.getOrDefault(false)
         // a piece that NEEDS another (the Bayonet and its Bayonet Lug) is NOW whenever it is in the model's lists: buying the other piece unlocks it
         fun needs(id: String) = (data.weapons[id.substringBefore('@')]?.tags ?: data.rules[id.substringBefore('@')]?.tags).orEmpty().any { it.startsWith("NEEDS:") }
@@ -556,7 +560,7 @@ object Rosters {
      * May a model [d] of a [v] warband carry kit token [token]? Another variant's items and the variant's forbidden kit are out; "~x" removals always stay.
      * A borrowed piece ("id@SRC") stays only while the warband still borrows it from that armoury (checked when [d] is given).
      */
-    private fun variantKitOk(data: GameData, v: Variant?, token: String, d: tc.engine.data.ModelDef? = null): Boolean {
+    internal fun variantKitOk(data: GameData, v: Variant?, token: String, d: tc.engine.data.ModelDef? = null): Boolean {
         if (token.startsWith("~")) return true
         val id = token.removePrefix("dup:").substringBefore('@')
         if ('@' in token) return id !in (v?.forbiddenKit ?: emptySet()) && (d == null || token.substringAfter('@') in borrowSources(data, v, d, id))
@@ -684,15 +688,22 @@ object Rosters {
         if (variant != null) variant(data, variant, entries, faction0, camp, ::err, ::warn)
         else {
             val vOnly = Variants.all.flatMap { it.own }.toSet()
-            for (d in entries.distinctBy { it.id }) if (d.id in vOnly) err(Tr.t("roster.belongs_to_a_warband_variant", "dName" to d.name))
+            for (d in entries.filter { !foundGolem(it) }.distinctBy { it.id }) if (d.id in vOnly) err(Tr.t("roster.belongs_to_a_warband_variant", "dName" to d.name))
             for (d in entries.distinctBy { it.key }) for (t in d.key.split('+').drop(1)) {
                 val tt = data.rules[t]?.tags ?: data.weapons[t]?.tags
-                if (tt != null && "ARMOURY:${factionTag(d.faction)}" in tt) continue
+                if (tt != null && "ARMOURY:${factionTag(d.faction)}" in tt || foundOk(data, d, t, camp)) continue
                 val vi = tt?.firstOrNull { it.startsWith("VARIANT-ITEM:") }
                 if (vi != null) err(Tr.t("roster.belongs_to_the_variant", "v" to (data.rules[t]?.name ?: data.weapons[t]!!.name), "v2" to (Variants.byId(vi.removePrefix("VARIANT-ITEM:"))?.name)))
             }
         }
-        for ((id, defs) in entries.groupBy { it.id }) {
+        for (d in entries.distinctBy { it.key }) {
+            if (variant == null && foundGolem(d)) homunculus(data, d, ::err)
+            for (g in d.gear.distinct()) { val t = data.rules[g]?.tags ?: continue
+                if ("DISCOVERY" in t && camp == null) err(Tr.t("roster.campaign_only", "item" to data.rule(g).name))
+                if ("DISCOVERY" in t && reqOf(t, "")?.let { reqOk(d, it) } == false) err(Tr.t("roster.cannot_take", "dName" to d.name, "v" to data.rule(g).name))
+                if ("ARSENAL" in t && camp != null) err(Tr.t("roster.arsenal_only", "item" to data.rule(g).name)) }
+        }
+        for ((id, defs) in entries.filter { !foundGolem(it) }.groupBy { it.id }) {
             val entry = data.models.getValue(id)
             // Logistical Skills, Sultan's Favour (Rulebook pp.47, 49): not for ELITE models, Mercenaries or bases of 50mm and more
             val more = if (camp?.moreTroops == true && "ELITE" !in entry.keywords && "MERCENARY" !in entry.keywords && entry.baseMm < 50) 1 else 0
@@ -791,9 +802,10 @@ object Rosters {
             if (armouryAllows(data, r.variant, id)) weaponCount.merge(id, n, Int::plus)
             else err(Tr.t("roster.armoury_not_allowed", "item" to (data.weapons[id]?.name ?: data.rules[id]?.name ?: id)))
         }
+        for ((id, n) in camp?.spare.orEmpty()) (if (id in data.weapons) weaponCount else ruleCount).merge(id, n, Int::plus)
         for ((id, n) in ruleCount.toMap()) {
             // Machine Armour's limit does not count Mechanized Heavy Infantry.
-            if (id == "machine-armour") ruleCount[id] = entries.count { id in it.gear && it.id != "mech-infantry" }
+            if (id == "machine-armour") ruleCount[id] = entries.count { id in it.gear && it.id != "mech-infantry" } + (camp?.spare?.get(id) ?: 0)
         }
         for ((id, n) in ruleCount) {
             val rule = data.rules[id] ?: continue
@@ -1084,10 +1096,40 @@ object Rosters {
         }
     }
 
+    /** The Golem a campaign finds (Rulebook p.61, [GameData.GOLEM]); the Scripture Guardian, a Mercenary, is a GOLEM of its own. */
+    private fun foundGolem(d: tc.engine.data.ModelDef) = d.id == "takwin-homunculus" && "GOLEM" in d.keywords
+
+    /** A discovery's leave to have a piece of another warband: a Golem's Alchemical Formulas, a Fire Shield (campaign, Rulebook pp.61-62). */
+    private fun foundOk(data: GameData, d: tc.engine.data.ModelDef, id: String, camp: CampaignRules?): Boolean =
+        id in camp?.allowed.orEmpty() || (foundGolem(d) && PowerClass.has(data.rules[id]?.tags, PowerClass.FORMULA))
+
+    /** What a Takwin Homunculus may carry (House of Wisdom, Sultanate pp.23-24). */
+    private fun homunculus(data: GameData, d: tc.engine.data.ModelDef, err: (String) -> Unit) {
+        val kit = d.gear + d.weapons + d.abilities
+        // A Takwin Homunculus has no Battlekit, only Alchemical Formulas: Human Hands give it Weapons (and a Trench Shield or Fire Shield) from the Iron Sultanate
+        // Armoury, the Seal of Solomon its Equipment, Gargantuan Size one Weapon of a Brazen Bull.
+        val hands = "formula-human-hands" in kit; val seal = "formula-seal-of-solomon" in kit
+        for (g in d.gear.distinct()) {
+            val gt = data.rules[g]?.tags ?: emptyList()
+            if (PowerClass.has(gt, PowerClass.FORMULA)) continue
+            if ("SHIELD" in gt && hands && g in setOf("trench-shield", "fire-shield")) continue
+            if ("EQUIPMENT" in gt && "ARMOUR" !in gt && "SHIELD" !in gt && seal) continue
+            err(Tr.t("roster.only_alchemical_formulas_and_what", "dName" to d.name, "v" to (data.rules[g]?.name ?: g), "rule" to Names.rule("Seal of Solomon"), "rule2" to Names.rule("Trench Shield"), "rule3" to Names.rule("Human Hands"), "rule4" to Names.rule("Fire Shield")))
+        }
+        // a Rocket-Propelled Grenade is Special Battlekit, "a piece of Equipment" (Rulebook p.73): the Seal of Solomon, not Human Hands
+        val special = d.weapons.distinct().mapNotNull { data.weapons[it] }.filter { "SPECIAL" in it.tags && "INNATE" !in it.tags }
+        if (special.isNotEmpty() && !seal) err(Tr.t("roster.equipment_needs_the_alchemical_formula", "dName" to d.name, "v" to special.first().name, "rule" to Names.rule("Seal of Solomon")))
+        val weapons = d.weapons.distinct().mapNotNull { data.weapons[it] }.filter { "INNATE" !in it.tags && "ABILITY-ATTACK" !in it.tags && "SPECIAL" !in it.tags && (it.hands > 0 || "GRENADE" in it.tags || it.id == "bayonet") }
+        if (weapons.isNotEmpty() && !hands) err(Tr.t("roster.weapons_need_the_alchemical_formula", "dName" to d.name, "rule" to Names.rule("Human Hands")))
+        val bullOnly = weapons.filter { w -> w.tags.firstOrNull { it.startsWith("REQ:") }?.removePrefix("REQ:")?.split('+')?.let { "brazen-bull" in it } == true }
+        if (bullOnly.isNotEmpty() && "formula-gargantuan-size" !in kit) err(Tr.t("roster.is_a_weapon", "dName" to d.name, "v" to bullOnly.first().name, "rule" to Names.rule("Gargantuan Size"), "model2" to Names.modelNamed("Brazen Bull")))
+        if (bullOnly.size > 1) err(Tr.t("roster.allows_weapon_that_only_a", "dName" to d.name, "rule" to Names.rule("Gargantuan Size"), "model2" to Names.modelNamed("Brazen Bull")))
+    }
+
     /** Variant checks: forbidden / required / own entries, per-model picks (assassin arts, alchemist secrets, Homunculus formulas). */
     private fun variant(data: GameData, v: Variant, entries: List<tc.engine.data.ModelDef>, faction: String, camp: CampaignRules?, err: (String) -> Unit, warn: (String) -> Unit) {
         if (faction != v.faction) err(Tr.t("roster.is_a_variant", "vName" to v.name, "faction" to v.faction))
-        for (d in entries.distinctBy { it.id }) {
+        for (d in entries.filter { !foundGolem(it) }.distinctBy { it.id }) {
             if (d.id in v.forbidden) err(Tr.t("roster.is_not_allowed_in", "dName" to d.name, "vName" to v.name))
             val ownOf = Variants.all.filter { d.id in it.own }
             if (ownOf.isNotEmpty() && ownOf.none { it.id == v.id }) err(Tr.t("roster.belongs_to_a_different_warband", "dName" to d.name))
@@ -1097,7 +1139,7 @@ object Rosters {
             val name = data.models[id]?.name ?: id
             if (n !in range && !(camp != null && n < range.first)) err(Tr.t("roster.needs_you_have", "vName" to v.name, "v" to (if (range.first == range.last) Tr.t("roster.exactly", "first" to range.first) else "${range.first}-${range.last}"), "name" to name, "n" to n))
         }
-        val homunculi = entries.count { it.id == "takwin-homunculus" }
+        val homunculi = entries.count { it.id == "takwin-homunculus" && !foundGolem(it) }
         val alchemists = entries.count { it.id == "jabirean-alchemist" }
         if (homunculi > alchemists) err(Tr.t("roster.takwin_homunculi_at_most_one", "homunculi" to homunculi, "alchemists" to alchemists, "model" to Names.modelNamed("Jabirean Alchemist")))
         if (v.id == "wisdom" && entries.count { it.id.startsWith("azeb-kavass") } > 3) err(Tr.t("roster.kavasses_at_most_azebs"))
@@ -1107,7 +1149,7 @@ object Rosters {
                 val tags = data.rules[k]?.tags ?: data.weapons[k]?.tags ?: continue
                 val name = data.rules[k]?.name ?: data.weapons[k]!!.name
                 val vi = tags.firstOrNull { it.startsWith("VARIANT-ITEM:") }?.removePrefix("VARIANT-ITEM:")
-                if (vi != null && vi != v.id && "ARMOURY:${factionTag(faction)}" !in tags) err(Tr.t("roster.belongs_to_another_variant", "dName" to d.name, "name" to name))
+                if (vi != null && vi != v.id && "ARMOURY:${factionTag(faction)}" !in tags && !foundOk(data, d, k, camp)) err(Tr.t("roster.belongs_to_another_variant", "dName" to d.name, "name" to name))
                 // a Mercenary's fixed kit is part of its hire price, not the warband's Battlekit (Mercenaries p.5): the Scripture Guardian keeps its Reinforced Armour
                 if (k in v.forbiddenKit && d.id !in v.naKit && !(d.innateKit && isInnate(data, d, k))) err(Tr.t("roster.is_not_allowed_in_2", "dName" to d.name, "name" to name, "vName" to v.name))
                 for (t in tags.filter { it.startsWith("NOT:") }) {
@@ -1125,26 +1167,7 @@ object Rosters {
             val secrets = kit.distinct().count { PowerClass.has(data.rules[it]?.tags, PowerClass.SECRET) }
             if (secrets > 1) err(Tr.t("roster.only_one_secret_of_the", "dName" to d.name))
             if ("secret-medicine" in kit && "medi-kit" in kit) err(Tr.t("roster.an_alchemist_with_the_school", "dName" to d.name, "rule" to Names.rule("Medi-kit"), "rule2" to Names.rule("Medicine")))
-            if (d.id == "takwin-homunculus") {
-                // A Takwin Homunculus has no Battlekit, only Alchemical Formulas: Human Hands give it Weapons (and a Trench Shield or Fire Shield) from the Iron Sultanate
-                // Armoury, the Seal of Solomon its Equipment, Gargantuan Size one Weapon of a Brazen Bull.
-                val hands = "formula-human-hands" in kit; val seal = "formula-seal-of-solomon" in kit
-                for (g in d.gear.distinct()) {
-                    val gt = data.rules[g]?.tags ?: emptyList()
-                    if (PowerClass.has(gt, PowerClass.FORMULA)) continue
-                    if ("SHIELD" in gt && hands && g in setOf("trench-shield", "fire-shield")) continue
-                    if ("EQUIPMENT" in gt && "ARMOUR" !in gt && "SHIELD" !in gt && seal) continue
-                    err(Tr.t("roster.only_alchemical_formulas_and_what", "dName" to d.name, "v" to (data.rules[g]?.name ?: g), "rule" to Names.rule("Seal of Solomon"), "rule2" to Names.rule("Trench Shield"), "rule3" to Names.rule("Human Hands"), "rule4" to Names.rule("Fire Shield")))
-                }
-                // a Rocket-Propelled Grenade is Special Battlekit, "a piece of Equipment" (Rulebook p.73): the Seal of Solomon, not Human Hands
-                val special = d.weapons.distinct().mapNotNull { data.weapons[it] }.filter { "SPECIAL" in it.tags && "INNATE" !in it.tags }
-                if (special.isNotEmpty() && !seal) err(Tr.t("roster.equipment_needs_the_alchemical_formula", "dName" to d.name, "v" to special.first().name, "rule" to Names.rule("Seal of Solomon")))
-                val weapons = d.weapons.distinct().mapNotNull { data.weapons[it] }.filter { "INNATE" !in it.tags && "ABILITY-ATTACK" !in it.tags && "SPECIAL" !in it.tags && (it.hands > 0 || "GRENADE" in it.tags || it.id == "bayonet") }
-                if (weapons.isNotEmpty() && !hands) err(Tr.t("roster.weapons_need_the_alchemical_formula", "dName" to d.name, "rule" to Names.rule("Human Hands")))
-                val bullOnly = weapons.filter { w -> w.tags.firstOrNull { it.startsWith("REQ:") }?.removePrefix("REQ:")?.split('+')?.let { "brazen-bull" in it } == true }
-                if (bullOnly.isNotEmpty() && "formula-gargantuan-size" !in kit) err(Tr.t("roster.is_a_weapon", "dName" to d.name, "v" to bullOnly.first().name, "rule" to Names.rule("Gargantuan Size"), "model2" to Names.modelNamed("Brazen Bull")))
-                if (bullOnly.size > 1) err(Tr.t("roster.allows_weapon_that_only_a", "dName" to d.name, "rule" to Names.rule("Gargantuan Size"), "model2" to Names.modelNamed("Brazen Bull")))
-            }
+            if (d.id == "takwin-homunculus") homunculus(data, d, err)
         }
         // generic restrictions of the variant's special rules
         fun nameOf(id: String) = data.rules[id]?.name ?: data.weapons[id]?.name ?: id
@@ -1226,9 +1249,9 @@ object Rosters {
             for (d in entries.distinctBy { it.key }) for (w in bought(d)) if (w.kind == tc.engine.data.WeaponKind.RANGED && "HEAVY" in w.tags) err(Tr.t("roster.charge_and_rend_no_heavy", "dName" to d.name, "weapon" to Names.show(NameKind.WEAPON, w.id, w.name)))
         }
         if (v.id == "avarice") {
-            // Mammon's Chosen (Heretic Legions p.15): no model under 80 ducats with its Battlekit, apart from Wretched (and Mercenaries priced in Glory)
+            // Mammon's Chosen (Heretic Legions p.15): no model under 80 ducats with its Battlekit, apart from Wretched (and Mercenaries priced in Glory, and a Golem found in a campaign)
             for (d in entries.distinctBy { it.key }) {
-                if (d.id == "legion-wretched" || (data.models[d.id]?.glory ?: 0) > 0) continue
+                if (d.id == "legion-wretched" || foundGolem(d) || (data.models[d.id]?.glory ?: 0) > 0) continue
                 val price = data.totalCost(d)
                 if (price < 80) err(Tr.t("roster.mammon_s_chosen_every_model", "dName" to d.name, "price" to price))
             }

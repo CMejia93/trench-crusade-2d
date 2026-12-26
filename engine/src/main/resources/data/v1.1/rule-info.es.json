@@ -1600,6 +1600,111 @@
    "name": "Skill & Expertise (own ACTION)",
    "text": "En cada activación, +1 DICE a la primera tirada de éxito de una ACTION de su propia entrada de la Warband (Rulebook p.57).",
    "enHash": "0bfe7058cf18621d"
+  },
+  "explore-extra-dice": {
+   "name": "Extra Dice",
+   "text": "Habilidad de exploración (campaña): tira 1 dado de exploración más (Reglamento p.59).",
+   "enHash": "e826d63842047cc9"
+  },
+  "explore-duplicate": {
+   "name": "Duplicate",
+   "text": "Habilidad de exploración (campaña): tras la tirada de exploración, añade una copia de uno de los dados (Reglamento p.59).",
+   "enHash": "f46358c2fd9b8a6d"
+  },
+  "explore-re-roll": {
+   "name": "Re-roll",
+   "text": "Habilidad de exploración (campaña): repite la tirada de hasta 1 dado de exploración (Reglamento p.59).",
+   "enHash": "4e7cbc8d37997c62"
+  },
+  "explore-set-dice": {
+   "name": "Set Dice",
+   "text": "Habilidad de exploración (campaña): tras la tirada de exploración, pon uno de los dados en el resultado que elijas (Reglamento p.59).",
+   "enHash": "9fce2a0df7af531e"
+  },
+  "explore-seek": {
+   "name": "Seek Exploration",
+   "text": "Habilidad de exploración (campaña): suma 1 a la tirada de exploración (Reglamento p.59).",
+   "enHash": "7ce742b392838561"
+  },
+  "explore-circle-back": {
+   "name": "Circle Back",
+   "text": "Habilidad de exploración (campaña): resta 1 a la tirada de exploración (Reglamento p.59).",
+   "enHash": "b02497ccaf75a77c"
+  },
+  "explore-lucky": {
+   "name": "Lucky",
+   "text": "Habilidad de exploración (campaña): tras la tirada de exploración, elige uno de los dados y tira otro: quédate con el que quieras (Reglamento p.59).",
+   "enHash": "861503cb50429f02"
+  },
+  "angelic-instrument": {
+   "name": "Angelic Instrument",
+   "text": "Hallado en el campo de batalla (campaña): un instrumento musical cuya Fanfarria alcanza 8\" en vez de 4\" (Reglamento p.61).",
+   "enHash": "00e8a7dd7fde21f9"
+  },
+  "saintly-relic": {
+   "name": "Saintly Relic",
+   "text": "Hallada en el campo de batalla (campaña), solo ELITE: la miniatura es TOUGH, pierde INFILTRATOR y los ataques enemigos contra ella tienen IGNORE COVER (Reglamento p.61).",
+   "enHash": "2c0453804012d0e0"
+  },
+  "skull-relic": {
+   "name": "Skull Relic",
+   "text": "Hallada en el campo de batalla (campaña, Warbands fieles): quien la lleva tiene INFILTRATOR (Reglamento p.62).",
+   "enHash": "bf8309cf8274a153"
+  },
+  "screaming-skull": {
+   "name": "Screaming Skull",
+   "text": "Hallado en el campo de batalla (campaña, Warbands caídas): +2 DICE a tus chequeos de moral mientras quien lo lleva esté en el campo de batalla sin estar derribado, y 1 ☼ al final de la partida en que siga así (Reglamento p.62).",
+   "enHash": "bf939f4d0e901fda"
+  },
+  "lock-of-samsons-hair": {
+   "name": "Lock of Samson's Hair",
+   "text": "Hallado en el campo de batalla (campaña): la miniatura es STRONG y sus ataques cuerpo a cuerpo tienen +1 INJURY DICE (Reglamento p.63).",
+   "enHash": "008fc908a933b9c9"
+  },
+  "curative-fluids": {
+   "name": "Curative Fluids",
+   "text": "Se guardan en el arsenal (campaña): una vez, en un paso de intendencia, quita 1 cicatriz de batalla a una miniatura, pero no los efectos de una lesión (Reglamento p.61).",
+   "enHash": "ec2bcf8364a34d62"
+  },
+  "salvaged-resurrection-machine": {
+   "name": "Salvaged Resurrection Machine",
+   "text": "Se guarda en el arsenal (campaña): una vez, en un paso de intendencia, quita 1 cicatriz de batalla y su lesión a una miniatura (Reglamento p.62).",
+   "enHash": "2ef2cb5f27a39359"
+  },
+  "golgotha-tektites": {
+   "name": "Golgotha Tektites",
+   "text": "Campaña: la armadura tratada con ellas tiene NEGATE FIRE, NEGATE GAS y NEGATE SHRAPNEL (Reglamento p.63).",
+   "enHash": "bd994e5ce85b4d3f"
+  },
+  "holy-dna": {
+   "name": "Holy DNA",
+   "text": "Campaña: al activar la miniatura, antes de sus ACTIONS, 1 BLOOD MARKER o INFECTION MARKER que tenga se convierte en un BLESSING MARKER (Reglamento p.63).",
+   "enHash": "5996655bf4585a8f"
+  },
+  "fruit-of-knowledge": {
+   "name": "Fruit of Knowledge",
+   "text": "Campaña: la miniatura comió el fruto del árbol del conocimiento del bien y del mal: es DEMONIC y aprendió la habilidad que elegiste (Reglamento p.63).",
+   "enHash": "9835eca40392f20b"
+  },
+  "moonshine": {
+   "name": "Moonshine",
+   "text": "Campaña: +2 DICE a tus chequeos de moral en la próxima partida (Reglamento p.60).",
+   "enHash": "785b4e7fbcb70ff8"
+  },
+  "indulgence": {
+   "name": "Indulgence",
+   "text": "Campaña: +1 DICE a tus chequeos de moral durante el resto de la campaña (Reglamento p.61).",
+   "enHash": "f08bd573281c7a85"
+  },
+  "unleashed-plague": {
+   "name": "Unleashed Plague",
+   "text": "Campaña: tras el despliegue puedes poner 1 INFECTION MARKER junto a la miniatura que elijas (Reglamento p.62).",
+   "enHash": "0a1e3ba28dc173bb"
+  },
+  "goetic-study": {
+   "name": "Goetic Study",
+   "text": "Campaña: tras el despliegue puedes poner 1 BLOOD MARKER o SIN MARKER junto a la miniatura que elijas (Reglamento p.62).",
+   "enHash": "0eb377a236315ff4"
   }
  }
 }

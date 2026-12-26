@@ -1280,6 +1280,90 @@
   "expertise-own": {
    "name": "Skill & Expertise (own ACTION)",
    "text": "In each Activation, +1 DICE to the first Success Roll of an ACTION of its own Warband Entry (Rulebook p.57)."
+  },
+  "explore-extra-dice": {
+   "name": "Extra Dice",
+   "text": "Exploration Skill (campaign): roll 1 extra Exploration Dice (Rulebook p.59)."
+  },
+  "explore-duplicate": {
+   "name": "Duplicate",
+   "text": "Exploration Skill (campaign): after the Exploration Roll, add a copy of one of the dice (Rulebook p.59)."
+  },
+  "explore-re-roll": {
+   "name": "Re-roll",
+   "text": "Exploration Skill (campaign): re-roll up to 1 Exploration Dice (Rulebook p.59)."
+  },
+  "explore-set-dice": {
+   "name": "Set Dice",
+   "text": "Exploration Skill (campaign): after the Exploration Roll, turn one of the dice to the result you choose (Rulebook p.59)."
+  },
+  "explore-seek": {
+   "name": "Seek Exploration",
+   "text": "Exploration Skill (campaign): add 1 to the Exploration Roll (Rulebook p.59)."
+  },
+  "explore-circle-back": {
+   "name": "Circle Back",
+   "text": "Exploration Skill (campaign): subtract 1 from the Exploration Roll (Rulebook p.59)."
+  },
+  "explore-lucky": {
+   "name": "Lucky",
+   "text": "Exploration Skill (campaign): after the Exploration Roll, pick one of the dice and roll an extra one: keep either (Rulebook p.59)."
+  },
+  "angelic-instrument": {
+   "name": "Angelic Instrument",
+   "text": "Found on the battlefield (campaign): a Musical Instrument whose Fanfare reaches 8\" instead of 4\" (Rulebook p.61)."
+  },
+  "saintly-relic": {
+   "name": "Saintly Relic",
+   "text": "Found on the battlefield (campaign), ELITE only: the model is TOUGH, loses INFILTRATOR, and enemy attacks against it IGNORE COVER (Rulebook p.61)."
+  },
+  "skull-relic": {
+   "name": "Skull Relic",
+   "text": "Found on the battlefield (campaign, Faithful Warbands): the bearer has INFILTRATOR (Rulebook p.62)."
+  },
+  "screaming-skull": {
+   "name": "Screaming Skull",
+   "text": "Found on the battlefield (campaign, Fallen Warbands): +2 DICE to your Morale Checks while the bearer is on the battlefield and not Down, and 1 ☼ at the end of a game in which it is (Rulebook p.62)."
+  },
+  "lock-of-samsons-hair": {
+   "name": "Lock of Samson's Hair",
+   "text": "Found on the battlefield (campaign): the model is STRONG and its Melee Attacks have +1 INJURY DICE (Rulebook p.63)."
+  },
+  "curative-fluids": {
+   "name": "Curative Fluids",
+   "text": "Kept in the Arsenal (campaign): once, in a Quartermaster Step, remove 1 Battle Scar from a model, but not the effects of an Injury (Rulebook p.61)."
+  },
+  "salvaged-resurrection-machine": {
+   "name": "Salvaged Resurrection Machine",
+   "text": "Kept in the Arsenal (campaign): once, in a Quartermaster Step, remove 1 Battle Scar and its Injury from a model (Rulebook p.62)."
+  },
+  "golgotha-tektites": {
+   "name": "Golgotha Tektites",
+   "text": "Campaign: Armour treated with them has NEGATE FIRE, NEGATE GAS and NEGATE SHRAPNEL (Rulebook p.63)."
+  },
+  "holy-dna": {
+   "name": "Holy DNA",
+   "text": "Campaign: when the model is Activated, before its ACTIONS, 1 BLOOD MARKER or INFECTION MARKER on it turns into a BLESSING MARKER (Rulebook p.63)."
+  },
+  "fruit-of-knowledge": {
+   "name": "Fruit of Knowledge",
+   "text": "Campaign: the model ate the Fruit from the Tree of Good and Evil Knowledge: it is DEMONIC and learned a Skill of your choice (Rulebook p.63)."
+  },
+  "moonshine": {
+   "name": "Moonshine",
+   "text": "Campaign: +2 DICE to your Morale Checks in the next game (Rulebook p.60)."
+  },
+  "indulgence": {
+   "name": "Indulgence",
+   "text": "Campaign: +1 DICE to your Morale Checks for the rest of the campaign (Rulebook p.61)."
+  },
+  "unleashed-plague": {
+   "name": "Unleashed Plague",
+   "text": "Campaign: after deployment you can place 1 INFECTION MARKER next to a model of your choice (Rulebook p.62)."
+  },
+  "goetic-study": {
+   "name": "Goetic Study",
+   "text": "Campaign: after deployment you can place 1 BLOOD MARKER or SIN MARKER next to a model of your choice (Rulebook p.62)."
   }
  }
 }

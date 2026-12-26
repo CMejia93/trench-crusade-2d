@@ -20,6 +20,7 @@ fun GameState.startTurn(rng: Rng) {
     if (turn == 1) for (m in models) if (m.onTable && m.status == Status.ACTIVE && "cruel-helmet" in m.def.gear) { m.status = Status.DOWN; note(Tr.t("log.turns.cruel_helmet", "rule" to Names.heading("Gruesome Weight"), "m" to name(m))) }
     if (!startEffectsDone) {
         startEffectsDone = true
+        for (s in 0..1) study(s)
         // Iron Maiden Flail - Crushed Inside: a Wretched of the same warband is removed from the game (not a casualty).
         for (r in models) { if (data.gearOf(r.def).any { "FIELD SHRINE" in it.tags }) { shrines[r.side]++; note(Tr.t("log.turns.site_of_worship_side_sets", "v" to ('A' + r.side), "rule" to Names.rule("Field Shrine"))) }
             // BLESSED (X): X Blessing Markers when the model is first deployed (Holy Relic is BLESSED 1).
@@ -62,6 +63,21 @@ fun GameState.startTurn(rng: Rng) {
     goSecond = choosers[initiative]?.goFirst(this, initiative) == false
     if (goSecond) note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.side_lets_side_make_the", "v" to ('A' + initiative), "v2" to ('A' + firstSide)))
 }
+/** Esoteric Library (campaign, Rulebook p.62), after deployment: 1 INFECTION MARKER, or 1 BLOOD MARKER (a SIN MARKER on a DEMONIC friend), next to a model the player picks. */
+private fun GameState.study(s: Int) {
+    val foes = models.filter { it.side != s && it.onTable && it.alive }.sortedByDescending { cost(it) }
+    for (id in listOf("unleashed-plague", "goetic-study")) if (sideHas(s, id)) {
+        val rule = Names.rule(data.rule(id).name)
+        val picks = foes.map { it to if (id == "unleashed-plague") "INFECTION MARKER" else "BLOOD MARKER" } +
+            (if (id == "goetic-study") models.filter { it.side == s && it.onTable && it.alive && "DEMONIC" in it.def.keywords && it.sin < 6 }.map { it to "SIN MARKER" } else emptyList())
+        if (picks.isEmpty()) continue
+        val card = ChoiceCard(rule, Tr.t("card.deploy.study", "rule" to rule, "marker" to picks.map { it.second }.distinct().joinToString(" / ")), picks.map { "${name(it.first)}: ${it.second}" } + Tr.t("card.deploy.nobody"), 0)
+        val (m, marker) = picks.getOrNull(choosers[s]?.choose(this, card) ?: 0) ?: continue
+        when (marker) { "INFECTION MARKER" -> addInfection(m, 1); "SIN MARKER" -> m.sin++; else -> addBlood(m, 1) }
+        note(Tr.t("log.deploy.study", "rule" to rule, "marker" to marker, "m" to name(m)))
+    }
+}
+
 /** RULES-35, Rulebook p.16: tasks and activities that happen at once are carried out in the order the holder of the Initiative chooses: its own first, then the opponent's. */
 internal val GameState.taskOrder: List<Int> get() = listOf(initiative, 1 - initiative)
 
@@ -166,6 +182,11 @@ fun GameState.beginActivation(m: ModelState, rng: Rng? = null) {
     if (m.sacrament != null) m.sacramentLive = true
     // The Infection Spreads (Black Grail compendium p.6): a model Activating with Infection Markers gains 1 more before anything else
     if (m.infection > 0 && m.infection < 6) { m.infection++; note(Tr.t("log.turns.the_infection_spreads_gains_an", "m" to name(m), "infection" to m.infection)) }
+    // Sample of Holy DNA (campaign, Rulebook p.63): always worth it, so nobody is asked
+    if ("holy-dna" in m.def.abilities && m.markers > 0) {
+        if (m.infection > 0) m.infection-- else m.blood--
+        addBlessing(m); note(Tr.t("log.turns.holy_dna", "m" to name(m), "rule" to Names.rule("Holy DNA")))
+    }
     // Disease Carrier (Grail Hound, Black Grail p.15): an enemy Activated within 1" of a Grail Hound gains 1 Infection Marker before its Actions
     if (models.any { it.side != m.side && it.alive && it.onTable && "disease-carrier" in it.def.abilities && near(it, m) }) { note(Tr.t("log.turns.activates_next_to_a", "m" to name(m), "rule" to Names.rule("Disease Carrier"), "model2" to Names.modelNamed("Grail Hound"))); addInfection(m, 1) }
     // Locus of Despair (Broken Crown, Dirge of the Lost Hegemon p.18): 1 Infection Marker on each enemy within 1" when the wearer is Activated
@@ -838,7 +859,9 @@ fun GameState.moraleDice(s: Int): Int {
     val philosophy = models.any { it.side == s && it.status == Status.ACTIVE && hasKit(it, "secret-philosophy") }
     // Terrifying (Black Grail p.6): -1 DICE to the opponent's Morale Checks unless its Faction Keyword is THE COURT or BLACK GRAIL
     val terrified = models.any { it.side != s && "terrifying" in it.def.abilities } && models.none { it.side == s && (it.def.faction == "Court" || it.def.faction == "Black Grail") && !it.def.keywords.contains("MERCENARY") }
-    return (if (leader) 1 else 0) + (if (models.any { it.side == s && "brave" in it.def.abilities }) 1 else 0) + (if (philosophy) 1 else 0) + whipDice[s] - (if (terrified) 1 else 0)
+    return (if (leader) 1 else 0) + (if (models.any { it.side == s && "brave" in it.def.abilities }) 1 else 0) + (if (philosophy) 1 else 0) + whipDice[s] - (if (terrified) 1 else 0) +
+        // campaign discoveries (Rulebook pp.60-62)
+        (if (sideHas(s, "moonshine")) 2 else 0) + (if (sideHas(s, "indulgence")) 1 else 0) + (if (models.any { it.side == s && it.status == Status.ACTIVE && it.onTable && "screaming-skull" in it.def.gear }) 2 else 0)
 }
 
 /**

@@ -9,8 +9,8 @@ import tc.engine.i18n.Names
 import tc.engine.i18n.Tr
 import tc.engine.roster.Loadout
 
-/** The steps of a Campaign Phase (Rulebook p.52); the Roster Step is what the app does by itself. */
-@Serializable enum class Step { TRAUMA, PROMOTIONS, REINFORCEMENTS, EXPLORATION, QUARTERMASTER }
+/** The steps of a Campaign Phase (Rulebook p.52); the Roster Step is what the app does by itself. RECRUITING is the second half of the Reinforcements (p.58). */
+@Serializable enum class Step { TRAUMA, PROMOTIONS, REINFORCEMENTS, RECRUITING, EXPLORATION, QUARTERMASTER }
 
 /** The Campaign Phase after a game between two warbands, as it is saved. */
 @Serializable
@@ -27,21 +27,31 @@ data class Phase(
     val notes: List<PhaseNote> = emptyList(),
     /** Players who called for Reinforcements: they do not explore (Rulebook p.58). */
     val reinforced: List<Int> = emptyList(),
+    /** In the Quartermaster Step being done: the models hired, and those that paid ☼ to learn a Goetic Power. */
+    val hired: List<Int> = emptyList(),
+    val taught: List<Int> = emptyList(),
 )
 
 /** One line of what happened. [args] with `@` before the value name a rule by its id, so that the line can be read in either language later. */
 @Serializable
 data class PhaseNote(val step: Step, val player: Int, val key: String, val args: Map<String, String> = emptyMap(), val dice: List<Int> = emptyList(), val model: Int? = null) {
-    fun text(data: GameData): String = Tr.t(key, *args.map { (k, v) -> k to if (v.startsWith("@")) shownRule(data, v.drop(1)) else v }.toTypedArray())
+    fun text(data: GameData): String = Tr.t(key, *args.map { (k, v) -> k to if (v.startsWith("@loc:")) Tr.t("campaign.loc." + v.drop(5)) else if (v.startsWith("@")) shownRule(data, v.drop(1)) else v }.toTypedArray())
 }
 
 /** The name of a rule, a weapon or a piece of kit in the player's language. */
 fun shownRule(data: GameData, id: String): String = data.weapons[id]?.let { Names.show(NameKind.WEAPON, id, it.name) } ?: data.rules[id]?.let { Names.show(NameKind.RULE, id, it.name) } ?: id
 
-enum class Ask { RANSOM_ASK, RANSOM_PAY, TRAUMA_REROLL, PROMOTION_DIE, TABLE, SKILL, EXPERTISE, DEED_XP, WAR_STORIES, REINFORCE }
+enum class Ask { RANSOM_ASK, RANSOM_PAY, TRAUMA_REROLL, PROMOTION_DIE, TABLE, SKILL, EXPERTISE, DEED_XP, WAR_STORIES, REINFORCE, ENGINE, HOSPITAL, EXPLORE_TABLE, EXPLORE, LUCKY, DISCOVERY, DISCOVERY_MODEL, PICK, EXCHANGE,
+    /** The player spends and trades with [CampaignPhase.act] until it answers [CampaignPhase.DONE]. */
+    RECRUIT, QUARTERMASTER }
 
 /** A choice the campaign waits for. [player] answers it with the id of one of [options] ([CampaignPhase.answer]). */
-data class CampaignPrompt(val ask: Ask, val player: Int, val text: String, val options: List<Option>, val model: Int? = null) {
+data class CampaignPrompt(val ask: Ask, val player: Int, val text: String, val options: List<Option>, val model: Int? = null,
+    /** The row of the Trauma Table it is about (TRAUMA_REROLL, ENGINE); null: a Full Recovery. */
+    val about: String? = null,
+    /** The Exploration Roll as it stands (EXPLORE). */
+    val roll: Explored? = null) {
+    data class Explored(val table: String, val dice: List<Int>, val plus: Int)
     data class Option(val id: String, val text: String)
 }
 
@@ -55,6 +65,7 @@ class PhaseView(val campaign: Campaign, val now: Campaign, val prompt: CampaignP
 object CampaignPhase {
     const val YES = "yes"
     const val NO = "no"
+    const val DONE = "done"
 
     /** The dice of [Campaign] where they stand. Tests give their own. */
     fun interface Dice { fun at(c: Campaign): Rng }
@@ -79,7 +90,7 @@ object CampaignPhase {
             val prompt = run.play()
             if (prompt != null) return PhaseView(now, now.copy(players = run.players.toList()), prompt, p.notes + run.notes)
             now = now.copy(rolls = now.rolls + rng.drawn, players = run.players.toList(),
-                phase = p.copy(at = p.at + 1, answers = emptyList(), notes = p.notes + run.notes, reinforced = p.reinforced + run.reinforced))
+                phase = p.copy(at = p.at + 1, answers = emptyList(), notes = p.notes + run.notes, reinforced = p.reinforced + run.reinforced, hired = emptyList(), taught = emptyList()))
         }
     }
 
@@ -90,6 +101,25 @@ object CampaignPhase {
         require(q.options.any { it.id == id }) { "'$id' is no answer to ${q.ask}: ${q.options.map { it.id }}" }
         val p = v.campaign.phase!!
         return view(data, v.campaign.copy(phase = p.copy(answers = p.answers + id)), dice)
+    }
+
+    /** Is the phase at the player's trading: the Quartermaster Step, or the recruiting of Reinforcements? What [Quartermaster] works on, or null. */
+    fun desk(v: PhaseView): Quartermaster.Desk? {
+        val q = v.prompt ?: return null; val p = v.campaign.phase ?: return null
+        if (q.ask != Ask.QUARTERMASTER && q.ask != Ask.RECRUIT) return null
+        return Quartermaster.Desk(v.campaign.players[q.player].warband, v.campaign.round + 1, p.hired, p.taught, q.ask == Ask.RECRUIT)
+    }
+
+    /** One act of the trading ([desk]): done for good and saved, with no dice. The view after it, or null and why it is refused. */
+    fun act(data: GameData, c: Campaign, act: Quartermaster.Act, dice: Dice = SEEDED): Pair<PhaseView?, String?> {
+        val v = view(data, c, dice)
+        val desk = checkNotNull(desk(v)) { "no trading now" }; val who = v.prompt!!.player; val p = v.campaign.phase!!
+        val r = Quartermaster.run(data, desk, act)
+        val d = r.desk ?: return null to r.why
+        val m = r.model?.let { id -> d.band.models.firstOrNull { it.id == id } ?: desk.band.models.first { it.id == id } }
+        val note = if (r.note.isEmpty()) emptyList() else listOf(PhaseNote(steps(p)[p.at].first, who, "campaign.note." + r.note, r.args + listOfNotNull(m?.let { "m" to it.shownName(data, d.band.variant) }), model = m?.id))
+        val now = v.campaign.copy(players = v.campaign.players.mapIndexed { i, x -> if (i == who) x.copy(warband = d.band) else x }, phase = p.copy(notes = p.notes + note, hired = d.hired, taught = d.taught))
+        return view(data, now, dice) to null
     }
 
     /** Closes a phase that is over. */
@@ -121,7 +151,9 @@ internal class PhaseRun(val data: GameData, c: Campaign, val phase: Phase, val s
             Step.TRAUMA -> trauma()
             Step.PROMOTIONS -> promotions()
             Step.REINFORCEMENTS -> reinforcements()
-            Step.EXPLORATION, Step.QUARTERMASTER -> {}
+            Step.RECRUITING -> recruiting()
+            Step.EXPLORATION -> explore()
+            Step.QUARTERMASTER -> ask(Ask.QUARTERMASTER, Tr.t("campaign.ask.quartermaster", "n" to band.strongbox, "g" to band.glory), listOf(opt(CampaignPhase.DONE, Tr.t("campaign.opt.done"))))
         }
         null
     } catch (p: Pause) { p.prompt }
@@ -144,14 +176,14 @@ internal class PhaseRun(val data: GameData, c: Campaign, val phase: Phase, val s
         notes += PhaseNote(step, who, key, (listOfNotNull(m?.let { "m" to it.shown() }) + args).associate { it.first to it.second.toString() }, dice, m?.id)
     }
 
-    fun ask(kind: Ask, text: String, options: List<CampaignPrompt.Option>, m: CampaignModel? = null, player: Int = who): String {
-        val q = CampaignPrompt(kind, player, text, options, m?.id)
+    fun ask(kind: Ask, text: String, options: List<CampaignPrompt.Option>, m: CampaignModel? = null, player: Int = who, about: String? = null, roll: CampaignPrompt.Explored? = null): String {
+        val q = CampaignPrompt(kind, player, text, options, m?.id, about, roll)
         val a = phase.answers.getOrNull(given++) ?: throw Pause(q)
         check(options.any { it.id == a }) { "saved answer '$a' does not fit $kind" }
         return a
     }
-    private fun opt(id: Any, text: String) = CampaignPrompt.Option(id.toString(), text)
-    private fun pick(kind: Ask, text: String, among: List<CampaignModel>, none: String? = null): CampaignModel? {
+    fun opt(id: Any, text: String) = CampaignPrompt.Option(id.toString(), text)
+    fun pick(kind: Ask, text: String, among: List<CampaignModel>, none: String? = null): CampaignModel? {
         if (among.isEmpty() || (among.size == 1 && none == null)) return among.firstOrNull()
         val a = ask(kind, text, among.map { opt(it.id, it.shown()) } + listOfNotNull(none?.let { opt(CampaignPhase.NO, it) }))
         return a.toIntOrNull()?.let { id -> among.first { it.id == id } }
@@ -174,7 +206,11 @@ internal class PhaseRun(val data: GameData, c: Campaign, val phase: Phase, val s
         band = band.copy(glory = band.glory + glory, strongbox = band.strongbox + report.ducats, models = band.models.map { m ->
             val left = report.used[m.id].orEmpty().toMutableList()
             m.copy(sitsOut = false, kit = m.kit.filter { !left.remove(it.id) })
-        })
+        }, perks = band.perks.filter { it != "moonshine" })
+        // Famous Deeds (Knighthood, p.71), the Screaming Skull (p.62) and the Salvage Golem (p.73)
+        val famous = band.models.count { m -> m.id in report.standing && m.kit.any { it.id == "knighthood" } } + report.glory
+        if (famous > 0) { note("campaign.note.knighthood", "n" to famous); band = band.copy(glory = band.glory + famous) }
+        for (g in band.arsenal.filter { it.id == "salvage-golem" }) { val d = rng.d6(); note("campaign.note.salvage", "rule" to "@salvage-golem", "n" to 5 * d, dice = listOf(d)); band = band.copy(strongbox = band.strongbox + 5 * d) }
         for (id in report.gone) model(id)?.let { note("campaign.note.gone", m = it); remove(it, keepKit = false) }
         for (id in report.tortured) model(id)?.let { note("campaign.note.tortured", m = it); remove(it, keepKit = true) }
         val out = band.models.filter { it.id in report.out }
@@ -185,7 +221,21 @@ internal class PhaseRun(val data: GameData, c: Campaign, val phase: Phase, val s
             else note("campaign.note.troop_lives", m = m, dice = listOf(d))
         }
         for (m in elites) injured(m.id)
+        hospital()
     }
+
+    /** Battlefield Surgery (Field Hospital, Rulebook p.70). */
+    private fun hospital() {
+        if (band.arsenal.none { it.id == "field-hospital" } || band.models.none { m -> MEDICS.any { m.base.startsWith(it) } }) return
+        val m = pick(Ask.HOSPITAL, Tr.t("campaign.ask.hospital", "rule" to shownRule(data, "field-hospital")), band.models.filter { it.scars > 0 }, Tr.t("campaign.nobody")) ?: return
+        val dice = listOf(rng.d6(), rng.d6())
+        when (dice.sum()) {
+            2 -> { note("campaign.note.hospital_bad", m = m, dice = dice); val worse = m.copy(scars = m.scars + 1); put(worse); fit(worse) }
+            in 3..6 -> note("campaign.note.hospital_none", "rule" to "@field-hospital", m = m, dice = dice)
+            else -> { note("campaign.note.hospital_ok", "rule" to "@field-hospital", m = m, dice = dice); put(m.copy(scars = m.scars - 1)) }
+        }
+    }
+    private fun fit(m: CampaignModel) { if (m.scars >= scarLimit(m)) { note("campaign.note.unfit", m = m); remove(model(m.id)!!, keepKit = true) } }
 
     private fun injured(id: Int) {
         var rerolls = model(id)!!.skills.count { it == "tis-but-a-scratch" || it == "healing-arts" }
@@ -200,9 +250,15 @@ internal class PhaseRun(val data: GameData, c: Campaign, val phase: Phase, val s
             if (rerolls > 0) {
                 val name = PhaseNote(step, who, "campaign.name", mapOf("rule" to rowName(row))).text(data)
                 if (ask(Ask.TRAUMA_REROLL, Tr.t("campaign.ask.trauma_reroll", "m" to m.shown(), "rule" to name),
-                        listOf(opt(CampaignPhase.NO, Tr.t("campaign.keep")), opt(CampaignPhase.YES, Tr.t("campaign.reroll"))), m) == CampaignPhase.YES) {
+                        listOf(opt(CampaignPhase.NO, Tr.t("campaign.keep")), opt(CampaignPhase.YES, Tr.t("campaign.reroll"))), m, about = row) == CampaignPhase.YES) {
                     rerolls--; note("campaign.note.trauma_reroll", "rule" to rowName(row), m = m, dice = dice); continue
                 }
+            }
+            // Holy Machine (Resurrection Engine, p.73): once, any result becomes a Full Recovery
+            val engine = band.arsenal.firstOrNull { it.id == "resurrection-engine" }
+            if (row != null && engine != null && ask(Ask.ENGINE, Tr.t("campaign.ask.engine", "item" to shownRule(data, "resurrection-engine"), "m" to m.shown(), "rule" to PhaseNote(step, who, "campaign.name", mapOf("rule" to rowName(row))).text(data)),
+                    listOf(opt(CampaignPhase.NO, Tr.t("campaign.keep")), opt(CampaignPhase.YES, Tr.t("campaign.row.recovery"))), m, about = row) == CampaignPhase.YES) {
+                band = band.copy(arsenal = band.arsenal - engine); note("campaign.note.engine", "rule" to "@resurrection-engine", m = m, dice = dice); return
             }
             apply(m, row, dice)
             return
@@ -234,7 +290,7 @@ internal class PhaseRun(val data: GameData, c: Campaign, val phase: Phase, val s
                 if (id == "injury-muscle-damage") hurt = hurt.copy(kit = hurt.kit.filter { permanent(it) || "HEAVY" !in tags(it.id) })
                 put(hurt)
                 if (id == "injury-lost-arm") oneHand(hurt.id)
-                if (hurt.scars >= scarLimit(hurt)) { note("campaign.note.unfit", m = hurt); remove(model(hurt.id)!!, keepKit = true) }
+                fit(hurt)
             }
         }
     }
@@ -243,7 +299,7 @@ internal class PhaseRun(val data: GameData, c: Campaign, val phase: Phase, val s
         m.copy(injuries = (m.injuries + id).distinct(), foes = if (id !in ABOUT_A_FOE) m.foes else m.foes + (id to (m.foes[id].orEmpty() + report.opponent).distinct()))
 
     /** The Battle Scar that makes [m] Unfit for Duty: the third (p.53), one more for each rule that says so. */
-    private fun scarLimit(m: CampaignModel) = 3 + m.skills.count { it == "war-luck" || it == "endure-the-suffering" }
+    private fun scarLimit(m: CampaignModel) = 3 + m.skills.count { it == "war-luck" || it == "endure-the-suffering" } + (if (m.kit.any { it.id == "damascus-armour" }) 1 else 0)   // Inspiring Gift, p.69
 
     /** Lost Arm (p.54): what the model can no longer hold goes to the Arsenal, the most hands first. */
     private fun oneHand(id: Int) {
@@ -368,7 +424,7 @@ internal class PhaseRun(val data: GameData, c: Campaign, val phase: Phase, val s
         learn(id, s)
     }
 
-    private fun canLearn(m: CampaignModel, s: String) = s in data.rules && s !in m.skills && !(s in ONE_PER_WARBAND && band.models.any { s in it.skills })
+    fun canLearn(m: CampaignModel, s: String) = s in data.rules && s !in m.skills && !(s in ONE_PER_WARBAND && band.models.any { s in it.skills })
 
     /** The Skills a roll of [n] on [table] offers: the row, else the next one down that the model does not have, else the next one up (p.55). A Patron Skill offers the Patron's. */
     private fun offered(m: CampaignModel, table: List<String>, n: Int): List<String> {
@@ -402,7 +458,17 @@ internal class PhaseRun(val data: GameData, c: Campaign, val phase: Phase, val s
         reinforced += who
     }
 
+    private fun recruiting() {
+        if (who !in phase.reinforced) return
+        ask(Ask.RECRUIT, Tr.t("campaign.ask.recruit", "n" to band.strongbox), listOf(opt(CampaignPhase.DONE, Tr.t("campaign.opt.done"))))
+        // "Any ducats you do not spend on reinforcements are lost"
+        if (band.strongbox > 0) note("campaign.note.lost_ducats", "n" to band.strongbox)
+        band = band.copy(strongbox = 0)
+    }
+
     private companion object {
+        /** Who can run a Field Hospital (Rulebook p.70): by entry id. */
+        val MEDICS = listOf("combat-medic", "jabirean-alchemist", "sister-of-saint-cosmas")
         /** The circles of the Experience boxes (p.55). */
         val ADVANCES = setOf(2, 4, 7, 10, 13, 17)
         /** A second one is about another warband, or adds nothing: it is not rolled again. */

@@ -211,7 +211,7 @@ fun GameState.attackContext(a: ModelState, weapon: WeaponDef, t: ModelState, aPo
         attackerId = a.def.key, weaponId = if (battery != null) "grand-cannon" else w.id, defenderId = t.def.key,
         range = if (long && !(ranged && a.sacrament == "guided")) RangeBand.LONG else RangeBand.SHORT,
         // Cover (ranged) / Defended Obstacle (melee); Rampant Charge (Alba): IGNORE DEFENDED OBSTACLE
-        targetInCover = ((if (battery != null) batteryCover(battery, t, tPos) else inCover(a, t, aPos, tPos)) || coverKeyword(t)) && !(ranged && a.sacrament == "guided") && !(!ranged && ("rampant-charge" in a.def.abilities || "IGNORE DEFENDED OBSTACLE" in a.def.keywords)),
+        targetInCover = ((if (battery != null) batteryCover(battery, t, tPos) else inCover(a, t, aPos, tPos)) || coverKeyword(t)) && "saintly-relic" !in t.def.gear && !(ranged && a.sacrament == "guided") && !(!ranged && ("rampant-charge" in a.def.abilities || "IGNORE DEFENDED OBSTACLE" in a.def.keywords)),
         targetDown = t.status == Status.DOWN, targetActivated = t.activated, attackerCharged = charged, divingCharge = dive,
         hitAdjust = parts.sumOf { it.second }, hitParts = parts, elevatedIgnored = elevated && ignoresElevated(w), critParts = critParts(a, w, t), armourNegated = lustNegates(t),
         targetLiving = "DEMONIC" !in t.def.keywords && "BLACK GRAIL" !in t.def.keywords, negateFearAura = !ranged && (onwardAura(a) || bagpipesAura(a)),

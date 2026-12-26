@@ -727,7 +727,7 @@ class GameState(
     fun ring(centre: Pos, k: Int): List<Pos> = (-k..k).flatMap { dx -> (-k..k).flatMap { dy -> board.levels(centre.x + dx, centre.y + dy) } }.filter { it != centre }
     /** A friendly model (itself included) within 4" carries a Musical Instrument. */
     fun nearKasik(m: ModelState) = models.any { it.side == m.side && it.onTable && it.alive && "regimental-kasik" in it.def.gear && within(it, m, AuraRadius.INSTRUMENT) }
-    fun nearInstrument(m: ModelState) = models.any { it.side == m.side && it.status != Status.OUT && ("musical-instrument" in it.def.gear || "bells-of-warding" in it.def.gear) && within(it, m, AuraRadius.INSTRUMENT) }
+    fun nearInstrument(m: ModelState) = models.any { it.side == m.side && it.status != Status.OUT && ("musical-instrument" in it.def.gear || "bells-of-warding" in it.def.gear) && within(it, m, AuraRadius.INSTRUMENT) || it.side == m.side && it.status != Status.OUT && "angelic-instrument" in it.def.gear && within(it, m, AuraRadius.ANGELIC_INSTRUMENT) }
     /** Glory Lost (Yoke Fiend): +1 DICE on melee attacks while friendly Yoke Fiends hold 3+ Sin Markers between them. */
     fun gloryLost(m: ModelState) =
         if ("glory-lost" in m.def.abilities && models.filter { it.alive && it.side == m.side && "glory-lost" in it.def.abilities }.sumOf { it.sin } >= 3) 1 else 0
@@ -746,7 +746,7 @@ class GameState(
     internal var pathCells: List<Pair<ModelState, Set<Pos>>> = emptyList()
     internal val pathCarriers by lazy { models.filter { data.gearOf(it.def).any { g -> g.id == "ostentatious-ornamentation" } } }
     /** NEGATE X from Battlekit or from the model's own keywords. */
-    fun negates(t: ModelState, kw: String) = "NEGATE $kw" in t.def.keywords || data.gearOf(t.def).any { "NEGATE $kw" in it.tags }
+    fun negates(t: ModelState, kw: String) = "NEGATE $kw" in t.def.keywords || (kw != "FEAR" && "golgotha-tektites" in t.def.abilities) || data.gearOf(t.def).any { "NEGATE $kw" in it.tags }
     /** Agile (Lion of Jabir): +1 DICE to Risky Success Rolls for Climbing, Jumping, Diving Charges and Dashes. */
     /** Levitate (Artillery Witch, Sea Hag) and the Leviathan Bell (Drowned Chorister): no Risky roll to Climb or Jump, no Injury Roll for a Fall. */
     fun levitates(m: ModelState) = "levitate" in m.def.abilities || "leviathan-bell" in m.def.abilities

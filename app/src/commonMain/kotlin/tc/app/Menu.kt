@@ -43,14 +43,15 @@ internal data class MenuModel(val main: List<Tile>, val more: List<Tile>, val lo
 
     companion object {
         /** [hidden]: the screens this platform does not have ([Device.hidden]). [online]: a match over the network can be played; [waiting]: the opponent in the one to resume. */
-        fun of(saved: Int, newest: SavedMatch?, hidden: Set<String> = emptySet(), online: Boolean = false, waiting: String? = null): MenuModel = MenuModel(
+        fun of(saved: Int, newest: SavedMatch?, hidden: Set<String> = emptySet(), online: Boolean = false, waiting: String? = null, campaign: Boolean = false): MenuModel = MenuModel(
             main = listOfNotNull(
                 Tile("play", "⚔", Tr.t("ui.setup.title"), Tr.t("ui.menu.setup.note")),
                 if (online) Tile("online", "🌐", Tr.t("ui.online.title"), if (waiting == null) Tr.t("ui.online.note") else Tr.t("ui.online.note.waiting", "name" to waiting)) else null,
                 Tile("quick", "🎲", Tr.t("ui.menu.quick"), Tr.t("ui.menu.quick.note")),
                 Tile("saves", "📂", Tr.t("ui.menu.load"), Tr.t("ui.menu.load.none")),
             ),
-            more = listOf(
+            more = listOfNotNull(
+                if (campaign) Tile("campaign", "🏰", Tr.t("ui.menu.campaign"), Tr.t("ui.menu.campaign.note")) else null,
                 Tile("builder", "✎", Tr.t("ui.menu.builder"), Tr.n("ui.menu.builder.saved", saved)),
                 Tile("maps", "🗺", Tr.t("ui.menu.maps"), Tr.t("ui.menu.maps.note")),
                 Tile("sim", "⇄", Tr.t("ui.menu.versus"), Tr.t("ui.menu.versus.note")),
@@ -77,12 +78,12 @@ internal data class MenuModel(val main: List<Tile>, val more: List<Tile>, val lo
  * (three, with no Play online, stacked), then the small ones two to a row, a last one alone filling its row. [online]: whether Play online is there.
  */
 @Composable
-fun MenuScreen(online: Boolean = rememberDevice().relay != null, go: (String) -> Unit) {
+fun MenuScreen(online: Boolean = rememberDevice().relay != null, campaign: Boolean = tc.engine.campaign.Rounds.ready, go: (String) -> Unit) {
     val device = rememberDevice()
     val saved = remember { RosterStore.all(device).size }
     val newest = remember { MatchStore.all(device).firstOrNull() }
     val waiting = remember { if (online) OnlineStore.read(device)?.opponent else null }
-    val model = MenuModel.of(saved, newest, device.hidden, online = online, waiting = waiting)
+    val model = MenuModel.of(saved, newest, device.hidden, online = online, waiting = waiting, campaign = campaign)
     BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding().displayCutoutPadding()) {
         val fits = fitsWithoutScroll(maxWidth, maxHeight)
         val short = maxHeight < 720.dp

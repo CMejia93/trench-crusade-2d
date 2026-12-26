@@ -1,6 +1,7 @@
 package tc.engine.play
 
 import kotlinx.serialization.Serializable
+import tc.engine.campaign.MatchReport
 import tc.engine.sim.ModelState
 import tc.engine.sim.Pos
 import tc.engine.sim.Pt
@@ -30,6 +31,8 @@ import tc.engine.sim.Pt
     @Serializable data class PointWays(val ids: List<String>, val at: Pos) : Query
     /** [InteractiveSession.coverFrom]. */
     @Serializable data class Cover(val model: Int, val at: Pos? = null) : Query
+    /** BUILD-1: what a campaign must know of the finished match ([MatchReport.of]). [forces]: the campaign's models that play, [names]: the warbands, both by side. */
+    @Serializable data class Report(val forces: List<List<Int>>, val names: List<String>) : Query
 }
 
 /** APP-106: the answer to a [Query], one kind for each shape of answer. */
@@ -43,6 +46,8 @@ import tc.engine.sim.Pt
     @Serializable data class PointAim(val preview: PointPreview) : Reply
     @Serializable data class PointWays(val aim: PointAims) : Reply
     @Serializable data class Cover(val marks: List<CoverMark>) : Reply
+    /** By side; empty while the match is not over. */
+    @Serializable data class Report(val reports: List<MatchReport>) : Reply
 }
 
 /** A [query] and how to [read] its reply as what the screen wants. */
@@ -59,5 +64,6 @@ class Ask<R> private constructor(val query: Query, internal val read: (Reply) ->
         fun pointAim(id: String, at: Pos, sin: Int = 1): Ask<PointPreview> = Ask(Query.PointAim(id, at, sin)) { (it as Reply.PointAim).preview }
         fun pointWays(ids: List<String>, at: Pos): Ask<PointAims> = Ask(Query.PointWays(ids, at)) { (it as Reply.PointWays).aim }
         fun cover(modelId: Int, at: Pos? = null): Ask<List<CoverMark>> = Ask(Query.Cover(modelId, at)) { (it as Reply.Cover).marks }
+        fun report(forces: List<List<Int>>, names: List<String>): Ask<List<MatchReport>> = Ask(Query.Report(forces, names)) { (it as Reply.Report).reports }
     }
 }

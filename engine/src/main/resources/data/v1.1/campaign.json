@@ -232,5 +232,47 @@
     "warriors-prayer"
    ]
   }
- ]
+ ],
+ "locations": {
+  "common": {
+   "4": "moonshine-stash",
+   "5": "heavy-weapons-cache",
+   "6": "trench-shrine",
+   "8": "ruined-house",
+   "9": "survivor",
+   "10": "fallen-soldier",
+   "11": "trench-merchant",
+   "14": "map-bag",
+   "16": "snipers-lair",
+   "18": "fallen-knight",
+   "20": "forgotten-strongbox"
+  },
+  "rare": {
+   "5": "angelic-instrument",
+   "9": "radio-post",
+   "11": "pot-of-manna",
+   "12": "alchemist-workshop",
+   "15": "black-market",
+   "17": "book-of-golems",
+   "19": "ruined-church",
+   "21": "stash-of-drugs",
+   "23": "saints-reliquary",
+   "25": "captive",
+   "32": "resurrection-machines"
+  },
+  "legendary": {
+   "6": "battlefield-of-corpses",
+   "8": "esoteric-library",
+   "10": "hidden-passages",
+   "12": "alchemical-book",
+   "14": "black-network",
+   "16": "treasure-of-the-holies",
+   "18": "skull-of-a-saint",
+   "20": "samsons-hair",
+   "23": "patrons-visit",
+   "26": "holy-dna",
+   "30": "golgotha-tektites",
+   "36": "forbidden-fruit"
+  }
+ }
 }

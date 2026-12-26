@@ -24,6 +24,12 @@ private fun profiles(data: GameData): Map<String, String> =
 /** Is [id] bought for good (an ability, a power, an Alchemical Formula), not a piece of Battlekit that changes hands? */
 fun isUpgrade(data: GameData, id: String): Boolean = tagsOf(data, id).let { "POWER" in it || PowerClass.has(it, PowerClass.FORMULA) }
 
+/** Is [id] in an Armoury the [faction] buys from? An entry's own version (the Yeoman's Bolt-Action Rifle at 5 ducats) is not, and never changes hands (Rulebook p.64). */
+internal fun sold(data: GameData, faction: String, id: String): Boolean = tagsOf(data, id).any { it == "ARMOURY:" + Rosters.factionTag(faction) || it.startsWith("VARIANT-ITEM:") || it == "DISCOVERY" }
+
+/** Is [id] a piece that can lie in the Arsenal, not an ability or another upgrade of its model? */
+internal fun isBattlekit(data: GameData, id: String): Boolean = !isUpgrade(data, id) && "ABILITY" !in tagsOf(data, id)
+
 /** The entry's own Battlekit that is a piece like any other: not what is INNATE, nor a second profile of another piece. */
 private fun standardKit(data: GameData, base: ModelDef): List<String> {
     if (Rosters.fullyFixed(base)) return emptyList()
@@ -35,7 +41,7 @@ private fun standardKit(data: GameData, base: ModelDef): List<String> {
 val ABOUT_A_FOE = setOf("injury-dark-memory", "injury-prominent-scar")
 
 /** The key the match plays the model by, against the warband named [foe]: its entry, its kit, its upgrades and what the campaign gave it. The variant's grants are added when it plays. */
-fun CampaignModel.key(data: GameData, foe: String? = null): String {
+fun CampaignModel.key(data: GameData, foe: String? = null, more: List<String> = emptyList()): String {
     val entry = data.models.getValue(base)
     val own = standardKit(data, entry)
     val toks = LinkedHashSet<String>()
@@ -51,6 +57,9 @@ fun CampaignModel.key(data: GameData, foe: String? = null): String {
     }
     upgrades.forEach { toks += it.id }
     if (promoted) toks += PROMOTED
+    toks += gifts
+    toks += more
+    if (kit.any { it.mark == TEKTITES }) toks += TEKTITES
     // Skill & Expertise plays by the ACTION chosen for it (Rulebook p.57)
     toks += skills.map { if (it == "skill-and-expertise" && expertise != null) "expertise-" + expertise.lowercase() else it }
     toks += injuries.filter { it !in ABOUT_A_FOE || foe in foes[it].orEmpty() }
@@ -66,11 +75,17 @@ fun CampaignModel.shownName(data: GameData, variant: String?): String = name ?: 
 fun CampaignWarband.toRoster(data: GameData, budget: Int = Campaigns.START): Roster {
     val counts = LinkedHashMap<String, Int>()
     for (m in models) m.key(data).let { counts[it] = (counts[it] ?: 0) + 1 }
-    return Roster(name, counts, budget, variant, glory, arsenal.filter { it.id == Rosters.GUN_BATTERY }.groupingBy { it.id }.eachCount())
+    return Roster(name, counts, budget, variant, glory, arsenal.filter { it.id == Rosters.GUN_BATTERY && variant == "ironwall" }.groupingBy { it.id }.eachCount())
 }
 
 /** What `validate` must know that only a campaign has. */
-fun CampaignWarband.rules(): CampaignRules = CampaignRules(limitRaises = limitRaises.groupingBy { it }.eachCount())
+fun CampaignWarband.rules(): CampaignRules = CampaignRules(maxElites = if (models.any { "bad-company" in it.skills }) 7 else 6, limitRaises = limitRaises.groupingBy { it }.eachCount(),
+    moreTroops = models.any { m -> m.skills.any { it == "logistical-skills" || it == "sultans-favour" } },
+    spare = arsenal.filter { it.id != Rosters.GUN_BATTERY || variant != "ironwall" }.groupingBy { it.id }.eachCount(),
+    allowed = if (FIRE_SHIELDS in perks) setOf("fire-shield") else emptySet())
+
+/** Armour treated with Golgotha tektites (Rulebook p.63): the mark on the [Item] and the rule the model plays with. */
+const val TEKTITES = "golgotha-tektites"
 
 /** What is wrong with the warband under the campaign's rules (Rulebook pp.42-44, 63-64); ducats and Glory are the Strongbox's business, not this. */
 fun CampaignWarband.problems(data: GameData, budget: Int = Campaigns.START): List<Problem> =
@@ -81,7 +96,9 @@ fun CampaignWarband.toWarband(data: GameData, force: List<Int> = models.map { it
     val byId = models.associateBy { it.id }
     val who = force.map { byId.getValue(it) }
     val v = Variants.byId(variant)
-    return Warband(name, who.map { Variants.granted(v, it.key(data, foe)) }, who.map { it.value }, who.map { it.shownName(data, variant) }, who.map { it.valueGlory },
+    // what the warband itself gained and the match plays, on each of its models: Moonshine, Indulgence, the Esoteric Library
+    val spirit = perks.distinct().filter { it in data.rules && !it.startsWith("explore-") }
+    return Warband(name, who.map { Variants.granted(v, it.key(data, foe, spirit)) }, who.map { it.value }, who.map { it.shownName(data, variant) }, who.map { it.valueGlory },
         arsenal.count { it.id == Rosters.GUN_BATTERY && variant == "ironwall" })
 }
 
@@ -97,7 +114,7 @@ fun campaignWarband(data: GameData, r: Roster, patron: String? = null): Campaign
     val costs = Rosters.modelCosts(data, live); val glories = Rosters.modelGlory(data, live)
     val faction = data.model(keys.first()).faction
     var next = 1
-    val halved = HashSet<String>()
+    val halved = HashSet<String>(); val stored = ArrayList<Item>()
     val models = keys.mapIndexed { i, key ->
         val baseId = key.substringBefore('+'); val entry = data.models.getValue(baseId)
         val toks = key.split('+').drop(1)
@@ -117,18 +134,20 @@ fun campaignWarband(data: GameData, r: Roster, patron: String? = null): Campaign
             if (v?.coldSteel == true && w != null && w.kind == WeaponKind.MELEE && "INNATE" !in w.tags && id in melee && halved.add(id)) ducats -= (v.kitCost[id] ?: w.cost) / 2
             // Supreme Blessing (Papal States): the first Crucifix is free, only a replacement costs its Glory
             if (id == "supreme-pontiffs-crucifix" && v?.id == "papal") glory = 0
-            return Item(next++, id, source, ducats, glory, bound = "INNATE" in tagsOf(data, id))
+            return Item(next++, id, source, ducats, glory, bound = "INNATE" in tagsOf(data, id) || (source == null && !sold(data, faction, id) && !(faction == "Court" && Rosters.isBorrowed(data, id))))
         }
         val (up, kit) = ids.map(::item).partition { isUpgrade(data, it.id) }
         val stdProfiles = profiles(data).filterKeys { it in entry.weapons }.keys
-        CampaignModel(next++, base = baseId, upgrades = up.map { it.copy(bound = true) }, kit = kit,
+        // what stays in the Arsenal in a campaign (Field Hospital, Rulebook p.70)
+        val (stays, worn) = kit.partition { "ARSENAL" in tagsOf(data, it.id) }; stored += stays
+        CampaignModel(next++, base = baseId, upgrades = up.map { it.copy(bound = true) }, kit = worn,
             strips = toks.filter { it.startsWith("~") && it.removePrefix("~") !in own && it.removePrefix("~") !in stdProfiles },
             // never below 0: Cold Steel's half price must not reach a Mercenary's INNATE kit, which cost no ducats (see 06)
             paidDucats = maxOf(0, costs[i] - (up + kit).sumOf { it.paidDucats }), paidGlory = glories[i] - (up + kit).sumOf { it.paidGlory })
     }
     val guns = r.armoury.flatMap { (id, n) -> List(maxOf(0, n)) { Item(next++, id, paidDucats = data.itemCost(faction, id), paidGlory = data.itemGlory(faction, id)) } }
     return CampaignWarband(r.name, faction, r.variant, patron, strongbox = r.budget + (v?.budgetAdjust ?: 0) - Rosters.cost(data, r),
-        glory = r.glory + (v?.gloryBonus ?: 0) - Rosters.gloryCost(data, r), models = models, arsenal = guns, nextId = next)
+        glory = r.glory + (v?.gloryBonus ?: 0) - Rosters.gloryCost(data, r), models = models, arsenal = stored + guns, nextId = next)
 }
 
 /** May [r] start a campaign: 700 ducats, no Glory but the variant's own, and nothing against the rules (Rulebook pp.42, 45)? The reasons it may not. */

@@ -8,6 +8,8 @@ object AuraRadius {
     const val ONWARD = 8
     const val BAGPIPES = 8
     const val INSTRUMENT = 4
+    /** The Angelic Instrument of a campaign (Rulebook p.61). */
+    const val ANGELIC_INSTRUMENT = 8
     const val WRATH = 8
     const val LUST = 4
     const val SLOTH = 8

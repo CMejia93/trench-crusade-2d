@@ -11,7 +11,9 @@ import tc.engine.platform.resourceText
 
 /** `campaign.json`: the Trauma Table by D66 roll (what is not in it is a Full Recovery), the Skill Tables from 2 to 12, and the Patrons. */
 @Serializable
-data class CampaignTables(val rulesVersion: String, val trauma: Map<String, String>, val skills: Map<String, List<String>>, val patrons: List<Patron>) {
+data class CampaignTables(val rulesVersion: String, val trauma: Map<String, String>, val skills: Map<String, List<String>>, val patrons: List<Patron>,
+    /** The Exploration Location Tables (Rulebook pp.60-63): common, rare and legendary, the Location by Exploration Roll. */
+    val locations: Map<String, Map<String, String>>) {
     /** The table that has [skill] (not a Patron Skill), or null. */
     fun tableOf(skill: String): String? = skills.entries.firstOrNull { skill in it.value }?.key
 

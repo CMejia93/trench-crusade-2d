@@ -79,6 +79,14 @@ import tc.engine.sim.Warband
 
     fun encode(): String = json.encodeToString(serializer(), this)
 
+    /** BUILD-1: a match not begun ([session] never started), and what takes the seat of its player: a campaign's warbands are no lists that a [JoinDesk] would take. */
+    class Fresh(session: InteractiveSession) {
+        private val key = FairDice.secret()
+        private val papers = MatchPapers(FairDice.secret(), "", emptyMap(), mapOf(session.humanSide to key), session.warbands.map { it.name }, session.seed)
+        val record = MatchRecord(session, papers).let { it.copy(played = it.played.copy(options = List(2) { OptionsDto(tc.engine.play.SeatOptions()) })) }
+        val ticket = SeatTicket(papers.matchId, key, session.warbands[session.humanSide].name, tc.engine.roster.Roster("", emptyMap()), "", "")
+    }
+
     /** APP-109: the same two players' next match, not begun, under its own [papers]. */
     fun again(papers: MatchPapers) = copy(papers = papers, played = played.copy(steps = emptyList(), conceded = null, picks = null), mark = null)
 

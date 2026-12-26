@@ -2003,7 +2003,8 @@
     "ARMOURY:SULTANATE",
     "LIMIT:1",
     "SPECIAL",
-    "UNMODELED"
+    "UNMODELED",
+    "ARSENAL"
    ]
   },
   {
@@ -2181,7 +2182,8 @@
     "LIMIT:1",
     "CONSUMABLE",
     "SPECIAL",
-    "UNMODELED"
+    "UNMODELED",
+    "ARSENAL"
    ]
   },
   {
@@ -2194,7 +2196,8 @@
     "ARMOURY:NA",
     "LIMIT:1",
     "SPECIAL",
-    "UNMODELED"
+    "UNMODELED",
+    "ARSENAL"
    ]
   },
   {
@@ -2221,7 +2224,8 @@
     "ARMOUR",
     "IMPERVIOUS",
     "REQ:ELITE",
-    "LIMIT:1"
+    "LIMIT:1",
+    "PERMANENT"
    ],
    "effects": [
     {
@@ -3673,7 +3677,8 @@
     "ABILITY",
     "ABILITY-OF-VARIANT",
     "VARIANT-ITEM:gluttony",
-    "DROP:aura-of-sin"
+    "DROP:aura-of-sin",
+    "EXPLORE:SEEK"
    ]
   },
   {
@@ -6030,7 +6035,8 @@
     "ABILITY",
     "SPECIAL-RULE",
     "CAMPAIGN-RULE",
-    "SKILL"
+    "SKILL",
+    "EXPLORE:EXTRA"
    ]
   },
   {
@@ -6066,7 +6072,8 @@
     "ABILITY",
     "SPECIAL-RULE",
     "CAMPAIGN-RULE",
-    "SKILL"
+    "SKILL",
+    "EXPLORE:REROLL"
    ]
   },
   {
@@ -6151,6 +6158,274 @@
     "SPECIAL-RULE",
     "CAMPAIGN-RULE",
     "SKILL-CHOICE"
+   ]
+  },
+  {
+   "id": "explore-extra-dice",
+   "name": "Extra Dice",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "EXPLORE:EXTRA"
+   ]
+  },
+  {
+   "id": "explore-duplicate",
+   "name": "Duplicate",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "EXPLORE:DUPLICATE"
+   ]
+  },
+  {
+   "id": "explore-re-roll",
+   "name": "Re-roll",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "EXPLORE:REROLL"
+   ]
+  },
+  {
+   "id": "explore-set-dice",
+   "name": "Set Dice",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "EXPLORE:SET"
+   ]
+  },
+  {
+   "id": "explore-seek",
+   "name": "Seek Exploration",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "EXPLORE:SEEK"
+   ]
+  },
+  {
+   "id": "explore-circle-back",
+   "name": "Circle Back",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "EXPLORE:BACK"
+   ]
+  },
+  {
+   "id": "explore-lucky",
+   "name": "Lucky",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "EXPLORE:LUCKY"
+   ]
+  },
+  {
+   "id": "angelic-instrument",
+   "name": "Angelic Instrument",
+   "cost": 0,
+   "tags": [
+    "EQUIPMENT",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "DISCOVERY",
+    "HELD",
+    "MUSICAL INSTRUMENT"
+   ]
+  },
+  {
+   "id": "saintly-relic",
+   "name": "Saintly Relic",
+   "cost": 0,
+   "tags": [
+    "EQUIPMENT",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "DISCOVERY",
+    "REQ:ELITE",
+    "UNKEYWORD:INFILTRATOR",
+    "EXPOSED"
+   ],
+   "effects": [
+    {
+     "stat": "TOUGH",
+     "scope": "ALWAYS"
+    }
+   ]
+  },
+  {
+   "id": "skull-relic",
+   "name": "Skull Relic",
+   "cost": 0,
+   "tags": [
+    "EQUIPMENT",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "DISCOVERY",
+    "HELD",
+    "KEYWORD:INFILTRATOR"
+   ]
+  },
+  {
+   "id": "screaming-skull",
+   "name": "Screaming Skull",
+   "cost": 0,
+   "tags": [
+    "EQUIPMENT",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "DISCOVERY",
+    "HELD"
+   ]
+  },
+  {
+   "id": "lock-of-samsons-hair",
+   "name": "Lock of Samson's Hair",
+   "cost": 0,
+   "tags": [
+    "EQUIPMENT",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "DISCOVERY",
+    "KEYWORD:STRONG"
+   ],
+   "effects": [
+    {
+     "stat": "INJ_DICE",
+     "amount": 1,
+     "when": [
+      "MELEE"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "curative-fluids",
+   "name": "Curative Fluids",
+   "cost": 0,
+   "tags": [
+    "EQUIPMENT",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "DISCOVERY",
+    "ARSENAL"
+   ]
+  },
+  {
+   "id": "salvaged-resurrection-machine",
+   "name": "Salvaged Resurrection Machine",
+   "cost": 0,
+   "tags": [
+    "EQUIPMENT",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "DISCOVERY",
+    "ARSENAL"
+   ]
+  },
+  {
+   "id": "golgotha-tektites",
+   "name": "Golgotha Tektites",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "NEGATE FIRE",
+    "NEGATE GAS",
+    "NEGATE SHRAPNEL"
+   ]
+  },
+  {
+   "id": "holy-dna",
+   "name": "Holy DNA",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE"
+   ]
+  },
+  {
+   "id": "fruit-of-knowledge",
+   "name": "Fruit of Knowledge",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "KEYWORD:DEMONIC"
+   ]
+  },
+  {
+   "id": "moonshine",
+   "name": "Moonshine",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE"
+   ]
+  },
+  {
+   "id": "indulgence",
+   "name": "Indulgence",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE"
+   ]
+  },
+  {
+   "id": "unleashed-plague",
+   "name": "Unleashed Plague",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE"
+   ]
+  },
+  {
+   "id": "goetic-study",
+   "name": "Goetic Study",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE"
    ]
   }
  ]

@@ -75,5 +75,7 @@ internal object SiteDevice : Device {
 internal actual fun playBatch(data: GameData, job: BatchJob, progress: (Int) -> Unit, failed: (String) -> Unit, done: (BatchResult) -> Unit): () -> Unit =
     WebBatch(WORKER, RESOURCES, job, progress, failed) { done(job.result(data, it)) }::close
 
+internal actual fun playRivals(data: GameData, game: tc.engine.campaign.RivalGame, failed: (String) -> Unit, done: (List<tc.engine.campaign.MatchReport>) -> Unit) { tc.engine.play.net.WebRivals(WORKER, RESOURCES, game, failed, done) }
+
 @Composable
 internal actual fun rememberDevice(): Device = SiteDevice

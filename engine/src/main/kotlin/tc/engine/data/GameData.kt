@@ -33,8 +33,8 @@ class GameData private constructor(
             // RULES-1: "id@SRC" is a piece borrowed from another armoury (SRC: NA, TP, SULTANATE, HL...), priced as that armoury sells it
             val sources = it.split('+').drop(1).filter { t -> '@' in t && !t.startsWith("~") && !t.startsWith("dup:") }
                 .associate { t -> t.substringBefore('@') to t.substringAfter('@') }
-            val parts = it.split('+').mapIndexed { i, t -> if (i > 0 && '@' in t && !t.startsWith("~") && !t.startsWith("dup:")) t.substringBefore('@') else t }.mapNotNull { t -> if (t in LEGACY) LEGACY[t] else t }
-            val base = models[parts[0]] ?: kept[parts[0]] ?: error("unknown model '${parts[0]}'")
+            val parts = it.split('+').mapIndexed { i, t -> if (i > 0 && '@' in t && !t.startsWith("~") && !t.startsWith("dup:")) t.substringBefore('@') else t }.mapNotNull { t -> if (t.startsWith(GOLEM)) null else if (t in LEGACY) LEGACY[t] else t }
+            val base = (models[parts[0]] ?: kept[parts[0]] ?: error("unknown model '${parts[0]}'")).let { m -> it.split('+').firstOrNull { t -> t.startsWith(GOLEM) }?.let { t -> golem(m, t.removePrefix(GOLEM)) } ?: m }
             if (parts[0] in kept) return@computeIfAbsent keptModel(it, base, parts.drop(1))
             // an Anchorite Ranged Weapon replaces the Shrine's Catherine Wheel (War Pilgrimage of Saint Methodius, Trench Pilgrims p.16)
             val replaced = if (parts.drop(1).any { g -> weapons[g]?.tags?.contains("ANCHORITE-RANGED") == true }) setOf("catherine-wheel") else emptySet()
@@ -186,7 +186,13 @@ class GameData private constructor(
     fun gloryCost(m: ModelDef): Int =
         m.glory + weaponsOf(m).sumOf { itemGlory(m.faction, it.id, m.kitSource[it.id]) } + gearOf(m).sumOf { itemGlory(m.faction, it.id, m.kitSource[it.id]) } + abilitiesOf(m).sumOf { itemGlory(m.faction, it.id) }
 
+    /** The Golem of the Book of Golems (campaign, Rulebook p.61): a Takwin Homunculus of the faction [tag] stands for, with its Keyword, GOLEM and UNPROMOTABLE. */
+    private fun golem(m: ModelDef, tag: String): ModelDef = m.copy(faction = ARMOURY_FACTION.getValue(tag),
+        keywords = m.keywords - "SULTANATE" + when (tag) { "NA" -> "NEW ANTIOCH"; "TP", "PROCESSION" -> "PILGRIM"; "HL", "NAVAL" -> "HERETIC"; "GRAIL" -> "BLACK GRAIL"; "COURT" -> "THE COURT"; else -> "SULTANATE" } + "GOLEM" + "UNPROMOTABLE")
+
     companion object {
+        /** The model-key token of a campaign's Golem: `golem:NA`. */
+        const val GOLEM = "golem:"
         private val FACTION_KEYWORDS = setOf("NEW ANTIOCH", "PILGRIM", "SULTANATE", "HERETIC", "BLACK GRAIL", "THE COURT")
         /** RULES-34: the entry of a Trench Companion, a model a piece of Battlekit brings (Rulebook p.74). */
         const val COMPANION = "companion-beast"

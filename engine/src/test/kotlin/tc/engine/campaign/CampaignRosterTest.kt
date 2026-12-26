@@ -23,9 +23,11 @@ class CampaignRosterTest {
             if (!cold) assertEquals(Rosters.cost(data, r), w.models.sumOf { it.value } + w.arsenal.sumOf { it.paidDucats }, t.id)
             assertEquals(Rosters.gloryCost(data, r), w.models.sumOf { it.valueGlory } + w.arsenal.sumOf { it.paidGlory }, t.id)
             assertEquals(emptyList(), w.models.filter { m -> m.paidDucats < 0 || m.kit.any { it.paidDucats < 0 } }, t.id)
+            // a Field Hospital goes to the Arsenal, where no model of the match has it
+            val stored = w.arsenal.any { it.id in data.rules && "ARSENAL" in data.rule(it.id).tags }
             fun shape(ids: List<String>) = ids.map { k -> data.model(k).let { d -> listOf(d.id, d.weapons.sorted(), d.gear.sorted(), d.abilities.sorted(), d.keywords.sorted(), d.kitSource) } }
-            assertEquals(shape(r.modelIds(data)), shape(w.toWarband(data).modelIds), t.id)
-            if (!cold) assertEquals(Rosters.modelCosts(data, r), w.toWarband(data).costs, t.id)
+            if (!stored) assertEquals(shape(r.modelIds(data)), shape(w.toWarband(data).modelIds), t.id)
+            if (!cold && !stored) assertEquals(Rosters.modelCosts(data, r), w.toWarband(data).costs, t.id)
             assertEquals(emptyList(), w.problems(data, t.ducats).map { it.text }, t.id)
             assertEquals(r.budget + (v?.budgetAdjust ?: 0) - Rosters.cost(data, r), w.strongbox, t.id)
         }

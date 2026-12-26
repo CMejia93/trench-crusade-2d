@@ -75,7 +75,7 @@ internal fun HudPauseScreen(
                 if (keyboard) add { TacticalButton(Tr.t("ui.keys.title"), { keys = true }, it.testTag("pause.keys"), filled = false) }
                 // APP-211
                 if (saver != null) add { TacticalButton(Tr.t("ui.hud.pause.save"), { saver.save() }, it.testTag("pause.save"), filled = false, enabled = !over) }
-                if (!online) add { TacticalButton(Tr.t("ui.hud.pause.restart"), { ask = PauseAsk.RESTART }, it, color = P.crimson, filled = false) }
+                if (!online && Holder.campaignGame == null) add { TacticalButton(Tr.t("ui.hud.pause.restart"), { ask = PauseAsk.RESTART }, it, color = P.crimson, filled = false) }
                 add { TacticalButton(Tr.t("ui.hud.pause.concede"), { ask = PauseAsk.CONCEDE }, it.testTag("pause.concede"), color = P.crimson, filled = false, enabled = !over) }
                 add { TacticalButton(Tr.t("ui.hud.pause.end"), { ask = PauseAsk.END }, it, color = P.crimson, filled = false) }
             }

@@ -26,6 +26,11 @@ data class Campaign(
     val players: List<CampaignPlayer>,
     /** The Campaign Phase being worked through after a game ([CampaignPhase]); null between games. */
     val phase: Phase? = null,
+    /** The games of this round still to play ([Rounds]). */
+    val fixtures: List<Fixture> = emptyList(),
+    val results: List<PlayedGame> = emptyList(),
+    /** The game a person is playing now ([LiveGames]). */
+    val live: LiveGame? = null,
     val version: Int = Campaigns.VERSION,
 )
 
@@ -90,6 +95,8 @@ data class CampaignModel(
     val scars: Int = 0,
     /** Promotion Dice rolled without a 6: after five the next one counts as a 6 (Rulebook p.55). */
     val promotionFails: Int = 0,
+    /** Tokens of the model key that a discovery gave the model (Holy DNA, the Golem's own...), by rule id (Rulebook pp.61-63). */
+    val gifts: List<String> = emptyList(),
     /** It cannot play the next game (Minor Wound, Rulebook p.54). */
     val sitsOut: Boolean = false,
 ) {
@@ -111,6 +118,8 @@ data class Item(
     val free: Boolean = false,
     /** It cannot leave its model: bought at that model's own price (Rulebook p.64), or its rules say so. */
     val bound: Boolean = false,
+    /** What the campaign did to the piece: a suit of Armour treated with Golgotha tektites, the item a Battlefield Title raised the limit of. */
+    val mark: String? = null,
 )
 
 /** The Warband Threshold Table (Rulebook p.52). */

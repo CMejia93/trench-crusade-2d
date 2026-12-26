@@ -1744,6 +1744,7 @@ class InteractiveSession(
             is Query.PointAim -> Reply.PointAim(previewPoint(q.id, q.at, q.sin))
             is Query.PointWays -> Reply.PointWays(pointWays(q.ids, q.at))
             is Query.Cover -> Reply.Cover(if (model(q.model) == null) emptyList() else coverFrom(q.model, q.at))
+            is Query.Report -> Reply.Report(if (prompt !is Prompt.GameOver) emptyList() else (0..1).map { tc.engine.campaign.MatchReport.of(state, it, q.forces[it], q.names[1 - it]) })
         }
     }
 

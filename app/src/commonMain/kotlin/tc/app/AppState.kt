@@ -31,6 +31,9 @@ object Holder {
     var setupTheirs: String? = null
     /** With [setupTheirs] = [RANDOM]: the faction it is drawn from; null = any. */
     var setupTheirFaction: String? = null
+    /** BUILD-1: the campaign on the screen, and the game of a campaign being played ([tc.engine.campaign.LiveGames.tag]). */
+    var campaign: String? = null
+    var campaignGame: String? = null
     /** The match being played came from Quick match: Game Over offers another at the same size (APP-14). */
     var lastWasQuick = false
     /** The saved options' defaults (AI style, ducats, base sizes) have been put into the match setup once for this process. */

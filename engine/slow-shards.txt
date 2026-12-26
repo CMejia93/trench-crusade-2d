@@ -33,3 +33,4 @@ LoopbackMatchTest 0
 DeckGameTest 1
 PlayerMapGameTest 1
 TwoLanguagesTest 1
+CampaignRunTest 2

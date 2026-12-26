@@ -1090,8 +1090,8 @@ internal fun Footer(
             }, m)
             is Prompt.GameOver, is Prompt.Failed -> Row(m, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 val online = LocalOnline.current
-                if (online != null) RematchButton(online, Modifier.weight(1f)) else TacticalButton(Tr.t("ui.game.over.restart"), onRestart, Modifier.weight(1f), filled = false)
-                TacticalButton(if (online != null) Tr.t("ui.online.leave") else if (Holder.lastWasQuick) Tr.t("ui.game.over.quick") else Tr.t("ui.game.over.new"), onExit, Modifier.weight(1f))
+                if (online != null) RematchButton(online, Modifier.weight(1f)) else if (Holder.campaignGame == null) TacticalButton(Tr.t("ui.game.over.restart"), onRestart, Modifier.weight(1f), filled = false)
+                TacticalButton(if (online != null) Tr.t("ui.online.leave") else if (Holder.campaignGame != null) Tr.t("ui.campaign.back") else if (Holder.lastWasQuick) Tr.t("ui.game.over.quick") else Tr.t("ui.game.over.new"), onExit, Modifier.weight(1f))
             }
             else -> {}
         }
