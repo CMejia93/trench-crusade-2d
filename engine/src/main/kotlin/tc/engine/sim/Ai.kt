@@ -53,7 +53,8 @@ private val ENDS_ACTIVATION = setOf("submit", "entropys-arrow", "call-of-the-fle
  * from the calculator), minus a penalty for ending in positions where enemies can hurt it. It only ever picks
  * from [GameState.legalActions], the same list a human would see.
  */
-class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms draw its shooters (0 only for the comparison tests). */ private val heightPull: Double = HEIGHT_PULL, /** SIM-44: what a gun that cannot fire yet counts for (0 only for the comparison tests). */ private val gunPull: Double = GUN_PULL) : Player {
+class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms draw its shooters (0 only for the comparison tests). */ private val heightPull: Double = HEIGHT_PULL, /** SIM-44: what a gun that cannot fire yet counts for (0 only for the comparison tests). */ private val gunPull: Double = GUN_PULL,
+    /** SIM-60: whether it plays for what a kill and a place score in its scenario (off only for the comparison tests). */ private val sceneDeeds: Boolean = true) : Player {
     /** SIM-51: told the score of the Dash [pickAction] settles on, for MechanicsProbe to count the ones that gain nothing; it changes no choice. */
     internal var onDash: ((Double) -> Unit)? = null
 
@@ -79,7 +80,9 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
         // Power of the Black Grail: the shield's Success Roll takes 2 DICE off the attack (or fails it) before it is rolled
         val k = resolved.spec.hitNet; val s = SuccessRoll.passChance(0).toDouble()
         val grail = if (w.kind == tc.engine.data.WeaponKind.RANGED && "black-grail-shield" in t.def.gear && !resolved.spec.autoHit) 1 - s + s * SuccessRoll.passChance(k - 2).toDouble() / SuccessRoll.passChance(k).toDouble() else 1.0
-        return value(g, t, odds, resolved.targetHasTough) * g.cleaveCount(w) * grail
+        // SIM-60: and what the kill scores; only the side that is playing knows its own Marks and Asset, so never for an enemy's attack
+        val scored = if (sceneDeeds && a.side == g.active?.side && !(resolved.targetHasTough && !t.toughUsed)) g.sceneKillWorth(a, w, t, ctx, aPos, tPos) * odds.pOutOfAction.toDouble() else 0.0
+        return (value(g, t, odds, resolved.targetHasTough) + scored) * g.cleaveCount(w) * grail
     }
 
     private fun bestMelee(g: GameState, a: ModelState, t: ModelState, aPos: Pos = a.pos, tPos: Pos = t.pos, charged: Boolean = false, dive: Boolean = false): Double =
@@ -485,7 +488,24 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
         return best
     }
 
-    private fun objectiveValue(g: GameState, m: ModelState, pos: Pos): Double = aiObjectiveValue(g, m, pos)
+    private fun objectiveValue(g: GameState, m: ModelState, pos: Pos): Double = maxOf(aiObjectiveValue(g, m, pos), if (sceneDeeds && m.side == g.active?.side) breakThrough(g, m, pos) else 0.0)
+
+    /**
+     * SIM-60, Linebreaker (II, Rulebook p.80): in the last two Turns the Asset wants to end an Activation in the enemy Deployment Zone, less what its side loses if it
+     * goes Out of Action there, as far as that is likelier than where it stands. 0 when it cannot get there in the Turns left. In the last Turn only an enemy still
+     * to be Activated can harm it.
+     */
+    private fun breakThrough(g: GameState, m: ModelState, pos: Pos): Double {
+        if (!g.linebreaker(m) || g.turn < g.maxTurns - 1) return 0.0
+        val b = g.board; val foe = 1 - m.side
+        fun steps(p: Pos) = if (Deployment.isLeft(g, foe)) maxOf(0, p.x - (b.fieldLeft + b.zoneDepth - 1)) else maxOf(0, b.fieldRight + 1 - b.zoneDepth - p.x)
+        // a Move and a Dash each Turn, this one's only as far as it is still to come
+        if (steps(m.pos) > g.moveStat(m) * 2 * (g.maxTurns - g.turn + 1)) return 0.0
+        val deed = 12.0 * g.scenario.deedVp.getValue("Linebreaker"); val d = steps(pos)
+        if (d > 0) return deed * (1.0 - d / 26.0).coerceAtLeast(0.0) * 0.5
+        fun lost(p: Pos) = minOf(1.0, g.enemiesOf(m).filter { g.turn < g.maxTurns || !it.activated }.sumOf { threat(g, m, p, it) } * 0.6 / maxOf(1, g.aiWorth(m)))
+        return (deed - 12.0 * g.scenario.rules.assetVp * (lost(pos) - lost(m.pos)).coerceAtLeast(0.0)).coerceAtLeast(0.0)
+    }
 
     override fun pickModel(g: GameState, cands: List<ModelState>, rng: Rng): ModelState =
         cands.maxByOrNull { m ->
