@@ -42,4 +42,4 @@ DOCS-7 labelled these campaign-only items "(not simulated)"; they belong to the 
 **Recommended model:** [Opus]. Christian (2026-12-17): every plan states the model to start it with; the tag on its 03 line.
 
 ## Amendment (2026-12-25, BUILD-1)
-Step 1 is done (`PowerClassTest` pins the Glory). Step 2 is now `2026-12-25-build-1-campaign-mode.md`, which holds the whole item: work from that file. The items listed here are in its phases C5 and C9.
+Step 1 is done (`PowerClassTest` pins the Glory). Step 2 is now `archive/2026-12-25-build-1-campaign-mode.md`, done 2026-12-26. The items listed here are in its phases C5 and C9.

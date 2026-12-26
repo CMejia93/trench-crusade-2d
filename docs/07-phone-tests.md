@@ -58,6 +58,13 @@ Hold the phone in landscape unless a step says otherwise. Tactical HUD on (the d
 
 ## B. Phone-only tests
 
+### BUILD-1 [PHONE]: a campaign, in portrait and landscape
+From: BUILD-1's pull request.
+1. Main menu > Campaign > a new one: pick a 700-ducat warband, a Patron and 6 games. Expect: the camp, with the standings, the next game and your warband, all readable in portrait.
+2. Play the game (Concede is enough), then Continue at Game Over. Expect: the after-battle steps, one after another, each with its dice.
+3. In the middle of a step close the app and open it again. Expect: the campaign is where you left it, with the same dice.
+4. In the Quartermaster buy a weapon, give it to a model, sell another piece. Expect: the lists scroll and every button can be reached with a thumb.
+
 ### APP-39 (L1): measure the lag. **Gate: decides whether APP-39 L3-L5 are needed.**
 From: the APP-39 L1 commit.
 1. Options > Show timings on. Play a game in 2D and Dash 6" with one of your models. Expect: a box at the left edge of the screen that keeps your last 4 actions (a tap on it copies them, so you can paste them), with lines such as "Dash: moves after N ms · animation waits N ms · N snapshots N ms · next choice after N ms (built in N ms)". Send the numbers for a Dash, a Move and a Shoot. One screenshot after the three is enough. A Dash waits about 3 seconds for its dice on purpose (APP-73): count its numbers from the moment the dice land.

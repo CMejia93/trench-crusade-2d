@@ -58,3 +58,36 @@ Item(uid, itemId, paidDucats, paidGlory, free, bound)
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| Thread, Opus | 2026-12-25T21:36:00-05:00 | 2026-12-26T02:55:00-05:00 | 5h 19m | PR 262, 8d493627: 5a442185 (C1), 616bf466 (C2), cf6b42aa (C3, C4), 4a87a7b8 (C5 to C7), c1634ce4 (C8) and the C9 commit | done |
+
+Balance run (20 campaigns of 4 AI warbands, 12 games each), averages per warband after each round:
+```
+round  value  ducats  glory  scars  models  elites  skills  (smallest warband)
+    1  684.8    2.7    0.0    0.0    8.3    2.3    0.0  4
+    2  780.9    7.1    0.9    0.2    9.3    3.0    0.7  5
+    3  877.6    9.7    1.6    0.6   10.6    3.5    3.0  6
+    4  981.6   30.9    1.8    1.1   11.9    4.1    4.5  6
+    5 1082.1   48.3    1.6    1.4   13.1    4.6    6.8  8
+    6 1180.2   56.4    1.9    1.8   14.3    4.8    8.4  10
+    7 1282.7   99.5    1.7    2.2   15.4    5.1   10.2  10
+    8 1383.9  130.1    1.7    2.6   16.5    5.2   12.1  10
+    9 1483.7  172.9    1.6    3.0   17.3    5.4   13.5  11
+   10 1583.2  206.7    1.9    3.2   18.4    5.6   15.1  12
+   11 1684.5  258.8    2.0    3.6   19.5    5.7   16.8  12
+   12 1783.3  305.0    2.0    3.8   21.2    5.7   18.2  12
+games 8655 s, between games 245 s, summed over the threads
+```
+
+## Outcome (2026-12-26)
+- **Intent:** the campaign of the Rulebook (pp.45-75) against three AI warbands, from the 700-ducat warband to the last game.
+- **Applied solution** (PR 262, 8d493627):
+  - `campaign/` in the engine: `Campaign` (the save, versioned), `CampaignRoster` (a warband as a roster and as a Force), `MatchReport` (the Force of a game and what is noted at its end), `CampaignPhase` (Trauma, Promotions, Reinforcements, Exploration, Quartermaster; a step is played again from its start with the saved answers on the same dice, so the app can close anywhere), `Quartermaster` (its acts are saved as they are done), `Exploration`, `Rounds` (pairs, scenario tables, standings) and `CampaignAi` (the rivals answer the same prompts).
+  - `Rosters.validate` takes `CampaignRules`; without them nothing changes. A model's skills and injuries are parts of its key, like its upgrades.
+  - Data: `campaign.json` (tables), the Injuries, the 36 general Skills, the 60 Patron Skills and the discoveries in `rules.json` (`CAMPAIGN-RULE`), with texts in both languages.
+  - App: Campaign in the main menu (up to 3), the camp, the Force, the after-battle steps, the Quartermaster, a model's sheet; the match is an ordinary one and "Continue" at Game Over goes on with the campaign.
+  - The factions' own campaign rules (C9); an item that only acts in a campaign says so (`CAMPAIGN-ONLY`) in place of "not simulated".
+- **Readings beyond the plan's** (the book is silent or unclear): a ransom is half the model's cost (Glory at 30 ducats each, at least 10), and an owner who cannot pay loses it; the same Injury twice is rolled again; a second Lost an Eye takes the model off the roster; a found piece sells for half its list price; a Location found again is Pillaged; the last game missed is a forfeit; standings go by Campaign Victory Points, then wins, then Glory; the Experience of a Re-creation is given in the next Promotions Step; Curse on Creation takes the six Grail Thralls of least value; Imported Wares are bound to their model; 30 Pieces of Silver needs 30 ducats in the Strongbox.
+- **For later plans:** `ForcePick` exists (SCENARIOS-24, part 1); Armoured Train's Field Strength of 15 does not (SCENARIOS-25).
+- **Found by the balance run and fixed:** a promotion made what a model already had illegal (Unseen Advance, the Scripture Guardian), and a model could take the same piece twice. The run needs `-PtestHeap=6g`: with the default heap 20 campaigns run out of memory.
+- **Left out:** campaigns between people. SIM-64 and BUILDER-33 (findings).
+- **Phone test:** 07, BUILD-1.
