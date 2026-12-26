@@ -119,7 +119,8 @@ import tc.engine.sim.batteryAnchors
 import tc.engine.sim.canStandAt
 import tc.engine.sim.retreatPointOk
 import tc.engine.sim.notSimulatedRolls
-import tc.engine.sim.objectiveController
+import tc.engine.sim.objectiveLeader
+import tc.engine.sim.sectionLeaders
 import tc.engine.sim.picksOf
 import tc.engine.sim.dangerousTo
 import tc.engine.sim.mineMarkers
@@ -334,7 +335,7 @@ import kotlin.concurrent.Volatile
     val turn: Int, val maxTurns: Int, val scenarioName: String, val models: List<ModelView>,
     val vpMine: Int, val vpTheirs: Int, val log: List<String>, val objectives: List<Pos>,
     val activeId: Int?,
-    /** 0 = you, 1 = the AI, -1 = nobody, one entry per objective. */
+    /** APP-242: who would score more from each objective if the Turn ended now ([objectiveLeader]): 0 = you, 1 = the opponent, -1 = nobody or both the same. */
     val objectiveOwners: List<Int> = emptyList(),
     val altars: List<AltarView> = emptyList(),
     val batteries: List<BatteryView> = emptyList(),
@@ -377,6 +378,8 @@ import kotlin.concurrent.Volatile
     val leftSide: Int = 0,
     /** SCENARIOS-24: the models left out of a halved Force, which are not in [models]. */
     val leftOut: List<Int> = emptyList(),
+    /** APP-242: as [objectiveOwners], for each Trench section of a scenario that scores them (IV), in the order of [tc.engine.sim.Board.scoredSections]; empty in any other. */
+    val sectionOwners: List<Int> = emptyList(),
 ) {
     companion object { val EMPTY = ViewState(0, 0, "", emptyList(), 0, 0, emptyList(), emptyList(), null) }
 }
@@ -1834,7 +1837,7 @@ class InteractiveSession(
             },
             g.vp[side], g.vp[1 - side], log.toList().takeLast(200).map { Tr.read(it) }, scenario.objectives, g.active?.id,
             valueWins = scenario.valueWins, silver = g.silver[side],
-            objectiveOwners = scenario.objectives.map { o -> val c = g.objectiveController(o); if (c < 0) -1 else if (c == side) 0 else 1 },
+            objectiveOwners = scenario.objectives.map { o -> val c = g.objectiveLeader(o); if (c < 0) -1 else if (c == side) 0 else 1 },
             altars = g.altars.filter { it.placed }.map { AltarView(it.owner == side, it.cells, it.tortured, it.blood, it.sin) },
             batteries = g.batteries.filter { it.placed }.map { BatteryView(it.owner == side, it.cells, it.firedTurn == g.turn && g.turn > 0) },
             active = if (g.active == null) null else g.act.let { ActiveInfo(it.movedOrCharged, it.dashed, it.shot, it.fought, it.standingUp) },
@@ -1850,6 +1853,7 @@ class InteractiveSession(
             picks = picks, picksTheirs = picksTheirs,
             markers = g.scene.markers.filter { !it.gone }.map { MarkerView(it.kind, it.number, it.at.x / 100f, it.at.y / 100f, it.at.cell, if (it.claimedBy < 0) -1 else if (it.claimedBy == side) 0 else 1, it.height.toFloat()) } +
                 g.mineMarkers().map { MarkerView(tc.engine.sim.SceneMarkerKind.MINE, it.number, it.at.x / 100f, it.at.y / 100f, it.at.cell, if (it.side == side) 0 else 1, it.height.toFloat(), it.live.takeIf { _ -> it.known || it.side == side }) },
+            sectionOwners = g.sectionLeaders().map { if (it < 0) -1 else if (it == side) 0 else 1 },
             leftSide = g.leftSide, leftOut = g.models.filter { it.benched }.map { it.id },
             waitingMine = g.awaitingOf(side).size, waitingTheirs = g.awaitingOf(1 - side).size,
             attacking = if (g.scene.attacker < 0) null else g.scene.attacker == side,

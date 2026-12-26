@@ -786,8 +786,8 @@ object TableMeshes {
             if (dx != 0) (if (dx < 0) ax else bx).let { edge(V3(it, 0.0, az), V3(it, 0.0, bz)) } else (if (dy < 0) az else bz).let { edge(V3(ax, 0.0, it), V3(bx, 0.0, it)) }
             if (rests(p, dx, dy)) continue
             val side = s.flat
-            val foot = board.decks[s]?.takeIf { it.h < d.h }?.h?.toDouble() ?: below(side)       // SCENARIOS-25: down to the bridge, not to the ground under it
-            if (ladder && board.inBounds(side) && top - foot > 1) { ladder(b, a, c, n, foot, top); ladder = false }
+            fun foot() = board.decks[s]?.takeIf { it.h < d.h }?.h?.toDouble() ?: below(side)       // SCENARIOS-25: down to the bridge, not to the ground under it
+            if (ladder && board.inBounds(side) && top - foot() > 1) { ladder(b, a, c, n, foot(), top); ladder = false }
             if (d.post && !held && ground < low - 1e-9) {
                 val cx = (a.x + c.x) / 2 - n.x * half * 1.5; val cz = (a.z + c.z) / 2 - n.z * half * 1.5
                 b.skin(boards, boards, tone, turnSide = true)
