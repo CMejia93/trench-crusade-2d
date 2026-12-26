@@ -141,7 +141,7 @@ object Maps {
     /**
      * SCENARIOS-25: Armoured Train's own table (Rulebook p.84), a 48" square with zones 12" deep and 24" between them, built by the 36" tables' rules
      * (a trench along each zone's front, two levels, the same density of terrain). The two embankments (12" x 20", 5" high), the bridge that joins them and the three wagons stand
-     * where the map shows them. Beside the line lies what the crash threw off it; behind the trenches, the halt the train was making for. The ways round and under the train stay open.
+     * where the map shows them. Beside the line lies what the crash threw off it; the ground behind the trenches is bare. The ways round and under the train stay open.
      */
     val armouredTrain = MapLayout(
         "derailed-train", "Derailed Train", 48, 48, listOf(
@@ -155,21 +155,15 @@ object Maps {
             S(TP.barricadeV(3), 28, 7, "bank-planks").with(onTopOf = "embankment"),
             S(TP.supplyDump(), 26, 15, "bank-dump").with(onTopOf = "embankment"),
             S(TP.barrels(), 19, 16, "bank-barrels").with(onTopOf = "embankment"),
-            // beside the line: a wagon that rolled down the bank, a gun deck level with the tracks, shell holes and wire
+            // beside the line: a wagon that rolled down the bank, a ruined house, a gun deck, shell holes and wire. Nothing stands behind the trenches (Christian, 2026-12-26)
             S(TP.wagonOnSide().turned(1), 14, 1, "fallen-wagon"),
             S(TP.craterField(4, 3), 13, 10, "craters"),
-            S(TP.sandbagEmplacement(), 14, 15, "post"),
-            S(TP.crateStack(), 15, 21, "stack"),
+            S(PlacePieces.building("gardeners-lodge").with(name = "Ruined house"), 14, 15, "house"),
             S(TP.statue(TerrainPieces.StatueFigure.SAINT), 15, 27, "statue"),
-            S(TP.wireField(2, 4), 15, 31, "wire"),
+            S(TP.sandbagEmplacement(), 14, 30, "post"),
+            S(TP.crateStack(), 15, 35, "stack"),
             S(TP.gunDeck(6, 4).turned(1), 14, 38, "deck"),
-            // behind each trench: the halt the train was making for
-            S(PlacePieces.building("gardeners-lodge").with(name = "Ruined house"), 0, 1, "house"),
-            S(TP.coalHeap(4), 0, 10, "coal"),
-            S(TP.stationPlatform(8).turned(1), 0, 17, "platform"),
-            S(TP.waterTower(), 0, 28, "tower"),
-            S(TP.supplyDump(), 0, 35, "dump"),
-            S(TP.rubbleHeap(), 0, 41, "rubble"),
+            S(TP.wireField(2, 3), 15, 45, "wire"),
         ),
         "map.derailed_train_blurb", levels = listOf(3, 5, 8),
         scene = "map.derailed_train_scene", logic = "map.derailed_train_logic", madeFor = listOf("V"), zone = 12,

@@ -99,6 +99,9 @@ object Deployment {
         return Comparator { p, q -> if (p.x != q.x) (p.x - q.x) * d else if (p.y != q.y) (p.y - q.y) * d else p.up - q.up }
     }
 
+    /** SCENARIOS-25: how much worse than the trench a shooter of the AI finds the ground behind it. */
+    private const val MAX_BEHIND = 8.0
+
     internal fun backRanks(m: ModelState) = (m.def.ranged ?: -9) > (m.def.melee ?: -9)
 
     /** A sensible AI placement: shooters at the back (in cover if they can), fighters at the front, a little noise. */
@@ -106,9 +109,11 @@ object Deployment {
         val free = allowedCells(g, m).toList().ifEmpty { zoneCells(g, m.side, m) }.sortedWith(fromOwnEdge(g, m.side))
         val left = isLeft(g, m.side)
         val mid = (g.board.height - 1) / 2.0
+        // SCENARIOS-25: in a zone deeper than its trench a shooter counts from the trench's back column; the bare ground behind it is its last choice
+        val back = if (g.board.zoneDepth > Maps.ZONE && g.board.features.any(Maps::isZoneTrench)) g.board.zoneDepth - Maps.ZONE + Maps.REAR_BANK else 0
         return free.maxByOrNull { p ->
             val depth = if (left) p.x - g.board.fieldLeft else g.board.fieldRight - p.x          // 0 = back edge (the battlefield's), zone depth - 1 = frontmost column
-            var s = if (backRanks(m)) -depth * 1.0 else depth * 1.0
+            var s = if (!backRanks(m)) depth * 1.0 else if (depth < back) -MAX_BEHIND - depth else -(depth - back) * 1.0
             if (backRanks(m) && p.up != 0) s += 1.5                                            // MOVE-17: a deck to shoot from
             if (backRanks(m) && g.board.at(p).let { it == Terrain.COVER || it == Terrain.BLOCKER }) s += 1.5
             // SCENARIOS-5 P3: the zone trench's corridor, behind its bank, before the open gaps; SCENARIOS-12 P1: no bank in the zone now, so a shooter

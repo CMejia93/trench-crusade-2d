@@ -123,7 +123,7 @@ class ZoneTrenchTest {
         assertTrue(Maps.all.all { l -> Maps.board(l).features.any { Maps.isZoneTrench(it) } })
     }
 
-    /** SCENARIOS-25, Rulebook p.31, p.84: a 12" zone has a corridor 4" wide along its front between two banks 3" high and at most 12" long, and level ground behind it with terrain of its own. */
+    /** SCENARIOS-25, Rulebook p.31, p.84: a 12" zone has a corridor 4" wide along its front between two banks 3" high and at most 12" long, and bare level ground behind it. */
     @Test fun `a 12 inch zone has the trench along its front and level ground behind`() {
         val made = (1L..3L).map { (MapGenerator.generate(MapProfile.SQUARE_48, it) as MapGenSuccess).layout }
         for (l in made + Maps.armouredTrain) {
@@ -140,7 +140,7 @@ class ZoneTrenchTest {
                 assertTrue(fronts.any { it.cells.first().x < b.width / 2 == left && it.cells.map { c -> c.y }.toSet() == rows }, l.id)
             }
             for (y in Maps.zoneTrenchGaps(48)) for (x in 6 until 14) for (p in listOf(Pos(x, y), Pos(51 - x, 47 - y))) assertTrue(b.heightAt(p) == 0 && b.passable(p), "${l.id} $p is a way out")
-            assertTrue(b.features.any { f -> f.cells.all { it.x < 4 } } && b.features.any { f -> f.cells.all { it.x > 47 } }, "${l.id}: terrain behind each trench")
+            for (y in 0 until 48) for (x in (0 until 6) + (46 until 52)) assertTrue(b.featureAt(Pos(x, y)) == null && b.heightAt(Pos(x, y)) == 0, "${l.id}: nothing stands behind a trench (Christian, 2026-12-26), ($x, $y)")
             assertEquals(b.features.map { it.id }.toSet(), Maps.board(MapIo.fromJson(MapIo.toJson(l))).features.map { it.id }.toSet())
         }
         assertEquals(setOf(9, 10, 11, 24, 25, 26), Maps.zoneTrenchGaps(36), "a 36\" table keeps its two")
@@ -153,23 +153,35 @@ class ZoneTrenchTest {
 
     @Test fun `the AI sets fighters up in the trench and shooters behind the parapet`() {
         // SCENARIOS-12 P1: no bank in the zone now; a shooter takes the corridor's front column, right behind the parapet, a fighter keeps the corridor
-        val sc = Scenario.SKIRMISH.withMap(bare)
+        // SCENARIOS-25: in a 12" zone too, whose trench has bare ground behind it
+        for ((sc, fronts) in listOf(Scenario.SKIRMISH.withMap(bare) to (7 to 36), Scenario.V to (11 to 40))) {
         val ids = listOf("janissary", "azeb-skirmisher", "yuzbasi", "sultanate-assassin")
         val kinds = HashSet<Boolean>()
         for (id in ids) {
-            var right = 0
+            if (sc.id == "V" && id == "sultanate-assassin") continue       // p.77: an Infiltrator that deploys normally may stand up to 6" outside the zone
+            var right = 0; var last: Pos? = null
             repeat(20) { i ->
                 val g = Simulator.newGameUndeployed(data, cache, Warband("a", listOf(id)), Warband("b", listOf("azeb-skirmisher")), true, sc, ArrayList())
                 val m = g.models[0]
                 val shooter = (m.def.ranged ?: -9) > (m.def.melee ?: -9)
                 kinds += shooter
-                val p = Deployment.aiChoose(g, m, SeededRng(i.toLong()))
-                val front = if (Deployment.isLeft(g, m.side)) 7 else 36
+                val p = Deployment.aiChoose(g, m, SeededRng(i.toLong())); last = p
+                val front = if (Deployment.isLeft(g, m.side)) fronts.first else fronts.second
                 if (if (shooter) Deployment.onZoneTrench(g.board, p) && p.x == front else g.board.at(p) == Terrain.TRENCH) right++
             }
-            assertTrue(right >= 15, "$id: $right of 20")
+            assertTrue(right >= 15, "${sc.id} $id: $right of 20, last $last")
         }
         assertEquals(setOf(true, false), kinds, "both kinds tried")
+        }
+    }
+
+    /** SCENARIOS-25: a wide base does not fit the trench's front column; its shooter stands farther back in the trench or a gap, not on the bare ground behind. */
+    @Test fun `the AI's wide shooters stay off the bare ground behind a deep zone's trench`() {
+        for (id in listOf("mech-infantry", "scripture-guardian", "scripture-guardian-sultanate")) repeat(10) { i ->
+            val g = Simulator.newGameUndeployed(data, cache, Warband("a", listOf(id)), Warband("b", listOf("azeb-skirmisher")), true, Scenario.V, ArrayList())
+            val p = Deployment.aiChoose(g, g.models[0], SeededRng(i.toLong()))
+            assertTrue(p.x in 8..11 || p.x in 40..43, "$id at $p")
+        }
     }
 
     @Test fun `p77 p31 every cell of a free zone takes a model, and nobody is set up on the parapet`() {

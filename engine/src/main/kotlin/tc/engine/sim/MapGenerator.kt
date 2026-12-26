@@ -430,17 +430,6 @@ object MapGenerator {
             val p = coverPiece(rng.nextInt(24), rng)          // not the sandbag bank: its flat 1" top is no level (the validator's second-level)
             place(p, "cov", listOf(1)) { x, y -> i % 2 == 1 || markers.isEmpty() || markers.any { cheb(Pos(x + p.w / 2, y + p.h / 2), it) <= 8 } }
         }
-        // ---- SCENARIOS-25: a deep zone has level ground behind its trench; pieces stand there too, 2" clear of the trench's rear bank
-        val rear = zone - Maps.ZONE - Maps.TRENCH_CLEAR
-        if (rear > 0) repeat(pick(3, 5)) {
-            val p = when (rng.nextInt(7)) {
-                0 -> TerrainPieces.scaffoldTower(4, 5); 1 -> TerrainPieces.craterField(4, 4); 2 -> TerrainPieces.supplyDump(); 3 -> TerrainPieces.crateStack()
-                4 -> PlacePieces.building("gardeners-lodge").with(name = "Ruined house"); 5 -> TerrainPieces.sandbagEmplacement(); else -> TerrainPieces.rubbleHeap(0)
-            }
-            val spots = (0..rear - p.w).flatMap { x -> (0..H - p.h).map { Pos(x, it) } }.filter { at -> footprint(p, at.x, at.y).all { c -> (-3..3).all { dx -> (-3..3).all { dy ->
-                Pos(c.x + dx, c.y + dy).let { q -> q.x !in 0 until W || q.y !in 0 until H || !occ.taken[q.y * W + q.x] } } } } }
-            if (spots.isNotEmpty()) put(p, spots[rng.nextInt(spots.size)], nextId("rear"))
-        }
         // ---- SCENARIOS-17: no smoke on a table (Christian, 2026-12-23), but its rolls and its failure stay, so a seed gives the other pieces it always gave
         repeat(profile.smokeClouds) {
             val p = TerrainPieces.smokeCloud(4, 3)
