@@ -1,13 +1,13 @@
 // BUILD-23: the web site in Firefox, WebKit (which stands in for Safari) and Chromium, with Playwright. .github/workflows/web.yml runs it.
 //   node tools/test_web_browsers.mjs <web-site> <web-host-site> <the JVM's lines> <screenshot folder> [browser..]
 // For each browser: the engine's Worker hosts a match for another player (APP-109); it plays a match (with an Undo), the page is closed, the saved match goes on and ends as on the JVM (the pages of
-// test_web_host.mjs); the site opens to its menu; a match shows its table in 3D (APP-120); and a browser without the new Wasm exceptions (try_table, BUILD-33) is told it is not supported.
+// test_web_host.mjs); the site opens to its menu; it makes no sound before the first press and does after it (APP-244); a match shows its table in 3D (APP-120); and a browser without the new Wasm exceptions (try_table, BUILD-33) is told it is not supported.
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'
 import * as playwright from 'playwright'
 
 const [siteDir, hostDir, expected, shots, ...names] = process.argv.slice(2)
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.wasm': 'application/wasm', '.json': 'application/json',
-  '.png': 'image/png', '.webp': 'image/webp', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain' }
+  '.png': 'image/png', '.webp': 'image/webp', '.ogg': 'audio/ogg', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain' }
 
 /** The folder on a free port, with the headers that let a page share memory with its Worker. */
 async function serve(dir) {
@@ -140,6 +140,34 @@ async function table3d(browser, url, shot) {
   return 'the table in 3D, also after 20 switches'
 }
 
+/** APP-244: no sound before the first press, then every sound file loads and a button is heard. Only Chromium has to: the others may have no sound device or no Ogg here, and say so. */
+async function sounds(browser, url, must) {
+  const page = await browser.newPage({ viewport: { width: 1366, height: 768 } }), problems = [], files = []
+  page.on('console', m => { if (m.text().startsWith('No sound')) problems.push(m.text()) })
+  page.on('response', r => { if (r.url().endsWith('.ogg')) files.push(r.status()) })
+  await page.addInitScript(() => {
+    window.made = []; window.started = 0
+    const Real = window.AudioContext
+    if (Real) window.AudioContext = class extends Real { constructor() { super(); window.made.push(this) } }
+    const start = AudioBufferSourceNode.prototype.start
+    AudioBufferSourceNode.prototype.start = function (...a) { window.started++; return start.apply(this, a) }
+  })
+  const now = () => page.evaluate(() => ({ contexts: window.made.length, state: window.made[0]?.state, started: window.started }))
+  await page.goto(url)
+  await page.waitForFunction(() => document.getElementById('loading') === null, null, { timeout: 120000 })
+  await page.waitForTimeout(2000)
+  const before = await now()
+  if (before.contexts || files.length) problems.push(`before the first press: ${JSON.stringify(before)}, ${files.length} files`)
+  await press(page, 'QUICK MATCH'); await page.waitForTimeout(5000)
+  await press(page, 'START'); await page.waitForTimeout(1000)
+  const after = await now()
+  if (after.contexts !== 1 || after.state !== 'running' || !after.started) problems.push(`after two presses: ${JSON.stringify(after)}`)
+  if (!files.length || files.some(s => s !== 200)) problems.push(`sound files: ${files.length}, not found: ${files.filter(s => s !== 200).length}`)
+  await page.close()
+  if (problems.length && must) throw new Error(problems.join('\n  '))
+  return problems.length ? `not here: ${problems.join('; ')}` : `${files.length} files, ${after.started} played`
+}
+
 async function tooOld(browser, url) {
   const page = await browser.newPage()
   // as a browser that has WebAssembly GC and does not know try_table (0x1f)
@@ -161,7 +189,7 @@ for (const name of names.length ? names : ['firefox', 'webkit', 'chromium']) {
     browser = await playwright[name].launch(name === 'firefox' && process.env.DISPLAY ? { headless: false, firefoxUserPrefs: { 'webgl.force-enabled': true } } : {})
     console.log(`${name} ${browser.version()}`)
   } catch (e) { console.log(`${name}: did not start: ${e.message}`); failed++; continue }
-  for (const [what, run] of [['worker', () => worker(browser, host.url)], ['site', () => menu(browser, site.url, path.join(shots, `${name}.png`))], ['3D table', () => table3d(browser, site.url, path.join(shots, `${name}-3d.png`))], ['old browser', () => tooOld(browser, site.url)]]) {
+  for (const [what, run] of [['worker', () => worker(browser, host.url)], ['site', () => menu(browser, site.url, path.join(shots, `${name}.png`))], ['3D table', () => table3d(browser, site.url, path.join(shots, `${name}-3d.png`))], ['sound', () => sounds(browser, site.url, name === 'chromium')], ['old browser', () => tooOld(browser, site.url)]]) {
     try { console.log(`  ${what}: ${await run()}`) } catch (e) { console.log(`  ${what}: FAILED: ${e.message}`); failed++ }
   }
   await browser.close()
