@@ -78,4 +78,32 @@ Commits: `SCENARIOS: SCENARIOS-21 P2 six places, each built for a scenario (Rule
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
-| P1 to P4, in progress | 2026-12-25 5:53 PM | | | branch `claude/project-thread-dz8mkm` | P1 approved by Christian 2026-12-25 (all six). Places, texts, moved tests, old tables out and the grouped list are written. Left: read the first quick run, compile and test the app, P3 (1,200 games a place; the 200-game lean had the Factory 11% to the left; its gantry ends were opened after that), findings, PR. The balance runner and the picture scripts are in `build/scenarios-21/` of the worktree |
+| Thread, Opus | 2026-12-25T17:53:00-05:00 | 2026-12-25T18:22:00-05:00 | 29m | none (probes) | gate: Christian approves the six designs (he did at 6:57 PM, all six) |
+| Thread, Opus | 2026-12-25T18:57:00-05:00 | 2026-12-25T19:06:00-05:00 | 9m | PR 259 | part: P2, most of P4; paused: usage limit |
+| Thread, Opus | 2026-12-25T21:27:00-05:00 | 2026-12-26T01:22:52-05:00 | 3h 55m | PR 259 | done, most of it waiting for games |
+
+Started 2026-12-25T17:53:00-05:00 · Resolved 2026-12-26T01:22:52-05:00 · Elapsed 7h 29m · Active 4h 33m
+
+## Outcome (2026-12-26)
+- **Intent:** tables that are real places, each built for one scenario, in place of the six hand-made ones that all looked alike.
+- **Applied solution** (PR 259):
+  - `sim/Places.kt`: `PlacePieces` (27 buildings from floor plans, stone blocks, bandstand, loading stage) and `Places` (the six). `MapLayout.madeFor` is a list, the home scenario first; `Maps.places`, `Maps.madeFor`. New piece: `TerrainPieces.canalSideBasin`.
+  - The six old tables, their texts and Spanish names are gone. A saved setup that names one falls back to the scenario's table.
+  - The table list (`Setup.tableChoices`): Built for the scenario, Other places, Random ground, Your maps.
+  - Map editor: a small piece can stand on a building's clear floor, as the Factory's machines do.
+  - SIM-62: an engine crash the games found (`docs/fixed-bugs.md`).
+  - Tests: `PlacesTest`; about 25 test classes moved to the places or bare boards. Re-seeded: `PointTargetSessionTest` (46, 96, 138), `SpellSheetTest` (9).
+- **Sides (P3), right minus left, AI against itself with the same lists; chance is about 3% at 1,200 games and 5% at 400:**
+
+| Place | Home, 1,200 games | Others, 400 games | Changed for it |
+|---|---|---|---|
+| Crossroads | I -0.8%, -1.0% (first +8.3%) | XII +1.0% | a wire field moved from the left's way to the right's; the chapel's south door 2" wide |
+| Villa | I +1.9% | XII +2.8% | |
+| Town Square | Elimination +0.8% | XII -0.5%, VII +1.5% | |
+| Factory | XII -2.8% (first -7.8%) | Elimination -3.3% | the coal bunker turned round: its ladder and parapet serve the right |
+| Train Station | Elimination -0.8% | XII +9.8%, then -3.0% over 1,200; VII +5.0% | |
+| Canal Docks | IX +4.0% (382 of 1,200 drawn) | XII +1.3% | |
+
+- **Differences from the plan:** the old tables went with P2, not P4. SCENARIOS-23 landed meanwhile on two old tables: VII moved to the Train Station and the Town Square, III to the Burnt Convoy (a random table, No Man's Land as p.81 asks). III leans left on every table with terrain: Crossroads -13.8% and -13.3%, Villa -22.7%, Burnt Convoy -8.6% though its halves match, an empty table -2.3%. IX has one table built for it, the Canal Docks, since no other has a trench from edge to edge.
+- **Left out:** SIM-63 (finding), III's lean. The measuring scripts and picture sheets are kept out of git in `build/scenarios-21/` of the PC's main folder (`snap.sh`, `lean.sh`, `ZzLean.kt`, `sheet.py`), for SCENARIOS-29.
+- **Phone test:** smoke check, step 2.
