@@ -40,12 +40,14 @@ class MovementCostOracleTest {
     /** A step up of more than 1" that is a sheer surface to Climb: trench walls up to 3" are Open terrain (Rulebook p.19), the outer sides of a trench's bank too (MOVE-21), and so is a face with a ladder (MOVE-5). */
     private fun climbsUp(b: Board, from: Pos, to: Pos, mm: Int = 25): Boolean {
         val up = b.standHeight(to, mm) - b.standHeight(from, mm)
-        val trenchWall = (b.at(to) == Terrain.TRENCH || b.at(from) == Terrain.TRENCH) && Math.abs(up) <= 3
         // MOVE-21: a side of a trench's bank (a zone parapet or a trench piece) of up to 3" is a trench wall, unless the higher cell has a wall or blocker on it; any
         // other side of raised ground of more than 1" is a Climb (Christian, stricter than p.30)
         val top = if (up >= 0) to else from
         val bank = b.featureAt(top)?.let { it.id.startsWith("zone-parapet-") || it.kind == FeatureKind.TRENCH_CORRIDOR } == true
         val bankSide = Math.abs(up) <= 3 && bank && b.obstacleAt(top) == 0
+        // MOVE-23: beside a trench's floor only the trench itself (its floor, its bank) and the table around a dug one are its wall, never what stands there
+        val beside = b.at(to) == Terrain.TRENCH || b.at(from) == Terrain.TRENCH
+        val trenchWall = beside && Math.abs(up) <= 3 && b.heightAt(top) == b.groundAt(top) && (b.at(top) == Terrain.TRENCH || bank || b.groundAt(top) <= 0)
         return up > 1 && !trenchWall && !bankSide && !b.ladderBetween(from, to)
     }
 

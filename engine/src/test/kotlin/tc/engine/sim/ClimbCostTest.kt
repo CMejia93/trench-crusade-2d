@@ -15,10 +15,12 @@ import kotlin.test.assertTrue
 class ClimbCostTest {
     private val data = TestShared.data
 
-    /** Ground on columns 0-4, a platform [high]" up from column 5. */
+    /** Ground on columns 0-4, a platform [high]" up from column 5; with [trench] a trench's floor and its bank. */
     private fun board(high: Int, ladders: Set<Pos> = emptySet(), trench: Boolean = false): Board {
         val w = 12; val h = 7
-        return Board(w, h, List(w * h) { i -> if (trench && i % w < 5) Terrain.TRENCH else Terrain.OPEN }, List(w * h) { i -> if (i % w >= 5) high else 0 }, ladders = ladders)
+        val bank = (0 until w * h).filter { it % w >= 5 }.map { Pos(it % w, it / w) }.toSet()
+        return Board(w, h, List(w * h) { i -> if (trench && i % w < 5) Terrain.TRENCH else Terrain.OPEN }, List(w * h) { i -> if (i % w >= 5) high else 0 }, ladders = ladders,
+            features = if (trench) listOf(TerrainFeature(Maps.ZONE_PARAPET_ID + "1-a", FeatureKind.RAISED_GROUND, "Parapet", bank)) else emptyList())
     }
 
     private fun game(b: Board, id: String = "janissary", at: Pos = Pos(4, 3)): GameState {
@@ -147,6 +149,36 @@ class ClimbCostTest {
             assertFalse(g.climbs(n, c), "$n -> $c"); assertFalse(g.falls(c, n), "$c -> $n")
         }
         assertTrue(sides > 0)
+    }
+
+    // ---- MOVE-23 (Rulebook p.19, "Trench Walls up to 3” high"): only a trench's own walls are Open, not whatever stands beside it ----
+    /** A trench's floor at height [floor] on columns 0-4; from column 5 ground [ground]" high with an obstacle [obst]" high on it (on column 5 alone when nobody can stand on it). */
+    private fun beside(floor: Int, ground: Int, obst: Int = 0, look: Look = Look.NONE, features: Boolean = true): Board {
+        val w = 12; val h = 7; val right = { i: Int -> if (look.standable) i % w >= 5 else i % w == 5 }
+        val top = (0 until w * h).filter(right).map { Pos(it % w, it / w) }.toSet()
+        return Board(w, h, List(w * h) { i -> if (!right(i)) Terrain.TRENCH else if (obst > 0) Terrain.BLOCKER else Terrain.OPEN }, List(w * h) { i -> if (right(i)) ground else floor },
+            obstacles = List(w * h) { i -> if (right(i)) obst else 0 }, looks = List(w * h) { i -> if (right(i)) look else Look.NONE },
+            features = if (features) listOf(TerrainFeature("x", if (obst > 0) FeatureKind.OTHER else FeatureKind.RAISED_GROUND, "Piece", top)) else emptyList())
+    }
+
+    @Test fun `p19 crates, walls and platforms beside a trench are climbed with a roll and their height`() {
+        for ((what, b) in listOf("a 2\" crate stack" to beside(0, 0, 2, Look.CRATE_STACK), "2\" of crates" to beside(0, 0, 2, Look.CRATES), "a 3\" wall" to beside(0, 0, 3, Look.STONE_WALL),
+            "a 3\" platform" to beside(0, 3), "a 2\" platform at the lip of a dug trench" to beside(-1, 2))) {
+            val g = game(b); val m = g.models[0]; val up = b.heightAt(Pos(5, 3)) - b.heightAt(Pos(4, 3))
+            assertTrue(g.climbs(Pos(4, 3), Pos(5, 3), m), what); assertEquals(up >= 3, g.falls(Pos(5, 3), Pos(4, 3), m), "$what, down")
+            // a piece nobody can stand on is climbed over, to the ground beyond it
+            val over = !b.standableAt(Pos(5, 3))
+            val plan = assertNotNull(g.movePlanH(m, Pos(if (over) 6 else 5, 3), budget = 600), what)
+            if (over) assertTrue(plan.len >= up * 100, "$what for ${plan.len}") else assertEquals(up * 100, plan.len, what)
+            assertEquals(listOf("RISKY CLIMB"), g.routeTests(m, plan, dash = false).map { it.first }, what)
+        }
+    }
+
+    @Test fun `p19 a dug trench 3 inches deep is Open up to the table`() {
+        for (b in listOf(beside(-3, 0, features = false), beside(-3, 0))) {
+            val g = game(b); val m = g.models[0]
+            assertFalse(g.climbs(Pos(4, 3), Pos(5, 3), m)); assertFalse(g.falls(Pos(5, 3), Pos(4, 3), m))
+        }
     }
 
     @Test fun `p19 a wall standing on a trench's bank is not its side and is still a climb`() {

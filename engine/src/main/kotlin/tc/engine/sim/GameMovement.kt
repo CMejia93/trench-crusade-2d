@@ -175,21 +175,27 @@ internal class Search(val cost: Map<Pos, Int>, val risk: Map<Pos, Int>, val pare
 
 /**
  * Trench walls up to 3" high are treated as Open terrain (rulebook p.19): a step between a TRENCH cell and the ground beside it that rises or
- * drops no more than 3" is an ordinary move, with no climb, no Falling roll and no extra movement.
+ * drops no more than 3" is an ordinary move, with no climb, no Falling roll and no extra movement. MOVE-23: only the trench's own walls are: the higher cell
+ * is trench floor, a trench's bank ([trenchBank]) or the table beside a dug trench, with no obstacle on it. Crates, walls and platforms beside a trench are climbed.
  */
-fun GameState.trenchWall(from: Pos, to: Pos, m: ModelState? = null) = (board.at(from) == Terrain.TRENCH || board.at(to) == Terrain.TRENCH) && Math.abs(standHeight(to, m) - standHeight(from, m)) <= 3
+fun GameState.trenchWall(from: Pos, to: Pos, m: ModelState? = null): Boolean {
+    if ((board.at(from) != Terrain.TRENCH && board.at(to) != Terrain.TRENCH) || Math.abs(standHeight(to, m) - standHeight(from, m)) > 3) return false
+    val top = higher(from, to, m)
+    return trenchBank(top) || (board.obstacleAt(top) == 0 && (board.at(top) == Terrain.TRENCH || board.groundAt(top) <= 0))
+}
+/** The higher of two cells for `m` (the second when they are level). */
+private fun GameState.higher(from: Pos, to: Pos, m: ModelState?): Pos = if (standHeight(to, m) >= standHeight(from, m)) to else from
+/** MOVE-21: a trench's bank: a zone parapet, or a trench piece's own ground, with no obstacle on it. */
+private fun GameState.trenchBank(top: Pos): Boolean =
+    board.obstacleAt(top) == 0 && board.featureAt(top).let { Maps.isParapet(it) || it?.kind == FeatureKind.TRENCH_CORRIDOR }
 /**
  * MOVE-16, MOVE-21: a side of a trench's bank (a zone parapet, or a trench piece's own raised ground) that rises or drops no more than 3" is Open terrain: a
  * trench wall (Rulebook p.19, Terrain), on its outer side too. Any other side of more than 1" (stairs from the side, platforms, bastions, gun decks) is a Climb
  * unless it has a ladder. That is stricter than p.30, which leaves steep sides of raised ground up to 3" Open: Christian's rule (2026-12-23), since only
  * ladders, ramps, ropes and stairs are climbed with no Risky roll. The higher of the two cells carries no obstacle: a wall or blocker on the bank is not its side.
  */
-fun GameState.raisedSide(from: Pos, to: Pos, m: ModelState? = null): Boolean {
-    if (Math.abs(standHeight(to, m) - standHeight(from, m)) > 3) return false
-    val top = if (standHeight(to, m) >= standHeight(from, m)) to else from
-    val piece = board.featureAt(top)
-    return (Maps.isParapet(piece) || piece?.kind == FeatureKind.TRENCH_CORRIDOR) && board.obstacleAt(top) == 0
-}
+fun GameState.raisedSide(from: Pos, to: Pos, m: ModelState? = null): Boolean =
+    Math.abs(standHeight(to, m) - standHeight(from, m)) <= 3 && trenchBank(higher(from, to, m))
 /** A step that is Open terrain whatever its height, up to 3": a trench wall ([trenchWall], p.19) or a side of a trench's bank ([raisedSide]). */
 fun GameState.openStep(from: Pos, to: Pos, m: ModelState? = null) =
     // MOVE-17: the edge of a deck is neither a trench wall nor a side of a trench's bank
