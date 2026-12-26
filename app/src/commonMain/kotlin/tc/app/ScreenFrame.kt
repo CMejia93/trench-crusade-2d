@@ -56,7 +56,7 @@ fun ScreenTopBar(title: String, onBack: () -> Unit, actions: @Composable RowScop
     val back = Tr.t("ui.back.desc")
     val backButton = @Composable {
         Box(
-            Modifier.size(48.dp).clickable(role = Role.Button, onClick = onBack).semantics { contentDescription = back },
+            Modifier.size(48.dp).clickable(role = Role.Button) { Sounds.ui(UiSound.BACK); onBack() }.semantics { contentDescription = back },
             contentAlignment = Alignment.Center,
         ) { Text("←", color = P.bone, fontSize = 22.sp, fontWeight = FontWeight.Bold) }
     }

@@ -210,6 +210,13 @@ From: `APP: APP-239 P2`. Both phones passed the 3D timing (60 fps). On each phon
 3. The same turn in 3D. Say if anything still feels late, and send a screenshot of the timings. Not a gate.
 4. (APP-240) Press 3D. Expect: the map stays and answers until the table is there, and nothing freezes. Go back to 2D and press 3D again.
 
+### APP-244: sound effects [PHONE]
+1. With your own music playing, play two Turns of a Quick match in 2D. Expect: shots, blows, steps and dice are heard as the picture shows them, and the music goes on. A bow, a new Blood Marker, a charge and an order are still silent.
+2. The same for one Turn in 3D.
+3. Leave the app in the middle of an action. Expect: the sound stops.
+4. Options > Pace, animation and sound: set both volumes to Off, then back. Expect: silence, then a sample at each volume you pick.
+5. If there is an iPhone at hand (iOS 18.4 or later), open the web page in Safari. Expect: sound after the first tap, none with the silent switch on.
+
 ### APP-161: Pass and play [PHONE]
 1. Skirmish > Opponent > Pass and play, pick both warbands (one with Explosive Charges or mines) and Start; two people play a full Turn each. Expect: "Pass the phone to <warband>" comes at each change of player and shows nothing of the other side; the phone does not turn round when it comes up. **Note how long the 3D table takes to come back** after "I have it".
 2. Options > "Skip the curtain" on, play a few Activations. Expect: the table changes to the other player at once.

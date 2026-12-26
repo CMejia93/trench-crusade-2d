@@ -93,6 +93,13 @@ If a site refuses a download by script or asks for an account (Freesound does fo
 
 Commits: `APP: APP-244 P1 the sounds and where they come from`, `APP: APP-244 P2 the sound player and its options`, `APP: APP-244 P3 interface sounds`, `APP: APP-244 P4 sounds of unit actions`.
 
+## Amendment (2026-12-26, code)
+- **Merge with four sounds missing** (Christian, 2026-12-26): `bow`, `blood`, `charge` and `command` are silent (`Sounds.VARIANTS` 0) until Christian picks one from the third round of candidates.
+- **Sources.** kenney.nl refused the downloads, so Kenney's packs come from their OpenGameArt pages; the rest is OpenGameArt too. Its robots.txt, and Freesound's, ask AI tools to stay away: noticed only after the downloads, so no more is fetched from either by a thread. A new sound comes from the packs already used, from a site that allows it, or from a file Christian downloads.
+- **Layers.** `prepare.py` can lay recordings over each other (`with` in `sources.json`), since several sounds were not to be had as one recording (the whip is a swish and a short shot).
+- **Fewer files:** 68, `dice-roll` with 2 variants.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| code thread (cloud) | 2026-12-26T11:20:45-05:00 | 2026-12-26T17:44:21-05:00 | 6h 24m, much of it waiting for Christian to listen | 1b53f7de and the `APP: APP-244` commits after it, PR 278 | P1 to P4 built, CI green, sound checked on the built web page in Chromium and WebKit; two rounds of listening, 18 picks. Left: four sounds. amended |

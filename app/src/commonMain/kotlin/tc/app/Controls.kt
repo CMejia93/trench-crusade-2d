@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -35,7 +36,25 @@ internal fun Chip(text: String, selected: Boolean, onClick: () -> Unit, color: C
 @Composable
 internal fun IconBtn(icon: String, onClick: () -> Unit, enabled: Boolean = true, color: Color = P.bone, size: Int = 40) {
     Box(
-        Modifier.size(size.dp).clip(CircleShape).background(P.slate, CircleShape).border(1.dp, if (enabled) P.hair else P.slate, CircleShape).clickable(enabled = enabled, onClick = onClick),
+        Modifier.size(size.dp).clip(CircleShape).background(P.slate, CircleShape).border(1.dp, if (enabled) P.hair else P.slate, CircleShape).clickable(enabled = enabled) { if (icon == "✕") Sounds.ui(UiSound.BACK); onClick() },
         contentAlignment = Alignment.Center,
     ) { Text(icon, color = if (enabled) color else P.muted, fontSize = 16.sp, fontWeight = FontWeight.Bold) }
 }
+
+// APP-244: Material's own buttons bring their own ripple, not the theme's with its sound (TapSound), so these take their place in this package.
+
+@Composable
+internal fun TextButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, content: @Composable RowScope.() -> Unit) =
+    androidx.compose.material3.TextButton({ Sounds.tapped(); onClick() }, modifier, enabled, content = content)
+
+@Composable
+internal fun Switch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifier: Modifier = Modifier, enabled: Boolean = true) =
+    androidx.compose.material3.Switch(checked, onCheckedChange?.let { f -> { on: Boolean -> Sounds.tapped(); f(on) } }, modifier, enabled = enabled)
+
+@Composable
+internal fun Checkbox(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifier: Modifier = Modifier, enabled: Boolean = true) =
+    androidx.compose.material3.Checkbox(checked, onCheckedChange?.let { f -> { on: Boolean -> Sounds.tapped(); f(on) } }, modifier, enabled)
+
+@Composable
+internal fun DropdownMenuItem(text: @Composable () -> Unit, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) =
+    androidx.compose.material3.DropdownMenuItem(text, { Sounds.tapped(); onClick() }, modifier, enabled = enabled)
