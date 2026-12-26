@@ -184,7 +184,7 @@ internal fun GameState.taediumSwap(m: ModelState, what: String, dice: Int, alrea
 /** The outcome of a roll that Taedium Operandi made Risky: a failure ends the Activation, a success counts toward Risk It All. */
 internal fun GameState.taediumOutcome(m: ModelState, swapped: Boolean, ok: Boolean) {
     if (!swapped || m.id != active?.id) return
-    if (ok) { if (++m.riskySuccesses >= 2) deed(m.side, "Risk It All") }
+    if (ok) { if (++m.riskySuccesses >= 2) deed(m.side, "Risk It All", m) }
     else { riskyFailed = true; endAct(EndReason.RISKY_FAILED, Names.rule("Taedium Operandi")); note(tc.engine.play.LogText.DETAIL + Tr.t("log.factions.the_failed_risky_roll_ends", "m" to name(m), "rule" to Names.rule("Taedium Operandi"))) }
 }
 /**
@@ -270,7 +270,7 @@ internal fun GameState.onOut(m: ModelState) {
         if (e.blood > before) note(tc.engine.play.LogText.DETAIL + Tr.t("log.factions.fiery_exodus", "rule" to Names.heading("Fiery Exodus"), "m" to name(m), "e" to name(e)))
     }
     val by = 1 - m.side
-    if (anyoneHas("battlefield-vivisection") && models.any { it.side == by && it.onTable && "battlefield-vivisection" in it.def.abilities && near(it, m) } && ++studied[by] >= 3) deed(by, "Gather Knowledge")
+    if (anyoneHas("battlefield-vivisection")) models.firstOrNull { it.side == by && it.onTable && "battlefield-vivisection" in it.def.abilities && near(it, m) }?.let { if (++studied[by] >= 3) deed(by, "Gather Knowledge", it) }
 }
 
 // ---------- Harrowing Assault (Tartarus Claws, Heretic Legions p.7) ----------
@@ -309,7 +309,7 @@ internal fun GameState.harrowingAssault(m: ModelState, rng: Rng) {
 internal fun GameState.pettyNobleCheck() {
     for (side in 0..1) {
         val ks = models.filter { it.side == side && "petty-noble" in it.def.abilities }
-        if (ks.size >= 2 && ks.any { it.sin >= 6 }) deed(side, "Petty Noble")
+        if (ks.size >= 2) ks.firstOrNull { it.sin >= 6 }?.let { deed(side, "Petty Noble", it) }
     }
 }
 /** At the start of each Turn, before anyone Activates, the friendly Hell Knight with the fewest Sin Markers gains one (the player chooses among ties). */

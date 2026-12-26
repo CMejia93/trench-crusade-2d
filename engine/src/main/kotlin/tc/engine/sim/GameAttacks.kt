@@ -737,20 +737,20 @@ private fun GameState.creditKill(a: ModelState, w: WeaponDef, t: ModelState, blo
     }
     if (w.kind == WeaponKind.MELEE && t.side == a.side && "whip-of-god" in a.def.abilities) { whipDice[a.side]++; note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.a_d_is_set_aside", "v" to whipDice[a.side], "rule" to Names.rule("Whip of God"))) }
     if (t.side == a.side) return
-    if (bloodbath && t.enemyKills > 0) deed(a.side, "Personal Revenge")
-    if (a.startedActivationDown && a.id == active?.id) deed(a.side, "Resist and Bite")
-    if (a.meleeKillsThisTurn >= 2) deed(a.side, "Lord of War")
-    if (a.eliteKills >= 2) deed(a.side, "Elite Hunter")
-    if (a.enemyKills >= 3) deed(a.side, "Reaper")
-    if (dive && w.kind == WeaponKind.MELEE && !fell) deed(a.side, "Death From Above")   // p.78: when the Fall did it, the Melee Attack did not
+    if (bloodbath && t.enemyKills > 0) deed(a.side, "Personal Revenge", a)
+    if (a.startedActivationDown && a.id == active?.id) deed(a.side, "Resist and Bite", a)
+    if (a.meleeKillsThisTurn >= 2) deed(a.side, "Lord of War", a)
+    if (a.eliteKills >= 2) deed(a.side, "Elite Hunter", a)
+    if (a.enemyKills >= 3) deed(a.side, "Reaper", a)
+    if (dive && w.kind == WeaponKind.MELEE && !fell) deed(a.side, "Death From Above", a)   // p.78: when the Fall did it, the Melee Attack did not
     sceneKill(a, w, t, dive, fell)
-    if (fell) sceneFall(t, fellFrom, a.side)
+    if (fell) sceneFall(t, fellFrom, a.side, a)
     // Sharpshooter (II, Rulebook p.80): the shooter, not the target, is in cover; Long Range on an ELITE target (scored where listed)
-    if (w.kind == WeaponKind.RANGED && "ELITE" in t.def.keywords && !fell && attackContext(a, w, t, dive = dive).range == RangeBand.LONG && (inCover(t, a) || coverKeyword(a))) deed(a.side, "Sharpshooter")
+    if (w.kind == WeaponKind.RANGED && "ELITE" in t.def.keywords && !fell && attackContext(a, w, t, dive = dive).range == RangeBand.LONG && (inCover(t, a) || coverKeyword(a))) deed(a.side, "Sharpshooter", a)
     // The Other Dragon (VI, Rulebook p.88): an enemy with both ELITE and LEADER
-    if ("ELITE" in t.def.keywords && isLeader(t)) deed(a.side, "The Other Dragon")
+    if ("ELITE" in t.def.keywords && isLeader(t)) deed(a.side, "The Other Dragon", a)
     // The Real Killer (IX, Rulebook p.93): the enemy stood on Dangerous or Difficult terrain (wire, rubble, water, fire)
-    if (board.dangerous(t.pos) || board.isDifficult(t.pos)) deed(a.side, "The Real Killer")
+    if (board.dangerous(t.pos) || board.isDifficult(t.pos)) deed(a.side, "The Real Killer", a)
 }
 
 /** How much a silver die (Luck of the Devil) on the to-hit roll of [spec] adds to the chance of taking the target Down or worse. */
@@ -1085,7 +1085,7 @@ private fun GameState.attackCore(a: ModelState, w0: WeaponDef, t: ModelState, rn
         val n = if (max <= 0) 0 else (choosers[a.side]?.selfSacrifice(this, a, t, max) ?: autoSacrifice(a, t, max)).coerceIn(0, max)
         if (n > 0) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.self_sacrifice_takes_blood_marker", "a" to name(a), "n" to n)); val b = a.blood; addBlood(a, n); if (a.blood > b) addInfection(t, a.blood - b) }
     }
-    if (t.alive && t.side != a.side && ((bloodBefore < 6 && t.blood >= 6) || (infectionBefore < 6 && t.infection >= 6))) deed(a.side, "Bloodletting")
+    if (t.alive && t.side != a.side && ((bloodBefore < 6 && t.blood >= 6) || (infectionBefore < 6 && t.infection >= 6))) deed(a.side, "Bloodletting", a)
     run {
         val toughNote = if (r.outcome == InjuryOutcome.OUT_OF_ACTION && outcome == InjuryOutcome.DOWN) "TOUGH: OUT -> DOWN" else null
         val label = spellLabel ?: toughNote ?: injStep.verdict

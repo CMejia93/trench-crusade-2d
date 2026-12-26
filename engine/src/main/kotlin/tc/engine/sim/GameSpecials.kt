@@ -1211,7 +1211,7 @@ internal fun GameState.swapFits(m: ModelState, t: ModelState): Boolean {
  * CONSUMABLE Equipment whose own text has it used as the model is deployed or, with no moment named, works all game (Stolen Sentimentality, Court p.23:
  * our reading, RULES-11); the simulator applies it from then on. AMMUNITION is the same (Rulebook p.24).
  */
-private val USED_AT_DEPLOYMENT = setOf("hashashin-leaf", "elixir-of-al-khidr", "holy-smoke", "holy-water-of-lalibela", "sacrificial-lamb", "stolen-sentimentality")
+internal val USED_AT_DEPLOYMENT = setOf("hashashin-leaf", "elixir-of-al-khidr", "holy-smoke", "holy-water-of-lalibela", "sacrificial-lamb", "stolen-sentimentality")
 
 /**
  * Uncaring Gluttony (Court p.33): a CONSUMABLE already used in this game cannot be picked, nor a DEPLOYABLE more than 1" away from the model

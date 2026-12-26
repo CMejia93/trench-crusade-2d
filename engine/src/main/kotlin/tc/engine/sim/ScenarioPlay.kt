@@ -161,7 +161,7 @@ internal fun GameState.visit(m: ModelState, p: Pos = m.pos) {
     val i = objectiveAt(p)
     if (i < 0) return
     val been = scene.climbed.getOrPut(m.id) { HashSet() }
-    if (been.add(i) && been.size == scenario.objectives.size) deed(m.side, "King of the Hill")
+    if (been.add(i) && been.size == scenario.objectives.size) deed(m.side, "King of the Hill", m)
 }
 internal fun GameState.visitAll() { if ("King of the Hill" in scenario.deedVp) for (m in models) visit(m) }
 
@@ -172,18 +172,18 @@ internal fun GameState.sceneKill(a: ModelState, w: tc.engine.data.WeaponDef, t: 
         vp[s] += scenario.rules.diveVp
         note(DETAIL + Tr.t("log.scene.dive_vp", "side" to side(s), "vp" to scenario.rules.diveVp, "m" to name(a)))
     }
-    if (a.id == scene.asset[s] && t.id in scene.marks[s]) { reveal(s, a); reveal(s, t); deed(s, "High Risk, High Reward") }
+    if (a.id == scene.asset[s] && t.id in scene.marks[s]) { reveal(s, a); reveal(s, t); deed(s, "High Risk, High Reward", a) }
     if (fell) return
-    if ("Castle Raider" in scenario.deedVp && melee && objectiveAt(t.pos) >= 0 && attackContext(a, w, t, dive = dive).targetInCover) deed(s, "Castle Raider")
+    if ("Castle Raider" in scenario.deedVp && melee && objectiveAt(t.pos) >= 0 && attackContext(a, w, t, dive = dive).targetInCover) deed(s, "Castle Raider", a)
     if ("Down with You" in scenario.deedVp && w.kind == WeaponKind.RANGED) {
         val from = objectiveAt(a.pos); val on = objectiveAt(t.pos)
-        if (from >= 0 && on >= 0 && from != on && board.objectiveHeight(scenario.objectives[on]) > board.objectiveHeight(scenario.objectives[from])) deed(s, "Down with You")
+        if (from >= 0 && on >= 0 && from != on && board.objectiveHeight(scenario.objectives[on]) > board.objectiveHeight(scenario.objectives[from])) deed(s, "Down with You", a)
     }
 }
 
 /** Back to the Mud (XI, Rulebook p.97): [m] stood at [from], Fell and is Out of Action. [by]: the side that made it Fall; it counts only against the other side. */
-internal fun GameState.sceneFall(m: ModelState, from: Pos?, by: Int?) {
-    if (from != null && by != null && by != m.side && !m.alive && "Back to the Mud" in scenario.deedVp && objectiveAt(from) >= 0) deed(by, "Back to the Mud")
+internal fun GameState.sceneFall(m: ModelState, from: Pos?, by: Int?, who: ModelState? = null) {
+    if (from != null && by != null && by != m.side && !m.alive && "Back to the Mud" in scenario.deedVp && objectiveAt(from) >= 0) deed(by, "Back to the Mud", who)
 }
 
 /** Kill their Leaders (II, Rulebook p.80): every Mark of a side is Out of Action, whatever took them. */
@@ -193,14 +193,14 @@ internal fun GameState.marksDown() {
         val marks = scene.marks[s].map { model(it) }
         if (marks.isEmpty() || marks.any { it.alive } || "Kill their Leaders" in deeds[s]) continue
         marks.forEach { reveal(s, it) }
-        deed(s, "Kill their Leaders")
+        deed(s, "Kill their Leaders", active?.takeIf { it.side == s })   // the model that took the last one Out of Action (p.80)
     }
 }
 
 /** Linebreaker (II, Rulebook p.80): [m]'s Activation has ended; the Asset that did not infiltrate ends it in the enemy Deployment Zone. */
 internal fun GameState.sceneActivationEnd(m: ModelState) {
     if ("Linebreaker" !in scenario.deedVp || m.id != scene.asset[m.side] || !m.alive || !m.onTable || m.id in scene.infiltrated || "Linebreaker" in deeds[m.side]) return
-    if (Deployment.inZone(this, 1 - m.side, m.pos)) { reveal(m.side, m); deed(m.side, "Linebreaker") }
+    if (Deployment.inZone(this, 1 - m.side, m.pos)) { reveal(m.side, m); deed(m.side, "Linebreaker", m) }
 }
 
 /** The end of a Turn, before the VP for objectives held: II's 1 VP for each objective within 1" of one of a side's models (Rulebook p.80). */

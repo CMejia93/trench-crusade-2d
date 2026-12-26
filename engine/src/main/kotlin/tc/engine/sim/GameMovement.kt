@@ -1345,9 +1345,9 @@ internal fun GameState.doCharge(m: ModelState, declared: ModelState, declaredDiv
         if (walked.isNotEmpty()) emitMotion(Motion.Travel(m.id, listOf(start) + walked, "charge"))
     }
     note(Tr.t("log.movement.move", "m" to name(m), "v" to (if (dive) Tr.t("log.movement.dives_at") else Tr.t("log.movement.charges")), "t" to name(t), "v2" to moveStat(m), "bonus" to bonus, "v3" to (if (reached) Tr.t("log.movement.reaches") else Tr.t("log.movement.falls_short")), "wrapNote" to wrapNote))
-    if (reached && !hadLos) deed(m.side, "No Escape")
+    if (reached && !hadLos) deed(m.side, "No Escape", m)
     // Suicidal Bravery (Rulebook p.79, Scenario I): a charge that succeeds and ends within 1" of another enemy model, Standing or Down, charged two models with one move (p.18)
-    if (reached && models.any { it.side != m.side && it.id != t.id && it.onTable && it.alive && near(m, it) }) deed(m.side, "Suicidal Bravery")
+    if (reached && models.any { it.side != m.side && it.id != t.id && it.onTable && it.alive && near(m, it) }) deed(m.side, "Suicidal Bravery", m)
     if (reached && second >= 0 && second != t.id && !over && !act.ended) temporalStrike(m, t, model(second), rng)
     if (reached && dive && whole) {
         val before = if (cells.size >= 2) cells[cells.size - 2] else start
@@ -1403,7 +1403,7 @@ internal fun GameState.fallInjury(m: ModelState, inches: Int, rng: Rng, from: Po
     if (levitates(m)) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.takes_no_injury_roll_for", "v" to levitateName(m), "m" to name(m))); return }
     if (m.status == Status.ACTIVE) fellTo[m.id] = m.pos
     applyHazardInjury(m, inches / 3, rng, Tr.t("card.movement.falls", "inches" to inches))
-    sceneFall(m, from, by)
+    sceneFall(m, from, by, active?.takeIf { it.side == by })
     if (m !in ledgeDue) fellTo.remove(m.id)
 }
 

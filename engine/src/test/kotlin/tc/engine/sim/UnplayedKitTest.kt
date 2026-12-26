@@ -5,6 +5,7 @@ import tc.engine.dice.SeededRng
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /** RULES-34, part A: the common kit that the lists sell and the game used to label "(not simulated)". */
@@ -64,6 +65,7 @@ class UnplayedKitTest {
         assertFalse("Gather Knowledge" in g.deeds[0], "one of the three fell far away")
         out(3)
         assertTrue("Gather Knowledge" in g.deeds[0])
+        assertNotNull(g.deedBy[0]["Gather Knowledge"])
         val row = ScenarioBrief.deeds(Scenario.I, listOf("Gather Knowledge")).last()
         assertEquals(1, row.vp); assertTrue("Mercenaries" in row.source)
     }

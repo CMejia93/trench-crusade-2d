@@ -111,7 +111,7 @@ internal fun GameState.riskySuccess(m: ModelState, rng: Rng, dice: Int = 0, why:
     if (acediaActive && m.id == active?.id) {
         acediaActive = false
         emit("$why - ${m.def.name}", m, null, emptyList(), "CHARM OF ACEDIA: AUTOMATIC SUCCESS", Tone.GOOD, success = action)
-        if (++m.riskySuccesses >= 2) deed(m.side, "Risk It All")
+        if (++m.riskySuccesses >= 2) deed(m.side, "Risk It All", m)
         return true
     }
     var dice = testDice(m, dice, true, why)
@@ -122,7 +122,7 @@ internal fun GameState.riskySuccess(m: ModelState, rng: Rng, dice: Int = 0, why:
     val testLabel = when (why) { "AIM" -> "RISKY AIM"; "TREAT" -> "RISKY TREAT"; "GOD IS WITH US!" -> "RISKY PRAYER"; "FORTIFY" -> "RISKY FORTIFY"; "RISKY DASH", "RISKY CLIMB", "RISKY WIRE", "CHARGE OF HATRED", "DIVING CHARGE" -> why; else -> null }
     emit("$why - ${m.def.name}", m, null, listOf(successStep("RISKY", dice, rolled)), if (ok) "SUCCESS" else "FAILED - ACTIVATION ENDS", if (ok) Tone.GOOD else Tone.BAD, success = action,
         base = testLabel?.let { l -> { explainTest(m, l) } })
-    if (ok && m.id == active?.id && ++m.riskySuccesses >= 2) deed(m.side, "Risk It All")
+    if (ok && m.id == active?.id && ++m.riskySuccesses >= 2) deed(m.side, "Risk It All", m)
     return ok
 }
 

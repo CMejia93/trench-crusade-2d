@@ -407,6 +407,8 @@ class GameState(
     internal var startEffectsDone = false
     val vp = IntArray(2)
     val deeds = arrayOf(linkedMapOf<String, Int>(), linkedMapOf<String, Int>())   // deed -> turn completed
+    /** BUILD-1: the model that did each deed (its id), where one did: a campaign gives it Experience (Rulebook p.55). */
+    val deedBy = arrayOf(HashMap<String, Int>(), HashMap<String, Int>())
     internal var firstMoralePass = false
     var initiative = 0
     val shaken = BooleanArray(2)

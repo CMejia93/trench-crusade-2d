@@ -8,6 +8,7 @@ import tc.engine.rules.ResolvedAttack
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
@@ -64,6 +65,7 @@ class EnvyTest {
         g.models[0].sin = 6
         g.startTurn(SeededRng(1))
         assertTrue("Petty Noble" in g.deeds[0], "the deed is scored")
+        assertNotNull(g.deedBy[0]["Petty Noble"])
         val before = g.vp[0]
         g.endTurn(SeededRng(1))
         assertTrue(g.vp[0] >= before + 1, "worth 1 VP at the end of the game")

@@ -11,6 +11,7 @@ import tc.engine.rules.Resolver
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** TEST-23: the general rules of the V1.1 Rulebook that had no test of their own; each test name carries the page. */
@@ -131,7 +132,7 @@ class GeneralRulesTest {
         fun after(markers: Int): GameState { val g = melee(); g.models[1].blood = markers; g.strike(1, minorHit); return g }
         val six = after(5)
         assertEquals(6, six.models[1].blood)
-        assertTrue("Bloodletting" in six.deeds[0], "${six.deeds[0]}")
+        assertEquals(0, six.deedBy[0]["Bloodletting"]); assertTrue("Bloodletting" in six.deeds[0], "${six.deeds[0]}")
         val five = after(4)
         assertEquals(5, five.models[1].blood)
         assertFalse("Bloodletting" in five.deeds[0])
@@ -143,14 +144,14 @@ class GeneralRulesTest {
         g.startTurn(ScriptedRng(listOf(5, 2)))
         g.models[1].status = Status.OUT; g.models[3].status = Status.OUT
         g.endTurn(sixes)
-        assertTrue("Hold Your Ground" in g.deeds[g.initiative], "${g.deeds[0]} ${g.deeds[1]}")
+        assertNull(g.deedBy[g.initiative]["Hold Your Ground"]); assertTrue("Hold Your Ground" in g.deeds[g.initiative], "${g.deeds[0]} ${g.deeds[1]}")
         assertFalse("Hold Your Ground" in g.deeds[1 - g.initiative])
     }
 
     @Test fun `p79 Lord of War is 2 enemies taken Out of Action in melee in one Turn`() {
         val g = melee()
         g.strike(1); assertFalse("Lord of War" in g.deeds[0])
-        g.strike(2); assertTrue("Lord of War" in g.deeds[0])
+        g.strike(2); assertEquals(0, g.deedBy[0]["Lord of War"]); assertTrue("Lord of War" in g.deeds[0])
         val h = melee()
         h.strike(1)
         h.startTurn(SeededRng(2)); h.beginActivation(h.models[0])
@@ -163,7 +164,7 @@ class GeneralRulesTest {
         val g = melee { models[0].status = Status.DOWN }
         g.strike(1)
         assertFalse(g.models[1].alive)
-        assertTrue("Resist and Bite" in g.deeds[0])
+        assertEquals(0, g.deedBy[0]["Resist and Bite"]); assertTrue("Resist and Bite" in g.deeds[0])
         val h = melee()
         h.strike(1)
         assertFalse("Resist and Bite" in h.deeds[0])
@@ -173,7 +174,7 @@ class GeneralRulesTest {
     @Test fun `p93 Elite Hunter is the second ELITE enemy one model takes Out of Action`() {
         val g = melee(listOf("lieutenant", "jabirean-alchemist"), Scenario.IX)
         g.strike(1); assertFalse(g.models[1].alive); assertFalse("Elite Hunter" in g.deeds[0])
-        g.strike(2); assertFalse(g.models[2].alive); assertTrue("Elite Hunter" in g.deeds[0])
+        g.strike(2); assertFalse(g.models[2].alive); assertEquals(0, g.deedBy[0]["Elite Hunter"]); assertTrue("Elite Hunter" in g.deeds[0])
     }
 
     @Test fun `p93 Reaper is the third enemy one model takes Out of Action`() {
@@ -182,7 +183,7 @@ class GeneralRulesTest {
         assertFalse("Reaper" in g.deeds[0])
         g.strike(3)
         assertEquals(3, g.models[0].enemyKills)
-        assertTrue("Reaper" in g.deeds[0])
+        assertEquals(0, g.deedBy[0]["Reaper"]); assertTrue("Reaper" in g.deeds[0])
     }
 
     @Test fun `p93 No Escape is a charge that arrives at an enemy the charger had no Line of Sight to`() {

@@ -773,9 +773,11 @@ internal fun GameState.giveUp(side: Int, reason: String) = finish(1 - side, reas
 // ---------- end of turn ----------
 /** Glorious Deeds that a warband's own rules add to the scenario's list (Petty Noble, Envy; Gather Knowledge, Combat Biologist), worth 1 VP: the compendium gives no value of its own. */
 private val EXTRA_DEEDS = ScenarioBrief.warbandDeedVp
-internal fun GameState.deed(side: Int, name: String) {
+/** [by]: the model that did it; none for a deed of the whole warband. */
+internal fun GameState.deed(side: Int, name: String, by: ModelState? = null) {
     if ((name !in scenario.deedVp && !(name in EXTRA_DEEDS && scenario.deedVp.isNotEmpty())) || name in deeds[side]) return
     deeds[side][name] = turn
+    if (by != null) deedBy[side][name] = by.id
     note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.glorious_deed_for_side", "v" to ('A' + side), "name" to Names.shown(name)))
 }
 

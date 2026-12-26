@@ -48,6 +48,7 @@ class DeedsTest {
         g.shoot()
         assertFalse(g.models[1].alive)
         assertTrue("Sharpshooter" in g.deeds[0], "${g.deeds[0]}")
+        assertEquals(0, g.deedBy[0]["Sharpshooter"], "the model that did it")
     }
 
     @Test fun `p80 Sharpshooter does not score when only the target is in cover`() {
@@ -76,6 +77,7 @@ class DeedsTest {
         g.strike()
         assertFalse(g.models[1].alive)
         assertTrue("The Other Dragon" in g.deeds[0])
+        assertEquals(0, g.deedBy[0]["The Other Dragon"], "the model that did it")
         val h = game(others, board(), Triple(0, "azeb-skirmisher", p(5, 5)), Triple(1, "jabirean-alchemist", p(6, 5)))
         h.strike()
         assertFalse(h.models[1].alive)
@@ -88,6 +90,7 @@ class DeedsTest {
             g.strike()
             assertFalse(g.models[1].alive)
             assertTrue("The Real Killer" in g.deeds[0], "$ground")
+            assertEquals(0, g.deedBy[0]["The Real Killer"], "the model that did it")
         }
         val open = game(Scenario.IX, board(), Triple(0, "azeb-skirmisher", p(5, 5)), Triple(1, "azeb-skirmisher", p(6, 5)))
         open.strike()
