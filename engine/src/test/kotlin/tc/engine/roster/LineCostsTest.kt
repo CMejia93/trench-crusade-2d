@@ -39,6 +39,32 @@ class LineCostsTest {
         assertEquals(7 / 2, c[1] - c[0], "the first model takes the half-price discount, the second pays the full 7")
     }
 
+    /** BUILDER-33: "Halve the cost of a Melee Weapon the first time that is purchased" (New Antioch p.18); a Mercenary's Battlekit is INNATE, not purchased (Rulebook p.26). */
+    @Test fun `Cold Steel takes nothing off a Mamluk Faris's own weapon`() {
+        for (faris in listOf("mamluk-faris-antioch", "mamluk-faris-antioch-polearm", "mamluk-faris-antioch-pistol")) {
+            val r = Roster("a", mapOf(key("lieutenant") to 1, faris to 1), 1000, "alba")
+            sums(r)
+            assertEquals(Rosters.cost(data, r.copy(variant = null)), Rosters.cost(data, r), faris)
+            assertEquals(0, Rosters.lineCosts(data, r).getValue(faris), faris)
+        }
+    }
+
+    @Test fun `Cold Steel goes to the Polearm a Yeoman buys, not to the Faris's (New Antioch p18)`() {
+        val yeoman = key("yeoman", "polearm")
+        val r = Roster("a", mapOf(yeoman to 1, "mamluk-faris-antioch-polearm" to 1), 1000, "alba")
+        sums(r)
+        val half = data.itemCost("New Antioch", "polearm") / 2
+        assertEquals(Rosters.cost(data, r.copy(variant = null)) - half, Rosters.cost(data, r))
+        assertEquals(data.totalCost(data.model(yeoman)) - half, Rosters.lineCosts(data, r).getValue(yeoman))
+        assertEquals(0, Rosters.lineCosts(data, r).getValue("mamluk-faris-antioch-polearm"))
+    }
+
+    @Test fun `Cold Steel still halves the Sword a Scripture Guardian buys (New Antioch p18)`() {
+        val r = Roster("a", mapOf("scripture-guardian-antioch" to 1), 1000, "alba")
+        sums(r)
+        assertEquals(Rosters.cost(data, r.copy(variant = null)) - data.itemCost("New Antioch", "sword-axe") / 2 - data.itemCost("New Antioch", "trench-club") / 2, Rosters.cost(data, r))
+    }
+
     @Test fun `a firstOnly model price goes to the first model only`() {
         val w = key("goetic-warlock-legions")
         val r = Roster("k", mapOf(w to 2), 1000, "avarice")

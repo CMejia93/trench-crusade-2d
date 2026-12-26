@@ -151,8 +151,7 @@ fun campaignWarband(data: GameData, r: Roster, patron: String? = null): Campaign
         val (stays, worn) = kit.partition { "ARSENAL" in tagsOf(data, it.id) }; stored += stays
         CampaignModel(next++, base = baseId, upgrades = up.map { it.copy(bound = true) }, kit = worn,
             strips = toks.filter { it.startsWith("~") && it.removePrefix("~") !in own && it.removePrefix("~") !in stdProfiles },
-            // never below 0: Cold Steel's half price must not reach a Mercenary's INNATE kit, which cost no ducats (see 06)
-            paidDucats = maxOf(0, costs[i] - (up + kit).sumOf { it.paidDucats }), paidGlory = glories[i] - (up + kit).sumOf { it.paidGlory })
+            paidDucats = costs[i] - (up + kit).sumOf { it.paidDucats }, paidGlory = glories[i] - (up + kit).sumOf { it.paidGlory })
     }
     val guns = r.armoury.flatMap { (id, n) -> List(maxOf(0, n)) { Item(next++, id, paidDucats = data.itemCost(faction, id), paidGlory = data.itemGlory(faction, id)) } }
     return CampaignWarband(r.name, faction, r.variant, patron, strongbox = r.budget + (v?.budgetAdjust ?: 0) - Rosters.cost(data, r),

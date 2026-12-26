@@ -150,7 +150,6 @@ object Variants {
                 "shock-trooper" to listOf("reiver-legacy"),
                 "mech-infantry" to listOf("melee-focused"),
             ),
-            notSimulated = listOf("Cold Steel halves the first copy of each Melee Weapon (the discount is in the warband total, not in a model's own price)"),
         ),
         Variant("prussia", "Free State of Prussia", "New Antioch",
             forbidden = setOf("trench-cleric"),
