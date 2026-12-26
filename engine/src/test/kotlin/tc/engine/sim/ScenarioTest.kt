@@ -162,12 +162,12 @@ class ScenarioTest {
 
     @org.junit.jupiter.api.Tag("slow")
     @Test
-    fun `whole games of II, III, VII and XI keep to their length, score their objectives and deeds, and stay fair in a mirror match`() {
-        for (sc in listOf(Scenario.II, Scenario.III, Scenario.VII, Scenario.XI)) {
+    fun `whole games of II, III, IV, VII and XI keep to their length, score their objectives and deeds, and stay fair in a mirror match`() {
+        for (sc in listOf(Scenario.II, Scenario.III, Scenario.IV, Scenario.VII, Scenario.XI)) {
             var held = 0; val seen = HashSet<String>()
             repeat(60) { i ->
                 val g = play(sc, i)
-                assertTrue(g.turn <= 5); assertEquals(emptyList(), g.invariantViolations())
+                assertTrue(g.turn <= (if (sc == Scenario.IV) 6 else 5)); assertEquals(emptyList(), g.invariantViolations())
                 for (s in 0..1) { assertTrue(g.deeds[s].keys.all { it in sc.deedVp }); seen += g.deeds[s].keys }
                 held += g.vp.sum()
             }

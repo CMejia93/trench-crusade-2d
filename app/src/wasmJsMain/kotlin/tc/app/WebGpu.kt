@@ -69,12 +69,17 @@ internal external interface PageTable : JsAny {
     fun watch()
     fun seen(): Float64Array
     fun draw(force: Boolean): Boolean
+    fun opened()
+    fun caughtUp(): Boolean
+    fun soon(job: () -> Unit)
     fun stop()
     fun close()
 }
 
 /** Downloads what the 3D table needs, the first time, and starts it; [lost] is told when the browser takes the graphics card back (index.html). */
-internal fun openPageTable(lost: () -> Unit): Promise<PageTable> = js("window.openTable3d(lost)")
+internal fun openPageTable(lost: () -> Unit): Promise<PageTable> = openPageTable(lost) { part, ms -> uptimeMillis().let { OpenClock.part(part, ms.toLong(), it); if (OpenClock.running) markPart(part, it - ms.toLong()) } }
+/** [timed]: told the ms each part of the work took (APP-240). */
+private fun openPageTable(lost: () -> Unit, timed: (String, Double) -> Unit): Promise<PageTable> = js("window.openTable3d(lost, timed)")
 
 /** APP-120: the 3D table's [Gpu3d] in the browser: Filament on a canvas of the page's own, under Compose's ([GpuSurface]). */
 internal class WebGpu(private val page: PageTable) : Gpu3d {
@@ -102,21 +107,21 @@ internal class WebGpu(private val page: PageTable) : Gpu3d {
     }
 
     override fun instance(material: GpuMaterial): GpuInstance = Instance(page.instance(material.ordinal))
-    override fun pack(a: FloatArray): GpuData = Data(a.toFloat32Array())
-    override fun pack(a: IntArray): GpuData = Data(a.toInt32Array().let { Uint32Array(it.buffer, it.byteOffset, it.length) })
-    override fun packNormals(normals: FloatArray): GpuData = Data(page.normals(normals.toFloat32Array()))
+    override fun pack(a: FloatArray): GpuData = timedPart(OpenClock.PACK) { Data(a.toFloat32Array()) }
+    override fun pack(a: IntArray): GpuData = timedPart(OpenClock.PACK) { Data(a.toInt32Array().let { Uint32Array(it.buffer, it.byteOffset, it.length) }) }
+    override fun packNormals(normals: FloatArray): GpuData = normals.let { n -> val a = timedPart(OpenClock.PACK) { n.toFloat32Array() }; Data(timedPart("normals") { page.normals(a) }) }
     override fun vertices(count: Int, layout: VertexLayout): GpuVertices = Vertices(page.vertices(count, layout.ordinal))
     override fun indices(count: Int, data: GpuData): GpuIndices = Indices(page.indices(count, (data as Data).a))
     override fun node(v: GpuVertices, i: GpuIndices, inst: GpuInstance, box: GpuBox, priority: Int, casts: Boolean, receives: Boolean): GpuNode =
         Node(page.node((v as Vertices).o, (i as Indices).o, (inst as Instance).o, box.x, box.y, box.z, box.hx, box.hy, box.hz, priority, casts, receives))
-    override fun texture(image: ImageBitmap, mipmaps: Boolean): GpuTexture {
+    override fun texture(image: ImageBitmap, mipmaps: Boolean): GpuTexture = timedPart("picture") {
         val info = ImageInfo(ColorInfo(ColorType.RGBA_8888, ColorAlphaType.PREMUL, ColorSpace.sRGB), image.width, image.height)
         val px = checkNotNull(image.asSkiaBitmap().readPixels(info, image.width * 4, 0, 0))
-        return Tex(page.picture(px.toInt8Array(), image.width, image.height, 0, mipmaps))
+        Tex(page.picture(px.toInt8Array(), image.width, image.height, 0, mipmaps))
     }
     /** The rows of a sheet the browser unpacked ([picture]) at [rows], each a row of frames, one under another and [w] wide. Its pixels never come to Kotlin: that took 25 ms a MB. */
     fun sheet(picture: JsAny, frameW: Int, frameH: Int, rows: IntArray, w: Int): GpuTexture = Tex(page.sheet(picture, frameW, frameH, rows.toInt32Array(), w))
-    override fun tiles(): GpuTexture = Tex(page.tiles())
+    override fun tiles(): GpuTexture = timedPart("tiles") { Tex(page.tiles()) }
     override fun light(r: Float, g: Float, b: Float, lumens: Float, falloff: Float, x: Float, y: Float, z: Float): GpuLight = Light(page.light(r, g, b, lumens, falloff, x, y, z))
     override fun destroy(h: GpuHandle) = when (h) {
         is Node -> page.dropEntity(h.o)
@@ -183,9 +188,12 @@ internal class WebGpu(private val page: PageTable) : Gpu3d {
     }
 
     override fun nextFrame(then: (Long) -> Unit) = page.nextFrame { ms -> then((ms * 1e6).toLong()) }
-    override fun draw(now: Long): Boolean = page.draw(false)
-    /** The page has one thread: made on the spot (a table's mesh takes 60 to 80 ms). */
-    override fun <T> work(make: () -> T, done: (Result<T>) -> Unit) = done(runCatching(make))
+    override fun draw(now: Long): Boolean = timedPart(OpenClock.FRAME) { page.draw(false) }
+    override val pieces: Boolean get() = true
+    override fun opened() = page.opened()
+    override val caughtUp: Boolean get() = page.caughtUp()
+    /** The page has one thread: a job a frame, so that it still answers between them (APP-240). */
+    override fun <T> work(make: () -> T, done: (Result<T>) -> Unit) = page.soon { done(runCatching(make)) }
     override fun stop() { stopped = true; hasSurface = false; page.stop() }
     override fun close() = page.close()
 }

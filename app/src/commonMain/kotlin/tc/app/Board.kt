@@ -238,6 +238,20 @@ private fun DrawScope.obstacleArt(look: Look, x: Float, y: Float, s: Float, sw: 
             for ((ox, oy) in listOf(0.14f to 0.14f, 0.86f to 0.14f, 0.14f to 0.86f, 0.86f to 0.86f)) drawCircle(Color(0xFF8A8A7A), s * 0.04f, Offset(x + s * ox, y + s * oy))
             drawCircle(Color(0xFF1A1612), s * 0.16f, Offset(x + s * 0.55f, y + s * 0.45f))
         }
+        Look.TRUNK -> {
+            // SCENARIOS-29: a shattered trunk from above: roots, bark and the pale split wood
+            val c = Offset(x + s * 0.5f, y + s * 0.5f)
+            for ((dx, dy) in listOf(-0.42f to -0.36f, 0.4f to 0.4f, 0.42f to -0.3f)) drawLine(Color(0xFF3E3226), c, Offset(c.x + s * dx, c.y + s * dy), s * 0.13f)
+            shape(Color(0xFF4A3B2C), round(s * 0.31f, c)); drawCircle(Color(0xFF2A2018), s * 0.31f, c, style = Stroke(sw))
+            poly(Color(0xFFA08456), x, y, s, 0.36f, 0.42f, 0.5f, 0.34f, 0.66f, 0.44f, 0.58f, 0.64f, 0.42f, 0.62f)
+        }
+        Look.TANK_TRAP -> {
+            // SCENARIOS-29: girders crossed
+            for ((a, b) in listOf((0.12f to 0.12f) to (0.88f to 0.88f), (0.12f to 0.88f) to (0.88f to 0.12f), (0.06f to 0.54f) to (0.94f to 0.46f))) {
+                val from = Offset(x + s * a.first, y + s * a.second); val to = Offset(x + s * b.first, y + s * b.second)
+                drawLine(Color(0xFF1E1814), from, to, s * 0.19f); drawLine(Color(0xFF7A5238), from, to, s * 0.12f)
+            }
+        }
         Look.PILLAR -> {
             val c = Offset(x + s * 0.5f, y + s * 0.5f)
             shape(Color(0xFFA39C8E), round(s * 0.32f, c))
@@ -323,6 +337,7 @@ internal fun DrawScope.drawTile(t: Terrain, h: Int, x: Float, y: Float, s: Float
         }
         tiles.fill(this, surface, x, y, s, s, s, turned, lane = lane)
         if (checker) drawRect(Color(0x0EFFFFFF), Offset(x, y), Size(s, s))
+        if (h < 0 && t != Terrain.TRENCH) drawRect(Color.Black.copy(alpha = 0.15f * minOf(-h, 3)), Offset(x, y), Size(s, s))          // SCENARIOS-29: a crater darkens as it goes down
         if (TileMark.BLOCKER_TINT in marks || TileMark.DIFFICULT_TINT in marks || TileMark.DANGEROUS_TINT in marks) drawRect(fill.copy(alpha = 0.45f), Offset(x, y), Size(s, s))
     }
     // raised ground gets lighter with every inch of height, dug ground darker with every inch down
@@ -782,13 +797,18 @@ internal fun sightTag(view: ViewState, board: Board, armed: Int?, range: RangeDr
 
 /**
  * SCENARIOS-23: a marker of the scenario with its number, in both views: a Reliquary is a disc, ringed in the colour of the side that has claimed it this Turn (gold
- * while nobody has); a supply cache is a crate.
+ * while nobody has); a supply cache is a crate. SCENARIOS-24: a Mine Marker is a disc in its side's colour, filled amber when you know it is live and grey for a dud.
  */
 internal fun DrawScope.sceneMarker(k: tc.engine.play.MarkerView, o: Offset, r: Float, pen: TextPen) {
     val rim = when (k.owner) { 0 -> SideColors.side(true); 1 -> SideColors.side(false); else -> P.gold }
     val w = r * 0.22f
     if (k.kind == tc.engine.sim.SceneMarkerKind.RELIC) {
         drawCircle(if (k.owner < 0) Color(0xE6201A12) else rim.copy(alpha = 0.55f).compositeOver(Color(0xFF201A12)), r, o); drawCircle(rim, r, o, style = Stroke(w))
+    } else if (k.kind == tc.engine.sim.SceneMarkerKind.MINE) {
+        val live = k.live
+        drawCircle(if (live == null) Color(0xE6201A12) else if (live) Color(0xFF8A4B12) else Color(0xFF4A4A46), r, o)
+        drawCircle(rim, r, o, style = Stroke(w, pathEffect = if (live == false) PathEffect.dashPathEffect(floatArrayOf(r * 0.5f, r * 0.35f)) else null))
+        if (live != false) for (i in 0 until 4) { val a = kotlin.math.PI * i / 2 + kotlin.math.PI / 4; val d = Offset(kotlin.math.cos(a).toFloat(), kotlin.math.sin(a).toFloat()); drawLine(P.amber, o + d * r, o + d * (r * 1.35f), w) }
     } else {
         val at = Offset(o.x - r * 0.9f, o.y - r * 0.9f); val size = Size(r * 1.8f, r * 1.8f)
         drawRect(Color(0xFF5A4024), at, size); drawRect(Color(0xFFC79A5B), at, size, style = Stroke(w))

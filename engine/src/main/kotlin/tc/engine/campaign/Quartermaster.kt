@@ -122,10 +122,10 @@ object Quartermaster {
     // ---------- what there is ----------
     /** Every piece of Battlekit and Glory Item of the warband's own Armoury Tables, whether or not it may be had now. */
     fun stock(data: GameData, w: CampaignWarband): List<String> {
-        val v = Variants.byId(w.variant); val fac = "ARMOURY:" + Rosters.factionTag(w.faction)
+        val v = Variants.byId(w.variant); val fac = Rosters.factionTag(w.faction)
         return Rosters.candidates(data).filter { id ->
             val t = tags(data, id)
-            isBattlekit(data, id) && ((fac in t && Rosters.variantKitOk(data, v, id)) || t.any { v != null && it == "VARIANT-ITEM:${v.id}" } || (id == "fire-shield" && FIRE_SHIELDS in w.perks)) &&
+            isBattlekit(data, id) && ((Rosters.inArmoury(t, fac, true) && Rosters.variantKitOk(data, v, id)) || t.any { v != null && it == "VARIANT-ITEM:${v.id}" } || (id == "fire-shield" && FIRE_SHIELDS in w.perks)) &&
                 price(data, w, id).let { it.ducats > 0 || it.glory > 0 }
         }
     }
@@ -156,7 +156,7 @@ object Quartermaster {
 
     /** Has the warband room for one more [id] in its Arsenal? Only the limits count there (Rulebook pp.59, 63), so this is quicker than `validate`, which counts the same. */
     fun room(data: GameData, w: CampaignWarband, id: String): Boolean {
-        val most = tc.engine.roster.Loadout.limitOf(data, w.faction, id, Variants.byId(w.variant)) ?: return true
+        val most = tc.engine.roster.Loadout.limitOf(data, w.faction, id, Variants.byId(w.variant), true) ?: return true
         return w.arsenal.count { it.id == id } + w.models.count { m -> m.kit.any { it.id == id } } < most + w.raises().count { it == id }
     }
 
@@ -241,7 +241,7 @@ object Quartermaster {
             val def = m.def(data, w.variant); val v = Variants.byId(w.variant)
             if (def.id == "takwin-homunculus" && "GOLEM" in def.keywords && PowerClass.has(t, PowerClass.FORMULA)) return no(Tr.t("campaign.no.listed"))
             val src = a.id.substringAfter('@', "")
-            if (!imported) if (if (src.isEmpty()) !Rosters.listed(data, v, def, bare) || Rosters.borrowSources(data, v, def, bare).isNotEmpty() else src !in Rosters.borrowSources(data, v, def, bare)) return no(Tr.t("campaign.no.listed"))
+            if (!imported) if (if (src.isEmpty()) !Rosters.listed(data, v, def, bare, true) || Rosters.borrowSources(data, v, def, bare, true).isNotEmpty() else src !in Rosters.borrowSources(data, v, def, bare, true)) return no(Tr.t("campaign.no.listed"))
             if (bare in def.abilities || bare in def.gear && !isBattlekit(data, bare)) return no(Tr.t("campaign.no.target"))
         }
         val list = price(data, w, a.id)
@@ -382,7 +382,7 @@ object Quartermaster {
 
     /** What a Battlefield Title may raise: a Weapon or a suit of Armour of the Armoury Tables with a Limit (Rulebook p.68). */
     fun titles(data: GameData, w: CampaignWarband): List<String> = stock(data, w).filter { id -> "GLORY" !in tags(data, id) && (id in data.weapons || "ARMOUR" in tags(data, id)) && limited(data, w, id) }
-    private fun limited(data: GameData, w: CampaignWarband, id: String) = tc.engine.roster.Loadout.limitOf(data, w.faction, id, Variants.byId(w.variant)) != null
+    private fun limited(data: GameData, w: CampaignWarband, id: String) = tc.engine.roster.Loadout.limitOf(data, w.faction, id, Variants.byId(w.variant), true) != null
     private fun title(data: GameData, d: Desk, a: Act.Title): Result {
         val (i, _) = d.band.find(a.uid) ?: return no(Tr.t("campaign.no.target"))
         if (i.id != "battlefield-title" || i.mark != null || a.id !in titles(data, d.band)) return no(Tr.t("campaign.no.target"))

@@ -18,7 +18,7 @@ object CameraFocus {
         fun nearest(ms: List<ModelState>): Int? = ms.mapNotNull { m -> view.models.firstOrNull { it.id == m.id && it.alive && it.pos.x >= 0 } }
             .minByOrNull { Math.hypot(it.atX - fromX, it.atY - fromY) }?.id
         val id = when (prompt) {
-            Prompt.Starting, Prompt.Watching, is Prompt.Deploy, is Prompt.PickAction, is Prompt.Choose, is Prompt.BreakOnWheel, is Prompt.RapidRedeploy,
+            Prompt.Starting, Prompt.Watching, is Prompt.Deploy, is Prompt.PickAction, is Prompt.Choose, is Prompt.PickForce, is Prompt.BreakOnWheel, is Prompt.RapidRedeploy,
             is Prompt.DeployAltar, is Prompt.GoFirst, is Prompt.SoundRetreat, is Prompt.GameOver, is Prompt.Failed -> null
             is Prompt.PickModel -> nearest(prompt.candidates)
             is Prompt.PettyNoble -> nearest(prompt.tied)

@@ -49,10 +49,12 @@ class MapLayout(
     val mirror: Boolean = placements.none { it.single },
     /** SCENARIOS-20: the roads, tracks and paved ground, in layout cells, the later over the earlier: drawing only. */
     val paving: List<Paving> = emptyList(),
+    /** SCENARIOS-24: the Deployment Zones are dug as trenches ([Maps.board]); false for a table whose zones hold only what its placements put there. */
+    val digs: Boolean = true,
 ) {
     /** This layout with some of it changed, its texts kept as they are stored (SCENARIOS-16). */
     fun with(id: String = this.id, name: String = this.name, placements: List<Placement> = this.placements, levels: List<Int> = this.levels, mirror: Boolean = this.mirror, paving: List<Paving> = this.paving) =
-        MapLayout(id, name, w, h, placements, blurbRaw, levels, sceneRaw, logicRaw, madeFor, fixedTournamentLayout, profileId, seed, objectives, zone, mirror, paving)
+        MapLayout(id, name, w, h, placements, blurbRaw, levels, sceneRaw, logicRaw, madeFor, fixedTournamentLayout, profileId, seed, objectives, zone, mirror, paving, digs)
 
     /** The texts of a table of the collection are catalog keys (APP-64): the player reads them in the language in use; a generated or loaded table holds its own text. */
     internal val blurbRaw = blurb; internal val sceneRaw = scene; internal val logicRaw = logic
@@ -73,6 +75,10 @@ object Maps {
     private fun S(p: Piece, x: Int, y: Int, id: String? = null) = Placement(p, x, y, id = id)
     /** An objective piece, its marker at (mx, my) of it; `up` = 1 (MOVE-17) puts the marker on the deck there. */
     private fun O(p: Piece, x: Int, y: Int, mx: Int, my: Int, id: String, up: Int = 0) = Placement(p, x, y, id = id, objective = Pos(x + mx, y + my, up))
+    /** SCENARIOS-24: [half] and the same turned half way round, every piece single, for a table whose sides differ elsewhere. */
+    private fun bothSides(vararg half: Placement) = half.flatMap { p ->
+        listOf(Placement(p.piece, p.x, p.y, id = "${p.id}-a", single = true), Placement(p.piece.rotated180(), W - p.piece.w - p.x, H - p.piece.h - p.y, id = "${p.id}-b", single = true))
+    }
     private fun C(p: Piece, id: String, marker: Pos) = Placement(p, (W - p.w) / 2, (H - p.h) / 2, central = true, id = id, objective = marker)
 
     /** SCENARIOS-21: six real places, each built for one scenario ([Places]), in place of the six hand-made tables of SCENARIOS-7. */
@@ -116,8 +122,24 @@ object Maps {
         "map.five_summits_blurb", levels = listOf(3, 5, 6),
         scene = "map.five_summits_scene", logic = "map.five_summits_logic", madeFor = listOf("XI"),
     )
+    /**
+     * SCENARIOS-24: Trench Warfare's own table (Rulebook p.82), a plain No Man's Land: no terrain in the left zone (the attacker's), and in the right one the defender's
+     * three Trench sections, 8" long and 4" wide between their banks. The terrain between the zones is the same turned half way round.
+     */
+    val trenchLine = MapLayout(
+        "trench-line", "Trench Line", W, H, (1..3).map { k -> Placement(TP.trenchWork(), W - ZONE, 13 * (k - 1), id = "$ZONE_TRENCH_ID$k", single = true) } + bothSides(
+            S(TP.scaffoldTower(5, 5), 11, 20, "tower"),
+            S(TP.gunDeck(6, 4), 10, 3, "deck"),
+            S(TP.objectiveRuin(8, 6, 0, "Ruined farm"), 7, 10, "farm"),
+            S(TP.sandbagsV(4), 8, 28, "bags"),
+            S(TP.rubbleHeap(1, "Rubble spill"), 13, 29, "rubble"),
+            S(TP.craterField(4, 3), 16, 0, "craters"),
+        ),
+        "map.trench_line_blurb", levels = listOf(3, 5),
+        scene = "map.trench_line_scene", logic = "map.trench_line_logic", madeFor = listOf("IV"), mirror = false, digs = false,
+    )
     /** SCENARIOS-22: the plain tables of scenarios whose rules ask for pieces no other table has. */
-    val scenarioTables = listOf(brokenManors, fiveSummits)
+    val scenarioTables = listOf(brokenManors, fiveSummits, trenchLine)
 
     /** A generated table of the collection: a profile and a seed, with a name and texts of its own (catalog keys). Its seed gives a legal table at the first attempt. [also]: scenarios it serves beside I. */
     class Preset(val id: String, val name: String, val profile: MapProfile, val seed: Long, val also: List<String> = emptyList())
@@ -249,7 +271,7 @@ object Maps {
         // the rows where a piece other than small scatter stands in either zone; scatter stands in the corridor ([isCorridorScatter]). A run under 6" stays open ground
         fun scatterAt(x: Int, y: Int) = owner[y * l.w + x].let { o -> o >= 0 && drafts[o].cells.all { it.x < l.zone || it.x >= l.w - l.zone } && isCorridorScatter(drafts[o].piece) }
         fun pieceAt(x: Int, y: Int) = owner[y * l.w + x] >= 0 && !scatterAt(x, y)
-        val trenchRuns = if (l.zone >= ZONE) zoneTrenchRuns(l.h, l.zone) { y -> (0 until l.zone).any { x -> pieceAt(x, y) || pieceAt(l.w - 1 - x, l.h - 1 - y) } } else emptyList()
+        val trenchRuns = if (l.zone >= ZONE && l.digs) zoneTrenchRuns(l.h, l.zone) { y -> (0 until l.zone).any { x -> pieceAt(x, y) || pieceAt(l.w - 1 - x, l.h - 1 - y) } } else emptyList()
         for ((k, run) in trenchRuns.withIndex()) {
             val len = run.last - run.first + 1
             val holesL = HashSet<Pos>(); val holesR = HashSet<Pos>()

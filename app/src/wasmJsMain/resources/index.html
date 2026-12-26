@@ -29,7 +29,7 @@
 <div id="loading" role="status">Loading...</div>
 <noscript>This game needs JavaScript. / El juego necesita JavaScript.</noscript>
 <!-- APP-120: the 3D table, fetched when it is first opened; here, since webpack rewrites an import() in Kotlin's js() -->
-<script>window.openTable3d = lost => import(new URL('table3d/gpu.mjs', document.baseURI).href).then(m => m.open(lost))</script>
+<script>window.openTable3d = (lost, timed) => import(new URL('table3d/gpu.mjs', document.baseURI).href).then(m => m.open(lost, timed))</script>
 <script>
   // BUILD-23: the game is Kotlin/Wasm, so it needs WebAssembly GC and the new Wasm exceptions (BUILD-33), it draws with WebGL 2, and its engine waits in a
   // Worker on shared memory (the site's COOP/COEP headers). Each is tested for, not the browser's name.

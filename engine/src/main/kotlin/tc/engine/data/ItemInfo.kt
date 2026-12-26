@@ -81,8 +81,8 @@ object ItemInfo {
             tags.firstOrNull { it.startsWith("LIMIT-SULTANATE:") }?.removePrefix("LIMIT-SULTANATE:")?.let { Tr.t("info.sultanate", "it" to it) },
             tags.firstOrNull { it.startsWith("LIMIT-TP:") }?.removePrefix("LIMIT-TP:")?.let { Tr.t("info.trench_pilgrims", "it" to it) }).joinToString(", ")
         if (lim.isNotEmpty()) out += Tr.t("info.limit") to lim
-        val req = tags.filter { it.startsWith("REQ:") || it.startsWith("REQ-SULTANATE:") || it.startsWith("REQ-COURT:") || it.startsWith("REQ-TP:") }.joinToString("; ") { t ->
-            t.substringAfter(':').split('+').joinToString(" " + Tr.t("info.or") + " ") { x -> data.models[x]?.name ?: pretty(x.replace('-', ' ')) }
+        val req = tags.filter { it.startsWith("REQ:") || it.startsWith("REQ-SULTANATE:") || it.startsWith("REQ-COURT:") || it.startsWith("REQ-TP:") || (it.startsWith("REQ-") && tc.engine.roster.Rosters.campaignOnly(tags)) }.map { it.substringAfter(':') }.distinct().joinToString("; ") { t ->
+            t.split('+').joinToString(" " + Tr.t("info.or") + " ") { x -> data.models[x]?.name ?: pretty(x.replace('-', ' ')) }
         }
         if (req.isNotEmpty()) out += Tr.t("info.only_for") to req
         if (rules.isNotEmpty()) out += Tr.t("info.rules") to rules.joinToString("\n") { "${Names.heading(it.name)}: ${it.text}" }

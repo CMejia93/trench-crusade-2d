@@ -32,6 +32,8 @@ interface AltarHooks {
     fun breakOnWheel(g: GameState, shrine: ModelState, options: List<ModelState>): ModelState? = g.aiWheelVictim(options)
     /** SIM-12: a choice made before or just after deployment (Secret Paths, Cartography & Geometry). The default is the AI's. */
     fun choose(card: ChoiceCard): Int = card.suggested
+    /** SCENARIOS-24: the halved Force of this side ([ForceCard.answer]). The default is the AI's. */
+    fun force(card: ForceCard): List<Int> = card.auto
     /** SIM-12: a place picked just after deployment (Anqa Guard, Explosive Charges). The default is the AI's. */
     fun chooseCell(card: CellCard): Pos = card.suggested
 }
@@ -194,7 +196,7 @@ object Deployment {
      */
     /** Cells the model may be placed on: the rules' cells, minus those where its base would overlap a model already deployed. */
     fun allowedCells(g: GameState, m: ModelState): Set<Pos> {
-        val free = rulesCells(g, m).filter { !g.crowded(it, m) && g.fits(it, m) }
+        val free = rulesCells(g, m).filter { !g.crowded(it, m) && g.fits(it, m) && (g.nearEnough(m, it) || inZone(g, m.side, it)) }
         // Rulebook p.77: set up wholly within the Deployment Zone (a cell outside the zone was allowed by a rule that places the model elsewhere)
         val zone = zoneCells(g, m.side, m).toSet()
         val whole = free.filter { it !in zone || g.whollyIn(it, m, zone) }
@@ -333,6 +335,8 @@ object Deployment {
         fun chooser(m: ModelState): AltarHooks? = if (m.side in choosers) hooks(m.side) else null
         val order = ArrayList<String>()
         val deployed = g.deployedModels
+        // SCENARIOS-24: who attacks, on which side of the table, and the halved Force, before anything a warband's own models do (IV, Rulebook p.82)
+        g.settleForce(rng, { s -> if (s in choosers) hooks(s)?.let { h -> h::choose } else null }, { s -> if (s in choosers) hooks(s)?.let { h -> h::force } else null })
         // Broken on the Wheel (Trench Pilgrims p.12, Procession p.26): at the start of the game, before deployment
         for (s in g.models.filter { g.wheelVictims(it).isNotEmpty() }) {
             val options = g.wheelVictims(s)
@@ -342,11 +346,13 @@ object Deployment {
         }
         // Pain Engine: before deployment each Altar of Torment may have a friendly Wretched tortured on it.
         val altarOf = HashMap<Int, GameState.Altar>()
-        for (c in g.models.filter { g.carriesAltar(it) }) {
+        for (c in g.models.filter { g.carriesAltar(it) && !it.benched }) {
             val yes = chooser(c)?.torture(c) ?: true
             altarOf[c.id] = g.setUpPainEngine(c, yes)
             order += Tr.t("deploy.s", "v" to g.name(c), "v2" to (if (altarOf[c.id]!!.tortured) " " + Tr.t("deploy.holds_a_tortured", "model" to Names.modelNamed("Wretched")) else " " + Tr.t("deploy.is_empty")), "rule" to Names.rule("Altar of Torment"))
         }
+        // Blessings of Beelzebub and the Cup of Filth (Rulebook pp.68-69): at the start of the game, before either side deploys
+        g.beelzebubsGifts { m, card -> chooser(m)?.choose(card) ?: card.suggested }
         // Secret Paths (Fida'i of Alamut p.17): the Assassin may stay off the table until it is Activated, from the second Turn on
         for (m in g.models.filter { it.alive && g.hasKit(it, "secret-paths") }) {
             val card = ChoiceCard(Tr.t("deploy.text", "rule" to Names.rule("Secret Paths")), Tr.t("deploy.keep_off_the_table_it", "v" to m.def.name), listOf(Tr.t("deploy.use_the", "rule" to Names.rule("Secret Paths")), Tr.t("deploy.deploy_normally")), 0)
@@ -441,6 +447,8 @@ object Deployment {
                 }
                 // Anqa Guard, Pre-battle Deployment (Sultanate p.20): anywhere wholly within the Deployment Zone
                 if (g.hasKit(m, "anqa-guard")) g.deployGuard(m, g.altarAnchors(m.side).toList()) { card -> (if (byHand(m.side)) hooks(m.side)?.chooseCell(card) else null) ?: card.suggested }
+                // Armoured Sanctum, Place of Worship (Rulebook p.67)
+                g.deploySanctum(m) { card -> (if (byHand(m.side)) hooks(m.side)?.chooseCell(card) else null) ?: card.suggested }
                 if (next[turn] == null) turn = 1 - turn
             }
             if (phase == 0) for (s in 0..1) if (s !in manual) rapidRedeploy(g, s, rng, order) else if (byHand(s)) hooks(s)?.let { humanRedeploy(g, s, it, order) }

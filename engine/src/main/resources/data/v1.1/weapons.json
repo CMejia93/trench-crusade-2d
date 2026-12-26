@@ -758,6 +758,18 @@
    "hands": 0
   },
   {
+   "id": "beelzebubs-embrace-attack",
+   "name": "Beelzebub's Embrace",
+   "kind": "MELEE",
+   "cost": 0,
+   "tags": [
+    "CLEAVE 4",
+    "INNATE",
+    "ABILITY-ATTACK"
+   ],
+   "hands": 0
+  },
+  {
    "id": "burning-inferno-attack",
    "name": "Burning Inferno",
    "kind": "RANGED",
@@ -1597,6 +1609,11 @@
     "ARMOURY:NA",
     "ARMOURY:SULTANATE",
     "ARMOURY:COURT",
+    "CAMPAIGN:TP",
+    "CAMPAIGN:PROCESSION",
+    "CAMPAIGN:HL",
+    "CAMPAIGN:NAVAL",
+    "CAMPAIGN:GRAIL",
     "CONSUMABLE",
     "RELOAD",
     "SPECIAL"
@@ -1615,7 +1632,12 @@
    "limitBy": {
     "New Antioch": 2,
     "Sultanate": 2,
-    "Court": 1
+    "Court": 1,
+    "Trench Pilgrims": 1,
+    "Procession": 1,
+    "Heretic Legions": 1,
+    "Heretic Naval Raiders": 1,
+    "Black Grail": 1
    }
   },
   {
@@ -3158,6 +3180,150 @@
    ],
    "hands": 0,
    "range": 16
+  },
+  {
+   "id": "donkeys-jawbone",
+   "name": "Donkey's Jawbone",
+   "kind": "MELEE",
+   "cost": 0,
+   "glory": 4,
+   "limitBy": {
+    "Trench Pilgrims": 1,
+    "Procession": 1
+   },
+   "tags": [
+    "GLORY",
+    "CAMPAIGN:TP",
+    "CAMPAIGN:PROCESSION",
+    "REQ-TP:ELITE",
+    "REQ-PROCESSION:ELITE"
+   ],
+   "hands": 1,
+   "effects": [
+    {
+     "stat": "INJ_DICE",
+     "amount": 2
+    }
+   ]
+  },
+  {
+   "id": "holy-grenade",
+   "name": "Holy Grenade",
+   "kind": "RANGED",
+   "range": 8,
+   "cost": 0,
+   "glory": 2,
+   "limitBy": {
+    "Trench Pilgrims": 3,
+    "Procession": 3
+   },
+   "tags": [
+    "GLORY",
+    "CAMPAIGN:TP",
+    "CAMPAIGN:PROCESSION",
+    "GRENADE",
+    "ASSAULT",
+    "BLAST 2",
+    "SHRAPNEL",
+    "FUMBLE"
+   ],
+   "hands": 0,
+   "effects": [
+    {
+     "stat": "IGNORE_COVER"
+    },
+    {
+     "stat": "IGNORE_LONG_RANGE"
+    },
+    {
+     "stat": "INJ_DICE",
+     "amount": 1,
+     "when": [
+      "TARGET_UNHOLY"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "demonic-aura-grenade",
+   "name": "Demonic Aura Grenade",
+   "kind": "RANGED",
+   "range": 8,
+   "cost": 0,
+   "glory": 3,
+   "limitBy": {
+    "Heretic Legions": 1,
+    "Heretic Naval Raiders": 1
+   },
+   "tags": [
+    "GLORY",
+    "CAMPAIGN:HL",
+    "CAMPAIGN:NAVAL",
+    "GRENADE",
+    "ASSAULT",
+    "BLAST 3",
+    "SCATTER",
+    "FUMBLE"
+   ],
+   "hands": 0,
+   "effects": [
+    {
+     "stat": "IGNORE_ARMOUR"
+    },
+    {
+     "stat": "IGNORE_COVER"
+    }
+   ]
+  },
+  {
+   "id": "executioners-axe",
+   "name": "Executioner's Axe",
+   "kind": "MELEE",
+   "cost": 0,
+   "glory": 6,
+   "limitBy": {
+    "Heretic Legions": 1,
+    "Heretic Naval Raiders": 1
+   },
+   "tags": [
+    "GLORY",
+    "CAMPAIGN:HL",
+    "CAMPAIGN:NAVAL",
+    "CLEAVE 2",
+    "CRITICAL"
+   ],
+   "hands": 2,
+   "effects": [
+    {
+     "stat": "INJ_DICE",
+     "amount": 2
+    }
+   ]
+  },
+  {
+   "id": "locust-spitter",
+   "name": "Locust Spitter",
+   "kind": "RANGED",
+   "range": 18,
+   "cost": 0,
+   "glory": 6,
+   "limitBy": {
+    "Black Grail": 1
+   },
+   "tags": [
+    "GLORY",
+    "CAMPAIGN:GRAIL"
+   ],
+   "hands": 2,
+   "effects": [
+    {
+     "stat": "INJ_DICE",
+     "amount": -1
+    },
+    {
+     "stat": "IGNORE_ARMOUR"
+    }
+   ]
   }
  ]
 }

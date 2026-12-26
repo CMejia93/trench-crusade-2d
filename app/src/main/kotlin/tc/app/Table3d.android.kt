@@ -36,6 +36,8 @@ internal actual fun rememberSheets(): SheetSource {
     return remember(ctx) { AndroidFigures.sheets(ctx) }
 }
 
+internal actual fun markPart(part: String, from: Long) {}
+
 @Composable
 internal actual fun WhileShown(shown: (Boolean) -> Unit) {
     val life = LocalLifecycleOwner.current.lifecycle

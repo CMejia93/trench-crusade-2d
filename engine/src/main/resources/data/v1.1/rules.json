@@ -1958,6 +1958,12 @@
     "ARMOURY:NA",
     "ARMOURY:SULTANATE",
     "ARMOURY:COURT",
+    "CAMPAIGN:HL",
+    "CAMPAIGN:NAVAL",
+    "CAMPAIGN:GRAIL",
+    "REQ-HL:ELITE",
+    "REQ-NAVAL:ELITE",
+    "REQ-GRAIL:ELITE",
     "REQ:ELITE",
     "LIMIT:1",
     "SPECIAL",
@@ -1973,6 +1979,12 @@
     "GLORY",
     "ARMOURY:NA",
     "ARMOURY:COURT",
+    "CAMPAIGN:HL",
+    "CAMPAIGN:NAVAL",
+    "CAMPAIGN:GRAIL",
+    "REQ-HL:ELITE",
+    "REQ-NAVAL:ELITE",
+    "REQ-GRAIL:ELITE",
     "REQ:ELITE",
     "LIMIT:1",
     "SPECIAL",
@@ -1988,6 +2000,8 @@
     "GLORY",
     "ARMOURY:NA",
     "ARMOURY:SULTANATE",
+    "CAMPAIGN:HL",
+    "CAMPAIGN:NAVAL",
     "LIMIT:2",
     "EQUIPMENT"
    ]
@@ -7206,6 +7220,172 @@
     "CAMPAIGN-RULE",
     "SKILL",
     "KEYWORD:FLYING"
+   ]
+  },
+  {
+   "id": "armoured-sanctum",
+   "name": "Armoured Sanctum",
+   "cost": 0,
+   "glory": 7,
+   "tags": [
+    "GLORY",
+    "CAMPAIGN:TP",
+    "CAMPAIGN:PROCESSION",
+    "LIMIT:1",
+    "EQUIPMENT",
+    "DEPLOYABLE"
+   ]
+  },
+  {
+   "id": "horn-of-joshua",
+   "name": "Horn of Joshua",
+   "cost": 0,
+   "glory": 9,
+   "tags": [
+    "GLORY",
+    "CAMPAIGN:TP",
+    "CAMPAIGN:PROCESSION",
+    "LIMIT:1",
+    "EQUIPMENT"
+   ]
+  },
+  {
+   "id": "trenchant-galero",
+   "name": "Trenchant Galero",
+   "cost": 0,
+   "glory": 3,
+   "tags": [
+    "GLORY",
+    "CAMPAIGN:TP",
+    "CAMPAIGN:PROCESSION",
+    "REQ-TP:ELITE",
+    "REQ-PROCESSION:ELITE",
+    "LIMIT:1",
+    "EQUIPMENT",
+    "BLESSED 1",
+    "NEGATE FEAR",
+    "NEGATE SHRAPNEL"
+   ],
+   "effects": [
+    {
+     "stat": "NEGATE_FEAR",
+     "scope": "ALWAYS"
+    }
+   ]
+  },
+  {
+   "id": "writ-of-absolution",
+   "name": "Writ of Absolution",
+   "cost": 0,
+   "glory": 3,
+   "tags": [
+    "GLORY",
+    "CAMPAIGN:TP",
+    "CAMPAIGN:PROCESSION",
+    "REQ-TP:LEADER",
+    "REQ-PROCESSION:LEADER",
+    "LIMIT:1",
+    "EQUIPMENT"
+   ]
+  },
+  {
+   "id": "armour-of-cobar",
+   "name": "Armour of Cobar",
+   "cost": 0,
+   "glory": 8,
+   "tags": [
+    "GLORY",
+    "CAMPAIGN:HL",
+    "CAMPAIGN:NAVAL",
+    "REQ-HL:ELITE",
+    "REQ-NAVAL:ELITE",
+    "LIMIT:1",
+    "ARMOUR",
+    "BARS-SHIELD"
+   ],
+   "effects": [
+    {
+     "stat": "ARMOUR",
+     "amount": 3,
+     "scope": "DEFENDING"
+    }
+   ]
+  },
+  {
+   "id": "mark-of-cain",
+   "name": "The Mark of Cain",
+   "cost": 0,
+   "glory": 4,
+   "tags": [
+    "GLORY",
+    "CAMPAIGN:HL",
+    "CAMPAIGN:NAVAL",
+    "REQ-HL:ELITE",
+    "REQ-NAVAL:ELITE",
+    "LIMIT:1",
+    "EQUIPMENT"
+   ]
+  },
+  {
+   "id": "armour-of-the-fly",
+   "name": "Armour of the Fly",
+   "cost": 0,
+   "glory": 8,
+   "tags": [
+    "GLORY",
+    "CAMPAIGN:GRAIL",
+    "REQ-GRAIL:ELITE",
+    "LIMIT:1",
+    "ARMOUR",
+    "KEYWORD:FLYING",
+    "SET-MOVE:8",
+    "NEGATE SHRAPNEL"
+   ],
+   "effects": [
+    {
+     "stat": "ARMOUR",
+     "amount": 2,
+     "scope": "DEFENDING"
+    }
+   ]
+  },
+  {
+   "id": "beelzebubs-embrace",
+   "name": "Beelzebub's Embrace",
+   "cost": 0,
+   "glory": 12,
+   "tags": [
+    "GLORY",
+    "CAMPAIGN:GRAIL",
+    "REQ-GRAIL:ELITE",
+    "LIMIT:1",
+    "INNATE",
+    "BARE-HANDS",
+    "ATTACK:beelzebubs-embrace-attack"
+   ]
+  },
+  {
+   "id": "blessings-of-beelzebub",
+   "name": "Blessings of Beelzebub",
+   "cost": 0,
+   "glory": 9,
+   "tags": [
+    "GLORY",
+    "CAMPAIGN:GRAIL",
+    "REQ-GRAIL:lord-of-tumours",
+    "LIMIT:1"
+   ]
+  },
+  {
+   "id": "cup-of-filth",
+   "name": "Cup of Filth",
+   "cost": 0,
+   "glory": 4,
+   "tags": [
+    "GLORY",
+    "CAMPAIGN:GRAIL",
+    "LIMIT:1",
+    "EQUIPMENT"
    ]
   }
  ]

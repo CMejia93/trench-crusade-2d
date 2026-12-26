@@ -33,6 +33,9 @@ fun GameState.dashDiceParts(m: ModelState): List<Pair<String, Int>> = buildList 
     if ("mad-dash" in m.def.abilities) add(Tr.t("mod.rule_of", "rule" to Names.rule("Mad Dash"), "of" to Names.modelNamed("Ecclesiastic Prisoner")) to 1)
     if ("sprinter" in m.def.abilities) add(Names.rule("Sprinter") to 1)
     if ("injury-leg-wound" in m.def.abilities) add(Names.rule("Leg Wound") to -1)
+    if (m.id in drankFilth) add(Names.rule("Cup of Filth") to 1)   // Rulebook p.69
+    if (hasKit(m, "armour-of-cobar")) add(Names.heading("Weight of Sins") to -1)   // Rulebook p.67
+    if (rhadamanthine(m)) add(Tr.t("mod.model_within", "rule" to Names.heading("Rhadamanthine Presence"), "model" to Names.rule("Writ of Absolution"), "r" to WRIT_REACH) to 1)   // Rulebook p.75
 }
 
 /**
@@ -1184,7 +1187,7 @@ fun GameState.canEvade(t: ModelState): Boolean = "SKIRMISHER" in t.def.keywords 
 fun GameState.evadeCells(t: ModelState, inches: Int): List<Pos> {
     pathMover = t
     val foes = enemiesOf(t).filter { it.onTable }
-    val ok = { to: Pos -> squeezes(to, t) && !crowded(to, t) { it.side != t.side } && foes.none { touch(to, t, it) } && !dangerousTo(to, t) && mines.none { mine -> mine.cells.any { cheb(it, to) <= 1 } } }
+    val ok = { to: Pos -> squeezes(to, t) && !crowded(to, t) { it.side != t.side } && foes.none { touch(to, t, it) } && !dangerousTo(to, t) && mines.none { mine -> if (mine.marker != null) minedAt(mine, t, to) else mine.cells.any { cheb(it, to) <= 1 } } }
     val sr = dijkstra(t.pos, hundredths(inches), { from, to -> ok(to) && squeezes(from, to, t) && !climbs(from, to, t) && !falls(from, to, t) })
     return (listOf(t.pos) + sr.cost.filter { (c, cost) -> c != t.pos && cost <= hundredths(inches) && !crowded(c, t) && fits(c, t) }.keys).sortedWith(compareBy({ it.y }, { it.x }))
 }
@@ -1353,6 +1356,7 @@ internal fun GameState.doCharge(m: ModelState, declared: ModelState, declaredDiv
     }
     note(Tr.t("log.movement.move", "m" to name(m), "v" to (if (dive) Tr.t("log.movement.dives_at") else Tr.t("log.movement.charges")), "t" to name(t), "v2" to moveStat(m), "bonus" to bonus, "v3" to (if (reached) Tr.t("log.movement.reaches") else Tr.t("log.movement.falls_short")), "wrapNote" to wrapNote))
     if (reached && !hadLos) deed(m.side, "No Escape", m)
+    if (reached) trenchCharge(m, t)
     // Suicidal Bravery (Rulebook p.79, Scenario I): a charge that succeeds and ends within 1" of another enemy model, Standing or Down, charged two models with one move (p.18)
     if (reached && models.any { it.side != m.side && it.id != t.id && it.onTable && it.alive && near(m, it) }) deed(m.side, "Suicidal Bravery", m)
     if (reached && second >= 0 && second != t.id && !over && !act.ended) temporalStrike(m, t, model(second), rng)
@@ -1578,6 +1582,7 @@ internal fun unstoppable(m: ModelState, e: ModelState) = "amalgam-rules" in m.de
 
 internal fun GameState.doRetreat(m: ModelState, to: Pos, rng: Rng) {
     retreatingId = m.id
+    if (m.id == active?.id) act.retreatedFrom += enemiesOf(m).filter { it.alive && near(it, m) }.map { it.id }
     try { retreat(m, to, rng) } finally { retreatingId = -1 }
 }
 /**
@@ -1873,7 +1878,7 @@ private fun GameState.retreat(m: ModelState, to: Pos, rng: Rng) {
     if (slashing) note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.slashing_attack_drew_blood_this", "m" to name(m)))
     else if (shadow) note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.casts_no_free_strikes", "m" to name(m), "rule" to Names.rule("Shadow-walker")))
     // Leech Grip (Grail Strain, Black Grail p.13): a Retreat ACTION within 1" of the Thrall places 1 Blood Marker on the model retreating
-    for (e in enemiesOf(m).filter { it.onTable && it.alive && "leech-grip" in it.def.abilities && near(it, m) }) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.leech_grip_a_blood_marker", "m" to name(m))); addBlood(m, 1, e) }
+    for (e in enemiesOf(m).filter { it.onTable && it.alive && "leech-grip" in it.def.abilities && near(it, m) }) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.leech_grip_a_blood_marker", "m" to name(m))); addBlood(m, if (favoured(e, "leech-grip")) leechGrip(m, e, rng) else 1, e) }
     // Elitist (Witchburner): enemies without ELITE make no free strikes when it retreats
     for (e in enemiesOf(m).filter { !shadow && !disengages(m) && !unstoppable(m, it) && near(it, m) && it.status == Status.ACTIVE && ("elitist" !in m.def.abilities || "ELITE" in it.def.keywords) }) {
         // A free strike is a single Melee Attack with one weapon (CLEAVE X gives X attacks); a PISTOL may make a single Ranged Attack instead.
@@ -1899,8 +1904,15 @@ private fun GameState.retreat(m: ModelState, to: Pos, rng: Rng) {
 internal fun GameState.besideMine(mine: Pos, p: Pos): Boolean = cheb(mine, p) <= 1 && (mine.up == p.up || Math.abs(board.heightAt(mine) - board.heightAt(p)) <= 1)   // MOVE-17: a mine lies on one level
 private fun GameState.checkMines(m: ModelState, rng: Rng, from: Pos = m.pos, left: () -> Int = { 0 }, forced: Boolean = false, walk: Walk? = null): Boolean {
     for (mine in mines.toList()) {
-        if (mine.cells.none { besideMine(it, m.pos) }) continue
-        if (!forced && "defuse-mine" in m.def.abilities && mine.cells.none { besideMine(it, from) }) {
+        if (!minedAt(mine, m, m.pos)) continue
+        val k = mine.marker; val hidden = k != null && !k.known
+        if (hidden) {   // Slaughter Mines (IV, Rulebook p.83): the move halts while the marker is revealed
+            walk?.part()
+            k!!.known = true
+            note(Tr.t(if (k.live) "log.scene.mine_live" else "log.scene.mine_dud", "m" to name(m), "n" to k.number))
+            if (!k.live) { mines.remove(mine); continue }
+        }
+        if (!forced && "defuse-mine" in m.def.abilities && (hidden || !minedAt(mine, m, from))) {
             val own = mine.setter == m.id; val rest = left()
             walk?.part()   // APP-192: the way to the mine is shown before the question and its roll, as with a Climb (APP-183)
             if (choosers[m.side]?.defuseMine(this, m, mine.cells, own, rest) ?: autoDefuse(m, mine.cells, own, rest)) {
@@ -1913,7 +1925,9 @@ private fun GameState.checkMines(m: ModelState, rng: Rng, from: Pos = m.pos, lef
         if ("NEGATE MINED" in m.def.keywords) continue
         mines.remove(mine)
         note(Tr.t("log.movement.sets_off_a_mine", "m" to name(m)))
+        galeroBlessing(m)
         applyHazardInjury(m, 0, rng, Tr.t("card.movement.is_hit_by_a_mine"))
+        minedOnce(m)
         if (m.alive && !negates(m, "SHRAPNEL")) { addBlood(m, 1); note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.shrapnel_blood_marker_on", "m" to name(m))) }
         if (m.status != Status.ACTIVE) return false
     }
@@ -1924,10 +1938,17 @@ private fun GameState.checkMines(m: ModelState, rng: Rng, from: Pos = m.pos, lef
  * SIM-42, MINED (Rulebook p.26): the cells of the route [cells] where [m] would set off a mine, one for each mine; a FLYING model only sets one off where the
  * route ends, a model with NEGATE MINED none. [later]: a further leg of a path, so a mine beside its start has already gone off.
  */
-fun GameState.minesOnRoute(m: ModelState, cells: List<Pos>, later: Boolean = false): List<Pos> {
+fun GameState.minesOnRoute(m: ModelState, cells: List<Pos>, later: Boolean = false): List<Pos> = mineRisks(m, cells, later).map { it.first }
+
+/** SCENARIOS-24: [minesOnRoute] with the chance that each is a mine at all, as the side of [m] knows it ([mineChance]): below 1 only for a Mine Marker not revealed yet. */
+fun GameState.mineRisks(m: ModelState, cells: List<Pos>, later: Boolean = false): List<Pair<Pos, Double>> {
     if (mines.isEmpty() || "NEGATE MINED" in m.def.keywords) return emptyList()
     val touched = if (isFlying(m)) cells.takeLast(1) else cells
-    return mines.mapNotNull { mine -> if (later && mine.cells.any { besideMine(it, m.pos) }) null else touched.firstOrNull { c -> mine.cells.any { besideMine(it, c) } } }
+    return mines.mapNotNull { mine ->
+        if (later && minedAt(mine, m, m.pos)) return@mapNotNull null
+        val at = touched.firstOrNull { c -> minedAt(mine, m, c) } ?: return@mapNotNull null
+        mineChance(mine, m.side).takeIf { it > 0 }?.let { at to it }
+    }
 }
 
 /** The index in the route [cells] where [m] is expected to halt and defuse a mine ([BloodChooser.expectsDefuse]), or -1: it walks on, or a player will be asked. */
@@ -1935,7 +1956,7 @@ fun GameState.haltStep(m: ModelState, cells: List<Pos>): Int {
     if (mines.isEmpty() || "defuse-mine" !in m.def.abilities) return -1
     var from = m.pos
     for ((i, c) in cells.withIndex()) {
-        for (mine in mines) if (mine.cells.any { besideMine(it, c) } && mine.cells.none { besideMine(it, from) }) {
+        for (mine in mines) if (mine.marker?.known != false && minedAt(mine, m, c) && !minedAt(mine, m, from)) {   // nobody plans for a marker not revealed yet
             val own = mine.setter == m.id; val left = routeLeft(c, cells.drop(i + 1))
             if (choosers[m.side]?.expectsDefuse(this, m, mine.cells, own, left) ?: autoDefuse(m, mine.cells, own, left)) return i
         }
@@ -1956,7 +1977,7 @@ fun GameState.autoDefuse(m: ModelState, mineCells: Set<Pos>, ownMine: Boolean, l
 
 /** SIM-43: whether a model of [m]'s side set the mine on [mineCells]. */
 private fun GameState.friendlyMine(m: ModelState, mineCells: Set<Pos>): Boolean =
-    mines.any { mine -> mine.cells == mineCells && models.any { it.id == mine.setter && it.side == m.side } }
+    mines.any { mine -> mine.cells == mineCells && (mine.marker?.side == m.side || models.any { it.id == mine.setter && it.side == m.side }) }
 
 /** The length of the route [cells] from [from], in hundredths of an inch (a jump or a climb over counts as its length over the ground). */
 internal fun GameState.routeLeft(from: Pos, cells: List<Pos>): Int {

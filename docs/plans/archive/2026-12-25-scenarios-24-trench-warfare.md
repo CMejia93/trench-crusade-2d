@@ -31,6 +31,26 @@ SCENARIOS-23 is done: nothing to wait for. A scenario ACTION is not a new `Actio
 Here: the mine markers are a new kind; Defuse Mine stays as it is.
 Part 1 step 2: `ForcePick` exists since BUILD-1 (`roster/ForcePick.kt`: `problems`, `auto`, `halvedDucats`, `halvedModels`), and the campaign already halves with it (`campaign/MatchReport.kt`). Do not write it again: only the one-off game's Force sheet in the match setup and the AI's automatic pick are left, about 20 minutes less.
 
+## Amendment (2026-12-26, code)
+Part 1 step 2: the Force sheet is not in the match setup but the first prompt of the match (`Prompt.PickForce`). There it works the same at one table, online and in a saved match, and the side that defends is known only once both warbands are.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| Thread, Opus | 2026-12-26T08:54:00-05:00 | 2026-12-26T10:07:16-05:00 | 1h 13m | PR 275 | done, all three parts, amended (part 1 step 2) |
+
+Started 2026-12-26T08:54:00-05:00 · Resolved 2026-12-26T10:07:16-05:00 · Elapsed 1h 13m · Active 1h 13m
+
+## Outcome (2026-12-26)
+- **Intent:** IV Trench Warfare, and with it a halved Force, trench sections that score, secret mines and a last Turn that is rolled for, which V, VI, VIII and X use.
+- **Applied solution** (PR 275):
+  - `sim/TrenchWarfare.kt`: roles and the halved Force (`settleForce`, `ForceCard`), the trench sections (`Board.sectionAreas`, `scoreSections`), the last Turn (`rollForLastTurn`), the mine markers (`MineMarker`, `setUpMines`, `mineChance`) and the four new deeds. All of it hangs on `ScenarioRules` (`force`, `attackerLeft`, `sections`, `mines`, `endRoll`, `attackerNear`), with the numbers as parameters.
+  - `checkMines`, `minesOnRoute` and `haltStep` (`GameMovement.kt`) read a marker's reach, whether it is live and who knows. The AI weighs a hidden one by 6 in 12, corrected by what is revealed.
+  - Table Trench Line (`Maps.trenchLine`): three sections 8" x 4" in the right zone, nothing else in either zone. The setup refuses a table without them.
+  - App: the Force sheet (`ForcePicker.kt`) as a prompt at the start of the match, placing the markers and picking the live ones by tap with "the rest" as a choice, the markers in 2D and 3D (live ones shown to the defender only). `PROTOCOL` 18; matches saved with 17 still open.
+  - Tests: `TrenchWarfareTest` (one per rule, with its page), IV in the whole games of `ScenarioTest` and over the line in `LoopbackMatchTest` (slow), `SmokeTest` (the Force sheet). App tests 485 passed; the quick engine suite 2,931 passed, its 3 failures fixed; 63 slow and 56 online tests, green after one fix.
+- **AI, measured:** 816 games of 700-ducat templates, the bigger warband attacking: the attacker won 44.6% as side A and 44.9% as side B. With a section's VP weighed as an objective's (12) it stood off and won 20%; the weight is now 60.
+- **Differences from the plan:** the Force sheet is a prompt of the match, not part of the match setup, so that it also works online and in a saved match. The readings of the book are in `docs/rules-audit-v1.1.md`, "Readings of the scenarios".
+- **For later plans:** VII in a campaign now uses the attacker the campaign settled (`Scenario.attackedBy`). SCENARIOS-26 needs only `endRoll`. SCENARIOS-27 asks for the Force sheet once for each side: `settleForce` asks one side today (SCENARIOS-32, finding). SCENARIOS-28 gives `MineRules` its own numbers.
+- **Left out:** nothing of IV; Victory or Death is the campaign's. The lanterns, boxes and other props of the trenches are set in half-turn pairs, so Trench Line's one-sided sections have none.
+- **Phone test:** smoke check, step 2.

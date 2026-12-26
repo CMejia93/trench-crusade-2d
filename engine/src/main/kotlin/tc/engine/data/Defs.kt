@@ -38,6 +38,8 @@ enum class Cond {
     TARGET_NOT_ACTIVATED,
     /** The target is not DEMONIC or BLACK GRAIL (Finish the Fallen). */
     TARGET_LIVING,
+    /** The target is DEMONIC or BLACK GRAIL (Spirit of Vengeance, Rulebook p.70). */
+    TARGET_UNHOLY,
     /** The weapon is neither HEAVY nor a Grenade (Short-Range Marksmanship). */
     LIGHT_WEAPON,
 }

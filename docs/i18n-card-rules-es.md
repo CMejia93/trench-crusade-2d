@@ -12,6 +12,8 @@ Added by SIM-25 G3 (2026-12-20), **not yet seen by Christian**: Firing a Gun Bat
 
 Added by APP-158 (2026-12-22), **not yet seen by Christian**: Fell Arrows = "Flechas funestas" (both Bows of Lethe; it replaces Special Ammunition, and is the word the approved weapon names already use) and Torture ACTION = "Torturar (ACTION)" (torture-instrument). Removed: Keywords (check the PDF).
 
+Added by RULES-37 (2026-12-26), **not yet seen by Christian**: Blow Thy Horn ACTION = "Tocar tu cuerno (ACTION)", Bolgias Gut Favoured = "Tripa de las Bolgias favorecida", Deadly Light = "Luz mortal", Devouring Swarm = "Enjambre devorador", Drink from the Cup = "Beber de la copa", Eat of His Flesh = "Comed de su carne", Favoured Strain = "Cepa favorecida", Hellfly Host Favoured = "Hueste de moscas infernales favorecida", Insect Wings = "Alas de insecto", Lead to Death = "Guiar a la muerte", Leech Grip Favoured = "Agarre de sanguijuela favorecido", Many-Legged Form = "Forma de muchas patas", Place of Worship = "Lugar de culto", Retribution = "Retribución", Rhadamanthine Presence = "Presencia radamantina", Spirit of Vengeance = "Espíritu de venganza", Sucked Dry = "Succión total", Supplication under Fire = "Súplica bajo el fuego", Tapeworm Throng Favoured = "Turba de tenias favorecida", Trenchant Defense = "Defensa de trinchera", Weight of Sins = "Peso de los pecados", Words of Absolution ACTION = "Palabras de absolución (ACTION)".
+
 ## Rule headings
 
 | English | Español | items |
@@ -31,7 +33,9 @@ Added by APP-158 (2026-12-22), **not yet seen by Christian**: Fell Arrows = "Fle
 | Black Serenade | Serenata negra | horn-of-luxuria |
 | Blend In | Mimetizarse | cloak-of-alamut |
 | Blood Frenzy | Frenesí de sangre | shark-tooth-talisman |
+| Blow Thy Horn ACTION | Tocar tu cuerno (ACTION) | horn-of-joshua |
 | Boarding | Abordaje | boarding-axe |
+| Bolgias Gut Favoured | Tripa de las Bolgias favorecida | blessings-of-beelzebub |
 | Brazen Bull Grand Cannon | Gran Cañón del Toro de bronce | mobile-grand-cannon |
 | Brought to Heel | Sometido | restraining-muzzle, restraining-muzzle-glory |
 | Bulky | Voluminoso | machine-armour, tank-palanquin |
@@ -48,16 +52,20 @@ Added by APP-158 (2026-12-22), **not yet seen by Christian**: Fell Arrows = "Fle
 | Dangerous | Peligroso | anti-tank-hammer |
 | De-Coronate ACTION | Descoronar (ACTION) | usurpers-saw-wire |
 | Deadly Embrace | Abrazo mortal | tormentor-chain |
+| Deadly Light | Luz mortal | demonic-aura-grenade |
 | Death From On High | Muerte desde lo alto | tank-palanquin |
 | Defiant Rebellion | Rebelión desafiante | cloak-of-the-morningstar |
 | Despatch | Rematar | misericordia |
 | Detonate ACTION | Detonar (ACTION) | martyrdom-device |
 | Detonating the Explosives | Detonar los explosivos | explosive-charges |
+| Devouring Swarm | Enjambre devorador | locust-spitter |
 | Disposable Rocket | Cohete desechable | rocket-propelled-grenade |
 | Distressing Presence | Presencia angustiante | spoils-of-lust |
 | Divine Accuracy | Puntería divina | sacred-geometry |
 | Dragged Forwards | Arrastrado hacia delante | tormentor-chain |
+| Drink from the Cup | Beber de la copa | cup-of-filth |
 | Duck | Agacharse | infernal-bomb |
+| Eat of His Flesh | Comed de su carne | armoured-sanctum |
 | Echoing Blast | Explosión resonante | murad-bombard |
 | Enhanced Accuracy | Puntería mejorada | sniper-scope |
 | Enhanced Bullets | Balas mejoradas | masterwork-jezzail |
@@ -66,6 +74,7 @@ Added by APP-158 (2026-12-22), **not yet seen by Christian**: Fell Arrows = "Fle
 | Evil Power | Poder maligno | blasphemous-staff |
 | Famous Deeds | Hazañas famosas | knighthood |
 | Fanfare | Fanfarria | musical-instrument |
+| Favoured Strain | Cepa favorecida | blessings-of-beelzebub |
 | Fell Arrows | Flechas funestas | bow-of-lethe-poison, bow-of-lethe-bolt |
 | Fiery Exodus | Éxodo ardiente | hellbound-soul-contract |
 | Flame Repellent | Repelente de llamas | fire-shield |
@@ -86,6 +95,7 @@ Added by APP-158 (2026-12-22), **not yet seen by Christian**: Fell Arrows = "Fle
 | Harrowing Assault | Asalto desgarrador | tartarus-claws |
 | Healing Waters | Aguas curativas | holy-water-of-lalibela |
 | Heavy Explosive | Explosivo pesado | satchel-charge |
+| Hellfly Host Favoured | Hueste de moscas infernales favorecida | blessings-of-beelzebub |
 | Helpful Servitor | Servidor servicial | salvage-golem |
 | Hidden Explosives | Explosivos ocultos | explosive-charges |
 | High Trajectory | Trayectoria alta | trench-mortar |
@@ -98,6 +108,7 @@ Added by APP-158 (2026-12-22), **not yet seen by Christian**: Fell Arrows = "Fle
 | Infanticide ACTION | Infanticidio (ACTION) | brand-of-moloch |
 | Infernal Strike | Golpe infernal | infernal-bomb |
 | Inflict Pain | Infligir dolor | vivisector |
+| Insect Wings | Alas de insecto | armour-of-the-fly |
 | Inspiring Gift | Regalo inspirador | damascus-armour |
 | Inspiring Relic | Reliquia inspiradora | supreme-pontiffs-crucifix |
 | Inured to Pain | Insensible al dolor | martyrdom-pills |
@@ -105,12 +116,15 @@ Added by APP-158 (2026-12-22), **not yet seen by Christian**: Fell Arrows = "Fle
 | Kill Your Darlings | Sacrifica lo que más quieres | stolen-sentimentality |
 | Kneel Before Me | Arrodillaos ante mí | standard-of-mammon |
 | Last Act | Último acto | minenhelm |
+| Lead to Death | Guiar a la muerte | armour-of-cobar |
 | Leap of Faith | Salto de fe | ragged-vestments |
+| Leech Grip Favoured | Agarre de sanguijuela favorecido | blessings-of-beelzebub |
 | Liquid Fire | Fuego líquido | incendiary-grenade, molotov-cocktail |
 | Locus of Despair | Foco de desesperación | broken-crown |
 | Lotus Eater | Comedor de loto | flower-of-lytos |
 | Luck of the Devil | Suerte del Diablo | piece-of-silver |
 | Manifold Blessings (campaign) | Múltiples bendiciones (campaña) | hallowed-anchorite |
+| Many-Legged Form | Forma de muchas patas | beelzebubs-embrace |
 | Mark of the Pit | Marca del Abismo | lordship-of-this-world |
 | Martial Prowess | Destreza marcial | mamluk-jezzail, mamluk-great-sword |
 | Melee | Cuerpo a cuerpo | lance-of-asmoday |
@@ -133,6 +147,7 @@ Added by APP-158 (2026-12-22), **not yet seen by Christian**: Fell Arrows = "Fle
 | Pain Amplifier | Amplificador de dolor | vivisector |
 | Part a Path | Abrir camino | ostentatious-ornamentation |
 | Place Altar ACTION | Colocar altar (ACTION) | golden-calf-altar |
+| Place of Worship | Lugar de culto | armoured-sanctum |
 | Power of the Black Grail | Poder del Grial Negro | black-grail-shield |
 | Press Down | Aplastar | herodic-hammer |
 | Pride Comes Before the Fall | La soberbia precede a la caída | lightbringer-rifle |
@@ -147,6 +162,8 @@ Added by APP-158 (2026-12-22), **not yet seen by Christian**: Fell Arrows = "Fle
 | Regimental Kaşik | Kaşik regimental | regimental-kasik |
 | Rend the World ACTION | Desgarrar el mundo (ACTION) | spear-of-apollyon |
 | Repudiation of Sin | Repudio del pecado | penitents-phylactery |
+| Retribution | Retribución | mark-of-cain |
+| Rhadamanthine Presence | Presencia radamantina | writ-of-absolution |
 | Ropes and Pitons | Cuerdas y pitones | mountaineer-kit |
 | Rune of Mammon | Runa de Mammón | coin-hammer |
 | Sandstorm | Tormenta de arena | banner-of-desert-wind |
@@ -160,11 +177,15 @@ Added by APP-158 (2026-12-22), **not yet seen by Christian**: Fell Arrows = "Fle
 | Slashing Attack | Ataque de tajo | assassins-dagger |
 | Speak a Blessing ACTION | Pronunciar una bendición (ACTION) | book-of-battle-prayers |
 | Spirit of the Beast | Espíritu de la bestia | bestial-skin-cloak |
+| Spirit of Vengeance | Espíritu de venganza | holy-grenade |
 | Standfast | Mantener la posición | machine-armour, tank-palanquin, ducal-winged-armour |
+| Sucked Dry | Succión total | armour-of-the-fly |
+| Supplication under Fire | Súplica bajo el fuego | armoured-sanctum |
 | Survey the Land | Reconocer el terreno | binoculars |
 | Swathed in Smoke | Envuelto en humo | smokescreen |
 | Swinging Blow | Golpe de vaivén | tenderiser-maul, tenderiser-maul-crushing |
 | Talisman | Talismán | unholy-trinket, blessed-icon |
+| Tapeworm Throng Favoured | Turba de tenias favorecida | blessings-of-beelzebub |
 | Target of Wrath | Blanco de la ira | tarnished-armour |
 | Teeth & Claws | Dientes y garras | grail-hound-teeth |
 | Temporal Slipstream | Estela temporal | bow-of-alamut |
@@ -174,6 +195,7 @@ Added by APP-158 (2026-12-22), **not yet seen by Christian**: Fell Arrows = "Fle
 | Torture ACTION | Torturar (ACTION) | torture-instrument |
 | Treat ACTION | Tratar (ACTION) | medi-kit |
 | Trench Companion (1.1) | Trench Companion (1.1) | trench-companion |
+| Trenchant Defense | Defensa de trinchera | trenchant-galero |
 | Trigger ACTION | Detonar mina (ACTION) | sarcophagus-mine |
 | Tungsten-orichalcum Alloy Shot | Perdigones de aleación de tungsteno y oricalco | heavy-shotgun |
 | Undying Fire | Fuego inmortal | apollyons-ember |
@@ -183,8 +205,10 @@ Added by APP-158 (2026-12-22), **not yet seen by Christian**: Fell Arrows = "Fle
 | Virtuous Rewards | Recompensas virtuosas | tabot |
 | Walking Bomb | Bomba andante | sarcophagus-mine |
 | Warded by Blood | Protegido por la sangre | sacrificial-lamb |
+| Weight of Sins | Peso de los pecados | armour-of-cobar |
 | Weighted with Sin | Cargado de pecado | blessed-millstone |
 | Weltschmerz Weave | Tejido de Weltschmerz | shroud-of-balak |
+| Words of Absolution ACTION | Palabras de absolución (ACTION) | writ-of-absolution |
 | Yours to Take | Tuyo para tomar | lance-of-asmoday |
 
 ## Terms inside the texts

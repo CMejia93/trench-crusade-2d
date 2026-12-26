@@ -63,8 +63,25 @@ Commits: `SCENARIOS: SCENARIOS-29 P2 six battlefields (Rulebook p.29-32, p.79-98
 **Phone test:** the line SCENARIOS-21 adds to 07 ("can you tell what it is without its name?") covers these too.
 
 ## Amendment (2026-12-26, SIM-60)
-SCENARIOS-21 is done: nothing to wait for. SIM-60 changes how the AI plays II and XI and stands before this item in 03: P3's games in those two are played after it. If SIM-60 is not done by then, play the other four first.
+SCENARIOS-21 is done: nothing to wait for. SIM-60 changes how the AI plays II and XI and stands before this item in 03: P3's games in those two are played after it. SIM-60 is done (PR 269): nothing to wait for.
 
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| P0 and P1 | 2026-12-26 06:16 | 2026-12-26 08:15 | 2 h, about half of it waiting for the PC's one build slot | PR 270 | P0 done; P1's six designs wait for Christian at the gate |
+
+- **Stale check:** small drift (SCENARIOS-21's own changes).
+- **P0:** as planned, and: the protocol goes to 17 (new looks); `second-level` also refuses a flat floor 1"-2" down that is no trench; a crater darkens as it goes down, in 2D and 3D, or it could not be seen from above.
+- **P1:** all hard checks pass on the six (`strictTables`), the longest open lane is 23", no zone sees the other (measured with `Sight.view`, 32 mm models on every second cell and the edge of each zone), at least two ways across for 60 mm bases. 200 games each, the same list on both sides, seed 2901:
+
+| Battlefield | Scenario | Left | Right | Draws | Right minus left |
+|---|---|---|---|---|---|
+| Gun Line | I | 81 | 108 | 11 | +13.5% |
+| Command Post | II | 89 | 104 | 7 | +7.5% |
+| Old Front Line | IX | 76 | 71 | 53 | -2.5% |
+| Broken Fort | XI | 94 | 87 | 19 | -3.5% |
+| Tank Graveyard | XII | 101 | 96 | 3 | -2.5% |
+| Mine Crater | Elimination | 90 | 107 | 3 | +8.5% |
+
+- **Differences from the plan:** the Command Post's fourth objective is a signal post in a sandbag ring, not a ruined station, since the validator wants two kinds of protection; the Broken Fort's keep counts as a ruined building for the same reason, it has one stretch of curtain wall, and its ditch is dug along the south edge only. At 200 games the error is about 7 points: P3 measures the lean, the Gun Line first.
+- **For P2:** the layouts (`fields.txt`, and a JSON of each for `MapIo`), the probe `ZzField.kt` and the sheets are in `build/scenarios-29/` of the PC's main folder, out of git.

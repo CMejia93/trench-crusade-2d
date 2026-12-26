@@ -175,7 +175,7 @@ object MapValidator {
         // matches are played from the left and right edges: lines of sandbags, hedges and wall fragments run north-south, facing the deployment zones
         val across = b.features.filter { f -> isLine(b, f) && f.cells.map { it.x }.let { xs -> xs.max() - xs.min() } > f.cells.map { it.y }.let { ys -> ys.max() - ys.min() } }
         check("lines-face-zones", false, across.isEmpty(), "linear pieces running east-west, side-on to the deployment zones: ${across.take(3).joinToString { it.id }}") { across.flatMap { it.cells } }
-        check("second-level", true, flatSecondLevel(b).isEmpty(), "flat ground at 1\"-2\" at ${flatSecondLevel(b).take(3)}") { flatSecondLevel(b) }
+        check("second-level", true, flatSecondLevel(b).isEmpty(), "flat ground 1\"-2\" above or below the table at ${flatSecondLevel(b).take(3)}") { flatSecondLevel(b) }
         // fixed terrain: objective pieces and pieces with another on top
         check("fixed-flags", true, b.features.none { f -> (f.isObjective || b.features.any { it.placedOnId == f.id }) && !f.fixed }, "an objective piece or a piece with another on it is not marked fixed")
         // objectives
@@ -485,12 +485,12 @@ object MapValidator {
         return n
     }
 
-    /** Cells at 1" or 2" ground that sit in a flat 2 x 2 block (the second level starts at 3"; 1"-2" ground is only ever a step). */
+    /** Cells at 1" or 2" ground that sit in a flat 2 x 2 block (the second level starts at 3"; 1"-2" ground is only ever a step). SCENARIOS-29: nor 1"-2" below the table, but for a dug trench's floor. */
     private fun flatSecondLevel(b: Board): List<Pos> {
         val out = ArrayList<Pos>()
         for (x in 0 until b.width - 1) for (y in 0 until b.height - 1) {
             val g = b.groundAt(Pos(x, y))
-            if (g in 1..2 && b.groundAt(Pos(x + 1, y)) == g && b.groundAt(Pos(x, y + 1)) == g && b.groundAt(Pos(x + 1, y + 1)) == g) out += Pos(x, y)
+            if ((g in 1..2 || g in -2..-1 && b.at(Pos(x, y)) != Terrain.TRENCH) && b.groundAt(Pos(x + 1, y)) == g && b.groundAt(Pos(x, y + 1)) == g && b.groundAt(Pos(x + 1, y + 1)) == g) out += Pos(x, y)
         }
         return out
     }

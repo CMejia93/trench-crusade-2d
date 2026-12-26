@@ -53,7 +53,8 @@ private val ENDS_ACTIVATION = setOf("submit", "entropys-arrow", "call-of-the-fle
  * from the calculator), minus a penalty for ending in positions where enemies can hurt it. It only ever picks
  * from [GameState.legalActions], the same list a human would see.
  */
-class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms draw its shooters (0 only for the comparison tests). */ private val heightPull: Double = HEIGHT_PULL, /** SIM-44: what a gun that cannot fire yet counts for (0 only for the comparison tests). */ private val gunPull: Double = GUN_PULL) : Player {
+class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms draw its shooters (0 only for the comparison tests). */ private val heightPull: Double = HEIGHT_PULL, /** SIM-44: what a gun that cannot fire yet counts for (0 only for the comparison tests). */ private val gunPull: Double = GUN_PULL,
+    /** SIM-60: whether it plays for what a kill and a place score in its scenario (off only for the comparison tests). */ private val sceneDeeds: Boolean = true) : Player {
     /** SIM-51: told the score of the Dash [pickAction] settles on, for MechanicsProbe to count the ones that gain nothing; it changes no choice. */
     internal var onDash: ((Double) -> Unit)? = null
 
@@ -79,7 +80,9 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
         // Power of the Black Grail: the shield's Success Roll takes 2 DICE off the attack (or fails it) before it is rolled
         val k = resolved.spec.hitNet; val s = SuccessRoll.passChance(0).toDouble()
         val grail = if (w.kind == tc.engine.data.WeaponKind.RANGED && "black-grail-shield" in t.def.gear && !resolved.spec.autoHit) 1 - s + s * SuccessRoll.passChance(k - 2).toDouble() / SuccessRoll.passChance(k).toDouble() else 1.0
-        return value(g, t, odds, resolved.targetHasTough) * g.cleaveCount(w) * grail
+        // SIM-60: and what the kill scores; only the side that is playing knows its own Marks and Asset, so never for an enemy's attack
+        val scored = if (sceneDeeds && a.side == g.active?.side && !(resolved.targetHasTough && !t.toughUsed)) g.sceneKillWorth(a, w, t, ctx, aPos, tPos) * odds.pOutOfAction.toDouble() else 0.0
+        return (value(g, t, odds, resolved.targetHasTough) + scored) * g.cleaveCount(w) * grail
     }
 
     private fun bestMelee(g: GameState, a: ModelState, t: ModelState, aPos: Pos = a.pos, tPos: Pos = t.pos, charged: Boolean = false, dive: Boolean = false): Double =
@@ -298,6 +301,8 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
     // ---------- Blood Marker spending ----------
 
     /** Value of keeping one Blood Marker on a model for later: roughly one extra injury die on a future hit. */
+    /** Devouring Swarm: what the models after the target add, friends counted against it. */
+    private fun swarmWorth(g: GameState, m: ModelState, w: WeaponDef, t: ModelState) = g.swarmPath(m, w, t).sumOf { v -> attackValue(g, m, w, v) * (if (v.side == m.side) -1.5 else 1.0) }
     private fun markerWorth(g: GameState, m: ModelState) = 0.07 * g.aiWorth(m)
 
     internal fun injuryValue(g: GameState, t: ModelState, dice: Int, mod: Int, bloodbath: Boolean, tough: Boolean, deadly: Boolean = false, agonising: Boolean = false, melt: Boolean = false, slayer: Boolean = false): Double {
@@ -315,7 +320,7 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
 
     /** SIM-42: expected loss from the mines [m] sets off along [cells]: an Injury Roll and the SHRAPNEL Blood Marker each (Rulebook p.26). */
     private fun mineCost(g: GameState, m: ModelState, cells: List<Pos>): Double =
-        if (g.mines.isEmpty()) 0.0 else g.minesOnRoute(m, cells).size * (selfInjuryValue(g, m, 0) + markerWorth(g, m))
+        if (g.mines.isEmpty()) 0.0 else g.mineRisks(m, cells).sumOf { it.second } * (selfInjuryValue(g, m, 0) + markerWorth(g, m))
 
     /** SIM-42: the chance that the mines on the route of a charge at [t] do not stop it: none goes off, none takes [m] Down, and it does not halt out of reach to defuse one. */
     private fun pastMines(g: GameState, m: ModelState, t: ModelState, plan: GameState.Plan): Double {
@@ -323,7 +328,7 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
         val halt = g.haltStep(m, plan.cells)
         if (halt >= 0) return if (g.reaches(plan.cells[halt], m, t)) g.riskyChance(m) else 0.0
         val stands = 1.0 - Injury.distribution(0, -minOf(3, tc.engine.rules.Resolver.armourOf(g.data, m.def.key)), false).probWhere { it >= 7 }.toDouble()
-        return Math.pow(stands, g.minesOnRoute(m, plan.cells).size.toDouble())
+        return g.mineRisks(m, plan.cells).fold(1.0) { p, (_, live) -> p * (1.0 - live * (1.0 - stands)) }
     }
 
     /** SIM-52: the chance that a Charge at [t] along [plan] arrives: the odds the resolver plays out (Movement as it stands, Charge Bonus, SKIRMISHER), past the mines. */
@@ -485,7 +490,24 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
         return best
     }
 
-    private fun objectiveValue(g: GameState, m: ModelState, pos: Pos): Double = aiObjectiveValue(g, m, pos)
+    private fun objectiveValue(g: GameState, m: ModelState, pos: Pos, goals: List<Goal> = g.goals(m, sceneDeeds)): Double = maxOf(aiObjectiveValue(g, m, pos, goals), if (sceneDeeds && m.side == g.active?.side) breakThrough(g, m, pos) else 0.0)
+
+    /**
+     * SIM-60, Linebreaker (II, Rulebook p.80): in the last two Turns the Asset wants to end an Activation in the enemy Deployment Zone, less what its side loses if it
+     * goes Out of Action there, as far as that is likelier than where it stands. 0 when it cannot get there in the Turns left. In the last Turn only an enemy still
+     * to be Activated can harm it.
+     */
+    private fun breakThrough(g: GameState, m: ModelState, pos: Pos): Double {
+        if (!g.linebreaker(m) || g.turn < g.maxTurns - 1) return 0.0
+        val b = g.board; val foe = 1 - m.side
+        fun steps(p: Pos) = if (Deployment.isLeft(g, foe)) maxOf(0, p.x - (b.fieldLeft + b.zoneDepth - 1)) else maxOf(0, b.fieldRight + 1 - b.zoneDepth - p.x)
+        // a Move and a Dash each Turn, this one's only as far as it is still to come
+        if (steps(m.pos) > g.moveStat(m) * 2 * (g.maxTurns - g.turn + 1)) return 0.0
+        val deed = 12.0 * g.scenario.deedVp.getValue("Linebreaker"); val d = steps(pos)
+        if (d > 0) return deed * (1.0 - d / 26.0).coerceAtLeast(0.0) * 0.5
+        fun lost(p: Pos) = minOf(1.0, g.enemiesOf(m).filter { g.turn < g.maxTurns || !it.activated }.sumOf { threat(g, m, p, it) } * 0.6 / maxOf(1, g.aiWorth(m)))
+        return (deed - 12.0 * g.scenario.rules.assetVp * (lost(pos) - lost(m.pos)).coerceAtLeast(0.0)).coerceAtLeast(0.0)
+    }
 
     override fun pickModel(g: GameState, cands: List<ModelState>, rng: Rng): ModelState =
         cands.maxByOrNull { m ->
@@ -533,6 +555,7 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
         val pull by lazy { crewPull(g, m) }
         val perches by lazy { perches(g, m) }
         val hymns by lazy { hymnsPull(g, m) }
+        val goals by lazy { g.goals(m, sceneDeeds) }
         val moveScores = HashMap<Pos, Double>()
         val moveHazards = HashMap<Pos, List<Pair<Pos, Pos>>>()
         val scored = ArrayList<Pair<Action, Double>>()
@@ -564,7 +587,7 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
             val moved = potentialAt(g, m, to, canShoot = !flags.shot, moved = true, gunner = gunner)
             var v = (moved - baseline) * p.aggression * 0.8
             v -= p.caution * (exposureAt(g, m, to) - baseExposure)
-            v += objectiveValue(g, m, to) - objectiveValue(g, m, m.pos)
+            v += objectiveValue(g, m, to, goals) - objectiveValue(g, m, m.pos, goals)
             if (pull.isNotEmpty()) v += (crewWorth(g, m, pull, to) - crewWorth(g, m, pull, m.pos)) * p.aggression
             if (perches.isNotEmpty()) v += (perchWorth(g, m, perches, to) - perchWorth(g, m, perches, m.pos)) * p.aggression
             if (hymns.isNotEmpty()) v += (hymnsWorth(g, m, hymns, to) - hymnsWorth(g, m, hymns, m.pos)) * p.caution
@@ -589,8 +612,8 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
                             val (takes, v) = g.suggestTakes(m, g.theftCandidates(m, a.spell, a.targetId), theftKinds(a.spell), limit)
                             if (v < 1.0 || (a.spell == "what-is-yours-is-mine" && takes.sumOf { it.n } < limit)) continue else v
                         }
-                        CLAIM_RELIC -> g.markerWorth(m, a) * chance(g, m, a)
-                        DESTROY_CACHE -> g.markerWorth(m, a).also { if (it <= 0) continue }
+                        CLAIM_RELIC -> g.markerWorth(m, a, sceneDeeds) * chance(g, m, a)
+                        DESTROY_CACHE -> g.markerWorth(m, a, sceneDeeds).also { if (it <= 0) continue }
                         "charm-of-acedia" -> if (sureBest < 1.0) continue else {
                             // Before the attack it is for: it has to beat that attack's own score to be cast first.
                             val next = legal.maxOf { x -> when (x) {
@@ -707,6 +730,7 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
                             if (gain <= 0.0) continue
                             gain * p.aggression
                         }
+                        SUCKED_DRY -> SuccessRoll.passChance(g.cache.get(g.attackContext(m, SUCKED_DRY_ATTACK, t!!)).first.spec.hitNet).toDouble() * markerWorth(g, t) * p.aggression
                         "grind-to-dust" -> attackValue(g, m, GRIND_TO_DUST, t!!) * p.aggression
                         "river-of-woe" -> chance(g, m, a) * injuryValue(g, t!!, 0, 0, false, tc.engine.rules.Resolver.hasTough(g.data, t.def.key)) * p.aggression
                         "fire-and-brimstone" -> { val v = g.burned(m, t!!).sumOf { b -> (if (b.side == m.side) -1.3 else 1.0) * injuryValue(g, b, 0, -minOf(3, tc.engine.rules.Resolver.armourOf(g.data, b.def.key)), false, tc.engine.rules.Resolver.hasTough(g.data, b.def.key)) }; if (v <= 0.0) continue else chance(g, m, a) * v * p.aggression }
@@ -756,8 +780,21 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
                             val v = g.chargeVictims(g.hiddenCharges[a.cmd.toInt()].cells).sumOf { (if (it.side == m.side) -1.3 else 1.0) * (g.aiWorth(it) * 0.15 + markerWorth(g, it)) }
                             if (v < 3.0) continue else v * p.aggression
                         }
+                        HORN_OF_JOSHUA -> {
+                            val piece = g.hornPieces(m)[a.cmdCell()] ?: continue
+                            val v = g.chargeVictims(piece).sumOf { o ->
+                                val fall = g.standHeight(o.pos, o) >= 3 && !g.levitates(o)
+                                (if (o.side == m.side) -1.3 else 1.0) * (g.aiWorth(o) * (if (fall) 0.3 else 0.15) + markerWorth(g, o))
+                            }
+                            if (v < 3.0) continue else chance(g, m, a) * v * p.aggression
+                        }
+                        WRIT -> {
+                            val gain = g.detonateVictims(t!!).sumOf { (v, n) -> val w = MARTYRDOM_BLAST[n]; if (v.side == m.side) -attackValue(g, t, w, v) * 1.2 else attackValue(g, t, w, v) }
+                            val own = if (!t.alive) 0.0 else g.aiWorth(t) * 0.9 * (if (t.side == m.side) 1 else -1)
+                            if (gain - own <= 0.0) continue else chance(g, m, a) * (gain - own) * p.aggression
+                        }
                         "burst" -> {
-                            val gain = g.detonateVictims(m).sumOf { (v, _) -> if (v.side == m.side) -attackValue(g, m, GUT_BURST, v) * 1.2 else attackValue(g, m, GUT_BURST, v) + markerWorth(g, v) } - g.aiWorth(m) * 0.9
+                            val gain = g.detonateVictims(m).sumOf { (v, _) -> if (v.side == m.side) -attackValue(g, m, g.gutBurst(m), v) * 1.2 else attackValue(g, m, g.gutBurst(m), v) + markerWorth(g, v) } - g.aiWorth(m) * 0.9
                             if (gain <= 0.0) continue
                             gain * p.aggression
                         }
@@ -816,7 +853,7 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
                     // (it could not retreat after reloading) and a single attack has little chance to put the target Down.
                     val ex = a.mode == "excruciate"
                     if (ex && g.enemiesOf(m).any { g.near(it, m) } && g.cache.get(g.attackContext(m, w, t)).second.pDownOrWorse.toDouble() < 0.25) continue
-                    attackValue(g, m, w, t) * (1 + extra) * (if (ex) 2 else g.autoCount(w)) * p.aggression * (if (friendly) 0.4 else 1.0) - (if (a.mode == "overcharge") markerWorth(g, m) + 2.0 else if (oc) 2.0 else 0.0) +
+                    attackValue(g, m, w, t) * (1 + extra) * (if (ex) 2 else g.autoCount(w)) * p.aggression * (if (friendly) 0.4 else 1.0) + (if (w.id == LOCUST_SPITTER) swarmWorth(g, m, w, t) * p.aggression else 0.0) - (if (a.mode == "overcharge") markerWorth(g, m) + 2.0 else if (oc) 2.0 else 0.0) +
                         (if (m.acedia) sureGain(g, m, w, t) * p.aggression else 0.0)
                     }
                 }
@@ -972,10 +1009,10 @@ internal const val GUN_PULL = 0.125
  * Standing on a piece the side already holds keeps a smaller value so holders do not wander off. Shared by the AI's moves and its INFILTRATOR
  * placement (SIM-17).
  */
-internal fun aiObjectiveValue(g: GameState, m: ModelState, pos: Pos): Double {
+internal fun aiObjectiveValue(g: GameState, m: ModelState, pos: Pos, goals: List<Goal> = g.goals(m)): Double {
     var best = 0.0
     // SCENARIOS-22: each scenario lists its own goals ([goals])
-    for (goal in g.goals(m)) {
+    for (goal in goals) {
         val d = goal.steps(pos)
         best = maxOf(best, if (d == 0) goal.on else goal.on * (1.0 - d / 26.0).coerceAtLeast(0.0) * 0.5, if (d <= 1) goal.near else 0.0)
     }

@@ -92,6 +92,8 @@ fun GameState.actionRoll(m: ModelState, a: Action.Cast, vs: ModelState? = null):
             if (a.spell == "hide") Tr.t("preview.heretic_legions_p", "model" to Names.modelNamed("Death Commando")) else Tr.t("preview.heretic_naval_raiders_p", "model" to Names.modelNamed("Abyssal Commando")), (if (a.spell == "hide") Tr.t("preview.text", "rule" to Names.rule("Hide ACTION")) else Tr.t("preview.text", "rule" to Names.rule("Fade ACTION"))) to 1)
         "voice-of-god" -> r(Tr.t("preview.action", "rule" to Names.rule("Voice of God")), true, Tr.t("preview.this_activation_ends_and_is", "tn" to tn), ends, Tr.t("preview.mercenaries_p"))
         "combat-deployment" -> r(Tr.t("preview.combat_deployment_action"), true, Tr.t("preview.the_is_set_up_within", "rule" to Names.rule("Anqa Guard")), ends, Tr.t("preview.sultanate_p", "rule" to Names.rule("Anqa Guard")), Tr.t("preview.combat_deployment_action") to 2)
+        HORN_OF_JOSHUA -> r(Names.heading("Blow Thy Horn ACTION"), true, Tr.t("preview.glory_horn"), ends, Tr.t("preview.patron", "p" to 70), Names.rule("Horn of Joshua") to 1)
+        WRIT -> r(Names.heading("Words of Absolution ACTION"), false, Tr.t("preview.glory_writ", "t" to tn), Tr.t("preview.nothing_happens"), Tr.t("preview.patron", "p" to 75))
         "puppet-master" -> r(Tr.t("preview.text", "rule" to Names.rule("Puppet Master ACTION")), true, Tr.t("preview.you_may_move_up_to", "tn" to tn), ends, Tr.t("preview.heretic_legions_p_heretic_naval"))
         "price-of-greed" -> r(Tr.t("preview.text", "rule" to Names.rule("Price of Greed ACTION")), true, Tr.t("preview.an_injury_roll_for_injury", "tn" to tn), ends, Tr.t("preview.heretic_legions_variant", "variant" to Names.variantNamed("Knights of Avarice")))
         "fortify" -> r(Tr.t("preview.text", "rule" to Names.rule("Fortify ACTION")), true, Tr.t("preview.this_model_has_cover_until"), ends, Tr.t("preview.sultanate_p_prussia_p"))
@@ -206,7 +208,7 @@ fun GameState.pointShots(): List<Action.Shoot> {
             .filter { at -> at.x in 0 until board.width && at.y in 0 until board.height && board.at(at) != Terrain.WALL && baseAt(Pt.centreOf(at)) == null &&
                 (w.range == null || toPoint(m, at) <= w.range + Geometry.EPS) && toPoint(m, at) > minRange(w) && seesPoint(m, at) }
         cells.mapNotNull { at ->
-            val hit = blastHits(at, r, m).map { it.first }
+            val hit = blastHits(at, r, m, w = w).map { it.first }
             if (hit.isEmpty() || hit.any { it.side == m.side }) null else hit.map { it.id }.toSet().takeIf { seen.add(it) }?.let { at to it.size }
         }.sortedByDescending { it.second }.take(3).forEach { out += Action.Shoot(-1, wid, at = it.first) }
     }
@@ -278,7 +280,7 @@ fun GameState.blastAt(area: Area): BlastAt? {
 /** Who a shot at the point `at` affects if it hits (the resolver's own [blastHits]); on a Bombard everyone is only taken Down (Sultanate p.9). `r`: the blast's inches (the Sin paid for a Burning Inferno, RULES-15). */
 fun GameState.pointArea(a: ModelState, w: WeaponDef, at: Pos, r: Int = blastRadius(w)): Area {
     val bombard = w.id == "murad-bombard"
-    val hits = blastHits(at, r, a)
+    val hits = blastHits(at, r, a, w = w)
     val cells = blastCells(at, Pt.centreOf(at), standing(at), r)
     return Area(Tr.t("preview.blast_at_a_point", "weapon" to Names.show(NameKind.WEAPON, w.id, w.name), "r" to r), cells, hits.map { (v, role) -> Affected(v, if (bombard) AreaRole.DOWN_ONLY else role) }, center = at, radius = r, scatter = "SCATTER" in w.tags)
 }
@@ -286,7 +288,7 @@ fun GameState.pointArea(a: ModelState, w: WeaponDef, at: Pos, r: Int = blastRadi
 /** A BLAST attack aimed at `t` (Rulebook p.24): the target, then every model the blast reaches if it hits. On a Bombard the others are only taken Down (Sultanate p.9). */
 fun GameState.blastArea(a: ModelState, w: WeaponDef, t: ModelState, radius: Int): Area {
     val bombard = w.id == "murad-bombard"
-    val others = blastHits(t.pos, radius, a, target = t).filter { it.first.id != t.id }.map { (v, role) -> Affected(v, if (bombard) AreaRole.DOWN_ONLY else role) }
+    val others = blastHits(t.pos, radius, a, target = t, w = w).filter { it.first.id != t.id }.map { (v, role) -> Affected(v, if (bombard) AreaRole.DOWN_ONLY else role) }
     val cells = blastCells(t.pos, t.at, standing(t.pos, t), radius)
     return Area(Tr.t("preview.blast", "radius" to radius), cells, listOf(Affected(t, AreaRole.TARGET)) + others, t.pos, radius, "SCATTER" in w.tags)
 }
@@ -299,6 +301,9 @@ fun GameState.weaponArea(a: ModelState, w: WeaponDef, t: ModelState, cost: Int =
     }
     w.id == INFERNO_ATTACK -> if (cost > 0) blastArea(a, w, t, cost) else null
     blastRadius(w) > 0 -> blastArea(a, w, t, blastRadius(w))
+    w.id == LOCUST_SPITTER -> swarmPath(a, w, t).takeIf { it.isNotEmpty() }?.let { v ->
+        Area(Tr.t("preview.glory_swarm", "rule" to Names.heading("Devouring Swarm")), (v + t).map { it.pos }.toSet(), listOf(Affected(t, AreaRole.TARGET)) + v.map { Affected(it, AreaRole.PASS_THROUGH) })
+    }
     w.id == MASTERWORK_JEZZAIL -> (8..12).mapNotNull { enhancedBulletsVictim(a, t, it) }.distinctBy { it.id }.takeIf { it.isNotEmpty() }?.let { v ->
         Area(Tr.t("preview.enhanced_bullets_the_closest_enemy"), (v + t).map { it.pos }.toSet(), listOf(Affected(t, AreaRole.TARGET)) + v.map { Affected(it, AreaRole.PASS_THROUGH) })
     }
@@ -375,7 +380,7 @@ fun GameState.areaOdds(a: ModelState, w: WeaponDef?, area: Area, cost: Int = 0, 
             AreaRole.PASS_THROUGH -> {
                 // the chance the Success Roll is a total that carries the shot to this model, times its Injury Roll
                 val net = cache.get(attackContext(a, w!!, target!!)).first.spec.hitNet
-                val p = SuccessRoll.sumDistribution(net).probWhere { s -> enhancedBulletsVictim(a, target, s)?.id == v.id }.toDouble()
+                val p = if (w.id == LOCUST_SPITTER) pMain else SuccessRoll.sumDistribution(net).probWhere { s -> enhancedBulletsVictim(a, target, s)?.id == v.id }.toDouble()
                 val o = cache.odds(cache.get(attackContext(a, w, v)).first.spec.copy(autoHit = true))
                 AffectedOdds(v, role, p, p * o.pDownOrWorse.toDouble(), p * o.pOutOfAction.toDouble(), "", tough, p * o.pWound.toDouble())
             }
@@ -473,7 +478,7 @@ fun GameState.explainCharge(m: ModelState, plan: Plan, target: ModelState? = nul
     val notes = ArrayList<String>()
     if (incoming) notes += Tr.t("preview.incoming", "rule" to Names.rule("Incoming"))
     if (plan.dive) notes += Tr.t("preview.diving_charge_the_landing_is")
-    for (c in minesOnRoute(m, plan.cells)) notes += Tr.t("preview.charge_sets_off_a_mine", "x" to c.x, "y" to c.y)
+    for ((c, live) in mineRisks(m, plan.cells)) notes += Tr.t(if (live < 1) "preview.charge_meets_a_marker" else "preview.charge_sets_off_a_mine", "x" to c.x, "y" to c.y)
     val evading = target?.let { evadeOdds(m, it) }
     if (target != null && evading != null) notes += Tr.t("preview.skirmisher_is_expected_to_evade", "v" to target.def.name, "v2" to Tr.pct(evading, 0))
     return tc.engine.rules.Explain.charge(Tr.t("preview.charge_reach"), plan.need, moveStat(m), rule, 12, standing, bonuses.size, ok, notes)
@@ -691,8 +696,8 @@ fun GameState.scatterLandings(a: ModelState, w: WeaponDef?, area: Area, cost: In
     return (2..6).mapNotNull { s ->
         val p = sums[s]?.toDouble() ?: 0.0
         if (p <= 0.0) null else {
-            val at = scatterLanding(a, from, area.radius, 7 - s)
-            val hit = at?.let { blastHits(it, area.radius, a).map { h -> h.first } }.orEmpty()
+            val at = scatterLanding(a, from, area.radius, 7 - s, w)
+            val hit = at?.let { blastHits(it, area.radius, a, w = w).map { h -> h.first } }.orEmpty()
             val slips = slipper != null && at != null && free.any { !slipCaught(slipper, it, at, area.radius) }
             ScatterLanding(7 - s, p, at, if (slips) hit.filter { it !== slipper } else hit)
         }

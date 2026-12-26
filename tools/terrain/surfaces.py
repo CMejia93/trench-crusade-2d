@@ -624,6 +624,48 @@ def floorboards(t):
     t.put(dust, _c(t.a[dust] * 0.75 + (26, 24, 21)))
 
 
+def concrete(t):
+    """Poured concrete: grey bays with the marks of the boards it was cast in, rain streaks, chips down to the gravel."""
+    c = rgb(0x77746B)
+    t.fill(c)
+    v = t.noise(30) * 0.6 + t.noise(6) * 0.4
+    t.put(v < 0.3, _c(c * 0.93))
+    t.put(v > 0.74, _c(c * 1.05 + (2, 2, 2)))
+    ys = _cuts(t.n, 4)
+    for y in ys[:-1]:                                                          # the joints of the shuttering
+        t.dots([(y, x) for x in range(t.n)], dark(c))
+        t.dots([(y + 1, x) for x in range(t.n)], light(c) * 0.97)
+    for i, y in enumerate(ys[:-1]):                                            # the ends of its boards
+        x = int(t.n * (0.2, 0.7, 0.45, 0.9)[i])
+        t.dots([(y + d, x) for d in range(ys[i + 1] - y)], mid(c))
+    t.put((t.noise(3, 26) > 0.93), _c(c * (0.84, 0.83, 0.8)))                  # rain
+    chip = t.noise(6) > 0.965
+    t.put(chip, rgb(0x5A564E))
+    t.put(np.roll(chip, 1, 0) & ~chip, light(c))
+    for y, x in t.spots(3, 45):
+        t.crack(y, x, 24, line(c) * 1.5, 0.6)
+
+
+def churned(t):
+    """Ground torn up by shells and dried: heaps of loose earth with a lit crest and a dark hollow behind each, clods, stones and splinters. No water in it, unlike mud."""
+    c = rgb(0x5F503D)
+    _soil(t, c, -0.04)
+    n = t.noise(9, 7) * 0.75 + t.noise(4) * 0.25
+    heap = n > 0.55
+    d = t.px(2)
+    t.a[heap] = _c(t.a[heap] * 1.12 + (3, 2, 1))
+    t.put(heap & ~np.roll(heap, d, 0), light(c) * 1.02)                       # the crest, lit from above
+    under = np.roll(heap, d, 0) & ~heap
+    t.put(under, _c(c * 0.5))                                                 # the hollow under each heap
+    t.put(np.roll(heap, d * 2, 0) & ~heap & ~under, _c(c * 0.7))
+    for y, x in t.spots(26, 13):                                              # clods
+        t.pebble(y, x, t.r.integers(4, 8), t.r.integers(3, 6), rgb([0x6B5B45, 0x5C4D3A, 0x74634B][t.r.integers(3)]))
+    for y, x in t.spots(6, 30):
+        t.pebble(y, x, t.r.integers(3, 6), t.r.integers(3, 5), rgb([0x77716A, 0x6A655C][t.r.integers(2)]))
+    for y, x in t.spots(5, 34):                                               # splinters of wood
+        t.dots([(y + k // 3, x + k) for k in range(int(t.r.integers(4, 9)))], rgb(0x8A7450))
+
+
 # id, painter, where it is used. The order is the texture array's layer order: add new surfaces at the end.
 SURFACES = [
     ("earth", earth, "open ground, banks and hills from above"),
@@ -652,6 +694,8 @@ SURFACES = [
     ("rails", rails, "railway tracks, left to right about the middle"),
     ("flagstones", flagstones, "paved yards, quays and floors"),
     ("floorboards", floorboards, "wooden floors"),
+    ("concrete", concrete, "pillboxes and casemates, floors and SIDE"),
+    ("churned", churned, "shell-torn dry ground: craters, spoil"),
 ]
 
 

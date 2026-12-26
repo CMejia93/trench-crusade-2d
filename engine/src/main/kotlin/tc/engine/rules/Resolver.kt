@@ -122,6 +122,7 @@ object Resolver {
             Cond.TARGET_TOUGH -> targetTough
             Cond.TARGET_NOT_ACTIVATED -> !ctx.targetActivated
             Cond.TARGET_LIVING -> ctx.targetLiving
+            Cond.TARGET_UNHOLY -> !ctx.targetLiving && !ctx.pointTarget
             Cond.LIGHT_WEAPON -> "HEAVY" !in weapon.tags && "GRENADE" !in weapon.tags
         }
 

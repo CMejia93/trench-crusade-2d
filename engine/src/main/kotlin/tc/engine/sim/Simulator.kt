@@ -62,7 +62,7 @@ class Game(val state: GameState, private val ais: Array<out Player>, private val
                         afterAction?.invoke(state)
                     }
                     if (guard > ActivationEnd.ACTION_LIMIT) state.act.hitLimit = true
-                    state.endActivation()
+                    state.endActivation(rng)
                 } while (state.resumePair())
             }
             if (!state.over) state.endTurn(rng)
@@ -91,6 +91,11 @@ object Simulator {
     ): GameState {
         @Suppress("NAME_SHADOWING") val a = a.withCompanion(data); @Suppress("NAME_SHADOWING") val b = b.withCompanion(data)
         val board = board ?: scenario.board()
+        if (scenario.rules.setsUpFirst) {   // SCENARIOS-24: what comes before the models (a halved Force, a minefield) needs the whole deployment, the AI's on both sides
+            val g = undeployed(data, cache, a, b, board, maxTurns ?: scenario.turns, aOnLeft, scenario, log)
+            Deployment.run(g, rng, emptySet(), { null }, emptySet()) { _, _ -> DeployChoice.Auto }
+            return g
+        }
         val models = ArrayList<ModelState>()
         val taken = HashSet<Pos>()
         fun deploy(side: Int, wb: Warband, left: Boolean) {
@@ -113,7 +118,7 @@ object Simulator {
         }
         deploy(0, a, aOnLeft)
         deploy(1, b, !aOnLeft)
-        return GameState(data, board, models, maxTurns ?: scenario.turns, cache, log, scenario, if (aOnLeft) 0 else 1).also { it.warbandCosts = costsOf(a, b); it.warbandGlory = gloryOf(a, b); it.autoScene(rng); it.autoAltars(); it.addBatteries(a, b); it.autoBatteries(); it.useSmokescreens(); it.secretPicks { null } }
+        return GameState(data, board, models, maxTurns ?: scenario.turns, cache, log, scenario, if (aOnLeft) 0 else 1).also { it.warbandCosts = costsOf(a, b); it.warbandGlory = gloryOf(a, b); it.autoScene(rng); it.autoAltars(); it.autoSanctums(); it.addBatteries(a, b); it.autoBatteries(); it.useSmokescreens(); it.secretPicks { null } }
     }
 
     /** A game with every model created but not yet on the table (positions are -1,-1); [Deployment] then places them. */
@@ -122,10 +127,14 @@ object Simulator {
         scenario: Scenario = Scenario.SKIRMISH, log: MutableList<String>? = null,
     ): GameState {
         @Suppress("NAME_SHADOWING") val a = a.withCompanion(data); @Suppress("NAME_SHADOWING") val b = b.withCompanion(data)
+        return undeployed(data, cache, a, b, scenario.board(), scenario.turns, aOnLeft, scenario, log)
+    }
+
+    private fun undeployed(data: GameData, cache: OddsCache, a: Warband, b: Warband, board: Board, turns: Int, aOnLeft: Boolean, scenario: Scenario, log: MutableList<String>?): GameState {
         val models = ArrayList<ModelState>()
         a.modelIds.indices.forEach { slot -> models += ModelState(models.size, 0, slot, a.def(data, slot), Pos(-1, -1)) }
         b.modelIds.indices.forEach { slot -> models += ModelState(models.size, 1, slot, b.def(data, slot), Pos(-1, -1)) }
-        return GameState(data, scenario.board(), models, scenario.turns, cache, log, scenario, if (aOnLeft) 0 else 1).also { it.warbandCosts = costsOf(a, b); it.warbandGlory = gloryOf(a, b); it.addBatteries(a, b) }
+        return GameState(data, board, models, turns, cache, log, scenario, if (aOnLeft) 0 else 1).also { it.warbandCosts = costsOf(a, b); it.warbandGlory = gloryOf(a, b); it.addBatteries(a, b) }
     }
 
     /** SIM-25: the gun batteries of both Armouries, not on the table yet. */
@@ -150,7 +159,7 @@ object Simulator {
         val ooa = Array(2) { BooleanArray(sizes[it]) }
         val kills = Array(2) { IntArray(sizes[it]) }
         val vt = Array(2) { IntArray(sizes[it]) }
-        state.models.forEach { ooa[it.side][it.slot] = !it.alive; kills[it.side][it.slot] = it.kills; vt[it.side][it.slot] = it.valueTaken }
+        state.models.forEach { ooa[it.side][it.slot] = !it.alive && !it.benched; kills[it.side][it.slot] = it.kills; vt[it.side][it.slot] = it.valueTaken }
         return GameResult(
             state.winner, state.turn, state.endReason,
             IntArray(2) { state.score(it) }, IntArray(2) { state.livingCount(it) }, state.vp.copyOf(), ooa, kills, vt,

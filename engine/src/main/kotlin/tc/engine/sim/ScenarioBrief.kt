@@ -22,6 +22,11 @@ object ScenarioBrief {
             add(Tr.t("scenario.brief.relics_leave", "a" to numbers(r, 1), "b" to numbers(r, 2)))
         }
         if (r.force.roles) add(Tr.t("scenario.brief.roles"))
+        if (r.force.halved != HalvedForce.NONE) add(Tr.t(if (r.force.halved == HalvedForce.DEFENDER) "scenario.brief.halved_defender" else "scenario.brief.halved_attacker"))
+        r.mines?.let { add(Tr.t("scenario.brief.mines", "n" to it.markers, "live" to it.live, "reach" to it.reach)) }
+        r.sections?.let { add(Tr.t("scenario.brief.sections_a", "n" to it.count, "vp" to it.takenVp, "alone" to it.clearedVp)); add(Tr.t("scenario.brief.sections_d", "vp" to it.heldVp, "alone" to it.aloneVp)) }
+        if (r.endRoll > 0) add(Tr.t("scenario.brief.end_roll", "n" to s.turns, "on" to r.endRoll))
+        if (r.attackerNear > 0) add(Tr.t("scenario.brief.attacker_near", "n" to r.attackerNear))
         if (r.caches > 0) { add(Tr.t("scenario.brief.caches", "n" to r.caches)); add(Tr.t("scenario.brief.caches_vp", "a" to r.cacheVp, "d" to r.cacheKeptVp)) }
         if (r.outVp > 0) add(Tr.t("scenario.brief.out", "vp" to r.outVp))
         if (r.deployCap > 0) add(Tr.t(if (r.attackerCapD3) "scenario.brief.cap_roles" else if (r.bigBasesCountTwo) "scenario.brief.cap_big" else "scenario.brief.cap", "n" to r.deployCap))
@@ -48,6 +53,7 @@ object ScenarioBrief {
         "Bloodletting" to 79, "Hold Your Ground" to 79, "Lord of War" to 79, "Resist and Bite" to 79, "Suicidal Bravery" to 79,
         "High Risk, High Reward" to 80, "Kill their Leaders" to 80, "Linebreaker" to 80, "Sharpshooter" to 80, "The Other Dragon" to 88,
         "Blood Sacrifice" to 81, "Implacable Control" to 81, "Protect the Relic" to 81, "Relic Hunter" to 81,
+        "Good Hunting" to 83, "Headshot" to 83, "Into the Trenches!" to 83, "Survive to Tell the Tale" to 83,
         "Daring Raid" to 90, "Rampage" to 90, "Save the Supplies!" to 90, "Stop Them!" to 90,
         "Death From Above" to 93, "Elite Hunter" to 93, "No Escape" to 93, "Personal Revenge" to 93,
         "Reaper" to 93, "Risk It All" to 93, "The Real Killer" to 93, "Trench Raider" to 93,

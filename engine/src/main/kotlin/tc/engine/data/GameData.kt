@@ -149,7 +149,8 @@ class GameData private constructor(
         // Dual-purpose Battlekit (a range in inches and "Melee", rulebook p.33): the Melee profile is a second weapon that takes no extra hands (tag DUAL:<id>).
         val companions = own.mapNotNull { w -> w.tags.firstOrNull { it.startsWith("DUAL:") }?.removePrefix("DUAL:") }.filter { c -> m.weapons.none { it == c } }.distinct().mapNotNull { weapons[it] }.map { skilled(m, it) }
         // An ability that makes an attack without a Weapon (Insectile Stingers, Court p.14): its profile is tagged ATTACK:<weapon id> on the ability.
-        val abilityAttacks = m.abilities.mapNotNull { a -> rules[a]?.tags?.firstOrNull { it.startsWith("ATTACK:") }?.removePrefix("ATTACK:") }.distinct().mapNotNull { weapons[it] }
+        // RULES-37: Beelzebub's Embrace (Rulebook p.68) is Battlekit that does the same.
+        val abilityAttacks = (m.abilities + m.gear).mapNotNull { a -> rules[a]?.tags?.firstOrNull { it.startsWith("ATTACK:") }?.removePrefix("ATTACK:") }.distinct().mapNotNull { weapons[it] }
         return own + companions + abilityAttacks
     }
 

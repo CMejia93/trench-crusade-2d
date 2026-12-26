@@ -212,6 +212,11 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
     /** Frames drawn per second over the last second, for the on-screen counter: about 5 with nothing moving but the idles (APP-206). */
     var fps = 0f; private set
     var onResize: ((Int, Int) -> Unit)? = null
+    /** APP-240: told once, after the first whole frame with the table in it, the figures that have art showing it. */
+    var onOpen: () -> Unit = {}
+    private var opened = false
+    /** APP-240: told when the table could not be built in [Gpu3d.pieces]. */
+    var onFail: (Throwable) -> Unit = {}
     private var frames = 0
     private var fpsSince = 0L
     private var running = true
@@ -293,9 +298,11 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
         val cutWas = cut
         updateCut(now / 1_000_000L)
         if (wasMoving || cut != cutWas) touch()
-        if (pacer.shouldDraw(now) && gpu.draw(now)) {
+        // APP-240: not before the table is there: that frame sets the graphics card compiling, and by then the page has drawn its own layer, whose shaders would wait behind
+        if ((terrain != null || !gpu.pieces) && pacer.shouldDraw(now) && gpu.draw(now)) {
             pacer.drawn(now); frames++
-            if (gpu.card != null && look == null && speed.drawn(now, wasMoving || tableCam != camShown)) onSlow()
+            if (!opened && terrain != null && firstArt.isEmpty() && standees.all { it.id in sprites }) { opened = true; gpu.opened(); onOpen(); if (gpu.pieces) newArt() }
+            if (opened && gpu.card != null && look == null && speed.drawn(now, wasMoving || tableCam != camShown)) onSlow()
             camShown = tableCam
         }
         if (fpsSince == 0L) fpsSince = now
@@ -341,7 +348,10 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
 
     private fun ready(b: Board, decks: Boolean, fired: Set<Pos>, over: Set<Pos>): Ready {
         val t0 = nanoTime()
-        val m = TableMeshes.build(b, decks, fired, over)
+        val m = timedPart("mesh") { TableMeshes.build(b, decks, fired, over) }
+        return packed(m, over, t0)
+    }
+    private fun packed(m: tc.engine.play.TableMesh, over: Set<Pos>, t0: Long): Ready {
         val n = m.vertexCount; val t1 = nanoTime()
         return Ready(m, listOf(gpu.pack(m.positions), gpu.packNormals(m.normals), gpu.pack(m.colors), gpu.pack(m.surfaces)), gpu.pack(m.indices))
             .also { step("table mesh: $n vertices, ${over.size} cells looked over, built in ${(t1 - t0) / 1_000_000} ms, packed in ${(nanoTime() - t1) / 1_000_000} ms") }
@@ -358,11 +368,24 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
         if (over != leftOut) { marksKey = Any(); rangesKey = Any(); discsKey = null }
         board = b; decksShown = decks; batteriesFired = fired; leftOut = over
         val turn = ++asked
+        if (gpu.pieces) { step("table mesh"); inSteps(b, decks, fired, over, turn); return }
         if (!same || terrain == null) { clearTerrain(); step("table mesh"); putTerrain(b, ready(b, decks, fired, over)); return }
         gpu.work({ ready(b, decks, fired, over) }) { r ->
             r.onFailure { log3d("table mesh failed", it) }
             if (turn == asked) r.onSuccess { clearTerrain(); putTerrain(b, it) }
         }
+    }
+
+    /** APP-240: the mesh of [b] a step at a time, then on the screen in place of the one there; dropped when another table is asked for meanwhile. */
+    private fun inSteps(b: Board, decks: Boolean, fired: Set<Pos>, over: Set<Pos>, turn: Int) {
+        val steps = TableMeshes.parts(b, decks, fired, over).iterator(); val t0 = nanoTime()
+        var m: tc.engine.play.TableMesh? = null
+        fun <T> piece(make: () -> T?, done: (T) -> Unit) = gpu.work({ if (turn == asked) make() else null }) { r ->
+            r.onFailure { log3d("table mesh failed", it); if (terrain == null && turn == asked) onFail(it) }
+            if (turn == asked) r.getOrNull()?.let(done)
+        }
+        repeat(TableMeshes.steps(b)) { piece({ timedPart("mesh") { steps.next() } }) { m = it } }
+        piece({ m?.let { packed(it, over, t0) } }) { clearTerrain(); putTerrain(b, it); newArt() }
     }
 
     /** Puts a built mesh on the screen, with its fires and lava. */
@@ -375,7 +398,7 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
             setMatrix("focus", FloatArray(16))
         }
         sentCut = 0f; sentFocus = null
-        terrain = mesh(VertexLayout.TERRAIN, m.vertexCount, r.buffers, m.indices.size, r.order, mi, box(b), shadows = true)
+        terrain = timedPart("terrain") { mesh(VertexLayout.TERRAIN, m.vertexCount, r.buffers, m.indices.size, r.order, mi, box(b), shadows = true) }
         step("table on screen; ${m.glows.size} glows")
 
         setSmoke(b)
@@ -601,6 +624,8 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
     private var ghostOf: Int? = null
     private var ghostStands: List<Standee> = emptyList()
     private var ghostsKey: List<Any?>? = null
+    /** APP-240: puts up the ghosts asked for last, once their model is there. */
+    private var askGhosts: () -> Unit = {}
 
     /**
      * MOVE-14: half-faded copies of model `id` at `stands`, those from `lostFrom` on in red. They share the model's picture and quad, so a ghost always
@@ -612,7 +637,7 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
         if (key == ghostsKey) return
         touch()
         if (s == null || ghostOf != id) clearGhosts()
-        ghostsKey = key
+        ghostsKey = key; askGhosts = { setGhosts(id, stands, lostFrom) }
         ghostStands = if (s == null) emptyList() else stands
         if (s == null) return
         ghostOf = id
@@ -678,7 +703,8 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
         // the target of a shot that takes it Out of Action stays on the table until the shot has played (APP-30)
         val keep = (play?.motion as? tc.engine.sim.Motion.Strike)?.target
         // called after every composition: with nothing changed there is nothing to do, and no frame to draw (APP-206)
-        val key = listOf(models, activeId, keep, sheets.arrived)
+        val art = sheets.arrived + cutsMade
+        val key = listOf(models, activeId, keep, art)
         if (key == modelsKey && b === modelsBoard) return standees
         if (sprites.isEmpty()) step("models")
         touch()
@@ -688,12 +714,12 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
             if (id == ghostOf) clearGhosts()
             dropSprite(sprites.remove(id)!!); faded.remove(id)
         }
-        if (sheets.arrived != arrivedShown) {
+        if (art != arrivedShown) {
             // APP-120: art that has come since a figure was put up takes its place
-            arrivedShown = sheets.arrived
+            arrivedShown = art
             for (m in live) {
                 val s = sprites[m.id] ?: continue
-                if (sheetName(m)?.let { sheets.key(it, weapons(m)) } == s.sheet?.cut?.key) continue
+                if (cutKey(m) == s.sheet?.cut?.key) continue
                 if (m.id == ghostOf) clearGhosts()
                 dropSprite(sprites.remove(m.id)!!); faded.remove(m.id)
             }
@@ -713,6 +739,7 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
         standees = newStandees
         for ((m, st) in live.zip(standees)) {
             val key = "${m.glyph}|${m.mine}|${if (m.baseMm >= 50) 2 else if (m.baseMm >= 40) 1 else 0}"
+            if (gpu.pieces && m.id !in sprites && comesLater(m, key)) continue
             val s = sprites[m.id] ?: run {
                 val mi = gpu.instance(GpuMaterial.SPRITE)
                 val sheet = sheetFor(m)
@@ -740,13 +767,15 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
             s.mi.set("tint", dim, dim, dim, 1f)
             restDim[m.id] = dim; flashed.remove(m.id)
         }
-        modelsKey = key; modelsBoard = b
+        modelsKey = key; modelsBoard = b; modelsNow = models; activeNow = activeId
         tableCam?.let { faceCamera(it) }
         return standees
     }
     private var modelsKey: List<Any?>? = null
     private var arrivedShown = sheets.arrived
     private var modelsBoard: Board? = null
+    private var modelsNow: List<ModelView> = emptyList()
+    private var activeNow: Int? = null
 
     private fun dropSprite(s: Sprite) {
         gpu.destroy(s.node); gpu.destroy(s.ghost)
@@ -757,15 +786,58 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
     private fun sheetName(m: ModelView): String? = runCatching { SpriteRows.sheetFor(m.modelId, m.look, sheets.names) }.getOrNull()
     private fun weapons(m: ModelView): List<String> = m.weaponRefs.map { it.id }
 
+    // APP-240, with [Gpu3d.pieces]: the cuts being made, one a frame; the newest there is of each sheet, which its figures show meanwhile; the sheets whose first is awaited
+    private val cutsAsked = HashSet<String>()
+    private val newestCut = HashMap<String, String>()
+    private val firstArt = HashSet<String>()
+    private var cutsMade = 0
+
+    /** The cut [m] shows now: its own; where that is still to be made, the newest of its sheet; null: the stand-in figure. */
+    private fun cutKey(m: ModelView): String? {
+        val name = sheetName(m) ?: return null
+        val weapons = weapons(m)
+        val key = sheets.key(name, weapons) ?: return null
+        if (!gpu.pieces || key in cutTex) return key
+        // the table opens with a picture of every figure; the cuts of their kits come after it
+        if ((opened || name !in newestCut) && cutsAsked.add(key)) {
+            if (name !in newestCut) firstArt += name
+            gpu.work({ if (key in cutTex) null else sheets.cut(name, weapons).let { if (it.key in cutTex) null else it to it.texture(gpu) } }) { r ->
+                firstArt -= name
+                r.onFailure { step("sprite sheet $name: ${it.message}"); newArt() }   // the stand-in, then
+                r.getOrNull()?.let { (c, t) ->
+                    cutTex[c.key] = c to t; newestCut[name] = c.key
+                    newArt()
+                }
+            }
+        }
+        return newestCut[name]
+    }
+    /**
+     * APP-240: [m] has nothing to show yet, so it is not put up: its art is on its way, or its stand-in ([key], [figurePicture]) is still to be drawn, which is
+     * asked for only once the table is there: by then most figures have their art.
+     */
+    private fun comesLater(m: ModelView, key: String): Boolean {
+        if (cutKey(m) != null || key in textures) return false
+        if (terrain != null && sheetName(m) !in firstArt && cutsAsked.add(key)) gpu.work({ figurePicture(m.glyph, m.mine, m.baseMm).let { gpu.texture(it, mipmaps = true) } }) { r ->
+            r.onFailure { log3d("stand-in figure failed", it); onFail(it) }
+            r.onSuccess { textures[key] = it; newArt() }
+        }
+        return true
+    }
+    /** Looks again at what every figure shows. */
+    private fun newArt() {
+        val b = modelsBoard ?: return
+        cutsMade++; setModels(modelsNow, activeNow, b); askGhosts()
+    }
+
     /**
      * APP-36: the sheet art of model [m], or null (no sheet for its model: the placeholder). Its quad stands the frame's anchor (the centre of the
      * base in the art) on the foot; the frame is picked each frame by [showFrame].
      */
     private fun sheetFor(m: ModelView): SheetSprite? {
-        val name = sheetName(m) ?: return null
-        val weapons = weapons(m)
-        val key = sheets.key(name, weapons) ?: return null
+        val key = cutKey(m) ?: return null
         val (cut, _) = cutTex.getOrPut(key) {
+            val name = sheetName(m) ?: return null; val weapons = weapons(m)
             val c = runCatching { sheets.cut(name, weapons) }.getOrElse { step("sprite sheet $name: ${it.message}"); return null }
             val t = c.texture(gpu)
             step("sprite sheet $key: ${c.width}x${c.height}, ${cutTex.size + 1} cuts, ${(cutTex.values.sumOf { it.first.bytes } + c.bytes) / 1_048_576} MB")

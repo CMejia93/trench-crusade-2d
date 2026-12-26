@@ -18,7 +18,7 @@ fun GameState.pathCells(m: ModelState): List<Pos> {
     for (y in 0 until board.height) for (x in 0 until board.width) {
         val p = Pos(x, y)
         if (!board.atEdge(p)) continue          // SCENARIOS-11: the battlefield's edge, inside the rim
-        if (board.passable(p) && !board.dangerous(p) && standHeight(p, m) == 0 && walkable(p, m) && foes.none { gapIn(m, p, it, it.pos) <= 8 + Geometry.EPS }) out += p
+        if (board.passable(p) && !board.dangerous(p) && standHeight(p, m) == 0 && walkable(p, m) && foes.none { gapIn(m, p, it, it.pos) <= 8 + Geometry.EPS } && nearEnough(m, p)) out += p
     }
     return out
 }
@@ -218,6 +218,7 @@ internal fun GameState.blowCharges(i: Int, rng: Rng) {
     note(Tr.t("log.sultanate.side_detonates_its_hidden_at", "v" to ('A' + c.side), "atX" to at.x, "atY" to at.y, "size" to victims.size, "rule" to Names.rule("Explosive Charges")))
     val high = (victims + models.filter { it.onTable && it.level != 0 }).distinct().associateWith { standHeight(it.pos, it) }
     for (v in victims) if (!over && v.alive) {
+        galeroBlessing(v)
         applyHazardInjury(v, 0, rng, Tr.t("card.sultanate.is_caught_by_the", "rule" to Names.rule("Explosive Charges")))
         if (v.alive && !negates(v, "SHRAPNEL")) { addBlood(v, 1); note(tc.engine.play.LogText.DETAIL + Tr.t("log.sultanate.shrapnel_blood_marker_on", "v" to name(v))) }
     }

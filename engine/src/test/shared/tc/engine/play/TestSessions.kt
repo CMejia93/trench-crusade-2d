@@ -41,6 +41,7 @@ fun GameDriver.answerSuggested(p: Prompt, seat: Int = humanSide) {
         is Prompt.DefuseMine -> s.defuseMine(p.suggested, seat)
         is Prompt.Choose -> s.choose(p.card.suggested, seat)
         is Prompt.ChooseCell -> s.chooseCell(p.card.suggested, seat)
+        is Prompt.PickForce -> s.pickForce(p.card.suggested, p.card.halves[p.card.suggested].suggested, seat)
         is Prompt.PettyNoble -> s.pettyNoble(p.tied.first(), seat)
         is Prompt.FavourOfTheLord -> s.favourOfTheLord(p.options.first(), seat)
         is Prompt.MeatShield -> s.meatShield(true, seat)

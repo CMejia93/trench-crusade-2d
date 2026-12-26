@@ -10,7 +10,7 @@ import tc.engine.platform.Math
 
 private val DETAIL = tc.engine.play.LogText.DETAIL
 
-private fun rollOff(g: GameState, rng: Rng): Int { var a: Int; var b: Int; do { a = g.d6(0, rng); b = g.d6(1, rng) } while (a == b); return if (a > b) 0 else 1 }
+internal fun rollOff(g: GameState, rng: Rng): Int { var a: Int; var b: Int; do { a = g.d6(0, rng); b = g.d6(1, rng) } while (a == b); return if (a > b) 0 else 1 }
 
 /**
  * Before anything is deployed: the markers on the table, who attacks (VII, Rulebook p.89: the side with more models; on a tie the winner of a roll-off picks), and
@@ -18,16 +18,9 @@ private fun rollOff(g: GameState, rng: Rng): Int { var a: Int; var b: Int; do { 
  */
 internal fun GameState.setUpScene(rng: Rng, choose: (side: Int) -> ((ChoiceCard) -> Int)?, chooseCell: (side: Int) -> ((CellCard) -> Pos)?) {
     val r = scenario.rules
-    if (r.force.roles) {
-        val n = IntArray(2) { s -> models.count { it.side == s } }
-        scene.attacker = if (n[0] != n[1]) (if (n[0] > n[1]) 0 else 1) else {
-            val w = rollOff(this, rng)
-            val card = ChoiceCard(Tr.t("scene.roles_title"), Tr.t("scene.roles_ask"), listOf(Tr.t("scene.attacker"), Tr.t("scene.defender")), 1)
-            if ((choose(w)?.invoke(card) ?: card.suggested) == 0) w else 1 - w
-        }
-        note(Tr.t("log.scene.roles", "a" to 'A' + scene.attacker, "d" to 'A' + (1 - scene.attacker)))
-    }
+    settleRoles(rng, choose)
     placeRelics()
+    setUpMines(rng, chooseCell)
     if (r.caches > 0) placeCaches(rng, chooseCell)
     if (r.deployCap > 0) for (s in 0..1) {
         scene.cap[s] = r.deployCap + if (r.attackerCapD3 && s == scene.attacker) d3(s, rng) else 0
@@ -140,5 +133,6 @@ private fun GameState.arrive(m: ModelState, at: Pt) {
         placeAltar(al, choosers[m.side]?.chooseCell(this, card)?.takeIf { it in anchors } ?: best)
     }
     if (hasKit(m, "anqa-guard") && "anqa-guard" !in m.usedUp) deployGuard(m, altarAnchors(m.side).toList())
+    deploySanctum(m)
     visit(m)
 }

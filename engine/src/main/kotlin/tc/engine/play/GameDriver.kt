@@ -136,6 +136,8 @@ interface GameDriver {
     fun choose(i: Int, seat: Int = humanSide) = answer(i, seat)
     /** Answers a [Prompt.ChooseCell]. */
     fun chooseCell(p: Pos, seat: Int = humanSide) = answer(p, seat)
+    /** Answers a [Prompt.PickForce]: the place of the half taken in its card, and the ids of the models that play. */
+    fun pickForce(half: Int, ids: Collection<Int>, seat: Int = humanSide) = answer(listOf(half) + ids, seat)
     /** Answers a [Prompt.FaithfulFollowers]: true Activates the Ammo Monk (or the other member of the Fireteam) too. */
     fun faithfulFollowers(yes: Boolean, seat: Int = humanSide) = answer(yes, seat)
     /** Answers a [Prompt.BloodFrenzy]: true invokes it now, false keeps it for later. */

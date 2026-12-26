@@ -348,6 +348,7 @@ class RemoteSession private constructor(
         val seen = v.models.associateBy { it.id }
         for (m in state.models) {
             val s = seen[m.id]
+            if (m.id in v.leftOut) { tc.engine.sim.leaveOut(m); continue }   // SCENARIOS-24
             m.inside = s == null   // a devoured model is in no view
             if (s == null) continue
             m.at = Pt(Math.round(s.atX * 100), Math.round(s.atY * 100), s.pos.up)
@@ -356,6 +357,7 @@ class RemoteSession private constructor(
             m.activated = s.activated; m.toughUsed = s.toughUsed
         }
         state.turn = v.turn
+        if (v !== ViewState.EMPTY && v.maxTurns > 0) { state.maxTurns = v.maxTurns; state.leftSide = v.leftSide }
         state.active = v.activeId?.let { id -> state.models.firstOrNull { it.id == id } }
         state.vp[humanSide] = v.vpMine; state.vp[1 - humanSide] = v.vpTheirs
         deeds.forEachIndexed { side, d -> state.deeds[side].clear(); state.deeds[side].putAll(d) }

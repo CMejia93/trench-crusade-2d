@@ -3,7 +3,7 @@ package tc.app
 import androidx.compose.ui.graphics.ImageBitmap
 
 /** APP-120: a [Gpu3d] that draws nothing and keeps count: what is alive, what was made, and that nothing is used after it was given back. */
-internal class FakeGpu : Gpu3d {
+internal class FakeGpu(override val pieces: Boolean = false) : Gpu3d {
     val alive = LinkedHashSet<GpuHandle>()
     /** Everything ever made. */
     var made = 0; private set
@@ -11,6 +11,8 @@ internal class FakeGpu : Gpu3d {
     var takes = true
     var asked = 0; private set
     var closed = false; private set
+    /** How often the renderer said the table shows for the first time. */
+    var openings = 0; private set
     private var due: ((Long) -> Unit)? = null
     /** Work waiting for [finishWork]. */
     val waiting = ArrayDeque<() -> Unit>()
@@ -94,12 +96,15 @@ internal class FakeGpu : Gpu3d {
     override fun nextFrame(then: (Long) -> Unit) { check(due == null) { "a frame is asked for already" }; due = then }
     override fun draw(now: Long): Boolean { asked++; return takes }
     override fun <T> work(make: () -> T, done: (Result<T>) -> Unit) { waiting += { done(runCatching(make)) } }
+    override fun opened() { openings++ }
     override fun stop() { due = null; surface = false; waiting.clear() }
     override fun close() { closed = true }
 
     private var clock = 0L
     /** Runs [n] refreshes of a 60 Hz screen; how many frames were asked for. */
     fun refresh(n: Int = 1): Int { val was = asked; repeat(n) { clock += 16_666_667L; due?.let { due = null; it(clock) } }; return asked - was }
+    /** The web's turn: one frame, then one job. */
+    fun turn() { refresh(); waiting.removeFirstOrNull()?.invoke() }
     fun finishWork() { while (waiting.isNotEmpty()) waiting.removeFirst()() }
     fun open(w: Int = 800, h: Int = 400) { surface = true; onSurface(); onResize(w, h) }
 }

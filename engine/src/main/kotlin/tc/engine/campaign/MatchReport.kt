@@ -5,6 +5,7 @@ import tc.engine.data.GameData
 import tc.engine.i18n.Tr
 import tc.engine.roster.ForcePick
 import tc.engine.roster.Rosters
+import tc.engine.sim.ABSOLVED
 import tc.engine.sim.GameState
 import tc.engine.sim.HalvedForce
 import tc.engine.sim.ModelState
@@ -30,7 +31,7 @@ data class MatchReport(
     val out: List<Int> = emptyList(),
     /** On the battlefield at the end: not Out of Action, in a warband that did not flee (our reading for Knighthood and Glory Hound). */
     val standing: List<Int> = emptyList(),
-    /** Gone from the Warband Roster for good by a rule of the game, with their Battlekit: Broken on the Wheel, Law of Hell. */
+    /** Gone from the Warband Roster for good by a rule of the game, with their Battlekit: Broken on the Wheel, Law of Hell, a Martyrdom Device Marker detonated by a Writ of Absolution (Rulebook p.75). */
     val gone: List<Int> = emptyList(),
     /** Gone like [gone], but their Battlekit goes to the Arsenal: tortured on an Altar of Torment (Rulebook p.67). */
     val tortured: List<Int> = emptyList(),
@@ -57,9 +58,9 @@ data class MatchReport(
                 (if (g.winner == side && g.scenario.deedVp.isNotEmpty()) listOf(DeedDone(VICTORY)) else emptyList())
             return MatchReport(
                 when (g.winner) { side -> Outcome.WIN; 1 - side -> Outcome.LOSS; else -> Outcome.DRAW }, opponent, force, fled,
-                out = ids(mine.filter { !it.alive && !it.freed }),
+                out = ids(mine.filter { !it.alive && !it.freed && ABSOLVED !in it.usedUp }),
                 standing = if (fled) emptyList() else ids(mine.filter { it.alive && it.onTable }),
-                gone = ids(mine.filter { it.freed && it !in victims }), tortured = ids(mine.filter { it in victims }),
+                gone = ids(mine.filter { it.freed && !it.benched && it !in victims || ABSOLVED in it.usedUp }), tortured = ids(mine.filter { it in victims }),
                 deeds = deeds, used = mine.associate { force[it.slot] to usedBy(g.data, it) }.filterValues { it.isNotEmpty() }, ducats = g.pocketed[side],
                 glory = if (fled) 0 else mine.count { it.status == Status.ACTIVE && it.onTable && "screaming-skull" in it.def.gear },
             )

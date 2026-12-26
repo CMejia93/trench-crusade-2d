@@ -145,6 +145,76 @@ class TableRendererTest {
         r.destroy(); assertEquals(0, g.alive.size)
     }
 
+    // APP-240: on the web the table is put up a job a frame, under the 2D map
+
+    private fun FakeGpu.picture() = nodes.map { n -> listOf(n.inst.material, n.priority, n.shown, n.v.let { (it as FakeGpu.Vertices).count }, n.inst.textures["tex"]?.image?.width, n.at?.toList()) }.sortedBy { "$it" }
+
+    @Test fun thePiecesMakeTheSamePicture() {
+        val art = Sheets().also { it.here["praetor"] = "praetor|" }; val models = listOf(mv(0, 2, 5, "praetor"), mv(1, 14, 5)); val b = board()
+        val whole = FakeGpu(); val r0 = TableRenderer(whole, art); whole.open(); fill(r0, b, models); whole.refresh(5)
+        val g = FakeGpu(pieces = true); val r = TableRenderer(g, art); g.open(); fill(r, b, models)
+        while (g.waiting.isNotEmpty()) g.turn()
+        g.refresh(5)
+        assertEquals(whole.picture(), g.picture())
+        val made = g.made; fill(r, b, models); g.refresh(); assertEquals("nothing is made again", made, g.made)
+        r0.destroy(); r.destroy(); assertEquals(0, g.alive.size)
+    }
+
+    @Test fun thePiecesComeOneAFrameAndTheTableShowsOnceAllAreThere() {
+        val g = FakeGpu(pieces = true); val s = Sheets().also { it.here["praetor"] = "praetor|" }; val r = TableRenderer(g, s); g.open()
+        var shown = 0; r.onOpen = { shown++ }
+        fun tables() = g.nodes.count { it.inst.material == GpuMaterial.TERRAIN }
+        fun widths() = g.nodes.filter { it.inst.material == GpuMaterial.GHOST }.map { it.inst.textures["tex"]!!.image!!.width }.sorted()
+        fill(r, board(), listOf(mv(0, 2, 5, "praetor"), mv(1, 14, 5)))
+        assertEquals("the mesh in 2 steps, its sending and the figure's art", 4, g.waiting.size)
+        repeat(2) { g.turn(); assertEquals(0, tables()) }
+        g.turn(); assertEquals(1, tables()); assertEquals("no figure without a picture", 0, widths().size)
+        g.turn(); assertEquals("the art", listOf(96), widths()); g.refresh(); assertEquals("not before every figure is there", 0, shown)
+        g.turn(); assertEquals("the stand-in of the one without art", listOf(96, 128), widths()); assertEquals(0, g.waiting.size)
+        g.refresh(3); assertEquals(1, shown); assertEquals(1, g.openings)
+        r.destroy()
+    }
+
+    /** A figure stands on its idle row; the cut of its kit is made once the table shows, in its place. */
+    @Test fun theCutsOfTheKitsComeAfterTheTable() {
+        val g = FakeGpu(pieces = true); val s = Sheets().also { it.here["praetor"] = "praetor|idle" }; val r = TableRenderer(g, s); g.open()
+        val b = board(); val models = listOf(mv(0, 2, 5, "praetor")); fill(r, b, models); g.finishWork()
+        s.here["praetor"] = "praetor|gun"; s.arrived++; fill(r, b, models)
+        assertEquals("not yet", 0, g.waiting.size)
+        g.refresh(); assertEquals(1, g.openings); assertEquals(1, g.waiting.size)
+        val sheets = { g.alive.filterIsInstance<FakeGpu.Tex>().count { it.image?.width == 96 } }
+        assertEquals(1, sheets()); g.finishWork(); assertEquals(2, sheets())
+        assertEquals("the ghosts of its path are still there", 1 + 2, g.nodes.count { it.inst.material == GpuMaterial.SPRITE && it.v.let { v -> (v as FakeGpu.Vertices).count } == 4 && it.inst.textures["tex"]?.image?.width == 96 })
+        r.destroy(); assertEquals(0, g.alive.size)
+    }
+
+    /** The shaders are still being compiled: the frame is refused, and the 2D map stays. */
+    @Test fun theTableDoesNotShowBeforeAWholeFrame() {
+        val g = FakeGpu(pieces = true); val r = TableRenderer(g, Sheets()); g.open(); var shown = 0; r.onOpen = { shown++ }
+        fill(r, board()); g.takes = false; g.finishWork(); g.refresh(10); assertEquals(0, shown)
+        g.takes = true; g.refresh(); assertEquals(1, shown)
+        r.destroy()
+    }
+
+    @Test fun aTableChangedWhileItIsBuiltShowsTheLastOne() {
+        val g = FakeGpu(pieces = true); val r = TableRenderer(g, Sheets()); g.open()
+        val b = board(emptySet()); val lit = board(setOf(Pos(3, 3), Pos(9, 9)))
+        fill(r, b); g.turn(); fill(r, lit); g.finishWork()
+        assertEquals(1, g.nodes.count { it.inst.material == GpuMaterial.TERRAIN })
+        val whole = FakeGpu(); val r0 = TableRenderer(whole, Sheets()); whole.open(); fill(r0, lit)
+        assertEquals(whole.nodes.size, g.nodes.size); assertEquals(whole.alive.filterIsInstance<FakeGpu.Light>().size, g.alive.filterIsInstance<FakeGpu.Light>().size)
+        r0.destroy(); r.destroy(); assertEquals(0, g.alive.size)
+    }
+
+    @Test fun closingWithPiecesWaitingLeavesNothing() {
+        for (turns in 0..6) {
+            val g = FakeGpu(pieces = true); val s = Sheets().also { it.here["praetor"] = "praetor|" }; val r = TableRenderer(g, s); g.open()
+            fill(r, board(), listOf(mv(0, 2, 5, "praetor"))); val late = g.waiting.toList()
+            repeat(turns) { g.turn() }
+            r.destroy(); assertEquals(0, g.waiting.size); assertEquals("after $turns turns", 0, g.alive.size); assertTrue(late.isNotEmpty())
+        }
+    }
+
     @Test fun aCutHasTheRowsTheKitNeeds() {
         fun row(n: Int) = "{\"row\":$n,\"frames\":2,\"fps\":4,\"loop\":true}"
         val a = SpriteAtlas.parse("{\"model\":\"x\",\"image\":\"x.png\",\"frameWidth\":96,\"frameHeight\":96,\"anchor\":{\"x\":48,\"y\":80}," +

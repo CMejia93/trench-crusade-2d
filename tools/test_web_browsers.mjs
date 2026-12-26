@@ -121,7 +121,7 @@ async function table3d(browser, url, shot) {
       await page.screenshot({ path: shot }); await page.close()
       return 'no 3D here, and the page says so'
     }
-    n = await colours()
+    if ((await said(page)).some(([t]) => t === '2D')) n = await colours()   // APP-240: until then the 2D map lies over it
   }
   await page.waitForTimeout(2000)
   await page.screenshot({ path: shot })

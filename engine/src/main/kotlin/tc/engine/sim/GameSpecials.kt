@@ -117,6 +117,8 @@ fun GameState.castLabel(c: Action.Cast): String {
             "fight" -> Tr.t("card.specials.fights", "v" to model(p[1].toInt()).def.name); else -> Tr.t("card.specials.shoots", "v" to model(p[1].toInt()).def.name, "v2" to data.weapon(p[2]).name) } }
         "trigger-mine" -> Tr.t("card.specials.trigger_action_detonate", "rule" to Names.rule("Sarcophagus Mine"))
         "voice-of-god" -> Tr.t("card.specials.action_is_activated_next", "v" to t!!.def.name, "rule" to Names.rule("Voice of God"))
+        HORN_OF_JOSHUA -> Tr.t("card.glory.horn_cast", "rule" to Names.heading("Blow Thy Horn ACTION"), "cmd" to c.cmd)
+        WRIT -> Tr.t(if (t!!.alive) "card.glory.writ_cast" else "card.glory.writ_cast_marker", "rule" to Names.heading("Words of Absolution ACTION"), "t" to t.def.name)
         "drag" -> Tr.t("card.specials.drag", "rule" to Names.rule("Mercy Companion"), "v" to t!!.def.name)
         "othismos" -> Tr.t("card.specials.othismos_action_push", "v" to t!!.def.name)
         "reposition" -> Tr.t("card.specials.reposition")
@@ -124,6 +126,7 @@ fun GameState.castLabel(c: Action.Cast): String {
         "detonate-charges" -> Tr.t("card.specials.detonate_the_hidden", "rule" to Names.rule("Explosive Charges")) + (hiddenCharges.getOrNull(c.cmd.toInt())?.cells?.minWithOrNull(compareBy({ it.y }, { it.x }))?.let { " " + Tr.t("card.specials.at", "itX" to it.x, "itY" to it.y) } ?: "")
         FAITHFUL_SWITCH -> Tr.t("card.specials.switch_to", "v" to (if (jointTeam != null) Tr.t("card.specials.fireteam") else Names.rule("Faithful Followers")), "v2" to t!!.def.name)
         "cloud-of-gas" -> Tr.t("card.specials.shoot_cloud_of_gas_every", "weapon" to Names.weaponNamed("Gas Censer"))
+        SUCKED_DRY -> Tr.t("card.glory.sucked_dry", "rule" to Names.heading("Sucked Dry"), "t" to t!!.def.name)
         "grind-to-dust" -> Tr.t("card.specials.grind_to_dust_action", "v" to t!!.def.name)
         "school-of-medicine" -> Tr.t("card.specials.school_of_action", "v" to (if (c.cmd == "stand") Tr.t("card.specials.stand_up") else if (t!!.infection > 0) Tr.t("card.specials.remove_infection_marker_from") else Tr.t("card.specials.remove_blood_markers_from")), "v2" to (if (t!!.id == active?.id) Tr.t("card.specials.self") else t.def.name), "rule" to Names.rule("Medicine"))
         else -> spell + (if (t != null) " " + Tr.t("card.specials.on", "v" to t.def.name) else "")
@@ -133,7 +136,7 @@ fun GameState.castLabel(c: Action.Cast): String {
 internal val SACRAMENTS = mapOf("guided" to Tr.t("card.specials.bullet_of_the_guided_path"), "wrath" to Tr.t("card.specials.cartridge_of_his_wrath_blast"), "echo" to Tr.t("card.specials.echo_of_his_word_injury"))
 /** The ACTIONS of Patron Skills aimed at a model, and the Skill that has each (campaign, Rulebook pp.45-48). */
 internal val PATRON_ACTIONS = mapOf("overwhelming-gaze" to "eye-of-beelzebub", "ruinous-gospel" to "silvered-tongue", "sympathetic-exchange" to "blood-sacrifice", "fire-and-brimstone" to "hellfire", "river-of-woe" to "lash-of-acheron", "corrupt-the-earth" to "deceit-of-beelzebub")
-private val SPECIALS = PATRON_ACTIONS.keys + setOf(CLAIM_RELIC, "divine-protection", "voice-of-god", "drag", "othismos", "reposition", "combat-deployment", "detonate-charges", "hegemons-will", "burst", "detonate-infernal", "puppet-master", "hide", "fade", "price-of-greed", "trigger-mine", "cloud-of-gas", "grind-to-dust", "ammunition-sacrament", "divine-judgement", "gift-of-the-sacrament", "day-of-his-wrath", "purifying-rite", "loudspeakers", "laying-on-of-hands", "enforced-orthodoxy", "detonate", "devour-the-guilty", "purge", "battering-ram", "wind-amulet", "ilm-al-mizan", "school-of-medicine", "elemental-change", "torture", "break-vessel", "tempt-fate", "wrack", "submit", "aim", "god-is-with-us", "hold-your-fire", "treat", "set-mine", "fortify", "arise-and-be-healed", "away-serpents", "blessed-psalm", "speak-a-blessing", "infanticide", "mocking-reflection", "rend-the-world", "lotus-eater", "unsummon", "hellfire-spit")
+private val SPECIALS = PATRON_ACTIONS.keys + setOf(CLAIM_RELIC, HORN_OF_JOSHUA, WRIT, SUCKED_DRY, "divine-protection", "voice-of-god", "drag", "othismos", "reposition", "combat-deployment", "detonate-charges", "hegemons-will", "burst", "detonate-infernal", "puppet-master", "hide", "fade", "price-of-greed", "trigger-mine", "cloud-of-gas", "grind-to-dust", "ammunition-sacrament", "divine-judgement", "gift-of-the-sacrament", "day-of-his-wrath", "purifying-rite", "loudspeakers", "laying-on-of-hands", "enforced-orthodoxy", "detonate", "devour-the-guilty", "purge", "battering-ram", "wind-amulet", "ilm-al-mizan", "school-of-medicine", "elemental-change", "torture", "break-vessel", "tempt-fate", "wrack", "submit", "aim", "god-is-with-us", "hold-your-fire", "treat", "set-mine", "fortify", "arise-and-be-healed", "away-serpents", "blessed-psalm", "speak-a-blessing", "infanticide", "mocking-reflection", "rend-the-world", "lotus-eater", "unsummon", "hellfire-spit")
 
 /** The terrain piece (up to 8" x 8") the model is in contact with, if any. */
 internal fun GameState.terrainPiece(p: Pos): Set<Pos>? {
@@ -367,6 +370,9 @@ private fun GameState.specialOptions(m: ModelState): List<Action.Cast> {
     // SIM-12: Voice of God (Observer), Othismos (Iron Wall Kalkan), Combat Deployment (Anqa Guard), hidden Explosive Charges
     if ("voice-of-god" in ab) models.filter { it !== m && it.alive && it.onTable && !it.activated && it !== pairWaiting }.forEach { add("voice-of-god", it.id) }
     othismosTarget(m)?.let { add("othismos", it.id) }
+    // RULES-37: the Horn of Joshua (Rulebook p.70), once it has not yet blown; the Writ of Absolution (p.75)
+    if (hasKit(m, HORN_OF_JOSHUA) && HORN_OF_JOSHUA !in m.usedUp && m.status == Status.ACTIVE) hornPieces(m).keys.forEach { add(HORN_OF_JOSHUA, cmd = it.text) }
+    if (hasKit(m, WRIT) && m.status == Status.ACTIVE) absolvable(m).forEach { add(WRIT, it.id) }
     for ((i, b) in batteries.withIndex()) if (canReposition(m, b)) add("reposition", -1, i.toString())   // SIM-25
     if (hasKit(m, "anqa-guard") && "anqa-guard" !in m.usedUp && guardSpots(m).isNotEmpty()) add("combat-deployment")
     if (act.taken == 0 && !act.movedOrCharged && !act.dashed) for ((i, c) in hiddenCharges.withIndex()) if (c.side == m.side) add("detonate-charges", -1, i.toString())
@@ -377,6 +383,7 @@ private fun GameState.specialOptions(m: ModelState): List<Action.Cast> {
     if (hasKit(m, "sarcophagus-mine") && "sarcophagus-mine" !in m.usedUp && m.onTable) add("trigger-mine")
     // Saint Methodius Anchorite kit (Trench Pilgrims pp.16-17): Gas Censer, Cloud of Gas (a Shoot ACTION); Piston Legs, Grind to Dust ACTION
     if (m.def.weapons.contains("gas-censer") && m.onTable && !act.shot && !act.charged && !act.fought && !act.heavyShot && enemiesOf(m).none { it.onTable && near(it, m) } && cloudVictims(m).isNotEmpty()) add("cloud-of-gas")
+    if (act.suckOpen && m.status == Status.ACTIVE) enemiesOf(m).filter { near(m, it) }.forEach { add(SUCKED_DRY, it.id) }
     if (hasKit(m, "piston-legs") && !act.fought && m.status == Status.ACTIVE) enemiesOf(m).filter { it.onTable && it.status == Status.DOWN && near(m, it) && it.def.baseMm <= 32 }.forEach { add("grind-to-dust", it.id) }
     if ("elemental-change" in ab && m.element != null) listOf("FIRE", "GAS", "SHRAPNEL").filter { it != m.element }.forEach { add("elemental-change", -1, it) }
     if (!act.fought && data.weaponsOf(m.def).any { it.id == "torture-instrument" } && ("DEMONIC" in m.def.keywords || "mutual-satisfaction" in m.def.abilities))
@@ -447,7 +454,7 @@ internal fun GameState.detonateMine(b: ModelState, rng: Rng) {
 /** Bolgias Gut (Grail Thrall, Black Grail p.13): every other model within 3" in Line of Sight is hit by [GUT_BURST]; the Thrall is then Out of Action. */
 internal fun GameState.burstGut(b: ModelState, rng: Rng) {
     note(Tr.t("log.specials.bursts_bolgias_gut", "b" to name(b)))
-    offTurn(OffTurn.MINE) { for ((v, _) in detonateVictims(b)) if (!over && v.alive) resolveAttack(b, GUT_BURST, v, rng, skipHit = true) }
+    offTurn(OffTurn.MINE) { for ((v, _) in detonateVictims(b)) if (!over && v.alive) resolveAttack(b, gutBurst(b), v, rng, skipHit = true) }
     if (!over && b.alive) {
         b.status = Status.OUT
         onOut(b)
@@ -599,7 +606,7 @@ fun GameState.detonateVictims(m: ModelState): List<Pair<ModelState, Int>> {
  * Martyrdom: the Prisoner then makes an Injury Roll of 4D6 added together; with a Minenhelm (Last Act) it is killed outright. Awaited: taken Out of Action
  * this way, it does not count for Morale Checks.
  */
-private fun GameState.detonate(m: ModelState, rng: Rng) {
+internal fun GameState.detonate(m: ModelState, rng: Rng) {
     m.usedUp += "martyrdom-device"
     note(Tr.t("log.specials.detonates_its", "m" to name(m), "rule" to Names.rule("Martyrdom Device")))
     for ((v, extra) in detonateVictims(m)) if (!over && v.alive) resolveAttack(m, MARTYRDOM_BLAST[extra], v, rng, skipHit = true)
@@ -821,6 +828,19 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
         "voice-of-god" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "VOICE OF GOD")) {
             voiceNext = a.targetId; note(Tr.t("log.specials.speaks_with_the_is_activated", "m" to name(m), "v" to name(t!!), "rule" to Names.rule("Voice of God"))); endAct(EndReason.RULE, Names.rule("Voice of God"))
         } else endAct(EndReason.RISKY_FAILED, "VOICE OF GOD")
+        HORN_OF_JOSHUA -> {
+            val piece = hornPieces(m)[a.cmdCell()]
+            if (!riskySuccess(m, rng, actionRoll(m, a)!!.net, "BLOW THY HORN")) endAct(EndReason.RISKY_FAILED, "BLOW THY HORN") else if (piece != null) blowHorn(m, piece, rng)
+        }
+        WRIT -> {
+            val dice = blessRoll(m, testDice(m, actionRoll(m, a)!!.net, false, "WORDS OF ABSOLUTION"), false, "WORDS OF ABSOLUTION")
+            val tdm = taediumSwap(m, "WORDS OF ABSOLUTION", dice)
+            val rolled = successDice(m.side, dice, rng)
+            val ok = SuccessRoll.classify(rolled.sum) != RollResult.FAILURE
+            taediumOutcome(m, tdm, ok)
+            emit("WORDS OF ABSOLUTION - ${t!!.def.name}", m, t, listOf(successStep("WORDS OF ABSOLUTION", dice, rolled)), if (ok) "SUCCESS" else "FAILED", if (ok) Tone.GOOD else Tone.BAD, success = true)
+            if (ok) absolve(t, rng) else lanxFail(m)
+        }
         "drag" -> drag(m, t!!, rng)
         "othismos" -> othismos(m, t!!, rng)
         "reposition" -> reposition(m, batteries[a.cmd.toInt()])
@@ -872,6 +892,7 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
             for (v in cloudVictims(m)) if (!over && v.alive) resolveAttack(m, w, v, rng, skipHit = true)
             if (!act.ended && m.alive) { endAct(EndReason.RELOAD, w.name); note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.must_reload_activation_ends", "m" to name(m))) }
         }
+        SUCKED_DRY -> { act.fought = true; resolveAttack(m, SUCKED_DRY_ATTACK, t!!, rng) }
         "grind-to-dust" -> { act.fought = true; resolveAttack(m, GRIND_TO_DUST, t!!, rng) }
         "day-of-his-wrath" -> {
             // a Risky Success Roll; Success: an IGNORE ARMOUR Injury Roll for the enemy, Critical Success: with +1 INJURY DICE as well
@@ -1284,6 +1305,7 @@ internal val USED_AT_DEPLOYMENT = setOf("hashashin-leaf", "elixir-of-al-khidr", 
  */
 internal fun GameState.gluttonyCanPick(t: ModelState, id: String): Boolean {
     val tags = data.rule(id).tags
+    if (id == SANCTUM && SANCTUM in t.usedUp) return false   // once deployed the model no longer carries it (Rulebook p.67)
     if (id == "trench-companion" || id.startsWith("companion-")) return false   // on the battlefield it is a model, not Battlekit (Rulebook p.74)
     if ("CONSUMABLE" in tags) {
         if ("AMMUNITION" in tags || id in USED_AT_DEPLOYMENT) return false

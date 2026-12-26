@@ -48,7 +48,7 @@ internal fun TimingsPanel(lines: List<String>, modifier: Modifier = Modifier, on
 /** APP-239: feeds [clock] while it is on screen: every frame of the page, where the platform tells ([eachRefresh]). */
 @Composable
 internal fun ClockFrames(clock: AnswerClock) = DisposableEffect(clock) {
-    val stop = eachRefresh { clock.frame(uptimeMillis()) }
+    val stop = eachRefresh { val now = uptimeMillis(); clock.frame(now); OpenClock.frame(now) }
     onDispose { stop?.invoke() }
 }
 
@@ -68,7 +68,7 @@ internal fun Modifier.clocksTaps(clock: AnswerClock?): Modifier = if (clock == n
             val e = awaitPointerEvent(PointerEventPass.Initial)
             val at = e.changes.first().position
             if (e.type == PointerEventType.Press) from = at
-            else if (e.type == PointerEventType.Release && (at - from).getDistance() <= viewConfiguration.touchSlop) clock.tap(uptimeMillis())
+            else if (e.type == PointerEventType.Release && (at - from).getDistance() <= viewConfiguration.touchSlop) uptimeMillis().let { clock.tap(it); OpenClock.tap(it) }
         }
     }
 }

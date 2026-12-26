@@ -103,6 +103,19 @@ Where the page is silent or leaves it to the table, the app does this. Christian
 - **Lordship of This World (p.72).** The page moves the piece 6"; the app lets it stop short, does not turn it, and does not let it end on another piece or on an objective. Objectives, a piece with an objective or another piece on it, fixed pieces, and the trenches and parapets of a deployment zone stay where they are.
 - **Trench Companion (p.74).** It fights on when its owner is Out of Action. The Mercy Companion drags a Down friend on a Move, not on a Dash.
 
+The Campaign Glory Items of RULES-37 (2026-12-26), sold by a campaign's Quartermaster only:
+- **Tables (pp.65-66).** The Procession uses the Pilgrims' table and the Naval Raiders the Heretics'. A campaign weapon cannot be borrowed by another armoury's rules. The Trenchant Galero is Equipment, as its table says, not HEADGEAR. The Rocket-Propelled Grenade counts as Equipment (RULES-4), so a model with Beelzebub's Embrace may have it.
+- **Armoured Sanctum (pp.67-68).** It serves a PILGRIM of either side. Its Blood and Blessing Markers are always taken. Going Down by choice places no Blood Marker; the AI never does it.
+- **Horn of Joshua (p.70).** It needs no Line of Sight. Objectives, pieces a scenario fixes, and Battlekit set up on the table (a Sanctum, an Altar of Torment, an Anqa Guard) cannot be chosen.
+- **Writ of Absolution (p.75).** Any model with a Martyrdom Device within 8" can be chosen, and any Writ gives the +1 DICE. A fallen Prisoner leaves its Marker only while its side still has a living bearer. A Prisoner whose Marker detonates is lost to the warband.
+- **The Mark of Cain (p.73).** The page says "a model": a friend's ACTION and the bearer's own count. Markers that Retribution places do not set off another Mark.
+- **Demonic Aura Grenade (p.69).** It has no IGNORE LONG RANGE, unlike the other Grenades: the page lists none. Only terrain is ignored for the 3".
+- **Armour of the Fly (p.67).** Sucked Dry uses no weapon's rules, and it ends the Fight ACTION: a second weapon must strike first.
+- **Beelzebub's Embrace (p.68).** The four hits must be on the same model in one Melee Attack with CLEAVE 4; a hit that another model takes breaks the count.
+- **Blessings of Beelzebub (p.68).** The Tapeworm Throng's extra -1 DICE does not count against an attack that ignores Long Range or a model with NEGATE FEAR, as the Strain's own.
+- **Cup of Filth (p.69).** Only friendly models drink; the bearer may, if it is ELITE.
+- **Locust Spitter (p.71).** The swarm never turns on the shooter, which is neither friend nor foe of itself. Bodyguards may take each hit, since every model has its own Injury Roll.
+
 ## Readings of the scenarios (SCENARIOS-22, 2026-12-25)
 Where the book is silent or at odds with itself, the app does this.
 - **II, how many objectives (p.80).** The text says the first three terrain pieces cover them, the map shows four. Four (Christian, 2026-12-25).
@@ -124,3 +137,12 @@ Where the book is silent or at odds with itself, the app does this.
 - **VII, attacking a cache (p.89).** Cover protects it from a Ranged Attack, as a small target; nothing does in melee. AUTOMATIC and CLEAVE go on at the same cache until it is destroyed. A weapon that needs no Success Roll (Flame Cannon) destroys it. "A player" is either side, so the defender may destroy one too, without the attacker's deeds.
 - **VII, caches with no room (p.89).** The app offers only places that leave room for the rest while there are any; if none is left, no more are set up.
 - **Death From Above (p.78, p.80, p.93, p.97).** It does not score when the Fall, not the Melee Attack, took the enemy Out of Action.
+- **IV, the halved Force (p.82, p.15).** In a one-off game "the ducats they can spend" is the defender's own warband, gun batteries included (they stay). Both halves round up. A Trench Companion comes with its owner. The models left out are no casualties.
+- **IV, the sides of the table (p.82).** The attacker has the left zone, whichever player it is.
+- **IV, a Trench section (p.82-83).** A model counts where its base's middle cell is inside it; a model that is Down counts, as on an objective.
+- **IV, Mine Markers (p.82-83).** A round token of 25mm, distances to its edge, height included. Models of both sides have them revealed. The Mine Placement Area is the 12" before the zone, its parapet included. A dud is always taken off the table.
+- **IV, NEGATE MINED and Defuse Mine (p.26, p.83).** A model with NEGATE MINED has the marker revealed; a live one stays, known to both sides. Defuse Mine is offered once a marker is revealed live, not before.
+- **IV, the attacker's special deployment (p.83).** The 12" bind Infiltrators and the models that come on later alike.
+- **IV, the last Turn (p.83).** The attacker rolls after the Victory Points of Turn 5.
+- **IV, Into the Trenches! (p.83).** The text sets no limit between the charge and the kill, so a later Activation counts. Headshot is in the same Activation.
+- **IV, Survive to Tell the Tale (p.83).** The second Injury Roll scores it if the model is not Out of Action.

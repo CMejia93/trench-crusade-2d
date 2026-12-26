@@ -25,7 +25,7 @@ private fun profiles(data: GameData): Map<String, String> =
 fun isUpgrade(data: GameData, id: String): Boolean = tagsOf(data, id).let { "POWER" in it || PowerClass.has(it, PowerClass.FORMULA) }
 
 /** Is [id] in an Armoury the [faction] buys from? An entry's own version (the Yeoman's Bolt-Action Rifle at 5 ducats) is not, and never changes hands (Rulebook p.64). */
-internal fun sold(data: GameData, faction: String, id: String): Boolean = tagsOf(data, id).any { it == "ARMOURY:" + Rosters.factionTag(faction) || it.startsWith("VARIANT-ITEM:") || it == "DISCOVERY" }
+internal fun sold(data: GameData, faction: String, id: String): Boolean = tagsOf(data, id).any { it == "ARMOURY:" + Rosters.factionTag(faction) || it == "CAMPAIGN:" + Rosters.factionTag(faction) || it.startsWith("VARIANT-ITEM:") || it == "DISCOVERY" }
 
 /** Is [id] a piece that can lie in the Arsenal, not an ability or another upgrade of its model? */
 internal fun isBattlekit(data: GameData, id: String): Boolean = !isUpgrade(data, id) && "ABILITY" !in tagsOf(data, id)

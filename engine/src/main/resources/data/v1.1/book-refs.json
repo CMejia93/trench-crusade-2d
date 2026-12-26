@@ -2832,6 +2832,70 @@
   "wings-of-the-fly": {
    "book": "rulebook",
    "page": 48
+  },
+  "armoured-sanctum": {
+   "book": "rulebook",
+   "page": 67
+  },
+  "donkeys-jawbone": {
+   "book": "rulebook",
+   "page": 70
+  },
+  "holy-grenade": {
+   "book": "rulebook",
+   "page": 70
+  },
+  "horn-of-joshua": {
+   "book": "rulebook",
+   "page": 70
+  },
+  "trenchant-galero": {
+   "book": "rulebook",
+   "page": 75
+  },
+  "writ-of-absolution": {
+   "book": "rulebook",
+   "page": 75
+  },
+  "armour-of-cobar": {
+   "book": "rulebook",
+   "page": 67
+  },
+  "demonic-aura-grenade": {
+   "book": "rulebook",
+   "page": 69
+  },
+  "executioners-axe": {
+   "book": "rulebook",
+   "page": 70
+  },
+  "mark-of-cain": {
+   "book": "rulebook",
+   "page": 73
+  },
+  "armour-of-the-fly": {
+   "book": "rulebook",
+   "page": 67
+  },
+  "beelzebubs-embrace": {
+   "book": "rulebook",
+   "page": 68
+  },
+  "beelzebubs-embrace-attack": {
+   "book": "rulebook",
+   "page": 68
+  },
+  "blessings-of-beelzebub": {
+   "book": "rulebook",
+   "page": 68
+  },
+  "cup-of-filth": {
+   "book": "rulebook",
+   "page": 69
+  },
+  "locust-spitter": {
+   "book": "rulebook",
+   "page": 71
   }
  },
  "models": {
