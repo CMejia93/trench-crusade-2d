@@ -1,6 +1,5 @@
 package tc.app
 
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.clickable
 import androidx.compose.animation.core.Animatable
@@ -524,7 +523,7 @@ internal fun HdBoardPane(
             for ((i, l) in looks.withIndex()) {
                 timing = i + 1 to looks.size
                 renderer.look = l
-                trial.sharpness(l.sharpness); trial.sunShadow(l.shadow); trial.layer(l.layer)
+                trial.sharpness(l.sharpness); trial.sunShadow(l.shadow); trial.layer(l.layer); trial.skipping(l.skips)
                 val began = uptimeMillis()
                 val stop = if (l.redrawn) null else eachRefresh { renderer.aim(at(began)) }
                 try {
@@ -542,7 +541,7 @@ internal fun HdBoardPane(
             TableTrial.lines = lines
         } finally {
             renderer.look = null
-            trial.sharpness(TABLE_SHARPNESS); trial.sunShadow(true); trial.layer(true)
+            trial.sharpness(TABLE_SHARPNESS); trial.sunShadow(true); trial.layer(true); trial.skipping(false)
             tc = from; renderer.aim(from)
             timing = null
         }
@@ -665,10 +664,9 @@ internal fun HdBoardPane(
 @Composable
 private fun FrameRate(renderer: TableRenderer, heat: State<Int?>, modifier: Modifier) {
     var fps by remember { mutableFloatStateOf(0f) }
-    var refused by remember { mutableIntStateOf(0) }
-    LaunchedEffect(renderer) { while (true) { delay(500); if (renderer.look == null) { fps = renderer.fps; refused = renderer.refused } } }
+    LaunchedEffect(renderer) { while (true) { delay(500); if (renderer.look == null) fps = renderer.fps } }
     Text(
-        "${kotlin.math.round(fps).toInt()} fps" + (heat.value?.let { " · " + Tr.t("ui.map.heat", "n" to it) } ?: "") + (renderer.card?.let { " · ${renderer.width}x${renderer.height} · " + Tr.t("ui.timings.refused", "n" to refused) + " · $it" } ?: ""), color = P.bone.copy(alpha = 0.7f), fontSize = 11.sp,
+        "${kotlin.math.round(fps).toInt()} fps" + (heat.value?.let { " · " + Tr.t("ui.map.heat", "n" to it) } ?: "") + (renderer.card?.let { " · ${renderer.width}x${renderer.height} · $it" } ?: ""), color = P.bone.copy(alpha = 0.7f), fontSize = 11.sp,
         modifier = modifier.testTag("hud-fps").background(Color(0x88000000)).padding(horizontal = 4.dp),
     )
 }

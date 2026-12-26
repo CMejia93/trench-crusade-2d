@@ -39,11 +39,11 @@ Part 1 step 5: no new `Action.Task`. A scenario ACTION is an `Action.Cast` with 
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
-| Thread, Opus | 2026-12-25T18:47:00-05:00 | @END@ | @DUR@ | @COMMITS@ | done, amended (part 1 step 5), all three parts |
+| Thread, Opus | 2026-12-25T18:47:00-05:00 | 2026-12-25T23:40:00-05:00 | 4h 53m (2h 31m active) | PR 258: aabc0a66, a341aeaa | done, amended (part 1 step 5), all three parts |
 
 ## Outcome (2026-12-25)
 - **Intent:** III Relic Hunt and VII Supply Raid, and with them reinforcements, attacker and defender, and markers that models act on, which later scenarios use.
-- **Applied solution** (@COMMITS@):
+- **Applied solution** (PR 258: aabc0a66, a341aeaa):
   - `sim/Reinforcements.kt`: roles, the deployment limit (`ScenarioRules.deployCap`, `ModelState.awaiting`), the arrivals at the start of each Turn, and the loss of a side with nobody on the table after them. `Deployment.run` and `Simulator.newGame` both use it.
   - `sim/ScenarioTasks.kt`: `SceneMarker` (Reliquaries, caches), claiming, attacking a cache with the odds of any attack, the Victory Points, the deeds, and what the AI wants of them.
   - III on Cinder Shelf and Gallows Redoubt, VII on Shattered Abbey and Barracks Row; III refuses a table with terrain on a Reliquary's place.

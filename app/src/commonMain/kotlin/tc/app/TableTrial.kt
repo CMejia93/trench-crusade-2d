@@ -11,6 +11,9 @@ import tc.engine.i18n.Tr
 /** The 3D table is drawn at no more than this many pixels to the point on the web (APP-239); the page stretches it. */
 internal const val TABLE_SHARPNESS = 2.0
 
+/** The steps of the table's bloom. */
+internal const val GLOW_STEPS = 6
+
 /** Of [px] pixels of a screen with [density] pixels to the point, those drawn when no more than [most] to the point are. */
 internal fun tablePixels(px: Int, density: Double, most: Double): Int = if (density <= most) px else round(px * most / density).toInt().coerceAtLeast(1)
 
@@ -23,20 +26,22 @@ internal interface GpuTrial {
     fun sunShadow(on: Boolean)
     /** Whether the page's own layer (Compose's) is shown over the table. */
     fun layer(on: Boolean)
+    /** Whether a frame is left out when Filament says the one before is not finished; a match draws it all the same. */
+    fun skipping(on: Boolean)
     /** Starts to note every frame. */
     fun watch()
     /** What was noted since [watch], and stops noting. */
     fun seen(): TableTimes
 }
 
-/** [at]: when each frame was drawn (ms); [refused]: how often the graphics card was still busy with those before; [drawMs]: the page's own time spent on them. */
-internal class TableTimes(val at: List<Double>, val refused: Int, val drawMs: Double) {
+/** [at]: when each frame was drawn (ms); [late]: how often Filament found the frame before not finished yet; [drawMs]: the page's own time spent on them. */
+internal class TableTimes(val at: List<Double>, val late: Int, val drawMs: Double) {
     private val gaps = at.zipWithNext { a, b -> b - a }.sorted()
     val fps: Double get() = if (gaps.isEmpty()) 0.0 else gaps.size * 1000 / (at.last() - at.first())
     /** What the slowest 5% of the frames start from (ms). */
     val slowest: Double get() = if (gaps.isEmpty()) 0.0 else gaps[(gaps.size * 95 / 100).coerceAtMost(gaps.size - 1)]
     fun line(look: String, w: Int, h: Int): String = Tr.t("ui.timings.look", "look" to look, "size" to "${w}x$h", "fps" to round(fps).toInt(), "slow" to round(slowest).toInt(),
-        "refused" to refused, "draw" to (if (at.isEmpty()) 0.0 else round(drawMs / at.size * 10) / 10))
+        "late" to late, "draw" to (if (at.isEmpty()) 0.0 else round(drawMs / at.size * 10) / 10))
 }
 
 /** One way of drawing the table; the rest as a match draws it. [text]: its name in the catalog, after `ui.timings.look.`. */
@@ -44,6 +49,9 @@ internal enum class TrialLook(
     val text: String, val sharpness: Double = TABLE_SHARPNESS, val occlusion: Boolean = true, val bloom: Boolean = true, val shadow: Boolean = true,
     /** Compose draws its layer again at each step of the camera, as in play. */
     val redrawn: Boolean = true,
+    /** The steps of the bloom, each a few passes on the graphics card. */
+    val glowSteps: Int = GLOW_STEPS,
+    val skips: Boolean = false,
     val layer: Boolean = true,
 ) {
     NOW("now"),
@@ -51,10 +59,13 @@ internal enum class TrialLook(
     LESS("less", sharpness = 1.5),
     NO_OCCLUSION("occlusion", occlusion = false),
     NO_BLOOM("bloom", bloom = false),
+    LESS_BLOOM("glow", glowSteps = 3),
     NO_SHADOW("shadow", shadow = false),
     CHEAP("cheap", sharpness = 1.5, occlusion = false, bloom = false, shadow = false),
     LAYER_STILL("still", redrawn = false),
     LAYER_HIDDEN("hidden", redrawn = false, layer = false),
+    /** As before the Samsung's timings (APP-239): frames left out on Filament's advice. */
+    SKIPPING("skipping", skips = true),
     /** Once more: a phone that got hot, or was not yet warm at the start, shows here. */
     AGAIN("again");
 
