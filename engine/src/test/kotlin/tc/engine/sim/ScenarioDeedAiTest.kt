@@ -6,7 +6,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** SIM-60: the AI plays for the Marks, the Asset and the deeds of II Hunt for Heroes (Rulebook V1.1 p.80) and XI The High Ground (p.97). */
+/** SIM-60, SIM-61: the AI plays for what its scenario scores: II Hunt for Heroes (Rulebook V1.1 p.80), XI The High Ground (p.97), III Relic Hunt (p.81) and VII Supply Raid (p.89-90). */
 class ScenarioDeedAiTest {
     private val data = TestShared.data
     private val cache = TestShared.cache
@@ -85,5 +85,64 @@ class ScenarioDeedAiTest {
             }
             assertEquals(choices(0), choices(3), "${sc.id} Turn $turn")
         }
+    }
+
+    // ---------- SIM-61: III Relic Hunt (Rulebook p.81) and VII Supply Raid (p.89-90) ----------
+
+    private val gunner = "azeb-skirmisher+machine-gun"
+    private val far = Pos(38, 1)
+    private fun GameState.caches(vararg at: Pos) { at.forEachIndexed { i, c -> scene.markers += sceneMarker(SceneMarkerKind.CACHE, i + 1, Pt.centreOf(c)) } }
+    private fun GameState.goal(k: Int, m: Int = 0, deeds: Boolean = true) = goals(models[m], deeds)[k]
+    private fun claim(k: Int) = Action.Cast(CLAIM_RELIC, cmd = "$k")
+
+    @Test fun `III - a kill by a Reliquary and a third kill count (p81)`() {
+        val g = game(Scenario.III, Triple(0, soldier, Pos(23, 14)), Triple(1, soldier, Pos(22, 14)), Triple(1, soldier, Pos(23, 11))) { placeRelics() }
+        assertEquals(12.0, g.worth(0, 1), "Protect the Relic"); assertEquals(0.0, g.worth(0, 2))
+        g.models[0].enemyKills = 2; assertEquals(24.0, g.worth(0, 1), "and Blood Sacrifice"); assertEquals(12.0, g.worth(0, 2))
+        g.deeds[0]["Blood Sacrifice"] = 1; g.deeds[0]["Protect the Relic"] = 1; assertEquals(0.0, g.worth(0, 1))
+    }
+
+    @Test fun `III - a second Reliquary, a third Turn beside one, and a claim past the limit (p81)`() {
+        val g = game(Scenario.III, Triple(0, soldier, Pos(22, 14)), Triple(1, soldier, far), turn = 3) { placeRelics() }
+        val m = g.models[0]
+        assertEquals(18.0, g.markerWorth(m, claim(5)))
+        g.scene.claims[m.id] = tc.engine.platform.HashSet<Int>().also { it.add(5) }
+        assertEquals(30.0, g.markerWorth(m, claim(5)), "Relic Hunter"); assertEquals(18.0, g.markerWorth(m, claim(4)), "the same one again"); assertEquals(18.0, g.markerWorth(m, claim(5), deeds = false))
+        assertEquals(12.0, g.goal(5).on - g.goal(5, deeds = false).on); assertEquals(0.0, g.goal(4).on - g.goal(4, deeds = false).on)
+        g.scene.claims.clear(); g.scene.guarding[m.id] = 2 to 1
+        assertEquals(12.0, g.goal(4).on - g.goal(4, deeds = false).on, "Implacable Control: Turns 2, 3 and 4"); assertEquals(0.0, g.goal(3).on - g.goal(3, deeds = false).on)
+        g.scene.guarding[m.id] = 1 to 1; assertEquals(0.0, g.goal(4).on - g.goal(4, deeds = false).on, "the run is broken")
+        for (k in 0..3) g.scene.markers[k].claimedBy = 0
+        assertEquals(6.0, g.markerWorth(m, claim(5)), "only what it denies")
+    }
+
+    @Test fun `III - it wants only a Reliquary its base can come near, from where it can claim it (p81)`() {
+        val b = Maps.board(Maps.byId("burnt-convoy")!!)
+        fun at(id: String, p: Pos, deeds: Boolean) = game(Scenario.III, Triple(0, id, p), Triple(1, soldier, far), turn = 3, board = b) { placeRelics(); for (k in 0..3) scene.markers[k].gone = true }.let { g -> g.goals(g.models[0], deeds) }
+        // Reliquary 5 lies against the 4" wall of the Redoubt: beside it on the ground, and on the floor 3" up behind the wall
+        val ground = Pos(22, 14); val floor = Pos(22, 16)
+        assertEquals(listOf(0, 0), listOf(ground, floor).map { at(soldier, ground, false)[0].steps(it) }, "the AI before")
+        assertEquals(listOf(0, 1), listOf(ground, floor).map { at(soldier, ground, true)[0].steps(it) })
+        assertEquals(2, at("mech-infantry", Pos(22, 11), false).size); assertEquals(0, at("mech-infantry", Pos(22, 11), true).size, "no room for 40 mm")
+    }
+
+    @Test fun `VII - each kill counts, and one in the defender's zone more (p90)`() {
+        val g = game(Scenario.VII, Triple(1, soldier, Pos(37, 10)), Triple(0, soldier, Pos(36, 10)), Triple(0, soldier, Pos(36, 11))) { scene.attacker = 0; caches(Pos(20, 20)) }
+        assertEquals(24.0, g.worth(0, 1), "Stop Them!"); g.deeds[1]["Stop Them!"] = 1; assertEquals(12.0, g.worth(0, 1))
+    }
+
+    @Test fun `VII - a HEAVY gun wants to be where it can fire at a cache, others beside it (p89)`() {
+        val g = game(Scenario.VII, Triple(0, gunner, Pos(12, 10)), Triple(1, soldier, far), Triple(0, soldier, Pos(12, 12))) { scene.attacker = 0; caches(Pos(26, 10)) }
+        assertEquals(0, g.goal(0).steps(Pos(12, 10))); assertTrue(g.goal(0, deeds = false).steps(Pos(12, 10)) > 0); assertTrue(g.goal(0, m = 2).steps(Pos(12, 12)) > 0)
+    }
+
+    @Test fun `VII - a free defender goes to the bare cache, not to the one a friend looks after (p90)`() {
+        fun g() = game(Scenario.VII, Triple(1, "yeoman", Pos(30, 14)), Triple(1, "yeoman", Pos(30, 11)), Triple(0, soldier, Pos(6, 34)), Triple(0, soldier, Pos(6, 30))) { scene.attacker = 0; caches(Pos(30, 10), Pos(30, 22)) }
+        val g = g(); assertEquals(12.0, g.goal(0).on); assertEquals(36.0, g.goal(1).on); assertEquals(36.0, g.goal(0, m = 1).on)
+        fun toward(a: Action) = when (a) { is Action.Move -> a.to; is Action.Dash -> a.to; else -> null }?.let { cheb(it, Pos(30, 22)) } ?: 8
+        assertTrue(toward(g.pick()) < 8, "${g.pick()}")
+        // three left: Save the Supplies!
+        val h = game(Scenario.VII, Triple(1, soldier, Pos(30, 14)), Triple(0, soldier, Pos(6, 34))) { scene.attacker = 0; caches(Pos(30, 10), Pos(30, 22), Pos(22, 30)) }
+        assertEquals(48.0, h.goal(0).on)
     }
 }

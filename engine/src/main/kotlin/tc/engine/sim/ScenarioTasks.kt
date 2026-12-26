@@ -281,27 +281,94 @@ internal fun GameState.guardRelic(m: ModelState) {
     if (now == 3) deed(m.side, "Implacable Control")
 }
 
-/** What the AI wants of the markers ([goals]): a Reliquary for the Turns it can still be claimed in, less when it is claimed; a cache to destroy, or to stand by. */
-internal fun GameState.markerGoals(m: ModelState): List<Goal> = scene.markers.filter { !it.gone }.map { k ->
-    val r = scenario.rules
-    val worth = if (k.kind == SceneMarkerKind.RELIC) {
-        val turns = minOf((if (k.lasts > 0) k.lasts else maxTurns) - turn + 1, 2)
-        // one model is enough for each: with a friend there already the others look for another
-        val kept = models.any { it !== m && it.side == m.side && it.onTable && byMarker(it, k) }
-        12.0 * r.claimVp * turns * (if (turn >= maxTurns) 2.0 else 1.0) * (if (k.claimedBy >= 0 || kept) 0.5 else 1.0)
-    } else if (m.side == scene.attacker) 12.0 * (r.cacheVp + r.cacheKeptVp) else 12.0
-    // on it: within 1", with the base in the middle of its cell
-    val reach = 1 + rad(m) + Geometry.radius(MARKER_MM)
-    Goal(worth) { p -> if (apart(Pt.centreOf(p), k.at) <= reach) 0 else maxOf(1, k.steps(p) - 1) }
+/** SIM-61: whether [side] can still complete [deed]. */
+private fun GameState.openDeed(side: Int, deed: String) = deed in scenario.deedVp && deed !in deeds[side]
+private fun GameState.deedWorth(deed: String) = 12.0 * scenario.deedVp.getValue(deed)
+
+/** SIM-61, Relic Hunter (III, Rulebook p.81): what it adds that [m], which has claimed one Reliquary, claims [k] too. */
+private fun GameState.secondRelic(m: ModelState, k: SceneMarker): Double =
+    if (openDeed(m.side, "Relic Hunter") && scene.claims[m.id].let { it != null && it.isNotEmpty() && k.number !in it }) deedWorth("Relic Hunter") else 0.0
+
+/** SIM-61, Implacable Control (III, Rulebook p.81): what it adds that [m], by Reliquary 5 or 6 for one or two Turns running, stays there, while enough Turns are left for three. */
+private fun GameState.keptWatch(m: ModelState, k: SceneMarker): Double {
+    val (last, run) = scene.guarding[m.id] ?: return 0.0
+    return if (k.number in 5..6 && openDeed(m.side, "Implacable Control") && last >= turn - 1 && run < 3 && run + maxTurns - last >= 3) deedWorth("Implacable Control") else 0.0
 }
 
-/** What claiming the Reliquary or destroying the cache of [a] is worth to the AI, before the chance of it; 0: not worth an ACTION. */
-internal fun GameState.markerWorth(m: ModelState, a: Action.Cast): Double {
+/**
+ * SIM-61: the caches of VII and who of the defenders on the table looks after each: the nearest pairs first, one model to a cache and one cache to a model.
+ */
+private fun GameState.guards(): Map<SceneMarker, ModelState> {
+    val mine = models.filter { it.side != scene.attacker && it.onTable && it.alive }
+    val out = LinkedHashMap<SceneMarker, ModelState>()
+    val pairs = scene.markers.filter { !it.gone }.flatMap { k -> mine.map { k to it } }.sortedWith(compareBy({ (k, d) -> k.steps(d.pos) }, { (_, d) -> d.id }, { (k, _) -> k.number }))
+    for ((k, d) in pairs) if (k !in out && out.values.none { it === d }) out[k] = d
+    return out
+}
+
+/** SIM-61: an attacker may be at cache [k] by the end of the next Turn: a Move and a Charge away. */
+private fun GameState.inDanger(k: SceneMarker) = models.any { it.side == scene.attacker && it.onTable && it.alive && k.steps(it.pos) <= 2 * moveStat(it) }
+
+/**
+ * What the AI wants of the markers ([goals]): a Reliquary for the Turns it can still be claimed in, less when it is claimed; a cache to destroy, or to stand by.
+ * [deeds] (SIM-61): only the Reliquaries it can claim, from the cells it can claim them on ([claimSpots]), what their deeds are worth, a HEAVY gun's cache from wherever it can fire at it, and one defender for each cache.
+ */
+internal fun GameState.markerGoals(m: ModelState, deeds: Boolean = true): List<Goal> {
+    val r = scenario.rules; val here = scene.markers.filter { !it.gone }
+    val more = deeds && m.onTable
+    val guards = if (more && r.caches > 0 && m.side != scene.attacker) guards() else emptyMap()
+    val guns = if (more && r.caches > 0 && m.side == scene.attacker) rangedWeapons(m).filter { "HEAVY" in it.tags && it.range != null } else emptyList()
+    // on it: within 1", with the base in the middle of its cell
+    val reach = 1 + rad(m) + Geometry.radius(MARKER_MM)
+    return here.mapNotNull { k ->
+        val spots = if (more && k.kind == SceneMarkerKind.RELIC) claimSpots(m, k).ifEmpty { return@mapNotNull null } else null
+        val worth = if (k.kind == SceneMarkerKind.RELIC) {
+            val turns = minOf((if (k.lasts > 0) k.lasts else maxTurns) - turn + 1, 2)
+            // one model is enough for each: with a friend there already the others look for another
+            val kept = models.any { it !== m && it.side == m.side && it.onTable && byMarker(it, k) }
+            12.0 * r.claimVp * turns * (if (turn >= maxTurns) 2.0 else 1.0) * (if (k.claimedBy >= 0 || kept) 0.5 else 1.0) + (if (more) secondRelic(m, k) + keptWatch(m, k) else 0.0)
+        } else if (m.side == scene.attacker) 12.0 * (r.cacheVp + r.cacheKeptVp)
+        else if (guards[k] === m) 12.0 * (r.cacheVp + r.cacheKeptVp) + (if (inDanger(k)) 12.0 else 0.0) + (if (here.size == 3 && "Save the Supplies!" in scenario.deedVp) deedWorth("Save the Supplies!") else 0.0)
+        else 12.0
+        Goal(worth) { p -> if (if (spots != null) p in spots else apart(Pt.centreOf(p), k.at) <= reach || guns.any { firesAt(m, it, k, p) }) 0 else maxOf(1, k.steps(p) - 1) }
+    }
+}
+
+/** SIM-61: the cells [m] has room on within 1" of Reliquary [k], height included: not the floor 3" above it, and none in a gap too narrow for its base. */
+private fun GameState.claimSpots(m: ModelState, k: SceneMarker): Set<Pos> {
+    val map = board.clearanceFor(baseMm(m), heightMm(m)); val out = HashSet<Pos>()
+    for (y in k.at.cell.y - 4..k.at.cell.y + 3) for (x in k.at.cell.x - 4..k.at.cell.x + 3) if (board.inBounds(Pos(x, y))) for (p in board.levels(x, y))
+        if (map.stopsIn(p) && Geometry.edgeDistance(map.spot(p), rad(m), standing(p, m), k.at, Geometry.radius(MARKER_MM), k.height) <= 1 + Geometry.EPS) out += p
+    return out
+}
+
+/** SIM-61: [m] standing on [p] can fire the HEAVY gun [w] at cache [k], this Turn or the next: a gun it cannot fire after a Move is of no use where it moves to in the last one. */
+private fun GameState.firesAt(m: ModelState, w: WeaponDef, k: SceneMarker, p: Pos): Boolean {
+    if (turn >= maxTurns && p != m.pos && isHeavy(m, w)) return false
+    val gap = Geometry.edgeDistance(if (p == m.pos) m.at else Pt.centreOf(p), rad(m), standing(p, m), k.at, Geometry.radius(MARKER_MM), k.height)
+    return gap <= w.range!! + Geometry.EPS && gap >= minRange(w) && seesPoint(m, k.at.cell, p)
+}
+
+/** What claiming the Reliquary or destroying the cache of [a] is worth to the AI, before the chance of it; 0: not worth an ACTION. [deeds]: as in [markerGoals]. */
+internal fun GameState.markerWorth(m: ModelState, a: Action.Cast, deeds: Boolean = true): Double {
     val r = scenario.rules
-    if (a.spell == CLAIM_RELIC) return 12.0 * (if (turn >= maxTurns) r.lastClaimVp else r.claimVp) + 6.0
+    if (a.spell == CLAIM_RELIC) {
+        // SIM-61: past the most a side can score for them in a Turn a claim only keeps the other side from it
+        val full = deeds && turn < maxTurns && scene.markers.count { !it.gone && it.claimedBy == m.side } * r.claimVp >= r.claimMax
+        return (if (full) 0.0 else 12.0 * (if (turn >= maxTurns) r.lastClaimVp else r.claimVp)) + 6.0 + (if (deeds) secondRelic(m, markerOf(a)!!) else 0.0)
+    }
     if (m.side != scene.attacker) return 0.0
     val p = cacheRoll(m, a)?.let { actionChance(m, it) } ?: 1.0
     var miss = 1.0
     repeat(cacheShots(m, cacheWeapon(m, a)!!)) { miss *= 1 - p }
     return 12.0 * (r.cacheVp + r.cacheKeptVp) * (1 - miss)
+}
+
+/** SIM-61: the VP of III and VII for an enemy [t] on [tPos] that [a] takes Out of Action, as [markerKill] and [scoreRaid] give them. */
+internal fun GameState.markerKillVp(a: ModelState, t: ModelState, tPos: Pos): Int {
+    val s = a.side; var n = scenario.rules.outVp
+    if (a.enemyKills >= 2 && openDeed(s, "Blood Sacrifice")) n += scenario.deedVp.getValue("Blood Sacrifice")
+    if (openDeed(s, "Protect the Relic") && tPos == t.pos && scene.markers.any { it.kind == SceneMarkerKind.RELIC && !it.gone && byMarker(t, it) }) n += scenario.deedVp.getValue("Protect the Relic")
+    if (openDeed(s, "Stop Them!") && scene.attacker == t.side && Geometry.overlapped(if (tPos == t.pos) t.at else Pt.centreOf(tPos), rad(t)).any { Deployment.inZone(this, s, it) }) n += scenario.deedVp.getValue("Stop Them!")
+    return n
 }
