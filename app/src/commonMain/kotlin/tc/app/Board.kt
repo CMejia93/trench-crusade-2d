@@ -13,6 +13,8 @@ import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.ui.graphics.drawscope.withTransform
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.coroutineScope
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -571,6 +573,8 @@ internal const val ICON_PX = 22f
 private const val TERRAIN_MAX_PX = 2048f
 /** APP-50: how strongly the terrain's props show while an action plays or you aim. */
 private const val FADED = 0.35f
+/** APP-239: how long the web's map rests before its sharp tiles are drawn. */
+private const val REST_MS = 250L
 
 /** A block of cells: columns `x0 until x1`, rows `y0 until y1`. */
 private data class CellWindow(val x0: Int, val x1: Int, val y0: Int, val y1: Int) {
@@ -578,73 +582,100 @@ private data class CellWindow(val x0: Int, val x1: Int, val y0: Int, val y1: Int
     val ys get() = y0 until y1
 }
 
-/** Everything the terrain picture shows. A board never changes (fire and altars make a new one), so it compares by identity; the rest by value. */
-private data class TerrainKey(
-    val board: Board, val overlays: Map<Pos, Overlay>, val props: Boolean, val icons: Boolean,
-    val objectives: List<Pos>, val owners: List<Int>, val altars: List<tc.engine.play.AltarView>, val batteries: List<tc.engine.play.BatteryView>,
-    /** MOVE-17: the level showing. */
-    val level: Int,
+/**
+ * What a picture of the ground shows. A board never changes (fire and altars make a new one), so it compares by identity. APP-239: only the ground is in the
+ * picture; the areas, edges, decks, altars and objectives are drawn over it ([drawOver]), so a tap or a choice paints nothing again.
+ */
+internal data class TerrainKey(
+    val board: Board, val props: Boolean, val icons: Boolean,
     /** APP-171: the surfaces, once loaded. */
     val tiles: TerrainTiles?,
 )
 
-/** The latest terrain picture and what it shows; observable, so the map is redrawn when a new picture is ready. */
-private class TerrainCache {
-    var key by mutableStateOf<TerrainKey?>(null)
+/** The pictures of the ground kept, the newest first; observable, so the map is redrawn when one is ready. */
+internal class TerrainPictures(private val room: Int) {
+    class Picture(val key: TerrainKey, val cell: Float, val bitmap: androidx.compose.ui.graphics.ImageBitmap)
+    var all by mutableStateOf<List<Picture>>(emptyList())
         private set
-    var cell by mutableStateOf(0f)
-        private set
-    var bitmap by mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null)
-        private set
-    fun set(k: TerrainKey, c: Float, b: androidx.compose.ui.graphics.ImageBitmap) { bitmap = b; cell = c; key = k }
+    fun has(key: TerrainKey, cell: Float) = all.any { it.key == key && it.cell == cell }
+    fun of(key: TerrainKey): Picture? = all.firstOrNull { it.key == key }
+    /** The picture of [key], or until it is painted the last one of the same table (before a fire or an altar, or with the other marks). */
+    fun nearest(key: TerrainKey): Picture? = of(key) ?: all.firstOrNull { p -> p.key.board.let { b -> b === key.board || b.width == key.board.width && b.height == key.board.height && b.features == key.board.features } }
+    /** Keeps [p] in place of the older one of its key; those of another board go, and beyond [room] those not in [wanted]. */
+    fun add(p: Picture, wanted: List<TerrainKey>) {
+        all = (listOf(p) + all.filter { it.key != p.key && it.key.board === p.key.board && it.key.tiles === p.key.tiles }).sortedBy { it.key !in wanted }.take(room)
+    }
+    /** Paints those of [wanted] not here yet, one after another, [cell] pixels to a cell. */
+    suspend fun paint(wanted: List<TerrainKey>, cell: Float, density: androidx.compose.ui.unit.Density) {
+        for (k in wanted) if (!has(k, cell)) add(Picture(k, cell, paintGround(k, cell, density)), wanted)
+    }
 }
 
-/** Paints the whole terrain into a bitmap, `cell` pixels to a cell. Runs off the UI thread: it reads only immutable data and has its own Paint. */
-private fun renderTerrain(board: Board, view: ViewState, overlays: Map<Pos, Overlay>, cell: Float, px: Float, props: Boolean, density: androidx.compose.ui.unit.Density, level: Int): androidx.compose.ui.graphics.ImageBitmap {
-    val w = kotlin.math.ceil((board.width * cell).toDouble()).toInt().coerceAtLeast(1)
-    val h = kotlin.math.ceil((board.height * cell).toDouble()).toInt().coerceAtLeast(1)
+/** The longest the page's only thread paints before it gives the browser a turn (APP-239). */
+private val PAINT_SLICE = 6.milliseconds
+
+/** Paints the whole ground into a picture: away from the UI thread, or where there is only one thread a slice at a time. */
+internal suspend fun paintGround(key: TerrainKey, cell: Float, density: androidx.compose.ui.unit.Density): androidx.compose.ui.graphics.ImageBitmap =
+    if (ONE_THREAD) paintSliced(key, cell, density, PAINT_SLICE) { kotlinx.coroutines.delay(1) }
+    else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { paintSliced(key, cell, density, kotlin.time.Duration.INFINITE) {} }
+
+/** [paintGround] in slices of about [slice] with [pause] between them; it reads only immutable data and has its own Paint. */
+internal suspend fun paintSliced(key: TerrainKey, cell: Float, density: androidx.compose.ui.unit.Density, slice: kotlin.time.Duration, pause: suspend () -> Unit): androidx.compose.ui.graphics.ImageBitmap {
+    val board = key.board; val (w, h) = pictureSize(board, cell)
     val bmp = androidx.compose.ui.graphics.ImageBitmap(w, h)
+    val canvas = androidx.compose.ui.graphics.Canvas(bmp); val scope = androidx.compose.ui.graphics.drawscope.CanvasDrawScope()
+    val steps = groundSteps(board, cell, TextPen(), key.icons, key.props, 0 until board.width, 0 until board.height).iterator()
+    while (steps.hasNext()) {
+        scope.draw(density, androidx.compose.ui.unit.LayoutDirection.Ltr, canvas, Size(w.toFloat(), h.toFloat())) {
+            val began = kotlin.time.TimeSource.Monotonic.markNow()
+            do steps.next()(this) while (steps.hasNext() && began.elapsedNow() < slice)
+        }
+        if (steps.hasNext()) pause()
+    }
     // shown smaller than it is painted (zoom 1 shows it at half size): mipmaps keep thin lines from shimmering
-    bmp.withMipmaps()
-    val paint = TextPen()
-    androidx.compose.ui.graphics.drawscope.CanvasDrawScope().draw(
-        density, androidx.compose.ui.unit.LayoutDirection.Ltr, androidx.compose.ui.graphics.Canvas(bmp), Size(w.toFloat(), h.toFloat()),
-    ) { drawBase(board, view, overlays, cell, paint, px, props, level = level) }
+    bmp.finished()
     return bmp
 }
 
+private fun pictureSize(board: Board, cell: Float): Pair<Int, Int> =
+    kotlin.math.ceil((board.width * cell).toDouble()).toInt().coerceAtLeast(1) to kotlin.math.ceil((board.height * cell).toDouble()).toInt().coerceAtLeast(1)
+
 /** The terrain alone: the tiles of [xs] by [ys] and what stands and lies on them. */
 internal fun DrawScope.drawGround(board: Board, c: Float, paint: TextPen, icons: Boolean, props: Boolean, xs: IntRange, ys: IntRange) {
+    for (step in groundSteps(board, c, paint, icons, props, xs, ys)) step(this)
+}
+
+/** [drawGround] one tile or thing at a time, in the order they are drawn (APP-239: a page with one thread stops between them). */
+private fun groundSteps(board: Board, c: Float, paint: TextPen, icons: Boolean, props: Boolean, xs: IntRange, ys: IntRange): Sequence<DrawScope.() -> Unit> = sequence {
     val pieces = WholePiece.of(board).filter { w -> w.cells.any { it.x in xs && it.y in ys } }
     val whole = if (pieces.isEmpty()) emptySet() else pieces.filter { !it.onPlinth }.flatMapTo(HashSet()) { it.cells }
-    for (y in ys) for (x in xs) {
+    for (y in ys) for (x in xs) yield {
         val p = Pos(x, y)
         // SCENARIOS-11: the rim beyond the battlefield is drawn as the bank it is (raised ground), not as an impassable block
         drawTile(if (board.isRim(p)) Terrain.OPEN else board.at(p), board.groundAt(p), x * c, y * c, c, (x + y) % 2 == 0, paint, icons, board.obstacleAt(p), board.lookAt(p), props, board.isDifficult(p), board.runsNorthSouth(p), board.cornersJoined(p), p in whole,
             if (TerrainTiles.now == null) null else TableMeshes.fromAbove(board, p), TableMeshes.lane(board, p))
     }
     // SCENARIOS-15: what lies about in the trenches, under everything the game marks
-    TerrainTiles.now?.let { tiles -> for (i in TrenchDecor.of(board)) if (i.cells.any { it.x in xs && it.y in ys }) tiles.decor(this, i, c) }
+    TerrainTiles.now?.let { tiles -> for (i in TrenchDecor.of(board)) if (i.cells.any { it.x in xs && it.y in ys }) yield { tiles.decor(this, i, c) } }
     // APP-201: the pieces that are one thing on several cells, under everything the game marks
-    for (w in pieces) { drawWhole(w, c); if (!w.onPlinth) wholeMarks(board, w, c, paint, props, icons) }
+    for (w in pieces) yield { drawWhole(w, c); if (!w.onPlinth) wholeMarks(board, w, c, paint, props, icons) }
 }
 
 /**
- * The terrain in map coordinates (a cell is `c` pixels). `px` is the on-screen cell size, which only decides whether icons are drawn.
- * `xs` / `ys` limit the tiles to a window of cells (zoomed in, only what is on screen is drawn); the few objective, altar and fire marks are always drawn.
+ * What lies over the ground, in map coordinates (a cell is `c` pixels): the highlighted areas, then the edges, decks, ladders, fire, altars and objectives.
+ * `xs` / `ys` limit the cells to a window (zoomed in, only what is on screen is drawn); the few objective, altar and fire marks are always drawn.
+ * [fade]: how strongly the props of the decks show (APP-50).
  */
-private fun DrawScope.drawBase(
-    board: Board, view: ViewState, overlays: Map<Pos, Overlay>, c: Float, paint: TextPen, px: Float = c, props: Boolean = true,
-    xs: IntRange = 0 until board.width, ys: IntRange = 0 until board.height, level: Int = 1,
+private fun DrawScope.drawOver(
+    board: Board, view: ViewState, overlays: Map<Pos, Overlay>, c: Float, paint: TextPen, icons: Boolean, props: Boolean = true,
+    xs: IntRange = 0 until board.width, ys: IntRange = 0 until board.height, level: Int = 1, fade: Float = 1f,
 ) {
-    val icons = px >= ICON_PX
-    drawGround(board, c, paint, icons, props, xs, ys)
-    for (y in ys) for (x in xs) {
+    if (overlays.isNotEmpty()) for (y in ys) for (x in xs) {
         val p = Pos(x, y)
         overlays[p]?.let { o -> if (o in REGIONS) regionFill(o, x * c, y * c, c) else overlayCell(o, x * c, y * c, c) }
     }
     // a reach region (Move, Dash, Retreat, Deploy) is one shape: filled cells and a single outline along its border, no grid inside
-    for (y in ys) for (x in xs) {
+    if (overlays.isNotEmpty()) for (y in ys) for (x in xs) {
         val p = Pos(x, y); val o = overlays[p] ?: continue
         if (o in REGIONS) regionBorder(o, regionEdges(overlays, p, o), x * c, y * c, c)
     }
@@ -673,7 +704,7 @@ private fun DrawScope.drawBase(
             else if (d <= -2) { drawLine(edge, Offset(x * c, (y + 1) * c + ew / 2), Offset((x + 1) * c, (y + 1) * c + ew / 2), ew); drawLine(shade, Offset(x * c, (y + 1) * c - ew / 2), Offset((x + 1) * c, (y + 1) * c - ew / 2), ew) }
         }
     }
-    if (board.decks.isNotEmpty()) drawDecks(board, overlays, c, paint, icons, props, level, xs, ys)   // MOVE-17
+    if (board.decks.isNotEmpty()) drawDecks(board, overlays, c, paint, icons, props, level, xs, ys, fade)   // MOVE-17
     // MOVE-5: ladders and rugged faces, drawn as rungs across the sheer edge (climbed with no Risky roll)
     for (q in board.ladders) {
         if (q.x !in xs || q.y !in ys) continue
@@ -1049,7 +1080,7 @@ private fun DrawScope.drawAreaMarks(a: AreaDraw, view: ViewState, c: Float) {
 }
 
 /**
- * APP-199: the terrain of [board] with nothing on it but its objective markers, for the map builder: the match's own picture ([renderTerrain]), and its tiles drawn directly
+ * APP-199: the terrain of [board] with nothing on it but its objective markers, for the map builder: the match's own picture ([paintGround]), and its tiles drawn directly
  * where the picture would blur. The map is [base] pixels to a cell at zoom 1; [centre] is the table point in the middle of the [vw] x [vh] pane. While a changed map is
  * painted the picture before it stays.
  */
@@ -1072,14 +1103,9 @@ internal fun TerrainLayer(board: Board, objectives: List<Pos>, base: Float, vw: 
             }
         }
     }
-    val key = TerrainKey(board, emptyMap(), true, iconsOn, objectives, emptyList(), emptyList(), emptyList(), 1, TerrainTiles.now)
-    val cache = remember { TerrainCache() }
-    LaunchedEffect(key, rasterK, base) {
-        if (cache.key == key && cache.cell == base * rasterK) return@LaunchedEffect
-        val cell = base * rasterK
-        val bmp = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { renderTerrain(board, view, emptyMap(), cell, if (key.icons) ICON_PX else 0f, true, density, 1) }
-        cache.set(key, cell, bmp)
-    }
+    val key = TerrainKey(board, true, iconsOn, TerrainTiles.now)
+    val pictures = remember { TerrainPictures(1) }
+    LaunchedEffect(key, rasterK, base) { pictures.paint(listOf(key), base * rasterK, density) }
     val paint = remember { TextPen() }
     Canvas(
         Modifier
@@ -1091,15 +1117,21 @@ internal fun TerrainLayer(board: Board, objectives: List<Pos>, base: Float, vw: 
                 translationX = vw / 2 - ctr.x * base * z; translationY = vh / 2 - ctr.y * base * z
             },
     ) {
-        val w = window; val bmp = cache.bitmap
+        val w = window; val bmp = pictures.all.firstOrNull()?.bitmap; val xs = w?.xs ?: (0 until board.width); val ys = w?.ys ?: (0 until board.height)
         if (w == null && bmp != null) drawImage(bmp, dstSize = androidx.compose.ui.unit.IntSize(worldW.roundToInt(), worldH.roundToInt()), filterQuality = androidx.compose.ui.graphics.FilterQuality.Medium)
-        else drawBase(board, view, emptyMap(), base, paint, if (iconsOn) ICON_PX else 0f, true, w?.xs ?: (0 until board.width), w?.ys ?: (0 until board.height), 1)
+        else drawGround(board, base, paint, iconsOn, true, xs, ys)
+        drawOver(board, view, emptyMap(), base, paint, iconsOn, true, xs, ys)
     }
 }
 
 /** APP-199: a small board (one piece of the palette) as a picture, [cell] pixels to a cell; [props] as in [BoardPane]. */
-internal fun boardPicture(board: Board, cell: Float, density: androidx.compose.ui.unit.Density, props: Boolean = true): androidx.compose.ui.graphics.ImageBitmap =
-    renderTerrain(board, ViewState.EMPTY, emptyMap(), cell, 0f, props, density, 1)
+internal fun boardPicture(board: Board, cell: Float, density: androidx.compose.ui.unit.Density, props: Boolean = true): androidx.compose.ui.graphics.ImageBitmap {
+    val (w, h) = pictureSize(board, cell); val bmp = androidx.compose.ui.graphics.ImageBitmap(w, h); val paint = TextPen()
+    androidx.compose.ui.graphics.drawscope.CanvasDrawScope().draw(density, androidx.compose.ui.unit.LayoutDirection.Ltr, androidx.compose.ui.graphics.Canvas(bmp), Size(w.toFloat(), h.toFloat())) {
+        drawGround(board, cell, paint, false, props, 0 until board.width, 0 until board.height); drawOver(board, ViewState.EMPTY, emptyMap(), cell, paint, false, props)
+    }
+    return bmp.also { it.finished() }
+}
 
 /** Commands from the side panel to the camera: zoom in, zoom out, or fit the whole table. */
 class CameraCtl {
@@ -1191,6 +1223,8 @@ internal fun BoardPane(
     targets: TargetMarks? = null,
     /** APP-237: the model the camera stays on (null: none); a drag does not pan then, and a zoom keeps the model in the middle. */
     lock: Int? = null,
+    /** APP-239: the pictures of the ground, kept by the screen where painting them is dear; null: the pane's own. */
+    kept: TerrainPictures? = null,
 ) {
     val latestLevel by rememberUpdatedState(level)
     val progress = remember { Animatable(1f) }
@@ -1414,8 +1448,8 @@ internal fun BoardPane(
 
         // The terrain is its own layer in map coordinates (one cell = `base` pixels); panning and zooming only move and scale the finished layer on the
         // render thread (graphicsLayer). A recorded layer is still replayed every frame, and a whole 37x37 table is tens of thousands of vector draws,
-        // so the layer is kept as a picture instead: `TerrainCache` paints the tiles into a bitmap away from the UI thread whenever what they show
-        // changes (the map, what is highlighted, the detail level, objectives and altars), and a frame then draws one image. The picture holds
+        // so the ground is kept as a picture instead: `TerrainPictures` paints the tiles into a bitmap away from the UI thread whenever what they show
+        // changes (the map, the detail level), and a frame then draws one image and the few marks and areas over it. The picture holds
         // `rasterK` pixels per map pixel; zoomed in further than that it would blur, so there the tiles are drawn as vectors again, only those in view.
         val iconsOn by remember(base) { derivedStateOf { base * zoom.value >= ICON_PX } }
         val worldW = board.width * base; val worldH = board.height * base
@@ -1434,16 +1468,10 @@ internal fun BoardPane(
                 }
             }
         }
-        val terrainKey = TerrainKey(board, overlays, props, iconsOn, view.objectives, view.objectiveOwners, view.altars, view.batteries, level, TerrainTiles.now)
+        val terrainKey = TerrainKey(board, props, iconsOn, TerrainTiles.now)
         val figureSource = rememberFigureSource()
         LaunchedEffect(Unit) { TerrainTiles.load(figureSource) }
-        val cache = remember { TerrainCache() }
-        LaunchedEffect(terrainKey, rasterK, base) {
-            if (cache.key == terrainKey && cache.cell == base * rasterK) return@LaunchedEffect
-            val cell = base * rasterK
-            val bmp = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { renderTerrain(board, view, overlays, cell, if (terrainKey.icons) ICON_PX else 0f, props, density, level) }
-            cache.set(terrainKey, cell, bmp)
-        }
+        val pictures = kept ?: remember { TerrainPictures(2) }
         // APP-50: while an action plays or you aim, the terrain's pictures (crates, barrels, rubble), heights and ground tints fade to 35% so the
         // line between the models reads clearly. A second picture of the bare table (no props, no pictures) is drawn under the full one, which is
         // then drawn at [fade]: what both pictures share (open ground, walls, trenches, objectives) does not change. Painted the first time it is
@@ -1453,47 +1481,54 @@ internal fun BoardPane(
         val fade = remember { Animatable(1f) }
         LaunchedEffect(busy) { fade.animateTo(if (busy) FADED else 1f, tween(if (busy) 200 else 300)) }
         val plainKey = terrainKey.copy(props = false, icons = false)
-        val plain = remember { TerrainCache() }
-        val wantPlain = plainKey != terrainKey && (busy || plain.key != null)
-        LaunchedEffect(plainKey, rasterK, base, wantPlain) {
-            if (!wantPlain || (plain.key == plainKey && plain.cell == base * rasterK)) return@LaunchedEffect
-            val cell = base * rasterK
-            val bmp = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { renderTerrain(board, view, overlays, cell, 0f, false, density, level) }
-            plain.set(plainKey, cell, bmp)
+        // on the web's one thread all three are painted once, before they are wanted: as shown, as while a move is planned (or not), and bare
+        val wanted = if (ONE_THREAD) listOfNotNull(terrainKey, terrainKey.copy(props = !props), plainKey.takeIf { Settings.seeThrough != 0 }).distinct()
+            else listOfNotNull(terrainKey, plainKey.takeIf { busy || pictures.all.any { p -> p.key.let { !it.props && !it.icons } } }).distinct()
+        val ready = !ONE_THREAD || TerrainTiles.now != null || TerrainTiles.tried
+        LaunchedEffect(wanted, rasterK, base, ready) { if (ready) pictures.paint(wanted, base * rasterK, density) }
+        val shown = remember(terrainKey, pictures.all) { pictures.nearest(terrainKey)?.bitmap }
+        val bare = remember(plainKey, pictures.all) { pictures.of(plainKey)?.bitmap }
+        // APP-239: on the web the picture is drawn zoomed in too while anything moves, and the sharp tiles once it rests
+        var sharp by remember { mutableStateOf(!ONE_THREAD) }
+        if (ONE_THREAD) LaunchedEffect(Unit) {
+            snapshotFlow { listOf(centreNow(), zoom.value, fade.value, playing) }.collectLatest { now -> sharp = false; if (now.last() == false) { kotlinx.coroutines.delay(REST_MS); sharp = true } }
         }
         // the cover marks of models the action or the aim is not about are hidden meanwhile
         val focusIds = if (busy) tc.engine.play.FocusSet.of(view, board, fx.takeIf { playing }, armedTarget, aimedCell).ids else null
         val coverShown = if (focusIds == null) cover else cover.filterKeys { it in focusIds }
-        Canvas(
-            Modifier
-                .layout { m, _ -> val pl = m.measure(Constraints.fixed(worldW.roundToInt(), worldH.roundToInt())); layout(0, 0) { pl.place(0, 0) } }
-                .graphicsLayer {
-                    transformOrigin = TransformOrigin(0f, 0f)
-                    val z = zoom.value; val ctr = centreNow()
-                    scaleX = z; scaleY = z
-                    translationX = vw / 2 - ctr.x * base * z; translationY = vh / 2 - ctr.y * base * z
-                },
-        ) {
-            val w = window
-            val bmp = cache.bitmap
+        val onTable = Modifier
+            .layout { m, _ -> val pl = m.measure(Constraints.fixed(worldW.roundToInt(), worldH.roundToInt())); layout(0, 0) { pl.place(0, 0) } }
+            .graphicsLayer {
+                transformOrigin = TransformOrigin(0f, 0f)
+                val z = zoom.value; val ctr = centreNow()
+                scaleX = z; scaleY = z
+                translationX = vw / 2 - ctr.x * base * z; translationY = vh / 2 - ctr.y * base * z
+            }
+        Canvas(onTable) {
             val a = fade.value
             val fading = a < 1f && plainKey != terrainKey
-            val dst = androidx.compose.ui.unit.IntSize(worldW.roundToInt(), worldH.roundToInt())
-            if (w == null && bmp != null && cache.key == terrainKey) {
-                val under = plain.bitmap?.takeIf { fading && plain.key == plainKey && plain.cell == cache.cell }
+            val w = if (sharp) window else null
+            if (w == null && shown != null) {
+                val dst = androidx.compose.ui.unit.IntSize(worldW.roundToInt(), worldH.roundToInt())
+                val under = bare?.takeIf { fading }
                 if (under != null) drawImage(under, dstSize = dst, filterQuality = androidx.compose.ui.graphics.FilterQuality.Medium)
-                drawImage(bmp, dstSize = dst, alpha = if (under != null) a else 1f, filterQuality = androidx.compose.ui.graphics.FilterQuality.Medium)
-            } else {
-                // zoomed in, or the picture of what is now shown is still being painted: draw the tiles directly (for the first frames only, when zoomed out)
+                drawImage(shown, dstSize = dst, alpha = if (under != null) a else 1f, filterQuality = androidx.compose.ui.graphics.FilterQuality.Medium)
+            } else if (w != null || !ONE_THREAD) {
+                // zoomed in, or the first picture is still being painted: draw the tiles directly (for the first frames only, when zoomed out)
                 val xs = w?.xs ?: (0 until board.width); val ys = w?.ys ?: (0 until board.height)
                 if (fading) {
-                    drawBase(board, view, overlays, base, paint, 0f, false, xs, ys, level)
+                    drawGround(board, base, paint, false, false, xs, ys)
                     val r = androidx.compose.ui.geometry.Rect(xs.first * base, ys.first * base, (xs.last + 1) * base, (ys.last + 1) * base)
                     drawIntoCanvas { it.saveLayer(r, androidx.compose.ui.graphics.Paint().apply { alpha = a }) }
-                    drawBase(board, view, overlays, base, paint, if (iconsOn) ICON_PX else 0f, props, xs, ys, level)
+                    drawGround(board, base, paint, iconsOn, props, xs, ys)
                     drawIntoCanvas { it.restore() }
-                } else drawBase(board, view, overlays, base, paint, if (iconsOn) ICON_PX else 0f, props, xs, ys, level)
+                } else drawGround(board, base, paint, iconsOn, props, xs, ys)
             }
+        }
+        // the areas and marks over the ground, a layer of their own: a fade or the camera does not draw them again
+        Canvas(onTable) {
+            val w = window
+            drawOver(board, view, overlays, base, paint, iconsOn, props, w?.xs ?: (0 until board.width), w?.ys ?: (0 until board.height), level, if (board.decks.isEmpty() || plainKey == terrainKey) 1f else fade.value)
         }
         // MOVE-14: the range and the ring round the last ghost as shapes in map pixels, made again only when they change
         val rangeShapes = remember(range?.areas, base) { range?.areas?.map { it to rangePath(tc.engine.play.RangeShape.on(it.loops, 0), base) }.orEmpty() }
