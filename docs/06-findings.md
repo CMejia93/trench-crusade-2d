@@ -13,7 +13,7 @@
 
 Add findings once, at the end of a task, with the other docs (05-code-conventions.md, "Writing the docs"), and re-read this file first. If a finding is already listed, add to that line instead of making a new one. Remove a finding only when it moves to 03, or when Christian or the planner drops it (say why in the commit message).
 
-Next free: APP-240, BUILDER-33, SIM-61, RULES-38, MOVE-23, SCENARIOS-29, BUILD-38, TEST-25, DOCS-18.
+Next free: APP-240, BUILDER-33, SIM-61, RULES-38, MOVE-23, SCENARIOS-30, BUILD-38, TEST-25, DOCS-18.
 
 ## Findings
 - **SIM-60** [THREAD] (SCENARIOS-22, `ScenarioTest`, 60 AI games of each scenario): the AI goes for objectives and its Marks' worth but not for the Glorious Deeds of II and XI: only Kill their Leaders and Back to the Mud were ever scored. It could send its Asset into the enemy zone late in the game (Linebreaker), let the Asset strike the Marks, shoot from one objective at a taller one, and value a Diving Charge's extra VP in XI.
