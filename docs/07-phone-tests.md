@@ -196,11 +196,11 @@ From: `APP: APP-109`. The PC at https://tc-web.trench2d.workers.dev and the phon
 From: `APP: APP-120 P2d`.
 1. Open https://tc-web.trench2d.workers.dev in the phone's browser, start a Quick match and press 3D. Expect: the table opens within a few seconds. Turn it, zoom and play one attack. **Note whether it is smooth, and the phone and browser.**
 
-### APP-239: time the 3D table on the web page [PHONE]. **Gate: decides the rest of APP-239 P3.**
-From: `APP: APP-239 P1`. On both phones (iPhone 17 Pro with Safari, the Android phone with Brave), not in low power mode:
-1. Open https://tc-web.trench2d.workers.dev, Options > Show timings on. Start a Quick match, place your models, press 3D and wait until you choose a unit to activate.
-2. Press "Time the 3D table" at the top and touch nothing for about 25 seconds. Expect: the table turns by itself, the screen's buttons vanish for about 2 seconds near the end, then a box at the left lists the looks.
-3. Tap the box (it copies the lines) and send the text, with the phone and browser. **Target: "As now" at 45 fps or more.** Say too whether the match feels smoother than before.
+### APP-239: time the 3D table on the Samsung again [PHONE]
+From: `APP: APP-239 P3`. The iPhone passed (60 fps). On the Samsung with Brave, not in power saving:
+1. Open https://tc-web.trench2d.workers.dev (reload it once), Options > Show timings on. Start a Quick match, place your models, press 3D and wait until you choose a unit to activate.
+2. Press "Time the 3D table" and touch nothing for about 30 seconds, then tap the box and send the copied text. **Target: "As now" at 45 fps or more** (it was 42).
+3. On both phones, play a turn in 3D. Say if it still feels late after a tap.
 
 ### APP-161: Pass and play [PHONE]
 1. Skirmish > Opponent > Pass and play, pick both warbands (one with Explosive Charges or mines) and Start; two people play a full Turn each. Expect: "Pass the phone to <warband>" comes at each change of player and shows nothing of the other side; the phone does not turn round when it comes up. **Note how long the 3D table takes to come back** after "I have it".
