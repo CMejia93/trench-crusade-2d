@@ -1375,6 +1375,8 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                 HudNote(n, at.width, { if (n.actor == null) skipPause() else if (hudLayout) sheetId = n.actor }, Modifier.padding(start = at.start, bottom = at.bottom).hudRect("hud-note", hudRects, density))
             } }
         }
+        // APP-239: kept through a look at the 3D table on the web, where painting them again is dear
+        val mapPictures = if (ONE_THREAD) remember { TerrainPictures(3) } else null
         val board: @Composable (Modifier) -> Unit = { mod ->
             if (hd) HdBoardPane(s.state.board, view, overlays, attackable, armedTarget, cam, mod, { p, id, at -> tapMap(p, id, at) }, routeDraw, onHover = { p, id, at -> hover(p, id, at) }, dragCtl, cover = coverMap, auras = auraRings, insets = hudInsets, insetsNow = { hudRects.now?.invoke() ?: hudInsets }, focus = focusCtl,
                 onLong = longPress,
@@ -1390,7 +1392,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                 play?.fx, shownPreviewId, previewFocus, routeDraw, showProps, areaDraw, dragCtl,
                 fxStart = play?.startedAt, cover = coverMap, auras = auraRings, insets = hudInsets, insetsNow = { hudRects.now?.invoke() ?: hudInsets }, focus = focusCtl, onLong = longPress,
                 aimedCell = pointAt.takeIf { pointAim != null }, pops = effectPops, filled = filled, range = rangeDraw, path = pathDraw, marks = placed,
-                onHover = { p, id, at -> hover(p, id, at) }, level = level, targets = targetDraw, lock = lockId.takeUnless { cam.freed },
+                onHover = { p, id, at -> hover(p, id, at) }, level = level, targets = targetDraw, lock = lockId.takeUnless { cam.freed }, kept = mapPictures,
             )
         }
         val tools: @Composable () -> Unit = {

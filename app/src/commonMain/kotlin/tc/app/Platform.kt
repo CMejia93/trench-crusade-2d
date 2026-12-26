@@ -47,8 +47,14 @@ internal expect fun TextPen.measureText(str: String): Float
 /** Draws [str] at [x] (its centre or its left end, [TextPen.centred]), its baseline on [y]. */
 internal expect fun DrawScope.drawPen(pen: TextPen, str: String, x: Float, y: Float)
 
-/** Lets a picture painted larger than it is shown keep thin lines from shimmering (mipmaps on Android). */
-internal expect fun androidx.compose.ui.graphics.ImageBitmap.withMipmaps()
+/**
+ * Said of a picture that is not painted on any more. Shown smaller than it was painted it keeps thin lines from shimmering (mipmaps on Android); on the web
+ * the browser's graphics card then keeps its copy, where it would get a new one each time the picture is drawn (APP-239).
+ */
+internal expect fun androidx.compose.ui.graphics.ImageBitmap.finished()
+
+/** APP-239: whether everything runs on the thread that draws (the web page), so long work must stop now and then. */
+internal expect val ONE_THREAD: Boolean
 
 /** Saved key-value options (Android's private preferences, a browser's local storage). */
 interface Prefs {
