@@ -111,15 +111,39 @@ class ZoneTrenchTest {
             for (f in b.features.filter { Maps.isZoneTrench(it) }) {
                 val rows = f.cells.map { it.y }.toSet()
                 assertTrue(rows.size >= 6, "${l.id} ${f.id}")
-                val left = f.cells.first().x < 10
+                val left = f.cells.first().x < b.width / 2
+                val band = Maps.rearOf(l)   // SCENARIOS-25: the ground behind a 12" zone's trench has pieces of its own
                 fun scatter(o: TerrainFeature) = o.w <= 2 && o.h <= 2 && o.kind in Maps.CORRIDOR_SCATTER && o.maxHeight <= 2
-                assertTrue(b.features.none { o -> !Maps.isZoneTrench(o) && !Maps.isParapet(o) && !scatter(o) && o.cells.any { it.y in rows && (if (left) it.x < 10 else it.x >= 34) } }, "${l.id} ${f.id} shares rows with a piece")
+                assertTrue(b.features.none { o -> !Maps.isZoneTrench(o) && !Maps.isZoneBank(o) && !scatter(o) && o.cells.any { it.y in rows && (if (left) it.x in band until b.stripLeft else it.x in b.stripRight + 1 until b.width - band) } }, "${l.id} ${f.id} shares rows with a piece")
             }
             val failed = MapValidator.validate(l).checks.filter { it.hard && !it.passed }
             assertTrue(failed.isEmpty(), "${l.id}: $failed")
         }
         // SCENARIOS-7: the tables keep their zones free, so the trench runs along every one
-        assertTrue((Maps.all - Maps.armouredTrain).all { l -> Maps.board(l).features.any { Maps.isZoneTrench(it) } })   // SCENARIOS-25: its zones are bare ground
+        assertTrue(Maps.all.all { l -> Maps.board(l).features.any { Maps.isZoneTrench(it) } })
+    }
+
+    /** SCENARIOS-25, Rulebook p.31, p.84: a 12" zone has a corridor 4" wide along its front between two banks 3" high and at most 12" long, and level ground behind it with terrain of its own. */
+    @Test fun `a 12 inch zone has the trench along its front and level ground behind`() {
+        val made = (1L..3L).map { (MapGenerator.generate(MapProfile.SQUARE_48, it) as MapGenSuccess).layout }
+        for (l in made + Maps.armouredTrain) {
+            val b = Maps.board(l)
+            assertEquals(listOf(12, 0, 2), listOf(b.zoneDepth, b.rim, b.parapet), l.id)
+            val trenches = b.features.filter { Maps.isZoneTrench(it) }; val banks = b.features.filter { it.id.startsWith(Maps.ZONE_BANK_ID) }; val fronts = b.features.filter { Maps.isParapet(it) }
+            assertEquals(listOf(8, 8, 8), listOf(trenches.size, banks.size, fronts.size), l.id)
+            for (t in trenches) {
+                val rows = t.cells.map { it.y }.toSet(); val left = t.cells.first().x < b.width / 2
+                assertTrue(rows.size in 6..12, "${l.id} ${t.id}: ${rows.size}")
+                assertEquals(if (left) (8..11).toSet() else (40..43).toSet(), t.cells.map { it.x }.toSet(), l.id)
+                val bank = banks.single { it.cells.first().x < b.width / 2 == left && it.cells.map { c -> c.y }.toSet() == rows }
+                assertEquals(if (left) setOf(6, 7) else setOf(44, 45), bank.cells.map { it.x }.toSet(), l.id); assertEquals(3, bank.maxHeight)
+                assertTrue(fronts.any { it.cells.first().x < b.width / 2 == left && it.cells.map { c -> c.y }.toSet() == rows }, l.id)
+            }
+            for (y in Maps.zoneTrenchGaps(48)) for (x in 6 until 14) for (p in listOf(Pos(x, y), Pos(51 - x, 47 - y))) assertTrue(b.heightAt(p) == 0 && b.passable(p), "${l.id} $p is a way out")
+            assertTrue(b.features.any { f -> f.cells.all { it.x < 4 } } && b.features.any { f -> f.cells.all { it.x > 47 } }, "${l.id}: terrain behind each trench")
+            assertEquals(b.features.map { it.id }.toSet(), Maps.board(MapIo.fromJson(MapIo.toJson(l))).features.map { it.id }.toSet())
+        }
+        assertEquals(setOf(9, 10, 11, 24, 25, 26), Maps.zoneTrenchGaps(36), "a 36\" table keeps its two")
     }
 
     @Test fun `a map file from before the book zones gets no trench`() {

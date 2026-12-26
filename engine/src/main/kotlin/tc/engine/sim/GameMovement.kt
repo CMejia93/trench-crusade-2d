@@ -188,7 +188,7 @@ fun GameState.raisedSide(from: Pos, to: Pos, m: ModelState? = null): Boolean {
     if (Math.abs(standHeight(to, m) - standHeight(from, m)) > 3) return false
     val top = if (standHeight(to, m) >= standHeight(from, m)) to else from
     val piece = board.featureAt(top)
-    return (Maps.isParapet(piece) || piece?.kind == FeatureKind.TRENCH_CORRIDOR) && board.obstacleAt(top) == 0
+    return (Maps.isZoneBank(piece) || piece?.kind == FeatureKind.TRENCH_CORRIDOR) && board.obstacleAt(top) == 0
 }
 /** A step that is Open terrain whatever its height, up to 3": a trench wall ([trenchWall], p.19) or a side of a trench's bank ([raisedSide]). */
 fun GameState.openStep(from: Pos, to: Pos, m: ModelState? = null) =

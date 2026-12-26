@@ -113,7 +113,7 @@ class MapGeneratorTest {
             val r = MapGenerator.generate(p, seed)
             assertTrue(r is MapGenSuccess, "${p.id} seed $seed: $r")
             val b = Maps.board((r as MapGenSuccess).layout)
-            assertEquals(p.width, b.width); assertEquals(p.height, b.height)
+            assertEquals(p.width, b.layoutWidth); assertEquals(p.height, b.height)
             assertEquals(5, b.objectiveFeatures.size)
         }
     }

@@ -33,7 +33,7 @@ class MapsTest {
     @Test fun footprintLeavesOutTheZoneTrenches() {
         for (l in Maps.all.filter { l -> Maps.board(l).layoutView().features.any { Maps.isZoneTrench(it) } }) {
             val b = Maps.board(l).layoutView()
-            val set = b.features.filterNot { Maps.isZoneTrench(it) }
+            val set = b.features.filterNot { Maps.isZoneTrench(it) || Maps.isZoneBank(it) }
             val cells = set.filter { it.kind != FeatureKind.SMOKE }.flatMap { it.cells }.map { it.flat }.toSet().size
             val m = MapValidator.validate(l).metrics
             assertEquals(cells * 100.0 / (b.width * b.height), m.footprintPct, 1e-9, l.id)
@@ -43,12 +43,14 @@ class MapsTest {
 
     // SCENARIOS-5, Rulebook p.79, p.93, p.96, p.98: a 36" square with a 6" zone along each side edge and 24" between them
     @Test fun everyMapIsTheBooks36InchSquareWith24InchesBetweenTheZones() {
-        for (l in Maps.all - Maps.armouredTrain) {   // SCENARIOS-25: Armoured Train's is 48" (Rulebook p.84), ArmouredTrainTest
+        for (l in Maps.all) {
             val b = Maps.board(l)
+            assertEquals(24, b.stripRight - b.stripLeft + 1, l.id)
+            // SCENARIOS-25: Armoured Train's is 48" with 12" zones (Rulebook p.84); its trenches' outer banks stand inside the zones, so it has no rim
+            if (l === Maps.armouredTrain) { assertEquals(listOf(48, 48, 52, 0, 2), listOf(b.layoutWidth, b.height, b.width, b.rim, b.parapet)); continue }
             // SCENARIOS-14: inside a 2" rim on each side edge, a 2" parapet past each zone (44" board, 36" layout)
             assertEquals(36 to 36, b.layoutWidth to b.height, l.id)
             assertEquals(Triple(44, 2, 2), Triple(b.width, b.rim, b.parapet), l.id)
-            assertEquals(24, b.stripRight - b.stripLeft + 1, l.id)
         }
         for (sc in Scenario.all - Scenario.V) assertTrue(sc.board().let { it.layoutWidth == 36 && it.height == 36 }, "${sc.id} uses another table")
     }
@@ -346,7 +348,7 @@ class MapPickerTest {
             assertTrue(left >= 2 && right >= 2, "${l.id}: $left raidable sections at the left edge, $right at the right")
         }
         // SCENARIOS-12: every book table has its zone trenches, so the deed can be scored on any of them; Trench Warfare's has none on the attacker's side (Rulebook p.82), and the setup says so
-        for (l in Maps.all - Maps.trenchLine - Maps.armouredTrain) assertEquals(null, Scenario.IX.advice(l), l.id)
+        for (l in Maps.all - Maps.trenchLine) assertEquals(null, Scenario.IX.advice(l), l.id)
         assertEquals(null, Scenario.XII.advice(Places.factory))
     }
 

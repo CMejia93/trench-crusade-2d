@@ -674,7 +674,7 @@ object TerrainPieces {
      * piece) are left out: small scatter standing in the corridor ([Maps.isCorridorScatter]).
      */
     fun zoneTrench(len: Int, zone: Int = Maps.ZONE, name: String = "Deployment trench", holes: Set<Pos> = emptySet()): Piece {
-        require(zone >= 6 && len >= 6) { "a zone trench needs a zone at least 6\" deep and 6\" long" }
+        require(zone >= 4 && len >= 6) { "a zone trench is at least 4\" wide and 6\" long" }
         val c = Canvas(zone, len)
         for (y in 0 until len) for (x in 0 until zone) if (Pos(x, y) !in holes) c.put(x, y, Terrain.TRENCH)
         return c.build(name, "Trench: a corridor as deep as the Deployment Zone, between the table's rim and the parapet", kind = FeatureKind.TRENCH_CORRIDOR)

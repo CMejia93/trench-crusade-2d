@@ -387,7 +387,7 @@ class Board(
     val platformSpots: List<Pos> by lazy {
         val out = ArrayList<Pos>()
         for (up in 0..(if (decks.isEmpty()) 0 else 1)) for (d in listOf(1, -1)) {
-            fun top(p: Pos): Int = if (!inBounds(p) || (up == 1 && p !in decks) || !passable(p) || obstacleAt(p) > 0 || isParapet(p) || isRim(p)) -1 else heightAt(p)
+            fun top(p: Pos): Int = if (!inBounds(p) || (up == 1 && p !in decks) || !passable(p) || obstacleAt(p) > 0 || isParapet(p) || isRim(p) || (up == 0 && Maps.isZoneBank(featureAt(p)))) -1 else heightAt(p)
             val half = ArrayList<Pos>()
             for (i in 0..(width - 1) / 2) for (j in 0 until height) {
                 val x = if (d > 0) i else width - 1 - i; val y = if (d > 0) j else height - 1 - j

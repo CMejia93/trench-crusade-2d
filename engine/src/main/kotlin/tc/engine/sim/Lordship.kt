@@ -21,7 +21,7 @@ private fun GameState.basesOn(cells: Set<Pos>): List<ModelState> = models.filter
 
 /** The terrain pieces [side] may pick. */
 internal fun GameState.lordshipPieces(side: Int): List<TerrainFeature> = board.features.filter { f ->
-    f.kind != FeatureKind.SMOKE && f.w <= SIZE && f.h <= SIZE && !f.fixed && !f.isObjective && f.placedOnId == null && !Maps.isParapet(f) && !Maps.isZoneTrench(f) &&
+    f.kind != FeatureKind.SMOKE && f.w <= SIZE && f.h <= SIZE && !f.fixed && !f.isObjective && f.placedOnId == null && !Maps.isZoneBank(f) && !Maps.isZoneTrench(f) &&
         cellsOf(f).let { cs ->
             cs.all { board.onBattlefield(it) && !board.hasPiece(it) } && scenario.objectives.none { o -> board.objectiveArea(o).any { it.flat in cs } } && mines.none { mi -> mi.cells.any { it.flat in cs } } &&
                 board.features.none { it.placedOnId == f.id } && basesOn(cs).none { it.side == side }

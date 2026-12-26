@@ -44,13 +44,13 @@ data class MapProfile(
         val SQUARE_36 = MapProfile("square-36", "No Man's Land 36x36", playW = 24, playH = 36, zone = 6, objectiveDx = 6, objectiveDy = 12,
             majorPairs = 0..2, coverPairs = 4..7, hazardPairs = 0..1, smokeClouds = 1, strictTables = true)
         /** SCENARIOS-25: the book's 48" square, 12" zones and 24" between them (Rulebook p.84). */
-        val SQUARE_48 = MapProfile("square-48", "No Man's Land 48x48", playW = 24, playH = 48, zone = 12, objectiveDx = 6, objectiveDy = 14, majorPairs = 4..6, coverPairs = 6..9, hazardPairs = 1..2)
+        val SQUARE_48 = MapProfile("square-48", "No Man's Land 48x48", playW = 24, playH = 48, zone = 12, objectiveDx = 6, objectiveDy = 14, majorPairs = 1..3, coverPairs = 7..10, hazardPairs = 1..2, strictTables = true)
 
         /** The profile a layout was made with, or one matching its size. */
         fun forLayout(l: MapLayout): MapProfile {
             val base = listOf(LEGACY_43x37, SQUARE_36, SQUARE_48).firstOrNull { it.width == l.w && it.height == l.h } ?: LEGACY_43x37.copy(id = "custom", playW = l.w - 2 * l.zone, playH = l.h, zone = l.zone)
             val markers = Maps.board(l).objectiveFeatures.size
-            return base.copy(objectiveFeatures = markers, strictTables = l in Maps.places || l.profileId == SQUARE_36.id)
+            return base.copy(objectiveFeatures = markers, strictTables = l in Maps.places || l === Maps.armouredTrain || l.profileId == SQUARE_36.id || l.profileId == SQUARE_48.id)
         }
     }
 }
@@ -430,6 +430,17 @@ object MapGenerator {
             val p = coverPiece(rng.nextInt(24), rng)          // not the sandbag bank: its flat 1" top is no level (the validator's second-level)
             place(p, "cov", listOf(1)) { x, y -> i % 2 == 1 || markers.isEmpty() || markers.any { cheb(Pos(x + p.w / 2, y + p.h / 2), it) <= 8 } }
         }
+        // ---- SCENARIOS-25: a deep zone has level ground behind its trench; pieces stand there too, 2" clear of the trench's rear bank
+        val rear = zone - Maps.ZONE - Maps.TRENCH_CLEAR
+        if (rear > 0) repeat(pick(3, 5)) {
+            val p = when (rng.nextInt(7)) {
+                0 -> TerrainPieces.scaffoldTower(4, 5); 1 -> TerrainPieces.craterField(4, 4); 2 -> TerrainPieces.supplyDump(); 3 -> TerrainPieces.crateStack()
+                4 -> PlacePieces.building("gardeners-lodge").with(name = "Ruined house"); 5 -> TerrainPieces.sandbagEmplacement(); else -> TerrainPieces.rubbleHeap(0)
+            }
+            val spots = (0..rear - p.w).flatMap { x -> (0..H - p.h).map { Pos(x, it) } }.filter { at -> footprint(p, at.x, at.y).all { c -> (-3..3).all { dx -> (-3..3).all { dy ->
+                Pos(c.x + dx, c.y + dy).let { q -> q.x !in 0 until W || q.y !in 0 until H || !occ.taken[q.y * W + q.x] } } } } }
+            if (spots.isNotEmpty()) put(p, spots[rng.nextInt(spots.size)], nextId("rear"))
+        }
         // ---- SCENARIOS-17: no smoke on a table (Christian, 2026-12-23), but its rolls and its failure stay, so a seed gives the other pieces it always gave
         repeat(profile.smokeClouds) {
             val p = TerrainPieces.smokeCloud(4, 3)
@@ -512,7 +523,7 @@ fun MapLayout.withLevels(): MapLayout {
     // flat levels: heights with at least 4 cells that have two orthogonal neighbours at the same height (a platform top, not a stair or a slope)
     val flatCells = HashMap<Int, Int>()
     for (x in 0 until b.width) for (y in 0 until b.height) {
-        val g = b.groundAt(Pos(x, y)); if (g < 3) continue
+        val g = b.groundAt(Pos(x, y)); if (g < 3 || Maps.isZoneBank(b.featureAt(Pos(x, y)))) continue
         val same = listOf(Pos(x + 1, y), Pos(x - 1, y), Pos(x, y + 1), Pos(x, y - 1)).count { b.inBounds(it) && b.groundAt(it) == g }
         if (same >= 2) flatCells[g] = (flatCells[g] ?: 0) + 1
     }

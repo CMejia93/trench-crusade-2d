@@ -139,9 +139,9 @@ object Maps {
         scene = "map.trench_line_scene", logic = "map.trench_line_logic", madeFor = listOf("IV"), mirror = false, digs = false,
     )
     /**
-     * SCENARIOS-25: Armoured Train's own table (Rulebook p.84), a 48" square with zones 12" deep and 24" between them, as wide as the book says: its zones are bare
-     * ground, not trenches. The two embankments (12" x 20", 5" high), the bridge that joins them and the three wagons stand where the map shows them; the rest is a plain
-     * No Man's Land, kept low and thin beside the train so models can go round it.
+     * SCENARIOS-25: Armoured Train's own table (Rulebook p.84), a 48" square with zones 12" deep and 24" between them, built by the 36" tables' rules
+     * (a trench along each zone's front, two levels, the same density of terrain). The two embankments (12" x 20", 5" high), the bridge that joins them and the three wagons stand
+     * where the map shows them. Beside the line lies what the crash threw off it; behind the trenches, the halt the train was making for. The ways round and under the train stay open.
      */
     val armouredTrain = MapLayout(
         "derailed-train", "Derailed Train", 48, 48, listOf(
@@ -149,18 +149,30 @@ object Maps {
             S(TP.railwayWagon().turned(1), 22, 6, "wagon").with(onTopOf = "embankment"),
             Placement(TP.trainBridge(), 20, 20, central = true, id = "bridge"),
             Placement(TP.bridgeWagon(), 22, 20, central = true, id = "wagon-mid"),
-            S(TP.objectiveRuin(8, 6, 1, "Ruined manor"), 3, 7, "manor"),
-            S(TP.gunDeck(6, 4), 5, 37, "deck"),
-            S(TP.statue(TerrainPieces.StatueFigure.SAINT), 13, 17, "statue"),
-            S(TP.sandbagsV(4), 14, 26, "bags"),
-            S(TP.sandbagsV(4), 9, 21, "bags-back"),
-            S(TP.craterField(4, 3), 13, 31, "craters"),
-            S(TP.wireField(2, 4), 13, 8, "wire"),
-            S(TP.rubbleHeap(1, "Rubble spill"), 12, 42, "rubble"),
-            S(TP.supplyDump(), 4, 29, "dump"),
+            // on the embankments, level with the tracks: what the crash threw out of the train
+            S(TP.boiler(3, "Engine boiler").turned(1), 23, 1, "boiler").with(onTopOf = "embankment"),
+            S(TP.sandbagsV(4), 19, 8, "bank-bags").with(onTopOf = "embankment"),
+            S(TP.barricadeV(3), 28, 7, "bank-planks").with(onTopOf = "embankment"),
+            S(TP.supplyDump(), 26, 15, "bank-dump").with(onTopOf = "embankment"),
+            S(TP.barrels(), 19, 16, "bank-barrels").with(onTopOf = "embankment"),
+            // beside the line: a wagon that rolled down the bank, a gun deck level with the tracks, shell holes and wire
+            S(TP.wagonOnSide().turned(1), 14, 1, "fallen-wagon"),
+            S(TP.craterField(4, 3), 13, 10, "craters"),
+            S(TP.sandbagEmplacement(), 14, 15, "post"),
+            S(TP.crateStack(), 15, 21, "stack"),
+            S(TP.statue(TerrainPieces.StatueFigure.SAINT), 15, 27, "statue"),
+            S(TP.wireField(2, 4), 15, 31, "wire"),
+            S(TP.gunDeck(6, 4).turned(1), 14, 38, "deck"),
+            // behind each trench: the halt the train was making for
+            S(PlacePieces.building("gardeners-lodge").with(name = "Ruined house"), 0, 1, "house"),
+            S(TP.coalHeap(4), 0, 10, "coal"),
+            S(TP.stationPlatform(8).turned(1), 0, 17, "platform"),
+            S(TP.waterTower(), 0, 28, "tower"),
+            S(TP.supplyDump(), 0, 35, "dump"),
+            S(TP.rubbleHeap(), 0, 41, "rubble"),
         ),
         "map.derailed_train_blurb", levels = listOf(3, 5, 8),
-        scene = "map.derailed_train_scene", logic = "map.derailed_train_logic", madeFor = listOf("V"), zone = 12, digs = false,
+        scene = "map.derailed_train_scene", logic = "map.derailed_train_logic", madeFor = listOf("V"), zone = 12,
     )
     /** SCENARIOS-22: the plain tables of scenarios whose rules ask for pieces no other table has. */
     val scenarioTables = listOf(brokenManors, fiveSummits, trenchLine, armouredTrain)
@@ -295,21 +307,28 @@ object Maps {
         // the rows where a piece other than small scatter stands in either zone; scatter stands in the corridor ([isCorridorScatter]). A run under 6" stays open ground
         fun scatterAt(x: Int, y: Int) = owner[y * l.w + x].let { o -> o >= 0 && drafts[o].cells.all { it.x < l.zone || it.x >= l.w - l.zone } && isCorridorScatter(drafts[o].piece) }
         fun pieceAt(x: Int, y: Int) = owner[y * l.w + x] >= 0 && !scatterAt(x, y)
-        val trenchRuns = if (l.zone >= ZONE && l.digs) zoneTrenchRuns(l.h, l.zone) { y -> (0 until l.zone).any { x -> pieceAt(x, y) || pieceAt(l.w - 1 - x, l.h - 1 - y) } } else emptyList()
+        val trenchRuns = if (l.zone >= ZONE && l.digs) zoneTrenchRuns(l.h, l.zone) { y -> (rearOf(l) until l.zone).any { x -> pieceAt(x, y) || pieceAt(l.w - 1 - x, l.h - 1 - y) } } else emptyList()
+        // SCENARIOS-25: a zone deeper than 6" has the trench along its front, its outer bank ([REAR_BANK]) inside the zone, and level ground behind that
+        val rear = rearOf(l); val from = if (rear > 0) rear + REAR_BANK else 0; val deep = l.zone - from
         for ((k, run) in trenchRuns.withIndex()) {
             val len = run.last - run.first + 1
             val holesL = HashSet<Pos>(); val holesR = HashSet<Pos>()
-            for (dy in 0 until len) for (x in 0 until l.zone) {
-                if (owner[(run.first + dy) * l.w + x] >= 0) holesL += Pos(x, dy)
-                if (owner[(l.h - 1 - run.first - dy) * l.w + (l.w - 1 - x)] >= 0) holesR += Pos(x, dy)
+            for (dy in 0 until len) for (x in 0 until deep) {
+                if (owner[(run.first + dy) * l.w + from + x] >= 0) holesL += Pos(x, dy)
+                if (owner[(l.h - 1 - run.first - dy) * l.w + (l.w - 1 - from - x)] >= 0) holesR += Pos(x, dy)
             }
             val id = "$ZONE_TRENCH_ID${k + 1}"
-            paint(TerrainPieces.zoneTrench(len, l.zone, holes = holesL), 0, run.first, "$id-a", id, null, null); drafts.last().fixed = true
-            val pr = TerrainPieces.zoneTrench(len, l.zone, holes = holesR).rotated180()
-            paint(pr, l.w - pr.w, l.h - pr.h - run.first, "$id-b", id, null, null); drafts.last().fixed = true
-            val mid = l.zone / 2          // the corridor's middle column, a Trench section for Trench Raider (Rulebook p.93)
-            sections += run.filter { Pos(mid, it - run.first) !in holesL }.map { Pos(mid, it) }
-            sections += run.filter { Pos(mid, it - run.first) !in holesR }.map { Pos(l.w - 1 - mid, l.h - 1 - it) }
+            paint(TerrainPieces.zoneTrench(len, deep, holes = holesL), from, run.first, "$id-a", id, null, null); drafts.last().fixed = true
+            val pr = TerrainPieces.zoneTrench(len, deep, holes = holesR).rotated180()
+            paint(pr, l.w - from - pr.w, l.h - pr.h - run.first, "$id-b", id, null, null); drafts.last().fixed = true
+            if (rear > 0) {
+                val bank = TerrainPieces.zoneParapet(len, REAR_BANK, "Rear bank"); val bid = "$ZONE_BANK_ID${k + 1}"
+                paint(bank, rear, run.first, "$bid-a", bid, null, null); drafts.last().fixed = true
+                paint(bank.rotated180(), l.w - rear - REAR_BANK, l.h - len - run.first, "$bid-b", bid, null, null); drafts.last().fixed = true
+            }
+            val mid = deep / 2          // the corridor's middle column, a Trench section for Trench Raider (Rulebook p.93)
+            sections += run.filter { Pos(mid, it - run.first) !in holesL }.map { Pos(from + mid, it) }
+            sections += run.filter { Pos(mid, it - run.first) !in holesR }.map { Pos(l.w - 1 - from - mid, l.h - 1 - it) }
         }
         // setup order: the objective pieces first (the rulebook's first five pieces cover the objectives), then the large pieces, smoke last; players alternate
         val order = drafts.indices.sortedWith(compareBy<Int>(
@@ -325,12 +344,11 @@ object Maps {
         val dug = features.filter(::isZoneTrench).flatMapTo(HashSet()) { it.cells }
         val paved = HashMap<Pos, Paved>()
         for (r in l.paving) for (y in r.y until r.y + r.h) for (x in r.x until r.x + r.w) Pos(x, y).let { if (x in 0 until l.w && y in 0 until l.h && it !in dug) paved[it] = Paved(r.surface, r.turned) }
-        val rim = rimOf(l)
-        if (rim == 0) return Board(l.w, l.h, t.toList(), ht.toList(), sections, ob.toList(), lk.toList(), features, smoke, ladders = ladders, zoneDepth = l.zone, decks = decks, paving = paved)
+        val rim = rimOf(l); val par = parapetOf(l)
+        if (rim == 0 && par == 0) return Board(l.w, l.h, t.toList(), ht.toList(), sections, ob.toList(), lk.toList(), features, smoke, ladders = ladders, zoneDepth = l.zone, decks = decks, paving = paved)
         // SCENARIOS-11: the battlefield is painted [rim] columns in from each side edge; the rim beyond it is the zone trench's outer bank, a 3" bank no
         // model enters (Terrain.WALL) and no part of the battlefield. SCENARIOS-12: [PARAPET] columns go in past each zone, before No Man's Land: the zone
         // trench's inner bank on its rows ([TerrainPieces.zoneParapet]); on the other rows level ground, or the piece that stands across the zone's front
-        val par = parapetOf(l)
         val bw = l.w + 2 * rim + 2 * par
         // the layout column of each board column; -1 the rim, -2 the left parapet, -3 the right one
         val src = IntArray(bw) { -1 }
@@ -391,8 +409,12 @@ object Maps {
     const val RIM = 2
     /** How high the rim stands: the zone trench's outer bank, as high as its inner bank (3"). */
     const val RIM_HEIGHT = 3
-    fun rimOf(l: MapLayout): Int = if (banked(l)) RIM else 0
-    /** SCENARIOS-25: a table of book zones has their trench's banks (the rim and the parapets) beside them, but for one with deeper zones that are not dug: it is as wide as its layout. */
+    fun rimOf(l: MapLayout): Int = if (banked(l) && rearOf(l) == 0) RIM else 0
+    /** SCENARIOS-25 (Rulebook p.31, p.84): the level ground, in inches, behind the trench of a zone deeper than the book's 6"; there the trench's outer bank stands inside the zone, not beyond the table's edge. */
+    fun rearOf(l: MapLayout): Int = if (l.digs) maxOf(0, l.zone - ZONE) else 0
+    /** How wide that bank is; the trench takes the other 4" of the front 6" (p.31: a corridor 2"-4" wide between raised ground 2"-4" high). */
+    const val REAR_BANK = 2
+    /** SCENARIOS-25: a table of book zones has their trench's banks beside them, but for one with deeper zones that are not dug: it is as wide as its layout. */
     private fun banked(l: MapLayout): Boolean = l.zone >= ZONE && (l.digs || l.zone == ZONE)
     /** SCENARIOS-12 (Christian, 2026-12-21): the parapet between each book zone and No Man's Land, 2" wide (SCENARIOS-14) and [PARAPET_HEIGHT] high on the trench's rows. */
     const val PARAPET = 2
@@ -431,8 +453,16 @@ object Maps {
     /** SCENARIOS-5 P3: the id prefix of the zone trench's features, "zone-trench-1-a" and its twin "zone-trench-1-b". */
     const val ZONE_TRENCH_ID = "zone-trench-"
 
-    /** The gap rows of a zone trench on a table [h] high: two 3" gaps a quarter of the way in from each end, the same turned half way round. */
-    fun zoneTrenchGaps(h: Int): Set<Int> = (h / 4 until h / 4 + 3).flatMap { listOf(it, h - 1 - it) }.toSet()
+    /** SCENARIOS-25: the id prefix of the rear banks of a deep zone's trench, twins as the trench's own. */
+    const val ZONE_BANK_ID = "zone-bank-"
+    /** True for a bank of a zone's trench: its parapet, or its rear bank inside a deep zone. */
+    fun isZoneBank(f: TerrainFeature?): Boolean = f != null && (isParapet(f) || f.id.startsWith(ZONE_BANK_ID))
+
+    /**
+     * The gap rows of a zone trench on a table [h] high: two 3" gaps a quarter of the way in from each end, the same turned half way round. SCENARIOS-25: and one in the
+     * middle where the banks between them would be longer than 12" (Rulebook p.31: a trench's raised ground is 4" to 12" long), on a 48" table.
+     */
+    fun zoneTrenchGaps(h: Int): Set<Int> = ((h / 4 until h / 4 + 3) + (if (h - 2 * (h / 4 + 3) > 12) ((h - 3) / 2 until h / 2) else IntRange.EMPTY)).flatMap { listOf(it, h - 1 - it) }.toSet()
 
     /** The rows of the left zone's trench runs: rows clear of [blocked] rows and the gaps, in runs of at least 6. */
     fun zoneTrenchRuns(h: Int, zone: Int, blocked: (Int) -> Boolean): List<IntRange> {

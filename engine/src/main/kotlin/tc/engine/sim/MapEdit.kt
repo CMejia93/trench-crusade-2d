@@ -137,12 +137,13 @@ object MapEdit {
         var next = r.with(placements = emptyList(), mirror = true)
         val names = HashMap<String, String>()          // a kept piece's id before and after
         val dropped = ArrayList<String>()
+        val twins = HashSet<String>()                  // SCENARIOS-25: pieces across the middle column whose twin was kept: what stands on them goes with them
         for (pl in r.placements) {
             val was = pl.id!!; val base = pl.onTopOf
-            if (!leftHalf(r, base?.let { r.find(it) } ?: pl)) continue
+            if (!leftHalf(r, base?.let { r.find(it) } ?: pl) || base in twins) continue
             val t = Table(next)
             val own = pl.piece.cells.keys.map { Pos(pl.x + it.x, pl.y + it.y, it.up) }.toSet()
-            if (2 * pl.x + pl.piece.w == r.w && t.stands.any { s -> s.twin && s.cells.map { it.first }.toSet() == own }) continue       // across the middle column: its twin was kept
+            if (2 * pl.x + pl.piece.w == r.w && t.stands.any { s -> s.twin && s.cells.map { it.first }.toSet() == own }) { twins += was; continue }       // across the middle column: its twin was kept
             if (base != null && base !in names) { dropped += was; continue }
             val short = was.removeSuffix("-a").removeSuffix("-b")
             val free = next.placements.none { it.id == short } && r.placements.none { it !== pl && it.id == short }
