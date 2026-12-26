@@ -488,7 +488,7 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
         return best
     }
 
-    private fun objectiveValue(g: GameState, m: ModelState, pos: Pos): Double = maxOf(aiObjectiveValue(g, m, pos), if (sceneDeeds && m.side == g.active?.side) breakThrough(g, m, pos) else 0.0)
+    private fun objectiveValue(g: GameState, m: ModelState, pos: Pos, goals: List<Goal> = g.goals(m, sceneDeeds)): Double = maxOf(aiObjectiveValue(g, m, pos, goals), if (sceneDeeds && m.side == g.active?.side) breakThrough(g, m, pos) else 0.0)
 
     /**
      * SIM-60, Linebreaker (II, Rulebook p.80): in the last two Turns the Asset wants to end an Activation in the enemy Deployment Zone, less what its side loses if it
@@ -553,6 +553,7 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
         val pull by lazy { crewPull(g, m) }
         val perches by lazy { perches(g, m) }
         val hymns by lazy { hymnsPull(g, m) }
+        val goals by lazy { g.goals(m, sceneDeeds) }
         val moveScores = HashMap<Pos, Double>()
         val moveHazards = HashMap<Pos, List<Pair<Pos, Pos>>>()
         val scored = ArrayList<Pair<Action, Double>>()
@@ -584,7 +585,7 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
             val moved = potentialAt(g, m, to, canShoot = !flags.shot, moved = true, gunner = gunner)
             var v = (moved - baseline) * p.aggression * 0.8
             v -= p.caution * (exposureAt(g, m, to) - baseExposure)
-            v += objectiveValue(g, m, to) - objectiveValue(g, m, m.pos)
+            v += objectiveValue(g, m, to, goals) - objectiveValue(g, m, m.pos, goals)
             if (pull.isNotEmpty()) v += (crewWorth(g, m, pull, to) - crewWorth(g, m, pull, m.pos)) * p.aggression
             if (perches.isNotEmpty()) v += (perchWorth(g, m, perches, to) - perchWorth(g, m, perches, m.pos)) * p.aggression
             if (hymns.isNotEmpty()) v += (hymnsWorth(g, m, hymns, to) - hymnsWorth(g, m, hymns, m.pos)) * p.caution
@@ -609,8 +610,8 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
                             val (takes, v) = g.suggestTakes(m, g.theftCandidates(m, a.spell, a.targetId), theftKinds(a.spell), limit)
                             if (v < 1.0 || (a.spell == "what-is-yours-is-mine" && takes.sumOf { it.n } < limit)) continue else v
                         }
-                        CLAIM_RELIC -> g.markerWorth(m, a) * chance(g, m, a)
-                        DESTROY_CACHE -> g.markerWorth(m, a).also { if (it <= 0) continue }
+                        CLAIM_RELIC -> g.markerWorth(m, a, sceneDeeds) * chance(g, m, a)
+                        DESTROY_CACHE -> g.markerWorth(m, a, sceneDeeds).also { if (it <= 0) continue }
                         "charm-of-acedia" -> if (sureBest < 1.0) continue else {
                             // Before the attack it is for: it has to beat that attack's own score to be cast first.
                             val next = legal.maxOf { x -> when (x) {
@@ -992,10 +993,10 @@ internal const val GUN_PULL = 0.125
  * Standing on a piece the side already holds keeps a smaller value so holders do not wander off. Shared by the AI's moves and its INFILTRATOR
  * placement (SIM-17).
  */
-internal fun aiObjectiveValue(g: GameState, m: ModelState, pos: Pos): Double {
+internal fun aiObjectiveValue(g: GameState, m: ModelState, pos: Pos, goals: List<Goal> = g.goals(m)): Double {
     var best = 0.0
     // SCENARIOS-22: each scenario lists its own goals ([goals])
-    for (goal in g.goals(m)) {
+    for (goal in goals) {
         val d = goal.steps(pos)
         best = maxOf(best, if (d == 0) goal.on else goal.on * (1.0 - d / 26.0).coerceAtLeast(0.0) * 0.5, if (d <= 1) goal.near else 0.0)
     }
