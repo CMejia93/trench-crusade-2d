@@ -94,6 +94,13 @@ class FactionCampaignTest {
         assertEquals(emptySet(), g.edit { it.copy(promoted = true, skills = listOf("dodge", "hunter")) }.problems(data, 2000).map { it.text }.toSet() - g.problems(data, 2000).map { it.text }.toSet())
     }
 
+    @Test fun `a model has a piece of Battlekit that is no Weapon once - Rulebook p64`() {
+        val w = band("Court").copy(glory = 20, perks = listOf(GLORY_CAP + "5")).let { b -> b.copy(models = b.models.map { m -> m.copy(kit = m.kit.filter { it.id != "trench-companion" }) }) }
+        val id = w.models.first { m -> Quartermaster.options(data, w, m.id, 2).any { it.id == "trench-companion" && it.allowed } }.id
+        val one = ok(w, Act.Buy("trench-companion", id)).band; refused(one, Act.Buy("trench-companion", id))
+        refused(one.copy(arsenal = listOf(Item(900, "trench-companion"))), Act.Move(900, id))
+    }
+
     @Test fun `the weapon of a Knight of the Rotten Cross stays with it - Black Grail p11`() {
         val w = band("Black Grail").plus("plague-knight+knight-rotten-cross+pistol@NA"); val i = w.models.last().kit.first { it.id == "pistol" }
         refused(w, Act.Sell(i.uid)); refused(w, Act.Move(i.uid))

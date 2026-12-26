@@ -119,12 +119,14 @@ object Rosters {
     /** The Scripture Guardian chooses its melee weapons: only Melee Weapons of its faction's Armoury (two 1-Handed or one 2-Handed), and no other Battlekit. */
     fun isGuardian(d: tc.engine.data.ModelDef) = d.id.startsWith("scripture-guardian")
 
+    /** What a campaign gives a model (a promotion, Skills, Injuries): it was not bought. */
+    private fun earned(data: GameData, id: String) = data.rules[id]?.tags.orEmpty().let { "CAMPAIGN-RULE" in it && "DISCOVERY" !in it }
+
     /** Why the Guardian `d` may not carry `id` (null if it may): the chosen kit is melee weapons only. */
     fun guardianBan(data: GameData, d: tc.engine.data.ModelDef, id: String): String? {
         // its own standard and fixed kit stays; INNATE kit of other entries or variants is not a Melee Weapon it may buy
         if (!isGuardian(d) || data.models.getValue(d.id).let { id in it.fixed || id in it.weapons || id in it.gear }) return null
-        // what a campaign gave it (a promotion, Skills, Injuries) was not bought
-        if (data.rules[id]?.tags.orEmpty().let { "CAMPAIGN-RULE" in it && "DISCOVERY" !in it }) return null
+        if (earned(data, id)) return null
         val w = data.weapons[id] ?: return "a Scripture Guardian carries only Melee Weapons bought from its Armoury"
         if (w.kind != tc.engine.data.WeaponKind.MELEE) return "a Scripture Guardian carries only Melee Weapons"
         val fac = factionTag(d.faction)
@@ -733,7 +735,7 @@ object Rosters {
             if (d.weapons.none { data.weapons[it]?.kind == tc.engine.data.WeaponKind.MELEE && it !in base.fixed }) err(Tr.t("roster.needs_a_melee_weapon", "dName" to d.name))
             // it buys only Melee Weapons (Mercenaries p.11): no ability options of other entries
             val given = (variant?.grants?.get("*").orEmpty() + variant?.grants?.get(d.id).orEmpty()).toSet()
-            for (a in d.abilities.distinct().filter { it !in base.abilities && it !in given }) err(Tr.t("roster.a_buys_only_melee_weapons", "dName" to d.name, "v" to (data.rules[a]?.name ?: a), "model" to Names.modelNamed("Scripture Guardian")))
+            for (a in d.abilities.distinct().filter { it !in base.abilities && it !in given && !earned(data, it) }) err(Tr.t("roster.a_buys_only_melee_weapons", "dName" to d.name, "v" to (data.rules[a]?.name ?: a), "model" to Names.modelNamed("Scripture Guardian")))
         }
         // every other Mercenary: its Battlekit is INNATE and it cannot have any other (Mercenaries p.5; the Warlock of Greed too, Court p.21). Abilities are not Battlekit: variants grant them
         for (d in entries.distinctBy { it.key }.filter { fullyFixed(it) }) {

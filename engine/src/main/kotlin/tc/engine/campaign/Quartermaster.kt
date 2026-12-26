@@ -144,8 +144,11 @@ object Quartermaster {
 
     // ---------- legal or not ----------
     private val DIGITS = Regex("[0-9]+")
+    /** Pieces a model has a second time, other than Weapons: it plays with one, and `validate`, which counts models, does not see the other. */
+    private fun CampaignWarband.twice(data: GameData): Int = models.sumOf { m -> (m.kit + m.upgrades).filter { it.id !in data.weapons }.let { l -> l.size - l.distinctBy { it.id }.size } }
     /** The first error [after] has that [before] had not. [helps]: an old error whose count changed may stay. */
     private fun fresh(data: GameData, before: CampaignWarband, after: CampaignWarband, game: Int, helps: (String) -> Boolean = { false }): String? {
+        if (after.twice(data) > before.twice(data)) return Tr.t("campaign.no.target")
         val budget = Threshold.value(game)
         val old = before.problems(data, budget).map { it.text }.toMutableList(); val had = old.map { it.replace(DIGITS, "#") }.toSet()
         return after.problems(data, budget).map { it.text }.firstOrNull { t -> !old.remove(t) && !(t.replace(DIGITS, "#") in had && helps(t)) }
