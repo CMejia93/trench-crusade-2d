@@ -2268,6 +2268,246 @@
   "bagpipes-aura": {
    "book": "new-antioch",
    "page": 18
+  },
+  "promoted": {
+   "book": "rulebook",
+   "page": 55
+  },
+  "injury-severe-nerve-damage": {
+   "book": "rulebook",
+   "page": 54
+  },
+  "injury-hand-wound-main": {
+   "book": "rulebook",
+   "page": 54
+  },
+  "injury-hand-wound-off": {
+   "book": "rulebook",
+   "page": 54
+  },
+  "injury-lost-an-eye": {
+   "book": "rulebook",
+   "page": 54
+  },
+  "injury-chest-wound": {
+   "book": "rulebook",
+   "page": 54
+  },
+  "injury-insomniac": {
+   "book": "rulebook",
+   "page": 54
+  },
+  "injury-head-wound": {
+   "book": "rulebook",
+   "page": 54
+  },
+  "injury-shell-shocked": {
+   "book": "rulebook",
+   "page": 54
+  },
+  "injury-dark-memory": {
+   "book": "rulebook",
+   "page": 54
+  },
+  "injury-paranoid": {
+   "book": "rulebook",
+   "page": 54
+  },
+  "injury-lost-arm": {
+   "book": "rulebook",
+   "page": 54
+  },
+  "injury-leg-wound": {
+   "book": "rulebook",
+   "page": 54
+  },
+  "injury-expensive-treatment": {
+   "book": "rulebook",
+   "page": 54
+  },
+  "injury-possessed": {
+   "book": "rulebook",
+   "page": 54
+  },
+  "injury-muscle-damage": {
+   "book": "rulebook",
+   "page": 54
+  },
+  "injury-minor-wound": {
+   "book": "rulebook",
+   "page": 54
+  },
+  "injury-hardened": {
+   "book": "rulebook",
+   "page": 54
+  },
+  "injury-prominent-scar": {
+   "book": "rulebook",
+   "page": 54
+  },
+  "stand-firm": {
+   "book": "rulebook",
+   "page": 56
+  },
+  "parry": {
+   "book": "rulebook",
+   "page": 56
+  },
+  "close-quarters-combat": {
+   "book": "rulebook",
+   "page": 56
+  },
+  "relentless-charge": {
+   "book": "rulebook",
+   "page": 56
+  },
+  "melee-proficiency": {
+   "book": "rulebook",
+   "page": 56
+  },
+  "strength-of-samson": {
+   "book": "rulebook",
+   "page": 56
+  },
+  "hard-as-nails": {
+   "book": "rulebook",
+   "page": 56
+  },
+  "surgical-strike": {
+   "book": "rulebook",
+   "page": 56
+  },
+  "champion": {
+   "book": "rulebook",
+   "page": 56
+  },
+  "hunter": {
+   "book": "rulebook",
+   "page": 56
+  },
+  "gunslinger": {
+   "book": "rulebook",
+   "page": 56
+  },
+  "far-shot": {
+   "book": "rulebook",
+   "page": 56
+  },
+  "sharp-eyes": {
+   "book": "rulebook",
+   "page": 56
+  },
+  "ranged-proficiency": {
+   "book": "rulebook",
+   "page": 56
+  },
+  "snipers-nest": {
+   "book": "rulebook",
+   "page": 56
+  },
+  "point-blank": {
+   "book": "rulebook",
+   "page": 56
+  },
+  "hip-shot": {
+   "book": "rulebook",
+   "page": 56
+  },
+  "headshot": {
+   "book": "rulebook",
+   "page": 56
+  },
+  "sixth-sense": {
+   "book": "rulebook",
+   "page": 57
+  },
+  "assassinate": {
+   "book": "rulebook",
+   "page": 57
+  },
+  "shadow-stalker": {
+   "book": "rulebook",
+   "page": 57
+  },
+  "athletic": {
+   "book": "rulebook",
+   "page": 57
+  },
+  "sprinter": {
+   "book": "rulebook",
+   "page": 57
+  },
+  "disengage": {
+   "book": "rulebook",
+   "page": 57
+  },
+  "incoming": {
+   "book": "rulebook",
+   "page": 57
+  },
+  "nimble": {
+   "book": "rulebook",
+   "page": 57
+  },
+  "dodge": {
+   "book": "rulebook",
+   "page": 57
+  },
+  "war-luck": {
+   "book": "rulebook",
+   "page": 57
+  },
+  "tis-but-a-scratch": {
+   "book": "rulebook",
+   "page": 57
+  },
+  "bad-company": {
+   "book": "rulebook",
+   "page": 57
+  },
+  "scavenger": {
+   "book": "rulebook",
+   "page": 57
+  },
+  "skill-and-expertise": {
+   "book": "rulebook",
+   "page": 57
+  },
+  "show-off": {
+   "book": "rulebook",
+   "page": 57
+  },
+  "friends-in-high-places": {
+   "book": "rulebook",
+   "page": 57
+  },
+  "glory-hound": {
+   "book": "rulebook",
+   "page": 57
+  },
+  "war-stories": {
+   "book": "rulebook",
+   "page": 57
+  },
+  "expertise-move": {
+   "book": "rulebook",
+   "page": 57
+  },
+  "expertise-charge": {
+   "book": "rulebook",
+   "page": 57
+  },
+  "expertise-retreat": {
+   "book": "rulebook",
+   "page": 57
+  },
+  "expertise-dash": {
+   "book": "rulebook",
+   "page": 57
+  },
+  "expertise-own": {
+   "book": "rulebook",
+   "page": 57
   }
  },
  "models": {

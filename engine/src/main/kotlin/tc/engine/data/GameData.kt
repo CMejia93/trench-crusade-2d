@@ -125,13 +125,29 @@ class GameData private constructor(
     fun abilitiesOf(m: ModelDef) = m.abilities.map { rule(it) }
     /** The model's weapons; Masters of the Grenade (Prussia) adds 4" to the range of every Grenade. */
     fun weaponsOf(m: ModelDef): List<WeaponDef> = (m.weaponKit?.takeIf { it.data === this } ?: ModelDef.Kit(this, allWeapons(m)).also { m.weaponKit = it }).items
+    /** The weapon [id] as [m] carries it (its Range and Keywords with the model's Skills), or as printed when it is not one of its own. */
+    fun weaponOf(m: ModelDef, id: String): WeaponDef = weaponsOf(m).firstOrNull { it.id == id } ?: weapon(id)
+    /** What a model's campaign Skills change on its weapons (Rulebook pp.56-57): Champion, Point Blank, Gunslinger, Hip Shot, Far Shot. */
+    private fun skilled(m: ModelDef, w: WeaponDef): WeaponDef {
+        if (m.abilities.none { it in WEAPON_SKILLS }) return w
+        val tags = ArrayList(w.tags); var range = w.range
+        if (w.kind == WeaponKind.MELEE) {
+            if ("champion" in m.abilities && w.id != "trample" && tags.none { it.startsWith("CLEAVE") }) tags += listOf("CLEAVE 2", CHAMPION_CLEAVE)
+        } else {
+            if ("point-blank" in m.abilities && "PISTOL" !in tags && tags.none { it.startsWith("BLAST") }) tags += "PISTOL"
+            if ("gunslinger" in m.abilities && "PISTOL" in tags) tags += listOf("ASSAULT", "IGNORE OFF-HAND").filter { it !in tags }
+            if ("hip-shot" in m.abilities && "ASSAULT" !in tags) tags += "ASSAULT"
+            if ("far-shot" in m.abilities && range != null && ("PISTOL" in tags || listOf("Rifle", "Jezzail", "Arquebus").any { it in w.name })) range += 6
+        }
+        return if (tags.size == w.tags.size && range == w.range) w else w.copy(tags = tags, range = range)
+    }
     private fun allWeapons(m: ModelDef): List<WeaponDef> {
         val own = m.weapons.map { id ->
             val w = weapon(id)
-            if ("masters-of-the-grenade" in m.abilities && "GRENADE" in w.tags && w.range != null) w.copy(range = w.range + 4) else w
+            skilled(m, if ("masters-of-the-grenade" in m.abilities && "GRENADE" in w.tags && w.range != null) w.copy(range = w.range + 4) else w)
         }
         // Dual-purpose Battlekit (a range in inches and "Melee", rulebook p.33): the Melee profile is a second weapon that takes no extra hands (tag DUAL:<id>).
-        val companions = own.mapNotNull { w -> w.tags.firstOrNull { it.startsWith("DUAL:") }?.removePrefix("DUAL:") }.filter { c -> m.weapons.none { it == c } }.distinct().mapNotNull { weapons[it] }
+        val companions = own.mapNotNull { w -> w.tags.firstOrNull { it.startsWith("DUAL:") }?.removePrefix("DUAL:") }.filter { c -> m.weapons.none { it == c } }.distinct().mapNotNull { weapons[it] }.map { skilled(m, it) }
         // An ability that makes an attack without a Weapon (Insectile Stingers, Court p.14): its profile is tagged ATTACK:<weapon id> on the ability.
         val abilityAttacks = m.abilities.mapNotNull { a -> rules[a]?.tags?.firstOrNull { it.startsWith("ATTACK:") }?.removePrefix("ATTACK:") }.distinct().mapNotNull { weapons[it] }
         return own + companions + abilityAttacks
@@ -238,3 +254,8 @@ class GameData private constructor(
         }
     }
 }
+
+/** The Skills that change a model's weapons ([GameData.weaponsOf]). */
+private val WEAPON_SKILLS = setOf("champion", "point-blank", "gunslinger", "hip-shot", "far-shot")
+/** On a Melee Weapon that has CLEAVE 2 from Champion (Rulebook p.56): its second attack has -1 DICE. */
+const val CHAMPION_CLEAVE = "CHAMPION"

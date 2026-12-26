@@ -52,8 +52,6 @@ class MatchReportTest {
         val w0 = bare("yuzbasi" to 1, "azeb-skirmisher" to 2)
         val (hurt, sick) = w0.models.filter { it.base == "azeb-skirmisher" }.map { it.id }
         val w = w0.copy(models = w0.models.map { when (it.id) { hurt -> it.copy(sitsOut = true); sick -> it.copy(injuries = listOf(EXPENSIVE_TREATMENT)); else -> it } }, strongbox = 10)
-        // the injury's rule arrives with C4: the Force only needs its id here
-        if (EXPENSIVE_TREATMENT !in data.rules) return
         val f = w.forcePick(data, 1, Scenario.I)
         assertFalse(hurt in f.auto()); assertTrue(sick in f.auto()); assertEquals(1, f.problems(listOf(hurt)).size)
         assertEquals(10, w.treatment(f.auto())); assertEquals(0, w.treatment(listOf(hurt)))

@@ -2328,7 +2328,7 @@ class InteractiveSession(
                 )
             }
             val shoots = legal.filterIsInstance<Action.Shoot>().map {
-                val w = g.data.weapon(it.weaponId); val t = g.model(it.targetId)
+                val w = g.data.weaponOf(m.def, it.weaponId); val t = g.model(it.targetId)
                 val ex = it.mode == "excruciate"
                 if (it.mode == "fullauto") return@map opt(it, Tr.t("prompt.shoot_with_full_auto_automatic", "v" to glyph(t), "v2" to t.def.name, "weapon" to Names.show(NameKind.WEAPON, w.id, w.name), "v3" to (g.inch(g.apart(m, t)))), tc.engine.sim.fullAuto(w), t)
                 if (it.mode == "overcharge") return@map opt(it, Tr.t("prompt.shoot_with_overcharge_blast_reload", "v" to glyph(t), "v2" to t.def.name, "weapon" to Names.show(NameKind.WEAPON, w.id, w.name), "v3" to (g.inch(g.apart(m, t)))), tc.engine.sim.overcharged(w), t)
@@ -2336,7 +2336,7 @@ class InteractiveSession(
                 opt(it, Tr.t("prompt.shoot_with", "v" to glyph(t), "v2" to t.def.name, "weapon" to Names.show(NameKind.WEAPON, w.id, w.name), "v3" to (if (ex) " " + Tr.t("prompt.excruciate_attacks_then_reload") else ""), "v4" to (g.inch(g.apart(m, t)))), w, t).let { o -> if (ex) o.copy(weapon = Tr.t("prompt.excruciate", "weapon" to Names.show(NameKind.WEAPON, w.id, w.name))) else o }
             }
             val fights = legal.filterIsInstance<Action.Fight>().map {
-                val w = g.data.weapon(it.weaponId); val t = g.model(it.targetId)
+                val w = g.data.weaponOf(m.def, it.weaponId); val t = g.model(it.targetId)
                 opt(it, Tr.t("prompt.fight_with", "v" to glyph(t), "v2" to t.def.name, "weapon" to Names.show(NameKind.WEAPON, w.id, w.name)), w, t)
             }
             val charges = legal.filterIsInstance<Action.Charge>().map {

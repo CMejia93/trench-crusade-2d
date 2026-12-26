@@ -31,6 +31,8 @@ fun GameState.dashDiceParts(m: ModelState): List<Pair<String, Int>> = buildList 
     if (sideHas(m.side, "starving-masses") && "ELITE" !in m.def.keywords) add(Tr.t("mod.not_elite", "rule" to Names.rule("Starving Masses")) to 1)
     if (goadedForth(m) != 0) add(Tr.t("mod.friendly_model_in_sight", "rule" to Names.rule("Goaded Forth"), "model" to Names.modelNamed("Yoke Fiend"), "r" to 8) to goadedForth(m))
     if ("mad-dash" in m.def.abilities) add(Tr.t("mod.rule_of", "rule" to Names.rule("Mad Dash"), "of" to Names.modelNamed("Ecclesiastic Prisoner")) to 1)
+    if ("sprinter" in m.def.abilities) add(Names.rule("Sprinter") to 1)
+    if ("injury-leg-wound" in m.def.abilities) add(Names.rule("Leg Wound") to -1)
 }
 
 /**
@@ -102,9 +104,12 @@ private val D3 = D6.map { (it + 1) / 2 }   // a D6 halved, rounded up
 private fun highestOfTwo(die: List<Int>) = die.flatMap { a -> die.map { b -> maxOf(a, b) } }
 private val TWO_D6 = highestOfTwo(D6)
 private val TWO_D3 = highestOfTwo(D3)
+/** Incoming (campaign, Rulebook p.57): one more die, of the kind the model rolls, and the highest counts. */
+private fun oneMore(bonuses: List<Int>, die: List<Int>) = bonuses.flatMap { a -> die.map { b -> maxOf(a, b) } }
 
 /** Every equally likely Charge Bonus the model can roll, in inches. */
-internal fun GameState.chargeBonuses(m: ModelState): List<Int> = when {
+internal fun GameState.chargeBonuses(m: ModelState): List<Int> = baseBonuses(m).let { if (it !== NO_BONUS && "incoming" in m.def.abilities) oneMore(it, if (bulkyCharge(m) || indolent(m)) D3 else D6) else it }
+private fun GameState.baseBonuses(m: ModelState): List<Int> = when {
     "charge-of-hatred" in m.def.abilities || noChargeBonus(m) -> NO_BONUS
     bulkyCharge(m) -> D3
     "shock-charge" in m.def.abilities -> if (indolent(m)) TWO_D3 else TWO_D6
@@ -1279,12 +1284,12 @@ private fun GameState.tryEvade(m: ModelState, t: ModelState, rng: Rng): Boolean 
 fun GameState.chargePath(m: ModelState, t: ModelState, maxSteps: Int = 12): List<Pos>? = chargePlan(m, t, false, maxSteps)?.cells
 
 /** The Charge Bonus a model rolls (none for Charge of Hatred or NO CHARGE BONUS; D3 for Machine Armour and Indolent Elites; the best of two dice with Shock Charge). */
-internal fun GameState.rollChargeBonus(m: ModelState, rng: Rng): Int = if ("charge-of-hatred" in m.def.abilities || noChargeBonus(m)) 0 else when {
+internal fun GameState.rollChargeBonus(m: ModelState, rng: Rng): Int = if ("charge-of-hatred" in m.def.abilities || noChargeBonus(m)) 0 else maxOf(when {
     bulkyCharge(m) -> (d6(m.side, rng) + 1) / 2          // Machine Armour: D3 instead of D6
     "shock-charge" in m.def.abilities -> if (indolent(m)) maxOf((d6(m.side, rng) + 1) / 2, (rng.d6() + 1) / 2) else maxOf(d6(m.side, rng), rng.d6())   // Shock Charge: 2 dice, keep the highest
     indolent(m) -> (d6(m.side, rng) + 1) / 2             // Indolent Elites (Gluttony): D3 instead of D6
     else -> d6(m.side, rng)
-}
+}, if ("incoming" !in m.def.abilities) 0 else rng.d6().let { if (bulkyCharge(m) || indolent(m)) (it + 1) / 2 else it })   // Incoming (campaign, Rulebook p.57): 1 extra die, keep the highest
 
 internal fun GameState.doCharge(m: ModelState, declared: ModelState, declaredDive: Boolean, rng: Rng, second: Int = -1) {
     var t = declared
@@ -1352,7 +1357,7 @@ internal fun GameState.doCharge(m: ModelState, declared: ModelState, declaredDiv
     if (reached && dive && whole) {
         val before = if (cells.size >= 2) cells[cells.size - 2] else start
         val fell = drop(before, cells.last(), m)
-        if (riskySuccess(m, rng, agile(m), "DIVING CHARGE")) {
+        if (riskySuccess(m, rng, agile(m) + athletic(m), "DIVING CHARGE")) {
             m.divingBonus = true
             note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.diving_charge_succeeds_die_on"))
         } else {
@@ -1402,7 +1407,7 @@ internal fun GameState.fallInjury(m: ModelState, inches: Int, rng: Rng, from: Po
     if (inches < 3) return
     if (levitates(m)) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.takes_no_injury_roll_for", "v" to levitateName(m), "m" to name(m))); return }
     if (m.status == Status.ACTIVE) fellTo[m.id] = m.pos
-    applyHazardInjury(m, inches / 3, rng, Tr.t("card.movement.falls", "inches" to inches))
+    applyHazardInjury(m, inches / 3 - athletic(m), rng, Tr.t("card.movement.falls", "inches" to inches))
     sceneFall(m, from, by, active?.takeIf { it.side == by })
     if (m !in ledgeDue) fellTo.remove(m.id)
 }
@@ -1504,6 +1509,7 @@ private fun GameState.climbDice(m: ModelState): Int = climbDiceParts(m).sumOf { 
 /** What the Climb dice are made of: (label, DICE). The roll and the odds shown (APP-235) both read it. */
 fun GameState.climbDiceParts(m: ModelState): List<Pair<String, Int>> = buildList {
     addAll(agileParts(m))
+    if (athletic(m) != 0) add(Names.rule("Athletic") to 1)
     data.gearOf(m.def).firstOrNull { "MOUNTAINEER" in it.tags }?.let { add(Names.rule(it.name) to 1) }
     if ("sappers-corps" in m.def.abilities) add(Names.rule("Sappers Corps") to 1)
     if (data.weaponsOf(m.def).any { it.id == "boarding-axe" }) add(Names.weaponNamed("Boarding Axe") to 1)
@@ -1549,7 +1555,7 @@ private fun GameState.jumpGap(m: ModelState, to: Pos, rng: Rng, walk: Walk): Boo
     val wide = wideGap(m, gapWidth(from, to))
     val rolls = wide && !levitates(m)
     if (rolls) walk.part()
-    if (rolls && !riskySuccess(m, rng, agile(m), "RISKY JUMP")) {
+    if (rolls && !riskySuccess(m, rng, agile(m) + athletic(m), "RISKY JUMP")) {
         val into = gapCells.first()
         note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.fails_the_risky_roll_to", "m" to name(m), "intoX" to into.x, "intoY" to into.y))
         val depth = drop(from, into, m)
@@ -1579,11 +1585,11 @@ internal fun GameState.doRetreat(m: ModelState, to: Pos, rng: Rng) {
 internal fun GameState.forcedStep(t: ModelState, next: Pos, rng: Rng): Boolean {
     if (cannotBeMoved(t)) return false
     val standing = t.status
-    for (e in enemiesOf(t).filter { it.onTable && it.status == Status.ACTIVE && near(it, t) && !touch(next, t, it) && !unstoppable(t, it) }) {
+    for (e in enemiesOf(t).filter { it.onTable && it.status == Status.ACTIVE && near(it, t) && !touch(next, t, it) && !unstoppable(t, it) && !disengages(t) }) {
         val weapons = fightWeapons(e).filter { (it.id != "trample" || t.status == Status.DOWN) && it.id != "de-coronate" }
         val w = weapons.maxByOrNull { cache.get(attackContext(e, it, t)).second.pDownOrWorse } ?: continue
         note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.free_strike_by_as_is", "e" to name(e), "t" to name(t)))
-        offTurn(OffTurn.FREE_STRIKE_FORCED) { repeat(if (w.kind == WeaponKind.MELEE) cleaveCount(w, e) else 1) { if (!over && t.alive && t.status == Status.ACTIVE) resolveAttack(e, w, t, rng) } }
+        offTurn(OffTurn.FREE_STRIKE_FORCED) { cleave(e, w) { if (!over && t.alive && t.status == Status.ACTIVE) resolveAttack(e, w, t, rng) } }
         if (over || !t.alive || t.status != standing) return false
     }
     t.pos = next
@@ -1850,6 +1856,9 @@ internal fun GameState.pullToward(t: ModelState, to: ModelState, dist: Int, rng:
     forcedPath(t, cells, to.side, rng)
     return Math.round(Math.hypot((t.pos.x - origin.x).toDouble(), (t.pos.y - origin.y).toDouble())).toInt()
 }
+/** Disengage (campaign, Rulebook p.57): enemies cannot make free strikes against the model. */
+internal fun GameState.disengages(m: ModelState) = "disengage" in m.def.abilities
+
 private fun GameState.retreat(m: ModelState, to: Pos, rng: Rng) {
     act.movedOrCharged = true
     if (sideHas(m.side, "burning-shame")) models.filter { it.side != m.side && it.alive && it.blessing < 6 }.maxByOrNull { data.totalCost(it.def) }?.let { addBlessing(it); note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.gains_a_blessing_marker", "it" to name(it), "rule" to Names.rule("Burning Shame"))) }
@@ -1864,14 +1873,14 @@ private fun GameState.retreat(m: ModelState, to: Pos, rng: Rng) {
     // Leech Grip (Grail Strain, Black Grail p.13): a Retreat ACTION within 1" of the Thrall places 1 Blood Marker on the model retreating
     for (e in enemiesOf(m).filter { it.onTable && it.alive && "leech-grip" in it.def.abilities && near(it, m) }) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.leech_grip_a_blood_marker", "m" to name(m))); addBlood(m, 1, e) }
     // Elitist (Witchburner): enemies without ELITE make no free strikes when it retreats
-    for (e in enemiesOf(m).filter { !shadow && !unstoppable(m, it) && near(it, m) && it.status == Status.ACTIVE && ("elitist" !in m.def.abilities || "ELITE" in it.def.keywords) }) {
+    for (e in enemiesOf(m).filter { !shadow && !disengages(m) && !unstoppable(m, it) && near(it, m) && it.status == Status.ACTIVE && ("elitist" !in m.def.abilities || "ELITE" in it.def.keywords) }) {
         // A free strike is a single Melee Attack with one weapon (CLEAVE X gives X attacks); a PISTOL may make a single Ranged Attack instead.
         // Grand Anchorite, Impossible to Stop (Saint Methodius, p.17): no Melee Attack at it as it retreats (a PISTOL shot is still allowed)
         val weapons = fightWeapons(e).filter { (it.id != "trample" || m.status == Status.DOWN) && it.id != "de-coronate" && !(hasKit(m, "grand-anchorite") && it.kind == WeaponKind.MELEE) }
         val w = weapons.maxByOrNull { cache.get(attackContext(e, it, m)).second.pDownOrWorse } ?: continue
         note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.free_strike_by", "e" to name(e)))
         m.slipped = false
-        offTurn(OffTurn.FREE_STRIKE_RETREAT) { repeat(if (w.kind == WeaponKind.MELEE) cleaveCount(w, e) else 1) { if (!over && m.alive && m.status == Status.ACTIVE && !m.slipped) resolveAttack(e, w, m, rng) } }
+        offTurn(OffTurn.FREE_STRIKE_RETREAT) { cleave(e, w) { if (!over && m.alive && m.status == Status.ACTIVE && !m.slipped) resolveAttack(e, w, m, rng) } }
         if (over) return
         if (m.slipped) { m.slipped = false; note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.the_retreat_ends_after_the", "rule" to Names.rule("Time Slip"))); return }
         if (m.status != Status.ACTIVE) { endAct(EndReason.TAKEN_DOWN); note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.retreat_fails")); return }

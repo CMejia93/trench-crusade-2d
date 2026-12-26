@@ -173,7 +173,19 @@ object Deployment {
     fun isFlanker(m: ModelState) = "flanking" in m.def.abilities && !isInfiltrator(m)
     /** Automaton Destrier (Mamluk Faris, Mercenaries p.7): after any Infiltrators, within 1" of any battlefield edge and more than 8" from every enemy. */
     fun isDestrier(m: ModelState) = m.def.id.startsWith("mamluk-faris") && !isInfiltrator(m) && !isFlanker(m)
-    private fun GameState.phaseOf(m: ModelState): Int = ownerOf(m)?.takeIf { it.alive && !it.reserve && it !== m }?.let { phaseOf(it) } ?:  if (isDestrier(m)) 3 else if (isInfiltrator(m)) 2 else if (isFlanker(m)) 1 else 0
+    /** Insomniac (campaign, Rulebook p.54): always the first model its side deploys. */
+    private fun isInsomniac(m: ModelState) = "injury-insomniac" in m.def.abilities
+    /** Paranoid (campaign, Rulebook p.54): not within 8" of a friendly model. Where every place is, it stands as far from them as it can. */
+    private fun apartFromFriends(g: GameState, m: ModelState, cells: Set<Pos>): Set<Pos> {
+        val friends = g.deployedModels.filter { it.side == m.side && it !== m }
+        if ("injury-paranoid" !in m.def.abilities || friends.isEmpty() || cells.isEmpty()) return cells
+        fun gap(p: Pos) = friends.minOf { f -> g.gapIn(m, p, f, f.pos) }
+        val free = cells.filter { gap(it) > 8 + Geometry.EPS }
+        if (free.isNotEmpty()) return free.toSet()
+        val far = cells.maxOf { gap(it) }
+        return cells.filter { gap(it) >= far - Geometry.EPS }.toSet()
+    }
+    private fun GameState.phaseOf(m: ModelState): Int = ownerOf(m)?.takeIf { it.alive && !it.reserve && it !== m }?.let { phaseOf(it) } ?: if (isInsomniac(m)) 0 else if (isDestrier(m)) 3 else if (isInfiltrator(m)) 2 else if (isFlanker(m)) 1 else 0
 
     /**
      * INFILTRATOR (1.1): anywhere on the battlefield out of the Line of Sight of every enemy already deployed and at least 8" from the
@@ -186,7 +198,7 @@ object Deployment {
         // Rulebook p.77: set up wholly within the Deployment Zone (a cell outside the zone was allowed by a rule that places the model elsewhere)
         val zone = zoneCells(g, m.side, m).toSet()
         val whole = free.filter { it !in zone || g.whollyIn(it, m, zone) }
-        return (whole.ifEmpty { free }).toSet()
+        return apartFromFriends(g, m, (whole.ifEmpty { free }).toSet())
     }
 
     /**
@@ -300,6 +312,14 @@ object Deployment {
         } ?: aiChoose(g, m, rng)
     }
 
+    /** Shell-shocked (campaign, Rulebook p.54): a D6 as the model is deployed; on a 1-2 its rolls have -1 DICE for the rest of the game. */
+    private fun shellShock(g: GameState, m: ModelState, rng: Rng) {
+        if ("injury-shell-shocked" !in m.def.abilities) return
+        val roll = g.d6(m.side, rng)
+        m.shocked = roll <= 2
+        g.note(tc.engine.play.LogText.DETAIL + Tr.t(if (m.shocked) "log.deploy.shell_shocked" else "log.deploy.not_shell_shocked", "m" to g.name(m), "roll" to roll, "rule" to Names.rule("Shell-shocked")))
+    }
+
     /**
      * Runs the whole deployment. `human` is asked for each of its side's placements (null = the AI places everything).
      * Models with Flanking are deployed after all the others, and models with INFILTRATOR after those. Returns the order of placements for the log.
@@ -354,7 +374,7 @@ object Deployment {
             // SIM-25: a gun battery takes its side's place in the order like a unit (Sultanate p.21); the AI deploys its own after its models, next to its crew
             // Trench Companion (Rulebook p.74): it can be deployed immediately after its owner, so it waits for it and its side then goes on with it
             val next = arrayOfNulls<ModelState>(2)
-            fun turnOf(s: Int): List<ModelState> = next[s]?.let { listOf(it) } ?: remaining[s].filter { c -> g.ownerOf(c).let { o -> o == null || o in deployed || !o.alive || o.reserve } }.ifEmpty { remaining[s] }.toList()
+            fun turnOf(s: Int): List<ModelState> = next[s]?.let { listOf(it) } ?: remaining[s].filter { c -> g.ownerOf(c).let { o -> o == null || o in deployed || !o.alive || o.reserve } }.ifEmpty { remaining[s] }.let { all -> all.filter { isInsomniac(it) }.ifEmpty { all } }.toList()
             fun guns(s: Int) = if (phase == 0) g.batteriesToDeploy(s).filter { it !in noRoom } else emptyList()
             while ((0..1).any { remaining[it].isNotEmpty() || guns(it).isNotEmpty() }) {
                 if (remaining[turn].isEmpty() && guns(turn).isEmpty()) turn = 1 - turn
@@ -386,6 +406,7 @@ object Deployment {
                 if (pt != null && pt.cell == at && pointOk(g, m, pt)) m.at = pt
                 remaining[turn].remove(m)
                 deployed += m
+                shellShock(g, m, rng)
                 if (phase == 2 && !inZone(g, m.side, at)) g.scene.infiltrated += m.id
                 next[turn] = g.companionOf(m)?.takeIf { it in remaining[turn] }
                 order += Tr.t("deploy.deployed_at", "v" to g.name(m), "atX" to at.x, "atY" to at.y, "v2" to (if (phase == 2) " " + Tr.t("deploy.infiltrating") else if (phase == 3 && !inZone(g, m.side, at)) " " + Tr.t("deploy.automaton_destrier") else if (phase == 1 && !inZone(g, m.side, at)) " " + Tr.t("deploy.flanking") else ""))

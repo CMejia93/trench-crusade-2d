@@ -109,6 +109,8 @@ class ModelState(val id: Int, val side: Int, val slot: Int, var def: ModelDef, p
     val teamHits = HashMap<String, Int>()
     /** Consumable weapons (Satchel Charge) already used. */
     val usedUp = HashSet<String>()
+    /** Campaign, Shell-shocked (Rulebook p.54): the D6 at its deployment was a 1-2, so its rolls have -1 DICE this game. */
+    var shocked = false
     /** SIM-3, Ammunition Sacrament (Mendelist Ammo Monk): "guided", "wrath" or "echo", until the end of the model's next Activation ([sacramentLive] once it has begun). */
     var sacrament: String? = null
     var sacramentLive = false
@@ -204,7 +206,14 @@ class ActivationFlags {
     /** Hegemon's Will: a Command Bereaved ACTION is under way; each further Command removes another Infection Marker. */
     var commanding = false
     val fightWeapons = ArrayList<String>()
+    /** Campaign, Skill & Expertise (Rulebook p.57): the ACTION under way, and whether its +1 DICE has been used this Activation. */
+    var doing: Doing? = null
+    var expertDone = false
+    /** Campaign, Surgical Strike (p.56): the models that have used it this Activation. */
+    val surgical = HashSet<Int>()
 }
+/** The ACTIONS that Skill & Expertise tells apart; [OWN]: one of the model's Warband Entry. */
+enum class Doing { MOVE, CHARGE, RETREAT, DASH, OWN, OTHER }
 
 /**
  * A place a charging model can finish after reaching its target: it keeps going around the target (staying in contact
@@ -743,6 +752,8 @@ class GameState(
     fun levitates(m: ModelState) = "levitate" in m.def.abilities || "leviathan-bell" in m.def.abilities
     fun levitateName(m: ModelState) = if ("leviathan-bell" in m.def.abilities) "Leviathan Bell" else "Levitate"
     fun agile(m: ModelState) = (if ("agile" in m.def.abilities) 1 else 0) + leapOfFaith(m)
+    /** Athletic (campaign, Rulebook p.57): +1 DICE to Climb, Jump or make a Diving Charge, not to Dash. */
+    fun athletic(m: ModelState) = if ("athletic" in m.def.abilities) 1 else 0
     /** Leap of Faith (Ragged Vestments, Procession p.17): +1 DICE to the same Risky rolls as Agile, without a Shield or a HEAVY Weapon. */
     fun leapOfFaith(m: ModelState) = if ("ragged-vestments" in m.def.gear && data.gearOf(m.def).none { "SHIELD" in it.tags } && data.weaponsOf(m.def).none { "HEAVY" in it.tags }) 1 else 0
     /** Loping Dash (War Wolf, Heretic Legions p.13): +1 DICE to the Risky Success Roll for a Dash ACTION only. */
@@ -796,7 +807,9 @@ class GameState(
     /** Indolent Elites (Gluttony, p.33): ELITE models of a Hungering Throne roll D3 for the Charge Bonus instead of D6. */
     fun indolent(m: ModelState) = sideHas(m.side, "starving-masses") && "ELITE" in m.def.keywords
     /** The Movement Characteristic as it stands: the Wind Amulet's +3, Thunderbolt of Alamut's +2, the Sandstorm's -1. */
-    fun moveStat(m: ModelState): Int = maxOf(0, m.def.move + (if ("millstone-freed" in m.usedUp) 2 else 0) + (if (m.windActive) 3 else 0) + (if (hasKit(m, "thunderbolt-of-alamut")) 2 else 0) - (if (m.sandstorm) 1 else 0))
+    fun moveStat(m: ModelState): Int = maxOf(0, m.def.move + (if ("millstone-freed" in m.usedUp) 2 else 0) + (if (m.windActive) 3 else 0) + (if (hasKit(m, "thunderbolt-of-alamut")) 2 else 0) - (if (m.sandstorm) 1 else 0) - (if ("injury-leg-wound" in m.def.abilities) 2 else 0))
+    /** Campaign, Champion (Rulebook p.56): the attack under way is the second one of a weapon that has CLEAVE from this Skill. */
+    internal var championSecond = false
     fun hasKit(m: ModelState, id: String) = id in m.def.gear || id in m.def.abilities
     /** The Talisman [m] carries and has not used yet, by its id: a Blessed Icon (Rulebook p.39) or an Unholy Trinket (p.41). */
     fun talisman(m: ModelState): String? = TALISMANS.firstOrNull { hasKit(m, it) && it !in m.usedUp }
@@ -810,7 +823,7 @@ class GameState(
      */
     fun moveAllowanceH(m: ModelState, standing: Boolean = false): Int = standUpHalf(m, Geometry.inches(moveStat(m)), standing)
     /** [units] halved when [m] stood up ([standing]) and has neither Relentless nor Frightening Speed. */
-    internal fun standUpHalf(m: ModelState, units: Int, standing: Boolean): Int = if (standing && "relentless" !in m.def.abilities && "frightening-speed" !in m.def.abilities) Geometry.halve(units) else units
+    internal fun standUpHalf(m: ModelState, units: Int, standing: Boolean): Int = if (standing && "relentless" !in m.def.abilities && "frightening-speed" !in m.def.abilities && "nimble" !in m.def.abilities) Geometry.halve(units) else units
     /** Whether the Movement of [m] is the one of a model that stands up: it did in this Activation, or it is Down and would have to (not with Dignified Conduct). */
     fun standsUp(m: ModelState): Boolean = if (m.id == active?.id) act.standingUp else m.status == Status.DOWN && "dignified-conduct" !in m.def.abilities
     fun livingCount(side: Int) = models.count { it.side == side && it.alive }

@@ -1044,6 +1044,242 @@
   "promoted": {
    "name": "Promoted (ELITE)",
    "text": "Campaign: this Troop was promoted after a game. It has the ELITE Keyword for the rest of the campaign (Rulebook p.55)."
+  },
+  "injury-severe-nerve-damage": {
+   "name": "Severe Nerve Damage",
+   "text": "Injury: all Success Rolls for this model are Risky Success Rolls (Rulebook p.54)."
+  },
+  "injury-hand-wound-main": {
+   "name": "Hand Wound (main hand)",
+   "text": "Injury: -1 DICE to attacks with a Melee Weapon held, or held in part, by this model's main hand (Rulebook p.54)."
+  },
+  "injury-hand-wound-off": {
+   "name": "Hand Wound (off hand)",
+   "text": "Injury: -1 DICE to attacks with a Melee Weapon held, or held in part, by this model's off hand (Rulebook p.54)."
+  },
+  "injury-lost-an-eye": {
+   "name": "Lost an Eye",
+   "text": "Injury: -1 DICE to this model's Ranged Attacks. A second time, it is blinded and leaves the Warband (Rulebook p.54)."
+  },
+  "injury-chest-wound": {
+   "name": "Chest Wound",
+   "text": "Injury: +1 INJURY DICE to Injury Rolls for this model (Rulebook p.54)."
+  },
+  "injury-insomniac": {
+   "name": "Insomniac",
+   "text": "Injury: this model is always the first one you deploy, and it loses the INFILTRATOR Keyword (Rulebook p.54)."
+  },
+  "injury-head-wound": {
+   "name": "Head Wound",
+   "text": "Injury: this model gains no more Experience Points. Promotion Dice can be assigned to it as if it were a Troop, and a 6 lets it gain them again (Rulebook p.54)."
+  },
+  "injury-shell-shocked": {
+   "name": "Shell-shocked",
+   "text": "Injury: roll a D6 when this model is deployed. On a 1-2, -1 DICE to its rolls for the rest of the game (Rulebook p.54)."
+  },
+  "injury-dark-memory": {
+   "name": "Dark Memory",
+   "text": "Injury: -1 DICE to this model's Melee Attacks against the Warband that gave it this Injury (Rulebook p.54)."
+  },
+  "injury-paranoid": {
+   "name": "Paranoid",
+   "text": "Injury: this model cannot be deployed within 8\" of a friendly model. Friendly models can be deployed within 8\" of it afterwards (Rulebook p.54)."
+  },
+  "injury-lost-arm": {
+   "name": "Lost Arm",
+   "text": "Injury: this model cannot use Battlekit that needs 2 hands, and only one piece that needs 1 hand (Rulebook p.54)."
+  },
+  "injury-leg-wound": {
+   "name": "Leg Wound",
+   "text": "Injury: -2\" to this model's Movement, and -1 DICE to its Risky Success Roll when it Dashes (Rulebook p.54)."
+  },
+  "injury-expensive-treatment": {
+   "name": "Expensive Treatment",
+   "text": "Injury: pay 10 ducats from the Strongbox each time this model plays. They do not count toward the Threshold Value (Rulebook p.54)."
+  },
+  "injury-possessed": {
+   "name": "Possessed",
+   "text": "Injury: when this model is Activated more than 1\" from any enemy, its first ACTION must be a Dash, and the first 3\" go in a straight line away from where it started (Rulebook p.54)."
+  },
+  "injury-muscle-damage": {
+   "name": "Muscle Damage",
+   "text": "Injury: this model cannot have Battlekit with the HEAVY Keyword. What it had is lost (Rulebook p.54)."
+  },
+  "injury-minor-wound": {
+   "name": "Minor Wound",
+   "text": "Injury: this model cannot play the next game (Rulebook p.54)."
+  },
+  "injury-hardened": {
+   "name": "Hardened",
+   "text": "Trauma: this model has the NEGATE FEAR Keyword (Rulebook p.54)."
+  },
+  "injury-prominent-scar": {
+   "name": "Prominent Scar",
+   "text": "Trauma: +1 DICE to this model's Melee Attacks against the Warband that gave it this scar (Rulebook p.54)."
+  },
+  "stand-firm": {
+   "name": "Stand Firm",
+   "text": "The first time this model suffers a Down result on the Injury Table, it is a Minor Hit instead (Rulebook p.56)."
+  },
+  "parry": {
+   "name": "Parry",
+   "text": "-1 DICE to Melee Attacks that target this model (Rulebook p.56)."
+  },
+  "close-quarters-combat": {
+   "name": "Close Quarters Combat",
+   "text": "+1 DICE and +1 INJURY DICE to this model's Melee Attacks while it is in contact with a terrain piece (Rulebook p.56)."
+  },
+  "relentless-charge": {
+   "name": "Relentless Charge",
+   "text": "+1 DICE to this model's Melee Attacks if it successfully charged earlier in the same Activation (Rulebook p.56)."
+  },
+  "melee-proficiency": {
+   "name": "Melee Proficiency",
+   "text": "+1 DICE to this model's Melee Characteristic (Rulebook p.56)."
+  },
+  "strength-of-samson": {
+   "name": "Strength of Samson",
+   "text": "+1 INJURY DICE to this model's attacks with a Melee Weapon, and it has the STRONG Keyword (Rulebook p.56)."
+  },
+  "hard-as-nails": {
+   "name": "Hard as Nails",
+   "text": "The first time this model suffers a Down result on the Injury Table, it is No Effect instead (Rulebook p.56)."
+  },
+  "surgical-strike": {
+   "name": "Surgical Strike",
+   "text": "Once per Activation, one Injury Roll of this model's Melee Attacks has the IGNORE ARMOUR Keyword (Rulebook p.56)."
+  },
+  "champion": {
+   "name": "Champion",
+   "text": "This model's Melee Weapons without the CLEAVE Keyword gain CLEAVE 2, with -1 DICE to the second attack made with each (Rulebook p.56)."
+  },
+  "hunter": {
+   "name": "Hunter",
+   "text": "This model's Ranged Attacks have the IGNORE COVER Keyword (Rulebook p.56)."
+  },
+  "gunslinger": {
+   "name": "Gunslinger",
+   "text": "With two PISTOL weapons, this model can Shoot with one and then at once with the other. Its PISTOL weapons have the ASSAULT and IGNORE OFF-HAND WEAPON Keywords (Rulebook p.56)."
+  },
+  "far-shot": {
+   "name": "Far Shot",
+   "text": "+6\" to the Range of this model's PISTOL weapons, and of weapons with \"Rifle\", \"Jezzail\" or \"Arquebus\" in their name (Rulebook p.56)."
+  },
+  "sharp-eyes": {
+   "name": "Sharp Eyes",
+   "text": "This model's Ranged Attacks have the IGNORE LONG RANGE Keyword (Rulebook p.56)."
+  },
+  "ranged-proficiency": {
+   "name": "Ranged Proficiency",
+   "text": "+1 DICE to this model's Ranged Characteristic (Rulebook p.56)."
+  },
+  "snipers-nest": {
+   "name": "Sniper's Nest",
+   "text": "This model's Ranged Attacks from an Elevated Position have +2 DICE instead of +1 DICE (Rulebook p.56)."
+  },
+  "point-blank": {
+   "name": "Point Blank",
+   "text": "This model's Ranged Weapons count as having the PISTOL Keyword, except those with BLAST (Rulebook p.56)."
+  },
+  "hip-shot": {
+   "name": "Hip Shot",
+   "text": "This model's Ranged Weapons count as having the ASSAULT Keyword (Rulebook p.56)."
+  },
+  "headshot": {
+   "name": "Headshot",
+   "text": "This model's Ranged Attacks have the IGNORE ARMOUR Keyword when they are a Critical Success (Rulebook p.56)."
+  },
+  "sixth-sense": {
+   "name": "Sixth Sense",
+   "text": "A Down result on the Injury Table is a Minor Hit for this model while it has no BLOOD MARKERS. If it is TOUGH, once per game, when that Keyword turns Out of Action into Down, this Skill turns it into No Effect (Rulebook p.57)."
+  },
+  "assassinate": {
+   "name": "Assassinate",
+   "text": "+1 DICE to this model's attacks if the target has not been Activated yet this Turn (Rulebook p.57)."
+  },
+  "shadow-stalker": {
+   "name": "Shadow Stalker",
+   "text": "One more -1 DICE to Ranged Attacks that target this model at Long Range (Rulebook p.57)."
+  },
+  "athletic": {
+   "name": "Athletic",
+   "text": "+1 DICE to this model's Risky Success Rolls to Climb, Jump or make a Diving Charge, and -1 INJURY DICE if it Falls (Rulebook p.57)."
+  },
+  "sprinter": {
+   "name": "Sprinter",
+   "text": "+1 DICE to this model's Risky Success Roll when it Dashes (Rulebook p.57)."
+  },
+  "disengage": {
+   "name": "Disengage",
+   "text": "Enemies cannot make free strikes against this model (Rulebook p.57)."
+  },
+  "incoming": {
+   "name": "Incoming",
+   "text": "Roll 1 extra D6 for this model's Charge Bonus and use the highest (Rulebook p.57)."
+  },
+  "nimble": {
+   "name": "Nimble",
+   "text": "This model's Movement is not halved when it stands up (Rulebook p.57)."
+  },
+  "dodge": {
+   "name": "Dodge",
+   "text": "-1 DICE to Ranged Attacks that target this model (Rulebook p.57)."
+  },
+  "war-luck": {
+   "name": "War-Luck",
+   "text": "Campaign: this model can suffer 1 more Battle Scar before it is Unfit for Duty (Rulebook p.57)."
+  },
+  "tis-but-a-scratch": {
+   "name": "'Tis But a Scratch",
+   "text": "Campaign: you can re-roll this model's result on the Trauma Table (Rulebook p.57)."
+  },
+  "bad-company": {
+   "name": "Bad Company",
+   "text": "Campaign: the Warband can have 7 ELITE models. Only one model of a Warband can have this Skill (Rulebook p.57)."
+  },
+  "scavenger": {
+   "name": "Scavenger",
+   "text": "Campaign: the Warband rolls 1 extra Exploration Dice (Rulebook p.57)."
+  },
+  "skill-and-expertise": {
+   "name": "Skill & Expertise",
+   "text": "Choose one ACTION when the model learns this. In each Activation, +1 DICE to the first Success Roll of that ACTION (Rulebook p.57)."
+  },
+  "show-off": {
+   "name": "Show Off",
+   "text": "Campaign: 1 more die in the Promotion Pool (Rulebook p.57)."
+  },
+  "friends-in-high-places": {
+   "name": "Friends In High Places",
+   "text": "Campaign: the Warband can re-roll 1 more Exploration Dice (Rulebook p.57)."
+  },
+  "glory-hound": {
+   "name": "Glory Hound",
+   "text": "Campaign: the Warband gains 1 more Glory Point if this model is on the battlefield at the end of the game (Rulebook p.57)."
+  },
+  "war-stories": {
+   "name": "War Stories",
+   "text": "Campaign: after each game, up to 2 other ELITE models without this Skill gain 1 more Experience Point (Rulebook p.57)."
+  },
+  "expertise-move": {
+   "name": "Skill & Expertise (Move)",
+   "text": "In each Activation, +1 DICE to the first Success Roll of a Move ACTION (Rulebook p.57)."
+  },
+  "expertise-charge": {
+   "name": "Skill & Expertise (Charge)",
+   "text": "In each Activation, +1 DICE to the first Success Roll of a Charge ACTION (Rulebook p.57)."
+  },
+  "expertise-retreat": {
+   "name": "Skill & Expertise (Retreat)",
+   "text": "In each Activation, +1 DICE to the first Success Roll of a Retreat ACTION (Rulebook p.57)."
+  },
+  "expertise-dash": {
+   "name": "Skill & Expertise (Dash)",
+   "text": "In each Activation, +1 DICE to the Success Roll of a Dash ACTION (Rulebook p.57)."
+  },
+  "expertise-own": {
+   "name": "Skill & Expertise (own ACTION)",
+   "text": "In each Activation, +1 DICE to the first Success Roll of an ACTION of its own Warband Entry (Rulebook p.57)."
   }
  }
 }

@@ -5316,6 +5316,842 @@
     "CAMPAIGN-RULE",
     "KEYWORD:ELITE"
    ]
+  },
+  {
+   "id": "injury-severe-nerve-damage",
+   "name": "Severe Nerve Damage",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "INJURY"
+   ]
+  },
+  {
+   "id": "injury-hand-wound-main",
+   "name": "Hand Wound (main hand)",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "INJURY"
+   ]
+  },
+  {
+   "id": "injury-hand-wound-off",
+   "name": "Hand Wound (off hand)",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "INJURY"
+   ]
+  },
+  {
+   "id": "injury-lost-an-eye",
+   "name": "Lost an Eye",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "INJURY"
+   ],
+   "effects": [
+    {
+     "stat": "HIT_DICE",
+     "amount": -1,
+     "when": [
+      "RANGED"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "injury-chest-wound",
+   "name": "Chest Wound",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "INJURY"
+   ],
+   "effects": [
+    {
+     "stat": "INJ_DICE",
+     "scope": "DEFENDING"
+    }
+   ]
+  },
+  {
+   "id": "injury-insomniac",
+   "name": "Insomniac",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "INJURY",
+    "UNKEYWORD:INFILTRATOR"
+   ]
+  },
+  {
+   "id": "injury-head-wound",
+   "name": "Head Wound",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "INJURY"
+   ]
+  },
+  {
+   "id": "injury-shell-shocked",
+   "name": "Shell-shocked",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "INJURY"
+   ]
+  },
+  {
+   "id": "injury-dark-memory",
+   "name": "Dark Memory",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "INJURY"
+   ],
+   "effects": [
+    {
+     "stat": "HIT_DICE",
+     "amount": -1,
+     "when": [
+      "MELEE"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "injury-paranoid",
+   "name": "Paranoid",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "INJURY"
+   ]
+  },
+  {
+   "id": "injury-lost-arm",
+   "name": "Lost Arm",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "INJURY"
+   ]
+  },
+  {
+   "id": "injury-leg-wound",
+   "name": "Leg Wound",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "INJURY"
+   ]
+  },
+  {
+   "id": "injury-expensive-treatment",
+   "name": "Expensive Treatment",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "INJURY"
+   ]
+  },
+  {
+   "id": "injury-possessed",
+   "name": "Possessed",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "INJURY"
+   ]
+  },
+  {
+   "id": "injury-muscle-damage",
+   "name": "Muscle Damage",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "INJURY"
+   ]
+  },
+  {
+   "id": "injury-minor-wound",
+   "name": "Minor Wound",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "INJURY"
+   ]
+  },
+  {
+   "id": "injury-hardened",
+   "name": "Hardened",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "INJURY",
+    "KEYWORD:NEGATE FEAR"
+   ],
+   "effects": [
+    {
+     "stat": "NEGATE_FEAR",
+     "scope": "ALWAYS"
+    }
+   ]
+  },
+  {
+   "id": "injury-prominent-scar",
+   "name": "Prominent Scar",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "INJURY"
+   ],
+   "effects": [
+    {
+     "stat": "HIT_DICE",
+     "when": [
+      "MELEE"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "stand-firm",
+   "name": "Stand Firm",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "parry",
+   "name": "Parry",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ],
+   "effects": [
+    {
+     "stat": "HIT_DICE",
+     "amount": -1,
+     "scope": "DEFENDING",
+     "when": [
+      "MELEE"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "close-quarters-combat",
+   "name": "Close Quarters Combat",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "relentless-charge",
+   "name": "Relentless Charge",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ],
+   "effects": [
+    {
+     "stat": "HIT_DICE",
+     "when": [
+      "MELEE",
+      "CHARGED"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "melee-proficiency",
+   "name": "Melee Proficiency",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ],
+   "effects": [
+    {
+     "stat": "HIT_DICE",
+     "when": [
+      "MELEE"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "strength-of-samson",
+   "name": "Strength of Samson",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL",
+    "KEYWORD:STRONG"
+   ],
+   "effects": [
+    {
+     "stat": "INJ_DICE",
+     "when": [
+      "MELEE"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hard-as-nails",
+   "name": "Hard as Nails",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "surgical-strike",
+   "name": "Surgical Strike",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "champion",
+   "name": "Champion",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "hunter",
+   "name": "Hunter",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ],
+   "effects": [
+    {
+     "stat": "IGNORE_COVER",
+     "when": [
+      "RANGED"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "gunslinger",
+   "name": "Gunslinger",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "far-shot",
+   "name": "Far Shot",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "sharp-eyes",
+   "name": "Sharp Eyes",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ],
+   "effects": [
+    {
+     "stat": "IGNORE_LONG_RANGE",
+     "when": [
+      "RANGED"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ranged-proficiency",
+   "name": "Ranged Proficiency",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ],
+   "effects": [
+    {
+     "stat": "HIT_DICE",
+     "when": [
+      "RANGED"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "snipers-nest",
+   "name": "Sniper's Nest",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "point-blank",
+   "name": "Point Blank",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "hip-shot",
+   "name": "Hip Shot",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "headshot",
+   "name": "Headshot",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "sixth-sense",
+   "name": "Sixth Sense",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "assassinate",
+   "name": "Assassinate",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ],
+   "effects": [
+    {
+     "stat": "HIT_DICE",
+     "when": [
+      "TARGET_NOT_ACTIVATED"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shadow-stalker",
+   "name": "Shadow Stalker",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ],
+   "effects": [
+    {
+     "stat": "HIT_DICE",
+     "amount": -1,
+     "scope": "DEFENDING",
+     "when": [
+      "LONG_RANGE"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "athletic",
+   "name": "Athletic",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "sprinter",
+   "name": "Sprinter",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "disengage",
+   "name": "Disengage",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "incoming",
+   "name": "Incoming",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "nimble",
+   "name": "Nimble",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "dodge",
+   "name": "Dodge",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ],
+   "effects": [
+    {
+     "stat": "HIT_DICE",
+     "amount": -1,
+     "scope": "DEFENDING",
+     "when": [
+      "RANGED"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "war-luck",
+   "name": "War-Luck",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "tis-but-a-scratch",
+   "name": "'Tis But a Scratch",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "bad-company",
+   "name": "Bad Company",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "scavenger",
+   "name": "Scavenger",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "skill-and-expertise",
+   "name": "Skill & Expertise",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "show-off",
+   "name": "Show Off",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "friends-in-high-places",
+   "name": "Friends In High Places",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "glory-hound",
+   "name": "Glory Hound",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "war-stories",
+   "name": "War Stories",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "expertise-move",
+   "name": "Skill & Expertise (Move)",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL-CHOICE"
+   ]
+  },
+  {
+   "id": "expertise-charge",
+   "name": "Skill & Expertise (Charge)",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL-CHOICE"
+   ]
+  },
+  {
+   "id": "expertise-retreat",
+   "name": "Skill & Expertise (Retreat)",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL-CHOICE"
+   ]
+  },
+  {
+   "id": "expertise-dash",
+   "name": "Skill & Expertise (Dash)",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL-CHOICE"
+   ]
+  },
+  {
+   "id": "expertise-own",
+   "name": "Skill & Expertise (own ACTION)",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL-CHOICE"
+   ]
   }
  ]
 }

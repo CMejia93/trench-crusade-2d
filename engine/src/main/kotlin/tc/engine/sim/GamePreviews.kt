@@ -24,7 +24,8 @@ fun GameState.routeTests(m: ModelState, plan: Plan, dash: Boolean, heart: Boolea
     var six = silverNext && silver[m.side] > 0   // Luck of the Devil (Piece of Silver), armed: the same roll
     // APP-235: Lustful, Leeching Presence and Unholy Hymns are read where the model starts
     val fixed = fixedTestParts(m).sumOf { it.second }
-    fun add(label: String, dice: Int = 0, always: Int = fixed) { out += label to (if (six && !m.acedia) SuccessRoll.passWithSix(dice + always + extra).toDouble() else riskyChance(m, dice + always + extra)); extra = 0; six = false }
+    var move = !dash && "expertise-move" in m.def.abilities && !(m.id == active?.id && act.expertDone)   // Skill & Expertise (Rulebook p.57): the first roll of a Move
+    fun add(label: String, dice0: Int = 0, always: Int = fixed) { val dice = dice0 + (if (move) 1 else 0); move = false; out += label to (if (six && !m.acedia) SuccessRoll.passWithSix(dice + always + extra).toDouble() else riskyChance(m, dice + always + extra)); extra = 0; six = false }
     if (dash && !act.dashed) add("RISKY DASH", dashDice(m) + agile(m) + lopingDash(m), fixedTestParts(m, "RISKY DASH").sumOf { it.second })
     if (isFlying(m)) { if (planHazards(m, plan).isNotEmpty()) add("RISKY WIRE"); return out }
     var from = m.pos; var danger = dangerousTo(from, m)
@@ -46,10 +47,10 @@ fun GameState.chargeTests(m: ModelState, t: ModelState, dive: Boolean): List<Pai
     val fixed = fixedTestParts(m).sumOf { it.second }
     if ("charge-of-hatred" in m.def.abilities) {
         val closest = enemiesOf(m).filter { sees(m, it) }.minOfOrNull { apart(m, it) }
-        if (closest != null && apart(m, t) > closest) out += "CHARGE OF HATRED" to riskyChance(m, fixed)
+        if (closest != null && apart(m, t) > closest) out += "CHARGE OF HATRED" to riskyChance(m, fixed + (if (expert(m, "CHARGE OF HATRED")) 1 else 0))
     }
     if (mines.isNotEmpty() && chargePlan(m, t, dive)?.let { haltStep(m, it.cells) >= 0 } == true) out += "DEFUSE MINE" to riskyChance(m, fixed)
-    if (dive) out += "DIVING CHARGE" to riskyChance(m, fixed)
+    if (dive) out += "DIVING CHARGE" to riskyChance(m, fixed + agile(m) + athletic(m) + (if (out.isEmpty() && expert(m, "DIVING CHARGE")) 1 else 0))
     return out
 }
 
@@ -420,7 +421,7 @@ fun GameState.explainTest(m: ModelState, label: String): tc.engine.rules.Explana
         "RISKY CLIMB" -> { climbDiceParts(m).forEach { (l, n) -> dice += diceLine(l, n, Names.model(m.def)) }; Tr.t("preview.climbing_a_sheer_surface_a") }
         "RISKY WIRE" -> Tr.t("preview.entering_dangerous_ground_barbed_wire")
         "CHARGE OF HATRED" -> Tr.t("preview.charging_a_target_that_is", "rule" to Names.rule("Charge of Hatred"))
-        "DIVING CHARGE" -> Tr.t("preview.diving_charge_a_risky_success")
+        "DIVING CHARGE" -> { agileParts(m).forEach { (l, n) -> dice += diceLine(l, n, Names.model(m.def)) }; if (athletic(m) != 0) dice += diceLine(Names.rule("Athletic"), 1, Names.model(m.def)); Tr.t("preview.diving_charge_a_risky_success") }
         "RISKY PRAYER" -> Tr.t("preview.god_is_with_us_a")
         "LEDGE" -> Tr.t("preview.taken_down_beside_a_ledge")
         "RISKY FORTIFY" -> Tr.t("preview.fortify_a_risky_success_roll")
@@ -441,6 +442,7 @@ fun GameState.explainCharge(m: ModelState, plan: Plan, target: ModelState? = nul
     val hatred = "charge-of-hatred" in m.def.abilities
     val bulky = bulkyCharge(m)
     val shock = "shock-charge" in m.def.abilities
+    val incoming = "incoming" in m.def.abilities && !hatred && !noChargeBonus(m)
     val none = noChargeBonus(m)
     val standing = active?.id == m.id && act.standingUp && "relentless" !in m.def.abilities   // Court p.15
     val rule = when {
@@ -455,6 +457,7 @@ fun GameState.explainCharge(m: ModelState, plan: Plan, target: ModelState? = nul
     val bonuses = chargeBonuses(m)
     val ok = bonuses.count { b -> chargeReachH(m, b, standing) >= plan.needH }
     val notes = ArrayList<String>()
+    if (incoming) notes += Tr.t("preview.incoming", "rule" to Names.rule("Incoming"))
     if (plan.dive) notes += Tr.t("preview.diving_charge_the_landing_is")
     for (c in minesOnRoute(m, plan.cells)) notes += Tr.t("preview.charge_sets_off_a_mine", "x" to c.x, "y" to c.y)
     val evading = target?.let { evadeOdds(m, it) }

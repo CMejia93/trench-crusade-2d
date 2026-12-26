@@ -31,8 +31,11 @@ private fun standardKit(data: GameData, base: ModelDef): List<String> {
     return (base.weapons + base.gear).filter { !Rosters.isInnate(data, base, it) && twin[it].let { p -> p == null || p !in base.weapons } }
 }
 
-/** The key the match plays the model by: its entry, its kit, its upgrades and what the campaign gave it. The variant's grants are added when it plays. */
-fun CampaignModel.key(data: GameData): String {
+/** The injuries that count only against the warbands written down for them (Rulebook p.54). */
+val ABOUT_A_FOE = setOf("injury-dark-memory", "injury-prominent-scar")
+
+/** The key the match plays the model by, against the warband named [foe]: its entry, its kit, its upgrades and what the campaign gave it. The variant's grants are added when it plays. */
+fun CampaignModel.key(data: GameData, foe: String? = null): String {
     val entry = data.models.getValue(base)
     val own = standardKit(data, entry)
     val toks = LinkedHashSet<String>()
@@ -48,8 +51,9 @@ fun CampaignModel.key(data: GameData): String {
     }
     upgrades.forEach { toks += it.id }
     if (promoted) toks += PROMOTED
-    toks += skills
-    toks += injuries
+    // Skill & Expertise plays by the ACTION chosen for it (Rulebook p.57)
+    toks += skills.map { if (it == "skill-and-expertise" && expertise != null) "expertise-" + expertise.lowercase() else it }
+    toks += injuries.filter { it !in ABOUT_A_FOE || foe in foes[it].orEmpty() }
     return if (toks.isEmpty()) base else (listOf(base) + toks.sorted()).joinToString("+")
 }
 
@@ -73,11 +77,11 @@ fun CampaignWarband.problems(data: GameData, budget: Int = Campaigns.START): Lis
     if (models.isEmpty()) emptyList() else Rosters.validate(data, toRoster(data, budget), rules()).filter { it.severity == Severity.ERROR }
 
 /** The warband of a match with the models [force] (their ids, in that order): model n of the match is model n of [force]. */
-fun CampaignWarband.toWarband(data: GameData, force: List<Int> = models.map { it.id }): Warband {
+fun CampaignWarband.toWarband(data: GameData, force: List<Int> = models.map { it.id }, foe: String? = null): Warband {
     val byId = models.associateBy { it.id }
     val who = force.map { byId.getValue(it) }
     val v = Variants.byId(variant)
-    return Warband(name, who.map { Variants.granted(v, it.key(data)) }, who.map { it.value }, who.map { it.shownName(data, variant) }, who.map { it.valueGlory },
+    return Warband(name, who.map { Variants.granted(v, it.key(data, foe)) }, who.map { it.value }, who.map { it.shownName(data, variant) }, who.map { it.valueGlory },
         arsenal.count { it.id == Rosters.GUN_BATTERY && variant == "ironwall" })
 }
 

@@ -515,6 +515,13 @@ fun GameState.legalActions(points: Boolean = false): List<Action> {
         for (w in fightWeapons(m).distinctBy { it.id }) for (f in alliesOf(m).filter { it.onTable && near(m, it) }) if (copiesLeft(m, w) > 0) out += Action.Fight(f.id, w.id)
     if (m.avoidId >= 0) out.removeAll { (it is Action.Shoot && it.targetId == m.avoidId) || (it is Action.Fight && it.targetId == m.avoidId) || (it is Action.Charge && it.targetId == m.avoidId) }
     if (capped) { out.retainAll { (it is Action.Move && act.moveOpen) || (it is Action.Dash && act.dashOpen) }; out += Action.End; return out.distinct() }
+    // Possessed (campaign, Rulebook p.54): more than 1" from every enemy, the first ACTION is a Dash, "even if another rule states that it cannot"; the first 3" lead
+    // straight away from where it started, "if it is possible"
+    if (possessedNow(m, isEngaged)) {
+        val runs = out.filterIsInstance<Action.Dash>().ifEmpty { if (db > 0) dashCells(m, db, moveCellsH(m, db, dash = true)).map { Action.Dash(it) } else emptyList() }
+        val straight = runs.filter { straightAway(m, it.to) }
+        if (runs.isNotEmpty()) return straight.ifEmpty { runs }
+    }
     val lure = m.lured
     if (lure != null && lure.alive && !act.movedOrCharged) {
         // Call of the Flesh: the first ACTION must be a Move, Charge or Retreat toward the caster.
@@ -555,6 +562,12 @@ fun GameState.legalActions(points: Boolean = false): List<Action> {
     out += Action.End
     return out.distinct()
 }
+
+internal fun GameState.possessedNow(m: ModelState, engaged: Boolean = enemiesOf(m).any { near(it, m) }) =
+    "injury-possessed" in m.def.abilities && !engaged && act.taken == 0 && !act.movedOrCharged && !act.dashed && !act.shot && !act.fought
+/** Ends 3" or more from where [m] stands, so the way there can begin with 3" in a straight line. */
+internal fun straightAway(m: ModelState, to: Pos): Boolean = Pt.centreOf(to).let { c ->
+    val dx = Geometry.toInches(c.x - m.at.x); val dy = Geometry.toInches(c.y - m.at.y); dx * dx + dy * dy >= 9 - Geometry.EPS }
 
 /** Rend the World at a point that is not an enemy's position (SIM-10): checked by [canRendAt], as point shots are by [canShootPoint]. */
 internal fun GameState.isRendAtPoint(m: ModelState, a: Action): Boolean {
@@ -599,6 +612,10 @@ internal fun GameState.applyAction(a: Action, rng: Rng, checked: Boolean = true)
     if (a is Action.Dash) act.moveOpen = false
     if (a is Action.Move) act.dashOpen = false
     act.halted = false
+    act.doing = when (a) {
+        is Action.Move -> Doing.MOVE; is Action.Dash -> Doing.DASH; is Action.Charge -> Doing.CHARGE; is Action.Retreat -> Doing.RETREAT
+        is Action.Cast -> Doing.OWN; else -> Doing.OTHER
+    }
     when (a) {
         is Action.End -> { if (legalActions().size > 1) act.endChosen = true; act.ended = true; note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.ends_its_activation", "m" to name(m))) }
         is Action.Move -> {
@@ -666,7 +683,7 @@ internal fun GameState.applyAction(a: Action, rng: Rng, checked: Boolean = true)
             else if (a.mode == "fullauto" && w.id == "autocannon") { note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.turns_the_to_full_auto", "m" to name(m), "weapon" to Names.weaponNamed("Autocannon"))); doShoot(m, model(a.targetId), fullAuto(w), rng) }
             else doShoot(m, model(a.targetId), w, rng, excruciate = a.mode == "excruciate" && canExcruciate(m, w))
         }
-        is Action.Fight -> doFight(m, model(a.targetId), data.weapon(a.weaponId), rng)
+        is Action.Fight -> doFight(m, model(a.targetId), data.weaponOf(m.def, a.weaponId), rng)
         is Action.Cast -> { doCast(m, a, rng); playTested() }   // APP-73: one whose roll never came still shows
     }
     // Charm of Acedia lasts until the caster's next Success Roll this Activation (Court p.40): an ACTION without one (a Move) leaves it in place.
@@ -711,7 +728,7 @@ internal fun GameState.temporalStrike(m: ModelState, first: ModelState, second: 
     val w = meleeWeapons(m).maxByOrNull { cache.get(attackContext(m, it, first, charged = true)).second.pDownOrWorse } ?: return
     act.fought = true
     note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.splits_itself_through_time", "m" to name(m), "rule" to Names.rule("Temporal Assassin")))
-    fun strike(t: ModelState) { repeat(cleaveCount(w, m)) { if (!over && t.alive && m.status == Status.ACTIVE && near(m, t)) resolveAttack(m, w, t, rng) } }
+    fun strike(t: ModelState) { cleave(m, w) { if (!over && t.alive && m.status == Status.ACTIVE && near(m, t)) resolveAttack(m, w, t, rng) } }
     note(Tr.t("log.turns.fights_with", "m" to name(m), "first" to name(first), "weapon" to Names.show(NameKind.WEAPON, w.id, w.name)))
     strike(first)
     if (over || !m.alive || !second.alive) return

@@ -1,0 +1,236 @@
+{
+ "rulesVersion": "1.1",
+ "trauma": {
+  "11": "dead",
+  "12": "captured",
+  "13": "injury-severe-nerve-damage",
+  "14": "injury-hand-wound",
+  "15": "injury-lost-an-eye",
+  "16": "injury-chest-wound",
+  "21": "injury-insomniac",
+  "22": "injury-head-wound",
+  "23": "injury-shell-shocked",
+  "24": "injury-dark-memory",
+  "25": "injury-paranoid",
+  "26": "injury-lost-arm",
+  "31": "injury-leg-wound",
+  "32": "injury-expensive-treatment",
+  "33": "injury-possessed",
+  "34": "injury-muscle-damage",
+  "35": "injury-minor-wound",
+  "36": "robbed",
+  "64": "injury-hardened",
+  "65": "bitter-lessons",
+  "66": "injury-prominent-scar"
+ },
+ "skills": {
+  "melee": [
+   "patron",
+   "stand-firm",
+   "parry",
+   "close-quarters-combat",
+   "relentless-charge",
+   "melee-proficiency",
+   "strength-of-samson",
+   "hard-as-nails",
+   "surgical-strike",
+   "champion",
+   "patron"
+  ],
+  "ranged": [
+   "patron",
+   "hunter",
+   "gunslinger",
+   "far-shot",
+   "sharp-eyes",
+   "ranged-proficiency",
+   "snipers-nest",
+   "point-blank",
+   "hip-shot",
+   "headshot",
+   "patron"
+  ],
+  "stealth": [
+   "patron",
+   "sixth-sense",
+   "assassinate",
+   "shadow-stalker",
+   "athletic",
+   "sprinter",
+   "disengage",
+   "incoming",
+   "nimble",
+   "dodge",
+   "patron"
+  ],
+  "wildcard": [
+   "patron",
+   "war-luck",
+   "tis-but-a-scratch",
+   "bad-company",
+   "scavenger",
+   "skill-and-expertise",
+   "show-off",
+   "friends-in-high-places",
+   "glory-hound",
+   "war-stories",
+   "patron"
+  ]
+ },
+ "patrons": [
+  {
+   "id": "antipope",
+   "name": "Antipope of Avignon",
+   "keywords": [
+    "BLACK GRAIL"
+   ],
+   "skills": [
+    "beelzebubs-wisdom",
+    "eye-of-beelzebub",
+    "feast-on-disease",
+    "infect-the-mind",
+    "silvered-tongue",
+    "swine-hybrid"
+   ]
+  },
+  {
+   "id": "bank-of-mammon",
+   "name": "Bank of Mammon",
+   "keywords": [
+    "HERETIC"
+   ],
+   "skills": [
+    "aureate-skin",
+    "crooked-dice",
+    "eternal-debt",
+    "money-can-buy-anything",
+    "plutocracy",
+    "unsecured-loan"
+   ]
+  },
+  {
+   "id": "diabolic-circle",
+   "name": "Diabolic Circle",
+   "keywords": [
+    "THE COURT"
+   ],
+   "skills": [
+    "gifted-familiar",
+    "mark-of-the-undying-worm",
+    "necromantic-ward",
+    "not-of-this-earth",
+    "tabula-rasa",
+    "trickery-and-illusion"
+   ]
+  },
+  {
+   "id": "infernal-noble",
+   "name": "Infernal Noble",
+   "keywords": [
+    "HERETIC",
+    "THE COURT"
+   ],
+   "skills": [
+    "30-pieces-of-silver",
+    "blessed-murder",
+    "blood-sacrifice",
+    "hellfire",
+    "lash-of-acheron",
+    "sadistic"
+   ]
+  },
+  {
+   "id": "learned-saint",
+   "name": "Learned Saint",
+   "keywords": [
+    "NEW ANTIOCH",
+    "PILGRIM"
+   ],
+   "skills": [
+    "favoured-by-god",
+    "healing-arts",
+    "knowledge-of-sciences",
+    "logistical-skills",
+    "pennies-from-heaven",
+    "walk-with-god"
+   ]
+  },
+  {
+   "id": "order-of-the-fly",
+   "name": "Order of the Fly",
+   "keywords": [
+    "BLACK GRAIL"
+   ],
+   "skills": [
+    "cockroach-vitality",
+    "deceit-of-beelzebub",
+    "eyes-of-the-fly",
+    "grail-plague",
+    "knight-of-the-flies",
+    "wings-of-the-fly"
+   ]
+  },
+  {
+   "id": "saint-of-the-salt",
+   "name": "Saint of the Salt",
+   "keywords": [
+    "PILGRIM"
+   ],
+   "skills": [
+    "light-of-the-world",
+    "listen-here-children",
+    "of-the-earth",
+    "regicidal",
+    "tend-to-the-flock",
+    "whats-mine-is-yours"
+   ]
+  },
+  {
+   "id": "sublime-gate",
+   "name": "Sublime Gate",
+   "keywords": [
+    "SULTANATE"
+   ],
+   "skills": [
+    "gures",
+    "imported-wares",
+    "janissary-training",
+    "rightly-guided",
+    "sultans-favour",
+    "sword-of-allah"
+   ]
+  },
+  {
+   "id": "temporal-lord",
+   "name": "Temporal Lord",
+   "keywords": [
+    "NEW ANTIOCH"
+   ],
+   "skills": [
+    "armour-and-equipment-procurement",
+    "melee-weapon-procurement",
+    "mendelist-chemicals",
+    "ranged-weapon-procurement",
+    "sniper-school",
+    "special-assault-training"
+   ]
+  },
+  {
+   "id": "warrior-saint",
+   "name": "Warrior Saint",
+   "keywords": [
+    "NEW ANTIOCH",
+    "PILGRIM",
+    "SULTANATE"
+   ],
+   "skills": [
+    "blessings-of-the-warrior-saint",
+    "david-and-goliath",
+    "dragonslayer",
+    "endure-the-suffering",
+    "on-your-knees",
+    "warriors-prayer"
+   ]
+  }
+ ]
+}

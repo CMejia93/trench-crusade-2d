@@ -24,6 +24,8 @@ data class Campaign(
     /** The game being prepared or played, from 1. */
     val round: Int = 1,
     val players: List<CampaignPlayer>,
+    /** The Campaign Phase being worked through after a game ([CampaignPhase]); null between games. */
+    val phase: Phase? = null,
     val version: Int = Campaigns.VERSION,
 )
 
@@ -79,7 +81,12 @@ data class CampaignModel(
     val promoted: Boolean = false,
     val xp: Int = 0,
     val skills: List<String> = emptyList(),
+    /** What the Trauma Table left on it, by rule id, Hardened and Prominent Scar included. */
     val injuries: List<String> = emptyList(),
+    /** Dark Memory and Prominent Scar: the names of the warbands they are about (Rulebook p.54), by injury id. */
+    val foes: Map<String, List<String>> = emptyMap(),
+    /** The ACTION chosen for Skill & Expertise (Rulebook p.57), an [Expertise] name. */
+    val expertise: String? = null,
     val scars: Int = 0,
     /** Promotion Dice rolled without a 6: after five the next one counts as a 6 (Rulebook p.55). */
     val promotionFails: Int = 0,

@@ -122,7 +122,10 @@ object Resolver {
             Cond.LIGHT_WEAPON -> "HEAVY" !in weapon.tags && "GRENADE" !in weapon.tags
         }
 
-        val active = (atkSrc + defSrc).filter { s -> s.e.conditions.all(::holds) }
+        val met = (atkSrc + defSrc).filter { s -> s.e.conditions.all(::holds) }
+        // Shadow Stalker (Rulebook p.57): only "if the attack would have the Long Range Ranged Attack modifier"
+        val noLong = met.any { it.e.stat == Stat.IGNORE_LONG_RANGE || it.e.stat == Stat.SHOTGUN }
+        val active = if (noLong) met.filterNot { it.ref == "shadow-stalker" } else met
         fun sum(stat: Stat) = active.filter { it.e.stat == stat }.sumOf { it.e.amount }
         fun has(stat: Stat) = active.any { it.e.stat == stat }
         fun src(stat: Stat) = active.firstOrNull { it.e.stat == stat }?.let { "${it.label} (${it.owner})" } ?: ""

@@ -41,7 +41,8 @@ internal val castCosts = mapOf(
     "undo-creation" to listOf(3), "dispassionate-gaze" to listOf(1), "entropys-arrow" to listOf(2), "raining-blood" to listOf(1, 2, 3), "necrotic-gaze" to listOf(0), "goetic-portal" to listOf(2), "greedy-hearts" to listOf(1), "fools-reward" to listOf(1),
 )
 
-private fun GameState.touchesTerrain(p: Pos) = (board.neighbors(p) + p).any { board.at(it).let { t -> t == Terrain.COVER || t == Terrain.BLOCKER || t == Terrain.WALL || t == Terrain.DIFFICULT || t == Terrain.DANGEROUS } }
+/** Is a model at [p] in contact with a terrain piece? */
+internal fun GameState.touchesTerrain(p: Pos) = (board.neighbors(p) + p).any { board.at(it).let { t -> t == Terrain.COVER || t == Terrain.BLOCKER || t == Terrain.WALL || t == Terrain.DIFFICULT || t == Terrain.DANGEROUS } }
 
 /** Hide / Fade: in contact with a terrain piece at least ½" high: an obstacle, a wall, or ground that rises beside the model. */
 private fun GameState.hidingSpot(m: ModelState) = (board.neighbors(m.pos) + m.pos).any { p ->
@@ -1126,8 +1127,8 @@ internal fun GameState.doCast(m: ModelState, a0: Action.Cast, rng: Rng) {
             when (parts[0]) {
                 "sacrifice" -> { t.status = Status.OUT; note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.is_sacrificed", "t" to name(t))) ; checkElimination() }
                 "move" -> { commandedMove(m, t, tc.engine.play.SLAVEMASTER, rng); endIfFallen(m) }   // RULES-36 (Court p.9): a Move ACTION
-                "fight" -> { val v = model(parts[1].toInt()); val w = data.weapon(parts[2]); offTurn(OffTurn.COMMANDED) { repeat(cleaveCount(w)) { if (!over && v.alive && t.alive && near(t, v)) resolveAttack(t, w, v, rng) } } }
-                "shoot" -> { val v = model(parts[1].toInt()); offTurn(OffTurn.COMMANDED) { if (!over) resolveAttack(t, data.weapon(parts[2]), v, rng) } }
+                "fight" -> { val v = model(parts[1].toInt()); val w = data.weaponOf(t.def, parts[2]); offTurn(OffTurn.COMMANDED) { cleave(t, w) { if (!over && v.alive && t.alive && near(t, v)) resolveAttack(t, w, v, rng) } } }
+                "shoot" -> { val v = model(parts[1].toInt()); offTurn(OffTurn.COMMANDED) { if (!over) resolveAttack(t, data.weaponOf(t.def, parts[2]), v, rng) } }
             }
         }
         "exquisite-pain" -> addBlood(t!!, a.cost, m)
