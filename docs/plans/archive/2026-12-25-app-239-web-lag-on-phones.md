@@ -109,7 +109,7 @@ Frames a second while the table turns, and the page's own ms a frame; portrait, 
 |---|---|---|---|---|---|
 | 1 | 2026-12-25T17:36:00-05:00 | 2026-12-25T18:08:36-05:00 | 0h 32m | `2951c053` | part: P1, P3.1, P3.2, P3.4; gate: 3D timings from both phones |
 | 2 | 2026-12-25T21:43:00-05:00 | 2026-12-25T22:09:11-05:00 | 0h 26m | `0dbd6a4d` | part: P3.3; the Samsung then drew 60 (timed 2026-12-25, 0.2.1172) |
-| 3 | 2026-12-25T23:25:00-05:00 | 2026-12-26T00:04:12-05:00 | 0h 39m | `4ad0b143` | done: P2, P4 |
+| 3 | 2026-12-25T23:25:00-05:00 | 2026-12-26T00:04:12-05:00 | 0h 39m | `c454fe31` | done: P2, P4 |
 
 ## Outcome (2026-12-26)
 **Intent.** The web page answers a tap at once and draws smoothly on Christian's iPhone 17 Pro and Samsung, in 3D and 2D.
