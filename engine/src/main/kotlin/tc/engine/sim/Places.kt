@@ -80,7 +80,7 @@ object Places {
         s(T.wreckedCart(), 17, 25, "convoy-2"),
         s(T.statue(TerrainPieces.StatueFigure.SAINT), 13, 13, "cross"),
         s(T.landmark(2, "Shrine"), 20, 32, "shrine"),
-        s(T.wireField(4, 2), 8, 14, "wire-1"),
+        s(T.wireField(4, 2), 24, 16, "wire-1"),   // on the way of the right side, which was the strong one (1,200 games)
         s(T.wireField(4, 2), 24, 32, "wire-2"),
         s(T.wreckedTank(), 12, 0, "tank"),
         s(T.craterField(4, 3), 8, 0, "holes-1"),
