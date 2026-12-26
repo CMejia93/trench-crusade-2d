@@ -329,8 +329,8 @@ class MapPickerTest {
         for (sc in Scenario.all) {
             val own = Maps.madeFor(sc.id)
             // SCENARIOS-22: II and XI have one plain table each, with their mandatory pieces, until SCENARIOS-20 and SCENARIOS-21 give them a place
-// SCENARIOS-21: the Canal Docks are IX's only table, since no other has a trench from edge to edge (p.32, Trench Lines)
-            assertTrue(own.size >= if (Maps.byId(sc.mapId!!) in Maps.scenarioTables || sc == Scenario.IX) 1 else 2, "${sc.id} has ${own.size} tables built for it")
+            // SCENARIOS-21: the Canal Docks are the only table of IX (no other has a trench from edge to edge, p.32) and the Crossroads of III (its Reliquaries stand free, p.81)
+            assertTrue(own.size >= if (Maps.byId(sc.mapId!!) in Maps.scenarioTables || sc == Scenario.IX || sc == Scenario.III) 1 else 2, "${sc.id} has ${own.size} tables built for it")
             assertTrue(own.any { it.id == sc.mapId }, "${sc.id}'s default table is not built for it")
             for (l in own) assertEquals(null, sc.misfit(l), "${sc.id} does not fit ${l.id}, which is built for it")
         }

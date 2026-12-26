@@ -14,6 +14,9 @@ import tc.engine.dice.Rng
 import tc.engine.dice.SeededRng
 import tc.engine.rules.ResolvedAttack
 import tc.engine.sim.Action
+import tc.engine.sim.awaitingOf
+import tc.engine.sim.placesLeft
+import tc.engine.sim.reinforcementSpots
 import tc.engine.sim.castBlocked
 import tc.engine.sim.MarkerTake
 import tc.engine.sim.legalTakes
@@ -320,6 +323,9 @@ import kotlin.concurrent.Volatile
 /** SIM-25: a Grand Cannon gun battery on the table: `mine` is whether it is yours, `fired` whether it was used this Turn. */
 @Serializable data class BatteryView(val mine: Boolean, val cells: Set<Pos>, val fired: Boolean)
 
+/** SCENARIOS-23: a marker of the scenario, its middle at ([x], [y]) inches. [owner]: who has claimed it this Turn, 0 = you, 1 = the opponent, -1 = nobody. */
+@Serializable data class MarkerView(val kind: tc.engine.sim.SceneMarkerKind, val number: Int, val x: Float, val y: Float, val at: Pos, val owner: Int = -1)
+
 @Serializable data class ViewState(
     val turn: Int, val maxTurns: Int, val scenarioName: String, val models: List<ModelView>,
     val vpMine: Int, val vpTheirs: Int, val log: List<String>, val objectives: List<Pos>,
@@ -357,6 +363,12 @@ import kotlin.concurrent.Volatile
     val silver: Int = 0,
     /** SCENARIOS-22: what you picked in secret after deployment, and what the opponent has revealed of its own (all of it once the game is over). */
     val picks: tc.engine.sim.ScenePicks = tc.engine.sim.ScenePicks(), val picksTheirs: tc.engine.sim.ScenePicks = tc.engine.sim.ScenePicks(),
+    /** SCENARIOS-23: the Reliquaries or Supply Caches on the table. */
+    val markers: List<MarkerView> = emptyList(),
+    /** SCENARIOS-23: how many reinforcements each side still has to come. */
+    val waitingMine: Int = 0, val waitingTheirs: Int = 0,
+    /** SCENARIOS-23: you attack (true) or defend (false); null in a scenario without the two. */
+    val attacking: Boolean? = null,
 ) {
     companion object { val EMPTY = ViewState(0, 0, "", emptyList(), 0, 0, emptyList(), emptyList(), null) }
 }
@@ -565,6 +577,10 @@ class SeatOptions {
      */
     @Serializable data class Deploy(
         val remaining: List<ModelState>, val zones: Map<Int, Set<Pos>>, val redeploy: Boolean = false, val batteries: Int = 0, val batteryAnchors: Set<Pos> = emptySet(),
+        /** SCENARIOS-23: how many models you may still deploy, where the scenario sets a limit (a big base may take two); the others wait. -1: no limit. */
+        val places: Int = -1,
+        /** SCENARIOS-23: the start of a Turn: [remaining] are reinforcements, and this many may (and must) still arrive now. 0: the deployment itself. */
+        val arriving: Int = 0,
     ) : Prompt {
         /** The player places a gun battery now: it was picked, or no model is left. */
         fun placesBattery(picked: Boolean) = batteries > 0 && batteryAnchors.isNotEmpty() && (picked || remaining.isEmpty())
@@ -1068,7 +1084,7 @@ class InteractiveSession(
                     // Each model's own cells: its base and its deployment rules decide where it may go, not those of the first one in the list.
                     val zones = remaining.associate { it.id to Deployment.allowedCells(state, it) }
                     val guns = state.batteriesToDeploy(side).size; val anchors = if (guns > 0) state.batteryAnchors(side) else emptySet()
-                    ask(side, Prompt.Deploy(remaining, zones, batteries = guns, batteryAnchors = anchors)) { a -> a is DeployChoice.Auto || (a is DeployChoice.PlaceBattery && a.at in anchors) || (a is DeployChoice.Place && a.model in remaining && a.at in zones[a.model.id].orEmpty() && (a.pt == null || (a.pt.cell == a.at && Deployment.pointOk(state, a.model, a.pt)))) } as DeployChoice
+                    ask(side, Prompt.Deploy(remaining, zones, batteries = guns, batteryAnchors = anchors, places = state.placesLeft(side) ?: -1)) { a -> a is DeployChoice.Auto || (a is DeployChoice.PlaceBattery && a.at in anchors) || (a is DeployChoice.Place && a.model in remaining && a.at in zones[a.model.id].orEmpty() && (a.pt == null || (a.pt.cell == a.at && Deployment.pointOk(state, a.model, a.pt)))) } as DeployChoice
                 }
                 Game(state, players, memory).play(rng)
                 publish(Prompt.GameOver(summary()))
@@ -1222,6 +1238,11 @@ class InteractiveSession(
         val cells = if (state.board.decks.isEmpty()) zone else zone.filterTo(HashSet()) { state.board.deckOver(it) == null || it.up == up }.ifEmpty { zone }
         val g = state; val fx = x * 100f; val fy = y * 100f
         fun d(p: tc.engine.sim.Pt) = (p.x - fx) * (p.x - fx) + (p.y - fy) * (p.y - fy)
+        // SCENARIOS-23: a reinforcement goes only on the points that touch the edge
+        if (model.awaiting) {
+            val p = g.reinforcementSpots(model).values.flatten().minByOrNull { d(it) } ?: return null
+            return DragSnap(p.cell, p.x / 100f, p.y / 100f, 0f, 0f, g.rad(model).toFloat(), p)
+        }
         val to = cells.minWith(compareBy({ d(g.ptOf(model, it)) }, { it.y }, { it.x }))
         val spot = g.ptOf(model, to); val r = g.rad(model).toFloat()
         val under = tc.engine.sim.Pt(Math.round(fx), Math.round(fy), to.up).cell
@@ -1814,6 +1835,9 @@ class InteractiveSession(
             history = synchronized(historyLog) { historyLog.toList() }.let { es -> if (two) es.map { it.told(Tr.lang) } else es },
             activationNo = activationNo, logFrom = maxOf(0, log.size - 200),
             picks = picks, picksTheirs = picksTheirs,
+            markers = g.scene.markers.filter { !it.gone }.map { MarkerView(it.kind, it.number, it.at.x / 100f, it.at.y / 100f, it.at.cell, if (it.claimedBy < 0) -1 else if (it.claimedBy == side) 0 else 1) },
+            waitingMine = g.awaitingOf(side).size, waitingTheirs = g.awaitingOf(1 - side).size,
+            attacking = if (g.scene.attacker < 0) null else g.scene.attacker == side,
         )
     }
 
@@ -2126,6 +2150,18 @@ class InteractiveSession(
             return ask(Prompt.ChooseCell(card)) { it is Pos && (it in card.options || it == card.stay) } as Pos
         }
 
+        /** SCENARIOS-23: the rest of this Turn's reinforcements of this seat come on by themselves. */
+        private var restOf = 0
+        override fun reinforce(g: GameState, side: Int, spots: Map<ModelState, Map<Pos, List<tc.engine.sim.Pt>>>, left: Int): DeployChoice.Place? {
+            if (!manualDeploy || restOf == g.turn) return null
+            val a = ask(Prompt.Deploy(spots.keys.toList(), spots.entries.associate { (m, z) -> m.id to z.keys }, arriving = left)) {
+                it is DeployChoice.Auto || (it is DeployChoice.Place && spots[it.model]?.get(it.at)?.let { pts -> it.pt == null || it.pt in pts } == true)
+            }
+            if (a is DeployChoice.Place) return a
+            restOf = g.turn
+            return null
+        }
+
         override fun faithfulFollowers(g: GameState, m: ModelState, monk: ModelState): Boolean {
             if (!blessingPrompts) return super.faithfulFollowers(g, m, monk)
             return ask(Prompt.FaithfulFollowers(m, monk)) { it is Boolean } as Boolean
@@ -2247,7 +2283,7 @@ class InteractiveSession(
 
         override fun goFirst(g: GameState, side: Int): Boolean {
             if (!blessingPrompts) return true
-            val n = { x: Int -> g.models.count { it.side == x && it.status == tc.engine.sim.Status.ACTIVE } }
+            val n = { x: Int -> g.models.count { it.side == x && it.status == tc.engine.sim.Status.ACTIVE && !it.awaiting } }
             return ask(Prompt.GoFirst(side, g.turn, n(side), n(1 - side))) { it is Boolean } as Boolean
         }
 

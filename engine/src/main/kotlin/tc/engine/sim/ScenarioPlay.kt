@@ -23,6 +23,16 @@ class SceneState {
     val infiltrated = HashSet<Int>()
     /** King of the Hill: the objectives each model has been on, by its id. */
     internal val climbed = HashMap<Int, HashSet<Int>>()
+    /** VII (Rulebook p.89): the side that attacks; -1 in a scenario without an attacker. */
+    var attacker = -1
+    /** SCENARIOS-23, by side: how many models it may deploy ([ScenarioRules.deployCap]), the attacker's D3 included. */
+    val cap = IntArray(2)
+    /** III and VII: the Reliquaries or Supply Caches, in the order of their numbers. One that is [SceneMarker.gone] keeps its place in the list. */
+    val markers = ArrayList<SceneMarker>()
+    /** Relic Hunter: the Reliquaries each model has claimed; Rampage: the caches each has destroyed. By model id. */
+    internal val claims = HashMap<Int, HashSet<Int>>()
+    /** Implacable Control: for each model id the last Turn it ended its Activation by Reliquary 5 or 6, and how many Turns running. */
+    internal val guarding = HashMap<Int, Pair<Int, Int>>()
 }
 
 /** The marker picks of a side as a screen shows them ([tc.engine.play.ViewState.picks]): model ids, and the number of an objective; -1 for none (or not revealed). */
@@ -139,6 +149,7 @@ internal class Goal(val on: Double, val near: Double = 0.0, val steps: (Pos) -> 
 
 /** SCENARIOS-22: the goals of [m]'s side in its scenario, for `aiObjectiveValue`: worth more the more Turns are left to score them, and less when the side holds them already. */
 internal fun GameState.goals(m: ModelState): List<Goal> {
+    if (scenario.rules.hasMarkers) return markerGoals(m)
     if ("Trench Raider" in scenario.deedVp && "Trench Raider" !in deeds[m.side]) {
         val v = scenario.deedVp.getValue("Trench Raider") * 12.0 * 2
         return raidSections(m.side).map { sec -> Goal(v) { p -> sec.minOf { cheb(p, it) } } }
@@ -168,6 +179,7 @@ internal fun GameState.visitAll() { if ("King of the Hill" in scenario.deedVp) f
 /** The deeds and VP of the scenario for an enemy [t] that [a] took Out of Action with [w]. [fell]: the Fall did it, not the attack itself (Rulebook p.78). */
 internal fun GameState.sceneKill(a: ModelState, w: tc.engine.data.WeaponDef, t: ModelState, dive: Boolean, fell: Boolean) {
     val s = a.side; val melee = w.kind == WeaponKind.MELEE
+    markerKill(a, t)
     if (scenario.rules.diveVp > 0 && dive && melee && !fell) {
         vp[s] += scenario.rules.diveVp
         note(DETAIL + Tr.t("log.scene.dive_vp", "side" to side(s), "vp" to scenario.rules.diveVp, "m" to name(a)))
@@ -199,12 +211,14 @@ internal fun GameState.marksDown() {
 
 /** Linebreaker (II, Rulebook p.80): [m]'s Activation has ended; the Asset that did not infiltrate ends it in the enemy Deployment Zone. */
 internal fun GameState.sceneActivationEnd(m: ModelState) {
+    guardRelic(m)
     if ("Linebreaker" !in scenario.deedVp || m.id != scene.asset[m.side] || !m.alive || !m.onTable || m.id in scene.infiltrated || "Linebreaker" in deeds[m.side]) return
     if (Deployment.inZone(this, 1 - m.side, m.pos)) { reveal(m.side, m); deed(m.side, "Linebreaker") }
 }
 
 /** The end of a Turn, before the VP for objectives held: II's 1 VP for each objective within 1" of one of a side's models (Rulebook p.80). */
 internal fun GameState.sceneTurnEnd() {
+    scoreClaims()
     val near = scenario.rules.nearVp
     if (near > 0) for (o in scenario.objectives) for (s in 0..1) if (models.any { it.side == s && it.onTable && objectiveGap(o, it) <= 1 + Geometry.EPS }) {
         vp[s] += near
@@ -216,6 +230,7 @@ internal fun GameState.sceneTurnEnd() {
 internal fun GameState.sceneGameEnd() {
     val r = scenario.rules
     marksDown()
+    scoreRaid()
     fun score(s: Int, n: Int, key: String, vararg args: Pair<String, Any?>) { vp[s] += n; note(Tr.t(key, "side" to side(s), "vp" to n, *args)) }
     if (r.secretPicks == SecretPicks.MARKS) for (s in 0..1) {
         scene.marks[s].forEach { reveal(s, model(it)) }

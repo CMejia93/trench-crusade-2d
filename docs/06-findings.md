@@ -13,9 +13,11 @@
 
 Add findings once, at the end of a task, with the other docs (05-code-conventions.md, "Writing the docs"), and re-read this file first. If a finding is already listed, add to that line instead of making a new one. Remove a finding only when it moves to 03, or when Christian or the planner drops it (say why in the commit message).
 
-Next free: APP-240, BUILDER-33, SIM-61, RULES-38, MOVE-23, SCENARIOS-30, BUILD-38, TEST-25, DOCS-18.
+Next free: APP-240, BUILDER-33, SIM-62, RULES-38, MOVE-23, SCENARIOS-31, BUILD-38, TEST-25, DOCS-18.
 
 ## Findings
+- **SCENARIOS-30** [THREAD] (SCENARIOS-23, `sim/ScenarioTasks.kt`): a scenario ACTION is an `Action.Cast` with an id of its own (`CLAIM_RELIC`, `DESTROY_CACHE`) and the marker in `cmd`, not the `Action.Task` the plans name: the app, the odds, the line and the replay already carry it. The next scenarios add an id to `specialOptions`, `doSpecial` or `doCast`, `castLabel`, `actionRoll`, `pickAction` in `Ai.kt` and `spellName` in the app, and a kind to `SceneMarkerKind`. Affects: SCENARIOS-24, SCENARIOS-25, SCENARIOS-27, SCENARIOS-28.
+- **SIM-61** [THREAD] (SCENARIOS-23, `ScenarioTest`, 60 AI games of each scenario): the AI of VII goes for caches by itself but plans no more: a defender never screens its caches as a group, nobody saves a HEAVY weapon for one, and the deeds of III and VII are scored only by chance. In III three models a side claim little (about 2 VP a game, three games in ten drawn). With SIM-60.
 - **SIM-60** [THREAD] (SCENARIOS-22, `ScenarioTest`, 60 AI games of each scenario): the AI goes for objectives and its Marks' worth but not for the Glorious Deeds of II and XI: only Kill their Leaders and Back to the Mud were ever scored. It could send its Asset into the enemy zone late in the game (Linebreaker), let the Asset strike the Marks, shoot from one objective at a taller one, and value a Diving Charge's extra VP in XI.
 - **BUILDER-32** [CODE] (BUILDER-24 P1, `TrenchCompanionExport.model`): the export writes a weapon a model carries twice only once (`distinctBy` name), and `TrenchCompanion.import` reads equipment into a set, so the second copy is lost both ways. The export now says so; to carry it, needs how a real Trench Companion file writes two copies.
 - **TEST-24** [CODE] (CI run 51854832359 on `63418e59`, main after PR 251): `HudLayoutTest.deployRowHasATokenAndInfoPerModel` (app tests) failed once with "the row is gone" and passed on a re-run of the same commit; the change touched no HUD code. Likely flaky; find what the test waits for.

@@ -113,7 +113,7 @@ object Simulator {
         }
         deploy(0, a, aOnLeft)
         deploy(1, b, !aOnLeft)
-        return GameState(data, board, models, maxTurns ?: scenario.turns, cache, log, scenario, if (aOnLeft) 0 else 1).also { it.warbandCosts = costsOf(a, b); it.warbandGlory = gloryOf(a, b); it.autoAltars(); it.addBatteries(a, b); it.autoBatteries(); it.useSmokescreens(); it.secretPicks { null } }
+        return GameState(data, board, models, maxTurns ?: scenario.turns, cache, log, scenario, if (aOnLeft) 0 else 1).also { it.warbandCosts = costsOf(a, b); it.warbandGlory = gloryOf(a, b); it.autoScene(rng); it.autoAltars(); it.addBatteries(a, b); it.autoBatteries(); it.useSmokescreens(); it.secretPicks { null } }
     }
 
     /** A game with every model created but not yet on the table (positions are -1,-1); [Deployment] then places them. */
