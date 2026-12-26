@@ -238,6 +238,11 @@ internal fun HdBoardPane(
     val blastShape = remember(board, blast?.blast) { blast?.blast?.let { BlastShape.of(board, it) } }   // APP-168
     // APP-204: the low cover the model looks over is not drawn while its Eye view is open; turning and zooming change nothing here
     val leftOut = remember(board, eye?.eye, eye?.base, eye?.feet, standees, view.activeId) { eye?.leftOut(board, standees.filter { it.id != view.activeId }).orEmpty() }
+    // APP-242: read here, not in the effect, so that a colour picked in Options shows at once
+    val ringKey = listOf(view.objectives, view.objectiveOwners, view.sectionOwners, SideColors.mine, SideColors.theirs)
+    val rings = remember(board, ringKey) {
+        scoreAreas(board, view.objectives, view.objectiveOwners, view.sectionOwners).map { a -> ownerColour(a.owner).let { TableRenderer.ObjectiveRing(a.area, it.red, it.green, it.blue, a.owner >= 0) } }
+    }
     // push what is shown to the 3D scene after every composition (each call is cheap when nothing changed)
     sheets.arrived   // APP-120: read here, so that art that comes later is put up
     SideEffect {
@@ -245,7 +250,8 @@ internal fun HdBoardPane(
             renderer.setSaver(saver || slow > 0); renderer.setBloom(slow < 2)
             renderer.setBoard(board, level == 1, view.batteries.filter { it.fired }.flatMapTo(HashSet()) { it.cells }, leftOut)
             renderer.setHaze(view.smoke, board)
-            renderer.setHighlights(overlays to view.objectives, hdMarks(overlays, view.objectives), board)
+            renderer.setHighlights(overlays, hdMarks(overlays), board)
+            renderer.setObjectives(ringKey, rings, board)
             renderer.setBaseDiscs(baseDiscs(view, filled), board)
             renderer.setMotion(fx, fxStart, view, board)
             renderer.setModels(view.models, view.activeId, board)
@@ -966,8 +972,8 @@ private fun hdRanges(range: RangeDraw?, path: PathDraw?): List<TableRenderer.Ran
     (range?.areas.orEmpty() + listOfNotNull(path?.path?.ring?.takeIf { it.isNotEmpty() }?.let { RangeArea(Overlay.PICKED, it) }))
         .map { a -> TableRenderer.Range(a.loops, a.color.red, a.color.green, a.color.blue, if (a.dashed) 0.16f else 0.22f, a.dashed) }
 
-/** The highlighted cells and objectives as marks the 3D scene lays on the table. */
-private fun hdMarks(overlays: Map<Pos, Overlay>, objectives: List<Pos>): List<TableRenderer.Mark> {
+/** The highlighted cells as marks the 3D scene lays on the table. */
+private fun hdMarks(overlays: Map<Pos, Overlay>): List<TableRenderer.Mark> {
     val out = ArrayList<TableRenderer.Mark>()
     for ((p, o) in overlays) {
         val c = when (o) {
@@ -978,7 +984,6 @@ private fun hdMarks(overlays: Map<Pos, Overlay>, objectives: List<Pos>): List<Ta
         if (o == Overlay.BLOCKED) { out += TableRenderer.Mark(p, c.red, c.green, c.blue, 0.14f, edges = 0, strike = true); continue }
         out += TableRenderer.Mark(p, c.red, c.green, c.blue, if (o == Overlay.PICKED) 0.5f else 0.25f, edges = if (o in REGIONS) regionEdges(overlays, p, o) else 15)
     }
-    for (o in objectives) out += TableRenderer.Mark(o, P.gold.red, P.gold.green, P.gold.blue, 0f, outlineOnly = true)
     return out
 }
 

@@ -92,6 +92,23 @@ class HuntAndHighGroundTest {
         assertEquals(listOf(2, 0), far.vp.toList())
     }
 
+    @Test fun `APP-242 II leads with the 1 VP of a model within 1 inch, and controlling beats being near (p80)`() {
+        val o = Scenario.II.objectives[0]
+        val beside = Pos(o.x - 5, o.y); val beside2 = Pos(o.x - 5, o.y + 1); val far = Pos(38, 1)
+        fun check(leader: Int, points: List<Int>, mine: Pos, theirs: Pos) {
+            val g = game(Scenario.II, Triple(0, soldier, mine), Triple(1, soldier, theirs))
+            assertEquals(points, g.objectivePoints(o).toList(), "$mine, $theirs"); assertEquals(leader, g.objectiveLeader(o), "$mine, $theirs")
+            // the forecast is the score
+            val forecast = (0..1).map { s -> Scenario.II.objectives.sumOf { g.objectivePoints(it)[s] } }; val before = g.vp.toList()
+            g.endTurn(SeededRng(1))
+            assertEquals(forecast, (0..1).map { g.vp[it] - before[it] })
+        }
+        check(0, listOf(1, 0), beside, far)
+        check(1, listOf(1, 2), beside, o)
+        check(-1, listOf(1, 1), beside, beside2)
+        check(-1, listOf(0, 0), Pos(5, 1), far)
+    }
+
     private fun hunt(vararg ms: Triple<Int, String, Pos>, turns: Int = 5): GameState = game(Scenario.II, *ms, turns = turns)
 
     @Test fun `II scores 2 VP for each Mark Out of Action and 3 for an Asset that is not, at the end (p80)`() {
@@ -176,8 +193,11 @@ class HuntAndHighGroundTest {
         val low = at(3); val high = at(6)
         val g = game(sc, Triple(0, soldier, low.first()), Triple(0, soldier, low.last()), Triple(1, soldier, high.first()), board = b)
         assertEquals(1, g.objectiveController(o))
+        assertEquals(1, g.objectiveLeader(o)); assertEquals(listOf(0, 2), g.objectivePoints(o).toList())
+        g.scene.priority[0] = 0; g.scene.priority[1] = 0
+        assertEquals(listOf(0, 2), g.objectivePoints(o).toList(), "APP-242: a secret priority objective is not given away")
         g.models[2].pos = low[low.size / 2]
-        assertEquals(0, g.objectiveController(o))
+        assertEquals(0, g.objectiveController(o)); assertEquals(0, g.objectiveLeader(o))
         // the same models in a scenario without the rule: numbers only
         val plain = game(Scenario.I.withMap(l), Triple(0, soldier, low.first()), Triple(0, soldier, low.last()), Triple(1, soldier, high.first()), board = b)
         assertEquals(0, plain.objectiveController(o))

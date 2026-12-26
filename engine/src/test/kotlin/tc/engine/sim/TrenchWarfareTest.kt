@@ -160,6 +160,26 @@ class TrenchWarfareTest {
         }
     }
 
+    @Test fun `APP-242 the forecast of the sections is what the end of the Turn scores, and leads with the side that scores more (p83)`() {
+        for (attacker in 0..1) {
+            fun side(attacks: Boolean) = if (attacks) attacker else 1 - attacker
+            // empty; the attacker alone; the defender alone; both: 2 VP to 1
+            for ((who, points, leader) in listOf(Triple(emptyList(), 0 to 0, -1), Triple(listOf(true), 3 to 0, side(true)), Triple(listOf(false), 0 to 2, side(false)), Triple(listOf(true, false), 2 to 1, side(true)))) {
+                val ms = listOf(Triple(0, soldier, far), Triple(1, soldier, Pos(30, 34))) + who.mapIndexed { k, a -> Triple(side(a), soldier, inside(1, 2 * k)) }
+                val g = game(*ms.toTypedArray()); g.scene.attacker = attacker
+                g.models.drop(2).firstOrNull()?.status = Status.DOWN   // a model Down in it counts
+                assertEquals(listOf(-1, leader, -1), g.sectionLeaders(), "$who, attacker $attacker")
+                assertEquals(points, g.sectionPoints()[1].let { it[attacker] to it[1 - attacker] })
+                val forecast = (0..1).map { s -> g.sectionPoints().sumOf { it[s] } }; val before = g.vp.toList()
+                g.scoreSections()
+                assertEquals(forecast, (0..1).map { g.vp[it] - before[it] })
+            }
+        }
+        val g = game(Triple(0, soldier, inside(0)), Triple(1, soldier, far)); g.scene.attacker = -1
+        assertEquals(listOf(-1, -1, -1), g.sectionLeaders(), "before the attacker is settled")
+        assertEquals(emptyList<Int>(), GameState(data, Scenario.I.board(), g.models, 4, cache, scenario = Scenario.I).sectionLeaders())
+    }
+
     @Test fun `at the end of Turn 5 the attacker rolls - on 3 or more the game ends after Turn 6 (p83)`() {
         for ((roll, last) in listOf(2 to 5, 3 to 6)) {
             val g = game(Triple(0, soldier, far), Triple(1, soldier, Pos(30, 34)))
@@ -237,6 +257,12 @@ class TrenchWarfareTest {
         val attacker = s.viewFor(0); val defender = s.viewFor(1)
         assertEquals(3, attacker.models.count { !it.mine }); assertEquals(3, defender.models.count { it.mine }); assertEquals(true, attacker.attacking); assertEquals(0, attacker.leftSide)
         assertEquals(12, attacker.markers.size); assertTrue(attacker.markers.all { it.kind == SceneMarkerKind.MINE && it.live == null && it.owner == 1 })
+        // APP-242: the sections go to both screens, and a view from before them still reads
+        assertEquals(3, attacker.sectionOwners.size); assertEquals(attacker.sectionOwners.map { if (it < 0) it else 1 - it }, defender.sectionOwners)
+        val json = kotlinx.serialization.json.Json { allowStructuredMapKeys = true }; val sent = tc.engine.play.ViewState.EMPTY.copy(sectionOwners = listOf(0, 1, -1))
+        val text = json.encodeToString(tc.engine.play.ViewState.serializer(), sent)
+        assertTrue("sectionOwners" in text); assertEquals(sent, json.decodeFromString(tc.engine.play.ViewState.serializer(), text))
+        assertEquals(tc.engine.play.ViewState.EMPTY, json.decodeFromString(tc.engine.play.ViewState.serializer(), json.encodeToString(tc.engine.play.ViewState.serializer(), tc.engine.play.ViewState.EMPTY)))
         assertEquals(6, defender.markers.count { it.live == true }); assertEquals(6, defender.markers.count { it.live == false })
         s.stop()
     }
