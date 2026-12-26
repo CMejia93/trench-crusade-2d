@@ -27,6 +27,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
@@ -748,6 +749,23 @@ internal fun sightTag(view: ViewState, board: Board, armed: Int?, range: RangeDr
     return Tr.num(JMath.round(tc.engine.play.Targeting.gap(a, t, board) * 10) / 10.0) + "\""
 }
 
+/**
+ * SCENARIOS-23: a marker of the scenario with its number, in both views: a Reliquary is a disc, ringed in the colour of the side that has claimed it this Turn (gold
+ * while nobody has); a supply cache is a crate.
+ */
+internal fun DrawScope.sceneMarker(k: tc.engine.play.MarkerView, o: Offset, r: Float, pen: TextPen) {
+    val rim = when (k.owner) { 0 -> SideColors.side(true); 1 -> SideColors.side(false); else -> P.gold }
+    val w = r * 0.22f
+    if (k.kind == tc.engine.sim.SceneMarkerKind.RELIC) {
+        drawCircle(if (k.owner < 0) Color(0xE6201A12) else rim.copy(alpha = 0.55f).compositeOver(Color(0xFF201A12)), r, o); drawCircle(rim, r, o, style = Stroke(w))
+    } else {
+        val at = Offset(o.x - r * 0.9f, o.y - r * 0.9f); val size = Size(r * 1.8f, r * 1.8f)
+        drawRect(Color(0xFF5A4024), at, size); drawRect(Color(0xFFC79A5B), at, size, style = Stroke(w))
+        for (y in listOf(-0.45f, 0.45f)) drawLine(Color(0x99C79A5B), Offset(at.x, o.y + r * y), Offset(at.x + size.width, o.y + r * y), w * 0.6f)
+    }
+    text(pen, "${k.number}", o.x, o.y + r * 0.42f, r * 1.2f, P.bone)
+}
+
 private fun DrawScope.drawTokens(
     view: ViewState, c: Float, paint: TextPen, pulse: Float, attackable: Set<Int>, armed: Int?,
     fx: Fx? = null, t: Float = 1f, preview: Int? = null,
@@ -792,6 +810,7 @@ private fun DrawScope.drawTokens(
         drawCircle(Color.Black.copy(alpha = 0.6f), c * 0.3f, o); drawCircle(SideColors.side(mine), c * 0.3f, o, style = Stroke(2.dp.toPx()))
         text(paint, "✹", o.x, o.y + c * 0.13f, c * 0.38f, P.amber)
     }
+    for (k in view.markers) sceneMarker(k, Offset(k.x * c, k.y * c), c * 0.42f, paint)
     for (m0 in view.models) {
         // While an animation plays, a mover is drawn part-way along its path, a striker swings or recoils in the manner of its
         // weapon, and a target that was just hit still shows its old state until the blow lands (see FxDraw.kt).

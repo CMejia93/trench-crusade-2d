@@ -14,6 +14,9 @@ import tc.engine.dice.Rng
 import tc.engine.dice.SeededRng
 import tc.engine.rules.ResolvedAttack
 import tc.engine.sim.Action
+import tc.engine.sim.awaitingOf
+import tc.engine.sim.placesLeft
+import tc.engine.sim.reinforcementSpots
 import tc.engine.sim.castBlocked
 import tc.engine.sim.MarkerTake
 import tc.engine.sim.legalTakes
@@ -321,7 +324,7 @@ import kotlin.concurrent.Volatile
 @Serializable data class BatteryView(val mine: Boolean, val cells: Set<Pos>, val fired: Boolean)
 
 /** SCENARIOS-23: a marker of the scenario, its middle at ([x], [y]) inches. [owner]: who has claimed it this Turn, 0 = you, 1 = the opponent, -1 = nobody. */
-@Serializable data class MarkerView(val kind: tc.engine.sim.MarkerKind, val number: Int, val x: Float, val y: Float, val at: Pos, val owner: Int = -1)
+@Serializable data class MarkerView(val kind: tc.engine.sim.SceneMarkerKind, val number: Int, val x: Float, val y: Float, val at: Pos, val owner: Int = -1)
 
 @Serializable data class ViewState(
     val turn: Int, val maxTurns: Int, val scenarioName: String, val models: List<ModelView>,

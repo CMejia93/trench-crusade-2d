@@ -228,7 +228,9 @@ private fun SlimBarButton(b: BarButton, layout: BarLayout, onPress: () -> Unit) 
 }
 
 /** APP-134: one side's line on the scoreboard. [vp] is null when the scenario shows none; [active] is the side whose model has the current Activation. */
-internal data class ScoreRow(val mine: Boolean, val faction: String?, val left: Int, val vp: Int?, val active: Boolean, val avatarKey: String? = null, val modelId: String? = null, val look: Int = 0)
+internal data class ScoreRow(val mine: Boolean, val faction: String?, val left: Int, val vp: Int?, val active: Boolean, val avatarKey: String? = null, val modelId: String? = null, val look: Int = 0,
+    /** SCENARIOS-23: how many of [left] are reinforcements still to come, and whether this side attacks (null: the scenario has no attacker). */
+    val waiting: Int = 0, val attacks: Boolean? = null)
 
 /** APP-134: the two rows, yours first: models not Out of Action ([forceCounts]), VP, and the side acting (the active model's, none between Activations). */
 internal fun scoreRows(view: ViewState, mineFaction: String?, theirFaction: String?, showVp: Boolean = true, avatar: String? = Settings.avatar): List<ScoreRow> {
@@ -237,8 +239,8 @@ internal fun scoreRows(view: ViewState, mineFaction: String?, theirFaction: Stri
     // APP-135: your avatar is the figure you picked ([avatar]), else your warband's leader; the opponent's is its leader
     val mineLeader = Avatars.leaderOf(view, true); val theirLeader = Avatars.leaderOf(view, false)
     return listOf(
-        ScoreRow(true, mineFaction, mine, view.vpMine.takeIf { showVp }, actingMine == true, avatar, mineLeader?.modelId, mineLeader?.look ?: 0),
-        ScoreRow(false, theirFaction, theirs, view.vpTheirs.takeIf { showVp }, actingMine == false, null, theirLeader?.modelId, theirLeader?.look ?: 0),
+        ScoreRow(true, mineFaction, mine, view.vpMine.takeIf { showVp }, actingMine == true, avatar, mineLeader?.modelId, mineLeader?.look ?: 0, view.waitingMine, view.attacking),
+        ScoreRow(false, theirFaction, theirs, view.vpTheirs.takeIf { showVp }, actingMine == false, null, theirLeader?.modelId, theirLeader?.look ?: 0, view.waitingTheirs, view.attacking?.not()),
     )
 }
 
@@ -269,7 +271,11 @@ internal fun HudScoreboard(rows: List<ScoreRow>, modifier: Modifier = Modifier, 
                 // APP-135: the side's avatar beside the badge (the picked figure, else the leader's; the badge again when there is no sheet)
                 if (r.avatarKey != null || !r.modelId.isNullOrEmpty()) AvatarImage(r.avatarKey, r.modelId, r.look, r.faction, r.mine, 24.dp, side, Modifier.testTag(if (r.mine) "avatar.mine" else "avatar.theirs"))
                 Text(Tr.t(if (r.mine) "ui.hud.side.you" else if (LocalTwoPlayers.current) "ui.hud.side.rival" else "ui.hud.side.ai"), color = P.bone, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                Text("\u265F${r.left}", color = P.bone, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                r.attacks?.let { a ->
+                    val role = Tr.t(if (a) "scene.attacker" else "scene.defender")
+                    Text(if (a) "\u2694" else "🛡", color = side, fontSize = 12.sp, maxLines = 1, modifier = Modifier.testTag("score.role").semantics { contentDescription = role })
+                }
+                Text(if (r.waiting > 0) "\u265F${r.left - r.waiting}+${r.waiting}" else "\u265F${r.left}", color = P.bone, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 r.vp?.let { Text("$it ${Tr.t("ui.map.vp")}", color = P.gold, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
                 if (r.active) Text("\u25B6", color = side, fontSize = 11.sp, maxLines = 1)
             }

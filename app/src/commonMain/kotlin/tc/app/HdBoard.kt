@@ -75,6 +75,7 @@ import tc.engine.play.ViewInsets
 import tc.engine.play.ModelView
 import tc.engine.sim.Board
 import tc.engine.sim.Geometry
+import tc.engine.sim.MARKER_MM
 import tc.engine.sim.Pos
 import kotlin.math.PI
 import kotlin.math.cos
@@ -743,6 +744,15 @@ private fun DrawScope.drawHdOverlay(
         val rim = (0..20).mapNotNull { i -> val q = 2 * PI * i / 20; pt(p.x + 0.5 + 0.4 * cos(q), y, p.y + 0.5 + 0.4 * sin(q)) }
         for (i in 1 until rim.size) drawLine(c, rim[i - 1], rim[i], 2.dp.toPx())
         pt(p.x + 0.5, y, p.y + 0.5)?.let { drawCircle(c, 3.dp.toPx(), it) }
+    }
+
+    // SCENARIOS-23: a Reliquary or a supply cache, standing on its spot with a ring on the ground the size of its base
+    for (k in view.markers) {
+        val y = stand(k.at) + 0.03; val r = Geometry.radius(MARKER_MM)
+        val c = if (k.owner < 0) P.gold else SideColors.side(k.owner == 0)
+        val rim = (0..20).mapNotNull { i -> val q = 2 * PI * i / 20; pt(k.x + r * cos(q), y, k.y + r * sin(q)) }
+        for (i in 1 until rim.size) drawLine(c, rim[i - 1], rim[i], 2.dp.toPx())
+        pt(k.x.toDouble(), y + 0.5, k.y.toDouble())?.let { sceneMarker(k, it, 10.dp.toPx(), TextPen()) }
     }
 
     // cover markers above the heads (APP-23)

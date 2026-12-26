@@ -28,10 +28,10 @@ internal const val CACHE_ATTACK = "SUPPLY CACHE"
 /** The size of a marker, for what is measured to its edge: the book prints none, so a round token of 25mm. */
 const val MARKER_MM = 25
 
-@Serializable enum class MarkerKind { RELIC, CACHE }
+@Serializable enum class SceneMarkerKind { RELIC, CACHE }
 
 /** A marker of the scenario on the table, its middle on [at]. [number]: the one printed on it, from 1. [lasts]: the Turn at whose end it is removed (0: none). */
-class SceneMarker(val kind: MarkerKind, val number: Int, val at: Pt, val lasts: Int = 0) {
+class SceneMarker(val kind: SceneMarkerKind, val number: Int, val at: Pt, val lasts: Int = 0) {
     /** Removed from the battlefield: a Reliquary whose Turns are over, a cache that is destroyed. */
     var gone = false
     /** The side that has claimed it this Turn; -1 for none. */
@@ -52,11 +52,11 @@ private fun GameState.byMarker(m: ModelState, k: SceneMarker) = markerGap(m, k) 
 
 // ---------- setting them up ----------
 
-/** Where [r] stands on [b]: the book's map is the battlefield, inside the rim. */
-internal fun relicPoint(b: Board, r: Relic) = Pt((b.fieldLeft + r.x) * Geometry.UNIT, r.y * Geometry.UNIT)
+/** Where [r] stands on [b]: the book's map is the battlefield without the rim and the parapets ([Maps.toBoard]). */
+internal fun relicPoint(b: Board, r: Relic) = Pt((b.fieldLeft + r.x + (if (r.x >= b.zoneDepth) b.parapet else 0)) * Geometry.UNIT, r.y * Geometry.UNIT)
 
 internal fun GameState.placeRelics() {
-    scenario.rules.relics.forEachIndexed { i, r -> scene.markers += SceneMarker(MarkerKind.RELIC, i + 1, relicPoint(board, r), r.lasts) }
+    scenario.rules.relics.forEachIndexed { i, r -> scene.markers += SceneMarker(SceneMarkerKind.RELIC, i + 1, relicPoint(board, r), r.lasts) }
 }
 
 /** Why the Reliquaries of [r] cannot stand on [b]: a model must be able to walk up to each; null when it can. */
@@ -114,7 +114,7 @@ internal fun GameState.placeCaches(rng: Rng, chooser: (side: Int) -> ((CellCard)
         val best = aiCacheCell(s, cells, rng)
         val card = CellCard(models.first { it.side == s }, Tr.t("scene.cache_title", "k" to k, "n" to total), Tr.t("scene.cache_ask"), cells, best)
         val at = chooser(s)?.invoke(card)?.takeIf { it in cells } ?: best
-        scene.markers += SceneMarker(MarkerKind.CACHE, k, Pt.centreOf(at))
+        scene.markers += SceneMarker(SceneMarkerKind.CACHE, k, Pt.centreOf(at))
         note(DETAIL + Tr.t("log.scene.cache_placed", "side" to side(s), "k" to k, "x" to at.x, "y" to at.y))
     }
 }
@@ -133,7 +133,7 @@ private fun GameState.aiCacheCell(s: Int, cells: List<Pos>, rng: Rng): Pos {
 
 /** The Reliquaries [m] can claim now: within 1" and not claimed this Turn (Rulebook p.81). */
 internal fun GameState.claimable(m: ModelState): List<Int> =
-    if (scenario.rules.relics.isEmpty()) emptyList() else scene.markers.indices.filter { i -> scene.markers[i].let { it.kind == MarkerKind.RELIC && !it.gone && it.claimedBy < 0 && byMarker(m, it) } }
+    if (scenario.rules.relics.isEmpty()) emptyList() else scene.markers.indices.filter { i -> scene.markers[i].let { it.kind == SceneMarkerKind.RELIC && !it.gone && it.claimedBy < 0 && byMarker(m, it) } }
 
 /** The Claim Reliquary ACTION: a Success Roll that is not Risky; on a Success the Reliquary is claimed for the rest of the Turn (Rulebook p.81). */
 internal fun GameState.claimRelic(m: ModelState, a: Action.Cast, rng: Rng) {
@@ -162,7 +162,7 @@ internal fun GameState.cacheAttacks(m: ModelState): List<Action.Cast> {
         fightWeapons(m).filter { it.kind == WeaponKind.MELEE && it.id != "trample" && it.id != "de-coronate" && copiesLeft(m, it) > 0 }.distinctBy { it.id }
     if (guns.isEmpty() && blades.isEmpty()) return out
     scene.markers.forEachIndexed { i, k ->
-        if (k.kind != MarkerKind.CACHE || k.gone) return@forEachIndexed
+        if (k.kind != SceneMarkerKind.CACHE || k.gone) return@forEachIndexed
         val gap = markerGap(m, k)
         if (gap <= 1 + Geometry.EPS) for (w in blades) out += Action.Cast(DESTROY_CACHE, cmd = "$i:${w.id}")
         for (w in guns) if (w.range != null && gap <= w.range + Geometry.EPS && gap >= minRange(w) && seesPoint(m, k.at.cell)) out += Action.Cast(DESTROY_CACHE, cmd = "$i:${w.id}")
@@ -204,7 +204,7 @@ internal fun GameState.attackCache(m: ModelState, a: Action.Cast, rng: Rng) {
     for (i in 1..cacheShots(m, w)) {
         if (over || k.gone || !m.alive || act.ended) break
         if (sure) emitMotion(Motion.Strike(m.id, Motion.Strike.POINT, w.name, w.kind == WeaponKind.RANGED, "HIT", Status.ACTIVE, FxStyle.of(w), w.id, landedAt = k.at.cell))
-        if (sure || attackPoint(m, k.at.cell, w, ctx, "${w.name} - ${Tr.t("scene.cache", "n" to k.number)}", rng)) destroyCache(m, k)
+        if (sure || attackPoint(m, k.at.cell, w, ctx, Tr.t("card.scene.cache_title", "weapon" to shown, "n" to k.number), rng)) destroyCache(m, k)
         else note(DETAIL + Tr.t("log.scene.cache_stands", "n" to k.number))
     }
     if ("RELOAD" in w.tags && !act.ended) { endAct(EndReason.RELOAD, w.name); note(DETAIL + Tr.t("log.attacks.must_reload_activation_ends", "m" to name(m))) }
@@ -253,7 +253,7 @@ internal fun GameState.scoreRaid() {
 internal fun GameState.markerKill(a: ModelState, t: ModelState) {
     if (!scenario.rules.hasMarkers || t.side == a.side) return
     if (a.enemyKills >= 3) deed(a.side, "Blood Sacrifice")
-    if (scene.markers.any { it.kind == MarkerKind.RELIC && !it.gone && byMarker(t, it) }) deed(a.side, "Protect the Relic")
+    if (scene.markers.any { it.kind == SceneMarkerKind.RELIC && !it.gone && byMarker(t, it) }) deed(a.side, "Protect the Relic")
     if (scene.attacker == t.side && Geometry.overlapped(t.at, rad(t)).any { Deployment.inZone(this, a.side, it) }) deed(a.side, "Stop Them!")
 }
 
@@ -270,11 +270,15 @@ internal fun GameState.guardRelic(m: ModelState) {
 /** What the AI wants of the markers ([goals]): a Reliquary for the Turns it can still be claimed in, less when it is claimed; a cache to destroy, or to stand by. */
 internal fun GameState.markerGoals(m: ModelState): List<Goal> = scene.markers.filter { !it.gone }.map { k ->
     val r = scenario.rules
-    val worth = if (k.kind == MarkerKind.RELIC) {
+    val worth = if (k.kind == SceneMarkerKind.RELIC) {
         val turns = minOf((if (k.lasts > 0) k.lasts else maxTurns) - turn + 1, 2)
-        12.0 * r.claimVp * turns * (if (turn >= maxTurns) 2.0 else 1.0) * (if (k.claimedBy >= 0) 0.5 else 1.0)
+        // one model is enough for each: with a friend there already the others look for another
+        val kept = models.any { it !== m && it.side == m.side && it.onTable && cheb(it.pos, k.at.cell) <= 2 && byMarker(it, k) }
+        12.0 * r.claimVp * turns * (if (turn >= maxTurns) 2.0 else 1.0) * (if (k.claimedBy >= 0 || kept) 0.5 else 1.0)
     } else if (m.side == scene.attacker) 12.0 * (r.cacheVp + r.cacheKeptVp) else 12.0
-    Goal(worth) { p -> maxOf(0, cheb(p, k.at.cell) - 1) }
+    // on it: within 1", with the base in the middle of its cell
+    val reach = 1 + rad(m) + Geometry.radius(MARKER_MM)
+    Goal(worth) { p -> if (apart(Pt.centreOf(p), k.at) <= reach) 0 else maxOf(1, cheb(p, k.at.cell) - 1) }
 }
 
 /** What claiming the Reliquary or destroying the cache of [a] is worth to the AI, before the chance of it; 0: not worth an ACTION. */

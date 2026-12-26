@@ -67,7 +67,7 @@ class NamesEsTest {
     /** APP-173: the deeds table, the log and the scenario lines show the Spanish name; the game's own key stays English. */
     @Test fun `every Glorious Deed is shown in Spanish and Petty Noble by its rule name`() {
         val keys = (Scenario.all.flatMap { it.deedVp.keys + it.unscoredDeeds } + ScenarioBrief.savedMatchDeeds + "Gather Knowledge").distinct()   // a Combat Biologist's own (RULES-34); Petty Noble has its rule's name
-        assertEquals(23, keys.size)
+        assertEquals(31, keys.size)
         assertEquals(keys.map { ScenarioBrief.slug(it) }.toSet(), table.getValue("deed").keys, "a name for no deed")
         Tr.with(Lang.ES) {
             for (d in keys) assertEquals(table.getValue("deed").getValue(ScenarioBrief.slug(d)), Names.shown(d))

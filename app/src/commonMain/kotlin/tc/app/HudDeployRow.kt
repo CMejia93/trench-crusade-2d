@@ -82,7 +82,7 @@ internal fun HudDeployRow(
     onPickGun: () -> Unit = {}, gunDrag: PieceDrag? = null, column: Boolean = false,
 ) {
     val rowAt = remember { arrayOfNulls<LayoutCoordinates>(1) }
-    val title = if (prompt.redeploy) Tr.t("ui.game.deploy.redeploy", "rule" to ruleName("Rapid Redeployment").uppercase()) else Tr.t("ui.game.deploy.drag")
+    val title = if (prompt.redeploy) Tr.t("ui.game.deploy.redeploy", "rule" to ruleName("Rapid Redeployment").uppercase()) else listOfNotNull(deployLimit(prompt), Tr.t("ui.game.deploy.drag")).joinToString(" · ")
     RowFrame(title, note, column, modifier.onGloballyPositioned { rowAt[0] = it }) {
         // over the row itself the finger offers no cell
         val offRow: (Offset) -> Offset? = { w ->
