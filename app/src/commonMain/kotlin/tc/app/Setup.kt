@@ -493,7 +493,7 @@ internal fun tableChoices(st: SetupState): List<Choice<String?>> {
     return listOf(Choice<String?>(null, "★ ${shownName(st.ownMap.name)}", group = built, selected = st.picked == null)) +
         st.suited.drop(1).map { of(it, built) } +
         (st.rest - Maps.generated.toSet()).map { of(it, Tr.t("ui.setup.table.other")) } +
-        Maps.generated.map { of(it, Tr.t("ui.setup.table.random")) } +
+        (Maps.generated - st.ownMap).map { of(it, Tr.t("ui.setup.table.random")) } +
         // APP-200: your own maps, by the name you typed
         st.own.map { m ->
             val l = m.layout

@@ -63,7 +63,7 @@ class SetupStateTest {
         for (sc in Scenario.all) {
             val g = groups(sc); val all = g.values.flatten()
             assertEquals(sc.id, null, all.first()); assertEquals(sc.id, Maps.all.map { it.id }.toSet() - sc.mapId, all.drop(1).toSet()); assertEquals(sc.id, Maps.all.size, all.size)
-            assertEquals(Maps.generated.map { it.id }, g.getValue("Random ground"))
+            assertEquals(Maps.generated.map { it.id } - sc.mapId!!, g.getValue("Random ground"))   // III's own table is one of them
         }
         assertEquals(listOf(null, "villa"), groups(Scenario.I).getValue("Built for I - Claim No Man's Land"))
         assertEquals(listOf(null, "train-station", "factory"), groups(Scenario.SKIRMISH).getValue("Built for Elimination"))

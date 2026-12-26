@@ -53,12 +53,12 @@ class PlacesTest {
     @Test fun `there are six places, and each scenario's own table is a place built for it`() {
         assertEquals(archetype.keys.toList(), Maps.places.map { it.id })
         for (l in Maps.places) assertTrue(l in Maps.all && Maps.byId(l.id) === l, l.id)
-        assertEquals(mapOf("skirmish" to "town-square", "I" to "crossroads", "III" to "crossroads", "VII" to "train-station", "IX" to "canal-docks", "XII" to "factory"),
+        assertEquals(mapOf("skirmish" to "town-square", "I" to "crossroads", "VII" to "train-station", "IX" to "canal-docks", "XII" to "factory"),
             Scenario.all.filter { Maps.byId(it.mapId!!) in Maps.places }.associate { it.id to it.mapId })
         // the scenario a place is the home of comes first, its other scenarios after; XII allows every archetype (p.98)
         for (sc in Scenario.all - Scenario.III - Scenario.VII) assertTrue(Maps.madeFor(sc.id).first().madeFor.first() == sc.id, sc.id)
         // III (No Man's Land, p.81) and VII (either archetype, p.89) have no place of their own yet
-        assertEquals(listOf("crossroads"), Maps.madeFor("III").map { it.id }); assertEquals(listOf("town-square", "train-station"), Maps.madeFor("VII").map { it.id })
+        assertEquals(listOf("burnt-convoy"), Maps.madeFor("III").map { it.id }); assertEquals(listOf("town-square", "train-station"), Maps.madeFor("VII").map { it.id })
         for (sc in Scenario.all) for (l in Maps.madeFor(sc.id)) assertEquals(null, sc.misfit(l), "${sc.id} on ${l.id}")
         assertEquals(listOf("town-square", "train-station", "factory"), Maps.madeFor("skirmish").map { it.id })
         for (l in Maps.places) assertTrue("XII" in l.madeFor, l.id)

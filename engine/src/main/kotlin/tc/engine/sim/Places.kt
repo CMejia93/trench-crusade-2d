@@ -15,7 +15,7 @@ object PlacePieces {
         "ruined-inn" to { b("Ruined inn", "4434434", "4.....3", "......4", "4.....1", "343.434", "4.....r", "1....r4", "44.4r34", up = up(8, 7, 1 to ".ddd", 2 to ".ddL"), floor = Pavement.FLOORBOARDS) },
         "farmhouse" to { b("Farmhouse", "4434xxx", "4..3xxx", "1..4434", "4.....3", ".....r4", "4.....1", "344..43", up = up(7, 7, 1 to ".dd", 2 to ".dL"), floor = Pavement.FLOORBOARDS) },
         "smithy" to { b("Smithy", "34.434", "4....3", "1.....", "....r4", "4....3", "43.r44") },
-        "wayside-chapel" to { b("Wayside chapel", "4434444", "4.....4", "1.....1", "4.....4", "......3", "4.....4", "1.....4", "4......", "44..r44", up = up(9, 7, 1 to ".ddd", 2 to ".ddL")) },
+        "wayside-chapel" to { b("Wayside chapel", "4434444", "4.....4", "1.....1", "4.....4", "......3", "4.....4", "1.....4", "4.....3", "44..r44", up = up(9, 7, 1 to ".ddd", 2 to ".ddL")) },
         "ruined-villa" to { b("Ruined villa", "4434..4344", "4........3", "1........1", "4........4", "4..31.3..4", "4..4..4..3", "...1..1...", "4..3..4..4", "43r4..4.34", up = up(9, 10, 1 to ".dddddddd.", 2 to ".L......L.")) },
         "gatehouse" to { b("Gatehouse", "44..43", "4....4", "1....1", "r....3", "4....4", "34..44") },
         "orangery" to { b("Orangery", "413114", "1....1", ".....1", "4....3", "1....1", "41..14") },
@@ -68,7 +68,7 @@ object Places {
     }
 
     /** No Man's Land (p.32): a cobbled road crosses a cart road at a sandbagged checkpoint; an inn, a farmhouse, a smithy and a chapel at the corners. */
-    val crossroads = place("crossroads", "The Crossroads", listOf("I", "III", "XII"), listOf(
+    val crossroads = place("crossroads", "The Crossroads", listOf("I", "XII"), listOf(
         o(T.sandbagRing(5, 3, "Checkpoint"), 16, 16, Pos(18, 18), "obj-mid"),
         o(PP.building("ruined-inn"), 8, 4, Pos(12, 6), "obj-inn"),
         o(PP.building("farmhouse"), 21, 2, Pos(23, 6), "obj-farm"),

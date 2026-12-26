@@ -91,7 +91,7 @@ class Scenario(
 
     companion object {
         // SCENARIOS-21: each scenario's own table is the place built for it (Elimination: the Town Square, I: the Crossroads, IX: the Canal Docks,
-        // XII: the Factory; until their own are built, III plays on the Crossroads and VII on the Train Station); the others can still be picked. SCENARIOS-22: II and XI have the plain table that holds their mandatory pieces
+        // XII: the Factory; until their own are built, III plays on the Burnt Convoy and VII on the Train Station); the others can still be picked. SCENARIOS-22: II and XI have the plain table that holds their mandatory pieces
         /**
          * Elimination (SCENARIOS-4): not a book scenario, the app's own game. No objectives, deeds or Victory Points: the side that takes more value
          * Out of Action wins (SCENARIOS-19, [valueWins]).
@@ -125,7 +125,7 @@ class Scenario(
         val III = Scenario(
             "III", "III - Relic Hunt", 4, false,
             deedVp = mapOf("Blood Sacrifice" to 1, "Implacable Control" to 1, "Protect the Relic" to 1, "Relic Hunter" to 1, "Resist and Bite" to 1),
-            boardFactory = { Maps.board(Places.crossroads) }, mapId = Places.crossroads.id, infiltratorsNormal = true,
+            boardFactory = { Maps.board(Maps.byId("burnt-convoy")!!) }, mapId = "burnt-convoy", infiltratorsNormal = true,
             rules = ScenarioRules(
                 deployCap = 6, bigBasesCountTwo = true, claimVp = 1, claimMax = 4, lastClaimVp = 2,
                 relics = listOf(Relic(12, 6, 1), Relic(24, 30, 1), Relic(24, 6, 2), Relic(12, 30, 2), Relic(18, 15), Relic(18, 21)),

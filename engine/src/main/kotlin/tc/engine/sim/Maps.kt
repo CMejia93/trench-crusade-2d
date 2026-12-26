@@ -119,15 +119,15 @@ object Maps {
     /** SCENARIOS-22: the plain tables of scenarios whose rules ask for pieces no other table has. */
     val scenarioTables = listOf(brokenManors, fiveSummits)
 
-    /** A generated table of the collection: a profile and a seed, with a name and texts of its own (catalog keys). Its seed gives a legal table at the first attempt. */
-    class Preset(val id: String, val name: String, val profile: MapProfile, val seed: Long)
+    /** A generated table of the collection: a profile and a seed, with a name and texts of its own (catalog keys). Its seed gives a legal table at the first attempt. [also]: scenarios it serves beside I. */
+    class Preset(val id: String, val name: String, val profile: MapProfile, val seed: Long, val also: List<String> = emptyList())
 
     /**
      * SCENARIOS-7 P4: the generated No Man's Land tables (Rulebook p.32), on the book's 36" square. [Preset]'s first attempt is its table (`MapGeneratorTest` checks
      * that the validator accepts it), so listing the tables builds five layouts and validates none.
      */
     val generatedPresets: List<Preset> = listOf(
-        Preset("burnt-convoy", "Burnt Convoy", MapProfile.SQUARE_36, 837),
+        Preset("burnt-convoy", "Burnt Convoy", MapProfile.SQUARE_36, 837, also = listOf("III")),   // SCENARIOS-21: Relic Hunt's table until it has a place of its own
         Preset("angels-rest", "Angel's Rest", MapProfile.SQUARE_36, 478),
         Preset("four-towers", "Four Towers", MapProfile.SQUARE_36, 13773),
         Preset("buried-sap", "Buried Sap", MapProfile.SQUARE_36.copy(trenchCorridors = 1), 12140),
@@ -145,7 +145,7 @@ object Maps {
     }
     private fun relabel(l: MapLayout, pr: Preset): MapLayout {
         val key = "map." + pr.id.replace('-', '_')
-        return MapLayout(pr.id, pr.name, l.w, l.h, l.placements, key + "_blurb", l.levels, key + "_scene", l.logicRaw, l.madeFor, l.fixedTournamentLayout, l.profileId, l.seed, l.objectives, l.zone, l.mirror, l.paving)
+        return MapLayout(pr.id, pr.name, l.w, l.h, l.placements, key + "_blurb", l.levels, key + "_scene", l.logicRaw, l.madeFor + pr.also, l.fixedTournamentLayout, l.profileId, l.seed, l.objectives, l.zone, l.mirror, l.paving)
     }
 
     /** The table Claim No Man's Land is played on unless another is picked. */
