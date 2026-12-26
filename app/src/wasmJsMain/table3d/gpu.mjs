@@ -201,15 +201,19 @@ class Table {
     }
     this.raf = requestAnimationFrame(this.tick)
   }
-  /** False when Filament refused the frame because the graphics card is behind; `force` draws all the same. */
+  /**
+   * Filament advises to skip a frame when the one before is not finished on the graphics card. APP-239: that came for a third of the frames on a Samsung, and as
+   * often on a fast card, with the smallest picture too: in a browser it tells how late the news comes, not how busy the card is. So the frame is drawn; a
+   * browser whose card really is behind asks for fewer frames itself. Only while `skips` is on is the advice taken: false, and the frame is not drawn.
+   */
   draw(force) {
     const began = performance.now()
     this.asked = document.timeline.currentTime
-    const ok = this.renderer.beginFrame(this.swap) || !!force
+    const late = !this.renderer.beginFrame(this.swap), ok = !late || !this.skips || !!force
     if (ok) { this.renderer.renderView(this.view); this.renderer.endFrame(); this.moved = false }
     this.engine.execute()
     const n = this.notes
-    if (n) { n[1] += performance.now() - began; if (!ok) n[0]++; else if (n.length === 2 || n[n.length - 1] !== this.asked) n.push(this.asked) }
+    if (n) { n[1] += performance.now() - began; if (late) n[0]++; if (ok && (n.length === 2 || n[n.length - 1] !== this.asked)) n.push(this.asked) }
     return ok
   }
 
@@ -217,6 +221,7 @@ class Table {
   sunShadow(on) { this.lit(this.sunlight, i => this.lights.setShadowCaster(i, on)); this.moved = true }
   /** Everything of the page but the table is hidden while `on` is false: the browser then has nothing to lay over it. */
   layer(on) { for (const e of document.body.children) if (e !== this.canvas) e.style.visibility = on ? '' : 'hidden' }
+  skipping(on) { this.skips = on }
   watch() { this.notes = [0, 0] }
   seen() { const n = this.notes ?? [0, 0]; this.notes = null; return new Float64Array(n) }
 
@@ -226,7 +231,7 @@ class Table {
     return (/^ANGLE \([^,]*, (.*), [^,]*\)$/.exec(all)?.[1] ?? all).replace(/ \(0x.*| Direct3D.*/, '')
   }
 
-  stop() { this.layer(true); this.stopped = true; if (this.raf) cancelAnimationFrame(this.raf); this.raf = 0 }
+  stop() { this.layer(true); this.skips = false; this.stopped = true; if (this.raf) cancelAnimationFrame(this.raf); this.raf = 0 }
   close() {
     if (this.closed) return
     this.closed = true; this.stop()
