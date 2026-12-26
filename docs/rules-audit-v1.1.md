@@ -137,3 +137,12 @@ Where the book is silent or at odds with itself, the app does this.
 - **VII, attacking a cache (p.89).** Cover protects it from a Ranged Attack, as a small target; nothing does in melee. AUTOMATIC and CLEAVE go on at the same cache until it is destroyed. A weapon that needs no Success Roll (Flame Cannon) destroys it. "A player" is either side, so the defender may destroy one too, without the attacker's deeds.
 - **VII, caches with no room (p.89).** The app offers only places that leave room for the rest while there are any; if none is left, no more are set up.
 - **Death From Above (p.78, p.80, p.93, p.97).** It does not score when the Fall, not the Melee Attack, took the enemy Out of Action.
+- **IV, the halved Force (p.82, p.15).** In a one-off game "the ducats they can spend" is the defender's own warband, gun batteries included (they stay). Both halves round up. A Trench Companion comes with its owner. The models left out are no casualties.
+- **IV, the sides of the table (p.82).** The attacker has the left zone, whichever player it is.
+- **IV, a Trench section (p.82-83).** A model counts where its base's middle cell is inside it; a model that is Down counts, as on an objective.
+- **IV, Mine Markers (p.82-83).** A round token of 25mm, distances to its edge, height included. Models of both sides have them revealed. The Mine Placement Area is the 12" before the zone, its parapet included. A dud is always taken off the table.
+- **IV, NEGATE MINED and Defuse Mine (p.26, p.83).** A model with NEGATE MINED has the marker revealed; a live one stays, known to both sides. Defuse Mine is offered once a marker is revealed live, not before.
+- **IV, the attacker's special deployment (p.83).** The 12" bind Infiltrators and the models that come on later alike.
+- **IV, the last Turn (p.83).** The attacker rolls after the Victory Points of Turn 5.
+- **IV, Into the Trenches! (p.83).** The text sets no limit between the charge and the kill, so a later Activation counts. Headshot is in the same Activation.
+- **IV, Survive to Tell the Tale (p.83).** The second Injury Roll scores it if the model is not Out of Action.

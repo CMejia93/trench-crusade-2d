@@ -797,13 +797,18 @@ internal fun sightTag(view: ViewState, board: Board, armed: Int?, range: RangeDr
 
 /**
  * SCENARIOS-23: a marker of the scenario with its number, in both views: a Reliquary is a disc, ringed in the colour of the side that has claimed it this Turn (gold
- * while nobody has); a supply cache is a crate.
+ * while nobody has); a supply cache is a crate. SCENARIOS-24: a Mine Marker is a disc in its side's colour, filled amber when you know it is live and grey for a dud.
  */
 internal fun DrawScope.sceneMarker(k: tc.engine.play.MarkerView, o: Offset, r: Float, pen: TextPen) {
     val rim = when (k.owner) { 0 -> SideColors.side(true); 1 -> SideColors.side(false); else -> P.gold }
     val w = r * 0.22f
     if (k.kind == tc.engine.sim.SceneMarkerKind.RELIC) {
         drawCircle(if (k.owner < 0) Color(0xE6201A12) else rim.copy(alpha = 0.55f).compositeOver(Color(0xFF201A12)), r, o); drawCircle(rim, r, o, style = Stroke(w))
+    } else if (k.kind == tc.engine.sim.SceneMarkerKind.MINE) {
+        val live = k.live
+        drawCircle(if (live == null) Color(0xE6201A12) else if (live) Color(0xFF8A4B12) else Color(0xFF4A4A46), r, o)
+        drawCircle(rim, r, o, style = Stroke(w, pathEffect = if (live == false) PathEffect.dashPathEffect(floatArrayOf(r * 0.5f, r * 0.35f)) else null))
+        if (live != false) for (i in 0 until 4) { val a = kotlin.math.PI * i / 2 + kotlin.math.PI / 4; val d = Offset(kotlin.math.cos(a).toFloat(), kotlin.math.sin(a).toFloat()); drawLine(P.amber, o + d * r, o + d * (r * 1.35f), w) }
     } else {
         val at = Offset(o.x - r * 0.9f, o.y - r * 0.9f); val size = Size(r * 1.8f, r * 1.8f)
         drawRect(Color(0xFF5A4024), at, size); drawRect(Color(0xFFC79A5B), at, size, style = Stroke(w))

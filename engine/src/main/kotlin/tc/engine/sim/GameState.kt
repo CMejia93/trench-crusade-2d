@@ -94,6 +94,10 @@ class ModelState(val id: Int, val side: Int, val slot: Int, var def: ModelDef, p
     var divingBonus = false
     /** Law of Hell: the model won its freedom and left the game (it is not a casualty). */
     var freed = false
+    /** SCENARIOS-24: left out of the halved Force before the game (IV, Rulebook p.82): Out of Action and [freed], and on nobody's screen. */
+    var benched = false
+    /** Survive to Tell the Tale (IV, Rulebook p.83): the Injury Rolls that mines have caused this model. */
+    var mineRolls = 0
     /** Goetic Spells already cast in this activation. */
     val spellsCast: MutableSet<String> = HashSet<String>().let { own -> object : MutableSet<String> by own { override fun add(element: String): Boolean = own.add(element).also { if (it) casts++ } } }
     var oracleTurn = -1
@@ -208,6 +212,8 @@ class ActivationFlags {
     var aimed = false
     /** Jaws of Iron hit: the Yoke Fiend has +1 DICE on melee attacks against this model for the rest of the Activation. */
     var snapTarget = -1
+    /** Headshot (IV, Rulebook p.83): the enemies this model retreated from in this Activation. */
+    var retreatedFrom: Set<Int> = emptySet()
     /** Melee weapons already used by a Fight ACTION (Annihilator: one Fight ACTION per weapon). */
     /** Trample (Brazen Bull, Amalgam): an ACTION of its own, beside the Fight ACTION. */
     var trampled = false
@@ -412,13 +418,18 @@ class GameState(
     val data: GameData,
     startBoard: Board,
     val models: List<ModelState>,
-    val maxTurns: Int,
+    maxTurns: Int,
     val cache: OddsCache,
     val log: MutableList<String>? = null,
     val scenario: Scenario = Scenario.SKIRMISH,
-    /** Which side deployed on the left edge; decides which trench sections each side can raid. */
-    val leftSide: Int = 0,
+    leftSide: Int = 0,
 ) {
+    /** The last Turn, as far as it is known: a scenario may roll for one more at its end ([ScenarioRules.endRoll]). */
+    var maxTurns: Int = maxTurns
+        internal set
+    /** Which side deployed on the left edge; decides which trench sections each side can raid. A scenario may give the attacker the left one ([ScenarioRules.attackerLeft]). */
+    var leftSide: Int = leftSide
+        internal set
     /** The table. It changes only when an Altar of Torment is set up (the board object itself is never altered, a copy with the piece on it replaces it). */
     var board: Board = startBoard
         internal set
@@ -453,8 +464,8 @@ class GameState(
     val deployedModels = ArrayList<ModelState>()
     internal val rosterSize = IntArray(2).also { r -> models.forEach { if (!isCompanion(it)) r[it.side]++ } }
 
-    /** A terrain piece with the MINED keyword. */
-    class Mine(val cells: Set<Pos>, val setter: Int)
+    /** A terrain piece with the MINED keyword, or a Mine Marker of the scenario ([marker], SCENARIOS-24; [setter] is then -1 and [cells] the cell it lies on). */
+    class Mine(val cells: Set<Pos>, val setter: Int, val marker: MineMarker? = null)
     val mines = ArrayList<Mine>()
 
     /**

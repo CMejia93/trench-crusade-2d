@@ -11,10 +11,10 @@ import kotlinx.serialization.Serializable
     PRIORITY,
 }
 
-/** SCENARIOS-22: whose Force a scenario halves. Read by the campaign's Force picker (BUILD-1); a one-off game uses the whole warband. */
+/** SCENARIOS-22: whose Force a scenario halves: read by the campaign's Force picker (BUILD-1) and, in a one-off game, before deployment ([settleForce], SCENARIOS-24). */
 @Serializable enum class HalvedForce { NONE, ATTACKER, DEFENDER }
 
-/** SCENARIOS-22: how a scenario limits the Force of a campaign game (Rulebook p.76, p.80). Nothing in a one-off game reads it: every model of the warband plays. */
+/** SCENARIOS-22: how a scenario limits the Force of a campaign game (Rulebook p.76, p.80). A one-off game reads only [halved] and [attacker]. */
 @Serializable data class ForceRules(
     /** The players are an attacker and a defender. */
     val roles: Boolean = false,
@@ -23,10 +23,24 @@ import kotlinx.serialization.Serializable
     val halved: HalvedForce = HalvedForce.NONE,
     /** The Force keeps to the warband's Field Strength. */
     val fieldStrength: Boolean = true,
+    /** SCENARIOS-24: the side that attacks, where a campaign has settled it and each side already plays with its Force; -1: settled in the game itself. */
+    val attacker: Int = -1,
 )
 
 /** SCENARIOS-23, III (Rulebook p.81): a Reliquary Marker, [x]" and [y]" from the battlefield's top left corner; removed at the end of Turn [lasts] (0: it stays). */
 @Serializable data class Relic(val x: Int, val y: Int, val lasts: Int = 0)
+
+/**
+ * SCENARIOS-24, Slaughter Mines (IV, Rulebook p.82-83): the defender sets up [markers] Mine Markers in the [depth]" before its Deployment Zone and picks in secret
+ * which [live] of them are live, the others being duds. A model that moves within [reach]" of one is halted while the marker is revealed.
+ */
+@Serializable data class MineRules(val markers: Int = 12, val live: Int = 6, val depth: Int = 12, val reach: Int = 3)
+
+/**
+ * SCENARIOS-24 (IV, Rulebook p.82-83): the defender's [count] Trench sections in its Deployment Zone. At the end of each Turn each one at least 6" long gives the
+ * defender [heldVp] with a model of its own in it, [aloneVp] if no attacker is in it too; the attacker [takenVp], or [clearedVp] if no defender is.
+ */
+@Serializable data class SectionRules(val count: Int = 3, val heldVp: Int = 1, val aloneVp: Int = 2, val takenVp: Int = 2, val clearedVp: Int = 3)
 
 /**
  * SCENARIOS-22 (`docs/plans/2026-12-25-scenarios-22-scenario-rules-hunt-for-heroes-high-ground.md`): the rules of one scenario past what every scenario has
@@ -72,7 +86,19 @@ import kotlinx.serialization.Serializable
     val cacheVp: Int = 0, val cacheKeptVp: Int = 0,
     /** VP at the end of the game for each enemy model Out of Action (VII, Rulebook p.90). */
     val outVp: Int = 0,
+    /** SCENARIOS-24: the attacker has the left Deployment Zone and the defender the right one, as the book's map shows (IV, Rulebook p.82). */
+    val attackerLeft: Boolean = false,
+    /** The defender's Trench sections (IV, Rulebook p.82-83). */
+    val sections: SectionRules? = null,
+    /** The defender's Mine Markers (IV, Rulebook p.82-83). */
+    val mines: MineRules? = null,
+    /** At the end of the scenario's last Turn the attacker (with no attacker, side A) rolls a D6: on this or more one more Turn is played (IV, Rulebook p.83); 0: no roll. */
+    val endRoll: Int = 0,
+    /** The attacker's models that use special deployment rules are set up within this many inches of its Deployment Zone (IV, Rulebook p.83); 0: no such rule. */
+    val attackerNear: Int = 0,
 ) {
+    /** The game starts with more than deployment: the Force is settled or mines are laid first ([Simulator.newGame]). */
+    val setsUpFirst: Boolean get() = mines != null || attackerLeft || (force.halved != HalvedForce.NONE && force.roles)
     /** The table has markers of the scenario's own: Reliquaries or Supply Caches. */
     val hasMarkers: Boolean get() = relics.isNotEmpty() || caches > 0
 }

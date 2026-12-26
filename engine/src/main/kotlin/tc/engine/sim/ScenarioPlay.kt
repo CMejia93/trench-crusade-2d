@@ -33,6 +33,11 @@ class SceneState {
     internal val claims = HashMap<Int, HashSet<Int>>()
     /** Implacable Control: for each model id the last Turn it ended its Activation by Reliquary 5 or 6, and how many Turns running. */
     internal val guarding = HashMap<Int, Pair<Int, Int>>()
+    /** Into the Trenches! (IV, Rulebook p.83): by model id, the enemies it has charged while they stood in a Trench section. */
+    internal val trenchCharges = HashMap<Int, HashSet<Int>>()
+    /** IV: the Trench sections of the board [sectionsOf] ([sectionAreas]), so that they are looked for once. */
+    internal var sectionsOf: Board? = null
+    internal var sections: List<Set<Pos>> = emptyList()
 }
 
 /** The marker picks of a side as a screen shows them ([tc.engine.play.ViewState.picks]): model ids, and the number of an objective; -1 for none (or not revealed). */
@@ -150,6 +155,7 @@ internal class Goal(val on: Double, val near: Double = 0.0, val steps: (Pos) -> 
 /** SCENARIOS-22: the goals of [m]'s side in its scenario, for `aiObjectiveValue`: worth more the more Turns are left to score them, and less when the side holds them already. [forDeeds]: the `deeds` of [markerGoals]. */
 internal fun GameState.goals(m: ModelState, forDeeds: Boolean = true): List<Goal> {
     if (scenario.rules.hasMarkers) return markerGoals(m, forDeeds)
+    if (scenario.rules.sections != null) return sectionGoals(m)
     if ("Trench Raider" in scenario.deedVp && "Trench Raider" !in deeds[m.side]) {
         val v = scenario.deedVp.getValue("Trench Raider") * 12.0 * 2
         return raidSections(m.side).map { sec -> Goal(v) { p -> sec.minOf { cheb(p, it) } } }
@@ -187,6 +193,7 @@ internal fun GameState.sceneKill(a: ModelState, w: tc.engine.data.WeaponDef, t: 
     }
     if (a.id == scene.asset[s] && t.id in scene.marks[s]) { reveal(s, a); reveal(s, t); deed(s, "High Risk, High Reward", a) }
     if (fell) return
+    if (scenario.rules.sections != null) for (d in trenchDeeds(a, w, t, attackContext(a, w, t, dive = dive).range)) deed(s, d, a)
     if ("Castle Raider" in scenario.deedVp && melee && objectiveAt(t.pos) >= 0 && attackContext(a, w, t, dive = dive).targetInCover) deed(s, "Castle Raider", a)
     if ("Down with You" in scenario.deedVp && w.kind == WeaponKind.RANGED) {
         val from = objectiveAt(a.pos); val on = objectiveAt(t.pos)
@@ -200,8 +207,9 @@ internal fun GameState.sceneKill(a: ModelState, w: tc.engine.data.WeaponDef, t: 
  */
 internal fun GameState.sceneKillWorth(a: ModelState, w: tc.engine.data.WeaponDef, t: ModelState, ctx: tc.engine.rules.AttackContext, aPos: Pos, tPos: Pos): Double {
     val r = scenario.rules; val s = a.side
-    if ((r.secretPicks == SecretPicks.NONE && !r.hasMarkers) || t.side == s) return 0.0
+    if ((r.secretPicks == SecretPicks.NONE && !r.hasMarkers && r.sections == null) || t.side == s) return 0.0
     if (r.hasMarkers) return 12.0 * markerKillVp(a, t, tPos)
+    if (r.sections != null) return 12.0 * trenchDeeds(a, w, t, ctx.range).sumOf { scenario.deedVp.getValue(it) }
     val melee = w.kind == WeaponKind.MELEE; val dive = ctx.divingCharge; var n = 0
     fun open(deed: String) = deed in scenario.deedVp && deed !in deeds[s]
     fun worth(deed: String) = scenario.deedVp.getValue(deed)
@@ -251,6 +259,7 @@ internal fun GameState.sceneActivationEnd(m: ModelState) {
 /** The end of a Turn, before the VP for objectives held: II's 1 VP for each objective within 1" of one of a side's models (Rulebook p.80). */
 internal fun GameState.sceneTurnEnd() {
     scoreClaims()
+    scoreSections()
     val near = scenario.rules.nearVp
     if (near > 0) for (o in scenario.objectives) for (s in 0..1) if (models.any { it.side == s && it.onTable && objectiveGap(o, it) <= 1 + Geometry.EPS }) {
         vp[s] += near

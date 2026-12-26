@@ -11,10 +11,10 @@ Choices: proper names stay (Moloch, Beelzebub, Alamut); foreign words stay (Jezz
 | Models | 89 | approved |
 | Factions | 9 | approved |
 | Warband variants | 24 | approved |
-| Scenarios | 4 | approved |
-| Glorious Deeds (kind `deed`) | 15 | new in APP-173 (2026-12-22), not yet reviewed by Christian |
-| Maps | 14 | 3 approved; 5 generated tables (SCENARIOS-7, 2026-12-22) and the 6 places of SCENARIOS-21 (2026-12-25) not yet reviewed by Christian; the hand-made tables before them removed |
-| Terrain pieces | 191 | 78 approved; 9 new in SCENARIOS-3 (2026-12-19), 25 new in SCENARIOS-6, 14 new in SCENARIOS-7 and 4 new in MOVE-17 (2026-12-21), 61 new in SCENARIOS-21 (2026-12-25) not yet reviewed by Christian |
+| Scenarios | 5 | 4 approved; 1 new in SCENARIOS-24 (2026-12-26) not yet reviewed by Christian |
+| Glorious Deeds (kind `deed`) | 19 | new in APP-173 (2026-12-22) and 4 in SCENARIOS-24 (2026-12-26), not yet reviewed by Christian |
+| Maps | 15 | 3 approved; 5 generated tables (SCENARIOS-7, 2026-12-22), the 6 places of SCENARIOS-21 (2026-12-25) and 1 of SCENARIOS-24 (2026-12-26) not yet reviewed by Christian; the hand-made tables before them removed |
+| Terrain pieces | 192 | 78 approved; 9 new in SCENARIOS-3 (2026-12-19), 25 new in SCENARIOS-6, 14 new in SCENARIOS-7 and 4 new in MOVE-17 (2026-12-21), 61 new in SCENARIOS-21 (2026-12-25) and 1 in SCENARIOS-24 (2026-12-26) not yet reviewed by Christian |
 | Weapons | 141 | approved; 6 new in RULES-37 (2026-12-26) not yet reviewed by Christian |
 | Rules, abilities, spells, equipment | 424 | approved; 10 new in RULES-37 (2026-12-26) not yet reviewed by Christian |
 | Item card rules (kind `card`, `docs/i18n-card-rules-es.md`) | 192 | approved 2026-12-19; 2 new in SIM-25 G3 and 2 in APP-158 and 22 in RULES-37 (2026-12-26) not yet reviewed by Christian |
@@ -162,6 +162,7 @@ Choices: proper names stay (Moloch, Beelzebub, Alamut); foreign words stay (Jezz
 |---|---|---|
 | Elimination | Eliminación | skirmish |
 | I - Claim No Man's Land | I - Reclamar la tierra de nadie | I |
+| IV - Trench Warfare | IV - Guerra de trincheras (SCENARIOS-24, to review) | IV |
 | IX - Fields of Glory | IX - Campos de gloria | IX |
 | XII - Great War | XII - Gran Guerra | XII |
 
@@ -174,7 +175,10 @@ Added by APP-173 (2026-12-22), **not yet reviewed by Christian**. Petty Noble (C
 | Bloodletting | Derramamiento de sangre | bloodletting |
 | Death From Above | Muerte desde el cielo | death-from-above |
 | Elite Hunter | Cazador de élites | elite-hunter |
+| Good Hunting | Buena caza (SCENARIOS-24, to review) | good-hunting |
+| Headshot | Tiro a la cabeza (SCENARIOS-24, to review) | headshot |
 | Hold Your Ground | Mantened la posición | hold-your-ground |
+| Into the Trenches! | ¡A las trincheras! (SCENARIOS-24, to review) | into-the-trenches |
 | Lord of War | Señor de la guerra | lord-of-war |
 | No Escape | Sin escapatoria | no-escape |
 | Personal Revenge | Venganza personal | personal-revenge |
@@ -183,6 +187,7 @@ Added by APP-173 (2026-12-22), **not yet reviewed by Christian**. Petty Noble (C
 | Risk It All | Arriesgarlo todo | risk-it-all |
 | Sharpshooter | Tirador de élite | sharpshooter |
 | Suicidal Bravery | Valentía suicida | suicidal-bravery |
+| Survive to Tell the Tale | Vivir para contarlo (SCENARIOS-24, to review) | survive-to-tell-the-tale |
 | The Other Dragon | El otro dragón | the-other-dragon |
 | The Real Killer | El verdadero asesino | the-real-killer |
 | Trench Raider | Asaltante de trincheras | trench-raider |
@@ -200,6 +205,7 @@ Added by APP-173 (2026-12-22), **not yet reviewed by Christian**. Petty Noble (C
 | The Factory | La fábrica (SCENARIOS-21, to review) | factory |
 | The Train Station | La estación de tren (SCENARIOS-21, to review) | train-station |
 | The Canal Docks | Los muelles del canal (SCENARIOS-21, to review) | canal-docks |
+| Trench Line | Línea de trincheras (SCENARIOS-24, to review) | trench-line |
 | Burnt Convoy | Convoy calcinado (SCENARIOS-7 P4, to review) | burnt-convoy |
 | Angel's Rest | Descanso del ángel (SCENARIOS-7 P4, to review) | angels-rest |
 | Four Towers | Cuatro torres (SCENARIOS-7 P4, to review) | four-towers |
@@ -347,6 +353,7 @@ The screens do not show piece names today; drafted in case they ever do.
 | Ruined barracks | Cuartel en ruinas (SCENARIOS-6, to review) | ruined-barracks |
 | Ruined building | Edificio en ruinas | ruined-building |
 | Ruined chapel | Capilla en ruinas (SCENARIOS-7, to review) | ruined-chapel |
+| Ruined farm | Granja en ruinas (SCENARIOS-24, to review) | ruined-farm |
 | Ruined hall | Sala en ruinas | ruined-hall |
 | Ruined inn | Posada en ruinas (SCENARIOS-21, to review) | ruined-inn |
 | Ruined pumphouse | Casa de bombas en ruinas (SCENARIOS-7, to review) | ruined-pumphouse |
