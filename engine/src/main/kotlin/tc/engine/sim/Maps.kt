@@ -138,8 +138,32 @@ object Maps {
         "map.trench_line_blurb", levels = listOf(3, 5),
         scene = "map.trench_line_scene", logic = "map.trench_line_logic", madeFor = listOf("IV"), mirror = false, digs = false,
     )
+    /**
+     * SCENARIOS-25: Armoured Train's own table (Rulebook p.84), a 48" square with zones 12" deep and 24" between them, as wide as the book says: its zones are bare
+     * ground, not trenches. The two embankments (12" x 20", 5" high), the bridge that joins them and the three wagons stand where the map shows them; the rest is a plain
+     * No Man's Land, kept low and thin beside the train so models can go round it.
+     */
+    val armouredTrain = MapLayout(
+        "derailed-train", "Derailed Train", 48, 48, listOf(
+            S(TP.embankment(), 18, 0, "embankment"),
+            S(TP.railwayWagon().turned(1), 22, 6, "wagon").with(onTopOf = "embankment"),
+            Placement(TP.trainBridge(), 20, 20, central = true, id = "bridge"),
+            Placement(TP.bridgeWagon(), 22, 20, central = true, id = "wagon-mid"),
+            S(TP.objectiveRuin(8, 6, 1, "Ruined manor"), 3, 7, "manor"),
+            S(TP.gunDeck(6, 4), 5, 37, "deck"),
+            S(TP.statue(TerrainPieces.StatueFigure.SAINT), 13, 17, "statue"),
+            S(TP.sandbagsV(4), 14, 26, "bags"),
+            S(TP.sandbagsV(4), 9, 21, "bags-back"),
+            S(TP.craterField(4, 3), 13, 31, "craters"),
+            S(TP.wireField(2, 4), 13, 8, "wire"),
+            S(TP.rubbleHeap(1, "Rubble spill"), 12, 42, "rubble"),
+            S(TP.supplyDump(), 4, 29, "dump"),
+        ),
+        "map.derailed_train_blurb", levels = listOf(3, 5, 8),
+        scene = "map.derailed_train_scene", logic = "map.derailed_train_logic", madeFor = listOf("V"), zone = 12, digs = false,
+    )
     /** SCENARIOS-22: the plain tables of scenarios whose rules ask for pieces no other table has. */
-    val scenarioTables = listOf(brokenManors, fiveSummits, trenchLine)
+    val scenarioTables = listOf(brokenManors, fiveSummits, trenchLine, armouredTrain)
 
     /** A generated table of the collection: a profile and a seed, with a name and texts of its own (catalog keys). Its seed gives a legal table at the first attempt. [also]: scenarios it serves beside I. */
     class Preset(val id: String, val name: String, val profile: MapProfile, val seed: Long, val also: List<String> = emptyList())
@@ -234,7 +258,7 @@ object Maps {
                 // MOVE-17: a deck goes over whatever stands there, its own piece or another; two decks never share a cell
                 if (pos.up != 0) {
                     val q = Pos(x, y, 1)
-                    require(decks.put(q, Deck(c.h, c.t, c.ob, c.look, c.post)) == null) { "${l.id}: ${p.name} has a deck over another deck at $x,$y" }
+                    require(decks.put(q, Deck(c.h, c.t, c.ob, c.look, c.post, c.solid)) == null) { "${l.id}: ${p.name} has a deck over another deck at $x,$y" }
                     if (c.ladder) ladders += q
                     d.cells += q
                     continue
@@ -367,11 +391,13 @@ object Maps {
     const val RIM = 2
     /** How high the rim stands: the zone trench's outer bank, as high as its inner bank (3"). */
     const val RIM_HEIGHT = 3
-    fun rimOf(l: MapLayout): Int = if (l.zone >= ZONE) RIM else 0
+    fun rimOf(l: MapLayout): Int = if (banked(l)) RIM else 0
+    /** SCENARIOS-25: a table of book zones has their trench's banks (the rim and the parapets) beside them, but for one with deeper zones that are not dug: it is as wide as its layout. */
+    private fun banked(l: MapLayout): Boolean = l.zone >= ZONE && (l.digs || l.zone == ZONE)
     /** SCENARIOS-12 (Christian, 2026-12-21): the parapet between each book zone and No Man's Land, 2" wide (SCENARIOS-14) and [PARAPET_HEIGHT] high on the trench's rows. */
     const val PARAPET = 2
     const val PARAPET_HEIGHT = 3
-    fun parapetOf(l: MapLayout): Int = if (l.zone >= ZONE) PARAPET else 0
+    fun parapetOf(l: MapLayout): Int = if (banked(l)) PARAPET else 0
     /** SCENARIOS-14 (Christian, 2026-12-22): a section of parapet is 2"-4" thick ([wallThickness]); what is over [PARAPET] stands on No Man's Land. */
     const val MAX_WALL = 4
     /** SCENARIOS-14 (Christian, 2026-12-22): the clear ground, in inches, kept between a trench (a zone's wall or a dug one) and any other terrain. */

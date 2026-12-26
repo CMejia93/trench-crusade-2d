@@ -116,7 +116,7 @@ data class TableCamera(
                 val top = TableMeshes.solidTop(board, c)
                 fun on(y: Double, up: Int): Spot { val k = (o.y - y) / -d.y; val q = o + d * k; return Spot(q.x.coerceIn(c.x.toDouble(), c.x + 0.999), q.z.coerceIn(c.y.toDouble(), c.y + 0.999), up) }
                 val deck = if (decks) board.deckOver(c) else null
-                if (deck != null && p.y <= deck.h + deck.ob && p.y > deck.h - tc.engine.sim.Deck.THICKNESS - step) return on((deck.h + deck.ob).toDouble(), 1)
+                if (deck != null && p.y <= deck.h + deck.ob && p.y > deck.low - step) return on((deck.h + deck.ob).toDouble(), 1)
                 if (p.y <= top) return on(top, 0)
             }
             t += step

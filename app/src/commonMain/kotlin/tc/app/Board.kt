@@ -725,8 +725,9 @@ private fun DrawScope.drawOver(
         if (q.x !in xs || q.y !in ys) continue
         val hq = board.heightAt(q)
         for ((dx, dy) in listOf(-1 to 0, 1 to 0, 0 to -1, 0 to 1)) {
-            if (q.up != 0 && board.decks[q.step(dx, dy)] != null) continue   // MOVE-17: along the deck, not down from it
-            val n = Pos(q.x + dx, q.y + dy)
+            val beside = if (q.up != 0) board.decks[q.step(dx, dy)] else null
+            if (beside != null && beside.h >= hq) continue   // MOVE-17: along the deck, not down from it
+            val n = if (beside != null) q.step(dx, dy) else Pos(q.x + dx, q.y + dy)   // SCENARIOS-25: down to a lower deck
             val hn = if (board.inBounds(n)) board.heightAt(n) else 0
             if (hq - hn <= 1) continue
             val ex = if (dx < 0) q.x * c else if (dx > 0) (q.x + 1) * c else q.x * c + c * 0.5f

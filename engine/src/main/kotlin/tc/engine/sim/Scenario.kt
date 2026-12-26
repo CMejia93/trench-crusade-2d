@@ -147,6 +147,13 @@ class Scenario(
             ),
         )
 
+        /** SCENARIOS-25, Rulebook p.84-85: a 48" square with 12" zones. Victory or Death is campaign only. */
+        val V = Scenario(
+            "V", "V - Armoured Train", 5, true,
+            boardFactory = { Maps.board(Maps.armouredTrain) }, mapId = Maps.armouredTrain.id, zoneDepth = Maps.armouredTrain.zone, infiltratorsNormal = true,
+            rules = ScenarioRules(size = Maps.armouredTrain.w),
+        )
+
         /** SCENARIOS-23, Rulebook p.89-90. Victory or Death is campaign only. */
         val VII = Scenario(
             "VII", "VII - Supply Raid", 4, true,
@@ -175,7 +182,7 @@ class Scenario(
         val XII = Scenario("XII", "XII - Great War", 5, false, vpPerTenDucatsTaken = true, boardFactory = { Maps.board(Places.factory) }, mapId = Places.factory.id)
 
         /** In the book's order, after the app's own. */
-        val all = listOf(SKIRMISH, I, II, III, IV, VII, IX, XI, XII)
+        val all = listOf(SKIRMISH, I, II, III, IV, V, VII, IX, XI, XII)
         fun byId(s: String) = all.firstOrNull { it.id.equals(s, true) || it.name.equals(s, true) } ?: error("unknown scenario '$s' (use ${all.joinToString { it.id }})")
     }
 }

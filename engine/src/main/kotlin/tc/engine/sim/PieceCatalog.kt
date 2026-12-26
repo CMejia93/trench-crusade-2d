@@ -163,6 +163,7 @@ object PieceCatalog {
             one("railway-wagon", g, middle) { TP.railwayWagon() }, PieceEntry("station-platform", g, listOf(8, 10, 12).map { n -> size("$n") { TP.stationPlatform(n) } }, middle),
             one("water-tower", g) { TP.waterTower() }, one("quay-crane", g) { TP.quayCrane() }, PieceEntry("terrace", g, listOf(8, 12).map { n -> size("$n") { TP.terrace(n) } }),
             one("windmill-stump", g) { TP.windmillStump() },
+            PieceEntry("armoured-train", g, listOf(size("bank", false) { TP.embankment() }, size("bridge", false) { TP.trainBridge() }, size("wagon", false) { TP.bridgeWagon() })),   // SCENARIOS-25
             // SCENARIOS-29
             one("landship", g, { Pos(4, 2) }) { BP.landship() }, one("spoil-heap", g) { BP.spoilHeap() }, one("strongpoint", g, { Pos(2, 2) }) { BP.strongpoint() },
             PieceEntry("ziggurat", g, listOf(size("12x10") { TP.ziggurat12x10() }, size("13x11") { TP.ziggurat() })),

@@ -119,7 +119,7 @@ class ZoneTrenchTest {
             assertTrue(failed.isEmpty(), "${l.id}: $failed")
         }
         // SCENARIOS-7: the tables keep their zones free, so the trench runs along every one
-        assertTrue(Maps.all.all { l -> Maps.board(l).features.any { Maps.isZoneTrench(it) } })
+        assertTrue((Maps.all - Maps.armouredTrain).all { l -> Maps.board(l).features.any { Maps.isZoneTrench(it) } })   // SCENARIOS-25: its zones are bare ground
     }
 
     @Test fun `a map file from before the book zones gets no trench`() {

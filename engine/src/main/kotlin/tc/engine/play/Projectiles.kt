@@ -256,7 +256,7 @@ object Projectiles {
             val c = Pos(floor(p.x).toInt(), floor(p.z).toInt())
             if (!board.inBounds(c)) return last to null
             if (k * flat > 0.6 && (board.at(c) == Terrain.WALL || TableMeshes.drawnTop(board, c) > p.y)) return last to c
-            if (k * flat > 0.6 && board.deckOver(c)?.let { p.y < it.h + it.ob && p.y > it.h - tc.engine.sim.Deck.THICKNESS } == true) return last to c.copy(up = 1)
+            if (k * flat > 0.6 && board.deckOver(c)?.let { p.y < it.h + it.ob && p.y > it.low } == true) return last to c.copy(up = 1)
             last = p
         }
         return last to null

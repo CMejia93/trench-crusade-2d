@@ -140,7 +140,7 @@ internal fun GameState.higherOn(area: Set<Pos>): Int? {
 /**
  * XI (Rulebook p.97): "The side of these terrain pieces have steps and handholds and can be crossed as if they are Open terrain": a step of more than 1" up or down
  * an objective piece. Walked like a ladder (MOVE-5): no Risky roll, no Fall, and the movement of its height. It is still an edge for a model that is thrown
- * or knocked over it ([ledge]).
+ * or knocked over it ([ledge]). SCENARIOS-25: the same for the sides of V's embankments (p.84, [Board.openSides]).
  */
 internal fun GameState.handholds(from: Pos, to: Pos, m: ModelState?): Boolean {
     val faces = openFaces ?: return false

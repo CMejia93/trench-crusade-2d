@@ -1,0 +1,77 @@
+package tc.engine.sim
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import tc.engine.dice.ScriptedRng
+
+/** SCENARIOS-25: V Armoured Train (Rulebook p.84-85). Part 1: its 48" table, the embankments, the bridge and the wagons. */
+class ArmouredTrainTest {
+    private val b = Scenario.V.board()
+    private fun d(x: Int, y: Int) = Pos(x, y, 1)
+    private fun game(at: Pos, foe: Pos = Pos(47, 47), id: String = "yeoman") = GameState(TestShared.data, b,
+        listOf(ModelState(0, 0, 0, TestShared.data.model(id), at), ModelState(1, 1, 0, TestShared.data.model("yeoman"), foe)), 5, TestShared.cache, ArrayList(), scenario = Scenario.V)
+    private fun GameState.cost(to: Pos, budget: Int = 1200) = movePlanH(models[0], to, budget = budget)?.takeIf { it.cells.last() == to }?.len
+
+    /** p.84: a 48" x 48" table with Deployment Zones 24" apart; 5 Turns (p.85). */
+    @Test fun theTableIsFortyEightInchesSquare() {
+        assertEquals(48 to 48, b.width to b.height); assertEquals(12, b.zoneDepth)
+        assertEquals(24, b.fieldRight + 1 - b.fieldLeft - 2 * b.zoneDepth); assertEquals(5, Scenario.V.turns)
+        val banks = b.features.filter { it.dress == Dress.EMBANKMENT }
+        assertEquals(2, banks.size); for (f in banks) assertEquals(12 to 20, f.cells.maxOf { it.x } - f.cells.minOf { it.x } + 1 to f.cells.maxOf { it.y } - f.cells.minOf { it.y } + 1)
+        assertEquals(emptyList(), MapValidator.playable(Maps.armouredTrain).blocking.map { it.message })
+    }
+
+    /** p.84: "the sides of the embankments are Open terrain": up and down with no Risky ACTION and no Fall; going up costs the height, as in XI. */
+    @Test fun theEmbankmentsSidesAreOpenTerrain() {
+        val g = game(Pos(17, 10)); val m = g.models[0]
+        assertFalse(g.climbs(Pos(17, 10), Pos(18, 10), m)); assertEquals(500, g.cost(Pos(18, 10)))
+        g.walk(m, listOf(Pos(18, 10)), ScriptedRng(emptyList())); assertEquals(Pos(18, 10), m.pos)
+        assertFalse(g.falls(Pos(18, 10), Pos(17, 10), m)); g.walk(m, listOf(Pos(17, 10)), ScriptedRng(emptyList())); assertEquals(Pos(17, 10), m.pos)
+    }
+
+    /** p.84: models may walk under the bridge from its sides, also under the wagon that stands on it, and get onto it only from its ends. */
+    @Test fun theBridgeIsWalkedUnderAndEnteredFromItsEnds() {
+        val g = game(Pos(19, 23)); val m = g.models[0]
+        assertEquals(500, g.cost(Pos(24, 23))); assertEquals(900, g.cost(Pos(28, 23)))
+        assertTrue(g.deckBars(Pos(19, 23), d(20, 23), m)); assertTrue(g.deckBars(Pos(21, 23), d(20, 23), m), "not up through the deck")
+        val top = game(Pos(20, 19)); assertFalse(top.climbs(Pos(20, 19), d(20, 20), top.models[0])); assertEquals(100, top.cost(d(20, 20))); assertEquals(900, top.cost(Pos(20, 28)))
+        val bull = game(Pos(19, 23), id = "brazen-bull"); assertEquals(500, bull.cost(Pos(24, 23)), "there is 4.75\" of room")
+    }
+
+    /** p.84: "ladders on both sides": no Risky ACTION to go up or down them; the rest of a wagon's side is a Climb. The three wagons work the same. */
+    @Test fun everyWagonHasALadderOnBothSides() {
+        fun check(foot: Pos, roof: Pos) {
+            val g = game(foot); val m = g.models[0]
+            assertEquals(8, b.heightAt(roof)); assertEquals(5, b.heightAt(foot))
+            assertFalse(g.climbs(foot, roof, m), "$foot $roof"); assertEquals(300, g.cost(roof), "$foot $roof")
+            g.walk(m, listOf(roof), ScriptedRng(emptyList())); assertEquals(roof, m.pos)
+            assertFalse(g.falls(roof, foot, m)); g.walk(m, listOf(foot), ScriptedRng(emptyList())); assertEquals(foot, m.pos)
+        }
+        check(d(26, 22), d(25, 22)); check(d(21, 25), d(22, 25))
+        val g = game(d(26, 23)); assertTrue(g.climbs(d(26, 23), d(25, 23), g.models[0]), "beside the ladder")
+        for (f in b.features.filter { it.name == "Railway wagon" && it.cells.none { c -> c.up > 0 } }) {
+            val x0 = f.cells.minOf { it.x }; val x1 = f.cells.maxOf { it.x }; val ys = f.cells.map { it.y }.distinct()
+            assertEquals(4 to 8, x1 - x0 + 1 to ys.size)
+            for ((roof, foot) in listOf(x0 to x0 - 1, x1 to x1 + 1)) { val y = ys.single { y -> game(Pos(foot, y)).let { !it.climbs(Pos(foot, y), Pos(roof, y), it.models[0]) } }; check(Pos(foot, y), Pos(roof, y)) }
+        }
+        assertEquals(2, b.features.count { it.name == "Railway wagon" && it.cells.none { c -> c.up > 0 } })
+    }
+
+    /** The wagon on the bridge is a solid body, not a second slab: ground, bridge and roof are three heights over one spot in two levels ([Deck.solid]). */
+    @Test fun theWagonOnTheBridgeIsSolid() {
+        fun view(a: Pos, t: Pos) = game(a, t).let { it.view(it.models[0], it.models[1]) }
+        assertEquals(Sight.View.FULL, view(Pos(15, 23), Pos(32, 23)), "under the bridge and the wagon")
+        assertEquals(Sight.View.NONE, view(d(20, 23), d(27, 23)), "not through the wagon")
+        assertEquals(Sight.View.FULL, view(d(20, 20), d(20, 27)), "along the bridge beside it")
+        assertEquals(Sight.View.FULL, view(d(23, 21), d(23, 26)), "along the roof")
+        assertEquals(Sight.View.NONE, view(d(23, 23), Pos(23, 23)), "not down through roof, wagon and bridge")
+        val g = game(d(21, 23)); assertTrue(d(22, 23) !in g.moveCells(g.models[0], 2), "a wagon is not walked through")
+    }
+
+    @Test fun theDeckBodySurvivesAFile() {
+        val back = Maps.board(MapIo.fromJson(MapIo.toJson(Maps.armouredTrain)))
+        assertEquals(b.decks, back.decks); assertEquals(32, b.decks.values.count { it.solid == 3 })
+    }
+}

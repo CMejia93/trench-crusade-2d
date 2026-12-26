@@ -904,8 +904,10 @@ class GameState(
     internal var pointHit = false
     /** While what a Fall counts for is worked out: where the model stood before it ([ledgeCheck]). */
     internal var fellFrom: Pos? = null
-    /** The cells of the objective pieces whose sides are crossed as Open terrain ([handholds]); null in a scenario without that rule. */
-    internal val openFaces: Set<Pos>? by lazy { if (scenario.rules.openSides) scenario.objectives.flatMapTo(HashSet()) { board.objectiveArea(it) } else null }
+    /** The cells of the pieces whose sides are crossed as Open terrain ([handholds]): the objective pieces of a scenario with that rule, and embankments; null when there are none. */
+    internal val openFaces: Set<Pos>? by lazy {
+        (if (scenario.rules.openSides) scenario.objectives.flatMapTo(HashSet()) { board.objectiveArea(it) } + board.openSides else board.openSides).takeIf { it.isNotEmpty() }
+    }
     /** RULES-22: the quarters swathed in smoke, one for each Smokescreen used (Rulebook p.73, [smokePenalty]). */
     val smokeQuarters = ArrayList<SmokeQuarter>()
     /** Guidance (Blessed Flock): the model whose Success Rolls are Risky in this Activation, or -1. */

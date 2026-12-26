@@ -140,10 +140,10 @@ object MapEdit {
         for (pl in r.placements) {
             val was = pl.id!!; val base = pl.onTopOf
             if (!leftHalf(r, base?.let { r.find(it) } ?: pl)) continue
-            if (base != null && base !in names) { dropped += was; continue }
             val t = Table(next)
             val own = pl.piece.cells.keys.map { Pos(pl.x + it.x, pl.y + it.y, it.up) }.toSet()
             if (2 * pl.x + pl.piece.w == r.w && t.stands.any { s -> s.twin && s.cells.map { it.first }.toSet() == own }) continue       // across the middle column: its twin was kept
+            if (base != null && base !in names) { dropped += was; continue }
             val short = was.removeSuffix("-a").removeSuffix("-b")
             val free = next.placements.none { it.id == short } && r.placements.none { it !== pl && it.id == short }
             val id = if (free) short else newId(r.with(placements = r.placements + next.placements))
@@ -180,8 +180,8 @@ object MapEdit {
     /** The middle of the piece lies in the left half of the table, or on its middle column. */
     private fun leftHalf(l: MapLayout, p: Placement) = 2 * p.x + p.piece.w <= l.w
 
-    /** A piece that stands on another when it is dropped on one: small, on the ground of its cells, and no trench, smoke or deck. */
-    private fun small(p: Piece) = p.w <= SMALL && p.h <= SMALL && p.featureKind != FeatureKind.SMOKE && p.cells.all { (q, c) -> q.up == 0 && c.h >= 0 && c.t != Terrain.TRENCH }
+    /** A piece that stands on another when it is dropped on one: small (SCENARIOS-25: or a railway wagon, on its embankment), on the ground of its cells, and no trench, smoke or deck. */
+    private fun small(p: Piece) = (p.w <= SMALL && p.h <= SMALL || p.dress == Dress.WAGON) && p.featureKind != FeatureKind.SMOKE && p.cells.all { (q, c) -> q.up == 0 && c.h >= 0 && c.t != Terrain.TRENCH }
 
     /** Duckboards: a deck at the table's own level, which lies over a trench. */
     private fun boards(p: Piece) = p.cells.all { (q, c) -> q.up == 1 && c.h <= 0 }

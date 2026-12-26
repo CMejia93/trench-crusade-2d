@@ -117,7 +117,9 @@ enum class FeatureKind {
  */
 @Serializable enum class Dress { WAGON, STONEWORK, WATER_TOWER, CHIMNEY, COAL, CRANE, CANAL, BARGE, FOUNTAIN, WINDMILL,
     /** SCENARIOS-29 ([BattlefieldPieces]). */
-    PILLBOX, GUN_PIT, FELLED_TREE, CRATER, LANDSHIP, SPOIL, STRONGPOINT }
+    PILLBOX, GUN_PIT, FELLED_TREE, CRATER, LANDSHIP, SPOIL, STRONGPOINT,
+    /** SCENARIOS-25: a railway embankment; its sides are Open terrain in every game ([Board.openSides]). */
+    EMBANKMENT }
 
 /** SCENARIOS-20: a cell's paving ([Board.paving]). [turned]: its road, track or boards run north to south, not west to east. */
 @Serializable data class Paved(val surface: Pavement, val turned: Boolean = false)

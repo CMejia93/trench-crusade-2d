@@ -43,7 +43,8 @@ data class MapProfile(
          */
         val SQUARE_36 = MapProfile("square-36", "No Man's Land 36x36", playW = 24, playH = 36, zone = 6, objectiveDx = 6, objectiveDy = 12,
             majorPairs = 0..2, coverPairs = 4..7, hazardPairs = 0..1, smokeClouds = 1, strictTables = true)
-        val SQUARE_48 = MapProfile("square-48", "No Man's Land 48x48", playW = 48, playH = 48, objectiveDx = 9, objectiveDy = 11, majorPairs = 7..10, coverPairs = 10..14, hazardPairs = 2..3)
+        /** SCENARIOS-25: the book's 48" square, 12" zones and 24" between them (Rulebook p.84). */
+        val SQUARE_48 = MapProfile("square-48", "No Man's Land 48x48", playW = 24, playH = 48, zone = 12, objectiveDx = 6, objectiveDy = 14, majorPairs = 4..6, coverPairs = 6..9, hazardPairs = 1..2)
 
         /** The profile a layout was made with, or one matching its size. */
         fun forLayout(l: MapLayout): MapProfile {
@@ -273,7 +274,7 @@ object MapGenerator {
             }
         }
         // ---- stage: break the long firing lanes (few rows may give a model 24" or more of unbroken sight along them); breakers are sight-blocking pieces and go down in pairs
-        fun draft(): MapLayout = MapLayout("draft", "draft", W, H, placements, madeFor = listOf(profile.scenarioId), zone = zone)
+        fun draft(): MapLayout = MapLayout("draft", "draft", W, H, placements, madeFor = listOf(profile.scenarioId), zone = zone, digs = zone <= Maps.ZONE)
         repeat(16) {
             val lane = MapValidator.openLanes(Maps.board(draft()).layoutView(), zone).filter { it.first >= MapValidator.LONG_LANE }.maxByOrNull { it.first } ?: return@repeat
             var ok = false; var tries = 0
@@ -312,7 +313,7 @@ object MapGenerator {
             "${profile.id}-$seed", "${profile.name} #$seed", W, H, placements,
             blurb = "Generated for ${profile.name} from seed $seed.",
             levels = emptyList(), scene = SCENE, logic = LOGIC, madeFor = listOf(profile.scenarioId),
-            fixedTournamentLayout = true, profileId = profile.id, seed = seed, zone = zone,
+            fixedTournamentLayout = true, profileId = profile.id, seed = seed, zone = zone, digs = zone <= Maps.ZONE,
         )
         return layout.withLevels()
     }

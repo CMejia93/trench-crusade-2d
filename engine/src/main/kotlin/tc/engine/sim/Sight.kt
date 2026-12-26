@@ -15,7 +15,7 @@ import tc.engine.platform.merge
  * picture (decision 4): [Geometry.bodyHeight] high and much narrower than the base, looked at in the nine points of [BODY] (three up, three across at each
  * height; the base, hands and feet are not part of it). SIM-53: all nine lie on the figure, not in the air beside it. A sight line is a straight 3D segment; it is blocked by a wall, by smoke, and by any cell whose top (ground plus
  * obstacle) rises above the segment where the segment crosses it. Models never block Line of Sight. MOVE-17: a deck blocks the segments that cross its slab
- * (its top, with any rail on it, down to its underside, [Deck.THICKNESS] lower), not those that pass over or under it; its posts block nothing.
+ * (its top, with any rail on it, down to its underside, [Deck.low]), not those that pass over or under it; its posts block nothing.
  *
  * SIM-50 (Christian, 2026-12-22; the book does not say how a model looks over Cover it touches): an obstacle that a model's base touches, and whose top is
  * below its eyes, does not block that model's sight ([looksOver]); the ground under it does, like everything beyond. What a model sees only that way sees
@@ -117,7 +117,7 @@ object Sight {
                 if ((b.solid(i) || b.topOf(i) > low + 1e-9) && !(base >= 0 && b.groundOf(i) <= low + 1e-9 && looksOver(b, Pos(cx, cy), ax, ay, az, base, feet))) { found = i; if (!last) return found }
                 else if (decks) {
                     val d = b.deckAt(cx, cy)
-                    if (d != null && low < d.h + d.ob - 1e-9 && maxOf(z0, z1) > d.h - Deck.THICKNESS + 1e-9 &&
+                    if (d != null && low < d.h + d.ob - 1e-9 && maxOf(z0, z1) > d.low + 1e-9 &&
                         !(low >= d.h - 1e-9 && looksOver(b, Pos(cx, cy, 1), ax, ay, az, base, feet))) { found = b.width * b.height + cy * b.width + cx; if (!last) return found }
                 }
             }
@@ -199,7 +199,7 @@ object Sight {
         }
         val open = 1e6
         val ground = if (p.up != 0) null else enter(-open, if (b.at(p) == Terrain.WALL || (b.hasSmoke && b.isSmoke(p))) open else top(b, p).toDouble())
-        val deck = b.deckOver(p.flat)?.let { d -> enter(d.h - Deck.THICKNESS, (d.h + d.ob).toDouble()) }
+        val deck = b.deckOver(p.flat)?.let { d -> enter(d.low, (d.h + d.ob).toDouble()) }
         return listOfNotNull(ground, deck).minOrNull() ?: 1.0
     }
 
@@ -271,7 +271,7 @@ object Sight {
             if (hit < 0) { seen = true; continue }
             if (!seen) seen = blocker(b, ax, ay, az, tx + nx * q.across * r, ty + ny * q.across * r, ht + body * q.up, base = base, feet = ha) < 0
             val p = cellOf(b, hit)
-            if (p.up != 0 && b.groundAt(p) > ht + 1) { if (under(b, t, r, ht)) (pieces ?: HashSet<Int>().also { pieces = it }) += hit; continue }
+            if (p.up != 0 && b.groundAt(p) > ht + 1 && overhead(b, p, ht)) { if (under(b, t, r, ht)) (pieces ?: HashSet<Int>().also { pieces = it }) += hit; continue }
             if (rises(b, p, ht) && Geometry.baseToCell(t, r, p) <= Geometry.CONTACT + Geometry.EPS) (pieces ?: HashSet<Int>().also { pieces = it }) += hit
         }
         if (!seen) return seenOver(b, a, ha, mmA, t, ht, mmT, hmA, hmT)
@@ -291,7 +291,7 @@ object Sight {
         val cx = Geometry.toInches(t.x); val cy = Geometry.toInches(t.y); val reach = r + Geometry.CONTACT + Geometry.EPS
         for (gx in floor(cx - reach).toInt()..floor(cx + reach).toInt()) for (gy in floor(cy - reach).toInt()..floor(cy + reach).toInt()) {
             if (gx !in 0 until b.width || gy !in 0 until b.height) continue
-            val p = Pos(gx, gy)
+            val p = Pos(gx, gy).let { if (b.deckOver(it) != null && !overhead(b, it, h)) it.copy(up = 1) else it }
             if (!rises(b, p, h) || Geometry.baseToCell(t, r, p) > Geometry.CONTACT + Geometry.EPS) continue
             val dx = cx.coerceIn(gx.toDouble(), gx + 1.0) - cx; val dy = cy.coerceIn(gy.toDouble(), gy + 1.0) - cy
             val len = sqrt(dx * dx + dy * dy)
@@ -300,6 +300,9 @@ object Sight {
         }
         return false
     }
+
+    /** SCENARIOS-25: the deck at `p` is over a model with its feet at `h`; false beside its [Deck.solid] body, which is a piece like any other to it, and on or above it. */
+    private fun overhead(b: Board, p: Pos, h: Double): Boolean = b.deckOver(p)!!.low >= h - 1e-9
 
     /** MOVE-17: more than half the base at `t` (feet at `h`) lies under decks. */
     private fun under(b: Board, t: Pt, r: Double, h: Double): Boolean = Geometry.fractionIn(t, r) { c -> b.deckOver(c).let { it != null && it.h > h + 1 } } > 0.5 + 1e-3
