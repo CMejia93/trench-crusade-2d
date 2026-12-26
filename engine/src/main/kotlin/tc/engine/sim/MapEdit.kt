@@ -41,7 +41,7 @@ sealed interface EditResult {
  * [Maps.board] builds every layout an edit gives back.
  *
  * With [MapLayout.mirror] on, a piece brings its twin, turned half way round; one dropped over the middle of the table is put exactly there (`central`) when it is the
- * same turned half way round. With it off every piece is `single`. A small piece on flat raised ground stands on it (`onTopOf`, Rulebook p.30): it goes where that
+ * same turned half way round. With it off every piece is `single`. A small piece on flat raised ground, or on the clear floor of a building, stands on it (`onTopOf`, Rulebook p.30): it goes where that
  * piece goes, as duckboards go with their trench. Coordinates are layout cells, a piece's top left corner; for the twin of a pair pass `twin = true`.
  */
 object MapEdit {
@@ -247,12 +247,13 @@ object MapEdit {
             problem = bad
         }
 
-        /** The piece these cells stand wholly on, on one flat clear top 3" or higher; null on bare ground. [partly]: some of them lie on another piece, but not so. */
+        private fun indoors(s: Maps.Stand, p: Pos) = s.piece.featureKind == FeatureKind.RUINED_BUILDING && s.cells.none { (q, _) -> q.up != 0 && q.x == p.x && q.y == p.y }
+        /** The piece these cells stand wholly on, on one flat clear top 3" or higher or on a building's clear ground floor (SCENARIOS-21); null on bare ground. [partly]: some of them lie on another piece, but not so. */
         fun under(cells: List<Pos>): Pair<Maps.Stand?, Boolean> {
             val owners = cells.map { owner[index(it)] }.toSet()
             if (owners.all { it < 0 }) return null to false
             val s = owners.singleOrNull()?.let { stands[it] } ?: return null to true
-            val flat = cells.all { p -> val c = cell[index(p)]!!; c.t == Terrain.OPEN && c.ob == 0 && ground[index(p)] >= 3 } && cells.map { ground[index(it)] }.toSet().size == 1
+            val flat = cells.all { p -> val c = cell[index(p)]!!; c.t == Terrain.OPEN && c.ob == 0 && (ground[index(p)] >= 3 || indoors(s, p)) } && cells.map { ground[index(it)] }.toSet().size == 1
             return if (flat && s.onTopOf == null && (s.marker == null || s.marker.up != 0 || s.marker !in cells)) s to false else null to true
         }
     }

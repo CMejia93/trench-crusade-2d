@@ -55,7 +55,9 @@ class TrenchDecorTest {
             }
             for ((k, i) in all.withIndex()) for (j in all.drop(k + 1)) assertTrue(hypot(i.x - j.x, i.y - j.y) >= TrenchDecor.APART - 1e-9, "$id: $i and $j")
         }
-        assertEquals(TrenchDecor.Kind.entries.toSet(), tables.flatMap { (_, b) -> TrenchDecor.of(b).map { it.kind } }.toSet())
+        // the zones' trenches are alike on most tables, so a few more with a trench dug across the middle too
+        val dug = (10..16).map { x -> "dug" to Maps.board(tc.engine.sim.MapLayout("dug-$x", "Dug", 36, 36, listOf(tc.engine.sim.Placement(tc.engine.sim.TerrainPieces.dugTrenchV(12), x, 4)))) }
+        assertEquals(TrenchDecor.Kind.entries.toSet(), (tables + dug).flatMap { (_, b) -> TrenchDecor.of(b).map { it.kind } }.toSet())
     }
 
     /** A trench dug across the table, not only the zones', has its things too. */

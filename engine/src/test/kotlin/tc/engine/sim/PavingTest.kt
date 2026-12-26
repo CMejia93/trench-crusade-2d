@@ -22,11 +22,11 @@ class PavingTest {
         Paving(Pavement.LAWN, 0, 0, 36, 36), Paving(Pavement.COBBLES, 12, 12, 12, 12), Paving(Pavement.ROAD, 0, 17, 36, 3), Paving(Pavement.RAILS, 24, 0, 3, 36, turned = true),
         Paving(Pavement.FLAGSTONES, 10, 28, 6, 4), Paving(Pavement.FLOORBOARDS, 28, 4, 40, 40),
     )
-    private fun plain(l: MapLayout) = Maps.board(l)
+    private fun plain(l: MapLayout) = Maps.board(l.with(paving = emptyList()))
     private fun paved(l: MapLayout) = Maps.board(l.with(paving = roads))
 
     @Test fun aPavedTablePlaysAsTheSameTableWithout() {
-        for (l in listOf(Maps.gallowsRedoubt, Maps.forwardSaps)) {
+        for (l in listOf(Places.crossroads, Places.canalDocks)) {
             val a = plain(l); val b = paved(l)
             assertTrue(a.paving.isEmpty() && b.paving.isNotEmpty())
             assertEquals(BoardDto.of(a), BoardDto.of(b).copy(paving = ""), l.id)
@@ -40,8 +40,8 @@ class PavingTest {
     }
 
     @Test fun theLaterRectangleWinsAndARoadCrossesAZoneOnlyAtItsGaps() {
-        val b = paved(Maps.gallowsRedoubt)
-        fun at(x: Int, y: Int) = b.paving[Maps.toBoard(Maps.gallowsRedoubt, Pos(x, y))]
+        val b = paved(Places.crossroads)
+        fun at(x: Int, y: Int) = b.paving[Maps.toBoard(Places.crossroads, Pos(x, y))]
         assertEquals(Paved(Pavement.COBBLES), at(13, 13)); assertEquals(Paved(Pavement.ROAD), at(13, 18)); assertEquals(Paved(Pavement.RAILS, true), at(25, 18)); assertEquals(Paved(Pavement.LAWN), at(9, 9))
         // never on a zone's trench, its parapet or the rim; on every other cell
         val dug = b.features.filter { Maps.isZoneTrench(it) || Maps.isParapet(it) }.flatMap { it.cells }.toSet()
@@ -51,7 +51,7 @@ class PavingTest {
     }
 
     @Test fun pavingIsKeptByTheFileTheMessageAndEveryCopyOfTheTable() {
-        val l = Maps.gallowsRedoubt.with(paving = roads); val b = Maps.board(l)
+        val l = Places.crossroads.with(paving = roads); val b = Maps.board(l)
         assertEquals(roads, MapIo.fromJson(MapIo.toJson(l)).paving); assertEquals(b.paving, Maps.board(MapIo.fromJson(MapIo.toJson(l))).paving)
         val dto = json.decodeFromString(BoardDto.serializer(), json.encodeToString(BoardDto.serializer(), BoardDto.of(b)))
         assertEquals(BoardDto.of(b), dto); assertEquals(b.paving, dto.board().paving)
@@ -78,9 +78,9 @@ class PavingTest {
     }
 
     @Test fun aMapAndATableFromBeforeOpenWithNone() {
-        val text = MapIo.toJson(Maps.cinderShelf); assertFalse("paving" in text)
+        val text = MapIo.toJson(Maps.brokenManors); assertFalse("paving" in text)
         assertTrue(MapIo.fromJson(text).paving.isEmpty())
-        val board = json.encodeToString(BoardDto.serializer(), BoardDto.of(plain(Maps.cinderShelf))); assertFalse("paving" in board)
+        val board = json.encodeToString(BoardDto.serializer(), BoardDto.of(plain(Maps.brokenManors))); assertFalse("paving" in board)
         assertTrue(json.decodeFromString(BoardDto.serializer(), board).board().paving.isEmpty())
     }
 

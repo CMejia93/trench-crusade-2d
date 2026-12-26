@@ -1020,10 +1020,10 @@ internal fun GameState.legLine(m: ModelState, p: Pt, leg: Plan?): List<Pt> {
 
 /** The route a Move or Retreat to `to` would take with `budget` inches (the model's move by default). */
 fun GameState.movePlan(m: ModelState, to: Pos, retreat: Boolean = false, budget: Int? = null): Plan? = movePlanH(m, to, retreat, budget?.let { hundredths(it) })
-/** [movePlan] with the budget in hundredths of an inch. */
-fun GameState.movePlanH(m: ModelState, to: Pos, retreat: Boolean = false, budget: Int? = null): Plan? {
+/** [movePlan] with the budget in hundredths of an inch; [dash]: the route of a Dash, which may jump beside enemies that do not hold it ([moveSearch]). */
+fun GameState.movePlanH(m: ModelState, to: Pos, retreat: Boolean = false, budget: Int? = null, dash: Boolean = false): Plan? {
     val allowance = budget ?: moveAllowanceH(m, act.standingUp)
-    val sr = if (retreat) retreatSearch(m, allowance) else moveSearch(m, allowance)
+    val sr = if (retreat) retreatSearch(m, allowance) else moveSearch(m, allowance, dash)
     return if (to in sr.dest && to != m.pos) planTo(m.pos, to, sr) else null
 }
 

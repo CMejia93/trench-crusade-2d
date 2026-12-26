@@ -527,7 +527,7 @@ object TerrainPieces {
             val corner = (x == 0 || x == w - 1) && (y == 0 || y == h - 1)
             if (!corner) c.put(x, y, if (edge) Terrain.DIFFICULT else Terrain.DANGEROUS)
         }
-        return c.build(name, "Swamp: Dangerous middle, Difficult shore")
+        return c.build(name, "Swamp: Dangerous middle, Difficult shore", kind = FeatureKind.SWAMP)
     }
 
     /** Hellfire, lava or a chasm: Impassable ground (only FLYING models cross it). Irregular outline. */
@@ -1144,6 +1144,18 @@ object TerrainPieces {
     /** A basin where a canal turns ([dugBend]). */
     fun canalBasin(a: Int = 7, b: Int = 5, wide: Int = 2, name: String = "Canal basin"): Piece =
         dugBend(a, b, wide).with(name = name, dress = Dress.CANAL, about = "Canal basin: a bend $wide\" wide cut 3\" deep, faced in stone, played as a dug trench")
+
+    /**
+     * SCENARIOS-21: 12" of canal, 3" wide, with a basin off its [east] or west side: 3" wide and [arm]" long, its first row [at], its end stepped up. One piece, since the
+     * widths of a trench are measured along its own run. An end that joins another length has no steps.
+     */
+    fun canalSideBasin(at: Int = 4, arm: Int = 8, east: Boolean = true, stepNorth: Boolean = true, stepSouth: Boolean = true, name: String = "Canal with a basin"): Piece {
+        require(arm in 3..9 && at in 0..9) { "a basin of $arm\" at $at does not fit on 12\" of canal" }
+        val c = Canvas(3 + arm, 12); val x0 = if (east) 0 else arm
+        for (y in 0 until 12) for (x in 0..2) c.put(x0 + x, y, Terrain.TRENCH, -minOf(3, if (stepNorth) y + 1 else 3, if (stepSouth) 12 - y else 3))
+        for (i in 0 until arm) for (y in at..at + 2) c.put(if (east) 3 + i else arm - 1 - i, y, Terrain.TRENCH, -minOf(3, arm - i))
+        return c.build(name, "Canal with a basin: a 3\" cut 3\" deep faced in stone, played as a dug trench", kind = FeatureKind.TRENCH_CORRIDOR, sectionCol = x0 + 1, dress = Dress.CANAL)
+    }
 
     /** A barge moored in a canal, 8" x 3", its deck at table level: a way across, over the canal's floor. */
     fun barge(name: String = "Barge"): Piece {

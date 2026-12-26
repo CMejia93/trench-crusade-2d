@@ -14,7 +14,7 @@ class TurnedTableTest {
     private val cache = TestShared.cache
     private val a = Warband("a", listOf("lieutenant", "shock-trooper", "shock-trooper", "sniper-priest", "yeoman", "yeoman"))
     private val b = Warband("b", listOf("yuzbasi", "janissary", "janissary", "azeb-skirmisher", "azeb-skirmisher"))
-    private val tables = listOf(Maps.cinderShelf, Maps.gallowsRedoubt, Maps.barracksRow)
+    private val tables = Maps.generated.take(3)
 
     private fun turned(w: Int, h: Int, p: Pos) = Pos(w - 1 - p.x, h - 1 - p.y, p.up)
     private fun turned(b: Board, p: Pos) = Pos(b.width - 1 - p.x, b.height - 1 - p.y, p.up)

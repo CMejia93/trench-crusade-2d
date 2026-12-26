@@ -15,7 +15,7 @@ import kotlin.test.assertTrue
  * The oracle shares nothing with GameState.stepCost / Board.isDifficult: it reads the terrain and the feature kind itself. Only where a base can pass
  * (half of it through a gap, p.19) and stop (all of it, p.15), and the height a 60mm base stands at (MOVE-6), comes from the engine's clearance map,
  * which GeometryTest and LargeBaseLevelTest check on their own. It knows one level, so it plays the tables without their decks (MOVE-17): DeckMoveTest and
- * NewTablesTest check moving on, under and onto those.
+ * PlacesTest check moving on, under and onto those.
  */
 class MovementCostOracleTest {
     private val data = TestShared.data

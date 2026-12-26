@@ -95,7 +95,7 @@ class HudRouteTest {
     private fun shown(tag: String) = rule.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
 
     @Test @Config(qualifiers = "w360dp-h800dp-port") fun actOpensTheTargetRowAndCancelClosesIt() {
-        // SCENARIOS-7 P3: on Gallows Redoubt the zone parapet keeps the AI from shooting first, so no friend bleeds and the War Prophet's
+        // on the Crossroads (SCENARIOS-21) the zone parapet keeps the AI from shooting first, so no friend bleeds and the War Prophet's
         // Laying on of Hands has no target; the Trench Cleric's God is With Us always has one (itself)
         val pa = start(listOf("trench-cleric", "yeoman"), seed = 2L)
         assertTrue("the Trench Cleric has an ACTION to take: ${pa.casts}", pa.casts.isNotEmpty())

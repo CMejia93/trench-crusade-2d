@@ -13,12 +13,13 @@ class NoMansLandTest {
         assertTrue(busy(b) > busy(Board.fields(25, 15)) + 20)
     }
 
-    @Test fun mirrorSymmetric() {
+    /** The random No Man's Land tables; the Crossroads' buildings stand once (SCENARIOS-21). */
+    @Test fun mirrorSymmetric() { for (l in Maps.generated) Maps.board(l).let { b ->
         for (x in 0 until b.width) for (y in 0 until b.height) {
             assertEquals(b.at(Pos(x, y)), b.at(Pos(b.width - 1 - x, b.height - 1 - y)))
             assertEquals(b.heightAt(Pos(x, y)), b.heightAt(Pos(b.width - 1 - x, b.height - 1 - y)))
         }
-    }
+    } }
 
     @Test fun objectivesAreStandable() {
         for (o in Scenario.I.objectives) {

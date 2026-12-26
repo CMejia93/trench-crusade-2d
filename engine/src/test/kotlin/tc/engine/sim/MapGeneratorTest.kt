@@ -327,7 +327,7 @@ class MapGeneratorTest {
     // ---------------- JSON
 
     @Test fun jsonRoundTripKeepsTheBoardAndTheFeatures() {
-        for (l in listOf(convoy, Maps.forwardSaps, smokeHollow)) {
+        for (l in listOf(convoy, Places.canalDocks, smokeHollow)) {
             val text = MapIo.toJson(l)
             assertTrue("\"schemaVersion\":${MapIo.SCHEMA}" in text)
             val back = MapIo.fromJson(text)
