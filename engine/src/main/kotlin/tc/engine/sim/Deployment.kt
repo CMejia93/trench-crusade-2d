@@ -425,6 +425,19 @@ object Deployment {
             }
             if (phase == 0) for (s in 0..1) if (s !in manual) rapidRedeploy(g, s, rng, order) else if (byHand(s)) hooks(s)?.let { humanRedeploy(g, s, it, order) }
         }
+        // Trickery & Illusion (campaign, Rulebook p.46): D3 friendly models are placed again
+        for (s in 0..1) if (g.models.any { it.side == s && it.onTable && it.alive && "trickery-and-illusion" in it.def.abilities }) {
+            val rule = Names.rule("Trickery & Illusion"); val n = (rng.d6() + 1) / 2; val left = g.models.filter { it.side == s && it.onTable && it.alive && it in g.deployedModels }.toMutableList()
+            val h = (if (s in choosers) hooks(s) else null) ?: continue
+            for (k in 1..n) {
+                val m = left.getOrNull(h.choose(ChoiceCard(rule, Tr.t("card.deploy.trick", "rule" to rule, "k" to k, "n" to n), left.map { g.name(it) } + Tr.t("card.deploy.nobody"), left.size))) ?: break
+                left -= m
+                val before = m.pos
+                val to = h.chooseCell(CellCard(m, rule, Tr.t("card.deploy.trick_cell", "rule" to rule, "m" to g.name(m)), redeployCells(g, m).toList(), before))
+                g.deployedModels -= m; m.pos = to; g.deployedModels += m
+                if (to != before) order += Tr.t("deploy.redeployed_from_to", "v" to g.name(m), "beforeX" to before.x, "beforeY" to before.y, "atX" to to.x, "atY" to to.y)
+            }
+        }
         // Lordship of This World (Rulebook p.72): after both sides have deployed
         order += g.lordship(rng) { s -> if (s in choosers) hooks(s) else null }
         // Explosive Charges (Sultanate p.20): planted in secret after deployment

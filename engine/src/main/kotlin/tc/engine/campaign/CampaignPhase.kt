@@ -43,7 +43,11 @@ fun shownRule(data: GameData, id: String): String = data.weapons[id]?.let { Name
 
 enum class Ask { RANSOM_ASK, RANSOM_PAY, TRAUMA_REROLL, PROMOTION_DIE, TABLE, SKILL, EXPERTISE, DEED_XP, WAR_STORIES, REINFORCE, ENGINE, HOSPITAL, EXPLORE_TABLE, EXPLORE, LUCKY, DISCOVERY, DISCOVERY_MODEL, PICK, EXCHANGE,
     /** The player spends and trades with [CampaignPhase.act] until it answers [CampaignPhase.DONE]. */
-    RECRUIT, QUARTERMASTER }
+    RECRUIT, QUARTERMASTER,
+    /** A piece of Battlekit for a Skill (Knowledge of Sciences, Imported Wares), and a Skill picked freely (Walk with God, Sword of Allah). */
+    SKILL_ITEM, FREE_SKILL,
+    /** The partner of a Plutocracy, the Injury the Undying Worm takes, the Goetic Powers a Tabula Rasa exchanges and for what. */
+    PARTNER, WORM, SWAP, SWAP_FOR }
 
 /** A choice the campaign waits for. [player] answers it with the id of one of [options] ([CampaignPhase.answer]). */
 data class CampaignPrompt(val ask: Ask, val player: Int, val text: String, val options: List<Option>, val model: Int? = null,
@@ -203,24 +207,32 @@ internal class PhaseRun(val data: GameData, c: Campaign, val phase: Phase, val s
         val glory = report.deeds.size + hounds
         if (glory > 0) note("campaign.note.glory", "n" to glory)
         if (report.ducats > 0) note("campaign.note.ducats", "n" to report.ducats)
-        band = band.copy(glory = band.glory + glory, strongbox = band.strongbox + report.ducats, models = band.models.map { m ->
+        if (report.ducats < 0) note("campaign.note.paid", "n" to -report.ducats)
+        band = band.copy(glory = band.glory + glory, strongbox = maxOf(0, band.strongbox + report.ducats), models = band.models.map { m ->
             val left = report.used[m.id].orEmpty().toMutableList()
             m.copy(sitsOut = false, kit = m.kit.filter { !left.remove(it.id) })
         }, perks = band.perks.filter { it != "moonshine" })
         // Famous Deeds (Knighthood, p.71), the Screaming Skull (p.62) and the Salvage Golem (p.73)
         val famous = band.models.count { m -> m.id in report.standing && m.kit.any { it.id == "knighthood" } } + report.glory
         if (famous > 0) { note("campaign.note.knighthood", "n" to famous); band = band.copy(glory = band.glory + famous) }
+        // Favoured by God, Pennies from Heaven (Learned Saint, p.47)
+        for (m in band.models.filter { it.id in report.standing }) {
+            if ("favoured-by-god" in m.skills) { note("campaign.note.favoured", "rule" to "@favoured-by-god", m = m); band = band.copy(glory = band.glory + 1) }
+            if ("pennies-from-heaven" in m.skills) { val d = rng.d6(); note("campaign.note.pennies", "rule" to "@pennies-from-heaven", "n" to 5 * d, dice = listOf(d), m = m); band = band.copy(strongbox = band.strongbox + 5 * d) }
+        }
         for (g in band.arsenal.filter { it.id == "salvage-golem" }) { val d = rng.d6(); note("campaign.note.salvage", "rule" to "@salvage-golem", "n" to 5 * d, dice = listOf(d)); band = band.copy(strongbox = band.strongbox + 5 * d) }
         for (id in report.gone) model(id)?.let { note("campaign.note.gone", m = it); remove(it, keepKit = false) }
         for (id in report.tortured) model(id)?.let { note("campaign.note.tortured", m = it); remove(it, keepKit = true) }
         val out = band.models.filter { it.id in report.out }
         val (elites, troops) = out.partition { it.elite() }
+        val debt = band.models.any { "eternal-debt" in it.skills }   // Bank of Mammon, p.46
         for (m in troops) {
+            if (debt && "wretched" in m.base) { note("campaign.note.debt", "rule" to "@eternal-debt", m = m); continue }
             val d = rng.d6()
             if (d <= 2) { note("campaign.note.troop_dead", m = m, dice = listOf(d)); remove(m, keepKit = false) }
             else note("campaign.note.troop_lives", m = m, dice = listOf(d))
         }
-        for (m in elites) injured(m.id)
+        for (m in elites) if (debt && "wretched" in m.base) note("campaign.note.debt", "rule" to "@eternal-debt", m = m) else injured(m.id)
         hospital()
     }
 
@@ -424,7 +436,7 @@ internal class PhaseRun(val data: GameData, c: Campaign, val phase: Phase, val s
         learn(id, s)
     }
 
-    fun canLearn(m: CampaignModel, s: String) = s in data.rules && s !in m.skills && !(s in ONE_PER_WARBAND && band.models.any { s in it.skills })
+    fun canLearn(m: CampaignModel, s: String) = s in data.rules && (s !in m.skills || s == "tabula-rasa") && !(s in ONE_PER_WARBAND && band.models.any { s in it.skills })
 
     /** The Skills a roll of [n] on [table] offers: the row, else the next one down that the model does not have, else the next one up (p.55). A Patron Skill offers the Patron's. */
     private fun offered(m: CampaignModel, table: List<String>, n: Int): List<String> {
@@ -445,6 +457,44 @@ internal class PhaseRun(val data: GameData, c: Campaign, val phase: Phase, val s
             val a = ask(Ask.EXPERTISE, Tr.t("campaign.ask.expertise", "m" to m.shown()), Expertise.entries.map { opt(it.name, Tr.t("campaign.expertise." + it.name.lowercase())) }, m)
             put(model(id)!!.copy(expertise = a))
         }
+        when (s) {
+            "unsecured-loan" -> { band = band.copy(strongbox = band.strongbox + 100); note("campaign.note.ducats", "n" to 100) }
+            "plutocracy" -> pick(Ask.PARTNER, Tr.t("campaign.ask.partner", "m" to m.shown(), "rule" to shownRule(data, s)), band.models.filter { it.id != id && !it.elite() && PARTNER !in it.gifts })
+                ?.let { put(it.copy(gifts = it.gifts + PARTNER)); note("campaign.note.partner", "rule" to "@$s", "who" to it.shown(), m = m) }
+            "mark-of-the-undying-worm" -> {
+                val gone = if (m.injuries.size > 1) ask(Ask.WORM, Tr.t("campaign.ask.worm", "m" to m.shown(), "rule" to shownRule(data, s)), m.injuries.map { opt(it, shownRule(data, it)) }, m) else m.injuries.firstOrNull()
+                put(model(id)!!.let { it.copy(injuries = it.injuries - setOfNotNull(gone), scars = maxOf(0, it.scars - 1)) })
+            }
+            "tabula-rasa" -> {
+                val old = m.upgrades.filter { tc.engine.roster.PowerClass.boughtGoetic(data, it.id) }.toMutableList()
+                while (old.isNotEmpty()) {
+                    val a = ask(Ask.SWAP, Tr.t("campaign.ask.swap", "m" to m.shown(), "rule" to shownRule(data, s)), old.map { opt(it.id, shownRule(data, it.id)) } + opt("enough", Tr.t("campaign.opt.done")), m)
+                    val out = old.firstOrNull { it.id == a } ?: break; old -= out
+                    val now = model(id)!!; val rest = now.copy(upgrades = now.upgrades - out)
+                    fun ok(p: String) = band.copy(models = band.models.map { if (it.id == id) rest.copy(upgrades = rest.upgrades + out.copy(id = p)) else it }).problems(data, Int.MAX_VALUE / 2).size <= band.problems(data, Int.MAX_VALUE / 2).size
+                    val new = data.rules.keys.filter { p -> p != out.id && tc.engine.roster.PowerClass.boughtGoetic(data, p) && now.upgrades.none { it.id == p } && ok(p) }
+                    if (new.isEmpty()) continue
+                    val b = ask(Ask.SWAP_FOR, Tr.t("campaign.ask.swap_for", "m" to m.shown(), "item" to shownRule(data, out.id)), new.map { opt(it, shownRule(data, it)) }, m, about = out.id)
+                    put(rest.copy(upgrades = rest.upgrades + out.copy(id = b)))
+                }
+            }
+        }
+        val items = when (s) {
+            "knowledge-of-sciences", "money-can-buy-anything" -> Quartermaster.limited(data, band)
+            "imported-wares" -> Quartermaster.imports(data)
+            else -> emptyList()
+        }
+        if (items.isNotEmpty()) {
+            val a = ask(Ask.SKILL_ITEM, Tr.t("campaign.ask.limit", "m" to m.shown(), "rule" to shownRule(data, s)), items.map { opt(it, shownRule(data, it)) }, m, about = s)
+            put(model(id)!!.let { it.copy(choices = it.choices + (s to a)) }); note("campaign.note.choice", "rule" to "@$s", "item" to "@$a", m = m)
+        }
+        val tables = CampaignTables.all.skills
+        val free = when (s) {
+            "walk-with-god" -> tables.values.flatten() - CampaignTables.PATRON + data.rules.keys.filter { it.startsWith("explore-") }
+            "sword-of-allah" -> tables.getValue("melee") - CampaignTables.PATRON
+            else -> emptyList()
+        }.distinct().filter { canLearn(model(id)!!, it) }
+        if (free.isNotEmpty()) learn(id, ask(Ask.FREE_SKILL, Tr.t("campaign.ask.free_skill", "m" to m.shown(), "rule" to shownRule(data, s)), free.map { opt(it, shownRule(data, it)) }, m, about = s))
     }
 
     // ---------- Reinforcements Step (Rulebook p.58) ----------
@@ -467,6 +517,8 @@ internal class PhaseRun(val data: GameData, c: Campaign, val phase: Phase, val s
     }
 
     private companion object {
+        /** The mark on the other half of a Plutocracy (Rulebook p.46): the same Fireteam. */
+        const val PARTNER = "plutocracy"
         /** Who can run a Field Hospital (Rulebook p.70): by entry id. */
         val MEDICS = listOf("combat-medic", "jabirean-alchemist", "sister-of-saint-cosmas")
         /** The circles of the Experience boxes (p.55). */

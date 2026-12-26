@@ -300,9 +300,9 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
     /** Value of keeping one Blood Marker on a model for later: roughly one extra injury die on a future hit. */
     private fun markerWorth(g: GameState, m: ModelState) = 0.07 * g.aiWorth(m)
 
-    internal fun injuryValue(g: GameState, t: ModelState, dice: Int, mod: Int, bloodbath: Boolean, tough: Boolean, deadly: Boolean = false, agonising: Boolean = false, melt: Boolean = false): Double {
+    internal fun injuryValue(g: GameState, t: ModelState, dice: Int, mod: Int, bloodbath: Boolean, tough: Boolean, deadly: Boolean = false, agonising: Boolean = false, melt: Boolean = false, slayer: Boolean = false): Double {
         // The exact pool stops at 14 dice (base up to 4 + 10); more extra dice change the odds by almost nothing, so the estimate caps them.
-        val d = Injury.distribution(dice.coerceIn(-10, 10), mod, bloodbath, deadly, agonising, melt)
+        val d = Injury.distribution(dice.coerceIn(-10, 10), mod, bloodbath, deadly, agonising, melt, slayer)
         val pWound = 1.0 - d.probWhere { it <= 1 }.toDouble()
         val pDown = d.probWhere { it >= 7 }.toDouble()
         val pOoa = d.probWhere { it >= 9 }.toDouble()
@@ -471,14 +471,14 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
         val dice = spec.injDice + if (critical) spec.critBonus else 0
         val hold = markerWorth(g, target)
         var best = InjurySpend.NONE
-        var bestScore = injuryValue(g, target, dice, spec.injMod, false, resolved.targetHasTough, spec.deadly, spec.agonising, spec.melt)
-        val bbCost = g.bloodbathCost(target, attacker)
+        var bestScore = injuryValue(g, target, dice, spec.injMod, false, resolved.targetHasTough, spec.deadly, spec.agonising, spec.melt, spec.slayer)
+        val bbCost = g.bloodbathCost(target, attacker, weapon)
         for (bb in listOf(false, true)) {
             val need = if (bb) bbCost else 0
             if (need > target.markers) continue
-            for (k in 0..(target.markers - need)) {
+            for (k in 0..(if (g.bathOnly(target)) 0 else target.markers - need)) {
                 if (!bb && k == 0) continue
-                val v = injuryValue(g, target, dice + k, spec.injMod, bb, resolved.targetHasTough, spec.deadly, spec.agonising, spec.melt) - (need + k) * hold
+                val v = injuryValue(g, target, dice + k, spec.injMod, bb, resolved.targetHasTough, spec.deadly, spec.agonising, spec.melt, spec.slayer) - (need + k) * hold
                 if (v > bestScore) { bestScore = v; best = InjurySpend(k, bb) }
             }
         }
@@ -706,6 +706,13 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
                             gain * p.aggression
                         }
                         "grind-to-dust" -> attackValue(g, m, GRIND_TO_DUST, t!!) * p.aggression
+                        "river-of-woe" -> chance(g, m, a) * injuryValue(g, t!!, 0, 0, false, tc.engine.rules.Resolver.hasTough(g.data, t.def.key)) * p.aggression
+                        "fire-and-brimstone" -> { val v = g.burned(m, t!!).sumOf { b -> (if (b.side == m.side) -1.3 else 1.0) * injuryValue(g, b, 0, -minOf(3, tc.engine.rules.Resolver.armourOf(g.data, b.def.key)), false, tc.engine.rules.Resolver.hasTough(g.data, b.def.key)) }; if (v <= 0.0) continue else chance(g, m, a) * v * p.aggression }
+                        "sympathetic-exchange" -> if (t!!.side == m.side) continue else chance(g, m, a) * (markerWorth(g, t) + markerWorth(g, m))
+                        "ruinous-gospel" -> chance(g, m, a) * attackValue(g, t!!, g.data.weaponOf(t.def, a.cmd), t) * p.aggression
+                        "overwhelming-gaze" -> chance(g, m, a) * g.aiWorth(t!!) * 0.04
+                        "corrupt-the-earth" -> continue
+                        "divine-protection" -> chance(g, m, a) * g.aiWorth(m) * ((if (m.blood > 0) 0.05 else 0.0) + (if (g.enemiesOf(m).any { it.onTable && g.within(it, m, 12) }) 0.06 else 0.0))
                         "hide", "fade" -> if (m.hidden) continue else chance(g, m, a) * g.aiWorth(m) * 0.1 * p.aggression
                         // the best cell within an average D6 (3"): worth it for a ledge, Dangerous ground or a free strike, a little to bring a fighter up
                         "puppet-master" -> {

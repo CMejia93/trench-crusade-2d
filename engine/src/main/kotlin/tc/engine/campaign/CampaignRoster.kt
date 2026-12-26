@@ -79,10 +79,14 @@ fun CampaignWarband.toRoster(data: GameData, budget: Int = Campaigns.START): Ros
 }
 
 /** What `validate` must know that only a campaign has. */
-fun CampaignWarband.rules(): CampaignRules = CampaignRules(maxElites = if (models.any { "bad-company" in it.skills }) 7 else 6, limitRaises = limitRaises.groupingBy { it }.eachCount(),
+fun CampaignWarband.rules(): CampaignRules = CampaignRules(maxElites = if (models.any { "bad-company" in it.skills }) 7 else 6, limitRaises = raises().groupingBy { it }.eachCount(),
     moreTroops = models.any { m -> m.skills.any { it == "logistical-skills" || it == "sultans-favour" } },
     spare = arsenal.filter { it.id != Rosters.GUN_BATTERY || variant != "ironwall" }.groupingBy { it.id }.eachCount(),
-    allowed = if (FIRE_SHIELDS in perks) setOf("fire-shield") else emptySet())
+    allowed = (if (FIRE_SHIELDS in perks) setOf("fire-shield") else emptySet()) + models.mapNotNull { it.choices["imported-wares"] },
+    eliteKit = if (models.any { "whats-mine-is-yours" in it.skills }) 3 else 0)
+
+/** The pieces of Battlekit whose limit is 1 higher, once for each time: Battlefield Titles, and the Skills of the models still in the warband (Rulebook pp.46, 47, 68). */
+fun CampaignWarband.raises(): List<String> = limitRaises + models.flatMap { m -> listOf("knowledge-of-sciences", "money-can-buy-anything").mapNotNull { m.choices[it] } }
 
 /** Armour treated with Golgotha tektites (Rulebook p.63): the mark on the [Item] and the rule the model plays with. */
 const val TEKTITES = "golgotha-tektites"
@@ -94,7 +98,8 @@ fun CampaignWarband.problems(data: GameData, budget: Int = Campaigns.START): Lis
 /** The warband of a match with the models [force] (their ids, in that order): model n of the match is model n of [force]. */
 fun CampaignWarband.toWarband(data: GameData, force: List<Int> = models.map { it.id }, foe: String? = null): Warband {
     val byId = models.associateBy { it.id }
-    val who = force.map { byId.getValue(it) }
+    // 30 Pieces of Silver (Rulebook p.47) is played only by a warband that can pay them
+    val who = force.map { byId.getValue(it) }.map { if (strongbox >= 30) it else it.copy(skills = it.skills - "30-pieces-of-silver") }
     val v = Variants.byId(variant)
     // what the warband itself gained and the match plays, on each of its models: Moonshine, Indulgence, the Esoteric Library
     val spirit = perks.distinct().filter { it in data.rules && !it.startsWith("explore-") }

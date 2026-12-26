@@ -609,6 +609,9 @@ fun GameState.addBlood(t: ModelState, n0: Int, by: ModelState? = null) {
             by.sin++; note(tc.engine.play.LogText.DETAIL + Tr.t("log.factions.is_worth_threshold_gains_a", "t" to name(t), "v" to ducatValue(t), "v2" to thresholdFor(t), "by" to name(by), "sin" to by.sin, "rule" to Names.rule("Avaritian Audit")))
         } else if ("DEMONIC" in t.def.keywords && t.sin > 0 && courtSide(t.side) && choosers[1 - t.side]?.perversion(this, t, by) != false) {
             t.sin--; note(tc.engine.play.LogText.DETAIL + Tr.t("log.factions.perversion_of_god_s_laws", "t" to name(t), "sin" to t.sin))
-        } else t.blood = minOf(6, t.blood + 1)
+        } else {
+            if (t.blood < 6 && "aureate-skin" in t.def.abilities) pocketed[t.side] += 5   // campaign, Rulebook p.46
+            t.blood = minOf(6, t.blood + 1)
+        }
     }
 }

@@ -401,7 +401,7 @@ private fun PhaseScreen(c: Campaign, onBack: () -> Unit, keep: (Campaign) -> Uni
 
 private fun stepOf(a: Ask) = when (a) {
     Ask.RANSOM_ASK, Ask.RANSOM_PAY, Ask.TRAUMA_REROLL, Ask.ENGINE, Ask.HOSPITAL -> "trauma"
-    Ask.PROMOTION_DIE, Ask.TABLE, Ask.SKILL, Ask.EXPERTISE, Ask.DEED_XP, Ask.WAR_STORIES -> "promotions"
+    Ask.PROMOTION_DIE, Ask.TABLE, Ask.SKILL, Ask.EXPERTISE, Ask.DEED_XP, Ask.WAR_STORIES, Ask.SKILL_ITEM, Ask.FREE_SKILL, Ask.PARTNER, Ask.WORM, Ask.SWAP, Ask.SWAP_FOR -> "promotions"
     Ask.REINFORCE, Ask.RECRUIT -> "reinforcements"
     Ask.QUARTERMASTER -> "quartermaster"
     else -> "exploration"

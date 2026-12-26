@@ -3,6 +3,8 @@ package tc.engine.campaign
 import tc.engine.data.GameData
 import tc.engine.data.WeaponKind
 import tc.engine.i18n.Tr
+import tc.engine.roster.Block
+import tc.engine.roster.KitOption
 import tc.engine.roster.PowerClass
 import tc.engine.roster.Roster
 import tc.engine.roster.Rosters
@@ -79,8 +81,23 @@ object Quartermaster {
         var d = data.itemCost(w.faction, bare, src)
         d -= cold(data, w, bare, d)
         if (FORMULAS_CHEAPER in w.perks && PowerClass.has(tags(data, bare), PowerClass.FORMULA)) d = maxOf(minOf(d, 5), d - 5)
-        return Price(d, data.itemGlory(w.faction, bare, src))
+        return Price(d - procured(data, w, bare, d), data.itemGlory(w.faction, bare, src))
     }
+    /** The Procurement Skills of a Temporal Lord (Rulebook p.49): 5 less for what costs enough. */
+    private fun procured(data: GameData, w: CampaignWarband, id: String, cost: Int): Int {
+        fun has(s: String) = w.models.any { s in it.skills }
+        val weapon = data.weapons[id]; val t = tags(data, id)
+        val off = if (weapon == null) cost >= 15 && listOf("ARMOUR", "SHIELD", "EQUIPMENT").any { it in t } && has("armour-and-equipment-procurement")
+            else if (weapon.kind == WeaponKind.MELEE) cost >= 10 && has("melee-weapon-procurement") else cost >= 20 && has("ranged-weapon-procurement")
+        return if (off) 5 else 0
+    }
+    /** The pieces an Imported Wares may name: the Weapons and Armour of New Antioch's own Armoury (Rulebook p.49); one is bought as `id@NA`. */
+    fun imports(data: GameData): List<String> = Rosters.candidates(data).filter { id ->
+        val t = tags(data, id)
+        "ARMOURY:NA" in t && "GLORY" !in t && "GRENADE" !in t && t.none { it.startsWith("VARIANT-ITEM:") } && (id in data.weapons || "ARMOUR" in t) && data.itemCost("New Antioch", id) > 0
+    }
+    /** The pieces whose limit a Skill may raise (Knowledge of Sciences, Money Can Buy Anything): any with a limit but Glory Items. */
+    fun limited(data: GameData, w: CampaignWarband): List<String> = stock(data, w).filter { "GLORY" !in tags(data, it) && limited(data, w, it) }
     private fun cold(data: GameData, w: CampaignWarband, id: String, cost: Int): Int =
         if (Variants.byId(w.variant)?.coldSteel == true && data.weapons[id].let { it != null && it.kind == WeaponKind.MELEE && "INNATE" !in it.tags } && (w.arsenal + w.models.flatMap { it.kit }).none { it.id == id }) cost / 2 else 0
 
@@ -129,7 +146,7 @@ object Quartermaster {
     /** Has the warband room for one more [id] in its Arsenal? Only the limits count there (Rulebook pp.59, 63), so this is quicker than `validate`, which counts the same. */
     fun room(data: GameData, w: CampaignWarband, id: String): Boolean {
         val most = tc.engine.roster.Loadout.limitOf(data, w.faction, id, Variants.byId(w.variant)) ?: return true
-        return w.arsenal.count { it.id == id } + w.models.count { m -> m.kit.any { it.id == id } } < most + w.limitRaises.count { it == id }
+        return w.arsenal.count { it.id == id } + w.models.count { m -> m.kit.any { it.id == id } } < most + w.raises().count { it == id }
     }
 
     /** Has the warband room for [m] (its limits, counted with its standard Battlekit)? */
@@ -143,7 +160,13 @@ object Quartermaster {
         if (p.ducats > strongbox) Tr.t("campaign.no.ducats") else if (p.glory > maxOf(0, glory)) Tr.t("campaign.no.glory") else null
 
     /** What the Builder's list offers model [id]: `Rosters.options` under the campaign's rules. */
-    fun options(data: GameData, w: CampaignWarband, id: Int, game: Int) = w.models.first { it.id == id }.let { Rosters.options(data, w.toRoster(data, Threshold.value(game)), it.key(data), w.rules()) }
+    fun options(data: GameData, w: CampaignWarband, id: Int, game: Int) = w.models.first { it.id == id }.let { Rosters.options(data, w.toRoster(data, Threshold.value(game)), it.key(data), w.rules()) } + imported(data, w, id, game)
+    /** The piece an Imported Wares names, which is in no list of the warband (Rulebook p.49). */
+    private fun imported(data: GameData, w: CampaignWarband, id: Int, game: Int): List<KitOption> {
+        val m = w.models.first { it.id == id }; val item = m.choices["imported-wares"]?.takeIf { c -> m.kit.none { it.id == c } } ?: return emptyList()
+        val why = buy(data, Desk(w, game), Act.Buy("$item@NA", id)).let { if (it.desk == null) it.why else null }
+        return listOf(KitOption("$item@NA", has = false, allowed = why == null, reason = why, kind = if (why == null) null else Block.NOW))
+    }
 
     // ---------- the acts ----------
     fun run(data: GameData, d: Desk, act: Act): Result {
@@ -197,12 +220,13 @@ object Quartermaster {
         val inStock = a.id in stock(data, w)
         if (m == null && !inStock) return no(Tr.t("campaign.no.listed"))
         if (m != null && !inStock) {
+            val imported = a.id == "$bare@NA" && m.choices["imported-wares"] == bare
             // an upgrade, an option of the entry or another armoury's piece: what the Builder would sell this model
             if (bare !in Rosters.candidates(data) || "DISCOVERY" in t) return no(Tr.t("campaign.no.listed"))
             val def = m.def(data, w.variant); val v = Variants.byId(w.variant)
             if (def.id == "takwin-homunculus" && "GOLEM" in def.keywords && PowerClass.has(t, PowerClass.FORMULA)) return no(Tr.t("campaign.no.listed"))
             val src = a.id.substringAfter('@', "")
-            if (if (src.isEmpty()) !Rosters.listed(data, v, def, bare) || Rosters.borrowSources(data, v, def, bare).isNotEmpty() else src !in Rosters.borrowSources(data, v, def, bare)) return no(Tr.t("campaign.no.listed"))
+            if (!imported) if (if (src.isEmpty()) !Rosters.listed(data, v, def, bare) || Rosters.borrowSources(data, v, def, bare).isNotEmpty() else src !in Rosters.borrowSources(data, v, def, bare)) return no(Tr.t("campaign.no.listed"))
             if (bare in def.abilities || bare in def.gear && !isBattlekit(data, bare)) return no(Tr.t("campaign.no.target"))
         }
         val list = price(data, w, a.id)
@@ -214,7 +238,7 @@ object Quartermaster {
         val p = if (a.gift) Price(0, 0) else list.copy(glory = list.glory + if (lesson) PowerClass.GOETIC.quartermasterGlory else 0)
         w.short(p)?.let { return no(it) }
         val upgrade = isUpgrade(data, bare)
-        val item = Item(w.nextId, bare, a.id.substringAfter('@', "").ifEmpty { null }, p.ducats, p.glory, free = a.gift, bound = upgrade || "INNATE" in t || ('@' !in a.id && !sold(data, w.faction, bare)))
+        val item = Item(w.nextId, bare, a.id.substringAfter('@', "").ifEmpty { null }, p.ducats, p.glory, free = a.gift, bound = upgrade || "INNATE" in t || m?.choices?.get("imported-wares") == bare && a.id == "$bare@NA" || ('@' !in a.id && !sold(data, w.faction, bare)))
         val paid = w.pay(p).copy(nextId = w.nextId + 1, perks = if (a.gift) w.perks - GIFT else w.perks)
         val after = if (upgrade) paid.set(m!!.copy(upgrades = m.upgrades + item)) else paid.with(item, m?.id)
         if (m != null && !upgrade && "ARSENAL" in t) return no(Tr.t("campaign.no.stays"))

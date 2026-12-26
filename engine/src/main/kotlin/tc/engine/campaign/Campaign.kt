@@ -92,6 +92,8 @@ data class CampaignModel(
     val foes: Map<String, List<String>> = emptyMap(),
     /** The ACTION chosen for Skill & Expertise (Rulebook p.57), an [Expertise] name. */
     val expertise: String? = null,
+    /** What was chosen for a Skill that needs a piece of Battlekit, by Skill id (Knowledge of Sciences, Imported Wares, Rulebook pp.46-49). */
+    val choices: Map<String, String> = emptyMap(),
     val scars: Int = 0,
     /** Promotion Dice rolled without a 6: after five the next one counts as a 6 (Rulebook p.55). */
     val promotionFails: Int = 0,

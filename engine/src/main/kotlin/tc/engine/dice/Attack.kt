@@ -31,6 +31,8 @@ data class AttackSpec(
     val critAt: Int = 12,
     /** Melt Armour (Tank-Splitter Sword): one Injury die is put aside showing a 6, the rest are rolled, and it counts as a 6. */
     val melt: Boolean = false,
+    /** Dragonslayer (campaign, Rulebook p.50): the lowest die of the Injury Roll is changed to a 6. */
+    val slayer: Boolean = false,
     /** Luck of the Devil (Piece of Silver): one die of the Success Roll is not rolled and counts as a 6. */
     val hitSix: Boolean = false,
 )
@@ -64,27 +66,27 @@ object Injury {
     }
 
     /** Distribution of the modified injury total. */
-    fun distribution(injDice: Int, mod: Int, bloodbath: Boolean = false, deadly: Boolean = false, agonising: Boolean = false, melt: Boolean = false): Dist {
+    fun distribution(injDice: Int, mod: Int, bloodbath: Boolean = false, deadly: Boolean = false, agonising: Boolean = false, melt: Boolean = false, slayer: Boolean = false): Dist {
         // APP-177: the AI asks for the same few again and again
-        if (injDice !in -64..63 || mod !in -64..63) return worked(injDice, mod, bloodbath, deadly, agonising, melt)
-        val key = ((injDice + 64) shl 11) or ((mod + 64) shl 4) or (if (bloodbath) 8 else 0) or (if (deadly) 4 else 0) or (if (agonising) 2 else 0) or (if (melt) 1 else 0)
-        return known.getOrPut(key) { worked(injDice, mod, bloodbath, deadly, agonising, melt) }
+        if (injDice !in -64..63 || mod !in -64..63) return worked(injDice, mod, bloodbath, deadly, agonising, melt, slayer)
+        val key = ((injDice + 64) shl 12) or ((mod + 64) shl 5) or (if (slayer) 16 else 0) or (if (bloodbath) 8 else 0) or (if (deadly) 4 else 0) or (if (agonising) 2 else 0) or (if (melt) 1 else 0)
+        return known.getOrPut(key) { worked(injDice, mod, bloodbath, deadly, agonising, melt, slayer) }
     }
     private val known = concurrentMap<Int, Dist>()
-    private fun worked(injDice: Int, mod: Int, bloodbath: Boolean, deadly: Boolean, agonising: Boolean, melt: Boolean): Dist {
+    private fun worked(injDice: Int, mod: Int, bloodbath: Boolean, deadly: Boolean, agonising: Boolean, melt: Boolean, slayer: Boolean): Dist {
         val b = base(bloodbath, deadly, agonising)
-        val raw = Pool.distribution(b + Math.abs(injDice), b, mode(injDice), if (melt) 1 else 0)
+        val raw = Pool.distribution(b + Math.abs(injDice), b, mode(injDice), if (melt) 1 else 0, slayer)
         return Dist(raw.probs.mapKeys { it.key + mod })
     }
 
-    fun rollDetailed(injDice: Int, bloodbath: Boolean, rng: Rng, deadly: Boolean = false, agonising: Boolean = false, melt: Boolean = false): Pool.Rolled {
+    fun rollDetailed(injDice: Int, bloodbath: Boolean, rng: Rng, deadly: Boolean = false, agonising: Boolean = false, melt: Boolean = false, slayer: Boolean = false): Pool.Rolled {
         val b = base(bloodbath, deadly, agonising)
-        return Pool.rollDetailed(b + Math.abs(injDice), b, mode(injDice), rng, if (melt) 1 else 0)
+        return Pool.rollDetailed(b + Math.abs(injDice), b, mode(injDice), rng, if (melt) 1 else 0, slayer)
     }
 
-    fun roll(injDice: Int, mod: Int, bloodbath: Boolean, rng: Rng, deadly: Boolean = false, agonising: Boolean = false, melt: Boolean = false): Int {
+    fun roll(injDice: Int, mod: Int, bloodbath: Boolean, rng: Rng, deadly: Boolean = false, agonising: Boolean = false, melt: Boolean = false, slayer: Boolean = false): Int {
         val b = base(bloodbath, deadly, agonising)
-        return Pool.roll(b + Math.abs(injDice), b, mode(injDice), rng, if (melt) 1 else 0) + mod
+        return Pool.roll(b + Math.abs(injDice), b, mode(injDice), rng, if (melt) 1 else 0, slayer) + mod
     }
 }
 
@@ -117,7 +119,7 @@ object Attacks {
         var oa = Frac.ZERO
         for ((p, extra) in listOf(pPlain to 0, pCrit to s.critBonus)) {
             if (p == Frac.ZERO) continue
-            val d = Injury.distribution(s.injDice + extra, s.injMod, s.bloodbath, s.deadly, s.agonising, s.melt)
+            val d = Injury.distribution(s.injDice + extra, s.injMod, s.bloodbath, s.deadly, s.agonising, s.melt, s.slayer)
             wound += p * (Frac.ONE - d.probWhere { it <= 1 })
             down += p * d.probWhere { it >= 7 }
             oa += p * d.probWhere { it >= 9 }
@@ -131,7 +133,7 @@ object Attacks {
         if (roll == RollResult.FAILURE) return AttackResult(false, false, null, InjuryOutcome.NO_EFFECT)
         val crit = roll == RollResult.CRITICAL
         val dice = s.injDice + if (crit) s.critBonus else 0
-        val total = Injury.roll(dice, s.injMod, s.bloodbath, rng, s.deadly, s.agonising, s.melt)
+        val total = Injury.roll(dice, s.injMod, s.bloodbath, rng, s.deadly, s.agonising, s.melt, s.slayer)
         return AttackResult(true, crit, total, Injury.classify(total))
     }
 }

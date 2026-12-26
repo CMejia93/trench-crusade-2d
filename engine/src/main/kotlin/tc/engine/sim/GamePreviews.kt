@@ -54,6 +54,11 @@ fun GameState.chargeTests(m: ModelState, t: ModelState, dive: Boolean): List<Pai
     return out
 }
 
+/** Tend to the Flock (campaign, Rulebook p.48): +2 DICE to an ACTION that removes Blood or Infection Markers from a friend. */
+private fun GameState.tending(m: ModelState, a: Action.Cast, t: ModelState?): List<Pair<String, Int>> =
+    if ("tend-to-the-flock" in m.def.abilities && a.cmd != "stand" && a.spell in TENDING && t?.side == m.side && t.markers > 0) listOf(Names.rule("Tend to the Flock") to 2) else emptyList()
+private val TENDING = setOf("treat", "arise-and-be-healed", "gift-of-the-sacrament", "laying-on-of-hands", "school-of-medicine", "ilm-al-mizan", "purifying-rite")
+
 /**
  * The Success Roll a special ACTION or spell asks for: its printed dice, whether it is Risky, and what success and failure do; null if it needs no roll.
  * `vs` is the model rolled against when the ACTION rolls once per model (Living Battering Ram). `doSpecial` and `doCast` roll exactly these dice.
@@ -63,7 +68,7 @@ fun GameState.actionRoll(m: ModelState, a: Action.Cast, vs: ModelState? = null):
     val tn = t?.def?.name ?: Tr.t("preview.the_model")
     val self = t?.id == m.id
     fun r(title: String, risky: Boolean, pass: String, fail: String, src: String, vararg parts: Pair<String, Int>) =
-        ActionRoll(title, parts.filter { it.second != 0 }, risky, pass, fail, src, when (a.spell) { "torture" -> "TORTURE"; "necrotic-gaze" -> "NECROTIC GAZE"; else -> "" })
+        ActionRoll(title, (parts.toList() + tending(m, a, t)).filter { it.second != 0 }, risky, pass, fail, src, when (a.spell) { "torture" -> "TORTURE"; "necrotic-gaze" -> "NECROTIC GAZE"; else -> "" })
     val ends = Tr.t("preview.nothing_happens_and_the_activation")
     return when (a.spell) {
         "aim" -> r(Tr.t("preview.text", "rule" to Names.rule("Aim ACTION")), true, Tr.t("preview.dice_to_this_model_s"), ends, Tr.t("preview.new_antioch_p"), Tr.t("preview.text", "rule" to Names.rule("Aim ACTION")) to 2)
@@ -74,6 +79,13 @@ fun GameState.actionRoll(m: ModelState, a: Action.Cast, vs: ModelState? = null):
             Tr.t("preview.text", "rule" to Names.rule("Holy Water of Lalibela")) to (if (holyWater(m)) 1 else 0))
         "away-serpents" -> r(Tr.t("preview.text", "rule" to Names.rule("Away Serpents! ACTION")), true, Tr.t("preview.is_taken_down", "tn" to tn), ends, Tr.t("preview.new_antioch_variant", "variant" to Names.variantNamed("Éire Rangers")),
             Tr.t("preview.target_on_a_mm_base") to (if ((t?.def?.baseMm ?: 0) >= 40) -1 else 0))
+        "overwhelming-gaze" -> r(Names.rule("Eye of Beelzebub"), false, Tr.t("preview.gaze_pass", "t" to tn), Tr.t("preview.nothing_happens"), Tr.t("preview.patron", "p" to 45))
+        "ruinous-gospel" -> r(Names.rule("Silvered Tongue"), false, Tr.t("preview.gospel_pass", "t" to tn), Tr.t("preview.nothing_happens"), Tr.t("preview.patron", "p" to 45))
+        "sympathetic-exchange" -> r(Names.rule("Blood Sacrifice"), false, Tr.t("preview.exchange_pass", "t" to tn), Tr.t("preview.nothing_happens"), Tr.t("preview.patron", "p" to 47))
+        "fire-and-brimstone" -> r(Names.rule("Hellfire"), false, Tr.t("preview.brimstone_pass", "t" to tn), Tr.t("preview.nothing_happens"), Tr.t("preview.patron", "p" to 47))
+        "river-of-woe" -> r(Names.rule("Lash of Acheron"), false, Tr.t("preview.woe_pass", "t" to tn), Tr.t("preview.nothing_happens"), Tr.t("preview.patron", "p" to 47))
+        "corrupt-the-earth" -> r(Names.rule("Deceit of Beelzebub"), true, Tr.t("preview.corrupt_pass", "t" to tn), ends, Tr.t("preview.patron", "p" to 48))
+        "divine-protection" -> r(Names.rule("Warrior's Prayer"), true, Tr.t("preview.prayer_pass"), ends, Tr.t("preview.patron", "p" to 50))
         "hide", "fade" -> r(if (a.spell == "hide") Tr.t("preview.text", "rule" to Names.rule("Hide ACTION")) else Tr.t("preview.text", "rule" to Names.rule("Fade ACTION")), true, Tr.t("preview.enemies_cannot_choose_this_model"), ends,
             if (a.spell == "hide") Tr.t("preview.heretic_legions_p", "model" to Names.modelNamed("Death Commando")) else Tr.t("preview.heretic_naval_raiders_p", "model" to Names.modelNamed("Abyssal Commando")), (if (a.spell == "hide") Tr.t("preview.text", "rule" to Names.rule("Hide ACTION")) else Tr.t("preview.text", "rule" to Names.rule("Fade ACTION"))) to 1)
         "voice-of-god" -> r(Tr.t("preview.action", "rule" to Names.rule("Voice of God")), true, Tr.t("preview.this_activation_ends_and_is", "tn" to tn), ends, Tr.t("preview.mercenaries_p"))
@@ -442,8 +454,8 @@ fun GameState.explainCharge(m: ModelState, plan: Plan, target: ModelState? = nul
     val hatred = "charge-of-hatred" in m.def.abilities
     val bulky = bulkyCharge(m)
     val shock = "shock-charge" in m.def.abilities
-    val incoming = "incoming" in m.def.abilities && !hatred && !noChargeBonus(m)
-    val none = noChargeBonus(m)
+    val incoming = "incoming" in m.def.abilities && !hatred && !noChargeBonus(m, target)
+    val none = noChargeBonus(m, target)
     val standing = active?.id == m.id && act.standingUp && "relentless" !in m.def.abilities   // Court p.15
     val rule = when {
         hatred -> Tr.t("preview.the_model_always_charges_no", "rule" to Names.rule("Charge of Hatred"))
@@ -454,7 +466,7 @@ fun GameState.explainCharge(m: ModelState, plan: Plan, target: ModelState? = nul
         indolent(m) -> Tr.t("preview.charge_bonus_roll_d_and_4")
         else -> Tr.t("preview.charge_bonus_roll_d_and_5")
     }
-    val bonuses = chargeBonuses(m)
+    val bonuses = chargeBonuses(m, target)
     val ok = bonuses.count { b -> chargeReachH(m, b, standing) >= plan.needH }
     val notes = ArrayList<String>()
     if (incoming) notes += Tr.t("preview.incoming", "rule" to Names.rule("Incoming"))

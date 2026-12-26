@@ -149,11 +149,23 @@ internal fun GameState.riskySuccess(m: ModelState, rng: Rng, dice: Int = 0, why:
     return ok
 }
 
+/** Crooked Dice (campaign, Rulebook p.46): asked once a roll of [m] went badly ([bad]), until it is used. */
+internal fun GameState.crooked(m: ModelState, what: String, first: tc.engine.dice.Pool.Rolled, bad: Boolean): Boolean {
+    if (!bad || "crooked-dice" !in m.def.abilities || "crooked-dice" in m.usedUp || !m.alive) return false
+    val rule = Names.rule("Crooked Dice")
+    val card = ChoiceCard(rule, Tr.t("card.rolls.crooked", "rule" to rule, "what" to what, "dice" to first.dice.joinToString(" ")), listOf(Tr.t("card.rolls.re_roll"), Tr.t("campaign.keep")), 0)
+    if ((choosers[m.side]?.choose(this, card) ?: 0) != 0) return false
+    m.usedUp += "crooked-dice"
+    return true
+}
+internal fun GameState.crookedNote(m: ModelState, again: tc.engine.dice.Pool.Rolled) = note(Tr.t("log.rolls.crooked", "m" to name(m), "rule" to Names.rule("Crooked Dice"), "dice" to again.dice.joinToString(" ")))
+
 /**
  * Eye of God (Observer, Mercenaries p.10): a failed Success Roll may be re-rolled; if any re-rolled die shows a 1 the roll is a Failure, the Observer is
  * taken Down and its Activation ends. Returns the roll that counts.
  */
 internal fun GameState.eyeOfGod(m: ModelState, what: String, dice: Int, first: tc.engine.dice.Pool.Rolled, risky: Boolean, rng: Rng): tc.engine.dice.Pool.Rolled {
+    if (crooked(m, RollText.title(what), first, SuccessRoll.classify(first.sum) == RollResult.FAILURE)) return SuccessRoll.rollDetailed(dice, rng).also { crookedNote(m, it) }
     if ("eye-of-god" !in m.def.abilities || !m.alive || SuccessRoll.classify(first.sum) != RollResult.FAILURE) return first
     val n = SuccessRoll.BASE + Math.abs(dice)
     val one = ((1 - Math.pow(5.0 / 6, n.toDouble())) * 100).toInt()

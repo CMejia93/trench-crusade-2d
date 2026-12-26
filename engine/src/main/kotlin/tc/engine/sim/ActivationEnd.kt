@@ -62,6 +62,8 @@ enum class EndReason {
  * may still replace it when the model is Down or Out of Action by then (Rulebook p.11: being taken Down ends the Activation).
  */
 internal fun GameState.endAct(reason: EndReason, detail: String? = null) {
+    // Plutocracy (campaign, Rulebook p.46): in the simultaneous Activation of the pair a Risky Success Roll is a normal one, so a Failure ends nothing
+    if (reason == EndReason.RISKY_FAILED && jointTeam == "PLUTOCRACY" && active?.alive == true && active?.status == Status.ACTIVE) return
     act.ended = true
     if (act.endReason == null) { act.endReason = reason; act.endDetail = detail }
 }

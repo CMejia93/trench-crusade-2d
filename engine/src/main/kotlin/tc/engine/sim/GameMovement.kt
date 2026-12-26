@@ -60,6 +60,8 @@ internal fun GameState.dashPrey(m: ModelState): List<ModelState> {
     // Envious (Envy, p.28): a Yoke Fiend without a Restraining Muzzle is bound in the same way.
     if (!pilgrimBound(m) && "envious" !in m.def.abilities) return emptyList()
     if (righteousPath(m)) return emptyList()
+    // Listen Here, Children (campaign, Rulebook p.48)
+    if ("PILGRIM" in m.def.keywords && models.any { it.side == m.side && it.onTable && it.alive && "listen-here-children" in it.def.abilities && within(it, m, 3) }) return emptyList()
     return enemiesOf(m).filter { sees(m, it) }
 }
 /** Cells a Dash of `allowance` hundredths of an inch may end on. */
@@ -108,9 +110,9 @@ private val TWO_D3 = highestOfTwo(D3)
 private fun oneMore(bonuses: List<Int>, die: List<Int>) = bonuses.flatMap { a -> die.map { b -> maxOf(a, b) } }
 
 /** Every equally likely Charge Bonus the model can roll, in inches. */
-internal fun GameState.chargeBonuses(m: ModelState): List<Int> = baseBonuses(m).let { if (it !== NO_BONUS && "incoming" in m.def.abilities) oneMore(it, if (bulkyCharge(m) || indolent(m)) D3 else D6) else it }
-private fun GameState.baseBonuses(m: ModelState): List<Int> = when {
-    "charge-of-hatred" in m.def.abilities || noChargeBonus(m) -> NO_BONUS
+internal fun GameState.chargeBonuses(m: ModelState, t: ModelState? = null): List<Int> = baseBonuses(m, t).let { if (it !== NO_BONUS && "incoming" in m.def.abilities) oneMore(it, if (bulkyCharge(m) || indolent(m)) D3 else D6) else it }
+private fun GameState.baseBonuses(m: ModelState, t: ModelState?): List<Int> = when {
+    "charge-of-hatred" in m.def.abilities || noChargeBonus(m, t) -> NO_BONUS
     bulkyCharge(m) -> D3
     "shock-charge" in m.def.abilities -> if (indolent(m)) TWO_D3 else TWO_D6
     indolent(m) -> D3
@@ -126,8 +128,8 @@ internal fun GameState.chargeReachH(m: ModelState, bonus: Int, standing: Boolean
 /** How many cells of a Charge's route the Movement alone covers; the rest needs the Charge Bonus (Rulebook p.18), for the route picture. */
 fun GameState.chargeSplit(m: ModelState, plan: Plan): Int = chargeReachH(m, 0, active?.id == m.id && act.standingUp).let { h -> plan.cum.count { it <= h } }
 /** Chance that a charge along `plan` reaches its target: the Charge Bonus distribution of the model against the distance needed. */
-fun GameState.chargeChance(m: ModelState, plan: Plan): Double {
-    val bonuses = chargeBonuses(m)
+fun GameState.chargeChance(m: ModelState, plan: Plan, target: ModelState? = null): Double {
+    val bonuses = chargeBonuses(m, target)
     val standing = active?.id == m.id && act.standingUp
     val ok = bonuses.count { b -> chargeReachH(m, b, standing) >= plan.needH }
     return ok.toDouble() / bonuses.size
@@ -1202,7 +1204,7 @@ private fun GameState.reachIfEvadingTo(m: ModelState, t: ModelState, cell: Pos):
     t.pos = cell
     try {
         val (target, plan) = chargeAfterEvade(m, t)
-        return if (target !== t || plan == null) 0.0 else chargeChance(m, plan)
+        return if (target !== t || plan == null) 0.0 else chargeChance(m, plan, t)
     } finally { t.at = home }
 }
 
@@ -1232,7 +1234,7 @@ fun GameState.evadeOdds(m: ModelState, t: ModelState): Double? {
     if (threat(m, t, true) <= threat(t, m, false)) return null
     val plan = chargePlan(m, t) ?: chargePlan(m, t, dive = true) ?: return null
     val after = chanceAfterEvade(m, t)
-    return if (chargeChance(m, plan) - after >= 0.15) after else null
+    return if (chargeChance(m, plan, t) - after >= 0.15) after else null
 }
 
 fun GameState.autoEvade(m: ModelState, t: ModelState): Boolean = evadeOdds(m, t) != null
@@ -1241,7 +1243,7 @@ fun GameState.autoEvade(m: ModelState, t: ModelState): Boolean = evadeOdds(m, t)
 fun GameState.willEvade(m: ModelState, t: ModelState): Boolean = evadeOdds(m, t) != null
 
 /** The chance that a charge declared on `t` along `plan` reaches it, an expected evade included. */
-fun GameState.chargeOdds(m: ModelState, t: ModelState, plan: Plan): Double = evadeOdds(m, t) ?: chargeChance(m, plan)
+fun GameState.chargeOdds(m: ModelState, t: ModelState, plan: Plan): Double = evadeOdds(m, t) ?: chargeChance(m, plan, t)
 
 /**
  * APP-45: the cells an animation walks from `a` to `b` for a move the rules give only as start and end (an evade): the straight line when every
@@ -1284,7 +1286,7 @@ private fun GameState.tryEvade(m: ModelState, t: ModelState, rng: Rng): Boolean 
 fun GameState.chargePath(m: ModelState, t: ModelState, maxSteps: Int = 12): List<Pos>? = chargePlan(m, t, false, maxSteps)?.cells
 
 /** The Charge Bonus a model rolls (none for Charge of Hatred or NO CHARGE BONUS; D3 for Machine Armour and Indolent Elites; the best of two dice with Shock Charge). */
-internal fun GameState.rollChargeBonus(m: ModelState, rng: Rng): Int = if ("charge-of-hatred" in m.def.abilities || noChargeBonus(m)) 0 else maxOf(when {
+internal fun GameState.rollChargeBonus(m: ModelState, rng: Rng, t: ModelState? = null): Int = if ("charge-of-hatred" in m.def.abilities || noChargeBonus(m, t)) 0 else maxOf(when {
     bulkyCharge(m) -> (d6(m.side, rng) + 1) / 2          // Machine Armour: D3 instead of D6
     "shock-charge" in m.def.abilities -> if (indolent(m)) maxOf((d6(m.side, rng) + 1) / 2, (rng.d6() + 1) / 2) else maxOf(d6(m.side, rng), rng.d6())   // Shock Charge: 2 dice, keep the highest
     indolent(m) -> (d6(m.side, rng) + 1) / 2             // Indolent Elites (Gluttony): D3 instead of D6
@@ -1302,7 +1304,7 @@ internal fun GameState.doCharge(m: ModelState, declared: ModelState, declaredDiv
         // Charge of Hatred: charging anything but the closest visible enemy needs a Risky roll first.
         if (!riskySuccess(m, rng, 0, "CHARGE OF HATRED")) { act.movedOrCharged = true; endAct(EndReason.RISKY_FAILED, "CHARGE OF HATRED"); return }
     }
-    act.movedOrCharged = true; act.charged = true; m.chargedThisTurn = true
+    act.movedOrCharged = true; if (act.taken == 0) act.chargedFirst = true; act.charged = true; m.chargedThisTurn = true
     // SKIRMISHER: the target may move away before the charge move; a model left in the way is then selected in its place (and may evade in turn).
     val evaded = HashSet<Int>()
     while (evaded.add(t.id) && tryEvade(m, t, rng)) {
@@ -1314,7 +1316,7 @@ internal fun GameState.doCharge(m: ModelState, declared: ModelState, declaredDiv
         if (next !== t) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.is_in_the_way_must", "next" to name(next), "m" to name(m))); t = next }
     }
     val hadLos = sees(m, t)
-    val bonus = rollChargeBonus(m, rng)
+    val bonus = rollChargeBonus(m, rng, t)
     val total = chargeReachH(m, bonus, act.standingUp)
     val cells = plan?.cells.orEmpty()
     val startAt = m.at

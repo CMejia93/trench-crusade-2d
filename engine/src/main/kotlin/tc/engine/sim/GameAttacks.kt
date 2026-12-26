@@ -163,7 +163,7 @@ fun GameState.attackContext(a: ModelState, weapon: WeaponDef, t: ModelState, aPo
             if (friends > 0) add(Tr.n("mod.chewa", minOf(2, friends), "rule" to Names.rule("Chewa"), "r" to 1) to minOf(2, friends))
         }
         if (!ranged && t.id == retreatingId && "hit-and-run" in t.def.abilities) add(Tr.t("mod.target_retreats", "rule" to Names.rule("Hit & Run Tactics")) to -1)
-        campaignParts(a, w, aPos).forEach { add(it) }
+        campaignParts(a, w, t, aPos).forEach { add(it) }
         if (ranged && a.id == active?.id && act.aimed) add(Names.rule("Aim ACTION") to 2)
         // Swathed in Smoke (Smokescreen, Rulebook p.73): -1 DICE when the Line of Sight crosses the quarter in smoke
         if (ranged) smokePenalty(a, aPos, t, tPos, battery).let { if (it != 0) add(Names.rule("Smokescreen") to it) }
@@ -206,12 +206,13 @@ fun GameState.attackContext(a: ModelState, weapon: WeaponDef, t: ModelState, aPo
         if (ranged && w.id == "siege-jezzail" && "siege-jezzail-teams" in a.def.abilities && models.any { it.side == a.side && it.id != a.id && it.onTable && it.alive && near(it, a) }) add(Tr.t("mod.friend_within", "rule" to Names.rule("Siege Jezzail Teams"), "r" to 1) to 1)
     }
     val strike = infernalStrike(a, w, t, infernoDirectHit || blastAt == null)
+    val regicide = !ranged && "regicidal" in a.def.abilities && "LEADER" in t.def.keywords
     val scoped = ranged && data.scopedRifle(a.def)?.id == w.id
     return AttackContext(
         attackerId = a.def.key, weaponId = if (battery != null) "grand-cannon" else w.id, defenderId = t.def.key,
         range = if (long && !(ranged && a.sacrament == "guided")) RangeBand.LONG else RangeBand.SHORT,
         // Cover (ranged) / Defended Obstacle (melee); Rampant Charge (Alba): IGNORE DEFENDED OBSTACLE
-        targetInCover = ((if (battery != null) batteryCover(battery, t, tPos) else inCover(a, t, aPos, tPos)) || coverKeyword(t)) && "saintly-relic" !in t.def.gear && !(ranged && a.sacrament == "guided") && !(!ranged && ("rampant-charge" in a.def.abilities || "IGNORE DEFENDED OBSTACLE" in a.def.keywords)),
+        targetInCover = ((if (battery != null) batteryCover(battery, t, tPos) else inCover(a, t, aPos, tPos)) || coverKeyword(t)) && !lightOfTheWorld(a, t, tPos) && "saintly-relic" !in t.def.gear && !(ranged && a.sacrament == "guided") && !(!ranged && ("rampant-charge" in a.def.abilities || "IGNORE DEFENDED OBSTACLE" in a.def.keywords)),
         targetDown = t.status == Status.DOWN, targetActivated = t.activated, attackerCharged = charged, divingCharge = dive,
         hitAdjust = parts.sumOf { it.second }, hitParts = parts, elevatedIgnored = elevated && ignoresElevated(w), critParts = critParts(a, w, t), armourNegated = lustNegates(t),
         targetLiving = "DEMONIC" !in t.def.keywords && "BLACK GRAIL" !in t.def.keywords, negateFearAura = !ranged && (onwardAura(a) || bagpipesAura(a)),
@@ -219,7 +220,9 @@ fun GameState.attackContext(a: ModelState, weapon: WeaponDef, t: ModelState, aPo
         enforceLoadout = battery == null && w.id != INFERNO_ATTACK && w.id != "fools-reward-attack" && w.id != "de-coronate" && w.id != "hellfire-spit" && w.id != "divine-judgement" && w.id != GRIND_TO_DUST.id && w.id != GUT_BURST.id && !w.id.startsWith("martyrdom-blast"),
         offHand = a.id == active?.id && (if (resolvingFight) offHandNow else (offHandNow || fightOffHand(a, w))),
         forceArmourPiercing = (w.id == INFERNO_ATTACK && infernoPaid >= 2) || crushedPlate(a, w, t) || (!ranged && "greedy" in a.def.abilities && aboveThreshold(t)),
+        attackerFear = a.fearTurn == turn, defenderFear = t.fearTurn == turn,
         injParts = buildList {
+            if (!ranged && "regicidal" in a.def.abilities && "ELITE" in t.def.keywords) add(Tr.t("mod.elite_target", "rule" to Names.rule("Regicidal")) to 1)   // campaign, Rulebook p.48
             if (!ranged && "close-quarters-combat" in a.def.abilities && touchesTerrain(aPos)) add(Tr.t("mod.touches_terrain", "rule" to Names.rule("Close Quarters Combat")) to 1)
             if ("abiotic-life" in t.def.abilities && (a.element == "GAS" || w.tags.any { it == "GAS" || it.startsWith("GAS ") })) add(Tr.t("mod.gas_attack", "rule" to Names.rule("Abiotic Life")) to -1)
             if (ranged && a.sacrament == "echo") add(Tr.t("mod.echo_sacrament") to 1)
@@ -240,16 +243,25 @@ fun GameState.attackContext(a: ModelState, weapon: WeaponDef, t: ModelState, aPo
         extraEffects = (if (strike) listOf(tc.engine.data.Effect(tc.engine.data.Stat.DEADLY)) else emptyList()) +
             (if (w.id == "lying-knife") mercurial?.effects ?: emptyList() else emptyList()) +
             (if (t.activated && (w.id == "desidian-matchlock" || w.id == "desidian-matchlock-melee")) listOf(tc.engine.data.Effect(tc.engine.data.Stat.INJ_MOD, 1)) else emptyList()) +
-            (if (scoped) listOf(tc.engine.data.Effect(tc.engine.data.Stat.IGNORE_LONG_RANGE)) else emptyList()),
-        extraEffectsLabel = if (strike) Names.heading("Infernal Strike") else if (scoped) Names.rule("Sniper Scope") else if (w.id.startsWith("desidian-matchlock")) Tr.t("mod.half_cocked", "rule" to Names.heading("Half-Cocked"), "weapon" to Names.weaponNamed("Desidian Matchlock")) else if (w.id == "lying-knife") Names.heading("Mercurial Blade") else "",
+            (if (scoped) listOf(tc.engine.data.Effect(tc.engine.data.Stat.IGNORE_LONG_RANGE)) else emptyList()) +
+            (if (regicide) listOf(tc.engine.data.Effect(tc.engine.data.Stat.INJ_MOD, 1)) else emptyList()),
+        extraEffectsLabel = if (regicide) Tr.t("mod.leader_target", "rule" to Names.rule("Regicidal")) else if (strike) Names.heading("Infernal Strike") else if (scoped) Names.rule("Sniper Scope") else if (w.id.startsWith("desidian-matchlock")) Tr.t("mod.half_cocked", "rule" to Names.heading("Half-Cocked"), "weapon" to Names.weaponNamed("Desidian Matchlock")) else if (w.id == "lying-knife") Names.heading("Mercurial Blade") else "",
         forceIgnoreArmour = (w.id == INFERNO_ATTACK && infernoPaid >= 3 && infernoDirectHit) || (w.id == "iron-maiden-flail" && a.crushed),
     )
 }
 
+/** Light of the World (campaign, Rulebook p.48): the attacks of its warband on enemies within 6" of it have IGNORE COVER. */
+private fun GameState.lightOfTheWorld(a: ModelState, t: ModelState, tPos: Pos) = t.side != a.side && models.any { it.side == a.side && it.onTable && it.alive && "light-of-the-world" in it.def.abilities && withinAt(t, tPos, it, it.pos, 6) }
+
 /** Campaign: DICE an attack of [a] gets from its Injuries and Skills that depend on the battlefield or the hand (Rulebook pp.54, 56); the rest are effects of their rules. */
-private fun GameState.campaignParts(a: ModelState, w: WeaponDef, aPos: Pos): List<Pair<String, Int>> = buildList {
+private fun GameState.campaignParts(a: ModelState, w: WeaponDef, t: ModelState, aPos: Pos): List<Pair<String, Int>> = buildList {
     if (a.shocked) add(Names.rule("Shell-shocked") to -1)
     if (w.kind != WeaponKind.MELEE) return@buildList
+    // BLOCK as a Keyword of the model (Necromantic Ward, Rulebook p.46)
+    if (a.chargedThisTurn && "necromantic-ward" in t.def.abilities) add(Tr.t("mod.block", "rule" to "BLOCK") to -1)
+    // Patron Skills (Rulebook pp.49-50)
+    if ("david-and-goliath" in a.def.abilities && t.def.baseMm >= 40) add(Tr.t("mod.large_base", "rule" to Names.rule("David and Goliath")) to 1)
+    if ("janissary-training" in a.def.abilities && a.id == active?.id && act.chargedFirst) add(Tr.t("mod.first_charge", "rule" to Names.rule("Janissary Training")) to 1)
     if (championSecond) add(Tr.t("mod.second_attack", "rule" to Names.rule("Champion")) to -1)
     if ("close-quarters-combat" in a.def.abilities && touchesTerrain(aPos)) add(Tr.t("mod.touches_terrain", "rule" to Names.rule("Close Quarters Combat")) to 1)
     for (id in listOf("injury-hand-wound-main", "injury-hand-wound-off"))
@@ -657,7 +669,7 @@ private fun GameState.grailPower(t: ModelState, rng: Rng): RollResult {
 
 /** Self Sacrifice by default: up to the target's Bloodbath when that is in reach, and otherwise while the shooter keeps 3 markers or fewer and the target is worth as much as it is. */
 fun GameState.autoSacrifice(a: ModelState, t: ModelState, max: Int): Int {
-    val brink = bloodbathCost(t, a) - t.markers
+    val brink = bloodbathCost(t, a, null) - t.markers
     val safe = if (aiWorth(t) >= aiWorth(a)) (3 - a.markers).coerceIn(0, max) else 0
     return if (brink in 1..max && a.markers + brink <= 4) maxOf(brink, safe) else safe
 }
@@ -671,12 +683,19 @@ private fun GameState.hitsMany(w: WeaponDef) = blastRadius(w) > 0 || w.id == "fl
 internal fun GameState.deCoronate(m: ModelState): List<WeaponDef> =
     if (m.def.melee != null && data.gearOf(m.def).any { it.id == "usurpers-saw-wire" } && "usurpers-saw-wire" !in m.usedUp && (m.id != active?.id || act.fightWeapons.isEmpty())) listOf(data.weapon("de-coronate")) else emptyList()
 
-fun GameState.bloodbathCost(t: ModelState, attacker: ModelState? = null): Int {
+fun GameState.bloodbathCost(t: ModelState, attacker: ModelState? = null, w: WeaponDef? = null): Int {
     val base = if (t.status == Status.DOWN || (attacker != null && concentrated(attacker, t))) 3 else 6
     val pills = if (t.def.baseMm <= 32 && data.gearOf(t.def).any { it.id == "martyrdom-pills" }) 1 else 0   // Martyrdom Pills: 1 less Blood Marker needed
     val almoner = if (attacker != null && "plague-almoner" in attacker.def.abilities) 1 else 0               // Plague Almoner (Plague Knight Rank, Black Grail p.11)
-    return maxOf(2, base - pills - almoner)                                                                            // never below 2
+    // Sniper School, Special Assault Training (campaign, Rulebook p.49)
+    // Feast on Disease (campaign, Rulebook p.45)
+    val feast = if (attacker != null && w?.kind == WeaponKind.MELEE && t.infection > 0 && "feast-on-disease" in attacker.def.abilities) 1 else 0
+    val trained = if (attacker != null && w != null && (if (w.kind == WeaponKind.RANGED) "sniper-school" else "special-assault-training") in attacker.def.abilities) 1 else 0
+    return maxOf(2, base - pills - almoner - trained - feast)                                                                            // never below 2
 }
+
+/** Mendelist Chemicals (campaign, Rulebook p.49): the markers on [t] pay for a Bloodbath Roll only, never for INJURY DICE. */
+fun GameState.bathOnly(t: ModelState) = "mendelist-chemicals" in t.def.abilities || "cockroach-vitality" in t.def.abilities
 
 /** One attack. A Lying Knife first borrows a keyword (Mercurial Blade) from one Melee Weapon of its target. */
 /** A devoured model attacking its captor: -3 DICE on its to-hit roll. */
@@ -752,6 +771,7 @@ private fun GameState.beastSpirit(a: ModelState, w: WeaponDef, t: ModelState, ct
 
 private fun GameState.creditKill(a: ModelState, w: WeaponDef, t: ModelState, bloodbath: Boolean = false, dive: Boolean = false, fell: Boolean = false) {
     a.kills++; a.valueTaken += cost(t)
+    if (w.kind == WeaponKind.MELEE && t.side != a.side && a.alive && "blessed-murder" in a.def.abilities) addBlessing(a)   // campaign, Rulebook p.47
     a.killsThisActivation++
     if (t.side != a.side) a.enemyKills++
     if ("ELITE" in t.def.keywords) a.eliteKills++
@@ -933,13 +953,13 @@ private fun GameState.attackCore(a: ModelState, w0: WeaponDef, t: ModelState, rn
     // The attacking side may spend the target's Blood Markers for +INJURY DICE or a Bloodbath Roll.
     var spend = InjurySpend.NONE
     if (!friendly && t.markers > 0) {
-        val q = if (sideHas(a.side, "overindulgence")) InjurySpend(extraDice = t.markers) else choosers[a.side]?.spendOnInjury(this, a, w, t, resolved, critical) ?: InjurySpend.NONE
-        val need = if (q.bloodbath) bloodbathCost(t, a) else 0
-        if (q.extraDice >= 0 && need + q.extraDice <= t.markers) spend = q
+        val q = if (sideHas(a.side, "overindulgence")) InjurySpend(extraDice = if (bathOnly(t)) 0 else t.markers) else choosers[a.side]?.spendOnInjury(this, a, w, t, resolved, critical) ?: InjurySpend.NONE
+        val need = if (q.bloodbath) bloodbathCost(t, a, w) else 0
+        if (q.extraDice in 0..(if (bathOnly(t)) 0 else t.markers) && need + q.extraDice <= t.markers) spend = q
     }
     val bloodbath = spend.bloodbath
     if (bloodbath || spend.extraDice > 0) {
-        t.spendMarkers((if (bloodbath) bloodbathCost(t, a) else 0) + spend.extraDice)
+        t.spendMarkers((if (bloodbath) bloodbathCost(t, a, w) else 0) + spend.extraDice)
         note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.spends_target_s_blood_markers", "v" to (if (bloodbath) Tr.t("log.attacks.bloodbath_roll") else ""), "v2" to (if (spend.extraDice > 0) " " + Tr.t("log.attacks.injury_dice", "extraDice" to spend.extraDice) else "")))
     }
     var dice = spec.injDice + (if (critical) spec.critBonus else 0) + spend.extraDice
@@ -997,7 +1017,8 @@ private fun GameState.attackCore(a: ModelState, w0: WeaponDef, t: ModelState, rn
             note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.as_the_tyrant_made_us", "t" to name(t)))
         } else { a.sin = minOf(6, a.sin + 1); note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.as_the_tyrant_made_us_2", "a" to name(a), "sin" to a.sin)) }
     }
-    val injRolled = Injury.rollDetailed(dice, bloodbath, rng, spec.deadly, spec.agonising, spec.melt)
+    fun injure() = Injury.rollDetailed(dice, bloodbath, rng, spec.deadly, spec.agonising, spec.melt, spec.slayer)
+    val injRolled = injure().let { first -> if (crooked(a, Tr.t("card.rolls.injury_of"), first, Injury.classify(first.sum + injMod) <= InjuryOutcome.MINOR_HIT)) injure().also { crookedNote(a, it) } else first }
     val total = injRolled.sum + injMod
     val r = AttackResult(true, critical, total, Injury.classify(total))
     var outcome = r.outcome

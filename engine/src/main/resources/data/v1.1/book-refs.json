@@ -2592,6 +2592,246 @@
   "goetic-study": {
    "book": "rulebook",
    "page": 62
+  },
+  "favoured-by-god": {
+   "book": "rulebook",
+   "page": 47
+  },
+  "healing-arts": {
+   "book": "rulebook",
+   "page": 47
+  },
+  "knowledge-of-sciences": {
+   "book": "rulebook",
+   "page": 47
+  },
+  "logistical-skills": {
+   "book": "rulebook",
+   "page": 47
+  },
+  "pennies-from-heaven": {
+   "book": "rulebook",
+   "page": 47
+  },
+  "walk-with-god": {
+   "book": "rulebook",
+   "page": 47
+  },
+  "light-of-the-world": {
+   "book": "rulebook",
+   "page": 48
+  },
+  "listen-here-children": {
+   "book": "rulebook",
+   "page": 48
+  },
+  "of-the-earth": {
+   "book": "rulebook",
+   "page": 48
+  },
+  "regicidal": {
+   "book": "rulebook",
+   "page": 48
+  },
+  "tend-to-the-flock": {
+   "book": "rulebook",
+   "page": 48
+  },
+  "whats-mine-is-yours": {
+   "book": "rulebook",
+   "page": 48
+  },
+  "gures": {
+   "book": "rulebook",
+   "page": 49
+  },
+  "imported-wares": {
+   "book": "rulebook",
+   "page": 49
+  },
+  "janissary-training": {
+   "book": "rulebook",
+   "page": 49
+  },
+  "rightly-guided": {
+   "book": "rulebook",
+   "page": 49
+  },
+  "sultans-favour": {
+   "book": "rulebook",
+   "page": 49
+  },
+  "sword-of-allah": {
+   "book": "rulebook",
+   "page": 49
+  },
+  "armour-and-equipment-procurement": {
+   "book": "rulebook",
+   "page": 49
+  },
+  "melee-weapon-procurement": {
+   "book": "rulebook",
+   "page": 49
+  },
+  "mendelist-chemicals": {
+   "book": "rulebook",
+   "page": 49
+  },
+  "ranged-weapon-procurement": {
+   "book": "rulebook",
+   "page": 49
+  },
+  "sniper-school": {
+   "book": "rulebook",
+   "page": 49
+  },
+  "special-assault-training": {
+   "book": "rulebook",
+   "page": 49
+  },
+  "blessings-of-the-warrior-saint": {
+   "book": "rulebook",
+   "page": 50
+  },
+  "david-and-goliath": {
+   "book": "rulebook",
+   "page": 50
+  },
+  "dragonslayer": {
+   "book": "rulebook",
+   "page": 50
+  },
+  "endure-the-suffering": {
+   "book": "rulebook",
+   "page": 50
+  },
+  "on-your-knees": {
+   "book": "rulebook",
+   "page": 50
+  },
+  "warriors-prayer": {
+   "book": "rulebook",
+   "page": 50
+  },
+  "beelzebubs-wisdom": {
+   "book": "rulebook",
+   "page": 45
+  },
+  "eye-of-beelzebub": {
+   "book": "rulebook",
+   "page": 45
+  },
+  "feast-on-disease": {
+   "book": "rulebook",
+   "page": 45
+  },
+  "infect-the-mind": {
+   "book": "rulebook",
+   "page": 45
+  },
+  "silvered-tongue": {
+   "book": "rulebook",
+   "page": 45
+  },
+  "swine-hybrid": {
+   "book": "rulebook",
+   "page": 45
+  },
+  "aureate-skin": {
+   "book": "rulebook",
+   "page": 46
+  },
+  "crooked-dice": {
+   "book": "rulebook",
+   "page": 46
+  },
+  "eternal-debt": {
+   "book": "rulebook",
+   "page": 46
+  },
+  "money-can-buy-anything": {
+   "book": "rulebook",
+   "page": 46
+  },
+  "plutocracy": {
+   "book": "rulebook",
+   "page": 46
+  },
+  "unsecured-loan": {
+   "book": "rulebook",
+   "page": 46
+  },
+  "gifted-familiar": {
+   "book": "rulebook",
+   "page": 46
+  },
+  "mark-of-the-undying-worm": {
+   "book": "rulebook",
+   "page": 46
+  },
+  "necromantic-ward": {
+   "book": "rulebook",
+   "page": 46
+  },
+  "not-of-this-earth": {
+   "book": "rulebook",
+   "page": 46
+  },
+  "tabula-rasa": {
+   "book": "rulebook",
+   "page": 46
+  },
+  "trickery-and-illusion": {
+   "book": "rulebook",
+   "page": 46
+  },
+  "30-pieces-of-silver": {
+   "book": "rulebook",
+   "page": 47
+  },
+  "blessed-murder": {
+   "book": "rulebook",
+   "page": 47
+  },
+  "blood-sacrifice": {
+   "book": "rulebook",
+   "page": 47
+  },
+  "hellfire": {
+   "book": "rulebook",
+   "page": 47
+  },
+  "lash-of-acheron": {
+   "book": "rulebook",
+   "page": 47
+  },
+  "sadistic": {
+   "book": "rulebook",
+   "page": 47
+  },
+  "cockroach-vitality": {
+   "book": "rulebook",
+   "page": 48
+  },
+  "deceit-of-beelzebub": {
+   "book": "rulebook",
+   "page": 48
+  },
+  "eyes-of-the-fly": {
+   "book": "rulebook",
+   "page": 48
+  },
+  "grail-plague": {
+   "book": "rulebook",
+   "page": 48
+  },
+  "knight-of-the-flies": {
+   "book": "rulebook",
+   "page": 48
+  },
+  "wings-of-the-fly": {
+   "book": "rulebook",
+   "page": 48
   }
  },
  "models": {

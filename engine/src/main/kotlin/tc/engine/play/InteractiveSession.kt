@@ -26,6 +26,7 @@ import tc.engine.sim.tableChoices
 import tc.engine.sim.automaticPlan
 import tc.engine.sim.automaticTargets
 import tc.engine.sim.scatterLandings
+import tc.engine.sim.bathOnly
 import tc.engine.sim.blastAt
 import tc.engine.sim.autoEvade
 import tc.engine.sim.autoEvadeCell
@@ -633,7 +634,7 @@ class SeatOptions {
     @Serializable data class SpendOnAttack(val attacker: ModelState, val target: ModelState, val maxMarkers: Int, val incoming: tc.engine.sim.IncomingAttack? = null) : Prompt
     /** The opponent's Success Roll for [model] (which holds [markers] Blood Markers) is about to be made with [dice] net dice: spend 0..[markers] of them for -1 DICE each. [chances] is the chance to pass with 0, 1, 2... spent. */
     @Serializable data class SpendOnTest(val model: ModelState, val what: String, val dice: Int, val markers: Int, val chances: List<Double>) : Prompt
-    @Serializable data class SpendOnInjury(val attacker: ModelState, val target: ModelState, val critical: Boolean, val markers: Int, val bloodbathCost: Int) : Prompt
+    @Serializable data class SpendOnInjury(val attacker: ModelState, val target: ModelState, val critical: Boolean, val markers: Int, val bloodbathCost: Int, /** The markers pay for a Bloodbath Roll only (Mendelist Chemicals, Cockroach Vitality). */ val bathOnly: Boolean = false) : Prompt
     /** Before a Success Roll of one of your models that holds Blessing Markers: spend 0..[markers] for +1 DICE each. [chances] is the chance to pass with 0, 1, 2... markers spent. */
     @Serializable data class SpendBlessingOnRoll(val model: ModelState, val what: String, val dice: Int, val markers: Int, val chances: List<Double>) : Prompt
     /** The opponent is making an Injury Roll for your model: spend 0..[markers] Blessing Markers for -1 INJURY DICE each. */
@@ -2147,7 +2148,7 @@ class InteractiveSession(
         override fun evade(g: GameState, target: ModelState, charger: ModelState): Boolean {
             if (!blessingPrompts || !askEvade) return g.autoEvade(charger, target)
             val plan = g.chargePlan(charger, target) ?: g.chargePlan(charger, target, dive = true)
-            val stay = plan?.let { g.chargeChance(charger, it) } ?: 0.0
+            val stay = plan?.let { g.chargeChance(charger, it, target) } ?: 0.0
             val path = plan?.let { listOf(charger.pos) + it.cells }.orEmpty()
             val split = plan?.let { g.chargeSplit(charger, it) } ?: 0
             return ask(Prompt.EvadeChoice(target, charger, stay, g.chanceAfterEvade(charger, target), g.autoEvade(charger, target), path, split, plan?.need ?: 0)) { it is Boolean } as Boolean
@@ -2390,8 +2391,8 @@ class InteractiveSession(
         }
 
         override fun spendOnInjury(g: GameState, attacker: ModelState, weapon: WeaponDef, target: ModelState, resolved: ResolvedAttack, critical: Boolean): InjurySpend =
-            ask(Prompt.SpendOnInjury(attacker, target, critical, target.markers, g.bloodbathCost(target, attacker))) { a ->
-                a is InjurySpend && a.extraDice >= 0 && (if (a.bloodbath) g.bloodbathCost(target, attacker) else 0) + a.extraDice <= target.markers
+            ask(Prompt.SpendOnInjury(attacker, target, critical, target.markers, g.bloodbathCost(target, attacker, weapon), bathOnly = g.bathOnly(target))) { a ->
+                a is InjurySpend && a.extraDice >= 0 && (a.extraDice == 0 || !g.bathOnly(target)) && (if (a.bloodbath) g.bloodbathCost(target, attacker, weapon) else 0) + a.extraDice <= target.markers
             } as InjurySpend
     }
 }

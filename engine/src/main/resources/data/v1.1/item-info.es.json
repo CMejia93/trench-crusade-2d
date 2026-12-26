@@ -1725,7 +1725,7 @@
    "rules": [
     {
      "name": "Melt Armour",
-     "text": "Cuando haces una tirada de herida por un ataque hecho con una Espada parte-tanques, comprueba si el objetivo tiene una característica de Armadura de -1 o mayor (cualquier característica de Armadura), o si lleva armadura o un escudo. Si es así, antes de tirar, aparta un dado de herida mostrando un 6, tira el resto y luego cuenta el dado que apartaste como si hubiera sacado un 6. Además, los ataques hechos con una Espada parte-tanques no se ven afectados por la Skill de patrón Dragonslayer.",
+     "text": "Cuando haces una tirada de herida por un ataque hecho con una Espada parte-tanques, comprueba si el objetivo tiene una característica de Armadura de -1 o mayor (cualquier característica de Armadura), o si lleva armadura o un escudo. Si es así, antes de tirar, aparta un dado de herida mostrando un 6, tira el resto y luego cuenta el dado que apartaste como si hubiera sacado un 6. Además, los ataques hechos con una Espada parte-tanques no se ven afectados por la habilidad de patrón Matadragones.",
      "enHash": "f26cd3c84d25a6b3"
     }
    ]

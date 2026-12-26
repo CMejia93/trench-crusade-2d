@@ -44,6 +44,12 @@ object CampaignAi {
             Ask.LUCKY -> if (q.options[0].text.toInt() > q.options[1].text.toInt()) CampaignPhase.YES else CampaignPhase.NO
             Ask.DISCOVERY -> DISCOVERIES.firstOrNull { it in ids } ?: ids.first()
             Ask.DISCOVERY_MODEL -> best { it.worth(data, w) }
+            Ask.PARTNER -> best { it.worth(data, w) }
+            Ask.WORM -> ids.firstOrNull { it in GRAVE } ?: ids.first()
+            Ask.SWAP -> "enough"
+            Ask.SWAP_FOR -> ids.first()
+            Ask.FREE_SKILL -> FAVOURITES.firstOrNull { it in ids } ?: ids.first()
+            Ask.SKILL_ITEM -> ids.maxBy { data.itemCost(if (q.about == "imported-wares") "New Antioch" else w.faction, it) }
             Ask.PICK -> ids.filter { it != "enough" }.maxByOrNull { id -> if (id in data.weapons || id in data.rules) Quartermaster.price(data, w, id).let { it.ducats + 15 * it.glory } else 1 } ?: ids.last()
             Ask.EXCHANGE -> ids.last()
             Ask.RECRUIT, Ask.QUARTERMASTER -> CampaignPhase.DONE

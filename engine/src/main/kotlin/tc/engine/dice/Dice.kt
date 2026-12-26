@@ -30,16 +30,21 @@ object Pool {
 
     private fun throwDice(count: Int, sixes: Int, rng: Rng) = IntArray(count) { if (it < sixes) 6 else rng.d6() }
 
-    fun roll(count: Int, keepCount: Int, mode: Keep, rng: Rng, sixes: Int = 0): Int {
+    /** Dragonslayer (campaign, Rulebook p.50): the lowest die is changed to a 6, which is never worse than changing another. */
+    private fun slay(dice: IntArray) { dice.indices.minByOrNull { dice[it] }?.let { dice[it] = 6 } }
+
+    fun roll(count: Int, keepCount: Int, mode: Keep, rng: Rng, sixes: Int = 0, slayer: Boolean = false): Int {
         val dice = throwDice(count, sixes, rng)
+        if (slayer) slay(dice)
         return keepSum(dice, keepCount, mode)
     }
 
     /** The dice as rolled, which of them count toward the total, and that total. Uses the RNG exactly like [roll]. */
     class Rolled(val dice: List<Int>, val kept: List<Boolean>, val sum: Int)
 
-    fun rollDetailed(count: Int, keepCount: Int, mode: Keep, rng: Rng, sixes: Int = 0): Rolled {
+    fun rollDetailed(count: Int, keepCount: Int, mode: Keep, rng: Rng, sixes: Int = 0, slayer: Boolean = false): Rolled {
         val dice = throwDice(count, sixes, rng)
+        if (slayer) slay(dice)
         val kept = BooleanArray(count) { true }
         if (mode != Keep.ALL && keepCount < count) {
             val order = dice.indices.sortedBy { dice[it] }
@@ -54,7 +59,7 @@ object Pool {
      * multinomial coefficient, which gives the same counts as walking all 6^n ordered rolls but fast enough
      * for the AI to call inside its decision loop.
      */
-    fun distribution(count: Int, keepCount: Int, mode: Keep, sixes: Int = 0): Dist {
+    fun distribution(count: Int, keepCount: Int, mode: Keep, sixes: Int = 0, slayer: Boolean = false): Dist {
         require(count in 1..14) { "pool size out of range: $count" }
         require(sixes in 0..count) { "dice set aside out of range: $sixes" }
         val rolled = count - sixes
@@ -74,7 +79,10 @@ object Pool {
                 var ways = fact[rolled]
                 for (f in 1..6) ways /= fact[c[f]]
                 c[6] += sixes
+                val low = if (slayer) (1..6).first { c[it] > 0 } else 6
+                c[low]--; c[6]++
                 counts.merge(kept(), ways, Long::plus)
+                c[6]--; c[low]++
                 return
             }
             for (k in 0..remaining) { c[face] = k; rec(face + 1, remaining - k) }

@@ -1364,6 +1364,246 @@
   "goetic-study": {
    "name": "Goetic Study",
    "text": "Campaign: after deployment you can place 1 BLOOD MARKER or SIN MARKER next to a model of your choice (Rulebook p.62)."
+  },
+  "favoured-by-god": {
+   "name": "Favoured by God",
+   "text": "Patron Skill (campaign). At the end of each game the warband gains 1 more ☼ if this model is on the battlefield (Rulebook p.47)."
+  },
+  "healing-arts": {
+   "name": "Healing Arts",
+   "text": "Patron Skill (campaign). You can re-roll the result on the Trauma Table for this model (Rulebook p.47)."
+  },
+  "knowledge-of-sciences": {
+   "name": "Knowledge of Sciences",
+   "text": "Patron Skill (campaign). The limit of one piece of Battlekit, chosen when the Skill is learnt and never a Glory Item, is 1 higher while this model is in the warband. One model for each warband (Rulebook p.47)."
+  },
+  "logistical-skills": {
+   "name": "Logistical Skills",
+   "text": "Patron Skill (campaign). Every limit on the number of models without ELITE, on bases smaller than 50mm and not Mercenaries, is 1 higher while this model is in the warband. One model for each warband (Rulebook p.47)."
+  },
+  "pennies-from-heaven": {
+   "name": "Pennies from Heaven",
+   "text": "Patron Skill (campaign). At the end of each game the warband gains D6x5 more ducats if this model is on the battlefield (Rulebook p.47)."
+  },
+  "walk-with-god": {
+   "name": "Walk with God",
+   "text": "Patron Skill (campaign). The model also learns a Skill of your choice from any Skill Table open to it, or an Exploration Skill (Rulebook p.47)."
+  },
+  "light-of-the-world": {
+   "name": "Light of the World",
+   "text": "Patron Skill (campaign). Attacks of your warband against enemy models within 6\" of this model have IGNORE COVER (Rulebook p.48)."
+  },
+  "listen-here-children": {
+   "name": "Listen Here, Children",
+   "text": "Patron Skill (campaign). Friendly PILGRIM models that begin a Dash within 3\" of this model need not end it as close as possible to an enemy (Rulebook p.48)."
+  },
+  "of-the-earth": {
+   "name": "Of the Earth",
+   "text": "Patron Skill (campaign). The model has NEGATE DIFFICULT TERRAIN and NEGATE DANGEROUS TERRAIN (Rulebook p.48)."
+  },
+  "regicidal": {
+   "name": "Regicidal",
+   "text": "Patron Skill (campaign). +1 INJURY DICE to the Melee Attacks of this model against ELITE models, and also +1 INJURY MODIFIER against LEADER models (Rulebook p.48)."
+  },
+  "tend-to-the-flock": {
+   "name": "Tend to the Flock",
+   "text": "Patron Skill (campaign). +2 DICE when this model takes an ACTION that removes BLOOD MARKERS or INFECTION MARKERS from friendly models (Rulebook p.48)."
+  },
+  "whats-mine-is-yours": {
+   "name": "What's Mine Is Yours",
+   "text": "Patron Skill (campaign). Up to 3 models without ELITE may carry Battlekit that only ELITE models may, while this model is in the warband. One model for each warband (Rulebook p.48)."
+  },
+  "gures": {
+   "name": "Güreş",
+   "text": "Patron Skill (campaign). +1 DICE and +1 INJURY DICE to the Melee Attacks of this model against Down models, and its Success Rolls do not have the -1 DICE of being Down (Rulebook p.49)."
+  },
+  "imported-wares": {
+   "name": "Imported Wares",
+   "text": "Patron Skill (campaign). One Weapon or suit of Armour from the Armoury of New Antioch, chosen when the Skill is learnt, can be bought for this model, and again if it is lost (Rulebook p.49)."
+  },
+  "janissary-training": {
+   "name": "Janissary Training",
+   "text": "Patron Skill (campaign). If the first ACTION of an Activation is a Charge, +1 DICE to the Melee Attacks of this model for the rest of it. The model also has IGNORE OFF-HAND (Rulebook p.49)."
+  },
+  "rightly-guided": {
+   "name": "Rightly Guided",
+   "text": "Patron Skill (campaign). After deployment, pick 1 ACTION that targets or affects an enemy, other than Charge, Shoot or Fight: for this game it cannot be used on this model (Rulebook p.49)."
+  },
+  "sultans-favour": {
+   "name": "Sultan's Favour",
+   "text": "Patron Skill (campaign). Every limit on the number of models without ELITE, on bases smaller than 50mm and not Mercenaries, is 1 higher while this model is in the warband. One model for each warband (Rulebook p.49)."
+  },
+  "sword-of-allah": {
+   "name": "Sword of Allah",
+   "text": "Patron Skill (campaign). The model also learns a Skill of your choice from the Melee & Strength table (Rulebook p.49)."
+  },
+  "armour-and-equipment-procurement": {
+   "name": "Armour & Equipment Procurement",
+   "text": "Patron Skill (campaign). Armour, Shields and Equipment that cost 15 ducats or more are bought for 5 less while this model is in the warband. One model for each warband (Rulebook p.49)."
+  },
+  "melee-weapon-procurement": {
+   "name": "Melee Weapon Procurement",
+   "text": "Patron Skill (campaign). Melee Weapons that cost 10 ducats or more are bought for 5 less while this model is in the warband. One model for each warband (Rulebook p.49)."
+  },
+  "mendelist-chemicals": {
+   "name": "Mendelist Chemicals",
+   "text": "Patron Skill (campaign). The opponent cannot spend the BLOOD MARKERS of this model for INJURY DICE, only for a Bloodbath Roll (Rulebook p.49)."
+  },
+  "ranged-weapon-procurement": {
+   "name": "Ranged Weapon Procurement",
+   "text": "Patron Skill (campaign). Ranged Weapons and Grenades that cost 20 ducats or more are bought for 5 less while this model is in the warband. One model for each warband. The page says \"Melee Weapon\"; its title is followed (Rulebook p.49)."
+  },
+  "sniper-school": {
+   "name": "Sniper School",
+   "text": "Patron Skill (campaign). The Ranged Attacks of this model need 1 less BLOOD MARKER for a Bloodbath Roll (Rulebook p.49)."
+  },
+  "special-assault-training": {
+   "name": "Special Assault Training",
+   "text": "Patron Skill (campaign). The Melee Attacks of this model need 1 less BLOOD MARKER for a Bloodbath Roll (Rulebook p.49)."
+  },
+  "blessings-of-the-warrior-saint": {
+   "name": "Blessings of the Warrior Saint",
+   "text": "Patron Skill (campaign). The model has BLESSED D3: it begins the game with D3 BLESSING MARKERS (Rulebook p.50)."
+  },
+  "david-and-goliath": {
+   "name": "David and Goliath",
+   "text": "Patron Skill (campaign). +1 DICE to the Melee Attacks of this model against models on a base of 40mm or larger (Rulebook p.50)."
+  },
+  "dragonslayer": {
+   "name": "Dragonslayer",
+   "text": "Patron Skill (campaign). One D6 of each Injury Roll of the Melee Attacks of this model is changed to a 6 (Rulebook p.50)."
+  },
+  "endure-the-suffering": {
+   "name": "Endure the Suffering",
+   "text": "Patron Skill (campaign). The model can have 1 more Battle Scar before it is Unfit for Duty (Rulebook p.50)."
+  },
+  "on-your-knees": {
+   "name": "On your Knees!",
+   "text": "Patron Skill (campaign). Down enemies within 1\" of this model cannot stand up (Rulebook p.50)."
+  },
+  "warriors-prayer": {
+   "name": "Warrior's Prayer",
+   "text": "Patron Skill (campaign). Divine Protection ACTION: a Risky Success Roll; on a Success the model has FEAR until the end of the Turn and you can remove 1 BLOOD MARKER from it (Rulebook p.50)."
+  },
+  "beelzebubs-wisdom": {
+   "name": "Beelzebub's Wisdom",
+   "text": "Patron Skill (campaign). An enemy that charges this model has no Charge Bonus (Rulebook p.45)."
+  },
+  "eye-of-beelzebub": {
+   "name": "Eye of Beelzebub",
+   "text": "Patron Skill (campaign). Overwhelming Gaze ACTION: a Success Roll; on a Success an enemy in Cover within 24\", with none of your models within 1\" of it, makes a forced move of 1\" to where this model sees it out of Cover, more than 1\" from your models (Rulebook p.45)."
+  },
+  "feast-on-disease": {
+   "name": "Feast on Disease",
+   "text": "Patron Skill (campaign). The Melee Attacks of this model against a target with INFECTION MARKERS need 1 less marker for a Bloodbath Roll (Rulebook p.45)."
+  },
+  "infect-the-mind": {
+   "name": "Infect the Mind",
+   "text": "Patron Skill (campaign). After deployment you can make a forced move of up to 6\" with an enemy model (Rulebook p.45)."
+  },
+  "silvered-tongue": {
+   "name": "Silvered Tongue",
+   "text": "Patron Skill (campaign). Ruinous Gospel ACTION: a Success Roll; on a Success an enemy within 1\" makes one Melee Attack against itself, with the Melee Weapon you choose (Rulebook p.45)."
+  },
+  "swine-hybrid": {
+   "name": "Swine Hybrid",
+   "text": "Patron Skill (campaign). +2\" to the Movement Characteristic of this model (Rulebook p.45)."
+  },
+  "aureate-skin": {
+   "name": "Aureate Skin",
+   "text": "Patron Skill (campaign). The warband gains 5 ducats each time a BLOOD MARKER is placed on this model (Rulebook p.46)."
+  },
+  "crooked-dice": {
+   "name": "Crooked Dice",
+   "text": "Patron Skill (campaign). Once per game, re-roll all the dice of a Success Roll of this model or of an Injury Roll of one of its attacks (Rulebook p.46)."
+  },
+  "eternal-debt": {
+   "name": "Eternal Debt",
+   "text": "Patron Skill (campaign). Wretched of the warband that were taken Out of Action always make a full recovery (Rulebook p.46)."
+  },
+  "money-can-buy-anything": {
+   "name": "Money Can Buy Anything",
+   "text": "Patron Skill (campaign). The limit of one piece of Battlekit, chosen when the Skill is learnt and never a Glory Item, is 1 higher while this model is in the warband. One model for each warband (Rulebook p.46)."
+  },
+  "plutocracy": {
+   "name": "Plutocracy",
+   "text": "Patron Skill (campaign). The model forms a FIRETEAM with 1 model without ELITE. While both are Activated together, their Risky Success Rolls are normal Success Rolls (Rulebook p.46)."
+  },
+  "unsecured-loan": {
+   "name": "Unsecured Loan",
+   "text": "Patron Skill (campaign). 100 ducats go to the Strongbox when the Skill is learnt (Rulebook p.46)."
+  },
+  "gifted-familiar": {
+   "name": "Gifted Familiar",
+   "text": "Patron Skill (campaign). The model can have 1 more Goetic Power, and learns them in the Quartermaster Step without paying 1 ☼ (Rulebook p.46)."
+  },
+  "mark-of-the-undying-worm": {
+   "name": "Mark of the Undying Worm",
+   "text": "Patron Skill (campaign). When the Skill is learnt, 1 Injury and 1 Battle Scar are removed from the model (Rulebook p.46)."
+  },
+  "necromantic-ward": {
+   "name": "Necromantic Ward",
+   "text": "Patron Skill (campaign). The model has BLOCK and SKIRMISHER (Rulebook p.46)."
+  },
+  "not-of-this-earth": {
+   "name": "Not of this Earth",
+   "text": "Patron Skill (campaign). The model does not count when the Initiative is determined, and counts as 2 models for Morale. One model for each warband (Rulebook p.46)."
+  },
+  "tabula-rasa": {
+   "name": "Tabula Rasa",
+   "text": "Patron Skill (campaign). When the Skill is learnt, any number of Goetic Powers of the model are exchanged for others at no cost. It can be learnt more than once (Rulebook p.46)."
+  },
+  "trickery-and-illusion": {
+   "name": "Trickery & Illusion",
+   "text": "Patron Skill (campaign). Once the friendly models are deployed, D3 of them can be redeployed if this model is on the battlefield. One model for each warband (Rulebook p.46)."
+  },
+  "30-pieces-of-silver": {
+   "name": "30 Pieces of Silver",
+   "text": "Patron Skill (campaign). At the start of each game you can pay 30 ducats to the opponent to place D3 BLOOD MARKERS on one of its ELITE models. One model for each warband (Rulebook p.47)."
+  },
+  "blessed-murder": {
+   "name": "Blessed Murder",
+   "text": "Patron Skill (campaign). The model gains 1 BLESSING MARKER when one of its Melee Attacks takes an enemy Out of Action (Rulebook p.47)."
+  },
+  "blood-sacrifice": {
+   "name": "Blood Sacrifice",
+   "text": "Patron Skill (campaign). Sympathetic Exchange ACTION: a Success Roll; on a Success 1 BLOOD MARKER goes from this model to another within 6\" in its Line of Sight that is not ARTIFICIAL, BLACK GRAIL or DEMONIC (Rulebook p.47)."
+  },
+  "hellfire": {
+   "name": "Hellfire",
+   "text": "Patron Skill (campaign). Fire and Brimstone ACTION: a Success Roll; on a Success pick a friend within 18\" in Line of Sight: every other model on the straight line between the two takes an Injury Roll with FIRE (Rulebook p.47)."
+  },
+  "lash-of-acheron": {
+   "name": "Lash of Acheron",
+   "text": "Patron Skill (campaign). To the River of Woe ACTION: a Success Roll; on a Success an enemy within 6\" in Line of Sight takes an Injury Roll with IGNORE ARMOUR (Rulebook p.47)."
+  },
+  "sadistic": {
+   "name": "Sadistic",
+   "text": "Patron Skill (campaign). +1 DICE and +1 INJURY DICE to the Melee Attacks of this model against Down models (Rulebook p.47)."
+  },
+  "cockroach-vitality": {
+   "name": "Cockroach Vitality",
+   "text": "Patron Skill (campaign). The opponent cannot spend the BLOOD MARKERS of this model for INJURY DICE, only for a Bloodbath Roll (Rulebook p.48)."
+  },
+  "deceit-of-beelzebub": {
+   "name": "Deceit of Beelzebub",
+   "text": "Patron Skill (campaign). Corrupt the Earth ACTION: a Risky Success Roll; on a Success this model and an enemy within 8\" swap places, if both fit (Rulebook p.48)."
+  },
+  "eyes-of-the-fly": {
+   "name": "Eyes of the Fly",
+   "text": "Patron Skill (campaign). The Ranged Attacks of this model have IGNORE COVER and IGNORE LONG RANGE (Rulebook p.48)."
+  },
+  "grail-plague": {
+   "name": "Grail Plague",
+   "text": "Patron Skill (campaign). After deployment you can place 1 INFECTION MARKER on an enemy without BLACK GRAIL if this model is on the battlefield (Rulebook p.48)."
+  },
+  "knight-of-the-flies": {
+   "name": "Knight of the Flies",
+   "text": "Patron Skill (campaign). -1 DICE to Ranged Attacks against this model (Rulebook p.48)."
+  },
+  "wings-of-the-fly": {
+   "name": "Wings of the Fly",
+   "text": "Patron Skill (campaign). The model has FLYING (Rulebook p.48)."
   }
  }
 }

@@ -25,6 +25,7 @@ const val INFERNAL_MINE = "Infernal Mine"
 private val CAST_REACH: Map<String, Int> = mapOf(
     "lotus-eater" to 12, "rend-the-world" to 12, "god-is-with-us" to 6, "speak-a-blessing" to 12, "arise-and-be-healed" to 3, "away-serpents" to 12,
     "blessed-psalm" to 6, "ilm-al-mizan" to 6, "gift-of-the-sacrament" to 6, "laying-on-of-hands" to 6, "day-of-his-wrath" to 3, "purifying-rite" to 6,
+    "overwhelming-gaze" to 24, "sympathetic-exchange" to 6, "fire-and-brimstone" to 18, "river-of-woe" to 6, "corrupt-the-earth" to 8,
     "puppet-master" to 12, "price-of-greed" to 12, "tempt-fate" to 6, "light-of-samael" to 24, "raining-blood" to 18, "slavemaster" to 18,
     "necrotic-gaze" to 24, "dispassionate-gaze" to 12, "fools-reward" to 8, "coveted-position" to 12, "loudspeakers" to 8, "enforced-orthodoxy" to 8,
     "hegemons-will" to 18, "cloud-of-gas" to 6,
@@ -102,6 +103,8 @@ fun GameState.castLabel(c: Action.Cast): String {
         "laying-on-of-hands" -> Tr.t("card.specials.text", "v" to (if (t!!.id == active?.id) Tr.t("card.specials.self") else t.def.name), "rule" to Names.rule("Laying on of Hands ACTION"))
         "enforced-orthodoxy" -> Tr.t("card.specials.down_friends_within_stand_up", "rule" to Names.rule("Enforced Orthodoxy ACTION"))
         "detonate" -> Tr.t("card.specials.detonate_action", "rule" to Names.rule("Martyrdom Device"))
+        "overwhelming-gaze", "ruinous-gospel", "sympathetic-exchange", "fire-and-brimstone", "river-of-woe", "corrupt-the-earth" -> Tr.t("card.specials.text", "v" to t!!.def.name, "rule" to Names.rule(data.rule(PATRON_ACTIONS.getValue(c.spell)).name)) + (if (c.cmd.isEmpty()) "" else " (" + data.weapon(c.cmd).name + ")")
+        "divine-protection" -> Names.rule("Warrior's Prayer")
         "hide", "fade" -> Tr.t("card.specials.action_enemies_cannot_target_this", "v" to (if (c.spell == "hide") Tr.t("card.specials.hide") else Tr.t("card.specials.fade")))
         "price-of-greed" -> Tr.t("card.specials.text", "v" to t!!.def.name, "rule" to Names.rule("Price of Greed ACTION"))
         "puppet-master" -> Tr.t("card.specials.move", "v" to t!!.def.name, "rule" to Names.rule("Puppet Master ACTION"))
@@ -126,7 +129,9 @@ fun GameState.castLabel(c: Action.Cast): String {
 }
 
 internal val SACRAMENTS = mapOf("guided" to Tr.t("card.specials.bullet_of_the_guided_path"), "wrath" to Tr.t("card.specials.cartridge_of_his_wrath_blast"), "echo" to Tr.t("card.specials.echo_of_his_word_injury"))
-private val SPECIALS = setOf("voice-of-god", "drag", "othismos", "reposition", "combat-deployment", "detonate-charges", "hegemons-will", "burst", "detonate-infernal", "puppet-master", "hide", "fade", "price-of-greed", "trigger-mine", "cloud-of-gas", "grind-to-dust", "ammunition-sacrament", "divine-judgement", "gift-of-the-sacrament", "day-of-his-wrath", "purifying-rite", "loudspeakers", "laying-on-of-hands", "enforced-orthodoxy", "detonate", "devour-the-guilty", "purge", "battering-ram", "wind-amulet", "ilm-al-mizan", "school-of-medicine", "elemental-change", "torture", "break-vessel", "tempt-fate", "wrack", "submit", "aim", "god-is-with-us", "hold-your-fire", "treat", "set-mine", "fortify", "arise-and-be-healed", "away-serpents", "blessed-psalm", "speak-a-blessing", "infanticide", "mocking-reflection", "rend-the-world", "lotus-eater", "unsummon", "hellfire-spit")
+/** The ACTIONS of Patron Skills aimed at a model, and the Skill that has each (campaign, Rulebook pp.45-48). */
+internal val PATRON_ACTIONS = mapOf("overwhelming-gaze" to "eye-of-beelzebub", "ruinous-gospel" to "silvered-tongue", "sympathetic-exchange" to "blood-sacrifice", "fire-and-brimstone" to "hellfire", "river-of-woe" to "lash-of-acheron", "corrupt-the-earth" to "deceit-of-beelzebub")
+private val SPECIALS = PATRON_ACTIONS.keys + setOf("divine-protection", "voice-of-god", "drag", "othismos", "reposition", "combat-deployment", "detonate-charges", "hegemons-will", "burst", "detonate-infernal", "puppet-master", "hide", "fade", "price-of-greed", "trigger-mine", "cloud-of-gas", "grind-to-dust", "ammunition-sacrament", "divine-judgement", "gift-of-the-sacrament", "day-of-his-wrath", "purifying-rite", "loudspeakers", "laying-on-of-hands", "enforced-orthodoxy", "detonate", "devour-the-guilty", "purge", "battering-ram", "wind-amulet", "ilm-al-mizan", "school-of-medicine", "elemental-change", "torture", "break-vessel", "tempt-fate", "wrack", "submit", "aim", "god-is-with-us", "hold-your-fire", "treat", "set-mine", "fortify", "arise-and-be-healed", "away-serpents", "blessed-psalm", "speak-a-blessing", "infanticide", "mocking-reflection", "rend-the-world", "lotus-eater", "unsummon", "hellfire-spit")
 
 /** The terrain piece (up to 8" x 8") the model is in contact with, if any. */
 internal fun GameState.terrainPiece(p: Pos): Set<Pos>? {
@@ -317,7 +322,7 @@ private fun GameState.specialOptions(m: ModelState): List<Action.Cast> {
     if ("hold-your-fire" in ab) enemiesOf(m).filter { !it.activated && sees(m, it) }.forEach { add("hold-your-fire", it.id) }
     if (data.gearOf(m.def).any { "MEDI-KIT" in it.tags }) for (f in (alliesOf(m) + m).filter { near(it, m) }) {
         if (f.blood > 0) add("treat", f.id, "blood")
-        if (f.status == Status.DOWN && f.id != m.id) add("treat", f.id, "stand")
+        if (f.status == Status.DOWN && f.id != m.id && !onKnees(f)) add("treat", f.id, "stand")
     }
     for (f in draggable(m)) add("drag", f.id)   // Mercy Companion
     if ("set-mine" in ab) terrainPiece(m.pos)?.let { piece -> if (mines.none { it.cells == piece }) add("set-mine") }
@@ -330,7 +335,7 @@ private fun GameState.specialOptions(m: ModelState): List<Action.Cast> {
     // School of Medicine (Secrets of the House of Wisdom, Sultanate p.22): a Success Roll with +1 DICE; 2 Blood Markers or 1 Infection Marker off, or a Down friend stands up, within 1".
     if (hasKit(m, "secret-medicine")) for (f in (alliesOf(m) + m).filter { it.onTable && near(it, m) }) {
         if (canLoseMarkers(f, MarkerKinds.ONE_KIND)) add("school-of-medicine", f.id, "blood")
-        if (f.status == Status.DOWN && f.id != m.id) add("school-of-medicine", f.id, "stand")
+        if (f.status == Status.DOWN && f.id != m.id && !onKnees(f)) add("school-of-medicine", f.id, "stand")
     }
     // SIM-2, Trench Pilgrims: Laying on of Hands (War Prophet), Enforced Orthodoxy (Castigator), Detonate (Martyrdom Device)
     // Gift of the Sacrament (Lazarist Prophet, Procession p.20): as Laying on of Hands, but 1 BLOOD or 1 INFECTION MARKER (3 of one kind on a Critical Success)
@@ -343,6 +348,15 @@ private fun GameState.specialOptions(m: ModelState): List<Action.Cast> {
     if (hasKit(m, "hyssop-weave") && m.blessing > 0) alliesOf(m).filter { it.onTable && "PILGRIM" in it.def.keywords && within(m, it, reach("purifying-rite")) && sees(m, it) }.forEach { add("purifying-rite", it.id) }
     if (data.gearOf(m.def).any { it.id == "martyrdom-device" } && "martyrdom-device" !in m.usedUp && m.onTable) add("detonate")
     // SIM-15, Heretic Legions and Naval Raiders: Hide (Death Commando), Fade (Abyssal Commando), Price of Greed (Knights of Avarice Heretic Priest), Trigger (Sarcophagus Mine)
+    // the ACTIONS of the Fallen's Patrons (campaign, Rulebook pp.45-48)
+    if ("eye-of-beelzebub" in ab) enemiesOf(m).filter { it.onTable && within(m, it, reach("overwhelming-gaze")) && (inCover(m, it) || it.fortified) && gazeCells(m, it).isNotEmpty() }.forEach { add("overwhelming-gaze", it.id) }
+    if ("silvered-tongue" in ab) enemiesOf(m).filter { it.onTable && near(it, m) }.forEach { e -> meleeWeapons(e).distinctBy { it.id }.forEach { w -> add("ruinous-gospel", e.id, w.id) } }
+    if ("blood-sacrifice" in ab && m.blood > 0) models.filter { it !== m && it.onTable && it.alive && it.blood < 6 && within(m, it, reach("sympathetic-exchange")) && sees(m, it) && it.def.keywords.none { k -> k == "ARTIFICIAL" || k == "BLACK GRAIL" || k == "DEMONIC" } }.forEach { add("sympathetic-exchange", it.id) }
+    if ("hellfire" in ab) alliesOf(m).filter { it.onTable && within(m, it, reach("fire-and-brimstone")) && sees(m, it) && burned(m, it).isNotEmpty() }.forEach { add("fire-and-brimstone", it.id) }
+    if ("lash-of-acheron" in ab) enemiesOf(m).filter { it.onTable && within(m, it, reach("river-of-woe")) && sees(m, it) }.forEach { add("river-of-woe", it.id) }
+    if ("deceit-of-beelzebub" in ab) enemiesOf(m).filter { it.onTable && within(m, it, reach("corrupt-the-earth")) && swapFits(m, it) }.forEach { add("corrupt-the-earth", it.id) }
+    // Warrior's Prayer (campaign, Rulebook p.50)
+    if ("warriors-prayer" in ab && (m.fearTurn != turn || m.blood > 0)) add("divine-protection")
     if ("hide" in ab && !m.hidden && hidingSpot(m)) add("hide")
     if ("fade" in ab && !m.hidden && (hidingSpot(m) || (board.neighbors(m.pos) + m.pos).any { water(it) })) add("fade")
     if ("bolgias-gut" in ab && m.status == Status.ACTIVE) add("burst")
@@ -407,7 +421,7 @@ private fun GameState.loudspeakers(m: ModelState, rng: Rng) {
 fun GameState.gruesome(m: ModelState) = turn == 1 && !m.activated && "cruel-helmet" in m.def.gear
 
 /** Enforced Orthodoxy (Castigator, Trench Pilgrims): the friendly models within 8" that are Down. */
-internal fun GameState.orthodoxyTargets(m: ModelState) = alliesOf(m).filter { it.onTable && it.status == Status.DOWN && within(it, m, reach("enforced-orthodoxy")) }
+internal fun GameState.orthodoxyTargets(m: ModelState) = alliesOf(m).filter { it.onTable && it.status == Status.DOWN && !onKnees(it) && within(it, m, reach("enforced-orthodoxy")) }
 
 /**
  * Sarcophagus Mine, Trigger ACTION (Trench Ghosts, Heretic Legions p.14): the mine detonates and cannot be used again; every other model within 3" of the
@@ -635,7 +649,7 @@ private fun GameState.rendTheWorld(m: ModelState, a: Action.Cast, rng: Rng) {
  */
 private fun GameState.lotusEater(m: ModelState, a: Action.Cast, rng: Rng) {
     val t = model(a.targetId)
-    act.movedOrCharged = true; act.charged = true; m.chargedThisTurn = true
+    act.movedOrCharged = true; if (act.taken == 0) act.chargedFirst = true; act.charged = true; m.chargedThisTurn = true
     m.usedUp += "flower-of-lytos"
     val bonus = rollChargeBonus(m, rng)
     val move = moveStat(t)   // "up to its Movement Characteristic" (Court p.42): as it stands now
@@ -661,6 +675,25 @@ private fun GameState.showCast(m: ModelState, a: Action.Cast) {
     if (actionRoll(m, a) != null || a.spell == "battering-ram") testedMotion = motion else emitMotion(motion)
 }
 
+/** The normal Success Roll of a Patron Skill's ACTION. */
+private fun GameState.patronRoll(m: ModelState, a: Action.Cast, t: ModelState, rng: Rng): Boolean {
+    val label = a.spell.replace('-', ' ').uppercase()
+    val dice = blessRoll(m, testDice(m, actionRoll(m, a)!!.net, false, label), false, label)
+    val rolled = eyeOfGod(m, label, dice, successDice(m.side, dice, rng), false, rng)
+    val ok = SuccessRoll.classify(rolled.sum) != RollResult.FAILURE
+    emit("$label - ${t.def.name}", m, t, listOf(successStep("ACTION", dice, rolled)), if (ok) "SUCCESS" else "FAILED", if (ok) Tone.GOOD else Tone.BAD, success = true)
+    return ok
+}
+/** Fire and Brimstone (Rulebook p.47): the models on the line between [m] and its friend [f], neither of them included. */
+internal fun GameState.burned(m: ModelState, f: ModelState): List<ModelState> = lineTouches(m, f.pos).filter { it !== m && it !== f }
+/** Overwhelming Gaze (Rulebook p.45): where the 1" forced move of [t] can end, each with its way: seen by [m], out of Cover, more than 1" from [m]'s warband. Empty when [t] is next to one of it. */
+internal fun GameState.gazeCells(m: ModelState, t: ModelState): Map<Pos, List<Pos>> {
+    if (enemiesOf(t).any { it.onTable && near(it, t) }) return emptyMap()
+    val at = t.at; val dug = t.fortified
+    try {
+        return puppetLines(t, 1).filterKeys { p -> t.pos = p; t.fortified = false; sees(m, t) && !inCover(m, t) && enemiesOf(t).none { it.onTable && near(it, t) } }.also { t.at = at }
+    } finally { t.at = at; t.fortified = dug }
+}
 private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
     m.spellsCast += a.spell
     val t = if (a.targetId >= 0) model(a.targetId) else null
@@ -699,7 +732,7 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
             else healed(m, t!!, removeMarkers(t, 1, MarkerKinds.BLOOD), "treats")
         } else endAct(EndReason.RISKY_FAILED, "TREAT")
         "arise-and-be-healed" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "ARISE AND BE HEALED!")) {
-            if (t!!.status == Status.DOWN) { t.status = Status.ACTIVE; note(Tr.t("log.specials.raises_it_stands_up", "m" to name(m), "t" to name(t))) }
+            if (t!!.status == Status.DOWN && !onKnees(t)) { t.status = Status.ACTIVE; note(Tr.t("log.specials.raises_it_stands_up", "m" to name(m), "t" to name(t))) }
             // the D3 is rolled as before SIM-19 (always, unless a lock keeps every marker on), so seeded games keep their dice
             if (presenceBlocks(t) && t.infection == 0) { if (t.blood > 0) note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.the_blood_markers_cannot_be", "v" to markerLock(t), "t" to name(t))) }
             else healed(m, t, removeMarkers(t, (d6(m.side, rng) + 1) / 2, MarkerKinds.MIX), "heals")
@@ -760,7 +793,7 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
         }
         "wind-amulet" -> { m.usedUp += "wind-amulet"; m.windActive = true; note(Tr.t("log.specials.uses_the_movement_this_activation", "m" to name(m), "rule" to Names.rule("Wind Amulet"))) }
         "ilm-al-mizan" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "ILM-AL-MIZAN")) {
-            if (t!!.status == Status.DOWN) { t.status = Status.ACTIVE; note(Tr.t("log.specials.s_ilm_al_mizan_stands", "m" to name(m), "t" to name(t))) }
+            if (t!!.status == Status.DOWN && !onKnees(t)) { t.status = Status.ACTIVE; note(Tr.t("log.specials.s_ilm_al_mizan_stands", "m" to name(m), "t" to name(t))) }
             val n = (d6(m.side, rng) + 1) / 2
             if (t.markers > 0) healed(m, t, removeMarkers(t, n, MarkerKinds.MIX), "restores")
         } else endAct(EndReason.RISKY_FAILED, "ILM-AL-MIZAN")
@@ -792,6 +825,26 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
         "detonate-infernal" -> infernalMarks.firstOrNull { it.owner == m.id }?.let { detonateInfernal(it, rng) }
         "hegemons-will" -> command(m, t!!, a.cmd, rng)
         "puppet-master" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "PUPPET MASTER")) forcedLine(m, t!!, d6(m.side, rng), Names.rule("Puppet Master"), rng) else endAct(EndReason.RISKY_FAILED, "PUPPET MASTER")
+        "corrupt-the-earth" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "CORRUPT THE EARTH")) {
+            if (swapFits(m, t!!)) { val p = m.at; m.at = t.at; t.at = p; m.fortified = false; t.fortified = false; note(Tr.t("log.specials.swapped", "m" to name(m), "t" to name(t))) }
+        } else endAct(EndReason.RISKY_FAILED, "CORRUPT THE EARTH")
+        "overwhelming-gaze" -> if (patronRoll(m, a, t!!, rng)) {
+            val lines = gazeCells(m, t)
+            if (lines.isEmpty() || cannotBeMoved(t) || staysDown(t)) note(Tr.t("log.specials.gaze_none", "t" to name(t)))
+            else {
+                // the opponent makes the move: by itself, to where its model is safest
+                val to = lines.keys.minWith(compareBy({ p -> enemiesOf(t).count { it.onTable && cheb(it.pos, p) <= 12 } }, { -cheb(m.pos, it) }, { it.y }, { it.x }))
+                forcedPath(t, lines.getValue(to), m.side, rng)
+            }
+        }
+        "ruinous-gospel" -> if (patronRoll(m, a, t!!, rng)) resolveAttack(t, data.weaponOf(t.def, a.cmd), t, rng)
+        "sympathetic-exchange" -> if (patronRoll(m, a, t!!, rng)) { m.blood--; addBlood(t, 1, m); note(Tr.t("log.specials.exchange", "m" to name(m), "t" to name(t))) }
+        "fire-and-brimstone" -> if (patronRoll(m, a, t!!, rng)) for (v in burned(m, t)) if (!over && v.alive) applyHazardInjury(v, 0, rng, Names.rule("Hellfire"), fire = true)
+        "river-of-woe" -> if (patronRoll(m, a, t!!, rng)) applyHazardInjury(t, 0, rng, Names.rule("Lash of Acheron"), armour = false)
+        "divine-protection" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "DIVINE PROTECTION")) {
+            m.fearTurn = turn; if (m.blood > 0) m.blood--
+            note(Tr.t("log.specials.prayer", "m" to name(m), "rule" to Names.rule("Warrior's Prayer")))
+        } else endAct(EndReason.RISKY_FAILED, "DIVINE PROTECTION")
         "hide", "fade" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, a.spell.uppercase())) { m.hidden = true; note(Tr.t("log.specials.is_hidden_enemies_cannot_choose", "m" to name(m))) } else endAct(EndReason.RISKY_FAILED, a.spell.uppercase())
         "price-of-greed" -> {
             var dice = testDice(m, actionRoll(m, a)!!.net, true, "PRICE OF GREED")
@@ -962,6 +1015,7 @@ fun GameState.castOptions(m: ModelState): List<Action.Cast> {
                 models.none { o -> o.onTable && o.id != m.id && o.id != it.id && near(o, it) } && swapFits(m, it) }.forEach { out += Action.Cast(spell, it.id, c) }
         }
     }
+    if (models.any { it.guidedFrom != null }) out.removeAll { c -> c.targetId >= 0 && model(c.targetId).let { it.side != m.side && it.guidedFrom == c.spell } }
     return out
 }
 
@@ -1000,6 +1054,10 @@ fun GameState.castBlocked(m: ModelState, offered: List<Action.Cast> = castOption
         BlockedCast(spell, cost, reason)
     }
 }
+
+/** The ACTIONS other than Charge, Shoot, Fight and spells that are aimed at an enemy, by the ability or Battlekit that has them: what Rightly Guided can name (campaign, Rulebook p.49). */
+internal val AIMED_ACTIONS = mapOf("away-serpents" to "away-serpents", "hold-your-fire" to "hold-your-fire", "voice-of-god" to "voice-of-god", "price-of-greed" to "price-of-greed", "puppet-master" to "puppet-master",
+    "devour-the-guilty" to "devour-the-guilty", "day-of-his-wrath" to "day-of-his-wrath", "eye-of-beelzebub" to "overwhelming-gaze", "silvered-tongue" to "ruinous-gospel", "blood-sacrifice" to "sympathetic-exchange", "lash-of-acheron" to "river-of-woe", "deceit-of-beelzebub" to "corrupt-the-earth", "piston-legs" to "grind-to-dust", "astragaloi" to "tempt-fate")
 
 /** MOVE-12: the spells that redeploy a model to a cell; the human seat casts them without one and picks it on the map ([spellMoveCells]). */
 val SPELL_MOVES = setOf("left-hand-path", "goetic-portal")

@@ -6427,6 +6427,789 @@
     "SPECIAL-RULE",
     "CAMPAIGN-RULE"
    ]
+  },
+  {
+   "id": "favoured-by-god",
+   "name": "Favoured by God",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "healing-arts",
+   "name": "Healing Arts",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "knowledge-of-sciences",
+   "name": "Knowledge of Sciences",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "logistical-skills",
+   "name": "Logistical Skills",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "pennies-from-heaven",
+   "name": "Pennies from Heaven",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "walk-with-god",
+   "name": "Walk with God",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "light-of-the-world",
+   "name": "Light of the World",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "listen-here-children",
+   "name": "Listen Here, Children",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "of-the-earth",
+   "name": "Of the Earth",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL",
+    "KEYWORD:NEGATE DIFFICULT TERRAIN",
+    "KEYWORD:NEGATE DANGEROUS TERRAIN"
+   ]
+  },
+  {
+   "id": "regicidal",
+   "name": "Regicidal",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "tend-to-the-flock",
+   "name": "Tend to the Flock",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "whats-mine-is-yours",
+   "name": "What's Mine Is Yours",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "gures",
+   "name": "Güreş",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ],
+   "effects": [
+    {
+     "stat": "HIT_DICE",
+     "when": [
+      "MELEE",
+      "TARGET_DOWN"
+     ]
+    },
+    {
+     "stat": "INJ_DICE",
+     "when": [
+      "MELEE",
+      "TARGET_DOWN"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "imported-wares",
+   "name": "Imported Wares",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "janissary-training",
+   "name": "Janissary Training",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL",
+    "KEYWORD:IGNORE OFF-HAND"
+   ]
+  },
+  {
+   "id": "rightly-guided",
+   "name": "Rightly Guided",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "sultans-favour",
+   "name": "Sultan's Favour",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "sword-of-allah",
+   "name": "Sword of Allah",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "armour-and-equipment-procurement",
+   "name": "Armour & Equipment Procurement",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "melee-weapon-procurement",
+   "name": "Melee Weapon Procurement",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "mendelist-chemicals",
+   "name": "Mendelist Chemicals",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "ranged-weapon-procurement",
+   "name": "Ranged Weapon Procurement",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "sniper-school",
+   "name": "Sniper School",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "special-assault-training",
+   "name": "Special Assault Training",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "blessings-of-the-warrior-saint",
+   "name": "Blessings of the Warrior Saint",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "david-and-goliath",
+   "name": "David and Goliath",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "dragonslayer",
+   "name": "Dragonslayer",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "endure-the-suffering",
+   "name": "Endure the Suffering",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "on-your-knees",
+   "name": "On your Knees!",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "warriors-prayer",
+   "name": "Warrior's Prayer",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "beelzebubs-wisdom",
+   "name": "Beelzebub's Wisdom",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "eye-of-beelzebub",
+   "name": "Eye of Beelzebub",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "feast-on-disease",
+   "name": "Feast on Disease",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "infect-the-mind",
+   "name": "Infect the Mind",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "silvered-tongue",
+   "name": "Silvered Tongue",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "swine-hybrid",
+   "name": "Swine Hybrid",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "aureate-skin",
+   "name": "Aureate Skin",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "crooked-dice",
+   "name": "Crooked Dice",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "eternal-debt",
+   "name": "Eternal Debt",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "money-can-buy-anything",
+   "name": "Money Can Buy Anything",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "plutocracy",
+   "name": "Plutocracy",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL",
+    "FIRETEAM:PLUTOCRACY"
+   ]
+  },
+  {
+   "id": "unsecured-loan",
+   "name": "Unsecured Loan",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "gifted-familiar",
+   "name": "Gifted Familiar",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "mark-of-the-undying-worm",
+   "name": "Mark of the Undying Worm",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "necromantic-ward",
+   "name": "Necromantic Ward",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL",
+    "KEYWORD:BLOCK",
+    "KEYWORD:SKIRMISHER"
+   ]
+  },
+  {
+   "id": "not-of-this-earth",
+   "name": "Not of this Earth",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "tabula-rasa",
+   "name": "Tabula Rasa",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "trickery-and-illusion",
+   "name": "Trickery & Illusion",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "30-pieces-of-silver",
+   "name": "30 Pieces of Silver",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "blessed-murder",
+   "name": "Blessed Murder",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "blood-sacrifice",
+   "name": "Blood Sacrifice",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "hellfire",
+   "name": "Hellfire",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "lash-of-acheron",
+   "name": "Lash of Acheron",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "sadistic",
+   "name": "Sadistic",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ],
+   "effects": [
+    {
+     "stat": "HIT_DICE",
+     "when": [
+      "MELEE",
+      "TARGET_DOWN"
+     ]
+    },
+    {
+     "stat": "INJ_DICE",
+     "when": [
+      "MELEE",
+      "TARGET_DOWN"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cockroach-vitality",
+   "name": "Cockroach Vitality",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "deceit-of-beelzebub",
+   "name": "Deceit of Beelzebub",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "eyes-of-the-fly",
+   "name": "Eyes of the Fly",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ],
+   "effects": [
+    {
+     "stat": "IGNORE_COVER",
+     "when": [
+      "RANGED"
+     ]
+    },
+    {
+     "stat": "IGNORE_LONG_RANGE",
+     "when": [
+      "RANGED"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "grail-plague",
+   "name": "Grail Plague",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ]
+  },
+  {
+   "id": "knight-of-the-flies",
+   "name": "Knight of the Flies",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL"
+   ],
+   "effects": [
+    {
+     "stat": "HIT_DICE",
+     "amount": -1,
+     "scope": "DEFENDING",
+     "when": [
+      "RANGED"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "wings-of-the-fly",
+   "name": "Wings of the Fly",
+   "cost": 0,
+   "tags": [
+    "POWER",
+    "ABILITY",
+    "SPECIAL-RULE",
+    "CAMPAIGN-RULE",
+    "SKILL",
+    "KEYWORD:FLYING"
+   ]
   }
  ]
 }

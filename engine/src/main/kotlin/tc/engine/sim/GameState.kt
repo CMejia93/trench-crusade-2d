@@ -111,6 +111,10 @@ class ModelState(val id: Int, val side: Int, val slot: Int, var def: ModelDef, p
     val usedUp = HashSet<String>()
     /** Campaign, Shell-shocked (Rulebook p.54): the D6 at its deployment was a 1-2, so its rolls have -1 DICE this game. */
     var shocked = false
+    /** Campaign, Divine Protection (Warrior's Prayer, Rulebook p.50): it has FEAR until the end of this Turn. */
+    var fearTurn = -1
+    /** Campaign, Rightly Guided (Rulebook p.49): the ACTION that cannot be used on it this game. */
+    var guidedFrom: String? = null
     /** SIM-3, Ammunition Sacrament (Mendelist Ammo Monk): "guided", "wrath" or "echo", until the end of the model's next Activation ([sacramentLive] once it has begun). */
     var sacrament: String? = null
     var sacramentLive = false
@@ -170,6 +174,8 @@ class ActivationFlags {
     val castSpells = ArrayList<String>()
     var doubled = false
     var charged = false
+    /** The first ACTION of this Activation was a Charge (Janissary Training, campaign, Rulebook p.49). */
+    var chargedFirst = false
     var shot = false
     var shotNonAssault = false
     var heavyShot = false
@@ -793,7 +799,8 @@ class GameState(
         (team != "SWORN" && team != "COMPANION" || a.def.faction == "New Antioch") && t.teamHits[team]?.let { it != a.id } == true } == true
     internal fun coverKeyword(m: ModelState) = m.fortified || inWaterCover(m) || data.gearOf(m.def).any { "COVER" in it.tags }
     fun isAssault(w: WeaponDef) = "ASSAULT" in w.tags
-    fun noChargeBonus(m: ModelState) = !isStrong(m) && data.weaponsOf(m.def).any { "HEAVY" in it.tags && !heavyIgnored(m, it) }
+    /** [t], the target of the charge: against Beelzebub's Wisdom nobody has a Charge Bonus (campaign, Rulebook p.45). */
+    fun noChargeBonus(m: ModelState, t: ModelState? = null) = (t != null && "beelzebubs-wisdom" in t.def.abilities) || !isStrong(m) && data.weaponsOf(m.def).any { "HEAVY" in it.tags && !heavyIgnored(m, it) }
     fun cleaveCount(w: WeaponDef, m: ModelState? = null): Int =
         if (m != null && ((w.id == "teeth-and-claws" && "cleave-upgrade" in m.def.abilities) || (w.id == "pummelling-blows" && "formula-additional-arm" in m.def.gear))) 2
         else w.tags.firstOrNull { it.startsWith("CLEAVE") }?.substringAfter(' ')?.toIntOrNull() ?: 1
@@ -807,7 +814,7 @@ class GameState(
     /** Indolent Elites (Gluttony, p.33): ELITE models of a Hungering Throne roll D3 for the Charge Bonus instead of D6. */
     fun indolent(m: ModelState) = sideHas(m.side, "starving-masses") && "ELITE" in m.def.keywords
     /** The Movement Characteristic as it stands: the Wind Amulet's +3, Thunderbolt of Alamut's +2, the Sandstorm's -1. */
-    fun moveStat(m: ModelState): Int = maxOf(0, m.def.move + (if ("millstone-freed" in m.usedUp) 2 else 0) + (if (m.windActive) 3 else 0) + (if (hasKit(m, "thunderbolt-of-alamut")) 2 else 0) - (if (m.sandstorm) 1 else 0) - (if ("injury-leg-wound" in m.def.abilities) 2 else 0))
+    fun moveStat(m: ModelState): Int = maxOf(0, m.def.move + (if ("millstone-freed" in m.usedUp) 2 else 0) + (if ("swine-hybrid" in m.def.abilities) 2 else 0) + (if (m.windActive) 3 else 0) + (if (hasKit(m, "thunderbolt-of-alamut")) 2 else 0) - (if (m.sandstorm) 1 else 0) - (if ("injury-leg-wound" in m.def.abilities) 2 else 0))
     /** Campaign, Champion (Rulebook p.56): the attack under way is the second one of a weapon that has CLEAVE from this Skill. */
     internal var championSecond = false
     fun hasKit(m: ModelState, id: String) = id in m.def.gear || id in m.def.abilities

@@ -55,6 +55,8 @@ data class CampaignRules(
     val spare: Map<String, Int> = emptyMap(),
     /** Pieces of another warband's armoury that a discovery lets this one have (Fire Shields, Rulebook p.62). */
     val allowed: Set<String> = emptySet(),
+    /** How many models without ELITE may carry Battlekit only ELITE models may (What's Mine Is Yours, Rulebook p.48). */
+    val eliteKit: Int = 0,
 )
 
 object Rosters {
@@ -309,7 +311,7 @@ object Rosters {
 
     /** How many Goetic Powers the model may carry: its entry's, the variant's extra ones, and the Koraktor's. */
     fun powerSlots(data: GameData, v: Variant?, d: tc.engine.data.ModelDef): Int =
-        (data.models[d.id]?.powerSlots ?: 0) + (v?.extraSlots?.get(d.id) ?: 0) + (if ("koraktor" in d.gear) 1 else 0)
+        (data.models[d.id]?.powerSlots ?: 0) + (v?.extraSlots?.get(d.id) ?: 0) + (if ("koraktor" in d.gear) 1 else 0) + (if ("gifted-familiar" in d.abilities) 1 else 0)   // Rulebook p.46
 
     /** The armouries Envious Eyes borrows from (Court p.29): New Antioch, Trench Pilgrims, Iron Sultanate and Heretic Legions. */
     val ENVY_SOURCES = listOf("NA", "TP", "SULTANATE", "HL")
@@ -414,6 +416,11 @@ object Rosters {
      */
     fun reqOf(tags: List<String>, tag: String): List<String>? =
         (tags.firstOrNull { it.startsWith("REQ-$tag:") } ?: if (tag == "TP" || tag == "PROCESSION" || tag == "HL" || tag == "NAVAL" || tag == "GRAIL") null else tags.firstOrNull { it.startsWith("REQ:") })?.substringAfter(':')?.split('+')
+    /** The Battlekit a model without ELITE has that only ELITE models may carry (What's Mine Is Yours, Rulebook p.48). */
+    private fun borrowed(data: GameData, d: tc.engine.data.ModelDef, tag: String): List<String> = if ("ELITE" in d.keywords) emptyList() else {
+        val base = data.models.getValue(d.id)
+        (d.weapons + d.gear).filter { it !in base.weapons && it !in base.gear }.filter { id -> reqOf(data.weapons[id]?.tags ?: data.rules[id]?.tags ?: emptyList(), tag)?.let { "ELITE" in it && !reqOk(d, it) } == true }
+    }
 
     /**
      * Is `id` in a list this model may buy from (Rulebook p.43: a warband buys from its Faction's Armoury Tables, "X only" stipulations aside)? The faction's
@@ -847,11 +854,12 @@ object Rosters {
         if (faction != "New Antioch") for (d in entries.distinctBy { it.key }) {
             val given = v0?.grants?.values?.flatten()?.toSet() ?: emptySet()
             val kitTokens = d.key.split('+').drop(1).filter { it !in given && (it.removePrefix("~") in data.weapons || it.startsWith("~")) }
-            if (faction == "Sultanate") sultanate(data, d, variant, ::err)
-            else if (faction == "Trench Pilgrims" || faction == "Procession" || faction == "Heretic Legions" || faction == "Heretic Naval Raiders" || faction == "Black Grail") pilgrims(data, d, variant, ::err)
+            if (faction == "Sultanate") sultanate(data, d, variant, camp, ::err)
+            else if (faction == "Trench Pilgrims" || faction == "Procession" || faction == "Heretic Legions" || faction == "Heretic Naval Raiders" || faction == "Black Grail") pilgrims(data, d, variant, camp, ::err)
             // Court's armoury is checked just below ([listed]) and in [kitBan]; this stays as a safety net for a faction added without an armoury check (BUILDER-17)
             else if (faction != "Court" && kitTokens.any { !it.startsWith("~") }) warn(Tr.t("roster.kit_changed_from_the_standard", "dName" to d.name, "faction" to faction))
         }
+        if (camp != null && camp.eliteKit > 0) entries.count { borrowed(data, it, factionTag(it.faction)).isNotEmpty() }.let { n -> if (n > camp.eliteKit) err(Tr.t("roster.elite_kit", "n" to n, "max" to camp.eliteKit, "rule" to Names.rule("What's Mine Is Yours"))) }
         if (faction == "New Antioch" || faction == "Court") for (d in entries.distinctBy { it.key }) {
             if (fullyFixed(d) || isGuardian(d)) continue
             for (id in (d.weapons + d.gear + d.abilities).distinct()) if (!listed(data, v0, d, id))
@@ -863,7 +871,7 @@ object Rosters {
         for (d in entries.distinctBy { it.key }) {
             for ((id, src) in d.kitSource) {
                 val nm = data.weapons[id]?.name ?: data.rules[id]?.name ?: id
-                if (src !in borrowSources(data, v0, d, id)) err(Tr.t("roster.cannot_be_taken_from_the", "dName" to d.name, "nm" to nm, "v" to (GameData.ARMOURY_NAME[src] ?: src)))
+                if (src !in borrowSources(data, v0, d, id) && !(src == "NA" && id in camp?.allowed.orEmpty())) err(Tr.t("roster.cannot_be_taken_from_the", "dName" to d.name, "nm" to nm, "v" to (GameData.ARMOURY_NAME[src] ?: src)))
             }
             val base = data.models.getValue(d.id)
             for (id in (d.weapons + d.gear).distinct().filter { it !in d.kitSource && it !in base.weapons && it !in base.gear }) {
@@ -919,13 +927,14 @@ object Rosters {
      * kit must be in the Sultanate Armoury (or be a piece of the warband variant), meet its "ELITE only / Brazen Bull only" restriction, and the entries
      * that may carry only some kit (Lion of Jabir: Armour and Wind Amulet; Brazen Bull: HEAVY Weapons, a Marid Shovel; Takwin Homunculus) are held to it.
      */
-    private fun sultanate(data: GameData, d: tc.engine.data.ModelDef, variant: Variant?, err: (String) -> Unit) {
+    private fun sultanate(data: GameData, d: tc.engine.data.ModelDef, variant: Variant?, camp: CampaignRules?, err: (String) -> Unit) {
         if (fullyFixed(d) || isGuardian(d)) return
         val base = data.models.getValue(d.id)
         fun name(id: String) = data.weapons[id]?.name ?: data.rules[id]?.name ?: id
         // what the variant grants this entry (Sappers Corps is the Sultanate Sappers' own, not every model's)
         val given = (variant?.grants?.get("*").orEmpty() + variant?.grants?.get(d.id).orEmpty()).toSet()
         for (id in (d.weapons + d.gear + d.abilities).distinct().filter { it !in base.weapons && it !in base.gear && it !in base.abilities && it !in given }) {
+            if (id in camp?.allowed.orEmpty()) continue   // Imported Wares (Rulebook p.49)
             val tags = data.weapons[id]?.tags ?: data.rules[id]?.tags ?: continue
             // (the entry's own INNATE kit is not checked: it is in `base`; another entry's INNATE kit, such as a Sorcerer's power, is checked like any other)
             if ("SPECIAL-RULE" in tags || "ABILITY-OF-VARIANT" in tags) continue
@@ -968,7 +977,7 @@ object Rosters {
      * Grenades, the Ecclesiastic Prisoner's and the Anchorite Shrine's Battlekit are held to their entries. The Procession of the Sacred Affliction (its own
      * compendium pp.11-38) is checked the same way with its own tags (`ARMOURY:PROCESSION`, `OPTION:PROCESSION`, `REQ-PROCESSION:`) and entries.
      */
-    private fun pilgrims(data: GameData, d: tc.engine.data.ModelDef, variant: Variant?, err: (String) -> Unit) {
+    private fun pilgrims(data: GameData, d: tc.engine.data.ModelDef, variant: Variant?, camp: CampaignRules?, err: (String) -> Unit) {
         if (fullyFixed(d) || isGuardian(d)) return
         val base = data.models.getValue(d.id)
         fun name(id: String) = data.weapons[id]?.name ?: data.rules[id]?.name ?: id
@@ -991,6 +1000,7 @@ object Rosters {
                 continue
             }
             val req = reqOf(tags, tag)
+            if (camp != null && camp.eliteKit > 0 && borrowed(data, d, tag).let { it.size == 1 && id in it }) continue
             if (req != null && id !in (variant?.reqLifted ?: emptySet()) && !reqOk(d, req)) err(Tr.t("roster.cannot_take_2", "dName" to d.name, "id" to name(id)))
         }
         when (role) {
