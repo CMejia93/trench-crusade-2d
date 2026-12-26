@@ -27,3 +27,33 @@ Commits: `APP: APP-241 P1 maps are checked and made in the Worker`, `APP: APP-24
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-26T06:15:30-05:00 | 2026-12-26T07:07:00-05:00 | 0h 52m | PR 266 | done (not on the tagged model) |
+
+Started 2026-12-26T06:15:30-05:00 · Resolved 2026-12-26T07:07:00-05:00 · Elapsed 0h 52m · Active 0h 52m
+
+## Outcome (2026-12-26)
+**Intent.** On the web nothing the map builder, the calculator or a campaign works out stops the page.
+
+**Applied solution** (PR 266).
+- **One Worker for all of it.** `PageJob` (engine, `play/net`): a kind, its argument and the language, as text: `MAP_CHECK`, `MAP_RANDOM`, `BOUGHT`, `PHASE`. `WebDesk` does them one after another in one Worker, which starts with the first job and ends when nothing waits and no screen holds it (`HoldWorker`). A job whose caller has gone, such as the check of a map changed since, is dropped before it begins.
+- **P1.** `TableCheck` and `randomTable` are the engine's now (`sim/TableCheck.kt`); not `MapCheck`, a name `MapValidator` has. `Device.checkMap`, `randomMap`; `Device.background` is gone: the web checks by itself like Android, and its random table is one the generator accepts. Without a Worker the page does the work, as before.
+- **P2.** The slow part was `Rosters.options`, now `Rosters.arms` (0.2 s with the Worker's start). The calculator opens with the model's own weapons. A picked weapon the new attacker does not carry waits for the list ("Working it out"). The Grid stops about every 6 ms.
+- **P3.** `RivalGame.of` stays on the page (no more than 63 ms, the screen's opening included). `CampaignAi.play` was 499 ms after the player's trading in the fifth round: the job `PHASE`.
+
+**Measured** (headless Chrome, 874x402 at 3 pixels to the point, one run each, before on 0.2.1171, the campaign on this build before P3): stretches of work over 50 ms. Other builds ran on the PC at the time, so a few tens of ms are noise.
+
+| What | Before | After |
+|---|---|---|
+| Random table, made and opened | 191, 179, 418 ms | 190, 100 ms: the editor's opening |
+| The map check | 264 ms | none |
+| Calculator opened | 129, 52 ms | 68 ms: the screen's opening |
+| Grid | 87, 73 ms | 60, 50 ms: its opening |
+| End of trading, fifth round | 499 ms | none |
+
+The target of 50 ms is met for the work itself, not for the opening of the screens round it.
+
+**Tests:** `PageJobTest` (every table and three broken ones in both languages, a random table, what a model buys, a Campaign Phase), `CalculatorTest` (the weapons to buy come later), `webHostTest` with a new page `?desk`; 3,335 tests, `CampaignRunTest` among them.
+
+**Left out.** Opening the map builder's editor and the calculator still stops the page 0.06 to 0.3 s, for the drawing of the screen: APP-243 (finding).
+
+**Phone test.** None.
