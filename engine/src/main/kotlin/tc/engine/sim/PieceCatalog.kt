@@ -98,6 +98,8 @@ object PieceCatalog {
             corner("corner-ruin-tall", emptyList(), null, ruin("441144", "44..4"), ruin("44114..4", "41144")),
             corner("corner-ruin-low", emptyList(), null, ruin("221.2", "2112"), ruin("2211.21", "211")),
             PieceEntry("tower", g, listOf(size("7") { TP.tower() }, size("5") { TP.tower(5) })),
+            // SCENARIOS-21: the places' own buildings: known, so a copy of a place can be edited, and not offered
+            PieceEntry("place-building", g, PlacePieces.buildings.map { (key, make) -> size(key, false, make) }),
         )
     }
 
@@ -150,6 +152,7 @@ object PieceCatalog {
                 size("${w}x${d}x$top", (w to d) in setOf(5 to 5, 6 to 6, 7 to 7)) { TP.bastion(w, d, top) } }),
             lengths("redoubt", g, 6..8, setOf(6, 7, 8)) { TP.redoubt(it) }.let { PieceEntry(it.id, it.group, it.sizes, middle) },
             one("ridge", g) { TP.ridge() },
+            PieceEntry("place-stonework", g, listOf(size("block", false) { PlacePieces.stoneBlock() }, size("bandstand", false) { PlacePieces.bandstand() }, size("stage", false) { PlacePieces.loadingStage() })),
             // SCENARIOS-20
             one("railway-wagon", g, middle) { TP.railwayWagon() }, PieceEntry("station-platform", g, listOf(8, 10, 12).map { n -> size("$n") { TP.stationPlatform(n) } }, middle),
             one("water-tower", g) { TP.waterTower() }, one("quay-crane", g) { TP.quayCrane() }, PieceEntry("terrace", g, listOf(8, 12).map { n -> size("$n") { TP.terrace(n) } }),
@@ -171,6 +174,9 @@ object PieceCatalog {
             PieceEntry("canal-joined", g, listOf(6, 8, 12).flatMap { n -> (2..4).map { w -> size("${n}x$w") { TP.canal(n, w, stepSouth = false) } } }, firstKey = "8x3"),
             PieceEntry("canal-middle", g, listOf(6, 8, 12).flatMap { n -> (2..4).map { w -> size("${n}x$w") { TP.canal(n, w, stepNorth = false, stepSouth = false) } } }, firstKey = "8x3"),
             PieceEntry("canal-basin", g, listOf(size("7x6") { TP.canalBasin() }, size("9x8") { TP.canalBasin(9, 7, 3) })),
+            // SCENARIOS-21: "north" and "south" are the Canal Docks', each open where it joins the middle length
+            PieceEntry("canal-side-basin", g, listOf(size("11x12") { TP.canalSideBasin() }, size("north", false) { TP.canalSideBasin(6, east = true, stepSouth = false) },
+                size("south", false) { TP.canalSideBasin(0, east = false, stepNorth = false) })),
             one("trench-junction", g, { Pos(5, 6) }) { TP.junction() },
             // the first form of a trench, bare cells at table level: known on old maps, no v1.1 trench (Rulebook p.31), so not offered
             one("trench-flat", g, offered = false) { TP.trenchSection() }, one("trench-flat-bend", g, offered = false) { TP.trenchBend() },

@@ -12,9 +12,12 @@ class MapsTest {
     private fun cells(b: Board) = (0 until b.width).flatMap { x -> (0 until b.height).map { y -> Pos(x, y) } }
     private fun ground(b: Board) = cells(b).map { b.groundAt(it) }.toSet()
 
-    @Test fun everyLayoutBuildsAndIsHalfTurnSymmetric() {
+    /** SCENARIOS-21: all but the places, whose buildings stand once. */
+    @Test fun everyLayoutBuildsAndThoseMadeOfTwinsAreHalfTurnSymmetric() {
+        assertEquals(Maps.places, Maps.all.filterNot { it.mirror })
         for (l in Maps.all) {
             val b = Maps.board(l)
+            if (!l.mirror) continue
             for (p in cells(b)) {
                 val q = Pos(b.width - 1 - p.x, b.height - 1 - p.y)
                 assertEquals(b.at(p), b.at(q), "${l.id} terrain $p")
@@ -106,7 +109,6 @@ class MapsTest {
             for (lv in l.levels) assertTrue(cells(b).count { b.groundAt(it) == lv } >= 4, "${l.id}: no ${lv}\" level on the table")
             assertEquals(l.levels.max(), ground(b).max(), "${l.id}: ground rises above its declared levels")
         }
-        assertTrue(listOf(3, 5, 6).all { it in ground(Maps.board(Maps.gallowsRedoubt)) }, "Gallows Redoubt has the 3, 5 and 6 inch levels")
     }
 
     @Test fun obstaclesHaveTheRightHeights() {
@@ -304,8 +306,8 @@ class MapPickerTest {
     }
 
     @Test fun scenarioIWithObjectivesOnlyFitsTablesWhereTheyAreClear() {
-        // every table of the collection carries its five objective pieces (SCENARIOS-7); a table with bare points fits only where they are clear
-        assertTrue((Maps.all - Maps.brokenManors).all { Scenario.I.misfit(it) == null })
+        // the tables built for it carry their five objective pieces, the High Ground's five too; a table with bare points fits only where they are clear
+        assertEquals(setOf("town-square", "factory", "train-station", "canal-docks", "broken-manors"), Maps.all.filter { Scenario.I.misfit(it) != null }.map { it.id }.toSet(), "SCENARIOS-21: the places with no markers")
         assertTrue(Scenario.I.misfit(Maps.brokenManors) != null, "SCENARIOS-22: the table of Hunt for Heroes has four objectives")
         val wire = MapLayout("wired", "Wired", 36, 36, listOf(Placement(TerrainPieces.redoubt(6), 15, 15, central = true)))
         assertTrue(Scenario.I.misfit(wire) != null, "a redoubt stands on the middle objective")
@@ -327,7 +329,8 @@ class MapPickerTest {
         for (sc in Scenario.all) {
             val own = Maps.madeFor(sc.id)
             // SCENARIOS-22: II and XI have one plain table each, with their mandatory pieces, until SCENARIOS-20 and SCENARIOS-21 give them a place
-            assertTrue(own.size >= if (Maps.byId(sc.mapId!!) in Maps.scenarioTables) 1 else 2, "${sc.id} has ${own.size} tables built for it")
+// SCENARIOS-21: the Canal Docks are IX's only table, since no other has a trench from edge to edge (p.32, Trench Lines)
+            assertTrue(own.size >= if (Maps.byId(sc.mapId!!) in Maps.scenarioTables || sc == Scenario.IX) 1 else 2, "${sc.id} has ${own.size} tables built for it")
             assertTrue(own.any { it.id == sc.mapId }, "${sc.id}'s default table is not built for it")
             for (l in own) assertEquals(null, sc.misfit(l), "${sc.id} does not fit ${l.id}, which is built for it")
         }
@@ -344,7 +347,7 @@ class MapPickerTest {
         }
         // SCENARIOS-12: every book table has its zone trenches, so the deed can be scored on any of them
         for (l in Maps.all) assertEquals(null, Scenario.IX.advice(l), l.id)
-        assertEquals(null, Scenario.XII.advice(Maps.barracksRow))
+        assertEquals(null, Scenario.XII.advice(Places.factory))
     }
 
     @Test fun claimNoMansLandTablesKeepTheObjectivesClearAndGiveEachObjectiveCover() {

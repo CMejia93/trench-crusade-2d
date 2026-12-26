@@ -67,7 +67,7 @@ class SoloHostTest {
     }
     /** APP-200: a player's own map needs nothing of the host but the board it is sent. */
     @Test fun `a match is played on the board of an own map`() {
-        val own = Maps.gallowsRedoubt.with(id = "own-abc123", name = "Mine")
+        val own = tc.engine.sim.Places.crossroads.with(id = "own-abc123", name = "Mine")
         val setup = SoloSetup.of(match.setup.opponent, Scenario.I.withMap(own), secret = match.setup.secret)
         val a = Player().join(setup)
         a.play(3)

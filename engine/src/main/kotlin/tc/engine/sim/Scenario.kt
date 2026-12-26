@@ -89,15 +89,15 @@ class Scenario(
     }
 
     companion object {
-        // SCENARIOS-7 P3: each scenario's own table is one of the new tables (Elimination: Shattered Abbey, I: Gallows Redoubt, IX: Forward Saps,
-        // XII: Barracks Row); the others can still be picked. SCENARIOS-22: II and XI have the plain table that holds their mandatory pieces
+        // SCENARIOS-21: each scenario's own table is the place built for it (Elimination: the Town Square, I: the Crossroads, IX: the Canal Docks,
+        // XII: the Factory); the others can still be picked. SCENARIOS-22: II and XI have the plain table that holds their mandatory pieces
         /**
          * Elimination (SCENARIOS-4): not a book scenario, the app's own game. No objectives, deeds or Victory Points: the side that takes more value
          * Out of Action wins (SCENARIOS-19, [valueWins]).
          */
         val SKIRMISH = Scenario(
             "skirmish", "Elimination", 5, true, valueWins = true,
-            boardFactory = { Maps.board(Maps.shatteredAbbey) }, mapId = Maps.shatteredAbbey.id, rules = ScenarioRules(size = 0),
+            boardFactory = { Maps.board(Places.townSquare) }, mapId = Places.townSquare.id, rules = ScenarioRules(size = 0),
         )
 
         val I = Scenario(
@@ -124,7 +124,7 @@ class Scenario(
             "IX", "IX - Fields of Glory", 4, true,
             // Rulebook p.93: 1 VP each, +1 for Elite Hunter, Personal Revenge and Risk It All, +2 for Trench Raider; Victory or Death is campaign only
             deedVp = mapOf("Death From Above" to 1, "Elite Hunter" to 2, "No Escape" to 1, "Personal Revenge" to 2, "Reaper" to 1, "Risk It All" to 2, "The Real Killer" to 1, "Trench Raider" to 3),
-            boardFactory = { Maps.board(Maps.forwardSaps) }, mapId = Maps.forwardSaps.id,
+            boardFactory = { Maps.board(Places.canalDocks) }, mapId = Places.canalDocks.id,
         )
 
         /** SCENARIOS-22, Rulebook p.96-97. Its table has the five pieces its rules ask for; Victory or Death is campaign only. */
@@ -137,7 +137,7 @@ class Scenario(
             rules = ScenarioRules(exactObjectives = true, pieceHeight = 5, infiltratorGap = 3, diveVp = 1, controlByHeight = true, openSides = true, secretPicks = SecretPicks.PRIORITY, priorityVp = 3),
         )
 
-        val XII = Scenario("XII", "XII - Great War", 5, false, vpPerTenDucatsTaken = true, boardFactory = { Maps.board(Maps.barracksRow) }, mapId = Maps.barracksRow.id)
+        val XII = Scenario("XII", "XII - Great War", 5, false, vpPerTenDucatsTaken = true, boardFactory = { Maps.board(Places.factory) }, mapId = Places.factory.id)
 
         /** In the book's order, after the app's own. */
         val all = listOf(SKIRMISH, I, II, IX, XI, XII)

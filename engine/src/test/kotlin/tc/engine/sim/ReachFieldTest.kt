@@ -100,8 +100,8 @@ class ReachFieldTest {
         for ((p, _) in f.points()) assertTrue(Geometry.edgeDistance(p, g.rad(m), 0.0, e.at, g.rad(e), 0.0) > 1.0, "$p is more than 1\" from the enemy")
     }
 
-    @Test fun `p17 p20 no point offered on Gallows Redoubt is further than the Move and one base for each jump (MOVE-19)`() {
-        val b = Maps.board(Maps.gallowsRedoubt)
+    @Test fun `p17 p20 no point offered on the Crossroads is further than the Move and one base for each jump (MOVE-19)`() {
+        val b = Maps.board(Places.crossroads)
         val g = game(b, Pt.centreOf(Pos(0, 0)), id = "janissary", enemyAt = Pos(b.width - 1, b.height - 1)); val m = g.models[0]
         var checked = 0
         for (y in 1 until b.height step 3) for (x in 1 until b.width step 3) {

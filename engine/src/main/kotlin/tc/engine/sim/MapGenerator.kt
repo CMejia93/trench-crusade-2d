@@ -49,7 +49,7 @@ data class MapProfile(
         fun forLayout(l: MapLayout): MapProfile {
             val base = listOf(LEGACY_43x37, SQUARE_36, SQUARE_48).firstOrNull { it.width == l.w && it.height == l.h } ?: LEGACY_43x37.copy(id = "custom", playW = l.w - 2 * l.zone, playH = l.h, zone = l.zone)
             val markers = Maps.board(l).objectiveFeatures.size
-            return base.copy(objectiveFeatures = markers, strictTables = l in Maps.newTables || l.profileId == SQUARE_36.id)
+            return base.copy(objectiveFeatures = markers, strictTables = l in Maps.places || l.profileId == SQUARE_36.id)
         }
     }
 }
@@ -273,7 +273,7 @@ object MapGenerator {
             }
         }
         // ---- stage: break the long firing lanes (few rows may give a model 24" or more of unbroken sight along them); breakers are sight-blocking pieces and go down in pairs
-        fun draft(): MapLayout = MapLayout("draft", "draft", W, H, placements, madeFor = setOf(profile.scenarioId), zone = zone)
+        fun draft(): MapLayout = MapLayout("draft", "draft", W, H, placements, madeFor = listOf(profile.scenarioId), zone = zone)
         repeat(16) {
             val lane = MapValidator.openLanes(Maps.board(draft()).layoutView(), zone).filter { it.first >= MapValidator.LONG_LANE }.maxByOrNull { it.first } ?: return@repeat
             var ok = false; var tries = 0
@@ -311,7 +311,7 @@ object MapGenerator {
         val layout = MapLayout(
             "${profile.id}-$seed", "${profile.name} #$seed", W, H, placements,
             blurb = "Generated for ${profile.name} from seed $seed.",
-            levels = emptyList(), scene = SCENE, logic = LOGIC, madeFor = setOf(profile.scenarioId),
+            levels = emptyList(), scene = SCENE, logic = LOGIC, madeFor = listOf(profile.scenarioId),
             fixedTournamentLayout = true, profileId = profile.id, seed = seed, zone = zone,
         )
         return layout.withLevels()
@@ -447,7 +447,7 @@ object MapGenerator {
         for (t in placements.filter { it.piece.featureKind == FeatureKind.TRENCH_CORRIDOR }) some(duckboards(ground(), t))
         return MapLayout(
             "${profile.id}-$seed", "${profile.name} #$seed", W, H, placements, blurb = "Generated for ${profile.name} from seed $seed.",
-            scene = STRIP_SCENE, logic = STRIP_LOGIC, madeFor = setOf(profile.scenarioId), fixedTournamentLayout = true, profileId = profile.id, seed = seed, zone = zone,
+            scene = STRIP_SCENE, logic = STRIP_LOGIC, madeFor = listOf(profile.scenarioId), fixedTournamentLayout = true, profileId = profile.id, seed = seed, zone = zone,
         ).withLevels()
     }
 

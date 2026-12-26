@@ -140,7 +140,7 @@ internal class SetupState(val data: GameData, val all: List<Roster>, val own: Li
     }
     /** The opponent's side is settled: a warband picked, or random with at least one to draw from. */
     val theirsChosen: Boolean get() = if (random) randomPool.isNotEmpty() else theirs != null
-    val ownMap: MapLayout get() = Maps.byId(scenario.mapId ?: "") ?: Maps.shatteredAbbey
+    val ownMap: MapLayout get() = Maps.byId(scenario.mapId ?: "") ?: tc.engine.sim.Places.townSquare
     /** The map: the scenario's own unless another that suits the scenario is picked. */
     val picked: MapLayout? get() = mapId?.let { offered(it) }?.takeIf { scenario.misfit(it) == null && it.id != scenario.mapId }
     /** APP-200: a built-in table, or an own map its check lets be played. */
@@ -151,9 +151,9 @@ internal class SetupState(val data: GameData, val all: List<Roster>, val own: Li
     fun checked(m: OwnMap, state: MapState) { states[m.id] = state }
     val shownMap: MapLayout get() = picked ?: ownMap
     val play: Scenario get() = picked?.let { scenario.withMap(it) } ?: scenario
-    /** Tables built for the chosen game mode, other than its own; the others can still be played where the scenario's objectives fit. */
-    val suited: List<MapLayout> get() = Maps.madeFor(scenario.id).filter { it.id != ownMap.id && scenario.misfit(it) == null }
-    val rest: List<MapLayout> get() = Maps.all.filter { it.id != ownMap.id && it !in suited }
+    /** SCENARIOS-21: the tables built for the chosen game mode, its own first; the others can still be played where the scenario's objectives fit. The random tables are a group of their own. */
+    val suited: List<MapLayout> get() = listOf(ownMap) + Maps.madeFor(scenario.id).filter { it.id != ownMap.id && it !in Maps.generated && scenario.misfit(it) == null }
+    val rest: List<MapLayout> get() = Maps.all.filter { it !in suited }
 
     /** What still stops the match, and which warband side it is on (null side: none); null when the match can start. */
     val missing: Pair<String, Int?>? get() {
@@ -480,12 +480,20 @@ private fun TableRow(st: SetupState, onMaps: () -> Unit) {
     }
 }
 
-/** The table: ★ tables built for the scenario first, then the others, greyed with the reason when the scenario cannot be played on them. */
-@Composable
-internal fun TableBox(st: SetupState, modifier: Modifier) {
-    val options = listOf(Choice<String?>(null, "★ ${shownName(st.ownMap.name)}", selected = st.picked == null)) +
-        st.suited.map { l -> Choice<String?>(l.id, "★ ${shownName(l.name)}", selected = st.picked?.id == l.id) } +
-        st.rest.map { l -> val why = st.scenario.misfit(l); Choice<String?>(l.id, shownName(l.name), enabled = why == null, reason = why, selected = st.picked?.id == l.id) } +
+/**
+ * SCENARIOS-21: the tables by group: those built for the scenario (its own, then the other places), the other places, the random ground, your own maps. A table the
+ * scenario cannot be played on is greyed, with the reason.
+ */
+internal fun tableChoices(st: SetupState): List<Choice<String?>> {
+    fun of(l: MapLayout, group: String): Choice<String?> {
+        val why = st.scenario.misfit(l); val star = if (st.scenario.id in l.madeFor) "★ " else ""
+        return Choice(l.id, star + shownName(l.name), enabled = why == null, reason = why, group = group, selected = st.picked?.id == l.id)
+    }
+    val built = Tr.t("ui.setup.table.built", "scenario" to shownName(st.scenario.name))
+    return listOf(Choice<String?>(null, "★ ${shownName(st.ownMap.name)}", group = built, selected = st.picked == null)) +
+        st.suited.drop(1).map { of(it, built) } +
+        (st.rest - Maps.generated.toSet()).map { of(it, Tr.t("ui.setup.table.other")) } +
+        Maps.generated.map { of(it, Tr.t("ui.setup.table.random")) } +
         // APP-200: your own maps, by the name you typed
         st.own.map { m ->
             val l = m.layout
@@ -498,8 +506,11 @@ internal fun TableBox(st: SetupState, modifier: Modifier) {
             }
             Choice<String?>(m.id, m.name, note = state?.takeIf { it == MapState.WARNINGS }?.let { stateText(it) }, enabled = why == null, reason = why, group = Tr.t("ui.maps.title"), selected = st.picked?.id == m.id)
         }
-    ChoiceBox(Tr.t("ui.setup.table"), (if (st.scenario.id in st.shownMap.madeFor) "★ " else "") + mapName(st.shownMap), options, { st.mapId = it }, modifier)
 }
+
+@Composable
+internal fun TableBox(st: SetupState, modifier: Modifier) =
+    ChoiceBox(Tr.t("ui.setup.table"), (if (st.scenario.id in st.shownMap.madeFor) "★ " else "") + mapName(st.shownMap), tableChoices(st), { st.mapId = it }, modifier)
 
 @Composable
 internal fun FactionBox(st: SetupState, open: SetupOpen, side: Int, label: String, modifier: Modifier) {

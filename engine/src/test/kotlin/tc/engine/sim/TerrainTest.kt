@@ -253,10 +253,10 @@ class TerrainTest {
 
     // ---------- boards ----------
     @Test
-    fun `scenario boards are symmetric, legal and the objectives are on open ground`() {
+    fun `scenario boards made of twins are symmetric, all are legal and the objectives are on open ground`() {
         for (sc in listOf(Scenario.I, Scenario.IX, Scenario.XII)) {
             val b = sc.board()
-            for (x in 0 until b.width) for (y in 0 until b.height) {
+            if (Maps.byId(sc.mapId!!)!!.mirror) for (x in 0 until b.width) for (y in 0 until b.height) {
                 val q = p(b.width - 1 - x, b.height - 1 - y)
                 assertEquals(b.at(p(x, y)), b.at(q), "${sc.id} terrain $x,$y")
                 assertEquals(b.heightAt(p(x, y)), b.heightAt(q), "${sc.id} height $x,$y")

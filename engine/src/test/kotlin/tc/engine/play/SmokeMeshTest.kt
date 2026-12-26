@@ -72,7 +72,7 @@ class SmokeMeshTest {
     /** On every table's ground, with a cloud and its twin added (SCENARIOS-17: the tables have none of their own). */
     @Test fun everySmokeCellOfATableIsCoveredAndNoOther() {
         var tables = 0
-        for (l in Maps.newTables + Maps.generated) {
+        for (l in Maps.places + Maps.generated) {
             val b = Maps.board(l.withSmoke(10, 9)); val m = SmokeMesh.of(b)
             val want = smokeCells(b)
             assertTrue(want.isNotEmpty(), l.id)

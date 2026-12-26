@@ -78,3 +78,4 @@ Commits: `SCENARIOS: SCENARIOS-21 P2 six places, each built for a scenario (Rule
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| P1 to P4, in progress | 2026-12-25 5:53 PM | | | branch `claude/project-thread-dz8mkm` | P1 approved by Christian 2026-12-25 (all six). Places, texts, moved tests, old tables out and the grouped list are written. Left: read the first quick run, compile and test the app, P3 (1,200 games a place; the 200-game lean had the Factory 11% to the left; its gantry ends were opened after that), findings, PR. The balance runner and the picture scripts are in `build/scenarios-21/` of the worktree |

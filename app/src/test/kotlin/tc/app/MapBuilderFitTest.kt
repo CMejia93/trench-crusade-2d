@@ -44,8 +44,8 @@ class MapBuilderFitTest {
 
     @Before fun mine() {
         wipe()
-        TableStore.save(device, TableStore.copyOf(device, Maps.gallowsRedoubt, "The long way round the old gallows"), MapState.READY)
-        TableStore.save(device, TableStore.copyOf(device, Maps.forwardSaps, "Saps"), MapState.WARNINGS)
+        TableStore.save(device, TableStore.copyOf(device, tc.engine.sim.Places.crossroads, "The long way round the old gallows"), MapState.READY)
+        TableStore.save(device, TableStore.copyOf(device, tc.engine.sim.Places.canalDocks, "Saps"), MapState.WARNINGS)
     }
     @After fun after() = wipe()
 

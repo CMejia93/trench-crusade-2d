@@ -43,7 +43,7 @@ class TableStoreTest {
     }
 
     @Test fun aNewNameKeepsTheId() {
-        val own = TableStore.copyOf(device, Maps.gallowsRedoubt, "Before")
+        val own = TableStore.copyOf(device, tc.engine.sim.Places.crossroads, "Before")
         TableStore.save(device, own)
         TableStore.save(device, own.with(name = "After"))
         val m = TableStore.all(device).single()
@@ -57,7 +57,7 @@ class TableStoreTest {
 
     @Test fun aMapThatCannotBeReadIsListedAndBreaksNoOther() {
         TableStore.save(device, MapEdit.empty("own-good", "Good"))
-        val overlap = MapIo.toJson(Maps.gallowsRedoubt.with(id = "own-over", placements = Maps.gallowsRedoubt.placements.let { it + it[0].with(id = "again") }))
+        val overlap = MapIo.toJson(tc.engine.sim.Places.crossroads.with(id = "own-over", placements = tc.engine.sim.Places.crossroads.placements.let { it + it[0].with(id = "again") }))
         raw.edit().putString("own-bad", "{not a map").putString("own-over", overlap).putInt("own-odd", 3).commit()
         val all = TableStore.all(device)
         assertEquals(setOf("own-good", "own-bad", "own-over", "own-odd"), all.map { it.id }.toSet())
@@ -81,7 +81,7 @@ class TableStoreTest {
 
     /** APP-200: the text Share sends comes back as the same map, under its id unless a different map has it. */
     @Test fun aSharedMapIsImportedAsItWas() {
-        val own = TableStore.copyOf(device, Maps.gallowsRedoubt, "Shared")
+        val own = TableStore.copyOf(device, tc.engine.sim.Places.crossroads, "Shared")
         val text = MapIo.toJson(own)
         val first = TableStore.import(device, "  $text\n") as MapImport.Done
         assertEquals(own.id, first.map.id)
@@ -114,7 +114,7 @@ class TableStoreTest {
         for (text in listOf("", "hello", "{}", "[1,2]", "{\"schemaVersion\":4}", "{\"schemaVersion\":99}", "[".repeat(100_000), "{\"a\":".repeat(50_000)))
             assertEquals(text.take(30), "ui.maps.import.notMap", why(text))
         assertEquals("ui.maps.import.tooBig", why(" ".repeat(MAX_MAP_TEXT + 1)))
-        val l = Maps.gallowsRedoubt.with(id = "own-x")
+        val l = tc.engine.sim.Places.crossroads.with(id = "own-x")
         val off = MapIo.toJson(l.with(placements = l.placements.let { listOf(it[0].let { p -> Placement(p.piece, 35, 35, single = true, id = "off") }) }, mirror = false))
         assertEquals("ui.maps.import.broken", why(off))
         assertEquals("ui.maps.import.broken", why(MapIo.toJson(l.with(placements = l.placements + l.placements[0].with(id = "again")))))

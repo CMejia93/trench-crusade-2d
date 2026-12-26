@@ -13,8 +13,8 @@ Choices: proper names stay (Moloch, Beelzebub, Alamut); foreign words stay (Jezz
 | Warband variants | 24 | approved |
 | Scenarios | 4 | approved |
 | Glorious Deeds (kind `deed`) | 15 | new in APP-173 (2026-12-22), not yet reviewed by Christian |
-| Maps | 14 | 3 approved; 11 new in SCENARIOS-7 (6 on 2026-12-21, 5 generated tables on 2026-12-22) not yet reviewed by Christian; the 19 old tables and presets removed in SCENARIOS-7 P3 |
-| Terrain pieces | 130 | 78 approved; 9 new in SCENARIOS-3 (2026-12-19), 25 new in SCENARIOS-6, 14 new in SCENARIOS-7 and 4 new in MOVE-17 (2026-12-21) not yet reviewed by Christian |
+| Maps | 14 | 3 approved; 5 generated tables (SCENARIOS-7, 2026-12-22) and the 6 places of SCENARIOS-21 (2026-12-25) not yet reviewed by Christian; the hand-made tables before them removed |
+| Terrain pieces | 191 | 78 approved; 9 new in SCENARIOS-3 (2026-12-19), 25 new in SCENARIOS-6, 14 new in SCENARIOS-7 and 4 new in MOVE-17 (2026-12-21), 61 new in SCENARIOS-21 (2026-12-25) not yet reviewed by Christian |
 | Weapons | 135 | approved |
 | Rules, abilities, spells, equipment | 414 | approved |
 | Item card rules (kind `card`, `docs/i18n-card-rules-es.md`) | 170 | approved 2026-12-19; 2 new in SIM-25 G3 and 2 in APP-158 not yet reviewed by Christian |
@@ -194,12 +194,12 @@ Added by APP-173 (2026-12-22), **not yet reviewed by Christian**. Petty Noble (C
 | No Man's Land 43x37 | Tierra de nadie 43x37 | legacy-43x37 |
 | No Man's Land 36x36 | Tierra de nadie 36x36 | square-36 |
 | No Man's Land 48x48 | Tierra de nadie 48x48 | square-48 |
-| Gallows Redoubt | Reducto de la horca (SCENARIOS-7, to review) | gallows-redoubt |
-| Cinder Shelf | Repisa de ceniza (SCENARIOS-7, to review) | cinder-shelf |
-| Barracks Row | Calle de los cuarteles (SCENARIOS-7, to review) | barracks-row |
-| Shattered Abbey | Abadía destrozada (SCENARIOS-7, to review) | shattered-abbey |
-| Forward Saps | Zapas avanzadas (SCENARIOS-7, to review) | forward-saps |
-| Crossing Saps | Zapas cruzadas (SCENARIOS-7, to review) | crossing-saps |
+| The Crossroads | La encrucijada (SCENARIOS-21, to review) | crossroads |
+| The Villa | La villa (SCENARIOS-21, to review) | villa |
+| The Town Square | La plaza del pueblo (SCENARIOS-21, to review) | town-square |
+| The Factory | La fábrica (SCENARIOS-21, to review) | factory |
+| The Train Station | La estación de tren (SCENARIOS-21, to review) | train-station |
+| The Canal Docks | Los muelles del canal (SCENARIOS-21, to review) | canal-docks |
 | Burnt Convoy | Convoy calcinado (SCENARIOS-7 P4, to review) | burnt-convoy |
 | Angel's Rest | Descanso del ángel (SCENARIOS-7 P4, to review) | angels-rest |
 | Four Towers | Cuatro torres (SCENARIOS-7 P4, to review) | four-towers |
@@ -217,38 +217,60 @@ The screens do not show piece names today; drafted in case they ever do.
 | Altar dais | Estrado del altar (SCENARIOS-7, to review) | altar-dais |
 | Ammunition boxes | Cajas de munición (SCENARIOS-6, to review) | ammunition-boxes |
 | Ammunition dump | Depósito de municiones | ammunition-dump |
+| Baker's | Panadería (SCENARIOS-21, to review) | bakers |
+| Bandstand | Quiosco de música (SCENARIOS-21, to review) | bandstand |
 | Barbed wire | Alambrada | barbed-wire |
+| Barge | Barcaza (SCENARIOS-21, to review) | barge |
 | Barn | Granero | barn |
 | Barrels | Barriles | barrels |
 | Bastion | Bastión (SCENARIOS-7, to review) | bastion |
+| Belfry stump | Tocón del campanario (SCENARIOS-21, to review) | belfry-stump |
 | Bell-tower base | Base del campanario (SCENARIOS-7, to review) | bell-tower-base |
+| Belvedere | Belvedere (SCENARIOS-21, to review) | belvedere |
+| Boiler house | Sala de calderas (SCENARIOS-21, to review) | boiler-house |
 | Boulders | Peñascos | boulders |
 | Bridge | Puente (MOVE-17, to review) | bridge |
 | Brimstone rim | Borde de azufre | brimstone-rim |
 | Broken angel | Ángel roto (SCENARIOS-6, to review) | broken-angel |
 | Broken fence | Cerca rota | broken-fence |
 | Broken wall | Muro roto | broken-wall |
+| Buffer stop | Tope de vía (SCENARIOS-21, to review) | buffer-stop |
 | Burnt-out transport | Transporte calcinado (SCENARIOS-6, to review) | burnt-out-transport |
 | Buttressed wall | Muro con contrafuertes (SCENARIOS-6, to review) | buttressed-wall |
+| Cafe | Café (SCENARIOS-21, to review) | cafe |
+| Canal | Canal (SCENARIOS-21, to review) | canal |
+| Canal with a basin | Canal con dársena (SCENARIOS-21, to review) | canal-with-a-basin |
 | Catwalk | Pasarela (MOVE-17, to review) | catwalk |
 | Chapel | Capilla | chapel |
 | Chapter house | Sala capitular | chapter-house |
+| Checkpoint | Puesto de control (SCENARIOS-21, to review) | checkpoint |
+| Chemical spill | Vertido químico (SCENARIOS-21, to review) | chemical-spill |
+| Chemist's | Botica (SCENARIOS-21, to review) | chemists |
+| Chimney stump | Tocón de chimenea (SCENARIOS-21, to review) | chimney-stump |
 | Choir loft | Coro alto | choir-loft |
+| Church front | Fachada de iglesia (SCENARIOS-21, to review) | church-front |
 | Churchyard wall | Muro del camposanto | churchyard-wall |
 | Cinder shelf | Repisa de ceniza (SCENARIOS-7, to review) | cinder-shelf |
 | Cloister | Claustro | cloister |
+| Coal bunker | Carbonera (SCENARIOS-21, to review) | coal-bunker |
+| Coal heap | Montón de carbón (SCENARIOS-21, to review) | coal-heap |
 | Column row | Hilera de columnas | column-row |
 | Command post | Puesto de mando | command-post |
 | Communication trench | Trinchera de comunicación | communication-trench |
+| Corner house | Casa de la esquina (SCENARIOS-21, to review) | corner-house |
 | Corner ruin | Ruina de esquina | corner-ruin |
 | Crate stack | Pila de cajas | crate-stack |
 | Crater field | Campo de cráteres | crater-field |
 | Crates | Cajas | crates |
 | Curved sandbags | Sacos terreros en curva (SCENARIOS-6, to review) | curved-sandbags |
 | Debris | Escombros | debris |
+| Draper's | Pañería (SCENARIOS-21, to review) | drapers |
 | Dry knoll | Loma seca | dry-knoll |
 | Dugout ruin | Ruinas del refugio (SCENARIOS-7, to review) | dugout-ruin |
 | Dyke | Dique | dyke |
+| East platform | Andén este (SCENARIOS-21, to review) | east-platform |
+| East quay | Muelle este (SCENARIOS-21, to review) | east-quay |
+| Engine boiler | Caldera de locomotora (SCENARIOS-21, to review) | engine-boiler |
 | Equestrian statue | Estatua ecuestre (SCENARIOS-6, to review) | equestrian-statue |
 | Fallen beams | Vigas caídas (SCENARIOS-6, to review) | fallen-beams |
 | Fallen bell | Campana caída | fallen-bell |
@@ -259,9 +281,16 @@ The screens do not show piece names today; drafted in case they ever do.
 | Field boundary | Linde del campo | field-boundary |
 | Field fence | Cerca de campo | field-fence |
 | Field hedge | Seto de campo | field-hedge |
+| Flooded pond | Estanque desbordado (SCENARIOS-21, to review) | flooded-pond |
+| Footbridge | Pasarela de la estación (SCENARIOS-21, to review) | footbridge |
+| Fountain | Fuente (SCENARIOS-21, to review) | fountain |
 | Gantry | Andamiaje (MOVE-17, to review) | gantry |
 | Garden hedge | Seto del jardín | garden-hedge |
+| Garden pavilion | Pabellón del jardín (SCENARIOS-21, to review) | garden-pavilion |
+| Gardener's lodge | Casa del jardinero (SCENARIOS-21, to review) | gardeners-lodge |
+| Gatehouse | Portería (SCENARIOS-21, to review) | gatehouse |
 | Gatepost | Poste de portón | gatepost |
+| Goods shed | Almacén de mercancías (SCENARIOS-21, to review) | goods-shed |
 | Grave cross | Cruz de tumba | grave-cross |
 | Graveyard terrace | Terraza del cementerio | graveyard-terrace |
 | Guildhall | Casa gremial (SCENARIOS-7, to review) | guildhall |
@@ -275,20 +304,33 @@ The screens do not show piece names today; drafted in case they ever do.
 | Hill | Colina | hill |
 | Knoll | Loma | knoll |
 | L-shaped wall | Muro en L | l-shaped-wall |
+| Lamp room | Lamparería (SCENARIOS-21, to review) | lamp-room |
 | Lane fence | Cerca del camino | lane-fence |
 | Lane hedge | Seto del camino | lane-hedge |
 | Lava pool | Charco de lava | lava-pool |
 | Limber | Armón | limber |
+| Loading stage | Plataforma de carga (SCENARIOS-21, to review) | loading-stage |
+| Lock gates | Compuertas (SCENARIOS-21, to review) | lock-gates |
 | Low rise | Loma baja | low-rise |
+| Luggage | Equipaje (SCENARIOS-21, to review) | luggage |
+| Machine | Máquina (SCENARIOS-21, to review) | machine |
+| Machine hall, north | Nave de máquinas norte (SCENARIOS-21, to review) | machine-hall-north |
+| Machine hall, south | Nave de máquinas sur (SCENARIOS-21, to review) | machine-hall-south |
 | Masonry wall | Muro de mampostería (SCENARIOS-6, to review) | masonry-wall |
+| Milk churns | Lecheras (SCENARIOS-21, to review) | milk-churns |
 | Mine cart | Vagoneta | mine-cart |
 | Nave colonnade | Columnata de la nave | nave-colonnade |
 | Observation post | Puesto de observación | observation-post |
 | Observation tower | Torre de observación | observation-tower |
+| Office | Oficina (SCENARIOS-21, to review) | office |
+| Orangery | Invernadero de naranjos (SCENARIOS-21, to review) | orangery |
 | Orchard knoll | Loma del huerto | orchard-knoll |
 | Pillar | Pilar | pillar |
 | Plank barricade | Barricada de tablones | plank-barricade |
+| Post office | Oficina de correos (SCENARIOS-21, to review) | post-office |
 | Quarry shelf | Repisa de cantera | quarry-shelf |
+| Quay crane | Grúa de muelle (SCENARIOS-21, to review) | quay-crane |
+| Railway wagon | Vagón de tren (SCENARIOS-21, to review) | railway-wagon |
 | Raised ground | Terreno elevado | raised-ground |
 | Rampart | Muralla (SCENARIOS-6, to review) | rampart |
 | Redoubt | Reducto (SCENARIOS-6, to review) | redoubt |
@@ -298,6 +340,7 @@ The screens do not show piece names today; drafted in case they ever do.
 | Rock shelf | Repisa de roca | rock-shelf |
 | Rock stack | Pila de roca (SCENARIOS-7, to review) | rock-stack |
 | Rocks | Rocas | rocks |
+| Rose garden post | Puesto de la rosaleda (SCENARIOS-21, to review) | rose-garden-post |
 | Rubble corner | Esquina de escombros (SCENARIOS-6, to review) | rubble-corner |
 | Rubble heap | Montón de escombros (SCENARIOS-6, to review) | rubble-heap |
 | Rubble spill | Reguero de escombros (SCENARIOS-6, to review) | rubble-spill |
@@ -305,38 +348,56 @@ The screens do not show piece names today; drafted in case they ever do.
 | Ruined building | Edificio en ruinas | ruined-building |
 | Ruined chapel | Capilla en ruinas (SCENARIOS-7, to review) | ruined-chapel |
 | Ruined hall | Sala en ruinas | ruined-hall |
+| Ruined inn | Posada en ruinas (SCENARIOS-21, to review) | ruined-inn |
 | Ruined pumphouse | Casa de bombas en ruinas (SCENARIOS-7, to review) | ruined-pumphouse |
 | Ruined tower | Torre en ruinas | ruined-tower |
+| Ruined villa | Villa en ruinas (SCENARIOS-21, to review) | ruined-villa |
 | Sandbag bank | Talud de sacos terreros (SCENARIOS-6, to review) | sandbag-bank |
 | Sandbag emplacement | Emplazamiento de sacos terreros (SCENARIOS-6, to review) | sandbag-emplacement |
 | Sandbag ring | Anillo de sacos terreros (SCENARIOS-6, to review) | sandbag-ring |
 | Sandbags | Sacos terreros | sandbags |
 | Scaffold tower | Torre de andamio (SCENARIOS-7, to review) | scaffold-tower |
+| Shrine | Santuario (SCENARIOS-21, to review) | shrine |
+| Signal box | Cabina de señales (SCENARIOS-21, to review) | signal-box |
 | Silo base | Base de silo | silo-base |
 | Slag heap | Montón de escoria | slag-heap |
 | Slag mound | Montículo de escoria | slag-mound |
+| Smithy | Herrería (SCENARIOS-21, to review) | smithy |
 | Smoke | Humo | smoke |
 | Spent shells | Vainas gastadas (SCENARIOS-6, to review) | spent-shells |
 | Spoil bank | Talud de escombros | spoil-bank |
 | Spoil heap | Montón de escombros | spoil-heap |
 | Spoil terrace | Terraza de escombros | spoil-terrace |
+| Stables | Establos (SCENARIOS-21, to review) | stables |
+| Staff car | Coche del estado mayor (SCENARIOS-21, to review) | staff-car |
+| Station house | Casa de la estación (SCENARIOS-21, to review) | station-house |
 | Statue of a saint | Estatua de un santo (SCENARIOS-6, to review) | statue-of-a-saint |
 | Stream | Arroyo | stream |
 | Sulphur shelf | Repisa de azufre | sulphur-shelf |
 | Sunken barge | Barcaza hundida | sunken-barge |
 | Supply dump | Depósito de suministros (SCENARIOS-6, to review) | supply-dump |
 | Swamp | Pantano | swamp |
+| Tenement | Casa de vecinos (SCENARIOS-21, to review) | tenement |
+| Terrace | Terraza (SCENARIOS-21, to review) | terrace |
+| Terrace doors | Puertas de la terraza (SCENARIOS-21, to review) | terrace-doors |
+| Town hall | Ayuntamiento (SCENARIOS-21, to review) | town-hall |
 | Transept | Crucero | transept |
 | Trench | Trinchera | trench |
 | Trench junction | Cruce de trincheras (SCENARIOS-7, to review) | trench-junction |
 | Trench section | Sección de trinchera | trench-section |
+| Wagon on its side | Vagón volcado (SCENARIOS-21, to review) | wagon-on-its-side |
 | Wall fragment | Trozo de muro | wall-fragment |
 | Wall with a firing step | Muro con banqueta de tiro (SCENARIOS-6, to review) | wall-with-a-firing-step |
 | Wall with a ledge | Muro con repisa | wall-with-a-ledge |
 | Wall with a window | Muro con ventana (SCENARIOS-6, to review) | wall-with-a-window |
+| Water tower | Depósito de agua (SCENARIOS-21, to review) | water-tower |
+| Wayside chapel | Capilla del camino (SCENARIOS-21, to review) | wayside-chapel |
 | Wayside shrine | Santuario del camino | wayside-shrine |
 | Weigh house | Casa de pesaje | weigh-house |
+| West platform | Andén oeste (SCENARIOS-21, to review) | west-platform |
+| West quay | Muelle oeste (SCENARIOS-21, to review) | west-quay |
 | Wide catwalk | Pasarela ancha (MOVE-17, to review) | wide-catwalk |
+| Windmill stump | Tocón de molino (SCENARIOS-21, to review) | windmill-stump |
 | Wreck | Restos destrozados | wreck |
 | Wrecked cart | Carreta destrozada (SCENARIOS-6, to review) | wrecked-cart |
 | Wrecked field gun | Cañón de campaña destrozado (SCENARIOS-6, to review) | wrecked-field-gun |

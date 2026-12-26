@@ -34,8 +34,8 @@ class MapLayout(
     scene: String = "",
     /** Why the pieces sit where they do: what each part of the table is for in play. */
     logic: String = "",
-    /** The ids of the scenarios (game modes) the table is built to serve best. */
-    val madeFor: Set<String> = emptySet(),
+    /** The ids of the scenarios (game modes) the table is built to serve, its home scenario first (SCENARIOS-21). */
+    val madeFor: List<String> = emptyList(),
     /** True for a prebuilt tournament layout; false when the terrain is set up live, alternating, in the order of [Maps.setupPlan]. */
     val fixedTournamentLayout: Boolean = true,
     /** The generator profile and seed the table came from, if it was generated. */
@@ -69,137 +69,14 @@ object Maps {
     const val W = PLAY + 2 * ZONE
     const val H = 36
 
-    // ---- SCENARIOS-7: the six new tables (Christian approved the designs, 2026-12-21): two per archetype (Rulebook p.32), real platforms to fight on
-    // (p.29, Two (or More) Levels) and every objective protected, at least two kinds on each table. Pieces only in the 24" strip, so the zones stay
-    // trench corridors (SCENARIOS-5, SCENARIOS-12). MOVE-17 P7: bridges join platforms 1"-5" apart, and duckboards cross the dug trenches (p.29).
-    // SCENARIOS-14 (Christian, 2026-12-22): 2" of clear ground between every trench and the pieces, so nothing but craters stands within 2" of a zone (x from 8 to 27).
-
     private val TP = TerrainPieces
     private fun S(p: Piece, x: Int, y: Int, id: String? = null) = Placement(p, x, y, id = id)
     /** An objective piece, its marker at (mx, my) of it; `up` = 1 (MOVE-17) puts the marker on the deck there. */
     private fun O(p: Piece, x: Int, y: Int, mx: Int, my: Int, id: String, up: Int = 0) = Placement(p, x, y, id = id, objective = Pos(x + mx, y + my, up))
     private fun C(p: Piece, id: String, marker: Pos) = Placement(p, (W - p.w) / 2, (H - p.h) / 2, central = true, id = id, objective = marker)
 
-    /** No Man's Land: a redoubt in the middle, bastions, scaffold towers and gun decks facing it; a sandbag ring and a ruined chapel at the quarters. */
-    val gallowsRedoubt = MapLayout(
-        "gallows-redoubt", "Gallows Redoubt", W, H, listOf(
-            C(TP.redoubt(6), "obj-mid", Pos(18, 18)),
-            O(TP.sandbagRing(5), 11, 4, 2, 2, "obj-q1"),
-            O(TP.objectiveRuin(8, 6, 0, "Ruined chapel"), 10, 27, 4, 3, "obj-q2"),
-            S(TP.bastion(6, 6), 8, 19, "bastion"),
-            S(TP.gunDeck(6, 4), 9, 10, "deck"),
-            S(TP.scaffoldTower(4, 5), 17, 10, "tower"),
-            S(TP.bridge(2, 2, 4), 15, 11, "bridge"),                      // gun deck to tower
-            S(TP.bridge(1, 2, 4, vertical = true), 17, 14, "bridge-mid"),  // tower to redoubt
-            S(TP.wireField(7, 2), 10, 34),
-            S(TP.craterField(4, 5), 7, 4),
-            S(TP.statue(TerrainPieces.StatueFigure.SAINT), 9, 1),
-            S(TP.wreckedTank(), 13, 0),
-            S(TP.supplyDump(), 11, 15),
-        ),
-        "map.gallows_redoubt_blurb", levels = listOf(3, 5, 6),
-        scene = "map.gallows_redoubt_scene", logic = "map.gallows_redoubt_logic", madeFor = setOf("I", "skirmish"),
-    )
-
-    /** No Man's Land: 6" cinder shelves and 5" rock stacks (no ladders: climbed, or crossed to by a bridge) round a burnt hall; a redoubt and a sandbag ring at the quarters. */
-    val cinderShelf = MapLayout(
-        "cinder-shelf", "Cinder Shelf", W, H, listOf(
-            C(TP.objectiveRuin(8, 6, 2, "Ruined hall"), "obj-mid", Pos(18, 18)),
-            O(TP.redoubt(6), 9, 4, 3, 3, "obj-q1"),
-            O(TP.sandbagRing(5), 10, 26, 2, 2, "obj-q2"),
-            S(TP.mesa(6, 4, 6, "Cinder shelf"), 9, 10, "shelf"),
-            S(TP.scaffoldTower(4, 5, ladders = false), 16, 10, "stack"),     // sheer all round, so it is climbed or crossed to
-            S(TP.bridge(1, 2, 5), 15, 11, "bridge"),                      // shelf to stack
-            S(TP.gunDeck(6, 4), 20, 0, "deck"),
-            S(TP.cornerRuin("443.34", "43112", 2 to 2), 8, 19, "ruin"),
-            S(TP.swamp(6, 4), 18, 32),
-            S(TP.rubbleHeap(2, "Rubble corner"), 16, 5),
-            S(TP.statue(TerrainPieces.StatueFigure.HORSEMAN, 2, 3), 9, 0),
-        ),
-        "map.cinder_shelf_blurb", levels = listOf(3, 5, 6),
-        scene = "map.cinder_shelf_scene", logic = "map.cinder_shelf_logic", madeFor = setOf("I", "XII"),
-    )
-
-    /** Decimated Ruins: a street of ruined barracks round a guildhall; scaffold towers and gun decks look down it. */
-    val barracksRow = MapLayout(
-        "barracks-row", "Barracks Row", W, H, listOf(
-            C(TP.objectiveRuin(10, 8, 2, "Guildhall"), "obj-mid", Pos(18, 18)),
-            O(TP.barracks(deck = true), 9, 2, 2, 2, "obj-q1", up = 1),
-            O(TP.sandbagRing(7, gaps = 3), 10, 26, 3, 3, "obj-q2"),    // its east gap faces the barracks' wall, so a third gap opens to the north
-            S(TP.cornerRuin("Corner ruin", 2), 8, 12),
-            S(TP.scaffoldTower(4, 5), 15, 9, "tower"),
-            S(TP.gunDeck(6, 4), 9, 8, "deck"),
-            S(TP.bridge(1, 1, 4), 11, 7, "bridge"),                       // gun deck to the barracks' upper floor, over the breach in its wall
-            S(TP.statue(TerrainPieces.StatueFigure.ANGEL, 2, 2), 12, 23),
-            S(TP.rubbleHeap(1, "Rubble spill"), 10, 33),
-            S(TP.fallenBeams(), 26, 12),
-            S(TP.wireField(4, 2), 14, 0),
-        ),
-        "map.barracks_row_blurb", levels = listOf(3, 5),
-        scene = "map.barracks_row_scene", logic = "map.barracks_row_logic", madeFor = setOf("XII", "skirmish"),
-    )
-
-    /** Decimated Ruins: an abbey broken by shellfire: the altar dais in the middle, a chapter house and a refectory, bell-tower bases and fallen spires. */
-    val shatteredAbbey = MapLayout(
-        "shattered-abbey", "Shattered Abbey", W, H, listOf(
-            C(TP.redoubt(6, "Altar dais"), "obj-mid", Pos(18, 18)),
-            O(TP.objectiveRuin(8, 6, 1, "Chapter house"), 10, 5, 4, 3, "obj-q1"),
-            O(TP.ruinedBuilding("Refectory"), 9, 24, 3, 4, "obj-q2"),
-            S(TP.bastion(6, 6, 6, "Bell-tower base"), 8, 12, "bastion"),
-            S(TP.gunDeck(6, 4), 8, 19, "deck"),
-            S(TP.bridge(1, 1, 3), 14, 20, "bridge"),                      // gun deck to altar dais
-            S(TP.scaffoldTower(4, 5, ladders = false, name = "Fallen spire"), 11, 0, "tower"),
-            S(TP.statue(TerrainPieces.StatueFigure.ANGEL), 19, 22),
-            S(TP.rubbleHeap(1, "Rubble spill"), 11, 33),
-            S(TP.craterField(3, 4), 7, 32),
-        ),
-        "map.shattered_abbey_blurb", levels = listOf(3, 5, 6),
-        scene = "map.shattered_abbey_scene", logic = "map.shattered_abbey_logic", madeFor = setOf("skirmish", "XII"),
-    )
-
-    /** Trench Lines: a trench dug 3" deep runs edge to edge in front of each zone; bastions and towers over a dugout ruin between them. */
-    val forwardSaps = MapLayout(
-        "forward-saps", "Forward Saps", W, H, listOf(
-            C(TP.objectiveRuin(8, 6, 0, "Dugout ruin"), "obj-mid", Pos(18, 18)),
-            O(TP.sandbagRing(5), 12, 3, 2, 2, "obj-q1"),
-            O(TP.redoubt(6), 12, 28, 3, 3, "obj-q2"),
-            S(TP.dugTrenchV(12, stepSouth = false), 8, 0, "trench-n"),
-            S(TP.dugTrenchV(12, stepNorth = false, stepSouth = false), 8, 12, "trench-m"),
-            S(TP.dugTrenchV(12, stepNorth = false), 8, 24, "trench-s"),
-            S(TP.bastion(6, 5), 13, 9, "bastion"),
-            S(TP.scaffoldTower(4, 5), 20, 9, "tower"),
-            S(TP.bridge(1, 2, 5), 19, 10, "bridge"),                      // bastion to tower
-            S(TP.bridge(2, 2, 0), 8, 9, "boards-n"),                      // duckboards over the trench, in front of the zone's two gaps
-            S(TP.bridge(2, 2, 0), 8, 25, "boards-s"),
-            S(TP.wireField(2, 5), 12, 16),
-            S(TP.statue(TerrainPieces.StatueFigure.SAINT), 20, 34),
-        ),
-        "map.forward_saps_blurb", levels = listOf(3, 5, 6),
-        scene = "map.forward_saps_scene", logic = "map.forward_saps_logic", madeFor = setOf("IX", "XII"),
-    )
-
-    /** Trench Lines: one trench line dug 3" deep crosses the table through a junction round a command post; bastions on the flanks. */
-    val crossingSaps = MapLayout(
-        "crossing-saps", "Crossing Saps", W, H, listOf(
-            C(TP.junction(), "obj-mid", Pos(18, 18)),
-            O(TP.sandbagRing(5), 8, 3, 2, 2, "obj-q1"),
-            O(TP.objectiveRuin(8, 6, 1, "Ruined pumphouse"), 9, 25, 4, 3, "obj-q2"),
-            S(TP.dugTrenchV(12, stepSouth = false), 15, 0, "trench-n"),
-            S(TP.bastion(5, 5, 5), 8, 12, "bastion"),                     // 5" across: all the room between the zone's wall and the trench
-            S(TP.scaffoldTower(4, 5), 8, 19, "tower"),
-            S(TP.gunDeck(6, 4), 9, 32, "deck"),
-            S(TP.catwalk(3, 1, 3), 14, 17, "catwalk"),                    // from the table over the trench to the command post
-            S(TP.bridge(2, 2, 0), 15, 9, "boards"),                       // duckboards over the trench
-            S(TP.wireField(5, 2), 8, 0),
-            S(TP.statue(TerrainPieces.StatueFigure.HORSEMAN, 2, 2), 8, 9),
-            S(TP.craterField(4, 2), 13, 22),
-        ),
-        "map.crossing_saps_blurb", levels = listOf(3, 5),
-        scene = "map.crossing_saps_scene", logic = "map.crossing_saps_logic", madeFor = setOf("IX", "skirmish"),
-    )
-
-    /** SCENARIOS-7: the tables of the collection, in the order of its plan (the 19 older tables were removed in its P3). */
-    val newTables = listOf(gallowsRedoubt, cinderShelf, barracksRow, shatteredAbbey, forwardSaps, crossingSaps)
+    /** SCENARIOS-21: six real places, each built for one scenario ([Places]), in place of the six hand-made tables of SCENARIOS-7. */
+    val places: List<MapLayout> get() = Places.all
 
     /**
      * SCENARIOS-22: Hunt for Heroes' own table (Rulebook p.80), a plain No Man's Land that holds what the scenario asks for: four ruined buildings on its four
@@ -217,7 +94,7 @@ object Maps {
             S(TP.rubbleHeap(1, "Rubble spill"), 9, 12),
         ),
         "map.broken_manors_blurb", levels = listOf(3, 5),
-        scene = "map.broken_manors_scene", logic = "map.broken_manors_logic", madeFor = setOf("II"),
+        scene = "map.broken_manors_scene", logic = "map.broken_manors_logic", madeFor = listOf("II"),
     )
 
     /**
@@ -237,7 +114,7 @@ object Maps {
             S(TP.gunDeck(6, 4), 20, 0, "deck"),
         ),
         "map.five_summits_blurb", levels = listOf(3, 5, 6),
-        scene = "map.five_summits_scene", logic = "map.five_summits_logic", madeFor = setOf("XI"),
+        scene = "map.five_summits_scene", logic = "map.five_summits_logic", madeFor = listOf("XI"),
     )
     /** SCENARIOS-22: the plain tables of scenarios whose rules ask for pieces no other table has. */
     val scenarioTables = listOf(brokenManors, fiveSummits)
@@ -272,18 +149,18 @@ object Maps {
     }
 
     /** The table Claim No Man's Land is played on unless another is picked. */
-    val defaultNoMansLand: MapLayout get() = gallowsRedoubt
+    val defaultNoMansLand: MapLayout get() = Places.crossroads
 
     val generated: List<MapLayout> by lazy { generatedPresets.map { relabel(MapGenerator.build(it.profile, it.seed, 0)!!, it) } }
 
-    val all: List<MapLayout> by lazy { newTables + scenarioTables + generated }
+    val all: List<MapLayout> by lazy { places + scenarioTables + generated }
     fun byId(id: String) = all.firstOrNull { it.id == id }
 
     /** The objective markers of a table: those of its objective pieces, else the plain points the layout lists (empty when it has none). */
     fun objectivesOf(l: MapLayout): List<Pos> = board(l).objectiveFeatures.sortedBy { it.id }.map { it.objectiveMarker!! }.ifEmpty { l.objectives.map { toBoard(l, it) } }
 
-    /** The tables built for a scenario (game mode), best known first. */
-    fun madeFor(scenarioId: String): List<MapLayout> = all.filter { scenarioId in it.madeFor }
+    /** The tables built for a scenario (game mode): those it is the home of first. */
+    fun madeFor(scenarioId: String): List<MapLayout> = all.filter { scenarioId in it.madeFor }.sortedBy { it.madeFor.first() != scenarioId }
 
     /**
      * Rulebook p.79, Scenario I's markers on a table with no objective pieces (a table loaded from a file): the Midpoint (the cell just past the centre of
@@ -292,7 +169,7 @@ object Maps {
     val BOOK_OBJECTIVES = listOf(Pos(18, 18), Pos(12, 6), Pos(23, 6), Pos(12, 29), Pos(23, 29))
 
     /** The objectives of Scenario I on a table with no objective pieces: [BOOK_OBJECTIVES] on the board. */
-    val noMansLandObjectives get() = BOOK_OBJECTIVES.map { toBoard(gallowsRedoubt, it) }
+    val noMansLandObjectives get() = BOOK_OBJECTIVES.map { toBoard(defaultNoMansLand, it) }
 
     /** SCENARIOS-16: one piece as it stands on the table (layout coordinates), by its feature's id: a half-turn pair of the layout is two of them. */
     internal class Stand(val id: String, val piece: Piece, val x: Int, val y: Int, val pairId: String?, val marker: Pos?, val onTopOf: String?, val of: Placement, val twin: Boolean = false) {

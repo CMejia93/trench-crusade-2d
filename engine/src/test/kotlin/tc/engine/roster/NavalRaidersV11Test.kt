@@ -174,13 +174,13 @@ class NavalRaidersV11Test {
     }
 
     /**
-     * TEST-20: the AI's whole deployment on Cinder Shelf, as the app plays it. Only INFILTRATOR sets a Naval model up outside its Deployment Zone
+     * TEST-20: the AI's whole deployment on the Town Square, as the app plays it. Only INFILTRATOR sets a Naval model up outside its Deployment Zone
      * (Rulebook p.77), and the sheet shows the Keyword on every model that stands there.
      */
     @Test fun `the AI sets up only INFILTRATORS outside its Deployment Zone (Rulebook p77)`() {
         val templates = Templates.all(data).filter { it.id.startsWith("naval-") }
         val foe = Templates.all(data).first { it.faction == "New Antioch" && it.variant == null }
-        val table = Scenario.SKIRMISH.withMap(Maps.cinderShelf).onOneTable()
+        val table = Scenario.SKIRMISH.withMap(tc.engine.sim.Places.townSquare).onOneTable()
         val wrong = ArrayList<String>(); var ahead = 0; var raiders = 0
         for ((i, t) in templates.withIndex()) for (ai in 0..1) for (seed in 1L..5L) {
             val case = "${t.id}, side $ai, seed $seed"
