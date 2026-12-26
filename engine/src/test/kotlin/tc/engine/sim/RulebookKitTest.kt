@@ -1,5 +1,10 @@
 package tc.engine.sim
 
+import tc.engine.data.Cond
+import tc.engine.data.Effect
+import tc.engine.data.Scope
+import tc.engine.data.Stat
+import tc.engine.data.WeaponDef
 import tc.engine.dice.ScriptedRng
 import tc.engine.dice.SeededRng
 import tc.engine.i18n.Tr
@@ -46,6 +51,17 @@ class RulebookKitTest {
         fun retreats(att: String) = bench(at(0, "yeoman", 5), at(1, att, 6)).legalActions().any { it is Action.Retreat }
         assertFalse(retreats("hell-knight+tormentor-chain"))
         assertTrue(retreats("hell-knight"))
+    }
+
+    /** SIM-64: BLOCK is -1 DICE for Melee Attacks at its bearer by a model that charged this Turn (p24); Spear of Apollyon (Court p.38), Wrecker's Torch (Naval Raiders p.18). */
+    @Test fun `BLOCK - every weapon with the Keyword has its effect against a charge (p24)`() {
+        fun blocks(w: WeaponDef) = w.effects.any { it == Effect(Stat.HIT_DICE, -1, Scope.DEFENDING, listOf(Cond.MELEE, Cond.CHARGED)) }
+        assertEquals(emptyList(), data.weapons.values.filter { "BLOCK" in it.tags && !blocks(it) }.map { it.id })
+        for ((w, bearer) in listOf("spear-of-apollyon" to "praetor+spear-of-apollyon", "wreckers-torch" to "yeoman+wreckers-torch")) {
+            fun dice(charged: Boolean) = Resolver.resolve(data, AttackContext("lieutenant", "sword-axe", bearer, attackerCharged = charged, enforceLoadout = false)).spec.hitNet
+            assertTrue(w in data.model(bearer).weapons, bearer)
+            assertEquals(dice(false) - 1, dice(true), w)
+        }
     }
 
     @Test fun `Despatch - the Misericordia ignores armour only against a Down target (p37)`() {

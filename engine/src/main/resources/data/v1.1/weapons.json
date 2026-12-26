@@ -2005,6 +2005,15 @@
      "stat": "INJ_DICE",
      "amount": 2,
      "scope": "ATTACKING"
+    },
+    {
+     "stat": "HIT_DICE",
+     "amount": -1,
+     "scope": "DEFENDING",
+     "when": [
+      "MELEE",
+      "CHARGED"
+     ]
     }
    ],
    "glory": 6
@@ -2901,6 +2910,15 @@
    "effects": [
     {
      "stat": "ARMOUR_PIERCING"
+    },
+    {
+     "stat": "HIT_DICE",
+     "amount": -1,
+     "scope": "DEFENDING",
+     "when": [
+      "MELEE",
+      "CHARGED"
+     ]
     }
    ],
    "hands": 2
