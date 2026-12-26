@@ -347,6 +347,8 @@ object Deployment {
             altarOf[c.id] = g.setUpPainEngine(c, yes)
             order += Tr.t("deploy.s", "v" to g.name(c), "v2" to (if (altarOf[c.id]!!.tortured) " " + Tr.t("deploy.holds_a_tortured", "model" to Names.modelNamed("Wretched")) else " " + Tr.t("deploy.is_empty")), "rule" to Names.rule("Altar of Torment"))
         }
+        // Blessings of Beelzebub and the Cup of Filth (Rulebook pp.68-69): at the start of the game, before either side deploys
+        g.beelzebubsGifts { m, card -> chooser(m)?.choose(card) ?: card.suggested }
         // Secret Paths (Fida'i of Alamut p.17): the Assassin may stay off the table until it is Activated, from the second Turn on
         for (m in g.models.filter { it.alive && g.hasKit(it, "secret-paths") }) {
             val card = ChoiceCard(Tr.t("deploy.text", "rule" to Names.rule("Secret Paths")), Tr.t("deploy.keep_off_the_table_it", "v" to m.def.name), listOf(Tr.t("deploy.use_the", "rule" to Names.rule("Secret Paths")), Tr.t("deploy.deploy_normally")), 0)
@@ -441,6 +443,8 @@ object Deployment {
                 }
                 // Anqa Guard, Pre-battle Deployment (Sultanate p.20): anywhere wholly within the Deployment Zone
                 if (g.hasKit(m, "anqa-guard")) g.deployGuard(m, g.altarAnchors(m.side).toList()) { card -> (if (byHand(m.side)) hooks(m.side)?.chooseCell(card) else null) ?: card.suggested }
+                // Armoured Sanctum, Place of Worship (Rulebook p.67)
+                g.deploySanctum(m) { card -> (if (byHand(m.side)) hooks(m.side)?.chooseCell(card) else null) ?: card.suggested }
                 if (next[turn] == null) turn = 1 - turn
             }
             if (phase == 0) for (s in 0..1) if (s !in manual) rapidRedeploy(g, s, rng, order) else if (byHand(s)) hooks(s)?.let { humanRedeploy(g, s, it, order) }

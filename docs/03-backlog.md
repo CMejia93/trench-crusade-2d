@@ -24,7 +24,6 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 - **SCENARIOS-27** [THREAD] [Opus] (⛓ waits for SCENARIOS-24 part 1 and SCENARIOS-25 part 2: halved Force, carried markers): VIII From Below: ichor pits and samples. Plan: `docs/plans/2026-12-25-scenarios-27-from-below.md`.
 - **SCENARIOS-28** [THREAD] [Opus] (⛓ waits for SCENARIOS-24 and SCENARIOS-25 part 1: mines, 48" table): X Don't Breathe: gas mines, clouds, bunkers. Plan: `docs/plans/2026-12-25-scenarios-28-dont-breathe.md`.
 - **APP-103** [CODE] [Sonnet] (after the figures it matches): original faction emblems on the badges. Plan: `docs/plans/2026-12-18-app-103-faction-emblems.md`.
-- **RULES-37** [THREAD] [Opus] (BUILD-1, which it waited beside, is done): the 15 Campaign Glory Items the app lacks (Pilgrims, Heretics, Black Grail). Plan: `docs/plans/2026-12-25-rules-37-campaign-glory-items.md`.
 
 ## Team decisions, optional and gated items (code threads skip these until Christian or the planner clears them)
 - **BUILD-3b** [THREAD] [Sonnet] (when a public build is wanted): signed release with Christian's keystore. Plan: `docs/plans/2026-12-13-build-release-and-test-deps.md`.

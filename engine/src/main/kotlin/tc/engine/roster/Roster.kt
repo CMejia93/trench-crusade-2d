@@ -148,7 +148,7 @@ object Rosters {
         val tags = data.weapons[id]?.tags ?: data.rules[id]?.tags ?: return false
         if ("INNATE" !in tags) return false
         val own = data.models[d.id]?.let { id in it.weapons || id in it.gear } ?: true
-        return own || tags.none { it.startsWith("VARIANT-ITEM:") || it.startsWith("OPTION:") || it.startsWith("ARMOURY:") || it.startsWith("WHO:") }
+        return own || tags.none { sellingTag(it) }
     }
 
     /** The Mechanized Heavy Infantry always wears Reinforced or Machine Armour (New Antioch and Prussia Compendia, Battlekit). */
@@ -357,16 +357,26 @@ object Rosters {
      * (House of Wisdom), Corrupt Merchants (Knights of Avarice), Knight of the Rotten Cross (Black Grail p.11). Empty when the model's own armoury
      * sells it, or no rule lets it borrow it. Each piece is bought, and priced, as the armoury it comes from sells it.
      */
-    fun borrowSources(data: GameData, v: Variant?, d: tc.engine.data.ModelDef, id: String): List<String> {
+    fun borrowSources(data: GameData, v: Variant?, d: tc.engine.data.ModelDef, id: String, campaign: Boolean = false): List<String> {
         val tags = data.weapons[id]?.tags ?: data.rules[id]?.tags ?: return emptyList()
         val fac = factionTag(d.faction)
-        if ("ARMOURY:$fac" in tags || "OPTION:$fac" in tags) return emptyList()
+        if (inArmoury(tags, fac, campaign) || "OPTION:$fac" in tags) return emptyList()
         val out = LinkedHashSet<String>()
         if (d.faction == "Court" && (v?.borrowedKit ?: 0) > 0) out += envySources(data, id)
         if (v != null) out += v.collections.filter { "ARMOURY:$it" in tags }
         if (fac == "GRAIL" && "knight-rotten-cross" in d.abilities && id in data.weapons && "GRENADE" !in tags) out += listOf("NA", "HL").filter { "ARMOURY:$it" in tags }
         return out.toList()
     }
+
+    /**
+     * RULES-37: does the armoury of the faction [tag] sell a piece with these [tags]? `ARMOURY:` pieces always; `CAMPAIGN:` ones (its Campaign Glory Items,
+     * Rulebook pp.65-66, that no one-off game sells) only in a [campaign].
+     */
+    fun inArmoury(tags: List<String>, tag: String, campaign: Boolean): Boolean = "ARMOURY:$tag" in tags || (campaign && "CAMPAIGN:$tag" in tags)
+    /** RULES-37: is the piece sold in campaigns alone, by every faction that has it? */
+    fun campaignOnly(tags: List<String>): Boolean = tags.any { it.startsWith("CAMPAIGN:") } && tags.none { it.startsWith("ARMOURY:") }
+    /** A tag that names a list the piece is bought from. */
+    private fun sellingTag(t: String) = t.startsWith("VARIANT-ITEM:") || t.startsWith("OPTION:") || t.startsWith("ARMOURY:") || t.startsWith("CAMPAIGN:") || t.startsWith("WHO:")
 
     /** Does the model meet a "REQ:" list (ELITE, an entry id, Machine Armour, ...)? */
     fun reqOk(d: tc.engine.data.ModelDef, req: List<String>): Boolean = req.any { r ->
@@ -439,7 +449,7 @@ object Rosters {
      * a Court Goetic Power (`WHO:`, checked with the power slots), the Envious Eyes borrowed kit (Court p.29), the entry's own standard kit, and what the
      * variant grants. Rules that are not purchases (special rules, Fireteam letters) are left to their own checks.
      */
-    fun listed(data: GameData, v: Variant?, d: tc.engine.data.ModelDef, id: String): Boolean {
+    fun listed(data: GameData, v: Variant?, d: tc.engine.data.ModelDef, id: String, campaign: Boolean = false): Boolean {
         val tags = data.weapons[id]?.tags ?: data.rules[id]?.tags ?: return true
         // INNATE kit is listed only where its own entry has it or a list sells it (a Sorcerer's Burning Inferno is no one else's)
         if ("SPECIAL-RULE" in tags || "ABILITY-OF-VARIANT" in tags || tags.any { it.startsWith("FIRETEAM:") }) return true
@@ -447,7 +457,7 @@ object Rosters {
         if (id in base.weapons || id in base.gear || id in base.abilities || id in base.fixed) return true
         if (v != null && (v.grants["*"].orEmpty() + v.grants[d.id].orEmpty()).contains(id)) return true
         val fac = factionTag(d.faction)
-        if ("ARMOURY:$fac" in tags || "OPTION:$fac" in tags || tags.any { it.startsWith("VARIANT-ITEM:") }) return true
+        if (inArmoury(tags, fac, campaign) || "OPTION:$fac" in tags || tags.any { it.startsWith("VARIANT-ITEM:") }) return true
         if (d.faction == "Court" && PowerClass.boughtGoetic(data, id)) return true
         if (d.faction == "Court" && (v?.borrowedKit ?: 0) > 0 && isBorrowed(data, id)) return true
         if (v != null && v.collections.any { "ARMOURY:$it" in tags }) return true
@@ -464,7 +474,7 @@ object Rosters {
         candidateCache.getOrPut(data) {
             val skip = setOf("SPECIAL-RULE", "ABILITY-OF-VARIANT", "ABILITY-ATTACK")
             // INNATE kit stays on its model, but a variant's INNATE purchase (Cloak of the Morningstar, Craven Vassalage) is still bought
-            fun bought(tags: List<String>) = "INNATE" !in tags || tags.any { it.startsWith("VARIANT-ITEM:") || it.startsWith("OPTION:") || it.startsWith("ARMOURY:") || it.startsWith("WHO:") }
+            fun bought(tags: List<String>) = "INNATE" !in tags || tags.any { sellingTag(it) }
             val profiles = data.weapons.values.flatMap { w -> w.tags.filter { it.startsWith("DUAL:") }.map { it.removePrefix("DUAL:") } }.toSet()
             data.weapons.values.filter { w -> w.tags.none { it in skip } && bought(w.tags) && w.id !in profiles }.map { it.id } +
                 data.rules.values.filter { r -> r.tags.none { it in skip || it.startsWith("FIRETEAM:") } && bought(r.tags) }.map { it.id }
@@ -549,13 +559,14 @@ object Rosters {
             if (!id.startsWith("dup:") && !variantKitOk(data, v, id)) Block.NEVER else if (needs(id) || okAlone(key, id) || okAlone(bareKey(data, d.id), id)) Block.NOW else Block.NEVER
         // the entry's own printed abilities (FEAR, TOUGH, its ACTIONs) are not purchases: the Builder shows them with the profile, never as kit
         val printed = data.models[d.id]?.abilities.orEmpty().toSet() - tokens
-        for (id in candidates(data).filter { it !in free && it !in printed && (!powersOnly || PowerClass.boughtGoetic(data, it)) } + dups) {
+        fun offGame(id: String) = camp == null && campaignOnly(data.weapons[id]?.tags ?: data.rules[id]?.tags ?: emptyList())
+        for (id in candidates(data).filter { it !in free && it !in printed && (!powersOnly || PowerClass.boughtGoetic(data, it)) && !offGame(it) } + dups) {
             if (if (id.startsWith("dup:")) id in tokens else (id in d.weapons || id in d.gear || id in d.abilities)) { out += KitOption(id, has = true, allowed = true); continue }
-            if (!id.startsWith("dup:") && !isGuardian(d) && !listed(data, v, granted, id)) {
+            if (!id.startsWith("dup:") && !isGuardian(d) && !listed(data, v, granted, id, camp != null)) {
                 out += KitOption(id, has = false, allowed = false, reason = "not in the ${d.faction} lists", kind = Block.NEVER); continue
             }
             // RULES-1: a borrowed piece is offered as "id@SRC", once per price among the armouries it may come from (Martyrdom Pills: Trench Pilgrims 20 ducats)
-            val srcs = if (id.startsWith("dup:")) emptyList() else borrowSources(data, v, granted, id)
+            val srcs = if (id.startsWith("dup:")) emptyList() else borrowSources(data, v, granted, id, camp != null)
             if (srcs.isNotEmpty()) {
                 for (src in srcs.distinctBy { s -> data.itemCost(d.faction, id, s) to data.itemGlory(d.faction, id, s) }) {
                     val sid = "$id@$src"
@@ -837,14 +848,14 @@ object Rosters {
         }
         for ((id, n) in ruleCount) {
             val rule = data.rules[id] ?: continue
-            val lim = Loadout.limitOf(data, entries.first().faction, id)
+            val lim = Loadout.limitOf(data, entries.first().faction, id, campaign = camp != null)
             val eff = (v0?.kitLimit?.get(id) ?: if (id == "alchemist-armour" && r.variant == "wisdom") 2 else lim)?.plus(camp?.limitRaises?.get(id) ?: 0)
             if (eff != null && n > eff) err(Tr.t("roster.limit_per_warband_you_have", "ruleName" to rule.name, "eff" to eff, "n" to n))
         }
         val faction = entries.first().faction
         for ((id, n) in weaponCount) {
             val w = data.weapons[id] ?: continue
-            val lim = (v0?.kitLimit?.get(id) ?: w.limitBy[faction] ?: if (faction == "Court") w.limit else null)?.plus(camp?.limitRaises?.get(id) ?: 0)
+            val lim = Loadout.limitOf(data, faction, id, v0, camp != null)?.plus(camp?.limitRaises?.get(id) ?: 0)
             if (lim != null && n > lim) err(Tr.t("roster.limit_per_warband_you_have_2", "weapon" to Names.show(NameKind.WEAPON, w.id, w.name), "lim" to lim, "n" to n))
         }
         // Sworn Brethren (Mamluk Faris, Mercenaries p.12): a FIRETEAM of the Faris and 1 other ELITE model, on top of the warband's own Fireteams
@@ -896,7 +907,7 @@ object Rosters {
             }
             val base = data.models.getValue(d.id)
             for (id in (d.weapons + d.gear).distinct().filter { it !in d.kitSource && it !in base.weapons && it !in base.gear }) {
-                val srcs = borrowSources(data, v0, d, id)
+                val srcs = borrowSources(data, v0, d, id, camp != null)
                 if (srcs.isNotEmpty() && srcs.any { s -> data.itemCost(d.faction, id, s) != data.itemCost(d.faction, id) || data.itemGlory(d.faction, id, s) != data.itemGlory(d.faction, id) })
                     warn(Tr.t("roster.has_no_source_armoury_take", "dName" to d.name, "v" to (data.weapons[id]?.name ?: data.rules[id]?.name ?: id), "v2" to (srcs.joinToString(" " + Tr.t("roster.or") + " ") { GameData.ARMOURY_NAME[it] ?: it })))
             }
@@ -1014,7 +1025,7 @@ object Rosters {
             if ("SPECIAL-RULE" in tags || "ABILITY-OF-VARIANT" in tags) continue
             // Tormentor Chains are a Campaign Glory Item of the Naval Raiders (p.13)
             if (tag == "NAVAL" && id == "tormentor-chain" && camp == null) { err(Tr.t("roster.is_not_in_the_armoury_2", "dName" to d.name, "id" to name(id), "fname" to fname)); continue }
-            if ("ARMOURY:$tag" !in tags && "OPTION:$tag" !in tags && tags.none { it.startsWith("VARIANT-ITEM:") } && id !in (variant?.extraKit ?: emptySet())) {
+            if (!inArmoury(tags, tag, camp != null && id !in d.kitSource) && "OPTION:$tag" !in tags && tags.none { it.startsWith("VARIANT-ITEM:") } && id !in (variant?.extraKit ?: emptySet())) {
                 // Corrupt Merchants (Knights of Avarice, Heretic Legions p.15): a piece of the New Antioch or Iron Sultanate Armoury, with its stipulations;
                 // Knight of the Rotten Cross (Black Grail p.11): a Ranged or Melee Weapon from the New Antioch or Heretic Legions Armoury
                 val cross = if (tag == "GRAIL" && "knight-rotten-cross" in d.abilities && id in data.weapons && "GRENADE" !in tags) listOf("NA", "HL") else emptyList()
@@ -1072,7 +1083,7 @@ object Rosters {
                 if (d.gear.any { "ARMOUR" in (data.rules[it]?.tags ?: emptyList()) }) err(Tr.t("roster.a_model_with_cannot_have_2", "dName" to d.name, "rule" to Names.rule("Wrath of God")))
             }
         }
-        if (tag == "GRAIL") grail(data, d, bought, ::name, err)
+        if (tag == "GRAIL") grail(data, d, bought, camp != null, ::name, err)
         if (tag == "HL" || tag == "NAVAL") legions(data, d, bought, ::name, err)
         // Martyrdom Pills: not on a base larger than 32mm (Rulebook p.40), and no effect on a Martyr Penitent (p.11)
         if ("martyrdom-pills" in d.gear && d.baseMm > 32) err(Tr.t("roster.can_only_be_used_by", "dName" to d.name, "rule" to Names.rule("Martyrdom Pills")))
@@ -1080,7 +1091,7 @@ object Rosters {
     }
 
     /** The Cult of the Black Grail entries' Battlekit sentences (compendium pp.10-16). `bought`: kit beyond the entry's own. */
-    private fun grail(data: GameData, d: tc.engine.data.ModelDef, bought: List<String>, name: (String) -> String, err: (String) -> Unit) {
+    private fun grail(data: GameData, d: tc.engine.data.ModelDef, bought: List<String>, campaign: Boolean, name: (String) -> String, err: (String) -> Unit) {
         fun tags(id: String) = data.weapons[id]?.tags ?: data.rules[id]?.tags ?: emptyList()
         val kit = bought.filter { it in d.weapons || it in d.gear }
         when (d.id) {
@@ -1088,16 +1099,16 @@ object Rosters {
                 // "When recruited, it must have a suit of Armour"; one Plague Knight Rank; Rotten Cross: 1 Weapon from the other armouries (p.11)
                 if (d.gear.none { "ARMOUR" in tags(it) }) err(Tr.t("roster.must_have_a_suit_of", "dName" to d.name))
                 if (d.abilities.count { PowerClass.has(tags(it), PowerClass.PLAGUE_RANK) } > 1) err(Tr.t("roster.can_have_only_one_rank", "dName" to d.name, "model" to Names.modelNamed("Plague Knight")))
-                if (kit.count { "ARMOURY:GRAIL" !in tags(it) } > 1) err(Tr.t("roster.allows_only_weapon_from_another", "dName" to d.name, "rule" to Names.rule("Knight of the Rotten Cross")))
+                if (kit.count { !inArmoury(tags(it), "GRAIL", campaign && it !in d.kitSource) } > 1) err(Tr.t("roster.allows_only_weapon_from_another", "dName" to d.name, "rule" to Names.rule("Knight of the Rotten Cross")))
             }
             // The Bereaved (Dirge of the Lost Hegemon, p.17): Ranged Weapons, Grenades, a Trench Shield, Standard Armour, a Musical Instrument or a Troop Flag
             "bereaved" -> {
-                for (id in kit) if (data.weapons[id]?.kind != tc.engine.data.WeaponKind.RANGED && id !in setOf("trench-shield", "standard-armour", "musical-instrument", "troop-flag"))
+                for (id in kit) if (data.weapons[id]?.let { isRangedWeaponForKit(it) } != true && id !in setOf("trench-shield", "standard-armour", "musical-instrument", "troop-flag"))
                     err(Tr.t("roster.only_ranged_weapons_grenades_a", "dName" to d.name, "id" to name(id), "rule" to Names.rule("Musical Instrument"), "rule2" to Names.rule("Standard Armour"), "rule3" to Names.rule("Trench Shield"), "rule4" to Names.rule("Troop Flag")))
                 for (s in d.abilities) if (PowerClass.has(tags(s), PowerClass.GRAIL_STRAIN) && s != "hellfly-host") err(Tr.t("roster.the_only_grail_strain_a", "dName" to d.name, "model" to Names.modelNamed("Bereaved")))
             }
             "grail-thrall", "grail-hound", "amalgam" -> for (id in kit) err(Tr.t("roster.cannot_have_any_battlekit", "dName" to d.name, "id" to name(id)))
-            "herald-of-beelzebub" -> for (id in kit) if (id != "compound-eyes-helmet" && data.weapons[id]?.let { it.kind == tc.engine.data.WeaponKind.RANGED && "GRENADE" !in it.tags } != true)
+            "herald-of-beelzebub" -> for (id in kit) if (id != "compound-eyes-helmet" && data.weapons[id]?.let { isRangedWeaponForKit(it) && "GRENADE" !in it.tags } != true)
                 err(Tr.t("roster.only_ranged_weapons_and_a", "dName" to d.name, "id" to name(id), "rule" to Names.rule("Compound Eyes Helmet")))
         }
         if (d.id != "grail-thrall" && d.id != "bereaved" && d.abilities.any { PowerClass.has(tags(it), PowerClass.GRAIL_STRAIN) }) err(Tr.t("roster.only_grail_thralls_can_have", "dName" to d.name))
@@ -1255,12 +1266,11 @@ object Rosters {
         }
         if (v.collections.isNotEmpty()) {
             // Weapon Collections (House of Wisdom, Sultanate p.23): 1 piece of Battlekit from each other armoury; a piece both sell counts for either one
-            val own = "ARMOURY:${factionTag(faction)}"
             val pieces = entries.flatMap { d ->
                 val base = data.models.getValue(d.id)
                 (d.weapons + d.gear).distinct().filter { it !in base.weapons && it !in base.gear }.mapNotNull { id ->
                     val tags = data.weapons[id]?.tags ?: data.rules[id]?.tags ?: return@mapNotNull null
-                    if (own in tags || tags.any { it.startsWith("VARIANT-ITEM:") || it.startsWith("OPTION:") }) null
+                    if (inArmoury(tags, factionTag(faction), camp != null && id !in d.kitSource) || tags.any { it.startsWith("VARIANT-ITEM:") || it.startsWith("OPTION:") }) null
                     else v.collections.filter { "ARMOURY:$it" in tags && (d.kitSource[id] ?: it) == it }.takeIf { it.isNotEmpty() }
                 }
             }

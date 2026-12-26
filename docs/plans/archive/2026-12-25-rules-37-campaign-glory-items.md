@@ -22,3 +22,15 @@ For each: the data entry with its price, Limit and stipulations; its effect in t
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-26T06:16:00-05:00 | 2026-12-26T08:27:39-05:00 | 2h 11m | d5ba9b1a (PR 272) | done; stale check: small drift |
+
+Started 2026-12-26T06:16:00-05:00 · Resolved 2026-12-26T08:27:39-05:00 · Elapsed 2h 11m · Active 2h 11m (more than half of it waiting for other threads' builds).
+
+## Outcome (2026-12-26)
+**Intent:** a campaign warband of the Pilgrims, the Heretics or the Black Grail can buy every Glory Item its own table prints (Rulebook pp.65-66), and each one works in the match.
+
+**Applied solution:** 15 new items and the shared items' tags (Rocket-Propelled Grenade, Sniper Scope, Knighthood, Battlefield Title) in the data, sold by the Quartermaster only (`CAMPAIGN:<faction>` tags, read in `Roster.kt`); one-off games list what they did before. Most of the match rules are in `sim/GloryItems.kt`, with the state in `GameState.kt` and the hooks where each rule applies; the choices are cards with an AI default, and the AI values each item. Cards in both languages; 38 new Spanish names, not yet reviewed (`docs/i18n-names-es.md`, `docs/i18n-card-rules-es.md`). Readings: `docs/rules-audit-v1.1.md`, "Readings of the ☼ items". Tests: `GloryTablesTest`, `PilgrimGloryTest`, `HereticGloryTest`, `GrailGloryTest`.
+
+**Differences from the plan:** one code commit instead of three, since the three groups share the same files. The app draws a Sanctum as it draws an Anqa Guard and a fallen Martyrdom Device as a mine mark; no `app/` code changed.
+
+**Left out:** nothing. **Phone test:** none.

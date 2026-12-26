@@ -301,6 +301,8 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
     // ---------- Blood Marker spending ----------
 
     /** Value of keeping one Blood Marker on a model for later: roughly one extra injury die on a future hit. */
+    /** Devouring Swarm: what the models after the target add, friends counted against it. */
+    private fun swarmWorth(g: GameState, m: ModelState, w: WeaponDef, t: ModelState) = g.swarmPath(m, w, t).sumOf { v -> attackValue(g, m, w, v) * (if (v.side == m.side) -1.5 else 1.0) }
     private fun markerWorth(g: GameState, m: ModelState) = 0.07 * g.aiWorth(m)
 
     internal fun injuryValue(g: GameState, t: ModelState, dice: Int, mod: Int, bloodbath: Boolean, tough: Boolean, deadly: Boolean = false, agonising: Boolean = false, melt: Boolean = false, slayer: Boolean = false): Double {
@@ -728,6 +730,7 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
                             if (gain <= 0.0) continue
                             gain * p.aggression
                         }
+                        SUCKED_DRY -> SuccessRoll.passChance(g.cache.get(g.attackContext(m, SUCKED_DRY_ATTACK, t!!)).first.spec.hitNet).toDouble() * markerWorth(g, t) * p.aggression
                         "grind-to-dust" -> attackValue(g, m, GRIND_TO_DUST, t!!) * p.aggression
                         "river-of-woe" -> chance(g, m, a) * injuryValue(g, t!!, 0, 0, false, tc.engine.rules.Resolver.hasTough(g.data, t.def.key)) * p.aggression
                         "fire-and-brimstone" -> { val v = g.burned(m, t!!).sumOf { b -> (if (b.side == m.side) -1.3 else 1.0) * injuryValue(g, b, 0, -minOf(3, tc.engine.rules.Resolver.armourOf(g.data, b.def.key)), false, tc.engine.rules.Resolver.hasTough(g.data, b.def.key)) }; if (v <= 0.0) continue else chance(g, m, a) * v * p.aggression }
@@ -777,8 +780,21 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
                             val v = g.chargeVictims(g.hiddenCharges[a.cmd.toInt()].cells).sumOf { (if (it.side == m.side) -1.3 else 1.0) * (g.aiWorth(it) * 0.15 + markerWorth(g, it)) }
                             if (v < 3.0) continue else v * p.aggression
                         }
+                        HORN_OF_JOSHUA -> {
+                            val piece = g.hornPieces(m)[a.cmdCell()] ?: continue
+                            val v = g.chargeVictims(piece).sumOf { o ->
+                                val fall = g.standHeight(o.pos, o) >= 3 && !g.levitates(o)
+                                (if (o.side == m.side) -1.3 else 1.0) * (g.aiWorth(o) * (if (fall) 0.3 else 0.15) + markerWorth(g, o))
+                            }
+                            if (v < 3.0) continue else chance(g, m, a) * v * p.aggression
+                        }
+                        WRIT -> {
+                            val gain = g.detonateVictims(t!!).sumOf { (v, n) -> val w = MARTYRDOM_BLAST[n]; if (v.side == m.side) -attackValue(g, t, w, v) * 1.2 else attackValue(g, t, w, v) }
+                            val own = if (!t.alive) 0.0 else g.aiWorth(t) * 0.9 * (if (t.side == m.side) 1 else -1)
+                            if (gain - own <= 0.0) continue else chance(g, m, a) * (gain - own) * p.aggression
+                        }
                         "burst" -> {
-                            val gain = g.detonateVictims(m).sumOf { (v, _) -> if (v.side == m.side) -attackValue(g, m, GUT_BURST, v) * 1.2 else attackValue(g, m, GUT_BURST, v) + markerWorth(g, v) } - g.aiWorth(m) * 0.9
+                            val gain = g.detonateVictims(m).sumOf { (v, _) -> if (v.side == m.side) -attackValue(g, m, g.gutBurst(m), v) * 1.2 else attackValue(g, m, g.gutBurst(m), v) + markerWorth(g, v) } - g.aiWorth(m) * 0.9
                             if (gain <= 0.0) continue
                             gain * p.aggression
                         }
@@ -837,7 +853,7 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
                     // (it could not retreat after reloading) and a single attack has little chance to put the target Down.
                     val ex = a.mode == "excruciate"
                     if (ex && g.enemiesOf(m).any { g.near(it, m) } && g.cache.get(g.attackContext(m, w, t)).second.pDownOrWorse.toDouble() < 0.25) continue
-                    attackValue(g, m, w, t) * (1 + extra) * (if (ex) 2 else g.autoCount(w)) * p.aggression * (if (friendly) 0.4 else 1.0) - (if (a.mode == "overcharge") markerWorth(g, m) + 2.0 else if (oc) 2.0 else 0.0) +
+                    attackValue(g, m, w, t) * (1 + extra) * (if (ex) 2 else g.autoCount(w)) * p.aggression * (if (friendly) 0.4 else 1.0) + (if (w.id == LOCUST_SPITTER) swarmWorth(g, m, w, t) * p.aggression else 0.0) - (if (a.mode == "overcharge") markerWorth(g, m) + 2.0 else if (oc) 2.0 else 0.0) +
                         (if (m.acedia) sureGain(g, m, w, t) * p.aggression else 0.0)
                     }
                 }

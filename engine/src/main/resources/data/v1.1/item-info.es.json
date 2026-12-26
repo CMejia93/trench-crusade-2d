@@ -2577,6 +2577,174 @@
      "enHash": "6614cb813bb3359a"
     }
    ]
+  },
+  "armoured-sanctum": {
+   "rules": [
+    {
+     "name": "Place of Worship",
+     "text": "El sanctum es una pieza de escenografía con una base de 80 mm, Impassable. Una vez desplegado su portador puedes colocarlo en cualquier punto que quede por completo dentro de tu zona de despliegue; desde entonces el modelo ya no lo lleva.",
+     "enHash": "791d70d019c1b734"
+    },
+    {
+     "name": "Eat of His Flesh",
+     "text": "Un PILGRIM que termina su Activación a 1\" o menos de un sanctum acorazado puede perder 1 BLOOD MARKER.",
+     "enHash": "c30023dea35ec1e7"
+    },
+    {
+     "name": "Supplication under Fire",
+     "text": "Al terminar su Activación, un PILGRIM a 4\" o menos de un sanctum acorazado puede tumbarse (Down) por voluntad propia. Cuando se activa un PILGRIM derribado (Down) a 4\" o menos, puede recibir 1 BLESSING MARKER.",
+     "enHash": "97d19ef8e602d611"
+    }
+   ]
+  },
+  "donkeys-jawbone": {
+   "rules": []
+  },
+  "holy-grenade": {
+   "rules": [
+    {
+     "name": "Spirit of Vengeance",
+     "text": "+1 INJURY DICE contra modelos BLACK GRAIL y DEMONIC.",
+     "enHash": "3e7f1a1adde5aa21"
+    }
+   ]
+  },
+  "horn-of-joshua": {
+   "rules": [
+    {
+     "name": "Blow Thy Horn ACTION",
+     "text": "Una tirada de éxito arriesgada con +1 DICE. Si tiene éxito, elige una pieza de escenografía de hasta 8\" por 8\" a 12\" o menos: cada modelo que la toca, amigo o enemigo, sufre una tirada de herida, y la pieza se retira. Los modelos que estaban encima caen al campo de batalla, con otra tirada de herida si caen 3\" o más. Solo tiene éxito una vez por partida.",
+     "enHash": "4f181ea9b5bd467b"
+    }
+   ]
+  },
+  "trenchant-galero": {
+   "rules": [
+    {
+     "name": "Trenchant Defense",
+     "text": "-1 INJURY DICE contra ataques BLAST. Cuando se hace una tirada de herida con SHRAPNEL contra quien lo lleva, antes recibe 1 BLESSING MARKER.",
+     "enHash": "d78742257ef39739"
+    }
+   ]
+  },
+  "writ-of-absolution": {
+   "rules": [
+    {
+     "name": "Words of Absolution ACTION",
+     "text": "Una tirada de éxito. Si tiene éxito, elige un modelo con un artefacto de martirio a 8\" o menos: realiza una ACTION de Detonar. Un modelo aliado que queda fuera de combate sin haber usado su artefacto deja un marcador donde cayó, que estas palabras pueden detonar igual; entonces el marcador se retira y ese modelo se pierde para la banda.",
+     "enHash": "aea036024ab642e5"
+    },
+    {
+     "name": "Rhadamanthine Presence",
+     "text": "Un Prisionero eclesiástico con un artefacto de martirio a 8\" o menos del portador tiene +1 DICE al correr (Dash).",
+     "enHash": "a690c1f05303bb86"
+    }
+   ]
+  },
+  "armour-of-cobar": {
+   "rules": [
+    {
+     "name": "Lead to Death",
+     "text": "Cada vez que un modelo aliado queda fuera de combate, quien la lleva recibe 1 BLESSING MARKER.",
+     "enHash": "4f093c5fa55b691f"
+    },
+    {
+     "name": "Weight of Sins",
+     "text": "-1 DICE al correr (Dash) para quien la lleva. No puede llevar escudo.",
+     "enHash": "d70205ef9c090276"
+    }
+   ]
+  },
+  "demonic-aura-grenade": {
+   "rules": [
+    {
+     "name": "Deadly Light",
+     "text": "Sus tiradas de herida colocan el doble de BLOOD MARKERS. Alcanza a todos los modelos a 3\" o menos del punto donde estalla, aunque la escenografía bloquee la línea de visión.",
+     "enHash": "a39ea36cf0bd41a5"
+    }
+   ]
+  },
+  "executioners-axe": {
+   "rules": []
+  },
+  "mark-of-cain": {
+   "rules": [
+    {
+     "name": "Retribution",
+     "text": "Cuando la ACTION de un modelo coloca BLOOD MARKERS junto al portador, se coloca el mismo número junto al modelo que realizó la ACTION.",
+     "enHash": "74e1ec4529aa3f46"
+    }
+   ]
+  },
+  "armour-of-the-fly": {
+   "rules": [
+    {
+     "name": "Insect Wings",
+     "text": "El movimiento de quien la lleva pasa a ser 8\"/Flying.",
+     "enHash": "5d730b4c81caf087"
+    },
+    {
+     "name": "Sucked Dry",
+     "text": "Justo después de una Fight ACTION, quien la lleva puede hacer otro ataque cuerpo a cuerpo con +1 DICE. Si impacta no hay tirada de herida: coloca 1 BLOOD MARKER junto al objetivo.",
+     "enHash": "a49a0561dbb799e0"
+    }
+   ]
+  },
+  "beelzebubs-embrace": {
+   "rules": [
+    {
+     "name": "Many-Legged Form",
+     "text": "El modelo no puede llevar armas, granadas, escudos ni equipo HELD. Ataca cuerpo a cuerpo con CLEAVE 4 sin necesidad de un arma. Si los 4 ataques impactan al mismo modelo y su base es de 32 mm o menos, el cuarto lo deja fuera de combate sin tirada de herida, digan lo que digan sus reglas.",
+     "enHash": "f2316e8296949d57"
+    }
+   ]
+  },
+  "blessings-of-beelzebub": {
+   "rules": [
+    {
+     "name": "Favoured Strain",
+     "text": "Al empezar cada partida elige 1 cepa del Grial (Grail Strain). Los modelos aliados que la tienen ganan su efecto favorecido durante esa partida.",
+     "enHash": "55142bd485cf7c5d"
+    },
+    {
+     "name": "Bolgias Gut Favoured",
+     "text": "Las ACTIONS de estallar (Burst) pierden su -1 INJURY DICE.",
+     "enHash": "d313772f3ca5c034"
+    },
+    {
+     "name": "Hellfly Host Favoured",
+     "text": "El modelo gana Entereza de no muerto.",
+     "enHash": "6bf6cbe9e2807750"
+    },
+    {
+     "name": "Leech Grip Favoured",
+     "text": "Un enemigo que realiza una Retreat ACTION a 1\" o menos del modelo recibe D3 BLOOD MARKERS en lugar de 1.",
+     "enHash": "8aa7edf7014a37e0"
+    },
+    {
+     "name": "Tapeworm Throng Favoured",
+     "text": "Otro -1 DICE a los ataques a distancia contra el modelo que sufran el modificador de alcance largo.",
+     "enHash": "f60b0eb81a779df8"
+    }
+   ]
+  },
+  "cup-of-filth": {
+   "rules": [
+    {
+     "name": "Drink from the Cup",
+     "text": "Antes de que despliegue ningún bando, elige 1 modelo ELITE o hasta 4 siervos (Thralls). Tienen +1 DICE al correr (Dash) durante el resto de la partida.",
+     "enHash": "d510b37fc4d561e1"
+    }
+   ]
+  },
+  "locust-spitter": {
+   "rules": [
+    {
+     "name": "Devouring Swarm",
+     "text": "Tras un impacto y la tirada de herida del objetivo, resta a 18\" la distancia hasta él. El modelo más cercano, amigo o enemigo, dentro de lo que queda y en la línea de visión del objetivo también sufre una tirada de herida. El enjambre pasa de modelo en modelo, una sola vez por cada uno, hasta agotar la distancia.",
+     "enHash": "bf511af05f9f4bf0"
+    }
+   ]
   }
  }
 }

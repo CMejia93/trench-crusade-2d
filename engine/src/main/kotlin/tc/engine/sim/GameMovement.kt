@@ -33,6 +33,9 @@ fun GameState.dashDiceParts(m: ModelState): List<Pair<String, Int>> = buildList 
     if ("mad-dash" in m.def.abilities) add(Tr.t("mod.rule_of", "rule" to Names.rule("Mad Dash"), "of" to Names.modelNamed("Ecclesiastic Prisoner")) to 1)
     if ("sprinter" in m.def.abilities) add(Names.rule("Sprinter") to 1)
     if ("injury-leg-wound" in m.def.abilities) add(Names.rule("Leg Wound") to -1)
+    if (m.id in drankFilth) add(Names.rule("Cup of Filth") to 1)   // Rulebook p.69
+    if (hasKit(m, "armour-of-cobar")) add(Names.heading("Weight of Sins") to -1)   // Rulebook p.67
+    if (rhadamanthine(m)) add(Tr.t("mod.model_within", "rule" to Names.heading("Rhadamanthine Presence"), "model" to Names.rule("Writ of Absolution"), "r" to WRIT_REACH) to 1)   // Rulebook p.75
 }
 
 /**
@@ -1873,7 +1876,7 @@ private fun GameState.retreat(m: ModelState, to: Pos, rng: Rng) {
     if (slashing) note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.slashing_attack_drew_blood_this", "m" to name(m)))
     else if (shadow) note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.casts_no_free_strikes", "m" to name(m), "rule" to Names.rule("Shadow-walker")))
     // Leech Grip (Grail Strain, Black Grail p.13): a Retreat ACTION within 1" of the Thrall places 1 Blood Marker on the model retreating
-    for (e in enemiesOf(m).filter { it.onTable && it.alive && "leech-grip" in it.def.abilities && near(it, m) }) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.leech_grip_a_blood_marker", "m" to name(m))); addBlood(m, 1, e) }
+    for (e in enemiesOf(m).filter { it.onTable && it.alive && "leech-grip" in it.def.abilities && near(it, m) }) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.leech_grip_a_blood_marker", "m" to name(m))); addBlood(m, if (favoured(e, "leech-grip")) leechGrip(m, e, rng) else 1, e) }
     // Elitist (Witchburner): enemies without ELITE make no free strikes when it retreats
     for (e in enemiesOf(m).filter { !shadow && !disengages(m) && !unstoppable(m, it) && near(it, m) && it.status == Status.ACTIVE && ("elitist" !in m.def.abilities || "ELITE" in it.def.keywords) }) {
         // A free strike is a single Melee Attack with one weapon (CLEAVE X gives X attacks); a PISTOL may make a single Ranged Attack instead.
@@ -1913,6 +1916,7 @@ private fun GameState.checkMines(m: ModelState, rng: Rng, from: Pos = m.pos, lef
         if ("NEGATE MINED" in m.def.keywords) continue
         mines.remove(mine)
         note(Tr.t("log.movement.sets_off_a_mine", "m" to name(m)))
+        galeroBlessing(m)
         applyHazardInjury(m, 0, rng, Tr.t("card.movement.is_hit_by_a_mine"))
         if (m.alive && !negates(m, "SHRAPNEL")) { addBlood(m, 1); note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.shrapnel_blood_marker_on", "m" to name(m))) }
         if (m.status != Status.ACTIVE) return false
