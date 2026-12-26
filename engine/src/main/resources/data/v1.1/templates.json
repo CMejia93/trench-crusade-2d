@@ -4102,15 +4102,15 @@
      "n": 1
     },
     {
-     "key": "sniper-priest+dum-dum-bullets+trench-club",
+     "key": "sniper-priest+trench-club",
      "n": 1
     },
     {
-     "key": "yeoman+trench-club",
+     "key": "yeoman",
      "n": 1
     },
     {
-     "key": "shock-trooper+dum-dum-bullets+medi-kit",
+     "key": "shock-trooper+medi-kit",
      "n": 1
     },
     {
@@ -4122,7 +4122,7 @@
      "n": 1
     },
     {
-     "key": "combat-engineer+trench-club",
+     "key": "combat-engineer",
      "n": 1
     },
     {
