@@ -32,7 +32,7 @@ internal object OpenClock {
     fun part(part: String, ms: Long, now: Long) {
         if (!running) return
         parts.getOrPut(part) { Part() }.let { it.n++; it.ms += ms; it.most = maxOf(it.most, ms) }
-        if (part != FRAME) piece = now
+        if (part != FRAME && part != PACK) piece = now
     }
     /** The first frame with the table is drawn. */
     fun shown(now: Long) { if (running && table == null) table = now }
@@ -51,6 +51,8 @@ internal object OpenClock {
 
     /** The part that is the drawing of a frame. */
     const val FRAME = "frame"
+    /** Numbers packed for the graphics card: the idling figures send some all the time, so they are no new piece. */
+    const val PACK = "pack"
     private const val TAP_MS = 1500L
     /** With no new piece for this long the table is all there. */
     private const val QUIET_MS = 1500L

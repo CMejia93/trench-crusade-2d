@@ -154,6 +154,8 @@ internal fun HdBoardPane(
     targets: TargetMarks? = null,
     /** APP-237: the model the camera stays on (null: none); a drag does not pan then, and a zoom or a turn keeps the model in the middle. */
     lock: Int? = null,
+    /** APP-240: told when the table shows, or its message that it cannot. */
+    onReady: () -> Unit = {},
 ) {
     val latestPath by androidx.compose.runtime.rememberUpdatedState(path)
     val popNow = rememberPopClock(pops)
@@ -167,7 +169,9 @@ internal fun HdBoardPane(
     var failure by remember { mutableStateOf<String?>(null) }
     val made = remember(gpu) { gpu.mapCatching { g -> try { timedPart("setup") { TableRenderer(g, sheets) } } catch (e: Throwable) { runCatching { g.stop(); g.close() }; throw e } } }
     val renderer = made.getOrNull()
+    val ready by androidx.compose.runtime.rememberUpdatedState(onReady)
     if (renderer == null || failure != null) {
+        LaunchedEffect(Unit) { ready() }
         val e = made.exceptionOrNull()
         Box(modifier.background(P.bg).padding(16.dp)) {
             Text(Tr.t("ui.map.no3d", "why" to (failure ?: "${e?.let { it::class.simpleName }}: ${e?.message}")), color = P.bone, fontSize = 13.sp)
@@ -175,7 +179,14 @@ internal fun HdBoardPane(
         if (e != null) log3d("start-up failed", e)
         return
     }
-    DisposableEffect(renderer) { renderer.onOpen = { OpenClock.shown(uptimeMillis()) }; onDispose { runCatching { renderer.destroy() } } }
+    DisposableEffect(renderer) {
+        renderer.onOpen = { OpenClock.shown(uptimeMillis()); ready() }
+        renderer.onFail = { failure = "${it::class.simpleName}: ${it.message}" }
+        onDispose { runCatching { renderer.destroy() } }
+    }
+    // APP-240: on a page with one thread the pane comes some frames after its renderer, once the graphics card has caught up
+    var laid by remember(renderer) { mutableStateOf(!gpu.getOrThrow().pieces) }
+    if (!laid) { LaunchedEffect(renderer) { do androidx.compose.runtime.withFrameNanos {} while (!gpu.getOrThrow().caughtUp); laid = true }; return }
     // APP-206: nothing is drawn while the app is not on screen
     WhileShown(renderer::setShown)
     val heat = rememberHeat()

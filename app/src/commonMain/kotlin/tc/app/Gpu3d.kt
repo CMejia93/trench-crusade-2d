@@ -122,10 +122,16 @@ internal interface Gpu3d {
     val canDraw: Boolean
     /** Calls [then] once, at the next refresh of the screen, with its time in ns. */
     fun nextFrame(then: (Long) -> Unit)
-    /** Draws the scene; false when Filament refused the frame (the graphics card is behind): ask again. */
+    /** Draws the scene; false when Filament refused the frame (the graphics card is behind) or it is not whole yet (APP-240): ask again. */
     fun draw(now: Long): Boolean
 
-    /** Runs [make] away from the UI thread where there is another, then [done] on it; not after [stop]. */
+    /** APP-240: the page has one thread, so whatever takes long goes through [work], a piece at a time. */
+    val pieces: Boolean get() = false
+    /** APP-240: the graphics card has done what starting up asked of it; until then whatever the page draws waits behind that. */
+    val caughtUp: Boolean get() = true
+    /** APP-240: the table shows for the first time: told once, after the first whole frame. */
+    fun opened() {}
+    /** Runs [make] away from the UI thread where there is another, else one a frame, in order; then [done] on it; not after [stop]. */
     fun <T> work(make: () -> T, done: (Result<T>) -> Unit)
     /** No more frames, surfaces or work; what was made can still be destroyed. */
     fun stop()

@@ -69,6 +69,9 @@ internal external interface PageTable : JsAny {
     fun watch()
     fun seen(): Float64Array
     fun draw(force: Boolean): Boolean
+    fun opened()
+    fun caughtUp(): Boolean
+    fun soon(job: () -> Unit)
     fun stop()
     fun close()
 }
@@ -104,9 +107,9 @@ internal class WebGpu(private val page: PageTable) : Gpu3d {
     }
 
     override fun instance(material: GpuMaterial): GpuInstance = Instance(page.instance(material.ordinal))
-    override fun pack(a: FloatArray): GpuData = timedPart("pack") { Data(a.toFloat32Array()) }
-    override fun pack(a: IntArray): GpuData = timedPart("pack") { Data(a.toInt32Array().let { Uint32Array(it.buffer, it.byteOffset, it.length) }) }
-    override fun packNormals(normals: FloatArray): GpuData = normals.let { n -> val a = timedPart("pack") { n.toFloat32Array() }; Data(timedPart("normals") { page.normals(a) }) }
+    override fun pack(a: FloatArray): GpuData = timedPart(OpenClock.PACK) { Data(a.toFloat32Array()) }
+    override fun pack(a: IntArray): GpuData = timedPart(OpenClock.PACK) { Data(a.toInt32Array().let { Uint32Array(it.buffer, it.byteOffset, it.length) }) }
+    override fun packNormals(normals: FloatArray): GpuData = normals.let { n -> val a = timedPart(OpenClock.PACK) { n.toFloat32Array() }; Data(timedPart("normals") { page.normals(a) }) }
     override fun vertices(count: Int, layout: VertexLayout): GpuVertices = Vertices(page.vertices(count, layout.ordinal))
     override fun indices(count: Int, data: GpuData): GpuIndices = Indices(page.indices(count, (data as Data).a))
     override fun node(v: GpuVertices, i: GpuIndices, inst: GpuInstance, box: GpuBox, priority: Int, casts: Boolean, receives: Boolean): GpuNode =
@@ -186,8 +189,11 @@ internal class WebGpu(private val page: PageTable) : Gpu3d {
 
     override fun nextFrame(then: (Long) -> Unit) = page.nextFrame { ms -> then((ms * 1e6).toLong()) }
     override fun draw(now: Long): Boolean = timedPart(OpenClock.FRAME) { page.draw(false) }
-    /** The page has one thread: made on the spot (a table's mesh takes 60 to 80 ms). */
-    override fun <T> work(make: () -> T, done: (Result<T>) -> Unit) = done(runCatching(make))
+    override val pieces: Boolean get() = true
+    override fun opened() = page.opened()
+    override val caughtUp: Boolean get() = page.caughtUp()
+    /** The page has one thread: a job a frame, so that it still answers between them (APP-240). */
+    override fun <T> work(make: () -> T, done: (Result<T>) -> Unit) = page.soon { done(runCatching(make)) }
     override fun stop() { stopped = true; hasSurface = false; page.stop() }
     override fun close() = page.close()
 }
