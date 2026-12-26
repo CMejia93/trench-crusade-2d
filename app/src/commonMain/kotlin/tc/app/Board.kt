@@ -238,6 +238,20 @@ private fun DrawScope.obstacleArt(look: Look, x: Float, y: Float, s: Float, sw: 
             for ((ox, oy) in listOf(0.14f to 0.14f, 0.86f to 0.14f, 0.14f to 0.86f, 0.86f to 0.86f)) drawCircle(Color(0xFF8A8A7A), s * 0.04f, Offset(x + s * ox, y + s * oy))
             drawCircle(Color(0xFF1A1612), s * 0.16f, Offset(x + s * 0.55f, y + s * 0.45f))
         }
+        Look.TRUNK -> {
+            // SCENARIOS-29: a shattered trunk from above: roots, bark and the pale split wood
+            val c = Offset(x + s * 0.5f, y + s * 0.5f)
+            for ((dx, dy) in listOf(-0.42f to -0.36f, 0.4f to 0.4f, 0.42f to -0.3f)) drawLine(Color(0xFF3E3226), c, Offset(c.x + s * dx, c.y + s * dy), s * 0.13f)
+            shape(Color(0xFF4A3B2C), round(s * 0.31f, c)); drawCircle(Color(0xFF2A2018), s * 0.31f, c, style = Stroke(sw))
+            poly(Color(0xFFA08456), x, y, s, 0.36f, 0.42f, 0.5f, 0.34f, 0.66f, 0.44f, 0.58f, 0.64f, 0.42f, 0.62f)
+        }
+        Look.TANK_TRAP -> {
+            // SCENARIOS-29: girders crossed
+            for ((a, b) in listOf((0.12f to 0.12f) to (0.88f to 0.88f), (0.12f to 0.88f) to (0.88f to 0.12f), (0.06f to 0.54f) to (0.94f to 0.46f))) {
+                val from = Offset(x + s * a.first, y + s * a.second); val to = Offset(x + s * b.first, y + s * b.second)
+                drawLine(Color(0xFF1E1814), from, to, s * 0.19f); drawLine(Color(0xFF7A5238), from, to, s * 0.12f)
+            }
+        }
         Look.PILLAR -> {
             val c = Offset(x + s * 0.5f, y + s * 0.5f)
             shape(Color(0xFFA39C8E), round(s * 0.32f, c))
@@ -323,6 +337,7 @@ internal fun DrawScope.drawTile(t: Terrain, h: Int, x: Float, y: Float, s: Float
         }
         tiles.fill(this, surface, x, y, s, s, s, turned, lane = lane)
         if (checker) drawRect(Color(0x0EFFFFFF), Offset(x, y), Size(s, s))
+        if (h < 0 && t != Terrain.TRENCH) drawRect(Color.Black.copy(alpha = 0.15f * minOf(-h, 3)), Offset(x, y), Size(s, s))          // SCENARIOS-29: a crater darkens as it goes down
         if (TileMark.BLOCKER_TINT in marks || TileMark.DIFFICULT_TINT in marks || TileMark.DANGEROUS_TINT in marks) drawRect(fill.copy(alpha = 0.45f), Offset(x, y), Size(s, s))
     }
     // raised ground gets lighter with every inch of height, dug ground darker with every inch down
@@ -611,12 +626,12 @@ internal class TerrainPictures(private val room: Int) {
     }
 }
 
-/** The longest the page's only thread paints before it gives the browser a turn (APP-239). */
-private val PAINT_SLICE = 6.milliseconds
+/** The longest the page's only thread works before it gives the browser a turn (APP-239). */
+internal val WORK_SLICE = 6.milliseconds
 
 /** Paints the whole ground into a picture: away from the UI thread, or where there is only one thread a slice at a time. */
 internal suspend fun paintGround(key: TerrainKey, cell: Float, density: androidx.compose.ui.unit.Density): androidx.compose.ui.graphics.ImageBitmap =
-    if (ONE_THREAD) paintSliced(key, cell, density, PAINT_SLICE) { kotlinx.coroutines.delay(1) }
+    if (ONE_THREAD) paintSliced(key, cell, density, WORK_SLICE) { kotlinx.coroutines.delay(1) }
     else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { paintSliced(key, cell, density, kotlin.time.Duration.INFINITE) {} }
 
 /** [paintGround] in slices of about [slice] with [pause] between them; it reads only immutable data and has its own Paint. */

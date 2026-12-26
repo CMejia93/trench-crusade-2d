@@ -129,4 +129,97 @@ class TurnedTableTest {
             assertEquals(want, two, "${l.name} model $id")
         }
     }
+
+    // ---------- SIM-63: III Relic Hunt (Rulebook p.81). Its Reliquaries are twins two by two: 1 and 2, 3 and 4, 5 and 6 ----------
+
+    private val relicTables = tables + Maps.byId("burnt-convoy")!!
+    private fun turned(b: Board, p: Pt) = Pt(b.width * Geometry.UNIT - p.x, b.height * Geometry.UNIT - p.y, p.up)
+    private fun hunt(l: MapLayout, aOnLeft: Boolean, one: Warband = a, two: Warband = b) =
+        Simulator.newGameUndeployed(data, cache, one, two, aOnLeft, Scenario.III.withMap(l)).also { it.placeRelics() }
+    private fun twin(i: Int) = i xor 1
+    private fun cells(b: Board) = (0 until b.width).flatMap { x -> (0 until b.height).flatMap { y -> b.levels(x, y) } }
+
+    @Test fun `a Reliquary is as high as its twin`() {
+        for (l in relicTables) { val g = hunt(l, true); for (i in g.scene.markers.indices) assertEquals(g.scene.markers[i].height, g.scene.markers[twin(i)].height, "${l.name} Reliquary ${i + 1}") }
+    }
+
+    @Test fun `a Reliquary is as near a base of any size as its twin is turned`() {
+        val sizes = Warband("sizes", listOf("azeb-skirmisher", "mech-infantry", "anchorite-shrine"))
+        for (l in relicTables) {
+            val left = hunt(l, true, sizes, sizes); val right = hunt(l, false, sizes, sizes); val bd = left.board; var stood = 0
+            assertEquals(listOf(25, 40, 60), left.models.take(3).map { it.def.baseMm })
+            for (id in 0..2) {
+                val m = left.model(id); val n = right.model(id); val map = bd.clearanceFor(m.def.baseMm)
+                for (c in cells(bd)) {
+                    if (!map.stopsIn(c)) continue
+                    m.pos = c; n.pos = turned(bd, c); stood++
+                    for (i in left.scene.markers.indices) assertEquals(left.markerGap(m, left.scene.markers[i]), right.markerGap(n, right.scene.markers[twin(i)]), 1e-9, "${l.name} ${m.def.baseMm}mm in $c, Reliquary ${i + 1}")
+                }
+            }
+            assertTrue(stood > 1000)
+        }
+    }
+
+    @Test fun `the AI wants a Reliquary as much as its twin turned, with a friend by it or not`() {
+        val list = Warband("c", listOf("lieutenant", "anchorite-shrine", "mech-infantry"))
+        for (l in relicTables) for (friend in listOf(-1, 1, 2)) {
+            val left = hunt(l, true, list, b); val right = hunt(l, false, list, b); val bd = left.board
+            val spots = if (friend < 0) listOf(null) else left.scene.markers.flatMap { k -> bd.clearanceFor(left.model(friend).def.baseMm).let { map -> cells(bd).filter { cheb(it, k.at.cell) <= 3 && map.stopsIn(it) } } }
+            for (s in spots) {
+                if (s != null) { left.model(friend).pos = s; right.model(friend).pos = turned(bd, s) }
+                val one = left.goals(left.model(0)); val two = right.goals(right.model(0))
+                for (i in one.indices) {
+                    assertEquals(one[i].on, two[twin(i)].on, 1e-9, "${l.name} Reliquary ${i + 1}, model $friend in $s")
+                    if (s == null) for (c in cells(bd)) assertEquals(one[i].steps(c), two[twin(i)].steps(turned(bd, c)), "${l.name} Reliquary ${i + 1} from $c")
+                }
+            }
+        }
+    }
+
+    @Test fun `the AI makes the same first choice in Relic Hunt from the same place turned`() {
+        for (l in relicTables) for (turn in listOf(1, 2, 4)) for (id in 0..10) {
+            val picks = listOf(true, false).map { aOnLeft ->
+                val g = Simulator.newGameUndeployed(data, cache, a, b, aOnLeft, Scenario.III.withMap(l))
+                Deployment.run(g, SeededRng(2), humanSide = null) { error("no human") }
+                // in the middle Turns the two sides stand further up the table
+                for (m in g.models) if (m.onTable && turn > 1) { val d = (if (Deployment.isLeft(g, m.side)) 1 else -1) * 3 * turn; Pos(m.pos.x + d, m.pos.y).let { p -> if (g.walkable(p, m)) m.pos = p } }
+                for (t in 1 until turn) { g.startTurn(SeededRng(3L + t)); g.endTurn(SeededRng(30L + t)) }
+                g.startTurn(SeededRng(3)); if (!g.model(id).onTable) return@map g.board to null
+                g.beginActivation(g.model(id), SeededRng(4))
+                g.board to HeuristicAi(Personality.BALANCED).pickAction(g, g.legalActions(), SeededRng(5))
+            }
+            val (bd, one) = picks[0]; val two = picks[1].second
+            val want = when (one) {
+                is Action.Move -> Action.Move(turned(bd, one.to)); is Action.Dash -> Action.Dash(turned(bd, one.to))
+                is Action.Cast -> if (one.spell == CLAIM_RELIC) one.copy(cmd = "${twin(one.cmd.toInt())}") else one
+                else -> one
+            }
+            assertEquals(want, two, "${l.name} Turn $turn model $id")
+        }
+    }
+
+    @Test fun `reinforcements may come on, and the AI brings them on, at the same points turned (p81)`() {
+        val list = Warband("d", listOf("lieutenant", "yeoman", "mech-infantry", "anchorite-shrine"))
+        for (l in relicTables) {
+            val left = hunt(l, true, list, list); val right = hunt(l, false, list, list); val bd = left.board
+            for (g in listOf(left, right)) for (m in g.models) m.holdBack()
+            for (id in 0..3) {
+                val one = left.reinforcementSpots(left.model(id)); val two = right.reinforcementSpots(right.model(id)); val what = "${l.name} ${left.model(id).def.baseMm}mm"
+                assertTrue(one.isNotEmpty() && two.isNotEmpty(), what)
+                assertEquals(turned(bd, left.aiReinforcement(mapOf(left.model(id) to one)).pt!!), right.aiReinforcement(mapOf(right.model(id) to two)).pt, what)
+            }
+        }
+    }
+
+    @Test fun `the points reinforcements may come on at are the same turned (p81)`() {
+        val list = Warband("d", listOf("lieutenant", "yeoman", "mech-infantry", "anchorite-shrine"))
+        for (l in relicTables) {
+            val left = hunt(l, true, list, list); val right = hunt(l, false, list, list); val bd = left.board
+            for (g in listOf(left, right)) for (m in g.models) m.holdBack()
+            for (id in 0..3) {
+                val one = left.reinforcementSpots(left.model(id)).values.flatten().map { turned(bd, it) }.toSet(); val two = right.reinforcementSpots(right.model(id)).values.flatten().toSet()
+                assertEquals(emptyList(), ((one - two) + (two - one)).take(6), "${l.name} ${left.model(id).def.baseMm}mm, ${one.size} and ${two.size}")
+            }
+        }
+    }
 }

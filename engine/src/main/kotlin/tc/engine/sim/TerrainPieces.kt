@@ -1193,6 +1193,6 @@ object TerrainPieces {
             lowWallV(8), trenchSection(), trenchBend(), craterField(), wireField(), swamp(), lavaPool(), stream(14, 3, 9), landmark(), ridge(),
             barrels(), crates(), rocks(), debris(), sandbagsV(), ruinWallV(5), pillar(), crateStack(), wreck(),
             wallL(), brokenWallV(6), ledgeWallV(5), barricadeV(), fenceV(), columnRowV(),
-        ) + scenarios6 + scenarios7 + scenarios20
+        ) + scenarios6 + scenarios7 + scenarios20 + BattlefieldPieces.all
     }
 }

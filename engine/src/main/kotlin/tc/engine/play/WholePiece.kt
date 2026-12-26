@@ -88,10 +88,10 @@ class WholePiece private constructor(
                 val plinth = f.cells.filter { it.up == 0 && board.at(it) == Terrain.WALL }
                 return if (plinth.isEmpty()) emptyList() else listOf(statue(board, figure, plinth, f.turn))
             }
-            return dressed(board, f) + f.cells.filter { it.up == 0 && board.obstacleAt(it) > 0 && board.lookAt(it) in LOOKS }.groupBy { board.lookAt(it) }.mapNotNull { (look, cells) -> piece(board, look, cells, f.turn) }
+            return dressed(board, f) + f.cells.filter { it.up == 0 && board.obstacleAt(it) > 0 && board.lookAt(it) in LOOKS }.groupBy { board.lookAt(it) }.mapNotNull { (look, cells) -> piece(board, look, cells, f.turn, f.dress) }
         }
 
-        private fun piece(board: Board, look: Look, cells: List<Pos>, turn: Int): WholePiece? {
+        private fun piece(board: Board, look: Look, cells: List<Pos>, turn: Int, dress: Dress? = null): WholePiece? {
             val g = board.groundAt(cells.first()).toDouble(); val oh = cells.maxOf { board.obstacleAt(it) }.toDouble()
             // the way it was turned; a piece whose cells lie another way (one of a table saved before pieces had a turn) is turned on until it lies along them
             val pen = (0..3).map { Pen(cells, (turn + it).mod(4), g) }.firstOrNull { it.fits(look) } ?: return null
@@ -103,7 +103,7 @@ class WholePiece private constructor(
                 Look.WRECK -> pen.wreck(oh)
                 Look.TANK -> pen.tank(oh)
                 Look.TRUCK -> pen.transport(oh)
-                else -> pen.gun(oh)
+                else -> if (dress == Dress.GUN_PIT) pen.fieldGun(oh) else pen.gun(oh)
             }
             return pen.piece(cells, Surface.METAL, 0x4A4A3A)
         }
@@ -193,7 +193,59 @@ class WholePiece private constructor(
                         beam(a + o * 0.5 - 0.2, c + u * 0.6 - 0.12, a + o * 0.5 + 0.2, c + u * 0.6 + 0.12 * (k - 1), 0.42, 0.0, listOf(h, h * 0.7), if ((i + k) % 3 == 0) 0x33302E else 0x242220)
                     }
                 }
-                Dress.STONEWORK, Dress.CANAL, null -> {}
+                // SCENARIOS-29
+                Dress.PILLBOX -> made(Surface.CONCRETE, TableMeshes.CONCRETE) {
+                    // walls as thick as their cells, cast in one with the edge of the roof; it runs on over the slits and the doors
+                    val roof = 3.04
+                    for ((i, at) in own.withIndex()) {
+                        val (a, c) = at; val ob = board.obstacleAt(cells[i]); val rgb = if ((i * 7) % 5 == 0) 0x6E6B62 else if ((i * 3) % 4 == 0) 0x7E7B71 else TableMeshes.CONCRETE
+                        val low = if (ob >= 3) 0.0 else if (ob > 0) 2.3 else if (abs(a) > len - 1 || abs(c) > wid - 1) 2.7 else continue
+                        box(a - 0.5, a + 0.5, low, roof, c - 0.5, c + 0.5, rgb)
+                        if (ob in 1..2) box(a - 0.5, a + 0.5, 0.0, ob + 0.02, c - 0.5, c + 0.5, rgb)
+                    }
+                }
+                Dress.FELLED_TREE -> wood {
+                    val bark = 0x3E3226; val wood = 0x4A3B2C; val pale = 0x8A7450
+                    box(-len + 0.05, -len + 0.3, 0.0, 0.95, -0.55, 0.45, bark)                                 // the roots, torn out of the ground
+                    beam(-len + 0.1, 0.3, -len + 0.5, 0.85, 0.12, 0.0, listOf(0.7, 0.1), bark); beam(-len + 0.1, -0.4, -len + 0.5, -0.9, 0.12, 0.0, listOf(0.6, 0.1), bark)
+                    beam(-len + 0.25, 0.0, 0.3, 0.1, 0.5, 0.0, listOf(0.6, 0.55, 0.48), wood); beam(0.3, 0.1, len - 0.5, -0.1, 0.3, 0.0, listOf(0.48, 0.3), wood)
+                    for (k in 0 until (2 * len).toInt() - 1) {                                                   // branches to both sides, longest in the middle of the crown
+                        val a = -len * 0.35 + k * (len * 1.25) / (2 * len - 1); val s = if (k % 2 == 0) 1.0 else -1.0; val far = 0.9 - 0.12 * (k % 3)
+                        beam(a, 0.0, minOf(len - 0.05, a + 0.75), s * far, 0.13, 0.0, listOf(0.45, 0.62 + 0.12 * (k % 3)), if (k % 3 == 0) bark else wood, 0.13)
+                        beam(minOf(len - 0.4, a + 0.4), s * far * 0.5, minOf(len - 0.05, a + 0.5), s * minOf(0.95, far + 0.05), 0.08, 0.0, listOf(0.5, 0.2), bark, 0.08)
+                    }
+                    box(-len * 0.35, -len * 0.35 + 0.16, 0.5, 0.6, -0.12, 0.2, pale)                             // where a shell cut it
+                }
+                Dress.LANDSHIP -> iron {
+                    val steel = 0x4A4A3A; val rust = 0x5A3A26; val track = 0x2A2723; val out = 0.28
+                    for (s in listOf(-1.0, 1.0)) {
+                        // a track frame down each side, cut away at the foot of its nose and tail, its links standing proud of it
+                        box(-len + 0.9, len - 1.4, 0.0, 0.9, s * (wid - 0.02), s * (wid + out), track); box(-len + 0.35, len - 0.6, 0.9, 1.9, s * (wid - 0.02), s * (wid + out), steel)
+                        box(-len, len + 0.25, 1.9, 4.2, s * (wid - 0.02), s * (wid + out), steel); box(-len + 0.5, len - 0.3, 4.2, 4.94, s * (wid - 0.02), s * (wid + out), track)
+                        var a = -len + 0.7
+                        while (a < len - 0.6) { box(a, a + 0.22, 4.3, 4.98, s * (wid + out - 0.02), s * (wid + out + 0.07), 0x3A352E); box(a + 0.3, a + 0.52, 0.0, 0.8, s * (wid + out - 0.02), s * (wid + out + 0.07), 0x3A352E); a += 0.7 }
+                        box(len - 0.02, len + 0.3, 2.0, 4.3, s * (wid - 0.7), s * wid, track)                    // the horns of its nose
+                        // the sponson and its gun, the one on the ladder's side torn off
+                        if (s < 0) { box(-0.9, 1.3, 1.5, 3.4, s * (wid + out), s * (wid + 0.72), rust); box(1.3, 2.7, 2.3, 2.58, s * (wid + 0.4), s * (wid + 0.62), steel) }
+                        else { box(0.4, 2.2, 1.6, 3.3, s * (wid + out), s * (wid + out + 0.03), 0x17120F); box(0.2, 2.4, 3.3, 3.5, s * (wid + out), s * (wid + out + 0.1), rust) }
+                    }
+                    box(-1.2, 0.2, 5.0, 5.05, -0.9, 0.7, rust); box(1.4, 2.4, 5.0, 5.04, -0.5, 0.5, 0x1C1814)      // plates and an open hatch on the roof
+                    box(-len - 0.14, -len + 0.02, 0.2, 4.9, -0.95, -0.05, track)                                 // the broken track, hanging from the tail and lying out behind it
+                    beam(-len - 1.3, -0.5, -len - 0.1, -0.5, 0.86, 0.0, listOf(0.12, 0.2, 1.3), track, 0.16)
+                    for (k in 0..5) box(-len - 0.2, -len - 0.12, 0.5 + k * 0.75, 0.62 + k * 0.75, -0.98, -0.02, 0x4A4038)
+                }
+                Dress.SPOIL -> made(Surface.EARTH_SIDE, 0x4A3E30) {
+                    for (s in listOf(-1.0, 1.0)) { box(-len + 1.1, len + 0.3, 0.0, 0.8, s * (wid - 0.02), s * (wid + 0.3), 0x4A3E30); box(-len + 2.3, len + 0.14, 0.8, 2.2, s * (wid - 0.02), s * (wid + 0.14), 0x54462F) }
+                    box(len - 0.02, len + 0.3, 0.0, 1.0, -wid, wid, 0x4A3E30); box(len - 0.02, len + 0.15, 1.0, 2.8, -wid + 0.6, wid - 0.9, 0x54462F)
+                    beam(len - 1.6, wid + 0.2, len + 0.1, wid + 0.45, 0.16, 0.0, listOf(1.9, 0.2), 0x6A4C2C, 0.16)    // a pit prop thrown out with the earth
+                }
+                Dress.STRONGPOINT -> wood {
+                    val post = 0x4E3B27; val top = cells.maxOf { board.groundAt(it) }.toDouble()
+                    for (s in listOf(-1.0, 1.0)) box(len - 0.1, len + 0.08, 0.0, top, s * (wid - 0.1), s * (wid + 0.08), post)
+                    for (y in listOf(top * 0.32, top * 0.68)) { box(len, len + 0.07, y, y + 0.2, -wid, wid, post); box(-len, len, y, y + 0.2, -wid - 0.07, -wid, post) }
+                    box(-len - 0.08, -len + 0.1, 0.0, top, -wid - 0.08, -wid + 0.1, post)
+                }
+                Dress.STONEWORK, Dress.CANAL, Dress.GUN_PIT, Dress.CRATER, null -> {}
             }
             return out
         }
@@ -264,6 +316,17 @@ class WholePiece private constructor(
             slope(0.25, len - 0.1, 0.0, 0.16, 0.0, listOf(0.9, 0.25), 0x6A5A40)                       // the barrel, nosed into the ground
             box(-0.2, 0.2, 0.0, 1.0, -wid + 0.05, -wid + 0.2, 0x3A2A1E)                                  // a wheel on its axle
             drum(0.6, wid - 0.4, 0.38, 0.0, 0.1, 0x3A2A1E)                                               // the other, lying flat
+        }
+
+        /** SCENARIOS-29: a field gun in its pit, whole: two wheels, a split trail, the shield and the barrel over it. */
+        private fun Pen.fieldGun(oh: Double) {
+            val iron = 0x4E4A40; val wood = 0x5A4028
+            for (s in listOf(-1.0, 1.0)) wheel(0.15, 0.62, 0.6, s * 0.68, s * 0.84, 0x4A3626)
+            box(0.05, 0.25, 0.52, 0.72, -0.7, 0.7, 0x3A3630)                                              // the axle
+            slope(-len + 0.05, 0.15, -0.28, 0.16, 0.0, listOf(0.16, 0.85), wood); slope(-len + 0.05, 0.15, 0.28, 0.16, 0.0, listOf(0.16, 0.85), wood)     // the trail
+            across(0.42, -0.62, -0.12, 0.08, 0.45, listOf(oh * 0.9, oh), iron); across(0.42, 0.12, 0.62, 0.08, 0.45, listOf(oh, oh * 0.9), iron)          // the shield
+            slope(-0.55, len - 0.04, 0.0, 0.22, 0.6, listOf(1.05, 1.5), 0x5E5A4C, 0.26)                     // the barrel
+            box(-0.7, -0.4, 0.75, 1.2, -0.17, 0.17, 0x3A3630)                                             // its breech
         }
 
         /** Three charred timbers across each other, one end of each on the ground. */
