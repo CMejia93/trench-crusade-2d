@@ -57,6 +57,7 @@ class PieceEntry(val id: String, val group: PieceGroup, val sizes: List<PieceSiz
  */
 object PieceCatalog {
     private val TP = TerrainPieces
+    private val BP = BattlefieldPieces
 
     private fun size(key: String, offered: Boolean = true, make: () -> Piece) = PieceSize(key, offered, make)
     private fun one(id: String, group: PieceGroup, marker: ((Piece) -> Pos)? = null, offered: Boolean = true, make: () -> Piece) = PieceEntry(id, group, listOf(size("1", offered, make)), marker)
@@ -98,6 +99,7 @@ object PieceCatalog {
             corner("corner-ruin-tall", emptyList(), null, ruin("441144", "44..4"), ruin("44114..4", "41144")),
             corner("corner-ruin-low", emptyList(), null, ruin("221.2", "2112"), ruin("2211.21", "211")),
             PieceEntry("tower", g, listOf(size("7") { TP.tower() }, size("5") { TP.tower(5) })),
+            PieceEntry("pillbox", g, listOf(6, 5).map { w -> size("${w}x5") { BP.pillbox(w) } }, middle),          // SCENARIOS-29
             // SCENARIOS-21: the places' own buildings: known, so a copy of a place can be edited, and not offered
             PieceEntry("place-building", g, PlacePieces.buildings.map { (key, make) -> size(key, false, make) }),
         )
@@ -126,6 +128,10 @@ object PieceCatalog {
             // size "1" of these two: 2" high, as they were before SCENARIOS-18
             PieceEntry("sandbag-emplacement", g, listOf(size("1", false) { TP.sandbagEmplacement(high = 2) }, size("4x3") { TP.sandbagEmplacement() })),
             PieceEntry("sandbag-ring", g, listOf(5, 7).flatMap { n -> listOf(2, 3).map { k -> size("$n-gaps$k") { TP.sandbagRing(n, k) } } }, middle),
+            // SCENARIOS-29
+            PieceEntry("field-gun-pit", g, listOf(5, 6).map { w -> size("${w}x5") { BP.fieldGunPit(w) } }, { Pos(it.w - 3, 3) }),
+            PieceEntry("tank-traps", g, listOf(3, 5, 7).map { n -> size("$n") { BP.tankTraps(n) } }, firstKey = "5"),
+            PieceEntry("shattered-trunk", g, listOf(size("1x1") { BP.shatteredTrunk() }, size("2x2") { BP.shatteredTrunk(true) })),
             lengths("sandbag-bank", g, 3..8, setOf(3, 5, 8)) { TP.sandbagBank(it) },
             lengths("barricade", g, 2..4, setOf(2, 3, 4)) { TP.barricadeV(it) },
             lengths("crates", g, 2..3, setOf(2, 3)) { TP.crates(it) },
@@ -157,6 +163,8 @@ object PieceCatalog {
             one("railway-wagon", g, middle) { TP.railwayWagon() }, PieceEntry("station-platform", g, listOf(8, 10, 12).map { n -> size("$n") { TP.stationPlatform(n) } }, middle),
             one("water-tower", g) { TP.waterTower() }, one("quay-crane", g) { TP.quayCrane() }, PieceEntry("terrace", g, listOf(8, 12).map { n -> size("$n") { TP.terrace(n) } }),
             one("windmill-stump", g) { TP.windmillStump() },
+            // SCENARIOS-29
+            one("landship", g, { Pos(4, 2) }) { BP.landship() }, one("spoil-heap", g) { BP.spoilHeap() }, one("strongpoint", g, { Pos(2, 2) }) { BP.strongpoint() },
             PieceEntry("ziggurat", g, listOf(size("12x10") { TP.ziggurat12x10() }, size("13x11") { TP.ziggurat() })),
         )
     }
@@ -203,6 +211,8 @@ object PieceCatalog {
             areas("lava", g, 4..6, 4..4, setOf(4 to 4, 6 to 4)) { w, h -> TP.lavaPool(w, h) },
             one("stream", g) { TP.stream(14, 3, 9) },
             PieceEntry("coal-heap", g, listOf(4, 5).map { w -> size("${w}x4") { TP.coalHeap(w) } }),
+            // SCENARIOS-29
+            PieceEntry("felled-tree", g, listOf(5, 7).map { n -> size("${n}x2") { BP.felledTree(n) } }), PieceEntry("great-crater", g, listOf(12, 9).map { n -> size("${n}x$n") { BP.greatCrater(n) } }),
         )
     }
 

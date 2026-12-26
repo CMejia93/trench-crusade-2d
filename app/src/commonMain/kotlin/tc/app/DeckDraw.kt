@@ -62,7 +62,7 @@ internal fun DrawScope.drawDecks(board: Board, overlays: Map<Pos, Overlay>, c: F
             else {
                 val across = joins(0, -1) || joins(0, 1)
                 val tiles = TerrainTiles.now
-                if (tiles != null) tiles.fill(this, tc.engine.play.Surface.PLANKS, x, y, c, c, c, turned = !(across && !(joins(-1, 0) || joins(1, 0))), alpha = 0.8f)
+                if (tiles != null) tiles.fill(this, tc.engine.play.TableMeshes.deckSurface(board, p), x, y, c, c, c, turned = !(across && !(joins(-1, 0) || joins(1, 0))), alpha = 0.8f)
                 else drawRect(PLANK.copy(alpha = 0.65f), Offset(x, y), Size(c, c))
                 if (tiles == null) for (k in 1..2) {
                     val s = c * k / 3

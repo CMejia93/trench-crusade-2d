@@ -42,6 +42,8 @@ enum class Surface(val id: String) {
     WIRE("wire"), SWAMP("swamp"), WATER("water"), LAVA("lava"), STATUE("statue"), HEDGE("hedge"),
     /** SCENARIOS-20: roads, tracks and floors ([tc.engine.sim.Pavement]). */
     COBBLES("cobbles"), ROAD("road"), RAILS("rails"), FLAGSTONES("flagstones"), FLOORBOARDS("floorboards"),
+    /** SCENARIOS-29: poured concrete, and ground torn up by shells, dry. */
+    CONCRETE("concrete"), CHURNED("churned"),
     /** SCENARIOS-15: no repeating tiles but the pictures of [TrenchDecor], with clear pixels round them. */
     DECOR_FACE("decor-face"), DECOR_TOP("decor-top");
 
@@ -141,6 +143,11 @@ object TableMeshes {
             Dress.WINDMILL -> if (g in 1..4) Ground(Surface.FLAGSTONES, 0x6E685D) else if (g > 0) Ground(Surface.PLANKS, 0x7A5A34, 0x6A5238) else null
             Dress.WAGON -> if (g > 0) Ground(Surface.PLANKS, 0x7A5A34, 0x5E5044) else null
             Dress.WATER_TOWER, Dress.CRANE -> if (g > 0) Ground(Surface.PLANKS, 0x7A5A34) else null
+            Dress.CRATER -> Ground(Surface.CHURNED, CHURNED, intArrayOf(CHURNED, 0x4A3F30, 0x393025, 0x2A231B)[(-g).coerceIn(0, 3)])          // darker the deeper it lies: it is read from above too
+            Dress.SPOIL -> if (g > 0) Ground(Surface.CHURNED, CHURNED, 0x6E5F4B) else null
+            Dress.FELLED_TREE -> Ground(Surface.SCRUB, 0x4B4B34)
+            Dress.LANDSHIP -> if (g > 0) Ground(Surface.METAL, 0x4A4A3A) else null
+            Dress.STRONGPOINT -> if (g > 0) Ground(Surface.PLANKS, 0x7A5A34, 0x6A5238) else null
             else -> null
         }
     }
@@ -150,6 +157,8 @@ object TableMeshes {
         Dress.WAGON -> Ground(Surface.PLANKS, 0x7A5A34, 0x6E3828)
         Dress.WATER_TOWER -> Ground(Surface.PLANKS, 0x7A5A34, 0x6A5644)
         Dress.CRANE -> Ground(Surface.METAL, 0x4A4A3A, 0x3E4444)
+        Dress.LANDSHIP -> Ground(Surface.METAL, 0x4A4A3A)
+        Dress.STRONGPOINT -> Ground(Surface.SANDBAGS, 0x9A8862)
         else -> null
     }
 
@@ -164,6 +173,10 @@ object TableMeshes {
         return f?.floor?.let { Paved(it) } ?: board.paving[p]
     }
 
+    /** SCENARIOS-29: the plain colours of concrete and of churned ground. */
+    internal const val CONCRETE = 0x78756C
+    private const val CHURNED = 0x5C4E3C
+
     private val LAID = setOf(Terrain.OPEN, Terrain.COVER, Terrain.BLOCKER)
 
     /** SCENARIOS-20: the surface of a [Pavement] and the plain colour it stands for. */
@@ -174,6 +187,8 @@ object TableMeshes {
         Pavement.FLAGSTONES -> Surface.FLAGSTONES to 0x6E685D
         Pavement.FLOORBOARDS -> Surface.FLOORBOARDS to 0x5F4A32
         Pavement.LAWN -> Surface.SCRUB to 0x4B4B34
+        Pavement.CONCRETE -> Surface.CONCRETE to CONCRETE
+        Pavement.CHURNED -> Surface.CHURNED to CHURNED
     }
 
     /**
@@ -634,9 +649,9 @@ object TableMeshes {
      * SCENARIOS-6: a masonry wall cell: the thick wall itself ([body], a slab with a broken top) and on some cells of a straight run a buttress against one face, its top sloping down from three quarters of the wall's height. `along`: the line goes on
      * north or south of the cell; `across`: east or west.
      */
-    private fun masonry(b: Builder, p: Pos, g: Double, oh: Double, ns: Boolean, along: Boolean, across: Boolean, j: Double, body: () -> Unit) {
+    private fun masonry(b: Builder, p: Pos, g: Double, oh: Double, ns: Boolean, along: Boolean, across: Boolean, j: Double, cast: Boolean, body: () -> Unit) {
         body()
-        if (along && across) return                     // a corner: the two arms are enough
+        if (cast || along && across) return                     // a corner: the two arms are enough
         val x0 = p.x.toDouble(); val z0 = p.y.toDouble()
         val mid = if (ns) x0 + 0.5 else z0 + 0.5; val start = if (ns) z0 else x0
         // stones fallen from the broken top, at its foot on one side
@@ -720,15 +735,16 @@ object TableMeshes {
         val reach = (1 - MASONRY_THICK) / 2
         fun toWall(dx: Int, dy: Int) = if (!joins(dx, dy) && rests(p, dx, dy)) reach else 0.0
         val ax = x0 - toWall(-1, 0); val bx = x1 + toWall(1, 0); val az = z0 - toWall(0, -1); val bz = z1 + toWall(0, 1)
+        val boards = deckSurface(board, p); val tone = if (boards == Surface.CONCRETE) CONCRETE else PLANKS
         b.tint = grime(p)
-        b.skin(Surface.PLANKS, Surface.PLANKS, PLANKS, turnTop = !ns)
-        b.quad(V3(ax, top, az), V3(bx, top, az), V3(bx, top, bz), V3(ax, top, bz), TableCamera.UP, linear(PLANKS, if (d.t == Terrain.DIFFICULT) 0.7 else 1.0))
-        b.quad(V3(ax, low, az), V3(bx, low, az), V3(bx, low, bz), V3(ax, low, bz), V3(0.0, -1.0, 0.0), linear(PLANKS, 0.45))
+        b.skin(boards, boards, tone, turnTop = !ns)
+        b.quad(V3(ax, top, az), V3(bx, top, az), V3(bx, top, bz), V3(ax, top, bz), TableCamera.UP, linear(tone, if (d.t == Terrain.DIFFICULT) 0.7 else 1.0))
+        b.quad(V3(ax, low, az), V3(bx, low, az), V3(bx, low, bz), V3(ax, low, bz), V3(0.0, -1.0, 0.0), linear(tone, 0.45))
         // the beam: down the column of the floor when a wall stands at an end of it, else along the row
         fun wallAlong(dx: Int, dy: Int): Boolean { var q = p; while (board.decks[q.step(dx, dy)]?.h == d.h) q = q.step(dx, dy); return rests(q, dx, dy) }
         val down = wallAlong(0, -1) || wallAlong(0, 1)
         if (down || wallAlong(-1, 0) || wallAlong(1, 0)) {
-            b.skin(Surface.PLANKS, Surface.PLANKS, PLANKS)
+            b.skin(boards, boards, tone)
             // from inside the wall, or the edge of the cell
             fun box(x0: Double, x1: Double, z0: Double, z1: Double) {
                 b.box(x0, x1, low - BEAM, low, z0, z1, POST)
@@ -747,8 +763,8 @@ object TableMeshes {
         // the ladder goes up the end of the walkway, not its long side
         for ((s, n, e) in if (turned) sides.takeLast(2) + sides.take(2) else sides) {
             val dx = n.x.toInt(); val dy = n.z.toInt()
-            b.skin(Surface.PLANKS, Surface.PLANKS, PLANKS)
-            fun edge(a: V3, c: V3) = b.quad(V3(a.x, low, a.z), V3(c.x, low, c.z), V3(c.x, top, c.z), V3(a.x, top, a.z), n, linear(PLANKS, 0.65))
+            b.skin(boards, boards, tone)
+            fun edge(a: V3, c: V3) = b.quad(V3(a.x, low, a.z), V3(c.x, low, c.z), V3(c.x, top, c.z), V3(a.x, top, a.z), n, linear(tone, 0.65))
             if (board.decks[s]?.h == d.h) {
                 // the end of the boards that reach a wall, where the next cell's do not
                 if (dx != 0) { if (az < z0 && !rests(s, 0, -1)) edge(V3(e.first.x, 0.0, az), V3(e.first.x, 0.0, z0)); if (bz > z1 && !rests(s, 0, 1)) edge(V3(e.first.x, 0.0, z1), V3(e.first.x, 0.0, bz)) }
@@ -762,7 +778,7 @@ object TableMeshes {
             if (ladder && board.inBounds(side) && top - below(side) > 1) { ladder(b, a, c, n, below(side), top); ladder = false }
             if (d.post && !held && ground < low - 1e-9) {
                 val cx = (a.x + c.x) / 2 - n.x * half * 1.5; val cz = (a.z + c.z) / 2 - n.z * half * 1.5
-                b.skin(Surface.PLANKS, Surface.PLANKS, PLANKS, turnSide = true)
+                b.skin(boards, boards, tone, turnSide = true)
                 b.box(cx - half, cx + half, ground, low, cz - half, cz + half, POST); posts = false
             }
         }
@@ -786,10 +802,23 @@ object TableMeshes {
         Look.STONE_WALL -> Triple(Surface.ASHLAR, Surface.ASHLAR, 0x7A7268)
         Look.MASONRY -> Triple(Surface.RUBBLE, Surface.BRICK, 0x8A7F70)
         Look.PILLAR -> Triple(Surface.ASHLAR, Surface.ASHLAR, 0x8A8276)
+        Look.TRUNK -> Triple(Surface.PLANKS, Surface.PLANKS, 0x7A5A34)
+        Look.TANK_TRAP -> Triple(Surface.METAL, Surface.METAL, 0x4A4A3A)
         Look.LEDGE -> Triple(Surface.ASHLAR, Surface.ASHLAR, 0x857C70)
         Look.AMMO, Look.SHELLS, Look.TANK, Look.TRUCK, Look.GUN, Look.WRECK, Look.BOILER -> Triple(Surface.METAL, Surface.METAL, 0x4A4A3A)
         Look.NONE -> Triple(Surface.RUBBLE, Surface.RUBBLE, 0x6A5E50)
     }
+
+    /** SCENARIOS-29: the same for what stands on cell [p]: a pillbox's walls are concrete, a crater's lip is torn earth. */
+    private fun skinAt(board: Board, p: Pos): Triple<Surface, Surface, Int> = when {
+        cast(board, p) && board.lookAt(p) == Look.MASONRY -> Triple(Surface.CONCRETE, Surface.CONCRETE, CONCRETE)
+        board.featureAt(p)?.dress == Dress.CRATER -> Triple(Surface.CHURNED, Surface.EARTH_SIDE, 0x5E5246)
+        else -> skinOf(board.lookAt(p))
+    }
+    /** SCENARIOS-29: whether [p] is part of a pillbox, cast in one piece: no broken tops, no fallen stones, no boards. */
+    private fun cast(board: Board, p: Pos): Boolean = board.featureAt(p)?.dress == Dress.PILLBOX
+    /** What the deck on [p] is laid with, for the 2D map too. */
+    fun deckSurface(board: Board, p: Pos): Surface = if (cast(board, p)) Surface.CONCRETE else Surface.PLANKS
 
     /** The next cell of the same line, `dx`, `dy` from [p] ([Board.lineGoesOn]). */
     private fun mate(board: Board, p: Pos, dx: Int, dy: Int): Boolean = board.lineGoesOn(p, dx, dy)
@@ -813,7 +842,7 @@ object TableMeshes {
 
     /** APP-234: a cell of a wall that can have a [brokenTop]: not a corner, a wall of one cell, the sill of a window or the end that holds a [lintel]. */
     internal fun mayBreak(board: Board, p: Pos): Boolean {
-        if (!board.inBounds(p) || board.obstacleAt(p) == 0 || board.lookAt(p).let { it != Look.MASONRY && it != Look.STONE_WALL }) return false
+        if (!board.inBounds(p) || board.obstacleAt(p) == 0 || board.lookAt(p).let { it != Look.MASONRY && it != Look.STONE_WALL } || cast(board, p)) return false
         val ns = mate(board, p, 0, -1) || mate(board, p, 0, 1); val ew = mate(board, p, -1, 0) || mate(board, p, 1, 0)
         if (ns == ew || holdsLintel(board, p)) return false
         // the sill of a window: the cells beyond both ends of its row are higher
@@ -862,7 +891,7 @@ object TableMeshes {
         fun squared(t: Double, rgb: Int, step: Double, wide: Double, steps: Int, dip: Double = 0.0) {
             val top = g + oh
             // a level top is dressed like the wall's face; rubble shows only where it is broken
-            if (board.lookAt(p) == Look.MASONRY) skinOf(Look.MASONRY).let { (_, side, c) -> b.skin(side, side, c, turnTop = ns) }
+            if (board.lookAt(p) == Look.MASONRY) skinAt(board, p).let { (_, side, c) -> b.skin(side, side, c, turnTop = ns) }
             fun level(north: Boolean, from: Double, to: Double, h: Double) = b.slab(north, from, to, if (north) cx else cz, t, g, listOf(h, h), rgb)
             // `count` steps down at the loose end `at`, whose wall lies toward `into` (1 or -1)
             fun stairs(north: Boolean, at: Double, into: Int, count: Int) {
@@ -903,7 +932,7 @@ object TableMeshes {
         // a box whose top slopes down to `k` of its height
         fun tilted(ax: Double, bx: Double, az: Double, bz: Double, y0: Double, y1: Double, k: Double, rgb: Int) =
             b.slab(false, ax, bx, (az + bz) / 2, bz - az, y0, listOf(y1, y0 + (y1 - y0) * k), rgb)
-        skinOf(board.lookAt(p)).let { (t, s0, c) -> b.skin(t, s0, c, turnTop = ns, turnSide = board.lookAt(p) in UPRIGHT) }
+        skinAt(board, p).let { (t, s0, c) -> b.skin(t, s0, c, turnTop = ns, turnSide = board.lookAt(p) in UPRIGHT) }
         when (board.lookAt(p)) {
             Look.BARREL -> {
                 // one barrel to an inch of height, each one on another a little askew; beside some a small one, or one on its side
@@ -932,7 +961,7 @@ object TableMeshes {
             Look.HEDGE -> run(THIN, 0.18, 0x2F4424)
             Look.SANDBAGS -> squared(THIN, 0x9A8862, oh.coerceAtMost(1.0) * 0.33, 0.3, 1)
             Look.STONE_WALL -> squared(THIN, 0x7A7268, oh * 0.1, 0.22, if (j > 0.5) 2 else 1, 0.1)
-            Look.MASONRY -> masonry(b, p, g, oh, ns, n || s, w || e, j) { squared(MASONRY_THICK, 0x8A7F70, oh * 0.09, 0.22, if (j > 0.5) 2 else 1, 0.12) }
+            Look.MASONRY -> masonry(b, p, g, oh, ns, n || s, w || e, j, cast(board, p)) { squared(MASONRY_THICK, skinAt(board, p).third, oh * 0.09, 0.22, if (j > 0.5) 2 else 1, 0.12) }
             Look.BUNKS -> {
                 // a wooden bunk frame: two posts at each end and a sagging, tilted board, so nothing on it reads as a floor
                 for (k in listOf(0.12, 0.78)) b.slab(ns, (if (ns) z0 else x0) + k, (if (ns) z0 else x0) + k + 0.1, if (ns) cx - 0.3 else cz - 0.3, 0.1, g, listOf(g + oh, g + oh * 0.9), 0x5E4428)
@@ -965,6 +994,20 @@ object TableMeshes {
                 tilted(cx - 0.05, cx + 0.42, cz - 0.1, cz + 0.4, g, g + oh * 0.6, 0.5, 0x5A3A26)
             }
             Look.PILLAR -> tilted(cx - 0.28, cx + 0.28, cz - 0.28, cz + 0.28, g, g + oh, 0.85, 0x8A8276)      // snapped off at a slant
+            Look.TRUNK -> {
+                // the trunk, split at the top into splinters of uneven length, on the stubs of its roots
+                b.drum(cx, cz, 0.3, g, g + oh * 0.55, 0x4A3B2C); b.drum(cx + 0.02, cz - 0.02, 0.24, g + oh * 0.5, g + oh * 0.74, 0x54432F)
+                b.slab(ns, (if (ns) cz else cx) - 0.2, (if (ns) cz else cx) + 0.12, (if (ns) cx else cz) - 0.06, 0.14, g + oh * 0.6, listOf(g + oh, g + oh * 0.8), 0x7A6242)
+                b.slab(!ns, (if (ns) cx else cz) - 0.18, (if (ns) cx else cz) + 0.2, (if (ns) cz else cx) + 0.08, 0.1, g + oh * 0.6, listOf(g + oh * 0.76, g + oh * (0.84 + 0.1 * j)), 0x6A5438)
+                for ((dx, dz) in listOf(-1 to -1, 1 to 1, if (j > 0.5) 1 to -1 else -1 to 1)) b.slab(cx + dx * 0.12, cz + dz * 0.12, cx + dx * 0.4, cz + dz * 0.4, 0.14, g, listOf(g + 0.42, g + 0.06), 0x3E3226)
+                if (j > 0.35) b.slab(cx, cz, cx + (if (hash(p, 5) > 0.5) 0.46 else -0.46), cz + 0.2, 0.1, g + oh * 0.4, listOf(g + oh * 0.5, g + oh * 0.66), 0x4A3B2C, deep = 0.12)
+            }
+            Look.TANK_TRAP -> {
+                // three girders bolted across each other, each with one end on the ground
+                b.slab(cx - 0.38, cz - 0.38, cx + 0.38, cz + 0.38, 0.13, g, listOf(g + 0.13, g + oh), 0x5A3E2C, deep = 0.13)
+                b.slab(cx - 0.38, cz + 0.38, cx + 0.38, cz - 0.38, 0.13, g, listOf(g + oh * 0.94, g + 0.13), 0x4A4038, deep = 0.13)
+                b.slab(cx - 0.42, cz + 0.04, cx + 0.42, cz - 0.04, 0.12, g, listOf(g + oh * 0.72, g + oh * 0.36), 0x63452F, deep = 0.12)
+            }
             Look.PLANKS -> {
                 // four upright boards of uneven length, sawn at a slant, on a cross rail
                 val start = if (ns) z0 else x0; val mid = if (ns) cx else cz
