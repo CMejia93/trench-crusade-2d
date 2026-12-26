@@ -37,10 +37,11 @@ object Sounds {
     /** What plays them; null: this device makes no sound (tests, or one that cannot). */
     var out: SoundOut? = null
 
-    /** The cues with more than one file, `<cue>-1.ogg` up to this number; the others have one, `<cue>-1.ogg`. */
+    /** The cues with more than one file, `<cue>-1.ogg` up to this number; the others have one, `<cue>-1.ogg`. 0: silent, no sound for it was good enough. */
     internal val VARIANTS: Map<String, Int> = mapOf(
         "dice-roll" to 2, "dice-land" to 3, "step" to 3, "step-heavy" to 3, "pistol" to 3, "rifle" to 3, "burst" to 3, "stab" to 3, "slash" to 3, "blunt" to 3,
         "explosion" to 2, "miss" to 3, "armour" to 3, "wound" to 3, "death" to 3,
+        "bow" to 0, "blood" to 0, "charge" to 0, "command" to 0,
     )
     internal val CUES: Set<String> get() = SoundCues.NAMES + UiSound.entries.map { it.file }
     /** Every file, without its extension. */
@@ -62,6 +63,7 @@ object Sounds {
         val o = out ?: return
         // another one than last time, a little higher or lower, so a row of steps or shots does not sound like a machine
         val n = VARIANTS[cue] ?: 1
+        if (n == 0) return
         val i = if (n == 1) 1 else (1..n).filter { it != last[cue] }.random()
         last[cue] = i
         o.play("$cue-$i", v, 0.94f + Random.nextFloat() * 0.12f)
