@@ -502,6 +502,16 @@ object Rosters {
         validate(data, r, camp).filter { it.severity == Severity.ERROR && !it.budget }.associate { norm(it.text) to it.text }
 
     /**
+     * APP-181: the weapons a model can buy, by the ids of [withKit]: what the Builder offers it ([options]) in a warband of that one model, of the first variant
+     * that may field it. Takes up to 0.5 s in a browser.
+     */
+    fun arms(data: GameData, id: String): List<String> {
+        val variant = if (variantAllows(null, id)) null else Variants.all.firstOrNull { variantAllows(it, id) }?.id
+        return options(data, Roster("calculator", mapOf(id to 1), 100000, variant, 1000), id)
+            .filter { it.allowed && !it.has && !it.id.startsWith("dup:") && it.id.substringBefore('@') in data.weapons }.map { it.id }
+    }
+
+    /**
      * What the Builder may list for the model `key` of roster `r` (`r.models` holds it at least once; one copy is the one being edited): every candidate the
      * model has, and whether each other one would be accepted. The answer is `validate` itself: a piece of kit is allowed when adding it (a suit of Armour
      * swapped in, see [withKit]) brings no new error to the warband, counts in the error texts ignored. Kit outside the model's lists ([listed]) is refused

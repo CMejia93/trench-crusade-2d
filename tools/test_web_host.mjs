@@ -60,6 +60,7 @@ async function step(query, seconds) {
   console.log(`${query} ${((Date.now() - t0) / 1000).toFixed(1)} s`)
   return lines
 }
+await step('?desk', 60)    // APP-241: the page's odd jobs
 await step('?room', 180)   // APP-109: a match hosted for another player
 await step('?play', 120)
 const got = await step('?resume', 240)

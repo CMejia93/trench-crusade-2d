@@ -1,6 +1,8 @@
 @file:OptIn(ExperimentalWasmJsInterop::class)
 
 import tc.engine.data.GameData
+import tc.engine.i18n.Lang
+import tc.engine.i18n.Tr
 import tc.engine.platform.resourceReader
 import tc.engine.play.InteractiveSession
 import tc.engine.play.Prompt
@@ -10,16 +12,22 @@ import tc.engine.play.net.FairDice
 import tc.engine.play.net.JoinDesk
 import tc.engine.play.net.MatchPapers
 import tc.engine.play.net.MatchRecord
+import tc.engine.play.net.PageJob
 import tc.engine.play.net.RemoteSession
 import tc.engine.play.net.RoomGame
 import tc.engine.play.net.SoloMatch
 import tc.engine.play.net.Transport
+import tc.engine.play.net.WebDesk
 import tc.engine.play.net.WebMatch
 import tc.engine.play.net.WebRoom
 import tc.engine.play.net.checkInWorker
 import tc.engine.play.net.readText
 import tc.engine.roster.Rosters
+import tc.engine.sim.MapIo
+import tc.engine.sim.Places
 import tc.engine.sim.Scenario
+import tc.engine.sim.TableCheck
+import tc.engine.sim.randomTable
 import kotlin.js.ExperimentalWasmJsInterop
 import kotlin.js.js
 
@@ -28,7 +36,7 @@ import kotlin.js.js
  * short by the page. `?play`: up to its 40th prompt, with an Undo at a prompt and one in the middle of an animation, then says DONE as if the player closed
  * the page. `?resume`: goes on from what the browser has kept, prints the end (`= ` lines, which must be the JVM's), and starts the match anew.
  * `?room` (APP-109): hosts a match for another player, both played by bots on this page: the guest's line breaks, the host starts again from its last save, the
- * guest checks the dice at the end in a Worker, a rematch begins, and the host leaves it.
+ * guest checks the dice at the end in a Worker, a rematch begins, and the host leaves it. `?desk` (APP-241): the page's odd jobs.
  */
 private fun say(s: String) { js("console.log(s)") }
 private fun query(): String = js("location.search")
@@ -145,12 +153,32 @@ private class Rooms(private val match: SoloMatch) : WebRoom.Events {
     override fun over() { over = true; if (left) finish() }
     override fun failed(why: String) = fail(why)
 }
+/** APP-241: the page's odd jobs in one Worker: each answer is the page's own, a job dropped in time is never answered, and one that fails says so and stops no other. */
+private fun desk(data: GameData) {
+    val desk = WebDesk(WORKER, "/resources/"); val end = desk.hold(); val start = now()
+    fun fail(why: String) = say("DONE FAIL desk: $why")
+    val map = MapIo.toJson(Places.crossroads)
+    desk.ask(PageJob(PageJob.Kind.MAP_CHECK, map, Lang.ES)) { a ->
+        say("a map checked after ${(now() - start).toInt()} ms, the Worker's start included")
+        Tr.lang = Lang.ES
+        if (a != TableCheck.of(Places.crossroads).encode()) fail("the check: $a")
+    }
+    desk.ask(PageJob(PageJob.Kind.MAP_CHECK, map)) { fail("a dropped job was done") }()
+    desk.ask(PageJob(PageJob.Kind.MAP_CHECK, "no map")) { a -> if (a != null) fail("a map that is none: $a") }
+    desk.ask(PageJob(PageJob.Kind.MAP_RANDOM, "5")) { a -> if (a != MapIo.toJson(randomTable(5, checked = true))) fail("the random table: ${a?.take(200)}") }
+    val t = now()
+    desk.ask(PageJob(PageJob.Kind.BOUGHT, "trench-pilgrim")) { a ->
+        if (a != Rosters.arms(data, "trench-pilgrim").joinToString("\n")) return@ask fail("what a model buys: $a")
+        say("the rest took ${(now() - t).toInt()} ms"); end(); say("DONE")
+    }
+}
 private const val WORKER = "/webhost/trench-crusade-sim-engine-webhost.mjs"
 
 fun main() {
     resourceReader = { readText("/resources" + (if (it.startsWith("/")) it else "/$it")) }
     val match = SoloMatch(GameData.loadBundled()); val web = WebMatch(match.data, WORKER, "/resources/")
     val error = { e: String -> say("DONE FAIL $e") }
+    if (query() == "?desk") { desk(match.data); return }
     if (query() == "?room") { Rooms(match).start(); return }
     if (query() == "?resume") web.saved().let { if (it == null) error("no saved match") else web.resume(it, error) { s -> Run(web, match, true).follow(s) } }
     else web.play(match.setup, SoloMatch.NAME, match.mine, error, half = { SoloMatch.NONCE }) { s -> Run(web, match, false).follow(s) }

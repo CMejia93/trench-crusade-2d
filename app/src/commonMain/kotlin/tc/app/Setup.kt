@@ -31,9 +31,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
 import tc.engine.data.GameData
 import tc.engine.i18n.Tr
 import tc.engine.roster.Format
@@ -249,13 +246,11 @@ internal class SetupState(val data: GameData, val all: List<Roster>, val own: Li
     }
 }
 
-/** APP-200: checks the own maps that were edited just now, or checked by another version of the app; on the web each one holds the page a moment. */
+/** APP-200: checks the own maps that were edited just now, or checked by another version of the app; one whose check fails counts as blocked. */
 @Composable
 internal fun CheckOwnMaps(st: SetupState, device: Device) = LaunchedEffect(st) {
-    for (m in st.unchecked) {
-        delay(50)
-        st.checked(m, withContext(Dispatchers.Default) { TableStore.check(device, m) })
-    }
+    val end = device.holdWorker()
+    try { for (m in st.unchecked) st.checked(m, TableStore.check(device, m) ?: MapState.BLOCKED) } finally { end() }
 }
 
 /** APP-123: which drop-downs are open, so the missing-item note can open the one it names. */
