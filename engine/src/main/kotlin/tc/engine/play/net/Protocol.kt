@@ -68,8 +68,9 @@ import tc.engine.sim.Warband
  * 17 (SCENARIOS-29): new kinds of [tc.engine.sim.Look], [Pavement] and [tc.engine.sim.Dress], a battlefield's pieces. A match saved with 16 still opens.
  * 18 (SCENARIOS-24): [Prompt.PickForce], Mine Markers in [ViewState.markers], [ViewState.leftSide] and [ViewState.leftOut]. A match saved with 17 still opens.
  * 19 (APP-242): [ViewState.sectionOwners]. A match saved with 18 still opens.
+ * 20 (SCENARIOS-29): [BoardDto.setting] and new kinds of [tc.engine.sim.Dress], how a place looks. A match saved with 19 still opens.
  */
-const val PROTOCOL = 19
+const val PROTOCOL = 20
 
 /** APP-107: a side that has sent nothing for this long sends a Ping, so the other knows the line is alive. */
 const val PING_MS = 15_000L
@@ -276,10 +277,12 @@ const val CLAIM_MS = 120_000L
     val decks: Map<Pos, tc.engine.sim.Deck> = emptyMap(),
     /** SCENARIOS-20: the paving ([Board.paving]), one letter for each cell, a space where there is none; empty for a table without any. */
     val paving: String = "",
+    /** SCENARIOS-29: the kind of place it is ([Board.setting]), drawing only. */
+    val setting: tc.engine.sim.Setting = tc.engine.sim.Setting.PLAIN,
 ) {
     fun board(): Board {
         fun <T> read(s: String, all: List<T>) = s.map { c -> all.getOrNull(c - 'a') ?: throw SerializationException("no cell of kind $c") }
-        return Board(width, height, read(terrain, Terrain.entries), ground, trenches, obstacles, read(looks, Look.entries), features, smoke, pieces, fire, ladders, elements, guns, zoneDepth, rim, parapet, decks, roads())
+        return Board(width, height, read(terrain, Terrain.entries), ground, trenches, obstacles, read(looks, Look.entries), features, smoke, pieces, fire, ladders, elements, guns, zoneDepth, rim, parapet, decks, roads(), setting)
     }
     private fun roads(): Map<Pos, Paved> = paving.withIndex().filter { it.value != ' ' }.associate { (i, c) ->
         Pos(i % width, i / width) to Paved(Pavement.entries.getOrNull((c - 'a') / 2) ?: throw SerializationException("no paving of kind $c"), (c - 'a') % 2 == 1)
@@ -290,7 +293,7 @@ const val CLAIM_MS = 120_000L
             fun text(i: (Pos) -> Int) = cells.joinToString("") { ('a' + i(it)).toString() }
             return BoardDto(b.width, b.height, text { b.at(it).ordinal }, cells.map { b.groundAt(it) }, cells.map { b.obstacleAt(it) }, text { b.lookAt(it).ordinal }, b.trenchSections,
                 b.features, cells.filter { b.isSmoke(it) }.toSet(), b.pieces, b.fire, b.ladders, b.elements, b.guns, b.zoneDepth, b.rim, b.parapet, b.decks,
-                if (b.paving.isEmpty()) "" else cells.joinToString("") { p -> b.paving[p]?.let { ('a' + (it.surface.ordinal * 2 + if (it.turned) 1 else 0)).toString() } ?: " " })
+                if (b.paving.isEmpty()) "" else cells.joinToString("") { p -> b.paving[p]?.let { ('a' + (it.surface.ordinal * 2 + if (it.turned) 1 else 0)).toString() } ?: " " }, b.setting)
         }
     }
 }

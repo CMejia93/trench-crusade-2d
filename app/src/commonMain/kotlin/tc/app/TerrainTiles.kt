@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import tc.engine.play.Surface
+import tc.engine.play.TableGround
 import tc.engine.play.TrenchDecor
 
 /**
@@ -59,6 +60,33 @@ internal class TerrainTiles(strip: ImageBitmap) {
         scope.drawIntoCanvas { c ->
             c.save(); c.translate(i.x.toFloat() * s, i.y.toFloat() * s); c.rotate(i.turn * 90f); c.scale(k, k)
             c.drawImageRect(image, IntOffset(r.x * n, r.y * n), IntSize(r.w * n, r.h * n), IntOffset(-r.w * n / 2, (TrenchDecor.GAP * perInch).toInt()), IntSize(r.w * n, r.h * n), paint)
+            c.restore()
+        }
+    }
+
+    /** SCENARIOS-29: ground torn over the border of the next cell, solid side to the border. */
+    fun fringe(scope: DrawScope, f: TableGround.Fringe, s: Float) {
+        val image = layers.getOrNull(f.layer.ordinal) ?: return
+        val row = px / TableGround.ROWS; val along = if (f.dx != 0) f.on.y else f.on.x; val from = (along * perInch).toInt() % px; val wide = perInch.toInt() + 1; val deep = (f.deep * s).toFloat()
+        val paint = Paint().also { it.filterQuality = FilterQuality.None; it.isAntiAlias = false }
+        scope.drawIntoCanvas { c ->
+            c.save(); c.translate((f.on.x + 0.5f) * s, (f.on.y + 0.5f) * s)
+            // the picture's upper edge lies on the border and it runs the way the table counts, mirrored where it is turned about
+            if (f.dx != 0) { c.rotate(90f); c.scale(1f, f.dx.toFloat()) } else c.scale(1f, -f.dy.toFloat())
+            // it repeats along the border: a cell can lie across the picture's end
+            var left = 0; while (left < wide) { val n = minOf(wide - left, px - (from + left) % px); val x0 = left * s / wide; val x1 = (left + n) * s / wide
+                c.drawImageRect(image, IntOffset((from + left) % px, f.row * row), IntSize(n, row), IntOffset((x0 - s / 2).toInt(), (-s / 2).toInt()), IntSize(kotlin.math.ceil(x1 - x0).toInt(), kotlin.math.ceil(deep).toInt()), paint); left += n }
+            c.restore()
+        }
+    }
+
+    /** SCENARIOS-29: a picture lying flat on the ground. */
+    fun bit(scope: DrawScope, i: TableGround.Flat, s: Float) {
+        val image = layers.getOrNull(Surface.BITS.ordinal) ?: return; val r = i.rect; val k = s / perInch; val n = px / TrenchDecor.TILE
+        val paint = Paint().also { it.filterQuality = FilterQuality.None; it.isAntiAlias = false }
+        scope.drawIntoCanvas { c ->
+            c.save(); c.translate(i.x.toFloat() * s, i.z.toFloat() * s); c.rotate(i.turn * 90f); c.scale(k, k)
+            c.drawImageRect(image, IntOffset(r.x * n, r.y * n), IntSize(r.w * n, r.h * n), IntOffset(-r.w * n / 2, -r.h * n / 2), IntSize(r.w * n, r.h * n), paint)
             c.restore()
         }
     }

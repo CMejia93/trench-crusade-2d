@@ -216,6 +216,161 @@ def t_lantern(p):
     p.blob(7, 8, 6.4, 6, rgb(0xD9A044)); p.blob(7, 8, 3, 2.8, rgb(0x55504A))
 
 
+# ---------- SCENARIOS-29: ragged borders between two grounds, and what lies flat on the ground ----------
+STRIPS = 4                                                                      # strips in a fringe layer, each 32 of its 128 px deep
+
+
+def _fringe(n, names):
+    """Four strips one under another, each a ground whose lower edge is torn: laid over the next cell along a border, solid side to the border. Repeats left to right."""
+    import surfaces as S
+    out = np.zeros((n, n, 4), np.uint8)
+    d = n // STRIPS
+    for i, name in enumerate(names):
+        t, r = S.draw(name), np.random.default_rng(290 + i * 7 + len(name))
+        f = np.fft.fftfreq(n)
+        def wave(px):
+            v = np.fft.ifft(np.fft.fft(r.standard_normal(n)) * np.exp(-2 * np.pi ** 2 * (f * px * n / 128) ** 2)).real
+            return (v - v.min()) / (v.max() - v.min())
+        reach = (0.12 + 0.62 * wave(9) + 0.2 * wave(2.2)) * d
+        y, x = np.mgrid[0:d, 0:n]
+        m = y < reach[None, :]
+        for _ in range(26):                                                    # crumbs torn off beyond the edge
+            cy, cx, q = int(r.integers(d // 4, d - 3)), int(r.integers(0, n)), r.uniform(0.8, 2.6)
+            m |= (y - cy) ** 2 + ((x - cx + n // 2) % n - n // 2) ** 2 < q * q
+        a = t[:d].astype(np.float32).copy()
+        edge = m & ~np.roll(m, -1, 0)
+        a[edge] *= 0.72                                                          # its lower lip in shade
+        out[i * d:(i + 1) * d, :, :3], out[i * d:(i + 1) * d, :, 3] = a.clip(0, 255), m * 255
+    return out
+
+
+BITS = {"grass": (0, 0, 26, 22), "leaves": (28, 0, 36, 28), "stones": (66, 0, 30, 20), "straw": (0, 24, 26, 20), "scorch": (0, 46, 48, 44), "boots": (98, 0, 18, 44),
+        "papers": (66, 22, 24, 18), "helmet": (50, 30, 14, 14), "boards": (50, 46, 44, 14), "bricks": (50, 62, 38, 26), "cases": (92, 46, 24, 14), "wheelrut": (0, 92, 128, 18),
+        "crack": (90, 62, 36, 28), "rags": (0, 112, 26, 14), "tin": (30, 112, 10, 10), "bone": (44, 112, 16, 12), "nails": (64, 112, 22, 14), "splinters": (90, 112, 34, 14)}
+
+
+def b_grass(p):
+    for q in range(16):
+        x, h = int(p.r.integers(3, p.w - 3)), int(p.r.integers(5, 12))
+        y = int(p.r.integers(h + 1, p.h - 1))
+        c = rgb([0x68683A, 0x7E7848, 0x565632][q % 3])
+        for k in range(h):
+            p.rect(x + (k > h * 0.6) * (1 if q % 2 else -1), y - k, 1, 1, light(c) if k > h - 3 else dark(c) if k < 2 else c)
+
+
+def b_leaves(p):
+    for q in range(44):
+        x, y = int(np.clip(p.r.normal(p.w / 2, p.w / 5), 1, p.w - 4)), int(np.clip(p.r.normal(p.h / 2, p.h / 5), 1, p.h - 3))
+        c = rgb([0x7A5230, 0x8A6236, 0x6A4428, 0x94703E][q % 4])
+        p.rect(x, y + 1, 3, 1, dark(c)); p.rect(x, y, 2, 1, light(c)); p.rect(x + 1, y, 2, 1, c)
+
+
+def b_stones(p):
+    for q in range(8):
+        w, h = p.r.uniform(2.2, 4.8), p.r.uniform(1.8, 3.4)
+        p.blob(p.r.uniform(5, p.w - 5), p.r.uniform(4, p.h - 4), w, h, rgb([0x7D776A, 0x6A655C, 0x8C8370][q % 3]))
+
+
+def b_straw(p):
+    for q in range(46):
+        k, x, y = p.r.uniform(-1, 1), int(p.r.integers(2, p.w - 9)), int(p.r.integers(5, p.h - 5))
+        c = rgb([0xA48C50, 0x8E7844, 0xB69E60, 0x6E5C34][q % 4])
+        for d in range(int(p.r.integers(4, 9))):
+            p.rect(x + d, int(np.clip(y + d * k, 0, p.h - 1)), 1, 1, c)
+
+
+def b_scorch(p):
+    u, v = (p.x + 0.5 - p.w / 2) / (p.w / 2), (p.y + 0.5 - p.h / 2) / (p.h / 2)
+    a = np.arctan2(v, u)
+    ray = 0.62 + 0.16 * np.sin(a * 5 + 1) + 0.12 * np.sin(a * 11) + 0.1 * p.r.random((p.h, p.w))
+    d = np.hypot(u, v)
+    p.put((d < ray) & (p.r.random((p.h, p.w)) < 1.25 - d), rgb(0x2C2622))
+    p.put((d < ray * 0.62), rgb(0x211D1A))
+    p.put((d < ray * 0.5) & (p.r.random((p.h, p.w)) < 0.12), rgb(0x55504A))
+
+
+def b_boots(p):
+    for q in range(4):
+        x, y = 3 + (q % 2) * 8, 1 + q * 11
+        p.rect(x, y, 4, 6, rgb(0x2E261E)); p.rect(x, y + 7, 4, 2, rgb(0x2E261E)); p.rect(x + 4, y + 1, 1, 8, rgb(0x6E6250))
+
+
+def b_papers(p):
+    for x, y, w, h in ((2, 2, 8, 6), (12, 7, 9, 7), (5, 11, 7, 5)):
+        p.rect(x, y, w, h, line(rgb(0x8A8270))); p.rect(x, y, w - 1, h - 1, rgb(0xC9BFA4))
+        for k in range(1, h - 2, 2):
+            p.rect(x + 1, y + k, w - 4, 1, rgb(0x8E866E))
+
+
+def b_helmet(p):
+    p.blob(7, 7, 6.8, 6.6, rgb(0x59604C), 2.3); p.blob(6.4, 6.2, 3.4, 3.2, rgb(0x6C735C))
+
+
+def b_boards(p):
+    for y, x, w in ((0, 3, 36), (5, 0, 40), (10, 8, 30)):
+        p.slab(x, y, w, 4, rgb([0x7A5C38, 0x66502F][y % 2])); p.grain(x + 2, y + 1, w - 5, 2, mid(WOOD), 6)
+
+
+def b_bricks(p):
+    for q in range(17):
+        x, y = int(np.clip(p.r.normal(p.w / 2, p.w / 4.6), 0, p.w - 7)), int(np.clip(p.r.normal(p.h / 2, p.h / 4.6), 0, p.h - 6))
+        w, h = (6, 4) if q % 3 else (4, 5)
+        p.slab(x, y, w, h, rgb([0x7C5142, 0x6B4439, 0x85594A, 0x8A7F70][q % 4]))
+
+
+def b_cases(p):
+    for x, y, d in ((1, 1, 0), (12, 2, 1), (4, 8, 0), (14, 9, 0), (20, 1, 1)):
+        c = rgb(0xA88A46)
+        if d:
+            p.rect(x, y, 3, 8, line(c)); p.rect(x, y, 2, 7, c); p.rect(x, y, 1, 6, light(c))
+        else:
+            p.rect(x, y, 8, 3, line(c)); p.rect(x, y, 7, 2, c); p.rect(x, y, 6, 1, light(c))
+
+
+def b_wheelrut(p):
+    for y in (2, 12):
+        for x in range(p.w):
+            j = int(round(np.sin(x / p.w * 2 * np.pi * 2)))
+            if p.r.random() < 0.94:
+                p.rect(x, y + j, 1, 3, rgb(0x352B20)); p.rect(x, y + j + 3, 1, 1, rgb(0x7A6A52))
+
+
+def b_crack(p):
+    for q in range(4):
+        x, y, a = p.w / 2, p.h / 2, q * np.pi / 2 + 0.5
+        for _ in range(16):
+            p.rect(int(x), int(y), 1, 1, rgb(0x2A221B)); a += p.r.uniform(-0.6, 0.6); x += np.cos(a); y += np.sin(a) * 0.8
+
+
+def b_rags(p):
+    c = rgb(0x6A6450)
+    p.blob(9, 7, 8.5, 5.6, c, 3); p.blob(18, 8, 7, 4.6, rgb(0x5A5646), 3); p.rect(5, 6, 9, 1, dark(c)); p.rect(12, 9, 8, 1, dark(c))
+
+
+def b_tin(p):
+    p.blob(5, 5, 4.8, 4.6, rgb(0x8C8E86)); p.blob(5, 5, 2.6, 2.4, rgb(0x4A4640))
+
+
+def b_bone(p):
+    c = rgb(0xB8AC8E)
+    p.rect(3, 5, 10, 3, line(c)); p.rect(3, 5, 10, 2, c)
+    for x, y in ((1, 3), (1, 7), (12, 3), (12, 7)):
+        p.rect(x, y, 3, 3, c); p.rect(x + 2, y + 2, 1, 1, dark(c))
+
+
+def b_nails(p):
+    for q in range(9):
+        x, y = int(p.r.integers(1, p.w - 5)), int(p.r.integers(1, p.h - 2))
+        p.rect(x, y, 4, 1, rgb(0x8E8A7E)); p.rect(x + 1, y + 1, 4, 1, rgb(0x2C2622))
+
+
+def b_splinters(p):
+    for q in range(8):
+        x, y, k = int(p.r.integers(0, p.w - 12)), int(p.r.integers(2, p.h - 3)), p.r.uniform(-0.3, 0.3)
+        for d in range(int(p.r.integers(6, 12))):
+            p.rect(x + d, int(np.clip(y + d * k + 1, 0, p.h - 1)), 1, 1, dark(WOOD) * 0.7); p.rect(x + d, int(np.clip(y + d * k, 0, p.h - 1)), 1, 1, light(WOOD) if d % 4 else WOOD)
+
+
 def _layer(n, rects, prefix):
     out = np.zeros((128, 128, 4), np.float32)
     for i, (name, (x, y, w, h)) in enumerate(rects.items()):
@@ -229,5 +384,44 @@ def _layer(n, rects, prefix):
     return out.round().clip(0, 255).astype(np.uint8)
 
 
+def s_coil(p):
+    """A run of barbed wire seen from the side: loops one through another, barbs on them. Repeats left to right."""
+    for k in range(8):
+        cx = k * 16 + 8
+        c = rgb([0x7A6A58, 0x5E5248][k % 2])
+        for a in np.arange(0, 2 * np.pi, 0.045):
+            x, y = int(cx + np.cos(a) * 13) % p.w, int(p.h / 2 + np.sin(a) * (p.h / 2 - 1.5))
+            p.rect(x, y, 1, 1, light(c) if np.sin(a) < -0.3 else c)
+        for a in np.arange(0.3, 2 * np.pi, 0.8):
+            x, y = int(cx + np.cos(a) * 13) % p.w, int(p.h / 2 + np.sin(a) * (p.h / 2 - 1.5))
+            p.rect(max(0, x - 1), y, 3, 1, rgb(0x2C2622)); p.rect(x, max(0, y - 1), 1, 3, rgb(0x2C2622))
+
+
+def s_bars(p):
+    """What is left of a barred window: iron bars, some bent or gone at the foot."""
+    c = rgb(0x4A443E)
+    for k, x in enumerate(range(3, p.w - 2, 7)):
+        h = p.h if k % 3 == 0 else int(p.h * p.r.uniform(0.35, 0.85))
+        p.rect(x, 0, 2, h, c); p.rect(x + 1, 0, 1, h, dark(c))
+    p.rect(0, 9, p.w, 2, c); p.rect(0, 11, p.w, 1, dark(c))
+
+
+def s_board(p):
+    """A painted sign board, its words worn away."""
+    p.rect(0, 0, p.w, p.h, line(WOOD)); p.rect(1, 1, p.w - 2, p.h - 2, rgb(0x8E7A58))
+    for x, w in ((3, 5), (9, 3), (13, 7)):
+        p.rect(x, 3, w, 2, rgb(0x2C241C))
+    p.rect(1, p.h - 2, p.w - 2, 1, mid(WOOD))
+
+
+SIDES = {"coil": (0, 0, 128, 30), "bars": (0, 32, 44, 40), "board": (46, 32, 24, 9)}
+
+
+def _own(name):
+    return lambda n: _fringe(n, (name, name + "-b", name, name + "-b"))
+
+
 # appended to the atlas after surfaces.SURFACES, in this order
-LAYERS = [("decor-face", lambda n: _layer(n, FACE, "f_")), ("decor-top", lambda n: _layer(n, TOP, "t_"))]
+LAYERS = [("decor-face", lambda n: _layer(n, FACE, "f_")), ("decor-top", lambda n: _layer(n, TOP, "t_")),
+          ("bits", lambda n: _layer(n, BITS, "b_")), ("sides", lambda n: _layer(n, SIDES, "s_")), ("fringe-shared", lambda n: _fringe(n, ("churned", "rubble", "stonerubble", "scrub")))]
+LAYERS += [("fringe-" + g, _own(g)) for g in ("forest", "farmyard", "wetmud", "stonedust", "clay", "chalk")]

@@ -28,7 +28,7 @@ def main():
     solid = lambda t: np.dstack([t, np.full(t.shape[:2], 255, np.uint8)])
     decor = [(n, fn(px)) for n, fn in D.LAYERS]                            # SCENARIOS-15: pictures with clear pixels round them, no repeating tiles
     strip = np.concatenate([solid(t) for _, t in tiles] + [t for _, t in decor])   # layers one under another: a texture array's own layout
-    meta = {"tile": px, "inches": S.TILE_INCHES, "decor": {n: {k: " ".join(map(str, r)) for k, r in d.items()} for n, d in (("face", D.FACE), ("top", D.TOP))},
+    meta = {"tile": px, "inches": S.TILE_INCHES, "decor": {n: {k: " ".join(map(str, r)) for k, r in d.items()} for n, d in (("face", D.FACE), ("top", D.TOP), ("bits", D.BITS), ("sides", D.SIDES))},
             "layers": [n for n, _ in tiles + decor]}
     if "--check" in sys.argv:
         bad = [f"{n}: seam {seam(t):.2f}" for n, t in tiles if seam(t) > 1.35]
