@@ -26,7 +26,7 @@ class MovementCostOracleTest {
         if (cells.size == p.piece.cells.size) p else if (cells.isEmpty()) null else p.piece.let { q ->
             Placement(Piece(q.name, q.w, q.h, cells, q.about, q.sectionRow, q.kind, q.sectionCol), p.x, p.y, p.central, p.id, p.objective?.takeIf { it.up == 0 }, p.single, p.onTopOf)
         }
-    }, zone = l.zone))
+    }, zone = l.zone, digs = l.digs))
 
     private fun costOf(b: Board, from: Pos, to: Pos, negate: Boolean, mm: Int = 25): Int {
         val t = b.at(to)
@@ -34,7 +34,7 @@ class MovementCostOracleTest {
         val base = (if ((t == Terrain.DIFFICULT || water) && !negate) 2 else 1) * (if (from.x != to.x && from.y != to.y) 141 else 100)
         val up = b.standHeight(to, mm) - b.standHeight(from, mm)
         // MOVE-5: a ladder is Open terrain but as tall as the face, so a step on it, up or down, costs its height like a climb (the oracle reads the board's ladders itself)
-        return if (b.ladderBetween(from, to) || climbsUp(b, from, to, mm)) maxOf(base, Math.abs(up) * 100) else base
+        return if (b.ladderBetween(from, to) || openSide(b, from, to, mm) || climbsUp(b, from, to, mm)) maxOf(base, Math.abs(up) * 100) else base
     }
 
     /** A step up of more than 1" that is a sheer surface to Climb: trench walls up to 3" are Open terrain (Rulebook p.19), the outer sides of a trench's bank too (MOVE-21), and so is a face with a ladder (MOVE-5). */
@@ -46,7 +46,13 @@ class MovementCostOracleTest {
         val top = if (up >= 0) to else from
         val bank = b.featureAt(top)?.let { it.id.startsWith("zone-parapet-") || it.kind == FeatureKind.TRENCH_CORRIDOR } == true
         val bankSide = Math.abs(up) <= 3 && bank && b.obstacleAt(top) == 0
-        return up > 1 && !trenchWall && !bankSide && !b.ladderBetween(from, to)
+        return up > 1 && !trenchWall && !bankSide && !b.ladderBetween(from, to) && !openSide(b, from, to, mm)
+    }
+
+    /** SCENARIOS-25: a side of an embankment is Open terrain (Rulebook p.84): like a ladder, no Climb, and its height up or down. */
+    private fun openSide(b: Board, from: Pos, to: Pos, mm: Int): Boolean {
+        val up = b.standHeight(to, mm) - b.standHeight(from, mm)
+        return Math.abs(up) > 1 && b.featureAt(if (up > 0) to else from)?.dress == Dress.EMBANKMENT
     }
 
     /** Straight-line distance between two cell centres in hundredths: no route can be shorter. */

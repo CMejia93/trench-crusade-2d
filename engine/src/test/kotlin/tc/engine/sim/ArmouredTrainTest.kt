@@ -23,11 +23,12 @@ class ArmouredTrainTest {
         assertEquals(emptyList(), MapValidator.playable(Maps.armouredTrain).blocking.map { it.message })
     }
 
-    /** p.84: "the sides of the embankments are Open terrain": up and down with no Risky ACTION and no Fall; going up costs the height, as in XI. */
+    /** p.84: "the sides of the embankments are Open terrain": up and down with no Risky ACTION and no Fall; a side costs its height both ways, as in XI. */
     @Test fun theEmbankmentsSidesAreOpenTerrain() {
         val g = game(Pos(17, 10)); val m = g.models[0]
         assertFalse(g.climbs(Pos(17, 10), Pos(18, 10), m)); assertEquals(500, g.cost(Pos(18, 10)))
         g.walk(m, listOf(Pos(18, 10)), ScriptedRng(emptyList())); assertEquals(Pos(18, 10), m.pos)
+        assertEquals(500, g.cost(Pos(17, 10)))
         assertFalse(g.falls(Pos(18, 10), Pos(17, 10), m)); g.walk(m, listOf(Pos(17, 10)), ScriptedRng(emptyList())); assertEquals(Pos(17, 10), m.pos)
     }
 
