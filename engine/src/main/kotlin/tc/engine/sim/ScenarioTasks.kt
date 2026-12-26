@@ -30,13 +30,28 @@ const val MARKER_MM = 25
 
 @Serializable enum class SceneMarkerKind { RELIC, CACHE }
 
-/** A marker of the scenario on the table, its middle on [at]. [number]: the one printed on it, from 1. [lasts]: the Turn at whose end it is removed (0: none). */
-class SceneMarker(val kind: SceneMarkerKind, val number: Int, val at: Pt, val lasts: Int = 0) {
+/**
+ * A marker of the scenario on the table, its middle on [at]. [number]: the one printed on it, from 1. [lasts]: the Turn at whose end it is removed (0: none).
+ * [height]: the inches it stands at ([sceneMarker]).
+ */
+class SceneMarker(val kind: SceneMarkerKind, val number: Int, val at: Pt, val lasts: Int, val height: Double) {
+    /** The cells its middle touches: four on a corner (the Reliquaries), two on an edge, one inside a cell; so it is as near and as high from either side of the table (SIM-63). */
+    val cells: List<Pos> = touched(at)
+    /** King's moves from cell [p] to the nearest of [cells]. */
+    fun steps(p: Pos): Int = cells.minOf { cheb(p, it) }
     /** Removed from the battlefield: a Reliquary whose Turns are over, a cache that is destroyed. */
     var gone = false
     /** The side that has claimed it this Turn; -1 for none. */
     var claimedBy = -1
 }
+
+private fun touched(at: Pt): List<Pos> {
+    fun along(v: Int, c: Int) = if (Math.floorMod(v, Geometry.UNIT) == 0) listOf(c - 1, c) else listOf(c)
+    return along(at.y, at.cell.y).flatMap { y -> along(at.x, at.cell.x).map { x -> Pos(x, y) } }
+}
+
+/** A marker put on the table of this game, at the height of the lowest cell its middle touches: beside a wall, not on top of it, so a model can walk up to it (SIM-63). */
+internal fun GameState.sceneMarker(kind: SceneMarkerKind, number: Int, at: Pt, lasts: Int = 0) = SceneMarker(kind, number, at, lasts, touched(at).minOf { standing(it) })
 
 /** The marker an [Action.Cast] of this file is about. */
 fun GameState.markerOf(a: Action.Cast): SceneMarker? = scene.markers.getOrNull(a.cmd.substringBefore(':').toIntOrNull() ?: -1)
@@ -47,7 +62,7 @@ internal fun GameState.cacheWeapon(m: ModelState, a: Action): WeaponDef? =
 
 /** Inches from the base of [m] to the edge of marker [k], height included. */
 fun GameState.markerGap(m: ModelState, k: SceneMarker): Double =
-    Geometry.edgeDistance(m.at, rad(m), standing(m.pos, m), k.at, Geometry.radius(MARKER_MM), standing(k.at.cell))
+    Geometry.edgeDistance(m.at, rad(m), standing(m.pos, m), k.at, Geometry.radius(MARKER_MM), k.height)
 private fun GameState.byMarker(m: ModelState, k: SceneMarker) = markerGap(m, k) <= 1 + Geometry.EPS
 
 // ---------- setting them up ----------
@@ -56,14 +71,13 @@ private fun GameState.byMarker(m: ModelState, k: SceneMarker) = markerGap(m, k) 
 internal fun relicPoint(b: Board, r: Relic) = Pt((b.fieldLeft + r.x + (if (r.x >= b.zoneDepth) b.parapet else 0)) * Geometry.UNIT, r.y * Geometry.UNIT)
 
 internal fun GameState.placeRelics() {
-    scenario.rules.relics.forEachIndexed { i, r -> scene.markers += SceneMarker(SceneMarkerKind.RELIC, i + 1, relicPoint(board, r), r.lasts) }
+    scenario.rules.relics.forEachIndexed { i, r -> scene.markers += sceneMarker(SceneMarkerKind.RELIC, i + 1, relicPoint(board, r), r.lasts) }
 }
 
 /** Why the Reliquaries of [r] cannot stand on [b]: a model must be able to walk up to each; null when it can. */
 internal fun relicMisfit(b: Board, r: ScenarioRules): String? {
     for (x in r.relics) {
-        val p = relicPoint(b, x)
-        val around = listOf(Pos(p.cell.x - 1, p.cell.y - 1), Pos(p.cell.x, p.cell.y - 1), Pos(p.cell.x - 1, p.cell.y), p.cell)
+        val around = touched(relicPoint(b, x))
         if (around.any { !b.inBounds(it) || !b.passable(it) || b.dangerous(it) }) return Tr.t("scenario.relic_blocked")
     }
     return null
@@ -114,7 +128,7 @@ internal fun GameState.placeCaches(rng: Rng, chooser: (side: Int) -> ((CellCard)
         val best = aiCacheCell(s, cells, rng)
         val card = CellCard(models.first { it.side == s }, Tr.t("scene.cache_title", "k" to k, "n" to total), Tr.t("scene.cache_ask"), cells, best)
         val at = chooser(s)?.invoke(card)?.takeIf { it in cells } ?: best
-        scene.markers += SceneMarker(SceneMarkerKind.CACHE, k, Pt.centreOf(at))
+        scene.markers += sceneMarker(SceneMarkerKind.CACHE, k, Pt.centreOf(at))
         note(DETAIL + Tr.t("log.scene.cache_placed", "side" to side(s), "k" to k, "x" to at.x, "y" to at.y))
     }
 }
@@ -273,12 +287,12 @@ internal fun GameState.markerGoals(m: ModelState): List<Goal> = scene.markers.fi
     val worth = if (k.kind == SceneMarkerKind.RELIC) {
         val turns = minOf((if (k.lasts > 0) k.lasts else maxTurns) - turn + 1, 2)
         // one model is enough for each: with a friend there already the others look for another
-        val kept = models.any { it !== m && it.side == m.side && it.onTable && cheb(it.pos, k.at.cell) <= 2 && byMarker(it, k) }
+        val kept = models.any { it !== m && it.side == m.side && it.onTable && byMarker(it, k) }
         12.0 * r.claimVp * turns * (if (turn >= maxTurns) 2.0 else 1.0) * (if (k.claimedBy >= 0 || kept) 0.5 else 1.0)
     } else if (m.side == scene.attacker) 12.0 * (r.cacheVp + r.cacheKeptVp) else 12.0
     // on it: within 1", with the base in the middle of its cell
     val reach = 1 + rad(m) + Geometry.radius(MARKER_MM)
-    Goal(worth) { p -> if (apart(Pt.centreOf(p), k.at) <= reach) 0 else maxOf(1, cheb(p, k.at.cell) - 1) }
+    Goal(worth) { p -> if (apart(Pt.centreOf(p), k.at) <= reach) 0 else maxOf(1, k.steps(p) - 1) }
 }
 
 /** What claiming the Reliquary or destroying the cache of [a] is worth to the AI, before the chance of it; 0: not worth an ACTION. */
