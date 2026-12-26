@@ -117,7 +117,7 @@
  "general/INFECTION MARKERS": "InfectionMarkersTest.an INFECTION MARKERS attack places Infection Markers, not Blood Markers (Rulebook p26)",
  "general/INFILTRATOR": "AntiochOneOneTest.infiltrators deploy after the others out of sight and 8 inches from the enemy",
  "general/INNATE": "MercenaryV11Test.the other Mercenaries keep their whole kit INNATE",
- "general/IV Trench Warfare": "a scenario the app leaves out",
+ "general/IV Trench Warfare": "TrenchWarfareTest.the VP of the sections at the end of each Turn (p83)",
  "general/IX Fields of Glory": "ScenarioTest.scenario IX scores only its deeds, at the end of the game",
  "general/Impassable Terrain": "GeometryTest.placementP15NoOverlapWithImpassable",
  "general/In Contact": "GeometryTest.contactP15BasesTouching",

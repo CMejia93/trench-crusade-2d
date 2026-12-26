@@ -122,7 +122,8 @@ import tc.engine.sim.notSimulatedRolls
 import tc.engine.sim.objectiveController
 import tc.engine.sim.picksOf
 import tc.engine.sim.dangerousTo
-import tc.engine.sim.minesOnRoute
+import tc.engine.sim.mineMarkers
+import tc.engine.sim.mineRisks
 import tc.engine.sim.planHazards
 import tc.engine.sim.routeTests
 import tc.engine.sim.samaelOdds
@@ -325,7 +326,9 @@ import kotlin.concurrent.Volatile
 @Serializable data class BatteryView(val mine: Boolean, val cells: Set<Pos>, val fired: Boolean)
 
 /** SCENARIOS-23: a marker of the scenario, its middle at ([x], [y]) inches. [owner]: who has claimed it this Turn, 0 = you, 1 = the opponent, -1 = nobody. */
-@Serializable data class MarkerView(val kind: tc.engine.sim.SceneMarkerKind, val number: Int, val x: Float, val y: Float, val at: Pos, val owner: Int = -1, val height: Float = 0f)
+@Serializable data class MarkerView(val kind: tc.engine.sim.SceneMarkerKind, val number: Int, val x: Float, val y: Float, val at: Pos, val owner: Int = -1, val height: Float = 0f,
+    /** SCENARIOS-24, a Mine Marker: live (true) or a dud (false), for the side that set it up and once it is revealed; null while you do not know. */
+    val live: Boolean? = null)
 
 @Serializable data class ViewState(
     val turn: Int, val maxTurns: Int, val scenarioName: String, val models: List<ModelView>,
@@ -370,6 +373,8 @@ import kotlin.concurrent.Volatile
     val waitingMine: Int = 0, val waitingTheirs: Int = 0,
     /** SCENARIOS-23: you attack (true) or defend (false); null in a scenario without the two. */
     val attacking: Boolean? = null,
+    /** SCENARIOS-24: the side with the left Deployment Zone: a scenario may give it to the attacker once the match has begun. */
+    val leftSide: Int = 0,
 ) {
     companion object { val EMPTY = ViewState(0, 0, "", emptyList(), 0, 0, emptyList(), emptyList(), null) }
 }
@@ -643,6 +648,8 @@ class SeatOptions {
     @Serializable data class Choose(val card: tc.engine.sim.ChoiceCard) : Prompt
     /** SIM-12: a rule asks where something goes. Answer with [InteractiveSession.chooseCell]: one of the card's cells, or its `stay`. */
     @Serializable data class ChooseCell(val card: tc.engine.sim.CellCard) : Prompt
+    /** SCENARIOS-24: you defend a scenario that halves your Force (IV, Rulebook p.82): which models play. Answer with [InteractiveSession.pickForce]. */
+    @Serializable data class PickForce(val card: tc.engine.sim.ForceCard) : Prompt
     /**
      * [attacker] attacks your [target] and holds Blood Markers: spend 0..[maxMarkers] of them for -1 DICE each on its Success Roll to hit. [incoming] is what
      * is happening and the chances with 0, 1, 2... spent, from the same resolver and odds as the attacker's preview (its `explain` is the full calculation).
@@ -1073,6 +1080,8 @@ class InteractiveSession(
                     override fun place(carrier: ModelState, anchors: Set<Pos>): Pos =
                         ask(Prompt.DeployAltar(carrier, anchors)) { it is Pos && it in anchors } as Pos
                     override fun choose(card: tc.engine.sim.ChoiceCard): Int = ask(Prompt.Choose(card)) { it is Int && it in card.options.indices } as Int
+                    @Suppress("UNCHECKED_CAST")
+                    override fun force(card: tc.engine.sim.ForceCard): List<Int> = ask(Prompt.PickForce(card)) { a -> a is List<*> && a.all { it is Int } && card.fits(a as List<Int>) } as List<Int>
                     override fun chooseCell(card: tc.engine.sim.CellCard): Pos = ask(Prompt.ChooseCell(card)) { it is Pos && (it in card.options || it == card.stay) } as Pos
                     override fun rapidRedeploy(side: Int): Boolean = ask(Prompt.RapidRedeploy(side)) { it is Boolean } as Boolean
                     override fun redeploy(remaining: List<ModelState>): DeployChoice {
@@ -1316,7 +1325,7 @@ class InteractiveSession(
         }
     } + mineNotes(g, m, plan, later)
     private fun mineNotes(g: GameState, m: ModelState, plan: tc.engine.sim.GameState.Plan, later: Boolean = false): List<String> =
-        g.minesOnRoute(m, plan.cells, later).map { Tr.t("prompt.mine_at_injury_roll", "tX" to it.x, "tY" to it.y) }
+        g.mineRisks(m, plan.cells, later).map { (at, live) -> Tr.t(if (live < 1) "prompt.marker_at" else "prompt.mine_at_injury_roll", "tX" to at.x, "tY" to at.y) }
 
     /**
      * MOVE-14 M2: measures a path through ghosts for the active model, one Move (or one Dash when `dash`), from where it stands: each requested point
@@ -1808,7 +1817,7 @@ class InteractiveSession(
         }
         ViewState(
             g.turn, g.maxTurns, Names.shown(scenario.name),
-            g.models.filter { !it.inside }.map {
+            g.models.filter { !it.inside && !it.benched }.map {
                 ModelView(it.id, glyph(it, side), Names.model(it.def), it.side == side, it.pos, it.status, it.blood, it.def.move, it.activated, g.cost(it),
                     modelId = it.def.id, look = g.models.count { o -> o.side == it.side && o.id < it.id && SpriteRows.baseModel(o.def.id) == SpriteRows.baseModel(it.def.id) },
                     baseMm = it.def.baseMm, heightMm = it.def.heightMm, entryName = g.data.models[it.def.id]?.name?.takeIf { n -> n != it.def.name }?.let { n -> Names.shown(n) }, sin = it.sin, blessing = it.blessing, infection = it.infection, tough = tc.engine.rules.Resolver.hasTough(g.data, it.def.key), weapons = g.data.weaponsOf(it.def).map { w -> w.name },
@@ -1837,7 +1846,9 @@ class InteractiveSession(
             history = synchronized(historyLog) { historyLog.toList() }.let { es -> if (two) es.map { it.told(Tr.lang) } else es },
             activationNo = activationNo, logFrom = maxOf(0, log.size - 200),
             picks = picks, picksTheirs = picksTheirs,
-            markers = g.scene.markers.filter { !it.gone }.map { MarkerView(it.kind, it.number, it.at.x / 100f, it.at.y / 100f, it.at.cell, if (it.claimedBy < 0) -1 else if (it.claimedBy == side) 0 else 1, it.height.toFloat()) },
+            markers = g.scene.markers.filter { !it.gone }.map { MarkerView(it.kind, it.number, it.at.x / 100f, it.at.y / 100f, it.at.cell, if (it.claimedBy < 0) -1 else if (it.claimedBy == side) 0 else 1, it.height.toFloat()) } +
+                g.mineMarkers().map { MarkerView(tc.engine.sim.SceneMarkerKind.MINE, it.number, it.at.x / 100f, it.at.y / 100f, it.at.cell, if (it.side == side) 0 else 1, it.height.toFloat(), it.live.takeIf { _ -> it.known || it.side == side }) },
+            leftSide = g.leftSide,
             waitingMine = g.awaitingOf(side).size, waitingTheirs = g.awaitingOf(1 - side).size,
             attacking = if (g.scene.attacker < 0) null else g.scene.attacker == side,
         )

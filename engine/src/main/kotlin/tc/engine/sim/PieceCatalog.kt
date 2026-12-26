@@ -187,6 +187,7 @@ object PieceCatalog {
                 size("south", false) { TP.canalSideBasin(0, east = false, stepNorth = false) })),
             one("trench-junction", g, { Pos(5, 6) }) { TP.junction() },
             // the first form of a trench, bare cells at table level: known on old maps, no v1.1 trench (Rulebook p.31), so not offered
+            one("trench-work", g, offered = false) { TP.trenchWork() },   // SCENARIOS-24: the sections of Trench Warfare, on their own table
             one("trench-flat", g, offered = false) { TP.trenchSection() }, one("trench-flat-bend", g, offered = false) { TP.trenchBend() },
         )
     }

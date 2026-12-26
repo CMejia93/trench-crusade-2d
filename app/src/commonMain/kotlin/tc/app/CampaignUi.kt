@@ -197,7 +197,7 @@ private fun CampScreen(c: Campaign, onBack: () -> Unit, onStart: (NewMatch) -> U
         val ready = LiveGames.start(data, c, game, c.me, force); keep(ready)
         val side = LiveGames.side(ready, c.me); val f = c.fixtures[game]
         val foe = c.players[f.pair.first { it != c.me }].name
-        onStart(NewMatch(Roster(c.mine.name, emptyMap()), Roster(foe, emptyMap()), Scenario.byId(f.scenario!!), ready.live!!.seed, side, Personality.BALANCED, manualDeploy = true,
+        onStart(NewMatch(Roster(c.mine.name, emptyMap()), Roster(foe, emptyMap()), LiveGames.scenario(ready), ready.live!!.seed, side, Personality.BALANCED, manualDeploy = true,
             format = Tr.t("ui.campaign.game", "n" to c.round), bands = LiveGames.bands(data, ready), campaign = LiveGames.tag(ready)))
     } else ScreenFrame(c.mine.name, onBack) {
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {

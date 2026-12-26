@@ -50,6 +50,10 @@ class Scenario(
         return Scenario(id, name, turns, morale, objectives, vpPerObjectiveEachTurn, deedVp, vpPerTenDucatsTaken, valueWins, { b.sightCache.clear(); b }, mapId, pointObjectives, unscoredDeeds, zoneDepth, infiltratorsNormal, rules)
     }
 
+    /** SCENARIOS-24: the same scenario with side [side] attacking and each side playing with its Force as it is: a campaign has settled both (Rulebook p.51, p.82). */
+    fun attackedBy(side: Int) = if (!rules.force.roles) this else
+        Scenario(id, name, turns, morale, objectives, vpPerObjectiveEachTurn, deedVp, vpPerTenDucatsTaken, valueWins, boardFactory, mapId, pointObjectives, unscoredDeeds, zoneDepth, infiltratorsNormal, rules.copy(force = rules.force.copy(attacker = side)))
+
     /** The same scenario played on another table of the collection. */
     fun withMap(l: MapLayout) = Scenario(id, name, turns, morale, if (objectives.isEmpty()) objectives else Maps.objectivesOf(l).ifEmpty { pointObjectives }, vpPerObjectiveEachTurn, deedVp, vpPerTenDucatsTaken, valueWins, { Maps.board(l) }, l.id, pointObjectives, unscoredDeeds, zoneDepth, infiltratorsNormal, rules)
 
@@ -60,6 +64,7 @@ class Scenario(
      */
     fun misfit(l: MapLayout): String? {
         if (rules.size > 0 && (l.w != rules.size || l.h != rules.size || l.zone != zoneDepth)) return Tr.t("scenario.other_table_size", "size" to rules.size, "zone" to zoneDepth)
+        rules.sections?.let { s -> if (l.digs || Maps.board(l).sectionAreas().size != s.count) return Tr.t("scenario.needs_trench_sections", "n" to s.count) }
         if (rules.relics.isNotEmpty()) relicMisfit(Maps.board(l), rules)?.let { return it }
         if (objectives.isEmpty()) return null
         val b = Maps.board(l)
@@ -132,6 +137,16 @@ class Scenario(
             ),
         )
 
+        /** SCENARIOS-24, Rulebook p.82-83. Its table has the defender's three Trench sections and nothing else in the Deployment Zones; Victory or Death is campaign only. */
+        val IV = Scenario(
+            "IV", "IV - Trench Warfare", 5, true,
+            deedVp = mapOf("Good Hunting" to 1, "Headshot" to 1, "Hold Your Ground" to 1, "Into the Trenches!" to 1, "Survive to Tell the Tale" to 1),
+            boardFactory = { Maps.board(Maps.trenchLine) }, mapId = Maps.trenchLine.id,
+            rules = ScenarioRules(
+                force = ForceRules(roles = true, halved = HalvedForce.DEFENDER), attackerLeft = true, sections = SectionRules(), mines = MineRules(), endRoll = 3, attackerNear = 12,
+            ),
+        )
+
         /** SCENARIOS-23, Rulebook p.89-90. Victory or Death is campaign only. */
         val VII = Scenario(
             "VII", "VII - Supply Raid", 4, true,
@@ -160,7 +175,7 @@ class Scenario(
         val XII = Scenario("XII", "XII - Great War", 5, false, vpPerTenDucatsTaken = true, boardFactory = { Maps.board(Places.factory) }, mapId = Places.factory.id)
 
         /** In the book's order, after the app's own. */
-        val all = listOf(SKIRMISH, I, II, III, VII, IX, XI, XII)
+        val all = listOf(SKIRMISH, I, II, III, IV, VII, IX, XI, XII)
         fun byId(s: String) = all.firstOrNull { it.id.equals(s, true) || it.name.equals(s, true) } ?: error("unknown scenario '$s' (use ${all.joinToString { it.id }})")
     }
 }

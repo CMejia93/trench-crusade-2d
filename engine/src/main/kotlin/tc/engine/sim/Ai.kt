@@ -320,7 +320,7 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
 
     /** SIM-42: expected loss from the mines [m] sets off along [cells]: an Injury Roll and the SHRAPNEL Blood Marker each (Rulebook p.26). */
     private fun mineCost(g: GameState, m: ModelState, cells: List<Pos>): Double =
-        if (g.mines.isEmpty()) 0.0 else g.minesOnRoute(m, cells).size * (selfInjuryValue(g, m, 0) + markerWorth(g, m))
+        if (g.mines.isEmpty()) 0.0 else g.mineRisks(m, cells).sumOf { it.second } * (selfInjuryValue(g, m, 0) + markerWorth(g, m))
 
     /** SIM-42: the chance that the mines on the route of a charge at [t] do not stop it: none goes off, none takes [m] Down, and it does not halt out of reach to defuse one. */
     private fun pastMines(g: GameState, m: ModelState, t: ModelState, plan: GameState.Plan): Double {
@@ -328,7 +328,7 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
         val halt = g.haltStep(m, plan.cells)
         if (halt >= 0) return if (g.reaches(plan.cells[halt], m, t)) g.riskyChance(m) else 0.0
         val stands = 1.0 - Injury.distribution(0, -minOf(3, tc.engine.rules.Resolver.armourOf(g.data, m.def.key)), false).probWhere { it >= 7 }.toDouble()
-        return Math.pow(stands, g.minesOnRoute(m, plan.cells).size.toDouble())
+        return g.mineRisks(m, plan.cells).fold(1.0) { p, (_, live) -> p * (1.0 - live * (1.0 - stands)) }
     }
 
     /** SIM-52: the chance that a Charge at [t] along [plan] arrives: the odds the resolver plays out (Movement as it stands, Charge Bonus, SKIRMISHER), past the mines. */

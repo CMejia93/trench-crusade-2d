@@ -28,7 +28,11 @@ internal const val CACHE_ATTACK = "SUPPLY CACHE"
 /** The size of a marker, for what is measured to its edge: the book prints none, so a round token of 25mm. */
 const val MARKER_MM = 25
 
-@Serializable enum class SceneMarkerKind { RELIC, CACHE }
+@Serializable enum class SceneMarkerKind {
+    RELIC, CACHE,
+    /** SCENARIOS-24: a Mine Marker ([MineMarker]), for the views only: the game keeps them with the mines ([GameState.mines]). */
+    MINE,
+}
 
 /**
  * A marker of the scenario on the table, its middle on [at]. [number]: the one printed on it, from 1. [lasts]: the Turn at whose end it is removed (0: none).

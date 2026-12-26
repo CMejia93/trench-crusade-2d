@@ -694,6 +694,20 @@ object TerrainPieces {
         return c.build(name, "Parapet: the zone trench's 3\" bank, between the Deployment Zone and No Man's Land", kind = FeatureKind.RAISED_GROUND)
     }
 
+    /**
+     * SCENARIOS-24, IV (Rulebook p.82): a Trench section of the defender's Deployment Zone, for the right zone: a corridor of Open ground 4" wide and 8" long at table
+     * level, with raised ground all round it (p.31). The two long banks rise 1", 2", 3" from each end; the short ones are 1" high, so a base of any size walks in and out there.
+     */
+    fun trenchWork(name: String = "Trench section"): Piece {
+        val c = Canvas(6, 10)
+        for (y in 0 until 10) for (x in 0 until 6) when {
+            x == 0 || x == 5 -> c.put(x, y, Terrain.OPEN, minOf(3, y + 1, 10 - y))
+            y == 0 || y == 9 -> c.put(x, y, Terrain.OPEN, 1)
+            else -> c.put(x, y, Terrain.TRENCH)
+        }
+        return c.build(name, "Trench: a 4\" corridor 8\" long with raised ground all round it, walked in and out at both ends", kind = FeatureKind.TRENCH_CORRIDOR, sectionCol = 2)
+    }
+
     /** SCENARIOS-14: how long the sandbag nest on a parapet [len]" long is: 5"-7" on its flat top, in the middle; 0 where there is no room. */
     fun nest(len: Int): Int = minOf(7, len - 4).let { if ((len - it) % 2 != 0) it - 1 else it }.let { if (it < 5) 0 else it }
 

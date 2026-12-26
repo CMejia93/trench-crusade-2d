@@ -156,7 +156,7 @@ class ReinforcementsTest {
 
     @Test fun `scenarios without a limit deploy everybody and roll nothing more`() {
         for (sc in Scenario.all.filter { it.rules.deployCap == 0 }) {
-            val g = auto(sc, band(9), band(9)); assertTrue(g.models.all { it.onTable }, sc.id); assertNull(g.placesLeft(0)); assertTrue(g.scene.markers.isEmpty())
+            val g = auto(sc, band(9), band(9)); assertTrue(g.models.all { it.onTable || it.benched }, sc.id); assertNull(g.placesLeft(0)); assertTrue(g.scene.markers.isEmpty())
         }
     }
 }

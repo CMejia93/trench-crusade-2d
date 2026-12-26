@@ -478,7 +478,7 @@ fun GameState.explainCharge(m: ModelState, plan: Plan, target: ModelState? = nul
     val notes = ArrayList<String>()
     if (incoming) notes += Tr.t("preview.incoming", "rule" to Names.rule("Incoming"))
     if (plan.dive) notes += Tr.t("preview.diving_charge_the_landing_is")
-    for (c in minesOnRoute(m, plan.cells)) notes += Tr.t("preview.charge_sets_off_a_mine", "x" to c.x, "y" to c.y)
+    for ((c, live) in mineRisks(m, plan.cells)) notes += Tr.t(if (live < 1) "preview.charge_meets_a_marker" else "preview.charge_sets_off_a_mine", "x" to c.x, "y" to c.y)
     val evading = target?.let { evadeOdds(m, it) }
     if (target != null && evading != null) notes += Tr.t("preview.skirmisher_is_expected_to_evade", "v" to target.def.name, "v2" to Tr.pct(evading, 0))
     return tc.engine.rules.Explain.charge(Tr.t("preview.charge_reach"), plan.need, moveStat(m), rule, 12, standing, bonuses.size, ok, notes)

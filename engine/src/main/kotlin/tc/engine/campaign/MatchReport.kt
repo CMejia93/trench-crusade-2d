@@ -60,7 +60,7 @@ data class MatchReport(
                 when (g.winner) { side -> Outcome.WIN; 1 - side -> Outcome.LOSS; else -> Outcome.DRAW }, opponent, force, fled,
                 out = ids(mine.filter { !it.alive && !it.freed && ABSOLVED !in it.usedUp }),
                 standing = if (fled) emptyList() else ids(mine.filter { it.alive && it.onTable }),
-                gone = ids(mine.filter { it.freed && it !in victims || ABSOLVED in it.usedUp }), tortured = ids(mine.filter { it in victims }),
+                gone = ids(mine.filter { it.freed && !it.benched && it !in victims || ABSOLVED in it.usedUp }), tortured = ids(mine.filter { it in victims }),
                 deeds = deeds, used = mine.associate { force[it.slot] to usedBy(g.data, it) }.filterValues { it.isNotEmpty() }, ducats = g.pocketed[side],
                 glory = if (fled) 0 else mine.count { it.status == Status.ACTIVE && it.onTable && "screaming-skull" in it.def.gear },
             )

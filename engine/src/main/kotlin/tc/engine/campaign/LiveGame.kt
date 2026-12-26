@@ -41,6 +41,9 @@ object LiveGames {
     fun side(c: Campaign, who: Int): Int = c.live!!.let { l -> if (c.fixtures[l.game].pair[0] == who) l.first else 1 - l.first }
     private fun <T> bySide(l: LiveGame, inPair: List<T>): List<T> = if (l.first == 0) inPair else inPair.reversed()
 
+    /** SCENARIOS-24: the scenario of the live game with the attacker the campaign rolled; each side already plays with its Force ([Rounds.force]). */
+    fun scenario(c: Campaign): Scenario = c.fixtures[c.live!!.game].let { f -> Scenario.byId(f.scenario!!).attackedBy(side(c, f.attacker)) }
+
     /** Names this very match: a match that says another tag is no game of the campaign any more. */
     fun tag(c: Campaign): String = "${c.id}/${c.live!!.seed}"
     /** The campaign a match with this tag belongs to. */
@@ -65,12 +68,14 @@ object LiveGames {
 
 /** A game between two rivals as text, so that a Web Worker can play it. [forces], [names]: by side. */
 @Serializable
-data class RivalGame(val bands: List<Warband>, val forces: List<List<Int>>, val names: List<String>, val scenario: String, val seed: Long, val lang: Lang = Lang.EN) {
+data class RivalGame(val bands: List<Warband>, val forces: List<List<Int>>, val names: List<String>, val scenario: String, val seed: Long, val lang: Lang = Lang.EN,
+    /** SCENARIOS-24: the side that attacks, as the campaign rolled it (Rulebook p.51); -1 in a game saved before. */
+    val attacker: Int = -1) {
     fun encode(): String = Json.encodeToString(serializer(), this)
 
     fun play(data: GameData, cache: OddsCache = OddsCache(data), log: MutableList<String>? = null): List<MatchReport> {
         val dice = SeededRng(seed)
-        val g = Simulator.newGame(data, cache, bands[0], bands[1], aOnLeft = seed % 2 == 0L, rng = dice, log = log, scenario = Scenario.byId(scenario))
+        val g = Simulator.newGame(data, cache, bands[0], bands[1], aOnLeft = seed % 2 == 0L, rng = dice, log = log, scenario = Scenario.byId(scenario).attackedBy(attacker))
         Game(g, arrayOf(HeuristicAi(Personality.BALANCED), HeuristicAi(Personality.BALANCED))).play(dice)
         return (0..1).map { MatchReport.of(g, it, forces[it], names[1 - it]) }
     }
@@ -84,7 +89,7 @@ data class RivalGame(val bands: List<Warband>, val forces: List<List<Int>>, val 
             if (forces.any { it.isEmpty() }) return c to null
             val w = f.pair.map { c.players[it].warband }
             val rng = Campaigns.rng(c); val seed = rng.nextInt(1 shl 30).toLong()
-            return c.copy(rolls = rng.drawn) to RivalGame(listOf(w[0].toWarband(data, forces[0], w[1].name), w[1].toWarband(data, forces[1], w[0].name)), forces, w.map { it.name }, f.scenario!!, seed, Tr.lang)
+            return c.copy(rolls = rng.drawn) to RivalGame(listOf(w[0].toWarband(data, forces[0], w[1].name), w[1].toWarband(data, forces[1], w[0].name)), forces, w.map { it.name }, f.scenario!!, seed, Tr.lang, f.pair.indexOf(f.attacker))
         }
 
         fun encode(reports: List<MatchReport>): String = Json.encodeToString(kotlinx.serialization.builtins.ListSerializer(MatchReport.serializer()), reports)

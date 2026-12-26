@@ -894,6 +894,7 @@ fun GameState.endTurn(rng: Rng) {
         val c = objectiveController(o)
         if (c >= 0) { vp[c] += scenario.vpPerObjectiveEachTurn; note(Tr.t("log.turns.side_holds_objective_vp", "v" to ('A' + c), "oX" to o.x, "oY" to o.y, "vpPerObjectiveEachTurn" to scenario.vpPerObjectiveEachTurn)) }
     }
+    rollForLastTurn(rng)
     if (turn >= maxTurns) endOfGame()
 }
 
