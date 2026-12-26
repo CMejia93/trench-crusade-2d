@@ -97,6 +97,7 @@ class MapEditTest {
             val off = ok(MapEdit.setMirror(t, false)).layout
             assertTrue(off.placements.all { it.single } && !off.mirror)
             assertEquals(Maps.board(t).features.map { it.id to it.cells }, Maps.board(off).features.map { it.id to it.cells }, t.id)
+            if (!t.mirror) continue                                    // SCENARIOS-21: a place has no twins to give back
             val on = ok(MapEdit.setMirror(off, true))
             assertTrue(on.layout.mirror && on.dropped.isEmpty(), "${t.id} dropped ${on.dropped}")
             assertEquals(Maps.board(t).features.map { it.cells }.toSet(), Maps.board(on.layout).features.map { it.cells }.toSet(), "${t.id}: off and on again gives the table back")

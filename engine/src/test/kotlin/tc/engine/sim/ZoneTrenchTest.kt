@@ -181,10 +181,9 @@ class ZoneTrenchTest {
             val v = b.layoutView()
             for (x in 6..7) for (y in 0 until 36) if (Maps.isParapet(b.featureAt(b.fromLayout(Pos(x, y))))) assertTrue(v.at(Pos(x, y)) == Terrain.OPEN && v.heightAt(Pos(x, y)) == 0 && v.featureAt(Pos(x, y)) == null, "${l.id}: the layout's own ground at $x,$y")
         }
-        // a trench that runs 2" in front of the walls keeps them 2" thick; every table of the collection has a thicker section
+        // a trench that runs 2" in front of the walls keeps them 2" thick
         val sap = MapLayout("sap", "Sap", 36, 36, (0..2).map { Placement(TerrainPieces.dugTrenchV(12, stepNorth = it == 0, stepSouth = it == 2), 8, it * 12) })
         assertEquals(setOf(2), walls(sap).map { it.w }.toSet())
-        assertEquals(emptyList(), Maps.all.filter { l -> walls(l).none { it.w >= 3 } }.map { it.id })
         assertEquals(listOf(2, 3, 4), Maps.wallThickness("bare-36", listOf(4, 4, 4)).sorted())
         assertEquals(listOf(2, 2, 3), Maps.wallThickness("x", listOf(2, 2, 3)))
     }

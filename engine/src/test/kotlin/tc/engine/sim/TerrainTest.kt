@@ -218,13 +218,13 @@ class TerrainTest {
     // ---------- trench raider ----------
     @Test
     fun `scenario IX trenches are 6 to 12 inches long and each side can only raid the ones near the enemy zone`() {
-        // SCENARIOS-7 P3: Forward Saps: three zone-trench runs a side and the dug trench in front of each zone in three 12" lengths
+        // SCENARIOS-21: the Canal Docks: three zone-trench runs a side, and the canal down the middle in three 12" lengths, too far from either zone to raid
         val b = Scenario.IX.board()
-        assertEquals(12, b.trenchSections.size)
+        assertEquals(9, b.trenchSections.size)
         assertTrue(b.trenchSections.all { it.size in 6..12 && it.all { c -> b.at(c) == Terrain.TRENCH } })
         val g = game(b, Triple(0, "janissary", p(1, 1)), Triple(1, "azeb-skirmisher", p(38, 12)), sc = Scenario.IX)  // side A on the left
-        assertEquals(6, g.raidSections(0).size)
-        assertEquals(6, g.raidSections(1).size)
+        assertEquals(3, g.raidSections(0).size)
+        assertEquals(3, g.raidSections(1).size)
         assertTrue(g.raidSections(0).all { sec -> sec.all { it.x > b.width / 2 } })    // A raids the right-hand trenches
         assertTrue(g.raidSections(1).all { sec -> sec.all { it.x < b.width / 2 } })
     }
