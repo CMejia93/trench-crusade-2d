@@ -158,7 +158,8 @@ internal fun GameState.goals(m: ModelState): List<Goal> {
     if (scenario.vpPerObjectiveEachTurn == 0) return emptyList()
     val turns = minOf((maxTurns - turn + 1).coerceAtLeast(1), 3)
     return scenario.objectives.mapIndexed { i, o ->
-        val last = if (i == scene.priority[m.side]) 12.0 * r.priorityVp else 0.0
+        // SIM-60: a side knows only its own top priority, not that of an enemy it weighs
+        val last = if (i == scene.priority[m.side] && active.let { it == null || it.side == m.side }) 12.0 * r.priorityVp else 0.0
         val near = r.nearVp * 12.0 * turns
         Goal((scenario.vpPerObjectiveEachTurn * 12.0 * turns + near + last) * (if (objectiveController(o) == m.side) 0.6 else 1.0), near) { board.objectiveSteps(o, it) }
     }
@@ -193,6 +194,33 @@ internal fun GameState.sceneKill(a: ModelState, w: tc.engine.data.WeaponDef, t: 
     }
 }
 
+/**
+ * SIM-60: what it scores the side of [a] to take [t] Out of Action with [w], to the AI: 12 for each Victory Point, as [sceneKill] and [marksDown] would give them; a deed
+ * the side has already counts nothing. [ctx]: the attack, from [aPos] at [tPos]. It reads only what the side of [a] picked itself, never the other's picks.
+ */
+internal fun GameState.sceneKillWorth(a: ModelState, w: tc.engine.data.WeaponDef, t: ModelState, ctx: tc.engine.rules.AttackContext, aPos: Pos, tPos: Pos): Double {
+    val r = scenario.rules; val s = a.side
+    if (r.secretPicks == SecretPicks.NONE || t.side == s) return 0.0
+    val melee = w.kind == WeaponKind.MELEE; val dive = ctx.divingCharge; var n = 0
+    fun open(deed: String) = deed in scenario.deedVp && deed !in deeds[s]
+    fun worth(deed: String) = scenario.deedVp.getValue(deed)
+    if (t.id in scene.marks[s]) {
+        n += r.markVp
+        if (a.id == scene.asset[s] && open("High Risk, High Reward")) n += worth("High Risk, High Reward")
+        if (open("Kill their Leaders") && scene.marks[s].none { it != t.id && model(it).alive }) n += worth("Kill their Leaders")
+    }
+    if (dive && melee) { n += r.diveVp; if (open("Death From Above")) n += worth("Death From Above") }
+    if (open("Castle Raider") && melee && ctx.targetInCover && objectiveAt(tPos) >= 0) n += worth("Castle Raider")
+    if (!melee) {
+        if (open("Down with You")) {
+            val from = objectiveAt(aPos); val on = if (from < 0) -1 else objectiveAt(tPos)
+            if (on >= 0 && from != on && board.objectiveHeight(scenario.objectives[on]) > board.objectiveHeight(scenario.objectives[from])) n += worth("Down with You")
+        }
+        if (open("Sharpshooter") && "ELITE" in t.def.keywords && ctx.range == tc.engine.rules.RangeBand.LONG && (coverKeyword(a) || inCover(t, a, tPos, aPos))) n += worth("Sharpshooter")
+    }
+    return 12.0 * n
+}
+
 /** Back to the Mud (XI, Rulebook p.97): [m] stood at [from], Fell and is Out of Action. [by]: the side that made it Fall; it counts only against the other side. */
 internal fun GameState.sceneFall(m: ModelState, from: Pos?, by: Int?, who: ModelState? = null) {
     if (from != null && by != null && by != m.side && !m.alive && "Back to the Mud" in scenario.deedVp && objectiveAt(from) >= 0) deed(by, "Back to the Mud", who)
@@ -209,11 +237,14 @@ internal fun GameState.marksDown() {
     }
 }
 
+/** Whether [m] can still score Linebreaker (II, Rulebook p.80): its side's Asset, which did not infiltrate. */
+internal fun GameState.linebreaker(m: ModelState): Boolean =
+    "Linebreaker" in scenario.deedVp && m.id == scene.asset[m.side] && m.alive && m.onTable && m.id !in scene.infiltrated && "Linebreaker" !in deeds[m.side]
+
 /** Linebreaker (II, Rulebook p.80): [m]'s Activation has ended; the Asset that did not infiltrate ends it in the enemy Deployment Zone. */
 internal fun GameState.sceneActivationEnd(m: ModelState) {
     guardRelic(m)
-    if ("Linebreaker" !in scenario.deedVp || m.id != scene.asset[m.side] || !m.alive || !m.onTable || m.id in scene.infiltrated || "Linebreaker" in deeds[m.side]) return
-    if (Deployment.inZone(this, 1 - m.side, m.pos)) { reveal(m.side, m); deed(m.side, "Linebreaker", m) }
+    if (linebreaker(m) && Deployment.inZone(this, 1 - m.side, m.pos)) { reveal(m.side, m); deed(m.side, "Linebreaker", m) }
 }
 
 /** The end of a Turn, before the VP for objectives held: II's 1 VP for each objective within 1" of one of a side's models (Rulebook p.80). */
