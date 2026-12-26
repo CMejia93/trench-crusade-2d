@@ -2283,7 +2283,7 @@ class InteractiveSession(
 
         override fun goFirst(g: GameState, side: Int): Boolean {
             if (!blessingPrompts) return true
-            val n = { x: Int -> g.models.count { it.side == x && it.status == tc.engine.sim.Status.ACTIVE } }
+            val n = { x: Int -> g.models.count { it.side == x && it.status == tc.engine.sim.Status.ACTIVE && !it.awaiting } }
             return ask(Prompt.GoFirst(side, g.turn, n(side), n(1 - side))) { it is Boolean } as Boolean
         }
 
