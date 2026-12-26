@@ -22,7 +22,7 @@
 ## Known gaps in audited factions (rules the builder prices or validates but the simulator does not apply)
 - General: Patron Skills (Dragonslayer, Followers of Saint Patrick). No match kit is labelled "not simulated" any more (RULES-34).
 - Tables (SCENARIOS-5): models deploy at ground level only, so a shooter reaches the bank by climbing in its first Activation.
-- New Antioch: Cold Steel discount only in the warband total; Specialist Force campaign parts; Flanking ignores a Scenario that makes Infiltrators deploy normally.
+- New Antioch: Specialist Force campaign parts; Flanking ignores a Scenario that makes Infiltrators deploy normally.
 - Sultanate: nothing (the Grand Cannon gun battery is simulated since SIM-25; the rest since SIM-12).
 - Prussia: the Trench Companion export names the Hauptmann, Stosstruppen and Prussian Yeomen by their New Antioch entries (Builder, game and log use the Prussian names since BUILDER-8); incendiary price 15 now in each model's price too (BUILDER-9).
 - Trench Pilgrims: Broken on the Wheel is simulated (SIM-2 batch 6); the human player's choice screen is SIM-22 (backlog). Cavalcade: Castigator Battle Scar (campaign).

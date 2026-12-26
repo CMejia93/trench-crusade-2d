@@ -403,8 +403,8 @@ class HudLayoutTest {
         rule.onAllNodesWithTag("hud-deploy-rest", useUnmergedTree = true)[0].performClick()
         val end = System.currentTimeMillis() + 10_000
         while (s.prompt is tc.engine.play.Prompt.Deploy && System.currentTimeMillis() < end) Thread.sleep(20)
-        rule.mainClock.advanceTimeBy((SLIDE_MS + 100).toLong())
-        rule.waitForIdle()
+        // TEST-24: the screen hears of the new prompt a moment after the session has it (postToUi), so wait for the row itself
+        rule.waitUntil(10_000) { "hud-deploy" !in boxes() }
         assertFalse("deployment is over: ${s.prompt}", s.prompt is tc.engine.play.Prompt.Deploy)
         assertTrue("the row is gone: ${boxes()}", "hud-deploy" !in boxes())
     }

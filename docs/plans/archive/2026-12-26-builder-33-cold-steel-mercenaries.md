@@ -20,3 +20,12 @@ Commit: `BUILDER: BUILDER-33 Cold Steel halves only what the warband buys (New A
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (Sonnet) | 2026-12-26T06:15:00-05:00 | 2026-12-26T06:42:00-05:00 | 27m | PR 265 | done (Sonnet, tagged Sonnet) |
+
+Started 2026-12-26T06:15:00-05:00 · Resolved 2026-12-26T06:42:00-05:00 · Elapsed 27m · Active 27m
+
+## Outcome (2026-12-26)
+- **Intent:** Cold Steel (Alba) halves only a Melee Weapon the warband buys (New Antioch p.18), not a Mercenary's own INNATE kit (Rulebook p.26).
+- **Applied solution:** `Rosters.coldSteelWeapons` (`Roster.kt`), used by `modelCosts` and `variantDelta`; the campaign's "never below 0" is gone; Cold Steel is no longer flagged not simulated (`faction-rules.json`, the variant's `notSimulated`, 02). Tests: `LineCostsTest`, `CampaignRosterTest` (every template compared). PR 265.
+- **Differs from the plan:** leaving out `d.fixed` also takes the discount off the Combat Medic's Misericordia (7 ducats, never bought), which the plan's sum missed: `na-alba-900-horde-highland-charge` came to 817 of 810. Besides the two Trench Clubs, the Sniper Priest and one Shock Trooper lost their Dum-Dum Bullets: 807 of 810.
+- **Left out:** nothing. **Phone test:** none.

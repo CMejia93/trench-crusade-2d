@@ -533,8 +533,7 @@
     },
     {
      "name": "Cold Steel",
-     "text": "The first copy of each Melee Weapon the warband buys costs half (the first Sword/Axe costs 2, later ones 4).",
-     "sim": false
+     "text": "The first copy of each Melee Weapon the warband buys costs half (the first Sword/Axe costs 2, later ones 4)."
     },
     {
      "name": "Dum-Dum Ammunition",

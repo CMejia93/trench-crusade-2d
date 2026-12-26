@@ -253,9 +253,9 @@ object Rosters {
             for ((i, k) in keys.withIndex()) data.model(k).let { d -> out[i] += (d.weapons + d.gear).count { it == id } * (n - normal) }
         }
         if (v.coldSteel) {
-            val melee = keys.distinct().flatMap { data.model(it).weapons }.distinct().mapNotNull { data.weapons[it] }.filter { it.kind == tc.engine.data.WeaponKind.MELEE && "INNATE" !in it.tags }
+            val melee = keys.distinct().flatMap { coldSteelWeapons(data, data.model(it)) }.distinct()
             for (w in melee) {
-                val i = keys.indexOfFirst { w.id in data.model(it).weapons }
+                val i = keys.indexOfFirst { w in coldSteelWeapons(data, data.model(it)) }
                 if (i >= 0) out[i] -= (v.kitCost[w.id] ?: w.cost) / 2
             }
         }
@@ -309,11 +309,16 @@ object Rosters {
         }
         if (v.coldSteel) {
             // the first copy of each Melee Weapon the warband carries costs half (rounded down) of what it costs here
-            val melee = live.keys.flatMap { data.model(it).weapons }.distinct().mapNotNull { data.weapons[it] }.filter { it.kind == tc.engine.data.WeaponKind.MELEE && "INNATE" !in it.tags }
+            val melee = live.keys.flatMap { coldSteelWeapons(data, data.model(it)) }.distinct()
             for (w in melee) delta -= (v.kitCost[w.id] ?: w.cost) / 2
         }
         return delta
     }
+
+    /** The Melee Weapons [d] paid for, which Cold Steel halves (New Antioch p.18): a Mercenary's INNATE kit is not purchased (Rulebook p.26). */
+    private fun coldSteelWeapons(data: GameData, d: tc.engine.data.ModelDef): List<tc.engine.data.WeaponDef> =
+        if (fullyFixed(d)) emptyList()
+        else d.weapons.filter { it !in d.fixed }.mapNotNull { data.weapons[it] }.filter { it.kind == tc.engine.data.WeaponKind.MELEE && "INNATE" !in it.tags }
 
     /** How many Goetic Powers the model may carry: its entry's, the variant's extra ones, and the Koraktor's. */
     fun powerSlots(data: GameData, v: Variant?, d: tc.engine.data.ModelDef): Int =
