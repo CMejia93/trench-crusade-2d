@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.unit.dp
 import tc.engine.play.ModelView
 import tc.engine.sim.Board
@@ -40,7 +41,9 @@ private val PLANK = Color(0xFF8A6E4A)
 private val DECK_EDGE = Color(0xFFFFD27A)
 
 /** The decks over the tiles: planks the ground shows through, a gold edge and posts (their height is drawn with the other levels', [LevelTags]); with the ground showing, only a dashed outline. */
-internal fun DrawScope.drawDecks(board: Board, overlays: Map<Pos, Overlay>, c: Float, paint: TextPen, icons: Boolean, props: Boolean, level: Int, xs: IntRange, ys: IntRange) {
+internal fun DrawScope.drawDecks(board: Board, overlays: Map<Pos, Overlay>, c: Float, paint: TextPen, icons: Boolean, props: Boolean, level: Int, xs: IntRange, ys: IntRange,
+    /** APP-50: how strongly the props on them show. */
+    fade: Float = 1f) {
     val ew = maxOf(1.5f, c * 0.07f)
     val dash = PathEffect.dashPathEffect(floatArrayOf(c * 0.22f, c * 0.16f))
     for ((p, d) in board.decks) {
@@ -48,7 +51,14 @@ internal fun DrawScope.drawDecks(board: Board, overlays: Map<Pos, Overlay>, c: F
         val x = p.x * c; val y = p.y * c
         fun joins(dx: Int, dy: Int) = board.decks[p.step(dx, dy)]?.h == d.h
         if (level == 1) {
-            if (d.ob > 0) drawTile(d.t, d.h + d.ob, x, y, c, false, paint, icons, d.ob, d.look, props)
+            if (d.ob > 0) {
+                if (fade < 1f) {
+                    drawTile(d.t, d.h + d.ob, x, y, c, false, paint, false, d.ob, d.look, false)
+                    drawIntoCanvas { it.saveLayer(androidx.compose.ui.geometry.Rect(x - c, y - c, x + 2 * c, y + 2 * c), androidx.compose.ui.graphics.Paint().apply { alpha = fade }) }
+                }
+                drawTile(d.t, d.h + d.ob, x, y, c, false, paint, icons, d.ob, d.look, props)
+                if (fade < 1f) drawIntoCanvas { it.restore() }
+            }
             else {
                 val across = joins(0, -1) || joins(0, 1)
                 val tiles = TerrainTiles.now
@@ -60,7 +70,7 @@ internal fun DrawScope.drawDecks(board: Board, overlays: Map<Pos, Overlay>, c: F
                     else drawLine(Color.Black.copy(alpha = 0.3f), Offset(x + s, y), Offset(x + s, y + c), maxOf(1f, c * 0.03f))
                 }
             }
-            if (d.post && props) drawRect(Color(0xFF3A2A18), Offset(x + c * 0.42f, y + c * 0.42f), Size(c * 0.16f, c * 0.16f))
+            if (d.post && props) drawRect(Color(0xFF3A2A18).copy(alpha = fade), Offset(x + c * 0.42f, y + c * 0.42f), Size(c * 0.16f, c * 0.16f))
         }
         overlays[p]?.let { o -> if (level == 1) { if (o in REGIONS) { regionFill(o, x, y, c); regionBorder(o, regionEdges(overlays, p, o), x, y, c) } else overlayCell(o, x, y, c) }
             else drawRect(P.gold.copy(alpha = 0.5f), Offset(x, y), Size(c, c), style = Stroke(ew / 2, pathEffect = dash)) }

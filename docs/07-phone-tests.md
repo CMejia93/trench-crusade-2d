@@ -196,11 +196,11 @@ From: `APP: APP-109`. The PC at https://tc-web.trench2d.workers.dev and the phon
 From: `APP: APP-120 P2d`.
 1. Open https://tc-web.trench2d.workers.dev in the phone's browser, start a Quick match and press 3D. Expect: the table opens within a few seconds. Turn it, zoom and play one attack. **Note whether it is smooth, and the phone and browser.**
 
-### APP-239: time the 3D table on the Samsung again [PHONE]
-From: `APP: APP-239 P3`. The iPhone passed (60 fps). On the Samsung with Brave, not in power saving:
-1. Open https://tc-web.trench2d.workers.dev (reload it once), Options > Show timings on. Start a Quick match, place your models, press 3D and wait until you choose a unit to activate.
-2. Press "Time the 3D table" and touch nothing for about 30 seconds, then tap the box and send the copied text. **Target: "As now" at 45 fps or more** (it was 42).
-3. On both phones, play a turn in 3D. Say if it still feels late after a tap.
+### APP-239: lag on the web page [PHONE]
+From: `APP: APP-239 P2`. Both phones passed the 3D timing (60 fps). On each phone, https://tc-web.trench2d.workers.dev, reloaded once:
+1. Options > Show timings on. Start a Quick match and stay in 2D: tap a unit, Activate, Move, Dash, End. Expect: no visible stop after a tap, and the map as before.
+2. Zoom in and drag the map. Expect: a little softer while it moves, sharp a moment after it rests.
+3. The same turn in 3D. Say if anything still feels late, and send a screenshot of the timings. Not a gate.
 
 ### APP-161: Pass and play [PHONE]
 1. Skirmish > Opponent > Pass and play, pick both warbands (one with Explosive Charges or mines) and Start; two people play a full Turn each. Expect: "Pass the phone to <warband>" comes at each change of player and shows nothing of the other side; the phone does not turn round when it comes up. **Note how long the 3D table takes to come back** after "I have it".
