@@ -39,7 +39,7 @@ object Sounds {
 
     /** The cues with more than one file, `<cue>-1.ogg` up to this number; the others have one, `<cue>-1.ogg`. */
     internal val VARIANTS: Map<String, Int> = mapOf(
-        "dice-roll" to 3, "dice-land" to 3, "step" to 3, "step-heavy" to 3, "pistol" to 3, "rifle" to 3, "burst" to 3, "stab" to 3, "slash" to 3, "blunt" to 3,
+        "dice-roll" to 2, "dice-land" to 3, "step" to 3, "step-heavy" to 3, "pistol" to 3, "rifle" to 3, "burst" to 3, "stab" to 3, "slash" to 3, "blunt" to 3,
         "explosion" to 2, "miss" to 3, "armour" to 3, "wound" to 3, "death" to 3,
     )
     internal val CUES: Set<String> get() = SoundCues.NAMES + UiSound.entries.map { it.file }

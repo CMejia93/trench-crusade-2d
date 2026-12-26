@@ -14,6 +14,7 @@ ORIGINALS is a folder with the packs as downloaded and unpacked; it stays out of
   fade      seconds of fade at the end (0.05)
   gain      decibels over or under its group's loudness (0)
   rate      played this many times as fast (1)
+  with      recordings laid over it, each with the same fields but file, and "at", the seconds it comes after the start; its gain is over or under the first one's loudness
 Every file comes out mono at 44.1 kHz, its attack within 10 ms, as loud as the others of its group."""
 import argparse, array, hashlib, json, math, os, subprocess, sys
 
@@ -58,24 +59,39 @@ def attack(a):
     return next((i for i, x in enumerate(a) if abs(x) >= top > 0), 0)
 
 
-def make(s, originals, out):
+def part(s, name, originals):
+    """The part of one recording that is used, from its attack on, with its fade."""
     path = os.path.join(originals, s["original"])
     with open(path, "rb") as f: digest = hashlib.sha256(f.read()).hexdigest()
-    if digest != s["sha256"]: sys.exit(f"{s['file']}: {path} is not the file that was checked (sha256 {digest})")
+    if digest != s["sha256"]: sys.exit(f"{name}: {path} is not the file that was checked (sha256 {digest})")
     a = decode(path)
     a = a[int(s.get("start", 0) * RATE): int(s["end"] * RATE) if "end" in s else len(a)]
     if s.get("rate", 1) != 1:
         r = s["rate"]; n = int((len(a) - 1) / r)
         a = array.array("f", (a[int(i * r)] + (a[int(i * r) + 1] - a[int(i * r)]) * (i * r % 1) for i in range(n)))
     a = a[max(0, attack(a) - LEAD):][: int(MAX_SECONDS * RATE) - 1]
-    if not a: sys.exit(f"{s['file']}: nothing in that part of {path}")
+    if not a: sys.exit(f"{name}: nothing in that part of {path}")
+    fade(a, s)
+    return a
+
+
+def fade(a, s):
+    for i in range(min(LEAD, len(a))): a[i] *= i / LEAD
+    n = min(len(a), max(1, int(s.get("fade", 0.05) * RATE)))
+    for i in range(n): a[len(a) - 1 - i] *= i / n
+
+
+def make(s, originals, out):
+    a = part(s, s["file"], originals); level = loudness(a)
+    for w in s.get("with", []):
+        b = part(w, s["file"], originals); k = 10 ** ((level + w.get("gain", 0) - loudness(b)) / 20); at = int(w.get("at", 0) * RATE)
+        b = b[: int(MAX_SECONDS * RATE) - 1 - at]
+        a.extend([0.0] * (at + len(b) - len(a)))
+        for i, x in enumerate(b): a[at + i] += x * k
     gain = 10 ** ((LEVEL[s["file"].rsplit("-", 1)[0]] + s.get("gain", 0) - loudness(a)) / 20)
     # a click sharper than the rest of its sound is rounded off, not the whole sound turned down
     def soft(x): return x if abs(x) <= PEAK / 2 else math.copysign(PEAK / 2 + PEAK / 2 * math.tanh((abs(x) - PEAK / 2) / (PEAK / 2)), x)
     a = array.array("f", (soft(x * gain) for x in a))
-    for i in range(min(LEAD, len(a))): a[i] *= i / LEAD
-    n = min(len(a), max(1, int(s.get("fade", 0.05) * RATE)))
-    for i in range(n): a[len(a) - 1 - i] *= i / n
     os.makedirs(out, exist_ok=True)
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(RATE), "-ac", "1", "-i", "-", "-map_metadata", "-1", "-fflags", "+bitexact", "-flags:a", "+bitexact",
                     "-c:a", "libvorbis", "-q:a", "3", os.path.join(out, s["file"] + ".ogg")], input=a.tobytes(), check=True)

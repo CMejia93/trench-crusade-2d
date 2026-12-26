@@ -2,6 +2,7 @@ package tc.app
 
 import java.io.File
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -21,8 +22,8 @@ class SoundFilesTest {
     @Test fun `every file says where it comes from and is CC0`() {
         val told = Json.parseToJsonElement(File("../tools/sounds/sources.json").readText()).jsonObject.getValue("sounds").jsonArray.map { it.jsonObject }
         assertEquals(files.map { it.nameWithoutExtension }, told.map { it.getValue("file").jsonPrimitive.content }.sorted())
-        for (s in told) {
-            val name = s.getValue("file").jsonPrimitive.content
+        val parts: List<Pair<String, JsonObject>> = told.flatMap { s -> (listOf(s) + s["with"]?.jsonArray.orEmpty().map { it.jsonObject }).map { s.getValue("file").jsonPrimitive.content to it } }
+        for ((name, s) in parts) {
             assertEquals(name, "CC0-1.0", s.getValue("licence").jsonPrimitive.content)
             for (k in listOf("page", "author", "title", "read", "sha256")) assertTrue("$name: $k", s[k]?.jsonPrimitive?.content.orEmpty().isNotBlank())
         }
