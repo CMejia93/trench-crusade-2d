@@ -1,0 +1,289 @@
+package tc.engine.sim
+
+import kotlinx.serialization.Serializable
+import tc.engine.data.WeaponDef
+import tc.engine.data.WeaponKind
+import tc.engine.dice.Rng
+import tc.engine.dice.RollResult
+import tc.engine.dice.SuccessRoll
+import tc.engine.i18n.NameKind
+import tc.engine.i18n.Names
+import tc.engine.i18n.Tr
+import tc.engine.platform.HashSet
+import tc.engine.platform.Math
+
+// SCENARIOS-23: the markers of III (Reliquaries, Rulebook p.81) and VII (Supply Caches, p.89): where they stand, the ACTIONS taken with them, the Victory
+// Points and the Glorious Deeds they give. A scenario ACTION is an [Action.Cast] whose `cmd` starts with the marker's place in [SceneState.markers].
+
+private val DETAIL = tc.engine.play.LogText.DETAIL
+private fun side(s: Int) = 'A' + s
+
+/** The Claim Reliquary ACTION (Rulebook p.81): `cmd` is the marker. */
+const val CLAIM_RELIC = "claim-reliquary"
+/** An attack on a Supply Cache (Rulebook p.89): `cmd` is the marker and the weapon's id. */
+const val DESTROY_CACHE = "destroy-cache"
+/** The label of an attack on a cache for [fixedTestParts]. */
+internal const val CACHE_ATTACK = "SUPPLY CACHE"
+
+/** The size of a marker, for what is measured to its edge: the book prints none, so a round token of 25mm. */
+const val MARKER_MM = 25
+
+@Serializable enum class MarkerKind { RELIC, CACHE }
+
+/** A marker of the scenario on the table, its middle on [at]. [number]: the one printed on it, from 1. [lasts]: the Turn at whose end it is removed (0: none). */
+class SceneMarker(val kind: MarkerKind, val number: Int, val at: Pt, val lasts: Int = 0) {
+    /** Removed from the battlefield: a Reliquary whose Turns are over, a cache that is destroyed. */
+    var gone = false
+    /** The side that has claimed it this Turn; -1 for none. */
+    var claimedBy = -1
+}
+
+/** The marker an [Action.Cast] of this file is about. */
+fun GameState.markerOf(a: Action.Cast): SceneMarker? = scene.markers.getOrNull(a.cmd.substringBefore(':').toIntOrNull() ?: -1)
+
+/** The weapon of an attack on a cache; null for every other ACTION. */
+internal fun GameState.cacheWeapon(m: ModelState, a: Action): WeaponDef? =
+    if (a !is Action.Cast || a.spell != DESTROY_CACHE) null else a.cmd.substringAfter(':').let { id -> data.weaponsOf(m.def).firstOrNull { it.id == id } ?: data.weapon(id) }
+
+/** Inches from the base of [m] to the edge of marker [k], height included. */
+fun GameState.markerGap(m: ModelState, k: SceneMarker): Double =
+    Geometry.edgeDistance(m.at, rad(m), standing(m.pos, m), k.at, Geometry.radius(MARKER_MM), standing(k.at.cell))
+private fun GameState.byMarker(m: ModelState, k: SceneMarker) = markerGap(m, k) <= 1 + Geometry.EPS
+
+// ---------- setting them up ----------
+
+/** Where [r] stands on [b]: the book's map is the battlefield, inside the rim. */
+internal fun relicPoint(b: Board, r: Relic) = Pt((b.fieldLeft + r.x) * Geometry.UNIT, r.y * Geometry.UNIT)
+
+internal fun GameState.placeRelics() {
+    scenario.rules.relics.forEachIndexed { i, r -> scene.markers += SceneMarker(MarkerKind.RELIC, i + 1, relicPoint(board, r), r.lasts) }
+}
+
+/** Why the Reliquaries of [r] cannot stand on [b]: a model must be able to walk up to each; null when it can. */
+internal fun relicMisfit(b: Board, r: ScenarioRules): String? {
+    for (x in r.relics) {
+        val p = relicPoint(b, x)
+        val around = listOf(Pos(p.cell.x - 1, p.cell.y - 1), Pos(p.cell.x, p.cell.y - 1), Pos(p.cell.x - 1, p.cell.y), p.cell)
+        if (around.any { !b.inBounds(it) || !b.passable(it) || b.dangerous(it) }) return Tr.t("scenario.relic_blocked")
+    }
+    return null
+}
+
+private fun apart(a: Pt, b: Pt): Double = Math.hypot((a.x - b.x) / 100.0, (a.y - b.y) / 100.0)
+
+/**
+ * The cells a Supply Cache may stand on, whatever caches are there already (Rulebook p.89): more than 6" from the edge of the battlefield, more than 1" from Impassable
+ * terrain, not within 12" of the attacker's Deployment Zone. Measured to the middle of the marker, which stands on ground a model can walk up to.
+ */
+private fun GameState.cacheGround(): List<Pos> {
+    val b = board
+    val blocked = (0 until b.width).flatMap { x -> (0 until b.height).map { Pos(x, it) } }.filter { !b.passable(it) }
+    val left = Deployment.isLeft(this, scene.attacker)
+    val line = if (left) b.fieldLeft + b.zoneDepth else b.fieldRight + 1 - b.zoneDepth
+    return (0 until b.height).flatMap { y -> (b.fieldLeft..b.fieldRight).map { Pos(it, y) } }.filter { c ->
+        val x = c.x + 0.5; val y = c.y + 0.5
+        minOf(minOf(x - b.fieldLeft, b.fieldRight + 1 - x), minOf(y, b.height - y)) > 6 && (if (left) x - line else line - x) > 12 &&
+            b.passable(c) && !b.dangerous(c) && b.heightAt(c) <= 1 && b.deckOver(c) == null &&
+            blocked.none { q -> Geometry.baseToCell(Pt.centreOf(c), 0.0, q) <= 1 + Geometry.EPS }
+    }
+}
+
+/** The cells of [ground] the next cache may go on: more than 6" from every marker [placed], and no second one in the defender's Deployment Zone. */
+private fun GameState.cacheCells(ground: List<Pos>, placed: List<Pt>): List<Pos> {
+    val d = 1 - scene.attacker
+    val full = placed.any { Deployment.inZone(this, d, it.cell) }
+    return ground.filter { c -> placed.none { apart(it, Pt.centreOf(c)) <= 6 + Geometry.EPS } && !(full && Deployment.inZone(this, d, c)) }
+}
+
+/** How many more caches fit after [placed], put down row by row. */
+private fun GameState.cacheRoom(ground: List<Pos>, placed: List<Pt>, want: Int): Int {
+    val all = ArrayList(placed); var n = 0
+    while (n < want) { val c = cacheCells(ground, all).firstOrNull() ?: break; all += Pt.centreOf(c); n++ }
+    return n
+}
+
+/** The players set up the Supply Caches one at a time, the defender first (Rulebook p.89). Only cells that leave room for the rest are offered, while there are any. */
+internal fun GameState.placeCaches(rng: Rng, chooser: (side: Int) -> ((CellCard) -> Pos)?) {
+    val ground = cacheGround(); val total = scenario.rules.caches
+    for (k in 1..total) {
+        val placed = scene.markers.map { it.at }
+        val open = cacheCells(ground, placed)
+        if (open.isEmpty()) { note(DETAIL + Tr.t("log.scene.no_cache_room")); return }
+        val cells = open.filter { cacheRoom(ground, placed + Pt.centreOf(it), total - k) == total - k }.ifEmpty { open }
+        val s = if (k % 2 == 1) 1 - scene.attacker else scene.attacker
+        val best = aiCacheCell(s, cells, rng)
+        val card = CellCard(models.first { it.side == s }, Tr.t("scene.cache_title", "k" to k, "n" to total), Tr.t("scene.cache_ask"), cells, best)
+        val at = chooser(s)?.invoke(card)?.takeIf { it in cells } ?: best
+        scene.markers += SceneMarker(MarkerKind.CACHE, k, Pt.centreOf(at))
+        note(DETAIL + Tr.t("log.scene.cache_placed", "side" to side(s), "k" to k, "x" to at.x, "y" to at.y))
+    }
+}
+
+/** The AI's place for a cache: the defender's far from the attacker and behind cover from it, the attacker's near its own side and in the open. */
+private fun GameState.aiCacheCell(s: Int, cells: List<Pos>, rng: Rng): Pos {
+    val toward = if (Deployment.isLeft(this, scene.attacker)) -1 else 1
+    val mine = if (s == scene.attacker) 1.0 else -1.0
+    return cells.maxBy { c ->
+        val sheltered = (1..2).any { k -> Pos(c.x + toward * k, c.y).let { p -> board.inBounds(p) && board.at(p).let { t -> t == Terrain.COVER || t == Terrain.BLOCKER || t == Terrain.WALL } } }
+        mine * (toward * c.x * 0.5 - (if (sheltered) 3.0 else 0.0)) + rng.nextInt(1000) / 500.0
+    }
+}
+
+// ---------- the ACTIONS ----------
+
+/** The Reliquaries [m] can claim now: within 1" and not claimed this Turn (Rulebook p.81). */
+internal fun GameState.claimable(m: ModelState): List<Int> =
+    if (scenario.rules.relics.isEmpty()) emptyList() else scene.markers.indices.filter { i -> scene.markers[i].let { it.kind == MarkerKind.RELIC && !it.gone && it.claimedBy < 0 && byMarker(m, it) } }
+
+/** The Claim Reliquary ACTION: a Success Roll that is not Risky; on a Success the Reliquary is claimed for the rest of the Turn (Rulebook p.81). */
+internal fun GameState.claimRelic(m: ModelState, a: Action.Cast, rng: Rng) {
+    val k = markerOf(a)!!; val what = "CLAIM RELIQUARY"
+    val dice = testDice(m, blessRoll(m, actionRoll(m, a)!!.net, false, what), false, what)
+    val swapped = taediumSwap(m, what, dice)
+    val rolled = successDice(m.side, dice, rng)
+    val ok = SuccessRoll.classify(rolled.sum) != RollResult.FAILURE
+    taediumOutcome(m, swapped, ok)
+    emit("$what - ${k.number}", m, null, listOf(successStep("CLAIM", dice, rolled)), if (ok) "CLAIMED" else "NOTHING HAPPENS", if (ok) Tone.GOOD else Tone.BAD, success = true)
+    if (!ok) { note(DETAIL + Tr.t("log.scene.claim_fails", "m" to name(m), "n" to k.number)); lanxFail(m); return }
+    k.claimedBy = m.side
+    note(Tr.t("log.scene.claimed", "m" to name(m), "n" to k.number, "side" to side(m.side)))
+    if (scene.claims.getOrPut(m.id) { HashSet() }.let { it.add(k.number); it.size } == 2) deed(m.side, "Relic Hunter")
+}
+
+/**
+ * The attacks [m] can make on a Supply Cache now (Rulebook p.89): a Ranged Attack with a HEAVY weapon, as part of a Shoot ACTION, or a Melee Attack with any weapon
+ * within 1", as part of a Fight ACTION; the ACTIONS are open by the same rules as against an enemy, which a Fight here does not need within 1".
+ */
+internal fun GameState.cacheAttacks(m: ModelState): List<Action.Cast> {
+    if (scenario.rules.caches == 0) return emptyList()
+    val out = ArrayList<Action.Cast>()
+    val guns = if (enemiesOf(m).any { near(it, m) }) emptyList() else openGuns(m, false).filter { "HEAVY" in it.tags }
+    val blades = if (act.fought || act.shotNonAssault || act.harrowFoes.isNotEmpty()) emptyList() else
+        fightWeapons(m).filter { it.kind == WeaponKind.MELEE && it.id != "trample" && it.id != "de-coronate" && copiesLeft(m, it) > 0 }.distinctBy { it.id }
+    if (guns.isEmpty() && blades.isEmpty()) return out
+    scene.markers.forEachIndexed { i, k ->
+        if (k.kind != MarkerKind.CACHE || k.gone) return@forEachIndexed
+        val gap = markerGap(m, k)
+        if (gap <= 1 + Geometry.EPS) for (w in blades) out += Action.Cast(DESTROY_CACHE, cmd = "$i:${w.id}")
+        for (w in guns) if (w.range != null && gap <= w.range + Geometry.EPS && gap >= minRange(w) && seesPoint(m, k.at.cell)) out += Action.Cast(DESTROY_CACHE, cmd = "$i:${w.id}")
+    }
+    return out
+}
+
+/** The attack of [m] with [w] on cache [k]: a small target that Cover protects from a Ranged Attack, and nothing else of its own. */
+internal fun GameState.cacheContext(m: ModelState, w: WeaponDef, k: SceneMarker): tc.engine.rules.AttackContext {
+    val c = k.at.cell; val ranged = w.kind == WeaponKind.RANGED
+    val cover = ranged && (board.onCover(m.pos, c, MARKER_MM) || Sight.coverCached(board, m.at, standing(m.pos, m), baseMm(m), k.at, standing(c), MARKER_MM, heightMm(m), 0))
+    return pointContext(m, w, c).copy(targetInCover = cover, offHand = !ranged && fightOffHand(m, w), attackerDown = m.status == Status.DOWN)
+}
+
+/** Greek Fire and other attacks without a Success Roll cannot miss a cache in their reach. */
+private fun GameState.neverMisses(w: WeaponDef, spec: tc.engine.dice.AttackSpec) = spec.autoHit || w.id == "flame-cannon"
+
+/** The dice of an attack on a cache, for its button; null when it needs no roll. */
+internal fun GameState.cacheRoll(m: ModelState, a: Action.Cast): ActionRoll? {
+    val k = markerOf(a) ?: return null; val w = cacheWeapon(m, a)!!
+    val r = cache.get(cacheContext(m, w, k)).first
+    if (neverMisses(w, r.spec)) return null
+    val parts = r.lines.filter { it.phase == tc.engine.rules.Phase.HIT }.mapNotNull { l -> l.line.amount?.let { l.line.label to it } }
+    val rest = r.spec.hitNet - parts.sumOf { it.second }
+    val risky = "RISKY" in w.tags
+    return ActionRoll(castLabel(a), parts + (if (rest != 0) listOf(Tr.t("scene.other_dice") to rest) else emptyList()), risky, Tr.t("scene.destroy_pass", "n" to k.number),
+        if (risky) Tr.t("preview.nothing_happens_and_the_activation") else Tr.t("scene.destroy_fail"), Tr.t("deed.source.page", "page" to 89), CACHE_ATTACK)
+}
+
+/** How many attacks one use of [w] makes: AUTOMATIC and CLEAVE count as against a model, all at the same cache. */
+internal fun GameState.cacheShots(m: ModelState, w: WeaponDef): Int = if (extraArm(m)) 1 else if (w.kind == WeaponKind.RANGED) autoCount(w) else cleaveCount(w, m)
+
+internal fun GameState.attackCache(m: ModelState, a: Action.Cast, rng: Rng) {
+    val k = markerOf(a)!!; val w = cacheWeapon(m, a)!!; val shown = Names.show(NameKind.WEAPON, w.id, w.name)
+    val ctx = cacheContext(m, w, k)      // before the ACTION is counted: the Off-Hand attack is known by what came before it
+    if (w.kind == WeaponKind.RANGED) countShot(m, w) else { countFight(m, w); m.divingBonus = false }
+    note(Tr.t("log.scene.attacks_cache", "m" to name(m), "weapon" to shown, "n" to k.number))
+    val sure = neverMisses(w, cache.get(ctx).first.spec)
+    for (i in 1..cacheShots(m, w)) {
+        if (over || k.gone || !m.alive || act.ended) break
+        if (sure) emitMotion(Motion.Strike(m.id, Motion.Strike.POINT, w.name, w.kind == WeaponKind.RANGED, "HIT", Status.ACTIVE, FxStyle.of(w), w.id, landedAt = k.at.cell))
+        if (sure || attackPoint(m, k.at.cell, w, ctx, "${w.name} - ${Tr.t("scene.cache", "n" to k.number)}", rng)) destroyCache(m, k)
+        else note(DETAIL + Tr.t("log.scene.cache_stands", "n" to k.number))
+    }
+    if ("RELOAD" in w.tags && !act.ended) { endAct(EndReason.RELOAD, w.name); note(DETAIL + Tr.t("log.attacks.must_reload_activation_ends", "m" to name(m))) }
+}
+
+private fun GameState.destroyCache(m: ModelState, k: SceneMarker) {
+    k.gone = true
+    note(Tr.t("log.scene.cache_destroyed", "m" to name(m), "n" to k.number))
+    if (m.side != scene.attacker) return
+    if (enemiesOf(m).any { near(it, m) }) deed(m.side, "Daring Raid")
+    if (scene.claims.getOrPut(m.id) { HashSet() }.let { it.add(k.number); it.size } == 2) deed(m.side, "Rampage")
+}
+
+// ---------- Victory Points and Glorious Deeds ----------
+
+/** III (Rulebook p.81), the end of a Turn: VP for the Reliquaries claimed; then they can be claimed again, and those whose time is up are removed. */
+internal fun GameState.scoreClaims() {
+    val r = scenario.rules
+    if (r.relics.isEmpty()) return
+    val here = scene.markers.filter { !it.gone }
+    for (s in 0..1) {
+        val n = here.count { it.claimedBy == s }
+        val gain = if (turn >= maxTurns) n * r.lastClaimVp else minOf(n * r.claimVp, r.claimMax)
+        if (gain > 0) { vp[s] += gain; note(Tr.t("log.scene.claims_vp", "side" to side(s), "n" to n, "vp" to gain)) }
+    }
+    for (k in here) {
+        k.claimedBy = -1
+        if (k.lasts in 1..turn) { k.gone = true; note(DETAIL + Tr.t("log.scene.relic_removed", "n" to k.number)) }
+    }
+}
+
+/** VII (Rulebook p.90), the end of the game: the attacker's VP for the caches destroyed, the defender's for those left, and each side's for the enemies Out of Action. */
+internal fun GameState.scoreRaid() {
+    val r = scenario.rules
+    fun score(s: Int, n: Int, each: Int, key: String) { if (n * each > 0) { vp[s] += n * each; note(Tr.t(key, "side" to side(s), "n" to n, "vp" to n * each)) } }
+    if (r.caches > 0) {
+        val left = scene.markers.count { !it.gone }
+        score(scene.attacker, scene.markers.size - left, r.cacheVp, "log.scene.caches_vp")
+        score(1 - scene.attacker, left, r.cacheKeptVp, "log.scene.caches_kept_vp")
+        if (left >= 3) deed(1 - scene.attacker, "Save the Supplies!")
+    }
+    if (r.outVp > 0) for (s in 0..1) score(s, models.count { it.side != s && it.status == Status.OUT && !it.freed }, r.outVp, "log.scene.out_vp")
+}
+
+/** The deeds of III and VII for an enemy [t] that [a] has caused to be taken Out of Action; it still stands where it fell. */
+internal fun GameState.markerKill(a: ModelState, t: ModelState) {
+    if (!scenario.rules.hasMarkers || t.side == a.side) return
+    if (a.enemyKills >= 3) deed(a.side, "Blood Sacrifice")
+    if (scene.markers.any { it.kind == MarkerKind.RELIC && !it.gone && byMarker(t, it) }) deed(a.side, "Protect the Relic")
+    if (scene.attacker == t.side && Geometry.overlapped(t.at, rad(t)).any { Deployment.inZone(this, a.side, it) }) deed(a.side, "Stop Them!")
+}
+
+/** Implacable Control (III, Rulebook p.81): [m] ends its Activation within 1" of Reliquary 5 or 6 in three Turns running. */
+internal fun GameState.guardRelic(m: ModelState) {
+    if ("Implacable Control" !in scenario.deedVp || !m.onTable || scene.markers.none { !it.gone && it.number in 5..6 && byMarker(m, it) }) return
+    val (last, run) = scene.guarding[m.id] ?: (0 to 0)
+    if (last == turn) return
+    val now = if (last == turn - 1) run + 1 else 1
+    scene.guarding[m.id] = turn to now
+    if (now == 3) deed(m.side, "Implacable Control")
+}
+
+/** What the AI wants of the markers ([goals]): a Reliquary for the Turns it can still be claimed in, less when it is claimed; a cache to destroy, or to stand by. */
+internal fun GameState.markerGoals(m: ModelState): List<Goal> = scene.markers.filter { !it.gone }.map { k ->
+    val r = scenario.rules
+    val worth = if (k.kind == MarkerKind.RELIC) {
+        val turns = minOf((if (k.lasts > 0) k.lasts else maxTurns) - turn + 1, 2)
+        12.0 * r.claimVp * turns * (if (turn >= maxTurns) 2.0 else 1.0) * (if (k.claimedBy >= 0) 0.5 else 1.0)
+    } else if (m.side == scene.attacker) 12.0 * (r.cacheVp + r.cacheKeptVp) else 12.0
+    Goal(worth) { p -> maxOf(0, cheb(p, k.at.cell) - 1) }
+}
+
+/** What claiming the Reliquary or destroying the cache of [a] is worth to the AI, before the chance of it; 0: not worth an ACTION. */
+internal fun GameState.markerWorth(m: ModelState, a: Action.Cast): Double {
+    val r = scenario.rules
+    if (a.spell == CLAIM_RELIC) return 12.0 * (if (turn >= maxTurns) r.lastClaimVp else r.claimVp) + 6.0
+    if (m.side != scene.attacker) return 0.0
+    val p = cacheRoll(m, a)?.let { actionChance(m, it) } ?: 1.0
+    var miss = 1.0
+    repeat(cacheShots(m, cacheWeapon(m, a)!!)) { miss *= 1 - p }
+    return 12.0 * (r.cacheVp + r.cacheKeptVp) * (1 - miss)
+}

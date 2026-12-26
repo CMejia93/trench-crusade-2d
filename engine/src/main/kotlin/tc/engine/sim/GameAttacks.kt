@@ -58,7 +58,7 @@ fun GameState.fightOffHand(a: ModelState, w: WeaponDef): Boolean =
  * (even a CLEAVE one), the Off-Hand modifier on the last; with more than one Ranged Weapon its Shoot ACTION makes 1 Ranged Attack with each of up to two
  * of them (even an AUTOMATIC one), one after the other.
  */
-private fun GameState.extraArm(m: ModelState) = "formula-human-hands" in m.def.gear && "formula-additional-arm" in m.def.gear
+internal fun GameState.extraArm(m: ModelState) = "formula-human-hands" in m.def.gear && "formula-additional-arm" in m.def.gear
 private fun GameState.armMelee(m: ModelState) = extraArm(m) && meleeWeapons(m).size > 1
 private fun GameState.armRanged(m: ModelState) = extraArm(m) && rangedWeapons(m).count { "GRENADE" !in it.tags } > 1
 /** May `w` be fired as the second weapon of the Shoot ACTION just taken? */
@@ -288,18 +288,23 @@ private fun GameState.laterTarget(m: ModelState, w: WeaponDef, last: ModelState,
     return choosers[m.side]?.automaticTarget(this, m, w, shot, shots, options, suggested)?.takeIf { it in options } ?: suggested
 }
 
-internal fun GameState.doShoot(m: ModelState, original: ModelState, w0: WeaponDef, rng: Rng, excruciate: Boolean = false) {
-    val w = sacramentWeapon(m, w0)
-    if (w !== w0) note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.cartridge_of_his_wrath_the", "weapon" to Names.show(NameKind.WEAPON, w.id, w.name)))
+/** The Shoot ACTION with [w], whatever it is aimed at: what it leaves open for the rest of the Activation. */
+internal fun GameState.countShot(m: ModelState, w: WeaponDef) {
     act.shot = true
     act.shootOpen = !act.shootOpen || !secondGun(m, w)   // the second weapon of an Additional Arm completes the Shoot ACTION
     act.shots++; act.lastShot = w.id
     if (!isAssault(w)) act.shotNonAssault = true
     if (isHeavy(m, w)) act.heavyShot = true
+    if ("CONSUMABLE" in w.tags) m.usedUp += w.id
+}
+
+internal fun GameState.doShoot(m: ModelState, original: ModelState, w0: WeaponDef, rng: Rng, excruciate: Boolean = false) {
+    val w = sacramentWeapon(m, w0)
+    if (w !== w0) note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.cartridge_of_his_wrath_the", "weapon" to Names.show(NameKind.WEAPON, w.id, w.name)))
+    countShot(m, w)
     // SIM-25: once per Turn, and the model "does not move as part of the same Activation", a STRONG one included (Sultanate p.21)
     val battery = batteryOf(w)
     if (battery != null) { battery.firedTurn = turn; act.heavyShot = true }
-    if ("CONSUMABLE" in w.tags) m.usedUp += w.id
     if (w.id == "flame-cannon") { greekFire(m, original, w, rng); return }
     note(Tr.t(if (battery != null) "log.attacks.fires_the_battery" else "log.attacks.shoots_with", "m" to name(m), "original" to name(original), "weapon" to Names.show(NameKind.WEAPON, w.id, w.name), "v" to (inch(shotGap(m, w, original))), "v2" to (if (w.range != null) " " + Tr.t("log.attacks.of", "range" to w.range) else "")))
     val radius = blastRadius(w)
@@ -431,12 +436,7 @@ private fun GameState.scatterPoint(a: ModelState, w: WeaponDef, from: Pos, radiu
  * Bombard's Echoing Blast takes them all Down, unless a scattered point lands on a model's base (that model takes the DEADLY Injury Roll).
  */
 internal fun GameState.doShootPoint(m: ModelState, at: Pos, w: WeaponDef, rng: Rng) {
-    act.shot = true
-    act.shootOpen = !act.shootOpen || !secondGun(m, w)
-    act.shots++; act.lastShot = w.id
-    if (!isAssault(w)) act.shotNonAssault = true
-    if (isHeavy(m, w)) act.heavyShot = true
-    if ("CONSUMABLE" in w.tags) m.usedUp += w.id
+    countShot(m, w)
     note(Tr.t("log.attacks.shoots_at_a_point_on", "m" to name(m), "weapon" to Names.show(NameKind.WEAPON, w.id, w.name), "atX" to at.x, "atY" to at.y, "v" to (inch(toPoint(m, at))), "v2" to (if (w.range != null) " " + Tr.t("log.attacks.of", "range" to w.range) else "")))
     if (!blastAtPoint(m, at, w, blastRadius(w), rng)) return
     if ("RELOAD" in w.tags && !act.ended) { endAct(EndReason.RELOAD, w.name); note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.must_reload_activation_ends", "m" to name(m))) }
@@ -446,12 +446,19 @@ internal fun GameState.doShootPoint(m: ModelState, at: Pos, w: WeaponDef, rng: R
  * The attack of a BLAST aimed at a point, shared by a Shoot at a point ([doShootPoint]) and Burning Inferno cast at a point (RULES-15, Court p.11):
  * from the Success Roll to the Injury Rolls of the models caught, with `radius` the blast's inches. False when a FUMBLE ended it.
  */
-internal fun GameState.blastAtPoint(m: ModelState, at: Pos, w: WeaponDef, radius: Int, rng: Rng): Boolean = oneAttack { blastAtPoint0(m, at, w, radius, rng) }
+internal fun GameState.blastAtPoint(m: ModelState, at: Pos, w: WeaponDef, radius: Int, rng: Rng): Boolean = oneAttack { blastAtPoint0(m, at, w, radius, pointContext(m, w, at), null, rng) }
 
-private fun GameState.blastAtPoint0(m: ModelState, at: Pos, w: WeaponDef, radius: Int, rng: Rng): Boolean {
-    val (resolved, _) = cache.get(pointContext(m, w, at))
+/** SCENARIOS-23: an attack with any weapon on a marker at [at], which [ctx] describes and [title] names: true when it is a Success. With a BLAST weapon the models around are hit too. */
+internal fun GameState.attackPoint(m: ModelState, at: Pos, w: WeaponDef, ctx: tc.engine.rules.AttackContext, title: String, rng: Rng): Boolean {
+    pointHit = false
+    oneAttack { blastAtPoint0(m, at, w, if (w.kind == WeaponKind.RANGED) blastRadius(w) else 0, ctx, title, rng) }
+    return pointHit
+}
+
+private fun GameState.blastAtPoint0(m: ModelState, at: Pos, w: WeaponDef, radius: Int, ctx: tc.engine.rules.AttackContext, named: String?, rng: Rng): Boolean {
+    val (resolved, _) = cache.get(ctx)
     val spec = resolved.spec
-    val title = Tr.t("card.attacks.point", "weapon" to Names.show(NameKind.WEAPON, w.id, w.name), "atX" to at.x, "atY" to at.y)
+    val title = named ?: Tr.t("card.attacks.point", "weapon" to Names.show(NameKind.WEAPON, w.id, w.name), "atX" to at.x, "atY" to at.y)
     var net = spec.hitNet
     rollNotes.clear()
     // The opponent may still spend the shooter's Blood Markers on the Success Roll; its prompt names the enemy closest to the point.
@@ -469,6 +476,7 @@ private fun GameState.blastAtPoint0(m: ModelState, at: Pos, w: WeaponDef, radius
     val rolled = if (acediaHit) null else successDice(m.side, net, rng)
     lastHitSum = rolled?.sum ?: 0
     val ok = rolled == null || SuccessRoll.classify(rolled.sum, spec.critAt) != RollResult.FAILURE
+    pointHit = ok
     taediumOutcome(m, taediumRisky, ok)
     val steps = listOfNotNull(rolled?.let { successStep("HIT", net, it) })
     if ("FUMBLE" in w.tags && rolled != null && rolled.sum == 2) {
@@ -482,14 +490,15 @@ private fun GameState.blastAtPoint0(m: ModelState, at: Pos, w: WeaponDef, radius
     var victims: List<ModelState>
     if (ok) {
         emit(title, m, null, steps, "HIT", Tone.GOOD)
-        victims = blastHits(at, radius, m).map { it.first }
+        victims = if (radius == 0) emptyList() else blastHits(at, radius, m).map { it.first }
         petals = gloriousAdvance(m, w, at, radius, victims, rng)
     } else {
         emit(title, m, null, steps, if ("SCATTER" in w.tags) "SCATTER" else "MISS", Tone.BAD)
         if ("RISKY" in w.tags && m.id == active?.id) { endAct(EndReason.RISKY_FAILED, "RISKY ${w.name}"); note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.risky_weapon_the_failed_success")) }
         else if (m.id == active?.id && lanxRisky(m)) lanxFail(m)
         val best = if ("SCATTER" in w.tags) scatterPoint(m, w, at, radius) else null
-        if (best == null) { if ("SCATTER" !in w.tags) note(Tr.t("log.attacks.s_misses_the_point", "m" to name(m), "weapon" to Names.show(NameKind.WEAPON, w.id, w.name))); victims = emptyList() }
+        if (radius == 0) victims = emptyList()
+        else if (best == null) { if ("SCATTER" !in w.tags) note(Tr.t("log.attacks.s_misses_the_point", "m" to name(m), "weapon" to Names.show(NameKind.WEAPON, w.id, w.name))); victims = emptyList() }
         else { victims = blastVictims(best, radius, m); direct = best }
     }
     val moved = petals.also { petals = null }
@@ -499,7 +508,7 @@ private fun GameState.blastAtPoint0(m: ModelState, at: Pos, w: WeaponDef, radius
     if (mine) victims = emptyList()
     flight(m, at, landing, direct != null, victims, radius > 0)
     // APP-62: the shot is drawn once, here; the models it catches only react
-    emitMotion(Motion.Strike(m.id, Motion.Strike.POINT, w.name, true, if (mine) "MINE" else if (ok && moved == null) "HIT" else if (landing != null) "SCATTER" else "MISS", Status.ACTIVE, strikeFx(w), w.id, landedAt = landing ?: at))
+    emitMotion(Motion.Strike(m.id, Motion.Strike.POINT, w.name, w.kind == WeaponKind.RANGED, if (mine) "MINE" else if (ok && moved == null) "HIT" else if (landing != null) "SCATTER" else "MISS", Status.ACTIVE, strikeFx(w), w.id, landedAt = landing ?: at))
     blastLanding = landing
     blastPoint = landing?.let { Pt.centreOf(it) }
     val directHit = direct?.let { d -> baseAt(Pt.centreOf(d)) { it in victims } }
@@ -564,6 +573,15 @@ private fun GameState.blastResolve(a: ModelState, w: WeaponDef, t: ModelState, r
 internal fun GameState.bloodFrenzyOpen(m: ModelState) =
     !act.bloodFrenzy && !act.frenzyDeclined && m.id == active?.id && "shark-tooth-talisman" in m.def.gear && "blood-frenzy" !in m.usedUp
 
+/** One attack of a Fight ACTION made with [w], whatever it is aimed at. */
+internal fun GameState.countFight(m: ModelState, w: WeaponDef) {
+    act.fightWeapons += w.id
+    // Annihilator: a Desecrated Saint takes one Fight ACTION per Melee Weapon it carries. Anyone else with a second weapon may use it in the
+    // same Fight ACTION (the Off-Hand attack, -1 DICE): the ACTION is complete once two weapons have been used or none are left.
+    act.fought = if ("annihilator" in m.def.abilities || armMelee(m)) meleeWeapons(m).size <= act.fightWeapons.size
+        else act.fightWeapons.size >= 2 || fightWeapons(m).none { it.id != "trample" && copiesLeft(m, it) > 0 }
+}
+
 internal fun GameState.doFight(m: ModelState, t: ModelState, w: WeaponDef, rng: Rng) {
     if (w.id == "trample") {
         // an ACTION of its own: it ends an open Fight ACTION and takes no place in one
@@ -583,11 +601,7 @@ internal fun GameState.doFight(m: ModelState, t: ModelState, w: WeaponDef, rng: 
     }
     val off = fightOffHand(m, w)
     if (w.id == "de-coronate") m.usedUp += "usurpers-saw-wire"
-    act.fightWeapons += w.id
-    // Annihilator: a Desecrated Saint takes one Fight ACTION per Melee Weapon it carries. Anyone else with a second weapon may use it in the
-    // same Fight ACTION (the Off-Hand attack, -1 DICE): the ACTION is complete once two weapons have been used or none are left.
-    act.fought = if ("annihilator" in m.def.abilities || armMelee(m)) meleeWeapons(m).size <= act.fightWeapons.size
-        else act.fightWeapons.size >= 2 || fightWeapons(m).none { it.id != "trample" && copiesLeft(m, it) > 0 }
+    countFight(m, w)
     if (act.fought) act.harrowFoes = emptySet()       // and so is the second one of a Harrowing Assault
     if (w.id == "de-coronate") act.fought = true      // it takes the place of every Melee Weapon: the Fight ACTION is complete
     note(Tr.t("log.attacks.fights_with", "m" to name(m), "t" to name(t), "weapon" to Names.show(NameKind.WEAPON, w.id, w.name), "v" to (if (off) " " + Tr.t("log.attacks.off_hand_dice") else "")))

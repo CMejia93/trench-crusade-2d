@@ -17,6 +17,14 @@ object ScenarioBrief {
         add(Tr.t(if (s.morale) "scenario.brief.morale" else "scenario.brief.noMorale"))
         if (s.objectives.isNotEmpty() && s.vpPerObjectiveEachTurn > 0) add(Tr.t("scenario.brief.objectives", "n" to s.objectives.size, "vp" to s.vpPerObjectiveEachTurn))
         val r = s.rules
+        if (r.relics.isNotEmpty()) {
+            add(Tr.t("scenario.brief.relics", "n" to r.relics.size, "vp" to r.claimVp, "max" to r.claimMax, "last" to r.lastClaimVp))
+            add(Tr.t("scenario.brief.relics_leave", "a" to numbers(r, 1), "b" to numbers(r, 2)))
+        }
+        if (r.force.roles) add(Tr.t("scenario.brief.roles"))
+        if (r.caches > 0) { add(Tr.t("scenario.brief.caches", "n" to r.caches)); add(Tr.t("scenario.brief.caches_vp", "a" to r.cacheVp, "d" to r.cacheKeptVp)) }
+        if (r.outVp > 0) add(Tr.t("scenario.brief.out", "vp" to r.outVp))
+        if (r.deployCap > 0) add(Tr.t(if (r.attackerCapD3) "scenario.brief.cap_roles" else if (r.bigBasesCountTwo) "scenario.brief.cap_big" else "scenario.brief.cap", "n" to r.deployCap))
         if (r.nearVp > 0) add(Tr.t("scenario.brief.near", "vp" to r.nearVp))
         if (r.controlByHeight) add(Tr.t("scenario.brief.height"))
         if (r.openSides) add(Tr.t("scenario.brief.openSides"))
@@ -29,6 +37,9 @@ object ScenarioBrief {
         if (s.valueWins) add(Tr.t("scenario.brief.value", "n" to GLORY_VALUE))
     }
 
+    /** The numbers of the Reliquaries removed at the end of Turn [turn]. */
+    private fun numbers(r: ScenarioRules, turn: Int) = r.relics.indices.filter { r.relics[it].lasts == turn }.joinToString(", ") { "${it + 1}" }
+
     /** One Glorious Deed as the deeds table shows it. `scored = false`: the book has it, the app cannot score it (shown greyed, worth nothing here). */
     data class DeedRow(val name: String, val how: String, val vp: Int, val source: String, val scored: Boolean)
 
@@ -36,6 +47,8 @@ object ScenarioBrief {
     private val origin = mapOf(
         "Bloodletting" to 79, "Hold Your Ground" to 79, "Lord of War" to 79, "Resist and Bite" to 79, "Suicidal Bravery" to 79,
         "High Risk, High Reward" to 80, "Kill their Leaders" to 80, "Linebreaker" to 80, "Sharpshooter" to 80, "The Other Dragon" to 88,
+        "Blood Sacrifice" to 81, "Implacable Control" to 81, "Protect the Relic" to 81, "Relic Hunter" to 81,
+        "Daring Raid" to 90, "Rampage" to 90, "Save the Supplies!" to 90, "Stop Them!" to 90,
         "Death From Above" to 93, "Elite Hunter" to 93, "No Escape" to 93, "Personal Revenge" to 93,
         "Reaper" to 93, "Risk It All" to 93, "The Real Killer" to 93, "Trench Raider" to 93,
         "Back to the Mud" to 97, "Castle Raider" to 97, "Down with You" to 97, "King of the Hill" to 97,
@@ -53,7 +66,7 @@ object ScenarioBrief {
     fun vpOf(s: Scenario, deed: String): Int = s.deedVp[deed] ?: warbandDeedVp[deed] ?: 0
 
     /** The catalog slug of a deed name: "Hold Your Ground" -> "hold-your-ground". */
-    fun slug(name: String) = name.lowercase().replace(",", "").replace(' ', '-')
+    fun slug(name: String) = name.lowercase().replace(",", "").replace("!", "").replace(' ', '-')
 
     /**
      * The rows of the deeds table for `s`, in the book's order, then the book deeds it cannot score, then the

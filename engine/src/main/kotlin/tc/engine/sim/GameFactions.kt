@@ -264,7 +264,7 @@ internal fun GameState.onOut(m: ModelState) {
     scoreTaken(m)
     marksDown()
     if (silver[m.side] > 0 && "piece-of-silver" in m.def.gear) { silver[m.side] = 0; note(tc.engine.play.LogText.DETAIL + Tr.t("log.factions.silver_lost", "rule" to Names.heading("Luck of the Devil"), "m" to name(m))) }
-    if (m.inside || m.reserve) return
+    if (m.inside || m.reserve || m.awaiting) return
     if ("hellbound-soul-contract" in m.def.gear) for (e in enemiesOf(m).filter { near(it, m) && !negatesFire(it) }) {
         val before = e.blood; addBlood(e, 1, m)
         if (e.blood > before) note(tc.engine.play.LogText.DETAIL + Tr.t("log.factions.fiery_exodus", "rule" to Names.heading("Fiery Exodus"), "m" to name(m), "e" to name(e)))
@@ -443,7 +443,7 @@ fun GameState.placeAltar(al: Altar, anchor: Pos) {
 fun GameState.autoAltars() {
     for (c in models.filter { carriesAltar(it) && altars.none { al -> al.carrier === it } }) {
         val al = setUpPainEngine(c, true)
-        aiAltarAnchor(al)?.let { placeAltar(al, it) }
+        if (!c.awaiting) aiAltarAnchor(al)?.let { placeAltar(al, it) }   // SCENARIOS-23: a reinforcement brings it along
     }
 }
 /** The INJURY DICE the AI adds to a Wrack with Pain: all 3, since the Sin Markers are what the Altar is for and another Wretched can Submit (0 when there is nobody on it). */

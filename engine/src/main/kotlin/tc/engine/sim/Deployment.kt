@@ -344,6 +344,17 @@ object Deployment {
             m.def = m.def.copy(keywords = m.def.keywords + "INFILTRATOR")
             order += Tr.t("deploy.becomes_an_infiltrator", "v" to g.name(m), "rule" to Names.rule("Cartography & Geometry"))
         }
+        // SCENARIOS-23: who attacks, the scenario's own markers, and how many models each side may deploy (III, Rulebook p.81; VII, p.89-90)
+        g.setUpScene(rng, { s -> if (s in choosers) hooks(s)?.let { h -> h::choose } else null }, { s -> if (s in choosers) hooks(s)?.let { h -> h::chooseCell } else null })
+        val capped = g.scenario.rules.deployCap > 0
+        // the places a side keeps for its models that deploy after the others (Infiltrators, Flanking), when it cannot deploy everybody
+        val keep = IntArray(2) { s ->
+            val mine = g.models.filter { it.side == s && it.alive && !it.reserve }
+            val later = mine.filter { g.phaseOf(it) > 0 }.sumOf { g.deployWeight(it) }
+            val most = minOf(later, g.scene.cap[s])
+            if (!capped || most == 0 || later == mine.sumOf { g.deployWeight(it) } || mine.sumOf { g.deployWeight(it) } <= g.scene.cap[s]) 0
+            else (if (s in manual) hooks(s) else null)?.choose(ChoiceCard(Tr.t("scene.keep_title"), Tr.t("scene.keep_ask", "n" to g.scene.cap[s]), (0..most).map { "$it" }, most)) ?: most
+        }
         var turn = firstSide(g, rng)
         val auto = HashSet<Int>()   // the sides that let the AI place the rest
         fun byHand(side: Int) = side in manual && side !in auto
@@ -354,14 +365,22 @@ object Deployment {
             // SIM-25: a gun battery takes its side's place in the order like a unit (Sultanate p.21); the AI deploys its own after its models, next to its crew
             // Trench Companion (Rulebook p.74): it can be deployed immediately after its owner, so it waits for it and its side then goes on with it
             val next = arrayOfNulls<ModelState>(2)
-            fun turnOf(s: Int): List<ModelState> = next[s]?.let { listOf(it) } ?: remaining[s].filter { c -> g.ownerOf(c).let { o -> o == null || o in deployed || !o.alive || o.reserve } }.ifEmpty { remaining[s] }.toList()
+            fun turnOf(s: Int): List<ModelState> = next[s]?.let { listOf(it) } ?: remaining[s].filter { c -> g.ownerOf(c).let { o -> o == null || o in deployed || !o.alive || o.reserve || o.awaiting } }.ifEmpty { remaining[s] }.toList()
             fun guns(s: Int) = if (phase == 0) g.batteriesToDeploy(s).filter { it !in noRoom } else emptyList()
+            // SCENARIOS-23: the models there is no place left for wait as reinforcements; the AI picks whom it deploys, a player by deploying the others
+            fun holdBack(s: Int) {
+                if (!capped) return
+                val room = g.placesLeft(s)!! - (if (phase == 0) keep[s] else 0)
+                val first = if (byHand(s)) remaining[s].filter { g.deployWeight(it) <= room } else g.firstWave(remaining[s], room)
+                for (m in remaining[s].filter { it !in first }) { remaining[s].remove(m); m.holdBack(); order += Tr.t("deploy.waits", "v" to g.name(m)) }
+            }
+            for (s in 0..1) holdBack(s)
             while ((0..1).any { remaining[it].isNotEmpty() || guns(it).isNotEmpty() }) {
                 if (remaining[turn].isEmpty() && guns(turn).isEmpty()) turn = 1 - turn
                 val m: ModelState; val at: Pos; var pt: Pt? = null
                 val asked = byHand(turn) && (remaining[turn].isNotEmpty() || g.batteryAnchors(turn).isNotEmpty())
                 val choice = if (asked) ask(turn, turnOf(turn)) else null   // APP-121: a copy, the screen lists it while Deploy rest empties the live list
-                if (choice == DeployChoice.Auto) auto += turn
+                if (choice == DeployChoice.Auto) { auto += turn; holdBack(turn) }
                 if (choice is DeployChoice.PlaceBattery || (choice !is DeployChoice.Place && remaining[turn].isEmpty())) {
                     val gun = guns(turn).first()
                     val spot = if (choice is DeployChoice.PlaceBattery) choice.at else g.aiBatteryAnchor(turn)
@@ -387,6 +406,7 @@ object Deployment {
                 remaining[turn].remove(m)
                 deployed += m
                 if (phase == 2 && !inZone(g, m.side, at)) g.scene.infiltrated += m.id
+                holdBack(turn)
                 next[turn] = g.companionOf(m)?.takeIf { it in remaining[turn] }
                 order += Tr.t("deploy.deployed_at", "v" to g.name(m), "atX" to at.x, "atY" to at.y, "v2" to (if (phase == 2) " " + Tr.t("deploy.infiltrating") else if (phase == 3 && !inZone(g, m.side, at)) " " + Tr.t("deploy.automaton_destrier") else if (phase == 1 && !inZone(g, m.side, at)) " " + Tr.t("deploy.flanking") else ""))
                 // After the carrier is deployed its Altar of Torment may be set up anywhere wholly inside its Deployment Zone (the carrier no longer carries it).
