@@ -6,8 +6,16 @@ const get = async url => { const r = await fetch(url); if (!r.ok) throw new Erro
 const script = url => new Promise((ok, no) => {
   const s = document.createElement('script'); s.src = url; s.onload = ok; s.onerror = () => { s.remove(); no(new Error(url.pathname)) }; document.head.appendChild(s)
 })
-/** The colours of a canvas's pixels times their alpha, as Filament wants them. */
-const premultiply = d => { for (let i = 0; i < d.length; i += 4) { const a = d[i + 3]; if (a < 255) for (let k = i; k < i + 3; k++) d[k] = Math.round(d[k] * a / 255) } return d }
+/** The colours of a canvas's pixels times their alpha, as Filament wants them. APP-240: most pixels of a sheet are clear or solid and are passed over whole. */
+const premultiply = d => {
+  const whole = new Uint32Array(d.buffer, d.byteOffset, d.length >> 2)
+  for (let n = 0; n < whole.length; n++) {
+    const a = whole[n] >>> 24
+    if (a === 255 || whole[n] === 0) continue
+    for (let k = 4 * n; k < 4 * n + 3; k++) d[k] = d[k] * a / 255 + 0.5
+  }
+  return d
+}
 
 /** APP-240: tells Kotlin's OpenClock how long `work`, a part of opening the table, took. */
 let tell
@@ -44,12 +52,85 @@ export async function open(lost, told) {
 /** APP-239: a phone has one graphics chip, and asking for the fast one once made Safari slower (WebKit bug 276959); a computer may have two. */
 const powerPreference = matchMedia('(hover: none) and (pointer: coarse)').matches ? 'default' : 'high-performance'
 
+/**
+ * APP-240: the shader programs compiled beside the page while the 3D table opens. Filament asks the browser about each program as soon as it has made it (did it
+ * link, where are its inputs), and the browser stops the page until that one is compiled: a second in all. So until [done] Filament gets its answers from the
+ * shaders' own text, what it sets is kept, and what it draws with a program that is not there yet is left out ([missed]). [settle] looks which are ready,
+ * without waiting, and hands them what was kept. Nobody sees those frames: the 2D map still covers the table.
+ */
+class LateShaders {
+  constructor(gl) {
+    const real = this.real = WebGL2RenderingContext.prototype, late = this.late = new Map(), texts = new WeakMap(), parts = new WeakMap()
+    this.gl = gl; this.parallel = gl.getExtension('KHR_parallel_shader_compile'); this.now = null; this.missed = false
+    const own = this.own = {
+      shaderSource: (o, text) => { texts.set(o, text); real.shaderSource.call(gl, o, text) },
+      getShaderParameter: (o, what) => what === gl.COMPILE_STATUS || what === this.parallel?.COMPLETION_STATUS_KHR || real.getShaderParameter.call(gl, o, what),   // one that failed shows when its program is linked
+      attachShader: (p, o) => { parts.set(p, (parts.get(p) ?? '') + (texts.get(o) ?? '')); real.attachShader.call(gl, p, o) },
+      linkProgram: p => { late.set(p, { text: parts.get(p) ?? '', blocks: [], bound: [], places: [], values: new Map() }); real.linkProgram.call(gl, p) },
+      getProgramParameter: (p, what) => {
+        const l = late.get(p)
+        if (l && what === gl.LINK_STATUS) return true
+        if (l && what === gl.ACTIVE_UNIFORMS) return (l.inputs ??= inputs(l.text)).length
+        return real.getProgramParameter.call(gl, p, what)
+      },
+      getActiveUniform: (p, i) => late.get(p)?.inputs[i] ?? real.getActiveUniform.call(gl, p, i),
+      getUniformBlockIndex: (p, name) => {
+        const l = late.get(p)
+        if (!l) return real.getUniformBlockIndex.call(gl, p, name)
+        return new RegExp(`\\buniform\\s+${name}\\s*\\{`).test(l.text) ? l.blocks.push(name) - 1 : gl.INVALID_INDEX
+      },
+      uniformBlockBinding: (p, i, to) => { const l = late.get(p); if (l) l.bound.push([l.blocks[i], to]); else real.uniformBlockBinding.call(gl, p, i, to) },
+      useProgram: p => { this.now = p; if (!late.has(p)) real.useProgram.call(gl, p) },
+      deleteProgram: p => { late.delete(p); real.deleteProgram.call(gl, p) },
+    }
+    for (const draw of ['drawArrays', 'drawElements', 'drawRangeElements', 'drawArraysInstanced', 'drawElementsInstanced'])
+      own[draw] = (...a) => { if (late.has(this.now)) this.missed = true; else real[draw].apply(gl, a) }
+    Object.assign(gl, own)
+    // these stay: Filament keeps the places it was given
+    gl.getUniformLocation = (p, name) => { const l = late.get(p); if (!l) return real.getUniformLocation.call(gl, p, name); const at = { of: l, name }; l.places.push(at); return at }
+    for (const set of Object.getOwnPropertyNames(real)) if (/^uniform(Matrix)?\d/.test(set)) gl[set] = (at, ...a) => {
+      if (!at?.of) return real[set].call(gl, at, ...a)
+      if ('real' in at) return real[set].call(gl, at.real, ...a)
+      const k = a.findIndex(ArrayBuffer.isView)   // a part of Filament's memory, which changes
+      if (k >= 0) a = [...a.slice(0, k), a[k].slice(a[k + 1] ?? 0, a[k + 2] ? a[k + 1] + a[k + 2] : undefined)]
+      at.of.values.set(at.name, [set, at, a])
+    }
+  }
+  /** Hands the programs that are ready what was kept for them; how many are still being compiled. A browser that cannot tell finishes one a call, waiting for it. */
+  settle() {
+    for (const p of [...this.late.keys()]) {
+      if (this.parallel && !this.real.getProgramParameter.call(this.gl, p, this.parallel.COMPLETION_STATUS_KHR)) continue
+      this.finish(p)
+      if (!this.parallel) break
+    }
+    return this.late.size
+  }
+  finish(p) {
+    const { gl, real } = this, l = this.late.get(p); this.late.delete(p)
+    if (!real.getProgramParameter.call(gl, p, gl.LINK_STATUS)) console.error('3D table: a shader failed: ' + real.getProgramInfoLog.call(gl, p))
+    for (const [name, to] of l.bound) { const i = real.getUniformBlockIndex.call(gl, p, name); if (i !== gl.INVALID_INDEX) real.uniformBlockBinding.call(gl, p, i, to) }
+    for (const at of l.places) at.real = real.getUniformLocation.call(gl, p, at.name)
+    if (l.values.size) { real.useProgram.call(gl, p); for (const [set, at, a] of l.values.values()) real[set].call(gl, at.real, ...a) }
+    real.useProgram.call(gl, this.late.has(this.now) ? null : this.now)
+  }
+  /** The table shows: from here on a new program is waited for, so that nothing is ever left out of the picture. */
+  done() { for (const p of [...this.late.keys()]) this.finish(p); for (const k in this.own) delete this.gl[k] }
+}
+/** The inputs outside blocks that a shader's [text] declares, as the browser tells them; those it leaves out as unused have no place later, and setting them does nothing. */
+const inputs = text => {
+  const kinds = new Map([...text.matchAll(/\bstruct\s+(\w+)\s*\{([^}]*)\}/g)].map(m => [m[1], [...m[2].matchAll(/(\w+)\s*;/g)].map(f => f[1])])), all = new Map()
+  for (const [, kind, name, many] of text.matchAll(/^\s*(?:layout\s*\([^)]*\)\s*)?uniform\s+(?:(?:lowp|mediump|highp)\s+)?(\w+)\s+(\w+)\s*(?:\[\s*(\d+)\s*\])?\s*;/gm))
+    for (const f of kinds.get(kind)?.map(f => `${name}.${f}`) ?? [name]) all.set(f, { name: many ? f + '[0]' : f, size: Number(many ?? 1), type: 0 })
+  return [...all.values()]
+}
+
 class Table {
   constructor(F, canvas, stone, mats, lost) {
     if (!canvas.getContext('webgl2', { alpha: false, antialias: false, depth: true, powerPreference })) throw new Error('WebGL 2')
     this.F = F; this.canvas = canvas; this.stone = stone
     this.onLost = e => { e.preventDefault(); if (!this.stopped) lost() }
     canvas.addEventListener('webglcontextlost', this.onLost)
+    this.shaders = new LateShaders(canvas.getContext('webgl2'))
     const engine = this.engine = timed('engine', () => F.Engine.create(canvas, { powerPreference }))
     this.entities = F.EntityManager.get(); this.transforms = engine.getTransformManager(); this.lights = engine.getLightManager()
     this.scene = engine.createScene(); this.view = engine.createView(); this.renderer = engine.createRenderer(); this.swap = engine.createSwapChain()
@@ -66,6 +147,7 @@ class Table {
     ]
     this.w = 0; this.h = 0
     this.moved = false; this.ran = -1; this.raf = 0; this.stopped = false; this.closed = false
+    this.jobs = []
   }
 
   // ---- what is drawn
@@ -214,8 +296,10 @@ class Table {
    * Filament advises to skip a frame when the one before is not finished on the graphics card. APP-239: that came for a third of the frames on a Samsung, and as
    * often on a fast card, with the smallest picture too: in a browser it tells how late the news comes, not how busy the card is. So the frame is drawn; a
    * browser whose card really is behind asks for fewer frames itself. Only while `skips` is on is the advice taken: false, and the frame is not drawn.
+   * APP-240: false too while the table opens and some of its shaders are not compiled yet.
    */
   draw(force) {
+    if (this.shaders?.settle()) return false
     const began = performance.now()
     this.asked = document.timeline.currentTime
     const late = !this.renderer.beginFrame(this.swap), ok = !late || !this.skips || !!force
@@ -223,7 +307,27 @@ class Table {
     this.engine.execute()
     const n = this.notes
     if (n) { n[1] += performance.now() - began; if (late) n[0]++; if (ok && (n.length === 2 || n[n.length - 1] !== this.asked)) n.push(this.asked) }
+    if (this.shaders?.missed) { this.shaders.missed = false; return false }
     return ok
+  }
+  /** APP-240: whether the graphics card has done all it was asked up to the first call; asked again each frame, without waiting. */
+  caughtUp() {
+    const gl = this.engine.context
+    if (!this.fence) { this.engine.execute(); this.fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); return false }
+    return gl.isContextLost() || gl.getSyncParameter(this.fence, gl.SYNC_STATUS) === gl.SIGNALED
+  }
+  /** APP-240: the table shows for the first time. */
+  opened() { this.shaders?.done(); this.shaders = null }
+  /** APP-240: [job] in a turn of its own after a frame, one a frame, in the order they came; none after [stop]. */
+  soon(job) { this.jobs.push(job); this.turn() }
+  turn() {
+    if (this.busy || this.stopped || !this.jobs.length) return
+    this.busy = true
+    requestAnimationFrame(() => setTimeout(() => {
+      this.busy = false
+      if (this.stopped) return
+      try { this.jobs.shift()() } finally { this.turn() }
+    }))
   }
 
   // ---- APP-239: "Time the 3D table"
@@ -240,7 +344,7 @@ class Table {
     return (/^ANGLE \([^,]*, (.*), [^,]*\)$/.exec(all)?.[1] ?? all).replace(/ \(0x.*| Direct3D.*/, '')
   }
 
-  stop() { this.layer(true); this.skips = false; this.stopped = true; if (this.raf) cancelAnimationFrame(this.raf); this.raf = 0 }
+  stop() { this.layer(true); this.skips = false; this.stopped = true; this.jobs = []; if (this.raf) cancelAnimationFrame(this.raf); this.raf = 0 }
   close() {
     if (this.closed) return
     this.closed = true; this.stop()

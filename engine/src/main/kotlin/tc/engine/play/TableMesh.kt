@@ -465,11 +465,18 @@ object TableMeshes {
         fun build(glows: List<Pos>) = TableMesh(pos.toFloatArray(), nrm.toFloatArray(), col.toFloatArray(), idx.toIntArray(), glows, srf.toFloatArray())
     }
 
+    private const val ROWS_A_STEP = 16
+
     /**
      * MOVE-17: `decks` false leaves the decks out (the switch shows the ground under them). APP-204: `over`: the cells drawn without the obstacle on them, their
      * ground only (the Eye view's, [EyeCamera.leftOut]); a [WholePiece] with a cell in it is not drawn whole, its other cells each show a fragment, since they still hide.
      */
-    fun build(board: Board, decks: Boolean = true, fired: Set<Pos> = emptySet(), over: Set<Pos> = emptySet()): TableMesh {
+    fun build(board: Board, decks: Boolean = true, fired: Set<Pos> = emptySet(), over: Set<Pos> = emptySet()): TableMesh = parts(board, decks, fired, over).last()!!
+
+    /** APP-240: how many steps [parts] takes for [board]. */
+    fun steps(board: Board): Int = (board.height + ROWS_A_STEP - 1) / ROWS_A_STEP + 1
+    /** APP-240: [build] in steps for a page with one thread: a null after each [ROWS_A_STEP] rows of cells, and last the mesh. */
+    fun parts(board: Board, decks: Boolean = true, fired: Set<Pos> = emptySet(), over: Set<Pos> = emptySet()): Sequence<TableMesh?> = sequence {
         val b = Builder()
         val glows = ArrayList<Pos>()
         fun inside(p: Pos) = board.inBounds(p)
@@ -482,6 +489,7 @@ object TableMeshes {
         val drawnWhole = whole.filter { !it.onPlinth }.flatMapTo(HashSet()) { it.cells }
 
         for (y in 0 until board.height) for (x in 0 until board.width) {
+            if (x == 0 && y > 0 && y % ROWS_A_STEP == 0) yield(null)
             val p = Pos(x, y)
             val g = board.groundAt(p).toDouble()
             val col = solid(p)
@@ -533,6 +541,7 @@ object TableMeshes {
             val oh = board.obstacleAt(p).toDouble()
             if (col == null && oh > 0 && p !in over && p !in drawnWhole) { b.tint = grime(p); prop(b, board, p, g, oh); b.tint = null }
         }
+        yield(null)
         for (y in 0 until board.height) for (x in 0 until board.width) for ((dx, dy) in listOf(1 to 0, 0 to 1)) lintel(b, board, Pos(x, y), dx, dy, over)
         if (decks) for ((p, d) in board.decks) deck(b, board, p, d, over)
         for (i in TrenchDecor.of(board)) decor(b, board, i)
@@ -556,7 +565,7 @@ object TableMeshes {
             cannon(b, p.x + 1.0, p.y + 1.0, board.groundAt(p).toDouble(), p.x + 1 < board.width / 2f)
             b.tint = null
         }
-        return b.build(glows)
+        yield(b.build(glows))
     }
 
     /** SCENARIOS-15: one thing in a trench: a picture on the wall, leaning on it or flat on the floor, or a box or drum of pictures at most 1/2" high. */

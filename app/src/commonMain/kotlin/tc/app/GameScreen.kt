@@ -304,11 +304,14 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     var tapNote by remember { mutableStateOf("") }
     var legend by remember { mutableStateOf(false) }
     // the HD-2D table (3D terrain, models as standing pictures) instead of the flat map; the 3D view is the default on Android, the map on the web (START_3D)
-    var hd by remember { mutableStateOf(keep.hd) }
-    LaunchedEffect(hd) { if (hd && !TABLE_3D) hd = false; keep.hd = hd }   // APP-118: a platform without the 3D table
+    var hd by remember { mutableStateOf(keep.hd && !ONE_THREAD) }
+    // APP-240: on the web the 3D table is made ready under the 2D map, which stays, taps included, until it shows; `hd` says which of them you see
+    var hdOpening by remember { mutableStateOf(keep.hd && ONE_THREAD) }
+    fun show3d(on: Boolean) { hdOpening = on && ONE_THREAD && !hd; if (!hdOpening) hd = on }
+    LaunchedEffect(hd, hdOpening) { if (!TABLE_3D) { hd = false; hdOpening = false }; keep.hd = hd || hdOpening }   // APP-118: a platform without the 3D table
     // a tap on 2D/3D while an action plays: the switch waits for the action to end (APP-18; a second tap cancels it)
     var pendingSwitch by remember { mutableStateOf(false) }
-    LaunchedEffect(acting) { if (!acting && pendingSwitch) { pendingSwitch = false; hd = !hd } }
+    LaunchedEffect(acting) { if (!acting && pendingSwitch) { pendingSwitch = false; show3d(!hd && !hdOpening) } }
     // The animation is consumed when it ends: a board created later (the 2D/3D switch) gets no fx and replays nothing.
     // In 3D the human's own move, dash, retreat or charge plays only a beat (its standee starts walking, then glides the rest of the way)
     // and the game's wait is cut short: the next prompt, with the movement left, arrives at once (APP-25; kept with APP-30's animations).
@@ -555,7 +558,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         setTape(false)
         val at = targeting?.entry?.id?.takeIf { it in sighted } ?: sighted.firstOrNull().takeIf { pointAt == null }
         eyeCam = runCatching { s.state.models.firstOrNull { it.id == at }?.let { tc.engine.play.EyeCamera.lookingAt(s.state, me, it) } ?: tc.engine.play.EyeCamera.start(s.state, me, pointAt) }.getOrNull()
-        hd = true
+        show3d(true)
     }
     val targetDraw: TargetMarks? = if (acting || targeting == null) null else remember(targeting, view, refused) { targetMarks(targeting, view, refused) }
     val armedTarget = if (targeting != null) targeting.entry?.id?.takeIf { it != TargetEntry.POINT && it != view.activeId } else options.firstOrNull { it.action == armed }?.targetId ?: (armed as? Action.Cast)?.targetId?.takeIf { it >= 0 }
@@ -1378,22 +1381,25 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         // APP-239: kept through a look at the 3D table on the web, where painting them again is dear
         val mapPictures = if (ONE_THREAD) remember { TerrainPictures(3) } else null
         val board: @Composable (Modifier) -> Unit = { mod ->
-            if (hd) HdBoardPane(s.state.board, view, overlays, attackable, armedTarget, cam, mod, { p, id, at -> tapMap(p, id, at) }, routeDraw, onHover = { p, id, at -> hover(p, id, at) }, dragCtl, cover = coverMap, auras = auraRings, insets = hudInsets, insetsNow = { hudRects.now?.invoke() ?: hudInsets }, focus = focusCtl,
+            Box(mod) {
+            if (hd || hdOpening) HdBoardPane(s.state.board, view, overlays, attackable, armedTarget, cam, Modifier.fillMaxSize(), { p, id, at -> tapMap(p, id, at) }, routeDraw, onHover = { p, id, at -> hover(p, id, at) }, dragCtl, cover = coverMap, auras = auraRings, insets = hudInsets, insetsNow = { hudRects.now?.invoke() ?: hudInsets }, focus = focusCtl.takeIf { hd },
                 onLong = longPress,
                 fx = play?.fx, fxStart = play?.startedAt, previewId = shownPreviewId, previewFocus = previewFocus,
                 eye = eyeNow, onEyeTurn = { eyeCam = it }, onEyeAim = { p -> if (targeting != null) aimAt(p) else aimPoint(p) }, eyeAimed = pointAt, eyeRange = eyeRange,
                 eyeTargets = eyeTakes, eyeSight = eyeSight, onEyeTarget = { eyeTarget(it) }, eyeGround = pointAim != null,
                 deploying = (prompt as? Prompt.Deploy)?.redeploy == false, ownLeft = { tc.engine.sim.Deployment.isLeft(s.state, s.humanSide) },
                 range = rangeDraw, path = pathDraw,
-                followFx = followFx, flight = toFollow, onFlightDone = { followedId = maxOf(followedId, view.flights.lastOrNull()?.id ?: 0); firedFromEye = false },
-                aimedCell = pointAt.takeIf { pointAim != null }, lock = lockId.takeUnless { cam.freed }, pops = effectPops, filled = filled, marks = placed, level = level, blast = areaDraw?.takeIf { it.blast != null }, targets = targetDraw)
-            else BoardPane(
-                s.state.board, view, overlays, attackable, armedTarget, legend, cam, mod, { p, id, at -> tapMap(p, id, at) },   // a lambda, not ::tap: references to a local function compare equal, so the board kept the first one (and its session) after Undo
+                followFx = followFx, flight = toFollow.takeIf { hd }, onFlightDone = { followedId = maxOf(followedId, view.flights.lastOrNull()?.id ?: 0); firedFromEye = false },
+                aimedCell = pointAt.takeIf { pointAim != null }, lock = lockId.takeUnless { cam.freed }, pops = effectPops, filled = filled, marks = placed, level = level, blast = areaDraw?.takeIf { it.blast != null }, targets = targetDraw,
+                onReady = { if (hdOpening) { hdOpening = false; hd = true } })
+            if (!hd) BoardPane(
+                s.state.board, view, overlays, attackable, armedTarget, legend, cam, Modifier.fillMaxSize().background(P.bg), { p, id, at -> tapMap(p, id, at) },   // a lambda, not ::tap: references to a local function compare equal, so the board kept the first one (and its session) after Undo
                 play?.fx, shownPreviewId, previewFocus, routeDraw, showProps, areaDraw, dragCtl,
                 fxStart = play?.startedAt, cover = coverMap, auras = auraRings, insets = hudInsets, insetsNow = { hudRects.now?.invoke() ?: hudInsets }, focus = focusCtl, onLong = longPress,
                 aimedCell = pointAt.takeIf { pointAim != null }, pops = effectPops, filled = filled, range = rangeDraw, path = pathDraw, marks = placed,
                 onHover = { p, id, at -> hover(p, id, at) }, level = level, targets = targetDraw, lock = lockId.takeUnless { cam.freed }, kept = mapPictures,
             )
+            }
         }
         val tools: @Composable () -> Unit = {
             MapButton("−") { cam.send("out") }
@@ -1444,8 +1450,8 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                 // (the tactical HUD has them all in its camera bar at the upper left instead, APP-48)
                 if (!hudLayout) Column(Modifier.align(Alignment.TopEnd).padding(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.End) {
                     // locked while an action plays: dimmed, a ring shows the time left, and a tap queues the switch (⏳) for when it ends
-                    if (TABLE_3D) ViewSwitchButton(if (pendingSwitch) "⏳" else if (hd) "2D" else "3D", hd, play) {
-                        if (acting) pendingSwitch = !pendingSwitch else hd = !hd
+                    if (TABLE_3D) ViewSwitchButton(if (pendingSwitch) "⏳" else if (hd) "2D" else if (hdOpening) "3D…" else "3D", hd, play) {
+                        if (acting) pendingSwitch = !pendingSwitch else show3d(!hd && !hdOpening)
                     }
                     if (hd) {
                         MapButton("⟲") { cam.send("left") }
@@ -1471,7 +1477,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                     if (!hudLayout && shootAim) MapButton(if (hd && eyeNow != null) "⤢" else "👁") {
                         if (hd && eyeNow != null) eyeCam = null
                         else {
-                            hd = true
+                            show3d(true)
                             eyeCam = s.state.active?.let { m ->
                                 val at = armedTarget ?: nearestOf(eyeTargetIds.toList(), view)
                                 runCatching { s.state.models.firstOrNull { it.id == at }?.let { tc.engine.play.EyeCamera.lookingAt(s.state, m, it) } ?: tc.engine.play.EyeCamera.start(s.state, m) }.getOrNull()
@@ -1546,7 +1552,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                         }
                         // APP-13 phase 4: look from the model's eyes (from 2D it switches to 3D); tap again to come back to the table with the point kept
                         IconBtn(if (eyeCam != null) "⤢" else "👁", {
-                            if (!hd) hd = true      // the Eye view lives in the 3D view: from the 2D map it switches to 3D
+                            if (!hd) show3d(true)      // the Eye view lives in the 3D view: from the 2D map it switches to 3D
                             eyeCam = if (eyeCam != null) null else s.state.active?.let { m -> runCatching { tc.engine.play.EyeCamera.start(s.state, m, at) }.getOrNull() }
                         }, color = P.gold, size = 36)
                         IconBtn("✕", { pointAim = null; pointAt = null; pointPv = null; eyeCam = null; tapNote = "" }, color = P.crimson, size = 36)
@@ -1800,7 +1806,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
             val (camX, camY) = HudLayout.cameraOffset()
             HudCameraBar(
                 eye = hd && eyeNow != null,
-                switch = { if (TABLE_3D) ViewSwitchButton(if (pendingSwitch) "⏳" else if (hd) "2D" else "3D", hd, play, scale = HudLayout.CAMERA_SCALE) { if (acting) pendingSwitch = !pendingSwitch else hd = !hd } },
+                switch = { if (TABLE_3D) ViewSwitchButton(if (pendingSwitch) "⏳" else if (hd) "2D" else if (hdOpening) "3D…" else "3D", hd, play, scale = HudLayout.CAMERA_SCALE) { if (acting) pendingSwitch = !pendingSwitch else show3d(!hd && !hdOpening) } },
                 onCam = { cam.send(it) }, onEyeBack = { eyeCam = null },
                 eyeZoom = eyeNow?.zoom ?: 1.0, onEyeZoom = { f -> eyeCam = eyeCam?.zoomed(f) }, level = levelSwitch,
                 modifier = Modifier.align(Alignment.TopEnd).padding(end = camX, top = camY).hudRect("hud-camera", hudRects, density),
