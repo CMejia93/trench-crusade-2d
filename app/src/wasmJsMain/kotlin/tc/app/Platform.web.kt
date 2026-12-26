@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.asSkiaBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.text.AnnotatedString
@@ -88,7 +89,8 @@ internal actual fun DrawScope.drawPen(pen: TextPen, str: String, x: Float, y: Fl
     drawText(l, topLeft = Offset(if (pen.centred) x - l.size.width / 2f else x, y - l.firstBaseline))
 }
 
-internal actual fun ImageBitmap.withMipmaps() {}
+internal actual val ONE_THREAD = true
+internal actual fun ImageBitmap.finished() { asSkiaBitmap().setImmutable() }
 
 internal actual val EdgeToEdgeDialog = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
 

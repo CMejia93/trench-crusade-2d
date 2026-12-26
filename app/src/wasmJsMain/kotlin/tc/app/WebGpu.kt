@@ -65,6 +65,7 @@ internal external interface PageTable : JsAny {
     fun card(): String
     fun sunShadow(on: Boolean)
     fun layer(on: Boolean)
+    fun skipping(on: Boolean)
     fun watch()
     fun seen(): Float64Array
     fun draw(force: Boolean): Boolean
@@ -147,8 +148,9 @@ internal class WebGpu(private val page: PageTable) : Gpu3d {
         override fun sharpness(most: Double) { this@WebGpu.most = most; put() }
         override fun sunShadow(on: Boolean) = page.sunShadow(on)
         override fun layer(on: Boolean) = page.layer(on)
+        override fun skipping(on: Boolean) = page.skipping(on)
         override fun watch() = page.watch()
-        /** The page's numbers: refused, its own ms, then when each frame was drawn. */
+        /** The page's numbers: late frames, its own ms, then when each frame was drawn. */
         override fun seen(): TableTimes = page.seen().toDoubleArray().let { TableTimes(it.drop(2), it[0].toInt(), it[1]) }
     }
 

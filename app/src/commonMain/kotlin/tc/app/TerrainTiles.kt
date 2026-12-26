@@ -66,6 +66,9 @@ internal class TerrainTiles(strip: ImageBitmap) {
     companion object {
         /** The tiles once loaded; a screen that reads this is drawn again when they come. */
         var now by mutableStateOf<TerrainTiles?>(null)
-        suspend fun load(from: FigureSource) { if (now == null) from.terrain()?.let { now = TerrainTiles(it) } }
+        /** Whether [load] has ended, with or without them. */
+        var tried by mutableStateOf(false)
+            private set
+        suspend fun load(from: FigureSource) { try { if (now == null) from.terrain()?.let { now = TerrainTiles(it) } } finally { tried = true } }
     }
 }

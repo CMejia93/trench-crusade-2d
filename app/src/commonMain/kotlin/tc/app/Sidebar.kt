@@ -476,7 +476,7 @@ internal fun ActionBody(
         is Prompt.Deploy -> {
             val cur = if (p.placesBattery(gunPicked)) null else selected ?: p.remaining.firstOrNull()
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                item { Text(if (p.redeploy) Tr.t("ui.game.deploy.redeploy", "rule" to ruleName("Rapid Redeployment").uppercase()) else Tr.t("ui.game.deploy.select"), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em) }
+                item { Text(if (p.redeploy) Tr.t("ui.game.deploy.redeploy", "rule" to ruleName("Rapid Redeployment").uppercase()) else listOfNotNull(deployLimit(p), Tr.t("ui.game.deploy.select")).joinToString(" · "), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em) }
                 items(p.remaining, key = { it.id }) { m ->
                     view.model(m.id)?.let { mv ->
                         UnitCard(mv, Tr.t("ui.game.unitLine", "move" to mv.move, "weapons" to mv.weapons.joinToString(", ")), m === cur, if (m === cur) Tr.t("ui.game.placing") else null) { select(m) }
@@ -1434,8 +1434,16 @@ private fun BlessingSetAside(markers: Int, chosen: Int, onPick: (Int) -> Unit) {
 /** Spells that are attacks aimed like a ranged attack: their targets are marked on the map and shown with range and the chance to hit. */
 private val ATTACK_SPELLS = setOf("burning-inferno", "necrotic-gaze", "light-of-samael", "fools-reward", "hellfire-spit")
 
-internal fun spellName(spell: String): String =
-    (Holder.data.rules[spell]?.name ?: spell.split('-').joinToString(" ") { w -> w.replaceFirstChar { it.uppercase() } }).substringBefore(" (")
+internal fun spellName(spell: String): String = when (spell) {
+    // SCENARIOS-23: the ACTIONs a scenario gives are no spells of a model
+    tc.engine.sim.CLAIM_RELIC -> Tr.t("scene.claim_action")
+    tc.engine.sim.DESTROY_CACHE -> Tr.t("scene.destroy_action")
+    else -> (Holder.data.rules[spell]?.name ?: spell.split('-').joinToString(" ") { w -> w.replaceFirstChar { it.uppercase() } }).substringBefore(" (")
+}
+
+/** SCENARIOS-23: over the models to deploy: how many places are left, or how many reinforcements still arrive this Turn; null without a limit. */
+internal fun deployLimit(p: Prompt.Deploy): String? =
+    if (p.arriving > 0) Tr.t("ui.game.deploy.arriving", "n" to p.arriving) else if (p.places >= 0 && !p.redeploy) Tr.t("ui.game.deploy.places", "n" to p.places) else null
 
 /** The Classic layout's list for a cast: the spell, then its target, then its cost (the tactical HUD picks the target first, [HudTargetRow]). */
 @Composable

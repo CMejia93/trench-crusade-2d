@@ -25,6 +25,9 @@ import kotlinx.serialization.Serializable
     val fieldStrength: Boolean = true,
 )
 
+/** SCENARIOS-23, III (Rulebook p.81): a Reliquary Marker, [x]" and [y]" from the battlefield's top left corner; removed at the end of Turn [lasts] (0: it stays). */
+@Serializable data class Relic(val x: Int, val y: Int, val lasts: Int = 0)
+
 /**
  * SCENARIOS-22 (`docs/plans/2026-12-25-scenarios-22-scenario-rules-hunt-for-heroes-high-ground.md`): the rules of one scenario past what every scenario has
  * ([Scenario]'s own fields). Every field has a default that means "no such rule", so a scenario names only its own, and a new rule is one field here: the whole
@@ -53,4 +56,23 @@ import kotlinx.serialization.Serializable
     val markVp: Int = 0, val assetVp: Int = 0,
     /** VP at the end of the game for controlling the opponent's top priority objective, and the same for one's own (XI, Rulebook p.97). */
     val priorityVp: Int = 0,
-)
+    /** SCENARIOS-23: how many models a side may deploy; the others are reinforcements, which arrive at the start of each Turn (III, Rulebook p.81; VII, p.90). 0: no limit. */
+    val deployCap: Int = 0,
+    /** The attacker may deploy D3 models more than [deployCap] (VII, Rulebook p.90). */
+    val attackerCapD3: Boolean = false,
+    /** Models on bases of 40mm or larger count as 2 toward [deployCap] (III, Rulebook p.81). */
+    val bigBasesCountTwo: Boolean = false,
+    /** The Reliquary Markers, in the order of their numbers (III, Rulebook p.81). */
+    val relics: List<Relic> = emptyList(),
+    /** VP at the end of a Turn for each Reliquary a side has claimed, no more than [claimMax] in all; in the last Turn [lastClaimVp] for each, with no limit (III, Rulebook p.81). */
+    val claimVp: Int = 0, val claimMax: Int = 0, val lastClaimVp: Int = 0,
+    /** How many Supply Cache Markers the players set up in turn, the defender first (VII, Rulebook p.89). */
+    val caches: Int = 0,
+    /** VP at the end of the game: the attacker's for each cache destroyed, the defender's for each one left (VII, Rulebook p.90). */
+    val cacheVp: Int = 0, val cacheKeptVp: Int = 0,
+    /** VP at the end of the game for each enemy model Out of Action (VII, Rulebook p.90). */
+    val outVp: Int = 0,
+) {
+    /** The table has markers of the scenario's own: Reliquaries or Supply Caches. */
+    val hasMarkers: Boolean get() = relics.isNotEmpty() || caches > 0
+}

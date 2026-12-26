@@ -46,7 +46,7 @@ fun GameState.startTurn(rng: Rng) {
     jointTeam = null; voiceNext = -1
     forcedNext = -1
     lureCaller = null
-    val n = IntArray(2) { s -> models.count { it.side == s && it.status == Status.ACTIVE && "not-of-this-earth" !in it.def.abilities } }
+    val n = IntArray(2) { s -> models.count { it.side == s && it.status == Status.ACTIVE && !it.awaiting && "not-of-this-earth" !in it.def.abilities } }
     initiative = when {
         n[0] < n[1] -> 0
         n[1] < n[0] -> 1
@@ -63,6 +63,8 @@ fun GameState.startTurn(rng: Rng) {
     }
     note(Tr.t("log.turns.turn_side_holds_initiative", "v" to tc.engine.play.LogText.TURN, "turn" to turn, "v2" to ('A' + initiative)))
     startOfTurnTasks()
+    reinforcements(rng)
+    if (over) return
     goSecond = choosers[initiative]?.goFirst(this, initiative) == false
     if (goSecond) note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.side_lets_side_make_the", "v" to ('A' + initiative), "v2" to ('A' + firstSide)))
 }
@@ -142,7 +144,7 @@ private fun GameState.conspicuousConsumption() {
 fun GameState.candidates(side: Int): List<ModelState> {
     // Voice of God: the model it picked is Activated now
     if (voiceNext >= 0) models[voiceNext].let { v -> if (v.side == side && v.alive && !v.activated) return listOf(v) }
-    var all = models.filter { it.side == side && it.alive && !it.activated && (!it.reserve || (turn > 1 && pathCells(it).isNotEmpty())) }
+    var all = models.filter { it.side == side && it.alive && !it.awaiting && !it.activated && (!it.reserve || (turn > 1 && pathCells(it).isNotEmpty())) }
     // Entropy's Arrow: once every other friendly model has Activated, the casters Activate again, whichever the player chooses.
     if (all.isEmpty()) all = models.filter { it.side == side && it.alive && it.deferred }
     // Morphean Mind: the model the opponent chose cannot be the first one this side Activates.
@@ -470,7 +472,7 @@ fun GameState.resumePair(): Boolean {
 
 // ---------- legal actions ----------
 /** The ranged weapons [m] carries that its Activation still lets it Shoot with, whoever is in range; [engaged]: an enemy is within 1" of it. */
-private fun GameState.openGuns(m: ModelState, engaged: Boolean): List<WeaponDef> =
+internal fun GameState.openGuns(m: ModelState, engaged: Boolean): List<WeaponDef> =
     // Vengeful Scripture (Spoken) may target an enemy within 1".
     if (engaged) rangedWeapons(m).filter { it.id == "vengeful-scripture" && !act.shot && !act.shotNonAssault }
     else rangedWeapons(m).filter { w ->
@@ -670,8 +672,9 @@ internal fun GameState.applyAction(a: Action, rng: Rng, checked: Boolean = true)
     riskyFailed = false
     val wasEnded = act.ended
     if (checked) requireLegal(m, a)
-    if (a !is Action.Fight && act.fightWeapons.isNotEmpty()) act.fought = true      // anything else ends the Fight ACTION: no Off-Hand attack later
-    if (a !is Action.Shoot) act.shootOpen = false
+    val atCache = cacheWeapon(m, a)      // SCENARIOS-23: an attack on a Supply Cache is part of a Shoot or Fight ACTION like any other
+    if (a !is Action.Fight && atCache?.kind != tc.engine.data.WeaponKind.MELEE && act.fightWeapons.isNotEmpty()) act.fought = true      // anything else ends the Fight ACTION: no Off-Hand attack later
+    if (a !is Action.Shoot && atCache?.kind != tc.engine.data.WeaponKind.RANGED) act.shootOpen = false
     if (a !is Action.Cast) { acediaActive = m.acedia; m.acedia = false }
     if (a is Action.Move || a is Action.Dash || a is Action.Charge || a is Action.Retreat) m.fortified = false
     // Taking any ACTION other than a Move or Dash closes an open Move / Dash: its unspent inches are lost.
@@ -845,7 +848,7 @@ internal fun GameState.checkElimination() {
     for (s in 0..1) if (livingCount(s) == 0) finish(1 - s, Tr.t("card.turns.side_eliminated", "v" to ('A' + s)))
 }
 
-private fun GameState.finish(w: Int, reason: String) {
+internal fun GameState.finish(w: Int, reason: String) {
     if (over) return
     tally()
     over = true; winner = w; endReason = reason

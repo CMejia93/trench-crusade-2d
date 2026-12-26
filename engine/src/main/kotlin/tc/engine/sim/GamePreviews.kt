@@ -71,6 +71,8 @@ fun GameState.actionRoll(m: ModelState, a: Action.Cast, vs: ModelState? = null):
         ActionRoll(title, (parts.toList() + tending(m, a, t)).filter { it.second != 0 }, risky, pass, fail, src, when (a.spell) { "torture" -> "TORTURE"; "necrotic-gaze" -> "NECROTIC GAZE"; else -> "" })
     val ends = Tr.t("preview.nothing_happens_and_the_activation")
     return when (a.spell) {
+        CLAIM_RELIC -> r(Tr.t("scene.claim_action"), false, Tr.t("scene.claim_pass", "n" to (markerOf(a)?.number ?: 0)), Tr.t("scene.claim_fail"), Tr.t("deed.source.page", "page" to 81))
+        DESTROY_CACHE -> cacheRoll(m, a)
         "aim" -> r(Tr.t("preview.text", "rule" to Names.rule("Aim ACTION")), true, Tr.t("preview.dice_to_this_model_s"), ends, Tr.t("preview.new_antioch_p"), Tr.t("preview.text", "rule" to Names.rule("Aim ACTION")) to 2)
         "god-is-with-us" -> r(Tr.t("preview.text", "rule" to Names.rule("God is With Us! ACTION")), true, Tr.t("preview.blessing_marker_next_to", "v" to (if (self) Tr.t("preview.this_model") else tn)), ends, Tr.t("preview.new_antioch_prussia", "model" to Names.modelNamed("Trench Cleric"), "model2" to Names.modelNamed("Feldkaplan")))
         "treat" -> r(Tr.t("preview.treat_action"), true, if (a.cmd == "stand") Tr.t("preview.stands_up", "tn" to tn) else Tr.t("preview.blood_marker_removed_from", "v" to (if (self) Tr.t("preview.this_model") else tn)), ends, Tr.t("preview.rulebook_p", "rule" to Names.rule("Medi-kit")),

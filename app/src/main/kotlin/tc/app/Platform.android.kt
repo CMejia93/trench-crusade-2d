@@ -72,7 +72,8 @@ internal actual fun DrawScope.drawPen(pen: TextPen, str: String, x: Float, y: Fl
 }
 
 /** Shown smaller than it is painted: mipmaps keep thin lines from shimmering. */
-internal actual fun ImageBitmap.withMipmaps() { asAndroidBitmap().setHasMipMap(true) }
+internal actual val ONE_THREAD = false
+internal actual fun ImageBitmap.finished() { asAndroidBitmap().setHasMipMap(true) }
 
 
 /** The app's private preferences called [name]; the options by default. */

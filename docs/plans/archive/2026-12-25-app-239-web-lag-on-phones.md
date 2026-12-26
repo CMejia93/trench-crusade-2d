@@ -87,7 +87,54 @@ Safari on the iPhone 17 Pro was "way too" laggy, Brave on Android "a bit". So 3D
 - **P3.4** `powerPreference: 'default'` on touch screens only: on a computer with two graphics chips it could pick the slow one. The button cannot compare the two.
 - **On the PC** (headless Chromium, RTX 3060 Laptop, 144 Hz, 3 pixels to the point, one run each): the button works in landscape and portrait. All looks drew 82 to 151 frames a second with no order by size, as in the planner's timing. In landscape Filament refused about a third of the frames in the looks where Compose redraws its layer, and none with that layer still or hidden, nor in "as now, again" after them; in portrait it refused about as many in every look. Unexplained: compare with the phones' "refused".
 
+## The phones' 3D timings, and P3.3 (2026-12-25)
+Frames a second while the table turns, and the page's own ms a frame; portrait, 0.2.1169.
+
+| Look | iPhone 17 Pro, Safari | Samsung, Brave (refused in 1.8 s) |
+|---|---|---|
+| As now (2 pixels to the point) | 60, 12.9 ms | 42, 2.2 ms (32) |
+| Full sharpness (before) | 42, 20.4 ms | 40 (36) |
+| 1.5 pixels to the point | 60, 12.0 ms | 39 (37) |
+| No occlusion / no bloom / no shadow | 60: 14.3 / 5.7 / 13.0 ms | 40 / 39 / 40 |
+| 1.5 pixels, none of the three | 60, 4.4 ms | 40 (35) |
+| Compose's layer still / hidden | 60 / 60 | 57 (6) / 53 (12) |
+| As now, again | 60, 12.7 ms | 42 (32) |
+
+- **iPhone:** the cap of 2 pixels was the fix (42 to 60). Bloom takes over half of the page's time there (12.9 to 5.7 ms of the 16.7 a frame has), so it is the next to go if the iPhone still lags.
+- **Samsung:** nothing about the picture matters, only the refusals: Filament's `beginFrame` advises to skip a frame while the one before is not finished. The PC refuses as often (87 fps of 144 with the smallest picture as with the largest), so in a browser it is late news, not a busy card. `gpu.mjs` now draws all the same. Same PC run, portrait: 136 fps, against 76 with the advice taken.
+- The button has two more looks: "Lighter bloom" (3 steps in place of 6) and "Late frames left out" (as before). Its "refused" is now "late".
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
-| 1 | 2026-12-25T17:36:00-05:00 | 2026-12-25T18:08:36-05:00 | 0h 32m | `eea084e1` | part: P1, P3.1, P3.2, P3.4; gate: 3D timings from both phones |
+| 1 | 2026-12-25T17:36:00-05:00 | 2026-12-25T18:08:36-05:00 | 0h 32m | `2951c053` | part: P1, P3.1, P3.2, P3.4; gate: 3D timings from both phones |
+| 2 | 2026-12-25T21:43:00-05:00 | 2026-12-25T22:09:11-05:00 | 0h 26m | `0dbd6a4d` | part: P3.3; the Samsung then drew 60 (timed 2026-12-25, 0.2.1172) |
+| 3 | 2026-12-25T23:25:00-05:00 | 2026-12-26T00:04:12-05:00 | 0h 39m | `4ad0b143` | done: P2, P4 |
+
+## Outcome (2026-12-26)
+**Intent.** The web page answers a tap at once and draws smoothly on Christian's iPhone 17 Pro and Samsung, in 3D and 2D.
+
+**Applied solution.**
+- **P1, P3 (3D):** see "Session 1: as built" and the timings above. The Samsung timed again on 0.2.1172: 60 frames a second in every look, slowest 5% 17 ms, 47 to 109 "late" that no longer cost a frame; with the late frames left out as before, 36. Both phones are over the target of 45.
+- **P2 (2D), `Board.kt`:** the picture holds the ground alone (`TerrainKey`: board, props, icons, surfaces). Areas, edges, decks, altars and objectives are drawn over it in a layer of their own (`drawOver`), so a tap, a choice or an objective's new owner paints nothing again. `paintSliced` paints a tile at a time and on the web gives the thread back about every 6 ms. `TerrainPictures` keeps them: on the web three (as shown, as while a move is planned, bare), painted at the match's start and kept through a look at the 3D table; on Android two, as before. Until a new one is ready the last of the same table stays.
+- **Not in the plan:** a finished picture is marked unchanging on the web (`finished()`), meant to spare the graphics card a new copy each time it is drawn; not timed apart. Three pictures, not two, as planning a move shows other marks: up to 48 MB on the web.
+- **Zoomed in on the web** the picture is drawn while the camera, a unit or the fade moves, and the sharp tiles 0.25 s after it rests.
+
+**Measured** (headless Chromium, RTX 3060 Laptop, 402x700 at 3 pixels to the point, the same table and warbands, one run each): stretches of work over 50 ms.
+
+| What | Before | After |
+|---|---|---|
+| Match start | 260, 239, 235, 662 ms, more under 121 | 94 ms |
+| Tap a unit | none | none |
+| Activate | 531 ms | none |
+| End, then the AI's Dash (9 s) | 597, 374, 60 ms | none |
+| 2D to 3D, the longest | 681 ms | 516 ms |
+| 3D to 2D | 346, 74 ms | none |
+
+Another table in the same shape had one of 54 ms after End, and in landscape one of 51 ms. So the target of 50 ms is met but for a few ms now and then. Confirming a Move was not timed in 2D: the script did not reach it.
+**Looks:** the match's first picture is the same before and after but for 119 pixels, the counter's digits among them. On the emulator (Android) the map at rest, zoomed in and out, with decks and a Move area draws as it should; the fade was seen only on the web.
+**Tests:** `TerrainPicturesTest` (sliced as in one go, pixel for pixel; kept; what stands in). 470 app tests.
+
+**Left out.** 2D to 3D still stops the page about half a second or more: APP-240 (finding). The map builder's and the calculator's work on the page's thread: APP-241 (finding).
+
+**Phone test.** APP-239 in 07: does a tap still feel late, in 2D and 3D. Not a gate.
