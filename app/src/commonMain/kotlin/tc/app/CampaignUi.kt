@@ -362,11 +362,12 @@ private fun ForceScreen(c: Campaign, game: Int, onBack: () -> Unit, onPlay: (Lis
 /** The Campaign Phase: what happened so far with its dice, and what it asks. Every answer is saved at once. */
 @Composable
 private fun PhaseScreen(c: Campaign, onBack: () -> Unit, keep: (Campaign) -> Unit) {
-    val data = Holder.data; val scope = rememberCoroutineScope()
+    val data = Holder.data; val scope = rememberCoroutineScope(); val device = rememberDevice()
+    HoldWorker(device)
     var view by remember(c.id, c.round) { mutableStateOf<PhaseView?>(null) }
     var busy by remember { mutableStateOf(false) }
     /** Rules and rivals are worked out beside the screen; the campaign is saved as it comes out. */
-    fun work(f: () -> PhaseView) { if (busy) return; busy = true; scope.launch { val v = withContext(Dispatchers.Default) { CampaignAi.play(data, f().campaign) }; view = v; busy = false; keep(v.campaign) } }
+    fun work(f: () -> PhaseView) { if (busy) return; busy = true; scope.launch { val at = withContext(Dispatchers.Default) { f() }; val v = if (CampaignAi.idle(at)) at else device.playPhase(at.campaign); view = v; busy = false; keep(v.campaign) } }
     LaunchedEffect(c.id, c.round) { if (view == null) work { CampaignPhase.view(data, c) } }
     val v = view
     var rivals by remember { mutableStateOf(false) }

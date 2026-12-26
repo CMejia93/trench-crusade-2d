@@ -10,19 +10,15 @@ import tc.engine.sim.Board
 import tc.engine.sim.EditRefusal
 import tc.engine.sim.EditResult
 import tc.engine.sim.MapEdit
-import tc.engine.sim.MapGenSuccess
-import tc.engine.sim.MapGenerator
 import tc.engine.sim.MapLayout
-import tc.engine.sim.MapProfile
-import tc.engine.sim.MapValidator
 import tc.engine.sim.Maps
 import tc.engine.sim.Piece
 import tc.engine.sim.PieceCatalog
 import tc.engine.sim.PieceEntry
 import tc.engine.sim.Placement
-import tc.engine.sim.PlacementFailure
 import tc.engine.sim.Pos
 import tc.engine.sim.Scenario
+import tc.engine.sim.TableCheck
 import kotlin.math.floor
 
 /** A piece as it stands on the table, or its half-turn [twin]; [x], [y] its top left corner in layout cells. */
@@ -49,28 +45,12 @@ internal class Ghost(val cells: Set<Pos>, val twin: Set<Pos>, val bad: Set<Pos> 
 internal class CheckLine(val key: String, val blocks: Boolean, val cells: Set<Pos>)
 
 /** The whole check of [layout]: what blocks it, what it warns about, and which scenarios it suits. */
-internal class Checked(val layout: MapLayout, val lines: List<CheckLine>, val fits: List<Scenario>, val misfits: List<Misfit>) {
+internal class Checked(val layout: MapLayout, check: TableCheck) {
+    val lines: List<CheckLine> = check.lines.map { l -> CheckLine(l.key, l.blocks, l.cells.mapTo(LinkedHashSet()) { Pos(it.x, it.y, it.up) }) }
+    val fits: List<Scenario> = check.fits.map { Scenario.byId(it) }
+    val misfits: List<Misfit> = check.misfits.map { Misfit(Scenario.byId(it.scenario), it.why, it.need, it.have) }
     class Misfit(val scenario: Scenario, val why: String, val need: Int, val have: Int)
     val state: MapState get() = if (lines.any { it.blocks }) MapState.BLOCKED else if (lines.isNotEmpty()) MapState.WARNINGS else MapState.READY
-
-    companion object {
-        /** About how a table is set up in turns, which a finished map is not. */
-        private val NOT_SHOWN = setOf("objectives-placed-first")
-        /** Checks whose id ends in a piece's own id, or in a part of the table. */
-        private val PER_PIECE = listOf("trench-width", "legacy-trench", "route")
-
-        fun keyOf(id: String): String = if (id.startsWith("route-") && id.endsWith("mm")) "route-large" else PER_PIECE.firstOrNull { id.startsWith("$it-") } ?: id
-
-        /** Takes 0.1 to 0.7 s: away from the UI thread where there is another. */
-        fun of(l: MapLayout): Checked {
-            val lines = MapValidator.playable(l).findings.filter { it.check.id !in NOT_SHOWN }.groupBy { keyOf(it.check.id) to it.blocks }
-                .map { (k, all) -> CheckLine(k.first, k.second, all.flatMapTo(LinkedHashSet()) { it.check.cells }) }.sortedByDescending { it.blocks }
-            val fits = ArrayList<Scenario>(); val not = ArrayList<Misfit>()
-            val have = Maps.board(l).objectiveFeatures.size
-            for (s in SCENARIOS) s.misfit(l)?.let { not += Misfit(s, it, s.objectives.size, have) } ?: run { fits += s }
-            return Checked(l, lines, fits, not)
-        }
-    }
 }
 
 /**
@@ -295,15 +275,4 @@ internal fun sizeText(p: Piece): String {
         if ("-rubble" in key) Tr.t("ui.maps.size.rubble") else null,
     )
     return (listOf("${p.w}\" x ${p.h}\"") + more).joinToString(", ")
-}
-
-/**
- * A table made at random, to be changed by hand. [checked]: one the generator accepts, looked for in up to 12 tries (about 0.2 s each on a PC); else, and when none is
- * found, the first it can build.
- */
-internal fun randomTable(seed: Long, checked: Boolean): MapLayout {
-    val profile = MapProfile.SQUARE_36.copy(maxAttempts = 12)
-    if (checked) (MapGenerator.generate(profile, seed) as? MapGenSuccess)?.let { return it.layout }
-    for (attempt in 0..200) try { MapGenerator.build(profile, seed, attempt)?.let { return it } } catch (e: PlacementFailure) { continue }
-    return MapEdit.empty("random", "random")
 }

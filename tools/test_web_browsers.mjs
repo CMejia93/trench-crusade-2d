@@ -41,6 +41,7 @@ async function step(page, url, seconds) {
 
 async function worker(browser, url) {
   const page = await browser.newPage()
+  await step(page, url + 'index.html?desk', 90)
   await step(page, url + 'index.html?room', 240)
   await step(page, url + 'index.html?play', 180)
   const got = await step(page, url + 'index.html?resume', 360)

@@ -64,8 +64,9 @@ import tc.engine.sim.Warband
  * 13 (SCENARIOS-20): [BoardDto.paving], [TerrainFeature.floor] and [TerrainFeature.dress], the roads, floors and new pieces of a table. A match saved with 12 still opens, with none.
  * 14 (SCENARIOS-22): [ScenarioDto.rules], [ViewState.picks] and [ViewState.picksTheirs]. A match saved with 13 still opens.
  * 15 (SCENARIOS-23): the scene's markers, roles and reinforcements in [ViewState], and [Prompt.Deploy.places] and [Prompt.Deploy.arriving]. A match saved with 14 still opens.
+ * 16 (SIM-63): [tc.engine.play.MarkerView.height]. A match saved with 15 still opens.
  */
-const val PROTOCOL = 15
+const val PROTOCOL = 16
 
 /** APP-107: a side that has sent nothing for this long sends a Ping, so the other knows the line is alive. */
 const val PING_MS = 15_000L
