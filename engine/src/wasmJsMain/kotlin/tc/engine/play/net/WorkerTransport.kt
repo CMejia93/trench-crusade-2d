@@ -98,7 +98,7 @@ private fun onStart(f: (JsAny?, String, String, JsAny) -> Unit) { js("""{
 private fun fetched(files: JsAny, name: String): String? = js("files.get(name) ?? null")
 
 /**
- * What the Worker's script runs (src/workerhost): waits for the page's [SoloSetup] (or the match of a [WebRoom]; or, with no shared buffer, a [BatchJob] to play: [WebBatch], or dice to check: [checkInWorker]), then plays and serves its match until the page ends the Worker. It never
+ * What the Worker's script runs (src/workerhost): waits for the page's [SoloSetup] (or the match of a [WebRoom]; or, with no shared buffer, a [BatchJob] to play: [WebBatch], or dice to check: [checkInWorker], or the page's odd jobs: [WebDesk]), then plays and serves its match until the page ends the Worker. It never
  * comes back to the event loop; everything the page sends is read by [SharedInbox], mostly from inside the rules, where the game waits for an answer.
  */
 fun runWorkerHost() {
@@ -106,6 +106,7 @@ fun runWorkerHost() {
         resourceReader = { val name = it.removePrefix("/"); fetched(files, name) ?: readText(resources + name) }
         if (box == null) {
             if (setup.startsWith(RIVALS)) { post("game", RivalGame.encode(RivalGame.decode(setup.substring(RIVALS.length)).also { Tr.lang = it.lang }.play(GameData.loadBundled()))); return@onStart }
+            if (setup == DESK) { serveDesk(); return@onStart }
             if (setup.startsWith(CHECK)) { checkHere(setup.substring(CHECK.length)); return@onStart }
             val job = BatchJob.decode(setup)
             Tr.lang = job.lang

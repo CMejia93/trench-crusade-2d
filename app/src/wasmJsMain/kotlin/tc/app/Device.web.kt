@@ -3,15 +3,29 @@ package tc.app
 
 import androidx.compose.runtime.Composable
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.suspendCancellableCoroutine
+import tc.engine.campaign.Campaign
+import tc.engine.campaign.CampaignAi
+import tc.engine.campaign.CampaignPhase
+import tc.engine.campaign.Campaigns
 import tc.engine.data.GameData
 import tc.engine.i18n.Tr
 import tc.engine.play.net.DiceCheck
+import tc.engine.play.net.PageJob
 import tc.engine.play.net.RemoteSession
 import tc.engine.play.net.WebBatch
+import tc.engine.play.net.WebDesk
 import tc.engine.play.net.checkInWorker
 import tc.engine.play.net.readText
+import tc.engine.roster.Rosters
 import tc.engine.sim.BatchJob
 import tc.engine.sim.BatchResult
+import tc.engine.sim.MapIo
+import tc.engine.sim.MapLayout
+import tc.engine.sim.TableCheck
+import tc.engine.sim.randomTable
+import kotlin.coroutines.resume
+import kotlin.random.Random
 
 // APP-118: the web page's side of Device.kt.
 
@@ -56,7 +70,17 @@ internal object SiteDevice : Device {
     override val update: AppUpdate? get() = null   // the site is always its newest version
     override val phone get() = false
     override val passAndPlay get() = false
-    override val background get() = false
+    private val desk = WebDesk(WORKER, RESOURCES)
+    /** The Worker's answer to [job], or null when it has none; a job nobody waits for any more is dropped. */
+    private suspend fun ask(job: PageJob): String? = suspendCancellableCoroutine { c -> val drop = desk.ask(job) { c.resume(it) }; c.invokeOnCancellation { drop() } }
+    override suspend fun checkMap(l: MapLayout) = ask(PageJob(PageJob.Kind.MAP_CHECK, MapIo.toJson(l)))?.let { TableCheck.decode(it) } ?: TableCheck.of(l)
+    override suspend fun randomMap(): MapLayout {
+        val seed = Random.nextLong()
+        return ask(PageJob(PageJob.Kind.MAP_RANDOM, "$seed"))?.let { MapIo.fromJson(it) } ?: randomTable(seed, checked = false)
+    }
+    override suspend fun armsOf(id: String) = ask(PageJob(PageJob.Kind.BOUGHT, id))?.let { t -> t.split('\n').filter { it.isNotEmpty() } } ?: Rosters.arms(Holder.data, id)
+    override suspend fun playPhase(c: Campaign) = ask(PageJob(PageJob.Kind.PHASE, Campaigns.toJson(c)))?.let { Campaigns.fromJson(it) }?.let { CampaignPhase.view(Holder.data, it) } ?: CampaignAi.play(Holder.data, c)
+    override fun holdWorker() = desk.hold()
     /** APP-109: the relay's address, written with the site; without one Play online is not shown. */
     override val relay: Relay? by lazy { runCatching { readText("relay.txt") }.getOrNull()?.trim()?.ifEmpty { null }?.let { WebRelay(it) } }
     override fun hostTable(scope: CoroutineScope, events: HostTable.Events): HostTable = WorkerTable(events)

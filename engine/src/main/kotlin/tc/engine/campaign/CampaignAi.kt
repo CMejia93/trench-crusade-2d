@@ -8,12 +8,14 @@ import tc.engine.roster.Templates
 
 /** The rivals' choices between games: it answers the prompts a person gets ([CampaignPrompt]) and trades with the acts a person has ([Quartermaster]). No dice of its own. */
 object CampaignAi {
+    /** Nothing is left for a rival to do at [v]: a person must answer, or the phase is over. */
+    fun idle(v: PhaseView): Boolean = v.prompt?.let { v.now.players[it.player].human } ?: true
+
     /** Plays the Campaign Phase on until a person must answer or it is over. */
     fun play(data: GameData, c: Campaign, dice: CampaignPhase.Dice = CampaignPhase.SEEDED): PhaseView {
         var v = CampaignPhase.view(data, c, dice)
         while (true) {
-            val q = v.prompt ?: return v
-            if (v.now.players[q.player].human) return v
+            if (idle(v)) return v
             v = CampaignPhase.desk(v)?.let { d -> trade(data, d).fold(v) { x, a -> CampaignPhase.act(data, x.campaign, a, dice).first ?: x } } ?: v
             v = CampaignPhase.answer(data, v.campaign, answer(data, v), dice)
         }

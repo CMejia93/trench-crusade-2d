@@ -13,7 +13,8 @@
 
 Add findings once, at the end of a task, with the other docs (05-code-conventions.md, "Writing the docs"), and re-read this file first. If a finding is already listed, add to that line instead of making a new one. Remove a finding only when it moves to 03, or when Christian or the planner drops it (say why in the commit message).
 
-Next free: APP-242, BUILDER-34, SIM-65, RULES-38, MOVE-23, SCENARIOS-32, BUILD-38, TEST-25, DOCS-18.
+Next free: APP-244, BUILDER-34, SIM-65, RULES-38, MOVE-23, SCENARIOS-32, BUILD-38, TEST-25, DOCS-18.
 
 ## Findings
 - **SCENARIOS-31** [THREAD] (SIM-63, Burnt Convoy and Redoubt Hollow in III): Reliquaries 5 and 6, the only ones left in Turns 3 and 4, stand against a 4" wall in a gap 1" wide, so of every point a base may stand on only a 25mm one is within 1" of them: a model on 32 mm or more can never claim them. Likely fix: a table of its own for III, or a preset with open ground at (18,15) and (18,21); `relicMisfit` could then ask that a 40mm base can reach each. Also: the Crossroads leans 22.5% to the left in III (1,200 games); it was not built for III but may be picked for it.
+- **APP-243** [CODE] (APP-241's timings, web): opening the map builder's editor stops the page 0.1 to 0.3 s (an empty table 301 ms, a random one 190 and 100) and the calculator and its Grid about 60 ms, for the drawing of the screen itself. Part of the editor's may be the palette's piece pictures (`MapBuilder.kt` ~654, `boardPicture`), painted on the page's thread. Likely fix: paint those a slice at a time as `paintSliced`, and compose the palette a moment after the map.
