@@ -13,7 +13,7 @@
 
 Add findings once, at the end of a task, with the other docs (05-code-conventions.md, "Writing the docs"), and re-read this file first. If a finding is already listed, add to that line instead of making a new one. Remove a finding only when it moves to 03, or when Christian or the planner drops it (say why in the commit message).
 
-Next free: APP-242, BUILDER-33, SIM-64, RULES-38, MOVE-23, SCENARIOS-31, BUILD-38, TEST-25, DOCS-18.
+Next free: APP-242, BUILDER-34, SIM-65, RULES-38, MOVE-23, SCENARIOS-31, BUILD-38, TEST-25, DOCS-18.
 
 ## Findings
 - **SIM-63** [THREAD] (SCENARIOS-21, 1,200 AI games a table, the same lists on both sides): in III Relic Hunt the left side wins more on every table with terrain: Burnt Convoy 8.6% though its two halves match, Crossroads 13.3%, Villa 22.7%; an empty table 2.3%, which is chance. So part of it is the game or the AI, not the map: look at the order of ties in the AI's choice of route, Reliquary and reinforcement cell (`ScenarioTasks.kt`, `Reinforcements.kt`). Affects: the balance games of any place built for III.
@@ -24,3 +24,5 @@ Next free: APP-242, BUILDER-33, SIM-64, RULES-38, MOVE-23, SCENARIOS-31, BUILD-3
 - **SIM-60** [THREAD] (SCENARIOS-22, `ScenarioTest`, 60 AI games of each scenario): the AI goes for objectives and its Marks' worth but not for the Glorious Deeds of II and XI: only Kill their Leaders and Back to the Mud were ever scored. It could send its Asset into the enemy zone late in the game (Linebreaker), let the Asset strike the Marks, shoot from one objective at a taller one, and value a Diving Charge's extra VP in XI.
 - **BUILDER-32** [CODE] (BUILDER-24 P1, `TrenchCompanionExport.model`): the export writes a weapon a model carries twice only once (`distinctBy` name), and `TrenchCompanion.import` reads equipment into a set, so the second copy is lost both ways. The export now says so; to carry it, needs how a real Trench Companion file writes two copies.
 - **TEST-24** [CODE] (CI run 51854832359 on `63418e59`, main after PR 251): `HudLayoutTest.deployRowHasATokenAndInfoPerModel` (app tests) failed once with "the row is gone" and passed on a re-run of the same commit; the change touched no HUD code. Likely flaky; find what the test waits for.
+- **SIM-64** [CODE] (BUILD-1 C8, `weapons.json`): the Spear of Apollyon and the Wrecker's Torch have the BLOCK Keyword but not its effect: the other BLOCK weapons carry "-1 DICE, DEFENDING, when MELEE and CHARGED". Add it to both, with a test (Rulebook, Keywords).
+- **BUILDER-33** [CODE] (BUILD-1 C1, `Rosters.cost`, `variantDelta`, `modelCosts`): Cold Steel (Alba) takes half off a Mercenary's INNATE melee weapon, which costs nothing by itself, so such a Mercenary comes out 6 ducats cheaper. A campaign never lets a price go below 0; the Builder still shows the discount.
