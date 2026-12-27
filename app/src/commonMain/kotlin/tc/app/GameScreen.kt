@@ -356,6 +356,8 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     var sinPick by remember { mutableStateOf<Map<Int, Int>>(emptyMap()) }       // Sin Markers the player has chosen to pay, by model id
     var moveIntent by remember { mutableStateOf(false) }                         // the Move / Dash button was pressed: the map shows what the ground does to the unit
     var ghost by remember { mutableStateOf<tc.engine.play.DragSnap?>(null) }     // the ghost base being dragged (or left where the drag ended)
+    var barred by remember { mutableStateOf<tc.engine.play.DragSnap?>(null) }    // APP-252: the `ghost` that stands where its model cannot be placed, shown in red
+    var settling by remember { mutableStateOf<Placing?>(null) }                  // APP-252: the model just placed with ✔: its ghost stands until the table has it
     var lifted by remember { mutableStateOf(false) }                             // the active model was picked up with a tap (lift-to-move): the next tap or drag puts it down
     // APP-119: what the mouse rests on (all off with touch): a unit to preview while picking one, an enemy whose attack to show, a cell to show the way to
     var hoverId by remember { mutableStateOf<Int?>(null) }
@@ -490,6 +492,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     // Per-prompt state is reset here rather than by keying remember on the prompt, so the tap handler can never hold a stale state object.
     LaunchedEffect(prompt) {
         ghosts.reset()
+        if (prompt !is Prompt.Watching) settling = null
         pendingMove = null; selected = null; gunPicked = false; placing = null; previewId = null; statId = null; armed = null; castSpell = null; sinPick = emptyMap(); ghost = null; lifted = false
         pointAim = null; pointAt = null; pointPv = null; pointSin = 1; eyeCam = null
         hoverId = null; hoverFoe = null; hoverCell = null; pointLocked = false
@@ -712,9 +715,11 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
 
     // APP-188: a lift or a tap leaves the ghost standing and the bar asks for ✔; the game hears nothing until then
     fun place(kind: PlaceKind, m: ModelState?, at: tc.engine.play.DragSnap) {
-        placing = Placing(kind, m, at); ghost = null; tapNote = ""
+        placing = Placing(kind, m, at); ghost = null; settling = null; tapNote = ""
         if (kind == PlaceKind.MODEL) { selected = m; gunPicked = false } else if (kind == PlaceKind.BATTERY) gunPicked = true
     }
+    /** APP-252: [m] cannot be placed at the table point ([x], [y]): its ghost stands there in red. */
+    fun bar(m: ModelState, x: Float, y: Float) { barred = tc.engine.play.DragSnap(shown(x, y), x, y, 0f, 0f, s.state.rad(m).toFloat()); ghost = barred }
     fun cancelPlace() { placing = null; ghost = null; tapNote = "" }
     fun confirmPlace() {
         val pl = placing ?: return
@@ -722,7 +727,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         Sounds.ui(UiSound.CONFIRM)
         cancelPlace()
         when (pl.kind) {
-            PlaceKind.MODEL -> pl.model?.takeIf { (cur as? Prompt.Deploy)?.remaining?.contains(it) == true }?.let { s.deploy(it, to, pl.snap.at) }
+            PlaceKind.MODEL -> pl.model?.takeIf { (cur as? Prompt.Deploy)?.remaining?.contains(it) == true }?.let { settling = pl; s.deploy(it, to, pl.snap.at) }
             PlaceKind.BATTERY -> if ((cur as? Prompt.Deploy)?.batteryAnchors?.contains(to) == true) s.deployBattery(to)
             PlaceKind.ALTAR -> if ((cur as? Prompt.DeployAltar)?.anchors?.contains(to) == true) s.deployAltar(to)
         }
@@ -1062,6 +1067,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
             is Prompt.Deploy -> if (rowDrag == null && placing == null) {   // APP-188: a ghost that waits for ✔ does not follow the mouse
                 val m = selected?.takeIf { it in cur.remaining } ?: cur.remaining.firstOrNull()
                 if (m != null && !cur.placesBattery(gunPicked) && p in cur.zoneOf(m)) s.ask(Ask.deploySnap(m, at.x, at.y, p.up)) { if (s.prompt === cur) ghost = it }
+                else if (m != null && !cur.placesBattery(gunPicked)) bar(m, at.x, at.y)
                 else ghost = null
             }
             else -> {}
@@ -1365,7 +1371,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
             else (selected?.takeIf { it in dp.remaining } ?: dp.remaining.firstOrNull())?.let { m ->
                 val zone = dp.zoneOf(m)
                 DragCtl(m.id, ghost, onMove = { x, y -> if (s.prompt === dp) s.ask(Ask.deploySnap(m, x, y, levelAt(x, y))) { if (s.prompt === dp) ghost = it } },
-                    onEnd = { ghost?.let { g -> if (s.prompt === dp) place(PlaceKind.MODEL, m, g) }; ghost = null },
+                    onEnd = { ghost?.let { g -> if (s.prompt === dp && g !== barred) place(PlaceKind.MODEL, m, g) }; ghost = null },
                     startOk = { o -> shown(o.x, o.y) in zone }, onCancel = { ghost = null })
             }
         }
@@ -1374,8 +1380,11 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
             TapeSpot(o.x, o.y, shown(o.x, o.y), id ?: modelUnder(s.state.board, s.view.models, o.x, o.y, cutNow)?.id)
         val dragCtl: DragCtl? = if (!tapeOn) dragCtl0 else DragCtl(dragCtl0?.from, dragCtl0?.ghost, onMove = { _, _ -> }, onEnd = {}, held = dragCtl0?.held == true, startOk = dragCtl0?.startOk,
             tape = TapeDrag({ o, id -> tapeSpot(o, id).let { tapeSpots = it to it } }, { o, id -> tapeSpots = tapeSpots?.copy(second = tapeSpot(o, id)) }))
+        // APP-252: the ghost of the model a place is chosen for, from the first touch until it stands there or ✕
+        val placeDraw: PlaceDraw? = (dragCtl0?.takeIf { it.startOk != null }?.let { c -> c.ghost?.let { c.from to it } } ?: settling?.let { it.model?.id to it.snap }?.takeIf { (id, _) -> view.models.any { it.id == id && it.pos.x < 0 } })
+            ?.let { (id, at) -> view.models.firstOrNull { it.id == id }?.let { m -> remember(m, at, at === barred, s.state.board) { PlaceDraw(m, at, at === barred, s.state.board) } } }
         // APP-96: a model carried out of the deployment row. Over a cell of its zone its ghost settles there (the same snap as APP-57's drag); over
-        // any other cell there is no ghost and a short note says why; over the row itself nothing. The lift leaves the ghost standing for ✔ (APP-188), or
+        // any other cell the ghost is red (APP-252) and a short note says why; over the row itself nothing. The lift leaves the ghost standing for ✔ (APP-188), or
         // the token in the row.
         val rowDragCtl = RowDrag(
             onStart = { m -> if ((s.prompt as? Prompt.Deploy)?.remaining?.contains(m) == true) { selected = m; gunPicked = false; rowDrag = m.id; ghost = null; tapNote = "" } },
@@ -1385,12 +1394,12 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                 val t = w?.let { focusCtl.toTable?.invoke(it) }
                 if (dp == null || m !in dp.remaining || t == null) ghost = null
                 else if (shown(t.x, t.y) in dp.zoneOf(m)) { s.ask(Ask.deploySnap(m, t.x, t.y, levelAt(t.x, t.y))) { if (rowDrag == m.id) ghost = it }; tapNote = "" }
-                else { ghost = null; tapNote = Tr.t("ui.map.note.notGreen") }
+                else { bar(m, t.x, t.y); tapNote = Tr.t("ui.map.note.notGreen") }
             },
             onEnd = { m ->
                 val dp = s.prompt as? Prompt.Deploy; val g = ghost
                 rowDrag = null; rowFinger = null; ghost = null
-                if (dp != null && g != null && m in dp.remaining) place(PlaceKind.MODEL, m, g)
+                if (dp != null && g != null && g !== barred && m in dp.remaining) place(PlaceKind.MODEL, m, g)
             },
             onCancel = { rowDrag = null; rowFinger = null; ghost = null },
         )
@@ -1444,7 +1453,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                 eye = eyeDrawn, onEyeTurn = { eyeCam = it }, onEyeAim = { p -> if (targeting != null) aimAt(p) else aimPoint(p) }, eyeAimed = pointAt, eyeRange = eyeRange,
                 eyeTargets = eyeTakes, eyeSight = eyeSight, onEyeTarget = { eyeTarget(it) }, eyeGround = pointAim != null,
                 deploying = (prompt as? Prompt.Deploy)?.redeploy == false, ownLeft = { tc.engine.sim.Deployment.isLeft(s.state, s.humanSide) },
-                range = rangeDraw, path = pathDraw,
+                range = rangeDraw, path = pathDraw, place = placeDraw,
                 followFx = followFx, flight = toFollow.takeIf { hd }, onFlightDone = { followedId = maxOf(followedId, view.flights.lastOrNull()?.id ?: 0); firedFromEye = false },
                 aimedCell = aimedCell, lock = lockId.takeUnless { cam.freed }, pops = effectPops, filled = filled, marks = placed, cut = cut,
                 onSlice = { p -> onSlice(p) }, blast = areaDraw?.takeIf { it.blast != null }, targets = targetDraw,
@@ -1453,7 +1462,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                 s.state.board, view, overlays, attackable, armedTarget, legend, cam, Modifier.fillMaxSize().background(P.bg), { p, id, at -> if (id != null || pathDraw?.ghostAt(at) != null || !onSlice(p)) tapMap(p, id, at) },   // a lambda, not ::tap: references to a local function compare equal, so the board kept the first one (and its session) after Undo
                 play?.fx, shownPreviewId, previewFocus, routeDraw, showProps, areaDraw, dragCtl,
                 fxStart = play?.startedAt, cover = coverMap, auras = auraRings, insets = hudInsets, insetsNow = { hudRects.now?.invoke() ?: hudInsets }, focus = focusCtl, onLong = longPress,
-                aimedCell = aimedCell, pops = effectPops, filled = filled, range = rangeDraw, path = pathDraw, marks = placed,
+                aimedCell = aimedCell, pops = effectPops, filled = filled, range = rangeDraw, path = pathDraw, place = placeDraw, marks = placed,
                 onHover = { p, id, at -> hover(p, id, at) }, cut = cut, targets = targetDraw, lock = lockId.takeUnless { cam.freed }, kept = mapPictures,
             )
             }
@@ -1831,7 +1840,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                         modifier = rowPlace)
                 }
             }
-            // APP-96: the carried model's token under the finger while it is off its zone (over its zone the ghost base shows instead)
+            // APP-96: the carried model's token under the finger while it is off the table (over it its ghost shows instead)
             val carried = rowDrag?.let { id -> view.model(id) }
             val fingerAt = rowFinger?.takeIf { ghost == null }?.let { w -> hudRects.box?.takeIf { it.isAttached }?.windowToLocal(w) }
             if (carried != null && fingerAt != null) Box(Modifier.offset { androidx.compose.ui.unit.IntOffset((fingerAt.x - 16.dp.toPx()).toInt(), (fingerAt.y - 40.dp.toPx()).toInt()) }) {

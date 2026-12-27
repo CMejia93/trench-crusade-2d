@@ -193,6 +193,52 @@ class TableRendererTest {
         r.destroy(); assertEquals(0, g.alive.size)
     }
 
+    // APP-252: the ghost of a model while a place is chosen for it
+
+    /** The standing pictures but the fires: each one's width and where it stands. */
+    private fun FakeGpu.stood() = nodes.filter { it.inst.material == GpuMaterial.SPRITE && it.shown && it.at != null && it.inst.textures["tex"]?.image?.width in listOf(96, 128) }
+        .map { it.inst.textures["tex"]!!.image!!.width to (inches(it.at!![12]) to inches(it.at!![14])) }.toSet()
+    private fun inches(metres: Float) = Math.round(metres / 0.0254f * 100) / 100f
+    private fun TableRenderer.place(b: Board, m: ModelView, x: Double, z: Double, lost: Boolean = false) {
+        setModels(two, null, b); setGhosts(m.id, listOf(TableSprites.standee(PathDraw.GHOST_ID, b, x, z, m.baseMm)), if (lost) 0 else Int.MAX_VALUE, m)
+    }
+
+    @Test fun aModelBeingPlacedShowsItsOwnGhost() {
+        val g = FakeGpu(); val s = Sheets().also { it.here["praetor"] = "praetor|" }; val r = TableRenderer(g, s); g.open()
+        val b = board(); r.setBoard(b); r.setCamera(TableCamera(b.width, b.height)); r.setModels(two, null, b); g.refresh(3)
+        val table = g.stood(); assertEquals(2, table.size)
+        val m = mv(7, -1, -1, "praetor"); val tint = "${GpuMaterial.SPRITE.file}.tint"
+        r.place(b, m, 3.0, 4.0); g.refresh()
+        assertEquals("its own sheet, at the place", setOf(96 to (3f to 4f)), g.stood() - table)
+        assertEquals(listOf(1f, 1f, 1f, 1f), g.sets[tint]); assertEquals(listOf(0.3f), g.sets["${GpuMaterial.SPRITE.file}.fade"])
+        val alive = g.alive.size
+        r.place(b, m, 5.25, 4.0); g.refresh()
+        assertEquals("it moves along", setOf(96 to (5.25f to 4f)), g.stood() - table); assertEquals(alive, g.alive.size)
+        val made = g.made; r.place(b, m, 5.25, 4.0); g.refresh(); assertEquals("nothing is made again", made, g.made)
+        r.place(b, m, 9.0, 4.0, lost = true); g.refresh()
+        assertTrue("red where it cannot stand", g.sets.getValue(tint).let { it[0] > 1f && it[1] < 0.5f && it[2] < 0.5f })
+        // ✕
+        r.setGhosts(null, emptyList(), Int.MAX_VALUE); g.refresh(); assertEquals("gone, the table as before", table, g.stood())
+        // ✔: the model itself stands there in the same update
+        r.place(b, m, 3.5, 4.5); r.setModels(two + m.copy(pos = Pos(3, 4), atX = 3.5f, atY = 4.5f), null, b); r.setGhosts(null, emptyList(), Int.MAX_VALUE); g.refresh()
+        assertEquals(table + (96 to (3.5f to 4.5f)), g.stood())
+        r.destroy(); assertEquals(0, g.alive.size)
+    }
+
+    @Test fun theGhostOfAModelWithoutArtIsTheStandInUntilItComes() {
+        for (pieces in listOf(false, true)) {
+            val g = FakeGpu(pieces); val s = Sheets(); val r = TableRenderer(g, s); g.open()
+            val b = board(); val m = mv(7, -1, -1, "praetor"); r.setBoard(b); r.setCamera(TableCamera(b.width, b.height)); r.setModels(two, null, b); g.finishWork(); g.refresh(3)
+            val table = g.stood()
+            r.place(b, m, 3.0, 4.0); g.finishWork(); g.refresh(2)
+            assertEquals("the stand-in, pieces $pieces", setOf(128 to (3f to 4f)), g.stood() - table)
+            s.here["praetor"] = "praetor|"; s.arrived++
+            r.place(b, m, 3.0, 4.0); g.finishWork(); g.refresh(2)
+            assertEquals("its art, pieces $pieces", setOf(96 to (3f to 4f)), g.stood() - table)
+            r.destroy(); assertEquals(0, g.alive.size)
+        }
+    }
+
     // APP-240: on the web the table is put up a job a frame, under the 2D map
 
     private fun FakeGpu.picture() = nodes.map { n -> listOf(n.inst.material, n.priority, n.shown, n.v.let { (it as FakeGpu.Vertices).count }, n.inst.textures["tex"]?.image?.width, n.at?.toList()) }.sortedBy { "$it" }

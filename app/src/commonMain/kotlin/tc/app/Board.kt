@@ -1266,6 +1266,8 @@ internal fun BoardPane(
     filled: Set<Int> = emptySet(),
     /** MOVE-14: the range of the active model, and the path of ghosts being laid. */
     range: RangeDraw? = null, path: PathDraw? = null,
+    /** APP-252: the ghost of the model a place is being chosen for. */
+    place: PlaceDraw? = null,
     /** APP-96: the models that show a ✔ over them (placed in this deployment). */
     marks: Set<Int> = emptySet(),
     /** APP-119: the mouse rests over a cell (and maybe a model), as [onTap] would get them; all null when it leaves the table. */
@@ -1678,7 +1680,8 @@ internal fun BoardPane(
                 if (area != null && still) drawAreaMarks(area, view, base)
                 if (route != null && still) drawRoute(route, base, paint)
                 path?.let { drawGhostPath(it, ringShape, base, paint) }
-                drag?.ghost?.let { g -> drawGhost(g, if (drag.startOk != null) null else view.models.firstOrNull { it.id == drag.from }, base) }
+                drag?.ghost?.let { g -> drawGhost(g, if (drag.startOk != null) null else view.models.firstOrNull { it.id == drag.from }, base, if (place?.lost == true) P.crimson else P.gold) }
+                place?.let { ghostToken(it.model, Offset(it.at.x, it.at.y) * base, base, paint, it.lost) }
                 if (drag?.held == true && drag.ghost == null) view.models.firstOrNull { it.id == drag.from }?.let { drawHeld(it, base) }
                 // APP-96: a ✔ at the top right of each model placed in this deployment
                 for (m in view.models) if (m.id in marks && m.pos.x >= 0) {
@@ -1802,12 +1805,12 @@ internal fun onBase(m: ModelView, x: Float, y: Float): Boolean {
 }
 
 /** The ghost base being dragged (cell units `c` pixels each, inside the map's transform), with a tape from the model to it. */
-private fun DrawScope.drawGhost(g: DragSnap, from: ModelView?, c: Float) {
+private fun DrawScope.drawGhost(g: DragSnap, from: ModelView?, c: Float, ink: Color = P.gold) {
     val at = Offset(g.x * c, g.y * c); val r = g.radius * c
     if (from != null) drawLine(P.gold.copy(alpha = 0.8f), Offset(from.atX * c, from.atY * c), at, 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 6f)))
     for ((a, b) in g.ladders) ladderMark(Offset((a.x + b.x + 1) * c / 2, (a.y + b.y + 1) * c / 2), c * 0.3f)
-    drawCircle(P.gold.copy(alpha = 0.28f), r, at)
-    drawCircle(P.gold, r, at, style = Stroke(2.dp.toPx()))
+    drawCircle(ink.copy(alpha = 0.28f), r, at)
+    drawCircle(ink, r, at, style = Stroke(2.dp.toPx()))
 }
 
 /** A model picked up with a tap (lift-to-move): a dashed gold ring round its base until it is put down. */

@@ -294,7 +294,7 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
         if (play == null) playFx = null
         // at rest the pictures are looked at again only when an idle changes frame, all on the same tick (SpriteRows.atRest)
         val clock = SpriteRows.idleClock(uptimeMillis())
-        val idle = sprites.values.sumOf { s -> s.sheet?.let { SpriteRows.idleTick(it.cut.atlas, clock) } ?: 0 }
+        val idle = sprites.values.sumOf { s -> s.sheet?.let { SpriteRows.idleTick(it.cut.atlas, clock) } ?: 0 } + (ghostSheet?.let { SpriteRows.idleTick(it.cut.atlas, clock) } ?: 0)
         if (moving() || wasMoving || faceDue || idle != idleShown) { idleShown = idle; faceDue = false; tableCam?.let { faceCamera(it) } }
         wasMoving = moving()
         val cutWas = cut
@@ -748,6 +748,12 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
     private val ghosts = ArrayList<Ghost>()
     private var ghostOf: Int? = null
     private var ghostStands: List<Standee> = emptyList()
+    /** APP-252: the ghost's model when it is still to be placed, its own sheet art (null: the stand-in figure) and whether it faces right. */
+    private var ghostNew: ModelView? = null
+    private var ghostSheet: SheetSprite? = null
+    private var ghostRight = true
+    /** APP-252: less faded than a Move's ghosts: there is no model beside it to compare, and the view is far off while deploying. */
+    private val PLACING_FADE = 0.3f
     private var ghostsKey: List<Any?>? = null
     /** APP-240: puts up the ghosts asked for last, once their model is there. */
     private var askGhosts: () -> Unit = {}
@@ -755,30 +761,46 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
     /**
      * MOVE-14: half-faded copies of model `id` at `stands`, those from `lostFrom` on in red. They share the model's picture and quad, so a ghost always
      * shows the frame its model shows, and they go before the model's own sprite does ([dropSprite]). Call it after [setModels].
+     * APP-252: `placing` is that model while a place is chosen for it: its ghost has a picture of its own, the stand-in figure until its sheet comes.
      */
-    fun setGhosts(id: Int?, stands: List<Standee>, lostFrom: Int) {
-        val s = id?.let { sprites[it] }
-        val key = listOf(id, s, stands, lostFrom)
+    fun setGhosts(id: Int?, stands: List<Standee>, lostFrom: Int, placing: ModelView? = null) {
+        val s = if (placing == null) id?.let { sprites[it] } else null
+        val art = placing?.let { cutKey(it) ?: figureKey(it) }
+        val key = listOf(id, s, stands, lostFrom, placing, art)
         if (key == ghostsKey) return
         touch()
-        if (s == null || ghostOf != id) clearGhosts()
-        ghostsKey = key; askGhosts = { setGhosts(id, stands, lostFrom) }
-        ghostStands = if (s == null) emptyList() else stands
-        if (s == null) return
+        val there = if (placing == null) s != null else !(gpu.pieces && comesLater(placing, figureKey(placing)))
+        if (!there || ghostOf != id || ghostNew != placing || ghostsKey?.last() != art) clearGhosts()
+        ghostsKey = key.takeIf { there || placing == null }; askGhosts = { setGhosts(id, stands, lostFrom, placing) }
+        ghostStands = if (there) stands else emptyList()
+        if (!there) return
+        if (placing != null && ghostNew == null) { ghostNew = placing; ghostSheet = sheetFor(placing); ghostRight = true }
         ghostOf = id
+        val sheet = if (s != null) s.sheet else ghostSheet
         while (ghosts.size > stands.size) dropGhost(ghosts.removeAt(ghosts.lastIndex))
         while (ghosts.size < stands.size) {
             val mi = gpu.instance(GpuMaterial.SPRITE)
-            mi.set("fade", 0.5f)
-            if (s.sheet != null) mi.set("tex", cutTex.getValue(s.sheet.cut.key).second, GpuSampler.PIXEL) else mi.set("tex", textures.getValue(s.key), GpuSampler.SMOOTH)
-            ghosts += Ghost(picture(mi, s.sheet?.quad ?: quad).also { it.show() }, mi)
+            mi.set("fade", if (placing != null) PLACING_FADE else 0.5f)
+            if (sheet != null) mi.set("tex", cutTex.getValue(sheet.cut.key).second, GpuSampler.PIXEL)
+            else mi.set("tex", if (s != null) textures.getValue(s.key) else figureTex(placing!!), GpuSampler.SMOOTH)
+            ghosts += Ghost(picture(mi, sheet?.quad ?: quad).also { it.show() }, mi)
         }
-        ghosts.forEachIndexed { i, g -> if (i >= lostFrom) g.mi.set("tint", 1.3f, 0.3f, 0.25f, 1f) else g.mi.set("tint", 1f, 1f, 1f, 1f) }
+        ghosts.forEachIndexed { i, g -> if (i >= lostFrom) g.mi.set("tint", if (placing != null) 2.6f else 1.3f, 0.3f, 0.25f, 1f) else g.mi.set("tint", 1f, 1f, 1f, 1f) }
         tableCam?.let { faceCamera(it) }
     }
 
     private fun dropGhost(g: Ghost) { gpu.destroy(g.node); gpu.destroy(g.mi) }
-    private fun clearGhosts() { ghosts.forEach { dropGhost(it) }; ghosts.clear(); ghostStands = emptyList(); ghostOf = null; ghostsKey = null }
+    private fun clearGhosts() {
+        ghosts.forEach { dropGhost(it) }; ghosts.clear(); ghostStands = emptyList(); ghostOf = null; ghostsKey = null
+        ghostSheet?.let { gpu.destroy(it.quad) }; ghostSheet = null; ghostNew = null
+    }
+
+    /** APP-252: the ghost of a model being placed stands as the model will: on its idle, facing the middle of the table. */
+    private fun poseNewGhost(rx: Float, rz: Float) {
+        val m = ghostNew ?: return; val sh = ghostSheet ?: return; val f = ghostStands.firstOrNull()?.foot ?: return; val b = modelsBoard ?: return
+        SpriteRows.atRest(sh.cut.atlas, m.id, m.status)?.let { showFrame(sh, it.anim.row, it.frameAt(SpriteRows.idleClock(uptimeMillis()))) }
+        ghostRight = SpriteRows.facesRight(b.width / 2f - f.x.toFloat(), b.height / 2f - f.z.toFloat(), rx, rz, ghostRight)
+    }
 
     // ------------------------------------------------------------------ filled bases (APP-127)
 
@@ -863,7 +885,7 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
         shownFoot.keys.retainAll(ids); drawnFoot.keys.retainAll(ids); glides.keys.retainAll(ids); heading.keys.retainAll(ids); facing.keys.retainAll(ids); shownModels.keys.retainAll(ids)
         standees = newStandees
         for ((m, st) in live.zip(standees)) {
-            val key = "${m.glyph}|${m.mine}|${if (m.baseMm >= 50) 2 else if (m.baseMm >= 40) 1 else 0}"
+            val key = figureKey(m)
             if (gpu.pieces && m.id !in sprites && comesLater(m, key)) continue
             val s = sprites[m.id] ?: run {
                 val mi = gpu.instance(GpuMaterial.SPRITE)
@@ -880,12 +902,13 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
                     mi.set("tex", tex, GpuSampler.PIXEL); gmi.set("tex", tex, GpuSampler.PIXEL)
                     // at deployment a model faces the middle of the table
                     heading.getOrPut(m.id) { (b.width / 2f - m.atX) to (b.height / 2f - m.atY) }
+                    if (ghostNew?.id == m.id) facing[m.id] = ghostRight   // APP-252: as its ghost stood
                 }
                 Sprite(n, mi, g, gmi, if (sheet != null) "sheet" else "", sheet).also { sprites[m.id] = it }
             }
             shownModels[m.id] = m
             if (s.sheet == null && s.key != key) {
-                val tex = textures.getOrPut(key) { gpu.texture(figurePicture(m.glyph, m.mine, m.baseMm), mipmaps = true) }
+                val tex = figureTex(m)
                 s.mi.set("tex", tex, GpuSampler.SMOOTH); s.ghostMi.set("tex", tex, GpuSampler.SMOOTH); s.key = key
             }
             val dim = when { m.down -> 0.45f; m.activated && m.id != activeId -> 0.7f; else -> 1f }
@@ -907,6 +930,10 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
         gpu.destroy(s.mi); gpu.destroy(s.ghostMi)
         s.sheet?.let { gpu.destroy(it.quad) }
     }
+
+    /** The stand-in figure of [m], shared by the models that look the same. */
+    private fun figureKey(m: ModelView) = "${m.glyph}|${m.mine}|${if (m.baseMm >= 50) 2 else if (m.baseMm >= 40) 1 else 0}"
+    private fun figureTex(m: ModelView) = textures.getOrPut(figureKey(m)) { gpu.texture(figurePicture(m.glyph, m.mine, m.baseMm), mipmaps = true) }
 
     private fun sheetName(m: ModelView): String? = runCatching { SpriteRows.sheetFor(m.modelId, m.look, sheets.names) }.getOrNull()
     private fun weapons(m: ModelView): List<String> = m.weaponRefs.map { it.id }
@@ -1234,10 +1261,11 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
             s.node.place(t); s.ghost.place(t)
             drawnFoot[st.id] = f
         }
+        poseNewGhost(rx, rz)
         for ((g, st) in ghosts.zip(ghostStands)) {
-            val ss = ghostOf?.let { sprites[it] }?.sheet; val sheet = ss != null; val f = st.foot
+            val ss = if (ghostNew != null) ghostSheet else ghostOf?.let { sprites[it] }?.sheet; val right = if (ghostNew != null) ghostRight else facing[ghostOf] != false; val sheet = ss != null; val f = st.foot
             val w = ss?.w ?: st.width.toFloat(); val h = ss?.h ?: st.height.toFloat()
-            g.node.place(upright(rx, rz, nx, nz, w, h, f.x.toFloat(), f.y.toFloat(), f.z.toFloat(), mirror = sheet && facing[ghostOf] == false))
+            g.node.place(upright(rx, rz, nx, nz, w, h, f.x.toFloat(), f.y.toFloat(), f.z.toFloat(), mirror = sheet && !right))
         }
         strikeTouches()
         flyShots(rx, rz, nx, nz)

@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import tc.engine.play.BaseSpot
+import tc.engine.play.DragSnap
 import tc.engine.play.FxPose
 import tc.engine.play.GhostPath
 import tc.engine.play.ModelView
@@ -130,6 +131,11 @@ internal class PathDraw(val model: ModelView, val path: GhostPath, board: Board)
     companion object { const val GHOST_ID = -1000 }
 }
 
+/** APP-252: the ghost of [model] at the place being chosen for it, [at]; [lost]: it cannot stand there. */
+internal class PlaceDraw(val model: ModelView, val at: DragSnap, val lost: Boolean, board: Board) {
+    val standee by lazy { TableSprites.standee(PathDraw.GHOST_ID, board, at.x.toDouble(), at.y.toDouble(), model.baseMm, model.heightMm, at.to.up) }
+}
+
 internal fun Pt.inches() = Offset(x / 100f, y / 100f)
 
 private fun midOf(l: List<Pt>): Offset {
@@ -189,7 +195,7 @@ internal fun DrawScope.drawGhostPath(d: PathDraw, ring: Path?, c: Float, paint: 
 }
 
 /** The model's own token at about half strength where a ghost stands, in red when it cannot be reached. */
-private fun DrawScope.ghostToken(m: ModelView, at: Offset, c: Float, paint: TextPen, lost: Boolean) {
+internal fun DrawScope.ghostToken(m: ModelView, at: Offset, c: Float, paint: TextPen, lost: Boolean) {
     val r = c * 0.38f * (m.baseMm.coerceAtLeast(25) / 25f); val rim = if (lost) P.crimson else P.gold
     drawCircle((if (lost) P.crimson else SideColors.side(m.mine)).copy(alpha = 0.5f), r, at)
     drawCircle(P.bone.copy(alpha = 0.5f), r, at, style = Stroke(c * 0.05f))

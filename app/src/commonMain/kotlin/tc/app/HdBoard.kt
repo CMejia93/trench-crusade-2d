@@ -145,6 +145,8 @@ internal fun HdBoardPane(
     filled: Set<Int> = emptySet(),
     /** MOVE-14: the range of the active model, and the path of ghosts being laid. */
     range: RangeDraw? = null, path: PathDraw? = null,
+    /** APP-252: the ghost of the model a place is being chosen for. */
+    place: PlaceDraw? = null,
     /** APP-96: the models that show a ✔ over them (placed in this deployment). */
     marks: Set<Int> = emptySet(),
     /** APP-169: the aura rings to draw on the ground (empty: none). */
@@ -260,7 +262,8 @@ internal fun HdBoardPane(
             renderer.setBaseDiscs(baseDiscs(view, filled), board)
             renderer.setMotion(fx, fxStart, view, board)
             renderer.setModels(view.models, view.activeId, board)
-            renderer.setGhosts(path?.model?.id, path?.standees.orEmpty(), if (path == null || path.path.held != null) Int.MAX_VALUE else path.path.good)
+            if (place != null) renderer.setGhosts(place.model.id, listOf(place.standee), if (place.lost) 0 else Int.MAX_VALUE, place.model)
+            else renderer.setGhosts(path?.model?.id, path?.standees.orEmpty(), if (path == null || path.path.held != null) Int.MAX_VALUE else path.path.good)
             renderer.setRanges(range?.areas to path?.path?.ring, hdRanges(range, path), board)
             renderer.setBlast(blastShape, SideColors.side(view.models.firstOrNull { it.id == view.activeId }?.mine ?: true).let { floatArrayOf(it.red, it.green, it.blue) }, board)
             renderer.setFocus(armedTarget, aimedCell, previewId, Settings.seeThrough != 0)
@@ -660,7 +663,7 @@ internal fun HdBoardPane(
             // without recomposing, so pushing it from composition left the table behind while the highlights moved
             val cam3 = tc
             runCatching { renderer.setEye(eye, view.activeId); renderer.setCamera(cam3) }
-            if (eye == null) drawHdOverlay(cam3, board, view, overlays, attackable, armedTarget, route, drag, cover, fx, FxTiming.actionT(fxProgress.value, fx?.startAt ?: 0f), pops, popNow, range, path, marks, auras, blast?.hits.orEmpty(), targets, insets, cut)
+            if (eye == null) drawHdOverlay(cam3, board, view, overlays, attackable, armedTarget, route, drag, cover, fx, FxTiming.actionT(fxProgress.value, fx?.startAt ?: 0f), pops, popNow, range, path, marks, auras, blast?.hits.orEmpty(), targets, insets, cut, place)
             // APP-73, APP-93: nothing is drawn for an action until its dice are done
             if (eye == null && fx != null && fxProgress.value < 1f && fxProgress.value >= fx.startAt) drawTableFx(cam3, board, view, fx, FxTiming.actionT(fxProgress.value, fx.startAt))
         }
@@ -712,6 +715,8 @@ private fun DrawScope.drawHdOverlay(
     insets: ViewInsets = ViewInsets.NONE,
     /** APP-246: how much of the terrain shows. */
     cut: HeightCut = HeightCut.NONE,
+    /** APP-252: the ghost of the model a place is being chosen for. */
+    place: PlaceDraw? = null,
 ) {
     val w = size.width.toDouble(); val h = size.height.toDouble()
     val hidden = targets?.hide.orEmpty()
@@ -752,6 +757,7 @@ private fun DrawScope.drawHdOverlay(
         }
         for (m in view.models) if (m.alive && m.pos.x >= 0 && m.id != moving) held(m.atX, m.atY, m.pos, stand(m), SideColors.of(m))
         path?.let { d -> d.path.ghosts.forEachIndexed { i, g -> d.standees.getOrNull(i)?.let { st -> g.inches().let { held(it.x, it.y, Pos(floor(it.x).toInt(), floor(it.y).toInt(), g.up), st.foot.y, P.gold) } } } }
+        place?.let { held(it.at.x, it.at.y, it.at.to, it.standee.foot.y, if (it.lost) P.crimson else P.gold) }
     }
     // APP-169: aura rings on the ground round their sources (hidden while an action plays, as the cover marks are); the glyph sits where the ring is lowest on the screen, nearest the camera
     if ((fx == null || fxT >= 1f) && auras.isNotEmpty()) {
@@ -963,7 +969,9 @@ private fun DrawScope.drawHdOverlay(
             if (q == null) { ok = false; break }
             if (i == 0) path.moveTo(q.x, q.y) else path.lineTo(q.x, q.y)
         }
-        if (ok) { drawPath(path, P.gold.copy(alpha = 0.3f)); drawPath(path, P.gold, style = Stroke(2.dp.toPx())) }
+        // APP-252: a ring only under the ghost of a model: a filled disc would paint over its legs
+        val ink = if (place?.lost == true) P.crimson else P.gold
+        if (ok) { if (place == null) drawPath(path, ink.copy(alpha = 0.3f)); drawPath(path, ink, style = Stroke(2.dp.toPx())) }
         val from = if (drag.startOk != null) null else view.models.firstOrNull { it.id == drag.from }   // no tape or ruler while deploying (APP-57)
         val p0 = from?.let { pt(it.atX.toDouble(), stand(it) + 0.04, it.atY.toDouble()) }; val p1 = pt(g.x.toDouble(), gy, g.y.toDouble())
         if (p0 != null && p1 != null) drawLine(P.gold.copy(alpha = 0.8f), p0, p1, 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 6f)))

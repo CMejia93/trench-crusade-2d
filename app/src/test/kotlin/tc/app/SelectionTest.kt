@@ -440,6 +440,23 @@ class SelectionTest {
         assertFalse("nothing waits any more", shown("hud-place"))
     }
 
+    /** APP-252: over a place it cannot take the ghost is red, and lifting the finger there places nothing; over a green cell it waits for ✔. */
+    @Test fun aModelCarriedToAPlaceItCannotTakeIsNotPlaced() {
+        val s = start(true); val p = s.prompt as Prompt.Deploy
+        val root = box("game.root")!!; val dp = rule.density.density
+        fun carry(to: Offset) {
+            val token = rule.onAllNodesWithTag("hud-deploy-token", useUnmergedTree = true).onFirst().fetchSemanticsNode().boundsInRoot.center
+            rule.onNodeWithTag("game.root").performTouchInput { down(token); advanceEventTime(800); for (i in 1..12) moveTo(token + (to - token) * (i / 12f)) }
+            settle()
+            rule.onNodeWithTag("game.root").performTouchInput { up() }; settle()
+        }
+        carry(Offset(root.center.x, root.height * 0.45f))
+        assertFalse("nothing waits for ✔", shown("hud-place"))
+        assertTrue("it is back in the row", shown("hud-deploy")); assertSame("the game has heard nothing", p, s.prompt)
+        assertTrue("a green cell takes it", (300..600 step 14).any { y -> (5..60 step 18).any { x -> carry(Offset(x * dp, y * dp)); shown("hud-place") } })
+        assertSame("until ✔", p, s.prompt)
+    }
+
     @Test fun aGunBatteryIsPlacedOnlyWithTheTick() {
         val s = start(true, Warband("You", listOf("silahdar"), batteries = 1))
         val p = s.prompt as Prompt.Deploy
