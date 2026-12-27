@@ -1,6 +1,7 @@
 package tc.engine.sim
 
 import tc.engine.data.BATTERY_SHOT
+import tc.engine.data.TRAIN_GUN
 import tc.engine.data.WeaponDef
 import tc.engine.i18n.Tr
 import tc.engine.platform.Math
@@ -58,7 +59,7 @@ internal fun GameState.autoBatteries() {
 
 // ---------- firing (Sultanate p.21) ----------
 /** The battery that fires when [w] is the weapon of an attack; null for a weapon a model carries. */
-fun GameState.batteryOf(w: WeaponDef): GameState.Battery? = if (!w.id.startsWith(BATTERY_SHOT)) null else batteries.getOrNull(w.id.removePrefix(BATTERY_SHOT).toInt())
+fun GameState.batteryOf(w: WeaponDef): GameState.Battery? = if (w.id == TRAIN_GUN) batteries.firstOrNull { it.anyones } else if (!w.id.startsWith(BATTERY_SHOT)) null else batteries.getOrNull(w.id.removePrefix(BATTERY_SHOT).toInt())
 
 private fun GameState.groundOf(b: GameState.Battery) = b.cells.maxOf { board.groundAt(it) }.toDouble()
 /** Inches from the base of [m] to the nearest part of the battery (a terrain piece is measured to its nearest part, Rulebook p.15), height included. */
@@ -72,10 +73,10 @@ private fun GameState.batterySees(b: GameState.Battery, t: ModelState, tPos: Pos
     Sight.viewCached(b.bare(board), from, groundOf(b), BATTERY_MM, ptOf(t, tPos), standing(tPos, t), baseMm(t), BATTERY_HEIGHT_MM, heightMm(t)) != Sight.View.NONE
 /** Whether [b] could shoot [t] standing at [tPos]: in range and in sight, from where the gun stands or, for a push, from [from] on the same ground. */
 internal fun GameState.batteryCovers(b: GameState.Battery, t: ModelState, tPos: Pos = t.pos, from: Pt = b.centre): Boolean =
-    batteryGap(b, t, tPos, from) <= (data.weapon(BATTERY_SHOT + batteries.indexOf(b)).range ?: 0) + Geometry.EPS && batterySees(b, t, tPos, from)
-/** The enemies of its owner [b] could shoot from [from]. */
-internal fun GameState.batteryTargets(b: GameState.Battery, from: Pt = b.centre): List<ModelState> =
-    models.filter { it.side != b.owner && it.onTable && it.alive && it.pos.x >= 0 && batteryCovers(b, it, from = from) }
+    batteryGap(b, t, tPos, from) <= (shotOf(b).range ?: 0) + Geometry.EPS && batterySees(b, t, tPos, from)
+/** The enemies of its owner, or of the side [by] that fires it, [b] could shoot from [from]. */
+internal fun GameState.batteryTargets(b: GameState.Battery, from: Pt = b.centre, by: Int = b.owner): List<ModelState> =
+    models.filter { it.side != by && it.onTable && it.alive && it.pos.x >= 0 && batteryCovers(b, it, from = from) }
 internal fun GameState.batteryCover(b: GameState.Battery, t: ModelState, tPos: Pos = t.pos): Boolean {
     val bare = b.bare(board); val q = if (tPos == t.pos) t.at else ptOf(t, tPos)
     return bare.onCover(b.centre.cell, tPos, baseMm(t)) || Sight.coverCached(bare, b.centre, groundOf(b), BATTERY_MM, q, standing(q.cell, t), baseMm(t), BATTERY_HEIGHT_MM, heightMm(t))
@@ -88,13 +89,13 @@ fun GameState.shotSees(m: ModelState, w: WeaponDef, t: ModelState): Boolean = ba
 
 /**
  * The gun batteries [m] could fire from where it stands: "a friendly model that is within 1" of it", "both the friendly model and the Grand Cannon are not
- * within 1" of an enemy model", each once per Turn. A model without a Ranged Characteristic cannot take the Shoot ACTION.
+ * within 1" of an enemy model", each once per Turn. The gun of V (Rulebook p.84) asks only for a model within 1" of it. A model without a Ranged Characteristic cannot take the Shoot ACTION.
  */
 fun GameState.batteriesInReach(m: ModelState): List<WeaponDef> {
     if (batteries.isEmpty() || m.def.ranged == null) return emptyList()
     val foes = enemiesOf(m).filter { it.pos.x >= 0 }
     if (foes.any { near(it, m) }) return emptyList()
-    return batteries.indices.filter { i -> batteries[i].let { b -> b.owner == m.side && b.placed && b.firedTurn != turn && besideBattery(m, b) && foes.none { besideBattery(it, b) } } }.map { data.weapon(BATTERY_SHOT + it) }
+    return batteries.indices.filter { i -> batteries[i].let { b -> b.mannedBy(m.side) && b.placed && besideBattery(m, b) && (b.anyones || (b.firedTurn != turn && foes.none { besideBattery(it, b) })) } }.map { shotOf(batteries[it]) }
 }
 /** [batteriesInReach] for the active model now: it has not shot, fought or moved in this Activation ("as long as the friendly model does not move as part of the same Activation"). */
 internal fun GameState.batteryGuns(m: ModelState): List<WeaponDef> =

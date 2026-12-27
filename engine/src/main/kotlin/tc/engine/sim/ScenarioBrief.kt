@@ -33,6 +33,10 @@ object ScenarioBrief {
         if (r.endRoll > 0) add(Tr.t(if (r.force.roles) "scenario.brief.end_roll" else "scenario.brief.end_roll_initiative", "n" to s.turns, "on" to r.endRoll))
         if (r.attackerNear > 0) add(Tr.t("scenario.brief.attacker_near", "n" to r.attackerNear))
         if (r.caches > 0) { add(Tr.t("scenario.brief.caches", "n" to r.caches)); add(Tr.t("scenario.brief.caches_vp", "a" to r.cacheVp, "d" to r.cacheKeptVp)) }
+        r.crates?.let {
+            add(Tr.t("scenario.brief.crates")); add(Tr.t("scenario.brief.crates_carry")); add(Tr.t("scenario.brief.crates_gun"))
+            add(Tr.t("scenario.brief.crates_vp", "drawn" to it.drawnVp, "destroyed" to it.destroyedVp, "escaped" to it.escapedVp))
+        }
         if (r.outVp > 0) add(Tr.t("scenario.brief.out", "vp" to r.outVp))
         if (r.deployCap > 0) add(Tr.t(if (r.attackerCapD3) "scenario.brief.cap_roles" else if (r.bigBasesCountTwo) "scenario.brief.cap_big" else "scenario.brief.cap", "n" to r.deployCap))
         if (r.nearVp > 0) add(Tr.t("scenario.brief.near", "vp" to r.nearVp))
@@ -63,10 +67,13 @@ object ScenarioBrief {
         "Daring Raid" to 90, "Rampage" to 90, "Save the Supplies!" to 90, "Stop Them!" to 90,
         "Death From Above" to 93, "Elite Hunter" to 93, "No Escape" to 93, "Personal Revenge" to 93,
         "Reaper" to 93, "Risk It All" to 93, "The Real Killer" to 93, "Trench Raider" to 93,
+        "Meat-Grinder" to 85, "No Stone Left Unturned" to 85, "Over the Enemy Line" to 85, "Supply Run" to 85,
         "Back to the Mud" to 97, "Castle Raider" to 97, "Down with You" to 97, "King of the Hill" to 97,
     )
     /** Death From Above is printed in II, IX and XI: the table names the page of the scenario played. */
     private val diveDeedPage = mapOf("II" to 80, "XI" to 97)
+    /** SCENARIOS-25: V has a King of the Hill of its own (p.85), beside XI's: the same name, another page and another text. */
+    private fun trainHill(s: Scenario, name: String) = name == "King of the Hill" && s.rules.crates != null
 
     /** Deeds that a match saved before SCENARIOS-19 still scores (its Elimination had them): they keep their Spanish names. */
     val savedMatchDeeds = listOf("Sharpshooter", "The Other Dragon")
@@ -87,10 +94,10 @@ object ScenarioBrief {
     fun deeds(s: Scenario, extra: Collection<String> = emptyList()): List<DeedRow> {
         if (s.deedVp.isEmpty()) return emptyList()
         fun source(name: String): String {
-            val page = (if (name == "Death From Above") diveDeedPage[s.id] else null) ?: origin[name] ?: return Tr.t(if (name == "Gather Knowledge") "deed.source.biologist" else "deed.source.court")
+            val page = (if (trainHill(s, name)) 85 else null) ?: (if (name == "Death From Above") diveDeedPage[s.id] else null) ?: origin[name] ?: return Tr.t(if (name == "Gather Knowledge") "deed.source.biologist" else "deed.source.court")
             return Tr.t("deed.source.page", "page" to page)
         }
-        fun row(name: String, vp: Int, scored: Boolean) = DeedRow(name, Tr.t("deed.${slug(name)}.how", "model" to Names.modelNamed("Hell Knight")), vp, source(name), scored)
+        fun row(name: String, vp: Int, scored: Boolean) = DeedRow(name, Tr.t("deed.${slug(name)}${if (trainHill(s, name)) "-v" else ""}.how", "model" to Names.modelNamed("Hell Knight")), vp, source(name), scored)
         return s.deedVp.map { (d, vp) -> row(d, vp, true) } + s.unscoredDeeds.map { row(it, 0, false) } +
             extra.filter { it in warbandDeedVp && it !in s.deedVp }.distinct().map { row(it, warbandDeedVp.getValue(it), true) }
     }

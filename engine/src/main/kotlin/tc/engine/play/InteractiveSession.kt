@@ -14,6 +14,7 @@ import tc.engine.dice.Rng
 import tc.engine.dice.SeededRng
 import tc.engine.rules.ResolvedAttack
 import tc.engine.sim.Action
+import tc.engine.sim.anyones
 import tc.engine.sim.awaitingOf
 import tc.engine.sim.placesLeft
 import tc.engine.sim.reinforcementSpots
@@ -334,7 +335,9 @@ import kotlin.concurrent.Volatile
 /** SCENARIOS-23: a marker of the scenario, its middle at ([x], [y]) inches. [owner]: who has claimed it this Turn, 0 = you, 1 = the opponent, -1 = nobody. */
 @Serializable data class MarkerView(val kind: tc.engine.sim.SceneMarkerKind, val number: Int, val x: Float, val y: Float, val at: Pos, val owner: Int = -1, val height: Float = 0f,
     /** SCENARIOS-24, a Mine Marker: live (true) or a dud (false), for the side that set it up and once it is revealed; null while you do not know. */
-    val live: Boolean? = null)
+    val live: Boolean? = null,
+    /** SCENARIOS-25: a wagon's door that is unlocked; and the id of the model that carries a crate, which is then shown where that model stands (-1: nobody). */
+    val open: Boolean = false, val carrier: Int = -1)
 
 @Serializable data class ViewState(
     val turn: Int, val maxTurns: Int, val scenarioName: String, val models: List<ModelView>,
@@ -1846,7 +1849,7 @@ class InteractiveSession(
             valueWins = scenario.valueWins, silver = g.silver[side],
             objectiveOwners = scenario.objectives.map { o -> val c = g.objectiveLeader(o); if (c < 0) -1 else if (c == side) 0 else 1 },
             altars = g.altars.filter { it.placed }.map { AltarView(it.owner == side, it.cells, it.tortured, it.blood, it.sin) },
-            batteries = g.batteries.filter { it.placed }.map { BatteryView(it.owner == side, it.cells, it.firedTurn == g.turn && g.turn > 0) },
+            batteries = g.batteries.filter { it.placed && !it.anyones }.map { BatteryView(it.owner == side, it.cells, it.firedTurn == g.turn && g.turn > 0) },
             active = if (g.active == null) null else g.act.let { ActiveInfo(it.movedOrCharged, it.dashed, it.shot, it.fought, it.standingUp) },
             rolls = rollsNow(), rollsSettled = rollsSettled,
             flights = synchronized(flightLog) { flightLog.takeLast(5).toList() },
@@ -1858,7 +1861,11 @@ class InteractiveSession(
             history = synchronized(historyLog) { historyLog.toList() }.let { es -> if (two) es.map { it.told(Tr.lang) } else es },
             activationNo = activationNo, logFrom = maxOf(0, log.size - 200),
             picks = picks, picksTheirs = picksTheirs,
-            markers = g.scene.markers.filter { !it.gone }.map { MarkerView(it.kind, it.number, it.at.x / 100f, it.at.y / 100f, it.at.cell, if (it.claimedBy < 0) -1 else if (it.claimedBy == side) 0 else 1, it.height.toFloat()) } +
+            markers = g.scene.markers.filter { !it.gone }.map { k ->
+                val by = if (k.carrier >= 0) g.model(k.carrier) else null; val at = by?.at ?: k.at
+                MarkerView(k.kind, k.number, at.x / 100f, at.y / 100f, at.cell, if (by != null) (if (by.side == side) 0 else 1) else if (k.claimedBy < 0) -1 else if (k.claimedBy == side) 0 else 1, (if (by != null) g.standing(by.pos, by) else k.height).toFloat(), open = k.open, carrier = k.carrier)
+            } +
+                g.batteries.filter { it.anyones }.map { b -> MarkerView(tc.engine.sim.SceneMarkerKind.GUN, 1, b.centre.x / 100f, b.centre.y / 100f, b.centre.cell, height = g.board.heightAt(b.cells.first()).toFloat()) } +
                 g.mineMarkers().map { MarkerView(tc.engine.sim.SceneMarkerKind.MINE, it.number, it.at.x / 100f, it.at.y / 100f, it.at.cell, if (it.side == side) 0 else 1, it.height.toFloat(), it.live.takeIf { _ -> it.known || it.side == side }) },
             sectionOwners = g.sectionLeaders().map { if (it < 0) -1 else if (it == side) 0 else 1 },
             leftSide = g.leftSide, leftOut = g.models.filter { it.benched }.map { it.id },

@@ -66,6 +66,7 @@ class Scenario(
         if (rules.size > 0 && (l.w != rules.size || l.h != rules.size || l.zone != zoneDepth)) return Tr.t("scenario.other_table_size", "size" to rules.size, "zone" to zoneDepth)
         rules.sections?.let { s -> if (l.digs || Maps.board(l).sectionAreas().size != s.count) return Tr.t("scenario.needs_trench_sections", "n" to s.count) }
         if (rules.relics.isNotEmpty()) relicMisfit(Maps.board(l), rules)?.let { return it }
+        if (rules.crates != null) trainMisfit(Maps.board(l))?.let { return it }
         if (objectives.isEmpty()) return null
         val b = Maps.board(l)
         if (rules.exactObjectives && b.objectiveFeatures.size != objectives.size) return Tr.t("scenario.needs_objective_pieces", "n" to objectives.size)
@@ -151,7 +152,8 @@ class Scenario(
         val V = Scenario(
             "V", "V - Armoured Train", 5, true,
             boardFactory = { Maps.board(Maps.armouredTrain) }, mapId = Maps.armouredTrain.id, zoneDepth = Maps.armouredTrain.zone, infiltratorsNormal = true,
-            rules = ScenarioRules(size = Maps.armouredTrain.w),
+            deedVp = mapOf("King of the Hill" to 1, "Meat-Grinder" to 1, "No Stone Left Unturned" to 1, "Over the Enemy Line" to 1, "Supply Run" to 1),
+            rules = ScenarioRules(size = Maps.armouredTrain.w, crates = CrateRules()),
         )
 
         /** SCENARIOS-26, Rulebook p.86-88: a 40" table with 28" between the zones, and no objectives. Victory or Death is campaign only. */
@@ -189,8 +191,8 @@ class Scenario(
 
         val XII = Scenario("XII", "XII - Great War", 5, false, vpPerTenDucatsTaken = true, boardFactory = { Maps.board(Places.factory) }, mapId = Places.factory.id)
 
-        /** In the book's order, after the app's own. [V] is not in it, so no match or campaign can start it, until it has its crates, its gun and its scoring (SCENARIOS-25, parts 2 and 3). */
-        val all = listOf(SKIRMISH, I, II, III, IV, VI, VII, IX, XI, XII)
+        /** In the book's order, after the app's own. */
+        val all = listOf(SKIRMISH, I, II, III, IV, V, VI, VII, IX, XI, XII)
         fun byId(s: String) = all.firstOrNull { it.id.equals(s, true) || it.name.equals(s, true) } ?: error("unknown scenario '$s' (use ${all.joinToString { it.id }})")
     }
 }

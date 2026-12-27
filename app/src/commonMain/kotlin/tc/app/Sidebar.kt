@@ -1437,6 +1437,12 @@ internal fun spellName(spell: String): String = when (spell) {
     // SCENARIOS-23: the ACTIONs a scenario gives are no spells of a model
     tc.engine.sim.CLAIM_RELIC -> Tr.t("scene.claim_action")
     tc.engine.sim.DESTROY_CACHE -> Tr.t("scene.destroy_action")
+    tc.engine.sim.UNLOCK_WAGON -> Tr.t("scene.unlock_action")
+    tc.engine.sim.CARRY_CRATE -> Tr.t("scene.carry_action")
+    tc.engine.sim.DESTROY_CRATE -> Tr.t("scene.destroy_crate_action")
+    tc.engine.sim.DRAW_SUPPLIES -> Tr.t("scene.draw_action")
+    tc.engine.sim.DROP_CRATE -> Tr.t("scene.drop_action")
+    tc.engine.sim.ESCAPE_CRATE -> Tr.t("scene.escape_action")
     else -> (Holder.data.rules[spell]?.name ?: spell.split('-').joinToString(" ") { w -> w.replaceFirstChar { it.uppercase() } }).substringBefore(" (")
 }
 

@@ -48,6 +48,9 @@ import kotlinx.serialization.Serializable
  */
 @Serializable data class DragonRules(val markerVp: Int = 4, val slainVp: Int = 6, val killVp: Int = 1, val killMax: Int = 4)
 
+/** SCENARIOS-25 (V, Rulebook p.84-85): the train's wagons hold Supply Crates; the VP at the end of the game for each one drawn from, destroyed and escaped with. */
+@Serializable data class CrateRules(val drawnVp: Int = 1, val destroyedVp: Int = 2, val escapedVp: Int = 3)
+
 /**
  * SCENARIOS-22 (`docs/plans/2026-12-25-scenarios-22-scenario-rules-hunt-for-heroes-high-ground.md`): the rules of one scenario past what every scenario has
  * ([Scenario]'s own fields). Every field has a default that means "no such rule", so a scenario names only its own, and a new rule is one field here: the whole
@@ -104,9 +107,11 @@ import kotlinx.serialization.Serializable
     val attackerNear: Int = 0,
     /** SCENARIOS-26: the neutral Dragon arrives at the start of Turn 2 and what it is worth (VI, Rulebook p.86-88). */
     val dragon: DragonRules? = null,
+    /** SCENARIOS-25: the wagons, their crates and the Gun Battery (V, Rulebook p.84-85). */
+    val crates: CrateRules? = null,
 ) {
     /** The game starts with more than deployment: the Force is settled or mines are laid first ([Simulator.newGame]). */
     val setsUpFirst: Boolean get() = mines != null || attackerLeft || (force.halved != HalvedForce.NONE && force.roles)
-    /** The table has markers of the scenario's own: Reliquaries or Supply Caches. */
-    val hasMarkers: Boolean get() = relics.isNotEmpty() || caches > 0
+    /** The table has markers of the scenario's own: Reliquaries, Supply Caches or a train's doors and crates. */
+    val hasMarkers: Boolean get() = relics.isNotEmpty() || caches > 0 || crates != null
 }

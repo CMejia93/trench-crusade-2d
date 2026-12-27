@@ -815,6 +815,16 @@ internal fun DrawScope.sceneMarker(k: tc.engine.play.MarkerView, o: Offset, r: F
         drawCircle(if (live == null) Color(0xE6201A12) else if (live) Color(0xFF8A4B12) else Color(0xFF4A4A46), r, o)
         drawCircle(rim, r, o, style = Stroke(w, pathEffect = if (live == false) PathEffect.dashPathEffect(floatArrayOf(r * 0.5f, r * 0.35f)) else null))
         if (live != false) for (i in 0 until 4) { val a = kotlin.math.PI * i / 2 + kotlin.math.PI / 4; val d = Offset(kotlin.math.cos(a).toFloat(), kotlin.math.sin(a).toFloat()); drawLine(P.amber, o + d * r, o + d * (r * 1.35f), w) }
+    } else if (k.kind == tc.engine.sim.SceneMarkerKind.DOOR) {      // SCENARIOS-25: shut and barred, or open
+        val at = Offset(o.x - r * 0.8f, o.y - r); val size = Size(r * 1.6f, r * 2f)
+        drawRect(if (k.open) Color(0xE6120E0A) else Color(0xFF3A4038), at, size); drawRect(if (k.open) P.ash else P.gold, at, size, style = Stroke(w))
+        if (!k.open) drawLine(P.gold, Offset(at.x, o.y - r * 0.55f), Offset(at.x + size.width, o.y - r * 0.55f), w)
+    } else if (k.kind == tc.engine.sim.SceneMarkerKind.GUN) {
+        gunBattery(o, r * 2.2f, true, false); return
+    } else if (k.carrier >= 0) {      // a crate in a model's arms: small, at the corner of its token
+        val q = Offset(o.x + r * 0.95f, o.y - r * 0.95f); val s = r * 1.1f
+        drawRect(Color(0xFF5A4024), Offset(q.x - s / 2, q.y - s / 2), Size(s, s)); drawRect(rim, Offset(q.x - s / 2, q.y - s / 2), Size(s, s), style = Stroke(w))
+        text(pen, "${k.number}", q.x, q.y + s * 0.3f, s * 0.8f, P.bone); return
     } else {
         val at = Offset(o.x - r * 0.9f, o.y - r * 0.9f); val size = Size(r * 1.8f, r * 1.8f)
         drawRect(Color(0xFF5A4024), at, size); drawRect(Color(0xFFC79A5B), at, size, style = Stroke(w))

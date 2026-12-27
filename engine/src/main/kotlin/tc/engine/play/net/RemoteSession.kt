@@ -355,6 +355,7 @@ class RemoteSession private constructor(
             m.status = s.status; m.blood = s.blood; m.infection = s.infection; m.sin = s.sin; m.blessing = s.blessing
             // SCENARIOS-23: a reinforcement still to come; SCENARIOS-26: the Dragon before it arrives
             m.awaiting = m.alive && s.pos.x < 0 && (m === state.dragon || v.turn > 0 && state.scenario.rules.deployCap > 0)
+            m.escaped = m.alive && s.pos.x < 0 && v.turn > 0 && state.scenario.rules.crates != null      // SCENARIOS-25
             m.activated = s.activated; m.toughUsed = s.toughUsed
         }
         state.turn = v.turn
