@@ -387,8 +387,9 @@ object TableMeshes {
                 for (i in 0..3) col += if (i < 3) (color[i] / maxOf(plain[i], 0.002f) * (t?.get(i) ?: 1.0) * k).toFloat().coerceIn(0f, 4f) else color[i]
                 surfaceAt(p, n)
             }
-            idx += base; idx += base + 1; idx += base + 2
-            if (c != d) { idx += base; idx += base + 2; idx += base + 3 }       // three corners need no second triangle
+            // a face of three corners, two of the four being one, needs one triangle
+            if (pts[1] != pts[2]) { idx += base; idx += base + 1; idx += base + 2 }
+            if (pts[2] != pts[3]) { idx += base; idx += base + 2; idx += base + 3 }
         }
 
         /**
