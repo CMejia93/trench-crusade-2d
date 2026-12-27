@@ -94,6 +94,8 @@ Started 2026-12-27T08:09:40-05:00 · Resolved 2026-12-27T08:28:21-05:00 · Elaps
 - After `full` or `removed` the reason is shown first; Close goes back to Join and its list.
 - Any refusal but `full` forgets the kept seat, not only `removed`: a stale token was refused again on every try.
 
+**Changed after the merge (Christian, 2026-12-27).** Rooms of another version of the game (`PROTOCOL` or rules) are not even counted: the line `rooms.other` is gone.
+
 **Known limit.** A guest who left an open room that the host then made private is told once that there is no such room; the second try with the code works.
 
 **Left out.** Nothing of the plan. Cloudflare's use has not been read in the dashboard. **Phone test:** APP-109, step 5.

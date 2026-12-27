@@ -3265,7 +3265,6 @@
  "ui.online.rooms.failed": "No se puede cargar la lista. Aún puedes unirte con un código.",
  "ui.online.rooms.gone": "Esa sala ya no está abierta.",
  "ui.online.rooms.none": "No hay salas abiertas ahora. Crea una o únete con un código.",
- "ui.online.rooms.other": "{n} más con otra versión de la app",
  "ui.online.rooms.refresh": "Actualizar",
  "ui.online.scan": "Escanear el código QR",
  "ui.online.share": "Compartir el código",
