@@ -72,6 +72,9 @@ SCENARIOS-29's sample took the 3D table from 9,000 to 27,000 triangles, and plac
 
 **Phone test (07), not a gate:** on both phones, the Town Square in 3D: Options > Show timings > Time the 3D table. Expect 45 frames a second or more (APP-239's target; both gave 60). Then 2D and 3D of each place: can you tell what it is without its name, and what is Difficult ground?
 
+## Amendment (2026-12-27, SCENARIOS-35)
+The map builder's Ground tab lists every `Setting`. If SCENARIOS-35 is in when P1 adds the six, give each its name in both catalogs in the same commit: keys and words are in SCENARIOS-35's plan, and `MapBuilderStateTest.everythingHasItsText` fails without them.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|

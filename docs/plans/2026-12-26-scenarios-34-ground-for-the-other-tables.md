@@ -71,6 +71,9 @@ Commit: `SCENARIOS: SCENARIOS-34 P2 the Armoured Train across open fields (Ruleb
 
 **Phone test (07), not a gate:** the Armoured Train in 3D on both phones: Options > Show timings > Time the 3D table. Expect 45 frames a second or more. Then make three random tables in the map builder: do they look like different places?
 
+## Amendment (2026-12-27, SCENARIOS-35)
+SCENARIOS-35 is planned and does not wait for this item. If it is in first, P1 step 3 (`TableStore.copyOf` passing on `setting` and `digs`) and its copy test are done: only check them. The 2D map builder then draws no loose things, so look at P1's random tables there in the 3D look or in a match.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
