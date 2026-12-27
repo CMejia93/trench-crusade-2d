@@ -16,7 +16,7 @@ data class TapeEnd(val at: Pt, val radius: Double = 0.0, val height: Double = 0.
     companion object {
         /** The base of [m] where it stands on [board]. */
         fun of(m: ModelView, board: Board): TapeEnd = TapeEnd(Pt.inches(m.atX.toDouble(), m.atY.toDouble()).copy(up = m.pos.up), Geometry.radius(m.baseMm),
-            if (board.inBounds(m.pos)) board.standHeight(m.pos, m.baseMm, m.heightMm).toDouble() else 0.0, m.id)
+            if (board.inBounds(m.pos)) board.standHeight(m.pos, m.baseMm, m.heightMm).toDouble() + m.lift else 0.0, m.id)
 
         /** The point ([x], [y]) in inches, on the ground of [cell]. */
         fun of(x: Double, y: Double, cell: Pos, board: Board): TapeEnd =

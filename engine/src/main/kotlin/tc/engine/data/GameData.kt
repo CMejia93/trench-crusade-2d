@@ -17,7 +17,7 @@ class GameData private constructor(
     val models: Map<String, ModelDef>,
     val weapons: Map<String, WeaponDef>,
     val rules: Map<String, RuleDef>,
-    /** RULES-34: models that no warband list has and a piece of Battlekit brings (the Trench Companion). [model] finds them; [models] does not list them. */
+    /** RULES-34: models that no warband list has and a piece of Battlekit brings (the Trench Companion), or a scenario (the Dragon). [model] finds them; [models] does not list them. */
     private val kept: Map<String, ModelDef> = emptyMap(),
 ) {
     private val variants = concurrentMap<String, ModelDef>()
@@ -28,6 +28,7 @@ class GameData private constructor(
      */
     fun model(id: String): ModelDef {
         models[id]?.let { return it }
+        if (id == DRAGON) kept[id]?.let { return it }
         require('+' in id) { "unknown model '$id'" }
         return variants.computeIfAbsent(id) {
             // RULES-1: "id@SRC" is a piece borrowed from another armoury (SRC: NA, TP, SULTANATE, HL...), priced as that armoury sells it
@@ -197,6 +198,8 @@ class GameData private constructor(
         private val FACTION_KEYWORDS = setOf("NEW ANTIOCH", "PILGRIM", "SULTANATE", "HERETIC", "BLACK GRAIL", "THE COURT")
         /** RULES-34: the entry of a Trench Companion, a model a piece of Battlekit brings (Rulebook p.74). */
         const val COMPANION = "companion-beast"
+        /** SCENARIOS-26: the neutral model of VI (Rulebook p.87). */
+        const val DRAGON = "dragon"
 
         /** RULES-1: the faction whose prices an armoury tag stands for, for a piece borrowed from it (`id@SRC` in a model key). */
         val ARMOURY_FACTION = mapOf("NA" to "New Antioch", "TP" to "Trench Pilgrims", "SULTANATE" to "Sultanate", "HL" to "Heretic Legions",

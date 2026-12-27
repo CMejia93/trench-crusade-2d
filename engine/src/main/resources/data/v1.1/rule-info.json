@@ -1604,6 +1604,38 @@
   "wings-of-the-fly": {
    "name": "Wings of the Fly",
    "text": "Patron Skill (campaign). The model has FLYING (Rulebook p.48)."
+  },
+  "crushed": {
+   "name": "Crushed",
+   "text": "It moves over other models. A model it runs into takes an Injury Roll with +1 INJURY MODIFIER and IGNORE ARMOUR, and the Dragon goes on. A model it would end on is moved the shortest way out from under it, even if Down; with nowhere to go it is Out of Action."
+  },
+  "inexorable": {
+   "name": "Inexorable",
+   "text": "Injury Rolls made for it have -1 INJURY DICE, its armour is IMPERVIOUS, and nobody can spend BLOOD MARKERS to take DICE off its rolls. A model attacking it from its back ignores this."
+  },
+  "living-battlefield": {
+   "name": "Living Battlefield",
+   "text": "It counts as a piece of Difficult terrain: models can climb it and end a move on top. There all their Success Rolls are Risky, their attacks on the Dragon have +1 DICE and ignore Inexorable, and the Dragon cannot attack them. After it moves, or if it is taken Down up there, a model on top makes a Success Roll and Falls off on a Failure."
+  },
+  "siege-weapon": {
+   "name": "Siege Weapon",
+   "text": "It crosses terrain pieces of up to 4\" x 4\" as Open ground and removes them as it touches them; models on top Fall straight down. It may end its move within 1\" of an enemy."
+  },
+  "tail-swipe": {
+   "name": "Tail Swipe",
+   "text": "After a Melee Attack with its teeth and claws it makes another, with +1 INJURY MODIFIER, against each model still within 1\" of it that is not on its back."
+  },
+  "undying": {
+   "name": "Undying",
+   "text": "An Out of Action result counts as Down unless a Bloodbath Roll caused it. The first three times a Bloodbath would take it Out of Action, it loses all its BLOOD MARKERS and gains an Undying Marker instead. With the third marker Undying is lost and it becomes Defiant."
+  },
+  "defiant": {
+   "name": "Defiant",
+   "text": "Gained with the third Undying Marker: an Out of Action result counts as Down. It is lost as soon as the sixth BLOOD MARKER is placed next to the Dragon, and from then on it can be taken Out of Action."
+  },
+  "clear-the-field": {
+   "name": "Clear the Field",
+   "text": "Each of the two attacks of its Fire Breath goes at a different target, if there is one."
   }
  }
 }

@@ -119,7 +119,7 @@ class ZoneTrenchTest {
             assertTrue(failed.isEmpty(), "${l.id}: $failed")
         }
         // SCENARIOS-7: the tables keep their zones free, so the trench runs along every one
-        assertTrue(Maps.all.all { l -> Maps.board(l).features.any { Maps.isZoneTrench(it) } })
+        assertTrue(Maps.all.filter { it.digs }.all { l -> Maps.board(l).features.any { Maps.isZoneTrench(it) } })
     }
 
     /** SCENARIOS-25 (Christian, 2026-12-26: "The deployment zone are always 6 inches deep"): a 48" table has the 36" tables' zones, and a third gap so no bank is over 12" long (Rulebook p.31). */

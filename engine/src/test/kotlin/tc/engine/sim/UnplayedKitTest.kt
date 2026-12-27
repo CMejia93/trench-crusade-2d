@@ -238,7 +238,7 @@ class UnplayedKitTest {
     @Test fun `Luck of the Devil - three dice of a Piece of Silver count as a 6, one per roll and never on an Injury Roll (Rulebook p74)`() {
         val yes = Silver(false)
         val g = game(t(0, "praetor+piece-of-silver", 5), t(1, "yeoman", 6), chooser = yes)
-        assertEquals(listOf(3, 0), g.silver.toList()); yes.use = true
+        assertEquals(listOf(3, 0), g.silver.take(2)); yes.use = true
         val rolled = g.successDice(0, 0, ScriptedRng(listOf(1)))
         assertEquals(listOf(6, 1), rolled.dice, "one die is not rolled"); assertEquals(2, g.silver[0])
         assertEquals(6, g.d6(0, ScriptedRng(emptyList()))); assertEquals(1, g.silver[0])

@@ -174,8 +174,26 @@ object Maps {
         "map.derailed_train_blurb", levels = listOf(3, 5, 8),
         scene = "map.derailed_train_scene", logic = "map.derailed_train_logic", madeFor = listOf("V"),
     )
+    /**
+     * SCENARIOS-26: Dragon Hunt's own table (Rulebook p.86), a plain No Man's Land 40" square with 28" between the zones. The two edges the Dragon comes on from are
+     * clear in the middle, 5" and more is left between the pieces it cannot smash, and the zones are not dug: its 120mm base does not fit in a zone trench.
+     */
+    val scorchedFields = MapLayout(
+        "scorched-fields", "Scorched Fields", 40, 40, listOf(
+            S(TP.objectiveRuin(8, 6, 0, "Ruined farm"), 8, 8, "farm"),
+            S(TP.scaffoldTower(5, 5), 25, 12, "tower"),
+            S(TP.gunDeck(6, 4), 8, 33, "deck"),
+            S(TP.statue(TerrainPieces.StatueFigure.ANGEL), 19, 14),
+            S(TP.sandbagsV(4), 17, 8),
+            S(TP.rubbleHeap(1, "Rubble spill"), 15, 17),
+            S(TP.supplyDump(), 9, 17),
+            S(TP.craterField(4, 3), 18, 32),
+        ),
+        "map.scorched_fields_blurb", levels = listOf(3, 5),
+        scene = "map.scorched_fields_scene", logic = "map.scorched_fields_logic", madeFor = listOf("VI"), digs = false,
+    )
     /** SCENARIOS-22: the plain tables of scenarios whose rules ask for pieces no other table has. */
-    val scenarioTables = listOf(brokenManors, fiveSummits, trenchLine, armouredTrain)
+    val scenarioTables = listOf(brokenManors, fiveSummits, trenchLine, armouredTrain, scorchedFields)
 
     /** A generated table of the collection: a profile and a seed, with a name and texts of its own (catalog keys). Its seed gives a legal table at the first attempt. [also]: scenarios it serves beside I. */
     class Preset(val id: String, val name: String, val profile: MapProfile, val seed: Long, val also: List<String> = emptyList())

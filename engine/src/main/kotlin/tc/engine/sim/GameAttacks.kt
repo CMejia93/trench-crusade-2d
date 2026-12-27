@@ -164,6 +164,7 @@ fun GameState.attackContext(a: ModelState, weapon: WeaponDef, t: ModelState, aPo
         }
         if (!ranged && t.id == retreatingId && "hit-and-run" in t.def.abilities) add(Tr.t("mod.target_retreats", "rule" to Names.rule("Hit & Run Tactics")) to -1)
         campaignParts(a, w, t, aPos).forEach { add(it) }
+        if (t === dragon && onBack(aPos, a)) add(Tr.t("mod.dragon_back", "rule" to Names.rule("Living Battlefield")) to 1)   // Rulebook p.87
         if (ranged && a.id == active?.id && act.aimed) add(Names.rule("Aim ACTION") to 2)
         // Swathed in Smoke (Smokescreen, Rulebook p.73): -1 DICE when the Line of Sight crosses the quarter in smoke
         if (ranged) smokePenalty(a, aPos, t, tPos, battery).let { if (it != 0) add(Names.rule("Smokescreen") to it) }
@@ -220,10 +221,10 @@ fun GameState.attackContext(a: ModelState, weapon: WeaponDef, t: ModelState, aPo
         hitAdjust = parts.sumOf { it.second }, hitParts = parts, elevatedIgnored = elevated && ignoresElevated(w), critParts = critParts(a, w, t), armourNegated = lustNegates(t),
         targetLiving = "DEMONIC" !in t.def.keywords && "BLACK GRAIL" !in t.def.keywords, negateFearAura = !ranged && (onwardAura(a) || bagpipesAura(a)),
         profile = w.takeIf { battery == null && it.id !in data.weapons },
-        enforceLoadout = battery == null && w.id != INFERNO_ATTACK && w.id != "fools-reward-attack" && w.id != "de-coronate" && w.id != "hellfire-spit" && w.id != "divine-judgement" && w.id != GRIND_TO_DUST.id && w.id != GUT_BURST.id && w.id != SUCKED_DRY && !w.id.startsWith("martyrdom-blast"),
+        enforceLoadout = battery == null && w.id != INFERNO_ATTACK && w.id != "fools-reward-attack" && w.id != TAIL_SWIPE && w.id != "de-coronate" && w.id != "hellfire-spit" && w.id != "divine-judgement" && w.id != GRIND_TO_DUST.id && w.id != GUT_BURST.id && w.id != SUCKED_DRY && !w.id.startsWith("martyrdom-blast"),
         offHand = a.id == active?.id && (if (resolvingFight) offHandNow else (offHandNow || fightOffHand(a, w))),
         forceArmourPiercing = (w.id == INFERNO_ATTACK && infernoPaid >= 2) || crushedPlate(a, w, t) || (!ranged && "greedy" in a.def.abilities && aboveThreshold(t)),
-        attackerFear = a.fearTurn == turn, defenderFear = t.fearTurn == turn,
+        fromItsBack = t === dragon && onBack(aPos, a), attackerFear = a.fearTurn == turn, defenderFear = t.fearTurn == turn,
         injParts = buildList {
             if (!ranged && "regicidal" in a.def.abilities && "ELITE" in t.def.keywords) add(Tr.t("mod.elite_target", "rule" to Names.rule("Regicidal")) to 1)   // campaign, Rulebook p.48
             if (!ranged && "close-quarters-combat" in a.def.abilities && touchesTerrain(aPos)) add(Tr.t("mod.touches_terrain", "rule" to Names.rule("Close Quarters Combat")) to 1)
@@ -297,7 +298,8 @@ internal fun GameState.sacramentWeapon(m: ModelState, w: WeaponDef): WeaponDef =
  * SHOOTER picks another of its own models within 1" of the enemy that it can see and reach with this weapon; null when there is none (the attack is a
  * Failure). Every shot of an AUTOMATIC weapon rolls its own (p.24: steps 2 to 6 for each attack).
  */
-private fun GameState.intoMelee(m: ModelState, w: WeaponDef, aimed: ModelState, rng: Rng): ModelState? {
+internal fun GameState.intoMelee(m: ModelState, w: WeaponDef, aimed: ModelState, rng: Rng): ModelState? {
+    if (aimed === dragon) return aimed   // Living Battlefield: no D6 when the target is the Dragon (Rulebook p.87)
     val friends = alliesOf(m).filter { near(it, aimed) }
     if (friends.isEmpty() || (w.id == "vengeful-scripture" && near(m, aimed))) return aimed
     // Masterwork Jezzail, Enhanced Bullets (Sultanate p.7): no D6 to see if a friendly model is hit.
@@ -732,7 +734,7 @@ internal fun GameState.envious(a: ModelState, w: WeaponDef) =
  * 0 when there is no roll, the target is a friend, the attacker holds none, Envious or Absolute Faith forbids it; at most 6. The resolver and the prompt both use it.
  */
 fun GameState.bloodSpendCap(a: ModelState, w: WeaponDef, t: ModelState, spec: tc.engine.dice.AttackSpec): Int =
-    if (spec.autoHit || t.side == a.side || a.markers <= 0 || envious(a, w) || ("absolute-faith" in a.def.abilities && w.kind == WeaponKind.RANGED)) 0 else minOf(6, a.markers)
+    if (a === dragon || spec.autoHit || t.side == a.side || a.markers <= 0 || envious(a, w) || ("absolute-faith" in a.def.abilities && w.kind == WeaponKind.RANGED)) 0 else minOf(6, a.markers)
 
 /** Overindulgence (Gluttony, p.33): a side that spends Blood Markers next to enemy models must spend as many as it can. Null when the side chooses. */
 internal fun GameState.forcedBloodSpend(a: ModelState, t: ModelState, cap: Int): Int? = if (sideHas(t.side, "overindulgence")) cap else null
@@ -760,6 +762,7 @@ private fun GameState.resolveAttackMercurial(a: ModelState, w: WeaponDef, t: Mod
 
 private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelState, rng: Rng, dive: Boolean, skipHit: Boolean, forceCrit: Boolean, reactOnly: Boolean): Boolean {
     val outer = rollsSoFar.size
+    if (dragon != null) dragonFight(a, t)
     try { return attackCore(a, w0, t, rng, dive, skipHit, forceCrit, reactOnly) } finally { while (rollsSoFar.size > outer) rollsSoFar.removeAt(rollsSoFar.lastIndex) }
 }
 
@@ -805,7 +808,8 @@ private fun GameState.creditKill(a: ModelState, w: WeaponDef, t: ModelState, blo
         a.usedUp += "chosen-sons-used"; a.def = data.model(a.def.key + "+tough").copy(name = a.def.name); note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.gains_tough_for_the_rest", "a" to name(a), "rule" to Names.rule("Chosen Sons")))
     }
     if (w.kind == WeaponKind.MELEE && t.side == a.side && "whip-of-god" in a.def.abilities) { whipDice[a.side]++; note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.a_d_is_set_aside", "v" to whipDice[a.side], "rule" to Names.rule("Whip of God"))) }
-    if (t.side == a.side) return
+    if (t.side == a.side || a.side == NEUTRAL) return
+    if (dragon != null) dragonKill(a, w, t, fell)
     if (bloodbath && t.enemyKills > 0) deed(a.side, "Personal Revenge", a)
     if (a.startedActivationDown && a.id == active?.id) deed(a.side, "Resist and Bite", a)
     if (a.meleeKillsThisTurn >= 2) deed(a.side, "Lord of War", a)
@@ -1088,6 +1092,11 @@ private fun GameState.attackCore(a: ModelState, w0: WeaponDef, t: ModelState, rn
         note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.s_tough_turns_out_of", "t" to name(t)))
         outcome = toughSense(t, outcome)
     }
+    if (t === dragon && outcome == InjuryOutcome.OUT_OF_ACTION) {
+        val markers = scene.hunt.undying
+        outcome = dragonOut(t, outcome, bloodbath, a)
+        if (outcome != InjuryOutcome.OUT_OF_ACTION) spellLabel = if (scene.hunt.undying > markers) "UNDYING MARKER" else "UNDYING: OUT -> DOWN"
+    }
     outcome = standfast(t, outcome)
     if (outcome == InjuryOutcome.MINOR_HIT && slothAura(t)) { outcome = InjuryOutcome.DOWN; note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.aura_of_sloth_minor_hit")) }
     var stayUp = false
@@ -1142,6 +1151,7 @@ private fun GameState.attackCore(a: ModelState, w0: WeaponDef, t: ModelState, rn
         val before = t.blood; addBlood(t, 1, a)
         if (t.blood > before) note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.blood_marker_on", "kw" to kw, "t" to name(t)))
     }
+    if (t === dragon && t.alive) fireWithFire(a, w, t.blood - (if (scene.hunt.wiped) 0 else bloodBefore))
     // Found Guilty (Witchburner, Mercenaries p.10): after a Gavel of Justice or Divine Judgement Injury Roll, 1 extra Blood Marker on a model of a Fallen Warband
     if (t.alive && (w.id == "gavel-of-justice" || w.id == DIVINE_JUDGEMENT.id) && "found-guilty" in a.def.abilities && t.def.faction in FALLEN) {
         val before = t.blood; addBlood(t, 1, a)
@@ -1195,7 +1205,9 @@ private fun GameState.attackCore(a: ModelState, w0: WeaponDef, t: ModelState, rn
         InjuryOutcome.NO_EFFECT -> "NO EFFECT"; InjuryOutcome.MINOR_HIT -> "MINOR HIT"; InjuryOutcome.DOWN -> "DOWN"; InjuryOutcome.OUT_OF_ACTION -> "OUT OF ACTION"
     }, before, strikeFx(w).copy(reactOnly = reactOnly), w.id, landedAt = if (w.kind == WeaponKind.RANGED) blastLanding else null, origin = batteryOf(w)?.centre))
     // RULES-30: and so does the Fall of a model this attack takes Down beside a ledge (Rulebook p.23), unless the Lightbringer has already pushed it over one
+    val rode = newlyDown && rides(t)
     if (newlyDown && t.status == Status.DOWN && t.pos == stood) ledgeCheck(t, rng) { creditKill(a, w, t, dive = dive, fell = true) }
+    if (rode && !rides(t)) deed(a.side, "Off My Back", a)   // VI, Rulebook p.88
     // SIM-29: the blow-backs come after the blow has been shown, so the model is seen hit where it stood and then flying
     // Mighty Explosion (Infernal Bomb, Heretic Legions p.12, Naval Raiders p.34) and Choking Gas (Gas Bombs, Heretic Legions p.16): a model hit and not
     // taken Out of Action moves D3" in a straight line, even if Down: the model hit directly goes away from the attacker, one caught in the BLAST away

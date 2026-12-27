@@ -413,6 +413,12 @@ class OddsCache(val data: GameData) {
 const val GLORY_VALUE = 30
 /** Luck of the Devil (Piece of Silver): the dice put aside before deployment. */
 const val SILVER_DICE = 3
+/** SCENARIOS-26: the side of a neutral model, an enemy of both warbands (Rulebook p.86). It never has Victory Points, deeds or a Morale Check. */
+const val NEUTRAL = 2
+/** How many sides a game can have models of: the two warbands and the neutral one. */
+const val SIDES = 3
+/** How high the Dragon's back is above its base, in inches. The book gives no height; at 3" a model that Falls off takes the Injury Roll (Rulebook p.20). */
+const val DRAGON_BACK = 3
 
 class GameState(
     val data: GameData,
@@ -452,17 +458,20 @@ class GameState(
     var endReason = ""
     /** The side that lost by failing a Morale Check while Shaken, or -1. */
     var fledSide = -1; internal set
-    val choosers = arrayOfNulls<BloodChooser>(2)
+    /** By side; the third is the opponent of whoever fights the Dragon, set for each attack ([opponentIs], SCENARIOS-26). */
+    val choosers = arrayOfNulls<BloodChooser>(SIDES)
+    /** Who answers for the opponent of [m]: of the Dragon, both are; the one set for the attack under way answers ([opponentIs]). */
+    internal fun opponentOf(m: ModelState): BloodChooser? = choosers[if (m.side == NEUTRAL) NEUTRAL else 1 - m.side]
     /** Luck of the Devil (Piece of Silver, Rulebook p.74): the dice each side has put aside showing a 6. */
-    val silver = IntArray(2) { s -> if (models.any { it.side == s && "piece-of-silver" in it.def.gear }) SILVER_DICE else 0 }
+    val silver = IntArray(SIDES) { s -> if (models.any { it.side == s && "piece-of-silver" in it.def.gear }) SILVER_DICE else 0 }
     var active: ModelState? = null
     var act = ActivationFlags()
     internal var lastSide = -1
     /** Field Shrines each side deployed (they add 3 standing models each to the Morale count, up to +9). */
-    internal val shrines = IntArray(2)
+    internal val shrines = IntArray(SIDES)
     /** Models already placed during deployment (INFILTRATORS need to know where the enemy stands). */
     val deployedModels = ArrayList<ModelState>()
-    internal val rosterSize = IntArray(2).also { r -> models.forEach { if (!isCompanion(it)) r[it.side]++ } }
+    internal val rosterSize = IntArray(SIDES).also { r -> models.forEach { if (!isCompanion(it)) r[it.side]++ } }
 
     /** A terrain piece with the MINED keyword, or a Mine Marker of the scenario ([marker], SCENARIOS-24; [setter] is then -1 and [cells] the cell it lies on). */
     class Mine(val cells: Set<Pos>, val setter: Int, val marker: MineMarker? = null)
@@ -552,6 +561,34 @@ class GameState(
         models.filter { it.onTable && it.pos.x >= 0 && only(it) && pt.distTo(it.at) <= rad(it) + Geometry.EPS }.minByOrNull { pt.distTo(it.at) }
     fun engaged(m: ModelState) = enemiesOf(m).any { near(it, m) }
 
+    // ---------- the Dragon (SCENARIOS-26, Rulebook p.86-88) ----------
+    /** VI: the neutral model, an enemy of both sides; null in every other scenario. It is the last of [models]. */
+    val dragon: ModelState? = models.firstOrNull { it.side == NEUTRAL }
+    /** The radius in inches of the biggest base on the table: 60mm, or the Dragon's. */
+    private val biggest: Double = dragon?.let { rad(it) } ?: 1.2
+    /**
+     * Living Battlefield (Rulebook p.87): [m] with its centre on cell [p] stands on the Dragon's back, a piece of Difficult terrain [DRAGON_BACK]" above its base.
+     * Worked out from where the two stand, so a model is on it exactly while the Dragon's base is under its own centre.
+     */
+    fun onBack(p: Pos, m: ModelState?): Boolean {
+        val d = dragon ?: return false
+        if (m == null || m === d || !d.onTable || p.up != d.at.up) return false
+        val dx = (p.x * Geometry.UNIT + Geometry.UNIT / 2 - d.at.x).toDouble(); val dy = (p.y * Geometry.UNIT + Geometry.UNIT / 2 - d.at.y).toDouble()
+        val r = rad(d) * Geometry.UNIT
+        return dx * dx + dy * dy <= r * r
+    }
+    /** [m] is on the Dragon's back. */
+    fun rides(m: ModelState): Boolean = m.onTable && onBack(m.pos, m)
+    /** [a] on [pa] and [b] on [pb] are the Dragon and a model on its back: nothing lies between them. */
+    private fun mounted(a: ModelState, pa: Pos, b: ModelState, pb: Pos): Boolean =
+        dragon != null && ((b === dragon && pb == b.pos && onBack(pa, a)) || (a === dragon && pa == a.pos && onBack(pb, b)))
+    /** The ways of [m] that a base of [o] closes: those of an enemy, but the Dragon and its base are terrain (Rulebook p.87). */
+    internal fun walls(m: ModelState, o: ModelState): Boolean = o.side != m.side && o !== dragon
+    /** [m] put down on [c] would be within 1" of its enemy [e], where only a Charge may end. On the Dragon's back it is on terrain, not beside an enemy. */
+    internal fun meets(c: Pos, m: ModelState, e: ModelState): Boolean = !(e === dragon && onBack(c, m)) && touch(c, m, e)
+    /** Difficult terrain for [m]: the ground's own, or the Dragon's back (Rulebook p.87). */
+    internal fun difficultAt(p: Pos, m: ModelState?): Boolean = board.isDifficult(p) || (dragon != null && onBack(p, m))
+
     init {
         // a spot clear of terrain and bases; else one clear of terrain that may overlap a base (they part the next time either moves), so the base never hangs
         // off the table or into a wall to dodge a neighbour (MOVE-8); only then one that fits no terrain
@@ -599,7 +636,7 @@ class GameState(
         val x0 = p.x * Geometry.UNIT; val y0 = p.y * Geometry.UNIT
         val cx = x0 + Geometry.UNIT / 2; val cy = y0 + Geometry.UNIT / 2
         val placed = m.onTable && m.pos.x >= 0
-        val reach = (r + 1.2 + 1.5) * Geometry.UNIT   // the biggest base (60mm) plus a cell
+        val reach = (r + biggest + 1.5) * Geometry.UNIT   // the biggest base plus a cell
         var near: ArrayList<ModelState>? = null
         for (o in models) if (o !== m && o.onTable && o.pos.x >= 0 && abs(o.at.x - cx) < reach && abs(o.at.y - cy) < reach && only(o) && !apartByDeck(p, m, o)) (near ?: ArrayList<ModelState>(4).also { near = it }).add(o)
         // leaning toward a point uses the spots next to the centre first (a lattice step either way), so the measured route is not stretched by more than
@@ -632,7 +669,7 @@ class GameState(
     }
     /** MOVE-17: `o` stands on the other level of a deck than `m` would on `p`, more than 1" above or below it: their bases do not get in each other's way. Never for a model off the table. */
     internal fun apartByDeck(p: Pos, m: ModelState, o: ModelState): Boolean =
-        board.decks.isNotEmpty() && o.level != p.up && board.inBounds(p) && board.inBounds(o.pos) && abs(standHeight(p, m) - standHeight(o.pos, o)) > 1
+        mounted(m, p, o, o.pos) || board.decks.isNotEmpty() && o.level != p.up && board.inBounds(p) && board.inBounds(o.pos) && abs(standHeight(p, m) - standHeight(o.pos, o)) > 1
     /** The base of `m` put down at `p` would overlap that of `o` (Rulebook p.15); never on the two levels of a deck (MOVE-17, [apartByDeck]). */
     internal fun laps(p: Pt, m: ModelState, o: ModelState): Boolean = Geometry.gap(p, rad(m), o.at, rad(o)) < -Geometry.EPS && !apartByDeck(p.cell, m, o)
     /** MOVE-17: inches up or down between where `m` stands (on `from`) and cell `c` on the other level of a deck; 0 on one level (those distances are flat). */
@@ -667,13 +704,16 @@ class GameState(
     fun rad(m: ModelState): Double = Geometry.radius(baseMm(m))
     /** Inches between the nearest points of the bases of `a` standing on `pa` and `b` standing on `pb`, height included (a model not on its own cell stands on its [standAt] spot nearest the other). */
     fun gapIn(a: ModelState, pa: Pos, b: ModelState, pb: Pos): Double {
+        if (mounted(a, pa, b, pb)) return 0.0
         val qb = ptOf(b, pb); val qa = ptOf(a, pa, qb)
         return Geometry.edgeDistance(qa, rad(a), standing(pa, a), qb, rad(b), standing(pb, b))
     }
     /** The height `m` stands at on cell `p`, in inches (0 off the table); with no model, the cell's own height. */
     fun standing(p: Pos, m: ModelState? = null): Double = if (board.inBounds(p)) standHeight(p, m).toDouble() else 0.0
     /** [standing] in whole inches, for a cell on the table (MOVE-6: a 60mm base can stand on a level its centre is not over, [Board.standHeight]). */
-    fun standHeight(p: Pos, m: ModelState?): Int = if (m == null) board.heightAt(p) else board.standHeight(p, baseMm(m), heightMm(m))
+    fun standHeight(p: Pos, m: ModelState?): Int = if (m == null) board.heightAt(p)
+        else if (dragon != null && onBack(p, m)) dragon.let { board.standHeight(it.pos, baseMm(it), heightMm(it)) } + DRAGON_BACK
+        else board.standHeight(p, baseMm(m), heightMm(m))
     /** Inches between the bases of two models where they stand. */
     fun apart(a: ModelState, b: ModelState): Double = gapIn(a, a.pos, b, b.pos)
     /** Rulebook p.15, "Within": the bases are at most `n` inches apart. */
@@ -727,14 +767,14 @@ class GameState(
      * A charge moves into base contact (Rulebook p.18) and succeeds if it ends within 1" ([touch]).
      */
     fun contact(c: Pos, m: ModelState, e: ModelState): Boolean {
-        if (cheb(c, e.pos) > clearance(m, e) + 1) return false
+        if (cheb(c, e.pos) > clearance(m, e) + 1 || mounted(m, c, e, e.pos)) return false   // a Charge ends beside the Dragon, not on it
         val s = if (c == m.pos) m.at else standAt(c, m, e.at) ?: return false
         return Geometry.edgeDistance(s, rad(m), standing(c, m), e.at, rad(e), standing(e.pos, e)) <= Geometry.CONTACT + Geometry.EPS
     }
     /** Bases in contact or within 1": engagement (Rulebook pp.17-18). */
     fun near(a: ModelState, b: ModelState): Boolean = within(a, b, 1)
     /** Would a model `m` ending a move on cell `c` be within 1" of `e`? It stands where a move puts it, nearest the centre of the cell (the cell-based twin of [near]). */
-    fun touch(c: Pos, m: ModelState, e: ModelState): Boolean =
+    fun touch(c: Pos, m: ModelState, e: ModelState): Boolean = mounted(m, c, e, e.pos) ||
         Geometry.edgeDistance(ptOf(m, c), rad(m), standing(c, m), e.at, rad(e), standing(e.pos, e)) <= 1 + Geometry.EPS
     /** Would a charger `m` on cell `c` be within 1" of its target `e`, standing in that cell as close to it as it can (Rulebook p.18: a charge succeeds within 1")? */
     fun reaches(c: Pos, m: ModelState, e: ModelState): Boolean = withinAt(m, c, e, e.pos, 1)
@@ -743,7 +783,7 @@ class GameState(
         if (!board.inBounds(p)) return false
         // nobody near enough to reach into this cell: nothing to be crowded by
         val cx = p.x * Geometry.UNIT + Geometry.UNIT / 2; val cy = p.y * Geometry.UNIT + Geometry.UNIT / 2
-        val reach = (rad(m) + 1.2) * Geometry.UNIT + 75
+        val reach = (rad(m) + biggest) * Geometry.UNIT + 75
         var near = false
         for (i in models.indices) { val o = models[i]; val at = o.at; if (abs(at.x - cx) < reach && abs(at.y - cy) < reach && o !== m && o.onTable && o.pos.x >= 0 && only(o) && !apartByDeck(p, m, o)) { near = true; break } }
         if (!near) return false
@@ -763,10 +803,10 @@ class GameState(
 
     // 1.1: the per-sin auras (Wrath, Envy, Lust, Pride, Sloth, Gluttony, Greed) are replaced by Aura of Sin on every Desecrated Saint.
     /** Court Sin warbands (October Rules Review): the abilities of a side, for the rules a whole warband has. */
-    private val sideAbilities by lazy { (0..1).map { side -> models.filter { it.side == side }.flatMap { it.def.abilities }.toSet() } }
-    fun sideHas(side: Int, id: String) = id in sideAbilities[side]
+    private val sideAbilities by lazy { (0 until SIDES).map { side -> models.filter { it.side == side }.flatMap { it.def.abilities }.toSet() } }
+    fun sideHas(side: Int, id: String) = id in sideAbilities.getOrNull(side).orEmpty()   // `1 - side` of the Dragon is nobody's
     /** A Sin warband replaces Mortal Suffering with a rule of its own. */
-    internal val mortalSufferingOff by lazy { (0..1).map { side -> sideAbilities[side].any { data.rules[it]?.tags?.contains("NO-MORTAL-SUFFERING") == true } } }
+    internal val mortalSufferingOff by lazy { (0 until SIDES).map { side -> sideAbilities[side].any { data.rules[it]?.tags?.contains("NO-MORTAL-SUFFERING") == true } } }
     /** Part a Path (Ostentatious Ornamentation): the terrain pieces a bearer is in contact with (not Impassable ones), as (bearer, cells). Remembered until a bearer moves, dies or is chewed up. */
     internal var pathKey = 0
     internal var pathCells: List<Pair<ModelState, Set<Pos>>> = emptyList()
@@ -790,15 +830,15 @@ class GameState(
     /** SIM-30: Glory Points per model at the variant's own prices ([gloryOf]). */
     var warbandGlory: Array<List<Int>?> = arrayOf(null, null)
     /** Ducats the model cost: its share of its warband's price when the game knows it (a Prussian Incendiary at 15), else its plain price. */
-    fun cost(m: ModelState) = warbandCosts[m.side]?.getOrNull(m.slot) ?: data.totalCost(m.def)
+    fun cost(m: ModelState) = warbandCosts.getOrNull(m.side)?.getOrNull(m.slot) ?: data.totalCost(m.def)
     /** The Glory Points a model and its Battlekit cost: at its warband's own prices when the game knows them, else the plain price. */
-    fun gloryOf(m: ModelState) = warbandGlory[m.side]?.getOrNull(m.slot) ?: data.gloryCost(m.def)
+    fun gloryOf(m: ModelState) = warbandGlory.getOrNull(m.side)?.getOrNull(m.slot) ?: data.gloryCost(m.def)
     /** SCENARIOS-19: what a model is worth on the table: its Cost, Battlekit included, and [GLORY_VALUE] for each Glory Point, at the warband's own prices. */
     fun worth(m: ModelState) = cost(m) + GLORY_VALUE * gloryOf(m)
     /** RULES-31, Great War (Rulebook p.98): the Victory Points for a model Out of Action: its ducats divided by 10, rounded up, and 3 for each Glory Point, worked out apart. */
     fun takenVp(m: ModelState) = (cost(m) + 9) / 10 + 3 * gloryOf(m)
     /** [m] is Out of Action: in the Great War its opponent scores [takenVp], whoever or whatever did it. */
-    internal fun scoreTaken(m: ModelState) { if (scenario.vpPerTenDucatsTaken) vp[1 - m.side] += takenVp(m) }
+    internal fun scoreTaken(m: ModelState) { if (scenario.vpPerTenDucatsTaken && m.side != NEUTRAL) vp[1 - m.side] += takenVp(m) }
     fun rangedWeapons(m: ModelState): List<WeaponDef> = if (m.def.ranged == null) emptyList() else
         data.weaponsOf(m.def).filter { it.kind == WeaponKind.RANGED }.distinctBy { it.id }
     fun meleeWeapons(m: ModelState): List<WeaponDef> = if (m.def.melee == null) emptyList() else data.weaponsOf(m.def).filter { it.kind == WeaponKind.MELEE } + deCoronate(m)
@@ -854,7 +894,7 @@ class GameState(
     /** Whether the Movement of [m] is the one of a model that stands up: it did in this Activation, or it is Down and would have to (not with Dignified Conduct). */
     fun standsUp(m: ModelState): Boolean = if (m.id == active?.id) act.standingUp else m.status == Status.DOWN && "dignified-conduct" !in m.def.abilities
     fun livingCount(side: Int) = models.count { it.side == side && it.alive }
-    fun score(side: Int) = models.filter { it.side != side }.filter { !it.alive && !it.freed }.sumOf { worth(it) }
+    fun score(side: Int) = models.filter { it.side == 1 - side }.filter { !it.alive && !it.freed }.sumOf { worth(it) }
     /** SCENARIOS-19: with [Scenario.valueWins] the Victory Points are the [score], kept up to date as models go Out of Action. */
     internal fun tally() { if (scenario.valueWins) for (s in 0..1) vp[s] = score(s) }
 
@@ -913,9 +953,9 @@ class GameState(
     /** Guidance (Blessed Flock): the model whose Success Rolls are Risky in this Activation, or -1. */
     internal var guidanceId = -1
     /** Whip of God (Castigator, Trench Pilgrims): D6s set aside per side, each +1 DICE on that side's next Morale Check. */
-    val whipDice = IntArray(2)
+    val whipDice = IntArray(SIDES)
     /** Gather Knowledge (Combat Biologist, Mercenaries p.9): enemies each side has seen go Out of Action within 1" of one of its Combat Biologists. */
-    internal val studied = IntArray(2)
+    internal val studied = IntArray(SIDES)
     /** [checked]: false for an action of a game played again, which was legal the first time (APP-223). */
     fun apply(a: Action, rng: Rng, checked: Boolean = true) {
         if (a is Action.Cast && a.spell == FAITHFUL_SWITCH) { switchPair(); return }   // switching halves of a paired Activation is no ACTION
@@ -942,7 +982,7 @@ class GameState(
     /** Press Down: the second Melee Attack of a Herodic Hammer does not earn another one. */
     internal var pressingDown = false
     /** Ducats a side has been handed by Fool's Reward (a campaign Strongbox gain; it has no other use in a single game). */
-    val pocketed = IntArray(2)
+    val pocketed = IntArray(SIDES)
 
     internal val coinSong = ArrayList<Boolean>()
     /** Models with a Golden Calf Altar (Knights of Avarice): its Illusions make the ground round them Difficult for enemies. */
@@ -956,7 +996,7 @@ class GameState(
     internal var cainOwed = -1
     internal val cainBearers by lazy { models.filter { MARK_OF_CAIN in it.def.gear } }
     /** RULES-37, Blessings of Beelzebub (Rulebook p.68): the Grail Strain each side's Lord of Tumours favours in this game. */
-    internal val favouredStrain = arrayOfNulls<String>(2)
+    internal val favouredStrain = arrayOfNulls<String>(SIDES)
     /** RULES-37, Cup of Filth (Rulebook p.69): the ids of the models that drank from it before deployment. */
     internal val drankFilth = HashSet<Int>()
     /** RULES-37, Beelzebub's Embrace (Rulebook p.68): the model its attacks have hit and how many times in a row in the Melee Attack under way. */
@@ -1130,7 +1170,7 @@ class GameState(
         return DiceStep(if (bloodbath) "BLOODBATH" else "INJURY", rolled.dice, rolled.kept, net, mod, total, v, t, injury = true)
     }
 
-    fun name(m: ModelState) = "${Names.model(m.def)}#${m.id}(${'A' + m.side})"
+    fun name(m: ModelState) = "${Names.model(m.def)}#${m.id}(${if (m.side == NEUTRAL) 'N' else 'A' + m.side})"
     internal fun note(s: String) { log?.add(s) }
 }
 
