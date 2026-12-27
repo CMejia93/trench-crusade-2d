@@ -189,8 +189,8 @@ class Scenario(
 
         val XII = Scenario("XII", "XII - Great War", 5, false, vpPerTenDucatsTaken = true, boardFactory = { Maps.board(Places.factory) }, mapId = Places.factory.id)
 
-        /** In the book's order, after the app's own. */
-        val all = listOf(SKIRMISH, I, II, III, IV, V, VI, VII, IX, XI, XII)
+        /** In the book's order, after the app's own. [V] is not in it, so no match or campaign can start it, until it has its crates, its gun and its scoring (SCENARIOS-25, parts 2 and 3). */
+        val all = listOf(SKIRMISH, I, II, III, IV, VI, VII, IX, XI, XII)
         fun byId(s: String) = all.firstOrNull { it.id.equals(s, true) || it.name.equals(s, true) } ?: error("unknown scenario '$s' (use ${all.joinToString { it.id }})")
     }
 }

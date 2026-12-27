@@ -52,7 +52,7 @@ class MapsTest {
             assertEquals(Triple(size + 8, 2, 2), Triple(b.width, b.rim, b.parapet), l.id)
             assertEquals(size - 12, b.stripRight - b.stripLeft + 1, l.id)
         }
-        for (sc in Scenario.all - Scenario.V - Scenario.VI) assertTrue(sc.board().let { it.layoutWidth == 36 && it.height == 36 }, "${sc.id} uses another table")
+        for (sc in Scenario.all - Scenario.VI) assertTrue(sc.board().let { it.layoutWidth == 36 && it.height == 36 }, "${sc.id} uses another table")
     }
 
     // SCENARIOS-5: terrain may stand in a zone (Rulebook p.77), but most of each zone stays clear flat ground for setting up
@@ -321,7 +321,7 @@ class MapPickerTest {
         for (l in Maps.all) {
             assertTrue(l.scene.length >= 40, "${l.id} has no scene")
             assertTrue(l.logic.length >= 120, "${l.id} does not explain its layout")
-            assertTrue(l.madeFor.isNotEmpty() && l.madeFor.all { id -> Scenario.all.any { it.id == id } }, "${l.id} is built for ${l.madeFor}")
+            assertTrue(l.madeFor.isNotEmpty() && l.madeFor.all { id -> (Scenario.all + Scenario.V).any { it.id == id } }, "${l.id} is built for ${l.madeFor}")
         }
         assertEquals(Maps.all.size, Maps.all.map { it.id }.toSet().size)
         assertEquals(Maps.all.size, Maps.all.map { it.name }.toSet().size)
