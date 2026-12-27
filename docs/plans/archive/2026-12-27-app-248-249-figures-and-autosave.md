@@ -57,6 +57,9 @@ Commits: `APP: APP-249 a match saves itself, three at a time`, `APP: APP-249 the
 ## Execution log (APP-248)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-27T16:38:00-05:00 | 2026-12-27T17:08:00-05:00 | 30m | baa71c0, PR 311 | done; stale check: small drift |
+
+Started 2026-12-27T16:38:00-05:00 · Resolved 2026-12-27T17:08:00-05:00 · Elapsed 30m · Active 30m
 
 ## Execution log (APP-249)
 | Session | Start | End | Duration | Commits | Result |
@@ -66,8 +69,6 @@ Commits: `APP: APP-249 a match saves itself, three at a time`, `APP: APP-249 the
 Started 2026-12-27T06:30:00-05:00 · Resolved 2026-12-27T07:36:00-05:00 · Elapsed 1h 6m · Active 1h 6m
 
 ## Outcome, APP-249 (2026-12-27)
-APP-248 is still open: this file stays in `docs/plans/` until it is done.
-
 **Intent.** A match is never lost by closing the app or the page: each unfinished one can be gone on with from Load match, and the page always opens on the menu.
 
 **Applied solution.**
@@ -88,3 +89,12 @@ APP-248 is still open: this file stays in `docs/plans/` until it is done.
 **Left out.** Nothing.
 
 **Phone test.** 07, smoke step 13.
+
+## Outcome, APP-248 (2026-12-27)
+**Intent.** A figure's picture that fails to load once comes a moment later, instead of staying a stand-in until the page is reloaded.
+
+**Applied solution.** As planned: `askAgain` and `NotThere` (`UnitFigure.kt`); `Figures` keeps only a row that came; `SiteFigures.folders()` keeps only a list that came and could be read, behind a `Mutex`; `WebSheets.ask` asks for a sheet again after 10 s while the table is open, and the list of sheets too. `FigureRetryTest`. By hand on the built page in Chromium: with the first `sprites/index.json` and three tries of every `sprites/sheets/*.webp` made to fail, the list came on the second try and every sheet on the fourth.
+
+**Different from the plan.** The console lines start `TC-load` (`NoHardcodedUiTextTest` reads two words in a row as a screen text). Closing the table no longer forgets which sheets a round is still running for, so a sheet never has two rounds.
+
+**Left out.** Nothing. **Phone test.** None.
