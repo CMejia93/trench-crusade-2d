@@ -29,7 +29,7 @@ SCENARIOS-24 part 1 and SCENARIOS-25 part 2 are on main: nothing holds this item
 1. `HalvedForce` gets a value `BOTH`. VIII has no attacker, so no roll for roles.
 2. `settleForce` (`sim/TrenchWarfare.kt`) asks each side in turn, side A first: its card, its answer, who is left out, the silver, its line in the log. With one side to ask, IV works exactly as now.
 3. The Force sheet stays the first prompt of the match (`Prompt.PickForce`), not a step of the match setup: it already works online and in saved matches.
-4. The second side does not learn the first's choice before its own: both log lines, and the models left out, come after both answers. On one device, the second sheet names its side and shows nothing of the first's (a screen to pass the device between them if the app has one by then). Online, the one who waits sees that the other is choosing.
+4. The second side does not learn the first's choice before its own: both log lines, and the models left out, come after both answers. On one device, the second sheet names its side and shows nothing of the first's, with the "Pass the phone" screen (`ui.pass.title`) between them unless the player turned it off. Online, the one who waits sees that the other is choosing.
 5. The AI answers for its side with no sheet. A campaign Force that was already halved (BUILD-1) is not halved again.
 
 Tests, failing first: both sides halved, by ducats and by models; one person and one AI; an online match over the loopback, where the second player's view does not show the first's choice; a match saved between the two answers goes on; IV unchanged.
