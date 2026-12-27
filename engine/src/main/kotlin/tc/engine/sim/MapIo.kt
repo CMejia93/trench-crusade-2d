@@ -72,7 +72,8 @@ object MapIo {
     private val SMOKE = FeatureKind.SMOKE.name
     /** The largest table a file may hold, in inches a side: a guard for files from elsewhere (the book's largest is 48"). */
     private const val MAX_SIDE = 100
-    private val json = Json { ignoreUnknownKeys = true }
+    // SCENARIOS-35: a ground a later version added opens plain
+    private val json = Json { ignoreUnknownKeys = true; coerceInputValues = true }
 
     private fun toDto(p: Piece) = PieceDto(p.name, p.featureKind.name, p.w, p.h, p.sectionRow, p.sectionCol, p.ref, p.turn.takeIf { p.ref == null && it != 0 },
         p.cells.entries.sortedWith(compareBy({ it.key.y }, { it.key.x }, { it.key.up })).map { (q, c) -> CellDto(q.x, q.y, c.t.name, c.h, c.ob, c.look.name, c.smoke, c.ladder, q.up, c.post, c.solid) }, p.floor, p.dress)

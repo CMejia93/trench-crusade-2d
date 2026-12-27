@@ -229,6 +229,8 @@ Added by APP-173 (2026-12-22), **not yet reviewed by Christian**. Petty Noble (C
 | Redoubt Hollow | Hondonada del Reducto (SCENARIOS-17) | smoke-hollow |
 | Derailed Train | El tren descarrilado (SCENARIOS-25, to review) | derailed-train |
 
+The map builder's Ground tab (SCENARIOS-35, 2026-12-27, to review by Christian): Suelo; Solo cambia el aspecto, no las reglas; Tierra sin más; Bosque bombardeado; Granja; Campo empapado; Polvo de piedra; Campo de arcilla; Campo de creta.
+
 ## Terrain pieces
 
 The screens do not show piece names today; drafted in case they ever do.

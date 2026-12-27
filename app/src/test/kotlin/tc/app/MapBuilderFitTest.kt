@@ -27,6 +27,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import tc.engine.i18n.Lang
 import tc.engine.i18n.Tr
+import tc.engine.sim.Setting
 import tc.engine.sim.Maps
 
 /**
@@ -103,6 +104,35 @@ class MapBuilderFitTest {
     @Test @Config(qualifiers = "w1280dp-h800dp-land") fun homeTablet() = home(Lang.EN)
     @Test @Config(qualifiers = "w891dp-h411dp-land") fun editorPhoneLandscape() = editor(Lang.EN)
     @Test @Config(qualifiers = "w891dp-h411dp-land") fun homePhoneLandscape() = home(Lang.EN)
+
+    /** SCENARIOS-35: the Ground tab fits; a tap on a ground changes the saved map and Undo takes it back. */
+    private fun ground(lang: Lang) = Tr.with(lang) {
+        rule.setContent { TcTheme { Box(Modifier.background(P.bg)) { MapBuilderScreen {} } } }
+        rule.onNodeWithText("Saps").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("maps.group.ground").performClick()
+        rule.waitForIdle()
+        rule.assertNoScrollExcept("maps.groups", "maps.pieces")
+        rule.assertAllInside()
+        fun saved() = TableStore.all(device).single { it.name == "Saps" }.layout!!.setting
+        val before = saved()
+        val other = if (before == Setting.PLAIN) Setting.FOREST else Setting.PLAIN
+        rule.onNodeWithTag("maps.ground.${other.name.lowercase()}").performClick()
+        rule.waitForIdle()
+        assertEquals(other, saved())
+        picture("ground-$lang")
+        rule.onNodeWithTag("ui.maps.undo").performClick()
+        rule.waitForIdle()
+        assertEquals(before, saved())
+    }
+    @Test @Config(qualifiers = "w360dp-h640dp") fun groundSmallPortrait() = ground(Lang.ES)
+    @Test @Config(qualifiers = "w360dp-h640dp") fun groundSmallPortraitEnglish() = ground(Lang.EN)
+    @Test @Config(qualifiers = "w640dp-h360dp-land") fun groundSmallLandscape() = ground(Lang.ES)
+    @Test @Config(qualifiers = "w640dp-h360dp-land") fun groundSmallLandscapeEnglish() = ground(Lang.EN)
+    @Test @Config(qualifiers = "w411dp-h891dp") fun groundPortrait() = ground(Lang.ES)
+    @Test @Config(qualifiers = "w800dp-h360dp-land") fun groundLandscape() = ground(Lang.EN)
+    @Test @Config(qualifiers = "w891dp-h411dp-land") fun groundPhoneLandscape() = ground(Lang.ES)
+    @Test @Config(qualifiers = "w1280dp-h800dp-land") fun groundTablet() = ground(Lang.EN)
 
     /** A new empty table, a piece dragged onto it from the palette, saved at once; undone; put there by two taps; the map is still there at home. */
     private fun build(along: Boolean) = Tr.with(Lang.EN) {

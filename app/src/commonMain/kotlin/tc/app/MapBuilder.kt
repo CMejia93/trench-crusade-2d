@@ -14,6 +14,7 @@ import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -52,6 +53,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -74,6 +76,7 @@ import tc.engine.sim.Maps
 import tc.engine.sim.Piece
 import tc.engine.sim.PieceCatalog
 import tc.engine.sim.PieceGroup
+import tc.engine.sim.Setting
 import tc.engine.sim.PieceRef
 import tc.engine.sim.Placement
 import tc.engine.sim.Pos
@@ -269,7 +272,7 @@ private fun MapEditor(device: Device, start: MapLayout, onClose: () -> Unit) {
     val pane = remember { PaneCtl() }
     val scope = rememberCoroutineScope()
     var side by remember { mutableStateOf(Side.PIECES) }
-    var group by remember { mutableStateOf(PieceGroup.RUINS) }
+    var group by remember { mutableStateOf<PieceGroup?>(PieceGroup.RUINS) }     // SCENARIOS-35: null is the Ground tab
     var solid by remember { mutableStateOf(false) }         // the 3D look
     var askMirror by remember { mutableStateOf(false) }
     var checking by remember { mutableStateOf(false) }
@@ -552,27 +555,68 @@ private fun SolidLook(st: MapBuilderState, modifier: Modifier) {
 // ---------------------------------------------------------------- the palette
 
 @Composable
-private fun Palette(st: MapBuilderState, pane: PaneCtl, group: PieceGroup, onGroup: (PieceGroup) -> Unit, tall: Boolean) {
+private fun Palette(st: MapBuilderState, pane: PaneCtl, group: PieceGroup?, onGroup: (PieceGroup?) -> Unit, tall: Boolean) {
     Column(Modifier.fillMaxSize().padding(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("maps.groups"), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Chip(Tr.t("ui.maps.ground"), group == null, { st.hold(null); onGroup(null) }, modifier0 = Modifier.testTag("maps.group.ground"))
             for (g in PieceCatalog.palette.keys) Chip(Tr.t("ui.maps.group.${g.name.lowercase()}"), g == group, { onGroup(g) })
         }
+        if (group == null) FitText(Tr.t("ui.maps.ground.note"), maxSp = 11.sp, minSp = 9.sp, color = P.ash)
         val entries = PieceCatalog.palette[group].orEmpty()
         val tile: @Composable (tc.engine.sim.PieceEntry) -> Unit = { e -> val p = remember(e.id) { e.piece()!! }; PieceTile(st, pane, p, tall) }
+        val fill: LazyGridScope.() -> Unit = {
+            if (group == null) items(Setting.entries, key = { it.name }) { GroundTile(st, it, tall) }
+            else items(entries, key = { it.id }) { tile(it) }
+        }
         // each group's list starts at its beginning
         key(group) {
             if (tall) LazyVerticalGrid(
                 GridCells.Adaptive(92.dp), Modifier.weight(1f).fillMaxWidth().testTag("maps.pieces"),
-                horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) { items(entries, key = { it.id }) { tile(it) } }
+                horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), content = fill,
+            )
             else BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                 LazyHorizontalGrid(
                     GridCells.Fixed(if (maxHeight >= 200.dp) 2 else 1), Modifier.fillMaxSize().testTag("maps.pieces"),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) { items(entries, key = { it.id }) { tile(it) } }
+                    horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), content = fill,
+                )
             }
         }
     }
+}
+
+/** SCENARIOS-35: a ground to choose, drawn with a small ruin on it. */
+@Composable
+private fun GroundTile(st: MapBuilderState, s: Setting, tall: Boolean) {
+    val on = st.layout.setting == s
+    Column(
+        (if (tall) Modifier.fillMaxWidth().height(104.dp) else Modifier.width(96.dp).fillMaxHeight()).panel(on)
+            .clickable { st.setGround(s) }.semantics { selected = on }
+            .padding(4.dp).testTag("maps.ground.${s.name.lowercase()}"),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        GroundPicture(s, Modifier.weight(1f).fillMaxWidth())
+        FitText(Tr.t("ui.maps.ground.${s.name.lowercase()}"), maxSp = 11.sp, minSp = 9.sp, maxLines = 2, color = P.bone, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, style = TIGHT)
+    }
+}
+
+private val groundPictures = HashMap<Pair<Setting, Boolean>, ImageBitmap>()
+
+@Composable
+private fun GroundPicture(s: Setting, modifier: Modifier) {
+    val density = LocalDensity.current
+    val tiles = TerrainTiles.now
+    val key = s to (tiles != null)
+    val picture by produceState(groundPictures[key], key) {
+        value = groundPictures[key] ?: paintGround(TerrainKey(groundBoard(s), false, false, tiles, loose = false), with(density) { 72.dp.toPx() } / 8, density).also { groundPictures[key] = it }
+    }
+    Box(modifier, contentAlignment = Alignment.Center) { picture?.let { Image(it, null, Modifier.fillMaxSize(), filterQuality = FilterQuality.Medium) } }
+}
+
+/** The board a ground's picture is drawn from. */
+private fun groundBoard(s: Setting): Board {
+    val ruin = PieceCatalog.entry("corner-ruin-stubs")!!.piece()!!
+    val w = maxOf(8, ruin.w); val h = maxOf(6, ruin.h)
+    return Maps.board(MapLayout("ground", "ground", w, h, listOf(Placement(ruin, (w - ruin.w) / 2, (h - ruin.h) / 2, single = true)), zone = 0, setting = s))
 }
 
 @Composable

@@ -37,7 +37,7 @@ Here: Unlock Wagon, Carry Crate, Destroy Crate, Draw Supplies, Drop Crate, Escap
 | 1 (part 1, second table) | 2026-12-26 14:51 | 2026-12-26 16:40 | about 2 h | PR 279 | First table refused at the gate; trenched zones and a full No Man's Land; waits at the gate again |
 | 1 (part 1, third table) | 2026-12-26 16:48 | 2026-12-26 17:38 | 50 min | PR 279 | Nothing behind the trenches; the AI's shooters stay in them; waits at the gate again |
 | 1 (part 1, fourth table) | 2026-12-26 17:00 | 2026-12-27 00:05 | about 2 h of work; waits for other builds and the usage limit between | PR 279 | 6" zones, 36" between them; waits at the gate again |
-| 1 (parts 2 and 3) | 2026-12-27 00:37 | 2026-12-27 03:10 | about 2 h 30 min | 56ab0322 and the docs commit after it | Crates, doors, gun, scoring, deeds, AI; V switched on |
+| 1 (parts 2 and 3) | 2026-12-27 00:37 | 2026-12-27 03:54 | about 2 h 30 min of work | PR 296 | Crates, doors, gun, scoring, deeds, AI; V switched on |
 
 ### Part 1 notes (2026-12-26)
 - **Stale check (75af02ec to 3f529de5):** steps hold with the Amendment above.
