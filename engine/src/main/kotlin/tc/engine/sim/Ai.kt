@@ -957,10 +957,14 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
     private fun weaponTags(g: GameState, m: ModelState, id: String) = (g.data.weaponsOf(m.def).firstOrNull { it.id == id } ?: g.data.weapon(id)).tags
 
     /** SIM-31: the chance that [a]'s Risky roll fails and ends the Activation; 0 for an ACTION without one, and for one that ends the Activation when it works too. */
-    private fun failChance(g: GameState, m: ModelState, a: Action, moveHazards: Map<Pos, List<Pair<Pos, Pos>>>, dashNet: Int): Double = when (a) {
+    internal fun failChance(g: GameState, m: ModelState, a: Action, moveHazards: Map<Pos, List<Pair<Pos, Pos>>>, dashNet: Int): Double = when (a) {
         is Action.Dash -> if (g.act.dashed) 0.0 else 1 - g.riskyChance(m, dashNet)
         is Action.Move -> {
-            val rolls = moveHazards[a.to].orEmpty().count { (from, to) -> cheb(from, to) > 1 || g.climbs(from, to, m) || (g.dangerousTo(to, m) && !g.dangerousTo(from, m)) }
+            // MOVE-24: a step can take two rolls, the jump's or climb's and then the Dangerous ground's where it lands (p.25)
+            val rolls = moveHazards[a.to].orEmpty().sumOf { (from, to) ->
+                val across = if (cheb(from, to) > 1) g.climbsOver(from, to, m) || g.climbsAcross(from, to, m) || g.jumpsOver(from, to, m) else g.climbs(from, to, m)
+                (if (across && !g.levitates(m)) 1 else 0) + (if (g.dangerousTo(to, m) && !g.dangerousTo(from, m)) 1 else 0)
+            }
             1 - Math.pow(SuccessRoll.passChance(0).toDouble(), rolls.toDouble())
         }
         is Action.Charge -> if (a.dive) 1 - g.riskyChance(m) else 0.0

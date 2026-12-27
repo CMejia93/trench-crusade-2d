@@ -432,7 +432,7 @@ internal fun GameState.climbOversFrom(m: ModelState, from: Pos, spent: Int, budg
     return out ?: emptyList()
 }
 
-/** A jump from a cell over a gap: where it lands, the movement it costs (hundredths), its risk (the Risky roll, a fall on landing) and the gap's width. */
+/** A jump from a cell over a gap: where it lands, the movement it costs (hundredths), its risk (the Risky roll, a fall on landing, Dangerous ground there) and the gap's width. */
 internal class Jump(val to: Pos, val cost: Int, val risk: Int, val gap: Int, val depth: Int)
 
 /**
@@ -440,7 +440,8 @@ internal class Jump(val to: Pos, val cost: Int, val risk: Int, val gap: Int, val
  * (a narrower gap the base just steps across, as a gap is crossed on the table) and no wider than half the Movement Characteristic (itself halved after
  * standing up, SIM-58), with the far side reachable in what is left of `budget`. A far side higher than the takeoff adds its height to the jump, and across a
  * narrow gap one more than 1" higher is a Climb with its roll ([climbsAcross], MOVE-23). `at`: where in `from` the base stands; the cost
- * is measured from there to the centre of the landing cell ([gapCost]).
+ * is measured from there to the centre of the landing cell ([gapCost]). Its risk counts the Risky roll, a fall on landing and landing on
+ * Dangerous ground from ground that is not (p.25, MOVE-24).
  */
 internal fun GameState.jumpsFrom(m: ModelState, from: Pos, spent: Int, budget: Int, at: Pt = Pt.centreOf(from), canStep: (Pos, Pos) -> Boolean): List<Jump> {
     if (isFlying(m)) return emptyList()
@@ -468,7 +469,7 @@ internal fun GameState.jumpsFrom(m: ModelState, from: Pos, spent: Int, budget: I
                     val ok = spent + cost <= budget && (!wide || Geometry.canJump(gap, move, spent, climb, baseMm(m), budget))
                     if (ok) {
                         val fallRisk = if (hT - h >= 3) 1 else 0
-                        (out ?: ArrayList<Jump>(2).also { out = it }).add(Jump(c, cost, (if (wide || climb > Geometry.UNIT) 1 else 0) + fallRisk, gap, minOf(hT, h) - deepest))
+                        (out ?: ArrayList<Jump>(2).also { out = it }).add(Jump(c, cost, (if (wide || climb > Geometry.UNIT) 1 else 0) + fallRisk + (if (dangerousTo(c, m) && !dangerousTo(from, m)) 1 else 0), gap, minOf(hT, h) - deepest))
                     }
                 }
                 break
@@ -1498,7 +1499,7 @@ private fun GameState.walkSteps(m: ModelState, cells: List<Pos>, rng: Rng, walk:
             if (!(if (climbOver) climbOver(m, c, rng, walk) else jumpGap(m, c, rng, walk))) return
             trail += c
             visit(m)
-            if (climbOver && dangerousTo(c, m) && !rolledDanger) {
+            if (dangerousTo(c, m) && !rolledDanger) {
                 rolledDanger = true
                 if (!wireRoll(m, rng, walk)) {
                     note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.fails_a_risky_roll_in", "m" to name(m)))

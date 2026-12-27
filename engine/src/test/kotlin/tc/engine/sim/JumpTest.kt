@@ -16,11 +16,12 @@ class JumpTest {
     private fun p(x: Int, y: Int) = Pos(x, y)
 
     /** Ground `side` inches high, with a gap of `gapDepth` below it over columns `gap`; the far side `far` inches higher than the near one. */
-    private fun board(gap: IntRange, side: Int = 4, gapDepth: Int = 4, far: Int = 0, w: Int = 20, h: Int = 7): Board =
-        Board(w, h, List(w * h) { Terrain.OPEN }, List(w * h) { i -> val x = i % w; if (x in gap) side - gapDepth else if (x > gap.last) side + far else side })
+    private fun board(gap: IntRange, side: Int = 4, gapDepth: Int = 4, far: Int = 0, w: Int = 20, h: Int = 7, danger: (Pos) -> Boolean = { false }): Board =
+        Board(w, h, List(w * h) { i -> if (danger(p(i % w, i / w))) Terrain.DANGEROUS else Terrain.OPEN }, List(w * h) { i -> val x = i % w; if (x in gap) side - gapDepth else if (x > gap.last) side + far else side })
 
-    private fun game(b: Board, id: String = "janissary", at: Pos = p(3, 3)): GameState {
-        val models = listOf(ModelState(0, 0, 0, data.model(id), at), ModelState(1, 1, 0, data.model("azeb-skirmisher"), p(b.width - 1, 0)))
+    private fun game(b: Board, id: String = "janissary", at: Pos = p(3, 3), ability: String? = null): GameState {
+        val def = data.model(id).let { if (ability == null) it else it.copy(abilities = it.abilities + ability) }
+        val models = listOf(ModelState(0, 0, 0, def, at), ModelState(1, 1, 0, data.model("azeb-skirmisher"), p(b.width - 1, 0)))
         val g = GameState(data, b, models, 5, cache, ArrayList())
         g.startTurn(SeededRng(1)); g.beginActivation(models[0])
         return g
@@ -83,8 +84,8 @@ class JumpTest {
 
     // ---- MOVE-23 (Rulebook p.19: a climb takes a Risky roll and its height, whatever is stepped across on the way) ----
     /** A 2" top cut by a 1" gap down to the ground, the far side [far]" higher than the near one; the mover, on a 32mm base or as [id] says, stands at [x]. */
-    private fun narrow(far: Int, x: Int = 3, id: String = "janissary", ability: String? = null): GameState {
-        val b = board(5..5, side = 2, gapDepth = 2, far = far)
+    private fun narrow(far: Int, x: Int = 3, id: String = "janissary", ability: String? = null, danger: (Pos) -> Boolean = { false }): GameState {
+        val b = board(5..5, side = 2, gapDepth = 2, far = far, danger = danger)
         val def = data.model(id).let { if (ability == null) it else it.copy(abilities = it.abilities + ability) }
         val models = listOf(ModelState(0, 0, 0, def, p(x, 3)), ModelState(1, 1, 0, data.model("azeb-skirmisher"), p(b.width - 1, 0)))
         return GameState(data, b, models, 5, cache, ArrayList()).also { it.startTurn(SeededRng(1)); it.beginActivation(models[0]) }
@@ -185,5 +186,96 @@ class JumpTest {
             }
         }
         assertTrue(landed > 10 && fell > 3, "landed $landed, fell $fell")
+    }
+
+    // ---- MOVE-24 (Rulebook p.25: a model moved into Dangerous terrain takes a Risky Success Roll, also when it gets there by a jump) ----
+    /** The 2" gap of [board] (columns 5 and 6), with Dangerous ground where [danger] says. */
+    private fun wire(far: Int = 0, ability: String? = null, danger: (Pos) -> Boolean = { it.x >= 7 }) = game(board(5..6, far = far, danger = danger), ability = ability)
+    private fun rolls(g: GameState) = g.log!!.mapNotNull { l -> listOf("RISKY CLIMB", "RISKY JUMP", "RISKY WIRE").firstOrNull { it in l } }
+
+    @Test fun `p25 a jump onto Dangerous ground takes the jump's roll and then the ground's`() {
+        val g = wire(); val m = g.models[0]
+        val told = g.routeTests(m, assertNotNull(g.movePlan(m, p(7, 3))), dash = false).map { it.first }
+        assertEquals(listOf("RISKY JUMP", "RISKY WIRE"), told)
+        g.apply(Action.Move(p(7, 3)), ScriptedRng(listOf(6, 6, 6, 6)))
+        assertEquals(p(7, 3), m.pos, "${g.log}"); assertEquals(told, rolls(g), "${g.log}")
+    }
+
+    @Test fun `p25 failing the Dangerous ground's roll after a jump takes an Injury Roll and ends the Activation`() {
+        val g = wire(); val m = g.models[0]
+        g.apply(Action.Move(p(7, 3)), ScriptedRng(listOf(6, 6, 1, 1, 1, 1)))
+        assertEquals(p(7, 3), m.pos, "${g.log}"); assertTrue(g.act.ended, "${g.log}")
+        assertEquals(listOf("RISKY JUMP", "RISKY WIRE"), rolls(g))
+        assertTrue(g.log!!.any { "INJURY" in it }, "${g.log}")
+    }
+
+    @Test fun `p25 a failed jump takes no roll for the far side`() {
+        val g = wire(); val m = g.models[0]
+        g.apply(Action.Move(p(7, 3)), ScriptedRng(List(20) { 1 }))
+        assertEquals(p(5, 3), m.pos, "${g.log}"); assertTrue(g.log!!.none { "RISKY WIRE" in it }, "${g.log}")
+    }
+
+    @Test fun `p25 stepping or climbing across a narrow gap onto Dangerous ground takes its roll`() {
+        for ((far, expected) in listOf(0 to listOf("RISKY WIRE"), 3 to listOf("RISKY CLIMB", "RISKY WIRE"))) {
+            val g = narrow(far, danger = { it.x >= 6 }); val m = g.models[0]
+            g.apply(Action.Move(p(6, 3)), ScriptedRng(List(4) { 6 }))
+            assertEquals(p(6, 3), m.pos, "$far"); assertEquals(expected, rolls(g), "$far ${g.log}")
+            assertTrue(g.log!!.none { "RISKY JUMP" in it }, "$far ${g.log}")
+        }
+    }
+
+    @Test fun `p25 a model that levitates over a gap still rolls for the Dangerous ground`() {
+        val g = wire(ability = "levitate"); val m = g.models[0]
+        g.apply(Action.Move(p(7, 3)), ScriptedRng(List(2) { 6 }))
+        assertEquals(p(7, 3), m.pos, "${g.log}"); assertEquals(listOf("RISKY WIRE"), rolls(g), "${g.log}")
+    }
+
+    @Test fun `p25 one roll for Dangerous ground in a move that was already in it`() {
+        val standing = wire(danger = { it.x <= 3 || it.x >= 7 })
+        standing.apply(Action.Move(p(7, 3)), ScriptedRng(List(2) { 6 }))
+        assertEquals(p(7, 3), standing.models[0].pos); assertEquals(listOf("RISKY JUMP"), rolls(standing), "${standing.log}")
+        val before = wire(danger = { it.x == 4 || it.x >= 7 })
+        before.apply(Action.Move(p(7, 3)), ScriptedRng(List(4) { 6 }))
+        assertEquals(p(7, 3), before.models[0].pos); assertEquals(listOf("RISKY WIRE", "RISKY JUMP"), rolls(before), "${before.log}")
+    }
+
+    @Test fun `p20 a jump 3 inches down onto Dangerous ground takes the Fall first, and no roll if it takes the model Down`() {
+        // a far side 3" lower, and deep enough a gap that walking down into it is no way across
+        fun ledge() = game(board(5..6, side = 10, gapDepth = 10, far = -3, danger = { it.x >= 7 }))
+        val up = ledge(); val m = up.models[0]
+        up.apply(Action.Move(p(7, 3)), ScriptedRng(listOf(6, 6, 1, 1, 1, 6, 6)))
+        assertEquals(p(7, 3), m.pos, "${up.log}"); assertEquals(Status.ACTIVE, m.status)
+        val order = up.log!!.indexOfFirst { "INJURY" in it } to up.log!!.indexOfFirst { "RISKY WIRE" in it }
+        assertTrue(order.first >= 0 && order.first < order.second, "${up.log}")
+        val down = ledge(); val d = down.models[0]
+        down.apply(Action.Move(p(7, 3)), ScriptedRng(listOf(6, 6, 6, 4, 1, 6, 6)))   // Down beside the drop, the last two dice keep it from going over (p.21)
+        assertEquals(Status.DOWN, d.status, "${down.log}"); assertTrue(down.log!!.none { "RISKY WIRE" in it }, "${down.log}")
+    }
+
+    @Test fun `p25 the risk of a jump counts Dangerous ground at the landing`() {
+        fun risk(g: GameState, from: Pos, to: Pos) = g.jumpsFrom(g.models[0], from, 0, 600) { _, _ -> true }.single { it.to == to }.risk
+        assertEquals(2, risk(wire(), p(4, 3), p(7, 3)))
+        assertEquals(1, risk(narrow(0, danger = { it.x >= 6 }), p(4, 3), p(6, 3)))
+        assertEquals(1, risk(wire(danger = { it.x <= 4 || it.x >= 7 }), p(4, 3), p(7, 3)))
+        assertEquals(0, risk(narrow(0, danger = { it.x <= 4 || it.x >= 6 }), p(4, 3), p(6, 3)))
+    }
+
+    @Test fun `p25 walking round a gap is taken over jumping it onto Dangerous ground`() {
+        val w = 20; val hole = setOf(p(5, 3), p(6, 3))
+        val b = Board(w, 7, List(w * 7) { i -> if (i == 3 * w + 7) Terrain.DANGEROUS else Terrain.OPEN }, List(w * 7) { i -> if (p(i % w, i / w) in hole) 0 else 4 })
+        val g = game(b); val m = g.models[0]
+        val plan = assertNotNull(g.movePlan(m, p(7, 3)))
+        assertTrue((listOf(m.pos) + plan.cells).zipWithNext().all { (a, c) -> cheb(a, c) == 1 }, "${plan.cells}")
+        assertEquals(listOf("RISKY WIRE"), g.routeTests(m, plan, dash = false).map { it.first })
+    }
+
+    @Test fun `p25 the AI counts both rolls of a jump onto Dangerous ground`() {
+        val pass = tc.engine.dice.SuccessRoll.passChance(0).toDouble()
+        fun chance(g: GameState, to: Pos): Double {
+            val m = g.models[0]; val hazards = g.planHazards(m, assertNotNull(g.movePlan(m, to)))
+            return HeuristicAi(Personality.BALANCED).failChance(g, m, Action.Move(to), mapOf(to to hazards), 0)
+        }
+        assertEquals(1 - pass * pass, chance(wire(), p(7, 3)), 1e-9)
+        assertEquals(1 - pass, chance(narrow(0, danger = { it.x >= 6 }), p(6, 3)), 1e-9, "a step across takes only the ground's roll")
     }
 }
