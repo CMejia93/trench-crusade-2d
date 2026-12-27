@@ -64,6 +64,7 @@ fun GameState.startTurn(rng: Rng) {
     note(Tr.t("log.turns.turn_side_holds_initiative", "v" to tc.engine.play.LogText.TURN, "turn" to turn, "v2" to ('A' + initiative)))
     startOfTurnTasks()
     reinforcements(rng)
+    dragonArrives(rng)
     if (over) return
     goSecond = choosers[initiative]?.goFirst(this, initiative) == false
     if (goSecond) note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.side_lets_side_make_the", "v" to ('A' + initiative), "v2" to ('A' + firstSide)))
@@ -866,7 +867,7 @@ internal fun GameState.giveUp(side: Int, reason: String) = finish(1 - side, reas
 private val EXTRA_DEEDS = ScenarioBrief.warbandDeedVp
 /** [by]: the model that did it; none for a deed of the whole warband. */
 internal fun GameState.deed(side: Int, name: String, by: ModelState? = null) {
-    if ((name !in scenario.deedVp && !(name in EXTRA_DEEDS && scenario.deedVp.isNotEmpty())) || name in deeds[side]) return
+    if (side == NEUTRAL || (name !in scenario.deedVp && !(name in EXTRA_DEEDS && scenario.deedVp.isNotEmpty())) || name in deeds[side]) return
     deeds[side][name] = turn
     if (by != null) deedBy[side][name] = by.id
     note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.glorious_deed_for_side", "v" to ('A' + side), "name" to Names.shown(name)))
@@ -882,7 +883,7 @@ fun GameState.objectiveController(o: Pos): Int {
     val n = IntArray(2)
     val area = board.objectiveArea(o)
     higherOn(area)?.let { return it }
-    for (m in models) if (m.onTable && m.pos in area) n[m.side]++
+    for (m in models) if (m.onTable && m.side != NEUTRAL && m.pos in area) n[m.side]++
     return when { n[0] > n[1] -> 0; n[1] > n[0] -> 1; else -> -1 }
 }
 

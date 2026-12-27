@@ -2005,6 +2005,46 @@
    "name": "Wings of the Fly",
    "text": "Habilidad de patrón (campaña). La miniatura tiene FLYING (Rulebook p.48).",
    "enHash": "8ecf70ef7a64bbac"
+  },
+  "crushed": {
+   "name": "Crushed",
+   "text": "Se mueve por encima de otros modelos. El modelo al que arrolla hace una tirada de herida con +1 INJURY MODIFIER e IGNORE ARMOUR, y el dragón sigue su camino. Si fuera a terminar encima de un modelo, este se aparta por el camino más corto, aunque esté Down; si no tiene adónde ir, queda fuera de combate.",
+   "enHash": "4f90997be884eb49"
+  },
+  "inexorable": {
+   "name": "Inexorable",
+   "text": "Las tiradas de herida contra él tienen -1 INJURY DICE, su armadura es IMPERVIOUS y nadie puede gastar BLOOD MARKERS para quitarle DICE a sus tiradas. Un modelo que lo ataca desde su lomo ignora esta regla.",
+   "enHash": "47b352711f9d0de8"
+  },
+  "living-battlefield": {
+   "name": "Living Battlefield",
+   "text": "Cuenta como un elemento de terreno difícil: los modelos pueden treparlo y terminar un movimiento encima. Allí todas sus tiradas de éxito son arriesgadas, sus ataques contra el dragón tienen +1 DICE e ignoran Inexorable, y el dragón no puede atacarlos. Después de que se mueva, o si allí arriba queda Down, el modelo hace una tirada de éxito y cae si falla.",
+   "enHash": "a68e468b2d3e2638"
+  },
+  "siege-weapon": {
+   "name": "Siege Weapon",
+   "text": "Atraviesa como terreno abierto los elementos de terreno de hasta 4\" x 4\" y los retira al tocarlos; los modelos que estén encima caen en el sitio. Puede terminar su movimiento a 1\" o menos de un enemigo.",
+   "enHash": "1423a2662d3ea860"
+  },
+  "tail-swipe": {
+   "name": "Tail Swipe",
+   "text": "Tras un ataque cuerpo a cuerpo con dientes y garras hace otro, con +1 INJURY MODIFIER, contra cada modelo que siga a 1\" o menos y no esté en su lomo.",
+   "enHash": "b9604bc6d19def6c"
+  },
+  "undying": {
+   "name": "Undying",
+   "text": "Un resultado fuera de combate cuenta como Down salvo que lo cause una tirada de Bloodbath. Las tres primeras veces que un Bloodbath fuera a dejarlo fuera de combate, pierde todos sus BLOOD MARKERS y gana un marcador imperecedero. Con el tercero pierde Imperecedero y pasa a ser Desafiante.",
+   "enHash": "82d9bc4b80c2ff12"
+  },
+  "defiant": {
+   "name": "Defiant",
+   "text": "La gana con el tercer marcador imperecedero: un resultado fuera de combate cuenta como Down. La pierde en cuanto se coloca junto a él el sexto BLOOD MARKER, y desde entonces puede quedar fuera de combate.",
+   "enHash": "ca7f547ab28d5b13"
+  },
+  "clear-the-field": {
+   "name": "Clear the Field",
+   "text": "Cada uno de los dos ataques de su aliento de fuego va contra un objetivo distinto, si lo hay.",
+   "enHash": "17725398a46ba880"
   }
  }
 }

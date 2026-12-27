@@ -83,7 +83,7 @@ class PatronSkillsFallenTest {
         val elite = data.models.values.first { "ELITE" in it.keywords && it.baseMm <= 32 }
         val s = plain(ModelState(0, 0, 0, m("yeoman+30-pieces-of-silver"), Pos(5, 4)), ModelState(1, 1, 0, elite, Pos(20, 4)))
         s.choosers[0] = object : BloodChooser by NoChoice { override fun choose(g: GameState, card: ChoiceCard) = 0 }
-        s.startTurn(ScriptedRng(List(40) { i -> 3 + i % 2 })); assertEquals(2, s.models[1].blood); assertEquals(listOf(-30, 30), s.pocketed.toList())
+        s.startTurn(ScriptedRng(List(40) { i -> 3 + i % 2 })); assertEquals(2, s.models[1].blood); assertEquals(listOf(-30, 30), s.pocketed.take(2))
     }
 
     // ---------- between the games ----------

@@ -73,6 +73,8 @@ object SideColors {
     fun enemyOf(id: String): SideColor = if (id == "orange") PALETTE.first() else of("orange")
     /** The player's colour (a Compose state: a change redraws what reads it). */
     val mine: Color get() = of(Settings.sideColor).color
+    /** The colour of a model: its side's, or gold when it is on nobody's (SCENARIOS-26). */
+    fun of(m: tc.engine.play.ModelView): Color = if (m.neutral) P.gold else side(m.mine)
     /** The opponent's colour. */
     val theirs: Color get() = enemyOf(Settings.sideColor).color
     fun side(mine: Boolean): Color = if (mine) this.mine else theirs

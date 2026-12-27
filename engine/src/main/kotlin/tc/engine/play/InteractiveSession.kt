@@ -284,6 +284,10 @@ import kotlin.concurrent.Volatile
     val effects: List<StatusEffect> = emptyList(),
     /** APP-64: the model's English name, which a card shows in small type under [name] when the two differ ("" when the view has none). */
     val bookName: String = "",
+    /** SCENARIOS-26: on nobody's side (the Dragon of VI): drawn in gold, an enemy to both. */
+    val neutral: Boolean = false,
+    /** SCENARIOS-26: inches above the ground under it that it stands on another model, the Dragon's back. */
+    val lift: Float = 0f,
 ) { val alive get() = status != Status.OUT; val down get() = status == Status.DOWN }
 
 /** Everything a screen needs, copied at a moment when the game thread is paused. */
@@ -1832,7 +1836,7 @@ class InteractiveSession(
                     weaponRefs = g.data.weaponsOf(it.def).map { w -> ItemRef(w.id, Names.shown(w.name)) }.distinctBy { r -> r.id },
                     gearRefs = g.data.gearOf(it.def).map { r -> ItemRef(r.id, Names.shown(r.name)) },
                     bookName = it.def.name, abilityInfo = tc.engine.data.ModelInfo.profile(g.data, it.def), keywords = it.def.keywords,
-                    atX = it.at.x / 100f, atY = it.at.y / 100f,
+                    atX = it.at.x / 100f, atY = it.at.y / 100f, neutral = it === g.dragon, lift = if (it.onTable && g.rides(it)) tc.engine.sim.DRAGON_BACK.toFloat() else 0f,
                     effects = StatusEffects.of(g, it, blackHeartArmed = options(side).blackHeartNext && it.side == side) + (if (it.alive) picked(it.id) else emptyList()))
             },
             g.vp[side], g.vp[1 - side], log.toList().takeLast(200).map { Tr.read(it) }, scenario.objectives, g.active?.id,

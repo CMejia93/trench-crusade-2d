@@ -71,7 +71,7 @@ object StatusEffects {
         "sacrament" to Rule("ammunition-sacrament"), "acedia" to Rule("charm-of-acedia"), "fortified" to Printed("Fortify ACTION"), "dug-in" to Rule("dug-in"),
         "diving" to Rule("diving-charge"), "element" to Rule("mastery-of-elements"), "wind" to Item("wind-amulet"),
         "aura-wrath" to Rule("seething-heat"), "aura-onward" to Printed("Onward Christian Soldiers!"), "aura-bagpipes" to Rule("bagpipes-aura"),
-        "tough-spent" to Rule("tough-keyword"), "sandstorm" to Item("banner-of-desert-wind", "Sandstorm"), "lured" to Rule("call-of-the-flesh"),
+        "undying" to Rule("undying"), "defiant" to Rule("defiant"), "tough-spent" to Rule("tough-keyword"), "sandstorm" to Item("banner-of-desert-wind", "Sandstorm"), "lured" to Rule("call-of-the-flesh"),
         "aura-lust" to Rule("penetrating-gaze"), "aura-sloth" to Rule("soporific-smog"), "aura-sin" to Rule("aura-of-sin"),
         "aura-banshee" to Rule("barbed-wire-banshee-aura"), "aura-whispers" to Item("urn-of-bitter-ashes", "Sinister Whispers"), "aura-maw" to Rule("maw-of-comparison"),
         "free-spell" to Item("brand-of-moloch", "Infanticide ACTION"), "double-spell" to Item("shroud-of-balak", "Weltschmerz Weave"),
@@ -141,6 +141,11 @@ object StatusEffects {
         if (active && g.shroudDoubling(m)) out += eff("double-spell", Tr.t("effect.double_spell", "rule" to Names.rule("Shroud of Balak")), B, "⟳", until = StatusEffect.Until.ACTIVATION, source = Tr.t("effect.text", "rule" to Names.rule("Shroud of Balak")))
         if (g.bagpipesAura(m)) out += eff("aura-bagpipes", Tr.t("effect.text", "rule" to Names.rule("Bagpipes")), B, "♪", until = StatusEffect.Until.AURA, source = Tr.t("effect.text", "rule" to Names.rule("Bagpipes")))
         // spent or harmful
+        if (m === g.dragon) {   // VI (Rulebook p.87-88)
+            val h = g.scene.hunt
+            if (h.undying > 0) out += eff("undying", Tr.t("effect.undying", "rule" to Names.rule("Undying")), M, "♾", h.undying)
+            if (h.defiant) out += eff("defiant", Tr.t("effect.text", "rule" to Names.rule("Defiant")), B, "♜")
+        }
         if (m.toughUsed) out += eff("tough-spent", Tr.t("effect.tough_spent"), M, "✚", until = StatusEffect.Until.GAME)
         if (m.sandstorm) out += eff("sandstorm", Tr.t("effect.sandstorm"), D, "≈", until = StatusEffect.Until.ACTIVATION, source = Tr.t("effect.text", "rule" to Names.rule("Banner of Desert Wind")))
         m.lured?.let { c -> out += eff("lured", Tr.t("effect.lured"), D, "⇢", until = StatusEffect.Until.TURN, source = c.def.name) }

@@ -25,7 +25,12 @@ object ScenarioBrief {
         if (r.force.halved != HalvedForce.NONE) add(Tr.t(if (r.force.halved == HalvedForce.DEFENDER) "scenario.brief.halved_defender" else "scenario.brief.halved_attacker"))
         r.mines?.let { add(Tr.t("scenario.brief.mines", "n" to it.markers, "live" to it.live, "reach" to it.reach)) }
         r.sections?.let { add(Tr.t("scenario.brief.sections_a", "n" to it.count, "vp" to it.takenVp, "alone" to it.clearedVp)); add(Tr.t("scenario.brief.sections_d", "vp" to it.heldVp, "alone" to it.aloneVp)) }
-        if (r.endRoll > 0) add(Tr.t("scenario.brief.end_roll", "n" to s.turns, "on" to r.endRoll))
+        r.dragon?.let {
+            add(Tr.t("scenario.brief.dragon"))
+            add(Tr.t("scenario.brief.dragon_vp", "mark" to it.markerVp, "slain" to it.slainVp))
+            add(Tr.t("scenario.brief.kill_vp", "vp" to it.killVp, "max" to it.killMax))
+        }
+        if (r.endRoll > 0) add(Tr.t(if (r.force.roles) "scenario.brief.end_roll" else "scenario.brief.end_roll_initiative", "n" to s.turns, "on" to r.endRoll))
         if (r.attackerNear > 0) add(Tr.t("scenario.brief.attacker_near", "n" to r.attackerNear))
         if (r.caches > 0) { add(Tr.t("scenario.brief.caches", "n" to r.caches)); add(Tr.t("scenario.brief.caches_vp", "a" to r.cacheVp, "d" to r.cacheKeptVp)) }
         if (r.outVp > 0) add(Tr.t("scenario.brief.out", "vp" to r.outVp))
@@ -51,7 +56,8 @@ object ScenarioBrief {
     /** Where each deed is printed: the Rulebook V1.1 PDF page; warband deeds by their book and page. */
     private val origin = mapOf(
         "Bloodletting" to 79, "Hold Your Ground" to 79, "Lord of War" to 79, "Resist and Bite" to 79, "Suicidal Bravery" to 79,
-        "High Risk, High Reward" to 80, "Kill their Leaders" to 80, "Linebreaker" to 80, "Sharpshooter" to 80, "The Other Dragon" to 88,
+        "High Risk, High Reward" to 80, "Kill their Leaders" to 80, "Linebreaker" to 80, "Sharpshooter" to 80,
+        "Dragon Slayer" to 88, "Fire with Fire" to 88, "Off My Back" to 88, "Skewed Priorities" to 88, "The Other Dragon" to 88,
         "Blood Sacrifice" to 81, "Implacable Control" to 81, "Protect the Relic" to 81, "Relic Hunter" to 81,
         "Good Hunting" to 83, "Headshot" to 83, "Into the Trenches!" to 83, "Survive to Tell the Tale" to 83,
         "Daring Raid" to 90, "Rampage" to 90, "Save the Supplies!" to 90, "Stop Them!" to 90,

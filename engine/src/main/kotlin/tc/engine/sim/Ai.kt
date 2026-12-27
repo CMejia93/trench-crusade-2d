@@ -62,6 +62,7 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
         value(g, target, odds.pWound.toDouble(), odds.pDownOrWorse.toDouble(), odds.pOutOfAction.toDouble(), tough)
 
     private fun value(g: GameState, target: ModelState, pWound: Double, pDown: Double, pOoa: Double, tough: Boolean): Double {
+        if (target === g.dragon) return g.dragonWorth(pWound, pDown, pOoa)
         val c = g.aiWorth(target).toDouble()
         val fresh = tough && !target.toughUsed
         // TOUGH turns the first Out of Action into Down, so a fresh TOUGH target cannot be taken out outright.
