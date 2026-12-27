@@ -13,10 +13,11 @@
 
 Add findings once, at the end of a task, with the other docs (05-code-conventions.md, "Writing the docs"), and re-read this file first. If a finding is already listed, add to that line instead of making a new one. Remove a finding only when it moves to 03, or when Christian or the planner drops it (say why in the commit message).
 
-Next free: APP-247, BUILDER-34, SIM-66, RULES-39, MOVE-25, SCENARIOS-36, BUILD-39, TEST-25, DOCS-18.
+Next free: APP-247, BUILDER-34, SIM-66, RULES-39, MOVE-26, SCENARIOS-36, BUILD-39, TEST-25, DOCS-18.
 
 ## Findings
 - **SIM-65** [THREAD] (SCENARIOS-26, 400 AI games of VI): the Dragon never dies and never gets an Undying Marker, so its 4 and 6 VP and Dragon Slayer are never scored. REGENERATE 1 at each of its 7.8 Activations a game takes off the BLOOD MARKERS a Bloodbath needs (most ever held: 4). Its profile is the book's. To look at: whether the AI should gather several models on it in one Turn, and whether people playing do better.
+- **MOVE-25** [CODE] (MOVE-24, `hazardNotes` in `play/InteractiveSession.kt`): the route notes name one hazard per step, so a jump onto Dangerous ground reads as the jump only; the odds beside them list both rolls.
 - **RULES-38** [CODE] [QUICK] [Sonnet] (planning MOVE-24, seen in the code, not run): the Patron Skill Of the Earth gives NEGATE DANGEROUS TERRAIN (Rulebook p.48), but nothing in the engine reads that Keyword, so the model still rolls for Dangerous ground; only its Difficult half works. Fix: `dangerousTo` in `sim/GameMovement.kt` is false for a model with the Keyword; `planHazards` there asks `dangerousTo` instead of `board.dangerous` for a FLYING model's last cell. Test: in `PatronSkillsTest`, a model with the Skill walks onto, and Activates on, Dangerous ground with no roll and none in `routeTests`; one without it rolls. Same batch as MOVE-24.
 - **BUILD-38** [CODE] (SCENARIOS-24, `python tools/quicktest.py --run` and `runtests.py --quick` on Windows): when a change picks several hundred test classes, the `--tests` arguments pass the length Windows allows for a command ("La línea de comandos es demasiado larga") and nothing runs. Fix: past about 8,000 characters run the whole `:engine:test`.
 - **SCENARIOS-32** [THREAD] (SCENARIOS-24): the Force sheet is the first prompt of the match (`Prompt.PickForce`, `settleForce` in `sim/TrenchWarfare.kt`), not part of the match setup, and it asks one side only; `HalvedForce` has no value for both. VIII, as its plan has it, needs both sides asked. Affects: SCENARIOS-27.
