@@ -34,8 +34,8 @@ import kotlin.random.Random
 /** A warband to give to another app or person: [text] as an Android share sends it ([mime], [subject]); [fileText] as the file [fileName] the web saves. */
 internal class Shared(val title: String, val text: String, val mime: String, val subject: String?, val fileName: String, val fileText: String)
 
-/** A newer version of the app than the one in use: "0.2.150" and the page to get it from. */
-internal class AppUpdate(val version: String, val url: String)
+/** A newer version of the app than the one in use: "0.2.150" and the pages to get it from; the first one that opens is used. */
+internal class AppUpdate(val version: String, val urls: List<String>)
 
 internal interface Device {
     /** The saved values kept under [name]: "options", "rosters", "tables", "matches".... */
