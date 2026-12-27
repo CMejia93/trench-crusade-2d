@@ -9,12 +9,14 @@ import tc.engine.sim.Maps
 import tc.engine.sim.Paved
 import tc.engine.sim.Pavement
 import tc.engine.sim.Pos
+import tc.engine.sim.Setting
 import tc.engine.sim.Terrain
 import tc.engine.sim.TerrainFeature
 import tc.engine.sim.TerrainPieces
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.floor
 import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
@@ -595,7 +597,9 @@ object TableMeshes {
                 val low = topOf(q)
                 if (low >= top) continue
                 val (a, c) = e
-                if (banks) {
+                if (col == null && inside(q) && shelled(board, p) && top - low >= 2) {
+                    battered(b, board, place!!, p, q, n, a, c, low, top, over); skirt(b, board, place, p, q, n, a, c, low, top); sideSkin()
+                } else if (banks) {
                     // SCENARIOS-29: earth in the place's own colour, darker toward its foot, its turf or mud torn along the lip; a trench is lined as the place lined its own
                     val trench = inside(q) && board.at(q) == Terrain.TRENCH && (low < 0 || Maps.isZoneTrench(board.featureAt(q))); val canal = trench && board.featureAt(q)?.dress == Dress.CANAL
                     val lined = trench || board.featureAt(p)?.dress == Dress.STRONGPOINT
@@ -876,6 +880,124 @@ object TableMeshes {
         }
     }
 
+    /** SCENARIOS-29: whether [p] is dressed stone of a fort the guns broke open. */
+    private fun shelled(board: Board, p: Pos): Boolean = board.setting == Setting.STONE_DUST && board.featureAt(p)?.dress == Dress.STONEWORK
+
+    /** A shell's hole in a wall: its middle [at] along the wall and [y] up, how far it reaches, and whether brick or earth shows in it. */
+    private class Hit(val at: Double, val y: Double, val r: Double, val brick: Boolean)
+    private fun hits(line: Int, low: Double, top: Double, from: Int): List<Hit> = (from / 3 - 1..from / 3 + 1).mapNotNull { k ->
+        if (TableLook.hash(k, line, 201) < 0.12) null
+        else Hit(k * 3 + 0.4 + 2.2 * TableLook.hash(k, line, 202), low + 1.3 + (top - low - 2.0) * TableLook.hash(k, line, 203), 0.5 + 0.85 * TableLook.hash(k, line, 204), TableLook.hash(k, line, 205) > 0.35)
+    }
+
+    /**
+     * SCENARIOS-29: a face of a fort's wall after the bombardment: holes where shells struck, a hand deep, the brick lining or the earth fill bare in them; soot over them,
+     * moss and damp at the foot, blocks fallen below and the coping gone in places. Nowhere a way up or through, and the top stays where the rules have it.
+     */
+    private fun battered(b: Builder, board: Board, place: TableLook.Place, p: Pos, q: Pos, n: V3, a: V3, c: V3, low: Double, top: Double, over: Set<Pos>) {
+        val ns = n.x != 0.0; val along = if (ns) p.y else p.x; val line = (if (ns) p.x else p.y) * 2 + (if (n.x + n.z > 0) 1 else 0); val deep = 0.22
+        fun goesOn(k: Int): Boolean { val u = if (ns) p.step(0, k) else p.step(k, 0); val w = if (ns) q.step(0, k) else q.step(k, 0); return board.inBounds(u) && board.inBounds(w) && board.groundAt(u) == board.groundAt(p) && shelled(board, u) && board.groundAt(w) < board.groundAt(p) }
+        val before = goesOn(-1); val after = goesOn(1); val hits = if (p in board.ladders) emptyList() else hits(line, low, top, along)
+        /** The hole at [s] along the wall: from where to where it is open, in courses of a brick; null where the wall stands. */
+        fun hole(s: Double): Triple<Double, Double, Hit>? {
+            if (s < along && !before || s > along + 1 && !after || s - along < 0.25 && !before || along + 1 - s < 0.25 && !after) return null
+            val u = floor(s).toInt().let { if (ns) Pos(p.x, it) else Pos(it, p.y) }; if (u in board.ladders) return null
+            val h = hits.filter { kotlin.math.abs(it.at - s) < it.r }.maxByOrNull { it.r - kotlin.math.abs(it.at - s) } ?: return null
+            val half = kotlin.math.sqrt(h.r * h.r - (h.at - s) * (h.at - s)); val i = floor(s * 4).toInt()
+            fun course(y: Double) = floor(y * 5 + 0.5) / 5
+            val lo = maxOf(low + 0.5, course(h.y - half * (0.7 + 0.5 * TableLook.hash(i, line, 206)))); val hi = minOf(top - 0.3, course(h.y + half * (0.8 + 0.5 * TableLook.hash(i, line, 207))))
+            return if (hi - lo < 0.25) null else Triple(lo, hi, h)
+        }
+        fun v(s: Double, y: Double, o: Double = 0.0) = (if (ns) V3(a.x, y, s) else V3(s, y, a.z)) + n * o
+        fun tone(s: Double, y: Double): Double {
+            val soot = hits.maxOfOrNull { h -> val dx = (s - h.at) / (h.r + 0.45); val dy = (y - h.y - 0.35) / (h.r + (if (y > h.y) 1.3 else 0.5)); (1 - dx * dx - dy * dy).coerceIn(0.0, 1.0) } ?: 0.0
+            return (0.8 + 0.3 * TableLook.noise(s, y + line * 9, 1.7, 208)) * (1 - 0.78 * soot) * (if (y < low + 0.01) 0.7 else 1.0)
+        }
+        val stone = 0x7A7268; val light: (V3) -> Double = { w -> tone(if (ns) w.z else w.x, w.y) }
+        fun wall(s0: Double, s1: Double, y0: Double, y1: Double) {
+            if (y1 - y0 < 0.01) return
+            // damp and moss climb from the foot, here more and there less
+            val damp = low + 0.5 + 0.9 * TableLook.noise(s0, line * 3.0, 1.5, 209); val green = TableLook.noise(s0, line * 5.0, 2.2, 210) > 0.42
+            b.skin(Surface.EARTH, Surface.ASHLAR, stone)
+            if (green && y0 < damp && y1 > damp) { b.quad(v(s0, y0), v(s1, y0), v(s1, damp), v(s0, damp), n, linear(0x64644C), light); b.quad(v(s0, damp), v(s1, damp), v(s1, y1), v(s0, y1), n, linear(stone, 0.95), light) }
+            else { val m = if (y1 - y0 > 2.4) (y0 + y1) / 2 else y1; b.quad(v(s0, y0), v(s1, y0), v(s1, m), v(s0, m), n, linear(stone, 0.95), light); if (m < y1) b.quad(v(s0, m), v(s1, m), v(s1, y1), v(s0, y1), n, linear(stone, 0.95), light) }
+        }
+        val holes = List(6) { hole(along + (it - 0.5) / 4) }
+        if (holes.subList(1, 5).all { it == null }) for (k in 0..1) wall(along + k * 0.5, along + (k + 1) * 0.5, low, top)
+        else for (k in 0..3) {
+            val s0 = along + k / 4.0; val s1 = s0 + 0.25; val h = holes[k + 1]
+            if (h == null) { wall(s0, s1, low, top); continue }
+            val (lo, hi, hit) = h; wall(s0, s1, low, lo); wall(s0, s1, hi, top)
+            if (hit.brick) b.skin(Surface.RUBBLE, Surface.BRICK, 0x6E4A3C) else b.skin(Surface.RUBBLE, Surface.EARTH_SIDE, 0x4A3E30)
+            val fill = if (hit.brick) 0x7E4E3C else place.earth
+            b.quad(v(s0, lo, -deep), v(s1, lo, -deep), v(s1, hi, -deep), v(s0, hi, -deep), n, linear(fill)) { w -> if (w.y > hi - 0.01) 0.25 else 0.7 }
+            b.skin(Surface.STONERUBBLE, Surface.STONERUBBLE, 0x7C7260); b.quad(v(s0, lo), v(s1, lo), v(s1, lo, -deep), v(s0, lo, -deep), TableCamera.UP, linear(0x7C7260, 0.9))
+            // the broken ends of the courses beside it
+            for ((s, m, way) in listOf(Triple(s0, holes[k], 1.0), Triple(s1, holes[k + 2], -1.0))) for ((y0, y1) in if (m == null) listOf(lo to hi) else listOf(lo to minOf(hi, m.first), maxOf(lo, m.second) to hi)) if (y1 - y0 > 0.01)
+                b.quad(v(s, y0), v(s, y0, -deep), v(s, y1, -deep), v(s, y1), if (ns) V3(0.0, 0.0, way) else V3(way, 0.0, 0.0), linear(0x7C7260, 0.62))
+        }
+        // the coping: stones along the lip, some gone where a shell struck near it
+        val open = board.obstacleAt(p) == 0 && p !in over && p !in board.ladders
+        if (open) for (k in 0..1) {
+            val s = along + k * 0.5; if (hits.any { it.y + it.r > top - 0.7 && kotlin.math.abs(it.at - s - 0.25) < it.r + 0.2 } || TableLook.hash((s * 2).toInt(), line, 211) < 0.3) continue
+            val h = 0.07 + 0.13 * TableLook.hash((s * 2).toInt(), line, 212); val mid = (if (ns) a.x else a.z) - (n.x + n.z) * 0.15
+            b.skin(Surface.ASHLAR, Surface.ASHLAR, stone, turnTop = ns); b.slab(ns, s + 0.02, s + 0.48, mid, 0.26, top, listOf(top + h, top + h * 0.85), 0x8A8172)
+        }
+        // what fell lies below, low and loose
+        if (q in board.ladders || board.obstacleAt(q) > 0 || board.at(q) != Terrain.OPEN || board.isRim(q)) return
+        val near = hits.any { it.at > along - 0.6 && it.at < along + 1.6 }
+        for (k in 0 until if (near) 4 else 1) {
+            if (TableLook.hash(along * 5 + k, line, 213) > (if (near) 0.8 else 0.4)) continue
+            val s = along + 0.15 + 0.7 * TableLook.hash(along * 5 + k, line, 214); val o = 0.22 + 0.5 * TableLook.hash(along * 5 + k, line, 215); val z = 0.12 + 0.14 * TableLook.hash(along * 5 + k, line, 216); val t = 6.28 * TableLook.hash(along * 5 + k, line, 217); val m = v(s, 0.0, o)
+            if (k % 3 == 2) b.skin(Surface.BRICK, Surface.BRICK, 0x6E4A3C) else b.skin(Surface.ASHLAR, Surface.ASHLAR, stone)
+            b.slab(m.x - z * cos(t), m.z - z * sin(t), m.x + z * cos(t), m.z + z * sin(t), z * 1.5, low, listOf(low + z * 1.7, low + z * 1.1), if (k % 3 == 2) 0x74483A else 0x857C6D)
+        }
+    }
+
+    /** SCENARIOS-29: a heap of loose ground, seven-sided and no two alike: [r] inches across its foot from the middle, [h] high. */
+    private fun mound(b: Builder, cx: Double, cz: Double, r: Double, y: Double, h: Double, rgb: Int, p: Pos, salt: Int) {
+        val sides = 7; val turn = hash(p, salt) * 6.28; val lean = r * 0.22; val lx = cos(turn) * lean; val lz = sin(turn) * lean
+        fun at(i: Int, k: Double, up: Double, off: Double) = (2 * PI * (i % sides) / sides + turn).let { t -> val w = r * k * (0.8 + 0.36 * hash(p, salt + 1 + i % sides)); V3(cx + w * cos(t) + lx * off, y + up * (0.9 + 0.2 * hash(p, salt + 9 + i % sides)), cz + w * sin(t) + lz * off) }
+        for (i in 0 until sides) {
+            val m = 2 * PI * (i + 0.5) / sides + turn; val out = V3(cos(m), 0.0, sin(m))
+            b.quad(at(i, 1.0, 0.0, 0.0), at(i + 1, 1.0, 0.0, 0.0), at(i + 1, 0.6, h * 0.42, 0.5), at(i, 0.6, h * 0.42, 0.5), (out + TableCamera.UP).unit(), linear(rgb, 0.84)) { v -> if (v.y < y + 0.01) 0.7 else 1.0 }
+            b.quad(at(i, 0.6, h * 0.42, 0.5), at(i + 1, 0.6, h * 0.42, 0.5), at(i + 1, 0.24, h * 0.86, 1.0), at(i, 0.24, h * 0.86, 1.0), (out + TableCamera.UP * 0.8).unit(), linear(rgb, 0.95))
+            val peak = V3(cx + lx, y + h, cz + lz); b.quad(at(i, 0.24, h * 0.86, 1.0), at(i + 1, 0.24, h * 0.86, 1.0), peak, peak, TableCamera.UP, linear(rgb, 1.03))
+        }
+    }
+
+    /**
+     * SCENARIOS-29: the lip of a mine's crater on cell [p]: what came down where it fell. Heaps broad or steep, of chalk or of the dark soil over it, slabs of chalk on end,
+     * and out of them the timbers and iron of the trench that stood here. Each cell has something as high as the Cover it gives.
+     */
+    private fun upheaval(b: Builder, place: TableLook.Place, p: Pos, g: Double, oh: Double) {
+        val cx = p.x + 0.5; val cz = p.y + 0.5; val kind = hash(p, 220); val dark = TableLook.noise(cx, cz, 2.3, 221) > 0.5; val turn = hash(p, 222) * 6.28
+        val main = if (dark) place.b else place.a; val other = if (dark) place.a else place.b
+        fun skin(c: TableLook.Cloth) = b.skin(c.surface, c.surface, c.plain)
+        val sx = cos(turn) * 0.24; val sz = sin(turn) * 0.24
+        // one bank under them all, so the heaps are of a piece
+        skin(place.b); mound(b, cx, cz, 0.92, g, oh * 0.34, place.b.plain, p, 270)
+        when {
+            kind < 0.4 -> { skin(main); mound(b, cx, cz, 0.8, g, oh * (1.0 + 0.16 * hash(p, 223)), main.plain, p, 230); if (hash(p, 224) > 0.4) { skin(other); mound(b, cx + sx * 1.5, cz + sz * 1.5, 0.3, g, oh * 0.42, other.plain, p, 250) } }
+            kind < 0.72 -> { skin(main); mound(b, cx - sx, cz - sz, 0.66, g, oh * 1.04, main.plain, p, 230); skin(other); mound(b, cx + sx * 1.2, cz + sz * 1.2, 0.56, g, oh * (0.5 + 0.25 * hash(p, 225)), other.plain, p, 250) }
+            else -> {
+                // slabs of the bed itself, thrown up on end, in a low heap
+                skin(place.b); mound(b, cx, cz, 0.62, g, oh * 0.42, place.b.plain, p, 230); b.skin(Surface.CHALK, Surface.CHALK, 0xA8A292)
+                for (k in 0..2) { val t = turn + k * 1.9; val r = 0.2; val x = cx + r * cos(t); val z = cz + r * sin(t); val w = 0.2 + 0.1 * hash(p, 226 + k); val h = oh * listOf(1.06, 0.78, 0.6)[k]; b.slab(x - w * sin(t), z + w * cos(t), x + w * sin(t), z - w * cos(t), 0.17 + 0.08 * k, g, listOf(g + h * 0.72, g + h, g + h * 0.8), 0xA49C88) }
+            }
+        }
+        // buried in it: a beam or two aslant, a sheet of trench iron
+        val find = hash(p, 227); val t = turn + 1.1
+        if (find < 0.42) {
+            b.skin(Surface.PLANKS, Surface.PLANKS, 0x7A5A34)
+            b.slab(cx - 0.5 * cos(t), cz - 0.5 * sin(t), cx + 0.62 * cos(t), cz + 0.62 * sin(t), 0.14, g, listOf(g + oh * 0.35, g + oh * (1.1 + 0.35 * hash(p, 228))), 0x5A452E, 0.14)
+            if (find < 0.2) b.slab(cx + 0.45 * sin(t), cz - 0.45 * cos(t), cx - 0.4 * sin(t), cz + 0.4 * cos(t), 0.12, g, listOf(g + oh * 0.3, g + oh * 0.95), 0x463524, 0.12)
+        } else if (find > 0.76) {
+            b.skin(Surface.CORRUGATED, Surface.CORRUGATED, 0x6A5C4E)
+            b.slab(cx - 0.42 * cos(t), cz - 0.42 * sin(t), cx + 0.4 * cos(t), cz + 0.4 * sin(t), 0.05, g, listOf(g + oh * 0.8, g + oh * 1.28, g + oh * 1.12), 0x74624F)
+        }
+    }
+
     /**
      * SCENARIOS-29: the outer walls of a pillbox, leaning in under the lip of its roof: as wide as its footprint at the ground, [LEAN] inches less at the top. The slits and
      * the doors are cut where the rules have them.
@@ -941,7 +1063,11 @@ object TableMeshes {
             val face = linear(r.wall.plain, 0.86); val cap = linear(r.rubble.plain, 1.05)
             fun v(at: Double, y: Double, o: Double) = if (ns) V3(mid + o, y, at) else V3(at, y, mid + o)
             val out = if (ns) V3(1.0, 0.0, 0.0) else V3(0.0, 0.0, 1.0); val fwd = if (ns) V3(0.0, 0.0, 1.0) else V3(1.0, 0.0, 0.0)
-            val dirt: (V3) -> Double = { q -> if (q.y < g + 0.01) 0.62 else 1.0 }
+            val burnt = r === TableLook.FORT
+            // smoke went up the walls of a fort that burned
+            val dirt: (V3) -> Double = { q -> (if (q.y < g + 0.01) 0.62 else 1.0) * (if (burnt && q.y > g + 0.5) 1 - 0.72 * ((TableLook.noise(q.x, q.z, 2.6, 218) - 0.36) * 3).coerceIn(0.0, 1.0) else 1.0) }
+            /** Whether the room lies on that side: a fort's walls are stone outside and brick within. */
+            fun within(o: Double): Boolean { val k = o.toInt(); if (corner) return if (ns) (if (k > 0) e else w) else (if (k > 0) s else n); val q = if (ns) p.step(k, 0) else p.step(0, k); return board.inBounds(q) && board.featureAt(q) === f && board.obstacleAt(q) == 0 }
             var k = -1
             while (k + 1 < steps) {
                 val first = k + 1; k = first; while (k + 1 < steps && h[k + 1] == h[first]) k++       // a stretch of one height is one face
@@ -949,7 +1075,11 @@ object TableMeshes {
                 b.skin(r.rubble.surface, r.wall.surface, r.rubble.plain, turnTop = ns)
                 b.quad(v(x0, h[k], -half), v(x1, h[k], -half), v(x1, h[k], half), v(x0, h[k], half), TableCamera.UP, cap)
                 b.skin(r.rubble.surface, r.wall.surface, r.wall.plain)
-                for (o in listOf(-1.0, 1.0)) b.quad(v(x0, g, o * half), v(x1, g, o * half), v(x1, h[k], o * half), v(x0, h[k], o * half), out * o, face, dirt)
+                for (o in listOf(-1.0, 1.0)) {
+                    val brick = burnt && within(o); if (brick) b.skin(r.rubble.surface, Surface.BRICK, 0x6E4A3C)
+                    b.quad(v(x0, g, o * half), v(x1, g, o * half), v(x1, h[k], o * half), v(x0, h[k], o * half), out * o, if (brick) linear(0x7A4E3E, 0.9) else face, dirt)
+                    if (brick) b.skin(r.rubble.surface, r.wall.surface, r.wall.plain)
+                }
                 if (k + 1 < steps && h[k] != h[k + 1]) { val up = h[k] > h[k + 1]; b.quad(v(x1, minOf(h[k], h[k + 1]), -half), v(x1, minOf(h[k], h[k + 1]), half), v(x1, maxOf(h[k], h[k + 1]), half), v(x1, maxOf(h[k], h[k + 1]), -half), fwd * (if (up) 1.0 else -1.0), face) }
             }
             b.quad(v(from, g, -half), v(from, g, half), v(from, h.first(), half), v(from, h.first(), -half), fwd * -1.0, face, dirt)
@@ -1279,7 +1409,8 @@ object TableMeshes {
                 b.box(cx - 0.05, cx + 0.4, g, g + oh * 0.6, cz - 0.05, cz + 0.42, 0x5A564F)
                 b.box(cx + 0.05, cx + 0.35, g, g + oh * 0.35, cz - 0.4, cz - 0.15, 0x77716A)
             }
-            Look.DEBRIS -> if (TableLook.of(board) != null) {
+            Look.DEBRIS -> if (board.featureAt(p)?.dress == Dress.CRATER && board.setting == Setting.CHALK) upheaval(b, TableLook.of(board)!!, p, g, oh)
+            else if (TableLook.of(board) != null) {
                 // SCENARIOS-29: clods or stones heaped on each other, one of them as high as the Cover it gives: a great crater's lip of earth, else what the ruins here are made of
                 val place = TableLook.of(board)!!; val heap = if (board.featureAt(p)?.dress == Dress.CRATER) place.a else place.ruin.rubble; b.skin(heap.surface, heap.surface, heap.plain); val at = 0.2 * j - 0.1
                 b.pillow(true, z0 - 0.04, z0 + 1.04, cx + at * 0.5, 1.04, g, oh * 0.45, heap.plain); b.pillow(j > 0.5, (if (j > 0.5) z0 else x0) + 0.02, (if (j > 0.5) z0 else x0) + 0.98, (if (j > 0.5) cx else cz) + at, 0.84, g, oh * 0.78, heap.plain)

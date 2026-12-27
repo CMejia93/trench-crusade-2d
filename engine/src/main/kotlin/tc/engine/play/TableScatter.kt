@@ -40,7 +40,7 @@ internal object TableScatter {
     private enum class Thing(val at: At) {
         SIGNPOST(At.ROAD), GRAVES(At.OPEN), SHRINE_CROSS(At.ROAD), BARROW(At.WALL), CRATES(At.WALL), BARRELS(At.WALL), CHURNS(At.WALL), WHEEL(At.WALL), LADDER(At.WALL), TOOLS(At.WALL), TROUGH(At.WALL), BENCH(At.WALL),
         STRETCHER(At.WALL), LOGS(At.OPEN), STUMP(At.OPEN), BOULDERS(At.OPEN), HAY(At.OPEN), SHELLS(At.OPEN), CASES(At.OPEN), PICKETS(At.OPEN), SPOOL(At.OPEN), TRACKS(At.OPEN), GIRDER(At.OPEN), RIFLES(At.LIP), BUCKETS(At.LIP),
-        PLANKS(At.LIP), FENCE(At.ROAD), LANTERN(At.ROAD), CANS(At.WALL), STAKES(At.LIP), RUBBLE(At.WALL), BLOCKS(At.OPEN), HANDCART(At.ROAD),
+        PLANKS(At.LIP), FENCE(At.ROAD), LANTERN(At.ROAD), CANS(At.WALL), STAKES(At.LIP), RUBBLE(At.WALL), BLOCKS(At.OPEN), HANDCART(At.ROAD), GATE(At.WALL), LEAF(At.ROAD),
     }
 
     private fun mix(s: Setting): List<Pair<Thing, Int>> = when (s) {
@@ -49,7 +49,7 @@ internal object TableScatter {
         Setting.FARMYARD -> listOf(Thing.FENCE to 8, Thing.HAY to 4, Thing.CHURNS to 3, Thing.BARROW to 2, Thing.WHEEL to 4, Thing.TROUGH to 2, Thing.CRATES to 4, Thing.BARRELS to 3, Thing.SIGNPOST to 3, Thing.SPOOL to 2, Thing.CANS to 3, Thing.STRETCHER to 2, Thing.TOOLS to 2,
             Thing.BENCH to 2, Thing.GRAVES to 2, Thing.HANDCART to 2, Thing.LANTERN to 2, Thing.LADDER to 1, Thing.STUMP to 3, Thing.RIFLES to 2, Thing.SHRINE_CROSS to 1)
         Setting.WET_MUD -> listOf(Thing.PICKETS to 9, Thing.PLANKS to 8, Thing.STAKES to 8, Thing.GRAVES to 5, Thing.SPOOL to 3, Thing.STUMP to 6, Thing.CASES to 4, Thing.RIFLES to 3, Thing.BUCKETS to 4, Thing.SIGNPOST to 3, Thing.STRETCHER to 2, Thing.CRATES to 4, Thing.BOULDERS to 2, Thing.SHELLS to 2, Thing.SHRINE_CROSS to 1)
-        Setting.STONE_DUST -> listOf(Thing.BLOCKS to 11, Thing.RUBBLE to 8, Thing.BARRELS to 4, Thing.CRATES to 3, Thing.SHELLS to 4, Thing.CASES to 4, Thing.LADDER to 2, Thing.TOOLS to 2, Thing.WHEEL to 2, Thing.STRETCHER to 2, Thing.LANTERN to 2, Thing.HANDCART to 1, Thing.GRAVES to 2, Thing.BENCH to 1)
+        Setting.STONE_DUST -> listOf(Thing.GATE to 1, Thing.LEAF to 1, Thing.BLOCKS to 11, Thing.RUBBLE to 8, Thing.BARRELS to 4, Thing.CRATES to 3, Thing.SHELLS to 4, Thing.CASES to 4, Thing.LADDER to 2, Thing.TOOLS to 2, Thing.WHEEL to 2, Thing.STRETCHER to 2, Thing.LANTERN to 2, Thing.HANDCART to 1, Thing.GRAVES to 2, Thing.BENCH to 1)
         Setting.CLAY -> listOf(Thing.TRACKS to 8, Thing.GIRDER to 6, Thing.PICKETS to 6, Thing.CANS to 6, Thing.SPOOL to 2, Thing.CASES to 4, Thing.GRAVES to 4, Thing.STUMP to 4, Thing.CRATES to 3, Thing.SIGNPOST to 2, Thing.FENCE to 3, Thing.WHEEL to 2, Thing.BOULDERS to 3, Thing.SHRINE_CROSS to 1)
         Setting.CHALK -> listOf(Thing.BOULDERS to 10, Thing.PLANKS to 6, Thing.TOOLS to 4, Thing.BUCKETS to 4, Thing.LOGS to 4, Thing.SPOOL to 3, Thing.STUMP to 4, Thing.GRAVES to 4, Thing.CRATES to 4, Thing.HANDCART to 3, Thing.PICKETS to 5, Thing.LANTERN to 2, Thing.GIRDER to 3, Thing.SIGNPOST to 2, Thing.SHRINE_CROSS to 1)
     }
@@ -58,7 +58,7 @@ internal object TableScatter {
         Setting.FOREST -> Triple(listOf(Bit.STONES, Bit.LEAVES, Bit.BOARDS), listOf(Bit.CASES, Bit.BOOTS, Bit.HELMET, Bit.PAPERS), listOf(Bit.LEAVES, Bit.LEAVES, Bit.SPLINTERS, Bit.SCORCH, Bit.GRASS))
         Setting.FARMYARD -> Triple(listOf(Bit.BRICKS, Bit.STRAW, Bit.BOARDS, Bit.PAPERS), listOf(Bit.BOOTS, Bit.PAPERS, Bit.TIN, Bit.HELMET), listOf(Bit.GRASS, Bit.GRASS, Bit.GRASS, Bit.STRAW, Bit.STONES, Bit.BOOTS))
         Setting.WET_MUD -> Triple(listOf(Bit.BOARDS, Bit.RAGS, Bit.TIN), listOf(Bit.BOOTS, Bit.HELMET, Bit.TIN, Bit.RAGS, Bit.CASES, Bit.BOARDS), listOf(Bit.BOOTS, Bit.SCORCH, Bit.BONE, Bit.SPLINTERS, Bit.STONES, Bit.HELMET))
-        Setting.STONE_DUST -> Triple(listOf(Bit.STONES, Bit.STONES, Bit.CRACK, Bit.BOARDS), listOf(Bit.CASES, Bit.HELMET, Bit.PAPERS), listOf(Bit.STONES, Bit.SCORCH, Bit.CRACK, Bit.CRACK, Bit.CASES))
+        Setting.STONE_DUST -> Triple(listOf(Bit.STONES, Bit.STONES, Bit.CRACK, Bit.BOARDS, Bit.GRASS, Bit.GRASS, Bit.BRICKS), listOf(Bit.CASES, Bit.HELMET, Bit.PAPERS), listOf(Bit.STONES, Bit.SCORCH, Bit.CRACK, Bit.CRACK, Bit.CASES))
         Setting.CLAY -> Triple(listOf(Bit.BRICKS, Bit.NAILS, Bit.STONES), listOf(Bit.NAILS, Bit.CASES, Bit.HELMET, Bit.RAGS), listOf(Bit.SCORCH, Bit.CRACK, Bit.NAILS, Bit.BONE, Bit.BOOTS, Bit.SPLINTERS))
         Setting.CHALK -> Triple(listOf(Bit.STONES, Bit.BRICKS, Bit.BOARDS), listOf(Bit.BOOTS, Bit.BOARDS, Bit.TIN, Bit.HELMET), listOf(Bit.STONES, Bit.STONES, Bit.SCORCH, Bit.SPLINTERS, Bit.BONE))
         Setting.PLAIN -> Triple(emptyList(), emptyList(), emptyList())
@@ -73,7 +73,7 @@ internal object TableScatter {
     /** The parts of one thing: `a` runs along it, `c` across, from ([x], [z]) on ground [y] high, turned by [turn] radians. Boxes keep to quarter turns, so only slabs and drums are used. */
     private class Kit(val x: Double, val y: Double, val z: Double, turn: Double) {
         private val u = cos(turn); private val v = sin(turn)
-        val wood = ArrayList<Part>(); val bark = ArrayList<Part>(); val posts = ArrayList<Part>(); val iron = ArrayList<Part>(); val stone = ArrayList<Part>(); val bags = ArrayList<Part>(); val hay = ArrayList<Part>(); val earth = ArrayList<Part>()
+        val wood = ArrayList<Part>(); val bark = ArrayList<Part>(); val posts = ArrayList<Part>(); val iron = ArrayList<Part>(); val stone = ArrayList<Part>(); val bags = ArrayList<Part>(); val hay = ArrayList<Part>(); val earth = ArrayList<Part>(); val cloth = ArrayList<Part>()
         fun px(a: Double, c: Double) = x + a * u - c * v
         fun pz(a: Double, c: Double) = z + a * v + c * u
         fun beam(of: MutableList<Part>, a0: Double, c0: Double, a1: Double, c1: Double, t: Double, y0: Double, tops: List<Double>, rgb: Int, deep: Double? = null) { of += Slab(px(a0, c0), pz(a0, c0), px(a1, c1), pz(a1, c1), t, y + y0, tops.map { y + it }, rgb, deep) }
@@ -117,7 +117,7 @@ internal object TableScatter {
 
         fun make(): Scatter {
             val cells = ArrayList<Pos>(); for (y in 0 until b.height) for (x in 0 until b.width) Pos(x, y).let { if (free(it) && clear(it)) cells += it }
-            wire(); poles(); holes()
+            wire(); poles(); holes(); garrison()
             val taken = ArrayList<Pos>()
             fun put(t: Thing) {
                 val spots = cells.mapNotNull { p -> val side = when (t.at) { At.WALL -> wall(p); At.ROAD -> verge(p); At.LIP -> lip(p); At.OPEN -> if (wall(p) == null && !road(p)) 0 to 0 else null }; side?.let { p to it } }
@@ -149,7 +149,7 @@ internal object TableScatter {
 
         private fun done(p: Pos, k: Kit) {
             fun add(parts: List<Part>, s: Surface, plain: Int, upright: Boolean = false) { if (parts.isNotEmpty()) things += WholePiece.loose(p, s, plain, false, parts, upright) }
-            add(k.wood, Surface.PLANKS, 0x7A5A34); add(k.bark, Surface.BARK, 0x4A3D30); add(k.posts, Surface.PLANKS, 0x7A5A34, upright = true); add(k.iron, Surface.METAL, 0x4A4A3A); add(k.stone, place.ruin.wall.surface, place.ruin.wall.plain); add(k.bags, Surface.SANDBAGS_TOP, 0x9A8862); add(k.hay, Surface.SCRUB, 0x4B4B34); add(k.earth, place.b.surface, place.b.plain)
+            add(k.wood, Surface.PLANKS, 0x7A5A34); add(k.bark, Surface.BARK, 0x4A3D30); add(k.posts, Surface.PLANKS, 0x7A5A34, upright = true); add(k.iron, Surface.METAL, 0x4A4A3A); add(k.stone, place.ruin.wall.surface, place.ruin.wall.plain); add(k.bags, Surface.SANDBAGS_TOP, 0x9A8862); add(k.hay, Surface.SCRUB, 0x4B4B34); add(k.earth, place.b.surface, place.b.plain); add(k.cloth, Surface.CONCRETE, 0x6E6A62)
         }
 
         private fun draw(t: Thing, p: Pos, side: Pair<Int, Int>) {
@@ -179,6 +179,9 @@ internal object TableScatter {
                 Thing.STUMP -> { drum(bark, 0.0, 0.0, 0.2, 0.0, 0.2 + 0.2 * r, 0x4A3B2C); drum(wood, 0.0, 0.0, 0.13, 0.2 + 0.2 * r, 0.24 + 0.2 * r, 0x8A7450); for (i in 0..3) { val q = i * 1.6 + r; beam(bark, cos(q) * 0.12, sin(q) * 0.12, cos(q) * 0.42, sin(q) * 0.42, 0.11, 0.0, listOf(0.2, 0.03), 0x3E3226) } }
                 Thing.BOULDERS -> { beam(stone, -0.3, -0.05, 0.1, 0.05, 0.34, 0.0, listOf(0.2, 0.34, 0.22), place.ruin.wall.plain); beam(stone, 0.12, 0.12, 0.36, 0.2, 0.24, 0.0, listOf(0.2, 0.12), place.ruin.wall.plain); beam(stone, -0.05, -0.32, 0.14, -0.28, 0.17, 0.0, listOf(0.08, 0.14), place.ruin.wall.plain) }
                 Thing.BLOCKS -> { beam(stone, -0.36, -0.08, 0.06, 0.06, 0.26, 0.0, listOf(0.24, 0.2), place.ruin.wall.plain); beam(stone, 0.05, 0.22, 0.38, 0.1, 0.24, 0.0, listOf(0.12, 0.22), place.ruin.wall.plain); beam(stone, -0.1, -0.34, 0.16, -0.3, 0.2, 0.0, listOf(0.14, 0.13), place.ruin.rubble.plain); if (r > 0.5) beam(stone, -0.24, 0.0, 0.08, 0.16, 0.2, 0.18, listOf(0.38, 0.3), place.ruin.wall.plain) }
+                // what is left of the gate: a leaf still on its feet against the wall, and one the blast laid flat
+                Thing.GATE -> { for (i in 0..3) beam(wood, -0.45 + 0.23 * i, 0.0, -0.24 + 0.23 * i, 0.0, 0.08, 0.0, listOf(1.75 - 0.3 * roll(), 1.75 - 0.3 * roll()), 0x5A4329); for (h in listOf(0.35, 1.15)) beam(iron, -0.47, 0.0, 0.46, 0.0, 0.11, h, listOf(h + 0.1, h + 0.1), 0x3A3632) }
+                Thing.LEAF -> { for (i in 0..3) beam(wood, -0.6, -0.33 + 0.22 * i, 0.6 - 0.3 * roll(), -0.33 + 0.22 * i, 0.2, 0.0, listOf(0.07, 0.1), 0x5A4329); for (a in listOf(-0.4, 0.25)) beam(iron, a, -0.44, a + 0.02, 0.44, 0.1, 0.05, listOf(0.13, 0.13), 0x3A3632) }
                 Thing.RUBBLE -> { beam(stone, -0.45, 0.0, 0.45, 0.0, 0.42, 0.0, listOf(0.06, 0.24, 0.32, 0.14, 0.04), place.ruin.rubble.plain); beam(stone, -0.2, 0.26, 0.1, 0.3, 0.18, 0.0, listOf(0.14, 0.1), place.ruin.wall.plain); beam(stone, 0.18, 0.2, 0.36, 0.3, 0.14, 0.0, listOf(0.1, 0.12), place.ruin.wall.plain) }
                 Thing.HAY -> { drum(hay, 0.0, 0.0, 0.4, 0.0, 0.2, 0xA08A50); drum(hay, 0.04, -0.02, 0.26, 0.2, 0.36, 0xAC965A); beam(wood, 0.2, 0.3, 0.05, 0.0, 0.04, 0.0, listOf(0.05, 0.95), 0x7A5E3C, 0.05) }
                 Thing.SHELLS -> { for (i in 0..2) beam(iron, -0.3, -0.18 + 0.17 * i, 0.3, -0.18 + 0.17 * i, 0.14, 0.0, listOf(0.14, 0.14), 0x6E6A4E); for (i in 0..1) beam(iron, -0.28, -0.1 + 0.17 * i, 0.28, -0.1 + 0.17 * i, 0.14, 0.14, listOf(0.28, 0.28), 0x7A7554); drum(iron, 0.42, 0.05, 0.07, 0.0, 0.42, 0x8E7A44) }
@@ -195,6 +198,46 @@ internal object TableScatter {
                 Thing.LANTERN -> { post(wood, 0.0, 0.0, 0.08, 0.0, 1.25, 0x4E3B27); beam(wood, 0.0, 0.0, 0.26, 0.0, 0.05, 0.0, listOf(1.2, 1.2), 0x4E3B27, 0.06); beam(iron, 0.19, 0.0, 0.31, 0.0, 0.11, 0.9, listOf(1.08, 1.08), 0xD9A044); beam(iron, 0.17, 0.0, 0.33, 0.0, 0.14, 1.06, listOf(1.12, 1.12), 0x3A3632) }
             } }
             done(p, k)
+        }
+
+        /**
+         * What the men of a fort left on it: a gun off its carriage on a bastion, a torn flag on the highest, their colours down its walls. On the tops everything lies in the
+         * corners, two inches and more from the marker, thin or lower than any cover.
+         */
+        private fun garrison() {
+            if (b.setting != Setting.STONE_DUST) return
+            val works = b.features.filter { it.dress == Dress.STONEWORK && it.isObjective && it.objectiveMarker != null }; val highest = works.maxByOrNull { f -> f.cells.maxOf { b.groundAt(it.flat) } } ?: return
+            for ((i, f) in works.withIndex()) {
+                val m = f.objectiveMarker!!.flat; val cells = f.cells.filter { it.up == 0 }.map { it.flat }.toSet(); val high = cells.maxOf { b.groundAt(it) }
+                fun open(p: Pos) = p in cells && b.groundAt(p) == high && b.obstacleAt(p) == 0 && p !in b.ladders && maxOf(kotlin.math.abs(p.x - m.x), kotlin.math.abs(p.y - m.y)) >= 2 && TableLook.SIDES.none { (dx, dy) -> p.step(dx, dy).let { b.inBounds(it) && it in b.ladders } }
+                val spots = cells.filter { open(it) }.sortedBy { TableLook.hash(it.x, it.y, 240) }; if (spots.isEmpty()) continue
+                for (p in spots) if (roll() < 0.5) flat += TableGround.Flat(listOf(Bit.STONES, Bit.CRACK, Bit.CASES, Bit.GRASS, Bit.PAPERS).any().rect, p.x + 0.5, high.toDouble(), p.y + 0.5, 0)
+                if (f === highest) { flag(spots.first(), high.toDouble()); colours(cells, high); spots.getOrNull(1)?.let { draw(Thing.CASES, it, 0 to 0) }; continue }
+                // each bastion its own: a gun with its muzzle over the wall, a cable drum, another gun, the wounded and their stores
+                val post = spots.firstNotNullOfOrNull { p -> TableLook.SIDES.firstOrNull { (dx, dy) -> p.step(dx, dy) !in cells }?.let { p to it } }
+                if (i % 2 == 0 && post != null) { gun(post.first, post.second, high.toDouble()); spots.firstOrNull { it != post.first }?.let { draw(Thing.CASES, it, 0 to 0) } }
+                else { draw(if (i % 4 == 1) Thing.SPOOL else Thing.STRETCHER, spots.first(), 0 to 0); spots.getOrNull(1)?.let { draw(if (i % 4 == 1) Thing.SHELLS else Thing.BUCKETS, it, 0 to 0) } }
+            }
+        }
+        private fun gun(p: Pos, to: Pair<Int, Int>, y: Double) {
+            val k = Kit(p.x + 0.5, y, p.y + 0.5, kotlin.math.atan2(to.second.toDouble(), to.first.toDouble()) + 0.12)
+            with(k) { beam(iron, -0.42, 0.0, 0.0, 0.0, 0.3, 0.1, listOf(0.44, 0.42), 0x4A4E48); beam(iron, 0.0, 0.0, 0.95, 0.0, 0.18, 0.14, listOf(0.36, 0.34), 0x565A52); beam(iron, 0.9, 0.0, 1.04, 0.0, 0.25, 0.1, listOf(0.4, 0.4), 0x42463F)
+                for (s in listOf(-0.22, 0.22)) beam(wood, -0.46, s, 0.3, s, 0.09, 0.0, listOf(0.12, 0.3), 0x5A4329); drum(wood, -0.2, 0.36, 0.13, 0.0, 0.08, 0x4A3A28); drum(iron, -0.2, 0.36, 0.05, 0.08, 0.12, 0x3A3632) }
+            done(p, k)
+        }
+        private fun flag(p: Pos, y: Double) {
+            val k = Kit(p.x + 0.5, y, p.y + 0.5, 0.5); with(k) { post(wood, 0.0, 0.0, 0.08, 0.0, 3.4, 0x5E4A32); for (i in 0..3) { val a = 0.04 + 0.27 * i; val sag = 0.06 * i; val torn = listOf(0.0, 0.08, 0.2, 0.5)[i]; beam(cloth, a, 0.04 * (i % 2), a + 0.27, 0.04 * ((i + 1) % 2), 0.03, 2.35 - sag + torn, listOf(3.3 - sag, 3.24 - sag), if (i == 0) 0x3A2C26 else 0x6E2A22) } }
+            done(p, k)
+        }
+        /** Two long cloths down the walls of [cells], hung from its lip, their ends torn. */
+        private fun colours(cells: Set<Pos>, high: Int) {
+            val walls = cells.flatMap { p -> TableLook.SIDES.map { p to it } }.filter { (p, s) -> val q = p.step(s.first, s.second); q !in cells && b.inBounds(q) && b.groundAt(q) + 4 <= high && free(q) && clear(q) && p !in b.ladders && q !in b.ladders }
+            val picked = walls.sortedBy { (p, s) -> TableLook.hash(p.x * 3 + s.first, p.y * 3 + s.second, 241) }.distinctBy { it.second }.take(3)
+            for ((p, s) in picked) {
+                val (dx, dy) = s; val k = Kit(p.x + 0.5 + dx * 0.55, 0.0, p.y + 0.5 + dy * 0.55, if (dx != 0) 1.5708 else 0.0)
+                for (i in 0..2) { val a = -0.36 + 0.24 * i; k.beam(k.cloth, a, 0.0, a + 0.24, 0.0, 0.03, high - 2.3 - 0.7 * TableLook.hash(p.x + i, p.y, 242), listOf(high - 0.06, high - 0.06), if (i == 1) 0x3A2C26 else 0x6E2A22) }
+                k.beam(k.wood, -0.42, 0.0, 0.42, 0.0, 0.07, high - 0.1, listOf(high.toDouble(), high.toDouble()), 0x5A4329); done(p.step(dx, dy), k)
+            }
         }
 
         /** Barbed wire stands over the ground it makes Dangerous: iron pickets in rows and the coils between them. */

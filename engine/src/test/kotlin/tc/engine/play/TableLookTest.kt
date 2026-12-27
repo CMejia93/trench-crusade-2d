@@ -56,8 +56,8 @@ class TableLookTest {
     /** What lies about keeps clear of the objectives, of ladders and of anything that stands on the table. */
     @Test
     fun nothingStandsAtAnObjectiveOrInAnObstacle() {
-        for (s in settings) {
-            val b = board(s); val marks = b.features.mapNotNull { it.objectiveMarker?.flat }
+        for (l in Maps.places) for (s in settings) {
+            val b = Maps.board(l.with(setting = s)); val marks = b.features.mapNotNull { it.objectiveMarker?.flat }
             for (w in TableScatter.of(b).things) for (p in w.cells) {
                 assertTrue(b.obstacleAt(p) == 0 && p !in b.ladders, "$s: $p")
                 for (m in marks) assertTrue(maxOf(abs(m.x - p.x), abs(m.y - p.y)) > 1, "$s: $p stands at the objective on $m")
