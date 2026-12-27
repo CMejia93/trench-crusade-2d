@@ -35,7 +35,8 @@ class I18nCatalogTest {
     }
 
     /** Words that are both a name in the data and an ordinary word, a keyword or a term that stays in English (docs/i18n-glossary-es.md). */
-    private val sameInBoth = setOf("Warband", "Turn", "Fireteam", "Trench Companion")
+    private val sameInBoth = setOf("Warband", "Turn", "Fireteam", "Trench Companion",
+        "Crushed", "Defiant")   // the Dragon's rules (SCENARIOS-26); the texts found name Crushed Inside and Defiant Rebellion
 
     @Test fun `no Spanish text has an English name written into it`() {
         val d = TestShared.data

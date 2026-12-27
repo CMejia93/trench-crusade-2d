@@ -42,6 +42,7 @@ class Game(val state: GameState, private val ais: Array<out Player>, private val
         while (!state.over) {
             state.startTurn(rng)
             while (!state.over) {
+                var ended = 0
                 val side = state.sideToAct() ?: break
                 val ai = ais[side]
                 val cands = state.candidates(side)
@@ -63,8 +64,12 @@ class Game(val state: GameState, private val ais: Array<out Player>, private val
                     }
                     if (guard > ActivationEnd.ACTION_LIMIT) state.act.hitLimit = true
                     state.endActivation(rng)
+                    ended++
                 } while (state.resumePair())
+                repeat(ended) { state.dragonRoll(side, rng) }   // VI (Rulebook p.86)
+                state.dragonRollOfTheOther(side, rng)
             }
+            state.dragonLeftOver(rng)
             if (!state.over) state.endTurn(rng)
         }
     }
@@ -118,6 +123,7 @@ object Simulator {
         }
         deploy(0, a, aOnLeft)
         deploy(1, b, !aOnLeft)
+        scenario.dragonOf(data, models.size)?.let { models += it }
         return GameState(data, board, models, maxTurns ?: scenario.turns, cache, log, scenario, if (aOnLeft) 0 else 1).also { it.warbandCosts = costsOf(a, b); it.warbandGlory = gloryOf(a, b); it.autoScene(rng); it.autoAltars(); it.autoSanctums(); it.addBatteries(a, b); it.autoBatteries(); it.useSmokescreens(); it.secretPicks { null } }
     }
 
@@ -134,6 +140,7 @@ object Simulator {
         val models = ArrayList<ModelState>()
         a.modelIds.indices.forEach { slot -> models += ModelState(models.size, 0, slot, a.def(data, slot), Pos(-1, -1)) }
         b.modelIds.indices.forEach { slot -> models += ModelState(models.size, 1, slot, b.def(data, slot), Pos(-1, -1)) }
+        scenario.dragonOf(data, models.size)?.let { models += it }
         return GameState(data, board, models, turns, cache, log, scenario, if (aOnLeft) 0 else 1).also { it.warbandCosts = costsOf(a, b); it.warbandGlory = gloryOf(a, b); it.addBatteries(a, b) }
     }
 
@@ -159,7 +166,7 @@ object Simulator {
         val ooa = Array(2) { BooleanArray(sizes[it]) }
         val kills = Array(2) { IntArray(sizes[it]) }
         val vt = Array(2) { IntArray(sizes[it]) }
-        state.models.forEach { ooa[it.side][it.slot] = !it.alive && !it.benched; kills[it.side][it.slot] = it.kills; vt[it.side][it.slot] = it.valueTaken }
+        state.models.forEach { if (it.side == NEUTRAL) return@forEach; ooa[it.side][it.slot] = !it.alive && !it.benched; kills[it.side][it.slot] = it.kills; vt[it.side][it.slot] = it.valueTaken }
         return GameResult(
             state.winner, state.turn, state.endReason,
             IntArray(2) { state.score(it) }, IntArray(2) { state.livingCount(it) }, state.vp.copyOf(), ooa, kills, vt,

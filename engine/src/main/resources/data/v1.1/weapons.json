@@ -3324,6 +3324,66 @@
      "stat": "IGNORE_ARMOUR"
     }
    ]
+  },
+  {
+   "id": "dragon-teeth-and-claws",
+   "name": "Deadly Teeth and Claws",
+   "kind": "MELEE",
+   "cost": 0,
+   "tags": [
+    "ABILITY-ATTACK",
+    "INNATE",
+    "ARMOUR PIERCING"
+   ],
+   "effects": [
+    {
+     "stat": "HIT_DICE",
+     "amount": 1
+    },
+    {
+     "stat": "INJ_DICE",
+     "amount": 1
+    },
+    {
+     "stat": "ARMOUR_PIERCING"
+    }
+   ],
+   "hands": 0
+  },
+  {
+   "id": "dragon-tail-swipe",
+   "name": "Tail Swipe (attack)",
+   "kind": "MELEE",
+   "cost": 0,
+   "tags": [
+    "ABILITY-ATTACK",
+    "INNATE"
+   ],
+   "effects": [
+    {
+     "stat": "INJ_MOD",
+     "amount": 1
+    }
+   ],
+   "hands": 0
+  },
+  {
+   "id": "dragon-fire-breath",
+   "name": "Fire Breath",
+   "kind": "RANGED",
+   "range": 10,
+   "cost": 0,
+   "tags": [
+    "AUTOMATIC 2",
+    "FIRE",
+    "INNATE"
+   ],
+   "effects": [
+    {
+     "stat": "IGNORE_ARMOUR"
+    }
+   ],
+   "hands": 0
   }
  ]
 }

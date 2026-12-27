@@ -43,6 +43,12 @@ import kotlinx.serialization.Serializable
 @Serializable data class SectionRules(val count: Int = 3, val heldVp: Int = 1, val aloneVp: Int = 2, val takenVp: Int = 2, val clearedVp: Int = 3)
 
 /**
+ * SCENARIOS-26 (VI, Rulebook p.88): the VP of a side whose attack places an Undying Marker next to the Dragon ([markerVp]) or takes it Out of Action ([slainVp]), and
+ * of an attack that takes an enemy model Out of Action ([killVp], no more than [killMax] in a Turn).
+ */
+@Serializable data class DragonRules(val markerVp: Int = 4, val slainVp: Int = 6, val killVp: Int = 1, val killMax: Int = 4)
+
+/**
  * SCENARIOS-22 (`docs/plans/2026-12-25-scenarios-22-scenario-rules-hunt-for-heroes-high-ground.md`): the rules of one scenario past what every scenario has
  * ([Scenario]'s own fields). Every field has a default that means "no such rule", so a scenario names only its own, and a new rule is one field here: the whole
  * record goes to the other device and into a saved match as it is ([tc.engine.play.net.ScenarioDto]).
@@ -92,10 +98,12 @@ import kotlinx.serialization.Serializable
     val sections: SectionRules? = null,
     /** The defender's Mine Markers (IV, Rulebook p.82-83). */
     val mines: MineRules? = null,
-    /** At the end of the scenario's last Turn the attacker (with no attacker, side A) rolls a D6: on this or more one more Turn is played (IV, Rulebook p.83); 0: no roll. */
+    /** At the end of the scenario's last Turn the attacker (with no attacker, the side with the Initiative) rolls a D6: on this or more one more Turn is played (IV, Rulebook p.83; VI, p.88); 0: no roll. */
     val endRoll: Int = 0,
     /** The attacker's models that use special deployment rules are set up within this many inches of its Deployment Zone (IV, Rulebook p.83); 0: no such rule. */
     val attackerNear: Int = 0,
+    /** SCENARIOS-26: the neutral Dragon arrives at the start of Turn 2 and what it is worth (VI, Rulebook p.86-88). */
+    val dragon: DragonRules? = null,
 ) {
     /** The game starts with more than deployment: the Force is settled or mines are laid first ([Simulator.newGame]). */
     val setsUpFirst: Boolean get() = mines != null || attackerLeft || (force.halved != HalvedForce.NONE && force.roles)

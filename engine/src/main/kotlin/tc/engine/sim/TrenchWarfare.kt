@@ -101,7 +101,7 @@ internal fun SectionRules.score(a: Int, d: Int): Pair<Int, Int> =
     (if (a == 0) 0 else if (d == 0) clearedVp else takenVp) to (if (d == 0) 0 else if (a == 0) aloneVp else heldVp)
 
 /** How many models of each side are in [area], [but] left out; a model Down in it counts, as on an objective. */
-private fun GameState.countIn(area: Set<Pos>, but: ModelState? = null): IntArray = IntArray(2).also { n -> for (m in models) if (m !== but && m.alive && m.onTable && m.pos in area) n[m.side]++ }
+private fun GameState.countIn(area: Set<Pos>, but: ModelState? = null): IntArray = IntArray(2).also { n -> for (m in models) if (m !== but && m.alive && m.onTable && m.side != NEUTRAL && m.pos in area) n[m.side]++ }
 
 /** APP-242: the VP each Trench section would score each side, by side, if the Turn ended now (IV, Rulebook p.83); none before the attacker is settled. */
 fun GameState.sectionPoints(): List<IntArray> {
@@ -141,11 +141,11 @@ private const val SECTION_SPARE = 0.4
 
 // ---------- the last Turn ----------
 
-/** The end of the scenario's last Turn (IV, Rulebook p.83): the attacker rolls a D6 and on [ScenarioRules.endRoll] or more one more Turn is played. */
+/** The end of the scenario's last Turn (IV, Rulebook p.83; VI, p.88): the attacker, or the side with the Initiative where nobody attacks, rolls a D6 and on [ScenarioRules.endRoll] or more one more Turn is played. */
 internal fun GameState.rollForLastTurn(rng: Rng) {
     val on = scenario.rules.endRoll
     if (on == 0 || turn != scenario.turns || maxTurns != scenario.turns) return
-    val s = maxOf(0, scene.attacker); val roll = d6(s, rng)
+    val s = if (scene.attacker >= 0) scene.attacker else initiative; val roll = d6(s, rng)
     if (roll >= on) maxTurns++
     note(Tr.t(if (roll >= on) "log.scene.one_more_turn" else "log.scene.no_more_turns", "side" to side(s), "roll" to roll, "n" to maxTurns))
 }
@@ -164,7 +164,7 @@ fun GameState.mineMarkers(): List<MineMarker> = mines.mapNotNull { it.marker }
 
 /** Whether [mine] goes off for [m] with its base on [p]: in contact with a MINED piece (Rulebook p.26), within reach of a Mine Marker (p.83); a FLYING model only in contact with it. */
 internal fun GameState.minedAt(mine: GameState.Mine, m: ModelState, p: Pos): Boolean {
-    val k = mine.marker ?: return mine.cells.any { besideMine(it, p) }
+    val k = mine.marker ?: return if (m === dragon) mine.cells.any { it.up == p.up && Geometry.baseToCell(Pt.centreOf(p), rad(m), it) <= Geometry.CONTACT + Geometry.EPS } else mine.cells.any { besideMine(it, p) }
     if (cheb(k.at.cell, p) > k.reach + 3) return false
     return Geometry.edgeDistance(ptOf(m, p), rad(m), standing(p, m), k.at, Geometry.radius(MARKER_MM), k.height) <= (if (isFlying(m)) Geometry.CONTACT else k.reach.toDouble()) + Geometry.EPS
 }
