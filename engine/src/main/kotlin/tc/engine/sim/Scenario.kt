@@ -182,10 +182,10 @@ class Scenario(
         /** SCENARIOS-22, Rulebook p.96-97. Its table has the five pieces its rules ask for; Victory or Death is campaign only. */
         val XI = Scenario(
             "XI", "XI - The High Ground", 5, true,
-            objectives = Maps.objectivesOf(Maps.fiveSummits),
+            objectives = Maps.objectivesOf(Battlefields.brokenFort),
             vpPerObjectiveEachTurn = 2,
             deedVp = mapOf("Back to the Mud" to 1, "Castle Raider" to 1, "Death From Above" to 1, "Down with You" to 1, "King of the Hill" to 1),
-            boardFactory = { Maps.board(Maps.fiveSummits) }, mapId = Maps.fiveSummits.id,
+            boardFactory = { Maps.board(Battlefields.brokenFort) }, mapId = Battlefields.brokenFort.id,
             rules = ScenarioRules(exactObjectives = true, pieceHeight = 5, infiltratorGap = 3, diveVp = 1, controlByHeight = true, openSides = true, secretPicks = SecretPicks.PRIORITY, priorityVp = 3),
         )
 

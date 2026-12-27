@@ -54,6 +54,10 @@ class SetupStateTest {
         assertEquals("factory", st.shownMap.id)
         assertNull(st.picked)
         assertEquals(Scenario.XII.mapId, st.play.mapId)
+        // SCENARIOS-29: The High Ground's plain table gave way to the Broken Fort
+        SetupPick("XI", "five-summits", 700, "balanced", true, 0, null, null, null).toHolder()
+        val high = SetupState(data, pool)
+        assertEquals("broken-fort", high.shownMap.id); assertNull(high.picked); assertEquals("broken-fort", high.play.mapId)
     }
 
     /** SCENARIOS-21: the table list by group; every table is in it once, and each scenario's own is the first. */
@@ -66,8 +70,8 @@ class SetupStateTest {
             assertEquals(Maps.generated.map { it.id } - sc.mapId!!, g.getValue("Random ground"))   // III's own table is one of them
         }
         assertEquals(listOf(null, "villa", "gun-line"), groups(Scenario.I).getValue("Built for I - Claim No Man's Land"))
-        assertEquals(listOf(null, "train-station", "factory", "tank-graveyard"), groups(Scenario.SKIRMISH).getValue("Built for Elimination"))
-        assertEquals(listOf(null, "tank-graveyard", "crossroads", "villa", "town-square", "train-station", "canal-docks", "gun-line", "command-post", "old-front-line"), groups(Scenario.XII).getValue("Built for XII - Great War"))
+        assertEquals(listOf(null, "train-station", "mine-crater", "factory", "tank-graveyard"), groups(Scenario.SKIRMISH).getValue("Built for Elimination"))
+        assertEquals(listOf(null, "tank-graveyard", "crossroads", "villa", "town-square", "train-station", "canal-docks", "gun-line", "command-post", "old-front-line", "broken-fort", "mine-crater"), groups(Scenario.XII).getValue("Built for XII - Great War"))
         // a place with no objective markers is greyed for I, with the reason; the random tables are starred for it
         st.scenario = Scenario.I
         val docks = tableChoices(st).single { it.value == "canal-docks" }

@@ -87,25 +87,6 @@ object Maps {
     val places: List<MapLayout> get() = Places.all
 
     /**
-     * SCENARIOS-22: The High Ground's own table (Rulebook p.96-97), a plain one that holds what the scenario asks for: five pieces 3" or more apart on its five
-     * objectives, at (10,10), (26,10), (10,26), (26,26) and (18,18): four 5" tall and the middle one 6". SCENARIOS-20 and SCENARIOS-21 give it a place of its own later.
-     */
-    val fiveSummits = MapLayout(
-        "five-summits", "Five Summits", W, H, listOf(
-            C(TP.scaffoldTower(6, 6, name = "High scaffold"), "obj-mid", Pos(18, 18)),
-            O(TP.scaffoldTower(5, 5), 8, 7, 2, 3, "obj-q1"),
-            O(TP.scaffoldTower(5, 5), 8, 24, 2, 2, "obj-q2"),
-            S(TP.statue(TerrainPieces.StatueFigure.SAINT), 17, 9),
-            S(TP.sandbagsV(4), 10, 16),
-            S(TP.rubbleHeap(2, "Rubble corner"), 15, 4),
-            S(TP.supplyDump(), 9, 1),
-            S(TP.craterField(4, 3), 16, 0),
-            S(TP.gunDeck(6, 4), 20, 0, "deck"),
-        ),
-        "map.five_summits_blurb", levels = listOf(3, 5, 6),
-        scene = "map.five_summits_scene", logic = "map.five_summits_logic", madeFor = listOf("XI"),
-    )
-    /**
      * SCENARIOS-24: Trench Warfare's own table (Rulebook p.82), a plain No Man's Land: no terrain in the left zone (the attacker's), and in the right one the defender's
      * three Trench sections, 8" long and 4" wide between their banks. The terrain between the zones is the same turned half way round.
      */
@@ -176,7 +157,7 @@ object Maps {
         scene = "map.scorched_fields_scene", logic = "map.scorched_fields_logic", madeFor = listOf("VI"), digs = false,
     )
     /** SCENARIOS-22: the plain tables of scenarios whose rules ask for pieces no other table has. */
-    val scenarioTables = listOf(fiveSummits, trenchLine, armouredTrain, scorchedFields)
+    val scenarioTables = listOf(trenchLine, armouredTrain, scorchedFields)
 
     /** A generated table of the collection: a profile and a seed, with a name and texts of its own (catalog keys). Its seed gives a legal table at the first attempt. [also]: scenarios it serves beside I. */
     class Preset(val id: String, val name: String, val profile: MapProfile, val seed: Long, val also: List<String> = emptyList())
