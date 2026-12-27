@@ -33,3 +33,22 @@ Smoke line (07, replacing one if A is full): the Dragon arrives, Activates on a 
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| Thread, Opus | 2026-12-26T18:00:00-05:00 | 2026-12-26T23:50:00-05:00 | 5h 50m | PR 290 | done, all four parts (stale check: small drift, `PROTOCOL` was at 19) |
+
+Started 2026-12-26T18:00:00-05:00 · Resolved 2026-12-26T23:50:00-05:00 · Elapsed 5h 50m · Active 5h 5m
+
+## Outcome (2026-12-26)
+- **Intent:** VI Dragon Hunt, with the first model that belongs to neither side and the first base bigger than 60mm.
+- **Applied solution** (PR 290):
+  - `sim/DragonHunt.kt`: the arrival, the D6 after each Activation, the prey, the Move, what it smashes and runs over, Undying and Defiant, its Victory Points and four new deeds (The Other Dragon was there). It hangs on `ScenarioRules.dragon`; its state is `SceneState.hunt`.
+  - The third side: `NEUTRAL` (2) in `GameState.kt`. Arrays by side hold three; the Dragon is the last of `models` and counts for no roster, Morale Check or elimination.
+  - Living Battlefield: no flag, but the position itself: a model whose centre is over the Dragon's base is on its back (`onBack`, `rides`), 3" up.
+  - Its profile is under `kept` in `models.json`: `GameData.model("dragon")` finds it, the Builder and the faction lists do not.
+  - Table Scorched Fields (`Maps.scorchedFields`), 40" x 40" with 6" zones that are not dug, since a 120mm base does not fit in a zone trench.
+  - App: a drawn token in gold in both views until it has a figure (APP-146), and models on its back drawn on top of it. `PROTOCOL` 20; matches saved with 19 still open.
+  - Dragon Slayer is worth 2 Glory Points in a campaign (Rulebook p.88).
+  - Tests: `DragonTest` (one per rule, with its page, and 24 whole games, slow), VI in `ScenarioTest` and `LoopbackMatchTest`. App tests 512 passed. The quick engine suite ran whole once: 2,971 passed, 8 failed, fixed and their classes green. The slow Dragon and network matches are green after one fix (a client had the Dragon on the table before it arrived). Side by side with main, games of I take the same processor time (within about 1%, three pairs).
+- **Measured, 400 games between the AIs:** the Dragon never went Out of Action and never had an Undying Marker. It was Activated 7.8 times a game and attacked 5.6 times; 43 attacks reached a Bloodbath Roll, and it never held more than 4 BLOOD MARKERS. It crushed 199 models and smashed 989 pieces of terrain. Side A won 178, side B 192, 30 draws; 233 games went to Turn 5. Left as it is, with SIM-65 (finding). A game of VI takes about 20% longer to simulate than one of I.
+- **Differences from the plan:** none of substance. The readings of the book are in `docs/rules-audit-v1.1.md`, "Readings of the scenarios".
+- **Left out:** the Dragon's figure (APP-146).
+- **Phone test:** smoke check, step 2.
