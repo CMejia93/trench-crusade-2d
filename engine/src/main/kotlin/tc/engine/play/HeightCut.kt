@@ -29,6 +29,10 @@ data class HeightCut(val ceiling: Int?, val under: Set<Pos> = emptySet()) {
         return over(board.heightAt(p)).takeIf { it > now } ?: ceil(TableMeshes.solidTop(board, p)).toInt()
     }
 
+    /** The ceiling one step up or down through [steps] from this cut, or from the choice [byHand] that made it; null where there is no further one. */
+    fun step(steps: List<Int>, up: Boolean, byHand: Int? = null): Int? =
+        (byHand ?: ceiling ?: ALL).let { now -> if (up) steps.firstOrNull { it > now } else steps.lastOrNull { it < now } }
+
     /** [TableMeshes.shownTop] as far as it is drawn: the slice where [p] is cut, and what lies under a deck that is not drawn. */
     fun top(board: Board, p: Pos, over: Set<Pos> = emptySet()): Double {
         val q = if (p.up == 1 && !none && !deckShown(board, p)) p.flat else p
@@ -42,9 +46,14 @@ data class HeightCut(val ceiling: Int?, val under: Set<Pos> = emptySet()) {
         const val ABOVE = 2
         /** The ceiling that shows everything, as a choice made by hand. */
         const val ALL = Int.MAX_VALUE
+        /** The lowest ceiling, as a choice made by hand: [ABOVE] the ground with every deck left out, for the ground under decks lower than that. */
+        const val UNDER = 0
 
         /** The ground of [board] with none of its decks. */
         fun ground(board: Board): HeightCut = if (board.decks.isEmpty()) NONE else HeightCut(null, board.decks.keys)
+
+        /** The cut for the choice [ceiling] made by hand, with nothing selected: one of the [steps], or what [raisedTo] asks for. */
+        fun byHand(board: Board, ceiling: Int): HeightCut = when (ceiling) { ALL -> NONE; UNDER -> HeightCut(ABOVE, board.decks.keys); else -> HeightCut(ceiling) }
 
         /** The ceiling for something [h] inches up. In a dug trench it counts from the ground, or the whole table would go. */
         fun over(h: Int): Int = maxOf(0, h) + ABOVE
@@ -79,7 +88,7 @@ data class HeightCut(val ceiling: Int?, val under: Set<Pos> = emptySet()) {
                 else -> show(active)
             }
             // raised by hand, the deck over the unit shows again
-            if (byHand != null) return if (byHand == ALL) NONE else HeightCut(byHand, auto?.takeIf { byHand <= it.ceiling!! }?.under.orEmpty())
+            if (byHand != null) return byHand(board, byHand).let { c -> if (byHand == ALL || byHand == UNDER) c else c.copy(under = auto?.takeIf { byHand <= it.ceiling!! }?.under.orEmpty()) }
             return auto?.takeIf { on } ?: NONE
         }
 
@@ -92,7 +101,10 @@ data class HeightCut(val ceiling: Int?, val under: Set<Pos> = emptySet()) {
         }
         private val SIDES = listOf(0 to -1, 1 to 0, 0 to 1, -1 to 0)
 
-        /** The ceilings to go through by hand, from the lowest: [ABOVE] over each height a model can stand at on [board] while anything goes on above it; last [ALL]. */
+        /**
+         * The ceilings to go through by hand, from the lowest: [ABOVE] over each height a model can stand at on [board] while anything goes on above it; last
+         * [ALL]. [UNDER] comes first where one can stand under a deck that the lowest of them still shows.
+         */
         fun steps(board: Board): List<Int> {
             val hs = HashSet<Int>(); var high = 0.0
             for (y in 0 until board.height) for (x in 0 until board.width) for (p in listOf(Pos(x, y), Pos(x, y, 1))) {
@@ -100,7 +112,8 @@ data class HeightCut(val ceiling: Int?, val under: Set<Pos> = emptySet()) {
                 high = maxOf(high, TableMeshes.solidTop(board, p))
                 if (board.passable(p) && board.standableAt(p)) hs += over(board.heightAt(p))
             }
-            return hs.filter { it < high }.sorted() + ALL
+            val low = board.decks.any { (p, d) -> d.h <= ABOVE && p.flat.let { board.passable(it) && board.standableAt(it) } }
+            return listOfNotNull(UNDER.takeIf { low }) + hs.filter { it < high }.sorted() + ALL
         }
     }
 }

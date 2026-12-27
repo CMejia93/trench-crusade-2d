@@ -443,7 +443,7 @@ private fun TablePane(st: MapBuilderState, pane: PaneCtl, modifier: Modifier) {
                 }
             }
         }
-        val tags = remember(board) { LevelTags(LevelLabels.levels(board, 1)) }   // APP-205
+        val tags = remember(board) { LevelTags(LevelLabels.levels(board)) }   // APP-205
         TerrainLayer(board, remember(board) { board.objectiveFeatures.map { it.objectiveMarker!! } }, base, vw, vh, { zoom }, { centre })
         Canvas(
             Modifier.fillMaxSize().testTag("maps.table").onGloballyPositioned { place[0] = it }

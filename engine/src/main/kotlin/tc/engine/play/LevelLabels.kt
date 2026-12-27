@@ -34,12 +34,12 @@ object LevelLabels {
     private const val NARROW = 4
 
     /**
-     * The levels showing with the decks ([level] 1) or the ground under them (0): battlefield cells a model can stand on, at any height but 0. Walls, barrels,
-     * sandbags and the rim belong to none.
+     * The levels showing: the decks that [cut] shows, and the ground beside them and under the others. Battlefield cells a model can stand on, at any height
+     * but 0, cut or not. Walls, barrels, sandbags and the rim belong to none.
      */
-    fun levels(board: Board, level: Int): List<Level> {
+    fun levels(board: Board, cut: HeightCut = HeightCut.NONE): List<Level> {
         val w = board.width; val n = w * board.height
-        val at = Array(n) { i -> Pos(i % w, i / w).let { p -> if (level == 1 && board.deckOver(p) != null) p.copy(up = 1) else p } }
+        val at = Array(n) { i -> Pos(i % w, i / w).let { p -> if (cut.deckShown(board, p)) p.copy(up = 1) else p } }
         val h = IntArray(n) { i -> at[i].let { p -> if (board.onBattlefield(p) && board.passable(p) && board.standableAt(p)) board.heightAt(p) else 0 } }
         val group = IntArray(n) { -1 }
         val depth = IntArray(n)

@@ -90,6 +90,7 @@ class KeysTest {
         assertEquals(KeyCommand(Cmd.CHOICE, 3), keyCommand(Key.Three))
         assertEquals(KeyCommand(Cmd.CHOICE, 9), keyCommand(Key.NumPad9))
         assertEquals(KeyCommand(Cmd.CANCEL), keyCommand(Key.Escape))
+        assertEquals(listOf(KeyCommand(Cmd.HIGHER), KeyCommand(Cmd.LOWER)), listOf(keyCommand(Key.PageUp), keyCommand(Key.PageDown)))   // APP-246
         assertNull(keyCommand(Key.Q))
     }
 

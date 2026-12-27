@@ -42,7 +42,7 @@ class LevelDrawTest {
     /** The pixels drawn, with cells of [c] pixels. */
     private fun drawn(c: Float, bases: List<BaseSpot> = emptyList()): List<Offset> {
         val n = (9 * c).toInt(); val bmp = ImageBitmap(n, n)
-        CanvasDrawScope().draw(Density(2f), LayoutDirection.Ltr, Canvas(bmp), Size(n.toFloat(), n.toFloat())) { LevelTags(LevelLabels.levels(board, 1)).draw(this, Offset.Zero, c, bases) }
+        CanvasDrawScope().draw(Density(2f), LayoutDirection.Ltr, Canvas(bmp), Size(n.toFloat(), n.toFloat())) { LevelTags(LevelLabels.levels(board)).draw(this, Offset.Zero, c, bases) }
         val px = IntArray(n * n); bmp.readPixels(px)
         return px.indices.filter { px[it] != 0 }.map { Offset((it % n).toFloat(), (it / n).toFloat()) }
     }
@@ -73,7 +73,7 @@ class LevelDrawTest {
     }
 
     @Test fun aGhostAndItsRulerPushTheNumberAsideOnceItIsPutDown() = onMap {
-        val tags = LevelTags(LevelLabels.levels(board, 1))
+        val tags = LevelTags(LevelLabels.levels(board))
         val free = spots(tags, null)
         assertEquals(listOf(4.5f to 4.5f), free.map { it.x to it.y })
         // the ghost is carried over the number, which stays, and then put down on it

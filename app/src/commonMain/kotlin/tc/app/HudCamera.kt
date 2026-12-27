@@ -1,5 +1,19 @@
 package tc.app
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import tc.engine.i18n.Tr
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
@@ -119,6 +133,8 @@ internal object HudLayout {
     val CAMERA_WIDTH: Dp = 126.dp
     /** The camera row's height: one row of 28 dp buttons × [CAMERA_SCALE]. */
     val CAMERA_HEIGHT: Dp = 33.dp
+    /** APP-246: the touch area of ▲ and ▼, drawn as high as the camera row. */
+    val LEVEL_TOUCH: Dp = 48.dp
     /** Under the ☰ row: where the roll strip's top spots start. */
     val TOP_CLEAR: Dp = 46.dp
     /** APP-133: the widest the top-centre column (odds, charge and tests bars, the cover note) gets in portrait. */
@@ -352,7 +368,7 @@ internal object HudLayout {
      * APP-83: where the model sheet goes in landscape: [SHEET_SHARE] of the width at the right edge ([SHEET_GAP] in), its top [SHEET_GAP]
      * under the camera row, its bottom [SHEET_GAP] above the highest piece along the bottom ([bottomTops]: the tops of the action bar, the
      * message area and the force counter, measured from the top), and never the full height. [cameraBottom]: the camera row's measured bottom,
-     * lower on a table with decks, where the Ground / Upper switch is under it (MOVE-17).
+     * lower where ▲ and ▼ are under it (APP-246).
      */
     fun sheetBounds(screenW: Dp, screenH: Dp, bottomTops: List<Dp>, cameraBottom: Dp? = null): SheetBounds {
         val top = maxOf(CAMERA_TOP + CAMERA_HEIGHT, measured(cameraBottom) ?: 0.dp) + SHEET_GAP
@@ -405,8 +421,8 @@ internal class FocusCtl {
 @Composable
 internal fun HudCameraBar(eye: Boolean, switch: @Composable () -> Unit, onCam: (String) -> Unit, onEyeBack: () -> Unit, modifier: Modifier = Modifier,
     eyeZoom: Double = 1.0, onEyeZoom: (Double) -> Unit = {},
-    /** MOVE-17: the Ground / Upper switch, under the row; null on a table without decks. */
-    level: (@Composable () -> Unit)? = null) = Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.End) {
+    /** APP-246: the [CeilingButtons], under the row; null on a table with nothing to cut. */
+    level: (@Composable () -> Unit)? = null) = Column(modifier, horizontalAlignment = Alignment.End) {
     Row( horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
         if (eye) {
             // APP-165: zoom in and out by EYE_ZOOM_STEP, with how far it is zoomed while it is
@@ -421,6 +437,27 @@ internal fun HudCameraBar(eye: Boolean, switch: @Composable () -> Unit, onCam: (
         switch()
     }
     if (!eye) level?.invoke()
+}
+
+/**
+ * APP-246: ▲ and ▼ take the ceiling a step up or down ([onStep]; null: there is none further), with where it is between them: [ceiling] in inches, null for
+ * all of the terrain. [more]: ▲ has a dot, as the unit can reach or aim at something above. Each takes touches over [HudLayout.LEVEL_TOUCH].
+ */
+@Composable
+internal fun CeilingButtons(ceiling: Int?, up: (() -> Unit)?, down: (() -> Unit)?, more: Boolean) = Row(verticalAlignment = Alignment.CenterVertically) {
+    @Composable fun step(sign: String, tag: String, says: String, dot: Boolean, go: (() -> Unit)?) = Box(
+        Modifier.size(HudLayout.LEVEL_TOUCH).testTag(tag).semantics { contentDescription = says }.clickable(enabled = go != null) { go?.invoke() }, contentAlignment = Alignment.Center,
+    ) {
+        val shape = RoundedCornerShape(4.dp)
+        Box(Modifier.size(HudLayout.CAMERA_HEIGHT).background(P.iron.copy(alpha = 0.9f), shape).border(1.dp, P.hair, shape), contentAlignment = Alignment.Center) {
+            Text(sign, color = if (go == null) P.muted else P.bone, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            if (dot) Box(Modifier.align(Alignment.TopEnd).padding(3.dp).size(7.dp).background(P.amber, CircleShape).testTag("level.more"))
+        }
+    }
+    step("▼", "level.down", Tr.t("ui.map.level.lower"), false, down)
+    Text(ceiling?.let { "$it\"" } ?: Tr.t("ui.map.level.all"), Modifier.widthIn(min = 30.dp).background(P.iron.copy(alpha = 0.9f), RoundedCornerShape(4.dp)).padding(horizontal = 4.dp, vertical = 3.dp).testTag("level.now"),
+        color = if (ceiling == null) P.bone else P.brass, fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1)
+    step("▲", "level.up", Tr.t("ui.map.level.higher"), more, up)
 }
 
 /**

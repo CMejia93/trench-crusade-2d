@@ -9,11 +9,13 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import tc.engine.play.HeightCut
 import tc.engine.play.ModelView
 import tc.engine.sim.Board
 import tc.engine.sim.Deck
@@ -36,13 +38,14 @@ class DeckDrawTest {
     private fun render(level: Int, marks: Boolean = true): android.graphics.Bitmap {
         val bmp = ImageBitmap((9 * c).toInt(), (5 * c).toInt()); val pen = TextPen(bold = false, centred = true)
         CanvasDrawScope().draw(Density(1.5f), LayoutDirection.Ltr, Canvas(bmp), Size(9 * c, 5 * c)) {
+            val cut = if (level == 1) HeightCut.NONE else HeightCut(2)
             for (y in 0 until 5) for (x in 0 until 9) drawTile(board.at(Pos(x, y)), 0, x * c, y * c, c, (x + y) % 2 == 0, pen, true)
-            drawDecks(board, emptyMap(), c, pen, true, true, level, 0 until 9, 0 until 5)
+            drawDecks(board, emptyMap(), c, pen, true, true, cut, 0 until 9, 0 until 5)
             if (marks) {
                 fun loop(x0: Int, y0: Int, x1: Int, y1: Int, up: Int) = listOf(listOf(Pt(x0, y0, up), Pt(x1, y0, up), Pt(x1, y1, up), Pt(x0, y1, up)))
                 val g = loop(20, 120, 500, 480, 0); val d = loop(100, 100, 400, 300, 1)
-                drawRangeOnLevels(RangeArea(Overlay.MOVE, g + d), rangePath(g, c), rangePath(d, c), deckShape(board, c), level, c)
-                for (m in listOf(mv(1, Pos(3, 2)), mv(2, Pos(5, 1, 1)))) if (otherLevel(board, m, level)) otherLevelMark(m, c)
+                drawRangeOnLevels(RangeArea(Overlay.MOVE, g + d), rangePath(g, c), rangePath(d, c), deckShape(board, c, cut), null, c)
+                for (m in listOf(mv(1, Pos(3, 2)), mv(2, Pos(5, 1, 1)))) if (otherLevel(board, m, cut)) otherLevelMark(m, c)
             }
         }
         return bmp.asAndroidBitmap()
@@ -57,5 +60,30 @@ class DeckDrawTest {
         val a = (3 * c + c * 0.16f).toInt()   // cell (3, 2) is Difficult ground: it shows through
         assertNotEquals("the ground shows through the planks", up.getPixel(x, y), up.getPixel(a, y))
         assertEquals("beside the deck nothing changes", low.getPixel((8 * c + 20).toInt(), (4 * c + 20).toInt()), up.getPixel((8 * c + 20).toInt(), (4 * c + 20).toInt()))
+    }
+
+    /** APP-246: ground above the ceiling is darker, and the edge of a range is dashed on it. */
+    @Test fun whatIsAboveTheCeilingIsVeiled() {
+        val b = Board(9, 5, List(45) { Terrain.OPEN }, List(45) { if (it % 9 >= 5) 3 else 0 })
+        fun render(cut: HeightCut, range: Boolean): android.graphics.Bitmap {
+            val bmp = ImageBitmap((9 * c).toInt(), (5 * c).toInt()); val shape = CutShape(b, cut, c)
+            CanvasDrawScope().draw(Density(1.5f), LayoutDirection.Ltr, Canvas(bmp), Size(9 * c, 5 * c)) {
+                drawRect(androidx.compose.ui.graphics.Color.White)
+                shape.ground?.let { drawVeil(it, 9 * c, 5 * c, c) }
+                val g = listOf(listOf(Pt(100, 100), Pt(800, 100), Pt(800, 400), Pt(100, 400)))
+                if (range) drawRangeOnLevels(RangeArea(Overlay.MOVE, g), rangePath(g, c), null, null, shape.ground, c)
+            }
+            return bmp.asAndroidBitmap()
+        }
+        fun light(p: Int) = android.graphics.Color.luminance(p)
+        val open = render(HeightCut.NONE, false); val low = render(HeightCut(2), false)
+        System.getenv("DECK_PNG")?.let { dir -> java.io.FileOutputStream("$dir/veil.png").use { render(HeightCut(2), true).compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) } }
+        val y = (2.5f * c).toInt()
+        assertEquals("the ground below it is as it was", open.getPixel((3 * c).toInt(), y), low.getPixel((3 * c).toInt(), y))
+        assertTrue("the ground above it is dark", (0 until c.toInt()).all { light(low.getPixel((6 * c).toInt() + it, y)) < 0.4f })
+        /** The colours along the upper edge of the range between two columns. */
+        fun edge(from: Int, to: Int) = render(HeightCut(2), true).let { r -> ((from * c).toInt() until (to * c).toInt()).map { r.getPixel(it, c.toInt()) } }
+        assertEquals("one line on open ground", 1, edge(2, 4).distinct().size)
+        assertTrue("dashes on cut ground", edge(5, 7).let { e -> e.count { light(it) < 0.05f } > 4 && e.count { light(it) > 0.1f } > 4 })
     }
 }
