@@ -11,37 +11,75 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.unit.dp
+import tc.engine.play.HeightCut
 import tc.engine.play.ModelView
 import tc.engine.sim.Board
 import tc.engine.sim.Pos
 
-// MOVE-17 P6: the two levels of a deck (a catwalk, a bridge, an upper floor) on the 2D map, and which of them a tap means. The level showing is 1 (the decks,
-// the default) or 0 (the ground under them); the switch is only on tables with decks.
+// MOVE-17 P6: the two levels of a deck (a catwalk, a bridge, an upper floor) on the 2D map, and which of them a tap means: the deck where
+// the ceiling (APP-246, HeightCut) shows it, else the ground under it. What stands above the ceiling is veiled.
 
-/** The cell at the table point ([x], [y]), inches, on the level showing: the deck there when the decks show, else the ground. */
-internal fun shownCell(board: Board, x: Float, y: Float, level: Int): Pos {
+/** The cell at the table point ([x], [y]), inches, on the level showing: the deck there when it shows, else the ground. */
+internal fun shownCell(board: Board, x: Float, y: Float, cut: HeightCut): Pos {
     val p = Pos(kotlin.math.floor(x).toInt(), kotlin.math.floor(y).toInt())
-    return if (level == 1 && board.deckOver(p) != null) p.copy(up = 1) else p
+    return if (cut.deckShown(board, p)) p.copy(up = 1) else p
 }
 
 /** The model whose base is under ([x], [y]): the nearest on the level showing; where only the other level has one, that one. */
-internal fun modelUnder(board: Board, models: List<ModelView>, x: Float, y: Float, level: Int): ModelView? {
+internal fun modelUnder(board: Board, models: List<ModelView>, x: Float, y: Float, cut: HeightCut): ModelView? {
     fun d(m: ModelView) = (m.atX - x) * (m.atX - x) + (m.atY - y) * (m.atY - y)
     val on = models.filter { it.alive && it.pos.x >= 0 && d(it) <= (it.baseMm / 50.8f) * (it.baseMm / 50.8f) }
-    return on.filter { otherLevel(board, it, level).not() }.minByOrNull { d(it) } ?: on.minByOrNull { d(it) }
+    return on.filter { otherLevel(board, it, cut).not() }.minByOrNull { d(it) } ?: on.minByOrNull { d(it) }
 }
 
-/** Whether [m] stands on the level that is not showing: under a deck while the decks show, or on one while the ground does. */
-internal fun otherLevel(board: Board, m: ModelView, level: Int): Boolean = m.pos.x >= 0 && m.pos.up != level && board.deckOver(m.pos) != null
+/** Whether [m] stands on the level that is not showing: under a deck that shows, or on one that does not. */
+internal fun otherLevel(board: Board, m: ModelView, cut: HeightCut): Boolean = m.pos.x >= 0 && board.deckOver(m.pos) != null && (m.pos.up == 1) != cut.deckShown(board, m.pos)
 
-/** The level to show for [m] when it is selected or aimed at; null when it stands neither on nor under a deck (the level stays). */
-internal fun levelFor(board: Board, m: ModelView?): Int? = m?.takeIf { it.pos.x >= 0 && board.deckOver(it.pos) != null }?.pos?.up
+/** The models on a deck that does not show, right over one that does: only their mark ([otherLevelMark]) is drawn, or they would hide it. */
+internal fun overAnother(board: Board, models: List<ModelView>, cut: HeightCut, activeId: Int?): Set<Int> {
+    val on = models.filter { it.alive && it.pos.x >= 0 }
+    fun meet(a: ModelView, b: ModelView) = kotlin.math.hypot(a.atX - b.atX, a.atY - b.atY) < (a.baseMm + b.baseMm) / 50.8f
+    return on.filter { m -> m.pos.up == 1 && m.id != activeId && otherLevel(board, m, cut) && on.any { it.pos.up == 0 && meet(m, it) } }.mapTo(HashSet()) { it.id }
+}
+
+/** APP-246: the cells above the ceiling as shapes in map pixels, [ground] with what stands on it and the [decks] that show (their props). */
+internal class CutShape(board: Board, cut: HeightCut, c: Float) {
+    val ground: Path? = shape(board, c) { p -> cut.ceiling != null && cut.isCut(board, p) }
+    val decks: Path? = if (board.decks.isEmpty()) null else shape(board, c) { p -> p.copy(up = 1).let { cut.deckShown(board, it) && cut.isCut(board, it) } }
+
+    private fun shape(board: Board, c: Float, on: (Pos) -> Boolean): Path? {
+        val out = Path(); var any = false
+        for (y in 0 until board.height) {
+            var x = 0
+            while (x < board.width) {
+                if (!on(Pos(x, y))) { x++; continue }
+                val from = x
+                while (x < board.width && on(Pos(x, y))) x++
+                out.addRect(androidx.compose.ui.geometry.Rect(from * c, y * c, x * c, (y + 1) * c)); any = true
+            }
+        }
+        return out.takeIf { any }
+    }
+}
+
+private val VEIL = Color(0xB8201D1A)
+private val HATCH = Color(0x40E8DCC0)
+
+/** The dark veil with a hatch over what is above the ceiling, [w] by [h] map pixels. */
+internal fun DrawScope.drawVeil(shape: Path, w: Float, h: Float, c: Float) {
+    drawPath(shape, VEIL)
+    val gap = c * 0.4f; val line = maxOf(1f, c * 0.045f)
+    clipPath(shape) {
+        var x = -h
+        while (x < w) { drawLine(HATCH, Offset(x, h), Offset(x + h, 0f), line); x += gap }
+    }
+}
 
 private val PLANK = Color(0xFF8A6E4A)
 private val DECK_EDGE = Color(0xFFFFD27A)
 
-/** The decks over the tiles: planks the ground shows through, a gold edge and posts (their height is drawn with the other levels', [LevelTags]); with the ground showing, only a dashed outline. */
-internal fun DrawScope.drawDecks(board: Board, overlays: Map<Pos, Overlay>, c: Float, paint: TextPen, icons: Boolean, props: Boolean, level: Int, xs: IntRange, ys: IntRange,
+/** The decks over the tiles: planks the ground shows through, a gold edge and posts (their height is drawn with the other levels', [LevelTags]); one that [cut] leaves out is only a dashed outline. */
+internal fun DrawScope.drawDecks(board: Board, overlays: Map<Pos, Overlay>, c: Float, paint: TextPen, icons: Boolean, props: Boolean, cut: HeightCut, xs: IntRange, ys: IntRange,
     /** APP-50: how strongly the props on them show. */
     fade: Float = 1f) {
     val ew = maxOf(1.5f, c * 0.07f)
@@ -49,8 +87,9 @@ internal fun DrawScope.drawDecks(board: Board, overlays: Map<Pos, Overlay>, c: F
     for ((p, d) in board.decks) {
         if (p.x !in xs || p.y !in ys) continue
         val x = p.x * c; val y = p.y * c
+        val shows = cut.deckShown(board, p)
         fun joins(dx: Int, dy: Int) = board.decks[p.step(dx, dy)]?.h == d.h
-        if (level == 1) {
+        if (shows) {
             if (d.ob > 0) {
                 if (fade < 1f) {
                     drawTile(d.t, d.h + d.ob, x, y, c, false, paint, false, d.ob, d.look, false)
@@ -72,9 +111,9 @@ internal fun DrawScope.drawDecks(board: Board, overlays: Map<Pos, Overlay>, c: F
             }
             if (d.post && props) drawRect(Color(0xFF3A2A18).copy(alpha = fade), Offset(x + c * 0.42f, y + c * 0.42f), Size(c * 0.16f, c * 0.16f))
         }
-        overlays[p]?.let { o -> if (level == 1) { if (o in REGIONS) { regionFill(o, x, y, c); regionBorder(o, regionEdges(overlays, p, o), x, y, c) } else overlayCell(o, x, y, c) }
+        overlays[p]?.let { o -> if (shows) { if (o in REGIONS) { regionFill(o, x, y, c); regionBorder(o, regionEdges(overlays, p, o), x, y, c) } else overlayCell(o, x, y, c) }
             else drawRect(P.gold.copy(alpha = 0.5f), Offset(x, y), Size(c, c), style = Stroke(ew / 2, pathEffect = dash)) }
-        val col = if (level == 1) DECK_EDGE else DECK_EDGE.copy(alpha = 0.6f); val e = if (level == 1) null else dash
+        val col = if (shows) DECK_EDGE else DECK_EDGE.copy(alpha = 0.6f); val e = if (shows) null else dash
         if (!joins(-1, 0)) drawLine(col, Offset(x, y), Offset(x, y + c), ew, pathEffect = e)
         if (!joins(1, 0)) drawLine(col, Offset(x + c, y), Offset(x + c, y + c), ew, pathEffect = e)
         if (!joins(0, -1)) drawLine(col, Offset(x, y), Offset(x + c, y), ew, pathEffect = e)
@@ -82,18 +121,22 @@ internal fun DrawScope.drawDecks(board: Board, overlays: Map<Pos, Overlay>, c: F
     }
 }
 
-/** The cells under the decks as one shape, map pixels. */
-internal fun deckShape(board: Board, c: Float): Path = Path().apply { for (p in board.decks.keys) addRect(androidx.compose.ui.geometry.Rect(p.x * c, p.y * c, (p.x + 1) * c, (p.y + 1) * c)) }
+/** The decks that show as one shape, map pixels; null when none does. */
+internal fun deckShape(board: Board, c: Float, cut: HeightCut): Path? = board.decks.keys.filter { cut.deckShown(board, it) }.takeIf { it.isNotEmpty() }?.let { on -> Path().apply { for (p in on) addRect(androidx.compose.ui.geometry.Rect(p.x * c, p.y * c, (p.x + 1) * c, (p.y + 1) * c)) } }
 
 /**
- * A range on a table with decks: filled on the level showing, outlined on the other. [ground] and [deck] are its shapes on the two levels, [under] the
- * [deckShape]: with the decks showing the ground's range is only outlined under them.
+ * A range on the levels of the table: filled on the one showing, outlined on the other, its edge dashed on ground that is cut. [ground] and [deck] are its
+ * shapes on the two levels, [shown] the [deckShape]: under a deck that shows the ground's range is only outlined. [cut]: [CutShape.ground].
  */
-internal fun DrawScope.drawRangeOnLevels(a: RangeArea, ground: Path, deck: Path?, under: Path, level: Int, c: Float) {
-    if (level == 0) { drawRange(a, ground, c); if (deck != null) drawRangeEdge(a, deck, c); return }
-    clipPath(under, ClipOp.Difference) { drawRange(a, ground, c) }
-    clipPath(under) { drawRangeEdge(a, ground, c) }
-    if (deck != null) drawRange(a, deck, c)
+internal fun DrawScope.drawRangeOnLevels(a: RangeArea, ground: Path, deck: Path?, shown: Path?, cut: Path?, c: Float) {
+    fun DrawScope.onGround() {
+        if (cut == null) { drawRange(a, ground, c); return }
+        clipPath(cut, ClipOp.Difference) { drawRange(a, ground, c) }
+        clipPath(cut) { drawRange(a, ground, c, dashed = true) }
+    }
+    if (shown == null) { onGround(); if (deck != null) drawRangeEdge(a, deck, c); return }
+    clipPath(shown, ClipOp.Difference) { onGround(); if (deck != null) drawRangeEdge(a, deck, c) }
+    clipPath(shown) { drawRangeEdge(a, ground, c); if (deck != null) drawRange(a, deck, c) }
 }
 
 private fun DrawScope.drawRangeEdge(a: RangeArea, shape: Path, c: Float) =

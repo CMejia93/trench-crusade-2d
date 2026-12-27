@@ -284,6 +284,24 @@ class HudLayoutTest {
         return s
     }
 
+    /** APP-246: ▲ and ▼ take 48 dp each, on the screen and clear of the other panels, while a model is picked and while deploying. */
+    @Test @Config(qualifiers = "w360dp-h640dp-port") fun ceilingButtonsAt360x640() = checkCeilingButtons(false)
+    @Test @Config(qualifiers = "w640dp-h360dp-land") fun ceilingButtonsAt640x360() = checkCeilingButtons(false)
+    @Test @Config(qualifiers = "w360dp-h640dp-port") fun ceilingButtonsWhileDeployingAt360x640() = checkCeilingButtons(true)
+    @Test @Config(qualifiers = "w640dp-h360dp-land") fun ceilingButtonsWhileDeployingAt640x360() = checkCeilingButtons(true)
+
+    private fun checkCeilingButtons(deploying: Boolean) {
+        start(deploying)
+        val root = rule.onRoot().fetchSemanticsNode().boundsInRoot; val camera = boxes().getValue("hud-camera")
+        for (tag in listOf("level.up", "level.down")) {
+            val b = rule.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+            assertEquals("$tag $b", 48f * rule.density.density, b.width, 1f); assertEquals("$tag $b", 48f * rule.density.density, b.height, 1f)
+            assertTrue("$tag $b is on the screen", b.left >= root.left && b.right <= root.right)
+            assertTrue("$tag $b is in the camera bar $camera, which meets nothing", b.top >= camera.top && b.bottom <= camera.bottom + 1f)
+        }
+        noOverlaps(boxes())
+    }
+
     /** APP-39: with Show timings on, the timings panel shows after an action, over the HUD and clear of its bars and corners. */
     @Test @Config(qualifiers = "w800dp-h360dp-land") fun timingsAreReadable() = checkTimings()
     @Test @Config(qualifiers = "w360dp-h800dp-port") fun timingsAreReadableInPortrait() = checkTimings()
@@ -433,7 +451,7 @@ class HudLayoutTest {
 
     /**
      * APP-159 (docs/plans/2026-12-21-app-159-portrait-scoreboard.md): in portrait the scoreboard is always under the ☰ row and the camera bar (and
-     * its Ground / Upper switch), with the bars' column and the roll strip under it; in landscape it has no top place.
+     * its ▲ and ▼, APP-246), with the bars' column and the roll strip under it; in landscape it has no top place.
      */
     @Test fun scoreboardGoesUnderTheTopRow() {
         val w = 360.dp
@@ -530,8 +548,8 @@ class HudLayoutTest {
             val note = h - 150.dp
             val sp = HudLayout.sheetBounds(w, h, listOf(note))
             assertTrue("above the note: $sp", h - sp.bottom <= note - 6.dp)
-            // MOVE-17: the Ground / Upper switch makes the camera row's block taller
-            assertTrue("under the Ground / Upper switch", HudLayout.sheetBounds(w, h, emptyList(), 76.dp).top >= 82.dp)
+            // APP-246: ▲ and ▼ make the camera row's block taller
+            assertTrue("under ▲ and ▼", HudLayout.sheetBounds(w, h, emptyList(), 76.dp).top >= 82.dp)
         }
     }
 

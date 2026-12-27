@@ -81,6 +81,8 @@ object Settings {
     var mapAnalysis = false; private set
     /** APP-50: terrain turns see-through round the models an action, an aim or a preview is about: 1 around the action (default), 0 off. */
     var seeThrough = 1; private set
+    /** APP-246: with a unit selected, terrain shows up to 2" above it (on by default); off, all of it always. */
+    var terrainByHeight = true; private set
     /** APP-51: an action's dice roll on the roll strip while it plays (on by default); the pace still scales it. */
     var diceAnimation = true; private set
     /** APP-244: how loud the sounds of the units and the dice are, and those of the interface: 0 off, 1 low, 2 medium (default), 3 high. */
@@ -129,6 +131,7 @@ object Settings {
         unitSound = (sp.int("unitSound") ?: 2).takeIf { it in 0..3 } ?: 2
         uiSound = (sp.int("uiSound") ?: 2).takeIf { it in 0..3 } ?: 2
         seeThrough = (sp.int("seeThrough") ?: 1).takeIf { it in 0..1 } ?: 1
+        terrainByHeight = (sp.bool("terrainByHeight") ?: true)
         endPauseMs = (sp.int("endPauseMs") ?: 1000).takeIf { it in END_PAUSES } ?: 1000
         suffering = runCatching { SufferingMode.valueOf((sp.string("suffering") ?: "ASK") ?: "ASK") }.getOrDefault(SufferingMode.ASK)
         keepAwake = (sp.bool("keepAwake") ?: true)
@@ -162,6 +165,7 @@ object Settings {
     fun setEffectIcons(v: Int) { effectIcons = v; p()?.put("effectIcons", v) }
     fun setShowUnavailableKit(v: Boolean) { showUnavailableKit = v; p()?.put("showUnavailableKit", v) }
     fun setSeeThrough(v: Int) { seeThrough = v; p()?.put("seeThrough", v) }
+    fun setTerrainByHeight(v: Boolean) { terrainByHeight = v; p()?.put("terrainByHeight", v) }
     fun setFollowShot(v: Int) { followShot = v; p()?.put("followShot", v) }
     fun setSideColor(v: String) { sideColorState.value = SideColors.of(v).id; p()?.put("sideColor", sideColor) }
     fun setAvatar(v: String?) { avatarState.value = v; p()?.put("avatar", v) }

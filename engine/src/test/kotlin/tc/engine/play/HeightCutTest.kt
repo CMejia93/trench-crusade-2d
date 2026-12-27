@@ -77,6 +77,22 @@ class HeightCutTest {
         assertTrue(HeightCut.steps(Board.open(20, 20)).let { it.size == 1 && it.single() == HeightCut.ALL }, "a flat table has nothing to cut")
     }
 
+    @Test fun `one step up and down goes to the next of the steps, and no further than they do`() {
+        val all = HeightCut.steps(board)
+        assertEquals(listOf(null, 3), listOf(HeightCut(2).step(all, false), HeightCut(2).step(all, true)))
+        assertEquals(listOf<Int?>(2, HeightCut.ALL), listOf(HeightCut(3).step(all, false), HeightCut(3).step(all, true)))
+        assertEquals(listOf(3, HeightCut.ALL), listOf(HeightCut(5).step(all, false), HeightCut(5).step(all, true)), "a ceiling between the steps")
+        assertEquals(2, HeightCut.byHand(board, HeightCut.UNDER).step(listOf(HeightCut.UNDER, 2, HeightCut.ALL), true, byHand = HeightCut.UNDER), "from the ground under low decks")
+        assertEquals(listOf(3, null), listOf(HeightCut.NONE.step(all, false), HeightCut.NONE.step(all, true)))
+    }
+
+    @Test fun `on every table a step shows the ground under each deck, for a model to be placed there`() {
+        for (m in tc.engine.sim.Maps.all) {
+            val b = tc.engine.sim.Maps.board(m); val low = HeightCut.steps(b).first()
+            for (p in b.decks.keys.map { it.flat }) if (b.passable(p) && b.standableAt(p)) assertTrue(low != HeightCut.ALL && !HeightCut.byHand(b, low).deckShown(b, p), "${m.id} at $p: the deck at ${b.deckOver(p)!!.h} with $low")
+        }
+    }
+
     private fun faces(m: TableMesh): List<List<V3>> = (0 until m.triangleCount).map { t -> (0..2).map { i -> val k = m.indices[t * 3 + i] * 3; V3(m.positions[k].toDouble(), m.positions[k + 1].toDouble(), m.positions[k + 2].toDouble()) } }
 
     /** How high triangle [t] is over the point (x, z), or null beside it. */

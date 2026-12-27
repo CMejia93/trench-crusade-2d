@@ -189,6 +189,7 @@ fun OptionsScreen(onBack: () -> Unit) {
     var effectIconsPick by remember { mutableStateOf(Settings.effectIcons) }
     var hud by remember { mutableStateOf(Settings.hudLayout) }
     var followShotPick by remember { mutableStateOf(Settings.followShot) }
+    var terrainByHeight by remember { mutableStateOf(Settings.terrainByHeight) }
     var seeThroughPick by remember { mutableStateOf(Settings.seeThrough) }
     var bloodAsk by remember { mutableStateOf(Settings.askBloodOnTests) }
     var evadeAsk by remember { mutableStateOf(Settings.askEvade) }
@@ -246,6 +247,7 @@ fun OptionsScreen(onBack: () -> Unit) {
                     listOf(Tr.t("ui.options.always") to 2, Tr.t("ui.options.follow.eye") to 1, Tr.t("ui.options.off") to 0), "follow") { followShotPick = it; Settings.setFollowShot(it) }
                 ChoiceRow(Tr.t("ui.options.seeThrough"), Tr.t("ui.options.seeThrough.note"), seeThroughPick,
                     listOf(Tr.t("ui.options.seeThrough.on") to 1, Tr.t("ui.options.off") to 0), "seeThrough") { seeThroughPick = it; Settings.setSeeThrough(it) }
+                SwitchRow(Tr.t("ui.options.terrainByHeight"), Tr.t("ui.options.terrainByHeight.note"), terrainByHeight) { terrainByHeight = it; Settings.setTerrainByHeight(it) }
                 SwitchRow(Tr.t("ui.options.camera"), Tr.t("ui.options.camera.note"), follow) { follow = it; Settings.setCameraFollow(it) }
                 SwitchRow(Tr.t("ui.options.cover"), Tr.t("ui.options.cover.note"), showCover) { showCover = it; Settings.setShowCover(it) }
                 SwitchRow(Tr.t("ui.options.auras"), Tr.t("ui.options.auras.note"), showAllAuras) { showAllAuras = it; Settings.setShowAllAuras(it) }
@@ -283,7 +285,7 @@ fun OptionsScreen(onBack: () -> Unit) {
                 }
                 TacticalButton(Tr.t("ui.options.reset"), {
                     Settings.resetAllIn(device.prefs("options"))
-                    language = Settings.language; pace = Settings.pace; endPause = Settings.endPauseMs; followShotPick = Settings.followShot; seeThroughPick = Settings.seeThrough; ask = Settings.askBlessing; wrap = Settings.chargeWrap; confirm = Settings.confirmLeave; noCurtain = Settings.skipCurtain; bloodAsk = Settings.askBloodOnTests; evadeAsk = Settings.askEvade; frenzyAsk = Settings.askBloodFrenzy; timingsShow = Settings.showTimings; analysisShow = Settings.mapAnalysis; diceRoll = Settings.diceAnimation; unitSound = Settings.unitSound; uiSound = Settings.uiSound; suffering = Settings.suffering; showCover = Settings.showCover; follow = Settings.cameraFollow; pips = Settings.markerPips; effectIconsPick = Settings.effectIcons; hud = Settings.hudLayout
+                    language = Settings.language; pace = Settings.pace; endPause = Settings.endPauseMs; followShotPick = Settings.followShot; seeThroughPick = Settings.seeThrough; terrainByHeight = Settings.terrainByHeight; ask = Settings.askBlessing; wrap = Settings.chargeWrap; confirm = Settings.confirmLeave; noCurtain = Settings.skipCurtain; bloodAsk = Settings.askBloodOnTests; evadeAsk = Settings.askEvade; frenzyAsk = Settings.askBloodFrenzy; timingsShow = Settings.showTimings; analysisShow = Settings.mapAnalysis; diceRoll = Settings.diceAnimation; unitSound = Settings.unitSound; uiSound = Settings.uiSound; suffering = Settings.suffering; showCover = Settings.showCover; follow = Settings.cameraFollow; pips = Settings.markerPips; effectIconsPick = Settings.effectIcons; hud = Settings.hudLayout
                     awake = Settings.keepAwake; saver = Settings.batterySaver; immersive = Settings.immersive; landscape = Settings.landscape
                     style = Settings.style; ducats = Settings.ducats; games = Settings.simGames
                 }, Modifier.fillMaxWidth(), filled = false)

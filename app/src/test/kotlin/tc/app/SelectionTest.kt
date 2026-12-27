@@ -35,6 +35,7 @@ import org.robolectric.annotation.GraphicsMode
 import tc.engine.play.CameraFocus
 import tc.engine.play.CoverMark
 import tc.engine.play.GameDriver
+import tc.engine.play.HeightCut
 import tc.engine.play.InteractiveSession
 import tc.engine.play.Prompt
 import tc.engine.sim.Action
@@ -134,6 +135,36 @@ class SelectionTest {
         until("the panel of the next model") { settle(); shown("hud-stats") }
         picked("selected")
         assertTrue("not activated", s.prompt is Prompt.PickModel && !shown("hud-actionbar"))
+    }
+
+    /** APP-246: the ceiling is 2" over the unit picked; ▲ ▼ and the keys move it until another unit is picked; with the option off all of the terrain shows. */
+    @Test fun theCeilingFollowsTheUnitUntilItIsMovedByHand() {
+        val s = start(false); val board = s.state.board
+        picked("a unit is picked")
+        fun now() = rule.onNodeWithTag("level.now", useUnmergedTree = true).fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.Text].single().text
+        fun auto() = s.view.models.filter { it.mine && it.alive }.map { "${HeightCut.over(board.heightAt(it.pos))}\"" }.distinct()
+        val all = tc.engine.i18n.Tr.t("ui.map.level.all")
+        until("the ceiling of the unit") { settle(); now() in auto() }
+        val first = now()
+        val up = HeightCut(first.dropLast(1).toInt()).step(HeightCut.steps(board), true)!!
+        press("level.up"); assertEquals(if (up == HeightCut.ALL) all else "$up\"", now())
+        repeat(HeightCut.steps(board).size) { press("level.up") }
+        assertEquals("up to the last one", all, now())
+        press("level.down"); assertEquals("${HeightCut.steps(board).let { it[it.size - 2] }}\"", now())
+        press("level.up"); assertEquals(all, now())
+        // another unit: automatic again
+        rule.onAllNodes(androidx.compose.ui.test.SemanticsMatcher("another unit") { n -> n.config.getOrElse(androidx.compose.ui.semantics.SemanticsProperties.TestTag) { "" }.startsWith("pick.other.") }, useUnmergedTree = true)[0].performClick()
+        until("the ceiling of the next unit") { settle(); now() in auto() }
+    }
+
+    @Test fun withTheOptionOffAllOfTheTerrainShows() {
+        Settings.setTerrainByHeight(false)
+        try {
+            start(false); picked("a unit is picked")
+            fun now() = rule.onNodeWithTag("level.now", useUnmergedTree = true).fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.Text].single().text
+            val all = tc.engine.i18n.Tr.t("ui.map.level.all")
+            assertEquals(all, now()); press("level.down"); assertTrue(now() != all)
+        } finally { Settings.setTerrainByHeight(true) }
     }
 
     /** APP-237: on the screen the camera stays on the unit you preview and then activate, whatever you drag; ⤢ frees it, the next pick takes it back. */

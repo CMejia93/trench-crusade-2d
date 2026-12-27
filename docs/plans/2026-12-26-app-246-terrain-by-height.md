@@ -58,6 +58,9 @@ Commits: `APP: APP-246 P1 ...`, `P2`, `P3`.
 - The ceiling follows the unit picked, not one the mouse only passes over: the table would open and close under the pointer.
 - Until P3, the button that shows Ground/Upper is, in the 3D table during play, the ceiling (`2"`, `5"`, `All`): a tap shows everything, another goes back. While models are placed and in 2D it is still Ground/Upper.
 
+- P3: ▲ ▼ also work while models are placed, where all of the terrain shows until one is tapped (the Ground / Upper switch did that job). A choice below the lowest ceiling, `0"`, leaves out every deck, for tables whose decks are 2" or lower (Canal Docks). On the 2D map a model on a deck that is not drawn is left out, but for its mark, only where it stands right over another one.
+- P3: PageUp and PageDown are in the Keys list; ▲ ▼ are drawn as high as the camera row and take touches over 48 dp.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|

@@ -28,7 +28,7 @@ class LevelLabelsTest {
     private fun List<Level>.at(p: Pos) = single { p in it.cells }
 
     @Test fun eachGroupOfCellsAtOneHeightIsALevel() {
-        val l = LevelLabels.levels(board(), 1)
+        val l = LevelLabels.levels(board())
         assertEquals(listOf(-3, 1, 3, 3), l.map { it.h }.sorted(), "two platforms that do not touch are two; the table itself is none")
         assertEquals(16, l.at(Pos(3, 2)).cells.size); assertEquals(4, l.at(Pos(6, 2)).cells.size); assertEquals(4, l.at(Pos(13, 2)).cells.size)
         assertEquals(-3, l.at(Pos(9, 0)).h)
@@ -36,7 +36,7 @@ class LevelLabelsTest {
     }
 
     @Test fun corneredCellsAreNotJoined() {
-        val l = LevelLabels.levels(board { x, y -> if ((x == 2 && y == 2) || (x == 3 && y == 3)) 3 else 0 }, 1)
+        val l = LevelLabels.levels(board { x, y -> if ((x == 2 && y == 2) || (x == 3 && y == 3)) 3 else 0 })
         assertEquals(listOf(1, 1), l.map { it.cells.size })
     }
 
@@ -44,7 +44,7 @@ class LevelLabelsTest {
     @Test fun whatIsStoodOnCountsAndWhatIsNotHasNoNumber() {
         val l = LevelLabels.levels(board(mapOf(
             Pos(3, 2) to Triple(Terrain.BLOCKER, 3, Look.CRATE_STACK), Pos(2, 1) to Triple(Terrain.COVER, 1, Look.SANDBAGS),
-            Pos(0, 0) to Triple(Terrain.COVER, 2, Look.BARREL), Pos(1, 6) to Triple(Terrain.COVER, 1, Look.ROCKS)), walls = setOf(Pos(4, 2))), 1)
+            Pos(0, 0) to Triple(Terrain.COVER, 2, Look.BARREL), Pos(1, 6) to Triple(Terrain.COVER, 1, Look.ROCKS)), walls = setOf(Pos(4, 2))))
         assertEquals(6, l.at(Pos(3, 2)).h)
         assertEquals(1, l.at(Pos(1, 6)).h)
         for (p in listOf(Pos(2, 1), Pos(4, 2), Pos(0, 0), Pos(7, 7))) assertTrue(l.none { p in it.cells }, "$p")
@@ -52,14 +52,14 @@ class LevelLabelsTest {
 
     @Test fun aDeckAndTheGroundUnderItEachOnTheirOwnLevel() {
         val decks = (8..11).flatMap { x -> (3..4).map { Pos(x, it, 1) to Deck(4) } }.toMap()
-        val up = LevelLabels.levels(board(decks = decks), 1); val low = LevelLabels.levels(board(decks = decks), 0)
+        val up = LevelLabels.levels(board(decks = decks)); val low = board(decks = decks).let { LevelLabels.levels(it, HeightCut.ground(it)) }
         assertEquals(4, up.at(Pos(9, 3, 1)).h); assertEquals(8, up.at(Pos(9, 3, 1)).cells.size)
         assertEquals(2, up.count { it.h == -3 }, "the deck covers the middle of the trench")
         assertEquals(1, low.count { it.h == -3 }); assertTrue(low.none { it.h == 4 })
         assertEquals(-3, low.at(Pos(9, 3)).h)
     }
 
-    @Test fun theRimIsNoLevel() = assertTrue(LevelLabels.levels(board(rim = 1) { x, _ -> if (x == 0 || x == w - 1) 2 else 0 }, 1).isEmpty())
+    @Test fun theRimIsNoLevel() = assertTrue(LevelLabels.levels(board(rim = 1) { x, _ -> if (x == 0 || x == w - 1) 2 else 0 }).isEmpty())
 
     private val tagW = { h: Int -> 14f + 14f * "$h\"".length }   // about 11 sp at 2.6 pixels to a dp
     private val tagH = 37f
@@ -70,7 +70,7 @@ class LevelLabelsTest {
     private fun LevelTag.point() = x to y
 
     @Test fun aNumberMovesFromUnderABase() {
-        val l = LevelLabels.levels(board(), 1).filter { it.h == 3 && it.cells.size == 16 }
+        val l = LevelLabels.levels(board()).filter { it.h == 3 && it.cells.size == 16 }
         val was = place(l, 60f).single()
         assertEquals(4f to 3f, was.point(), "the middle of the platform")
         val now = place(l, 60f, listOf(BaseSpot(was.x, was.y, 0.5f))).single()
@@ -80,7 +80,7 @@ class LevelLabelsTest {
 
     /** One long level repeats its number, never twice within the gap. */
     @Test fun aLongTrenchRepeatsItsNumberWhenZoomedIn() {
-        val l = LevelLabels.levels(board { _, y -> if (y == 3) -3 else 0 }, 1)
+        val l = LevelLabels.levels(board { _, y -> if (y == 3) -3 else 0 })
         assertEquals(3, l.single().anchors.size)
         assertEquals(3, place(l, 60f).size)
         val x = place(l, 24f).map { it.x * 24f }.sorted()
@@ -91,8 +91,8 @@ class LevelLabelsTest {
         val missed = ArrayList<String>()
         for (m in Maps.all) {
             val b = Maps.board(m)
-            for (level in if (b.decks.isEmpty()) listOf(1) else listOf(0, 1)) {
-                val levels = LevelLabels.levels(b, level)
+            for (cut in setOf(HeightCut.NONE, HeightCut.ground(b))) {
+                val levels = LevelLabels.levels(b, cut)
                 assertTrue(levels.isNotEmpty(), m.id)
                 for (l in levels) {
                     assertTrue(l.anchors.all { it in l.cells } && l.anchors.distinct().size == l.anchors.size, "${m.id}: ${l.anchors}")
@@ -102,11 +102,11 @@ class LevelLabelsTest {
                     val tags = place(levels, cell)
                     for ((i, t) in tags.withIndex()) for (u in tags.drop(i + 1)) assertTrue(
                         abs(t.x - u.x) * cell >= (tagW(t.h) + tagW(u.h)) / 2 || abs(t.y - u.y) * cell >= tagH, "${m.id} at $cell: $t meets $u")
-                    for (l in levels) if ((cell == 60f || l.cells.size >= 6) && tags.none { it.isOf(l) }) missed += "${m.id} level $level at $cell: ${l.h}\" of ${l.cells.size} cells at ${l.anchors.first()}"
+                    for (l in levels) if ((cell == 60f || l.cells.size >= 6) && tags.none { it.isOf(l) }) missed += "${m.id} $cut at $cell: ${l.h}\" of ${l.cells.size} cells at ${l.anchors.first()}"
                     // APP-231: two mirrored levels both have their number or neither has
                     for (l in levels) l.twin?.let { t ->
                         assertEquals(levels.indexOf(l), levels[t].twin, m.id)
-                        assertEquals(tags.any { it.isOf(l) }, tags.any { it.isOf(levels[t]) }, "${m.id} level $level at $cell: ${l.h}\" at ${l.anchors.first()} and at ${levels[t].anchors.first()}")
+                        assertEquals(tags.any { it.isOf(l) }, tags.any { it.isOf(levels[t]) }, "${m.id} $cut at $cell: ${l.h}\" at ${l.anchors.first()} and at ${levels[t].anchors.first()}")
                     }
                 }
             }
@@ -119,7 +119,7 @@ class LevelLabelsTest {
     private val stairs = board { x, y -> when { y !in 1..6 -> 0; x in 2..3 -> y; x in 12..13 -> 7 - y; else -> 0 } }
 
     @Test fun theLevelTurnedHalfRoundIsTheTwin() {
-        val l = LevelLabels.levels(stairs, 1)
+        val l = LevelLabels.levels(stairs)
         assertEquals(12, l.size)
         for ((i, s) in l.withIndex()) {
             val t = l[s.twin!!]
@@ -127,12 +127,12 @@ class LevelLabelsTest {
             assertEquals(s.cells.map { Pos(w - 1 - it.x, high - 1 - it.y) }.toSet(), t.cells.toSet())
             assertEquals(s.anchors.first().let { Pos(w - 1 - it.x, high - 1 - it.y) }, t.anchors.first())
         }
-        assertTrue(LevelLabels.levels(board(), 1).all { it.twin == null }, "no other level is like these")
-        assertEquals(null, LevelLabels.levels(board { x, _ -> if (x in 6..9) 3 else 0 }, 1).single().twin, "a level is not its own twin")
+        assertTrue(LevelLabels.levels(board()).all { it.twin == null }, "no other level is like these")
+        assertEquals(null, LevelLabels.levels(board { x, _ -> if (x in 6..9) 3 else 0 }).single().twin, "a level is not its own twin")
     }
 
     @Test fun mirroredStairsShowTheSameSteps() {
-        val tags = place(LevelLabels.levels(stairs, 1), 24f)
+        val tags = place(LevelLabels.levels(stairs), 24f)
         val (left, right) = tags.partition { it.x < 8 }
         assertTrue(left.size in 2..5, "room for some of the numbers: $left")
         assertEquals(left.map { it.h }.sorted(), right.map { it.h }.sorted())
@@ -140,7 +140,7 @@ class LevelLabelsTest {
     }
 
     @Test fun theNumberIsInTheMiddleOfANarrowLevel() {
-        fun point(cell: Float = 60f, on: (Int, Int) -> Boolean) = place(LevelLabels.levels(board { x, y -> if (on(x, y)) 3 else 0 }, 1), cell).first().point()
+        fun point(cell: Float = 60f, on: (Int, Int) -> Boolean) = place(LevelLabels.levels(board { x, y -> if (on(x, y)) 3 else 0 }), cell).first().point()
         assertEquals(5f to 4f, point { x, y -> x in 4..5 && y in 1..6 }.let { (x, y) -> x to if (y in 3.5f..4.5f) 4f else y }, "a 2 by 6 bridge: on the side its cells share")
         assertEquals(5f to 3f, point { x, y -> x in 4..5 && y in 2..3 }, "a 2 by 2 platform: on the corner they share")
         assertEquals(5.5f to 3.5f, point { x, y -> x in 4..6 && y in 2..4 }, "a 3 by 3: the middle cell")
@@ -151,7 +151,7 @@ class LevelLabelsTest {
             { x, y -> (x == 4 && y in 1..4) || (y == 4 && x in 4..7) }, { x, y -> (x in 4..5 && y in 1..4) || (y in 3..4 && x in 4..7) },
             { x, y -> (x in 4..5 && y == 2) || (x == 4 && y == 3) }, { x, y -> (x in 3..4 && y == 2) || (x in 4..5 && y == 3) })
         for ((i, on) in shapes.withIndex()) {
-            val (x, y) = place(LevelLabels.levels(board { a, b -> if (on(a, b)) 3 else 0 }, 1), 60f).first().point()
+            val (x, y) = place(LevelLabels.levels(board { a, b -> if (on(a, b)) 3 else 0 }), 60f).first().point()
             for (dx in listOf(-0.01f, 0.01f)) for (dy in listOf(-0.01f, 0.01f)) assertTrue(on((x + dx).toInt(), (y + dy).toInt()), "shape $i: $x, $y")
         }
     }
@@ -160,7 +160,7 @@ class LevelLabelsTest {
     private val pair = board { x, y -> when { x in 1..4 && y in 1..4 -> 3; x in 11..14 && y in 3..6 -> 3; x == 5 && y in 1..4 -> 1; x == 10 && y in 3..6 -> 1; else -> 0 } }
 
     @Test fun whatCoversOneNumberMovesOnlyThatOne() {
-        val l = LevelLabels.levels(pair, 1); val was = place(l, 60f)
+        val l = LevelLabels.levels(pair); val was = place(l, 60f)
         val t = was.first { it.h == 3 }; val own = l.single { t.isOf(it) }
         fun box(half: Float) = Covered((t.x - half) * 60f, (t.y - half) * 60f, (t.x + half) * 60f, (t.y + half) * 60f)
         for ((what, now) in listOf("a base" to place(l, 60f, listOf(BaseSpot(t.x, t.y, 0.5f))), "a label" to place(l, 60f, covered = listOf(box(0.4f))))) {

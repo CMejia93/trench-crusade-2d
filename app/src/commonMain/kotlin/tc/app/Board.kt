@@ -62,6 +62,7 @@ import tc.engine.i18n.Tr
 import tc.engine.play.DragSnap
 import tc.engine.play.Fx
 import tc.engine.play.LevelLabels
+import tc.engine.play.HeightCut
 import tc.engine.play.ModelView
 import tc.engine.play.Surface
 import tc.engine.play.TableGround
@@ -699,12 +700,14 @@ private fun groundSteps(board: Board, c: Float, paint: TextPen, icons: Boolean, 
 /**
  * What lies over the ground, in map coordinates (a cell is `c` pixels): the highlighted areas, then the edges, decks, ladders, fire, altars and objectives.
  * `xs` / `ys` limit the cells to a window (zoomed in, only what is on screen is drawn); the few objective, altar and fire marks are always drawn.
- * [fade]: how strongly the props of the decks show (APP-50).
+ * [fade]: how strongly the props of the decks show (APP-50). [cut]: which decks show, [veil] what is above the ceiling (APP-246).
  */
 private fun DrawScope.drawOver(
     board: Board, view: ViewState, overlays: Map<Pos, Overlay>, c: Float, paint: TextPen, icons: Boolean, props: Boolean = true,
-    xs: IntRange = 0 until board.width, ys: IntRange = 0 until board.height, level: Int = 1, fade: Float = 1f,
+    xs: IntRange = 0 until board.width, ys: IntRange = 0 until board.height, cut: HeightCut = HeightCut.NONE, fade: Float = 1f,
+    veil: CutShape? = null,
 ) {
+    veil?.ground?.let { drawVeil(it, board.width * c, board.height * c, c) }
     if (overlays.isNotEmpty()) for (y in ys) for (x in xs) {
         val p = Pos(x, y)
         overlays[p]?.let { o -> if (o in REGIONS) regionFill(o, x * c, y * c, c) else overlayCell(o, x * c, y * c, c) }
@@ -739,7 +742,8 @@ private fun DrawScope.drawOver(
             else if (d <= -2) { drawLine(edge, Offset(x * c, (y + 1) * c + ew / 2), Offset((x + 1) * c, (y + 1) * c + ew / 2), ew); drawLine(shade, Offset(x * c, (y + 1) * c - ew / 2), Offset((x + 1) * c, (y + 1) * c - ew / 2), ew) }
         }
     }
-    if (board.decks.isNotEmpty()) drawDecks(board, overlays, c, paint, icons, props, level, xs, ys, fade)   // MOVE-17
+    if (board.decks.isNotEmpty()) drawDecks(board, overlays, c, paint, icons, props, cut, xs, ys, fade)   // MOVE-17
+    veil?.decks?.let { drawVeil(it, board.width * c, board.height * c, c) }
     // MOVE-5: ladders and rugged faces, drawn as rungs across the sheer edge (climbed with no Risky roll)
     for (q in board.ladders) {
         if (q.x !in xs || q.y !in ys) continue
@@ -859,7 +863,7 @@ private fun DrawScope.drawTokens(
     filled: Set<Int> = emptySet(),
     /** APP-61: the ring or the dust the shot playing leaves where it comes down. */
     landing: tc.engine.play.Projectiles.Landing? = null,
-    /** MOVE-17: the models on the decks while the ground shows: only [otherLevelMark] draws them. */
+    /** MOVE-17: the models [overAnother]: only [otherLevelMark] draws them. */
     faint: Set<Int> = emptySet(),
     /** APP-182: who is seen and whose status is hidden while a target is chosen. */
     targets: TargetMarks? = null,
@@ -1266,8 +1270,8 @@ internal fun BoardPane(
     marks: Set<Int> = emptySet(),
     /** APP-119: the mouse rests over a cell (and maybe a model), as [onTap] would get them; all null when it leaves the table. */
     onHover: (Pos?, Int?, Offset) -> Unit = { _, _, _ -> },
-    /** MOVE-17: the level showing on a table with decks: 1 the decks, 0 the ground under them. A tap means that level. */
-    level: Int = 1,
+    /** APP-246: how much of the terrain shows. A tap means the deck where it shows, else the ground under it (MOVE-17). */
+    cut: HeightCut = HeightCut.NONE,
     /** APP-182: a target is being chosen (null: no): what to frame, who is seen, and whose status is hidden. */
     targets: TargetMarks? = null,
     /** APP-237: the model the camera stays on (null: none); a drag does not pan then, and a zoom keeps the model in the middle. */
@@ -1275,7 +1279,7 @@ internal fun BoardPane(
     /** APP-239: the pictures of the ground, kept by the screen where painting them is dear; null: the pane's own. */
     kept: TerrainPictures? = null,
 ) {
-    val latestLevel by rememberUpdatedState(level)
+    val latestCut by rememberUpdatedState(cut)
     val progress = remember { Animatable(1f) }
     // APP-42: where the shot playing ends when not on its target (a miss at a wall, a scattered BLAST on its landing cell), as on the 3D table
     val shotEnd = remember(fx?.id) {
@@ -1574,19 +1578,22 @@ internal fun BoardPane(
                 } else drawGround(board, base, paint, iconsOn, props, xs, ys)
             }
         }
+        val veil = remember(board, cut, base) { if (cut.none) null else CutShape(board, cut, base) }   // APP-246
         // the areas and marks over the ground, a layer of their own: a fade or the camera does not draw them again
         Canvas(onTable) {
             val w = window
-            drawOver(board, view, overlays, base, paint, iconsOn, props, w?.xs ?: (0 until board.width), w?.ys ?: (0 until board.height), level, if (board.decks.isEmpty() || plainKey == terrainKey) 1f else fade.value)
+            drawOver(board, view, overlays, base, paint, iconsOn, props, w?.xs ?: (0 until board.width), w?.ys ?: (0 until board.height), cut, if (board.decks.isEmpty() || plainKey == terrainKey) 1f else fade.value, veil)
         }
         // MOVE-14: the range and the ring round the last ghost as shapes in map pixels, made again only when they change
         val rangeShapes = remember(range?.areas, base) { range?.areas?.map { it to rangePath(tc.engine.play.RangeShape.on(it.loops, 0), base) }.orEmpty() }
         // MOVE-17: the parts of the range on the decks, and the decks themselves
         val deckRanges = remember(range?.areas, base) { range?.areas?.map { a -> tc.engine.play.RangeShape.on(a.loops, 1).takeIf { it.isNotEmpty() }?.let { rangePath(it, base) } }.orEmpty() }
-        val decks = remember(board, base) { if (board.decks.isEmpty()) null else deckShape(board, base) }
+        val decks = remember(board, cut, base) { deckShape(board, base, cut) }
         // APP-205: the height of each level showing, always
-        val levelTags = remember(board, level) { LevelTags(LevelLabels.levels(board, level)) }
+        val decksShown = remember(board, cut) { board.decks.keys.filterTo(HashSet()) { cut.deckShown(board, it) } }
+        val levelTags = remember(board, decksShown) { LevelTags(LevelLabels.levels(board, cut)) }
         val bases = remember(view.models) { baseSpots(view.models) }
+        val over = remember(view.models, view.activeId, board, cut) { if (board.decks.isEmpty()) emptySet() else overAnother(board, view.models, cut, view.activeId) }
         val ringShape = remember(path?.path?.ring, base) { path?.path?.ring?.takeIf { it.isNotEmpty() }?.let { rangePath(it, base) } }
         // Tokens, the route and the effects on top; this layer takes the touches.
         // APP-119: what the pointer last rested on, so a hover is told only when it changes
@@ -1612,8 +1619,8 @@ internal fun BoardPane(
                             val cp = base * zoom.value
                             val at = centreNow()
                             val wx = (p.x - (vw / 2 - at.x * cp)) / cp; val wy = (p.y - (vh / 2 - at.y * cp)) / cp
-                            val on = modelUnder(board, latestView.models, wx, wy, latestLevel)
-                            val cell = on?.pos ?: shownCell(board, wx, wy, latestLevel)
+                            val on = modelUnder(board, latestView.models, wx, wy, latestCut)
+                            val cell = on?.pos ?: shownCell(board, wx, wy, latestCut)
                             if (board.inBounds(cell)) Triple(cell, on?.id, Offset(wx, wy)) else null
                         }
                         val now = hit?.let { it.first to it.second }
@@ -1626,8 +1633,8 @@ internal fun BoardPane(
                         val cp = base * zoom.value
                         val at = centreNow()
                         val wx = (o.x - (vw / 2 - at.x * cp)) / cp; val wy = (o.y - (vh / 2 - at.y * cp)) / cp
-                        val onBase = modelUnder(board, latestView.models, wx, wy, latestLevel)
-                        return Triple(onBase?.pos ?: shownCell(board, wx, wy, latestLevel), onBase?.id, Offset(wx, wy))
+                        val onBase = modelUnder(board, latestView.models, wx, wy, latestCut)
+                        return Triple(onBase?.pos ?: shownCell(board, wx, wy, latestCut), onBase?.id, Offset(wx, wy))
                     }
                     detectTapGestures(
                         onLongPress = { o -> val (p, id) = pick(o); if (board.inBounds(p)) latestLong(p, id) },
@@ -1657,7 +1664,7 @@ internal fun BoardPane(
             val still = fx == null || progress.value >= 1f
             withTransform({ translate(tx, ty); scale(z, z, Offset.Zero) }) {
                 for (q in view.smoke) drawSmokeQuarter(q, base)   // RULES-22
-                for ((i, s) in rangeShapes.withIndex()) { val (a, shape) = s; if (decks == null) drawRange(a, shape, base) else drawRangeOnLevels(a, shape, deckRanges.getOrNull(i), decks, level, base) }
+                for ((i, s) in rangeShapes.withIndex()) { val (a, shape) = s; drawRangeOnLevels(a, shape, deckRanges.getOrNull(i), decks, veil?.ground, base) }
                 if (still && auras.isNotEmpty()) drawAuraRings(auras, base)   // APP-169: hidden while an action plays, as the cover marks are
                 range?.let { drawRangeMarks(it, base) }
                 range?.aim?.let { drawAimLine(it, base) }
@@ -1665,9 +1672,9 @@ internal fun BoardPane(
             }
             levelTags.draw(this, Offset(tx, ty), base * z, bases, path, carried = path?.path?.held != null || drag?.ghost != null)
             withTransform({ translate(tx, ty); scale(z, z, Offset.Zero) }) {
-                drawTokens(view, base, paint, pulseState.floatValue, attackable, armedTarget, fx, tc.engine.play.FxTiming.actionT(progress.value, fx?.startAt ?: 0f), previewId, coverShown, pops, popNow, shotEnd, filled = filled, landing = landing, faint = if (decks == null || !still || level == 1) emptySet() else view.models.filter { it.pos.up == 1 && it.id != view.activeId }.mapTo(HashSet()) { it.id }, targets = targets,
+                drawTokens(view, base, paint, pulseState.floatValue, attackable, armedTarget, fx, tc.engine.play.FxTiming.actionT(progress.value, fx?.startAt ?: 0f), previewId, coverShown, pops, popNow, shotEnd, filled = filled, landing = landing, faint = if (still) over else emptySet(), targets = targets,
                     hits = if (area != null && still) area.hits.mapTo(HashSet()) { it.id } else emptySet(), sight = sightTag(view, board, armedTarget, range))
-                if (decks != null && still) for (m in view.models) if (m.alive && otherLevel(board, m, level)) otherLevelMark(m, base)   // MOVE-17
+                if (board.decks.isNotEmpty() && still) for (m in view.models) if (m.alive && otherLevel(board, m, cut)) otherLevelMark(m, base)   // MOVE-17
                 if (area != null && still) drawAreaMarks(area, view, base)
                 if (route != null && still) drawRoute(route, base, paint)
                 path?.let { drawGhostPath(it, ringShape, base, paint) }

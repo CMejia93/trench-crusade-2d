@@ -151,9 +151,9 @@ internal fun rangePath(loops: List<List<Pt>>, c: Float): Path = Path().apply {
     }
 }
 
-internal fun DrawScope.drawRange(a: RangeArea, shape: Path, c: Float) {
+internal fun DrawScope.drawRange(a: RangeArea, shape: Path, c: Float, dashed: Boolean = a.dashed) {
     drawPath(shape, a.color.copy(alpha = if (a.dashed) 0.16f else 0.22f))
-    drawPath(shape, a.color.copy(alpha = 0.9f), style = Stroke(maxOf(2f, c * 0.07f), pathEffect = if (a.dashed) PathEffect.dashPathEffect(floatArrayOf(c * 0.35f, c * 0.2f)) else null))
+    drawPath(shape, a.color.copy(alpha = 0.9f), style = Stroke(maxOf(2f, c * 0.07f), pathEffect = if (dashed) PathEffect.dashPathEffect(floatArrayOf(c * 0.35f, c * 0.2f)) else null))
 }
 
 /** The end points of a bound Dash, and the refused climbs struck through on the edge of the range. */
