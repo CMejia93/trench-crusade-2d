@@ -19,7 +19,7 @@ extra["appVersionName"] = "0.${providers.gradleProperty("appVersionMinor").getOr
 
 // One command for a tested debug APK:  gradlew buildApk
 // Runs the quick engine suite and the app compile, assembles the debug APK, then copies it to build/apk/ and prints its version
-// (on Windows through tools/publish-apk.ps1, which also keeps build/apk/history/ for the Google Drive mirror; BUILD-9).
+// (on Windows through tools/publish-apk.ps1, into the folder mirrored to Google Drive; BUILD-9).
 // A failed step stops the build before the copy, so an APK already in build/apk/ is then from an earlier run.
 val apkCopy = layout.buildDirectory.file("apk/trench-crusade-sim-debug.apk")
 // BUILD-2: a clear message instead of an obscure failure when Gradle runs on Java 25 or later (this Gradle and Kotlin need JDK 17-24).
@@ -43,7 +43,7 @@ tasks.register("buildApk") {
             val source = built.resolve(apk["outputFile"] as String)
             if (System.getProperty("os.name").startsWith("Windows")) {
                 // BUILD-9: on the PC, tools/publish-apk.ps1 puts it in build/apk/ (mirrored to Google Drive by Drive
-                // for desktop) with the last 5 builds in build/apk/history/.
+                // for desktop); only the newest build is kept.
                 fun run(vararg cmd: String): String {
                     val p = ProcessBuilder(*cmd).directory(root).redirectErrorStream(true).start()
                     val text = p.inputStream.bufferedReader().readText()

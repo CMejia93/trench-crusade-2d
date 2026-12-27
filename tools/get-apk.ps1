@@ -2,8 +2,8 @@
 #   powershell -ExecutionPolicy Bypass -File tools\get-apk.ps1            # latest successful CI run on main
 #   powershell -ExecutionPolicy Bypass -File tools\get-apk.ps1 123456789  # a given run id
 # Needs the GitHub CLI signed in (gh auth login). Hands the APK to tools\publish-apk.ps1 (BUILD-9), which replaces
-# build/apk/trench-crusade-sim-debug.apk, writes the commit and run to build/apk/trench-crusade-sim-debug.txt and keeps
-# the last 5 builds in build/apk/history/. Drive for desktop mirrors build/apk/ to Google Drive: never delete or rename
+# build/apk/trench-crusade-sim-debug.apk, writes the commit and run to build/apk/trench-crusade-sim-debug.txt;
+# no older build is kept. Drive for desktop mirrors build/apk/ to Google Drive: never delete or rename
 # that folder itself.
 param([string]$RunId)
 $ErrorActionPreference = 'Stop'
