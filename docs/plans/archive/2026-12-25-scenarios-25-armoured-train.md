@@ -37,6 +37,7 @@ Here: Unlock Wagon, Carry Crate, Destroy Crate, Draw Supplies, Drop Crate, Escap
 | 1 (part 1, second table) | 2026-12-26 14:51 | 2026-12-26 16:40 | about 2 h | PR 279 | First table refused at the gate; trenched zones and a full No Man's Land; waits at the gate again |
 | 1 (part 1, third table) | 2026-12-26 16:48 | 2026-12-26 17:38 | 50 min | PR 279 | Nothing behind the trenches; the AI's shooters stay in them; waits at the gate again |
 | 1 (part 1, fourth table) | 2026-12-26 17:00 | 2026-12-27 00:05 | about 2 h of work; waits for other builds and the usage limit between | PR 279 | 6" zones, 36" between them; waits at the gate again |
+| 1 (parts 2 and 3) | 2026-12-27 00:37 | 2026-12-27 03:10 | about 2 h 30 min | 56ab0322 and the docs commit after it | Crates, doors, gun, scoring, deeds, AI; V switched on |
 
 ### Part 1 notes (2026-12-26)
 - **Stale check (75af02ec to 3f529de5):** steps hold with the Amendment above.
@@ -54,3 +55,17 @@ Here: Unlock Wagon, Carry Crate, Destroy Crate, Draw Supplies, Drop Crate, Escap
 - **AI time for a Turn** (19 models, five games each after one to warm up, on a PC busy with other work): 48" 688 ms (621-785), Burnt Convoy 36" 646 ms (477-806), Factory 36" 698 ms (534-823). On a quieter PC the same day the two 36" tables took 294 and 326 ms. V has Morale only so far: measure again with part 3's goals.
 - **Room:** bare flat ground between the zones: 798 sq in of 1,728 on the 48" table, 445 to 508 of 864 on three 36" tables. Longest open lane across: 28" of the 36" between the zones; 0.8% of the zone-to-zone sight lines are open, 3.2 to 6.5% on the 36" tables. The generator's 48" tables still have lanes of 33" to 35".
 - **Readings (ours):** wagons 3" high, bridge 8" wide.
+
+## Outcome (2026-12-27)
+- **Intent:** V Armoured Train, on the book's 48" table, with its wagons, crates and gun.
+- **Applied solution** (PR 279 for the table, a second PR for the rest):
+  - `sim/ArmouredTrain.kt`: the six doors, D3 crates a wagon, the ACTIONS (Unlock, Carry, Destroy, Draw Supplies, Drop or hand over, Escape), what a carrier may do, the ownerless Gun Battery on the middle wagon, the scoring and four new deeds. It hangs on `ScenarioRules.crates`; crates, doors and the gun are `SceneMarker`s.
+  - King of the Hill shares XI's deed key, with its own explanation for V, instead of a key of its own.
+  - The AI opens wagons, goes for loose crates, destroys or empties them, carries one only when it can still get out, and counts the crate and Meat-Grinder in a kill.
+  - App: doors with their wagon's number, crates, the crate a model carries, and the gun, drawn as tokens in 2D and 3D. Texts in both languages. `PROTOCOL` 22; matches saved with 21 still open.
+  - Tests: `TrainCratesTest` (12, one per rule, with its page), `ArmouredTrainTest`, V in every test that goes through `Scenario.all`. App tests: 512 passed.
+- **Measured, 40 games between the AIs:** 97 of 120 wagons opened, 191 crates out, 98 destroyed, 73 emptied, none escaped with (SIM-66, finding). King of the Hill scored 52 times. The left side won 20. Same warband on both sides: 11, 8, 1 draw; New Antioch against the Sultanate: 2, 14, 4 draws. All went to Turn 5.
+- **AI time for a Turn, goals in:** V 885 and 840 ms, IX on 36" 784 and 974 ms, on the same busy PC (the first game of V, 2,008 ms, left out as an outlier; IX's was 1,036 ms).
+- **Differences from the plan:** the deed key above. The readings of the book are in `docs/rules-audit-v1.1.md`, "Readings of the scenarios".
+- **Left out:** the look of the ground and the train (SCENARIOS-34, backlog).
+- **Phone test:** smoke check, step 2.
