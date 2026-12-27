@@ -1,5 +1,13 @@
 # Progress dashboard (tools/dashboard)
 
+## progress.html: the local page
+Open `tools/dashboard/progress.html` in Chrome or Edge, press **Connect folder**, choose the repo folder (or its `docs/`), then **Refresh** for the latest status. One file, no server, no build; it only reads, and sends nothing anywhere. The browser remembers the folder.
+- **Backlog by priority:** 03 in file order, with what each item waits for, worked out from its line, 06 and 08.
+- **Plan times:** start and end (Lima), time to resolve and active work in HH:MM. Solved items use their 08 line, then the plan's Execution log; open items use the log. A session with a Start and no End (also in a `.worktrees/` copy, up to 24 hours old) shows as running now.
+- **Findings** (06) and **Phone tests** (07, part B).
+
+If the format of 03, 06, 07, 08 or the Execution log changes, adjust the parser at the top of its script. The rest of this file is about the older dashboard, the private artifact.
+
 The live dashboard is a private artifact in the project; ask for its link there.
 
 ## Files
