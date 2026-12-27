@@ -156,3 +156,13 @@ Where the book is silent or at odds with itself, the app does this.
 - **VI, the last Turn (p.88).** The attacker rolls, says the book, but there is none here: the holder of the Initiative does.
 - **VI, the Dragon goes Out of Action (p.87-88).** The models on its back come down unhurt.
 - **VI, Off My Back (p.88).** Models of either side on the Dragon count.
+- **V, the wagon doors (p.84).** Each wagon has one door on each long side; the D3 crates of a wagon stand beside the first one unlocked and can be taken through any unlocked door of that wagon.
+- **V, the names of the ACTIONS (p.84).** The text of Destroy Crate and Draw Supplies says "Carry Crate ACTION"; each is read as its own.
+- **V, how many crates (p.84).** One for each model.
+- **V, where a dropped crate lies (p.84).** Within 1" and touching no other model; of those places the app takes the one farthest from the enemies.
+- **V, handing a crate over (p.84).** The player chooses it. Only a friend that is standing and carries none can take it.
+- **V, escaping (p.84).** "In contact with any edge" allows 1/2". The edges of both zones count, their top and bottom ends included.
+- **V, models that escaped (p.84-85).** They count for Morale, not as on the battlefield: a side whose last model escapes has none left and loses at once.
+- **V, the Gun Battery (p.84).** Either side may fire it, with no limit for a Turn. It has no body of its own.
+- **V, King of the Hill (p.85).** The roof of the wagon and the ground under the bridge do not count.
+- **V, Meat-Grinder (p.85).** The shot itself takes the enemy Out of Action, not a Fall after it.

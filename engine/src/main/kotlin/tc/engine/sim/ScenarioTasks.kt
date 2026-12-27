@@ -32,26 +32,38 @@ const val MARKER_MM = 25
     RELIC, CACHE,
     /** SCENARIOS-24: a Mine Marker ([MineMarker]), for the views only: the game keeps them with the mines ([GameState.mines]). */
     MINE,
+    /** SCENARIOS-25 (V, Rulebook p.84): a wagon's door, numbered by its wagon; a Supply Crate; and, for the views only, the Gun Battery on the middle wagon. */
+    DOOR, CRATE, GUN,
 }
 
 /**
  * A marker of the scenario on the table, its middle on [at]. [number]: the one printed on it, from 1. [lasts]: the Turn at whose end it is removed (0: none).
  * [height]: the inches it stands at ([sceneMarker]).
  */
-class SceneMarker(val kind: SceneMarkerKind, val number: Int, val at: Pt, val lasts: Int, val height: Double) {
+class SceneMarker(val kind: SceneMarkerKind, val number: Int, at: Pt, val lasts: Int, height: Double) {
+    var at: Pt = at; private set
+    var height: Double = height; private set
     /** The cells its middle touches: four on a corner (the Reliquaries), two on an edge, one inside a cell; so it is as near and as high from either side of the table (SIM-63). */
-    val cells: List<Pos> = touched(at)
+    var cells: List<Pos> = touched(at); private set
+    /** SCENARIOS-25: it is put down at [to], [h]" up. */
+    internal fun place(to: Pt, h: Double) { at = to; height = h; cells = touched(to) }
     /** King's moves from cell [p] to the nearest of [cells]. */
     fun steps(p: Pos): Int = cells.minOf { cheb(p, it) }
     /** Removed from the battlefield: a Reliquary whose Turns are over, a cache that is destroyed. */
     var gone = false
     /** The side that has claimed it this Turn; -1 for none. */
     var claimedBy = -1
+    /** SCENARIOS-25: the id of the model that carries it; -1: it lies on the table. */
+    var carrier = -1
+    /** V: the wagon a door is on, or a crate still stands beside; 0 for none. */
+    var wagon = 0
+    /** V: a door that is unlocked. */
+    var open = false
 }
 
-private fun touched(at: Pt): List<Pos> {
+internal fun touched(at: Pt): List<Pos> {
     fun along(v: Int, c: Int) = if (Math.floorMod(v, Geometry.UNIT) == 0) listOf(c - 1, c) else listOf(c)
-    return along(at.y, at.cell.y).flatMap { y -> along(at.x, at.cell.x).map { x -> Pos(x, y) } }
+    return along(at.y, at.cell.y).flatMap { y -> along(at.x, at.cell.x).map { x -> Pos(x, y, at.up) } }
 }
 
 /** A marker put on the table of this game, at the height of the lowest cell its middle touches: beside a wall, not on top of it, so a model can walk up to it (SIM-63). */
@@ -153,16 +165,22 @@ private fun GameState.aiCacheCell(s: Int, cells: List<Pos>, rng: Rng): Pos {
 internal fun GameState.claimable(m: ModelState): List<Int> =
     if (scenario.rules.relics.isEmpty()) emptyList() else scene.markers.indices.filter { i -> scene.markers[i].let { it.kind == SceneMarkerKind.RELIC && !it.gone && it.claimedBy < 0 && byMarker(m, it) } }
 
-/** The Claim Reliquary ACTION: a Success Roll that is not Risky; on a Success the Reliquary is claimed for the rest of the Turn (Rulebook p.81). */
-internal fun GameState.claimRelic(m: ModelState, a: Action.Cast, rng: Rng) {
-    val k = markerOf(a)!!; val what = "CLAIM RELIQUARY"
+/** The Success Roll of a scenario ACTION, which is not Risky: a Failure only wastes the ACTION. [what], [step] and [done]: its title, its line and its result in the roll's words. */
+internal fun GameState.taskRoll(m: ModelState, a: Action.Cast, what: String, step: String, done: String, rng: Rng): Boolean {
     val dice = testDice(m, blessRoll(m, actionRoll(m, a)!!.net, false, what), false, what)
     val swapped = taediumSwap(m, what, dice)
     val rolled = successDice(m.side, dice, rng)
     val ok = SuccessRoll.classify(rolled.sum) != RollResult.FAILURE
     taediumOutcome(m, swapped, ok)
-    emit("$what - ${k.number}", m, null, listOf(successStep("CLAIM", dice, rolled)), if (ok) "CLAIMED" else "NOTHING HAPPENS", if (ok) Tone.GOOD else Tone.BAD, success = true)
-    if (!ok) { note(DETAIL + Tr.t("log.scene.claim_fails", "m" to name(m), "n" to k.number)); lanxFail(m); return }
+    emit("$what - ${markerOf(a)!!.number}", m, null, listOf(successStep(step, dice, rolled)), if (ok) done else "NOTHING HAPPENS", if (ok) Tone.GOOD else Tone.BAD, success = true)
+    if (!ok) lanxFail(m)
+    return ok
+}
+
+/** The Claim Reliquary ACTION: a Success Roll that is not Risky; on a Success the Reliquary is claimed for the rest of the Turn (Rulebook p.81). */
+internal fun GameState.claimRelic(m: ModelState, a: Action.Cast, rng: Rng) {
+    val k = markerOf(a)!!
+    if (!taskRoll(m, a, "CLAIM RELIQUARY", "CLAIM", "CLAIMED", rng)) { note(DETAIL + Tr.t("log.scene.claim_fails", "m" to name(m), "n" to k.number)); return }
     k.claimedBy = m.side
     note(Tr.t("log.scene.claimed", "m" to name(m), "n" to k.number, "side" to side(m.side)))
     if (scene.claims.getOrPut(m.id) { HashSet() }.let { it.add(k.number); it.size } == 2) deed(m.side, "Relic Hunter")
@@ -318,6 +336,7 @@ private fun GameState.inDanger(k: SceneMarker) = models.any { it.side == scene.a
  * [deeds] (SIM-61): only the Reliquaries it can claim, from the cells it can claim them on ([claimSpots]), what their deeds are worth, a HEAVY gun's cache from wherever it can fire at it, and one defender for each cache.
  */
 internal fun GameState.markerGoals(m: ModelState, deeds: Boolean = true): List<Goal> {
+    if (scenario.rules.crates != null) return trainGoals(m)
     val r = scenario.rules; val here = scene.markers.filter { !it.gone }
     val more = deeds && m.onTable
     val guards = if (more && r.caches > 0 && m.side != scene.attacker) guards() else emptyMap()

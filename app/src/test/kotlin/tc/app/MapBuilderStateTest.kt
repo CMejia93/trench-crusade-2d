@@ -17,6 +17,7 @@ import tc.engine.sim.Maps
 import tc.engine.sim.Piece
 import tc.engine.sim.PieceCatalog
 import tc.engine.sim.Pos
+import tc.engine.sim.Setting
 
 /** APP-199: the map builder's editor without its screen. */
 class MapBuilderStateTest {
@@ -210,9 +211,11 @@ class MapBuilderStateTest {
     @Test fun everythingHasItsText() {
         for (lang in Lang.entries) Tr.with(lang) {
             val keys = PieceCatalog.entries.map { it.nameKey } + EditRefusal.entries.map { "ui.maps.no.${it.name.lowercase()}" } + PieceCatalog.palette.keys.map { "ui.maps.group.${it.name.lowercase()}" } +
-                MapState.entries.map { "ui.maps.state.${it.name.lowercase()}" }
+                MapState.entries.map { "ui.maps.state.${it.name.lowercase()}" } +
+                Setting.entries.map { "ui.maps.ground.${it.name.lowercase()}" } + listOf("ui.maps.ground", "ui.maps.ground.note")
             assertEquals(emptyList<String>(), keys.filter { it !in Tr.catalog(lang) })
             assertEquals(PieceCatalog.entries.size, PieceCatalog.entries.map { Tr.t(it.nameKey) }.toSet().size)
+            assertEquals(Setting.entries.size, Setting.entries.map { Tr.t("ui.maps.ground.${it.name.lowercase()}") }.toSet().size)
             for (e in PieceCatalog.entries) { val s = e.offered.map { sizeText(e.piece(it.key)!!) }; assertEquals("${e.id} $s", s.size, s.toSet().size) }
         }
         val source = java.io.File("../engine/src/main/kotlin/tc/engine/sim/MapValidator.kt").readText()
@@ -231,5 +234,23 @@ class MapBuilderStateTest {
         for (x in 0 until l.w) assertEquals(x + 0.5f, layoutX(l, Maps.toBoard(l, Pos(x, 0)).x + 0.5f), 0.001f)
         assertEquals(6f, layoutX(l, 9f), 0f)
         assertEquals(30f, layoutX(l, 35f), 0f)
+    }
+
+    /** SCENARIOS-35: a ground is one step of undo, saved once, and leaves the selection alone. */
+    @Test fun theGroundIsChosenUndoneAndSaved() {
+        val st = editor()
+        assertTrue(st.put(piece("pillar"), 12, 25))
+        val picked = st.selected; val before = saved.size
+        st.setGround(Setting.FOREST)
+        assertEquals(Setting.FOREST, st.layout.setting)
+        assertEquals(before + 1, saved.size)
+        assertEquals(picked, st.selected)
+        st.setGround(Setting.FOREST)
+        assertEquals("the same one again", before + 1, saved.size)
+        st.undo()
+        assertEquals(Setting.PLAIN, st.layout.setting)
+        assertEquals(1, st.layout.placements.size)
+        st.redo()
+        assertEquals(Setting.FOREST, st.layout.setting)
     }
 }

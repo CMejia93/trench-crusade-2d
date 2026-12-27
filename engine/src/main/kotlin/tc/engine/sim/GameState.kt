@@ -135,8 +135,10 @@ class ModelState(val id: Int, val side: Int, val slot: Int, var def: ModelDef, p
     var reserve = false
     /** SCENARIOS-23: a reinforcement that has not arrived yet (III, Rulebook p.81; VII, p.90): off the table, it cannot be Activated. */
     var awaiting = false
-    /** Alive and on the battlefield (not devoured, not on the Secret Paths, not a reinforcement still to come). */
-    val onTable get() = alive && !inside && !reserve && !awaiting
+    /** SCENARIOS-25: it left the table with a crate (V, Rulebook p.85): still part of its Warband for Morale, neither Down nor Out of Action. */
+    var escaped = false
+    /** Alive and on the battlefield (not devoured, not on the Secret Paths, not a reinforcement still to come, not escaped). */
+    val onTable get() = alive && !inside && !reserve && !awaiting && !escaped
 }
 
 /** What the active model has already done this activation. */
@@ -501,11 +503,12 @@ class GameState(
         var firedTurn = 0
         val placed get() = cells.isNotEmpty()
         /** The middle of its base, which range and Line of Sight are taken from. */
-        val centre: Pt get() = Pt((cells.minOf { it.x } + 1) * Geometry.UNIT, (cells.minOf { it.y } + 1) * Geometry.UNIT)
+        val centre: Pt get() = Pt((cells.minOf { it.x } + 1) * Geometry.UNIT, (cells.minOf { it.y } + 1) * Geometry.UNIT, cells.first().up)
         private var bareOf: Pair<Board, Set<Pos>>? = null
         private var bare: Board? = null
         /** [board] without this battery on it: what the gun itself looks over, and the ground it can be pushed over. */
         fun bare(board: Board): Board {
+            if (anyones) return board   // SCENARIOS-25: a marker on the wagon, no piece of its own
             val k = bareOf
             if (k == null || k.first !== board || k.second !== cells) { bareOf = board to cells; bare = board.withoutPieces(cells) }
             return bare!!
@@ -893,7 +896,7 @@ class GameState(
     internal fun standUpHalf(m: ModelState, units: Int, standing: Boolean): Int = if (standing && "relentless" !in m.def.abilities && "frightening-speed" !in m.def.abilities && "nimble" !in m.def.abilities) Geometry.halve(units) else units
     /** Whether the Movement of [m] is the one of a model that stands up: it did in this Activation, or it is Down and would have to (not with Dignified Conduct). */
     fun standsUp(m: ModelState): Boolean = if (m.id == active?.id) act.standingUp else m.status == Status.DOWN && "dignified-conduct" !in m.def.abilities
-    fun livingCount(side: Int) = models.count { it.side == side && it.alive }
+    fun livingCount(side: Int) = models.count { it.side == side && it.alive && !it.escaped }
     fun score(side: Int) = models.filter { it.side == 1 - side }.filter { !it.alive && !it.freed }.sumOf { worth(it) }
     /** SCENARIOS-19: with [Scenario.valueWins] the Victory Points are the [score], kept up to date as models go Out of Action. */
     internal fun tally() { if (scenario.valueWins) for (s in 0..1) vp[s] = score(s) }

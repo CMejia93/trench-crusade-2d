@@ -616,6 +616,8 @@ internal data class TerrainKey(
     val board: Board, val props: Boolean, val icons: Boolean,
     /** APP-171: the surfaces, once loaded. */
     val tiles: TerrainTiles?,
+    /** SCENARIOS-35: what lies loose about on a table with a setting; the map builder leaves it out. */
+    val loose: Boolean = true,
 )
 
 /** The pictures of the ground kept, the newest first; observable, so the map is redrawn when one is ready. */
@@ -650,7 +652,7 @@ internal suspend fun paintSliced(key: TerrainKey, cell: Float, density: androidx
     val board = key.board; val (w, h) = pictureSize(board, cell)
     val bmp = androidx.compose.ui.graphics.ImageBitmap(w, h)
     val canvas = androidx.compose.ui.graphics.Canvas(bmp); val scope = androidx.compose.ui.graphics.drawscope.CanvasDrawScope()
-    val steps = groundSteps(board, cell, TextPen(), key.icons, key.props, 0 until board.width, 0 until board.height).iterator()
+    val steps = groundSteps(board, cell, TextPen(), key.icons, key.props, 0 until board.width, 0 until board.height, key.loose).iterator()
     while (steps.hasNext()) {
         scope.draw(density, androidx.compose.ui.unit.LayoutDirection.Ltr, canvas, Size(w.toFloat(), h.toFloat())) {
             val began = kotlin.time.TimeSource.Monotonic.markNow()
@@ -667,12 +669,12 @@ private fun pictureSize(board: Board, cell: Float): Pair<Int, Int> =
     kotlin.math.ceil((board.width * cell).toDouble()).toInt().coerceAtLeast(1) to kotlin.math.ceil((board.height * cell).toDouble()).toInt().coerceAtLeast(1)
 
 /** The terrain alone: the tiles of [xs] by [ys] and what stands and lies on them. */
-internal fun DrawScope.drawGround(board: Board, c: Float, paint: TextPen, icons: Boolean, props: Boolean, xs: IntRange, ys: IntRange) {
-    for (step in groundSteps(board, c, paint, icons, props, xs, ys)) step(this)
+internal fun DrawScope.drawGround(board: Board, c: Float, paint: TextPen, icons: Boolean, props: Boolean, xs: IntRange, ys: IntRange, loose: Boolean = true) {
+    for (step in groundSteps(board, c, paint, icons, props, xs, ys, loose)) step(this)
 }
 
 /** [drawGround] one tile or thing at a time, in the order they are drawn (APP-239: a page with one thread stops between them). */
-private fun groundSteps(board: Board, c: Float, paint: TextPen, icons: Boolean, props: Boolean, xs: IntRange, ys: IntRange): Sequence<DrawScope.() -> Unit> = sequence {
+private fun groundSteps(board: Board, c: Float, paint: TextPen, icons: Boolean, props: Boolean, xs: IntRange, ys: IntRange, loose: Boolean): Sequence<DrawScope.() -> Unit> = sequence {
     val pieces = WholePiece.of(board).filter { w -> w.cells.any { it.x in xs && it.y in ys } }
     val whole = if (pieces.isEmpty()) emptySet() else pieces.filter { !it.onPlinth }.flatMapTo(HashSet()) { it.cells }
     for (y in ys) for (x in xs) yield {
@@ -682,15 +684,15 @@ private fun groundSteps(board: Board, c: Float, paint: TextPen, icons: Boolean, 
             if (TerrainTiles.now == null) null else TableMeshes.fromAbove(board, p), TableMeshes.lane(board, p), TableGround.wall(board, p))
     }
     // SCENARIOS-29: the torn borders of the grounds and what lies about on a table with a setting
-    val loose = TableGround.of(board)
+    val dressing = if (loose) TableGround.of(board) else TableGround.borders(board)
     TerrainTiles.now?.let { tiles ->
-        for (f in loose.fringes) if (f.on.x in xs && f.on.y in ys) yield { tiles.fringe(this, f, c) }
-        for (i in loose.flat) if (i.x.toInt() in xs && i.z.toInt() in ys) yield { tiles.bit(this, i, c) }
+        for (f in dressing.fringes) if (f.on.x in xs && f.on.y in ys) yield { tiles.fringe(this, f, c) }
+        for (i in dressing.flat) if (i.x.toInt() in xs && i.z.toInt() in ys) yield { tiles.bit(this, i, c) }
     }
     // SCENARIOS-15: what lies about in the trenches, under everything the game marks
     TerrainTiles.now?.let { tiles -> for (i in TrenchDecor.of(board)) if (i.cells.any { it.x in xs && it.y in ys }) yield { tiles.decor(this, i, c) } }
     // APP-201: the pieces that are one thing on several cells, under everything the game marks
-    for (w in loose.things) if (w.cells.first().x in xs && w.cells.first().y in ys) yield { drawWhole(w, c) }
+    for (w in dressing.things) if (w.cells.first().x in xs && w.cells.first().y in ys) yield { drawWhole(w, c) }
     for (w in pieces) yield { drawWhole(w, c); if (!w.onPlinth) wholeMarks(board, w, c, paint, props, icons) }
 }
 
@@ -826,6 +828,16 @@ internal fun DrawScope.sceneMarker(k: tc.engine.play.MarkerView, o: Offset, r: F
         drawCircle(if (live == null) Color(0xE6201A12) else if (live) Color(0xFF8A4B12) else Color(0xFF4A4A46), r, o)
         drawCircle(rim, r, o, style = Stroke(w, pathEffect = if (live == false) PathEffect.dashPathEffect(floatArrayOf(r * 0.5f, r * 0.35f)) else null))
         if (live != false) for (i in 0 until 4) { val a = kotlin.math.PI * i / 2 + kotlin.math.PI / 4; val d = Offset(kotlin.math.cos(a).toFloat(), kotlin.math.sin(a).toFloat()); drawLine(P.amber, o + d * r, o + d * (r * 1.35f), w) }
+    } else if (k.kind == tc.engine.sim.SceneMarkerKind.DOOR) {      // SCENARIOS-25: shut and barred, or open
+        val at = Offset(o.x - r * 0.8f, o.y - r); val size = Size(r * 1.6f, r * 2f)
+        drawRect(if (k.open) Color(0xE6120E0A) else Color(0xFF3A4038), at, size); drawRect(if (k.open) P.ash else P.gold, at, size, style = Stroke(w))
+        if (!k.open) drawLine(P.gold, Offset(at.x, o.y - r * 0.55f), Offset(at.x + size.width, o.y - r * 0.55f), w)
+    } else if (k.kind == tc.engine.sim.SceneMarkerKind.GUN) {
+        gunBattery(o, r * 2.2f, true, false); return
+    } else if (k.carrier >= 0) {      // a crate in a model's arms: small, at the corner of its token
+        val q = Offset(o.x + r * 0.95f, o.y - r * 0.95f); val s = r * 1.1f
+        drawRect(Color(0xFF5A4024), Offset(q.x - s / 2, q.y - s / 2), Size(s, s)); drawRect(rim, Offset(q.x - s / 2, q.y - s / 2), Size(s, s), style = Stroke(w))
+        text(pen, "${k.number}", q.x, q.y + s * 0.3f, s * 0.8f, P.bone); return
     } else {
         val at = Offset(o.x - r * 0.9f, o.y - r * 0.9f); val size = Size(r * 1.8f, r * 1.8f)
         drawRect(Color(0xFF5A4024), at, size); drawRect(Color(0xFFC79A5B), at, size, style = Stroke(w))
@@ -1140,7 +1152,7 @@ internal fun TerrainLayer(board: Board, objectives: List<Pos>, base: Float, vw: 
             }
         }
     }
-    val key = TerrainKey(board, true, iconsOn, TerrainTiles.now)
+    val key = TerrainKey(board, true, iconsOn, TerrainTiles.now, loose = false)
     val pictures = remember { TerrainPictures(1) }
     LaunchedEffect(key, rasterK, base) { pictures.paint(listOf(key), base * rasterK, density) }
     val paint = remember { TextPen() }
@@ -1156,7 +1168,7 @@ internal fun TerrainLayer(board: Board, objectives: List<Pos>, base: Float, vw: 
     ) {
         val w = window; val bmp = pictures.all.firstOrNull()?.bitmap; val xs = w?.xs ?: (0 until board.width); val ys = w?.ys ?: (0 until board.height)
         if (w == null && bmp != null) drawImage(bmp, dstSize = androidx.compose.ui.unit.IntSize(worldW.roundToInt(), worldH.roundToInt()), filterQuality = androidx.compose.ui.graphics.FilterQuality.Medium)
-        else drawGround(board, base, paint, iconsOn, true, xs, ys)
+        else drawGround(board, base, paint, iconsOn, true, xs, ys, loose = false)
         drawOver(board, view, emptyMap(), base, paint, iconsOn, true, xs, ys)
     }
 }

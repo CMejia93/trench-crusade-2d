@@ -10,6 +10,8 @@ class DataError(val problems: List<String>) : Exception("Invalid game data:\n" +
 
 /** SIM-25: the weapon id of a shot with a gun battery: this and its place in `GameState.batteries`. */
 const val BATTERY_SHOT = "gun-battery-"
+/** SCENARIOS-25: the weapon id of a shot with the Gun Battery on the train of V (Rulebook p.84). */
+const val TRAIN_GUN = "gun-battery-train"
 
 /** All pilot content, loaded from JSON and validated. Rules edits are data edits. */
 class GameData private constructor(
@@ -106,8 +108,8 @@ class GameData private constructor(
 
     fun weapon(id: String) = weapons[id] ?: batteryShot(id) ?: error("unknown weapon '$id'")
     private val batteryShots = concurrentMap<String, WeaponDef>()
-    /** SIM-25: the Grand Cannon of a gun battery on the table: the cannon's own profile (Sultanate p.21) under an id that says which battery fires. */
-    private fun batteryShot(id: String): WeaponDef? = if (!id.startsWith(BATTERY_SHOT)) null else weapons["grand-cannon"]?.let { w -> batteryShots.getOrPut(id) { w.copy(id = id) } }
+    /** SIM-25: the Grand Cannon of a gun battery on the table: the cannon's own profile (Sultanate p.21) under an id that says which battery fires. The Gun Battery of V has the same one (Rulebook p.84). */
+    private fun batteryShot(id: String): WeaponDef? = if (!id.startsWith(BATTERY_SHOT)) null else weapons["grand-cannon"]?.let { w -> batteryShots.getOrPut(id) { if (id == TRAIN_GUN) w.copy(id = id, name = "Gun Battery", cost = 0) else w.copy(id = id) } }
     fun rule(id: String) = rules[id] ?: error("unknown rule '$id'")
 
     /**

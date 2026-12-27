@@ -46,7 +46,7 @@ fun GameState.startTurn(rng: Rng) {
     jointTeam = null; voiceNext = -1
     forcedNext = -1
     lureCaller = null
-    val n = IntArray(2) { s -> models.count { it.side == s && it.status == Status.ACTIVE && !it.awaiting && "not-of-this-earth" !in it.def.abilities } }
+    val n = IntArray(2) { s -> models.count { it.side == s && it.status == Status.ACTIVE && !it.awaiting && !it.escaped && "not-of-this-earth" !in it.def.abilities } }
     initiative = when {
         n[0] < n[1] -> 0
         n[1] < n[0] -> 1
@@ -145,7 +145,7 @@ private fun GameState.conspicuousConsumption() {
 fun GameState.candidates(side: Int): List<ModelState> {
     // Voice of God: the model it picked is Activated now
     if (voiceNext >= 0) models[voiceNext].let { v -> if (v.side == side && v.alive && !v.activated) return listOf(v) }
-    var all = models.filter { it.side == side && it.alive && !it.awaiting && !it.activated && (!it.reserve || (turn > 1 && pathCells(it).isNotEmpty())) }
+    var all = models.filter { it.side == side && it.alive && !it.awaiting && !it.escaped && !it.activated && (!it.reserve || (turn > 1 && pathCells(it).isNotEmpty())) }
     // Entropy's Arrow: once every other friendly model has Activated, the casters Activate again, whichever the player chooses.
     if (all.isEmpty()) all = models.filter { it.side == side && it.alive && it.deferred }
     // Morphean Mind: the model the opponent chose cannot be the first one this side Activates.
@@ -175,6 +175,7 @@ internal fun GameState.placeDown(v: ModelState, rng: Rng, killed: () -> Unit = {
 internal fun GameState.takeDown(v: ModelState, rng: Rng, killed: () -> Unit = {}) {
     val stood = v.status == Status.ACTIVE
     v.status = Status.DOWN
+    settleCrates()
     if (stood) ledgeCheck(v, rng, killed)
 }
 
@@ -360,6 +361,7 @@ fun GameState.negatesFire(m: ModelState): Boolean =
 /** [rng]: for what the end of an Activation may roll (a model taken Down beside a ledge); null in a test that needs none. */
 fun GameState.endActivation(rng: Rng? = null) {
     val m = active
+    if (m != null && m.escaped) { active = null; val e = settleEnd(m); lastEnd = e; activationEnded?.invoke(e); return }   // SCENARIOS-25: it is no longer there to end it anywhere
     if (m != null && !over) sanctumEnd(m, rng)
     if (m != null && m.alive && data.gearOf(m.def).any { it.id == "crown-of-hellfire" }) {
         // Searing Flames (compendium p.8): 1 Blood Marker next to each enemy within 1", except models with NEGATE FIRE. The marker is a placement like any other:
@@ -495,7 +497,7 @@ internal fun GameState.openGuns(m: ModelState, engaged: Boolean): List<WeaponDef
  */
 fun GameState.gunsReady(): List<Pair<WeaponDef, Int>> {
     val m = active ?: return emptyList()
-    if (act.ended || !m.alive || m.inside || ("slothful" in m.def.abilities && act.taken >= 2)) return emptyList()
+    if (act.ended || !m.alive || m.inside || carriedBy(m) != null || ("slothful" in m.def.abilities && act.taken >= 2)) return emptyList()
     val engaged = enemiesOf(m).any { near(it, m) }
     val guns = openGuns(m, engaged) + if (engaged) emptyList() else batteryGuns(m)
     return guns.mapNotNull { w -> w.range?.let { w to if (engaged) 1 else it } }
@@ -506,7 +508,8 @@ fun GameState.gunsReady(): List<Pair<WeaponDef, Int>> {
  * ACTION is open, by the same rules as every other Shoot (one-shot weapons, HEAVY, a forced first ACTION, ...), with an enemy to shoot or without one.
  * [canShootPoint] reads them; they are never applied.
  */
-fun GameState.legalActions(points: Boolean = false): List<Action> {
+fun GameState.legalActions(points: Boolean = false): List<Action> = openActions(points).let { all -> active?.let { whileCarrying(it, all) } ?: all }
+private fun GameState.openActions(points: Boolean): List<Action> {
     val m = active ?: return listOf(Action.End)
     if (act.ended || !m.alive) return listOf(Action.End)
     if (m.inside) {
@@ -668,7 +671,7 @@ private fun GameState.requireLegal(m: ModelState, a: Action) {
     // MOVE-2, MOVE-14: a Move, Dash or Retreat to an exact point (a Move or Dash also through ghosts), checked by pointMoveLegal
     else if ((a is Action.Move && a.at != null) || (a is Action.Dash && a.at != null) || (a is Action.Retreat && a.at != null)) require(pointMoveLegal(m, a)) { "illegal action $a" }
     else if ((a is Action.Move && a.via.isNotEmpty()) || (a is Action.Dash && a.via.isNotEmpty())) error("illegal action $a: ghosts need an end point")
-    else require(a in legalActions() || isCastAtPoint(m, a)) { "illegal action $a" }
+    else require(a in legalActions() || (carriedBy(m) == null && isCastAtPoint(m, a))) { "illegal action $a" }
 }
 
 internal fun GameState.applyAction(a: Action, rng: Rng, checked: Boolean = true) {
@@ -761,6 +764,7 @@ internal fun GameState.applyAction(a: Action, rng: Rng, checked: Boolean = true)
         is Action.Fight -> doFight(m, model(a.targetId), data.weaponOf(m.def, a.weaponId), rng)
         is Action.Cast -> { doCast(m, a, rng); playTested() }   // APP-73: one whose roll never came still shows
     }
+    settleCrates()
     // Charm of Acedia lasts until the caster's next Success Roll this Activation (Court p.40): an ACTION without one (a Move) leaves it in place.
     if (acediaActive && !act.ended) m.acedia = true
     acediaActive = false

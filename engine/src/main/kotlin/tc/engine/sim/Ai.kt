@@ -133,6 +133,7 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
 
     /** Best attack value the model could make from `pos` this activation (shooting, fighting or charging); for a [gunner] ([shootsBest]) also a little for the shots to come. */
     private fun potentialAt(g: GameState, m: ModelState, pos: Pos, canShoot: Boolean, moved: Boolean, gunner: Boolean = false): Double {
+        if (g.carriedBy(m) != null) return 0.0   // SCENARIOS-25: it cannot attack with a crate in its arms
         var best = 0.0
         // SIM-25: a gun battery beside it, which it may fire only if it does not move (Sultanate p.21)
         if (canShoot && !moved && pos == m.pos && g.batteries.isNotEmpty())
@@ -159,8 +160,8 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
 
     /** SIM-25: the best shot of battery [b] with [m] firing it, in expected ducats, from where the gun stands or from [from] after a push. */
     private fun gunValue(g: GameState, m: ModelState, b: GameState.Battery, from: Pt = b.centre): Double {
-        val w = g.data.weapon(tc.engine.data.BATTERY_SHOT + g.batteries.indexOf(b))
-        return g.batteryTargets(b, from).maxOfOrNull { attackValue(g, m, w, it) } ?: 0.0
+        val w = g.shotOf(b)
+        return g.batteryTargets(b, from, m.side).maxOfOrNull { attackValue(g, m, w, it) } ?: 0.0
     }
 
     /**
@@ -168,9 +169,9 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
      * shot. [crewWorth] of a place is all of that within 1" of the gun, where it can be fired next Turn, and less with every inch away.
      */
     private fun crewPull(g: GameState, m: ModelState): List<Pair<GameState.Battery, Double>> {
-        if (m.def.ranged == null || g.batteries.none { it.owner == m.side && it.placed }) return emptyList()
+        if (m.def.ranged == null || g.batteries.none { it.mannedBy(m.side) && it.placed }) return emptyList()
         val crew = g.batteryCrew(m.side).filter { it.def.ranged != null && it.alive }
-        return g.batteries.filter { it.owner == m.side && it.placed }.filter { b -> crew.minByOrNull { g.gapToBattery(it, b) } === m }.map { it to gunValue(g, m, it) * 0.5 }
+        return g.batteries.filter { it.mannedBy(m.side) && it.placed }.filter { b -> crew.minByOrNull { g.gapToBattery(it, b) } === m }.map { it to gunValue(g, m, it) * 0.5 }
     }
     private fun crewWorth(g: GameState, m: ModelState, pull: List<Pair<GameState.Battery, Double>>, pos: Pos): Double =
         pull.sumOf { (b, v) -> (g.gapToBattery(m, b, pos) - 1).let { d -> if (d <= Geometry.EPS) v else v * 0.7 * (1.0 - d / 24.0).coerceAtLeast(0.0) } }
@@ -614,6 +615,7 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
                             if (v < 1.0 || (a.spell == "what-is-yours-is-mine" && takes.sumOf { it.n } < limit)) continue else v
                         }
                         CLAIM_RELIC -> g.markerWorth(m, a, sceneDeeds) * chance(g, m, a)
+                        in TRAIN_ACTIONS -> (g.trainWorth(m, a) * chance(g, m, a)).also { if (it <= 0) continue }
                         DESTROY_CACHE -> g.markerWorth(m, a, sceneDeeds).also { if (it <= 0) continue }
                         "charm-of-acedia" -> if (sureBest < 1.0) continue else {
                             // Before the attack it is for: it has to beat that attack's own score to be cast first.

@@ -51,6 +51,9 @@ object MapEdit {
     /** An empty table of the book's size (Rulebook p.79). */
     fun empty(id: String, name: String): MapLayout = MapLayout(id, name, Maps.W, Maps.H, emptyList(), mirror = true)
 
+    /** SCENARIOS-35: the kind of place the table is, which is looks only: nothing on it changes. */
+    fun setGround(l: MapLayout, s: Setting): EditResult = EditResult.Done(ready(l).with(setting = s))
+
     /** Sets a new piece (one of [PieceCatalog]'s, or a copy of one on the table) down at ([x], [y]). */
     fun place(l: MapLayout, piece: Piece, x: Int, y: Int): EditResult {
         val r = ready(l)
