@@ -30,6 +30,7 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 - **APP-103** [CODE] [Sonnet] (after the figures it matches): original faction emblems on the badges. Plan: `docs/plans/2026-12-18-app-103-faction-emblems.md`.
 
 ## Team decisions, optional and gated items (code threads skip these until Christian or the planner clears them)
+- **BUILD-41** [THREAD] [Opus] (gate: Christian's yes to a Google Play account, US$25 and his ID): the app installs and updates with no security notices, through Google Play's internal test; from January 2027 unregistered APKs stop updating. Plan: `docs/plans/2026-12-27-build-41-install-without-warnings.md`.
 - **BUILD-3b** [THREAD] [Sonnet] (when a public build is wanted): signed release with Christian's keystore. Plan: `docs/plans/2026-12-13-build-release-and-test-deps.md`.
 - **APP-55b** [CODE] [Sonnet] (gate: only if Christian approves downloading the PDFs, which may not be committed): Library phase 4, download on demand. Plan: `docs/plans/2026-12-13-pdf-library.md`.
 - **BUILDER-24** [CODE] [Sonnet] (for later, Christian 2026-12-21; P2 and P3 also need his real export, with a Grand Cannon and a weapon carried twice): the export says what it leaves out, then carries the gun batteries and second copies (P3, BUILDER-32). Done: P1 (2026-12-25). Plan: `docs/plans/2026-12-21-builder-24-export-gun-batteries.md`.

@@ -13,7 +13,7 @@
 
 Add findings once, at the end of a task, with the other docs (05-code-conventions.md, "Writing the docs"), and re-read this file first. If a finding is already listed, add to that line instead of making a new one. Remove a finding only when it moves to 03, or when Christian or the planner drops it (say why in the commit message).
 
-Next free: APP-250, BUILDER-34, SIM-67, RULES-39, MOVE-26, SCENARIOS-39, BUILD-41, TEST-25, DOCS-18.
+Next free: APP-250, BUILDER-34, SIM-67, RULES-39, MOVE-26, SCENARIOS-39, BUILD-42, TEST-25, DOCS-18.
 
 ## Findings
 - **SCENARIOS-38** [THREAD] (SCENARIOS-29 P3, the Old Front Line in IX): 402 of 1,200 AI games end drawn, a third (334 before climbs took their roll, MOVE-23), where the other battlefields draw 2 to 9%. The sides are even (+2.7%). To look at: whether IX draws as often on the Canal Docks, its own table, so that the cause is how IX scores, or whether the trenches keep the AI from the deeds that score.
