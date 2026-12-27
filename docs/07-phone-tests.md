@@ -65,6 +65,15 @@ From: BUILD-1's pull request.
 3. In the middle of a step close the app and open it again. Expect: the campaign is where you left it, with the same dice.
 4. In the Quartermaster buy a weapon, give it to a model, sell another piece. Expect: the lists scroll and every button can be reached with a thumb.
 
+### APP-246 P2: the 3D terrain cut above the unit. **Gate: P3 (2D, the ▲ ▼ buttons, the option) merges only after this.**
+From: APP-246's first pull request. In 3D, on a table with buildings (Crossroads, Redoubt Hollow) and one with trenches (Old Front Line).
+1. Pick a unit on the ground, then one on a 3" platform. Expect: everything over 2" above it is gone, cut flat, and the cut faces are dark with stripes; the change is a short dissolve, not a jump.
+2. Look at the models on cut ground. Expect: they stay at their true height, with a thin line down and their height beside it; you can still tell who is where.
+3. Move a unit under an upper floor and activate it. Expect: the floor above it is not drawn.
+4. Tap a cut face. Expect: the terrain there comes back up; the next tap acts as always. The button under the camera buttons (`2"`) shows everything (`All`), and goes back.
+5. Move, Dash and shoot between two heights, and let the opponent play. Expect: both ends always show; no stutter when the cut changes.
+6. Say whether the slice's colour, the 2" and the speed are right.
+
 ### APP-39 (L1): measure the lag. **Gate: decides whether APP-39 L3-L5 are needed.**
 From: the APP-39 L1 commit.
 1. Options > Show timings on. Play a game in 2D and Dash 6" with one of your models. Expect: a box at the left edge of the screen that keeps your last 4 actions (a tap on it copies them, so you can paste them), with lines such as "Dash: moves after N ms · animation waits N ms · N snapshots N ms · next choice after N ms (built in N ms)". Send the numbers for a Dash, a Move and a Shoot. One screenshot after the three is enough. A Dash waits about 3 seconds for its dice on purpose (APP-73): count its numbers from the moment the dice land.

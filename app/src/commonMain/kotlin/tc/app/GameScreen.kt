@@ -36,6 +36,7 @@ import tc.engine.i18n.Tr
 import tc.engine.play.CameraFocus
 import tc.engine.play.EndNote
 import tc.engine.play.Fx
+import tc.engine.play.HeightCut
 import tc.engine.play.Ask
 import tc.engine.play.GameDriver
 import tc.engine.play.InteractiveSession
@@ -612,9 +613,23 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
 
     // MOVE-17: the level showing on a table with decks (1 the decks, 0 the ground under them); a model selected or aimed at shows its own
     var level by remember(s) { mutableStateOf(1) }
-    fun shown(x: Float, y: Float): Pos = shownCell(s.state.board, x, y, level)
+    // APP-246: in the 3D table the terrain is cut above the unit instead; while models are placed the decks still go by the level. A ceiling set by hand lasts until the next choice
+    val placingModels = prompt is Prompt.Deploy || prompt is Prompt.DeployAltar
+    var byHand by remember(s) { mutableStateOf<Int?>(null) }
+    val aimedCell = pointAt.takeIf { pointAim != null }
+    LaunchedEffect(view.activeId, previewId, armedTarget, aimedCell, play?.fx?.id) { byHand = null }
+    val cut = if (placingModels) (if (level == 1) HeightCut.NONE else HeightCut.ground(s.state.board))
+        else HeightCut.of(view, s.state.board, play?.fx, armedTarget, aimedCell, previewId, byHand, eye = eyeNow != null)
+    val cutNow by rememberUpdatedState(cut)
+    fun shown(x: Float, y: Float): Pos = if (!hd || placingModels) shownCell(s.state.board, x, y, level) else shownCell(s.state.board, x, y, 1).let { if (it.up == 1 && !cutNow.deckShown(s.state.board, it)) it.flat else it }
+    /** A ceiling high enough for [p], where it is cut now. */
+    fun raise(p: Pos): Boolean { byHand = cutNow.raisedTo(s.state.board, p) ?: return false; return true }
     LaunchedEffect(view.activeId, previewId, armedTarget) { levelFor(s.state.board, view.model(armedTarget ?: previewId ?: view.activeId ?: -1))?.let { level = it } }
-    val levelSwitch: (@Composable () -> Unit)? = if (s.state.board.decks.isEmpty()) null else {
+    val cutSwitch = hd && !placingModels
+    val hasSteps = remember(s.state.board) { HeightCut.steps(s.state.board).size > 1 }
+    val levelSwitch: (@Composable () -> Unit)? = if (cutSwitch && hasSteps && (byHand != null || !cut.none)) {
+        { MapButton(cut.ceiling?.let { "$it\"" } ?: Tr.t("ui.map.level.all"), active = !cut.none, scale = if (hudLayout) HudLayout.CAMERA_SCALE else 1f) { byHand = if (cutNow.none) null else HeightCut.ALL } }
+    } else if (cutSwitch || s.state.board.decks.isEmpty()) null else {
         { MapButton(Tr.t(if (level == 1) "ui.map.level.upper" else "ui.map.level.ground"), active = level == 0, scale = if (hudLayout) HudLayout.CAMERA_SCALE else 1f) { level = 1 - level } }
     }
 
@@ -1313,7 +1328,8 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
             else if (mm.retreat) DragCtl(pa.active.id, ghost, onMove = { x, y -> placeGhost(pa, x, y) }, onEnd = { if (lifted) { lifted = false; tapNote = "" } }, held = lifted)
             // MOVE-14: the model lays the first ghost, a ghost is carried on; the ranges and the later ghosts are measured when the finger lifts
             else DragCtl(pa.active.id, null, onMove = { x, y -> if (s.prompt === pa) dragPath(mm, x, y) },
-                onEnd = { if (lifted) { lifted = false; tapNote = "" }; grabbed = null; ghosts.lay({ pendingMove?.path?.let { settle(it) } }) { if (pendingMove?.path != null) setPath(it) } }, held = lifted,
+                onEnd = { if (lifted) { lifted = false; tapNote = "" }; grabbed = null; ghosts.lay({ pendingMove?.path?.let { settle(it) } }) { if (pendingMove?.path != null) setPath(it) }
+                    if (hd) pendingMove?.path?.ghosts?.lastOrNull()?.let { g -> g.inches().let { raise(Pos(kotlin.math.floor(it.x).toInt(), kotlin.math.floor(it.y).toInt(), g.up)) } } }, held = lifted,
                 ghostAt = { o -> pathDraw?.let { d -> d.ghostAt(o)?.let { i -> i to d.path.ghosts[i].inches() } } }, onGrab = { grabbed = it })
         } ?: placing?.let { pl ->
             // APP-188: the ghost that waits for ✔ can still be dragged; the rest of the table pans as always
@@ -1342,7 +1358,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         }
         // APP-190: while the tape is on every drag on the table lays it; a ghost that waits for ✔ stays where it is
         fun tapeSpot(o: androidx.compose.ui.geometry.Offset, id: Int?): TapeSpot =
-            TapeSpot(o.x, o.y, shown(o.x, o.y), id ?: modelUnder(s.state.board, s.view.models, o.x, o.y, level)?.id)
+            TapeSpot(o.x, o.y, shown(o.x, o.y), id ?: modelUnder(s.state.board, s.view.models, o.x, o.y, if (hd) shown(o.x, o.y).up else level)?.id)
         val dragCtl: DragCtl? = if (!tapeOn) dragCtl0 else DragCtl(dragCtl0?.from, dragCtl0?.ghost, onMove = { _, _ -> }, onEnd = {}, held = dragCtl0?.held == true, startOk = dragCtl0?.startOk,
             tape = TapeDrag({ o, id -> tapeSpot(o, id).let { tapeSpots = it to it } }, { o, id -> tapeSpots = tapeSpots?.copy(second = tapeSpot(o, id)) }))
         // APP-96: a model carried out of the deployment row. Over a cell of its zone its ghost settles there (the same snap as APP-57's drag); over
@@ -1415,13 +1431,14 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                 deploying = (prompt as? Prompt.Deploy)?.redeploy == false, ownLeft = { tc.engine.sim.Deployment.isLeft(s.state, s.humanSide) },
                 range = rangeDraw, path = pathDraw,
                 followFx = followFx, flight = toFollow.takeIf { hd }, onFlightDone = { followedId = maxOf(followedId, view.flights.lastOrNull()?.id ?: 0); firedFromEye = false },
-                aimedCell = pointAt.takeIf { pointAim != null }, lock = lockId.takeUnless { cam.freed }, pops = effectPops, filled = filled, marks = placed, level = level, blast = areaDraw?.takeIf { it.blast != null }, targets = targetDraw,
+                aimedCell = aimedCell, lock = lockId.takeUnless { cam.freed }, pops = effectPops, filled = filled, marks = placed, cut = cut,
+                onSlice = { p -> !acting && !s.pausing && !diceRolling && !tapeOn && !(noteHold && endNote != null) && raise(p) }, blast = areaDraw?.takeIf { it.blast != null }, targets = targetDraw,
                 onReady = { if (hdOpening) { hdOpening = false; hd = true } })
             if (!hd) BoardPane(
                 s.state.board, view, overlays, attackable, armedTarget, legend, cam, Modifier.fillMaxSize().background(P.bg), { p, id, at -> tapMap(p, id, at) },   // a lambda, not ::tap: references to a local function compare equal, so the board kept the first one (and its session) after Undo
                 play?.fx, shownPreviewId, previewFocus, routeDraw, showProps, areaDraw, dragCtl,
                 fxStart = play?.startedAt, cover = coverMap, auras = auraRings, insets = hudInsets, insetsNow = { hudRects.now?.invoke() ?: hudInsets }, focus = focusCtl, onLong = longPress,
-                aimedCell = pointAt.takeIf { pointAim != null }, pops = effectPops, filled = filled, range = rangeDraw, path = pathDraw, marks = placed,
+                aimedCell = aimedCell, pops = effectPops, filled = filled, range = rangeDraw, path = pathDraw, marks = placed,
                 onHover = { p, id, at -> hover(p, id, at) }, level = level, targets = targetDraw, lock = lockId.takeUnless { cam.freed }, kept = mapPictures,
             )
             }

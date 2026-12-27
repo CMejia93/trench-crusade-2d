@@ -55,8 +55,8 @@ object RangeShape {
         return out.get()
     }
 
-    /** The border as level strips `width` wide, nine numbers each: the four corners (x, z) in order, then y. `dashed`: 0.35" drawn, 0.2" left out. */
-    fun border(loops: List<List<Pt>>, width: Double, dashed: Boolean, top: (Pos) -> Double): DoubleArray {
+    /** The border as level strips `width` wide, nine numbers each: the four corners (x, z) in order, then y. `dashed`: 0.35" drawn, 0.2" left out; so is the part on the cells of `cut` (APP-246). */
+    fun border(loops: List<List<Pt>>, width: Double, dashed: Boolean, cut: (Pos) -> Boolean = { false }, top: (Pos) -> Double): DoubleArray {
         val out = Doubles()
         for (l in loops) {
             var s = 0.0
@@ -66,9 +66,11 @@ object RangeShape {
                 if (len <= 0) continue
                 val at = s % (DASH_ON + DASH_OFF); s += len
                 if (dashed && at >= DASH_ON) continue
+                val on = Pos(floor((a.x + b.x) / 200.0).toInt(), floor((a.y + b.y) / 200.0).toInt(), a.up)
+                if (at >= DASH_ON && cut(on)) continue
                 val ax = a.x / 100.0; val az = a.y / 100.0; val bx = b.x / 100.0; val bz = b.y / 100.0
                 val nx = -(bz - az) / len * width / 2; val nz = (bx - ax) / len * width / 2
-                val y = top(Pos(floor((ax + bx) / 2).toInt(), floor((az + bz) / 2).toInt(), a.up))
+                val y = top(on)
                 out.add(ax + nx, az + nz, bx + nx, bz + nz, bx - nx, bz - nz, ax - nx, az - nz, y)
             }
         }

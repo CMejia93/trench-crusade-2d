@@ -66,6 +66,12 @@ class HeightCutTest {
         assertEquals(3.0, HeightCut.NONE.top(board, Pos(6, 5))); assertFalse(HeightCut.NONE.isCut(board, Pos(12, 5)))
     }
 
+    @Test fun `a tap on the slice raises the ceiling until the spot shows`() {
+        val c = HeightCut(2)
+        assertEquals(5, c.raisedTo(board, Pos(6, 5))); assertEquals(null, c.raisedTo(board, Pos(4, 5)))
+        val wall = Pos(12, 5); val up = assertNotNull(c.raisedTo(board, wall)); assertTrue(up > 2 && !HeightCut(up).isCut(board, wall), "$up")
+    }
+
     @Test fun `the steps go up by the heights a model can stand at`() {
         assertEquals(listOf(2, 3, HeightCut.ALL), HeightCut.steps(board), "2 over 0 and 1; nothing is higher than the 5 over the platform of 3")
         assertTrue(HeightCut.steps(Board.open(20, 20)).let { it.size == 1 && it.single() == HeightCut.ALL }, "a flat table has nothing to cut")

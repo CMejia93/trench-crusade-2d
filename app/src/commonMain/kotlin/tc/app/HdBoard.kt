@@ -34,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -50,6 +51,7 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -65,6 +67,7 @@ import tc.engine.sim.BlastShape
 import tc.engine.sim.Status
 import tc.engine.play.Shot
 import tc.engine.play.Fx
+import tc.engine.play.HeightCut
 import tc.engine.sim.Motion
 import tc.engine.play.EffectPops
 import tc.engine.play.TableSprites
@@ -146,8 +149,8 @@ internal fun HdBoardPane(
     marks: Set<Int> = emptySet(),
     /** APP-169: the aura rings to draw on the ground (empty: none). */
     auras: List<AuraRing> = emptyList(),
-    /** MOVE-17: the level showing on a table with decks: 1 the decks, 0 the ground under them (the decks are left out). */
-    level: Int = 1,
+    /** APP-246: how much of the terrain shows ([HeightCut]); [onSlice]: a tap where it is cut, true when that is all the tap does. */
+    cut: HeightCut = HeightCut.NONE, onSlice: (Pos) -> Boolean = { false },
     /** APP-168: the BLAST being aimed (null: none): its ball, cut by terrain, and the marks on the models it would hit. */
     blast: AreaDraw? = null,
     /** APP-182: a target is being chosen (null: no): what to frame, who is seen, and whose status is hidden. */
@@ -231,7 +234,8 @@ internal fun HdBoardPane(
     }
     val latestInsets by androidx.compose.runtime.rememberUpdatedState(insetsNow)
     val latestStandees by androidx.compose.runtime.rememberUpdatedState(standees)
-    val latestLevel by androidx.compose.runtime.rememberUpdatedState(level)
+    val latestCut by androidx.compose.runtime.rememberUpdatedState(cut)
+    val latestSlice by androidx.compose.runtime.rememberUpdatedState(onSlice)
     val latestTap by androidx.compose.runtime.rememberUpdatedState(onTap)
     val latestHover by androidx.compose.runtime.rememberUpdatedState(onHover)
     val hovered = remember(board) { arrayOfNulls<Pair<Pos, Int?>>(1) }   // APP-119: told only when it changes
@@ -248,7 +252,8 @@ internal fun HdBoardPane(
     SideEffect {
         try {
             renderer.setSaver(saver || slow > 0); renderer.setBloom(slow < 2)
-            renderer.setBoard(board, level == 1, view.batteries.filter { it.fired }.flatMapTo(HashSet()) { it.cells }, leftOut)
+            renderer.setCut(cut)
+            renderer.setBoard(board, view.batteries.filter { it.fired }.flatMapTo(HashSet()) { it.cells }, leftOut)
             renderer.setHaze(view.smoke, board)
             renderer.setHighlights(overlays, hdMarks(overlays), board)
             renderer.setObjectives(ringKey, rings, board)
@@ -401,7 +406,7 @@ internal fun HdBoardPane(
         focus?.toTable = { w ->
             paneAt[0]?.takeIf { it.isAttached }?.let { c ->
                 val o = c.windowToLocal(w)
-                tc.pickSpot(o.x.toDouble(), o.y.toDouble(), c.size.width.toDouble(), c.size.height.toDouble(), board, latestLevel == 1)?.let { Offset(it.x.toFloat(), it.z.toFloat()) }
+                tc.pickSpot(o.x.toDouble(), o.y.toDouble(), c.size.width.toDouble(), c.size.height.toDouble(), board, latestCut)?.let { Offset(it.x.toFloat(), it.z.toFloat()) }
             }
         }
     }
@@ -468,7 +473,7 @@ internal fun HdBoardPane(
     }
     // the view turned so that what is aimed at shows (past a wall, APP-182) and as large as it can
     fun turnTo(shot: Shot, bands: tc.engine.play.ViewInsets) {
-        val by = CameraDirector.aimTurn(shot.on(board), tc, paneW.toDouble(), paneH.toDouble(), bands, board)
+        val by = CameraDirector.aimTurn(shot.on(board), tc, paneW.toDouble(), paneH.toDouble(), bands, board, latestCut)
         if (by != 0) tc = tc.turned(by)
         frame(shot, bands = bands)
         if (by != 0) swing(shot.ms)
@@ -577,7 +582,7 @@ internal fun HdBoardPane(
                         val hit = o?.let { p ->
                             val w = paneW.toDouble(); val hh = paneH.toDouble()
                             val m = TableSprites.pick(tc, p.x.toDouble(), p.y.toDouble(), w, hh, latestStandees)
-                            val spot = if (m != null) null else tc.pickSpot(p.x.toDouble(), p.y.toDouble(), w, hh, board, latestLevel == 1)
+                            val spot = if (m != null) null else tc.pickSpot(p.x.toDouble(), p.y.toDouble(), w, hh, board, latestCut)
                             val at = m?.let { it.foot.x to it.foot.z } ?: spot?.let { it.x to it.z }
                             at?.let { val cell = Pos(floor(it.first).toInt(), floor(it.second).toInt(), spot?.up ?: latestView.models.firstOrNull { v -> v.id == m?.id }?.pos?.up ?: 0); if (board.inBounds(cell)) Triple(cell, m?.id?.takeIf { id -> id > PathDraw.GHOST_ID }, Offset(it.first.toFloat(), it.second.toFloat())) else null }
                         }
@@ -591,7 +596,7 @@ internal fun HdBoardPane(
                         val w = size.width.toDouble(); val h = size.height.toDouble()
                         val hit = TableSprites.pick(tc, o.x.toDouble(), o.y.toDouble(), w, h, latestStandees + latestPath?.standees.orEmpty())
                         // a figure stands for the point under its base; a ghost has no model id (MOVE-14)
-                        val spot = if (hit != null) null else tc.pickSpot(o.x.toDouble(), o.y.toDouble(), w, h, board, latestLevel == 1)
+                        val spot = if (hit != null) null else tc.pickSpot(o.x.toDouble(), o.y.toDouble(), w, h, board, latestCut)
                         val at = hit?.let { it.foot.x to it.foot.z } ?: spot?.let { it.x to it.z } ?: return null
                         val up = spot?.up ?: latestView.models.firstOrNull { it.id == hit?.id }?.pos?.up ?: latestPath?.path?.ghosts?.getOrNull(PathDraw.GHOST_ID - (hit?.id ?: 0))?.up ?: 0
                         val cell = Pos(floor(at.first).toInt(), floor(at.second).toInt(), up)
@@ -604,7 +609,11 @@ internal fun HdBoardPane(
                             val w = size.width.toDouble(); val h = size.height.toDouble()
                             val by = TableCamera.edgeTurn(o.x.toDouble(), o.y.toDouble(), w, h)
                             if (by != 0 && TableSprites.pick(tc, o.x.toDouble(), o.y.toDouble(), w, h, latestStandees + latestPath?.standees.orEmpty()) == null) { if (hold[0] == null) take(); tc = tc.turned(by); swing(300) }
-                            else cellAt(o)?.let { (p, id, at) -> latestTap(p, id, at) }
+                            else cellAt(o)?.let { (p, id, at) ->
+                                val slice = id == null && !latestCut.none && TableSprites.pick(tc, o.x.toDouble(), o.y.toDouble(), w, h, latestPath?.standees.orEmpty()) == null &&
+                                    tc.pickSpot(o.x.toDouble(), o.y.toDouble(), w, h, board, latestCut)?.slice == true
+                                if (!slice || !latestSlice(p)) latestTap(p, id, at)
+                            }
                         },
                     )
                 }
@@ -638,7 +647,7 @@ internal fun HdBoardPane(
                 }
                 .pointerInput(board) {
                     dragGhost({ latestDrag }, { o ->
-                        tc.pickSpot(o.x.toDouble(), o.y.toDouble(), size.width.toDouble(), size.height.toDouble(), board, latestLevel == 1)?.let { Offset(it.x.toFloat(), it.z.toFloat()) }
+                        tc.pickSpot(o.x.toDouble(), o.y.toDouble(), size.width.toDouble(), size.height.toDouble(), board, latestCut)?.let { Offset(it.x.toFloat(), it.z.toFloat()) }
                     }, { o ->
                         val d = latestPath
                         if (d == null) null
@@ -651,7 +660,7 @@ internal fun HdBoardPane(
             // without recomposing, so pushing it from composition left the table behind while the highlights moved
             val cam3 = tc
             runCatching { renderer.setEye(eye, view.activeId); renderer.setCamera(cam3) }
-            if (eye == null) drawHdOverlay(cam3, board, view, overlays, attackable, armedTarget, route, drag, cover, fx, FxTiming.actionT(fxProgress.value, fx?.startAt ?: 0f), pops, popNow, range, path, marks, auras, blast?.hits.orEmpty(), targets, insets)
+            if (eye == null) drawHdOverlay(cam3, board, view, overlays, attackable, armedTarget, route, drag, cover, fx, FxTiming.actionT(fxProgress.value, fx?.startAt ?: 0f), pops, popNow, range, path, marks, auras, blast?.hits.orEmpty(), targets, insets, cut)
             // APP-73, APP-93: nothing is drawn for an action until its dice are done
             if (eye == null && fx != null && fxProgress.value < 1f && fxProgress.value >= fx.startAt) drawTableFx(cam3, board, view, fx, FxTiming.actionT(fxProgress.value, fx.startAt))
         }
@@ -701,6 +710,8 @@ private fun DrawScope.drawHdOverlay(
     targets: TargetMarks? = null,
     /** APP-189: the bands the HUD covers; the labels of the reach rings stay clear of them. */
     insets: ViewInsets = ViewInsets.NONE,
+    /** APP-246: how much of the terrain shows. */
+    cut: HeightCut = HeightCut.NONE,
 ) {
     val w = size.width.toDouble(); val h = size.height.toDouble()
     val hidden = targets?.hide.orEmpty()
@@ -725,6 +736,22 @@ private fun DrawScope.drawHdOverlay(
     for (m in view.models) {
         if (!m.alive || m.pos.x < 0 || m.id == moving) continue
         ring(m, 0.0, SideColors.of(m).copy(alpha = 0.8f), 1.2f.dp.toPx())
+    }
+    // APP-246: a model whose ground is cut away stands at its true height, with a thin line down to what shows under it and that height beside it
+    if (!cut.none) {
+        val pen = TextPen(bold = true, centred = false).also { it.textSize = 11.sp.toPx() }
+        fun held(x: Float, z: Float, at: Pos, up: Double, c: Color) {
+            val foot = if (board.inBounds(at)) cut.top(board, at) else return
+            if (up - foot < 0.1) return
+            val a = pt(x.toDouble(), up, z.toDouble()) ?: return; val b = pt(x.toDouble(), foot + 0.03, z.toDouble()) ?: return
+            drawLine(Color.Black.copy(alpha = 0.6f), a, b, 3.dp.toPx()); drawLine(c, a, b, 1.2f.dp.toPx()); drawCircle(c, 2.5f.dp.toPx(), b)
+            val label = "${kotlin.math.round(up).toInt()}\""; val wide = pen.measureText(label); val tall = pen.textSize
+            val at0 = Offset(a.x + 7.dp.toPx(), (a.y + b.y) / 2)
+            drawRoundRect(Color(0xCC14110E), Offset(at0.x - 3.dp.toPx(), at0.y - tall * 0.65f), Size(wide + 6.dp.toPx(), tall * 1.3f), CornerRadius(3.dp.toPx()))
+            pen.color = c.toArgb(); drawPen(pen, label, at0.x, at0.y + tall * 0.36f)
+        }
+        for (m in view.models) if (m.alive && m.pos.x >= 0 && m.id != moving) held(m.atX, m.atY, m.pos, stand(m), SideColors.of(m))
+        path?.let { d -> d.path.ghosts.forEachIndexed { i, g -> d.standees.getOrNull(i)?.let { st -> g.inches().let { held(it.x, it.y, Pos(floor(it.x).toInt(), floor(it.y).toInt(), g.up), st.foot.y, P.gold) } } } }
     }
     // APP-169: aura rings on the ground round their sources (hidden while an action plays, as the cover marks are); the glyph sits where the ring is lowest on the screen, nearest the camera
     if ((fx == null || fxT >= 1f) && auras.isNotEmpty()) {
@@ -811,7 +838,7 @@ private fun DrawScope.drawHdOverlay(
     for (m in view.models) {
         if (!m.alive || m.pos.x < 0 || m.id == walking) continue
         val head = V3(m.atX.toDouble(), stand(m) + Geometry.eyeHeight(m.baseMm, m.heightMm) + 0.3, m.atY.toDouble())
-        if (!tc.sees(head, board)) continue
+        if (!tc.sees(head, board, cut = cut)) continue
         val p = pt(head.x, head.y, head.z) ?: continue
         heads[m.id] = p
         if (m.id !in hidden && effectIconsFor(m)) drawEffectRow(pops?.row(m, fx, fxT) ?: m.effects, p, 11.dp.toPx())

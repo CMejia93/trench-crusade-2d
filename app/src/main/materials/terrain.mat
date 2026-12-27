@@ -8,6 +8,9 @@
 // than the model and more than 0.1" above its foot, keeps only 1 - 0.7 x `cut` of its pixels (a 4 x 4 ordered dither against the mask), so the
 // wall reads as about 30% solid and the model behind it shows. `cut` eases from 0 to 1 in the app; at 0 nothing is cut. `camPos` comes from
 // the app (not the built-in camera), so the shadow pass cuts the same fragments.
+// APP-246: terrain above the selected unit (tc.engine.play.HeightCut), heights in metres. Nothing above `ceilHigh` is drawn, and from `ceilLow` up to it
+// only `ceilFade` of the pixels (the same dither), while the app moves the ceiling from one to the other. `slice` 1: this is the flat face where
+// terrain is cut: its vertex colour with darker hatching by its place on the table.
 material {
     name : terrain,
     shadingModel : lit,
@@ -20,7 +23,11 @@ material {
         { type : float, name : roughness },
         { type : mat4, name : focus },
         { type : float3, name : camPos },
-        { type : float, name : cut }
+        { type : float, name : cut },
+        { type : float, name : ceilLow },
+        { type : float, name : ceilHigh },
+        { type : float, name : ceilFade },
+        { type : float, name : slice }
     ]
 }
 
@@ -40,9 +47,20 @@ fragment {
         vec4 t = texture(materialParams_tiles, vec3(getUV0(), floor(getUV1().x + 0.5)));
         c.rgb *= t.rgb / max(t.a, 0.01);
         float keep = 1.0;
+        highp vec3 at = getUserWorldPosition();
+        if (materialParams.slice > 0.5) {
+            // stripes 0.35" apart, a third of them dark, softened as far as a pixel is wide so they do not shimmer from afar
+            highp float s = (at.x + at.z) / 0.00889;
+            float w = clamp(fwidth(s), 0.02, 0.5);
+            float f = abs(fract(s) - 0.5);
+            c.rgb = getColor().rgb * mix(1.0, 0.35, smoothstep(0.33 - w, 0.33 + w, f));
+            t.a = 1.0;
+        } else if (at.y > materialParams.ceilLow) {
+            keep = at.y > materialParams.ceilHigh ? 0.0 : materialParams.ceilFade;
+        }
         float cut = materialParams.cut;
         if (cut > 0.0) {
-            highp vec3 p = getUserWorldPosition();
+            highp vec3 p = at;
             highp vec3 cam = materialParams.camPos;
             for (int i = 0; i < 4; i++) {
                 highp vec4 f = materialParams.focus[i];

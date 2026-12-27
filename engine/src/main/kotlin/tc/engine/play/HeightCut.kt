@@ -3,6 +3,7 @@ package tc.engine.play
 import tc.engine.sim.Board
 import tc.engine.sim.Motion
 import tc.engine.sim.Pos
+import kotlin.math.ceil
 
 /**
  * APP-246: how much of the terrain shows while a unit is selected: what stands above [ceiling] (inches over the table; null: nothing is cut) is sliced off flat there,
@@ -21,6 +22,12 @@ data class HeightCut(val ceiling: Int?, val under: Set<Pos> = emptySet()) {
     /** Whether what a model stands on at [p], or what stands there, is not drawn up to its top. */
     fun isCut(board: Board, p: Pos): Boolean =
         if (none || !board.inBounds(p)) false else if (p.up == 1 && !deckShown(board, p)) true else ceiling != null && TableMeshes.solidTop(board, p) > ceiling
+
+    /** The ceiling a tap on the slice at [p] asks for: [ABOVE] over where a model stands there, or the top of what nobody stands on; null where nothing is cut. */
+    fun raisedTo(board: Board, p: Pos): Int? {
+        val now = ceiling?.takeIf { isCut(board, p) } ?: return null
+        return over(board.heightAt(p)).takeIf { it > now } ?: ceil(TableMeshes.solidTop(board, p)).toInt()
+    }
 
     /** [TableMeshes.shownTop] as far as it is drawn: the slice where [p] is cut, and what lies under a deck that is not drawn. */
     fun top(board: Board, p: Pos, over: Set<Pos> = emptySet()): Double {

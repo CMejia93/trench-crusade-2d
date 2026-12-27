@@ -566,7 +566,7 @@ object TableMeshes {
     private const val SLICE = 0.01
     private const val WORTH = 0.3
     /** The slice's colour: dark, so that it reads as the inside of something; the terrain material hatches it. */
-    private const val SLICED = 0x3A3632
+    private const val SLICED = 0x48423D
 
     /**
      * APP-246: the flat faces where the ceiling, [ceiling] inches up, cuts through what is drawn: the raised ground and the cells filled with something higher, and
@@ -574,7 +574,7 @@ object TableMeshes {
      */
     fun caps(board: Board, solids: List<Solids>, ceiling: Int, over: Set<Pos> = emptySet()): TableMesh {
         val b = Builder(); val c = ceiling.toDouble(); val y = c + SLICE; val dark = linear(SLICED)
-        b.skin(Surface.RUBBLE, Surface.RUBBLE, SLICED)
+        b.skin(Surface.RUBBLE, Surface.RUBBLE, 0xFFFFFF)   // white: the corners get the colour itself, as the material leaves the texture out
         fun face(p: V3, q: V3, r: V3, s: V3) = b.quad(p, q, r, s, TableCamera.UP, dark)
         fun high(p: Pos) = (if (p in board.guns || p in over) board.groundAt(p).toDouble() else drawnTop(board, p)) > c
         for (z in 0 until board.height) {
