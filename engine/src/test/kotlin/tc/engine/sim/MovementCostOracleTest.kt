@@ -9,7 +9,7 @@ import kotlin.test.assertTrue
 
 /**
  * Movement costs checked against a second, deliberately simple implementation written from the rules text, on every map: Difficult ground costs
- * double (so does swamp water, which is Dangerous as well; a river is only Dangerous), a climb of more than 1" costs its height (a trench wall of 3" or less is Open), NEGATE DIFFICULT TERRAIN pays 1".
+ * double (so does swamp water, which is Dangerous as well; a river is only Dangerous), a step up of more than 1" costs its height (a trench wall too, though it takes no roll), NEGATE DIFFICULT TERRAIN pays 1".
  * Costs are hundredths of an inch: a step across a cell side is 1", across a corner 1.41" (Rulebook p.17, moves are measured in inches). Over plain level
  * ground the engine measures straight runs (any angle), so its costs lie between a tape measure from the start and the oracle's grid cost.
  * The oracle shares nothing with GameState.stepCost / Board.isDifficult: it reads the terrain and the feature kind itself. Only where a base can pass
@@ -34,18 +34,21 @@ class MovementCostOracleTest {
         val base = (if ((t == Terrain.DIFFICULT || water) && !negate) 2 else 1) * (if (from.x != to.x && from.y != to.y) 141 else 100)
         val up = b.standHeight(to, mm) - b.standHeight(from, mm)
         // MOVE-5: a ladder is Open terrain but as tall as the face, so a step on it, up or down, costs its height like a climb (the oracle reads the board's ladders itself)
-        return if (b.ladderBetween(from, to) || openSide(b, from, to, mm) || climbsUp(b, from, to, mm)) maxOf(base, Math.abs(up) * 100) else base
+        // MOVE-23: whatever is more than 1" up costs its height, a climb or a trench wall alike; a way down costs it only on a ladder or an embankment's side (SCENARIOS-25)
+        return if (b.ladderBetween(from, to) || openSide(b, from, to, mm) || up > 1) maxOf(base, Math.abs(up) * 100) else base
     }
 
     /** A step up of more than 1" that is a sheer surface to Climb: trench walls up to 3" are Open terrain (Rulebook p.19), the outer sides of a trench's bank too (MOVE-21), and so is a face with a ladder (MOVE-5). */
     private fun climbsUp(b: Board, from: Pos, to: Pos, mm: Int = 25): Boolean {
         val up = b.standHeight(to, mm) - b.standHeight(from, mm)
-        val trenchWall = (b.at(to) == Terrain.TRENCH || b.at(from) == Terrain.TRENCH) && Math.abs(up) <= 3
         // MOVE-21: a side of a trench's bank (a zone parapet or a trench piece) of up to 3" is a trench wall, unless the higher cell has a wall or blocker on it; any
         // other side of raised ground of more than 1" is a Climb (Christian, stricter than p.30)
         val top = if (up >= 0) to else from
         val bank = b.featureAt(top)?.let { it.id.startsWith("zone-parapet-") || it.kind == FeatureKind.TRENCH_CORRIDOR } == true
         val bankSide = Math.abs(up) <= 3 && bank && b.obstacleAt(top) == 0
+        // MOVE-23: beside a trench's floor only the trench itself (its floor, its bank) and the table around a dug one are its wall, never what stands there
+        val beside = b.at(to) == Terrain.TRENCH || b.at(from) == Terrain.TRENCH
+        val trenchWall = beside && Math.abs(up) <= 3 && b.heightAt(top) == b.groundAt(top) && (b.at(top) == Terrain.TRENCH || bank || b.groundAt(top) <= 0)
         return up > 1 && !trenchWall && !bankSide && !b.ladderBetween(from, to) && !openSide(b, from, to, mm)
     }
 

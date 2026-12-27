@@ -13,10 +13,11 @@
 
 Add findings once, at the end of a task, with the other docs (05-code-conventions.md, "Writing the docs"), and re-read this file first. If a finding is already listed, add to that line instead of making a new one. Remove a finding only when it moves to 03, or when Christian or the planner drops it (say why in the commit message).
 
-Next free: APP-247, BUILDER-34, SIM-66, RULES-38, MOVE-23, SCENARIOS-37, BUILD-39, TEST-25, DOCS-18.
+Next free: APP-247, BUILDER-34, SIM-66, RULES-38, MOVE-25, SCENARIOS-37, BUILD-39, TEST-25, DOCS-18.
 
 ## Findings
 - **SIM-65** [THREAD] (SCENARIOS-26, 400 AI games of VI): the Dragon never dies and never gets an Undying Marker, so its 4 and 6 VP and Dragon Slayer are never scored. REGENERATE 1 at each of its 7.8 Activations a game takes off the BLOOD MARKERS a Bloodbath needs (most ever held: 4). Its profile is the book's. To look at: whether the AI should gather several models on it in one Turn, and whether people playing do better.
+- **MOVE-24** [CODE] (MOVE-23, seen in the code, not run; `walkSteps` in `sim/GameMovement.kt`): a model that Jumps a gap and lands on Dangerous ground takes no RISKY WIRE roll, though the preview (`routeTests`) lists one; after a climb over a thin piece the walk does roll it. Likely fix: roll it after a jump too (Rulebook p.25), and count it in the risk of `jumpsFrom`.
 - **BUILD-38** [CODE] (SCENARIOS-24, `python tools/quicktest.py --run` and `runtests.py --quick` on Windows): when a change picks several hundred test classes, the `--tests` arguments pass the length Windows allows for a command ("La línea de comandos es demasiado larga") and nothing runs. Fix: past about 8,000 characters run the whole `:engine:test`.
 - **SCENARIOS-36** [THREAD] (SCENARIOS-25, Christian on 2026-12-26: "The deployment zone are always 6 inches deep"): X prints zones of 10" and 18" with 20" between them (p.94), and its plan gives each side a zone depth of its own. Christian has to say whether X keeps the printed depths, which the attacker and defender rules and the mine area are built on, or has 6" zones too. Affects: SCENARIOS-28.
 - **SCENARIOS-32** [THREAD] (SCENARIOS-24): the Force sheet is the first prompt of the match (`Prompt.PickForce`, `settleForce` in `sim/TrenchWarfare.kt`), not part of the match setup, and it asks one side only; `HalvedForce` has no value for both. VIII, as its plan has it, needs both sides asked. Affects: SCENARIOS-27.

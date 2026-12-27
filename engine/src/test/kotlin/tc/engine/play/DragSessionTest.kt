@@ -5,6 +5,8 @@ import tc.engine.sim.Pos
 import tc.engine.sim.Scenario
 import tc.engine.sim.Warband
 import tc.engine.sim.climbs
+import tc.engine.sim.drop
+import tc.engine.sim.openStep
 import tc.engine.sim.legPlan
 import tc.engine.sim.planHazards
 import tc.engine.sim.movePlanH
@@ -68,10 +70,10 @@ class DragSessionTest {
     }
 
     /** MOVE-11, Rulebook p.19: "enough movement to clear the entire surface"; the drag's ruler never reads less than the height of the wall the route climbs. */
-    @Test fun `p19 the ruler of a dragged climb reads at least its height`() {
+    @Test fun `p19 the ruler of a dragged climb or trench wall reads at least its height`() {
         val s = InteractiveSession(data, Warband("me", listOf("yuzbasi", "janissary")), Warband("ai", listOf("azeb-skirmisher", "azeb-flamer")), Scenario.I.withMap(tc.engine.sim.Places.crossroads), 7L, 0, manualDeploy = false).noPause()
         val done = CountDownLatch(1)
-        var measured = 0; val short = ArrayList<String>()
+        var measured = 0; var walls = 0; val short = ArrayList<String>()
         s.listener = { p ->
             when (p) {
                 is Prompt.PickModel -> s.chooseModel(p.candidates.first())
@@ -81,7 +83,9 @@ class DragSessionTest {
                         val from = Pos(i % b.width, i / b.width)
                         for (to in b.neighbors(from)) {
                             val up = b.heightAt(to) - b.heightAt(from)
-                            if (up !in 2..6 || !g.climbs(from, to)) continue
+                            // MOVE-23: a trench wall takes no roll, but its height counts too
+                            val wall = up in 2..3 && g.openStep(from, to)
+                            if (up !in 2..6 || (!wall && !g.climbs(from, to))) continue
                             val home = m.pos
                             m.pos = from
                             val plan = g.movePlanH(m, to, budget = g.moveBudgetH())
@@ -91,8 +95,9 @@ class DragSessionTest {
                                 // the point the drag settled on: `q` itself may have no room for the base, and the nearest one that has may take another way
                                 val at = sn.at ?: tc.engine.sim.Pt(Math.round(sn.x * 100), Math.round(sn.y * 100), to.up)
                                 // MOVE-18: a point whose straight run goes up by a low step beside the wall takes no Climb
-                                if (g.planHazards(m, g.legPlan(m, at, plan)!!).none { (f, t) -> g.climbs(f, t, m) }) continue
-                                measured++
+                                val leg = g.legPlan(m, at, plan)!!
+                                if (if (wall) (listOf(from) + leg.cells).zipWithNext().none { (f, t) -> g.openStep(f, t, m) && g.drop(t, f, m) == up } else g.planHazards(m, leg).none { (f, t) -> g.climbs(f, t, m) }) continue
+                                if (wall) walls++ else measured++
                                 if (sn.inches < up) short += "$from to $to, $up\" up: ${sn.inches}"
                             }
                             m.pos = home
@@ -110,7 +115,7 @@ class DragSessionTest {
         // it measures every climb of the map, about 20 s alone, longer beside the other test JVMs
         assertTrue(done.await(120, TimeUnit.SECONDS))
         s.stop()
-        assertTrue(measured > 0, "the map has something to climb")
+        assertTrue(measured > 0 && walls > 0, "the map has something to climb ($measured) and trench walls ($walls)")
         assertEquals(emptyList(), short)
     }
 

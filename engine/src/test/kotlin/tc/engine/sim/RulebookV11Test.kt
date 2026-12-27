@@ -59,7 +59,9 @@ class RulebookV11Test {
         val w = 12; val h = 5
         val cells = List(w * h) { if (it % w in 4..6) Terrain.TRENCH else Terrain.OPEN }
         val hs = MutableList(w * h) { if (it % w in 4..6) 0 else if (it % w in 0..3) bank else 0 }
-        return Board(w, h, cells, hs)
+        // the banks are part of the trench's piece (MOVE-23: raised ground that is not is no trench wall)
+        val piece = (0 until w * h).filter { it % w <= 6 }.map { Pos(it % w, it / w) }.toSet()
+        return Board(w, h, cells, hs, features = listOf(TerrainFeature("trench", FeatureKind.TRENCH_CORRIDOR, "Trench", piece)))
     }
 
     @Test fun aTrenchWallOfThreeInchesIsWalkedUpAndDownLikeOpenGround() {

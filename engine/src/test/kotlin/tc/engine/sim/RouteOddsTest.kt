@@ -8,6 +8,7 @@ import tc.engine.rules.Kind
 import tc.engine.rules.Explanation
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** APP-235: the odds of a route (Climb, Rulebook p.19; Dash) count every die its rolls add, and the explanation beside them shows the same dice. */
 class RouteOddsTest {
@@ -43,6 +44,34 @@ class RouteOddsTest {
             assertEquals(rolled, explained, id)
             assertEquals(SuccessRoll.passChance(rolled).toDouble(), shown, 1e-9, id)
         }
+    }
+
+    /** MOVE-23, Rulebook p.20: ground 4" high with a gap 2" wide in it, as wide as a base of 25mm or 32mm. */
+    private fun atGap(mover: ModelDef, saint: Boolean): GameState {
+        val board = Board(w, 8, List(w * 8) { Terrain.OPEN }, List(w * 8) { if (it % w in 6..7) 0 else 4 })
+        val models = listOf(ModelState(0, 0, 0, mover, Pos(5, 4)), ModelState(1, 1, 0, if (saint) m("desecrated-saint", "leeching-presence") else m("yeoman"), Pos(5, 1)))
+        val g = GameState(data, board, models, 5, TestShared.cache, ArrayList())
+        g.startTurn(SeededRng(1)); g.beginActivation(models[0]); g.multiStepSide = 0
+        return g
+    }
+
+    @Test fun `p20 the odds of a Jump are listed, explained and rolled with the same dice, and none for a model that levitates`() {
+        for (mover in climbers + m("trench-pilgrim", "athletic") + m("trench-pilgrim", "agile", "athletic")) for (saint in listOf(false, true)) {
+            val id = "${mover.key} ${mover.abilities} saint=$saint"
+            val g = atGap(mover, saint); val t = g.models[0]
+            val (label, shown) = g.routeTests(t, g.movePlanH(t, Pos(8, 4), budget = 600)!!, dash = false).single()
+            assertEquals("RISKY JUMP", label, id)
+            val how = g.explainTest(t, "RISKY JUMP"); val explained = how.dice()
+            val events = ArrayList<RollEvent>(); g.rollListener = { events += it }
+            g.applyAction(Action.Move(Pos(8, 4)), ScriptedRng(List(20) { 6 }))
+            val rolled = events.first().steps.first().netDice
+            assertEquals(rolled, explained, id)
+            assertEquals(SuccessRoll.passChance(rolled).toDouble(), shown, 1e-9, id)
+            val card = events.first().explain!!.sections.flatMap { s -> s.lines.map { it.label } }
+            assertTrue(how.sections.flatMap { it.lines }.filter { it.kind == Kind.DICE }.all { it.label in card }, "$id: the card says where the dice come from: $card")
+        }
+        val g = atGap(m("trench-pilgrim", "levitate"), false); val t = g.models[0]
+        assertEquals(emptyList(), g.routeTests(t, g.movePlanH(t, Pos(8, 4), budget = 600)!!, dash = false))
     }
 
     @Test fun `a Leeching Saint takes one DICE off a climb`() {
