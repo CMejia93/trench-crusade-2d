@@ -87,6 +87,6 @@ class SmokeMeshTest {
             }
             tables++
         }
-        assertEquals(11, tables)
+        assertEquals(15, tables, "eleven, and the four battlefields of SCENARIOS-29")
     }
 }

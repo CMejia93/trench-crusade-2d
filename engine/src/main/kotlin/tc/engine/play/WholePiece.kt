@@ -24,8 +24,17 @@ class WholePiece private constructor(
     /** A figure standing on [cells], or parts of a building added to them (SCENARIOS-20): the cells are drawn as they are. */
     val onPlinth: Boolean,
     val parts: List<Part>,
+    /** SCENARIOS-29: its boards and grain run up and down: posts. */
+    val upright: Boolean = false,
 ) {
     /** One solid of a piece, in its own colour. [top] is its highest point; a drum's lid domes up [Drum.DOME] of its radius over its rim. */
+    /** Whether any of it lies over the cell [p]. */
+    internal fun reaches(p: Pos): Boolean = parts.any { i -> when (i) {
+        is Box -> i.x1 > p.x && i.x0 < p.x + 1 && i.z1 > p.y && i.z0 < p.y + 1
+        is Slab -> { val t = i.thick / 2; maxOf(i.x0, i.x1) + t > p.x && minOf(i.x0, i.x1) - t < p.x + 1 && maxOf(i.z0, i.z1) + t > p.y && minOf(i.z0, i.z1) - t < p.y + 1 }
+        is Drum -> i.x + i.r > p.x && i.x - i.r < p.x + 1 && i.z + i.r > p.y && i.z - i.r < p.y + 1
+    } }
+
     sealed interface Part { val rgb: Int; val top: Double }
     class Box(val x0: Double, val x1: Double, val z0: Double, val z1: Double, val y0: Double, val y1: Double, override val rgb: Int) : Part { override val top get() = y1 }
     /**
@@ -71,11 +80,17 @@ class WholePiece private constructor(
     }
 
     companion object {
+        /** SCENARIOS-29: how far in the walls of a pillbox lean, in inches, and how high its slits reach. */
+        const val LEAN = 0.4
+        const val SLIT = 1.75
         private val VEHICLES = setOf(Look.TANK, Look.TRUCK, Look.GUN)
         private val LOOKS = VEHICLES + setOf(Look.BEAMS, Look.CART, Look.WRECK, Look.WAGON, Look.BOILER)
 
         // the last table worked out: the views ask again for the same board each time they are drawn
         private var last: Pair<Board, List<WholePiece>>? = null
+
+        /** SCENARIOS-29: a thing that is no piece ([TableScatter]): drawn over cell [at], known to no rule. */
+        internal fun loose(at: Pos, surface: Surface, plain: Int, turned: Boolean, parts: List<Part>, upright: Boolean = false) = WholePiece(listOf(at), surface, plain, turned, true, parts, upright)
 
         /** The whole pieces of [board]. A cell with such a look that is in no piece, or in one of another shape (two beams in a ruin), is not among them. */
         fun of(board: Board): List<WholePiece> {
@@ -208,14 +223,23 @@ class WholePiece private constructor(
                 // SCENARIOS-29
                 Dress.PILLBOX -> made(Surface.CONCRETE, TableMeshes.CONCRETE) {
                     // walls as thick as their cells, cast in one with the edge of the roof; it runs on over the slits and the doors
-                    val roof = 3.04
+                    val roof = 3.04; val themed = TableLook.of(board) != null
                     for ((i, at) in own.withIndex()) {
                         val (a, c) = at; val ob = board.obstacleAt(cells[i]); val rgb = if ((i * 7) % 5 == 0) 0x6E6B62 else if ((i * 3) % 4 == 0) 0x7E7B71 else TableMeshes.CONCRETE
-                        val low = if (ob >= 3) 0.0 else if (ob > 0) 2.3 else if (abs(a) > len - 1 || abs(c) > wid - 1) 2.7 else continue
-                        box(a - 0.5, a + 0.5, low, roof, c - 0.5, c + 0.5, rgb)
-                        if (ob in 1..2) box(a - 0.5, a + 0.5, 0.0, ob + 0.02, c - 0.5, c + 0.5, rgb)
+                        val low = if (ob >= 3) 0.0 else if (ob > 0) (if (themed) SLIT else 2.3) else if (abs(a) > len - 1 || abs(c) > wid - 1) (if (themed) 2.6 else 2.7) else continue
+                        // SCENARIOS-29: the outer faces lean, drawn by the table; the wall behind them stands as far in as they do at the top
+                        val k = if (themed) LEAN else 0.0; val a0 = maxOf(a - 0.5, -len + k); val a1 = minOf(a + 0.5, len - k); val c0 = maxOf(c - 0.5, -wid + k); val c1 = minOf(c + 0.5, wid - k)
+                        box(a0, a1, low, if (themed) 2.8 else roof, c0, c1, rgb)
+                        if (themed) box(a - 0.5, a + 0.5, 2.78, roof, c - 0.5, c + 0.5, rgb)
+                        if (ob in 1..2) box(a0, a1, 0.0, ob + 0.02, c0, c1, rgb)
+                    }
+                    if (themed) {
+                        // SCENARIOS-29: the lip of its roof slab, and the cross its garrison cast on it
+                        for (s in listOf(-1.0, 1.0)) { box(-len - 0.1, len + 0.1, 2.78, 3.08, s * (wid - 0.02), s * (wid + 0.1), 0x6A675E); box(s * (len - 0.02), s * (len + 0.1), 2.78, 3.08, -wid, wid, 0x6A675E) }
+                        box(len - 0.62, len - 0.36, 3.04, 4.0, -0.13, 0.13, 0x7E7B71); box(len - 0.6, len - 0.38, 3.52, 3.74, -0.4, 0.4, 0x7E7B71)
                     }
                 }
+
                 Dress.FELLED_TREE -> wood {
                     val bark = 0x3E3226; val wood = 0x4A3B2C; val pale = 0x8A7450
                     box(-len + 0.05, -len + 0.3, 0.0, 0.95, -0.55, 0.45, bark)                                 // the roots, torn out of the ground
@@ -251,13 +275,33 @@ class WholePiece private constructor(
                     box(len - 0.02, len + 0.3, 0.0, 1.0, -wid, wid, 0x4A3E30); box(len - 0.02, len + 0.15, 1.0, 2.8, -wid + 0.6, wid - 0.9, 0x54462F)
                     beam(len - 1.6, wid + 0.2, len + 0.1, wid + 0.45, 0.16, 0.0, listOf(1.9, 0.2), 0x6A4C2C, 0.16)    // a pit prop thrown out with the earth
                 }
-                Dress.STRONGPOINT -> wood {
+                // SCENARIOS-29: one of a broken outline, on a table with a setting, has only the posts its walls are drawn with
+                Dress.STRONGPOINT -> if (TableLook.of(board) == null || cells.size == f.w * f.h) wood {
                     val post = 0x4E3B27; val top = cells.maxOf { board.groundAt(it) }.toDouble()
                     for (s in listOf(-1.0, 1.0)) box(len - 0.1, len + 0.08, 0.0, top, s * (wid - 0.1), s * (wid + 0.08), post)
                     for (y in listOf(top * 0.32, top * 0.68)) { box(len, len + 0.07, y, y + 0.2, -wid, wid, post); box(-len, len, y, y + 0.2, -wid - 0.07, -wid, post) }
                     box(-len - 0.08, -len + 0.1, 0.0, top, -wid - 0.08, -wid + 0.1, post)
                 }
-                Dress.STONEWORK, Dress.CANAL, Dress.GUN_PIT, Dress.CRATER, null -> {}
+                Dress.CROSS -> made(Surface.LIMESTONE, 0x8E8570) {
+                    // a tall stone cross on a stepped base, chipped by splinters, the stones of its foot fallen about
+                    val pale = 0x8E8570; val dark = 0x7E7662
+                    box(-len + 0.12, len - 0.12, 0.3, 0.55, -wid + 0.12, wid - 0.12, dark); box(-len + 0.34, len - 0.34, 0.55, 0.85, -wid + 0.34, wid - 0.34, pale)
+                    beam(0.0, -0.26, 0.0, 0.26, 0.46, 0.85, listOf(1.5, 1.5), pale); beam(0.0, -0.13, 0.0, 0.13, 0.22, 1.5, listOf(3.55, 3.5), pale)
+                    beam(0.0, -0.82, 0.0, 0.62, 0.2, 0.0, listOf(2.95, 2.95), pale, 0.26); beam(0.0, 0.62, 0.0, 0.78, 0.2, 0.0, listOf(2.95, 2.75), dark, 0.18)       // one arm broken short
+                    beam(len - 0.5, wid - 0.4, len - 0.1, wid - 0.1, 0.3, 0.0, listOf(0.5, 0.34), dark); beam(-len + 0.1, -wid + 0.3, -len + 0.4, -wid + 0.1, 0.24, 0.0, listOf(0.5, 0.42), pale)
+                }
+                Dress.SHRINE -> {
+                    // a wooden shrine under a pitched roof, a great shell standing in it
+                    wood {
+                        val oak = 0x5E4A32; val a = len - 0.14; val c = wid - 0.14
+                        for (s in listOf(-1.0, 1.0)) for (e in listOf(-1.0, 1.0)) box(e * a - 0.09, e * a + 0.09, 0.3, 2.2, s * c - 0.09, s * c + 0.09, oak)
+                        box(-a - 0.05, -a + 0.05, 0.3, 2.2, -c, c, 0x6E5638); for (s in listOf(-1.0, 1.0)) { box(-a, a, 0.3, 0.75, s * c - 0.05, s * c + 0.05, 0x6E5638); box(-a, a, 1.95, 2.2, s * c - 0.07, s * c + 0.07, oak) }
+                        box(-0.5, 0.5, 0.3, 0.6, -0.5, 0.5, 0x7A6040)
+                    }
+                    made(Surface.ROOFTILES, 0x74432F) { for (s in listOf(-1.0, 1.0)) beam(0.0, 0.0, 0.0, s * (wid + 0.12), 2 * len + 0.2, 2.0, listOf(3.05, 2.12), 0x74432F, 0.1) }
+                    iron { drum(0.0, 0.0, 0.3, 0.6, 1.35, 0x5A5E4C); drum(0.0, 0.0, 0.2, 1.35, 1.65, 0x6A6E58); drum(0.0, 0.0, 0.31, 0.72, 0.82, 0xA08040); box(len + 0.05, len + 0.1, 2.2, 2.75, -0.04, 0.04, 0x8E8A7E); box(len + 0.05, len + 0.1, 2.5, 2.58, -0.16, 0.16, 0x8E8A7E) }
+                }
+                Dress.STONEWORK, Dress.CANAL, Dress.GUN_PIT, Dress.CRATER, Dress.COTTAGE, Dress.FARMHOUSE, Dress.FACTORY, Dress.CHURCH, Dress.FORT, null -> {}
             }
             return out
         }

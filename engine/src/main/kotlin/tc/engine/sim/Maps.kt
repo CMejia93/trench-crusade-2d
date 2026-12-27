@@ -51,10 +51,12 @@ class MapLayout(
     val paving: List<Paving> = emptyList(),
     /** SCENARIOS-24: the Deployment Zones are dug as trenches ([Maps.board]); false for a table whose zones hold only what its placements put there. */
     val digs: Boolean = true,
+    /** SCENARIOS-29: the kind of place it is: drawing only ([Board.setting]). */
+    val setting: Setting = Setting.PLAIN,
 ) {
     /** This layout with some of it changed, its texts kept as they are stored (SCENARIOS-16). */
-    fun with(id: String = this.id, name: String = this.name, placements: List<Placement> = this.placements, levels: List<Int> = this.levels, mirror: Boolean = this.mirror, paving: List<Paving> = this.paving) =
-        MapLayout(id, name, w, h, placements, blurbRaw, levels, sceneRaw, logicRaw, madeFor, fixedTournamentLayout, profileId, seed, objectives, zone, mirror, paving, digs)
+    fun with(id: String = this.id, name: String = this.name, placements: List<Placement> = this.placements, levels: List<Int> = this.levels, mirror: Boolean = this.mirror, paving: List<Paving> = this.paving, setting: Setting = this.setting) =
+        MapLayout(id, name, w, h, placements, blurbRaw, levels, sceneRaw, logicRaw, madeFor, fixedTournamentLayout, profileId, seed, objectives, zone, mirror, paving, digs, setting)
 
     /** The texts of a table of the collection are catalog keys (APP-64): the player reads them in the language in use; a generated or loaded table holds its own text. */
     internal val blurbRaw = blurb; internal val sceneRaw = scene; internal val logicRaw = logic
@@ -83,25 +85,6 @@ object Maps {
 
     /** SCENARIOS-21: six real places, each built for one scenario ([Places]), in place of the six hand-made tables of SCENARIOS-7. */
     val places: List<MapLayout> get() = Places.all
-
-    /**
-     * SCENARIOS-22: Hunt for Heroes' own table (Rulebook p.80), a plain No Man's Land that holds what the scenario asks for: four ruined buildings on its four
-     * objectives, at (18,8), (18,28), (11,18) and (25,18) from the top left corner. SCENARIOS-20 and SCENARIOS-21 give the scenario a place of its own later.
-     */
-    val brokenManors = MapLayout(
-        "broken-manors", "Broken Manors", W, H, listOf(
-            O(TP.objectiveRuin(8, 6, 1, "Ruined manor"), 14, 5, 4, 3, "obj-q1"),
-            O(TP.objectiveRuin(8, 6, 0, "Ruined chapel"), 8, 15, 3, 3, "obj-q2"),
-            S(TP.gunDeck(6, 4), 8, 0, "deck"),
-            S(TP.scaffoldTower(4, 5), 24, 9, "tower"),
-            S(TP.statue(TerrainPieces.StatueFigure.ANGEL), 16, 13),
-            S(TP.sandbagsV(4), 10, 7),
-            S(TP.supplyDump(), 24, 3),
-            S(TP.rubbleHeap(1, "Rubble spill"), 9, 12),
-        ),
-        "map.broken_manors_blurb", levels = listOf(3, 5),
-        scene = "map.broken_manors_scene", logic = "map.broken_manors_logic", madeFor = listOf("II"),
-    )
 
     /**
      * SCENARIOS-22: The High Ground's own table (Rulebook p.96-97), a plain one that holds what the scenario asks for: five pieces 3" or more apart on its five
@@ -193,7 +176,7 @@ object Maps {
         scene = "map.scorched_fields_scene", logic = "map.scorched_fields_logic", madeFor = listOf("VI"), digs = false,
     )
     /** SCENARIOS-22: the plain tables of scenarios whose rules ask for pieces no other table has. */
-    val scenarioTables = listOf(brokenManors, fiveSummits, trenchLine, armouredTrain, scorchedFields)
+    val scenarioTables = listOf(fiveSummits, trenchLine, armouredTrain, scorchedFields)
 
     /** A generated table of the collection: a profile and a seed, with a name and texts of its own (catalog keys). Its seed gives a legal table at the first attempt. [also]: scenarios it serves beside I. */
     class Preset(val id: String, val name: String, val profile: MapProfile, val seed: Long, val also: List<String> = emptyList())
@@ -221,7 +204,7 @@ object Maps {
     }
     private fun relabel(l: MapLayout, pr: Preset): MapLayout {
         val key = "map." + pr.id.replace('-', '_')
-        return MapLayout(pr.id, pr.name, l.w, l.h, l.placements, key + "_blurb", l.levels, key + "_scene", l.logicRaw, l.madeFor + pr.also, l.fixedTournamentLayout, l.profileId, l.seed, l.objectives, l.zone, l.mirror, l.paving)
+        return MapLayout(pr.id, pr.name, l.w, l.h, l.placements, key + "_blurb", l.levels, key + "_scene", l.logicRaw, l.madeFor + pr.also, l.fixedTournamentLayout, l.profileId, l.seed, l.objectives, l.zone, l.mirror, l.paving, l.digs, l.setting)
     }
 
     /** The table Claim No Man's Land is played on unless another is picked. */
@@ -356,7 +339,7 @@ object Maps {
         val paved = HashMap<Pos, Paved>()
         for (r in l.paving) for (y in r.y until r.y + r.h) for (x in r.x until r.x + r.w) Pos(x, y).let { if (x in 0 until l.w && y in 0 until l.h && it !in dug) paved[it] = Paved(r.surface, r.turned) }
         val rim = rimOf(l)
-        if (rim == 0) return Board(l.w, l.h, t.toList(), ht.toList(), sections, ob.toList(), lk.toList(), features, smoke, ladders = ladders, zoneDepth = l.zone, decks = decks, paving = paved)
+        if (rim == 0) return Board(l.w, l.h, t.toList(), ht.toList(), sections, ob.toList(), lk.toList(), features, smoke, ladders = ladders, zoneDepth = l.zone, decks = decks, paving = paved, setting = l.setting)
         // SCENARIOS-11: the battlefield is painted [rim] columns in from each side edge; the rim beyond it is the zone trench's outer bank, a 3" bank no
         // model enters (Terrain.WALL) and no part of the battlefield. SCENARIOS-12: [PARAPET] columns go in past each zone, before No Man's Land: the zone
         // trench's inner bank on its rows ([TerrainPieces.zoneParapet]); on the other rows level ground, or the piece that stands across the zone's front
@@ -414,7 +397,7 @@ object Maps {
         }
         // a thick section stands on No Man's Land's first columns too
         wpaved.keys.removeAll(bank.keys)
-        return Board(bw, l.h, wt, wh, sections.map { s -> s.map(::sh) }, wo, wl, wf, wsmoke, ladders = wladders, zoneDepth = l.zone, rim = rim, parapet = par, decks = decks.mapKeys { sh(it.key) }, paving = wpaved)
+        return Board(bw, l.h, wt, wh, sections.map { s -> s.map(::sh) }, wo, wl, wf, wsmoke, ladders = wladders, zoneDepth = l.zone, rim = rim, parapet = par, decks = decks.mapKeys { sh(it.key) }, paving = wpaved, setting = l.setting)
     }
 
     /** SCENARIOS-11: the rim a table of book zones (6") gets beyond each side edge of its battlefield, 2" (SCENARIOS-14); a table saved with 3" zones has none. */
