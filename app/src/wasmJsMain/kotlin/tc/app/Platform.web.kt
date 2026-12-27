@@ -154,16 +154,22 @@ class LocalPrefs(name: String) : Prefs {
     override fun clear() { keys().forEach { localStorage.removeItem(it) } }
 }
 
-private suspend fun fetchBytes(path: String): ByteArray? {
-    val r = runCatching { window.fetch(path).await<Response>() }.getOrNull() ?: return null
-    if (!r.ok) return null
+/** The file at [path] of the site, or null. A figure's or the table's surfaces' are asked for again when they do not come (APP-248). */
+private suspend fun fetchBytes(path: String): ByteArray? =
+    if (path.startsWith("sprites/") || path.startsWith("terrain/")) askAgain(path) { fetchOnce(path) } else runCatching { fetchOnce(path) }.getOrNull()
+
+private suspend fun fetchOnce(path: String): ByteArray {
+    val r = window.fetch(path).await<Response>()
+    if (!r.ok) throw if (r.status.toInt() == 404) NotThere() else IllegalStateException("status ${r.status}")
     val b = Int8Array(r.arrayBuffer().await<ArrayBuffer>())
     return timedPart("copy") { ByteArray(b.length) { b[it] } }
 }
 
 private suspend fun fetchText(path: String): String? = fetchBytes(path)?.decodeToString()
 
-private fun fetchPicture(url: String): Promise<JsAny> = js("fetch(url).then(r => r.blob()).then(createImageBitmap)") // a page that says "not found" is no picture: it fails too
+/** The picture at [url] as the browser unpacks it; null: there is none (404). */
+private fun fetchPicture(url: String): Promise<JsAny?> =
+    js("fetch(url).then(r => r.ok ? r.blob().then(createImageBitmap) : r.status === 404 ? null : Promise.reject(Error('status ' + r.status)))")
 
 /**
  * The sprite sheets on the site, under `sprites/`, packed by `tools/pack_web_sprites.py` (BUILD-23): `sprites/index.json` lists them as
@@ -175,12 +181,13 @@ internal object SiteFigures : FigureSource {
     private var folders: Map<String, String>? = null
     private val bundles = HashMap<String, Bundle>()
 
-    override suspend fun folders(): Map<String, String> = folders ?: run {
-        val map = fetchText("sprites/index.json")?.let { runCatching { Json.parseToJsonElement(it) }.getOrNull() }
-            ?.let { it as? JsonObject }
-            ?.mapValues { (_, v) -> (v as? JsonPrimitive)?.content.orEmpty() }.orEmpty()
-        map.also { folders = it }
-    }
+    private val listing = Mutex()
+    /** APP-248: the list is kept only when it came and could be read; the lock makes two callers share one request. */
+    override suspend fun folders(): Map<String, String> = listing.withLock {
+        folders ?: fetchText("sprites/index.json")
+            ?.let { text -> runCatching { Json.parseToJsonElement(text).jsonObject }.onFailure { println("TC-load:sprites/index.json: ${it.message}") }.getOrNull() }
+            ?.mapValues { (_, v) -> (v as? JsonPrimitive)?.content.orEmpty() }?.also { folders = it }
+    }.orEmpty()
 
     override fun foldersNow(): Map<String, String>? = folders
 
@@ -206,7 +213,8 @@ internal object SiteFigures : FigureSource {
     /** APP-120: the whole of [sheet] as the browser unpacks it, with its atlas. */
     suspend fun whole(sheet: String): Pair<SpriteAtlas, JsAny>? {
         val a = bundle(folders()[sheet] ?: return null)?.sheets?.get(sheet)?.jsonObject ?: return null
-        val picture = runCatching { fetchPicture("sprites/sheets/$sheet.webp").await<JsAny>() }.getOrNull() ?: return null
+        val url = "sprites/sheets/$sheet.webp"
+        val picture = askAgain(url) { fetchPicture(url).await<JsAny?>() ?: throw NotThere() } ?: return null
         return SpriteAtlas.parse(a.getValue("atlas").toString()) to picture
     }
 

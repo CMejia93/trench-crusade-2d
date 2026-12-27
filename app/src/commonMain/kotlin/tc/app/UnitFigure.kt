@@ -12,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import androidx.compose.ui.unit.Dp
@@ -22,26 +23,52 @@ import kotlinx.coroutines.withContext
 import tc.engine.play.SpriteAnim
 import tc.engine.play.SpriteRows
 
+/** APP-248: what a load throws when what it asks for does not exist (a 404): it is not asked again. */
+internal class NotThere : Exception("404")
+
+/**
+ * APP-248: runs [load] up to three times, [pause]ing 0.5 s and then 2 s between, and gives null after the third failure, or at once on [NotThere].
+ * Each failure is one console line saying [what] and why.
+ */
+internal suspend fun <T : Any> askAgain(what: String, pause: suspend (Long) -> Unit = { delay(it) }, load: suspend () -> T): T? {
+    val waits = longArrayOf(500, 2000)
+    for (i in 0..waits.size) {
+        try {
+            return load()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            println("TC-load $what: ${e.message}")
+            if (e is NotThere || i == waits.size) break
+        }
+        pause(waits[i])
+    }
+    return null
+}
+
 /**
  * APP-36 S6: the models' sprite figures outside the 3D table: the idle row of each sheet, read once and kept (about 0.3 MB each). APP-118: the sheets come
  * from a [FigureSource] (the app's assets on Android, the site on the web).
  */
 internal object Figures {
     class Idle(val row: ImageBitmap, val anim: SpriteAnim, val frame: Int)
-    private val kept = HashMap<String, Idle?>()
+    private val kept = HashMap<String, Idle>()
     private val lock = Mutex()
 
     /** APP-135: the idle row of the sheet named [sheet] (`praetor`, `hell-knight-a`); null when there is none. */
     suspend fun idleSheet(src: FigureSource, sheet: String): Idle? = lock.withLock {
         if (sheet !in src.folders()) return null
-        kept.getOrPut(sheet) { runCatching { src.idleRow(sheet) }.getOrNull() }
+        row(src, sheet)
     }
 
     /** The idle row for [modelId], its [look]-th variation; null when no sheet draws it. */
     suspend fun idle(src: FigureSource, modelId: String, look: Int = 0): Idle? = lock.withLock {
         val name = SpriteRows.sheetFor(modelId, look, src.folders().keys) ?: return null
-        kept.getOrPut(name) { runCatching { src.idleRow(name) }.getOrNull() }
+        row(src, name)
     }
+
+    /** APP-248: only a row that came is kept: one that did not is asked for again the next time. */
+    private suspend fun row(src: FigureSource, sheet: String): Idle? = kept[sheet] ?: runCatching { src.idleRow(sheet) }.getOrNull()?.also { kept[sheet] = it }
 }
 
 /** APP-146: the square of an idle frame [UnitFigure] draws. */
@@ -71,7 +98,7 @@ internal const val FIGURE_ALPHA_MIN = 96
 
 /** Where the figures' sprite sheets are read from. */
 internal interface FigureSource {
-    /** Every sheet by name, with its faction folder (`praetor` to `sultanate`). */
+    /** Every sheet by name, with its faction folder (`praetor` to `sultanate`); empty when the list did not come, and asked for again the next time. */
     suspend fun folders(): Map<String, String>
     /** The same when it can be told without waiting, else null. */
     fun foldersNow(): Map<String, String>?
