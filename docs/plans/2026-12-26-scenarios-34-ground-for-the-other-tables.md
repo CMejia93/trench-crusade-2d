@@ -74,6 +74,9 @@ Commit: `SCENARIOS: SCENARIOS-34 P2 the Armoured Train across open fields (Ruleb
 ## Amendment (2026-12-27, SCENARIOS-35)
 SCENARIOS-35 is planned and does not wait for this item. If it is in first, P1 step 3 (`TableStore.copyOf` passing on `setting` and `digs`) and its copy test are done: only check them. The 2D map builder then draws no loose things, so look at P1's random tables there in the 3D look or in a match.
 
+## Amendment (2026-12-27, SCENARIOS-31)
+SCENARIOS-31 is planned: III gets a hand-made table of its own, with its own ground, and Burnt Convoy stops being III's. Burnt Convoy still gets `CLAY` here. If the new table is in first, check only that it has a ground; if not, SCENARIOS-31 sets it. PR 279 (SCENARIOS-25 part 1) is merged, so P2 waits for SCENARIOS-33 only.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
