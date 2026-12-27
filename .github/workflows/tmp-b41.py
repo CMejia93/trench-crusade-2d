@@ -1,3 +1,4 @@
+import functools; print = functools.partial(print, flush=True)
 import subprocess as sp, time, re, os, sys, html
 os.makedirs("shots", exist_ok=True)
 def adb(*a, inp=None, ok=False):
@@ -5,7 +6,17 @@ def adb(*a, inp=None, ok=False):
     if r.returncode and not ok: print("adb", a[:6], r.stdout[-300:], r.stderr[-300:])
     return r.stdout
 sh = lambda c, **k: adb("shell", c, **k).decode(errors="replace")
-def shot(n): open(f"shots/{n}.png", "wb").write(adb("exec-out", "screencap", "-p"))
+def shot(n):
+    import base64, io
+    from PIL import Image
+    d = adb("exec-out", "screencap", "-p"); open(f"shots/{n}.png", "wb").write(d)
+    im = Image.open(io.BytesIO(d)).convert("RGB"); im.thumbnail((700, 700)); b = io.BytesIO(); im.save(b, "JPEG", quality=55)
+    print(f"IMG {n} {base64.b64encode(b.getvalue()).decode()}")
+def crash(p):
+    c = sh("logcat -d -b crash"); c = "\n".join(l for l in c.splitlines() if "beginning of" not in l)
+    need(not c.strip(), p + ": no crash")
+    for l in c.splitlines()[:45]: print("CR", l[:400])
+    sh("logcat -b crash -c")
 def ui():
     sh("rm -f /sdcard/u.xml; uiautomator dump /sdcard/u.xml", ok=True)
     x = sh("cat /sdcard/u.xml", ok=True)
@@ -30,10 +41,7 @@ def need(c, w):
     print("OK  " if c else "FAIL", w)
     if not c: fail.append(w)
 def match(p):
-    tap("Quick match"); tap("Roll the match", "Start")
-    f = find("Start", wait=30); shot(p + "-briefing")
-    if f and "▶" in f[0]: tap("▶  Start")
-    else: tap("▶  Start", wait=20)
+    tap("Quick match"); find("▶  Start"); shot(p + "-briefing"); tap("▶  Start")
     r = tap("Deploy rest", wait=180); shot(p + "-deploy"); need(bool(r), p + ": match opened")
     time.sleep(15); shot(p + "-match-a")
     print("labels", [a for a, _ in ui()][:40])
@@ -43,20 +51,22 @@ def match(p):
         if f:
             b = f[0][1]; sh(f"input tap {(b[0]+b[2])//2} {(b[1]+b[3])//2}"); print("switch to", f[0][0]); time.sleep(20); shot(p + "-match-" + i + "-" + f[0][0])
     need(bool(sh("pidof tc.sim", ok=True).strip()), p + ": app still running")
-adb("root"); adb("wait-for-device"); time.sleep(3)
+adb("root"); sh("settings put secure immersive_mode_confirmations confirmed"); adb("wait-for-device"); time.sleep(3)
 print(adb("install", "up/old.apk").decode())
 start(); time.sleep(10); shot("old-menu"); sh("am force-stop tc.sim")
 R = '[{"name":"BUILD41 KEEP","models":{"lieutenant":1,"yeoman":3},"budget":700}]'
 xml = "<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map>\n    <string name=\"list\">" + R.replace('"', "&quot;") + "</string>\n</map>\n"
 print(adb("shell", "run-as tc.sim sh -c 'mkdir -p shared_prefs && cat > shared_prefs/rosters.xml'", inp=xml.encode()).decode())
 start(); need(bool(find("1 saved warband")), "old: the warband is saved"); shot("old-menu-saved")
-match("old"); sh("am force-stop tc.sim"); sh("logcat -c")
+match("old"); crash("old")
+for k in (2, 3): sh("am force-stop tc.sim"); start(); match(f"old{k}"); crash(f"old{k}")
+sh("am force-stop tc.sim"); sh("logcat -c")
 v = lambda: re.findall(r"versionName=\S+|versionCode=\d+|firstInstallTime=.*|flags=\[.*", sh("dumpsys package tc.sim"))[:4]
 print(v())
 o = sp.run(["adb", "install", "-r", "up/new.apk"], capture_output=True, text=True); print(o.stdout, o.stderr); need("Success" in o.stdout, "new installs over old")
 print(v()); need("DEBUGGABLE" not in sh("dumpsys package tc.sim | grep -i flags="), "new: not debuggable")
 start(); need(bool(find("1 saved warband")), "new: the warband is still there"); shot("new-menu")
 need("BUILD41 KEEP" in sh("cat /data/data/tc.sim/shared_prefs/rosters.xml"), "new: rosters file kept")
-match("new")
-c = sh("logcat -d -b crash"); need(not c.replace("--------- beginning of crash", "").strip(), "new: no crash"); print(c[-2000:])
+match("new"); crash("new")
+for k in (2, 3): sh("am force-stop tc.sim"); start(); match(f"new{k}"); crash(f"new{k}")
 print("FAILED:", fail); sys.exit(bool(fail))
