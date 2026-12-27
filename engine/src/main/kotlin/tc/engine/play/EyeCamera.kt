@@ -127,7 +127,7 @@ data class EyeCamera(val eye: V3, val yaw: Double, val pitch: Double, val fovDeg
             // MOVE-17: a deck over this cell: its planks from above, its edge or underside from anywhere else
             val deck = board.deckOver(c)
             if (deck != null) {
-                val up = c.copy(up = 1); val under = deck.h - tc.engine.sim.Deck.THICKNESS
+                val up = c.copy(up = 1); val under = deck.low
                 val roof = (if (Sight.looksOver(board, up, eye.x, eye.z, eye.y, base, feet)) deck.h else deck.h + deck.ob).toDouble()
                 if (y0 >= roof - 1e-9 && y1 <= roof + Sight.POINT + 1e-9 && d.y < 0) {
                     val k = (((roof + Sight.POINT) - eye.y) / d.y).coerceIn(s0, s1)

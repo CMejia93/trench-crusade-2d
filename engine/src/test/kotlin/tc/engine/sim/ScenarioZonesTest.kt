@@ -18,14 +18,15 @@ class ScenarioZonesTest {
     private val cache = TestShared.cache
 
     @Test fun `p79 p93 p98 every scenario is played on a 36 inch square with 6 inch zones and 24 inches between them`() {
-        for (s in Scenario.all - Scenario.VI) {   // 40" and 28" (p.86): DragonTest
+        for (s in Scenario.all + Scenario.V - Scenario.VI) {   // 40" and 28" (p.86): DragonTest
             val b = s.board()
             assertEquals(6, s.zoneDepth, s.id)
             // SCENARIOS-14: inside a 2" rim on each side edge, a 2" parapet between each zone and No Man's Land (44" board, 36" layout)
-            assertEquals(36 to 36, b.layoutWidth to b.height, s.id)
-            assertEquals(44, b.width, s.id)
+            val size = if (s == Scenario.V) 48 else 36   // SCENARIOS-25 (Rulebook p.84)
+            assertEquals(size to size, b.layoutWidth to b.height, s.id)
+            assertEquals(size + 8, b.width, s.id)
             assertEquals(6, b.zoneDepth, s.id)
-            assertEquals(24, b.stripRight - b.stripLeft + 1, s.id)
+            assertEquals(size - 12, b.stripRight - b.stripLeft + 1, s.id)
         }
     }
 
@@ -84,7 +85,7 @@ class ScenarioZonesTest {
 
     @Test fun `every table of the collection is the book's square and passes the validator's hard checks`() {
         for (l in Maps.all) {
-            val side = if (l.id == Scenario.VI.mapId) 40 else 36   // Dragon Hunt is played on 40" (Rulebook p.86)
+            val side = if (l.id == Scenario.VI.mapId) 40 else if (l === Maps.armouredTrain) 48 else 36   // Dragon Hunt is played on 40" (Rulebook p.86), Armoured Train on 48" (p.84)
             assertEquals(side to side, l.w to l.h, l.id)
             assertEquals(6, l.zone, l.id)
             val r = MapValidator.validate(l)

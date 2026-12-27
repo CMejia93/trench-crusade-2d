@@ -144,6 +144,7 @@ object TableMeshes {
             Dress.WAGON -> if (g > 0) Ground(Surface.PLANKS, 0x7A5A34, 0x5E5044) else null
             Dress.WATER_TOWER, Dress.CRANE -> if (g > 0) Ground(Surface.PLANKS, 0x7A5A34) else null
             Dress.CRATER -> Ground(Surface.CHURNED, CHURNED, intArrayOf(CHURNED, 0x4A3F30, 0x393025, 0x2A231B)[(-g).coerceIn(0, 3)])          // darker the deeper it lies: it is read from above too
+            Dress.EMBANKMENT -> Ground(Surface.RUBBLE, 0x6A5E50, 0x5A5248)
             Dress.SPOIL -> if (g > 0) Ground(Surface.CHURNED, CHURNED, 0x6E5F4B) else null
             Dress.FELLED_TREE -> Ground(Surface.SCRUB, 0x4B4B34)
             Dress.LANDSHIP -> if (g > 0) Ground(Surface.METAL, 0x4A4A3A) else null
@@ -731,7 +732,7 @@ object TableMeshes {
      */
     private fun deck(b: Builder, board: Board, p: Pos, d: Deck, over: Set<Pos>) {
         fun below(q: Pos) = if (q in over) board.groundAt(q).toDouble() else drawnTop(board, q)
-        val top = d.h.toDouble(); val low = top - Deck.THICKNESS
+        val top = d.h.toDouble(); val low = d.low
         val x0 = p.x.toDouble(); val x1 = x0 + 1; val z0 = p.y.toDouble(); val z1 = z0 + 1
         fun joins(dx: Int, dy: Int) = board.decks[p.step(dx, dy)]?.h == d.h
         // SCENARIOS-16: a walkway at most 2" wide that is longer north to south runs that way at its full width too (a catwalk or bridge turned a quarter)
@@ -745,6 +746,7 @@ object TableMeshes {
         fun toWall(dx: Int, dy: Int) = if (!joins(dx, dy) && rests(p, dx, dy)) reach else 0.0
         val ax = x0 - toWall(-1, 0); val bx = x1 + toWall(1, 0); val az = z0 - toWall(0, -1); val bz = z1 + toWall(0, 1)
         val boards = deckSurface(board, p); val tone = if (boards == Surface.CONCRETE) CONCRETE else PLANKS
+        val body = if (d.solid > 0) dressedSide(board.featureAt(p)?.dress) else null          // SCENARIOS-25: the sides of a wagon on a bridge
         b.tint = grime(p)
         b.skin(boards, boards, tone, turnTop = !ns)
         b.quad(V3(ax, top, az), V3(bx, top, az), V3(bx, top, bz), V3(ax, top, bz), TableCamera.UP, linear(tone, if (d.t == Terrain.DIFFICULT) 0.7 else 1.0))
@@ -773,7 +775,7 @@ object TableMeshes {
         for ((s, n, e) in if (turned) sides.takeLast(2) + sides.take(2) else sides) {
             val dx = n.x.toInt(); val dy = n.z.toInt()
             b.skin(boards, boards, tone)
-            fun edge(a: V3, c: V3) = b.quad(V3(a.x, low, a.z), V3(c.x, low, c.z), V3(c.x, top, c.z), V3(a.x, top, a.z), n, linear(tone, 0.65))
+            fun edge(a: V3, c: V3) = b.quad(V3(a.x, low, a.z), V3(c.x, low, c.z), V3(c.x, top, c.z), V3(a.x, top, a.z), n, linear(body?.color ?: tone, if (body != null) 1.0 else 0.65))
             if (board.decks[s]?.h == d.h) {
                 // the end of the boards that reach a wall, where the next cell's do not
                 if (dx != 0) { if (az < z0 && !rests(s, 0, -1)) edge(V3(e.first.x, 0.0, az), V3(e.first.x, 0.0, z0)); if (bz > z1 && !rests(s, 0, 1)) edge(V3(e.first.x, 0.0, z1), V3(e.first.x, 0.0, bz)) }
@@ -784,7 +786,8 @@ object TableMeshes {
             if (dx != 0) (if (dx < 0) ax else bx).let { edge(V3(it, 0.0, az), V3(it, 0.0, bz)) } else (if (dy < 0) az else bz).let { edge(V3(ax, 0.0, it), V3(bx, 0.0, it)) }
             if (rests(p, dx, dy)) continue
             val side = s.flat
-            if (ladder && board.inBounds(side) && top - below(side) > 1) { ladder(b, a, c, n, below(side), top); ladder = false }
+            fun foot() = board.decks[s]?.takeIf { it.h < d.h }?.h?.toDouble() ?: below(side)       // SCENARIOS-25: down to the bridge, not to the ground under it
+            if (ladder && board.inBounds(side) && top - foot() > 1) { ladder(b, a, c, n, foot(), top); ladder = false }
             if (d.post && !held && ground < low - 1e-9) {
                 val cx = (a.x + c.x) / 2 - n.x * half * 1.5; val cz = (a.z + c.z) / 2 - n.z * half * 1.5
                 b.skin(boards, boards, tone, turnSide = true)
