@@ -16,7 +16,10 @@ import tc.engine.sim.USED_AT_DEPLOYMENT
 @Serializable enum class Outcome(val cvp: Int) { WIN(15), DRAW(10), LOSS(7) }   // Campaign Victory Points, Rulebook p.50
 
 /** A Glorious Deed done in a game. [model]: the campaign model that did it, or null when the deed is the warband's (Hold Your Ground, Trench Raider, Victory or Death). */
-@Serializable data class DeedDone(val name: String, val model: Int? = null)
+@Serializable data class DeedDone(val name: String, val model: Int? = null) {
+    /** The Glory Points it brings: 1 (Rulebook p.52), and 2 for Dragon Slayer (VI, p.88). */
+    val glory get() = if (name == "Dragon Slayer") 2 else 1
+}
 
 /** What a campaign must know of one side of a game that is over, by the ids of its [CampaignModel]s. */
 @Serializable
