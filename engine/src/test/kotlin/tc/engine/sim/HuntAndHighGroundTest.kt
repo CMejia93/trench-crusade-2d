@@ -30,6 +30,8 @@ class HuntAndHighGroundTest {
         for (m in models) m.toughUsed = true
         return g
     }
+    /** II on the plain table it had before the Command Post: the squares below are that one's. */
+    private val hunting = Scenario.II.withMap(TestTables.brokenManors)
     private val sixes get() = ScriptedRng(List(80) { 6 })
     private fun GameState.strike(a: Int = 0, t: Int = 1, dive: Boolean = false) { val m = models[a]; resolveAttack(m, meleeWeapons(m).first(), models[t], sixes, dive = dive) }
     private fun GameState.shoot(a: Int = 0, t: Int = 1) { val m = models[a]; resolveAttack(m, rangedWeapons(m).first(), models[t], sixes) }
@@ -41,10 +43,10 @@ class HuntAndHighGroundTest {
 
     @Test fun `each table has its scenario's objectives where the book's map shows them (p80, p96)`() {
         fun layout(sc: Scenario) = sc.objectives.map { Pos(it.x - 4, it.y) }.toSet()
-        assertEquals(setOf(Pos(18, 8), Pos(17, 27), Pos(11, 18), Pos(24, 17)), layout(Scenario.II))
+        assertEquals(setOf(Pos(18, 8), Pos(18, 28), Pos(11, 18), Pos(25, 18)), layout(Scenario.II))
         assertEquals(setOf(Pos(18, 18), Pos(10, 10), Pos(25, 25), Pos(10, 26), Pos(25, 9)), layout(Scenario.XI))
         val b = Scenario.II.board()
-        assertTrue(b.objectiveFeatures.all { it.kind == FeatureKind.RUINED_BUILDING }, "ruined buildings (p.80)")
+        assertEquals(3, b.objectiveFeatures.count { it.kind == FeatureKind.RUINED_BUILDING }, "ruined buildings where the place allows it (p.80): the fourth is a signal post")
         val c = Scenario.XI.board()
         assertEquals(listOf(5, 5, 5, 5, 6), Scenario.XI.objectives.map { c.objectiveHeight(it) }.sorted(), "at least 5 inches, the middle one tallest (p.97)")
         val pieces = Scenario.XI.objectives.map { c.objectiveArea(it) }
@@ -55,8 +57,8 @@ class HuntAndHighGroundTest {
     @Test fun `a table of another size, or without the pieces the scenario asks for, is refused`() {
         val small = MapLayout("old", "Old", 43, 37, emptyList(), zone = 3)
         for (sc in Scenario.all) assertEquals(sc != Scenario.SKIRMISH, sc.misfit(small) != null, sc.id)
-        assertNotNull(Scenario.II.misfit(Places.crossroads)); assertNotNull(Scenario.XI.misfit(Places.crossroads)); assertNotNull(Scenario.XI.misfit(Maps.brokenManors))
-        assertNull(Scenario.II.misfit(Maps.brokenManors)); assertNull(Scenario.XI.misfit(Maps.fiveSummits))
+        assertNotNull(Scenario.II.misfit(Places.crossroads)); assertNotNull(Scenario.XI.misfit(Places.crossroads)); assertNotNull(Scenario.XI.misfit(TestTables.brokenManors))
+        assertNull(Scenario.II.misfit(TestTables.brokenManors)); assertNull(Scenario.XI.misfit(Maps.fiveSummits))
     }
 
     @Test fun `the rules travel with the scenario to another table and another device`() {
@@ -81,25 +83,25 @@ class HuntAndHighGroundTest {
     // ---------- II Hunt for Heroes ----------
 
     @Test fun `II scores 1 VP for an objective within 1 inch and 1 more for controlling it, each Turn (p80)`() {
-        val o = Scenario.II.objectives[0]
+        val o = hunting.objectives[0]
         val beside = Pos(o.x - 5, o.y)   // against the west wall of the manor, outside
-        assertFalse(beside in Scenario.II.board().objectiveArea(o))
-        val g = game(Scenario.II, Triple(0, soldier, o), Triple(1, soldier, beside))
+        assertFalse(beside in hunting.board().objectiveArea(o))
+        val g = game(hunting, Triple(0, soldier, o), Triple(1, soldier, beside))
         g.endTurn(SeededRng(1))
         assertEquals(listOf(2, 1), g.vp.toList())
-        val far = game(Scenario.II, Triple(0, soldier, o), Triple(1, soldier, Pos(beside.x - 2, o.y)))
+        val far = game(hunting, Triple(0, soldier, o), Triple(1, soldier, Pos(beside.x - 2, o.y)))
         far.endTurn(SeededRng(1))
         assertEquals(listOf(2, 0), far.vp.toList())
     }
 
     @Test fun `APP-242 II leads with the 1 VP of a model within 1 inch, and controlling beats being near (p80)`() {
-        val o = Scenario.II.objectives[0]
+        val o = hunting.objectives[0]
         val beside = Pos(o.x - 5, o.y); val beside2 = Pos(o.x - 5, o.y + 1); val far = Pos(38, 1)
         fun check(leader: Int, points: List<Int>, mine: Pos, theirs: Pos) {
-            val g = game(Scenario.II, Triple(0, soldier, mine), Triple(1, soldier, theirs))
+            val g = game(hunting, Triple(0, soldier, mine), Triple(1, soldier, theirs))
             assertEquals(points, g.objectivePoints(o).toList(), "$mine, $theirs"); assertEquals(leader, g.objectiveLeader(o), "$mine, $theirs")
             // the forecast is the score
-            val forecast = (0..1).map { s -> Scenario.II.objectives.sumOf { g.objectivePoints(it)[s] } }; val before = g.vp.toList()
+            val forecast = (0..1).map { s -> hunting.objectives.sumOf { g.objectivePoints(it)[s] } }; val before = g.vp.toList()
             g.endTurn(SeededRng(1))
             assertEquals(forecast, (0..1).map { g.vp[it] - before[it] })
         }
@@ -109,7 +111,7 @@ class HuntAndHighGroundTest {
         check(-1, listOf(0, 0), Pos(5, 1), far)
     }
 
-    private fun hunt(vararg ms: Triple<Int, String, Pos>, turns: Int = 5): GameState = game(Scenario.II, *ms, turns = turns)
+    private fun hunt(vararg ms: Triple<Int, String, Pos>, turns: Int = 5): GameState = game(hunting, *ms, turns = turns)
 
     @Test fun `II scores 2 VP for each Mark Out of Action and 3 for an Asset that is not, at the end (p80)`() {
         val g = hunt(Triple(0, elite, Pos(5, 1)), Triple(0, soldier, Pos(5, 3)), Triple(1, elite, Pos(38, 1)), Triple(1, elite, Pos(38, 3)), Triple(1, soldier, Pos(38, 5)), turns = 1)

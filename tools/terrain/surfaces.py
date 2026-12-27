@@ -666,6 +666,339 @@ def churned(t):
         t.dots([(y + k // 3, x + k) for k in range(int(t.r.integers(4, 9)))], rgb(0x8A7450))
 
 
+# ---------- SCENARIOS-29: the ground of a place, its walls and its trench facings ----------
+def _twig(t, y, x, n, c, down=False):
+    """A stick n px long on the ground, with its shadow under it."""
+    slope = t.r.uniform(-0.7, 0.7)
+    for q in range(t.px(n)):
+        a, b = (y + q, x + int(q * slope)) if down else (y + int(q * slope), x + q)
+        t.dots([(a + 1, b + 1)], dark(c) * 0.6)
+        t.dots([(a, b)], light(c) if q % 5 else c)
+
+
+def forest(t):
+    """A wood's floor: brown leaves on dark soil, roots, twigs and moss."""
+    _soil(t, rgb(0x463827), 0.05)
+    m = (t.noise(18) > 0.72) & (t.noise(4) > 0.4)
+    t.put(m, rgb(0x4B4F2E))
+    t.put(m & (t.noise(3) > 0.75), rgb(0x5C613A))
+    for y, x in t.spots(7, 34):                                               # roots
+        _twig(t, y, x, int(t.r.integers(18, 34)), rgb(0x5A4630), t.r.random() < 0.5)
+    for y, x in t.spots(230, 5):                                              # leaves
+        c = rgb([0x7A5230, 0x8A6236, 0x6A4428, 0x94703E, 0x5E4A2C][t.r.integers(5)])
+        t.dots([(y, x), (y, x + 1), (y - 1, x + 1)], c)
+        t.dots([(y - 1, x)], light(c))
+        t.dots([(y + 1, x + 1), (y + 1, x)], dark(rgb(0x463827)))
+
+
+def forest_b(t):
+    """The same wood where nothing grows: black burnt soil, ash and charred sticks."""
+    c = rgb(0x352D25)
+    _soil(t, c)
+    t.put((t.noise(12) > 0.72) & (t.noise(3) > 0.45), rgb(0x57524A))
+    for y, x in t.spots(16, 22):
+        _twig(t, y, x, int(t.r.integers(6, 16)), rgb(0x1F1A17), t.r.random() < 0.5)
+    for y, x in t.spots(40, 11):
+        c2 = rgb([0x6A4428, 0x7A5230][t.r.integers(2)])
+        t.dots([(y, x), (y, x + 1)], c2)
+
+
+def farmyard(t):
+    """A trampled yard: olive-brown earth pressed flat, straw and hoof marks."""
+    c = rgb(0x5D4E34)
+    _soil(t, c, 0.04)
+    for y, x in t.spots(20, 18):                                              # a hoof or boot mark
+        w, h = t.px(5), t.px(3)
+        for dy in range(h):
+            t.dots([(y + dy, x + d) for d in range(w)], mid(c) if dy else dark(c))
+        t.dots([(y + h, x + d) for d in range(w)], light(c))
+    for y, x in t.spots(90, 8):                                               # straw
+        _s = rgb([0xA48C50, 0x8E7844, 0xB69E60][t.r.integers(3)])
+        k = t.r.uniform(-1, 1)
+        t.dots([(y + int(q * k), x + q) for q in range(int(t.r.integers(3, 7)))], _s)
+
+
+def farmyard_b(t):
+    """Rough grass, trodden and yellowing."""
+    _soil(t, rgb(0x514630))
+    g = rgb(0x55522F)
+    n = t.noise(22) * 0.55 + t.noise(5) * 0.45
+    on = n > 0.36
+    t.put(on, g)
+    t.put(on & (t.noise(2, 4) > 0.72), _c(g * 0.88))
+    t.put(on & (t.noise(1.5, 3) > 0.86), _c(g * 1.12))
+    for y, x in t.spots(150, 5):                                               # single blades, most of them pale and dry
+        c = rgb([0x6A6438, 0x7C7046, 0x4C4C2C, 0x86784E][t.r.integers(4)])
+        t.dots([(y - q, x + (q > 2) * (1 if x % 2 else -1)) for q in range(int(t.r.integers(2, 6)))], c)
+
+
+def wetmud(t):
+    """Ground two winters under shell fire: grey-brown slick mud, smeared, with a dull shine. No open water: that is mud's."""
+    c = rgb(0x574E43)
+    _soil(t, c, 0.05)
+    n = t.noise(22, 7) * 0.7 + t.noise(7, 3) * 0.3                            # smears lying one way
+    for k in (0.3, 0.55, 0.78):
+        up = (n > k) & ~(np.roll(n, t.px(1), 0) > k)
+        t.put(up, light(c) * 0.97)
+        t.put(np.roll(up, t.px(1), 0), _c(c * 0.7))
+    t.put(t.noise(9, 3) > 0.93, rgb(0x767066))                                # the shine
+    for y, x in t.spots(9, 28):
+        t.pebble(y, x, t.r.integers(3, 6), t.r.integers(2, 4), rgb(0x4A433B))
+
+
+def wetmud_b(t):
+    """The same mud, darker and churned by boots."""
+    c = rgb(0x443C33)
+    _soil(t, c, 0.02)
+    for y, x in t.spots(34, 13):
+        w, h = int(t.r.integers(4, 7)), int(t.r.integers(6, 10))
+        m = ((t.y - y + t.n // 2) % t.n - t.n // 2) / t.px(h) * 2, ((t.x - x + t.n // 2) % t.n - t.n // 2) / t.px(w) * 2
+        d = m[0] ** 2 + m[1] ** 2
+        t.put((d < 1.5) & (m[0] > 0.2), light(c))
+        t.put(d < 1, dark(c))
+        t.put((d < 0.6) & (m[0] > -0.2), mid(c))
+
+
+def stonedust(t):
+    """A shelled fort's yard: pale dust and stone chips."""
+    c = rgb(0x8E8672)
+    _soil(t, c, 0.04)
+    for y, x in t.spots(46, 11):
+        t.pebble(y, x, t.r.integers(3, 8), t.r.integers(2, 6), rgb([0xA39B86, 0x7E776A, 0xB0A892, 0x8A8274][t.r.integers(4)]))
+    for y, x in t.spots(120, 5):
+        t.dots([(y, x)], light(c))
+        t.dots([(y + 1, x)], dark(c))
+
+
+def stonedust_b(t):
+    """Ash over the same yard: grey, with cinders."""
+    c = rgb(0x5F5B54)
+    _soil(t, c, 0.04)
+    t.put((t.noise(14) > 0.7) & (t.noise(3) > 0.3), rgb(0x77736A))
+    for y, x in t.spots(70, 8):
+        t.dots([(y, x), (y, x + 1)], rgb(0x2C2927))
+    for y, x in t.spots(18, 20):
+        t.pebble(y, x, t.r.integers(3, 7), t.r.integers(2, 5), rgb([0x8E8672, 0x4A4642][t.r.integers(2)]))
+
+
+def clay(t):
+    """Red-ochre clay dried after a flood: plates parted by cracks, their edges curling up."""
+    c = rgb(0x7C5B3E)
+    i, inside, dy, dx = t.cells(46, 12)
+    tone = t.r.uniform(0.9, 1.08, 200)[i]
+    t.a[:] = _c(c * tone[..., None])
+    t.put((t.noise(5) > 0.8), _c(c * 0.9))
+    edge = inside < 2.6
+    t.put(edge & (dy + dx < 0), light(c))
+    t.put(edge & (dy + dx >= 0), mid(c))
+    t.put(inside < 1.1, rgb(0x3A2A1E))
+
+
+def clay_b(t):
+    """The same clay pressed smooth and oily by tracks: grey-brown, with their bars across it."""
+    c = rgb(0x5F4A37)
+    _soil(t, c, 0.06)
+    n = t.noise(20) > 0.4
+    for q in range(0, t.n, t.n // 16):
+        bar = (((t.y + (t.x // t.px(5)) % 2) % t.n) // t.px(2) == q // t.px(2)) & n & (t.noise(6) > 0.3)
+        t.put(bar, dark(c))
+        t.put(np.roll(bar, t.px(2), 0), light(c))
+    t.put(t.noise(9) > 0.965, rgb(0x3E342B))                                  # oil
+
+
+def chalk(t):
+    """Chalk thrown up from under the fields: white lumps over grey-white dust."""
+    c = rgb(0xA8A292)
+    _soil(t, c, 0.0)
+    for y, x in t.spots(60, 9):
+        t.pebble(y, x, t.r.integers(4, 10), t.r.integers(3, 7), rgb([0xC4BFB0, 0xB5AF9E, 0xD0CBBD, 0x9A9484][t.r.integers(4)]))
+    t.put((t.noise(10, 6) > 0.86), rgb(0x7C705C))
+
+
+def chalk_b(t):
+    """Scorched earth, black-brown, chalk dust in its hollows."""
+    c = rgb(0x4A3E32)
+    _soil(t, c, 0.0)
+    m = (t.noise(8, 5) > 0.76)
+    t.put(m, rgb(0x857D6D))
+    t.put(m & ~np.roll(m, 1, 0), dark(c))
+    for y, x in t.spots(20, 18):
+        t.pebble(y, x, t.r.integers(3, 6), t.r.integers(2, 5), rgb([0xB5AF9E, 0x3A322A][t.r.integers(2)]))
+
+
+def fieldstone(t):
+    """SIDE: a country wall of stones as they came from the field, in crumbling mortar."""
+    mortar = rgb(0x4A4338)
+    t.fill(mortar)
+    i, inside, dy, dx = t.cells(62, 11, 1.7)
+    cols = np.array([rgb(c) for c in (0x7D7462, 0x6B6456, 0x8C8370, 0x746650, 0x5F5B52)])[t.r.integers(0, 5, 200)][i]
+    m = inside > 1.6
+    t.a[m] = cols[m]
+    e = m & (inside < 3.4)
+    up = e & (dy * 1.4 + dx < 0)
+    t.a[up] = light(cols[up])
+    t.a[e & ~up] = dark(cols[e & ~up])
+    t.put(m & (t.noise(4) > 0.9), rgb(0x565F3E))                               # moss
+
+
+def plaster(t):
+    """SIDE: a farmhouse wall: dirty lime plaster fallen off its bricks in patches."""
+    brick(t)
+    n = t.noise(26) * 0.8 + t.noise(5) * 0.2
+    on = n > 0.36
+    c = rgb(0xA3967C)
+    t.put(on, c)
+    t.put(on & (t.noise(30, 50) > 0.6), _c(c * 0.93))
+    t.put(on & (t.noise(3, 30) > 0.9), _c(c * (0.82, 0.8, 0.76)))
+    t.put(on & ~np.roll(on, -t.px(1), 0), dark(c))                              # the broken edge and its shadow
+    t.put(~on & np.roll(on, t.px(2), 0), _c(rgb(0x7C5142) * 0.5))
+    for y, x in t.spots(4, 40):
+        t.crack(y, x, 26, dark(c) * 0.8, 0.6)
+
+
+def limestone(t):
+    """SIDE: a church's or a fort's wall: large pale dressed blocks, weathered and pocked by splinters."""
+    mortar = rgb(0x5A5447)
+    t.fill(mortar)
+    ys = _cuts(t.n, 6)
+    for i in range(6):
+        w = t.n // 3
+        off = (i % 2) * w // 2 + int(t.r.integers(0, 5))
+        for j in range(3):
+            c = rgb([0x9C927C, 0x8D8470, 0xA89E88, 0x938870][t.r.integers(4)])
+            t.block(ys[i], j * w + off, ys[i + 1] - ys[i], w, c, 1, mortar)
+    t.put(t.noise(4, 26) > 0.93, rgb(0x6E6656))                                # rain streaks
+    for y, x in t.spots(14, 20):                                               # pocks
+        t.dots([(y, x), (y, x + 1), (y + 1, x)], rgb(0x4E483D))
+        t.dots([(y + 1, x + 1), (y + 2, x)], rgb(0xBDB39C))
+
+
+def stonerubble(t):
+    """Fallen building stone, no brick in it: rubble's heap in pale stone and mortar."""
+    _soil(t, rgb(0x5C5446))
+    for y, x in t.spots(70, 8):
+        c = rgb([0x8C8370, 0x9C927C, 0x746B5B, 0x857B67][t.r.integers(4)])
+        w, h = int(t.r.integers(5, 12)), int(t.r.integers(4, 9))
+        if t.r.random() < 0.45:
+            t.block(y, x, t.px(h), t.px(w), c, 1)
+        else:
+            t.pebble(y, x, w, h, c)
+
+
+def bark(t):
+    """SIDE: a tree's bark, furrowed up and down, split to pale wood here and there."""
+    c = rgb(0x4A3D30)
+    t.fill(c)
+    v = t.noise(2.4, 22) * 0.7 + t.noise(1.2, 9) * 0.3
+    t.put(v < 0.36, _c(c * 0.6))
+    t.put((v > 0.6), light(c))
+    t.put((v > 0.6) & ~(np.roll(v, 1, 1) > 0.6), _c(c * 1.45))
+    t.put((t.noise(5, 26) > 0.9), rgb(0x8A7450))
+    t.put((t.noise(14) > 0.82) & (v > 0.4), rgb(0x3A3834))                      # scorched
+
+
+def shingles(t):
+    """A roof's shingles from above, rows overlapping, some slipped or gone."""
+    t.fill(rgb(0x2C241D))
+    ys = _cuts(t.n, 9)
+    w = t.n // 10
+    for i in range(9):
+        for j in range(10):
+            if t.r.random() < 0.07:
+                continue
+            c = rgb([0x5E5044, 0x6B5C4C, 0x54483E, 0x66543F, 0x4C4540][t.r.integers(5)])
+            t.block(ys[i] + int(t.r.integers(0, 3)), j * w + (w // 2 if i % 2 else 0), ys[i + 1] - ys[i], w, c, 1)
+
+
+def rooftiles(t):
+    """Red clay roof tiles, sooty."""
+    t.fill(rgb(0x2E1C16))
+    ys = _cuts(t.n, 9)
+    w = t.n // 8
+    for i in range(9):
+        for j in range(8):
+            if t.r.random() < 0.06:
+                continue
+            c = rgb([0x7E4430, 0x8C4E36, 0x6E3A2A, 0x774A38][t.r.integers(4)])
+            t.block(ys[i] + int(t.r.integers(0, 3)), j * w, ys[i + 1] - ys[i], w, c, 1)
+            t.a[(ys[i] + 2) % t.n:(ys[i] + 8), (j * w + w // 3) % t.n] = light(c)
+
+
+def corrugated(t):
+    """SIDE: a trench wall of corrugated iron sheets, rust running down them, held by posts."""
+    c = rgb(0x6A655C)
+    h = t.n // 16
+    for i in range(16):                                                       # waves run left to right, as the sheets lie
+        y = i * h
+        for q in range(h):
+            t.a[y + q] = [light(c), c, c, mid(c), dark(c), dark(c) * 0.7, mid(c), c][q * 8 // h]
+    rust = t.noise(12, 22) * 0.6 + t.noise(3, 10) * 0.4
+    r = rust > 0.52
+    t.a[r] = _c(t.a[r] * (1.0, 0.74, 0.56))
+    r = rust > 0.76
+    t.a[r] = _c(t.a[r] * (0.86, 0.76, 0.68))
+    for x in (0, t.n // 2 + t.px(6)):                                         # the lap of two sheets
+        t.a[:, x] = line(c)
+        t.a[:, x + 1] = light(c) * 0.9
+    t.a[0:t.px(2)] = _c(t.a[0:t.px(2)] * 0.6)
+    for y, x in t.spots(5, 34):
+        t.pebble(y, x, 3, 3, rgb(0x2A2320))
+
+
+def timberpanel(t):
+    """SIDE: a trench wall of framed panels: cross-braced timber over daubed earth."""
+    c = rgb(0x6F6A58)
+    t.fill(c)
+    v = t.noise(9) * 0.6 + t.noise(3) * 0.4
+    t.put(v < 0.35, _c(c * 0.82))
+    t.put(v > 0.8, light(c))
+    t.put(t.noise(14) > 0.8, rgb(0x54503F))
+    w = t.px(9)
+    def beam(mask, k):
+        b = rgb([0x5A4229, 0x664C30][k % 2])
+        t.put(mask, b)
+        t.put(mask & (t.noise(2, 14) > 0.7), mid(b))
+        t.put(mask & ~np.roll(mask, 1, 1), light(b))
+        t.put(mask & ~np.roll(mask, -1, 1), line(b))
+    half = t.n // 2
+    for k in range(2):
+        x = (t.x - k * half) % t.n
+        inside = x < half
+        up = (x * 1.0 / half) if k else 1 - x * 1.0 / half
+        beam(inside & (np.abs(t.y - up * t.n) < w * 1.1), k)                    # the brace
+    for x0 in (0, half):
+        beam((t.x >= x0) & (t.x < x0 + w), 0)
+    for y0 in (0, t.n - w):
+        m = (t.y >= y0) & (t.y < y0 + w)
+        b = rgb(0x664C30)
+        t.put(m, b)
+        t.put(m & (t.noise(14, 2) > 0.7), mid(b))
+        t.put(t.y == y0, light(b))
+        t.put(t.y == y0 + w - 1, line(b))
+
+
+def wattle(t):
+    """SIDE: a trench wall of woven branches between stakes."""
+    t.fill(rgb(0x2C231A))
+    ys = _cuts(t.n, 14)
+    for i in range(14):
+        c = rgb([0x7A6242, 0x6A5236, 0x877050, 0x5E4A32][t.r.integers(4)])
+        ph = (t.x[0] / t.n * 4 + (i % 2)) * np.pi
+        for x in range(t.n):
+            y = ys[i] + int(round(np.sin(ph[x]) * t.px(1.4)))
+            over = np.cos(ph[x] / 1.0) > -2
+            for q, col in enumerate((light(c), c, c, mid(c), dark(c), line(c))):
+                t.a[(y + q) % t.n, x] = col if over else mid(col)
+    for k in range(4):
+        x = k * t.n // 4 + t.px(12)
+        for i in range(14):
+            if (i + k) % 2:
+                b = rgb(0x5A452E)
+                t.a[ys[i]:ys[i + 1], x:x + t.px(6)] = b
+                t.a[ys[i]:ys[i + 1], x] = light(b)
+                t.a[ys[i]:ys[i + 1], x + t.px(6) - 1] = line(b)
+
+
 # id, painter, where it is used. The order is the texture array's layer order: add new surfaces at the end.
 SURFACES = [
     ("earth", earth, "open ground, banks and hills from above"),
@@ -696,6 +1029,28 @@ SURFACES = [
     ("floorboards", floorboards, "wooden floors"),
     ("concrete", concrete, "pillboxes and casemates, floors and SIDE"),
     ("churned", churned, "shell-torn dry ground: craters, spoil"),
+    ("forest", forest, "SCENARIOS-29 grounds: a wood's floor"),
+    ("forest-b", forest_b, "its second ground: burnt soil"),
+    ("farmyard", farmyard, "a trampled yard"),
+    ("farmyard-b", farmyard_b, "its second ground: rough grass"),
+    ("wetmud", wetmud, "an old front line"),
+    ("wetmud-b", wetmud_b, "its second ground: boot-churned"),
+    ("stonedust", stonedust, "a shelled fort"),
+    ("stonedust-b", stonedust_b, "its second ground: ash"),
+    ("clay", clay, "a dried flood plain"),
+    ("clay-b", clay_b, "its second ground: pressed by tracks"),
+    ("chalk", chalk, "chalk spoil"),
+    ("chalk-b", chalk_b, "its second ground: scorched earth"),
+    ("fieldstone", fieldstone, "SIDE: cottages, field walls"),
+    ("plaster", plaster, "SIDE: farmhouses"),
+    ("limestone", limestone, "SIDE: churches and forts"),
+    ("shingles", shingles, "roofs"),
+    ("rooftiles", rooftiles, "roofs"),
+    ("corrugated", corrugated, "SIDE: trench walls of iron"),
+    ("timberpanel", timberpanel, "SIDE: trench walls of framed timber"),
+    ("wattle", wattle, "SIDE: trench walls of woven branches"),
+    ("stonerubble", stonerubble, "fallen stone of cottages, churches and forts"),
+    ("bark", bark, "SIDE: tree trunks"),
 ]
 
 

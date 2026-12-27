@@ -119,10 +119,10 @@ class Scenario(
         /** SCENARIOS-22, Rulebook p.80. Four objectives, as the map shows, not the text's three (Christian, 2026-12-25); Victory or Death is campaign only. */
         val II = Scenario(
             "II", "II - Hunt for Heroes", 5, true,
-            objectives = Maps.objectivesOf(Maps.brokenManors),
+            objectives = Maps.objectivesOf(Battlefields.commandPost),
             vpPerObjectiveEachTurn = 1,
             deedVp = mapOf("Death From Above" to 1, "High Risk, High Reward" to 1, "Kill their Leaders" to 1, "Linebreaker" to 1, "Sharpshooter" to 1),
-            boardFactory = { Maps.board(Maps.brokenManors) }, mapId = Maps.brokenManors.id,
+            boardFactory = { Maps.board(Battlefields.commandPost) }, mapId = Battlefields.commandPost.id,
             rules = ScenarioRules(force = ForceRules(eliteFirst = true), exactObjectives = true, infiltratorGap = 8, nearVp = 1, secretPicks = SecretPicks.MARKS, markVp = 2, assetVp = 3),
         )
 

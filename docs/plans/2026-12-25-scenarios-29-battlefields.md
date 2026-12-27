@@ -65,6 +65,16 @@ Commits: `SCENARIOS: SCENARIOS-29 P2 six battlefields (Rulebook p.29-32, p.79-98
 ## Amendment (2026-12-26, SIM-60)
 SCENARIOS-21 is done: nothing to wait for. SIM-60 changes how the AI plays II and XI and stands before this item in 03: P3's games in those two are played after it. SIM-60 is done (PR 269): nothing to wait for.
 
+## Amendment (2026-12-26, P1 second round: the look)
+Christian, 2026-12-26, on P1's sheets: "scenarios don't relly look like real scenarios, they seem too artifcial, they also need more decorations like signs, carts, etc (any items that one would find on each scenario). also all talbles have the same terrain texture, for exameple the dirt is the same and the ruined corners look all the same over distinct scenarios." He added 13 pictures of terrain pieces and trenches (shapes, materials and wear only; the art stays our own). Those designs were **not** approved. On the first two redrawn (Old Front Line, Command Post), Christian, 2026-12-26: "This is the right style". That settles the style; the six layouts still wait at the gate. This grows P1 by a drawing part, before the same gate:
+
+- **`Setting`** (`sim/TerrainFeature.kt`): a table's kind of place, PLAIN, FOREST, FARMYARD, WET_MUD, STONE_DUST, CLAY or CHALK. Drawing only, no rule reads it; it travels with the table (`MapLayout`, `MapIo`, `BoardDto`, protocol 20, 19 still read). PLAIN looks as before.
+- **`play/TableLook.kt`**: what each setting is made of: two grounds in patches with torn borders, the colour of its cut earth, two trench facings patched into each other with bare earth, and five families of ruin (fieldstone cottage, plastered farmhouse, brick factory with piers and barred arches, church, fort) with broken skylines, chimneys and roof remains. `Dress` names the family of one building.
+- **`play/TableScatter.kt`**: small things with no rules effect (scatter terrain, Rulebook p.31), 33 kinds and 18 flat pictures, each setting its own mix, clear of objectives and ladders, low, thin or against a wall. Anything big enough to block is a real piece: crosses and shrines are `Dress.CROSS` and `Dress.SHRINE` on a 2x2 landmark.
+- **The other places** (SCENARIOS-21) keep today's look. Giving them this one takes a `setting` per layout, a `dress` per ruined building, renders to look at, and `TableViewTest`'s rules on flat tops run on them; no new code.
+
+- **Clash with SCENARIOS-25 (PR 279):** both raise `PROTOCOL` to 20 and both add values at the end of `Dress`, which saved matches name by position. Whichever merges second takes protocol 21, puts its `Dress` values after the other's and adds 20 to `MatchRecord.READS`. Check at every rebase and right before merging, then run `ProtocolRoundTripTest` and `SavedMatchTest`.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
@@ -85,3 +95,40 @@ SCENARIOS-21 is done: nothing to wait for. SIM-60 changes how the AI plays II an
 
 - **Differences from the plan:** the Command Post's fourth objective is a signal post in a sandbag ring, not a ruined station, since the validator wants two kinds of protection; the Broken Fort's keep counts as a ruined building for the same reason, it has one stretch of curtain wall, and its ditch is dug along the south edge only. At 200 games the error is about 7 points: P3 measures the lean, the Gun Line first.
 - **For P2:** the layouts (`fields.txt`, and a JSON of each for `MapIo`), the probe `ZzField.kt` and the sheets are in `build/scenarios-29/` of the PC's main folder, out of git.
+
+### P1, second round (2026-12-26): six battlefields redrawn, waiting for Christian's yes
+
+- **Done:** grounds, ruins, trench facings and loose things by place (amendment above); pillboxes lean in with a wide slit; earth at the foot of strongpoints and dugouts, never a slope; round low sandbags; the six layouts redrawn. The layouts are in `2026-12-25-scenarios-29-fields.txt` (the probe's format), not in `Maps`. Nothing of P2 or P3 is started.
+- **Checks:** every hard check passes on all six, no line of sight from zone to zone, 60 mm bases get across. Tests: engine quick suite 653, then the 86 of the table, protocol and saved-match classes on the final code; app 513; atlas check clean; APK and web site build.
+- **Games** (200 each, seed 2901, same warband, right minus left): Old Front Line -6.5 % (59 drawn), Command Post -5.0 %, Gun Line +3.0 % (was +13.5 %), Broken Fort -6.0 %, Tank Graveyard -1.0 %, Mine Crater -3.5 %. Chance alone moves this by about 7 %.
+- **Triangles** (old design, new): Old Front Line 9,162 and 24,950; Command Post 8,778 and 25,204; Gun Line 10,766 and 24,484; Broken Fort 9,214 and 23,260; Tank Graveyard 7,926 and 19,868; Mine Crater 9,296 and 23,622.
+- **Opening the 3D table** (both designs in the same build, one run each, app started fresh). Emulator `tcsim218`, first log line to first frame, old and new ms: Old Front Line 800 and 1,166 (first two runs after the boot); Command Post 348 and 401; Gun Line 379 and 595; Broken Fort 468 and 479; Tank Graveyard 349 and 431; Mine Crater 325 and 469. Web, headless Chromium with the PC's graphics card, press to table on screen: Command Post 1,219 and 1,403; Old Front Line 1,399 and 1,426; Gun Line 1,164 and 1,168. Not measured: a real phone, frames per second, the other three on the web.
+- **Seen, not changed:** the 2D map drawn small (a whole table in a narrow pane) leaves out 1" cover such as sandbags and field walls: `TileLook.compute` adds `OBSTACLE_ART` only with `icons`. Old tables do it too.
+
+### P2 and P3 for the four approved (2026-12-27)
+
+- **Gate:** Christian approved the Gun Line, the Command Post, the Old Front Line and the Tank Graveyard on 2026-12-27. The Broken Fort and the Mine Crater were redrawn after his remarks and wait for his yes: they are not in `Maps.places`, and XI's table and the plain Five Summits stay as they are.
+- **P2:** `Battlefields.kt` holds the four and their pieces, in `Maps.places`. II plays on the Command Post; the plain Broken Manors is gone, and the tests that used it have it as a fixture (`TestTables`). The tests were written with the code, not run failing first.
+- **What moved from the approved layouts:** Gun Line: the middle gun pit 2" west and turned, so it stands as near one zone as the other (it was 3" nearer the right one, the cause of the lean), its shell boxes to its east side, one strip of wire from the south edge to under the observation post. Command Post: one shattered trunk added, to close a line of sight; the big stump of the north-west and a small trunk of the north-east changed places, so both northern lanes have as much in the way. Old Front Line: a trunk and a patch of shell holes 2" down, one duckboard 2" aside. Tank Graveyard: nothing.
+- **1,200 games each, home scenario** (same list on both sides, right minus left):
+
+| Battlefield | Scenario | Left | Right | Draws | Right minus left |
+|---|---|---|---|---|---|
+| Gun Line, as approved | I | 506 | 606 | 88 | +8.3% |
+| Gun Line, wire moved | I | 493 | 627 | 80 | +11.2% |
+| **Gun Line, final** | I | 570 | 556 | 74 | **-1.2%** |
+| Command Post, as approved | II | 548 | 607 | 45 | +4.9% |
+| Command Post, line of sight closed | II | 568 | 591 | 41 | +1.9% |
+| the same after MOVE-23 | II | 536 | 619 | 45 | +6.9% |
+| crates moved to the left, after MOVE-23 | II | 507 | 646 | 47 | +11.6% |
+| **Command Post, final** (stump and trunk changed), after MOVE-24 | II | 542 | 603 | 55 | **+5.1%** |
+| the same with the lookout 2" north, after MOVE-24 | II | 534 | 613 | 53 | +6.6% |
+| Old Front Line, as approved | IX | 433 | 427 | 340 | -0.5% |
+| **Old Front Line, final** | IX | 448 | 418 | 334 | **-2.5%** |
+| Tank Graveyard, as approved | XII | 604 | 563 | 33 | -3.4% |
+| **the same after MOVE-23** | XII | 573 | 587 | 40 | **+1.2%** |
+
+- **After MOVE-23** (climbs take their roll) the Gun Line and the Old Front Line were played 400 times each, +1.8% and +3.0%, not 1,200 again. The Command Post misses the 5% by 0.1 after three tries: SCENARIOS-37 (finding).
+- **400 games each, the other scenarios** (acted on from 10%): Gun Line XII -5.5%; Command Post XII +0.0%; Old Front Line XII +9.3%; Tank Graveyard Elimination +8.3%. Chance alone moves these by about 5 points either way.
+- **Drawing faults the older tests found, fixed:** loose things stood in doorways; a telephone wire and a pillbox door hung lower than a head; a bough of a shattered trunk went into the wreck beside it; with the eye view's cells left out, torn ground and what leaned on a wreck stayed, and bare cells lost bags.
+- **Protocol 22** (SCENARIOS-26 took 20, SCENARIOS-25 took 21): `BoardDto.setting` and the new `Dress` kinds. Matches saved with 21 or earlier (from 8) still open.

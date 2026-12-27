@@ -65,9 +65,9 @@ class SetupStateTest {
             assertEquals(sc.id, null, all.first()); assertEquals(sc.id, Maps.all.map { it.id }.toSet() - sc.mapId, all.drop(1).toSet()); assertEquals(sc.id, Maps.all.size, all.size)
             assertEquals(Maps.generated.map { it.id } - sc.mapId!!, g.getValue("Random ground"))   // III's own table is one of them
         }
-        assertEquals(listOf(null, "villa"), groups(Scenario.I).getValue("Built for I - Claim No Man's Land"))
-        assertEquals(listOf(null, "train-station", "factory"), groups(Scenario.SKIRMISH).getValue("Built for Elimination"))
-        assertEquals(listOf(null, "crossroads", "villa", "town-square", "train-station", "canal-docks"), groups(Scenario.XII).getValue("Built for XII - Great War"))
+        assertEquals(listOf(null, "villa", "gun-line"), groups(Scenario.I).getValue("Built for I - Claim No Man's Land"))
+        assertEquals(listOf(null, "train-station", "factory", "tank-graveyard"), groups(Scenario.SKIRMISH).getValue("Built for Elimination"))
+        assertEquals(listOf(null, "tank-graveyard", "crossroads", "villa", "town-square", "train-station", "canal-docks", "gun-line", "command-post", "old-front-line"), groups(Scenario.XII).getValue("Built for XII - Great War"))
         // a place with no objective markers is greyed for I, with the reason; the random tables are starred for it
         st.scenario = Scenario.I
         val docks = tableChoices(st).single { it.value == "canal-docks" }

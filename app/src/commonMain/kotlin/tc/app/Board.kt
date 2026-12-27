@@ -64,6 +64,7 @@ import tc.engine.play.Fx
 import tc.engine.play.LevelLabels
 import tc.engine.play.ModelView
 import tc.engine.play.Surface
+import tc.engine.play.TableGround
 import tc.engine.play.TableMeshes
 import tc.engine.play.TrenchDecor
 import tc.engine.sim.Motion
@@ -118,23 +119,24 @@ internal fun DrawScope.text(paint: TextPen, str: String, x: Float, y: Float, siz
  * blockers). The obstacle is the cover: nothing else marks it. A cell of a line (sandbags, hedge, wall fragment) that runs north-south (`upright`,
  * [Board.runsNorthSouth]) is drawn turned a quarter, so the line faces the deployment zones at the left and right edges.
  */
-private fun DrawScope.drawObstacle(look: Look, x: Float, y: Float, s: Float, sw: Float, upright: Boolean = false, corners: List<Pair<Int, Int>> = emptyList()) {
+private fun DrawScope.drawObstacle(look: Look, x: Float, y: Float, s: Float, sw: Float, upright: Boolean = false, corners: List<Pair<Int, Int>> = emptyList(), wall: Pair<Surface, Surface>? = null) {
     if (corners.isNotEmpty()) {
         // APP-201: a curve: an arm of the same band from the middle of the cell to each corner it goes on beyond, the end of one a little past the middle
         val c = Offset(x + s * 0.5f, y + s * 0.5f); val far = s * 0.7072f; val back = if (corners.size == 1) s * 0.42f else s * 0.1f
         for ((dx, dy) in corners) rotate(if (dx > 0) dy * 45f else dy * 135f, c) {
-            clipRect(c.x - back, y - s, c.x + far, y + 2 * s) { for (k in listOf(-0.2928f, 0.2072f)) obstacleArt(look, x + s * k, y, s, sw) }
+            clipRect(c.x - back, y - s, c.x + far, y + 2 * s) { for (k in listOf(-0.2928f, 0.2072f)) obstacleArt(look, x + s * k, y, s, sw, wall) }
         }
         return
     }
     // SCENARIOS-16: a cart is two cells long, so it is turned with its piece too
-    if (upright && (look in LINE_LOOKS || look == Look.CART)) rotate(90f, Offset(x + s * 0.5f, y + s * 0.5f)) { obstacleArt(look, x, y, s, sw) }
-    else obstacleArt(look, x, y, s, sw)
+    if (upright && (look in LINE_LOOKS || look == Look.CART)) rotate(90f, Offset(x + s * 0.5f, y + s * 0.5f)) { obstacleArt(look, x, y, s, sw, wall) }
+    else obstacleArt(look, x, y, s, sw, wall)
 }
 
 private val LINE_LOOKS = tc.engine.sim.MapValidator.LINE_LOOKS
 
-private fun DrawScope.obstacleArt(look: Look, x: Float, y: Float, s: Float, sw: Float) {
+/** [wall]: what a masonry wall is built of and its broken core, on a table with a setting (SCENARIOS-29); brick and rubble on any other. */
+private fun DrawScope.obstacleArt(look: Look, x: Float, y: Float, s: Float, sw: Float, wall: Pair<Surface, Surface>? = null) {
     val dark = Color(0xFF2A1C0E)
     val tiles = TerrainTiles.now
     // APP-171: a box or a shape of the piece in its surface, or in plain [colour] while the tiles are not loaded
@@ -192,7 +194,7 @@ private fun DrawScope.obstacleArt(look: Look, x: Float, y: Float, s: Float, sw: 
             val top = y + s * 0.12f; val course = s * 0.76f / 3
             if (tiles != null) {
                 // brick faces with the broken core between them
-                box(Color.Unspecified, Offset(x, top), Size(s, s * 0.76f), Surface.BRICK); tiles.fill(this, Surface.RUBBLE, x, top + s * 0.14f, s, s * 0.48f, s); return
+                box(Color.Unspecified, Offset(x, top), Size(s, s * 0.76f), wall?.first ?: Surface.BRICK); tiles.fill(this, wall?.second ?: Surface.RUBBLE, x, top + s * 0.14f, s, s * 0.48f, s); return
             }
             drawRect(Color(0xFF9A8F80), Offset(x, top), Size(s, s * 0.76f))
             val m = Color(0xFF3A342C)
@@ -314,7 +316,9 @@ internal fun DrawScope.drawTile(t: Terrain, h: Int, x: Float, y: Float, s: Float
     /** APP-171: what the cell is made of ([TableMeshes.fromAbove]) and whether its boards are turned; null draws it by its terrain alone (the legend). */
     ground: Pair<Surface, Boolean>? = null,
     /** SCENARIOS-20: the middle of the road or track it is part of ([TableMeshes.lane]). */
-    lane: Double? = null) {
+    lane: Double? = null,
+    /** SCENARIOS-29: what the wall on it is built of ([TableGround.wall]). */
+    wall: Pair<Surface, Surface>? = null) {
     // what to draw is decided by TileLook (tested in the engine module); this only paints the marks
     val marks = TileLook.marks(t, rough, h, ob, look.standable, props, icons)
     val openFill = if (checker) Color(0xFF2E2A23) else Color(0xFF2A2620)
@@ -357,7 +361,7 @@ internal fun DrawScope.drawTile(t: Terrain, h: Int, x: Float, y: Float, s: Float
         }
         drawRect(Color(0xFF111418), Offset(x, y), Size(s, s), style = Stroke(sw * 1.4f))
     }
-    if (TileMark.OBSTACLE_ART in marks && !whole) drawObstacle(look, x, y, s, sw, upright, corners)
+    if (TileMark.OBSTACLE_ART in marks && !whole) drawObstacle(look, x, y, s, sw, upright, corners, wall)
     if (TileMark.BLOCKER_OUTLINE in marks && !whole) {
         // a tall obstacle: dark heavy outline so it reads as something that hides what is behind it
         drawRect(Color(0xFF1A1410), Offset(x, y), Size(s, s), style = Stroke(sw * 1.6f))
@@ -675,11 +679,18 @@ private fun groundSteps(board: Board, c: Float, paint: TextPen, icons: Boolean, 
         val p = Pos(x, y)
         // SCENARIOS-11: the rim beyond the battlefield is drawn as the bank it is (raised ground), not as an impassable block
         drawTile(if (board.isRim(p)) Terrain.OPEN else board.at(p), board.groundAt(p), x * c, y * c, c, (x + y) % 2 == 0, paint, icons, board.obstacleAt(p), board.lookAt(p), props, board.isDifficult(p), board.runsNorthSouth(p), board.cornersJoined(p), p in whole,
-            if (TerrainTiles.now == null) null else TableMeshes.fromAbove(board, p), TableMeshes.lane(board, p))
+            if (TerrainTiles.now == null) null else TableMeshes.fromAbove(board, p), TableMeshes.lane(board, p), TableGround.wall(board, p))
+    }
+    // SCENARIOS-29: the torn borders of the grounds and what lies about on a table with a setting
+    val loose = TableGround.of(board)
+    TerrainTiles.now?.let { tiles ->
+        for (f in loose.fringes) if (f.on.x in xs && f.on.y in ys) yield { tiles.fringe(this, f, c) }
+        for (i in loose.flat) if (i.x.toInt() in xs && i.z.toInt() in ys) yield { tiles.bit(this, i, c) }
     }
     // SCENARIOS-15: what lies about in the trenches, under everything the game marks
     TerrainTiles.now?.let { tiles -> for (i in TrenchDecor.of(board)) if (i.cells.any { it.x in xs && it.y in ys }) yield { tiles.decor(this, i, c) } }
     // APP-201: the pieces that are one thing on several cells, under everything the game marks
+    for (w in loose.things) if (w.cells.first().x in xs && w.cells.first().y in ys) yield { drawWhole(w, c) }
     for (w in pieces) yield { drawWhole(w, c); if (!w.onPlinth) wholeMarks(board, w, c, paint, props, icons) }
 }
 

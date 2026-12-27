@@ -309,8 +309,8 @@ class MapPickerTest {
 
     @Test fun scenarioIWithObjectivesOnlyFitsTablesWhereTheyAreClear() {
         // the tables built for it carry their five objective pieces, the High Ground's five too; a table with bare points fits only where they are clear
-        assertEquals(setOf("town-square", "factory", "train-station", "canal-docks", "broken-manors", "trench-line", "derailed-train", "scorched-fields"), Maps.all.filter { Scenario.I.misfit(it) != null }.map { it.id }.toSet(), "SCENARIOS-21: the places with no markers; SCENARIOS-24: the table of Trench Warfare; SCENARIOS-25: a 48\" table")
-        assertTrue(Scenario.I.misfit(Maps.brokenManors) != null, "SCENARIOS-22: the table of Hunt for Heroes has four objectives")
+        assertEquals(setOf("town-square", "factory", "train-station", "canal-docks", "command-post", "old-front-line", "tank-graveyard", "trench-line", "derailed-train", "scorched-fields"), Maps.all.filter { Scenario.I.misfit(it) != null }.map { it.id }.toSet(), "SCENARIOS-21: the places with no markers; SCENARIOS-24: the table of Trench Warfare")
+        assertTrue(Scenario.I.misfit(TestTables.brokenManors) != null, "SCENARIOS-22: the table of Hunt for Heroes has four objectives")
         val wire = MapLayout("wired", "Wired", 36, 36, listOf(Placement(TerrainPieces.redoubt(6), 15, 15, central = true)))
         assertTrue(Scenario.I.misfit(wire) != null, "a redoubt stands on the middle objective")
         assertEquals(null, Scenario.I.misfit(MapLayout("bare", "Bare", 36, 36, emptyList())))
@@ -330,9 +330,9 @@ class MapPickerTest {
     @Test fun everyModeHasSeveralTablesBuiltForIt() {
         for (sc in Scenario.all) {
             val own = Maps.madeFor(sc.id)
-            // SCENARIOS-22: II and XI have one plain table each, with their mandatory pieces, until SCENARIOS-20 and SCENARIOS-21 give them a place
-            // SCENARIOS-21: the Canal Docks are the only table of IX (no other has a trench from edge to edge, p.32) and the Burnt Convoy of III (No Man's Land, p.81), whose halves match
-            assertTrue(own.size >= if (Maps.byId(sc.mapId!!) in Maps.scenarioTables || sc == Scenario.IX || sc == Scenario.III) 1 else 2, "${sc.id} has ${own.size} tables built for it")
+            // SCENARIOS-22, SCENARIOS-29: XI has one plain table with its mandatory pieces, and II the Command Post
+            // SCENARIOS-21: the Burnt Convoy is the only table of III (No Man's Land, p.81), whose halves match
+            assertTrue(own.size >= if (Maps.byId(sc.mapId!!) in Maps.scenarioTables || sc == Scenario.II || sc == Scenario.III) 1 else 2, "${sc.id} has ${own.size} tables built for it")
             assertTrue(own.any { it.id == sc.mapId }, "${sc.id}'s default table is not built for it")
             for (l in own) assertEquals(null, sc.misfit(l), "${sc.id} does not fit ${l.id}, which is built for it")
         }

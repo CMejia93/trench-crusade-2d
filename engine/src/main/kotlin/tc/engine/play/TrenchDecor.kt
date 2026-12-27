@@ -103,7 +103,7 @@ object TrenchDecor {
         if (slots.isEmpty()) return emptyList()
         fun turned(p: Pos) = Pos(b.width - 1 - p.x, b.height - 1 - p.y)
         fun twin(s: Slot): Slot? = slots[Triple(turned(s.p), -s.wx, -s.wy)]?.takeIf { it.rise == s.rise && b.groundAt(it.p) == b.groundAt(s.p) }
-        // a thing longer than a cell needs the same wall and a level floor beside it on both sides
+        // a thing longer than a cell needs the same wall and a level floor beside it on both sides, and so does its twin: a table's halves can differ (SCENARIOS-29)
         fun long(s: Slot) = listOf(-1, 1).all { k -> slots[Triple(Pos(s.p.x + k * abs(s.wy), s.p.y + k * abs(s.wx)), s.wx, s.wy)]?.let { it.rise == s.rise && b.groundAt(it.p) == b.groundAt(s.p) } == true }
 
         // the corridors: cells joined side to side
@@ -128,7 +128,7 @@ object TrenchDecor {
                 // the widest gap first, a little shuffled so they do not stand in rank
                 val s = free.maxByOrNull { minOf(room(it), 9.0) + roll(it) / 65536.0 * 3 } ?: break
                 if (due.isEmpty()) due += pack
-                fun fits(k: Kind) = k.height <= s.rise && (k.along <= 1.0 || long(s)) &&
+                fun fits(k: Kind) = k.height <= s.rise && (k.along <= 1.0 || long(s) && long(twin(s)!!)) &&
                     !(k == Kind.LADDER && b.isRim(Pos(s.p.x + s.wx, s.p.y + s.wy)))         // nobody climbs out over the table's rim
                 val k = due.firstOrNull(::fits) ?: pack.first(::fits)
                 due -= k

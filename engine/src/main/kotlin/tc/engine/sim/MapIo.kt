@@ -50,6 +50,8 @@ import tc.engine.platform.HashMap
     val paving: List<Paving> = emptyList(),
     /** SCENARIOS-24: [MapLayout.digs]. */
     val digs: Boolean = true,
+    /** SCENARIOS-29: the kind of place it is ([MapLayout.setting]); plain in a file saved before. */
+    val setting: Setting = Setting.PLAIN,
 )
 
 /**
@@ -76,7 +78,7 @@ object MapIo {
         p.cells.entries.sortedWith(compareBy({ it.key.y }, { it.key.x }, { it.key.up })).map { (q, c) -> CellDto(q.x, q.y, c.t.name, c.h, c.ob, c.look.name, c.smoke, c.ladder, q.up, c.post, c.solid) }, p.floor, p.dress)
 
     fun toFile(l: MapLayout) = MapFileDto(SCHEMA, l.id, l.name, l.w, l.h, l.zone, l.mirror, l.fixedTournamentLayout, l.profileId, l.seed, l.levels, l.blurbRaw, l.sceneRaw, l.logicRaw, l.madeFor,
-        l.objectives.map { PosDto(it.x, it.y, it.up) }, l.placements.map { p -> PlacementDto(p.id, p.x, p.y, p.central, p.single, p.onTopOf, p.objective?.let { PosDto(it.x, it.y, it.up) }, toDto(p.piece)) }, l.paving, l.digs)
+        l.objectives.map { PosDto(it.x, it.y, it.up) }, l.placements.map { p -> PlacementDto(p.id, p.x, p.y, p.central, p.single, p.onTopOf, p.objective?.let { PosDto(it.x, it.y, it.up) }, toDto(p.piece)) }, l.paving, l.digs, l.setting)
 
     private fun side(n: Int) = require(n in 1..MAX_SIDE) { "a side of $n\" is not supported (at most $MAX_SIDE\")" }
 
@@ -92,7 +94,7 @@ object MapIo {
         side(d.width); side(d.height)
         require(d.zoneDepth in 0..d.width / 2) { "zones ${d.zoneDepth}\" deep do not fit" }
         return MapLayout(d.id, d.name, d.width, d.height, d.placements.filter { it.piece.kind != SMOKE }.map { p -> Placement(piece(p.piece), p.x, p.y, p.central, p.id, p.marker?.let { Pos(it.x, it.y, it.up) }, p.single, p.on) },
-            d.blurb, d.levels, d.scene, d.logic, d.madeFor, d.fixedTournamentLayout, d.profileId, d.seed, d.objectives.map { Pos(it.x, it.y, it.up) }, d.zoneDepth, d.mirror, d.paving, d.digs)
+            d.blurb, d.levels, d.scene, d.logic, d.madeFor, d.fixedTournamentLayout, d.profileId, d.seed, d.objectives.map { Pos(it.x, it.y, it.up) }, d.zoneDepth, d.mirror, d.paving, d.digs, d.setting)
     }
 
     /** A table by its features, as schema 3 stored it: cell for cell, the pairs and the Trench sections lost. */

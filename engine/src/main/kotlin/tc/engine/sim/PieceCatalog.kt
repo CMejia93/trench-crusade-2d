@@ -101,6 +101,7 @@ object PieceCatalog {
             PieceEntry("tower", g, listOf(size("7") { TP.tower() }, size("5") { TP.tower(5) })),
             PieceEntry("pillbox", g, listOf(6, 5).map { w -> size("${w}x5") { BP.pillbox(w) } }, middle),          // SCENARIOS-29
             // SCENARIOS-21: the places' own buildings: known, so a copy of a place can be edited, and not offered
+            PieceEntry("battlefield-piece", g, BattlefieldSets.pieces.map { (key, make) -> size(key, false, make) }),          // SCENARIOS-29, as the next
             PieceEntry("place-building", g, PlacePieces.buildings.map { (key, make) -> size(key, false, make) }),
         )
     }
