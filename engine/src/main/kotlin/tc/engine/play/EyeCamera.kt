@@ -23,9 +23,9 @@ import tc.engine.platform.Math
  * The Eye view's camera (APP-13 phase 3, docs/plans/2026-12-12-fps-targeting-view.md): from a model's eyes, the same point Line of Sight is
  * judged from ([GameState.seesPoint]), looking along [yaw] (0 looks down the table, +z) and [pitch] (up is positive, kept to -60..+30 degrees).
  * SIM-50: [base] and [feet] are the looking model's base radius and the height it stands at, for the obstacles it looks over ([Sight.looksOver]); a
- * negative [base] looks over none.
+ * negative [base] looks over none. APP-250: [over] are the cells whose obstacle hides the target looked at although the rules see it ([Sight.Showing.over]).
  */
-data class EyeCamera(val eye: V3, val yaw: Double, val pitch: Double, val fovDeg: Double = FOV_DEG, val base: Double = -1.0, val feet: Double = 0.0) {
+data class EyeCamera(val eye: V3, val yaw: Double, val pitch: Double, val fovDeg: Double = FOV_DEG, val base: Double = -1.0, val feet: Double = 0.0, val over: Set<Pos> = emptySet()) {
     val forward: V3 get() = V3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
     val right: V3 get() = (forward cross TableCamera.UP).unit()
     val up: V3 get() = right cross forward
@@ -80,18 +80,20 @@ data class EyeCamera(val eye: V3, val yaw: Double, val pitch: Double, val fovDeg
     }
 
     /**
-     * APP-204: the cells the Eye view draws without their obstacle, so the picture shows what is seen over it ([Sight.lookedOver]). A piece that one of
+     * APP-204: the cells the Eye view draws without their obstacle, so the picture shows what is seen over it ([Sight.lookedOver]), and [over]. A piece that one of
      * [others] (the other models' pictures) stands on stays, or that model would hang in the air.
      */
     fun leftOut(board: Board, others: List<Standee>): Set<Pos> {
-        val over = Sight.lookedOver(board, eye.x, eye.z, eye.y, base, feet)
-        return over.filterTo(LinkedHashSet()) { p ->
+        return (Sight.lookedOver(board, eye.x, eye.z, eye.y, base, feet) + over).filterTo(LinkedHashSet()) { p ->
             others.none { s ->
                 val dx = s.foot.x - s.foot.x.coerceIn(p.x.toDouble(), p.x + 1.0); val dz = s.foot.z - s.foot.z.coerceIn(p.y.toDouble(), p.y + 1.0)
                 abs(s.foot.y - board.heightAt(p)) < 1e-6 && hypot(dx, dz) < s.width / 2
             }
         }
     }
+
+    /** APP-250: the same view from `m`'s eyes with `t` as the target ([over]); with none, every piece `m` does not look over itself is drawn. */
+    fun aimedAt(g: GameState, m: ModelState, t: ModelState?): EyeCamera = (if (t == null) emptySet() else showing(g, m, t).over).let { if (it == over) this else copy(over = it) }
 
     /** What the crosshair (or a ray through a pixel) meets first. */
     fun hit(board: Board): Hit = hit(board, forward)
@@ -100,9 +102,9 @@ data class EyeCamera(val eye: V3, val yaw: Double, val pitch: Double, val fovDeg
      * What a ray from the eye along `dir` meets first, walking the cells it crosses as [Sight] does: a wall or smoke cell, or the side of a cell
      * rising above the ray, stops it ([Hit.Blocked], not a point to aim at); the ray coming down onto a cell's top (within 1mm, [Sight.POINT])
      * lands there ([Hit.Point]); a ray that leaves the table or never comes down meets nothing (null cell, [Hit.Sky]), and neither does one
-     * that gets `within` inches along without meeting anything.
+     * that gets `within` inches along without meeting anything. APP-250: the obstacles on the cells of `without` are not there.
      */
-    fun hit(board: Board, dir: V3, within: Double = Double.POSITIVE_INFINITY): Hit {
+    fun hit(board: Board, dir: V3, within: Double = Double.POSITIVE_INFINITY, without: Set<Pos> = emptySet()): Hit {
         val d = dir.unit()
         val flat = hypot(d.x, d.z)
         if (flat < 1e-9) return if (d.y < 0) Hit.Point(Pos(floor(eye.x).toInt(), floor(eye.z).toInt()), eye.x, eye.z) else Hit.Sky
@@ -122,13 +124,13 @@ data class EyeCamera(val eye: V3, val yaw: Double, val pitch: Double, val fovDeg
             val s1 = maxOf(minOf(tmx, tmz), s0)   // never before s0: a near tie steps the later edge first
             val y0 = eye.y + d.y * s0; val y1 = eye.y + d.y * s1
             if (!first && (board.at(c) == Terrain.WALL || (board.hasSmoke && board.isSmoke(c)))) return Hit.Blocked(c)
-            val over = !first && Sight.looksOver(board, c, eye.x, eye.z, eye.y, base, feet)
-            val top = (if (over) board.groundAt(c) else Sight.top(board, c)).toDouble()
+            val low = c in without || !first && Sight.looksOver(board, c, eye.x, eye.z, eye.y, base, feet)
+            val top = (if (low) board.groundAt(c) else Sight.top(board, c)).toDouble()
             // MOVE-17: a deck over this cell: its planks from above, its edge or underside from anywhere else
             val deck = board.deckOver(c)
             if (deck != null) {
                 val up = c.copy(up = 1); val under = deck.low
-                val roof = (if (Sight.looksOver(board, up, eye.x, eye.z, eye.y, base, feet)) deck.h else deck.h + deck.ob).toDouble()
+                val roof = (if (up in without || Sight.looksOver(board, up, eye.x, eye.z, eye.y, base, feet)) deck.h else deck.h + deck.ob).toDouble()
                 if (y0 >= roof - 1e-9 && y1 <= roof + Sight.POINT + 1e-9 && d.y < 0) {
                     val k = (((roof + Sight.POINT) - eye.y) / d.y).coerceIn(s0, s1)
                     return if (k > within) Hit.Sky else Hit.Point(up, eye.x + d.x * k, eye.z + d.z * k)
@@ -160,7 +162,7 @@ data class EyeCamera(val eye: V3, val yaw: Double, val pitch: Double, val fovDeg
     /**
      * APP-102: the model whose picture is under the screen point, for choosing the target of a Shoot ACTION from the Eye view: the nearest one
      * the point is on, else the nearest within `pad` pixels (a far model is smaller than a fingertip). A picture behind a wall, smoke or higher
-     * ground at that spot is not picked: those aim at nothing.
+     * ground at that spot is not picked: those aim at nothing. What [over] leaves out of the picture hides none.
      */
     fun pick(board: Board, sx: Double, sy: Double, w: Double, h: Double, standees: List<Standee>, pad: Double = 0.0): Standee? {
         val flat = V3(sin(yaw), 0.0, cos(yaw))
@@ -173,7 +175,7 @@ data class EyeCamera(val eye: V3, val yaw: Double, val pitch: Double, val fovDeg
         }.sortedWith(compareBy({ !it.on }, { it.depth })).firstOrNull { c ->
             val dir = ray(c.x, c.y, w, h); val facing = dir dot flat
             // the picture stands upright facing the eye: how far along the ray it is, less half its base
-            facing > 1e-6 && hit(board, dir, ((c.s.foot - eye) dot flat) / facing - c.s.width / 2) is Hit.Sky
+            facing > 1e-6 && hit(board, dir, ((c.s.foot - eye) dot flat) / facing - c.s.width / 2, over) is Hit.Sky
         }?.s
     }
 
@@ -250,13 +252,24 @@ data class EyeCamera(val eye: V3, val yaw: Double, val pitch: Double, val fovDeg
             return EyeCamera(e, yaw, pitch, base = g.rad(m), feet = g.standing(m.pos, m))
         }
 
-        /** APP-102: looking from `m`'s eyes at the middle of `t`'s body, where the Eye view starts when `t` is the target of a Shoot ACTION. */
+        /**
+         * APP-102: looking from `m`'s eyes at the middle of `t`'s body, where the Eye view starts when `t` is the target of a Shoot ACTION. APP-250: when the
+         * middle is hidden, at the part nearest to it that is seen.
+         */
         fun lookingAt(g: GameState, m: ModelState, t: ModelState): EyeCamera {
             val e = eyeOf(g, m)
-            val dx = Geometry.toInches(t.at.x) - e.x; val dz = Geometry.toInches(t.at.y) - e.z
-            val ty = g.standing(t.pos, t) + Geometry.bodyHeight(g.baseMm(t), g.heightMm(t)) / 2
-            return EyeCamera(e, atan2(dx, dz), atan2(ty - e.y, hypot(dx, dz)).coerceIn(MIN_PITCH, MAX_PITCH), base = g.rad(m), feet = g.standing(m.pos, m))
+            val feet = g.standing(m.pos, m); val foot = g.standing(t.pos, t); val tall = Geometry.bodyHeight(g.baseMm(t), g.heightMm(t)); val r = g.rad(t)
+            val x = Geometry.toInches(t.at.x); val z = Geometry.toInches(t.at.y); val len = hypot(x - e.x, z - e.z)
+            val s = showing(g, m, t)
+            val open = Sight.blocker(g.board, e.x, e.z, e.y, x, z, foot + tall / 2, base = g.rad(m), feet = feet, without = s.over) < 0
+            val at = if (open) null else s.points.minByOrNull { hypot((it.up - 0.5) * tall, it.across * r) }
+            val side = if (at == null || len < 1e-9) 0.0 else at.across * r / len
+            val dx = x - e.x - (z - e.z) * side; val dz = z - e.z + (x - e.x) * side; val ty = foot + tall * (at?.up ?: 0.5)
+            return EyeCamera(e, atan2(dx, dz), atan2(ty - e.y, hypot(dx, dz)).coerceIn(MIN_PITCH, MAX_PITCH), base = g.rad(m), feet = feet, over = s.over)
         }
+
+        private fun showing(g: GameState, m: ModelState, t: ModelState): Sight.Showing =
+            Sight.showing(g.board, m.at, g.standing(m.pos, m), g.baseMm(m), t.at, g.standing(t.pos, t), g.baseMm(t), g.heightMm(m), g.heightMm(t))
 
         /** Where the Eye view starts: the chosen target, else the nearest enemy, else the middle of the table. */
         fun start(g: GameState, m: ModelState, target: Pos? = null): EyeCamera {

@@ -240,8 +240,8 @@ internal fun HdBoardPane(
     val latestHover by androidx.compose.runtime.rememberUpdatedState(onHover)
     val hovered = remember(board) { arrayOfNulls<Pair<Pos, Int?>>(1) }   // APP-119: told only when it changes
     val blastShape = remember(board, blast?.blast) { blast?.blast?.let { BlastShape.of(board, it) } }   // APP-168
-    // APP-204: the low cover the model looks over is not drawn while its Eye view is open; turning and zooming change nothing here
-    val leftOut = remember(board, eye?.eye, eye?.base, eye?.feet, standees, view.activeId) { eye?.leftOut(board, standees.filter { it.id != view.activeId }).orEmpty() }
+    // APP-204: the low cover the model looks over is not drawn while its Eye view is open, nor (APP-250) the target's that would hide it; turning and zooming change nothing here
+    val leftOut = remember(board, eye?.eye, eye?.base, eye?.feet, eye?.over, standees, view.activeId) { eye?.leftOut(board, standees.filter { it.id != view.activeId }).orEmpty() }
     // APP-242: read here, not in the effect, so that a colour picked in Options shows at once
     val ringKey = listOf(view.objectives, view.objectiveOwners, view.sectionOwners, SideColors.mine, SideColors.theirs)
     val rings = remember(board, ringKey) {

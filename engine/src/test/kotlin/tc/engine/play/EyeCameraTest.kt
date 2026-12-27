@@ -201,7 +201,9 @@ class EyeCameraTest {
     @Test fun `a seen model comes first even where the part in the middle is hidden`() {
         val low = Board(30, 10, List(300) { Terrain.OPEN }, List(300) { i -> if (i % 30 == 12) 1 else 0 })
         val (g, m, foes) = shot(low, Pos(3, 5), Pos(20, 5))
-        val cam = EyeCamera.lookingAt(g, m, g.models[1])
+        val t = g.models[1]; val middle = V3(Geometry.toInches(t.at.x), g.standing(t.pos, t) + Geometry.bodyHeight(g.baseMm(t), g.heightMm(t)) / 2, Geometry.toInches(t.at.y))
+        // APP-250: the view starts on the part that is seen; turned down to the middle
+        val cam = EyeCamera.lookingAt(g, m, t).let { c -> val d = (middle - c.eye).unit(); c.copy(pitch = Math.asin(d.y)) }
         assertTrue(g.sees(m, g.models[1])); assertIs<EyeCamera.Hit.Blocked>(cam.hit(low), "the step hides its middle")
         assertEquals(1, cam.aim(g, m, foes, listOf(gun(24)))?.model)
     }
