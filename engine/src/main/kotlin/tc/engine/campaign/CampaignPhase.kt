@@ -214,7 +214,7 @@ internal class PhaseRun(val data: GameData, c: Campaign, val phase: Phase, val s
         players[who] = players[who].copy(cvp = players[who].cvp + report.outcome.cvp, played = players[who].played + 1)
         note("campaign.note.result_" + report.outcome.name.lowercase(), "foe" to report.opponent, "n" to report.outcome.cvp)
         val hounds = report.standing.count { id -> model(id)?.skills?.contains("glory-hound") == true }
-        val glory = report.deeds.size + hounds
+        val glory = report.deeds.sumOf { it.glory } + hounds
         if (glory > 0) note("campaign.note.glory", "n" to glory)
         if (report.ducats > 0) note("campaign.note.ducats", "n" to report.ducats)
         if (report.ducats < 0) note("campaign.note.paid", "n" to -report.ducats)

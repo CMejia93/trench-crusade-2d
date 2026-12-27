@@ -147,6 +147,14 @@ class Scenario(
             ),
         )
 
+        /** SCENARIOS-26, Rulebook p.86-88: a 40" table with 28" between the zones, and no objectives. Victory or Death is campaign only. */
+        val VI = Scenario(
+            "VI", "VI - Dragon Hunt", 4, true,
+            deedVp = mapOf("Dragon Slayer" to 1, "Fire with Fire" to 1, "Off My Back" to 1, "Skewed Priorities" to 1, "The Other Dragon" to 1),
+            boardFactory = { Maps.board(Maps.scorchedFields) }, mapId = Maps.scorchedFields.id,
+            rules = ScenarioRules(size = Maps.scorchedFields.w, endRoll = 3, dragon = DragonRules()),
+        )
+
         /** SCENARIOS-23, Rulebook p.89-90. Victory or Death is campaign only. */
         val VII = Scenario(
             "VII", "VII - Supply Raid", 4, true,
@@ -175,7 +183,7 @@ class Scenario(
         val XII = Scenario("XII", "XII - Great War", 5, false, vpPerTenDucatsTaken = true, boardFactory = { Maps.board(Places.factory) }, mapId = Places.factory.id)
 
         /** In the book's order, after the app's own. */
-        val all = listOf(SKIRMISH, I, II, III, IV, VII, IX, XI, XII)
+        val all = listOf(SKIRMISH, I, II, III, IV, VI, VII, IX, XI, XII)
         fun byId(s: String) = all.firstOrNull { it.id.equals(s, true) || it.name.equals(s, true) } ?: error("unknown scenario '$s' (use ${all.joinToString { it.id }})")
     }
 }

@@ -31,7 +31,7 @@ object TableSprites {
     }
 
     /** The picture of a model where it stands. */
-    fun standee(board: Board, m: ModelView): Standee = standee(m.id, board, m.atX.toDouble(), m.atY.toDouble(), m.baseMm, m.heightMm, m.pos.up)
+    fun standee(board: Board, m: ModelView): Standee = standee(m.id, board, m.atX.toDouble(), m.atY.toDouble(), m.baseMm, m.heightMm, m.pos.up).let { if (m.lift == 0f) it else it.copy(foot = it.foot + TableCamera.UP * m.lift.toDouble()) }
 
     /** The model whose picture covers the screen point, the nearest to the camera first; null if none does. */
     fun pick(cam: TableCamera, sx: Double, sy: Double, w: Double, h: Double, standees: List<Standee>): Standee? {

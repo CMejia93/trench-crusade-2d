@@ -123,6 +123,6 @@ Christian, 2026-12-26, on P1's sheets: "scenarios don't relly look like real sce
 | **Old Front Line, final** | IX | 448 | 418 | 334 | **-2.5%** |
 | **Tank Graveyard, final** | XII | 604 | 563 | 33 | **-3.4%** |
 
-- **400 games each, the other scenarios** (acted on from 10%): Gun Line XII @Q@; Command Post XII -8.0%; Old Front Line XII +9.3%; Tank Graveyard Elimination +8.3%. Chance alone moves these by about 5 points either way.
+- **400 games each, the other scenarios** (acted on from 10%): Gun Line XII -5.5%; Command Post XII -8.0%; Old Front Line XII +9.3%; Tank Graveyard Elimination +8.3%. Chance alone moves these by about 5 points either way.
 - **Drawing faults the older tests found, fixed:** loose things stood in doorways; a telephone wire and a pillbox door hung lower than a head; a bough of a shattered trunk went into the wreck beside it; with the eye view's cells left out, torn ground and what leaned on a wreck stayed, and bare cells lost bags.
 - **Protocol 21** (SCENARIOS-26 took 20): `BoardDto.setting` and the new `Dress` kinds. Matches saved with 20 or earlier still open.

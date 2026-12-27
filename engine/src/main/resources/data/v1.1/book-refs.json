@@ -2896,6 +2896,50 @@
   "locust-spitter": {
    "book": "rulebook",
    "page": 71
+  },
+  "crushed": {
+   "book": "rulebook",
+   "page": 87
+  },
+  "inexorable": {
+   "book": "rulebook",
+   "page": 87
+  },
+  "living-battlefield": {
+   "book": "rulebook",
+   "page": 87
+  },
+  "siege-weapon": {
+   "book": "rulebook",
+   "page": 87
+  },
+  "tail-swipe": {
+   "book": "rulebook",
+   "page": 87
+  },
+  "undying": {
+   "book": "rulebook",
+   "page": 87
+  },
+  "defiant": {
+   "book": "rulebook",
+   "page": 88
+  },
+  "clear-the-field": {
+   "book": "rulebook",
+   "page": 88
+  },
+  "dragon-teeth-and-claws": {
+   "book": "rulebook",
+   "page": 88
+  },
+  "dragon-tail-swipe": {
+   "book": "rulebook",
+   "page": 88
+  },
+  "dragon-fire-breath": {
+   "book": "rulebook",
+   "page": 88
   }
  },
  "models": {

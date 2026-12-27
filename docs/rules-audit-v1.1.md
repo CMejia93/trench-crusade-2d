@@ -146,3 +146,13 @@ Where the book is silent or at odds with itself, the app does this.
 - **IV, the last Turn (p.83).** The attacker rolls after the Victory Points of Turn 5.
 - **IV, Into the Trenches! (p.83).** The text sets no limit between the charge and the kill, so a later Activation counts. Headshot is in the same Activation.
 - **IV, Survive to Tell the Tale (p.83).** The second Injury Roll scores it if the model is not Out of Action.
+- **VI, Undying and going Out of Action (p.87).** The text says both that the Dragon treats Out of Action as Down and that going Out of Action gives it an Undying Marker. An Injury Roll that is not a Bloodbath leaves it Down; a Bloodbath gives it the marker. No other split gives both sentences a meaning. What is not an attack never gives it a marker.
+- **VI, the Dragon's base and back (p.86-87).** The base is 120mm, the smallest the book allows. Its back is 3" above the base; the book gives no height.
+- **VI, on and round the Dragon (p.87).** For a model that passes or climbs it the Dragon is terrain. To end within 1" of it on the ground still takes a Charge.
+- **VI, how the Dragon moves (p.86-87).** It neither climbs nor enters Dangerous ground, and no forced move shifts it.
+- **VI, the prey (p.86).** A model on its back can be the nearest. The Dragon then stays where it is and attacks the nearest model it can.
+- **VI, who answers for the Dragon (p.86).** The player who rolled chooses between equals; in an attack the opponent of the other model answers for it.
+- **VI, rolling for the Dragon (p.86).** A player with nobody left to Activate rolls after each Activation of the other side, until the Dragon has been Activated.
+- **VI, the last Turn (p.88).** The attacker rolls, says the book, but there is none here: the holder of the Initiative does.
+- **VI, the Dragon goes Out of Action (p.87-88).** The models on its back come down unhurt.
+- **VI, Off My Back (p.88).** Models of either side on the Dragon count.

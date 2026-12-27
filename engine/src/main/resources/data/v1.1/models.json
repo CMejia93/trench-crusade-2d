@@ -3449,6 +3449,43 @@
    ],
    "faction": "",
    "heightMm": 22
+  },
+  {
+   "id": "dragon",
+   "name": "Dragon",
+   "role": "Neutral",
+   "baseMm": 120,
+   "move": 10,
+   "ranged": 3,
+   "melee": 3,
+   "armour": 3,
+   "baseCost": 0,
+   "weapons": [
+    "dragon-teeth-and-claws",
+    "dragon-fire-breath"
+   ],
+   "gear": [],
+   "abilities": [
+    "fear-innate",
+    "crushed",
+    "inexorable",
+    "living-battlefield",
+    "siege-weapon",
+    "tail-swipe",
+    "undying",
+    "defiant",
+    "clear-the-field"
+   ],
+   "keywords": [
+    "FEAR",
+    "REGENERATE 1"
+   ],
+   "fixed": [
+    "dragon-teeth-and-claws",
+    "dragon-fire-breath"
+   ],
+   "faction": "",
+   "heightMm": 90
   }
  ]
 }

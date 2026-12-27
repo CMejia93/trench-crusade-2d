@@ -109,7 +109,7 @@ fun GameState.leechPenalty(e: ModelState): Int {
 /** Lanx Ciborum Exquisitorum: a model without BLACK GRAIL or DEMONIC within 8" of an enemy's bearer makes its Success Rolls Risky. */
 private fun GameState.lanxCarriers(side: Int) = models.filter { it.side == side && it.onTable && it.alive && data.gearOf(it.def).any { g -> g.id == "lanx-ciborum-exquisitorum" } }
 internal fun GameState.lanxAffects(m: ModelState) = "DEMONIC" !in m.def.keywords && "BLACK GRAIL" !in m.def.keywords
-fun GameState.lanxRisky(m: ModelState) = (lanxAffects(m) && lanxCarriers(1 - m.side).any { within(it, m, AuraRadius.LANX) }) || guidanceRisky(m) || buzzingRisky(m) || dreadHarmony(m) || nerveDamage(m)
+fun GameState.lanxRisky(m: ModelState) = (lanxAffects(m) && lanxCarriers(1 - m.side).any { within(it, m, AuraRadius.LANX) }) || guidanceRisky(m) || buzzingRisky(m) || dreadHarmony(m) || nerveDamage(m) || rides(m)   // the Dragon's back (Rulebook p.87)
 /** Severe Nerve Damage (campaign, Rulebook p.54): all the Success Rolls of the model are Risky. */
 fun GameState.nerveDamage(m: ModelState) = "injury-severe-nerve-damage" in m.def.abilities
 /** Dread Harmony (Leviathal Chorus, Heretic Naval Raiders p.37): enemy Success Rolls within 8" of the Drowned Chorister become Risky. */
@@ -119,7 +119,7 @@ fun GameState.buzzingRisky(m: ModelState) = models.any { it.side != m.side && it
 /** Guidance (Procession of the Blessed Flock, p.44): a Lazarist Communicant that Activated more than 6" from every friendly Lazarist Castigator makes its Success Rolls Risky in that Activation. */
 fun GameState.guidanceRisky(m: ModelState) = guidanceId == m.id && m.id == active?.id
 /** A Success Roll the Lanx made Risky has failed: the activation ends. */
-internal fun GameState.lanxFail(m: ModelState) { if (m.id == active?.id && lanxRisky(m)) { val why = if (nerveDamage(m)) "Severe Nerve Damage" else if (guidanceRisky(m)) "Guidance" else if (dreadHarmony(m) && !(lanxAffects(m) && lanxCarriers(1 - m.side).any { within(it, m, 8) })) "Dread Harmony" else if (buzzingRisky(m) && !(lanxAffects(m) && lanxCarriers(1 - m.side).any { within(it, m, 8) })) "Maddening Buzzing" else "Irresistible Delights"; endAct(EndReason.RISKY_FAILED, why); note(tc.engine.play.LogText.DETAIL + Tr.t("log.factions.the_failed_success_roll_was", "why" to why, "m" to name(m))) } }
+internal fun GameState.lanxFail(m: ModelState) { if (m.id == active?.id && lanxRisky(m)) { val why = if (rides(m)) "Living Battlefield" else if (nerveDamage(m)) "Severe Nerve Damage" else if (guidanceRisky(m)) "Guidance" else if (dreadHarmony(m) && !(lanxAffects(m) && lanxCarriers(1 - m.side).any { within(it, m, 8) })) "Dread Harmony" else if (buzzingRisky(m) && !(lanxAffects(m) && lanxCarriers(1 - m.side).any { within(it, m, 8) })) "Maddening Buzzing" else "Irresistible Delights"; endAct(EndReason.RISKY_FAILED, why); note(tc.engine.play.LogText.DETAIL + Tr.t("log.factions.the_failed_success_roll_was", "why" to why, "m" to name(m))) } }
 /**
  * Irresistible Delights: when a bearer activates, every other model within 8" without BLACK GRAIL or DEMONIC makes a forced move of 3" straight toward it, nearest first
  * (free strikes as for any forced move). Climbs of more than 1" and drops stop the move; Dangerous ground and Diving Charges are not simulated.
@@ -615,6 +615,7 @@ fun GameState.addBlood(t: ModelState, n0: Int, by: ModelState? = null) {
             if (t.blood < 6 && "aureate-skin" in t.def.abilities) pocketed[t.side] += 5   // campaign, Rulebook p.46
             if (t.blood < 6) markOfCain(t)
             t.blood = minOf(6, t.blood + 1)
+            if (t === dragon && t.blood == 6) defiantLost()
         }
     }
 }

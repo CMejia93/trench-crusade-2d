@@ -13,9 +13,10 @@
 
 Add findings once, at the end of a task, with the other docs (05-code-conventions.md, "Writing the docs"), and re-read this file first. If a finding is already listed, add to that line instead of making a new one. Remove a finding only when it moves to 03, or when Christian or the planner drops it (say why in the commit message).
 
-Next free: APP-246, BUILDER-34, SIM-65, RULES-38, MOVE-23, SCENARIOS-33, BUILD-39, TEST-25, DOCS-18.
+Next free: APP-247, BUILDER-34, SIM-66, RULES-38, MOVE-23, SCENARIOS-36, BUILD-39, TEST-25, DOCS-18.
 
 ## Findings
+- **SIM-65** [THREAD] (SCENARIOS-26, 400 AI games of VI): the Dragon never dies and never gets an Undying Marker, so its 4 and 6 VP and Dragon Slayer are never scored. REGENERATE 1 at each of its 7.8 Activations a game takes off the BLOOD MARKERS a Bloodbath needs (most ever held: 4). Its profile is the book's. To look at: whether the AI should gather several models on it in one Turn, and whether people playing do better.
 - **BUILD-38** [CODE] (SCENARIOS-24, `python tools/quicktest.py --run` and `runtests.py --quick` on Windows): when a change picks several hundred test classes, the `--tests` arguments pass the length Windows allows for a command ("La línea de comandos es demasiado larga") and nothing runs. Fix: past about 8,000 characters run the whole `:engine:test`.
 - **SCENARIOS-32** [THREAD] (SCENARIOS-24): the Force sheet is the first prompt of the match (`Prompt.PickForce`, `settleForce` in `sim/TrenchWarfare.kt`), not part of the match setup, and it asks one side only; `HalvedForce` has no value for both. VIII, as its plan has it, needs both sides asked. Affects: SCENARIOS-27.
 - **SCENARIOS-31** [THREAD] (SIM-63, Burnt Convoy and Redoubt Hollow in III): Reliquaries 5 and 6, the only ones left in Turns 3 and 4, stand against a 4" wall in a gap 1" wide, so of every point a base may stand on only a 25mm one is within 1" of them: a model on 32 mm or more can never claim them. Likely fix: a table of its own for III, or a preset with open ground at (18,15) and (18,21); `relicMisfit` could then ask that a 40mm base can reach each. Also: the Crossroads leans 22.5% to the left in III (1,200 games); it was not built for III but may be picked for it.

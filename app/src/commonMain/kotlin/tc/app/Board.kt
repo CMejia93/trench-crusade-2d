@@ -889,7 +889,7 @@ private fun DrawScope.drawTokens(
         val cx = fxx * c; val cy = fyy * c
         // the token is drawn at the size of the model's base (25mm is the one-cell token)
         val r = c * 0.38f * (m.baseMm.coerceAtLeast(25) / 25f)
-        val base = SideColors.side(m.mine)
+        val base = SideColors.of(m)
         val isActive = m.id == view.activeId
         val done = m.activated && !isActive && m.id != view.pairId
         val fill = if (m.down) lerp(base, Color(0xFF777777), 0.55f).copy(alpha = 0.8f) else base
