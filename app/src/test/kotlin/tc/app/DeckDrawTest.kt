@@ -81,9 +81,9 @@ class DeckDrawTest {
         val y = (2.5f * c).toInt()
         assertEquals("the ground below it is as it was", open.getPixel((3 * c).toInt(), y), low.getPixel((3 * c).toInt(), y))
         assertTrue("the ground above it is dark", (0 until c.toInt()).all { light(low.getPixel((6 * c).toInt() + it, y)) < 0.4f })
-        /** The colours along the upper edge of the range between two columns. */
-        fun edge(from: Int, to: Int) = render(HeightCut(2), true).let { r -> ((from * c).toInt() until (to * c).toInt()).map { r.getPixel(it, c.toInt()) } }
-        assertEquals("one line on open ground", 1, edge(2, 4).distinct().size)
-        assertTrue("dashes on cut ground", edge(5, 7).let { e -> e.count { light(it) < 0.05f } > 4 && e.count { light(it) > 0.1f } > 4 })
+        /** Where the blue line of the range is along its upper edge, between two columns. */
+        fun line(from: Int, to: Int) = render(HeightCut(2), true).let { r -> ((from * c).toInt() until (to * c).toInt()).map { x -> r.getPixel(x, c.toInt()).let { android.graphics.Color.blue(it) - android.graphics.Color.red(it) > 70 } } }
+        assertTrue("one line on open ground", line(2, 4).all { it })
+        assertTrue("dashes on cut ground", line(5, 7).let { l -> l.count { it } > 20 && l.count { !it } > 20 })
     }
 }

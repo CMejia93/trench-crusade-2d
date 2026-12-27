@@ -1279,7 +1279,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         LaunchedEffect(choosing) { if (choosing) statId = null }
         val statModel = statId?.takeIf { hudLayout && !pc && !menuOpen && !promptShown && sheetId == null && !historyOpen && !(noteHold && endNote != null) && statFits(prompt, choosing, quiet()) }
             ?.let { view.model(it) }?.takeIf { it.alive }
-        val statTop = if (wide) maxOf(hudRects.rects["hud-top"]?.bottom?.dp ?: 0.dp, hudRects.rects["hud-camera"]?.bottom?.dp ?: 0.dp, HudLayout.CAMERA_TOP + HudLayout.CAMERA_HEIGHT) + HudLayout.SHEET_GAP
+        val statTop = if (wide) maxOf(hudRects.rects["hud-top"]?.bottom?.dp ?: 0.dp, HudLayout.cameraEnd(hudRects.rects["hud-camera"]?.bottom?.dp, levelSwitch != null) ?: 0.dp, HudLayout.CAMERA_TOP + HudLayout.CAMERA_HEIGHT) + HudLayout.SHEET_GAP
             // under the roll strip while it shows, and the roll history's handle
             else maxOf(counterUnder ?: HudLayout.INSET_TOP_PORTRAIT.dp, hudRects.rects["hud-roll"]?.takeIf { rollOn && !it.isEmpty }?.bottom?.dp ?: 0.dp) + HistoryDrawer.HANDLE_HEIGHT + 8.dp
         val statBottom = if (!wide) (if (pickShown) HudLayout.deployRoom() else HudLayout.statBottom(prompt is Prompt.PickAction)) else maxOf(HudLayout.COUNTER_BOTTOM_ROOM, hudRects.rects["hud-score"]?.takeIf { !it.isEmpty }?.let { screenH - it.top.dp } ?: 0.dp) + HudLayout.SHEET_GAP
@@ -1741,7 +1741,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                 FireButton(crossWay, onTap = { fireCross() }, modifier = Modifier.align(Alignment.BottomEnd).padding(end = takenRight + 10.dp,
                     bottom = HudLayout.fireBottom(screenH, wide, hudRects.rects["hud-targets"]?.takeIf { !it.isEmpty }?.top?.dp, hudRects.rects["hud-score"]?.takeIf { counterShown && !it.isEmpty }?.top?.dp)))
             }
-            val sideSheet = if (wide) HudLayout.sheetBounds(screenW, screenH, bottomTops(), hudRects.rects["hud-camera"]?.bottom?.dp) else null   // the model sheet's place, at the right
+            val sideSheet = if (wide) HudLayout.sheetBounds(screenW, screenH, bottomTops(), HudLayout.cameraEnd(hudRects.rects["hud-camera"]?.bottom?.dp, levelSwitch != null)) else null   // the model sheet's place, at the right
             if (counterShown) {
                 // APP-134: landscape has the scoreboard (bottom right) and the Turn panel (bottom left); APP-159: portrait has the scoreboard at the top, the Turn in it
                 HudScoreboard(scoreRows(view, factions.first, factions.second, avatar = if (LocalTwoPlayers.current) null else Settings.avatar), onTap = { deedsOpen = true },

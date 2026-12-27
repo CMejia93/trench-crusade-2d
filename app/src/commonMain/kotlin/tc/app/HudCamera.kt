@@ -135,6 +135,11 @@ internal object HudLayout {
     val CAMERA_HEIGHT: Dp = 33.dp
     /** APP-246: the touch area of ▲ and ▼, drawn as high as the camera row. */
     val LEVEL_TOUCH: Dp = 48.dp
+    /**
+     * Where the camera block ends for a side panel under it, which starts [SHEET_GAP] lower: with ▲ and ▼ there ([ceiling]) the empty edge of their touch
+     * areas is that gap already, and a small phone on its side has no height to spare (APP-246).
+     */
+    fun cameraEnd(cameraBottom: Dp?, ceiling: Boolean): Dp? = if (ceiling) cameraBottom?.minus(SHEET_GAP) else cameraBottom
     /** Under the ☰ row: where the roll strip's top spots start. */
     val TOP_CLEAR: Dp = 46.dp
     /** APP-133: the widest the top-centre column (odds, charge and tests bars, the cover note) gets in portrait. */
