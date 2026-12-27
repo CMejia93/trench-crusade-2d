@@ -59,8 +59,8 @@ jobs:
               with open(os.environ["GITHUB_OUTPUT"], "a") as out:
                   out.write("filter=" + " ".join(f"--tests *.{c}" for c in q.I18N_TESTS) + "\n")
       # BUILD-29: the picks decide what a pull request checks, so their own tests run on every run
-      - name: quicktest.py tests
-        run: python3 -m unittest tools/test_quicktest.py
+      - name: quicktest.py and clean_worktrees.py tests
+        run: python3 -m unittest tools/test_quicktest.py tools/test_clean_worktrees.py
       - name: Quick engine suite
         env:
           FILTER: ${{ steps.pick.outputs.filter }}   # empty (always so on a push to main): the whole suite

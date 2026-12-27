@@ -20,7 +20,7 @@ Short list, 2026-12-19. Add a line when a thread loses time to something new; ke
 
 **Shared folder and branches**
 - Several threads share the one PC folder. Never `git checkout` or `git switch` in the main working tree, and never reset, stash or discard files you did not change: another thread's uncommitted work is in it.
-- Work in your own worktree: `git worktree add ../tcsim-<topic> -b claude/<topic> origin/main`. Commit by path, push the branch, open the PR, merge it when allowed, then `git worktree remove ../tcsim-<topic>`.
+- Work in your own worktree: `git worktree add ../tcsim-<topic> -b claude/<topic> origin/main`. Commit by path, push the branch, open the PR, merge it when allowed, then remove the copy from the main folder: `python tools/clean_worktrees.py --apply --only <folder name>` (BUILD-39). Not `git worktree remove` alone: on Windows it stops at "Filename too long" or leaves `build/wasm/node_modules` behind. Without `--only` it lists every finished copy (`--apply` removes them) and says why the others stay.
 - A new worktree has no git-ignored files (`local.properties` for the SDK path, `rules/`); copy what you need from the main folder.
 - Editing files with a script: keep each file's line endings (many are CRLF) and check `git diff --stat` shows only the intended lines.
 
