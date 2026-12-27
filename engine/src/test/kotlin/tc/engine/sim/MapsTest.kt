@@ -308,7 +308,7 @@ class MapPickerTest {
 
     @Test fun scenarioIWithObjectivesOnlyFitsTablesWhereTheyAreClear() {
         // the tables built for it carry their five objective pieces, the High Ground's five too; a table with bare points fits only where they are clear
-        assertEquals(setOf("town-square", "factory", "train-station", "canal-docks", "broken-manors", "trench-line"), Maps.all.filter { Scenario.I.misfit(it) != null }.map { it.id }.toSet(), "SCENARIOS-21: the places with no markers; SCENARIOS-24: the table of Trench Warfare")
+        assertEquals(setOf("town-square", "factory", "train-station", "canal-docks", "broken-manors", "trench-line", "derailed-train"), Maps.all.filter { Scenario.I.misfit(it) != null }.map { it.id }.toSet(), "SCENARIOS-21: the places with no markers; SCENARIOS-24: the table of Trench Warfare; SCENARIOS-25: a 48\" table")
         assertTrue(Scenario.I.misfit(Maps.brokenManors) != null, "SCENARIOS-22: the table of Hunt for Heroes has four objectives")
         val wire = MapLayout("wired", "Wired", 36, 36, listOf(Placement(TerrainPieces.redoubt(6), 15, 15, central = true)))
         assertTrue(Scenario.I.misfit(wire) != null, "a redoubt stands on the middle objective")
