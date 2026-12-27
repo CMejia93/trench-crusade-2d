@@ -1,0 +1,152 @@
+package tc.engine.play
+
+import kotlin.math.abs
+import kotlin.math.floor
+import kotlin.math.hypot
+import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+import tc.engine.sim.Board
+import tc.engine.sim.ClearanceMap
+import tc.engine.sim.GameState
+import tc.engine.sim.Geometry
+import tc.engine.sim.Look
+import tc.engine.sim.Maps
+import tc.engine.sim.ModelState
+import tc.engine.sim.Pos
+import tc.engine.sim.Pt
+import tc.engine.sim.Sight
+import tc.engine.sim.Terrain
+import tc.engine.sim.TestShared
+
+/** APP-250: a target the rules see (Rulebook p.15, "Line of Sight": any part of the body) shows in the Eye view, and the view starts on a part that shows. */
+class EyeSeesTest {
+    private val data = TestShared.data
+
+    /** A drawn table's triangles, listed by the cells they lie over, so that a line looks only at those near it. */
+    private class Drawn(m: TableMesh, private val w: Int, private val h: Int) {
+        private val at = m.positions; private val of = m.indices
+        private val cells = Array(w * h) { ArrayList<Int>() }
+        private fun corner(t: Int, k: Int) = (3 * of[3 * t + k]).let { V3(at[it].toDouble(), at[it + 1].toDouble(), at[it + 2].toDouble()) }
+        private fun span(a: Double, b: Double, n: Int) = floor(minOf(a, b)).toInt().coerceIn(0, n - 1)..floor(maxOf(a, b)).toInt().coerceIn(0, n - 1)
+        init {
+            for (t in 0 until of.size / 3) {
+                val c = List(3) { corner(t, it) }
+                for (z in span(c.minOf { it.z }, c.maxOf { it.z }, h)) for (x in span(c.minOf { it.x }, c.maxOf { it.x }, w)) cells[z * w + x].add(t)
+            }
+        }
+        /** Whether nothing drawn is between [a] and [b]. */
+        fun clear(a: V3, b: V3): Boolean {
+            val d = b - a; val flat = hypot(d.x, d.z)
+            for (z in span(a.z, b.z, h)) for (x in span(a.x, b.x, w)) {
+                if (flat > 1e-9 && abs((x + 0.5 - a.x) * d.z - (z + 0.5 - a.z) * d.x) / flat > 0.72) continue     // the line passes the cell by
+                if (cells[z * w + x].any { crosses(a, d, it) }) return false
+            }
+            return true
+        }
+        private fun crosses(a: V3, d: V3, t: Int): Boolean {
+            val o = corner(t, 0); val e1 = corner(t, 1) - o; val e2 = corner(t, 2) - o; val p = d cross e2; val k = e1 dot p
+            if (abs(k) < 1e-12) return false
+            val s = a - o; val u = (s dot p) / k; val q = s cross e1; val v = (d dot q) / k
+            return u >= 0 && v >= 0 && u + v <= 1 && ((e2 dot q) / k) in 1e-9..1.0 - 1e-9
+        }
+    }
+
+    /** The points of [t]'s body that Line of Sight asks for ([Sight.BODY]), as seen from [m]. */
+    private fun body(g: GameState, m: ModelState, t: ModelState): List<V3> {
+        val x = Geometry.toInches(t.at.x); val z = Geometry.toInches(t.at.y); val dx = x - Geometry.toInches(m.at.x); val dz = z - Geometry.toInches(m.at.y)
+        val len = hypot(dx, dz); val r = g.rad(t); val tall = Geometry.bodyHeight(g.baseMm(t), g.heightMm(t)); val foot = g.standing(t.pos, t)
+        return Sight.BODY.map { V3(x - dz / len * it.across * r, foot + tall * it.up, z + dx / len * it.across * r) }
+    }
+
+    private fun game(b: Board, vararg models: ModelState) = GameState(data, b, models.toList(), 5, TestShared.cache, ArrayList())
+
+    /** Two models of random sizes on random spots of [b] where they can stand; null when they cannot, or the first does not see the second. */
+    private fun pair(b: Board, rnd: Random): GameState? {
+        val ms = List(2) { i ->
+            val p = Pos(rnd.nextInt(b.width), rnd.nextInt(b.height)); val key = listOf("azeb-skirmisher", "janissary", "hell-knight", "yoke-fiend").random(rnd)
+            ModelState(i, i, i, data.model(key), if (b.deckOver(p) != null && rnd.nextBoolean()) p.copy(up = 1) else p)
+        }
+        if (ms[0].pos.flat == ms[1].pos.flat) return null
+        val g = game(b, *ms.toTypedArray())
+        for (m in ms) {
+            if (b.at(m.pos) == Terrain.WALL || !g.fits(m.pos, m)) return null
+            val map = b.clearanceFor(g.baseMm(m), g.heightMm(m))
+            m.at = ClearanceMap.spotsIn(b, m.pos).map { Pt(m.pos.x * Geometry.UNIT + it.x, m.pos.y * Geometry.UNIT + it.y, m.pos.up) }.filter { map.canStop(it) }.randomOrNull(rnd) ?: return null
+        }
+        return g.takeIf { it.sees(ms[0], ms[1]) }
+    }
+
+    @Test fun `p15 a target that is seen shows in the drawn table on every map`() {
+        var pairs = 0; var low = 0; var middle = 0; val hidden = ArrayList<String>()
+        for (l in Maps.all) {
+            val b = Maps.board(l); val rnd = Random(7); val drawn = HashMap<Set<Pos>, Drawn>()
+            for (g in generateSequence { pair(b, rnd) ?: Unit }.take(4000).filterIsInstance<GameState>().take(100)) {
+                val (m, t) = g.models; val cam = EyeCamera.lookingAt(g, m, t); val points = body(g, m, t); pairs++
+                val out = cam.leftOut(b, listOf(TableSprites.standee(1, b, Geometry.toInches(t.at.x), Geometry.toInches(t.at.y), g.baseMm(t), g.heightMm(t), t.pos.up)))
+                val table = drawn.getOrPut(out) { Drawn(TableMeshes.build(b, over = out), b.width, b.height) }
+                val what = "${l.id}: ${m.def.id} at ${m.at} to ${t.def.id} at ${t.at}"
+                if (cam.over.isNotEmpty()) low++
+                if (points.none { table.clear(cam.eye, it) }) { hidden += what; assertTrue(cam.over.isEmpty(), "$what: behind its own cover") }
+                // the crosshair is on the middle, or on a point of the body the rules see
+                val s = Sight.showing(b, m.at, g.standing(m.pos, m), g.baseMm(m), t.at, g.standing(t.pos, t), g.baseMm(t), g.heightMm(m), g.heightMm(t))
+                if (cam.pitch <= EyeCamera.MIN_PITCH + 1e-9 || cam.pitch >= EyeCamera.MAX_PITCH - 1e-9 || s.points.isEmpty()) continue
+                fun off(p: V3) = ((p - cam.eye).unit() - cam.forward).let { it dot it } < 1e-12
+                if (Sight.BODY.zip(points).any { (q, p) -> q in s.points && off(p) }) middle++
+                else assertTrue(off((points[3] - points[6]) * (3.0 / 7) + points[6]), "$what: on the middle")     // 0.5 of its height, between the points at 0.9 and 0.2
+            }
+        }
+        assertTrue(pairs > 1500 && low > 0 && middle > 100, "$pairs pairs, $low over the target's cover, $middle with the middle hidden")
+        // Thin drawn things that are no terrain (posts, beams, a trench's torn edge) still stand in lines that skim past a wall or a lip: 0.8% of the pairs
+        assertTrue(hidden.size * 100 <= pairs * 1.2, "${hidden.size} of $pairs hidden:\n" + hidden.take(15).joinToString("\n"))
+    }
+
+    /** A janissary at ground level, and a skirmisher 3" up whose base touches the sandbags 1" high on the edge between them. */
+    private fun nest(far: Double, wall: Boolean = false): GameState {
+        val w = 30; val h = 11
+        val b = Board(w, h, List(w * h) { val x = it % w; if (x == 5) Terrain.COVER else if (wall && x == 8) Terrain.WALL else Terrain.OPEN }, List(w * h) { if (it % w <= 5) 3 else 0 },
+            obstacles = List(w * h) { if (it % w == 5) 1 else 0 }, looks = List(w * h) { if (it % w == 5) Look.SANDBAGS else Look.NONE })
+        val g = game(b, ModelState(0, 0, 0, data.model("janissary"), Pos((6 + far).toInt(), 5)), ModelState(1, 1, 1, data.model("azeb-skirmisher"), Pos(4, 5)))
+        g.models[0].at = Pt(((6 + far) * 100).toInt() + 50, 550)
+        g.models[1].at = Pt(((5 - g.rad(g.models[1])) * 100).toInt(), 550)
+        return g
+    }
+
+    private fun shows(g: GameState, cam: EyeCamera): Boolean {
+        val b = g.board; val t = Drawn(TableMeshes.build(b, over = cam.leftOut(b, emptyList())), b.width, b.height)
+        return body(g, g.models[0], g.models[1]).any { t.clear(cam.eye, it) }
+    }
+
+    @Test fun `p15 a target that looks over its own sandbags is not hidden by them`() {
+        val g = nest(3.0); val (m, t) = g.models; val cam = EyeCamera.lookingAt(g, m, t); val bags = Pos(5, 5)
+        assertTrue(g.sees(m, t)); assertTrue(bags in cam.over)
+        assertTrue(shows(g, cam)); assertFalse(shows(g, cam.copy(over = emptySet())), "the bags hid it")
+        val foe = TableSprites.standee(1, g.board, Geometry.toInches(t.at.x), Geometry.toInches(t.at.y), g.baseMm(t), g.heightMm(t))
+        assertEquals(1, cam.pick(g.board, 500.0, 500.0, 1000.0, 1000.0, listOf(foe))?.id, "a tap on it picks it")
+        // the bags stay away while the view turns and zooms, and are back with no target or another
+        assertEquals(cam.over, cam.turned(0.2, 0.1).zoomed(2.0).over)
+        assertEquals(emptySet(), cam.aimedAt(g, m, null).over); assertEquals(cam, cam.aimedAt(g, m, null).aimedAt(g, m, t))
+    }
+
+    @Test fun `a target that is not seen keeps its cover in the picture`() {
+        val g = nest(3.0, wall = true); val (m, t) = g.models; val cam = EyeCamera.lookingAt(g, m, t)
+        assertFalse(g.sees(m, t)); assertEquals(emptySet(), cam.over); assertEquals(emptySet(), cam.leftOut(g.board, emptyList()))
+    }
+
+    @Test fun `a target seen over its cover anyway keeps it in the picture`() {
+        val g = nest(20.0); val (m, t) = g.models; val cam = EyeCamera.lookingAt(g, m, t)
+        assertTrue(g.sees(m, t)); assertEquals(emptySet(), cam.over); assertTrue(shows(g, cam))
+    }
+
+    @Test fun `p15 the view starts on the part that is seen when the middle is hidden`() {
+        // a step 1" high halfway hides the middle, not the head
+        val b = Board(30, 10, List(300) { Terrain.OPEN }, List(300) { if (it % 30 == 12) 1 else 0 })
+        val g = game(b, ModelState(0, 0, 0, data.model("azeb-skirmisher"), Pos(3, 5)), ModelState(1, 1, 1, data.model("azeb-skirmisher"), Pos(20, 5)))
+        val (m, t) = g.models; val cam = EyeCamera.lookingAt(g, m, t); val head = assertNotNull(cam.project(body(g, m, t)[3], 1000.0, 1000.0))
+        assertTrue(abs(head.x - 500) < 1e-6 && abs(head.y - 500) < 1e-6, "$head")
+        assertTrue(cam.hit(b, cam.forward, 16.0) is EyeCamera.Hit.Sky, "nothing in the way")
+    }
+}

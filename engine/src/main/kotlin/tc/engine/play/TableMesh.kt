@@ -916,9 +916,12 @@ object TableMeshes {
         }
     }
 
+    /** How high bag [k] of the two on a cell's lip lies: at most 0.1", so that it does not hide what the rules see over the lip (APP-250). */
+    private fun lipBag(p: Pos, k: Int): Double = 0.07 + 0.015 * hash(p, 80 + k) + (if (hash(p, 90 + k) > 0.6) 0.015 else 0.0)
+
     /**
      * The upper part of a bank or a trench's wall, from [a] to [c] on cell [p], down to [q]: its ground hangs torn over the edge; a lined one ([lined]) has posts proud of
-     * its lining and, on stretches, bags on its lip, low ones: they give no more cover than the bank itself.
+     * its lining and, on stretches, bags on its lip, low ones: they give no more cover than the bank itself. APP-250: nothing on the lip stands more than 0.1" over it.
      */
     private fun bank(b: Builder, board: Board, place: TableLook.Place, p: Pos, q: Pos, n: V3, a: V3, c: V3, low: Double, top: Double, lined: Boolean) {
         val px = TrenchDecor.TILE / Surface.TILE_INCHES; val deep = TrenchDecor.TILE / TableGround.ROWS.toDouble()
@@ -930,7 +933,7 @@ object TableMeshes {
         if (!lined || top - low < 1.5) return
         if (along % 2 == 0) {
             // a post a little out of true, its head over the lip
-            val at = (if (ns) a.z else a.x) + 0.12 + 0.2 * hash(p, 71); val head = top + 0.1 + 0.16 * hash(p, 72); val o = if (n.x + n.z > 0) 1.0 else -1.0; val edge = if (ns) a.x else a.z
+            val at = (if (ns) a.z else a.x) + 0.12 + 0.2 * hash(p, 71); val head = top + 0.03 + 0.07 * hash(p, 72); val o = if (n.x + n.z > 0) 1.0 else -1.0; val edge = if (ns) a.x else a.z
             b.skin(Surface.PLANKS, Surface.PLANKS, 0x7A5A34, turnSide = true)
             if (ns) b.box(minOf(edge, edge + o * 0.09), maxOf(edge, edge + o * 0.09), low, head, at, at + 0.12, place.facing.post) else b.box(at, at + 0.12, low, head, minOf(edge, edge + o * 0.09), maxOf(edge, edge + o * 0.09), place.facing.post)
         }
@@ -939,12 +942,12 @@ object TableMeshes {
             val mid = (if (ns) a.x else a.z) - (if (n.x + n.z > 0) 0.2 else -0.2); val s = (if (ns) a.z else a.x)
             b.skin(Surface.SANDBAGS_TOP, Surface.SANDBAGS, 0x9A8862, turnTop = ns)
             // two bags to an inch, one here and there on the others, some split
-            for (k in 0 until 2) { val h = 0.13 + 0.04 * hash(p, 80 + k) + (if (hash(p, 90 + k) > 0.6) 0.08 else 0.0); val w = hash(p, 84 + k) * 0.05
+            for (k in 0 until 2) { val h = lipBag(p, k); val w = hash(p, 84 + k) * 0.05
                 b.pillow(ns, s + k / 2.0, s + (k + 1) / 2.0, mid + w - 0.025, 0.29, top, h, 0x8A7A5A, k == 0, k == 1) }
         } else if (free && hash(p, 75) > 0.45) {
             // where no bags lie the lip is lumps of thrown-up earth, no two alike
             val mid = (if (ns) a.x else a.z) - (if (n.x + n.z > 0) 0.24 else -0.24); val s = (if (ns) a.z else a.x) + 0.3 * hash(p, 76)
-            b.skin(groundSurface(board, p).first, groundSurface(board, p).first, place.a.plain); b.pillow(ns, s, s + 0.45 + 0.4 * hash(p, 77), mid, 0.42, top, 0.07 + 0.13 * hash(p, 78), place.a.plain)
+            b.skin(groundSurface(board, p).first, groundSurface(board, p).first, place.a.plain); b.pillow(ns, s, s + 0.45 + 0.4 * hash(p, 77), mid, 0.42, top, 0.05 + 0.05 * hash(p, 78), place.a.plain)
         }
     }
 
@@ -1281,7 +1284,7 @@ object TableMeshes {
         if (cast(board, p) && d.ob == 0 && TableLook.of(board) != null) for ((dx, dy) in SIDES) if (!joins(dx, dy) && hash(p, 91 + dx + 2 * dy) > 0.42) {
             // SCENARIOS-29: bags on the edge of a pillbox's roof, as low as those on a trench's lip
             b.skin(Surface.SANDBAGS_TOP, Surface.SANDBAGS, 0x9A8862, turnTop = dx != 0)
-            for (k in 0 until 2) { val h = 0.13 + 0.04 * hash(p, 80 + k) + (if (hash(p, 90 + k) > 0.6) 0.08 else 0.0); val s = (if (dx != 0) z0 else x0) + k / 2.0
+            for (k in 0 until 2) { val h = lipBag(p, k); val s = (if (dx != 0) z0 else x0) + k / 2.0
                 b.pillow(dx != 0, s, s + 0.5, (if (dx != 0) x0 else z0) + 0.5 + (dx + dy) * 0.3, 0.29, top, h, 0x8A7A5A) }
         }
         val boards = deckSurface(board, p); val tone = if (boards == Surface.CONCRETE) CONCRETE else PLANKS

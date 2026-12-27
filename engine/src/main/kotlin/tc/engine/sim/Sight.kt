@@ -92,9 +92,10 @@ object Sight {
      * The first (or, with `last`, the last) cell that blocks the segment from (ax, ay, az) to (bx, by, bz), in inches, as `y * width + x`; -1 when the
      * segment is clear. MOVE-17: a deck that blocks it is `width * height` more than its cell ([cellOf]). Walks every cell the segment crosses (a segment through a corner visits both cells beside it).
      * SIM-50: when a model looks from (ax, ay, az), `base` is its base radius and `feet` the height it stands at, and the obstacles it [looksOver] do not
-     * block; `base` is negative for a point, which looks over nothing.
+     * block; `base` is negative for a point, which looks over nothing. APP-250: nor do the obstacles on the cells of `without`.
      */
-    fun blocker(b: Board, ax: Double, ay: Double, az: Double, bx: Double, by: Double, bz: Double, last: Boolean = false, base: Double = -1.0, feet: Double = 0.0): Int {
+    fun blocker(b: Board, ax: Double, ay: Double, az: Double, bx: Double, by: Double, bz: Double, last: Boolean = false, base: Double = -1.0, feet: Double = 0.0,
+        without: Set<Pos> = emptySet()): Int {
         var cx = floor(ax).toInt(); var cy = floor(ay).toInt()
         val ex = floor(bx).toInt(); val ey = floor(by).toInt()
         val dx = bx - ax; val dy = by - ay
@@ -114,11 +115,11 @@ object Sight {
                 val i = cy * b.width + cx
                 val z0 = az + (bz - az) * t0; val z1 = az + (bz - az) * t1
                 val low = minOf(z0, z1)
-                if ((b.solid(i) || b.topOf(i) > low + 1e-9) && !(base >= 0 && b.groundOf(i) <= low + 1e-9 && looksOver(b, Pos(cx, cy), ax, ay, az, base, feet))) { found = i; if (!last) return found }
+                if ((b.solid(i) || b.topOf(i) > low + 1e-9) && !((base >= 0 || without.isNotEmpty()) && b.groundOf(i) <= low + 1e-9 && Pos(cx, cy).let { looksOver(b, it, ax, ay, az, base, feet) || it in without })) { found = i; if (!last) return found }
                 else if (decks) {
                     val d = b.deckAt(cx, cy)
                     if (d != null && low < d.h + d.ob - 1e-9 && maxOf(z0, z1) > d.low + 1e-9 &&
-                        !(low >= d.h - 1e-9 && looksOver(b, Pos(cx, cy, 1), ax, ay, az, base, feet))) { found = b.width * b.height + cy * b.width + cx; if (!last) return found }
+                        !(low >= d.h - 1e-9 && Pos(cx, cy, 1).let { looksOver(b, it, ax, ay, az, base, feet) || it in without })) { found = b.width * b.height + cy * b.width + cx; if (!last) return found }
                 }
             }
             if (end) return found
@@ -174,6 +175,28 @@ object Sight {
             if (blocker(b, tx, ty, tz, x, y, z, base = base, feet = ht) < 0 && blocker(b, tx, ty, tz, x, y, z) >= 0) return true
         }
         return false
+    }
+
+    /**
+     * APP-250: what a model sees of another, for the Eye view: the [points] of its body with a clear sight line, and the cells whose obstacle must not be drawn
+     * for them to show ([over]): those the target looks over, when it is seen only that way ([seenOver]).
+     */
+    class Showing(val points: List<BodyPoint>, val over: Set<Pos>)
+
+    /** APP-250: what shows of the body at `t`, parameters as in [view]: no points when it is not seen. */
+    fun showing(b: Board, a: Pt, ha: Double, mmA: Int, t: Pt, ht: Double, mmT: Int, hmA: Int = 0, hmT: Int = 0): Showing {
+        val ax = Geometry.toInches(a.x); val ay = Geometry.toInches(a.y); val az = ha + Geometry.eyeHeight(mmA, hmA)
+        val tx = Geometry.toInches(t.x); val ty = Geometry.toInches(t.y)
+        val len = sqrt((tx - ax) * (tx - ax) + (ty - ay) * (ty - ay))
+        val nx = if (len < 1e-9) 1.0 else -(ty - ay) / len; val ny = if (len < 1e-9) 0.0 else (tx - ax) / len
+        val r = Geometry.radius(mmT); val body = Geometry.bodyHeight(mmT, hmT); val base = Geometry.radius(mmA)
+        fun clear(without: Set<Pos>) = BODY.filter { q ->
+            blocker(b, ax, ay, az, tx + nx * q.across * r, ty + ny * q.across * r, ht + body * q.up, base = base, feet = ha, without = without) < 0
+        }
+        val seen = clear(emptySet())
+        if (seen.isNotEmpty() || !seenOver(b, a, ha, mmA, t, ht, mmT, hmA, hmT)) return Showing(seen, emptySet())
+        val over = lookedOver(b, tx, ty, ht + Geometry.eyeHeight(mmT, hmT), Geometry.radius(mmT), ht)
+        return Showing(clear(over), over)
     }
 
     /** The cell a [blocker] number stands for. */
