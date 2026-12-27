@@ -111,10 +111,9 @@ class ZoneTrenchTest {
             for (f in b.features.filter { Maps.isZoneTrench(it) }) {
                 val rows = f.cells.map { it.y }.toSet()
                 assertTrue(rows.size >= 6, "${l.id} ${f.id}")
-                val left = f.cells.first().x < b.width / 2
-                val band = Maps.rearOf(l)   // SCENARIOS-25: the ground behind a 12" zone's trench has pieces of its own
+                val left = f.cells.first().x < 10
                 fun scatter(o: TerrainFeature) = o.w <= 2 && o.h <= 2 && o.kind in Maps.CORRIDOR_SCATTER && o.maxHeight <= 2
-                assertTrue(b.features.none { o -> !Maps.isZoneTrench(o) && !Maps.isZoneBank(o) && !scatter(o) && o.cells.any { it.y in rows && (if (left) it.x in band until b.stripLeft else it.x in b.stripRight + 1 until b.width - band) } }, "${l.id} ${f.id} shares rows with a piece")
+                assertTrue(b.features.none { o -> !Maps.isZoneTrench(o) && !Maps.isParapet(o) && !scatter(o) && o.cells.any { it.y in rows && (if (left) it.x < 10 else it.x >= b.width - 10) } }, "${l.id} ${f.id} shares rows with a piece")
             }
             val failed = MapValidator.validate(l).checks.filter { it.hard && !it.passed }
             assertTrue(failed.isEmpty(), "${l.id}: $failed")
@@ -123,25 +122,19 @@ class ZoneTrenchTest {
         assertTrue(Maps.all.all { l -> Maps.board(l).features.any { Maps.isZoneTrench(it) } })
     }
 
-    /** SCENARIOS-25, Rulebook p.31, p.84: a 12" zone has a corridor 4" wide along its front between two banks 3" high and at most 12" long, and bare level ground behind it. */
-    @Test fun `a 12 inch zone has the trench along its front and level ground behind`() {
+    /** SCENARIOS-25 (Christian, 2026-12-26: "The deployment zone are always 6 inches deep"): a 48" table has the 36" tables' zones, and a third gap so no bank is over 12" long (Rulebook p.31). */
+    @Test fun `a 48 inch table has the same 6 inch zone trenches`() {
         val made = (1L..3L).map { (MapGenerator.generate(MapProfile.SQUARE_48, it) as MapGenSuccess).layout }
         for (l in made + Maps.armouredTrain) {
             val b = Maps.board(l)
-            assertEquals(listOf(12, 0, 2), listOf(b.zoneDepth, b.rim, b.parapet), l.id)
-            val trenches = b.features.filter { Maps.isZoneTrench(it) }; val banks = b.features.filter { it.id.startsWith(Maps.ZONE_BANK_ID) }; val fronts = b.features.filter { Maps.isParapet(it) }
-            assertEquals(listOf(8, 8, 8), listOf(trenches.size, banks.size, fronts.size), l.id)
+            assertEquals(listOf(6, 2, 2, 36), listOf(b.zoneDepth, b.rim, b.parapet, b.stripRight - b.stripLeft + 1), l.id)
+            val trenches = b.features.filter { Maps.isZoneTrench(it) }
+            assertEquals(8, trenches.size, l.id); assertEquals(8, b.features.count { Maps.isParapet(it) }, l.id)
             for (t in trenches) {
-                val rows = t.cells.map { it.y }.toSet(); val left = t.cells.first().x < b.width / 2
-                assertTrue(rows.size in 6..12, "${l.id} ${t.id}: ${rows.size}")
-                assertEquals(if (left) (8..11).toSet() else (40..43).toSet(), t.cells.map { it.x }.toSet(), l.id)
-                val bank = banks.single { it.cells.first().x < b.width / 2 == left && it.cells.map { c -> c.y }.toSet() == rows }
-                assertEquals(if (left) setOf(6, 7) else setOf(44, 45), bank.cells.map { it.x }.toSet(), l.id); assertEquals(3, bank.maxHeight)
-                assertTrue(fronts.any { it.cells.first().x < b.width / 2 == left && it.cells.map { c -> c.y }.toSet() == rows }, l.id)
+                assertEquals(if (t.cells.first().x < 28) (2..7).toSet() else (48..53).toSet(), t.cells.map { it.x }.toSet(), l.id)
+                assertTrue(t.cells.map { it.y }.toSet().size in 6..12, l.id)
             }
-            for (y in Maps.zoneTrenchGaps(48)) for (x in 6 until 14) for (p in listOf(Pos(x, y), Pos(51 - x, 47 - y))) assertTrue(b.heightAt(p) == 0 && b.passable(p), "${l.id} $p is a way out")
-            for (y in 0 until 48) for (x in (0 until 6) + (46 until 52)) assertTrue(b.featureAt(Pos(x, y)) == null && b.heightAt(Pos(x, y)) == 0, "${l.id}: nothing stands behind a trench (Christian, 2026-12-26), ($x, $y)")
-            assertEquals(b.features.map { it.id }.toSet(), Maps.board(MapIo.fromJson(MapIo.toJson(l))).features.map { it.id }.toSet())
+            for (y in Maps.zoneTrenchGaps(48)) for (x in 2 until 10) for (p in listOf(Pos(x, y), Pos(55 - x, 47 - y))) assertTrue(b.heightAt(p) == 0 && b.passable(p), "${l.id} $p is a way out")
         }
         assertEquals(setOf(9, 10, 11, 24, 25, 26), Maps.zoneTrenchGaps(36), "a 36\" table keeps its two")
     }
@@ -153,35 +146,23 @@ class ZoneTrenchTest {
 
     @Test fun `the AI sets fighters up in the trench and shooters behind the parapet`() {
         // SCENARIOS-12 P1: no bank in the zone now; a shooter takes the corridor's front column, right behind the parapet, a fighter keeps the corridor
-        // SCENARIOS-25: in a 12" zone too, whose trench has bare ground behind it
-        for ((sc, fronts) in listOf(Scenario.SKIRMISH.withMap(bare) to (7 to 36), Scenario.V to (11 to 40))) {
+        val sc = Scenario.SKIRMISH.withMap(bare)
         val ids = listOf("janissary", "azeb-skirmisher", "yuzbasi", "sultanate-assassin")
         val kinds = HashSet<Boolean>()
         for (id in ids) {
-            if (sc.id == "V" && id == "sultanate-assassin") continue       // p.77: an Infiltrator that deploys normally may stand up to 6" outside the zone
-            var right = 0; var last: Pos? = null
+            var right = 0
             repeat(20) { i ->
                 val g = Simulator.newGameUndeployed(data, cache, Warband("a", listOf(id)), Warband("b", listOf("azeb-skirmisher")), true, sc, ArrayList())
                 val m = g.models[0]
                 val shooter = (m.def.ranged ?: -9) > (m.def.melee ?: -9)
                 kinds += shooter
-                val p = Deployment.aiChoose(g, m, SeededRng(i.toLong())); last = p
-                val front = if (Deployment.isLeft(g, m.side)) fronts.first else fronts.second
+                val p = Deployment.aiChoose(g, m, SeededRng(i.toLong()))
+                val front = if (Deployment.isLeft(g, m.side)) 7 else 36
                 if (if (shooter) Deployment.onZoneTrench(g.board, p) && p.x == front else g.board.at(p) == Terrain.TRENCH) right++
             }
-            assertTrue(right >= 15, "${sc.id} $id: $right of 20, last $last")
+            assertTrue(right >= 15, "$id: $right of 20")
         }
         assertEquals(setOf(true, false), kinds, "both kinds tried")
-        }
-    }
-
-    /** SCENARIOS-25: a wide base does not fit the trench's front column; its shooter stands farther back in the trench or a gap, not on the bare ground behind. */
-    @Test fun `the AI's wide shooters stay off the bare ground behind a deep zone's trench`() {
-        for (id in listOf("mech-infantry", "scripture-guardian", "scripture-guardian-sultanate")) repeat(10) { i ->
-            val g = Simulator.newGameUndeployed(data, cache, Warband("a", listOf(id)), Warband("b", listOf("azeb-skirmisher")), true, Scenario.V, ArrayList())
-            val p = Deployment.aiChoose(g, g.models[0], SeededRng(i.toLong()))
-            assertTrue(p.x in 8..11 || p.x in 40..43, "$id at $p")
-        }
     }
 
     @Test fun `p77 p31 every cell of a free zone takes a model, and nobody is set up on the parapet`() {

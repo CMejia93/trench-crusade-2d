@@ -129,7 +129,7 @@ object MapIo {
 
     fun fromDto(d: MapDto): MapLayout {
         // SCENARIOS-12: a book table's zone trenches are dug again when its board is built (Maps.board), whatever form a file saved them in
-        val placements = d.features.filter { it.kind != SMOKE }.filter { d.zoneDepth < Maps.ZONE || !it.id.startsWith(Maps.ZONE_TRENCH_ID) && !it.id.startsWith(Maps.ZONE_BANK_ID) }.sortedBy { it.setupOrder }.map { f ->
+        val placements = d.features.filter { it.kind != SMOKE }.filter { d.zoneDepth < Maps.ZONE || !it.id.startsWith(Maps.ZONE_TRENCH_ID) }.sortedBy { it.setupOrder }.map { f ->
             val xs = f.cells.map { it.x }; val ys = f.cells.map { it.y }
             val x0 = xs.min(); val y0 = ys.min()
             val cells = f.cells.associate { c ->

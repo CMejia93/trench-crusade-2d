@@ -43,8 +43,9 @@ data class MapProfile(
          */
         val SQUARE_36 = MapProfile("square-36", "No Man's Land 36x36", playW = 24, playH = 36, zone = 6, objectiveDx = 6, objectiveDy = 12,
             majorPairs = 0..2, coverPairs = 4..7, hazardPairs = 0..1, smokeClouds = 1, strictTables = true)
-        /** SCENARIOS-25: the book's 48" square, 12" zones and 24" between them (Rulebook p.84). */
-        val SQUARE_48 = MapProfile("square-48", "No Man's Land 48x48", playW = 24, playH = 48, zone = 12, objectiveDx = 6, objectiveDy = 14, majorPairs = 1..3, coverPairs = 7..10, hazardPairs = 1..2, strictTables = true)
+        /** SCENARIOS-25: a 48" square (Rulebook p.84) by the same rules: 6" zones (Christian, 2026-12-26), 36" between them, twice the No Man's Land to fill. */
+        val SQUARE_48 = MapProfile("square-48", "No Man's Land 48x48", playW = 36, playH = 48, zone = 6, objectiveDx = 12, objectiveDy = 18,
+            majorPairs = 5..8, coverPairs = 9..13, hazardPairs = 2..3, strictTables = true)
 
         /** The profile a layout was made with, or one matching its size. */
         fun forLayout(l: MapLayout): MapProfile {
@@ -274,7 +275,7 @@ object MapGenerator {
             }
         }
         // ---- stage: break the long firing lanes (few rows may give a model 24" or more of unbroken sight along them); breakers are sight-blocking pieces and go down in pairs
-        fun draft(): MapLayout = MapLayout("draft", "draft", W, H, placements, madeFor = listOf(profile.scenarioId), zone = zone, digs = zone <= Maps.ZONE)
+        fun draft(): MapLayout = MapLayout("draft", "draft", W, H, placements, madeFor = listOf(profile.scenarioId), zone = zone)
         repeat(16) {
             val lane = MapValidator.openLanes(Maps.board(draft()).layoutView(), zone).filter { it.first >= MapValidator.LONG_LANE }.maxByOrNull { it.first } ?: return@repeat
             var ok = false; var tries = 0
@@ -313,7 +314,7 @@ object MapGenerator {
             "${profile.id}-$seed", "${profile.name} #$seed", W, H, placements,
             blurb = "Generated for ${profile.name} from seed $seed.",
             levels = emptyList(), scene = SCENE, logic = LOGIC, madeFor = listOf(profile.scenarioId),
-            fixedTournamentLayout = true, profileId = profile.id, seed = seed, zone = zone, digs = zone <= Maps.ZONE,
+            fixedTournamentLayout = true, profileId = profile.id, seed = seed, zone = zone,
         )
         return layout.withLevels()
     }
@@ -512,7 +513,7 @@ fun MapLayout.withLevels(): MapLayout {
     // flat levels: heights with at least 4 cells that have two orthogonal neighbours at the same height (a platform top, not a stair or a slope)
     val flatCells = HashMap<Int, Int>()
     for (x in 0 until b.width) for (y in 0 until b.height) {
-        val g = b.groundAt(Pos(x, y)); if (g < 3 || Maps.isZoneBank(b.featureAt(Pos(x, y)))) continue
+        val g = b.groundAt(Pos(x, y)); if (g < 3) continue
         val same = listOf(Pos(x + 1, y), Pos(x - 1, y), Pos(x, y + 1), Pos(x, y - 1)).count { b.inBounds(it) && b.groundAt(it) == g }
         if (same >= 2) flatCells[g] = (flatCells[g] ?: 0) + 1
     }

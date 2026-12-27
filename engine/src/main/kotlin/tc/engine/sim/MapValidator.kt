@@ -330,7 +330,7 @@ object MapValidator {
         // ---- metrics
         val total = (b.width * b.height).toDouble()
         // SCENARIOS-13: the zone trenches are every book table's set-up ground, not terrain the footprint target counts
-        val counted = b.features.filterNot { Maps.isZoneTrench(it) || Maps.isZoneBank(it) }
+        val counted = b.features.filterNot { Maps.isZoneTrench(it) }
         val featureCells = counted.filter { it.kind != FeatureKind.SMOKE }.flatMap { it.cells }.map { it.flat }.toSet()   // MOVE-17: a deck and the ground under it are one spot
         val byKind = counted.groupBy { it.kind.name }.mapValues { (_, fs) -> fs.flatMap { it.cells }.map { it.flat }.toSet().size }
         val bands = HashMap<String, Int>()
@@ -513,7 +513,7 @@ object MapValidator {
         val out = HashSet<Int>()
         for (x in 0 until b.width - 1) for (y in 0 until b.height - 1) {
             val g = b.groundAt(Pos(x, y))
-            if (g >= 3 && !Maps.isZoneBank(b.featureAt(Pos(x, y))) && listOf(Pos(x, y), Pos(x + 1, y), Pos(x, y + 1), Pos(x + 1, y + 1)).all { b.groundAt(it) == g && b.obstacleAt(it) == 0 && b.passable(it) }) out += g
+            if (g >= 3 && listOf(Pos(x, y), Pos(x + 1, y), Pos(x, y + 1), Pos(x + 1, y + 1)).all { b.groundAt(it) == g && b.obstacleAt(it) == 0 && b.passable(it) }) out += g
         }
         return out
     }
@@ -524,13 +524,13 @@ object MapValidator {
      */
     fun trenchCrowders(b: Board): List<Pair<String, String>> {
         val dug = b.features.filter { it.kind == FeatureKind.TRENCH_CORRIDOR && !Maps.isZoneTrench(it) && isDug(b, it) }
-        val trenches = b.features.filter { Maps.isZoneBank(it) } + dug
+        val trenches = b.features.filter { Maps.isParapet(it) } + dug
         if (trenches.isEmpty()) return emptyList()
         val near = HashMap<Pos, MutableSet<TerrainFeature>>(); val k = Maps.TRENCH_CLEAR
         for (t in trenches) for (c in t.cells) for (dx in -k..k) for (dy in -k..k) near.getOrPut(Pos(c.x + dx, c.y + dy)) { LinkedHashSet() } += t
         val ids = trenches.map { it.id }.toSet()
         fun zoned(c: Pos) = b.onBattlefield(c) && (c.x < b.fieldLeft + b.zoneDepth || c.x > b.fieldRight - b.zoneDepth)
-        fun spared(f: TerrainFeature) = !Maps.needsClearGround(f.kind) || Maps.isZoneBank(f) || Maps.isZoneTrench(f) || f.placedOnId in ids ||
+        fun spared(f: TerrainFeature) = !Maps.needsClearGround(f.kind) || Maps.isParapet(f) || Maps.isZoneTrench(f) || f.placedOnId in ids ||
             f.cells.all { it.up != 0 } && f.cells.any { b.at(it.flat) == Terrain.TRENCH } ||
             f.cells.all(::zoned) && f.w <= 2 && f.h <= 2 && f.kind in Maps.CORRIDOR_SCATTER
         return b.features.filterNot(::spared).flatMap { f ->

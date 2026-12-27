@@ -33,7 +33,7 @@ class MapsTest {
     @Test fun footprintLeavesOutTheZoneTrenches() {
         for (l in Maps.all.filter { l -> Maps.board(l).layoutView().features.any { Maps.isZoneTrench(it) } }) {
             val b = Maps.board(l).layoutView()
-            val set = b.features.filterNot { Maps.isZoneTrench(it) || Maps.isZoneBank(it) }
+            val set = b.features.filterNot { Maps.isZoneTrench(it) }
             val cells = set.filter { it.kind != FeatureKind.SMOKE }.flatMap { it.cells }.map { it.flat }.toSet().size
             val m = MapValidator.validate(l).metrics
             assertEquals(cells * 100.0 / (b.width * b.height), m.footprintPct, 1e-9, l.id)
@@ -45,12 +45,11 @@ class MapsTest {
     @Test fun everyMapIsTheBooks36InchSquareWith24InchesBetweenTheZones() {
         for (l in Maps.all) {
             val b = Maps.board(l)
-            assertEquals(24, b.stripRight - b.stripLeft + 1, l.id)
-            // SCENARIOS-25: Armoured Train's is 48" with 12" zones (Rulebook p.84); its trenches' outer banks stand inside the zones, so it has no rim
-            if (l === Maps.armouredTrain) { assertEquals(listOf(48, 48, 52, 0, 2), listOf(b.layoutWidth, b.height, b.width, b.rim, b.parapet)); continue }
             // SCENARIOS-14: inside a 2" rim on each side edge, a 2" parapet past each zone (44" board, 36" layout)
-            assertEquals(36 to 36, b.layoutWidth to b.height, l.id)
-            assertEquals(Triple(44, 2, 2), Triple(b.width, b.rim, b.parapet), l.id)
+            val size = if (l === Maps.armouredTrain) 48 else 36   // SCENARIOS-25, Rulebook p.84: the size is all that differs
+            assertEquals(size to size, b.layoutWidth to b.height, l.id)
+            assertEquals(Triple(size + 8, 2, 2), Triple(b.width, b.rim, b.parapet), l.id)
+            assertEquals(size - 12, b.stripRight - b.stripLeft + 1, l.id)
         }
         for (sc in Scenario.all - Scenario.V) assertTrue(sc.board().let { it.layoutWidth == 36 && it.height == 36 }, "${sc.id} uses another table")
     }
@@ -309,7 +308,7 @@ class MapPickerTest {
 
     @Test fun scenarioIWithObjectivesOnlyFitsTablesWhereTheyAreClear() {
         // the tables built for it carry their five objective pieces, the High Ground's five too; a table with bare points fits only where they are clear
-        assertEquals(setOf("town-square", "factory", "train-station", "canal-docks", "broken-manors", "trench-line", "derailed-train"), Maps.all.filter { Scenario.I.misfit(it) != null }.map { it.id }.toSet(), "SCENARIOS-21: the places with no markers; SCENARIOS-24: the table of Trench Warfare")
+        assertEquals(setOf("town-square", "factory", "train-station", "canal-docks", "broken-manors", "trench-line"), Maps.all.filter { Scenario.I.misfit(it) != null }.map { it.id }.toSet(), "SCENARIOS-21: the places with no markers; SCENARIOS-24: the table of Trench Warfare")
         assertTrue(Scenario.I.misfit(Maps.brokenManors) != null, "SCENARIOS-22: the table of Hunt for Heroes has four objectives")
         val wire = MapLayout("wired", "Wired", 36, 36, listOf(Placement(TerrainPieces.redoubt(6), 15, 15, central = true)))
         assertTrue(Scenario.I.misfit(wire) != null, "a redoubt stands on the middle objective")

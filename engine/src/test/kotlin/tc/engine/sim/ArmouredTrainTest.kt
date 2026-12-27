@@ -16,13 +16,14 @@ class ArmouredTrainTest {
         listOf(ModelState(0, 0, 0, TestShared.data.model(id), from), ModelState(1, 1, 0, TestShared.data.model("yeoman"), foe)), 5, TestShared.cache, ArrayList(), scenario = Scenario.V)
     private fun GameState.cost(to: Pos, budget: Int = 1200) = movePlanH(models[0], to, budget = budget)?.takeIf { it.cells.last() == to }?.len
 
-    /** p.84: a 48" x 48" table with Deployment Zones 24" apart; 5 Turns (p.85). */
+    /** p.84: a 48" x 48" table with 6" Deployment Zones (Christian, 2026-12-26); 5 Turns (p.85). */
     @Test fun theTableIsFortyEightInchesSquare() {
-        assertEquals(48 to 48, b.layoutWidth to b.height); assertEquals(12, b.zoneDepth)
-        assertEquals(24, b.stripRight + 1 - b.stripLeft); assertEquals(5, Scenario.V.turns)
+        assertEquals(48 to 48, b.layoutWidth to b.height); assertEquals(6, b.zoneDepth)
+        assertEquals(36, b.stripRight + 1 - b.stripLeft); assertEquals(5, Scenario.V.turns)
         val banks = b.features.filter { it.dress == Dress.EMBANKMENT }
         assertEquals(2, banks.size); for (f in banks) assertEquals(12 to 20, f.cells.maxOf { it.x } - f.cells.minOf { it.x } + 1 to f.cells.maxOf { it.y } - f.cells.minOf { it.y } + 1)
         assertEquals(emptyList(), MapValidator.playable(Maps.armouredTrain).blocking.map { it.message })
+        assertTrue(MapValidator.openLanes(b.layoutView(), 6).none { it.first >= 30 }, "no line of fire from zone to zone")
         assertTrue(MapProfile.forLayout(Maps.armouredTrain).strictTables, "held to the 36\" places' checks")
     }
 

@@ -119,7 +119,7 @@ The Campaign Glory Items of RULES-37 (2026-12-26), sold by a campaign's Quarterm
 ## Readings of the scenarios (SCENARIOS-22, 2026-12-25)
 Where the book is silent or at odds with itself, the app does this.
 - **II, how many objectives (p.80).** The text says the first three terrain pieces cover them, the map shows four. Four (Christian, 2026-12-25).
-- **Table sizes.** V: 48" with 12" zones, as the printed distances leave. VI and VIII print none: 40" with 6" zones, from the 28" between them. Built with their scenarios.
+- **Table sizes.** V: 48" with 6" zones: "The deployment zone are always 6 inches deep" (Christian, 2026-12-26). The map (p.84) prints no zone depth; it prints 6" between each embankment and the zone, which on a 48" table would leave 12" zones, so that distance is 12" here. The 12" x 20" embankments, the 8" between them and the 4" x 8" wagons are as printed. VI and VIII print none: 40" with 6" zones, from the 28" between them. Built with their scenarios.
 - **Battlefield archetype by roll-off.** The player picks the table.
 - **II, Kill their Leaders and the VP for Marks (p.80).** They count whatever took the Mark Out of Action.
 - **II, Linebreaker (p.80).** An Infiltrator set up in its own zone deployed normally, so it can score it.
