@@ -613,8 +613,11 @@ private fun GroundPicture(s: Setting, modifier: Modifier) {
 }
 
 /** The board a ground's picture is drawn from. */
-private fun groundBoard(s: Setting): Board =
-    Maps.board(MapLayout("ground", "ground", 8, 6, listOf(Placement(PieceCatalog.entry("corner-ruin-stubs")!!.piece()!!, 2, 1, single = true)), zone = 0, setting = s))
+private fun groundBoard(s: Setting): Board {
+    val ruin = PieceCatalog.entry("corner-ruin-stubs")!!.piece()!!
+    val w = maxOf(8, ruin.w); val h = maxOf(6, ruin.h)
+    return Maps.board(MapLayout("ground", "ground", w, h, listOf(Placement(ruin, (w - ruin.w) / 2, (h - ruin.h) / 2, single = true)), zone = 0, setting = s))
+}
 
 @Composable
 private fun PieceTile(st: MapBuilderState, pane: PaneCtl, p: Piece, tall: Boolean) {
