@@ -8,6 +8,9 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.click
 import androidx.compose.ui.unit.dp
@@ -261,18 +264,18 @@ class HudLayoutTest {
         assertEquals("" to "Go now", iconAndLabel("Go now"))
     }
 
-    private fun start(deploying: Boolean) {
-        val s = newSession(deploying)
+    private fun start(deploying: Boolean, mine: List<String> = listOf("lieutenant", "yeoman", "yeoman", "yeoman")) {
+        val s = newSession(deploying, mine)
         // APP-211: with Save match in the pause screen, as in the app
         val saver = MatchSaver(AndroidDevice(ApplicationProvider.getApplicationContext()), s, DeviceKeeper)
         rule.setContent { TcTheme { androidx.compose.runtime.CompositionLocalProvider(LocalMatchSaver provides saver) { GameScreen(s, onExit = {}) } } }
         rule.waitForIdle()
     }
 
-    private fun newSession(deploying: Boolean): InteractiveSession {
+    private fun newSession(deploying: Boolean, mine: List<String> = listOf("lieutenant", "yeoman", "yeoman", "yeoman")): InteractiveSession {
         Settings.setHudLayout(true)
         // SCENARIOS-5: seed 18, where the AI takes no shot before your first pick on the 36" table (seed 7 has it shoot first)
-        val s = InteractiveSession(Holder.data, Warband("You", listOf("lieutenant", "yeoman", "yeoman", "yeoman")), Warband("AI", listOf("yuzbasi", "janissary")),
+        val s = InteractiveSession(Holder.data, Warband("You", mine), Warband("AI", listOf("yuzbasi", "janissary")),
             Scenario.I, 18L, 0, manualDeploy = deploying)
         s.pace = 0.0; s.endPauseMs = 0
         session = s
@@ -400,24 +403,16 @@ class HudLayoutTest {
     @Test @Config(qualifiers = "w360dp-h800dp-port") fun portraitDeployRowHasNoOverlaps() = checkNoOverlap(deploying = true)
 
     /**
-     * APP-96 (docs/plans/2026-12-17-app-95-deployment-row.md): the row holds one token per model still to deploy, each with ⓘ under it that
-     * opens its status panel; "Deploy the rest" at its end places them all and the row slides away.
+     * APP-96 (docs/plans/2026-12-17-app-95-deployment-row.md): the row holds one token per model still to deploy; APP-251: none has an ⓘ, and the
+     * "Auto" card at its end places them all, after which the row slides away.
      */
-    @Test @Config(qualifiers = "w800dp-h360dp-land") fun deployRowHasATokenAndInfoPerModel() {
+    @Test @Config(qualifiers = "w800dp-h360dp-land") fun deployRowHasATokenPerModelAndTheAutoCard() {
         start(deploying = true)
         val s = session!!
         val left = (s.prompt as tc.engine.play.Prompt.Deploy).remaining.size
         assertTrue("models to deploy: $left", left > 0)
-        assertEquals(left, rule.onAllNodesWithTag("hud-deploy-token", useUnmergedTree = true).fetchSemanticsNodes().size)
-        assertEquals(left, rule.onAllNodesWithTag("hud-deploy-info", useUnmergedTree = true).fetchSemanticsNodes().size)
-        rule.onAllNodesWithTag("hud-deploy-info", useUnmergedTree = true)[0].performClick()
-        rule.waitForIdle()
-        assertTrue("ⓘ opens the status panel: ${boxes()}", "hud-sheet" in boxes())
-        // APP-142: no "MODEL" title row; the ✕ is in the stats panel and closes the sheet
-        assertTrue("no title row", rule.onAllNodesWithText("MODEL").fetchSemanticsNodes().isEmpty())
-        rule.onNodeWithTag("sheet.close", useUnmergedTree = true).performClick()
-        rule.waitForIdle()
-        assertTrue("✕ closes the sheet: ${boxes()}", "hud-sheet" !in boxes())
+        assertEquals(left, nodes("hud-deploy-token").size)
+        assertEquals("no ⓘ", 0, nodes("hud-deploy-info").size)
         rule.onAllNodesWithTag("hud-deploy-rest", useUnmergedTree = true)[0].performClick()
         val end = System.currentTimeMillis() + 10_000
         while (s.prompt is tc.engine.play.Prompt.Deploy && System.currentTimeMillis() < end) Thread.sleep(20)
@@ -886,17 +881,46 @@ class HudLayoutTest {
         noOverlaps(b)
     }
 
-    @Test @Config(qualifiers = "w360dp-h640dp-port") fun modelSheetTakesTheDeploymentRowsPlaceInPortrait() {
+    @Test @Config(qualifiers = "w360dp-h640dp-port") fun deploymentIsARowInPortrait() {
         start(deploying = true)
         assertTrue("the row runs along the bottom: ${boxes()}", boxes().getValue("hud-deploy").let { it.width > it.height })
-        val info = rule.onAllNodesWithTag("hud-deploy-info", useUnmergedTree = true).fetchSemanticsNodes()[0]
-        assertEquals("ⓘ is not cut at the row's bottom", info.size.height.toFloat(), info.boundsInRoot.height, 1f)
-        rule.onAllNodesWithTag("hud-deploy-info", useUnmergedTree = true)[0].performClick()
+        noOverlaps(boxes())
+    }
+
+    private fun nodes(tag: String) = rule.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes()
+
+    /**
+     * APP-251 (docs/plans/2026-12-27-app-251-252-deployment-panel-and-ghost.md): with more units than fit, the "Auto" card stays on the screen
+     * whole while they scroll, has their size and covers none; each unit's number is in its card's bottom left corner, under the picture.
+     */
+    @Test @Config(qualifiers = "w360dp-h640dp-port") fun theAutoCardStaysAtTheEndInPortrait() = checkAutoCard(wide = false)
+    @Test @Config(qualifiers = "w640dp-h360dp-land") fun theAutoCardStaysAtTheEndInLandscape() = checkAutoCard(wide = true)
+
+    private fun checkAutoCard(wide: Boolean) {
+        start(deploying = true, mine = listOf("lieutenant") + List(11) { "yeoman" })
+        assertEquals(12, (session!!.prompt as tc.engine.play.Prompt.Deploy).remaining.size)
+        fun check(at: String) {
+            val root = rule.onRoot().fetchSemanticsNode().boundsInRoot
+            val card = nodes("hud-deploy-rest").single(); val box = card.boundsInRoot
+            assertTrue("$at: the Auto card is on the screen: $box of $root", box.left >= root.left && box.top >= root.top && box.right <= root.right && box.bottom <= root.bottom)
+            assertEquals("$at: and not cut", card.size.height.toFloat(), box.height, 1f)
+            val tokens = nodes("hud-deploy-token")
+            assertEquals("$at: of a unit's width", tokens.first().size.width, card.size.width)
+            assertEquals("$at: and height", tokens.first().size.height, card.size.height)
+            for (t in tokens) assertTrue("$at: no unit under it: ${t.boundsInRoot} and $box", !t.boundsInRoot.overlaps(box))
+            // a card seen whole: its number
+            val dp = rule.density.density
+            val whole = tokens.first { it.boundsInRoot.height >= it.size.height - 1 && it.boundsInRoot.width >= it.size.width - 1 }.boundsInRoot
+            val number = nodes("hud-deploy-number").map { it.boundsInRoot }.single { whole.contains(it.center) }
+            assertTrue("$at: the number $number is in the bottom left corner of $whole", number.left - whole.left < 6 * dp && whole.bottom - number.bottom < 6 * dp &&
+                number.left >= whole.left && number.bottom <= whole.bottom)
+            assertTrue("$at: and under the picture", number.top >= whole.top + HudLayout.DEPLOY_FIGURE.value * dp)
+        }
+        check("at the start")
+        if (wide) rule.onAllNodesWithTag("hud-deploy-token", useUnmergedTree = true)[11].performScrollTo()
+        else rule.onNode(hasScrollToIndexAction()).performScrollToIndex(11)
         rule.waitForIdle()
-        assertTrue("the sheet alone: ${boxes()}", "hud-sheet" in boxes() && "hud-deploy" !in boxes())
-        rule.onNodeWithTag("sheet.close", useUnmergedTree = true).performClick()
-        rule.waitForIdle()
-        assertTrue("the row is back: ${boxes()}", "hud-deploy" in boxes() && "hud-sheet" !in boxes())
+        check("at the end")
     }
 
     /** APP-136: the handle shows once something was rolled and no other panel is open; the panel is about 70% of the screen and leaves the bottom row free. */

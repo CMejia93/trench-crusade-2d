@@ -1814,19 +1814,19 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                         footer = { Footer(s, sp, view, false, armed, { armed = it }, tapNote, onExit, stale, previewId, onRestart = { s.restarted()?.let(onSwap) }) }) }
                 }
             }
-            // APP-96: the models still to deploy, side by side along the bottom, each with ⓘ for its status panel; dragged onto the table
+            // APP-96: the models still to deploy, side by side along the bottom; dragged onto the table
             val rowPrompt = rememberLast(prompt.takeIf { rowShown })
             HudSlide(rowShown, HudLayout.edgeOf(HudPanel.DEPLOY, wide), panelAlign) {
                 val rowPlace = (if (wide) leftPanel(HudLayout.DEPLOY_COL_W) else Modifier.padding(6.dp).fillMaxWidth()).hudRect("hud-deploy", hudRects, density)
                 (rowPrompt as? Prompt.PickModel)?.let { pm ->
                     HudPickRow(pm.candidates.mapNotNull { view.model(it.id) }, previewId, tapNote,
                         onPick = { id -> if (s.prompt === pm) { select(id, tapped = true); noteHold = false; view.model(id)?.let { cam.centre(it.atX, it.atY) } } },
-                        onInfo = { id -> sheetId = id }, onActivate = { if (s.prompt === pm) activatePreviewed() }, column = wide, modifier = rowPlace)
+                        onActivate = { if (s.prompt === pm) activatePreviewed() }, column = wide, modifier = rowPlace)
                 }
                 (rowPrompt as? Prompt.Deploy)?.let { dp ->
                     HudDeployRow(dp, view, if (dp.placesBattery(gunPicked)) null else selected?.takeIf { it in dp.remaining } ?: dp.remaining.firstOrNull(), tapNote, rowDrag,
                         onPick = { m -> if (s.prompt === dp) { selected = m; gunPicked = false; tapNote = "" } },
-                        onPickGun = { if (s.prompt === dp) { gunPicked = true; tapNote = "" } }, gunDrag = gunDragCtl, onInfo = { id -> sheetId = id },
+                        onPickGun = { if (s.prompt === dp) { gunPicked = true; tapNote = "" } }, gunDrag = gunDragCtl,
                         onRest = { if (s.prompt === dp) s.deployRest() }, drag = rowDragCtl, column = wide,
                         modifier = rowPlace)
                 }
