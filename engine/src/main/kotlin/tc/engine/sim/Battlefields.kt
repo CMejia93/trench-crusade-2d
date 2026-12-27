@@ -112,7 +112,7 @@ object Battlefields {
     val gunLine = field("gun-line", "The Gun Line", listOf("I", "XII"), Setting.FOREST, listOf(
         o(P.of("foresters-house"), 9, 3, Pos(12, 6), "obj-house"),
         o(cat("field-gun-pit", "5x5", name = "North gun"), 22, 2, Pos(24, 5), "obj-gun-n"),
-        o(cat("field-gun-pit", "5x5", 1, name = "Middle gun"), 17, 16, Pos(18, 18), "obj-mid"),
+        o(cat("field-gun-pit", "5x5", 3, name = "Middle gun"), 15, 16, Pos(18, 18), "obj-mid"),
         o(cat("field-gun-pit", "5x5", 2, name = "South gun"), 9, 28, Pos(11, 29), "obj-gun-s"),
         o(P.of("battery-office"), 21, 27, Pos(23, 30), "obj-office"),
         s(P.of("observation-post"), 23, 11, "post"),
@@ -138,7 +138,7 @@ object Battlefields {
         s(P.of("shell-holes-2"), 20, 22, "holes-2"),
         s(P.of("shell-boxes"), 21, 9, "boxes-1"),
         s(P.of("shell-boxes-2"), 14, 28, "boxes-2"),
-        s(P.of("shell-boxes-3"), 14, 17, "boxes-3"),
+        s(P.of("shell-boxes-3"), 21, 18, "boxes-3"),
         s(P.of("garden-fence"), 8, 11, "fence-1"),
         s(cat("shattered-trunk", "2x2"), 11, 10, "trunk-9"),
         s(cat("shattered-trunk", "2x2"), 26, 24, "trunk-10"),

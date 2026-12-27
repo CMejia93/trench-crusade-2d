@@ -104,3 +104,25 @@ Christian, 2026-12-26, on P1's sheets: "scenarios don't relly look like real sce
 - **Triangles** (old design, new): Old Front Line 9,162 and 24,950; Command Post 8,778 and 25,204; Gun Line 10,766 and 24,484; Broken Fort 9,214 and 23,260; Tank Graveyard 7,926 and 19,868; Mine Crater 9,296 and 23,622.
 - **Opening the 3D table** (both designs in the same build, one run each, app started fresh). Emulator `tcsim218`, first log line to first frame, old and new ms: Old Front Line 800 and 1,166 (first two runs after the boot); Command Post 348 and 401; Gun Line 379 and 595; Broken Fort 468 and 479; Tank Graveyard 349 and 431; Mine Crater 325 and 469. Web, headless Chromium with the PC's graphics card, press to table on screen: Command Post 1,219 and 1,403; Old Front Line 1,399 and 1,426; Gun Line 1,164 and 1,168. Not measured: a real phone, frames per second, the other three on the web.
 - **Seen, not changed:** the 2D map drawn small (a whole table in a narrow pane) leaves out 1" cover such as sandbags and field walls: `TileLook.compute` adds `OBSTACLE_ART` only with `icons`. Old tables do it too.
+
+### P2 and P3 for the four approved (2026-12-27)
+
+- **Gate:** Christian approved the Gun Line, the Command Post, the Old Front Line and the Tank Graveyard on 2026-12-27. The Broken Fort and the Mine Crater were redrawn after his remarks and wait for his yes: they are not in `Maps.places`, and XI's table and the plain Five Summits stay as they are.
+- **P2:** `Battlefields.kt` holds the four and their pieces, in `Maps.places`. II plays on the Command Post; the plain Broken Manors is gone, and the tests that used it have it as a fixture (`TestTables`). The tests were written with the code, not run failing first.
+- **What moved from the approved layouts:** Gun Line: the middle gun pit 2" west and turned, so it stands as near one zone as the other (it was 3" nearer the right one, the cause of the lean), its shell boxes to its east side, one strip of wire from the south edge to under the observation post. Command Post: one shattered trunk added, to close a line of sight. Old Front Line: a trunk and a patch of shell holes 2" down, one duckboard 2" aside. Tank Graveyard: nothing.
+- **1,200 games each, home scenario** (same list on both sides, right minus left):
+
+| Battlefield | Scenario | Left | Right | Draws | Right minus left |
+|---|---|---|---|---|---|
+| Gun Line, as approved | I | 506 | 606 | 88 | +8.3% |
+| Gun Line, wire moved | I | 493 | 627 | 80 | +11.2% |
+| **Gun Line, final** | I | 570 | 556 | 74 | **-1.2%** |
+| Command Post, as approved | II | 548 | 607 | 45 | +4.9% |
+| **Command Post, final** | II | 568 | 591 | 41 | **+1.9%** |
+| Old Front Line, as approved | IX | 433 | 427 | 340 | -0.5% |
+| **Old Front Line, final** | IX | 448 | 418 | 334 | **-2.5%** |
+| **Tank Graveyard, final** | XII | 604 | 563 | 33 | **-3.4%** |
+
+- **400 games each, the other scenarios** (acted on from 10%): Gun Line XII @Q@; Command Post XII -8.0%; Old Front Line XII +9.3%; Tank Graveyard Elimination +8.3%. Chance alone moves these by about 5 points either way.
+- **Drawing faults the older tests found, fixed:** loose things stood in doorways; a telephone wire and a pillbox door hung lower than a head; a bough of a shattered trunk went into the wreck beside it; with the eye view's cells left out, torn ground and what leaned on a wreck stayed, and bare cells lost bags.
+- **Protocol 21** (SCENARIOS-26 took 20): `BoardDto.setting` and the new `Dress` kinds. Matches saved with 20 or earlier still open.

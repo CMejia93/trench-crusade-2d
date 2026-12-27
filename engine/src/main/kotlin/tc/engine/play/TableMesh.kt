@@ -558,7 +558,7 @@ object TableMeshes {
         val place = TableLook.of(board)
         fun light(q: V3): Double {
             val x = (q.x + 0.5).toInt(); val z = (q.z + 0.5).toInt(); var shut = 0
-            for (dz in -1..0) for (dx in -1..0) Pos(x + dx, z + dz).let { if (inside(it) && it !in over && maxOf(topOf(it), board.groundAt(it) + board.obstacleAt(it).toDouble()) > q.y + 0.6) shut++ }
+            for (dz in -1..0) for (dx in -1..0) Pos(x + dx, z + dz).let { if (inside(it) && maxOf(topOf(it), board.groundAt(it) + (if (it in over) 0.0 else board.obstacleAt(it).toDouble())) > q.y + 0.6) shut++ }
             return TableLook.light(q.x, q.z) * (1 - 0.1 * shut)
         }
         val lit: ((V3) -> Double)? = if (place == null) null else ::light
@@ -598,7 +598,7 @@ object TableMeshes {
                 if (low >= top) continue
                 val (a, c) = e
                 if (col == null && inside(q) && shelled(board, p) && top - low >= 2) {
-                    battered(b, board, place!!, p, q, n, a, c, low, top, over); skirt(b, board, place, p, q, n, a, c, low, top); sideSkin()
+                    battered(b, board, place!!, p, q, n, a, c, low, top); skirt(b, board, place, p, q, n, a, c, low, top); sideSkin()
                 } else if (banks) {
                     // SCENARIOS-29: earth in the place's own colour, darker toward its foot, its turf or mud torn along the lip; a trench is lined as the place lined its own
                     val trench = inside(q) && board.at(q) == Terrain.TRENCH && (low < 0 || Maps.isZoneTrench(board.featureAt(q))); val canal = trench && board.featureAt(q)?.dress == Dress.CANAL
@@ -607,7 +607,7 @@ object TableMeshes {
                     b.skin(Surface.EARTH, cloth.surface, cloth.plain)
                     val tone = if (cloth.surface == Surface.EARTH_SIDE) place!!.earth else worn?.takeIf { !lined }?.color ?: cloth.plain
                     b.quad(V3(a.x, low, a.z), V3(c.x, low, c.z), V3(c.x, top, c.z), V3(a.x, top, a.z), n, linear(tone, 0.95)) { v -> TableLook.light(v.x, v.z) * (if (v.y > low + 0.01) 1.0 else 0.62) }
-                    if (inside(q)) { bank(b, board, place!!, p, q, n, a, c, low, top, lined && !canal, over); skirt(b, board, place, p, q, n, a, c, low, top) }
+                    if (inside(q)) { bank(b, board, place!!, p, q, n, a, c, low, top, lined && !canal); skirt(b, board, place, p, q, n, a, c, low, top) }
                     b.skin(Surface.EARTH, cloth.surface, cloth.plain)
                 } else if (col == null && inside(q) && board.at(q) == Terrain.TRENCH && (low < 0 || Maps.isZoneTrench(board.featureAt(q)))) {
                     // SCENARIOS-10: the wall of a dug trench is revetted, boards held by posts down to the floor;
@@ -639,7 +639,10 @@ object TableMeshes {
         for (i in loose.sides) upright(b, i)
         // SCENARIOS-6, APP-201: each wrecked vehicle, cart and wreck, the fallen beams and the statues' figures
         if (place != null) for (f in board.features) if (f.dress == Dress.PILLBOX) leaning(b, board, f)
-        for (w in whole + loose.things) {
+        // what leans on a piece goes with it: all of the thing, not only the part over that cell
+        val bare = over.filter { board.obstacleAt(it) > 0 }
+        val fell = if (bare.isEmpty()) emptySet() else loose.things.filter { t -> bare.any { t.reaches(it) } }.mapTo(HashSet()) { it.cells.first() }
+        for (w in whole + loose.things.filter { it.cells.first() !in fell }) {
             if (!w.onPlinth) b.tint = grime(w.cells.first())
             b.skin(w.surface, w.surface, w.plain, turnTop = w.turned, turnSide = w.upright)
             for (i in w.parts) when (i) {
@@ -777,7 +780,7 @@ object TableMeshes {
         if (p.up != 0 || !board.inBounds(p)) return emptyList()
         val f = board.featureAt(p) ?: return emptyList(); val g = board.groundAt(p)
         fun jamb(q: Pos) = board.lookAt(q) == Look.MASONRY && board.obstacleAt(q) >= 3
-        fun open(q: Pos) = board.groundAt(q) == g && if (board.obstacleAt(q) == 0) board.at(q) == Terrain.OPEN else board.lookAt(q) == Look.MASONRY && board.obstacleAt(q) == 1
+        fun open(q: Pos) = board.groundAt(q) == g && if (board.obstacleAt(q) == 0) board.at(q) == Terrain.OPEN else board.lookAt(q) == Look.MASONRY && board.obstacleAt(q) == 1 && f.dress != Dress.PILLBOX       // its firing slits are no windows
         if (!jamb(p)) return emptyList()
         val out = ArrayList<Pos>(2); var q = p.step(dx, dy)
         while (out.size < 3 && board.inBounds(q) && board.featureAt(q) == f && open(q)) { out += q; q = q.step(dx, dy) }
@@ -824,6 +827,7 @@ object TableMeshes {
     private fun torn(b: Builder, board: Board, over: Set<Pos>, light: (V3) -> Double) {
         val deep = TrenchDecor.TILE / TableGround.ROWS.toDouble(); val px = TrenchDecor.TILE / Surface.TILE_INCHES
         for (f in TableLook.fringes(board)) {
+            if (f.on in over && board.obstacleAt(f.on) > 0) continue       // a cell shown without what stands on it is bare ground
             val y = board.groundAt(f.on) + 0.004 + 0.002 * (if (f.dx != 0) (f.dx + 1) / 2 else 2 + (f.dy + 1) / 2)       // two that meet in a corner do not flicker
             val x0 = f.on.x + (if (f.dx > 0) 1.0 else 0.0); val z0 = f.on.y + (if (f.dy > 0) 1.0 else 0.0); val u = (if (f.dx != 0) f.on.y else f.on.x) * px
             val along = if (f.dx != 0) V3(0.0, 0.0, 1.0) else V3(1.0, 0.0, 0.0); val into = V3(-f.dx.toDouble(), 0.0, -f.dy.toDouble())
@@ -836,7 +840,7 @@ object TableMeshes {
      * The upper part of a bank or a trench's wall, from [a] to [c] on cell [p], down to [q]: its ground hangs torn over the edge; a lined one ([lined]) has posts proud of
      * its lining and, on stretches, bags on its lip, low ones: they give no more cover than the bank itself.
      */
-    private fun bank(b: Builder, board: Board, place: TableLook.Place, p: Pos, q: Pos, n: V3, a: V3, c: V3, low: Double, top: Double, lined: Boolean, over: Set<Pos>) {
+    private fun bank(b: Builder, board: Board, place: TableLook.Place, p: Pos, q: Pos, n: V3, a: V3, c: V3, low: Double, top: Double, lined: Boolean) {
         val px = TrenchDecor.TILE / Surface.TILE_INCHES; val deep = TrenchDecor.TILE / TableGround.ROWS.toDouble()
         val ns = n.x != 0.0; val along = if (ns) p.y else p.x; val line = (if (ns) p.x else p.y) * 2 + (if (n.x + n.z > 0) 1 else 0)
         TableLook.edge(place, groundSurface(board, p).first, line)?.let { (layer, row) ->
@@ -850,7 +854,7 @@ object TableMeshes {
             b.skin(Surface.PLANKS, Surface.PLANKS, 0x7A5A34, turnSide = true)
             if (ns) b.box(minOf(edge, edge + o * 0.09), maxOf(edge, edge + o * 0.09), low, head, at, at + 0.12, place.facing.post) else b.box(at, at + 0.12, low, head, minOf(edge, edge + o * 0.09), maxOf(edge, edge + o * 0.09), place.facing.post)
         }
-        val free = board.obstacleAt(p) == 0 && p !in board.ladders && p !in over && board.deckOver(p) == null && board.at(p) != Terrain.WALL || board.isRim(p)
+        val free = board.obstacleAt(p) == 0 && p !in board.ladders && board.deckOver(p) == null && board.at(p) != Terrain.WALL || board.isRim(p)
         if (free && TableLook.noise(along + 0.5, line * 5.0, 2.6, 73) > 0.42) {
             val mid = (if (ns) a.x else a.z) - (if (n.x + n.z > 0) 0.2 else -0.2); val s = (if (ns) a.z else a.x)
             b.skin(Surface.SANDBAGS_TOP, Surface.SANDBAGS, 0x9A8862, turnTop = ns)
@@ -894,7 +898,7 @@ object TableMeshes {
      * SCENARIOS-29: a face of a fort's wall after the bombardment: holes where shells struck, a hand deep, the brick lining or the earth fill bare in them; soot over them,
      * moss and damp at the foot, blocks fallen below and the coping gone in places. Nowhere a way up or through, and the top stays where the rules have it.
      */
-    private fun battered(b: Builder, board: Board, place: TableLook.Place, p: Pos, q: Pos, n: V3, a: V3, c: V3, low: Double, top: Double, over: Set<Pos>) {
+    private fun battered(b: Builder, board: Board, place: TableLook.Place, p: Pos, q: Pos, n: V3, a: V3, c: V3, low: Double, top: Double) {
         val ns = n.x != 0.0; val along = if (ns) p.y else p.x; val line = (if (ns) p.x else p.y) * 2 + (if (n.x + n.z > 0) 1 else 0); val deep = 0.22
         fun goesOn(k: Int): Boolean { val u = if (ns) p.step(0, k) else p.step(k, 0); val w = if (ns) q.step(0, k) else q.step(k, 0); return board.inBounds(u) && board.inBounds(w) && board.groundAt(u) == board.groundAt(p) && shelled(board, u) && board.groundAt(w) < board.groundAt(p) }
         val before = goesOn(-1); val after = goesOn(1); val hits = if (p in board.ladders) emptyList() else hits(line, low, top, along)
@@ -937,7 +941,7 @@ object TableMeshes {
                 b.quad(v(s, y0), v(s, y0, -deep), v(s, y1, -deep), v(s, y1), if (ns) V3(0.0, 0.0, way) else V3(way, 0.0, 0.0), linear(0x7C7260, 0.62))
         }
         // the coping: stones along the lip, some gone where a shell struck near it
-        val open = board.obstacleAt(p) == 0 && p !in over && p !in board.ladders
+        val open = board.obstacleAt(p) == 0 && p !in board.ladders
         if (open) for (k in 0..1) {
             val s = along + k * 0.5; if (hits.any { it.y + it.r > top - 0.7 && kotlin.math.abs(it.at - s - 0.25) < it.r + 0.2 } || TableLook.hash((s * 2).toInt(), line, 211) < 0.3) continue
             val h = 0.07 + 0.13 * TableLook.hash((s * 2).toInt(), line, 212); val mid = (if (ns) a.x else a.z) - (n.x + n.z) * 0.15
@@ -1017,7 +1021,7 @@ object TableMeshes {
             fun face(y0: Double, y1: Double) = b.quad(v(s0, y0), v(s0 + 1, y0), v(s0 + 1, y1), v(s0, y1), n, linear(CONCRETE)) { q -> if (q.y < 0.01) 0.66 else 1.0 }
             val ob = board.obstacleAt(p)
             if (ob >= 3) { face(0.0, 1.4); face(1.4, roof); continue }
-            val sill = ob.toDouble(); val head = if (ob > 0) WholePiece.SLIT else 2.3
+            val sill = ob.toDouble(); val head = if (ob > 0) WholePiece.SLIT else 2.6
             if (ob > 0) { face(0.0, sill); b.quad(v(s0, sill), v(s0 + 1, sill), v(s0 + 1, sill, true), v(s0, sill, true), TableCamera.UP, linear(CONCRETE)) }
             face(head, roof); b.quad(v(s0, head), v(s0 + 1, head), v(s0 + 1, head, true), v(s0, head, true), V3(0.0, -1.0, 0.0), linear(CONCRETE, 0.5))
             for ((s, side) in listOf(s0 to 1.0, s0 + 1 to -1.0)) b.quad(v(s, sill), v(s, sill, true), v(s, head, true), v(s, head), if (ns) V3(0.0, 0.0, side) else V3(side, 0.0, 0.0), linear(CONCRETE, 0.7))
@@ -1039,7 +1043,10 @@ object TableMeshes {
             b.quad(a, c, t, t, out, linear(0x4A3D30)); b.quad(a, c, t, t, out * -1.0, linear(0x9A845E)) }
         for (i in 0..3) { val m = turn + i * 1.57 + hash(p, 170 + i); b.slab(cx + 0.2 * cos(m), cz + 0.2 * sin(m), cx + 0.48 * cos(m), cz + 0.48 * sin(m), 0.13, g, listOf(g + 0.3, g + 0.04), 0x40352A) }
         for (i in 0..1) if (hash(p, 174 + i) > 0.35) { val m = turn + 2.0 + i * 2.6; val y = g + oh * (0.42 + 0.2 * i); val k = lean * (0.42 + 0.2 * i); val x = cx + k * cos(la); val z = cz + k * sin(la)
-            b.slab(x + 0.12 * cos(m), z + 0.12 * sin(m), x + 0.55 * cos(m), z + 0.55 * sin(m), 0.09, g, listOf(y, y + 0.32), 0x4A3D30, deep = 0.1) }
+            // a bough ends over its own cell, not in what stands beside the trunk
+            fun room(way: Double, off: Double) = if (abs(way) < 1e-6) 1.0 else (0.44 - off * (if (way > 0) 1 else -1)) / abs(way)
+            val far = minOf(0.55, room(cos(m), x - cx), room(sin(m), z - cz))
+            b.slab(x + 0.12 * cos(m), z + 0.12 * sin(m), x + far * cos(m), z + far * sin(m), 0.09, g, listOf(y, y + 0.32), 0x4A3D30, deep = 0.1) }
     }
 
     /** A wall of a ruin as its builders made it and the shells left it: a skyline in courses, tallest at its corners, stones at its foot, the marks of its kind. */

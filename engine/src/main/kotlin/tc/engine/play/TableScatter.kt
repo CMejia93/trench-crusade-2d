@@ -115,6 +115,10 @@ internal object TableScatter {
         private fun lip(p: Pos) = TableLook.SIDES.firstOrNull { (dx, dy) -> p.step(dx, dy).let { b.inBounds(it) && b.at(it) == Terrain.TRENCH && b.groundAt(it) < b.groundAt(p) } }
         private fun verge(p: Pos) = if (road(p)) null else TableLook.SIDES.firstOrNull { (dx, dy) -> road(p.step(dx, dy)) && b.featureAt(p.step(dx, dy)) == null }
 
+        /** The doors and windows of the ruins ([TableMeshes.opening]): nothing is left standing in or beside one, so it reads as a way through. */
+        private val doors = (0 until b.height).flatMap { y -> (0 until b.width).flatMap { x -> TableMeshes.opening(b, Pos(x, y), 1, 0) + TableMeshes.opening(b, Pos(x, y), 0, 1) } }
+        private fun byDoor(p: Pos) = doors.any { maxOf(kotlin.math.abs(it.x - p.x), kotlin.math.abs(it.y - p.y)) <= 2 }
+
         fun make(): Scatter {
             val cells = ArrayList<Pos>(); for (y in 0 until b.height) for (x in 0 until b.width) Pos(x, y).let { if (free(it) && clear(it)) cells += it }
             wire(); poles(); holes(); garrison()
@@ -123,7 +127,7 @@ internal object TableScatter {
                 val spots = cells.mapNotNull { p -> val side = when (t.at) { At.WALL -> wall(p); At.ROAD -> verge(p); At.LIP -> lip(p); At.OPEN -> if (wall(p) == null && !road(p)) 0 to 0 else null }; side?.let { p to it } }
                 // not in a rank, and now and then two things together where somebody worked
                 val near = roll() < 0.35
-                val best = spots.filter { (p, _) -> taken.none { it == p } }.maxByOrNull { (p, _) -> val d = if (taken.isEmpty()) 9.0 else kotlin.math.sqrt(taken.minOf { (it.x - p.x) * (it.x - p.x) + (it.y - p.y) * (it.y - p.y) }.toDouble()); (if (near) (if (d in 1.0..2.3) 4.0 else 0.0) else minOf(d, 4.0)) + roll() * 3 } ?: return
+                val best = spots.filter { (p, _) -> taken.none { it == p } && !byDoor(p) }.maxByOrNull { (p, _) -> val d = if (taken.isEmpty()) 9.0 else kotlin.math.sqrt(taken.minOf { (it.x - p.x) * (it.x - p.x) + (it.y - p.y) * (it.y - p.y) }.toDouble()); (if (near) (if (d in 1.0..2.3) 4.0 else 0.0) else minOf(d, 4.0)) + roll() * 3 } ?: return
                 taken += best.first; draw(t, best.first, best.second)
             }
             // one of each kind before a second of any, so a crowded table still has its whole mix
@@ -278,7 +282,7 @@ internal object TableScatter {
                 kit.post(kit.wood, 0.0, 0.0, 0.13, 0.0, high, 0x54432F); kit.beam(kit.wood, -0.42, 0.0, 0.42, 0.0, 0.07, 0.0, listOf(high - 0.25, high - 0.22), 0x5E4A32, 0.1)
                 for (a in listOf(-0.36, 0.36)) kit.drum(kit.stone, a, 0.0, 0.04, high - 0.24, high - 0.12, 0xB8B4A0)
                 val end = Triple(x, y + high - 0.16, z)
-                from?.let { (fx, fy, fz) -> if (here - at < 16) { val n = 6; kit.iron += Slab(fx, fz, end.first, end.third, 0.014, 0.0, List(n + 1) { i -> val t = i / n.toDouble(); fy + (end.second - fy) * t - 0.7 * 4 * t * (1 - t) }, 0x23201C, 0.016) } }
+                from?.let { (fx, fy, fz) -> if (here - at < 16) { val n = 6; kit.iron += Slab(fx, fz, end.first, end.third, 0.014, 0.0, List(n + 1) { i -> val t = i / n.toDouble(); fy + (end.second - fy) * t - 0.4 * 4 * t * (1 - t) }, 0x23201C, 0.016) } }
                 done(p, kit); from = end; at = here
             }
         }

@@ -3,7 +3,7 @@
 map gun-line|The Gun Line|3,5|I,XII|FOREST
 b obj-house 9 3 0 m=12,6 dress=COTTAGE | Forester's house | 44.434/4....3/1...../4....1/.....4/4....4/43.r44 | ....../.dd.../.dL... | FLOORBOARDS
 p obj-gun-n 22 2 0 m=24,5 field-gun-pit 5x5 | North gun
-p obj-mid 17 16 1 m=18,18 field-gun-pit 5x5 | Middle gun
+p obj-mid 15 16 3 m=18,18 field-gun-pit 5x5 | Middle gun
 p obj-gun-s 9 28 2 m=11,29 field-gun-pit 5x5 | South gun
 b obj-office 21 27 0 m=23,30 dress=FARMHOUSE | Battery office | 34.443/4....4/1...../4....1/.....4/4....3/44r.44 | | FLOORBOARDS
 p post 23 11 0 dress=STRONGPOINT scaffold-tower 4x5 | Observation post
@@ -29,7 +29,7 @@ a holes 17 0 0 kind=CRATER_FIELD | Shell holes | .~~./~~~~/.~~~
 a holes-2 20 22 0 kind=CRATER_FIELD | Shell holes | ~~/.~
 a boxes-1 21 9 0 | Shell boxes | CA/.C
 a boxes-2 14 28 0 | Shell boxes | A/CB
-a boxes-3 14 17 0 | Shell boxes | CC
+a boxes-3 21 18 0 | Shell boxes | CC
 a fence-1 8 11 0 | Garden fence | F/F/./F
 p trunk-9 11 10 0 shattered-trunk 2x2
 p trunk-10 26 24 0 shattered-trunk 2x2

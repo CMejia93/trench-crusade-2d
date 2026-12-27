@@ -28,6 +28,13 @@ class WholePiece private constructor(
     val upright: Boolean = false,
 ) {
     /** One solid of a piece, in its own colour. [top] is its highest point; a drum's lid domes up [Drum.DOME] of its radius over its rim. */
+    /** Whether any of it lies over the cell [p]. */
+    internal fun reaches(p: Pos): Boolean = parts.any { i -> when (i) {
+        is Box -> i.x1 > p.x && i.x0 < p.x + 1 && i.z1 > p.y && i.z0 < p.y + 1
+        is Slab -> { val t = i.thick / 2; maxOf(i.x0, i.x1) + t > p.x && minOf(i.x0, i.x1) - t < p.x + 1 && maxOf(i.z0, i.z1) + t > p.y && minOf(i.z0, i.z1) - t < p.y + 1 }
+        is Drum -> i.x + i.r > p.x && i.x - i.r < p.x + 1 && i.z + i.r > p.y && i.z - i.r < p.y + 1
+    } }
+
     sealed interface Part { val rgb: Int; val top: Double }
     class Box(val x0: Double, val x1: Double, val z0: Double, val z1: Double, val y0: Double, val y1: Double, override val rgb: Int) : Part { override val top get() = y1 }
     /**
@@ -207,7 +214,7 @@ class WholePiece private constructor(
                     val roof = 3.04; val themed = TableLook.of(board) != null
                     for ((i, at) in own.withIndex()) {
                         val (a, c) = at; val ob = board.obstacleAt(cells[i]); val rgb = if ((i * 7) % 5 == 0) 0x6E6B62 else if ((i * 3) % 4 == 0) 0x7E7B71 else TableMeshes.CONCRETE
-                        val low = if (ob >= 3) 0.0 else if (ob > 0) (if (themed) SLIT else 2.3) else if (abs(a) > len - 1 || abs(c) > wid - 1) (if (themed) 2.3 else 2.7) else continue
+                        val low = if (ob >= 3) 0.0 else if (ob > 0) (if (themed) SLIT else 2.3) else if (abs(a) > len - 1 || abs(c) > wid - 1) (if (themed) 2.6 else 2.7) else continue
                         // SCENARIOS-29: the outer faces lean, drawn by the table; the wall behind them stands as far in as they do at the top
                         val k = if (themed) LEAN else 0.0; val a0 = maxOf(a - 0.5, -len + k); val a1 = minOf(a + 0.5, len - k); val c0 = maxOf(c - 0.5, -wid + k); val c1 = minOf(c + 0.5, wid - k)
                         box(a0, a1, low, if (themed) 2.8 else roof, c0, c1, rgb)

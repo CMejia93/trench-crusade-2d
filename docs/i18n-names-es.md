@@ -13,7 +13,7 @@ Choices: proper names stay (Moloch, Beelzebub, Alamut); foreign words stay (Jezz
 | Warband variants | 24 | approved |
 | Scenarios | 5 | 4 approved; 1 new in SCENARIOS-24 (2026-12-26) not yet reviewed by Christian |
 | Glorious Deeds (kind `deed`) | 19 | new in APP-173 (2026-12-22) and 4 in SCENARIOS-24 (2026-12-26), not yet reviewed by Christian |
-| Maps | 18 | 3 approved; 5 generated tables (SCENARIOS-7, 2026-12-22), the 6 places of SCENARIOS-21 (2026-12-25), 1 of SCENARIOS-24 and the 4 battlefields of SCENARIOS-29 (2026-12-26) not yet reviewed by Christian; the hand-made tables before them removed |
+| Maps | 20 | 3 approved; 5 generated tables (SCENARIOS-7, 2026-12-22), the 6 places of SCENARIOS-21 (2026-12-25), 1 of SCENARIOS-24 and the 4 battlefields of SCENARIOS-29 (2026-12-26) not yet reviewed by Christian; the hand-made tables before them removed |
 | Terrain pieces | 233 | 78 approved; 9 new in SCENARIOS-3 (2026-12-19), 25 new in SCENARIOS-6, 14 new in SCENARIOS-7 and 4 new in MOVE-17 (2026-12-21), 61 new in SCENARIOS-21 (2026-12-25), 1 in SCENARIOS-24 and 41 in SCENARIOS-29 (2026-12-26) not yet reviewed by Christian |
 | Weapons | 141 | approved; 6 new in RULES-37 (2026-12-26) not yet reviewed by Christian |
 | Rules, abilities, spells, equipment | 424 | approved; 10 new in RULES-37 (2026-12-26) not yet reviewed by Christian |
