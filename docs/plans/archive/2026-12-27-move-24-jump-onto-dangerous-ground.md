@@ -42,3 +42,14 @@ Commit: `MOVE: MOVE-24 a jump onto Dangerous ground takes its roll (Rulebook p.2
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-27T01:02:17-05:00 | 2026-12-27T01:30:00-05:00 | 28m | 23270cc1 | done |
+
+Started 2026-12-27T01:02:17-05:00 · Resolved 2026-12-27T01:30:00-05:00 · Elapsed 28m · Active 28m
+
+## Outcome (2026-12-27)
+
+**Intent.** A model that jumps or steps across a gap onto Dangerous ground takes its Risky roll, and routes and the AI count it.
+
+**Applied solution.** `walkSteps` rolls after any step of two or more cells, `jumpsFrom` counts the Dangerous landing in its risk, and the AI's `failChance` adds both rolls (commit 23270cc1, tests in `JumpTest`). One difference from step 4: `failChance` also stops counting a roll for a step across a narrow gap that takes none, since adding the landing to it would have counted two rolls where there is one (`failChance` is now `internal` for its test). Checks: the quicktest selection (1,133 tests), then `HumanMoveStressTest` and `FullGameStressTest`, all passed with no seed changed.
+
+**Left out.** MOVE-25 (finding), the route notes. **Phone test:** none.
