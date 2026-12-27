@@ -79,3 +79,21 @@ Part 1: `npm run check`, `npm test`, CI (`relay.yml`). Part 2: `python tools/qui
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-27T08:09:40-05:00 | 2026-12-27T08:28:21-05:00 | 19m | PR 303, PR 304 | done; stale check: small drift (no online or relay file) |
+
+Started 2026-12-27T08:09:40-05:00 · Resolved 2026-12-27T08:28:21-05:00 · Elapsed 19m · Active 19m
+
+## Outcome (2026-12-27)
+
+**Intent.** Two players who do not know each other can meet: the host opens the room to anyone, and the other picks it from a list instead of typing a code.
+
+**Applied solution.** Part 1 (PR 303, deployed before part 2): the relay's `open`, `close` and `free`, the `Directory` object and `GET /open`; 12 new relay tests. Part 2 (PR 304): `OpenRoom`, `Relay.openRooms`, `OnlineHost.admit` and `remove`, the list and the choice in `OnlineScreen`; tests in `OnlineLineTest` and `OnlineRoomTest` (`ONLINE_PNG=<folder>` keeps pictures of the screens). Differences from the plan:
+- The host tells the relay how the room stands on every new line, `close` for a private room or a match under way included, not only when the room was open: a choice changed while the line was down, or a match resumed after the app closed, needs no memory of what was sent.
+- Opening a private room whose guest is away frees that guest's seat, or the room could never be listed.
+- Bad text from the host closes the socket with 1003 `bad_text`; text from a guest stays `binary_only`.
+- After `full` or `removed` the reason is shown first; Close goes back to Join and its list.
+- Any refusal but `full` forgets the kept seat, not only `removed`: a stale token was refused again on every try.
+
+**Known limit.** A guest who left an open room that the host then made private is told once that there is no such room; the second try with the code works.
+
+**Left out.** Nothing of the plan. Cloudflare's use has not been read in the dashboard. **Phone test:** APP-109, step 5.
