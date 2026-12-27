@@ -27,10 +27,13 @@ data class Release(val tag: String, val url: String, val code: Int) {
  *
  * A release is tagged `v0.<minor>.<commit count>` and the commit count is the build's version code (BUILD-3a), so the last number of the tag is
  * compared with the installed version code. A tag that does not end in a number is ignored.
+ *
+ * BUILD-41: an app that Google Play installed is updated there, so its banner opens Play instead of GitHub ([pages]).
  */
 object UpdateCheck {
     const val API = "https://api.github.com/repos/CMejia93/trench-crusade-2d/releases/latest"
     const val INTERVAL_MS = 10L * 1000
+    const val PLAY = "com.android.vending"
 
     /** The release to offer, or null; read by the menu. */
     var available by mutableStateOf<Release?>(null)
@@ -51,6 +54,16 @@ object UpdateCheck {
 
     /** The release when it is newer than the installed [versionCode]. */
     fun newer(release: Release?, versionCode: Int): Release? = release?.takeIf { it.code > versionCode }
+
+    /** Where the banner's Download goes, first choice first: the Play app and then its web page when [installer] is Google Play, otherwise the release's GitHub page. */
+    fun pages(release: Release, installer: String?): List<String> =
+        if (installer == PLAY) listOf("market://details?id=tc.sim", "https://play.google.com/store/apps/details?id=tc.sim") else listOf(release.url)
+
+    /** The app that installed this one (a browser, Google Play), or null when Android does not know. */
+    fun installer(ctx: Context): String? = runCatching {
+        if (android.os.Build.VERSION.SDK_INT >= 30) ctx.packageManager.getInstallSourceInfo(ctx.packageName).installingPackageName
+        else @Suppress("DEPRECATION") ctx.packageManager.getInstallerPackageName(ctx.packageName)
+    }.getOrNull()
 
     /** True when more than a few seconds ([INTERVAL_MS]) have passed since the last answer (a clock set back counts as due). */
     fun due(lastMs: Long, nowMs: Long): Boolean = lastMs <= 0 || nowMs < lastMs || nowMs - lastMs >= INTERVAL_MS
