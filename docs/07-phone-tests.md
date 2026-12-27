@@ -198,6 +198,7 @@ From: `APP: APP-109`. The PC at https://tc-web.trench2d.workers.dev and the phon
 2. Play to Turn 2, and reload the page on the PC once on the way, then Play online > Resume. Expect: the phone says the other player is away, and the match goes on after Resume.
 3. The other way round: the phone hosts and the PC joins, to Turn 2.
 4. If you have an iPhone or iPad (iOS 18.4 or later) at hand: open the page in Safari, Share > Add to Home Screen, open it from there and join a room. Expect: it fills the screen, the keyboard opens for the name and the code, and the match plays. **Note anything that is slow or cannot be tapped.**
+5. (APP-247) PC: Play online > Host, "Anyone", open a room. Phone: Play online > Join, tap the room in the list and "Join the room", without typing a code. Expect: the match opens on both.
 
 ### APP-120: the 3D table in the phone's browser [PHONE]
 From: `APP: APP-120 P2d`.

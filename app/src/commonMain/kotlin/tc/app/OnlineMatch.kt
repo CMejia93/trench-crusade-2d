@@ -12,6 +12,9 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonObject
 import tc.engine.i18n.Tr
 import tc.engine.platform.synchronized
 import tc.engine.play.GameDriver
@@ -26,6 +29,7 @@ import tc.engine.play.net.HostSeat
 import tc.engine.play.net.JoinDesk
 import tc.engine.play.net.MatchPapers
 import tc.engine.play.net.MatchRecord
+import tc.engine.play.net.PROTOCOL
 import tc.engine.play.net.RemoteSession
 import tc.engine.play.net.SeatTicket
 import tc.engine.play.net.Transport
@@ -66,6 +70,9 @@ internal object OnlineStore {
     /** The name the player is known by to others. */
     fun name(d: Device): String = prefs(d).string("name").orEmpty()
     fun saveName(d: Device, name: String) = prefs(d).put("name", name)
+    /** APP-247: whether the last room hosted was open to anyone; not until the player has once chosen it, since strangers then see their name. */
+    fun anyone(d: Device): Boolean = prefs(d).bool("anyone") == true
+    fun saveAnyone(d: Device, anyone: Boolean) = prefs(d).put("anyone", anyone)
 }
 
 /**
@@ -143,7 +150,7 @@ internal abstract class OnlinePlay(protected val device: Device, protected val r
     override fun down() = postToUi { up = false; peer = false }
     override fun refused(reason: String) = postToUi {
         up = false
-        problem = Tr.t(if (reason == "full") "ui.online.full" else if (driver == null && !loading) "ui.online.noRoom" else "ui.online.closed")
+        problem = Tr.t(if (reason == "full") "ui.online.full" else if (reason == "removed") "ui.online.removed" else if (driver == null && !loading) "ui.online.noRoom" else "ui.online.closed")
         if (reason != "full") forget()
     }
     protected open fun forget() = OnlineStore.clear(device)
@@ -158,8 +165,8 @@ internal abstract class OnlinePlay(protected val device: Device, protected val r
     }
 }
 
-/** What a host has set up: its [name] and warband, what is played, and the [side] it deploys on. */
-internal class HostPlan(val name: String, val roster: Roster, val scenario: Scenario, val table: String, val format: Format, val side: Int)
+/** What a host has set up: its [name] and warband, what is played, the [side] it deploys on, and whether the room is [open] to anyone (APP-247) or only to who has the code. */
+internal class HostPlan(val name: String, val roster: Roster, val scenario: Scenario, val table: String, val format: Format, val side: Int, val open: Boolean = false)
 
 /**
  * APP-109: where a host's matches are played and the other player's seat in them is served: on this device's threads ([HereTable]), or in a Web Worker on the
@@ -271,6 +278,13 @@ internal class OnlineHost private constructor(device: Device, relay: Relay, val 
     var guest by mutableStateOf<Guest?>(null)
         private set
 
+    /** APP-247: anyone may join, and the room is in the list of open rooms while it waits for a player. */
+    var open by mutableStateOf(plan?.open == true)
+        private set
+    /** [open], for the line's threads. */
+    @Volatile private var listed = plan?.open == true
+    private var ticks = 0
+
     private val secret = FairDice.secret()
     private var nextSecret: String? = null
     private val table = device.hostTable(scope, this)
@@ -288,6 +302,7 @@ internal class OnlineHost private constructor(device: Device, relay: Relay, val 
     override fun line(line: RelayLine, peer: Boolean) {
         synchronized(lock) {
             this.line = line
+            tellRelay()
             if (match != null) table.attach(line)
             else if (plan != null) {
                 val lobby = HostFrame.Lobby(plan.name, plan.roster, plan.scenario.id, plan.table, plan.format.label)
@@ -301,6 +316,27 @@ internal class OnlineHost private constructor(device: Device, relay: Relay, val 
     }
     override fun peer(line: RelayLine, here: Boolean) { postToUi { peer = here; if (!here && driver == null) guest = null }; look() }
 
+    /** Opens the room to anyone, or only to who has the code; until the match starts. */
+    fun admit(anyone: Boolean) {
+        open = anyone
+        synchronized(lock) { listed = anyone; if (match == null) tellRelay() }
+    }
+    /** Sends the other player away, who can come back while the room is open or with the code. */
+    fun remove() { guest = null; synchronized(lock) { if (match == null) line?.say("""{"type":"free"}""") } }
+    /**
+     * Who may join, for the relay: on every new line, on a change, and once a minute to stay in the list. Once a match is on, a room is closed: in an open one
+     * the seat of a player whose line breaks is given away.
+     */
+    private fun tellRelay() {
+        val p = plan
+        line?.say(if (match != null || !listed || p == null) """{"type":"close"}""" else buildJsonObject {
+            put("type", "open")
+            putJsonObject("card") {
+                put("name", p.name); put("scenario", p.scenario.id); put("table", p.table); put("format", p.format.key); put("protocol", PROTOCOL); put("rules", Holder.data.rulesVersion)
+            }
+        }.toString())
+    }
+
     /** Starts the match with the player in the lobby. */
     fun start() {
         val g = guest ?: return; val p = plan ?: return
@@ -310,7 +346,10 @@ internal class OnlineHost private constructor(device: Device, relay: Relay, val 
             // two players of one name would read as the same in the log
             val me = if (p.name == g.warband.name) "${p.name} (1)" else p.name
             val s = Settings.applyTo(InteractiveSession(Holder.data, Rosters.warband(Holder.data, p.roster, me), g.warband, p.scenario, m.seed, side, blessingPrompts = true, seats = setOf(0, 1)))
-            match = MatchRecord(s, m).also { table.begin(it, g.line, g.join) }
+            val r = MatchRecord(s, m)
+            match = r
+            tellRelay()   // before the first frame of the match
+            table.begin(r, g.line, g.join)
         }
     }
 
@@ -322,7 +361,10 @@ internal class OnlineHost private constructor(device: Device, relay: Relay, val 
 
     override val gone: Boolean get() = table.away
     override val overdue: Boolean get() = table.claimable
-    override fun tick() = table.tick()
+    override fun tick() {
+        if (++ticks % RENEW == 0) synchronized(lock) { if (match == null && listed) tellRelay() }
+        table.tick()
+    }
     override fun claim() = table.claim()
 
     override fun rematch() {
@@ -340,6 +382,11 @@ internal class OnlineHost private constructor(device: Device, relay: Relay, val 
 
     override fun quit() = table.leave { link?.close(); scope.cancel() }
     override fun halt() = table.stop()
+
+    companion object {
+        /** Seconds between two renewals of an open room; the relay drops it from the list after 150. */
+        const val RENEW = 60
+    }
 }
 
 /** The one who joins: the match is played on the host's device and followed here ([RemoteSession]). */
@@ -372,6 +419,8 @@ internal class OnlineGuest private constructor(device: Device, relay: Relay, pri
         synchronized(lock) { this.line = line; waiting = true; if (peer) meet() }
         postToUi { up = true; this.peer = peer }
     }
+    /** The seat kept for this room is no good any more: the next try is as a new player. */
+    override fun forget() { super.forget(); OnlineStore.saveSeat(device, room, null) }
     override fun peer(line: RelayLine, here: Boolean) {
         synchronized(lock) { if (here && (waiting || remote == null)) meet() }
         postToUi { peer = here; if (!here) lobby = null }

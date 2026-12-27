@@ -5,11 +5,15 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlin.concurrent.Volatile
 import tc.engine.platform.synchronized
+import tc.engine.play.net.PROTOCOL
 import tc.engine.play.net.Transport
+import tc.engine.roster.Format
+import tc.engine.sim.Scenario
 
 /*
  * APP-108 (docs/plans/2026-12-18-app-105-hosted-network-match.md): the line to the other player through the relay (relay/README.md). Only the socket itself
@@ -27,6 +31,8 @@ internal interface SocketEvents {
 internal interface Socket {
     /** Never blocks; ignored once closed. */
     fun send(frame: ByteArray)
+    /** Text for the relay itself (relay/README.md, "Open rooms"), in order with the frames. */
+    fun say(words: String)
     /** What was sent before still goes out. */
     fun close()
 }
@@ -35,6 +41,8 @@ internal interface Socket {
 internal interface Relay {
     /** Asks for a new room; [done] gets its code, or null when the relay cannot be reached, on any thread. */
     fun newRoom(done: (String?) -> Unit)
+    /** Asks for the rooms anyone may join, the newest first; [done] gets null when the list cannot be had, on any thread. */
+    fun openRooms(done: (List<OpenRoom>?) -> Unit)
     /** A WebSocket on [path] ("/room/ABC234"). */
     fun open(path: String, events: SocketEvents): Socket
     /** Waits [ms]; a web page's own timers slow down while nobody looks at it, and the line must not fall silent then. */
@@ -54,6 +62,32 @@ internal object RoomCode {
     fun of(text: String): String = text.uppercase().let { t -> WHOLE.findAll(t).lastOrNull()?.value ?: t.filter { it in LETTERS }.take(LENGTH) }
 }
 
+/** APP-247: a room anyone may join, as the relay lists it. */
+internal class OpenRoom(val code: String, val name: String, val scenario: Scenario, val table: String, val format: Format, private val protocol: Int, private val rules: String) {
+    /** Its host plays with this version of the app. */
+    fun playable(rulesVersion: String) = protocol == PROTOCOL && rules == rulesVersion
+
+    companion object {
+        /** The relay's answer; null when it is not one. The words in it are a stranger's: a room this app cannot show is left out, and the names are cleaned. */
+        fun read(answer: String?): List<OpenRoom>? = runCatching {
+            Json.parseToJsonElement(answer!!).jsonObject["rooms"]!!.jsonArray.mapNotNull { r ->
+                runCatching {
+                    fun word(k: String) = r.jsonObject[k]!!.jsonPrimitive.content
+                    OpenRoom(
+                        word("code").also { require(it.length == RoomCode.LENGTH && RoomCode.of(it) == it) }, clean(word("name"), 24).also { require(it.isNotEmpty()) },
+                        Scenario.all.first { it.id == word("scenario") }, clean(word("table"), 40), Format.byKey(word("format").toInt())!!, word("protocol").toInt(), word("rules"),
+                    )
+                }.getOrNull()
+            }
+        }.getOrNull()
+
+        /** On one line, without what hides or turns text round, and not cut through the middle of a character. */
+        private fun clean(s: String, max: Int): String =
+            s.filter { !it.isISOControl() && it.category !in HIDDEN }.trim().take(max).let { if (it.lastOrNull()?.isHighSurrogate() == true) it.dropLast(1) else it }
+        private val HIDDEN = setOf(CharCategory.FORMAT, CharCategory.LINE_SEPARATOR, CharCategory.PARAGRAPH_SEPARATOR, CharCategory.PRIVATE_USE, CharCategory.UNASSIGNED)
+    }
+}
+
 /** One WebSocket to the other player, as the engine's [Transport]. It also calls [onClose] when only the other player has gone: nobody hears what is sent then. */
 internal class RelayLine : Transport {
     @Volatile var socket: Socket? = null
@@ -65,6 +99,8 @@ internal class RelayLine : Transport {
     override var onClose: (() -> Unit)? = null
     override fun send(bytes: ByteArray) { socket?.send(bytes) }
     override fun close() { socket?.close() }
+    /** Text for the relay, not the other player. */
+    fun say(words: String) { socket?.say(words) }
 
     fun take(frame: ByteArray) { synchronized(lock) { inbox.addLast(frame) }; hand() }
     /** Hands over what has arrived, one at a time, to whoever listens when its turn comes. */
@@ -95,7 +131,7 @@ internal class RelayLink(
         fun peer(line: RelayLine, here: Boolean)
         /** The line is gone; another is on its way. */
         fun down()
-        /** The relay does not let this player in ("no_room", "full", "bad_token"); the link has ended. */
+        /** The relay does not let this player in ("no_room", "full", "bad_token"), or the host has removed them ("removed"); the link has ended. */
         fun refused(reason: String)
     }
     private val lock = Any()

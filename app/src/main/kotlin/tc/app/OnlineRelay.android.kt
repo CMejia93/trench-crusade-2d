@@ -36,6 +36,11 @@ internal object OkRelay : Relay {
         })
     })
 
+    override fun openRooms(done: (List<OpenRoom>?) -> Unit) = http.newCall(Request.Builder().url(RELAY_URL + "/open").build()).enqueue(object : Callback {
+        override fun onFailure(call: Call, e: IOException) = done(null)
+        override fun onResponse(call: Call, response: Response) = done(response.use { r -> runCatching { r.body!!.string() }.getOrNull().takeIf { r.isSuccessful } }.let(OpenRoom::read))
+    })
+
     override fun open(path: String, events: SocketEvents): Socket = OkSocket(http.newWebSocket(Request.Builder().url(RELAY_URL + path).build(), object : WebSocketListener() {
         private val ended = AtomicBoolean()
         private fun end() { if (ended.compareAndSet(false, true)) events.closed() }
@@ -49,6 +54,7 @@ internal object OkRelay : Relay {
 
     private class OkSocket(private val ws: WebSocket) : Socket {
         override fun send(frame: ByteArray) { ws.send(frame.toByteString()) }
+        override fun say(words: String) { ws.send(words) }
         override fun close() { ws.close(1000, null) }
     }
 
