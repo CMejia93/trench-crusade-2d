@@ -1,7 +1,7 @@
 package tc.engine.sim
 
 /**
- * SCENARIOS-29: the pieces of the four battlefields ([Battlefields]) that the palette does not have. [PieceCatalog] knows them by their keys, so a player's copy of a
+ * SCENARIOS-29: the pieces of the battlefields ([Battlefields]) that the palette does not have. [PieceCatalog] knows them by their keys, so a player's copy of a
  * battlefield can be edited; the palette does not offer them.
  */
 object BattlefieldSets {
@@ -22,20 +22,21 @@ object BattlefieldSets {
         return c.build(name, kind = kind)
     }
     /** A trench by its plan: each digit how many inches the cell is dug. */
-    private fun works(name: String, vararg rows: String): Piece {
+    private fun works(name: String, vararg rows: String, section: Int? = null): Piece {
         val c = Canvas(rows.maxOf { it.length }, rows.size)
         for ((y, r) in rows.withIndex()) for ((x, ch) in r.withIndex()) if (ch != '.') c.put(x, y, Terrain.TRENCH, -ch.digitToInt())
-        return c.build(name, "Trench dug 3\" below the table", kind = FeatureKind.TRENCH_CORRIDOR)
+        return c.build(name, "Trench dug 3\" below the table", kind = FeatureKind.TRENCH_CORRIDOR, sectionCol = section)
     }
-    /** Sandbagged raised ground by its [heights]; [marks]: `S` a 1" parapet on it, `L` a ladder up its side. */
-    private fun raised(name: String, heights: List<String>, marks: List<String>): Piece {
+    /** Raised ground by its [heights], sandbagged unless [dress] says stone; [marks]: `S` a 1" parapet of sandbags on it, `W` one of stone, `L` a ladder up its side. */
+    private fun raised(name: String, heights: List<String>, marks: List<String>, kind: FeatureKind = FeatureKind.RAISED_GROUND, dress: Dress = Dress.STRONGPOINT): Piece {
         val c = Canvas(heights.maxOf { it.length }, heights.size)
         for ((y, r) in heights.withIndex()) for ((x, ch) in r.withIndex()) if (ch != '.') when (marks[y][x]) {
             'S' -> c.put(x, y, Terrain.COVER, ch.digitToInt(), 1, Look.SANDBAGS)
+            'W' -> c.put(x, y, Terrain.COVER, ch.digitToInt(), 1, Look.STONE_WALL)
             'L' -> { c.put(x, y, Terrain.OPEN, ch.digitToInt()); c.ladder(x, y) }
             else -> c.put(x, y, Terrain.OPEN, ch.digitToInt())
         }
-        return c.build(name, "Raised ground", kind = FeatureKind.RAISED_GROUND, dress = Dress.STRONGPOINT)
+        return c.build(name, "Raised ground", kind = kind, dress = dress)
     }
 
     /** Every piece by its key. */
@@ -87,6 +88,30 @@ object BattlefieldSets {
         "shell-holes-10" to { ground("Shell holes", "~~~.", "~~~~", ".~~.", kind = FeatureKind.CRATER_FIELD) },
         "fuel-drums" to { ground("Fuel drums", "BB", ".B") },
         "salvage" to { ground("Salvage", "C", "A") },
+        "north-west-bastion" to { raised("North-west bastion", listOf("5555.", "55555", "55555", "55555", ".5555"), listOf(".WW..", "W....", "....L", "W....", "..L.."), dress = Dress.STONEWORK) },
+        "north-east-bastion" to { raised("North-east bastion", listOf(".5555", "55555", "55555", "55555", "555.."), listOf("..WW.", "W....", "....L", "W....", "..L.."), dress = Dress.STONEWORK) },
+        "south-east-bastion" to { raised("South-east bastion", listOf("55555", "55555", "55555", "5555.", ".555."), listOf(".W.W.", "W....", "....L", "W....", "..L.."), dress = Dress.STONEWORK) },
+        "south-west-bastion" to { raised("South-west bastion", listOf(".555.", "55555", "55555", "55555", "5555."), listOf("..W..", "W....", "....L", "W....", "..L.."), dress = Dress.STONEWORK) },
+        "the-keep" to { raised("The keep", listOf("66666.", "666666", "666666", "666666", "666666", ".66666"), listOf(".WL...", "W.....", "....L.", "W....L", ".....W", "..LW.W"), FeatureKind.RUINED_BUILDING, dress = Dress.STONEWORK) },
+        "north-casemate" to { TP.building("North casemate", listOf("444334", "4....1", "1.....", "4....4", "44.r44")).with(dress = Dress.FORT) },
+        "south-casemate" to { TP.building("South casemate", listOf("443.44", "4....4", ".....1", "1....4", "4r3444")).with(dress = Dress.FORT) },
+        "barrack-block" to { TP.building("Barrack block", listOf("4434434444", "4........4", "1........4", "4........r", "443.44.344"), floor = Pavement.FLOORBOARDS).with(dress = Dress.FORT) },
+        "gatehouse" to { TP.building("Gatehouse", listOf("44.4", "4..3", "1...", "...1", "4..4", "43.4"), floor = Pavement.COBBLES).with(dress = Dress.FORT) },
+        "magazine" to { TP.building("Magazine", listOf("4.44", "4..4", "3...", "...1", "4..4", "4.3r")).with(dress = Dress.FORT) },
+        "dry-ditch" to { works("Dry ditch", "12333333333321", "12333333333321") },
+        "outwork" to { raised("Outwork", listOf("333.", "3333", "2222", "1111"), listOf("....", "....", "....", "...."), dress = Dress.STONEWORK) },
+        "shell-holes-11" to { ground("Shell holes", ".~~", "~~~", "~~~", ".~", kind = FeatureKind.CRATER_FIELD) },
+        "shell-holes-12" to { ground("Shell holes", ".~~.", "~~~~", kind = FeatureKind.CRATER_FIELD) },
+        "fort-stores" to { ground("Fort stores", "CB") },
+        "fort-stores-2" to { ground("Fort stores", "B", "B") },
+        "cut-trench-north" to { works("Cut trench, north", "11..", "22..", "33..", "33..", "3333", "3333", "..33", "..22", "..11", section = 0) },
+        "cut-trench-south" to { works("Cut trench, south", "..11", "..22", "..33", "3333", "3333", "33..", "33..", "22..", "11..", section = 0) },
+        "pumping-house" to { TP.building("Pumping house", listOf("44.434", "4....3", "1.....", "4....1", ".....4", "44r.44"), floor = Pavement.COBBLES).with(dress = Dress.FACTORY) },
+        "ruined-chapel" to { TP.building("Ruined chapel", listOf("44444", "4...4", "1...1", "4...4", "4....", "1...1", "4...4", "4.r.4")).with(dress = Dress.CHURCH) },
+        "dugout-roof-2" to { raised("Dugout roof", listOf(".333", "3333", "3333", "333."), listOf(".S.S", "...S", "L..S", ".L..")) },
+        "barbed-wire-7" to { ground("Barbed wire", "^^^.", ".^^^", kind = FeatureKind.BARBED_WIRE) },
+        "sappers-stores" to { ground("Sappers' stores", "CB") },
+        "sappers-stores-2" to { ground("Sappers' stores", "BC") },
     )
     private val built: Map<String, Lazy<Piece>> = pieces.mapValues { (_, make) -> lazy(make) }
     internal fun of(key: String, turn: Int = 0): Piece = built.getValue(key).value.turned(turn)
@@ -94,7 +119,7 @@ object BattlefieldSets {
 
 /**
  * SCENARIOS-29: the war's own ground, beside the places the war came to ([Places]): each built for one scenario (the first of its `madeFor`) and serving others too.
- * Buildings stand once, and the sides are made even by measuring. Christian approved these four on 2026-12-26.
+ * Buildings stand once, and the sides are made even by measuring. Christian approved all six on 2026-12-27.
  */
 object Battlefields {
     private val P = BattlefieldSets
@@ -103,9 +128,9 @@ object Battlefields {
     private fun s(p: Piece, x: Int, y: Int, id: String) = Placement(p, x, y, id = id, single = true)
     /** An objective piece, its marker at [m] of the table. */
     private fun o(p: Piece, x: Int, y: Int, m: Pos, id: String) = Placement(p, x, y, id = id, single = true, objective = m)
-    private fun field(id: String, name: String, madeFor: List<String>, setting: Setting, pieces: List<Placement>, paving: List<Paving> = emptyList()): MapLayout {
+    private fun field(id: String, name: String, madeFor: List<String>, setting: Setting, pieces: List<Placement>, paving: List<Paving> = emptyList(), levels: List<Int> = listOf(3, 5)): MapLayout {
         val key = "map." + id.replace('-', '_')
-        return MapLayout(id, name, Maps.W, Maps.H, pieces, key + "_blurb", listOf(3, 5), key + "_scene", key + "_logic", madeFor, mirror = false, paving = paving, setting = setting)
+        return MapLayout(id, name, Maps.W, Maps.H, pieces, key + "_blurb", levels, key + "_scene", key + "_logic", madeFor, mirror = false, paving = paving, setting = setting)
     }
 
     /** No Man's Land (p.32): a battery in a shell-torn wood: three gun pits, the forester's house and the battery office hold I's five objectives. */
@@ -250,5 +275,60 @@ object Battlefields {
         s(cat("shattered-trunk", "1x1"), 13, 10, "stump-2"),
     ), listOf(Paving(Pavement.ROAD, 16, 0, 5, 36, true)))
 
-    val all: List<MapLayout> = listOf(gunLine, commandPost, oldFrontLine, tankGraveyard)
+    /** Decimated Ruins (p.32): a star fort after the bombardment, XI's own table: its four corner bastions and the keep, the tallest, are the five objective pieces (p.97). */
+    val brokenFort = field("broken-fort", "The Broken Fort", listOf("XI", "XII"), Setting.STONE_DUST, listOf(
+        o(P.of("north-west-bastion"), 8, 7, Pos(10, 9), "obj-nw"),
+        o(P.of("north-east-bastion", 1), 23, 8, Pos(26, 10), "obj-ne"),
+        o(P.of("south-east-bastion", 2), 23, 25, Pos(26, 27), "obj-se"),
+        o(P.of("south-west-bastion", 3), 8, 24, Pos(10, 26), "obj-sw"),
+        o(P.of("the-keep"), 15, 15, Pos(18, 18), "obj-mid"),
+        s(P.of("north-casemate"), 15, 8, "case-n"),
+        s(P.of("south-casemate"), 15, 23, "case-s"),
+        s(P.of("barrack-block"), 12, 0, "barrack"),
+        s(P.of("gatehouse"), 8, 15, "gate"),
+        s(P.of("magazine"), 24, 16, "magazine"),
+        s(cat("shattered-trunk", "1x1"), 8, 32, "trunk-2"),
+        s(P.of("dry-ditch"), 13, 33, "ditch"),
+        s(P.of("outwork"), 23, 0, "ramp"),
+        s(cat("debris", "1"), 22, 22, "rub-2"),
+        s(P.of("shell-holes-11"), 8, 1, "ditch-1"),
+        s(P.of("shell-holes-12"), 23, 31, "ditch-2"),
+        s(cat("firing-step-wall", "4", name = "Curtain wall"), 22, 14, "wall-1"),
+        s(cat("shattered-trunk", "1x1"), 8, 35, "trunk-3"),
+        s(P.of("fort-stores"), 9, 34, "stores-1"),
+        s(P.of("fort-stores-2"), 21, 11, "stores-2"),
+    ), listOf(Paving(Pavement.FLAGSTONES, 13, 13, 10, 10), Paving(Pavement.FLAGSTONES, 13, 23, 10, 6), Paving(Pavement.COBBLES, 6, 17, 7, 2), Paving(Pavement.COBBLES, 23, 17, 7, 2)), levels = listOf(3, 5, 6))
+
+    /** No Man's Land: a mine blown under the line, its crater in the middle, the cut trench at both ends and a spoil heap over it. */
+    val mineCrater = field("mine-crater", "The Mine Crater", listOf("skirmish", "XII"), Setting.CHALK, listOf(
+        s(cat("great-crater", "12x12", name = "The mine crater"), 12, 12, "crater"),
+        s(P.of("cut-trench-north"), 16, 2, "cut-n"),
+        s(P.of("cut-trench-south"), 17, 24, "cut-s"),
+        s(cat("spoil-heap", "1", 2), 8, 5, "heap"),
+        s(P.of("pumping-house"), 22, 2, "pump"),
+        s(P.of("ruined-chapel"), 8, 26, "chapel"),
+        s(P.of("dugout-roof-2"), 23, 26, "dugout"),
+        s(cat("shattered-trunk", "2x2"), 9, 13, "trunk-1"),
+        s(cat("shattered-trunk", "2x2"), 25, 11, "trunk-2"),
+        s(cat("shattered-trunk", "2x2"), 13, 24, "trunk-5"),
+        s(cat("shattered-trunk", "1x1"), 9, 35, "stump-5"),
+        s(cat("shattered-trunk", "2x2"), 10, 22, "trunk-3"),
+        s(cat("shattered-trunk", "1x1"), 14, 26, "stump-6"),
+        s(cat("shattered-trunk", "1x1"), 13, 26, "stump-7"),
+        s(cat("shattered-trunk", "1x1"), 27, 24, "trunk-9"),
+        s(cat("shattered-trunk", "2x2"), 26, 22, "trunk-4"),
+        s(cat("felled-tree", "5x2"), 20, 34, "tree-2"),
+        s(cat("wire", "4x2"), 24, 16, "wire-1"),
+        s(P.of("barbed-wire-7"), 8, 17, "wire-2"),
+        s(P.of("wayside-shrine"), 25, 31, "shrine"),
+        s(P.of("stone-cross"), 12, 0, "cross"),
+        s(P.of("sappers-stores"), 14, 35, "stack"),
+        s(P.of("sappers-stores-2"), 24, 14, "stack-2"),
+        s(cat("shattered-trunk", "2x2"), 8, 11, "trunk-6"),
+        s(cat("shattered-trunk", "2x2"), 8, 0, "trunk-7"),
+        s(cat("shattered-trunk", "1x1"), 8, 14, "trunk-8"),
+        s(cat("shattered-trunk", "1x1"), 8, 22, "stump-1"),
+    ))
+
+    val all: List<MapLayout> = listOf(gunLine, commandPost, oldFrontLine, tankGraveyard, brokenFort, mineCrater)
 }

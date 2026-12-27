@@ -79,6 +79,11 @@ Christian, 2026-12-26, on P1's sheets: "scenarios don't relly look like real sce
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
 | P0 and P1 | 2026-12-26 06:16 | 2026-12-26 08:15 | 2 h, about half of it waiting for the PC's one build slot | PR 270 | P0 done; P1's six designs wait for Christian at the gate |
+| P1, second round | 2026-12-26 17:45 | 2026-12-26 20:01 | 2h 15m | PR 291 | gate: Christian's look at the six |
+| P2 and P3, four battlefields | 2026-12-26 20:25 | 2026-12-27 02:56 | 6h 30m, about half of it waiting for the build slot, games and checks | PR 291 | part: Gun Line, Command Post, Old Front Line, Tank Graveyard; gate: the other two |
+| P2 and P3, the last two | 2026-12-27 06:25 | 2026-12-27 07:33 | 1h 08m, most of it tests and games | PR 299 | done |
+
+Started 2026-12-26 06:16 · Resolved 2026-12-27 07:33 · Elapsed 25h 17m · Active about 11h 53m (the first three sessions' times are read from the commits)
 
 - **Stale check:** small drift (SCENARIOS-21's own changes).
 - **P0:** as planned, and: the protocol goes to 17 (new looks); `second-level` also refuses a flat floor 1"-2" down that is no trench; a crater darkens as it goes down, in 2D and 3D, or it could not be seen from above.
@@ -132,3 +137,28 @@ Christian, 2026-12-26, on P1's sheets: "scenarios don't relly look like real sce
 - **400 games each, the other scenarios** (acted on from 10%): Gun Line XII -5.5%; Command Post XII +0.0%; Old Front Line XII +9.3%; Tank Graveyard Elimination +8.3%. Chance alone moves these by about 5 points either way.
 - **Drawing faults the older tests found, fixed:** loose things stood in doorways; a telephone wire and a pillbox door hung lower than a head; a bough of a shattered trunk went into the wreck beside it; with the eye view's cells left out, torn ground and what leaned on a wreck stayed, and bare cells lost bags.
 - **Protocol 22** (SCENARIOS-26 took 20, SCENARIOS-25 took 21): `BoardDto.setting` and the new `Dress` kinds. Matches saved with 21 or earlier (from 8) still open.
+
+### P2 and P3 for the last two (2026-12-27)
+
+- **Gate:** Christian approved the Broken Fort and the Mine Crater on 2026-12-27.
+- **P2:** both in `Battlefields.kt` and `Maps.places`; the tests were run failing first. The Broken Fort is XI's table, and the plain Five Summits is gone with its texts: a saved setup that names it plays the scenario's own table, and the tests that count on its squares have it as a fixture (`TestTables`). Nothing moved from the approved layouts: the tables in the game were compared with them cell by cell and vertex by vertex. A bastion's marker stands in its middle, up to 1" from the book's spot: "anywhere on the terrain piece that covers its starting position" (p.97).
+- **1,200 games each, home scenario** (same list on both sides, right minus left), and the Gun Line and the Old Front Line again, on the rules after MOVE-24:
+
+| Battlefield | Scenario | Left | Right | Draws | Right minus left |
+|---|---|---|---|---|---|
+| Broken Fort | XI | 546 | 550 | 104 | **+0.3%** |
+| Mine Crater | Elimination | 575 | 599 | 26 | **+2.0%** |
+| Gun Line | I | 564 | 541 | 95 | **-1.9%** |
+| Old Front Line | IX | 383 | 415 | 402 | **+2.7%** |
+
+- **XII, the other scenario of both:** 400 games each passed the 10% that is acted on (Broken Fort +11.8%: 167, 214, 19 drawn; Mine Crater -16.3%: 228, 163, 9 drawn), so 1,200 more were played with other seeds: Broken Fort +0.7% (571, 579, 50 drawn), Mine Crater +1.0% (580, 592, 28 drawn). All 1,600 together: +3.4% and -3.3%. Nothing moved.
+- **Fixed:** the shoulders of a stone arch over an opening in a 3" wall hung at 2.25", lower than a head; they stop at 2.5".
+- **The Mine Crater's high ground is narrow:** the spoil heap's top is a ridge 2" x 4" at 5" and the dugout roof has a parapet, so neither is a floor for a 60 mm base and two more models, which `PlacesTest` asks of the other places; there it asks that every spot of both tops is reached.
+
+## Outcome (2026-12-27)
+**Intent:** the war's own ground beside the places the war came to: six battlefields, one for each scenario played on a 36" table, each looking like a real place.
+**Applied:** all six in `Battlefields.kt` (Gun Line for I, Command Post II, Old Front Line IX, Broken Fort XI, Tank Graveyard XII, Mine Crater Elimination; all serve XII), the pieces they are built of, and by Christian's remarks of 2026-12-26 a ground, ruins, trench facings and loose things for each place (`Setting`, `TableLook`, `TableScatter`, `TrenchDecor`; looks only). II and XI play on them by default; Broken Manors and Five Summits are gone. PRs 270, 291 and 299.
+**Differences:** the Command Post's fourth objective is a signal post; the keep counts as a ruined building; one stretch of curtain wall; the ditch only on the south edge. Moved terrain: the lists above.
+**Balance:** under 5% over 1,200 games in the home scenario, but for the Command Post, 5.1% to the right.
+**Left out:** the Command Post's lean (SCENARIOS-37, backlog); a third of the Old Front Line's games drawn (SCENARIOS-38, finding). Not measured: a real phone's frame rate.
+**Phone test:** smoke step 2.

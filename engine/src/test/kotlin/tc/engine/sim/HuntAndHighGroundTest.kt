@@ -37,18 +37,21 @@ class HuntAndHighGroundTest {
     private fun GameState.shoot(a: Int = 0, t: Int = 1) { val m = models[a]; resolveAttack(m, rangedWeapons(m).first(), models[t], sixes) }
 
     // the towers of Five Summits on the board: 5" at x 12-16 and 27-31, y 7-11 and 24-28; the middle one 6" at x 19-24, y 15-20
-    private val towers = Scenario.XI.objectives
+    /** XI on the plain table it had before the Broken Fort: the squares below are that one's. */
+    private val heights = Scenario.XI.withMap(TestTables.fiveSummits)
+    private val towers = heights.objectives
 
     // ---------- both ----------
 
     @Test fun `each table has its scenario's objectives where the book's map shows them (p80, p96)`() {
         fun layout(sc: Scenario) = sc.objectives.map { Pos(it.x - 4, it.y) }.toSet()
         assertEquals(setOf(Pos(18, 8), Pos(18, 28), Pos(11, 18), Pos(25, 18)), layout(Scenario.II))
-        assertEquals(setOf(Pos(18, 18), Pos(10, 10), Pos(25, 25), Pos(10, 26), Pos(25, 9)), layout(Scenario.XI))
+        assertEquals(setOf(Pos(18, 18), Pos(10, 9), Pos(26, 10), Pos(10, 26), Pos(26, 27)), layout(Scenario.XI))
         val b = Scenario.II.board()
         assertEquals(3, b.objectiveFeatures.count { it.kind == FeatureKind.RUINED_BUILDING }, "ruined buildings where the place allows it (p.80): the fourth is a signal post")
         val c = Scenario.XI.board()
-        assertEquals(listOf(5, 5, 5, 5, 6), Scenario.XI.objectives.map { c.objectiveHeight(it) }.sorted(), "at least 5 inches, the middle one tallest (p.97)")
+        val tall = Scenario.XI.objectives.associate { Pos(it.x - 4, it.y) to c.objectiveHeight(it) }
+        assertTrue(tall.values.all { it >= 5 } && tall.all { (at, h) -> at == Pos(18, 18) || h < tall.getValue(Pos(18, 18)) }, "at least 5 inches, the middle one tallest (p.97): $tall")
         val pieces = Scenario.XI.objectives.map { c.objectiveArea(it) }
         for (i in pieces.indices) for (j in 0 until i) assertTrue(pieces[i].minOf { p -> pieces[j].minOf { q ->
             Math.hypot(maxOf(0, Math.abs(p.x - q.x) - 1).toDouble(), maxOf(0, Math.abs(p.y - q.y) - 1).toDouble()) } } >= 3.0, "3 inches apart (p.97)")
@@ -58,12 +61,12 @@ class HuntAndHighGroundTest {
         val small = MapLayout("old", "Old", 43, 37, emptyList(), zone = 3)
         for (sc in Scenario.all) assertEquals(sc != Scenario.SKIRMISH, sc.misfit(small) != null, sc.id)
         assertNotNull(Scenario.II.misfit(Places.crossroads)); assertNotNull(Scenario.XI.misfit(Places.crossroads)); assertNotNull(Scenario.XI.misfit(TestTables.brokenManors))
-        assertNull(Scenario.II.misfit(TestTables.brokenManors)); assertNull(Scenario.XI.misfit(Maps.fiveSummits))
+        assertNull(Scenario.II.misfit(TestTables.brokenManors)); assertNull(Scenario.XI.misfit(TestTables.fiveSummits))
     }
 
     @Test fun `the rules travel with the scenario to another table and another device`() {
         for (sc in Scenario.all) {
-            assertEquals(sc.rules, sc.withMap(Maps.fiveSummits).rules); assertEquals(sc.rules, sc.onOneTable().rules)
+            assertEquals(sc.rules, sc.withMap(TestTables.fiveSummits).rules); assertEquals(sc.rules, sc.onOneTable().rules)
             assertEquals(sc.rules, ScenarioDto(sc).scenario(sc.board()).rules)
         }
     }
@@ -207,23 +210,23 @@ class HuntAndHighGroundTest {
 
     @Test fun `XI - the sides of the objective pieces are crossed as Open terrain, only there and only in this scenario (p97)`() {
         val foot = Pos(17, 9); val top = Pos(16, 9)
-        val g = game(Scenario.XI, Triple(0, soldier, foot), Triple(1, soldier, Pos(38, 1))); val m = g.models[0]
+        val g = game(heights, Triple(0, soldier, foot), Triple(1, soldier, Pos(38, 1))); val m = g.models[0]
         assertEquals(5, g.standHeight(top, m) - g.standHeight(foot, m))
         assertFalse(g.climbs(foot, top, m)); assertFalse(g.falls(top, foot, m)); assertTrue(g.ledge(top, foot, m), "it is still an edge to be thrown over")
         assertEquals(5 * Geometry.UNIT, g.stepCost(foot, top), "the movement of its height, as up a ladder (MOVE-5)")
-        val other = game(Scenario.IX.withMap(Maps.fiveSummits), Triple(0, soldier, foot), Triple(1, soldier, Pos(38, 1)))
+        val other = game(Scenario.IX.withMap(TestTables.fiveSummits), Triple(0, soldier, foot), Triple(1, soldier, Pos(38, 1)))
         assertTrue(other.climbs(foot, top, other.models[0])); assertTrue(other.falls(top, foot, other.models[0]))
     }
 
     @Test fun `XI - 1 VP each time an enemy is taken Out of Action by a Diving Charge, and Death From Above once besides (p97)`() {
-        val g = game(Scenario.XI, Triple(0, soldier, Pos(20, 13)), Triple(1, soldier, Pos(21, 13)), Triple(1, soldier, Pos(20, 12)), Triple(1, soldier, Pos(19, 13)), Triple(1, soldier, Pos(38, 1)))
+        val g = game(heights, Triple(0, soldier, Pos(20, 13)), Triple(1, soldier, Pos(21, 13)), Triple(1, soldier, Pos(20, 12)), Triple(1, soldier, Pos(19, 13)), Triple(1, soldier, Pos(38, 1)))
         g.strike(t = 1, dive = true); g.strike(t = 2, dive = true); assertEquals(2, g.vp[0])
         g.strike(t = 3); assertFalse(g.models[3].alive); assertEquals(2, g.vp[0], "not without the Diving Charge")
         assertEquals(setOf("Death From Above"), g.deeds[0].keys.toSet())
     }
 
     @Test fun `XI - 3 VP for one's own top priority objective and 3 for the opponent's, at the end (p97)`() {
-        val g = game(Scenario.XI, Triple(0, soldier, towers[1]), Triple(0, soldier, towers[2]), Triple(1, soldier, Pos(38, 1)), turns = 1)
+        val g = game(heights, Triple(0, soldier, towers[1]), Triple(0, soldier, towers[2]), Triple(1, soldier, Pos(38, 1)), turns = 1)
         g.scene.priority[0] = 1; g.scene.priority[1] = 2
         assertEquals(-1, g.picksOf(1, own = false).priority)
         g.endTurn(ScriptedRng(List(20) { 6 }))
@@ -233,13 +236,13 @@ class HuntAndHighGroundTest {
     @Test fun `Back to the Mud - an enemy made to Fall off an objective dies of the Fall (p97)`() {
         val edge = Pos(16, 9); val foot = Pos(17, 9)
         for (by in 0..1) {
-            val g = game(Scenario.XI, Triple(0, soldier, Pos(38, 20)), Triple(1, soldier, edge), Triple(1, soldier, Pos(38, 1)))
+            val g = game(heights, Triple(0, soldier, Pos(38, 20)), Triple(1, soldier, edge), Triple(1, soldier, Pos(38, 1)))
             g.forcedPath(g.models[1], listOf(foot), by, sixes)
             assertFalse(g.models[1].alive)
             assertEquals(by == 0, "Back to the Mud" in g.deeds[0], "thrown by side $by"); assertTrue(g.deeds[1].isEmpty())
         }
         // knocked Down at the edge by the active side: it fails to hold on (1s) and the Fall takes it (6s)
-        val g = game(Scenario.XI, Triple(0, soldier, Pos(38, 20)), Triple(1, soldier, edge), Triple(1, soldier, Pos(38, 1)))
+        val g = game(heights, Triple(0, soldier, Pos(38, 20)), Triple(1, soldier, edge), Triple(1, soldier, Pos(38, 1)))
         g.placeDown(g.models[1], ScriptedRng(listOf(1, 1) + List(20) { 6 }))
         assertFalse(g.models[1].alive); assertEquals(0, g.deedBy[0]["Back to the Mud"]); assertTrue("Back to the Mud" in g.deeds[0])
     }
@@ -247,7 +250,7 @@ class HuntAndHighGroundTest {
     @Test fun `Castle Raider - an enemy on an objective taken out in melee over a Defended Obstacle (p97)`() {
         for ((on, defended) in listOf(true to true, true to false, false to true)) {
             val x = if (on) 14 else 20; val y = if (on) 9 else 13
-            val g = game(Scenario.XI, Triple(0, soldier, Pos(x, y)), Triple(1, soldier, Pos(x + 1, y)), Triple(1, soldier, Pos(38, 1)))
+            val g = game(heights, Triple(0, soldier, Pos(x, y)), Triple(1, soldier, Pos(x + 1, y)), Triple(1, soldier, Pos(38, 1)))
             g.models[1].fortified = defended
             g.strike(); assertFalse(g.models[1].alive)
             assertEquals(on && defended, "Castle Raider" in g.deeds[0], "on an objective $on, defended $defended")
@@ -257,14 +260,14 @@ class HuntAndHighGroundTest {
     @Test fun `Down with You - a shot from an objective takes out an enemy on a taller one (p97)`() {
         val low = Pos(16, 11); val high = Pos(20, 15)
         for ((from, to, scored) in listOf(Triple(low, high, true), Triple(high, low, false), Triple(Pos(17, 13), high, false))) {
-            val g = game(Scenario.XI, Triple(0, soldier, from), Triple(1, soldier, to), Triple(1, soldier, Pos(38, 1)))
+            val g = game(heights, Triple(0, soldier, from), Triple(1, soldier, to), Triple(1, soldier, Pos(38, 1)))
             g.shoot(); assertFalse(g.models[1].alive)
             assertEquals(scored, "Down with You" in g.deeds[0], "from $from at $to")
         }
     }
 
     @Test fun `King of the Hill - one model has been on all five objectives (p97)`() {
-        val g = game(Scenario.XI, Triple(0, soldier, Pos(5, 1)), Triple(0, soldier, towers[0]), Triple(1, soldier, Pos(38, 1)))
+        val g = game(heights, Triple(0, soldier, Pos(5, 1)), Triple(0, soldier, towers[0]), Triple(1, soldier, Pos(38, 1)))
         for (o in towers.drop(1)) { g.models[0].pos = o; g.visitAll() }
         assertFalse("King of the Hill" in g.deeds[0], "two models between them do not count")
         g.models[1].pos = Pos(5, 3); g.models[0].pos = towers[0]; g.visitAll()

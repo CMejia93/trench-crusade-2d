@@ -29,6 +29,10 @@ When this is done all twelve scenarios are played: update `docs/02-audit-status.
 SCENARIOS-23 is done; the waits for SCENARIOS-24 and 25 part 1 stay. A scenario ACTION is not a new `Action.Task`: it is an `Action.Cast` with an id of its own, and the marker (and weapon) in `cmd`, as `CLAIM_RELIC` and `DESTROY_CACHE` (`sim/ScenarioTasks.kt`). The app, the odds, the line and the replay carry it already. Each new one is added to: `specialOptions`, `doSpecial` or `doCast` and `castLabel` (`GameSpecials.kt`), `actionRoll` (`GamePreviews.kt`), `pickAction` (`Ai.kt`), `spellName` (`Sidebar.kt`), and its marker's kind to `SceneMarkerKind`. A marker's height and the steps to it come from the cells it touches (SIM-63), never from `at.cell`: on a corner that is another cell for each side.
 Here: Place Demo Charge and Detonate Demo Charge are ids of this kind; gas mines and charges are marker kinds.
 
+## Amendment (2026-12-27, SCENARIOS-36: Christian's answer; the waits are over)
+Christian, 2026-12-27: "X keep the book's depths". So the attacker's zone is 10" deep and the defender's 18", with 20" between them (Rulebook p.94), and Part 1 step 1 stands as written. X is the one exception to "The deployment zone are always 6 inches deep" (2026-12-26): every other scenario keeps 6", and a check that a zone is 6" gets X as its named exception. Write it in `docs/rules-audit-v1.1.md` under "Table sizes".
+SCENARIOS-24 and SCENARIOS-25 part 1 are on main: nothing holds this item. Not at the same time as SCENARIOS-27, SIM-65 or SIM-66 (all in `Ai.kt`).
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|

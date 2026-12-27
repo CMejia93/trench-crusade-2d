@@ -32,7 +32,7 @@ class TrainCratesTest {
     @Test fun `three wagons with two locked doors each, all at the height of the tracks (p84)`() {
         val g = game(Triple(0, y, byDoor), Triple(1, y, far))
         assertEquals(listOf(1, 1, 2, 2, 3, 3), g.scene.markers.map { it.number }); assertTrue(g.scene.markers.all { it.kind == SceneMarkerKind.DOOR && !it.open && it.height == 5.0 })
-        assertNull(Scenario.V.misfit(Maps.armouredTrain)); assertTrue(trainMisfit(Maps.board(Maps.fiveSummits)) != null)
+        assertNull(Scenario.V.misfit(Maps.armouredTrain)); assertTrue(trainMisfit(Maps.board(TestTables.fiveSummits)) != null)
         for (d in g.scene.markers) assertTrue(game(Triple(0, y, d.cells[0]), Triple(1, y, far)).casts(UNLOCK_WAGON).isNotEmpty(), "door at ${d.at}")
         assertTrue(game(Triple(0, y, at(22, 23)), Triple(1, y, far)).casts(UNLOCK_WAGON).isEmpty(), "not from under the bridge")
     }

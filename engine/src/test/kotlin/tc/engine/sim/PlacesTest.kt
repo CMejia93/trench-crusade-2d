@@ -42,28 +42,29 @@ internal fun MapLayout.withSmoke(x: Int, y: Int): MapLayout = with(placements = 
 
 internal fun smokeCells(b: Board): Set<Pos> = (0 until b.width * b.height).map { Pos(it % b.width, it / b.width) }.filter { b.isSmoke(it) }.toSet()
 
-/** SCENARIOS-21 and SCENARIOS-29: the six places and the four battlefields (Rulebook p.29-32, p.77-98): the scenarios they are built for, the book's piece counts, two levels, ways over for every base, and objective pieces for I and II alone. */
+/** SCENARIOS-21 and SCENARIOS-29: the six places and the six battlefields (Rulebook p.29-32, p.77-98): the scenarios they are built for, the book's piece counts, two levels, ways over for every base, and objective pieces for I, II and XI alone. */
 class PlacesTest {
     private val archetype = mapOf(
         "crossroads" to "No Man's Land", "villa" to "No Man's Land",
         "town-square" to "Decimated Ruins", "factory" to "Decimated Ruins", "train-station" to "Decimated Ruins",
         "canal-docks" to "Trench Lines",
         "gun-line" to "No Man's Land", "command-post" to "No Man's Land", "old-front-line" to "Trench Lines", "tank-graveyard" to "No Man's Land",
+        "broken-fort" to "Decimated Ruins", "mine-crater" to "No Man's Land",
     )
 
-    @Test fun `there are six places and four battlefields, and each scenario's own table is a place built for it`() {
+    @Test fun `there are six places and six battlefields, and each scenario's own table is a place built for it`() {
         assertEquals(archetype.keys.toList(), Maps.places.map { it.id })
         for (l in Maps.places) assertTrue(l in Maps.all && Maps.byId(l.id) === l, l.id)
-        assertEquals(mapOf("skirmish" to "town-square", "I" to "crossroads", "II" to "command-post", "VII" to "train-station", "IX" to "canal-docks", "XII" to "factory"),
+        assertEquals(mapOf("skirmish" to "town-square", "I" to "crossroads", "II" to "command-post", "VII" to "train-station", "IX" to "canal-docks", "XI" to "broken-fort", "XII" to "factory"),
             Scenario.all.filter { Maps.byId(it.mapId!!) in Maps.places }.associate { it.id to it.mapId })
         // the scenario a place is the home of comes first, its other scenarios after; XII allows every archetype (p.98)
         for (sc in Scenario.all - Scenario.III - Scenario.VII) assertTrue(Maps.madeFor(sc.id).first().madeFor.first() == sc.id, sc.id)
         // III (No Man's Land, p.81) and VII (either archetype, p.89) have no place of their own yet
         assertEquals(listOf("burnt-convoy"), Maps.madeFor("III").map { it.id }); assertEquals(listOf("town-square", "train-station"), Maps.madeFor("VII").map { it.id })
         for (sc in Scenario.all) for (l in Maps.madeFor(sc.id)) assertEquals(null, sc.misfit(l), "${sc.id} on ${l.id}")
-        assertEquals(listOf("town-square", "train-station", "factory", "tank-graveyard"), Maps.madeFor("skirmish").map { it.id })
+        assertEquals(listOf("town-square", "train-station", "mine-crater", "factory", "tank-graveyard"), Maps.madeFor("skirmish").map { it.id })
         for (l in Maps.places) assertTrue("XII" in l.madeFor, l.id)
-        for (gone in listOf("gallows-redoubt", "cinder-shelf", "barracks-row", "shattered-abbey", "forward-saps", "crossing-saps", "broken-manors")) assertEquals(null, Maps.byId(gone), gone)
+        for (gone in listOf("gallows-redoubt", "cinder-shelf", "barracks-row", "shattered-abbey", "forward-saps", "crossing-saps", "broken-manors", "five-summits")) assertEquals(null, Maps.byId(gone), gone)
     }
 
     /** SCENARIOS-17 (Christian, 2026-12-23): smoke comes from a Smokescreen alone, though Rulebook p.32 suggests it for No Man's Land. */
@@ -118,17 +119,22 @@ class PlacesTest {
             val b = Maps.board(l)
             val tops = platforms(b)
             val heights = tops.map { b.groundAt(it.first()) }.toSet()
-            assertTrue(5 in heights && MapValidator.raisedLevels(b).containsAll(listOf(3, 5)), "${l.id}: platforms at $heights, levels ${MapValidator.raisedLevels(b)}")
+            // the Mine Crater has no floor so wide: its spoil heap is a ridge 2" x 4" at 5", its dugout roof has a parapet, so their tops are looked at one by one
+            assertTrue((5 in heights || l.id == "mine-crater") && MapValidator.raisedLevels(b).containsAll(listOf(3, 5)), "${l.id}: platforms at $heights, levels ${MapValidator.raisedLevels(b)}")
             val probe = ModelState(0, 0, 0, data.model("janissary"), Pos(b.fieldLeft + 1, b.height / 2))
             val reach = GameState(data, b, listOf(probe), 4, TestShared.cache).probeReach(probe, 999, true) { b.passable(it) }
             for (t in tops) assertTrue(t.any { it in reach }, "${l.id}: the platform at ${t.first()}")
+            if (l.id == "mine-crater") for ((id, h) in listOf("heap" to 5, "dugout" to 3)) {
+                val top = b.features.single { it.id == id }.cells.filter { b.groundAt(it) == h && b.obstacleAt(it) == 0 }
+                assertTrue(top.size >= 8 && top.all { it in reach }, "$id: ${top.count { it in reach }} of ${top.size} reached")
+            }
             for (f in b.features) f.cells.filter { it.up == 1 }.let { deck -> assertTrue(deck.isEmpty() || deck.any { it in reach }, "${l.id}: the upper floor of ${f.id}") }
             // a trench's corridors are of any length (p.31)
             assertTrue(l.placements.all { it.piece.featureKind == FeatureKind.TRENCH_CORRIDOR || maxOf(it.piece.w, it.piece.h) <= 12 }, "${l.id}: a piece over 12\"")
         }
     }
 
-    @Test fun `only the tables of I and II have objective pieces, on the book's spots and protected in two ways or more p79 p80`() {
+    @Test fun `only the tables of I and II and XI have objective pieces, on the book's spots and protected in two ways or more p79 p80 p97`() {
         for (l in Maps.places) {
             val b = Maps.board(l)
             if ("II" in l.madeFor) {
@@ -138,6 +144,16 @@ class PlacesTest {
                 assertTrue(how.all { it != null } && how.toSet().size >= 2, "${l.id}: $how")
                 assertEquals(3, pieces.count { it.kind == FeatureKind.RUINED_BUILDING }, "${l.id}: ruined buildings, and the signal post's sandbags")
                 assertEquals(null, Scenario.II.misfit(l)); assertTrue(Scenario.I.misfit(l) != null, "${l.id} is not for I"); continue
+            }
+            if ("XI" in l.madeFor) {
+                // p.97: the pieces cover the book's spots, 5" or more tall and the middle one tallest; a marker stands anywhere on its piece
+                val spots = listOf(Pos(18, 18), Pos(10, 10), Pos(26, 10), Pos(10, 26), Pos(26, 26)).map { b.fromLayout(it) }
+                assertEquals(5, b.objectiveFeatures.size, l.id)
+                val over = spots.map { s -> b.objectiveFeatures.single { s in it.cells } }
+                assertEquals(5, over.toSet().size, l.id); for (f in over) assertTrue(f.objectiveMarker in f.cells, "${l.id}: ${f.id}")
+                val tall = over.map { f -> f.cells.maxOf { b.groundAt(it) } }
+                assertTrue(tall.all { it >= 5 } && tall.drop(1).all { it < tall[0] }, "${l.id}: $tall")
+                assertEquals(null, Scenario.XI.misfit(l)); continue
             }
             if ("I" !in l.madeFor) { assertEquals(0, b.objectiveFeatures.size, l.id); assertTrue(Scenario.I.misfit(l) != null, "${l.id} is not for I"); continue }
             assertEquals(5, b.objectiveFeatures.size, l.id)
