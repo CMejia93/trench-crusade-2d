@@ -61,3 +61,30 @@ Commits: `APP: APP-249 a match saves itself, three at a time`, `APP: APP-249 the
 ## Execution log (APP-249)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-27T06:30:00-05:00 | 2026-12-27T07:36:00-05:00 | 1h 6m | 9a14abdc, PR 300 | done; stale check: small drift |
+
+Started 2026-12-27T06:30:00-05:00 · Resolved 2026-12-27T07:36:00-05:00 · Elapsed 1h 6m · Active 1h 6m
+
+## Outcome, APP-249 (2026-12-27)
+APP-248 is still open: this file stays in `docs/plans/` until it is done.
+
+**Intent.** A match is never lost by closing the app or the page: each unfinished one can be gone on with from Load match, and the page always opens on the menu.
+
+**Applied solution.**
+- `MatchStore` has two sets (`SaveSet`): the saves (10) and the autosaves (3). `autosave` writes the new one and drops what makes way in one step, and puts everything back when there is no room. `Holder.title` and `Holder.saver` go with the match.
+- `MatchSaver.auto()` writes when the match has come further. **Android:** from a new engine hook, `InteractiveSession.onAsked`, on the game's thread, just after the choice is on the screen; and in `MainActivity.onStop` and on leaving. **Web:** at each record of the Worker (`WebMatch(keep = ...)`).
+- `WebRoot` opens the menu and turns the two old keys into an autosave once.
+- Tests: `SavesTest`, `CampaignUiTest`, `SavedMatchTest` (`onAsked`), `?keep` in `WebTest` (`webHostTest`). By hand on the built page: closed in the player's choice and in the AI's deployment, an old key, two windows, a fourth match, End match, Restart, Concede.
+
+**Different from the plan.**
+- The autosave replaced by a Restart is deleted when the new match first saves itself, not at the Restart: a window closed in between loses nothing.
+- On Android an app closed for good (not only turned) now forgets its stopped match, so the next open is the menu.
+- The date has a line of its own on every card, since "Autosave" and the date did not fit beside the score. An old key's card shows no Turn and no score until it is played: its record does not say them.
+- `ui.options.confirm.note` no longer says that Back abandons the match.
+- One code commit, not two: the parts do not compile apart.
+
+**Measured.** A record is 25,000 to 57,000 characters. Page: storing 27,000 took 0.1 ms, 400,000 under 1 ms. Android: writing the text late in a match (120 answers, 900 ducats) took 2 to 3 ms on the PC's JVM. It was not measured on the emulator: it runs on the game's thread, and on the screen's only once, when the app goes to the back or the match is left.
+
+**Left out.** Nothing.
+
+**Phone test.** 07, smoke step 13.
