@@ -93,6 +93,23 @@ If a site refuses a download by script or asks for an account (Freesound does fo
 
 Commits: `APP: APP-244 P1 the sounds and where they come from`, `APP: APP-244 P2 the sound player and its options`, `APP: APP-244 P3 interface sounds`, `APP: APP-244 P4 sounds of unit actions`.
 
+## Amendment (2026-12-26, code)
+- **Merge with four sounds missing** (Christian, 2026-12-26): `bow`, `blood`, `charge` and `command` are silent (`Sounds.VARIANTS` 0) until Christian picks one from the third round of candidates.
+- **Sources.** kenney.nl refused the downloads, so Kenney's packs come from their OpenGameArt pages; the rest is OpenGameArt too. Its robots.txt, and Freesound's, ask AI tools to stay away: noticed only after the downloads, so no more is fetched from either by a thread. A new sound comes from the packs already used, from a site that allows it, or from a file Christian downloads.
+- **Layers.** `prepare.py` can lay recordings over each other (`with` in `sources.json`), since several sounds were not to be had as one recording (the whip is a swish and a short shot).
+- **Fewer files:** 68, `dice-roll` with 2 variants.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| code thread (cloud) | 2026-12-26T11:20:45-05:00 | 2026-12-26T17:44:21-05:00 | 6h 24m, much of it waiting for Christian to listen | 1b53f7de and the `APP: APP-244` commits after it, PR 278 | P1 to P4 built, CI green, sound checked on the built web page in Chromium and WebKit; two rounds of listening, 18 picks. Left: four sounds. amended |
+| code thread (cloud) | 2026-12-26T17:57:17-05:00 | 2026-12-26T18:00:00-05:00 | 3m, then CI | `APP: APP-244 the last four sounds` | the third round's picks: every cue has its sound |
+
+## Outcome (2026-12-26)
+**Intent.** Christian wanted sound effects for the interface and for unit actions: recorded, realistic, free to give away in a public repo.
+
+**Applied solution.** 72 CC0 files (about 0.8 MB), each with its page, author, licence and hash in `tools/sounds/sources.json`, made by `tools/sounds/prepare.py`. The engine turns each animation into timed cues (`play/SoundCues.kt`, no state, the protocol unchanged); the app plays them (`Sounds.kt`: `Sounds`, `SoundRun`, `TapSound`) through SoundPool on Android and Web Audio on the page. Buttons, confirm, back, refused taps, Your turn, Victory and Defeat sound too. Two volumes in Options, Medium at first. PR 278 and the last four sounds after it. Tests: `SoundCuesTest`, `SoundRunTest`, `TapSoundTest`, `SoundFilesTest`, `OptionsTest`, and a sound check of the built site in `tools/test_web_browsers.mjs` (Chromium must play; WebKit did too; in Firefox the audio did not start on the CI machine, maybe for want of a sound device). Differences from the plan: see the Amendment. Christian picked every sound in three rounds.
+
+**Left out.** Nothing. The bow and the whip are layered from other recordings, since no CC0 one of either was found.
+
+**Phone test:** APP-244 in 07.

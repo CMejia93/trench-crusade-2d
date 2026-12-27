@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -62,6 +61,7 @@ private fun sayInstead(text: String) { document.getElementById("loading")?.let {
 private fun open() {
     Settings.loadFrom(LocalPrefs("options"))
     Settings.applyDefaultsToSetup(); Holder.defaultsApplied = true
+    Sounds.out = WebSounds(Sounds.FILES)
     // no fonts from Google for a missing character (APP-175): the site brings its own
     ComposeViewport(document.body!!, configure = { fontFallbackUrl = null }) {
         val fonts = LocalFontFamilyResolver.current

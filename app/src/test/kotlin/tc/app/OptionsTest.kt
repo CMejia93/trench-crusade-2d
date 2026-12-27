@@ -50,7 +50,7 @@ class OptionsTest {
         Settings.setAskBloodFrenzy(false); Settings.setAskBloodOnTests(false); Settings.setConfirmLeave(false); Settings.setCameraFollow(false); Settings.setMarkerPips(true)
         Settings.setEffectIcons(2); Settings.setShowUnavailableKit(false); Settings.setSeeThrough(0); Settings.setFollowShot(2); Settings.setHudLayout(false); Settings.setShowCover(false); Settings.setShowAllAuras(true)
         Settings.setKeepAwake(false); Settings.setBatterySaver(true); Settings.setImmersive(false); Settings.setLandscape(true); Settings.setStyle(Personality.AGGRESSIVE); Settings.setDucats(900)
-        Settings.setSimGames(1000); Settings.setQuickDucats(800); Settings.setSideColor("teal"); Settings.setAvatar("court/desecrated-saint"); Settings.setSkipCurtain(true)
+        Settings.setSimGames(1000); Settings.setQuickDucats(800); Settings.setSideColor("teal"); Settings.setAvatar("court/desecrated-saint"); Settings.setSkipCurtain(true); Settings.setUnitSound(3); Settings.setUiSound(0)
         val changed = snapshot()
         // a new setting that this test does not change shows here: add its setter above
         assertEquals("settings this test leaves at their default", emptyList<String>(), defaults.keys.filter { defaults[it] == changed[it] })
@@ -97,6 +97,23 @@ class OptionsTest {
         // a tap on the open tab keeps it open
         rule.onNodeWithTag("options.group.pace").performClick()
         assertTrue(OptionGroups.isOpen("pace"))
+    }
+
+    /** APP-244: the two volumes are saved, and picking one plays a sample at it. */
+    @Test @Config(qualifiers = "w891dp-h411dp-land") fun aVolumeIsSavedAndHeard() {
+        val out = FakeSounds(); Sounds.out = out; Sounds.fresh()
+        try {
+            rule.setContent { TcTheme { OptionsScreen {} } }
+            rule.onNodeWithTag("options.group.pace").performClick()
+            rule.waitForIdle()
+            rule.onNodeWithTag("options.choice.unitSound").performScrollTo().performClick()
+            rule.onNodeWithText("High").performClick()
+            rule.waitForIdle()
+            assertEquals(3, Settings.unitSound); assertEquals(2, Settings.uiSound)
+            assertEquals(1f, out.played.single { it.cue == "slash" }.volume)
+            Settings.setUiSound(0); Settings.load(ctx)
+            assertEquals(3 to 0, Settings.unitSound to Settings.uiSound)
+        } finally { Sounds.out = null }
     }
 
     /** APP-206: Options > Display > Battery saver is off until it is switched on, and is saved. */
