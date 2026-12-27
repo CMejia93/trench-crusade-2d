@@ -32,3 +32,32 @@ Commit: `APP: APP-250 a valid target is never hidden in the Eye view`.
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| Code thread (cloud) | 2026-12-27T17:09:04-05:00 | 2026-12-27T17:31:22-05:00 | 22m | PR 312 (9d5ac7c) | done (Opus); stale check: no drift |
+
+Started 2026-12-27T17:09:04-05:00 · Resolved 2026-12-27T17:31:22-05:00 · Elapsed 22m · Active 22m
+
+**Counts of step 1** (800 seen pairs a table, 16,000 in all; "hidden": none of the nine `BODY` points shows in the drawn table):
+
+| | Before | After |
+|---|---|---|
+| Middle of the target hidden, so the view started on terrain | 2,416 (15%) | 0: it starts on a point that is seen |
+| Seen only through `seenOver` | 19 | 19 |
+| of those hidden | 8 | 0 |
+| Hidden by a drawn piece | 138 | 125 |
+
+No pair was found that the rules get wrong.
+
+## Outcome (2026-12-27)
+**Intent:** a target the rules allow must be seen from the active model's eyes, not stand behind terrain. The eye was at the right height all along.
+
+**Applied solution** (PR 312):
+- Cause 2 was the common one. `EyeCamera.lookingAt` aims at the middle of the target when it is clear, else at the nearest `BODY` point that is seen.
+- Cause 1: `Sight.showing` tells which points are seen and, when the target is seen only over its own cover, which cells to leave out; `EyeCamera.over` carries them to `leftOut` and to `pick`, and `GameScreen` sets them for the target chosen now.
+- Cause 3: posts, bags and lumps of earth on a trench's lip stand at most 0.1" over it (`TableMeshes.bank`, `lipBag`), also the bags on a pillbox's roof.
+- Tests: `EyeSeesTest`; `EyeCameraTest` turns its view down to the middle by hand where it needs it hidden.
+
+**Different from the plan:** the target's cover goes only when the target is seen in no other way, so a target that shows above its sandbags still shows that it is in cover. The kept test allows 1.2% of the pairs to be hidden by drawn pieces instead of none, because those left are not one number in a mesh.
+
+**Left out:** APP-257 (finding), the thin drawn things that still hide 0.8% of the pairs.
+
+**Phone test:** smoke check, step 17.
