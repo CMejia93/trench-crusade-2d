@@ -3,7 +3,7 @@
 map gun-line|The Gun Line|3,5|I,XII|FOREST
 b obj-house 9 3 0 m=12,6 dress=COTTAGE | Forester's house | 44.434/4....3/1...../4....1/.....4/4....4/43.r44 | ....../.dd.../.dL... | FLOORBOARDS
 p obj-gun-n 22 2 0 m=24,5 field-gun-pit 5x5 | North gun
-p obj-mid 17 15 1 m=18,17 field-gun-pit 5x5 | Middle gun
+p obj-mid 17 16 1 m=18,18 field-gun-pit 5x5 | Middle gun
 p obj-gun-s 9 28 2 m=11,29 field-gun-pit 5x5 | South gun
 b obj-office 21 27 0 m=23,30 dress=FARMHOUSE | Battery office | 34.443/4....4/1...../4....1/.....4/4....3/44r.44 | | FLOORBOARDS
 p post 23 11 0 dress=STRONGPOINT scaffold-tower 4x5 | Observation post
@@ -21,7 +21,7 @@ p trunk-4 18 24 0 shattered-trunk 2x2
 p trunk-5 23 19 0 shattered-trunk 1x1
 p trunk-6 27 1 0 shattered-trunk 1x1
 p trunk-7 16 30 0 shattered-trunk 2x2
-a wire-1 24 34 0 kind=BARBED_WIRE | Barbed wire | ^^^^/^^.
+a wire-1 24 17 0 kind=BARBED_WIRE | Barbed wire | ^^^^/^^.
 a wire-2 9 0 0 kind=BARBED_WIRE | Barbed wire | ^^^^/.^^
 a shrine 17 33 0 dress=SHRINE kind=LANDMARK | Woodland shrine | ##/##
 a cross 15 22 0 dress=CROSS kind=LANDMARK | Gunners' cross | ##/##
@@ -67,6 +67,7 @@ p tree-6 23 9 0 shattered-trunk 1x1
 p tree-7 13 0 0 shattered-trunk 1x1
 p tree-8 8 8 0 shattered-trunk 2x2
 p tree-9 12 26 0 shattered-trunk 1x1
+p tree-10 12 14 0 shattered-trunk 1x1
 p tree-4 13 12 0 shattered-trunk 1x1
 p tree-5 27 27 0 shattered-trunk 1x1
 v ROAD 6 11 17 3
@@ -81,7 +82,7 @@ p boards-2 9 20 0 duckboards 2x2
 p boards-3 20 3 0 duckboards 2x2
 p boards-4 22 10 0 duckboards 2x2
 p boards-5 20 23 0 duckboards 2x2
-p boards-6 18 27 0 duckboards 2x2
+p boards-6 16 27 1 duckboards 2x2
 p boards-7 11 6 0 duckboards 2x2
 p strong 15 14 0 strongpoint 1
 r nest-ne 24 1 2 dress=STRONGPOINT | Machine-gun nest | 333./3333/3333/.333 | .SS./S..S/L.../..S.
@@ -95,14 +96,14 @@ p trunk-9 12 0 0 shattered-trunk 1x1
 a wire-3 8 0 0 kind=BARBED_WIRE | Barbed wire | ^^^^
 a holes-1 16 0 0 kind=CRATER_FIELD | Shell holes | ~~/~~
 a holes-5 16 23 0 kind=CRATER_FIELD | Shell holes | .~/~~/.~
-a holes-2 26 14 0 kind=CRATER_FIELD | Shell holes | ~~/~~/.~
+a holes-2 26 16 0 kind=CRATER_FIELD | Shell holes | ~~/~~/.~
 a holes-3 13 33 0 kind=CRATER_FIELD | Shell holes | .~~~/~~~~/.~~
 a cross 26 23 0 dress=CROSS kind=LANDMARK | Stone cross | ##/##
 p trunk-1 8 7 0 shattered-trunk 1x1
 p trunk-2 26 8 0 shattered-trunk 2x2
 p trunk-7 24 30 0 shattered-trunk 1x1
 p trunk-8 9 34 0 shattered-trunk 2x2
-p trunk-3 27 12 0 shattered-trunk 1x1
+p trunk-3 27 14 0 shattered-trunk 1x1
 p trunk-4 27 19 0 shattered-trunk 1x1
 p trunk-5 8 26 0 shattered-trunk 1x1
 

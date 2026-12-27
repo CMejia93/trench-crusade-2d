@@ -87,25 +87,6 @@ object Maps {
     val places: List<MapLayout> get() = Places.all
 
     /**
-     * SCENARIOS-22: Hunt for Heroes' own table (Rulebook p.80), a plain No Man's Land that holds what the scenario asks for: four ruined buildings on its four
-     * objectives, at (18,8), (18,28), (11,18) and (25,18) from the top left corner. SCENARIOS-20 and SCENARIOS-21 give the scenario a place of its own later.
-     */
-    val brokenManors = MapLayout(
-        "broken-manors", "Broken Manors", W, H, listOf(
-            O(TP.objectiveRuin(8, 6, 1, "Ruined manor"), 14, 5, 4, 3, "obj-q1"),
-            O(TP.objectiveRuin(8, 6, 0, "Ruined chapel"), 8, 15, 3, 3, "obj-q2"),
-            S(TP.gunDeck(6, 4), 8, 0, "deck"),
-            S(TP.scaffoldTower(4, 5), 24, 9, "tower"),
-            S(TP.statue(TerrainPieces.StatueFigure.ANGEL), 16, 13),
-            S(TP.sandbagsV(4), 10, 7),
-            S(TP.supplyDump(), 24, 3),
-            S(TP.rubbleHeap(1, "Rubble spill"), 9, 12),
-        ),
-        "map.broken_manors_blurb", levels = listOf(3, 5),
-        scene = "map.broken_manors_scene", logic = "map.broken_manors_logic", madeFor = listOf("II"),
-    )
-
-    /**
      * SCENARIOS-22: The High Ground's own table (Rulebook p.96-97), a plain one that holds what the scenario asks for: five pieces 3" or more apart on its five
      * objectives, at (10,10), (26,10), (10,26), (26,26) and (18,18): four 5" tall and the middle one 6". SCENARIOS-20 and SCENARIOS-21 give it a place of its own later.
      */
@@ -141,7 +122,7 @@ object Maps {
         scene = "map.trench_line_scene", logic = "map.trench_line_logic", madeFor = listOf("IV"), mirror = false, digs = false,
     )
     /** SCENARIOS-22: the plain tables of scenarios whose rules ask for pieces no other table has. */
-    val scenarioTables = listOf(brokenManors, fiveSummits, trenchLine)
+    val scenarioTables = listOf(fiveSummits, trenchLine)
 
     /** A generated table of the collection: a profile and a seed, with a name and texts of its own (catalog keys). Its seed gives a legal table at the first attempt. [also]: scenarios it serves beside I. */
     class Preset(val id: String, val name: String, val profile: MapProfile, val seed: Long, val also: List<String> = emptyList())

@@ -202,5 +202,6 @@ object Places {
         s(T.wireField(4, 2), 23, 33, "wire"),
     ), listOf(Paving(Pavement.COBBLES, 6, 0, 24, 36), Paving(Pavement.FLAGSTONES, 14, 0, 7, 36)))
 
-    val all: List<MapLayout> = listOf(crossroads, villa, townSquare, factory, trainStation, canalDocks)
+    /** The six, and the battlefields of SCENARIOS-29. */
+    val all: List<MapLayout> = listOf(crossroads, villa, townSquare, factory, trainStation, canalDocks) + Battlefields.all
 }

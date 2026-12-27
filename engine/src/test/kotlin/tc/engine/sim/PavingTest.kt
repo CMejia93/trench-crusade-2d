@@ -78,9 +78,9 @@ class PavingTest {
     }
 
     @Test fun aMapAndATableFromBeforeOpenWithNone() {
-        val text = MapIo.toJson(Maps.brokenManors); assertFalse("paving" in text)
+        val text = MapIo.toJson(TestTables.brokenManors); assertFalse("paving" in text)
         assertTrue(MapIo.fromJson(text).paving.isEmpty())
-        val board = json.encodeToString(BoardDto.serializer(), BoardDto.of(plain(Maps.brokenManors))); assertFalse("paving" in board)
+        val board = json.encodeToString(BoardDto.serializer(), BoardDto.of(plain(TestTables.brokenManors))); assertFalse("paving" in board)
         assertTrue(json.decodeFromString(BoardDto.serializer(), board).board().paving.isEmpty())
     }
 

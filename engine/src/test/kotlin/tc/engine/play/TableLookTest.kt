@@ -2,6 +2,7 @@ package tc.engine.play
 
 import org.junit.jupiter.api.Test
 import tc.engine.play.net.BoardDto
+import tc.engine.sim.Battlefields
 import tc.engine.sim.MapIo
 import tc.engine.sim.Maps
 import tc.engine.sim.Pos
@@ -21,7 +22,7 @@ class TableLookTest {
 
     @Test
     fun aPlainTableHasNoneOfIt() {
-        for (l in Maps.all) {
+        for (l in Maps.all - Battlefields.all) {
             val b = Maps.board(l); assertEquals(Setting.PLAIN, b.setting, l.id); assertNull(TableLook.of(b), l.id)
             val s = TableGround.of(b); assertTrue(s.fringes.isEmpty() && s.flat.isEmpty() && s.things.isEmpty(), l.id)
         }
