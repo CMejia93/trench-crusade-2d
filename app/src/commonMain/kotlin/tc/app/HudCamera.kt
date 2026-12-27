@@ -294,13 +294,15 @@ internal object HudLayout {
     }
     /**
      * APP-96: the deployment row along the bottom (it replaces the prompt sheet while you deploy in the HUD): its height (the note line, a
-     * token's picture, name, base size and ⓘ, and the frame), a token's width and picture, and the width of "Deploy the rest" at its end.
+     * token's picture, name and last line, and the frame), a token's width, picture and last line (its number and base size, APP-251), and the width
+     * of "Activate" at the end of the picking row.
      * APP-184: in landscape it is a column at the left instead, [DEPLOY_COL_W] wide: two tokens side by side.
      */
-    val DEPLOY_ROW_H: Dp = 136.dp
+    val DEPLOY_ROW_H: Dp = 114.dp
     val DEPLOY_TOKEN_W: Dp = 72.dp
     val DEPLOY_FIGURE: Dp = 44.dp
     val DEPLOY_REST_W: Dp = 120.dp
+    val DEPLOY_LAST_LINE: Dp = 18.dp
     val DEPLOY_COL_W: Dp = 164.dp
     /** APP-96: the band the row and its 6 dp margin take at the bottom, kept out of the camera's framing. */
     fun deployRoom(): Dp = DEPLOY_ROW_H + 6.dp

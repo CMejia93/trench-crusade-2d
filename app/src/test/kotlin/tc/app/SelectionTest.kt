@@ -272,7 +272,7 @@ class SelectionTest {
         assertTrue("no bar, no arrows, no Deploy rest", !shown("hud-actionbar") && !shown("pick.next") && !shown("hud-deploy-rest"))
         val on = ids.first { it != previewed() }
         rule.onNode(hasTestTag("pick.other.$on"), useUnmergedTree = true).performScrollTo()
-        // the tap is on the picture and name, over ⓘ
+        // the tap is on the picture
         rule.onNode(hasTestTag("pick.other.$on"), useUnmergedTree = true).performTouchInput { click(Offset(width / 2f, height / 3f)) }
         settle(); picked("the row")
         assertEquals("a tap previews it", on, previewed())
