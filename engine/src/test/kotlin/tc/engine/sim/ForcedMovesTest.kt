@@ -172,7 +172,7 @@ class ForcedMovesTest {
         assertEquals(0, climbRolls(), log.toString())
     }
 
-    @Test fun `a forced line walks up a trench bank of 3 inches with no Risky roll (Rulebook p19)`() {
+    @Test fun `a forced line walks up a trench bank of 3 inches with no Risky roll and for its height (Rulebook p19)`() {
         val hill = (0 until 11).flatMap { y -> (0..6).map { Pos(it, y) } }.toSet()
         log.clear()
         val b = Board(40, 11, List(440) { Terrain.OPEN }, heights = List(440) { if (it % 40 <= 6) 3 else 0 }, features = listOf(TerrainFeature("h", FeatureKind.TRENCH_CORRIDOR, "h", hill)))
@@ -180,7 +180,12 @@ class ForcedMovesTest {
         g.choosers[0] = NoChoice; g.choosers[1] = NoChoice
         g.startTurn(tc.engine.dice.SeededRng(1)); g.beginActivation(g.models[0])
         assertTrue(!g.climbs(Pos(7, 5), Pos(6, 5)))
+        // MOVE-23 (Christian, 2026-12-26): 2" to the bank, 3" up it: with 5" the third step does not fit, with 8" it gets there
         g.pullToward(g.models[1], g.models[0], 5, ones())
+        assertEquals(Pos(7, 5), g.models[1].pos, log.toString())
+        assertTrue(Pos(6, 5) !in g.puppetLines(g.models[1], 3) && Pos(6, 5) in g.puppetLines(g.models[1], 4), "a forced line from its foot: 1\" along and 3\" up")
+        g.models[1].pos = Pos(9, 5)
+        g.pullToward(g.models[1], g.models[0], 8, ones())
         assertTrue(g.contact(g.models[1].pos, g.models[1], g.models[0]) || g.models[1].pos == Pos(4, 5), "${g.models[1].pos}")
         assertEquals(0, climbRolls(), log.toString())
     }

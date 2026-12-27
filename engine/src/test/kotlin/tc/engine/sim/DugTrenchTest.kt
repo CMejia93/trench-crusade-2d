@@ -67,9 +67,12 @@ class DugTrenchTest {
         for ((a, c) in listOf(lip to floor, floor to lip)) {
             assertTrue(g.trenchWall(a, c, m), "$a -> $c is a trench wall")
             assertFalse(g.climbs(a, c, m), "no Climb $a -> $c"); assertFalse(g.falls(a, c, m), "no Fall $a -> $c")
-            assertEquals(Geometry.UNIT, g.stepCost(a, c), "an ordinary 1\" step $a -> $c")
         }
+        // MOVE-23 (Christian, 2026-12-26): out of it costs the 3" of the wall, down into it only the length (p.20)
+        assertEquals(Geometry.UNIT, g.movePlanH(m, floor, budget = 600)!!.len, "down")
         assertTrue(floor in g.moveCellsH(m, 300), "it walks in")
+        val out = game(board(), "yeoman", floor)
+        assertEquals(3 * Geometry.UNIT, out.movePlanH(out.models[0], lip, budget = 600)!!.len, "up")
     }
 
     @Test fun `p15 a 60mm base walks a 2 inch dug corridor as it walks one between raised banks`() {

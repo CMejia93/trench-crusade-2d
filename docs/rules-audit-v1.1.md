@@ -27,7 +27,7 @@ Scope: bless/sin/blood markers, initiative and turn flow, movement and terrain, 
 |---|---|---|---|---|
 | D4 | A DEADLY Injury Roll converted to a Bloodbath Roll uses 4D6 | 22 | 3D6 | `Injury.base` = 4 |
 | D5 | A stream is Difficult only; a river is Dangerous only. (Swamp is listed under both, so it keeps both for now.) | 19, 29, 30 | rivers and streams were both | rivers cost 1" per cell and still need the Risky roll; streams cost double |
-| D3 | Trench walls up to 3" high are Open terrain; other sheer surfaces over 1" are climbed | 19 | a 3" trench bank was a Risky climb and a Fall | no climb, no Fall, no extra cost between a trench cell and the ground beside it (3" or less) |
+| D3 | Trench walls up to 3" high are Open terrain; other sheer surfaces over 1" are climbed | 19 | a 3" trench bank was a Risky climb and a Fall | no climb, no Fall, going down costs nothing extra; going up costs its height since MOVE-23 (Christian, 2026-12-26) |
 | D6 | Shooting from a position at least 3" above the target: +1 DICE | 21 | missing | added (ranged only, ground height) |
 | D7 | Defended Obstacle: -1 DICE in melee against a target in cover from the attacker (the COVER keyword gives it too) | 21, 25 | melee had no cover | same cover test as ranged; IGNORE COVER lifts the ranged penalty only |
 | D8 | Shooting into melee: on a D6 of 1-3 the shooter picks one of its own models within 1" of the enemy, in sight and in range; if none qualifies the attack fails | 20 | random friend, no sight or range check | the shooter chooses (a prompt for a human, the cheapest model for the AI); no valid model = the attack fails |
