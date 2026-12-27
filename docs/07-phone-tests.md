@@ -66,7 +66,7 @@ From: BUILD-1's pull request.
 4. In the Quartermaster buy a weapon, give it to a model, sell another piece. Expect: the lists scroll and every button can be reached with a thumb.
 
 ### APP-246 P2: the 3D terrain cut above the unit. **Gate: P3 (2D, the ▲ ▼ buttons, the option) merges only after this.**
-From: APP-246's first pull request. In 3D, on a table with buildings (Crossroads, Redoubt Hollow) and one with trenches (Old Front Line).
+From: PR 309 (c4b67b1). In 3D, on a table with buildings (Crossroads, Redoubt Hollow) and one with trenches (Old Front Line).
 1. Pick a unit on the ground, then one on a 3" platform. Expect: everything over 2" above it is gone, cut flat, and the cut faces are dark with stripes; the change is a short dissolve, not a jump.
 2. Look at the models on cut ground. Expect: they stay at their true height, with a thin line down and their height beside it; you can still tell who is where.
 3. Move a unit under an upper floor and activate it. Expect: the floor above it is not drawn.

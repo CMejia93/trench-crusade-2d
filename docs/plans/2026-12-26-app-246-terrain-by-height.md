@@ -52,7 +52,7 @@ From players' descriptions; its code was not read. The view has a current floor.
 
 Commits: `APP: APP-246 P1 ...`, `P2`, `P3`.
 
-## Changed while building P1 and P2
+## Amendment (2026-12-27, code)
 - Step 3: the four SCENARIOS-29 pieces that are drawn face by face (pillbox shell, broken tops, ruined arms, craters' lips) say what they fill themselves, or their slices would be open. Seven cells of the wrecked tank are drawn lower than their height, so nothing is cut there.
 - Step 6: the decks are a mesh of their own, always, so that they come and go without the table being built again; `setBoard` no longer takes them. The slices use the terrain's own material (parameter `slice`).
 - The ceiling follows the unit picked, not one the mouse only passes over: the table would open and close under the pointer.
@@ -61,3 +61,4 @@ Commits: `APP: APP-246 P1 ...`, `P2`, `P3`.
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-27T10:16:00-05:00 | 2026-12-27T11:09:00-05:00 | 0h 53m | `c4b67b1` (PR 309) | part: P1, P2, amended; stale check: small drift; in Chrome picking a unit takes no longer than before (software drawing, so the 50 ms limit is not measured); gate: his look on the phone (07), then P3 |
