@@ -169,7 +169,7 @@ private suspend fun fetchText(path: String): String? = fetchBytes(path)?.decodeT
 
 /** The picture at [url] as the browser unpacks it; null: there is none (404). */
 private fun fetchPicture(url: String): Promise<JsAny?> =
-    js("fetch(url).then(r => { if (r.status === 404) return null; if (!r.ok) throw new Error('status ' + r.status); return r.blob().then(createImageBitmap); })")
+    js("fetch(url).then(r => r.ok ? r.blob().then(createImageBitmap) : r.status === 404 ? null : Promise.reject(Error('status ' + r.status)))")
 
 /**
  * The sprite sheets on the site, under `sprites/`, packed by `tools/pack_web_sprites.py` (BUILD-23): `sprites/index.json` lists them as
@@ -185,7 +185,7 @@ internal object SiteFigures : FigureSource {
     /** APP-248: the list is kept only when it came and could be read; the lock makes two callers share one request. */
     override suspend fun folders(): Map<String, String> = listing.withLock {
         folders ?: fetchText("sprites/index.json")
-            ?.let { text -> runCatching { Json.parseToJsonElement(text).jsonObject }.onFailure { println("TC load sprites/index.json: ${it.message}") }.getOrNull() }
+            ?.let { text -> runCatching { Json.parseToJsonElement(text).jsonObject }.onFailure { println("TC-load:sprites/index.json: ${it.message}") }.getOrNull() }
             ?.mapValues { (_, v) -> (v as? JsonPrimitive)?.content.orEmpty() }?.also { folders = it }
     }.orEmpty()
 

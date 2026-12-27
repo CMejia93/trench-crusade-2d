@@ -10,11 +10,13 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import tc.engine.play.SpriteAnim
 
 /** APP-248: a figure's picture that did not load is asked for again. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class FigureRetryTest {
     private val waits = mutableListOf<Long>()
     private var tries = 0
