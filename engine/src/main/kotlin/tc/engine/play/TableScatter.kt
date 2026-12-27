@@ -13,7 +13,6 @@ import tc.engine.sim.Pos
 import tc.engine.sim.Setting
 import tc.engine.sim.Terrain
 import kotlin.math.cos
-import kotlin.math.hypot
 import kotlin.math.sin
 
 /**
@@ -124,7 +123,7 @@ internal object TableScatter {
                 val spots = cells.mapNotNull { p -> val side = when (t.at) { At.WALL -> wall(p); At.ROAD -> verge(p); At.LIP -> lip(p); At.OPEN -> if (wall(p) == null && !road(p)) 0 to 0 else null }; side?.let { p to it } }
                 // not in a rank, and now and then two things together where somebody worked
                 val near = roll() < 0.35
-                val best = spots.filter { (p, _) -> taken.none { it == p } }.maxByOrNull { (p, _) -> val d = taken.minOfOrNull { hypot((it.x - p.x).toDouble(), (it.y - p.y).toDouble()) } ?: 9.0; (if (near) (if (d in 1.0..2.3) 4.0 else 0.0) else minOf(d, 4.0)) + roll() * 3 } ?: return
+                val best = spots.filter { (p, _) -> taken.none { it == p } }.maxByOrNull { (p, _) -> val d = if (taken.isEmpty()) 9.0 else kotlin.math.sqrt(taken.minOf { (it.x - p.x) * (it.x - p.x) + (it.y - p.y) * (it.y - p.y) }.toDouble()); (if (near) (if (d in 1.0..2.3) 4.0 else 0.0) else minOf(d, 4.0)) + roll() * 3 } ?: return
                 taken += best.first; draw(t, best.first, best.second)
             }
             // one of each kind before a second of any, so a crowded table still has its whole mix

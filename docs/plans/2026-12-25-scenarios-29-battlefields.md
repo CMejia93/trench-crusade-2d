@@ -65,6 +65,16 @@ Commits: `SCENARIOS: SCENARIOS-29 P2 six battlefields (Rulebook p.29-32, p.79-98
 ## Amendment (2026-12-26, SIM-60)
 SCENARIOS-21 is done: nothing to wait for. SIM-60 changes how the AI plays II and XI and stands before this item in 03: P3's games in those two are played after it. SIM-60 is done (PR 269): nothing to wait for.
 
+## Amendment (2026-12-26, P1 second round: the look)
+Christian, 2026-12-26, on P1's sheets: "scenarios don't relly look like real scenarios, they seem too artifcial, they also need more decorations like signs, carts, etc (any items that one would find on each scenario). also all talbles have the same terrain texture, for exameple the dirt is the same and the ruined corners look all the same over distinct scenarios." He added 13 pictures of terrain pieces and trenches (shapes, materials and wear only; the art stays our own). Those designs were **not** approved. On the first two redrawn (Old Front Line, Command Post), Christian, 2026-12-26: "This is the right style". That settles the style; the six layouts still wait at the gate. This grows P1 by a drawing part, before the same gate:
+
+- **`Setting`** (`sim/TerrainFeature.kt`): a table's kind of place, PLAIN, FOREST, FARMYARD, WET_MUD, STONE_DUST, CLAY or CHALK. Drawing only, no rule reads it; it travels with the table (`MapLayout`, `MapIo`, `BoardDto`, protocol 20, 19 still read). PLAIN looks as before.
+- **`play/TableLook.kt`**: what each setting is made of: two grounds in patches with torn borders, the colour of its cut earth, two trench facings patched into each other with bare earth, and five families of ruin (fieldstone cottage, plastered farmhouse, brick factory with piers and barred arches, church, fort) with broken skylines, chimneys and roof remains. `Dress` names the family of one building.
+- **`play/TableScatter.kt`**: small things with no rules effect (scatter terrain, Rulebook p.31), 33 kinds and 18 flat pictures, each setting its own mix, clear of objectives and ladders, low, thin or against a wall. Anything big enough to block is a real piece: crosses and shrines are `Dress.CROSS` and `Dress.SHRINE` on a 2x2 landmark.
+- **The other places** (SCENARIOS-21) keep today's look. Giving them this one takes a `setting` per layout, a `dress` per ruined building, renders to look at, and `TableViewTest`'s rules on flat tops run on them; no new code.
+
+- **Clash with SCENARIOS-25 (PR 279):** both raise `PROTOCOL` to 20 and both add values at the end of `Dress`, which saved matches name by position. Whichever merges second takes protocol 21, puts its `Dress` values after the other's and adds 20 to `MatchRecord.READS`. Check at every rebase and right before merging, then run `ProtocolRoundTripTest` and `SavedMatchTest`.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|

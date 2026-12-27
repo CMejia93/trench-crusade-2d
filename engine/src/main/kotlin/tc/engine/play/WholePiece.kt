@@ -37,11 +37,7 @@ class WholePiece private constructor(
     class Slab(val x0: Double, val z0: Double, val x1: Double, val z1: Double, val thick: Double, val y0: Double, val tops: List<Double>, override val rgb: Int, val deep: Double? = null) : Part { override val top get() = tops.max() }
     class Drum(val x: Double, val z: Double, val r: Double, val y0: Double, val y1: Double, override val rgb: Int) : Part {
         override val top get() = y1 + r * DOME
-        companion object {
-        /** SCENARIOS-29: how far in the walls of a pillbox lean, in inches, and how high its slits reach. */
-        const val LEAN = 0.4
-        const val SLIT = 1.75
- const val DOME = 0.4 }
+        companion object { const val DOME = 0.4 }
     }
 
     /**
@@ -77,6 +73,9 @@ class WholePiece private constructor(
     }
 
     companion object {
+        /** SCENARIOS-29: how far in the walls of a pillbox lean, in inches, and how high its slits reach. */
+        const val LEAN = 0.4
+        const val SLIT = 1.75
         private val VEHICLES = setOf(Look.TANK, Look.TRUCK, Look.GUN)
         private val LOOKS = VEHICLES + setOf(Look.BEAMS, Look.CART, Look.WRECK, Look.WAGON, Look.BOILER)
 
@@ -211,7 +210,8 @@ class WholePiece private constructor(
                         val low = if (ob >= 3) 0.0 else if (ob > 0) (if (themed) SLIT else 2.3) else if (abs(a) > len - 1 || abs(c) > wid - 1) (if (themed) 2.3 else 2.7) else continue
                         // SCENARIOS-29: the outer faces lean, drawn by the table; the wall behind them stands as far in as they do at the top
                         val k = if (themed) LEAN else 0.0; val a0 = maxOf(a - 0.5, -len + k); val a1 = minOf(a + 0.5, len - k); val c0 = maxOf(c - 0.5, -wid + k); val c1 = minOf(c + 0.5, wid - k)
-                        box(a0, a1, low, roof, c0, c1, rgb)
+                        box(a0, a1, low, if (themed) 2.8 else roof, c0, c1, rgb)
+                        if (themed) box(a - 0.5, a + 0.5, 2.78, roof, c - 0.5, c + 0.5, rgb)
                         if (ob in 1..2) box(a0, a1, 0.0, ob + 0.02, c0, c1, rgb)
                     }
                     if (themed) {

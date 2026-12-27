@@ -111,6 +111,18 @@ class TerrainTilesTest {
         }
     }
 
+    /** SCENARIOS-29: a table's setting shows on the map: each its own ground. `TERRAIN_MAPS=<folder>` draws the map files there too. */
+    @Test fun eachSettingLooksItsOwn() {
+        val dir = System.getenv("TERRAIN_PNG"); val m = Maps.places.first(); val seen = HashSet<Int>()
+        for (s in tc.engine.sim.Setting.entries) {
+            val bmp = table(Maps.board(m.with(setting = s)), 24f, props = false)
+            val all = IntArray(bmp.width * bmp.height); bmp.getPixels(all, 0, bmp.width, 0, 0, bmp.width, bmp.height)
+            assertTrue("$s is drawn as another one is", seen.add(all.contentHashCode()))
+        }
+        System.getenv("TERRAIN_MAPS")?.let { from -> for (f in java.io.File(from).listFiles()!!) { val l = tc.engine.sim.MapIo.fromJson(f.readText())
+            java.io.FileOutputStream("$dir/2d-${l.id}.png").use { table(Maps.board(l), 32f, props = false).compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) } } }
+    }
+
     private fun piece(p: tc.engine.sim.Piece) = table(Maps.board(tc.engine.sim.MapLayout("p", "P", p.w + 2, p.h + 2, listOf(tc.engine.sim.Placement(p, 1, 1, single = true)), zone = 0)), 48f, props = false)
     private fun entry(id: String, t: Int) = piece(tc.engine.sim.PieceCatalog.entry(id)!!.piece(turn = t)!!)
 

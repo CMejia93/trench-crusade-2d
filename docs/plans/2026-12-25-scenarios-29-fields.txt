@@ -1,0 +1,195 @@
+// SCENARIOS-29 P1: the six battlefields. p id x y turn [m=x,y] [on=id] [dress=D] entry size [| name]; b ... | name | rows | upper floor | floor; t ... | name | rows (depths); r ... | name | heights | marks
+
+map gun-line|The Gun Line|3,5|I,XII|FOREST
+b obj-house 9 3 0 m=12,6 dress=COTTAGE | Forester's house | 44.434/4....3/1...../4....1/.....4/4....4/43.r44 | ....../.dd.../.dL... | FLOORBOARDS
+p obj-gun-n 22 2 0 m=24,5 field-gun-pit 5x5 | North gun
+p obj-mid 17 15 1 m=18,17 field-gun-pit 5x5 | Middle gun
+p obj-gun-s 9 28 2 m=11,29 field-gun-pit 5x5 | South gun
+b obj-office 21 27 0 m=23,30 dress=FARMHOUSE | Battery office | 34.443/4....4/1...../4....1/.....4/4....3/44r.44 | | FLOORBOARDS
+p post 23 11 0 dress=STRONGPOINT scaffold-tower 4x5 | Observation post
+p stump-9 9 13 0 shattered-trunk 1x1
+p stump-8 9 14 0 shattered-trunk 1x1
+p stump-7 8 24 0 shattered-trunk 2x2
+p store 9 17 0 dress=STRONGPOINT scaffold-tower 4x3 | Shell store
+p tree-1 16 8 1 felled-tree 7x2
+p tree-2 24 22 0 felled-tree 5x2
+p tree-3 8 22 0 felled-tree 5x2
+p trunk-1 19 11 0 shattered-trunk 2x2
+p trunk-2 13 0 0 shattered-trunk 2x2
+p trunk-3 13 14 0 shattered-trunk 2x2
+p trunk-4 18 24 0 shattered-trunk 2x2
+p trunk-5 23 19 0 shattered-trunk 1x1
+p trunk-6 27 1 0 shattered-trunk 1x1
+p trunk-7 16 30 0 shattered-trunk 2x2
+a wire-1 24 34 0 kind=BARBED_WIRE | Barbed wire | ^^^^/^^.
+a wire-2 9 0 0 kind=BARBED_WIRE | Barbed wire | ^^^^/.^^
+a shrine 17 33 0 dress=SHRINE kind=LANDMARK | Woodland shrine | ##/##
+a cross 15 22 0 dress=CROSS kind=LANDMARK | Gunners' cross | ##/##
+a holes 17 0 0 kind=CRATER_FIELD | Shell holes | .~~./~~~~/.~~~
+a holes-2 20 22 0 kind=CRATER_FIELD | Shell holes | ~~/.~
+a boxes-1 21 9 0 | Shell boxes | CA/.C
+a boxes-2 14 28 0 | Shell boxes | A/CB
+a boxes-3 14 17 0 | Shell boxes | CC
+a fence-1 8 11 0 | Garden fence | F/F/./F
+p trunk-9 11 10 0 shattered-trunk 2x2
+p trunk-10 26 24 0 shattered-trunk 2x2
+p trunk-11 8 26 0 shattered-trunk 2x2
+p trunk-13 11 24 0 shattered-trunk 2x2
+p trunk-12 8 34 0 shattered-trunk 2x2
+v ROAD 6 13 24 3
+v RAILS 6 25 24 3
+
+map command-post|The Command Post|3,5|II,XII|FARMYARD
+p obj-pill-n 15 6 1 m=18,8 pillbox 5x5 | North pillbox
+p obj-pill-s 15 26 3 m=18,28 pillbox 6x5 | South pillbox
+b obj-farm 8 15 0 m=11,18 | Ruined farmhouse | 443.44/4....3/1....4/....../4....1/4....4/34.444 | ....../.dd.../.dL... | FLOORBOARDS
+b barn 8 3 0 dress=COTTAGE | Ruined barn | 44344.4/4.....3/......1/4.....4/44.3444 | | COBBLES
+p obj-signal 23 16 0 m=25,18 sandbag-ring 5-gaps3 | Signal post
+t trench 17 14 0 | Headquarters trench | .11/.22/.33/333/33./33./333/.33/.22/.11
+p lookout 23 3 0 strongpoint 1 | Lookout
+r dugout 8 23 0 dress=STRONGPOINT | Dugout roof | .333./33333/.3333 | ...../L..../.....
+p car-1 8 10 0 dress=GUN_PIT wrecked-transport 1 | Staff car
+p car-2 22 25 0 wrecked-transport 1 | Wrecked transport
+a shrine 24 12 0 dress=SHRINE kind=LANDMARK | Wayside shrine | ##/##
+a cross 26 30 0 dress=CROSS kind=LANDMARK | Stone cross | ##/##
+a wire-1 8 0 0 kind=BARBED_WIRE | Barbed wire | ^^^^/.^^^
+a wire-2 23 33 0 kind=BARBED_WIRE | Barbed wire | ^^^^./.^^^^
+a holes-1 15 1 0 kind=CRATER_FIELD | Shell holes | .~~./~~~~/.~~~
+a holes-2 10 31 0 kind=CRATER_FIELD | Shell holes | .~~~./~~~~~/.~~~.
+a wall-1 8 28 0 | Field wall | w/w/./w/w
+a wall-2 26 21 0 | Field wall | w/w/./w
+a stores-1 9 27 0 | Yard stores | CB
+a stores-2 21 9 0 | Signal stores | CA/C.
+p tree-1 26 9 0 shattered-trunk 1x1
+p tree-2 24 23 0 shattered-trunk 1x1
+p tree-3 9 34 0 shattered-trunk 2x2
+p tree-6 23 9 0 shattered-trunk 1x1
+p tree-7 13 0 0 shattered-trunk 1x1
+p tree-8 8 8 0 shattered-trunk 2x2
+p tree-9 12 26 0 shattered-trunk 1x1
+p tree-4 13 12 0 shattered-trunk 1x1
+p tree-5 27 27 0 shattered-trunk 1x1
+v ROAD 6 11 17 3
+v ROAD 20 0 3 14 t
+v ROAD 21 22 3 14 t
+
+map old-front-line|The Old Front Line|3,5|IX,XII|WET_MUD
+t works-n 9 0 0 | Fire and support trenches, north | ...........11.../...........22.../...........33.../..333333...33.../..333333...33.../..33..3333333.../..33..3333333.../..33.......3333./..33.......3333./..33.........33./3333.........33./3333.........33./33...........333/3333..........33/3333..........33/..33..........33/..33..........33
+t works-s 9 17 0 | Fire and support trenches, south | ..33..........33/..33..........33/3333.........333/3333.........33./33.........3333./3333.......3333./3333.......33.../..33.......33.../..33333..3333.../..33333..3333.../.....333333...../.....333333...../.....33..3333.../.....33..3333.../...........33.../...........33.../...........33.../...........22.../...........11...
+p boards-1 11 16 0 duckboards 2x2
+p boards-2 9 20 0 duckboards 2x2
+p boards-3 20 3 0 duckboards 2x2
+p boards-4 22 10 0 duckboards 2x2
+p boards-5 20 23 0 duckboards 2x2
+p boards-6 18 27 0 duckboards 2x2
+p boards-7 11 6 0 duckboards 2x2
+p strong 15 14 0 strongpoint 1
+r nest-ne 24 1 2 dress=STRONGPOINT | Machine-gun nest | 333./3333/3333/.333 | .SS./S..S/L.../..S.
+r nest-sw 8 29 0 dress=STRONGPOINT | Machine-gun nest | .333/3333/3333/333. | .S.S/L..S/...S/.S..
+r nest-se 24 25 2 dress=STRONGPOINT | Machine-gun nest | .333/3333/3333/333. | .S.S/S..S/L.../.S..
+r dug-1 15 9 0 dress=STRONGPOINT | Dugout | 333/333/.33/.33 | .../L../.../...
+a holes-6 16 20 0 kind=CRATER_FIELD | Shell holes | .~~/~~~/~~.
+a wire-1 26 5 0 kind=BARBED_WIRE | Barbed wire | .^/^^
+a wire-2 24 32 0 kind=BARBED_WIRE | Barbed wire | ^^^^/.^^^
+p trunk-9 12 0 0 shattered-trunk 1x1
+a wire-3 8 0 0 kind=BARBED_WIRE | Barbed wire | ^^^^
+a holes-1 16 0 0 kind=CRATER_FIELD | Shell holes | ~~/~~
+a holes-5 16 23 0 kind=CRATER_FIELD | Shell holes | .~/~~/.~
+a holes-2 26 14 0 kind=CRATER_FIELD | Shell holes | ~~/~~/.~
+a holes-3 13 33 0 kind=CRATER_FIELD | Shell holes | .~~~/~~~~/.~~
+a cross 26 23 0 dress=CROSS kind=LANDMARK | Stone cross | ##/##
+p trunk-1 8 7 0 shattered-trunk 1x1
+p trunk-2 26 8 0 shattered-trunk 2x2
+p trunk-7 24 30 0 shattered-trunk 1x1
+p trunk-8 9 34 0 shattered-trunk 2x2
+p trunk-3 27 12 0 shattered-trunk 1x1
+p trunk-4 27 19 0 shattered-trunk 1x1
+p trunk-5 8 26 0 shattered-trunk 1x1
+
+map broken-fort|The Broken Fort|3,5,6|XI,XII|STONE_DUST
+r obj-nw 8 7 0 m=10,9 dress=STONEWORK | North-west bastion | 5555./55555/55555/55555/.5555 | .WW../W..../....L/W..../..L..
+r obj-ne 23 8 1 m=26,10 dress=STONEWORK | North-east bastion | .5555/55555/55555/55555/555.. | ..WW./W..../....L/W..../..L..
+r obj-se 23 25 2 m=26,27 dress=STONEWORK | South-east bastion | 55555/55555/55555/5555./.555. | .W.W./W..../....L/W..../..L..
+r obj-sw 8 24 3 m=10,26 dress=STONEWORK | South-west bastion | .555./55555/55555/55555/5555. | ..W../W..../....L/W..../..L..
+r obj-mid 15 15 0 m=18,18 kind=RUINED_BUILDING dress=STONEWORK | The keep | 66666./666666/666666/666666/666666/.66666 | .WL.../W...../....L/W....L/.....W/..LW.W
+b case-n 15 8 0 dress=FORT | North casemate | 444334/4....1/1...../4....4/44.r44 | | FLAGSTONES
+b case-s 15 23 0 dress=FORT | South casemate | 443.44/4....4/.....1/1....4/4r3444 | | FLAGSTONES
+b barrack 12 0 0 dress=FORT | Barrack block | 4434434444/4........4/1........4/4........r/443.44.344 | | FLOORBOARDS
+b gate 8 15 0 dress=FORT | Gatehouse | 44.4/4..3/1.../...1/4..4/43.4 | | COBBLES
+b magazine 24 16 0 dress=FORT | Magazine | 4.44/4..4/3.../...1/4..4/4.3r | | FLAGSTONES
+p trunk-2 8 32 0 shattered-trunk 1x1
+t ditch 13 33 0 | Dry ditch | 12333333333321/12333333333321
+r ramp 23 0 0 dress=STONEWORK | Outwork | 333./3333/2222/1111 | ..../..../..../....
+p rub-2 22 22 0 debris 1
+a ditch-1 8 1 0 kind=CRATER_FIELD | Shell holes | .~~/~~~/~~~/.~
+a ditch-2 23 31 0 kind=CRATER_FIELD | Shell holes | .~~./~~~~
+p wall-1 22 14 0 firing-step-wall 4 | Curtain wall
+p trunk-3 8 35 0 shattered-trunk 1x1
+a stores-1 9 34 0 | Fort stores | CB
+a stores-2 21 11 0 | Fort stores | B/B
+v FLAGSTONES 13 13 10 10
+v FLAGSTONES 13 23 10 6
+v COBBLES 6 17 7 2
+v COBBLES 23 17 7 2
+
+map tank-graveyard|The Tank Graveyard|3,5|XII,skirmish|CLAY
+p landship 14 16 0 landship 1
+p tank-1 9 4 0 wrecked-tank 1
+p tank-2 8 12 0 wrecked-tank 1
+p tank-3 10 23 0 wrecked-tank 1
+p tank-4 23 7 2 wrecked-tank 1
+p tank-5 23 19 2 wrecked-tank 1
+p tank-6 24 24 2 wrecked-tank 1
+p lorry-1 9 20 0 wrecked-transport 1
+p lorry-2 22 15 2 wrecked-transport 1
+p cause-n 17 1 1 station-platform 10 | Broken causeway
+p cause-s 16 28 1 station-platform 8 | Broken causeway
+p traps-1 14 6 0 tank-traps 7
+p traps-2 21 27 0 tank-traps 7
+p traps-3 14 21 1 tank-traps 3
+p traps-4 21 10 0 tank-traps 5
+p wall-1 22 1 0 dress=CHURCH corner-ruin-tall 6x6 | Hamlet church
+p wall-2 8 30 2 dress=COTTAGE corner-ruin-tall 6x6 | Hamlet house
+p flood 18 22 0 swamp 5x4 | Flooded ground
+a holes-1 10 0 0 kind=CRATER_FIELD | Shell holes | .~~./~~~~/.~~
+a holes-2 22 33 0 kind=CRATER_FIELD | Shell holes | ~~~./~~~~/.~~.
+p wire 9 17 0 wire 4x2
+a shrine 10 8 0 dress=SHRINE kind=LANDMARK | Wayside shrine | ##/##
+a cross 22 30 0 dress=CROSS kind=LANDMARK | Stone cross | ##/##
+a stack-1 15 12 0 | Fuel drums | BB/.B
+p trunk-1 26 22 0 shattered-trunk 1x1
+a stack-2 8 1 0 | Salvage | C/A
+p trunk-2 8 26 0 shattered-trunk 2x2
+p stump-1 8 10 0 shattered-trunk 2x2
+p stump-3 14 0 0 shattered-trunk 1x1
+p stump-2 13 10 0 shattered-trunk 1x1
+v ROAD 16 0 5 36 t
+
+map mine-crater|The Mine Crater|3,5|skirmish,XII|CHALK
+p crater 12 12 0 great-crater 12x12 | The mine crater
+t cut-n 16 2 0 sec=0 | Cut trench, north | 11../22../33../33../3333/3333/..33/..22/..11
+t cut-s 17 24 0 sec=0 | Cut trench, south | ..11/..22/..33/3333/3333/33../33../22../11..
+p heap 8 5 2 spoil-heap 1
+b pump 22 2 0 dress=FACTORY | Pumping house | 44.434/4....3/1...../4....1/.....4/44r.44 | | COBBLES
+b chapel 8 26 0 dress=CHURCH | Ruined chapel | 44444/4...4/1...1/4...4/4..../1...1/4...4/4.r.4 | | FLAGSTONES
+r dugout 23 26 0 dress=STRONGPOINT | Dugout roof | .333/3333/3333/333. | .S.S/...S/L..S/.L..
+p trunk-1 9 13 0 shattered-trunk 2x2
+p trunk-2 25 11 0 shattered-trunk 2x2
+p trunk-5 13 24 0 shattered-trunk 2x2
+p stump-5 9 35 0 shattered-trunk 1x1
+p trunk-3 10 22 0 shattered-trunk 2x2
+p stump-6 14 26 0 shattered-trunk 1x1
+p stump-7 13 26 0 shattered-trunk 1x1
+p trunk-9 27 24 0 shattered-trunk 1x1
+p trunk-4 26 22 0 shattered-trunk 2x2
+p tree-2 20 34 0 felled-tree 5x2
+p wire-1 24 16 0 wire 4x2
+a wire-2 8 17 0 kind=BARBED_WIRE | Barbed wire | ^^^./.^^^
+a shrine 25 31 0 dress=SHRINE kind=LANDMARK | Wayside shrine | ##/##
+a cross 12 0 0 dress=CROSS kind=LANDMARK | Stone cross | ##/##
+a stack 14 35 0 | Sappers' stores | CB
+a stack-2 24 14 0 | Sappers' stores | BC
+p trunk-6 8 11 0 shattered-trunk 2x2
+p trunk-7 8 0 0 shattered-trunk 2x2
+p trunk-8 8 14 0 shattered-trunk 1x1
+p stump-1 8 22 0 shattered-trunk 1x1

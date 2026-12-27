@@ -10,6 +10,7 @@ import tc.engine.sim.Paved
 import tc.engine.sim.Pavement
 import tc.engine.sim.Pos
 import tc.engine.sim.Terrain
+import tc.engine.sim.TerrainFeature
 import tc.engine.sim.TerrainPieces
 import kotlin.math.PI
 import kotlin.math.abs
@@ -346,10 +347,10 @@ object TableMeshes {
     }
 
     private class Builder {
-        val pos = ArrayList<Float>(); val nrm = ArrayList<Float>(); val col = ArrayList<Float>(); val idx = ArrayList<Int>()
+        val pos = Floats(); val nrm = Floats(); val col = Floats(); val idx = Ints()
         /** SCENARIOS-6: grime and soot laid over everything drawn while it is set (red, green, blue factors), so no piece looks factory-clean. */
         var tint: DoubleArray? = null
-        private val srf = ArrayList<Float>()
+        private val srf = Floats()
         private var top = Surface.EARTH; private var side = Surface.EARTH_SIDE; private var plain = linear(0x4E4232)
         private var turnTop = false; private var turnSide = false; private var lane: Double? = null
 
@@ -387,7 +388,7 @@ object TableMeshes {
                 surfaceAt(p, n)
             }
             idx += base; idx += base + 1; idx += base + 2
-            idx += base; idx += base + 2; idx += base + 3
+            if (c != d) { idx += base; idx += base + 2; idx += base + 3 }       // three corners need no second triangle
         }
 
         /**
@@ -484,13 +485,18 @@ object TableMeshes {
             if (ns) slab(mid, s0, mid, s1, t, y0, tops, rgb) else slab(s0, mid, s1, mid, t, y0, tops, rgb)
 
         /** SCENARIOS-29: a low heap or a filled sack from [s0] to [s1] along the line at [mid]: flat on top, its sides and ends rounded off. Cheaper than a [slab]. */
-        fun pillow(ns: Boolean, s0: Double, s1: Double, mid: Double, wide: Double, y: Double, h: Double, rgb: Int) {
-            val e = minOf(0.07, (s1 - s0) * 0.25); val i = wide * 0.24; val lo = mid - wide / 2; val hi = mid + wide / 2; val top = linear(rgb, 1.04); val side = linear(rgb, 0.84)
+        fun pillow(ns: Boolean, s0: Double, s1: Double, mid: Double, wide: Double, y: Double, h: Double, rgb: Int, /** Whether its ends show down to the ground; they do not against the next one in a row. */ first: Boolean = true, last: Boolean = true) {
+            // sides that stand almost straight up to [m], then a rounded shoulder over to a small flat top
+            val e = minOf(0.13, (s1 - s0) * 0.27); val i = wide * 0.27; val m = h * 0.6; val f = 0.02; val lo = mid - wide / 2; val hi = mid + wide / 2; val top = linear(rgb, 1.04); val side = linear(rgb, 0.84)
             fun v(s: Double, o: Double, up: Double) = if (ns) V3(o, y + up, s) else V3(s, y + up, o)
             val out = if (ns) V3(0.8, 0.6, 0.0) else V3(0.0, 0.6, 0.8); val back = if (ns) V3(-0.8, 0.6, 0.0) else V3(0.0, 0.6, -0.8); val fwd = if (ns) V3(0.0, 0.5, 0.86) else V3(0.86, 0.5, 0.0); val aft = if (ns) V3(0.0, 0.5, -0.86) else V3(-0.86, 0.5, 0.0)
             quad(v(s0 + e, lo + i, h), v(s1 - e, lo + i, h), v(s1 - e, hi - i, h), v(s0 + e, hi - i, h), TableCamera.UP, top)
-            quad(v(s0, lo, 0.0), v(s1, lo, 0.0), v(s1 - e, lo + i, h), v(s0 + e, lo + i, h), back, side); quad(v(s0, hi, 0.0), v(s1, hi, 0.0), v(s1 - e, hi - i, h), v(s0 + e, hi - i, h), out, side)
-            quad(v(s0, lo, 0.0), v(s0, hi, 0.0), v(s0 + e, hi - i, h), v(s0 + e, lo + i, h), aft, side); quad(v(s1, lo, 0.0), v(s1, hi, 0.0), v(s1 - e, hi - i, h), v(s1 - e, lo + i, h), fwd, side)
+            val round = linear(rgb, 0.96)
+            quad(v(s0 + f, lo, m), v(s1 - f, lo, m), v(s1 - e, lo + i, h), v(s0 + e, lo + i, h), back, round); quad(v(s0 + f, hi, m), v(s1 - f, hi, m), v(s1 - e, hi - i, h), v(s0 + e, hi - i, h), out, round)
+            quad(v(s0 + f, lo, m), v(s0 + f, hi, m), v(s0 + e, hi - i, h), v(s0 + e, lo + i, h), aft, round); quad(v(s1 - f, lo, m), v(s1 - f, hi, m), v(s1 - e, hi - i, h), v(s1 - e, lo + i, h), fwd, round)
+            quad(v(s0 + f, lo, 0.0), v(s1 - f, lo, 0.0), v(s1 - f, lo, m), v(s0 + f, lo, m), if (ns) V3(-1.0, 0.0, 0.0) else V3(0.0, 0.0, -1.0), side); quad(v(s0 + f, hi, 0.0), v(s1 - f, hi, 0.0), v(s1 - f, hi, m), v(s0 + f, hi, m), if (ns) V3(1.0, 0.0, 0.0) else V3(0.0, 0.0, 1.0), side)
+            if (first) quad(v(s0 + f, lo, 0.0), v(s0 + f, hi, 0.0), v(s0 + f, hi, m), v(s0 + f, lo, m), if (ns) V3(0.0, 0.0, -1.0) else V3(-1.0, 0.0, 0.0), side)
+            if (last) quad(v(s1 - f, lo, 0.0), v(s1 - f, hi, 0.0), v(s1 - f, hi, m), v(s1 - f, lo, m), if (ns) V3(0.0, 0.0, 1.0) else V3(1.0, 0.0, 0.0), side)
         }
 
         /** APP-201: the same from ([x0], [z0]) to ([x1], [z1]), whichever way that runs. With [deep] a beam that thick, its underside following its top but not below `y0`. */
@@ -512,8 +518,16 @@ object TableMeshes {
             quad(at(n, foot(n), lo), at(n, foot(n), hi), at(n, tops.last(), hi), at(n, tops.last(), lo), along, side)
         }
 
-        fun build(glows: List<Pos>) = TableMesh(pos.toFloatArray(), nrm.toFloatArray(), col.toFloatArray(), idx.toIntArray(), glows, srf.toFloatArray())
+        fun build(glows: List<Pos>) = TableMesh(pos.toArray(), nrm.toArray(), col.toArray(), idx.toArray(), glows, srf.toArray())
     }
+
+    /** SCENARIOS-29: numbers put one after another without a box around each: a mesh has half a million. */
+    private class Floats { private var a = FloatArray(1 shl 14); var size = 0; private set
+        operator fun plusAssign(v: Float) { if (size == a.size) a = a.copyOf(size * 2); a[size++] = v }
+        fun toArray() = a.copyOf(size) }
+    private class Ints { private var a = IntArray(1 shl 14); var size = 0; private set
+        operator fun plusAssign(v: Int) { if (size == a.size) a = a.copyOf(size * 2); a[size++] = v }
+        fun toArray() = a.copyOf(size) }
 
     private const val ROWS_A_STEP = 16
 
@@ -584,7 +598,7 @@ object TableMeshes {
                     // SCENARIOS-29: earth in the place's own colour, darker toward its foot, its turf or mud torn along the lip; a trench is lined as the place lined its own
                     val trench = inside(q) && board.at(q) == Terrain.TRENCH && (low < 0 || Maps.isZoneTrench(board.featureAt(q))); val canal = trench && board.featureAt(q)?.dress == Dress.CANAL
                     val lined = trench || board.featureAt(p)?.dress == Dress.STRONGPOINT
-                    val cloth = if (canal) TableLook.Cloth(Surface.ASHLAR, 0x6E665C) else if (lined || Maps.isParapet(board.featureAt(p)!!) && TableLook.noise(if (n.x != 0.0) y + 0.5 else x + 0.5, (if (n.x != 0.0) x else y) * 3.0, 3.1, 66) > 0.56) TableLook.lining(place!!, if (n.x != 0.0) y else x, (if (n.x != 0.0) x else y) * 2 + (if (n.x + n.z > 0) 1 else 0)) else worn?.let { TableLook.Cloth(it.surface, it.plain) } ?: TableLook.Cloth(Surface.EARTH_SIDE, 0x4A3E30)
+                    val cloth = if (canal) TableLook.Cloth(Surface.ASHLAR, 0x6E665C) else if (lined || Maps.isParapet(board.featureAt(p)) && TableLook.noise(if (n.x != 0.0) y + 0.5 else x + 0.5, (if (n.x != 0.0) x else y) * 3.0, 3.1, 66) > 0.56) TableLook.lining(place!!, if (n.x != 0.0) y else x, (if (n.x != 0.0) x else y) * 2 + (if (n.x + n.z > 0) 1 else 0)) else worn?.let { TableLook.Cloth(it.surface, it.plain) } ?: TableLook.Cloth(Surface.EARTH_SIDE, 0x4A3E30)
                     b.skin(Surface.EARTH, cloth.surface, cloth.plain)
                     val tone = if (cloth.surface == Surface.EARTH_SIDE) place!!.earth else worn?.takeIf { !lined }?.color ?: cloth.plain
                     b.quad(V3(a.x, low, a.z), V3(c.x, low, c.z), V3(c.x, top, c.z), V3(a.x, top, a.z), n, linear(tone, 0.95)) { v -> TableLook.light(v.x, v.z) * (if (v.y > low + 0.01) 1.0 else 0.62) }
@@ -835,13 +849,13 @@ object TableMeshes {
         if (free && TableLook.noise(along + 0.5, line * 5.0, 2.6, 73) > 0.42) {
             val mid = (if (ns) a.x else a.z) - (if (n.x + n.z > 0) 0.2 else -0.2); val s = (if (ns) a.z else a.x)
             b.skin(Surface.SANDBAGS_TOP, Surface.SANDBAGS, 0x9A8862, turnTop = ns)
-            // three bags to an inch, one here and there on the others, some split
-            for (k in 0 until 3) { val h = 0.11 + 0.04 * hash(p, 80 + k) + (if (hash(p, 90 + k) > 0.6) 0.08 else 0.0); val w = hash(p, 84 + k) * 0.05
-                b.pillow(ns, s + k / 3.0, s + (k + 1) / 3.0, mid + w - 0.025, 0.29, top, h, 0x8A7A5A) }
+            // two bags to an inch, one here and there on the others, some split
+            for (k in 0 until 2) { val h = 0.13 + 0.04 * hash(p, 80 + k) + (if (hash(p, 90 + k) > 0.6) 0.08 else 0.0); val w = hash(p, 84 + k) * 0.05
+                b.pillow(ns, s + k / 2.0, s + (k + 1) / 2.0, mid + w - 0.025, 0.29, top, h, 0x8A7A5A, k == 0, k == 1) }
         } else if (free && hash(p, 75) > 0.45) {
             // where no bags lie the lip is lumps of thrown-up earth, no two alike
             val mid = (if (ns) a.x else a.z) - (if (n.x + n.z > 0) 0.24 else -0.24); val s = (if (ns) a.z else a.x) + 0.3 * hash(p, 76)
-            b.skin(groundSurface(board, p).first, Surface.EARTH_SIDE, place.a.plain); b.pillow(ns, s, s + 0.45 + 0.4 * hash(p, 77), mid, 0.42, top, 0.07 + 0.13 * hash(p, 78), place.a.plain)
+            b.skin(groundSurface(board, p).first, groundSurface(board, p).first, place.a.plain); b.pillow(ns, s, s + 0.45 + 0.4 * hash(p, 77), mid, 0.42, top, 0.07 + 0.13 * hash(p, 78), place.a.plain)
         }
     }
 
@@ -852,8 +866,8 @@ object TableMeshes {
     private fun skirt(b: Builder, board: Board, place: TableLook.Place, p: Pos, q: Pos, n: V3, a: V3, c: V3, low: Double, top: Double) {
         if (top - low < 1 || p in board.ladders || q in board.ladders || board.obstacleAt(q) > 0 || board.at(q) == Terrain.WALL || board.at(q) == Terrain.TRENCH || board.isRim(q)) return
         val ns = n.x != 0.0; val along = if (ns) p.y else p.x; val line = (if (ns) p.x else p.y) * 2 + (if (n.x + n.z > 0) 1 else 0)
-        fun high(at: Double) = ((TableLook.noise(at, line * 7.0, 1.7, 65) - 0.3) * (if (top - low > 1) 1.25 else 0.7)).coerceIn(0.0, 0.62)
-        b.skin(groundSurface(board, q).first, Surface.EARTH_SIDE, place.a.plain)
+        fun high(at: Double) = ((TableLook.noise(at, line * 7.0, 1.7, 65) - 0.3) * (if (top - low > 1) 1.25 else 0.7)).coerceIn(0.0, 0.48)
+        b.skin(place.a.surface, Surface.EARTH_SIDE, place.a.plain)
         for (k in 0..1) {
             val h0 = high(along + k * 0.5); val h1 = high(along + (k + 1) * 0.5); if (h0 + h1 < 0.06) continue
             fun v(t: Double, y: Double, o: Double) = V3(a.x + (c.x - a.x) * t, low + y, a.z + (c.z - a.z) * t) + n * o
@@ -1042,8 +1056,8 @@ object TableMeshes {
         if (cast(board, p) && d.ob == 0 && TableLook.of(board) != null) for ((dx, dy) in SIDES) if (!joins(dx, dy) && hash(p, 91 + dx + 2 * dy) > 0.42) {
             // SCENARIOS-29: bags on the edge of a pillbox's roof, as low as those on a trench's lip
             b.skin(Surface.SANDBAGS_TOP, Surface.SANDBAGS, 0x9A8862, turnTop = dx != 0)
-            for (k in 0 until 3) { val h = 0.11 + 0.04 * hash(p, 80 + k) + (if (hash(p, 90 + k) > 0.6) 0.08 else 0.0); val s = (if (dx != 0) z0 else x0) + k / 3.0
-                b.pillow(dx != 0, s, s + 0.33, (if (dx != 0) x0 else z0) + 0.5 + (dx + dy) * 0.3, 0.29, top, h, 0x8A7A5A) }
+            for (k in 0 until 2) { val h = 0.13 + 0.04 * hash(p, 80 + k) + (if (hash(p, 90 + k) > 0.6) 0.08 else 0.0); val s = (if (dx != 0) z0 else x0) + k / 2.0
+                b.pillow(dx != 0, s, s + 0.5, (if (dx != 0) x0 else z0) + 0.5 + (dx + dy) * 0.3, 0.29, top, h, 0x8A7A5A) }
         }
         val boards = deckSurface(board, p); val tone = if (boards == Surface.CONCRETE) CONCRETE else PLANKS
         b.tint = grime(p)
@@ -1264,11 +1278,11 @@ object TableMeshes {
                 b.box(cx - 0.05, cx + 0.4, g, g + oh * 0.6, cz - 0.05, cz + 0.42, 0x5A564F)
                 b.box(cx + 0.05, cx + 0.35, g, g + oh * 0.35, cz - 0.4, cz - 0.15, 0x77716A)
             }
-            Look.DEBRIS -> if (TableLook.of(board) != null && board.featureAt(p)?.dress == Dress.CRATER) {
-                // SCENARIOS-29: the lip of a great crater, clods heaped on each other, one of them as high as the Cover it gives
-                val place = TableLook.of(board)!!; b.skin(place.a.surface, Surface.EARTH_SIDE, place.a.plain); val at = 0.2 * j - 0.1
-                b.pillow(true, z0 - 0.04, z0 + 1.04, cx + at * 0.5, 0.98, g, oh * 0.42, place.earth); b.pillow(j > 0.5, (if (j > 0.5) z0 else x0) + 0.12, (if (j > 0.5) z0 else x0) + 0.86, (if (j > 0.5) cx else cz) + at, 0.62, g, oh * 0.74, place.a.plain)
-                b.pillow(j <= 0.5, (if (j <= 0.5) z0 else x0) + 0.28 + at, (if (j <= 0.5) z0 else x0) + 0.7 + at, if (j <= 0.5) cx else cz, 0.38, g, oh, place.a.plain)
+            Look.DEBRIS -> if (TableLook.of(board) != null) {
+                // SCENARIOS-29: clods or stones heaped on each other, one of them as high as the Cover it gives: a great crater's lip of earth, else what the ruins here are made of
+                val place = TableLook.of(board)!!; val heap = if (board.featureAt(p)?.dress == Dress.CRATER) place.a else place.ruin.rubble; b.skin(heap.surface, heap.surface, heap.plain); val at = 0.2 * j - 0.1
+                b.pillow(true, z0 - 0.04, z0 + 1.04, cx + at * 0.5, 1.04, g, oh * 0.45, heap.plain); b.pillow(j > 0.5, (if (j > 0.5) z0 else x0) + 0.02, (if (j > 0.5) z0 else x0) + 0.98, (if (j > 0.5) cx else cz) + at, 0.84, g, oh * 0.78, heap.plain)
+                b.pillow(j <= 0.5, (if (j <= 0.5) z0 else x0) + 0.12 + at, (if (j <= 0.5) z0 else x0) + 0.88 + at, if (j <= 0.5) cx else cz, 0.66, g, oh, heap.plain)
             } else {
                 b.box(cx - 0.45, cx + 0.1, g, g + oh * 0.5, cz - 0.2, cz + 0.4, 0x4A4038)
                 b.box(cx - 0.1, cx + 0.45, g, g + oh, cz - 0.42, cz + 0.05, 0x5E5246)
