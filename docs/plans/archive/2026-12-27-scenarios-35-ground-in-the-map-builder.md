@@ -55,3 +55,10 @@ Commit: `SCENARIOS: SCENARIOS-35 choose a map's ground in the map builder`.
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (cloud, Sonnet) | Dec 26 11:07 PM | Dec 27 3:40 AM Lima | about 1 h active, the rest waiting on SCENARIOS-29 | PR 287 | done |
+
+## Outcome (2026-12-27)
+**Intent:** choose a map's ground in the map builder.
+**Applied:** all seven steps and the tests, as planned: `MapEdit.setGround`, `MapBuilderState.setGround`, `TableStore.copyOf` (keeps `setting` and `digs`), `MapIo` (`coerceInputValues`), the Ground tab and its tiles in `MapBuilder.kt`, `TerrainKey.loose` and `TableGround.borders`, the texts in both catalogs.
+**Differences:** the tiles' ruin is centred on a table of at least 8" x 6" (the piece did not fit at the plan's spot). Built and tested on GitHub only (no Gradle in the cloud), on the SCENARIOS-29 branch, then moved onto main after PR 291. No screenshots and no 3D comparison were made: the run's picture files could not be downloaded from the cloud session.
+

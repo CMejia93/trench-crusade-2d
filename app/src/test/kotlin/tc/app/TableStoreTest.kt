@@ -29,8 +29,9 @@ class TableStoreTest {
     @After fun clean() { raw.edit().clear().commit() }
 
     @Test fun everyBuiltInTableSurvivesACopy() {
-        for (l in Maps.all) {
+        for (l in Maps.all + tc.engine.sim.Places.crossroads.with(id = "set", setting = tc.engine.sim.Setting.CLAY)) {
             val own = TableStore.copyOf(device, l, "Mine ${l.id}")
+            assertEquals(l.id, l.setting to l.digs, own.setting to own.digs)
             assertTrue(own.id.startsWith("own-"))
             assertTrue(TableStore.save(device, own, MapState.READY))
             val back = TableStore.all(device).single { it.id == own.id }
@@ -39,7 +40,7 @@ class TableStoreTest {
             assertEquals(MapIo.toJson(own), MapIo.toJson(back.layout!!))
             assertEquals("no texts of the built-in table", "", back.layout.blurb + back.layout.scene + back.layout.logic)
         }
-        assertEquals(Maps.all.size, TableStore.all(device).size)
+        assertEquals(Maps.all.size + 1, TableStore.all(device).size)
     }
 
     @Test fun aNewNameKeepsTheId() {
@@ -86,6 +87,7 @@ class TableStoreTest {
         val first = TableStore.import(device, "  $text\n") as MapImport.Done
         assertEquals(own.id, first.map.id)
         assertFalse(first.wallsChanged)
+        assertEquals(own.setting, first.map.setting)
         assertEquals(text, MapIo.toJson(TableStore.all(device).single().layout!!))
         assertEquals("Shared", (TableStore.import(device, text) as MapImport.Already).name)
         // renamed here: still the same map

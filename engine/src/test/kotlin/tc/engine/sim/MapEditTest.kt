@@ -147,4 +147,23 @@ class MapEditTest {
             assertEquals(listOf(t, (t + 2) % 4), Maps.board(l).features.filter { it.pairId == "p1" }.sortedBy { it.id }.map { it.turn })
         }
     }
+
+    /** SCENARIOS-35: the ground is looks only (Rulebook p.79: a table's terrain is its pieces). */
+    @Test fun theGroundChangesNothingOnTheBoard() {
+        val l = ok(MapEdit.place(ok(MapEdit.place(empty, p("l-wall"), 8, 5)).layout, p("redoubt", "8"), 14, 14)).layout
+        fun all(of: MapLayout): List<Any?> = Maps.board(of).let { b ->
+            (0 until b.width).flatMap { x -> (0 until b.height).map { y -> Pos(x, y).let { listOf(b.at(it), b.heightAt(it), b.obstacleAt(it), b.lookAt(it)) } } } +
+                b.features.map { listOf(it.id, it.cells, it.objectiveMarker) } + b.decks.keys
+        }
+        for (s in Setting.entries) {
+            val on = ok(MapEdit.setGround(l, s)).layout
+            assertEquals(s, on.setting); assertEquals(all(l), all(on), "$s")
+            var next = ok(MapEdit.place(on, p("craters"), 2, 20)).layout
+            next = ok(MapEdit.move(next, "p1", 4, 5)).layout
+            next = ok(MapEdit.turn(next, "p1")).layout
+            next = ok(MapEdit.setMirror(next, false)).layout
+            next = ok(MapEdit.setMirror(next, true)).layout
+            assertEquals(s, next.setting)
+        }
+    }
 }

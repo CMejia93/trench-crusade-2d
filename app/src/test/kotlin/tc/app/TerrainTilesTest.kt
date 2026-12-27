@@ -42,8 +42,8 @@ class TerrainTilesTest {
         return bmp.asAndroidBitmap()
     }
 
-    private fun table(board: Board, c: Float, props: Boolean) = draw((board.width * c).toInt(), (board.height * c).toInt()) {
-        drawGround(board, c, pen, true, props, 0 until board.width, 0 until board.height)
+    private fun table(board: Board, c: Float, props: Boolean, loose: Boolean = true) = draw((board.width * c).toInt(), (board.height * c).toInt()) {
+        drawGround(board, c, pen, true, props, 0 until board.width, 0 until board.height, loose)
     }
 
     /** At one screen pixel to a texel, a run of cells shows the tile itself: every cell cut at its own place, so neighbours join. */
@@ -149,5 +149,22 @@ class TerrainTilesTest {
         val wide = piece(tc.engine.sim.TerrainPieces.wireField(7, 2)); val tall = piece(tc.engine.sim.TerrainPieces.wireField(7, 2).rotated90())
         // the middle of the first cell of each: the same wire, a quarter round
         assertTrue((0 until 44 * 44).count { wide.getPixel(50 + it % 44, 50 + it / 44) != tall.getPixel(50 + it % 44, 50 + it / 44) } > 300)
+    }
+
+    /** SCENARIOS-35: the map builder leaves the loose things out: the ground still shows, and a piece set down changes nothing far from it. */
+    @Test fun withoutLooseThingsTheFarCornerStaysAsItWas() {
+        val pillar = tc.engine.sim.PieceCatalog.entry("pillar")!!.piece()!!
+        fun board(s: tc.engine.sim.Setting, placed: Boolean) = Maps.board(tc.engine.sim.MapLayout("p", "P", 36, 36,
+            if (placed) listOf(tc.engine.sim.Placement(pillar, 1, 1, single = true)) else emptyList(), zone = 0, setting = s))
+        fun far(s: tc.engine.sim.Setting, placed: Boolean, loose: Boolean): List<Int> {
+            val bmp = table(board(s, placed), 8f, props = false, loose = loose)
+            val all = IntArray(96 * 96); bmp.getPixels(all, 0, 96, bmp.width - 96, bmp.height - 96, 96, 96)
+            return all.toList()
+        }
+        val plain = far(tc.engine.sim.Setting.PLAIN, false, false)
+        for (s in tc.engine.sim.Setting.entries) {
+            if (s != tc.engine.sim.Setting.PLAIN) assertTrue("$s shows", far(s, false, false) != plain)
+            assertEquals("$s", far(s, false, false), far(s, true, false))
+        }
     }
 }

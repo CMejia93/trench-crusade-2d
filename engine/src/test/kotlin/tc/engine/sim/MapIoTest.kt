@@ -88,4 +88,14 @@ class MapIoTest {
         assertEquals(0, Json.decodeFromString(TerrainFeature.serializer(), old).turn)
     }
     private val wire = Json { allowStructuredMapKeys = true }
+
+    /** SCENARIOS-35: a ground added by a later version does not make the map unreadable. */
+    @Test fun anUnknownGroundOpensPlain() {
+        val l = Places.crossroads.with(setting = Setting.FOREST)
+        val text = MapIo.toJson(l)
+        assertTrue("\"FOREST\"" in text)
+        val back = MapIo.fromJson(text.replace("\"FOREST\"", "\"MOONSCAPE\""))
+        assertEquals(Setting.PLAIN, back.setting)
+        assertEquals(MapIo.toJson(l.with(setting = Setting.PLAIN)), MapIo.toJson(back))
+    }
 }
