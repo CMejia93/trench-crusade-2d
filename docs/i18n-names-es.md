@@ -8,15 +8,15 @@ Choices: proper names stay (Moloch, Beelzebub, Alamut); foreign words stay (Jezz
 
 | Kind | Names | Status |
 |---|---|---|
-| Models | 89 | approved |
+| Models | 90 | approved; 1 new in SCENARIOS-26 (2026-12-26) not yet reviewed by Christian |
 | Factions | 9 | approved |
 | Warband variants | 24 | approved |
-| Scenarios | 5 | 4 approved; 1 new in SCENARIOS-24 (2026-12-26) not yet reviewed by Christian |
-| Glorious Deeds (kind `deed`) | 19 | new in APP-173 (2026-12-22) and 4 in SCENARIOS-24 (2026-12-26), not yet reviewed by Christian |
-| Maps | 15 | 3 approved; 5 generated tables (SCENARIOS-7, 2026-12-22), the 6 places of SCENARIOS-21 (2026-12-25) and 1 of SCENARIOS-24 (2026-12-26) not yet reviewed by Christian; the hand-made tables before them removed |
+| Scenarios | 6 | 4 approved; 1 new in SCENARIOS-24 (2026-12-26) not yet reviewed by Christian; 1 new in SCENARIOS-26 (2026-12-26) not yet reviewed by Christian |
+| Glorious Deeds (kind `deed`) | 23 | new in APP-173 (2026-12-22) and 4 in SCENARIOS-24 (2026-12-26), not yet reviewed by Christian; 4 new in SCENARIOS-26 (2026-12-26) not yet reviewed by Christian |
+| Maps | 16 | 3 approved; 5 generated tables (SCENARIOS-7, 2026-12-22), the 6 places of SCENARIOS-21 (2026-12-25) and 1 of SCENARIOS-24 (2026-12-26) not yet reviewed by Christian; the hand-made tables before them removed; 1 new in SCENARIOS-26 (2026-12-26) not yet reviewed by Christian |
 | Terrain pieces | 192 | 78 approved; 9 new in SCENARIOS-3 (2026-12-19), 25 new in SCENARIOS-6, 14 new in SCENARIOS-7 and 4 new in MOVE-17 (2026-12-21), 61 new in SCENARIOS-21 (2026-12-25) and 1 in SCENARIOS-24 (2026-12-26) not yet reviewed by Christian |
-| Weapons | 141 | approved; 6 new in RULES-37 (2026-12-26) not yet reviewed by Christian |
-| Rules, abilities, spells, equipment | 424 | approved; 10 new in RULES-37 (2026-12-26) not yet reviewed by Christian |
+| Weapons | 144 | approved; 6 new in RULES-37 (2026-12-26) not yet reviewed by Christian; 3 new in SCENARIOS-26 (2026-12-26) not yet reviewed by Christian |
+| Rules, abilities, spells, equipment | 432 | approved; 10 new in RULES-37 (2026-12-26) not yet reviewed by Christian; 8 new in SCENARIOS-26 (2026-12-26) not yet reviewed by Christian |
 | Item card rules (kind `card`, `docs/i18n-card-rules-es.md`) | 192 | approved 2026-12-19; 2 new in SIM-25 G3 and 2 in APP-158 and 22 in RULES-37 (2026-12-26) not yet reviewed by Christian |
 
 ## Models
@@ -47,6 +47,7 @@ Choices: proper names stay (Moloch, Beelzebub, Alamut); foreign words stay (Jezz
 | Death Commando | Comando de la muerte | death-commando |
 | Dervish | Derviche | dervish |
 | Desecrated Saint | Santo profanado | desecrated-saint |
+| Dragon | Dragón (SCENARIOS-26, to review) | dragon |
 | Drowned Chorister | Corista ahogado | drowned-chorister |
 | Ecclesiastic Prisoner | Prisionero eclesiástico | ecclesiastic-prisoner, procession-ecclesiastic-prisoner |
 | Executor | Ejecutor | executor |
@@ -164,6 +165,7 @@ Choices: proper names stay (Moloch, Beelzebub, Alamut); foreign words stay (Jezz
 | I - Claim No Man's Land | I - Reclamar la tierra de nadie | I |
 | IV - Trench Warfare | IV - Guerra de trincheras (SCENARIOS-24, to review) | IV |
 | IX - Fields of Glory | IX - Campos de gloria | IX |
+| VI - Dragon Hunt | VI - Caza del dragón (SCENARIOS-26, to review) | VI |
 | XII - Great War | XII - Gran Guerra | XII |
 
 ## Deeds
@@ -174,18 +176,22 @@ Added by APP-173 (2026-12-22), **not yet reviewed by Christian**. Petty Noble (C
 |---|---|---|
 | Bloodletting | Derramamiento de sangre | bloodletting |
 | Death From Above | Muerte desde el cielo | death-from-above |
+| Dragon Slayer | Matadragones (SCENARIOS-26, to review) | dragon-slayer |
 | Elite Hunter | Cazador de élites | elite-hunter |
+| Fire with Fire | Fuego contra fuego (SCENARIOS-26, to review) | fire-with-fire |
 | Good Hunting | Buena caza (SCENARIOS-24, to review) | good-hunting |
 | Headshot | Tiro a la cabeza (SCENARIOS-24, to review) | headshot |
 | Hold Your Ground | Mantened la posición | hold-your-ground |
 | Into the Trenches! | ¡A las trincheras! (SCENARIOS-24, to review) | into-the-trenches |
 | Lord of War | Señor de la guerra | lord-of-war |
 | No Escape | Sin escapatoria | no-escape |
+| Off My Back | Fuera de mi lomo (SCENARIOS-26, to review) | off-my-back |
 | Personal Revenge | Venganza personal | personal-revenge |
 | Reaper | Segador | reaper |
 | Resist and Bite | Resistir y morder | resist-and-bite |
 | Risk It All | Arriesgarlo todo | risk-it-all |
 | Sharpshooter | Tirador de élite | sharpshooter |
+| Skewed Priorities | Prioridades torcidas (SCENARIOS-26, to review) | skewed-priorities |
 | Suicidal Bravery | Valentía suicida | suicidal-bravery |
 | Survive to Tell the Tale | Vivir para contarlo (SCENARIOS-24, to review) | survive-to-tell-the-tale |
 | The Other Dragon | El otro dragón | the-other-dragon |
@@ -206,6 +212,7 @@ Added by APP-173 (2026-12-22), **not yet reviewed by Christian**. Petty Noble (C
 | The Train Station | La estación de tren (SCENARIOS-21, to review) | train-station |
 | The Canal Docks | Los muelles del canal (SCENARIOS-21, to review) | canal-docks |
 | Trench Line | Línea de trincheras (SCENARIOS-24, to review) | trench-line |
+| Scorched Fields | Campos calcinados (SCENARIOS-26, to review) | scorched-fields |
 | Burnt Convoy | Convoy calcinado (SCENARIOS-7 P4, to review) | burnt-convoy |
 | Angel's Rest | Descanso del ángel (SCENARIOS-7 P4, to review) | angels-rest |
 | Four Towers | Cuatro torres (SCENARIOS-7 P4, to review) | four-towers |
@@ -445,6 +452,7 @@ The screens do not show piece names today; drafted in case they ever do.
 | Corruption Belcher | Eructador de corrupción | corruption-belcher |
 | Crushing Blows | Golpes aplastantes | crushing-blows |
 | De-Coronate (Usurper's Saw-Wire) | Descoronar (alambre-sierra del usurpador) | de-coronate |
+| Deadly Teeth and Claws | Dientes y garras mortales (SCENARIOS-26, to review) | dragon-teeth-and-claws |
 | Demonic Aura Grenade | Granada de aura demoníaca | demonic-aura-grenade |
 | Desidian Matchlock | Arcabuz de mecha desidiano | desidian-matchlock |
 | Desidian Matchlock (melee) | Arcabuz de mecha desidiano (cuerpo a cuerpo) | desidian-matchlock-melee |
@@ -452,6 +460,7 @@ The screens do not show piece names today; drafted in case they ever do.
 | Executioner's Axe | Hacha de verdugo | executioners-axe |
 | Feeble Flailing | Manotazos débiles | feeble-flailing-attack |
 | Fiendbound Gatling Gun | Gatling Endemoniada | fiendbound-gatling-gun |
+| Fire Breath | Aliento de fuego (SCENARIOS-26, to review) | dragon-fire-breath |
 | Flail/Scourge | Mayal/látigo | flail-scourge |
 | Flame Cannon | Cañón de llamas | flame-cannon |
 | Flamethrower | Lanzallamas | flamethrower |
@@ -538,6 +547,7 @@ The screens do not show piece names today; drafted in case they ever do.
 | Submachine Gun | Subfusil | submachine-gun |
 | Sultanate Grand Cannon | Gran Cañón del Sultanato | grand-cannon |
 | Sword/Axe | Espada/hacha | sword-axe |
+| Tail Swipe (attack) | Coletazo (ataque) (SCENARIOS-26, to review) | dragon-tail-swipe |
 | Tank-Splitter Sword | Espada parte-tanques | tank-splitter-sword |
 | Tartarus Claws | Garras del Tártaro | tartarus-claws |
 | Teeth & Claws | Dientes & garras | grail-hound-teeth |
@@ -645,6 +655,7 @@ The screens do not show piece names today; drafted in case they ever do.
 | Chewa | Chewa | chewa |
 | Chosen Sons | Hijos elegidos | chosen-sons |
 | Chthonic Vessel (1 Glory) | Vasija ctónica | chthonic-vessel |
+| Clear the Field | Despejar el campo (SCENARIOS-26, to review) | clear-the-field |
 | Cloak of Alamut | Capa de Alamut | cloak-of-alamut |
 | Cloak of the Morningstar (3 Glory) | Capa del lucero del alba | cloak-of-the-morningstar |
 | Combat Helmet | Casco de combate | combat-helmet |
@@ -662,11 +673,13 @@ The screens do not show piece names today; drafted in case they ever do.
 | Craven Vassalage (Moloch) | Vasallaje cobarde (Moloch) | craven-vassalage-moloch |
 | Crown of Hellfire | Corona de fuego infernal | crown-of-hellfire |
 | Cruel Helmet | Yelmo cruel | cruel-helmet |
+| Crushed | Aplastar (SCENARIOS-26, to review) | crushed |
 | Cup of Filth | Copa de inmundicia | cup-of-filth |
 | Daemonium Meridianum | Daemonium Meridianum | daemonium-meridianum |
 | Damascus Armour | Armadura de Damasco | damascus-armour |
 | Dark Blessing | Bendición oscura | dark-blessing |
 | Day of His Wrath ACTION | Día de su ira (ACTION) | day-of-his-wrath |
+| Defiant | Desafiante (SCENARIOS-26, to review) | defiant |
 | Defuse Mine | Desactivar mina | defuse-mine |
 | Devour the Guilty ACTION | Devorar al culpable (ACTION) | devour-the-guilty |
 | Dignified Conduct | Conducta digna | dignified-conduct |
@@ -778,6 +791,7 @@ The screens do not show piece names today; drafted in case they ever do.
 | Hyssop Weave | Tejido de hisopo | hyssop-weave |
 | Incendiary Ammunition | Munición incendiaria | incendiary-ammunition |
 | Indolent Elite | Élite indolente | starving-elite |
+| Inexorable | Inexorable (SCENARIOS-26, to review) | inexorable |
 | Infected Proboscis | Probóscide infectada | infected-proboscis |
 | Infection Markers | Marcadores de infección | infection-markers |
 | Infernal Brand | Marca infernal | infernal-brand |
@@ -814,6 +828,7 @@ The screens do not show piece names today; drafted in case they ever do.
 | Light Skirmishers | Escaramuzadores ligeros | light-skirmishers |
 | Light of Samael | Luz de Samael | light-of-samael |
 | Living Battering Ram | Ariete viviente | living-battering-ram |
+| Living Battlefield | Campo de batalla viviente (SCENARIOS-26, to review) | living-battlefield |
 | Locust Gait | Andar de langosta | locust-gait |
 | Loose Formation (SKIRMISHER) | Formación abierta (SKIRMISHER) | loose-formation |
 | Loping Dash | Carrera a zancadas | loping-dash |
@@ -921,6 +936,7 @@ The screens do not show piece names today; drafted in case they ever do.
 | Short-Range Marksmanship | Puntería a corta distancia | short-range-marksmanship |
 | Shroud of Balak | Sudario de Balak | shroud-of-balak |
 | Siege Jezzail Teams | Equipos de jezzail de asedio | siege-jezzail-teams |
+| Siege Weapon | Arma de asedio (SCENARIOS-26, to review) | siege-weapon |
 | Sin Markers | Marcadores de pecado | sin-markers |
 | Slavemaster | Amo de esclavos | slavemaster |
 | Slothful | Perezoso | slothful |
@@ -941,6 +957,7 @@ The screens do not show piece names today; drafted in case they ever do.
 | Supreme Pontiff's Crucifix | Crucifijo del Sumo Pontífice | supreme-pontiffs-crucifix |
 | Swiss Guard (NEGATE FEAR) | Guardia Suiza (NEGATE FEAR) | swiss-guard |
 | Sworn Brethren (Fireteam) | Hermanos juramentados (Fireteam) | sworn-brethren |
+| Tail Swipe | Coletazo (SCENARIOS-26, to review) | tail-swipe |
 | The Mark of Cain | La Marca de Caín | mark-of-cain |
 | TOUGH | TOUGH | tough, tough-keyword |
 | Tabot | Tabot | tabot |
@@ -970,6 +987,7 @@ The screens do not show piece names today; drafted in case they ever do.
 | Undead Fortitude | Entereza de no muerto | undead-fortitude |
 | Undead Horror | Horror no muerto | undead-horror |
 | Undo Creation | Deshacer la Creación | undo-creation |
+| Undying | Imperecedero (SCENARIOS-26, to review) | undying |
 | Unholy Hymns | Himnos impíos | unholy-hymns |
 | Unholy Relic | Reliquia impía | unholy-relic |
 | Unholy Trinket | Baratija impía | unholy-trinket |
