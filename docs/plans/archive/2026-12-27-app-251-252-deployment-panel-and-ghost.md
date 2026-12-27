@@ -45,9 +45,16 @@ Commit: `APP: APP-252 a ghost of the model while a place is chosen`.
 **APP-252**
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (cloud, Opus) | 2026-12-27T18:18:25-05:00 | 2026-12-27T18:51:20-05:00 | 32 min | ce27a52, PR 314 | done |
 
 ## Outcome APP-251 (2026-12-27)
 - **Intent:** the deploy-the-rest button becomes an "Auto" card that always shows; no ⓘ under the cards; each unit's number off its figure.
 - **Applied:** `HudDeployRow.kt` (`AutoCard`, `CardFoot`), `DEPLOY_ROW_H` 136 to 114 dp, texts `ui.hud.deploy.auto` and `.keep`. Commit 3a2b8ea, PR 313. Tests: `HudLayoutTest` (12 units at 360x640 and 640x360).
 - **Differs:** the number is in the card's bottom left corner beside the base size, not in the figure's cell, where it still covered the figure. A gun battery's count is there too. The old sidebar (classic layout) keeps "Deploy rest".
 - **Left out:** nothing. **Phone test:** none (smoke check, steps 3 and 4).
+
+## Outcome APP-252 (2026-12-27)
+- **Intent:** while a place is chosen for a model, show the model itself standing there, not only a disc.
+- **Applied:** `PlaceDraw` (`MoveDraw.kt`) carries the model, the place and whether it is refused to both views. 3D: `TableRenderer.setGhosts` takes a model that is not on the table yet and gives its ghost its own sheet, or the stand-in figure until the sheet comes; it idles and faces the middle of the table as the placed model will. 2D: `ghostToken` over the disc. ✔ keeps the ghost until the table has the model. Commit ce27a52, PR 314. Tests: `TableRendererTest` (two), `SelectionTest` (one).
+- **Differs:** 30% faded, not half, with a stronger red than a Move's, and a ring without its fill in 3D: at the deployment zoom the half-faded figure could hardly be seen. In 2D the disc stays under the token for the same reason. A model carried over a place it cannot take now shows red there (before: no ghost, a token under the finger); gun batteries and the Altar are as before.
+- **Left out:** nothing. **Phone test:** none (smoke check, step 3).
