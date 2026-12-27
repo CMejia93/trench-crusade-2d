@@ -2,7 +2,7 @@
 
 Written against 77a43ee (planning conversation). No code changed.
 
-**Lane, model, size:** a pull request each, no gate. APP-254 [CODE] [Opus], 60-75 min. APP-255 [THREAD] [Opus], 2 to 2.5 h.
+**Lane, model, size:** a pull request each, no gate. APP-254 [CODE] [Opus], 75-90 min. APP-255 [THREAD] [Opus], 2 to 2.5 h.
 **Waits:** APP-253, then in number order. `PROTOCOL` 25 for APP-255 (step 4).
 **Collisions checked (77a43ee):** all six items of 2026-12-27 (APP-250 to 255) touch `GameScreen.kt`, so they run one at a time, in number order. APP-248 (PR 311, in progress): `UnitFigure.kt`, `Platform.web.kt`, `Table3d.web.kt`; start after it is merged. Old open PRs 146 (APP-164) and 147 (APP-167): `GameScreen.kt`, `HudCamera.kt`, `Board.kt`, `HdBoard.kt`, `InteractiveSession.kt`; they rebase on this work. APP-28 H7 (removes the Classic layout) edits `GameScreen.kt` and `Sidebar.kt`: ordered. APP-103 (badges in `HudActionBar.kt`): ordered.
 
@@ -12,16 +12,17 @@ Written against 77a43ee (planning conversation). No code changed.
 - "Remove the dice roll panel drawer, make it a button at the top of the screen."
 - "Replace the small force panel with a larger one that uses most of the screen (like the pause panel) to display the information of both warbands models (faction, variant, models, model quantity)."
 - "When displaying the full model status panel use most of the screen like the pause panel"
+- "the deploy panel also moves to the bottom in landscape" (answering how the first line was read)
 
 ## APP-254: landscape
 Files: `GameScreen.kt`, `HudCamera.kt` (`HudLayout`), `HudDeployRow.kt`, `HudStatPanel.kt`, `HudLayoutTest`, `ModelSheetTest`.
-1. **The panel to choose a unit to activate** (`HudPickRow`) is a row along the bottom edge in landscape too, sliding up from it, "Activate" at its end. Read as this panel only: the deployment panel stays a column at the left, where it leaves the table its height. The Turn panel and the scoreboard rise above the row as they do in portrait (`counterLift`); `hudInsets` count it at the bottom, so the camera centres in what is left.
+1. **Both panels, to deploy (`HudDeployRow`) and to choose a unit to activate (`HudPickRow`),** are a row along the bottom edge in landscape too, sliding up from it, with "Auto" or "Activate" fixed at the right end. The column at the left goes: the `column` parameter, `DEPLOY_COL_W` and `leftPanel` for these two, with `HudLayout.edgeOf(HudPanel.DEPLOY, …)` BOTTOM in both orientations. The bar with ✔ and ✕ while a unit is placed (`HudPlaceBar`) and the notes stand clear of the row. The Turn panel and the scoreboard rise above the row as they do in portrait (`counterLift`); `hudInsets` count it at the bottom, so the camera centres in what is left.
 2. **The summary of a unit** (`HudStatPanel`) stands at the top centre in landscape, its top edge just under the row of buttons, whatever side it was on. Portrait does not change. The roll strip and the odds bars start below it when both show; if they do not fit, the summary gives way, since the dice matter then.
 3. **Small phones:** at 640x360 the summary, the row and the buttons must fit with table to be seen between: use the lower cards of APP-251, and show the summary wide and low (two columns of stats). `statRect` and `statHeight` say the room.
-4. **Tests** at 640x360, 800x360 and 1280x800: the row touches the bottom; the summary is centred and below the buttons; nothing covers "Activate", the Turn panel or the scoreboard; portrait numbers are as before.
+4. **Tests** at 640x360, 800x360 and 1280x800: both rows touch the bottom and nothing is left at the left edge; the Auto card is on the screen before and after scrolling; a place in the Deployment Zone nearest the bottom can still be brought clear of the row and chosen; the summary is centred and below the buttons; nothing covers "Activate", the Turn panel or the scoreboard; portrait numbers are as before.
 
-**07:** reword the activation line for landscape.
-Commit: `APP: APP-254 landscape: activation from the bottom, unit summary at the top centre`.
+**07:** reword the deployment and activation lines for landscape.
+Commit: `APP: APP-254 landscape: deployment and activation from the bottom, unit summary at the top centre`.
 
 ## APP-255: full-screen panels
 Files: `GameScreen.kt`, `HudRollHistory.kt`, `HudModelSheet.kt`, `HudActionBar.kt`, a new `HudForces.kt`, `HudCamera.kt`, `Simulator.kt` (`Warband`), `Roster.kt`, `CampaignRoster.kt`, `Protocol.kt`, the texts.

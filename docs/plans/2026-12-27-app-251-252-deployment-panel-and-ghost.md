@@ -15,7 +15,7 @@ Written against 77a43ee (planning conversation). No code changed.
 ## APP-251: the deployment cards
 Files: `HudDeployRow.kt`, `HudCamera.kt` (`HudLayout` numbers), `GameScreen.kt`, `en.json`, `es.json`, `HudLayoutTest`, `SelectionTest`.
 1. **Auto card.** `RowButton` becomes a card with the size, frame and padding of `RowToken`: ⚡ where the figure is, "Auto" in both languages where the name is. Tag `hud-deploy-rest` and what it does stay. In a redeploy (`prompt.redeploy`) the same card says "Keep" / "Dejar".
-2. **Always showing.** It stands outside the scrolling list: fixed at the right end in portrait, fixed at the bottom of the column in landscape, while the units scroll beside or above it. The list ends where the card begins, so no unit is under it.
+2. **Always showing.** It stands outside the scrolling list: fixed at the right end in portrait, fixed at the bottom of the column in landscape, while the units scroll beside or above it. (APP-254 turns the landscape column into the same row as portrait, so spend nothing extra on the column.) The list ends where the card begins, so no unit is under it.
 3. **No ⓘ** under the cards; `hud-deploy-info` goes. The status stays reachable: the bar shown after a unit is placed has its own ⓘ. The panel to choose a unit to activate uses the same card and loses it too; its summary panel has "Full status".
 4. **The number** (`TokenBadge`) is drawn after the figure, in the bottom left corner of the figure's cell, about 18 dp, so it reads over the picture. Same in both panels and for guns (`GunToken`).
 5. **Smaller cards:** lower `DEPLOY_ROW_H` by what the ⓘ took; `deployRoom()` and the insets follow. APP-254 needs that height.
