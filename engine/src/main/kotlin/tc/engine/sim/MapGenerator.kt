@@ -43,13 +43,15 @@ data class MapProfile(
          */
         val SQUARE_36 = MapProfile("square-36", "No Man's Land 36x36", playW = 24, playH = 36, zone = 6, objectiveDx = 6, objectiveDy = 12,
             majorPairs = 0..2, coverPairs = 4..7, hazardPairs = 0..1, smokeClouds = 1, strictTables = true)
-        val SQUARE_48 = MapProfile("square-48", "No Man's Land 48x48", playW = 48, playH = 48, objectiveDx = 9, objectiveDy = 11, majorPairs = 7..10, coverPairs = 10..14, hazardPairs = 2..3)
+        /** SCENARIOS-25: a 48" square (Rulebook p.84) by the same rules: 6" zones (Christian, 2026-12-26), 36" between them, twice the No Man's Land to fill. */
+        val SQUARE_48 = MapProfile("square-48", "No Man's Land 48x48", playW = 36, playH = 48, zone = 6, objectiveDx = 12, objectiveDy = 18,
+            majorPairs = 5..8, coverPairs = 9..13, hazardPairs = 2..3, strictTables = true)
 
         /** The profile a layout was made with, or one matching its size. */
         fun forLayout(l: MapLayout): MapProfile {
             val base = listOf(LEGACY_43x37, SQUARE_36, SQUARE_48).firstOrNull { it.width == l.w && it.height == l.h } ?: LEGACY_43x37.copy(id = "custom", playW = l.w - 2 * l.zone, playH = l.h, zone = l.zone)
             val markers = Maps.board(l).objectiveFeatures.size
-            return base.copy(objectiveFeatures = markers, strictTables = l in Maps.places || l.profileId == SQUARE_36.id)
+            return base.copy(objectiveFeatures = markers, strictTables = l in Maps.places || l === Maps.armouredTrain || l.profileId == SQUARE_36.id || l.profileId == SQUARE_48.id)
         }
     }
 }

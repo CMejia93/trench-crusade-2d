@@ -118,6 +118,8 @@ enum class FeatureKind {
 @Serializable enum class Dress { WAGON, STONEWORK, WATER_TOWER, CHIMNEY, COAL, CRANE, CANAL, BARGE, FOUNTAIN, WINDMILL,
     /** SCENARIOS-29 ([BattlefieldPieces]). */
     PILLBOX, GUN_PIT, FELLED_TREE, CRATER, LANDSHIP, SPOIL, STRONGPOINT,
+    /** SCENARIOS-25: a railway embankment; its sides are Open terrain in every game ([Board.openSides]). */
+    EMBANKMENT,
     /** SCENARIOS-29: what a ruin was, on a table with a [Setting]: field stone, plaster over brick, factory brick, dressed stone; and two landmarks. New ones at the end. */
     COTTAGE, FARMHOUSE, FACTORY, CHURCH, FORT, CROSS, SHRINE }
 

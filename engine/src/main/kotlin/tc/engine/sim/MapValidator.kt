@@ -162,7 +162,7 @@ object MapValidator {
         fun uneven(p: Pos): Boolean = if (p.up == 0) { val q = Pos(b.width - 1 - p.x, b.height - 1 - p.y)
             b.at(p) != b.at(q) || b.groundAt(p) != b.groundAt(q) || b.obstacleAt(p) != b.obstacleAt(q) || b.isSmoke(p) != b.isSmoke(q) }
             else { val q = Pos(b.width - 1 - p.x, b.height - 1 - p.y, 1); val d = b.decks.getValue(p); val e = b.decks[q]
-                e == null || d.h != e.h || d.t != e.t || d.ob != e.ob || d.post != e.post || (p in b.ladders) != (q in b.ladders) }
+                e == null || d.h != e.h || d.t != e.t || d.ob != e.ob || d.post != e.post || d.solid != e.solid || (p in b.ladders) != (q in b.ladders) }
         val sym = all.firstOrNull(::uneven) ?: b.decks.keys.firstOrNull(::uneven)
         // SCENARIOS-20: a table set piece by piece (a real place) has no twins to compare; what each side pays to reach the objectives says whether it is fair
         val twins = layout?.mirror ?: true

@@ -109,7 +109,7 @@ Christian, 2026-12-26, on P1's sheets: "scenarios don't relly look like real sce
 
 - **Gate:** Christian approved the Gun Line, the Command Post, the Old Front Line and the Tank Graveyard on 2026-12-27. The Broken Fort and the Mine Crater were redrawn after his remarks and wait for his yes: they are not in `Maps.places`, and XI's table and the plain Five Summits stay as they are.
 - **P2:** `Battlefields.kt` holds the four and their pieces, in `Maps.places`. II plays on the Command Post; the plain Broken Manors is gone, and the tests that used it have it as a fixture (`TestTables`). The tests were written with the code, not run failing first.
-- **What moved from the approved layouts:** Gun Line: the middle gun pit 2" west and turned, so it stands as near one zone as the other (it was 3" nearer the right one, the cause of the lean), its shell boxes to its east side, one strip of wire from the south edge to under the observation post. Command Post: one shattered trunk added, to close a line of sight. Old Front Line: a trunk and a patch of shell holes 2" down, one duckboard 2" aside. Tank Graveyard: nothing.
+- **What moved from the approved layouts:** Gun Line: the middle gun pit 2" west and turned, so it stands as near one zone as the other (it was 3" nearer the right one, the cause of the lean), its shell boxes to its east side, one strip of wire from the south edge to under the observation post. Command Post: one shattered trunk added, to close a line of sight; the big stump of the north-west and a small trunk of the north-east changed places, so both northern lanes have as much in the way. Old Front Line: a trunk and a patch of shell holes 2" down, one duckboard 2" aside. Tank Graveyard: nothing.
 - **1,200 games each, home scenario** (same list on both sides, right minus left):
 
 | Battlefield | Scenario | Left | Right | Draws | Right minus left |
@@ -118,11 +118,17 @@ Christian, 2026-12-26, on P1's sheets: "scenarios don't relly look like real sce
 | Gun Line, wire moved | I | 493 | 627 | 80 | +11.2% |
 | **Gun Line, final** | I | 570 | 556 | 74 | **-1.2%** |
 | Command Post, as approved | II | 548 | 607 | 45 | +4.9% |
-| **Command Post, final** | II | 568 | 591 | 41 | **+1.9%** |
+| Command Post, line of sight closed | II | 568 | 591 | 41 | +1.9% |
+| the same after MOVE-23 | II | 536 | 619 | 45 | +6.9% |
+| crates moved to the left, after MOVE-23 | II | 507 | 646 | 47 | +11.6% |
+| **Command Post, final** (stump and trunk changed), after MOVE-24 | II | 542 | 603 | 55 | **+5.1%** |
+| the same with the lookout 2" north, after MOVE-24 | II | 534 | 613 | 53 | +6.6% |
 | Old Front Line, as approved | IX | 433 | 427 | 340 | -0.5% |
 | **Old Front Line, final** | IX | 448 | 418 | 334 | **-2.5%** |
-| **Tank Graveyard, final** | XII | 604 | 563 | 33 | **-3.4%** |
+| Tank Graveyard, as approved | XII | 604 | 563 | 33 | -3.4% |
+| **the same after MOVE-23** | XII | 573 | 587 | 40 | **+1.2%** |
 
-- **400 games each, the other scenarios** (acted on from 10%): Gun Line XII -5.5%; Command Post XII -8.0%; Old Front Line XII +9.3%; Tank Graveyard Elimination +8.3%. Chance alone moves these by about 5 points either way.
+- **After MOVE-23** (climbs take their roll) the Gun Line and the Old Front Line were played 400 times each, +1.8% and +3.0%, not 1,200 again. The Command Post misses the 5% by 0.1 after three tries: SCENARIOS-37 (finding).
+- **400 games each, the other scenarios** (acted on from 10%): Gun Line XII -5.5%; Command Post XII +0.0%; Old Front Line XII +9.3%; Tank Graveyard Elimination +8.3%. Chance alone moves these by about 5 points either way.
 - **Drawing faults the older tests found, fixed:** loose things stood in doorways; a telephone wire and a pillbox door hung lower than a head; a bough of a shattered trunk went into the wreck beside it; with the eye view's cells left out, torn ground and what leaned on a wreck stayed, and bare cells lost bags.
-- **Protocol 21** (SCENARIOS-26 took 20): `BoardDto.setting` and the new `Dress` kinds. Matches saved with 20 or earlier still open.
+- **Protocol 22** (SCENARIOS-26 took 20, SCENARIOS-25 took 21): `BoardDto.setting` and the new `Dress` kinds. Matches saved with 21 or earlier (from 8) still open.

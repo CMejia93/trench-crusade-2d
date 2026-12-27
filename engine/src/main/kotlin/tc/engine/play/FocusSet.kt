@@ -142,7 +142,7 @@ object FocusSet {
                 if (low < TableMeshes.solidTop(board, c) - 0.05) return true
                 // MOVE-17: a deck's planks hide what is under them
                 val d = board.deckOver(c)
-                if (d != null && low < d.h - 0.05 && from.y + dy * (if (dy < 0) t0 else t1) > d.h - tc.engine.sim.Deck.THICKNESS) return true
+                if (d != null && low < d.h - 0.05 && from.y + dy * (if (dy < 0) t0 else t1) > d.low) return true
             }
             if (tmx < tmz) { cx += sx; t0 = tmx; tmx += tdx } else { cz += sz; t0 = tmz; tmz += tdz }
         }

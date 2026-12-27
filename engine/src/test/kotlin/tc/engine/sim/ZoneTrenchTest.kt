@@ -113,13 +113,30 @@ class ZoneTrenchTest {
                 assertTrue(rows.size >= 6, "${l.id} ${f.id}")
                 val left = f.cells.first().x < 10
                 fun scatter(o: TerrainFeature) = o.w <= 2 && o.h <= 2 && o.kind in Maps.CORRIDOR_SCATTER && o.maxHeight <= 2
-                assertTrue(b.features.none { o -> !Maps.isZoneTrench(o) && !Maps.isParapet(o) && !scatter(o) && o.cells.any { it.y in rows && (if (left) it.x < 10 else it.x >= 34) } }, "${l.id} ${f.id} shares rows with a piece")
+                assertTrue(b.features.none { o -> !Maps.isZoneTrench(o) && !Maps.isParapet(o) && !scatter(o) && o.cells.any { it.y in rows && (if (left) it.x < 10 else it.x >= b.width - 10) } }, "${l.id} ${f.id} shares rows with a piece")
             }
             val failed = MapValidator.validate(l).checks.filter { it.hard && !it.passed }
             assertTrue(failed.isEmpty(), "${l.id}: $failed")
         }
         // SCENARIOS-7: the tables keep their zones free, so the trench runs along every one
         assertTrue(Maps.all.filter { it.digs }.all { l -> Maps.board(l).features.any { Maps.isZoneTrench(it) } })
+    }
+
+    /** SCENARIOS-25 (Christian, 2026-12-26: "The deployment zone are always 6 inches deep"): a 48" table has the 36" tables' zones, and a third gap so no bank is over 12" long (Rulebook p.31). */
+    @Test fun `a 48 inch table has the same 6 inch zone trenches`() {
+        val made = (1L..3L).map { (MapGenerator.generate(MapProfile.SQUARE_48, it) as MapGenSuccess).layout }
+        for (l in made + Maps.armouredTrain) {
+            val b = Maps.board(l)
+            assertEquals(listOf(6, 2, 2, 36), listOf(b.zoneDepth, b.rim, b.parapet, b.stripRight - b.stripLeft + 1), l.id)
+            val trenches = b.features.filter { Maps.isZoneTrench(it) }
+            assertEquals(8, trenches.size, l.id); assertEquals(8, b.features.count { Maps.isParapet(it) }, l.id)
+            for (t in trenches) {
+                assertEquals(if (t.cells.first().x < 28) (2..7).toSet() else (48..53).toSet(), t.cells.map { it.x }.toSet(), l.id)
+                assertTrue(t.cells.map { it.y }.toSet().size in 6..12, l.id)
+            }
+            for (y in Maps.zoneTrenchGaps(48)) for (x in 2 until 10) for (p in listOf(Pos(x, y), Pos(55 - x, 47 - y))) assertTrue(b.heightAt(p) == 0 && b.passable(p), "${l.id} $p is a way out")
+        }
+        assertEquals(setOf(9, 10, 11, 24, 25, 26), Maps.zoneTrenchGaps(36), "a 36\" table keeps its two")
     }
 
     @Test fun `a map file from before the book zones gets no trench`() {

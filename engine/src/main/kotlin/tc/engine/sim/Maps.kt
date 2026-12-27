@@ -122,6 +122,42 @@ object Maps {
         scene = "map.trench_line_scene", logic = "map.trench_line_logic", madeFor = listOf("IV"), mirror = false, digs = false,
     )
     /**
+     * SCENARIOS-25: Armoured Train's own table (Rulebook p.84), a 48" square built by the 36" tables' rules, 6" zones too (Christian, 2026-12-26), so 36" lie between them.
+     * The two embankments (12" x 20", 5" high), the bridge that joins them and the three wagons stand in the middle, as the map shows them. Beside the line are the small
+     * station the train was making for and what the crash threw off it; the way along the train and the ways under the bridge stay open on both sides.
+     */
+    val armouredTrain = MapLayout(
+        "derailed-train", "Derailed Train", 48, 48, listOf(
+            S(TP.embankment(), 18, 0, "embankment"),
+            S(TP.railwayWagon().turned(1), 22, 6, "wagon").with(onTopOf = "embankment"),
+            Placement(TP.trainBridge(), 20, 20, central = true, id = "bridge"),
+            Placement(TP.bridgeWagon(), 22, 20, central = true, id = "wagon-mid"),
+            // on the embankments, level with the tracks: what the crash threw out of the train
+            S(TP.boiler(3, "Engine boiler").turned(1), 23, 1, "boiler").with(onTopOf = "embankment"),
+            S(TP.sandbagsV(4), 19, 8, "bank-bags").with(onTopOf = "embankment"),
+            S(TP.barricadeV(3), 28, 7, "bank-planks").with(onTopOf = "embankment"),
+            S(TP.supplyDump(), 26, 15, "bank-dump").with(onTopOf = "embankment"),
+            S(TP.barrels(), 19, 16, "bank-barrels").with(onTopOf = "embankment"),
+            // the station: its house, the platform beside the line, coal and a water tower for the engine
+            S(PlacePieces.building("station-house"), 8, 1, "station"),
+            S(TP.stationPlatform(8).turned(1), 14, 1, "platform"),
+            S(TP.coalHeap(4), 9, 15, "coal"),
+            S(TP.waterTower(), 13, 28, "tower"),
+            // the crash and the fighting: a wagon that rolled down the bank, a ruined house, a gun deck, shell holes, wire and cover
+            S(TP.wagonOnSide().turned(1), 14, 37, "fallen-wagon"),
+            S(PlacePieces.building("gardeners-lodge").with(name = "Ruined house"), 8, 27, "house"),
+            S(TP.gunDeck(6, 4).turned(1), 8, 38, "deck"),
+            S(TP.craterField(4, 3), 13, 11, "craters"),
+            S(TP.sandbagEmplacement(), 14, 16, "post"),
+            S(TP.crateStack(), 14, 20, "crates"),
+            S(TP.crateStack(), 13, 22, "stack"),       // the two stacks and their twins break the line of sight from zone to zone under the bridge
+            S(TP.statue(TerrainPieces.StatueFigure.SAINT), 14, 33, "statue"),
+            S(TP.wireField(4, 2), 8, 45, "wire"),
+        ),
+        "map.derailed_train_blurb", levels = listOf(3, 5, 8),
+        scene = "map.derailed_train_scene", logic = "map.derailed_train_logic", madeFor = listOf("V"),
+    )
+    /**
      * SCENARIOS-26: Dragon Hunt's own table (Rulebook p.86), a plain No Man's Land 40" square with 28" between the zones. The two edges the Dragon comes on from are
      * clear in the middle, 5" and more is left between the pieces it cannot smash, and the zones are not dug: its 120mm base does not fit in a zone trench.
      */
@@ -140,7 +176,7 @@ object Maps {
         scene = "map.scorched_fields_scene", logic = "map.scorched_fields_logic", madeFor = listOf("VI"), digs = false,
     )
     /** SCENARIOS-22: the plain tables of scenarios whose rules ask for pieces no other table has. */
-    val scenarioTables = listOf(fiveSummits, trenchLine, scorchedFields)
+    val scenarioTables = listOf(fiveSummits, trenchLine, armouredTrain, scorchedFields)
 
     /** A generated table of the collection: a profile and a seed, with a name and texts of its own (catalog keys). Its seed gives a legal table at the first attempt. [also]: scenarios it serves beside I. */
     class Preset(val id: String, val name: String, val profile: MapProfile, val seed: Long, val also: List<String> = emptyList())
@@ -235,7 +271,7 @@ object Maps {
                 // MOVE-17: a deck goes over whatever stands there, its own piece or another; two decks never share a cell
                 if (pos.up != 0) {
                     val q = Pos(x, y, 1)
-                    require(decks.put(q, Deck(c.h, c.t, c.ob, c.look, c.post)) == null) { "${l.id}: ${p.name} has a deck over another deck at $x,$y" }
+                    require(decks.put(q, Deck(c.h, c.t, c.ob, c.look, c.post, c.solid)) == null) { "${l.id}: ${p.name} has a deck over another deck at $x,$y" }
                     if (c.ladder) ladders += q
                     d.cells += q
                     continue
@@ -406,8 +442,11 @@ object Maps {
     /** SCENARIOS-5 P3: the id prefix of the zone trench's features, "zone-trench-1-a" and its twin "zone-trench-1-b". */
     const val ZONE_TRENCH_ID = "zone-trench-"
 
-    /** The gap rows of a zone trench on a table [h] high: two 3" gaps a quarter of the way in from each end, the same turned half way round. */
-    fun zoneTrenchGaps(h: Int): Set<Int> = (h / 4 until h / 4 + 3).flatMap { listOf(it, h - 1 - it) }.toSet()
+    /**
+     * The gap rows of a zone trench on a table [h] high: two 3" gaps a quarter of the way in from each end, the same turned half way round. SCENARIOS-25: and one in the
+     * middle where the bank between them would be longer than 12" (Rulebook p.31: a trench's raised ground is 4" to 12" long), on a 48" table.
+     */
+    fun zoneTrenchGaps(h: Int): Set<Int> = ((h / 4 until h / 4 + 3) + (if (h - 2 * (h / 4 + 3) > 12) ((h - 3) / 2 until h / 2) else IntRange.EMPTY)).flatMap { listOf(it, h - 1 - it) }.toSet()
 
     /** The rows of the left zone's trench runs: rows clear of [blocked] rows and the gaps, in runs of at least 6. */
     fun zoneTrenchRuns(h: Int, zone: Int, blocked: (Int) -> Boolean): List<IntRange> {

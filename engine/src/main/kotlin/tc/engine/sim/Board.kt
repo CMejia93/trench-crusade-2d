@@ -37,9 +37,15 @@ data class Pos(val x: Int, val y: Int, val up: Int = 0) {
  * MOVE-17: a deck over a cell: a catwalk, a bridge, an upper floor (treated as a floor of a ruined building, Open terrain: Rulebook p.30), with room under it.
  * Its top is `h` inches above the table and it is [THICKNESS] thick. `t` is OPEN, DIFFICULT (a broken floor) or COVER, with an obstacle of `ob` inches on it
  * (sandbags, a rail). `post`: a post or a wall holds it up here, so it can be climbed from beside this cell (Rulebook p.19).
+ * SCENARIOS-25: `solid`: the inches of solid body under its top, down to the floor it stands on: a wagon 3" high on a bridge 5" up is a deck at 8" with 3" of body,
+ * so the ground, the bridge beside it and its roof need no third level. Its sides are sheer surfaces, climbed like any other.
  */
 @kotlinx.serialization.Serializable
-data class Deck(val h: Int, val t: Terrain = Terrain.OPEN, val ob: Int = 0, val look: Look = Look.NONE, val post: Boolean = false) {
+data class Deck(val h: Int, val t: Terrain = Terrain.OPEN, val ob: Int = 0, val look: Look = Look.NONE, val post: Boolean = false, val solid: Int = 0) {
+    /** The height of its underside. */
+    val low: Double get() = h - solid - THICKNESS
+    /** Something beside this cell can be climbed to its top: a post, a wall, or its own body. */
+    val climbed: Boolean get() = post || solid > 0
     companion object { const val THICKNESS = 0.25 }
 }
 
@@ -162,7 +168,7 @@ class Board(
         total = IntArray(width * height) { ground[it] + obst[it] }
         for ((p, d) in decks) {
             require(p.up == 1 && p.x in 0 until width && p.y in 0 until height) { "a deck off the table: $p" }
-            require(d.h > total[p.y * width + p.x]) { "a deck at ${d.h}\" is not above what stands under it: $p" }
+            require(d.solid >= 0 && d.h - d.solid > total[p.y * width + p.x]) { "a deck at ${d.h}\" is not above what stands under it: $p" }
             require(d.t == Terrain.OPEN || d.t == Terrain.DIFFICULT || d.t == Terrain.COVER) { "a deck of ${d.t}: $p" }
             require(d.ob == 0 || d.t == Terrain.COVER) { "obstacle on a ${d.t} deck: $p" }
             require(d.ob <= MAX_COVER_HEIGHT) { "cover obstacle taller than $MAX_COVER_HEIGHT\"" }
@@ -223,13 +229,13 @@ class Board(
     private fun deck(p: Pos): Deck = (if (p.up == 1) deckAt(p.x, p.y) else null) ?: decks.getValue(p)
     /**
      * MOVE-17: the level at a spot that something standing at height `h` meets there: its deck when the deck's top is no more than 1" above `h` (level with it, a
-     * step up, or below it), else the ground (it is under the deck, or there is none).
+     * step up, or below it), else the ground (it is under the deck, or there is none). SCENARIOS-25: beside a deck's [Deck.solid] body it meets that deck.
      */
     fun surface(x: Int, y: Int, h: Int): Pos {
         return Pos(x, y, surfaceUp(x, y, h))
     }
     /** The level of [surface]. */
-    internal fun surfaceUp(x: Int, y: Int, h: Int): Int { val d = deckAt(x, y); return if (d != null && d.h <= h + 1) 1 else 0 }
+    internal fun surfaceUp(x: Int, y: Int, h: Int): Int { val d = deckAt(x, y); return if (d != null && (d.h <= h + 1 || d.low < h)) 1 else 0 }
     /** MOVE-17: the ground cell at a spot and, where there is one, its deck; none off the table. */
     fun levels(x: Int, y: Int): List<Pos> {
         val g = Pos(x, y)
@@ -239,7 +245,7 @@ class Board(
     /** MOVE-17: a body `body` inches tall fits under the deck at this spot, standing at height `h` (true when no deck is overhead). */
     fun roomUnder(p: Pos, h: Int, body: Double): Boolean {
         val d = deckOver(p) ?: return true
-        return d.h <= h || d.h - Deck.THICKNESS - h + 1e-9 >= body
+        return d.h <= h || d.low - h + 1e-9 >= body
     }
 
     /** SCENARIOS-11: the battlefield's first and last column (inside the [rim]). */
@@ -371,6 +377,8 @@ class Board(
         fun own(dx: Int, dy: Int) = p.step(dx, dy).let { inBounds(it) && featureAt(it) == f } || lineGoesOn(p, dx, dy)
         return CORNERS.filter { (dx, dy) -> lineGoesOn(p, dx, dy) && !own(dx, 0) && !own(0, dy) }
     }
+    /** SCENARIOS-25: the tops of the railway embankments, whose sides are Open terrain (V, Rulebook p.84); a wagon standing on one is no part of it. */
+    val openSides: Set<Pos> by lazy { features.filter { it.dress == Dress.EMBANKMENT }.flatMapTo(HashSet()) { f -> f.cells.filter { featureAt(it) === f } } }
     /** True when some ground is 3" or more above other ground, so Diving Charges can exist at all. */
     val hasDrops: Boolean by lazy { maxOf(total.maxOrNull() ?: 0, decks.values.maxOfOrNull { it.h } ?: 0) - (total.minOrNull() ?: 0) >= 3 }
     /**

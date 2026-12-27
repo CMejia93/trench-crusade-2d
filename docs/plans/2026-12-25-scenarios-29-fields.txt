@@ -60,12 +60,12 @@ a wall-1 8 28 0 | Field wall | w/w/./w/w
 a wall-2 26 21 0 | Field wall | w/w/./w
 a stores-1 9 27 0 | Yard stores | CB
 a stores-2 21 9 0 | Signal stores | CA/C.
-p tree-1 26 9 0 shattered-trunk 1x1
+p tree-1 9 8 0 shattered-trunk 1x1
 p tree-2 24 23 0 shattered-trunk 1x1
 p tree-3 9 34 0 shattered-trunk 2x2
 p tree-6 23 9 0 shattered-trunk 1x1
 p tree-7 13 0 0 shattered-trunk 1x1
-p tree-8 8 8 0 shattered-trunk 2x2
+p tree-8 26 8 0 shattered-trunk 2x2
 p tree-9 12 26 0 shattered-trunk 1x1
 p tree-10 12 14 0 shattered-trunk 1x1
 p tree-4 13 12 0 shattered-trunk 1x1

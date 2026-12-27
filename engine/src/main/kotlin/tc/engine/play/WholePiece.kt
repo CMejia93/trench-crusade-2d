@@ -137,7 +137,7 @@ class WholePiece private constructor(
 
         /** SCENARIOS-20: what is added to the cells of a piece with a [Dress], by what it is made of. Looks only: a crane's arm and a mill's sails stop nobody. */
         private fun dressed(board: Board, f: TerrainFeature): List<WholePiece> {
-            val cells = f.cells.filter { it.up == 0 || f.dress == Dress.BARGE }.map { it.flat }.ifEmpty { return emptyList() }
+            val cells = f.cells.filter { it.up == 0 || f.dress == Dress.BARGE || f.dress == Dress.WAGON }.map { it.flat }.ifEmpty { return emptyList() }
             val out = ArrayList<WholePiece>()
             fun made(of: Surface, plain: Int, y: Double = 0.0, draw: Pen.() -> Unit) { out += Pen(cells, f.turn, y).also(draw).piece(cells, of, plain, onPlinth = true) }
             fun wood(draw: Pen.() -> Unit) = made(Surface.PLANKS, 0x7A5A34, draw = draw)
@@ -147,7 +147,19 @@ class WholePiece private constructor(
                 for (s in listOf(-1.0, 1.0)) { box(-len - out, len + out, y0, y1, s * (wid - 0.02), s * (wid + out), rgb); box(s * (len - 0.02), s * (len + out), y0, y1, -wid, wid, rgb) }
             }
             when (f.dress) {
+                // SCENARIOS-25: the track along the top, sleepers under two rails; the wagon on it stands over its middle
+                Dress.EMBANKMENT -> {
+                    val y = board.groundAt(cells.first()).toDouble()
+                    // the inches of it with no wagon on them: seen from above, the wagon hides the track
+                    val open = cells.map { board.featureAt(it) === f }
+                    fun Pen.track(draw: (Double) -> Unit) = own.forEachIndexed { i, (a, c) -> if (a == 0.5 && open[i]) draw(c) }
+                    made(Surface.PLANKS, 0x7A5A34, y) { track { c -> box(-1.5, 1.5, 0.0, 0.07, c - 0.2, c + 0.2, 0x3E3022) } }
+                    made(Surface.METAL, 0x4A4A3A, y) { track { c -> for (s in listOf(-1.0, 1.0)) box(s - 0.06, s + 0.06, 0.07, 0.2, c - 0.5, c + 0.5, 0x55504A) } }
+                }
                 Dress.WAGON -> {
+                    val y = f.cells.first().let { board.heightAt(it) - 3.0 }                                  // SCENARIOS-25: it may stand on an embankment or a bridge
+                    fun wood(draw: Pen.() -> Unit) = made(Surface.PLANKS, 0x7A5A34, y, draw)
+                    fun iron(draw: Pen.() -> Unit) = made(Surface.METAL, 0x4A4A3A, y, draw)
                     wood { for (s in listOf(-1.0, 1.0)) { box(-1.0, 1.0, 0.72, 2.7, s * wid, s * (wid + 0.07), 0x54291E); box(-0.04, 0.04, 0.72, 2.7, s * wid, s * (wid + 0.1), 0x2E2019) } }
                     iron {
                         band(0.0, 0.62, 0.03, 0x25221F); band(2.86, 2.97, 0.05, 0x3A3430)
