@@ -147,6 +147,13 @@ class Scenario(
             ),
         )
 
+        /** SCENARIOS-25, Rulebook p.84-85: a 48" square with 6" zones (Christian, 2026-12-26). Victory or Death is campaign only. */
+        val V = Scenario(
+            "V", "V - Armoured Train", 5, true,
+            boardFactory = { Maps.board(Maps.armouredTrain) }, mapId = Maps.armouredTrain.id, zoneDepth = Maps.armouredTrain.zone, infiltratorsNormal = true,
+            rules = ScenarioRules(size = Maps.armouredTrain.w),
+        )
+
         /** SCENARIOS-26, Rulebook p.86-88: a 40" table with 28" between the zones, and no objectives. Victory or Death is campaign only. */
         val VI = Scenario(
             "VI", "VI - Dragon Hunt", 4, true,
@@ -182,7 +189,7 @@ class Scenario(
 
         val XII = Scenario("XII", "XII - Great War", 5, false, vpPerTenDucatsTaken = true, boardFactory = { Maps.board(Places.factory) }, mapId = Places.factory.id)
 
-        /** In the book's order, after the app's own. */
+        /** In the book's order, after the app's own. [V] is not in it, so no match or campaign can start it, until it has its crates, its gun and its scoring (SCENARIOS-25, parts 2 and 3). */
         val all = listOf(SKIRMISH, I, II, III, IV, VI, VII, IX, XI, XII)
         fun byId(s: String) = all.firstOrNull { it.id.equals(s, true) || it.name.equals(s, true) } ?: error("unknown scenario '$s' (use ${all.joinToString { it.id }})")
     }

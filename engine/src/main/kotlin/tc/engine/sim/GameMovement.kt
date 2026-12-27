@@ -209,14 +209,14 @@ internal fun GameState.deckBars(from: Pos, to: Pos, m: ModelState?): Boolean {
     if (board.decks.isEmpty()) return false
     val a = standHeight(from, m); val b = standHeight(to, m)
     if (Math.abs(a - b) <= 1) return false
-    if (to.up != 0 && b > a && !board.decks.getValue(to).post && !board.ladderBetween(from, to) && !handholds(from, to, m)) return true
+    if (to.up != 0 && b > a && !board.decks.getValue(to).climbed && !board.ladderBetween(from, to) && !handholds(from, to, m)) return true
     return !overhead(from, maxOf(a, b), m) || !overhead(to, maxOf(a, b), m)
 }
 /** MOVE-17: the body of `m` with its feet at height `h` clears the underside of the deck over the ground cell `c` (true with none there, or on the deck itself). */
 private fun GameState.overhead(c: Pos, h: Int, m: ModelState?): Boolean {
     if (c.up != 0) return true
     val d = board.deckOver(c) ?: return true
-    return d.h - Deck.THICKNESS - h + 1e-9 >= (if (m == null) 0.0 else Geometry.bodyHeight(baseMm(m), heightMm(m)))
+    return d.low - h + 1e-9 >= (if (m == null) 0.0 else Geometry.bodyHeight(baseMm(m), heightMm(m)))
 }
 /** The steps of `m` (its own standing heights, MOVE-6; with no model the cells' heights). A step up of more than 1" is a sheer surface to Climb (a trench wall or a side of a trench's bank of up to 3" is not one, nor a face with a ladder, MOVE-5). */
 fun GameState.climbs(from: Pos, to: Pos, m: ModelState? = null) = standHeight(to, m) - standHeight(from, m) > 1 && !openStep(from, to, m) && !board.ladderBetween(from, to) && !handholds(from, to, m)

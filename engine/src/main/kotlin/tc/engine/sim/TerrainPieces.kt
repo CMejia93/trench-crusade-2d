@@ -7,7 +7,9 @@ import tc.engine.platform.HashMap
  * MOVE-17: a cell keyed with `up` = 1 in a [Piece] is a [Deck]: `h` is its top above the table (never relative to the piece it stands on), `post` a post or wall holding it up.
  */
 /** `ladder` (MOVE-5): a ladder, rungs or a rugged face on the sides of this cell that drop more than 1" (Rulebook p.19: climbed as Open terrain). */
-data class Cell(val t: Terrain, val h: Int = 0, val ob: Int = 0, val look: Look = Look.NONE, val smoke: Boolean = false, val ladder: Boolean = false, val post: Boolean = false)
+data class Cell(val t: Terrain, val h: Int = 0, val ob: Int = 0, val look: Look = Look.NONE, val smoke: Boolean = false, val ladder: Boolean = false, val post: Boolean = false,
+                /** SCENARIOS-25: of a deck cell, its solid body ([Deck.solid]). */
+                val solid: Int = 0)
 
 /**
  * A reusable terrain piece, built from the Terrain Guide of the rulebook (hills, ruined buildings, corner ruins, linear terrain, trenches,
@@ -94,8 +96,8 @@ class Canvas(val w: Int, val h: Int) {
     /** MOVE-5: a ladder (or rugged face) on the sheer sides of the cell already put at (x, y). */
     fun ladder(x: Int, y: Int) { m[Pos(x, y)]?.let { m[Pos(x, y)] = it.copy(ladder = true) } }
     /** MOVE-17: a deck cell over (x, y), its top `ht` inches above the table; the cell under it is left as it is. */
-    fun deck(x: Int, y: Int, ht: Int, post: Boolean = false, t: Terrain = Terrain.OPEN, ob: Int = 0, look: Look = Look.NONE, ladder: Boolean = false) {
-        if (x in 0 until w && y in 0 until h) m[Pos(x, y, 1)] = Cell(t, ht, ob, look, ladder = ladder, post = post)
+    fun deck(x: Int, y: Int, ht: Int, post: Boolean = false, t: Terrain = Terrain.OPEN, ob: Int = 0, look: Look = Look.NONE, ladder: Boolean = false, solid: Int = 0) {
+        if (x in 0 until w && y in 0 until h) m[Pos(x, y, 1)] = Cell(t, ht, ob, look, ladder = ladder, post = post, solid = solid)
     }
     fun build(name: String, about: String = "", sectionRow: Int? = null, kind: FeatureKind? = null, sectionCol: Int? = null, floor: Pavement? = null, dress: Dress? = null) =
         Piece(name, w, h, m.toMap(), about, sectionRow, kind, sectionCol, floor = floor, dress = dress)
@@ -1101,6 +1103,32 @@ object TerrainPieces {
         c.ladder(2, 0); c.ladder(5, 3)
         return c.build(name, "Railway wagon: a flat roof 3\" up, sheer sides, a ladder on each long side", kind = FeatureKind.RAISED_GROUND, dress = Dress.WAGON)
     }
+
+    // SCENARIOS-25: the armoured train of Scenario V (Rulebook p.84)
+
+    /** A raised embankment, 12" x 20" and 5" high, its long sides facing the zones: its sides are Open terrain (p.84), climbed with no Risky roll ([Dress.EMBANKMENT]). */
+    fun embankment(name: String = "Embankment"): Piece {
+        val c = Canvas(12, 20)
+        c.rect(0, 0, 12, 20, Terrain.OPEN, EMBANKMENT)
+        return c.build(name, "Embankment: a top 5\" up, sides crossed as Open terrain", kind = FeatureKind.RAISED_GROUND, dress = Dress.EMBANKMENT)
+    }
+
+    /** The bridge between the two embankments, 8" x 8" at their height, with the place of [bridgeWagon] left out of it: models walk under it from the sides and onto it from its ends (p.84). */
+    fun trainBridge(name: String = "Railway bridge"): Piece {
+        val c = Canvas(8, 8)
+        for (x in 0..7) if (x !in 2..5) for (y in 0..7) c.deck(x, y, EMBANKMENT)
+        return c.build(name, "Railway bridge: a deck 5\" up between two embankments, room under it", kind = FeatureKind.OTHER)
+    }
+
+    /** The wagon that stands on [trainBridge]: a [railwayWagon] turned a quarter, its roof a deck 8" up with 3" of [Deck.solid] body, so there is still room under the bridge. */
+    fun bridgeWagon(name: String = "Railway wagon"): Piece {
+        val c = Canvas(4, 8)
+        for (x in 0..3) for (y in 0..7) c.deck(x, y, EMBANKMENT + 3, solid = 3, ladder = (x == 3 && y == 2) || (x == 0 && y == 5))
+        return c.build(name, "Railway wagon on a bridge: a flat roof 3\" above it, sheer sides, a ladder on each long side", kind = FeatureKind.RAISED_GROUND, dress = Dress.WAGON)
+            .let { p -> Piece(p.name, p.w, p.h, p.cells, p.about, null, p.kind, turn = 1, dress = p.dress) }
+    }
+    /** How high the embankments and the bridge are. */
+    const val EMBANKMENT = 5
 
     /** A wagon thrown on its side and broken in two, 3" high: blocks sight, gives Cover, climbed, not stood on; a 2" gap between the halves. */
     fun wagonOnSide(name: String = "Wagon on its side"): Piece {

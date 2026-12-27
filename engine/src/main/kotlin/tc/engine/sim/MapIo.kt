@@ -15,7 +15,9 @@ import tc.engine.platform.HashMap
 @Serializable data class PosDto(val x: Int, val y: Int, val up: Int = 0)
 @Serializable data class CellDto(val x: Int, val y: Int, val t: String, val h: Int = 0, val ob: Int = 0, val look: String = "NONE", val smoke: Boolean = false, val ladder: Boolean = false,
     /** MOVE-17 (schema 3): 1 for a deck over this cell, `h` its top; `post`: something holds it up here. */
-    val up: Int = 0, val post: Boolean = false)
+    val up: Int = 0, val post: Boolean = false,
+    /** SCENARIOS-25: a deck's solid body ([Deck.solid]). */
+    val solid: Int = 0)
 @Serializable data class FeatureDto(
     val id: String, val kind: String, val name: String, val cells: List<CellDto>,
     val objectiveMarker: PosDto? = null, val fixed: Boolean = false, val placedOnId: String? = null, val pairId: String? = null,
@@ -71,14 +73,14 @@ object MapIo {
     private val json = Json { ignoreUnknownKeys = true }
 
     private fun toDto(p: Piece) = PieceDto(p.name, p.featureKind.name, p.w, p.h, p.sectionRow, p.sectionCol, p.ref, p.turn.takeIf { p.ref == null && it != 0 },
-        p.cells.entries.sortedWith(compareBy({ it.key.y }, { it.key.x }, { it.key.up })).map { (q, c) -> CellDto(q.x, q.y, c.t.name, c.h, c.ob, c.look.name, c.smoke, c.ladder, q.up, c.post) }, p.floor, p.dress)
+        p.cells.entries.sortedWith(compareBy({ it.key.y }, { it.key.x }, { it.key.up })).map { (q, c) -> CellDto(q.x, q.y, c.t.name, c.h, c.ob, c.look.name, c.smoke, c.ladder, q.up, c.post, c.solid) }, p.floor, p.dress)
 
     fun toFile(l: MapLayout) = MapFileDto(SCHEMA, l.id, l.name, l.w, l.h, l.zone, l.mirror, l.fixedTournamentLayout, l.profileId, l.seed, l.levels, l.blurbRaw, l.sceneRaw, l.logicRaw, l.madeFor,
         l.objectives.map { PosDto(it.x, it.y, it.up) }, l.placements.map { p -> PlacementDto(p.id, p.x, p.y, p.central, p.single, p.onTopOf, p.objective?.let { PosDto(it.x, it.y, it.up) }, toDto(p.piece)) }, l.paving, l.digs)
 
     private fun side(n: Int) = require(n in 1..MAX_SIDE) { "a side of $n\" is not supported (at most $MAX_SIDE\")" }
 
-    private fun cell(c: CellDto) = Cell(Terrain.valueOf(c.t), c.h, c.ob, Look.valueOf(c.look), c.smoke, c.ladder, c.post)
+    private fun cell(c: CellDto) = Cell(Terrain.valueOf(c.t), c.h, c.ob, Look.valueOf(c.look), c.smoke, c.ladder, c.post, c.solid)
 
     private fun piece(d: PieceDto): Piece {
         side(d.w); side(d.h)
@@ -104,7 +106,7 @@ object MapIo {
                     val t = b.at(c)
                     // a piece standing on another is stored relative to the ground it stands on
                     val h = if (f.placedOnId != null && c.up == 0) (if (t == Terrain.COVER || t == Terrain.BLOCKER) 0 else b.groundAt(c) - base) else b.groundAt(c)
-                    CellDto(c.x, c.y, t.name, h, b.obstacleAt(c), b.lookAt(c).name, f.kind == FeatureKind.SMOKE, c in b.ladders, c.up, b.decks[c]?.post ?: false)
+                    CellDto(c.x, c.y, t.name, h, b.obstacleAt(c), b.lookAt(c).name, f.kind == FeatureKind.SMOKE, c in b.ladders, c.up, b.decks[c]?.post ?: false, b.decks[c]?.solid ?: 0)
                 },
                 f.objectiveMarker?.let { PosDto(it.x, it.y, it.up) }, f.fixed, f.placedOnId, f.pairId, f.setupOrder, f.placedBy,
             )
