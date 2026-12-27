@@ -166,6 +166,12 @@ object TableGround {
         last?.let { (b, s) -> if (b === board) return s }
         return TableScatter.of(board).let { Shown(TableLook.fringes(board), it.flat, it.things) }.also { last = board to it }
     }
+    private var bordersOf: Pair<Board, Shown>? = null
+    /** SCENARIOS-35: the torn borders alone, with no scatter made: for the map builder, where loose things would jump at every change. */
+    fun borders(board: Board): Shown {
+        bordersOf?.let { (b, s) -> if (b === board) return s }
+        return Shown(TableLook.fringes(board), emptyList(), emptyList()).also { bordersOf = board to it }
+    }
     /** What the wall on [p] is built of and what its broken core is; null where the map draws brick. */
     fun wall(board: Board, p: Pos): Pair<Surface, Surface>? = TableLook.wallFromAbove(board, p)
 }

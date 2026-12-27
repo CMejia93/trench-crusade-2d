@@ -223,6 +223,8 @@ Added by APP-173 (2026-12-22), **not yet reviewed by Christian**. Petty Noble (C
 | Buried Sap | Zapa enterrada (SCENARIOS-7 P4, to review) | buried-sap |
 | Redoubt Hollow | Hondonada del Reducto (SCENARIOS-17) | smoke-hollow |
 
+The map builder's Ground tab (SCENARIOS-35, 2026-12-27, to review by Christian): Suelo; Solo cambia el aspecto, no las reglas; Tierra sin más; Bosque bombardeado; Granja; Campo empapado; Polvo de piedra; Campo de arcilla; Campo de creta.
+
 ## Terrain pieces
 
 The screens do not show piece names today; drafted in case they ever do.

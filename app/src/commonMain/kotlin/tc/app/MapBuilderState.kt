@@ -18,6 +18,7 @@ import tc.engine.sim.PieceEntry
 import tc.engine.sim.Placement
 import tc.engine.sim.Pos
 import tc.engine.sim.Scenario
+import tc.engine.sim.Setting
 import tc.engine.sim.TableCheck
 import kotlin.math.floor
 
@@ -229,6 +230,11 @@ internal class MapBuilderState(start: MapLayout, private val onSave: (MapLayout)
 
     /** Mirror on: the left half is copied to the right (the screen asks first). */
     fun setMirror(on: Boolean) { val r = MapEdit.setMirror(layout, on); if (on != layout.mirror && done(r)) { select(null); dropped = (r as EditResult.Done).dropped.size } }
+
+    // ------------------------------------------------------------ the ground
+
+    /** SCENARIOS-35: one step of undo; the selection stays. */
+    fun setGround(s: Setting) { if (s != layout.setting) done(MapEdit.setGround(layout, s)) }
 
     // ------------------------------------------------------------ undo
 
