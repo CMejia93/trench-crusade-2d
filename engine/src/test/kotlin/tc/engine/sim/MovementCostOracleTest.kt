@@ -9,7 +9,7 @@ import kotlin.test.assertTrue
 
 /**
  * Movement costs checked against a second, deliberately simple implementation written from the rules text, on every map: Difficult ground costs
- * double (so does swamp water, which is Dangerous as well; a river is only Dangerous), a climb of more than 1" costs its height (a trench wall of 3" or less is Open), NEGATE DIFFICULT TERRAIN pays 1".
+ * double (so does swamp water, which is Dangerous as well; a river is only Dangerous), a step up of more than 1" costs its height (a trench wall too, though it takes no roll), NEGATE DIFFICULT TERRAIN pays 1".
  * Costs are hundredths of an inch: a step across a cell side is 1", across a corner 1.41" (Rulebook p.17, moves are measured in inches). Over plain level
  * ground the engine measures straight runs (any angle), so its costs lie between a tape measure from the start and the oracle's grid cost.
  * The oracle shares nothing with GameState.stepCost / Board.isDifficult: it reads the terrain and the feature kind itself. Only where a base can pass
@@ -34,7 +34,8 @@ class MovementCostOracleTest {
         val base = (if ((t == Terrain.DIFFICULT || water) && !negate) 2 else 1) * (if (from.x != to.x && from.y != to.y) 141 else 100)
         val up = b.standHeight(to, mm) - b.standHeight(from, mm)
         // MOVE-5: a ladder is Open terrain but as tall as the face, so a step on it, up or down, costs its height like a climb (the oracle reads the board's ladders itself)
-        return if (b.ladderBetween(from, to) || climbsUp(b, from, to, mm)) maxOf(base, Math.abs(up) * 100) else base
+        // MOVE-23: whatever is more than 1" up costs its height, a climb or a trench wall alike; a way down costs it only on a ladder
+        return if (b.ladderBetween(from, to) || up > 1) maxOf(base, Math.abs(up) * 100) else base
     }
 
     /** A step up of more than 1" that is a sheer surface to Climb: trench walls up to 3" are Open terrain (Rulebook p.19), the outer sides of a trench's bank too (MOVE-21), and so is a face with a ladder (MOVE-5). */

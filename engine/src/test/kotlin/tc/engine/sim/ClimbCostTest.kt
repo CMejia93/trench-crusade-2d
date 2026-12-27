@@ -46,11 +46,37 @@ class ClimbCostTest {
         for (c in dragCosts(game(board(3, ladders = setOf(Pos(5, 3)))))) assertTrue(c >= 300, "3\" ladder for $c hundredths")
     }
 
-    @Test fun `p19 a low step and a trench wall are Open terrain and cost only their length`() {
-        for (b in listOf(board(1), board(3, trench = true))) {
-            val g = game(b)
-            assertEquals(100, g.movePlanH(g.models[0], Pos(5, 3), budget = 600)!!.len)
-            assertTrue(dragCosts(g).all { it < 200 })
+    @Test fun `p19 a low step is Open terrain and costs only its length`() {
+        val g = game(board(1))
+        assertEquals(100, g.movePlanH(g.models[0], Pos(5, 3), budget = 600)!!.len)
+        assertTrue(dragCosts(g).all { it < 200 })
+    }
+
+    /** MOVE-23 (Christian, 2026-12-26): a trench wall is Open terrain (p.19), so no roll, but going up it uses its height in movement, as a ladder does (MOVE-5). */
+    @Test fun `p19 a trench wall costs its height going up and its length going down, with no roll`() {
+        for (high in 2..3) {
+            val g = game(board(high, trench = true)); val m = g.models[0]
+            for (dash in listOf(false, true)) {
+                val plan = assertNotNull(g.movePlanH(m, Pos(5, 3), budget = 600, dash = dash))
+                assertEquals(high * 100, plan.len, "$high\" up, dash $dash")
+                assertTrue(g.planHazards(m, plan).isEmpty())
+                assertEquals(if (dash) listOf("RISKY DASH") else emptyList(), g.routeTests(m, plan, dash).map { it.first })
+            }
+            for (c in dragCosts(g)) assertTrue(c in high * 100..high * 100 + 100, "$high\" dragged for $c")
+            assertFalse(Pos(5, 3) in g.moveCellsH(m, high * 100 - 1)); assertTrue(Pos(5, 3) in g.moveCellsH(m, high * 100))
+            val down = game(board(high, trench = true), at = Pos(5, 3)); val d = down.models[0]
+            assertEquals(100, down.movePlanH(d, Pos(4, 3), budget = 600)!!.len, "$high\" down is free (p.20)")
+            assertTrue(dragCosts(down, Pos(4, 3)).all { it < 200 })
+        }
+    }
+
+    @Test fun `p19 a Move or a Dash up a trench wall leaves the rest of the movement`() {
+        for (dash in listOf(false, true)) {
+            val g = game(board(3, trench = true)); val m = g.models[0]; g.multiStepSide = 0
+            g.applyAction(if (dash) Action.Dash(Pos(5, 3)) else Action.Move(Pos(5, 3)), ScriptedRng(List(6) { 6 }))
+            assertEquals(Pos(5, 3), m.pos)
+            if (!dash) assertEquals(300, g.moveBudgetH(), "3\" of the 6\" are left")
+            assertTrue(g.log!!.none { "RISKY CLIMB" in it }, "${g.log}")
         }
     }
 
@@ -134,7 +160,7 @@ class ClimbCostTest {
         for ((kind, id) in listOf(FeatureKind.RAISED_GROUND to Maps.ZONE_PARAPET_ID + "1-a", FeatureKind.TRENCH_CORRIDOR to "trench")) {
             for (high in 2..3) game(raised(high, kind = kind, id = id)).let { g ->
                 assertFalse(g.climbs(Pos(4, 3), Pos(5, 3)), "$id $high\" up"); assertFalse(g.falls(Pos(5, 3), Pos(4, 3)), "$id $high\" down")
-                assertTrue(g.movePlanH(g.models[0], Pos(5, 3), budget = 600)!!.len < 200, "only its length")
+                assertEquals(high * 100, g.movePlanH(g.models[0], Pos(5, 3), budget = 600)!!.len, "its height (MOVE-23, Christian 2026-12-26)")
             }
             game(raised(4, kind = kind, id = id)).let { g -> assertTrue(g.climbs(Pos(4, 3), Pos(5, 3))); assertTrue(g.falls(Pos(5, 3), Pos(4, 3))) }
         }
@@ -178,6 +204,7 @@ class ClimbCostTest {
         for (b in listOf(beside(-3, 0, features = false), beside(-3, 0))) {
             val g = game(b); val m = g.models[0]
             assertFalse(g.climbs(Pos(4, 3), Pos(5, 3), m)); assertFalse(g.falls(Pos(5, 3), Pos(4, 3), m))
+            assertEquals(300, g.movePlanH(m, Pos(5, 3), budget = 600)!!.len, "its height")
         }
     }
 

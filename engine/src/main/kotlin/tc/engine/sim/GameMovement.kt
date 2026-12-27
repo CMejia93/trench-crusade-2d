@@ -263,13 +263,24 @@ private fun GameState.illusions(pm: ModelState, to: Pos) = calfBearers.isNotEmpt
 
 /**
  * Movement spent entering `to`, in hundredths of an inch (Rulebook p.17: moves are measured in inches, in any direction): 1" across a cell side, 1.41" across
- * a corner; difficult ground costs double (also swamp water, which is Dangerous too), a climb costs its height.
+ * a corner; difficult ground costs double (also swamp water, which is Dangerous too), a climb costs its height, and so does going up a trench wall (MOVE-23).
  */
 fun GameState.stepCost(from: Pos, to: Pos): Int = maxOf(levelCost(from, to), heightCost(from, to))
 
-/** The part of [stepCost] that is height: what a climb, or a ladder either way (MOVE-5), has to clear whatever its length (Rulebook p.19); 0 for any other step. */
-private fun GameState.heightCost(from: Pos, to: Pos): Int =
-    if (climbs(from, to, pathMover) || board.ladderBetween(from, to) || handholds(from, to, pathMover)) Math.abs(drop(from, to, pathMover)) * Geometry.UNIT else 0
+/**
+ * The part of [stepCost] that is height, whatever the step's length (Rulebook p.19): every step up of more than 1", be it a climb, a ladder (MOVE-5) or a
+ * trench wall ([trenchRise]), and a ladder going down; 0 for any other step.
+ */
+private fun GameState.heightCost(from: Pos, to: Pos): Int {
+    val up = drop(to, from, pathMover)
+    return if (up > 1) up * Geometry.UNIT else if (board.ladderBetween(from, to) || handholds(from, to, pathMover)) Math.abs(up) * Geometry.UNIT else 0
+}
+
+/**
+ * MOVE-23 (Christian, 2026-12-26): the inches a step goes up a trench wall ([openStep]) of more than 1": it takes no roll (Rulebook p.19) but uses its height in
+ * movement, as a ladder does. 0 for any other step, and going down, which is free (p.20).
+ */
+private fun GameState.trenchRise(from: Pos, to: Pos, m: ModelState?): Int = drop(to, from, m).let { if (it > 1 && openStep(from, to, m)) it else 0 }
 
 /** The part of [stepCost] that is length over the ground. */
 private fun GameState.levelCost(from: Pos, to: Pos): Int {
@@ -1628,7 +1639,8 @@ internal fun GameState.forcedStep(t: ModelState, next: Pos, rng: Rng): Boolean {
 
 /**
  * Puppet Master: the cells [t] can be moved to in a straight line of up to [inches]", each with the cells on the way. It may end next to an enemy, retreat,
- * Climb and Jump Down. SIM-38: a Climb on the way takes its height from the [inches] and needs room for the base on top (Rulebook p.19). A fall ends the line.
+ * Climb and Jump Down. SIM-38: a Climb on the way takes its height from the [inches] and needs room for the base on top (Rulebook p.19); a trench wall takes its
+ * height too (MOVE-23). A fall ends the line.
  */
 internal fun GameState.puppetLines(t: ModelState, inches: Int): Map<Pos, List<Pos>> {
     val out = LinkedHashMap<Pos, List<Pos>>()
@@ -1639,9 +1651,10 @@ internal fun GameState.puppetLines(t: ModelState, inches: Int): Map<Pos, List<Po
         var from = t.pos; var ok = true; var rise = 0
         for ((i, c) in line.withIndex()) {
             if (!board.passable(c) || crowded(c, t) || !squeezes(from, c, t) || deckBars(from, c, t) || (falls(from, c, t) && i != line.lastIndex)) { ok = false; break }
-            if (climbs(from, c, t)) {
-                rise += drop(c, from, t)
-                if (Math.hypot(dx.toDouble(), dy.toDouble()) + rise > inches + Geometry.EPS || !fits(c, t)) { ok = false; break }
+            val climb = climbs(from, c, t); val up = if (climb) drop(c, from, t) else trenchRise(from, c, t)
+            if (up > 0) {
+                rise += up
+                if (Math.hypot(dx.toDouble(), dy.toDouble()) + rise > inches + Geometry.EPS || (climb && !fits(c, t))) { ok = false; break }
             }
             from = c
         }
@@ -1863,7 +1876,7 @@ internal fun GameState.driveBack(t: ModelState, from: ModelState, dist: Int, rng
  * SIM-33, Dragged Forwards (Tormentor Chain, Rulebook p.36) and Yours to Take (Lance of Asmoday, Court p.27): [t] makes a forced move of up to [dist]" in a
  * straight line toward [to], ending as close to it as it can get (in base contact) through [forcedPath]: free strikes as it leaves an enemy, Dangerous terrain,
  * a Fall when it Jumps Down. SIM-38: it Climbs when the inches left cover the height and its base has room on top (Rulebook p.19), both being told to get as
- * close as possible. The line stops at the table edge, a model, Impassable terrain or a Climb that does not fit. The caller checks
+ * close as possible; a trench wall takes its height too (MOVE-23). The line stops at the table edge, a model, Impassable terrain or a Climb that does not fit. The caller checks
  * [staysDown] (Rulebook p.11). Returns the inches moved.
  */
 internal fun GameState.pullToward(t: ModelState, to: ModelState, dist: Int, rng: Rng): Int {
@@ -1880,7 +1893,8 @@ internal fun GameState.pullToward(t: ModelState, to: ModelState, dist: Int, rng:
         if (next == here) continue
         if (board.inBounds(next) && deckBars(here, next, t)) break
         if (!board.inBounds(next) || !walkable(next, t) || !squeezes(here, next, t)) break
-        if (climbs(here, next, t)) { rise += drop(next, here, t); if (i + rise > dist) break }
+        val up = if (climbs(here, next, t)) drop(next, here, t) else trenchRise(here, next, t)
+        if (up > 0) { rise += up; if (i + rise > dist) break }
         cells += next
     }
     forcedPath(t, cells, to.side, rng)
