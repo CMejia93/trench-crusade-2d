@@ -61,3 +61,41 @@ If Christian still sees a climb with no roll after this, ask for the table, the 
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-26T18:00:11-05:00 | 2026-12-26T21:09:47-05:00 | 3h 9m | faba8626, 21790922 | stale check: small drift; part: A, B, C written (much of it queued behind other threads' builds; stopped by the usage limit) |
+| 2 | 2026-12-26T22:31:42-05:00 | 2026-12-26T23:08:00-05:00 | 36m | e0e1ea6f, PR 285 | part: C; wait: the plan on main |
+| 3 | 2026-12-26T23:08:49-05:00 | 2026-12-26T23:19:27-05:00 | 11m | PR 285 | amended; done |
+
+Started 2026-12-26T18:00:11-05:00 · Resolved 2026-12-26T23:19:27-05:00 · Elapsed 5h 19m · Active 3h 56m
+
+## Outcome (2026-12-26)
+**Intent.** Christian: "most models ignore climb distance or their risky climbs rolls don't show up". Every climb takes its roll and its height (Rulebook p.19), and a trench wall its height with no roll.
+
+**Applied solution (PR 285).** The four causes were right; each new test failed first.
+- **A** (faba8626): `trenchWall` is Open only where the higher cell is trench floor, a trench's bank (`trenchBank`, shared with `raisedSide`) or the table beside a dug trench, with no obstacle on it.
+- **B** (21790922): `climbsAcross` (a gap narrower than the base, the far side more than 1" higher) is rolled as a Climb; on a Failure the model stays where it was. `routeTests` lists RISKY JUMP, `explainTest` explains it, and a model that levitates gets no "risky roll" note (`ClimbNotesTest`).
+- **C** (e0e1ea6f): `heightCost` counts every step up of more than 1". The guide and the legend say so in both languages.
+
+**Differences from the plan.**
+- The preview already listed the climb across a narrow gap; only the walk did not roll it. A wide jump to a higher side was shown as a Climb; it is a Jump now.
+- `walkOrJump`: with as many risks, the cheaper way across a narrow gap is taken instead of going down into it and climbing all of the far side.
+- Puppet Master's lines count a trench wall's height too, as the pull does.
+- `RulebookV11Test`: its bank had no trench piece behind it, so it got one. `PointTargetSessionTest`: new seeds (66, 76), since the games changed.
+- `Geometry.place` was left as it is, as the plan allows: no test showed a base standing half on a crate.
+
+**The count,** all 14 tables: climbs, falls and Open steps between neighbouring cells do not change (cause 2 has no such spot on a built-in table; custom maps can), and every Deployment Zone, objective and flat top reached before with no roll still is. Climbs across a narrow gap that are rolled now, for a 32mm base: buried-sap 14, burnt-convoy 10, broken-manors 6, angels-rest 6, crossroads 5, canal-docks 5, train-station 4, factory 3, smoke-hollow 2, town-square 1, the other four 0.
+
+**100 games of Scenario I,** the lists of SIM-53, same seeds:
+
+| | Before | After |
+|---|---|---|
+| Wins, Sultanate-New Antioch (draws) | 66-23 (11) | 71-20 (9) |
+| Turns | 4.00 | 3.97 |
+| VP per game | 15.82-13.24 | 15.55-12.41 |
+| Mean Turn a model leaves its trench | 1.03, 1.10 | 1.07, 1.12 |
+| Time, median of 3 | 82.5 s | 77.6 s |
+
+In every game each side has a model out of its trench in Turn 1.
+
+**Tests.** Local quick run: 2,963 passed, 1 failed (`PointTargetSessionTest`, which passes with its new seeds; the whole run was not repeated locally, CI ran it). Slow classes of the plan: 9 passed.
+
+**Left out.** MOVE-24 (finding). **Phone test:** none (smoke step 5 adjusted).
