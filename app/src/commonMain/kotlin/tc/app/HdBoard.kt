@@ -216,7 +216,7 @@ internal fun HdBoardPane(
         if (wait > 0) waitUntil { (latestStart ?: 0L) + wait }
         val sh = view.models.firstOrNull { it.id == f.shooter } ?: run { latestDone(); return@LaunchedEffect }
         fun ground(p: Pos) = V3(p.x + 0.5, tc.engine.play.TableMeshes.drawnTop(board, p), p.y + 0.5)
-        val from = V3(sh.atX.toDouble(), board.standHeight(sh.pos, sh.baseMm, sh.heightMm) + Geometry.eyeHeight(sh.baseMm, sh.heightMm), sh.atY.toDouble())
+        val from = V3(sh.atX.toDouble(), board.standHeight(sh.pos, sh.baseMm, sh.heightMm) + sh.lift + Geometry.eyeHeight(sh.baseMm, sh.heightMm), sh.atY.toDouble())
         val to = ground(f.landing ?: f.aimed)
         val path = tc.engine.play.ShotPath.path(board, from, to, f.arcing, if (f.scattered) ground(f.aimed) else null)
         renderer.onFollowEnd = { postToUi { following = false; latestDone() } }
@@ -706,7 +706,7 @@ private fun DrawScope.drawHdOverlay(
     val hidden = targets?.hide.orEmpty()
     fun pt(x: Double, y: Double, z: Double): Offset? = tc.project(V3(x, y, z), w, h)?.let { Offset(it.x.toFloat(), it.y.toFloat()) }
     fun stand(p: Pos) = board.heightAt(p).toDouble()
-    fun stand(m: ModelView) = board.standHeight(m.pos, m.baseMm, m.heightMm).toDouble()   // MOVE-6: where its base stands
+    fun stand(m: ModelView) = board.standHeight(m.pos, m.baseMm, m.heightMm).toDouble() + m.lift   // MOVE-6: where its base stands
     // rings round a base, at its real spot; `r` is how far out from the base's edge
     fun ring(m: ModelView, out: Double, color: Color, width: Float, dash: PathEffect? = null) {
         val y = stand(m) + 0.03; val cx = m.atX.toDouble(); val cz = m.atY.toDouble(); val r = Geometry.radius(m.baseMm) + out
@@ -724,7 +724,7 @@ private fun DrawScope.drawHdOverlay(
     val moving = (fx?.motion as? Motion.Travel)?.takeIf { fxT < 1f }?.actor
     for (m in view.models) {
         if (!m.alive || m.pos.x < 0 || m.id == moving) continue
-        ring(m, 0.0, SideColors.side(m.mine).copy(alpha = 0.8f), 1.2f.dp.toPx())
+        ring(m, 0.0, SideColors.of(m).copy(alpha = 0.8f), 1.2f.dp.toPx())
     }
     // APP-169: aura rings on the ground round their sources (hidden while an action plays, as the cover marks are); the glyph sits where the ring is lowest on the screen, nearest the camera
     if ((fx == null || fxT >= 1f) && auras.isNotEmpty()) {
@@ -963,7 +963,7 @@ private fun DrawScope.drawHdOverlay(
  */
 private fun baseDiscs(view: ViewState, filled: Set<Int>): List<TableRenderer.BaseDisc> =
     view.models.filter { it.id in filled && it.alive && it.pos.x >= 0 }.map { m ->
-        val c = SideColors.side(m.mine)
+        val c = SideColors.of(m)
         TableRenderer.BaseDisc(m.pos, m.atX.toDouble(), m.atY.toDouble(), Geometry.radius(m.baseMm), c.red, c.green, c.blue, BASE_FILL_ALPHA)
     }
 
@@ -1120,13 +1120,13 @@ private fun EyeOverlay(eye: tc.engine.play.EyeCamera, board: Board, aimed: Pos?,
         if (aimed != null) ring(aimed.x + 0.5, tc.engine.sim.Sight.top(board, aimed).toDouble() + 0.03, aimed.y + 0.5, 0.45, P.gold)
         for (b in hits) {
             val m = view.models.firstOrNull { it.id == b.id && it.id != view.activeId && it.alive && it.pos.x >= 0 } ?: continue   // not the eyes looking
-            val y = board.standHeight(m.pos, m.baseMm, m.heightMm) + Geometry.eyeHeight(m.baseMm, m.heightMm) + 0.4
+            val y = board.standHeight(m.pos, m.baseMm, m.heightMm) + m.lift + Geometry.eyeHeight(m.baseMm, m.heightMm) + 0.4
             eye.project(V3(m.atX.toDouble(), y, m.atY.toDouble()), w.toDouble(), h.toDouble())?.let { blastBadge(b, Offset(it.x.toFloat(), it.y.toFloat() - 20.dp.toPx()), 9.dp.toPx()) }
         }
         // APP-182: the marks over the enemies, as on the table
         if (!hidden()) for ((id, open) in marks?.sees.orEmpty()) {
             val m = view.models.firstOrNull { it.id == id && it.alive && it.pos.x >= 0 } ?: continue
-            val y = board.standHeight(m.pos, m.baseMm, m.heightMm) + Geometry.eyeHeight(m.baseMm, m.heightMm) + 0.4
+            val y = board.standHeight(m.pos, m.baseMm, m.heightMm) + m.lift + Geometry.eyeHeight(m.baseMm, m.heightMm) + 0.4
             eye.project(V3(m.atX.toDouble(), y, m.atY.toDouble()), w.toDouble(), h.toDouble())?.let { sightBadge(open, Offset(it.x.toFloat() - if (hits.any { b -> b.id == id }) 26.dp.toPx() else 0f, it.y.toFloat() - 16.dp.toPx()), 11.dp.toPx()) }
         }
         if (!hidden()) marks?.point?.let { (p, open) -> eye.project(V3(p.x + 0.5, lies(p), p.y + 0.5), w.toDouble(), h.toDouble())?.let { sightBadge(open, Offset(it.x.toFloat(), it.y.toFloat()), 11.dp.toPx()) } }
@@ -1170,7 +1170,7 @@ private fun EyeInset(eye: tc.engine.play.EyeCamera, board: Board, view: ViewStat
         val r = (range ?: 24) * cell
         val mid = 90f - degrees(eye.yaw).toFloat()
         drawArc(P.gold.copy(alpha = 0.28f), mid - half, 2 * half, true, Offset(o.x - r, o.y - r), androidx.compose.ui.geometry.Size(2 * r, 2 * r))
-        for (m in view.models) if (m.alive && m.pos.x >= 0) drawCircle(SideColors.side(m.mine), 2.2.dp.toPx(), Offset(m.atX * cell, m.atY * cell))
+        for (m in view.models) if (m.alive && m.pos.x >= 0) drawCircle(SideColors.of(m), 2.2.dp.toPx(), Offset(m.atX * cell, m.atY * cell))
         aimed?.let { drawCircle(P.gold, 3.5.dp.toPx(), Offset((it.x + 0.5f) * cell, (it.y + 0.5f) * cell), style = Stroke(1.5.dp.toPx())) }
         drawCircle(P.bone, 2.8.dp.toPx(), o)
     }
@@ -1190,7 +1190,7 @@ private fun DrawScope.drawTableFx(tc: TableCamera, board: Board, view: ViewState
         else -> return
     }
     val a = view.models.firstOrNull { it.id == actorId } ?: return
-    val h = board.standHeight(a.pos, a.baseMm, a.heightMm) + if (chest) 0.6 * Geometry.bodyHeight(a.baseMm, a.heightMm) else 0.02
+    val h = board.standHeight(a.pos, a.baseMm, a.heightMm) + a.lift + if (chest) 0.6 * Geometry.bodyHeight(a.baseMm, a.heightMm) else 0.02
     // a 16" square round the actor, on the plane: its four corners on screen give the transform
     val cx = a.atX.toDouble(); val cz = a.atY.toDouble(); val r = 8.0
     val corners = listOf(cx - r to cz - r, cx + r to cz - r, cx + r to cz + r, cx - r to cz + r)

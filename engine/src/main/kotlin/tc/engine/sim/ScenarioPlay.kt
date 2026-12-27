@@ -38,6 +38,8 @@ class SceneState {
     /** IV: the Trench sections of the board [sectionsOf] ([sectionAreas]), so that they are looked for once. */
     internal var sectionsOf: Board? = null
     internal var sections: List<Set<Pos>> = emptyList()
+    /** VI: the Dragon Hunt ([DragonPlay]). */
+    val hunt = DragonPlay()
 }
 
 /** The marker picks of a side as a screen shows them ([tc.engine.play.ViewState.picks]): model ids, and the number of an objective; -1 for none (or not revealed). */
@@ -132,7 +134,7 @@ fun Board.objectiveHeight(o: Pos): Int = objectiveArea(o).maxOf { heightAt(it) }
 internal fun GameState.higherOn(area: Set<Pos>): Int? {
     if (!scenario.rules.controlByHeight) return null
     val top = arrayOfNulls<Int>(2)
-    for (m in models) if (m.onTable && m.pos in area) standHeight(m.pos, m).let { h -> if (h > (top[m.side] ?: Int.MIN_VALUE)) top[m.side] = h }
+    for (m in models) if (m.onTable && m.side != NEUTRAL && m.pos in area) standHeight(m.pos, m).let { h -> if (h > (top[m.side] ?: Int.MIN_VALUE)) top[m.side] = h }
     val a = top[0]; val b = top[1]
     return if (a == null || b == null || a == b) null else if (a > b) 0 else 1
 }
@@ -207,6 +209,8 @@ internal fun GameState.sceneKill(a: ModelState, w: tc.engine.data.WeaponDef, t: 
  */
 internal fun GameState.sceneKillWorth(a: ModelState, w: tc.engine.data.WeaponDef, t: ModelState, ctx: tc.engine.rules.AttackContext, aPos: Pos, tPos: Pos): Double {
     val r = scenario.rules; val s = a.side
+    if (s == NEUTRAL) return 0.0
+    if (r.dragon != null) return 12.0 * dragonKillVp(a, w, t, aPos, tPos)
     if ((r.secretPicks == SecretPicks.NONE && !r.hasMarkers && r.sections == null) || t.side == s) return 0.0
     if (r.hasMarkers) return 12.0 * markerKillVp(a, t, tPos)
     if (r.sections != null) return 12.0 * trenchDeeds(a, w, t, ctx.range).sumOf { scenario.deedVp.getValue(it) }

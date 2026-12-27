@@ -38,6 +38,11 @@ class CampaignPhaseTest {
         assertEquals(mine.glory + 2, v.me().glory); assertEquals(115, v.me().strongbox)
     }
 
+    @Test fun `Dragon Slayer brings 2 Glory Points - Rulebook p88`() {
+        val v = play(begun(r = report(deeds = listOf(DeedDone("Dragon Slayer", elite.id), DeedDone("The Other Dragon", elite.id)))), dice())
+        assertEquals(mine.glory + 3, v.me().glory)
+    }
+
     @Test fun `kit used up is gone and a tortured model leaves its kit - Rulebook pp24 and 67`() {
         val m = mine.models.first { it.kit.size > 1 }
         val v = play(begun(r = report().copy(used = mapOf(m.id to listOf(m.kit[0].id)))), dice())

@@ -31,7 +31,7 @@ object Names {
     private val english: Map<NameKind, List<Pair<String, String>>> by lazy {
         val data = GameData.loadBundled()
         mapOf(
-            NameKind.MODEL to data.models.values.map { it.id to it.name },
+            NameKind.MODEL to data.models.values.map { it.id to it.name } + (GameData.DRAGON to data.model(GameData.DRAGON).name),
             NameKind.WEAPON to data.weapons.values.map { it.id to it.name },
             NameKind.RULE to data.rules.values.map { it.id to it.name },
             NameKind.FACTION to (data.models.values.map { it.faction }.distinct() + "Iron Sultanate").map { idOf(it) to it },

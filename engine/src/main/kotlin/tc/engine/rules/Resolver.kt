@@ -59,6 +59,8 @@ data class AttackContext(
     /** FEAR the attacker or the defender has for this Turn only (Divine Protection, Rulebook p.50). */
     val attackerFear: Boolean = false,
     val defenderFear: Boolean = false,
+    /** The attacker stands on its target, the Dragon, and ignores its Inexorable (Living Battlefield, Rulebook p.87). */
+    val fromItsBack: Boolean = false,
 )
 
 /** The reduced attack plus a human-readable list of every modifier that was applied. */
@@ -75,6 +77,7 @@ data class CalcResult(val resolved: ResolvedAttack, val odds: AttackOdds)
 
 object Resolver {
     private const val ARMOUR_CAP = 3
+    private const val INEXORABLE = "inexorable"
 
     fun resolve(data: GameData, ctx: AttackContext): ResolvedAttack {
         val attacker = data.model(ctx.attackerId)
@@ -106,7 +109,7 @@ object Resolver {
 
         val atkSrc = sources(attacker, setOf(Scope.ATTACKING, Scope.ALWAYS), listOf(weapon), weapon) +
             ctx.extraEffects.filter { it.scope == Scope.ATTACKING || it.scope == Scope.ALWAYS }.map { Src(ctx.extraEffectsLabel, it, attacker.name, null) }
-        val defSrc = if (ctx.pointTarget) emptyList() else sources(defender, setOf(Scope.DEFENDING, Scope.ALWAYS), data.weaponsOf(defender), null, bypassShield)
+        val defSrc = if (ctx.pointTarget) emptyList() else sources(defender, setOf(Scope.DEFENDING, Scope.ALWAYS), data.weaponsOf(defender), null, bypassShield).filterNot { ctx.fromItsBack && it.ref == INEXORABLE }
 
         val targetTough = defSrc.any { it.e.stat == Stat.TOUGH }
 
@@ -196,12 +199,16 @@ object Resolver {
         if (defender.armour > 0) add(Phase.ARMOUR, Tr.t("resolver.armour_characteristic"), defender.name, -defender.armour, Kind.MOD)
         active.filter { it.e.stat == Stat.ARMOUR }.forEach { add(Phase.ARMOUR, Tr.t("resolver.armour") + whenText(it.e), "${it.label} (${it.owner})", -it.e.amount, Kind.MOD) }
         if (armour > 0) log += Tr.t("resolver.armour_total", "armour" to armour, "name" to defender.name)
+        // Inexorable (the Dragon, Rulebook p.87): its Armour Characteristic is IMPERVIOUS, so nothing below reduces it, except for a model on its back
+        val hard = if (INEXORABLE in defender.abilities && !ctx.fromItsBack && !ctx.pointTarget) defender.armour else 0
+        if (hard > 0) { armour -= hard; add(Phase.ARMOUR, Tr.t("resolver.impervious_armour_not_reduced_by"), Names.rule("Inexorable"), null, Kind.INFO, ref = INEXORABLE) }
         if (ctx.armourNegated && armour > 0) { armour = 0; add(Phase.ARMOUR, Tr.t("resolver.armour_negated"), Names.rule("Penetrating Gaze"), null, Kind.INFO, Tr.t("resolver.armour_negated_2", "rule" to Names.rule("Penetrating Gaze"))) }
         val impervious = sum(Stat.IMPERVIOUS_ARMOUR)
         if (has(Stat.IGNORE_ARMOUR) || ctx.forceIgnoreArmour) { armour = 0; add(Phase.ARMOUR, Tr.t("resolver.ignore_armour_the_target_s"), src(Stat.IGNORE_ARMOUR), null, Kind.INFO, Tr.t("resolver.ignore_armour_armour"), LineMark.IGNORE_ARMOUR, ref = ref(Stat.IGNORE_ARMOUR)) }
         else if (has(Stat.ARMOUR_PIERCING) || ctx.forceArmourPiercing) { armour = maxOf(0, armour - 1); add(Phase.ARMOUR, Tr.t("resolver.armour_piercing_armour_reduced_by", "armour" to armour), src(Stat.ARMOUR_PIERCING), null, Kind.INFO, Tr.t("resolver.armour_piercing_armour", "armour" to armour), LineMark.ARMOUR_PIERCING, ref = ref(Stat.ARMOUR_PIERCING)) }
         if (impervious > 0) { armour += impervious; add(Phase.ARMOUR, Tr.t("resolver.impervious_armour_not_reduced_by"), src(Stat.IMPERVIOUS_ARMOUR), -impervious, Kind.MOD, Tr.t("resolver.impervious_armour_not_reduced", "impervious" to impervious), ref = ref(Stat.IMPERVIOUS_ARMOUR)) }
 
+        armour += hard
         note(Stat.INJ_MOD)
         val rawMod = sum(Stat.INJ_MOD) - armour
         val injMod = maxOf(rawMod, -ARMOUR_CAP)

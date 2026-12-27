@@ -90,10 +90,10 @@ private fun rollWhat(what: String): String = if (what == "GOD IS WITH US!") Name
 
 /** The opponent's window to spend `m`'s Blood Markers (-1 DICE each) on a Success Roll for `m` that is not an attack on a model (attacks have their own step). Returns the dice left. */
 private fun GameState.bloodOnTest(m: ModelState, dice: Int, what: String): Int {
-    if (m.markers <= 0) return dice
+    if (m.markers <= 0 || m === dragon) return dice   // Inexorable (Rulebook p.87)
     if (what == "TORTURE" && "mutual-satisfaction" in m.def.abilities) return dice   // Mutual Satisfaction: its Blood Markers cannot add -DICE to a Torture roll
     val cap = 6
-    val j = (if (sideHas(1 - m.side, "overindulgence")) minOf(cap, m.markers) else choosers[1 - m.side]?.spendOnTest(this, m, dice, what) ?: 0).coerceIn(0, minOf(cap, m.markers))
+    val j = (if (sideHas(1 - m.side, "overindulgence")) minOf(cap, m.markers) else opponentOf(m)?.spendOnTest(this, m, dice, what) ?: 0).coerceIn(0, minOf(cap, m.markers))
     if (j <= 0) return dice
     m.spendMarkers(j)
     note(tc.engine.play.LogText.DETAIL + Tr.t("log.rolls.the_opponent_spends_of_s", "j" to j, "m" to name(m), "j" to j, "what" to rollWhat(what)))
@@ -229,13 +229,13 @@ internal fun GameState.toughSense(t: ModelState, outcome: InjuryOutcome): Injury
     return InjuryOutcome.NO_EFFECT
 }
 
-internal fun GameState.applyHazardInjury(t: ModelState, dice0: Int, rng: Rng, why: String, armour: Boolean = true, fire: Boolean = false, sumAll: Int = 0) {
+internal fun GameState.applyHazardInjury(t: ModelState, dice0: Int, rng: Rng, why: String, armour: Boolean = true, fire: Boolean = false, sumAll: Int = 0, mod: Int = 0) {
     val stood = t.status == Status.ACTIVE
     // DANGEROUS TERRAIN (FIRE) (Undo Creation, Wrath): the Injury Roll carries the FIRE Keyword, so an Alchemist's Protection From Harm takes away a die.
     // Chest Wound (campaign, Rulebook p.54)
     val chest = if ("injury-chest-wound" in t.def.abilities) 1.also { note(tc.engine.play.LogText.DETAIL + Tr.t("log.rolls.s_injury_dice", "t" to name(t), "label" to Names.rule("Chest Wound"), "d" to "+1")) } else 0
-    val dice = dice0 + chest + elementalGuard(t, fire, false).sumOf { (label, d) -> note(tc.engine.play.LogText.DETAIL + Tr.t("log.rolls.s_injury_dice", "t" to name(t), "label" to label, "d" to d)); d }
-    val hmod = if (armour) -minOf(3, Resolver.armourOf(data, t.def.key)) else 0
+    val dice = dice0 + chest + (if (t === dragon) -1 else 0) + elementalGuard(t, fire, false).sumOf { (label, d) -> note(tc.engine.play.LogText.DETAIL + Tr.t("log.rolls.s_injury_dice", "t" to name(t), "label" to label, "d" to d)); d }
+    val hmod = if (armour) -minOf(3, Resolver.armourOf(data, t.def.key)) + mod else mod
     // Seek Martyrdom (Trench Pilgrims): "rolling 4D6 and adding all 4 dice together"
     val hr = if (sumAll > 0) tc.engine.dice.Pool.rollDetailed(sumAll, sumAll, tc.engine.dice.Keep.ALL, rng) else Injury.rollDetailed(dice, false, rng)
     val total = hr.sum + hmod
@@ -249,7 +249,7 @@ internal fun GameState.applyHazardInjury(t: ModelState, dice0: Int, rng: Rng, wh
         note(tc.engine.play.LogText.DETAIL + Tr.t("log.rolls.s_tough_turns_out_of", "t" to name(t)))
         outcome = toughSense(t, outcome)
     }
-    outcome = standfast(t, outcome)
+    outcome = standfast(t, dragonOut(t, outcome, false, null))
     when (outcome) {
         InjuryOutcome.NO_EFFECT -> {}
         InjuryOutcome.MINOR_HIT -> addBlood(t, 1)

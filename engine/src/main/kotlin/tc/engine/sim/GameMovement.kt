@@ -255,7 +255,7 @@ fun GameState.water(p: Pos) = board.featureAt(p)?.kind.let { it == FeatureKind.S
 /** Abyssal Armour (Abyssal Commando, Naval Raiders p.22): water counts as Open terrain. */
 private fun abyssal(m: ModelState) = "abyssal-armour" in m.def.abilities
 /** Is [p] Dangerous terrain for [m]? Water is not for Abyssal Armour (unless it burns). */
-fun GameState.dangerousTo(p: Pos, m: ModelState?) = board.dangerous(p) && !(m != null && abyssal(m) && p !in board.fire && water(p))
+fun GameState.dangerousTo(p: Pos, m: ModelState?) = board.dangerous(p) && !onBack(p, m) && !(m != null && abyssal(m) && p !in board.fire && water(p))
 /** Abyssal Armour: touching water whose area is larger than a 32mm base (two cells or more here), the model counts as in Cover. */
 internal fun GameState.inWaterCover(m: ModelState) = abyssal(m) && m.onTable && (board.neighbors(m.pos) + m.pos).any { water(it) && (board.featureAt(it)?.cells?.size ?: 0) >= 2 }
 /** Illusions (Golden Calf Altar, Heretic Legions p.16): within 3" of an enemy that carries one, all ground is Difficult terrain, even for FLYING models. */
@@ -287,7 +287,7 @@ private fun GameState.levelCost(from: Pos, to: Pos): Int {
     val len = if (from.x != to.x && from.y != to.y) DIAGONAL else Geometry.UNIT
     val t = board.at(to)
     val pm = pathMover
-    var base = if (board.isDifficult(to) && !(pm != null && (negatesDifficult(pm) || (abyssal(pm) && water(to))))) 2 else 1
+    var base = if (difficultAt(to, pm) && !(pm != null && (negatesDifficult(pm) || (abyssal(pm) && water(to))))) 2 else 1
     if (pm != null && base == 1 && illusions(pm, to)) base = 2
     if (pm != null && (t == Terrain.OPEN || t == Terrain.DANGEROUS) && base == 1 && meridianumAt(pm, to)) base = 2
     // Part a Path (Gluttony, p.35): a piece the Ostentatious Ornamentation touches is Difficult for enemies and Open for friends of the bearer.
@@ -625,7 +625,7 @@ internal fun GameState.slabBetween(a: Pos, b: Pos): Boolean =
  * RULES-32: the enemies within 1" of [m] where it stands. It may Move or Dash as long as it stays within 1" of every one of them for the whole move
  * (Rulebook p.17); leaving any of them is a Retreat. Down enemies are enemies too.
  */
-internal fun GameState.engagers(m: ModelState): List<ModelState> = enemiesOf(m).filter { near(it, m) }
+internal fun GameState.engagers(m: ModelState): List<ModelState> = rides(m).let { on -> enemiesOf(m).filter { near(it, m) && !(on && it === dragon) } }   // the Dragon does not hold a model on its back (it is terrain to it, p.87)
 
 /** Whether the enemies within 1" of [m] hold it: it may not simply walk away from them, nor Charge. [by]: those enemies ([engagers]). */
 internal fun GameState.held(m: ModelState, by: List<ModelState> = engagers(m)): Boolean = when {
@@ -638,7 +638,7 @@ internal fun GameState.held(m: ModelState, by: List<ModelState> = engagers(m)): 
 }
 
 /** Inches between the base of [m] put down at the point [p] and [e]. */
-private fun GameState.gapAt(m: ModelState, p: Pt, e: ModelState): Double = Geometry.edgeDistance(p, rad(m), standing(p.cell, m), e.at, rad(e), standing(e.pos, e))
+private fun GameState.gapAt(m: ModelState, p: Pt, e: ModelState): Double = if (e === dragon && onBack(p.cell, m)) 0.0 else Geometry.edgeDistance(p, rad(m), standing(p.cell, m), e.at, rad(e), standing(e.pos, e))
 
 /** RULES-32: whether the point [p] keeps [m] within 1" of all of [by]. Two such points have a straight line between them that does so all the way. */
 internal fun GameState.staysBy(m: ModelState, p: Pt, by: List<ModelState>): Boolean = by.all { gapAt(m, p, it) <= 1 + Geometry.EPS }
@@ -654,7 +654,7 @@ private fun GameState.flightSearch(m: ModelState, allowance: Int, keepOffEnemies
         if (c == m.pos || !walkable(c, m) || slabBetween(m.pos, c)) continue
         // Illusions (Golden Calf Altar): the inches flown within 3" of an enemy's Altar count twice
         val d = Math.round(m.at.distTo(Pt.centreOf(c)) * Geometry.UNIT).toInt() + (if (calfBearers.isEmpty()) 0 else board.lineFrom(m.pos, c).count { p -> illusions(m, p) } * Geometry.UNIT)
-        if (d > allowance || enemies.any { e -> touch(c, m, e) }) continue
+        if (d > allowance || enemies.any { e -> meets(c, m, e) }) continue
         if (stay.isNotEmpty() && (!stay.all { e -> touch(c, m, e) } || board.lineFrom(m.pos, c).any { q -> enemies.any { e -> touch(q, m, e) } })) continue
         cost[c] = d
       }
@@ -678,34 +678,38 @@ internal fun GameState.moveSearch(m: ModelState, allowance: Int, dash: Boolean =
         (stay.blocked + away.blocked).filterKeys { it !in cost }, away.origin)
 }
 
+/** A cell of its route where [m] cannot stop: another base is there, its own does not fit, or it is within 1" of the Dragon on the ground, which it only passes or climbs (unless it is one of [by]). */
+private fun GameState.noEnd(c: Pos, m: ModelState, by: List<ModelState> = emptyList()): Boolean =
+    crowded(c, m) || !fits(c, m) || dragon.let { d -> d != null && d !in by && d.onTable && meets(c, m, d) }
+
 /**
  * RULES-32 (Rulebook p.17): where [m] can Move or Dash while it stays within 1" of every enemy of [by] all the way, and of no other enemy. A jump or a climb over
  * leaves nobody either: both its ends are within 1" of them, so all of it is.
  */
 private fun GameState.engagedSearch(m: ModelState, allowance: Int, by: List<ModelState>, jumps: Boolean = true): Search {
     if (isFlying(m)) return flightSearch(m, allowance, keepOffEnemies = true, stay = by)
-    val others = enemiesOf(m) - by.toSet()
+    val others = enemiesOf(m) - by.toSet() - setOfNotNull(dragon)
     pathMover = m
-    val free = once { to -> by.all { e -> touch(to, m, e) } && !crowded(to, m) { it.side != m.side } && others.none { e -> touch(to, m, e) } }
+    val free = once { to -> by.all { e -> touch(to, m, e) } && !crowded(to, m) { walls(m, it) } && others.none { e -> touch(to, m, e) } }
     val canStep = { from: Pos, to: Pos -> squeezes(from, to, m) && free(to) }
     val sr = if (jumps) walkOrJump(m, allowance, canStep) else dijkstra(m.pos, allowance, canStep, climber = m, origin = m.at)
-    return Search(sr.cost, sr.risk, sr.parent, null, sr.cost.keys.filter { it != m.pos && (crowded(it, m) || !fits(it, m)) }.toSet(), sr.jumps, sr.alt, sr.viaAlt, sr.pathCost, sr.overs, sr.blocked, sr.origin)
+    return Search(sr.cost, sr.risk, sr.parent, null, sr.cost.keys.filter { it != m.pos && noEnd(it, m, by) }.toSet(), sr.jumps, sr.alt, sr.viaAlt, sr.pathCost, sr.overs, sr.blocked, sr.origin)
 }
 
 private fun GameState.freeSearch(m: ModelState, allowance: Int): Search {
     if (isFlying(m)) return flightSearch(m, allowance, keepOffEnemies = true)
-    val enemies = enemiesOf(m)
+    val enemies = enemiesOf(m) - setOfNotNull(dragon)
     pathMover = m
-    // models move through friendly models (they just cannot stop on one); enemies stay in the way
-    val free = once { to -> !crowded(to, m) { it.side != m.side } && enemies.none { e -> touch(to, m, e) } }
+    // models move through friendly models (they just cannot stop on one); enemies stay in the way, but the Dragon is terrain (p.87): passed and climbed, not stopped beside
+    val free = once { to -> !crowded(to, m) { walls(m, it) } && enemies.none { e -> touch(to, m, e) } }
     val sr = walkOrJump(m, allowance) { from, to -> squeezes(from, to, m) && free(to) }
-    return Search(sr.cost, sr.risk, sr.parent, null, sr.cost.keys.filter { it != m.pos && (crowded(it, m) || !fits(it, m)) }.toSet(), sr.jumps, sr.alt, sr.viaAlt, sr.pathCost, sr.overs, sr.blocked, sr.origin)
+    return Search(sr.cost, sr.risk, sr.parent, null, sr.cost.keys.filter { it != m.pos && noEnd(it, m) }.toSet(), sr.jumps, sr.alt, sr.viaAlt, sr.pathCost, sr.overs, sr.blocked, sr.origin)
 }
 
 internal fun GameState.retreatSearch(m: ModelState, allowance: Int): Search { if (isFlying(m)) return flightSearch(m, allowance, keepOffEnemies = false); pathMover = m
-    val free = once { to -> !crowded(to, m) { it.side != m.side } }
+    val free = once { to -> !crowded(to, m) { walls(m, it) } }
     val sr = walkOrJump(m, allowance) { from, to -> squeezes(from, to, m) && free(to) }
-    return Search(sr.cost, sr.risk, sr.parent, null, sr.cost.keys.filter { it != m.pos && (crowded(it, m) || !fits(it, m)) }.toSet(), sr.jumps, sr.alt, sr.viaAlt, sr.pathCost, sr.overs, sr.blocked, sr.origin) }
+    return Search(sr.cost, sr.risk, sr.parent, null, sr.cost.keys.filter { it != m.pos && noEnd(it, m, listOfNotNull(dragon)) }.toSet(), sr.jumps, sr.alt, sr.viaAlt, sr.pathCost, sr.overs, sr.blocked, sr.origin) }
 
 /**
  * A Move, Dash or Retreat search that may Jump Over Gaps (Rulebook p.20). The cheapest route may jump where walking round is safe but longer, so a cell
@@ -743,7 +747,7 @@ fun GameState.retreatCells(m: ModelState, allowance: Int): Set<Pos> = retreatCel
 fun GameState.retreatCellsH(m: ModelState, allowance: Int): Set<Pos> {
     val enemies = enemiesOf(m)
     if (enemies.any { e -> near(e, m) && (data.weaponsOf(e.def).any { it.id == "tormentor-chain" } || "barbed-embrace" in e.def.abilities) }) return emptySet()   // Deadly Embrace / Barbed Embrace
-    return retreatSearch(m, allowance).dest.keys.filter { it != m.pos && enemies.none { e -> touch(it, m, e) } }.toSet()
+    return retreatSearch(m, allowance).dest.keys.filter { it != m.pos && enemies.none { e -> if (e === dragon && !rides(m)) touch(it, m, e) else meets(it, m, e) } }.toSet()
 }
 
 /**
@@ -758,7 +762,7 @@ fun GameState.canStandAt(m: ModelState, p: Pt): Boolean =
 
 /** MOVE-2: a Retreat's end point: where the base fits and more than 1" from every enemy (a Retreat leaves the combat, Rulebook p.18). */
 fun GameState.retreatPointOk(m: ModelState, p: Pt): Boolean =
-    canStandAt(m, p) && enemiesOf(m).none { e -> Geometry.edgeDistance(p, rad(m), standing(p.cell, m), e.at, rad(e), standing(e.pos, e)) <= 1 + Geometry.EPS }
+    canStandAt(m, p) && enemiesOf(m).none { e -> if (e === dragon && onBack(p.cell, m)) !rides(m) else Geometry.edgeDistance(p, rad(m), standing(p.cell, m), e.at, rad(e), standing(e.pos, e)) <= 1 + Geometry.EPS }
 
 fun GameState.reachAt(m: ModelState, p: Pt, budget: Int? = null): Int? {
     val allowance = budget ?: moveAllowanceH(m, act.standingUp)
@@ -806,11 +810,11 @@ internal fun GameState.ptLineRate(m: ModelState, a: Pt, b: Pt, keepOff: Boolean 
         if (!board.inBounds(c) || !board.passable(c) || stepRisk(prev, c) != 0 || deckBars(prev, c, m)) return 0
         val r = stepRate(prev, c)
         if (r == 0 || (rate != 0 && r != rate)) return 0
-        if (enemies.any { e -> touch(c, m, e) } || crowded(c, m) { it.side != m.side }) return 0
+        if (enemies.any { e -> e !== dragon && touch(c, m, e) } || crowded(c, m) { walls(m, it) }) return 0
         rate = r; prev = c
     }
     // a point in the model's own cell: the ground it stands on
-    if (rate == 0) { pathMover = m; rate = if (board.isDifficult(a.cell) && !negatesDifficult(m)) 2 else 1 }
+    if (rate == 0) { pathMover = m; rate = if (difficultAt(a.cell, m) && !negatesDifficult(m)) 2 else 1 }
     return rate
 }
 
@@ -827,7 +831,7 @@ fun GameState.reachAt(m: ModelState, p: Pt, allowance: Int, plan: Plan?): Int? {
     val c = p.cell
     // as for whole cells (touch): a Move never ends within 1" of an enemy, only a Charge does; a model that starts there stays with all of them (RULES-32)
     val by = engagers(m); val stays = by.isNotEmpty() && staysBy(m, p, by)
-    if ((if (stays) enemiesOf(m) - by.toSet() else enemiesOf(m)).any { e -> gapAt(m, p, e) <= 1 + Geometry.EPS }) return null
+    if ((if (stays) enemiesOf(m) - by.toSet() else enemiesOf(m)).any { e -> !(e === dragon && onBack(c, m)) && gapAt(m, p, e) <= 1 + Geometry.EPS }) return null
     if (if (stays) c != m.pos && !by.all { touch(c, m, it) } else held(m, by)) return null
     fun dist(a: Pt) = Math.round(a.distTo(p) * Geometry.UNIT).toInt()
     var best = Int.MAX_VALUE
@@ -870,7 +874,7 @@ fun GameState.reachAt(m: ModelState, p: Pt, allowance: Int, plan: Plan?): Int? {
             // else the route to the cell's centre, then on to the point inside it (a corner the base only squeezes past on the way in)
             if (best == Int.MAX_VALUE && map.lineClear(Pt.centreOf(c), p)) {
                 pathMover = m
-                val rate = if (board.isDifficult(c) && !negatesDifficult(m)) 2 else 1
+                val rate = if (difficultAt(c, m) && !negatesDifficult(m)) 2 else 1
                 best = plan.len + Math.round(Pt.centreOf(c).distTo(p) * Geometry.UNIT * rate).toInt()
             }
         }
@@ -954,7 +958,7 @@ private fun GameState.walkLegs(m: ModelState, via: List<Pt>, at: Pt, budget: Int
  * Rulebook p.19; a jump at the gap, p.20; DANGEROUS TERRAIN as it moves into it, p.25), so the way there is sent first, as a motion of its own ([part]).
  * A move with no such roll is one motion. [trail]: every cell walked so far, from the start.
  */
-private class Walk(private val g: GameState, private val m: ModelState, private val kind: String) {
+internal class Walk(private val g: GameState, private val m: ModelState, private val kind: String) {
     val trail = arrayListOf(m.pos)
     /** The line walked since the last part sent. */
     private val pts = arrayListOf(m.at)
@@ -1118,7 +1122,7 @@ private fun GameState.chargePlan0(m: ModelState, t: ModelState, dive: Boolean, m
     if (isFlying(m)) {
         // A flying charge goes straight through the air to the nearest free cell touching the target, and cannot pass within 1" of another enemy.
         if (dive) return null
-        val others = enemiesOf(m).filter { it.id != t.id && !envyBlocks(m, it) }   // Maw of Comparison: enemies with a friend within 1" are not interposing
+        val others = enemiesOf(m).filter { it.id != t.id && !envyBlocks(m, it) && !(it === dragon && rides(m)) }   // Maw of Comparison: enemies with a friend within 1" are not interposing
         val free = ring(t.pos, clearance(m, t) + 2).filter { it != m.pos && reaches(it, m, t) && walkable(it, m) && !dangerousTo(it, m) && others.none { e -> touch(it, m, e) } && straight(m.pos, it) <= hundredths(maxSteps) && !slabBetween(m.pos, it) }
         // SIM-36: with no free cell in base contact, one within 1" of the target completes the charge too (p.18)
         val goals = free.filter { contact(it, m, t) }.ifEmpty { free }
@@ -1132,7 +1136,7 @@ private fun GameState.chargePlan0(m: ModelState, t: ModelState, dive: Boolean, m
     // Interposing Enemy Models (rulebook p.18): a charge may not take a route that passes within 1" of a different enemy. The nearest enemy can be charged
     // by going round the others; any other target must be reachable by a shortest route that stays clear of them, otherwise the enemy in the way is the one to charge.
     val around = chargeSearch(m, t, dive, maxSteps, avoid = true)
-    val nearest = enemiesOf(m).all { e -> e.id == t.id || envyBlocks(m, e) || apart(m, t) <= apart(m, e) }
+    val nearest = enemiesOf(m).all { e -> e.id == t.id || envyBlocks(m, e) || (e === dragon && rides(m)) || apart(m, t) <= apart(m, e) }
     if (nearest) return around
     val straight = chargeSearch(m, t, dive, maxSteps, avoid = false) ?: return null
     return if (around != null && around.len <= straight.len) around else null
@@ -1142,7 +1146,7 @@ private fun GameState.chargePlan0(m: ModelState, t: ModelState, dive: Boolean, m
 fun GameState.interposers(m: ModelState, t: ModelState, maxSteps: Int = 12): List<ModelState> {
     if (isFlying(m)) return emptyList()
     val plan = chargeSearch(m, t, false, maxSteps, avoid = false) ?: return emptyList()
-    return enemiesOf(m).filter { e -> e.id != t.id && !envyBlocks(m, e) && plan.cells.any { c -> touch(c, m, e) } }
+    return enemiesOf(m).filter { e -> e.id != t.id && !envyBlocks(m, e) && !(e === dragon && rides(m)) && plan.cells.any { c -> touch(c, m, e) } }
 }
 
 /** SIM-36: how much further than its first spot within 1" of the target a charge goes on to touch its base (hundredths of an inch): the last 1" and one cell of rounding. */
@@ -1151,7 +1155,7 @@ private const val CONTACT_STEP = 2 * Geometry.UNIT
 /** The charge route to `t` (see [chargePlan]); with `avoid` the route may not come within 1" of any other enemy. */
 private fun GameState.chargeSearch(m: ModelState, t: ModelState, dive: Boolean, maxSteps: Int, avoid: Boolean): Plan? {
     pathMover = m
-    val others = enemiesOf(m).filter { it.id != t.id && !envyBlocks(m, it) }
+    val others = enemiesOf(m).filter { it.id != t.id && !envyBlocks(m, it) && !(it === dragon && rides(m)) }   // a model on the Dragon's back starts within 1" of it whatever it does
     val ok = once { to -> squeezes(to, m) && !crowded(to, m) { it.side != m.side } && (!avoid || others.none { e -> touch(to, m, e) }) && !dangerousTo(to, m) }
     val sr = dijkstra(m.pos, hundredths(maxSteps), { from, to -> ok(to) && squeezes(from, to, m) && !climbs(from, to, m) && !falls(from, to, m) }, stopAt = { contact(it, m, t) })
     if (!dive) {
@@ -1626,7 +1630,7 @@ internal fun GameState.doRetreat(m: ModelState, to: Pos, rng: Rng) {
 internal fun GameState.forcedStep(t: ModelState, next: Pos, rng: Rng): Boolean {
     if (cannotBeMoved(t)) return false
     val standing = t.status
-    for (e in enemiesOf(t).filter { it.onTable && it.status == Status.ACTIVE && near(it, t) && !touch(next, t, it) && !unstoppable(t, it) && !disengages(t) }) {
+    for (e in enemiesOf(t).filter { it.onTable && it.status == Status.ACTIVE && near(it, t) && !(it === dragon && rides(t)) && !touch(next, t, it) && !unstoppable(t, it) && !disengages(t) }) {
         val weapons = fightWeapons(e).filter { (it.id != "trample" || t.status == Status.DOWN) && it.id != "de-coronate" }
         val w = weapons.maxByOrNull { cache.get(attackContext(e, it, t)).second.pDownOrWorse } ?: continue
         note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.free_strike_by_as_is", "e" to name(e), "t" to name(t)))
@@ -1778,26 +1782,41 @@ internal fun GameState.pushOverLedge(t: ModelState, by: Int, rng: Rng) {
  * this once, when it was standing. A FLYING or levitating model does not Fall. [killed] runs when the Fall takes it Out of Action.
  */
 internal fun GameState.ledgeCheck(m: ModelState, rng: Rng, killed: () -> Unit = {}) {
-    if (over || !m.alive || !m.onTable || levitates(m) || isFlying(m)) return
-    val spot = ledgeSpot(m, 1) ?: return
+    if (over || !m.alive || !m.onTable || m === dragon || levitates(m) || isFlying(m)) return
+    // Living Battlefield (p.87): on the Dragon's back it is asked wherever it stands
+    val spot = ledgeSpot(m, if (rides(m)) OFF_BACK else 1) ?: return
+    if (holdsOn(m, rng)) return
+    val from = m.pos
+    fallOff(m, spot, rng)
+    if (!m.alive) { fellFrom = from; try { killed() } finally { fellFrom = null } }
+}
+/** From anywhere on the Dragon's back its edge is this many inches away at most. */
+internal const val OFF_BACK = 4
+
+/** The Success Roll of a model that may Fall from where it stands (Rulebook p.23, p.87); false: it Falls. */
+internal fun GameState.holdsOn(m: ModelState, rng: Rng): Boolean {
     val held = rollNotes.toList(); rollNotes.clear()   // those of the attack this may come in the middle of
     val dice = blessRoll(m, testDice(m, 0, false, "LEDGE"), false, "LEDGE")
     val rolled = successDice(m.side, dice, rng)
     val ok = tc.engine.dice.SuccessRoll.classify(rolled.sum) != tc.engine.dice.RollResult.FAILURE
     emit("LEDGE - ${m.def.name}", m, null, listOf(successStep("LEDGE", dice, rolled)), if (ok) "HOLDS ON" else "FALLS", if (ok) Tone.GOOD else Tone.BAD, base = { explainTest(m, "LEDGE") })
     rollNotes += held
+    if (ok) note(tc.engine.play.LogText.DETAIL + Tr.t(if (rides(m)) "log.dragon.holds_on" else "log.movement.down_beside_a_ledge_holds", "m" to name(m)))
+    return ok
+}
+
+/** [m] Falls to [spot] with the Injury Roll of a Fall of 3" or more, and is then Down (Rulebook p.20, p.23). [by]: the side that made it Fall. */
+internal fun GameState.fallOff(m: ModelState, spot: Pos, rng: Rng, by: Int? = active?.side) {
     val d = drop(m.pos, spot, m)
-    if (ok) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.down_beside_a_ledge_holds", "m" to name(m))); return }
-    note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.down_beside_a_ledge_falls", "m" to name(m), "d" to d))
+    if (rides(m)) note(tc.engine.play.LogText.DETAIL + Tr.t("log.dragon.falls_off", "m" to name(m), "d" to d)) else note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.down_beside_a_ledge_falls", "m" to name(m), "d" to d))
     val from = m.pos
     m.pos = spot; m.fortified = false
     offTurn(OffTurn.FORCED_MOVE) { emitMotion(Motion.Travel(m.id, listOf(from, spot), forcedKind(false))) }
     // it is not Down yet while it Falls: a Down result of the Fall places one Blood Marker, and it is not asked again
     ledgeHold++
     m.status = Status.ACTIVE
-    try { fallInjury(m, d, rng, from) } finally { ledgeHold--; ledgeDue.remove(m); fellTo.remove(m.id) }
-    if (!m.alive) { fellFrom = from; try { killed() } finally { fellFrom = null }; return }
-    m.status = Status.DOWN
+    try { fallInjury(m, d, rng, from, by) } finally { ledgeHold--; ledgeDue.remove(m); fellTo.remove(m.id) }
+    if (m.alive) m.status = Status.DOWN
 }
 
 /** RULES-30: runs a move; a model it takes Down is asked whether it Falls ([ledgeCheck]) once the move is over and drawn. */
@@ -1812,10 +1831,10 @@ internal fun GameState.settleLedges(rng: Rng) {
 }
 
 /** [cannotBeMoved] without its log line, for the AI's estimates. */
-internal fun GameState.immovable(t: ModelState): Boolean = "cloak-of-the-morningstar" in t.def.gear || "dignified-conduct" in t.def.abilities
+internal fun GameState.immovable(t: ModelState): Boolean = t === dragon || "cloak-of-the-morningstar" in t.def.gear || "dignified-conduct" in t.def.abilities
 
 /** Cloak of the Morningstar, Defiant Rebellion: the model cannot be made to make a forced move (the rest of whatever would have moved it still applies). */
-fun GameState.cannotBeMoved(t: ModelState): Boolean =
+fun GameState.cannotBeMoved(t: ModelState): Boolean = t === dragon ||
     ("cloak-of-the-morningstar" in t.def.gear).also { if (it) note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.defiant_rebellion_cannot_be_made", "t" to name(t))) } ||
         ("dignified-conduct" in t.def.abilities).also { if (it) note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.never_makes_a_forced_move", "t" to name(t), "rule" to Names.rule("Dignified Conduct"))) }
 
@@ -1917,7 +1936,7 @@ private fun GameState.retreat(m: ModelState, to: Pos, rng: Rng) {
     // Leech Grip (Grail Strain, Black Grail p.13): a Retreat ACTION within 1" of the Thrall places 1 Blood Marker on the model retreating
     for (e in enemiesOf(m).filter { it.onTable && it.alive && "leech-grip" in it.def.abilities && near(it, m) }) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.leech_grip_a_blood_marker", "m" to name(m))); addBlood(m, if (favoured(e, "leech-grip")) leechGrip(m, e, rng) else 1, e) }
     // Elitist (Witchburner): enemies without ELITE make no free strikes when it retreats
-    for (e in enemiesOf(m).filter { !shadow && !disengages(m) && !unstoppable(m, it) && near(it, m) && it.status == Status.ACTIVE && ("elitist" !in m.def.abilities || "ELITE" in it.def.keywords) }) {
+    for (e in enemiesOf(m).filter { !shadow && !disengages(m) && !unstoppable(m, it) && near(it, m) && !(it === dragon && rides(m)) && it.status == Status.ACTIVE && ("elitist" !in m.def.abilities || "ELITE" in it.def.keywords) }) {
         // A free strike is a single Melee Attack with one weapon (CLEAVE X gives X attacks); a PISTOL may make a single Ranged Attack instead.
         // Grand Anchorite, Impossible to Stop (Saint Methodius, p.17): no Melee Attack at it as it retreats (a PISTOL shot is still allowed)
         val weapons = fightWeapons(e).filter { (it.id != "trample" || m.status == Status.DOWN) && it.id != "de-coronate" && !(hasKit(m, "grand-anchorite") && it.kind == WeaponKind.MELEE) }
@@ -1939,7 +1958,7 @@ private fun GameState.retreat(m: ModelState, to: Pos, rng: Rng) {
  * "when you move" it, so nothing is asked. [walk]: the walk in progress, sent up to here before the question.
  */
 internal fun GameState.besideMine(mine: Pos, p: Pos): Boolean = cheb(mine, p) <= 1 && (mine.up == p.up || Math.abs(board.heightAt(mine) - board.heightAt(p)) <= 1)   // MOVE-17: a mine lies on one level
-private fun GameState.checkMines(m: ModelState, rng: Rng, from: Pos = m.pos, left: () -> Int = { 0 }, forced: Boolean = false, walk: Walk? = null): Boolean {
+internal fun GameState.checkMines(m: ModelState, rng: Rng, from: Pos = m.pos, left: () -> Int = { 0 }, forced: Boolean = false, walk: Walk? = null): Boolean {
     for (mine in mines.toList()) {
         if (!minedAt(mine, m, m.pos)) continue
         val k = mine.marker; val hidden = k != null && !k.known

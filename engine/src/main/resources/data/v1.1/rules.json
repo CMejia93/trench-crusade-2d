@@ -7387,6 +7387,77 @@
     "LIMIT:1",
     "EQUIPMENT"
    ]
+  },
+  {
+   "id": "crushed",
+   "name": "Crushed",
+   "cost": 0,
+   "tags": [
+    "ABILITY"
+   ]
+  },
+  {
+   "id": "inexorable",
+   "name": "Inexorable",
+   "cost": 0,
+   "tags": [
+    "ABILITY"
+   ],
+   "effects": [
+    {
+     "stat": "INJ_DICE",
+     "amount": -1,
+     "scope": "DEFENDING"
+    }
+   ]
+  },
+  {
+   "id": "living-battlefield",
+   "name": "Living Battlefield",
+   "cost": 0,
+   "tags": [
+    "ABILITY"
+   ]
+  },
+  {
+   "id": "siege-weapon",
+   "name": "Siege Weapon",
+   "cost": 0,
+   "tags": [
+    "ABILITY"
+   ]
+  },
+  {
+   "id": "tail-swipe",
+   "name": "Tail Swipe",
+   "cost": 0,
+   "tags": [
+    "ABILITY"
+   ]
+  },
+  {
+   "id": "undying",
+   "name": "Undying",
+   "cost": 0,
+   "tags": [
+    "ABILITY"
+   ]
+  },
+  {
+   "id": "defiant",
+   "name": "Defiant",
+   "cost": 0,
+   "tags": [
+    "ABILITY"
+   ]
+  },
+  {
+   "id": "clear-the-field",
+   "name": "Clear the Field",
+   "cost": 0,
+   "tags": [
+    "ABILITY"
+   ]
   }
  ]
 }

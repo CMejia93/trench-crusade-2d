@@ -65,7 +65,7 @@ class LoopbackMatchTest : NetMatches() {
 
     @Tag("slow")
     @Test fun `the scenarios with rules of their own play the same over the line, secret picks, reinforcements and mines included`() {
-        for (sc in listOf(Scenario.II, Scenario.III, Scenario.IV, Scenario.VII, Scenario.XI)) same(21, rosters[0], rosters[1], sc)
+        for (sc in listOf(Scenario.II, Scenario.III, Scenario.IV, Scenario.VI, Scenario.VII, Scenario.XI)) same(21, rosters[0], rosters[1], sc)
     }
 
     @Tag("slow")
