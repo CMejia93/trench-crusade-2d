@@ -3265,7 +3265,6 @@
  "ui.online.rooms.failed": "The list cannot be loaded. You can still join with a code.",
  "ui.online.rooms.gone": "That room is no longer open.",
  "ui.online.rooms.none": "No open rooms right now. Host one, or join with a code.",
- "ui.online.rooms.other": "{n} more with another version of the app",
  "ui.online.rooms.refresh": "Refresh",
  "ui.online.scan": "Scan the QR code",
  "ui.online.share": "Share the code",

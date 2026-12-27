@@ -221,13 +221,13 @@ private fun OpenRooms(relay: Relay, picked: String?, lost: Boolean, onPick: (Ope
     if (failed) Text(Tr.t("ui.online.rooms.failed"), color = P.amber, fontSize = 13.sp)
     else if (all == null) Waiting(Tr.t("ui.online.connecting"))
     else {
-        val (mine, other) = all.partition { it.playable(Holder.data.rulesVersion) }
+        // a room of another version cannot be played in, and nothing is said of it
+        val mine = all.filter { it.playable(Holder.data.rulesVersion) }
         if (mine.isEmpty()) Text(Tr.t("ui.online.rooms.none"), color = P.ash, fontSize = 13.sp)
         // a pane of its own, so that a long list does not push the button to join out of reach
         else Column(Modifier.fillMaxWidth().heightIn(max = 220.dp).verticalScroll(rememberScrollState()).testTag("online.rooms"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             for (r in mine) key(r.code) { RoomRow(r, r.code == picked) { onPick(r) } }
         }
-        if (other.isNotEmpty()) Text(Tr.t("ui.online.rooms.other", "n" to other.size), color = P.ash, fontSize = 12.sp)
     }
 }
 

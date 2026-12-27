@@ -267,11 +267,18 @@ class OnlineRoomTest {
         nothingCut(); rule.assertAllInside()
         val refresh = { rule.onNodeWithTag("online.refresh").performSemanticsAction(SemanticsActions.OnClick); rule.waitForIdle() }
 
+        // a room of another version of the game is not shown, nor counted
+        val old = room(4, "Eva", Format.F700, protocol = PROTOCOL - 1)
+        relay.listing = listOf(old)
+        val asked = relay.asked
+        refresh(); shownOnce("asked again") { relay.asked > asked }
+        rule.onNodeWithText(Tr.t("ui.online.rooms.none")).performScrollTo().assertIsDisplayed()
+        assertTrue(!has("online.room.${old.code}"))
+
         val big = room(2, "Carla", Format.F800)
-        relay.listing = listOf(room(1, "Ana", Format.F700), big, room(3, "Diego", Format.F900), room(4, "Eva", Format.F700, protocol = PROTOCOL - 1))
+        relay.listing = listOf(room(1, "Ana", Format.F700), big, room(3, "Diego", Format.F900), old)
         refresh(); shownOnce("three rooms") { has("online.room.${big.code}") }
-        assertEquals("another version is only counted", 3, listOf(1, 2, 3, 4).count { n -> has("online.room." + room(n, "", Format.F700).code) })
-        rule.onNodeWithText(Tr.t("ui.online.rooms.other", "n" to 1)).performScrollTo().assertIsDisplayed()
+        assertEquals("another version is not shown", 3, listOf(1, 2, 3, 4).count { n -> has("online.room." + room(n, "", Format.F700).code) })
         nothingCut(); rule.assertAllInside()
         rule.onNodeWithTag("online.room.${big.code}").performScrollTo().performClick()
         rule.onNodeWithTag("online.room.${big.code}").assertIsSelected()
