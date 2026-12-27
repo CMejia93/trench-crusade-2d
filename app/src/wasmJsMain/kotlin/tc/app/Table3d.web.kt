@@ -19,6 +19,7 @@ import kotlinx.browser.document
 import kotlinx.browser.window
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.await
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
@@ -71,23 +72,48 @@ private object WebSheets : SheetSource {
     /** Unpacked, 10 MB or so each, so only while the table is open; the browser keeps the files. */
     private val sheets = HashMap<String, Pair<SpriteAtlas, JsAny>>()
     private var opening = 0
+    private var tables = 0
+    private var listing = false
+    /** The sheets a round of asking runs for, and those that are here. */
     private val asked = HashSet<String>()
     override var arrived by mutableIntStateOf(0); private set
 
-    /** The 3D table opens: what did not come the last time is asked for again. */
-    fun opened() { opening++; asked.clear(); if (SiteFigures.foldersNow() == null) scope.launch { SiteFigures.folders(); arrived++ } }
+    /** The 3D table opens. */
+    fun opened() {
+        opening++; tables++
+        if (listing || SiteFigures.foldersNow() != null) return
+        listing = true
+        // APP-248: the list of sheets is asked for until it comes or no table is open
+        scope.launch {
+            while (tables > 0) {
+                SiteFigures.folders()
+                if (SiteFigures.foldersNow() != null) { arrived++; break }
+                delay(AGAIN_MS)
+            }
+            listing = false
+        }
+    }
 
-    fun closed() { opening++; sheets.values.forEach { closePicture(it.second) }; sheets.clear() }
+    fun closed() { opening++; tables--; asked.removeAll(sheets.keys); sheets.values.forEach { closePicture(it.second) }; sheets.clear() }
 
     override val names: Set<String> get() = SiteFigures.foldersNow()?.keys.orEmpty()
     override fun key(sheet: String, weaponIds: Collection<String>): String? {
         if (sheet in sheets && sheet in idles) return SheetCut.key(sheet, weaponIds)
-        val now = opening
-        if (asked.add(sheet)) scope.launch {
-            if (sheet !in idles) SiteFigures.idleCut(sheet)?.let { idles[sheet] = it; arrived++ }
-            turns.withPermit { if (now == opening) SiteFigures.whole(sheet) else null }?.let { if (now == opening) { sheets[sheet] = it; arrived++ } else closePicture(it.second) }
-        }
+        if (asked.add(sheet)) scope.launch { ask(sheet) }
         return idles[sheet]?.key
+    }
+    /**
+     * One round of asking for [sheet]: its idle row, then the whole of it. APP-248: when either did not come the sheet leaves [asked] after a while and
+     * [arrived] goes up, so that an open table asks again.
+     */
+    private suspend fun ask(sheet: String) {
+        val now = opening
+        if (sheet !in idles) runCatching { SiteFigures.idleCut(sheet) }.getOrNull()?.let { idles[sheet] = it; arrived++ }
+        turns.withPermit { if (now == opening) runCatching { SiteFigures.whole(sheet) }.getOrNull() else null }
+            ?.let { if (now == opening) { sheets[sheet] = it; arrived++ } else closePicture(it.second) }
+        if (sheet in idles && sheet in sheets) return
+        if (now == opening) delay(AGAIN_MS)
+        asked.remove(sheet); arrived++
     }
     override fun cut(sheet: String, weaponIds: Collection<String>): SheetCut {
         val idle = idles.getValue(sheet); val (whole, picture) = sheets[sheet] ?: return idle
@@ -97,6 +123,7 @@ private object WebSheets : SheetSource {
             { (it as WebGpu).sheet(picture, a.frameWidth, a.frameHeight, IntArray(keep.size * 2) { i -> keep[i / 2].let { r -> if (i % 2 == 0) r.row else r.frames } }, w) })
     }
 }
+private const val AGAIN_MS = 10_000L
 private fun closePicture(bitmap: JsAny) { js("bitmap.close()") }
 
 private fun measure(name: String, start: Double) { js("performance.measure(name, { start })") }
