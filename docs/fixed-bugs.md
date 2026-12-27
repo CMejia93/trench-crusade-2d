@@ -254,3 +254,7 @@ Found as a finding on 2026-12-19 (1dc7ef3) and done in the docs change of #89 (4
 ## BUILD: BUILD-39 finished worktrees piled up (fixed 2026-12-27)
 
 Christian found 17 `tcsim-*` folders in Documentos; `.worktrees/` held 58 more (11.4 GB). Threads did not remove their copy after the merge, and where they did, `git worktree remove` stopped at Windows' path limit or left the links in `build/wasm/node_modules`, so half a folder stayed. `tools/clean_worktrees.py` removes a copy only when nothing in it is uncommitted or unmerged, no pull request is open and git has not touched it for 24 hours; it keeps the branch and never follows a link. Tests: `tools/test_clean_worktrees.py`, also in CI.
+
+## BUILD: BUILD-40 only the newest APK is kept (done 2026-12-27)
+
+Christian asked to keep only the last APK. `tools/publish-apk.ps1` no longer writes `build\apk\history\` (five builds, about 300 MB) and deletes the APKs an older version of it left there. The commit and version are in `trench-crusade-sim-debug.txt`; an older build can be made again from its commit or, for 30 days, fetched with `tools/get-apk.ps1 <run id>`. Checked by hand with a dummy APK: published twice, one APK left.
