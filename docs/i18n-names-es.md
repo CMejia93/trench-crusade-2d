@@ -11,11 +11,11 @@ Choices: proper names stay (Moloch, Beelzebub, Alamut); foreign words stay (Jezz
 | Models | 90 | approved; 1 new in SCENARIOS-26 (2026-12-26) not yet reviewed by Christian |
 | Factions | 9 | approved |
 | Warband variants | 24 | approved |
-| Scenarios | 6 | 4 approved; 1 new in SCENARIOS-24 (2026-12-26) not yet reviewed by Christian; 1 new in SCENARIOS-26 (2026-12-26) not yet reviewed by Christian |
-| Glorious Deeds (kind `deed`) | 23 | new in APP-173 (2026-12-22) and 4 in SCENARIOS-24 (2026-12-26), not yet reviewed by Christian; 4 new in SCENARIOS-26 (2026-12-26) not yet reviewed by Christian |
-| Maps | 19 | 3 approved; 5 generated tables (SCENARIOS-7, 2026-12-22), the 6 places of SCENARIOS-21 (2026-12-25), 1 of SCENARIOS-24 and the 4 battlefields of SCENARIOS-29 (2026-12-26) not yet reviewed by Christian; the hand-made tables before them removed; 1 new in SCENARIOS-26 (2026-12-26) not yet reviewed by Christian |
+| Scenarios | 7 | 4 approved; 1 new in SCENARIOS-24 (2026-12-26) not yet reviewed by Christian; 1 new in SCENARIOS-26 (2026-12-26) not yet reviewed by Christian; 1 new in SCENARIOS-25 (2026-12-27) not yet reviewed by Christian |
+| Glorious Deeds (kind `deed`) | 27 | new in APP-173 (2026-12-22) and 4 in SCENARIOS-24 (2026-12-26), not yet reviewed by Christian; 4 new in SCENARIOS-26 (2026-12-26) not yet reviewed by Christian; 4 new in SCENARIOS-25 (2026-12-27) not yet reviewed by Christian |
+| Maps | 20 | 3 approved; 5 generated tables (SCENARIOS-7, 2026-12-22), the 6 places of SCENARIOS-21 (2026-12-25), 1 of SCENARIOS-24 and the 4 battlefields of SCENARIOS-29 (2026-12-26) not yet reviewed by Christian; the hand-made tables before them removed; 1 new in SCENARIOS-26 (2026-12-26) not yet reviewed by Christian; 1 new in SCENARIOS-25 (2026-12-27) not yet reviewed by Christian |
 | Terrain pieces | 233 | 78 approved; 9 new in SCENARIOS-3 (2026-12-19), 25 new in SCENARIOS-6, 14 new in SCENARIOS-7 and 4 new in MOVE-17 (2026-12-21), 61 new in SCENARIOS-21 (2026-12-25), 1 in SCENARIOS-24 and 41 in SCENARIOS-29 (2026-12-26) not yet reviewed by Christian |
-| Weapons | 144 | approved; 6 new in RULES-37 (2026-12-26) not yet reviewed by Christian; 3 new in SCENARIOS-26 (2026-12-26) not yet reviewed by Christian |
+| Weapons | 145 | approved; 6 new in RULES-37 (2026-12-26) not yet reviewed by Christian; 3 new in SCENARIOS-26 (2026-12-26) not yet reviewed by Christian; 1 new in SCENARIOS-25 (2026-12-27) not yet reviewed by Christian |
 | Rules, abilities, spells, equipment | 432 | approved; 10 new in RULES-37 (2026-12-26) not yet reviewed by Christian; 8 new in SCENARIOS-26 (2026-12-26) not yet reviewed by Christian |
 | Item card rules (kind `card`, `docs/i18n-card-rules-es.md`) | 192 | approved 2026-12-19; 2 new in SIM-25 G3 and 2 in APP-158 and 22 in RULES-37 (2026-12-26) not yet reviewed by Christian |
 
@@ -165,6 +165,7 @@ Choices: proper names stay (Moloch, Beelzebub, Alamut); foreign words stay (Jezz
 | I - Claim No Man's Land | I - Reclamar la tierra de nadie | I |
 | IV - Trench Warfare | IV - Guerra de trincheras (SCENARIOS-24, to review) | IV |
 | IX - Fields of Glory | IX - Campos de gloria | IX |
+| V - Armoured Train | V - Tren blindado (SCENARIOS-25, to review) | V |
 | VI - Dragon Hunt | VI - Caza del dragón (SCENARIOS-26, to review) | VI |
 | XII - Great War | XII - Gran Guerra | XII |
 
@@ -184,8 +185,11 @@ Added by APP-173 (2026-12-22), **not yet reviewed by Christian**. Petty Noble (C
 | Hold Your Ground | Mantened la posición | hold-your-ground |
 | Into the Trenches! | ¡A las trincheras! (SCENARIOS-24, to review) | into-the-trenches |
 | Lord of War | Señor de la guerra | lord-of-war |
+| Meat-Grinder | Picadora de carne (SCENARIOS-25, to review) | meat-grinder |
 | No Escape | Sin escapatoria | no-escape |
+| No Stone Left Unturned | Sin dejar piedra por mover (SCENARIOS-25, to review) | no-stone-left-unturned |
 | Off My Back | Fuera de mi lomo (SCENARIOS-26, to review) | off-my-back |
+| Over the Enemy Line | Tras la línea enemiga (SCENARIOS-25, to review) | over-the-enemy-line |
 | Personal Revenge | Venganza personal | personal-revenge |
 | Reaper | Segador | reaper |
 | Resist and Bite | Resistir y morder | resist-and-bite |
@@ -193,6 +197,7 @@ Added by APP-173 (2026-12-22), **not yet reviewed by Christian**. Petty Noble (C
 | Sharpshooter | Tirador de élite | sharpshooter |
 | Skewed Priorities | Prioridades torcidas (SCENARIOS-26, to review) | skewed-priorities |
 | Suicidal Bravery | Valentía suicida | suicidal-bravery |
+| Supply Run | Carrera de suministros (SCENARIOS-25, to review) | supply-run |
 | Survive to Tell the Tale | Vivir para contarlo (SCENARIOS-24, to review) | survive-to-tell-the-tale |
 | The Other Dragon | El otro dragón | the-other-dragon |
 | The Real Killer | El verdadero asesino | the-real-killer |
@@ -222,6 +227,7 @@ Added by APP-173 (2026-12-22), **not yet reviewed by Christian**. Petty Noble (C
 | Four Towers | Cuatro torres (SCENARIOS-7 P4, to review) | four-towers |
 | Buried Sap | Zapa enterrada (SCENARIOS-7 P4, to review) | buried-sap |
 | Redoubt Hollow | Hondonada del Reducto (SCENARIOS-17) | smoke-hollow |
+| Derailed Train | El tren descarrilado (SCENARIOS-25, to review) | derailed-train |
 
 The map builder's Ground tab (SCENARIOS-35, 2026-12-27, to review by Christian): Suelo; Solo cambia el aspecto, no las reglas; Tierra sin más; Bosque bombardeado; Granja; Campo empapado; Polvo de piedra; Campo de arcilla; Campo de creta.
 
@@ -528,6 +534,7 @@ The screens do not show piece names today; drafted in case they ever do.
 | Great Sword/Axe | Gran espada/hacha | great-sword-axe |
 | Grenade Launcher | Lanzagranadas | grenade-launcher |
 | Grenade Launcher (gas) | Lanzagranadas (gas) | grenade-launcher-avarice |
+| Gun Battery (train) | Batería del tren (SCENARIOS-25, to review) | gun-battery-train |
 | Halberd-Gun (melee) | Alabarda-fusil (cuerpo a cuerpo) | halberd-gun-melee |
 | Halberd-Gun (shooting) | Alabarda-fusil (disparo) | halberd-gun-ranged |
 | Headtaker | Cortacabezas | headtaker |

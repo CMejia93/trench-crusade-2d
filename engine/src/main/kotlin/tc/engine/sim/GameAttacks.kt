@@ -341,7 +341,7 @@ internal fun GameState.doShoot(m: ModelState, original: ModelState, w0: WeaponDe
     countShot(m, w)
     // SIM-25: once per Turn, and the model "does not move as part of the same Activation", a STRONG one included (Sultanate p.21)
     val battery = batteryOf(w)
-    if (battery != null) { battery.firedTurn = turn; act.heavyShot = true }
+    if (battery != null && !battery.anyones) { battery.firedTurn = turn; act.heavyShot = true }
     if (w.id == "flame-cannon") { greekFire(m, original, w, rng); return }
     note(Tr.t(if (battery != null) "log.attacks.fires_the_battery" else "log.attacks.shoots_with", "m" to name(m), "original" to name(original), "weapon" to Names.show(NameKind.WEAPON, w.id, w.name), "v" to (inch(shotGap(m, w, original))), "v2" to (if (w.range != null) " " + Tr.t("log.attacks.of", "range" to w.range) else "")))
     val radius = blastRadius(w)
@@ -763,6 +763,7 @@ private fun GameState.resolveAttackMercurial(a: ModelState, w: WeaponDef, t: Mod
 private fun GameState.resolveAttackCore(a: ModelState, w0: WeaponDef, t: ModelState, rng: Rng, dive: Boolean, skipHit: Boolean, forceCrit: Boolean, reactOnly: Boolean): Boolean {
     val outer = rollsSoFar.size
     if (dragon != null) dragonFight(a, t)
+    if (w0.kind == WeaponKind.MELEE) crateStruck(t)
     try { return attackCore(a, w0, t, rng, dive, skipHit, forceCrit, reactOnly) } finally { while (rollsSoFar.size > outer) rollsSoFar.removeAt(rollsSoFar.lastIndex) }
 }
 
@@ -1123,6 +1124,7 @@ private fun GameState.attackCore(a: ModelState, w0: WeaponDef, t: ModelState, rn
             creditKill(a, w, t, bloodbath, dive)
         }
     }
+    settleCrates()
     val markersPlaced = (t.blood - bloodBefore) + (t.infection - infectionBefore) > 0
     // Temporal Slipstream (Bow of Alamut, Sultanate p.18): after a shot that places Blood Markers the attacker may redeploy beside the target
     if (w.id == "bow-of-alamut" && a.id == active?.id && t.alive && t.blood > bloodBefore) act.slipTo = t.id

@@ -4,7 +4,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import tc.engine.campaign.Rounds
 import tc.engine.dice.ScriptedRng
 
 /** SCENARIOS-25: V Armoured Train (Rulebook p.84-85). Part 1: its 48" table, the embankments, the bridge and the wagons. */
@@ -26,13 +25,6 @@ class ArmouredTrainTest {
         assertEquals(emptyList(), MapValidator.playable(Maps.armouredTrain).blocking.map { it.message })
         assertTrue(MapValidator.openLanes(b.layoutView(), 6).none { it.first >= 30 }, "no line of fire from zone to zone")
         assertTrue(MapProfile.forLayout(Maps.armouredTrain).strictTables, "held to the 36\" places' checks")
-    }
-
-    /** Until V has its crates, its gun and its scoring, no match, quick match or campaign round can be of it. */
-    @Test fun noMatchOrCampaignStartsItYet() {
-        assertFalse(Scenario.all.any { it.id == "V" })
-        for (length in 4..12) for (round in 1..length) assertFalse("V" in Rounds.available(round, length), "round $round of $length")
-        assertTrue(Scenario.all.none { it.misfit(Maps.armouredTrain) == null && it.rules.size == 48 })
     }
 
     /** p.84: "the sides of the embankments are Open terrain": up and down with no Risky ACTION and no Fall; a side costs its height both ways, as in XI. */

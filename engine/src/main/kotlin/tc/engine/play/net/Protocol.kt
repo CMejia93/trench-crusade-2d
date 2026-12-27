@@ -71,8 +71,9 @@ import tc.engine.sim.Warband
  * 20 (SCENARIOS-26): [tc.engine.play.ModelView.neutral] and [tc.engine.play.ModelView.lift], and a Dragon's rules in [ScenarioDto.rules]. A match saved with 19 still opens.
  * 21 (SCENARIOS-25): [tc.engine.sim.Deck.solid] and [tc.engine.sim.Dress.EMBANKMENT], the wagon on a bridge and the embankments of V. A match saved with 20 still opens.
  * 22 (SCENARIOS-29): [BoardDto.setting] and new kinds of [tc.engine.sim.Dress], how a place looks. A match saved with 21 still opens.
+ * 23 (SCENARIOS-25): a train's rules in [ScenarioDto.rules], its doors, crates and gun in [tc.engine.play.MarkerView]. A match saved with 22 still opens.
  */
-const val PROTOCOL = 22
+const val PROTOCOL = 23
 
 /** APP-107: a side that has sent nothing for this long sends a Ping, so the other knows the line is alive. */
 const val PING_MS = 15_000L

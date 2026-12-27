@@ -259,6 +259,7 @@ internal fun GameState.applyHazardInjury(t: ModelState, dice0: Int, rng: Rng, wh
             onOut(t)
         }
     }
+    settleCrates()
     note(tc.engine.play.LogText.DETAIL + Tr.t("log.rolls.outcome_line", "t" to name(t), "why" to why, "outcome" to outcome.label()))
     // FIRE: one more Blood Marker even on No Effect, but not for DEMONIC models or models with NEGATE FIRE.
     if (fire && outcome != InjuryOutcome.OUT_OF_ACTION && "DEMONIC" !in t.def.keywords && !negatesFire(t)) {

@@ -123,6 +123,8 @@ class SavedMatchTest {
         assertNotNull(MatchRecord.decode(text.replace("\"protocol\":$PROTOCOL", "\"protocol\":18"), data), "APP-242: a match saved by the build before still opens")
         assertNotNull(MatchRecord.decode(text.replace("\"protocol\":$PROTOCOL", "\"protocol\":19"), data), "SCENARIOS-26: a match saved by the build before still opens")
         assertNotNull(MatchRecord.decode(text.replace("\"protocol\":$PROTOCOL", "\"protocol\":20"), data), "SCENARIOS-25: a match saved by the build before still opens")
+        assertNotNull(MatchRecord.decode(text.replace("\"protocol\":$PROTOCOL", "\"protocol\":21"), data), "SCENARIOS-29: a match saved by the build before still opens")
+        assertNotNull(MatchRecord.decode(text.replace("\"protocol\":$PROTOCOL", "\"protocol\":22"), data), "SCENARIOS-25, its crates: a match saved by the build before still opens")
     }
 
     private fun MatchRecord.withoutPicks() = copy(played = played.copy(picks = null))
