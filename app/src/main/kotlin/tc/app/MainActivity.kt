@@ -43,12 +43,17 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         AndroidSounds.shown(false)
+        Holder.saver?.auto()   // APP-249: the system may end the app from here on
         super.onStop()
     }
 
     override fun onDestroy() {
         // APP-108: a match over the network can be resumed, so its player only goes away
-        if (isFinishing) if (Online.now != null) { Online.suspend(); Holder.session = null } else Holder.session?.stop()
+        if (isFinishing) if (Online.now != null) { Online.suspend(); Holder.session = null } else if (Holder.session != null) {
+            // APP-249: closed for good: the next open starts at the menu, where Load match has the match's autosave
+            Holder.saver?.leave(); Holder.session?.stop()
+            Holder.saver = null; Holder.title = null; Holder.campaignGame = null; Holder.session = null
+        }
         super.onDestroy()
     }
 }

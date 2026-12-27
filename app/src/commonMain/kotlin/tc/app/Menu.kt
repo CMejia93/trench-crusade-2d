@@ -64,7 +64,7 @@ internal data class MenuModel(val main: List<Tile>, val more: List<Tile>, val lo
 
         /** The three rows, as the list of saved matches has them too. */
         fun loadOf(m: SavedMatch): Load = Load(
-            listOf(m.title.format, shownName(m.title.scenario), if (m.turn < 1) Tr.t("ui.saves.deploying") else Tr.t("ui.saves.turn", "n" to m.turn)).filter { it.isNotEmpty() }.joinToString(" · "),
+            listOf(m.title.format, shownName(m.title.scenario), if (m.turn < 0) "" else if (m.turn < 1) Tr.t("ui.saves.deploying") else Tr.t("ui.saves.turn", "n" to m.turn)).filter { it.isNotEmpty() }.joinToString(" · "),
             Tr.t("ui.saves.you", "name" to m.title.mine),
             Tr.t(if (m.title.two) "ui.saves.player2" else "ui.saves.ai", "name" to m.title.theirs),
         )
@@ -80,7 +80,7 @@ internal data class MenuModel(val main: List<Tile>, val more: List<Tile>, val lo
 fun MenuScreen(online: Boolean = rememberDevice().relay != null, campaign: Boolean = tc.engine.campaign.Rounds.ready, go: (String) -> Unit) {
     val device = rememberDevice()
     val saved = remember { RosterStore.all(device).size }
-    val newest = remember { MatchStore.all(device).firstOrNull() }
+    val newest = remember { MatchStore.listed(device).firstOrNull()?.m }
     val waiting = remember { if (online) OnlineStore.read(device)?.opponent else null }
     val model = MenuModel.of(saved, newest, device.hidden, online = online, waiting = waiting, campaign = campaign)
     BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding().displayCutoutPadding()) {

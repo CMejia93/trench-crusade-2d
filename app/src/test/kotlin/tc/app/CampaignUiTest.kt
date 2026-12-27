@@ -44,7 +44,7 @@ class CampaignUiTest {
     private val data get() = Holder.data
 
     @Before fun settings() { Settings.load(ApplicationProvider.getApplicationContext()); Settings.setHudLayout(true); device.prefs("campaigns").clear() }
-    @After fun clean() { Holder.session?.stop(); Holder.session = null; Holder.campaign = null; Holder.campaignGame = null; device.prefs("campaigns").clear(); device.prefs("matches").clear() }
+    @After fun clean() { Holder.session?.stop(); Holder.session = null; Holder.campaign = null; Holder.campaignGame = null; Holder.title = null; Holder.saver = null; device.prefs("campaigns").clear(); device.prefs("matches").clear(); device.prefs("autosaves").clear() }
 
     private fun wait(what: String, ok: () -> Boolean) {
         val end = System.currentTimeMillis() + 60_000
@@ -90,7 +90,7 @@ class CampaignUiTest {
         tap("camp.force"); tap("force.play")
         wait("the match opens") { Holder.session?.prompt.let { it != null && it !is Prompt.Starting } }
         val s = Holder.session as InteractiveSession; val tag = Holder.campaignGame!!
-        assertTrue(LiveGames.isLive(mine(), tag)); assertEquals(tag, MatchStore.playing(device)!!.campaign)
+        assertTrue(LiveGames.isLive(mine(), tag)); assertEquals(tag, Holder.title!!.campaign)
         s.concede()
         wait("the result is kept at once") { mine().live?.reports != null }
         repeat(10) { settle() }   // the end comes in
@@ -108,6 +108,28 @@ class CampaignUiTest {
     }
     @Test fun aRoundInLandscape() = aWholeRound()
     @Test @Config(qualifiers = "w360dp-h800dp-port") fun aRoundInPortrait() = aWholeRound()
+
+    /** APP-249: left without saving, it is an autosave, and still the campaign's game when it is loaded. */
+    @Test fun aGameLeftGoesOnFromItsAutosave() = Tr.with(Lang.EN) {
+        CampaignStore.save(device, campaign()); Holder.campaign = "c1"
+        rule.mainClock.autoAdvance = false
+        rule.setContent { TcTheme { AppRoot(start = { m, begin -> begin(m.session(data).also { it.pace = 0.0; it.endPauseMs = 0 }) }) { _, _ -> } } }
+        settle()
+        tap("camp.force"); tap("force.play")
+        wait("the match saves itself") { MatchStore.all(device, SaveSet.AUTO).size == 1 }
+        val tag = Holder.campaignGame!!
+        assertEquals(tag, MatchStore.all(device, SaveSet.AUTO).single().title.campaign)
+        rule.onNodeWithText("☰").performClick(); settle()
+        rule.onNodeWithText(Tr.t("ui.hud.pause.end").uppercase()).performClick(); settle()
+        tap("pause.confirm")
+        assertNull(Holder.session); assertNull(Holder.campaignGame)
+        for (i in 1..4) if (!there("menu.saves")) { rule.onNodeWithText("←").performClick(); repeat(3) { settle() } }
+        tap("menu.saves"); repeat(3) { settle() }; tap("saves.card")
+        wait("the game is back") { Holder.session != null && !there("saves.loading") }
+        assertEquals(tag, Holder.campaignGame); assertTrue(LiveGames.isLive(mine(), tag))
+        Holder.session!!.concede()
+        wait("its result is the campaign's, and the autosave is gone") { mine().live?.reports != null && MatchStore.listed(device).isEmpty() }
+    }
 
     @Test fun theQuartermasterTradesAndSays() = Tr.with(Lang.EN) {
         val c0 = campaign().let { c -> c.copy(players = c.players.map { p -> if (p.human) p.copy(warband = p.warband.copy(strongbox = 300)) else p }) }

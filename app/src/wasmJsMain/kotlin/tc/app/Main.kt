@@ -29,6 +29,7 @@ import tc.engine.play.GameDriver
 import tc.engine.play.Prompt
 import tc.engine.play.net.MatchRecord
 import tc.engine.play.net.RemoteSession
+import tc.engine.play.net.SavedMatch
 import tc.engine.play.net.SeatTicket
 import tc.engine.play.net.SoloSetup
 import tc.engine.play.net.WebMatch
@@ -38,8 +39,8 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 /*
- * APP-118: the web page. The engine plays in a Web Worker (APP-117's WebMatch); this page shows the same match screen as the Android app. It opens the
- * menu, or goes on with the match the browser kept.
+ * APP-118: the web page. The engine plays in a Web Worker (APP-117's WebMatch); this page shows the same match screen as the Android app. It always
+ * opens the menu; Load match has the matches that were not finished (APP-249).
  */
 
 /** The site's folders: the Worker's script and the engine's data files. */
@@ -82,7 +83,13 @@ private object SitePlatform : AppPlatform {
 private fun asSet(s: GameDriver) { Settings.applyPrompts(s); s.pace = Settings.pace }
 
 /** APP-211: a match in the Worker is saved from the record the page gets after each answer, and played again there. */
-private class WebKeeper(private val web: WebMatch) : MatchKeeper {
+private class WebKeeper : MatchKeeper {
+    private var news: (() -> Unit)? = null
+    /** APP-249: the page keeps the matches itself, as autosaves. */
+    val web = WebMatch(Holder.data, WORKER, RESOURCES) { news?.invoke() }
+    override fun id(s: GameDriver): String? = web.id
+    override fun follow(s: GameDriver, news: (() -> Unit)?) { this.news = news }
+    override fun auto(s: GameDriver): AutoText? { val t = web.text ?: return null; return AutoText(web.id ?: return null, t, (s as? RemoteSession)?.ticket ?: return null) { t } }
     override fun record(s: GameDriver): Kept? = (s as? RemoteSession)?.takeIf { it.busy == null }?.let { web.current(it) }?.let { Kept(it.record, it.ticket) }
 
     override suspend fun load(record: String, ticket: SeatTicket?): GameDriver? {
@@ -99,23 +106,28 @@ private class WebKeeper(private val web: WebMatch) : MatchKeeper {
     }
 }
 
+/** APP-249: the match an older version of this page would have gone on with becomes an autosave, once. One that cannot be read is only forgotten. */
+@OptIn(kotlin.time.ExperimentalTime::class)
+private fun takeOldMatch(web: WebMatch) {
+    val old = web.saved(); val title = MatchStore.oldTitle(SiteDevice)
+    if (old != null) {
+        val m = SavedMatch(SavedMatch.idOf(old.record), SiteDevice.version, kotlin.time.Clock.System.now().toEpochMilliseconds(), title ?: titleOf(old.record), -1, 0, emptyList(), old.ticket)
+        if (!MatchStore.autosave(SiteDevice, m, old.record.encode())) return   // no room: it stays where it is for the next time
+    }
+    web.forget()
+}
+
 @Composable
 internal fun WebRoot() {
     measurer = rememberTextMeasurer()
     CompositionLocalProvider(LocalLang provides Settings.lang, LocalPlatform provides SitePlatform) {
         TcTheme {
-            val web = remember { WebMatch(Holder.data, WORKER, RESOURCES) }
+            val keeper = remember { WebKeeper().also { takeOldMatch(it.web) } }
+            val web = keeper.web
             var error by remember { mutableStateOf<String?>(null) }
-            // a match the browser kept goes on before the menu is shown
             var waiting by remember { mutableStateOf(false) }
-            var ready by remember { mutableStateOf(false) }
-            remember {
-                val saved = web.saved()
-                if (saved == null) ready = true
-                else { waiting = true; web.resume(saved, { error = it; web.forget(); waiting = false; ready = true }) { asSet(it); Holder.session = it; waiting = false; ready = true } }
-            }
             Box(Modifier.fillMaxSize().background(P.bg)) {
-                if (ready) AppRoot(keeper = remember { WebKeeper(web) }, start = { m, begin -> if (!waiting) {
+                AppRoot(keeper = keeper, start = { m, begin -> if (!waiting) {
                     waiting = true
                     // BUILD-1: a campaign's warbands are no lists to join with: the Worker goes on with a match that has not begun
                     if (m.bands != null) MatchRecord.Fresh(m.session(Holder.data)).let { f -> web.resume(WebMatch.Saved(f.record, f.ticket), { error = it; waiting = false }) { asSet(it); waiting = false; begin(it) } }

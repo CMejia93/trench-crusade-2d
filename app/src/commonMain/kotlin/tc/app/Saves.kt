@@ -34,29 +34,28 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import tc.engine.i18n.Tr
-import tc.engine.play.net.SavedMatch
 
-/** APP-211: the saved matches, newest first: a tap goes on with one, 🗑 asks and deletes it. A new [version] reads the list again. */
+/** APP-211: the saved matches and, APP-249, the autosaves, newest first: a tap goes on with one, 🗑 asks and deletes it. A new [version] reads the list again. */
 @Composable
-internal fun SavesScreen(version: Int, onBack: () -> Unit, onLoad: (SavedMatch) -> Unit) {
+internal fun SavesScreen(version: Int, onBack: () -> Unit, onLoad: (Listed) -> Unit) {
     val device = rememberDevice()
     var refresh by remember { mutableIntStateOf(0) }
-    val saved = remember(refresh, version) { MatchStore.all(device) }
-    var deleting by remember { mutableStateOf<SavedMatch?>(null) }
+    val saved = remember(refresh, version) { MatchStore.listed(device) }
+    var deleting by remember { mutableStateOf<Listed?>(null) }
     ScreenFrame(Tr.t("ui.menu.load"), onBack) {
         if (saved.isEmpty()) Text(Tr.t("ui.menu.load.none"), color = P.ash, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 16.dp))
         LazyVerticalGrid(
             GridCells.Adaptive(300.dp), Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp).testTag("saves.list"), contentPadding = PaddingValues(bottom = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) { items(saved, key = { it.id }) { m -> SavedCard(m, { onLoad(m) }) { deleting = m } } }
+        ) { items(saved, key = { "${it.set}.${it.m.id}" }) { l -> SavedCard(l, { onLoad(l) }) { deleting = l } } }
     }
-    deleting?.let { m ->
-        val rows = MenuModel.loadOf(m)
+    deleting?.let { l ->
+        val rows = MenuModel.loadOf(l.m)
         AlertDialog(
             onDismissRequest = { deleting = null },
             title = { Text(Tr.t("ui.saves.delete.title")) },
             text = { Text(listOf(rows.match, rows.mine, rows.theirs).joinToString("\n"), color = P.ash) },
-            confirmButton = { TextButton(onClick = { MatchStore.delete(device, m.id); deleting = null; refresh++ }, modifier = Modifier.testTag("saves.confirm")) { Text(Tr.t("ui.delete"), color = P.crimson) } },
+            confirmButton = { TextButton(onClick = { MatchStore.delete(device, l.m.id, l.set); deleting = null; refresh++ }, modifier = Modifier.testTag("saves.confirm")) { Text(Tr.t("ui.delete"), color = P.crimson) } },
             dismissButton = { TextButton(onClick = { deleting = null }) { Text(Tr.t("ui.keep")) } },
             containerColor = P.slate,
         )
@@ -64,7 +63,8 @@ internal fun SavesScreen(version: Int, onBack: () -> Unit, onLoad: (SavedMatch) 
 }
 
 @Composable
-private fun SavedCard(m: SavedMatch, onLoad: () -> Unit, onDelete: () -> Unit) {
+private fun SavedCard(l: Listed, onLoad: () -> Unit, onDelete: () -> Unit) {
+    val m = l.m
     val rows = MenuModel.loadOf(m)
     Row(
         Modifier.fillMaxWidth().panel().clickable(role = Role.Button, onClickLabel = Tr.t("ui.menu.load.desc"), onClick = onLoad).padding(8.dp).testTag("saves.card"),
@@ -73,7 +73,8 @@ private fun SavedCard(m: SavedMatch, onLoad: () -> Unit, onDelete: () -> Unit) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             for (name in listOf(rows.mine, rows.theirs)) Text(name, color = P.bone, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(rows.match, color = P.brass, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(Tr.t("ui.saves.score", "a" to m.score.getOrElse(0) { 0 }, "b" to m.score.getOrElse(1) { 0 }) + " · " + dateText(m.at), color = P.ash, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (m.score.size == 2) Text(Tr.t("ui.saves.score", "a" to m.score[0], "b" to m.score[1]), color = P.ash, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text((if (l.set == SaveSet.AUTO) Tr.t("ui.saves.auto") + " · " else "") + dateText(m.at), color = P.ash, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (m.refused) Text(Tr.t("ui.saves.refused"), color = P.crimson, fontSize = 12.sp)
         }
         val delete = Tr.t("ui.saves.delete.desc")

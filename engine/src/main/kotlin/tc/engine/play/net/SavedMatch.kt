@@ -20,7 +20,7 @@ import kotlinx.serialization.json.Json
 /**
  * APP-211: a saved match as the list shows it. The match itself is a [MatchRecord], kept beside this one, so that the list needs to read none of them and
  * one of an older app can still be shown. [id] comes from the dice, so the same match has it again after an Undo or a load, and a new start another one.
- * [score]: the Victory Points, the player's first. [ticket]: takes the seat again in a match a Worker plays. [refused]: it did not come back the same.
+ * [score]: the Victory Points, the player's first. [ticket]: takes the seat again in a match a Worker plays. [turn]: below 0 when nobody knows it, [score] is empty then. [refused]: it did not come back the same.
  */
 @Serializable data class SavedMatch(
     val id: String, val app: String, val at: Long, val title: MatchTitle, val turn: Int, val turns: Int, val score: List<Int>, val ticket: SeatTicket? = null, val refused: Boolean = false,
@@ -28,7 +28,8 @@ import kotlinx.serialization.json.Json
     fun encode(): String = json.encodeToString(serializer(), this)
     companion object {
         private val json = Json { ignoreUnknownKeys = true }
-        fun idOf(r: MatchRecord): String = r.papers.seed.toULong().toString(16)
+        fun idOf(r: MatchRecord): String = idOf(r.papers.seed)
+        fun idOf(seed: Long): String = seed.toULong().toString(16)
         fun decode(text: String): SavedMatch? = try { json.decodeFromString(serializer(), text) } catch (_: IllegalArgumentException) { null }
     }
 }

@@ -62,6 +62,7 @@ async function step(query, seconds) {
 }
 await step('?desk', 60)    // APP-241: the page's odd jobs
 await step('?room', 180)   // APP-109: a match hosted for another player
+await step('?keep', 120)   // APP-249: a match whose records the page keeps itself
 await step('?play', 120)
 const got = await step('?resume', 240)
 const want = [...fs.readFileSync(expected, 'utf8').split('\n').map(s => s.trimEnd()), 'again Deploy']

@@ -11,18 +11,20 @@ import kotlin.js.js
  * APP-117: a match against the AI in this browser, played by the engine in a Web Worker ([WorkerTransport]: [worker], [resources]). The match is kept in the
  * browser's storage after each answer, so that it can go on after the page was closed: [saved] is the one to offer, until it is over, left
  * ([RemoteSession.stop]) or another one begins. To go away without leaving it, just close the page.
+ *
+ * APP-249: with [keep] the browser's storage is left alone: [keep] is told of each record ([text]) and keeps it where it wants, for as long as it wants.
  */
-class WebMatch(private val data: GameData, private val worker: String, private val resources: String) {
+class WebMatch(private val data: GameData, private val worker: String, private val resources: String, private val keep: (() -> Unit)? = null) {
     class Saved(val record: MatchRecord, val ticket: SeatTicket)
 
     /** [half]: as for [RemoteSession.join]. */
     fun play(setup: SoloSetup, name: String, roster: Roster, onError: (String) -> Unit, half: (String) -> String = { FairDice.secret() }, onStart: (RemoteSession) -> Unit) {
-        forget(); record = null
+        forget(); text = null
         RemoteSession.join(data, line(setup, onError), name, roster, onError, half = half) { begin(it, onStart) }
     }
     /** What it returns gives up waiting for the match and ends its Worker. */
     fun resume(s: Saved, onError: (String) -> Unit, onStart: (RemoteSession) -> Unit): () -> Unit {
-        record = null
+        text = null
         var line: Transport? = null; var begun = false
         val failed = { why: String -> if (!begun) line?.close(); onError(why) }
         val to = line(SoloSetup.of(s.record), failed)
@@ -31,13 +33,22 @@ class WebMatch(private val data: GameData, private val worker: String, private v
         return { to.close(); forget() }
     }
     private fun line(setup: SoloSetup, onError: (String) -> Unit) =
-        WorkerTransport(worker, resources, setup, { if (it == null) drop(RECORD) else { record = it; store(RECORD, it) } }, onError)
+        WorkerTransport(worker, resources, setup, { if (it == null) drop(RECORD) else { text = it; if (keep != null) keep.invoke() else store(RECORD, it) } }, onError)
     /** The last record the Worker has sent, also when the browser kept none and after the match has ended. */
-    private var record: String? = null
+    var text: String? = null
+        private set
+    private var papers = ""; private var known: String? = null
+    /** APP-249: the id of the match played now ([SavedMatch.idOf]). Its record is read for it only once, and again when a Restart has given the match other papers. */
+    val id: String? get() {
+        val t = text ?: return null
+        val p = t.substringAfter("\"papers\":").substringBefore("\"keys\":")
+        if (p != papers) { papers = p; known = MatchRecord.decode(t, data)?.let { SavedMatch.idOf(it) } }
+        return known
+    }
     /** APP-211: the match played now, as far as its last answer; null before its first prompt. */
-    fun current(s: RemoteSession): Saved? = record?.let { MatchRecord.decode(it, data) }?.let { Saved(it, s.ticket) }
+    fun current(s: RemoteSession): Saved? = text?.let { MatchRecord.decode(it, data) }?.let { Saved(it, s.ticket) }
     private fun begin(s: RemoteSession, onStart: (RemoteSession) -> Unit) {
-        store(TICKET, Json.encodeToString(SeatTicket.serializer(), s.ticket))
+        if (keep == null) store(TICKET, Json.encodeToString(SeatTicket.serializer(), s.ticket))
         s.onLeft = { forget() }
         onStart(s)
     }

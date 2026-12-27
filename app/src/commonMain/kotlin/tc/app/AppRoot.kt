@@ -22,15 +22,16 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import tc.engine.campaign.LiveGames
 import tc.engine.i18n.Tr
 import tc.engine.play.GameDriver
 import tc.engine.play.InteractiveSession
 import tc.engine.play.Prompt
 import tc.engine.play.net.MatchTitle
-import tc.engine.play.net.SavedMatch
 
 /** Screens that open or close without a fade: the match and the PDF reader are heavy (APP-110). */
 private val NO_FADE_SCREENS = setOf("play", "reader")
@@ -48,34 +49,38 @@ internal fun AppRoot(start: (NewMatch, (GameDriver) -> Unit) -> Unit, keeper: Ma
         var builderReturn by remember { mutableStateOf<String?>(null) }   // "play", "quick" or "online" when the builder was opened from a lobby
         var mapsReturn by remember { mutableStateOf("menu") }            // "play" when the map builder was opened from Skirmish (APP-233)
         var confirmLeave by remember { mutableStateOf(false) }
-        fun leaveGame() { if (Online.now != null) Online.leave() else Holder.session?.stop(); Holder.session = null; Holder.hotMatch = false; Holder.slowMatch = 0; session = null; screen = if (Holder.campaignGame != null) "campaign" else "menu"; Holder.campaignGame = null }
+        fun leaveGame() { Holder.saver?.leave(); Holder.saver = null; Holder.title = null; if (Online.now != null) Online.leave() else Holder.session?.stop(); Holder.session = null; Holder.hotMatch = false; Holder.slowMatch = 0; session = null; screen = if (Holder.campaignGame != null) "campaign" else "menu"; Holder.campaignGame = null }
         val device = rememberDevice()
-        fun enter(s: GameDriver, title: MatchTitle) { MatchStore.play(device, title); Holder.campaignGame = title.campaign; title.campaign?.let { Holder.campaign = LiveGames.campaignOf(it) }; Holder.hotMatch = false; Holder.slowMatch = 0; Holder.session = s; session = s; screen = "play" }
+        fun enter(s: GameDriver, title: MatchTitle) { Holder.saver = null; Holder.title = title; Holder.campaignGame = title.campaign; title.campaign?.let { Holder.campaign = LiveGames.campaignOf(it) }; Holder.hotMatch = false; Holder.slowMatch = 0; Holder.session = s; session = s; screen = "play" }
         fun begin(m: NewMatch) = start(m) { enter(it, m.title) }
         // APP-211: a saved match is played again up to where it was, beside this screen
         val scope = rememberCoroutineScope()
         val work = remember { arrayOfNulls<Job>(1) }
         var loading by remember { mutableStateOf(false) }
         var lists by remember { mutableIntStateOf(0) }
-        fun load(m: SavedMatch) {
+        fun load(l: Listed) {
+            val m = l.m
             if (loading) return
             loading = true
             work[0] = scope.launch {
                 try {
-                    val s = MatchStore.record(device, m.id)?.let { keeper.load(it, m.ticket) }
+                    val s = MatchStore.record(device, m.id, l.set)?.let { keeper.load(it, m.ticket) }
                     if (s != null) { Holder.lastWasQuick = false; enter(s, m.title) }
-                    else { MatchStore.refuse(device, m); lists++; device.toast(Tr.t("net.saved_differs"), long = true) }
+                    else { MatchStore.refuse(device, m, l.set); lists++; device.toast(Tr.t("net.saved_differs"), long = true) }
                 } catch (e: CancellationException) { throw e
                 } catch (e: IllegalStateException) { device.toast(e.message ?: "$e", long = true)
                 } finally { loading = false }
             }
         }
         fun stopLoading() { work[0]?.cancel(); loading = false }
-        val saver = remember(session) { session?.let { MatchSaver(device, it, keeper) } }
+        // APP-249: after an Undo or a Restart the new session's saver takes over from the last one; a match over the network is not saved here
+        val saver = remember(session) { session?.takeIf { Online.now == null }?.let { MatchSaver(device, it, keeper, Holder.saver) }.also { Holder.saver = it } }
+        // a loaded match waits for its player already: nothing new would tell of it
+        LaunchedEffect(saver) { saver?.let { withContext(Dispatchers.Default) { it.auto() } } }
         // APP-108: a match over the network opens when both players are in it, and after a rematch the next one
         val online = Online.now
         val hosted = online?.driver
-        LaunchedEffect(hosted) { if (hosted != null) { Holder.lastWasQuick = false; Holder.campaignGame = null; Holder.hotMatch = false; Holder.slowMatch = 0; Holder.session = hosted; session = hosted; screen = "play" } }
+        LaunchedEffect(hosted) { if (hosted != null) { Holder.lastWasQuick = false; Holder.title = null; Holder.campaignGame = null; Holder.hotMatch = false; Holder.slowMatch = 0; Holder.session = hosted; session = hosted; screen = "play" } }
         BackHandler(enabled = screen == "play" || screen == "reader") {   // menu screens take their own Back from ScreenFrame (APP-110)
             val live = session?.let { it.prompt !is Prompt.GameOver && it.prompt !is Prompt.Failed } == true
             if (screen == "play" && live && (Settings.confirmLeave || online != null)) confirmLeave = true

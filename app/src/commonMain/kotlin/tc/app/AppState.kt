@@ -5,12 +5,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import tc.engine.data.GameData
 import tc.engine.play.GameDriver
+import tc.engine.play.net.MatchTitle
 import tc.engine.sim.Personality
 import tc.engine.sim.Scenario
 
 /** Survives rotation and activity recreation; the game itself lives on its own thread. */
 object Holder {
     var session: GameDriver? = null
+    /** APP-249: what the lists call [session], when it is a match on this device; and what saves it. */
+    var title: MatchTitle? = null
+    internal var saver: MatchSaver? = null
     /** APP-206: the phone got very hot in this match, so its battery saver stays on (HeatGuard); an Undo, which makes a new [session], keeps it. */
     var hotMatch by mutableStateOf(false)
     /** APP-120: what the 3D table has given up in this match because the graphics card is slow ([SpeedGuard]). */
