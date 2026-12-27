@@ -456,7 +456,7 @@
  "deed.daring-raid.how": "Attacker only: one of your models within 1\" of an enemy model destroys a supply cache",
  "deed.death-from-above.how": "One of your models takes an enemy model Out of Action with a Melee Attack made with a Diving Charge",
  "deed.down-with-you.how": "One of your models on an objective takes Out of Action, with a Ranged Attack, an enemy model on another, taller objective",
- "deed.dragon-slayer.how": "One of your models on top of the Dragon takes it Out of Action with a Melee Attack",
+ "deed.dragon-slayer.how": "One of your models on top of the Dragon takes it Out of Action with a Melee Attack. In a campaign it is worth 2 Glory Points",
  "deed.elite-hunter.how": "One of your models takes two enemy ELITE models Out of Action",
  "deed.fire-with-fire.how": "An attack by one of your models with FIRE, GAS or SHRAPNEL places 2 BLOOD MARKERS next to the Dragon",
  "deed.gather-knowledge.how": "Three enemy models go Out of Action within 1\" of one of your Combat Biologists",
