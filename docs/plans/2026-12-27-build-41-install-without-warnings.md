@@ -3,7 +3,7 @@
 Written against 71041ed2 (planning conversation, 2026-12-27). No code changed. Google's rules are quoted as read that day; they are changing now, so step 1 of each part checks them again.
 
 **Lane, model, size:** [THREAD] [Opus], 2 to 3 h Active in two parts (compare BUILD-3c, 24 min, for the banner; the Play upload is new here). Christian's own part: about an hour, then Google's identity check, whose length was not found.
-**Gate:** Christian's yes to option A (US$25, his ID, a Play Console account). Nothing starts before it.
+**Gate:** passed: Christian chose option A on 2026-12-27 (US$25, his ID, a Play Console account). P1 can start now; P2 waits for P0.
 **Collisions checked (71041ed2):** BUILD-3b: the same signing and `release` build type, so P1 here does that half and 3b keeps only R8 (amendment in its plan). APP-246 and the other 03 items, the findings of 06, open PRs 146 and 147: no shared file. Unmerged branches that touch `release.yml`, `ci.yml` or `UpdateCheck.kt` are of 2026-12-18 to 23, for items already closed. Uncommitted work in other worktrees cannot be seen.
 
 ## Christian's request (2026-12-27)
@@ -41,7 +41,7 @@ Not recommended:
 - "Trench Crusade" belongs to its publisher. A test track is not listed in Play's search, but Google can still act on a complaint. A public listing would need the publisher's permission and, for a new personal account, 12 testers for 14 days first; neither is part of this plan.
 - Google says internal tests "might not" be reviewed. A first review can delay the first install.
 
-## P0: Christian, after his yes
+## P0: Christian (P1 does not wait for it)
 1. Find the file of the stable key (`*.jks`) and its passwords, and keep a second copy. GitHub never shows a secret again, so **if the file is lost, stop and say so**: the phones would then need one uninstall to change to the Play version, which deletes their warbands and saves.
 2. Open a **personal** account at https://play.google.com/console, pay the US$25, pass the identity check, and confirm a phone with the Play Console app.
 3. Create the app: "Trench Crusade 2D Alpha", game, free.
