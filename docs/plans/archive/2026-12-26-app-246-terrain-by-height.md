@@ -65,3 +65,11 @@ Commits: `APP: APP-246 P1 ...`, `P2`, `P3`.
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
 | 1 | 2026-12-27T10:16:00-05:00 | 2026-12-27T11:09:00-05:00 | 0h 53m | `c4b67b1` (PR 309) | part: P1, P2, amended; stale check: small drift; in Chrome picking a unit takes no longer than before (software drawing, so the 50 ms limit is not measured); gate: his look on the phone (07), then P3 |
+| 2 | 2026-12-27T14:37:00-05:00 | 2026-12-27T15:16:00-05:00 | 0h 39m | `f3d9850` (PR 310) | done: P3; Christian's phone check of P2 passed first; merged on his word at 16:38 |
+
+## Outcome (2026-12-27)
+**Intent:** with a unit selected, see what is round it at its own level: terrain shows up to 2" above it, sliced off there, as in XCOM 2.
+**Applied:** the rule is `play/HeightCut.kt` (engine), used by both tables. 3D (`c4b67b1`): the material cuts and dissolves, dark hatched slices, decks left out one by one, a line and a height for models on cut ground. 2D, buttons and option (`f3d9850`): `CutShape` and `drawVeil` in `DeckDraw.kt`, `CeilingButtons` in `HudCamera.kt`, PageUp and PageDown, `Settings.terrainByHeight`. The Ground / Upper switch is gone. Tests: `HeightCutTest`, `DeckViewTest`, `FocusSetTest`, `LevelLabelsTest`, `TableRendererTest`, `DeckLevelTest`, `DeckDrawTest`, `HudLayoutTest`, `SelectionTest`, `KeysTest`, `OptionsTest`.
+**Differences:** the Amendment above. The 50 ms limit per frame was not measured (Chrome in the cloud draws in software); picking a unit took no longer than before there.
+**Left out:** nothing.
+**Phone test:** APP-246 P3.

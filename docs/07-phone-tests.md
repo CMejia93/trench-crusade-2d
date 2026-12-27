@@ -66,7 +66,7 @@ From: BUILD-1's pull request.
 4. In the Quartermaster buy a weapon, give it to a model, sell another piece. Expect: the lists scroll and every button can be reached with a thumb.
 
 ### APP-246 P3: ▲ ▼ and the cut on the 2D map
-From: APP-246 P3's pull request. On a table with buildings (Crossroads), in portrait and landscape.
+From: PR 310 (f3d9850). On a table with buildings (Crossroads), in portrait and landscape.
 1. In 2D pick a unit on the ground beside a ruin, one on a roof and one under a catwalk. Expect: what is over 2" above it is dark with stripes, its height still readable; an upper floor over it is only a dashed outline.
 2. Tap ▲ and ▼ under the camera buttons, in 2D and in 3D. Expect: easy to hit; the terrain goes up and down a level, with the ceiling between them (`2"`, `5"`, `All`). Picking another unit puts it back.
 3. With a unit active tap a striped roof, then a spot on it. Expect: the first tap shows the roof, the second lays the way there. Shoot at an enemy on a roof: both levels show.
