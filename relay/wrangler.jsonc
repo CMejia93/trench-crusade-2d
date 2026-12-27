@@ -4,8 +4,8 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
   "send_metrics": false,
-  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }, { "name": "OPEN", "class_name": "Directory" }] },
   // The free plan has SQLite-backed Durable Objects only.
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
-  "vars": { "ROOM_TTL_MS": "1800000" }
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }, { "tag": "v2", "new_sqlite_classes": ["Directory"] }],
+  "vars": { "ROOM_TTL_MS": "1800000", "OPEN_TTL_MS": "150000" }
 }
