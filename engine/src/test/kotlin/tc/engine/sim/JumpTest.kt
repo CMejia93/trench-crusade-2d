@@ -1,6 +1,7 @@
 package tc.engine.sim
 
 import tc.engine.data.GameData
+import tc.engine.dice.ScriptedRng
 import tc.engine.dice.SeededRng
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -78,6 +79,52 @@ class JumpTest {
             assertTrue(log.any { "steps across the gap" in it }, "$log")
         }
         assertEquals(0, rolled)
+    }
+
+    // ---- MOVE-23 (Rulebook p.19: a climb takes a Risky roll and its height, whatever is stepped across on the way) ----
+    /** A 2" top cut by a 1" gap down to the ground, the far side [far]" higher than the near one; the mover, on a 32mm base or as [id] says, stands at [x]. */
+    private fun narrow(far: Int, x: Int = 3, id: String = "janissary", ability: String? = null): GameState {
+        val b = board(5..5, side = 2, gapDepth = 2, far = far)
+        val def = data.model(id).let { if (ability == null) it else it.copy(abilities = it.abilities + ability) }
+        val models = listOf(ModelState(0, 0, 0, def, p(x, 3)), ModelState(1, 1, 0, data.model("azeb-skirmisher"), p(b.width - 1, 0)))
+        return GameState(data, b, models, 5, cache, ArrayList()).also { it.startTurn(SeededRng(1)); it.beginActivation(models[0]) }
+    }
+
+    @Test fun `p19 the far side of a narrow gap more than 1 inch higher is a climb with its roll`() {
+        for (x in 3..4) {
+            val g = narrow(3, x); val m = g.models[0]
+            val plan = assertNotNull(g.movePlan(m, p(6, 3)))
+            assertEquals(p(4, 3) to p(6, 3), (listOf(m.pos) + plan.cells).zipWithNext().last(), "from $x: across the gap")
+            assertEquals((4 - x) * 100 + 500, plan.len, "the distance and the 3\" climbed")
+            assertEquals(listOf("RISKY CLIMB"), g.routeTests(m, plan, dash = false).map { it.first })
+        }
+    }
+
+    @Test fun `p19 a failed climb across a narrow gap stays where it was and ends the Activation`() {
+        val g = narrow(3); val m = g.models[0]
+        g.apply(Action.Move(p(6, 3)), ScriptedRng(List(20) { 1 }))
+        assertEquals(p(4, 3), m.pos, "${g.log}"); assertTrue(g.act.ended); assertEquals(Status.ACTIVE, m.status, "no Fall")
+        assertTrue(g.log!!.any { "RISKY CLIMB" in it } && g.log!!.none { "RISKY JUMP" in it }, "${g.log}")
+        val h = narrow(3)
+        h.apply(Action.Move(p(6, 3)), ScriptedRng(List(20) { 6 }))
+        assertEquals(p(6, 3), h.models[0].pos); assertEquals(1, h.log!!.count { "RISKY CLIMB" in it }, "${h.log}")
+    }
+
+    @Test fun `p20 a narrow gap to a level, lower or 1 inch higher side takes no roll, nor any climb across for a model that levitates`() {
+        for ((far, ability) in listOf(0 to null, -1 to null, 1 to null, 3 to "levitate")) {
+            val g = narrow(far, ability = ability); val m = g.models[0]
+            val plan = assertNotNull(g.movePlan(m, p(6, 3)), "$far")
+            assertTrue(g.routeTests(m, plan, dash = false).isEmpty(), "$far $ability")
+            g.apply(Action.Move(p(6, 3)), ScriptedRng(List(20) { 1 }))
+            assertEquals(p(6, 3), m.pos, "$far $ability"); assertTrue(g.log!!.none { "RISKY" in it }, "$far $ability: ${g.log}")
+        }
+    }
+
+    @Test fun `p20 a wide gap to a higher side is a Jump and no Climb`() {
+        val g = game(board(5..6, far = 2)); val m = g.models[0]
+        val plan = assertNotNull(g.movePlan(m, p(7, 3)))
+        assertEquals(p(4, 3) to p(7, 3), plan.cells.zipWithNext().last())
+        assertEquals(listOf("RISKY JUMP"), g.routeTests(m, plan, dash = false).map { it.first })
     }
 
     /** Every point a Move of 6" is offered from `at`, with its cost, on ground 4" high cut by a gap running corner to corner: the cells with x + y in `gap`. */

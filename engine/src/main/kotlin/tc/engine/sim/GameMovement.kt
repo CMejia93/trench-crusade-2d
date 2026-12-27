@@ -175,21 +175,27 @@ internal class Search(val cost: Map<Pos, Int>, val risk: Map<Pos, Int>, val pare
 
 /**
  * Trench walls up to 3" high are treated as Open terrain (rulebook p.19): a step between a TRENCH cell and the ground beside it that rises or
- * drops no more than 3" is an ordinary move, with no climb, no Falling roll and no extra movement.
+ * drops no more than 3" is an ordinary move, with no climb, no Falling roll and no extra movement. MOVE-23: only the trench's own walls are: the higher cell
+ * is trench floor, a trench's bank ([trenchBank]) or the table beside a dug trench, with no obstacle on it. Crates, walls and platforms beside a trench are climbed.
  */
-fun GameState.trenchWall(from: Pos, to: Pos, m: ModelState? = null) = (board.at(from) == Terrain.TRENCH || board.at(to) == Terrain.TRENCH) && Math.abs(standHeight(to, m) - standHeight(from, m)) <= 3
+fun GameState.trenchWall(from: Pos, to: Pos, m: ModelState? = null): Boolean {
+    if ((board.at(from) != Terrain.TRENCH && board.at(to) != Terrain.TRENCH) || Math.abs(standHeight(to, m) - standHeight(from, m)) > 3) return false
+    val top = higher(from, to, m)
+    return trenchBank(top) || (board.obstacleAt(top) == 0 && (board.at(top) == Terrain.TRENCH || board.groundAt(top) <= 0))
+}
+/** The higher of two cells for `m` (the second when they are level). */
+private fun GameState.higher(from: Pos, to: Pos, m: ModelState?): Pos = if (standHeight(to, m) >= standHeight(from, m)) to else from
+/** MOVE-21: a trench's bank: a zone parapet, or a trench piece's own ground, with no obstacle on it. */
+private fun GameState.trenchBank(top: Pos): Boolean =
+    board.obstacleAt(top) == 0 && board.featureAt(top).let { Maps.isParapet(it) || it?.kind == FeatureKind.TRENCH_CORRIDOR }
 /**
  * MOVE-16, MOVE-21: a side of a trench's bank (a zone parapet, or a trench piece's own raised ground) that rises or drops no more than 3" is Open terrain: a
  * trench wall (Rulebook p.19, Terrain), on its outer side too. Any other side of more than 1" (stairs from the side, platforms, bastions, gun decks) is a Climb
  * unless it has a ladder. That is stricter than p.30, which leaves steep sides of raised ground up to 3" Open: Christian's rule (2026-12-23), since only
  * ladders, ramps, ropes and stairs are climbed with no Risky roll. The higher of the two cells carries no obstacle: a wall or blocker on the bank is not its side.
  */
-fun GameState.raisedSide(from: Pos, to: Pos, m: ModelState? = null): Boolean {
-    if (Math.abs(standHeight(to, m) - standHeight(from, m)) > 3) return false
-    val top = if (standHeight(to, m) >= standHeight(from, m)) to else from
-    val piece = board.featureAt(top)
-    return (Maps.isParapet(piece) || piece?.kind == FeatureKind.TRENCH_CORRIDOR) && board.obstacleAt(top) == 0
-}
+fun GameState.raisedSide(from: Pos, to: Pos, m: ModelState? = null): Boolean =
+    Math.abs(standHeight(to, m) - standHeight(from, m)) <= 3 && trenchBank(higher(from, to, m))
 /** A step that is Open terrain whatever its height, up to 3": a trench wall ([trenchWall], p.19) or a side of a trench's bank ([raisedSide]). */
 fun GameState.openStep(from: Pos, to: Pos, m: ModelState? = null) =
     // MOVE-17: the edge of a deck is neither a trench wall nor a side of a trench's bank
@@ -227,6 +233,15 @@ enum class ClimbBlock { ROOM, MOVEMENT }
  */
 fun GameState.climbsOver(from: Pos, to: Pos, m: ModelState? = null): Boolean = cheb(from, to) > 1 && climbs(from, board.lineFrom(from, to).first(), m)
 
+/**
+ * MOVE-23: a step from `from` to `to`, two or more cells apart, across a gap narrower than the base (stepped across, not Jumped: Rulebook p.20) onto a far
+ * side more than 1" higher: a Climb of that height, with its Risky roll (p.19).
+ */
+fun GameState.climbsAcross(from: Pos, to: Pos, m: ModelState): Boolean =
+    cheb(from, to) > 1 && drop(to, from, m) > 1 && !climbsOver(from, to, m) && !wideGap(m, gapWidth(from, to))
+/** A step from `from` to `to` that Jumps Over a gap as wide as the base (Rulebook p.20): a Risky roll. */
+fun GameState.jumpsOver(from: Pos, to: Pos, m: ModelState): Boolean = cheb(from, to) > 1 && !climbsOver(from, to, m) && wideGap(m, gapWidth(from, to))
+
 /** A step down of 3" or more counts as Falling (a trench wall or a side of a trench's bank of 3" does not, nor climbing down a ladder, MOVE-5). */
 fun GameState.falls(from: Pos, to: Pos, m: ModelState? = null) = ledge(from, to, m) && !handholds(from, to, m)
 /** SCENARIOS-22: an edge a model Falls over when it is thrown or knocked down there: as [falls], and also the side of a piece with handholds, which it does not climb down then. */
@@ -248,13 +263,24 @@ private fun GameState.illusions(pm: ModelState, to: Pos) = calfBearers.isNotEmpt
 
 /**
  * Movement spent entering `to`, in hundredths of an inch (Rulebook p.17: moves are measured in inches, in any direction): 1" across a cell side, 1.41" across
- * a corner; difficult ground costs double (also swamp water, which is Dangerous too), a climb costs its height.
+ * a corner; difficult ground costs double (also swamp water, which is Dangerous too), a climb costs its height, and so does going up a trench wall (MOVE-23).
  */
 fun GameState.stepCost(from: Pos, to: Pos): Int = maxOf(levelCost(from, to), heightCost(from, to))
 
-/** The part of [stepCost] that is height: what a climb, or a ladder either way (MOVE-5), has to clear whatever its length (Rulebook p.19); 0 for any other step. */
-private fun GameState.heightCost(from: Pos, to: Pos): Int =
-    if (climbs(from, to, pathMover) || board.ladderBetween(from, to) || handholds(from, to, pathMover)) Math.abs(drop(from, to, pathMover)) * Geometry.UNIT else 0
+/**
+ * The part of [stepCost] that is height, whatever the step's length (Rulebook p.19): every step up of more than 1", be it a climb, a ladder (MOVE-5) or a
+ * trench wall ([trenchRise]), and a ladder going down; 0 for any other step.
+ */
+private fun GameState.heightCost(from: Pos, to: Pos): Int {
+    val up = drop(to, from, pathMover)
+    return if (up > 1) up * Geometry.UNIT else if (board.ladderBetween(from, to) || handholds(from, to, pathMover)) Math.abs(up) * Geometry.UNIT else 0
+}
+
+/**
+ * MOVE-23 (Christian, 2026-12-26): the inches a step goes up a trench wall ([openStep]) of more than 1": it takes no roll (Rulebook p.19) but uses its height in
+ * movement, as a ladder does. 0 for any other step, and going down, which is free (p.20).
+ */
+private fun GameState.trenchRise(from: Pos, to: Pos, m: ModelState?): Int = drop(to, from, m).let { if (it > 1 && openStep(from, to, m)) it else 0 }
 
 /** The part of [stepCost] that is length over the ground. */
 private fun GameState.levelCost(from: Pos, to: Pos): Int {
@@ -412,7 +438,8 @@ internal class Jump(val to: Pos, val cost: Int, val risk: Int, val gap: Int, val
 /**
  * Rulebook p.20, Jumping Over Gaps: from `from`, in each of the 8 directions, a run of cells at least 1" lower than both sides, as wide as the base
  * (a narrower gap the base just steps across, as a gap is crossed on the table) and no wider than half the Movement Characteristic (itself halved after
- * standing up, SIM-58), with the far side reachable in what is left of `budget`. A far side higher than the takeoff adds its height to the jump. `at`: where in `from` the base stands; the cost
+ * standing up, SIM-58), with the far side reachable in what is left of `budget`. A far side higher than the takeoff adds its height to the jump, and across a
+ * narrow gap one more than 1" higher is a Climb with its roll ([climbsAcross], MOVE-23). `at`: where in `from` the base stands; the cost
  * is measured from there to the centre of the landing cell ([gapCost]).
  */
 internal fun GameState.jumpsFrom(m: ModelState, from: Pos, spent: Int, budget: Int, at: Pt = Pt.centreOf(from), canStep: (Pos, Pos) -> Boolean): List<Jump> {
@@ -441,7 +468,7 @@ internal fun GameState.jumpsFrom(m: ModelState, from: Pos, spent: Int, budget: I
                     val ok = spent + cost <= budget && (!wide || Geometry.canJump(gap, move, spent, climb, baseMm(m), budget))
                     if (ok) {
                         val fallRisk = if (hT - h >= 3) 1 else 0
-                        (out ?: ArrayList<Jump>(2).also { out = it }).add(Jump(c, cost, (if (wide) 1 else 0) + fallRisk, gap, minOf(hT, h) - deepest))
+                        (out ?: ArrayList<Jump>(2).also { out = it }).add(Jump(c, cost, (if (wide || climb > Geometry.UNIT) 1 else 0) + fallRisk, gap, minOf(hT, h) - deepest))
                     }
                 }
                 break
@@ -694,9 +721,12 @@ private fun GameState.walkOrJump(m: ModelState, allowance: Int, canStep: (Pos, P
     if (withJumps.jumps.isEmpty()) return withJumps
     val walking = dijkstra(m.pos, allowance, canStep, climber = m, origin = m.at)
     val cost = copyOfMap(walking.cost); val risk = copyOfMap(walking.risk); val viaAlt = HashSet<Pos>()
+    // MOVE-23: with as many risks the cheaper route is taken when what it crosses is a narrow gap (a Climb across, rather than down into the gap and up all of
+    // the far side); a Jump is not, since failing it is worse than failing a Climb
+    fun jumped(c: Pos): Boolean { var at = c; while (true) { val from = withJumps.parent[at] ?: return false; if (at in withJumps.jumps && jumpsOver(from, at, m)) return true; at = from } }
     for ((c, v) in withJumps.cost) {
         val r = withJumps.risk.getValue(c)
-        if (c !in cost || r < risk.getValue(c)) { cost[c] = v; risk[c] = r; viaAlt += c }
+        if (c !in cost || r < risk.getValue(c) || (r == risk.getValue(c) && r > 0 && v < cost.getValue(c) && !jumped(c))) { cost[c] = v; risk[c] = r; viaAlt += c }
     }
     return Search(cost, risk, walking.parent, alt = withJumps, viaAlt = viaAlt, pathCost = walking.cost, overs = walking.overs,
         blocked = (withJumps.blocked + walking.blocked).filterKeys { it !in cost }, origin = walking.origin)
@@ -1501,11 +1531,6 @@ private fun GameState.walkSteps(m: ModelState, cells: List<Pos>, rng: Rng, walk:
     }
 }
 
-/**
- * Rulebook p.20, Jumping Over Gaps: a gap as wide as the base takes a Risky Success Roll (a narrower one the base just crosses). On a Failure the model Falls
- * into the gap on the side it jumped from (the opponent's choice; this side keeps the model nearer its own lines) and its Activation ends. On landing lower
- * by 3" or more it Jumps Down and Falls. Returns false when the move stops.
- */
 /** The Risky Success Roll to Climb (Rulebook p.19). Levitate / Leviathan Bell: no roll. Boarding (Boarding Axe, Naval Raiders): +1 DICE to it. */
 private fun GameState.climbRoll(m: ModelState, rng: Rng, walk: Walk): Boolean {
     if (levitates(m)) return true
@@ -1558,10 +1583,19 @@ private fun GameState.climbOver(m: ModelState, to: Pos, rng: Rng, walk: Walk): B
     return true
 }
 
+/**
+ * Rulebook p.20, Jumping Over Gaps: a gap as wide as the base takes a Risky Success Roll (a narrower one the base just crosses). On a Failure the model Falls
+ * into the gap on the side it jumped from (the opponent's choice; this side keeps the model nearer its own lines) and its Activation ends. On landing lower
+ * by 3" or more it Jumps Down and Falls. MOVE-23: across a narrow gap onto a far side more than 1" higher it Climbs ([climbsAcross]); on a Failure it stays
+ * where it was and its Activation ends (p.19). Returns false when the move stops.
+ */
 private fun GameState.jumpGap(m: ModelState, to: Pos, rng: Rng, walk: Walk): Boolean {
     val trail = walk.trail
     val from = m.pos
     val gapCells = board.lineFrom(from, to).dropLast(1)
+    if (climbsAcross(from, to, m) && !climbRoll(m, rng, walk)) {
+        endAct(EndReason.RISKY_FAILED, "RISKY CLIMB"); note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.fails_a_risky_roll_climbing", "m" to name(m), "cX" to to.x, "cY" to to.y)); return false
+    }
     val wide = wideGap(m, gapWidth(from, to))
     val rolls = wide && !levitates(m)
     if (rolls) walk.part()
@@ -1609,7 +1643,8 @@ internal fun GameState.forcedStep(t: ModelState, next: Pos, rng: Rng): Boolean {
 
 /**
  * Puppet Master: the cells [t] can be moved to in a straight line of up to [inches]", each with the cells on the way. It may end next to an enemy, retreat,
- * Climb and Jump Down. SIM-38: a Climb on the way takes its height from the [inches] and needs room for the base on top (Rulebook p.19). A fall ends the line.
+ * Climb and Jump Down. SIM-38: a Climb on the way takes its height from the [inches] and needs room for the base on top (Rulebook p.19); a trench wall takes its
+ * height too (MOVE-23). A fall ends the line.
  */
 internal fun GameState.puppetLines(t: ModelState, inches: Int): Map<Pos, List<Pos>> {
     val out = LinkedHashMap<Pos, List<Pos>>()
@@ -1620,9 +1655,10 @@ internal fun GameState.puppetLines(t: ModelState, inches: Int): Map<Pos, List<Po
         var from = t.pos; var ok = true; var rise = 0
         for ((i, c) in line.withIndex()) {
             if (!board.passable(c) || crowded(c, t) || !squeezes(from, c, t) || deckBars(from, c, t) || (falls(from, c, t) && i != line.lastIndex)) { ok = false; break }
-            if (climbs(from, c, t)) {
-                rise += drop(c, from, t)
-                if (Math.hypot(dx.toDouble(), dy.toDouble()) + rise > inches + Geometry.EPS || !fits(c, t)) { ok = false; break }
+            val climb = climbs(from, c, t); val up = if (climb) drop(c, from, t) else trenchRise(from, c, t)
+            if (up > 0) {
+                rise += up
+                if (Math.hypot(dx.toDouble(), dy.toDouble()) + rise > inches + Geometry.EPS || (climb && !fits(c, t))) { ok = false; break }
             }
             from = c
         }
@@ -1859,7 +1895,7 @@ internal fun GameState.driveBack(t: ModelState, from: ModelState, dist: Int, rng
  * SIM-33, Dragged Forwards (Tormentor Chain, Rulebook p.36) and Yours to Take (Lance of Asmoday, Court p.27): [t] makes a forced move of up to [dist]" in a
  * straight line toward [to], ending as close to it as it can get (in base contact) through [forcedPath]: free strikes as it leaves an enemy, Dangerous terrain,
  * a Fall when it Jumps Down. SIM-38: it Climbs when the inches left cover the height and its base has room on top (Rulebook p.19), both being told to get as
- * close as possible. The line stops at the table edge, a model, Impassable terrain or a Climb that does not fit. The caller checks
+ * close as possible; a trench wall takes its height too (MOVE-23). The line stops at the table edge, a model, Impassable terrain or a Climb that does not fit. The caller checks
  * [staysDown] (Rulebook p.11). Returns the inches moved.
  */
 internal fun GameState.pullToward(t: ModelState, to: ModelState, dist: Int, rng: Rng): Int {
@@ -1876,7 +1912,8 @@ internal fun GameState.pullToward(t: ModelState, to: ModelState, dist: Int, rng:
         if (next == here) continue
         if (board.inBounds(next) && deckBars(here, next, t)) break
         if (!board.inBounds(next) || !walkable(next, t) || !squeezes(here, next, t)) break
-        if (climbs(here, next, t)) { rise += drop(next, here, t); if (i + rise > dist) break }
+        val up = if (climbs(here, next, t)) drop(next, here, t) else trenchRise(here, next, t)
+        if (up > 0) { rise += up; if (i + rise > dist) break }
         cells += next
     }
     forcedPath(t, cells, to.side, rng)
