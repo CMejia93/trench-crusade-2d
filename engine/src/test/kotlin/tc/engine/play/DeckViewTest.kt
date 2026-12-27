@@ -98,7 +98,20 @@ class DeckViewTest {
         val on = assertNotNull(cam.project(V3(10.5, 3.0, 5.5), w, h))
         cam.pickSpot(on.x, on.y, w, h, board)!!.let { assertEquals(Pos(10, 5, 1), it.cell); assertTrue(abs(it.x - 10.5) < 0.1 && abs(it.z - 5.5) < 0.1) }
         val low = assertNotNull(cam.project(V3(10.5, 0.0, 5.5), w, h))
-        cam.pickSpot(low.x, low.y, w, h, board, decks = false)!!.let { assertEquals(Pos(10, 5), it.cell) }
+        cam.pickSpot(low.x, low.y, w, h, board, HeightCut.ground(board))!!.let { assertEquals(Pos(10, 5), it.cell) }
+    }
+
+    /** APP-246: a deck over the ceiling, or over the unit, is not there for the finger; one of two is left out alone. */
+    @Test fun aTapGoesThroughADeckThatIsCutAway() {
+        val cam = TableCamera(20, 11); val w = 1000.0; val h = 700.0
+        val low = assertNotNull(cam.project(V3(10.5, 0.0, 5.5), w, h))
+        assertEquals(Pos(10, 5), cam.pickSpot(low.x, low.y, w, h, board, HeightCut(2))!!.cell)
+        assertEquals(Pos(10, 5), cam.pickSpot(low.x, low.y, w, h, board, HeightCut(5, board.decks.keys))!!.cell)
+        val on = assertNotNull(cam.project(V3(10.5, 3.0, 5.5), w, h))
+        assertEquals(Pos(10, 5, 1), cam.pickSpot(on.x, on.y, w, h, board, HeightCut(3))!!.cell)
+        // the decks by themselves are all that the mesh without them lacks
+        val decks = TableMeshes.decks(board); assertEquals(TableMeshes.build(board).triangleCount, TableMeshes.build(board, decks = false).triangleCount + decks.triangleCount)
+        val part = TableMeshes.decks(board) { it.x < 10 }; assertTrue(part.triangleCount in 1 until decks.triangleCount)
     }
 
     @Test fun theEyeMeetsThePlanks() {

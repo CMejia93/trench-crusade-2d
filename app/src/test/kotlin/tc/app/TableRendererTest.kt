@@ -12,6 +12,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import tc.engine.play.Fx
+import tc.engine.play.HeightCut
 import tc.engine.play.ModelView
 import tc.engine.play.SpriteAtlas
 import tc.engine.play.TableCamera
@@ -22,6 +23,7 @@ import tc.engine.sim.AttackFx
 import tc.engine.sim.BlastAt
 import tc.engine.sim.BlastShape
 import tc.engine.sim.Board
+import tc.engine.sim.Deck
 import tc.engine.sim.Motion
 import tc.engine.sim.Pos
 import tc.engine.sim.Pt
@@ -147,6 +149,35 @@ class TableRendererTest {
         g.finishWork()
         val last = tables().single(); assertTrue(last !== first)
         r.setBoard(b, over = setOf(Pos(10, 3))); r.destroy(); g.finishWork()
+        assertEquals(0, g.alive.size)
+    }
+
+    private fun FakeGpu.table() = nodes.filter { it.inst.material == GpuMaterial.TERRAIN }
+    private fun FakeGpu.ceiling() = listOf("ceilLow", "ceilHigh", "ceilFade").map { sets.getValue("${GpuMaterial.TERRAIN.file}.$it").single() }
+
+    /** APP-246: what goes dissolves first, and then the slices show; what comes back takes their place at once and fills in. */
+    @Test fun theTerrainAboveTheCeilingGoesAndComesBack() {
+        val g = FakeGpu(); val r = TableRenderer(g, Sheets()); g.open()
+        val b = Board(20, 12, List(240) { if (it == 70) Terrain.WALL else Terrain.OPEN }, List(240) { 0 }, decks = mapOf(Pos(12, 5, 1) to Deck(3), Pos(13, 5, 1) to Deck(3)))
+        fill(r, b); g.refresh(5)
+        val (ground, deck) = g.table()
+        val open = g.ceiling(); assertEquals(1f, open[2])
+        r.setCut(HeightCut(1)); g.refresh(3); assertEquals("nothing before the slices are there", open, g.ceiling())
+        g.finishWork(); g.refresh(4)
+        g.ceiling().let { (low, high, fade) -> assertTrue("$low $high $fade", low < 0.03f && high == open[1] && fade > 0f && fade < 1f) }
+        assertEquals("the deck goes with the rest", listOf(ground, deck), g.table())
+        g.refresh(20)
+        g.ceiling().let { (low, high) -> assertEquals(low, high) }
+        assertTrue(ground in g.table() && deck !in g.table()); assertEquals("the ground and the slice", 2, g.table().size)
+        assertEquals("at rest again", 0, g.refresh(30))
+        r.setCut(HeightCut.NONE); g.finishWork(); g.refresh(2)
+        assertEquals("the slice has gone and the deck is back", 2, g.table().size); assertTrue(g.ceiling()[2] < 0.5f)
+        // another choice on the way: it goes on from there
+        r.setCut(HeightCut(1)); r.setCut(HeightCut(2)); g.finishWork(); g.refresh(30)
+        assertEquals((2.02 * TableRenderer.INCH).toFloat(), g.ceiling()[0], 1e-6f)
+        // a table that is new while it is cut comes cut
+        fill(r, Board(20, 12, List(240) { if (it == 70) Terrain.WALL else Terrain.OPEN }, List(240) { if (it == 100) 4 else 0 })); g.refresh(); assertEquals(2, g.table().size)
+        r.setCut(HeightCut(1)); r.destroy(); g.finishWork()
         assertEquals(0, g.alive.size)
     }
 

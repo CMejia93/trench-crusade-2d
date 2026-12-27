@@ -119,4 +119,12 @@ class FocusSetTest {
         assertTrue(south.isNotEmpty())
         assertEquals(south, hiddenIn)
     }
+
+    /** APP-246: a wall that is sliced under the line of view hides nothing, nor does a deck that is not drawn. */
+    @Test fun `terrain that is cut away hides no model`() {
+        val p = FocusSet.of(view, board, null, previewId = 11).points.single(); val eye = V3(10.5, 14.0, 18.0)       // over the 4" wall at z 5 to the model at z 2
+        assertTrue(FocusSet.isHidden(p, board, eye)); assertFalse(FocusSet.isHidden(p, board, eye, HeightCut(0)))
+        val roof = Board(20, 20, List(400) { Terrain.OPEN }, decks = (8..12).flatMap { x -> (0..4).map { y -> Pos(x, y, 1) to tc.engine.sim.Deck(3) } }.toMap())
+        assertTrue(FocusSet.isHidden(p, roof, eye)); assertFalse(FocusSet.isHidden(p, roof, eye, HeightCut(2))); assertFalse(FocusSet.isHidden(p, roof, eye, HeightCut(3, roof.decks.keys)))
+    }
 }

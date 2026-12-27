@@ -52,6 +52,12 @@ From players' descriptions; its code was not read. The view has a current floor.
 
 Commits: `APP: APP-246 P1 ...`, `P2`, `P3`.
 
+## Changed while building P1 and P2
+- Step 3: the four SCENARIOS-29 pieces that are drawn face by face (pillbox shell, broken tops, ruined arms, craters' lips) say what they fill themselves, or their slices would be open. Seven cells of the wrecked tank are drawn lower than their height, so nothing is cut there.
+- Step 6: the decks are a mesh of their own, always, so that they come and go without the table being built again; `setBoard` no longer takes them. The slices use the terrain's own material (parameter `slice`).
+- The ceiling follows the unit picked, not one the mouse only passes over: the table would open and close under the pointer.
+- Until P3, the button that shows Ground/Upper is, in the 3D table during play, the ceiling (`2"`, `5"`, `All`): a tap shows everything, another goes back. While models are placed and in 2D it is still Ground/Upper.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|

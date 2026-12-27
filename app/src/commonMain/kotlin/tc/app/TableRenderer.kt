@@ -17,7 +17,9 @@ import tc.engine.play.Focus
 import tc.engine.play.FocusPoint
 import tc.engine.play.FocusSet
 import tc.engine.play.FramePacer
+import tc.engine.play.HeightCut
 import tc.engine.play.ModelView
+import tc.engine.play.Solids
 import tc.engine.play.SpriteRows
 import tc.engine.play.Standee
 import tc.engine.play.TableCamera
@@ -43,8 +45,8 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
     private var board: Board? = null
     private var terrain: Mesh? = null
     private val glowLights = ArrayList<GpuLight>()
-    /** A fire's flame, standing at ([x], [y], [z]) table inches; [alpha]: how much of it a see-through cut leaves (APP-50). */
-    private class Ember(val node: GpuNode, val inst: GpuInstance, val x: Double, val y: Double, val z: Double) { var alpha = 1f }
+    /** A fire's flame, standing at ([x], [ground], [z]) table inches; [alpha]: how much of it a see-through cut leaves (APP-50). */
+    private class Ember(val node: GpuNode, val inst: GpuInstance, val x: Double, val ground: Double, val z: Double) { var alpha = 1f }
     private val embers = ArrayList<Ember>()
 
     // the models: one quad shared by every picture, a texture per kind of picture, an entity and material instance per model
@@ -296,6 +298,7 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
         if (moving() || wasMoving || faceDue || idle != idleShown) { idleShown = idle; faceDue = false; tableCam?.let { faceCamera(it) } }
         wasMoving = moving()
         val cutWas = cut
+        moveCeiling(now / 1_000_000L)
         updateCut(now / 1_000_000L)
         if (wasMoving || cut != cutWas) touch()
         // APP-240: not before the table is there: that frame sets the graphics card compiling, and by then the page has drawn its own layer, whose shaders would wait behind
@@ -336,7 +339,6 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
 
     // ------------------------------------------------------------------ the table
 
-    private var decksShown = true
     private var batteriesFired = emptySet<Pos>()
     /** APP-204: the cells drawn without their obstacle while the Eye view is open ([tc.engine.play.EyeCamera.leftOut]). */
     private var leftOut = emptySet<Pos>()
@@ -345,40 +347,41 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
 
     /** A table's mesh, ready to hand to the GPU. */
     private class Ready(val m: tc.engine.play.TableMesh, val buffers: List<GpuData>, val order: GpuData)
+    private fun pack(m: tc.engine.play.TableMesh) = Ready(m, listOf(gpu.pack(m.positions), gpu.packNormals(m.normals), gpu.pack(m.colors), gpu.pack(m.surfaces)), gpu.pack(m.indices))
 
-    private fun ready(b: Board, decks: Boolean, fired: Set<Pos>, over: Set<Pos>): Ready {
+    private fun ready(b: Board, fired: Set<Pos>, over: Set<Pos>): Ready {
         val t0 = nanoTime()
-        val m = timedPart("mesh") { TableMeshes.build(b, decks, fired, over) }
+        val m = timedPart("mesh") { TableMeshes.build(b, decks = false, fired, over) }
         return packed(m, over, t0)
     }
     private fun packed(m: tc.engine.play.TableMesh, over: Set<Pos>, t0: Long): Ready {
         val n = m.vertexCount; val t1 = nanoTime()
-        return Ready(m, listOf(gpu.pack(m.positions), gpu.packNormals(m.normals), gpu.pack(m.colors), gpu.pack(m.surfaces)), gpu.pack(m.indices))
-            .also { step("table mesh: $n vertices, ${over.size} cells looked over, built in ${(t1 - t0) / 1_000_000} ms, packed in ${(nanoTime() - t1) / 1_000_000} ms") }
+        return pack(m).also { step("table mesh: $n vertices, ${over.size} cells looked over, built in ${(t1 - t0) / 1_000_000} ms, packed in ${(nanoTime() - t1) / 1_000_000} ms") }
     }
 
     /**
-     * Builds the table's mesh; a new board (fire, an altar) rebuilds it, and so do showing or hiding its decks (MOVE-17) and a gun battery firing (APP-160).
+     * Builds the table's mesh; a new board (fire, an altar) rebuilds it, and so does a gun battery firing (APP-160). Its decks are
+     * a mesh of their own, which shows as far as [setCut] says.
      * APP-204: opening the Eye view, closing it or moving its eye changes [over]; that mesh is built off the frame loop, the old one showing until it is ready.
      */
-    fun setBoard(b: Board, decks: Boolean = true, fired: Set<Pos> = emptySet(), over: Set<Pos> = emptySet()) {
-        val same = b === board && (decks == decksShown || b.decks.isEmpty()) && fired == batteriesFired
+    fun setBoard(b: Board, fired: Set<Pos> = emptySet(), over: Set<Pos> = emptySet()) {
+        val same = b === board && fired == batteriesFired
         if (same && over == leftOut) return
         // what lies on the table follows its drawn tops
         if (over != leftOut) { marksKey = Any(); rangesKey = Any(); discsKey = null }
-        board = b; decksShown = decks; batteriesFired = fired; leftOut = over
+        board = b; batteriesFired = fired; leftOut = over
         val turn = ++asked
-        if (gpu.pieces) { step("table mesh"); inSteps(b, decks, fired, over, turn); return }
-        if (!same || terrain == null) { clearTerrain(); step("table mesh"); putTerrain(b, ready(b, decks, fired, over)); return }
-        gpu.work({ ready(b, decks, fired, over) }) { r ->
+        if (gpu.pieces) { step("table mesh"); inSteps(b, fired, over, turn); return }
+        if (!same || terrain == null) { clearTerrain(); step("table mesh"); putTerrain(b, ready(b, fired, over)); return }
+        gpu.work({ ready(b, fired, over) }) { r ->
             r.onFailure { log3d("table mesh failed", it) }
             if (turn == asked) r.onSuccess { clearTerrain(); putTerrain(b, it) }
         }
     }
 
     /** APP-240: the mesh of [b] a step at a time, then on the screen in place of the one there; dropped when another table is asked for meanwhile. */
-    private fun inSteps(b: Board, decks: Boolean, fired: Set<Pos>, over: Set<Pos>, turn: Int) {
-        val steps = TableMeshes.parts(b, decks, fired, over).iterator(); val t0 = nanoTime()
+    private fun inSteps(b: Board, fired: Set<Pos>, over: Set<Pos>, turn: Int) {
+        val steps = TableMeshes.parts(b, decks = false, fired, over).iterator(); val t0 = nanoTime()
         var m: tc.engine.play.TableMesh? = null
         fun <T> piece(make: () -> T?, done: (T) -> Unit) = gpu.work({ if (turn == asked) make() else null }) { r ->
             r.onFailure { log3d("table mesh failed", it); if (terrain == null && turn == asked) onFail(it) }
@@ -392,13 +395,9 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
     private fun putTerrain(b: Board, r: Ready) {
         touch()
         val m = r.m
-        val mi = gpu.instance(GpuMaterial.TERRAIN).apply {
-            set("tiles", tilesTex, GpuSampler.TILES)
-            set("roughness", 0.85f); set("cut", 0f); set("camPos", 0f, 0f, 0f)
-            setMatrix("focus", FloatArray(16))
-        }
-        sentCut = 0f; sentFocus = null
-        terrain = timedPart("terrain") { mesh(VertexLayout.TERRAIN, m.vertexCount, r.buffers, m.indices.size, r.order, mi, box(b), shadows = true) }
+        terrain = timedPart("terrain") { lay(b, r) }
+        groundSolids = m.solids
+        settle(b)
         step("table on screen; ${m.glows.size} glows")
 
         setSmoke(b)
@@ -415,14 +414,101 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
         tableCam?.let { faceCamera(it) }
     }
 
+    /** A piece of the terrain in the scene; [slice]: the faces where it is cut (APP-246). */
+    private fun lay(b: Board, r: Ready, slice: Boolean = false): Mesh {
+        val mi = gpu.instance(GpuMaterial.TERRAIN).apply {
+            set("tiles", tilesTex, GpuSampler.TILES)
+            set("roughness", 0.85f); set("cut", 0f); set("camPos", 0f, 0f, 0f); set("slice", if (slice) 1f else 0f)
+            setMatrix("focus", FloatArray(16))
+        }
+        sentCut = null; sentFocus = null; sentCeiling = null   // the new piece is told with the next frame
+        return mesh(VertexLayout.TERRAIN, r.m.vertexCount, r.buffers, r.m.indices.size, r.order, mi, box(b), shadows = true)
+    }
+    /** Tells every piece of the terrain. */
+    private inline fun onTerrain(tell: (GpuInstance) -> Unit) { terrain?.let { tell(it.inst) }; decksMesh?.let { tell(it.inst) }; slices?.let { tell(it.inst) } }
+
     private fun clearTerrain() {
-        drop(terrain); terrain = null
+        drop(terrain); terrain = null; groundSolids = null
+        drop(decksMesh); decksMesh = null; drop(slices); slices = null; coming = null; cutTurn++
         clearSmoke()
         for (l in glowLights) gpu.destroy(l)
         glowLights.clear()
         for (e in embers) { gpu.destroy(e.node); gpu.destroy(e.inst) }
         embers.clear()
     }
+
+    // ------------------------------------------------------------------ the terrain above the selected unit (APP-246)
+
+    /** What shows, and what goes with it: the decks still there and the faces where the rest is cut. */
+    private class CutParts(val cut: HeightCut, val decks: Ready?, val slices: Ready?)
+    private var heightCut = HeightCut.NONE
+    private var groundSolids: Solids? = null
+    private var decksMesh: Mesh? = null
+    private var slices: Mesh? = null
+    /** Which cut was asked for last. */
+    private var cutTurn = 0
+    /** The cut the table is on its way to; its [slices], and where the ceiling goes down its decks, show once it is there. */
+    private var coming: CutParts? = null
+    private var ceilLow = OPEN_SKY
+    private var ceilHigh = OPEN_SKY
+    /** How much of the terrain between the two ceilings shows, and whether it is on its way out. */
+    private var ceilFade = 1f
+    private var goingDown = false
+    private var ceilAtMs = 0L
+    private var sentCeiling: Any? = null
+
+    private fun parts(b: Board, ground: Solids, cut: HeightCut, over: Set<Pos>): CutParts {
+        val decks = if (b.decks.isEmpty()) null else TableMeshes.decks(b, over) { cut.deckShown(b, it) }.takeIf { it.vertexCount > 0 }
+        val faces = cut.ceiling?.let { TableMeshes.caps(b, listOfNotNull(ground, decks?.solids), it, over) }?.takeIf { it.vertexCount > 0 }
+        return CutParts(cut, decks?.let(::pack), faces?.let(::pack))
+    }
+
+    /**
+     * APP-246: slices the terrain off at the ceiling of [cut], for the eye only. What goes dissolves over [CEILING_MS] and then its flat faces show; what comes back
+     * takes their place at once and fills in. The decks and the faces are built off the frame loop, and the change starts when they are there.
+     */
+    fun setCut(cut: HeightCut) {
+        if (cut == heightCut) return
+        heightCut = cut; touch()
+        // what lies on the table follows the tops that show
+        marksKey = Any(); rangesKey = Any(); objectivesKey = Any(); discsKey = null; faceDue = true
+        val b = board ?: return; val ground = groundSolids ?: return; val over = leftOut; val turn = ++cutTurn
+        gpu.work({ if (turn == cutTurn) timedPart("cut") { parts(b, ground, cut, over) } else null }) { r ->
+            r.onFailure { log3d("the cut table failed", it) }
+            if (turn == cutTurn) r.getOrNull()?.let { change(b, it) }
+        }
+    }
+
+    private fun change(b: Board, to: CutParts) {
+        val from = if (coming != null && !goingDown) ceilHigh else ceilLow; val dest = to.cut.metres()
+        drop(slices); slices = null
+        goingDown = dest < from; coming = to; ceilAtMs = 0L; touch()
+        ceilLow = minOf(from, dest); ceilHigh = maxOf(from, dest); ceilFade = if (goingDown) 1f else 0f
+        if (from == dest) { arrive(b, to); return }
+        if (!goingDown) putDecks(b, to)
+    }
+    private fun putDecks(b: Board, p: CutParts) { drop(decksMesh); decksMesh = p.decks?.let { lay(b, it) } }
+    private fun arrive(b: Board, p: CutParts) {
+        if (goingDown || ceilLow == ceilHigh) putDecks(b, p)
+        slices = p.slices?.let { lay(b, it, slice = true) }
+        coming = null; ceilLow = p.cut.metres(); ceilHigh = ceilLow; ceilFade = 1f; touch()
+    }
+    /** A table that has just been put up is cut from the start. */
+    private fun settle(b: Board) {
+        cutTurn++
+        ceilLow = heightCut.metres(); ceilHigh = ceilLow
+        arrive(b, parts(b, groundSolids ?: return, heightCut, leftOut))
+    }
+    private fun moveCeiling(nowMs: Long) {
+        val to = coming ?: return; val b = board ?: return
+        val dt = if (ceilAtMs == 0L) 0L else (nowMs - ceilAtMs).coerceIn(0L, 100L)
+        ceilAtMs = nowMs; touch()
+        ceilFade = (ceilFade + (if (goingDown) -dt else dt) / CEILING_MS).coerceIn(0f, 1f)
+        if (ceilFade == (if (goingDown) 0f else 1f)) arrive(b, to)
+    }
+    /** The ceiling in metres, a hair over the slice, so that ground exactly as high stays whole. */
+    private fun HeightCut.metres(): Float = ceiling?.let { ((it + 0.02) * INCH).toFloat() } ?: OPEN_SKY
+    private fun emberFoot(e: Ember): Double = heightCut.ceiling?.let { minOf(e.ground, it.toDouble()) } ?: e.ground
 
     // ------------------------------------------------------------------ smoke (APP-228)
 
@@ -518,7 +604,7 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
         }
         for (m in marks) {
             if (!b.inBounds(m.pos)) continue
-            val y = TableMeshes.shownTop(b, m.pos, leftOut) + 0.04
+            val y = heightCut.top(b, m.pos, leftOut) + 0.04
             val x0 = m.pos.x.toDouble(); val z0 = m.pos.y.toDouble(); val x1 = x0 + 1; val z1 = z0 + 1
             quad(x0, z0, x1, z1, y, m, m.fill)
             // the outline: strips along the sides in `edges` (a region's border)
@@ -560,9 +646,10 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
         rangesKey = key; rangeBoard = b; touch()
         clearRanges()
         // a border that runs on the table's edge takes the height of the cell inside it
-        val top = { p: Pos -> TableMeshes.shownTop(b, Pos(p.x.coerceIn(0, b.width - 1), p.y.coerceIn(0, b.height - 1), p.up).let { if (b.inBounds(it)) it else it.flat }, leftOut) }
+        val inside = { p: Pos -> Pos(p.x.coerceIn(0, b.width - 1), p.y.coerceIn(0, b.height - 1), p.up).let { if (b.inBounds(it)) it else it.flat } }
+        val top = { p: Pos -> heightCut.top(b, inside(p), leftOut) }
         val fills = ranges.map { tc.engine.play.RangeShape.fill(it.loops, top) }
-        val edges = ranges.map { tc.engine.play.RangeShape.border(it.loops, 0.07, it.dashed, top) }
+        val edges = ranges.map { tc.engine.play.RangeShape.border(it.loops, 0.07, it.dashed, { p -> heightCut.isCut(b, inside(p)) }, top) }
         val quads = fills.sumOf { it.size / 5 } + edges.sumOf { it.size / 9 }
         if (quads == 0) return
         val pos = FloatArray(quads * 12); val col = FloatArray(quads * 16); val idx = IntArray(quads * 6)
@@ -601,7 +688,7 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
         if (key == objectivesKey && board === objectivesBoard) return
         objectivesKey = key; objectivesBoard = board; touch()
         clearObjectives()
-        val strips = rings.map { m -> tc.engine.play.RangeShape.around(m.area, if (m.held) 0.16 else 0.09, !m.held) { p -> if (board.inBounds(p)) TableMeshes.shownTop(board, p, leftOut) else null } }
+        val strips = rings.map { m -> tc.engine.play.RangeShape.around(m.area, if (m.held) 0.16 else 0.09, !m.held) { p -> if (board.inBounds(p)) heightCut.top(board, p, leftOut) else null } }
         val quads = strips.sumOf { it.size / 9 }
         if (quads == 0) return
         val pos = FloatArray(quads * 12); val col = FloatArray(quads * 16); val idx = IntArray(quads * 6)
@@ -719,7 +806,7 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
         fun lin(v: Float) = v.toDouble().pow(2.2).toFloat()
         var pv = 0; var cv = 0; var iv = 0
         for ((k, d) in discs.withIndex()) {
-            val y = (if (b.inBounds(d.pos)) TableMeshes.shownTop(b, d.pos, leftOut) else 0.0) + 0.03
+            val y = (if (b.inBounds(d.pos)) heightCut.top(b, d.pos, leftOut) else 0.0) + 0.03
             val r = lin(d.r) * d.alpha; val g = lin(d.g) * d.alpha; val bl = lin(d.b) * d.alpha   // premultiplied, as transparent materials want
             val first = k * (seg + 1)
             for (i in 0..seg) {
@@ -952,7 +1039,7 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
     private var cutPoints: List<FocusPoint> = emptyList()
     private var cut = 0f
     private var cutAtMs = 0L
-    private var sentCut = -1f
+    private var sentCut: Float? = null
     private var sentFocus: Any? = null
     private val focusBuf = FloatArray(4 * FocusSet.MAX)
     private val drawnFoot = HashMap<Int, tc.engine.play.V3>()
@@ -969,7 +1056,7 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
 
     private fun updateCut(nowMs: Long) {
         val b = board ?: return
-        val mi = terrain?.inst ?: return
+        if (terrain == null) return
         val dt = if (cutAtMs == 0L) 0L else (nowMs - cutAtMs).coerceIn(0L, 100L)
         cutAtMs = nowMs
         // which models: worked out again only when what decides it changes
@@ -982,8 +1069,8 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
         // where they are drawn now, and which of them terrain hides from the camera
         val live = focus.points.map { p -> drawnFoot[p.id]?.let { f -> p.copy(x = f.x, y = f.y, z = f.z) } ?: p } +
             listOfNotNull(followAt?.takeIf { seeThrough && follow != null }?.let { FocusSet.flying(it) })   // APP-100: and the projectile it flies with
-        val hk = Triple(live, camEye, b)
-        if (hk != hiddenKey) { hiddenKey = hk; hidden = live.filter { FocusSet.isHidden(it, b, camEye) } }
+        val hk = listOf(live, camEye, b, heightCut)
+        if (hk != hiddenKey) { hiddenKey = hk; hidden = live.filter { FocusSet.isHidden(it, b, camEye, cut = heightCut) } }
         if (hidden.isNotEmpty()) { cutPoints = hidden; cut = minOf(1f, cut + dt.toFloat() / CUT_IN_MS) }
         else { cut = maxOf(0f, cut - dt.toFloat() / CUT_OUT_MS); if (cut == 0f) cutPoints = emptyList() }
         val fk = Pair(cutPoints, camEye)
@@ -994,11 +1081,12 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
                 focusBuf[i * 4] = (p.x * INCH).toFloat(); focusBuf[i * 4 + 1] = (p.y * INCH).toFloat()
                 focusBuf[i * 4 + 2] = (p.z * INCH).toFloat(); focusBuf[i * 4 + 3] = (p.r * INCH).toFloat()
             }
-            mi.setMatrix("focus", focusBuf)
-            mi.set("camPos", (camEye.x * INCH).toFloat(), (camEye.y * INCH).toFloat(), (camEye.z * INCH).toFloat())
+            onTerrain { it.setMatrix("focus", focusBuf); it.set("camPos", (camEye.x * INCH).toFloat(), (camEye.y * INCH).toFloat(), (camEye.z * INCH).toFloat()) }
         }
         // APP-100: the shader keeps 1 - 0.7 x its `cut` of the terrain: past 1 it opens further, down to nothing in the middle
-        if (cut != sentCut) { sentCut = cut; mi.set("cut", cut * OPEN / 0.7f) }
+        if (cut != sentCut) { sentCut = cut; onTerrain { it.set("cut", cut * OPEN / 0.7f) } }
+        val ck = Triple(ceilLow, ceilHigh, ceilFade)
+        if (ck != sentCeiling) { sentCeiling = ck; onTerrain { it.set("ceilLow", ceilLow); it.set("ceilHigh", ceilHigh); it.set("ceilFade", ceilFade) } }
         thinGhosts()
         fadeEmbers()
     }
@@ -1007,7 +1095,7 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
     private fun fadeEmbers() {
         if (embers.isEmpty() || (cut == 0f && embers.all { it.alpha == 1f })) return
         for (e in embers) {
-            val p = tc.engine.play.V3(e.x, e.y + 0.4, e.z)
+            val p = tc.engine.play.V3(e.x, emberFoot(e) + 0.4, e.z)
             var k = 0.0
             for (f in cutPoints) k = maxOf(k, capsule(p, f))
             val a = (1.0 - OPEN * cut * k).toFloat()
@@ -1154,7 +1242,7 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
         strikeTouches()
         flyShots(rx, rz, nx, nz)
         showLanding(rx, rz, nx, nz)
-        for (e in embers) e.node.place(upright(rx, rz, nx, nz, 0.7f, 0.7f, e.x.toFloat(), e.y.toFloat() + 0.05f, e.z.toFloat()))
+        for (e in embers) e.node.place(upright(rx, rz, nx, nz, 0.7f, 0.7f, e.x.toFloat(), emberFoot(e).toFloat() + 0.05f, e.z.toFloat()))
     }
 
     // APP-42 P1: what flies for the play now running (tc.engine.play.Projectiles), drawn as glowing pictures from a pool, so walls hide them
@@ -1473,6 +1561,9 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
         /** APP-50: how long the see-through cut takes to open and to close (ms). */
         /** APP-100: how much of the terrain in the middle of an open cut goes (1: all of it). */
         private const val OPEN = 1f
+        /** APP-246: how long terrain takes to go from above the ceiling or to come back (ms), and a ceiling (metres) with nothing above it. */
+        const val CEILING_MS = 200f
+        private const val OPEN_SKY = 1000f
         const val CUT_IN_MS = 200f
         const val CUT_OUT_MS = 300f
     }
