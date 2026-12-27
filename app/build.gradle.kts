@@ -109,6 +109,11 @@ tasks.withType<Test>().configureEach { inputs.dir(rootProject.file("engine/src/t
 // APP-198: KeywordStyleTest compares KeywordIcons.kt with the drawings it is made from
 tasks.withType<Test>().configureEach { inputs.dir(rootProject.file("tools/icons/keywords")).withPropertyName("keywordIcons").withPathSensitivity(PathSensitivity.RELATIVE) }
 
+// APP-244: SoundFilesTest compares the sound files with the names the code plays and with where they come from
+tasks.withType<Test>().configureEach {
+    inputs.files(fileTree("src/main/assets/sounds"), rootProject.file("tools/sounds/sources.json")).withPropertyName("sounds").withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
 // APP-118: the assets keep their old folder (Kotlin Multiplatform would look in src/androidMain).
 androidComponents { onVariants { it.sources.assets!!.addStaticSourceDirectory("src/main/assets") } }
 
@@ -166,6 +171,7 @@ val webSite by tasks.registering(Sync::class) {
     from(engine.file("src/main/resources")) { into("resources") }
     from(webSprites) { into("sprites") }
     from("src/main/assets/terrain") { into("terrain") }
+    from("src/main/assets/sounds") { into("sounds") }   // APP-244
     from(webVersion)
     from(webRelay)
     from(resourceIndex) { into("resources") }

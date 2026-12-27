@@ -1,5 +1,7 @@
 package tc.app
 
+import androidx.compose.foundation.IndicationNodeFactory
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -15,6 +17,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -111,8 +115,11 @@ fun TcTheme(content: @Composable () -> Unit) {
             large = RoundedCornerShape(6.dp), extraLarge = RoundedCornerShape(6.dp),
         ),
         typography = TcTypography,
-        content = content,
-    )
+    ) {
+        // APP-244: every clickable takes its ripple from here, and with it the sound of a tap
+        val ripple = LocalIndication.current
+        CompositionLocalProvider(LocalIndication provides remember(ripple) { if (ripple is IndicationNodeFactory) TapSound(ripple) else ripple }, content = content)
+    }
 }
 
 /** A card surface: slate with a hairline, or the selected look with a brass border. */

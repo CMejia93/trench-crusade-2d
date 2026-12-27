@@ -14,7 +14,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -189,7 +188,15 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     LaunchedEffect(snap.prompt is Prompt.PickAction) { if (snap.prompt is Prompt.PickAction) endNote = null }
     // APP-51: each roll's dice clock, fixed when the roll first shows: rolls that go with the animation playing roll in step with it
     val diceClocks = remember(s) { DiceClocks() }
-    LaunchedEffect(snap.n) { diceClocks.see(snap.view, play?.fx, play?.startedAt) }
+    // APP-244: the sounds of what plays, and of dice that roll with no animation
+    val soundScope = rememberCoroutineScope()
+    val sounds = remember(s) { SoundRun(soundScope) }
+    DisposableEffect(sounds) { onDispose { sounds.stop() } }
+    LaunchedEffect(play) { play?.let { p -> sounds.play(p.fx, p.startedAt, snap.view, s.state.board) } }
+    LaunchedEffect(snap.n) {
+        diceClocks.see(snap.view, play?.fx, play?.startedAt)
+        snap.view.rolls.forEach { e -> diceClocks[e]?.let { if (play?.fx?.rollIds?.contains(e.id) == true) sounds.known(it) else sounds.dice(it) } }
+    }
     /** APP-73, APP-93: a tap lands the dice rolling now, or ends the pause on their result: the animation jumps there. False when its dice are done. */
     fun tapDice(p: FxPlay): Boolean {
         val now = uptimeMillis()
@@ -250,6 +257,16 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     val effectPops = remember(s) { tc.engine.play.EffectPops() }
     remember(view) { effectPops.see(view, play?.fx, play?.startedAt, uptimeMillis()); effectPops.version }
 
+    // APP-244: your turn, and the end of the match, told once each as the prompt comes
+    val promptBefore = remember(s) { arrayOf(prompt) }
+    LaunchedEffect(prompt) {
+        val was = promptBefore[0]; promptBefore[0] = prompt
+        when {
+            was === prompt || was === Prompt.Starting || was is Prompt.GameOver -> {}
+            prompt is Prompt.GameOver -> Sounds.ending(prompt.summary)?.let { Sounds.ui(it) }
+            was === Prompt.Watching && prompt !is Prompt.Failed -> Sounds.ui(UiSound.YOUR_TURN)
+        }
+    }
     // A move waiting for confirmation: the route is drawn on the map and ✔ / ✕ decide.
     var pendingMove by remember { mutableStateOf<PendingMove?>(null) }
     var explainItems by remember { mutableStateOf<List<tc.engine.rules.Explanation>?>(null) }
@@ -302,6 +319,8 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     val ghosts = remember(s) { PathLayer(s) }
     var grabbed by remember { mutableStateOf<Int?>(null) }                    // the ghost the finger carries (null: the model itself)
     var tapNote by remember { mutableStateOf("") }
+    /** A tap turned down, and why. */
+    fun refuse(why: String) { tapNote = why; Sounds.ui(UiSound.REFUSE) }
     var legend by remember { mutableStateOf(false) }
     // the HD-2D table (3D terrain, models as standing pictures) instead of the flat map; the 3D view is the default on Android, the map on the web (START_3D)
     var hd by remember { mutableStateOf(keep.hd && !ONE_THREAD) }
@@ -447,7 +466,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         s.ask(Ask.pointWays(e.points.map { it.id }, at)) { r ->
             val now = targetNow()
             if (now?.entry == e) { target(now.aim(at, r.ways)); if (r.ways.isEmpty()) {
-                tapNote = r.reason ?: Tr.t("ui.map.aim.notHere")
+                refuse(r.reason ?: Tr.t("ui.map.aim.notHere"))
                 refused = at.takeIf { runCatching { s.state.active?.let { m -> s.state.seesPoint(m, at) } }.getOrNull() == true }
             } }
         }
@@ -459,11 +478,11 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         // Rend the World is a line through the point: a model there is not its target
         val on = if (e != null && e.points.all { it.rend }) null else tapped(view.models.filter { it.id in ids }, p, id)
         when {
-            on != null -> if (on.id != t.entry?.id) target(t.pick(on.id))
+            on != null -> if (on.id != t.entry?.id) { Sounds.tapped(); target(t.pick(on.id)) }
             e != null -> aimAt(p)
             else -> tapped(view.models.filter { !it.mine && it.alive }, p, id)?.takeIf { it.id != t.entry?.id }?.let { m ->
                 val g = s.state; val foe = g.models.firstOrNull { it.id == m.id }
-                tapNote = whyNotTarget(t, m, view, g.board, foe != null && runCatching { g.active?.let { g.smokeHides(it, foe) } }.getOrNull() == true)
+                refuse(whyNotTarget(t, m, view, g.board, foe != null && runCatching { g.active?.let { g.smokeHides(it, foe) } }.getOrNull() == true))
             }
         }
     }
@@ -550,7 +569,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     val eyeNow = eyeCam.takeIf { prompt is Prompt.PickAction && eyeOffered }
     LaunchedEffect(eyeOffered) { if (!eyeOffered) eyeCam = null }
     // an attack made from the target row or the Classic panel: APP-99's follow asks whether it was fired from the Eye view
-    fun attack(a: Action) { firedFromEye = hd && eyeNow != null; s.act(a) }
+    fun attack(a: Action) { Sounds.ui(UiSound.CONFIRM); firedFromEye = hd && eyeNow != null; s.act(a) }
     /** APP-182: 👁 looks from the active model's eyes at the picked target or point, else the nearest target (from the 2D map it switches to 3D); a second tap comes back with the choice kept. */
     fun eyeSwitch() {
         if (hd && eyeNow != null) { eyeCam = null; return }
@@ -673,6 +692,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     fun confirmPlace() {
         val pl = placing ?: return
         val cur = s.prompt; val to = pl.snap.to
+        Sounds.ui(UiSound.CONFIRM)
         cancelPlace()
         when (pl.kind) {
             PlaceKind.MODEL -> pl.model?.takeIf { (cur as? Prompt.Deploy)?.remaining?.contains(it) == true }?.let { s.deploy(it, to, pl.snap.at) }
@@ -683,6 +703,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
 
     /** APP-197: a tap on a unit: its small panel, in place of an open sheet; the same unit again closes it. A wide PC window opens its sheet in the list. */
     fun showStats(id: Int) {
+        Sounds.tapped()
         if (pcNow[0]) { sheetId = statAfter(sheetId, id); return }
         statId = statAfter(statId.takeIf { sheetId == null }, id)
         sheetId = null
@@ -706,10 +727,10 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
             is Prompt.Deploy -> {
                 val m = selected?.takeIf { it in cur.remaining } ?: cur.remaining.firstOrNull()
                 when {
-                    cur.placesBattery(gunPicked) -> if (p in cur.batteryAnchors) place(PlaceKind.BATTERY, null, pieceSnap(p, tc.engine.sim.Geometry.radius(tc.engine.sim.BATTERY_MM).toFloat())) else tapNote = Tr.t("ui.map.note.battery")
-                    m == null -> tapNote = Tr.t("ui.map.note.deployed")
-                    p !in cur.zoneOf(m) -> tapNote = Tr.t("ui.map.note.notGreen")
-                    v.models.any { covers(it, p) } -> tapNote = Tr.t("ui.map.note.occupied")
+                    cur.placesBattery(gunPicked) -> if (p in cur.batteryAnchors) place(PlaceKind.BATTERY, null, pieceSnap(p, tc.engine.sim.Geometry.radius(tc.engine.sim.BATTERY_MM).toFloat())) else refuse(Tr.t("ui.map.note.battery"))
+                    m == null -> refuse(Tr.t("ui.map.note.deployed"))
+                    p !in cur.zoneOf(m) -> refuse(Tr.t("ui.map.note.notGreen"))
+                    v.models.any { covers(it, p) } -> refuse(Tr.t("ui.map.note.occupied"))
                     // the cell's best spot, where the game puts a model given only a cell
                     else -> s.state.ptOf(m, p).let { o -> place(PlaceKind.MODEL, m, tc.engine.play.DragSnap(p, o.x / 100f, o.y / 100f, 0f, 0f, s.state.rad(m).toFloat())) }
                 }
@@ -728,10 +749,10 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                         val mover = cur.candidates.firstOrNull { it.id == pv.modelId }
                         if (mover != null) { queued = tablePt(at.x, at.y, p.up) to false; s.chooseModel(mover) }
                     }
-                    m == null -> if (previewId != null) { previewId = null; statId = null } else tapNote = Tr.t("ui.map.note.noUnit")
-                    previewId == m.id && statId != null && statId != m.id -> statId = m.id   // from another unit's panel back to the selected one's
-                    previewId == m.id -> s.chooseModel(m)   // APP-82: a second tap on the previewed unit activates it, as ▶ Activate in the bar does (APP-129)
-                    else -> { select(m.id, tapped = true); if (!pcNow[0]) sheetId = null }
+                    m == null -> if (previewId != null) { previewId = null; statId = null } else refuse(Tr.t("ui.map.note.noUnit"))
+                    previewId == m.id && statId != null && statId != m.id -> { Sounds.tapped(); statId = m.id }   // from another unit's panel back to the selected one's
+                    previewId == m.id -> { Sounds.tapped(); s.chooseModel(m) }   // APP-82: a second tap on the previewed unit activates it, as ▶ Activate in the bar does (APP-129)
+                    else -> { Sounds.tapped(); select(m.id, tapped = true); if (!pcNow[0]) sheetId = null }
                 }
             }
             is Prompt.PickAction -> {
@@ -754,8 +775,8 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                 if (p == cur.active.pos && (id == null || id == cur.active.id)) {
                     statId = null
                     if (held || path != null) { pendingMove = null; tapNote = Tr.t("ui.map.note.putBack") }
-                    else if (moveMode(cur).cells.isEmpty()) tapNote = Tr.t("ui.map.note.cannotMove")
-                    else { lifted = true; pendingMove = null; ghost = null; armed = null; castSpell = null; tapNote = Tr.t("ui.map.note.pickedUp") }
+                    else if (moveMode(cur).cells.isEmpty()) refuse(Tr.t("ui.map.note.cannotMove"))
+                    else { Sounds.tapped(); lifted = true; pendingMove = null; ghost = null; armed = null; castSpell = null; tapNote = Tr.t("ui.map.note.pickedUp") }
                     return
                 }
                 // an enemy token: lock it as the target and jump to its card
@@ -763,7 +784,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                 // APP-182: in the tactical HUD it opens the target row with that enemy picked, to attack it, else to charge it, else to cast at it
                 if (enemy != null && hudLayout) {
                     if (listOf(TargetKind.ATTACKS, TargetKind.CHARGE, TargetKind.CASTS).none { openTargets(it, enemy.id) }) {
-                        tapNote = Tr.t("ui.map.note.noAttack")
+                        refuse(Tr.t("ui.map.note.noAttack"))
                         if (pendingMove == null) showStats(enemy.id)   // APP-197
                     }
                     return
@@ -781,13 +802,13 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                     val c = castSpell?.let { sp -> cur.casts.filter { it.action.spell == sp && it.action.targetId == enemy.id }.minByOrNull { it.cost } }
                     if (c != null) { armed = c.action; pendingMove = null; tab = 0; return }
                     if (o != null) { armed = o.action; pendingMove = null; tab = 0; castSpell = null; return }
-                    tapNote = if (cur.casts.any { it.action.targetId == enemy.id }) Tr.t("ui.map.note.spellFirst") else Tr.t("ui.map.note.noAttack")
+                    refuse(if (cur.casts.any { it.action.targetId == enemy.id }) Tr.t("ui.map.note.spellFirst") else Tr.t("ui.map.note.noAttack"))
                     return
                 }
                 val mm = moveMode(cur)
                 if (held) {
                     // a held model goes to the reachable point nearest the tap
-                    val noRoute = { tapNote = Tr.t("ui.map.note.noRoute") }
+                    val noRoute = { refuse(Tr.t("ui.map.note.noRoute")) }
                     if (mm.retreat) placeGhost(cur, at.x, at.y, noRoute)
                     else ghosts.lay({ dragModel(tablePt(at.x, at.y, p.up), mm.dash)?.let { settle(it) } }) { setPath(it); if (it == null) noRoute() }
                     return
@@ -799,18 +820,18 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                     val act: Action.Retreat? = if (laid == null && path == null && p in cur.retreatCells) Action.Retreat(p) else null
                     if (laid == null && act == null) {
                         // a tap out of range leaves the path as it is
-                        if (path != null) tapNote = blockedClimbs(cur, dash)[p] ?: Tr.t("ui.map.note.outOfReach")
+                        if (path != null) refuse(blockedClimbs(cur, dash)[p] ?: Tr.t("ui.map.note.outOfReach"))
                         else if (pendingMove != null) pendingMove = null
                         else if (armed != null) armed = null
-                        else tapNote = blockedClimbs(cur, dash)[p] ?: Tr.t("ui.map.note.outOfReach")   // MOVE-13: a refused climb says why
+                        else refuse(blockedClimbs(cur, dash)[p] ?: Tr.t("ui.map.note.outOfReach"))   // MOVE-13: a refused climb says why
                     } else {
                         if (laid != null) { setPath(laid); return@landed }
                         if (act == null) return@landed
                         val pm0 = pendingMove
-                        if (pm0 != null && pm0.action == act) { pendingMove = null; lastDashFor = null; s.act(act); return@landed }   // tapping the same cell again confirms a Retreat
+                        if (pm0 != null && pm0.action == act) { pendingMove = null; lastDashFor = null; Sounds.ui(UiSound.CONFIRM); s.act(act); return@landed }   // tapping the same cell again confirms a Retreat
                         s.ask(Ask.route(p, retreat = true)) { r ->
                             val cells = r.cells
-                            if (cells == null) tapNote = Tr.t("ui.map.note.noRoute")
+                            if (cells == null) refuse(Tr.t("ui.map.note.noRoute"))
                             else {
                                 armed = null
                                 pendingMove = PendingMove(act, cur.active.pos, cells, "${r.cost}", r.notes, r.tests)
@@ -824,7 +845,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                 // tapping a model that holds Sin Markers takes one more from it (up to what it holds); one tap beyond that clears it
                 val h = tapped(v.models.filter { mv -> cur.holders.any { it.id == mv.id } }, p, id)?.let { mv -> cur.holders.first { it.id == mv.id } }
                 val blood = paysInBlood(cur.caster)
-                if (h == null) tapNote = Tr.t(if (blood) "ui.map.note.blood" else "ui.map.note.sin")
+                if (h == null) refuse(Tr.t(if (blood) "ui.map.note.blood" else "ui.map.note.sin"))
                 else {
                     val now = sinPick[h.id] ?: 0
                     val total = sinPick.values.sum()
@@ -834,20 +855,20 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
             is Prompt.StrayShot -> {
                 val h = tapped(v.models.filter { mv -> cur.options.any { it.id == mv.id } }, p, id)?.let { mv -> cur.options.first { it.id == mv.id } }
                 val t = targetNow()   // APP-182: in the tactical HUD a tap picks, ✔ answers
-                if (h != null) { if (t != null) target(t.pick(h.id)) else s.strayShot(h) } else tapNote = Tr.t("ui.map.note.stray")
+                if (h != null) { if (t != null) target(t.pick(h.id)) else { Sounds.ui(UiSound.CONFIRM); s.strayShot(h) } } else refuse(Tr.t("ui.map.note.stray"))
             }
             is Prompt.AutomaticTarget -> {
                 val h = tapped(v.models.filter { mv -> cur.options.any { it.id == mv.id } }, p, id)?.let { mv -> cur.options.first { it.id == mv.id } }
                 val t = targetNow()
-                if (h != null) { if (t != null) target(t.pick(h.id)) else s.automaticTarget(h) } else tapNote = Tr.t("ui.map.note.stray")
+                if (h != null) { if (t != null) target(t.pick(h.id)) else { Sounds.ui(UiSound.CONFIRM); s.automaticTarget(h) } } else refuse(Tr.t("ui.map.note.stray"))
             }
-            is Prompt.DeployAltar -> if (p in cur.anchors) altarSnap(setOf(p), at.x, at.y)?.let { place(PlaceKind.ALTAR, null, it) } else tapNote = Tr.t("ui.map.note.altar")
-            is Prompt.PuppetMove -> if (p in cur.options) s.puppetMove(p) else tapNote = Tr.t("ui.map.note.puppet")
-            is Prompt.ChooseCell -> if (p in cur.card.options) s.chooseCell(p) else tapNote = Tr.t("ui.map.note.cell")
-            is Prompt.EvadeWhere -> if (p in cur.options) s.evadeTo(p) else tapNote = Tr.t("ui.map.note.evade")
+            is Prompt.DeployAltar -> if (p in cur.anchors) altarSnap(setOf(p), at.x, at.y)?.let { place(PlaceKind.ALTAR, null, it) } else refuse(Tr.t("ui.map.note.altar"))
+            is Prompt.PuppetMove -> if (p in cur.options) { Sounds.ui(UiSound.CONFIRM); s.puppetMove(p) } else refuse(Tr.t("ui.map.note.puppet"))
+            is Prompt.ChooseCell -> if (p in cur.card.options) { Sounds.ui(UiSound.CONFIRM); s.chooseCell(p) } else refuse(Tr.t("ui.map.note.cell"))
+            is Prompt.EvadeWhere -> if (p in cur.options) { Sounds.ui(UiSound.CONFIRM); s.evadeTo(p) } else refuse(Tr.t("ui.map.note.evade"))
             is Prompt.ChargeWrap -> {
                 val o = cur.options.firstOrNull { it.to == p }
-                if (o != null) s.chargeWrap(o) else tapNote = Tr.t("ui.map.note.wrap")
+                if (o != null) { Sounds.ui(UiSound.CONFIRM); s.chargeWrap(o) } else refuse(Tr.t("ui.map.note.wrap"))
             }
             else -> {}
         }
@@ -952,7 +973,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         val said = crossShots
         if (said == null) { crossTapped[0] = true; return }
         crossTapped[0] = false
-        said.reason?.let { tapNote = it; crossSaid[0] = it }
+        said.reason?.let { refuse(it); crossSaid[0] = it }
     }
     LaunchedEffect(crossShots) { if (crossTapped[0] && crossShots != null && crossWay == null) crossTell() }
     // APP-190: the tape between its ends, measured again when a model under one of them moves
@@ -989,12 +1010,12 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         if (pointAim != null) { if (!targetFromPoint(id)) view.model(id)?.let { aimPoint(it.pos) }; return }
         if (spellAim.isNotEmpty()) {
             val c = eyeCast(id, armed, spellAim)
-            if (c == null) { tapNote = Tr.t("ui.map.note.noAttack"); return }
+            if (c == null) { refuse(Tr.t("ui.map.note.noAttack")); return }
             armed = c.action; pendingMove = null; tab = 0; tapNote = ""
             return
         }
         val o = eyeOption(id, armed, (s.prompt as? Prompt.PickAction)?.shoots.orEmpty())
-        if (o == null) { tapNote = Tr.t("ui.map.note.noAttack"); return }
+        if (o == null) { refuse(Tr.t("ui.map.note.noAttack")); return }
         armed = o.action; pendingMove = null; tab = 0; castSpell = null; tapNote = ""
     }
     // APP-119: the mouse over the table shows what a tap there would: a unit's reach, an enemy's odds, the way to a cell, a deploying model's place, an aim
@@ -1036,11 +1057,13 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     fun confirmMove(pm: PendingMove) {
         if (pendingMove !== pm || ghosts.busy) return
         val a = pm.action ?: return
+        Sounds.ui(UiSound.CONFIRM)
         pendingMove = null; lastDashFor = if (a is Action.Dash) (prompt as? Prompt.PickAction)?.active?.id else null; s.act(a)
     }
     fun confirmAim() {
         val a = pointAim ?: return
         if (pointPv?.legal != true) return
+        Sounds.ui(UiSound.CONFIRM)
         val t = pointAt; firedFromEye = eyeCam != null; pointAim = null; pointAt = null; pointPv = null; eyeCam = null
         if (t != null) s.shootPoint(a.id, t, pointSin)
     }
@@ -1048,7 +1071,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     // APP-119: the keys. Each does what its button does, only when that button shows.
     fun quiet() = Notes.quiet(acting, diceRolling, endNote != null, prompt is Prompt.Watching)
     /** Sends [a], taken from the target row or with 🎯 Fire, and closes the choice, so a second tap finds nothing to send. */
-    fun shoot(a: Action) { val fromEye = hd && eyeNow != null; target(null); firedFromEye = fromEye; s.act(a) }
+    fun shoot(a: Action) { Sounds.ui(UiSound.CONFIRM); val fromEye = hd && eyeNow != null; target(null); firedFromEye = fromEye; s.act(a) }
     /** APP-216: 🎯 in the Eye view: shoots what is under the crosshair; false, with the engine's reason in the row, when it cannot be. */
     fun fireCross(tell: Boolean = true): Boolean {
         if (s.prompt !== prompt || targetNow()?.entry?.isPoint != true || crossSpot == null) return false
@@ -1064,8 +1087,8 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         val a = way.action
         when (val cur = s.prompt) {
             is Prompt.PickAction -> { if (a == null) return false; shoot(a) }
-            is Prompt.StrayShot -> { val m = cur.options.firstOrNull { it.id == way.answer } ?: return false; target(null); s.strayShot(m) }
-            is Prompt.AutomaticTarget -> { val m = cur.options.firstOrNull { it.id == way.answer } ?: return false; target(null); s.automaticTarget(m) }
+            is Prompt.StrayShot -> { val m = cur.options.firstOrNull { it.id == way.answer } ?: return false; target(null); Sounds.ui(UiSound.CONFIRM); s.strayShot(m) }
+            is Prompt.AutomaticTarget -> { val m = cur.options.firstOrNull { it.id == way.answer } ?: return false; target(null); Sounds.ui(UiSound.CONFIRM); s.automaticTarget(m) }
             else -> return false
         }
         return true
@@ -1088,6 +1111,8 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         }
         return true
     }
+    /** [cancel] from Esc or a right click, with the sound its ✕ has. */
+    fun back(): Boolean = cancel().also { if (it) Sounds.ui(UiSound.BACK) }
     fun confirm(): Boolean {
         val pm = pendingMove
         val cur = prompt as? Prompt.PickAction
@@ -1122,7 +1147,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     fun nextModel(step: Int = 1): Boolean {
         val cur = prompt as? Prompt.PickModel ?: return false
         val id = pickStep(pickOrderOf(cur), previewId, step) ?: return false
-        select(id, tapped = true); noteHold = false
+        Sounds.tapped(); select(id, tapped = true); noteHold = false
         view.model(id)?.let { cam.centre(it.atX, it.atY) }
         return true
     }
@@ -1149,18 +1174,18 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     }
     fun onKey(k: KeyCommand): Boolean {
         if (optionsOpen || rulesOpen || deedsOpen || explainItems != null) return false
-        if (menuOpen) return k.cmd == Cmd.CANCEL && cancel()
+        if (menuOpen) return k.cmd == Cmd.CANCEL && back()
         return when (k.cmd) {
-            Cmd.CANCEL -> cancel()
+            Cmd.CANCEL -> back()
             Cmd.CONFIRM -> confirm()
-            Cmd.CHOICE -> choices.invoke(k.n)
+            Cmd.CHOICE -> choices.invoke(k.n).also { if (it) Sounds.tapped() }
             Cmd.NEXT -> nextModel()
             Cmd.SKIP -> {
                 if (s.pausing || endNote != null) skipPause() else if (!landDice()) play?.let { s.skipFx(it.fx.id); play = null }
                 true
             }
             Cmd.UNDO -> if (s.canUndo) { s.undone()?.let(onSwap); true } else false
-            else -> bar(k.cmd)
+            else -> bar(k.cmd).also { if (it) Sounds.tapped() }
         }
     }
     SideEffect { router[0] = { onKey(it) } }
@@ -1180,7 +1205,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     }
 
     BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding().displayCutoutPadding()
-        .testTag("game.root").clocksTaps(clock.takeIf { Settings.showTimings }).secondaryCancel { cancel() }
+        .testTag("game.root").clocksTaps(clock.takeIf { Settings.showTimings }).secondaryCancel { back() }
         .onPreviewKeyEvent { e ->
             val k = keyCommand(e.key)
             if (k == null || e.isCtrlPressed || e.isAltPressed || e.isMetaPressed) false
@@ -1677,7 +1702,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                         onBack = { if (live()) { if (eyeNow != null) eyeCam = null else target(t.back()) } },
                         onCancel = if (t.kind == TargetKind.ANSWER) null else ({ if (live()) target(null) }), onGo = { if (live()) fire() },
                         onEye = if (TABLE_3D && eyeOffered && q != null) ({ if (live()) eyeSwitch() }) else null, eyeOn = hd && eyeNow != null,
-                        onInfo = { id -> sheetId = id }, onRefused = { tapNote = it }, boosts = rowBoosts, caster = q?.active,
+                        onInfo = { id -> sheetId = id }, onRefused = { refuse(it) }, boosts = rowBoosts, caster = q?.active,
                         onHeart = { if (live()) { s.blackHeartNext = !s.blackHeartNext; heartTick++ } },
                         onBless = { if (live()) { s.blessNext = nextBless(s.blessNext, rowBoosts.blessMax); blessTick++ } },
                         onSilver = { if (live()) { s.silverNext = !s.silverNext; blessTick++ } },

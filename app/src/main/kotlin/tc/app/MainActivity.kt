@@ -14,6 +14,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         CrashLog.install(this)   // APP-121: an uncaught error is written to files/last-crash.txt before the app closes
         Settings.load(this)
+        AndroidSounds.start(this)
         if (!Holder.defaultsApplied) { Settings.applyDefaultsToSetup(); Holder.defaultsApplied = true }
         setContent {
             val platform = remember { AndroidPlatform(this@MainActivity) }
@@ -36,7 +37,13 @@ class MainActivity : ComponentActivity() {
     /** BUILD-3c: the update check runs each time the app comes to the screen (every open and every return), not only when the activity is created. */
     override fun onStart() {
         super.onStart()
+        AndroidSounds.shown(true)
         UpdateCheck.start(this)
+    }
+
+    override fun onStop() {
+        AndroidSounds.shown(false)
+        super.onStop()
     }
 
     override fun onDestroy() {

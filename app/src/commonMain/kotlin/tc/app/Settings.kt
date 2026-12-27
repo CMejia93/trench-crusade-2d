@@ -83,6 +83,9 @@ object Settings {
     var seeThrough = 1; private set
     /** APP-51: an action's dice roll on the roll strip while it plays (on by default); the pace still scales it. */
     var diceAnimation = true; private set
+    /** APP-244: how loud the sounds of the units and the dice are, and those of the interface: 0 off, 1 low, 2 medium (default), 3 high. */
+    var unitSound = 2; private set
+    var uiSound = 2; private set
     var suffering = SufferingMode.ASK; private set
     /** The wait after an Activation ends so its reason can be read, in ms (0 off, 500, 1000, 2000). Display only: it changes nothing in the game. */
     var endPauseMs = 1000; private set
@@ -123,6 +126,8 @@ object Settings {
         showTimings = (sp.bool("showTimings") ?: false)
         mapAnalysis = (sp.bool("mapAnalysis") ?: false)
         diceAnimation = (sp.bool("diceAnimation") ?: true)
+        unitSound = (sp.int("unitSound") ?: 2).takeIf { it in 0..3 } ?: 2
+        uiSound = (sp.int("uiSound") ?: 2).takeIf { it in 0..3 } ?: 2
         seeThrough = (sp.int("seeThrough") ?: 1).takeIf { it in 0..1 } ?: 1
         endPauseMs = (sp.int("endPauseMs") ?: 1000).takeIf { it in END_PAUSES } ?: 1000
         suffering = runCatching { SufferingMode.valueOf((sp.string("suffering") ?: "ASK") ?: "ASK") }.getOrDefault(SufferingMode.ASK)
@@ -145,6 +150,8 @@ object Settings {
     fun setShowTimings(v: Boolean) { showTimings = v; p()?.put("showTimings", v) }
     fun setMapAnalysis(v: Boolean) { mapAnalysis = v; p()?.put("mapAnalysis", v) }
     fun setDiceAnimation(v: Boolean) { diceAnimation = v; p()?.put("diceAnimation", v) }
+    fun setUnitSound(v: Int) { unitSound = v; p()?.put("unitSound", v) }
+    fun setUiSound(v: Int) { uiSound = v; p()?.put("uiSound", v) }
     fun setAskEvade(v: Boolean) { askEvade = v; p()?.put("askEvade", v) }
     fun setAskBloodFrenzy(v: Boolean) { askBloodFrenzy = v; p()?.put("askBloodFrenzy", v) }
     fun setAskBloodOnTests(v: Boolean) { askBloodOnTests = v; p()?.put("askBloodOnTests", v) }
