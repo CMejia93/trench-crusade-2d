@@ -111,7 +111,8 @@ class SpellSheetTest {
         rule.mainClock.autoAdvance = false
         rule.onAllNodesWithTag("target.ok", useUnmergedTree = true).onFirst().performClick()
         until("the next choice") { heard.get().let { it !== pa && it is Prompt.PickAction } }
-        repeat(2) {   // draws the new prompt (the pop starts), then moves the system clock past it
+        // draws the new prompt (the pop starts), then moves the system clock past it; more than the two steps that takes, as a pop that started late never ended (CI, 2026-12-27)
+        repeat(6) {
             rule.mainClock.advanceTimeBy(500)
             org.robolectric.shadows.ShadowLooper.idleMainLooper(5, java.util.concurrent.TimeUnit.SECONDS)
         }
