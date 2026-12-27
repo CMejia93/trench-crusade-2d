@@ -18,6 +18,10 @@ private fun askRoom(url: String, done: (String?) -> Unit) { js("""{
     fetch(url, { method: 'POST' }).then(r => r.ok ? r.json() : null).then(a => done(a && a.code ? a.code : null), () => done(null));
 }""") }
 
+private fun askList(url: String, done: (String?) -> Unit) { js("""{
+    fetch(url).then(r => r.ok ? r.text() : null).then(done, () => done(null));
+}""") }
+
 /** A frame is JSON, so it crosses into Kotlin as one string rather than byte by byte. */
 private fun openSocket(url: String, opened: (JsAny) -> Unit, words: (String) -> Unit, frame: (String) -> Unit, closed: () -> Unit): JsAny = js("""{
     const ws = new WebSocket(url); ws.binaryType = 'arraybuffer';
@@ -29,6 +33,7 @@ private fun openSocket(url: String, opened: (JsAny) -> Unit, words: (String) -> 
 private fun sendOn(ws: JsAny, frame: String) { js("""{
     if (ws.readyState === 1) ws.send(new TextEncoder().encode(frame));
 }""") }
+private fun sayOn(ws: JsAny, words: String) { js("{ if (ws.readyState === 1) ws.send(words); }") }
 private fun closeSocket(ws: JsAny) { js("ws.close(1000)") }
 
 /** Calls [then] after [ms], counted in a Worker: the page's own timers go down to one a minute while it is hidden. */
@@ -45,12 +50,14 @@ private fun afterwards(ms: Int, then: () -> Unit) { js("""{
 /** The relay at [url] ("https://.."), written with the site (`relayUrl` in gradle.properties). */
 internal class WebRelay(private val url: String) : Relay {
     override fun newRoom(done: (String?) -> Unit) = askRoom("$url/room", done)
+    override fun openRooms(done: (List<OpenRoom>?) -> Unit) = askList("$url/open") { done(OpenRoom.read(it)) }
     override fun open(path: String, events: SocketEvents): Socket =
         PageSocket(openSocket("ws" + url.removePrefix("http") + path, { events.opened(PageSocket(it)) }, { events.text(it) }, { events.bytes(it.encodeToByteArray()) }, { events.closed() }))
     override suspend fun pause(ms: Long) = suspendCancellableCoroutine { c -> afterwards(ms.toInt()) { if (c.isActive) c.resume(Unit) } }
 
     private class PageSocket(private val ws: JsAny) : Socket {
         override fun send(frame: ByteArray) = sendOn(ws, frame.decodeToString())
+        override fun say(words: String) = sayOn(ws, words)
         override fun close() = closeSocket(ws)
     }
 }
