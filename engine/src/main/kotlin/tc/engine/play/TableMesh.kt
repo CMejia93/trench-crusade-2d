@@ -30,9 +30,20 @@ class TableMesh(
     val positions: FloatArray, val normals: FloatArray, val colors: FloatArray, val indices: IntArray, val glows: List<Pos>,
     /** APP-171: per vertex, where in its texture it lies (u, v in tiles, repeating) and the texture's layer ([Surface.ordinal]). */
     val surfaces: FloatArray,
+    /** APP-246: what a slice through the table shows cut ([TableMeshes.caps]). */
+    val solids: Solids = Solids.NONE,
 ) {
     val vertexCount: Int get() = positions.size / 3
     val triangleCount: Int get() = indices.size / 3
+}
+
+/**
+ * APP-246: the solids that stand on the table, for the flat faces where it is sliced: the pieces have no bottom and nothing inside, so a cut one alone is a hole.
+ * [bars], [BAR] numbers each: from (x, z) to (x, z) along its middle and its width across, then the heights of its foot and its top at both ends. [rounds], [ROUND] numbers
+ * each: the middle (x, z), the radius, foot, top, and how many sides. Raised ground and what fills its cell are read from the board.
+ */
+class Solids(val bars: FloatArray, val rounds: FloatArray) {
+    companion object { const val BAR = 9; const val ROUND = 6; val NONE = Solids(FloatArray(0), FloatArray(0)) }
 }
 
 /**
@@ -354,6 +365,12 @@ object TableMeshes {
         /** SCENARIOS-6: grime and soot laid over everything drawn while it is set (red, green, blue factors), so no piece looks factory-clean. */
         var tint: DoubleArray? = null
         private val srf = Floats()
+        private val bars = Floats(1 shl 10); private val rounds = Floats(1 shl 8)
+        /** APP-246: notes a solid for the slice through the table ([Solids]); whatever is drawn face by face says so itself. */
+        fun solid(x0: Double, z0: Double, x1: Double, z1: Double, wide: Double, foot0: Double, foot1: Double, top0: Double, top1: Double) {
+            for (v in doubleArrayOf(x0, z0, x1, z1, wide, foot0, foot1, top0, top1)) bars += v.toFloat()
+        }
+        fun round(x: Double, z: Double, r: Double, foot: Double, top: Double, sides: Int) { for (v in doubleArrayOf(x, z, r, foot, top, sides.toDouble())) rounds += v.toFloat() }
         private var top = Surface.EARTH; private var side = Surface.EARTH_SIDE; private var plain = linear(0x4E4232)
         private var turnTop = false; private var turnSide = false; private var lane: Double? = null
 
@@ -414,6 +431,7 @@ object TableMeshes {
 
         /** An axis-aligned box without its bottom; sides a little darker, as if shaded from the sky. */
         fun box(x0: Double, x1: Double, y0: Double, y1: Double, z0: Double, z1: Double, rgb: Int) {
+            solid(x0, (z0 + z1) / 2, x1, (z0 + z1) / 2, z1 - z0, y0, y0, y1, y1)
             val top = linear(rgb); val side = linear(rgb, 0.8)
             quad(V3(x0, y1, z0), V3(x1, y1, z0), V3(x1, y1, z1), V3(x0, y1, z1), V3(0.0, 1.0, 0.0), top)
             quad(V3(x0, y0, z0), V3(x0, y1, z0), V3(x0, y1, z1), V3(x0, y0, z1), V3(-1.0, 0.0, 0.0), side)
@@ -425,7 +443,7 @@ object TableMeshes {
         /** An upright eight-sided drum (a barrel), centred on (cx, cz). */
         fun drum(cx: Double, cz: Double, r: Double, y0: Double, y1: Double, rgb: Int) {
             val side = linear(rgb); val top = linear(rgb, 1.15)
-            val n = 8
+            val n = 8; round(cx, cz, r, y0, y1, n)
             fun at(i: Int) = (2 * PI * i / n).let { V3(cx + r * cos(it), 0.0, cz + r * sin(it)) }
             for (i in 0 until n) {
                 val a = at(i); val b = at(i + 1)
@@ -460,6 +478,7 @@ object TableMeshes {
                 }
             }
             val end = r * 0.82; val hoop = r * 0.95
+            if (axis.y > 0.7) round(foot.x, foot.z, r, foot.y, foot.y + len, n)       // one on its side is lower than any slice goes through
             staves(axis.y > 0.7)
             ring(0.0, end, len * 0.16, hoop, rgb, 0.85, true)
             ring(len * 0.25, r * 0.985, len * 0.5, r, rgb, 1.0, true); ring(len * 0.5, r, len * 0.75, r * 0.985, rgb, 1.0, true)
@@ -513,6 +532,7 @@ object TableMeshes {
             for (i in 0 until n) {
                 val ha = tops[i]; val hb = tops[i + 1]; val la = foot(i); val lb = foot(i + 1)
                 val p = at(i, ha, lo); val q = at(i + 1, hb, lo); val r = at(i + 1, hb, hi)
+                val m0 = at(i, 0.0, 0.0); val m1 = at(i + 1, 0.0, 0.0); solid(m0.x, m0.z, m1.x, m1.z, t, la, lb, ha, hb)
                 quad(p, q, r, at(i, ha, hi), up((q - p) cross (r - p)), top)
                 quad(at(i, la, lo), at(i + 1, lb, lo), at(i + 1, hb, lo), at(i, ha, lo), out * -1.0, side)
                 quad(at(i, la, hi), at(i + 1, lb, hi), at(i + 1, hb, hi), at(i, ha, hi), out, side)
@@ -522,11 +542,11 @@ object TableMeshes {
             quad(at(n, foot(n), lo), at(n, foot(n), hi), at(n, tops.last(), hi), at(n, tops.last(), lo), along, side)
         }
 
-        fun build(glows: List<Pos>) = TableMesh(pos.toArray(), nrm.toArray(), col.toArray(), idx.toArray(), glows, srf.toArray())
+        fun build(glows: List<Pos>) = TableMesh(pos.toArray(), nrm.toArray(), col.toArray(), idx.toArray(), glows, srf.toArray(), Solids(bars.toArray(), rounds.toArray()))
     }
 
     /** SCENARIOS-29: numbers put one after another without a box around each: a mesh has half a million. */
-    private class Floats { private var a = FloatArray(1 shl 14); var size = 0; private set
+    private class Floats(room: Int = 1 shl 14) { private var a = FloatArray(room); var size = 0; private set
         operator fun plusAssign(v: Float) { if (size == a.size) a = a.copyOf(size * 2); a[size++] = v }
         fun toArray() = a.copyOf(size) }
     private class Ints { private var a = IntArray(1 shl 14); var size = 0; private set
@@ -534,6 +554,65 @@ object TableMeshes {
         fun toArray() = a.copyOf(size) }
 
     private const val ROWS_A_STEP = 16
+
+    /** APP-246: the decks of [board] that [shown] says are drawn, alone: a few thousand corners, so they come and go without the rest of the table being built again. */
+    fun decks(board: Board, over: Set<Pos> = emptySet(), shown: (Pos) -> Boolean = { true }): TableMesh {
+        val b = Builder()
+        for ((p, d) in board.decks) if (shown(p)) deck(b, board, p, d, over)
+        return b.build(emptyList())
+    }
+
+    /** APP-246: how far over the ceiling the slice lies, clear of ground just as high, and what must be left over it for something that only begins there to be marked. */
+    private const val SLICE = 0.01
+    private const val WORTH = 0.3
+    /** The slice's colour: dark, so that it reads as the inside of something; the terrain material hatches it. */
+    private const val SLICED = 0x3A3632
+
+    /**
+     * APP-246: the flat faces where the ceiling, [ceiling] inches up, cuts through what is drawn: the raised ground and the cells filled with something higher, and
+     * [solids]; one that stands on ground as high as the ceiling shows where it stands. Empty when nothing is cut. [over] as in [build].
+     */
+    fun caps(board: Board, solids: List<Solids>, ceiling: Int, over: Set<Pos> = emptySet()): TableMesh {
+        val b = Builder(); val c = ceiling.toDouble(); val y = c + SLICE; val dark = linear(SLICED)
+        b.skin(Surface.RUBBLE, Surface.RUBBLE, SLICED)
+        fun face(p: V3, q: V3, r: V3, s: V3) = b.quad(p, q, r, s, TableCamera.UP, dark)
+        fun high(p: Pos) = (if (p in board.guns || p in over) board.groundAt(p).toDouble() else drawnTop(board, p)) > c
+        for (z in 0 until board.height) {
+            var x = 0
+            while (x < board.width) {
+                val from = x
+                while (x < board.width && high(Pos(x, z))) x++
+                if (x > from) face(V3(from.toDouble(), y, z.toDouble()), V3(x.toDouble(), y, z.toDouble()), V3(x.toDouble(), y, z + 1.0), V3(from.toDouble(), y, z + 1.0)) else x++
+            }
+        }
+        /** Whether something from [foot] up to [top] is cut: through its middle, or it begins at the ceiling and goes on far enough. */
+        fun cut(foot: Double, top: Double) = foot <= c + 1e-6 && top > c + (if (foot < c - 1e-6) SLICE else WORTH)
+        for (s in solids) {
+            val a = s.bars
+            for (i in a.indices step Solids.BAR) {
+                val x0 = a[i].toDouble(); val z0 = a[i + 1].toDouble(); val x1 = a[i + 2].toDouble(); val z1 = a[i + 3].toDouble(); val half = a[i + 4] / 2.0
+                val f0 = a[i + 5].toDouble(); val f1 = a[i + 6].toDouble(); val h0 = a[i + 7].toDouble(); val h1 = a[i + 8].toDouble()
+                if (!cut(minOf(f0, f1), maxOf(h0, h1))) continue
+                // the part of its length where the ceiling is between its foot and its top, both of which may slope
+                var from = 0.0; var to = 1.0
+                fun keep(v0: Double, v1: Double) { if (v0 < 0) from = maxOf(from, if (v1 <= 0) 1.0 else v0 / (v0 - v1)) else if (v1 < 0) to = minOf(to, v0 / (v0 - v1)) }
+                keep(h0 - c, h1 - c); keep(c - f0, c - f1)
+                val long = sqrt((x1 - x0) * (x1 - x0) + (z1 - z0) * (z1 - z0))
+                if (to - from < 1e-3 || long < 1e-6) continue
+                val ox = (z1 - z0) / long * half; val oz = -(x1 - x0) / long * half
+                fun at(k: Double, o: Double) = V3(x0 + (x1 - x0) * k + ox * o, y, z0 + (z1 - z0) * k + oz * o)
+                face(at(from, -1.0), at(to, -1.0), at(to, 1.0), at(from, 1.0))
+            }
+            val r = s.rounds
+            for (i in r.indices step Solids.ROUND) {
+                if (!cut(r[i + 3].toDouble(), r[i + 4].toDouble())) continue
+                val n = r[i + 5].toInt(); val mid = V3(r[i].toDouble(), y, r[i + 1].toDouble())
+                fun at(k: Int) = (2 * PI * k / n).let { V3(mid.x + r[i + 2] * cos(it), y, mid.z + r[i + 2] * sin(it)) }
+                for (k in 0 until n) face(mid, at(k), at(k + 1), at(k + 1))
+            }
+        }
+        return b.build(emptyList())
+    }
 
     /**
      * MOVE-17: `decks` false leaves the decks out (the switch shows the ground under them). APP-204: `over`: the cells drawn without the obstacle on them, their
@@ -961,6 +1040,7 @@ object TableMeshes {
 
     /** SCENARIOS-29: a heap of loose ground, seven-sided and no two alike: [r] inches across its foot from the middle, [h] high. */
     private fun mound(b: Builder, cx: Double, cz: Double, r: Double, y: Double, h: Double, rgb: Int, p: Pos, salt: Int) {
+        b.round(cx, cz, r * 0.6, y, y + h * 0.9, 7)
         val sides = 7; val turn = hash(p, salt) * 6.28; val lean = r * 0.22; val lx = cos(turn) * lean; val lz = sin(turn) * lean
         fun at(i: Int, k: Double, up: Double, off: Double) = (2 * PI * (i % sides) / sides + turn).let { t -> val w = r * k * (0.8 + 0.36 * hash(p, salt + 1 + i % sides)); V3(cx + w * cos(t) + lx * off, y + up * (0.9 + 0.2 * hash(p, salt + 9 + i % sides)), cz + w * sin(t) + lz * off) }
         for (i in 0 until sides) {
@@ -1021,8 +1101,11 @@ object TableMeshes {
             }
             fun face(y0: Double, y1: Double) = b.quad(v(s0, y0), v(s0 + 1, y0), v(s0 + 1, y1), v(s0, y1), n, linear(CONCRETE)) { q -> if (q.y < 0.01) 0.66 else 1.0 }
             val ob = board.obstacleAt(p)
-            if (ob >= 3) { face(0.0, 1.4); face(1.4, roof); continue }
             val sill = ob.toDouble(); val head = if (ob > 0) WholePiece.SLIT else 2.6
+            // the shell between the leaning face and the wall behind it
+            val out = 0.3; val mid = if (ns) (if (dx > 0) x1 - out else x0 + out) else if (dy > 0) z1 - out else z0 + out; val foot = if (ob >= 3) 0.0 else head
+            if (ns) b.solid(mid, s0, mid, s0 + 1, 0.2, foot, foot, roof, roof) else b.solid(s0, mid, s0 + 1, mid, 0.2, foot, foot, roof, roof)
+            if (ob >= 3) { face(0.0, 1.4); face(1.4, roof); continue }
             if (ob > 0) { face(0.0, sill); b.quad(v(s0, sill), v(s0 + 1, sill), v(s0 + 1, sill, true), v(s0, sill, true), TableCamera.UP, linear(CONCRETE)) }
             face(head, roof); b.quad(v(s0, head), v(s0 + 1, head), v(s0 + 1, head, true), v(s0, head, true), V3(0.0, -1.0, 0.0), linear(CONCRETE, 0.5))
             for ((s, side) in listOf(s0 to 1.0, s0 + 1 to -1.0)) b.quad(v(s, sill), v(s, sill, true), v(s, head, true), v(s, head), if (ns) V3(0.0, 0.0, side) else V3(side, 0.0, 0.0), linear(CONCRETE, 0.7))
@@ -1035,6 +1118,7 @@ object TableMeshes {
         val sides = 6; val lean = 0.13; val la = 6.28 * hash(p, 160); val turn = 6.28 * hash(p, 161)
         b.skin(Surface.BARK, Surface.BARK, 0x4A3D30)
         val rings = listOf(0.0 to 0.34, 0.16 to 0.24, 0.76 to 0.18)
+        (lean * 0.45).let { b.round(cx + it * cos(la), cz + it * sin(la), 0.2, g, g + oh * 0.95, sides) }
         fun at(i: Int, y: Double, r: Double) = (2 * PI * i / sides + turn).let { V3(cx + r * cos(it) + lean * y * cos(la), g + oh * y, cz + r * sin(it) + lean * y * sin(la)) }
         for ((k, ring) in rings.withIndex()) if (k + 1 < rings.size) { val (y0, r0) = ring; val (y1, r1) = rings[k + 1]
             for (i in 0 until sides) { val m = 2 * PI * (i + 0.5) / sides + turn; b.quad(at(i, y0, r0), at(i + 1, y0, r0), at(i + 1, y1, r1), at(i, y1, r1), V3(cos(m), 0.0, sin(m)), linear(0x4A3D30, if (k == 0) 0.75 else 1.0)) } }
@@ -1080,6 +1164,7 @@ object TableMeshes {
             while (k + 1 < steps) {
                 val first = k + 1; k = first; while (k + 1 < steps && h[k + 1] == h[first]) k++       // a stretch of one height is one face
                 val x0 = from + first * each; val x1 = from + (k + 1) * each
+                if (ns) b.solid(mid, x0, mid, x1, t, g, g, h[k], h[k]) else b.solid(x0, mid, x1, mid, t, g, g, h[k], h[k])
                 b.skin(r.rubble.surface, r.wall.surface, r.rubble.plain, turnTop = ns)
                 b.quad(v(x0, h[k], -half), v(x1, h[k], -half), v(x1, h[k], half), v(x0, h[k], half), TableCamera.UP, cap)
                 b.skin(r.rubble.surface, r.wall.surface, r.wall.plain)

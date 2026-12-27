@@ -102,17 +102,17 @@ object FocusSet {
      * A point counts as hidden when the line from the eye to its foot (just above it), its middle or near its top passes below the top of a cell
      * on the way (the drawn table: walls at their drawn height, props by the height a model stands at, [TableMeshes.solidTop]).
      */
-    fun hidden(focus: Focus, board: Board, eye: V3): Focus {
+    fun hidden(focus: Focus, board: Board, eye: V3, cut: HeightCut = HeightCut.NONE): Focus {
         if (focus.points.isEmpty()) return focus
-        val kept = focus.points.filter { p -> isHidden(p, board, eye) }
+        val kept = focus.points.filter { p -> isHidden(p, board, eye, cut) }
         return if (kept.isEmpty()) Focus.NONE else focus.copy(points = kept)
     }
 
-    /** Whether terrain stands between [eye] and point [p] (see [hidden]). */
-    fun isHidden(p: FocusPoint, board: Board, eye: V3): Boolean {
+    /** Whether terrain stands between [eye] and point [p] (see [hidden]); APP-246: what [cut] leaves out does not. */
+    fun isHidden(p: FocusPoint, board: Board, eye: V3, cut: HeightCut = HeightCut.NONE): Boolean {
         val body = p.r / GROW      // the model itself, not the wider opening round it
         val tall = 2 * LIFT * body
-        return listOf(0.15, 0.5, 0.9).any { k -> blocked(board, eye, V3(p.x, p.y + tall * k, p.z), body * 0.5) }
+        return listOf(0.15, 0.5, 0.9).any { k -> blocked(board, eye, V3(p.x, p.y + tall * k, p.z), body * 0.5, cut) }
     }
 
     /**
@@ -120,7 +120,7 @@ object FocusSet {
      * (the model's own spot and base). Walks the cells the segment crosses on the table, as [EyeCamera.hit] does, so it costs one lookup per
      * cell crossed (the renderer runs it on every frame the camera moves).
      */
-    internal fun blocked(board: Board, from: V3, to: V3, skip: Double): Boolean {
+    internal fun blocked(board: Board, from: V3, to: V3, skip: Double, cut: HeightCut = HeightCut.NONE): Boolean {
         val dx = to.x - from.x; val dy = to.y - from.y; val dz = to.z - from.z
         val flat = Math.hypot(dx, dz)
         if (flat <= skip) return false
@@ -139,9 +139,9 @@ object FocusSet {
             if (board.inBounds(c)) {
                 // the lowest the segment is over this cell
                 val low = from.y + dy * (if (dy < 0) t1 else t0)
-                if (low < TableMeshes.solidTop(board, c) - 0.05) return true
+                if (low < cut.top(board, c) - 0.05) return true
                 // MOVE-17: a deck's planks hide what is under them
-                val d = board.deckOver(c)
+                val d = if (cut.deckShown(board, c)) board.deckOver(c) else null
                 if (d != null && low < d.h - 0.05 && from.y + dy * (if (dy < 0) t0 else t1) > d.low) return true
             }
             if (tmx < tmz) { cx += sx; t0 = tmx; tmx += tdx } else { cz += sz; t0 = tmz; tmz += tdz }

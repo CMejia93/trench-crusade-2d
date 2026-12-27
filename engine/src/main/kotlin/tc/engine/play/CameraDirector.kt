@@ -141,9 +141,9 @@ object CameraDirector {
      * turns that do about equally well, the smallest. APP-182: with a [board], only the turns from which the most of the shot's points are in plain
      * view ([TableCamera.sees]) are looked at, so the view also turns to see past a wall.
      */
-    fun aimTurn(shot: Shot, cam: TableCamera, w: Double, h: Double, insets: ViewInsets = ViewInsets.NONE, board: Board? = null): Int {
+    fun aimTurn(shot: Shot, cam: TableCamera, w: Double, h: Double, insets: ViewInsets = ViewInsets.NONE, board: Board? = null, cut: HeightCut = HeightCut.NONE): Int {
         val views = (1 - TableCamera.STEPS / 2..TableCamera.STEPS / 2).associateWith { cam.turned(it).framing(shot, w, h, insets) }
-        val seen = views.mapValues { (_, c) -> if (board == null) 0 else inView(shot, c, board) }
+        val seen = views.mapValues { (_, c) -> if (board == null) 0 else inView(shot, c, board, cut) }
         val zooms = views.filterKeys { seen.getValue(it) == seen.values.max() }.mapValues { it.value.zoom }
         val now = zooms[0]   // null: another turn shows more of them
         val least = maxOf(if (now == null) 0.0 else now * TURN_GAIN, zooms.values.max() * 0.98)
@@ -151,7 +151,7 @@ object CameraDirector {
     }
 
     /** APP-182: how many of the [shot]'s points [cam] has in plain view once it stands still: the middle of the body, no wall or tall piece before it. */
-    fun inView(shot: Shot, cam: TableCamera, board: Board): Int = cam.copy(spinDeg = 0.0).let { c -> shot.points.count { p -> c.sees(V3(p.x, p.y + p.h / 2, p.z), board) } }
+    fun inView(shot: Shot, cam: TableCamera, board: Board, cut: HeightCut = HeightCut.NONE): Int = cam.copy(spinDeg = 0.0).let { c -> shot.points.count { p -> c.sees(V3(p.x, p.y + p.h / 2, p.z), board, cut = cut) } }
 
     /** Previewing a unit: it and every enemy it could target ([points], cells); null when there is nothing to frame. */
     fun forPreview(points: List<Pos>): Shot? {
