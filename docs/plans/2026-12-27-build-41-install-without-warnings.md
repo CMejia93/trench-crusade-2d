@@ -79,6 +79,15 @@ Use B now, and C for the Android app on his own phones. Look at D again when a d
 - Chrome's notice (press): https://tech.yahoo.com/general/articles/google-chrome-could-soon-stop-221143195.html
 - Play: https://support.google.com/googleplay/android-developer/answer/9845334 (internal test), 14151465 (12 testers), 6112435 (fee, ID), 9842756 (own key)
 
+## Amendment (2026-12-27, code)
+- **P1, one step more:** Android plugin 9.3.1 brings an R8 with a known fault (https://issuetracker.google.com/issues/573664753), and with it a release build crashed every time a match opened (`VerifyError` in `GameScreenKt`). Debug builds are not affected. The root `build.gradle.kts` now asks for R8 9.3.38; remove that once the plugin's own R8 is 9.3.35 or later.
+- **"One permission (INTERNET)" was wrong:** the QR scanner of Play online also brings CAMERA. Play asks for a privacy policy for an app with CAMERA, also for internal tests (reports by other developers, not tried here). So **P2 needs one more thing before the upload:** a short privacy policy on a public web page (the web app's site can hold it), its address entered in the Console by Christian.
+- **P2 step 1, the key check, is done:** the stable key is RSA, 4096 bits. The native libraries are aligned for 16 KB pages, as Play asks.
+- **P2 step 2, where the `.aab` is:** Actions > Release > the newest run that published > Artifacts > `play-bundle-<version>` (kept 30 days).
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| P1 | 2026-12-27T10:22:35-05:00 | 2026-12-27T11:32:29-05:00 | 1h 09m | e09144e2 (PR 308) | part: P1; amended |
+
+P1's checks, on GitHub's Android 14 emulator: the new APK has the same SHA-256 key as v0.2.1217 and is not debuggable; installed over v0.2.1217 the saved warband stayed; three matches opened, 2D and 3D switched, no crash; Android's verifier rejects no class (one with the old R8). Not checked: how the 3D table looks, since that emulator draws it white with the old APK too.
