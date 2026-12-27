@@ -1150,7 +1150,8 @@ object TableMeshes {
         if (r.arches && top - g > 2.9) for (k in listOf(0.0, 1.0)) {
             // the haunches of the arch, in the upper corners of the opening
             fun haunch(wide: Double, down: Double) { val a = 0.2 + (if (k == 0.0) 0.0 else open - wide); at(a, a + wide, MASONRY_THICK - 0.04, listOf(top - LINTEL + 0.02, top - LINTEL + 0.02), r.wall.plain, down) }
-            haunch(0.14 * open, 0.5); haunch(0.26 * open, 0.26)
+            val room = top - LINTEL + 0.02 - g - 2.52          // nothing lower than a head, over an opening in a 3" wall too
+            haunch(0.14 * open, minOf(0.5, room)); haunch(0.26 * open, minOf(0.26, room * 0.6))
         }
         if (r.bars && board.obstacleAt(cells.first()) == 1) {
             val rect = TableScatter.BARS; val h = 0.9; val y = top - LINTEL; val w = TrenchDecor.inches(rect.w)

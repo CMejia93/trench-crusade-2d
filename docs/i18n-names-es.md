@@ -13,8 +13,8 @@ Choices: proper names stay (Moloch, Beelzebub, Alamut); foreign words stay (Jezz
 | Warband variants | 24 | approved |
 | Scenarios | 7 | 4 approved; 1 new in SCENARIOS-24 (2026-12-26) not yet reviewed by Christian; 1 new in SCENARIOS-26 (2026-12-26) not yet reviewed by Christian; 1 new in SCENARIOS-25 (2026-12-27) not yet reviewed by Christian |
 | Glorious Deeds (kind `deed`) | 27 | new in APP-173 (2026-12-22) and 4 in SCENARIOS-24 (2026-12-26), not yet reviewed by Christian; 4 new in SCENARIOS-26 (2026-12-26) not yet reviewed by Christian; 4 new in SCENARIOS-25 (2026-12-27) not yet reviewed by Christian |
-| Maps | 20 | 3 approved; 5 generated tables (SCENARIOS-7, 2026-12-22), the 6 places of SCENARIOS-21 (2026-12-25), 1 of SCENARIOS-24 and the 4 battlefields of SCENARIOS-29 (2026-12-26) not yet reviewed by Christian; the hand-made tables before them removed; 1 new in SCENARIOS-26 (2026-12-26) not yet reviewed by Christian; 1 new in SCENARIOS-25 (2026-12-27) not yet reviewed by Christian |
-| Terrain pieces | 233 | 78 approved; 9 new in SCENARIOS-3 (2026-12-19), 25 new in SCENARIOS-6, 14 new in SCENARIOS-7 and 4 new in MOVE-17 (2026-12-21), 61 new in SCENARIOS-21 (2026-12-25), 1 in SCENARIOS-24 and 41 in SCENARIOS-29 (2026-12-26) not yet reviewed by Christian |
+| Maps | 22 | 3 approved; 5 generated tables (SCENARIOS-7, 2026-12-22), the 6 places of SCENARIOS-21 (2026-12-25), 1 of SCENARIOS-24 and the 6 battlefields of SCENARIOS-29 (2026-12-26 and 27) not yet reviewed by Christian; the hand-made tables before them removed; 1 new in SCENARIOS-26 (2026-12-26) not yet reviewed by Christian; 1 new in SCENARIOS-25 (2026-12-27) not yet reviewed by Christian |
+| Terrain pieces | 251 | 78 approved; 9 new in SCENARIOS-3 (2026-12-19), 25 new in SCENARIOS-6, 14 new in SCENARIOS-7 and 4 new in MOVE-17 (2026-12-21), 61 new in SCENARIOS-21 (2026-12-25), 1 in SCENARIOS-24 and 59 in SCENARIOS-29 (2026-12-26 and 27) not yet reviewed by Christian |
 | Weapons | 145 | approved; 6 new in RULES-37 (2026-12-26) not yet reviewed by Christian; 3 new in SCENARIOS-26 (2026-12-26) not yet reviewed by Christian; 1 new in SCENARIOS-25 (2026-12-27) not yet reviewed by Christian |
 | Rules, abilities, spells, equipment | 432 | approved; 10 new in RULES-37 (2026-12-26) not yet reviewed by Christian; 8 new in SCENARIOS-26 (2026-12-26) not yet reviewed by Christian |
 | Item card rules (kind `card`, `docs/i18n-card-rules-es.md`) | 192 | approved 2026-12-19; 2 new in SIM-25 G3 and 2 in APP-158 and 22 in RULES-37 (2026-12-26) not yet reviewed by Christian |
@@ -220,6 +220,8 @@ Added by APP-173 (2026-12-22), **not yet reviewed by Christian**. Petty Noble (C
 | The Command Post | El puesto de mando (SCENARIOS-29, to review) | command-post |
 | The Old Front Line | El antiguo frente (SCENARIOS-29, to review) | old-front-line |
 | The Tank Graveyard | El cementerio de tanques (SCENARIOS-29, to review) | tank-graveyard |
+| The Broken Fort | El fuerte derruido (SCENARIOS-29, to review) | broken-fort |
+| The Mine Crater | El cráter de la mina (SCENARIOS-29, to review) | mine-crater |
 | Trench Line | Línea de trincheras (SCENARIOS-24, to review) | trench-line |
 | Scorched Fields | Campos calcinados (SCENARIOS-26, to review) | scorched-fields |
 | Burnt Convoy | Convoy calcinado (SCENARIOS-7 P4, to review) | burnt-convoy |
@@ -247,6 +249,7 @@ The screens do not show piece names today; drafted in case they ever do.
 | Barbed wire | Alambrada | barbed-wire |
 | Barge | Barcaza (SCENARIOS-21, to review) | barge |
 | Barn | Granero | barn |
+| Barrack block | Cuartel (SCENARIOS-29, to review) | barrack-block |
 | Barrels | Barriles | barrels |
 | Bastion | Bastión (SCENARIOS-7, to review) | bastion |
 | Battery office | Oficina de la batería (SCENARIOS-29, to review) | battery-office |
@@ -289,9 +292,13 @@ The screens do not show piece names today; drafted in case they ever do.
 | Crate stack | Pila de cajas | crate-stack |
 | Crater field | Campo de cráteres | crater-field |
 | Crates | Cajas | crates |
+| Curtain wall | Lienzo de muralla (SCENARIOS-29, to review) | curtain-wall |
 | Curved sandbags | Sacos terreros en curva (SCENARIOS-6, to review) | curved-sandbags |
+| Cut trench, north | Trinchera cortada, norte (SCENARIOS-29, to review) | cut-trench-north |
+| Cut trench, south | Trinchera cortada, sur (SCENARIOS-29, to review) | cut-trench-south |
 | Debris | Escombros | debris |
 | Draper's | Pañería (SCENARIOS-21, to review) | drapers |
+| Dry ditch | Foso seco (SCENARIOS-29, to review) | dry-ditch |
 | Dry knoll | Loma seca | dry-knoll |
 | Duckboards | Tablas de trinchera (SCENARIOS-29, to review) | duckboards |
 | Dugout | Refugio (SCENARIOS-29, to review) | dugout |
@@ -319,6 +326,7 @@ The screens do not show piece names today; drafted in case they ever do.
 | Flooded pond | Estanque desbordado (SCENARIOS-21, to review) | flooded-pond |
 | Footbridge | Pasarela de la estación (SCENARIOS-21, to review) | footbridge |
 | Forester's house | Casa del guardabosques (SCENARIOS-29, to review) | foresters-house |
+| Fort stores | Material del fuerte (SCENARIOS-29, to review) | fort-stores |
 | Fountain | Fuente (SCENARIOS-21, to review) | fountain |
 | Fuel drums | Bidones de combustible (SCENARIOS-29, to review) | fuel-drums |
 | Gantry | Andamiaje (MOVE-17, to review) | gantry |
@@ -360,21 +368,27 @@ The screens do not show piece names today; drafted in case they ever do.
 | Machine-gun nest | Nido de ametralladora (SCENARIOS-29, to review) | machine-gun-nest |
 | Machine hall, north | Nave de máquinas norte (SCENARIOS-21, to review) | machine-hall-north |
 | Machine hall, south | Nave de máquinas sur (SCENARIOS-21, to review) | machine-hall-south |
+| Magazine | Polvorín (SCENARIOS-29, to review) | magazine |
 | Masonry wall | Muro de mampostería (SCENARIOS-6, to review) | masonry-wall |
 | Middle gun | Cañón del centro (SCENARIOS-29, to review) | middle-gun |
 | Milk churns | Lecheras (SCENARIOS-21, to review) | milk-churns |
 | Mine cart | Vagoneta | mine-cart |
 | Nave colonnade | Columnata de la nave | nave-colonnade |
+| North casemate | Casamata del norte (SCENARIOS-29, to review) | north-casemate |
+| North-east bastion | Baluarte del noreste (SCENARIOS-29, to review) | north-east-bastion |
 | North gun | Cañón del norte (SCENARIOS-29, to review) | north-gun |
 | North pillbox | Fortín del norte (SCENARIOS-29, to review) | north-pillbox |
+| North-west bastion | Baluarte del noroeste (SCENARIOS-29, to review) | north-west-bastion |
 | Observation post | Puesto de observación | observation-post |
 | Observation tower | Torre de observación | observation-tower |
 | Office | Oficina (SCENARIOS-21, to review) | office |
 | Orangery | Invernadero de naranjos (SCENARIOS-21, to review) | orangery |
 | Orchard knoll | Loma del huerto | orchard-knoll |
+| Outwork | Obra exterior (SCENARIOS-29, to review) | outwork |
 | Pillar | Pilar | pillar |
 | Plank barricade | Barricada de tablones | plank-barricade |
 | Post office | Oficina de correos (SCENARIOS-21, to review) | post-office |
+| Pumping house | Casa de bombas (SCENARIOS-29, to review) | pumping-house |
 | Quarry shelf | Repisa de cantera | quarry-shelf |
 | Quay crane | Grúa de muelle (SCENARIOS-21, to review) | quay-crane |
 | Railway wagon | Vagón de tren (SCENARIOS-21, to review) | railway-wagon |
@@ -408,6 +422,7 @@ The screens do not show piece names today; drafted in case they ever do.
 | Sandbag ring | Anillo de sacos terreros (SCENARIOS-6, to review) | sandbag-ring |
 | Sandbagged strongpoint | Posición fortificada de sacos terreros (SCENARIOS-29, to review) | sandbagged-strongpoint |
 | Sandbags | Sacos terreros | sandbags |
+| Sappers' stores | Material de los zapadores (SCENARIOS-29, to review) | sappers-stores |
 | Scaffold tower | Torre de andamio (SCENARIOS-7, to review) | scaffold-tower |
 | Shattered trunk | Tronco destrozado (SCENARIOS-29, to review) | shattered-trunk |
 | Shattered trunks | Troncos destrozados (SCENARIOS-29, to review) | shattered-trunks |
@@ -423,8 +438,11 @@ The screens do not show piece names today; drafted in case they ever do.
 | Slag mound | Montículo de escoria | slag-mound |
 | Smithy | Herrería (SCENARIOS-21, to review) | smithy |
 | Smoke | Humo | smoke |
+| South casemate | Casamata del sur (SCENARIOS-29, to review) | south-casemate |
+| South-east bastion | Baluarte del sureste (SCENARIOS-29, to review) | south-east-bastion |
 | South gun | Cañón del sur (SCENARIOS-29, to review) | south-gun |
 | South pillbox | Fortín del sur (SCENARIOS-29, to review) | south-pillbox |
+| South-west bastion | Baluarte del suroeste (SCENARIOS-29, to review) | south-west-bastion |
 | Spent shells | Vainas gastadas (SCENARIOS-6, to review) | spent-shells |
 | Spoil bank | Talud de escombros | spoil-bank |
 | Spoil heap | Montón de escombros | spoil-heap |
@@ -443,6 +461,8 @@ The screens do not show piece names today; drafted in case they ever do.
 | Tenement | Casa de vecinos (SCENARIOS-21, to review) | tenement |
 | Terrace | Terraza (SCENARIOS-21, to review) | terrace |
 | Terrace doors | Puertas de la terraza (SCENARIOS-21, to review) | terrace-doors |
+| The keep | El torreón (SCENARIOS-29, to review) | the-keep |
+| The mine crater | El cráter de la mina (SCENARIOS-29, to review) | the-mine-crater |
 | Town hall | Ayuntamiento (SCENARIOS-21, to review) | town-hall |
 | Transept | Crucero | transept |
 | Trench | Trinchera | trench |
