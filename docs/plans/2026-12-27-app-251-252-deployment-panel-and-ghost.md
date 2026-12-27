@@ -40,7 +40,14 @@ Commit: `APP: APP-252 a ghost of the model while a place is chosen`.
 **APP-251**
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (cloud, Sonnet) | 2026-12-27T17:51:00-05:00 | 2026-12-27T18:17:50-05:00 | 26 min | 3a2b8ea, PR 313 | done |
 
 **APP-252**
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+
+## Outcome APP-251 (2026-12-27)
+- **Intent:** the deploy-the-rest button becomes an "Auto" card that always shows; no ⓘ under the cards; each unit's number off its figure.
+- **Applied:** `HudDeployRow.kt` (`AutoCard`, `CardFoot`), `DEPLOY_ROW_H` 136 to 114 dp, texts `ui.hud.deploy.auto` and `.keep`. Commit 3a2b8ea, PR 313. Tests: `HudLayoutTest` (12 units at 360x640 and 640x360).
+- **Differs:** the number is in the card's bottom left corner beside the base size, not in the figure's cell, where it still covered the figure. A gun battery's count is there too. The old sidebar (classic layout) keeps "Deploy rest".
+- **Left out:** nothing. **Phone test:** none (smoke check, steps 3 and 4).
