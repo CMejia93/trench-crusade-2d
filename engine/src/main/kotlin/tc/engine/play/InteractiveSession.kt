@@ -1009,6 +1009,8 @@ class InteractiveSession(
     val answered: List<Step> get() = synchronized(steps) { steps.toList() }
     /** APP-107: called on the game thread after each answer it takes, before anything comes of it: the moment to save the match ([tc.engine.play.net.MatchRecord]). */
     @Volatile var onAnswered: (() -> Unit)? = null
+    /** APP-249: called on the game thread when a player on any seat has a new choice, which is on the screen by then: [answered], [mark] and the picks hold all that came before it. */
+    @Volatile var onAsked: (() -> Unit)? = null
     private var replayAt = 0
     /** APP-223: every pick so far that no person made, oldest first. */
     private val picks = synchronizedList<Pick>()
@@ -1936,6 +1938,7 @@ class InteractiveSession(
         if (conceded != null) throw GivenUp()
         mark = markNow(seat)
         publish(p, seat)
+        runCatching { onAsked?.invoke() }   // as onAnswered
         try {
             while (true) {
                 val given = answers.take(); val a = given.answer

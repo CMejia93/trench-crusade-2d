@@ -93,6 +93,21 @@ class SavedMatchTest {
     @Test fun `a match of two people on a map of their own plays on alike`() =
         savesPlayOnAlike(game(Format.F700, 6, setOf(0, 1), Scenario.I.withMap(paved)), "two people")
 
+    /** APP-249: what is saved when a player is asked holds everything up to that choice, for each seat, and the choice itself comes back. */
+    @Test fun `a match saved when a player is asked goes on at that choice`() {
+        for (seats in listOf(setOf(0), setOf(0, 1))) {
+            val s = game(Format.F700, 7, seats); var asked = 0; val saves = LinkedHashMap<Int, String>(); val turns = HashMap<Int, String>()
+            s.onAsked = { asked++; val n = s.answered.size; assertEquals(n, s.mark!!.answers); if (n in setOf(0, 15, 30)) { saves[n] = save(s); turns[n] = "${s.promptSeat} ${s.view.turn} ${s.view.history.size}" } }
+            play(s)
+            assertEquals(s.answered.size, asked, "asked once for each answer"); assertEquals(setOf(0, 15, 30), saves.keys)
+            for ((n, text) in saves) {
+                val again = opened(assertNotNull(MatchRecord.decode(text, data)))
+                assertTrue(again.agrees || n == 0, "$seats after $n"); assertEquals(turns[n], "${again.promptSeat} ${again.view.turn} ${again.view.history.size}"); again.stopAndWait()
+            }
+            s.stopAndWait()
+        }
+    }
+
     /** SCENARIOS-20: the player's map has a road: the saved match keeps it, and one saved by the version before opens with none. */
     private val paved = tc.engine.sim.Places.crossroads.with(id = "own-abc123", name = "Mine", paving = listOf(Paving(Pavement.ROAD, 0, 17, 36, 3)))
     @Test fun `a saved match keeps the roads of its table, and an older one opens without`() {

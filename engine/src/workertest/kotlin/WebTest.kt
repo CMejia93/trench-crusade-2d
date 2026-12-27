@@ -15,6 +15,7 @@ import tc.engine.play.net.MatchRecord
 import tc.engine.play.net.PageJob
 import tc.engine.play.net.RemoteSession
 import tc.engine.play.net.RoomGame
+import tc.engine.play.net.SavedMatch
 import tc.engine.play.net.SoloMatch
 import tc.engine.play.net.Transport
 import tc.engine.play.net.WebDesk
@@ -36,7 +37,7 @@ import kotlin.js.js
  * short by the page. `?play`: up to its 40th prompt, with an Undo at a prompt and one in the middle of an animation, then says DONE as if the player closed
  * the page. `?resume`: goes on from what the browser has kept, prints the end (`= ` lines, which must be the JVM's), and starts the match anew.
  * `?room` (APP-109): hosts a match for another player, both played by bots on this page: the guest's line breaks, the host starts again from its last save, the
- * guest checks the dice at the end in a Worker, a rematch begins, and the host leaves it. `?desk` (APP-241): the page's odd jobs.
+ * guest checks the dice at the end in a Worker, a rematch begins, and the host leaves it. `?keep` (APP-249): a match whose records the page keeps itself. `?desk` (APP-241): the page's odd jobs.
  */
 private fun say(s: String) { js("console.log(s)") }
 private fun query(): String = js("location.search")
@@ -77,6 +78,34 @@ private class Run(private val web: WebMatch, private val match: SoloMatch, priva
             !resumed && prompts >= 40 && undone == 2 -> say(if (web.saved() != null) "DONE" else "DONE FAIL nothing was saved")
             else -> bot.play(s, p, 0)
         }
+    }
+}
+
+/** APP-249: the records go to the page, none to the browser's storage; the match goes on from one, and a Restart gives it another id. */
+private class Keeping(private val data: GameData, private val match: SoloMatch) {
+    private val bot = match.bot(); private var prompts = 0; private var kept = ""; private var first: String? = null
+    private lateinit var web: WebMatch
+    private fun fail(why: String) = say("DONE FAIL keep: $why")
+    private fun make() = WebMatch(data, WORKER, "/resources/") { kept = web.text!! }
+    fun start() { web = make(); web.play(match.setup, SoloMatch.NAME, match.mine, ::fail, half = { SoloMatch.NONCE }) { follow(it, ::before) } }
+    private fun follow(s: RemoteSession, asked: (RemoteSession, Prompt) -> Unit) {
+        s.fxListener = { fx, _, _ -> s.skipFx(fx.id) }; s.endListener = { _, _, _ -> s.skipPause() }; s.diceListener = { s.skipDice() }
+        s.listener = { p -> if (p is Prompt.Failed) fail(p.message) else if (p !== Prompt.Watching && p !== Prompt.Starting) asked(s, p) }
+        s.start()
+    }
+    private fun before(s: RemoteSession, p: Prompt) {
+        if (++prompts < 20) return bot.play(s, p, 0)
+        first = web.id; val ticket = s.ticket; s.stop()
+        val r = MatchRecord.decode(kept, data) ?: return fail("nothing was kept")
+        if (first == null || first != SavedMatch.idOf(r)) return fail("the id $first")
+        if (r.played.steps.size != 19) return fail("${r.played.steps.size} answers kept")
+        if (web.saved() != null) return fail("the browser's storage has it too")
+        kept = ""; web = make()
+        web.resume(WebMatch.Saved(r, ticket), ::fail) { follow(it, ::after) }
+    }
+    private fun after(s: RemoteSession, p: Prompt) {
+        if (MatchRecord.decode(kept, data)?.played?.steps?.size != 19 || web.id != first) return fail("the match that went on was not kept as the same one")
+        follow(s.restarted()!!) { n, _ -> if (web.id == null || web.id == first) fail("a new start has the old id") else { n.stop(); if (kept.isEmpty()) fail("leaving took the record") else say("DONE") } }
     }
 }
 
@@ -179,6 +208,7 @@ fun main() {
     val match = SoloMatch(GameData.loadBundled()); val web = WebMatch(match.data, WORKER, "/resources/")
     val error = { e: String -> say("DONE FAIL $e") }
     if (query() == "?desk") { desk(match.data); return }
+    if (query() == "?keep") { Keeping(match.data, match).start(); return }
     if (query() == "?room") { Rooms(match).start(); return }
     if (query() == "?resume") web.saved().let { if (it == null) error("no saved match") else web.resume(it, error) { s -> Run(web, match, true).follow(s) } }
     else web.play(match.setup, SoloMatch.NAME, match.mine, error, half = { SoloMatch.NONCE }) { s -> Run(web, match, false).follow(s) }
