@@ -1596,6 +1596,7 @@
  "preview.is_taken_down": "{tn} is taken Down",
  "preview.is_taken_down_no_injury": "{tn} is taken Down (no Injury Roll) and this model gains 1 Sin Marker",
  "preview.its_markers_can_be_taken": "its markers can be taken",
+ "preview.jumping_a_gap_a_risky": "Jumping over a gap as wide as the base: a Risky Success Roll. If it fails, the model falls into the gap and the activation ends.",
  "preview.loudspeakers": "Loudspeakers",
  "preview.marker_removed_from_on_a": "1 {v} Marker removed from {v2} (3 on a Critical Success)",
  "preview.may_pay_sin_marker_for": "{rule}: may pay 1 Sin Marker for +1 DICE (not counted in the chance shown)",

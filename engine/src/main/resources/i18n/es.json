@@ -1596,6 +1596,7 @@
  "preview.is_taken_down": "{tn} queda derribado",
  "preview.is_taken_down_no_injury": "{tn} queda derribado (sin tirada de herida) y este modelo gana 1 marcador de pecado",
  "preview.its_markers_can_be_taken": "se pueden tomar sus marcadores",
+ "preview.jumping_a_gap_a_risky": "Saltar un hueco tan ancho como la base: una tirada de éxito arriesgada. Si falla, el modelo cae en el hueco y la activación termina.",
  "preview.loudspeakers": "Loudspeakers",
  "preview.marker_removed_from_on_a": "1 marcador de {v} quitado de {v2} (3 en un éxito crítico)",
  "preview.may_pay_sin_marker_for": "{rule}: puede pagar 1 marcador de pecado por +1 DICE (no cuenta en la probabilidad mostrada)",

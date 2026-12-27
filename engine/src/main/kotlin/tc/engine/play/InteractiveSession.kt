@@ -101,6 +101,7 @@ import tc.engine.sim.dashPrey
 import tc.engine.sim.legLine
 import tc.engine.sim.legPlan
 import tc.engine.sim.ROUTE_MARGIN
+import tc.engine.sim.climbsAcross
 import tc.engine.sim.climbsOver
 import tc.engine.sim.moveCellsH
 import tc.engine.sim.movePlan
@@ -1321,9 +1322,11 @@ class InteractiveSession(
     /** The hazards (Risky rolls, falls, mines) along `plan` from where the model stands, as short sentences. `later`: a further leg of a path ([minesOnRoute]). */
     private fun hazardNotes(g: GameState, m: ModelState, plan: tc.engine.sim.GameState.Plan, later: Boolean = false): List<String> = g.planHazards(m, plan).mapNotNull { (f, t) ->
         when {
-            g.climbsOver(f, t, m) -> Tr.t("prompt.climb_over_to_risky", "tX" to t.x, "tY" to t.y)
-            cheb(f, t) > 1 -> Tr.t("prompt.jump_the_gap_to_risky", "tX" to t.x, "tY" to t.y)
-            g.climbs(f, t, m) -> Tr.t("prompt.climb_up_at_risky_roll", "v" to (g.drop(t, f, m)), "tX" to t.x, "tY" to t.y)
+            // MOVE-23: a model that levitates climbs and jumps with no roll
+            g.levitates(m) && (cheb(f, t) > 1 || g.climbs(f, t, m)) && (g.climbsOver(f, t, m) || !g.falls(f, t, m)) && !g.dangerousTo(t, m) -> null
+            !g.levitates(m) && g.climbsOver(f, t, m) -> Tr.t("prompt.climb_over_to_risky", "tX" to t.x, "tY" to t.y)
+            !g.levitates(m) && (g.climbsAcross(f, t, m) || (cheb(f, t) == 1 && g.climbs(f, t, m))) -> Tr.t("prompt.climb_up_at_risky_roll", "v" to (g.drop(t, f, m)), "tX" to t.x, "tY" to t.y)
+            !g.levitates(m) && cheb(f, t) > 1 -> Tr.t("prompt.jump_the_gap_to_risky", "tX" to t.x, "tY" to t.y)
             g.falls(f, t, m) -> Tr.t("prompt.fall_at_injury_roll", "v" to (g.drop(f, t, m)), "tX" to t.x, "tY" to t.y)
             g.dangerousTo(t, m) -> Tr.t("prompt.wire_at_risky_roll_injury", "tX" to t.x, "tY" to t.y)
             else -> null   // a mine, below

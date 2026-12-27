@@ -31,7 +31,10 @@ fun GameState.routeTests(m: ModelState, plan: Plan, dash: Boolean, heart: Boolea
     var from = m.pos; var danger = dangerousTo(from, m)
     val halt = haltStep(m, plan.cells)
     for ((i, c) in plan.cells.withIndex()) {
-        if ((climbs(from, c, m) || climbsOver(from, c, m)) && !levitates(m)) add("RISKY CLIMB", climbDiceParts(m).sumOf { it.second })
+        if (!levitates(m)) {
+            if (if (cheb(from, c) > 1) climbsOver(from, c, m) || climbsAcross(from, c, m) else climbs(from, c, m)) add("RISKY CLIMB", climbDiceParts(m).sumOf { it.second })
+            else if (jumpsOver(from, c, m)) add("RISKY JUMP", agile(m) + athletic(m))
+        }
         if (dangerousTo(c, m) && !danger) add("RISKY WIRE")
         if (dangerousTo(c, m)) danger = true
         // Defuse Mine (Prussia p.29): listed only when the model will halt for the mine (as `checkMines` does), which ends the route; a player is asked on the way
@@ -438,6 +441,7 @@ fun GameState.explainTest(m: ModelState, label: String): tc.engine.rules.Explana
         "RISKY SERPENTS" -> Tr.t("preview.away_serpents_a_risky_success")
         "SET MINE" -> { dice += diceLine(Tr.t("preview.set_mine"), 2, m.def.name); Tr.t("preview.set_mine_a_success_roll") }
         "RISKY CLIMB" -> { climbDiceParts(m).forEach { (l, n) -> dice += diceLine(l, n, Names.model(m.def)) }; Tr.t("preview.climbing_a_sheer_surface_a") }
+        "RISKY JUMP" -> { agileParts(m).forEach { (l, n) -> dice += diceLine(l, n, Names.model(m.def)) }; if (athletic(m) != 0) dice += diceLine(Names.rule("Athletic"), 1, Names.model(m.def)); Tr.t("preview.jumping_a_gap_a_risky") }
         "RISKY WIRE" -> Tr.t("preview.entering_dangerous_ground_barbed_wire")
         "CHARGE OF HATRED" -> Tr.t("preview.charging_a_target_that_is", "rule" to Names.rule("Charge of Hatred"))
         "DIVING CHARGE" -> { agileParts(m).forEach { (l, n) -> dice += diceLine(l, n, Names.model(m.def)) }; if (athletic(m) != 0) dice += diceLine(Names.rule("Athletic"), 1, Names.model(m.def)); Tr.t("preview.diving_charge_a_risky_success") }

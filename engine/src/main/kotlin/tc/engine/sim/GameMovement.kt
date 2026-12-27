@@ -233,6 +233,15 @@ enum class ClimbBlock { ROOM, MOVEMENT }
  */
 fun GameState.climbsOver(from: Pos, to: Pos, m: ModelState? = null): Boolean = cheb(from, to) > 1 && climbs(from, board.lineFrom(from, to).first(), m)
 
+/**
+ * MOVE-23: a step from `from` to `to`, two or more cells apart, across a gap narrower than the base (stepped across, not Jumped: Rulebook p.20) onto a far
+ * side more than 1" higher: a Climb of that height, with its Risky roll (p.19).
+ */
+fun GameState.climbsAcross(from: Pos, to: Pos, m: ModelState): Boolean =
+    cheb(from, to) > 1 && drop(to, from, m) > 1 && !climbsOver(from, to, m) && !wideGap(m, gapWidth(from, to))
+/** A step from `from` to `to` that Jumps Over a gap as wide as the base (Rulebook p.20): a Risky roll. */
+fun GameState.jumpsOver(from: Pos, to: Pos, m: ModelState): Boolean = cheb(from, to) > 1 && !climbsOver(from, to, m) && wideGap(m, gapWidth(from, to))
+
 /** A step down of 3" or more counts as Falling (a trench wall or a side of a trench's bank of 3" does not, nor climbing down a ladder, MOVE-5). */
 fun GameState.falls(from: Pos, to: Pos, m: ModelState? = null) = ledge(from, to, m) && !handholds(from, to, m)
 /** SCENARIOS-22: an edge a model Falls over when it is thrown or knocked down there: as [falls], and also the side of a piece with handholds, which it does not climb down then. */
@@ -418,7 +427,8 @@ internal class Jump(val to: Pos, val cost: Int, val risk: Int, val gap: Int, val
 /**
  * Rulebook p.20, Jumping Over Gaps: from `from`, in each of the 8 directions, a run of cells at least 1" lower than both sides, as wide as the base
  * (a narrower gap the base just steps across, as a gap is crossed on the table) and no wider than half the Movement Characteristic (itself halved after
- * standing up, SIM-58), with the far side reachable in what is left of `budget`. A far side higher than the takeoff adds its height to the jump. `at`: where in `from` the base stands; the cost
+ * standing up, SIM-58), with the far side reachable in what is left of `budget`. A far side higher than the takeoff adds its height to the jump, and across a
+ * narrow gap one more than 1" higher is a Climb with its roll ([climbsAcross], MOVE-23). `at`: where in `from` the base stands; the cost
  * is measured from there to the centre of the landing cell ([gapCost]).
  */
 internal fun GameState.jumpsFrom(m: ModelState, from: Pos, spent: Int, budget: Int, at: Pt = Pt.centreOf(from), canStep: (Pos, Pos) -> Boolean): List<Jump> {
@@ -447,7 +457,7 @@ internal fun GameState.jumpsFrom(m: ModelState, from: Pos, spent: Int, budget: I
                     val ok = spent + cost <= budget && (!wide || Geometry.canJump(gap, move, spent, climb, baseMm(m), budget))
                     if (ok) {
                         val fallRisk = if (hT - h >= 3) 1 else 0
-                        (out ?: ArrayList<Jump>(2).also { out = it }).add(Jump(c, cost, (if (wide) 1 else 0) + fallRisk, gap, minOf(hT, h) - deepest))
+                        (out ?: ArrayList<Jump>(2).also { out = it }).add(Jump(c, cost, (if (wide || climb > Geometry.UNIT) 1 else 0) + fallRisk, gap, minOf(hT, h) - deepest))
                     }
                 }
                 break
@@ -696,9 +706,12 @@ private fun GameState.walkOrJump(m: ModelState, allowance: Int, canStep: (Pos, P
     if (withJumps.jumps.isEmpty()) return withJumps
     val walking = dijkstra(m.pos, allowance, canStep, climber = m, origin = m.at)
     val cost = copyOfMap(walking.cost); val risk = copyOfMap(walking.risk); val viaAlt = HashSet<Pos>()
+    // MOVE-23: with as many risks the cheaper route is taken when what it crosses is a narrow gap (a Climb across, rather than down into the gap and up all of
+    // the far side); a Jump is not, since failing it is worse than failing a Climb
+    fun jumped(c: Pos): Boolean { var at = c; while (true) { val from = withJumps.parent[at] ?: return false; if (at in withJumps.jumps && jumpsOver(from, at, m)) return true; at = from } }
     for ((c, v) in withJumps.cost) {
         val r = withJumps.risk.getValue(c)
-        if (c !in cost || r < risk.getValue(c)) { cost[c] = v; risk[c] = r; viaAlt += c }
+        if (c !in cost || r < risk.getValue(c) || (r == risk.getValue(c) && r > 0 && v < cost.getValue(c) && !jumped(c))) { cost[c] = v; risk[c] = r; viaAlt += c }
     }
     return Search(cost, risk, walking.parent, alt = withJumps, viaAlt = viaAlt, pathCost = walking.cost, overs = walking.overs,
         blocked = (withJumps.blocked + walking.blocked).filterKeys { it !in cost }, origin = walking.origin)
@@ -1503,11 +1516,6 @@ private fun GameState.walkSteps(m: ModelState, cells: List<Pos>, rng: Rng, walk:
     }
 }
 
-/**
- * Rulebook p.20, Jumping Over Gaps: a gap as wide as the base takes a Risky Success Roll (a narrower one the base just crosses). On a Failure the model Falls
- * into the gap on the side it jumped from (the opponent's choice; this side keeps the model nearer its own lines) and its Activation ends. On landing lower
- * by 3" or more it Jumps Down and Falls. Returns false when the move stops.
- */
 /** The Risky Success Roll to Climb (Rulebook p.19). Levitate / Leviathan Bell: no roll. Boarding (Boarding Axe, Naval Raiders): +1 DICE to it. */
 private fun GameState.climbRoll(m: ModelState, rng: Rng, walk: Walk): Boolean {
     if (levitates(m)) return true
@@ -1560,10 +1568,19 @@ private fun GameState.climbOver(m: ModelState, to: Pos, rng: Rng, walk: Walk): B
     return true
 }
 
+/**
+ * Rulebook p.20, Jumping Over Gaps: a gap as wide as the base takes a Risky Success Roll (a narrower one the base just crosses). On a Failure the model Falls
+ * into the gap on the side it jumped from (the opponent's choice; this side keeps the model nearer its own lines) and its Activation ends. On landing lower
+ * by 3" or more it Jumps Down and Falls. MOVE-23: across a narrow gap onto a far side more than 1" higher it Climbs ([climbsAcross]); on a Failure it stays
+ * where it was and its Activation ends (p.19). Returns false when the move stops.
+ */
 private fun GameState.jumpGap(m: ModelState, to: Pos, rng: Rng, walk: Walk): Boolean {
     val trail = walk.trail
     val from = m.pos
     val gapCells = board.lineFrom(from, to).dropLast(1)
+    if (climbsAcross(from, to, m) && !climbRoll(m, rng, walk)) {
+        endAct(EndReason.RISKY_FAILED, "RISKY CLIMB"); note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.fails_a_risky_roll_climbing", "m" to name(m), "cX" to to.x, "cY" to to.y)); return false
+    }
     val wide = wideGap(m, gapWidth(from, to))
     val rolls = wide && !levitates(m)
     if (rolls) walk.part()

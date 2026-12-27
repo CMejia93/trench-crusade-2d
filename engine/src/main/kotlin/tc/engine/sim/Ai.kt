@@ -339,7 +339,7 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
         val pFail = 1.0 - SuccessRoll.passChance(0).toDouble()
         var total = 0.0
         for ((from, to) in hazards) {
-            if (g.climbsOver(from, to, m)) total += pFail * g.aiWorth(m) * 0.05   // MOVE-13, a climb over a thin piece: a failure ends the activation where it started
+            if (g.climbsOver(from, to, m) || g.climbsAcross(from, to, m)) total += pFail * g.aiWorth(m) * 0.05   // MOVE-13, MOVE-23, a climb over a thin piece or across a narrow gap: a failure ends the activation where it started
             else if (cheb(from, to) > 1) {                                      // a jump over a gap (p.20): a failure ends the activation in the gap
                 val gap = g.board.lineFrom(from, to).dropLast(1)
                 val wide = gap.size * (if (from.x != to.x && from.y != to.y) 1.41 else 1.0) >= g.baseMm(m) / 25.4
