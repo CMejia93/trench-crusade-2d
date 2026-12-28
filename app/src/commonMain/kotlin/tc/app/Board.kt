@@ -843,7 +843,7 @@ internal fun sightTag(view: ViewState, board: Board, armed: Int?, range: RangeDr
 
 /**
  * SCENARIOS-23: a marker of the scenario with its number, in both views: a Reliquary is a disc, ringed in the colour of the side that has claimed it this Turn (gold
- * while nobody has); a supply cache is a crate. SCENARIOS-24: a Mine Marker is a disc in its side's colour, filled amber when you know it is live and grey for a dud.
+ * while nobody has); a supply cache is a crate. SCENARIOS-27: a vial with the number of Ichor Samples in a pit, in a pile or on a model. SCENARIOS-24: a Mine Marker is a disc in its side's colour, filled amber when you know it is live and grey for a dud.
  */
 internal fun DrawScope.sceneMarker(k: tc.engine.play.MarkerView, o: Offset, r: Float, pen: TextPen) {
     val rim = when (k.owner) { 0 -> SideColors.side(true); 1 -> SideColors.side(false); else -> P.gold }
@@ -861,6 +861,13 @@ internal fun DrawScope.sceneMarker(k: tc.engine.play.MarkerView, o: Offset, r: F
         if (!k.open) drawLine(P.gold, Offset(at.x, o.y - r * 0.55f), Offset(at.x + size.width, o.y - r * 0.55f), w)
     } else if (k.kind == tc.engine.sim.SceneMarkerKind.GUN) {
         gunBattery(o, r * 2.2f, true, false); return
+    } else if (k.kind == tc.engine.sim.SceneMarkerKind.PIT) {
+        drawCircle(Color(0xD9140A0C), r, o); drawCircle(ICHOR, r, o, style = Stroke(w)); text(pen, "${k.count}", o.x, o.y + r * 0.42f, r * 1.2f, P.bone); return
+    } else if (k.kind == tc.engine.sim.SceneMarkerKind.SAMPLE) {      // a vial: on the ground, or small at the corner of the token that carries it
+        val held = k.carrier >= 0; val q = if (held) Offset(o.x + r * 0.95f, o.y - r * 0.95f) else o; val s = if (held) r * 0.6f else r * 0.9f
+        drawRect(ICHOR, Offset(q.x - s * 0.35f, q.y - s * 1.35f), Size(s * 0.7f, s * 0.5f))
+        drawCircle(Color(0xFF3A1016), s, q); drawCircle(if (held) rim else ICHOR, s, q, style = Stroke(w))
+        text(pen, "${k.count}", q.x, q.y + s * 0.42f, s * 1.3f, P.bone); return
     } else if (k.carrier >= 0) {      // a crate in a model's arms: small, at the corner of its token
         val q = Offset(o.x + r * 0.95f, o.y - r * 0.95f); val s = r * 1.1f
         drawRect(Color(0xFF5A4024), Offset(q.x - s / 2, q.y - s / 2), Size(s, s)); drawRect(rim, Offset(q.x - s / 2, q.y - s / 2), Size(s, s), style = Stroke(w))
@@ -872,6 +879,9 @@ internal fun DrawScope.sceneMarker(k: tc.engine.play.MarkerView, o: Offset, r: F
     }
     text(pen, "${k.number}", o.x, o.y + r * 0.42f, r * 1.2f, P.bone)
 }
+
+/** SCENARIOS-27: the colour of ichor on the markers of VIII. */
+private val ICHOR = Color(0xFFD0705A)
 
 private fun DrawScope.drawTokens(
     view: ViewState, board: Board, c: Float, paint: TextPen, pulse: Float, attackable: Set<Int>, armed: Int?,

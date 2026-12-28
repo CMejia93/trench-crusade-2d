@@ -255,6 +255,7 @@ fun GameState.beginActivation(m: ModelState, rng: Rng? = null) {
     if (m.sin < 6 && ("beacon-of-corruption" in m.def.abilities || "craven-vassalage-leviathan" in m.def.abilities)) { m.sin++; note(Tr.t("log.turns.gains_a_sin_marker", "m" to name(m), "sin" to m.sin, "rule" to Names.rule("Beacon of Corruption"))) }
     lureCaller?.let { c -> if (c.alive && c.side != m.side) { m.lured = c; lureCaller = null; note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.is_lured_toward", "m" to name(m), "c" to name(c))) } }
     act = ActivationFlags()
+    pitActivation(m)
     act.cherub = m.status == Status.ACTIVE && "FEAR" !in m.def.keywords && cherubNear(m)
     if (act.cherub) note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.cower_before_the_lord_starts", "m" to name(m), "rule" to Names.rule("Wrathful Cherub Face")))
     if (rng != null && data.gearOf(m.def).any { it.id == "lanx-ciborum-exquisitorum" }) lanxPull(m, rng)
@@ -362,6 +363,7 @@ fun GameState.negatesFire(m: ModelState): Boolean =
 fun GameState.endActivation(rng: Rng? = null) {
     val m = active
     if (m != null && m.escaped) { active = null; val e = settleEnd(m); lastEnd = e; activationEnded?.invoke(e); return }   // SCENARIOS-25: it is no longer there to end it anywhere
+    if (m != null && !over && rng != null) volatileEnd(m, rng)      // SCENARIOS-27: in contact with an Ichor Pit
     if (m != null && !over) sanctumEnd(m, rng)
     if (m != null && m.alive && data.gearOf(m.def).any { it.id == "crown-of-hellfire" }) {
         // Searing Flames (compendium p.8): 1 Blood Marker next to each enemy within 1", except models with NEGATE FIRE. The marker is a placement like any other:
@@ -679,6 +681,12 @@ internal fun GameState.applyAction(a: Action, rng: Rng, checked: Boolean = true)
     riskyFailed = false
     val wasEnded = act.ended
     if (checked) requireLegal(m, a)
+    // SCENARIOS-27: the pit it takes this ACTION beside; the rest of a Move, a Dash, a Shoot or a Fight already begun is no new ACTION
+    val goesOn = when (a) {
+        is Action.End -> true; is Action.Move -> act.moveOpen; is Action.Dash -> act.dashOpen; is Action.Shoot -> act.shootOpen; is Action.Fight -> act.fightWeapons.isNotEmpty() && !act.fought
+        is Action.Cast -> a.spell == SUCKED_DRY; else -> false
+    }
+    val pit = if (goesOn) null else volatilePit(m)
     val atCache = cacheWeapon(m, a)      // SCENARIOS-23: an attack on a Supply Cache is part of a Shoot or Fight ACTION like any other
     if (a !is Action.Fight && atCache?.kind != tc.engine.data.WeaponKind.MELEE && act.fightWeapons.isNotEmpty()) act.fought = true      // anything else ends the Fight ACTION: no Off-Hand attack later
     if (a !is Action.Shoot && atCache?.kind != tc.engine.data.WeaponKind.RANGED) act.shootOpen = false
@@ -764,6 +772,7 @@ internal fun GameState.applyAction(a: Action, rng: Rng, checked: Boolean = true)
         is Action.Fight -> doFight(m, model(a.targetId), data.weaponOf(m.def, a.weaponId), rng)
         is Action.Cast -> { doCast(m, a, rng); playTested() }   // APP-73: one whose roll never came still shows
     }
+    if (pit != null) volatileAction(m, pit)
     settleCrates()
     // Charm of Acedia lasts until the caster's next Success Roll this Activation (Court p.40): an ACTION without one (a Move) leaves it in place.
     if (acediaActive && !act.ended) m.acedia = true

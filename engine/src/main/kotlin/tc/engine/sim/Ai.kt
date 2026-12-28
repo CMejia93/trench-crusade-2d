@@ -336,6 +336,13 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
     /** SIM-52: the chance that a Charge at [t] along [plan] arrives: the odds the resolver plays out (Movement as it stands, Charge Bonus, SKIRMISHER), past the mines. */
     internal fun chargeReach(g: GameState, m: ModelState, t: ModelState, plan: GameState.Plan, past: Double = pastMines(g, m, t, plan)): Double = g.chargeOdds(m, t, plan) * past
 
+    /** SCENARIOS-27: what it costs [m] to stand on [p] beside an Ichor Pit: the Injury Roll if it ends its Activation there (Rulebook p.91), less while it can still get away. */
+    private fun pitStay(g: GameState, m: ModelState, p: Pos): Double {
+        if (!g.volatileAt(m, p)) return 0.0
+        val ways = (if (g.act.movedOrCharged) 0 else 1) + (if (g.act.dashed) 0 else 1) - (if (p == m.pos) 0 else 1)
+        return selfInjuryValue(g, m, 0) * (if (ways > 0 && TAKE_SAMPLE !in m.spellsCast) 0.35 else 1.0)
+    }
+
     /** Expected loss from the Risky rolls, climbs and falls along a route. */
     private fun hazardCost(g: GameState, m: ModelState, hazards: List<Pair<Pos, Pos>>): Double {
         val pFail = 1.0 - SuccessRoll.passChance(0).toDouble()
@@ -567,6 +574,7 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
         val moves = legal.filterIsInstance<Action.Move>().sortedWith { x, y -> edge.compare(x.to, y.to) }
         val dashes = legal.filterIsInstance<Action.Dash>().sortedWith { x, y -> edge.compare(x.to, y.to) }
         val chargeSetups by lazy { dashChargeSetups(g, m, dashes.map { it.to }) }
+        val inPit = g.volatilePit(m) != null
         var best: Action = Action.End
         var bestScore = 0.0
         // A spell that ends the Activation is weighed only once nothing else is worth doing.
@@ -594,11 +602,12 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
             if (perches.isNotEmpty()) v += (perchWorth(g, m, perches, to) - perchWorth(g, m, perches, m.pos)) * p.aggression
             if (hymns.isNotEmpty()) v += (hymnsWorth(g, m, hymns, to) - hymnsWorth(g, m, hymns, m.pos)) * p.caution
             if (hazards.isNotEmpty()) v -= hazardCost(g, m, hazards) + mineCost(g, m, plan.cells)
+            if (g.scenario.rules.pits != null) v -= pitStay(g, m, to) - pitStay(g, m, m.pos)
             if (g.board.at(to).let { it == Terrain.COVER || it == Terrain.BLOCKER }) v += p.caution * g.aiWorth(m) * 0.03
             return v
         }
         for (a in moves + dashes + legal.filter { it !is Action.Move && it !is Action.Dash } + pointShots + infernoPoints) {
-            val s = when (a) {
+            var s = when (a) {
                 is Action.End, is Action.Retreat -> continue
                 is Action.Cast -> {
                     val t = if (a.targetId >= 0) g.model(a.targetId) else null
@@ -615,6 +624,7 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
                             if (v < 1.0 || (a.spell == "what-is-yours-is-mine" && takes.sumOf { it.n } < limit)) continue else v
                         }
                         CLAIM_RELIC -> g.markerWorth(m, a, sceneDeeds) * chance(g, m, a)
+                        in SAMPLE_ACTIONS -> (g.sampleWorth(m, a) - (if (g.volatilePit(m) != null) markerWorth(g, m) else 0.0)).also { if (it <= 0) continue }
                         in TRAIN_ACTIONS -> (g.trainWorth(m, a) * chance(g, m, a)).also { if (it <= 0) continue }
                         DESTROY_CACHE -> g.markerWorth(m, a, sceneDeeds).also { if (it <= 0) continue }
                         "charm-of-acedia" -> if (sureBest < 1.0) continue else {
@@ -899,6 +909,7 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
                     s
                 }
             }
+            if (inPit && (a !is Action.Cast || a.spell !in SAMPLE_ACTIONS)) s -= markerWorth(g, m)   // every ACTION beside a pit is a Blood Marker (Rulebook p.91)
             val noisy = s - (if (a is Action.Cast && a.cost > 0) bloodPrice(g, m, a.cost) else 0.0) + rng.nextInt(1000) / 1_000_000.0
             if (a is Action.Dash && s < DASH_KEEP) continue   // SIM-51: its number is drawn all the same, so the dice of the rest of the game stay
             scored += a to noisy

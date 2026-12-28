@@ -51,7 +51,7 @@ class Scenario(
     }
 
     /** SCENARIOS-24: the same scenario with side [side] attacking and each side playing with its Force as it is: a campaign has settled both (Rulebook p.51, p.82). */
-    fun attackedBy(side: Int) = if (!rules.force.roles) this else
+    fun attackedBy(side: Int) = if (!rules.force.roles && rules.force.halved != HalvedForce.BOTH) this else
         Scenario(id, name, turns, morale, objectives, vpPerObjectiveEachTurn, deedVp, vpPerTenDucatsTaken, valueWins, boardFactory, mapId, pointObjectives, unscoredDeeds, zoneDepth, infiltratorsNormal, rules.copy(force = rules.force.copy(attacker = side)))
 
     /** The same scenario played on another table of the collection. */
@@ -67,6 +67,8 @@ class Scenario(
         rules.sections?.let { s -> if (l.digs || Maps.board(l).sectionAreas().size != s.count) return Tr.t("scenario.needs_trench_sections", "n" to s.count) }
         if (rules.relics.isNotEmpty()) relicMisfit(Maps.board(l), rules)?.let { return it }
         if (rules.crates != null) trainMisfit(Maps.board(l))?.let { return it }
+        if (rules.dragon != null && Maps.board(l).ichorPits.isNotEmpty()) return Tr.t("scenario.pits_table")
+        if (rules.pits != null) pitMisfit(Maps.board(l))?.let { return it }
         if (objectives.isEmpty()) return null
         val b = Maps.board(l)
         if (rules.exactObjectives && b.objectiveFeatures.size != objectives.size) return Tr.t("scenario.needs_objective_pieces", "n" to objectives.size)
@@ -172,6 +174,14 @@ class Scenario(
             rules = ScenarioRules(force = ForceRules(roles = true), deployCap = 6, attackerCapD3 = true, caches = 6, cacheVp = 1, cacheKeptVp = 2, outVp = 1),
         )
 
+        /** SCENARIOS-27, Rulebook p.91-92: a 40" table, as the map shows it (28" between the zones), with the three Ichor Pits on it. Victory or Death is campaign only. */
+        val VIII = Scenario(
+            "VIII", "VIII - From Below", 5, true,
+            deedVp = mapOf("For Science" to 1, "Ichor Frenzy" to 1, "Sadistic Wretch" to 1, "Splash Back" to 1, "Vial Thief" to 1),
+            boardFactory = { Maps.board(Maps.weepingQuarry) }, mapId = Maps.weepingQuarry.id,
+            rules = ScenarioRules(force = ForceRules(halved = HalvedForce.BOTH), size = Maps.weepingQuarry.w, pits = PitRules()),
+        )
+
         val IX = Scenario(
             "IX", "IX - Fields of Glory", 4, true,
             // Rulebook p.93: 1 VP each, +1 for Elite Hunter, Personal Revenge and Risk It All, +2 for Trench Raider; Victory or Death is campaign only
@@ -192,7 +202,7 @@ class Scenario(
         val XII = Scenario("XII", "XII - Great War", 5, false, vpPerTenDucatsTaken = true, boardFactory = { Maps.board(Places.factory) }, mapId = Places.factory.id)
 
         /** In the book's order, after the app's own. */
-        val all = listOf(SKIRMISH, I, II, III, IV, V, VI, VII, IX, XI, XII)
+        val all = listOf(SKIRMISH, I, II, III, IV, V, VI, VII, VIII, IX, XI, XII)
         fun byId(s: String) = all.firstOrNull { it.id.equals(s, true) || it.name.equals(s, true) } ?: error("unknown scenario '$s' (use ${all.joinToString { it.id }})")
     }
 }

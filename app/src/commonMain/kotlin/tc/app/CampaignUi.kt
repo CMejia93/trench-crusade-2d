@@ -69,7 +69,6 @@ import tc.engine.roster.ForcePick
 import tc.engine.roster.Roster
 import tc.engine.roster.Rosters
 import tc.engine.roster.Templates
-import tc.engine.sim.HalvedForce
 import tc.engine.sim.Personality
 import tc.engine.sim.Scenario
 
@@ -333,7 +332,7 @@ internal fun OptionRow(text: String, modifier: Modifier = Modifier, info: String
 @Composable
 private fun ForceScreen(c: Campaign, game: Int, onBack: () -> Unit, onPlay: (List<Int>) -> Unit) {
     val data = Holder.data; val f = c.fixtures[game]; val scenario = Scenario.byId(f.scenario!!)
-    val mustHalve = scenario.rules.force.halved == (if (f.attacker == c.me) HalvedForce.ATTACKER else HalvedForce.DEFENDER)
+    val mustHalve = scenario.rules.force.halved.halves(f.attacker == c.me)
     var models by remember { mutableStateOf(false) }
     val rules: ForcePick = remember(c, models) { Rounds.force(data, c, game, c.me, halveModels = models) }
     var pick by remember(c, models) { mutableStateOf(rules.auto()) }

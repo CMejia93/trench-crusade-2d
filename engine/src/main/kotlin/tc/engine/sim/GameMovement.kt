@@ -1755,9 +1755,11 @@ private fun GameState.forcedSteps(t: ModelState, cells: List<Pos>, by: Int, rng:
             if (!levitates(t) && !flies) send(part = true)
             if (!forcedClimb(t, c, by, rng)) break
         }
+        val pit = insidePit(t)
         if (!forcedStep(t, c, rng)) break
         trail += c
         if (!flies) visit(t)
+        if ((!flies || i == cells.lastIndex) && forcedIntoPit(t, pit, by, rng)) break      // SCENARIOS-27
         if (dangerousTo(c, t) && !danger && (!flies || i == cells.lastIndex)) {
             danger = true
             send(part = true)

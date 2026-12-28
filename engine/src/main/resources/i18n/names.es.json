@@ -204,11 +204,13 @@
   "dragon-slayer": "Matadragones",
   "elite-hunter": "Cazador de élites",
   "fire-with-fire": "Fuego contra fuego",
+  "for-science": "Por la ciencia",
   "gather-knowledge": "Reunir conocimiento",
   "good-hunting": "Buena caza",
   "headshot": "Tiro a la cabeza",
   "high-risk-high-reward": "Gran riesgo, gran recompensa",
   "hold-your-ground": "Mantened la posición",
+  "ichor-frenzy": "Frenesí de icor",
   "implacable-control": "Control implacable",
   "into-the-trenches": "¡A las trincheras!",
   "kill-their-leaders": "Matad a sus líderes",
@@ -227,16 +229,19 @@
   "relic-hunter": "Cazador de reliquias",
   "resist-and-bite": "Resistir y morder",
   "risk-it-all": "Arriesgarlo todo",
+  "sadistic-wretch": "Miserable sádico",
   "save-the-supplies": "¡Salvad los suministros!",
   "sharpshooter": "Tirador de élite",
   "skewed-priorities": "Prioridades torcidas",
+  "splash-back": "Salpicadura",
   "stop-them": "¡Detenedlos!",
   "suicidal-bravery": "Valentía suicida",
   "supply-run": "Carrera de suministros",
   "survive-to-tell-the-tale": "Vivir para contarlo",
   "the-other-dragon": "El otro dragón",
   "the-real-killer": "El verdadero asesino",
-  "trench-raider": "Asaltante de trincheras"
+  "trench-raider": "Asaltante de trincheras",
+  "vial-thief": "Ladrón de viales"
  },
  "faction": {
   "black-grail": "Grial Negro",
@@ -272,7 +277,8 @@
   "town-square": "La plaza del pueblo",
   "train-station": "La estación de tren",
   "trench-line": "Línea de trincheras",
-  "villa": "La villa"
+  "villa": "La villa",
+  "weeping-quarry": "La cantera que llora"
  },
  "model": {
   "abyssal-commando": "Comando abisal",
@@ -507,6 +513,7 @@
   "hedge-row": "Hilera de setos",
   "high-scaffold": "Andamio alto",
   "hill": "Colina",
+  "ichor-pit": "Pozo de icor",
   "knoll": "Loma",
   "l-shaped-wall": "Muro en L",
   "lamp-room": "Lamparería",
@@ -544,6 +551,7 @@
   "plank-barricade": "Barricada de tablones",
   "post-office": "Oficina de correos",
   "pumping-house": "Casa de bombas",
+  "quarry-house": "Casa de la cantera",
   "quarry-shelf": "Repisa de cantera",
   "quay-crane": "Grúa de muelle",
   "railway-bridge": "Puente ferroviario",
@@ -1246,6 +1254,7 @@
   "V": "V - Tren blindado",
   "VI": "VI - Caza del dragón",
   "VII": "VII - Asalto a los suministros",
+  "VIII": "VIII - Desde las profundidades",
   "XI": "XI - Terreno elevado",
   "XII": "XII - Gran Guerra",
   "skirmish": "Eliminación"

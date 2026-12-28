@@ -156,8 +156,32 @@ object Maps {
         "map.scorched_fields_blurb", levels = listOf(3, 5),
         scene = "map.scorched_fields_scene", logic = "map.scorched_fields_logic", madeFor = listOf("VI"), digs = false,
     )
+    /**
+     * SCENARIOS-27: From Below's own table (Rulebook p.91), a No Man's Land 40" square with 28" between the zones: a quarry dug into what lies under it. The three Ichor
+     * Pits are where the map shows them, with nothing within 1" of one.
+     */
+    val weepingQuarry = MapLayout(
+        "weeping-quarry", "Weeping Quarry", 40, 40, listOf(
+            S(TP.ichorPit(), 18, 5, "pit"),
+            Placement(TP.ichorPit(), 18, 18, central = true, id = "pit-mid"),
+            S(TP.mesa(6, 4, 3, "Quarry shelf"), 16, 11, "shelf"),
+            S(TP.objectiveRuin(8, 6, 0, "Quarry house"), 8, 2, "house"),
+            S(TP.scaffoldTower(5, 5), 9, 12, "scaffold"),
+            S(TP.gunDeck(6, 4), 8, 32, "deck"),
+            S(TP.masonryWall(6, 4), 14, 20, "wall"),
+            S(TP.craterField(4, 3), 8, 21, "craters"),
+            S(TP.supplyDump(), 10, 27, "dump"),
+            S(TP.crateStack(), 15, 28, "stones"),
+            S(TP.sandbagsV(4), 12, 17, "bags"),
+            S(TP.masonryWall(6, 4), 24, 4, "screen"),
+            S(TP.crateStack(), 18, 0, "blocks"),
+            S(TP.crateStack(), 23, 23, "slabs"),
+        ),
+        "map.weeping_quarry_blurb", levels = listOf(3, 5),
+        scene = "map.weeping_quarry_scene", logic = "map.weeping_quarry_logic", madeFor = listOf("VIII"),
+    )
     /** SCENARIOS-22: the plain tables of scenarios whose rules ask for pieces no other table has. */
-    val scenarioTables = listOf(trenchLine, armouredTrain, scorchedFields)
+    val scenarioTables = listOf(trenchLine, armouredTrain, scorchedFields, weepingQuarry)
 
     /** A generated table of the collection: a profile and a seed, with a name and texts of its own (catalog keys). Its seed gives a legal table at the first attempt. [also]: scenarios it serves beside I. */
     class Preset(val id: String, val name: String, val profile: MapProfile, val seed: Long, val also: List<String> = emptyList())
@@ -425,9 +449,9 @@ object Maps {
 
     /**
      * The gap rows of a zone trench on a table [h] high: two 3" gaps a quarter of the way in from each end, the same turned half way round. SCENARIOS-25: and one in the
-     * middle where the bank between them would be longer than 12" (Rulebook p.31: a trench's raised ground is 4" to 12" long), on a 48" table.
+     * middle where the bank between them would be longer than 12" (Rulebook p.31: a trench's raised ground is 4" to 12" long), on a 48" table. SCENARIOS-27: on a 40" one the two lie 1" further in, so that the middle bank is 12".
      */
-    fun zoneTrenchGaps(h: Int): Set<Int> = ((h / 4 until h / 4 + 3) + (if (h - 2 * (h / 4 + 3) > 12) ((h - 3) / 2 until h / 2) else IntRange.EMPTY)).flatMap { listOf(it, h - 1 - it) }.toSet()
+    fun zoneTrenchGaps(h: Int): Set<Int> = (h / 4 + (if (h == 40) 1 else 0)).let { at -> (at until at + 3) + (if (h - 2 * (at + 3) > 12) ((h - 3) / 2 until h / 2) else IntRange.EMPTY) }.flatMap { listOf(it, h - 1 - it) }.toSet()
 
     /** The rows of the left zone's trench runs: rows clear of [blocked] rows and the gaps, in runs of at least 6. */
     fun zoneTrenchRuns(h: Int, zone: Int, blocked: (Int) -> Boolean): List<IntRange> {

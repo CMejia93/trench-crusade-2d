@@ -34,6 +34,8 @@ const val MARKER_MM = 25
     MINE,
     /** SCENARIOS-25 (V, Rulebook p.84): a wagon's door, numbered by its wagon; a Supply Crate; and, for the views only, the Gun Battery on the middle wagon. */
     DOOR, CRATE, GUN,
+    /** SCENARIOS-27 (VIII, Rulebook p.91): an Ichor Pit, and Ichor Samples outside one: a pile on the ground or what a model carries. */
+    PIT, SAMPLE,
 }
 
 /**
@@ -59,6 +61,8 @@ class SceneMarker(val kind: SceneMarkerKind, val number: Int, at: Pt, val lasts:
     var wagon = 0
     /** V: a door that is unlocked. */
     var open = false
+    /** VIII: how many Ichor Sample Markers are in a pit, in a pile or on a model. */
+    var count = 0
 }
 
 internal fun touched(at: Pt): List<Pos> {
@@ -337,6 +341,7 @@ private fun GameState.inDanger(k: SceneMarker) = models.any { it.side == scene.a
  */
 internal fun GameState.markerGoals(m: ModelState, deeds: Boolean = true): List<Goal> {
     if (scenario.rules.crates != null) return trainGoals(m)
+    if (scenario.rules.pits != null) return sampleGoals(m)
     val r = scenario.rules; val here = scene.markers.filter { !it.gone }
     val more = deeds && m.onTable
     val guards = if (more && r.caches > 0 && m.side != scene.attacker) guards() else emptyMap()
