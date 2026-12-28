@@ -43,6 +43,8 @@ class SceneState {
     /** V, King of the Hill: how many Activations running each model has ended by the train, by its id; and the ground that counts, looked for once. */
     internal val onHill = HashMap<Int, Int>()
     internal var trackBed: Set<Pos>? = null
+    /** SIM-66: for each side, the movement from every cell of V's table to a way out for a crate ([wayField]). */
+    internal val wayFields = arrayOfNulls<IntArray>(2)
     /** VIII (Rulebook p.91-92): the samples each side has secured; those each model has, by its id; the models that carry samples they stole; the one whose Activation began inside a pit (-1: none). */
     val secured = IntArray(2)
     internal val securedBy = HashMap<Int, Int>()

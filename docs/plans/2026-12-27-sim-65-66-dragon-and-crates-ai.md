@@ -42,5 +42,35 @@ Tests to run: `DragonTest`, `DeedsTest`, `EliminationValueTest`, the slow `Scena
 Commit: `SIM: SIM-65 the AI attacks the Dragon together (Rulebook p.86-88)`.
 
 ## Execution log
+SIM-66:
+
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-28T03:31:22-05:00 | 2026-12-28T04:47:04-05:00 | 1h 15m | PR of `claude/project-thread-h7nswg` | stale check: small drift; done |
+
+Started 2026-12-28T03:31:22-05:00 · Resolved 2026-12-28T04:47:04-05:00 · Elapsed 1h 15m · Active 1h 15m
+
+SIM-65:
+
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+
+## Outcome of SIM-66 (2026-12-28)
+- **Intent:** in V the AI passes crates from friend to friend and carries some out.
+- **Applied solution** (`sim/ArmouredTrain.kt`, one line in `Ai.kt`):
+  - The way out is measured over the ground (`wayField`: heights, rough ground, falls), not in king's moves, which were up to 9" short.
+  - The relay: `relayed` follows a crate along the friends who can still walk this Turn; a carrier walks to its way out or to such a friend, `handOver` prices the hand-over by the way it saves, one friend waits a Move ahead, and `crateHaste` has the carrier go before the friends it hands to.
+  - Doors: in Turns 1 and 2 the model soonest at a locked door (in Turns, not inches) makes for it.
+  - Tests: five in `TrainCratesTest`.
+- **Before, 400 games of the old AI with 700-ducat templates of every faction:** 128 crates carried out. The 0 in 40 of the finding came from two pairs of warbands with few fast models.
+- **Why carriers fail:** crates are 20" to 25" from the way out and come out in Turn 3 on average, so a 6" model alone has no time.
+- **Measured, new AI against old, 400 games a row, sides and lists balanced:**
+
+| New AI has | Wins, draws, losses | Points | Crates out, new and old | Games with one, new and old |
+|---|---|---|---|---|
+| the relay | 185, 26, 189 | 49.5% | 88, 63 | 70, 52 |
+| the doors | 193, 28, 179 | 51.8% | 83, 58 | 67, 48 |
+| both (kept) | 187, 32, 181 | 50.8% | 92, 60 | 72, 50 |
+
+  Both sides with the new AI, 400 games: 190 crates out, 926 destroyed, 614 emptied, 270 hand-overs. Each side gets one out in 78 games of 400, so at least one game in five has an escape, the target. The AI's own time a game is the same (2,514 and 2,516 ms).
+- **Left out:** nothing. **Phone test:** none.

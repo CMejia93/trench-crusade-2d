@@ -528,7 +528,7 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
     override fun pickModel(g: GameState, cands: List<ModelState>, rng: Rng): ModelState =
         cands.maxByOrNull { m ->
             val standing = m.status == Status.DOWN
-            potentialAt(g, m, m.pos, canShoot = !standing, moved = false) * (if (standing) 0.5 else 1.0) + rng.nextInt(1000) / 1_000_000.0
+            potentialAt(g, m, m.pos, canShoot = !standing, moved = false) * (if (standing) 0.5 else 1.0) + g.crateHaste(m) + rng.nextInt(1000) / 1_000_000.0
         }!!
 
     /**
