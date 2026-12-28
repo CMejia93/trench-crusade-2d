@@ -30,6 +30,9 @@ In IX a side scores only at the end, from Glorious Deeds; with none on either si
 
 Commit: `SCENARIOS: SCENARIOS-38 the Old Front Line's own trenches count for Trench Raider (Rulebook p.93)`
 
+## Amendment (2026-12-28, SIM-70)
+Runs after SIM-70 (backlog): solid parts of terrain will block sight, so games measured before it would not compare. Both tables of step 1 are measured with SIM-70 in. The waits on MOVE-26 and SIM-68 are over.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
