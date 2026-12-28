@@ -706,6 +706,7 @@ private fun groundSteps(board: Board, c: Float, paint: TextPen, icons: Boolean, 
         // SCENARIOS-11: the rim beyond the battlefield is drawn as the bank it is (raised ground), not as an impassable block
         drawTile(if (board.isRim(p)) Terrain.OPEN else board.at(p), board.groundAt(p), x * c, y * c, c, (x + y) % 2 == 0, paint, icons, board.obstacleAt(p), board.lookAt(p), props, board.isDifficult(p), board.runsNorthSouth(p), board.cornersJoined(p), p in whole,
             if (TerrainTiles.now == null) null else TableMeshes.fromAbove(board, p), TableMeshes.lane(board, p), TableGround.wall(board, p))
+        if (board.isDifficult(p) && board.featureAt(p)?.dress == tc.engine.sim.Dress.ICHOR_PIT) drawRect(Color(0x8C7A1A20), Offset(x * c, y * c), Size(c, c))   // SCENARIOS-27: ichor, not water
     }
     // SCENARIOS-29: the torn borders of the grounds and what lies about on a table with a setting
     val dressing = if (loose) TableGround.of(board) else TableGround.borders(board)

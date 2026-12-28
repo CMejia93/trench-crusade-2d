@@ -257,7 +257,7 @@ internal fun GameState.sampleGoals(m: ModelState): List<Goal> {
 /** What [n] more samples are worth to [m] when it takes them on cell [p]: less with every Turn on the way, in which it may be caught. */
 private fun GameState.brought(m: ModelState, p: Pos, n: Int): Double {
     val far = trip(m, p); if (far > maxTurns - turn) return 0.0
-    return ICHOR_VP * n * Math.pow(0.85, far.toDouble()) + (if (samplesOf(m) + n + (scene.securedBy[m.id] ?: 0) >= 3 && canScore(m.side, "For Science")) ICHOR_VP * 0.5 else 0.0)
+    return (1..far).fold(ICHOR_VP * n) { v, _ -> v * 0.85 } + (if (samplesOf(m) + n + (scene.securedBy[m.id] ?: 0) >= 3 && canScore(m.side, "For Science")) ICHOR_VP * 0.5 else 0.0)
 }
 /** The Blood Marker a sample costs [m]: the one for the ACTION that takes it. The way out of the pit's reach is weighed when it leaves. */
 private fun GameState.pitPrice(m: ModelState) = 0.07 * aiWorth(m)

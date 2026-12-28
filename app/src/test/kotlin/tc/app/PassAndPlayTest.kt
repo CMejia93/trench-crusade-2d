@@ -38,7 +38,7 @@ class PassAndPlayTest {
     private var shown: SeatDriver? = null
     private val seats = LinkedHashSet<Int>()
     private var curtains = 0
-    /** Each Force sheet answered: the seat that held the phone, whose sheet it was, and how many models its table showed as left out. */
+    /** The first look at each Force sheet (its prompt can still be there a moment after the answer): the seat that held the phone, whose sheet it was, and how many models its table showed as left out. */
     private val forces = ArrayList<Pair<Int, Pair<Int, Int>>>()
 
     @Before fun settings() { Settings.load(ApplicationProvider.getApplicationContext()); Settings.setSkipCurtain(false); Settings.setHudLayout(true) }
@@ -90,7 +90,7 @@ class PassAndPlayTest {
                 is Prompt.GoFirst -> d.goFirst(true)
                 is Prompt.ChooseCell -> d.chooseCell(p.card.options.first())   // where to hide the Explosive Charges
                 is Prompt.Choose -> d.choose(0)
-                is Prompt.PickForce -> { forces += d.humanSide to (p.card.side to d.view.leftOut.size); d.pickForce(p.card.suggested, p.card.auto.drop(1)) }
+                is Prompt.PickForce -> { val was = d.humanSide to (p.card.side to d.view.leftOut.size); if (forces.none { it.first == was.first }) forces += was; d.pickForce(p.card.suggested, p.card.auto.drop(1)) }
                 is Prompt.Starting, is Prompt.Watching, is Prompt.GameOver -> {}
                 else -> throw AssertionError("not expected here: $p")
             }
@@ -119,7 +119,7 @@ class PassAndPlayTest {
     /** SCENARIOS-32 (VIII, Rulebook p.91): both players halve the Force, each on their own sheet, with the curtain between them. */
     @Test fun eachPlayerHalvesTheForceBehindTheCurtain() {
         val s = start(Scenario.VIII)
-        play(s, "both have halved the Force") { forces.size == 2 && s.prompt !is Prompt.PickForce }
+        play(s, "both have halved the Force") { forces.size == 2 && s.prompt.let { it !is Prompt.PickForce && it !is Prompt.Starting } }
         assertEquals(listOf(0 to (0 to 0), 1 to (1 to 0)), forces); assertTrue("the curtain came up between them", curtains >= 1)
     }
 
