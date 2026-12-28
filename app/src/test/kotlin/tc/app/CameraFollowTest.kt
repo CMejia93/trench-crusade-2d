@@ -56,12 +56,24 @@ class CameraFollowTest {
                 fx = playing?.first, fxStart = playing?.second, focus = focus, lock = lock.takeUnless { cam.freed })
         }
         run(100)
-        repeat(4) { rule.runOnUiThread { cam.send("in") }; run(300) }
+        repeat(4) { zoom("in") }
         assertEquals(15f, centre().x, 0.01f)
     }
     /** Idle first: under Robolectric a state written here reaches the composition only then, and with nothing else moving [ms] would pass before it. */
     private fun run(ms: Long) { rule.waitForIdle(); rule.mainClock.advanceTimeBy(ms); rule.waitForIdle() }
     private fun centre(): Offset = rule.runOnUiThread { focus.centre!!() }
+    /** TEST-25: waits for the camera to be where the test expects it, then asserts exactly that. */
+    private fun arrive(want: Offset, what: String = "the camera", off: Float = 0f) {
+        rule.until(what, { centre() }) { (centre() - want).getDistance() <= off }
+        assertTrue("$what: ${centre()}", (centre() - want).getDistance() <= off)
+    }
+    /** Sends [command] and waits for the zoom to change (else the next command could replace one not read yet). */
+    private fun zoom(command: String) {
+        val was = cell()
+        rule.runOnUiThread { cam.send(command) }
+        rule.until("zoom $command", { cell() }) { cell() != was }
+        run(300)
+    }
     private fun play(id: Int, from: Int, to: Int, kind: String = "move", part: Boolean = false) {
         rule.runOnUiThread { if (Settings.cameraFollow) lock = 1; playing = Fx(id, Motion.Travel(1, listOf(Pos(from, 15), Pos(to, 15)), kind, part = part), 2000, false, "") to uptimeMillis() }
         run(50)
@@ -77,14 +89,14 @@ class CameraFollowTest {
         assertEquals(15.5f, early.y, 0.1f)
         run(500)
         assertEquals("half way", 15.5f, centre().x, 0.6f)
-        run(1200)
+        rule.until("at the end of the walk", { centre() }) { kotlin.math.abs(centre().x - 20.5f) <= 0.05f }
         assertEquals(20.5f, centre().x, 0.05f)
         rule.runOnUiThread { playing = null }
         run(300)
         assertEquals("the action is over", 20.5f, centre().x, 0.05f)
     }
 
-    private fun lockOn(x: Float, y: Float) { rule.runOnUiThread { spot = Offset(x, y); lock = 1 }; run(500) }
+    private fun lockOn(x: Float, y: Float) { rule.runOnUiThread { spot = Offset(x, y); lock = 1 }; arrive(Offset(x, y), "on the model") }
     private fun pinch() = rule.onNodeWithTag("map").performTouchInput {
         val c = center + Offset(30f, 30f)
         down(0, c - Offset(20f, 0f)); down(1, c + Offset(20f, 0f))
@@ -98,14 +110,14 @@ class CameraFollowTest {
     @Test fun aDragDoesNotTakeTheCameraFromALockedModel() {
         start()
         lockOn(10.5f, 15.5f)
-        assertEquals("on the model", Offset(10.5f, 15.5f), centre())
         drag(); run(300)
         assertEquals("a drag does not pan", Offset(10.5f, 15.5f), centre())
         rule.runOnUiThread { spot = Offset(20.5f, 15.5f) }
         play(1, 10, 20)
         run(400)
         assertTrue("it sets off with the unit: ${centre()}", centre().x in 11f..14f)
-        drag(); run(1900)
+        drag()
+        rule.until("and arrives with it", { centre() }) { kotlin.math.abs(centre().x - 20.5f) <= 0.05f }
         assertEquals("and arrives with it", 20.5f, centre().x, 0.05f)
         rule.runOnUiThread { playing = null }
         run(300)
@@ -115,13 +127,13 @@ class CameraFollowTest {
     /** APP-237: a pinch away from the middle, and + and −, zoom about the model; so does a framing that needs more room. */
     @Test fun aZoomKeepsTheLockedModelInTheMiddle() {
         start()
-        rule.runOnUiThread { cam.send("out") }; run(300)
+        zoom("out")
         lockOn(8.5f, 9.5f)
         val was = cell()
-        pinch(); run(300)
-        assertTrue("closer", cell() > was * 1.2f)
+        pinch()
+        rule.until("closer", { cell() }) { cell() > was * 1.2f }
         assertEquals(Offset(8.5f, 9.5f), centre())
-        rule.runOnUiThread { cam.send("out") }; run(300)
+        zoom("out")
         assertEquals(Offset(8.5f, 9.5f), centre())
         rule.runOnUiThread { cam.centre(20f, 20f) }; run(400)
         assertEquals("another model's tap leaves it", Offset(8.5f, 9.5f), centre())
@@ -131,8 +143,8 @@ class CameraFollowTest {
     @Test fun aModelInACornerIsInTheMiddle() {
         start()
         lockOn(0.5f, 29.5f)
-        assertEquals(Offset(0.5f, 29.5f), centre())
-        rule.runOnUiThread { lock = null }; run(500)
+        rule.runOnUiThread { lock = null }
+        rule.until("inside again", { centre() }) { centre().let { it.x > 3f && it.y < 27f } }
         val c = centre()
         assertTrue("inside again: $c", c.x > 3f && c.y < 27f)
     }
@@ -141,27 +153,29 @@ class CameraFollowTest {
     @Test fun theWholeFieldFreesTheCamera() {
         start()
         lockOn(5.5f, 5.5f)
-        rule.runOnUiThread { cam.send("fit") }; run(500)
-        assertEquals(Offset(15f, 15f), centre())
-        rule.runOnUiThread { cam.send("in"); }; run(300)
-        rule.runOnUiThread { cam.send("in"); }; run(300)
-        drag(); run(100)
-        assertTrue("a drag pans: ${centre()}", centre().x < 14f)
-        rule.runOnUiThread { cam.send("fit") }; run(500)
-        assertEquals("back on the model", Offset(5.5f, 5.5f), centre())
-        rule.runOnUiThread { cam.send("reset") }; run(500)
-        assertEquals(Offset(15f, 15f), centre())
-        rule.runOnUiThread { cam.freed = false }; run(500)
-        assertEquals("the next step", Offset(5.5f, 5.5f), centre())
+        rule.runOnUiThread { cam.send("fit") }
+        arrive(Offset(15f, 15f), "the whole field")
+        zoom("in")
+        zoom("in")
+        drag()
+        rule.until("a drag pans", { centre() }) { centre().x < 14f }
+        rule.runOnUiThread { cam.send("fit") }
+        arrive(Offset(5.5f, 5.5f), "back on the model")
+        rule.runOnUiThread { cam.send("reset") }
+        arrive(Offset(15f, 15f), "reset")
+        rule.runOnUiThread { cam.freed = false }
+        arrive(Offset(5.5f, 5.5f), "the next step")
     }
 
     /** APP-237: from the whole field the camera also comes closer. */
     @Test fun aLockFromTheWholeFieldComesCloser() {
         start()
-        rule.runOnUiThread { cam.send("fit") }; run(500)
+        rule.runOnUiThread { cam.send("fit") }
+        arrive(Offset(15f, 15f), "the whole field")
+        run(300)
         val was = cell()
         lockOn(5.5f, 5.5f)
-        assertTrue("closer: $was, ${cell()}", cell() > was * 1.5f)
+        rule.until("closer: $was", { cell() }) { cell() > was * 1.5f }
         assertEquals(Offset(5.5f, 5.5f), centre())
     }
 

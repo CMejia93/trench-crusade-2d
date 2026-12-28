@@ -313,17 +313,18 @@ class TargetRowTest {
         fun box(t: String) = nodes(t).fetchSemanticsNodes().first().boundsInRoot
         assertFalse("clear of the camera bar", box("hud-top").overlaps(box("hud-camera")))
         assertTrue("whole", box("hud-tape").let { it.width >= 30f && it.right <= box("hud-top").right + 0.5f })
-        tap("hud-tape")
+        tap("hud-tape"); until("the tape") { shown("tape.bar") }
         assertEquals(1, rule.onAllNodesWithText(Tr.t("ui.tape.hint"), substring = true, useUnmergedTree = true).fetchSemanticsNodes().size)
         assertFalse("its line clears the ☰ row", box("tape.bar").overlaps(box("hud-top")) || box("tape.bar").overlaps(box("hud-camera")))
         rule.onNodeWithTag("game.root").performTouchInput { click(center) }
         settle()
         rule.onNodeWithTag("game.root").performTouchInput { down(center); moveBy(Offset(60f, 0f)); moveBy(Offset(60f, 0f)); up() }
-        settle()
+        until("it reads a distance") { rule.onAllNodesWithText(Tr.t("ui.tape.hint"), substring = true, useUnmergedTree = true).fetchSemanticsNodes().isEmpty() }
         assertEquals("it reads a distance", 0, rule.onAllNodesWithText(Tr.t("ui.tape.hint"), substring = true, useUnmergedTree = true).fetchSemanticsNodes().size)
         assertTrue(shown("tape.bar") && !shown("hud-targets"))
-        tap("hud-tape"); assertFalse(shown("tape.bar"))
-        tap("hud-tape"); rule.onNode(hasText("✕") and hasAnyAncestor(hasTestTag("tape.bar")), useUnmergedTree = true).performClick(); settle(); assertFalse("✕", shown("tape.bar"))
+        tap("hud-tape"); until("📏 puts it away") { !shown("tape.bar") }; assertFalse(shown("tape.bar"))
+        tap("hud-tape"); until("the tape again") { shown("tape.bar") }
+        rule.onNode(hasText("✕") and hasAnyAncestor(hasTestTag("tape.bar")), useUnmergedTree = true).performClick(); until("✕") { !shown("tape.bar") }; assertFalse("✕", shown("tape.bar"))
         assertEquals(emptyList<Any>(), d.sent)
     }
 
@@ -383,11 +384,7 @@ class TargetRowTest {
         settle()   // the ✔ moved the row's other buttons
         return cell
     }
-    private fun until(what: String, ok: () -> Boolean) {
-        val end = System.currentTimeMillis() + 20_000
-        while (!ok() && System.currentTimeMillis() < end) { settle(); Thread.sleep(20) }
-        assertTrue(what, ok())
-    }
+    private fun until(what: String, ok: () -> Boolean) = rule.until(what, ok = ok)
 
     /** 🎯 in the Eye view: clear of every piece, lit on ground that can be shot; a double tap sends one shot at the point under the crosshair. */
     private fun checkFire() {
