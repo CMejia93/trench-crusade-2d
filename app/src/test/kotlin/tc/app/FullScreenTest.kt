@@ -63,6 +63,7 @@ class FullScreenTest {
 
     @Test @Config(qualifiers = "w891dp-h411dp-land") fun theyNeverShowFromTheMenuToAMatch() = Tr.with(Lang.EN) {
         show()
+        rule.onNodeWithTag("menu.solo").performClick(); settle()
         rule.onNodeWithTag("menu.quick").performClick(); settle()
         rule.mainClock.autoAdvance = false   // a match never stops animating
         rule.onNodeWithText(Tr.t("ui.quick.start"), ignoreCase = true).performClick()

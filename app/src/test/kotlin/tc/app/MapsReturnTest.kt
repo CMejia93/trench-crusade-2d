@@ -35,6 +35,18 @@ class MapsReturnTest {
     private fun tap(tag: String) { rule.onNodeWithTag(tag).performClick(); rule.waitForIdle() }
     private fun back() { rule.onNodeWithContentDescription(Tr.t("ui.back.desc")).performClick(); rule.waitForIdle() }
 
+    /** APP-265: ← from each of Single player's screens comes back to it, and from there to the menu. */
+    @Test fun backFromTheSinglePlayerScreens(): Unit = Tr.with(Lang.EN) {
+        rule.setContent { TcTheme { AppRoot(start = { _, _ -> }) { _, _ -> } } }
+        rule.waitForIdle()
+        for (screen in listOf("play", "quick", "calc")) {
+            tap("menu.solo"); tap("menu.$screen"); back()
+            rule.onNodeWithTag("menu.calc").assertIsDisplayed()
+            back()
+            rule.onNodeWithTag("menu.solo").assertIsDisplayed()
+        }
+    }
+
     @Test fun theMapBuilderGoesBackWhereItCameFrom(): Unit = Tr.with(Lang.EN) {
         rule.setContent { TcTheme { AppRoot(start = { _, _ -> }) { _, _ -> } } }
         rule.waitForIdle()
@@ -43,10 +55,10 @@ class MapsReturnTest {
         back(); back()
         rule.onNodeWithTag("menu.maps").assertIsDisplayed()
         assertEquals("the map last edited is picked", TableStore.all(device).single().id, Holder.setupMapId)
-        tap("menu.play"); tap("setup.maps"); back()
+        tap("menu.solo"); tap("menu.play"); tap("setup.maps"); back()
         rule.onNodeWithTag("setup.maps").assertIsDisplayed()
         // and from the menu again, after Skirmish
-        back(); tap("menu.maps"); back()
+        back(); back(); tap("menu.maps"); back()
         rule.onNodeWithTag("menu.maps").assertIsDisplayed()
     }
 }

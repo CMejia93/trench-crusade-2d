@@ -137,7 +137,7 @@ internal fun WebRoot() {
                     }
                 } }) { shown, go ->
                     when (shown) {
-                        "sim" -> SimScreen { go("menu") }
+                        "sim" -> SimScreen { go("solo") }
                         else -> LaunchedEffect(Unit) { go("menu") }
                     }
                 }

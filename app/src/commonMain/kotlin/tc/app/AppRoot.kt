@@ -111,16 +111,17 @@ internal fun AppRoot(start: (NewMatch, (GameDriver) -> Unit) -> Unit, keeper: Ma
         ) { shown ->
             when {
                 shown == "menu" -> MenuScreen { if (it == "maps") mapsReturn = "menu"; screen = it }
+                shown == "solo" -> SoloScreen(onBack = { screen = "menu" }) { screen = it }
                 shown == "saves" -> SavesScreen(lists, onBack = { screen = "menu" }, onLoad = ::load)
                 // APP-121: once the match starts this outgoing screen stays empty, so it is never a second match screen for the session
                 shown == "quick" -> if (s == null) QuickMatchScreen(
-                    onBack = { screen = "menu" }, onOpenBuilder = { builderReturn = "quick"; screen = "builder" }, onCustomise = { screen = "play" },
+                    onBack = { screen = "solo" }, onOpenBuilder = { builderReturn = "quick"; screen = "builder" }, onCustomise = { screen = "play" },
                     onStart = { begin(it) },
                 ) else Unit
                 shown == "campaign" -> if (s == null) CampaignScreen(onBack = { screen = "menu" }) { Holder.lastWasQuick = false; begin(it) } else Unit
                 shown == "options" -> OptionsScreen { screen = "menu" }
                 shown == "guide" -> GuideScreen { screen = "menu" }
-                shown == "calc" -> CalculatorScreen { screen = "menu" }
+                shown == "calc" -> CalculatorScreen { screen = "solo" }
                 shown == "builder" -> BuilderScreen(
                     returnLabel = when (builderReturn) { "play" -> Tr.t("ui.menu.backToSetup"); "quick" -> Tr.t("ui.menu.quick"); "online" -> Tr.t("ui.online.title"); else -> null },
                     onBack = { screen = builderReturn ?: "menu"; builderReturn = null },
@@ -129,7 +130,7 @@ internal fun AppRoot(start: (NewMatch, (GameDriver) -> Unit) -> Unit, keeper: Ma
                 shown == "maps" -> MapBuilderScreen { edited -> if (edited != null) Holder.setupMapId = edited; screen = mapsReturn }   // APP-199
                 shown == "online" -> if (hosted == null) OnlineScreen(onBack = { screen = "menu" }) { builderReturn = "online"; screen = "builder" } else Unit
                 shown != "play" -> other(shown) { screen = it }
-                s == null -> SetupScreen(onBack = { screen = "menu" }, onOpenBuilder = { builderReturn = "play"; screen = "builder" }, onOpenMaps = { mapsReturn = "play"; screen = "maps" }) { Holder.lastWasQuick = false; begin(it) }
+                s == null -> SetupScreen(onBack = { screen = "solo" }, onOpenBuilder = { builderReturn = "play"; screen = "builder" }, onOpenMaps = { mapsReturn = "play"; screen = "maps" }) { Holder.lastWasQuick = false; begin(it) }
                 online != null -> OnlineGameScreen(online, hosted ?: s) { leaveGame() }
                 // APP-161: two people on this device
                 s is InteractiveSession && s.seats.size > 1 -> CompositionLocalProvider(LocalMatchSaver provides saver) {

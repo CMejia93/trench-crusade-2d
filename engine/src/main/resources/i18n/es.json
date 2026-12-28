@@ -3310,6 +3310,8 @@
  "ui.menu.quick.note": "Todo sorteado, listo para jugar",
  "ui.menu.rules": "Reglas v1.1",
  "ui.menu.setup.note": "Elige escenario, mesa y Warbands",
+ "ui.menu.solo": "Un jugador",
+ "ui.menu.solo.note": "Escaramuza, rápida, simulador y azar",
  "ui.menu.version": "Versión {v}",
  "ui.menu.versus": "Warband contra Warband",
  "ui.menu.versus.note": "La IA juega ambos bandos, en masa",
