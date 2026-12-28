@@ -999,6 +999,451 @@ def wattle(t):
                 t.a[ys[i]:ys[i + 1], x + t.px(6) - 1] = line(b)
 
 
+# ---------- SCENARIOS-33: the six real places: two grounds each, their paving, their walls, a roof and trench facings ----------
+def country(t):
+    """A stubble field: pale earth, cut straw standing in rows, chaff between them."""
+    c = rgb(0x665842)
+    _soil(t, c, 0.02)
+    n = t.noise(26)
+    for i, y in enumerate(_cuts(t.n, 11)[:-1]):
+        for x in range(0, t.n, t.px(3)):
+            if n[y % t.n, x] < 0.22 or t.r.random() < 0.25:
+                continue
+            q = rgb([0x9C8A5C, 0x867650, 0xAE9C6C][t.r.integers(3)])
+            h, j = int(t.r.integers(3, 6)), int(t.r.integers(-1, 2))
+            t.dots([(y + j + 1, x + 1), (y + j + 1, x + 2)], dark(c))
+            t.dots([(y + j - k, x + (k > 2)) for k in range(h)], q)
+            t.dots([(y + j - h + 1, x)], light(q))
+    for y, x in t.spots(70, 9):
+        k = t.r.uniform(-1, 1)
+        t.dots([(y + int(q * k), x + q) for q in range(int(t.r.integers(3, 7)))], rgb([0x9A8860, 0x84744E][t.r.integers(2)]))
+
+
+def country_b(t):
+    """The same field where carts and boots went: dried ruts and clods."""
+    c = rgb(0x54432F)
+    _soil(t, c, 0.0)
+    n = t.noise(40, 5) * 0.7 + t.noise(8, 3) * 0.3
+    for k in (0.28, 0.52, 0.76):
+        up = (n > k) & ~(np.roll(n, t.px(2), 0) > k)
+        t.put(up, light(c))
+        t.put(np.roll(up, t.px(1), 0), dark(c))
+    for y, x in t.spots(26, 14):
+        t.pebble(y, x, t.r.integers(3, 7), t.r.integers(2, 5), rgb([0x66543C, 0x5A4833, 0x776A56][t.r.integers(3)]))
+
+
+def garden(t):
+    """A lawn nobody has cut for a year: long green grass, seed heads, clover and a few flowers."""
+    g = rgb(0x47502F)
+    t.fill(g)
+    n = t.noise(20) * 0.6 + t.noise(5) * 0.4
+    t.put(n < 0.3, _c(g * 0.84))
+    t.put(n > 0.74, _c(g * 1.12 + 2))
+    for y, x in sorted((tuple(p) for p in t.spots(330, 4)), key=lambda p: p[0]):
+        c = rgb([0x5A653A, 0x4D5733, 0x6A7046, 0x7E7C50][t.r.integers(4)])
+        s = 1 if t.r.random() < 0.5 else -1
+        h = int(t.r.integers(3, 8))
+        t.dots([(y + 1, x), (y + 1, x + 1)], _c(g * 0.62))
+        t.dots([(y - q, x + (q > 3) * s) for q in range(h)], c)
+        t.dots([(y - h + 1, x + (h > 4) * s)], light(c))
+    for y, x in t.spots(9, 26):
+        c = rgb([0xC8BE9C, 0xB89A4A, 0x9C5A54][t.r.integers(3)])
+        t.dots([(y, x), (y, x + 1), (y + 1, x)], c)
+
+
+def garden_b(t):
+    """A garden's pale gravel walk, raked once, weeds coming up in it."""
+    c = rgb(0x918670)
+    _soil(t, c, 0.0)
+    for y, x in t.spots(300, 4):
+        q = rgb([0xA79C86, 0x7C7260, 0xB4AA94, 0x8A7E6A][t.r.integers(4)])
+        t.dots([(y, x), (y, x + 1)], q)
+        t.dots([(y + 1, x), (y + 1, x + 1)], dark(q))
+    for y, x in t.spots(8, 28):
+        _tuft(t, y, x, rgb(0x5C6636), 5)
+
+
+def town(t):
+    """What lies under a town's street: grey dust, mortar and grit trodden flat."""
+    c = rgb(0x726B60)
+    _soil(t, c, 0.02)
+    t.put((t.noise(16) > 0.74) & (t.noise(3) > 0.35), rgb(0x857D6F))
+    for y, x in t.spots(48, 11):
+        t.pebble(y, x, t.r.integers(3, 7), t.r.integers(2, 5), rgb([0x8A8274, 0x5F5950, 0x7C5142, 0x948B7A][t.r.integers(4)]))
+    for y, x in t.spots(90, 6):
+        t.dots([(y, x)], light(c))
+        t.dots([(y + 1, x)], dark(c))
+
+
+def town_b(t):
+    """The same street burnt over: ash and char, flecks of paper and lime."""
+    c = rgb(0x4B4742)
+    _soil(t, c, 0.03)
+    t.put((t.noise(13) > 0.68) & (t.noise(3) > 0.35), rgb(0x69645B))
+    t.put((t.noise(9) > 0.86), rgb(0x322E2B))
+    for y, x in t.spots(60, 8):
+        t.dots([(y, x), (y, x + 1)], rgb([0x26221F, 0x8E8778][t.r.integers(2)]))
+    for y, x in t.spots(9, 28):
+        _twig(t, y, x, int(t.r.integers(5, 13)), rgb(0x26201C), t.r.random() < 0.5)
+
+
+def works(t):
+    """A works yard: black cinders and clinker, a red one here and there."""
+    c = rgb(0x3E3A37)
+    _soil(t, c, 0.0)
+    for y, x in t.spots(300, 4):
+        q = rgb([0x55504B, 0x2C2927, 0x4A4541, 0x665F57, 0x5A4238][t.r.integers(5)])
+        t.dots([(y, x), (y, x + 1), (y + 1, x)], q)
+        t.dots([(y - 1, x)], light(q))
+        t.dots([(y + 1, x + 1)], rgb(0x1E1B1A))
+
+
+def works_b(t):
+    """Soot and oil trodden into one brown-black crust, with a dull shine on it."""
+    c = rgb(0x332C27)
+    _soil(t, c, 0.06)
+    t.put(t.noise(20, 12) > 0.7, rgb(0x272220))
+    m = t.noise(15, 6)
+    fine = t.noise(6, 1.5) > 0.5
+    t.put((m > 0.86) & fine, rgb(0x41424A))
+    t.put((m > 0.93) & (t.noise(8, 1.4) > 0.75), rgb(0x65625F))
+    for y, x in t.spots(26, 15):
+        t.dots([(y, x + d) for d in range(int(t.r.integers(2, 6)))], rgb(0x80705C))   # filings
+
+
+def railyard(t):
+    """Grey ballast: small broken stone, all of a size."""
+    t.fill(rgb(0x4A4742))
+    for y, x in sorted((tuple(p) for p in t.spots(520, 4.2)), key=lambda p: p[0]):
+        t.pebble(y, x, t.r.integers(3, 6), t.r.integers(3, 5), rgb([0x7D7A72, 0x6E6B64, 0x8B877D, 0x625F59][t.r.integers(4)]))
+    t.put((t.noise(17) > 0.8) & (t.noise(3) > 0.5), rgb(0x5E554A))
+
+
+def railyard_b(t):
+    """Earth beside a track, black with oil and trodden to a cinder path."""
+    c = rgb(0x4C4238)
+    _soil(t, c, 0.04)
+    t.put((t.noise(18) > 0.7) & (t.noise(4) > 0.25), rgb(0x352F2A))
+    for y, x in t.spots(110, 6):
+        q = rgb([0x5E564C, 0x2C2825, 0x6E685E][t.r.integers(3)])
+        t.dots([(y, x), (y, x + 1)], q)
+        t.dots([(y + 1, x)], dark(q))
+    for y, x in t.spots(14, 22):
+        t.pebble(y, x, 4, 3, rgb(0x7D7A72))
+
+
+def quayside(t):
+    """Silt between a quay's stones: green-grey, weed and shell in it."""
+    c = rgb(0x555747)
+    _soil(t, c, 0.05)
+    n = t.noise(24, 6)
+    up = (n > 0.55) & ~(np.roll(n, t.px(1), 0) > 0.55)
+    t.put(up, light(c))
+    w = (t.noise(10, 5) > 0.74) & (t.noise(2, 3) > 0.35)
+    t.put(w, rgb(0x3F4E30))
+    t.put(w & ~np.roll(w, 1, 0), rgb(0x5C6C40))
+    for y, x in t.spots(20, 18):
+        t.dots([(y, x), (y, x + 1), (y - 1, x)], rgb(0xB2AA94))                     # shells
+
+
+def quayside_b(t):
+    """Old planking laid over the silt, black and slimy with wet."""
+    ys = _cuts(t.n, 7)
+    for i in range(7):
+        c = rgb([0x4C4334, 0x574C3A, 0x443D32, 0x50483A][t.r.integers(4)])
+        cut = int(t.r.integers(0, t.n))
+        w = int(t.n * t.r.uniform(0.4, 0.6))
+        _wood(t, ys[i], cut, ys[i + 1] - ys[i], w, c)
+        _wood(t, ys[i], cut + w, ys[i + 1] - ys[i], t.n - w, _c(c * 0.93))
+    t.put((t.noise(16, 8) > 0.8) & (t.noise(3) > 0.3), rgb(0x3E4A33))
+    t.put((t.noise(20, 4) > 0.9) & (t.noise(7, 1.4) > 0.6), rgb(0x6C746E))
+
+
+def roundsetts(t):
+    """A country road's round setts, worn hollow, half of them under earth."""
+    soil = rgb(0x4E3F2C)
+    _soil(t, soil, 0.02)
+    lost = t.noise(20) * 0.75 + t.noise(5) * 0.25
+    for y, x in sorted((tuple(p) for p in t.spots(150, 9.2)), key=lambda p: p[0]):
+        if lost[y, x] > 0.7:
+            continue
+        t.pebble(y - 4, x - 5, t.r.integers(8, 12), t.r.integers(7, 10), rgb([0x7A705E, 0x6A6152, 0x877B67, 0x746551][t.r.integers(4)]))
+    t.put((lost > 0.6) & (t.noise(3) > 0.55), soil)
+    for y, x in t.spots(10, 26):
+        _tuft(t, y, x, rgb(0x6A683C), 4)
+
+
+def fansetts(t):
+    """A town street of small granite setts laid in fans, the arcs overlapping like scales."""
+    seam = rgb(0x35312D)
+    t.fill(seam)
+    half = t.n // 2
+    ring = half / 6.0
+    u, v = (t.x % half) + 0.5, t.y + 0.5
+    best = np.full((t.n, t.n), -1)
+    r, a = np.zeros((t.n, t.n)), np.zeros((t.n, t.n))
+    # a scale's middle on every row of half its radius, shifted by half a scale; the lowest one that reaches a pixel is on top
+    step = t.n / 4.0
+    for k in range(-2, 6):
+        cx = (half / 2.0) * (k % 2)
+        for m in (-1, 0, 1, 2):
+            dx, dy = t.x + 0.5 - (cx + (m * half)), v - k * step
+            dx = (dx + t.n / 2) % t.n - t.n / 2 if m == 0 else dx
+            d = np.hypot(dx, dy)
+            on = (d < half / 2.0 * 1.02) & (dy <= 0.5) | (d < half / 2.0 * 1.02) & (np.abs(dx) < half / 2.0) & (dy > 0) & (d < step)
+            on &= best <= k
+            best[on], r[on], a[on] = k, d[on], np.arctan2(dy, dx)[on]
+    band = np.floor(r / ring * 1.9).astype(int)
+    count = np.maximum(3, (band * 2 + 3) * 2)
+    s = a / (2 * np.pi) * count
+    cell = np.floor(s).astype(int)
+    fr, fs = (r / ring * 1.9) % 1, s % 1
+    key = (band * 31 + cell * 17 + best * 7) % 23
+    tones = np.array([rgb([0x77736B, 0x6A665F, 0x827D73, 0x5F5C57, 0x746A5E][q % 5]) for q in range(23)])[key]
+    t.a[:] = tones
+    wide = np.maximum(1.0, (band + 0.5) * ring / 1.9 * 2 * np.pi / count)
+    px = ring / 1.9
+    e0, e1 = fr * px, fs * wide
+    t.a[(px - e0 < 1.9)] = light(tones[(px - e0 < 1.9)])
+    m = (e0 < 1.9) | (e1 > wide - 1.9)
+    t.a[m] = dark(tones[m])
+    t.put((e0 < 0.95) | (e1 < 0.95), seam)
+    dirt = (t.noise(17) > 0.82) & (t.noise(3) > 0.4)
+    t.put(dirt, rgb(0x5C564C))
+
+
+def squareflags(t):
+    """A market square's flags: square, laid in line, worn pale in the middle, one or two broken."""
+    seam = rgb(0x3A3630)
+    q = t.n // 4
+    for i in range(4):
+        for j in range(4):
+            c = rgb([0x8A8375, 0x7D7669, 0x958D7E, 0x827866][t.r.integers(4)])
+            t.block(i * q, j * q, q, q, c, 1, seam, 2)
+            m = np.hypot((t.y - i * q - q / 2) / q, (t.x - j * q - q / 2) / q) < 0.3
+            t.put(m & (t.noise(4) > 0.45), _c(c * 1.06 + 2))
+            if t.r.random() < 0.3:
+                t.crack(i * q + 3, j * q + int(t.r.integers(6, q - 6)), 26, seam, 0.8, light(c))
+    t.put((t.noise(18) > 0.86) & (t.noise(3) > 0.4), rgb(0x5F584C))
+
+
+def bluebrick(t):
+    """Dark blue engineering brick set on edge in a works yard, in pairs, grease in the joints."""
+    seam = rgb(0x22211F)
+    t.fill(seam)
+    q = t.n // 8
+    for i in range(8):
+        for j in range(8):
+            c = rgb([0x4A4E58, 0x424650, 0x545862, 0x4C4848][t.r.integers(4)])
+            for k in range(2):
+                if (i + j) % 2:
+                    t.block(i * q + k * q // 2, j * q, q // 2, q, _c(c * (1 - 0.05 * k)), 1, seam)
+                else:
+                    t.block(i * q, j * q + k * q // 2, q, q // 2, _c(c * (1 - 0.05 * k)), 1, seam)
+    t.put((t.noise(16) > 0.84) & (t.noise(3) > 0.35), rgb(0x2C2927))
+    t.put((t.noise(12) > 0.92) & (t.noise(2) > 0.5), rgb(0x6A4632))
+
+
+def ironplate(t):
+    """A works' floor of iron plates, a raised lozenge pattern worn off them where men walked."""
+    c = rgb(0x55534E)
+    t.fill(c)
+    worn = t.noise(30) > 0.6
+    d = t.n // 16
+    a, b = (t.x + t.y) % d, (t.x - t.y) % d
+    up = ((a < 2) & (((t.x - t.y) // d) % 2 == 0)) | ((b < 2) & (((t.x + t.y) // d) % 2 == 1))
+    t.put(up & ~worn, light(c))
+    t.put(np.roll(up, 1, 0) & ~up & ~worn, dark(c))
+    rust = t.noise(13) * 0.7 + t.noise(3) * 0.3
+    t.a[rust > 0.62] = _c(t.a[rust > 0.62] * (1.02, 0.8, 0.62))
+    t.a[rust > 0.8] = _c(t.a[rust > 0.8] * (0.95, 0.78, 0.66))
+    h = t.n // 2
+    for k in (0, h):
+        for m, p in ((t.y == k, t.y == k + 1), (t.x == k, t.x == k + 1)):
+            t.put(p, light(c))
+            t.put(m, line(c))
+    for y in (6, h - 7, h + 6, t.n - 7):
+        for x in (6, h - 7, h + 6, t.n - 7):
+            t.pebble(y, x, 3, 3, rgb(0x77736A))
+
+
+def platform(t):
+    """A station's slabs: large pale stone, two long ones to a course, cinders in the joints."""
+    seam = rgb(0x3B3833)
+    ys = _cuts(t.n, 3)
+    for i in range(3):
+        off = (i * t.n) // 3 + 5
+        for k in range(2):
+            c = rgb([0x99917F, 0x8C8473, 0xA39B89][t.r.integers(3)])
+            t.block(ys[i], off + k * t.n // 2, ys[i + 1] - ys[i], t.n // 2, c, 1, seam)
+            for _ in range(9):
+                y, x = ys[i] + int(t.r.integers(4, 34)), off + k * t.n // 2 + int(t.r.integers(4, 50))
+                t.dots([(y, x + d) for d in range(int(t.r.integers(2, 7)))], mid(c))
+    t.put((t.noise(20) > 0.85) & (t.noise(3) > 0.35), rgb(0x67604F))
+    for y, x in t.spots(3, 45):
+        t.crack(y, x, 18, seam, 0.6)
+
+
+def granite(t):
+    """A quay's granite: great grey slabs, speckled, held along their joints by iron cramps."""
+    seam = rgb(0x2E302E)
+    h = t.n // 2
+    for i in range(2):
+        for k in range(2):
+            c = rgb([0x777A78, 0x6B6F6E, 0x82837E, 0x70706A][(i * 2 + k)])
+            t.block(i * h, k * h + i * h // 2, h, h, c, 1, seam, 3)
+    n = t.r.random((t.n, t.n))
+    face = np.abs(t.a - seam).sum(-1) > 3
+    t.a[face & (n < 0.06)] *= 0.78
+    t.a[face & (n > 0.95)] = _c(t.a[face & (n > 0.95)] * 1.14 + 4)
+    t.put((t.noise(22, 12) > 0.8) & face, _c(rgb(0x575C56)))
+    t.put(~face & (t.noise(12) > 0.55), rgb(0x46523A))
+    for y, x in ((h - 1, h // 4), (h - 1, h + h // 4), (t.n - 1, h - 6), (t.n - 1, 8)):
+        t.block(y - 5, x, 11, 4, rgb(0x5E4636), 1)
+
+
+def stucco(t):
+    """SIDE: a villa's stucco: pale cream, ruled as if it were stone, stained under the sills and off its bricks in places."""
+    brick(t)
+    n = t.noise(24) * 0.8 + t.noise(5) * 0.2
+    on = n > 0.17
+    c = rgb(0xB9AD94)
+    t.put(on, c)
+    t.put(on & (t.noise(34, 40) > 0.6), _c(c * 0.95))
+    half = t.n // 4
+    joint = (t.y % half == 0) | ((t.x + (t.y // half % 2) * half) % (half * 2) == 0)
+    t.put(on & joint, _c(c * 0.74))
+    t.put(on & np.roll(joint, 1, 0) & ~joint, _c(c * 1.07))
+    t.put(on & (t.noise(3, 34) > 0.9), _c(c * (0.76, 0.77, 0.7)))
+    t.put(on & ~np.roll(on, -t.px(1), 0), dark(c))
+    t.put(~on & np.roll(on, t.px(2), 0), _c(rgb(0x7C5142) * 0.5))
+
+
+def painted(t):
+    """SIDE: a townhouse's plaster, near white here: TableLook paints each house its own colour over it."""
+    brick(t)
+    t.a[:] = _c(t.a * 0.6 + rgb(0xA89C88) * 0.36)
+    n = t.noise(22) * 0.8 + t.noise(5) * 0.2
+    on = n > 0.24
+    c = rgb(0xB4AC9C)
+    t.put(on, c)
+    t.put(on & (t.noise(30, 50) > 0.62), _c(c * 0.94))
+    old = on & (t.noise(12) > 0.76) & (t.noise(2.5) > 0.4)
+    t.put(old, rgb(0xC6BFB0))                                                  # the paint gone, the lime under it
+    t.put(on & (t.noise(3, 30) > 0.92), _c(c * 0.78))
+    t.put(on & ~np.roll(on, -t.px(1), 0), dark(c))
+    t.put(~on & np.roll(on, t.px(2), 0), rgb(0x4A3A32))
+    for y, x in t.spots(4, 40):
+        t.crack(y, x, 24, dark(c) * 0.8, 0.6)
+
+
+def shopfront(t):
+    """SIDE: a shop's timber front: a panelled stall below, a boarded window over it, pilasters, a fascia. Its foot is the tile's lower edge."""
+    c = rgb(0x4E5A48)
+    t.fill(c)
+    k = t.px
+    def panel(x, y, w, h, q):
+        t.block(y, x, h, w, q, 1)
+    top = t.n - k(96)                                                          # the front is 96 of the 128 px high; plain boards over it
+    t.block(0, 0, top, t.n, _c(c * 0.8), 1)
+    t.block(top, 0, k(13), t.n, _c(c * 0.72), 1)                                # the fascia, a line of letters worn off it
+    for x in range(k(22), k(106), k(9)):
+        if t.r.random() < 0.75:
+            t.block(top + k(4), x, k(6), k(int(t.r.integers(3, 7))), rgb(0xA8935C), 1)
+    for x0 in (0, t.n // 2):
+        panel(x0, top + k(13), k(8), k(83), _c(c * 1.12))                      # a pilaster
+        wx, wy, ww, wh = x0 + k(9), top + k(16), t.n // 2 - k(10), k(48)
+        t.a[wy:wy + wh, wx:wx + ww] = rgb(0x1E2022)
+        if x0 == 0:
+            for i in range(4):                                                  # boards nailed over it
+                q = rgb([0x7A6242, 0x66502F, 0x86704C, 0x705838][i])
+                t.block(wy + k(2) + i * k(12), wx, k(9), ww, q, 1)
+                t.dots([(wy + k(6) + i * k(12), wx + 3), (wy + k(6) + i * k(12), wx + ww - 4)], line(q))
+        else:
+            for d in range(-wh, ww, k(17)):                                     # what glass is left, a star broken in it
+                for q in range(wh):
+                    if 0 <= d + q < ww and (q + d) % 5:
+                        t.a[wy + wh - 1 - q, wx + d + q] = rgb(0x4A585C)
+            t.a[wy + wh // 2, wx:wx + ww] = _c(c * 1.1)
+            t.a[wy:wy + wh, wx + ww // 2] = _c(c * 1.1)
+        panel(wx, top + k(66), ww, k(28), _c(c * 0.95))                        # the stall
+        panel(wx + k(5), top + k(70), ww - k(10), k(20), _c(c * 0.84))
+    t.put((t.noise(9, 14) > 0.74) & (t.noise(1.6, 4) > 0.6), rgb(0x857860))                           # paint gone to the wood
+    t.a[-k(3):] = _c(t.a[-k(3):] * 0.6)
+
+
+def stationbrick(t):
+    """SIDE: a railway's yellow brick, sooty, two red bands to a tile."""
+    seam = rgb(0x4A4236)
+    t.fill(seam)
+    ys = _cuts(t.n, 16)
+    w = t.n // 8
+    for i in range(16):
+        red = i in (3, 4, 11)
+        for j in range(8):
+            c = rgb([0x7E4636, 0x8A4E3C, 0x72402F][t.r.integers(3)] if red else [0xA08A58, 0x927D4E, 0xAC9664, 0x887448][t.r.integers(4)])
+            t.block(ys[i], j * w + (w // 2 if i % 2 else 0), ys[i + 1] - ys[i], w, c, 1, seam)
+    soot = t.noise(14, 30) > 0.72
+    t.a[soot] = _c(t.a[soot] * 0.8)
+    for y, x in t.spots(6, 30):
+        t.dots([(y, x), (y, x + 1), (y + 1, x)], line(rgb(0x927D4E)))
+
+
+def slate(t):
+    """A slate roof, blue-grey, slipped and patched."""
+    t.fill(rgb(0x1F2022))
+    ys = _cuts(t.n, 10)
+    xs = _cuts(t.n, 10)
+    for i in range(10):
+        for j in range(10):
+            if t.r.random() < 0.05:
+                continue
+            c = rgb([0x4E545C, 0x5A6068, 0x464A52, 0x545254, 0x626468][t.r.integers(5)])
+            t.block(ys[i] + int(t.r.integers(0, 3)), xs[j] + (6 if i % 2 else 0), ys[i + 1] - ys[i], xs[j + 1] - xs[j], c, 1)
+
+
+def doors(t):
+    """SIDE: a trench wall of house doors set on end, no two alike."""
+    w = t.n // 2
+    for k, col in enumerate((0x5E6650, 0x74503A)):
+        c = rgb(col)
+        t.block(0, k * w, t.n, w, c, 1)
+        for y, h in ((8, 34), (48, 24), (78, 42)):
+            for x in (6, 34):
+                t.block(t.px(y), k * w + t.px(x), t.px(h), t.px(23), _c(c * 0.86), 2)
+        t.pebble(t.px(66), k * w + t.px(54 if k else 4), 5, 5, rgb(0xA08A50))
+        t.a[t.n - t.px(5):, k * w:(k + 1) * w] = _c(c * 0.74)
+    t.a[:, [0, w]] = line(rgb(0x74503A))
+    t.put((t.noise(4, 18) > 0.78) & (t.noise(1.5, 5) > 0.62), rgb(0x86765C))
+    t.put((t.noise(16) > 0.8) & (t.noise(2, 3) > 0.55), rgb(0x4A4032))
+
+
+def sleepers(t):
+    """SIDE: a trench wall of old railway sleepers laid one on another, tarred, bolt holes in them."""
+    ys = _cuts(t.n, 6)
+    for i in range(6):
+        c = rgb([0x4A3D31, 0x544536, 0x40362C][i % 3])
+        off = int(t.n * (0.15, 0.6, 0.35, 0.85, 0.5, 0.05)[i])
+        _wood(t, ys[i], off, ys[i + 1] - ys[i], t.n, c, nails=False)
+        for x in (off + t.px(20), off + t.px(27), off + t.px(92)):
+            t.pebble(ys[i] + t.px(8), x, 3, 3, rgb(0x1E1814))
+    t.put((t.noise(14, 5) > 0.84) & (t.noise(5, 1.3) > 0.5), rgb(0x6A5138))
+
+
+def sheetpiling(t):
+    """SIDE: a quay's or a trench's wall of iron sheet piles, their folds standing, wet and weedy at the foot."""
+    c = rgb(0x5C564E)
+    q = t.n // 4
+    for k in range(4):
+        for x in range(q):
+            f = x / q
+            t.a[:, k * q + x] = line(c) if x == 0 else light(c) if f < 0.1 else c if f < 0.42 else dark(c) if f < 0.54 else mid(c) * 0.9 if f < 0.9 else dark(c)
+    rust = t.noise(9, 26) * 0.7 + t.noise(3, 8) * 0.3
+    t.a[rust > 0.5] = _c(t.a[rust > 0.5] * (1.04, 0.76, 0.58))
+    t.a[rust > 0.78] = _c(t.a[rust > 0.78] * (0.9, 0.78, 0.7))
+    t.put((t.noise(8, 14) > 0.76) & (t.noise(2) > 0.5) & (t.y > t.n // 3), rgb(0x47523A))
+
+
 # id, painter, where it is used. The order is the texture array's layer order: add new surfaces at the end.
 SURFACES = [
     ("earth", earth, "open ground, banks and hills from above"),
@@ -1051,6 +1496,33 @@ SURFACES = [
     ("wattle", wattle, "SIDE: trench walls of woven branches"),
     ("stonerubble", stonerubble, "fallen stone of cottages, churches and forts"),
     ("bark", bark, "SIDE: tree trunks"),
+    ("country", country, "SCENARIOS-33 grounds: a stubble field"),
+    ("country-b", country_b, "its second ground: dried ruts"),
+    ("garden", garden, "an overgrown lawn"),
+    ("garden-b", garden_b, "its second ground: pale gravel"),
+    ("town", town, "under a town's streets: dust and mortar"),
+    ("town-b", town_b, "its second ground: ash"),
+    ("works", works, "a works yard: cinders"),
+    ("works-b", works_b, "its second ground: oily soot"),
+    ("railyard", railyard, "ballast"),
+    ("railyard-b", railyard_b, "its second ground: oily earth"),
+    ("quayside", quayside, "silt and weed"),
+    ("quayside-b", quayside_b, "its second ground: wet planks"),
+    ("roundsetts", roundsetts, "PAVING: the Crossroads' road"),
+    ("fansetts", fansetts, "PAVING: the Town Square's streets"),
+    ("squareflags", squareflags, "PAVING: its square"),
+    ("bluebrick", bluebrick, "PAVING: the Factory's yard, and SIDE: its stone"),
+    ("ironplate", ironplate, "PAVING: its halls' floors"),
+    ("platform", platform, "PAVING: the Train Station's yard and platforms"),
+    ("granite", granite, "PAVING: the Canal Docks' quays, and SIDE"),
+    ("stucco", stucco, "SIDE: villas and a town hall"),
+    ("painted", painted, "SIDE: townhouses, painted by the drawing"),
+    ("shopfront", shopfront, "SIDE: the lower 2\" of a shop, its foot at the tile's lower edge"),
+    ("stationbrick", stationbrick, "SIDE: a railway's buildings"),
+    ("slate", slate, "roofs"),
+    ("doors", doors, "SIDE: trench walls of house doors"),
+    ("sleepers", sleepers, "SIDE: trench walls of railway sleepers"),
+    ("sheetpiling", sheetpiling, "SIDE: trench walls of iron piles"),
 ]
 
 

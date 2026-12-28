@@ -309,7 +309,7 @@ class WholePiece private constructor(
                     made(Surface.ROOFTILES, 0x74432F) { for (s in listOf(-1.0, 1.0)) beam(0.0, 0.0, 0.0, s * (wid + 0.12), 2 * len + 0.2, 2.0, listOf(3.05, 2.12), 0x74432F, 0.1) }
                     iron { drum(0.0, 0.0, 0.3, 0.6, 1.35, 0x5A5E4C); drum(0.0, 0.0, 0.2, 1.35, 1.65, 0x6A6E58); drum(0.0, 0.0, 0.31, 0.72, 0.82, 0xA08040); box(len + 0.05, len + 0.1, 2.2, 2.75, -0.04, 0.04, 0x8E8A7E); box(len + 0.05, len + 0.1, 2.5, 2.58, -0.16, 0.16, 0x8E8A7E) }
                 }
-                Dress.STONEWORK, Dress.CANAL, Dress.GUN_PIT, Dress.CRATER, Dress.COTTAGE, Dress.FARMHOUSE, Dress.FACTORY, Dress.CHURCH, Dress.FORT, null -> {}
+                Dress.STONEWORK, Dress.CANAL, Dress.GUN_PIT, Dress.CRATER, Dress.COTTAGE, Dress.FARMHOUSE, Dress.FACTORY, Dress.CHURCH, Dress.FORT, Dress.VILLA, Dress.TOWNHOUSE, Dress.STATION, null -> {}
             }
             return out
         }
