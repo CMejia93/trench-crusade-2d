@@ -643,17 +643,40 @@ internal class TerrainPictures(private val room: Int) {
 /** The longest the page's only thread works before it gives the browser a turn (APP-239). */
 internal val WORK_SLICE = 6.milliseconds
 
-/** Paints the whole ground into a picture: away from the UI thread, or where there is only one thread a slice at a time. */
+/** Whether the ground can be painted: a page with one thread waits for its surfaces, so nothing is painted twice. */
+internal val groundReady: Boolean get() = !ONE_THREAD || TerrainTiles.now != null || TerrainTiles.tried
+
+/** Runs [paint] away from the UI thread, or where there is only one thread a slice at a time: it gets the length of a slice and what to do between two. */
+private suspend fun aside(paint: suspend (kotlin.time.Duration, suspend () -> Unit) -> androidx.compose.ui.graphics.ImageBitmap): androidx.compose.ui.graphics.ImageBitmap =
+    if (ONE_THREAD) paint(WORK_SLICE) { kotlinx.coroutines.delay(1) }
+    else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { paint(kotlin.time.Duration.INFINITE) {} }
+
+/** Paints the whole ground into a picture ([aside]). */
 internal suspend fun paintGround(key: TerrainKey, cell: Float, density: androidx.compose.ui.unit.Density): androidx.compose.ui.graphics.ImageBitmap =
-    if (ONE_THREAD) paintSliced(key, cell, density, WORK_SLICE) { kotlinx.coroutines.delay(1) }
-    else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { paintSliced(key, cell, density, kotlin.time.Duration.INFINITE) {} }
+    aside { slice, pause -> paintSliced(key, cell, density, slice, pause) }
+
+/** APP-199, APP-243: a small board (one piece of the palette) as a picture, [cell] pixels to a cell ([aside]). */
+internal suspend fun paintPiece(board: Board, cell: Float, density: androidx.compose.ui.unit.Density): androidx.compose.ui.graphics.ImageBitmap =
+    aside { slice, pause -> pieceSliced(board, cell, density, slice, pause) }
 
 /** [paintGround] in slices of about [slice] with [pause] between them; it reads only immutable data and has its own Paint. */
 internal suspend fun paintSliced(key: TerrainKey, cell: Float, density: androidx.compose.ui.unit.Density, slice: kotlin.time.Duration, pause: suspend () -> Unit): androidx.compose.ui.graphics.ImageBitmap {
-    val board = key.board; val (w, h) = pictureSize(board, cell)
+    val board = key.board
+    return paintSteps(board, cell, density, groundSteps(board, cell, TextPen(), key.icons, key.props, 0 until board.width, 0 until board.height, key.loose), slice, pause)
+}
+
+/** [boardPicture] in slices, as [paintSliced]: the ground, then what stands over it in one go. */
+internal suspend fun pieceSliced(board: Board, cell: Float, density: androidx.compose.ui.unit.Density, slice: kotlin.time.Duration, pause: suspend () -> Unit): androidx.compose.ui.graphics.ImageBitmap {
+    val paint = TextPen()
+    val ground = groundSteps(board, cell, paint, false, true, 0 until board.width, 0 until board.height, true)
+    return paintSteps(board, cell, density, ground + { drawOver(board, ViewState.EMPTY, emptyMap(), cell, paint, false) }, slice, pause)
+}
+
+private suspend fun paintSteps(board: Board, cell: Float, density: androidx.compose.ui.unit.Density, all: Sequence<DrawScope.() -> Unit>, slice: kotlin.time.Duration, pause: suspend () -> Unit): androidx.compose.ui.graphics.ImageBitmap {
+    val (w, h) = pictureSize(board, cell)
     val bmp = androidx.compose.ui.graphics.ImageBitmap(w, h)
     val canvas = androidx.compose.ui.graphics.Canvas(bmp); val scope = androidx.compose.ui.graphics.drawscope.CanvasDrawScope()
-    val steps = groundSteps(board, cell, TextPen(), key.icons, key.props, 0 until board.width, 0 until board.height, key.loose).iterator()
+    val steps = all.iterator()
     while (steps.hasNext()) {
         scope.draw(density, androidx.compose.ui.unit.LayoutDirection.Ltr, canvas, Size(w.toFloat(), h.toFloat())) {
             val began = kotlin.time.TimeSource.Monotonic.markNow()
@@ -1135,7 +1158,7 @@ private fun DrawScope.drawAreaMarks(a: AreaDraw, view: ViewState, c: Float) {
 /**
  * APP-199: the terrain of [board] with nothing on it but its objective markers, for the map builder: the match's own picture ([paintGround]), and its tiles drawn directly
  * where the picture would blur. The map is [base] pixels to a cell at zoom 1; [centre] is the table point in the middle of the [vw] x [vh] pane. While a changed map is
- * painted the picture before it stays.
+ * painted the picture before it stays; on the web's one thread the first one is waited for, as in a match.
  */
 @Composable
 internal fun TerrainLayer(board: Board, objectives: List<Pos>, base: Float, vw: Float, vh: Float, zoom: () -> Float, centre: () -> Offset) {
@@ -1158,7 +1181,8 @@ internal fun TerrainLayer(board: Board, objectives: List<Pos>, base: Float, vw: 
     }
     val key = TerrainKey(board, true, iconsOn, TerrainTiles.now, loose = false)
     val pictures = remember { TerrainPictures(1) }
-    LaunchedEffect(key, rasterK, base) { pictures.paint(listOf(key), base * rasterK, density) }
+    val ready = groundReady
+    LaunchedEffect(key, rasterK, base, ready) { if (ready) pictures.paint(listOf(key), base * rasterK, density) }
     val paint = remember { TextPen() }
     Canvas(
         Modifier
@@ -1172,12 +1196,12 @@ internal fun TerrainLayer(board: Board, objectives: List<Pos>, base: Float, vw: 
     ) {
         val w = window; val bmp = pictures.all.firstOrNull()?.bitmap; val xs = w?.xs ?: (0 until board.width); val ys = w?.ys ?: (0 until board.height)
         if (w == null && bmp != null) drawImage(bmp, dstSize = androidx.compose.ui.unit.IntSize(worldW.roundToInt(), worldH.roundToInt()), filterQuality = androidx.compose.ui.graphics.FilterQuality.Medium)
-        else drawGround(board, base, paint, iconsOn, true, xs, ys, loose = false)
+        else if (w != null || !ONE_THREAD) drawGround(board, base, paint, iconsOn, true, xs, ys, loose = false)
         drawOver(board, view, emptyMap(), base, paint, iconsOn, true, xs, ys)
     }
 }
 
-/** APP-199: a small board (one piece of the palette) as a picture, [cell] pixels to a cell; [props] as in [BoardPane]. */
+/** What [paintPiece] paints, in one go; [props] as in [BoardPane]. The tests compare with it. */
 internal fun boardPicture(board: Board, cell: Float, density: androidx.compose.ui.unit.Density, props: Boolean = true): androidx.compose.ui.graphics.ImageBitmap {
     val (w, h) = pictureSize(board, cell); val bmp = androidx.compose.ui.graphics.ImageBitmap(w, h); val paint = TextPen()
     androidx.compose.ui.graphics.drawscope.CanvasDrawScope().draw(density, androidx.compose.ui.unit.LayoutDirection.Ltr, androidx.compose.ui.graphics.Canvas(bmp), Size(w.toFloat(), h.toFloat())) {
@@ -1549,7 +1573,7 @@ internal fun BoardPane(
         // on the web's one thread all three are painted once, before they are wanted: as shown, as while a move is planned (or not), and bare
         val wanted = if (ONE_THREAD) listOfNotNull(terrainKey, terrainKey.copy(props = !props), plainKey.takeIf { Settings.seeThrough != 0 }).distinct()
             else listOfNotNull(terrainKey, plainKey.takeIf { busy || pictures.all.any { p -> p.key.let { !it.props && !it.icons } } }).distinct()
-        val ready = !ONE_THREAD || TerrainTiles.now != null || TerrainTiles.tried
+        val ready = groundReady
         LaunchedEffect(wanted, rasterK, base, ready) { if (ready) pictures.paint(wanted, base * rasterK, density) }
         val shown = remember(terrainKey, pictures.all) { pictures.nearest(terrainKey)?.bitmap }
         val bare = remember(plainKey, pictures.all) { pictures.of(plainKey)?.bitmap }

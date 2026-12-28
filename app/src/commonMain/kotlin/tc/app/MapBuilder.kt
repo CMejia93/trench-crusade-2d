@@ -60,10 +60,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import tc.engine.i18n.Tr
 import tc.engine.play.LevelLabels
@@ -276,6 +276,9 @@ private fun MapEditor(device: Device, start: MapLayout, onClose: () -> Unit) {
     var solid by remember { mutableStateOf(false) }         // the 3D look
     var askMirror by remember { mutableStateOf(false) }
     var checking by remember { mutableStateOf(false) }
+    // APP-243: on the web's one thread the map and the buttons come first, then the palette's groups (1), then its pieces (2), each in a frame of its own; their place is kept
+    var opened by remember { mutableIntStateOf(if (ONE_THREAD) 0 else 2) }
+    if (ONE_THREAD) LaunchedEffect(Unit) { while (opened < 2) { repeat(2) { withFrameNanos { } }; opened++ } }
 
     suspend fun check() {
         checking = true
@@ -337,7 +340,7 @@ private fun MapEditor(device: Device, start: MapLayout, onClose: () -> Unit) {
                         when {
                             side == Side.CHECK -> CheckPanel(st, checking, onMark = { st.marked = it; pane.fit() }) { side = Side.PIECES; st.marked = null }
                             st.stand != null -> PiecePanel(st)
-                            else -> Palette(st, pane, group, { group = it }, tall)
+                            opened > 0 -> Palette(st, pane, group, { group = it }, tall, opened > 1)
                         }
                     }
                 }
@@ -555,7 +558,7 @@ private fun SolidLook(st: MapBuilderState, modifier: Modifier) {
 // ---------------------------------------------------------------- the palette
 
 @Composable
-private fun Palette(st: MapBuilderState, pane: PaneCtl, group: PieceGroup?, onGroup: (PieceGroup?) -> Unit, tall: Boolean) {
+private fun Palette(st: MapBuilderState, pane: PaneCtl, group: PieceGroup?, onGroup: (PieceGroup?) -> Unit, tall: Boolean, pieces: Boolean) {
     Column(Modifier.fillMaxSize().padding(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("maps.groups"), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Chip(Tr.t("ui.maps.ground"), group == null, { st.hold(null); onGroup(null) }, modifier0 = Modifier.testTag("maps.group.ground"))
@@ -569,7 +572,7 @@ private fun Palette(st: MapBuilderState, pane: PaneCtl, group: PieceGroup?, onGr
             else items(entries, key = { it.id }) { tile(it) }
         }
         // each group's list starts at its beginning
-        key(group) {
+        if (pieces) key(group) {
             if (tall) LazyVerticalGrid(
                 GridCells.Adaptive(92.dp), Modifier.weight(1f).fillMaxWidth().testTag("maps.pieces"),
                 horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), content = fill,
@@ -606,8 +609,9 @@ private fun GroundPicture(s: Setting, modifier: Modifier) {
     val density = LocalDensity.current
     val tiles = TerrainTiles.now
     val key = s to (tiles != null)
-    val picture by produceState(groundPictures[key], key) {
-        value = groundPictures[key] ?: paintGround(TerrainKey(groundBoard(s), false, false, tiles, loose = false), with(density) { 72.dp.toPx() } / 8, density).also { groundPictures[key] = it }
+    val ready = groundReady
+    val picture by produceState(groundPictures[key], key, ready) {
+        if (ready) value = groundPictures[key] ?: paintGround(TerrainKey(groundBoard(s), false, false, tiles, loose = false), with(density) { 72.dp.toPx() } / 8, density).also { groundPictures[key] = it }
     }
     Box(modifier, contentAlignment = Alignment.Center) { picture?.let { Image(it, null, Modifier.fillMaxSize(), filterQuality = FilterQuality.Medium) } }
 }
@@ -687,14 +691,16 @@ internal fun pieceBoard(p: Piece): Board {
 }
 
 private val pictures = HashMap<Pair<PieceRef?, Boolean>, ImageBitmap>()
+/** APP-243: one piece is painted at a time. */
+private val painting = Mutex()
 
 @Composable
 private fun PiecePicture(p: Piece, modifier: Modifier) {
     val density = LocalDensity.current
     val key = p.ref to (TerrainTiles.now != null)
-    val picture by produceState(pictures[key], key) {
-        if (value == null || pictures[key] == null) value = withContext(Dispatchers.Default) { boardPicture(pieceBoard(p), with(density) { 72.dp.toPx() } / maxOf(p.w, p.h, 4), density) }.also { pictures[key] = it }
-        else value = pictures[key]
+    val ready = groundReady
+    val picture by produceState(pictures[key], key, ready) {
+        if (ready) value = pictures[key] ?: painting.withLock { pictures[key] ?: paintPiece(pieceBoard(p), with(density) { 72.dp.toPx() } / maxOf(p.w, p.h, 4), density).also { pictures[key] = it } }
     }
     Box(modifier, contentAlignment = Alignment.Center) { picture?.let { Image(it, null, Modifier.fillMaxSize(), filterQuality = FilterQuality.Medium) } }
 }

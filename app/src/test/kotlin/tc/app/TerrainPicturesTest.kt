@@ -21,6 +21,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import tc.engine.sim.Maps
+import tc.engine.sim.PieceCatalog
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -49,6 +50,28 @@ class TerrainPicturesTest {
             assertTrue("$stops stops", stops >= board.width * board.height - 1)
             assertTrue("the same picture, props $props", whole.asAndroidBitmap().sameAs(sliced.asAndroidBitmap()))
         }
+    }
+
+    // APP-243
+    @Test fun aPieceOfThePaletteInSlicesIsTheSamePictureAsInOneGo() {
+        val pieces = PieceCatalog.palette.values.flatten().mapNotNull { it.piece() }
+        val decked = pieces.first { p -> pieceBoard(p).decks.isNotEmpty() }
+        val trench = pieces.first { p -> p.cells.values.any { it.h < 0 } }
+        val flat = pieces.first { p -> p.cells.values.all { it.h == 0 } }
+        for (p in listOf(flat, decked, trench)) {
+            val b = pieceBoard(p); var stops = 0
+            val sliced = runBlocking { pieceSliced(b, 24f, one, Duration.ZERO) { stops++ } }
+            assertTrue("${p.ref}: $stops stops", stops >= b.width * b.height)
+            assertTrue("${p.ref}: the same picture", boardPicture(b, 24f, one).asAndroidBitmap().sameAs(sliced.asAndroidBitmap()))
+        }
+    }
+
+    @Test fun surfacesCutOneAtATimeAreTheSame() {
+        val whole = boardPicture(board, 20f, one)
+        var stops = 0
+        TerrainTiles.now = runBlocking { TerrainTiles.cut(strip.asImageBitmap()) { stops++ } }
+        assertTrue("$stops stops", stops > 1)
+        assertTrue(whole.asAndroidBitmap().sameAs(boardPicture(board, 20f, one).asAndroidBitmap()))
     }
 
     @Test fun aLongSliceStopsNowhere() = runBlocking {

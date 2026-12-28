@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import kotlinx.coroutines.delay
 import tc.engine.play.Surface
 import tc.engine.play.TableGround
 import tc.engine.play.TrenchDecor
@@ -22,11 +23,8 @@ import tc.engine.play.TrenchDecor
  * APP-171: the table's pixel-art surfaces on the 2D map, the same tiles as the 3D table's (`assets/terrain/terrain.png`: square layers one under another, in
  * the order of [Surface]). Until they are loaded the map is drawn in plain colours.
  */
-internal class TerrainTiles(strip: ImageBitmap) {
-    private val px = strip.width
-    private val layers: List<ImageBitmap> = List(minOf(Surface.entries.size, strip.height / px)) { i ->
-        ImageBitmap(px, px).also { Canvas(it).drawImageRect(strip, IntOffset(0, i * px), IntSize(px, px), IntOffset.Zero, IntSize(px, px), Paint()) }
-    }
+internal class TerrainTiles private constructor(private val px: Int, private val layers: List<ImageBitmap>) {
+    constructor(strip: ImageBitmap) : this(strip.width, List(count(strip)) { layer(strip, it) })
     private val shaders = layers.map { ImageShader(it, TileMode.Repeated, TileMode.Repeated) }
     /** Texture pixels to an inch (a cell). */
     private val perInch = (px / Surface.TILE_INCHES).toFloat()
@@ -97,6 +95,14 @@ internal class TerrainTiles(strip: ImageBitmap) {
         /** Whether [load] has ended, with or without them. */
         var tried by mutableStateOf(false)
             private set
-        suspend fun load(from: FigureSource) { try { if (now == null) from.terrain()?.let { now = TerrainTiles(it) } } finally { tried = true } }
+        suspend fun load(from: FigureSource) { try { if (now == null) from.terrain()?.let { now = if (ONE_THREAD) cut(it) { delay(1) } else TerrainTiles(it) } } finally { tried = true } }
+        /** APP-243: the surfaces cut from [strip] one at a time, with [pause] between them. */
+        suspend fun cut(strip: ImageBitmap, pause: suspend () -> Unit): TerrainTiles =
+            TerrainTiles(strip.width, List(count(strip)) { i -> if (i == 0) strip.finished(); pause(); layer(strip, i) })   // finished: the web copies a picture that may still change at every use
+        private fun count(strip: ImageBitmap) = minOf(Surface.entries.size, strip.height / strip.width)
+        private fun layer(strip: ImageBitmap, i: Int): ImageBitmap {
+            val px = strip.width
+            return ImageBitmap(px, px).also { Canvas(it).drawImageRect(strip, IntOffset(0, i * px), IntSize(px, px), IntOffset.Zero, IntSize(px, px), Paint()) }
+        }
     }
 }
