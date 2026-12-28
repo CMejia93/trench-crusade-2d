@@ -16,6 +16,8 @@ import kotlin.test.assertTrue
 /** SCENARIOS-15: decorations in the trench corridors: scatter terrain, "decorative" and ignored by the rules (Rulebook p.31). */
 class TrenchDecorTest {
     private val tables = Maps.all.map { it.id to Maps.board(it) }
+    /** The tables whose zone trenches are all the defender's (Rulebook p.82, p.94). */
+    private val oneSided = setOf(Maps.trenchLine.id, Maps.gasLine.id)
 
     /** Against a wall at least as high as it is, on the corridor's floor; none in the gaps, on scatter, at a ladder that is climbed, or off the corridor. */
     @Test
@@ -29,6 +31,8 @@ class TrenchDecorTest {
                 assertTrue(b.at(wall) != Terrain.TRENCH && b.groundAt(wall) - i.floor >= i.kind.height, why)
                 assertTrue(p !in b.ladders && wall !in b.ladders && b.obstacleAt(p) == 0, why)
             }
+            // SCENARIOS-34: a defender's section is walked into at its ends (Rulebook p.82): nothing in the last inch of its corridor
+            if (id in oneSided) for (k in listOf(-1, 1)) assertEquals(Terrain.TRENCH, b.at(Pos(i.cell.x + k * abs(i.wy), i.cell.y + k * abs(i.wx))), "$why: at its end")
             if (i.kind == TrenchDecor.Kind.LADDER) assertTrue(!b.isRim(Pos(i.cell.x + i.wx, i.cell.y + i.wy)), "$why: no ladder over the table's rim")
         }
     }
@@ -39,6 +43,7 @@ class TrenchDecorTest {
             val b = Maps.board(l); val all = TrenchDecor.of(b)
             assertEquals(all, TrenchDecor.of(BoardDto.of(b).board()), "${l.id}: the same table")
             fun key(i: TrenchDecor.Item) = listOf(i.kind, i.x, i.y, i.wx, i.wy)
+            if (l.id in oneSided) continue
             assertEquals(all.map(::key).toSet(), all.map { key(it.copy(x = b.width - it.x, y = b.height - it.y, wx = -it.wx, wy = -it.wy)) }.toSet(), l.id)
         }
     }
@@ -46,8 +51,7 @@ class TrenchDecorTest {
     /** About one for each 5" of corridor, never two in a heap, and every kind to be seen on the tables. */
     @Test
     fun aboutOneToFiveInchesOfCorridor() {
-        // things stand in half-turn pairs, so the one-sided trenches of Trench Warfare (Rulebook p.82) have none (SCENARIOS-24)
-        for ((id, b) in tables.filter { it.first !in setOf(Maps.trenchLine.id, Maps.scorchedFields.id, Maps.gasLine.id) }) {
+        for ((id, b) in tables) {
             val all = TrenchDecor.of(b)
             val zone = b.features.filter(Maps::isZoneTrench)
             for (f in zone) {

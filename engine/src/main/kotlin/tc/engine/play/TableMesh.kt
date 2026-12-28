@@ -167,6 +167,7 @@ object TableMeshes {
             Dress.CRATER -> return Ground(place.b.surface, place.b.plain, shaded(place.b.plain, 1.0 - 0.13 * (-g).coerceIn(0, 3)))
             Dress.SPOIL -> if (g > 0) return Ground(place.a.surface, place.a.plain)
             Dress.STRONGPOINT -> if (g > 0) return TableLook.ground(board, p).let { Ground(it.surface, it.plain) }
+            Dress.EMBANKMENT -> return Ground(Surface.RAILYARD, 0x57544E)          // SCENARIOS-34: ballast; broken masonry is Difficult ground, and the bank is Open (Rulebook p.84)
             else -> {}
         }
         return when (f?.dress) {

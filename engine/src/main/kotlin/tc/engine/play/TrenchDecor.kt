@@ -75,7 +75,7 @@ object TrenchDecor {
     // the last table worked out: the views ask again for the same board each time they are drawn
     private var last: Pair<Board, List<Item>>? = null
 
-    /** The things in the trenches of [board]: the same for the same table, and half-turn symmetric. What an Altar or a gun stands on, or fire burns, is left out. */
+    /** The things in the trenches of [board]: the same for the same table, and half-turn symmetric where its zone trenches are. What an Altar or a gun stands on, or fire burns, is left out. */
     fun of(board: Board): List<Item> {
         last?.let { (b, l) -> if (b === board) return l }
         return place(board).filter { i -> i.cells.none { it in board.pieces || board.ablaze(it) || it in board.elements } }.also { last = board to it }
@@ -103,6 +103,9 @@ object TrenchDecor {
         if (slots.isEmpty()) return emptyList()
         fun turned(p: Pos) = Pos(b.width - 1 - p.x, b.height - 1 - p.y)
         fun twin(s: Slot): Slot? = slots[Triple(turned(s.p), -s.wx, -s.wy)]?.takeIf { it.rise == s.rise && b.groundAt(it.p) == b.groundAt(s.p) }
+        // SCENARIOS-34: a defender's trenches have no twin across the table (Rulebook p.82, p.94): theirs are set down one by one, clear of the ends models walk in by
+        val alone = b.features.filter(Maps::isZoneTrench).let { z -> z.isNotEmpty() && z.none { f -> f.cells.any { Maps.isZoneTrench(b.featureAt(turned(it.flat))) } } }
+        fun atEnd(s: Slot) = listOf(-1, 1).any { k -> !corridor(b, Pos(s.p.x + k * abs(s.wy), s.p.y + k * abs(s.wx))) }
         // a thing longer than a cell needs the same wall and a level floor beside it on both sides, and so does its twin: a table's halves can differ (SCENARIOS-29)
         fun long(s: Slot) = listOf(-1, 1).all { k -> slots[Triple(Pos(s.p.x + k * abs(s.wy), s.p.y + k * abs(s.wx)), s.wx, s.wy)]?.let { it.rise == s.rise && b.groundAt(it.p) == b.groundAt(s.p) } == true }
 
@@ -118,21 +121,21 @@ object TrenchDecor {
             val run = LinkedHashSet<Pos>(); val todo = ArrayList<Pos>(); todo += left.first(); left -= todo.first()
             while (todo.isNotEmpty()) { val p = todo.removeAt(todo.size - 1); run += p; for ((dx, dy) in SIDES) Pos(p.x + dx, p.y + dy).let { if (left.remove(it)) todo += it } }
             val own = turned(run.first()) in run
-            val walls = run.flatMap { p -> SIDES.mapNotNull { (wx, wy) -> slots[Triple(p, wx, wy)] } }.filter { twin(it) != null }
-            left -= run.map(::turned).toSet()                    // the twin corridor is filled with this one
-            var want = (walls.size / 2.0 / EVERY).let { if (own) it / 2 else it }.let { (it + 0.5).toInt() }
+            val walls = run.flatMap { p -> SIDES.mapNotNull { (wx, wy) -> slots[Triple(p, wx, wy)] } }.filter { if (alone) !atEnd(it) else twin(it) != null }
+            if (!alone) left -= run.map(::turned).toSet()                    // the twin corridor is filled with this one
+            var want = (walls.size / 2.0 / EVERY).let { if (own && !alone) it / 2 else it }.let { (it + 0.5).toInt() }
             val free = walls.toMutableList()
             while (want-- > 0) {
                 fun room(s: Slot) = out.minOfOrNull { hypot(it.x - s.x, it.y - s.y) } ?: 99.0
-                free.removeAll { s -> room(s) < APART || own && twin(s)!!.let { hypot(it.x - s.x, it.y - s.y) } < APART }
+                free.removeAll { s -> room(s) < APART || own && !alone && twin(s)!!.let { hypot(it.x - s.x, it.y - s.y) } < APART }
                 // the widest gap first, a little shuffled so they do not stand in rank
                 val s = free.maxByOrNull { minOf(room(it), 9.0) + roll(it) / 65536.0 * 3 } ?: break
                 if (due.isEmpty()) due += pack
-                fun fits(k: Kind) = k.height <= s.rise && (k.along <= 1.0 || long(s) && long(twin(s)!!)) &&
+                fun fits(k: Kind) = k.height <= s.rise && (k.along <= 1.0 || long(s) && (alone || long(twin(s)!!))) &&
                     !(k == Kind.LADDER && b.isRim(Pos(s.p.x + s.wx, s.p.y + s.wy)))         // nobody climbs out over the table's rim
                 val k = due.firstOrNull(::fits) ?: pack.first(::fits)
                 due -= k
-                for (t in listOf(s, twin(s)!!)) out += Item(k, t.x, t.y, t.wx, t.wy, t.p, b.groundAt(t.p))
+                for (t in if (alone) listOf(s) else listOf(s, twin(s)!!)) out += Item(k, t.x, t.y, t.wx, t.wy, t.p, b.groundAt(t.p))
             }
         }
         return out
