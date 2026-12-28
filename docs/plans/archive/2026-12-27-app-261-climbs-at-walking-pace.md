@@ -45,3 +45,17 @@ Commit: `APP: APP-261 climbs take as long as walking and stay beside the wall`
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-28T00:14:00-05:00 | 2026-12-28T01:06:00-05:00 | 52m | PR 333 | done |
+
+Started 2026-12-28T00:14:00-05:00 · Resolved 2026-12-28T01:06:00-05:00 · Elapsed 52m · Active 52m
+
+## Outcome (2026-12-28)
+**Intent.** A climb was over in a blink and the figure rose through the floor it climbed onto. It should go at the pace of the move, beside the wall.
+
+**Applied solution.** `play/TravelWay.kt` (new), made by `FxPose.way`: a move is a list of stretches over the ground or upright, and place and height come from the same clock. Up, and up or down a ladder, an inch takes as long as an inch walked; a drop a third of that; a step of 1" stays a slope. The upright part stands where the base clears the higher surface; a ditch narrower than the base is gone down and up in its middle. The 10" cap is for the ground, the height comes on top (`travelBase`). The 2D token, the 3D figure, the camera (`CameraDirector.followed`), the footsteps, the walking bob and the marks of a move (`drawTravelFx`, in 3D at the height the figure is at) all read it. Flights go level under a roof and in an arc between, steeper at its ends where a wall stands close.
+
+**Different from the plan.** `along` stays the line over the ground (the routes drawn on the table read it); what is played is `way`. Handholds (XI, V) go down at the pace of a drop: only the ladders are on the board.
+
+**Tests.** `MovePaceTest` and `TravelPathTest` (new cases for every point of the plan; written with the new functions, so they could not run on the old code). Numbers that pinned the instant climb changed in `GhostScreenTest`, `TravelPathTest` and `DiceTimelineTest` (a move lasts its climbs too). The focused engine suite, the app suite, app compile, the web build. On the built web page a climb onto a 3" bank and one over it were played in 3D and 2D: the route stands beside the wall and the figure ends where the route does. The walk itself was not seen, since the page drew about one frame a second with the app window away; its pace and place rest on the tests.
+
+**Left out.** Nothing. **Phone test.** Smoke check step 5 (adjusted).
