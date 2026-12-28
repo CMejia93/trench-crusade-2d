@@ -51,6 +51,9 @@ Started 2026-12-27T20:06:58-05:00 · Resolved 2026-12-27T20:31:22-05:00 · Elaps
 **APP-255**
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (PC, Opus) | 2026-12-27T20:48:25-05:00 | 2026-12-27T21:20:43-05:00 | 32m | 2fd55404, PR 318 | done |
+
+Started 2026-12-27T20:48:25-05:00 · Resolved 2026-12-27T21:20:43-05:00 · Elapsed 32m · Active 32m. Stale check: no drift.
 
 ## Outcome APP-254 (2026-12-27)
 - **Intent:** in landscape the panels to deploy and to choose a unit come from the bottom, and the summary of a unit is at the top centre, below the buttons.
@@ -58,3 +61,9 @@ Started 2026-12-27T20:06:58-05:00 · Resolved 2026-12-27T20:31:22-05:00 · Elaps
 - **Differs:** the model sheet takes the row's place in landscape too (`sheetCovers`): over the row and the scoreboard it had no height left on a phone; APP-255 replaces that sheet. On the 2D map the table can be dragged as far as the panels over its edges (`BoardPane.over`), or its lowest places could not be reached. A unit read while the camera is locked on another, and standing under the summary, is brought clear of it. On a phone the summary gives way to a roll while you choose a unit (`statLeavesRoom`).
 - **For APP-255:** `statTopWide` and `statLeavesRoom` keep room for the history handle, which goes there.
 - **Left out:** nothing. **Phone test:** none (smoke check, steps 3 and 4).
+
+## Outcome APP-255 (2026-12-27)
+- **Intent:** the roll history opens from a button at the top; the full status of a model and a new panel of both warbands use most of the screen, like the pause panel.
+- **Applied:** `HudFullPanel` (new `HudForces.kt`) is the one frame: dark behind, ✕ where ☰ is; ✕, Back and a tap outside close it. 🎲 (`hud-dice`) opens the roll history; the drawer, its handle and pulling the strip down are gone. `ModelSheet` is one column in portrait and two in landscape. A tap on the scoreboard opens `HudForces`: name, faction, variant, models and value left, Victory Points, each kind of model with how many are left, Down and out, then the Glorious Deeds; a tap on a kind opens its full status, and closing it goes back. `Warband` has `faction` and `variant`; `PROTOCOL` 25, and a match saved with 24 opens. Commit 2fd55404, PR 318. Tests: `FullPanelTest` (new), `HudLayoutTest`, `ModelSheetTest`, `SelectionTest`, `LoopbackMatchTest`, `SavedMatchTest`, `CampaignRosterTest`.
+- **Differs:** in landscape a model's latest Activation is under its stats, at the left. With the handle's room free, a roll fits under the unit summary on a phone in landscape, so both show. The PC layout has no 🎲 (its rolls are listed at the right) and keeps its model list, but a tap on its scoreboard opens the warbands. A new question, deploying and choosing a target close the panel.
+- **Left out:** nothing. **Phone test:** 07 "APP-255".
