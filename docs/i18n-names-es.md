@@ -165,8 +165,10 @@ Choices: proper names stay (Moloch, Beelzebub, Alamut); foreign words stay (Jezz
 | I - Claim No Man's Land | I - Reclamar la tierra de nadie | I |
 | IV - Trench Warfare | IV - Guerra de trincheras (SCENARIOS-24, to review) | IV |
 | IX - Fields of Glory | IX - Campos de gloria | IX |
+| X - Don't Breathe | X - No respires (SCENARIOS-28, to review) | X |
 | V - Armoured Train | V - Tren blindado (SCENARIOS-25, to review) | V |
 | VI - Dragon Hunt | VI - Caza del dragón (SCENARIOS-26, to review) | VI |
+| VIII - From Below | VIII - Desde las profundidades (SCENARIOS-27, to review) | VIII |
 | XII - Great War | XII - Gran Guerra | XII |
 
 ## Deeds
@@ -176,14 +178,20 @@ Added by APP-173 (2026-12-22), **not yet reviewed by Christian**. Petty Noble (C
 | English | Español | id |
 |---|---|---|
 | Bloodletting | Derramamiento de sangre | bloodletting |
+| Burning Sight | Vista ardiente (SCENARIOS-28, to review) | burning-sight |
+| Combustive | Combustión (SCENARIOS-28, to review) | combustive |
 | Death From Above | Muerte desde el cielo | death-from-above |
+| Deep Breaths | Respira hondo (SCENARIOS-28, to review) | deep-breaths |
 | Dragon Slayer | Matadragones (SCENARIOS-26, to review) | dragon-slayer |
 | Elite Hunter | Cazador de élites | elite-hunter |
 | Fire with Fire | Fuego contra fuego (SCENARIOS-26, to review) | fire-with-fire |
+| For Science | Por la ciencia (SCENARIOS-27, to review) | for-science |
 | Good Hunting | Buena caza (SCENARIOS-24, to review) | good-hunting |
 | Headshot | Tiro a la cabeza (SCENARIOS-24, to review) | headshot |
 | Hold Your Ground | Mantened la posición | hold-your-ground |
+| Ichor Frenzy | Frenesí de icor (SCENARIOS-27, to review) | ichor-frenzy |
 | Into the Trenches! | ¡A las trincheras! (SCENARIOS-24, to review) | into-the-trenches |
+| Iron Lungs | Pulmones de hierro (SCENARIOS-28, to review) | iron-lungs |
 | Lord of War | Señor de la guerra | lord-of-war |
 | Meat-Grinder | Picadora de carne (SCENARIOS-25, to review) | meat-grinder |
 | No Escape | Sin escapatoria | no-escape |
@@ -191,22 +199,27 @@ Added by APP-173 (2026-12-22), **not yet reviewed by Christian**. Petty Noble (C
 | Off My Back | Fuera de mi lomo (SCENARIOS-26, to review) | off-my-back |
 | Over the Enemy Line | Tras la línea enemiga (SCENARIOS-25, to review) | over-the-enemy-line |
 | Personal Revenge | Venganza personal | personal-revenge |
+| Poisonous Rage | Furia venenosa (SCENARIOS-28, to review) | poisonous-rage |
 | Reaper | Segador | reaper |
 | Resist and Bite | Resistir y morder | resist-and-bite |
 | Risk It All | Arriesgarlo todo | risk-it-all |
+| Sadistic Wretch | Miserable sádico (SCENARIOS-27, to review) | sadistic-wretch |
 | Sharpshooter | Tirador de élite | sharpshooter |
 | Skewed Priorities | Prioridades torcidas (SCENARIOS-26, to review) | skewed-priorities |
+| Splash Back | Salpicadura (SCENARIOS-27, to review) | splash-back |
 | Suicidal Bravery | Valentía suicida | suicidal-bravery |
 | Supply Run | Carrera de suministros (SCENARIOS-25, to review) | supply-run |
 | Survive to Tell the Tale | Vivir para contarlo (SCENARIOS-24, to review) | survive-to-tell-the-tale |
 | The Other Dragon | El otro dragón | the-other-dragon |
 | The Real Killer | El verdadero asesino | the-real-killer |
 | Trench Raider | Asaltante de trincheras | trench-raider |
+| Vial Thief | Ladrón de viales (SCENARIOS-27, to review) | vial-thief |
 
 ## Maps
 
 | English | Español | id |
 |---|---|---|
+| Gas Line | La línea del gas (SCENARIOS-28, to review) | gas-line |
 | No Man's Land 43x37 | Tierra de nadie 43x37 | legacy-43x37 |
 | No Man's Land 36x36 | Tierra de nadie 36x36 | square-36 |
 | No Man's Land 48x48 | Tierra de nadie 48x48 | square-48 |
@@ -231,6 +244,7 @@ Added by APP-173 (2026-12-22), **not yet reviewed by Christian**. Petty Noble (C
 | Buried Sap | Zapa enterrada (SCENARIOS-7 P4, to review) | buried-sap |
 | Redoubt Hollow | Hondonada del Reducto (SCENARIOS-17) | smoke-hollow |
 | Derailed Train | El tren descarrilado (SCENARIOS-25, to review) | derailed-train |
+| Weeping Quarry | La cantera que llora (SCENARIOS-27, to review) | weeping-quarry |
 
 The map builder's Ground tab (SCENARIOS-35, 2026-12-27, to review by Christian): Suelo; Solo cambia el aspecto, no las reglas; Tierra sin más; Bosque bombardeado; Granja; Campo empapado; Polvo de piedra; Campo de arcilla; Campo de creta.
 
@@ -267,6 +281,7 @@ The screens do not show piece names today; drafted in case they ever do.
 | Broken fence | Cerca rota | broken-fence |
 | Broken wall | Muro roto | broken-wall |
 | Buffer stop | Tope de vía (SCENARIOS-21, to review) | buffer-stop |
+| Bunker | Búnker (SCENARIOS-28, to review) | bunker |
 | Burnt-out transport | Transporte calcinado (SCENARIOS-6, to review) | burnt-out-transport |
 | Buttressed wall | Muro con contrafuertes (SCENARIOS-6, to review) | buttressed-wall |
 | Cafe | Café (SCENARIOS-21, to review) | cafe |
@@ -356,6 +371,7 @@ The screens do not show piece names today; drafted in case they ever do.
 | Hedge | Seto | hedge |
 | Hedge row | Hilera de setos | hedge-row |
 | Hill | Colina | hill |
+| Ichor pit | Pozo de icor (SCENARIOS-27, to review) | ichor-pit |
 | Knoll | Loma | knoll |
 | L-shaped wall | Muro en L | l-shaped-wall |
 | Lamp room | Lamparería (SCENARIOS-21, to review) | lamp-room |
@@ -396,6 +412,7 @@ The screens do not show piece names today; drafted in case they ever do.
 | Post office | Oficina de correos (SCENARIOS-21, to review) | post-office |
 | Processional cross | Cruz procesional (SCENARIOS-31, to review) | processional-cross |
 | Pumping house | Casa de bombas (SCENARIOS-29, to review) | pumping-house |
+| Quarry house | Casa de la cantera (SCENARIOS-27, to review) | quarry-house |
 | Quarry shelf | Repisa de cantera | quarry-shelf |
 | Quay crane | Grúa de muelle (SCENARIOS-21, to review) | quay-crane |
 | Railway wagon | Vagón de tren (SCENARIOS-21, to review) | railway-wagon |

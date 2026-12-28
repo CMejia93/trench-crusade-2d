@@ -229,12 +229,12 @@ internal fun GameState.toughSense(t: ModelState, outcome: InjuryOutcome): Injury
     return InjuryOutcome.NO_EFFECT
 }
 
-internal fun GameState.applyHazardInjury(t: ModelState, dice0: Int, rng: Rng, why: String, armour: Boolean = true, fire: Boolean = false, sumAll: Int = 0, mod: Int = 0) {
+internal fun GameState.applyHazardInjury(t: ModelState, dice0: Int, rng: Rng, why: String, armour: Boolean = true, fire: Boolean = false, sumAll: Int = 0, mod: Int = 0, gas: Boolean = false) {
     val stood = t.status == Status.ACTIVE
     // DANGEROUS TERRAIN (FIRE) (Undo Creation, Wrath): the Injury Roll carries the FIRE Keyword, so an Alchemist's Protection From Harm takes away a die.
     // Chest Wound (campaign, Rulebook p.54)
     val chest = if ("injury-chest-wound" in t.def.abilities) 1.also { note(tc.engine.play.LogText.DETAIL + Tr.t("log.rolls.s_injury_dice", "t" to name(t), "label" to Names.rule("Chest Wound"), "d" to "+1")) } else 0
-    val dice = dice0 + chest + (if (t === dragon) -1 else 0) + elementalGuard(t, fire, false).sumOf { (label, d) -> note(tc.engine.play.LogText.DETAIL + Tr.t("log.rolls.s_injury_dice", "t" to name(t), "label" to label, "d" to d)); d }
+    val dice = dice0 + chest + (if (t === dragon) -1 else 0) + elementalGuard(t, fire, gas).sumOf { (label, d) -> note(tc.engine.play.LogText.DETAIL + Tr.t("log.rolls.s_injury_dice", "t" to name(t), "label" to label, "d" to d)); d }
     val hmod = if (armour) -minOf(3, Resolver.armourOf(data, t.def.key)) + mod else mod
     // Seek Martyrdom (Trench Pilgrims): "rolling 4D6 and adding all 4 dice together"
     val hr = if (sumAll > 0) tc.engine.dice.Pool.rollDetailed(sumAll, sumAll, tc.engine.dice.Keep.ALL, rng) else Injury.rollDetailed(dice, false, rng)

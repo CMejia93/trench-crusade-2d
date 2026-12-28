@@ -108,6 +108,18 @@ class SavedMatchTest {
         }
     }
 
+    /** SCENARIOS-32 (VIII, Rulebook p.91): a match saved when one player has halved the Force and the other is asked goes on there, and nothing of the first choice is shown. */
+    @Test fun `a match saved between the two halved Forces goes on at the second`() {
+        val s = game(Format.F700, 7, setOf(0, 1), Scenario.VIII).noPause(); var text = ""; val second = CountDownLatch(1); val on = CountDownLatch(1)
+        s.pace = 0.0; s.listener = { p -> if (p is Prompt.PickForce && s.promptSeat == 1) { text = save(s); second.countDown() } else s.promptSeat?.let { answer(s, p, it) } }
+        s.start(); assertTrue(second.await(60, TimeUnit.SECONDS)); val first = s.answered.toList(); s.stopAndWait()
+        val again = opened(assertNotNull(MatchRecord.decode(text, data)))
+        assertTrue(again.agrees); assertTrue(again.prompt is Prompt.PickForce); assertEquals(1, again.promptSeat); assertEquals(first, again.answered); assertEquals(emptyList(), again.viewFor(1).leftOut)
+        again.listener = { p -> if (p !is Prompt.PickForce) on.countDown() }
+        val card = (again.prompt as Prompt.PickForce).card; again.pickForce(card.suggested, card.auto.drop(1), 1); assertTrue(on.await(60, TimeUnit.SECONDS))
+        assertTrue(again.viewFor(1).leftOut.map { again.state.model(it).side }.toSet() == setOf(0, 1)); again.stopAndWait()
+    }
+
     /** SCENARIOS-20: the player's map has a road: the saved match keeps it, and one saved by the version before opens with none. */
     private val paved = tc.engine.sim.Places.crossroads.with(id = "own-abc123", name = "Mine", paving = listOf(Paving(Pavement.ROAD, 0, 17, 36, 3)))
     @Test fun `a saved match keeps the roads of its table, and an older one opens without`() {
@@ -140,7 +152,9 @@ class SavedMatchTest {
         assertNotNull(MatchRecord.decode(text.replace("\"protocol\":$PROTOCOL", "\"protocol\":20"), data), "SCENARIOS-25: a match saved by the build before still opens")
         assertNotNull(MatchRecord.decode(text.replace("\"protocol\":$PROTOCOL", "\"protocol\":21"), data), "SCENARIOS-29: a match saved by the build before still opens")
         assertNotNull(MatchRecord.decode(text.replace("\"protocol\":$PROTOCOL", "\"protocol\":22"), data), "SCENARIOS-25, its crates: a match saved by the build before still opens")
-        assertNotNull(MatchRecord.decode(text.replace("\"protocol\":$PROTOCOL", "\"protocol\":25"), data), "SCENARIOS-31: a match saved by the build before still opens")
+        assertNotNull(MatchRecord.decode(text.replace("\"protocol\":$PROTOCOL", "\"protocol\":25"), data), "SCENARIOS-27: a match saved three builds before still opens")
+        assertNotNull(MatchRecord.decode(text.replace("\"protocol\":$PROTOCOL", "\"protocol\":26"), data), "SCENARIOS-28: a match saved two builds before still opens")
+        assertNotNull(MatchRecord.decode(text.replace("\"protocol\":$PROTOCOL", "\"protocol\":27"), data), "SCENARIOS-31: a match saved by the build before still opens")
     }
 
     /** APP-255: a match saved before the warbands said their faction and variant opens, with none. */

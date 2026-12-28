@@ -30,13 +30,19 @@ Commit: `SCENARIOS: SCENARIOS-31 a table of its own for Relic Hunt (Rulebook p.8
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
-| 1 | 2026-12-28 00:47 | 02:00 | about 1 h 15 min | branch `claude/project-thread-fgzi91` | Steps 1-6 done, waiting at the gate |
+| 1 | 2026-12-28T00:47:00-05:00 | 2026-12-28T02:01:35-05:00 | 1h 15m | PR 334 | steps 1-6, waiting at the gate |
+| 2 | 2026-12-28T05:18:00-05:00 | 2026-12-28T05:28:59-05:00 | 11m | PR 334 | gate passed ("yes merge", Christian), done |
 
-**Results (2026-12-28).** The table is the Pilgrims' Shrine (`pilgrim-shrine`), on chalk.
+Started 2026-12-28T00:47:00-05:00 · Resolved 2026-12-28T05:28:59-05:00 · Elapsed 4h 42m · Active 1h 26m
+
+## Outcome (2026-12-28)
+The table is the Pilgrims' Shrine (`pilgrim-shrine`), on chalk.
 - Balance: 1,200 games on seed 3101 leaned 5.5% to the right, just over the line. The table and the Reliquaries are half-turn symmetric, so no terrain was moved; another 1,200 on seed 3102 leaned 0.6%. Together 3.0% to the right (1,046 left, 1,119 right, 235 draws).
-- Those games ran before MOVE-26 and APP-261 were merged in, and before four small paved squares were added, which are looks only.
+- Those games ran before MOVE-26, APP-261, SIM-66 and SCENARIOS-27 and 28 were merged in, and before four small paved squares were added, which are looks only.
 - The Crossroads leaned 19.3% to the left in 1,200 games, so III refuses it, with a reason (`Scenario.LEANING`).
 - III also refuses Burnt Convoy and Redoubt Hollow (a 40mm base cannot reach every Reliquary). It refused the Tank Graveyard, the Derailed Train and the Scorched Fields before.
-- PROTOCOL is 26: `Dress.GRAVES` (headstones) is new in the table's data.
+- PROTOCOL is 28: `Dress.GRAVES` (headstones) is new in the table's data.
 
-**Left:** Christian's yes on the table, then merge; close 03 and 08; tell SCENARIOS-34 that this table has its ground.
+**Tests.** The focused quick suite, the slow map classes, the app tests, the Android and Wasm compiles; the map, scenario and app tests again after the last merge of main; CI.
+
+**Left out.** TEST-26 (finding): an app test that failed once in CI. **Phone test.** None.

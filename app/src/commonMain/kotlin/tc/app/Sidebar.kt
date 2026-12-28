@@ -1474,6 +1474,13 @@ internal fun spellName(spell: String): String = when (spell) {
     tc.engine.sim.DRAW_SUPPLIES -> Tr.t("scene.draw_action")
     tc.engine.sim.DROP_CRATE -> Tr.t("scene.drop_action")
     tc.engine.sim.ESCAPE_CRATE -> Tr.t("scene.escape_action")
+    tc.engine.sim.TAKE_SAMPLE -> Tr.t("scene.take_action")
+    tc.engine.sim.TRADE_SAMPLES -> Tr.t("scene.trade_action")
+    tc.engine.sim.STEAL_SAMPLES -> Tr.t("scene.steal_action")
+    tc.engine.sim.SECURE_SAMPLES -> Tr.t("scene.secure_action")
+    tc.engine.sim.EXPLODE_CLOUD -> Tr.t("scene.explode_action")
+    tc.engine.sim.PLACE_CHARGE -> Tr.t("scene.place_action")
+    tc.engine.sim.DETONATE_CHARGE -> Tr.t("scene.detonate_action")
     else -> (Holder.data.rules[spell]?.name ?: spell.split('-').joinToString(" ") { w -> w.replaceFirstChar { it.uppercase() } }).substringBefore(" (")
 }
 

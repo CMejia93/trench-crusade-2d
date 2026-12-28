@@ -12,7 +12,12 @@ import kotlinx.serialization.Serializable
 }
 
 /** SCENARIOS-22: whose Force a scenario halves: read by the campaign's Force picker (BUILD-1) and, in a one-off game, before deployment ([settleForce], SCENARIOS-24). */
-@Serializable enum class HalvedForce { NONE, ATTACKER, DEFENDER }
+@Serializable enum class HalvedForce { NONE, ATTACKER, DEFENDER,
+    /** SCENARIOS-32: each player halves the Force (VIII, Rulebook p.91). */
+    BOTH;
+    /** Whether it halves the Force of the attacker ([attacks]) or of the defender. */
+    fun halves(attacks: Boolean) = this == BOTH || this == (if (attacks) ATTACKER else DEFENDER)
+}
 
 /** SCENARIOS-22: how a scenario limits the Force of a campaign game (Rulebook p.76, p.80). A one-off game reads only [halved] and [attacker]. */
 @Serializable data class ForceRules(
@@ -23,7 +28,7 @@ import kotlinx.serialization.Serializable
     val halved: HalvedForce = HalvedForce.NONE,
     /** The Force keeps to the warband's Field Strength. */
     val fieldStrength: Boolean = true,
-    /** SCENARIOS-24: the side that attacks, where a campaign has settled it and each side already plays with its Force; -1: settled in the game itself. */
+    /** SCENARIOS-24: the side that attacks, where a campaign has settled it and each side already plays with its Force; -1: settled in the game itself. With no [roles] it says only the latter. */
     val attacker: Int = -1,
 )
 
@@ -34,7 +39,11 @@ import kotlinx.serialization.Serializable
  * SCENARIOS-24, Slaughter Mines (IV, Rulebook p.82-83): the defender sets up [markers] Mine Markers in the [depth]" before its Deployment Zone and picks in secret
  * which [live] of them are live, the others being duds. A model that moves within [reach]" of one is halted while the marker is revealed.
  */
-@Serializable data class MineRules(val markers: Int = 12, val live: Int = 6, val depth: Int = 12, val reach: Int = 3)
+@Serializable data class MineRules(val markers: Int = 12, val live: Int = 6, val depth: Int = 12, val reach: Int = 3,
+    /** SCENARIOS-28 (X, Rulebook p.94): a mine that goes off has GAS in place of SHRAPNEL and leaves a Gas Cloud Marker behind. */
+    val gas: Boolean = false,
+    /** SCENARIOS-28 (X, p.94): how many of the markers may lie in the defender's own Deployment Zone. */
+    val inZone: Int = 0)
 
 /**
  * SCENARIOS-24 (IV, Rulebook p.82-83): the defender's [count] Trench sections in its Deployment Zone. At the end of each Turn each one at least 6" long gives the
@@ -50,6 +59,18 @@ import kotlinx.serialization.Serializable
 
 /** SCENARIOS-25 (V, Rulebook p.84-85): the train's wagons hold Supply Crates; the VP at the end of the game for each one drawn from, destroyed and escaped with. */
 @Serializable data class CrateRules(val drawnVp: Int = 1, val destroyedVp: Int = 2, val escapedVp: Int = 3)
+
+/**
+ * SCENARIOS-27 (VIII, Rulebook p.91): the three Ichor Pits hold [samples] Ichor Sample Markers each, worth [vp] each at the end of the game to the side that secured
+ * it. Infiltrators that use their special deployment rules stay more than [infiltratorGap]" from every pit.
+ */
+@Serializable data class PitRules(val samples: Int = 6, val vp: Int = 1, val infiltratorGap: Int = 6)
+
+/**
+ * SCENARIOS-28 (X, Rulebook p.94-95): the defender's [count] Bunkers. The attacker's VP at the end of a Turn for each one a Demo Charge destroyed in it, and at the end of
+ * the game each side's for each one it controls. The attacker's models that use special deployment rules stay more than [infiltratorGap]" from every Bunker.
+ */
+@Serializable data class BunkerRules(val count: Int = 4, val destroyedVp: Int = 2, val heldVp: Int = 4, val infiltratorGap: Int = 8)
 
 /**
  * SCENARIOS-22 (`docs/plans/2026-12-25-scenarios-22-scenario-rules-hunt-for-heroes-high-ground.md`): the rules of one scenario past what every scenario has
@@ -109,9 +130,13 @@ import kotlinx.serialization.Serializable
     val dragon: DragonRules? = null,
     /** SCENARIOS-25: the wagons, their crates and the Gun Battery (V, Rulebook p.84-85). */
     val crates: CrateRules? = null,
+    /** SCENARIOS-27: the Ichor Pits and their samples (VIII, Rulebook p.91-92). */
+    val pits: PitRules? = null,
+    /** SCENARIOS-28: the defender's Bunkers and the attacker's Demo Charges (X, Rulebook p.94-95). */
+    val bunkers: BunkerRules? = null,
 ) {
     /** The game starts with more than deployment: the Force is settled or mines are laid first ([Simulator.newGame]). */
-    val setsUpFirst: Boolean get() = mines != null || attackerLeft || (force.halved != HalvedForce.NONE && force.roles)
-    /** The table has markers of the scenario's own: Reliquaries, Supply Caches or a train's doors and crates. */
-    val hasMarkers: Boolean get() = relics.isNotEmpty() || caches > 0 || crates != null
+    val setsUpFirst: Boolean get() = mines != null || attackerLeft || (force.halved != HalvedForce.NONE && force.roles) || force.halved == HalvedForce.BOTH
+    /** The table has markers of the scenario's own: Reliquaries, Supply Caches, a train's doors and crates, Ichor Pits, or Bunkers. */
+    val hasMarkers: Boolean get() = relics.isNotEmpty() || caches > 0 || crates != null || pits != null || bunkers != null
 }

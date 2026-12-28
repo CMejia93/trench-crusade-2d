@@ -48,14 +48,14 @@ object Deployment {
     const val ZONE_DEPTH = 3
 
     /** How deep [g]'s Deployment Zones are (Rulebook p.77: the scenario's map shows them). */
-    fun depth(g: GameState) = g.board.zoneDepth
+    fun depth(g: GameState, side: Int) = g.board.zoneOn(isLeft(g, side))
 
     fun isLeft(g: GameState, side: Int) = g.leftSide == side
 
     /** The free cells of [side]'s Deployment Zone; [except] (a model being re-placed) does not count as standing on its own cell (SIM-17). */
     fun zoneCells(g: GameState, side: Int, except: ModelState? = null): List<Pos> {
         val b = g.board
-        val d = b.zoneDepth
+        val d = depth(g, side)
         val xs = if (isLeft(g, side)) b.fieldLeft until b.fieldLeft + d else (b.fieldRight + 1 - d)..b.fieldRight   // SCENARIOS-11: inside the rim
         // MOVE-17: and the decks over the zone (Rulebook p.77: on the battlefield or in terrain that isn't Impassable)
         return xs.flatMap { x -> (0 until b.height).flatMap { y -> b.levels(x, y) } }
@@ -80,7 +80,7 @@ object Deployment {
 
     /** True when [p] lies in [side]'s Deployment Zone: the [Board.zoneDepth] battlefield columns along its edge (SCENARIOS-11: inside the [Board.rim]). */
     fun inZone(g: GameState, side: Int, p: Pos) = g.board.onBattlefield(p) &&
-        if (isLeft(g, side)) p.x < g.board.fieldLeft + g.board.zoneDepth else p.x > g.board.fieldRight - g.board.zoneDepth
+        if (isLeft(g, side)) p.x < g.board.fieldLeft + g.board.zoneDepth else p.x > g.board.fieldRight - g.board.zoneRight
 
     fun firstSide(g: GameState, rng: Rng): Int {
         val n = IntArray(2) { s -> g.models.count { it.side == s && it.alive } }
@@ -105,15 +105,16 @@ object Deployment {
     fun aiChoose(g: GameState, m: ModelState, rng: Rng, noise: Boolean = true): Pos {
         val free = allowedCells(g, m).toList().ifEmpty { zoneCells(g, m.side, m) }.sortedWith(fromOwnEdge(g, m.side))
         val left = isLeft(g, m.side)
-        val mid = (g.board.height - 1) / 2.0
+        val mid = (g.board.height - 1) / 2.0; val deep = depth(g, m.side)
+        val back = maxOf(0, deep - Maps.ZONE)      // SCENARIOS-28: a shooter in a deeper zone stands no further back than in a 6" one, in reach of the enemy
         return free.maxByOrNull { p ->
             val depth = if (left) p.x - g.board.fieldLeft else g.board.fieldRight - p.x          // 0 = back edge (the battlefield's), zone depth - 1 = frontmost column
-            var s = if (backRanks(m)) -depth * 1.0 else depth * 1.0
+            var s = if (backRanks(m)) -Math.abs(depth - back) * 1.0 else depth * 1.0
             if (backRanks(m) && p.up != 0) s += 1.5                                            // MOVE-17: a deck to shoot from
             if (backRanks(m) && g.board.at(p).let { it == Terrain.COVER || it == Terrain.BLOCKER }) s += 1.5
             // SCENARIOS-5 P3: the zone trench's corridor, behind its bank, before the open gaps; SCENARIOS-12 P1: no bank in the zone now, so a shooter
             // takes the corridor's front column, right behind the parapet
-            if (backRanks(m)) { if (onZoneTrench(g.board, p) && depth == g.board.zoneDepth - 1 && behindParapet(g.board, p, left)) s += 6.0 }
+            if (backRanks(m)) { if (onZoneTrench(g.board, p) && depth == deep - 1 && behindParapet(g.board, p, left)) s += 6.0 }
             else if (g.board.at(p) == Terrain.TRENCH) s += 2.5
             s -= Math.abs(p.y - mid) * 0.12
             s + (if (noise) rng.nextInt(1000) / 400.0 else 0.0)
@@ -273,8 +274,12 @@ object Deployment {
         // SCENARIOS-22: some scenarios keep special deployment away from their objectives (II, Rulebook p.80: 8"; XI, p.97: 3")
         val keepOff = g.scenario.rules.infiltratorGap
         fun clearOf(p: Pos) = keepOff == 0 || p in own || g.scenario.objectives.none { g.objectiveGap(it, m, Pt.centreOf(p)) <= keepOff + Geometry.EPS }
+        val pits = g.scenario.rules.pits      // SCENARIOS-27: VIII keeps it from the Ichor Pits (p.91: 6")
+        fun offPits(p: Pos) = pits == null || p in own || g.pitGap(m, Pt.centreOf(p)) > pits.infiltratorGap + Geometry.EPS
+        val bunkers = g.scenario.rules.bunkers?.takeIf { m.side == g.scene.attacker }      // SCENARIOS-28: X keeps the attacker's from the Bunkers (p.95: 8")
+        fun offBunkers(p: Pos) = bunkers == null || p in own || g.bunkersGap(m, Pt.centreOf(p)) > bunkers.infiltratorGap + Geometry.EPS
         val cells = (0 until b.width).flatMap { x -> (0 until b.height).map { y -> Pos(x, y) } }.filter { p ->
-            b.passable(p) && !b.dangerous(p) && g.standHeight(p, m) == 0 && !taken(g, p, m) && clearOf(p) &&
+            b.passable(p) && !b.dangerous(p) && g.standHeight(p, m) == 0 && !taken(g, p, m) && clearOf(p) && offPits(p) && offBunkers(p) &&
                 foes.all { f -> g.gapIn(m, p, f, f.pos) >= 8 - Geometry.EPS && !g.seesAt(f, f.pos, m, p) } && unguarded(p) &&
                 (p in own || scouts.none { f -> g.gapIn(m, p, f, f.pos) < 16 - Geometry.EPS })
         }

@@ -1104,6 +1104,13 @@ object TerrainPieces {
         return c.build(name, "Railway wagon: a flat roof 3\" up, sheer sides, a ladder on each long side", kind = FeatureKind.RAISED_GROUND, dress = Dress.WAGON)
     }
 
+    /** SCENARIOS-27: an Ichor Pit, 4" across (VIII, Rulebook p.91: "no more than 5" across"): Difficult Terrain; what its samples do is the scenario's ([Dress.ICHOR_PIT]). */
+    fun ichorPit(name: String = "Ichor pit"): Piece {
+        val c = Canvas(4, 4)
+        for (x in 0..3) for (y in 0..3) if ((x != 0 && x != 3) || (y != 0 && y != 3)) c.put(x, y, Terrain.DIFFICULT)
+        return c.build(name, "Ichor pit: Difficult ground", kind = FeatureKind.SWAMP, dress = Dress.ICHOR_PIT)
+    }
+
     // SCENARIOS-25: the armoured train of Scenario V (Rulebook p.84)
 
     /** A raised embankment, 12" x 20" and 5" high, its long sides facing the zones: its sides are Open terrain (p.84), climbed with no Risky roll ([Dress.EMBANKMENT]). */

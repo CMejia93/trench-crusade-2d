@@ -75,9 +75,11 @@ import tc.engine.sim.Warband
  * 23 (SCENARIOS-25): a train's rules in [ScenarioDto.rules], its doors, crates and gun in [tc.engine.play.MarkerView]. A match saved with 22 still opens.
  * 24 (APP-253): [Fx.leadMs], [HostFrame.LookEvent] and [ClientFrame.Pace.leadMs], the camera before the dice. A match saved with 23 still opens.
  * 25 (APP-255): [Warband.faction] and [Warband.variant]. A match saved with 24 still opens, with none.
- * 26 (SCENARIOS-31): a new kind of [tc.engine.sim.Dress], graves. A match saved with 25 still opens.
+ * 26 (SCENARIOS-27): the pits in [ScenarioDto.rules], [tc.engine.play.MarkerView.count], [tc.engine.sim.ForceCard.side] and [tc.engine.sim.Dress.ICHOR_PIT]. A match saved with 25 still opens.
+ * 27 (SCENARIOS-28): [ScenarioDto.zoneRight] and [BoardDto.zoneRight], the gas mines and the Bunkers in [ScenarioDto.rules], [tc.engine.sim.SceneMarkerKind.CLOUD] and the kinds after it. A match saved with 26 still opens.
+ * 28 (SCENARIOS-31): a new kind of [tc.engine.sim.Dress], graves. A match saved with 27 still opens.
  */
-const val PROTOCOL = 26
+const val PROTOCOL = 28
 
 /** APP-107: a side that has sent nothing for this long sends a Ping, so the other knows the line is alive. */
 const val PING_MS = 15_000L
@@ -264,9 +266,11 @@ const val CLAIM_MS = 120_000L
     val vpPerTenDucatsTaken: Boolean, val mapId: String?, val pointObjectives: List<Pos>, val unscoredDeeds: List<String>,
     val zoneDepth: Int = tc.engine.sim.Maps.ZONE, val infiltratorsNormal: Boolean = false, val valueWins: Boolean = false,
     val rules: tc.engine.sim.ScenarioRules = tc.engine.sim.ScenarioRules(),
+    /** SCENARIOS-28: [Scenario.zoneRight]. */
+    val zoneRight: Int = zoneDepth,
 ) {
-    constructor(s: Scenario) : this(s.id, s.name, s.turns, s.morale, s.objectives, s.vpPerObjectiveEachTurn, s.deedVp, s.vpPerTenDucatsTaken, s.mapId, s.pointObjectives, s.unscoredDeeds, s.zoneDepth, s.infiltratorsNormal, s.valueWins, s.rules)
-    fun scenario(board: Board) = Scenario(id, name, turns, morale, objectives, vpPerObjectiveEachTurn, deedVp, vpPerTenDucatsTaken, valueWins, { board }, mapId, pointObjectives, unscoredDeeds, zoneDepth, infiltratorsNormal, rules)
+    constructor(s: Scenario) : this(s.id, s.name, s.turns, s.morale, s.objectives, s.vpPerObjectiveEachTurn, s.deedVp, s.vpPerTenDucatsTaken, s.mapId, s.pointObjectives, s.unscoredDeeds, s.zoneDepth, s.infiltratorsNormal, s.valueWins, s.rules, s.zoneRight)
+    fun scenario(board: Board) = Scenario(id, name, turns, morale, objectives, vpPerObjectiveEachTurn, deedVp, vpPerTenDucatsTaken, valueWins, { board }, mapId, pointObjectives, unscoredDeeds, zoneDepth, infiltratorsNormal, rules, zoneRight)
 }
 
 /**
@@ -288,10 +292,12 @@ const val CLAIM_MS = 120_000L
     val paving: String = "",
     /** SCENARIOS-29: the kind of place it is ([Board.setting]), drawing only. */
     val setting: tc.engine.sim.Setting = tc.engine.sim.Setting.PLAIN,
+    /** SCENARIOS-28: [Board.zoneRight]. */
+    val zoneRight: Int = zoneDepth,
 ) {
     fun board(): Board {
         fun <T> read(s: String, all: List<T>) = s.map { c -> all.getOrNull(c - 'a') ?: throw SerializationException("no cell of kind $c") }
-        return Board(width, height, read(terrain, Terrain.entries), ground, trenches, obstacles, read(looks, Look.entries), features, smoke, pieces, fire, ladders, elements, guns, zoneDepth, rim, parapet, decks, roads(), setting)
+        return Board(width, height, read(terrain, Terrain.entries), ground, trenches, obstacles, read(looks, Look.entries), features, smoke, pieces, fire, ladders, elements, guns, zoneDepth, rim, parapet, decks, roads(), setting, zoneRight)
     }
     private fun roads(): Map<Pos, Paved> = paving.withIndex().filter { it.value != ' ' }.associate { (i, c) ->
         Pos(i % width, i / width) to Paved(Pavement.entries.getOrNull((c - 'a') / 2) ?: throw SerializationException("no paving of kind $c"), (c - 'a') % 2 == 1)
@@ -302,7 +308,7 @@ const val CLAIM_MS = 120_000L
             fun text(i: (Pos) -> Int) = cells.joinToString("") { ('a' + i(it)).toString() }
             return BoardDto(b.width, b.height, text { b.at(it).ordinal }, cells.map { b.groundAt(it) }, cells.map { b.obstacleAt(it) }, text { b.lookAt(it).ordinal }, b.trenchSections,
                 b.features, cells.filter { b.isSmoke(it) }.toSet(), b.pieces, b.fire, b.ladders, b.elements, b.guns, b.zoneDepth, b.rim, b.parapet, b.decks,
-                if (b.paving.isEmpty()) "" else cells.joinToString("") { p -> b.paving[p]?.let { ('a' + (it.surface.ordinal * 2 + if (it.turned) 1 else 0)).toString() } ?: " " }, b.setting)
+                if (b.paving.isEmpty()) "" else cells.joinToString("") { p -> b.paving[p]?.let { ('a' + (it.surface.ordinal * 2 + if (it.turned) 1 else 0)).toString() } ?: " " }, b.setting, b.zoneRight)
         }
     }
 }

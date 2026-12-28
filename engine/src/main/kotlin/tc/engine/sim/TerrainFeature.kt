@@ -122,6 +122,8 @@ enum class FeatureKind {
     EMBANKMENT,
     /** SCENARIOS-29: what a ruin was, on a table with a [Setting]: field stone, plaster over brick, factory brick, dressed stone; and two landmarks. New ones at the end. */
     COTTAGE, FARMHOUSE, FACTORY, CHURCH, FORT, CROSS, SHRINE,
+    /** SCENARIOS-27: a pit of ichor (VIII, Rulebook p.91). */
+    ICHOR_PIT,
     /** SCENARIOS-31: a row of graves: each cell of its low wall is a headstone. */
     GRAVES }
 

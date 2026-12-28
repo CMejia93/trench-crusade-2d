@@ -53,10 +53,12 @@ class MapLayout(
     val digs: Boolean = true,
     /** SCENARIOS-29: the kind of place it is: drawing only ([Board.setting]). */
     val setting: Setting = Setting.PLAIN,
+    /** SCENARIOS-28: how deep the right Deployment Zone is where the two differ ([Board.zoneRight]); [zone] is then the left one's. */
+    val zoneRight: Int = zone,
 ) {
     /** This layout with some of it changed, its texts kept as they are stored (SCENARIOS-16). */
     fun with(id: String = this.id, name: String = this.name, placements: List<Placement> = this.placements, levels: List<Int> = this.levels, mirror: Boolean = this.mirror, paving: List<Paving> = this.paving, setting: Setting = this.setting) =
-        MapLayout(id, name, w, h, placements, blurbRaw, levels, sceneRaw, logicRaw, madeFor, fixedTournamentLayout, profileId, seed, objectives, zone, mirror, paving, digs, setting)
+        MapLayout(id, name, w, h, placements, blurbRaw, levels, sceneRaw, logicRaw, madeFor, fixedTournamentLayout, profileId, seed, objectives, zone, mirror, paving, digs, setting, zoneRight)
 
     /** The texts of a table of the collection are catalog keys (APP-64): the player reads them in the language in use; a generated or loaded table holds its own text. */
     internal val blurbRaw = blurb; internal val sceneRaw = scene; internal val logicRaw = logic
@@ -156,8 +158,56 @@ object Maps {
         "map.scorched_fields_blurb", levels = listOf(3, 5),
         scene = "map.scorched_fields_scene", logic = "map.scorched_fields_logic", madeFor = listOf("VI"), digs = false,
     )
-    /** SCENARIOS-22: the tables of scenarios whose rules ask for what no other table has: three plain ones, and III's shrine (SCENARIOS-31), where every base reaches the Reliquaries. */
-    val scenarioTables: List<MapLayout> by lazy { listOf(Battlefields.pilgrimShrine, trenchLine, armouredTrain, scorchedFields) }
+    /**
+     * SCENARIOS-27: From Below's own table (Rulebook p.91), a No Man's Land 40" square with 28" between the zones: a quarry dug into what lies under it. The three Ichor
+     * Pits are where the map shows them, with nothing within 1" of one.
+     */
+    val weepingQuarry = MapLayout(
+        "weeping-quarry", "Weeping Quarry", 40, 40, listOf(
+            S(TP.ichorPit(), 18, 5, "pit"),
+            Placement(TP.ichorPit(), 18, 18, central = true, id = "pit-mid"),
+            S(TP.mesa(6, 4, 3, "Quarry shelf"), 16, 11, "shelf"),
+            S(TP.objectiveRuin(8, 6, 0, "Quarry house"), 8, 2, "house"),
+            S(TP.scaffoldTower(5, 5), 9, 12, "scaffold"),
+            S(TP.gunDeck(6, 4), 8, 32, "deck"),
+            S(TP.masonryWall(6, 4), 14, 20, "wall"),
+            S(TP.craterField(4, 3), 8, 21, "craters"),
+            S(TP.supplyDump(), 10, 27, "dump"),
+            S(TP.crateStack(), 15, 28, "stones"),
+            S(TP.sandbagsV(4), 12, 17, "bags"),
+            S(TP.masonryWall(6, 4), 24, 4, "screen"),
+            S(TP.crateStack(), 18, 0, "blocks"),
+            S(TP.crateStack(), 23, 23, "slabs"),
+        ),
+        "map.weeping_quarry_blurb", levels = listOf(3, 5),
+        scene = "map.weeping_quarry_scene", logic = "map.weeping_quarry_logic", madeFor = listOf("VIII"),
+    )
+    /**
+     * SCENARIOS-28: Don't Breathe's own table (Rulebook p.94), 48" square, with the zones as deep as the book has them: the attacker's 10", bare; the defender's 18", with six
+     * Trench sections and four pillboxes (its Bunkers) between them and nothing else; 20" of No Man's Land, the same turned half way round.
+     */
+    val gasLine: MapLayout = run {
+        val left = 10; val right = 18; val side = 48
+        val sections = listOf(0, 19, 38).flatMapIndexed { row, y -> listOf(31, 40).mapIndexed { col, x -> Placement(TP.trenchWork(), x, y, id = "$ZONE_TRENCH_ID${2 * row + col + 1}", single = true) } }
+        val bunkers = listOf(12, 31).flatMapIndexed { row, y -> listOf(31, 40).mapIndexed { col, x -> Placement(BattlefieldPieces.pillbox(5, "Bunker").turned(3), x, y, id = "bunker-${2 * row + col + 1}", single = true) } }
+        fun both(p: Placement) = listOf(Placement(p.piece, p.x, p.y, id = "${p.id}-a", single = true), Placement(p.piece.rotated180(), left + side - right - p.x - p.piece.w, side - p.y - p.piece.h, id = "${p.id}-b", single = true))
+        MapLayout(
+            "gas-line", "Gas Line", side, side, sections + bunkers + listOf(
+                S(TP.objectiveRuin(8, 6, 0, "Ruined farm"), 11, 13, "farm"),
+                S(TP.scaffoldTower(5, 5), 21, 20, "tower"),
+                S(TP.gunDeck(6, 4), 12, 3, "deck"),
+                S(TP.rubbleHeap(1, "Rubble spill"), 21, 3, "rubble"),
+                S(TP.sandbagsV(4), 13, 22, "bags"),
+                S(TP.craterField(4, 3), 21, 9, "craters"),
+                S(PlacePieces.building("gardeners-lodge").with(name = "Ruined house"), 11, 30, "house"),
+                S(BattlefieldPieces.shatteredTrunk(group = true), 18, 9, "trunks"),
+            ).flatMap(::both),
+            "map.gas_line_blurb", levels = listOf(3, 5),
+            scene = "map.gas_line_scene", logic = "map.gas_line_logic", madeFor = listOf("X"), zone = left, mirror = false, digs = false, zoneRight = right,
+        )
+    }
+    /** SCENARIOS-22: the tables of scenarios whose rules ask for what no other table has: plain ones, and III's shrine (SCENARIOS-31), where every base reaches the Reliquaries. */
+    val scenarioTables: List<MapLayout> by lazy { listOf(Battlefields.pilgrimShrine, trenchLine, armouredTrain, scorchedFields, weepingQuarry, gasLine) }
 
     /** A generated table of the collection: a profile and a seed, with a name and texts of its own (catalog keys). Its seed gives a legal table at the first attempt. */
     class Preset(val id: String, val name: String, val profile: MapProfile, val seed: Long)
@@ -185,7 +235,7 @@ object Maps {
     }
     private fun relabel(l: MapLayout, pr: Preset): MapLayout {
         val key = "map." + pr.id.replace('-', '_')
-        return MapLayout(pr.id, pr.name, l.w, l.h, l.placements, key + "_blurb", l.levels, key + "_scene", l.logicRaw, l.madeFor, l.fixedTournamentLayout, l.profileId, l.seed, l.objectives, l.zone, l.mirror, l.paving, l.digs, l.setting)
+        return MapLayout(pr.id, pr.name, l.w, l.h, l.placements, key + "_blurb", l.levels, key + "_scene", l.logicRaw, l.madeFor, l.fixedTournamentLayout, l.profileId, l.seed, l.objectives, l.zone, l.mirror, l.paving, l.digs, l.setting, l.zoneRight)
     }
 
     /** The table Claim No Man's Land is played on unless another is picked. */
@@ -287,7 +337,7 @@ object Maps {
         // SCENARIOS-5 P3: a book-deep zone (6") is dug as a trench (Rulebook p.31, p.77). SCENARIOS-12: the whole zone is its corridor, behind a parapet
         // added past the zone below. The trench breaks at two 3" gaps a quarter of the way in from each end, where models walk out on level ground, and on
         // the rows where a piece other than small scatter stands in either zone; scatter stands in the corridor ([isCorridorScatter]). A run under 6" stays open ground
-        fun scatterAt(x: Int, y: Int) = owner[y * l.w + x].let { o -> o >= 0 && drafts[o].cells.all { it.x < l.zone || it.x >= l.w - l.zone } && isCorridorScatter(drafts[o].piece) }
+        fun scatterAt(x: Int, y: Int) = owner[y * l.w + x].let { o -> o >= 0 && drafts[o].cells.all { it.x < l.zone || it.x >= l.w - l.zoneRight } && isCorridorScatter(drafts[o].piece) }
         fun pieceAt(x: Int, y: Int) = owner[y * l.w + x] >= 0 && !scatterAt(x, y)
         val trenchRuns = if (l.zone >= ZONE && l.digs) zoneTrenchRuns(l.h, l.zone) { y -> (0 until l.zone).any { x -> pieceAt(x, y) || pieceAt(l.w - 1 - x, l.h - 1 - y) } } else emptyList()
         for ((k, run) in trenchRuns.withIndex()) {
@@ -320,7 +370,7 @@ object Maps {
         val paved = HashMap<Pos, Paved>()
         for (r in l.paving) for (y in r.y until r.y + r.h) for (x in r.x until r.x + r.w) Pos(x, y).let { if (x in 0 until l.w && y in 0 until l.h && it !in dug) paved[it] = Paved(r.surface, r.turned) }
         val rim = rimOf(l)
-        if (rim == 0) return Board(l.w, l.h, t.toList(), ht.toList(), sections, ob.toList(), lk.toList(), features, smoke, ladders = ladders, zoneDepth = l.zone, decks = decks, paving = paved, setting = l.setting)
+        if (rim == 0) return Board(l.w, l.h, t.toList(), ht.toList(), sections, ob.toList(), lk.toList(), features, smoke, ladders = ladders, zoneDepth = l.zone, decks = decks, paving = paved, setting = l.setting, zoneRight = l.zoneRight)
         // SCENARIOS-11: the battlefield is painted [rim] columns in from each side edge; the rim beyond it is the zone trench's outer bank, a 3" bank no
         // model enters (Terrain.WALL) and no part of the battlefield. SCENARIOS-12: [PARAPET] columns go in past each zone, before No Man's Land: the zone
         // trench's inner bank on its rows ([TerrainPieces.zoneParapet]); on the other rows level ground, or the piece that stands across the zone's front
@@ -328,7 +378,7 @@ object Maps {
         val bw = l.w + 2 * rim + 2 * par
         // the layout column of each board column; -1 the rim, -2 the left parapet, -3 the right one
         val src = IntArray(bw) { -1 }
-        run { var bx = rim; for (x in 0 until l.w) { if (x == l.zone || x == l.w - l.zone) repeat(par) { src[bx++] = if (x == l.zone) -2 else -3 }; src[bx++] = x } }
+        run { var bx = rim; for (x in 0 until l.w) { if (x == l.zone || x == l.w - l.zoneRight) repeat(par) { src[bx++] = if (x == l.zone) -2 else -3 }; src[bx++] = x } }
         val toBoard = IntArray(l.w); for (bx in 0 until bw) if (src[bx] >= 0) toBoard[src[bx]] = bx
         fun sh(p: Pos) = Pos(toBoard[p.x], p.y, p.up)
         val wt = ArrayList<Terrain>(bw * l.h); val wh = ArrayList<Int>(bw * l.h); val wo = ArrayList<Int>(bw * l.h); val wl = ArrayList<Look>(bw * l.h)
@@ -360,8 +410,8 @@ object Maps {
             bank[c]?.let { w -> wt += w.t; wh += w.h; wo += w.ob; wl += w.look; continue }
             if (x >= 0) { val i = y * l.w + x; wt += t[i]; wh += ht[i]; wo += ob[i]; wl += lk[i]; continue }
             if (x == -1) { wt += Terrain.WALL; wh += RIM_HEIGHT; wo += 0; wl += Look.NONE; continue }
-            val zx = if (x == -2) l.zone - 1 else l.w - l.zone          // the zone's front column beside it
-            val sx = if (x == -2) l.zone else l.w - l.zone - 1          // No Man's Land's column beside it
+            val zx = if (x == -2) l.zone - 1 else l.w - l.zoneRight     // the zone's front column beside it
+            val sx = if (x == -2) l.zone else l.w - l.zoneRight - 1     // No Man's Land's column beside it
             val o = owner[y * l.w + zx]
             if (o >= 0 && o == owner[y * l.w + sx]) {
                 val i = y * l.w + zx; wt += t[i]; wh += ht[i]; wo += ob[i]; wl += lk[i]; stretched.getOrPut(o) { HashSet() } += c
@@ -373,12 +423,12 @@ object Maps {
         // a road goes on over the level ground between a zone and No Man's Land where it is paved on both sides
         val wpaved = paved.entries.associateTo(HashMap()) { (p, v) -> sh(p) to v }
         for (y in 0 until l.h) for (bx in 0 until bw) if ((src[bx] == -2 || src[bx] == -3) && Pos(bx, y) !in bank) {
-            val x = if (src[bx] == -2) l.zone else l.w - l.zone
+            val x = if (src[bx] == -2) l.zone else l.w - l.zoneRight
             paved[Pos(x, y)]?.let { if (paved[Pos(x - 1, y)] == it) wpaved[Pos(bx, y)] = it }
         }
         // a thick section stands on No Man's Land's first columns too
         wpaved.keys.removeAll(bank.keys)
-        return Board(bw, l.h, wt, wh, sections.map { s -> s.map(::sh) }, wo, wl, wf, wsmoke, ladders = wladders, zoneDepth = l.zone, rim = rim, parapet = par, decks = decks.mapKeys { sh(it.key) }, paving = wpaved, setting = l.setting)
+        return Board(bw, l.h, wt, wh, sections.map { s -> s.map(::sh) }, wo, wl, wf, wsmoke, ladders = wladders, zoneDepth = l.zone, rim = rim, parapet = par, decks = decks.mapKeys { sh(it.key) }, paving = wpaved, setting = l.setting, zoneRight = l.zoneRight)
     }
 
     /** SCENARIOS-11: the rim a table of book zones (6") gets beyond each side edge of its battlefield, 2" (SCENARIOS-14); a table saved with 3" zones has none. */
@@ -389,7 +439,8 @@ object Maps {
     /** SCENARIOS-12 (Christian, 2026-12-21): the parapet between each book zone and No Man's Land, 2" wide (SCENARIOS-14) and [PARAPET_HEIGHT] high on the trench's rows. */
     const val PARAPET = 2
     const val PARAPET_HEIGHT = 3
-    fun parapetOf(l: MapLayout): Int = if (l.zone >= ZONE) PARAPET else 0
+    /** SCENARIOS-28: none on a table whose zones differ (X, Rulebook p.94): nothing is dug there and the 20" between its zones are the book's own. */
+    fun parapetOf(l: MapLayout): Int = if (l.zone >= ZONE && l.zoneRight == l.zone) PARAPET else 0
     /** SCENARIOS-14 (Christian, 2026-12-22): a section of parapet is 2"-4" thick ([wallThickness]); what is over [PARAPET] stands on No Man's Land. */
     const val MAX_WALL = 4
     /** SCENARIOS-14 (Christian, 2026-12-22): the clear ground, in inches, kept between a trench (a zone's wall or a dug one) and any other terrain. */
@@ -409,7 +460,7 @@ object Maps {
     /** SCENARIOS-12: the board cell of a layout cell (the rim, and a parapet past each zone, added). */
     fun toBoard(l: MapLayout, p: Pos): Pos {
         val r = rimOf(l); val par = parapetOf(l)
-        return Pos(p.x + r + (if (p.x >= l.zone) par else 0) + (if (p.x >= l.w - l.zone) par else 0), p.y, p.up)
+        return Pos(p.x + r + (if (p.x >= l.zone) par else 0) + (if (p.x >= l.w - l.zoneRight) par else 0), p.y, p.up)
     }
     /** SCENARIOS-12: the id prefix of the parapets' features, "zone-parapet-1-a" and its twin "zone-parapet-1-b". */
     const val ZONE_PARAPET_ID = "zone-parapet-"
@@ -425,9 +476,9 @@ object Maps {
 
     /**
      * The gap rows of a zone trench on a table [h] high: two 3" gaps a quarter of the way in from each end, the same turned half way round. SCENARIOS-25: and one in the
-     * middle where the bank between them would be longer than 12" (Rulebook p.31: a trench's raised ground is 4" to 12" long), on a 48" table.
+     * middle where the bank between them would be longer than 12" (Rulebook p.31: a trench's raised ground is 4" to 12" long), on a 48" table. SCENARIOS-27: on a 40" one the two lie 1" further in, so that the middle bank is 12".
      */
-    fun zoneTrenchGaps(h: Int): Set<Int> = ((h / 4 until h / 4 + 3) + (if (h - 2 * (h / 4 + 3) > 12) ((h - 3) / 2 until h / 2) else IntRange.EMPTY)).flatMap { listOf(it, h - 1 - it) }.toSet()
+    fun zoneTrenchGaps(h: Int): Set<Int> = (h / 4 + (if (h == 40) 1 else 0)).let { at -> (at until at + 3) + (if (h - 2 * (at + 3) > 12) ((h - 3) / 2 until h / 2) else IntRange.EMPTY) }.flatMap { listOf(it, h - 1 - it) }.toSet()
 
     /** The rows of the left zone's trench runs: rows clear of [blocked] rows and the gaps, in runs of at least 6. */
     fun zoneTrenchRuns(h: Int, zone: Int, blocked: (Int) -> Boolean): List<IntRange> {

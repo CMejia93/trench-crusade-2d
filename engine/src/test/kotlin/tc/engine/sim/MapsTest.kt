@@ -12,9 +12,9 @@ class MapsTest {
     private fun cells(b: Board) = (0 until b.width).flatMap { x -> (0 until b.height).map { y -> Pos(x, y) } }
     private fun ground(b: Board) = cells(b).map { b.groundAt(it) }.toSet()
 
-    /** SCENARIOS-21: all but the places, whose buildings stand once, and Trench Warfare's table, whose sides differ (SCENARIOS-24). */
+    /** SCENARIOS-21: all but the places, whose buildings stand once, and Trench Warfare's table, whose sides differ (SCENARIOS-24), as Don't Breathe's do (SCENARIOS-28). */
     @Test fun everyLayoutBuildsAndThoseMadeOfTwinsAreHalfTurnSymmetric() {
-        assertEquals(Maps.places + Maps.trenchLine, Maps.all.filterNot { it.mirror })
+        assertEquals((Maps.places + Maps.trenchLine + Maps.gasLine).toSet(), Maps.all.filterNot { it.mirror }.toSet())
         for (l in Maps.all) {
             val b = Maps.board(l)
             if (!l.mirror) continue
@@ -44,7 +44,7 @@ class MapsTest {
     // SCENARIOS-5, Rulebook p.79, p.93, p.96, p.98: a 36" square with a 6" zone along each side edge and 24" between them
     @Test fun everyMapIsTheBooks36InchSquareWith24InchesBetweenTheZones() {
         // SCENARIOS-26: Dragon Hunt's is 40" with 28" between them (p.86)
-        for (l in Maps.all - Maps.scorchedFields) {
+        for (l in Maps.all - Maps.scorchedFields - Maps.weepingQuarry - Maps.gasLine) {   // 40": DragonTest, FromBelowTest; 48" with the book's zones: DontBreatheTest
             val b = Maps.board(l)
             // SCENARIOS-14: inside a 2" rim on each side edge, a 2" parapet past each zone (44" board, 36" layout)
             val size = if (l === Maps.armouredTrain) 48 else 36   // SCENARIOS-25, Rulebook p.84: the size is all that differs
@@ -52,7 +52,7 @@ class MapsTest {
             assertEquals(Triple(size + 8, 2, 2), Triple(b.width, b.rim, b.parapet), l.id)
             assertEquals(size - 12, b.stripRight - b.stripLeft + 1, l.id)
         }
-        for (sc in Scenario.all - Scenario.VI) { val side = if (sc === Scenario.V) 48 else 36; assertEquals(side to side, sc.board().let { it.layoutWidth to it.height }, "${sc.id} uses another table") }
+        for (sc in Scenario.all - Scenario.VI - Scenario.VIII - Scenario.X) { val side = if (sc === Scenario.V) 48 else 36; assertEquals(side to side, sc.board().let { it.layoutWidth to it.height }, "${sc.id} uses another table") }
     }
 
     // SCENARIOS-5: terrain may stand in a zone (Rulebook p.77), but most of each zone stays clear flat ground for setting up
@@ -309,12 +309,12 @@ class MapPickerTest {
 
     @Test fun scenarioIWithObjectivesOnlyFitsTablesWhereTheyAreClear() {
         // the tables built for it carry their five objective pieces, the High Ground's five too; a table with bare points fits only where they are clear
-        assertEquals(setOf("town-square", "factory", "train-station", "canal-docks", "command-post", "old-front-line", "tank-graveyard", "mine-crater", "pilgrim-shrine", "trench-line", "derailed-train", "scorched-fields"), Maps.all.filter { Scenario.I.misfit(it) != null }.map { it.id }.toSet(), "SCENARIOS-21: the places with no markers; SCENARIOS-24: the table of Trench Warfare")
+        assertEquals(setOf("town-square", "factory", "train-station", "canal-docks", "command-post", "old-front-line", "tank-graveyard", "mine-crater", "pilgrim-shrine", "trench-line", "derailed-train", "scorched-fields", "weeping-quarry", "gas-line"), Maps.all.filter { Scenario.I.misfit(it) != null }.map { it.id }.toSet(), "SCENARIOS-21: the places with no markers; SCENARIOS-24: the table of Trench Warfare")
         assertTrue(Scenario.I.misfit(TestTables.brokenManors) != null, "SCENARIOS-22: the table of Hunt for Heroes has four objectives")
         val wire = MapLayout("wired", "Wired", 36, 36, listOf(Placement(TerrainPieces.redoubt(6), 15, 15, central = true)))
         assertTrue(Scenario.I.misfit(wire) != null, "a redoubt stands on the middle objective")
         assertEquals(null, Scenario.I.misfit(MapLayout("bare", "Bare", 36, 36, emptyList())))
-        for (sc in listOf(Scenario.IX, Scenario.XII, Scenario.SKIRMISH)) assertTrue((Maps.all - Maps.armouredTrain - Maps.scorchedFields).all { sc.misfit(it) == null })   // SCENARIOS-25: 48", SCENARIOS-26: 40"
+        for (sc in listOf(Scenario.IX, Scenario.XII, Scenario.SKIRMISH)) assertTrue((Maps.all - Maps.armouredTrain - Maps.scorchedFields - Maps.weepingQuarry - Maps.gasLine).all { sc.misfit(it) == null })   // SCENARIOS-25: 48", SCENARIOS-26: 40"
     }
 
     @Test fun everyTableHasASceneAndALogicAndIsBuiltForAMode() {
@@ -347,7 +347,7 @@ class MapPickerTest {
             assertTrue(left >= 2 && right >= 2, "${l.id}: $left raidable sections at the left edge, $right at the right")
         }
         // SCENARIOS-12: every book table has its zone trenches, so the deed can be scored on any of them; Trench Warfare's has none on the attacker's side (Rulebook p.82), and the setup says so
-        for (l in Maps.all - Maps.trenchLine - Maps.scorchedFields) assertEquals(null, Scenario.IX.advice(l), l.id)
+        for (l in Maps.all - Maps.trenchLine - Maps.scorchedFields - Maps.gasLine) assertEquals(null, Scenario.IX.advice(l), l.id)
         assertEquals(null, Scenario.XII.advice(Places.factory))
     }
 

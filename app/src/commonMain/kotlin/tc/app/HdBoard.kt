@@ -76,9 +76,11 @@ import tc.engine.play.ViewState
 import tc.engine.play.ViewInsets
 import tc.engine.play.ModelView
 import tc.engine.sim.Board
+import tc.engine.sim.GAS_REACH
 import tc.engine.sim.Geometry
 import tc.engine.sim.MARKER_MM
 import tc.engine.sim.Pos
+import tc.engine.sim.SceneMarkerKind
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.exp
@@ -257,6 +259,7 @@ internal fun HdBoardPane(
             renderer.setCut(cut)
             renderer.setBoard(board, view.batteries.filter { it.fired }.flatMapTo(HashSet()) { it.cells }, leftOut)
             renderer.setHaze(view.smoke, board)
+            renderer.setGas(gasClouds(view).map { it.x.toDouble() to it.y.toDouble() }, board)   // SCENARIOS-28
             renderer.setHighlights(overlays, hdMarks(overlays), board)
             renderer.setObjectives(ringKey, rings, board)
             renderer.setBaseDiscs(baseDiscs(view, filled), board)
@@ -504,7 +507,7 @@ internal fun HdBoardPane(
     }
     // APP-95: placing your models starts from behind your zone, facing the opponent's, once; later the view is the player's
     var deployShown by remember { mutableStateOf(false) }
-    fun deployView() = tc.deployment(ownLeft(), board.zoneDepth + board.rim + board.parapet, paneW.toDouble(), paneH.toDouble(), latestInsets())
+    fun deployView() = tc.deployment(ownLeft(), board.zoneOn(ownLeft()) + board.rim + board.parapet, paneW.toDouble(), paneH.toDouble(), latestInsets())
     LaunchedEffect(deploying, paneW > 0f && paneH > 0f) {
         if (!deploying || deployShown || paneW <= 0f || paneH <= 0f) return@LaunchedEffect
         repeat(2) { androidx.compose.runtime.withFrameNanos { } }   // the row of models has been laid out
@@ -800,6 +803,10 @@ private fun DrawScope.drawHdOverlay(
         val c = if (k.owner < 0) P.gold else SideColors.side(k.owner == 0)
         val rim = (0..20).mapNotNull { i -> val q = 2 * PI * i / 20; pt(k.x + r * cos(q), y, k.y + r * sin(q)) }
         for (i in 1 until rim.size) drawLine(c, rim[i - 1], rim[i], 2.dp.toPx())
+        if (k.kind == SceneMarkerKind.CLOUD) {      // SCENARIOS-28: how far its gas reaches
+            val far = (0..40).mapNotNull { i -> val q = 2 * PI * i / 40; pt(k.x + GAS_REACH * cos(q), y, k.y + GAS_REACH * sin(q)) }
+            for (i in 1 until far.size) drawLine(GAS_EDGE, far[i - 1], far[i], 1.dp.toPx())
+        }
         pt(k.x.toDouble(), y + 0.5, k.y.toDouble())?.let { sceneMarker(k, it, 10.dp.toPx(), TextPen()) }
     }
 

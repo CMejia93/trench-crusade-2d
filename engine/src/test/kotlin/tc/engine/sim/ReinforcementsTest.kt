@@ -157,7 +157,7 @@ class ReinforcementsTest {
     @Test fun `scenarios without a limit deploy everybody and roll nothing more`() {
         for (sc in Scenario.all.filter { it.rules.deployCap == 0 }) {
             val g = auto(sc, band(9), band(9)); assertTrue(g.models.all { it.onTable || it.benched || it === g.dragon }, sc.id); assertNull(g.placesLeft(0))
-            val train = if (sc === Scenario.V) setOf(SceneMarkerKind.DOOR) else emptySet()   // SCENARIOS-25: its wagon doors are there from the start (p.84)
+            val train = if (sc === Scenario.V) setOf(SceneMarkerKind.DOOR) else if (sc === Scenario.VIII) setOf(SceneMarkerKind.PIT) else emptySet()   // SCENARIOS-25: its wagon doors are there from the start (p.84)
             assertEquals(train, g.scene.markers.map { it.kind }.toSet(), sc.id)
         }
     }

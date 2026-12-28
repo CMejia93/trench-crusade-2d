@@ -123,18 +123,18 @@ class ZoneTrenchTest {
     }
 
     /** SCENARIOS-25 (Christian, 2026-12-26: "The deployment zone are always 6 inches deep"): a 48" table has the 36" tables' zones, and a third gap so no bank is over 12" long (Rulebook p.31). */
-    @Test fun `a 48 inch table has the same 6 inch zone trenches`() {
+    @Test fun `a 48 or 40 inch table has the same 6 inch zone trenches`() {
         val made = (1L..3L).map { (MapGenerator.generate(MapProfile.SQUARE_48, it) as MapGenSuccess).layout }
-        for (l in made + Maps.armouredTrain) {
+        for (l in made + Maps.armouredTrain + Maps.weepingQuarry) {
             val b = Maps.board(l)
-            assertEquals(listOf(6, 2, 2, 36), listOf(b.zoneDepth, b.rim, b.parapet, b.stripRight - b.stripLeft + 1), l.id)
+            assertEquals(listOf(6, 2, 2, if (l === Maps.weepingQuarry) 28 else 36), listOf(b.zoneDepth, b.rim, b.parapet, b.stripRight - b.stripLeft + 1), l.id)
             val trenches = b.features.filter { Maps.isZoneTrench(it) }
-            assertEquals(8, trenches.size, l.id); assertEquals(8, b.features.count { Maps.isParapet(it) }, l.id)
+            val n = if (l === Maps.weepingQuarry) 6 else 8; assertEquals(n, trenches.size, l.id); assertEquals(n, b.features.count { Maps.isParapet(it) }, l.id)
             for (t in trenches) {
-                assertEquals(if (t.cells.first().x < 28) (2..7).toSet() else (48..53).toSet(), t.cells.map { it.x }.toSet(), l.id)
+                assertEquals(if (t.cells.first().x < 28) (2..7).toSet() else (b.stripRight + 3..b.stripRight + 8).toSet(), t.cells.map { it.x }.toSet(), l.id)
                 assertTrue(t.cells.map { it.y }.toSet().size in 6..12, l.id)
             }
-            for (y in Maps.zoneTrenchGaps(48)) for (x in 2 until 10) for (p in listOf(Pos(x, y), Pos(55 - x, 47 - y))) assertTrue(b.heightAt(p) == 0 && b.passable(p), "${l.id} $p is a way out")
+            for (y in Maps.zoneTrenchGaps(b.height)) for (x in 2 until 10) for (p in listOf(Pos(x, y), Pos(b.width - 1 - x, b.height - 1 - y))) assertTrue(b.heightAt(p) == 0 && b.passable(p), "${l.id} $p is a way out")
         }
         assertEquals(setOf(9, 10, 11, 24, 25, 26), Maps.zoneTrenchGaps(36), "a 36\" table keeps its two")
     }

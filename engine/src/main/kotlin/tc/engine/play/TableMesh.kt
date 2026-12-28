@@ -158,6 +158,7 @@ object TableMeshes {
     private fun dressed(board: Board, p: Pos): Ground? {
         val f = board.featureAt(p); val g = board.groundAt(p)
         val place = TableLook.of(board)
+        if (f?.dress == Dress.ICHOR_PIT) return if (board.at(p) == Terrain.DIFFICULT) Ground(Surface.WATER, 0x24393A, 0x5A1E22) else null      // SCENARIOS-27
         if (place != null) when (f?.dress) {
             // SCENARIOS-29: what was thrown up is the place's own ground; a dugout's roof is earth, not a box lid
             Dress.CRATER -> return Ground(place.b.surface, place.b.plain, shaded(place.b.plain, 1.0 - 0.13 * (-g).coerceIn(0, 3)))

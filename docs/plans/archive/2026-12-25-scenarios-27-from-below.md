@@ -37,3 +37,19 @@ Tests, failing first: both sides halved, by ducats and by models; one person and
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| Thread, Opus | 2026-12-28T01:21:00-05:00 | 2026-12-28T02:08:00-05:00 | 47m | PR 335 | done, SCENARIOS-32 included |
+
+Started 2026-12-28T01:21:00-05:00 · Resolved 2026-12-28T02:08:00-05:00 · Elapsed 47m · Active 47m
+
+## Outcome (2026-12-28)
+- **Intent:** VIII From Below, where both sides halve their Force and fetch Ichor Samples from three pits (SCENARIOS-32 folded in).
+- **Applied solution** (PR 335):
+  - `sim/FromBelow.kt`: the pits, Volatile Reaction, the four ACTIONS (Take, Trade, Steal, Secure), the Victory Points, five new deeds and the AI. It hangs on `ScenarioRules.pits`; pits and samples are scene markers with a `count`.
+  - `HalvedForce.BOTH`: `settleForce` asks each side in turn and applies both answers together, so the second side sees neither the log line nor the models left out.
+  - Table Weeping Quarry (`Maps.weepingQuarry`), 40" x 40" with 6" zones and dug zone trenches. No row of it is open from zone to zone. On a 40" table the gaps of the zone trench lie 1" further in, so that the middle bank is 12".
+  - App: the ring and count of a pit, the vial of a carrier or a pile, red ichor in 2D and 3D, the Force sheet that names its side. `PROTOCOL` 26; matches saved with 25 still open.
+  - Tests: `FromBelowTest` (one per rule, with its page, and the two Force sheets), VIII in `LoopbackMatchTest`, a match saved between the two answers in `SavedMatchTest`, both sheets with the curtain in `PassAndPlayTest`. Focused quick suite 1,462 passed, slow classes of the feature 67, app tests 582.
+- **Measured, games between the AIs with sides swapped:** the first weights secured 10 samples in 48 games and left 26 draws. With the weights chosen (160 games a run) they secure about 1.5 to 2 a game, and the two sides win alike.
+- **Differences from the plan:** the AI heads home with one sample, not two, since 5 Turns seldom leave time for a second trip. The whole-game test is in the quick suite (two games), with no slow class of its own.
+- **Left out:** the AI often stays beside a pit after taking a sample (SIM-67, finding). The 3D view was not looked at, only 2D.
+- **Phone test:** smoke check, step 2.
