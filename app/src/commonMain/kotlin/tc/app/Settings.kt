@@ -97,7 +97,8 @@ object Settings {
     var keepAwake = true; private set
     /** APP-206: the 3D table is drawn at 0.75 of the resolution, without ambient occlusion. A very hot phone turns it on for a match ([HeatGuard]). */
     var batterySaver = false; private set
-    var immersive = true; private set
+    private val immersiveState = mutableStateOf(true)
+    val immersive: Boolean get() = immersiveState.value
     var landscape = false; private set
     // ----- defaults for new matches and simulations
     var style: Personality = Personality.BALANCED; private set
@@ -138,7 +139,7 @@ object Settings {
         suffering = runCatching { SufferingMode.valueOf((sp.string("suffering") ?: "ASK") ?: "ASK") }.getOrDefault(SufferingMode.ASK)
         keepAwake = (sp.bool("keepAwake") ?: true)
         batterySaver = (sp.bool("batterySaver") ?: false)
-        immersive = (sp.bool("immersive") ?: true)
+        immersiveState.value = (sp.bool("immersive") ?: true)
         landscape = (sp.bool("landscape") ?: false)
         style = STYLES.firstOrNull { it.name == (sp.string("style") ?: "") } ?: Personality.BALANCED
         ducats = (sp.int("ducats") ?: tc.engine.roster.Rosters.MIN_BUDGET).takeIf { tc.engine.roster.Format.byKey(it) != null } ?: tc.engine.roster.Rosters.MIN_BUDGET
@@ -176,7 +177,7 @@ object Settings {
     fun setShowAllAuras(v: Boolean) { showAllAuras = v; p()?.put("showAllAuras", v) }
     fun setKeepAwake(v: Boolean) { keepAwake = v; p()?.put("keepAwake", v) }
     fun setBatterySaver(v: Boolean) { batterySaver = v; p()?.put("batterySaver", v) }
-    fun setImmersive(v: Boolean) { immersive = v; p()?.put("immersive", v) }
+    fun setImmersive(v: Boolean) { immersiveState.value = v; p()?.put("immersive", v) }
     fun setLandscape(v: Boolean) { landscape = v; p()?.put("landscape", v) }
     fun setStyle(v: Personality) { style = v; p()?.put("style", v.name); Holder.setupStyle = v }
     fun setDucats(v: Int) { ducats = v; p()?.put("ducats", v); Holder.setupDucats = v }

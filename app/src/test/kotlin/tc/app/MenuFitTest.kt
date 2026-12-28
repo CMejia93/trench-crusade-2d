@@ -131,4 +131,8 @@ class MenuFitTest {
     @Test @Config(qualifiers = "w360dp-h640dp") fun smallPortraitOffline() = check(wide = false, match = false, lang = Lang.ES, online = false)
     @Test @Config(qualifiers = "w360dp-h640dp") fun smallPortraitWithAMatch() = check(wide = false, match = true)
     @Test @Config(qualifiers = "w360dp-h640dp") fun smallPortraitWithAMatchOffline() = check(wide = false, match = true, online = false)
+    /** APP-264: a landscape phone with the status and navigation bars' room taken off still does not scroll. */
+    @Test @Config(qualifiers = "w640dp-h336dp-land") fun lowLandscape() = check(wide = true, match = true, lang = Lang.ES, update = true, campaign = true)
+    @Test @Config(qualifiers = "w800dp-h312dp-land") fun lowerLandscape() = check(wide = true, match = false, campaign = true)
+    @Test @Config(qualifiers = "w640dp-h300dp-land") fun lowestLandscape() = check(wide = true, match = true, update = true, campaign = true)
 }

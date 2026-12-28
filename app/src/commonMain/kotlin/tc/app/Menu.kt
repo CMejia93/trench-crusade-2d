@@ -72,7 +72,7 @@ internal data class MenuModel(val main: List<Tile>, val more: List<Tile>, val lo
 }
 
 /**
- * APP-148, APP-233: the main menu, filling the screen with no scrolling (a page scroll only below [fitsWithoutScroll]). Wide (landscape phone): a
+ * APP-148, APP-233: the main menu, filling the screen with no scrolling (a page scroll only below [fitsWithoutScroll], or 300 dp of height when wide). Wide (landscape phone): a
  * slim title strip, a row of the large buttons and a row of the small ones. Narrow (portrait): a compact header, the four large buttons two by two
  * (three, with no Play online, stacked), then the small ones two to a row, a last one alone filling its row. [online]: whether Play online is there.
  */
@@ -84,9 +84,10 @@ fun MenuScreen(online: Boolean = rememberDevice().relay != null, campaign: Boole
     val waiting = remember { if (online) OnlineStore.read(device)?.opponent else null }
     val model = MenuModel.of(saved, newest, device.hidden, online = online, waiting = waiting, campaign = campaign)
     BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding().displayCutoutPadding()) {
-        val fits = fitsWithoutScroll(maxWidth, maxHeight)
         val short = maxHeight < 720.dp
         val wide = lobbyIsWide(maxWidth, maxHeight)
+        // APP-264: the two rows of a landscape menu share less height than other screens need (bars kept on, or a large display size)
+        val fits = fitsWithoutScroll(maxWidth, maxHeight) || wide && maxWidth >= 640.dp && maxHeight >= 300.dp
         val two = model.main.size == 4
         val tight = !wide && short && !two   // seven rows on a short screen: narrower gaps, and a lower last row
         val body = Modifier.fillMaxSize().then(if (fits) Modifier else Modifier.verticalScroll(rememberScrollState())).padding(8.dp)

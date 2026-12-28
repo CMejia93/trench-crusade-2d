@@ -70,6 +70,20 @@ interface Prefs {
     fun clear()
 }
 
+/**
+ * APP-264: who wants the system bars hidden. They come back only when nobody does, and [later], so a match that takes over from a menu (or a menu
+ * from a match) never shows them in between.
+ */
+internal class BarsHold(private val hide: () -> Unit, private val show: () -> Unit, private val later: (() -> Unit) -> Unit) {
+    private var holds = 0
+    fun hold(): () -> Unit {
+        holds++
+        hide()
+        var held = true
+        return { if (held) { held = false; if (--holds == 0) later { if (holds == 0) show() } } }
+    }
+}
+
 /** What only the platform can do for a screen; the web page and the Android activity each provide one ([LocalPlatform]). */
 interface AppPlatform {
     /** APP-121: keeps a game stopped by an error as the last crash. */
@@ -78,6 +92,8 @@ interface AppPlatform {
     fun copyCrash(text: String) {}
     /** A match starts: landscape, full screen and the screen kept on as the options say; returns what undoes it when the match screen goes. */
     fun holdForMatch(landscape: Boolean, immersive: Boolean, keepAwake: Boolean): () -> Unit = {}
+    /** APP-264: hides the status and navigation bars until what is returned is called; they stay hidden while anyone else holds them. */
+    fun fullScreen(): () -> Unit = {}
     /** APP-66: shows a page of the player's own copy of a book over the screen (the reference, what closes it); null where there is no Library. */
     val bookPage: (@Composable (tc.engine.data.BookRef, () -> Unit) -> Unit)? get() = null
 }

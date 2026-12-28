@@ -13,6 +13,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -21,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalWindowInfo
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -94,6 +96,14 @@ internal fun AppRoot(start: (NewMatch, (GameDriver) -> Unit) -> Unit, keeper: Ma
             dismissButton = { TextButton(onClick = { confirmLeave = false }) { Text(Tr.t("ui.game.leave.stay")) } },
         )
         val s = session
+        // APP-264: the menus of a screen wider than high fill all of it; a match holds the bars itself
+        val platform = LocalPlatform.current
+        val window = LocalWindowInfo.current.containerSize
+        val fill = window.width > window.height && Settings.immersive && !(screen == "play" && s != null)
+        DisposableEffect(platform, fill) {
+            val release = if (fill) platform.fullScreen() else null
+            onDispose { release?.invoke() }
+        }
         // APP-110: a 150 ms crossfade between menu screens; none into or out of a match or a PDF (heavy)
         AnimatedContent(
             targetState = screen, label = "screen",
