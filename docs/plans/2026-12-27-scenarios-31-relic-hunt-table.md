@@ -30,3 +30,13 @@ Commit: `SCENARIOS: SCENARIOS-31 a table of its own for Relic Hunt (Rulebook p.8
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-28 00:47 | 02:00 | about 1 h 15 min | branch `claude/project-thread-fgzi91` | Steps 1-6 done, waiting at the gate |
+
+**Results (2026-12-28).** The table is the Pilgrims' Shrine (`pilgrim-shrine`), on chalk.
+- Balance: 1,200 games on seed 3101 leaned 5.5% to the right, just over the line. The table and the Reliquaries are half-turn symmetric, so no terrain was moved; another 1,200 on seed 3102 leaned 0.6%. Together 3.0% to the right (1,046 left, 1,119 right, 235 draws).
+- Those games ran before MOVE-26 and APP-261 were merged in, and before four small paved squares were added, which are looks only.
+- The Crossroads leaned 19.3% to the left in 1,200 games, so III refuses it, with a reason (`Scenario.LEANING`).
+- III also refuses Burnt Convoy and Redoubt Hollow (a 40mm base cannot reach every Reliquary). It refused the Tank Graveyard, the Derailed Train and the Scorched Fields before.
+- PROTOCOL is 26: `Dress.GRAVES` (headstones) is new in the table's data.
+
+**Left:** Christian's yes on the table, then merge; close 03 and 08; tell SCENARIOS-34 that this table has its ground.
