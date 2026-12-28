@@ -72,6 +72,13 @@ td.num,th.num{text-align:right;white-space:nowrap}
 td.nw{white-space:nowrap}
 td.time{font-weight:600;font-size:15px}
 .body table{margin-top:8px}
+.plan{margin-top:14px;padding:4px 18px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);overflow-wrap:anywhere}
+.plan h3{font-size:18px;margin:16px 0 8px}.plan h4{font-size:16px;margin:20px 0 6px;color:var(--brass2)}.plan h5{font-size:14.5px;margin:16px 0 4px}
+.plan ul,.plan ol{margin:8px 0;padding-left:24px}.plan li{margin:4px 0}
+.plan pre{overflow-x:auto;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.plan pre code{color:inherit;white-space:pre}
+.plan blockquote{margin:9px 0;padding-left:12px;border-left:3px solid var(--line);color:var(--mute)}
+.plan hr{border:0;border-top:1px solid var(--line)}.plan a{color:var(--info)}.plan .scroll{margin:10px 0}.plan .scroll table{margin:0}
 code{font:13px Consolas,ui-monospace,monospace;color:var(--brass2)}
 @media(max-width:820px){.wrap{padding:12px 12px 40px}header{padding:18px}
 summary{grid-template-columns:26px minmax(0,1fr) auto}summary .title{grid-column:2/4}summary .chip{grid-column:2}summary .when{grid-column:3}
@@ -274,7 +281,7 @@ function build(files) {
         title: plain(r.join(': ').replace(/\*\*Gate:.+?\*\*/, '').replace(/\[PHONE\]/, '')) || plain(head)});
     } else if (cur && /^\d+\. /.test(line)) cur.steps.push(plain(line.replace(/^\d+\. /, '')));
   }
-  return {solved, findings, backlog, phone, at: Date.now(), missing: DOCS.filter(d => !(d in files.docs))};
+  return {solved, findings, backlog, phone, plans: files.plans, at: Date.now(), missing: DOCS.filter(d => !(d in files.docs))};
 }
 
 /* ---------- folder access ---------- */
@@ -390,15 +397,80 @@ function sessionsTable(i) {
 }
 function detail(i) {
   const p = (l, v) => v ? `<p><b>${l}</b> ${rich(v)}</p>` : '';
-  return p('Notes:', i.note) + p('Applied:', i.applied) + p('Done:', i.done) + p('Left:', i.left) + p('Phone test:', i.phone) + (i.plan ? p('Plan:', '`' + i.plan + '`') : '') + sessionsTable(i);
+  return p('Notes:', i.note) + p('Applied:', i.applied) + p('Done:', i.done) + p('Left:', i.left) + p('Phone test:', i.phone) + (i.plan ? p('Plan:', '`' + i.plan + '`') : '') + sessionsTable(i) + planBox(i);
 }
+
+/* ---------- a plan's Markdown as HTML (everything is escaped first) ---------- */
+const inline = s => s.split(/(`[^`]+`)/).map((x, k) => k % 2 ? '<code>' + esc(x.slice(1, -1)) + '</code>' : esc(x)
+  .replace(/!?\[([^\]]*)\]\((https?:[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
+  .replace(/!?\[([^\]]+)\]\([^\s)]+\)/g, '$1')).join('')
+  .replace(/\*\*(?=\S)(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[\s(])\*(?=[^\s*])([^*]+?)\*(?=$|[\s).,;:])/g, '$1<i>$2</i>');
+const LIST = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/, FENCE = /^\s*(```|~~~)/, RULE = /^\s*([-*_])(\s*\1){2,}\s*$/, SEP = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
+const cells = l => l.trim().replace(/^\|/, '').replace(/\|$/, '').split(/(?<!\\)\|/).map(c => inline(c.trim().replace(/\\\|/g, '|')));
+function markdown(text) {
+  const L = text.split(/\r?\n/), out = [];
+  const isTable = k => L[k].includes('|') && k + 1 < L.length && L[k + 1].includes('-') && L[k + 1].includes('|') && SEP.test(L[k + 1]);
+  const starts = k => !L[k].trim() || /^#{1,6} /.test(L[k]) || /^\s*>/.test(L[k]) || FENCE.test(L[k]) || RULE.test(L[k]) || LIST.test(L[k]) || isTable(k);
+  for (let n = 0; n < L.length;) {
+    const line = L[n]; let m;
+    if (!line.trim()) { n++; continue; }
+    if ((m = line.match(FENCE))) {
+      const code = [], pad = line.match(/^\s*/)[0].length;
+      for (n++; n < L.length && !L[n].trim().startsWith(m[1]); n++) code.push(L[n].slice(Math.min(pad, L[n].match(/^\s*/)[0].length)));
+      n++; out.push(`<pre><code>${esc(code.join('\n'))}</code></pre>`); continue;
+    }
+    if ((m = line.match(/^(#{1,6}) (.*)$/))) { const h = Math.min(m[1].length + 2, 5); out.push(`<h${h}>${inline(m[2])}</h${h}>`); n++; continue; }
+    if (RULE.test(line)) { out.push('<hr>'); n++; continue; }
+    if (isTable(n)) {
+      const head = cells(line), rows = [];
+      for (n += 2; n < L.length && L[n].trim() && L[n].includes('|'); n++) rows.push(cells(L[n]));
+      out.push(`<div class="scroll"><table><thead><tr>${head.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`); continue;
+    }
+    if (/^\s*>/.test(line)) {
+      const q = [];
+      for (; n < L.length && /^\s*>/.test(L[n]); n++) q.push(L[n].replace(/^\s*> ?/, ''));
+      out.push(`<blockquote>${markdown(q.join('\n'))}</blockquote>`); continue;
+    }
+    if ((m = line.match(LIST))) {                        // an item owns every line indented deeper than its marker
+      const pad = m[1].length, num = /\d/.test(m[2]), items = [];
+      while (n < L.length && (m = L[n].match(LIST)) && m[1].length === pad && /\d/.test(m[2]) === num && !RULE.test(L[n])) {
+        const own = [m[3]], from = parseInt(m[2]);
+        for (n++; n < L.length; n++) {
+          const deep = L[n].match(/^\s*/)[0].length > pad;
+          if (!L[n].trim()) { let k = n; while (k < L.length && !L[k].trim()) k++; if (k < L.length && L[k].match(/^\s*/)[0].length > pad) { own.push(''); continue; } break; }
+          if (!deep && starts(n)) break;
+          own.push(L[n]);
+        }
+        const rest = own.slice(1).filter(x => x.trim()), cut = rest.length ? Math.min(...rest.map(x => x.match(/^\s*/)[0].length)) : 0;
+        const box = own[0].match(/^\[([ xX])\] /); if (box) own[0] = (box[1] === ' ' ? '☐ ' : '☑ ') + own[0].slice(4);
+        items.push({from, html: markdown([own[0], ...own.slice(1).map(x => x.slice(cut))].join('\n')).replace(/^<p>([^]*?)<\/p>/, '$1')});
+        let k = n; while (k < L.length && !L[k].trim()) k++;   // blank lines between items keep one list
+        const nx = k < L.length && L[k].match(LIST); if (nx && nx[1].length === pad && /\d/.test(nx[2]) === num) n = k;
+      }
+      out.push(`<${num ? `ol start="${items[0].from}"` : 'ul'}>${items.map(i => `<li>${i.html}</li>`).join('')}</${num ? 'ol' : 'ul'}>`); continue;
+    }
+    const para = [line.trim()];
+    for (n++; n < L.length && !starts(n); n++) para.push(L[n].trim());
+    out.push(`<p>${inline(para.join(' '))}</p>`);
+  }
+  return out.join('');
+}
+/** Filled when its line is opened, so the list stays quick. */
+const planBox = i => i.plan ? `<div class="plan" data-plan="${esc(i.plan)}"></div>` : '';
+function fillPlan(box) {
+  const name = box.dataset.plan, text = (data.plans || {})[name];
+  box.innerHTML = text ? markdown(text) : `<p class="mute">${data.plans ? 'This plan file is not in docs/plans or its archive.' : 'Press Refresh to load the plan text.'}</p>`;
+  delete box.dataset.plan;
+}
+$('view').addEventListener('toggle', e => { if (e.target.open) e.target.querySelectorAll('[data-plan]').forEach(fillPlan); }, true);
+
 const match = (i, q) => !q || [i.id, i.title, i.note, i.plan, i.applied, i.left, ...(i.tags || [])].join(' ').toLowerCase().includes(q);
 
 const VIEWS = {
   backlog(f) {
     const rows = data.backlog.filter(i => f(i) && (!$('state').value || i.state.kind === $('state').value));
     let sec = null;
-    return `<p class="mute">In the order of 03-backlog.md: number 1 is the highest priority. Open a line for its notes, plan and sessions.</p>` + rows.map(i => {
+    return `<p class="mute">In the order of 03-backlog.md: number 1 is the highest priority. Open a line for its notes, sessions and the full text of its plan.</p>` + rows.map(i => {
       const head = i.section === sec ? '' : `<h2 class="sec">${esc((sec = i.section).split(/[:(,]/)[0].trim())}</h2>`;
       return head + `<details class="item${i.next ? ' next' : ''}"><summary><span class="rank mono">${i.rank}</span><span class="id">${i.id}<span class="tags">${esc(i.tags.join(', '))}</span></span>` +
         `<span class="title">${rich(i.title)}</span><span class="chip ${i.state.kind}">${i.next ? 'Next up: ' : ''}${esc(i.next ? i.state.label.toLowerCase() : i.state.label)}</span>` +

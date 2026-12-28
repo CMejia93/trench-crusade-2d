@@ -2,7 +2,7 @@
 
 ## progress.html: the local page
 Open `tools/dashboard/progress.html` in Chrome or Edge, press **Connect folder**, choose the repo folder (or its `docs/`), then **Refresh** for the latest status. One file, no server, no build; it only reads, and sends nothing anywhere. The browser remembers the folder.
-- **Backlog by priority:** 03 in file order, with what each item waits for, worked out from its line, 06 and 08.
+- **Backlog by priority:** 03 in file order, with what each item waits for, worked out from its line, 06 and 08. Opening a line shows its notes, its sessions and the full text of its plan.
 - **Plan times:** start and end (Lima), time to resolve and active work in HH:MM. Solved items use their 08 line, then the plan's Execution log; open items use the log. A session with a Start and no End (also in a `.worktrees/` copy, up to 24 hours old) shows as running now.
 - **Findings** (06) and **Phone tests** (07, part B).
 
