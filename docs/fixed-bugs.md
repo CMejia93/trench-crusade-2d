@@ -274,3 +274,7 @@ When a change picked several hundred test classes, the `--tests` arguments passe
 ## APP: APP-256 a web match just started showed "?" as your faction (fixed 2026-12-28)
 
 The two factions were worked out once from the first view, which on the web is still empty. `sideFactions` in `HudActionBar.kt` reads them from the two warbands, else from the table's models. Test: `HudLayoutTest.bothFactionsBeforeTheFirstView`; both badges seen on the built web page.
+
+## APP: APP-267 crater heaps drawn higher and wider than their Cover (fixed 2026-12-28)
+
+Heaps on the Mine Crater rose up to 16% over the height the rules give them and lay over the next cell. `upheaval` and `mound` in `TableMesh.kt` keep them at their height and inside their cell. Fixed with SIM-70 (done, 08).

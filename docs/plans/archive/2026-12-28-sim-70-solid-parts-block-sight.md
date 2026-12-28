@@ -39,3 +39,29 @@ Commit: `SIM: SIM-70 solid parts of terrain block Line of Sight (Rulebook p.15)`
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| Code thread SIM-70 (secondary account, PC) | 2026-12-28T17:40-05:00 | 2026-12-28T18:58-05:00 | 1h 18m | PR 356 | done, all nine steps |
+
+Started 2026-12-28T17:40-05:00 · Resolved 2026-12-28T18:58-05:00 · Elapsed 1h 18m · Active 1h 18m
+
+## Outcome (2026-12-28)
+**Intent:** what is drawn solid blocks Line of Sight and shots (Rulebook p.15) and gives Cover (p.19), and no wall or heap is drawn over the height the rules give it.
+**Counted first (step 1):** of 2,300 pairs where one model sees the other, 31 targets were wholly behind drawn parts: posts of trench linings, seen right along the wall (12), ruin walls drawn over their height (about 10, some of them chimneys), lintels and arches (5), rafters and tiles (3), a strongpoint's posts (3), a crane's mast and a pillbox's roof edge (1 each); some had two in the way. No coping. Now none.
+**Applied solution:**
+- `sim/SolidParts.kt`: one list for each board, shared with its copies; `Sight`, `TableMeshes` and `WholePiece` read it, and its KDoc lists what stays drawn only. `RuinKind` (what a ruin was) moved to `sim` with the picks of roofs and chimneys. The clipping is shared with `LandmarkShape`.
+- `Sight.blocker` and `Sight.stop`; `EyeCamera.hit` and `Projectiles.stop` stop at the same parts. A part that the eye or the point looked at is inside does not count, since a model may stand where a post is.
+- Read by way of `Sight`, unchanged: `BlastShape` (a blast stops at a part, p.24), `GameBattery` (its lanes) and `Sight.seesPoint` (points aimed at).
+- Cover as step 6 has it; `sheltered` (Court p.17) counts the same pieces.
+- Tops: no ruin wall over its height, copings at most 0.1", crater heaps at their Cover's height and inside their cell (APP-267 (finding) closed). A lining's posts are level with it, and a wagon's straps and a strongpoint's rails stand 0.02" out: nothing hides behind them.
+- `whyNotTarget` says "part of a building or other terrain in the way", in both languages. `PROTOCOL` 31; a match saved with 30 opens when it comes back the same.
+**Tests:** nine in `SightTest`, one in `EyeSeesTest` (every piece's parts, turned four ways, hide what their picture hides) and its limit of 3% now 0, one in `TurnedTableTest` (both halves of a mirrored table have the same parts).
+**Measured, 400 AI games before and after, the same seeds and lists, wins of the left and the right side and draws:**
+
+| Table | Before | After | Change, left and right | AI time |
+|---|---|---|---|---|
+| The Train Station (skirmish) | 161, 233, 6 | 151, 244, 5 | -2.5, +2.8 points | -0.6% |
+| The Canal Docks (XII) | 154, 239, 7 | 155, 243, 2 | +0.3, +1.0 points | +1.6% |
+
+Within the limits of 5 points and 5%.
+**Differs from the plan:** a window's bars are scatter (`Trim`) and go aside, for they are rods with gaps; a strongpoint's corner posts are solid parts. On mirrored tables a roof or a chimney is picked for a cell and its twin together, or the two sides would not see alike; a house in the middle of the table can have two chimneys.
+**Left out:** nothing. Obstacles drawn narrower than their cells are SIM-69 (finding).
+**Phone test:** none.
