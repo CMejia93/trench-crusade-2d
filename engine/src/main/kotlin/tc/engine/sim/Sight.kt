@@ -14,7 +14,8 @@ import tc.engine.platform.merge
  * A model looks from its eyes ([Geometry.eyeHeight] above the surface it stands on, over the centre of its base). The target's body is the HD-2D
  * picture (decision 4): [Geometry.bodyHeight] high and much narrower than the base, looked at in the nine points of [BODY] (three up, three across at each
  * height; the base, hands and feet are not part of it). SIM-53: all nine lie on the figure, not in the air beside it. A sight line is a straight 3D segment; it is blocked by a wall, by smoke, and by any cell whose top (ground plus
- * obstacle) rises above the segment where the segment crosses it. Models never block Line of Sight. MOVE-17: a deck blocks the segments that cross its slab
+ * obstacle) rises above the segment where the segment crosses it. SIM-68: a landmark, a tower's wall and lava block only the segments that meet their shape ([LandmarkShape]).
+ * Models never block Line of Sight. MOVE-17: a deck blocks the segments that cross its slab
  * (its top, with any rail on it, down to its underside, [Deck.low]), not those that pass over or under it; its posts block nothing.
  *
  * SIM-50 (Christian, 2026-12-22; the book does not say how a model looks over Cover it touches): an obstacle that a model's base touches, and whose top is
@@ -115,7 +116,7 @@ object Sight {
                 val i = cy * b.width + cx
                 val z0 = az + (bz - az) * t0; val z1 = az + (bz - az) * t1
                 val low = minOf(z0, z1)
-                if ((b.solid(i) || b.topOf(i) > low + 1e-9) && !((base >= 0 || without.isNotEmpty()) && b.groundOf(i) <= low + 1e-9 && Pos(cx, cy).let { looksOver(b, it, ax, ay, az, base, feet) || it in without })) { found = i; if (!last) return found }
+                if ((b.solid(i) || b.topOf(i) > low + 1e-9 || (b.landmark(i)?.meets(ax, ay, az, bx, by, bz, t0, t1) ?: -1.0) >= 0) && !((base >= 0 || without.isNotEmpty()) && b.groundOf(i) <= low + 1e-9 && Pos(cx, cy).let { looksOver(b, it, ax, ay, az, base, feet) || it in without })) { found = i; if (!last) return found }
                 else if (decks) {
                     val d = b.deckAt(cx, cy)
                     if (d != null && low < d.h + d.ob - 1e-9 && maxOf(z0, z1) > d.low + 1e-9 &&
@@ -204,7 +205,7 @@ object Sight {
 
     /**
      * APP-168: how far along the segment (0 to 1) the first thing that blocks it stands, null when it is clear: where the segment enters the column of the
-     * cell [blocker] finds (a wall and smoke have no top), or the slab of the deck over it when that comes first.
+     * cell [blocker] finds (a wall and smoke have no top) or meets the landmark on it, or the slab of the deck over it when that comes first.
      */
     fun stop(b: Board, ax: Double, ay: Double, az: Double, bx: Double, by: Double, bz: Double): Double? {
         val hit = blocker(b, ax, ay, az, bx, by, bz)
@@ -221,9 +222,17 @@ object Sight {
             return t0.takeIf { t0 <= t1 + 1e-6 }?.coerceAtMost(1.0)
         }
         val open = 1e6
-        val ground = if (p.up != 0) null else enter(-open, if (b.at(p) == Terrain.WALL || (b.hasSmoke && b.isSmoke(p))) open else top(b, p).toDouble())
+        val i = p.y * b.width + p.x
+        val ground = if (p.up != 0) null else enter(-open, if (b.solid(i)) open else top(b, p).toDouble())
         val deck = b.deckOver(p.flat)?.let { d -> enter(d.low, (d.h + d.ob).toDouble()) }
-        return listOfNotNull(ground, deck).minOrNull() ?: 1.0
+        val landmark = if (p.up != 0) null else b.landmark(i)?.let { l ->
+            // the stretch over this cell
+            var t0 = 0.0; var t1 = 1.0
+            fun side(a: Double, d: Double, l: Double) { if (d != 0.0) { val u = (l - a) / d; val v = (l + 1 - a) / d; t0 = maxOf(t0, minOf(u, v)); t1 = minOf(t1, maxOf(u, v)) } }
+            side(ax, bx - ax, p.x.toDouble()); side(ay, by - ay, p.y.toDouble())
+            l.meets(ax, ay, az, bx, by, bz, t0, t1).takeIf { it >= 0 }
+        }
+        return listOfNotNull(ground, landmark, deck).minOrNull() ?: 1.0
     }
 
     /** The height of the top of cell `p`: its ground plus any obstacle (an impassable piece set up during the game counts [PIECE_HEIGHT] high). */
@@ -264,9 +273,9 @@ object Sight {
         }
     }
 
-    /** Whether eyes at (a, az) see the 1mm point `p` (its feet at `hp`); `base` and `feet` are the looking model's ([blocker]), a negative `base` a point's. */
+    /** Whether eyes at (a, az) see the 1mm point `p` (its feet at `hp`), never one inside a landmark or on lava; `base` and `feet` are the looking model's ([blocker]), a negative `base` a point's. */
     fun seesPoint(b: Board, a: Pt, az: Double, p: Pt, hp: Double, base: Double = -1.0, feet: Double = 0.0): Boolean =
-        blocker(b, Geometry.toInches(a.x), Geometry.toInches(a.y), az, Geometry.toInches(p.x), Geometry.toInches(p.y), hp + POINT, base = base, feet = feet) < 0
+        b.landmarkAt(p.cell) == null && blocker(b, Geometry.toInches(a.x), Geometry.toInches(a.y), az, Geometry.toInches(p.x), Geometry.toInches(p.y), hp + POINT, base = base, feet = feet) < 0
 
     /**
      * Cover (p.19): the target at `t` (feet at `ht`) is on or in contact with a terrain piece at least 1/2" high and at least as wide as its base, and that
@@ -295,7 +304,7 @@ object Sight {
             if (!seen) seen = blocker(b, ax, ay, az, tx + nx * q.across * r, ty + ny * q.across * r, ht + body * q.up, base = base, feet = ha) < 0
             val p = cellOf(b, hit)
             if (p.up != 0 && b.groundAt(p) > ht + 1 && overhead(b, p, ht)) { if (under(b, t, r, ht)) (pieces ?: HashSet<Int>().also { pieces = it }) += hit; continue }
-            if (rises(b, p, ht) && Geometry.baseToCell(t, r, p) <= Geometry.CONTACT + Geometry.EPS) (pieces ?: HashSet<Int>().also { pieces = it }) += hit
+            if (rises(b, p, ht) && touches(b, t, r, p)) (pieces ?: HashSet<Int>().also { pieces = it }) += hit
         }
         if (!seen) return seenOver(b, a, ha, mmA, t, ht, mmT, hmA, hmT)
         val found = pieces ?: return false
@@ -342,8 +351,17 @@ object Sight {
         return false
     }
 
-    /** A cell that is part of a terrain piece rising at least 1/2" above feet at `h` (walls always do; smoke is not terrain). */
-    private fun rises(b: Board, p: Pos, h: Double): Boolean = b.at(p) == Terrain.WALL || top(b, p) >= h + COVER_HEIGHT - 1e-9
+    /** A cell that is part of a terrain piece rising at least 1/2" above feet at `h` (bare walls always do; smoke is not terrain). SIM-68: a landmark's cells all rise as high as it does, lava's not at all. */
+    internal fun rises(b: Board, p: Pos, h: Double): Boolean {
+        if (p.up == 0) b.landmark(p.y * b.width + p.x)?.let { return maxOf(it.top, top(b, p).toDouble()) >= h + COVER_HEIGHT - 1e-9 }
+        return b.at(p) == Terrain.WALL || top(b, p) >= h + COVER_HEIGHT - 1e-9
+    }
+
+    /** Whether the base at `t` (radius `r`) touches the cell `p`, or, SIM-68, any cell of the landmark `p` is part of: what stands in its middle hides like its edge. */
+    private fun touches(b: Board, t: Pt, r: Double, p: Pos): Boolean {
+        fun near(c: Pos) = Geometry.baseToCell(t, r, c) <= Geometry.CONTACT + Geometry.EPS
+        return near(p) || b.landmarkAt(p)?.cells?.any(::near) == true
+    }
 
     /** How wide, across the direction (nx, ny), the connected run of cells through `start` that [rises] above `h` is, in inches. */
     private fun runWidth(b: Board, start: Pos, h: Double, nx: Double, ny: Double): Double {

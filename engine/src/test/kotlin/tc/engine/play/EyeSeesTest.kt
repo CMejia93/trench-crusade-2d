@@ -9,6 +9,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import tc.engine.sim.BattlefieldSets
 import tc.engine.sim.Board
 import tc.engine.sim.ClearanceMap
 import tc.engine.sim.GameState
@@ -20,6 +21,7 @@ import tc.engine.sim.Pos
 import tc.engine.sim.Pt
 import tc.engine.sim.Sight
 import tc.engine.sim.Terrain
+import tc.engine.sim.TerrainPieces
 import tc.engine.sim.TestShared
 
 /** APP-250: a target the rules see (Rulebook p.15, "Line of Sight": any part of the body) shows in the Eye view, and the view starts on a part that shows. */
@@ -64,8 +66,8 @@ class EyeSeesTest {
 
     private fun game(b: Board, vararg models: ModelState) = GameState(data, b, models.toList(), 5, TestShared.cache, ArrayList())
 
-    /** Two models of random sizes on random spots of [b] where they can stand; null when they cannot, or the first does not see the second. */
-    private fun pair(b: Board, rnd: Random): GameState? {
+    /** Two models of random sizes on random spots of [b] where they can stand; null when they cannot, or, asked for [seen], the first does not see the second. */
+    private fun pair(b: Board, rnd: Random, seen: Boolean = true): GameState? {
         val ms = List(2) { i ->
             val p = Pos(rnd.nextInt(b.width), rnd.nextInt(b.height)); val key = listOf("azeb-skirmisher", "janissary", "hell-knight", "yoke-fiend").random(rnd)
             ModelState(i, i, i, data.model(key), if (b.deckOver(p) != null && rnd.nextBoolean()) p.copy(up = 1) else p)
@@ -77,7 +79,7 @@ class EyeSeesTest {
             val map = b.clearanceFor(g.baseMm(m), g.heightMm(m))
             m.at = ClearanceMap.spotsIn(b, m.pos).map { Pt(m.pos.x * Geometry.UNIT + it.x, m.pos.y * Geometry.UNIT + it.y, m.pos.up) }.filter { map.canStop(it) }.randomOrNull(rnd) ?: return null
         }
-        return g.takeIf { it.sees(ms[0], ms[1]) }
+        return g.takeIf { !seen || it.sees(ms[0], ms[1]) }
     }
 
     @Test fun `p15 a target that is seen shows in the drawn table on every map`() {
@@ -149,5 +151,44 @@ class EyeSeesTest {
         val (m, t) = g.models; val cam = EyeCamera.lookingAt(g, m, t); val head = assertNotNull(cam.project(body(g, m, t)[3], 1000.0, 1000.0))
         assertTrue(abs(head.x - 500) < 1e-6 && abs(head.y - 500) < 1e-6, "$head")
         assertTrue(cam.hit(b, cam.forward, 16.0) is EyeCamera.Hit.Sky, "nothing in the way")
+    }
+
+    /** SIM-68: the other way round from the first test: nobody stands in plain view in the picture and is out of sight in the rules. */
+    @Test fun `p15 a body in plain view in the drawn table is seen on every map`() {
+        var plain = 0; val unseen = ArrayList<String>(); val landmark = ArrayList<String>()
+        for (l in Maps.all) {
+            val b = Maps.board(l); val rnd = Random(11); val table = Drawn(TableMeshes.build(b), b.width, b.height)
+            for (g in generateSequence { pair(b, rnd, seen = false) ?: Unit }.take(1500).filterIsInstance<GameState>().take(100)) {
+                val (m, t) = g.models; val eye = EyeCamera.eyeOf(g, m); val points = body(g, m, t)
+                if (!points.all { table.clear(eye, it) }) continue
+                plain++
+                if (g.sees(m, t)) continue
+                val what = "${l.id}: ${m.def.id} at ${m.at} to ${t.def.id} at ${t.at}"; unseen += what
+                if (points.any { val i = Sight.blocker(b, eye.x, eye.z, eye.y, it.x, it.z, it.y); i in 0 until b.width * b.height && b.landmarkAt(Pos(i % b.width, i / b.width)) != null }) landmark += what
+            }
+        }
+        assertTrue(plain > 300, "$plain in plain view"); assertEquals(emptyList(), landmark, "hidden by a landmark")
+        // obstacles drawn narrower than their cells still hide: tree trunks, a tank, a gun, crates, a broken wall top (2.4% of the pairs, SIM-69)
+        assertTrue(unseen.size * 100 <= plain * 3, "${unseen.size} of $plain unseen:\n" + unseen.take(15).joinToString("\n"))
+    }
+
+    /** SIM-68: what is drawn of a landmark and what blocks sight are one shape ([tc.engine.sim.LandmarkShape]), whichever way it is turned. */
+    @Test fun `p15 a landmark hides what its picture hides`() {
+        val TP = TerrainPieces; val BF = BattlefieldSets.pieces
+        val pieces = TerrainPieces.StatueFigure.entries.flatMap { listOf(TP.statue(it), TP.statue(it, 2, 3), TP.statue(it, 3, 2)) } +
+            listOf(TP.chimneyStump(), TP.fountain(), TP.landmark(), BF.getValue("stone-cross")(), BF.getValue("wayside-shrine")(), TP.lavaPool())
+        for (piece in pieces) for (turn in 0..3) {
+            val b = Maps.board(tc.engine.sim.MapLayout("one", "One", 36, 36, listOf(tc.engine.sim.Placement(piece.turned(turn), 16, 16, single = true))))
+            val table = Drawn(TableMeshes.build(b), b.width, b.height); val rnd = Random(3)
+            val walls = b.features.flatMap { it.cells }.filter { b.landmarkAt(it) != null }; val cx = walls.sumOf { it.x + 0.5 } / walls.size; val cz = walls.sumOf { it.y + 0.5 } / walls.size
+            var airy = 0; var trim = 0; val n = 400
+            repeat(n) {
+                val way = rnd.nextDouble() * 2 * Math.PI; val off = rnd.nextDouble(-1.5, 1.5); val dx = kotlin.math.cos(way); val dz = kotlin.math.sin(way)
+                val a = V3(cx - dx * 4 - dz * off, rnd.nextDouble(0.3, 5.0), cz - dz * 4 + dx * off); val e = V3(cx + dx * 4 - dz * off, rnd.nextDouble(0.3, 5.0), cz + dz * 4 + dx * off)
+                val rules = Sight.blocker(b, a.x, a.z, a.y, e.x, e.z, e.y) < 0; val picture = table.clear(a, e)
+                if (!rules && picture) airy++; if (rules && !picture) trim++
+            }
+            assertTrue(airy <= n / 100, "${piece.name}, turned $turn: $airy of $n lines stopped by air"); assertTrue(trim <= n / 20, "${piece.name}, turned $turn: $trim of $n pass through the picture")
+        }
     }
 }

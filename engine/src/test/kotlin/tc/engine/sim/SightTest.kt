@@ -3,6 +3,8 @@ package tc.engine.sim
 import tc.engine.data.GameData
 import tc.engine.dice.SeededRng
 import tc.engine.play.EyeCamera
+import tc.engine.play.Projectiles
+import tc.engine.play.V3
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -238,5 +240,76 @@ class SightTest {
         assertFalse(shelf.sees(shelf.models[0], shelf.models[1])); assertTrue(shelf.smokeHides(shelf.models[0], shelf.models[1]))
         val part = game(board(smoke = setOf(p(7, 5))), Triple(0, "azeb-skirmisher", p(2, 5)), Triple(1, "azeb-skirmisher", p(8, 5)))
         assertEquals(!part.sees(part.models[0], part.models[1]), part.smokeHides(part.models[0], part.models[1]), "only where there is no Line of Sight")
+    }
+
+    // ---------- SIM-68: a landmark hides only what is behind its own shape (Rulebook p.15; p.30 makes it Impassable, not a wall for sight) ----------
+
+    /** A bare table with [piece] in the middle, and the cells it made impassable. */
+    private fun around(piece: Piece): Pair<Board, Set<Pos>> {
+        val b = Maps.board(MapLayout("one", "One", 36, 36, listOf(Placement(piece, 16, 16, single = true))))
+        return b to b.features.flatMap { it.cells }.filterTo(HashSet()) { b.at(it) == Terrain.WALL && !b.isRim(it) }
+    }
+    /** Two Azebs [off] hundredths of an inch from level with the middle of the piece, [gap] cells from its left and its right side. */
+    private fun across(piece: Piece, gap: Int = 3, off: Int = 0): GameState {
+        val (b, cells) = around(piece); val y = (cells.minOf { it.y } + cells.maxOf { it.y } + 1) / 2
+        return game(b, Triple(0, "azeb-skirmisher", p(cells.minOf { it.x } - gap, y)), Triple(1, "azeb-skirmisher", p(cells.maxOf { it.x } + gap, y))).also { g ->
+            val mid = (cells.minOf { it.y } + cells.maxOf { it.y } + 1) * 50 + off; for (m in g.models) m.at = Pt(m.at.x, mid)
+        }
+    }
+
+    @Test fun `p15 a model sees past the cross of the Pilgrims' Shrine to one on the belfry`() {
+        val b = Maps.board(Battlefields.pilgrimShrine)
+        for ((from, to) in listOf(p(8, 28) to p(27, 14), p(9, 28) to p(28, 14), p(35, 7) to p(16, 20))) {
+            val g = game(b, Triple(0, "trench-cleric", from), Triple(1, "pit-locust", to)); val (a, t) = g.models
+            assertEquals(2, b.heightAt(from)); assertEquals(5, b.heightAt(to))
+            assertTrue(g.sees(a, t), "$from to $to"); assertTrue(g.sees(t, a), "$to to $from")
+        }
+    }
+
+    @Test fun `p15 a model sees over a fountain and across lava, not through a statue, a chimney or a plain landmark`() {
+        val fountain = across(TerrainPieces.fountain(), off = 100); assertTrue(fountain.sees(fountain.models[0], fountain.models[1]), "over the basin")
+        assertHidden(across(TerrainPieces.fountain()), "right behind its stem")
+        val lava = across(TerrainPieces.lavaPool()); assertEquals(Sight.View.FULL, lava.view(lava.models[0], lava.models[1]), "lava is flat")
+        for (f in TerrainPieces.StatueFigure.entries) assertHidden(across(TerrainPieces.statue(f), 1), f.title)
+        assertHidden(across(TerrainPieces.chimneyStump(), 1), "a chimney"); assertHidden(across(TerrainPieces.landmark(), 2), "a landmark 3 inches high")
+    }
+
+    @Test fun `p15 a tower's walls hide what is below their top, and smoke over lava still hides`() {
+        val (b, cells) = around(TerrainPieces.tower()); val x0 = cells.minOf { it.x } - 2.0; val x1 = cells.maxOf { it.x } + 3.0; val y = cells.minOf { it.y } + 0.5
+        assertTrue(Sight.blocker(b, x0, y, 6.9, x1, y, 6.9) >= 0); assertTrue(Sight.blocker(b, x0, y, 7.1, x1, y, 7.1) < 0)
+        val (l, pool) = around(TerrainPieces.lavaPool()); val c = pool.first()
+        val at = c.y + 0.5; val x2 = pool.minOf { it.x } - 2.0; val x3 = pool.maxOf { it.x } + 3.0
+        val s = Board(l.width, l.height, List(l.width * l.height) { l.at(Pos(it % l.width, it / l.width)) }, features = l.features, smoke = setOf(c))
+        assertTrue(Sight.blocker(l, x2, at, 1.0, x3, at, 1.0) < 0); assertTrue(Sight.blocker(s, x2, at, 1.0, x3, at, 1.0) >= 0)
+    }
+
+    @Test fun `p19 a fountain the target touches gives Cover, lava does not`() {
+        val fountain = across(TerrainPieces.fountain(), 1, off = 100); val (a, t) = fountain.models
+        assertEquals(Sight.View.PARTIAL, fountain.view(a, t)); assertTrue(fountain.inCover(a, t)); assertTrue(fountain.ducks(t, a.at), "it can duck behind it")
+        val lava = across(TerrainPieces.lavaPool(), 1); val (c, d) = lava.models
+        assertTrue(lava.sees(c, d)); assertFalse(lava.inCover(c, d)); assertFalse(lava.ducks(d, c.at), "nothing to duck behind")
+    }
+
+    @Test fun `p15 no point on a landmark or on lava can be aimed at, the ground past it can`() {
+        for (piece in listOf(TerrainPieces.fountain(), TerrainPieces.lavaPool())) {
+            val g = across(piece, 3); val m = g.models[0]; val cells = around(piece).second
+            for (c in cells) { assertFalse(g.seesPoint(m, c), "${piece.name} $c"); assertFalse(EyeCamera.lookingAt(g, m, c).hit(g.board) is EyeCamera.Hit.Point, "the crosshair on ${piece.name} $c") }
+        }
+        val g = across(TerrainPieces.lavaPool(), 3); val far = g.models[1].pos
+        assertTrue(g.seesPoint(g.models[0], far)); assertEquals(far, (EyeCamera.lookingAt(g, g.models[0], far).hit(g.board) as? EyeCamera.Hit.Point)?.cell)
+    }
+
+    @Test fun `p15 what stops a sight line stands where its shape is`() {
+        val (b, cells) = around(TerrainPieces.fountain()); val x = cells.minOf { it.x }; val y = cells.minOf { it.y } + 1.5
+        // at 1.2" the line passes over the basin (1.02") and stops at the stem in its middle, 1.2" in
+        val t = Sight.stop(b, x - 2.0, y, 1.2, x + 5.0, y, 1.2)
+        assertEquals((2.0 + 1.2) / 7, t!!, 1e-6)
+        assertEquals(null, Sight.stop(b, x - 2.0, y, 3.2, x + 5.0, y, 3.2))
+    }
+
+    @Test fun `SIM-68 a shot that misses flies on over a landmark, and stops at its figure`() {
+        val (b, cells) = around(TerrainPieces.statue()); val x = cells.minOf { it.x }.toDouble(); val y = cells.minOf { it.y }.toDouble()
+        fun end(z: Double, h: Double) = Projectiles.past(b, V3(x - 3, h, z), V3(x - 1, h, z)).x
+        assertTrue(end(y + 1, 2.0) in x..x + 1.0, "the robe: ${end(y + 1, 2.0)}"); assertTrue(end(y + 0.2, 2.0) > x + 2, "over the edge of the plinth"); assertTrue(end(y + 0.2, 1.0) <= x, "the plinth")
     }
 }
