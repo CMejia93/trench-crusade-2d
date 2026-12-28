@@ -73,6 +73,7 @@ I18N_TESTS = ["CardTextEsTest", "EngineEsSmokeTest", "I18nCatalogTest", "I18nKey
               "TextFreeLogicTest", "TrTest", "ModelProfileTest"]
 APP_TEXT_TESTS = "gradlew :app:testAndroidHostTest --tests tc.app.NoHardcodedUiTextTest --tests tc.app.LanguageTest"
 MAX_CLASSES = 40
+MAX_COMMAND = 7500   # BUILD-38: Windows cuts a command line off at 8,191 characters and then nothing runs
 FOCUS = 0.6   # BUILD-30: the share of the mapped classes --focus runs (40 of 41 replayed changes caught in 32% of the class time)
 NAME = re.compile(r"\b(?:class|object|interface|fun|val|var|typealias)\s+(?:<[^>]*>\s*)?([\w.]+)")
 
@@ -567,15 +568,25 @@ def ci(base, rev):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out: out.write(f"### Engine tests\n{line}\n" + "".join(f"\n- {n}" for n in gaps) + "\n")
 
 
-def command(mode, picked, kinds):
+def command(mode, picked, kinds, notes=None):
+    """The Gradle command of a pick. One too long for Windows runs the whole quick suite and drops the slow classes that do not
+    fit, never all of testAll (BUILD-38); it says so in `notes`."""
     if mode == "full": return ["gradlew", ":engine:test"]
     quick, slow = [], []
     for cls in sorted(picked):
         (slow if kinds.get(cls) == "class" else quick).append(cls)
-    cmd = ["gradlew"]
-    if quick: cmd += [":engine:test"] + [x for c in quick for x in ("--tests", f"*.{c}")]
-    if slow: cmd += [":engine:testAll"] + [x for c in slow for x in ("--tests", f"*.{c}")]
-    return cmd
+    filters = lambda task, classes: [task] + [x for c in classes for x in ("--tests", f"*.{c}")] if classes else []
+    long = lambda parts: len(" ".join(parts)) > MAX_COMMAND
+    notes = [] if notes is None else notes
+    first = filters(":engine:test", quick)
+    if long(first):
+        first = [":engine:test"]
+        notes.append(f"{len(quick)} quick classes are too long a command for Windows: the whole quick suite runs")
+    second = filters(":engine:testAll", slow)
+    if long(first + second):
+        second = []
+        notes.append(f"too long a command for Windows, also run these slow classes by themselves: {', '.join(slow)}")
+    return ["gradlew"] + (first + second or [":engine:test"])
 
 
 def main():
@@ -621,12 +632,12 @@ def main():
     elif a.focus and mode != "none":
         notes.append("--focus needs the coverage map: nothing left out" if not m else "--focus does not narrow the full quick suite")
     if mode != "none": notes += untested(changed_files(base, a.commit), rev, base, m)
+    kinds = class_index(rev) if picked else {}
+    cmd = command(mode, picked, kinds, notes) if mode != "none" else None
     for n in notes: print("note:", n)
     if mode == "none":
         print("no engine tests needed (" + (f"{len(files)} files changed, none under engine/" if files else "nothing changed") + ")")
         return 0
-    kinds = class_index(rev) if picked else {}
-    cmd = command(mode, picked, kinds)
     if mode == "full": print("full quick suite")
     for cls in sorted(picked):
         sk = kinds.get(cls)
