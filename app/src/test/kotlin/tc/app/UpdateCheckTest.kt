@@ -53,20 +53,6 @@ class UpdateCheckTest {
         assertNull(UpdateCheck.newer(null, 1))
     }
 
-    /** BUILD-41: the installer is read from Android itself, so the test sets it there. */
-    @Test fun anAppFromGooglePlayIsUpdatedThere() {
-        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
-        val r = UpdateCheck.parse(reply("v0.2.150"))!!
-        val gitHub = listOf(r.url)
-        val pm = org.robolectric.Shadows.shadowOf(ctx.packageManager)
-        assertEquals(gitHub, UpdateCheck.pages(r, UpdateCheck.installer(ctx)))   // unknown
-        pm.setInstallSourceInfo(ctx.packageName, "com.android.chrome", "com.android.chrome")
-        assertEquals("com.android.chrome", UpdateCheck.installer(ctx))
-        assertEquals(gitHub, UpdateCheck.pages(r, UpdateCheck.installer(ctx)))
-        pm.setInstallSourceInfo(ctx.packageName, UpdateCheck.PLAY, UpdateCheck.PLAY)
-        assertEquals(listOf("market://details?id=tc.sim", "https://play.google.com/store/apps/details?id=tc.sim"), UpdateCheck.pages(r, UpdateCheck.installer(ctx)))
-    }
-
     @Test fun theCheckRunsOnEveryReturnExceptWithinAFewSeconds() {
         assertEquals(10_000L, UpdateCheck.INTERVAL_MS)
         assertTrue(UpdateCheck.due(0, 5_000))

@@ -1,10 +1,3 @@
-// BUILD-41: a newer R8 (it writes the app's dex code) than the one Android plugin 9.3.1 brings, whose release builds crash as a match opens
-// (VerifyError in GameScreenKt; https://issuetracker.google.com/issues/573664753, fixed in 9.3.35). Remove it once the plugin's own R8 is newer.
-buildscript {
-    repositories { google(); mavenCentral() }
-    dependencies { classpath("com.android.tools:r8:9.3.38") }
-}
-
 // Every plugin is declared here, once, so Kotlin and the Android plugin share one classloader.
 plugins {
     kotlin("multiplatform") version "2.4.21" apply false
