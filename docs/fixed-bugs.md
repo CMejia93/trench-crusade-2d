@@ -262,3 +262,8 @@ Christian asked to keep only the last APK. `tools/publish-apk.ps1` no longer wri
 ## BUILD: BUILD-43 the watcher keeps the PC up to date (done 2026-12-27)
 
 Christian asked to keep the PC's folder current without pulling by hand. `check-watch.bat` now also runs `git fetch` and `git merge --ff-only origin/main` about every 5 minutes. It does so only on `main`, with nothing uncommitted or untracked (`.worktrees/` does not count) and no commit GitHub lacks; otherwise it leaves the folder alone and prints the reason once. The watcher now runs from a copy in the temp folder, so git may replace `check-watch.bat` while it is open, and it starts the new one after such an update. Checked under Wine with Git for Windows on throwaway repos, with the wait between checks shortened: clean, edited file, new file, `.worktrees/`, other branch, unpushed commit, GitHub unreachable, a new `check-watch.bat`, and the `bundle` request. Not run on Windows itself; Wine holds the first file open, so there the update of the watcher was tested by starting the copy directly.
+
+## BUILD: BUILD-38 a test command too long for Windows ran nothing (fixed 2026-12-27)
+
+When a change picked several hundred test classes, the `--tests` arguments passed the 8,191 characters Windows allows and `quicktest.py --run` and `runtests.py --quick` ran nothing. `command` in `tools/quicktest.py` now runs the whole quick suite when the quick part passes 7,500 characters, and leaves out slow classes that do not fit, naming them in a note; it never runs all of `testAll`. CI's filter is unchanged. Tests: `tools/test_quicktest.py`, `LongCommand`.
+

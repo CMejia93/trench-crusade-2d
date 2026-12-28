@@ -306,6 +306,32 @@ class InARepo(Repo):
         self.assertEqual(["BTest", "PartTest"], q.missing_from_map({"tests": ["ATest"]}))
 
 
+class LongCommand(unittest.TestCase):
+    """BUILD-38: a command Windows would cut off keeps to something that runs."""
+    def test_a_short_list_keeps_its_filters(self):
+        notes = []
+        cmd = q.command("some", {"ATest": "", "SlowTest": ""}, {"SlowTest": "class"}, notes)
+        self.assertEqual(["gradlew", ":engine:test", "--tests", "*.ATest", ":engine:testAll", "--tests", "*.SlowTest"], cmd)
+        self.assertEqual([], notes)
+
+    def test_400_quick_classes_run_the_whole_quick_suite(self):
+        notes = []
+        picked = {f"Some{i:03d}Test": "" for i in range(400)}
+        self.assertEqual(["gradlew", ":engine:test"], q.command("some", picked, {}, notes))
+        self.assertIn("whole quick suite", notes[0])
+        picked["SlowTest"] = ""
+        self.assertEqual(["gradlew", ":engine:test", ":engine:testAll", "--tests", "*.SlowTest"], q.command("some", picked, {"SlowTest": "class"}, []))
+
+    def test_a_slow_list_that_does_not_fit_is_named_and_never_all_of_test_all(self):
+        slow = {f"Slow{i:03d}Test": "" for i in range(400)}
+        for picked in (slow, {"ATest": "", **slow}):
+            notes = []
+            cmd = q.command("some", picked, {c: "class" for c in slow}, notes)
+            self.assertNotIn(":engine:testAll", cmd)
+            self.assertIn(":engine:test", cmd)
+            self.assertIn("also run", notes[0]); self.assertIn("Slow399Test", notes[0])
+
+
 class Focus(Repo):
     """BUILD-30: --focus keeps the 60% of the mapped classes that run the fewest main lines; CI never uses it."""
     MAP = {"commit": "M", "tests": [], "lines": {SRC: [(1, 9, ["BigTest"]), (3, 3, ["SmallTest", "MidTest", "WideTest", "BigTest"]),

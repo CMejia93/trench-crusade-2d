@@ -62,3 +62,19 @@ Rules 1 and 2: 8 to 12% of usage. Rule 3: 5 to 8%. Rule 5: 2 to 3% as first prop
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-27T21:29:53-05:00 | 2026-12-27T21:37:54-05:00 | 8m | 7f90aaad, 3b6c624f (BUILD-38) | done |
+
+Started 2026-12-27T21:29:53-05:00 · Resolved 2026-12-27T21:37:54-05:00 · Elapsed 8m · Active 8m
+
+## Outcome (2026-12-27)
+**Intent:** threads should spend fewer tokens and less time waiting, above all for the PC's one build slot.
+
+**Applied solution:** `tools/runtests.py` queues by itself (a lock and a queue folder in the common git folder; `--no-wait`; "waited N s"); `tools/sheet.py` puts two to four screenshots in one picture, none shrunk; `tools/usage.py` prints this plan's measure. Tests: `tools/test_runtests.py` (7). BUILD-38 went in the same sitting, in its own commit. No Gradle build was run, so the queue has not yet held a real one.
+
+**Differs from the plan:** the sheet's limit is 2576 px on the long edge and 4784 patches of 28 px (the vision docs; the sizes in the session files agree), and four that do not fit a row go two by two. Pillow is only in Python 3.12 here, so the sheet runs with `py -3.12`. Two tall phone screenshots do not fit at full size, so the sheet is for smaller shots.
+
+**First run of `tools/usage.py --since 2026-12-22`** (87 sessions, to the evening of Dec 27): cache reads 51%, cache writes 36%, output 13%; starting context 80,697 tokens, 20% of usage; 66 pull requests linked, 3.3 M weighted tokens each. These agree with the table above. Its counts of single-action calls and of waits follow simple patterns and differ from the hand counts, so the check a week from now compares the script with itself.
+
+**Left out:** CI does not run `tools/test_runtests.py` (the plan did not ask; `ci.yml` is unchanged).
+
+**Phone test:** none.

@@ -4,7 +4,7 @@ Short list, 2026-12-19. Add a line when a thread loses time to something new; ke
 
 **Gradle**
 - JDK 25 fails immediately: use JDK 17 to 24 (the one `check-watch.bat` uses).
-- Never two Gradle builds at once (the second waits on the lock or fights for the daemon); check for a running build before starting one.
+- Never two Gradle builds at once. `python tools/runtests.py` queues by itself, over every worktree (BUILD-44: lock `runtests.lock` in the common git folder), so write no wait loop; before a bare `gradlew` check that none is running.
 - Run tests only through `python tools/runtests.py`; the raw Gradle console is long. Log: `build\test-run.log`.
 - A test that reads a file outside `engine/src` must declare it as a task input, or CI reuses a cached pass (05, "Build cache inputs").
 - **`java.*` in the engine (BUILD-22, 2026-12-20):** `engine/src/main` is also built for the browser, so nothing there may use `java.*` or JVM-only Kotlin (`toSortedSet`, `String.format`, `Thread`): the Wasm compile in CI fails. Use `tc.engine.platform` (`HashMap`, `HashSet`, `formatted`, `synchronized`, ...); import its `HashMap` and `HashSet` wherever the walking order can reach a game, or a seed plays another game in the browser. Check with `python tools/runtests.py :engine:wasmJsNodeTest`.
