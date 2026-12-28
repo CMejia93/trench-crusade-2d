@@ -401,6 +401,7 @@ class TargetRowTest {
         assertEquals("the point under the crosshair, asked once", listOf(at), d.asked.toList())
         rule.onNodeWithTag("fire.eye.on", useUnmergedTree = true).performTouchInput { click(); advanceEventTime(60); click() }
         settle()
+        until("the shot closes the aim") { d.sent.isNotEmpty() && !shown("hud-targets") && !shown("fire.eye.on") && !shown("fire.eye.off") }
         assertEquals("one shot", listOf<Any>(Action.Shoot(-1, launcher.id, at = at)), d.sent)
         assertFalse(shown("hud-targets") || shown("fire.eye.on") || shown("fire.eye.off"))
     }
@@ -461,6 +462,7 @@ class TargetRowTest {
         for ((t, b) in boxes()) assertFalse("🎯 $f meets $t $b", f.overlaps(b))
         rule.onNodeWithTag("fire.table", useUnmergedTree = true).performTouchInput { click(); advanceEventTime(60); click() }
         settle()
+        until("the shot closes the aim") { d.sent.isNotEmpty() && !shown("fire.table") }
         assertEquals("one shot", listOf<Any>(Action.Shoot(-1, launcher.id, at = at)), d.sent)
         assertFalse(shown("fire.table"))
     }
