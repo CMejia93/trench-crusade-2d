@@ -61,4 +61,54 @@ class FxSkipTest {
         val (_, fx) = play(0.05) { s, f -> s.skipFx(last); last = f.id }
         assertTrue(fx.isNotEmpty())
     }
+
+    /** APP-39: the game thinks on behind your own animation; the game is the same, and nothing new is shown before the animation is skipped or over. */
+    @Test
+    fun goingOnBehindAnAnimationShowsNothingEarlyAndChangesNothingButTiming() {
+        val beat = 40L
+        val timer = java.util.concurrent.Executors.newSingleThreadScheduledExecutor()
+        val playing = java.util.concurrent.atomic.AtomicInteger(-1)
+        val early = CopyOnWriteArrayList<String>()
+        try {
+            val s = InteractiveSession(data, mine, theirs, Scenario.I, 11L, 0, manualDeploy = false).noPause()
+            s.pace = 30.0; s.endPauseMs = 0
+            val done = CountDownLatch(1); val held = java.util.concurrent.atomic.AtomicInteger()
+            s.fxListener = { f, _, _ ->
+                if (playing.get() >= 0) early += "animation ${f.id}"
+                if (f.byAi) s.skipFx(f.id) else {
+                    playing.set(f.id); held.incrementAndGet()
+                    s.goOn(f.id)
+                    timer.schedule({ playing.set(-1); s.skipFx(f.id) }, beat, TimeUnit.MILLISECONDS)
+                }
+            }
+            s.diceListener = { if (playing.get() >= 0) early += "dice"; s.skipDice() }
+            s.endListener = { n, _, _ -> if (playing.get() >= 0) early += "end ${n.id}" }
+            s.listener = { p ->
+                if (playing.get() >= 0) early += "prompt ${p::class.simpleName}"
+                when (p) {
+                    is Prompt.PickModel -> s.chooseModel(p.candidates.first())
+                    is Prompt.PickAction ->
+                        if (p.moveCells.isNotEmpty() && s.view.active?.moved != true) s.act(Action.Move(p.moveCells.maxBy { it.x })) else s.endActivation()
+                    is Prompt.SpendOnTest -> s.spendOnTest(0)
+                    is Prompt.SpendOnAttack -> s.spendOnAttack(0)
+                    is Prompt.SpendOnInjury -> s.spendOnInjury(InjurySpend.NONE)
+                    is Prompt.GameOver -> done.countDown()
+                    else -> {}
+                }
+            }
+            s.start()
+            assertTrue(done.await(120, TimeUnit.SECONDS), "stuck at ${s.prompt::class.simpleName}")
+            assertTrue(held.get() > 0, "the human's own animations were played")
+            assertEquals(emptyList(), early.toList(), "shown while your model was still starting to move")
+            assertEquals(play(0.0, null).first, s.log.toList(), "the same seed gives the same game")
+        } finally { timer.shutdownNow() }
+    }
+
+    /** APP-39: with no skip, the end of the animation's own time lets the game show what is next. */
+    @Test
+    fun goingOnEndsWithTheAnimationsOwnTimeWhenNobodySkipsIt() {
+        val (log, fx) = play(0.05) { s, f -> s.goOn(f.id) }
+        assertTrue(fx.isNotEmpty())
+        assertEquals(play(0.0, null).first, log)
+    }
 }
