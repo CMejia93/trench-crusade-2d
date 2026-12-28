@@ -38,3 +38,8 @@ Commit: `APP: APP-265 the menu in Christian's new order, with a Single player sc
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | Dec 28 11:56 AM | 12:09 PM Lima | 13m | 792bcb1f | Done; PR in 08 |
+
+## Outcome (2026-12-28)
+**Intent:** the menu in Christian's order, with a Single player screen.
+**Applied:** as planned. One change found while testing: large buttons allow a title of three lines, or "WARBAND CONTRA WARBAND" was cut off on a small landscape screen. `tight` was not needed. Checked on the emulator (Android) and the built web page, landscape and portrait, ← from Warband vs warband. Phone test: 07 "APP-122" steps 1 to 3.

@@ -30,3 +30,8 @@ Commit: `APP: APP-264 the menus fill the screen in landscape`
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | Dec 28 11:45 AM | 11:56 AM Lima | 11m | 3eb7dcf7 | Done; PR in 08 |
+
+## Outcome (2026-12-28)
+**Intent:** the menus of the Android app in landscape fill the whole screen and no longer slide.
+**Applied:** as planned. On the emulator at 360 dp the old menu slid up and down, not sideways, so "slides horizontally" meant held horizontally. `AppPlatform.fullScreen()` and `BarsHold` (shared with `holdForMatch`, the bars come back a moment later only when nobody holds them), held by `AppRoot` while the window is wider than high, the option is on and the screen is not a match; `Settings.immersive` is now observable; the landscape menu does not scroll from 300 dp of height. New `FullScreenTest`, three low-landscape sizes in `MenuFitTest`. Checked on the emulator at 360 and 411 dp: menu, Options and back, a match and back, portrait. Phone test: 07 "APP-264".
