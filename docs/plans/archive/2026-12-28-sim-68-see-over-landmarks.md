@@ -42,3 +42,28 @@ Commit: `SIM: SIM-68 a model sees over and past a landmark (Rulebook p.15)`
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| Cloud project thread on the PC | 2026-12-28T08:49-05:00 | 2026-12-28T09:26-05:00 | 37m | PR 348 | done; stale check: no drift |
+
+Started 2026-12-28T08:49-05:00 · Resolved 2026-12-28T09:26-05:00 · Elapsed 37m · Active 37m
+
+## Outcome (2026-12-28)
+**Intent:** an enemy in plain view past a monument has the 👁 and can be shot.
+**Cause, proved:** on The Pilgrims' Shrine ten pairs of cell centres (a Trench Cleric 2" up, a Pit Locust on the belfry 5" up) were hidden by the Processional cross alone, a base 0.85" high with a thin shaft. That this is the table of the screenshot is likely, not known.
+**Applied solution:**
+- `sim/LandmarkShape.kt`: the solids of every landmark, 7" for a tower's walls, 3" for a plain landmark, nothing for lava. `WholePiece` and `TableMeshes` draw from it; small trim (chips, a halo, a sword, a band) is drawn only.
+- `Sight.blocker`, `Sight.stop`, `EyeCamera.hit` and `Projectiles.stop` stop at the shape. No point on such a cell can be aimed at (`Sight.seesPoint`).
+- Cover (p.19): touching any cell of a landmark counts when any part of it hides part of the view. Lava gives none (`Sight.rises`, read by `ducks` too).
+- Left as they were, for they do not ask about sight: `flameLine`, `highTerrainNear`, `Board.hasLos` and the map checks, the terrain pieces of Hide, Undo Creation and Gluttony.
+- `PROTOCOL` 30. A match saved with 29 opens when it comes back the same.
+**Tests:** seven new in `SightTest`; in `EyeSeesTest` one that nobody in plain view in the drawn table is unseen, on every map, and one that each landmark, turned four ways, hides what its picture hides.
+**Measured, 400 AI games before and after, the same seeds and lists, wins of the left and the right side and draws:**
+
+| Table | Before | After | Change, left and right | AI time |
+|---|---|---|---|---|
+| The Pilgrims' Shrine (III) | 192, 179, 29 | 181, 188, 31 | -2.8, +2.3 points | +1.9% |
+| The Town Square (skirmish) | 207, 187, 6 | 195, 202, 3 | -3.0, +3.8 points | +2.6% |
+
+Within the limits of 5 points and 5%.
+**Differs from the plan:** the picture of the Eye view was drawn from the table's mesh by a throwaway test, not taken in the app: playing a match to that position was not worth it.
+**Left out:** 9 of 377 bodies in plain view are still unseen, none because of a landmark: SIM-69 (finding).
+**Phone test:** none.
