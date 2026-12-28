@@ -46,7 +46,7 @@ SIM-66:
 
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
-| 1 | 2026-12-28T03:31:22-05:00 | 2026-12-28T04:47:04-05:00 | 1h 15m | PR of `claude/project-thread-h7nswg` | stale check: small drift; done |
+| 1 | 2026-12-28T03:31:22-05:00 | 2026-12-28T04:47:04-05:00 | 1h 15m | PR 337 | stale check: small drift; done |
 
 Started 2026-12-28T03:31:22-05:00 · Resolved 2026-12-28T04:47:04-05:00 · Elapsed 1h 15m · Active 1h 15m
 
