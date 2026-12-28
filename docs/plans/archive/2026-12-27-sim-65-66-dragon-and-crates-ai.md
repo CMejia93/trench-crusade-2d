@@ -54,6 +54,9 @@ SIM-65:
 
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-28T04:48:14-05:00 | 2026-12-28T05:41:32-05:00 | 0h 53m | PR 341 | stale check: no drift; done, target not reached |
+
+Started 2026-12-28T04:48:14-05:00 · Resolved 2026-12-28T05:41:32-05:00 · Elapsed 0h 53m · Active 0h 53m
 
 ## Outcome of SIM-66 (2026-12-28)
 - **Intent:** in V the AI passes crates from friend to friend and carries some out.
@@ -74,3 +77,30 @@ SIM-65:
 
   Both sides with the new AI, 400 games: 190 crates out, 926 destroyed, 614 emptied, 270 hand-overs. Each side gets one out in 78 games of 400, so at least one game in five has an escape, the target. The AI's own time a game is the same (2,514 and 2,516 ms).
 - **Left out:** nothing. **Phone test:** none.
+
+## Outcome of SIM-65 (2026-12-28)
+- **Intent:** in VI the AI hurts the Dragon for good, with an Undying Marker now and then.
+- **Step 1, why it never happened: not a rules bug.** In 200 games of the old AI no Bloodbath was ever rolled for the Dragon. The AI spent its BLOOD MARKERS at once on +1 INJURY DICE, and an Injury Roll that is not a Bloodbath can only leave an Undying Dragon Down (p.87). It never held more than 3 markers. What the 43 attacks of SCENARIOS-26 counted was not found out.
+- **Step 2, by hand:** with 70% to hit, a Bloodbath takes it Out of Action 17.5% of the time from the ground, 37.5% from its back or with one more INJURY DIE, 61.7% with both. The chance that a fresh Dragon gets a marker in one Turn, all markers saved for the Bloodbath:
+
+| Attacks in the Turn | 4 | 5 | 6 | 8 | 10 |
+|---|---|---|---|---|---|
+| from the ground | 0.3% | 0.9% | 1.7% | 4.5% | 8.9% |
+| from its back, or +1 INJURY DIE | 3.3% | 8.1% | 13.9% | 27.7% | 42.4% |
+| both | 13.7% | 27.6% | 41.1% | 63.7% | 79.2% |
+
+  A warband rarely gets more than two or three attacks on it in a Turn, and it loses markers when it is Activated.
+- **Applied solution** (`sim/DragonHunt.kt`, two lines in `Ai.kt`): `dragonSpend` keeps the markers until they pay for a Bloodbath, then puts them all into it; on a Defiant Dragon it spends none, for the sixth marker ends that (p.88); after that it takes whatever roll slays it most often. `dragonAttackWorth` prices an attack with the roll it can pay for now. Tests: three in `DragonTest`.
+- **Measured, new AI against old, sides and lists balanced:**
+
+| New AI has | Against | Games | Wins, draws, losses | Points | Undying Markers, new and old |
+|---|---|---|---|---|---|
+| saving the markers (kept) | old | 160 | 74, 13, 73 | 50.3% | 3, 0 |
+| saving the markers (kept) | old | 400 | 178, 49, 173 | 50.6% | 1, 1 |
+| and attacking together | old | 400 | 178, 46, 176 | 50.3% | 4, 1 |
+| and attacking together | saving only | 400 | 182, 44, 174 | 51.0% | 5, 3 |
+| and attacking together | saving only | 1,000 | 439, 109, 452 | 49.4% | 10, 11 |
+
+  In all, a side that saves its markers got 18 Undying Markers in 1,960 games, one with the old AI 3 in 1,760. The AI's own time a game is the same (within 2%). The Dragon was never slain.
+- **The target, one game in five, is not reached:** about 2 games in 100. Prices up to four times as high for attacks on the Dragon brought no more markers and up to 4 points fewer wins (160 games each). As step 5 says, that is the book's Dragon.
+- **Left out:** the gang-up of step 4: 1,000 games showed no gain, so it and its test were dropped. **Phone test:** none.
