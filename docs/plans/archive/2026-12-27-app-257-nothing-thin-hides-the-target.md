@@ -32,3 +32,23 @@ Commit: `APP: APP-257 thin scenery no longer hides a valid target in the Eye vie
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-28T16:42:00-05:00 | 2026-12-28T17:10:54-05:00 | 28m | 6304fbbb, PR 354 | stale check: small drift; done |
+
+Started 2026-12-28T16:42:00-05:00 · Resolved 2026-12-28T17:10:54-05:00 · Elapsed 28m · Active 28m
+
+## Outcome (2026-12-28)
+**Intent:** a target the rules allow must show in the Eye view even when something thin that is drawn only stands before it.
+
+**Applied solution** (PR 354):
+- `Aside.kt`: `Trim` names a drawn-only thing by kind and cell, `Named` says which triangles are its, `EyeLines.aside` chooses what goes. `Builder.named` in `TableMeshes` notes or leaves out each thing; `EyeCamera.lines` carries the lines to the aimed target.
+- `TableRenderer.setBoard` takes the lines, not the keys: the choice needs the drawn table, so it is made there, off the frame loop. The table is built again only when the set changes.
+- Named besides the plan's list: ladders, deck posts, rafters, chimneys, copings, fallen stones, the irons and beams of a wagon, a tower, a mill, a landship, a barge and a strongpoint.
+- Tests: `EyeSeesTest` (0 of 2,300 hidden, was 57), `EyeTableTest`, `TableRendererTest`.
+
+**Different from the plan:** the uneven tops of ruin walls, a pillbox's roof and a crater's heaps stand over their height in the rules. They were not one number to fix without changing the normal view, so when they hide the target they are drawn again at the rules' height; they are never left out.
+
+**Measured:** the normal view's mesh is the same as before on every map, vertex by vertex. `build` on the Old Front Line: 2 to 3% slower in the two pairs of runs that can be compared. Choosing: 5 ms the first time, 0.5 ms after. The two pictures were drawn from the mesh by a throwaway test, not taken in the app.
+
+**Left out:** APP-267 (finding), 1 of 9,200 pairs in a larger sample.
+
+**Phone test:** smoke check, step 17.
