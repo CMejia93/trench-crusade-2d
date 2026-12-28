@@ -125,7 +125,7 @@ jobs:
         run: tools/ci-gradle.sh app-tests app/build/test-results -- :app:testAndroidHostTest
       - name: TEMP TEST-25 the three classes 15 times
         run: |
-          for i in $(seq 15); do echo "round $i"; tools/ci-gradle.sh t25-$i app/build/test-results -- :app:testAndroidHostTest --rerun --tests '*CameraFollowTest' --tests '*TargetRowTest' --tests '*SavesTest' || exit 1; done
+          bad=0; for i in $(seq 40); do echo "round $i"; tools/ci-gradle.sh t25-$i app/build/test-results -- :app:testAndroidHostTest --rerun --tests '*CameraFollowTest' --tests '*TargetRowTest' --tests '*SavesTest' || bad=1; done; exit $bad
       # APP-118: the screens Android shares with the web page must still compile for the browser (Kotlin/Wasm)
       - name: Web app compile
         run: tools/ci-gradle.sh app-web -- :app:compileKotlinWasmJs
