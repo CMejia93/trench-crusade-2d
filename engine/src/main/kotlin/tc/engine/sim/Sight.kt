@@ -122,7 +122,7 @@ object Sight {
                     val d = if (decks) b.deckAt(cx, cy) else null
                     if (d != null && low < d.h + d.ob - 1e-9 && maxOf(z0, z1) > d.low + 1e-9 &&
                         !(low >= d.h - 1e-9 && Pos(cx, cy, 1).let { looksOver(b, it, ax, ay, az, base, feet) || it in without })) { found = b.width * b.height + i; if (!last) return found }
-                    else if (solids != null && solids.meets(i, ax, ay, az, bx, by, bz, t0, t1) >= 0) { found = 2 * b.width * b.height + i; if (!last) return found }
+                    else if (solids != null && solids.near(i, low, maxOf(z0, z1)) && solids.meets(i, ax, ay, az, bx, by, bz, t0, t1) >= 0) { found = 2 * b.width * b.height + i; if (!last) return found }
                 }
             }
             if (end) return found
@@ -366,7 +366,7 @@ object Sight {
      */
     private fun partCovers(b: Board, p: SolidPart, t: Pt, r: Double, h: Double, mm: Int, nx: Double, ny: Double): Boolean {
         if (p.piece.deck) return rises(b, p.at, h) && (p.kind == SolidPart.Kind.POST && p.touches(t, r) || under(b, t, r, h)) && runWidth(b, p.at, h, nx, ny) + 1e-9 >= mm / 25.4
-        return covers(p.piece, h, mm, nx, ny) && p.piece.cells.any { Geometry.baseToCell(t, r, it) <= Geometry.CONTACT + Geometry.EPS }
+        return p.piece.cells.any { Geometry.baseToCell(t, r, it) <= Geometry.CONTACT + Geometry.EPS } && covers(p.piece, h, mm, nx, ny)
     }
 
     /** SCENARIOS-25: the deck at `p` is over a model with its feet at `h`; false beside its [Deck.solid] body, which is a piece like any other to it, and on or above it. */

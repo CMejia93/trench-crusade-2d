@@ -102,7 +102,7 @@ class SolidPart internal constructor(val kind: Kind, val at: Pos, val n: Int, va
     /** The terrain piece a part belongs to: the cells it stands on, its highest point, and whether it is a deck (one cell of it, `up` = 1). */
     internal class Piece(val cells: Set<Pos>, val top: Double, val deck: Boolean = false) {
         /** How wide it is across the direction (nx, ny). */
-        fun width(nx: Double, ny: Double): Double { val pr = cells.map { it.x * nx + it.y * ny }; return pr.max() - pr.min() + abs(nx) + abs(ny) }
+        fun width(nx: Double, ny: Double): Double { var low = Double.MAX_VALUE; var high = -Double.MAX_VALUE; for (c in cells) { val k = c.x * nx + c.y * ny; low = minOf(low, k); high = maxOf(high, k) }; return high - low + abs(nx) + abs(ny) }
     }
 }
 
@@ -127,6 +127,9 @@ class SolidParts private constructor(private val b: Board) {
     fun of(f: TerrainFeature): List<SolidPart> = list.filter { it.feature === f }
     /** The pieces with a solid part that cell number [i] belongs to; decks are not among them. */
     internal fun pieces(i: Int): List<SolidPart.Piece> = pieces[i].orEmpty()
+    /** Whether a part reaches over cell number [i] between the heights [low] and [high]: most cells have none, so sight asks this first. */
+    internal fun near(i: Int, low: Double, high: Double): Boolean = foot[i] < high && head[i] > low
+    private val foot = DoubleArray(b.width * b.height) { Double.MAX_VALUE }; private val head = DoubleArray(b.width * b.height) { -Double.MAX_VALUE }
     /** The parts that reach over cell number [i]. */
     internal fun over(i: Int): List<SolidPart> = cells[i].orEmpty()
 
@@ -179,9 +182,14 @@ class SolidParts private constructor(private val b: Board) {
         under = list.filter { it.piece.deck }.groupBy { it.at }
         for (p in list) for (z in maxOf(0, floor(p.minZ + 1e-9).toInt())..minOf(b.height - 1, floor(p.maxZ - 1e-9).toInt())) for (x in maxOf(0, floor(p.minX + 1e-9).toInt())..minOf(b.width - 1, floor(p.maxX - 1e-9).toInt())) {
             val i = z * b.width + x; if (p.high <= b.topOf(i)) continue          // the cell hides all of it
-            (cells[i] ?: ArrayList<SolidPart>(2).also { cells[i] = it }) += p
+            (cells[i] ?: ArrayList<SolidPart>(2).also { cells[i] = it }) += p; foot[i] = minOf(foot[i], p.low); head[i] = maxOf(head[i], p.high)
         }
     }
+
+    // SIM-48: a table made of twins is the same turned half way round, so what blocks sight on it must be too: a cell and its twin are given one number, and what leans one way here leans the other way there
+    private fun twin(p: Pos) = Pos(b.width - 1 - p.x, b.height - 1 - p.y)
+    private fun far(p: Pos): Boolean = twin(p).let { t -> p.y > t.y || p.y == t.y && p.x > t.x }
+    private fun hash(p: Pos, salt: Int): Double = (if (far(p)) twin(p) else p).let { cellHash(it.x, it.y, salt) }
 
     /** The cells of the wall through [p] that runs along `dx`, `dy`, [p] among them. */
     private fun wall(p: Pos, dx: Int, dy: Int): List<Pos> {
@@ -201,7 +209,7 @@ class SolidParts private constructor(private val b: Board) {
         val m = Making(p, (wall(p, dx, dy) + open + wall(end, dx, dy)).toSet())
         fun at(kind: SolidPart.Kind, k0: Double, k1: Double, thick: Double, t0: Double, t1: Double, deep: Double) = m.beam(kind, x0 + dx * k0, z0 + dy * k0, x0 + dx * k1, z0 + dy * k1, thick, t0 - deep, t1 - deep, t0, t1)
         if (ruin == null) at(SolidPart.Kind.LINTEL, 0.0, long, MASONRY_THICK + 0.08, top, top, LINTEL)
-        else if (ruin.timber) at(SolidPart.Kind.TIMBER, -0.1, long + 0.1, MASONRY_THICK + 0.1, top, top - 0.05, 0.26)
+        else if (ruin.timber) { val q = twin(end); val sag = if (q == p) 0.0 else 0.05; val far = p.y > q.y || p.y == q.y && p.x > q.x; at(SolidPart.Kind.TIMBER, -0.1, long + 0.1, MASONRY_THICK + 0.1, if (far) top - sag else top, if (far) top else top - sag, 0.26) }
         else at(SolidPart.Kind.ARCH, 0.0, long, MASONRY_THICK + 0.06, top, top, LINTEL)
         if (ruin?.arches == true && top - g > 2.9) for (k in listOf(0.0, 1.0)) {
             // the haunches of the arch, in the upper corners of the opening; nothing lower than a head, over an opening in a 3" wall too
@@ -217,7 +225,7 @@ class SolidParts private constructor(private val b: Board) {
         val oh = b.obstacleAt(p); if (oh < 3 || RuinKind.at(b, p)?.roof != true) return
         val n = goesOn(p, 0, -1); val s = goesOn(p, 0, 1); val w = goesOn(p, -1, 0); val e = goesOn(p, 1, 0)
         if (!((n || s) && (w || e))) return
-        val dx = if (w) -1 else 1; val dy = if (n) -1 else 1
+        val side = if (far(p)) 1 else -1; val dx = if (w && e) side else if (w) -1 else 1; val dy = if (n && s) side else if (n) -1 else 1
         if (hash(p, 76) < 0.3 || (0..2).any { i -> (0..2).any { k -> b.deckOver(Pos(p.x + dx * i, p.y + dy * k)) != null } }) return
         val m = Making(p, (wall(p, 1, 0) + wall(p, 0, 1)).toSet())
         // the rafters lie on the wall that runs along x and rise away from it
@@ -229,15 +237,19 @@ class SolidParts private constructor(private val b: Board) {
         m.done()
     }
 
-    /** The chimney of the house [f]: in a tall stretch of its wall, away from corners and openings. */
+    /** The chimney of the house [f]: in a tall stretch of its wall, away from corners and openings; one that is its own twin, in the middle of the table, has two. */
     private fun chimney(f: TerrainFeature) {
         fun line(p: Pos, ns: Boolean) = if (ns) goesOn(p, 0, -1) && goesOn(p, 0, 1) else goesOn(p, -1, 0) && goesOn(p, 1, 0)
-        val p = f.cells.filter { p -> p.up == 0 && b.inBounds(p) && b.lookAt(p) == Look.MASONRY && b.obstacleAt(p) >= 3 && RuinKind.at(b, p)?.chimney == true && b.featureAt(p) === f &&
-            SIDES.none { (dx, dy) -> b.opening(p, dx, dy).isNotEmpty() } && line(p, true) != line(p, false) }.maxWithOrNull(compareBy({ b.obstacleAt(it) }, { hash(it, 75) })) ?: return
-        val ns = line(p, true); if (if (ns) goesOn(p, -1, 0) || goesOn(p, 1, 0) else goesOn(p, 0, -1) || goesOn(p, 0, 1)) return          // where two walls meet
+        val fit = f.cells.filter { p -> p.up == 0 && b.inBounds(p) && b.lookAt(p) == Look.MASONRY && b.obstacleAt(p) >= 3 && RuinKind.at(b, p)?.chimney == true && b.featureAt(p) === f &&
+            SIDES.none { (dx, dy) -> b.opening(p, dx, dy).isNotEmpty() } && line(p, true) != line(p, false) }
+        val p = fit.maxWithOrNull(compareBy({ b.obstacleAt(it) }, { hash(it, 75) })) ?: return
+        stack(p, line(p, true)); twin(p).let { if (it != p && it in fit && b.obstacleAt(it) == b.obstacleAt(p)) stack(it, line(it, true)) }
+    }
+    private fun stack(p: Pos, ns: Boolean) {
+        if (if (ns) goesOn(p, -1, 0) || goesOn(p, 1, 0) else goesOn(p, 0, -1) || goesOn(p, 0, 1)) return          // where two walls meet
         val m = Making(p, (if (ns) wall(p, 0, 1) else wall(p, 1, 0)).toSet()); val x = p.x + 0.5; val z = p.y + 0.5; val y = b.heightAt(p).toDouble(); val high = y + 0.75
         m.box(SolidPart.Kind.CHIMNEY, x - 0.36, x + 0.36, y, high, z - 0.36, z + 0.36); m.box(SolidPart.Kind.CROWN, x - 0.42, x + 0.42, high - 0.22, high - 0.08, z - 0.42, z + 0.42)
-        m.box(SolidPart.Kind.POT, x - 0.2, x - 0.02, high, high + 0.16, z - 0.12, z + 0.1)
+        if (far(p)) m.box(SolidPart.Kind.POT, x + 0.02, x + 0.2, high, high + 0.16, z - 0.1, z + 0.12) else m.box(SolidPart.Kind.POT, x - 0.2, x - 0.02, high, high + 0.16, z - 0.12, z + 0.1)
         m.done()
     }
 
@@ -365,7 +377,6 @@ class SolidParts private constructor(private val b: Board) {
         fun pillboxHead(ob: Int, themed: Boolean): Double = if (ob > 0) (if (themed) PILLBOX_SLIT else 2.3) else if (themed) 2.6 else 2.7
 
         private val SIDES = listOf(-1 to 0, 1 to 0, 0 to -1, 0 to 1)
-        private fun hash(p: Pos, salt: Int) = cellHash(p.x, p.y, salt)
 
         /** SCENARIOS-18: whether the deck on [q] rests on a masonry wall as high as its underside that runs along its side `dx`, `dy`. */
         fun rests(b: Board, q: Pos, dx: Int, dy: Int): Boolean = q.flat.step(dx, dy).let { w -> b.inBounds(w) && b.lookAt(w) == Look.MASONRY && b.heightAt(w) >= b.decks.getValue(q).low && (b.lineGoesOn(w, dy, dx) || b.lineGoesOn(w, -dy, -dx)) }

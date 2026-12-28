@@ -33,6 +33,16 @@ class TurnedTableTest {
         for (l in Maps.all.filter { it.mirror }) { val bd = Maps.board(l); assertEquals(bd.platformSpots.toSet(), bd.platformSpots.map { turned(bd, it) }.toSet(), l.name) }
     }
 
+    /** SIM-70: what blocks sight over the cells, such as a rafter or a chimney, is the same for both sides. */
+    @Test fun `the solid parts of terrain are the same turned`() {
+        for (l in Maps.all.filter { it.mirror }) {
+            val bd = Maps.board(l); val w = bd.width; val h = bd.height; fun r(v: Double) = Math.round(v * 1e6)
+            fun ends(p: SolidPart, turn: Boolean) = listOf(listOf(p.x0, p.z0, p.foot0, p.top0), listOf(p.x1, p.z1, p.foot1, p.top1)).map { (x, z, f, t) -> listOf(r(if (turn) w - x else x), r(if (turn) h - z else z), r(f), r(t)) }.toSet()
+            val parts = bd.solidParts?.all.orEmpty()
+            assertEquals(emptySet(), parts.map { Triple(it.kind, r(it.thick), ends(it, false)) }.toSet() - parts.map { Triple(it.kind, r(it.thick), ends(it, true)) }.toSet(), l.name)
+        }
+    }
+
     /** MOVE-22, Rulebook p.15 (Model Placement) and p.19 (Moving through Openings): what a base can do in a cell it can do in the cell's twin, on the same point turned. */
     @Test fun `a base stands and passes in the same places turned, on every table`() {
         for (l in Maps.all.filter { it.mirror }) {
