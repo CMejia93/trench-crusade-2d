@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -32,13 +33,28 @@ import tc.engine.play.Prompt
 /**
  * APP-186, APP-197 (docs/plans/2026-12-22-app-196-198-status-panels-and-keywords.md): the small panel of a unit tapped on the table, or of the one
  * selected to activate: its name, Movement, Ranged, Melee and Armour, its weapons with their ranges and its equipment. It stands on the side
- * [HudLayout.panelSide] gives, clear of the unit. "Full status" opens the [ModelSheet] in its place ([onFull]); "Close" closes it ([onClose]).
+ * [HudLayout.panelSide] gives, clear of the unit; in landscape ([wide], APP-254) at the top centre, low: the name beside the buttons, the stats two by two
+ * beside the weapons and equipment. "Full status" opens the [ModelSheet] in its place ([onFull]); "Close" closes it ([onClose]).
  */
 @Composable
-internal fun HudStatPanel(m: ModelView, onFull: () -> Unit, onClose: () -> Unit, modifier: Modifier = Modifier) {
+internal fun HudStatPanel(m: ModelView, onFull: () -> Unit, onClose: () -> Unit, modifier: Modifier = Modifier, wide: Boolean = false) {
     val shape = RoundedCornerShape(6.dp)
-    Column(modifier.clip(shape).background(P.bg.copy(alpha = 0.95f), shape).border(1.dp, P.gold, shape).padding(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(m.name, color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont, fontSize = 13.sp, lineHeight = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    val frame = modifier.clip(shape).background(P.bg.copy(alpha = 0.95f), shape).border(1.dp, P.gold, shape).padding(6.dp)
+    val name: @Composable (Modifier) -> Unit = { at ->
+        Text(m.name, color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont, fontSize = 13.sp, lineHeight = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = at)
+    }
+    if (wide) Column(frame, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            name(Modifier.weight(1f))
+            FootButton(Tr.t("ui.sheet.full"), P.gold, "stats.full", onFull)
+            FootButton(Tr.t("ui.close"), P.bone, "stats.close", onClose)
+        }
+        Row(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            StatGrid(m, Modifier.width(96.dp))
+            Box(Modifier.weight(1f)) { KitBlock(m) }
+        }
+    } else Column(frame, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        name(Modifier)
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             StatRow(m)
             KitBlock(m)

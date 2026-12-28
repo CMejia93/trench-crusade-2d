@@ -35,23 +35,27 @@ import androidx.compose.ui.graphics.Color
  * counter and the target row never meet. The ☰ / turn row sits at the top left (6 dp in, 28 dp high); the camera bar at the top right corner in both
  * orientations (APP-138), the ☰ row ending before it; the scoreboard (APP-134) is at the top centre in portrait, under both (APP-159), and at the bottom right in
  * landscape. APP-182: the row a target is chosen in takes the action bar's place at the bottom ([TARGET_ROOM]). APP-184 (docs/plans/2026-12-22-app-184-185-hud-by-orientation.md): which edge every panel comes
- * from is [edgeOf]'s table: from above or below in portrait, from the sides in landscape.
+ * from is [edgeOf]'s table: from above or below in portrait, the big ones from the sides in landscape.
  */
 internal object HudLayout {
     /** APP-184: the edge [panel] slides in from, in landscape ([wide]) and in portrait: one table for all of them. */
     fun edgeOf(panel: HudPanel, wide: Boolean): SlideEdge = when (panel) {
-        HudPanel.PROMPT, HudPanel.DEPLOY -> if (wide) SlideEdge.LEFT else SlideEdge.BOTTOM
-        HudPanel.MODEL, HudPanel.STATS -> if (wide) SlideEdge.RIGHT else SlideEdge.BOTTOM
+        HudPanel.PROMPT -> if (wide) SlideEdge.LEFT else SlideEdge.BOTTOM
+        HudPanel.MODEL -> if (wide) SlideEdge.RIGHT else SlideEdge.BOTTOM
+        HudPanel.STATS -> if (wide) SlideEdge.TOP else SlideEdge.BOTTOM
         HudPanel.ROLLS -> SlideEdge.TOP
-        HudPanel.BAR, HudPanel.TARGETS, HudPanel.MOVE, HudPanel.PLACE, HudPanel.NOTE -> SlideEdge.BOTTOM
+        HudPanel.DEPLOY, HudPanel.BAR, HudPanel.TARGETS, HudPanel.MOVE, HudPanel.PLACE, HudPanel.NOTE -> SlideEdge.BOTTOM
     }
 
-    /** APP-184: whether the open model sheet takes [panel]'s place: both come from the same side, and a panel never lies over another. */
-    fun sheetCovers(panel: HudPanel, wide: Boolean): Boolean = edgeOf(HudPanel.MODEL, wide) == edgeOf(panel, wide)
+    /**
+     * APP-184: whether the open model sheet takes [panel]'s place: both come from the same side, and a panel never lies over another. APP-254: the row of
+     * units gives way in landscape too: over it and the scoreboard the sheet would have no height left on a phone.
+     */
+    fun sheetCovers(panel: HudPanel, wide: Boolean): Boolean = panel == HudPanel.DEPLOY || edgeOf(HudPanel.MODEL, wide) == edgeOf(panel, wide)
 
     /**
-     * APP-186: the side the stat panel of the selected model stands at, so it never lies over the model: left or right in landscape, top or bottom in
-     * portrait. [unit]: the model on screen, in dp ([place]: the room the panel takes at a side). It keeps its side [now] while the model stays clear of
+     * APP-186: the side the stat panel of the selected model stands at, so it never lies over the model: top or bottom in portrait (in landscape it is
+     * always at the top centre, APP-254). [unit]: the model on screen, in dp ([place]: the room the panel takes at a side). It keeps its side [now] while the model stays clear of
      * it; else it goes to the side away from the model, or to the other one when only that is clear. With no place known for the model: [now], or
      * [edgeOf]'s side.
      */
@@ -60,7 +64,7 @@ internal object HudLayout {
         val kept = now?.takeIf { it in sides }
         if (unit == null) return kept ?: edgeOf(HudPanel.STATS, wide)
         if (kept != null && !place(kept).overlaps(unit)) return kept
-        val first = if (wide) (unit.left + unit.right) / 2 >= screenW.value / 2 else (unit.top + unit.bottom) / 2 >= screenH.value / 2
+        val first = (unit.top + unit.bottom) / 2 >= screenH.value / 2
         return (if (first) sides else sides.reversed()).minByOrNull { place(it).overlap(unit) }!!
     }
 
@@ -99,12 +103,27 @@ internal object HudLayout {
     val MARK_TOUCH: Dp = 48.dp
     val MARK_W: Dp = 112.dp
 
-    /** APP-186: the two sides the stat panel can stand at. */
-    fun statSides(wide: Boolean): List<SlideEdge> = if (wide) listOf(SlideEdge.LEFT, SlideEdge.RIGHT) else listOf(SlideEdge.TOP, SlideEdge.BOTTOM)
+    /** APP-186, APP-254: the sides the stat panel can stand at. */
+    fun statSides(wide: Boolean): List<SlideEdge> = if (wide) listOf(SlideEdge.TOP) else listOf(SlideEdge.TOP, SlideEdge.BOTTOM)
 
-    /** APP-186: the stat panel's width in landscape (it ends before the centred roll strip) and its tallest size in portrait, where it takes the screen's width. */
-    fun statWidth(screenW: Dp): Dp = ((screenW - STRIP_WIDTH) / 2 - 12.dp).coerceIn(160.dp, 200.dp)
-    fun statHeight(screenH: Dp): Dp = (screenH * 0.22f).coerceIn(120.dp, 160.dp)
+    /**
+     * APP-186: the stat panel's width in landscape ([wide]; clear of the camera block, whose ▲ and ▼ reach lower than the row of buttons, APP-254) and in
+     * portrait, where it takes the screen's, and its tallest size: low in landscape, so there is table between it and the row of units.
+     */
+    fun statWidth(screenW: Dp, wide: Boolean = true): Dp =
+        if (wide) (screenW - (CAMERA_WIDTH + CAMERA_TOP + SHEET_GAP) * 2).coerceIn(200.dp, 440.dp) else screenW - 12.dp
+    fun statHeight(screenH: Dp, wide: Boolean = false): Dp = if (wide) (screenH * 0.3f).coerceIn(108.dp, 160.dp) else (screenH * 0.22f).coerceIn(120.dp, 160.dp)
+    /** APP-254: the stat panel's top in landscape: just under the row of buttons ([topBottom]: the ☰ row's measured bottom), and under the roll history's handle where that stands below them ([handleTop]). */
+    fun statTopWide(topBottom: Dp?, handleTop: Dp?): Dp {
+        val rows = maxOf(measured(topBottom) ?: 0.dp, CAMERA_TOP + CAMERA_HEIGHT)
+        return maxOf(rows, handleTop?.takeIf { it >= rows }?.let { it + HistoryDrawer.HANDLE_HEIGHT } ?: 0.dp) + SHEET_GAP
+    }
+    /**
+     * APP-254: whether the dice and the odds have room under the stat panel in landscape, which gives way when not. [under]: the panel's bottom,
+     * [rolls] and [bars]: the heights of the roll strip and the calculation bars that show (null: none), [floor]: the top of what stands at the bottom.
+     */
+    fun statLeavesRoom(under: Dp, rolls: Dp?, bars: Dp?, floor: Dp): Boolean =
+        under + (rolls?.let { it + 4.dp + 2.dp + HistoryDrawer.HANDLE_HEIGHT } ?: 0.dp) + (bars?.let { it + 4.dp } ?: 0.dp) <= floor
     /** APP-236: the margin under the stat panel in portrait while no bar shows. */
     val STAT_BOTTOM: Dp = 6.dp
     /** APP-197: that room during your Activation too ([acting]), when the bar may take two rows ([INSET_BOTTOM_PORTRAIT]). */
@@ -112,15 +131,11 @@ internal object HudLayout {
     /** APP-188: the room the bar of a placement takes at the bottom, its three lines of text included. */
     val PLACE_ROOM: Dp = 74.dp
 
-    /** APP-186: the room the stat panel takes at [side], in dp from the screen's top left: between [top] and [bottom] (from the bottom edge) in landscape, [statHeight] high at one of them in portrait. */
-    fun statRect(side: SlideEdge, screenW: Dp, screenH: Dp, top: Dp, bottom: Dp): tc.engine.play.ScreenRect {
+    /** APP-186: the room the stat panel takes at [side], in dp from the screen's top left: [height] high at [top], or over [bottom] (from the bottom edge); centred in landscape ([wide]). */
+    fun statRect(side: SlideEdge, screenW: Dp, screenH: Dp, top: Dp, bottom: Dp, wide: Boolean = screenW > screenH, height: Dp = statHeight(screenH, wide)): tc.engine.play.ScreenRect {
         fun rect(l: Dp, t: Dp, r: Dp, b: Dp) = tc.engine.play.ScreenRect(l.value.toDouble(), t.value.toDouble(), r.value.toDouble(), b.value.toDouble())
-        return when (side) {
-            SlideEdge.LEFT -> rect(6.dp, top, 6.dp + statWidth(screenW), screenH - bottom)
-            SlideEdge.RIGHT -> rect(screenW - 6.dp - statWidth(screenW), top, screenW - 6.dp, screenH - bottom)
-            SlideEdge.TOP -> rect(6.dp, top, screenW - 6.dp, top + statHeight(screenH))
-            SlideEdge.BOTTOM -> rect(6.dp, screenH - bottom - statHeight(screenH), screenW - 6.dp, screenH - bottom)
-        }
+        val w = statWidth(screenW, wide); val left = (screenW - w) / 2
+        return if (side == SlideEdge.BOTTOM) rect(left, screenH - bottom - height, left + w, screenH - bottom) else rect(left, top, left + w, top + height)
     }
 
     /** APP-87: the camera row's buttons are this much larger than the map buttons. */
@@ -243,7 +258,8 @@ internal object HudLayout {
      * 2026-12-22), always one width. In landscape it moves aside to stand between the Turn panel and the scoreboard, and clear of the side
      * panels ([left], [right]: what they take of the width). When they leave too little room it goes above the Turn panel or the scoreboard it
      * would reach, under the right panel, which then ends above it ([NotePlace.end]). In portrait it stands above a panel that is up at the
-     * bottom ([rooms]: the heights those take, from the screen's bottom).
+     * bottom ([rooms]: the heights those take, from the screen's bottom); in landscape too (APP-254), where the row of units lifts the Turn panel and the
+     * scoreboard as well.
      */
     fun notePlace(screenW: Dp, wide: Boolean, left: Dp, right: Dp, rooms: List<Dp?>): NotePlace {
         val room = rooms.mapNotNull { measured(it) }.maxOrNull() ?: 0.dp
@@ -258,8 +274,8 @@ internal object HudLayout {
         val width = minOf(NOTE_MAX, band - NOTE_EDGES)
         val start = left + (band - width) / 2
         var bottom = rest
-        if (start < from) bottom = maxOf(bottom, counterBottom(null) + TURN_ROOM - 2.dp)
-        if (start + width > screenW - COUNTER_WIDTH - 12.dp) bottom = maxOf(bottom, counterBottom(null) + COUNTER_BOTTOM_ROOM - 2.dp)
+        if (start < from) bottom = maxOf(bottom, counterBottom(room.takeIf { it > 0.dp }) + TURN_ROOM - 2.dp)
+        if (start + width > screenW - COUNTER_WIDTH - 12.dp) bottom = maxOf(bottom, counterBottom(room.takeIf { it > 0.dp }) + COUNTER_BOTTOM_ROOM - 2.dp)
         return NotePlace(start, width, bottom)
     }
     /** The most of the screen's height one of [momentInsets]' bands takes. */
@@ -296,14 +312,13 @@ internal object HudLayout {
      * APP-96: the deployment row along the bottom (it replaces the prompt sheet while you deploy in the HUD): its height (the note line, a
      * token's picture, name and last line, and the frame), a token's width, picture and last line (its number and base size, APP-251), and the width
      * of "Activate" at the end of the picking row.
-     * APP-184: in landscape it is a column at the left instead, [DEPLOY_COL_W] wide: two tokens side by side.
+     * APP-254: the same in landscape.
      */
     val DEPLOY_ROW_H: Dp = 114.dp
     val DEPLOY_TOKEN_W: Dp = 72.dp
     val DEPLOY_FIGURE: Dp = 44.dp
     val DEPLOY_REST_W: Dp = 120.dp
     val DEPLOY_LAST_LINE: Dp = 18.dp
-    val DEPLOY_COL_W: Dp = 164.dp
     /** APP-96: the band the row and its 6 dp margin take at the bottom, kept out of the camera's framing. */
     fun deployRoom(): Dp = DEPLOY_ROW_H + 6.dp
     /** The roll strip's width as drawn (APP-94), and the full roll card's when the strip is tapped (APP-49): never narrower than the strip. */

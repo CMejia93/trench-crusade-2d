@@ -1175,6 +1175,13 @@ private fun dice(n: Int?): String = if (n == null) "–" else if (n > 0) "+$n" e
 @Composable
 internal fun StatRow(m: ModelView) = Row(Modifier.fillMaxWidth().testTag("unit.stats"), horizontalArrangement = Arrangement.SpaceBetween) { Stats(m) }
 
+/** APP-254: the same in two columns, for the low panel in landscape. */
+@Composable
+internal fun StatGrid(m: ModelView, modifier: Modifier = Modifier) = Row(modifier.testTag("unit.stats"), horizontalArrangement = Arrangement.SpaceBetween) {
+    Column { Stat("👣", "${m.move}\""); Stat("⚔", dice(m.meleeDice)) }
+    Column { Stat("🏹", dice(m.ranged)); Stat("🛡", "${m.armour}") }
+}
+
 @Composable
 private fun Stats(m: ModelView) {
     Stat("👣", "${m.move}\"")
