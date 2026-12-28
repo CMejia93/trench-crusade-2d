@@ -204,13 +204,13 @@ L1 and L2 (b332c0df, 2026-12-13) were done before this log was kept.
 
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
-| 1 | 2026-12-28T13:17:00-05:00 | 2026-12-28T13:27:45-05:00 | 10m | e1063246 | done; amended |
+| 1 | 2026-12-28T13:17:00-05:00 | 2026-12-28T13:27:45-05:00 | 10m | PR 351 | done; amended |
 
 Started 2026-12-28T13:17:00-05:00 · Resolved 2026-12-28T13:27:45-05:00 · Elapsed 10m · Active 10m (L3-L5 only)
 
 ## Outcome (2026-12-28): APP-39
 - **Intent:** your next choice comes without a visible wait after your own action.
-- **Applied solution (e1063246):** `InteractiveSession.goOn(fxId)`: the game goes on thinking behind your own animation, and `settle()` holds everything it would show (a prompt, dice, a note, another animation) until `skipFx` or the end of the animation's time. `GameScreen` calls it once the dice have landed, 250 ms before `skipFx`. By the phone's numbers the next choice after a Move should come after about 290 ms instead of 450 to 480 (worked out, not measured on the phone again).
+- **Applied solution (PR 351):** `InteractiveSession.goOn(fxId)`: the game goes on thinking behind your own animation, and `settle()` holds everything it would show (a prompt, dice, a note, another animation) until `skipFx` or the end of the animation's time. `GameScreen` calls it once the dice have landed, 250 ms before `skipFx`. By the phone's numbers the next choice after a Move should come after about 290 ms instead of 450 to 480 (worked out, not measured on the phone again).
 - **Differs from the plan:** L4's two-step prompt was not built; L3 and L5 were not needed (amendment above). A match played elsewhere (the web page, online) keeps the old timing: `goOn` is only for a game on this device.
 - **Tests:** `FxSkipTest`, two new: the game, its dice and its log are the same with `goOn`, and nothing new is shown before the animation is skipped or over.
 - **Left out:** nothing. In 3D a shot is still watched to its end by design (APP-39 L2, APP-73). **Phone test:** none.
