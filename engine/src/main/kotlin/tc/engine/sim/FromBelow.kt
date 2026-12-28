@@ -213,7 +213,7 @@ internal fun GameState.pitKill(a: ModelState, w: WeaponDef, t: ModelState) { if 
 
 /**
  * What a sample is worth to the AI beside the 12.0 of a Victory Point elsewhere: here nothing scores before the end, and few samples get home. Chosen from 320 games a pair,
- * sides swapped (2026-12-28): 45 beat 20 by 148 to 83, 70 beat 45 by 144 to 113, and 110 and 160 were no better than 70 (127 to 138, 133 to 138).
+ * sides swapped (2026-12-28): 45 beat 20 by 148 to 83, 70 beat 45 by 144 to 113, and 110 and 160 were no clear gain on 70 (136 to 129, 133 to 138).
  */
 private const val ICHOR_VP = 70.0
 private const val HOME = 4.0
