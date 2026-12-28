@@ -264,6 +264,38 @@ class DragonTest {
         }
     }
 
+    // ---------- what the AI does (SIM-65) ----------
+
+    /** What the AI pays on the Injury Roll of [a]'s [w] for the Dragon. */
+    private fun GameState.pays(a: ModelState, w: String): InjurySpend =
+        data.weapon(w).let { HeuristicAi(Personality.BALANCED).spendOnInjury(this, a, it, d, cache.get(attackContext(a, it, d)).first, false) }
+    private fun GameState.worth(a: ModelState, w: String): Double =
+        data.weapon(w).let { val (r, odds) = cache.get(attackContext(a, it, d)); dragonAttackWorth(a, it, r.spec, odds) }
+
+    @Test fun `the AI keeps the markers on an Undying Dragon until they pay for a Bloodbath, which alone brings an Undying Marker (p87)`() {
+        val g = game(mid, Triple(0, yeoman, Pos(20, 17))); val a = g.models[0]
+        for (n in 1..5) { g.d.blood = n; assertEquals(InjurySpend.NONE, g.pays(a, "trench-knife"), "$n markers") }
+        g.d.blood = 6; assertEquals(InjurySpend(0, true), g.pays(a, "trench-knife"))
+        g.d.status = Status.DOWN
+        g.d.blood = 2; assertEquals(InjurySpend.NONE, g.pays(a, "trench-knife"))
+        g.d.blood = 3; assertEquals(InjurySpend(0, true), g.pays(a, "trench-knife"))
+        g.d.blood = 5; assertEquals(InjurySpend(2, true), g.pays(a, "trench-knife"), "what is left buys INJURY DICE")
+    }
+
+    @Test fun `the AI spends nothing on a Defiant Dragon, whose sixth marker ends it, and everything after (p88)`() {
+        val g = game(mid, Triple(0, yeoman, Pos(20, 17))); val a = g.models[0]
+        repeat(3) { g.d.blood = 3; g.dragonOut(g.d, InjuryOutcome.OUT_OF_ACTION, true, a) }
+        g.d.blood = 5; g.d.status = Status.DOWN; assertTrue(g.scene.hunt.defiant); assertEquals(InjurySpend.NONE, g.pays(a, "trench-knife"))
+        g.addBlood(g.d, 1); assertFalse(g.scene.hunt.defiant); assertTrue(g.pays(a, "trench-knife").let { it.bloodbath || it.extraDice > 0 })
+    }
+
+    @Test fun `an attack on the Dragon is worth more to the AI from its back, and once it pays for a Bloodbath (p87)`() {
+        val g = game(mid, Triple(0, yeoman, mid), Triple(0, yeoman, Pos(20, 17))); val up = g.models[0]; val down = g.models[1]
+        assertTrue(g.worth(up, "trench-knife") > g.worth(down, "trench-knife"))
+        g.d.status = Status.DOWN; g.d.blood = 2; val short = g.worth(up, "trench-knife")
+        g.d.blood = 3; assertTrue(g.worth(up, "trench-knife") > short); assertTrue(g.worth(up, "trench-knife") > g.worth(down, "trench-knife"))
+    }
+
     // ---------- whole games ----------
 
     @Tag("slow")

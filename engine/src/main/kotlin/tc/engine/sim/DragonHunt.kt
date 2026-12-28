@@ -3,6 +3,9 @@ package tc.engine.sim
 import tc.engine.data.GameData
 import tc.engine.data.WeaponDef
 import tc.engine.data.WeaponKind
+import tc.engine.dice.AttackOdds
+import tc.engine.dice.AttackSpec
+import tc.engine.dice.Injury
 import tc.engine.dice.InjuryOutcome
 import tc.engine.dice.Rng
 import tc.engine.i18n.Names
@@ -125,18 +128,36 @@ private fun GameState.settleRiders(d: ModelState) {
         roomFor(m, d)?.let { m.at = it }
 }
 
+/** The chance of an Out of Action result on the Injury Table for the Dragon with these markers spent. */
+private fun outOdds(spec: AttackSpec, dice: Int, s: InjurySpend): Double =
+    Injury.distribution((dice + s.extraDice).coerceIn(-10, 10), spec.injMod, s.bloodbath, spec.deadly, spec.agonising, spec.melt, spec.slayer).probWhere { it >= 9 }.toDouble()
+
 /**
- * What an attack on the Dragon is worth to the AI, 12 for each Victory Point: the share of an Undying Marker each BLOOD MARKER is, the marker itself when a Bloodbath
- * can bring it, and the Dragon once it can be taken Out of Action. Less a part, for whoever attacks it is hunted next.
+ * SIM-65: the BLOOD MARKERS [a] spends on its Injury Roll for the Dragon. While it is Undying only a Bloodbath Roll brings a marker (p.87), so they are kept until one
+ * can be paid, and then all go into it; while it is Defiant they are kept, for the sixth ends that (p.88); after that, whatever takes it Out of Action most often.
  */
-internal fun GameState.dragonWorth(pWound: Double, pDown: Double, pOoa: Double): Double {
-    val r = scenario.rules.dragon ?: return 0.0; val d = dragon ?: return 0.0; val h = scene.hunt
-    val last = h.undying >= UNDYING_MARKERS
-    val goal = 12.0 * (if (last) r.slainVp else r.markerVp)
-    val ready = if (last) !h.defiant else d.blood >= (if (d.status == Status.DOWN) 3 else 6)
-    return 0.7 * (if (ready) goal * pOoa + goal * 0.05 * pWound else goal * (0.12 * pWound + 0.06 * pDown))
+internal fun GameState.dragonSpend(a: ModelState, w: WeaponDef, spec: AttackSpec, dice: Int): InjurySpend {
+    val d = dragon!!; val h = scene.hunt; val have = d.markers; val cost = bloodbathCost(d, a, w)
+    val bath = if (have >= cost && !bathOnly(d)) InjurySpend(have - cost, true) else if (have >= cost) InjurySpend(0, true) else null
+    if (h.undying < UNDYING_MARKERS) return bath ?: InjurySpend.NONE
+    if (h.defiant) return InjurySpend.NONE
+    return listOfNotNull(InjurySpend.NONE, InjurySpend(if (bathOnly(d)) 0 else have, false), bath).maxBy { outOdds(spec, dice, it) }
 }
-/** The VP [a] would score by taking [t], not the Dragon, Out of Action with [w] from [aPos] ([dragonKill]); for the Dragon, its deed only ([dragonWorth] has the rest). */
+
+/**
+ * What an attack of [a] on the Dragon with [w] is worth to the AI, 12 for each Victory Point: the marker or the slain Dragon that the roll it can pay for now would bring
+ * ([dragonSpend]), and the share of one that each BLOOD MARKER is. Less a part, for whoever attacks it is hunted next.
+ * SIM-65 also counted the friends who could attack after it: that brought no more Undying Markers in 1,000 games, so it is not here.
+ */
+internal fun GameState.dragonAttackWorth(a: ModelState, w: WeaponDef, spec: AttackSpec, odds: AttackOdds): Double {
+    val r = scenario.rules.dragon ?: return 0.0; val h = scene.hunt; val last = h.undying >= UNDYING_MARKERS
+    val goal = 12.0 * (if (last) r.slainVp else r.markerVp); val spend = dragonSpend(a, w, spec, spec.injDice)
+    val now = if (if (last) h.defiant else !spend.bloodbath) 0.0 else odds.pHit.toDouble() * outOdds(spec, spec.injDice, spend)
+    val later = 0.12 * odds.pWound.toDouble() + 0.06 * odds.pDownOrWorse.toDouble()
+    return 0.7 * goal * (now + later * (if (now > 0) 0.4 else 1.0))
+}
+
+/** The VP [a] would score by taking [t], not the Dragon, Out of Action with [w] from [aPos] ([dragonKill]); for the Dragon, its deed only ([dragonAttackWorth] has the rest). */
 internal fun GameState.dragonKillVp(a: ModelState, w: WeaponDef, t: ModelState, aPos: Pos, tPos: Pos): Int {
     val r = scenario.rules.dragon ?: return 0; val d = dragon ?: return 0; val h = scene.hunt; val s = a.side; val melee = w.kind == WeaponKind.MELEE
     fun open(deed: String) = if (deed in deeds[s]) 0 else scenario.deedVp[deed] ?: 0
