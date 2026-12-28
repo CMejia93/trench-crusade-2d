@@ -36,3 +36,21 @@ SCENARIOS-24 and SCENARIOS-25 part 1 are on main: nothing holds this item. Not a
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| Thread, Opus | 2026-12-28T02:25:00-05:00 | 2026-12-28T03:12:00-05:00 | 47m | PR 336 | done |
+
+Started 2026-12-28T02:25:00-05:00 · Resolved 2026-12-28T03:12:00-05:00 · Elapsed 47m · Active 47m
+
+Stale check: the plan was last touched at 1365fc33, 51 commits before the start. Its steps still held.
+
+## Outcome (2026-12-28)
+- **Intent:** X Don't Breathe, the last of the twelve scenarios: gas mines, Gas Clouds, Bunkers and Demo Charges, on zones as deep as the book prints.
+- **Applied solution** (PR 336):
+  - `Board.zoneRight` and `zoneOn(left)`: the two zones can differ in depth. A saved map or match without the second depth reads as before. No parapets where they differ.
+  - `sim/DontBreathe.kt`: the clouds and what explodes them, the Bunkers, both Demo Charge ACTIONS, the Victory Points, the five deeds and the AI. It hangs on `ScenarioRules.bunkers` and `MineRules.gas`; the mines are IV's (`checkMines`).
+  - An attack on a cloud (`EXPLODE_CLOUD`) shares the code of an attack on a supply cache.
+  - Table Gas Line (`Maps.gasLine`), 48" x 48": zones of 10" and 18", six trench sections, four pillboxes. No row of it is open for 24"; terrain covers 17% (the validator's target is 20 to 45%, a warning only), since neither zone may hold more.
+  - App: gas in 2D and 3D, the three new markers, the buttons, both languages. `PROTOCOL` 27; matches saved with 26 still open.
+  - Tests: `DontBreatheTest` (19, with pages), X in `LoopbackMatchTest`, `SavedMatchTest`. Focused quick suite 1,509 passed, slow whole-game classes 58, app tests 582.
+- **Measured:** 400 games between the AIs with 700-ducat templates, the bigger warband attacking: the attacker won 66 (16.5%), the defender 330, 4 were drawn; 22 VP to 39 on average, with 1.0 charge placed and 0.75 detonated a game. In runs of 100 games other weights gave 15% to 24%, and leaving the gas out of the AI's reckoning 22%, so the weights stayed at 60.
+- **Left out:** the attacker's low share (SCENARIOS-39, finding). The 3D view was not looked at, only 2D.
+- **Phone test:** smoke check, step 2.
