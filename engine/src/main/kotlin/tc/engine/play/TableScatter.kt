@@ -115,8 +115,8 @@ internal object TableScatter {
         private fun lip(p: Pos) = TableLook.SIDES.firstOrNull { (dx, dy) -> p.step(dx, dy).let { b.inBounds(it) && b.at(it) == Terrain.TRENCH && b.groundAt(it) < b.groundAt(p) } }
         private fun verge(p: Pos) = if (road(p)) null else TableLook.SIDES.firstOrNull { (dx, dy) -> road(p.step(dx, dy)) && b.featureAt(p.step(dx, dy)) == null }
 
-        /** The doors and windows of the ruins ([TableMeshes.opening]): nothing is left standing in or beside one, so it reads as a way through. */
-        private val doors = (0 until b.height).flatMap { y -> (0 until b.width).flatMap { x -> TableMeshes.opening(b, Pos(x, y), 1, 0) + TableMeshes.opening(b, Pos(x, y), 0, 1) } }
+        /** The doors and windows of the ruins ([Board.opening]): nothing is left standing in or beside one, so it reads as a way through. */
+        private val doors = (0 until b.height).flatMap { y -> (0 until b.width).flatMap { x -> b.opening(Pos(x, y), 1, 0) + b.opening(Pos(x, y), 0, 1) } }
         private fun byDoor(p: Pos) = doors.any { maxOf(kotlin.math.abs(it.x - p.x), kotlin.math.abs(it.y - p.y)) <= 2 }
 
         fun make(): Scatter {

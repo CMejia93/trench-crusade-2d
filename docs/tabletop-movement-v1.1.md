@@ -110,7 +110,7 @@ Recommended: **fixed point in hundredths of an inch**, `data class Pt(val x: Int
 - Recommended: **any-angle Theta\* over a ¼" lattice** (a 37×37 table is 148×148 = about 22,000 nodes). Edges have Euclidean length; Difficult cells count their part of a segment twice; a sheer step costs its height and carries the Risky roll, as `stepCost` does now.
 - **Clearance maps** built once per board and cached: for each of the 5 base radii in the data (25, 30/32, 40, 50, 60 mm) and each standing height, whether a disc fits at each lattice node. A moving model passes with radius/2 (openings, p.19) and stops only where the full radius fits. Rebuilt only when pieces, smoke or fire change. Other models are checked per node against their discs.
 - Enemies: a Move keeps the edge distance above 1" along the whole path. A model that starts engaged keeps within 1" of each starting enemy, or Retreats. Friends: pass through, never stop overlapping.
-- FLYING: a straight line, Euclidean; the end must be a legal placement.
+- FLYING: a straight line, Euclidean; the end must be a legal placement. Under a roof or a floor it goes level to an opening first (MOVE-26, `Flights.kt`).
 - Destinations for the AI and the odds: they cannot try every point. Candidates are the reachable 1" lattice (cell centres, the same count as today), plus contact points around each enemy in reach (12 angles at contact distance), plus points against cover pieces. The AI does about the same amount of work as today; the extra cost is in the path search and the distance maths.
 - `Plan` becomes a polyline of `Pt` with cumulative inches (`Double`). `walkSteps` replays it segment by segment, so mines, Dangerous terrain, free strikes and falls happen at the right point.
 
