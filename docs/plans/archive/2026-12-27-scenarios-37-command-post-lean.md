@@ -27,7 +27,7 @@ MOVE-26 stops FLYING models going through the pillboxes' roofs, so the first 1,2
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
-| Claude Code (PC) | 2026-12-28T06:21:50-05:00 | 2026-12-28T07:41:12-05:00 | 1h 20m, 1h 14m of it games | PRNUM | done; stale check: small drift |
+| Claude Code (PC) | 2026-12-28T06:21:50-05:00 | 2026-12-28T07:41:12-05:00 | 1h 20m, 1h 14m of it games | PR 342 | done; stale check: small drift |
 
 Started 2026-12-28T06:21:50-05:00 · Resolved 2026-12-28T07:41:12-05:00 · Elapsed 1h 20m · Active 1h 20m
 
