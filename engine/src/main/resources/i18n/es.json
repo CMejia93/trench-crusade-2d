@@ -3652,6 +3652,7 @@
  "ui.target.noSight": "Fuera de la línea de visión",
  "ui.target.none": "Ningún objetivo a alcance o a la vista",
  "ui.target.outOfRange": "Fuera de alcance: está a {d}\" y el máximo es {range}\"",
+ "ui.target.parts": "Sin línea de visión: hay una parte de un edificio u otra escenografía en medio",
  "ui.target.point": "Un punto",
  "ui.target.smoke": "Sin línea de visión: hay humo en medio",
  "ui.target.table": "Volver a la vista de la mesa",

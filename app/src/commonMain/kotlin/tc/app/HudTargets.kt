@@ -49,8 +49,11 @@ import tc.engine.play.Targeting
 import tc.engine.play.ViewState
 import tc.engine.sim.Action
 import tc.engine.sim.Board
+import tc.engine.sim.GameState
 import tc.engine.sim.ModelState
 import tc.engine.sim.Pos
+import tc.engine.sim.partsHide
+import tc.engine.sim.smokeHides
 
 /*
  * APP-182 (docs/plans/2026-12-22-app-182-targeting-flow.md): the tactical HUD's one way to choose a target. While a [Targeting] is under way, one row
@@ -74,9 +77,17 @@ internal fun targetMarks(t: Targeting, view: ViewState, refused: Pos? = null): T
         if (picked == null || picked == TargetEntry.POINT) t.entries.filter { !it.isPoint }.map { it.id } else null, t.point?.let { it to true } ?: refused?.let { it to false })
 }
 
-/** Why the enemy [m], tapped while choosing a target of [t], cannot be taken: out of sight, out of every ranged weapon's range, or no attack at it. */
-internal fun whyNotTarget(t: Targeting, m: ModelView, view: ViewState, board: Board, smoke: Boolean = false): String {
-    if (view.coverMarks[m.id]?.sees != true) return Tr.t(if (smoke) "ui.target.smoke" else "ui.target.noSight")
+/** What hides a model that would be seen without it: smoke (APP-228), or solid parts of terrain such as a lintel, a chimney or a deck's posts (SIM-70). */
+internal enum class InTheWay { SMOKE, PARTS }
+/** What hides model [id] from the active one, when it is only that. */
+internal fun inTheWay(g: GameState, id: Int): InTheWay? = runCatching {
+    val a = g.active; val foe = g.models.firstOrNull { it.id == id }
+    if (a == null || foe == null) null else if (g.smokeHides(a, foe)) InTheWay.SMOKE else if (g.partsHide(a, foe)) InTheWay.PARTS else null
+}.getOrNull()
+
+/** Why the enemy [m], tapped while choosing a target of [t], cannot be taken: out of sight ([way]: only because of that), out of every ranged weapon's range, or no attack at it. */
+internal fun whyNotTarget(t: Targeting, m: ModelView, view: ViewState, board: Board, way: InTheWay? = null): String {
+    if (view.coverMarks[m.id]?.sees != true) return Tr.t(when (way) { InTheWay.SMOKE -> "ui.target.smoke"; InTheWay.PARTS -> "ui.target.parts"; null -> "ui.target.noSight" })
     val me = view.activeId?.let { view.model(it) }
     val range = me?.weaponInfo?.mapNotNull { it.second }?.maxOrNull()
     if (t.kind != TargetKind.ATTACKS || me == null || range == null) return Tr.t("ui.map.note.noAttack")

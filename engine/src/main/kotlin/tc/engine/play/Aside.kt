@@ -5,12 +5,12 @@ import kotlin.math.abs
 import kotlin.math.hypot
 
 /**
- * APP-257: one piece of scatter terrain on the 3D table: too small to matter and ignored when visibility is checked (Rulebook p.31): what lies about, bags, lumps and
+ * APP-257: one piece of scatter terrain on the 3D table: too small to matter and ignored when visibility is checked (Rulebook p.31): what lies about, bags, lumps, the stubs of a window's bars and
  * loose earth. A solid part of a terrain piece (a post, a lintel, a beam, a wall's uneven top, a ladder, wire) is none: on a table it is seen, so it stays in the picture
  * (Rulebook p.15; Christian, 2026-12-28). Its [kind] and cell ([at]), and [n] where a cell has several, are the same whatever else is drawn.
  */
 data class Trim(val kind: Kind, val at: Pos, val n: Int = 0) {
-    enum class Kind { HEM, BAGS, LUMP, SKIRT, FRINGE, TRENCH, LITTER, THING, CHIPS }
+    enum class Kind { HEM, BAGS, LUMP, SKIRT, FRINGE, TRENCH, LITTER, THING, CHIPS, BARS }
 }
 
 /** APP-257: where the triangles of [Faces] that belong to [trim] begin and end ([to] is the first after them). */

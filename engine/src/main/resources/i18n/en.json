@@ -3652,6 +3652,7 @@
  "ui.target.noSight": "Not in Line of Sight",
  "ui.target.none": "No target in range or in sight",
  "ui.target.outOfRange": "Out of range: {d}\" away, {range}\" at most",
+ "ui.target.parts": "Not in Line of Sight: part of a building or other terrain in the way",
  "ui.target.point": "A point",
  "ui.target.smoke": "Not in Line of Sight: smoke in the way",
  "ui.target.table": "Back to the table view",

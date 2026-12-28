@@ -106,7 +106,7 @@ data class EyeCamera(val eye: V3, val yaw: Double, val pitch: Double, val fovDeg
 
     /**
      * What a ray from the eye along `dir` meets first, walking the cells it crosses as [Sight] does: a wall or smoke cell, or the side of a cell
-     * rising above the ray, stops it ([Hit.Blocked], not a point to aim at); the ray coming down onto a cell's top (within 1mm, [Sight.POINT])
+     * rising above the ray, or a solid part of terrain in its way ([tc.engine.sim.SolidParts], SIM-70), stops it ([Hit.Blocked], not a point to aim at); the ray coming down onto a cell's top (within 1mm, [Sight.POINT])
      * lands there ([Hit.Point]); a ray that leaves the table or never comes down meets nothing (null cell, [Hit.Sky]), and neither does one
      * that gets `within` inches along without meeting anything. APP-250: the obstacles on the cells of `without` are not there.
      */
@@ -129,6 +129,8 @@ data class EyeCamera(val eye: V3, val yaw: Double, val pitch: Double, val fovDeg
             val c = Pos(cx, cz)
             val s1 = maxOf(minOf(tmx, tmz), s0)   // never before s0: a near tie steps the later edge first
             val y0 = eye.y + d.y * s0; val y1 = eye.y + d.y * s1
+            // SIM-70: so does a solid part over the cell, where it is met before the ground or a deck's planks
+            val part = if (s1 <= s0) -1.0 else board.solidParts?.meets(cz * board.width + cx, eye.x, eye.z, eye.y, eye.x + d.x * s1, eye.z + d.z * s1, eye.y + d.y * s1, s0 / s1, 1.0, ends = false)?.let { it * s1 } ?: -1.0
             // SIM-68: a landmark stops the ray where it meets its shape, and no point on its cells can be aimed at
             val landmark = board.landmark(cz * board.width + cx)
             if (!first && ((board.at(c) == Terrain.WALL && landmark == null) || (board.hasSmoke && board.isSmoke(c)))) return Hit.Blocked(c)
@@ -136,7 +138,8 @@ data class EyeCamera(val eye: V3, val yaw: Double, val pitch: Double, val fovDeg
                 val s = landmark.meets(eye.x, eye.z, eye.y, eye.x + d.x * s1, eye.z + d.z * s1, eye.y + d.y * s1, s0 / s1, 1.0) * s1
                 if (s >= 0) return if (s > within) Hit.Sky else Hit.Blocked(c)
             }
-            fun point(k: Double): Hit = if (k > within) Hit.Sky else if (landmark != null) Hit.Blocked(c) else Hit.Point(c, eye.x + d.x * k, eye.z + d.z * k)
+            fun met(k: Double) = part >= 0 && part < k
+            fun point(k: Double): Hit = if (minOf(k, if (met(k)) part else k) > within) Hit.Sky else if (landmark != null || met(k)) Hit.Blocked(c) else Hit.Point(c, eye.x + d.x * k, eye.z + d.z * k)
             val low = c in without || !first && Sight.looksOver(board, c, eye.x, eye.z, eye.y, base, feet)
             val top = (if (low) board.groundAt(c) else Sight.top(board, c)).toDouble()
             // MOVE-17: a deck over this cell: its planks from above, its edge or underside from anywhere else
@@ -146,7 +149,7 @@ data class EyeCamera(val eye: V3, val yaw: Double, val pitch: Double, val fovDeg
                 val roof = (if (up in without || Sight.looksOver(board, up, eye.x, eye.z, eye.y, base, feet)) deck.h else deck.h + deck.ob).toDouble()
                 if (y0 >= roof - 1e-9 && y1 <= roof + Sight.POINT + 1e-9 && d.y < 0) {
                     val k = (((roof + Sight.POINT) - eye.y) / d.y).coerceIn(s0, s1)
-                    return if (k > within) Hit.Sky else Hit.Point(up, eye.x + d.x * k, eye.z + d.z * k)
+                    return if (met(k)) (if (part > within) Hit.Sky else Hit.Blocked(c)) else if (k > within) Hit.Sky else Hit.Point(up, eye.x + d.x * k, eye.z + d.z * k)
                 }
                 if (!first && minOf(y0, y1) < roof - 1e-9 && maxOf(y0, y1) > under + 1e-9) return Hit.Blocked(up)
                 if (first && y0 < under && y1 > under + 1e-9) return Hit.Blocked(up)
@@ -162,6 +165,7 @@ data class EyeCamera(val eye: V3, val yaw: Double, val pitch: Double, val fovDeg
                 val k = if (d.y < 1e-12) (s0 + s1) / 2 else (((top + Sight.POINT) - eye.y) / d.y).coerceIn(s0, s1)
                 return point(k)
             }
+            if (part >= 0) return if (part > within) Hit.Sky else Hit.Blocked(c)
             first = false
             // a tie (the ray goes through a corner) steps across the rows first, as [Sight.blocker] does
             if (tmx < tmz - 1e-9) { cx += sx; s0 = tmx; tmx += tdx } else { cz += sz; s0 = tmz; tmz += tdz }
