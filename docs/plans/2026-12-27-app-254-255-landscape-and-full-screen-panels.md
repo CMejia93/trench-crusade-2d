@@ -44,7 +44,17 @@ Commits: `APP: APP-255 the roll history behind a button and the full status on m
 **APP-254**
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (PC, Opus) | 2026-12-27T20:06:58-05:00 | 2026-12-27T20:31:22-05:00 | 24m | 948fe7a7, PR 316 | done |
+
+Started 2026-12-27T20:06:58-05:00 · Resolved 2026-12-27T20:31:22-05:00 · Elapsed 24m · Active 24m. Stale check: small drift.
 
 **APP-255**
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+
+## Outcome APP-254 (2026-12-27)
+- **Intent:** in landscape the panels to deploy and to choose a unit come from the bottom, and the summary of a unit is at the top centre, below the buttons.
+- **Applied:** `HudDeployRow` and `HudPickRow` are the same row in both orientations; the column, `DEPLOY_COL_W` and `leftPanel` are gone. The Turn panel, the scoreboard and the notes stand over the row. `HudStatPanel` has a wide, low form (stats two by two beside the kit) at `HudLayout.statTopWide`. Commit 948fe7a7, PR 316. Tests: `HudLayoutTest` (640x360, 800x360, 1280x800), `SelectionTest` (the lowest place in the zone).
+- **Differs:** the model sheet takes the row's place in landscape too (`sheetCovers`): over the row and the scoreboard it had no height left on a phone; APP-255 replaces that sheet. On the 2D map the table can be dragged as far as the panels over its edges (`BoardPane.over`), or its lowest places could not be reached. A unit read while the camera is locked on another, and standing under the summary, is brought clear of it. On a phone the summary gives way to a roll while you choose a unit (`statLeavesRoom`).
+- **For APP-255:** `statTopWide` and `statLeavesRoom` keep room for the history handle, which goes there.
+- **Left out:** nothing. **Phone test:** none (smoke check, steps 3 and 4).
