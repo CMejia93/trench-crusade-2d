@@ -313,8 +313,14 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         val goesOn = (p.fx.motion as? tc.engine.sim.Motion.Travel)?.part == true
         val skip = own && !goesOn && (!hd || p.fx.motion is tc.engine.sim.Motion.Travel)
         // APP-73, APP-93: an action with dice holds your next choice until they are done and the action has begun
-        val beat = minOf(diceLeft(p).coerceAtLeast(0) + 250L, left)
-        kotlinx.coroutines.delay(if (skip) beat else left)
+        val dice = minOf(diceLeft(p).coerceAtLeast(0), left)
+        val beat = minOf(dice + 250L, left)
+        if (skip) {
+            // APP-39: your next choice is worked out during the beat, not after it; the game shows it when the beat is over
+            kotlinx.coroutines.delay(dice)
+            s.local?.goOn(p.fx.id)
+            kotlinx.coroutines.delay(beat - dice)
+        } else kotlinx.coroutines.delay(left)
         s.skipFx(p.fx.id)   // at the end of a full wait this does nothing, unless a tap landed the dice and the game still counts their whole time
         if (skip && !hd) kotlinx.coroutines.delay(left - beat)   // 2D: the token finishes its path while you already have the next choice
         if (play === p) play = null

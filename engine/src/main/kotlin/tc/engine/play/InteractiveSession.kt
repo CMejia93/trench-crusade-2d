@@ -915,7 +915,7 @@ class InteractiveSession(
     }
     private val watchers = copyOnWriteList<Watcher>()
     fun watch(w: Watcher) { require(w.seat in seats) { "side ${w.seat} is not a human seat" }; watchers.add(w) }
-    fun unwatch(w: Watcher) { watchers.remove(w); for (x in listOf(fxWait, pauseWait, diceWait)) x?.done(w.seat) }
+    fun unwatch(w: Watcher) { watchers.remove(w); for (x in listOf(fxWait, held?.first, pauseWait, diceWait)) x?.done(w.seat) }
 
     /**
      * The game waiting for an animation, a note or the dice: [cut] ends it at once (the screen on this device). With no such screen it also ends when every
@@ -923,13 +923,16 @@ class InteractiveSession(
      */
     private class Wait(val id: Int, seats: Set<Int>) {
         val latch = Latch()
+        /** APP-39: opens with [latch], but not when the game only goes on thinking ([goOn]): what it shows next still waits for this. */
+        val over = Latch()
         private val left = seats.toMutableSet()
-        fun cut() = latch.open()
+        fun cut() { over.open(); latch.open() }
+        fun goOn() = latch.open()
         fun done(seat: Int) { if (synchronized(left) { left.remove(seat) && left.isEmpty() }) cut() }
     }
     private fun waitFor(id: Int, local: Any?) = Wait(id, if (local != null) emptySet() else watchers.map { it.seat }.toSet())
     /** APP-106: [seat]'s own screen has played the animation [id], read the note [id], or shown the dice. */
-    fun fxDone(id: Int, seat: Int) { fxWait?.takeIf { it.id == id }?.done(seat) }
+    fun fxDone(id: Int, seat: Int) { fxWaits(id).forEach { it.done(seat) } }
     fun pauseDone(id: Int, seat: Int) { pauseWait?.takeIf { it.id == id }?.done(seat) }
     fun diceDone(seat: Int) { diceWait?.done(seat) }
     /**
@@ -1074,7 +1077,7 @@ class InteractiveSession(
         synchronized(answers) { if (conceded != null || prompt is Prompt.GameOver || prompt is Prompt.Failed || stopped) return; conceded = Concession(side, gone, left) }
         answers.offer(Given(side, Unit, null))
         paused = false
-        for (x in listOf(fxWait, pauseWait, diceWait)) x?.cut()
+        for (x in listOf(fxWait, held?.first, pauseWait, diceWait)) x?.cut()
     }
     override fun concede() = concede(humanSide)
     /** Nothing is shown: a replay, or a match already given up. */
@@ -1206,7 +1209,22 @@ class InteractiveSession(
      * next prompt and the remaining movement arrive at once). Only the timing changes: the game state, dice and AI choices are the same.
      * Does nothing unless the animation [fxId] ([Fx.id]) is the one playing, so a late skip never cuts a later action short.
      */
-    override fun skipFx(fxId: Int) { fxWait?.takeIf { it.id == fxId }?.cut() }
+    override fun skipFx(fxId: Int) { fxWaits(fxId).forEach { it.cut() } }
+    /**
+     * APP-39: the game goes on behind the animation [fxId], so your next choice is worked out while your model starts to move, but nothing new is shown
+     * (no prompt, dice, note or other animation) until [skipFx] or the end of the animation's time. Only the timing changes, as with [skipFx].
+     */
+    fun goOn(fxId: Int) { fxWait?.takeIf { it.id == fxId }?.goOn() }
+    /** APP-39: the animation the game went on behind ([goOn]) and when its time is up ([nanoTime]). */
+    @Volatile private var held: Pair<Wait, Long>? = null
+    private fun fxWaits(id: Int) = listOfNotNull(fxWait, held?.first).filter { it.id == id }
+    /** Waits out what is left of the animation the game went on behind ([goOn]); called before anything new is shown. */
+    private fun settle() {
+        val (wait, end) = held ?: return
+        val w0 = nanoTime()
+        try { wait.over.await(((end - w0) / 1_000_000).coerceAtLeast(0)) } catch (_: InterruptedException) { throw Stop() } finally { held = null; timing?.let { it.waits += msSince(w0) } }
+        if (stopped) throw Stop()
+    }
 
     // ---------- helpers for the UI ----------
     /** Hazards (risky rolls, falls) on the route to `to`, as short sentences. Only valid while a PickAction prompt is open. */
@@ -1531,11 +1549,13 @@ class InteractiveSession(
         val l = lookListener
         if (ms <= 0 || l == null && watchers.isEmpty()) return
         val look = lookedAt ?: return
+        settle()
         awaitScreen(l, ms) { l?.invoke(look); watchers.forEach { it.look(look) } }
     }
 
     /** Shows [vs] while the dice of its last rolls come down, for [ms] or until they are skipped. */
     private fun showDice(vs: Views, ms: Int) {
+        settle()
         val l = diceListener
         views = vs; val v = vs.own
         awaitScreen(l, ms) { l?.invoke(v); watchers.forEach { it.dice() } }
@@ -1552,6 +1572,7 @@ class InteractiveSession(
 
     private fun onMotion(m: tc.engine.sim.Motion) {
         if (stopped) throw Stop()
+        settle()
         if (!replaying) holdWhilePaused()   // APP-140: the opponent's next action waits for the pause screen
         injuryView = null   // APP-209: the table has moved on
         // APP-51: the rolls made since the last animation are this one's dice (taken here even when nothing plays, so they never go with a later one)
@@ -1641,13 +1662,17 @@ class InteractiveSession(
         l?.invoke(fx, prompt, v)
         for (w in watchers) w.fx(if (w.seat == humanSide) fx else told.copy(byAi = actorSide != w.seat, reaction = reactionFor(w.seat), text = textFor(w.seat)).told(langOf(w.seat)))
         val w0 = nanoTime()
-        try { wait.latch.await(ms.toLong()) } catch (e: InterruptedException) { throw Stop() } finally { fxWait = null; timing?.let { it.waits += msSince(w0) } }
+        try { wait.latch.await(ms.toLong()) } catch (e: InterruptedException) { throw Stop() } finally {
+            if (!wait.over.isOpen) held = wait to w0 + ms * 1_000_000L   // before fxWait goes, so a skip always finds one of the two
+            fxWait = null; timing?.let { it.waits += msSince(w0) }
+        }
         if (stopped) throw Stop()
     }
 
     /** The engine reports why an Activation ended: log it, show it and hold the next Activation for [endPauseMs]. */
     private fun onActivationEnd(e: tc.engine.sim.ActivationEnd) {
         if (stopped) throw Stop()
+        settle()
         val m = state.model(e.modelId)
         val mine = m.side == humanSide
         // CHOSEN: the engine knows a side's player ended it; this session knows which side is the human's and which the AI's
@@ -1932,7 +1957,7 @@ class InteractiveSession(
         )
     }
 
-    private fun publish(asked: Prompt, seat: Int? = null) { val p = if (two && seat != null) asked.told(langOf(seat)) else asked; views = snapshot(); open = Open(p, seat, open.id + 1); listener?.invoke(p); watchers.forEach { it.asked() } }
+    private fun publish(asked: Prompt, seat: Int? = null) { val p = if (two && seat != null) asked.told(langOf(seat)) else asked; val vs = snapshot(); settle(); views = vs; open = Open(p, seat, open.id + 1); listener?.invoke(p); watchers.forEach { it.asked() } }
 
     /** The next answer of the record, for a choice [seat] has now; null when there is none left that fits. */
     private fun recorded(seat: Int, valid: (Any) -> Boolean): Any? {
@@ -2498,7 +2523,7 @@ class InteractiveSession(
                 blockedClimbs = blocked, dashBlockedClimbs = dashBlocked, blockedCasts = blockedCasts,
                 reach = reachView(g, m, moves, dashes, retreats, blocked, dashBlocked),
                 ranges = g.gunsReady().map { (w, r) -> g.batteryOf(w).let { b -> WeaponRange(w.id, if (b != null) Tr.t("prompt.gun_battery") else Names.shown(w.name), r, b?.centre) } })
-            timing?.let { t -> t.promptBuild = msSince(entry); t.toNextPrompt = msSince(answeredAt); timings.add(t); while (timings.size > 20) timings.removeAt(0) }
+            timing?.let { t -> t.promptBuild = msSince(entry); settle(); t.toNextPrompt = msSince(answeredAt); timings.add(t); while (timings.size > 20) timings.removeAt(0) }
             timing = null
             val a = ask(pick) { it is Action && (it in legal || pointLegal(g, m, it)) } as Action
             if (!replaying) { timing = ActionTiming(a::class.simpleName ?: "Action"); answeredAt = nanoTime() }
