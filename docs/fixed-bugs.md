@@ -267,3 +267,7 @@ Christian asked to keep the PC's folder current without pulling by hand. `check-
 
 When a change picked several hundred test classes, the `--tests` arguments passed the 8,191 characters Windows allows and `quicktest.py --run` and `runtests.py --quick` ran nothing. `command` in `tools/quicktest.py` now runs the whole quick suite when the quick part passes 7,500 characters, and leaves out slow classes that do not fit, naming them in a note; it never runs all of `testAll`. CI's filter is unchanged. Tests: `tools/test_quicktest.py`, `LongCommand`.
 
+## BUILD: BUILD-45 the worktree clean-up followed junctions on Python 3.11 (fixed 2026-12-28)
+
+`os.path.isjunction` exists only from Python 3.12, so with 3.11 `tools/clean_worktrees.py` did not see a junction as a link and deleted the files it points to. `is_link` now reads the reparse tag from `os.lstat` and is true for a mount point (what a junction is), not for every reparse point, since OneDrive's own folders are reparse points too. The script is safe again with both `python` (3.11) and `py -3.12`. Test: `tools/test_clean_worktrees.py`, `test_a_link_is_removed_and_its_target_stays`, which failed with 3.11 before the fix; all 8 pass with 3.11 and 3.12.
+

@@ -20,12 +20,14 @@ import kotlin.test.assertTrue
 /** SCENARIOS-29: a table's setting changes what it looks like and nothing the rules read; scatter terrain is decorative and ignored by them (Rulebook p.31). */
 class TableLookTest {
     private val layout = Maps.places.first()
+    /** SCENARIOS-33: the six real places have a look too. */
+    private val restyled = Maps.places.filter { it.id in setOf("crossroads", "villa", "town-square", "factory", "train-station", "canal-docks") }
     private val settings = Setting.entries - Setting.PLAIN
     private fun board(s: Setting) = Maps.board(layout.with(setting = s))
 
     @Test
     fun aPlainTableHasNoneOfIt() {
-        for (l in Maps.all - Battlefields.all - Battlefields.pilgrimShrine) {
+        for (l in Maps.all - Battlefields.all - restyled - Battlefields.pilgrimShrine) {
             val b = Maps.board(l); assertEquals(Setting.PLAIN, b.setting, l.id); assertNull(TableLook.of(b), l.id)
             val s = TableGround.of(b); assertTrue(s.fringes.isEmpty() && s.flat.isEmpty() && s.things.isEmpty(), l.id)
         }

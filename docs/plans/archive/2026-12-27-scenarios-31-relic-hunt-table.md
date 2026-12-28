@@ -41,7 +41,7 @@ The table is the Pilgrims' Shrine (`pilgrim-shrine`), on chalk.
 - Those games ran before MOVE-26, APP-261, SIM-66 and SCENARIOS-27 and 28 were merged in, and before four small paved squares were added, which are looks only.
 - The Crossroads leaned 19.3% to the left in 1,200 games, so III refuses it, with a reason (`Scenario.LEANING`).
 - III also refuses Burnt Convoy and Redoubt Hollow (a 40mm base cannot reach every Reliquary). It refused the Tank Graveyard, the Derailed Train and the Scorched Fields before.
-- PROTOCOL is 28: `Dress.GRAVES` (headstones) is new in the table's data.
+- PROTOCOL is 29: `Dress.GRAVES` (headstones) is new in the table's data.
 
 **Tests.** The focused quick suite, the slow map classes, the app tests, the Android and Wasm compiles; the map, scenario and app tests again after the last merge of main; CI.
 

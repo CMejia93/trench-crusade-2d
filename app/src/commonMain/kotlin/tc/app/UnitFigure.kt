@@ -106,6 +106,8 @@ internal interface FigureSource {
     suspend fun idleRow(sheet: String): Figures.Idle?
     /** APP-171: the table's surfaces (`terrain/terrain.png`), or null when there are none. */
     suspend fun terrain(): androidx.compose.ui.graphics.ImageBitmap? = null
+    /** SCENARIOS-33: the same, one surface at a time with [pause] between them, where unpacking the strip whole would hold up the only thread; null: use [terrain]. */
+    suspend fun terrainLayers(pause: suspend () -> Unit): List<androidx.compose.ui.graphics.ImageBitmap>? = null
 }
 
 /** This platform's [FigureSource]. */

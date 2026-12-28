@@ -5,6 +5,7 @@ import tc.engine.sim.Dress
 import tc.engine.sim.FeatureKind
 import tc.engine.sim.Look
 import tc.engine.sim.Maps
+import tc.engine.sim.Pavement
 import tc.engine.sim.Pos
 import tc.engine.sim.Setting
 import tc.engine.sim.Terrain
@@ -21,19 +22,33 @@ internal object TableLook {
     /** How a trench is lined: its boards or sheets, and the posts that hold them. */
     class Facing(val cloth: Cloth, val post: Int)
     /** What a ruin was: its [wall], what a heap of it is ([rubble]), its [roof] if some of it is left, and the shape of what stands. */
-    class Ruin(val wall: Cloth, val rubble: Cloth, val roof: Cloth? = null, val course: Double = 0.17, val jag: Double = 0.5, val chimney: Boolean = false, val piers: Boolean = false, val arches: Boolean = false, val bars: Boolean = false, val timber: Boolean = false)
+    class Ruin(val wall: Cloth, val rubble: Cloth, val roof: Cloth? = null, val course: Double = 0.17, val jag: Double = 0.5, val chimney: Boolean = false, val piers: Boolean = false, val arches: Boolean = false, val bars: Boolean = false, val timber: Boolean = false,
+        /** SCENARIOS-33: the colour its wall is painted, if it is; whether it had a shop below, and the colour of that front. */ val paint: Int? = null, val shop: Boolean = false, val front: Int = 0x46483A) {
+        val hue get() = paint ?: wall.plain
+    }
     /** A place: the ground it is made of ([a]), what that is where people, guns and fire were ([b]), the picture of their torn edges, the tint of its cut earth. */
-    class Place(val a: Cloth, val b: Cloth, val edges: Surface, val earth: Int, val facing: Facing, /** What patched it where the first gave out. */ val patch: Facing, val ruin: Ruin, /** How much of it is [b]. */ val worn: Double)
+    class Place(val a: Cloth, val b: Cloth, val edges: Surface, val earth: Int, val facing: Facing, /** What patched it where the first gave out. */ val patch: Facing, val ruin: Ruin, /** How much of it is [b]. */ val worn: Double,
+        /** SCENARIOS-33: what each kind of [Pavement] is here (none: as on every table), and how much of it is gone. */ val paving: Map<Pavement, Cloth> = emptyMap(), val gone: Double = 0.0,
+        /** The place's stone, from above and from the side: platforms, quays, a belvedere, a canal's walls. */ val stone: Pair<Cloth, Cloth>? = null, /** Where its two grounds are in [edges], if that layer holds two places' edges. */ val row: Int? = null)
 
     private val STONES = Cloth(Surface.STONERUBBLE, 0x7C7260); private val BRICKS = Cloth(Surface.RUBBLE, 0x6A5E50)
     private val COTTAGE = Ruin(Cloth(Surface.FIELDSTONE, 0x6F6757), STONES, Cloth(Surface.SHINGLES, 0x5A4E42), course = 0.2, jag = 0.55, chimney = true, timber = true)
     private val FARMHOUSE = Ruin(Cloth(Surface.PLASTER, 0x948770), BRICKS, Cloth(Surface.ROOFTILES, 0x74432F), course = 0.15, jag = 0.5, chimney = true, timber = true)
     private val FACTORY = Ruin(Cloth(Surface.BRICK, 0x6E4A3C), BRICKS, course = 0.15, jag = 0.6, piers = true, arches = true, bars = true)
     private val CHURCH = Ruin(Cloth(Surface.LIMESTONE, 0x8E8570), STONES, course = 0.24, jag = 0.6, piers = true, arches = true)
+    private val SLATE = Cloth(Surface.SLATE, 0x484A4F)
+    private val VILLA = Ruin(Cloth(Surface.STUCCO, 0xA89B84), STONES, SLATE, course = 0.2, jag = 0.5, piers = true, arches = true)
+    private val STATION = Ruin(Cloth(Surface.STATIONBRICK, 0x7B6444), BRICKS, SLATE, course = 0.18, jag = 0.5, chimney = true, piers = true, arches = true)
+    // ochre, sage, rose and slate blue, each with a shop front of its own
+    private val TOWNHOUSES = listOf(0xA8946C to 0x3A4A3C, 0x868C74 to 0x5A3428, 0xA4857A to 0x46483A, 0x848C90 to 0x5E5236).map { (paint, front) -> Ruin(Cloth(Surface.PAINTED, 0xA3998A), BRICKS, Cloth(Surface.ROOFTILES, 0x74432F), course = 0.15, jag = 0.5, chimney = true, timber = true, paint = paint, shop = true, front = front) }
     val FORT = Ruin(Cloth(Surface.LIMESTONE, 0x837A68), STONES, course = 0.24, jag = 0.6, arches = true)
 
     private val IRON = Facing(Cloth(Surface.CORRUGATED, 0x6A5C4E), 0x4E3A28); private val PANELS = Facing(Cloth(Surface.TIMBERPANEL, 0x66583E), 0x5A4229)
     private val WATTLE = Facing(Cloth(Surface.WATTLE, 0x5E4A32), 0x5A452E); private val STONE = Facing(Cloth(Surface.FIELDSTONE, 0x6F6757), 0x5F574A)
+
+    private val PLATES = Facing(Cloth(Surface.METAL, 0x4A4A3A), 0x4A3A30); private val DOORS = Facing(Cloth(Surface.DOORS, 0x5D503E), 0x5A4229)
+    private val SLEEPERS = Facing(Cloth(Surface.SLEEPERS, 0x493B2F), 0x3E3026); private val PILING = Facing(Cloth(Surface.SHEETPILING, 0x4C3E33), 0x46382E)
+    private val GRANITE = Cloth(Surface.GRANITE, 0x6C6E6A)
 
     private val PLACES = mapOf(
         Setting.FOREST to Place(Cloth(Surface.FOREST, 0x4A3B29), Cloth(Surface.FOREST_B, 0x3A322A), Surface.FRINGE_FOREST, 0x3E3022, WATTLE, PANELS, COTTAGE, 0.3),
@@ -42,6 +57,19 @@ internal object TableLook {
         Setting.STONE_DUST to Place(Cloth(Surface.STONEDUST, 0x8E8672), Cloth(Surface.STONEDUST_B, 0x5F5B54), Surface.FRINGE_STONEDUST, 0x6B6353, STONE, IRON, FORT, 0.35),
         Setting.CLAY to Place(Cloth(Surface.CLAY, 0x74563B), Cloth(Surface.CLAY_B, 0x5F4A37), Surface.FRINGE_CLAY, 0x573F2B, IRON, WATTLE, FACTORY, 0.42),
         Setting.CHALK to Place(Cloth(Surface.CHALK, 0xA8A292), Cloth(Surface.CHALK_B, 0x4F4336), Surface.FRINGE_CHALK, 0x7D7565, PANELS, IRON, FACTORY, 0.45),
+        // SCENARIOS-33: the six real places
+        Setting.COUNTRY to Place(Cloth(Surface.COUNTRY, 0x685A43), Cloth(Surface.COUNTRY_B, 0x50402E), Surface.FRINGE_COUNTRY_GARDEN, 0x4C3C2A, WATTLE, PANELS, FARMHOUSE, 0.42, mapOf(Pavement.COBBLES to Cloth(Surface.ROUNDSETTS, 0x574A38)), 0.3,
+            Cloth(Surface.FIELDSTONE, 0x686151).let { it to it }, row = 0),
+        Setting.GARDEN to Place(Cloth(Surface.GARDEN, 0x495130), Cloth(Surface.GARDEN_B, 0x8C816C), Surface.FRINGE_COUNTRY_GARDEN, 0x4A3E2C, PANELS, STONE, VILLA, 0.36, mapOf(Pavement.LAWN to Cloth(Surface.GARDEN, 0x495130), Pavement.COBBLES to Cloth(Surface.GARDEN_B, 0x8C816C)), 0.28,
+            Cloth(Surface.FLAGSTONES, 0x6E685D) to Cloth(Surface.LIMESTONE, 0x8E8570), row = 2),
+        Setting.TOWN to Place(Cloth(Surface.TOWN, 0x736B60), Cloth(Surface.TOWN_B, 0x4C4843), Surface.FRINGE_TOWN_WORKS, 0x5A5046, DOORS, PANELS, TOWNHOUSES[0], 0.42, mapOf(Pavement.COBBLES to Cloth(Surface.FANSETTS, 0x56514C), Pavement.FLAGSTONES to Cloth(Surface.SQUAREFLAGS, 0x7C7467)), 0.24,
+            Cloth(Surface.SQUAREFLAGS, 0x7C7467) to Cloth(Surface.LIMESTONE, 0x8E8570), row = 0),
+        Setting.WORKS to Place(Cloth(Surface.WORKS, 0x3E3A36), Cloth(Surface.WORKS_B, 0x322B28), Surface.FRINGE_TOWN_WORKS, 0x38302A, IRON, PLATES, FACTORY, 0.42, mapOf(Pavement.COBBLES to Cloth(Surface.BLUEBRICK, 0x403F44), Pavement.FLAGSTONES to Cloth(Surface.IRONPLATE, 0x554C43)), 0.27,
+            Cloth(Surface.IRONPLATE, 0x554C43) to Cloth(Surface.BLUEBRICK, 0x403F44), row = 2),
+        Setting.RAILYARD to Place(Cloth(Surface.RAILYARD, 0x57544E), Cloth(Surface.RAILYARD_B, 0x463D34), Surface.FRINGE_RAILYARD_QUAYSIDE, 0x463C32, SLEEPERS, IRON, STATION, 0.44, mapOf(Pavement.COBBLES to Cloth(Surface.PLATFORM, 0x8B8373), Pavement.FLAGSTONES to Cloth(Surface.PLATFORM, 0x8B8373)), 0.36,
+            Cloth(Surface.PLATFORM, 0x8B8373) to Cloth(Surface.STATIONBRICK, 0x7B6444), row = 0),
+        Setting.QUAYSIDE to Place(Cloth(Surface.QUAYSIDE, 0x525643), Cloth(Surface.QUAYSIDE_B, 0x474234), Surface.FRINGE_RAILYARD_QUAYSIDE, 0x443F32, PILING, PANELS, FACTORY, 0.4, mapOf(Pavement.COBBLES to GRANITE, Pavement.FLAGSTONES to GRANITE), 0.25,
+            GRANITE to GRANITE, row = 2),
     )
 
     /** How the place [board] is looks; null for a plain table. */
@@ -49,7 +77,9 @@ internal object TableLook {
 
     fun ruin(board: Board, p: Pos): Ruin? {
         val place = of(board) ?: return null
-        return when (board.featureAt(p)?.dress) { Dress.COTTAGE -> COTTAGE; Dress.FARMHOUSE -> FARMHOUSE; Dress.FACTORY -> FACTORY; Dress.CHURCH -> CHURCH; Dress.FORT -> FORT; Dress.PILLBOX -> null; else -> place.ruin }
+        return when (board.featureAt(p)?.dress) { Dress.COTTAGE -> COTTAGE; Dress.FARMHOUSE -> FARMHOUSE; Dress.FACTORY -> FACTORY; Dress.CHURCH -> CHURCH; Dress.FORT -> FORT; Dress.PILLBOX -> null; Dress.VILLA -> VILLA; Dress.STATION -> STATION
+            Dress.TOWNHOUSE -> board.featureAt(p)!!.let { f -> TOWNHOUSES[(f.y / 6 + f.x / 12) % TOWNHOUSES.size] }      // two neighbours are never the same colour
+            else -> place.ruin }
     }
 
     /** What lines a trench or a dugout [along] inches down its wall [line]: the place's own lining, patched, and bare earth where it fell. */
@@ -73,20 +103,33 @@ internal object TableLook {
     }
 
     // the last table worked out: the views ask for the same board again and again
-    private class Known(val board: Board, val worn: BooleanArray)
+    private class Known(val board: Board, val worn: BooleanArray, val broken: BooleanArray)
     private var last: Known? = null
 
     /** The ground of cell [p] where nothing covers it: the place's own, or that worn by those who were there. */
     fun ground(board: Board, p: Pos): Cloth { val place = of(board)!!; return if (worn(board, p)) place.b else place.a }
 
-    private fun worn(board: Board, p: Pos): Boolean {
-        val k = last?.takeIf { it.board === board } ?: Known(board, wear(board)).also { last = it }
-        return k.worn.getOrElse(p.y * board.width + p.x) { false }
+    private fun known(board: Board) = last?.takeIf { it.board === board } ?: Known(board, wear(board), gaps(board)).also { last = it }
+    private fun worn(board: Board, p: Pos): Boolean = known(board).worn.getOrElse(p.y * board.width + p.x) { false }
+
+    /** SCENARIOS-33: whether the paving of cell [p] is gone and the place's ground shows. */
+    fun broken(board: Board, p: Pos): Boolean = known(board).broken.getOrElse(p.y * board.width + p.x) { false }
+    /** The paving is gone in patches, more of it by shell holes and walls and along the edges of what was laid, so no edge of it is a ruled line. */
+    private fun gaps(board: Board): BooleanArray {
+        val place = of(board)!!; val w = board.width
+        return BooleanArray(w * board.height) { i ->
+            val x = i % w; val y = i / w; val p = Pos(x, y); val v = board.paving[p]
+            if (v == null || v.surface == Pavement.ROAD || v.surface == Pavement.RAILS) return@BooleanArray false
+            var more = 0.0
+            for (dy in -1..1) for (dx in -1..1) p.step(dx, dy).let { q -> if (board.inBounds(q)) { if (board.featureAt(q)?.kind == FeatureKind.CRATER_FIELD) more += 0.05; if (board.obstacleAt(q) > 1) more += 0.015 } }
+            for ((dx, dy) in SIDES) { val q = board.paving[p.step(dx, dy)]; if (q == null) more += 0.2 else if (q.surface != v.surface) more += 0.05 }
+            noise(x + 0.5, y + 0.5, 3.3, 71) * 0.62 + noise(x + 0.5, y + 0.5, 1.5, 72) * 0.38 + minOf(more, 0.3) > 1 - place.gone
+        }
     }
     private fun wear(board: Board): BooleanArray {
         val place = of(board)!!; val grass = board.setting == Setting.FARMYARD; val w = board.width
         // how busy a spot was: walls, trenches, guns and roads near it. Grass grows where nobody was, burnt, ashy or trodden ground is where they were
-        val busy = BooleanArray(w * board.height) { i -> Pos(i % w, i / w).let { p -> board.obstacleAt(p) > 0 || board.at(p) == Terrain.TRENCH && !Maps.isZoneTrench(board.featureAt(p)) || p in board.paving } }
+        val busy = BooleanArray(w * board.height) { i -> Pos(i % w, i / w).let { p -> board.obstacleAt(p) > 0 || board.at(p) == Terrain.TRENCH && !Maps.isZoneTrench(board.featureAt(p)) || trodden(place, board.paving[p]?.surface) } }
         return BooleanArray(w * board.height) { i ->
             val x = i % w; val y = i / w; var n = 0
             for (dy in -2..2) for (dx in -2..2) if (x + dx in 0 until w && y + dy in 0 until board.height && busy[(y + dy) * w + x + dx]) n++
@@ -94,6 +137,9 @@ internal object TableLook {
             at + minOf(n, 8) * 0.03 * (if (grass) -1.6 else 1.0) > 1 - place.worn - (if (grass) 0.1 else 0.0)
         }
     }
+
+    /** Whether a paving is a way people kept to: on a place that is paved all over only its road and its track are. */
+    fun trodden(place: Place, v: Pavement?): Boolean = v != null && (place.paving.isEmpty() || v == Pavement.ROAD || v == Pavement.RAILS)
 
     /** What cell [p]'s floor is in a trench: boards down the middle of a wide one and along stretches of a narrow one, trodden earth elsewhere. */
     fun boarded(board: Board, p: Pos): Boolean {
@@ -108,8 +154,8 @@ internal object TableLook {
 
     /** The picture of the torn edge of [s] and its row there, or null when it has none; along [line] neighbouring borders do not repeat each other. */
     fun edge(place: Place, s: Surface, line: Int): Pair<Surface, Int>? = when (s) {
-        place.a.surface -> place.edges to (if (line % 2 == 0) 0 else 2)
-        place.b.surface -> place.edges to (if (line % 2 == 0) 1 else 3)
+        place.a.surface -> place.edges to (place.row ?: if (line % 2 == 0) 0 else 2)
+        place.b.surface -> place.edges to (place.row?.plus(1) ?: if (line % 2 == 0) 1 else 3)
         Surface.CHURNED -> Surface.FRINGE_SHARED to 0; Surface.RUBBLE -> Surface.FRINGE_SHARED to 1; Surface.STONERUBBLE -> Surface.FRINGE_SHARED to 2; Surface.SCRUB -> Surface.FRINGE_SHARED to 3
         else -> null
     }
@@ -119,17 +165,18 @@ internal object TableLook {
 
     fun fringes(board: Board): List<TableGround.Fringe> {
         val place = of(board) ?: return emptyList()
-        val out = ArrayList<TableGround.Fringe>()
+        val out = ArrayList<TableGround.Fringe>(); val known = arrayOfNulls<Surface>(board.width * board.height)
+        fun ground(p: Pos): Surface = (p.y * board.width + p.x).let { i -> known[i] ?: TableMeshes.groundCloth(board, p).first.also { known[i] = it } }
         for (y in 0 until board.height) for (x in 0 until board.width) {
             val q = Pos(x, y); if (TableMeshes.columned(board, q)) continue
-            val (s, _) = TableMeshes.groundCloth(board, q)
+            val s = ground(q)
             if (s == Surface.LAVA) continue
             for ((dx, dy) in SIDES) {
                 val p = q.step(dx, dy); if (!board.inBounds(p) || board.groundAt(p) != board.groundAt(q) || TableMeshes.columned(board, p)) continue
-                val (t, _) = TableMeshes.groundCloth(board, p)
+                val t = ground(p)
                 if (t == s || rank(place, t) <= rank(place, s)) continue
                 val (layer, row) = edge(place, t, if (dx != 0) x + (dx + 1) / 2 else y + (dy + 1) / 2) ?: continue
-                out += TableGround.Fringe(q, dx, dy, layer, row, if (rank(place, t) == 6) 0.55 else reach(s))
+                out += TableGround.Fringe(q, dx, dy, layer, row, if (rank(place, t) == 6) 0.55 else if (place.paving.isNotEmpty() && (s == Surface.ROAD || s == Surface.RAILS)) 0.4 else reach(s))
             }
         }
         return out
@@ -156,15 +203,15 @@ object TableGround {
     /** Ground that spills over a border onto the cell [on] from its side [dx], [dy]: row [row] of the picture [layer] ([ROWS] to one), reaching [deep] inches in. */
     class Fringe(val on: Pos, val dx: Int, val dy: Int, val layer: Surface, val row: Int, val deep: Double)
     const val ROWS = 4
-    /** A picture of [Surface.BITS] lying flat at ([x], [z]) on ground [y] high, turned [turn] quarters. */
-    class Flat(val rect: TrenchDecor.Rect, val x: Double, val y: Double, val z: Double, val turn: Int, val lift: Double = 0.0)
+    /** A picture of [Surface.BITS] or [Surface.BITS2] lying flat at ([x], [z]) on ground [y] high, turned [turn] quarters. */
+    class Flat(val rect: TrenchDecor.Rect, val x: Double, val y: Double, val z: Double, val turn: Int, val lift: Double = 0.0, /** The layer it is in. */ val layer: Surface = Surface.BITS)
     /** All of it: the torn borders, what lies flat and what stands about. */
     class Shown(val fringes: List<Fringe>, val flat: List<Flat>, val things: List<WholePiece>)
 
     private var last: Pair<Board, Shown>? = null
     fun of(board: Board): Shown {
         last?.let { (b, s) -> if (b === board) return s }
-        return TableScatter.of(board).let { Shown(TableLook.fringes(board), it.flat, it.things) }.also { last = board to it }
+        return TableScatter.of(board).let { Shown(borders(board).fringes, it.flat, it.things) }.also { last = board to it }
     }
     private var bordersOf: Pair<Board, Shown>? = null
     /** SCENARIOS-35: the torn borders alone, with no scatter made: for the map builder, where loose things would jump at every change. */

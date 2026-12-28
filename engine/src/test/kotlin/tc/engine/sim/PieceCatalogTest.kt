@@ -63,6 +63,17 @@ class PieceCatalogTest {
         for (l in Maps.all) for (pl in l.placements) { val r = PieceCatalog.identify(pl.piece)!!; assertEquals(pl.piece.cells, PieceCatalog.entry(r.id)!!.piece(r.size, r.turn)!!.cells, "${l.id} ${pl.piece.name}") }
     }
 
+    /** SCENARIOS-33: a building saved before the places had a look has no dress; it is still known, and the table is drawn. */
+    @Test fun aBuildingSavedWithoutADressIsKnownAndDrawn() {
+        for (l in Maps.places) {
+            val file = MapIo.toFile(l)
+            val bare = MapIo.fromFile(file.copy(placements = file.placements.map { p -> if (p.piece.kind == FeatureKind.RUINED_BUILDING.name) p.copy(piece = p.piece.copy(ref = null, dress = null)) else p }))
+            for (pl in bare.placements) assertNotNull(PieceCatalog.identify(pl.piece), "${l.id}: ${pl.piece.name} ${pl.piece.w}x${pl.piece.h}")
+            val back = MapIo.fromJson(MapIo.toJson(bare)); assertEquals(l.placements.size, back.placements.size, l.id)
+            assertTrue(tc.engine.play.TableMeshes.build(Maps.board(back)).positions.isNotEmpty(), l.id)
+        }
+    }
+
     private val fronts = listOf("wrecked-tank", "wrecked-transport", "wrecked-gun", "wrecked-cart", "statue-saint", "statue-angel", "statue-horseman", "gun-deck", "wagon-on-side", "boiler")
 
     /** APP-201: a piece with a front is another piece at each of its four turns, though its cells may be the same at two or all of them. */

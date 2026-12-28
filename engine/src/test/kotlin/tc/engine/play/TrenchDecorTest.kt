@@ -91,6 +91,10 @@ class TrenchDecorTest {
             for ((k, r) in rects) for ((m, q) in rects) if (k < m)
                 assertTrue(r.x + r.w < q.x || q.x + q.w < r.x || r.y + r.h < q.y || q.y + q.h < r.y, "$k lies over $m")
         }
+        // SCENARIOS-33: and those of what lies about a table and hangs on its walls
+        fun rects(layer: String) = Regex("\"([a-z0-9_]+)\": \"([0-9 ]+)\"").findAll(j.substringAfter("\"$layer\": {").substringBefore("}")).map { it.groupValues[2] }.toSet()
+        for ((layer, on) in listOf("bits" to Surface.BITS, "bits2" to Surface.BITS2)) for (k in TableScatter.Bit.entries) if (k.layer == on) assertTrue(k.rect.let { "${it.x} ${it.y} ${it.w} ${it.h}" } in rects(layer), "$k in $layer")
+        for (h in TableScatter.Hung.entries) assertTrue(h.rect.let { "${it.x} ${it.y} ${it.w} ${it.h}" } in rects("sides"), "$h")
         assertTrue(TrenchDecor.Kind.entries.all { it.form == TrenchDecor.Form.HUNG || it.form == TrenchDecor.Form.LEANING || it.height <= 0.5 }, "a box at most 1/2\" high")
         assertTrue(TrenchDecor.Kind.entries.all { it.along <= 3.0 && it.out < 1.0 && abs(it.height) < 3.0 })
     }

@@ -6,39 +6,39 @@ package tc.engine.sim
  */
 object PlacePieces {
     private val TP = TerrainPieces
-    private fun b(name: String, vararg rows: String, up: List<String> = emptyList(), floor: Pavement = Pavement.FLAGSTONES) = TP.building(name, rows.toList(), up, floor = floor)
+    private fun b(name: String, vararg rows: String, up: List<String> = emptyList(), floor: Pavement = Pavement.FLAGSTONES, dress: Dress) = TP.building(name, rows.toList(), up, floor = floor).with(dress = dress)
     /** An upper floor's plan, [h] rows of [w]: the rows given, and no deck in the others. */
     private fun up(h: Int, w: Int, vararg rows: Pair<Int, String>) = List(h) { y -> rows.firstOrNull { it.first == y }?.second?.padEnd(w, '.') ?: ".".repeat(w) }
 
     /** Every building by its key ([TerrainPieces.building] reads the plans). */
     val buildings: Map<String, () -> Piece> = linkedMapOf(
-        "ruined-inn" to { b("Ruined inn", "4434434", "4.....3", "......4", "4.....1", "343.434", "4.....r", "1....r4", "44.4r34", up = up(8, 7, 1 to ".ddd", 2 to ".ddL"), floor = Pavement.FLOORBOARDS) },
-        "farmhouse" to { b("Farmhouse", "4434xxx", "4..3xxx", "1..4434", "4.....3", ".....r4", "4.....1", "344..43", up = up(7, 7, 1 to ".dd", 2 to ".dL"), floor = Pavement.FLOORBOARDS) },
-        "smithy" to { b("Smithy", "34.434", "4....3", "1.....", "....r4", "4....3", "43.r44") },
-        "wayside-chapel" to { b("Wayside chapel", "4434444", "4.....4", "1.....1", "4.....4", "......3", "4.....4", "1.....4", "4.....3", "44..r44", up = up(9, 7, 1 to ".ddd", 2 to ".ddL")) },
-        "ruined-villa" to { b("Ruined villa", "4434..4344", "4........3", "1........1", "4........4", "4..31.3..4", "4..4..4..3", "...1..1...", "4..3..4..4", "43r4..4.34", up = up(9, 10, 1 to ".dddddddd.", 2 to ".L......L.")) },
-        "gatehouse" to { b("Gatehouse", "44..43", "4....4", "1....1", "r....3", "4....4", "34..44") },
-        "orangery" to { b("Orangery", "413114", "1....1", ".....1", "4....3", "1....1", "41..14") },
-        "stables" to { b("Stables", "444434", "4....4", ".....1", ".....4", "4...r3", "34..44", floor = Pavement.COBBLES) },
-        "gardeners-lodge" to { b("Gardener's lodge", "4434", "4..3", "...1", "1..4", "4...", "34r4") },
-        "garden-pavilion" to { b("Garden pavilion", "3443", "...4", "4..1", "1...", "4..3", "4r43") },
-        "town-hall" to { b("Town hall", "4434434434", "4........4", "1........1", "4...34...3", "r........4", "4........4", "44...1..34", up = up(7, 10, 1 to ".ddddd", 2 to ".ddddL")) },
-        "church-front" to { b("Church front", "443...344", "4.......4", "4.......4", "1.......1", "4.......3", "4.......r", "4.......4", "344.43344", up = up(8, 9, 6 to ".ddd", 5 to ".ddL")) },
-        "cafe" to { b("Cafe", "44.34", "4....", "1...1", "4....", "4.r44", floor = Pavement.FLOORBOARDS) },
-        "bakers" to { b("Baker's", "43444", "4...1", "....4", "4....", "1...3", "44.34", floor = Pavement.FLOORBOARDS) },
-        "drapers" to { b("Draper's", "44344", "....4", "1...3", "4....", "43.44", floor = Pavement.FLOORBOARDS) },
-        "chemists" to { b("Chemist's", "44.44", "1...3", "4...1", "....4", "44.34", floor = Pavement.FLOORBOARDS) },
-        "corner-house" to { b("Corner house", "44.34", "4...4", "....1", "1...4", "3....", "44344", floor = Pavement.FLOORBOARDS) },
-        "post-office" to { b("Post office", "4434", "4..1", "....", "4..3", "4.44") },
-        "tenement" to { b("Tenement", "44.4", "4..3", "1...", "4..4", "...1", "4434", floor = Pavement.FLOORBOARDS) },
-        "machine-hall-north" to { b("Machine hall, north", "443443443444", "4..........4", "1..........3", "4..........4", "...........4", "4...........", "1..........4", "4..........3", "443..44343.3", up = up(9, 12, 7 to ".......Lddd.", 6 to ".........dd."), floor = Pavement.FLAGSTONES) },
-        "machine-hall-south" to { b("Machine hall, south", "43.34..44344", "3..........4", "4..........1", "...........4", "4...........", "1..........4", "3..........1", "4..........4", "444344344344", up = up(9, 12, 1 to ".dddL.......", 2 to ".dd........."), floor = Pavement.FLAGSTONES) },
-        "boiler-house" to { b("Boiler house", "444344.", "4.....4", "......1", "4.....4", "4......", "44.4434") },
-        "office" to { b("Office", "44.4434", "4.....1", "1......", "......4", "4434.44", floor = Pavement.FLOORBOARDS) },
-        "station-house" to { b("Station house", "44344", "4...1", "1....", "4...4", "....3", "4...4", "4....", "4...4", "44.34", up = up(9, 5, 1 to ".dd", 2 to ".dL"), floor = Pavement.FLOORBOARDS) },
-        "goods-shed" to { b("Goods shed", "44344", "4...4", "4....", "4...3", ".....", "1...4", "4...1", "4....", "43.44", up = up(9, 5, 7 to ".dd", 6 to ".dL")) },
-        "signal-box" to { b("Signal box", "44344", "....4", "1...3", "4....", "44.34", floor = Pavement.FLOORBOARDS) },
-        "lamp-room" to { b("Lamp room", "44.44", "1...4", "....3", "4....", "1...4", "44344") },
+        "ruined-inn" to { b("Ruined inn", "4434434", "4.....3", "......4", "4.....1", "343.434", "4.....r", "1....r4", "44.4r34", up = up(8, 7, 1 to ".ddd", 2 to ".ddL"), floor = Pavement.FLOORBOARDS, dress = Dress.FARMHOUSE) },
+        "farmhouse" to { b("Farmhouse", "4434xxx", "4..3xxx", "1..4434", "4.....3", ".....r4", "4.....1", "344..43", up = up(7, 7, 1 to ".dd", 2 to ".dL"), floor = Pavement.FLOORBOARDS, dress = Dress.FARMHOUSE) },
+        "smithy" to { b("Smithy", "34.434", "4....3", "1.....", "....r4", "4....3", "43.r44", dress = Dress.COTTAGE) },
+        "wayside-chapel" to { b("Wayside chapel", "4434444", "4.....4", "1.....1", "4.....4", "......3", "4.....4", "1.....4", "4.....3", "44..r44", up = up(9, 7, 1 to ".ddd", 2 to ".ddL"), dress = Dress.CHURCH) },
+        "ruined-villa" to { b("Ruined villa", "4434..4344", "4........3", "1........1", "4........4", "4..31.3..4", "4..4..4..3", "...1..1...", "4..3..4..4", "43r4..4.34", up = up(9, 10, 1 to ".dddddddd.", 2 to ".L......L."), dress = Dress.VILLA) },
+        "gatehouse" to { b("Gatehouse", "44..43", "4....4", "1....1", "r....3", "4....4", "34..44", dress = Dress.VILLA) },
+        "orangery" to { b("Orangery", "413114", "1....1", ".....1", "4....3", "1....1", "41..14", dress = Dress.VILLA) },
+        "stables" to { b("Stables", "444434", "4....4", ".....1", ".....4", "4...r3", "34..44", floor = Pavement.COBBLES, dress = Dress.COTTAGE) },
+        "gardeners-lodge" to { b("Gardener's lodge", "4434", "4..3", "...1", "1..4", "4...", "34r4", dress = Dress.COTTAGE) },
+        "garden-pavilion" to { b("Garden pavilion", "3443", "...4", "4..1", "1...", "4..3", "4r43", dress = Dress.VILLA) },
+        "town-hall" to { b("Town hall", "4434434434", "4........4", "1........1", "4...34...3", "r........4", "4........4", "44...1..34", up = up(7, 10, 1 to ".ddddd", 2 to ".ddddL"), dress = Dress.VILLA) },
+        "church-front" to { b("Church front", "443...344", "4.......4", "4.......4", "1.......1", "4.......3", "4.......r", "4.......4", "344.43344", up = up(8, 9, 6 to ".ddd", 5 to ".ddL"), dress = Dress.CHURCH) },
+        "cafe" to { b("Cafe", "44.34", "4....", "1...1", "4....", "4.r44", floor = Pavement.FLOORBOARDS, dress = Dress.TOWNHOUSE) },
+        "bakers" to { b("Baker's", "43444", "4...1", "....4", "4....", "1...3", "44.34", floor = Pavement.FLOORBOARDS, dress = Dress.TOWNHOUSE) },
+        "drapers" to { b("Draper's", "44344", "....4", "1...3", "4....", "43.44", floor = Pavement.FLOORBOARDS, dress = Dress.TOWNHOUSE) },
+        "chemists" to { b("Chemist's", "44.44", "1...3", "4...1", "....4", "44.34", floor = Pavement.FLOORBOARDS, dress = Dress.TOWNHOUSE) },
+        "corner-house" to { b("Corner house", "44.34", "4...4", "....1", "1...4", "3....", "44344", floor = Pavement.FLOORBOARDS, dress = Dress.TOWNHOUSE) },
+        "post-office" to { b("Post office", "4434", "4..1", "....", "4..3", "4.44", dress = Dress.TOWNHOUSE) },
+        "tenement" to { b("Tenement", "44.4", "4..3", "1...", "4..4", "...1", "4434", floor = Pavement.FLOORBOARDS, dress = Dress.TOWNHOUSE) },
+        "machine-hall-north" to { b("Machine hall, north", "443443443444", "4..........4", "1..........3", "4..........4", "...........4", "4...........", "1..........4", "4..........3", "443..44343.3", up = up(9, 12, 7 to ".......Lddd.", 6 to ".........dd."), floor = Pavement.FLAGSTONES, dress = Dress.FACTORY) },
+        "machine-hall-south" to { b("Machine hall, south", "43.34..44344", "3..........4", "4..........1", "...........4", "4...........", "1..........4", "3..........1", "4..........4", "444344344344", up = up(9, 12, 1 to ".dddL.......", 2 to ".dd........."), floor = Pavement.FLAGSTONES, dress = Dress.FACTORY) },
+        "boiler-house" to { b("Boiler house", "444344.", "4.....4", "......1", "4.....4", "4......", "44.4434", dress = Dress.FACTORY) },
+        "office" to { b("Office", "44.4434", "4.....1", "1......", "......4", "4434.44", floor = Pavement.FLOORBOARDS, dress = Dress.FACTORY) },
+        "station-house" to { b("Station house", "44344", "4...1", "1....", "4...4", "....3", "4...4", "4....", "4...4", "44.34", up = up(9, 5, 1 to ".dd", 2 to ".dL"), floor = Pavement.FLOORBOARDS, dress = Dress.STATION) },
+        "goods-shed" to { b("Goods shed", "44344", "4...4", "4....", "4...3", ".....", "1...4", "4...1", "4....", "43.44", up = up(9, 5, 7 to ".dd", 6 to ".dL"), dress = Dress.FACTORY) },
+        "signal-box" to { b("Signal box", "44344", "....4", "1...3", "4....", "44.34", floor = Pavement.FLOORBOARDS, dress = Dress.STATION) },
+        "lamp-room" to { b("Lamp room", "44.44", "1...4", "....3", "4....", "1...4", "44344", dress = Dress.STATION) },
     )
     private val built: Map<String, Lazy<Piece>> = buildings.mapValues { (_, make) -> lazy(make) }
     internal fun building(key: String): Piece = built.getValue(key).value
@@ -62,13 +62,13 @@ object Places {
     private fun s(p: Piece, x: Int, y: Int, id: String, onTopOf: String? = null) = Placement(p, x, y, id = id, single = true, onTopOf = onTopOf)
     /** An objective piece, its marker at [m] of the table. */
     private fun o(p: Piece, x: Int, y: Int, m: Pos, id: String) = Placement(p, x, y, id = id, single = true, objective = m)
-    private fun place(id: String, name: String, madeFor: List<String>, pieces: List<Placement>, paving: List<Paving>): MapLayout {
+    private fun place(id: String, name: String, madeFor: List<String>, setting: Setting, pieces: List<Placement>, paving: List<Paving>): MapLayout {
         val key = "map." + id.replace('-', '_')
-        return MapLayout(id, name, Maps.W, Maps.H, pieces, key + "_blurb", listOf(3, 5), key + "_scene", key + "_logic", madeFor, mirror = false, paving = paving)
+        return MapLayout(id, name, Maps.W, Maps.H, pieces, key + "_blurb", listOf(3, 5), key + "_scene", key + "_logic", madeFor, mirror = false, paving = paving, setting = setting)
     }
 
     /** No Man's Land (p.32): a cobbled road crosses a cart road at a sandbagged checkpoint; an inn, a farmhouse, a smithy and a chapel at the corners. */
-    val crossroads = place("crossroads", "The Crossroads", listOf("I", "XII"), listOf(
+    val crossroads = place("crossroads", "The Crossroads", listOf("I", "XII"), Setting.COUNTRY, listOf(
         o(T.sandbagRing(5, 3, "Checkpoint"), 16, 16, Pos(18, 18), "obj-mid"),
         o(PP.building("ruined-inn"), 8, 4, Pos(12, 6), "obj-inn"),
         o(PP.building("farmhouse"), 21, 2, Pos(23, 6), "obj-farm"),
@@ -90,7 +90,7 @@ object Places {
     ), listOf(Paving(Pavement.ROAD, 6, 17, 24, 3), Paving(Pavement.COBBLES, 16, 0, 4, 36, true)))
 
     /** No Man's Land: a ruined U-shaped house in the middle of its garden, a terrace before it, five objectives among its outbuildings. A piece stands on each of II's four spots too. */
-    val villa = place("villa", "The Villa", listOf("I", "XII"), listOf(
+    val villa = place("villa", "The Villa", listOf("I", "XII"), Setting.GARDEN, listOf(
         o(PP.building("ruined-villa"), 13, 12, Pos(18, 18), "obj-house"),
         o(PP.building("gatehouse"), 8, 0, Pos(11, 4), "obj-gate"),
         o(T.sandbagRing(5, name = "Rose garden post"), 21, 2, Pos(23, 4), "obj-roses"),
@@ -113,7 +113,7 @@ object Places {
     ), listOf(Paving(Pavement.LAWN, 6, 0, 24, 36), Paving(Pavement.COBBLES, 14, 0, 7, 8), Paving(Pavement.COBBLES, 6, 0, 24, 2), Paving(Pavement.FLAGSTONES, 6, 21, 24, 2), Paving(Pavement.FLAGSTONES, 17, 21, 3, 15)))
 
     /** Decimated Ruins (p.32): a paved square with a fountain and a bandstand, the town hall and the church on two sides, shops and houses on the others. */
-    val townSquare = place("town-square", "The Town Square", listOf("skirmish", "VII", "XII"), listOf(
+    val townSquare = place("town-square", "The Town Square", listOf("skirmish", "VII", "XII"), Setting.TOWN, listOf(
         s(PP.building("town-hall"), 14, 5, "hall"),
         s(PP.stoneBlock("Belfry stump"), 9, 5, "belfry"),
         s(PP.building("church-front"), 13, 24, "church"),
@@ -136,7 +136,7 @@ object Places {
     ), listOf(Paving(Pavement.COBBLES, 6, 0, 24, 36), Paving(Pavement.FLAGSTONES, 13, 12, 10, 12)))
 
     /** Decimated Ruins: two machine halls with a lane between them and a gantry over it; boiler house, office, coal bunker and a siding. */
-    val factory = place("factory", "The Factory", listOf("XII", "skirmish"), listOf(
+    val factory = place("factory", "The Factory", listOf("XII", "skirmish"), Setting.WORKS, listOf(
         s(PP.building("machine-hall-north"), 8, 5, "hall-n"),
         s(PP.building("machine-hall-south"), 16, 18, "hall-s"),
         s(T.bridge(6, 1, 3, vertical = true, name = "Gantry"), 18, 13, "gantry"),
@@ -158,7 +158,7 @@ object Places {
     ), listOf(Paving(Pavement.COBBLES, 6, 0, 24, 36), Paving(Pavement.RAILS, 8, 18, 4, 18, true)))
 
     /** Decimated Ruins: two tracks from edge to edge, a platform along each and a footbridge over them. */
-    val trainStation = place("train-station", "The Train Station", listOf("skirmish", "VII", "XII"), listOf(
+    val trainStation = place("train-station", "The Train Station", listOf("skirmish", "VII", "XII"), Setting.RAILYARD, listOf(
         s(PP.building("station-house"), 8, 3, "house"),
         s(PP.building("goods-shed"), 8, 24, "shed"),
         s(PP.building("signal-box"), 23, 4, "signals"),
@@ -178,7 +178,7 @@ object Places {
     ), listOf(Paving(Pavement.COBBLES, 6, 0, 10, 36), Paving(Pavement.COBBLES, 23, 0, 7, 36), Paving(Pavement.RAILS, 16, 0, 4, 36, true), Paving(Pavement.RAILS, 20, 0, 3, 36, true)))
 
     /** Trench Lines (p.32): a canal dug 3" deep from the top edge to the bottom one is the trench line; quays, barges and lock gates. */
-    val canalDocks = place("canal-docks", "The Canal Docks", listOf("IX", "XII"), listOf(
+    val canalDocks = place("canal-docks", "The Canal Docks", listOf("IX", "XII"), Setting.QUAYSIDE, listOf(
         s(T.canalSideBasin(6, east = true, stepSouth = false), 16, 0, "canal-n"),
         s(T.canal(12, 3, stepNorth = false, stepSouth = false), 16, 12, "canal-m"),
         s(T.canalSideBasin(0, east = false, stepNorth = false), 8, 24, "canal-s"),

@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.asSkiaBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.asComposeImageBitmap
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
@@ -171,6 +172,14 @@ private suspend fun fetchText(path: String): String? = fetchBytes(path)?.decodeT
 private fun fetchPicture(url: String): Promise<JsAny?> =
     js("fetch(url).then(r => r.ok ? r.blob().then(createImageBitmap) : r.status === 404 ? null : Promise.reject(Error('status ' + r.status)))")
 
+/** The strip of surfaces [picture] on a canvas of one of them, to copy each out of. */
+private fun stripOf(picture: JsAny): JsAny =
+    js("({ picture, pen: Object.assign(document.createElement('canvas'), { width: picture.width, height: picture.width }).getContext('2d', { willReadFrequently: true }) })")
+private fun widthOf(strip: JsAny): Int = js("strip.picture.width")
+private fun heightOf(strip: JsAny): Int = js("strip.picture.height")
+private fun pixelsOf(strip: JsAny, i: Int, px: Int): ArrayBuffer =
+    js("(strip.pen.clearRect(0, 0, px, px), strip.pen.drawImage(strip.picture, 0, i * px, px, px, 0, 0, px, px), strip.pen.getImageData(0, 0, px, px).data.buffer)")
+
 /**
  * The sprite sheets on the site, under `sprites/`, packed by `tools/pack_web_sprites.py` (BUILD-23): `sprites/index.json` lists them as
  * `{"sheet": "faction", ..}`, and each faction has one bundle, `<faction>.json` and `<faction>.webp`, holding the idle row of each of its sheets.
@@ -192,6 +201,18 @@ internal object SiteFigures : FigureSource {
     override fun foldersNow(): Map<String, String>? = folders
 
     override suspend fun terrain(): ImageBitmap? = fetchBytes("terrain/terrain.png")?.let { decode(it) }
+
+    /** SCENARIOS-33: the browser unpacks the strip on a thread of its own, and one surface is copied out at a time. */
+    override suspend fun terrainLayers(pause: suspend () -> Unit): List<ImageBitmap>? = try {
+        val strip = fetchPicture("terrain/terrain.png").await<JsAny?>()?.let(::stripOf)
+        strip?.let { s ->
+            val px = widthOf(s); val info = org.jetbrains.skia.ImageInfo(px, px, org.jetbrains.skia.ColorType.RGBA_8888, org.jetbrains.skia.ColorAlphaType.UNPREMUL)
+            List(heightOf(s) / px) { i ->
+                pause(); val seen = Int8Array(pixelsOf(s, i, px)); val bytes = ByteArray(seen.length) { seen[it] }
+                org.jetbrains.skia.Bitmap().also { it.installPixels(info, bytes, px * 4); it.setImmutable() }.asComposeImageBitmap()
+            }
+        }
+    } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Throwable) { println("TC-load:terrain: ${e.message}"); null }
 
     private fun decode(bytes: ByteArray): ImageBitmap = org.jetbrains.skia.Image.makeFromEncoded(bytes).toComposeImageBitmap()
 

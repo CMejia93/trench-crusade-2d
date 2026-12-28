@@ -62,11 +62,17 @@ enum class Surface(val id: String) {
     FOREST("forest"), FOREST_B("forest-b"), FARMYARD("farmyard"), FARMYARD_B("farmyard-b"), WETMUD("wetmud"), WETMUD_B("wetmud-b"), STONEDUST("stonedust"), STONEDUST_B("stonedust-b"),
     CLAY("clay"), CLAY_B("clay-b"), CHALK("chalk"), CHALK_B("chalk-b"), FIELDSTONE("fieldstone"), PLASTER("plaster"), LIMESTONE("limestone"), SHINGLES("shingles"), ROOFTILES("rooftiles"),
     CORRUGATED("corrugated"), TIMBERPANEL("timberpanel"), WATTLE("wattle"), STONERUBBLE("stonerubble"), BARK("bark"),
+    /** SCENARIOS-33: the six real places: the two grounds of each, what they are paved with, their walls, a roof and what lines their trenches. */
+    COUNTRY("country"), COUNTRY_B("country-b"), GARDEN("garden"), GARDEN_B("garden-b"), TOWN("town"), TOWN_B("town-b"), WORKS("works"), WORKS_B("works-b"), RAILYARD("railyard"), RAILYARD_B("railyard-b"),
+    QUAYSIDE("quayside"), QUAYSIDE_B("quayside-b"), ROUNDSETTS("roundsetts"), FANSETTS("fansetts"), SQUAREFLAGS("squareflags"), BLUEBRICK("bluebrick"), IRONPLATE("ironplate"), PLATFORM("platform"), GRANITE("granite"),
+    STUCCO("stucco"), PAINTED("painted"), SHOPFRONT("shopfront"), STATIONBRICK("stationbrick"), SLATE("slate"), DOORS("doors"), SLEEPERS("sleepers"), SHEETPILING("sheetpiling"),
     /** SCENARIOS-15: no repeating tiles but the pictures of [TrenchDecor], with clear pixels round them. */
     DECOR_FACE("decor-face"), DECOR_TOP("decor-top"),
     /** SCENARIOS-29: the pictures of [TableScatter], flat ones and upright ones, and the torn edges of the grounds ([TableGround.Fringe]), four rows to a layer. */
     BITS("bits"), SIDES("sides"), FRINGE_SHARED("fringe-shared"), FRINGE_FOREST("fringe-forest"), FRINGE_FARMYARD("fringe-farmyard"), FRINGE_WETMUD("fringe-wetmud"),
-    FRINGE_STONEDUST("fringe-stonedust"), FRINGE_CLAY("fringe-clay"), FRINGE_CHALK("fringe-chalk");
+    FRINGE_STONEDUST("fringe-stonedust"), FRINGE_CLAY("fringe-clay"), FRINGE_CHALK("fringe-chalk"),
+    /** SCENARIOS-33: more flat pictures, and the torn edges of the six real places' grounds, two places to a layer. */
+    BITS2("bits2"), FRINGE_COUNTRY_GARDEN("fringe-country-garden"), FRINGE_TOWN_WORKS("fringe-town-works"), FRINGE_RAILYARD_QUAYSIDE("fringe-railyard-quayside");
 
     companion object { const val TILE_INCHES = 2.9 }
 }
@@ -169,7 +175,7 @@ object TableMeshes {
         return when (f?.dress) {
             Dress.CANAL -> if (board.at(p) == Terrain.TRENCH) Ground(Surface.WATER, 0x24393A) else null
             Dress.COAL -> Ground(Surface.RUBBLE, 0x6A5E50, 0x2E2B29)
-            Dress.STONEWORK -> if (g > 0) Ground(Surface.FLAGSTONES, 0x6E685D) else null
+            Dress.STONEWORK -> if (g > 0) (place?.stone?.first?.let { Ground(it.surface, it.plain) } ?: Ground(Surface.FLAGSTONES, 0x6E685D)) else null
             Dress.WINDMILL -> if (g in 1..4) Ground(Surface.FLAGSTONES, 0x6E685D) else if (g > 0) Ground(Surface.PLANKS, 0x7A5A34, 0x6A5238) else null
             Dress.WAGON -> if (g > 0) Ground(Surface.PLANKS, 0x7A5A34, 0x5E5044) else null
             Dress.WATER_TOWER, Dress.CRANE -> if (g > 0) Ground(Surface.PLANKS, 0x7A5A34) else null
@@ -198,16 +204,20 @@ object TableMeshes {
             t == Terrain.TRENCH -> if (TableLook.boarded(board, p)) null else TableLook.of(board)!!.b
             t == Terrain.DANGEROUS || t == Terrain.DIFFICULT || stairs(board, p) -> null
             g > 0 -> if (raisedSurface(board, p) == Surface.ROCK) null else TableLook.ground(board, p)
-            paved(board, p).let { it != null && it.surface != Pavement.CHURNED } -> null
-            else -> TableLook.ground(board, p)
+            else -> {
+                // SCENARIOS-33: a paved place has its own paving, broken through to its ground here and there; a road and a track run on unbroken
+                val v = paved(board, p); val place = TableLook.of(board)!!
+                if (v == null || v.surface == Pavement.CHURNED) TableLook.ground(board, p)
+                else place.paving[v.surface]?.let { if (it.surface == place.a.surface || f?.floor == null && TableLook.broken(board, p)) TableLook.ground(board, p) else it }
+            }
         }
     }
     internal fun columned(board: Board, p: Pos): Boolean = p !in board.guns && column(board, p) != null
     internal fun groundCloth(board: Board, p: Pos): Pair<Surface, Int> = groundSurface(board, p)
 
     /** SCENARIOS-20: the same for the sides of its raised ground. */
-    private fun dressedSide(dress: Dress?): Ground? = when (dress) {
-        Dress.STONEWORK, Dress.WINDMILL -> Ground(Surface.ASHLAR, 0x7A7268)
+    private fun dressedSide(dress: Dress?, place: TableLook.Place?): Ground? = when (dress) {
+        Dress.STONEWORK, Dress.WINDMILL -> place?.stone?.second?.let { Ground(it.surface, it.plain) } ?: Ground(Surface.ASHLAR, 0x7A7268)
         Dress.WAGON -> Ground(Surface.PLANKS, 0x7A5A34, 0x6E3828)
         Dress.WATER_TOWER -> Ground(Surface.PLANKS, 0x7A5A34, 0x6A5644)
         Dress.CRANE -> Ground(Surface.METAL, 0x4A4A3A, 0x3E4444)
@@ -665,7 +675,7 @@ object TableMeshes {
             val sideRgb = col?.color ?: if (stone) 0x6E665C else if (g > 0) 0x4A3E30 else 0x2E261C
             val banks = place != null && col == null && !stone && raisedSurface(board, p) != Surface.ROCK
             val sideOf = if (stone) Surface.ASHLAR else if (g > 0 && raisedSurface(board, p) == Surface.ROCK) Surface.ROCK_SIDE else Surface.EARTH_SIDE
-            val worn = if (col == null && g > 0) (if (place != null && board.featureAt(p)?.dress == Dress.STRONGPOINT) place.facing.cloth.let { Ground(it.surface, it.plain) } else dressedSide(board.featureAt(p)?.dress)) else null
+            val worn = if (col == null && g > 0) (if (place != null && board.featureAt(p)?.dress == Dress.STRONGPOINT) place.facing.cloth.let { Ground(it.surface, it.plain) } else dressedSide(board.featureAt(p)?.dress, place)) else null
             fun sideSkin() = if (worn != null) b.skin(Surface.EARTH, worn.surface, worn.plain) else b.skin(Surface.EARTH, sideOf, sideRgb)
             if (col == null) sideSkin()
             val sides = listOf(
@@ -684,7 +694,7 @@ object TableMeshes {
                     // SCENARIOS-29: earth in the place's own colour, darker toward its foot, its turf or mud torn along the lip; a trench is lined as the place lined its own
                     val trench = inside(q) && board.at(q) == Terrain.TRENCH && (low < 0 || Maps.isZoneTrench(board.featureAt(q))); val canal = trench && board.featureAt(q)?.dress == Dress.CANAL
                     val lined = trench || board.featureAt(p)?.dress == Dress.STRONGPOINT
-                    val cloth = if (canal) TableLook.Cloth(Surface.ASHLAR, 0x6E665C) else if (lined || Maps.isParapet(board.featureAt(p)) && TableLook.noise(if (n.x != 0.0) y + 0.5 else x + 0.5, (if (n.x != 0.0) x else y) * 3.0, 3.1, 66) > 0.56) TableLook.lining(place!!, if (n.x != 0.0) y else x, (if (n.x != 0.0) x else y) * 2 + (if (n.x + n.z > 0) 1 else 0)) else worn?.let { TableLook.Cloth(it.surface, it.plain) } ?: TableLook.Cloth(Surface.EARTH_SIDE, 0x4A3E30)
+                    val cloth = if (canal) place!!.stone?.second ?: TableLook.Cloth(Surface.ASHLAR, 0x6E665C) else if (lined || Maps.isParapet(board.featureAt(p)) && TableLook.noise(if (n.x != 0.0) y + 0.5 else x + 0.5, (if (n.x != 0.0) x else y) * 3.0, 3.1, 66) > 0.56) TableLook.lining(place!!, if (n.x != 0.0) y else x, (if (n.x != 0.0) x else y) * 2 + (if (n.x + n.z > 0) 1 else 0)) else worn?.let { TableLook.Cloth(it.surface, it.plain) } ?: TableLook.Cloth(Surface.EARTH_SIDE, 0x4A3E30)
                     b.skin(Surface.EARTH, cloth.surface, cloth.plain)
                     val tone = if (cloth.surface == Surface.EARTH_SIDE) place!!.earth else worn?.takeIf { !lined }?.color ?: cloth.plain
                     b.quad(V3(a.x, low, a.z), V3(c.x, low, c.z), V3(c.x, top, c.z), V3(a.x, top, a.z), n, linear(tone, 0.95)) { v -> TableLook.light(v.x, v.z) * (if (v.y > low + 0.01) 1.0 else 0.62) }
@@ -717,7 +727,7 @@ object TableMeshes {
         for (i in TrenchDecor.of(board)) decor(b, board, i)
         val loose = TableScatter.of(board)
         for (i in loose.flat) flat(b, i, lit)
-        for (i in loose.sides) upright(b, i)
+        for (i in loose.sides) if (i.on !in over) upright(b, i)
         // SCENARIOS-6, APP-201: each wrecked vehicle, cart and wreck, the fallen beams and the statues' figures
         if (place != null) for (f in board.features) if (f.dress == Dress.PILLBOX) leaning(b, board, f)
         // what leans on a piece goes with it: all of the thing, not only the part over that cell
@@ -880,7 +890,7 @@ object TableMeshes {
     private fun flat(b: Builder, i: TableGround.Flat, light: ((V3) -> Double)?) {
         val w = TrenchDecor.inches(i.rect.w) / 2; val h = TrenchDecor.inches(i.rect.h) / 2; val (ux, uz) = QUARTERS[i.turn]
         fun at(u: Double, v: Double) = V3(i.x + ux * u - uz * v, i.y + 0.012 + i.lift, i.z + uz * u + ux * v)
-        b.picture(Surface.BITS, i.rect.x.toDouble(), i.rect.y.toDouble(), i.rect.w.toDouble(), i.rect.h.toDouble(), at(-w, -h), at(w, -h), at(w, h), at(-w, h), TableCamera.UP, 1.05, light)
+        b.picture(i.layer, i.rect.x.toDouble(), i.rect.y.toDouble(), i.rect.w.toDouble(), i.rect.h.toDouble(), at(-w, -h), at(w, -h), at(w, h), at(-w, h), TableCamera.UP, 1.05, light)
     }
     private val QUARTERS = listOf(1.0 to 0.0, 0.0 to 1.0, -1.0 to 0.0, 0.0 to -1.0)
     /** An upright picture, seen from both sides. */
@@ -1124,30 +1134,36 @@ object TableMeshes {
             b.slab(x + 0.12 * cos(m), z + 0.12 * sin(m), x + far * cos(m), z + far * sin(m), 0.09, g, listOf(y, y + 0.32), 0x4A3D30, deep = 0.1) }
     }
 
+    /** SCENARIOS-33: how high a shop's timber front stands, its fascia included ([Surface.SHOPFRONT]). */
+    private const val SHOP = 2.17
+
     /** A wall of a ruin as its builders made it and the shells left it: a skyline in courses, tallest at its corners, stones at its foot, the marks of its kind. */
     private fun ruined(b: Builder, board: Board, p: Pos, g: Double, oh: Double, r: TableLook.Ruin) {
         val cx = p.x + 0.5; val cz = p.y + 0.5; val t = MASONRY_THICK; val half = t / 2
         val n = mate(board, p, 0, -1); val s = mate(board, p, 0, 1); val w = mate(board, p, -1, 0); val e = mate(board, p, 1, 0)
         val corner = (n || s) && (w || e); val whole = holdsLintel(board, p); val f = board.featureAt(p); val tall = oh > 1.0
+        // SCENARIOS-33: a real place has many houses, so their walls end at the height the rules give or a little under: a model seen over a wall shows over it
+        val paved = TableLook.of(board)?.paving?.isNotEmpty() == true
         /** The wall's top [at] inches along the line. */
         fun top(ns: Boolean, at: Double): Double {
             val line = if (ns) p.x else p.y + 100
-            var d = TableLook.skyline(r, oh, line, at)
+            var d = TableLook.skyline(r, oh, line, at) - (if (paved && tall) r.course else 0.0)
             if (corner && tall) d = maxOf(d, 0.0) + r.course; if (whole) d = maxOf(d, 0.05)
             // it comes down in steps to a loose end, never so low that it looks like a way through
             val a0 = if (ns) p.y else p.x; val before = if (ns) n else w; val after = if (ns) s else e
             if (tall && !corner && !whole) { val loose = minOf(if (before) 9.0 else at - a0, if (after) 9.0 else a0 + 1 - at); if (loose < 0.75) d = minOf(d, 0.0) - oh * 0.2 * (1 - loose / 0.75) }
-            return g + oh + d
+            return g + oh + (if (paved) minOf(d, -0.03) else d)
         }
         fun arm(ns: Boolean, from: Double, to: Double) {
             val mid = if (ns) cx else cz; val steps = maxOf(1, ((to - from) * 4 + 0.5).toInt()); val each = (to - from) / steps
             val h = List(steps) { top(ns, from + (it + 0.5) * each) }
-            val face = linear(r.wall.plain, 0.86); val cap = linear(r.rubble.plain, 1.05)
+            val face = linear(r.hue, 0.86); val cap = linear(r.rubble.plain, 1.05)
             fun v(at: Double, y: Double, o: Double) = if (ns) V3(mid + o, y, at) else V3(at, y, mid + o)
             val out = if (ns) V3(1.0, 0.0, 0.0) else V3(0.0, 0.0, 1.0); val fwd = if (ns) V3(0.0, 0.0, 1.0) else V3(1.0, 0.0, 0.0)
             val burnt = r === TableLook.FORT
-            // smoke went up the walls of a fort that burned
-            val dirt: (V3) -> Double = { q -> (if (q.y < g + 0.01) 0.62 else 1.0) * (if (burnt && q.y > g + 0.5) 1 - 0.72 * ((TableLook.noise(q.x, q.z, 2.6, 218) - 0.36) * 3).coerceIn(0.0, 1.0) else 1.0) }
+            // smoke went up the walls of a fort that burned; a works' are black with years of it
+            val smoke = if (burnt) 0.72 else if (board.setting == Setting.WORKS) 0.5 else 0.0
+            val dirt: (V3) -> Double = { q -> (if (q.y < g + 0.01) 0.62 else 1.0) * (if (smoke > 0 && q.y > g + 0.5) 1 - smoke * ((TableLook.noise(q.x, q.z, 2.6, 218) - 0.36) * 3).coerceIn(0.0, 1.0) else 1.0) }
             /** Whether the room lies on that side: a fort's walls are stone outside and brick within. */
             fun within(o: Double): Boolean { val k = o.toInt(); if (corner) return if (ns) (if (k > 0) e else w) else (if (k > 0) s else n); val q = if (ns) p.step(k, 0) else p.step(0, k); return board.inBounds(q) && board.featureAt(q) === f && board.obstacleAt(q) == 0 }
             var k = -1
@@ -1160,7 +1176,10 @@ object TableMeshes {
                 b.skin(r.rubble.surface, r.wall.surface, r.wall.plain)
                 for (o in listOf(-1.0, 1.0)) {
                     val brick = burnt && within(o); if (brick) b.skin(r.rubble.surface, Surface.BRICK, 0x6E4A3C)
-                    b.quad(v(x0, g, o * half), v(x1, g, o * half), v(x1, h[k], o * half), v(x0, h[k], o * half), out * o, if (brick) linear(0x7A4E3E, 0.9) else face, dirt)
+                    // SCENARIOS-33: a shop's timber front on the street side of some of its walls
+                    val front = if (r.shop && tall && !corner && !within(o) && minOf(h[k], g + 9) > g + SHOP + 0.3 && TableLook.noise(from, mid * 3.0, 2.4, 330) > 0.36) g + SHOP else g
+                    if (front > g) { b.skin(r.rubble.surface, Surface.SHOPFRONT, 0x46483A); b.quad(v(x0, g, o * half), v(x1, g, o * half), v(x1, front, o * half), v(x0, front, o * half), out * o, linear(r.front, 0.9), dirt); b.skin(r.rubble.surface, r.wall.surface, r.wall.plain) }
+                    b.quad(v(x0, front, o * half), v(x1, front, o * half), v(x1, h[k], o * half), v(x0, h[k], o * half), out * o, if (brick) linear(0x7A4E3E, 0.9) else face, dirt)
                     if (brick) b.skin(r.rubble.surface, r.wall.surface, r.wall.plain)
                 }
                 if (k + 1 < steps && h[k] != h[k + 1]) { val up = h[k] > h[k + 1]; b.quad(v(x1, minOf(h[k], h[k + 1]), -half), v(x1, minOf(h[k], h[k + 1]), half), v(x1, maxOf(h[k], h[k + 1]), half), v(x1, maxOf(h[k], h[k + 1]), -half), fwd * (if (up) 1.0 else -1.0), face) }
@@ -1181,14 +1200,14 @@ object TableMeshes {
             if (hash(p, 100 + k) > 0.72) continue
             val a = -0.42 + 0.84 * hash(p, 110 + k); val o = (half + 0.03 + 0.12 * hash(p, 120 + k)) * (if (hash(p, 130 + k) > 0.5) 1 else -1); val z = 0.07 + 0.1 * hash(p, 140 + k)
             val x = if (ns) cx + o else cx + a; val y = if (ns) cz + a else cz + o
-            b.slab(x - z, y - z * (hash(p, 150 + k) - 0.5), x + z, y + z * (hash(p, 150 + k) - 0.5), z * 1.5, g, listOf(g + z * 1.5, g + z * 1.05), r.wall.plain)
+            b.slab(x - z, y - z * (hash(p, 150 + k) - 0.5), x + z, y + z * (hash(p, 150 + k) - 0.5), z * 1.5, g, listOf(g + z * 1.5, g + z * 1.05), if (r.paint != null) r.rubble.plain else r.wall.plain)
         }
         if (!tall || corner) { if (corner && r.roof != null && oh >= 3) roof(b, board, p, g + oh, if (w) -1 else 1, if (n) -1 else 1, r); return }
         val a0 = if (ns) p.y else p.x; val mid = if (ns) cx else cz
         if (r.piers && a0 % 3 == 0 && !loose) {
             // piers up the wall; a church's step back toward the top
             b.skin(r.wall.surface, r.wall.surface, r.wall.plain)
-            for (o in listOf(-1.0, 1.0)) { b.slab(ns, a0 + 0.32, a0 + 0.68, mid + o * (half + 0.06), 0.12, g, listOf(g + oh * 0.8, g + oh * 0.74), shaded(r.wall.plain, 1.08)); b.slab(ns, a0 + 0.3, a0 + 0.7, mid + o * (half + 0.09), 0.18, g, listOf(g + oh * 0.36, g + oh * 0.3), r.wall.plain) }
+            for (o in listOf(-1.0, 1.0)) { b.slab(ns, a0 + 0.32, a0 + 0.68, mid + o * (half + 0.06), 0.12, g, listOf(g + oh * 0.8, g + oh * 0.74), shaded(r.hue, 1.08)); b.slab(ns, a0 + 0.3, a0 + 0.7, mid + o * (half + 0.09), 0.18, g, listOf(g + oh * 0.36, g + oh * 0.3), r.hue) }
         }
         if (r.chimney && f != null && p == chimney(board, f.cells)) {
             val high = g + oh + 0.75; b.skin(Surface.BRICK, Surface.BRICK, 0x7C5142)
@@ -1275,7 +1294,7 @@ object TableMeshes {
                 b.pillow(dx != 0, s, s + 0.5, (if (dx != 0) x0 else z0) + 0.5 + (dx + dy) * 0.3, 0.29, top, h, 0x8A7A5A) }
         }
         val boards = deckSurface(board, p); val tone = if (boards == Surface.CONCRETE) CONCRETE else PLANKS
-        val body = if (d.solid > 0) dressedSide(board.featureAt(p)?.dress) else null          // SCENARIOS-25: the sides of a wagon on a bridge
+        val body = if (d.solid > 0) dressedSide(board.featureAt(p)?.dress, TableLook.of(board)) else null          // SCENARIOS-25: the sides of a wagon on a bridge
         b.tint = grime(p)
         b.skin(boards, boards, tone, turnTop = !ns)
         b.quad(V3(ax, top, az), V3(bx, top, az), V3(bx, top, bz), V3(ax, top, bz), TableCamera.UP, linear(tone, if (d.t == Terrain.DIFFICULT) 0.7 else 1.0))
