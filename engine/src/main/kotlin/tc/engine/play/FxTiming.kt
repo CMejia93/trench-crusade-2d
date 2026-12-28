@@ -29,17 +29,22 @@ object FxTiming {
     const val STEP_MAX_MS = 900
     /** APP-93: when an action needs more than one roll, how long each result shows before the next roll, or the action, starts (ms at pace 1). */
     const val RESULT_HOLD_MS = 600
+    /** APP-253: how long the dice, or the action, wait for the camera to arrive when there is something else to look at ([InteractiveSession.leadMs]). */
+    const val LEAD_MS = 450
+    /** APP-253: how long the camera glides within [LEAD_MS]: it starts a frame or two late and still stands before the first dice. */
+    const val GLIDE_MS = 400
 
     /**
      * APP-93: one roll test after another. [rolls] are the rolls in order, each with the number of dice of each of its steps ([stepMs] times each).
      * A step starts only when the result of the one before has shown for [RESULT_HOLD_MS]; after the last of two or more the action waits as long
      * again, while a single step's action starts as it lands (APP-73). Empty when nothing rolls at this [pace].
      * APP-209: the steps already shown ([RollSpan.shown]) take no time: they are down when their roll's turn comes.
+     * APP-253: the first step starts [from] ms in, once the camera is there.
      */
-    fun sequence(rolls: List<RollSpan>, pace: Double): List<RollBeat> {
+    fun sequence(rolls: List<RollSpan>, pace: Double, from: Int = 0): List<RollBeat> {
         val real = if ((STEP_BASE_MS * pace).toInt() > 0) rolls.filter { it.dice.size > it.shown } else emptyList()
         val hold = if (real.sumOf { it.dice.size } > 1) (RESULT_HOLD_MS * pace).toInt() else 0
-        var at = 0
+        var at = from
         return real.map { r ->
             val steps = r.dice.mapIndexed { i, d -> if (i < r.shown) StepBeat(at, at) else StepBeat(at, at + (stepMs(d) * pace).toInt().coerceAtLeast(1)).also { b -> at = b.land + hold } }
             RollBeat(r.rollId, steps, at)

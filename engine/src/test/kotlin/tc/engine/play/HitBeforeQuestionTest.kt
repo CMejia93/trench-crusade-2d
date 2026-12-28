@@ -81,6 +81,18 @@ class HitBeforeQuestionTest {
         val f = r.strike.first; assertEquals(f.beats.single().steps.last().land + FxTiming.RESULT_HOLD_MS, f.waitMs, "the blow falls after the injury has shown")
     }
 
+    @Test fun `APP-253 the camera goes to an attack once, and again after a question`() {
+        fun led(sin: Int) = attack(listOf("hell-knight"), listOf("yeoman"), listOf(4, 4), fight) { s ->
+            s.state.models[0].sin = sin; s.leadMs = 450; s.lookListener = { l -> looks += l; s.skipDice() }
+        }
+        val plain = led(0)
+        assertEquals(listOf("strike HIT+INJURY"), plain.told); assertEquals(450, plain.strike.first.leadMs); assertTrue(looks.isEmpty(), "its own animation has the wait")
+        val asked = led(1)
+        assertEquals(listOf("dice HIT", "CastBloodMagic", "strike INJURY"), asked.told); assertEquals(listOf(RollLook(0, 1)), looks, "before the hit")
+        assertEquals(450, asked.strike.first.leadMs, "the question took the camera to the target")
+    }
+    private val looks = ArrayList<RollLook>()
+
     @Test fun `a Hell Knight that misses is asked nothing`() {
         val r = attack(listOf("hell-knight"), listOf("yeoman"), listOf(1, 1), fight) { it.state.models[0].sin = 1 }
         assertEquals(listOf("strike HIT"), r.told); assertEquals("MISS", r.roll.outcome)

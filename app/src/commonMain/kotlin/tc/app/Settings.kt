@@ -54,6 +54,8 @@ object Settings {
     var showAllAuras = false; private set
     /** The camera follows each move and attack, yours and the AI's (APP-32); aiming and previews are framed either way. */
     var cameraFollow = true; private set
+    /** APP-253: how long the dice wait for the camera: not at all when it follows nothing. */
+    val leadMs: Int get() = if (cameraFollow) tc.engine.play.FxTiming.LEAD_MS else 0
     /** Blood, Infection, Sin and Blessing pips on the 2D tokens (APP-27: off by default, the unit sheet is where status shows). */
     var markerPips = false; private set
     /** APP-43: the row of status effect icons over each model, in 2D and 3D: 0 all models (default), 1 only yours, 2 off. */
@@ -198,7 +200,7 @@ object Settings {
 
     /** Hands a new match the options that belong to it. */
     fun applyTo(s: InteractiveSession): InteractiveSession {
-        s.pace = pace; s.diceAnimation = diceAnimation; s.endPauseMs = endPauseMs
+        s.pace = pace; s.diceAnimation = diceAnimation; s.endPauseMs = endPauseMs; s.leadMs = leadMs
         for (side in s.seats) applyPrompts(if (side == s.humanSide) s else SeatDriver(s, side))
         return s
     }

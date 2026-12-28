@@ -9,9 +9,9 @@ import tc.engine.roster.Roster
 
 /**
  * APP-109: a match to play on the [RoomHost]: a new one ([record] holds no answers yet) with the player whose [join] it was, or, with no [join], one to go on
- * with. [pace], [endPauseMs], [diceAnimation]: as [InteractiveSession]'s; [lang]: the host's.
+ * with. [pace], [endPauseMs], [diceAnimation], [leadMs]: as [InteractiveSession]'s; [lang]: the host's.
  */
-@Serializable data class RoomGame(val record: String, val join: ClientFrame.Join? = null, val lang: Lang = Lang.EN, val pace: Double = 1.0, val endPauseMs: Int = 1000, val diceAnimation: Boolean = true) {
+@Serializable data class RoomGame(val record: String, val join: ClientFrame.Join? = null, val lang: Lang = Lang.EN, val pace: Double = 1.0, val endPauseMs: Int = 1000, val diceAnimation: Boolean = true, val leadMs: Int = 0) {
     fun encode(): String = json.encodeToString(serializer(), this)
     companion object {
         private val json = Wire { null }.json
@@ -64,7 +64,7 @@ class RoomHost(private val data: GameData, private val own: Transport, private v
     }
     private fun make(g: RoomGame): Pair<InteractiveSession, MatchPapers> {
         val r = requireNotNull(MatchRecord.decode(g.record, data)) { "a match of another version" }
-        return r.session(data).also { it.pace = g.pace; it.endPauseMs = g.endPauseMs; it.diceAnimation = g.diceAnimation } to r.papers
+        return r.session(data).also { it.pace = g.pace; it.endPauseMs = g.endPauseMs; it.diceAnimation = g.diceAnimation; it.leadMs = g.leadMs } to r.papers
     }
     private fun serve(s: InteractiveSession, m: MatchPapers, on: HostSeat) {
         session = s; guest = on

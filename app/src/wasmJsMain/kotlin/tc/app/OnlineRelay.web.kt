@@ -71,7 +71,7 @@ internal class WorkerTable(private val events: HostTable.Events) : HostTable, We
     override val away: Boolean get() = room?.away == true
     override val claimable: Boolean get() = room?.claimable == true
 
-    private fun game(r: MatchRecord, join: ClientFrame.Join? = null) = RoomGame(r.encode(), join, Tr.lang, Settings.pace, Settings.endPauseMs, Settings.diceAnimation)
+    private fun game(r: MatchRecord, join: ClientFrame.Join? = null) = RoomGame(r.encode(), join, Tr.lang, Settings.pace, Settings.endPauseMs, Settings.diceAnimation, Settings.leadMs)
     override fun begin(r: MatchRecord, line: Transport, join: ClientFrame.Join) { room = WebRoom(Holder.data, WORKER, RESOURCES, game(r, join), line, this) }
     override fun load(r: MatchRecord) { room = WebRoom(Holder.data, WORKER, RESOURCES, game(r), null, this) }
     override fun attach(line: Transport) { room?.attach(line) }

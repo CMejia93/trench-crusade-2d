@@ -32,6 +32,8 @@ interface GameDriver {
     var fxListener: ((Fx, Prompt, ViewState) -> Unit)?
     var endListener: ((EndNote, Prompt, ViewState) -> Unit)?
     var diceListener: ((ViewState) -> Unit)?
+    /** APP-253: a roll with no animation is about to be shown ([diceListener]) and the game waits for the camera to reach it; [skipDice] ends that wait. */
+    var lookListener: ((RollLook) -> Unit)?
     val pausing: Boolean
     var paused: Boolean
     val running: Boolean

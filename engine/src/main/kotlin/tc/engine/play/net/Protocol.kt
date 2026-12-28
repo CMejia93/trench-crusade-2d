@@ -21,6 +21,7 @@ import tc.engine.play.NO_FAVOUR
 import tc.engine.play.NoWrap
 import tc.engine.play.PickedModel
 import tc.engine.play.PlacedModel
+import tc.engine.play.RollLook
 import tc.engine.play.Prompt
 import tc.engine.play.Query
 import tc.engine.play.Reply
@@ -72,8 +73,9 @@ import tc.engine.sim.Warband
  * 21 (SCENARIOS-25): [tc.engine.sim.Deck.solid] and [tc.engine.sim.Dress.EMBANKMENT], the wagon on a bridge and the embankments of V. A match saved with 20 still opens.
  * 22 (SCENARIOS-29): [BoardDto.setting] and new kinds of [tc.engine.sim.Dress], how a place looks. A match saved with 21 still opens.
  * 23 (SCENARIOS-25): a train's rules in [ScenarioDto.rules], its doors, crates and gun in [tc.engine.play.MarkerView]. A match saved with 22 still opens.
+ * 24 (APP-253): [Fx.leadMs], [HostFrame.LookEvent] and [ClientFrame.Pace.leadMs], the camera before the dice. A match saved with 23 still opens.
  */
-const val PROTOCOL = 23
+const val PROTOCOL = 24
 
 /** APP-107: a side that has sent nothing for this long sends a Ping, so the other knows the line is alive. */
 const val PING_MS = 15_000L
@@ -117,6 +119,8 @@ const val CLAIM_MS = 120_000L
     @Serializable data class EndNoteEvent(val note: EndNote, val watching: Boolean) : HostFrame
     /** The dice of the view sent just before it land on their own (APP-73). */
     @Serializable data object DiceEvent : HostFrame
+    /** APP-253: the camera goes to the models of the dice that come next; answered as [DiceEvent] is, with [ClientFrame.DiceDone]. */
+    @Serializable data class LookEvent(val look: RollLook) : HostFrame
     /** The answer to [ClientFrame.Ask]; null when it was not this seat's to ask now. */
     @Serializable data class QueryReply(val id: Int, val reply: Reply?) : HostFrame
     /** Something went wrong, in words; [fatal]: the match does not go on. */
@@ -149,8 +153,8 @@ const val CLAIM_MS = 120_000L
      */
     @Serializable data object Undo : ClientFrame
     @Serializable data object Restart : ClientFrame
-    /** APP-117: how long the host's animations and pauses last ([tc.engine.play.InteractiveSession.pace], `endPauseMs`, `diceAnimation`), also from the host's own seat (APP-109: [RoomHost]). */
-    @Serializable data class Pace(val pace: Double, val endPauseMs: Int, val diceAnimation: Boolean) : ClientFrame
+    /** APP-117: how long the host's animations and pauses last ([tc.engine.play.InteractiveSession.pace], `endPauseMs`, `diceAnimation`, `leadMs`), also from the host's own seat (APP-109: [RoomHost]). */
+    @Serializable data class Pace(val pace: Double, val endPauseMs: Int, val diceAnimation: Boolean, val leadMs: Int = 0) : ClientFrame
     /** Every message up to [seq] has arrived. */
     @Serializable data class Ack(val seq: Int) : ClientFrame
     /** APP-210: the player gives the match up and stays for its end. */

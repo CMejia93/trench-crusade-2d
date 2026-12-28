@@ -10,8 +10,8 @@ import tc.engine.platform.Math
  */
 object CameraFocus {
     /**
-     * The id of the model [prompt] is about; null when it is about none, or when the camera has already been taken to it ([Prompt.PickAction]: the
-     * Activation's own animation). For [Prompt.PickModel] the candidate nearest ([fromX], [fromY]), where the camera looks now, in inches.
+     * The id of the model [prompt] is about; null when it is about none, or for [Prompt.PickAction], to whose model the
+     * camera goes only as its Activation starts ([starts]). For [Prompt.PickModel] the candidate nearest ([fromX], [fromY]), where the camera looks now, in inches.
      * The `when` has no `else`, so a new prompt does not compile until it says here which model it is about.
      */
     fun focusOf(prompt: Prompt, view: ViewState, fromX: Double, fromY: Double): Int? {
@@ -63,6 +63,12 @@ object CameraFocus {
         }
         return id?.takeIf { i -> view.models.any { it.id == i && it.pos.x >= 0 } }
     }
+
+    /**
+     * APP-253: whether the camera goes to the model of a [Prompt.PickAction]: once as its Activation starts ([now], its number and its model, is not the
+     * [last] one), so it is free from then on (APP-237); not when it stands on that model already ([locked]: the unit you had selected).
+     */
+    fun starts(now: Pair<Int, Int>, last: Pair<Int, Int>?, locked: Int?): Boolean = now != last && now.second != locked
 
     /**
      * Whether the camera goes to [prompt]'s model: a decision of another kind than the [last] question asked, or the choice of a model to activate

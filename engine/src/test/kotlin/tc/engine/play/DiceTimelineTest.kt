@@ -73,6 +73,18 @@ class DiceTimelineTest {
         assertNull(FxTiming.skipTo(emptyList(), 0))
     }
 
+    @Test fun `APP-253 no dice before the camera is there, and a tap on its way goes to them`() {
+        val rolls = arrayOf(RollSpan(1, listOf(3)), RollSpan(2, listOf(1, 2)))
+        val now = beats(*rolls); val b = FxTiming.sequence(rolls.toList(), 1.0, FxTiming.LEAD_MS)
+        fun steps(l: List<RollBeat>, by: Int = 0) = l.map { r -> r.steps.map { (it.start + by) to (it.land + by) } to r.end + by }
+        assertEquals(steps(now, 450), steps(b), "every beat as much later"); assertEquals(450, b.first().steps.first().start)
+        val fx = Fx(1, Motion.Special(1, "x"), 450 + now.last().end + 900, false, "", diceMs = now.last().end, startAt = 0.5f, beats = b, leadMs = 450)
+        assertEquals(450, fx.skipTo(0)); assertEquals(450, fx.skipTo(449)); assertEquals(b.last().steps.last().land, fx.skipTo(450)); assertNull(fx.skipTo(b.last().end.toLong()))
+        assertEquals(b.last().end, fx.waitMs); assertEquals(900, fx.actMs)
+        val walk = Fx(2, Motion.Special(1, "x"), 1350, false, "", startAt = 450f / 1350, leadMs = 450)
+        assertEquals(450, walk.waitMs, "with no dice the action itself waits"); assertEquals(450, walk.skipTo(10)); assertNull(walk.skipTo(450))
+    }
+
     @Test fun `the target shows its old state and stands until the dice are done and the blow lands`() {
         val a = mv(1, 0, 0); val b = mv(2, 1, 0, Status.DOWN)
         val view = ViewState.EMPTY.copy(models = listOf(a, b))
@@ -97,9 +109,9 @@ class DiceTimelineTest {
     private class Seen(val fx: List<Fx>, val rolls: Map<Int, RollEvent>, val log: List<RollEvent>, val history: List<HistoryEntry>)
 
     /** One game in which the human attacks when it can, at [pace]; every animation is skipped at once so the test runs fast. */
-    private fun play(pace: Double, dice: Boolean, seed: Long = 9L): Seen {   // seed 9: both sides attack, some with an injury roll (re-chosen for MOVE-22; seed 8 before)
+    private fun play(pace: Double, dice: Boolean, seed: Long = 9L, lead: Int = 0): Seen {   // seed 9: both sides attack, some with an injury roll (re-chosen for MOVE-22; seed 8 before)
         val s = InteractiveSession(data, mine, theirs, Scenario.I, seed, 0, manualDeploy = false).noPause()
-        s.pace = pace; s.endPauseMs = 0; s.askBlessing = false; s.diceAnimation = dice
+        s.pace = pace; s.endPauseMs = 0; s.askBlessing = false; s.diceAnimation = dice; s.leadMs = lead
         val fx = CopyOnWriteArrayList<Fx>(); val rolls = java.util.concurrent.ConcurrentHashMap<Int, RollEvent>(); val done = CountDownLatch(1)
         s.fxListener = { f, _, v -> fx += f; v.rolls.forEach { rolls[it.id] = it }; s.skipFx(f.id) }
         s.listener = { p ->
@@ -170,6 +182,25 @@ class DiceTimelineTest {
         assertTrue(strikes.all { it.startAt > 0f }, "an attack plays after its dice")
     }
 
+    @Test fun `APP-253 the camera comes before the dice when there is something else to look at, and the game is the same`() {
+        val plain = play(1.0, dice = true); val led = play(1.0, dice = true, lead = 450)
+        assertEquals(plain.log.map { r -> r.title to r.steps.map { it.dice } }, led.log.map { r -> r.title to r.steps.map { it.dice } }, "the same dice")
+        assertEquals(plain.history, led.history); assertEquals(plain.fx.map { it.motion }, led.fx.map { it.motion })
+        assertTrue(plain.fx.all { it.leadMs == 0 })
+        fun at(f: Fx) = f.motion.actor to (f.motion as? Motion.Strike)?.target
+        for ((i, f) in led.fx.withIndex()) {
+            val p = plain.fx[i]
+            assertEquals(p.ms + f.leadMs, f.ms, f.text); assertEquals(p.actMs, f.actMs, f.text); assertEquals(p.diceMs, f.diceMs, f.text)
+            assertTrue(f.beats.flatMap { it.steps }.all { it.start >= f.leadMs }, "no beat before the lead: ${f.text}")
+            near(f.waitMs.toFloat() / f.ms, f.startAt, f.text)
+            if (f.motion is Motion.Activate) assertEquals(0, f.leadMs, "nothing rolls while a unit activates")
+            else if (f.motion is Motion.Strike && i > 0 && at(led.fx[i - 1]) != at(f)) assertEquals(450, f.leadMs, "others to look at: ${led.fx[i - 1].text}, then ${f.text}")
+            if (f.motion is Motion.Travel && f.rollIds.isEmpty() && i > 0 && at(led.fx[i - 1]) == at(f)) assertEquals(0, f.leadMs, "the camera walks along: ${f.text}")
+        }
+        assertTrue(led.fx.any { it.motion is Motion.Strike && it.byAi && it.leadMs > 0 } && led.fx.any { it.motion is Motion.Strike && !it.byAi && it.leadMs > 0 })
+        assertTrue(play(0.0, dice = true, lead = 450).fx.isEmpty(), "with no animations there is no wait")
+    }
+
     @Test fun `with the dice animation off nothing changes but the dice timing`() {
         for (seed in listOf(8L, 12L, 13L)) {   // TEST-17: 12 and 13 have an Injury Roll over a model that does not move
             val on = play(1.0, dice = true, seed); val off = play(1.0, dice = false, seed)
@@ -212,10 +243,10 @@ class DiceTimelineTest {
     }
 
     /** A Janissary of [side] at 6,8 on a table of [cell] (terrain and height by column) goes to column [to]; every die shows [dice]. [friend]: the column of a friend in the same row. */
-    private fun move(to: Int, dice: Int, side: Int = 0, dash: Boolean = false, friend: Int? = null, cell: (Int) -> Pair<tc.engine.sim.Terrain, Int>): Move {
+    private fun move(to: Int, dice: Int, side: Int = 0, dash: Boolean = false, friend: Int? = null, lead: Int = 0, cell: (Int) -> Pair<tc.engine.sim.Terrain, Int>): Move {
         val band = Warband("j", listOf("janissary", "janissary"))
         val s = InteractiveSession(data, band, band, Scenario.I, 1L, 0, manualDeploy = false).noPause()
-        s.pace = 1.0; s.askBlessing = false
+        s.pace = 1.0; s.askBlessing = false; s.leadMs = lead
         val g = s.state; val w = 30; val h = 17
         g.board = tc.engine.sim.Board(w, h, List(w * h) { cell(it % w).first }, List(w * h) { cell(it % w).second })
         val own = g.models.filter { it.side == side }; val m = own[0]
@@ -225,6 +256,7 @@ class DiceTimelineTest {
         val seen = ArrayList<Any>(); val rolls = HashMap<Int, RollEvent>()
         s.fxListener = { f, _, v -> seen += f; v.rolls.forEach { rolls[it.id] = it }; s.skipFx(f.id) }
         s.diceListener = { v -> seen += v; v.rolls.forEach { rolls[it.id] = it }; s.skipDice() }
+        s.lookListener = { l -> seen += l; s.skipDice() }
         g.apply(if (dash) Action.Dash(Pos(to, 8)) else Action.Move(Pos(to, 8)), tc.engine.dice.ScriptedRng(List(80) { dice }))
         s.rollHistory().forEach { rolls[it.id] = it }
         // the history is read with a later motion, as the screen gets it; that one must find no roll left over from the move
@@ -300,19 +332,27 @@ class DiceTimelineTest {
         assertEquals(Math.round(FxPose.travelInches(r.travel(0)) - FxPose.travelInches(back)), r.entries.single().inches, "as far as it got")
     }
 
+    @Test fun `APP-253 one glide for a move, and only when dice open it`() {
+        assertEquals(listOf(0), move(11, 5, lead = 450) { open to 0 }.fx.map { it.leadMs }, "a walk with no roll is not longer")
+        assertEquals(listOf(0, 0), move(10, 5, lead = 450, cell = ledge).fx.map { it.leadMs }, "nor is a climb held up in the middle of the walk")
+        val dash = move(10, 5, dash = true, lead = 450, cell = ledge)
+        assertEquals(listOf(450, 0), dash.fx.map { it.leadMs }); assertEquals(450, dash.fx[0].beats.first().steps.first().start)
+    }
+
     @Test fun `APP-183 a move with no roll on the way stays one motion`() {
         val r = move(11, 5) { open to 0 }
         assertEquals(listOf(cells(6..11)), r.fx.map { (it.motion as Motion.Travel).path }); assertTrue(!r.travel(0).part)
     }
 
     /** One game in which the human only Dashes; every wait is skipped. Returns what the screen was told, in order: Fx, loose dice (ViewState), EndNote. */
-    private fun dashes(seed: Long): List<Any> {
+    private fun dashes(seed: Long, lead: Int = 0): List<Any> {
         val s = InteractiveSession(data, mine, theirs, Scenario.I, seed, 0, manualDeploy = false).noPause()
-        s.pace = 1.0; s.endPauseMs = 0; s.askBlessing = false
+        s.pace = 1.0; s.endPauseMs = 0; s.askBlessing = false; s.leadMs = lead
         val seen = CopyOnWriteArrayList<Any>(); val done = CountDownLatch(1)
         s.fxListener = { f, _, v -> seen += f to v; s.skipFx(f.id) }
         s.diceListener = { v -> seen += v; s.skipDice() }
         s.endListener = { n, _, _ -> seen += n }
+        s.lookListener = { l -> seen += l; s.skipDice() }
         s.listener = { p ->
             when (p) {
                 is Prompt.PickModel -> s.chooseModel(p.candidates.first())
@@ -348,5 +388,10 @@ class DiceTimelineTest {
             val v = seen[i - 1] as? ViewState
             assertTrue(v != null && v.rolls.last { it.success }.title.startsWith("RISKY DASH"), "its dice land first: ${seen[i - 1]}")
         }
+        // APP-253: with a camera that follows, it goes to the unit before those dice
+        val led = (1L..4L).flatMap { dashes(it, lead = 450) }
+        val fell = led.withIndex().filter { (_, e) -> e is EndNote && e.mine && e.end.reason == tc.engine.sim.EndReason.RISKY_FAILED && e.end.detail == "RISKY DASH" }
+        assertEquals(failed.size, fell.size); assertTrue(seen.none { it is RollLook })
+        for ((i, e) in fell) { assertTrue(led[i - 1] is ViewState); assertEquals(RollLook((e as EndNote).end.modelId, null), led[i - 2]) }
     }
 }

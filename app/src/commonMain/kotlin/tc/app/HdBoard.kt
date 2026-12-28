@@ -466,7 +466,7 @@ internal fun HdBoardPane(
         val f = fx?.takeIf { followFx } ?: return@LaunchedEffect
         val (path, land) = Projectiles.longFlight(f.motion, view, board, f.actMs, f.id) ?: return@LaunchedEffect
         val began = uptimeMillis()
-        waitUntil { maxOf((latestStart ?: 0L) + f.waitMs, began + minOf(CameraDirector.SHOOTER_MS, (land - Projectiles.FOLLOW_MIN_MS).coerceAtLeast(0) + f.waitMs)) }
+        waitUntil { maxOf((latestStart ?: 0L) + f.waitMs, began + minOf((CameraDirector.SHOOTER_MS - f.leadMs).coerceAtLeast(0), (land - Projectiles.FOLLOW_MIN_MS).coerceAtLeast(0) + f.waitMs)) }
         val el = (uptimeMillis() - (latestStart ?: began)).toInt() - f.waitMs
         if (el >= land) return@LaunchedEffect      // the pane appeared late: the shot has landed
         renderer.onFollowEnd = { postToUi { following = false; latestDone() } }
