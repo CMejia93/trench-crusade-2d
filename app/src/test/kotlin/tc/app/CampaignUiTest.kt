@@ -168,7 +168,7 @@ class CampaignUiTest {
 
     /** Hidden until the scenarios of the first games and the last one are all in the app. */
     @Test fun theMenuShowsItWhenItsScenariosAreThere() = Tr.with(Lang.ES) {
-        assertFalse(MenuModel.of(0, null).more.any { it.screen == "campaign" })
+        assertFalse(MenuModel.of(0, null).main.any { it.screen == "campaign" })
         val t = MenuModel.of(0, null, campaign = true).tile("campaign"); assertTrue(t.title.length <= 22 && t.note.length <= 44)
         assertEquals(Rounds.available(1, 12).size == 5, Rounds.ready)
     }

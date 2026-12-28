@@ -137,17 +137,24 @@ internal fun Avatars.headBox(row: android.graphics.Bitmap, frame: Int): IntArray
 class AndroidPlatform(private val activity: Activity) : AppPlatform {
     override fun saveCrash(thread: String, stack: String) { CrashLog.save(activity, thread, stack) }
     override fun copyCrash(text: String) { CrashLog.copy(activity, text) }
+    private val bars by lazy {
+        val ctl = WindowCompat.getInsetsController(activity.window, activity.window.decorView)
+        BarsHold(
+            hide = { ctl.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE; ctl.hide(WindowInsetsCompat.Type.systemBars()) },
+            show = { ctl.show(WindowInsetsCompat.Type.systemBars()) },
+            later = { activity.window.decorView.post(it) },
+        )
+    }
+    override fun fullScreen(): () -> Unit = bars.hold()
     override fun holdForMatch(landscape: Boolean, immersive: Boolean, keepAwake: Boolean): () -> Unit {
         // APP-207: the match opens the way the phone is held unless the options lock it to landscape; full screen unless they say otherwise.
         if (landscape) activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-        val ctl = WindowCompat.getInsetsController(activity.window, activity.window.decorView)
-        ctl.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        if (immersive) ctl.hide(WindowInsetsCompat.Type.systemBars())
+        val showBars = if (immersive) fullScreen() else null
         val root = activity.window.decorView
         root.keepScreenOn = keepAwake
         return {
             activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-            ctl.show(WindowInsetsCompat.Type.systemBars())
+            showBars?.invoke()
             root.keepScreenOn = false
         }
     }

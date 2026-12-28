@@ -13,6 +13,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -21,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalWindowInfo
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -94,6 +96,14 @@ internal fun AppRoot(start: (NewMatch, (GameDriver) -> Unit) -> Unit, keeper: Ma
             dismissButton = { TextButton(onClick = { confirmLeave = false }) { Text(Tr.t("ui.game.leave.stay")) } },
         )
         val s = session
+        // APP-264: the menus of a screen wider than high fill all of it; a match holds the bars itself
+        val platform = LocalPlatform.current
+        val window = LocalWindowInfo.current.containerSize
+        val fill = window.width > window.height && Settings.immersive && !(screen == "play" && s != null)
+        DisposableEffect(platform, fill) {
+            val release = if (fill) platform.fullScreen() else null
+            onDispose { release?.invoke() }
+        }
         // APP-110: a 150 ms crossfade between menu screens; none into or out of a match or a PDF (heavy)
         AnimatedContent(
             targetState = screen, label = "screen",
@@ -101,16 +111,17 @@ internal fun AppRoot(start: (NewMatch, (GameDriver) -> Unit) -> Unit, keeper: Ma
         ) { shown ->
             when {
                 shown == "menu" -> MenuScreen { if (it == "maps") mapsReturn = "menu"; screen = it }
+                shown == "solo" -> SoloScreen(onBack = { screen = "menu" }) { screen = it }
                 shown == "saves" -> SavesScreen(lists, onBack = { screen = "menu" }, onLoad = ::load)
                 // APP-121: once the match starts this outgoing screen stays empty, so it is never a second match screen for the session
                 shown == "quick" -> if (s == null) QuickMatchScreen(
-                    onBack = { screen = "menu" }, onOpenBuilder = { builderReturn = "quick"; screen = "builder" }, onCustomise = { screen = "play" },
+                    onBack = { screen = "solo" }, onOpenBuilder = { builderReturn = "quick"; screen = "builder" }, onCustomise = { screen = "play" },
                     onStart = { begin(it) },
                 ) else Unit
                 shown == "campaign" -> if (s == null) CampaignScreen(onBack = { screen = "menu" }) { Holder.lastWasQuick = false; begin(it) } else Unit
                 shown == "options" -> OptionsScreen { screen = "menu" }
                 shown == "guide" -> GuideScreen { screen = "menu" }
-                shown == "calc" -> CalculatorScreen { screen = "menu" }
+                shown == "calc" -> CalculatorScreen { screen = "solo" }
                 shown == "builder" -> BuilderScreen(
                     returnLabel = when (builderReturn) { "play" -> Tr.t("ui.menu.backToSetup"); "quick" -> Tr.t("ui.menu.quick"); "online" -> Tr.t("ui.online.title"); else -> null },
                     onBack = { screen = builderReturn ?: "menu"; builderReturn = null },
@@ -119,7 +130,7 @@ internal fun AppRoot(start: (NewMatch, (GameDriver) -> Unit) -> Unit, keeper: Ma
                 shown == "maps" -> MapBuilderScreen { edited -> if (edited != null) Holder.setupMapId = edited; screen = mapsReturn }   // APP-199
                 shown == "online" -> if (hosted == null) OnlineScreen(onBack = { screen = "menu" }) { builderReturn = "online"; screen = "builder" } else Unit
                 shown != "play" -> other(shown) { screen = it }
-                s == null -> SetupScreen(onBack = { screen = "menu" }, onOpenBuilder = { builderReturn = "play"; screen = "builder" }, onOpenMaps = { mapsReturn = "play"; screen = "maps" }) { Holder.lastWasQuick = false; begin(it) }
+                s == null -> SetupScreen(onBack = { screen = "solo" }, onOpenBuilder = { builderReturn = "play"; screen = "builder" }, onOpenMaps = { mapsReturn = "play"; screen = "maps" }) { Holder.lastWasQuick = false; begin(it) }
                 online != null -> OnlineGameScreen(online, hosted ?: s) { leaveGame() }
                 // APP-161: two people on this device
                 s is InteractiveSession && s.seats.size > 1 -> CompositionLocalProvider(LocalMatchSaver provides saver) {

@@ -24,7 +24,7 @@ class MainActivity : ComponentActivity() {
                     AppRoot(start = { m, begin -> begin(m.session(Holder.data)) }) { shown, go ->
                         val book = readerBook
                         when {
-                            shown == "sim" -> SimScreen { go("menu") }
+                            shown == "sim" -> SimScreen { go("solo") }
                             shown == "reader" && book != null -> PdfReaderScreen(book) { go("library") }
                             else -> LibraryScreen(onBack = { go("menu") }, onOpen = { readerBook = it; go("reader") })
                         }

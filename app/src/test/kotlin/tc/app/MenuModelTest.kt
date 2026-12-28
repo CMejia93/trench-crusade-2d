@@ -14,11 +14,14 @@ class MenuModelTest {
     private fun saved(title: MatchTitle, turn: Int = 2) = SavedMatch("a", "1", 1L, title, turn, 5, listOf(0, 0))
     private val newest = saved(MatchTitle("700", "Scenario I", "My Pilgrims", "Iron Wall"))
 
-    /** APP-233: the large play buttons, then the seven small ones, in Christian's order. */
-    @Test fun theMainButtonsThenSevenSmallOnesInOrder() = Tr.with(Lang.EN) {
+    /** APP-265: the large buttons, the small ones and the Single player screen's, in Christian's order. */
+    @Test fun theThreeListsInOrder() = Tr.with(Lang.EN) {
         val m = MenuModel.of(0, null)
-        assertEquals(listOf("play", "quick", "saves"), m.main.map { it.screen })
-        assertEquals(listOf("builder", "maps", "sim", "library", "guide", "calc", "options"), m.more.map { it.screen })
+        assertEquals(listOf("solo", "builder"), m.main.map { it.screen })
+        assertEquals(listOf("saves", "maps", "library", "guide", "options"), m.more.map { it.screen })
+        assertEquals(listOf("play", "quick", "sim", "calc"), m.solo.map { it.screen })
+        assertEquals(listOf("campaign", "solo", "online", "builder"), MenuModel.of(0, null, online = true, campaign = true).main.map { it.screen })
+        assertEquals("Single player", m.tile("solo").title)
         assertEquals("Skirmish", m.tile("play").title)
         assertEquals("Map builder", m.tile("maps").title)
         assertEquals("Load match", m.tile("saves").title)
@@ -29,7 +32,7 @@ class MenuModelTest {
     /** APP-108: Play online is there only where the app has a relay, and names the opponent of a match to resume. */
     @Test fun playOnlineOnlyWithARelay() = Tr.with(Lang.EN) {
         assertTrue(MenuModel.of(0, null).main.none { it.screen == "online" })
-        assertEquals(listOf("play", "online", "quick", "saves"), MenuModel.of(0, null, online = true).main.map { it.screen })
+        assertEquals(listOf("solo", "online", "builder"), MenuModel.of(0, null, online = true).main.map { it.screen })
         assertEquals("Play online", MenuModel.of(0, null, online = true).tile("online").title)
         assertEquals("Resume against Ana", MenuModel.of(0, null, online = true, waiting = "Ana").tile("online").note)
     }
@@ -37,8 +40,8 @@ class MenuModelTest {
     /** APP-122 decision 4: a tile's title and note fit two lines of the narrowest tile, so nothing is cut off; APP-211: the Load match rows with a 20-character name too. */
     @Test fun tileTextsStayWithinTheBudgetInBothLanguages() {
         for (lang in listOf(Lang.EN, Lang.ES)) Tr.with(lang) {
-            for (saved in listOf(0, 1, 12)) MenuModel.of(saved, null, online = true, waiting = if (saved == 1) "N".repeat(24) else null).let { m ->
-                for (t in m.main + m.more) {
+            for (saved in listOf(0, 1, 12)) MenuModel.of(saved, null, online = true, campaign = true, waiting = if (saved == 1) "N".repeat(24) else null).let { m ->
+                for (t in m.main + m.more + m.solo) {
                     assertTrue("$lang title '${t.title}'", t.title.length <= 22)
                     assertTrue("$lang note '${t.note}'", t.note.length <= 44)
                 }
