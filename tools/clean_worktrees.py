@@ -13,7 +13,7 @@ all of this holds; anything else is kept and listed with the reason:
 The branch itself is kept. `git worktree remove` alone is not enough on Windows: it stops at long paths and leaves
 the links in build/wasm/node_modules, so this finishes the job without following a link. Run it from the main folder.
 """
-import argparse, json, os, subprocess, sys, time
+import argparse, json, os, stat, subprocess, sys, time
 
 # Ignored files that a build makes again, or that are copied from the main folder
 DISPOSABLE = {"build", ".gradle", ".kotlin", ".idea", "node_modules", "local.properties", "__pycache__"}
@@ -94,7 +94,10 @@ def why_keep(w, root, prs, hours):
 
 
 def is_link(path):
-    return os.path.islink(path) or getattr(os.path, "isjunction", lambda p: False)(path)
+    """A symbolic link or a Windows junction. Not any reparse point: OneDrive's own folders are reparse points too."""
+    if os.path.islink(path): return True
+    junction = getattr(stat, "IO_REPARSE_TAG_MOUNT_POINT", None)  # os.path.isjunction needs Python 3.12
+    return junction is not None and getattr(os.lstat(path), "st_reparse_tag", None) == junction
 
 
 def delete_tree(path):
