@@ -123,13 +123,17 @@ enum class FeatureKind {
     /** SCENARIOS-29: what a ruin was, on a table with a [Setting]: field stone, plaster over brick, factory brick, dressed stone; and two landmarks. New ones at the end. */
     COTTAGE, FARMHOUSE, FACTORY, CHURCH, FORT, CROSS, SHRINE,
     /** SCENARIOS-27: a pit of ichor (VIII, Rulebook p.91). */
-    ICHOR_PIT }
+    ICHOR_PIT,
+    /** SCENARIOS-33: what a building of the six real places was: a stuccoed villa, a painted townhouse with a shop below, a railway's brick house. */
+    VILLA, TOWNHOUSE, STATION }
 
 /**
  * SCENARIOS-29 (Christian, 2026-12-26: "all tables have the same terrain texture"): the kind of place a table is: its ground, what its ruins were built of, what its trenches are
  * lined with and what lies about. Drawing only. [PLAIN] is a table drawn as before. Add new ones at the end: a saved match names them by their place.
  */
-@Serializable enum class Setting { PLAIN, FOREST, FARMYARD, WET_MUD, STONE_DUST, CLAY, CHALK }
+@Serializable enum class Setting { PLAIN, FOREST, FARMYARD, WET_MUD, STONE_DUST, CLAY, CHALK,
+    /** SCENARIOS-33: the six real places ([Places]), paved most of them. */
+    COUNTRY, GARDEN, TOWN, WORKS, RAILYARD, QUAYSIDE }
 
 /** SCENARIOS-20: a cell's paving ([Board.paving]). [turned]: its road, track or boards run north to south, not west to east. */
 @Serializable data class Paved(val surface: Pavement, val turned: Boolean = false)

@@ -241,4 +241,39 @@ class PlacesTest {
             assertEquals(setOf(3), MapValidator.trenchWidths(b, b.features.single()).toSet(), "turned $turn")
         }
     }
+
+    // ---------- SCENARIOS-33: each place in its own look; scatter is decoration and ignored by the rules (Rulebook p.31) ----------
+    private val restyled = Maps.places.filter { it.id in setOf("crossroads", "villa", "town-square", "factory", "train-station", "canal-docks") }
+
+    @Test fun `each real place has a setting and a ground of its own, and every building a dress`() {
+        assertEquals(6, restyled.map { it.setting }.toSet().size); assertTrue(restyled.none { it.setting == Setting.PLAIN })
+        val looks = (restyled + Battlefields.all).map { it.setting }.distinct().map { s -> tc.engine.play.TableLook.of(Maps.board(Maps.places.first().with(setting = s)))!! }
+        assertEquals(looks.size, looks.map { it.a.surface }.toSet().size, "no two share a ground")
+        for (l in restyled) for (f in Maps.board(l).features) if (f.kind == FeatureKind.RUINED_BUILDING) assertTrue(f.dress != null, "${l.id}: ${f.name} at ${f.x},${f.y}")
+    }
+
+    @Test fun `a real place plays the same with its look and without`() {
+        for (l in restyled) {
+            val b = Maps.board(l); val bare = Maps.board(l.with(setting = Setting.PLAIN))
+            for (y in 0 until b.height) for (x in 0 until b.width) for (up in if (Pos(x, y, 1) in bare.decks || Pos(x, y, 1) in b.decks) 0..1 else 0..0) {
+                val p = Pos(x, y, up); val why = "${l.id} $p"
+                assertEquals(bare.at(p), b.at(p), why); assertEquals(bare.groundAt(p), b.groundAt(p), why); assertEquals(bare.obstacleAt(p), b.obstacleAt(p), why); assertEquals(bare.lookAt(p), b.lookAt(p), why)
+            }
+            assertEquals(bare.ladders, b.ladders, l.id); assertEquals(bare.features.map { it.objectiveMarker }, b.features.map { it.objectiveMarker }, l.id)
+            assertEquals(bare.features.map { it.cells }, b.features.map { it.cells }, "${l.id}: pieces and decks")
+            assertTrue(b.features.none { it.kind == FeatureKind.SMOKE }, l.id)
+        }
+    }
+
+    @Test fun `at least eight kinds of things lie about each real place, clear of markers, ladders and rough ground`() {
+        for (l in restyled) {
+            val b = Maps.board(l); val s = tc.engine.play.TableScatter.of(b); val marks = b.features.mapNotNull { it.objectiveMarker?.flat }
+            assertTrue(s.placed.map { it.first }.toSet().size >= 8, "${l.id}: ${s.placed.map { it.first }.toSet()}")
+            for ((n, p) in s.placed) {
+                val why = "${l.id}: $n at $p"
+                assertTrue(p !in marks && p !in b.ladders && b.obstacleAt(p) == 0, why)
+                assertTrue(b.at(p) != Terrain.DIFFICULT && b.at(p) != Terrain.DANGEROUS, why)
+            }
+        }
+    }
 }

@@ -248,7 +248,9 @@ object PieceCatalog {
      * several turns: its own [Piece.turn] decides, or else the first.
      */
     fun identify(piece: Piece): PieceRef? {
-        val alike = shapes[piece.cells]?.filter { it.kind == piece.featureKind && it.dress == piece.dress } ?: return null
+        val same = shapes[piece.cells]?.filter { it.kind == piece.featureKind } ?: return null
+        // SCENARIOS-33: a building saved before buildings had a dress is still that building
+        val alike = same.filter { it.dress == piece.dress }.ifEmpty { if (piece.dress == null) same else emptyList() }
         val first = alike.firstOrNull { it.name == piece.name } ?: alike.firstOrNull() ?: return null
         return (if (piece.front) alike.firstOrNull { it.name == first.name && it.ref.turn == piece.turn } ?: first else first).ref
     }
