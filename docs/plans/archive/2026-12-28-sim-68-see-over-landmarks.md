@@ -43,8 +43,9 @@ Commit: `SIM: SIM-68 a model sees over and past a landmark (Rulebook p.15)`
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
 | Cloud project thread on the PC | 2026-12-28T08:49-05:00 | 2026-12-28T09:26-05:00 | 37m | PR 348 | done; stale check: no drift |
+| the same | 2026-12-28T09:38-05:00 | 2026-12-28T09:42-05:00 | 4m | PR 348 | fix: CI 52315009844 (`PointTargetSessionTest` plays fixed games, and they changed: new seeds, no fault in the rules) |
 
-Started 2026-12-28T08:49-05:00 · Resolved 2026-12-28T09:26-05:00 · Elapsed 37m · Active 37m
+Started 2026-12-28T08:49-05:00 · Resolved 2026-12-28T09:42-05:00 · Elapsed 53m · Active 41m
 
 ## Outcome (2026-12-28)
 **Intent:** an enemy in plain view past a monument has the 👁 and can be shot.
