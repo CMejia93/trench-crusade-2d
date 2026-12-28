@@ -45,7 +45,7 @@ class SavesTest {
     private val title = MatchTitle("700", "Scenario I", "The Pilgrims of Antioch", "Iron Wall")
     private fun entry(id: String, at: Long) = SavedMatch(id, "1", at, title, 3, 5, listOf(4, 2))
 
-    @Before fun settings() { Settings.load(ApplicationProvider.getApplicationContext()); Settings.setHudLayout(true) }
+    @Before fun settings() { Settings.load(ApplicationProvider.getApplicationContext()) }
     @After fun clean() { Holder.session?.stop(); Holder.session = null; Holder.title = null; Holder.saver = null; device.prefs("matches").clear(); device.prefs("autosaves").clear() }
 
     @Test fun theListIsNewestFirstAndHoldsTen() {

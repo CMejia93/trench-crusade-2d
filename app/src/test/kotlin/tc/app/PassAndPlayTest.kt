@@ -41,7 +41,7 @@ class PassAndPlayTest {
     /** The first look at each Force sheet (its prompt can still be there a moment after the answer): the seat that held the phone, whose sheet it was, and how many models its table showed as left out. */
     private val forces = ArrayList<Pair<Int, Pair<Int, Int>>>()
 
-    @Before fun settings() { Settings.load(ApplicationProvider.getApplicationContext()); Settings.setSkipCurtain(false); Settings.setHudLayout(true) }
+    @Before fun settings() { Settings.load(ApplicationProvider.getApplicationContext()); Settings.setSkipCurtain(false) }
     @After fun stop() { session?.stop(); Settings.setSkipCurtain(false) }
 
     private fun start(scenario: Scenario = Scenario.I): InteractiveSession {

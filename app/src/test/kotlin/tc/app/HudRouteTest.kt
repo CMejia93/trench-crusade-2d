@@ -76,7 +76,6 @@ class HudRouteTest {
      * choosing first (seed 7 has the AI take a Yeoman out, so the PickModel prompt is skipped).
      */
     private fun start(you: List<String>, seed: Long = 7L): Prompt.PickAction {
-        Settings.setHudLayout(true)
         val s = InteractiveSession(Holder.data, Warband("You", you), Warband("AI", listOf("yuzbasi", "janissary")), Scenario.I, seed, 0, manualDeploy = false)
         s.pace = 0.0; s.endPauseMs = 0
         session = s

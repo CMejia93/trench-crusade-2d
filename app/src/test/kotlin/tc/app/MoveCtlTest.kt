@@ -36,12 +36,6 @@ class MoveCtlTest {
         assertEquals(MoveCtl.OFF, openCtl(both, MoveCtl.RETREAT))
     }
 
-    @Test fun theClassicLayoutHasNoOff() {
-        assertEquals(MoveCtl.MOVE, classicCtl(both, MoveCtl.OFF))
-        assertEquals(MoveCtl.DASH, classicCtl(both, MoveCtl.DASH))
-        assertEquals(MoveCtl.RETREAT, classicCtl(both.copy(moveCells = emptySet(), dashCells = emptySet(), retreatCells = some), MoveCtl.OFF))
-    }
-
     @Test fun aTapAwayFromTheReachSaysWhatToPress() {
         val melee = both.copy(retreatCells = setOf(Pos(4, 4)))
         val away = Pos(4, 4); val near = Pos(1, 0)

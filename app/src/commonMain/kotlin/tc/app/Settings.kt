@@ -62,8 +62,6 @@ object Settings {
     var effectIcons = 0; private set
     /** BUILDER-7: the kit editor lists, greyed with the reason, kit this model could take but cannot right now. */
     var showUnavailableKit = true; private set
-    /** The tactical HUD layout (APP-28): the map fills the screen and the panels open from ☰. On by default since APP-47 (a new key, so an old "off" from the preview days does not keep the side panels). */
-    var hudLayout = true; private set
     /** APP-13 phase 5: follow a shot at a point in 3D: 2 always, 1 only from the Eye view (default), 0 off. */
     var followShot = 1; private set
     /** APP-132: the id of the player's side colour ([SideColors.PALETTE]); a Compose state so a change redraws the table and badges. */
@@ -121,7 +119,6 @@ object Settings {
         markerPips = (sp.bool("markerPips") ?: false)
         effectIcons = (sp.int("effectIcons") ?: 0).takeIf { it in 0..2 } ?: 0
         showUnavailableKit = (sp.bool("showUnavailableKit") ?: true)
-        hudLayout = (sp.bool("hudLayout2") ?: true)
         followShot = (sp.int("followShot") ?: 1)
         sideColorState.value = (sp.string("sideColor") ?: "blue")?.takeIf { id -> SideColors.PALETTE.any { it.id == id } } ?: "blue"
         avatarState.value = sp.string("avatar")
@@ -172,7 +169,6 @@ object Settings {
     fun setFollowShot(v: Int) { followShot = v; p()?.put("followShot", v) }
     fun setSideColor(v: String) { sideColorState.value = SideColors.of(v).id; p()?.put("sideColor", sideColor) }
     fun setAvatar(v: String?) { avatarState.value = v; p()?.put("avatar", v) }
-    fun setHudLayout(v: Boolean) { hudLayout = v; p()?.put("hudLayout2", v) }
     fun setShowCover(v: Boolean) { showCover = v; p()?.put("showCover", v) }
     fun setShowAllAuras(v: Boolean) { showAllAuras = v; p()?.put("showAllAuras", v) }
     fun setKeepAwake(v: Boolean) { keepAwake = v; p()?.put("keepAwake", v) }

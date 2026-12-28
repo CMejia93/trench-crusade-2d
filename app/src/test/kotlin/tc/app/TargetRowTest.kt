@@ -53,7 +53,7 @@ class TargetRowTest {
     @get:Rule val rule = createComposeRule()
     private var session: InteractiveSession? = null
 
-    @Before fun settings() { Settings.load(ApplicationProvider.getApplicationContext()); Settings.setHudLayout(true) }
+    @Before fun settings() { Settings.load(ApplicationProvider.getApplicationContext()) }
     @After fun stop() { session?.stop() }
 
     /** The session with [prompt] in place of its own, keeping what the screen sends instead of playing it. */

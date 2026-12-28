@@ -51,7 +51,7 @@ class CameraFirstTest {
     private var session: InteractiveSession? = null
     private val keep = ScreenKeep().apply { hd = false }
 
-    @Before fun settings() { Settings.load(ApplicationProvider.getApplicationContext()); Settings.setHudLayout(true); Settings.setCameraFollow(true) }
+    @Before fun settings() { Settings.load(ApplicationProvider.getApplicationContext()); Settings.setCameraFollow(true) }
     @After fun stop() { session?.stop() }
 
     /** A match that waits at your choice of a unit, with what plays told to the screen by hand. */

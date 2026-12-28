@@ -55,7 +55,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import tc.engine.i18n.Tr
@@ -1244,14 +1243,12 @@ internal fun boardPicture(board: Board, cell: Float, density: androidx.compose.u
     return bmp.also { it.finished() }
 }
 
-/** Commands from the side panel to the camera: zoom in, zoom out, or fit the whole table. */
+/** Commands from the screen to the camera: zoom in, zoom out, or fit the whole table. */
 class CameraCtl {
     var n by mutableStateOf(0)
     var cmd by mutableStateOf("")
     /** For "focus": how many cells around the active model must stay in view. */
     var radius by mutableStateOf(0f)
-    /** The 3D view's heading in degrees (its yaw), for the compass; 45 is the first view (APP-20). */
-    var yawDeg by mutableStateOf(45f)
     /** For "centre" (APP-101): the table point to put in the middle of the view, in inches. */
     var at = Offset.Zero
     /** APP-237: whether the game keeps the camera on a model now ([lockOn]), and whether ⤢ or ⟲ has freed it until the next pick or action. */
@@ -1293,7 +1290,7 @@ private class Hold(val id: Int, val at: Offset, val bands: tc.engine.play.ViewIn
 @Composable
 internal fun BoardPane(
     board: Board, view: ViewState, overlays: Map<Pos, Overlay>, attackable: Set<Int>, armedTarget: Int?,
-    legend: Boolean, cam: CameraCtl,
+    cam: CameraCtl,
     /** A tap: the cell, the id of the model whose base is under the finger (two small bases may share a cell, SIM-27) and the table point in inches. [onLong] the first two. */
     modifier: Modifier, onTap: (Pos, Int?, Offset) -> Unit, fx: Fx? = null, previewId: Int? = null, previewFocus: List<Pos>? = null, route: RouteDraw? = null,
     /** Whether the terrain's properties (Difficult / Dangerous ground, cover) are drawn; the heights (APP-205), sheer edges and ladders (APP-229) always are; the game screen turns them on while a move is being planned. */
@@ -1759,8 +1756,6 @@ internal fun BoardPane(
             range?.tape?.let { t -> val a = Offset(tx + t.from.x * base * z, ty + t.from.y * base * z); val b = Offset(tx + t.to.x * base * z, ty + t.to.y * base * z); drawTape(a, b); drawTapeLabel(t, a, b, paint) }
             drag?.ghost?.takeIf { drag.startOk == null }?.let { g -> rulerLabel(dragRuler(board, g, view.models.firstOrNull { it.id == drag.from }), Offset(tx + g.x * base * z, ty + (g.y - g.radius) * base * z) , paint) }
         }
-
-        if (legend) Legend(Modifier.align(Alignment.BottomStart).padding(8.dp))
     }
 }
 
@@ -1772,90 +1767,6 @@ internal fun MapButton(label: String, active: Boolean = false, enabled: Boolean 
             .border(1.dp, if (active) P.brass else P.hair, shape).clickable(enabled = enabled, onClick = onClick).padding(horizontal = 4.dp),
         contentAlignment = Alignment.Center,
     ) { Text(label, color = if (!enabled) P.muted else if (active) P.brass else P.bone, fontWeight = FontWeight.Bold, fontSize = (if (label.length > 1) 10f else 14f).times(scale).sp) }
-}
-
-@Composable
-internal fun ScenarioPill(v: ViewState, modifier: Modifier) {
-    val shape = RoundedCornerShape(4.dp)
-    Row(
-        modifier.clip(shape).background(P.iron.copy(alpha = 0.88f), shape).border(1.dp, P.hair, shape).padding(horizontal = 6.dp, vertical = 2.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Pill(if (v.turn == 0) "⛺" else "⏳ ${v.turn}/${v.maxTurns}", P.brass)
-        Text(Tr.t(if (v.valueWins) "ui.map.value" else "ui.map.vp"), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-        Pill("${v.vpMine}", SideColors.mine, filled = true)
-        Text(":", color = P.ash)
-        Pill("${v.vpTheirs}", SideColors.theirs, filled = true)
-    }
-}
-
-@Composable
-private fun Legend(modifier: Modifier) {
-    val shape = RoundedCornerShape(4.dp)
-    val paint = remember { TextPen() }
-    Column(
-        modifier.clip(shape).background(P.iron.copy(alpha = 0.95f), shape).border(1.dp, P.hair, shape).padding(10.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Text(Tr.t("ui.legend.title"), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
-        class Key(val t: Terrain, val h: Int, val ob: Int, val look: Look, val label: String)
-        listOf(
-            Key(Terrain.WALL, 0, 0, Look.NONE, Tr.t("ui.legend.wall")),
-            Key(Terrain.COVER, 0, 2, Look.BARREL, Tr.t("ui.legend.cover")),
-            Key(Terrain.COVER, 0, 1, Look.SANDBAGS, Tr.t("ui.legend.low")),
-            Key(Terrain.COVER, 0, 2, Look.CRATES, Tr.t("ui.legend.climb")),
-            Key(Terrain.BLOCKER, 0, 3, Look.STONE_WALL, Tr.t("ui.legend.blocker")),
-            Key(Terrain.DIFFICULT, 0, 0, Look.NONE, Tr.t("ui.legend.difficult")),
-            Key(Terrain.DANGEROUS, 0, 0, Look.NONE, Tr.t("ui.legend.dangerous")),
-            Key(Terrain.TRENCH, 0, 0, Look.NONE, Tr.t("ui.legend.trench")),
-            Key(Terrain.OPEN, 3, 0, Look.NONE, Tr.t("ui.legend.raised")),
-            Key(Terrain.OPEN, 12, 0, Look.NONE, Tr.t("ui.legend.tall")),
-        ).forEach { k ->
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Canvas(Modifier.size(24.dp)) { drawTile(k.t, k.h, 0f, 0f, size.width, false, paint, true, k.ob, k.look); if (k.h != 0) levelTag(k.h, center) }
-                Text(k.label, color = P.bone, fontSize = 11.sp)
-            }
-        }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                for (owner in listOf(-1, 0, 1)) Canvas(Modifier.size(20.dp)) {
-                    drawRect(Color(0xFF2A2620))
-                    // one cell with a border, as on the map
-                    val c = size.width * 0.76f
-                    translate((size.width - c) / 2, (size.height - c) / 2) { scoreBorder(ScoreArea(setOf(Pos(0, 0)), owner), c) }
-                }
-            }
-            Text(Tr.t("ui.legend.objective"), color = P.bone, fontSize = 11.sp)
-        }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Canvas(Modifier.size(24.dp)) { overlayCell(Overlay.MOVE, 0f, 0f, size.width) }
-            Text(Tr.t("ui.legend.move"), color = P.bone, fontSize = 11.sp)
-        }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Canvas(Modifier.size(24.dp)) { overlayCell(Overlay.DASH, 0f, 0f, size.width) }
-            Text(Tr.t("ui.legend.dash"), color = P.bone, fontSize = 11.sp)
-        }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Canvas(Modifier.size(24.dp)) { overlayCell(Overlay.RETREAT, 0f, 0f, size.width) }
-            Text(Tr.t("ui.legend.retreat"), color = P.bone, fontSize = 11.sp)
-        }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Canvas(Modifier.size(24.dp)) { overlayCell(Overlay.SPELL_MOVE, 0f, 0f, size.width) }
-            Text(Tr.t("ui.legend.spellMove"), color = P.bone, fontSize = 11.sp)
-        }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Canvas(Modifier.size(24.dp)) { overlayCell(Overlay.DEPLOY, 0f, 0f, size.width) }
-            Text(Tr.t("ui.legend.zone"), color = P.bone, fontSize = 11.sp)
-        }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Canvas(Modifier.size(24.dp)) { overlayCell(Overlay.BLOCKED, 0f, 0f, size.width) }
-            Text(Tr.t("ui.legend.climbBlocked"), color = P.bone, fontSize = 11.sp)
-        }
-        for ((open, says) in listOf(false to Tr.t("ui.legend.seen"), true to Tr.t("ui.legend.target"))) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Canvas(Modifier.size(24.dp)) { sightBadge(open, center, size.width * 0.44f) }
-            Text(says, color = P.bone, fontSize = 11.sp)
-        }
-    }
 }
 
 /** Whether the table point (x, y), inches, lies on the base of `m` (with a little room for a finger). */
@@ -1893,4 +1804,3 @@ internal fun DrawScope.rulerBox(text: String, at: Offset, bold: Boolean): androi
     val p = rulerPen(bold); val half = p.measureText(text) / 2 + 6.dp.toPx(); val y = at.y - 8.dp.toPx()
     return androidx.compose.ui.geometry.Rect(at.x - half, y - p.textSize, at.x + half, y + 5.dp.toPx())
 }
-

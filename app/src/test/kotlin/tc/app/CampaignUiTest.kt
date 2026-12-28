@@ -43,7 +43,7 @@ class CampaignUiTest {
     private val device = AndroidDevice(ApplicationProvider.getApplicationContext())
     private val data get() = Holder.data
 
-    @Before fun settings() { Settings.load(ApplicationProvider.getApplicationContext()); Settings.setHudLayout(true); device.prefs("campaigns").clear() }
+    @Before fun settings() { Settings.load(ApplicationProvider.getApplicationContext()); device.prefs("campaigns").clear() }
     @After fun clean() { Holder.session?.stop(); Holder.session = null; Holder.campaign = null; Holder.campaignGame = null; Holder.title = null; Holder.saver = null; device.prefs("campaigns").clear(); device.prefs("matches").clear(); device.prefs("autosaves").clear() }
 
     private fun wait(what: String, ok: () -> Boolean) {

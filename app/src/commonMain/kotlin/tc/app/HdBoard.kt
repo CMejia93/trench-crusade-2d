@@ -270,8 +270,6 @@ internal fun HdBoardPane(
         }
     }
 
-    // read in a flow, not in composition: a camera that moves every frame (APP-194) must not compose the pane every frame
-    LaunchedEffect(board.width, board.height) { androidx.compose.runtime.snapshotFlow { tc.yaw }.collect { cam.yawDeg = degrees(it).toFloat() } }
     // The camera glides (APP-32): centre and zoom move together from where they are (zoom in log space, so it feels even); a new glide replaces
     // the old one, a drag or pinch stops it, and the turn animation runs alongside untouched.
     val scope = androidx.compose.runtime.rememberCoroutineScope()
@@ -519,8 +517,7 @@ internal fun HdBoardPane(
             "in" -> { val z = (tc.zoom * 1.35).coerceIn(TableCamera.MIN_ZOOM, TableCamera.MAX_ZOOM); glide(tc.targetX, tc.targetZ, z, 200) }
             "out" -> { val z = (tc.zoom / 1.35).coerceIn(TableCamera.MIN_ZOOM, TableCamera.MAX_ZOOM); glide(tc.targetX, tc.targetZ, z, 200) }
             "fit" -> glide(board.width / 2.0, board.height / 2.0, 1.0, 300)
-            "left", "right" -> tc = tc.turned(if (cam.cmd == "left") -2 else 2)   // the Classic layout's buttons: 45°
-            "home" -> tc = tc.home()
+            "left", "right" -> tc = tc.turned(if (cam.cmd == "left") -2 else 2)   // the map builder's buttons: 45°
             // APP-87, APP-95: back to the match's starting shot, the deployment view
             "reset" -> if (paneW > 0f && paneH > 0f) { val start = deployView(); tc = tc.turned(tc.stepsTo(start.turn)); glide(start.targetX, start.targetZ, start.zoom, 300) }
             // APP-194: a question that comes while your unit still walks is shown once it has arrived, as in 2D; not when the camera was taken meanwhile

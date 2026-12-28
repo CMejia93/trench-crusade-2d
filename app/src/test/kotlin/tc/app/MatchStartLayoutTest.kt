@@ -44,7 +44,6 @@ class MatchStartLayoutTest {
     @After fun stop() { session?.stop() }
 
     private fun startAndRotate(quick: Boolean) {
-        Settings.setHudLayout(true)
         // as QuickMatchUi's start does (manual deployment, blessing prompts); Skirmish deploys for the player
         val s = InteractiveSession(Holder.data, Warband("You", listOf("lieutenant", "yeoman", "yeoman", "yeoman")), Warband("AI", listOf("yuzbasi", "janissary")),
             Scenario.I, 7L, 0, manualDeploy = quick, blessingPrompts = quick)

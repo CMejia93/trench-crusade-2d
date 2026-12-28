@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -56,12 +55,12 @@ internal fun rollsByTurn(rolls: List<RollEvent>): List<Pair<Int, List<RollEvent>
 /**
  * APP-52 (docs/plans/2026-12-13-app-52-roll-history.md): every roll of the match, newest first under a sticky header per Turn; a tap expands a line
  * into its full [RollCard]. Filters: All, Mine, Opponent and, when it was opened from a model's sheet ([modelId]), that model. The caller's
- * [modifier] places it: the full-screen panel ([HudFullPanel], APP-255), the list at the right of the wide PC window, or the Classic layout's sheet. The list is read once on open and again when a new roll
+ * [modifier] places it: the full-screen panel ([HudFullPanel], APP-255), or the list at the right of the wide PC window. The list is read once on open and again when a new roll
  * arrives.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun RollHistorySheet(s: GameDriver, view: ViewState, modelId: Int?, onClose: (() -> Unit)?, modifier: Modifier = Modifier) {
+internal fun RollHistorySheet(s: GameDriver, view: ViewState, modelId: Int?, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(6.dp)
     val latest = newestRoll(view)
     val all = remember(s, latest) { s.rollHistory() }
@@ -71,7 +70,7 @@ internal fun RollHistorySheet(s: GameDriver, view: ViewState, modelId: Int?, onC
     Column(modifier.clip(shape).background(P.bg.copy(alpha = 0.97f), shape).border(1.dp, P.gold, shape)) {
         Row(Modifier.fillMaxWidth().padding(start = 10.dp, end = 4.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(Tr.t("ui.hud.diceHead", "n" to all.size), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em, modifier = Modifier.weight(1f))
-            if (onClose == null) Box(Modifier.heightIn(min = 44.dp)) else Box(Modifier.width(44.dp).heightIn(min = 44.dp).clickable(onClick = onClose), contentAlignment = Alignment.Center) { Text("✕", color = P.bone, fontSize = 16.sp) }
+            Box(Modifier.heightIn(min = 44.dp))
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             val chips = buildList {
