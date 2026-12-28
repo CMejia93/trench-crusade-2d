@@ -19,11 +19,13 @@ import tc.engine.sim.Pos
 import tc.engine.sim.TableCheck
 import tc.engine.sim.Terrain
 import tc.engine.sim.TestShared
+import tc.engine.sim.Setting
 import tc.engine.sim.randomTable
 import tc.engine.roster.Rosters
 import tc.engine.roster.Templates
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 /** APP-241: what the web page's Worker works out, sent as text both ways, is what the page would have worked out itself. */
@@ -53,7 +55,11 @@ class PageJobTest {
     }
 
     @Test fun aRandomTableComesBackAsItWasMade() {
-        for (seed in listOf(3L, -8_000_000_000_000_000_001L)) assertEquals(MapIo.toJson(randomTable(seed, checked = true)), MapIo.toJson(MapIo.fromJson(done(PageJob.Kind.MAP_RANDOM, "$seed"))))
+        for (seed in listOf(3L, -8_000_000_000_000_000_001L)) {
+            val here = randomTable(seed, checked = true); val back = MapIo.fromJson(done(PageJob.Kind.MAP_RANDOM, "$seed"))
+            assertEquals(MapIo.toJson(here), MapIo.toJson(back)); assertEquals(here.setting to here.digs, back.setting to back.digs)
+            assertNotEquals(Setting.PLAIN, back.setting)          // SCENARIOS-34
+        }
     }
 
     @Test fun theRivalsPlayTheSamePhase() {

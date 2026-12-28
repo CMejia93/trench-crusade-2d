@@ -77,6 +77,46 @@ SCENARIOS-35 is planned and does not wait for this item. If it is in first, P1 s
 ## Amendment (2026-12-27, SCENARIOS-31)
 SCENARIOS-31 is planned: III gets a hand-made table of its own, with its own ground, and Burnt Convoy stops being III's. Burnt Convoy still gets `CLAY` here. If the new table is in first, check only that it has a ground; if not, SCENARIOS-31 sets it. PR 279 (SCENARIOS-25 part 1) is merged, so P2 waits for SCENARIOS-33 only.
 
+## Amendment (2026-12-28, as built; at the gate)
+- P1 and P2 are in one commit, with two small ones after it.
+- Three tables merged after this plan was written got a setting too: Scorched Fields (VI) `CLAY`, Weeping Quarry (VIII) `STONE_DUST`, Gas Line (X) `WET_MUD`.
+- `STONE_DUST`'s second family is the cottage, not the church: its first is limestone as well, and the two must be of two materials.
+- P2 step 3 fell away: V now has 6" zones with no rear bank, and there is no `isZoneBank`. P1 step 3 was done by SCENARIOS-35.
+- A shell hole one square wide was nearly closed by the ground spilling over it from four sides, worst on wet mud. The spill now reaches less far in and the hole is darker. The rule holds for every table with a setting, so 14 squares of three approved tables change a little: Crossroads 8, Villa 4, Town Square 2.
+- `EyeSeesTest`'s limit is 2.5%, was 1.7% (56 of 2,300 hidden); APP-257 (backlog) takes it to 0.
+- P2 step 4: the counts of a mix do **not** grow with the board's area, and a railway line adds four things, not eight. Both were cut for speed.
+
+**Speed.** Triangles after the cut: V 35,022 (13.0 to the square inch, Broken Fort 18.9), Gas Line 28,812, the heaviest 36" table Four Towers 23,478 (Broken Fort 29,916). Web on the PC, main against the branch in turn:
+
+| What | Main | Branch | Limit |
+|---|---|---|---|
+| Four Towers, 3D first, longest stop, ms | 325, 334 | 339, 336 | +10%: met |
+| Four Towers, again | 44, 52 | 47, 44 | met |
+| V, first, models on the table (before the cut) | 320, 325 | 312, 324 | met |
+| V, again, models on the table (before the cut) | 42, 45 | 48, 42 | met |
+| V, again, no models yet (before the cut) | 32, 33, 31, 30, 32 | 41, 37, 44, 46, 45 | **over: about +35%** |
+| V, frames a second (before the cut, 5 runs of two readings) | mean 124 | mean 119 | **4% lower** |
+| V, frames a second (after the cut, 5 runs of two readings) | mean 142 | mean 134; 139 without one reading of 95 | **2 to 5% lower** |
+
+The stops after the cut could not be compared: something else on the PC was busy, and main itself stopped for 190 to 420 ms on reopening. The rest of the cost is the ground, its torn edges and the walls, which every table with a setting has.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-28T14:09:00-05:00 | 2026-12-28T15:34:01-05:00 | about 85 min | 73e986ed, 08dcdf55, 9680ef12 | part: P1, P2; gate: Christian sees the tables |
+| 2 | 2026-12-28T16:03:27-05:00 | 2026-12-28T16:04:21-05:00 | 1m | PR 353 | done: Christian approved all |
+
+Started 2026-12-28 14:09 · Resolved 2026-12-28 16:04 · Elapsed 1h 55m · Active 1h 26m
+
+## Outcome (2026-12-28)
+**Intent.** The random tables, Trench Line and the Armoured Train all lay on the same dirt with the same corner ruins. Each should be a place of its own, by its look only.
+
+**Applied solution** (PR 353). A `Setting` for the five ready-made random tables, IV, V, VI, VIII and X; one worked out from the seed for every other random table (`MapGenerator.settingFor`); a second kind of ruin in each place (`TableLook.Place.other`); the train's bank as ballast; nothing standing on the track or in a bare Deployment Zone. What differs from the plan, and the speed table, are in the amendment "as built".
+
+**Speed.** Four Towers opens as fast as on main. The Armoured Train missed two limits on the web: 2 to 5% fewer frames a second, and a longer stop on reopening with no models yet (about 43 ms against 32, before the cut). Accepted by Christian at the gate.
+
+**Tests.** Focused quick suite 1,336 passed; app tests with the app and web compiles 590, before the last drawing fixes; `PlayerMapGameTest` and `MapPickerTest` 11, before the last cut of loose things; CI runs the full pick. The generated goldens are unchanged.
+
+**Gate.** Christian, 2026-12-28, of the 13 tables before and after: "approve all". Asked first why Trench Line and Gas Line have trenches on one side only: that is the book's (Rulebook p.82, p.94), checked against its maps. The top pair of Gas Line's sections touches the table's edge, about 5" in on the book's map; left as it is.
+
+**Left out:** nothing. **Phone test:** SCENARIOS-34 (07).

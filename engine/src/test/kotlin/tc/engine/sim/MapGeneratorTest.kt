@@ -134,6 +134,17 @@ class MapGeneratorTest {
         assertTrue(Maps.board(Maps.byId("buried-sap")!!).features.any { it.kind == FeatureKind.TRENCH_CORRIDOR && !Maps.isZoneTrench(it) })
     }
 
+    /** SCENARIOS-34: a random table's place comes from its seed: the same each time, all six come up, and a swamp lies in soft ground. Looks only (Rulebook p.31). */
+    @Test fun aSeedGivesATableItsPlace() {
+        val tables = (1L..60L).mapNotNull { s -> firstBuild(profile, s)?.let { s to it } }
+        for ((s, l) in tables) {
+            assertEquals(l.setting, firstBuild(profile, s)!!.setting, "seed $s")
+            if (l.placements.any { it.piece.featureKind == FeatureKind.SWAMP }) assertTrue(l.setting in setOf(Setting.FOREST, Setting.FARMYARD, Setting.WET_MUD), "seed $s: a swamp in ${l.setting}")
+        }
+        assertEquals(setOf(Setting.FOREST, Setting.FARMYARD, Setting.WET_MUD, Setting.STONE_DUST, Setting.CLAY, Setting.CHALK), tables.map { it.second.setting }.toSet())
+        assertTrue(tables.any { (_, l) -> l.placements.any { it.piece.featureKind == FeatureKind.SWAMP } })
+    }
+
     /** SCENARIOS-17 (Christian, 2026-12-23): no generated table has smoke. */
     @Test fun noGeneratedTableHasSmoke() {
         for (seed in 1L..20L) (MapGenerator.generate(profile, seed) as? MapGenSuccess)?.let { assertEquals(emptySet(), smokeCells(Maps.board(it.layout)), "seed $seed") }

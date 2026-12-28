@@ -5,6 +5,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import tc.engine.dice.ScriptedRng
+import tc.engine.play.Surface
+import tc.engine.play.TableMeshes
+import tc.engine.play.TableScatter
 
 /** SCENARIOS-25: V Armoured Train (Rulebook p.84-85). Part 1: its 48" table, the embankments, the bridge and the wagons. */
 class ArmouredTrainTest {
@@ -78,5 +81,17 @@ class ArmouredTrainTest {
     @Test fun theDeckBodySurvivesAFile() {
         val back = Maps.board(MapIo.fromJson(MapIo.toJson(Maps.armouredTrain)))
         assertEquals(b.decks, back.decks); assertEquals(32, b.decks.values.count { it.solid == 3 })
+    }
+
+    /** SCENARIOS-34: the bank is Open terrain (p.84), so it does not look like the rubble that is Difficult; nothing lies on the track, under the bridge or behind a zone. */
+    @Test fun theBankIsBallastAndTheTrackIsClear() {
+        val bank = b.features.filter { it.dress == Dress.EMBANKMENT }.flatMap { it.cells }.filter { b.featureAt(it)?.dress == Dress.EMBANKMENT }
+        assertEquals(setOf(Surface.RAILYARD), bank.map { TableMeshes.groundCloth(b, it).first }.toSet())
+        assertTrue(Surface.RAILYARD !in (0 until b.height).flatMap { y -> (0 until b.width).map { Pos(it, y) } }.filter { b.at(it) == Terrain.DIFFICULT }.map { TableMeshes.groundCloth(b, it).first })
+        val s = TableScatter.of(b); val mid = at(24, 0).x
+        for (p in s.things.flatMap { it.cells } + s.flat.map { Pos(it.x.toInt(), it.z.toInt()) }) {
+            assertTrue(b.featureAt(p)?.dress != Dress.EMBANKMENT || p.x !in mid - 2..mid + 1, "on the track at $p"); assertEquals(null, b.deckOver(p), "under the bridge at $p")
+        }
+        assertTrue(s.placed.map { it.first }.containsAll(listOf("SLEEPERS", "TRUNKS", "LEVERS")), "${s.placed}")
     }
 }

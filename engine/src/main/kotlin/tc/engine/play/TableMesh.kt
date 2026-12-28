@@ -167,6 +167,7 @@ object TableMeshes {
             Dress.CRATER -> return Ground(place.b.surface, place.b.plain, shaded(place.b.plain, 1.0 - 0.13 * (-g).coerceIn(0, 3)))
             Dress.SPOIL -> if (g > 0) return Ground(place.a.surface, place.a.plain)
             Dress.STRONGPOINT -> if (g > 0) return TableLook.ground(board, p).let { Ground(it.surface, it.plain) }
+            Dress.EMBANKMENT -> return Ground(Surface.RAILYARD, 0x57544E)          // SCENARIOS-34: ballast; broken masonry is Difficult ground, and the bank is Open (Rulebook p.84)
             else -> {}
         }
         return when (f?.dress) {
@@ -664,7 +665,7 @@ object TableMeshes {
             // the top: a column's cap, or the ground (duckboards across a trench, slight unevenness elsewhere)
             if (col != null) { b.tint = grime(p); columnSkin(b, board, p, col.color) }
             else groundSurface(board, p).let { (s, c) -> b.skin(s, Surface.EARTH_SIDE, c, turnTop = groundTurned(board, p, s), lane = lane(board, p)) }
-            val shade = if (col != null) 1.1 else if (place != null) 1.0 else 0.96 + 0.06 * hash(p) + (if ((x + y) % 2 == 0) 0.03 else 0.0)
+            val shade = if (col != null) 1.1 else if (place != null) (if (groundSurface(board, p).first == Surface.MUD && TableLook.lone(board, p)) 0.6 else 1.0) else 0.96 + 0.06 * hash(p) + (if ((x + y) % 2 == 0) 0.03 else 0.0)
             b.quad(V3(x0, top, z0), V3(x1, top, z0), V3(x1, top, z1), V3(x0, top, z1), TableCamera.UP, linear(col?.color ?: groundColor(board, p), shade), if (col == null) lit else null)
 
             // sides facing lower neighbours (cliffs, wall faces, the table's edge)
@@ -1530,6 +1531,8 @@ object TableMeshes {
                 val place = TableLook.of(board)!!; val heap = if (board.featureAt(p)?.dress == Dress.CRATER) place.a else place.ruin.rubble; b.skin(heap.surface, heap.surface, heap.plain); val at = 0.2 * j - 0.1
                 b.pillow(true, z0 - 0.04, z0 + 1.04, cx + at * 0.5, 1.04, g, oh * 0.45, heap.plain); b.pillow(j > 0.5, (if (j > 0.5) z0 else x0) + 0.02, (if (j > 0.5) z0 else x0) + 0.98, (if (j > 0.5) cx else cz) + at, 0.84, g, oh * 0.78, heap.plain)
                 b.pillow(j <= 0.5, (if (j <= 0.5) z0 else x0) + 0.12 + at, (if (j <= 0.5) z0 else x0) + 0.88 + at, if (j <= 0.5) cx else cz, 0.66, g, oh, heap.plain)
+                // SCENARIOS-34: the slice under low decks goes through the heap too (APP-246)
+                if (j <= 0.5) b.solid(cx, z0 + 0.12 + at, cx, z0 + 0.88 + at, 0.66, g, g, g + oh, g + oh) else b.solid(x0 + 0.12 + at, cz, x0 + 0.88 + at, cz, 0.66, g, g, g + oh, g + oh)
             } else {
                 b.box(cx - 0.45, cx + 0.1, g, g + oh * 0.5, cz - 0.2, cz + 0.4, 0x4A4038)
                 b.box(cx - 0.1, cx + 0.45, g, g + oh, cz - 0.42, cz + 0.05, 0x5E5246)

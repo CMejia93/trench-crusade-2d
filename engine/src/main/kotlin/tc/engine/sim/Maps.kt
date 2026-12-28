@@ -102,7 +102,7 @@ object Maps {
             S(TP.craterField(4, 3), 16, 0, "craters"),
         ),
         "map.trench_line_blurb", levels = listOf(3, 5),
-        scene = "map.trench_line_scene", logic = "map.trench_line_logic", madeFor = listOf("IV"), mirror = false, digs = false,
+        scene = "map.trench_line_scene", logic = "map.trench_line_logic", madeFor = listOf("IV"), mirror = false, digs = false, setting = Setting.FARMYARD,
     )
     /**
      * SCENARIOS-25: Armoured Train's own table (Rulebook p.84), a 48" square built by the 36" tables' rules, 6" zones too (Christian, 2026-12-26), so 36" lie between them.
@@ -138,7 +138,7 @@ object Maps {
             S(TP.wireField(4, 2), 8, 45, "wire"),
         ),
         "map.derailed_train_blurb", levels = listOf(3, 5, 8),
-        scene = "map.derailed_train_scene", logic = "map.derailed_train_logic", madeFor = listOf("V"),
+        scene = "map.derailed_train_scene", logic = "map.derailed_train_logic", madeFor = listOf("V"), setting = Setting.COUNTRY,
     )
     /**
      * SCENARIOS-26: Dragon Hunt's own table (Rulebook p.86), a plain No Man's Land 40" square with 28" between the zones. The two edges the Dragon comes on from are
@@ -156,7 +156,7 @@ object Maps {
             S(TP.craterField(4, 3), 18, 32),
         ),
         "map.scorched_fields_blurb", levels = listOf(3, 5),
-        scene = "map.scorched_fields_scene", logic = "map.scorched_fields_logic", madeFor = listOf("VI"), digs = false,
+        scene = "map.scorched_fields_scene", logic = "map.scorched_fields_logic", madeFor = listOf("VI"), digs = false, setting = Setting.CLAY,
     )
     /**
      * SCENARIOS-27: From Below's own table (Rulebook p.91), a No Man's Land 40" square with 28" between the zones: a quarry dug into what lies under it. The three Ichor
@@ -180,7 +180,7 @@ object Maps {
             S(TP.crateStack(), 23, 23, "slabs"),
         ),
         "map.weeping_quarry_blurb", levels = listOf(3, 5),
-        scene = "map.weeping_quarry_scene", logic = "map.weeping_quarry_logic", madeFor = listOf("VIII"),
+        scene = "map.weeping_quarry_scene", logic = "map.weeping_quarry_logic", madeFor = listOf("VIII"), setting = Setting.STONE_DUST,
     )
     /**
      * SCENARIOS-28: Don't Breathe's own table (Rulebook p.94), 48" square, with the zones as deep as the book has them: the attacker's 10", bare; the defender's 18", with six
@@ -203,25 +203,25 @@ object Maps {
                 S(BattlefieldPieces.shatteredTrunk(group = true), 18, 9, "trunks"),
             ).flatMap(::both),
             "map.gas_line_blurb", levels = listOf(3, 5),
-            scene = "map.gas_line_scene", logic = "map.gas_line_logic", madeFor = listOf("X"), zone = left, mirror = false, digs = false, zoneRight = right,
+            scene = "map.gas_line_scene", logic = "map.gas_line_logic", madeFor = listOf("X"), zone = left, mirror = false, digs = false, setting = Setting.WET_MUD, zoneRight = right,
         )
     }
     /** SCENARIOS-22: the tables of scenarios whose rules ask for what no other table has: plain ones, and III's shrine (SCENARIOS-31), where every base reaches the Reliquaries. */
     val scenarioTables: List<MapLayout> by lazy { listOf(Battlefields.pilgrimShrine, trenchLine, armouredTrain, scorchedFields, weepingQuarry, gasLine) }
 
-    /** A generated table of the collection: a profile and a seed, with a name and texts of its own (catalog keys). Its seed gives a legal table at the first attempt. */
-    class Preset(val id: String, val name: String, val profile: MapProfile, val seed: Long)
+    /** A generated table of the collection: a profile and a seed, with a name, texts (catalog keys) and a place of its own. Its seed gives a legal table at the first attempt. */
+    class Preset(val id: String, val name: String, val profile: MapProfile, val seed: Long, /** SCENARIOS-34: no two alike. */ val setting: Setting)
 
     /**
      * SCENARIOS-7 P4: the generated No Man's Land tables (Rulebook p.32), on the book's 36" square. [Preset]'s first attempt is its table (`MapGeneratorTest` checks
      * that the validator accepts it), so listing the tables builds five layouts and validates none.
      */
     val generatedPresets: List<Preset> = listOf(
-        Preset("burnt-convoy", "Burnt Convoy", MapProfile.SQUARE_36, 837),
-        Preset("angels-rest", "Angel's Rest", MapProfile.SQUARE_36, 478),
-        Preset("four-towers", "Four Towers", MapProfile.SQUARE_36, 13773),
-        Preset("buried-sap", "Buried Sap", MapProfile.SQUARE_36.copy(trenchCorridors = 1), 12140),
-        Preset("smoke-hollow", "Redoubt Hollow", MapProfile.SQUARE_36.copy(smokeClouds = 2), 534),
+        Preset("burnt-convoy", "Burnt Convoy", MapProfile.SQUARE_36, 837, Setting.CLAY),
+        Preset("angels-rest", "Angel's Rest", MapProfile.SQUARE_36, 478, Setting.STONE_DUST),
+        Preset("four-towers", "Four Towers", MapProfile.SQUARE_36, 13773, Setting.WET_MUD),
+        Preset("buried-sap", "Buried Sap", MapProfile.SQUARE_36.copy(trenchCorridors = 1), 12140, Setting.CHALK),
+        Preset("smoke-hollow", "Redoubt Hollow", MapProfile.SQUARE_36.copy(smokeClouds = 2), 534, Setting.FOREST),
     )
 
     private val generatedCache = concurrentMap<String, MapGenSuccess>()
@@ -235,7 +235,7 @@ object Maps {
     }
     private fun relabel(l: MapLayout, pr: Preset): MapLayout {
         val key = "map." + pr.id.replace('-', '_')
-        return MapLayout(pr.id, pr.name, l.w, l.h, l.placements, key + "_blurb", l.levels, key + "_scene", l.logicRaw, l.madeFor, l.fixedTournamentLayout, l.profileId, l.seed, l.objectives, l.zone, l.mirror, l.paving, l.digs, l.setting, l.zoneRight)
+        return MapLayout(pr.id, pr.name, l.w, l.h, l.placements, key + "_blurb", l.levels, key + "_scene", l.logicRaw, l.madeFor, l.fixedTournamentLayout, l.profileId, l.seed, l.objectives, l.zone, l.mirror, l.paving, l.digs, pr.setting, l.zoneRight)
     }
 
     /** The table Claim No Man's Land is played on unless another is picked. */

@@ -451,7 +451,7 @@ object MapGenerator {
         for (t in placements.filter { it.piece.featureKind == FeatureKind.TRENCH_CORRIDOR }) some(duckboards(ground(), t))
         return MapLayout(
             "${profile.id}-$seed", "${profile.name} #$seed", W, H, placements, blurb = "Generated for ${profile.name} from seed $seed.",
-            scene = STRIP_SCENE, logic = STRIP_LOGIC, madeFor = listOf(profile.scenarioId), fixedTournamentLayout = true, profileId = profile.id, seed = seed, zone = zone,
+            scene = STRIP_SCENE, logic = STRIP_LOGIC, madeFor = listOf(profile.scenarioId), fixedTournamentLayout = true, profileId = profile.id, seed = seed, zone = zone, setting = settingFor(seed, placements),
         ).withLevels()
     }
 
@@ -502,6 +502,12 @@ object MapGenerator {
             if (rows.all { r -> clear(r.first()) && clear(r.last()) && r.subList(1, len + 1).all { b.groundAt(it) == depth && b.deckOver(it) == null } }) Placement(TerrainPieces.bridge(len, 2, 0, along), x, y) else null
         }
     }
+
+    /** SCENARIOS-34: war ground in the open; the settings of the six real places are paved, and no random table is. */
+    private val OPEN_GROUND = listOf(Setting.FOREST, Setting.FARMYARD, Setting.WET_MUD, Setting.STONE_DUST, Setting.CLAY, Setting.CHALK)
+    /** SCENARIOS-34: the kind of place a random table is, read off its [seed] with no roll, so the pieces are what they always were. A swamp lies in soft ground. */
+    private fun settingFor(seed: Long, placements: List<Placement>): Setting =
+        (if (placements.any { it.piece.featureKind == FeatureKind.SWAMP }) OPEN_GROUND.take(3) else OPEN_GROUND).let { it[seed.mod(it.size)] }
 
     private const val STRIP_SCENE = "map.generated_scene"
     private const val STRIP_LOGIC = "map.generated_logic"
