@@ -75,6 +75,9 @@ SCENARIOS-29's sample took the 3D table from 9,000 to 27,000 triangles, and plac
 ## Amendment (2026-12-27, SCENARIOS-35)
 The map builder's Ground tab lists every `Setting`. If SCENARIOS-35 is in when P1 adds the six, give each its name in both catalogs in the same commit: keys and words are in SCENARIOS-35's plan, and `MapBuilderStateTest.everythingHasItsText` fails without them.
 
+## Amendment (2026-12-27, SCENARIOS-29)
+SCENARIOS-29 is merged (PRs 270, 291, 299), so the ⛓ wait is over: check the names above against main. Start after MOVE-26 (`TableMesh.kt`: `lintel`, `opening`) and after APP-259 and APP-258 (the app's `Board.kt`).
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
