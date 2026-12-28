@@ -13,7 +13,7 @@
 
 Add findings once, at the end of a task, with the other docs (05-code-conventions.md, "Writing the docs"), and re-read this file first. If a finding is already listed, add to that line instead of making a new one. Remove a finding only when it moves to 03, or when Christian or the planner drops it (say why in the commit message).
 
-Next free: APP-261, BUILDER-34, SIM-67, RULES-39, MOVE-26, SCENARIOS-39, BUILD-46, TEST-25, DOCS-19.
+Next free: APP-262, BUILDER-34, SIM-67, RULES-39, MOVE-27, SCENARIOS-39, BUILD-46, TEST-25, DOCS-19.
 
 ## Findings
 - **BUILD-45** [CODE] (BUILD-44, `tools/test_clean_worktrees.py` on the PC): with the PC's `python` (3.11, no `os.path.isjunction`) `tools/clean_worktrees.py` does not see a junction as a link and deletes what it points to; `test_a_link_is_removed_and_its_target_stays` fails there and passes with `py -3.12` and on CI. Fix: `is_link` also reads the reparse-point attribute of `os.lstat`, and check whether `git worktree remove` follows junctions too. Until then run the script with `py -3.12`.
