@@ -121,7 +121,9 @@ enum class FeatureKind {
     /** SCENARIOS-25: a railway embankment; its sides are Open terrain in every game ([Board.openSides]). */
     EMBANKMENT,
     /** SCENARIOS-29: what a ruin was, on a table with a [Setting]: field stone, plaster over brick, factory brick, dressed stone; and two landmarks. New ones at the end. */
-    COTTAGE, FARMHOUSE, FACTORY, CHURCH, FORT, CROSS, SHRINE }
+    COTTAGE, FARMHOUSE, FACTORY, CHURCH, FORT, CROSS, SHRINE,
+    /** SCENARIOS-31: a row of graves: each cell of its low wall is a headstone. */
+    GRAVES }
 
 /**
  * SCENARIOS-29 (Christian, 2026-12-26: "all tables have the same terrain texture"): the kind of place a table is: its ground, what its ruins were built of, what its trenches are

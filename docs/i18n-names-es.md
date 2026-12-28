@@ -222,6 +222,7 @@ Added by APP-173 (2026-12-22), **not yet reviewed by Christian**. Petty Noble (C
 | The Tank Graveyard | El cementerio de tanques (SCENARIOS-29, to review) | tank-graveyard |
 | The Broken Fort | El fuerte derruido (SCENARIOS-29, to review) | broken-fort |
 | The Mine Crater | El cráter de la mina (SCENARIOS-29, to review) | mine-crater |
+| The Pilgrims' Shrine | El santuario de los peregrinos (SCENARIOS-31, to review) | pilgrim-shrine |
 | Trench Line | Línea de trincheras (SCENARIOS-24, to review) | trench-line |
 | Scorched Fields | Campos calcinados (SCENARIOS-26, to review) | scorched-fields |
 | Burnt Convoy | Convoy calcinado (SCENARIOS-7 P4, to review) | burnt-convoy |
@@ -262,6 +263,7 @@ The screens do not show piece names today; drafted in case they ever do.
 | Brimstone rim | Borde de azufre | brimstone-rim |
 | Broken angel | Ángel roto (SCENARIOS-6, to review) | broken-angel |
 | Broken causeway | Calzada rota (SCENARIOS-29, to review) | broken-causeway |
+| Broken cloister | Claustro roto (SCENARIOS-31, to review) | broken-cloister |
 | Broken fence | Cerca rota | broken-fence |
 | Broken wall | Muro roto | broken-wall |
 | Buffer stop | Tope de vía (SCENARIOS-21, to review) | buffer-stop |
@@ -292,6 +294,7 @@ The screens do not show piece names today; drafted in case they ever do.
 | Crate stack | Pila de cajas | crate-stack |
 | Crater field | Campo de cráteres | crater-field |
 | Crates | Cajas | crates |
+| Crypt | Cripta (SCENARIOS-31, to review) | crypt |
 | Curtain wall | Lienzo de muralla (SCENARIOS-29, to review) | curtain-wall |
 | Curved sandbags | Sacos terreros en curva (SCENARIOS-6, to review) | curved-sandbags |
 | Cut trench, north | Trinchera cortada, norte (SCENARIOS-29, to review) | cut-trench-north |
@@ -310,6 +313,7 @@ The screens do not show piece names today; drafted in case they ever do.
 | Engine boiler | Caldera de locomotora (SCENARIOS-21, to review) | engine-boiler |
 | Equestrian statue | Estatua ecuestre (SCENARIOS-6, to review) | equestrian-statue |
 | Fallen beams | Vigas caídas (SCENARIOS-6, to review) | fallen-beams |
+| Fallen belfry | Campanario caído (SCENARIOS-31, to review) | fallen-belfry |
 | Fallen bell | Campana caída | fallen-bell |
 | Fallen spire | Aguja caída (SCENARIOS-7, to review) | fallen-spire |
 | Farmhouse | Casa de labranza | farmhouse |
@@ -385,9 +389,12 @@ The screens do not show piece names today; drafted in case they ever do.
 | Orangery | Invernadero de naranjos (SCENARIOS-21, to review) | orangery |
 | Orchard knoll | Loma del huerto | orchard-knoll |
 | Outwork | Obra exterior (SCENARIOS-29, to review) | outwork |
+| Pilgrims' chapel | Capilla de los peregrinos (SCENARIOS-31, to review) | pilgrims-chapel |
+| Pilgrims' graves | Tumbas de peregrinos (SCENARIOS-31, to review) | pilgrims-graves |
 | Pillar | Pilar | pillar |
 | Plank barricade | Barricada de tablones | plank-barricade |
 | Post office | Oficina de correos (SCENARIOS-21, to review) | post-office |
+| Processional cross | Cruz procesional (SCENARIOS-31, to review) | processional-cross |
 | Pumping house | Casa de bombas (SCENARIOS-29, to review) | pumping-house |
 | Quarry shelf | Repisa de cantera | quarry-shelf |
 | Quay crane | Grúa de muelle (SCENARIOS-21, to review) | quay-crane |
@@ -465,6 +472,7 @@ The screens do not show piece names today; drafted in case they ever do.
 | The mine crater | El cráter de la mina (SCENARIOS-29, to review) | the-mine-crater |
 | Town hall | Ayuntamiento (SCENARIOS-21, to review) | town-hall |
 | Transept | Crucero | transept |
+| Trench end | Extremo de trinchera (SCENARIOS-31, to review) | trench-end |
 | Trench | Trinchera | trench |
 | Trench junction | Cruce de trincheras (SCENARIOS-7, to review) | trench-junction |
 | Trench section | Sección de trinchera | trench-section |

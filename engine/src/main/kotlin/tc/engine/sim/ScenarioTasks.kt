@@ -11,6 +11,7 @@ import tc.engine.i18n.Names
 import tc.engine.i18n.Tr
 import tc.engine.platform.HashSet
 import tc.engine.platform.Math
+import tc.engine.platform.concurrentMap
 
 // SCENARIOS-23: the markers of III (Reliquaries, Rulebook p.81) and VII (Supply Caches, p.89): where they stand, the ACTIONS taken with them, the Victory
 // Points and the Glorious Deeds they give. A scenario ACTION is an [Action.Cast] whose `cmd` starts with the marker's place in [SceneState.markers].
@@ -90,13 +91,44 @@ internal fun GameState.placeRelics() {
     scenario.rules.relics.forEachIndexed { i, r -> scene.markers += sceneMarker(SceneMarkerKind.RELIC, i + 1, relicPoint(board, r), r.lasts) }
 }
 
-/** Why the Reliquaries of [r] cannot stand on [b]: a model must be able to walk up to each; null when it can. */
-internal fun relicMisfit(b: Board, r: ScenarioRules): String? {
-    for (x in r.relics) {
-        val around = touched(relicPoint(b, x))
-        if (around.any { !b.inBounds(it) || !b.passable(it) || b.dangerous(it) }) return Tr.t("scenario.relic_blocked")
+/** Why the Reliquaries of [r] cannot stand on [l]: the text's key, "" when they can. Kept for each table: the lists of tables ask again and again. */
+private val relicChecks = concurrentMap<MapLayout, String>()
+
+/** Why the Reliquaries of [r] cannot stand on [l]: a model must be able to walk up to each and claim it, on any base up to 40mm (SCENARIOS-31); null when it can. */
+internal fun relicMisfit(l: MapLayout, r: ScenarioRules): String? {
+    if (relicChecks.size > 60) relicChecks.clear()   // the map builder makes a new layout at every change
+    val why = relicChecks.getOrPut(l) {
+        val b = Maps.board(l)
+        fun blocked(x: Relic) = touched(relicPoint(b, x)).any { !b.inBounds(it) || !b.passable(it) || b.dangerous(it) }
+        if (r.relics.any(::blocked)) "scenario.relic_blocked" else if (relicsOutOfReach(b, r, 40).isNotEmpty()) "scenario.relic_out_of_reach" else ""
     }
-    return null
+    return if (why.isEmpty()) null else Tr.t(why)
+}
+
+/**
+ * SCENARIOS-31, Rulebook p.81: the Reliquaries of [r], by number, that a base of [mm] cannot claim: it has no room to stand within 1" of one, or cannot walk there from both
+ * Deployment Zones, over nothing higher than 1" or by a ladder, and round what is Dangerous.
+ */
+internal fun relicsOutOfReach(b: Board, r: ScenarioRules, mm: Int): Set<Int> {
+    val map = b.clearanceFor(mm); val rad = Geometry.radius(mm)
+    val spots = r.relics.map { x ->
+        val at = relicPoint(b, x); val h = touched(at).minOf { b.heightAt(it) }.toDouble()
+        (at.cell.y - 4..at.cell.y + 3).flatMap { y -> (at.cell.x - 4..at.cell.x + 3).map { Pos(it, y) } }.filter { b.inBounds(it) }.flatMap { b.levels(it.x, it.y) }
+            .filter { p -> map.stopsIn(p) && map.spots(p).any { map.canStop(it) && Geometry.edgeDistance(it, rad, map.height(p).toDouble(), at, Geometry.radius(MARKER_MM), h) <= 1 + Geometry.EPS } }.toSet()
+    }
+    if (spots.any { it.isEmpty() }) return spots.indices.filter { spots[it].isEmpty() }.map { it + 1 }.toSet()
+    fun walks(p: Pos) = b.onBattlefield(p) && b.passable(p) && !b.dangerous(p) && b.obstacleAt(p) <= 1 && map.passesIn(p)
+    val out = HashSet<Int>()
+    for (zone in listOf(b.fieldLeft until b.fieldLeft + b.zoneDepth, b.fieldRight + 1 - b.zoneDepth..b.fieldRight)) {
+        val seen = HashSet<Pos>(); val todo = ArrayDeque<Pos>()
+        for (x in zone) for (y in 0 until b.height) Pos(x, y).let { if (walks(it)) { seen += it; todo += it } }
+        while (todo.isNotEmpty()) {
+            val c = todo.removeFirst()
+            for (n in b.neighbors(c)) if (n !in seen && walks(n) && (Math.abs(map.height(n) - map.height(c)) <= 1 || c in b.ladders || n in b.ladders) && map.passesBetween(c, n)) { seen += n; todo += n }
+        }
+        spots.forEachIndexed { i, s -> if (s.none { it in seen }) out += i + 1 }
+    }
+    return out
 }
 
 private fun apart(a: Pt, b: Pt): Double = Math.hypot((a.x - b.x) / 100.0, (a.y - b.y) / 100.0)

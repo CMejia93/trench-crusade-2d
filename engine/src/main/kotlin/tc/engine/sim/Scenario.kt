@@ -63,9 +63,10 @@ class Scenario(
      * wire, rubble, wall or step on it.
      */
     fun misfit(l: MapLayout): String? {
+        if (l.id in LEANING[id].orEmpty()) return Tr.t("scenario.table_leans")
         if (rules.size > 0 && (l.w != rules.size || l.h != rules.size || l.zone != zoneDepth)) return Tr.t("scenario.other_table_size", "size" to rules.size, "zone" to zoneDepth)
         rules.sections?.let { s -> if (l.digs || Maps.board(l).sectionAreas().size != s.count) return Tr.t("scenario.needs_trench_sections", "n" to s.count) }
-        if (rules.relics.isNotEmpty()) relicMisfit(Maps.board(l), rules)?.let { return it }
+        if (rules.relics.isNotEmpty()) relicMisfit(l, rules)?.let { return it }
         if (rules.crates != null) trainMisfit(Maps.board(l))?.let { return it }
         if (objectives.isEmpty()) return null
         val b = Maps.board(l)
@@ -96,8 +97,11 @@ class Scenario(
     }
 
     companion object {
+        /** SCENARIOS-31: good tables that one scenario leaves out, since one side wins it far too often there. Relic Hunt on the Crossroads: left by 19.3% of 1,200 games. */
+        private val LEANING = mapOf("III" to setOf("crossroads"))
+
         // SCENARIOS-21: each scenario's own table is the place built for it (Elimination: the Town Square, I: the Crossroads, IX: the Canal Docks,
-        // XII: the Factory; until their own are built, III plays on the Burnt Convoy and VII on the Train Station); the others can still be picked. SCENARIOS-22: II and XI have the plain table that holds their mandatory pieces
+        // XII: the Factory; until its own is built, VII plays on the Train Station; III has the Pilgrims' Shrine, SCENARIOS-31); the others can still be picked. SCENARIOS-22: II and XI have the plain table that holds their mandatory pieces
         /**
          * Elimination (SCENARIOS-4): not a book scenario, the app's own game. No objectives, deeds or Victory Points: the side that takes more value
          * Out of Action wins (SCENARIOS-19, [valueWins]).
@@ -131,7 +135,7 @@ class Scenario(
         val III = Scenario(
             "III", "III - Relic Hunt", 4, false,
             deedVp = mapOf("Blood Sacrifice" to 1, "Implacable Control" to 1, "Protect the Relic" to 1, "Relic Hunter" to 1, "Resist and Bite" to 1),
-            boardFactory = { Maps.board(Maps.byId("burnt-convoy")!!) }, mapId = "burnt-convoy", infiltratorsNormal = true,
+            boardFactory = { Maps.board(Battlefields.pilgrimShrine) }, mapId = Battlefields.pilgrimShrine.id, infiltratorsNormal = true,
             rules = ScenarioRules(
                 deployCap = 6, bigBasesCountTwo = true, claimVp = 1, claimMax = 4, lastClaimVp = 2,
                 relics = listOf(Relic(12, 6, 1), Relic(24, 30, 1), Relic(24, 6, 2), Relic(12, 30, 2), Relic(18, 15), Relic(18, 21)),

@@ -112,6 +112,13 @@ object BattlefieldSets {
         "barbed-wire-7" to { ground("Barbed wire", "^^^.", ".^^^", kind = FeatureKind.BARBED_WIRE) },
         "sappers-stores" to { ground("Sappers' stores", "CB") },
         "sappers-stores-2" to { ground("Sappers' stores", "BC") },
+        "pilgrims-chapel" to { TP.building("Pilgrims' chapel", listOf("444344", "4....4", "1....4", "4....4", ".....4", ".....4", "4....1", "4.r..4", "44..34"), up(9, 6, 1 to ".ddd", 2 to ".ddL")).with(dress = Dress.CHURCH) },
+        "shrine-cloister" to { TP.cornerRuin("441144", "44..4", null, "Broken cloister").with(dress = Dress.CHURCH) },
+        "fallen-belfry" to { raised("Fallen belfry", listOf(".555.", "55555", "55555", "55555", "5555."), listOf("..WW.", "L...W", ".....", "L...W", "WW.L."), dress = Dress.STONEWORK) },
+        "pilgrims-crypt" to { raised("Crypt", listOf("3333", "3333", "3333", "3333"), listOf("W.WW", "...W", "L...", "..L."), dress = Dress.STONEWORK) },
+        "pilgrims-graves" to { ground("Pilgrims' graves", "w.w", "...", "w.w").with(dress = Dress.GRAVES) },
+        "pilgrims-graves-2" to { ground("Pilgrims' graves", "w", ".", "w", ".", "w").with(dress = Dress.GRAVES) },
+        "trench-end" to { works("Trench end", "11", "22", "33", "33", "33") },
     )
     private val built: Map<String, Lazy<Piece>> = pieces.mapValues { (_, make) -> lazy(make) }
     internal fun of(key: String, turn: Int = 0): Piece = built.getValue(key).value.turned(turn)
@@ -329,6 +336,28 @@ object Battlefields {
         s(cat("shattered-trunk", "1x1"), 8, 14, "trunk-8"),
         s(cat("shattered-trunk", "1x1"), 8, 22, "stump-1"),
     ))
+
+    /**
+     * SCENARIOS-31: III's own table, No Man's Land (Rulebook p.81, p.32): a bombed pilgrim shrine, not one of the six in [all]. Every piece has its twin turned half way
+     * round. The two late Reliquaries, (18, 15) and (18, 21), stand in the open court; no wall, prop, trench or shell hole lies within 2" of any of the six.
+     */
+    val pilgrimShrine = MapLayout("pilgrim-shrine", "The Pilgrims' Shrine", Maps.W, Maps.H, listOf(
+        Placement(P.of("stone-cross").with(name = "Processional cross"), 17, 17, central = true, id = "cross"),
+        Placement(P.of("pilgrims-chapel"), 15, 0, id = "chapel"),
+        Placement(P.of("shrine-cloister"), 9, 9, id = "cloister"),
+        Placement(P.of("fallen-belfry"), 9, 17, id = "belfry"),
+        Placement(P.of("pilgrims-crypt"), 9, 24, id = "crypt"),
+        Placement(P.of("wayside-shrine"), 8, 5, id = "shrine"),
+        Placement(P.of("trench-end"), 8, 31, id = "trench"),
+        Placement(P.of("barbed-wire-5"), 14, 24, id = "wire"),
+        Placement(P.of("shell-holes-3"), 15, 9, id = "holes-1"),
+        Placement(P.of("shell-holes-5"), 9, 1, id = "holes-2"),
+        Placement(P.of("pilgrims-graves"), 11, 0, id = "graves-1"),
+        Placement(P.of("pilgrims-graves-2"), 14, 12, id = "graves-2"),
+        Placement(cat("shattered-trunk", "2x2"), 14, 22, id = "tree"),
+    ), "map.pilgrim_shrine_blurb", listOf(3, 5), "map.pilgrim_shrine_scene", "map.pilgrim_shrine_logic", listOf("III"), setting = Setting.CHALK,
+        paving = listOf(Paving(Pavement.FLAGSTONES, 14, 11, 8, 14), Paving(Pavement.FLAGSTONES, 16, 9, 4, 18, true), Paving(Pavement.COBBLES, 6, 15, 8, 2), Paving(Pavement.COBBLES, 22, 19, 8, 2)) +
+            listOf(10 to 4, 22 to 4, 10 to 28, 22 to 28).map { (x, y) -> Paving(Pavement.FLAGSTONES, x, y, 4, 4) })   // the stations of the first four
 
     val all: List<MapLayout> = listOf(gunLine, commandPost, oldFrontLine, tankGraveyard, brokenFort, mineCrater)
 }

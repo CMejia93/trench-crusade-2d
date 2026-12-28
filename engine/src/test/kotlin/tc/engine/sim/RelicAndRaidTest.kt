@@ -42,6 +42,39 @@ class RelicAndRaidTest {
 
     // ---------- III ----------
 
+    @Test fun `III - on its own table a 40 mm base walks from both zones to within 1 inch of every Reliquary (p81)`() {
+        val own = Scenario.III.board(); val r = Scenario.III.rules
+        for (mm in listOf(25, 32, 40, 50, 60)) assertEquals(emptySet(), relicsOutOfReach(own, r, mm), "$mm mm")
+        // the Burnt Convoy, where III was played before: a gap 1" wide against a 4" wall
+        val convoy = Maps.board(Maps.byId("burnt-convoy")!!)
+        assertEquals(emptySet(), relicsOutOfReach(convoy, r, 25)); assertEquals(setOf(5, 6), relicsOutOfReach(convoy, r, 40))
+        // and in the game: on some spot by each Reliquary such a model has the ACTION
+        r.relics.forEachIndexed { i, _ ->
+            val g = game(Scenario.III, Triple(0, "mech-infantry", Pos(5, 1)), Triple(1, soldier, far), board = own); val m = g.models[0]; assertEquals(40, m.def.baseMm)
+            val k = g.scene.markers[i]; val map = own.clearanceFor(40)
+            assertTrue((-3..3).flatMap { x -> (-3..3).map { Pos(k.at.cell.x + x, k.at.cell.y + it) } }.filter { map.stopsIn(it) }.any { m.pos = it; g.claims().any { a -> a.cmd == "$i" } }, "Reliquary ${i + 1}")
+        }
+    }
+
+    @Test fun `III - no wall, prop or trench of its own table lies within 2 inches of a Reliquary`() {
+        val b = Scenario.III.board()
+        for (r in Scenario.III.rules.relics) { val at = relicPoint(b, r).cell
+            for (x in at.x - 2..at.x + 1) for (y in at.y - 2..at.y + 1) Pos(x, y).let { assertTrue(b.at(it) == Terrain.OPEN && b.heightAt(it) == 0 && b.featureAt(it) == null, "$r: $it") } }
+    }
+
+    @Test fun `III - a table where a 40 mm base cannot claim a Reliquary is refused, with the reason in both languages`() {
+        val convoy = Maps.byId("burnt-convoy")!!
+        val said = tc.engine.i18n.Lang.entries.map { tc.engine.i18n.Tr.with(it) { Scenario.III.misfit(convoy) } }
+        assertTrue(said.all { it != null && "40mm" in it } && said.toSet().size == said.size, "$said")
+        assertEquals(listOf("pilgrim-shrine"), Maps.madeFor("III").map { it.id }); assertEquals(null, Scenario.III.misfit(Maps.byId(Scenario.III.mapId!!)!!))
+    }
+
+    @Test fun `III - the Crossroads is left out since one side wins there too often, and only for III`() {
+        val l = Maps.byId("crossroads")!!
+        val said = tc.engine.i18n.Lang.entries.map { tc.engine.i18n.Tr.with(it) { Scenario.III.misfit(l) } }
+        assertTrue(said.all { it != null } && said.toSet().size == said.size, "$said"); assertNull(Scenario.I.misfit(l))
+    }
+
     @Test fun `III - the Reliquaries stand where the map shows them and 1 to 4 leave in time (p81)`() {
         val g = game(Scenario.III, Triple(0, soldier, Pos(5, 1)), Triple(1, soldier, far))
         assertEquals(listOf(16 to 6, 28 to 30, 28 to 6, 16 to 30, 22 to 15, 22 to 21), g.scene.markers.map { it.at.x / 100 to it.at.y / 100 })
@@ -189,7 +222,7 @@ class RelicAndRaidTest {
     }
 
     @Test fun `a table with terrain on a Reliquary's place is refused, and the rules travel with the scenario`() {
-        assertNotNull(Scenario.III.misfit(TestTables.brokenManors)); assertNull(Scenario.III.misfit(Places.crossroads))
+        assertNotNull(Scenario.III.misfit(TestTables.brokenManors)); assertNull(Scenario.III.misfit(Battlefields.pilgrimShrine))
         for (sc in listOf(Scenario.III, Scenario.VII)) assertEquals(sc.rules, ScenarioDto(sc).scenario(sc.board()).rules)
     }
 
