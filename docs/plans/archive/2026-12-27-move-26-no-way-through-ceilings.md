@@ -46,3 +46,22 @@ Commit: `MOVE: MOVE-26 no climb, jump or flight through a ceiling (Rulebook p.19
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-27T23:36:00-05:00 | 2026-12-28T00:13:00-05:00 | 37m | PR 331 | done |
+
+Started 2026-12-27T23:36:00-05:00 · Resolved 2026-12-28T00:13:00-05:00 · Elapsed 37m · Active 37m
+
+## Outcome (2026-12-28)
+**Intent.** Units went through ceilings: a FLYING model left a pillbox through its roof, a wide base rose through a hole too narrow for it, a jump went up through the floor over it, and a ladder was climbed through the stone over a door.
+
+**Applied solution** (`CeilingTest`, all four proven on the old code first):
+- **A, flights:** `Flights.kt` (new) finds the way from under a roof level to the open and from there straight through the air, and the same going in; the shortest over all doors, windows and firing slits. `flightSearch`, `chargePlan0`, `planTo`, `reachAt`, `legLine` and `travelPath` use its length and corners, so the line drawn, the cost and the walk agree. `slabBetween` is gone. A table with no decks takes the old path.
+- **B, wide bases:** `risesClear` and `openAbove` (`GameMovement.kt`): half the base has no deck over it for the whole height risen, and none over the low cell.
+- **C, jumps:** `jumpsFrom` asks for room at the landing height over the take-off and the gap when the far side is higher.
+- **D, doors:** `opening` moved from `TableMesh` to `Board`; no stone is drawn over a door a ladder goes up from (`laddered`). Under any other (`underLintel`) nothing goes up or down by more than 1".
+- Blows and dives already asked `deckBars`: one test each.
+
+**Different from the plan.** A firing slit is an opening for a flight, as it is for walkers (p.19), so the way out of a pillbox is often the slit and not the door. The stone over doors also stops a climb onto the wall beside a door of a building with no upper floor. No `flightWay`: a class keeps the ways out for a whole search.
+
+**Tests.** `CeilingTest` (10; every deck a 32 mm walker reached before is still reached, on every building and table), `DeckMoveTest` and `DeckViewTest` adjusted, the focused suite (1,412), the slow movement and whole-game classes, the app compile. `MovementCostOracleTest` learnt the rule about the stone over doors (Villa: a step off a wall into a doorway). `HumanMoveStressTest` takes 121 s; its time before was not measured. No seed had to change. The back door of the pillbox is looked at with APP-261 on the built web page.
+
+**Left out.** MOVE-27 (finding), older than this item. **Phone test.** None.
