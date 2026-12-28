@@ -220,7 +220,7 @@ private fun MenuTile(t: MenuModel.Tile, go: (String) -> Unit, stacked: Boolean, 
     }
 }
 
-/** BUILD-3c: "Version 0.2.150 is out: Download" when the update check found a newer release; the button opens its page in the browser, or in Google Play when the app came from there (nothing is installed by the app). */
+/** BUILD-3c: "Version 0.2.150 is out: Download" when the update check found a newer release; the button opens its page in the browser (nothing is installed by the app). */
 @Composable
 private fun UpdateBanner(modifier: Modifier) {
     val rel = rememberDevice().update ?: return
@@ -228,7 +228,7 @@ private fun UpdateBanner(modifier: Modifier) {
     Row(modifier.background(P.gold.copy(alpha = 0.12f), RoundedCornerShape(4.dp)).padding(horizontal = 10.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(Tr.t("ui.update.banner", "v" to rel.version), color = P.gold, fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
         TextButton(onClick = {
-            rel.urls.any { runCatching { links.openUri(it) }.isSuccess }
+            runCatching { links.openUri(rel.url) }
         }) { Text(Tr.t("ui.update.download")) }
     }
 }

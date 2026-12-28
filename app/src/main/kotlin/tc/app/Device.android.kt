@@ -30,7 +30,7 @@ fun appVersion(ctx: Context): String = runCatching {
 internal class AndroidDevice(private val ctx: Context) : Device {
     override fun prefs(name: String): Prefs = SharedPrefs(ctx, name)
     override val version: String get() = appVersion(ctx)
-    override val update: AppUpdate? get() = UpdateCheck.available?.let { AppUpdate(it.name, UpdateCheck.pages(it, UpdateCheck.installer(ctx))) }
+    override val update: AppUpdate? get() = UpdateCheck.available?.let { AppUpdate(it.name, it.url) }
     override val phone get() = true
     override val hidden: Set<String> get() = emptySet()
     override val relay: Relay? get() = if (RELAY_URL.isEmpty()) null else OkRelay
