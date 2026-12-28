@@ -1531,6 +1531,8 @@ object TableMeshes {
                 val place = TableLook.of(board)!!; val heap = if (board.featureAt(p)?.dress == Dress.CRATER) place.a else place.ruin.rubble; b.skin(heap.surface, heap.surface, heap.plain); val at = 0.2 * j - 0.1
                 b.pillow(true, z0 - 0.04, z0 + 1.04, cx + at * 0.5, 1.04, g, oh * 0.45, heap.plain); b.pillow(j > 0.5, (if (j > 0.5) z0 else x0) + 0.02, (if (j > 0.5) z0 else x0) + 0.98, (if (j > 0.5) cx else cz) + at, 0.84, g, oh * 0.78, heap.plain)
                 b.pillow(j <= 0.5, (if (j <= 0.5) z0 else x0) + 0.12 + at, (if (j <= 0.5) z0 else x0) + 0.88 + at, if (j <= 0.5) cx else cz, 0.66, g, oh, heap.plain)
+                // SCENARIOS-34: the slice under low decks goes through the heap too (APP-246)
+                if (j <= 0.5) b.solid(cx, z0 + 0.12 + at, cx, z0 + 0.88 + at, 0.66, g, g, g + oh, g + oh) else b.solid(x0 + 0.12 + at, cz, x0 + 0.88 + at, cz, 0.66, g, g, g + oh, g + oh)
             } else {
                 b.box(cx - 0.45, cx + 0.1, g, g + oh * 0.5, cz - 0.2, cz + 0.4, 0x4A4038)
                 b.box(cx - 0.1, cx + 0.45, g, g + oh, cz - 0.42, cz + 0.05, 0x5E5246)
