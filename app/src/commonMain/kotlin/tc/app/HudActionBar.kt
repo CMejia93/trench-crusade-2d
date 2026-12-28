@@ -304,6 +304,12 @@ internal fun forceCounts(view: ViewState): Pair<Int, Int> = view.models.count { 
 /** APP-80: the faction a side plays, as most of its models are entered (a hired Mercenary is entered under its hiring faction too). */
 internal fun sideFaction(factions: List<String>): String? = factions.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key
 
+/** APP-256: the faction of your side and of the other one, from the warbands (a web match just started has no models in its view yet), else from the table's models. */
+internal fun sideFactions(s: tc.engine.play.GameDriver): Pair<String?, String?> {
+    fun of(side: Int) = s.warbands.getOrNull(side)?.faction ?: sideFaction(s.state.models.filter { it.side == side }.map { it.def.faction })
+    return of(s.humanSide) to of(1 - s.humanSide)
+}
+
 /** APP-80: the badge's letters until there is art: the first letters of the first two words ("New Antioch" NA), or a one-word name's first two. */
 internal fun factionInitials(faction: String?): String {
     val words = faction.orEmpty().split(' ').filter { it.isNotBlank() && it.lowercase() !in setOf("of", "the") }
