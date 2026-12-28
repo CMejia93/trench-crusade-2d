@@ -2,8 +2,6 @@ package tc.app
 
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -22,12 +20,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.getValue
@@ -74,18 +69,18 @@ internal const val GUN_TOKEN = -2
  * green, and a tap on a green cell places it, as before); a long press picks it up and a drag carries it onto the table ([drag]). The line above
  * the tokens says what to do, or why the last placement was refused ([note]). The "Auto" card ([AutoCard]) ends the row ([onRest]) and stands
  * outside the scrolling list, so it always shows.
- * APP-184: [column] (landscape): a scrolling column at the left, two tokens side by side, with the "Auto" card under it, at the right.
+ * APP-254: the same row in landscape.
  * [dragging]: the token being carried, drawn faded in the row. SIM-25: your gun batteries have one token at the end, with how many are left ([onPickGun], [gunDrag]).
  */
 @Composable
 internal fun HudDeployRow(
     prompt: Prompt.Deploy, view: ViewState, picked: ModelState?, note: String, dragging: Int?,
     onPick: (ModelState) -> Unit, onRest: () -> Unit, drag: RowDrag, modifier: Modifier = Modifier,
-    onPickGun: () -> Unit = {}, gunDrag: PieceDrag? = null, column: Boolean = false,
+    onPickGun: () -> Unit = {}, gunDrag: PieceDrag? = null,
 ) {
     val rowAt = remember { arrayOfNulls<LayoutCoordinates>(1) }
     val title = if (prompt.redeploy) Tr.t("ui.game.deploy.redeploy", "rule" to ruleName("Rapid Redeployment").uppercase()) else listOfNotNull(deployLimit(prompt), Tr.t("ui.game.deploy.drag")).joinToString(" · ")
-    RowFrame(title, note, column, modifier.onGloballyPositioned { rowAt[0] = it }) {
+    RowFrame(title, note, modifier.onGloballyPositioned { rowAt[0] = it }) {
         // over the row itself the finger offers no cell
         val offRow: (Offset) -> Offset? = { w ->
             val r = rowAt[0]?.takeIf { it.isAttached }
@@ -95,23 +90,7 @@ internal fun HudDeployRow(
         val auto: @Composable () -> Unit = {
             if (prompt.redeploy) AutoCard("✓", Tr.t("ui.hud.deploy.keep"), "hud-deploy-rest", onRest) else AutoCard("⚡", Tr.t("ui.hud.deploy.auto"), "hud-deploy-rest", onRest)
         }
-        if (column) {
-            // the ids of the tokens, the gun batteries' last
-            val tokens = prompt.remaining.filter { view.model(it.id) != null }.map { it.id } + (if (prompt.batteries > 0) listOf(GUN_TOKEN) else emptyList())
-            Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (pair in tokens.chunked(2)) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    for (id in pair) key(id) {
-                        if (id == GUN_TOKEN) GunToken(prompt.batteries, picked == null, dragging == GUN_TOKEN, onPickGun, gunDrag, offRow)
-                        else {
-                            val m = prompt.remaining.first { it.id == id }
-                            DeployToken(view.model(id)!!, m, m == picked, dragging == id, { onPick(m) }, drag, offRow)
-                        }
-                    }
-                }
-            }
-            // in the right cell of the two, at the end
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { Spacer(Modifier.width(HudLayout.DEPLOY_TOKEN_W)); auto() }
-        } else Row(Modifier.fillMaxWidth().weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.fillMaxWidth().weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             LazyRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(prompt.remaining, key = { it.id }) { m ->
                     view.model(m.id)?.let { mv ->
@@ -125,46 +104,36 @@ internal fun HudDeployRow(
     }
 }
 
-/** The row's panel: [note] (or [title]) over [content]; [column] as in [HudDeployRow]. */
+/** The row's panel: [note] (or [title]) over [content]. */
 @Composable
-private fun RowFrame(title: String, note: String, column: Boolean, modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
+private fun RowFrame(title: String, note: String, modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
     val shape = RoundedCornerShape(6.dp)
     Column(
-        modifier.let { if (column) it else it.height(HudLayout.DEPLOY_ROW_H) }.clip(shape).background(P.iron.copy(alpha = 0.95f), shape).border(1.dp, P.gold, shape)
+        modifier.height(HudLayout.DEPLOY_ROW_H).clip(shape).background(P.iron.copy(alpha = 0.95f), shape).border(1.dp, P.gold, shape)
             .padding(horizontal = 6.dp, vertical = 4.dp),
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         Text(note.ifEmpty { title }, color = if (note.isNotEmpty()) P.crimson else P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold,
-            maxLines = if (column) 3 else 1, lineHeight = 12.sp, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth().testTag("hud-deploy-note"))
+            maxLines = 1, lineHeight = 12.sp, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth().testTag("hud-deploy-note"))
         content()
     }
 }
 
 /**
  * APP-236: the deployment row's panel while you pick the model to activate: [models] are those that still can, [picked] the one previewed
- * (a tap on a token previews it, [onPick]) and "Activate" ends the row. The same [column] in landscape.
+ * (a tap on a token previews it, [onPick]) and "Activate" ends the row.
  */
 @Composable
 internal fun HudPickRow(
     models: List<tc.engine.play.ModelView>, picked: Int?, note: String, onPick: (Int) -> Unit, onActivate: () -> Unit,
-    modifier: Modifier = Modifier, column: Boolean = false,
+    modifier: Modifier = Modifier,
 ) {
     val at = models.indexOfFirst { it.id == picked }
     @Composable fun token(mv: tc.engine.play.ModelView) =
         RowToken(mv, mv.id == picked, false, Modifier, { onPick(mv.id) }, Modifier.testTag(if (mv.id == picked) "pick.unit.${mv.id}" else "pick.other.${mv.id}"))
     val go = Tr.t("ui.hud.activate")
-    RowFrame(Tr.t("ui.game.pick.title"), note, column, modifier) {
-        if (column) {
-            val scroll = rememberScrollState()
-            Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (pair in models.chunked(2)) {
-                    val seen = remember { BringIntoViewRequester() }
-                    LaunchedEffect(picked) { if (pair.any { it.id == picked }) seen.bringIntoView() }
-                    Row(Modifier.bringIntoViewRequester(seen), horizontalArrangement = Arrangement.spacedBy(6.dp)) { for (mv in pair) key(mv.id) { token(mv) } }
-                }
-            }
-            RowButton(go, "pick.activate", onActivate, Modifier.fillMaxWidth())
-        } else Row(Modifier.fillMaxWidth().weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    RowFrame(Tr.t("ui.game.pick.title"), note, modifier) {
+        Row(Modifier.fillMaxWidth().weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             val list = rememberLazyListState()
             // the previewed one is brought into the row, as when it is tapped on the table or stepped to with Tab
             LaunchedEffect(picked) {

@@ -107,7 +107,7 @@ class SelectionTest {
         press("sheet.close")
         until("the panel and ▶ are back") { settle(); shown("hud-stats") && shown("pick.activate") && !shown("hud-sheet") }
         assertFalse("no action bar while picking", shown("hud-actionbar"))
-        // in portrait the sheet takes the bar's place, and a tap on the table only closes it (APP-191)
+        // the sheet takes the row's place, and in portrait a tap on the table only closes it (APP-191)
         val root = box("game.root")!!
         if (root.height > root.width) {
             press("stats.full")
@@ -321,6 +321,8 @@ class SelectionTest {
         do {
             rule.onAllNodesWithText("⤢", useUnmergedTree = true)[0].performClick(); settle(); settle()
             at = focus!!.project!!(listOf(id)).single().let { (x, y) -> Offset(x, y) }
+            // APP-254: a tap on the roll strip, under the panel in landscape, would open the roll
+            if (box("hud-roll")?.contains(at) == true) { Thread.sleep(100); continue }
             rule.onNodeWithTag("game.root").performTouchInput { click(at) }
             settle(); settle()
         } while (d.panel() == was && System.currentTimeMillis() < end)
@@ -388,8 +390,10 @@ class SelectionTest {
         for (m in listOf(d.view.models.first { it.mine && it.id != me }, d.view.models.first { !it.mine })) {
             keep.tap(d, m.id)
             assertEquals(m.name, d.panel()); keep.clear(m.id)
+            // in landscape the panel at the top centre may stand over the next one while the whole field shows (APP-254)
+            if (m.mine && box("game.root")!!.let { it.width > it.height }) { press("stats.close"); settle() }
         }
-        // on a small screen in landscape the panel of a unit at the other side may stand over the active one; Close comes first there
+        // on a small screen in landscape the panel may stand over the active one; Close comes first there
         if (box("game.root")!!.let { it.height > it.width }) { keep.tap(d, me); assertNull("the active unit is lifted", d.panel()) }
         else { press("stats.close"); settle(); assertNull("Close", d.panel()) }
         assertEquals("a tap that only opens the panel sends nothing", emptyList<Any>(), d.sent)
@@ -439,6 +443,23 @@ class SelectionTest {
         rule.waitForIdle(); settle()
         assertFalse("nothing waits any more", shown("hud-place"))
     }
+
+    /** APP-254: in landscape the row lies over the map's lower edge; the table is dragged up until the place nearest that edge is clear of it, and it is chosen. */
+    private fun checkLowestPlace() {
+        val s = start(true); val p = s.prompt as Prompt.Deploy
+        val cell = p.zones.getValue(p.remaining.first().id).filter { it.x in 3..4 }.maxByOrNull { it.y }!!
+        val root = box("game.root")!!; val row = box("hud-deploy")!!
+        fun at() = keep.focus!!.spot!!(cell)!!.let { (x, y) -> Offset(x, y) }
+        repeat(4) { if (at().y >= row.top) {
+            rule.onNodeWithTag("game.root").performTouchInput { down(Offset(root.width / 2, root.height * 0.6f)); for (i in 1..10) moveBy(Offset(0f, -root.height * 0.04f)); up() }
+            settle()
+        } }
+        assertTrue("$cell at ${at()} is clear of $row", at().y < row.top - 4 * rule.density.density)
+        rule.onNodeWithTag("game.root").performTouchInput { click(at()) }; settle()
+        assertTrue("it waits for the tick", shown("hud-place")); assertSame(p, s.prompt)
+    }
+    @Test @Config(qualifiers = "w640dp-h360dp-land") fun theLowestPlaceIsClearOfTheRowAt640x360() = checkLowestPlace()
+    @Test @Config(qualifiers = "w800dp-h360dp-land") fun theLowestPlaceIsClearOfTheRowAt800x360() = checkLowestPlace()
 
     /** APP-252: over a place it cannot take the ghost is red, and lifting the finger there places nothing; over a green cell it waits for ✔. */
     @Test fun aModelCarriedToAPlaceItCannotTakeIsNotPlaced() {
