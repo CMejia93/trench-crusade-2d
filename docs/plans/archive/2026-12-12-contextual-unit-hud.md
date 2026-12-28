@@ -149,8 +149,11 @@ Written against commit 48b0027 by the planner. APP-80 to APP-91 (2026-12-17) rem
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
 | 1 | 2026-12-15T02:19:11-05:00 | 2026-12-15T03:46:13-05:00 | 1h 27m | 869ce0e | H4 and H6 done; left: H7 (waits for phone check APP-54) |
+| 2 | 2026-12-28T12:30:31-05:00 | 2026-12-28T12:49:45-05:00 | 19m | c6e07c42 (PR 350) | done: H7 |
 
-Started 2026-12-15T02:19:11-05:00 · Resolved 2026-12-15T03:46:13-05:00 · Elapsed 1h 27m · Active 1h 27m
+Started 2026-12-15T02:19:11-05:00 · Resolved 2026-12-28T12:49:45-05:00 · Elapsed 13d 10h · Active 1h 46m
+
+Stale check (session 2): the panels had grown since the plan (APP-182, APP-255, APP-260 gave the full-screen map its own ways); no step changed.
 
 ## Outcome (2026-12-15): APP-28
 - **Intent:** choices in the middle of a roll no longer open the drawer over the map, and the HUD works in portrait.
@@ -158,3 +161,12 @@ Started 2026-12-15T02:19:11-05:00 · Resolved 2026-12-15T03:46:13-05:00 · Elaps
 - **Tests:** `HudLayoutTest` covers the sheet while deploying in both orientations, and which prompts it takes. Full run: 1601 tests, 0 failed, and TemplateSynergyTest passed.
 - **Choices made while Christian was away:** the sheet takes 42% of the height in landscape and 40% in portrait; in landscape its buttons sit beside the list; Game Over still opens the drawer.
 - **Left out:** H7, removing the Classic layout. **Phone test:** 07 APP-54, steps 10 and 11.
+
+## Outcome (2026-12-28): APP-28 H7
+- **Intent:** one match layout, the full-screen map; the Classic panels and their switch go.
+- **Gate:** H7 waited for phone check APP-54, of which only step 8 (👁 while aiming at a point) had no result. Christian chose on 2026-12-28 to remove the layout without waiting; step 8 stays open in 07 and checks only the full-screen map.
+- **Applied solution (c6e07c42, PR 350):** gone are `Sidebar`, `LogPanel`, `CastFlow` and the other pieces only they drew, `Settings.hudLayout` and its Options row, the map's own button column with its compass, the "Aim at" bar, `classicCtl` and the target helpers of the old panel (`aimsShot`, `rangedCasts`, `eyeCast`, `eyeOption`, `pointToTarget`). `ActionBody` and `Footer` hold only what the prompt sheet shows. 70 texts nothing shows any more left both catalogs. A phone that had the switch off gets the full-screen map. No roster rail was left over.
+- **Tests:** the app tests (590) and the engine's text tests (38) pass; the tests of the removed code went with it.
+- **Different from the plan:** the terrain legend (the `?` button) went too: only the Classic layout opened it, the HUD dropped it in APP-87. So did the speed button inside a match; the speed stays in Options.
+- The last commit with the Classic layout is tagged `pre-hud` (2ed633c6).
+- **Phone test:** 07 APP-54, step 8.

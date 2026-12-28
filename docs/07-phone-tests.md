@@ -78,7 +78,7 @@ From: the APP-39 L1 commit.
 1. Options > Show timings on. Play a game in 2D and Dash 6" with one of your models. Expect: a box at the left edge of the screen that keeps your last 4 actions (a tap on it copies them, so you can paste them), with lines such as "Dash: moves after N ms · animation waits N ms · N snapshots N ms · next choice after N ms (built in N ms)". Send the numbers for a Dash, a Move and a Shoot. One screenshot after the three is enough. A Dash waits about 3 seconds for its dice on purpose (APP-73): count its numbers from the moment the dice land.
 2. Repeat in 3D and send those numbers too.
 
-### APP-54: the tactical HUD on the phone (also APP-28 H3-H5). **Gate: APP-28 H7 deletes the Classic layout only after this passes.**
+### APP-54: the tactical HUD on the phone (also APP-28 H3-H5). Only step 8 is left.
 From: APP-28 (a4a2eef, 91de339), APP-48 to APP-53 (86323a0 ... 3ed09d3), APP-80 to APP-91 (a44d98f ... 45e41ea). Landscape first, then portrait.
 1. With many models, pick a unit. Expect: the base of each model that can still activate is filled in its side's colour, the others show only the ring; a tap on one of yours marks it in the panel of units, and ▶ Activate there activates it (APP-236). The scoreboard (bottom right in landscape; at the top centre under the Menu row in portrait, with the Turn as its header) and the Turn panel (bottom left in landscape) never touch the camera buttons at the top right. In portrait too, the camera buttons sit in the top right corner, level with ☰, and the ☰ row ends before them.
 2. Activate a model and arm an attack so the target card shows. Expect: the action bar is centred on the screen with buttons of one size; in landscape it ends before the scoreboard, or the scoreboard and the Turn panel sit above it when the bar is wide; in portrait the scoreboard is at the top centre. The target card meets neither.
@@ -88,7 +88,7 @@ From: APP-28 (a4a2eef, 91de339), APP-48 to APP-53 (86323a0 ... 3ed09d3), APP-80 
 6. Watch the camera follow a shot in 3D and in 2D, once with the shooter and target on a diagonal. Expect: the two models fill most of the screen between the top row and the bottom edge, never under the camera buttons or the roll strip. (APP-141) In 3D, do it once with the shooter or the target behind a wall. Expect: the wall opens in a wide round hole and the model in it is sharp and in its own colours, not a blue or red shape. (APP-100)
 7. Long-press a model in landscape and in portrait. Expect: its full status covers most of the screen in both, with ✕ at the top left; the dice history (🎲) does the same (APP-255).
 8. In 3D, aim a point ACTION and tap 👁. Expect: the camera buttons at the top right shrink to ⤢ alone, and at the upper left, under the Menu row (which stays), a small map shows your model and the way it looks.
-9. Options > "Full-screen map (tactical HUD)" off. Expect: the Classic layout still works with its own buttons (this is the fallback H7 removes).
+9. (Passed 2026-12-21; the Classic layout and its switch are gone since APP-28 H7, 2026-12-28.)
 10. Deploy by hand, then get asked a choice in the middle of a roll. Expect: in landscape a sheet slides in from the left, under the Menu row, and in portrait from the bottom (APP-180), with the choices, not the drawer; ▾ folds it to "Your choice ▴", and the map beside or above it can still be tapped.
 11. Do step 10 in portrait, then activate a model and arm an attack. Expect: every button can be reached and read; the action bar wraps onto a second line instead of running off the screen.
 
@@ -101,7 +101,7 @@ From: APP-28 (a4a2eef, 91de339), APP-48 to APP-53 (86323a0 ... 3ed09d3), APP-80 
 - Steps 9 to 11: not run.
 - Step 10, Christian, 2026-12-21: works, but in landscape the sheet should slide in from the left (done, APP-180; re-run step 10 on the next build).
 
-**Results on 0.2.797, Christian, 2026-12-21:** steps 4 to 7 and 9 to 11 pass (1 to 3 passed before). Step 8 (point action in the Eye view) was skipped: **only step 8 is left.** Note on step 9: switching the HUD option in the middle of a match only took effect in a new match; not planned for a fix, since APP-28 H7 removes the Classic layout.
+**Results on 0.2.797, Christian, 2026-12-21:** steps 4 to 7 and 9 to 11 pass (1 to 3 passed before). Step 8 (point action in the Eye view) was skipped: **only step 8 is left.** Note on step 9: switching the HUD option in the middle of a match only took effect in a new match; no fix needed, since APP-28 H7 removed the Classic layout.
 
 ### APP-38: unit sprites on the 3D table (APP-36 S0-S4). **Gate: APP-36 S5 tuning works from this.**
 From: the APP-36 commit.
