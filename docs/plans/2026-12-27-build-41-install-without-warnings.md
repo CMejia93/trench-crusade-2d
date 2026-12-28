@@ -85,9 +85,15 @@ Use B now, and C for the Android app on his own phones. Look at D again when a d
 - **P2 step 1, the key check, is done:** the stable key is RSA, 4096 bits. The native libraries are aligned for 16 KB pages, as Play asks.
 - **P2 step 2, where the `.aab` is:** Actions > Release > the newest run that published > Artifacts > `play-bundle-<version>` (kept 30 days).
 
+## Amendment (2026-12-27, Christian: no Google Play yet, undo P1)
+- **P1 is reverted:** releases are debug builds again, signed with the same stable key, so they install over 0.2.1234 to 0.2.1254, which were release builds. The item is on hold until Christian says so.
+- **To start again:** revert the commit "BUILD-41 P1 undone" (it brings PR 308 back whole), then repeat P1's checks. The R8 pin in the root `build.gradle.kts` belongs to it: without it a release build crashes as a match opens, unless the Android plugin is newer by then.
+- **BUILD-42 (finding) is dropped with it:** only release builds need it. If P1 comes back, `release.yml` should also install the APK on an emulator before publishing, fail on `dex2oat64: Verification error` in logcat at the install, and open a match (about 3 minutes a release).
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
 | P1 | 2026-12-27T10:22:35-05:00 | 2026-12-27T11:32:29-05:00 | 1h 09m | e09144e2 (PR 308) | part: P1; amended |
+| P1 undone | 2026-12-27T21:40:56-05:00 | 2026-12-27T21:41:16-05:00 | 0h 00m | the commit "BUILD-41 P1 undone" | wait: Christian |
 
 P1's checks, on GitHub's Android 14 emulator: the new APK has the same SHA-256 key as v0.2.1217 and is not debuggable; installed over v0.2.1217 the saved warband stayed; three matches opened, 2D and 3D switched, no crash; Android's verifier rejects no class (one with the old R8). Not checked: how the 3D table looks, since that emulator draws it white with the old APK too.
