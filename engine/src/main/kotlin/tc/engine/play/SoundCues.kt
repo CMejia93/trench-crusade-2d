@@ -40,7 +40,7 @@ object SoundCues {
         for (b in fx.beats) for (s in b.steps) if (s.land > s.start) { out += Cue("dice-roll", s.start); out += Cue("dice-land", s.land) }
         val action = when (val m = fx.motion) {
             is Motion.Activate -> emptyList()
-            is Motion.Travel -> travel(m, view, fx.actMs)
+            is Motion.Travel -> travel(m, view, board, fx.actMs)
             is Motion.Strike -> strike(m, view, board, fx.actMs, fx.id)
             is Motion.Special -> listOf(Cue(name(m.fx), 0))
         }
@@ -99,10 +99,10 @@ object SoundCues {
         return out
     }
 
-    private fun travel(m: Motion.Travel, view: ViewState, ms: Int): List<Cue> {
-        val inches = FxPose.travelInches(m)
-        if (inches <= 0f || ms <= 0) return emptyList()
+    private fun travel(m: Motion.Travel, view: ViewState, board: Board, ms: Int): List<Cue> {
         val who = view.models.firstOrNull { it.id == m.actor }
+        val way = FxPose.way(board, m, who?.baseMm ?: 25, who?.heightMm ?: 0, who?.flying == true)
+        if (way.total <= 0f || ms <= 0) return emptyList()
         if (m.kind.startsWith("forced")) return listOf(Cue("shoved", 0))
         val out = ArrayList<Cue>()
         if (m.kind == "charge") out += Cue("charge", 0)
@@ -110,9 +110,10 @@ object SoundCues {
         if (who?.status == Status.DOWN) return out
         val foot = if ((who?.baseMm ?: 0) >= HEAVY_MM) "step-heavy" else "step"
         // the feet follow the figure, which does not walk at one pace ([FxPose.travelEase]): read its place every few ms
+        // (APP-261: up or down a wall it goes nowhere over the ground, so no foot comes down)
         var next = STEP_INCHES / 2; var last = -STEP_GAP_MS
         for (at in 0 until ms step TICK_MS) {
-            val gone = FxPose.travelEase(m.kind, at.toFloat() / ms) * inches
+            val gone = way.at(FxPose.travelEase(m.kind, at.toFloat() / ms)).walked
             if (gone < next || at - last < STEP_GAP_MS) continue
             out += Cue(foot, at, 0.7f); last = at
             while (next <= gone) next += STEP_INCHES

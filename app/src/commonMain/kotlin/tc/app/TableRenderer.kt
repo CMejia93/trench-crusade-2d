@@ -129,12 +129,11 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
     private fun posed(st: Standee, p: Play): Pair<tc.engine.play.V3, tc.engine.play.Pose>? {
         if (!p.involves(st.id)) return null
         val m = playView.models.firstOrNull { it.id == st.id } ?: return null
-        val pose = tc.engine.play.FxPose.pose(m, playView, p.motion, p.t())
+        val pose = tc.engine.play.FxPose.pose(m, playView, p.motion, p.t(), p.board)
         val f = tc.engine.play.TableSprites.standee(st.id, p.board, pose.x.toDouble(), pose.z.toDouble(), m.baseMm, up = m.pos.up).foot
         // APP-45: a mover's feet follow the ground along its path (ramps, climbs at the wall face, drops), and a FLYING model arcs over what it crosses
-        val mv = p.motion as? tc.engine.sim.Motion.Travel
-        val y = if (mv != null && mv.actor == st.id && mv.path.size > 1)
-            tc.engine.play.FxPose.travelHeight(p.board, mv, tc.engine.play.FxPose.travelEase(mv.kind, p.t()), m.flying, m.baseMm).toDouble() else f.y
+        // (APP-261: at walking pace, beside the wall)
+        val y = pose.y?.toDouble() ?: f.y
         return tc.engine.play.V3(f.x, y + pose.lift, f.z) to pose
     }
 

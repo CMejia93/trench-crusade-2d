@@ -1,7 +1,9 @@
 package tc.engine.play
 
+import tc.engine.sim.Board
 import tc.engine.sim.Motion
 import tc.engine.sim.Pos
+import tc.engine.sim.Terrain
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -49,5 +51,34 @@ class MovePaceTest {
             assertEquals(760, travelBase(m, false), kind)
         }
         assertEquals(0, travelBase(Motion.Travel(1, listOf(Pos(0, 0)), "dash"), false), "no way left to walk")
+    }
+
+    // ---------- APP-261: a climb takes as long as walking the same inches ----------
+    /** One row of cells with these heights. */
+    private fun row(vararg h: Int, ladders: Set<Pos> = emptySet()) = Board(h.size, 1, List(h.size) { Terrain.OPEN }, h.toList(), ladders = ladders)
+    private fun walk(cells: Int, kind: String = "move", back: Boolean = false) = Motion.Travel(1, (0..cells).map { Pos(if (back) cells - it else it, 0) }, kind)
+    private fun time(b: Board, m: Motion.Travel, byAi: Boolean = false) = travelBase(m, byAi, FxPose.way(b, m))
+
+    @Test fun `a climb takes as long as walking the same inches`() {
+        // 3" walked, 3" climbed, 3" walked (25 mm: it climbs half an inch before the edge, so the wall's edge is 3.5" on)
+        val b = row(0, 0, 0, 0, 3, 3, 3); val flat = row(0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+        for (kind in listOf("move", "dash")) for (ai in listOf(false, true)) assertEquals(time(flat, walk(9, kind), ai), time(b, walk(6, kind), ai), "$kind $ai")
+        val w = FxPose.way(b, walk(6)); near(9f, w.total, "as 9\" walked")
+        assertEquals(3f, w.at(1 / 3f).walked, 0.01f, "a third over the ground"); assertEquals(3f, w.at(2 / 3f).walked, 0.01f, "a third up"); assertEquals(1.5f, w.at(0.5f).y, 0.01f, "half way up in the middle")
+        near(6f, FxPose.travelInches(walk(6)), "the inches of the history are those over the ground")
+    }
+
+    @Test fun `a drop takes a third of a climb, a ladder down as long as up, a step of 1 inch nothing`() {
+        val b = row(0, 0, 0, 0, 3, 3, 3)
+        near(7f, FxPose.way(b, walk(6, back = true)).total, "3\" down is an inch's time")
+        near(9f, FxPose.way(row(0, 0, 0, 0, 3, 3, 3, ladders = setOf(Pos(4, 0))), walk(6, back = true)).total, "down a ladder")
+        near(6f, FxPose.way(row(0, 0, 1, 1, 0, 0, 0), walk(6)).total, "steps of 1\"")
+    }
+
+    @Test fun `the 10 inch cap is for the ground, and a part that only climbs still plays`() {
+        val b = Board(21, 1, List(21) { Terrain.OPEN }, List(21) { if (it > 15) 3 else 0 })
+        near(13f, FxPose.way(b, walk(20)).total, "10\" and the 3\" climbed")
+        val up = Motion.Travel(1, listOf(Pos(3, 0), Pos(4, 0)), "move", listOf(tc.engine.sim.Pt(400, 50), tc.engine.sim.Pt(400, 50)))
+        assertEquals(0f, FxPose.travelInches(up)); near(3f, FxPose.way(row(0, 0, 0, 0, 3), up).total, "3\" up and nowhere else")
     }
 }

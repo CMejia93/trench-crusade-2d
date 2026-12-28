@@ -71,7 +71,7 @@ private fun travelEase(kind: String, t: Float): Float = FxPose.travelEase(kind, 
 /** When the blow or shot lands, as a part of the animation. */
 internal fun impactAt(fx: StrikeFx): Float = FxPose.impactAt(fx)
 /** Where model `m` is drawn (cell coordinates of the middle of its cell) while `anim` plays: see [FxPose.centre]. */
-internal fun fxCentre(m: ModelView, view: ViewState, anim: Motion?, t: Float): Offset = FxPose.centre(m, view, anim, t).let { Offset(it.first, it.second) }
+internal fun fxCentre(m: ModelView, view: ViewState, anim: Motion?, t: Float, board: tc.engine.sim.Board? = null): Offset = FxPose.centre(m, view, anim, t, board).let { Offset(it.first, it.second) }
 
 // ---------------------------------------------------------------- travel
 
@@ -83,23 +83,26 @@ private fun travelLabel(kind: String, cells: Int) = when (kind) {
     else -> Tr.t("ui.fx.move", "cells" to cells)
 }
 
-internal fun DrawScope.drawTravelFx(anim: Motion.Travel, view: ViewState, c: Float, t: Float, paint: TextPen) {
+internal fun DrawScope.drawTravelFx(anim: Motion.Travel, view: ViewState, c: Float, t: Float, paint: TextPen, board: tc.engine.sim.Board) {
     val a = view.models.firstOrNull { it.id == anim.actor } ?: return
     val te = travelEase(anim.kind, t)
     val side = SideColors.of(a)
     // MOVE-14: along the line the base walked, in inches
     fun at(k: Float) = FxPose.along(anim, k).let { Offset(it.first * c, it.second * c) }
-    val here = at(te)
+    // APP-261: where the figure is by now: it waits beside a wall while it climbs
+    val way = FxPose.way(board, anim, a.baseMm, a.heightMm, a.flying)
+    fun played(k: Float) = way.at(k).let { Offset(it.x * c, it.z * c) }
+    val here = played(te)
     val back = unit(here, at(0f)).let { if (dist(here, at(0f)) < 1f) Offset(0f, 0f) else it }
     val inches = FxPose.travelInches(anim)
     val total = kotlin.math.ceil(inches).toInt().coerceAtLeast(1)
     val r = c * 0.38f * (a.baseMm.coerceAtLeast(25) / 25f)
-    val passed = te * total
+    val passed = if (inches > 0f) way.at(te).walked / inches * total else 0f
     when (anim.kind) {
         "dash" -> {
             // afterimages of the token and long speed lines behind it
             for (g in 1..3) {
-                val gp = at((te - g * 0.07f).coerceAtLeast(0f))
+                val gp = played((te - g * 0.07f).coerceAtLeast(0f))
                 drawCircle(side.copy(alpha = 0.32f / g), r, gp)
             }
             val pv = perp(back)
