@@ -22,7 +22,7 @@ object ScenarioBrief {
             add(Tr.t("scenario.brief.relics_leave", "a" to numbers(r, 1), "b" to numbers(r, 2)))
         }
         if (r.force.roles) add(Tr.t("scenario.brief.roles"))
-        if (r.force.halved != HalvedForce.NONE) add(Tr.t(if (r.force.halved == HalvedForce.DEFENDER) "scenario.brief.halved_defender" else "scenario.brief.halved_attacker"))
+        if (r.force.halved != HalvedForce.NONE) add(Tr.t(when (r.force.halved) { HalvedForce.DEFENDER -> "scenario.brief.halved_defender"; HalvedForce.BOTH -> "scenario.brief.halved_both"; else -> "scenario.brief.halved_attacker" }))
         r.mines?.let { add(Tr.t("scenario.brief.mines", "n" to it.markers, "live" to it.live, "reach" to it.reach)) }
         r.sections?.let { add(Tr.t("scenario.brief.sections_a", "n" to it.count, "vp" to it.takenVp, "alone" to it.clearedVp)); add(Tr.t("scenario.brief.sections_d", "vp" to it.heldVp, "alone" to it.aloneVp)) }
         r.dragon?.let {
@@ -36,6 +36,10 @@ object ScenarioBrief {
         r.crates?.let {
             add(Tr.t("scenario.brief.crates")); add(Tr.t("scenario.brief.crates_carry")); add(Tr.t("scenario.brief.crates_gun"))
             add(Tr.t("scenario.brief.crates_vp", "drawn" to it.drawnVp, "destroyed" to it.destroyedVp, "escaped" to it.escapedVp))
+        }
+        r.pits?.let {
+            add(Tr.t("scenario.brief.pits", "n" to it.samples)); add(Tr.t("scenario.brief.pits_volatile")); add(Tr.t("scenario.brief.samples"))
+            add(Tr.t("scenario.brief.samples_vp", "vp" to it.vp)); add(Tr.t("scenario.brief.infiltrators_pits", "n" to it.infiltratorGap))
         }
         if (r.outVp > 0) add(Tr.t("scenario.brief.out", "vp" to r.outVp))
         if (r.deployCap > 0) add(Tr.t(if (r.attackerCapD3) "scenario.brief.cap_roles" else if (r.bigBasesCountTwo) "scenario.brief.cap_big" else "scenario.brief.cap", "n" to r.deployCap))
@@ -68,6 +72,7 @@ object ScenarioBrief {
         "Death From Above" to 93, "Elite Hunter" to 93, "No Escape" to 93, "Personal Revenge" to 93,
         "Reaper" to 93, "Risk It All" to 93, "The Real Killer" to 93, "Trench Raider" to 93,
         "Meat-Grinder" to 85, "No Stone Left Unturned" to 85, "Over the Enemy Line" to 85, "Supply Run" to 85,
+        "For Science" to 91, "Ichor Frenzy" to 91, "Sadistic Wretch" to 91, "Splash Back" to 92, "Vial Thief" to 92,
         "Back to the Mud" to 97, "Castle Raider" to 97, "Down with You" to 97, "King of the Hill" to 97,
     )
     /** Death From Above is printed in II, IX and XI: the table names the page of the scenario played. */

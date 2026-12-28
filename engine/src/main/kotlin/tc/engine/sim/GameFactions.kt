@@ -131,8 +131,10 @@ internal fun GameState.lanxPull(m: ModelState, rng: Rng) {
             val here = cheb(t.pos, m.pos)   // the pull steps cell by cell towards the carrier
             val next = board.neighbors(t.pos).filter { n -> board.passable(n) && !crowded(n, t) && fits(n, t) && !board.dangerous(n) && !climbs(t.pos, n, t) && !falls(t.pos, n, t) && cheb(n, m.pos) < here }
                 .minWithOrNull(compareBy({ cheb(it, m.pos) }, { Math.abs(it.x - m.pos.x) + Math.abs(it.y - m.pos.y) })) ?: break
+            val pit = insidePit(t)
             if (!forcedStep(t, next, rng)) break
             moved++
+            if (forcedIntoPit(t, pit, m.side, rng)) break
         }
         if (moved > 0) note(tc.engine.play.LogText.DETAIL + Tr.t("log.factions.irresistible_delights_is_drawn_toward", "t" to name(t), "moved" to moved, "m" to name(m)))
     }

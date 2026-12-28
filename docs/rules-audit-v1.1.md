@@ -166,3 +166,8 @@ Where the book is silent or at odds with itself, the app does this.
 - **V, the Gun Battery (p.84).** Either side may fire it, with no limit for a Turn. It has no body of its own.
 - **V, King of the Hill (p.85).** The roof of the wagon and the ground under the bridge do not count.
 - **V, Meat-Grinder (p.85).** The shot itself takes the enemy Out of Action, not a Fall after it.
+- **VIII, in contact with a pit (p.91).** Judged when the ACTION is taken, so a Move away from a pit gives the BLOOD MARKER and a Move up to it does not. No marker if that ACTION took the last sample. The rest of a Move, a second shot or a second strike of the same ACTION is no new one.
+- **VIII, forced into a pit (p.91).** The base reaches inside it, not just beside it. Sadistic Wretch goes to the side that forced the move.
+- **VIII, the samples (p.91).** Carrying them stops no other ACTION. A model that goes Out of Action leaves them where it was; one that is Down keeps them. Picking up, stealing and securing take all there are.
+- **VIII, the long edge (p.91).** The outer edge of either zone; as in V, "in contact" allows 1/2".
+- **VIII, For Science and Vial Thief (p.92).** For Science counts what one model secured over the whole game. A model stays a thief until it carries no samples.

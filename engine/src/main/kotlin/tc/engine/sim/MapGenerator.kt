@@ -51,7 +51,7 @@ data class MapProfile(
         fun forLayout(l: MapLayout): MapProfile {
             val base = listOf(LEGACY_43x37, SQUARE_36, SQUARE_48).firstOrNull { it.width == l.w && it.height == l.h } ?: LEGACY_43x37.copy(id = "custom", playW = l.w - 2 * l.zone, playH = l.h, zone = l.zone)
             val markers = Maps.board(l).objectiveFeatures.size
-            return base.copy(objectiveFeatures = markers, strictTables = l in Maps.places || l === Maps.armouredTrain || l.profileId == SQUARE_36.id || l.profileId == SQUARE_48.id)
+            return base.copy(objectiveFeatures = markers, strictTables = l in Maps.places || l === Maps.armouredTrain || l === Maps.weepingQuarry || l.profileId == SQUARE_36.id || l.profileId == SQUARE_48.id)
         }
     }
 }

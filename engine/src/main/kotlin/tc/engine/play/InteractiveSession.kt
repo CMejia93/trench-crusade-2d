@@ -337,7 +337,9 @@ import kotlin.concurrent.Volatile
     /** SCENARIOS-24, a Mine Marker: live (true) or a dud (false), for the side that set it up and once it is revealed; null while you do not know. */
     val live: Boolean? = null,
     /** SCENARIOS-25: a wagon's door that is unlocked; and the id of the model that carries a crate, which is then shown where that model stands (-1: nobody). */
-    val open: Boolean = false, val carrier: Int = -1)
+    val open: Boolean = false, val carrier: Int = -1,
+    /** SCENARIOS-27: the Ichor Sample Markers in a pit, in a pile or on the model that carries them. */
+    val count: Int = 0)
 
 @Serializable data class ViewState(
     val turn: Int, val maxTurns: Int, val scenarioName: String, val models: List<ModelView>,
@@ -1918,7 +1920,7 @@ class InteractiveSession(
             picks = picks, picksTheirs = picksTheirs,
             markers = g.scene.markers.filter { !it.gone }.map { k ->
                 val by = if (k.carrier >= 0) g.model(k.carrier) else null; val at = by?.at ?: k.at
-                MarkerView(k.kind, k.number, at.x / 100f, at.y / 100f, at.cell, if (by != null) (if (by.side == side) 0 else 1) else if (k.claimedBy < 0) -1 else if (k.claimedBy == side) 0 else 1, (if (by != null) g.standing(by.pos, by) else k.height).toFloat(), open = k.open, carrier = k.carrier)
+                MarkerView(k.kind, k.number, at.x / 100f, at.y / 100f, at.cell, if (by != null) (if (by.side == side) 0 else 1) else if (k.claimedBy < 0) -1 else if (k.claimedBy == side) 0 else 1, (if (by != null) g.standing(by.pos, by) else k.height).toFloat(), open = k.open, carrier = k.carrier, count = k.count)
             } +
                 g.batteries.filter { it.anyones }.map { b -> MarkerView(tc.engine.sim.SceneMarkerKind.GUN, 1, b.centre.x / 100f, b.centre.y / 100f, b.centre.cell, height = g.board.heightAt(b.cells.first()).toFloat()) } +
                 g.mineMarkers().map { MarkerView(tc.engine.sim.SceneMarkerKind.MINE, it.number, it.at.x / 100f, it.at.y / 100f, it.at.cell, if (it.side == side) 0 else 1, it.height.toFloat(), it.live.takeIf { _ -> it.known || it.side == side }) },

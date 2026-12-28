@@ -21,6 +21,7 @@ internal fun GameState.setUpScene(rng: Rng, choose: (side: Int) -> ((ChoiceCard)
     settleRoles(rng, choose)
     placeRelics()
     setUpTrain()
+    setUpPits()
     setUpMines(rng, chooseCell)
     if (r.caches > 0) placeCaches(rng, chooseCell)
     if (r.deployCap > 0) for (s in 0..1) {

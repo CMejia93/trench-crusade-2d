@@ -273,8 +273,10 @@ object Deployment {
         // SCENARIOS-22: some scenarios keep special deployment away from their objectives (II, Rulebook p.80: 8"; XI, p.97: 3")
         val keepOff = g.scenario.rules.infiltratorGap
         fun clearOf(p: Pos) = keepOff == 0 || p in own || g.scenario.objectives.none { g.objectiveGap(it, m, Pt.centreOf(p)) <= keepOff + Geometry.EPS }
+        val pits = g.scenario.rules.pits      // SCENARIOS-27: VIII keeps it from the Ichor Pits (p.91: 6")
+        fun offPits(p: Pos) = pits == null || p in own || g.pitGap(m, Pt.centreOf(p)) > pits.infiltratorGap + Geometry.EPS
         val cells = (0 until b.width).flatMap { x -> (0 until b.height).map { y -> Pos(x, y) } }.filter { p ->
-            b.passable(p) && !b.dangerous(p) && g.standHeight(p, m) == 0 && !taken(g, p, m) && clearOf(p) &&
+            b.passable(p) && !b.dangerous(p) && g.standHeight(p, m) == 0 && !taken(g, p, m) && clearOf(p) && offPits(p) &&
                 foes.all { f -> g.gapIn(m, p, f, f.pos) >= 8 - Geometry.EPS && !g.seesAt(f, f.pos, m, p) } && unguarded(p) &&
                 (p in own || scouts.none { f -> g.gapIn(m, p, f, f.pos) < 16 - Geometry.EPS })
         }

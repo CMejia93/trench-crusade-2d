@@ -26,9 +26,10 @@ private fun side(s: Int) = 'A' + s
 
 /**
  * SCENARIOS-24: a side halves its ducats or its models (Rulebook p.82) and says which models play. [suggested]: the place in [halves] of the better one.
- * The answer ([ForceCard.answer]) is a list of numbers: the place in [halves], then the ids of the models that play.
+ * The answer ([ForceCard.answer]) is a list of numbers: the place in [halves], then the ids of the models that play. [side]: whose Force it is where both
+ * players halve theirs (SCENARIOS-32); -1 where only one does.
  */
-@Serializable data class ForceCard(val rows: List<ForceRow>, val halves: List<ForceHalf>, val suggested: Int) {
+@Serializable data class ForceCard(val rows: List<ForceRow>, val halves: List<ForceHalf>, val suggested: Int, val side: Int = -1) {
     fun rules(half: Int): ForcePick = halves[half].let { h -> ForcePick(rows.map { ForcePick.Candidate(it.id, it.cost, 0, it.elite, it.leader) }, h.ducats, h.models) }
     /** Why the models [ids] cannot be the Force under [half]; empty when they can. */
     fun problems(half: Int, ids: Collection<Int>): List<String> = rules(half).problems(ids)
@@ -59,12 +60,13 @@ internal fun GameState.forceCard(s: Int): ForceCard {
     fun half(byModels: Boolean, p: ForcePick) = ForceHalf(byModels, p.ducats, p.models, p.auto())
     val halves = listOf(half(false, ForcePick(all, maxOf(0, ForcePick.halvedDucats(all, total, rows.size).ducats - guns), rows.size)), half(true, ForcePick.halvedModels(all, total - guns, rows.size)))
         .filter { it.suggested.isNotEmpty() }
-    return ForceCard(rows, halves, halves.indices.maxBy { i -> halves[i].suggested.sumOf { id -> aiWorth(model(id)) } })
+    return ForceCard(rows, halves, halves.indices.maxBy { i -> halves[i].suggested.sumOf { id -> aiWorth(model(id)) } }, if (scenario.rules.force.halved == HalvedForce.BOTH) s else -1)
 }
 
 /**
  * Before anything else of the game: the roles, the sides of the table and the halved Force of a scenario that has one (IV, Rulebook p.82). A campaign has halved it
- * already ([ForceRules.attacker]). [force]: who picks the Force of a side; null for the AI.
+ * already ([ForceRules.attacker]). [force]: who picks the Force of a side; null for the AI. SCENARIOS-32: where both halve theirs (VIII, p.91) side A picks first, and
+ * nothing of it is shown, in the log or on the table, until side B has picked too.
  */
 internal fun GameState.settleForce(rng: Rng, choose: (side: Int) -> ((ChoiceCard) -> Int)?, force: (side: Int) -> ((ForceCard) -> List<Int>)?) {
     val r = scenario.rules
@@ -72,9 +74,12 @@ internal fun GameState.settleForce(rng: Rng, choose: (side: Int) -> ((ChoiceCard
     settleRoles(rng, choose)
     if (r.attackerLeft) leftSide = scene.attacker
     if (r.force.halved == HalvedForce.NONE || r.force.attacker >= 0) return
-    val s = if (r.force.halved == HalvedForce.ATTACKER) scene.attacker else 1 - scene.attacker
-    val card = forceCard(s)
-    val pick = force(s)?.invoke(card)?.takeIf { card.fits(it) } ?: card.auto
+    val sides = when (r.force.halved) { HalvedForce.BOTH -> listOf(0, 1); HalvedForce.ATTACKER -> listOf(scene.attacker); else -> listOf(1 - scene.attacker) }
+    val picks = sides.map { s -> val card = forceCard(s); Triple(s, card, force(s)?.invoke(card)?.takeIf { card.fits(it) } ?: card.auto) }
+    for ((s, card, pick) in picks) halveForce(s, card, pick)
+}
+
+private fun GameState.halveForce(s: Int, card: ForceCard, pick: List<Int>) {
     val plays = pick.drop(1).toSet()
     for (m in models.filter { it.side == s && (ownerOf(it) ?: it).id !in plays }) leaveOut(m)
     if (models.none { it.side == s && !it.benched && "piece-of-silver" in it.def.gear }) silver[s] = 0

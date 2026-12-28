@@ -43,6 +43,13 @@ class SceneState {
     /** V, King of the Hill: how many Activations running each model has ended by the train, by its id; and the ground that counts, looked for once. */
     internal val onHill = HashMap<Int, Int>()
     internal var trackBed: Set<Pos>? = null
+    /** VIII (Rulebook p.91-92): the samples each side has secured; those each model has, by its id; the models that carry samples they stole; the one whose Activation began inside a pit (-1: none). */
+    val secured = IntArray(2)
+    internal val securedBy = HashMap<Int, Int>()
+    internal val thieves = HashSet<Int>()
+    internal var rising = -1
+    /** VIII: the cells of each pit, looked for once. */
+    internal var pitCells: List<Set<Pos>>? = null
     /** VI: the Dragon Hunt ([DragonPlay]). */
     val hunt = DragonPlay()
 }
@@ -201,6 +208,7 @@ internal fun GameState.sceneKill(a: ModelState, w: tc.engine.data.WeaponDef, t: 
     if (a.id == scene.asset[s] && t.id in scene.marks[s]) { reveal(s, a); reveal(s, t); deed(s, "High Risk, High Reward", a) }
     if (fell) return
     trainKill(a, w, t)
+    pitKill(a, w, t)
     if (scenario.rules.sections != null) for (d in trenchDeeds(a, w, t, attackContext(a, w, t, dive = dive).range)) deed(s, d, a)
     if ("Castle Raider" in scenario.deedVp && melee && objectiveAt(t.pos) >= 0 && attackContext(a, w, t, dive = dive).targetInCover) deed(s, "Castle Raider", a)
     if ("Down with You" in scenario.deedVp && w.kind == WeaponKind.RANGED) {
@@ -219,6 +227,7 @@ internal fun GameState.sceneKillWorth(a: ModelState, w: tc.engine.data.WeaponDef
     if (r.dragon != null) return 12.0 * dragonKillVp(a, w, t, aPos, tPos)
     if ((r.secretPicks == SecretPicks.NONE && !r.hasMarkers && r.sections == null) || t.side == s) return 0.0
     if (r.crates != null) return trainKillWorth(a, w, t)
+    if (r.pits != null) return sampleKillWorth(a, w, t)
     if (r.hasMarkers) return 12.0 * markerKillVp(a, t, tPos)
     if (r.sections != null) return 12.0 * trenchDeeds(a, w, t, ctx.range).sumOf { scenario.deedVp.getValue(it) }
     val melee = w.kind == WeaponKind.MELEE; val dive = ctx.divingCharge; var n = 0
@@ -288,6 +297,7 @@ internal fun GameState.sceneGameEnd() {
     marksDown()
     scoreRaid()
     scoreCrates()
+    scoreSamples()
     fun score(s: Int, n: Int, key: String, vararg args: Pair<String, Any?>) { vp[s] += n; note(Tr.t(key, "side" to side(s), "vp" to n, *args)) }
     if (r.secretPicks == SecretPicks.MARKS) for (s in 0..1) {
         scene.marks[s].forEach { reveal(s, model(it)) }

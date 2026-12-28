@@ -213,6 +213,7 @@ object PieceCatalog {
             areas("swamp", g, 5..7, 4..5, setOf(5 to 4, 6 to 4, 7 to 5)) { w, h -> TP.swamp(w, h) },
             areas("lava", g, 4..6, 4..4, setOf(4 to 4, 6 to 4)) { w, h -> TP.lavaPool(w, h) },
             one("stream", g) { TP.stream(14, 3, 9) },
+            PieceEntry("ichor-pit", g, listOf(size("1", false) { TP.ichorPit() })),   // SCENARIOS-27
             PieceEntry("coal-heap", g, listOf(4, 5).map { w -> size("${w}x4") { TP.coalHeap(w) } }),
             // SCENARIOS-29
             PieceEntry("felled-tree", g, listOf(5, 7).map { n -> size("${n}x2") { BP.felledTree(n) } }), PieceEntry("great-crater", g, listOf(12, 9).map { n -> size("${n}x$n") { BP.greatCrater(n) } }),

@@ -282,6 +282,14 @@ class WholePiece private constructor(
                     for (y in listOf(top * 0.32, top * 0.68)) { box(len, len + 0.07, y, y + 0.2, -wid, wid, post); box(-len, len, y, y + 0.2, -wid - 0.07, -wid, post) }
                     box(-len - 0.08, -len + 0.1, 0.0, top, -wid - 0.08, -wid + 0.1, post)
                 }
+                // SCENARIOS-27: a kerb of quarry stone round the ichor, flat enough to step over, and a boulder at each corner
+                Dress.ICHOR_PIT -> made(Surface.ROCK, 0x6A655C) {
+                    val stone = 0x6A655C; val dark = 0x565148
+                    for (s in listOf(-1.0, 1.0)) {
+                        box(-1.05, 1.05, 0.0, 0.16, s * (wid - 0.08) - 0.1, s * (wid - 0.08) + 0.1, stone); box(s * (len - 0.08) - 0.1, s * (len - 0.08) + 0.1, 0.0, 0.16, -1.05, 1.05, stone)
+                        for (e in listOf(-1.0, 1.0)) { box(e * (len - 0.95) - 0.28, e * (len - 0.95) + 0.28, 0.0, 0.3, s * (wid - 0.95) - 0.22, s * (wid - 0.95) + 0.22, dark); box(e * (len - 0.5) - 0.18, e * (len - 0.5) + 0.18, 0.0, 0.2, s * (wid - 0.45) - 0.16, s * (wid - 0.45) + 0.16, stone) }
+                    }
+                }
                 Dress.CROSS -> made(Surface.LIMESTONE, 0x8E8570) {
                     // a tall stone cross on a stepped base, chipped by splinters, the stones of its foot fallen about
                     val pale = 0x8E8570; val dark = 0x7E7662

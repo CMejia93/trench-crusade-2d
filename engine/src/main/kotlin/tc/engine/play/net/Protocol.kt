@@ -75,8 +75,9 @@ import tc.engine.sim.Warband
  * 23 (SCENARIOS-25): a train's rules in [ScenarioDto.rules], its doors, crates and gun in [tc.engine.play.MarkerView]. A match saved with 22 still opens.
  * 24 (APP-253): [Fx.leadMs], [HostFrame.LookEvent] and [ClientFrame.Pace.leadMs], the camera before the dice. A match saved with 23 still opens.
  * 25 (APP-255): [Warband.faction] and [Warband.variant]. A match saved with 24 still opens, with none.
+ * 26 (SCENARIOS-27): the pits in [ScenarioDto.rules], [tc.engine.play.MarkerView.count], [tc.engine.sim.ForceCard.side] and [tc.engine.sim.Dress.ICHOR_PIT]. A match saved with 25 still opens.
  */
-const val PROTOCOL = 25
+const val PROTOCOL = 26
 
 /** APP-107: a side that has sent nothing for this long sends a Ping, so the other knows the line is alive. */
 const val PING_MS = 15_000L

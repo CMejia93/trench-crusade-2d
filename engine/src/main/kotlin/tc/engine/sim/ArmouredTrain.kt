@@ -93,6 +93,7 @@ internal fun GameState.crateStruck(m: ModelState) { carriedBy(m)?.let { putDown(
 
 /** A crate whose carrier has gone Down or Out of Action, or has left the table some other way, is put down where it was (p.84). */
 internal fun GameState.settleCrates() {
+    settleSamples()      // SCENARIOS-27: VIII's samples are dropped in the same places
     if (scenario.rules.crates == null) return
     for (k in scene.markers) if (k.carrier >= 0 && !k.gone) model(k.carrier).let { if (it.status != Status.ACTIVE || !it.onTable) putDown(it, k) }
 }
