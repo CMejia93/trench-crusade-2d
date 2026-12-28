@@ -30,7 +30,7 @@ import tc.engine.i18n.Tr
 
 /** A range on the map: its border [loops] (hundredths of an inch, even-odd), solid for a Move and a Retreat, dashed for a Dash. */
 internal data class RangeArea(val kind: Overlay, val loops: List<List<Pt>>) {
-    val color: Color get() = if (kind == Overlay.MOVE) P.blue else if (kind == Overlay.PICKED) P.gold else P.amber
+    val color: Color get() = if (kind == Overlay.MOVE) P.blue else if (kind == Overlay.PICKED) P.gold else if (kind == Overlay.RETREAT) P.crimson else P.amber
     val dashed: Boolean get() = kind == Overlay.DASH
 }
 
@@ -74,12 +74,19 @@ internal fun DrawScope.drawAimLine(l: AimLine, c: Float) {
     }
 }
 
-/** What the active model can reach now: its Move or (with the toggle on) its Dash, and a Retreat when one is open. */
-internal fun rangeOf(p: Prompt.PickAction, dashOn: Boolean): RangeDraw {
+/**
+ * What the active model can reach in the mode that is on, or null with it off (APP-260). One range at a time (APP-259): a Retreat is not
+ * drawn beside a Move or Dash. [classic]: that layout has no Retreat button, so its Retreat range stays drawn with them.
+ */
+internal fun rangeOf(p: Prompt.PickAction, mode: MoveCtl, classic: Boolean = false): RangeDraw? {
+    if (mode == MoveCtl.OFF) return null
     val r = p.reach
-    val areas = listOf(RangeArea(Overlay.RETREAT, r.retreat), if (dashOn) RangeArea(Overlay.DASH, r.dash) else RangeArea(Overlay.MOVE, r.move)).filter { it.loops.isNotEmpty() }
-    val cells = (if (dashOn) p.dashCells else p.moveCells) + p.active.pos
-    return RangeDraw(areas, if (dashOn) r.dashPoints else emptyList(), RangeShape.climbMarks(blockedClimbs(p, dashOn).keys, cells))
+    val dash = mode == MoveCtl.DASH
+    val retreat = mode == MoveCtl.RETREAT
+    val own = when { dash -> RangeArea(Overlay.DASH, r.dash); retreat -> RangeArea(Overlay.RETREAT, r.retreat); else -> RangeArea(Overlay.MOVE, r.move) }
+    val areas = listOfNotNull(if (classic && !retreat) RangeArea(Overlay.RETREAT, r.retreat) else null, own).filter { it.loops.isNotEmpty() }
+    val cells = (if (dash) p.dashCells else if (retreat) p.retreatCells else p.moveCells) + p.active.pos
+    return RangeDraw(areas, if (dash) r.dashPoints else emptyList(), RangeShape.climbMarks(blockedClimbs(p, dash).keys, cells))
 }
 
 /** The Move range of a unit looked at before it is activated. */

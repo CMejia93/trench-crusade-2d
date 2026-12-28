@@ -86,12 +86,17 @@ internal fun budgetInches(h: Int): String = ((h + 5) / 10).let { if (it % 10 == 
  * End. [retreating]: a drag means a Retreat and not a Move beside the enemies (RULES-32), as it always does with no Move cells. APP-139: ♥ Black Heart and ✦ +n (Blessing Markers set
  * aside) after Attacks, each only when the model can use it ([boosts]). APP-182: [points], the ACTIONs that can be aimed at a point, count with Act or Attacks.
  */
-internal fun barButtons(p: Prompt.PickAction, dashOn: Boolean, dashed: Boolean, info: Boolean, switchName: String?, points: List<PointAction> = emptyList(),
-    boosts: RollBoosts = RollBoosts(), retreating: Boolean = false): List<BarButton> = buildList {
+internal fun barButtons(p: Prompt.PickAction, mode: MoveCtl, dashed: Boolean, info: Boolean, switchName: String?, points: List<PointAction> = emptyList(),
+    boosts: RollBoosts = RollBoosts()): List<BarButton> = buildList {
     if (info) add(BarButton("info", "ⓘ"))
-    if (p.dashCells.isNotEmpty() || dashed) add(BarButton("dash", "⚡", (if (dashed) "" else "🎲 ") + "${budgetInches(p.reach.dashBudget)}\"", selected = dashOn, enabled = p.dashCells.isNotEmpty()))
+    // APP-260: one button for off, Move, Dash. Off shows what the next press gives.
+    if (p.moveCells.isNotEmpty() || p.dashCells.isNotEmpty() || dashed) {
+        if (mode == MoveCtl.DASH || p.moveCells.isEmpty() && mode != MoveCtl.MOVE)
+            add(BarButton("move", "⚡", (if (dashed) "" else "🎲 ") + "${budgetInches(p.reach.dashBudget)}\"", selected = mode == MoveCtl.DASH, enabled = p.dashCells.isNotEmpty()))
+        else add(BarButton("move", "👣", "${budgetInches(p.reach.moveBudget)}\"", selected = mode == MoveCtl.MOVE))
+    }
     if (p.charges.isNotEmpty()) add(BarButton("charge", ActCat.Charge.icon, ActCat.Charge.title, p.charges.size))
-    if (p.retreatCells.isNotEmpty()) add(BarButton("retreat", "↩", Tr.t("ui.hud.retreat"), selected = !dashOn && (retreating || p.moveCells.isEmpty())))
+    if (p.retreatCells.isNotEmpty()) add(BarButton("retreat", "↩", Tr.t("ui.hud.retreat"), selected = mode == MoveCtl.RETREAT))
     val spells = (p.casts.map { it.action.spell } + points.filter { it.cast }.map { it.id }).distinct().size
     if (spells > 0) add(BarButton("cast", ActCat.Cast.icon, Tr.t("ui.hud.act"), spells))
     else if (p.blockedCasts.isNotEmpty()) add(BarButton("cast", ActCat.Cast.icon, Tr.t("ui.hud.act"), dim = true))
@@ -109,10 +114,10 @@ internal fun barButtons(p: Prompt.PickAction, dashOn: Boolean, dashed: Boolean, 
 }
 
 /** APP-128: the bar's buttons as [HudActionBar] shows them, so the screen can lay the bar out (and move the counter) before drawing it. */
-internal fun barButtonsFor(p: Prompt.PickAction, view: ViewState, dashOn: Boolean, info: Boolean, switch: Boolean, points: List<PointAction> = emptyList(),
-    boosts: RollBoosts = RollBoosts(), retreating: Boolean = false): List<BarButton> {
+internal fun barButtonsFor(p: Prompt.PickAction, view: ViewState, mode: MoveCtl, info: Boolean, switch: Boolean, points: List<PointAction> = emptyList(),
+    boosts: RollBoosts = RollBoosts()): List<BarButton> {
     val switchName = if (!switch) null else view.pairId?.let { view.model(it) }?.name ?: Tr.t("ui.hud.switch")
-    return barButtons(p, dashOn, view.active?.dashed == true, info, switchName, points, boosts, retreating)
+    return barButtons(p, mode, view.active?.dashed == true, info, switchName, points, boosts)
 }
 
 /** APP-139: the bar's ♥ and ✦ for the active model, read from the prompt, the view (its Blessing Markers) and what the player has set. */
@@ -121,7 +126,9 @@ internal fun rollBoosts(p: Prompt.PickAction, view: ViewState, heartArmed: Boole
 
 @Composable
 internal fun HudActionBar(
-    p: Prompt.PickAction, view: ViewState, dashOn: Boolean, setDash: (Boolean) -> Unit,
+    p: Prompt.PickAction, view: ViewState, mode: MoveCtl,
+    /** APP-260: the movement button, pressed. */
+    onMove: () -> Unit,
     /** APP-182: Attacks, Charge or Act tapped: choose a target for it. */
     onTargets: (TargetKind) -> Unit, onEnd: () -> Unit, modifier: Modifier = Modifier,
     /** APP-53: ⓘ opens the active model's sheet. */
@@ -134,14 +141,14 @@ internal fun HudActionBar(
     points: List<PointAction> = emptyList(),
     /** APP-139: ♥ and ✦ as shown ([rollBoosts]); a tap on ♥ toggles Black Heart, one on ✦ steps the markers set aside ([nextBless]). */
     boosts: RollBoosts = RollBoosts(), onHeart: () -> Unit = {}, onBless: () -> Unit = {}, onSilver: () -> Unit = {},
-    /** RULES-32: the bar's Retreat is on ([barButtons]); a tap on it chooses between a Retreat and a Move beside the enemies. */
-    retreating: Boolean = false, onRetreat: () -> Unit = { setDash(false) },
+    /** RULES-32, APP-259: Retreat on the bar, on and off; only with it on does a tap or drag Retreat. */
+    onRetreat: () -> Unit = {},
 ) {
-    val list = barButtonsFor(p, view, dashOn, onInfo != null, onSwitch != null, points, boosts, retreating)
+    val list = barButtonsFor(p, view, mode, onInfo != null, onSwitch != null, points, boosts)
     HudBar(list, layout, modifier) { b ->
         when (b.id) {
             "info" -> onInfo?.invoke()
-            "dash" -> setDash(!dashOn)
+            "move" -> onMove()
             "charge" -> onTargets(TargetKind.CHARGE)
             "retreat" -> onRetreat()
             "cast" -> onTargets(TargetKind.CASTS)
@@ -198,7 +205,7 @@ internal fun HudBar(list: List<BarButton>, layout: BarLayout, modifier: Modifier
     }
 }
 
-private fun barColor(b: BarButton): Color = when (b.id) { "dash" -> P.amber; "retreat" -> P.blue; "end" -> P.crimson; "info" -> P.brass; else -> P.gold }
+private fun barColor(b: BarButton): Color = when (b.id) { "move" -> if (b.icon == "⚡") P.amber else P.blue; "retreat" -> P.crimson; "end" -> P.crimson; "info" -> P.brass; else -> P.gold }
 
 /** APP-184: a button of the landscape bar: [HudLayout.BAR_BTN_H_WIDE] high as drawn, in a touch area [HudLayout.BAR_TOUCH_H] high. */
 @Composable
@@ -207,7 +214,7 @@ private fun SlimBarButton(b: BarButton, layout: BarLayout, onPress: () -> Unit) 
     val ink = if (!b.enabled || b.dim) P.muted else if (b.selected) color else P.bone
     val s = RoundedCornerShape(4.dp)
     // Dash's 🎲 and distance are state, not a name, so they stay on a narrow button too
-    val label = if (b.id == "dash" && !layout.labels) b.label.replace(" ", "")
+    val label = if (b.id == "move" && !layout.labels) b.label.replace(" ", "")
         else b.label.takeIf { it.isNotEmpty() && (layout.labels || b.icon.isEmpty() || it.length <= 3) }
     val read = b.desc ?: b.label.takeIf { label == null && it.isNotEmpty() }
     Box(

@@ -115,7 +115,7 @@ class TargetRowTest {
     /** Presses the action bar's button [id] (by its place: a narrow landscape bar drops labels). */
     private fun GameDriver.bar(id: String) {
         val p = prompt as Prompt.PickAction
-        tap("hud-barbtn", barButtonsFor(p, view, false, info = true, switch = true, boosts = rollBoosts(p, view, blackHeartNext, blessNext)).indexOfFirst { it.id == id })
+        tap("hud-barbtn", barButtonsFor(p, view, MoveCtl.OFF, info = true, switch = true, boosts = rollBoosts(p, view, blackHeartNext, blessNext)).indexOfFirst { it.id == id })
     }
 
     private val pieces = listOf("hud-top", "hud-camera", "hud-calc", "hud-score", "hud-turn", "hud-actionbar", "hud-prompt", "hud-sheet", "hud-note", "hud-stats", "hud-targets")
@@ -360,7 +360,7 @@ class TargetRowTest {
         rule.setContent { TcTheme { GameScreen(d, onExit = {}, keep = keep) } }
         until("the bar") { shown("hud-actionbar") && keep.focus?.spot != null }
         val p = d.prompt as Prompt.PickAction
-        tap("hud-barbtn", barButtonsFor(p, d.view, false, info = true, switch = true, points = listOf(launcher), boosts = rollBoosts(p, d.view, d.blackHeartNext, d.blessNext)).indexOfFirst { it.id == "attacks" })
+        tap("hud-barbtn", barButtonsFor(p, d.view, MoveCtl.OFF, info = true, switch = true, points = listOf(launcher), boosts = rollBoosts(p, d.view, d.blackHeartNext, d.blessNext)).indexOfFirst { it.id == "attacks" })
         assertEquals("only the point", 1, count("target.entry"))
         tap("target.entry")
         return d to keep

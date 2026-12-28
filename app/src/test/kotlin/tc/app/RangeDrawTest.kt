@@ -28,17 +28,30 @@ class RangeDrawTest {
         moveCells = setOf(Pos(1, 0)), retreatCells = emptySet(), dashCells = setOf(Pos(1, 0), Pos(2, 0), Pos(3, 0)), reach = reach)
 
     @Test fun onlyTheRangeOfTheModeThatIsOnIsDrawn() {
-        assertEquals(listOf(RangeArea(Overlay.MOVE, reach.move)), rangeOf(p, dashOn = false).areas)
-        assertEquals(listOf(RangeArea(Overlay.DASH, reach.dash)), rangeOf(p, dashOn = true).areas)
+        assertEquals(listOf(RangeArea(Overlay.MOVE, reach.move)), rangeOf(p, MoveCtl.MOVE)!!.areas)
+        assertEquals(listOf(RangeArea(Overlay.DASH, reach.dash)), rangeOf(p, MoveCtl.DASH)!!.areas)
+    }
+
+    /** APP-260: with movement off nothing is drawn. */
+    @Test fun offDrawsNothing() = assertEquals(null, rangeOf(p, MoveCtl.OFF))
+
+    /** APP-259 (Rulebook p.18, Retreating): getting away takes a Retreat, so it is drawn only with Retreat on, and in its own colour. */
+    @Test fun inMeleeOneRangeAtATime() {
+        val melee = p.copy(retreatCells = setOf(Pos(5, 5)), reach = reach.copy(retreat = box(300)))
+        assertEquals(listOf(Overlay.MOVE), rangeOf(melee, MoveCtl.MOVE)!!.areas.map { it.kind })
+        assertEquals(listOf(Overlay.DASH), rangeOf(melee, MoveCtl.DASH)!!.areas.map { it.kind })
+        assertEquals(listOf(Overlay.RETREAT), rangeOf(melee, MoveCtl.RETREAT)!!.areas.map { it.kind })
+        assertTrue(RangeArea(Overlay.RETREAT, box(1)).color != RangeArea(Overlay.DASH, box(1)).color)
+        assertEquals("the Classic layout has no Retreat button", listOf(Overlay.RETREAT, Overlay.MOVE), rangeOf(melee, MoveCtl.MOVE, classic = true)!!.areas.map { it.kind })
     }
 
     @Test fun aRetreatRangeIsDrawnToo() =
-        assertEquals(listOf(Overlay.RETREAT), rangeOf(p.copy(reach = ReachView(retreat = box(300))), dashOn = false).areas.map { it.kind })
+        assertEquals(listOf(Overlay.RETREAT), rangeOf(p.copy(reach = ReachView(retreat = box(300))), MoveCtl.RETREAT)!!.areas.map { it.kind })
 
     /** Each is marked where it crosses the edge of the range: the side shared with a cell in reach. */
     @Test fun refusedClimbsAreMarkedForTheirMode() {
-        assertEquals(listOf(Pt(200, 50)), rangeOf(p, dashOn = false).climbs)
-        assertEquals(listOf(Pt(400, 50)), rangeOf(p, dashOn = true).climbs)
+        assertEquals(listOf(Pt(200, 50)), rangeOf(p, MoveCtl.MOVE)!!.climbs)
+        assertEquals(listOf(Pt(400, 50)), rangeOf(p, MoveCtl.DASH)!!.climbs)
         assertEquals("room", blockedClimbs(p, dashOn = false)[Pos(2, 0)])
     }
 

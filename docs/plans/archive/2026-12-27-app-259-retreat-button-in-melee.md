@@ -53,3 +53,9 @@ Christian then asked for one button that goes off, Move, Dash, off, with movemen
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+
+## Outcome (2026-12-28)
+- **Intent:** in melee a unit gets away only with the Retreat button (Rulebook pp.17-18).
+- **Applied:** one range at a time, Retreat in red, a tap or drag away from the enemy says to press Retreat; the guide says a Dash only moves round an enemy. Classic keeps both ranges. No engine rule changed.
+- **Checked:** app tests (`MoveCtlTest`, `RangeDrawTest`, `HudLayoutTest`). A unit in melee was not reached on the built page; smoke check step 5 (07) covers it.
+- Time and commit: as APP-260's log.

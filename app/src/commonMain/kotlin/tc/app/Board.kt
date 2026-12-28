@@ -513,8 +513,8 @@ internal fun DrawScope.overlayCell(o: Overlay, x: Float, y: Float, s: Float) {
             drawLine(P.amber.copy(alpha = 0.35f), Offset(x + s * 0.2f, y + s * 0.8f), Offset(x + s * 0.8f, y + s * 0.2f), maxOf(1f, s * 0.05f))
         }
         Overlay.RETREAT -> {
-            drawRect(P.amber.copy(alpha = 0.28f), Offset(x, y), Size(s, s))
-            drawRect(P.amber.copy(alpha = 0.7f), Offset(x + 1, y + 1), Size(s - 2, s - 2), style = Stroke(1.5f))
+            drawRect(P.crimson.copy(alpha = 0.28f), Offset(x, y), Size(s, s))
+            drawRect(P.crimson.copy(alpha = 0.7f), Offset(x + 1, y + 1), Size(s - 2, s - 2), style = Stroke(1.5f))
         }
         Overlay.DEPLOY -> {
             drawRect(P.moss.copy(alpha = 0.30f), Offset(x, y), Size(s, s))

@@ -45,3 +45,13 @@ Commit: `APP: APP-260 one button turns on the Move, then the Dash, then neither`
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+
+## Outcome (2026-12-28)
+- **Intent:** movement is off when a unit is activated, and one button turns on the Move, then the Dash, then neither.
+- **Applied:** `MoveCtl` (new, `app/.../MoveCtl.kt`) replaces the Dash and Retreat flags of `GameScreen.kt`; the bar's `move` button, M, D and R. One commit for this item and APP-259.
+- **Beyond the plan:** the tactical HUD never showed tap notes during an Activation (seen on the built web page), so "Press 👣 to move" would have been silent; notes now show over the map.
+- **Checked:** 581 app tests, 3,054 quick tests, app compile, the built web page in 2D and 3D (activate, a tap with movement off, three presses, a split Move, a Dash path and its ✕). Esc and Enter did not reach the page from the browser used, so they are covered by the code and not seen.
+
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+| Code thread | 2026-12-27 23:33 | 2026-12-28 00:10 | 37m | see 08 | done |
