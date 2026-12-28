@@ -139,4 +139,42 @@ class TrainCratesTest {
         val c = game(Triple(0, y, at(0, 30)), Triple(1, y, far), Triple(0, y, at(30, 30))); c.crate(at(20, 30)).carrier = 0
         assertEquals(ESCAPE_CRATE, (ai.pickAction(c, c.legalActions(), SeededRng(1)) as Action.Cast).spell)
     }
+
+    // ---------- SIM-66: the AI passes crates on ----------
+
+    /** Side A's carrier on open ground after its Move in Turn [turn], a yeoman of its own beside it nearer the way out, already Activated or not: what the AI does with the crate. */
+    private fun handed(turn: Int, activated: Boolean = false, friend: Pos = at(12, 24), carrier: Pos = at(13, 24)): Action {
+        val g = game(Triple(0, y, carrier), Triple(1, y, far), Triple(0, y, friend), Triple(0, y, at(40, 2)))
+        g.crate(at(20, 30)).carrier = 0; g.turn = turn; g.act.movedOrCharged = true; g.models[2].activated = activated
+        return HeuristicAi(Personality.BALANCED).pickAction(g, g.legalActions(), SeededRng(1))
+    }
+    private fun Action.gives(to: Int) = this is Action.Cast && spell == DROP_CRATE && targetId == to
+
+    @Test fun `SIM-66 the AI hands its crate to a friend who can still walk on with it this Turn (p85)`() {
+        assertTrue(handed(3).gives(2), handed(3).toString())
+        handed(5, friend = at(4, 24), carrier = at(5, 24)).let { assertTrue(it.gives(2), "in the last Turn too, when that friend gets out: $it") }
+    }
+
+    @Test fun `SIM-66 the AI keeps its crate from a friend who has been Activated or is no nearer (p85)`() {
+        assertFalse(handed(3, activated = true).gives(2)); assertFalse(handed(3, friend = at(30, 24)).gives(2))
+    }
+
+    @Test fun `SIM-66 the AI hands nothing over in the last Turn when nobody can get out (p85)`() {
+        assertFalse(handed(5).gives(2)); assertEquals(0.0, game(Triple(0, y, at(13, 24)), Triple(1, y, far), Triple(0, y, at(12, 24))).let { g ->
+            g.crate(at(20, 30)).carrier = 0; g.turn = 5; g.act.movedOrCharged = true; g.trainWorth(g.models[0], g.casts(DROP_CRATE).first { it.targetId == 2 }) })
+    }
+
+    @Test fun `SIM-66 a carrier goes before the friends who wait for its crate (p85)`() {
+        val g = game(Triple(1, y, far), Triple(0, y, at(20, 38)), Triple(0, y, at(14, 38))); g.endActivation()
+        g.crate(at(20, 30)).carrier = 1; g.turn = 3
+        assertEquals(1, HeuristicAi(Personality.BALANCED).pickModel(g, g.candidates(0), SeededRng(1)).id)
+        assertTrue(g.crateHaste(g.models[1]) > 0 && g.crateHaste(g.models[2]) == 0.0)
+    }
+
+    @Test fun `SIM-66 in the first two Turns the model soonest at a locked door makes for it (p84)`() {
+        val g = game(Triple(0, y, at(3, 9)), Triple(1, y, far), Triple(0, y, at(3, 40)))
+        fun best(m: Int) = g.trainGoals(g.models[m]).filter { it.steps(byDoor) == 0 }.maxOf { it.on }
+        assertTrue(best(0) > 3 * best(2), "${best(0)} ${best(2)}"); val early = best(0)
+        g.turn = 3; assertTrue(best(0) < early)
+    }
 }

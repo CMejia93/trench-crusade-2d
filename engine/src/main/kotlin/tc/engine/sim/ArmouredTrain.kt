@@ -268,28 +268,121 @@ private fun Board.zoneEdgeSteps(p: Pos, left: Boolean): Int {
     val back = Math.abs(if (left) p.x - fieldLeft else fieldRight - p.x); val side = maxOf(0, if (left) p.x - inner else inner - p.x)
     return minOf(back, maxOf(side, minOf(p.y, height - 1 - p.y)))
 }
-/** The way out for a carrier of side [s] at [p]: its own zone, or the enemy's when that is well nearer. */
-private fun GameState.wayOut(s: Int, p: Pos): Int = minOf(board.zoneEdgeSteps(p, leftSide == s), board.zoneEdgeSteps(p, leftSide != s) + 4)
-
-/** How many more Activations [m] needs to escape from where it stands; the rest of this one counts if it has not moved. */
-private fun GameState.turnsOut(m: ModelState): Int {
-    val move = moveStat(m).coerceAtLeast(1); val far = wayOut(m.side, m.pos)
-    val now = if (m.id == active?.id && !act.movedOrCharged && !act.dashed) move else 0
-    return maxOf(0, far - now + move - 1) / move
-}
 private fun GameState.escapeVp(m: ModelState): Double = (scenario.rules.crates!!.escapedVp + (if (canScore(m.side, "Supply Run") && scene.escaped[m.side] == 1) scenario.deedVp.getValue("Supply Run") else 0)) * VP
+
+// SIM-66, the relay: handing a crate over ends the giver's Activation, not the taker's (p.85), so one crate can be carried several Moves in a Turn.
+
+/** What an escape is worth to a carrier on the move, as many times over: it would rather walk on than seek a better place. */
+private const val CRATE_PULL = 10.0
+/** Hundredths of an inch in one step of [relayGoal]: a way of 34" is still a pull. */
+private const val WAY_STEP = 130
+/** What friends near a carrier are reckoned to save of its way in each Turn still to come, and what a Fall or a Climb on the way counts for: hundredths of an inch. */
+private const val HELP = 400
+private const val HAZARD = 200
+/** What waiting ahead of a carrier is worth to a friend; and a locked door in the first two Turns, for whoever is there soonest. */
+private const val WAIT_WORTH = 36.0
+private const val FIRST_DOOR = 12 * VP
+
+/** The movement, in hundredths of an inch, from each cell to the nearest way out for a crate of side [s], heights and rough ground counted; through the enemy's zone 2" more. */
+private fun GameState.wayField(s: Int): IntArray = scene.wayFields[s] ?: run {
+    val b = board; val area = b.width * b.height; val out = IntArray(2 * area) { Int.MAX_VALUE }
+    fun i(p: Pos) = p.up * area + p.y * b.width + p.x
+    val pq = tc.engine.platform.PriorityQueue<Pair<Pos, Int>>(Comparator { x, y -> if (x.second != y.second) x.second.compareTo(y.second) else i(x.first).compareTo(i(y.first)) })
+    for (y in 0 until b.height) for (x in b.fieldLeft..b.fieldRight) for (p in b.levels(x, y)) if (b.passable(p)) {
+        val c = if (b.zoneEdgeSteps(p, leftSide == s) == 0) 0 else if (b.zoneEdgeSteps(p, leftSide != s) == 0) 200 else continue
+        out[i(p)] = c; pq.add(p to c)
+    }
+    val mover = pathMover; pathMover = null
+    while (true) {
+        val (q, c) = pq.poll() ?: break
+        if (c > out[i(q)]) continue
+        for (p in b.neighbors(q)) {
+            if (!b.passable(p) || b.dangerous(p) || (b.roofed && deckBars(p, q, null))) continue
+            val n = c + stepCost(p, q) + (if (climbs(p, q) || falls(p, q)) HAZARD else 0)
+            if (n < out[i(p)]) { out[i(p)] = n; pq.add(p to n) }
+        }
+    }
+    pathMover = mover
+    out.also { scene.wayFields[s] = it }
+}
+private fun GameState.way(s: Int, p: Pos): Int = wayField(s)[p.up * board.width * board.height + p.y * board.width + p.x]
+
+/** The friends of [m] who could take a crate and still walk with it this Turn. */
+private fun GameState.runners(m: ModelState) = alliesOf(m).filter { !it.activated && it !== active && it.status == Status.ACTIVE && carriedBy(it) == null && !engaged(it) }
+
+/** How near its way out a crate can be at the end of this Turn, from the arms of [f] with a whole Move to go, handed on along [free]; in hundredths of an inch, 0 or less: out. */
+private fun GameState.relayed(f: ModelState, free: List<ModelState>, walks: Boolean = true): Int {
+    if (!walks) return minOf(way(f.side, f.pos), free.filter { near(it, f) }.minOfOrNull { relayed(it, free - it) } ?: Int.MAX_VALUE)
+    var best = way(f.side, f.pos).let { if (it == Int.MAX_VALUE) it else it - Geometry.UNIT * moveStat(f) }
+    val left = free.toMutableList(); left.remove(f); val chain = ArrayDeque(listOf(f))
+    while (chain.isNotEmpty()) {
+        val c = chain.removeFirst(); val reach = moveStat(c) + 1 + rad(c)
+        for (n in left.filter { Math.abs(standing(it.pos, it) - standing(c.pos, c)) <= 1 && it.at.distTo(c.at) <= reach + rad(it) }) {
+            left.remove(n); chain.addLast(n)
+            way(n.side, n.pos).let { if (it != Int.MAX_VALUE) best = minOf(best, it - Geometry.UNIT * moveStat(n)) }
+        }
+    }
+    return best
+}
+/** The Turns after this one until a crate [far] from its way out is off the table, carried by [m]; a friend near it will save some of the way in each of them. */
+private fun GameState.turnsFrom(m: ModelState, far: Int): Int {
+    if (far == Int.MAX_VALUE) return 99
+    val helped = alliesOf(m).any { it !== m && it.status == Status.ACTIVE && carriedBy(it) == null && !engaged(it) && it.at.distTo(m.at) <= 12 }
+    val each = Geometry.UNIT * moveStat(m).coerceAtLeast(1) + (if (helped) HELP else 0)
+    return (maxOf(0, far) + each - 1) / each
+}
+private fun GameState.relayFar(m: ModelState): Int = relayed(m, runners(m), walks = m.id == active?.id && !act.movedOrCharged && !act.dashed)
+/** How many more Turns [m] needs to get its crate off the table from where it stands, with the help of its friends; the rest of this Activation counts if it has not moved. */
+private fun GameState.crateTurns(m: ModelState): Int = turnsFrom(m, relayFar(m))
+
+/** What a carrier walks to: its way out, or a friend who can take the crate farther this Turn. */
+private fun GameState.relayGoal(m: ModelState): Goal {
+    val free = runners(m); val on = free.map { it to maxOf(0, relayed(it, free)) }
+    return Goal(CRATE_PULL * escapeVp(m)) { p -> (minOf(way(m.side, p), on.filter { (f, _) -> withinAt(m, p, f, f.pos, 1) }.minOfOrNull { it.second + 50 } ?: Int.MAX_VALUE).coerceAtMost(26 * WAY_STEP) + WAY_STEP - 1) / WAY_STEP }
+}
+
+/** What handing the crate of [m] to [f] is worth: the way it saves this Turn, in the measure of [relayGoal]; 0 when it cannot get out in time or [m] does as well itself. */
+private fun GameState.handOver(m: ModelState, f: ModelState): Double {
+    val free = runners(m); if (f !in free) return 0.0
+    val after = relayed(f, free); val mine = relayFar(m)
+    if (turnsFrom(f, after) > maxTurns - turn || after > mine) return 0.0
+    val saved = way(m.side, m.pos) - maxOf(0, after)
+    return if (saved <= 0) 0.0 else CRATE_PULL * escapeVp(m) * 0.5 * saved / WAY_STEP / 26.0 + 1.0
+}
+
+/** A carrier who can still get its crate out goes before the friends it hands it to, and the one who has just taken it goes next ([HeuristicAi.pickModel]). */
+internal fun GameState.crateHaste(m: ModelState): Double {
+    if (scenario.rules.crates == null || carriedBy(m) == null) return 0.0
+    return if (turnsFrom(m, relayed(m, runners(m))) <= maxTurns - turn) 100.0 else 0.0
+}
+
+/** Where a friend waits for the crate of [c]: one Move of [c] nearer the way out. */
+private fun GameState.ahead(c: ModelState): Pos {
+    var p = c.pos; val to = way(c.side, p) - Geometry.UNIT * moveStat(c)
+    while (way(c.side, p) > maxOf(0, to)) p = board.neighbors(p).filter { board.passable(it) }.minByOrNull { way(c.side, it) }?.takeIf { way(c.side, it) < way(c.side, p) } ?: break
+    return p
+}
 
 /** What the AI wants of the train ([goals]): a carrier the way out; the others a wagon still locked or a loose crate, one model for each. */
 internal fun GameState.trainGoals(m: ModelState): List<Goal> {
     if (!m.onTable) return emptyList()
-    if (carriedBy(m) != null) return listOf(Goal(3 * escapeVp(m)) { p -> wayOut(m.side, p) })
+    if (carriedBy(m) != null) return listOf(relayGoal(m))
     val left = maxTurns - turn; val friends = models.filter { it !== m && it.side == m.side && it.onTable && it.status == Status.ACTIVE && carriedBy(it) == null }
     val opened = scene.markers.filter { it.kind == SceneMarkerKind.DOOR && it.open }.map { it.wagon }.toSet()
     val reach = 1 + rad(m) + Geometry.radius(MARKER_MM)
-    return scene.markers.mapNotNull { k ->
-        val worth = if (k.kind == SceneMarkerKind.DOOR && k.wagon !in opened) (if (left > 0) 2.5 * VP else VP) else if (k.loose) (if (left > 0) 2.5 * VP else 1.5 * VP) else return@mapNotNull null
-        val mine = k.steps(m.pos); val nearer = friends.count { k.steps(it.pos) < mine }
-        Goal(worth * (if (nearer == 0) 1.0 else 0.4)) { p -> if (k.at.distTo(Pt.centreOf(p)) <= reach && Math.abs(board.heightAt(p) - k.height) <= 1) 0 else maxOf(1, k.steps(p) - 1) }
+    val wait = models.filter { it.side == m.side && it.onTable && carriedBy(it) != null && way(it.side, it.pos) > Geometry.UNIT * moveStat(it) && left > 0 }.mapNotNull { c ->
+        val spot = ahead(c); val mine = cheb(m.pos, spot)
+        if (friends.any { cheb(it.pos, spot) < mine }) null else Goal(WAIT_WORTH) { p -> cheb(p, spot) }
+    }
+    val early = turn <= 2
+    fun trip(o: ModelState, k: SceneMarker) = k.steps(o.pos).toDouble() / (if (early) moveStat(o).coerceAtLeast(1) else 1)
+    return wait + scene.markers.mapNotNull { k ->
+        val shut = k.kind == SceneMarkerKind.DOOR && k.wagon !in opened
+        if (!shut && !k.loose) return@mapNotNull null
+        val mine = trip(m, k); val first = friends.none { trip(it, k) < mine }
+        // the sooner a wagon is open, the more Turns its crates have to get out in
+        val worth = if (shut && early) (if (first) FIRST_DOOR else VP) else (if (left > 0) 2.5 * VP else if (shut) VP else 1.5 * VP) * (if (first) 1.0 else 0.4)
+        Goal(worth) { p -> if (k.at.distTo(Pt.centreOf(p)) <= reach && Math.abs(board.heightAt(p) - k.height) <= 1) 0 else maxOf(1, k.steps(p) - 1) }
     }
 }
 
@@ -303,10 +396,10 @@ internal fun GameState.trainWorth(m: ModelState, a: Action.Cast): Double {
             (if (fresh) (if (left > 0) 2 * VP else VP) else 0.0) + (if (second) VP * scenario.deedVp.getValue("No Stone Left Unturned") else 0.0)
         }
         // worth less with every Turn on the way, in which it cannot fight and may be caught
-        CARRY_CRATE -> turnsOut(m).let { n -> if (n > left) 0.0 else (1..n).fold(escapeVp(m)) { v, _ -> v * 0.8 } }
+        CARRY_CRATE -> crateTurns(m).let { n -> if (n > left) 0.0 else (1..n).fold(escapeVp(m)) { v, _ -> v * 0.8 } }
         DESTROY_CRATE -> r.destroyedVp * VP
         DRAW_SUPPLIES -> r.drawnVp * VP + 4.0
-        DROP_CRATE -> if (a.targetId < 0 && turnsOut(m) > left && left > 0) 3.0 else 0.0
+        DROP_CRATE -> if (a.targetId >= 0) handOver(m, model(a.targetId)) else if (crateTurns(m) > left && left > 0) 3.0 else 0.0
         // the last model on the table stays: with none left the enemy wins at once (p.85)
         ESCAPE_CRATE -> if (models.any { it !== m && it.side == s && it.onTable }) escapeVp(m) + VP else 0.0
         else -> 0.0
