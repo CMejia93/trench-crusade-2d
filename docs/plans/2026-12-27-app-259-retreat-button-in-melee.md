@@ -43,6 +43,13 @@ The screen makes a Retreat look like a free Move or Dash:
 
 Commit: `APP: APP-259 in melee a unit gets away only with the Retreat button`
 
+## Amendment (2026-12-27, APP-260)
+Christian then asked for one button that goes off, Move, Dash, off, with movement off at the start. Both items run in one thread, APP-260 first; nothing here was started.
+- **Step 1:** `rangeOf` takes APP-260's `MoveCtl` instead of `dashOn` and `retreatOn`, and draws nothing when it is OFF.
+- **Step 2 no longer holds:** APP-260 step 1 does it. Retreat is one of its modes and never turns on by itself, also when it is the only one open.
+- **Step 3:** its note shows in melee for a tap away from the enemy whenever Retreat is not on, OFF included.
+- Steps 4 to 6 stand. Size: about 40 min on top of APP-260.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
