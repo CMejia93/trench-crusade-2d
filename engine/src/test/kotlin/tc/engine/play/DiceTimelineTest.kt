@@ -106,14 +106,17 @@ class DiceTimelineTest {
     private val theirs = Warband("ai", listOf("brazen-bull", "azeb-flamer", "lion-of-jabir"))
 
     /** [rolls]: those the screen was told of, by id; [log] and [history]: every roll and every entry of the whole game, in order. */
-    private class Seen(val fx: List<Fx>, val rolls: Map<Int, RollEvent>, val log: List<RollEvent>, val history: List<HistoryEntry>)
+    private class Seen(val fx: List<Fx>, val rolls: Map<Int, RollEvent>, val log: List<RollEvent>, val history: List<HistoryEntry>,
+        /** APP-261: how long each move takes at normal pace, its climbs included, by the id of its animation. */ val walks: Map<Int, Int>)
 
     /** One game in which the human attacks when it can, at [pace]; every animation is skipped at once so the test runs fast. */
     private fun play(pace: Double, dice: Boolean, seed: Long = 9L, lead: Int = 0): Seen {   // seed 9: both sides attack, some with an injury roll (re-chosen for MOVE-22; seed 8 before)
         val s = InteractiveSession(data, mine, theirs, Scenario.I, seed, 0, manualDeploy = false).noPause()
         s.pace = pace; s.endPauseMs = 0; s.askBlessing = false; s.diceAnimation = dice; s.leadMs = lead
-        val fx = CopyOnWriteArrayList<Fx>(); val rolls = java.util.concurrent.ConcurrentHashMap<Int, RollEvent>(); val done = CountDownLatch(1)
-        s.fxListener = { f, _, v -> fx += f; v.rolls.forEach { rolls[it.id] = it }; s.skipFx(f.id) }
+        val fx = CopyOnWriteArrayList<Fx>(); val rolls = java.util.concurrent.ConcurrentHashMap<Int, RollEvent>(); val done = CountDownLatch(1); val walks = java.util.concurrent.ConcurrentHashMap<Int, Int>(); val table = Scenario.I.board()
+        s.fxListener = { f, _, v ->
+            (f.motion as? Motion.Travel)?.let { t -> val m = v.models.first { it.id == t.actor }; walks[f.id] = travelBase(t, f.byAi, FxPose.way(table, t, m.baseMm, m.heightMm, m.flying)) }
+            fx += f; v.rolls.forEach { rolls[it.id] = it }; s.skipFx(f.id) }
         s.listener = { p ->
             when (p) {
                 is Prompt.Deploy -> s.deployRest()
@@ -141,7 +144,7 @@ class DiceTimelineTest {
         s.start()
         assertTrue(done.await(120, TimeUnit.SECONDS), "stuck at ${s.prompt::class.simpleName}")
         s.stop()
-        return Seen(fx.toList(), rolls.toMap(), s.rollHistory(), s.view.history)
+        return Seen(fx.toList(), rolls.toMap(), s.rollHistory(), s.view.history, walks)
     }
 
     @Test fun `attacks carry their dice and last until they have settled`() {
@@ -173,7 +176,7 @@ class DiceTimelineTest {
         assertEquals(ids.size, ids.toSet().size, "no roll is shown twice")
         // a move keeps its walking pace; one with a Success Roll (a Dash, a climb) walks after its dice have landed (APP-73)
         for (f in seen.fx.filter { it.motion is Motion.Travel }) {
-            val own = (travelBase(f.motion as Motion.Travel, f.byAi) * 1.1 * 1.25).toInt()
+            val own = (seen.walks.getValue(f.id) * 1.1 * 1.25).toInt()
             val tested = f.rollIds.any { seen.rolls[it]?.success == true }
             if (f.rollIds.isEmpty()) assertEquals(0, f.diceMs)
             if (tested) assertTrue(f.diceMs > 0, f.text)

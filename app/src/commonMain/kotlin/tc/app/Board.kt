@@ -874,7 +874,7 @@ internal fun DrawScope.sceneMarker(k: tc.engine.play.MarkerView, o: Offset, r: F
 }
 
 private fun DrawScope.drawTokens(
-    view: ViewState, c: Float, paint: TextPen, pulse: Float, attackable: Set<Int>, armed: Int?,
+    view: ViewState, board: Board, c: Float, paint: TextPen, pulse: Float, attackable: Set<Int>, armed: Int?,
     fx: Fx? = null, t: Float = 1f, preview: Int? = null,
     /** Cover markers by model id (APP-23): true 🛡 in cover from the threat, false 👁 seen in the open. */
     cover: Map<Int, Boolean> = emptyMap(),
@@ -922,7 +922,7 @@ private fun DrawScope.drawTokens(
         // While an animation plays, a mover is drawn part-way along its path, a striker swings or recoils in the manner of its
         // weapon, and a target that was just hit still shows its old state until the blow lands (see FxDraw.kt).
         var m = m0
-        val fc = fxCentre(m0, view, anim, t)
+        val fc = fxCentre(m0, view, anim, t, board)
         val fxx = fc.x; val fyy = fc.y
         if (anim is Motion.Strike && m0.id == anim.target) m = m0.copy(status = tc.engine.play.FxPose.shownStatus(m0, anim, t))
         if (m.pos.x < 0 || !m.alive || m.id in faint) continue
@@ -1020,7 +1020,7 @@ private fun DrawScope.drawTokens(
         }
         is Motion.Special -> drawSpecialFx(anim, view, c, t, paint)
         is Motion.Strike -> drawStrikeFx(anim, view, c, t, paint, shotEnd, landing, fx?.actMs ?: 0)
-        is Motion.Travel -> drawTravelFx(anim, view, c, t, paint)
+        is Motion.Travel -> drawTravelFx(anim, view, c, t, paint, board)
         else -> {}
     }
 }
@@ -1380,7 +1380,7 @@ internal fun BoardPane(
         fun centreNow(): Offset {
             val h = hold ?: return center.value
             val walk = h.walk?.takeIf { it.id == latestFx?.id }
-            val at = walk?.let { tc.engine.play.CameraDirector.followed(it, latestView, tc.engine.play.FxTiming.actionT(progress.value, it.startAt)) }?.let { (x, y) -> Offset(x, y) } ?: h.at
+            val at = walk?.let { tc.engine.play.CameraDirector.followed(it, latestView, tc.engine.play.FxTiming.actionT(progress.value, it.startAt), board) }?.let { (x, y) -> Offset(x, y) } ?: h.at
             return androidx.compose.ui.geometry.lerp(h.from, centring(at, zoom.value, h.bands), h.ease.value)
         }
         /** Ends the lock; the camera stays where it is. */
@@ -1420,7 +1420,7 @@ internal fun BoardPane(
         SideEffect {
             // a model the camera is locked on: where it stands, or while it walks where it sets off, as its dice roll
             fun heading(): Offset = hold?.let { h ->
-                val from = h.walk?.takeIf { it.id == latestFx?.id }?.let { tc.engine.play.CameraDirector.followed(it, latestView, 0f) }?.let { (x, y) -> Offset(x, y) }
+                val from = h.walk?.takeIf { it.id == latestFx?.id }?.let { tc.engine.play.CameraDirector.followed(it, latestView, 0f, board) }?.let { (x, y) -> Offset(x, y) }
                 centring(from ?: h.at, zoom.targetValue, h.bands)
             } ?: center.targetValue
             focus?.centre = { if (hold != null) centreNow() else center.targetValue }
@@ -1708,7 +1708,7 @@ internal fun BoardPane(
             }
             levelTags.draw(this, Offset(tx, ty), base * z, bases, path, carried = path?.path?.held != null || drag?.ghost != null)
             withTransform({ translate(tx, ty); scale(z, z, Offset.Zero) }) {
-                drawTokens(view, base, paint, pulseState.floatValue, attackable, armedTarget, fx, tc.engine.play.FxTiming.actionT(progress.value, fx?.startAt ?: 0f), previewId, coverShown, pops, popNow, shotEnd, filled = filled, landing = landing, faint = if (still) over else emptySet(), targets = targets,
+                drawTokens(view, board, base, paint, pulseState.floatValue, attackable, armedTarget, fx, tc.engine.play.FxTiming.actionT(progress.value, fx?.startAt ?: 0f), previewId, coverShown, pops, popNow, shotEnd, filled = filled, landing = landing, faint = if (still) over else emptySet(), targets = targets,
                     hits = if (area != null && still) area.hits.mapTo(HashSet()) { it.id } else emptySet(), sight = sightTag(view, board, armedTarget, range))
                 if (board.decks.isNotEmpty() && still) for (m in view.models) if (m.alive && otherLevel(board, m, cut)) otherLevelMark(m, base)   // MOVE-17
                 if (area != null && still) drawAreaMarks(area, view, base)

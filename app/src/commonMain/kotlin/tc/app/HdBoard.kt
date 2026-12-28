@@ -330,7 +330,7 @@ internal fun HdBoardPane(
         val zoom = from.copy(zoom = near).followZoom(w, h, bands)
         val way = (f.motion as Motion.Travel).path
         val began = uptimeMillis()
-        fun stand(t: Float, k: Double, turned: TableCamera, at: Double): TableCamera? = CameraDirector.followed(f, v, t)?.let { (x, z) ->
+        fun stand(t: Float, k: Double, turned: TableCamera, at: Double): TableCamera? = CameraDirector.followed(f, v, t, board)?.let { (x, z) ->
             val c = from.copy(turn = turned.turn, spinDeg = turned.spinDeg).following(x.toDouble(), z.toDouble(), at, k, w, h, bands)
             turned.copy(targetX = c.targetX, targetZ = c.targetZ, zoom = c.zoom)
         }
@@ -1225,7 +1225,9 @@ private fun DrawScope.drawTableFx(tc: TableCamera, board: Board, view: ViewState
         else -> return
     }
     val a = view.models.firstOrNull { it.id == actorId } ?: return
-    val h = board.standHeight(a.pos, a.baseMm, a.heightMm) + a.lift + if (chest) 0.6 * Geometry.bodyHeight(a.baseMm, a.heightMm) else 0.02
+    // APP-261: a mover at the height it is at by now, not at the one it is climbing to
+    val feet = (m as? tc.engine.sim.Motion.Travel)?.let { FxPose.pose(a, view, it, t, board).y?.toDouble() } ?: (board.standHeight(a.pos, a.baseMm, a.heightMm) + a.lift).toDouble()
+    val h = feet + if (chest) 0.6 * Geometry.bodyHeight(a.baseMm, a.heightMm) else 0.02
     // a 16" square round the actor, on the plane: its four corners on screen give the transform
     val cx = a.atX.toDouble(); val cz = a.atY.toDouble(); val r = 8.0
     val corners = listOf(cx - r to cz - r, cx + r to cz - r, cx + r to cz + r, cx - r to cz + r)
@@ -1243,7 +1245,7 @@ private fun DrawScope.drawTableFx(tc: TableCamera, board: Board, view: ViewState
         cv.save(); cv.concat(mat)
         try {
             when (m) {
-                is tc.engine.sim.Motion.Travel -> drawTravelFx(m, view, FX_PX, t, paint)
+                is tc.engine.sim.Motion.Travel -> drawTravelFx(m, view, FX_PX, t, paint, board)
                 is tc.engine.sim.Motion.Strike -> drawStrikeFx(m, view, FX_PX, t, paint)
                 else -> {}
             }

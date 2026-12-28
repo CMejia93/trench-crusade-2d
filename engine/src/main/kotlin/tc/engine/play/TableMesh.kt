@@ -852,30 +852,16 @@ object TableMeshes {
         }
     }
 
-    /**
-     * SCENARIOS-18: the cells of a door or a window (`.` or `1` in [tc.engine.sim.Canvas.wallRun]) that begins beside the wall cell [p] toward `dx`, `dy`: one or two of
-     * them, with masonry of the same piece at least 3" high at both ends, one of which goes on as a wall. Empty when there is none.
-     */
-    internal fun opening(board: Board, p: Pos, dx: Int, dy: Int): List<Pos> {
-        if (p.up != 0 || !board.inBounds(p)) return emptyList()
-        val f = board.featureAt(p) ?: return emptyList(); val g = board.groundAt(p)
-        fun jamb(q: Pos) = board.lookAt(q) == Look.MASONRY && board.obstacleAt(q) >= 3
-        fun open(q: Pos) = board.groundAt(q) == g && if (board.obstacleAt(q) == 0) board.at(q) == Terrain.OPEN else board.lookAt(q) == Look.MASONRY && board.obstacleAt(q) == 1 && f.dress != Dress.PILLBOX       // its firing slits are no windows
-        if (!jamb(p)) return emptyList()
-        val out = ArrayList<Pos>(2); var q = p.step(dx, dy)
-        while (out.size < 3 && board.inBounds(q) && board.featureAt(q) == f && open(q)) { out += q; q = q.step(dx, dy) }
-        return if (out.size in 1..2 && board.inBounds(q) && board.featureAt(q) == f && jamb(q) && (mate(board, p, -dx, -dy) || mate(board, q, dx, dy))) out else emptyList()
-    }
-
     /** SCENARIOS-18: how thick a lintel is; its underside is at least 2.6" up, over any model's head. */
     const val LINTEL = 0.3
 
     /**
-     * SCENARIOS-18: the stone over the [opening] beside [p], level with the lower of its two ends, so a door or a window reads as one. It is drawn only: the rules
-     * see and move through the opening whatever the height, so a shot from high up can pass where the lintel is.
+     * SCENARIOS-18: the stone over the [Board.opening] beside [p], level with the lower of its two ends, so a door or a window reads as one. It is drawn only: the rules
+     * see and move through the opening whatever the height, so a shot from high up can pass where the lintel is; nobody climbs up through it, so there is none where a ladder
+     * goes up (MOVE-26, [Board.underLintel]).
      */
     private fun lintel(b: Builder, board: Board, p: Pos, dx: Int, dy: Int, over: Set<Pos>) {
-        val cells = opening(board, p, dx, dy); if (cells.isEmpty()) return
+        val cells = board.opening(p, dx, dy); if (cells.isEmpty() || board.laddered(cells)) return
         val end = cells.last().step(dx, dy)
         if (over.isNotEmpty() && (p in over || end in over || cells.any { it in over })) return
         val g = board.groundAt(p).toDouble(); val top = g + minOf(board.obstacleAt(p), board.obstacleAt(end)) + 0.03
@@ -1248,7 +1234,7 @@ object TableMeshes {
     }
 
     /** SCENARIOS-18: whether the wall cell [p] holds a lintel on some side: it then stands whole, with no steps down toward the opening. */
-    private fun holdsLintel(board: Board, p: Pos): Boolean = SIDES.any { (dx, dy) -> opening(board, p, dx, dy).isNotEmpty() }
+    private fun holdsLintel(board: Board, p: Pos): Boolean = SIDES.any { (dx, dy) -> board.opening(p, dx, dy).isNotEmpty() }
     private val SIDES = listOf(-1 to 0, 1 to 0, 0 to -1, 0 to 1)
 
     /** APP-234: the wood of a barrel's staves and the iron of its hoops. */
@@ -1485,7 +1471,7 @@ object TableMeshes {
             } else if (corners.isEmpty() || n || s || w || e) {
                 // toward a curve the arm ends just past the middle, where the slanting one takes over
                 fun curve(side: Int) = corners.any { (dx, dy) -> (if (ns) dy else dx) == side }
-                fun end(joined: Boolean, side: Int) = if (joined || curve(side) || opening(board, p, if (ns) 0 else side, if (ns) side else 0).isNotEmpty()) 0 else steps
+                fun end(joined: Boolean, side: Int) = if (joined || curve(side) || board.opening(p, if (ns) 0 else side, if (ns) side else 0).isNotEmpty()) 0 else steps
                 val from = if (ns) z0 else x0; val before = if (ns) n else w; val after = if (ns) s else e
                 val lo = if (!before && curve(-1)) 0.5 - t / 2 else 0.0; val hi = if (!after && curve(1)) 0.5 + t / 2 else 1.0
                 arm(ns, from + lo, from + hi, end(before, -1), end(after, 1))

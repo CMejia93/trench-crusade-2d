@@ -17,10 +17,10 @@ import tc.engine.platform.Math
 
 /**
  * Where a model stands while an action plays: `x`, `z` in table inches (the centre of its base), `lift` inches above the ground under it (a
- * walking bob), `tilt` 0 upright to 1 lying down, `gone` 0 solid to 1 faded away (a model taken Out of Action). Both views read it, so the 2D map and the 3D table never drift apart (APP-30 A0,
+ * walking bob), `y` the height of its feet while it moves, `tilt` 0 upright to 1 lying down, `gone` 0 solid to 1 faded away (a model taken Out of Action). Both views read it, so the 2D map and the 3D table never drift apart (APP-30 A0,
  * docs/plans/2026-12-12-3d-animations.md).
  */
-data class Pose(val x: Float, val z: Float, val lift: Float = 0f, val tilt: Float = 0f, val gone: Float = 0f)
+data class Pose(val x: Float, val z: Float, val lift: Float = 0f, val tilt: Float = 0f, val gone: Float = 0f, val y: Float? = null)
 
 /** The timing and shape of every move, blow and shot, as pure functions of the animation's progress `t` (0 to 1). */
 object FxPose {
@@ -49,41 +49,17 @@ object FxPose {
         return path.last().x.toFloat() to path.last().y.toFloat()
     }
     private fun segLength(a: Pos, b: Pos): Float { val dx = (b.x - a.x).toFloat(); val dy = (b.y - a.y).toFloat(); return sqrt(dx * dx + dy * dy) }
-    /**
-     * APP-45: the height (inches) of a mover's feet `t` of the way along its path, so a standee walks up ramps, climbs at the wall face and drops
-     * off ledges instead of snapping from cell to cell. A step of up to 1" is a slope across the cell boundary; a climb or a drop stays level until
-     * the wall face (the middle of the step) and goes straight up or down there. FLYING: an arc at least [FLY_CLEAR] over the highest cell the line
-     * crosses, rising from the start and landing at the end. [mm]: the mover's base (a 60mm base can stand above its cell, [Board.standHeight]).
-     */
-    fun travelHeight(board: Board, path: List<Pos>, t: Float, flying: Boolean = false, mm: Int = 25): Float {
-        fun h(p: Pos) = if (board.inBounds(p)) board.standHeight(p, mm).toFloat() else 0f
-        if (path.size < 2) return h(path[0])
-        val tt = t.coerceIn(0f, 1f)
-        val from = h(path.first()); val to = h(path.last())
-        if (flying) {
-            var top = max(from, to)
-            for (i in 0 until path.size - 1) for (c in board.line(path[i], path[i + 1])) top = max(top, h(c))
-            val peak = top + FLY_CLEAR
-            val base = from + (to - from) * tt
-            val lift = sin(PI * tt).toFloat()
-            return base + (peak - base) * min(1f, lift * 1.6f)
-        }
-        val total = pathLength(path)
-        if (total <= 0f) return to
-        var left = tt * total
-        for (i in 0 until path.size - 1) {
-            val a = path[i]; val b = path[i + 1]
-            val len = segLength(a, b)
-            if (left <= len || i == path.size - 2) {
-                val k = if (len <= 0f) 1f else (left / len).coerceIn(0f, 1f)
-                val ha = h(a); val hb = h(b)
-                return if (abs(hb - ha) <= 1f) ha + (hb - ha) * smooth(seg(k, 0.3f, 0.7f))
-                else ha + (hb - ha) * seg(k, 0.45f, 0.55f)
-            }
-            left -= len
-        }
-        return to
+    /** APP-261: the way [m] is played on [board], place and height from one clock ([TravelWay]); null: on level ground. Worked out once for an animation. */
+    fun way(board: Board?, m: Motion.Travel, mm: Int = 25, heightMm: Int = 0, flying: Boolean = false): TravelWay {
+        last?.let { if (it.m === m && it.board === board && it.mm == mm && it.heightMm == heightMm && it.flying == flying) return it.way }
+        return TravelWay.of(board, m, mm, heightMm, flying).also { last = Made(board, m, mm, heightMm, flying, it) }
     }
+    private class Made(val board: Board?, val m: Motion.Travel, val mm: Int, val heightMm: Int, val flying: Boolean, val way: TravelWay)
+    private var last: Made? = null
+
+    /** The height (inches) of a mover's feet [t] of the way, by time: [TravelWay.At.y] of [way]. */
+    fun travelHeight(board: Board, m: Motion.Travel, t: Float, flying: Boolean = false, mm: Int = 25): Float = way(board, m, mm, 0, flying).at(t).y
+    /** How far a FLYING model's arc clears the highest thing it crosses. */
     const val FLY_CLEAR = 1f
 
     // ---------- MOVE-14 M5: a move along the line its base walked ([Motion.Travel.pts]) ----------
@@ -93,7 +69,7 @@ object FxPose {
     /** The length of a move in inches: of the line its base walked when it is known, else of its path of cells. */
     fun travelInches(m: Motion.Travel): Float = if (m.pts.size > 1) lineLength(m.pts) else pathLength(m.path)
 
-    /** Where the mover's base centre is (table inches) `t` of the way along its move, by distance. */
+    /** Where the mover's base centre is (table inches) `t` of the way along its move, by distance over the ground: the line itself. What is played is [way]. */
     fun along(m: Motion.Travel, t: Float): Pair<Float, Float> {
         if (m.pts.size < 2) return alongPath(m.path, t).let { (x, y) -> (x + 0.5f) to (y + 0.5f) }
         var left = t.coerceIn(0f, 1f) * lineLength(m.pts)
@@ -129,39 +105,6 @@ object FxPose {
             }
         }
         return out
-    }
-
-    /**
-     * [travelHeight] along the line the base walked: level inside a cell, a slope over the side for a step of up to 1", straight up or down at the wall
-     * face for a climb or a drop. Cells the line crosses that are not on the move's path (a gap jumped over, a corner clipped) keep the height before them.
-     */
-    fun travelHeight(board: Board, m: Motion.Travel, t: Float, flying: Boolean = false, mm: Int = 25): Float {
-        if (m.pts.size < 2) return travelHeight(board, m.path, t, flying, mm)
-        fun h(p: Pos) = if (board.inBounds(p)) board.standHeight(p, mm).toFloat() else 0f
-        val from = h(m.path.first()); val to = h(m.path.last()); val tt = t.coerceIn(0f, 1f)
-        val line = stretches(m.pts)
-        if (line.isEmpty()) return to
-        if (flying) {
-            val peak = max(max(from, to), line.maxOf { h(it.first) }) + FLY_CLEAR
-            val base = from + (to - from) * tt
-            return base + (peak - base) * min(1f, sin(PI * tt).toFloat() * 1.6f)
-        }
-        val walked = m.path.toSet()
-        // stretches of one height: (height, length)
-        val hs = ArrayList<Float>(); val ls = ArrayList<Float>()
-        for ((c, len) in line) {
-            val y = if (c in walked) h(c) else hs.lastOrNull() ?: from
-            if (hs.isNotEmpty() && hs.last() == y) ls[ls.size - 1] += len else { hs += y; ls += len }
-        }
-        val s = tt * ls.sum(); var end = 0f
-        for (i in 0 until hs.size - 1) {
-            end += ls[i]
-            val rise = hs[i + 1] - hs[i]; val step = abs(rise) <= 1f
-            val w = min(if (step) 0.2f else 0.05f, min(ls[i], ls[i + 1]) / 2)
-            if (s < end - w) return hs[i]
-            if (s <= end + w) { val k = if (w <= 0f) 1f else seg(s, end - w, end + w); return hs[i] + rise * (if (step) smooth(k) else k) }
-        }
-        return hs.last()
     }
 
     /** The length of a path of cells, in inches (one cell is 1"). */
@@ -245,12 +188,12 @@ object FxPose {
 
     /**
      * Where model `m` is (inches, the centre of its base) while `anim` plays: a mover is part-way along its path, a striker swings or recoils
-     * in the manner of its weapon, and a target that is hit is shoved back.
+     * in the manner of its weapon, and a target that is hit is shoved back. [board]: the table, for the climbs on the way (APP-261).
      */
-    fun centre(m: ModelView, view: ViewState, anim: Motion?, t: Float): Pair<Float, Float> {
+    fun centre(m: ModelView, view: ViewState, anim: Motion?, t: Float, board: Board? = null): Pair<Float, Float> {
         val home = m.atX to m.atY
         return when (anim) {
-            is Motion.Travel -> if (m.id == anim.actor) along(anim, travelEase(anim.kind, t)) else home
+            is Motion.Travel -> if (m.id == anim.actor) played(board, anim, m, t).let { it.x to it.z } else home
             is Motion.Strike -> {
                 if (m.id == anim.actor && (anim.fx.stillShooter || anim.origin != null)) return home   // APP-62: its shot has already been fired; SIM-25: the gun kicks, not its crew
                 val to = if (m.id == anim.actor && anim.atPoint) anim.landedAt?.let { (it.x + 0.5f) to (it.y + 0.5f) }
@@ -288,12 +231,11 @@ object FxPose {
      * The whole pose: [centre], a small bob while walking, and how far the model has fallen: a model that is Down lies down, and a target
      * knocked Down falls just after the blow lands.
      */
-    fun pose(m: ModelView, view: ViewState, anim: Motion?, t: Float): Pose {
-        val (x, z) = centre(m, view, anim, t)
-        val lift = if (anim is Motion.Travel && m.id == anim.actor && anim.kind != "dash" && !anim.kind.startsWith("forced") && t < 1f && anim.path.size > 1) {
-            val steps = (anim.path.size - 1) * travelEase(anim.kind, t)
-            abs(sin(PI * steps).toFloat()) * BOB
-        } else 0f
+    fun pose(m: ModelView, view: ViewState, anim: Motion?, t: Float, board: Board? = null): Pose {
+        val at = if (anim is Motion.Travel && m.id == anim.actor && anim.path.size > 1) played(board, anim, m, t) else null
+        val (x, z) = at?.let { it.x to it.z } ?: centre(m, view, anim, t, board)
+        // a step an inch over the ground, none on a wall (APP-261)
+        val lift = if (at != null && anim is Motion.Travel && anim.kind != "dash" && !anim.kind.startsWith("forced") && t < 1f) abs(sin(PI * at.walked).toFloat()) * at.stride * BOB else 0f
         val tilt = when {
             anim is Motion.Strike && m.id == anim.target && anim.before != Status.DOWN && m.status == Status.DOWN -> {
                 val from = resultAt(anim.fx)
@@ -308,8 +250,9 @@ object FxPose {
             val from = shown + (1f - shown) * 0.3f
             smooth(seg(t, from, if (from < 0.95f) 0.98f else 1f))
         } else 0f
-        return Pose(x, z, lift, tilt, gone)
+        return Pose(x, z, lift, tilt, gone, at?.y?.takeIf { board != null })
     }
+    private fun played(board: Board?, anim: Motion.Travel, m: ModelView, t: Float): TravelWay.At = way(board, anim, m.baseMm, m.heightMm, m.flying).at(travelEase(anim.kind, t))
 
     /** How high a walker bobs (inches). */
     const val BOB = 0.12f

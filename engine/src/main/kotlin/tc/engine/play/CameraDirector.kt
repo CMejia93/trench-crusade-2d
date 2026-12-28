@@ -112,8 +112,8 @@ object CameraDirector {
     private val FOLLOWED = setOf("move", "dash", "retreat", "evade")
 
     /** APP-194: where the unit [follows] is about is drawn (table inches) when its action is [t] of the way ([FxTiming.actionT]); null when it is not on the table. */
-    fun followed(fx: Fx, view: ViewState, t: Float): Pair<Float, Float>? =
-        view.models.firstOrNull { it.id == fx.motion.actor && it.pos.x >= 0 }?.let { FxPose.centre(it, view, fx.motion, t) }
+    fun followed(fx: Fx, view: ViewState, t: Float, board: tc.engine.sim.Board? = null): Pair<Float, Float>? =
+        view.models.firstOrNull { it.id == fx.motion.actor && it.pos.x >= 0 }?.let { FxPose.centre(it, view, fx.motion, t, board) }
 
     /** APP-194: how far the camera has eased [ms] into following, from where it was (0) to standing on the unit (1). */
     fun followEase(ms: Long): Double = (ms.toDouble() / FOLLOW_MS).coerceIn(0.0, 1.0).let { it * it * (3 - 2 * it) }

@@ -472,6 +472,38 @@ class Board(
         ladderOn != null && (ladderOn.has(a) || ladderOn.has(b)) && cheb(a, b) == 1 && inBounds(a) && inBounds(b) && Math.abs(heightAt(a) - heightAt(b)) > 1
     /** The steps of a route (its start cell first) that go up or down a ladder or rugged face: no Risky roll and no Fall there (MOVE-5). */
     fun laddersOn(route: List<Pos>): List<Pair<Pos, Pos>> = route.zipWithNext().filter { (a, b) -> ladderBetween(a, b) }
+    /**
+     * SCENARIOS-18: the cells of a door or a window (`.` or `1` in [Canvas.wallRun]) that begins beside the wall cell [p] toward `dx`, `dy`: one or two of
+     * them, with masonry of the same piece at least 3" high at both ends, one of which goes on as a wall. Empty when there is none.
+     */
+    fun opening(p: Pos, dx: Int, dy: Int): List<Pos> {
+        if (p.up != 0 || !inBounds(p)) return emptyList()
+        val f = featureAt(p) ?: return emptyList(); val g = groundAt(p)
+        fun jamb(q: Pos) = lookAt(q) == Look.MASONRY && obstacleAt(q) >= 3
+        fun open(q: Pos) = groundAt(q) == g && if (obstacleAt(q) == 0) at(q) == Terrain.OPEN else lookAt(q) == Look.MASONRY && obstacleAt(q) == 1 && f.dress != Dress.PILLBOX       // its firing slits are no windows
+        if (!jamb(p)) return emptyList()
+        val out = ArrayList<Pos>(2); var q = p.step(dx, dy)
+        while (out.size < 3 && inBounds(q) && featureAt(q) == f && open(q)) { out += q; q = q.step(dx, dy) }
+        return if (out.size in 1..2 && inBounds(q) && featureAt(q) == f && jamb(q) && (lineGoesOn(p, -dx, -dy) || lineGoesOn(q, dx, dy))) out else emptyList()
+    }
+    /** MOVE-26: one of [cells], a door's or a window's, touches a ladder's cell: the ladder goes up there, so nothing lies over it. */
+    fun laddered(cells: List<Pos>): Boolean = ladders.isNotEmpty() && cells.any { c -> ladders.any { Math.abs(it.x - c.x) + Math.abs(it.y - c.y) <= 1 } }
+    /** MOVE-26: the ground cells with stone over them: the doors and windows of [opening], and a pillbox's firing slits, but for those where a ladder goes up. */
+    private val lintelOn: BooleanArray? by lazy {
+        val out = HashSet<Pos>()
+        for (f in features) for (c in f.cells) {
+            if (c.up != 0) continue
+            for ((dx, dy) in listOf(1 to 0, 0 to 1)) opening(c, dx, dy).let { if (it.isNotEmpty() && !laddered(it)) out += it }
+            if (f.dress == Dress.PILLBOX && inBounds(c) && lookAt(c) == Look.MASONRY && obstacleAt(c) == 1 && !laddered(listOf(c))) out += c
+        }
+        marks(out)
+    }
+    /** MOVE-26: a model in this cell has the stone over a door or a window above it: it goes through, never up or down there (Rulebook p.19). */
+    fun underLintel(p: Pos): Boolean = p.up == 0 && lintelOn.has(p)
+    /** MOVE-26: something on the table lies over a cell a model can be in: a deck, or the stone over a door. */
+    val roofed: Boolean by lazy { decks.isNotEmpty() || lintelOn != null }
+    /** MOVE-26: the ground cell `p` has a deck or the stone over a door above it, so a flight leaves it level ([Flights]). */
+    fun covered(p: Pos): Boolean = p.up == 0 && (deckOver(p) != null || underLintel(p))
     /** Dangerous terrain: DANGEROUS cells and cells set ablaze. */
     fun dangerous(p: Pos): Boolean = at(p) == Terrain.DANGEROUS || fireOn.has(p) || (elements.isNotEmpty() && p in elements)
     /** Terrain set ablaze by Undo Creation, whose Injury Rolls carry the FIRE Keyword. */

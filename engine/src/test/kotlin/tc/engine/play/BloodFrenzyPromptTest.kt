@@ -199,7 +199,7 @@ class BloodFrenzyPromptTest {
     }
 
     @Test fun `Undo replays a Blood Frenzy answer`() {
-        for (seed in listOf(25L, 20L, 21L)) {
+        for (seed in listOf(2L, 3L, 4L)) {   // MOVE-26: nobody goes up or down through the stone over a door, so the AI games changed (25, 20, 21 before)
             val s = session(seed, true)
             val done = CountDownLatch(1); val parked = CountDownLatch(1)
             var answeredBy = -1; var afterward = 0

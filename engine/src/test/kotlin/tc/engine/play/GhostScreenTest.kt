@@ -136,9 +136,12 @@ class GhostScreenTest {
         val m = Motion.Travel(1, (2..8).map { Pos(it, 1) }, "move", listOf(Pt(225, 150), Pt(875, 150)))
         assertEquals(2.25f to 1.5f, FxPose.along(m, 0f)); assertEquals(8.75f to 1.5f, FxPose.along(m, 1f))
         assertEquals(6.5f, FxPose.travelInches(m), 1e-4f)
-        fun h(x: Double) = FxPose.travelHeight(step, m, ((x - 2.25) / 6.5).toFloat())
+        // APP-261: by time, 3" of it up the face; the 25 mm base stands clear of the edge at x 6 while it climbs
+        val way = FxPose.way(step, m); val foot = 6 - tc.engine.sim.Geometry.radius(25)
+        assertEquals(9.5f, way.total, 1e-3f)
+        fun h(x: Double) = way.at(((x - 2.25 + (if (x > foot) 3.0 else 0.0)) / 9.5).toFloat()).y
         assertEquals(0f, h(3.0)); assertEquals(0.5f, h(4.0), 0.02f); assertEquals(1f, h(4.5), 1e-4f)
-        assertEquals(0f, h(5.9), 1e-4f); assertEquals(1.5f, h(6.0), 0.05f); assertEquals(3f, h(6.1), 1e-4f)
+        assertEquals(0f, h(foot - 0.02), 1e-4f); assertEquals(1.5f, way.at(((foot - 2.25 + 1.5) / 9.5).toFloat()).y, 0.05f); assertEquals(3f, h(foot + 0.05), 1e-4f)
         assertEquals(3f, FxPose.travelHeight(step, m, 1f))
         // a gap jumped over is not on the path: the model stays level across it
         val jump = m.copy(path = listOf(Pos(6, 1), Pos(8, 1)), pts = listOf(Pt(650, 150), Pt(850, 150)))
