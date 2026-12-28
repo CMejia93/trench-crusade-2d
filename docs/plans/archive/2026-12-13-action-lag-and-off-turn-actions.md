@@ -167,6 +167,25 @@ The lag Christian reported on the web page (two phones, 2026-12-25) is APP-239 (
 ## Progress (moved from the 03 entry on 2026-12-18, verbatim)
 - **APP-39** [THREAD] [Opus] (🔒 waits for phone check APP-39: L3-L5 start only after Christian sends the lag numbers; nothing else of APP-39 is left) (from 06; plan 2026-12-13) (L1 done 2026-12-13: `ActionTiming`, Options > Show timings, `SessionTimingTest`; on the PC a snapshot takes about 0.2 ms and a prompt build up to 6 ms, so the 2D animation wait is the main cost; phone numbers wanted before L3-L5; L2 done 2026-12-13: your own actions no longer hold the game in 2D or 3D, own moves at walking pace; left: L3-L5 only if the phone numbers call for them): actions lag behind the tap: a Dash starts late, and after it the Dash option stays on before the shoot and charge targets appear. Likely: the 2D view waits out your own animation (about 1.6 s for 6"), and the next prompt (odds and charge plans for every enemy) and a full `snapshot()` are built only after it. Plan: `docs/plans/2026-12-13-action-lag-and-off-turn-actions.md`, Part 1, and "Amendment (2026-12-16, APP-73)" (a Dash now waits for its dice; L5's second bullet dropped).
 
+## Phone numbers and amendment (2026-12-28, code)
+Christian's numbers (Android app, phone check APP-39):
+
+| | first motion | waits | snapshots | next choice | built in |
+|---|---|---|---|---|---|
+| 3D Move | 20 ms | 287 ms | 1, 2.4 ms | 481 ms | 166 ms |
+| 3D Dash | 41 ms | 1178 ms | 2, 4.6 ms | 1223 ms | 0 ms |
+| 3D Shoot | 3 ms | 4162 ms | 2, 3.9 ms | 4169 ms | 0 ms |
+| 2D Move | 19 ms | 280 ms | 1, 2.1 ms | 449 ms | 143 ms |
+| 2D Dash | 39 ms | 1175 ms | 2, 3.9 ms | 1217 ms | 0 ms |
+| 2D Shoot | 3 ms | 2920 ms | 2, 3.1 ms | 2925 ms | 0 ms |
+
+Against the plan's line of about 50 ms:
+- **L3 (cheaper `snapshot()`): not needed**, 2 to 5 ms an action.
+- **L5 (the RISKY prompts): not needed**, a Dash starts 39 to 41 ms after the tap; the rest of its wait is its dice.
+- **L4 (the next choice in two steps): the cost is real** (143 to 166 ms after a Move), but it is hidden another way. The game waited out the 250 ms beat in which
+  your model starts to move, and only then worked out the next choice. Now it works during the beat, so the two waits run together. The prompt still arrives whole:
+  no cards that show "…" first, and no second update of a prompt.
+
 ## Execution log (SIM-16)
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
@@ -179,3 +198,19 @@ Started 2026-12-15T04:36:31-05:00 · Resolved 2026-12-15T05:04:13-05:00 · Elaps
 - **Applied solution (63e01fe):** every movement or strike now passes one check: the model is the active one, or the code names a reason (`OffTurn`). Tests turn the check into an error. The screen starts each such event with its rule, for example "Reaction: SKIRMISHER evade".
 - **Result of the 200 games** (every faction template and every scenario, 2026-12-15): no model acted out of turn. What Christian saw was a rule-backed reaction shown without its name. The slow suite keeps 60 of those games (200 take about 10 minutes), the quick suite 8.
 - **Tests:** `OffTurnActionTest`, `ReactionFxTest`; full run: 1661 engine tests (quick and slow) and the app tests, 0 failed. **Phone test:** none.
+
+## Execution log (APP-39)
+L1 and L2 (b332c0df, 2026-12-13) were done before this log was kept.
+
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+| 1 | 2026-12-28T13:17:00-05:00 | 2026-12-28T13:27:45-05:00 | 10m | e1063246 | done; amended |
+
+Started 2026-12-28T13:17:00-05:00 · Resolved 2026-12-28T13:27:45-05:00 · Elapsed 10m · Active 10m (L3-L5 only)
+
+## Outcome (2026-12-28): APP-39
+- **Intent:** your next choice comes without a visible wait after your own action.
+- **Applied solution (e1063246):** `InteractiveSession.goOn(fxId)`: the game goes on thinking behind your own animation, and `settle()` holds everything it would show (a prompt, dice, a note, another animation) until `skipFx` or the end of the animation's time. `GameScreen` calls it once the dice have landed, 250 ms before `skipFx`. By the phone's numbers the next choice after a Move should come after about 290 ms instead of 450 to 480 (worked out, not measured on the phone again).
+- **Differs from the plan:** L4's two-step prompt was not built; L3 and L5 were not needed (amendment above). A match played elsewhere (the web page, online) keeps the old timing: `goOn` is only for a game on this device.
+- **Tests:** `FxSkipTest`, two new: the game, its dice and its log are the same with `goOn`, and nothing new is shown before the animation is skipped or over.
+- **Left out:** nothing. In 3D a shot is still watched to its end by design (APP-39 L2, APP-73). **Phone test:** none.

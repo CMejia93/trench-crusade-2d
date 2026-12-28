@@ -73,11 +73,6 @@ From: PR 310 (f3d9850). On a table with buildings (Crossroads), in portrait and 
 4. While placing your models take the ceiling down with ▼. Expect: you can place one under an upper floor, and the ceiling stays where you put it.
 5. In 3D with Show timings on, say the fps before and after a ▲ or ▼.
 
-### APP-39 (L1): measure the lag. **Gate: decides whether APP-39 L3-L5 are needed.**
-From: the APP-39 L1 commit.
-1. Options > Show timings on. Play a game in 2D and Dash 6" with one of your models. Expect: a box at the left edge of the screen that keeps your last 4 actions (a tap on it copies them, so you can paste them), with lines such as "Dash: moves after N ms · animation waits N ms · N snapshots N ms · next choice after N ms (built in N ms)". Send the numbers for a Dash, a Move and a Shoot. One screenshot after the three is enough. A Dash waits about 3 seconds for its dice on purpose (APP-73): count its numbers from the moment the dice land.
-2. Repeat in 3D and send those numbers too.
-
 ### APP-54: the tactical HUD on the phone (also APP-28 H3-H5). Only step 8 is left.
 From: APP-28 (a4a2eef, 91de339), APP-48 to APP-53 (86323a0 ... 3ed09d3), APP-80 to APP-91 (a44d98f ... 45e41ea). Landscape first, then portrait.
 1. With many models, pick a unit. Expect: the base of each model that can still activate is filled in its side's colour, the others show only the ring; a tap on one of yours marks it in the panel of units, and ▶ Activate there activates it (APP-236). The scoreboard (bottom right in landscape; at the top centre under the Menu row in portrait, with the Turn as its header) and the Turn panel (bottom left in landscape) never touch the camera buttons at the top right. In portrait too, the camera buttons sit in the top right corner, level with ☰, and the ☰ row ends before them.
