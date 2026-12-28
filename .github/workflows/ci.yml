@@ -99,7 +99,7 @@ jobs:
   app:
     name: App tests and APK
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     outputs:
       apk-name: ${{ steps.name.outputs.apk_name }}
     steps:
@@ -123,6 +123,9 @@ jobs:
       # BUILD-7: Robolectric tests of the app (screens compose without crashing, tile drawing); a failure means no APK
       - name: App smoke tests
         run: tools/ci-gradle.sh app-tests app/build/test-results -- :app:testAndroidHostTest
+      - name: TEMP TEST-25 the three classes 15 times
+        run: |
+          for i in $(seq 15); do echo "round $i"; ./gradlew :app:testAndroidHostTest --rerun --tests '*CameraFollowTest' --tests '*TargetRowTest' --tests '*SavesTest' -q || exit 1; done
       # APP-118: the screens Android shares with the web page must still compile for the browser (Kotlin/Wasm)
       - name: Web app compile
         run: tools/ci-gradle.sh app-web -- :app:compileKotlinWasmJs
