@@ -86,8 +86,13 @@ SCENARIOS-29 is merged (PRs 270, 291, 299), so the ⛓ wait is over: check the n
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
 | 1 | 2026-12-28T03:11:06-05:00 | 2026-12-28T05:17:32-05:00 | 2h 06m | b41938be (P1, P2), d38304f1 (P3) | part: P1, P2, P3; gate: Christian sees the six |
+| 2 | 2026-12-28T05:22:39-05:00 | 2026-12-28T05:23:03-05:00 | 0m | PR 338 | done: Christian approved the six |
 
-## Outcome (at the gate, not merged)
+Started 2026-12-28 03:11 · Resolved 2026-12-28 05:23 · Elapsed 2h 11m · Active 2h 06m
+
+## Outcome (2026-12-28)
+**Intent.** The six real places looked artificial: one brick, one dirt, few things lying about. Each should be known by its look.
+
 **What was built.** Six settings, three building dresses, 27 surfaces (strip: 92 layers), about 33 new things, protocol 28. All 27 buildings have a dress. Paving breaks through to the place's ground, except roads and rails. The layouts are as they were: `PlacesTest` compares each board with the plain one.
 
 **Speed.** Town Square is the heaviest of the six, so it was the one timed. Web on the PC (RTX 3060 laptop), main 57da9230 against the branch in turn, runs beside a Gradle build thrown away.
@@ -122,4 +127,6 @@ SCENARIOS-29 is merged (PRs 270, 291, 299), so the ⛓ wait is over: check the n
 
 **Tests.** `--quick --focus` 1,453 passed before the P3 fix; after it the six drawing classes (85), `:app:testAndroidHostTest` with the app compile (582), and after the rebase on e5164eb8 `PlacesTest`, `SavedMatchTest`, `TrainCratesTest` (46). CI runs the full pick.
 
-**Left:** Christian's yes for each place, the merge, then the close-out (08, 03, archive).
+**Gate.** Christian, 2026-12-28, of the six before and after: "they look ok!"
+
+**Left out:** nothing. **Phone test:** SCENARIOS-33 (07).

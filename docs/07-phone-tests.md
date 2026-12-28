@@ -314,6 +314,6 @@ From: the BUILD-9 commit. Mostly a PC check; do it once.
 3. On the phone, download the APK from Drive and install it. Expect: it installs over the CI build and opens.
 
 ### SCENARIOS-33 [PHONE]: the six real places in their own look
-From: SCENARIOS-33's pull request, once merged. On both phones.
+From: PR 338. On both phones.
 1. Town Square in 3D: Options > Show timings > Time the 3D table. Expect: 45 frames a second or more.
 2. Crossroads, Villa, Town Square, Factory, Train Station and Canal Docks, in 2D and in 3D. Say: can you tell what each is without its name, and which ground is Difficult?
