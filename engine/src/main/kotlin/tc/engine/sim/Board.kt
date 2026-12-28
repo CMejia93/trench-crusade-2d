@@ -142,6 +142,8 @@ class Board(
     private val featureIdx = IntArray(width * height) { -1 }
     private val smokeAt = BooleanArray(width * height)
     private val roughAt = BooleanArray(width * height)
+    private val landmarkOn: Array<LandmarkShape.Cell?>?
+    private val solidAt: BooleanArray
     private val deckFeature = HashMap<Pos, Int>()
     // APP-177: the decks and the sets of cells looked up at every step of a route, by cell index (hashing a [Pos] each time was the slowest part of a batch)
     private val deckOn: Array<Deck?> = arrayOfNulls(if (decks.isEmpty()) 0 else width * height)
@@ -183,7 +185,24 @@ class Board(
             (cells[i] == Terrain.DANGEROUS && featureIdx[i].let { k -> k >= 0 && features[k].kind == FeatureKind.SWAMP })
         for (c in elements.keys) if (c.up == 0 && inBounds(c)) roughAt[c.y * width + c.x] = true
         for (f in features) if (f.kind == FeatureKind.SMOKE) for (c in f.cells) if (inBounds(c)) smokeAt[c.y * width + c.x] = true
+        landmarkOn = landmarks()
+        solidAt = BooleanArray(width * height) { smokeAt[it] || (cells[it] == Terrain.WALL && landmarkOn?.get(it) == null) }
     }
+
+    /** SIM-68: the shape of each [LandmarkShape] piece by cell index, worked out once; null when the table has none. */
+    private fun landmarks(): Array<LandmarkShape.Cell?>? {
+        var on: Array<LandmarkShape.Cell?>? = null
+        for ((k, f) in features.withIndex()) if (f.kind == FeatureKind.LANDMARK || f.kind == FeatureKind.TOWER || f.kind == FeatureKind.LAVA) {
+            fun at(c: Pos) = c.y * width + c.x
+            val shape = LandmarkShape.of(f, f.cells.filter { it.up == 0 && inBounds(it) && cells[at(it)] == Terrain.WALL && featureIdx[at(it)] == k }) ?: continue
+            val all = on ?: arrayOfNulls<LandmarkShape.Cell>(width * height).also { on = it }
+            for (c in shape.cells) all[at(c)] = shape.on(c, ground[at(c)], ground[at(shape.cells.first())])
+        }
+        return on
+    }
+    internal fun landmark(i: Int): LandmarkShape.Cell? = landmarkOn?.get(i)
+    /** SIM-68: the shape of the landmark, tower or lava whose impassable cell [p] is; null anywhere else. */
+    fun landmarkAt(p: Pos): LandmarkShape? = if (p.up != 0 || p.x !in 0 until width || p.y !in 0 until height) null else landmark(p.y * width + p.x)?.shape
 
     private val byId: Map<String, TerrainFeature> by lazy { features.associateBy { it.id } }
 
@@ -407,7 +426,7 @@ class Board(
     }
     fun passable(p: Pos) = inBounds(p) && at(p) != Terrain.WALL && !pieceOn.has(p)
     /** APP-177: for [Sight.blocker], the ground cell number `i` (y * width + x): whether nothing is seen through it whatever the height, the height of its top ([Sight.top]) and of its ground. */
-    internal fun solid(i: Int): Boolean = cells[i] == Terrain.WALL || smokeAt[i]
+    internal fun solid(i: Int): Boolean = solidAt[i]
     internal fun topOf(i: Int): Int = total[i] + if (pieceOn != null && pieceOn[i]) Sight.PIECE_HEIGHT else 0
     internal fun groundOf(i: Int): Int = ground[i]
     /** One of the [pieces] stands on `p`. */

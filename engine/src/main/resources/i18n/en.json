@@ -3067,7 +3067,7 @@
  "ui.legend.target": "A target the active model can take",
  "ui.legend.title": "LEGEND",
  "ui.legend.trench": "Trench: a 2\"-4\" corridor between two banks of raised ground. Its walls up to 3\" need no roll; going up one costs its height",
- "ui.legend.wall": "Impassable: walls, lava, landmarks. Blocks movement and sight",
+ "ui.legend.wall": "Impassable: walls, lava, landmarks. Blocks movement. A wall blocks sight; a landmark hides only what is behind its shape, and lava nothing",
  "ui.legend.zone": "Deployment zone",
  "ui.library.back": "< Library",
  "ui.library.broken": "This PDF could not be opened.",

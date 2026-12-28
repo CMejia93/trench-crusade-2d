@@ -2,9 +2,9 @@ package tc.engine.play
 
 import tc.engine.sim.Board
 import tc.engine.sim.Dress
+import tc.engine.sim.LandmarkShape
 import tc.engine.sim.Look
 import tc.engine.sim.Pos
-import tc.engine.sim.Terrain
 import tc.engine.sim.TerrainFeature
 import tc.engine.sim.TerrainPieces.StatueFigure
 import kotlin.math.abs
@@ -44,7 +44,7 @@ class WholePiece private constructor(
     class Slab(val x0: Double, val z0: Double, val x1: Double, val z1: Double, val thick: Double, val y0: Double, val tops: List<Double>, override val rgb: Int, val deep: Double? = null) : Part { override val top get() = tops.max() }
     class Drum(val x: Double, val z: Double, val r: Double, val y0: Double, val y1: Double, override val rgb: Int) : Part {
         override val top get() = y1 + r * DOME
-        companion object { const val DOME = 0.4 }
+        companion object { const val DOME = LandmarkShape.Round.DOME }
     }
 
     /**
@@ -74,6 +74,14 @@ class WholePiece private constructor(
         /** A slab along the piece at `c` across it, and one across it at `a`. */
         fun slope(a0: Double, a1: Double, c: Double, t: Double, y0: Double, tops: List<Double>, rgb: Int, deep: Double? = null) = beam(a0, c, a1, c, t, y0, tops, rgb, deep)
         fun across(a: Double, c0: Double, c1: Double, t: Double, y0: Double, tops: List<Double>, rgb: Int) = beam(a, c0, a, c1, t, y0, tops, rgb)
+        /** SIM-68: the solids of a landmark, each in the colour [rgb] gives its [LandmarkShape.Tone]; those it gives none are left out. */
+        fun solids(shape: LandmarkShape?, rgb: (LandmarkShape.Tone) -> Int?) {
+            for (p in shape?.parts.orEmpty()) { val tone = rgb(p.tone) ?: continue; when (p) {
+                is LandmarkShape.Round -> drum(p.a, p.c, p.r, p.y0, p.y1, tone)
+                is LandmarkShape.Block -> if (p.level) box(p.a0, p.a1, p.low0, p.high0, p.c0, p.c1, tone)
+                    else beam((p.a0 + p.a1) / 2, p.c0, (p.a0 + p.a1) / 2, p.c1, p.a1 - p.a0, minOf(p.low0, p.low1), listOf(p.high0, p.high1), tone, if (p.low0 == p.low1) null else p.high0 - p.low0)
+            } }
+        }
         fun drum(a: Double, c: Double, r: Double, y0: Double, y1: Double, rgb: Int) { parts += Drum(x(a, c), z(a, c), r, y + y0, y + y1, rgb) }
 
         fun piece(cells: List<Pos>, surface: Surface, plain: Int, onPlinth: Boolean = false) = WholePiece(cells, surface, plain, q % 2 == 1, onPlinth, parts)
@@ -98,10 +106,11 @@ class WholePiece private constructor(
             return board.features.flatMap { f -> pieces(board, f) }.also { last = board to it }
         }
 
+        private fun shapeOf(board: Board, f: TerrainFeature): LandmarkShape? = f.cells.firstNotNullOfOrNull { board.landmarkAt(it) }
+
         private fun pieces(board: Board, f: TerrainFeature): List<WholePiece> {
             StatueFigure.of(f.kind, f.name)?.let { figure ->
-                val plinth = f.cells.filter { it.up == 0 && board.at(it) == Terrain.WALL }
-                return if (plinth.isEmpty()) emptyList() else listOf(statue(board, figure, plinth, f.turn))
+                return listOfNotNull(shapeOf(board, f)?.let { statue(board, figure, it) })
             }
             return dressed(board, f) + f.cells.filter { it.up == 0 && board.obstacleAt(it) > 0 && board.lookAt(it) in LOOKS }.groupBy { board.lookAt(it) }.mapNotNull { (look, cells) -> piece(board, look, cells, f.turn, f.dress) }
         }
@@ -139,6 +148,7 @@ class WholePiece private constructor(
         private fun dressed(board: Board, f: TerrainFeature): List<WholePiece> {
             val cells = f.cells.filter { it.up == 0 || f.dress == Dress.BARGE || f.dress == Dress.WAGON }.map { it.flat }.ifEmpty { return emptyList() }
             val out = ArrayList<WholePiece>()
+            val shape = shapeOf(board, f); val ground = board.groundAt(cells.first()).toDouble()
             fun made(of: Surface, plain: Int, y: Double = 0.0, draw: Pen.() -> Unit) { out += Pen(cells, f.turn, y).also(draw).piece(cells, of, plain, onPlinth = true) }
             fun wood(draw: Pen.() -> Unit) = made(Surface.PLANKS, 0x7A5A34, draw = draw)
             fun iron(draw: Pen.() -> Unit) = made(Surface.METAL, 0x4A4A3A, draw = draw)
@@ -196,20 +206,15 @@ class WholePiece private constructor(
                     }
                     iron { box(len, len + 0.4, 3.95, 4.45, -0.25, 0.25, 0x3A3632) }
                 }
-                Dress.CHIMNEY -> made(Surface.BRICK, 0x8A7F70, board.groundAt(cells.first()) + TableMeshes.PLINTH) {
-                    val red = 0x8A7F70
-                    box(-1.1, 1.1, 0.0, 1.6, -1.1, 1.1, red); box(-0.95, 0.95, 1.6, 4.0, -0.95, 0.95, red); box(-1.03, 1.03, 1.55, 1.8, -1.03, 1.03, 0x9A8F80)
-                    box(-0.62, 0.62, 4.0, 4.02, -0.62, 0.62, 0x120F0D)                                          // the flue
-                    box(-0.95, 0.95, 4.0, 4.7, -0.95, -0.62, red); box(-0.95, -0.62, 4.0, 5.5, -0.95, 0.35, red); box(0.62, 0.95, 4.0, 4.35, -0.95, 0.5, red); box(-0.95, -0.3, 4.0, 4.4, 0.62, 0.95, red)
+                // SIM-68: the solids of these four are the ones that block sight ([LandmarkShape]); only small trim is added here
+                Dress.CHIMNEY -> made(Surface.BRICK, 0x8A7F70, ground) {
+                    solids(shape) { 0x8A7F70 }
+                    val y = TableMeshes.PLINTH
+                    box(-1.03, 1.03, y + 1.55, y + 1.8, -1.03, 1.03, 0x9A8F80); box(-0.62, 0.62, y + 4.0, y + 4.02, -0.62, 0.62, 0x120F0D)      // a band, and the flue
                 }
                 Dress.FOUNTAIN -> {
-                    val y = board.groundAt(cells.first()) + TableMeshes.BASIN
-                    made(Surface.WATER, 0x24393A, y) { box(-len + 0.25, len - 0.25, 0.0, 0.08, -wid + 0.25, wid - 0.25, 0x24393A) }
-                    made(Surface.STATUE, 0xA49E92, y) {
-                        val pale = 0xA49E92
-                        for (s in listOf(-1.0, 1.0)) { box(-len, len, 0.0, 0.32, s * (wid - 0.26), s * wid, pale); box(s * (len - 0.26), s * len, 0.0, 0.32, -wid, wid, pale) }
-                        drum(0.0, 0.0, 0.3, 0.0, 1.2, 0x8A8478); drum(0.0, 0.0, 0.8, 1.15, 1.32, pale); drum(0.0, 0.0, 0.16, 1.3, 2.1, 0x8A8478)
-                    }
+                    made(Surface.WATER, 0x24393A, ground) { val y = LandmarkShape.BASIN; box(-len + 0.25, len - 0.25, y, y + 0.08, -wid + 0.25, wid - 0.25, 0x24393A) }
+                    made(Surface.STATUE, 0xA49E92, ground) { solids(shape) { if (it == LandmarkShape.Tone.DARK) 0x8A8478 else 0xA49E92 } }
                 }
                 // lumps of coal, more of them toward the middle
                 Dress.COAL -> made(Surface.ROCK, 0x6A655C) {
@@ -290,24 +295,22 @@ class WholePiece private constructor(
                         for (e in listOf(-1.0, 1.0)) { box(e * (len - 0.95) - 0.28, e * (len - 0.95) + 0.28, 0.0, 0.3, s * (wid - 0.95) - 0.22, s * (wid - 0.95) + 0.22, dark); box(e * (len - 0.5) - 0.18, e * (len - 0.5) + 0.18, 0.0, 0.2, s * (wid - 0.45) - 0.16, s * (wid - 0.45) + 0.16, stone) }
                     }
                 }
-                Dress.CROSS -> made(Surface.LIMESTONE, 0x8E8570) {
+                Dress.CROSS -> made(Surface.LIMESTONE, 0x8E8570, ground) {
                     // a tall stone cross on a stepped base, chipped by splinters, the stones of its foot fallen about
                     val pale = 0x8E8570; val dark = 0x7E7662
-                    box(-len + 0.12, len - 0.12, 0.3, 0.55, -wid + 0.12, wid - 0.12, dark); box(-len + 0.34, len - 0.34, 0.55, 0.85, -wid + 0.34, wid - 0.34, pale)
-                    beam(0.0, -0.26, 0.0, 0.26, 0.46, 0.85, listOf(1.5, 1.5), pale); beam(0.0, -0.13, 0.0, 0.13, 0.22, 1.5, listOf(3.55, 3.5), pale)
-                    beam(0.0, -0.82, 0.0, 0.62, 0.2, 0.0, listOf(2.95, 2.95), pale, 0.26); beam(0.0, 0.62, 0.0, 0.78, 0.2, 0.0, listOf(2.95, 2.75), dark, 0.18)       // one arm broken short
+                    solids(shape) { if (it == LandmarkShape.Tone.DARK) dark else pale }
+                    beam(0.0, 0.62, 0.0, 0.78, 0.2, 0.0, listOf(2.95, 2.75), dark, 0.18)       // one arm broken short
                     beam(len - 0.5, wid - 0.4, len - 0.1, wid - 0.1, 0.3, 0.0, listOf(0.5, 0.34), dark); beam(-len + 0.1, -wid + 0.3, -len + 0.4, -wid + 0.1, 0.24, 0.0, listOf(0.5, 0.42), pale)
                 }
                 Dress.SHRINE -> {
                     // a wooden shrine under a pitched roof, a great shell standing in it
-                    wood {
-                        val oak = 0x5E4A32; val a = len - 0.14; val c = wid - 0.14
-                        for (s in listOf(-1.0, 1.0)) for (e in listOf(-1.0, 1.0)) box(e * a - 0.09, e * a + 0.09, 0.3, 2.2, s * c - 0.09, s * c + 0.09, oak)
-                        box(-a - 0.05, -a + 0.05, 0.3, 2.2, -c, c, 0x6E5638); for (s in listOf(-1.0, 1.0)) { box(-a, a, 0.3, 0.75, s * c - 0.05, s * c + 0.05, 0x6E5638); box(-a, a, 1.95, 2.2, s * c - 0.07, s * c + 0.07, oak) }
-                        box(-0.5, 0.5, 0.3, 0.6, -0.5, 0.5, 0x7A6040)
+                    val shell = setOf(LandmarkShape.Tone.SHELL, LandmarkShape.Tone.SHELL_TOP)
+                    made(Surface.PLANKS, 0x7A5A34, ground) { solids(shape) { when (it) { LandmarkShape.Tone.OAK -> 0x5E4A32; LandmarkShape.Tone.BOARD -> 0x6E5638; LandmarkShape.Tone.SEAT -> 0x7A6040; else -> null } } }
+                    made(Surface.ROOFTILES, 0x74432F, ground) { solids(shape) { if (it == LandmarkShape.Tone.TILE) 0x74432F else null } }
+                    made(Surface.METAL, 0x4A4A3A, ground) {
+                        solids(shape) { if (it !in shell) null else if (it == LandmarkShape.Tone.SHELL) 0x5A5E4C else 0x6A6E58 }
+                        drum(0.0, 0.0, 0.31, 0.72, 0.82, 0xA08040); box(len + 0.05, len + 0.1, 2.2, 2.75, -0.04, 0.04, 0x8E8A7E); box(len + 0.05, len + 0.1, 2.5, 2.58, -0.16, 0.16, 0x8E8A7E)
                     }
-                    made(Surface.ROOFTILES, 0x74432F) { for (s in listOf(-1.0, 1.0)) beam(0.0, 0.0, 0.0, s * (wid + 0.12), 2 * len + 0.2, 2.0, listOf(3.05, 2.12), 0x74432F, 0.1) }
-                    iron { drum(0.0, 0.0, 0.3, 0.6, 1.35, 0x5A5E4C); drum(0.0, 0.0, 0.2, 1.35, 1.65, 0x6A6E58); drum(0.0, 0.0, 0.31, 0.72, 0.82, 0xA08040); box(len + 0.05, len + 0.1, 2.2, 2.75, -0.04, 0.04, 0x8E8A7E); box(len + 0.05, len + 0.1, 2.5, 2.58, -0.16, 0.16, 0x8E8A7E) }
                 }
                 Dress.STONEWORK, Dress.CANAL, Dress.GUN_PIT, Dress.CRATER, Dress.COTTAGE, Dress.FARMHOUSE, Dress.FACTORY, Dress.CHURCH, Dress.FORT, Dress.VILLA, Dress.TOWNHOUSE, Dress.STATION, Dress.GRAVES, null -> {}
             }
@@ -424,41 +427,19 @@ class WholePiece private constructor(
             drum(end + 0.45, 0.45, 0.36, 0.0, 0.12, 0x1E1C1A)
         }
 
-        /** SCENARIOS-6: the figure on a statue's plinth, over the middle of its cells: a robed saint with a halo, an angel with one wing broken off, or a horseman along its longer side. */
-        private fun statue(board: Board, figure: StatueFigure, cells: List<Pos>, turn: Int): WholePiece {
-            val stone = 0xA49E92; val dark = 0x8A8478; val y = board.groundAt(cells.first()) + TableMeshes.PLINTH
-            val tall = cells.maxOf { it.y } - cells.minOf { it.y } > cells.maxOf { it.x } - cells.minOf { it.x }
-            val madeTall = if (cells.maxOf { it.y } - cells.minOf { it.y } == cells.maxOf { it.x } - cells.minOf { it.x }) false else tall != (turn % 2 == 1)
-            val pen = Pen(cells, (if (figure == StatueFigure.HORSEMAN && madeTall) turn + 1 else turn).mod(4), y)
+        /**
+         * SCENARIOS-6: the figure on a statue's plinth, over the middle of its cells: a robed saint with a halo, an angel with one wing broken off, or a horseman along its
+         * longer side. SIM-68: its solids are the ones that block sight ([LandmarkShape]); the halo and the sword are drawn only.
+         */
+        private fun statue(board: Board, figure: StatueFigure, shape: LandmarkShape): WholePiece {
+            val stone = 0xA49E92; val y = TableMeshes.PLINTH
+            val pen = Pen(shape.cells, shape.quarter, board.groundAt(shape.cells.first()).toDouble())
             with(pen) {
-                when (figure) {
-                    StatueFigure.SAINT -> {
-                        box(-0.42, 0.42, 0.0, 0.9, -0.32, 0.32, dark)                 // the hem of the robe
-                        box(-0.32, 0.32, 0.9, 1.8, -0.24, 0.24, stone)                // the body
-                        box(-0.42, 0.42, 1.45, 1.75, -0.2, 0.2, stone)                // arms folded in prayer
-                        box(-0.17, 0.17, 1.8, 2.2, -0.17, 0.17, stone)                // the head
-                        across(-0.2, -0.34, 0.34, 0.06, 1.85, listOf(2.3, 2.45, 2.3), 0xB8B09C)   // the halo behind it
-                    }
-                    StatueFigure.ANGEL -> {
-                        box(-0.36, 0.36, 0.0, 1.0, -0.28, 0.28, dark)
-                        box(-0.28, 0.28, 1.0, 1.8, -0.22, 0.22, stone)
-                        box(-0.15, 0.15, 1.8, 2.15, -0.15, 0.15, stone)
-                        // the wings behind the shoulders, rising outward; the right one snapped off short
-                        across(-0.24, -0.95, -0.2, 0.08, 1.1, listOf(2.6, 2.2, 1.9), 0xB0AA9E)
-                        across(-0.24, 0.2, 0.5, 0.08, 1.2, listOf(1.9, 1.75), 0xB0AA9E)
-                    }
-                    StatueFigure.HORSEMAN -> {
-                        for (a in listOf(-0.75, 0.55)) for (c in listOf(-0.22, 0.12)) box(a, a + 0.18, 0.0, 0.8, c, c + 0.1, dark)   // legs
-                        box(-0.85, 0.8, 0.8, 1.35, -0.25, 0.25, stone)          // the body
-                        box(0.7, 1.0, 1.2, 1.9, -0.13, 0.13, stone)             // the neck
-                        box(0.85, 1.25, 1.75, 2.05, -0.12, 0.12, stone)         // the head
-                        box(-0.25, 0.15, 1.35, 2.1, -0.2, 0.2, dark)            // the rider
-                        box(-0.15, 0.08, 2.1, 2.4, -0.12, 0.12, stone)          // his head
-                        box(0.0, 0.85, 1.9, 1.98, 0.2, 0.26, 0xB8B09C)          // a raised sword
-                    }
-                }
+                solids(shape) { when (it) { LandmarkShape.Tone.DARK -> 0x8A8478; LandmarkShape.Tone.WING -> 0xB0AA9E; else -> stone } }
+                if (figure == StatueFigure.SAINT) across(-0.2, -0.34, 0.34, 0.06, y + 1.85, listOf(y + 2.3, y + 2.45, y + 2.3), 0xB8B09C)     // the halo behind the head
+                if (figure == StatueFigure.HORSEMAN) box(0.0, 0.85, y + 1.9, y + 1.98, 0.2, 0.26, 0xB8B09C)                                 // a raised sword
             }
-            return pen.piece(cells, Surface.STATUE, stone, onPlinth = true)
+            return pen.piece(shape.cells, Surface.STATUE, stone, onPlinth = true)
         }
     }
 }
