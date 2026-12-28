@@ -4,6 +4,7 @@ import tc.engine.sim.Board
 import tc.engine.sim.Deck
 import tc.engine.sim.Dress
 import tc.engine.sim.FeatureKind
+import tc.engine.sim.LandmarkShape
 import tc.engine.sim.Look
 import tc.engine.sim.Maps
 import tc.engine.sim.Paved
@@ -12,7 +13,6 @@ import tc.engine.sim.Pos
 import tc.engine.sim.Setting
 import tc.engine.sim.Terrain
 import tc.engine.sim.TerrainFeature
-import tc.engine.sim.TerrainPieces
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -134,8 +134,7 @@ object TableMeshes {
         if (t == Terrain.WALL) {
             if (kind == FeatureKind.LAVA) return null
             val h = when (kind) {
-                FeatureKind.TOWER -> 7.0
-                FeatureKind.LANDMARK -> if (board.featureAt(p)!!.dress == Dress.FOUNTAIN) BASIN else if (board.featureAt(p)!!.dress == Dress.CROSS || board.featureAt(p)!!.dress == Dress.SHRINE) 0.3 else if (board.featureAt(p)!!.dress == Dress.CHIMNEY || TerrainPieces.StatueFigure.of(kind, board.featureAt(p)!!.name) != null) PLINTH else 3.0
+                FeatureKind.TOWER, FeatureKind.LANDMARK -> board.landmarkAt(p)!!.foot        // SIM-68: as high as it blocks sight
                 FeatureKind.RUINED_BUILDING, FeatureKind.RUINED_CORNER -> 2.5 + (hash(p, 1) * 5).toInt() * 0.5   // broken wall tops, 2.5" to 4.5"
                 else -> 4.0
             }
@@ -154,9 +153,7 @@ object TableMeshes {
     }
 
     /** SCENARIOS-6: how high a statue's plinth is drawn; the figure stands on it. */
-    const val PLINTH = 1.4
-    /** SCENARIOS-20: how high a fountain's basin is drawn. */
-    const val BASIN = 0.7
+    const val PLINTH = LandmarkShape.PLINTH
 
     /** SCENARIOS-20: a cell's ground from above: its surface, the plain colour that stands for, and the colour it is drawn in. */
     private class Ground(val surface: Surface, val plain: Int, val color: Int = plain)

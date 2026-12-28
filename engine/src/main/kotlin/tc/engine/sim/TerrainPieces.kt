@@ -161,7 +161,7 @@ object TerrainPieces {
 
     /**
      * A ruined tower with a spiral stair that climbs one inch per step round the inside, 12" to the top landing. The walls are impassable and
-     * block sight; the stair is the only way up. Odd size, at least 5.
+     * block sight up to 7"; the stair is the only way up. Odd size, at least 5.
      */
     fun tower(n: Int = 7, top: Int = 12, name: String = "Ruined tower"): Piece {
         val c = Canvas(n, n)
@@ -539,7 +539,7 @@ object TerrainPieces {
             val corner = (x == 0 || x == w - 1) && (y == 0 || y == h - 1)
             if (!corner) c.put(x, y, Terrain.WALL)
         }
-        return c.build(name, "Impassable lava")
+        return c.build(name, "Impassable lava, seen across")
     }
 
     /** A stream the full length of the table edge-to-edge (Difficult) with a bridge and a ford (both Open). Vertical, `len` cells tall. */
@@ -556,7 +556,7 @@ object TerrainPieces {
         val c = Canvas(size + 2, size + 2)
         for (x in 0 until size + 2) for (y in 0 until size + 2) c.put(x, y, Terrain.DIFFICULT)
         c.rect(1, 1, size, size, Terrain.WALL)
-        return c.build(name, "Landmark: Impassable")
+        return c.build(name, "Landmark: Impassable, 3\" high, hides what is behind it")
     }
 
     /** A cliff ridge: 4" high with a sheer face on the north side, ramped at both ends, with scree (Difficult) at its foot. */
@@ -809,7 +809,7 @@ object TerrainPieces {
         return c.build(name, "Ruined barracks: masonry walls (climbed), doors, windows, a breach, rubble, bunks, and a 3\" upper floor", kind = FeatureKind.RUINED_BUILDING)
     }
 
-    /** What stands on a statue's plinth (the 3D view draws it; the rules see only the Impassable plinth). The piece's name says which. */
+    /** What stands on a statue's plinth (movement sees only the Impassable plinth, Line of Sight the figure too: [LandmarkShape]). The piece's name says which. */
     enum class StatueFigure(val title: String) {
         SAINT("Statue of a saint"), ANGEL("Broken angel"), HORSEMAN("Equestrian statue");
 
@@ -824,7 +824,7 @@ object TerrainPieces {
     }
 
     /**
-     * A statue: a Landmark (Rulebook p.30: Impassable, except to FLYING models; it blocks sight), a [w]" x [h]" plinth (2-3 each) with [figure] on it, and a
+     * A statue: a Landmark (Rulebook p.30: Impassable, except to FLYING models; it hides what is behind its shape, [LandmarkShape]), a [w]" x [h]" plinth (2-3 each) with [figure] on it, and a
      * ring of broken stone round its foot (Difficult) when `rubble`.
      */
     fun statue(figure: StatueFigure = StatueFigure.SAINT, w: Int = 2, h: Int = 2, rubble: Boolean = false, name: String = figure.title): Piece {
@@ -833,7 +833,7 @@ object TerrainPieces {
         val c = Canvas(w + 2 * r, h + 2 * r)
         if (rubble) c.rect(0, 0, w + 2, h + 2, Terrain.DIFFICULT)
         c.rect(r, r, w, h, Terrain.WALL)
-        return c.build(name, "Landmark: Impassable, blocks sight", kind = FeatureKind.LANDMARK)
+        return c.build(name, "Landmark: Impassable, hides what is behind its shape", kind = FeatureKind.LANDMARK)
     }
 
     /** A curved run of sandbags, 1" high, bowed toward the east: seven bags over a 3" x 5" arc. */
@@ -1161,7 +1161,7 @@ object TerrainPieces {
 
     /** A dry fountain, its basin and bowl: a landmark, Impassable. */
     fun fountain(name: String = "Fountain"): Piece = solid(3, name, Dress.FOUNTAIN)
-    private fun solid(n: Int, name: String, dress: Dress): Piece = Canvas(n, n).also { it.rect(0, 0, n, n, Terrain.WALL) }.build(name, "Landmark: Impassable, blocks sight", kind = FeatureKind.LANDMARK, dress = dress)
+    private fun solid(n: Int, name: String, dress: Dress): Piece = Canvas(n, n).also { it.rect(0, 0, n, n, Terrain.WALL) }.build(name, "Landmark: Impassable, hides what is behind its shape", kind = FeatureKind.LANDMARK, dress = dress)
 
     /** A boiler or another machine, 2" high: blocks the sight of models on the ground, Cover, climbed. */
     fun boiler(len: Int = 3, name: String = "Boiler"): Piece {

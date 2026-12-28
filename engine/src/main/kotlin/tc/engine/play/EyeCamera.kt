@@ -123,7 +123,14 @@ data class EyeCamera(val eye: V3, val yaw: Double, val pitch: Double, val fovDeg
             val c = Pos(cx, cz)
             val s1 = maxOf(minOf(tmx, tmz), s0)   // never before s0: a near tie steps the later edge first
             val y0 = eye.y + d.y * s0; val y1 = eye.y + d.y * s1
-            if (!first && (board.at(c) == Terrain.WALL || (board.hasSmoke && board.isSmoke(c)))) return Hit.Blocked(c)
+            // SIM-68: a landmark stops the ray where it meets its shape, and no point on its cells can be aimed at
+            val landmark = board.landmark(cz * board.width + cx)
+            if (!first && ((board.at(c) == Terrain.WALL && landmark == null) || (board.hasSmoke && board.isSmoke(c)))) return Hit.Blocked(c)
+            if (!first && landmark != null) {
+                val s = landmark.meets(eye.x, eye.z, eye.y, eye.x + d.x * s1, eye.z + d.z * s1, eye.y + d.y * s1, s0 / s1, 1.0) * s1
+                if (s >= 0) return if (s > within) Hit.Sky else Hit.Blocked(c)
+            }
+            fun point(k: Double): Hit = if (k > within) Hit.Sky else if (landmark != null) Hit.Blocked(c) else Hit.Point(c, eye.x + d.x * k, eye.z + d.z * k)
             val low = c in without || !first && Sight.looksOver(board, c, eye.x, eye.z, eye.y, base, feet)
             val top = (if (low) board.groundAt(c) else Sight.top(board, c)).toDouble()
             // MOVE-17: a deck over this cell: its planks from above, its edge or underside from anywhere else
@@ -142,15 +149,12 @@ data class EyeCamera(val eye: V3, val yaw: Double, val pitch: Double, val fovDeg
             if (minOf(y0, y1) <= top + Sight.POINT + 1e-9 && d.y < 0) {
                 // comes down onto this cell's top: where it is 1mm above the top
                 val s = ((top + Sight.POINT) - eye.y) / d.y
-                val k = s.coerceIn(s0, s1)
-                if (k > within) return Hit.Sky
-                return Hit.Point(c, eye.x + d.x * k, eye.z + d.z * k)
+                return point(s.coerceIn(s0, s1))
             }
             if (!first && d.y >= 0 && y0 <= top + Sight.POINT + 1e-9 && y1 >= top + Sight.POINT - 1e-9) {
                 // level or rising onto higher ground: it passes the 1mm point over this cell's top, which is what Line of Sight asks for
                 val k = if (d.y < 1e-12) (s0 + s1) / 2 else (((top + Sight.POINT) - eye.y) / d.y).coerceIn(s0, s1)
-                if (k > within) return Hit.Sky
-                return Hit.Point(c, eye.x + d.x * k, eye.z + d.z * k)
+                return point(k)
             }
             first = false
             // a tie (the ray goes through a corner) steps across the rows first, as [Sight.blocker] does

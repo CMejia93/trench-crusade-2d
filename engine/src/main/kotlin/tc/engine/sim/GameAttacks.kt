@@ -106,7 +106,7 @@ internal fun GameState.ducks(t: ModelState, p: Pt): Boolean {
       for (c in board.levels(gx, gy)) {
         // MOVE-17: a deck overhead does not lie between the model and the point; what stands on its own level, or rises from the ground past it, may
         if (c == own || c == p.cell || (c.up != 0 && own.up == 0)) continue
-        if (board.at(c) != Terrain.WALL && Sight.top(board, c) < feet + 0.5 - 1e-9) continue
+        if (!Sight.rises(board, c, feet)) continue
         if (Geometry.baseToCell(t.at, r, c) > Geometry.CONTACT + Geometry.EPS) continue
         val x = span(cx, dx, gx) ?: continue; val y = span(cy, dy, gy) ?: continue
         if (minOf(1.0, x.endInclusive, y.endInclusive) - maxOf(0.0, x.start, y.start) > 1e-6) return true
