@@ -5,26 +5,24 @@ import kotlin.math.abs
 import kotlin.math.hypot
 
 /**
- * APP-257: one thing of the 3D table that is drawn only: the rules see past it (posts, bags and lumps on a bank, lintels, what lies about). Its [kind] and cell
- * ([at]), and [n] where a cell has several, are the same whatever else is drawn.
+ * APP-257: one piece of scatter terrain on the 3D table: too small to matter and ignored when visibility is checked (Rulebook p.31): what lies about, bags, lumps and
+ * loose earth. A solid part of a terrain piece (a post, a lintel, a beam, a wall's uneven top, a ladder, wire) is none: on a table it is seen, so it stays in the picture
+ * (Rulebook p.15; Christian, 2026-12-28). Its [kind] and cell ([at]), and [n] where a cell has several, are the same whatever else is drawn.
  */
 data class Trim(val kind: Kind, val at: Pos, val n: Int = 0) {
-    enum class Kind { HEM, POST, BAGS, LUMP, SKIRT, FRINGE, LINTEL, TRENCH, LITTER, SIGN, THING, DRESS, ROOF, CHIMNEY, COPING, CHIPS, WALLTOP, LADDER }
+    enum class Kind { HEM, BAGS, LUMP, SKIRT, FRINGE, TRENCH, LITTER, THING, CHIPS }
 }
 
-/**
- * APP-257: where the triangles of [Faces] that belong to [trim] begin and end ([to] is the first after them). [above]: only what is higher than that is drawn only, as
- * the uneven top of a ruin's wall is over the height the rules give it; what is lower stays.
- */
-class Named(val trim: Trim, val from: Int, val to: Int, val above: Double = Double.NEGATIVE_INFINITY)
+/** APP-257: where the triangles of [Faces] that belong to [trim] begin and end ([to] is the first after them). */
+class Named(val trim: Trim, val from: Int, val to: Int)
 
-/** APP-257: a mesh without its looks: its corners, its triangles and which of them are drawn-only things ([named], in the triangles' order). */
+/** APP-257: a mesh without its looks: its corners, its triangles and which of them are scatter ([named], in the triangles' order). */
 class Faces(val positions: FloatArray, val indices: IntArray, val named: List<Named>)
 
 /** APP-257: the lines from [eye] to the points of an aimed target's body ([points]); [seen]: the places in it of those the rules see (Rulebook p.15). */
 data class EyeLines(val eye: V3, val points: List<V3>, val seen: Set<Int>) {
     /**
-     * The drawn-only things of [drawn] to leave out of the picture so that some part of the target shows: none when a part shows already, else those in the way of the
+     * The scatter of [drawn] to leave out of the picture so that some part of the target shows: none when a part shows already, else those in the way of the
      * line, of the ones the rules see along, that crosses the fewest. A line something else stands in is not taken; none when that is all of them.
      */
     fun aside(drawn: List<Faces>): Set<Trim> {
@@ -48,7 +46,7 @@ data class EyeLines(val eye: V3, val points: List<V3>, val seen: Set<Int>) {
                 if (la > long && lb > long && lc > long || la < -long && lb < -long && lc < -long) continue
                 val pa = corner(at, a); val pb = corner(at, b); val pc = corner(at, c)
                 val name = f.named.getOrNull(next)?.takeIf { t >= it.from }
-                for (i in points.indices) { val w = way[i] ?: continue; val y = meets(points[i], pa, pb, pc); if (!y.isNaN()) { if (name == null || y < name.above - 1e-6) way[i] = null else w += name.trim } }
+                for (i in points.indices) { val w = way[i] ?: continue; if (crosses(points[i], pa, pb, pc)) { if (name == null) way[i] = null else w += name.trim } }
             }
         }
         if (way.any { it != null && it.isEmpty() }) return emptySet()
@@ -57,12 +55,12 @@ data class EyeLines(val eye: V3, val points: List<V3>, val seen: Set<Int>) {
 
     private fun corner(at: FloatArray, i: Int) = V3(at[i].toDouble(), at[i + 1].toDouble(), at[i + 2].toDouble())
 
-    /** How high the line to [p] goes through the triangle [a] [b] [c]; not a number when it does not. */
-    private fun meets(p: V3, a: V3, b: V3, c: V3): Double {
+    /** Whether the triangle [a] [b] [c] is between the eye and [p]. */
+    private fun crosses(p: V3, a: V3, b: V3, c: V3): Boolean {
         val d = p - eye; val e1 = b - a; val e2 = c - a; val h = d cross e2; val k = e1 dot h
-        if (abs(k) < 1e-12) return Double.NaN
-        val s = eye - a; val u = (s dot h) / k; if (u < 0 || u > 1) return Double.NaN
+        if (abs(k) < 1e-12) return false
+        val s = eye - a; val u = (s dot h) / k; if (u < 0 || u > 1) return false
         val q = s cross e1; val v = (d dot q) / k
-        val far = (e2 dot q) / k; return if (v >= 0 && u + v <= 1 && far in 1e-9..1.0 - 1e-9) eye.y + d.y * far else Double.NaN
+        return v >= 0 && u + v <= 1 && ((e2 dot q) / k) in 1e-9..1.0 - 1e-9
     }
 }

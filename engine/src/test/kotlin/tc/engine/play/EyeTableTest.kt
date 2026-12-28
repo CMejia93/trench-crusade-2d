@@ -92,13 +92,12 @@ class EyeTableTest {
         }
     }
 
-    private fun set(m: TableMesh, f: Named) = (3 * f.from until 3 * f.to).map { m.indices[it] }
     private fun corners(m: TableMesh, ids: List<Int>) = ids.map { listOf(m.positions[3 * it], m.positions[3 * it + 1], m.positions[3 * it + 2]) }
 
-    /** APP-257: what is drawn only goes by its name, and nothing else changes. */
-    @Test fun `with drawn-only things aside all else is drawn as it was`() {
+    /** APP-257: scatter (Rulebook p.31) goes by its name, and nothing else changes. */
+    @Test fun `with scatter aside all else is drawn as it was`() {
         for (l in Maps.all) {
-            val b = Maps.board(l); val m = TableMeshes.build(b); val go = m.named.filter { it.above.isInfinite() }
+            val b = Maps.board(l); val m = TableMeshes.build(b); val go = m.named
             assertTrue(m.named.zipWithNext().all { (p, q) -> p.to <= q.from }, "${l.id}: one after another")
             val some = go.filterIndexed { i, _ -> i % 7 == 0 }.map { it.trim }.toSet(); val less = TableMeshes.build(b, aside = some)
             assertTrue(less.named.none { it.trim in some }, l.id)
@@ -106,22 +105,6 @@ class EyeTableTest {
             val stay = m.indices.indices.filter { it / 3 !in off }.map { m.indices[it] }
             assertEquals(corners(m, stay), corners(less, less.indices.toList()), l.id)
         }
-    }
-
-    /** APP-257: a wall's top or a heap in the way is drawn no higher than the rules say, and still stands. */
-    @Test fun `terrain drawn over its height is lowered to it, not left out`() {
-        var found = 0
-        for (l in Maps.all) {
-            val b = Maps.board(l); val m = TableMeshes.build(b); val high = m.named.filter { it.above.isFinite() }.associateBy { it.trim }; if (high.isEmpty()) continue
-            val less = TableMeshes.build(b, aside = high.keys); assertTrue(less.triangleCount > m.triangleCount - m.triangleCount / 10, l.id)
-            // drawn again one by one: the highest corner of each is at its height or under it
-            for ((trim, n) in high.entries.take(12)) {
-                found++; val one = TableMeshes.build(b, aside = setOf(trim)); val gone = corners(m, set(m, n)).map { it[1] }.max()
-                val from = n.from * 3; val count = one.indices.size - m.indices.size + (n.to - n.from) * 3; val now = corners(one, one.indices.toList().subList(from, from + count))
-                assertTrue(now.isNotEmpty() && now.maxOf { it[1] } <= n.above + 1e-4, "${l.id}: $trim from $gone to ${now.maxOf { it[1] }}, ${n.above} high")
-            }
-        }
-        assertTrue(found > 50, "$found")
     }
 
     /** APP-257: upright triangles 1" wide and high, each across x at its own distance, round [z]. */
@@ -132,17 +115,17 @@ class EyeTableTest {
     }
 
     @Test fun `only what hides the target goes and as little as will do`() {
-        val post = Trim(Trim.Kind.POST, Pos(2, 0)); val bags = Trim(Trim.Kind.BAGS, Pos(3, 0)); val eye = V3(0.0, 1.2, 0.0)
+        val crate = Trim(Trim.Kind.THING, Pos(2, 0)); val bags = Trim(Trim.Kind.BAGS, Pos(3, 0)); val eye = V3(0.0, 1.2, 0.0)
         // two points of a body: one behind the triangles, one that passes under them all
         val hid = V3(10.0, 1.2, 0.0); val low = V3(10.0, -6.0, 0.0); val lines = EyeLines(eye, listOf(hid), setOf(0))
-        assertEquals(emptySet(), lines.aside(listOf(wall())), "in plain sight"); assertEquals(emptySet(), lines.aside(listOf(wall(12.0 to post))), "it is behind the target")
-        assertEquals(setOf(post), lines.aside(listOf(wall(2.0 to post)))); assertEquals(setOf(post, bags), lines.aside(listOf(wall(2.0 to post), wall(3.0 to bags))), "of both meshes")
-        assertEquals(emptySet(), lines.aside(listOf(wall(2.0 to post, 4.0 to null))), "something that stays is in the way too")
-        assertEquals(emptySet(), EyeLines(eye, listOf(hid, low), setOf(0)).aside(listOf(wall(2.0 to post))), "another part of it shows")
-        assertEquals(emptySet(), EyeLines(eye, listOf(hid), emptySet()).aside(listOf(wall(2.0 to post))), "the rules do not see it")
+        assertEquals(emptySet(), lines.aside(listOf(wall())), "in plain sight"); assertEquals(emptySet(), lines.aside(listOf(wall(12.0 to crate))), "it is behind the target")
+        assertEquals(setOf(crate), lines.aside(listOf(wall(2.0 to crate)))); assertEquals(setOf(crate, bags), lines.aside(listOf(wall(2.0 to crate), wall(3.0 to bags))), "of both meshes")
+        assertEquals(emptySet(), lines.aside(listOf(wall(2.0 to crate, 4.0 to null))), "something that stays is in the way too")
+        assertEquals(emptySet(), EyeLines(eye, listOf(hid, low), setOf(0)).aside(listOf(wall(2.0 to crate))), "another part of it shows")
+        assertEquals(emptySet(), EyeLines(eye, listOf(hid), emptySet()).aside(listOf(wall(2.0 to crate))), "the rules do not see it")
         // two parts hidden, the first by two things and the second by one: only that one goes
         val side = V3(10.0, 1.2, -4.0); val lump = Trim(Trim.Kind.LUMP, Pos(1, 0))
-        assertEquals(setOf(post), EyeLines(eye, listOf(side, hid), setOf(0, 1)).aside(listOf(wall(5.0 to lump, 5.5 to bags, z = -2.1), wall(5.0 to post))))
+        assertEquals(setOf(crate), EyeLines(eye, listOf(side, hid), setOf(0, 1)).aside(listOf(wall(5.0 to lump, 5.5 to bags, z = -2.1), wall(5.0 to crate))))
     }
 
     @Test fun `a block that fills its cell goes and its neighbours close their sides`() {

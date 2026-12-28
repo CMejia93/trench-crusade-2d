@@ -344,7 +344,7 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
     private var batteriesFired = emptySet<Pos>()
     /** APP-204: the cells drawn without their obstacle while the Eye view is open ([tc.engine.play.EyeCamera.leftOut]). */
     private var leftOut = emptySet<Pos>()
-    /** APP-257: the lines to the target aimed at in the Eye view, and the drawn-only things out of the picture on the screen because they were in the way of all of them. */
+    /** APP-257: the lines to the target aimed at in the Eye view, and the scatter out of the picture on the screen because they were in the way of all of them. */
     private var aimed: EyeLines? = null
     private var aside = emptySet<Trim>()
     /** APP-257: the corners and triangles of the table asked for last with nothing aside, to choose from when only the target changes; null until it is built. */

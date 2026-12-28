@@ -25,7 +25,7 @@ import kotlin.math.sin
 internal object TableScatter {
     /** An upright picture of [Surface.SIDES] from ([x0], [z0]) to ([x1], [z1]). */
     class Side(val rect: TrenchDecor.Rect, val x0: Double, val z0: Double, val x1: Double, val z1: Double, val y0: Double, val y1: Double, /** The wall it hangs on, if it does. */ val on: Pos? = null,
-        /** APP-257: what it is called when it is in the way: the thing it belongs to. */ val trim: Trim = Trim(Trim.Kind.SIGN, Pos(x0.toInt(), z0.toInt())))
+        /** APP-257: the scatter it belongs to; null for a terrain piece's wire, which stays in the picture. */ val trim: Trim? = null)
     class Scatter(val flat: List<TableGround.Flat>, val sides: List<Side>, val things: List<WholePiece>, /** What was set down and where, for the tests. */ val placed: List<Pair<String, Pos>> = emptyList())
 
     /** The pictures' places in their layers (`tools/terrain/decor.py`). */
@@ -353,7 +353,7 @@ internal object TableScatter {
                     fun z(a: Double, o: Double) = if (ns) f.y + a else f.y + o
                     for (i in 0 until long) {
                         val bend0 = 0.1 * sin(i * 1.7 + row); val bend1 = 0.1 * sin((i + 1) * 1.7 + row); val h = 0.5 + 0.12 * sin(i * 2.3 + row * 1.1)
-                        sides += Side(TrenchDecor.Rect((i * 44 + row * 23) % 80, 0, 44, 30), x(i.toDouble(), c + bend0), z(i.toDouble(), c + bend0), x(i + 1.0, c + bend1), z(i + 1.0, c + bend1), y, y + h, trim = Trim(Trim.Kind.THING, f.cells.first(), no))
+                        sides += Side(TrenchDecor.Rect((i * 44 + row * 23) % 80, 0, 44, 30), x(i.toDouble(), c + bend0), z(i.toDouble(), c + bend0), x(i + 1.0, c + bend1), z(i + 1.0, c + bend1), y, y + h)
                         if ((i + row) % 2 == 0) { val a = i + 0.5; val px = x(a, c) - f.x; val pz = z(a, c) - f.y; kit.post(kit.iron, px, pz, 0.05, 0.0, 0.62 + 0.14 * roll(), 0x4E4038) }
                     }
                     done(f.cells.first(), kit) }

@@ -517,7 +517,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     }
     val targetDraw: TargetMarks? = if (acting || targeting == null) null else remember(targeting, view, refused) { targetMarks(targeting, view, refused) }
     val armedTarget = if (targeting != null) targeting.entry?.id?.takeIf { it != TargetEntry.POINT && it != view.activeId } else options.firstOrNull { it.action == armed }?.targetId ?: (armed as? Action.Cast)?.targetId?.takeIf { it >= 0 }
-    // APP-250: the target's own cover, when the rules see it over that, is not drawn, nor (APP-257) the thin things that are drawn only; it comes back when another target or a point is aimed at
+    // APP-250: the target's own cover, when the rules see it over that, is not drawn, nor (APP-257) the scatter that hides it (Rulebook p.31); it comes back when another target or a point is aimed at
     val eyeAim = if (eyeNow == null) null else remember(armedTarget, pointAim != null, view) {
         val t = if (pointAim != null) null else armedTarget ?: return@remember null
         runCatching { s.state.active?.let { me -> eyeNow.aimedAt(s.state, me, s.state.models.firstOrNull { it.id == t }) } }.getOrNull()

@@ -88,7 +88,7 @@ class EyeSeesTest {
     }
 
     @Test fun `p15 a target that is seen shows in the drawn table on every map`() {
-        var gone = 0; val kinds = ArrayList<Trim.Kind>(); var pairs = 0; var low = 0; var middle = 0; val hidden = ArrayList<String>()
+        var gone = 0; val kinds = ArrayList<Trim.Kind>(); var pairs = 0; var low = 0; var middle = 0; val hidden = ArrayList<String>(); val solid = ArrayList<String>()
         for (l in Maps.all) {
             val b = Maps.board(l); val rnd = Random(7); val drawn = HashMap<Set<Pos>, Pair<Faces, Drawn>>()
             for (g in generateSequence { pair(b, rnd) ?: Unit }.take(4000).filterIsInstance<GameState>().take(100)) {
@@ -99,7 +99,10 @@ class EyeSeesTest {
                 if (aside.isNotEmpty()) { gone++; kinds += aside.map { it.kind }; assertTrue(points.none { whole.clear(cam.eye, it) }, "$aside goes though the target shows") }
                 val what = "${l.id}: ${m.def.id} at ${m.at} to ${t.def.id} at ${t.at}"
                 if (cam.over.isNotEmpty()) low++
-                if (points.none { table.clear(cam.eye, it) }) { hidden += "$what, sees ${cam.lines!!.seen}, behind " + cam.lines!!.seen.mapTo(LinkedHashSet()) { i -> whole.behind(cam.eye, points[i], faces, b) }; assertTrue(cam.over.isEmpty(), "$what: behind its own cover") }
+                if (points.none { table.clear(cam.eye, it) }) {
+                    val behind = cam.lines!!.seen.map { i -> whole.behind(cam.eye, points[i], faces, b) }; val scatter = Trim.Kind.entries.map { it.name }.toSet()
+                    (if (behind.any { scatter.containsAll(it) }) hidden else solid) += "$what, sees ${cam.lines!!.seen}, behind $behind"; assertTrue(cam.over.isEmpty(), "$what: behind its own cover")
+                }
                 // the crosshair is on the middle, or on a point of the body the rules see
                 val s = Sight.showing(b, m.at, g.standing(m.pos, m), g.baseMm(m), t.at, g.standing(t.pos, t), g.baseMm(t), g.heightMm(m), g.heightMm(t))
                 if (cam.pitch <= EyeCamera.MIN_PITCH + 1e-9 || cam.pitch >= EyeCamera.MAX_PITCH - 1e-9 || s.points.isEmpty()) continue
@@ -109,8 +112,9 @@ class EyeSeesTest {
             }
         }
         assertTrue(pairs > 1500 && low > 0 && middle > 100, "$pairs pairs, $low over the target's cover, $middle with the middle hidden")
-        // APP-257: what hid 57 of these 2,300 (2.5%) goes out of the picture or down to its own height. With 400 pairs a map one or two in 10,000 are left, where a crater's heap lies over the cell beside it
-        assertTrue(gone > 20, "$gone with something aside: ${kinds.groupingBy { it }.eachCount()}")
+        // APP-257: scatter (Rulebook p.31) never hides a target; a solid part of a terrain piece may, until the rules count it too (p.15, SIM-70)
+        assertTrue(gone > 5, "$gone with something aside: ${kinds.groupingBy { it }.eachCount()}")
+        assertTrue(solid.size * 100 <= pairs * 3, "${solid.size} of $pairs behind solid parts:\n" + solid.take(15).joinToString("\n"))
         assertTrue(hidden.isEmpty(), "${hidden.size} of $pairs hidden:\n" + hidden.take(15).joinToString("\n"))
     }
 

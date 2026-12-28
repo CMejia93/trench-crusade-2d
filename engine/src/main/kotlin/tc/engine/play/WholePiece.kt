@@ -26,10 +26,8 @@ class WholePiece private constructor(
     val parts: List<Part>,
     /** SCENARIOS-29: its boards and grain run up and down: posts. */
     val upright: Boolean = false,
-    /** APP-257: what it is called when it is drawn only and the rules see past it; null for what they count. */
+    /** APP-257: what it is called when it is scatter ([Trim]); null for a terrain piece. */
     val trim: Trim? = null,
-    /** APP-257: how high the rules say its cells are, for a piece with a [trim] whose parts below that stay: a pillbox, its roof's edge drawn a little higher. */
-    val roof: Double? = null,
 ) {
     /** One solid of a piece, in its own colour. [top] is its highest point; a drum's lid domes up [Drum.DOME] of its radius over its rim. */
     /** Whether any of it lies over the cell [p]. */
@@ -88,17 +86,13 @@ class WholePiece private constructor(
         }
         fun drum(a: Double, c: Double, r: Double, y0: Double, y1: Double, rgb: Int) { parts += Drum(x(a, c), z(a, c), r, y + y0, y + y1, rgb) }
 
-        fun piece(cells: List<Pos>, surface: Surface, plain: Int, onPlinth: Boolean = false, trim: Trim? = null, roof: Double? = null) = WholePiece(cells, surface, plain, q % 2 == 1, onPlinth, parts, trim = trim, roof = roof)
+        fun piece(cells: List<Pos>, surface: Surface, plain: Int, onPlinth: Boolean = false) = WholePiece(cells, surface, plain, q % 2 == 1, onPlinth, parts)
     }
 
     companion object {
         /** SCENARIOS-29: how far in the walls of a pillbox lean, in inches, and how high its slits reach. */
         const val LEAN = 0.4
         const val SLIT = 1.75
-        /** APP-257: where the slab of its roof begins. */
-        const val EAVES = 2.78
-        /** APP-257: the dresses whose added parts stop nobody's sight: a crane's legs, beams and arm, a mill's sails, a tower's bands and spout, a wagon's irons, a strongpoint's posts, a track. */
-        private val AIRY = setOf(Dress.CRANE, Dress.WINDMILL, Dress.WATER_TOWER, Dress.WAGON, Dress.STRONGPOINT, Dress.EMBANKMENT, Dress.PILLBOX, Dress.BARGE, Dress.LANDSHIP)
         private val VEHICLES = setOf(Look.TANK, Look.TRUCK, Look.GUN)
         private val LOOKS = VEHICLES + setOf(Look.BEAMS, Look.CART, Look.WRECK, Look.WAGON, Look.BOILER)
 
@@ -157,7 +151,7 @@ class WholePiece private constructor(
             val cells = f.cells.filter { it.up == 0 || f.dress == Dress.BARGE || f.dress == Dress.WAGON }.map { it.flat }.ifEmpty { return emptyList() }
             val out = ArrayList<WholePiece>()
             val shape = shapeOf(board, f); val ground = board.groundAt(cells.first()).toDouble()
-            fun made(of: Surface, plain: Int, y: Double = 0.0, draw: Pen.() -> Unit) { out += Pen(cells, f.turn, y).also(draw).piece(cells, of, plain, onPlinth = true, trim = if (f.dress in AIRY) Trim(Trim.Kind.DRESS, cells.first(), out.size) else null, roof = if (f.dress == Dress.PILLBOX) 3.0 else null) }
+            fun made(of: Surface, plain: Int, y: Double = 0.0, draw: Pen.() -> Unit) { out += Pen(cells, f.turn, y).also(draw).piece(cells, of, plain, onPlinth = true) }
             fun wood(draw: Pen.() -> Unit) = made(Surface.PLANKS, 0x7A5A34, draw = draw)
             fun iron(draw: Pen.() -> Unit) = made(Surface.METAL, 0x4A4A3A, draw = draw)
             /** A band round the whole piece; its roof stays in sight on the 2D map. */
