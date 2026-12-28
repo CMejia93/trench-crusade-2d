@@ -117,8 +117,8 @@ class LargeBaseLevelTest {
         val b = ruin(); val g = game(b, "brazen-bull", notch); val m = g.models[0]
         assertEquals(3.0, TableSprites.standee(0, b, Geometry.toInches(m.at.x), Geometry.toInches(m.at.y), 60).foot.y)
         assertEquals(0.0, TableSprites.standee(0, b, notch, 32).foot.y)
-        assertEquals(3f, FxPose.travelHeight(b, listOf(Pos(3, 3), notch), 1f, mm = 60))
-        assertEquals(0f, FxPose.travelHeight(b, listOf(Pos(3, 3), notch), 1f, mm = 32))
+        assertEquals(3f, FxPose.travelHeight(b, Motion.Travel(0, listOf(Pos(3, 3), notch), "move"), 1f, mm = 60))
+        assertEquals(0f, FxPose.travelHeight(b, Motion.Travel(0, listOf(Pos(3, 3), notch), "move"), 1f, mm = 32))
     }
 
     @Test fun `every cell of every table has one height for a 60mm base, and it stands there`() {

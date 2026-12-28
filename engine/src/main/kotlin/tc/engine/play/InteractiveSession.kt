@@ -1588,7 +1588,9 @@ class InteractiveSession(
         // APP-73: a move or ACTION takes its own Success Roll and plays once it has landed; before anything else such a roll lands on its own
         val test = taken.lastOrNull { it.success }
         // (APP-183: a move that ended where it took the roll has nothing left to play: its dice land on their own too)
-        val still = m is tc.engine.sim.Motion.Travel && FxPose.travelInches(m) == 0f
+        // (APP-261: a part that only climbs has its height to play)
+        val way = (m as? tc.engine.sim.Motion.Travel)?.let { t -> g.model(t.actor).let { FxPose.way(g.board, t, g.baseMm(it), g.heightMm(it), g.isFlying(it)) } }
+        val still = way?.total == 0f
         val tested = test != null && test.actorId == m.actor && !still && (m is tc.engine.sim.Motion.Travel || m is tc.engine.sim.Motion.Special)
         if (beat) aiBeat(m.actor)
         if (test != null && !tested) awaitLooseDice(taken)
@@ -1609,7 +1611,7 @@ class InteractiveSession(
             is tc.engine.sim.Motion.Activate -> if (theirs) 1800 else 0
             // APP-39 L2: your own moves at walking pace; the screen cuts the game's wait short and plays it out while the next choice is built.
             // APP-45: by the distance walked, not the number of path points, so one long straight run is not over in a blink (about 1.1 s for 6")
-            is tc.engine.sim.Motion.Travel -> travelBase(m, theirs)
+            is tc.engine.sim.Motion.Travel -> travelBase(m, theirs, way!!)
             is tc.engine.sim.Motion.Strike -> if (theirs) 2400 else if (m.ranged) 1100 else 950
             is tc.engine.sim.Motion.Special -> if (theirs) 1900 else 900
         }
@@ -2526,10 +2528,10 @@ internal val NO_FAVOUR = Any()
 /**
  * How long a move plays before the pace setting (ms), by the distance walked (APP-45). The AI's moves keep their slower pace so they can be
  * followed; your own Dash is about 1.1 s for 6" at normal pace, and your Move crosses the table at [MOVE_PACE] of that speed (APP-208). Long moves
- * are capped at 10". 0 when there is no way left to walk (APP-183).
+ * are capped at 10" over the ground; what is climbed on the way comes on top (APP-261, [TravelWay.total]). 0 when there is no way left to walk (APP-183).
  */
-internal fun travelBase(m: tc.engine.sim.Motion.Travel, byAi: Boolean): Int {
-    val inches = FxPose.travelInches(m).coerceAtMost(10f)
+internal fun travelBase(m: tc.engine.sim.Motion.Travel, byAi: Boolean, way: TravelWay = FxPose.way(null, m)): Int {
+    val inches = way.total
     return if (inches == 0f) 0 else if (byAi) (700 + 260 * inches).toInt() else ((100 + 110 * inches) / (if (m.kind == "move") MOVE_PACE else 1f)).toInt()
 }
 
