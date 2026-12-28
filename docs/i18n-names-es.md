@@ -165,6 +165,7 @@ Choices: proper names stay (Moloch, Beelzebub, Alamut); foreign words stay (Jezz
 | I - Claim No Man's Land | I - Reclamar la tierra de nadie | I |
 | IV - Trench Warfare | IV - Guerra de trincheras (SCENARIOS-24, to review) | IV |
 | IX - Fields of Glory | IX - Campos de gloria | IX |
+| X - Don't Breathe | X - No respires (SCENARIOS-28, to review) | X |
 | V - Armoured Train | V - Tren blindado (SCENARIOS-25, to review) | V |
 | VI - Dragon Hunt | VI - Caza del dragón (SCENARIOS-26, to review) | VI |
 | VIII - From Below | VIII - Desde las profundidades (SCENARIOS-27, to review) | VIII |
@@ -177,7 +178,10 @@ Added by APP-173 (2026-12-22), **not yet reviewed by Christian**. Petty Noble (C
 | English | Español | id |
 |---|---|---|
 | Bloodletting | Derramamiento de sangre | bloodletting |
+| Burning Sight | Vista ardiente (SCENARIOS-28, to review) | burning-sight |
+| Combustive | Combustión (SCENARIOS-28, to review) | combustive |
 | Death From Above | Muerte desde el cielo | death-from-above |
+| Deep Breaths | Respira hondo (SCENARIOS-28, to review) | deep-breaths |
 | Dragon Slayer | Matadragones (SCENARIOS-26, to review) | dragon-slayer |
 | Elite Hunter | Cazador de élites | elite-hunter |
 | Fire with Fire | Fuego contra fuego (SCENARIOS-26, to review) | fire-with-fire |
@@ -187,6 +191,7 @@ Added by APP-173 (2026-12-22), **not yet reviewed by Christian**. Petty Noble (C
 | Hold Your Ground | Mantened la posición | hold-your-ground |
 | Ichor Frenzy | Frenesí de icor (SCENARIOS-27, to review) | ichor-frenzy |
 | Into the Trenches! | ¡A las trincheras! (SCENARIOS-24, to review) | into-the-trenches |
+| Iron Lungs | Pulmones de hierro (SCENARIOS-28, to review) | iron-lungs |
 | Lord of War | Señor de la guerra | lord-of-war |
 | Meat-Grinder | Picadora de carne (SCENARIOS-25, to review) | meat-grinder |
 | No Escape | Sin escapatoria | no-escape |
@@ -194,6 +199,7 @@ Added by APP-173 (2026-12-22), **not yet reviewed by Christian**. Petty Noble (C
 | Off My Back | Fuera de mi lomo (SCENARIOS-26, to review) | off-my-back |
 | Over the Enemy Line | Tras la línea enemiga (SCENARIOS-25, to review) | over-the-enemy-line |
 | Personal Revenge | Venganza personal | personal-revenge |
+| Poisonous Rage | Furia venenosa (SCENARIOS-28, to review) | poisonous-rage |
 | Reaper | Segador | reaper |
 | Resist and Bite | Resistir y morder | resist-and-bite |
 | Risk It All | Arriesgarlo todo | risk-it-all |
@@ -213,6 +219,7 @@ Added by APP-173 (2026-12-22), **not yet reviewed by Christian**. Petty Noble (C
 
 | English | Español | id |
 |---|---|---|
+| Gas Line | La línea del gas (SCENARIOS-28, to review) | gas-line |
 | No Man's Land 43x37 | Tierra de nadie 43x37 | legacy-43x37 |
 | No Man's Land 36x36 | Tierra de nadie 36x36 | square-36 |
 | No Man's Land 48x48 | Tierra de nadie 48x48 | square-48 |
@@ -272,6 +279,7 @@ The screens do not show piece names today; drafted in case they ever do.
 | Broken fence | Cerca rota | broken-fence |
 | Broken wall | Muro roto | broken-wall |
 | Buffer stop | Tope de vía (SCENARIOS-21, to review) | buffer-stop |
+| Bunker | Búnker (SCENARIOS-28, to review) | bunker |
 | Burnt-out transport | Transporte calcinado (SCENARIOS-6, to review) | burnt-out-transport |
 | Buttressed wall | Muro con contrafuertes (SCENARIOS-6, to review) | buttressed-wall |
 | Cafe | Café (SCENARIOS-21, to review) | cafe |

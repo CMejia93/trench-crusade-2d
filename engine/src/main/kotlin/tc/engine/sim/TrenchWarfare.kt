@@ -94,8 +94,8 @@ internal fun leaveOut(m: ModelState) { m.status = Status.OUT; m.freed = true; m.
 
 /** The cells inside each Trench section dug in the right Deployment Zone, from the top of the table down (IV, Rulebook p.82), those at least 6" long only (p.83). */
 fun Board.sectionAreas(): List<Set<Pos>> = features.filter { Maps.isZoneTrench(it) }
-    .map { f -> f.cells.filterTo(LinkedHashSet<Pos>()) { it.up == 0 && at(it) == Terrain.TRENCH && it.x > fieldRight - zoneDepth } }
-    .filter { a -> a.isNotEmpty() && a.maxOf { it.y } - a.minOf { it.y } + 1 >= 6 }.sortedBy { a -> a.minOf { it.y } }
+    .map { f -> f.cells.filterTo(LinkedHashSet<Pos>()) { it.up == 0 && at(it) == Terrain.TRENCH && it.x > fieldRight - zoneRight } }
+    .filter { a -> a.isNotEmpty() && a.maxOf { it.y } - a.minOf { it.y } + 1 >= 6 }.sortedWith(compareBy({ a -> a.minOf { it.y } }, { a -> a.minOf { it.x } }))
 
 /** The Trench section [p] lies in, of a scenario that scores them; -1 for none. */
 internal fun GameState.sectionAt(p: Pos): Int = if (scenario.rules.sections == null) -1 else sections().indexOfFirst { p in it }
@@ -186,11 +186,15 @@ fun GameState.mineChance(mine: GameState.Mine, side: Int): Double {
 /** The cells of the Mine Placement Area (Rulebook p.82): the 12" before the defender's Deployment Zone, where a marker can lie on the ground. */
 internal fun GameState.mineGround(r: MineRules): List<Pos> {
     val b = board; val d = 1 - scene.attacker
-    val xs = if (Deployment.isLeft(this, d)) (b.fieldLeft + b.zoneDepth) until (b.fieldLeft + b.zoneDepth + r.depth) else (b.fieldRight + 1 - b.zoneDepth - r.depth)..(b.fieldRight - b.zoneDepth)
+    val xs = if (Deployment.isLeft(this, d)) (b.fieldLeft + b.zoneDepth) until (b.fieldLeft + b.zoneDepth + r.depth) else (b.fieldRight + 1 - b.zoneRight - r.depth)..(b.fieldRight - b.zoneRight)
     return (0 until b.height).flatMap { y -> xs.map { Pos(it, y) } }.filter { b.inBounds(it) && b.passable(it) && !b.dangerous(it) }
 }
 
-/** Where the AI puts [n] markers on [ground]: in two staggered rows across the table, more than their reach before its own zone so that its own models can come out. */
+/** SCENARIOS-28: the cells of the defender's own Deployment Zone where some of the markers may lie too (X, Rulebook p.94); none in IV. */
+private fun GameState.mineZone(r: MineRules): List<Pos> = if (r.inZone == 0) emptyList() else
+    Deployment.zoneCells(this, 1 - scene.attacker).filter { it.up == 0 && board.passable(it) && !board.dangerous(it) }
+
+/** Where the AI puts [n] markers on [ground]: in two staggered rows across the table, more than their reach (that of the gas they leave, in X) before its own zone so that its own models can come out. */
 private fun GameState.aiMinefield(ground: List<Pos>, n: Int, r: MineRules): List<Pos> {
     val left = Deployment.isLeft(this, 1 - scene.attacker)
     val from = if (left) ground.minOf { it.x } else ground.maxOf { it.x }
@@ -198,7 +202,7 @@ private fun GameState.aiMinefield(ground: List<Pos>, n: Int, r: MineRules): List
     for (k in 0 until n) {
         val back = k % 2 == 0; val i = k / 2
         val y = ((i + (if (back) 0.25 else 0.75)) * board.height / row).toInt()
-        val x = (if (left) 1 else -1) * (if (back) r.reach + 2 else minOf(r.depth - 1, 2 * r.reach + 4)) + from
+        val x = (if (left) 1 else -1) * (if (r.gas) (if (back) GAS_REACH + 2 else GAS_REACH + r.reach + 4) else if (back) r.reach + 2 else minOf(r.depth - 1, 2 * r.reach + 4)) + from
         out += ground.filter { it !in out }.minWith(compareBy({ (it.x - x) * (it.x - x) + (it.y - y) * (it.y - y) }, { it.y }, { it.x }))
     }
     return out
@@ -211,15 +215,15 @@ private fun GameState.aiMinefield(ground: List<Pos>, n: Int, r: MineRules): List
 internal fun GameState.setUpMines(rng: Rng, chooser: (side: Int) -> ((CellCard) -> Pos)?) {
     val r = scenario.rules.mines ?: return
     val d = 1 - scene.attacker; val ask = chooser(d); val who = models.first { it.side == d && it.alive }
-    val ground = mineGround(r); val placed = ArrayList<Pos>(); val auto = Pos(-1, -1)
+    val ground = mineGround(r); val zone = mineZone(r); val placed = ArrayList<Pos>(); val auto = Pos(-1, -1)
     val n = minOf(r.markers, ground.size)
     fun put(at: Pos) { placed += at; val pt = Pt.centreOf(at); mines += GameState.Mine(setOf(at), -1, MineMarker(placed.size, pt, d, r.reach, standing(at))) }
     var rest = ask == null
     val plan = aiMinefield(ground, n, r)
     while (placed.size < n) {
-        val open = ground.filter { it !in placed }
+        val open = (if (placed.count { it in zone } < r.inZone) ground + zone else ground).filter { it !in placed }
         val best = plan.firstOrNull { it !in placed } ?: open.first()
-        val at = if (rest) best else ask!!(CellCard(who, Tr.t("scene.mine_title", "k" to placed.size + 1, "n" to n), Tr.t("scene.mine_ask", "reach" to r.reach), open, best, auto, Tr.t("scene.mine_rest")))
+        val at = if (rest) best else ask!!(CellCard(who, Tr.t("scene.mine_title", "k" to placed.size + 1, "n" to n), if (r.gas) Tr.t("scene.gas_mine_ask", "reach" to r.reach, "zone" to r.inZone) else Tr.t("scene.mine_ask", "reach" to r.reach), open, best, auto, Tr.t("scene.mine_rest")))
         if (at == auto) rest = true else put(if (at in open) at else best)
     }
     // the draw is made whoever picks, so the dice after it are the same
@@ -242,7 +246,7 @@ internal fun GameState.nearEnough(m: ModelState, p: Pos): Boolean {
     val most = scenario.rules.attackerNear
     if (most == 0 || m.side != scene.attacker) return true
     val x = ptOf(m, p).x / 100.0; val b = board
-    val out = if (Deployment.isLeft(this, m.side)) x - (b.fieldLeft + b.zoneDepth) else b.fieldRight + 1 - b.zoneDepth - x
+    val out = if (Deployment.isLeft(this, m.side)) x - (b.fieldLeft + b.zoneDepth) else b.fieldRight + 1 - b.zoneRight - x
     return out - rad(m) <= most + Geometry.EPS
 }
 

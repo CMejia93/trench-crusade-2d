@@ -267,6 +267,7 @@ internal fun GameState.unsummonWindow() {
 internal fun GameState.onOut(m: ModelState) {
     scoreTaken(m)
     marksDown()
+    gasOut(m)
     leadToDeath(m)
     if (silver[m.side] > 0 && "piece-of-silver" in m.def.gear) { silver[m.side] = 0; note(tc.engine.play.LogText.DETAIL + Tr.t("log.factions.silver_lost", "rule" to Names.heading("Luck of the Devil"), "m" to name(m))) }
     if (m.inside || m.reserve || m.awaiting) return

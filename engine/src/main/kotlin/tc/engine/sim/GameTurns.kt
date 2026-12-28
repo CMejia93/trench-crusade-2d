@@ -256,6 +256,7 @@ fun GameState.beginActivation(m: ModelState, rng: Rng? = null) {
     lureCaller?.let { c -> if (c.alive && c.side != m.side) { m.lured = c; lureCaller = null; note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.is_lured_toward", "m" to name(m), "c" to name(c))) } }
     act = ActivationFlags()
     pitActivation(m)
+    gasActivation(m)
     act.cherub = m.status == Status.ACTIVE && "FEAR" !in m.def.keywords && cherubNear(m)
     if (act.cherub) note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.cower_before_the_lord_starts", "m" to name(m), "rule" to Names.rule("Wrathful Cherub Face")))
     if (rng != null && data.gearOf(m.def).any { it.id == "lanx-ciborum-exquisitorum" }) lanxPull(m, rng)
@@ -389,7 +390,7 @@ fun GameState.raidSections(side: Int): List<List<Pos>> = board.raidSections(enem
 
 /** The trench sections at least 6" long lying wholly within 8" of the zone on the left edge ([enemyLeft]) or the right one (Rulebook p.93, Trench Raider). */
 fun Board.raidSections(enemyLeft: Boolean): List<List<Pos>> =
-    trenchSections.filter { sec -> sec.size >= 6 && sec.all { if (enemyLeft) it.x - (fieldLeft + zoneDepth - 1) <= 8 else (fieldRight + 1 - zoneDepth) - it.x <= 8 } }
+    trenchSections.filter { sec -> sec.size >= 6 && sec.all { if (enemyLeft) it.x - (fieldLeft + zoneDepth - 1) <= 8 else (fieldRight + 1 - zoneRight) - it.x <= 8 } }
 
 fun GameState.checkTrenchRaid() {
     if ("Trench Raider" !in scenario.deedVp) return

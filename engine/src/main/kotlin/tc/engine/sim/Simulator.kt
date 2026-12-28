@@ -115,8 +115,8 @@ object Simulator {
                 fun cell(col: Int, row: Int) = Pos(if (left) board.fieldLeft + col else board.fieldRight - col, row)   // SCENARIOS-11: inside the rim
                 var p: Pos
                 var tries = 0
-                do { p = cell(rng.nextInt(board.zoneDepth), rng.nextInt(board.height)); tries++ } while (!free(p) && tries < 200)
-                if (!free(p)) p = (0 until board.zoneDepth).firstNotNullOfOrNull { col -> (0 until board.height).map { cell(col, it) }.firstOrNull { free(it) } }
+                do { p = cell(rng.nextInt(board.zoneOn(left)), rng.nextInt(board.height)); tries++ } while (!free(p) && tries < 200)
+                if (!free(p)) p = (0 until board.zoneOn(left)).firstNotNullOfOrNull { col -> (0 until board.height).map { cell(col, it) }.firstOrNull { free(it) } }
                     ?: error("no room in the Deployment Zone for $id: the warband is too big for this table")
                 taken += p
                 models += ModelState(models.size, side, slot, wb.def(data, slot), p)

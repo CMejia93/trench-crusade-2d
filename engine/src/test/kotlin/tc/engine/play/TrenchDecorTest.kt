@@ -47,7 +47,7 @@ class TrenchDecorTest {
     @Test
     fun aboutOneToFiveInchesOfCorridor() {
         // things stand in half-turn pairs, so the one-sided trenches of Trench Warfare (Rulebook p.82) have none (SCENARIOS-24)
-        for ((id, b) in tables.filter { it.first !in setOf(Maps.trenchLine.id, Maps.scorchedFields.id) }) {
+        for ((id, b) in tables.filter { it.first !in setOf(Maps.trenchLine.id, Maps.scorchedFields.id, Maps.gasLine.id) }) {
             val all = TrenchDecor.of(b)
             val zone = b.features.filter(Maps::isZoneTrench)
             for (f in zone) {

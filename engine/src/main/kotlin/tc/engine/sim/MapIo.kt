@@ -30,6 +30,7 @@ import tc.engine.platform.HashMap
     /** Plain objective points of a table without objective pieces. */
     val objectives: List<PosDto> = emptyList(),
     val features: List<FeatureDto>,
+    val zoneRight: Int = zoneDepth,
 )
 
 /** SCENARIOS-16 (schema 4): a terrain piece written in full, so a saved map opens after the piece is redrawn or removed. `row` / `col`: its Trench section ([Piece.sectionRow]). `turn`: the turn of a piece without a `ref` (APP-201). */
@@ -52,6 +53,8 @@ import tc.engine.platform.HashMap
     val digs: Boolean = true,
     /** SCENARIOS-29: the kind of place it is ([MapLayout.setting]); plain in a file saved before. */
     val setting: Setting = Setting.PLAIN,
+    /** SCENARIOS-28: [MapLayout.zoneRight]; the same as [zoneDepth] in a file saved before. */
+    val zoneRight: Int = zoneDepth,
 )
 
 /**
@@ -79,7 +82,7 @@ object MapIo {
         p.cells.entries.sortedWith(compareBy({ it.key.y }, { it.key.x }, { it.key.up })).map { (q, c) -> CellDto(q.x, q.y, c.t.name, c.h, c.ob, c.look.name, c.smoke, c.ladder, q.up, c.post, c.solid) }, p.floor, p.dress)
 
     fun toFile(l: MapLayout) = MapFileDto(SCHEMA, l.id, l.name, l.w, l.h, l.zone, l.mirror, l.fixedTournamentLayout, l.profileId, l.seed, l.levels, l.blurbRaw, l.sceneRaw, l.logicRaw, l.madeFor,
-        l.objectives.map { PosDto(it.x, it.y, it.up) }, l.placements.map { p -> PlacementDto(p.id, p.x, p.y, p.central, p.single, p.onTopOf, p.objective?.let { PosDto(it.x, it.y, it.up) }, toDto(p.piece)) }, l.paving, l.digs, l.setting)
+        l.objectives.map { PosDto(it.x, it.y, it.up) }, l.placements.map { p -> PlacementDto(p.id, p.x, p.y, p.central, p.single, p.onTopOf, p.objective?.let { PosDto(it.x, it.y, it.up) }, toDto(p.piece)) }, l.paving, l.digs, l.setting, l.zoneRight)
 
     private fun side(n: Int) = require(n in 1..MAX_SIDE) { "a side of $n\" is not supported (at most $MAX_SIDE\")" }
 
@@ -93,9 +96,9 @@ object MapIo {
 
     fun fromFile(d: MapFileDto): MapLayout {
         side(d.width); side(d.height)
-        require(d.zoneDepth in 0..d.width / 2) { "zones ${d.zoneDepth}\" deep do not fit" }
+        require(d.zoneDepth >= 0 && d.zoneRight >= 0 && d.zoneDepth + d.zoneRight <= d.width) { "zones ${d.zoneDepth}\" and ${d.zoneRight}\" deep do not fit" }
         return MapLayout(d.id, d.name, d.width, d.height, d.placements.filter { it.piece.kind != SMOKE }.map { p -> Placement(piece(p.piece), p.x, p.y, p.central, p.id, p.marker?.let { Pos(it.x, it.y, it.up) }, p.single, p.on) },
-            d.blurb, d.levels, d.scene, d.logic, d.madeFor, d.fixedTournamentLayout, d.profileId, d.seed, d.objectives.map { Pos(it.x, it.y, it.up) }, d.zoneDepth, d.mirror, d.paving, d.digs, d.setting)
+            d.blurb, d.levels, d.scene, d.logic, d.madeFor, d.fixedTournamentLayout, d.profileId, d.seed, d.objectives.map { Pos(it.x, it.y, it.up) }, d.zoneDepth, d.mirror, d.paving, d.digs, d.setting, d.zoneRight)
     }
 
     /** A table by its features, as schema 3 stored it: cell for cell, the pairs and the Trench sections lost. */
@@ -114,7 +117,7 @@ object MapIo {
                 f.objectiveMarker?.let { PosDto(it.x, it.y, it.up) }, f.fixed, f.placedOnId, f.pairId, f.setupOrder, f.placedBy,
             )
         }
-        return MapDto(FEATURES, l.id, l.name, l.w, l.h, l.zone, l.fixedTournamentLayout, l.profileId, l.seed, l.levels, l.blurb, l.scene, l.logic, l.madeFor, l.objectives.map { PosDto(it.x, it.y) }, feats)
+        return MapDto(FEATURES, l.id, l.name, l.w, l.h, l.zone, l.fixedTournamentLayout, l.profileId, l.seed, l.levels, l.blurb, l.scene, l.logic, l.madeFor, l.objectives.map { PosDto(it.x, it.y) }, feats, l.zoneRight)
     }
 
     fun toJson(l: MapLayout): String = json.encodeToString(MapFileDto.serializer(), toFile(l))
@@ -142,7 +145,7 @@ object MapIo {
             val piece = Piece(f.name, xs.max() - x0 + 1, ys.max() - y0 + 1, cells, kind = kind)
             Placement(piece, x0, y0, single = true, id = f.id, objective = f.objectiveMarker?.let { Pos(it.x, it.y, it.up) }, onTopOf = f.placedOnId)
         }
-        return MapLayout(d.id, d.name, d.width, d.height, placements, d.blurb, d.levels, d.scene, d.logic, d.madeFor, d.fixedTournamentLayout, d.profileId, d.seed, d.objectives.map { Pos(it.x, it.y) }, zone = d.zoneDepth)
+        return MapLayout(d.id, d.name, d.width, d.height, placements, d.blurb, d.levels, d.scene, d.logic, d.madeFor, d.fixedTournamentLayout, d.profileId, d.seed, d.objectives.map { Pos(it.x, it.y) }, zone = d.zoneDepth, zoneRight = d.zoneRight)
     }
 
     /** The first file format (as exported for No Man's Land): non-flat cells with `terrain`, `groundHeight`, `obstacleHeight`, `look`, and a list of objective points. */

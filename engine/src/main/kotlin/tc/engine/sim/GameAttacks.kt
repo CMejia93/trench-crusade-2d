@@ -485,13 +485,19 @@ internal fun GameState.doShootPoint(m: ModelState, at: Pos, w: WeaponDef, rng: R
  * The attack of a BLAST aimed at a point, shared by a Shoot at a point ([doShootPoint]) and Burning Inferno cast at a point (RULES-15, Court p.11):
  * from the Success Roll to the Injury Rolls of the models caught, with `radius` the blast's inches. False when a FUMBLE ended it.
  */
-internal fun GameState.blastAtPoint(m: ModelState, at: Pos, w: WeaponDef, radius: Int, rng: Rng): Boolean = oneAttack { blastAtPoint0(m, at, w, radius, pointContext(m, w, at), null, rng) }
+internal fun GameState.blastAtPoint(m: ModelState, at: Pos, w: WeaponDef, radius: Int, rng: Rng): Boolean {
+    scene.blastAt = null
+    return oneAttack { blastAtPoint0(m, at, w, radius, pointContext(m, w, at), null, rng) }.also { blastClouds(m, scene.blastAt, radius, rng) }
+}
 
 /** SCENARIOS-23: an attack with any weapon on a marker at [at], which [ctx] describes and [title] names: true when it is a Success. With a BLAST weapon the models around are hit too. */
 internal fun GameState.attackPoint(m: ModelState, at: Pos, w: WeaponDef, ctx: tc.engine.rules.AttackContext, title: String, rng: Rng): Boolean {
-    pointHit = false
-    oneAttack { blastAtPoint0(m, at, w, if (w.kind == WeaponKind.RANGED) blastRadius(w) else 0, ctx, title, rng) }
-    return pointHit
+    pointHit = false; scene.blastAt = null
+    val radius = if (w.kind == WeaponKind.RANGED) blastRadius(w) else 0
+    oneAttack { blastAtPoint0(m, at, w, radius, ctx, title, rng) }
+    val hit = pointHit
+    blastClouds(m, scene.blastAt, radius, rng)
+    return hit
 }
 
 private fun GameState.blastAtPoint0(m: ModelState, at: Pos, w: WeaponDef, radius: Int, ctx: tc.engine.rules.AttackContext, named: String?, rng: Rng): Boolean {
@@ -544,7 +550,7 @@ private fun GameState.blastAtPoint0(m: ModelState, at: Pos, w: WeaponDef, radius
     if (moved != null) { direct = moved.to; victims = moved.to?.let { blastVictims(it, radius, m, w) }.orEmpty() }
     val landing = if (ok && moved == null) at else direct
     val mine = landing != null && leftAsMine(m, w, landing, victims)
-    if (mine) victims = emptyList()
+    if (mine) victims = emptyList() else scene.blastAt = landing?.let { Pt.centreOf(it) }
     flight(m, at, landing, direct != null, victims, radius > 0)
     // APP-62: the shot is drawn once, here; the models it catches only react
     emitMotion(Motion.Strike(m.id, Motion.Strike.POINT, w.name, w.kind == WeaponKind.RANGED, if (mine) "MINE" else if (ok && moved == null) "HIT" else if (landing != null) "SCATTER" else "MISS", Status.ACTIVE, strikeFx(w), w.id, landedAt = landing ?: at))
@@ -566,11 +572,14 @@ private fun GameState.blastAtPoint0(m: ModelState, at: Pos, w: WeaponDef, radius
 internal fun GameState.blast(a: ModelState, w: WeaponDef, t: ModelState, radius: Int, rng: Rng) {
     infernoDirect = t.id
     blastPoint = t.at
+    scene.blastAt = null
     try { oneAttack { blastResolve(a, w, t, radius, rng) } } finally { infernoDirect = -1; blastPoint = null }
+    blastClouds(a, scene.blastAt, radius, rng)      // SCENARIOS-28
 }
 
 private fun GameState.blastResolve(a: ModelState, w: WeaponDef, t: ModelState, radius: Int, rng: Rng) {
     if ("SCATTER" in w.tags) scatterRadius = radius
+    val aimedAt = t.at
     val aimed = t.pos   // the scatter is measured from here, also when the target then slips away
     pendingSlip = -1; mineAnswer = null
     // who else a hit catches, worked out before the target's own roll: the hit may blow the target away (Mighty Explosion) or take it off the table
@@ -583,7 +592,7 @@ private fun GameState.blastResolve(a: ModelState, w: WeaponDef, t: ModelState, r
     infernoDirect = -1
     var direct: Pos? = null
     var victims: List<ModelState>
-    if (hit) victims = caught
+    if (hit) { victims = caught; scene.blastAt = aimedAt }
     else if (moved != null || "SCATTER" in w.tags) {
         val best = if (moved != null) moved.to else scatterPoint(a, w, aimed, radius)
         if (slips) timeSlip(t, best, radius)
@@ -592,7 +601,7 @@ private fun GameState.blastResolve(a: ModelState, w: WeaponDef, t: ModelState, r
         direct = best
         blastPoint = Pt.centreOf(best)
         if (leftAsMine(a, w, best, victims)) { mineAnswer = null; flight(a, aimed, best, true, emptyList(), true); return }
-        mineAnswer = null
+        mineAnswer = null; scene.blastAt = blastPoint
         flight(a, aimed, best, true, victims, true)
         // Court p.11: a scattered Burning Inferno counts as a direct hit on the model whose base the point lands on
         infernoDirect = baseAt(Pt.centreOf(best)) { it in victims }?.id ?: -1

@@ -593,6 +593,17 @@ internal fun DrawScope.drawSmokeQuarter(q: tc.engine.sim.SmokeQuarter, c: Float)
     drawRect(Color(0xFFE6E1D6).copy(alpha = 0.7f), at, size, style = Stroke(maxOf(1.5f, c * 0.05f), pathEffect = DASH_SMOKE))
 }
 
+/** SCENARIOS-28: the Gas Cloud Markers of X on the table (Rulebook p.94). */
+internal fun gasClouds(view: ViewState): List<tc.engine.play.MarkerView> = view.markers.filter { it.kind == tc.engine.sim.SceneMarkerKind.CLOUD }
+internal val GAS_EDGE = Color(0xCCB7C95A)
+/** A Gas Cloud: a green haze as far as its Blood Markers reach, with a dashed edge, thicker over what its explosion catches. */
+internal fun DrawScope.drawGas(k: tc.engine.play.MarkerView, c: Float) {
+    val o = Offset(k.x * c, k.y * c)
+    drawCircle(Color(0xFF9DB33C).copy(alpha = 0.16f), tc.engine.sim.GAS_REACH * c, o)
+    drawCircle(Color(0xFF9DB33C).copy(alpha = 0.2f), tc.engine.sim.GAS_BURST * c, o)
+    drawCircle(GAS_EDGE, tc.engine.sim.GAS_REACH * c, o, style = Stroke(maxOf(1.5f, c * 0.05f), pathEffect = DASH_SMOKE))
+}
+
 /** On-screen size of a cell (pixels) from which tile icons are drawn. */
 internal const val ICON_PX = 22f
 
@@ -845,6 +856,7 @@ internal fun sightTag(view: ViewState, board: Board, armed: Int?, range: RangeDr
 /**
  * SCENARIOS-23: a marker of the scenario with its number, in both views: a Reliquary is a disc, ringed in the colour of the side that has claimed it this Turn (gold
  * while nobody has); a supply cache is a crate. SCENARIOS-27: a vial with the number of Ichor Samples in a pit, in a pile or on a model. SCENARIOS-24: a Mine Marker is a disc in its side's colour, filled amber when you know it is live and grey for a dud.
+ * SCENARIOS-28: a Gas Cloud is a green disc, a Bunker a slab of concrete with its slit, ringed in the colour of the side that controls it, a Demo Charge a bundle with its fuse.
  */
 internal fun DrawScope.sceneMarker(k: tc.engine.play.MarkerView, o: Offset, r: Float, pen: TextPen) {
     val rim = when (k.owner) { 0 -> SideColors.side(true); 1 -> SideColors.side(false); else -> P.gold }
@@ -869,6 +881,16 @@ internal fun DrawScope.sceneMarker(k: tc.engine.play.MarkerView, o: Offset, r: F
         drawRect(ICHOR, Offset(q.x - s * 0.35f, q.y - s * 1.35f), Size(s * 0.7f, s * 0.5f))
         drawCircle(Color(0xFF3A1016), s, q); drawCircle(if (held) rim else ICHOR, s, q, style = Stroke(w))
         text(pen, "${k.count}", q.x, q.y + s * 0.42f, s * 1.3f, P.bone); return
+    } else if (k.kind == tc.engine.sim.SceneMarkerKind.CLOUD) {
+        drawCircle(Color(0xE6333C12), r, o); drawCircle(GAS_EDGE, r, o, style = Stroke(w))
+    } else if (k.kind == tc.engine.sim.SceneMarkerKind.BUNKER) {
+        val at = Offset(o.x - r * 1.2f, o.y - r * 0.9f); val size = Size(r * 2.4f, r * 1.8f)
+        drawRect(Color(0xFF4C4D49), at, size); drawRect(rim, at, size, style = Stroke(w))
+        drawRect(Color(0xFF14120F), Offset(o.x - r * 0.8f, at.y + r * 0.2f), Size(r * 1.6f, r * 0.25f))
+    } else if (k.kind == tc.engine.sim.SceneMarkerKind.CHARGE) {
+        val at = Offset(o.x - r * 0.75f, o.y - r * 0.6f); val size = Size(r * 1.5f, r * 1.3f)
+        drawLine(P.amber, Offset(o.x + r * 0.3f, at.y), Offset(o.x + r * 0.8f, at.y - r * 0.6f), w)
+        drawRect(Color(0xFF7A2A1C), at, size); drawRect(rim, at, size, style = Stroke(w))
     } else if (k.carrier >= 0) {      // a crate in a model's arms: small, at the corner of its token
         val q = Offset(o.x + r * 0.95f, o.y - r * 0.95f); val s = r * 1.1f
         drawRect(Color(0xFF5A4024), Offset(q.x - s / 2, q.y - s / 2), Size(s, s)); drawRect(rim, Offset(q.x - s / 2, q.y - s / 2), Size(s, s), style = Stroke(w))
@@ -1711,6 +1733,7 @@ internal fun BoardPane(
             val still = fx == null || progress.value >= 1f
             withTransform({ translate(tx, ty); scale(z, z, Offset.Zero) }) {
                 for (q in view.smoke) drawSmokeQuarter(q, base)   // RULES-22
+                for (k in gasClouds(view)) drawGas(k, base)   // SCENARIOS-28
                 for ((i, s) in rangeShapes.withIndex()) { val (a, shape) = s; drawRangeOnLevels(a, shape, deckRanges.getOrNull(i), decks, veil?.ground, base) }
                 if (still && auras.isNotEmpty()) drawAuraRings(auras, base)   // APP-169: hidden while an action plays, as the cover marks are
                 range?.let { drawRangeMarks(it, base) }

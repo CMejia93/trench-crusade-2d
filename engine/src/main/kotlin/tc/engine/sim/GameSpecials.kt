@@ -65,6 +65,8 @@ fun GameState.castLabel(c: Action.Cast): String {
         CLAIM_RELIC -> Tr.t("scene.claim", "n" to (markerOf(c)?.number ?: 0))
         in TRAIN_ACTIONS -> trainLabel(c)
         in SAMPLE_ACTIONS -> sampleLabel(c)
+        in CHARGE_ACTIONS -> chargeLabel(c)
+        EXPLODE_CLOUD -> cloudAttackLabel(markerOf(c), data.weapon(c.cmd.substringAfter(':')))
         DESTROY_CACHE -> Tr.t("scene.destroy", "n" to (markerOf(c)?.number ?: 0), "weapon" to data.weapon(c.cmd.substringAfter(':')).let { Names.show(NameKind.WEAPON, it.id, it.name) })
         "uncaring-gluttony" -> Tr.t("card.specials.loses", "spell" to spell, "v" to t!!.def.name, "v2" to data.rule(c.cmd).name)
         "burning-inferno" -> spell + (infernoPoint(c)?.let { " " + Tr.t("card.specials.at", "itX" to it.x, "itY" to it.y) } ?: if (t != null) " " + Tr.t("card.specials.on", "v" to t.def.name) else "")
@@ -138,7 +140,7 @@ fun GameState.castLabel(c: Action.Cast): String {
 internal val SACRAMENTS = mapOf("guided" to Tr.t("card.specials.bullet_of_the_guided_path"), "wrath" to Tr.t("card.specials.cartridge_of_his_wrath_blast"), "echo" to Tr.t("card.specials.echo_of_his_word_injury"))
 /** The ACTIONS of Patron Skills aimed at a model, and the Skill that has each (campaign, Rulebook pp.45-48). */
 internal val PATRON_ACTIONS = mapOf("overwhelming-gaze" to "eye-of-beelzebub", "ruinous-gospel" to "silvered-tongue", "sympathetic-exchange" to "blood-sacrifice", "fire-and-brimstone" to "hellfire", "river-of-woe" to "lash-of-acheron", "corrupt-the-earth" to "deceit-of-beelzebub")
-private val SPECIALS = PATRON_ACTIONS.keys + TRAIN_ACTIONS + SAMPLE_ACTIONS + setOf(CLAIM_RELIC, HORN_OF_JOSHUA, WRIT, SUCKED_DRY, "divine-protection", "voice-of-god", "drag", "othismos", "reposition", "combat-deployment", "detonate-charges", "hegemons-will", "burst", "detonate-infernal", "puppet-master", "hide", "fade", "price-of-greed", "trigger-mine", "cloud-of-gas", "grind-to-dust", "ammunition-sacrament", "divine-judgement", "gift-of-the-sacrament", "day-of-his-wrath", "purifying-rite", "loudspeakers", "laying-on-of-hands", "enforced-orthodoxy", "detonate", "devour-the-guilty", "purge", "battering-ram", "wind-amulet", "ilm-al-mizan", "school-of-medicine", "elemental-change", "torture", "break-vessel", "tempt-fate", "wrack", "submit", "aim", "god-is-with-us", "hold-your-fire", "treat", "set-mine", "fortify", "arise-and-be-healed", "away-serpents", "blessed-psalm", "speak-a-blessing", "infanticide", "mocking-reflection", "rend-the-world", "lotus-eater", "unsummon", "hellfire-spit")
+private val SPECIALS = PATRON_ACTIONS.keys + TRAIN_ACTIONS + SAMPLE_ACTIONS + CHARGE_ACTIONS + setOf(CLAIM_RELIC, HORN_OF_JOSHUA, WRIT, SUCKED_DRY, "divine-protection", "voice-of-god", "drag", "othismos", "reposition", "combat-deployment", "detonate-charges", "hegemons-will", "burst", "detonate-infernal", "puppet-master", "hide", "fade", "price-of-greed", "trigger-mine", "cloud-of-gas", "grind-to-dust", "ammunition-sacrament", "divine-judgement", "gift-of-the-sacrament", "day-of-his-wrath", "purifying-rite", "loudspeakers", "laying-on-of-hands", "enforced-orthodoxy", "detonate", "devour-the-guilty", "purge", "battering-ram", "wind-amulet", "ilm-al-mizan", "school-of-medicine", "elemental-change", "torture", "break-vessel", "tempt-fate", "wrack", "submit", "aim", "god-is-with-us", "hold-your-fire", "treat", "set-mine", "fortify", "arise-and-be-healed", "away-serpents", "blessed-psalm", "speak-a-blessing", "infanticide", "mocking-reflection", "rend-the-world", "lotus-eater", "unsummon", "hellfire-spit")
 
 /** The terrain piece (up to 8" x 8") the model is in contact with, if any. */
 internal fun GameState.terrainPiece(p: Pos): Set<Pos>? {
@@ -324,6 +326,7 @@ private fun GameState.specialOptions(m: ModelState): List<Action.Cast> {
     out += cacheAttacks(m)
     out += trainActions(m)
     out += sampleActions(m)
+    out += chargeActions(m)
     if ("aim" in ab && !act.aimed) add("aim")
     if ("god-is-with-us" in ab) (alliesOf(m) + m).filter { it.status != Status.OUT && within(it, m, reach("god-is-with-us")) && it.blessing < 6 }.forEach { add("god-is-with-us", it.id) }
     if (data.gearOf(m.def).any { it.id == "book-of-battle-prayers" }) alliesOf(m).filter { it.onTable && within(it, m, reach("speak-a-blessing")) && it.blessing < 6 }.forEach { add("speak-a-blessing", it.id) }
@@ -506,6 +509,7 @@ internal fun GameState.detonateInfernal(mk: GameState.InfernalMark, rng: Rng) {
         emitMotion(Motion.Strike(hag.id, Motion.Strike.POINT, w.name, true, "HIT", Status.ACTIVE, FxStyle.of(w).copy(burstOnly = true), w.id, landedAt = mk.pos))
         for ((v, _) in blastHits(mk.pos, blastRadius(w), hag)) if (!over && v.alive) resolveAttack(hag, w, v, rng, skipHit = true, reactOnly = true)
     } } finally { blastLanding = null; blastPoint = null }
+    blastClouds(hag, Pt.centreOf(mk.pos), blastRadius(w), rng)
 }
 
 /** Infernal Mine: after scatter, [a]'s Infernal Bomb at [at] may be left as a marker (one per Sea Hag). True when it was left there. */
@@ -723,6 +727,7 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
         CLAIM_RELIC -> claimRelic(m, a, rng)
         in TRAIN_ACTIONS -> trainAction(m, a, rng)
         in SAMPLE_ACTIONS -> sampleAction(m, a)
+        in CHARGE_ACTIONS -> chargeAction(m, a, rng)
         "speak-a-blessing" -> {
             val dice = testDice(m, blessRoll(m, actionRoll(m, a)!!.net, false, "SPEAK A BLESSING"), false, "SPEAK A BLESSING")
             val tdm = taediumSwap(m, "SPEAK A BLESSING", dice)
@@ -1153,7 +1158,7 @@ private fun GameState.spellName(id: String): String = (data.rules[id]?.name ?: i
 internal fun GameState.doCast(m: ModelState, a0: Action.Cast, rng: Rng) {
     // MOVE-12: the cell is picked before the cost is paid
     val a = if (a0.spell in SPELL_MOVES && a0.cmd.isEmpty()) pickSpellMove(m, a0) ?: return else a0
-    if (a.spell == DESTROY_CACHE) { attackCache(m, a, rng); return }
+    if (a.spell in MARKER_ATTACKS) { attackCache(m, a, rng); return }
     if (a.spell in SPECIALS) { doSpecial(m, a, rng); return }
     if (act.freeSpell) { act.freeSpell = false; note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.the_spell_costs_no_sin", "rule" to Names.rule("Brand of Moloch"))) }
     else if (!payBlood(a.cost, m.side, m, spellName(a.spell))) return

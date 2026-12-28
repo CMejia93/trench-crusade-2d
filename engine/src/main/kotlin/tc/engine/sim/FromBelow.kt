@@ -85,6 +85,7 @@ internal fun GameState.volatileEnd(m: ModelState, rng: Rng) {
  * Sadistic Wretch for the side that made an enemy move there if it goes Out of Action. True when the move ends here.
  */
 internal fun GameState.forcedIntoPit(t: ModelState, was: SceneMarker?, by: Int, rng: Rng): Boolean {
+    if (scenario.rules.bunkers != null) pushedIntoGas(t, by)      // SCENARIOS-28: X's gas
     val pit = insidePit(t) ?: return false
     if (pit === was) return false
     val stood = t.status

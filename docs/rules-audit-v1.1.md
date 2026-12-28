@@ -119,7 +119,7 @@ The Campaign Glory Items of RULES-37 (2026-12-26), sold by a campaign's Quarterm
 ## Readings of the scenarios (SCENARIOS-22, 2026-12-25)
 Where the book is silent or at odds with itself, the app does this.
 - **II, how many objectives (p.80).** The text says the first three terrain pieces cover them, the map shows four. Four (Christian, 2026-12-25).
-- **Table sizes.** V: 48" with 6" zones: "The deployment zone are always 6 inches deep" (Christian, 2026-12-26). The map (p.84) prints no zone depth; it prints 6" between each embankment and the zone, which on a 48" table would leave 12" zones, so that distance is 12" here. The 12" x 20" embankments, the 8" between them and the 4" x 8" wagons are as printed. VI and VIII print none: 40" with 6" zones, from the 28" between them. Built with their scenarios.
+- **Table sizes.** V: 48" with 6" zones: "The deployment zone are always 6 inches deep" (Christian, 2026-12-26). The map (p.84) prints no zone depth; it prints 6" between each embankment and the zone, which on a 48" table would leave 12" zones, so that distance is 12" here. The 12" x 20" embankments, the 8" between them and the 4" x 8" wagons are as printed. VI and VIII print none: 40" with 6" zones, from the 28" between them. Built with their scenarios. X is the one exception to the 6" zones: "X keep the book's depths" (Christian, 2026-12-27), so the attacker's is 10" deep and the defender's 18", with 20" between them (p.94).
 - **Battlefield archetype by roll-off.** The player picks the table.
 - **II, Kill their Leaders and the VP for Marks (p.80).** They count whatever took the Mark Out of Action.
 - **II, Linebreaker (p.80).** An Infiltrator set up in its own zone deployed normally, so it can score it.
@@ -171,3 +171,11 @@ Where the book is silent or at odds with itself, the app does this.
 - **VIII, the samples (p.91).** Carrying them stops no other ACTION. A model that goes Out of Action leaves them where it was; one that is Down keeps them. Picking up, stealing and securing take all there are.
 - **VIII, the long edge (p.91).** The outer edge of either zone; as in V, "in contact" allows 1/2".
 - **VIII, For Science and Vial Thief (p.92).** For Science counts what one model secured over the whole game. A model stays a thief until it carries no samples.
+- **X, NEGATE GAS (p.94, p.26).** It spares a model the BLOOD MARKER of a gas mine and those of a Gas Cloud. The explosion of a cloud has FIRE, not GAS, so it does not help there.
+- **X, a gas mine that goes off (p.94).** The cloud is set up after the Injury Roll of the mine, so its BLOOD MARKER comes on top. It is set up also when the model went Down or Out of Action, and every other mine of the same step still goes off while the model lives. A dud is taken away.
+- **X, two clouds at once (p.94).** A model Activated within 6" of several clouds gains one BLOOD MARKER.
+- **X, exploding a cloud (p.94).** The 3" go to the edge of the marker, the 6" to its centre, height included in both. An attack aimed at a cloud is worked out as one on a supply cache. A BLAST sets off each cloud in its radius that its middle can see; the explosion of a cloud has no BLAST, so it sets off no other. The nearest model is rolled for first.
+- **X, a Bunker (p.94-95).** The whole building: the distances go to its walls, and a model in it or on its roof is at 0". A Down model counts for control, as in a Trench section.
+- **X, Demo Charges (p.95).** Placing and detonating are each once an Activation. Destroying a Bunker takes every other charge placed on it away, and the building stays as terrain.
+- **X, Deep Breaths (p.95).** The enemy was outside the 6" of every cloud, a rule of the other side moved it inside, and it goes Out of Action within 6" of a cloud before its next Activation is over.
+- **X, Iron Lungs (p.95).** The same Bunker at the end of two Turns running.

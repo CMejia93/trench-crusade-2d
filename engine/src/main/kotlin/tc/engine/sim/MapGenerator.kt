@@ -30,8 +30,10 @@ data class MapProfile(
     val minScore: Double = 62.0,
     /** SCENARIOS-7: two raised levels (3"-4" and 5"+) and a mix of objective protections are hard checks (the hand-built tables and the generator's 36" ones). */
     val strictTables: Boolean = false,
+    /** SCENARIOS-28: the right zone's depth where the two differ ([MapLayout.zoneRight]). */
+    val zoneRight: Int = zone,
 ) {
-    val width: Int get() = playW + 2 * zone
+    val width: Int get() = playW + zone + zoneRight
     val height: Int get() = playH
 
     companion object {
@@ -49,9 +51,9 @@ data class MapProfile(
 
         /** The profile a layout was made with, or one matching its size. */
         fun forLayout(l: MapLayout): MapProfile {
-            val base = listOf(LEGACY_43x37, SQUARE_36, SQUARE_48).firstOrNull { it.width == l.w && it.height == l.h } ?: LEGACY_43x37.copy(id = "custom", playW = l.w - 2 * l.zone, playH = l.h, zone = l.zone)
+            val base = listOf(LEGACY_43x37, SQUARE_36, SQUARE_48).firstOrNull { it.width == l.w && it.height == l.h && l.zoneRight == l.zone } ?: LEGACY_43x37.copy(id = "custom", playW = l.w - l.zone - l.zoneRight, playH = l.h, zone = l.zone, zoneRight = l.zoneRight)
             val markers = Maps.board(l).objectiveFeatures.size
-            return base.copy(objectiveFeatures = markers, strictTables = l in Maps.places || l === Maps.armouredTrain || l === Maps.weepingQuarry || l.profileId == SQUARE_36.id || l.profileId == SQUARE_48.id)
+            return base.copy(objectiveFeatures = markers, strictTables = l in Maps.places || l === Maps.armouredTrain || l === Maps.weepingQuarry || l === Maps.gasLine || l.profileId == SQUARE_36.id || l.profileId == SQUARE_48.id)
         }
     }
 }

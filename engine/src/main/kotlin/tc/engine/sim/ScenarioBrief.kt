@@ -23,7 +23,10 @@ object ScenarioBrief {
         }
         if (r.force.roles) add(Tr.t("scenario.brief.roles"))
         if (r.force.halved != HalvedForce.NONE) add(Tr.t(when (r.force.halved) { HalvedForce.DEFENDER -> "scenario.brief.halved_defender"; HalvedForce.BOTH -> "scenario.brief.halved_both"; else -> "scenario.brief.halved_attacker" }))
-        r.mines?.let { add(Tr.t("scenario.brief.mines", "n" to it.markers, "live" to it.live, "reach" to it.reach)) }
+        r.mines?.let {
+            add(if (it.gas) Tr.t("scenario.brief.gas_mines", "n" to it.markers, "live" to it.live, "reach" to it.reach, "zone" to it.inZone) else Tr.t("scenario.brief.mines", "n" to it.markers, "live" to it.live, "reach" to it.reach))
+            if (it.gas) { add(Tr.t("scenario.brief.clouds", "n" to GAS_REACH)); add(Tr.t("scenario.brief.clouds_explode", "n" to GAS_BURST)) }
+        }
         r.sections?.let { add(Tr.t("scenario.brief.sections_a", "n" to it.count, "vp" to it.takenVp, "alone" to it.clearedVp)); add(Tr.t("scenario.brief.sections_d", "vp" to it.heldVp, "alone" to it.aloneVp)) }
         r.dragon?.let {
             add(Tr.t("scenario.brief.dragon"))
@@ -40,6 +43,10 @@ object ScenarioBrief {
         r.pits?.let {
             add(Tr.t("scenario.brief.pits", "n" to it.samples)); add(Tr.t("scenario.brief.pits_volatile")); add(Tr.t("scenario.brief.samples"))
             add(Tr.t("scenario.brief.samples_vp", "vp" to it.vp)); add(Tr.t("scenario.brief.infiltrators_pits", "n" to it.infiltratorGap))
+        }
+        r.bunkers?.let {
+            add(Tr.t("scenario.brief.bunkers", "n" to it.count, "reach" to GAS_BURST)); add(Tr.t("scenario.brief.bunkers_vp", "vp" to it.destroyedVp, "held" to it.heldVp))
+            add(Tr.t("scenario.brief.infiltrators_bunkers", "n" to it.infiltratorGap))
         }
         if (r.outVp > 0) add(Tr.t("scenario.brief.out", "vp" to r.outVp))
         if (r.deployCap > 0) add(Tr.t(if (r.attackerCapD3) "scenario.brief.cap_roles" else if (r.bigBasesCountTwo) "scenario.brief.cap_big" else "scenario.brief.cap", "n" to r.deployCap))
@@ -73,6 +80,7 @@ object ScenarioBrief {
         "Reaper" to 93, "Risk It All" to 93, "The Real Killer" to 93, "Trench Raider" to 93,
         "Meat-Grinder" to 85, "No Stone Left Unturned" to 85, "Over the Enemy Line" to 85, "Supply Run" to 85,
         "For Science" to 91, "Ichor Frenzy" to 91, "Sadistic Wretch" to 91, "Splash Back" to 92, "Vial Thief" to 92,
+        "Burning Sight" to 95, "Combustive" to 95, "Deep Breaths" to 95, "Iron Lungs" to 95, "Poisonous Rage" to 95,
         "Back to the Mud" to 97, "Castle Raider" to 97, "Down with You" to 97, "King of the Hill" to 97,
     )
     /** Death From Above is printed in II, IX and XI: the table names the page of the scenario played. */

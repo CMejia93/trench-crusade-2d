@@ -1658,6 +1658,7 @@ internal fun GameState.doRetreat(m: ModelState, to: Pos, rng: Rng) {
 internal fun GameState.forcedStep(t: ModelState, next: Pos, rng: Rng): Boolean {
     if (cannotBeMoved(t)) return false
     val standing = t.status
+    scene.choking = scenario.rules.bunkers != null && inGas(t)
     for (e in enemiesOf(t).filter { it.onTable && it.status == Status.ACTIVE && near(it, t) && !(it === dragon && rides(t)) && !touch(next, t, it) && !unstoppable(t, it) && !disengages(t) }) {
         val weapons = fightWeapons(e).filter { (it.id != "trample" || t.status == Status.DOWN) && it.id != "de-coronate" }
         val w = weapons.maxByOrNull { cache.get(attackContext(e, it, t)).second.pDownOrWorse } ?: continue
@@ -1989,8 +1990,8 @@ private fun GameState.retreat(m: ModelState, to: Pos, rng: Rng) {
  */
 internal fun GameState.besideMine(mine: Pos, p: Pos): Boolean = cheb(mine, p) <= 1 && (mine.up == p.up || Math.abs(board.heightAt(mine) - board.heightAt(p)) <= 1)   // MOVE-17: a mine lies on one level
 internal fun GameState.checkMines(m: ModelState, rng: Rng, from: Pos = m.pos, left: () -> Int = { 0 }, forced: Boolean = false, walk: Walk? = null): Boolean {
-    for (mine in mines.toList()) {
-        if (!minedAt(mine, m, m.pos)) continue
+    val gas = scenario.rules.mines?.gas == true; var stopped = false
+    for (mine in mines.filter { minedAt(it, m, m.pos) }.let { if (gas && it.size > 1) blastOrder(m, it) else it }) {
         val k = mine.marker; val hidden = k != null && !k.known
         if (hidden) {   // Slaughter Mines (IV, Rulebook p.83): the move halts while the marker is revealed
             walk?.part()
@@ -1998,7 +1999,7 @@ internal fun GameState.checkMines(m: ModelState, rng: Rng, from: Pos = m.pos, le
             note(Tr.t(if (k.live) "log.scene.mine_live" else "log.scene.mine_dud", "m" to name(m), "n" to k.number))
             if (!k.live) { mines.remove(mine); continue }
         }
-        if (!forced && "defuse-mine" in m.def.abilities && (hidden || !minedAt(mine, m, from))) {
+        if (!forced && !stopped && "defuse-mine" in m.def.abilities && (hidden || !minedAt(mine, m, from))) {
             val own = mine.setter == m.id; val rest = left()
             walk?.part()   // APP-192: the way to the mine is shown before the question and its roll, as with a Climb (APP-183)
             if (choosers[m.side]?.defuseMine(this, m, mine.cells, own, rest) ?: autoDefuse(m, mine.cells, own, rest)) {
@@ -2011,13 +2012,21 @@ internal fun GameState.checkMines(m: ModelState, rng: Rng, from: Pos = m.pos, le
         if ("NEGATE MINED" in m.def.keywords) continue
         mines.remove(mine)
         note(Tr.t("log.movement.sets_off_a_mine", "m" to name(m)))
+        if (gas && k != null) {   // SCENARIOS-28 (X, Rulebook p.94): GAS in place of SHRAPNEL, a Gas Cloud Marker in place of the mine; each explosion is resolved, also when an earlier one of the same step took the model Down
+            applyHazardInjury(m, 0, rng, Tr.t("card.movement.is_hit_by_a_mine"), gas = true)
+            if (m.alive && !negates(m, "GAS")) { addBlood(m, 1); note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.gas_blood_marker_on", "m" to name(m))) }
+            setUpCloud(k.number, k.at)
+            if (over || !m.alive) return false
+            if (m.status != Status.ACTIVE) stopped = true
+            continue
+        }
         galeroBlessing(m)
         applyHazardInjury(m, 0, rng, Tr.t("card.movement.is_hit_by_a_mine"))
         minedOnce(m)
         if (m.alive && !negates(m, "SHRAPNEL")) { addBlood(m, 1); note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.shrapnel_blood_marker_on", "m" to name(m))) }
         if (m.status != Status.ACTIVE) return false
     }
-    return true
+    return !stopped
 }
 
 /**

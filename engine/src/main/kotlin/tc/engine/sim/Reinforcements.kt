@@ -22,6 +22,7 @@ internal fun GameState.setUpScene(rng: Rng, choose: (side: Int) -> ((ChoiceCard)
     placeRelics()
     setUpTrain()
     setUpPits()
+    setUpBunkers()
     setUpMines(rng, chooseCell)
     if (r.caches > 0) placeCaches(rng, chooseCell)
     if (r.deployCap > 0) for (s in 0..1) {
@@ -41,10 +42,10 @@ fun GameState.placesLeft(side: Int): Int? = if (scenario.rules.deployCap == 0) n
 /** The reinforcements of [side] still to come. */
 fun GameState.awaitingOf(side: Int): List<ModelState> = models.filter { it.side == side && it.alive && it.awaiting }
 
-/** Whom the AI deploys of [ms] when there is [room] for only some: its LEADER, then its shooters, then its fighters; the slowest are left for later. */
+/** Whom the AI deploys of [ms] when there is [room] for only some: its LEADER (in X the attacker's ELITE models, who have the Demo Charges), then its shooters, then its fighters; the slowest are left for later. */
 internal fun GameState.firstWave(ms: List<ModelState>, room: Int): List<ModelState> {
     var left = room
-    return ms.sortedWith(compareBy({ if (isLeader(it)) 0 else if (Deployment.backRanks(it)) 1 else 2 }, { -moveStat(it) }, { -aiWorth(it) }, { it.id }))
+    return ms.sortedWith(compareBy({ if (isLeader(it) || (scenario.rules.bunkers != null && it.side == scene.attacker && "ELITE" in it.def.keywords)) 0 else if (Deployment.backRanks(it)) 1 else 2 }, { -moveStat(it) }, { -aiWorth(it) }, { it.id }))
         .filter { m -> deployWeight(m).let { w -> (w <= left).also { if (it) left -= w } } }
 }
 

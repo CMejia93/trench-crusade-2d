@@ -587,7 +587,7 @@ private fun TableNotes(st: SetupState) {
     if (m.scene.isNotEmpty()) Text(m.scene, color = P.bone, fontSize = 13.sp)
     if (m.logic.isNotEmpty()) Text(Tr.t("ui.setup.layout", "text" to m.logic), color = P.ash, fontSize = 12.sp)
     else Text(m.blurb, color = P.ash, fontSize = 12.sp)
-    Text(Tr.t("ui.setup.size", "w" to m.w - 2 * m.zone, "h" to m.h, "zone" to m.zone, "levels" to (m.levels.joinToString(", ") { "$it\"" })), color = P.ash, fontSize = 12.sp)
+    Text(Tr.t("ui.setup.size", "w" to m.w - m.zone - m.zoneRight, "h" to m.h, "zone" to if (m.zoneRight == m.zone) "${m.zone}" else "${m.zone}\"/${m.zoneRight}", "levels" to (m.levels.joinToString(", ") { "$it\"" })), color = P.ash, fontSize = 12.sp)
     st.scenario.advice(m)?.let { Text("⚠ $it", color = P.amber, fontSize = 12.sp) }
     for ((why, off) in st.rest.groupBy { st.scenario.misfit(it) }) if (why != null)
         Text(Tr.t("ui.setup.greyed", "scenario" to shownName(st.scenario.name), "why" to why, "tables" to (off.joinToString { shownName(it.name) })), color = P.ash, fontSize = 12.sp)
@@ -672,10 +672,9 @@ internal fun MapPreview(layout: MapLayout, scenario: Scenario?, analysis: Boolea
             if (board.isSmoke(p)) drawSmoke(x * c, y * c, c)
         }
         val zone = Color(0x3366CC66)
-        val zd = board.zoneDepth   // SCENARIOS-5: 6" on the book's 36" tables
         // SCENARIOS-11: the zones lie inside the rim; a thin line marks the battlefield's side edges
-        drawRect(zone, Offset(board.fieldLeft * c, 0f), Size(zd * c, size.height))
-        drawRect(zone, Offset((board.fieldRight + 1 - zd) * c, 0f), Size(zd * c, size.height))
+        drawRect(zone, Offset(board.fieldLeft * c, 0f), Size(board.zoneDepth * c, size.height))      // SCENARIOS-5: 6" on the book's 36" tables
+        drawRect(zone, Offset((board.fieldRight + 1 - board.zoneRight) * c, 0f), Size(board.zoneRight * c, size.height))
         if (board.rim > 0) for (ex in listOf(board.fieldLeft, board.fieldRight + 1)) drawLine(Color(0x99E8DCC0), Offset(ex * c, 0f), Offset(ex * c, size.height), maxOf(1f, c * 0.08f))
         // SCENARIOS-12: the parapet (shaded as the bank it is) stands between each zone and No Man's Land; a dimmer line marks No Man's Land's edges inside it
         if (board.parapet > 0) for (ex in listOf(board.stripLeft, board.stripRight + 1)) drawLine(Color(0x66E8DCC0), Offset(ex * c, 0f), Offset(ex * c, size.height), maxOf(1f, c * 0.05f))
