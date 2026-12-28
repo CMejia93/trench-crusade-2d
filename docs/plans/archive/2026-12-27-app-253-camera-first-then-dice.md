@@ -45,3 +45,12 @@ Commit: `APP: APP-253 an action closes the open panels first`.
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (cloud, Opus) | 2026-12-27T18:51:39-05:00 | 2026-12-27T19:51:55-05:00 | 60 min | 9576413, PR 315 | done |
+
+Stale check: no drift that mattered.
+
+## Outcome (2026-12-27)
+- **Intent:** nothing rolls while the camera moves, a panel left open does not hide the action, and the camera is on the model that acts next.
+- **Applied:** `InteractiveSession.leadMs` (the app sets 450 ms while its camera follows, `FxTiming.LEAD_MS`), `Fx.leadMs` inside `Fx.ms` and every beat; `lead` decides when there is something else to look at. App: `closePanels` in `GameScreen.kt`, `CameraFocus.starts` for the next model, the strip comes with its first dice. `PROTOCOL` 24. Commit 9576413, PR 315 (one commit for both parts). Tests: `DiceTimelineTest`, `HitBeforeQuestionTest`, `CameraDirectorTest`, `CameraFocusTest`, `RoomHostTest`, and the new `CameraFirstTest` for the screen.
+- **Differs:** a roll with no animation is announced to the screen first (`lookListener`, `HostFrame.LookEvent`), or the camera would not have known where to go during the wait. After a question in the middle of an attack the dice wait again, since the question may have moved the camera. An opponent's Activation itself gets no wait: nothing rolls in it, and it is the camera's own time. The strip of an earlier roll leaves while the camera glides. In the wide PC window the unit's sheet stays in its list, where it covers nothing. There is no "⋯" menu any more.
+- **Left out:** nothing; found on the way: APP-258 (06). **Phone test:** none (smoke check, steps 6, 7, 9, 15 and 16).
