@@ -87,6 +87,8 @@ class KeysTest {
 
     @Test fun eachKeyHasOneCommand() {
         assertEquals(KeyCommand(Cmd.MOVE), keyCommand(Key.M))
+        assertEquals(KeyCommand(Cmd.DASH), keyCommand(Key.D))
+        assertEquals(KeyCommand(Cmd.RETREAT), keyCommand(Key.R))
         assertEquals(KeyCommand(Cmd.CHOICE, 3), keyCommand(Key.Three))
         assertEquals(KeyCommand(Cmd.CHOICE, 9), keyCommand(Key.NumPad9))
         assertEquals(KeyCommand(Cmd.CANCEL), keyCommand(Key.Escape))

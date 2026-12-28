@@ -282,8 +282,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     var placing by remember { mutableStateOf<Placing?>(null) }       // APP-188: where a model, gun battery or the Altar would stand; the game hears of it at ✔
     var rowDrag by remember { mutableStateOf<Int?>(null) }            // APP-96: the model being carried out of the deployment row
     var rowFinger by remember { mutableStateOf<androidx.compose.ui.geometry.Offset?>(null) }   // APP-96: where that finger is, in the window (null over the row)
-    var dashMode by remember { mutableStateOf(false) }
-    var retreatMode by remember { mutableStateOf(false) }   // RULES-32: with both open, a drag means a Retreat, not a Move beside the enemies
+    var moveCtl by remember { mutableStateOf(MoveCtl.OFF) }   // APP-260: what a tap or drag of the active model means
     var previewId by remember { mutableStateOf<Int?>(null) }          // unit being looked at before activating it
     var tappedPreview by remember { mutableStateOf<Int?>(null) }      // APP-101: the previewed unit, when it was tapped on the map
     var statId by remember { mutableStateOf<Int?>(null) }             // APP-197: the unit in the small panel: `previewId` once selected, else the one tapped
@@ -334,8 +333,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     LaunchedEffect(s, optionsOpen) { if (!optionsOpen && leadSet[0] != Settings.leadMs) { leadSet[0] = Settings.leadMs; s.setLead(Settings.leadMs) } }
     // APP-121: a game stopped by an error is kept as the last crash too, so Options > About can still copy it after the match is left
     LaunchedEffect(prompt) { (prompt as? Prompt.Failed)?.let { platform.saveCrash("game", it.details) } }
-    var lastDashFor by remember { mutableStateOf<Int?>(null) }              // a Dash step was just taken by this unit: its next step is a Dash too
-    var queued by remember { mutableStateOf<Pair<tc.engine.sim.Pt, Boolean>?>(null) }   // a point tapped while previewing (and whether it is a Dash): the first ghost goes there once the unit is activated
+    var lastStep by remember { mutableStateOf<Pair<MoveCtl, Int>?>(null) }   // the mode and unit of the Move or Dash step just taken: it stays on while it has inches left
     // MOVE-14: lays and changes the path of ghosts; the path itself is `pendingMove.path`, shared by the 2D map and the 3D table
     val ghosts = remember(s) { PathLayer(s) }
     var grabbed by remember { mutableStateOf<Int?>(null) }                    // the ghost the finger carries (null: the model itself)
@@ -468,7 +466,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         val cur = s.prompt as? Prompt.PickAction ?: return false
         val t = Targeting.of(kind, cur, pointActs, view, s.state.board) ?: return false
         if (pick != null && t.entries.none { it.id == pick }) return false
-        pendingMove = null; lifted = false; ghost = null
+        pendingMove = null; lifted = false; ghost = null; if (hudLayout) { moveCtl = MoveCtl.OFF; moveIntent = false }   // APP-260
         setTape(false)   // the taps pick a target now
         target(if (pick != null) t.pick(pick) else t)
         // APP-189, APP-216: no target to frame: as much of the longest range as fits
@@ -516,13 +514,12 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         pendingMove = null; selected = null; gunPicked = false; placing = null; previewId = null; statId = null; armed = null; castSpell = null; sinPick = emptyMap(); ghost = null; lifted = false
         pointAim = null; pointAt = null; pointPv = null; pointSin = 1; eyeCam = null
         hoverId = null; hoverFoe = null; hoverCell = null; pointLocked = false
-        // A Dash in progress stays a Dash across the prompts its step can open (Black Heart, Blood Markers on the RISKY roll):
-        // only a new Activation, another unit or a unit that has not Dashed clears it. Clearing it on any other prompt showed the Move's
-        // full allowance after a Dash step, and the next tap became a new Move ACTION (fixed-bugs.md, split Dash).
-        if (prompt is Prompt.PickModel || (prompt is Prompt.PickAction && (prompt.active.id != lastDashFor || view.active?.dashed != true))) lastDashFor = null
-        dashMode = prompt is Prompt.PickAction && lastDashFor == prompt.active.id && prompt.dashCells.isNotEmpty()
-        retreatMode = false
-        moveIntent = dashMode     // the next step of a Dash in progress keeps the terrain visible
+        // A split Move or Dash keeps its mode across the prompts its step can open (Black Heart, Blood Markers on the RISKY roll):
+        // only a new Activation, another unit or, for a Dash, a unit that has not Dashed clears it. A Dash step shown as a Move made the
+        // next tap a new Move ACTION (fixed-bugs.md, split Dash). Every other new prompt starts with movement off (APP-260).
+        if (prompt is Prompt.PickModel || (prompt is Prompt.PickAction && (prompt.active.id != lastStep?.second || (lastStep?.first == MoveCtl.DASH && view.active?.dashed != true)))) lastStep = null
+        moveCtl = lastStep?.takeIf { prompt is Prompt.PickAction }?.let { openCtl(prompt as Prompt.PickAction, it.first) } ?: MoveCtl.OFF
+        moveIntent = moveCtl != MoveCtl.OFF     // the next step of a move in progress keeps the terrain visible
         target(when {
             !hudLayout -> null
             // APP-182: these two ask only for a target
@@ -541,11 +538,6 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         }
     }
     LaunchedEffect(prompt) {
-        val q = queued
-        if (q != null && prompt is Prompt.PickAction) {
-            queued = null
-            ghosts.lay({ tap(null, q.first, q.second) }) { g -> pendingMove = g?.let { PendingMove.of(it, prompt.active.pos) } }
-        }
         tapNote = ""
         if (prompt is Prompt.SpendOnInjury) { InjuryDraft.extra = 0; InjuryDraft.bloodbath = false }
         if (prompt is Prompt.PickAction || prompt is Prompt.PickModel || prompt is Prompt.Deploy || prompt is Prompt.DeployAltar || prompt is Prompt.ChargeWrap || prompt is Prompt.PaySin || prompt is Prompt.GoFirst || prompt is Prompt.StrayShot || prompt is Prompt.AutomaticTarget || prompt is Prompt.SoundRetreat || prompt is Prompt.EvadeWhere || prompt is Prompt.PuppetMove || prompt is Prompt.SarcophagusMine || prompt is Prompt.SelfSacrifice || prompt is Prompt.LeaveMine || prompt is Prompt.DefuseMine || prompt is Prompt.Choose || prompt is Prompt.PickForce || prompt is Prompt.ChooseCell) tab = 0
@@ -674,24 +666,30 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         pendingMove = if (p == null || pa == null) null else PendingMove.of(p, pa.active.pos)
     }
 
-    // Dash shares its cells with Move, so a toggle decides which one a tap means (always Dash once Move is used up).
-    fun dashOn(p: Prompt) = p is Prompt.PickAction && p.dashCells.isNotEmpty() && (dashMode || p.moveCells.isEmpty())
+    // APP-260: the mode on now; one with nowhere to go is off. The Classic layout has no off.
+    fun ctl(p: Prompt): MoveCtl = if (p !is Prompt.PickAction) MoveCtl.OFF else if (hudLayout) openCtl(p, moveCtl) else classicCtl(p, moveCtl)
+    fun dashOn(p: Prompt) = ctl(p) == MoveCtl.DASH
 
     // Switching between Move and Dash re-plans a route that is already waiting for confirmation, so ✔ never confirms the other mode's action.
-    fun setDashMode(on: Boolean) {
-        dashMode = on; retreatMode = false
+    // Off and Retreat clear it (a path of ghosts is a Move's or a Dash's).
+    fun setCtl(p: Prompt.PickAction, to: MoveCtl) {
+        val from = ctl(p)
+        moveCtl = to
+        if (to == MoveCtl.OFF || to != from) { lifted = false; tapNote = "" }
+        moveIntent = to != MoveCtl.OFF
         val pm = pendingMove ?: return
+        if (to == MoveCtl.OFF || to == MoveCtl.RETREAT || from == MoveCtl.RETREAT || pm.path == null) setPath(null)
         // MOVE-14: the ghosts still in the new range stay, the rest turn red
-        if (pm.path == null) setPath(null) else ghosts.lay({ pendingMove?.path?.let { switchTo(it, on) } }) { setPath(it) }
+        else ghosts.lay({ pendingMove?.path?.let { switchTo(it, to == MoveCtl.DASH) } }) { setPath(it) }
     }
-
-    /** RULES-32: a model within 1" of enemies may Move beside them or Retreat: Retreat on the bar chooses which one a drag means. A tap goes by the cell. */
-    fun retreatOn(p: Prompt) = p is Prompt.PickAction && p.retreatCells.isNotEmpty() && !dashOn(p) && (retreatMode || p.moveCells.isEmpty())
-    fun toggleRetreat(p: Prompt.PickAction) {
-        val on = !retreatOn(p) || p.moveCells.isEmpty()
-        if (on) pendingMove = null     // a path of ghosts is a Move's
-        setDashMode(false); retreatMode = on
+    /** Sets the mode and, with it on, brings the active unit and its reach into view. */
+    fun chooseCtl(p: Prompt.PickAction, to: MoveCtl) {
+        setCtl(p, to)
+        if (to != MoveCtl.OFF) cam.send("focus", (if (to == MoveCtl.DASH) p.dashBudget else p.moveBudget).toFloat())
     }
+    /** RULES-32: the bar's Retreat, on and off. */
+    fun toggleRetreat(p: Prompt.PickAction) = chooseCtl(p, if (ctl(p) == MoveCtl.RETREAT) MoveCtl.OFF else MoveCtl.RETREAT)
+    fun awayNote(p: Prompt.PickAction, cell: Pos): String? = awayKey(p, ctl(p), cell)?.let { Tr.t(it) }
 
     // Black Heart armed or taken back in the side panel changes the odds of the roll a waiting route needs: ask the engine again.
     fun withFreshTests(pm: PendingMove) {
@@ -700,12 +698,12 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         s.ask(Ask.route(to, retreat = true)) { r -> if (pendingMove === pm) pendingMove = PendingMove(pm.action, pm.from, pm.cells, pm.cost, pm.notes, r.tests) }
     }
 
-    // What dragging or putting down the active model means now: the cells of the current mode (Move, Dash with the toggle on, or Retreat when only that is open or its button is on).
+    // What dragging or putting down the active model means now: the cells of the mode on, none with it off (APP-260).
     class MoveMode(val cells: Set<Pos>, val dash: Boolean, val retreat: Boolean)
     fun moveMode(pa: Prompt.PickAction): MoveMode {
-        val dash = dashOn(pa)
-        val retreat = retreatOn(pa)
-        return MoveMode(if (dash) pa.dashCells else if (retreat) pa.retreatCells else pa.moveCells, dash, retreat)
+        val mode = ctl(pa)
+        val cells = when (mode) { MoveCtl.OFF -> emptySet(); MoveCtl.MOVE -> pa.moveCells; MoveCtl.DASH -> pa.dashCells; MoveCtl.RETREAT -> pa.retreatCells }
+        return MoveMode(cells, mode == MoveCtl.DASH, mode == MoveCtl.RETREAT)
     }
 
     // A Retreat takes no ghosts: its base settles on the reachable spot nearest the table point (x, y) in inches, and its route waits for ✔.
@@ -797,9 +795,8 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                     other != null -> showStats(other.id)
                     m == null && statId != null && statId != previewId -> statId = null
                     m == null && pv != null && tc.engine.play.RangeShape.contains(tc.engine.play.RangeShape.on(pv.reach, p.up), at.x.toDouble(), at.y.toDouble()) -> {
-                        // a point in the previewed unit's range: activate it and put its first ghost there
-                        val mover = cur.candidates.firstOrNull { it.id == pv.modelId }
-                        if (mover != null) { queued = tablePt(at.x, at.y, p.up) to false; s.chooseModel(mover) }
+                        // a point in the previewed unit's range moves nothing until the unit is activated (APP-260)
+                        refuse(Tr.t("ui.map.note.activateFirst"))
                     }
                     m == null -> if (previewId != null) { previewId = null; statId = null } else refuse(Tr.t("ui.map.note.noUnit"))
                     previewId == m.id && statId != null && statId != m.id -> { Sounds.tapped(); statId = m.id }   // from another unit's panel back to the selected one's
@@ -827,7 +824,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                 if (p == cur.active.pos && (id == null || id == cur.active.id)) {
                     statId = null
                     if (held || path != null) { pendingMove = null; tapNote = Tr.t("ui.map.note.putBack") }
-                    else if (moveMode(cur).cells.isEmpty()) refuse(Tr.t("ui.map.note.cannotMove"))
+                    else if (moveMode(cur).cells.isEmpty()) refuse(awayNote(cur, p) ?: if (ctl(cur) == MoveCtl.OFF) Tr.t("ui.map.note.pressMove") else Tr.t("ui.map.note.cannotMove"))
                     else { Sounds.tapped(); lifted = true; pendingMove = null; ghost = null; armed = null; castSpell = null; tapNote = Tr.t("ui.map.note.pickedUp") }
                     return
                 }
@@ -869,18 +866,19 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                 // MOVE-14: a tap in range lays the first ghost, or one more after the last
                 val landed = landed@{ laid: tc.engine.play.GhostPath? ->
                     val path = pendingMove?.path
-                    val act: Action.Retreat? = if (laid == null && path == null && p in cur.retreatCells) Action.Retreat(p) else null
+                    // APP-259: only the Retreat button Retreats; the Classic layout has none
+                    val act: Action.Retreat? = if (laid == null && path == null && p in cur.retreatCells && (mm.retreat || !hudLayout)) Action.Retreat(p) else null
                     if (laid == null && act == null) {
                         // a tap out of range leaves the path as it is
-                        if (path != null) refuse(blockedClimbs(cur, dash)[p] ?: Tr.t("ui.map.note.outOfReach"))
+                        if (path != null) refuse(awayNote(cur, p) ?: blockedClimbs(cur, dash)[p] ?: Tr.t("ui.map.note.outOfReach"))
                         else if (pendingMove != null) pendingMove = null
                         else if (armed != null) armed = null
-                        else refuse(blockedClimbs(cur, dash)[p] ?: Tr.t("ui.map.note.outOfReach"))   // MOVE-13: a refused climb says why
+                        else refuse(awayNote(cur, p) ?: blockedClimbs(cur, dash)[p] ?: Tr.t("ui.map.note.outOfReach"))   // MOVE-13: a refused climb says why
                     } else {
                         if (laid != null) { setPath(laid); return@landed }
                         if (act == null) return@landed
                         val pm0 = pendingMove
-                        if (pm0 != null && pm0.action == act) { pendingMove = null; lastDashFor = null; Sounds.ui(UiSound.CONFIRM); s.act(act); return@landed }   // tapping the same cell again confirms a Retreat
+                        if (pm0 != null && pm0.action == act) { pendingMove = null; lastStep = null; Sounds.ui(UiSound.CONFIRM); s.act(act); return@landed }   // tapping the same cell again confirms a Retreat
                         s.ask(Ask.route(p, retreat = true)) { r ->
                             val cells = r.cells
                             if (cells == null) refuse(Tr.t("ui.map.note.noRoute"))
@@ -958,10 +956,10 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     }
     // While an action plays the prompt is still the one from before it: its move cells and ranges are stale, so none is drawn (APP-25).
     val overlays: Map<Pos, Overlay> = if (acting) overlays0.filterValues { it != Overlay.MOVE && it != Overlay.SPELL_MOVE } else overlays0
-    val rangeDraw0: RangeDraw? = if (acting) null else remember(prompt, preview, pointAim == null, targeting == null, dashOn(prompt)) {
+    val rangeDraw0: RangeDraw? = if (acting) null else remember(prompt, preview, pointAim == null, targeting == null, ctl(prompt)) {
         when (prompt) {
             is Prompt.PickModel -> preview?.let { rangeOf(it) }
-            is Prompt.PickAction -> if (pointAim != null || targeting != null) null else rangeOf(prompt, dashOn(prompt))
+            is Prompt.PickAction -> if (pointAim != null || targeting != null) null else rangeOf(prompt, ctl(prompt), classic = !hudLayout)
             else -> null
         }
     }
@@ -1120,7 +1118,10 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         if (pendingMove !== pm || ghosts.busy) return
         val a = pm.action ?: return
         Sounds.ui(UiSound.CONFIRM)
-        pendingMove = null; lastDashFor = if (a is Action.Dash) (prompt as? Prompt.PickAction)?.active?.id else null; s.act(a)
+        pendingMove = null
+        val mover = (prompt as? Prompt.PickAction)?.active?.id
+        lastStep = mover?.let { when (a) { is Action.Dash -> MoveCtl.DASH to it; is Action.Move -> MoveCtl.MOVE to it; else -> null } }
+        s.act(a)
     }
     fun confirmAim() {
         val a = pointAim ?: return
@@ -1168,6 +1169,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
             pendingMove != null -> pendingMove = null
             armed != null -> armed = null
             lifted -> { lifted = false; tapNote = "" }
+            hudLayout && ctl(prompt) != MoveCtl.OFF -> (prompt as? Prompt.PickAction)?.let { setCtl(it, MoveCtl.OFF) }   // APP-260: then the mode
             statId != null && statId != previewId -> statId = null   // APP-197: another unit's small panel first, the selected one stays
             previewId != null -> { previewId = null; statId = null }
             else -> return false
@@ -1224,11 +1226,12 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
             Cmd.ACT -> return hudLayout && openTargets(TargetKind.CASTS)
             else -> if (pointAim != null || targeting != null) return false
         }
-        fun dash(on: Boolean) { moveIntent = true; setDashMode(on); cam.send("focus", (if (on) cur.dashBudget else cur.moveBudget).toFloat()) }
         when {
-            cmd == Cmd.MOVE && !dashOn(cur) && cur.moveCells.isNotEmpty() && cur.retreatCells.isNotEmpty() -> { moveIntent = true; toggleRetreat(cur) }
-            cmd == Cmd.MOVE && (cur.moveCells.isNotEmpty() || cur.retreatCells.isNotEmpty()) -> dash(false)
-            cmd == Cmd.DASH && cur.dashCells.isNotEmpty() -> dash(!dashOn(cur))
+            // APP-260: M presses the button, D goes to the Dash or off, R is Retreat
+            cmd == Cmd.MOVE && hudLayout && (cur.moveCells.isNotEmpty() || cur.dashCells.isNotEmpty()) -> chooseCtl(cur, nextCtl(cur, ctl(cur)))
+            cmd == Cmd.MOVE && !hudLayout && cur.moveCells.isNotEmpty() -> chooseCtl(cur, MoveCtl.MOVE)
+            cmd == Cmd.DASH && cur.dashCells.isNotEmpty() -> chooseCtl(cur, if (ctl(cur) != MoveCtl.DASH) MoveCtl.DASH else if (hudLayout) MoveCtl.OFF else MoveCtl.MOVE)
+            cmd == Cmd.RETREAT && cur.retreatCells.isNotEmpty() -> toggleRetreat(cur)
             cmd == Cmd.INFO -> sheetId = cur.active.id
             cmd == Cmd.END -> s.endActivation()
             else -> return false
@@ -1382,7 +1385,10 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
             else if (mm.retreat) DragCtl(pa.active.id, ghost, onMove = { x, y -> placeGhost(pa, x, y) }, onEnd = { if (lifted) { lifted = false; tapNote = "" } }, held = lifted)
             // MOVE-14: the model lays the first ghost, a ghost is carried on; the ranges and the later ghosts are measured when the finger lifts
             else DragCtl(pa.active.id, null, onMove = { x, y -> if (s.prompt === pa) dragPath(mm, x, y) },
-                onEnd = { if (lifted) { lifted = false; tapNote = "" }; grabbed = null; ghosts.lay({ pendingMove?.path?.let { settle(it) } }) { if (pendingMove?.path != null) setPath(it) }
+                onEnd = { if (lifted) { lifted = false; tapNote = "" }; grabbed = null
+                    // APP-259: a drag out of the ring in melee says how to get away
+                    if (pa.retreatCells.isNotEmpty() && hudLayout && pendingMove?.path?.view?.far?.lastOrNull() == true) refuse(Tr.t("ui.map.note.inMelee"))
+                    ghosts.lay({ pendingMove?.path?.let { settle(it) } }) { if (pendingMove?.path != null) setPath(it) }
                     pendingMove?.path?.ghosts?.lastOrNull()?.let { g -> g.inches().let { raise(Pos(kotlin.math.floor(it.x).toInt(), kotlin.math.floor(it.y).toInt(), g.up)) } } }, held = lifted,
                 ghostAt = { o -> pathDraw?.let { d -> d.ghostAt(o)?.let { i -> i to d.path.ghosts[i].inches() } } }, onGrab = { grabbed = it })
         } ?: placing?.let { pl ->
@@ -1604,6 +1610,9 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                     }
                     armedArea?.let { a -> AreaBar(a, view, Modifier.clickable { explainItems = if (pointAim != null) listOf(a.explain) else armedOption?.explain ?: armedCast?.explain ?: listOf(a.explain) }) }
                     if (coverNote != null && !acting) Pill(coverNote, P.gold)
+                    // APP-259, APP-260: why a tap in an Activation did nothing; the HUD has no panel to say it in
+                    if (hudLayout && prompt is Prompt.PickAction && targeting == null && !acting && tapNote.isNotEmpty()) Text(tapNote, color = P.bone, fontSize = 12.sp, maxLines = 2,
+                        modifier = Modifier.testTag("hud-tapnote").background(P.iron.copy(alpha = 0.92f)).padding(horizontal = 8.dp, vertical = 4.dp))
                     // MOVE-9: a rule makes this model's Dash area smaller than its Move area: say which
                     (prompt as? Prompt.PickAction)?.dashLimit?.takeIf { dashOn(prompt) && !acting && pointAim == null && armed == null }?.let {
                         Text("⚡ $it", color = P.amber, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
@@ -1701,10 +1710,8 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         val side: @Composable (Modifier) -> Unit = { mod ->
             Sidebar(
                 s, prompt, view, selected, { gunPicked = false; selected = it; placing = null }, dashOn(prompt), { on ->
-                    moveIntent = true
-                    setDashMode(on)
                     // Move or Dash pressed: bring the active unit and its reach into view
-                    (s.prompt as? Prompt.PickAction)?.let { pa -> cam.send("focus", (if (on) pa.dashBudget else pa.moveBudget).toFloat()) }
+                    (s.prompt as? Prompt.PickAction)?.let { pa -> chooseCtl(pa, if (on) MoveCtl.DASH else MoveCtl.MOVE) }
                 },
                 armed, { armed = it }, castSpell, { castSpell = it }, tapNote, tab, { tab = it }, onExit, mod,
                 previewId, { previewId = it; statId = it; tappedPreview = null }, preview, showLogTab = true, tools = tools, unitsSel = unitsSel, setUnitsSel = { unitsSel = it },
@@ -1751,7 +1758,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
             // APP-128: the bar's equal buttons, sized by how many show; the counter goes above the bar when a centred bar would reach it
             // APP-139: ♥ Black Heart and ✦ Blessing Markers set aside, read again after a tap on either (they take no snapshot)
             val boosts = barPrompt?.let { bp -> remember(bp, view, heartTick, blessTick) { rollBoosts(bp, view, s.blackHeartNext, s.blessNext, s.silverNext) } }
-            val barLayout = barPrompt?.let { bp -> HudLayout.barLayout(screenW, barButtonsFor(bp, view, dashOn(bp), info = true, switch = true, points = pointActs, boosts = boosts ?: RollBoosts()).size, wide) }
+            val barLayout = barPrompt?.let { bp -> HudLayout.barLayout(screenW, barButtonsFor(bp, view, ctl(bp), info = true, switch = true, points = pointActs, boosts = boosts ?: RollBoosts()).size, wide) }
             // APP-254: and over the row of units in landscape
             val counterLift = HudLayout.counterBottom(if (wide && rowShown) HudLayout.deployRoom() else barRoom.dp.takeIf { barShown && barLayout?.counterAbove != false })
             // APP-185: the notification stands in the action bar's place, never with it (nor with the row you pick a model in),
@@ -1817,10 +1824,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
             HudSlide(barShown, HudLayout.edgeOf(HudPanel.BAR, wide), Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                 .padding(start = 6.dp, bottom = if (wide) 3.dp else 6.dp, end = 6.dp)) {
                 barPrompt?.let { bp -> Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
-                    HudActionBar(bp, view, dashOn(bp), { on ->
-                        moveIntent = true; setDashMode(on)
-                        cam.send("focus", (if (on) bp.dashBudget else bp.moveBudget).toFloat())
-                    }, onTargets = { k -> if (s.prompt === bp) openTargets(k) }, onEnd = { if (s.prompt === bp) s.endActivation() },
+                    HudActionBar(bp, view, ctl(bp), onMove = { if (s.prompt === bp) chooseCtl(bp, nextCtl(bp, ctl(bp))) }, onTargets = { k -> if (s.prompt === bp) openTargets(k) }, onEnd = { if (s.prompt === bp) s.endActivation() },
                     onInfo = { sheetId = bp.active.id },
                     points = pointActs,
                     layout = barLayout ?: HudLayout.barLayout(screenW, 1, wide), onSwitch = { a -> if (s.prompt === bp) s.act(a) },
@@ -1828,7 +1832,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                     onHeart = { if (s.prompt === bp) { s.blackHeartNext = !s.blackHeartNext; heartTick++; pendingMove?.let { pm -> withFreshTests(pm) } } },
                     onBless = { if (s.prompt === bp) { s.blessNext = nextBless(s.blessNext, boosts?.blessMax ?: 0); blessTick++ } },
                     onSilver = { if (s.prompt === bp) { s.silverNext = !s.silverNext; blessTick++; pendingMove?.let { pm -> withFreshTests(pm) } } },
-                    retreating = retreatOn(bp), onRetreat = { if (s.prompt === bp) { moveIntent = true; toggleRetreat(bp); cam.send("focus", bp.moveBudget.toFloat()) } },
+                    onRetreat = { if (s.prompt === bp) toggleRetreat(bp) },
                     modifier = Modifier.hudRect("hud-actionbar", hudRects, density))
                 } }
             }

@@ -48,7 +48,7 @@ import kotlinx.coroutines.delay
  */
 
 /** What a key asks for on the match screen. [CHOICE] carries its number (1 to 9) in [KeyCommand.n]. */
-internal enum class Cmd { MOVE, DASH, SHOOT, FIGHT, CHARGE, ACT, INFO, END, NEXT, CHOICE, SKIP, UNDO, CANCEL, CONFIRM, HIGHER, LOWER }
+internal enum class Cmd { MOVE, DASH, RETREAT, SHOOT, FIGHT, CHARGE, ACT, INFO, END, NEXT, CHOICE, SKIP, UNDO, CANCEL, CONFIRM, HIGHER, LOWER }
 
 internal data class KeyCommand(val cmd: Cmd, val n: Int = 0)
 
@@ -58,6 +58,7 @@ private val PAD = listOf(Key.NumPad1, Key.NumPad2, Key.NumPad3, Key.NumPad4, Key
 internal fun keyCommand(key: Key): KeyCommand? = when (key) {
     Key.M -> KeyCommand(Cmd.MOVE)
     Key.D -> KeyCommand(Cmd.DASH)
+    Key.R -> KeyCommand(Cmd.RETREAT)
     Key.S -> KeyCommand(Cmd.SHOOT)
     Key.F -> KeyCommand(Cmd.FIGHT)
     Key.C -> KeyCommand(Cmd.CHARGE)
@@ -76,7 +77,7 @@ internal fun keyCommand(key: Key): KeyCommand? = when (key) {
 
 /** The letter shown on the action bar's button [id] ([BarButton.id]), or null. */
 internal fun barKey(id: String): String? = when (id) {
-    "info" -> "I"; "dash" -> "D"; "charge" -> "C"; "retreat" -> "M"; "cast" -> "A"; "attacks" -> "S F"; "end" -> "E"; "activate" -> "↵"
+    "info" -> "I"; "move" -> "M"; "charge" -> "C"; "retreat" -> "R"; "cast" -> "A"; "attacks" -> "S F"; "end" -> "E"; "activate" -> "↵"
     else -> null
 }
 

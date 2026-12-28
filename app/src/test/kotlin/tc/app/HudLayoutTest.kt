@@ -175,7 +175,7 @@ class HudLayoutTest {
         tc.engine.i18n.Tr.with(tc.engine.i18n.Lang.EN) {
             assertEquals(listOf("6", "2.5", "0", "1.6"), listOf(600, 250, 0, 159).map { budgetInches(it) }); assertEquals("2,5", es)
             val label = "🎲 ${budgetInches(250)}\""
-            rule.setContent { HudBar(listOf(BarButton("dash", "⚡", label)), BarLayout(HudLayout.BAR_BTN_MIN, 1, 1, counterAbove = false)) {} }
+            rule.setContent { HudBar(listOf(BarButton("move", "⚡", label)), BarLayout(HudLayout.BAR_BTN_MIN, 1, 1, counterAbove = false)) {} }
             rule.waitForIdle()
             val out = ArrayList<androidx.compose.ui.text.TextLayoutResult>()
             rule.onAllNodesWithText(label, useUnmergedTree = true).fetchSemanticsNodes().single().config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action!!(out)
@@ -191,22 +191,27 @@ class HudLayoutTest {
         val end = System.currentTimeMillis() + 10_000
         while (s.prompt !is tc.engine.play.Prompt.PickAction && System.currentTimeMillis() < end) Thread.sleep(20)
         val pa = s.prompt as tc.engine.play.Prompt.PickAction
-        val order = listOf("info", "dash", "charge", "retreat", "cast", "attacks", "heart", "bless", "switch", "end")
-        val ids = barButtons(pa, false, false, true, null).map { it.id }
+        val order = listOf("info", "move", "charge", "retreat", "cast", "attacks", "heart", "bless", "switch", "end")
+        val ids = barButtons(pa, MoveCtl.OFF, false, true, null).map { it.id }
         assertEquals("in order: $ids", ids.sortedBy { order.indexOf(it) }, ids)
         assertEquals("info", ids.first()); assertEquals("end", ids.last())
-        assertTrue("no Move button: $ids", "move" !in ids)
+        assertTrue("one movement button: $ids", "move" in ids && "dash" !in ids)
+        // APP-260: off and Move show the footstep and the Move's inches, Dash the lightning; only a mode that is on is lit
+        fun move(mode: MoveCtl) = barButtons(pa, mode, false, true, null).single { it.id == "move" }.let { it.icon to it.selected }
+        assertEquals(listOf("👣" to false, "👣" to true, "⚡" to true), listOf(move(MoveCtl.OFF), move(MoveCtl.MOVE), move(MoveCtl.DASH)))
         // APP-182: a shot at a point counts with Attack, a spell at one with Act, so each button shows for it alone
         val none = pa.copy(shoots = emptyList(), fights = emptyList(), casts = emptyList(), ranges = emptyList())
         val points = listOf(tc.engine.play.PointAction("grenade-launcher", "Grenade Launcher", false, 24), tc.engine.play.PointAction("rend-the-world", "Rend the World", true, 12, 3))
-        assertTrue(barButtons(none, false, false, true, null).none { it.id == "attacks" || it.id == "cast" })
-        assertEquals(setOf("attacks", "cast"), barButtons(none, false, false, true, null, points).map { it.id }.filter { it == "attacks" || it == "cast" }.toSet())
+        assertTrue(barButtons(none, MoveCtl.OFF, false, true, null).none { it.id == "attacks" || it.id == "cast" })
+        assertEquals(setOf("attacks", "cast"), barButtons(none, MoveCtl.OFF, false, true, null, points).map { it.id }.filter { it == "attacks" || it == "cast" }.toSet())
         // APP-189: with a gun and no target Attack shows too, with a count of 0
-        assertEquals(0, barButtons(none.copy(ranges = listOf(tc.engine.play.WeaponRange("rifle", "Rifle", 24))), false, false, true, null).single { it.id == "attacks" }.count)
-        // RULES-32: next to an enemy a Move beside it and a Retreat are both open: the Retreat button lights only when it is chosen
+        assertEquals(0, barButtons(none.copy(ranges = listOf(tc.engine.play.WeaponRange("rifle", "Rifle", 24))), MoveCtl.OFF, false, true, null).single { it.id == "attacks" }.count)
+        // RULES-32, APP-259: the Retreat button lights only when it is chosen, also with nothing else open, and with a Dash and no Move (Slashing Attack)
         val both = none.copy(moveCells = setOf(tc.engine.sim.Pos(1, 1)), retreatCells = setOf(tc.engine.sim.Pos(4, 4)))
-        fun lit(p: tc.engine.play.Prompt.PickAction, on: Boolean) = barButtons(p, false, false, true, null, retreating = on).single { it.id == "retreat" }.selected
-        assertEquals(listOf(false, true, true), listOf(lit(both, false), lit(both, true), lit(both.copy(moveCells = emptySet()), false)))
+        val slashing = both.copy(moveCells = emptySet(), dashCells = setOf(tc.engine.sim.Pos(1, 1)))
+        fun lit(p: tc.engine.play.Prompt.PickAction, mode: MoveCtl) = barButtons(p, mode, false, true, null).filter { it.selected }.map { it.id }
+        assertEquals(listOf(emptyList(), listOf("retreat"), emptyList(), listOf("retreat"), listOf("move")),
+            listOf(lit(both, MoveCtl.OFF), lit(both, MoveCtl.RETREAT), lit(both.copy(moveCells = emptySet()), MoveCtl.OFF), lit(slashing, MoveCtl.RETREAT), lit(slashing, MoveCtl.DASH)))
         // APP-88: the bar waits until the Activation's own animation and dice are done
         rule.waitUntil(30_000) { rule.onAllNodesWithTag("hud-actionbar", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
         rule.waitForIdle()
@@ -743,7 +748,7 @@ class HudLayoutTest {
         assertEquals(HudLayout.BAR_BTN_H.value / 2, HudLayout.BAR_BTN_H_WIDE.value, 0.01f)
         assertTrue("portrait keeps its buttons", !HudLayout.barLayout(360.dp, 4, false).slim)
         val pressed = mutableListOf<String>()
-        val list = listOf(BarButton("attacks", "⚔", "Attacks", 3), BarButton("dash", "⚡", "🎲 6\""), BarButton("bless", "✦", "+1", desc = "Blessing"), BarButton("end", "✔", "End"))
+        val list = listOf(BarButton("attacks", "⚔", "Attacks", 3), BarButton("move", "⚡", "🎲 6\""), BarButton("bless", "✦", "+1", desc = "Blessing"), BarButton("end", "✔", "End"))
         val roomy = BarLayout(HudLayout.BAR_BTN_MAX, 1, 4, counterAbove = false, slim = true)
         val narrow = BarLayout(HudLayout.BAR_BTN_MIN, 1, 4, counterAbove = true, slim = true)
         rule.setContent { TcTheme { androidx.compose.foundation.layout.Column {
