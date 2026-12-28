@@ -128,7 +128,9 @@ class DeckMoveTest {
         val id = TestShared.data.models.values.first { "FLYING" in it.keywords && Geometry.bodyHeight(it.baseMm, it.heightMm) <= 2.75 }.id
         val g = game(table(), id, Pos(9, 2)); val m = g.models[0]
         val c = g.moveCells(m, 6); assertTrue(d(9) in c); assertTrue(Pos(9, 5) in c)
-        assertFalse(g.slabBetween(Pos(9, 2), d(9))); assertTrue(g.slabBetween(d(8), Pos(10, 5))); assertFalse(g.slabBetween(d(8), Pos(8, 8)))
+        // MOVE-26: from the planks to the ground under them it flies out beside the deck and in again
+        m.pos = d(8)
+        assertEquals(241, g.movePlanH(m, Pos(9, 5), budget = 600)!!.len); assertEquals(300, g.movePlanH(m, Pos(8, 8), budget = 600)!!.len)
     }
 
     /** p.24: the reach of a blast is measured in three dimensions. */

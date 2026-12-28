@@ -78,7 +78,7 @@ class DeckViewTest {
     @Test fun aDoorAndAWindowHaveALintel() {
         fun openings(p: tc.engine.sim.Piece): Map<Pos, Int> {
             val b = Maps.board(MapLayout("t", "T", 20, 20, listOf(Placement(p, 5, 5, single = true)), zone = 0))
-            return b.features.single().cells.flatMap { q -> listOf(1 to 0, 0 to 1).map { (dx, dy) -> Pos(q.x - 5, q.y - 5) to TableMeshes.opening(b, q, dx, dy).size } }.filter { it.second > 0 }.toMap()
+            return b.features.single().cells.flatMap { q -> listOf(1 to 0, 0 to 1).map { (dx, dy) -> Pos(q.x - 5, q.y - 5) to b.opening(q, dx, dy).size } }.filter { it.second > 0 }.toMap()
         }
         assertEquals(mapOf(Pos(2, 0) to 1), openings(TerrainPieces.cornerRuin("443.34", "43112", 2 to 2)), "the door; the west wall's window ends in a 2\" stub")
         assertEquals(mapOf(Pos(1, 0) to 2, Pos(0, 2) to 2), openings(TerrainPieces.cornerRuin("441144", "44..4", null)))
@@ -87,7 +87,7 @@ class DeckViewTest {
             // a pillbox's firing slits stop at 1.75" by design and stand beside its doors: only their own cells are left out, the doors are not
             val slits = b.features.filter { it.dress == tc.engine.sim.Dress.PILLBOX }.flatMap { f -> f.cells.filter { it.up == 0 && b.obstacleAt(it) in 1..2 } }
             fun atSlit(x: Float, z: Float) = slits.any { x >= it.x - 0.01f && x <= it.x + 1.01f && z >= it.y - 0.01f && z <= it.y + 1.01f }
-            for (f in b.features) for (q in f.cells) for ((dx, dy) in listOf(1 to 0, 0 to 1)) for (o in TableMeshes.opening(b, q, dx, dy)) {
+            for (f in b.features) for (q in f.cells) for ((dx, dy) in listOf(1 to 0, 0 to 1)) for (o in b.opening(q, dx, dy)) {
                 val low = (0 until m.vertexCount).filter { m.normals[it * 3 + 1] < -0.9f && abs(m.positions[it * 3] - o.x - 0.5f) < 1.6f && abs(m.positions[it * 3 + 2] - o.y - 0.5f) < 1.6f && !atSlit(m.positions[it * 3], m.positions[it * 3 + 2]) }.minOf { m.positions[it * 3 + 1] }
                 assertTrue(low >= 2.5f, "${l.id}: something hangs $low over the opening at $o")
             } }

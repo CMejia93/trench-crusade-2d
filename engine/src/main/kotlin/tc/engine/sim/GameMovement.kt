@@ -155,7 +155,7 @@ private val FROM_LEFT = NodeOrder(1)
 private val FROM_RIGHT = NodeOrder(-1)
 private fun GameState.fromRight(m: ModelState?) = m != null && m.side != leftSide
 /** The same for the cells a model might end on ([FROM_LEFT]): the row, then the column. */
-private fun GameState.placeOrder(m: ModelState): Comparator<Pos> { val d = if (fromRight(m)) -1 else 1; return Comparator { a, b -> if (a.y != b.y) (a.y - b.y) * d else (a.x - b.x) * d } }
+internal fun GameState.placeOrder(m: ModelState): Comparator<Pos> { val d = if (fromRight(m)) -1 else 1; return Comparator { a, b -> if (a.y != b.y) (a.y - b.y) * d else (a.x - b.x) * d } }
 /** `transit` are cells the route may pass through but not stop on (a friendly model stands there). */
 /**
  * `jumps`: cells entered by Jumping Over a Gap from their parent (Rulebook p.20). `alt`: a second search (with jumps) whose routes serve the cells in `viaAlt`.
@@ -166,7 +166,9 @@ private fun GameState.placeOrder(m: ModelState): Comparator<Pos> { val d = if (f
  */
 internal class Search(val cost: Map<Pos, Int>, val risk: Map<Pos, Int>, val parent: Map<Pos, Pos>, val flyFrom: Pos? = null, val transit: Set<Pos> = emptySet(),
                       val jumps: Set<Pos> = emptySet(), val alt: Search? = null, val viaAlt: Set<Pos> = emptySet(), pathCost: Map<Pos, Int>? = null,
-                      val overs: Set<Pos> = emptySet(), val blocked: Map<Pos, ClimbBlock> = emptyMap(), val origin: Pt? = null) {
+                      val overs: Set<Pos> = emptySet(), val blocked: Map<Pos, ClimbBlock> = emptyMap(), val origin: Pt? = null,
+                      /** MOVE-26: for a flight that has to go round a roof or a floor, the cells it turns at ([Flights]). */
+                      val ways: Map<Pos, List<Pos>> = emptyMap()) {
     /** The costs along this search's own routes (`cost` may hold `alt`'s for the cells in `viaAlt`). */
     val pathCost: Map<Pos, Int> = pathCost ?: cost
     /** Cells a model can end its move on, with what it costs to get there. */
@@ -203,14 +205,36 @@ fun GameState.openStep(from: Pos, to: Pos, m: ModelState? = null) =
 /**
  * MOVE-17: a step a deck does not allow. Up onto one by more than 1" only by a ladder or stairs, or as a Climb where a post or a wall holds it up, never at an
  * open edge (Rulebook p.19: a Climb needs a surface to climb); and no step of more than 1" up or down through a deck overhead: the model steps out from under
- * it first (a deck's top is a surface like any other, p.20: a Fall lands on the first one below).
+ * it first (a deck's top is a surface like any other, p.20: a Fall lands on the first one below). MOVE-26: nor through the stone over a door or a window
+ * ([Board.underLintel]), and half the base needs room all the way ([risesClear]).
  */
 internal fun GameState.deckBars(from: Pos, to: Pos, m: ModelState?): Boolean {
-    if (board.decks.isEmpty()) return false
+    if (!board.roofed) return false
     val a = standHeight(from, m); val b = standHeight(to, m)
     if (Math.abs(a - b) <= 1) return false
     if (to.up != 0 && b > a && !board.decks.getValue(to).climbed && !board.ladderBetween(from, to) && !handholds(from, to, m)) return true
-    return !overhead(from, maxOf(a, b), m) || !overhead(to, maxOf(a, b), m)
+    return !risesClear(from, to, m)
+}
+/**
+ * MOVE-26: nothing lies between the lower and the higher of two cells for the body of `m` going up or down there: no deck over either, no stone over a door the lower one
+ * stands in, and over the lower one an opening at least half the base wide (Rulebook p.19, Moving through Openings).
+ */
+internal fun GameState.risesClear(from: Pos, to: Pos, m: ModelState?): Boolean {
+    val a = standHeight(from, m); val b = standHeight(to, m); val top = maxOf(a, b)
+    if (!overhead(from, top, m) || !overhead(to, top, m)) return false
+    val low = if (a <= b) from else to
+    if (board.underLintel(low)) return false
+    return m == null || openAbove(low, minOf(a, b), top + Geometry.bodyHeight(baseMm(m), heightMm(m)), if (a <= b) to else from, m)
+}
+/**
+ * MOVE-26: over the cell `c`, from height `low` to height `top`, no deck but the one of `onto` (the cell climbed onto) lies within half the base of `m`, wherever
+ * in the cell it stands: beside one edge it stands clear of it, in a slot between two it may not.
+ */
+internal fun GameState.openAbove(c: Pos, low: Int, top: Double, onto: Pos?, m: ModelState): Boolean {
+    val r = rad(m) / 2
+    if (board.decks.isEmpty() || r <= 0.5) return true
+    return board.clearanceFor(baseMm(m), heightMm(m)).spots(c).any { p -> Geometry.overlapped(p, r).none { q ->
+        !(q.x == c.x && q.y == c.y) && !(onto != null && onto.up != 0 && q.x == onto.x && q.y == onto.y) && board.deckOver(q).let { d -> d != null && d.h > low && d.low < top } } }
 }
 /** MOVE-17: the body of `m` with its feet at height `h` clears the underside of the deck over the ground cell `c` (true with none there, or on the deck itself). */
 private fun GameState.overhead(c: Pos, h: Int, m: ModelState?): Boolean {
@@ -317,7 +341,7 @@ internal fun GameState.dijkstra(start: Pos, budget: Int, canStep: (Pos, Pos) -> 
                                 climber: ModelState? = null, origin: Pt? = null): Search {
     val open = canStep
     @Suppress("NAME_SHADOWING")
-    val canStep: (Pos, Pos) -> Boolean = if (board.decks.isEmpty()) open else { a, b -> !deckBars(a, b, pathMover) && open(a, b) }
+    val canStep: (Pos, Pos) -> Boolean = if (!board.roofed) open else { a, b -> !deckBars(a, b, pathMover) && open(a, b) }
     val org = origin?.takeIf { it.cell == start && it != Pt.centreOf(start) }
     if (!board.inBounds(start)) return Search(HashMap<Pos, Int>().also { it[start] = 0 }, HashMap<Pos, Int>().also { it[start] = 0 }, emptyMap(), origin = org)   // off the table: no step leads on
     val steps = Steps(this, canStep)
@@ -462,7 +486,9 @@ internal fun GameState.jumpsFrom(m: ModelState, from: Pos, spent: Int, budget: I
             val h = standHeight(c, m)
             if (h >= deepest + 1) {
                 // the far side: at least 1" above the bottom of the gap on both sides
-                if (board.passable(c) && canStep(last, c)) {
+                // MOVE-26: up to a higher far side it rises over the take-off and the gap: no floor over either
+                val clear = h <= hT || (overhead(from, h, m) && (1..k).all { overhead(met(from.x + dx * it, from.y + dy * it, hT), h, m) })
+                if (clear && board.passable(c) && canStep(last, c)) {
                     val climb = maxOf(0, h - hT) * Geometry.UNIT
                     val wide = wideGap(m, gap)
                     val cost = gapCost(m, at, Pt.centreOf(c), gap, climb)
@@ -582,11 +608,8 @@ private fun GameState.stepRate(from: Pos, to: Pos): Int {
 internal fun GameState.planTo(start: Pos, goal: Pos, sr: Search): Plan {
     if (sr.alt != null && goal in sr.viaAlt) return planTo(start, goal, sr.alt)
     if (sr.flyFrom != null) {
-        // FLYING: the path is measured through the air, a straight line.
-        val line = board.lineFrom(start, goal)
-        val o = sr.origin ?: Pt.centreOf(start)
-        return Plan(line, line.map { Math.round(o.distTo(Pt.centreOf(it)) * Geometry.UNIT).toInt() }, pts = listOf(o, Pt.centreOf(goal)),
-            ptsCum = listOf(0, Math.round(o.distTo(Pt.centreOf(goal)) * Geometry.UNIT).toInt()))
+        // FLYING: the path is measured through the air, a straight line; MOVE-26: from corner to corner round a roof or a floor
+        return flightPlan(start, sr.origin ?: Pt.centreOf(start), sr.ways[goal].orEmpty(), goal)
     }
     // the search keeps, for each cell, the cell its straight run starts from: the route walks every cell of each run
     val corners = ArrayList<Pos>(); var c = goal
@@ -616,13 +639,6 @@ fun GameState.isFlying(m: ModelState) = "FLYING" in m.def.keywords
 internal fun straight(a: Pos, b: Pos): Int { val dx = (a.x - b.x).toDouble(); val dy = (a.y - b.y).toDouble(); return Math.round(Math.sqrt(dx * dx + dy * dy) * Geometry.UNIT).toInt() }
 
 /**
- * MOVE-17: a flight from `a` to `b` would have to cross a deck: one end is on (or over) it, the other under it, and it lies over the whole line between them, so
- * there is no edge to fly round. A flight passes over or under a deck, never through it.
- */
-internal fun GameState.slabBetween(a: Pos, b: Pos): Boolean =
-    board.decks.isNotEmpty() && a.up != b.up && board.line(a, b).all { board.deckOver(it) != null }
-
-/**
  * RULES-32: the enemies within 1" of [m] where it stands. It may Move or Dash as long as it stays within 1" of every one of them for the whole move
  * (Rulebook p.17); leaving any of them is a Retreat. Down enemies are enemies too.
  */
@@ -649,18 +665,22 @@ private fun GameState.flightSearch(m: ModelState, allowance: Int, keepOffEnemies
     val enemies = if (keepOffEnemies) enemiesOf(m) - stay.toSet() else emptyList()
     val cost = HashMap<Pos, Int>()
     cost[m.pos] = 0
+    val round = flights(m, allowance); val ways = HashMap<Pos, List<Pos>>()   // MOVE-26: under roofs and out from under them
     val k = allowance / Geometry.UNIT + 1
     for (dx in -k..k) for (dy in -k..k) {
       for (c in board.levels(m.pos.x + dx, m.pos.y + dy)) {
-        if (c == m.pos || !walkable(c, m) || slabBetween(m.pos, c)) continue
+        if (c == m.pos || !walkable(c, m)) continue
+        val way = if (round == null) null else round.to(c) ?: continue
+        val turns = way?.corners.orEmpty()
         // Illusions (Golden Calf Altar): the inches flown within 3" of an enemy's Altar count twice
-        val d = Math.round(m.at.distTo(Pt.centreOf(c)) * Geometry.UNIT).toInt() + (if (calfBearers.isEmpty()) 0 else board.lineFrom(m.pos, c).count { p -> illusions(m, p) } * Geometry.UNIT)
+        val d = (way?.len ?: Math.round(m.at.distTo(Pt.centreOf(c)) * Geometry.UNIT).toInt()) + (if (calfBearers.isEmpty()) 0 else flownOver(m.pos, turns, c).count { p -> illusions(m, p) } * Geometry.UNIT)
         if (d > allowance || enemies.any { e -> meets(c, m, e) }) continue
-        if (stay.isNotEmpty() && (!stay.all { e -> touch(c, m, e) } || board.lineFrom(m.pos, c).any { q -> enemies.any { e -> touch(q, m, e) } })) continue
+        if (stay.isNotEmpty() && (!stay.all { e -> touch(c, m, e) } || flownOver(m.pos, turns, c).any { q -> enemies.any { e -> touch(q, m, e) } })) continue
         cost[c] = d
+        if (turns.isNotEmpty()) ways[c] = turns
       }
     }
-    return Search(cost, emptyMap(), emptyMap(), flyFrom = m.pos, origin = m.at)
+    return Search(cost, emptyMap(), emptyMap(), flyFrom = m.pos, origin = m.at, ways = ways)
 }
 
 /**
@@ -676,7 +696,7 @@ internal fun GameState.moveSearch(m: ModelState, allowance: Int, dash: Boolean =
     val cost = copyOfMap(away.cost).also { it.putAll(stay.cost) }
     return Search(cost, copyOfMap(away.risk).also { it.putAll(stay.risk) }, copyOfMap(away.parent).also { it.putAll(stay.parent) }, away.flyFrom, away.transit + stay.transit,
         away.jumps, away.alt, away.viaAlt, copyOfMap(away.pathCost).also { it.putAll(stay.pathCost) }, away.overs + stay.overs,
-        (stay.blocked + away.blocked).filterKeys { it !in cost }, away.origin)
+        (stay.blocked + away.blocked).filterKeys { it !in cost }, away.origin, away.ways + stay.ways)
 }
 
 /** A cell of its route where [m] cannot stop: another base is there, its own does not fit, or it is within 1" of the Dragon on the ground, which it only passes or climbs (unless it is one of [by]). */
@@ -839,7 +859,11 @@ fun GameState.reachAt(m: ModelState, p: Pt, allowance: Int, plan: Plan?): Int? {
     if (isFlying(m)) {
         // a flight is measured through the air from the base's point (the route's own length keeps any Illusions surcharge)
         if (c == m.pos) best = dist(m.at)
-        else if (plan != null) best = plan.len - Math.round(m.at.distTo(Pt.centreOf(c)) * Geometry.UNIT).toInt() + dist(m.at)
+        else if (plan != null && plan.pts.size > 2) {
+            // MOVE-26: round a roof the last stretch goes to the spot from its own corner, or by the middle of the cell where a wall is in the way
+            val a = plan.pts[plan.pts.size - 2]
+            best = if (flightEndsStraight(m, a, p)) plan.ptsCum[plan.pts.size - 2] + dist(a) else plan.len + dist(Pt.centreOf(c))
+        } else if (plan != null) best = plan.len - Math.round(m.at.distTo(Pt.centreOf(c)) * Geometry.UNIT).toInt() + dist(m.at)
         return best.takeIf { it <= allowance }
     }
     ptLineRate(m, m.at, p).let { r -> if (r != 0) best = dist(m.at) * r }
@@ -1054,12 +1078,12 @@ internal fun GameState.legPlan(m: ModelState, p: Pt, plan: Plan?): Plan? {
 
 /**
  * MOVE-14: the line the base of `m` walks from where it stands to `p` along `leg` ([legPlan]; null: `p` is in its own cell): straight when the leg is one
- * straight run or a flight, else through the route's corners. The ghosts' movement line and the walk both use it.
+ * straight run or a flight in the open, else through the route's corners. The ghosts' movement line and the walk both use it.
  */
 internal fun GameState.legLine(m: ModelState, p: Pt, leg: Plan?): List<Pt> {
-    if (leg == null || isFlying(m)) return listOf(m.at, p)
+    if (leg == null) return listOf(m.at, p)
     val corners = leg.pts.drop(1).dropLast(1)
-    val clear = board.clearanceFor(baseMm(m), heightMm(m)).lineClear(corners.lastOrNull() ?: m.at, p)
+    val clear = if (isFlying(m)) corners.isEmpty() || flightEndsStraight(m, corners.last(), p) else board.clearanceFor(baseMm(m), heightMm(m)).lineClear(corners.lastOrNull() ?: m.at, p)
     return listOf(m.at) + corners + (if (clear) emptyList() else listOf(Pt.centreOf(p.cell))) + p
 }
 
@@ -1115,22 +1139,24 @@ fun GameState.planHazards(m: ModelState, plan: Plan): List<Pair<Pos, Pos>> {
 fun GameState.chargePlan(m: ModelState, t: ModelState, dive: Boolean = false, maxSteps: Int = 12): Plan? = chargePlan0(m, t, dive, maxSteps)?.let { p ->
     // the charge succeeds at the first step that ends within 1" of the target (Rulebook p.18); the route goes on into base contact
     val i = p.cells.indexOfFirst { reaches(it, m, t) }
-    if (p.dive || i < 0) p else Plan(p.cells, p.cum, p.dive, i)
+    if (p.dive || i < 0) p else Plan(p.cells, p.cum, p.dive, i, p.pts, p.ptsCum)
 }
 
 private fun GameState.chargePlan0(m: ModelState, t: ModelState, dive: Boolean, maxSteps: Int): Plan? {
     if (near(m, t)) return null
     if (isFlying(m)) {
-        // A flying charge goes straight through the air to the nearest free cell touching the target, and cannot pass within 1" of another enemy.
+        // A flying charge goes through the air to the nearest free cell touching the target, and cannot pass within 1" of another enemy.
         if (dive) return null
         val others = enemiesOf(m).filter { it.id != t.id && !envyBlocks(m, it) && !(it === dragon && rides(m)) }   // Maw of Comparison: enemies with a friend within 1" are not interposing
-        val free = ring(t.pos, clearance(m, t) + 2).filter { it != m.pos && reaches(it, m, t) && walkable(it, m) && !dangerousTo(it, m) && others.none { e -> touch(it, m, e) } && straight(m.pos, it) <= hundredths(maxSteps) && !slabBetween(m.pos, it) }
+        val round = flights(m, hundredths(maxSteps), at = Pt.centreOf(m.pos)); val ways = HashMap<Pos, Flights.Way>()   // MOVE-26: round a roof, not through it
+        fun flies(c: Pos): Boolean = (if (round == null) Flights.Way(straight(m.pos, c), emptyList()) else round.to(c))?.takeIf { it.len <= hundredths(maxSteps) }?.also { ways[c] = it } != null
+        val free = ring(t.pos, clearance(m, t) + 2).filter { it != m.pos && reaches(it, m, t) && walkable(it, m) && !dangerousTo(it, m) && others.none { e -> touch(it, m, e) } && flies(it) }
         // SIM-36: with no free cell in base contact, one within 1" of the target completes the charge too (p.18)
         val goals = free.filter { contact(it, m, t) }.ifEmpty { free }
-        for (g in goals.sortedWith(compareBy<Pos> { straight(m.pos, it) }.then(placeOrder(m)))) {
-            val line = board.lineFrom(m.pos, g)
-            if (line.dropLast(1).any { c -> others.any { e -> touch(c, m, e) } }) continue
-            return Plan(line, line.map { straight(m.pos, it) })
+        for (g in goals.sortedWith(compareBy<Pos> { ways.getValue(it).len }.then(placeOrder(m)))) {
+            val turns = ways.getValue(g).corners
+            if (flownOver(m.pos, turns, g).dropLast(1).any { c -> others.any { e -> touch(c, m, e) } }) continue
+            return flightPlan(m.pos, Pt.centreOf(m.pos), turns, g)
         }
         return null
     }
@@ -1285,12 +1311,13 @@ fun GameState.chargeOdds(m: ModelState, t: ModelState, plan: Plan): Double = eva
 
 /**
  * APP-45: the cells an animation walks from `a` to `b` for a move the rules give only as start and end (an evade): the straight line when every
- * cell on it can be entered (and always for FLYING models, which go over), else the shortest way round through cells that can be entered
+ * cell on it can be entered (FLYING models go over, and round roofs: [Flights]), else the shortest way round through cells that can be entered
  * (8 neighbours, up to 6" of detour); the straight line if there is none.
  */
 internal fun GameState.travelPath(m: ModelState, a: Pos, b: Pos): List<Pos> {
     if (a == b) return listOf(a)
-    if (isFlying(m) || board.lineFrom(a, b).let { l -> l.all { board.passable(it) } && (listOf(a) + l).zipWithNext().none { (p, q) -> deckBars(p, q, m) } }) return listOf(a, b)
+    if (isFlying(m)) return listOf(a) + flights(m, hundredths(cheb(a, b) + 12), a, Pt.centreOf(a))?.to(b)?.corners.orEmpty() + b
+    if (board.lineFrom(a, b).let { l -> l.all { board.passable(it) } && (listOf(a) + l).zipWithNext().none { (p, q) -> deckBars(p, q, m) } }) return listOf(a, b)
     val reach = cheb(a, b) + 6
     val prev = HashMap<Pos, Pos>(); val queue = ArrayDeque<Pos>(); queue.add(a); prev[a] = a
     while (queue.isNotEmpty()) {

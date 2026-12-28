@@ -102,7 +102,9 @@ class MovementCostOracleTest {
                     // a step keeps half the base clear the whole way (p.19), not only at the cell it ends in: a diagonal between two wall corners is no gap.
                     // MOVE-13: a climb ends with more than half the base on the surface (p.15) and may not stop partway up (p.19), so the oracle climbs only
                     // onto a cell the base fits on (the engine Climbs Over thinner pieces in one step, which the route check below treats like a jump)
-                    val want = oracle(b, s, allowance * 100, negate, mm) { f, t -> g.squeezes(f, t, m) && (!climbsUp(b, f, t, mm) || g.fits(t, m)) }
+                    // MOVE-26: nobody goes up or down by more than 1" through the stone over a door or a window (p.19)
+                    fun stone(f: Pos, t: Pos): Boolean { val x = b.standHeight(f, mm); val y = b.standHeight(t, mm); return Math.abs(x - y) > 1 && b.underLintel(if (x < y) f else t) }
+                    val want = oracle(b, s, allowance * 100, negate, mm) { f, t -> g.squeezes(f, t, m) && !stone(f, t) && (!climbsUp(b, f, t, mm) || g.fits(t, m)) }
                     val got = g.moveCells(m, allowance)
                     // same set of cells: the engine may only differ by cells it refuses for a reason the oracle does not model (an enemy's reach, a model in the way)
                     // MOVE-14 M0: a cell at the very edge of the Move from the centre may be just out of reach from the base's own point
