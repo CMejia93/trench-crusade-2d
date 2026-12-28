@@ -147,6 +147,7 @@ Where the book is silent or at odds with itself, the app does this.
 - **IV, Into the Trenches! (p.83).** The text sets no limit between the charge and the kill, so a later Activation counts. Headshot is in the same Activation.
 - **IV, Survive to Tell the Tale (p.83).** The second Injury Roll scores it if the model is not Out of Action.
 - **VI, Undying and going Out of Action (p.87).** The text says both that the Dragon treats Out of Action as Down and that going Out of Action gives it an Undying Marker. An Injury Roll that is not a Bloodbath leaves it Down; a Bloodbath gives it the marker. No other split gives both sentences a meaning. What is not an attack never gives it a marker.
+- **VI, how rarely the Dragon gets an Undying Marker (p.87).** Only a Bloodbath Roll brings one, at -3 and one INJURY DIE less: 17.5% from the ground, 37.5% from its back. Five attacks in one Turn bring a fresh Dragon a marker 1% to 8% of the time. Between AIs about 2 games in 100 see one, and it was never slain (SIM-65, done).
 - **VI, the Dragon's base and back (p.86-87).** The base is 120mm, the smallest the book allows. Its back is 3" above the base; the book gives no height.
 - **VI, on and round the Dragon (p.87).** For a model that passes or climbs it the Dragon is terrain. To end within 1" of it on the ground still takes a Charge.
 - **VI, how the Dragon moves (p.86-87).** It neither climbs nor enters Dangerous ground, and no forced move shifts it.
