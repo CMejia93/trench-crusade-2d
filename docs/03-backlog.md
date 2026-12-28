@@ -29,7 +29,6 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 - **SIM-65** [THREAD] [Opus] (after SIM-66; not beside another AI item): in VI no Dragon ever gets an Undying Marker: first rule out a bug, then the AI attacks it together. Plan: `docs/plans/2026-12-27-sim-65-66-dragon-and-crates-ai.md`.
 - **SCENARIOS-37** [THREAD] [Opus] (after MOVE-26: it changes moves round the pillboxes): the Command Post leans 5.1% to the right in II: count over 4,800 games, move terrain only if it is still over 5%. Plan: `docs/plans/2026-12-27-scenarios-37-command-post-lean.md`.
 - **SCENARIOS-38** [THREAD] [Opus] (after MOVE-26; not beside SCENARIOS-37 or an AI item): a third of IX's games on the Old Front Line are drawn; its own trenches do not count for Trench Raider now. Plan: `docs/plans/2026-12-27-scenarios-38-old-front-line-draws.md`.
-- **APP-245** [CODE] [Opus] (on the PC's emulator; not beside APP-227): the 3D table can stay black on the first openings after the emulator boots; at most 1.5 h. Plan: `docs/plans/2026-12-27-app-245-black-table-after-boot.md`.
 - **APP-257** [CODE] [Opus] (after MOVE-26; not beside SCENARIOS-33, 34, APP-245 or APP-227): posts, beams and lintels no longer hide a valid target in the Eye view (0.8% of them now). Plan: `docs/plans/2026-12-27-app-257-nothing-thin-hides-the-target.md`.
 - **APP-103** [CODE] [Sonnet] (after the figures it matches): original faction emblems on the badges. Plan: `docs/plans/2026-12-18-app-103-faction-emblems.md`.
 
