@@ -557,18 +557,35 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
         if (quarters == hazeKey && (b === hazeBoard || quarters.isEmpty())) return
         hazeKey = quarters; hazeBoard = b
         clearHaze(); touch()
-        val m = tc.engine.play.SmokeHaze.of(b, quarters)
-        if (m.vertexCount == 0) return
+        haze = hazeMesh(tc.engine.play.SmokeHaze.of(b, quarters), SMOKE, b)
+    }
+
+    private fun hazeMesh(m: tc.engine.play.SmokeHaze, colour: FloatArray, b: Board): Mesh? {
+        if (m.vertexCount == 0) return null
         val col = FloatArray(m.vertexCount * 4)
         for (i in 0 until m.vertexCount) {
             val a = m.alphas[i]
-            for (k in 0..2) col[i * 4 + k] = SMOKE[k] * Dials.SMOKE_LIGHT * a   // premultiplied, as transparent materials want
+            for (k in 0..2) col[i * 4 + k] = colour[k] * Dials.SMOKE_LIGHT * a   // premultiplied, as transparent materials want
             col[i * 4 + 3] = a
         }
-        haze = veil(m.positions, col, m.indices(), box(b), priority = 4)
+        return veil(m.positions, col, m.indices(), box(b), priority = 4)
     }
 
     private fun clearHaze() { drop(haze); haze = null }
+
+    // ------------------------------------------------------------------ the Gas Clouds (SCENARIOS-28)
+
+    private var gasKey: List<Pair<Double, Double>> = emptyList()
+    private var gasBoard: Board? = null
+    private var gas: Mesh? = null
+
+    /** Lays the gas of the Gas Clouds round [centres] (inches) over the table: the haze of a Smokescreen in a sickly green, thicker towards the middle. */
+    fun setGas(centres: List<Pair<Double, Double>>, b: Board) {
+        if (centres == gasKey && (b === gasBoard || centres.isEmpty())) return
+        gasKey = centres; gasBoard = b
+        drop(gas); gas = null; touch()
+        if (centres.isNotEmpty()) gas = hazeMesh(tc.engine.play.SmokeHaze.gas(b, centres, tc.engine.sim.GAS_REACH), GAS, b)
+    }
 
     // ------------------------------------------------------------------ highlights
 
@@ -1523,7 +1540,7 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
         clearRanges()
         clearObjectives()
         clearBlast()
-        clearHaze()
+        clearHaze(); drop(gas); gas = null
         clearGhosts()
         for (s in sprites.values) dropSprite(s)
         sprites.clear()
@@ -1575,6 +1592,7 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
         const val BLAST_RIM = 0.35f
         /** APP-228: the 2D map's haze (0xB9B4AA), linear. */
         private val SMOKE = floatArrayOf(0xB9 / 255f, 0xB4 / 255f, 0xAA / 255f).map { it.toDouble().pow(2.2).toFloat() }.toFloatArray()
+        private val GAS = floatArrayOf(0x9D / 255f, 0xB3 / 255f, 0x3C / 255f).map { it.toDouble().pow(2.2).toFloat() }.toFloatArray()
         /** How long a followed shot holds on its landing before the camera goes back (ms). */
         const val HOLD_MS = 700
         /** APP-42: at most this many projectiles at once (a pooled entity each). */

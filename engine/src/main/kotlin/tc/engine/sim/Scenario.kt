@@ -38,6 +38,8 @@ class Scenario(
     val infiltratorsNormal: Boolean = false,
     /** SCENARIOS-22: the rules only some scenarios have. */
     val rules: ScenarioRules = ScenarioRules(),
+    /** SCENARIOS-28: how deep the right Deployment Zone is where the two differ (X, Rulebook p.94); [zoneDepth] is then the left one's. */
+    val zoneRight: Int = zoneDepth,
 ) {
     fun board(): Board = boardFactory()
 
@@ -47,15 +49,15 @@ class Scenario(
      */
     fun onOneTable(): Scenario {
         val b = board()
-        return Scenario(id, name, turns, morale, objectives, vpPerObjectiveEachTurn, deedVp, vpPerTenDucatsTaken, valueWins, { b.sightCache.clear(); b }, mapId, pointObjectives, unscoredDeeds, zoneDepth, infiltratorsNormal, rules)
+        return Scenario(id, name, turns, morale, objectives, vpPerObjectiveEachTurn, deedVp, vpPerTenDucatsTaken, valueWins, { b.sightCache.clear(); b }, mapId, pointObjectives, unscoredDeeds, zoneDepth, infiltratorsNormal, rules, zoneRight)
     }
 
     /** SCENARIOS-24: the same scenario with side [side] attacking and each side playing with its Force as it is: a campaign has settled both (Rulebook p.51, p.82). */
     fun attackedBy(side: Int) = if (!rules.force.roles && rules.force.halved != HalvedForce.BOTH) this else
-        Scenario(id, name, turns, morale, objectives, vpPerObjectiveEachTurn, deedVp, vpPerTenDucatsTaken, valueWins, boardFactory, mapId, pointObjectives, unscoredDeeds, zoneDepth, infiltratorsNormal, rules.copy(force = rules.force.copy(attacker = side)))
+        Scenario(id, name, turns, morale, objectives, vpPerObjectiveEachTurn, deedVp, vpPerTenDucatsTaken, valueWins, boardFactory, mapId, pointObjectives, unscoredDeeds, zoneDepth, infiltratorsNormal, rules.copy(force = rules.force.copy(attacker = side)), zoneRight)
 
     /** The same scenario played on another table of the collection. */
-    fun withMap(l: MapLayout) = Scenario(id, name, turns, morale, if (objectives.isEmpty()) objectives else Maps.objectivesOf(l).ifEmpty { pointObjectives }, vpPerObjectiveEachTurn, deedVp, vpPerTenDucatsTaken, valueWins, { Maps.board(l) }, l.id, pointObjectives, unscoredDeeds, zoneDepth, infiltratorsNormal, rules)
+    fun withMap(l: MapLayout) = Scenario(id, name, turns, morale, if (objectives.isEmpty()) objectives else Maps.objectivesOf(l).ifEmpty { pointObjectives }, vpPerObjectiveEachTurn, deedVp, vpPerTenDucatsTaken, valueWins, { Maps.board(l) }, l.id, pointObjectives, unscoredDeeds, zoneDepth, infiltratorsNormal, rules, zoneRight)
 
     /**
      * Why this scenario cannot be played on `l`, or null when it can. The table is as big as the scenario says, with zones as deep (SCENARIOS-22), and has the
@@ -63,8 +65,9 @@ class Scenario(
      * wire, rubble, wall or step on it.
      */
     fun misfit(l: MapLayout): String? {
-        if (rules.size > 0 && (l.w != rules.size || l.h != rules.size || l.zone != zoneDepth)) return Tr.t("scenario.other_table_size", "size" to rules.size, "zone" to zoneDepth)
+        if (rules.size > 0 && (l.w != rules.size || l.h != rules.size || l.zone != zoneDepth || l.zoneRight != zoneRight)) return Tr.t("scenario.other_table_size", "size" to rules.size, "zone" to if (zoneRight == zoneDepth) "$zoneDepth" else "$zoneDepth/$zoneRight")
         rules.sections?.let { s -> if (l.digs || Maps.board(l).sectionAreas().size != s.count) return Tr.t("scenario.needs_trench_sections", "n" to s.count) }
+        rules.bunkers?.let { r -> if (Maps.board(l).bunkerPieces.size != r.count) return Tr.t("scenario.needs_bunkers", "n" to r.count) }
         if (rules.relics.isNotEmpty()) relicMisfit(Maps.board(l), rules)?.let { return it }
         if (rules.crates != null) trainMisfit(Maps.board(l))?.let { return it }
         if (rules.dragon != null && Maps.board(l).ichorPits.isNotEmpty()) return Tr.t("scenario.pits_table")
@@ -189,6 +192,15 @@ class Scenario(
             boardFactory = { Maps.board(Places.canalDocks) }, mapId = Places.canalDocks.id,
         )
 
+        /** SCENARIOS-28, Rulebook p.94-95: the one scenario that keeps the book's zone depths (Christian, 2026-12-26). Victory or Death is campaign only. */
+        val X = Scenario(
+            "X", "X - Don't Breathe", 5, true,
+            deedVp = mapOf("Burning Sight" to 1, "Combustive" to 1, "Deep Breaths" to 1, "Iron Lungs" to 1, "Poisonous Rage" to 1),
+            boardFactory = { Maps.board(Maps.gasLine) }, mapId = Maps.gasLine.id, zoneDepth = Maps.gasLine.zone, zoneRight = Maps.gasLine.zoneRight,
+            rules = ScenarioRules(force = ForceRules(roles = true), size = Maps.gasLine.w, deployCap = 6, attackerCapD3 = true, attackerLeft = true, sections = SectionRules(count = 6),
+                mines = MineRules(live = 8, depth = 20, gas = true, inZone = 4), endRoll = 3, bunkers = BunkerRules()),
+        )
+
         /** SCENARIOS-22, Rulebook p.96-97. Its table has the five pieces its rules ask for; Victory or Death is campaign only. */
         val XI = Scenario(
             "XI", "XI - The High Ground", 5, true,
@@ -202,7 +214,7 @@ class Scenario(
         val XII = Scenario("XII", "XII - Great War", 5, false, vpPerTenDucatsTaken = true, boardFactory = { Maps.board(Places.factory) }, mapId = Places.factory.id)
 
         /** In the book's order, after the app's own. */
-        val all = listOf(SKIRMISH, I, II, III, IV, V, VI, VII, VIII, IX, XI, XII)
+        val all = listOf(SKIRMISH, I, II, III, IV, V, VI, VII, VIII, IX, X, XI, XII)
         fun byId(s: String) = all.firstOrNull { it.id.equals(s, true) || it.name.equals(s, true) } ?: error("unknown scenario '$s' (use ${all.joinToString { it.id }})")
     }
 }

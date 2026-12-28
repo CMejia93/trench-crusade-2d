@@ -50,7 +50,7 @@ internal fun altarSnap(anchors: Set<Pos>, x: Float, y: Float): DragSnap? =
  * (Infiltrators and other models with a zone of their own).
  */
 internal fun zoneFront(board: Board, left: Boolean, snap: DragSnap): Double? {
-    val gap = if (left) board.fieldLeft + board.zoneDepth - (snap.x + snap.radius) else snap.x - snap.radius - (board.fieldRight + 1 - board.zoneDepth)
+    val gap = if (left) board.fieldLeft + board.zoneDepth - (snap.x + snap.radius) else snap.x - snap.radius - (board.fieldRight + 1 - board.zoneRight)
     return if (gap < -0.05f) null else gap.toDouble().coerceAtLeast(0.0)
 }
 

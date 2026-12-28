@@ -322,7 +322,14 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
 
     /** SIM-42: expected loss from the mines [m] sets off along [cells]: an Injury Roll and the SHRAPNEL Blood Marker each (Rulebook p.26). */
     private fun mineCost(g: GameState, m: ModelState, cells: List<Pos>): Double =
-        if (g.mines.isEmpty()) 0.0 else g.mineRisks(m, cells).sumOf { it.second } * (selfInjuryValue(g, m, 0) + markerWorth(g, m))
+        if (g.mines.isEmpty()) 0.0 else g.mineRisks(m, cells).sumOf { it.second } * (selfInjuryValue(g, m, 0) + markerWorth(g, m) * (if (g.scenario.rules.mines?.gas == true && !g.negates(m, "GAS")) 2 else 1))
+
+    /** SCENARIOS-28: what it costs [m] to stand on [p] in a Gas Cloud: the Blood Marker of its next Activation (Rulebook p.94), and the risk that an enemy with BLAST or FIRE explodes it. */
+    private fun gasStay(g: GameState, m: ModelState, p: Pos): Double {
+        if (!g.inGas(m, p)) return 0.0
+        val burn = if (g.byCloud(m, p) && g.enemiesOf(m).any { e -> e.onTable && g.rangedWeapons(e).any { explodesClouds(e, it) } }) 0.25 * selfInjuryValue(g, m, 2) else 0.0
+        return (if (g.negates(m, "GAS") || g.turn >= g.maxTurns) 0.0 else markerWorth(g, m)) + burn
+    }
 
     /** SIM-42: the chance that the mines on the route of a charge at [t] do not stop it: none goes off, none takes [m] Down, and it does not halt out of reach to defuse one. */
     private fun pastMines(g: GameState, m: ModelState, t: ModelState, plan: GameState.Plan): Double {
@@ -509,7 +516,7 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
     private fun breakThrough(g: GameState, m: ModelState, pos: Pos): Double {
         if (!g.linebreaker(m) || g.turn < g.maxTurns - 1) return 0.0
         val b = g.board; val foe = 1 - m.side
-        fun steps(p: Pos) = if (Deployment.isLeft(g, foe)) maxOf(0, p.x - (b.fieldLeft + b.zoneDepth - 1)) else maxOf(0, b.fieldRight + 1 - b.zoneDepth - p.x)
+        fun steps(p: Pos) = if (Deployment.isLeft(g, foe)) maxOf(0, p.x - (b.fieldLeft + b.zoneDepth - 1)) else maxOf(0, b.fieldRight + 1 - b.zoneRight - p.x)
         // a Move and a Dash each Turn, this one's only as far as it is still to come
         if (steps(m.pos) > g.moveStat(m) * 2 * (g.maxTurns - g.turn + 1)) return 0.0
         val deed = 12.0 * g.scenario.deedVp.getValue("Linebreaker"); val d = steps(pos)
@@ -603,6 +610,7 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
             if (hymns.isNotEmpty()) v += (hymnsWorth(g, m, hymns, to) - hymnsWorth(g, m, hymns, m.pos)) * p.caution
             if (hazards.isNotEmpty()) v -= hazardCost(g, m, hazards) + mineCost(g, m, plan.cells)
             if (g.scenario.rules.pits != null) v -= pitStay(g, m, to) - pitStay(g, m, m.pos)
+            if (g.scenario.rules.bunkers != null) v -= gasStay(g, m, to) - gasStay(g, m, m.pos)
             if (g.board.at(to).let { it == Terrain.COVER || it == Terrain.BLOCKER }) v += p.caution * g.aiWorth(m) * 0.03
             return v
         }
@@ -626,6 +634,12 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
                         CLAIM_RELIC -> g.markerWorth(m, a, sceneDeeds) * chance(g, m, a)
                         in SAMPLE_ACTIONS -> (g.sampleWorth(m, a) - (if (g.volatilePit(m) != null) markerWorth(g, m) else 0.0)).also { if (it <= 0) continue }
                         in TRAIN_ACTIONS -> (g.trainWorth(m, a) * chance(g, m, a)).also { if (it <= 0) continue }
+                        in CHARGE_ACTIONS -> g.chargeWorth(m, a) { injuryValue(g, it, 0, 0, false, tc.engine.rules.Resolver.hasTough(g.data, it.def.key)) }.also { if (it <= 0) continue }
+                        EXPLODE_CLOUD -> {
+                            val once = g.cacheRoll(m, a)?.let { chance(g, m, a) } ?: 1.0; var miss = 1.0
+                            repeat(g.cacheShots(m, g.cacheWeapon(m, a)!!)) { miss *= 1 - once }
+                            (g.cloudWorth(m, a) { selfInjuryValue(g, it, 2) + (if (g.negatesFire(it)) 0.0 else markerWorth(g, it)) } * (1 - miss) * p.aggression).also { if (it <= 0) continue }
+                        }
                         DESTROY_CACHE -> g.markerWorth(m, a, sceneDeeds).also { if (it <= 0) continue }
                         "charm-of-acedia" -> if (sureBest < 1.0) continue else {
                             // Before the attack it is for: it has to beat that attack's own score to be cast first.

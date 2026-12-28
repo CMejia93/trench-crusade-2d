@@ -75,7 +75,7 @@ fun GameState.actionRoll(m: ModelState, a: Action.Cast, vs: ModelState? = null):
     val ends = Tr.t("preview.nothing_happens_and_the_activation")
     return when (a.spell) {
         CLAIM_RELIC -> r(Tr.t("scene.claim_action"), false, Tr.t("scene.claim_pass", "n" to (markerOf(a)?.number ?: 0)), Tr.t("scene.claim_fail"), Tr.t("deed.source.page", "page" to 81))
-        DESTROY_CACHE -> cacheRoll(m, a)
+        in MARKER_ATTACKS -> cacheRoll(m, a)
         in TRAIN_ACTIONS -> trainRoll(a)
         "aim" -> r(Tr.t("preview.text", "rule" to Names.rule("Aim ACTION")), true, Tr.t("preview.dice_to_this_model_s"), ends, Tr.t("preview.new_antioch_p"), Tr.t("preview.text", "rule" to Names.rule("Aim ACTION")) to 2)
         "god-is-with-us" -> r(Tr.t("preview.text", "rule" to Names.rule("God is With Us! ACTION")), true, Tr.t("preview.blessing_marker_next_to", "v" to (if (self) Tr.t("preview.this_model") else tn)), ends, Tr.t("preview.new_antioch_prussia", "model" to Names.modelNamed("Trench Cleric"), "model2" to Names.modelNamed("Feldkaplan")))

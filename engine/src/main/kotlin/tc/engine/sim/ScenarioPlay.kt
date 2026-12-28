@@ -50,6 +50,16 @@ class SceneState {
     internal var rising = -1
     /** VIII: the cells of each pit, looked for once. */
     internal var pitCells: List<Set<Pos>>? = null
+    /** X (Rulebook p.94-95): the cells of each Bunker, by its number; the models that have placed their Demo Charge; the Bunkers destroyed this Turn; by side, those by a cloud it controlled when the last Turn ended. */
+    internal var bunkerCells: List<Set<Pos>> = emptyList()
+    internal val chargesPlaced = HashSet<Int>()
+    internal var blown = 0
+    internal val lungs: Array<Set<Int>> = arrayOf(emptySet(), emptySet())
+    /** X: the cloud that is exploding; where the last BLAST went off; whether the model that is moved by force stood in the gas before this step; the models so moved into it, with the side that did it, until their next Activation is over. */
+    internal var bursting: SceneMarker? = null
+    internal var blastAt: Pt? = null
+    internal var choking = false
+    internal val gassedBy = HashMap<Int, Int>()
     /** VI: the Dragon Hunt ([DragonPlay]). */
     val hunt = DragonPlay()
 }
@@ -209,6 +219,7 @@ internal fun GameState.sceneKill(a: ModelState, w: tc.engine.data.WeaponDef, t: 
     if (fell) return
     trainKill(a, w, t)
     pitKill(a, w, t)
+    gasKill(a, w, t)
     if (scenario.rules.sections != null) for (d in trenchDeeds(a, w, t, attackContext(a, w, t, dive = dive).range)) deed(s, d, a)
     if ("Castle Raider" in scenario.deedVp && melee && objectiveAt(t.pos) >= 0 && attackContext(a, w, t, dive = dive).targetInCover) deed(s, "Castle Raider", a)
     if ("Down with You" in scenario.deedVp && w.kind == WeaponKind.RANGED) {
@@ -228,6 +239,7 @@ internal fun GameState.sceneKillWorth(a: ModelState, w: tc.engine.data.WeaponDef
     if ((r.secretPicks == SecretPicks.NONE && !r.hasMarkers && r.sections == null) || t.side == s) return 0.0
     if (r.crates != null) return trainKillWorth(a, w, t)
     if (r.pits != null) return sampleKillWorth(a, w, t)
+    if (r.bunkers != null) return bunkerKillWorth(a, w, t, aPos)
     if (r.hasMarkers) return 12.0 * markerKillVp(a, t, tPos)
     if (r.sections != null) return 12.0 * trenchDeeds(a, w, t, ctx.range).sumOf { scenario.deedVp.getValue(it) }
     val melee = w.kind == WeaponKind.MELEE; val dive = ctx.divingCharge; var n = 0
@@ -274,6 +286,7 @@ internal fun GameState.linebreaker(m: ModelState): Boolean =
 internal fun GameState.sceneActivationEnd(m: ModelState) {
     guardRelic(m)
     trainActivationEnd(m)
+    scene.gassedBy.remove(m.id)
     if (linebreaker(m) && Deployment.inZone(this, 1 - m.side, m.pos)) { reveal(m.side, m); deed(m.side, "Linebreaker", m) }
 }
 
@@ -284,6 +297,7 @@ internal fun GameState.nearObjective(o: Pos, s: Int): Boolean = models.any { it.
 internal fun GameState.sceneTurnEnd() {
     scoreClaims()
     scoreSections()
+    scoreBunkers()
     val near = scenario.rules.nearVp
     if (near > 0) for (o in scenario.objectives) for (s in 0..1) if (nearObjective(o, s)) {
         vp[s] += near
@@ -298,6 +312,7 @@ internal fun GameState.sceneGameEnd() {
     scoreRaid()
     scoreCrates()
     scoreSamples()
+    scoreHeldBunkers()
     fun score(s: Int, n: Int, key: String, vararg args: Pair<String, Any?>) { vp[s] += n; note(Tr.t(key, "side" to side(s), "vp" to n, *args)) }
     if (r.secretPicks == SecretPicks.MARKS) for (s in 0..1) {
         scene.marks[s].forEach { reveal(s, model(it)) }

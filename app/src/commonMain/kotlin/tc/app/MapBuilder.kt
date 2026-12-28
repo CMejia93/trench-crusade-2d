@@ -485,7 +485,7 @@ private fun TablePane(st: MapBuilderState, pane: PaneCtl, modifier: Modifier) {
 
 /** The layout's x under the board's [x]: the rims and the parapets, which are no part of the layout, count as the edge beside them. */
 internal fun layoutX(l: MapLayout, x: Float): Float {
-    val rim = Maps.rimOf(l); val par = Maps.parapetOf(l); val far = l.w - l.zone
+    val rim = Maps.rimOf(l); val par = Maps.parapetOf(l); val far = l.w - l.zoneRight
     val a = x - rim
     return when {
         a < l.zone -> maxOf(a, if (rim > 0) 0f else a)
@@ -512,7 +512,7 @@ private fun DrawScope.drawEditor(st: MapBuilderState, board: Board, o: Offset, c
     }
     val line = maxOf(2.dp.toPx(), c * 0.08f)
     val tall = board.height * c
-    for (x in listOf(board.fieldLeft, board.fieldRight + 1 - board.zoneDepth)) drawRect(Color(0x2266CC66), Offset(o.x + x * c, o.y), Size(board.zoneDepth * c, tall))
+    for ((x, d) in listOf(board.fieldLeft to board.zoneDepth, board.fieldRight + 1 - board.zoneRight to board.zoneRight)) drawRect(Color(0x2266CC66), Offset(o.x + x * c, o.y), Size(d * c, tall))
     if (st.held != null || st.moving) {
         val grid = Color(0x30FFFFFF)
         for (x in 0..board.width) drawLine(grid, Offset(o.x + x * c, o.y), Offset(o.x + x * c, o.y + tall))

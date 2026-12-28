@@ -264,7 +264,7 @@ private fun GameState.canScore(s: Int, d: String) = d in scenario.deedVp && d !i
 
 /** King's moves from [p] to the nearest edge of the zone on the left or the right of the table. */
 private fun Board.zoneEdgeSteps(p: Pos, left: Boolean): Int {
-    val inner = if (left) fieldLeft + zoneDepth - 1 else fieldRight - zoneDepth + 1
+    val inner = if (left) fieldLeft + zoneDepth - 1 else fieldRight - zoneRight + 1
     val back = Math.abs(if (left) p.x - fieldLeft else fieldRight - p.x); val side = maxOf(0, if (left) p.x - inner else inner - p.x)
     return minOf(back, maxOf(side, minOf(p.y, height - 1 - p.y)))
 }

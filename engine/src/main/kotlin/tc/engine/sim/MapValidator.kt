@@ -136,9 +136,9 @@ object MapValidator {
         fun check(cid: String, hard: Boolean, ok: Boolean, msg: String, at: () -> Collection<Pos> = { emptyList() }) {
             checks += MapCheck(cid, hard, ok, if (ok) "ok" else msg, if (ok) emptySet() else at().map { full.fromLayout(it) }.toSet())
         }
-        val zone = profile.zone
+        val zone = profile.zone; val far = profile.zoneRight       // SCENARIOS-28: the left and the right zone's depth
         val all = cells(b)
-        val inZone = { p: Pos -> p.x < zone || p.x >= b.width - zone }
+        val inZone = { p: Pos -> p.x < zone || p.x >= b.width - far }
         val playable = all.filter { !inZone(it) }
 
         // ---- hard: rules and data
@@ -150,7 +150,7 @@ object MapValidator {
         // SCENARIOS-16: each zone by itself, since a player's own table need not be the same on both sides
         val (zoneL, zoneR) = zoneCells.partition { it.x < zone }
         val clearZone = minOf(zoneL.count(::clearSpot), zoneR.count(::clearSpot))
-        check("zone-room", true, clearZone * 100 >= zoneL.size * ZONE_CLEAR_PCT, "only $clearZone of the ${zoneL.size} cells of a deployment zone are clear flat ground; $ZONE_CLEAR_PCT% is the least") {
+        check("zone-room", true, listOf(zoneL, zoneR).all { z -> z.count(::clearSpot) * 100 >= z.size * ZONE_CLEAR_PCT }, "only $clearZone of the ${zoneL.size} cells of a deployment zone are clear flat ground; $ZONE_CLEAR_PCT% is the least") {
             listOf(zoneL, zoneR).filter { z -> z.count(::clearSpot) * 100 < z.size * ZONE_CLEAR_PCT }.flatten().filterNot(::clearSpot) }
         check("table-size", true, b.width >= 36 && b.height >= 36, "the table is ${b.width} x ${b.height}; the book's scenarios need at least 36 x 36 (Rulebook p.76, p.96)")
         val ids = b.features.map { it.id }
@@ -206,7 +206,7 @@ object MapValidator {
             check("trench-width-${t.id}", true, w.isNotEmpty() && w.all { it in 2..4 }, "trench ${t.id} is ${w.toSet().sorted()}\" wide; a v1.1 trench is 2\"-4\" between two raised banks")
         }
         // SCENARIOS-10 (Christian, 2026-12-21): the trenches of the combat strip are dug below the table; the zone trenches keep the book's table-level corridor
-        val notDug = trenches.filter { !Maps.isZoneTrench(it) }.flatMap { t -> full.trenchCells(t).filter { it.x in full.fieldLeft + zone..full.fieldRight - zone && full.groundAt(it) >= 0 } }
+        val notDug = trenches.filter { !Maps.isZoneTrench(it) }.flatMap { t -> full.trenchCells(t).filter { it.x in full.fieldLeft + zone..full.fieldRight - far && full.groundAt(it) >= 0 } }
         check("trench-dug", true, notDug.isEmpty(), "trench cells of the combat strip not dug below the table at ${notDug.take(3)}")
 
         // SCENARIOS-14 (Christian, 2026-12-22): 2" of clear ground between every trench and the terrain beside it
@@ -235,7 +235,7 @@ object MapValidator {
         // SCENARIOS-5: terrain may stand in a zone, so each search starts on the zone's clear ground cell nearest the middle row (Pos(1, mid) on a clear zone)
         fun start(xs: List<Int>) = xs.flatMap { x -> (0 until b.height).map { Pos(x, it) } }
             .filter { b.passable(it) && b.at(it) == Terrain.OPEN && b.heightAt(it) == 0 }.minByOrNull { Math.abs(it.y - b.height / 2) * 100 + xs.indexOf(it.x) } ?: Pos(xs.first(), b.height / 2)
-        val leftStart = start((1 downTo 0).toList() + (2 until zone).toList()); val rightStart = start(listOf(b.width - 2, b.width - 1) + ((b.width - zone) downTo (b.width - zone)).toList())
+        val leftStart = start((1 downTo 0).toList() + (2 until zone).toList()); val rightStart = start(listOf(b.width - 2, b.width - 1) + ((b.width - far) downTo (b.width - far)).toList())
         val std = reach(leftStart, false, flatOpen)
         val unreachable = (playable.filter { b.passable(it) } + b.decks.keys.filter { !inZone(it) && b.passable(it) && b.standableAt(it) }).filter { it !in std }.toSet()
         check("no-unreachable-cells", true, unreachable.isEmpty(), "${unreachable.size} passable cells cannot be reached from the deployment zone, e.g. ${unreachable.take(3)}") { unreachable }
@@ -248,7 +248,7 @@ object MapValidator {
         val fProbe = if (fb === b) probe else ModelState(0, 0, 0, data.model("janissary"), Pos(1, fb.height / 2))
         val fgs = if (fb === b) gs else GameState(data, fb, listOf(fProbe), 4, cache)
         fun fReach(from: Pos, safe: Boolean, allowed: (Pos) -> Boolean): Map<Pos, Int> { fProbe.pos = from; return fgs.probeReach(fProbe, 999, safe, allowed) }
-        val fZone = { p: Pos -> p.x < zone || p.x >= fb.width - zone }
+        val fZone = { p: Pos -> p.x < zone || p.x >= fb.width - far }
         val setUp = cells(fb).filter { fZone(it) && fb.passable(it) && !fb.dangerous(it) && (fb.heightAt(it) == 0 || Maps.isZoneTrench(fb.featureAt(it))) }
         fun fStart(left: Boolean) = setUp.filter { (it.x < zone) == left }.minByOrNull { Math.abs(it.y - fb.height / 2) }
         val fFrom = listOf(true, false).map { left -> fStart(left)?.let { fReach(it, false) { p -> fb.passable(p) } } ?: emptyMap() }
@@ -271,8 +271,8 @@ object MapValidator {
                 val lo = fi * bandH - 3; val hi = (fi + 1) * bandH + 2 + (if (fi == 2) b.height else 0)
                 val band = { p: Pos -> al(p) && p.y in lo..hi }
                 val r = reach(Pos(2, (fi * bandH + bandH / 2).coerceIn(0, b.height - 1)), true, band)
-                val goal = Pos(b.width - zone, (fi * bandH + bandH / 2).coerceIn(0, b.height - 1))
-                val ok = r.keys.any { it.x >= b.width - zone } && (b.passable(goal) || r.keys.any { it.x >= b.width - zone })
+                val goal = Pos(b.width - far, (fi * bandH + bandH / 2).coerceIn(0, b.height - 1))
+                val ok = r.keys.any { it.x >= b.width - far } && (b.passable(goal) || r.keys.any { it.x >= b.width - far })
                 routeOk.getOrPut(mm) { LinkedHashMap() }[fname] = ok
             }
         }
@@ -283,7 +283,7 @@ object MapValidator {
             val lo = fi * bandH - 3; val hi = (fi + 1) * bandH + 2 + (if (fi == 2) b.height else 0)
             val start = Pos(2, (fi * bandH + bandH / 2).coerceIn(0, b.height - 1))
             val r = reach(start, true) { flatOpen(it) && it.y in lo..hi }
-            val goal = r.filterKeys { it.x >= b.width - zone }.minByOrNull { it.value }?.key
+            val goal = r.filterKeys { it.x >= b.width - far }.minByOrNull { it.value }?.key
             if (goal != null) routes[fname] = tracePath(b, r, start, goal)
         }
         val std60 = allowedFor(60)
@@ -319,10 +319,10 @@ object MapValidator {
         val coverPct = if (los == 0) 0.0 else covered * 100.0 / los
         // deployment edge to deployment edge
         var zz = 0; var zzSee = 0
-        for (y1 in 0 until b.height step 2) for (y2 in 0 until b.height step 3) { zz++; if (b.hasLos(Pos(zone - 1, y1), Pos(b.width - zone, y2))) zzSee++ }
+        for (y1 in 0 until b.height step 2) for (y2 in 0 until b.height step 3) { zz++; if (b.hasLos(Pos(zone - 1, y1), Pos(b.width - far, y2))) zzSee++ }
         val zzPct = zzSee * 100.0 / maxOf(1, zz)
         // longest open lane (rows)
-        val lanes = openLanes(b, zone)
+        val lanes = openLanes(b, zone, far)
         val longest = lanes.maxOfOrNull { it.first } ?: 0
         val longLanes = lanes.sortedByDescending { it.first }.take(3).map { it.second to it.third }
         val coverCells = playable.filter { p -> val s = Pos(p.x - 3, p.y); b.inBounds(s) && b.targetInCover(s, p, 32) && b.hasLos(s, p) }.toSet()
@@ -457,13 +457,13 @@ object MapValidator {
      * The unbroken firing lanes along the rows of the table: for every row and every fourth start cell between the zones, how far a model there sees
      * along the row (run length in cells, start, end), longest first per row.
      */
-    fun openLanes(b: Board, zone: Int): List<Triple<Int, Pos, Pos>> {
+    fun openLanes(b: Board, zone: Int, far: Int = zone): List<Triple<Int, Pos, Pos>> {
         val lanes = ArrayList<Triple<Int, Pos, Pos>>()
         for (y in 0 until b.height) {
             var best: Triple<Int, Pos, Pos>? = null
-            for (x in zone until b.width - zone step 3) {
+            for (x in zone until b.width - far step 3) {
                 var e = x + 1
-                while (e < b.width - zone && b.passable(Pos(e, y)) && b.hasLos(Pos(x, y), Pos(e, y))) e++
+                while (e < b.width - far && b.passable(Pos(e, y)) && b.hasLos(Pos(x, y), Pos(e, y))) e++
                 val run = e - x - 1
                 if (run > 0 && (best == null || run > best.first)) best = Triple(run, Pos(x, y), Pos(e - 1, y))
             }
@@ -529,7 +529,7 @@ object MapValidator {
         val near = HashMap<Pos, MutableSet<TerrainFeature>>(); val k = Maps.TRENCH_CLEAR
         for (t in trenches) for (c in t.cells) for (dx in -k..k) for (dy in -k..k) near.getOrPut(Pos(c.x + dx, c.y + dy)) { LinkedHashSet() } += t
         val ids = trenches.map { it.id }.toSet()
-        fun zoned(c: Pos) = b.onBattlefield(c) && (c.x < b.fieldLeft + b.zoneDepth || c.x > b.fieldRight - b.zoneDepth)
+        fun zoned(c: Pos) = b.onBattlefield(c) && (c.x < b.fieldLeft + b.zoneDepth || c.x > b.fieldRight - b.zoneRight)
         fun spared(f: TerrainFeature) = !Maps.needsClearGround(f.kind) || Maps.isParapet(f) || Maps.isZoneTrench(f) || f.placedOnId in ids ||
             f.cells.all { it.up != 0 } && f.cells.any { b.at(it.flat) == Terrain.TRENCH } ||
             f.cells.all(::zoned) && f.w <= 2 && f.h <= 2 && f.kind in Maps.CORRIDOR_SCATTER

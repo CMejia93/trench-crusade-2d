@@ -43,5 +43,21 @@ class SmokeHaze private constructor(val positions: FloatArray, val alphas: Float
             }
             return SmokeHaze(pos.toFloatArray(), alpha.toFloatArray())
         }
+
+        /** SCENARIOS-28: how thick the gas is at the centre of a Gas Cloud; it thins out to nothing at its 6". */
+        const val GAS = 0.6f
+
+        /** SCENARIOS-28: the gas of the Gas Clouds round [centres] (inches), knee high over each cell's ground, thinner the farther out; where two meet, the thicker one shows. */
+        fun gas(board: Board, centres: List<Pair<Double, Double>>, reach: Int): SmokeHaze {
+            val pos = ArrayList<Float>(); val alpha = ArrayList<Float>()
+            fun thick(x: Double, z: Double): Float = centres.maxOf { (cx, cz) -> (1 - kotlin.math.hypot(x - cx, z - cz) / reach).coerceIn(0.0, 1.0) }.toFloat() * GAS
+            for (y in 0 until board.height) for (x in 0 until board.width) {
+                val a = listOf(thick(x.toDouble(), y.toDouble()), thick(x + 1.0, y.toDouble()), thick(x + 1.0, y + 1.0), thick(x.toDouble(), y + 1.0))
+                if (a.all { it == 0f }) continue
+                val high = (board.groundAt(Pos(x, y)) + KNEE).toFloat()
+                for ((i, c) in listOf(0 to 0, 1 to 0, 1 to 1, 0 to 1).withIndex()) { pos += (x + c.first).toFloat(); pos += high; pos += (y + c.second).toFloat(); alpha += a[i] }
+            }
+            return SmokeHaze(pos.toFloatArray(), alpha.toFloatArray())
+        }
     }
 }

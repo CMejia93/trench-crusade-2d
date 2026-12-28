@@ -22,6 +22,10 @@ private fun side(s: Int) = 'A' + s
 const val CLAIM_RELIC = "claim-reliquary"
 /** An attack on a Supply Cache (Rulebook p.89): `cmd` is the marker and the weapon's id. */
 const val DESTROY_CACHE = "destroy-cache"
+/** SCENARIOS-28 (X, Rulebook p.94): the same with a Gas Cloud Marker as the target of a weapon with BLAST or FIRE. */
+const val EXPLODE_CLOUD = "explode-cloud"
+/** The attacks on a marker: part of a Shoot or a Fight ACTION. */
+internal val MARKER_ATTACKS = setOf(DESTROY_CACHE, EXPLODE_CLOUD)
 /** The label of an attack on a cache for [fixedTestParts]. */
 internal const val CACHE_ATTACK = "SUPPLY CACHE"
 
@@ -36,6 +40,8 @@ const val MARKER_MM = 25
     DOOR, CRATE, GUN,
     /** SCENARIOS-27 (VIII, Rulebook p.91): an Ichor Pit, and Ichor Samples outside one: a pile on the ground or what a model carries. */
     PIT, SAMPLE,
+    /** SCENARIOS-28 (X, Rulebook p.94-95): a Gas Cloud Marker, a Bunker Marker, and a Demo Charge placed on the Bunker of its number. */
+    CLOUD, BUNKER, CHARGE,
 }
 
 /**
@@ -63,6 +69,8 @@ class SceneMarker(val kind: SceneMarkerKind, val number: Int, at: Pt, val lasts:
     var open = false
     /** VIII: how many Ichor Sample Markers are in a pit, in a pile or on a model. */
     var count = 0
+    /** X: the id of the model that placed a Demo Charge; -1 for every other marker. */
+    var setter = -1
 }
 
 internal fun touched(at: Pt): List<Pos> {
@@ -76,9 +84,9 @@ internal fun GameState.sceneMarker(kind: SceneMarkerKind, number: Int, at: Pt, l
 /** The marker an [Action.Cast] of this file is about. */
 fun GameState.markerOf(a: Action.Cast): SceneMarker? = scene.markers.getOrNull(a.cmd.substringBefore(':').toIntOrNull() ?: -1)
 
-/** The weapon of an attack on a cache; null for every other ACTION. */
+/** The weapon of an attack on a cache or a Gas Cloud; null for every other ACTION. */
 internal fun GameState.cacheWeapon(m: ModelState, a: Action): WeaponDef? =
-    if (a !is Action.Cast || a.spell != DESTROY_CACHE) null else a.cmd.substringAfter(':').let { id -> data.weaponsOf(m.def).firstOrNull { it.id == id } ?: data.weapon(id) }
+    if (a !is Action.Cast || a.spell !in MARKER_ATTACKS) null else a.cmd.substringAfter(':').let { id -> data.weaponsOf(m.def).firstOrNull { it.id == id } ?: data.weapon(id) }
 
 /** Inches from the base of [m] to the edge of marker [k], height included. */
 fun GameState.markerGap(m: ModelState, k: SceneMarker): Double =
@@ -113,7 +121,7 @@ private fun GameState.cacheGround(): List<Pos> {
     val b = board
     val blocked = (0 until b.width).flatMap { x -> (0 until b.height).map { Pos(x, it) } }.filter { !b.passable(it) }
     val left = Deployment.isLeft(this, scene.attacker)
-    val line = if (left) b.fieldLeft + b.zoneDepth else b.fieldRight + 1 - b.zoneDepth
+    val line = if (left) b.fieldLeft + b.zoneDepth else b.fieldRight + 1 - b.zoneRight
     return (0 until b.height).flatMap { y -> (b.fieldLeft..b.fieldRight).map { Pos(it, y) } }.filter { c ->
         val x = c.x + 0.5; val y = c.y + 0.5
         minOf(minOf(x - b.fieldLeft, b.fieldRight + 1 - x), minOf(y, b.height - y)) > 6 && (if (left) x - line else line - x) > 12 &&
@@ -192,20 +200,22 @@ internal fun GameState.claimRelic(m: ModelState, a: Action.Cast, rng: Rng) {
 
 /**
  * The attacks [m] can make on a Supply Cache now (Rulebook p.89): a Ranged Attack with a HEAVY weapon, as part of a Shoot ACTION, or a Melee Attack with any weapon
- * within 1", as part of a Fight ACTION; the ACTIONS are open by the same rules as against an enemy, which a Fight here does not need within 1".
+ * within 1", as part of a Fight ACTION; the ACTIONS are open by the same rules as against an enemy, which a Fight here does not need within 1". SCENARIOS-28: on a Gas
+ * Cloud (p.94) the same with a weapon that has BLAST or FIRE, whatever it is.
  */
 internal fun GameState.cacheAttacks(m: ModelState): List<Action.Cast> {
-    if (scenario.rules.caches == 0) return emptyList()
+    if (scene.markers.none { !it.gone && (it.kind == SceneMarkerKind.CACHE || it.kind == SceneMarkerKind.CLOUD) }) return emptyList()
+    val gas = scenario.rules.caches == 0; val spell = if (gas) EXPLODE_CLOUD else DESTROY_CACHE; val target = if (gas) SceneMarkerKind.CLOUD else SceneMarkerKind.CACHE
     val out = ArrayList<Action.Cast>()
-    val guns = if (enemiesOf(m).any { near(it, m) }) emptyList() else openGuns(m, false).filter { "HEAVY" in it.tags }
+    val guns = if (enemiesOf(m).any { near(it, m) }) emptyList() else openGuns(m, false).filter { if (gas) explodesClouds(m, it) else "HEAVY" in it.tags }
     val blades = if (act.fought || act.shotNonAssault || act.harrowFoes.isNotEmpty()) emptyList() else
-        fightWeapons(m).filter { it.kind == WeaponKind.MELEE && it.id != "trample" && it.id != "de-coronate" && copiesLeft(m, it) > 0 }.distinctBy { it.id }
+        fightWeapons(m).filter { it.kind == WeaponKind.MELEE && it.id != "trample" && it.id != "de-coronate" && copiesLeft(m, it) > 0 && (!gas || explodesClouds(m, it)) }.distinctBy { it.id }
     if (guns.isEmpty() && blades.isEmpty()) return out
     scene.markers.forEachIndexed { i, k ->
-        if (k.kind != SceneMarkerKind.CACHE || k.gone) return@forEachIndexed
+        if (k.kind != target || k.gone) return@forEachIndexed
         val gap = markerGap(m, k)
-        if (gap <= 1 + Geometry.EPS) for (w in blades) out += Action.Cast(DESTROY_CACHE, cmd = "$i:${w.id}")
-        for (w in guns) if (w.range != null && gap <= w.range + Geometry.EPS && gap >= minRange(w) && seesPoint(m, k.at.cell)) out += Action.Cast(DESTROY_CACHE, cmd = "$i:${w.id}")
+        if (gap <= 1 + Geometry.EPS) for (w in blades) out += Action.Cast(spell, cmd = "$i:${w.id}")
+        for (w in guns) if (w.range != null && gap <= w.range + Geometry.EPS && gap >= minRange(w) && seesPoint(m, k.at.cell)) out += Action.Cast(spell, cmd = "$i:${w.id}")
     }
     return out
 }
@@ -228,8 +238,9 @@ internal fun GameState.cacheRoll(m: ModelState, a: Action.Cast): ActionRoll? {
     val parts = r.lines.filter { it.phase == tc.engine.rules.Phase.HIT }.mapNotNull { l -> l.line.amount?.let { l.line.label to it } }
     val rest = r.spec.hitNet - parts.sumOf { it.second }
     val risky = "RISKY" in w.tags
-    return ActionRoll(castLabel(a), parts + (if (rest != 0) listOf(Tr.t("scene.other_dice") to rest) else emptyList()), risky, Tr.t("scene.destroy_pass", "n" to k.number),
-        if (risky) Tr.t("preview.nothing_happens_and_the_activation") else Tr.t("scene.destroy_fail"), Tr.t("deed.source.page", "page" to 89), CACHE_ATTACK)
+    val gas = a.spell == EXPLODE_CLOUD
+    return ActionRoll(castLabel(a), parts + (if (rest != 0) listOf(Tr.t("scene.other_dice") to rest) else emptyList()), risky, Tr.t(if (gas) "scene.explode_pass" else "scene.destroy_pass", "n" to k.number),
+        if (risky) Tr.t("preview.nothing_happens_and_the_activation") else Tr.t(if (gas) "scene.explode_fail" else "scene.destroy_fail"), Tr.t("deed.source.page", "page" to if (gas) 94 else 89), CACHE_ATTACK)
 }
 
 /** How many attacks one use of [w] makes: AUTOMATIC and CLEAVE count as against a model, all at the same cache. */
@@ -239,13 +250,14 @@ internal fun GameState.attackCache(m: ModelState, a: Action.Cast, rng: Rng) {
     val k = markerOf(a)!!; val w = cacheWeapon(m, a)!!; val shown = Names.show(NameKind.WEAPON, w.id, w.name)
     val ctx = cacheContext(m, w, k)      // before the ACTION is counted: the Off-Hand attack is known by what came before it
     if (w.kind == WeaponKind.RANGED) countShot(m, w) else { countFight(m, w); m.divingBonus = false }
-    note(Tr.t("log.scene.attacks_cache", "m" to name(m), "weapon" to shown, "n" to k.number))
+    val gas = k.kind == SceneMarkerKind.CLOUD
+    note(Tr.t(if (gas) "log.scene.attacks_cloud" else "log.scene.attacks_cache", "m" to name(m), "weapon" to shown, "n" to k.number))
     val sure = neverMisses(w, cache.get(ctx).first.spec)
     for (i in 1..cacheShots(m, w)) {
         if (over || k.gone || !m.alive || act.ended) break
         if (sure) emitMotion(Motion.Strike(m.id, Motion.Strike.POINT, w.name, w.kind == WeaponKind.RANGED, "HIT", Status.ACTIVE, FxStyle.of(w), w.id, landedAt = k.at.cell))
-        if (sure || attackPoint(m, k.at.cell, w, ctx, Tr.t("card.scene.cache_title", "weapon" to shown, "n" to k.number), rng)) destroyCache(m, k)
-        else note(DETAIL + Tr.t("log.scene.cache_stands", "n" to k.number))
+        if (sure || attackPoint(m, k.at.cell, w, ctx, Tr.t(if (gas) "card.scene.cloud_title" else "card.scene.cache_title", "weapon" to shown, "n" to k.number), rng)) { if (gas) explodeCloud(k, m, rng) else destroyCache(m, k) }
+        else if (!k.gone) note(DETAIL + Tr.t(if (gas) "log.scene.cloud_stands" else "log.scene.cache_stands", "n" to k.number))
     }
     if ("RELOAD" in w.tags && !act.ended) { endAct(EndReason.RELOAD, w.name); note(DETAIL + Tr.t("log.attacks.must_reload_activation_ends", "m" to name(m))) }
 }
@@ -342,6 +354,7 @@ private fun GameState.inDanger(k: SceneMarker) = models.any { it.side == scene.a
 internal fun GameState.markerGoals(m: ModelState, deeds: Boolean = true): List<Goal> {
     if (scenario.rules.crates != null) return trainGoals(m)
     if (scenario.rules.pits != null) return sampleGoals(m)
+    if (scenario.rules.bunkers != null) return bunkerGoals(m)
     val r = scenario.rules; val here = scene.markers.filter { !it.gone }
     val more = deeds && m.onTable
     val guards = if (more && r.caches > 0 && m.side != scene.attacker) guards() else emptyMap()
