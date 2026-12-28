@@ -317,3 +317,8 @@ From: the BUILD-9 commit. Mostly a PC check; do it once.
 From: PR 338. On both phones.
 1. Town Square in 3D: Options > Show timings > Time the 3D table. Expect: 45 frames a second or more.
 2. Crossroads, Villa, Town Square, Factory, Train Station and Canal Docks, in 2D and in 3D. Say: can you tell what each is without its name, and which ground is Difficult?
+
+### SCENARIOS-34 [PHONE]: the other tables in places of their own
+From: PR 353. On both phones.
+1. The Armoured Train (Derailed Train) in 3D: Options > Show timings > Time the 3D table. Expect: 45 frames a second or more.
+2. Make three random tables in the map builder. Say: do they look like different places?

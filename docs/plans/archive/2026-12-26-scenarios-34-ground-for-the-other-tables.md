@@ -100,9 +100,23 @@ SCENARIOS-31 is planned: III gets a hand-made table of its own, with its own gro
 
 The stops after the cut could not be compared: something else on the PC was busy, and main itself stopped for 190 to 420 ms on reopening. The rest of the cost is the ground, its torn edges and the walls, which every table with a setting has.
 
-**Left:** Christian's answer at the gate. Then: anything he sends back; a pull request with green CI, merge; the Outcome, plan to the archive, 03, 08, the phone test in 07, a line in `docs/map-audit-v1.1.md`; remove the worktrees `unoi25` and `unoi25-main`. The pictures are in `build/scenarios-34/` of the first one (not in git).
-
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
 | 1 | 2026-12-28T14:09:00-05:00 | 2026-12-28T15:34:01-05:00 | about 85 min | 73e986ed, 08dcdf55, 9680ef12 | part: P1, P2; gate: Christian sees the tables |
+| 2 | 2026-12-28T16:03:27-05:00 | 2026-12-28T16:04:21-05:00 | 1m | PR 353 | done: Christian approved all |
+
+Started 2026-12-28 14:09 · Resolved 2026-12-28 16:04 · Elapsed 1h 55m · Active 1h 26m
+
+## Outcome (2026-12-28)
+**Intent.** The random tables, Trench Line and the Armoured Train all lay on the same dirt with the same corner ruins. Each should be a place of its own, by its look only.
+
+**Applied solution** (PR 353). A `Setting` for the five ready-made random tables, IV, V, VI, VIII and X; one worked out from the seed for every other random table (`MapGenerator.settingFor`); a second kind of ruin in each place (`TableLook.Place.other`); the train's bank as ballast; nothing standing on the track or in a bare Deployment Zone. What differs from the plan, and the speed table, are in the amendment "as built".
+
+**Speed.** Four Towers opens as fast as on main. The Armoured Train missed two limits on the web: 2 to 5% fewer frames a second, and a longer stop on reopening with no models yet (about 43 ms against 32, before the cut). Accepted by Christian at the gate.
+
+**Tests.** Focused quick suite 1,336 passed; app tests with the app and web compiles 590, before the last drawing fixes; `PlayerMapGameTest` and `MapPickerTest` 11, before the last cut of loose things; CI runs the full pick. The generated goldens are unchanged.
+
+**Gate.** Christian, 2026-12-28, of the 13 tables before and after: "approve all". Asked first why Trench Line and Gas Line have trenches on one side only: that is the book's (Rulebook p.82, p.94), checked against its maps. The top pair of Gas Line's sections touches the table's edge, about 5" in on the book's map; left as it is.
+
+**Left out:** nothing. **Phone test:** SCENARIOS-34 (07).
