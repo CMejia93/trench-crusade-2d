@@ -25,3 +25,9 @@ Commit: `APP: APP-227 terrain shadows 25% lighter`.
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
 | 1 (cloud) | 2026-12-23T12:58:00-05:00 | 2026-12-23T13:06:00-05:00 | 8m | `APP: APP-227` | part: steps 2-3 (values computed from terrain.mat's Lambert term: flat ground green -0.1%, red -2.2%, blue +4.4% in linear light); wait: no emulator, Christian looks at the APK |
+| 2 | 2026-12-28T14:09:46-05:00 | 2026-12-28T14:11:00-05:00 | 1m | docs only | done |
+
+Started 2026-12-23T12:58:00-05:00 · Resolved 2026-12-28T14:11:00-05:00 · Elapsed 5d 1h 13m · Active 9m
+
+## Outcome (2026-12-28)
+**Intent:** terrain shadows in the 3D view 25% lighter, the sunlit ground unchanged. **Applied:** the sky light in `TableRenderer.Dials` times 1.25 and the sun lowered to match (e779b877; values computed from `terrain.mat`, flat sunlit ground within 4.4% in linear light). **Differs from the plan:** no emulator pictures (cloud session); the look was judged on the APK and passed (2026-12-28). No smoke-check line added to 07: the look is already checked. **Left out:** nothing.
