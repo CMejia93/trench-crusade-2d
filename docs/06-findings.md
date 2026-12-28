@@ -13,7 +13,7 @@
 
 Add findings once, at the end of a task, with the other docs (05-code-conventions.md, "Writing the docs"), and re-read this file first. If a finding is already listed, add to that line instead of making a new one. Remove a finding only when it moves to 03, or when Christian or the planner drops it (say why in the commit message).
 
-Next free: APP-264, BUILDER-34, SIM-68, RULES-39, MOVE-28, SCENARIOS-40, BUILD-46, TEST-27, DOCS-19.
+Next free: APP-264, BUILDER-34, SIM-69, RULES-39, MOVE-28, SCENARIOS-40, BUILD-46, TEST-27, DOCS-19.
 
 ## Findings
 - **SCENARIOS-39** [THREAD] (SCENARIOS-28, 400 AI games of X): in X Don't Breathe the AI attacker wins only 16.5% (22 VP to 39). The defender scores the trench sections from Turn 1, while the attacker has few of them before Turn 3 and detonates 0.75 charges a game. Other goal weights gave 15% to 24% in runs of 100 games. Not known: how much is the scenario as printed and how much the AI, which seldom explodes a cloud (0.06 a game).
