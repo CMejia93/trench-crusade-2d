@@ -665,7 +665,7 @@ object TableMeshes {
             // the top: a column's cap, or the ground (duckboards across a trench, slight unevenness elsewhere)
             if (col != null) { b.tint = grime(p); columnSkin(b, board, p, col.color) }
             else groundSurface(board, p).let { (s, c) -> b.skin(s, Surface.EARTH_SIDE, c, turnTop = groundTurned(board, p, s), lane = lane(board, p)) }
-            val shade = if (col != null) 1.1 else if (place != null) 1.0 else 0.96 + 0.06 * hash(p) + (if ((x + y) % 2 == 0) 0.03 else 0.0)
+            val shade = if (col != null) 1.1 else if (place != null) (if (groundSurface(board, p).first == Surface.MUD && TableLook.lone(board, p)) 0.6 else 1.0) else 0.96 + 0.06 * hash(p) + (if ((x + y) % 2 == 0) 0.03 else 0.0)
             b.quad(V3(x0, top, z0), V3(x1, top, z0), V3(x1, top, z1), V3(x0, top, z1), TableCamera.UP, linear(col?.color ?: groundColor(board, p), shade), if (col == null) lit else null)
 
             // sides facing lower neighbours (cliffs, wall faces, the table's edge)

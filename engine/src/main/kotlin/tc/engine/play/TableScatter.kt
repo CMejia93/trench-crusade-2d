@@ -74,9 +74,7 @@ internal object TableScatter {
         Setting.RAILYARD -> listOf(Thing.TRUNKS to 5, Thing.TROLLEY to 3, Thing.CLOCK to 1, Thing.NAMEBOARD to 2, Thing.LEVERS to 2, Thing.SLEEPERS to 4, Thing.STRETCHER to 3, Thing.SACKS to 3, Thing.BENCH to 2, Thing.POSTERS to 4, Thing.CHURNS to 2, Thing.CRATES to 3, Thing.BUNDLES to 3, Thing.LAMP to 2, Thing.GIRDER to 2, Thing.TOOLS to 2, Thing.BARRELS to 1)
         Setting.QUAYSIDE -> listOf(Thing.ROPE to 4, Thing.BOLLARD to 6, Thing.NETS to 3, Thing.CHAINS to 3, Thing.BUOY to 3, Thing.ANCHOR to 2, Thing.CRATES to 5, Thing.SACKS to 4, Thing.BARRELS to 3, Thing.PLANKS to 3, Thing.SPOOL to 1, Thing.HANDCART to 2, Thing.LAMP to 2, Thing.GIRDER to 2, Thing.BUCKETS to 2, Thing.TRUNKS to 1)
     }
-    private val BY_THE_LINE = listOf(Thing.SLEEPERS to 4, Thing.TRUNKS to 2, Thing.LEVERS to 2)
-    /** The square inches of the tables [mix] was set on: 36" square with its rims and parapets. */
-    private const val MIX_AREA = 44.0 * 36
+    private val BY_THE_LINE = listOf(Thing.SLEEPERS to 2, Thing.TRUNKS to 1, Thing.LEVERS to 1)
     /** What lies flat: near walls, near a trench or a gun, and anywhere. */
     private fun litter(s: Setting): Triple<List<Bit>, List<Bit>, List<Bit>> = when (s) {
         Setting.FOREST -> Triple(listOf(Bit.STONES, Bit.LEAVES, Bit.BOARDS), listOf(Bit.CASES, Bit.BOOTS, Bit.HELMET, Bit.PAPERS), listOf(Bit.LEAVES, Bit.LEAVES, Bit.SPLINTERS, Bit.SCORCH, Bit.GRASS))
@@ -187,9 +185,8 @@ internal object TableScatter {
                 taken += best.first; placed += t.name to best.first; draw(t, best.first, best.second)
             }
             // one of each kind before a second of any, so a crowded table still has its whole mix
-            // SCENARIOS-34: the counts are a 36" table's; a bigger one has as many to the square inch. By a railway line lies what belongs to one
-            val area = b.width * b.height / MIX_AREA
-            val due = (mix(b.setting) + if (track.isEmpty()) emptyList() else BY_THE_LINE).map { (t, n) -> t to maxOf(n, (n * area + 0.5).toInt()) }; for (k in 0 until (due.maxOfOrNull { it.second } ?: 0)) for ((t, n) in due) if (k < n) put(t)
+            // SCENARIOS-34: by a railway line lies what belongs to one. A bigger table has no more than a small one: with counts by its area V was slower to open
+            val due = mix(b.setting) + if (track.isEmpty()) emptyList() else BY_THE_LINE; for (k in 0 until (due.maxOfOrNull { it.second } ?: 0)) for ((t, n) in due) if (k < n) put(t)
             val (walls, trench, open) = litter(b.setting)
             for (p in cells) {
                 if (road(p) && roll() > 0.25) continue

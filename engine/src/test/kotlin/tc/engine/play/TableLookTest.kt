@@ -67,11 +67,11 @@ class TableLookTest {
         }
     }
 
-    /** SCENARIOS-34: a 48" table has as many things to the square inch as a 36" one. */
+    /** SCENARIOS-34: by V's line lie sleepers, trunks and levers, and in all no more than a few things over what a 36" table has: with more it was slower to open. */
     @Test
-    fun aBiggerTableHasMoreLyingAbout() {
-        fun each(l: MapLayout) = Maps.board(l).let { TableScatter.of(it).placed.size / (it.width * it.height).toDouble() }
-        assertTrue(each(Maps.armouredTrain) in 0.7 * each(Maps.places.first())..1.4 * each(Maps.places.first()), "${each(Maps.armouredTrain)}")
+    fun theTrainHasWhatLiesByALine() {
+        fun lying(l: MapLayout) = TableScatter.of(Maps.board(l)).placed.size
+        assertTrue(lying(Maps.armouredTrain) <= Maps.generated.maxOf { lying(it) } + 8, "${lying(Maps.armouredTrain)} against ${Maps.generated.map { lying(it) }}")
     }
 
     @Test
@@ -116,5 +116,13 @@ class TableLookTest {
             assertTrue(b.obstacleAt(p) == 0 && p !in b.ladders, "$p")
             for (r in relics) assertTrue(touched(r).minOf { maxOf(abs(it.x - p.x), abs(it.y - p.y)) } > 1, "$p stands at the Reliquary on $r")
         }
+    }
+
+    /** SCENARIOS-34: Difficult ground one square wide is not closed by the ground that spills over it from all four sides, and it is darker than what lies round it. */
+    @Test fun `a shell hole one square wide stays a hole`() {
+        val b = Maps.board(Maps.generated.first { it.id == "four-towers" }); val holes = TableLook.fringes(b).filter { TableMeshes.groundCloth(b, it.on).first == Surface.MUD }
+        val lone = holes.filter { TableLook.lone(b, it.on) }
+        assertEquals(8, lone.map { it.on }.toSet().size, "two shell holes of four squares that touch at their corners only")
+        assertTrue(lone.all { it.deep <= 0.3 }, "a spill from each side leaves more than half an inch of a lone square")
     }
 }

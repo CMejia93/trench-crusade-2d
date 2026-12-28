@@ -166,6 +166,9 @@ internal object TableLook {
     /** How far a spill reaches onto [s]: less onto ground the rules name, so what is Difficult, Dangerous or water keeps its size. */
     private fun reach(s: Surface) = when (s) { Surface.WIRE -> 0.3; Surface.MUD, Surface.WATER, Surface.SWAMP -> 0.5; Surface.DUCKBOARDS -> 0.4; Surface.FLAGSTONES, Surface.FLOORBOARDS, Surface.COBBLES, Surface.CONCRETE -> 0.6; else -> 0.75 }
 
+    /** SCENARIOS-34: whether torn ground on [p] is a hole one square wide: a spill from all four sides would close it, so they reach less far in and it is drawn darker. */
+    fun lone(board: Board, p: Pos): Boolean = SIDES.none { (dx, dy) -> p.step(dx, dy).let { board.inBounds(it) && TableMeshes.groundCloth(board, it).first == Surface.MUD } }
+
     fun fringes(board: Board): List<TableGround.Fringe> {
         val place = of(board) ?: return emptyList()
         val out = ArrayList<TableGround.Fringe>(); val known = arrayOfNulls<Surface>(board.width * board.height)
@@ -174,12 +177,13 @@ internal object TableLook {
             val q = Pos(x, y); if (TableMeshes.columned(board, q)) continue
             val s = ground(q)
             if (s == Surface.LAVA) continue
+            val lone = s == Surface.MUD && lone(board, q)
             for ((dx, dy) in SIDES) {
                 val p = q.step(dx, dy); if (!board.inBounds(p) || board.groundAt(p) != board.groundAt(q) || TableMeshes.columned(board, p)) continue
                 val t = ground(p)
                 if (t == s || rank(place, t) <= rank(place, s)) continue
                 val (layer, row) = edge(place, t, if (dx != 0) x + (dx + 1) / 2 else y + (dy + 1) / 2) ?: continue
-                out += TableGround.Fringe(q, dx, dy, layer, row, if (rank(place, t) == 6) 0.55 else if (place.paving.isNotEmpty() && (s == Surface.ROAD || s == Surface.RAILS)) 0.4 else reach(s))
+                out += TableGround.Fringe(q, dx, dy, layer, row, if (rank(place, t) == 6) 0.55 else if (place.paving.isNotEmpty() && (s == Surface.ROAD || s == Surface.RAILS)) 0.4 else if (lone) 0.3 else reach(s))
             }
         }
         return out
