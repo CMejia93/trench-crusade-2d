@@ -51,6 +51,8 @@ class LoopbackMatchTest : NetMatches() {
             }
         }
         hostOf = m.host
+        // APP-255: both players read what each warband is
+        for (c in m.clients) { assertEquals(m.host.warbands, c.warbands); assertEquals(listOf(a.variant, b.variant), c.warbands.map { it.variant }); assertTrue(c.warbands.all { it.faction != null }) }
         m.host.start()
         assertTrue(done.await(180, TimeUnit.SECONDS), "the match finishes"); assertNull(m.host.failure); assertEquals(emptyList(), wrong.distinct())
         assertEquals(local.log, m.host.log, "the same game"); assertEquals(local.state.vp.toList(), m.host.state.vp.toList()); assertEquals(local.state.winner, m.host.state.winner)

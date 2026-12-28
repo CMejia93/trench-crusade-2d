@@ -25,7 +25,6 @@ import androidx.compose.foundation.border
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -296,16 +295,13 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     var tab by remember { mutableStateOf(0) }
     // APP-28 H1: the tactical HUD (a preview behind Options); APP-139: with no game panel (the Classic layout keeps it)
     val hudLayout = remember { Settings.hudLayout }
-    var sheetH by remember { mutableStateOf<androidx.compose.ui.unit.Dp?>(null) }  // APP-185: the model sheet's, as a bottom sheet in portrait (the note goes above it)
-    val rowCovered = remember { booleanArrayOf(false) }                            // APP-184: the model sheet stands in the target row's place: Enter does not fire
     val pcNow = remember { booleanArrayOf(false) }                                 // APP-197: the wide PC window, whose list at the left shows a unit's sheet instead of the small panel
-    val barCovered = remember { booleanArrayOf(false) }                            // APP-186: the model sheet stands in the pick row's place: a tap on the table only closes it
     val density = androidx.compose.ui.platform.LocalDensity.current
     val focusCtl = remember { FocusCtl().also { keep.focus = it } }        // APP-49: where the board shows the acting models
     val hudRects = remember { HudRects() }        // APP-49: where the HUD pieces are
     var dragging by remember { mutableStateOf(false) }           // APP-214: a finger drags the map
     val pickOrder = remember { arrayOfNulls<Pair<Prompt, List<Int>>>(1) }   // APP-214: the choice and its models, left to right as it opened
-    var deedsOpen by remember { mutableStateOf(false) }          // APP-126: the Glorious Deeds table, opened by a tap on the scoreboard
+    var forcesOpen by remember { mutableStateOf(false) }         // APP-255: the panel of both warbands, opened by a tap on the scoreboard
     var rollOn by remember { mutableStateOf(false) }             // APP-131: the roll strip shows at the top centre; the calculation bars start under it
     var menuOpen by remember { mutableStateOf(false) }           // APP-140: the pause screen (Menu, top left): Resume, Options, Rules, Log, Restart, End match
     var rulesOpen by remember { mutableStateOf(false) }          // APP-140: the rules guide over the pause screen
@@ -323,10 +319,13 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     // strip stay, and so does the unit's sheet in the list of the wide PC window, which covers nothing.
     val stripFrom = remember { longArrayOf(0L) }   // when the roll strip may come: with no camera to wait for, once a panel has slid away
     fun closePanels() {
-        if (statId != null || sheetId != null && !pcNow[0] || historyOpen || deedsOpen || explainItems != null) stripFrom[0] = uptimeMillis() + SLIDE_MS
+        if (statId != null || sheetId != null && !pcNow[0] || historyOpen || forcesOpen || explainItems != null) stripFrom[0] = uptimeMillis() + SLIDE_MS
         statId = null; if (!pcNow[0]) sheetId = null
-        historyOpen = false; deedsOpen = false; explainItems = null
+        historyOpen = false; forcesOpen = false; explainItems = null
     }
+    /** APP-255: whether a panel lies over the whole match: a unit's full status, the roll history or the two warbands. One shows at a time: the one opened from another goes back to it. */
+    fun fullOpen() = hudLayout && (sheetId != null && !pcNow[0] || historyOpen || forcesOpen)
+    fun closeFull() { if (!pcNow[0]) sheetId = null; historyOpen = false; forcesOpen = false }
     LaunchedEffect(play?.fx?.id) { if (play != null) closePanels() }
     LaunchedEffect(look) { if (look != null) closePanels() }
     LaunchedEffect(looseDice) { if (looseDice > 0) closePanels() }
@@ -1159,8 +1158,9 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     fun cancel(): Boolean {
         when {
             menuOpen -> menuOpen = false
-            sheetId != null -> sheetId = null
+            sheetId != null && !(pcNow[0] && forcesOpen) -> sheetId = null
             historyOpen -> historyOpen = false
+            forcesOpen -> forcesOpen = false
             tapeOn -> setTape(false)
             placing != null -> cancelPlace()
             targeting != null -> if (eyeNow != null) eyeCam = null else target(targeting.back())
@@ -1183,7 +1183,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         when {
             pm != null -> confirmMove(pm)
             placing != null && sheetId == null -> confirmPlace()
-            targeting != null -> return !rowCovered[0] && (quiet() || targeting.kind == TargetKind.ANSWER) && (fireCross(tell = false) || fire())
+            targeting != null -> return (quiet() || targeting.kind == TargetKind.ANSWER) && (fireCross(tell = false) || fire())
             pointAim != null -> confirmAim()
             card != null && quiet() -> attack(card.action)
             prompt is Prompt.PickModel && previewId != null -> activatePreviewed()   // as a second tap on the model
@@ -1236,8 +1236,8 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         return true
     }
     fun onKey(k: KeyCommand): Boolean {
-        if (optionsOpen || rulesOpen || deedsOpen || explainItems != null) return false
-        if (menuOpen) return k.cmd == Cmd.CANCEL && back()
+        if (optionsOpen || rulesOpen || explainItems != null) return false
+        if (menuOpen || fullOpen()) return k.cmd == Cmd.CANCEL && back()
         return when (k.cmd) {
             Cmd.CANCEL -> back()
             Cmd.CONFIRM -> confirm()
@@ -1253,13 +1253,12 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         }
     }
     SideEffect { router[0] = { onKey(it) } }
-    LaunchedEffect(prompt, menuOpen, optionsOpen, rulesOpen, deedsOpen, explainItems, sheetId, targeting) { runCatching { keyFocus.requestFocus() } }
+    LaunchedEffect(prompt, menuOpen, optionsOpen, rulesOpen, historyOpen, forcesOpen, explainItems, sheetId, targeting) { runCatching { keyFocus.requestFocus() } }
 
     // APP-101: a tap on a model also puts it in the middle of the map, unless an action plays (the camera follows that) or the tap aims at it
     fun tapMap(p: Pos, id: Int?, at: androidx.compose.ui.geometry.Offset) {
         if (tapeOn) return   // APP-190: while it is on the table is only measured
         if (noteHold && endNote != null) { skipPause(); return }   // APP-187: this tap only ends the note
-        if (sheetId != null && barCovered[0] && s.prompt is Prompt.PickModel) { sheetId = null; return }   // APP-186: the row and the stat panel come back, the same model selected
         val free = !acting && !s.pausing && !diceRolling && pointAim == null && targetNow() == null
         val aiming = armed != null || castSpell != null; val targets = attackable
         val note = endNote
@@ -1290,39 +1289,33 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         val screenW = maxWidth; val screenH = maxHeight   // the HUD's own boxes cannot read the constraints' scope (APP-48)
         // APP-49: the bands the HUD covers, kept out of the camera's framing (the Classic layout has panels beside the map, not over it)
         val promptShown = hudLayout && promptOpen && !menuOpen && prompt.inSheet() && placing == null
-        // APP-184: a panel never lies over another from the same side. The model sheet hides what shares its side (in portrait the
-        // bar, the deployment row and the target row), which comes back when it closes; one that opens later closes it, and
-        // a prompt to answer always wins
-        val sheetUp = hudLayout && sheetId != null && !pc && !(promptShown && HudLayout.sheetCovers(HudPanel.PROMPT, wide))
-        fun covered(panel: HudPanel) = sheetUp && HudLayout.sheetCovers(panel, wide)
-        val sheetSides = !pc && HudLayout.sheetCovers(HudPanel.PROMPT, wide)   // portrait: the sheet and the prompts share the bottom
-        LaunchedEffect(promptShown, sheetId, sheetSides) { if (promptShown && sheetSides) sheetId = null }
-        LaunchedEffect(prompt is Prompt.Deploy) { if (!pc && HudLayout.sheetCovers(HudPanel.DEPLOY, wide) && prompt is Prompt.Deploy) sheetId = null }
-        LaunchedEffect(targeting) { if (targeting != null && !pc && (targeting.picking || sheetSides)) sheetId = null }
-        SideEffect { pcNow[0] = pc; rowCovered[0] = covered(HudPanel.TARGETS); barCovered[0] = covered(HudPanel.DEPLOY) }
+        // APP-255: a panel over the whole match gives way to a new question, to deploying and to a target being chosen; one opened after that stays
+        LaunchedEffect(promptShown, prompt) { if (promptShown) closeFull() }
+        LaunchedEffect(prompt is Prompt.Deploy) { if (prompt is Prompt.Deploy) closeFull() }
+        LaunchedEffect(targeting) { if (targeting != null) closeFull() }
+        SideEffect { pcNow[0] = pc }
+        val full = when { !hudLayout -> null; sheetId != null && !pc -> FullPanel.MODEL; historyOpen -> FullPanel.ROLLS; forcesOpen -> FullPanel.FORCES; else -> null }
         // APP-188: while a placement waits, its bar (✕ and ✔) takes the place of the row, or of the Altar's prompt sheet
-        val placeShown = placing != null && !menuOpen && !covered(HudPanel.PLACE)
+        val placeShown = placing != null && !menuOpen
         // APP-182: while a target is chosen, its row takes the action bar's place; a question to answer does not wait for the note of the last action
-        val targetShown = targeting != null && !menuOpen && (quiet() || targeting.kind == TargetKind.ANSWER) && !covered(HudPanel.TARGETS)
-        // APP-159: in portrait the scoreboard is at the top centre, under the ☰ row and the camera bar (under the pause screen and the full-screen
-        // roll history it is not drawn); placed before the map's own overlays, since the stat panel, the calculation bars and the roll strip start under it
+        val targetShown = targeting != null && !menuOpen && (quiet() || targeting.kind == TargetKind.ANSWER)
+        // APP-159: in portrait the scoreboard is at the top centre, under the ☰ row and the camera bar (under the pause screen it is not drawn); placed before the map's own overlays, since the stat panel, the calculation bars and the roll strip start under it
         hudRects.layoutTick   // read: the ☰ row, the camera bar and the scoreboard move these pieces when they change size
-        val counterShown = wide || (!menuOpen && !historyOpen)
+        val counterShown = wide || !menuOpen
         val counterAt = HudLayout.counterTop(wide, hudRects.rects["hud-top"]?.bottom?.dp, hudRects.rects["hud-camera"]?.bottom?.dp)
         // its bottom edge, which the bars and the roll strip clear
         val counterUnder = counterAt?.takeIf { counterShown }?.let { at -> at + (hudRects.rects["hud-score"]?.let { (it.bottom - it.top).dp } ?: HudLayout.COUNTER_HEIGHT) }
         // APP-236: while you pick a model, the deployment row's panel lists those that can still activate (APP-96: while you deploy, those to place);
         // it takes the bottom instead of the prompt sheet (in landscape too, APP-254)
-        val pickShown = hudLayout && !menuOpen && prompt is Prompt.PickModel && quiet() && !(noteHold && endNote != null) && !covered(HudPanel.DEPLOY)
-        val rowShown = pickShown || hudLayout && !menuOpen && prompt is Prompt.Deploy && !covered(HudPanel.DEPLOY) && placing == null
-        // APP-186, APP-197: the small panel stands at the side away from the unit (APP-254: at the top centre in landscape) and waits while a full sheet or the roll history is open; what is chosen
+        val pickShown = hudLayout && !menuOpen && prompt is Prompt.PickModel && quiet() && !(noteHold && endNote != null)
+        val rowShown = pickShown || hudLayout && !menuOpen && prompt is Prompt.Deploy && placing == null
+        // APP-186, APP-197: the small panel stands at the side away from the unit (APP-254: at the top centre in landscape) and waits while a panel lies over the match; what is chosen
         // on the table during your Activation closes it (the wide PC window has the unit's sheet in its list at the left)
         val choosing = targeting != null || pointAim != null || pendingMove != null || lifted || placing != null
         LaunchedEffect(choosing) { if (choosing) statId = null }
-        val statHandle = HudLayout.rollTop(screenW, HudLayout.STRIP_WIDTH, hudRects.rects["hud-top"]?.right?.dp, hudRects.rects["hud-top"]?.bottom?.dp, hudRects.rects["hud-camera"]?.left?.dp, hudRects.rects["hud-camera"]?.bottom?.dp)
-        val statTop = if (wide) HudLayout.statTopWide(hudRects.rects["hud-top"]?.bottom?.dp, statHandle)
-            // under the roll strip while it shows, and the roll history's handle
-            else maxOf(counterUnder ?: HudLayout.INSET_TOP_PORTRAIT.dp, hudRects.rects["hud-roll"]?.takeIf { rollOn && !it.isEmpty }?.bottom?.dp ?: 0.dp) + HistoryDrawer.HANDLE_HEIGHT + 8.dp
+        val statTop = if (wide) HudLayout.statTopWide(hudRects.rects["hud-top"]?.bottom?.dp)
+            // under the roll strip while it shows
+            else maxOf(counterUnder ?: HudLayout.INSET_TOP_PORTRAIT.dp, hudRects.rects["hud-roll"]?.takeIf { rollOn && !it.isEmpty }?.bottom?.dp ?: 0.dp) + 8.dp
         // APP-254: in landscape it ends over the scoreboard, which the row of units lifts
         val statH = HudLayout.statHeight(screenH, wide).let { h -> if (!wide) h else
             minOf(h, (hudRects.rects["hud-score"]?.takeIf { !it.isEmpty }?.top?.dp ?: screenH) - HudLayout.SHEET_GAP - statTop).coerceAtLeast(80.dp) }
@@ -1331,7 +1324,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
             HudLayout.STRIP_GUESS.takeIf { rollOn }?.let { g -> maxOf(g, hudRects.rects["hud-roll"]?.takeIf { !it.isEmpty }?.let { (it.bottom - it.top).dp } ?: g) },
             hudRects.rects["hud-calc"]?.takeIf { !it.isEmpty }?.let { (it.bottom - it.top).dp },
             screenH - if (rowShown) HudLayout.deployRoom() else HudLayout.INSET_BOTTOM.dp)
-        val statModel = statId?.takeIf { !statYields && hudLayout && !pc && !menuOpen && !promptShown && sheetId == null && !historyOpen && !(noteHold && endNote != null) && statFits(prompt, choosing, quiet()) }
+        val statModel = statId?.takeIf { !statYields && hudLayout && !pc && !menuOpen && !promptShown && full == null && !(noteHold && endNote != null) && statFits(prompt, choosing, quiet()) }
             ?.let { view.model(it) }?.takeIf { it.alive }
         val statBottom = if (pickShown) HudLayout.deployRoom() else HudLayout.statBottom(prompt is Prompt.PickAction)
         val lastSide = remember { arrayOfNulls<SlideEdge>(1) }
@@ -1356,10 +1349,9 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         // APP-180, APP-184: in landscape these are panels at the sides, not bands along the bottom: what they take of the width at the left and the right
         val promptSideW = HudLayout.promptSideWidth(screenW)
         val sideLeft = if (!wide) 0.dp else if (promptShown) promptSideW + 6.dp else 0.dp
-        val sheetRight = if (wide && sheetUp) HudLayout.sheetWidth(screenW) + HudLayout.SHEET_GAP else 0.dp
         val barRoom = if (wide) HudLayout.INSET_BOTTOM else HudLayout.INSET_BOTTOM_PORTRAIT
         val hudInsets = if (hudLayout) tc.engine.play.ViewInsets.of(screenW.value.toDouble(), screenH.value.toDouble(), sideLeft.value.toDouble(),
-            if (statAt(SlideEdge.TOP)) (statTop + statH).value.toDouble() else if (wide) HudLayout.INSET_TOP else HudLayout.INSET_TOP_PORTRAIT, sheetRight.value.toDouble(),
+            if (statAt(SlideEdge.TOP)) (statTop + statH).value.toDouble() else if (wide) HudLayout.INSET_TOP else HudLayout.INSET_TOP_PORTRAIT, 0.0,
             if (placeShown) maxOf(barRoom, HudLayout.PLACE_ROOM.value.toDouble()) else if (targeting != null) HudLayout.TARGET_ROOM.value.toDouble() else if (statAt(SlideEdge.BOTTOM)) (statBottom + statH).value.toDouble() else if (rowShown) HudLayout.deployRoom().value.toDouble() else if (promptShown && !wide) promptH.value + 6.0 else barRoom)
             else tc.engine.play.ViewInsets.NONE
         // APP-254: in landscape these lie over the map's edges on the 2D map, whose edge may then be moved in as far as them
@@ -1550,7 +1542,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
             Box(mod.watchDrag { dragging = it }) {
                 board(Modifier.fillMaxSize())
                 // APP-216: 🎯 Fire by the point aimed at on the table; the Eye view has its own button
-                targeting?.takeIf { targetShown && it.point != null && !(hd && eyeNow != null) && prompt is Prompt.PickAction && !historyOpen && !rulesOpen && !optionsOpen && !deedsOpen && explainItems == null }?.let { t ->
+                targeting?.takeIf { targetShown && it.point != null && !(hd && eyeNow != null) && prompt is Prompt.PickAction && full == null && !rulesOpen && !optionsOpen && explainItems == null }?.let { t ->
                     fireWay(t.aims, t.choice)?.let { w ->
                         FireMark(focusCtl, t.point!!, waySin(w), dragging, markPanels, onFire = { if (s.prompt === prompt) fire() }, modifier = Modifier.matchParentSize())
                     }
@@ -1739,6 +1731,8 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                 if (online == null) MapButton("↶", enabled = canUndo) { s.undone()?.let(onSwap) }
                 // APP-190: at any time, the opponent's turn included (from the Eye view it comes back to the table)
                 TapeButton(tapeOn) { setTape(!tapeOn); hoverId = null; hoverFoe = null; hoverCell = null; if (tapeOn) eyeCam = null }
+                // APP-255: every roll of the match (the wide PC window lists them at its right)
+                if (!pc) DiceButton(historyOpen) { historyModel = null; historyOpen = true }
                 if (!promptOpen && prompt.inSheet() && !acting) Text(if (compactRow) "!" else Tr.t("ui.map.yourChoice"), color = P.gold, fontSize = 12.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(4.dp)).background(P.iron.copy(alpha = 0.9f)).clickable { promptOpen = true }.padding(horizontal = 8.dp, vertical = 5.dp))
             }
@@ -1751,7 +1745,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
             // APP-80: no list of models to activate (a tap on the map previews one); the two forces show instead, on the scoreboard:
             // at the bottom right in landscape, at the top centre in portrait (APP-159).
             // APP-236: none while you pick a model, the pick row has Activate
-            val barShown = bar && !covered(HudPanel.BAR)
+            val barShown = bar
             // the Activation the bar shows (or last showed, while it slides out)
             val barPrompt = rememberLast(pa.takeIf { bar })
             // APP-128: the bar's equal buttons, sized by how many show; the counter goes above the bar when a centred bar would reach it
@@ -1763,17 +1757,8 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
             // APP-185: the notification stands in the action bar's place, never with it (nor with the row you pick a model in),
             // nor with the bar of a placement (APP-188)
             val noteShown = note != null && !barShown && !pickShown && !placeShown && !targetShown
-            val noteAt = HudLayout.notePlace(screenW, wide, sideLeft, sheetRight, if (wide) listOf(HudLayout.deployRoom().takeIf { rowShown }) else listOf((promptH + 6.dp).takeIf { promptShown },
-                HudLayout.deployRoom().takeIf { rowShown }, ((sheetH ?: 0.dp) + 6.dp).takeIf { sheetUp }))
-            // the tops of what the panels at the right end above in landscape (APP-83): the action bar, the note when it runs under them, the counter
-            fun bottomTops(): List<androidx.compose.ui.unit.Dp> = buildList {
-                if (barShown) add(screenH - barRoom.dp)
-                if (targetShown) add(screenH - HudLayout.TARGET_ROOM)
-                if (noteShown && noteAt.end > screenW - HudLayout.SHEET_GAP - HudLayout.sheetWidth(screenW)) add(screenH - noteAt.room)
-                add(screenH - HudLayout.COUNTER_BOTTOM_ROOM)
-                // APP-128: the counter may sit above a wide action bar
-                hudRects.rects["hud-score"]?.takeIf { !it.isEmpty }?.let { add(it.top.dp) }
-            }
+            val noteAt = HudLayout.notePlace(screenW, wide, sideLeft, if (wide) listOf(HudLayout.deployRoom().takeIf { rowShown }) else listOf((promptH + 6.dp).takeIf { promptShown },
+                HudLayout.deployRoom().takeIf { rowShown }))
             // APP-182: the target row, over the action bar's place; in landscape between the Turn panel and the scoreboard. APP-84: every panel slides in and out
             // (HudSlide); while one slides out it shows what it last showed
             val rowLast = rememberLast(targeting?.takeIf { targetShown }?.let { it to prompt })
@@ -1798,13 +1783,12 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
             // APP-216: 🎯 at the lower right of the Eye view while a point is aimed, over the row and the scoreboard
             if (targetShown && crossSpot != null) {
                 hudRects.layoutTick   // read: the row's line over it comes and goes
-                FireButton(crossWay, onTap = { fireCross() }, modifier = Modifier.align(Alignment.BottomEnd).padding(end = sheetRight + 10.dp,
+                FireButton(crossWay, onTap = { fireCross() }, modifier = Modifier.align(Alignment.BottomEnd).padding(end = 10.dp,
                     bottom = HudLayout.fireBottom(screenH, wide, hudRects.rects["hud-targets"]?.takeIf { !it.isEmpty }?.top?.dp, hudRects.rects["hud-score"]?.takeIf { counterShown && !it.isEmpty }?.top?.dp)))
             }
-            val sideSheet = if (wide) HudLayout.sheetBounds(screenW, screenH, bottomTops(), HudLayout.cameraEnd(hudRects.rects["hud-camera"]?.bottom?.dp, levelSwitch != null)) else null   // the model sheet's place, at the right
             if (counterShown) {
                 // APP-134: landscape has the scoreboard (bottom right) and the Turn panel (bottom left); APP-159: portrait has the scoreboard at the top, the Turn in it
-                HudScoreboard(scoreRows(view, factions.first, factions.second, avatar = if (LocalTwoPlayers.current) null else Settings.avatar), onTap = { deedsOpen = true },
+                HudScoreboard(scoreRows(view, factions.first, factions.second, avatar = if (LocalTwoPlayers.current) null else Settings.avatar), onTap = { forcesOpen = true },
                     turn = if (wide) null else turnText(view),
                     modifier = (if (counterAt != null) Modifier.align(Alignment.TopCenter).padding(top = counterAt) else Modifier.align(Alignment.BottomEnd).padding(end = 6.dp, bottom = counterLift)).hudRect("hud-score", hudRects, density))
                 if (wide) HudTurnPanel(turnText(view), Modifier.align(Alignment.BottomStart).padding(start = sideLeft + 6.dp, bottom = counterLift).hudRect("hud-turn", hudRects, density))
@@ -1826,7 +1810,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                         if (statAt(SlideEdge.BOTTOM)) screenH - statBottom - statH else null,
                         if (noteShown || Notes.of(play?.fx, prompt is Prompt.Watching, begun = true) != null) screenH - noteAt.room else null,
                         side("hud-score")?.takeIf { wide }?.top?.dp, side("hud-turn")?.takeIf { wide }?.top?.dp),
-                    left = sideLeft, right = sheetRight)
+                    left = sideLeft)
             } }
             // APP-128: centred on the screen (APP-85 centred it in the room left of the force counter)
             // APP-184: the landscape bar's touch area reaches 3 dp past its frame, so it stands that much lower
@@ -1893,17 +1877,6 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                     HudStatPanel(m, onFull = { sheetId = m.id }, onClose = { statId = null }, modifier = at.testTag("hud-stats"), wide = wide)
                 }
             }
-            // APP-53: a model's sheet, at the right edge under the camera bar (left of the rail when it shows) in landscape, a bottom sheet in portrait
-            val sheetShown = rememberLast(sheetId)
-            HudSlide(sheetUp, HudLayout.edgeOf(HudPanel.MODEL, wide), Modifier.align(if (wide) Alignment.TopEnd else Alignment.BottomCenter)) {
-                sheetShown?.let { id ->
-                    // APP-83: in landscape about 30% of the width at the right, clear of the camera row, the action bar, the messages, the counter and both edges
-                    val sb = sideSheet
-                    val sheetMod = if (sb != null) Modifier.padding(end = HudLayout.SHEET_GAP, top = sb.top, bottom = sb.bottom).width(sb.width).heightIn(max = sb.maxHeight)
-                        else Modifier.padding(horizontal = 6.dp, vertical = 6.dp).fillMaxWidth().heightIn(max = screenH * HudLayout.SHEET_PORTRAIT)
-                    ModelSheet(id, view, { sheetId = null }, sheetMod.hudRect("hud-sheet", hudRects, density).onGloballyPositioned { c -> sheetH = with(density) { c.size.height.toDp() } }, onAllRolls = { sheetId = null; historyModel = id; historyOpen = true })
-                }
-            }
             noteView(noteAt, noteShown)
             // APP-48, APP-138: every camera control in one block in the upper right corner, in portrait too, so the view can still be turned while a prompt is read. In the Eye view only ⤢ (back to the table) shows.
             val (camX, camY) = HudLayout.cameraOffset()
@@ -1920,19 +1893,20 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                     // APP-254: in landscape under the unit's panel while that shows
                     if (wide && statAt(SlideEdge.TOP)) statTop + statH + 4.dp
                     else HudLayout.rollTop(screenW, w, r["hud-top"]?.right?.dp, r["hud-top"]?.bottom?.dp, r["hud-camera"]?.left?.dp, r["hud-camera"]?.bottom?.dp, !wide, counterUnder) },
-                onPull = { historyModel = null; historyOpen = true },
                 modifier = Modifier.hudRect("hud-roll", hudRects, density))
             // APP-39: the timings, after the map's pieces so none of them covers the lines
             pageRate(Modifier.align(Alignment.TopCenter))
             if (Settings.showTimings) TimingsPanel(timingLines(), Modifier.align(Alignment.CenterStart)) { TableTrial.copied = true }
-            // APP-136: the roll history is pulled down from a handle at the top centre, under the roll strip while it shows; any other panel hides the handle and closes it
-            val otherPanel = menuOpen || sheetId != null || promptShown || armed != null || targeting != null || tapeOn || explainItems != null || rulesOpen || optionsOpen || deedsOpen
-            LaunchedEffect(otherPanel) { if (otherPanel) historyOpen = false }
-            val handleTop = if (rollOn) (hudRects.rects["hud-roll"]?.takeIf { !it.isEmpty }?.bottom?.dp?.plus(2.dp)
-                ?: HudLayout.rollTop(screenW, HudLayout.STRIP_WIDTH, null, null, null, null, !wide))
-                else { val r = hudRects.rects
-                    HudLayout.rollTop(screenW, HudLayout.rollWidth(screenW, !wide, false), r["hud-top"]?.right?.dp, r["hud-top"]?.bottom?.dp, r["hud-camera"]?.left?.dp, r["hud-camera"]?.bottom?.dp, !wide, counterUnder) }
-            if (!pc) HudHistoryDrawer(s, view, historyModel, historyOpen, otherPanel, handleTop, screenW, screenH, { historyOpen = it; if (!it) historyModel = null })
+            // APP-255: a unit's full status (APP-53), the roll history (APP-52) or the two warbands, over most of the screen
+            val fullLast = rememberLast(full); val sheetLast = rememberLast(sheetId)
+            HudSlide(full != null, SlideEdge.BOTTOM, Modifier.fillMaxSize()) {
+                HudFullPanel(wide, onClose = { if (fullOpen()) cancel() }) { at -> when (fullLast) {
+                    FullPanel.MODEL -> sheetLast?.let { id -> ModelSheet(id, view, at.hudRect("hud-sheet", hudRects, density), wide, onAllRolls = { sheetId = null; historyModel = id; historyOpen = true }) }
+                    FullPanel.ROLLS -> RollHistorySheet(s, view, historyModel, onClose = null, at.hudRect("hud-history", hudRects, density))
+                    FullPanel.FORCES -> HudForces(s, view, factions, at.hudRect("hud-forces", hudRects, density), wide, onModel = { sheetId = it })
+                    null -> {}
+                } }
+            }
         } else if (wide) Row(Modifier.fillMaxSize()) {
             side(Modifier.width(leftWidth).fillMaxHeight())
             mapWithOverlays(Modifier.weight(1f).fillMaxHeight())
@@ -1949,10 +1923,9 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                 modifier = Modifier.hudRect("hud-pause", hudRects, density))
         }
         if (rulesOpen) GuideDialog { rulesOpen = false }
-        if (deedsOpen) GameDeedsDialog(s) { deedsOpen = false }
         // APP-91: the first screen's Options over the match; back returns to it
         if (optionsOpen) Box(Modifier.fillMaxSize().background(P.bg)) { OptionsScreen { optionsOpen = false } }
-        // APP-52: the roll history of the Classic layout, a panel over the right half of the map in landscape, the whole screen in portrait (the HUD pulls it down, APP-136)
+        // APP-52: the roll history of the Classic layout, a panel over the right half of the map in landscape, the whole screen in portrait
         if (historyOpen && !hudLayout) RollHistorySheet(s, view, historyModel, { historyOpen = false },
             (if (wide) Modifier.align(Alignment.TopEnd).fillMaxWidth(0.5f).fillMaxHeight().padding(6.dp) else Modifier.fillMaxSize().padding(6.dp)))
     }
@@ -1972,7 +1945,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
 @Composable
 private fun BoxScope.HudRolls(view: ViewState, screenW: androidx.compose.ui.unit.Dp, portrait: Boolean, clockOf: (tc.engine.sim.RollEvent) -> DiceClock, onShown: (Boolean) -> Unit,
                               gliding: Boolean, comesAfter: () -> Long, notBefore: () -> Long,
-                              topFor: (androidx.compose.ui.unit.Dp) -> androidx.compose.ui.unit.Dp, onPull: () -> Unit, modifier: Modifier) {
+                              topFor: (androidx.compose.ui.unit.Dp) -> androidx.compose.ui.unit.Dp, modifier: Modifier) {
     val last = view.rolls.lastOrNull()
     val latestClock by rememberUpdatedState(clockOf)
     var shown by remember { mutableStateOf<tc.engine.sim.RollEvent?>(null) }
@@ -2005,11 +1978,7 @@ private fun BoxScope.HudRolls(view: ViewState, screenW: androidx.compose.ui.unit
     val width = HudLayout.rollWidth(screenW, portrait, pinned)
     val clock = clockOf(e)
     HudSlide(shown != null, SlideEdge.TOP, Modifier.align(Alignment.TopCenter).padding(top = topFor(width))) {
-        Box(modifier.width(width).testTag("hud-roll").pointerInput(Unit) {
-            // APP-136: dragging the strip down pulls the roll history open
-            var dragged = 0f
-            detectVerticalDragGestures(onDragStart = { dragged = 0f }, onVerticalDrag = { _, dy -> dragged += dy; if (dragged > 24.dp.toPx()) { dragged = Float.NEGATIVE_INFINITY; onPull() } })
-        }.clickable {
+        Box(modifier.width(width).testTag("hud-roll").clickable {
             if (clock.busy(uptimeMillis())) clock.tap()
             else if (pinned) { pinned = false; shown = null } else pinned = true
         }) {

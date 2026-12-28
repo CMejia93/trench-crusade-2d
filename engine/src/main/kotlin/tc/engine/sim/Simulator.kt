@@ -11,9 +11,10 @@ import tc.engine.platform.mapIndices
 
 /**
  * A warband for a game: its models and, when known, what each cost in it with the variant's prices (BUILDER-9, `Rosters.warband`). [batteries]: the Grand Cannon
- * gun batteries in its Armoury (SIM-25, Sultanate p.21).
+ * gun batteries in its Armoury (SIM-25, Sultanate p.21). [faction] and [variant] (its id) are what the warband was built as (APP-255), null for one made up or saved before.
  */
-@Serializable data class Warband(val name: String, val modelIds: List<String>, val costs: List<Int>? = null, val names: List<String>? = null, val glory: List<Int>? = null, val batteries: Int = 0) {
+@Serializable data class Warband(val name: String, val modelIds: List<String>, val costs: List<Int>? = null, val names: List<String>? = null, val glory: List<Int>? = null, val batteries: Int = 0,
+    val faction: String? = null, val variant: String? = null) {
     /** The model in [slot], under the name its warband's book prints (BUILDER-8: a Prussian Lieutenant is the Hauptmann). */
     fun def(data: GameData, slot: Int): tc.engine.data.ModelDef = data.model(modelIds[slot]).let { d -> names?.getOrNull(slot)?.takeIf { it != d.name }?.let { d.copy(name = it) } ?: d }
 }

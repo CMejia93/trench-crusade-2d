@@ -23,6 +23,7 @@ import tc.engine.sim.Pt
 import tc.engine.sim.RollEvent
 import tc.engine.sim.Scenario
 import tc.engine.sim.Simulator
+import tc.engine.sim.Warband
 import kotlin.reflect.KClass
 import tc.engine.platform.nanoTime
 import tc.engine.platform.synchronized
@@ -54,6 +55,7 @@ class RemoteSession private constructor(
 ) : GameDriver {
     val matchId: String = hello.matchId
     override val humanSide: Int = hello.seat
+    override val warbands: List<Warband> get() = hello.warbands
     /** The sides people play. */
     val people: Set<Int> = hello.people
     override val scenario: Scenario = hello.scenario.scenario(hello.board.board())
@@ -264,7 +266,9 @@ class RemoteSession private constructor(
     /** The match as [p] says it was played; null when it is not the one agreed on: another seed or another list. */
     private fun agreed(p: HostFrame.Proof): MatchRecord? {
         if (FairDice.commitment(p.secret) != ticket.commitment || p.nonces[humanSide] != ticket.nonce) return null
-        if (hello.warbands[humanSide] != Rosters.warband(data, ticket.roster, ticket.name.take(40))) return null
+        // a match saved before APP-255 has no faction nor variant in its warbands
+        fun list(w: Warband) = w.copy(faction = null, variant = null)
+        if (list(hello.warbands[humanSide]) != list(Rosters.warband(data, ticket.roster, ticket.name.take(40)))) return null
         return MatchRecord(PROTOCOL, data.rulesVersion, MatchPapers(matchId, p.secret, p.nonces, emptyMap(), emptyList()), humanSide, people, hello.warbands, hello.scenario, hello.board, p.played.copy(picks = null))
     }
 

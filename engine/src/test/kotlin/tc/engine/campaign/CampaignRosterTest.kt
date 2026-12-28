@@ -26,6 +26,8 @@ class CampaignRosterTest {
             fun shape(ids: List<String>) = ids.map { k -> data.model(k).let { d -> listOf(d.id, d.weapons.sorted(), d.gear.sorted(), d.abilities.sorted(), d.keywords.sorted(), d.kitSource) } }
             if (!stored) assertEquals(shape(r.modelIds(data)), shape(w.toWarband(data).modelIds), t.id)
             if (!stored) assertEquals(Rosters.modelCosts(data, r), w.toWarband(data).costs, t.id)
+            assertEquals(t.faction to t.variant, w.toWarband(data).let { it.faction to it.variant }, t.id)   // APP-255
+            assertEquals(t.faction to t.variant, Rosters.warband(data, r, "x").let { it.faction to it.variant }, t.id)
             assertEquals(emptyList(), w.problems(data, t.ducats).map { it.text }, t.id)
             assertEquals(r.budget + (v?.budgetAdjust ?: 0) - Rosters.cost(data, r), w.strongbox, t.id)
         }

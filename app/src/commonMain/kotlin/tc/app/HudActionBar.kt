@@ -250,8 +250,8 @@ internal fun turnText(view: ViewState): String =
 
 /**
  * APP-134 (docs/plans/2026-12-18-app-130-dice-colours-and-hud-panels.md): the scoreboard, one row per side (at the bottom right in landscape):
- * a stripe in the side's colour, its badge, You or AI, the models left and the VP, and a ▶ on the side that is acting. A tap on it is the
- * entry to the Glorious Deeds table when APP-126 builds that ([onTap]). The avatar (APP-135) sits beside the badge.
+ * a stripe in the side's colour, its badge, You or AI, the models left and the VP, and a ▶ on the side that is acting. A tap on it opens
+ * the panel of both warbands ([onTap], APP-255). The avatar (APP-135) sits beside the badge.
  * APP-159: in portrait, at the top centre, [turn] is a thin header over the two rows, which are a little lower.
  */
 @Composable

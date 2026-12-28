@@ -1271,53 +1271,77 @@ private fun KitRow(l: KitLine, onInfo: ((String) -> Unit)?) {
     if (id != null) HoverCard({ ItemRows(Holder.data, id) }, Modifier.fillMaxWidth()) { line() } else line()
 }
 
+/** What is open on a unit's sheet: one effect's or ability's text at a time ([key]), and the card of a piece of its kit ([item]). */
+internal class SheetOpen {
+    var key by mutableStateOf<String?>(null)
+    var item by mutableStateOf<String?>(null)
+    fun flip(k: String) { key = if (key == k) null else k }
+}
+
 /**
- * Datasheet of a unit: stats, current state and equipment (the model sheet, the PC list, the Classic layout's panels). APP-196: compact, one row for the
- * name, one for stats and state, the kit in columns, and effects, keywords and abilities as chips. [onClose] (the model sheet): a ✕ at the end of the header row.
+ * Datasheet of a unit: stats, current state and equipment (the PC list, the Classic layout's panels; the full status has the same parts, [UnitHead],
+ * [UnitEffects] and [UnitRules], APP-255). APP-196: compact, one row for the name, one for stats and state, the kit in columns, and effects, keywords and abilities as chips.
  */
 @Composable
-internal fun UnitSheet(m: ModelView, modifier: Modifier = Modifier, act: tc.engine.play.ActiveInfo? = null, onClose: (() -> Unit)? = null) {
-    var info by remember(m.id) { mutableStateOf<String?>(null) }
-    info?.let { ItemInfoDialog(Holder.data, it) { info = null } }
-    var open by remember(m.id) { mutableStateOf<String?>(null) }   // the effect or ability whose text shows, one at a time
-    fun flip(key: String) { open = if (open == key) null else key }
+internal fun UnitSheet(m: ModelView, modifier: Modifier = Modifier, act: tc.engine.play.ActiveInfo? = null) {
+    val open = remember(m.id) { SheetOpen() }
     Column(modifier.fillMaxWidth().panel(true).padding(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            // the badge stands at the figure's corner: a landscape sheet has no room for both beside the name
-            if (m.alive) Box(Modifier.size(36.dp, 32.dp)) {
-                UnitFigure(m.modelId, 32.dp, Modifier.align(Alignment.CenterEnd), look = m.look, moving = !m.down)
-                Box(Modifier.align(Alignment.BottomStart)) { TokenBadge(m.glyph.toString(), m.mine, 18.dp, dim = m.down) }
-            } else TokenBadge(m.glyph.toString(), m.mine, 28.dp, dim = true)
-            Text(m.name, color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            Text("${m.cost} ◈", color = P.ash, fontSize = 11.sp, maxLines = 1)
-            // APP-142: the model sheet's ✕ lives here, no title row above
-            if (onClose != null) Box(Modifier.size(36.dp, 32.dp).clickable(role = Role.Button, onClick = onClose).testTag("sheet.close"), contentAlignment = Alignment.Center) { Text("✕", color = P.bone, fontSize = 16.sp) }
-        }
-        // APP-64: the books' name when another is shown, and the entry's own (BUILDER-8)
-        val names = listOfNotNull(m.bookName.takeIf { it.isNotEmpty() && shownName(it) != it }, m.entryName?.takeIf { it != m.name }?.let { "($it)" })
-        if (names.isNotEmpty()) Text(names.joinToString(" · "), color = P.ash, fontSize = 11.sp, lineHeight = 13.sp)
-        FlowRow(Modifier.fillMaxWidth().testTag("unit.stats"), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) { Stats(m); StateMarks(m, act) }
-        KitBlock(m) { info = it }
-        // APP-43 E3: what is on the model now: icon, name and count; a tap shows how long it lasts, who gives it and the rule
-        if (m.effects.isNotEmpty()) {
-            Chips { m.effects.forEach { e -> SheetChip(e.icon, effectColor(e.kind), e.label + if (e.count > 0) " ${e.count}" else "", open == "e:${e.id}", e.ruleName, e.text) { flip("e:${e.id}") } } }
-            m.effects.firstOrNull { open == "e:${it.id}" }?.let { e ->
-                val note = listOf(e.until.words, e.source).filter { it.isNotEmpty() }.joinToString(" · ")
-                OpenText { if (note.isNotEmpty()) Text(note, color = P.ash, fontSize = 10.sp); if (e.text.isNotEmpty()) RuleText(e.ruleName, shownName(e.ruleName) + ": " + e.text); e.src?.let { SourceLink(it, size = 11.sp) } }
-            }
-        }
-        if (m.keywords.isNotEmpty()) KeywordChips(m.keywords)
-        // the model's printed abilities: tap one to read its rules
-        if (m.abilityInfo.isNotEmpty()) {
-            // powers bought from a list of their own (Goetic Powers, Grail Strains, ...) under that list name, as the books print them
-            m.abilityInfo.groupBy { it.group }.toList().sortedBy { it.first != null }.forEach { (group, all) ->
-                if (group != null) SheetHeading(group.uppercase())
-                Chips { all.forEach { a -> SheetChip("✦", P.brass, Names.heading(a.name), open == "a:${a.name}", a.name, a.text) { flip("a:${a.name}") } } }
-                all.firstOrNull { open == "a:${it.name}" && it.text.isNotEmpty() }?.let { a -> OpenText { RuleText(a.name, a.text); a.src?.let { SourceLink(it, size = 11.sp) } } }
-            }
-        } else if (m.abilities.isNotEmpty()) Text("✦ " + m.abilities.joinToString(", "), color = P.ash, fontSize = 11.sp)
-        tc.engine.data.BookRefs.model(m.modelId)?.let { SourceLink(it, size = 11.sp) }   // APP-66: the model's entry in its book
+        UnitHead(m, act)
+        UnitKit(m, open)
+        UnitEffects(m, open)
+        UnitRules(m, open)
     }
+}
+
+/** The figure, the names, the stats and the state. [full]: the full status, with room for a larger figure (APP-255). */
+@Composable
+internal fun UnitHead(m: ModelView, act: tc.engine.play.ActiveInfo?, full: Boolean = false) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        // the badge stands at the figure's corner: a narrow sheet has no room for both beside the name
+        val figure = if (full) 64.dp else 32.dp
+        if (m.alive) Box(Modifier.size(figure + 4.dp, figure)) {
+            UnitFigure(m.modelId, figure, Modifier.align(Alignment.CenterEnd), look = m.look, moving = !m.down)
+            Box(Modifier.align(Alignment.BottomStart)) { TokenBadge(m.glyph.toString(), m.mine, 18.dp, dim = m.down) }
+        } else TokenBadge(m.glyph.toString(), m.mine, 28.dp, dim = true)
+        Text(m.name, color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont, fontSize = if (full) 16.sp else 13.sp, lineHeight = if (full) 19.sp else androidx.compose.ui.unit.TextUnit.Unspecified, maxLines = if (full) 3 else 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        Text("${m.cost} ◈", color = P.ash, fontSize = 11.sp, maxLines = 1)
+    }
+    // APP-64: the books' name when another is shown, and the entry's own (BUILDER-8)
+    val names = listOfNotNull(m.bookName.takeIf { it.isNotEmpty() && shownName(it) != it }, m.entryName?.takeIf { it != m.name }?.let { "($it)" })
+    if (names.isNotEmpty()) Text(names.joinToString(" · "), color = P.ash, fontSize = 11.sp, lineHeight = 13.sp)
+    FlowRow(Modifier.fillMaxWidth().testTag("unit.stats"), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) { Stats(m); StateMarks(m, act) }
+}
+
+@Composable
+internal fun UnitKit(m: ModelView, open: SheetOpen) {
+    open.item?.let { ItemInfoDialog(Holder.data, it) { open.item = null } }
+    KitBlock(m) { open.item = it }
+}
+
+/** APP-43 E3: what is on the model now: icon, name and count; a tap shows how long it lasts, who gives it and the rule. */
+@Composable
+internal fun UnitEffects(m: ModelView, open: SheetOpen) {
+    if (m.effects.isEmpty()) return
+    Chips { m.effects.forEach { e -> SheetChip(e.icon, effectColor(e.kind), e.label + if (e.count > 0) " ${e.count}" else "", open.key == "e:${e.id}", e.ruleName, e.text) { open.flip("e:${e.id}") } } }
+    m.effects.firstOrNull { open.key == "e:${it.id}" }?.let { e ->
+        val note = listOf(e.until.words, e.source).filter { it.isNotEmpty() }.joinToString(" · ")
+        OpenText { if (note.isNotEmpty()) Text(note, color = P.ash, fontSize = 10.sp); if (e.text.isNotEmpty()) RuleText(e.ruleName, shownName(e.ruleName) + ": " + e.text); e.src?.let { SourceLink(it, size = 11.sp) } }
+    }
+}
+
+/** The keywords, the printed abilities (a tap on one opens its rules) and the model's page in its book. */
+@Composable
+internal fun UnitRules(m: ModelView, open: SheetOpen) {
+    if (m.keywords.isNotEmpty()) KeywordChips(m.keywords)
+    if (m.abilityInfo.isNotEmpty()) {
+        // powers bought from a list of their own (Goetic Powers, Grail Strains, ...) under that list name, as the books print them
+        m.abilityInfo.groupBy { it.group }.toList().sortedBy { it.first != null }.forEach { (group, all) ->
+            if (group != null) SheetHeading(group.uppercase())
+            Chips { all.forEach { a -> SheetChip("✦", P.brass, Names.heading(a.name), open.key == "a:${a.name}", a.name, a.text) { open.flip("a:${a.name}") } } }
+            all.firstOrNull { open.key == "a:${it.name}" && it.text.isNotEmpty() }?.let { a -> OpenText { RuleText(a.name, a.text); a.src?.let { SourceLink(it, size = 11.sp) } } }
+        }
+    } else if (m.abilities.isNotEmpty()) Text("✦ " + m.abilities.joinToString(", "), color = P.ash, fontSize = 11.sp)
+    tc.engine.data.BookRefs.model(m.modelId)?.let { SourceLink(it, size = 11.sp) }   // APP-66: the model's entry in its book
 }
 
 @Composable

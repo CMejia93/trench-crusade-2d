@@ -67,19 +67,21 @@ class ModelSheetTest {
         val sheet = nodes("hud-sheet").single().boundsInRoot
         val root = nodes("game.root").single().boundsInRoot
         val dp = rule.density.density
-        if (root.height > root.width) assertTrue("at most 42% of the screen: $sheet of $root", sheet.height <= root.height * 0.42f + 1)
+        assertTrue("most of the screen: $sheet of $root", sheet.width * sheet.height >= root.width * root.height * 0.8f)
+        // APP-255: in landscape the figure and the stats at the left, the kit at the right
+        assertEquals("beside the stats", root.width > root.height, nodes("unit.kit.line").minOf { it.boundsInRoot.left } >= nodes("unit.stats").single().boundsInRoot.right)
         val lines = nodes("unit.kit.line")
         assertEquals("sword-axe, pistol and armour", 3, lines.size)
         assertEquals("columns", columns, lines.map { it.boundsInRoot.left }.distinct().size)
         // boundsInRoot is cut where the sheet's scrolling column ends, size is not
         for (n in nodes("unit.stats") + lines) assertEquals("${n.boundsInRoot} is whole in $sheet", n.size.height.toFloat(), n.boundsInRoot.height, 1f)
-        for (n in lines + nodes("sheet.close")) assertTrue("high enough to tap: ${n.size}", n.size.height >= 32 * dp - 1)
+        for (n in lines) assertTrue("high enough to tap: ${n.size}", n.size.height >= 32 * dp - 1)
     }
 
     @Test @Config(qualifiers = "w360dp-h640dp-port") fun thePraetorsKitShowsOnASmallPhone() = checkPraetor(2)
     @Test fun thePraetorsKitShowsInPortrait() = checkPraetor(2)
-    @Test @Config(qualifiers = "w640dp-h360dp-land") fun thePraetorsKitShowsOnASmallPhoneOnItsSide() = checkPraetor(1)
-    @Test @Config(qualifiers = "w800dp-h360dp-land") fun thePraetorsKitShowsInLandscape() = checkPraetor(1)
+    @Test @Config(qualifiers = "w640dp-h360dp-land") fun thePraetorsKitShowsOnASmallPhoneOnItsSide() = checkPraetor(2)
+    @Test @Config(qualifiers = "w800dp-h360dp-land") fun thePraetorsKitShowsInLandscape() = checkPraetor(2)
 
     @Test fun theKitTakesTwoColumnsWhereEachGets150() {
         assertEquals(listOf(1, 1, 2), listOf(196.dp, 307.dp, 308.dp).map { kitColumns(it) })
@@ -90,7 +92,7 @@ class ModelSheetTest {
         val s = match("praetor")
         val id = s.view.models.first { it.mine }.id
         val v = s.view.copy(history = listOf(HistoryEntry(1, id, "first thing", 1), HistoryEntry(2, id, "second thing", 4)))
-        rule.setContent { TcTheme { ModelSheet(id, v, {}) } }
+        rule.setContent { TcTheme { ModelSheet(id, v) } }
         rule.waitForIdle()
         fun chip(i: Int) { rule.onAllNodesWithTag("sheet.chip", useUnmergedTree = true)[i].performScrollTo().performClick(); rule.waitForIdle() }
         fun has(text: String) = rule.onAllNodesWithText(text, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()

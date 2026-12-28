@@ -47,7 +47,7 @@ class HudLayoutTest {
     @Before fun settings() { Settings.load(ApplicationProvider.getApplicationContext()) }
     @After fun stop() { session?.stop() }
 
-    private val tags = listOf("hud-top", "hud-camera", "hud-calc", "hud-score", "hud-turn", "hud-targets", "hud-actionbar", "hud-roll", "hud-prompt", "hud-activate", "hud-sheet", "hud-pause", "hud-note", "hud-deploy", "hud-stats", "hud-place")
+    private val tags = listOf("hud-top", "hud-camera", "hud-calc", "hud-score", "hud-turn", "hud-targets", "hud-actionbar", "hud-roll", "hud-prompt", "hud-activate", "hud-pause", "hud-note", "hud-deploy", "hud-stats", "hud-place")
 
     /** The HUD pieces on screen now, by tag, with their bounds in the root; empty boxes (a calculation column with no bars) are left out. */
     private fun boxes(): Map<String, Rect> = tags.mapNotNull { t ->
@@ -384,8 +384,7 @@ class HudLayoutTest {
         assertTrue("no Activate button: $b", "hud-activate" !in b)
         assertTrue("no action bar while deploying or picking: $b", "hud-actionbar" !in b)
         if (deploying) assertTrue("nothing is selected while deploying: $b", "hud-stats" !in b)
-        // APP-254: on a phone in landscape the panel gives way while a roll shows
-        else assertEquals("the row and the stat panel show together: $b", "hud-deploy" in b && !(width > height && "hud-roll" in b), "hud-stats" in b)
+        else assertEquals("the row and the stat panel show together: $b", "hud-deploy" in b, "hud-stats" in b)
         val keys = b.keys.toList()
         for (i in keys.indices) for (j in i + 1 until keys.size) {
             val r1 = b.getValue(keys[i]); val r2 = b.getValue(keys[j])
@@ -485,7 +484,7 @@ class HudLayoutTest {
         check("choosing an action")
         rule.onNodeWithTag("score.mine", useUnmergedTree = true).performClick()
         rule.waitForIdle()
-        assertTrue("a tap opens the deeds", rule.onAllNodesWithText(tc.engine.i18n.Tr.t("ui.deeds.title", "scenario" to shownName(Scenario.I.name))).fetchSemanticsNodes().isNotEmpty())
+        assertTrue("a tap opens both warbands, with the deeds", rule.onAllNodesWithTag("hud-forces", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() && rule.onAllNodesWithText(tc.engine.i18n.Tr.t("ui.deeds.title", "scenario" to shownName(Scenario.I.name))).fetchSemanticsNodes().isNotEmpty())
     }
 
     /** APP-150: in landscape the column takes the room between the ☰ row and the camera bar, up to CALC_MAX_WIDE, as one row when there is enough; portrait keeps CALC_MAX. */
@@ -527,24 +526,6 @@ class HudLayoutTest {
         assertEquals("over the line on the row", 108.dp, HudLayout.fireBottom(891.dp, false, 791.dp, 60.dp))
         assertEquals("portrait's scoreboard is at the top", HudLayout.fireBottom(891.dp, false, 791.dp, null), HudLayout.fireBottom(891.dp, false, 791.dp, 60.dp))
         assertEquals("over the scoreboard", 138.dp, HudLayout.fireBottom(411.dp, true, 311.dp, 281.dp))
-    }
-
-    /** APP-83: the landscape model sheet takes about 30% of the width and keeps clear of the camera row, the pieces along the bottom and both edges, at 16:9 and 20:9. */
-    @Test fun modelSheetKeepsItsGapsInLandscape() {
-        for ((w, h) in listOf(640.dp to 360.dp, 800.dp to 360.dp)) {
-            val bar = h - 70.dp; val caption = h - 60.dp; val counter = h - HudLayout.COUNTER_BOTTOM_ROOM
-            val sb = HudLayout.sheetBounds(w, h, listOf(bar, caption, counter))
-            assertEquals("about 30% wide at $w", maxOf(w.value * 0.30f, HudLayout.SHEET_MIN.value), sb.width.value, 0.5f)
-            assertTrue("under the camera row with a gap: $sb", sb.top >= HudLayout.CAMERA_TOP + HudLayout.CAMERA_HEIGHT + 6.dp)
-            assertTrue("never at the top or bottom edge: $sb", sb.top > 0.dp && sb.bottom > 0.dp && sb.top + sb.maxHeight + sb.bottom <= h + 0.5.dp)
-            assertTrue("clear of the action bar with a gap: $sb", h - sb.bottom <= bar - 6.dp)
-            // a taller piece: the sheet's bottom goes above it
-            val note = h - 150.dp
-            val sp = HudLayout.sheetBounds(w, h, listOf(note))
-            assertTrue("above the note: $sp", h - sp.bottom <= note - 6.dp)
-            // APP-246: ▲ and ▼ make the camera row's block taller
-            assertTrue("under ▲ and ▼", HudLayout.sheetBounds(w, h, emptyList(), 76.dp).top >= 82.dp)
-        }
     }
 
     /** APP-134: the scoreboard's rows: yours first, VP when asked, the active side marked, a side with every model Out of Action shows 0; the Turn text. */
@@ -697,15 +678,12 @@ class HudLayoutTest {
 
     /** APP-184 (docs/plans/2026-12-22-app-184-185-hud-by-orientation.md): in portrait panels come from below or above, in landscape the big ones from the sides. */
     @Test fun everyPanelSlidesFromItsEdge() {
-        val landscape = mapOf(HudPanel.PROMPT to SlideEdge.LEFT, HudPanel.DEPLOY to SlideEdge.BOTTOM, HudPanel.MODEL to SlideEdge.RIGHT, HudPanel.TARGETS to SlideEdge.BOTTOM, HudPanel.STATS to SlideEdge.TOP, HudPanel.PLACE to SlideEdge.BOTTOM,
+        val landscape = mapOf(HudPanel.PROMPT to SlideEdge.LEFT, HudPanel.DEPLOY to SlideEdge.BOTTOM, HudPanel.TARGETS to SlideEdge.BOTTOM, HudPanel.STATS to SlideEdge.TOP, HudPanel.PLACE to SlideEdge.BOTTOM,
             HudPanel.ROLLS to SlideEdge.TOP, HudPanel.BAR to SlideEdge.BOTTOM, HudPanel.MOVE to SlideEdge.BOTTOM, HudPanel.NOTE to SlideEdge.BOTTOM)
         for (p in HudPanel.values()) {
             assertEquals("$p in portrait", if (p == HudPanel.ROLLS) SlideEdge.TOP else SlideEdge.BOTTOM, HudLayout.edgeOf(p, wide = false))
             assertEquals("$p in landscape", landscape.getValue(p), HudLayout.edgeOf(p, wide = true))
         }
-        // the model sheet takes their place in portrait only, the row of units' in both (APP-254)
-        assertTrue(HudLayout.sheetCovers(HudPanel.DEPLOY, false) && HudLayout.sheetCovers(HudPanel.DEPLOY, true))
-        for (p in listOf(HudPanel.PROMPT, HudPanel.TARGETS, HudPanel.BAR)) assertTrue("$p", HudLayout.sheetCovers(p, false) && !HudLayout.sheetCovers(p, true))
     }
 
     private val sizes = listOf(360 to 640, 411 to 891, 640 to 360, 800 to 360, 1280 to 800)
@@ -714,7 +692,7 @@ class HudLayoutTest {
     @Test fun statPanelNeverCoversTheModel() {
         for ((w, h) in sizes.filter { it.first < it.second }) {
             val wide = false; val sw = w.dp; val sh = h.dp
-            // the room at the top in portrait: the scoreboard and the history handle, and the roll strip too while it shows
+            // the room at the top in portrait: the scoreboard, and the roll strip too while it shows
             // APP-197: during your Activation it stands above a bar of two rows
             for ((top, bottom) in listOf(150.dp to HudLayout.statBottom(false), 232.dp to HudLayout.statBottom(false), 150.dp to HudLayout.statBottom(true))) {
                 assertTrue("clear of the bar", bottom >= HudLayout.STAT_BOTTOM)
@@ -734,9 +712,8 @@ class HudLayoutTest {
     /** APP-254: in landscape it is at the top centre wherever the model is, clear of the camera block, with table to be seen over the row of units; the dice go under it or, without room, in its place. */
     @Test fun statPanelIsAtTheTopCentreInLandscape() {
         for ((w, h) in sizes.filter { it.first > it.second }) {
-            val sw = w.dp; val sh = h.dp; val top = HudLayout.statTopWide(34.dp, 4.dp)
+            val sw = w.dp; val sh = h.dp; val top = HudLayout.statTopWide(34.dp)
             assertEquals("just under the buttons", (HudLayout.CAMERA_TOP + HudLayout.CAMERA_HEIGHT + HudLayout.SHEET_GAP).value, top.value, 0.01f)
-            assertTrue("under the handle where that is under the buttons", HudLayout.statTopWide(34.dp, 43.dp) >= 43.dp + HistoryDrawer.HANDLE_HEIGHT)
             for (x in listOf(30.0, w / 2.0, w - 30.0)) for (now in listOf(null) + SlideEdge.values())
                 assertEquals(SlideEdge.TOP, HudLayout.panelSide(tc.engine.play.ScreenRect(x, 60.0, x + 20, 80.0), true, sw, sh, now) { HudLayout.statRect(it, sw, sh, top, 6.dp) })
             val at = HudLayout.statRect(SlideEdge.TOP, sw, sh, top, 6.dp)
@@ -746,20 +723,17 @@ class HudLayoutTest {
             val row = h - HudLayout.deployRoom().value
             assertTrue("$w x $h: table between it and the row: $at, $row", row - at.bottom >= 80)
             assertTrue("$w x $h: nothing to give way to", HudLayout.statLeavesRoom(at.bottom.dp, null, null, row.dp))
-            assertEquals("$w x $h: the roll strip", h > 400, HudLayout.statLeavesRoom(at.bottom.dp, HudLayout.STRIP_GUESS, null, row.dp))
+            // APP-255: with no history handle the dice have room under it on a phone too, but not the odds as well
+            assertTrue("$w x $h: the roll strip", HudLayout.statLeavesRoom(at.bottom.dp, HudLayout.STRIP_GUESS, null, row.dp))
+            assertEquals("$w x $h: the odds too", h > 400, HudLayout.statLeavesRoom(at.bottom.dp, HudLayout.STRIP_GUESS, 40.dp, row.dp))
         }
     }
 
-    /** APP-184: the panels at the left and the right leave each other, the top row and the action bar free. */
-    @Test fun sidePanelsMeetNothing() {
+    /** APP-184: the panel at the left leaves the top row free. */
+    @Test fun sidePanelMeetsNothing() {
         for ((w, h) in sizes.filter { it.first > it.second }) {
-            val right = HudLayout.sheetBounds(w.dp, h.dp, emptyList())
-            HudLayout.promptSideWidth(w.dp).let { lw ->
-                val left = HudLayout.leftBounds(h.dp, lw, 34.dp)
-                assertTrue("$w x $h: under the ☰ row: $left", left.top >= 34.dp && left.top + left.maxHeight + left.bottom <= h.dp + 0.5.dp)
-                assertTrue("$w x $h: $lw and ${right.width} stand side by side", 6.dp + lw <= w.dp - HudLayout.SHEET_GAP - right.width)
-            }
-            assertTrue("$w x $h: above the bar: $right", right.bottom >= HudLayout.INSET_BOTTOM.dp && right.top >= HudLayout.CAMERA_TOP + HudLayout.CAMERA_HEIGHT)
+            val left = HudLayout.leftBounds(h.dp, HudLayout.promptSideWidth(w.dp), 34.dp)
+            assertTrue("$w x $h: under the ☰ row: $left", left.top >= 34.dp && left.top + left.maxHeight + left.bottom <= h.dp + 0.5.dp)
         }
         assertEquals("an unmeasured ☰ row counts as its usual height", HudLayout.leftBounds(360.dp, 200.dp, null), HudLayout.leftBounds(360.dp, 200.dp, (-5).dp))
     }
@@ -801,29 +775,24 @@ class HudLayoutTest {
         for ((wi, hi) in sizes) {
             val w = wi.dp; val h = hi.dp; val wide = wi > hi
             val lefts = if (wide) listOf(0.dp, HudLayout.promptSideWidth(w) + 6.dp) else listOf(0.dp)
-            val rights = if (wide) listOf(0.dp, HudLayout.sheetWidth(w) + HudLayout.SHEET_GAP) else listOf(0.dp)
-            for (left in lefts) for (right in rights) {
-                val what = "$wi x $hi left $left right $right"
-                val at = HudLayout.notePlace(w, wide, left, right, emptyList())
+            for (left in lefts) {
+                val what = "$wi x $hi left $left"
+                val at = HudLayout.notePlace(w, wide, left, emptyList())
                 assertEquals("$what: one width", minOf(340.dp, w - 24.dp).value, at.width.value, 0.01f)
                 val note = Rect(at.start.value, (h - at.room).value, at.end.value, (h - at.bottom).value)
                 assertTrue("$what: on the screen, right of the left panel: $note", at.start >= left && at.end <= w && note.top > 80f)
-                if (left == 0.dp && right == 0.dp) assertEquals("$what: at the bottom, where the bar goes", 6f, at.bottom.value, 0.01f)
+                if (left == 0.dp) assertEquals("$what: at the bottom, where the bar goes", 6f, at.bottom.value, 0.01f)
                 if (wide) {
                     val lift = HudLayout.counterBottom(null)
                     val score = Rect((w - 6.dp - HudLayout.COUNTER_WIDTH).value, (h - lift - 68.dp).value, (w - 6.dp).value, (h - lift).value)
                     val turn = Rect((left + 6.dp).value, (h - lift - 30.dp).value, (left + HudLayout.TURN_WIDTH).value, (h - lift).value)
                     assertTrue("$what: note $note, scoreboard $score, Turn $turn", !note.overlaps(score) && !note.overlaps(turn))
-                    if (right > 0.dp && at.end > w - right) {
-                        val sb = HudLayout.sheetBounds(w, h, listOf(h - at.room))
-                        assertTrue("$what: the sheet ends above the note: $sb", h - sb.bottom <= h - at.room)
-                    }
                 }
             }
-            val row = HudLayout.notePlace(w, wide, 0.dp, 0.dp, listOf(HudLayout.deployRoom()))
+            val row = HudLayout.notePlace(w, wide, 0.dp, listOf(HudLayout.deployRoom()))
             assertTrue("$wi x $hi: above the row of units: $row", row.bottom >= HudLayout.deployRoom())
             if (!wide) {
-                val at = HudLayout.notePlace(w, false, 0.dp, 0.dp, listOf(null, HudLayout.promptHeight(h) + 6.dp))
+                val at = HudLayout.notePlace(w, false, 0.dp, listOf(null, HudLayout.promptHeight(h) + 6.dp))
                 assertTrue("$wi x $hi: above the prompt sheet: $at", at.bottom >= HudLayout.promptHeight(h) + 6.dp)
             }
         }
@@ -873,25 +842,6 @@ class HudLayoutTest {
         rule.waitUntil(30_000) { boxes().let { "hud-note" !in it && "hud-actionbar" in it } }
     }
 
-    /** APP-184: in portrait the model sheet takes the bar's place at the bottom and gives it back; in landscape it stands at the right beside it. */
-    @Test @Config(qualifiers = "w360dp-h640dp-port") fun modelSheetAndBarAt360x640() = checkSheetAndBar(wide = false)
-    @Test @Config(qualifiers = "w411dp-h891dp-port") fun modelSheetAndBarAt411x891() = checkSheetAndBar(wide = false)
-    @Test @Config(qualifiers = "w640dp-h360dp-land") fun modelSheetAndBarAt640x360() = checkSheetAndBar(wide = true)
-    @Test @Config(qualifiers = "w800dp-h360dp-land") fun modelSheetAndBarAt800x360() = checkSheetAndBar(wide = true)
-
-    private fun checkSheetAndBar(wide: Boolean) {
-        startActing()
-        rule.onAllNodesWithTag("hud-barbtn", useUnmergedTree = true)[0].performClick()   // ⓘ
-        rule.waitForIdle()
-        val b = boxes()
-        assertTrue("the sheet is open: $b", "hud-sheet" in b)
-        assertEquals("the bar beside it: $b", wide, "hud-actionbar" in b)
-        noOverlaps(b - "hud-roll")
-        rule.onNodeWithTag("sheet.close", useUnmergedTree = true).performClick()
-        rule.waitForIdle()
-        assertTrue("the bar is back: ${boxes()}", "hud-actionbar" in boxes() && "hud-sheet" !in boxes())
-    }
-
     /** APP-254: the units to deploy, and those to choose from, stand in a row along the bottom in landscape too, with nothing at the left edge; the Turn panel and the scoreboard are over it and the unit's panel at the top centre. */
     @Test @Config(qualifiers = "w640dp-h360dp-land") fun deploymentIsARowAt640x360() = checkLandscapeRow(true)
     @Test @Config(qualifiers = "w800dp-h360dp-land") fun deploymentIsARowAt800x360() = checkLandscapeRow(true)
@@ -905,11 +855,10 @@ class HudLayoutTest {
         rule.waitUntil(30_000) { "hud-deploy" in boxes() }
         rule.waitForIdle()
         val dp = rule.density.density
-        // on a phone the unit's panel gives way to the opening rolls, which go by the real clock, and comes in after them
         if (!deploying && rule.onRoot().fetchSemanticsNode().boundsInRoot.width < PcLayout.MIN_WIDTH.value * dp) {
-            boxes().let { if ("hud-roll" in it) assertTrue("the dice and the panel do not fit together: $it", "hud-stats" !in it) }
             rule.waitUntil(30_000) { rule.mainClock.advanceTimeBy(600); "hud-stats" in boxes() }
             rule.waitForIdle()
+            boxes().let { if ("hud-roll" in it) noOverlaps(it) }   // the opening rolls stand between it and the row
         }
         val b = boxes(); val row = b.getValue("hud-deploy")
         // the PC layout's lists stand beside the map: the row runs along the map's bottom
@@ -973,43 +922,5 @@ class HudLayoutTest {
         rule.onNode(hasScrollToIndexAction() and androidx.compose.ui.test.hasAnyAncestor(androidx.compose.ui.test.hasTestTag("hud-deploy"))).performScrollToIndex(11)
         rule.waitForIdle()
         check("at the end")
-    }
-
-    /** APP-136: the handle shows once something was rolled and no other panel is open; the panel is about 70% of the screen and leaves the bottom row free. */
-    @Test fun historyHandleAndPanelNumbers() {
-        assertFalse(HistoryDrawer.handleShown(0, false))
-        assertTrue(HistoryDrawer.handleShown(3, false))
-        assertFalse("hidden while the menu, a sheet, the prompt sheet or the target card is open", HistoryDrawer.handleShown(3, true))
-        for ((w, h) in listOf(640 to 360, 800 to 360, 360 to 800)) {
-            val ph = HistoryDrawer.panelHeight(h.dp)
-            assertTrue("$w x $h: panel $ph", ph <= h.dp * 0.7f && ph >= 120.dp)
-            assertTrue("$w x $h: panel and handle stay above the bottom row", ph + HistoryDrawer.HANDLE_TOUCH <= h.dp - HistoryDrawer.BOTTOM_ROOM)
-            assertEquals(minOf(w.dp - 12.dp, 520.dp), HistoryDrawer.panelWidth(w.dp))
-        }
-    }
-
-    @Test @Config(qualifiers = "w640dp-h360dp-land") fun historyDrawerIsCentredAtLandscape() = checkHistoryDrawer(640, 360)
-    @Test @Config(qualifiers = "w800dp-h360dp-land") fun historyDrawerIsCentredAtWideLandscape() = checkHistoryDrawer(800, 360)
-    @Test @Config(qualifiers = "w360dp-h800dp-port") fun historyDrawerIsCentredInPortrait() = checkHistoryDrawer(360, 800)
-
-    private fun checkHistoryDrawer(w: Int, h: Int) {
-        val s = newSession(false)
-        val open = androidx.compose.runtime.mutableStateOf(true)
-        rule.setContent { TcTheme { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.size(w.dp, h.dp)) {
-            HudHistoryDrawer(s, s.view, null, open.value, false, 4.dp, w.dp, h.dp, { open.value = it })
-        } } }
-        rule.waitForIdle()
-        rule.waitForIdle()
-        val root = rule.onRoot().fetchSemanticsNode().boundsInRoot
-        val handle = rule.onNodeWithTag("hud-handle").fetchSemanticsNode().boundsInRoot
-        val panel = rule.onNodeWithTag("hud-history", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        assertEquals("the handle is centred", root.center.x, handle.center.x, 1f)
-        assertEquals("the panel is centred", root.center.x, panel.center.x, 1f)
-        assertTrue("the handle is at the panel's bottom edge: $handle $panel", handle.top >= panel.bottom - 1f)
-        assertTrue("the open panel leaves the bottom row free: $handle of $root", handle.bottom <= root.bottom - HistoryDrawer.BOTTOM_ROOM.value * (root.height / h) + 1f)
-        rule.onNodeWithTag("hud-handle").performClick()
-        rule.waitForIdle()
-        assertFalse("a tap on the handle closes it", open.value)
-        assertEquals("closed, the panel is gone", 0, rule.onAllNodesWithTag("hud-history", useUnmergedTree = true).fetchSemanticsNodes().size)
     }
 }

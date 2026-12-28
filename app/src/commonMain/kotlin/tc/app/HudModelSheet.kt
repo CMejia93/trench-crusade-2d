@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -35,24 +34,30 @@ import tc.engine.play.ViewState
 import tc.engine.sim.RollEvent
 
 /**
- * APP-53 (docs/plans/2026-12-13-app-53-model-sheet.md): a model's state now, opened from the map, the roster rail, the target card or the
- * action bar. A panel on the right in landscape (the map stays visible), a bottom sheet in portrait; the placement is the caller's (its
- * [modifier]), the content is the same: the unit's sheet ([UnitSheet]: stats, state, equipment, abilities, and ✕ at the end of its header
- * row, APP-142) and one list, "Actions" ([ModelTimeline]): what it did in its latest Activation (APP-59; highlighted while it goes on), each action
- * followed by the dice it rolled, and the earlier ones behind "All" (APP-196).
+ * APP-53 (docs/plans/2026-12-13-app-53-model-sheet.md): a model's full status now, opened from the map, its summary, the target row, the action bar or
+ * the warbands panel, in the full-screen panel (APP-255; [modifier] places it): the parts of the unit's sheet ([UnitHead], [UnitEffects], [UnitKit],
+ * [UnitRules]) and one list, "Actions" ([ModelTimeline]): what it did in its latest Activation (APP-59; highlighted while it goes on), each action followed
+ * by the dice it rolled, and the earlier ones behind "All" (APP-196). One column in portrait; in landscape ([wide]) the figure, the stats and the actions
+ * at the left, its weapons, kit and rules at the right, each scrolling on its own.
  */
 @Composable
-internal fun ModelSheet(id: Int, view: ViewState, onClose: () -> Unit, modifier: Modifier = Modifier, onAllRolls: (() -> Unit)? = null) {
+internal fun ModelSheet(id: Int, view: ViewState, modifier: Modifier = Modifier, wide: Boolean = false, onAllRolls: (() -> Unit)? = null) {
     val shape = RoundedCornerShape(6.dp)
     val m = view.model(id)
-    Column(modifier.clip(shape).background(P.bg.copy(alpha = 0.97f), shape).border(1.dp, P.gold, shape)) {
-        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            if (m == null) {
-                Text("—", color = P.muted, fontSize = 14.sp)
-                Box(Modifier.width(44.dp).heightIn(min = 44.dp).clickable(onClick = onClose).testTag("sheet.close"), contentAlignment = Alignment.Center) { Text("✕", color = P.bone, fontSize = 16.sp) }
-                return@Column
+    val open = remember(id) { SheetOpen() }
+    @Composable fun part(content: @Composable () -> Unit) =
+        Column(Modifier.fillMaxWidth().panel(true).padding(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) { content() }
+    Box(modifier.clip(shape).background(P.bg.copy(alpha = 0.97f), shape).border(1.dp, P.gold, shape)) {
+        if (m == null) { Text("—", color = P.muted, fontSize = 14.sp, modifier = Modifier.padding(12.dp)); return@Box }
+        val act = view.active.takeIf { m.id == view.activeId }
+        if (wide) Row(Modifier.fillMaxWidth().padding(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(Modifier.weight(0.42f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                part { UnitHead(m, act, full = true); UnitEffects(m, open) }
+                ModelTimeline(id, view, onAllRolls)
             }
-            UnitSheet(m, act = view.active.takeIf { m.id == view.activeId }, onClose = onClose)
+            Column(Modifier.weight(0.58f).verticalScroll(rememberScrollState())) { part { UnitKit(m, open); UnitRules(m, open) } }
+        } else Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            part { UnitHead(m, act, full = true); UnitKit(m, open); UnitEffects(m, open); UnitRules(m, open) }
             ModelTimeline(id, view, onAllRolls)
         }
     }
