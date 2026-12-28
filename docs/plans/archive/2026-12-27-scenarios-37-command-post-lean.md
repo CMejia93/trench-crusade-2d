@@ -27,3 +27,22 @@ MOVE-26 stops FLYING models going through the pillboxes' roofs, so the first 1,2
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| Claude Code (PC) | 2026-12-28T06:21:50-05:00 | 2026-12-28T07:41:12-05:00 | 1h 20m, 1h 14m of it games | PRNUM | done; stale check: small drift |
+
+Started 2026-12-28T06:21:50-05:00 · Resolved 2026-12-28T07:41:12-05:00 · Elapsed 1h 20m · Active 1h 20m
+
+## Outcome (2026-12-28)
+**Intent:** find out whether the Command Post really favours the right side in II, and move terrain only if it does by 5% or more.
+**Applied:** step 1 only: 4,800 AI games on new seeds, the table unchanged, on a7f7fe4d (after MOVE-26, SIM-65 and SIM-66). The same list on both sides, edges swapped every game.
+
+| Seed | Games | Left | Right | Draws | Right minus left |
+|---|---|---|---|---|---|
+| 3701 | 1,200 | 567 | 588 | 45 | +1.8% |
+| 3702 | 1,200 | 551 | 604 | 45 | +4.4% |
+| 3703 | 1,200 | 561 | 593 | 46 | +2.7% |
+| 3704 | 1,200 | 538 | 591 | 71 | +4.4% |
+| **All** | **4,800** | **2,217** | **2,376** | **207** | **+3.3%** (standard error 1.4) |
+
+Under 5%, so the item closes and no terrain moves. All four parts lean to the right: a small lean is likely real, somewhere from 0.5% to 6% (two standard errors).
+**Left out:** steps 2 and 3, not needed. No code or test changed.
+**Phone test:** none.
