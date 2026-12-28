@@ -82,6 +82,16 @@ class CameraDirectorTest {
         assertEquals(0.0, CameraDirector.followEase(0)); assertEquals(0.5, CameraDirector.followEase(125)); assertEquals(1.0, CameraDirector.followEase(900))
     }
 
+    /** APP-253: the glide is over before the dice, also for a roll with no animation. */
+    @Test fun theCameraArrivesWithinTheLead() {
+        val f = fx(Motion.Strike(1, 11, "Rifle", true, "hit", Status.ACTIVE, StrikeFx.DEFAULT))
+        assertTrue(assertNotNull(CameraDirector.forFx(f.copy(ms = 6000, leadMs = 450), view)).ms < FxTiming.LEAD_MS)
+        assertTrue(CameraDirector.SHOOTER_MS < FxTiming.LEAD_MS)
+        val pair = assertNotNull(CameraDirector.forRoll(RollLook(1, 11), view)); assertEquals(2, pair.points.size); assertTrue(pair.ms < FxTiming.LEAD_MS)
+        val one = assertNotNull(CameraDirector.forRoll(RollLook(1, null), view)); assertEquals(view.models.single { it.id == 1 }.atX.toDouble(), one.cx, 1e-9); assertTrue(one.ms < FxTiming.LEAD_MS)
+        assertNull(CameraDirector.forRoll(RollLook(null, null), view))
+    }
+
     @Test fun aMissingModelGivesNoShot() = assertNull(CameraDirector.forFx(fx(Motion.Activate(99)), view))
 
     @Test fun aPreviewFramesEveryPoint() {

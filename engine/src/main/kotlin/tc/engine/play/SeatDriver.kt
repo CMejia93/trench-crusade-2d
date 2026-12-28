@@ -27,10 +27,12 @@ class SeatDriver(val session: InteractiveSession, override val humanSide: Int, p
     @Volatile override var fxListener: ((Fx, Prompt, ViewState) -> Unit)? = null
     @Volatile override var endListener: ((EndNote, Prompt, ViewState) -> Unit)? = null
     @Volatile override var diceListener: ((ViewState) -> Unit)? = null
+    @Volatile override var lookListener: ((RollLook) -> Unit)? = null
 
     override fun asked() { listener?.invoke(prompt) }
     override fun fx(fx: Fx) { fxListener?.invoke(fx, prompt, view) ?: session.fxDone(fx.id, humanSide) }
     override fun ended(note: EndNote) { endListener?.invoke(note, prompt, view) ?: session.pauseDone(note.id, humanSide) }
+    override fun look(look: RollLook) { lookListener?.invoke(look) ?: session.diceDone(humanSide) }
     override fun dice() { diceListener?.invoke(view) ?: session.diceDone(humanSide) }
 
     /** The seat at the screen gives up, not the side that set the match up. */

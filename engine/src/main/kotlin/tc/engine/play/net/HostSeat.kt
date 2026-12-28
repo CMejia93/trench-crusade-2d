@@ -6,6 +6,7 @@ import tc.engine.i18n.Tr
 import tc.engine.play.EndNote
 import tc.engine.play.Fx
 import tc.engine.play.InteractiveSession
+import tc.engine.play.RollLook
 import tc.engine.play.Prompt
 import tc.engine.play.Query
 import tc.engine.roster.Roster
@@ -182,6 +183,7 @@ class HostSeat(
     }
     override fun fx(fx: Fx) { synchronized(lock) { if (awaySince == null) { sendView(); send(HostFrame.FxEvent(fx, watching)) } } }
     override fun ended(note: EndNote) { synchronized(lock) { if (awaySince == null) { sendView(); send(HostFrame.EndNoteEvent(note, watching)) } } }
+    override fun look(look: RollLook) { synchronized(lock) { if (awaySince == null) send(HostFrame.LookEvent(look)) } }
     override fun dice() { synchronized(lock) { if (awaySince == null) { sendView(); send(HostFrame.DiceEvent) } } }
 
     private fun read(f: ClientFrame) {
@@ -211,7 +213,7 @@ class HostSeat(
             is ClientFrame.Pause -> if (solo) session.paused = f.on
             ClientFrame.Undo -> if (solo) onUndo?.invoke()
             ClientFrame.Restart -> if (solo) onRestart?.invoke()
-            is ClientFrame.Pace -> if (if (solo) onUndo != null else line.local) { session.pace = f.pace.coerceIn(0.0, 4.0); session.endPauseMs = f.endPauseMs.coerceIn(0, 10_000); session.diceAnimation = f.diceAnimation }
+            is ClientFrame.Pace -> if (if (solo) onUndo != null else line.local) { session.pace = f.pace.coerceIn(0.0, 4.0); session.endPauseMs = f.endPauseMs.coerceIn(0, 10_000); session.diceAnimation = f.diceAnimation; session.leadMs = f.leadMs.coerceIn(0, 2_000) }
             is ClientFrame.Ack -> acked = maxOf(acked, minOf(f.seq, synchronized(lock) { seq }))
             ClientFrame.Concede -> session.concede(seat)   // the line stays: the end comes over it
             is ClientFrame.Rematch -> if (session.prompt is Prompt.GameOver && (f.nonce.isEmpty() || synchronized(lock) { offered } != null)) onRematch?.invoke(f.nonce)

@@ -8,6 +8,7 @@ import tc.engine.play.EndNote
 import tc.engine.play.Fx
 import tc.engine.play.GameDriver
 import tc.engine.play.HistoryEntry
+import tc.engine.play.RollLook
 import tc.engine.play.Prompt
 import tc.engine.play.Query
 import tc.engine.play.Reply
@@ -84,6 +85,7 @@ class RemoteSession private constructor(
     @Volatile override var fxListener: ((Fx, Prompt, ViewState) -> Unit)? = null
     @Volatile override var endListener: ((EndNote, Prompt, ViewState) -> Unit)? = null
     @Volatile override var diceListener: ((ViewState) -> Unit)? = null
+    @Volatile override var lookListener: ((RollLook) -> Unit)? = null
 
     private var logTo = 0
     private val log = ArrayList<String>()
@@ -182,7 +184,7 @@ class RemoteSession private constructor(
     }
     override val busy: String? get() = if (request == ClientFrame.Undo && prompt === Prompt.Starting) Tr.t("net.undoing") else null
     /** APP-117: how long animations and pauses last; only a match against the AI on this device takes it. */
-    fun setPace(pace: Double, endPauseMs: Int, diceAnimation: Boolean) = send(ClientFrame.Pace(pace, endPauseMs, diceAnimation))
+    fun setPace(pace: Double, endPauseMs: Int, diceAnimation: Boolean, leadMs: Int = 0) = send(ClientFrame.Pace(pace, endPauseMs, diceAnimation, leadMs))
 
     // ---------- the line (APP-107) ----------
     private fun listen(t: Transport) {
@@ -308,6 +310,7 @@ class RemoteSession private constructor(
                 else if (behind) { skipPause(); listener?.invoke(prompt) }
                 else l(f.note, prompt, view)
             }
+            is HostFrame.LookEvent -> { val l = lookListener; if (l != null && !behind) l(f.look) else skipDice() }
             HostFrame.DiceEvent -> { val l = diceListener; if (l != null) l(view) else skipDice() }
             is HostFrame.QueryReply -> answered(f)
             is HostFrame.Past -> add(f.news)

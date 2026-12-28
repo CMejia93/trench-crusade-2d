@@ -31,7 +31,7 @@ internal var GameDriver.pace: Double
         when (this) {
             is InteractiveSession -> this.pace = v
             is SeatDriver -> session.pace = v
-            is RemoteSession -> { remotePaces[this] = v; setPace(v, Settings.endPauseMs, Settings.diceAnimation) }
+            is RemoteSession -> { remotePaces[this] = v; setPace(v, Settings.endPauseMs, Settings.diceAnimation, Settings.leadMs) }
         }
     }
 
@@ -40,7 +40,16 @@ internal fun GameDriver.setEndPause(ms: Int) {
     when (this) {
         is InteractiveSession -> endPauseMs = ms
         is SeatDriver -> session.endPauseMs = ms
-        is RemoteSession -> setPace(pace, ms, Settings.diceAnimation)
+        is RemoteSession -> setPace(pace, ms, Settings.diceAnimation, Settings.leadMs)
+    }
+}
+
+/** APP-253: sets how long the dice wait for the camera ([Settings.leadMs]). */
+internal fun GameDriver.setLead(ms: Int) {
+    when (this) {
+        is InteractiveSession -> leadMs = ms
+        is SeatDriver -> session.leadMs = ms
+        is RemoteSession -> setPace(pace, Settings.endPauseMs, Settings.diceAnimation, ms)
     }
 }
 

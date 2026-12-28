@@ -476,15 +476,21 @@ class ActionTiming(val action: String) {
  * APP-51: [rollIds] are the ids of the rolls ([RollEvent.id]) made since the previous animation, the dice this one shows.
  * APP-93: they roll one at a time from the animation's start, as [beats] says, and take [diceMs] in all (0: no rolling dice).
  * APP-73, APP-93: [startAt] is the part of [ms] the dice take before the action itself starts ([FxTiming.actionT]); 0 for an action with no dice.
+ * APP-253: before the dice, or before the action when it has none, the camera glides for [leadMs], a part of [ms] and of every beat (0: it is there already).
  */
 @Serializable data class Fx(val id: Int, val motion: tc.engine.sim.Motion, val ms: Int, val byAi: Boolean, val text: String, val reaction: Boolean = false,
               val rollIds: List<Int> = emptyList(), val diceMs: Int = 0, val startAt: Float = 0f,
-              val beats: List<RollBeat> = emptyList()) {
-    /** How long the dice hold the action back (ms from the start of the animation). */
-    val waitMs: Int get() = if (startAt > 0f) diceMs else 0
+              val beats: List<RollBeat> = emptyList(), val leadMs: Int = 0) {
+    /** How long the camera and the dice hold the action back (ms from the start of the animation). */
+    val waitMs: Int get() = if (startAt > 0f) leadMs + diceMs else 0
     /** How long the action itself plays once its dice are done (ms). */
     val actMs: Int get() = ms - waitMs
+    /** APP-253: where a tap [elapsed] ms in takes it: while the camera glides, to the first dice (or the action); then as [FxTiming.skipTo]. */
+    fun skipTo(elapsed: Long): Int? = if (elapsed < leadMs) leadMs else FxTiming.skipTo(beats, elapsed)
 }
+
+/** APP-253: the models of a roll that no animation shows, for the camera: who rolls ([actor]) and against whom ([target]); null: nobody. */
+@Serializable data class RollLook(val actor: Int?, val target: Int?)
 
 /**
  * The end of an Activation as the player sees it: the engine's reason ([tc.engine.sim.ActivationEnd]), the model, whether it is the player's,
@@ -885,6 +891,8 @@ class InteractiveSession(
      * when the dice were rolled; the game then waits until they land ([skipDice] lands them at once). Null: no wait.
      */
     @Volatile override var diceListener: ((ViewState) -> Unit)? = null
+    /** APP-253: called [leadMs] before [diceListener] when the camera has somewhere else to go for that roll. */
+    @Volatile override var lookListener: ((RollLook) -> Unit)? = null
     private var rolledView: Views? = null
     @Volatile private var diceWait: Wait? = null
 
@@ -898,6 +906,8 @@ class InteractiveSession(
         fun asked()
         fun fx(fx: Fx)
         fun ended(note: EndNote)
+        /** APP-253: the camera goes to the roll that [dice] shows next. */
+        fun look(look: RollLook)
         fun dice()
     }
     private val watchers = copyOnWriteList<Watcher>()
@@ -924,6 +934,15 @@ class InteractiveSession(
      * the dice and the AI's choices are the same with any value, and headless simulations have no session and no wait.
      */
     @Volatile var endPauseMs = 1000
+    /**
+     * APP-253: how long the dice and the action wait for the camera (ms; 0, as in tests and simulations, for no wait): set by the screen, which knows whether
+     * its camera follows ([FxTiming.LEAD_MS]). Only waited when there is something to look at anew ([lead]); the game itself is the same with any value.
+     */
+    @Volatile var leadMs = 0
+    /** APP-253: the actor and the target the camera was last sent to; null when a question may have moved it since. */
+    private var lookedAt: RollLook? = null
+    /** APP-253: an action has been chosen and nothing of it has been shown yet. */
+    private var newAction = true
     @Volatile private var pauseWait: Wait? = null
     /** APP-212: the wait before each of the AI's actions (ms; 0 for none, which tests use). */
     @Volatile var aiBeatMs = AI_BEAT_MS
@@ -1458,6 +1477,7 @@ class InteractiveSession(
         if (l == null && watchers.isEmpty()) return
         val ms = if (!diceAnimation) 0 else FxTiming.sequence(listOf(span(last)), pace).lastOrNull()?.steps?.last()?.land ?: 0
         if (unseen || ms <= 0) return
+        lookFirst(last.actorId, last.targetId)
         showDice(rolledView ?: snapshot(), ms)
     }
     private fun span(r: RollEvent) = RollSpan(r.id, r.steps.map { it.dice.size }, rolledSteps[r.id] ?: 0)
@@ -1484,18 +1504,44 @@ class InteractiveSession(
         open.forEach { it.rolled = it.stages.size }
         val ms = if (!diceAnimation) 0 else FxTiming.sequence(spans, pace).lastOrNull()?.steps?.last()?.land ?: 0
         if (ms <= 0) return
+        open.lastOrNull().let { r -> if (r != null) lookFirst(r.actor.id, r.target.id) else loose.last().let { lookFirst(it.actorId, it.targetId) } }
         val before = injuryView?.takeIf { (r, _) -> r in open }?.second
         showDice(if (before == null) snapshot() else Views(before.own.copy(rolls = rollsFor(humanSide)), if (two) before.other.copy(rolls = rollsFor(1 - humanSide)) else before.other, before.board, before.deeds), ms)
+    }
+
+    /**
+     * APP-253: how long what comes next waits for the camera: [leadMs] when it is about other models than the last, or, with [dice], when they open
+     * an action (you may have looked round the table while you chose it); else 0. A move without dice does not wait: the camera walks along with its unit.
+     */
+    private fun lead(actor: Int?, target: Int?, dice: Boolean): Int {
+        val at = RollLook(actor, target?.takeIf { it >= 0 && it != actor })
+        val anew = at != lookedAt || dice && newAction
+        lookedAt = at
+        newAction = false
+        return if (anew && !unseen && pace > 0) leadMs.coerceAtLeast(0) else 0
+    }
+
+    /** APP-253: sends the camera to a roll that no animation shows, and waits until it is there or a tap ([skipDice]) ends the wait. */
+    private fun lookFirst(actor: Int?, target: Int?) {
+        if (actor == null && target == null) return
+        val ms = lead(actor, target, dice = true)
+        val l = lookListener
+        if (ms <= 0 || l == null && watchers.isEmpty()) return
+        val look = lookedAt ?: return
+        awaitScreen(l, ms) { l?.invoke(look); watchers.forEach { it.look(look) } }
     }
 
     /** Shows [vs] while the dice of its last rolls come down, for [ms] or until they are skipped. */
     private fun showDice(vs: Views, ms: Int) {
         val l = diceListener
         views = vs; val v = vs.own
-        val wait = waitFor(0, l)
+        awaitScreen(l, ms) { l?.invoke(v); watchers.forEach { it.dice() } }
+    }
+    /** Tells the screens with [tell] and waits [ms], or until they are done ([skipDice]). [local]: this device's own listener. */
+    private fun awaitScreen(local: Any?, ms: Int, tell: () -> Unit) {
+        val wait = waitFor(0, local)
         diceWait = wait
-        l?.invoke(v)
-        watchers.forEach { it.dice() }
+        tell()
         val w0 = nanoTime()
         try { wait.latch.await(ms.toLong()) } catch (_: InterruptedException) { throw Stop() } finally { diceWait = null; timing?.let { it.waits += msSince(w0) } }
         if (stopped) throw Stop()
@@ -1548,6 +1594,11 @@ class InteractiveSession(
         if (test != null && !tested) awaitLooseDice(taken)
         val rolls = if (test == null || tested) taken else taken.filter { it.id > test.id }
         taken.lastOrNull()?.let { rollMark = it.id }
+        // APP-253: an Activation is the camera's own time: nothing rolls or acts while it plays
+        val target = when (m) { is tc.engine.sim.Motion.Strike -> m.target; is tc.engine.sim.Motion.Special -> m.target; else -> null }
+        val dice = m !is tc.engine.sim.Motion.Activate && diceAnimation && rolls.isNotEmpty()
+        val lead = lead(m.actor, target, dice || m is tc.engine.sim.Motion.Strike).takeIf { m !is tc.engine.sim.Motion.Activate } ?: 0
+        if (m is tc.engine.sim.Motion.Activate) newAction = true
         if (unseen) return
         timing?.let { if (it.toFirstMotion < 0) it.toFirstMotion = msSince(answeredAt) }
         val l = fxListener
@@ -1565,10 +1616,10 @@ class InteractiveSession(
         val own = (base * 1.1 * 1.25 * pace).toInt()
         // APP-93, APP-130: every action follows its dice, which roll one test at a time, each step for as long as it has dice
         val shown = if (m is tc.engine.sim.Motion.Activate) emptyList() else rolls
-        val beats = if (!diceAnimation) emptyList() else FxTiming.sequence(shown.map { span(it) }, pace)
-        val diceMs = beats.lastOrNull()?.end ?: 0
-        val ms = diceMs + own
-        if (ms <= 0) return
+        val beats = if (!diceAnimation) emptyList() else FxTiming.sequence(shown.map { span(it) }, pace, lead)
+        val diceMs = beats.lastOrNull()?.let { it.end - lead } ?: 0
+        if (diceMs + own <= 0) return
+        val ms = lead + diceMs + own
         // the prompt of a seat that was asked stays open while its own model acts, or a reaction to it; before anything else the seat watches
         val asked = open.seat ?: humanSide
         if (actorSide != asked && !reactionFor(asked) && prompt !== Prompt.Watching) prompt = Prompt.Watching
@@ -1577,7 +1628,7 @@ class InteractiveSession(
         // APP-42: the shooter's kick and muzzle flash wait for the moment its first shot is launched
         val timed = if (m is tc.engine.sim.Motion.Strike && m.fx.kind.ranged)
             m.copy(fx = m.fx.copy(launchAt = Projectiles.launchAt(m, v, state.board, own, id))) else m
-        val told = Fx(id, timed, ms, byAi, text, reaction, shown.map { it.id }, diceMs, startAt = diceMs.toFloat() / ms, beats = beats)
+        val told = Fx(id, timed, ms, byAi, text, reaction, shown.map { it.id }, diceMs, startAt = (lead + diceMs).toFloat() / ms, beats = beats, leadMs = lead)
         val fx = if (two) told.told(langOf(humanSide)) else told
         // a latch rather than a sleep so the UI can cut the wait short (skipFx); set before the listener so a skip from it is not lost
         val wait = waitFor(fx.id, l)
@@ -1917,7 +1968,7 @@ class InteractiveSession(
             if (known == null || side !in seats || replay.getOrNull(replayAt)?.answer !is Action) return null
             return recorded(side) { it is Action }?.let { KnownAction(it as Action, true) }
         }
-        override fun action(side: Int, legal: List<Action>, think: () -> Action): Action = if (side in seats && legal.size > 1) think() else noted(legal.size > 1, think)
+        override fun action(side: Int, legal: List<Action>, think: () -> Action): Action = (if (side in seats && legal.size > 1) think() else noted(legal.size > 1, think)).also { newAction = true }
     }
 
     /** Opens a prompt for [seat] and waits for an answer of that seat that `valid` accepts; anything else is ignored. A replayed game answers from its record first. */
@@ -1936,6 +1987,8 @@ class InteractiveSession(
         awaitLooseDice()   // APP-73: the next choice waits for a Success Roll no animation showed
         answers.clear()
         if (conceded != null) throw GivenUp()
+        // APP-253: the camera goes to the model a question is about, so what follows the answer waits for it to come back
+        if (p !is Prompt.PickAction && CameraFocus.focusOf(p, viewFor(seat), 0.0, 0.0) != null) lookedAt = null
         mark = markNow(seat)
         publish(p, seat)
         runCatching { onAsked?.invoke() }   // as onAnswered
@@ -2002,7 +2055,7 @@ class InteractiveSession(
 
     private fun again(seed: Long, replay: List<Step>, known: List<Pick>? = null): InteractiveSession {
         val n = InteractiveSession(data, mine, theirs, scenario, seed, humanSide, aiStyle, manualDeploy, blessingPrompts, replay, seats, startOptions.takeIf { replay.isNotEmpty() }, known = known)
-        n.pace = pace; n.diceAnimation = diceAnimation; n.endPauseMs = endPauseMs; n.aiBeatMs = aiBeatMs
+        n.pace = pace; n.diceAnimation = diceAnimation; n.endPauseMs = endPauseMs; n.leadMs = leadMs; n.aiBeatMs = aiBeatMs
         for (side in seats) n.options(side).copySettings(options(side))
         return n
     }

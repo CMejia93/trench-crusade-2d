@@ -244,8 +244,8 @@ internal class DiceClock(start: Long, val beat: tc.engine.play.RollBeat, private
     var start by mutableStateOf(start)
     fun tap() = onTap()
     /** When its first dice start rolling, when its last ones land, and when what follows them starts. */
-    fun begins(): Long = start + (beat.steps.firstOrNull()?.start ?: 0)
-    fun end(): Long = start + (beat.steps.lastOrNull()?.land ?: 0)
+    fun begins(): Long = start + (beat.steps.firstOrNull()?.start ?: beat.end)   // APP-253: with no steps, once the camera is there
+    fun end(): Long = start + (beat.steps.lastOrNull()?.land ?: beat.end)
     fun over(): Long = start + beat.end
     fun begun(step: Int, now: Long): Boolean = beat.steps.getOrNull(step)?.let { now >= start + it.start } ?: true
     fun settled(step: Int, now: Long): Boolean = beat.steps.getOrNull(step)?.let { now >= start + it.land } ?: true
@@ -274,7 +274,7 @@ internal class DiceClocks {
         val now = uptimeMillis()
         val still = tc.engine.play.RollBeat(e.id, emptyList(), 0)
         val clock = when {
-            fx != null && fxStart != null && e.id in fx.rollIds -> DiceClock(fxStart, fx.beats.firstOrNull { it.rollId == e.id } ?: still) { onTap(e) }
+            fx != null && fxStart != null && e.id in fx.rollIds -> DiceClock(fxStart, if (fx.beats.isEmpty()) tc.engine.play.RollBeat(e.id, emptyList(), fx.leadMs) else fx.beats.firstOrNull { it.rollId == e.id } ?: still) { onTap(e) }
             !Settings.diceAnimation || e.id <= view.rollsSettled -> DiceClock(now, still)
             else -> DiceClock(now, tc.engine.play.FxTiming.sequence(listOf(tc.engine.play.RollSpan(e.id, e.steps.map { it.dice.size }, before?.steps ?: 0)), Settings.pace).firstOrNull() ?: still) { onTap(e) }
         }

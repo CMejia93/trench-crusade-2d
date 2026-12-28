@@ -75,7 +75,8 @@ object CameraDirector {
 
     /** Follow an action: a move frames its start and end, centred on the end; an attack or an ACTION with a target the middle of both; anything else the model. */
     fun forFx(fx: Fx, view: ViewState): Shot? {
-        val ms = minOf(450, maxOf(0, fx.ms / 2))
+        // APP-253: the camera is there before the dice roll
+        val ms = if (fx.leadMs > 0) minOf(FxTiming.GLIDE_MS, fx.leadMs) else minOf(450, maxOf(0, fx.ms / 2))
         fun model(id: Int) = view.models.firstOrNull { it.id == id }
         fun at(id: Int) = model(id)?.pos?.let { cell(it) }
         fun points(a: Int, b: Int) = listOfNotNull(model(a), model(b)).map { point(it) }
@@ -95,6 +96,12 @@ object CameraDirector {
             is Motion.Special -> { val a = at(m.actor); val t = if (m.target >= 0 && m.target != m.actor) at(m.target) else null; if (a != null && t != null) mid(a, t).copy(points = points(m.actor, m.target)) else a?.let { single(it) } }
             is Motion.Activate -> at(m.actor)?.let { single(it) }
         }
+    }
+
+    /** APP-253: a roll no animation shows ([RollLook]): the model that rolls, with the ground round it, or it and its target. */
+    fun forRoll(look: RollLook, view: ViewState): Shot? {
+        val on = listOfNotNull(look.actor, look.target).distinct().mapNotNull { id -> view.models.firstOrNull { it.id == id && it.pos.x >= 0 } }
+        return when (on.size) { 0 -> null; 1 -> forPrompt(on[0]); else -> forAim(on[0], on[1]) }
     }
 
     /**

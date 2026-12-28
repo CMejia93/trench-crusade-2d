@@ -91,6 +91,24 @@ class RoomHostTest : NetMatches() {
         room.host.session!!.stopAndWait(); s.stopAndWait()
     }
 
+    @Test fun `APP-253 the host's wait for the camera holds for both`() {
+        val room = Room(0); val (_, h, c) = room.open()
+        c.setPace(1.0, 0, true, 700); h.setPace(1.0, 0, true, 450); wait("the host sets it") { room.host.session!!.leadMs == 450 }
+        val leads = List(2) { java.util.concurrent.CopyOnWriteArrayList<Int>() }; val looks = java.util.concurrent.atomic.AtomicInteger()
+        for ((i, d) in listOf(h, c).withIndex()) {
+            d.fxListener = { f, _, _ -> if (f.motion !is tc.engine.sim.Motion.Activate) leads[i] += f.leadMs; d.skipFx(f.id) }
+            d.lookListener = { looks.incrementAndGet(); d.skipDice() }
+        }
+        // the dice of a room are its own each time: on until both have seen the camera go first, and a roll with no animation was announced
+        var n = 0
+        while (n < 3000 && h.prompt !is Prompt.GameOver && (leads.any { 450 !in it } || looks.get() == 0)) { n += 100; play(room.host, h, c, n) }
+        assertEquals(450, room.host.session!!.leadMs)
+        for (l in leads) assertTrue(450 in l && l.all { it == 0 || it == 450 }, "$l")
+        assertTrue(looks.get() > 0, "a roll with no animation was announced")
+        room.host.leave(); wait("the end") { h.prompt is Prompt.GameOver }
+        room.host.session!!.stopAndWait()
+    }
+
     @Test fun `a saved match goes on, also when the guest's line comes first`() {
         val a = Room(0); val (_, h, c) = a.open()
         play(a.host, h, c, 25)

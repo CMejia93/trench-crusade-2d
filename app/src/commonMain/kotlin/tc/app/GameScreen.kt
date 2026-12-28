@@ -156,21 +156,25 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     var play by remember { mutableStateOf<FxPlay?>(null) }
     // Why the last Activation ended (the engine's reason): shown over the map while the game waits, then for a moment more.
     var endNote by remember { mutableStateOf<EndNote?>(null) }
+    // APP-253: the roll with no animation the camera is on its way to; its dice come once it is there
+    var look by remember { mutableStateOf<tc.engine.play.RollLook?>(null) }
+    var looseDice by remember { mutableStateOf(0) }   // how many such rolls have been shown
     // APP-239: the timings of a match played elsewhere (a game on this device clocks its own answers, APP-39)
     val clock = remember(s) { if (s.local == null) AnswerClock { TableTrial.answered() } else null }
     DisposableEffect(s) {
         // a new session (undo, restart) replaces the old one: show its state, not the old prompt
-        snap = Snap(s.prompt, s.view, snap.n + 1); play = null; endNote = null
+        snap = Snap(s.prompt, s.view, snap.n + 1); play = null; endNote = null; look = null
         s.setEndPause(Settings.endPauseMs)
         clock?.asked(uptimeMillis(), s.prompt)
-        val listener: (Prompt) -> Unit = { p -> clock?.asked(uptimeMillis(), p); postToUi { snap = Snap(p, s.view, snap.n + 1) } }
+        val listener: (Prompt) -> Unit = { p -> clock?.asked(uptimeMillis(), p); postToUi { snap = Snap(p, s.view, snap.n + 1); look = null } }
         // Each move or attack: show the new state and play its animation; the game thread waits for it.
-        val fxListener: (tc.engine.play.Fx, Prompt, ViewState) -> Unit = { f, p, v -> clock?.news(uptimeMillis(), f.motion::class.simpleName.orEmpty()); postToUi { snap = Snap(p, v, snap.n + 1); play = FxPlay(f, uptimeMillis()); endNote = null } }
+        val fxListener: (tc.engine.play.Fx, Prompt, ViewState) -> Unit = { f, p, v -> clock?.news(uptimeMillis(), f.motion::class.simpleName.orEmpty()); postToUi { snap = Snap(p, v, snap.n + 1); play = FxPlay(f, uptimeMillis()); endNote = null; look = null } }
         // APP-73: a Success Roll with no animation (a failed Dash): its dice roll while the game thread waits for them
-        val diceListener: (ViewState) -> Unit = { v -> clock?.news(uptimeMillis(), "dice"); postToUi { snap = Snap(s.prompt, v, snap.n + 1) } }
+        val diceListener: (ViewState) -> Unit = { v -> clock?.news(uptimeMillis(), "dice"); postToUi { snap = Snap(s.prompt, v, snap.n + 1); look = null; looseDice++ } }
+        val lookListener: (tc.engine.play.RollLook) -> Unit = { l -> clock?.news(uptimeMillis(), "look"); postToUi { look = l } }
         // An Activation ended: the game thread waits endPauseMs (a tap skips it) before the next one starts.
-        val endListener: (tc.engine.play.EndNote, Prompt, ViewState) -> Unit = { n, p, v -> clock?.news(uptimeMillis(), "end"); postToUi { snap = Snap(p, v, snap.n + 1); endNote = n } }
-        s.listener = listener; s.fxListener = fxListener; s.diceListener = diceListener; s.endListener = endListener
+        val endListener: (tc.engine.play.EndNote, Prompt, ViewState) -> Unit = { n, p, v -> clock?.news(uptimeMillis(), "end"); postToUi { snap = Snap(p, v, snap.n + 1); endNote = n; look = null } }
+        s.listener = listener; s.fxListener = fxListener; s.diceListener = diceListener; s.lookListener = lookListener; s.endListener = endListener
         if (s.prompt == Prompt.Starting && !s.running) s.start()
         // APP-121: take off only this screen's own listeners. For a moment two screens can show one session (the Quick match screen turns into
         // the match while the next screen comes in); when the old one went, it took the new one's listeners with it, the screen never saw
@@ -180,6 +184,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
             if (s.fxListener === fxListener) s.fxListener = null
             if (s.endListener === endListener) s.endListener = null
             if (s.diceListener === diceListener) s.diceListener = null
+            if (s.lookListener === lookListener) s.lookListener = null
         }
     }
     // APP-211: a match that is over has nothing to load any more
@@ -198,11 +203,11 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         diceClocks.see(snap.view, play?.fx, play?.startedAt)
         snap.view.rolls.forEach { e -> diceClocks[e]?.let { if (play?.fx?.rollIds?.contains(e.id) == true) sounds.known(it) else sounds.dice(it) } }
     }
-    /** APP-73, APP-93: a tap lands the dice rolling now, or ends the pause on their result: the animation jumps there. False when its dice are done. */
+    /** APP-73, APP-93: a tap lands the dice rolling now, or ends the pause on their result (APP-253: or the wait for the camera): the animation jumps there. False when its dice are done. */
     fun tapDice(p: FxPlay): Boolean {
         val now = uptimeMillis()
         if (now - p.startedAt >= p.fx.waitMs) return false
-        val to = tc.engine.play.FxTiming.skipTo(p.fx.beats, now - p.startedAt) ?: return false
+        val to = p.fx.skipTo(now - p.startedAt) ?: return false
         diceClocks.move(p.fx.rollIds, now - to)
         play = FxPlay(p.fx, now - to)
         return true
@@ -220,6 +225,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     /** Lands the dice the action waits for, if any. */
     fun landDice(): Boolean {
         play?.let { if (tapDice(it)) return true }
+        if (look != null) { look = null; s.skipDice(); return true }   // APP-253: straight to the dice
         val now = uptimeMillis()
         val c = snap.view.rolls.lastOrNull { it.success || it.open }?.let { diceClocks[it] }?.takeIf { it.rolling(now) } ?: return false
         c.tap(); return true
@@ -230,15 +236,16 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     LaunchedEffect(play) { if (!begun) { kotlinx.coroutines.delay(diceLeft(play).coerceAtLeast(0)); begun = true } }
     val acting = play != null
     // APP-88: a Success Roll with no animation (a failed Dash) still rolling: the bar waits for it
-    var diceRolling by remember { mutableStateOf(false) }
+    var diceFalling by remember { mutableStateOf(false) }
     LaunchedEffect(snap.n) {
         val now = uptimeMillis()
         val c = snap.view.rolls.lastOrNull { it.success || it.open }?.let { diceClocks[it] }?.takeIf { it.rolling(now) }
-        diceRolling = c != null
+        diceFalling = c != null
         // one wait to when its last dice land (a tap that lands them early sends a new snapshot, which restarts this)
         if (c != null) kotlinx.coroutines.delay((c.end() - now).coerceIn(0L, 10_000L))
-        diceRolling = false
+        diceFalling = false
     }
+    val diceRolling = diceFalling || look != null
     LaunchedEffect(acting || diceRolling) { onBusy(acting || diceRolling) }
     // APP-187: your turn starts with a model selected, but the note of how the opponent's Activation ended keeps the action bar's place for a moment, or until a tap
     var noteHold by remember { mutableStateOf(false) }
@@ -312,6 +319,20 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     // APP-140: the game waits (the opponent's next action, the pause after an Activation) while the pause screen is open
     DisposableEffect(s, menuOpen && hudLayout) { s.paused = menuOpen && hudLayout && online == null; onDispose { s.paused = false } }
     LaunchedEffect(hudLayout, prompt) { if (hudLayout) promptOpen = true }
+    // APP-253: an action, or a roll without one, closes what lies open over the table before it plays. A question to answer, the pause screen and the roll
+    // strip stay, and so does the unit's sheet in the list of the wide PC window, which covers nothing.
+    val stripFrom = remember { longArrayOf(0L) }   // when the roll strip may come: with no camera to wait for, once a panel has slid away
+    fun closePanels() {
+        if (statId != null || sheetId != null && !pcNow[0] || historyOpen || deedsOpen || explainItems != null) stripFrom[0] = uptimeMillis() + SLIDE_MS
+        statId = null; if (!pcNow[0]) sheetId = null
+        historyOpen = false; deedsOpen = false; explainItems = null
+    }
+    LaunchedEffect(play?.fx?.id) { if (play != null) closePanels() }
+    LaunchedEffect(look) { if (look != null) closePanels() }
+    LaunchedEffect(looseDice) { if (looseDice > 0) closePanels() }
+    // the camera switched on or off in Options, over the match
+    val leadSet = remember(s) { intArrayOf(Settings.leadMs) }
+    LaunchedEffect(s, optionsOpen) { if (!optionsOpen && leadSet[0] != Settings.leadMs) { leadSet[0] = Settings.leadMs; s.setLead(Settings.leadMs) } }
     // APP-121: a game stopped by an error is kept as the last crash too, so Options > About can still copy it after the match is left
     LaunchedEffect(prompt) { (prompt as? Prompt.Failed)?.let { platform.saveCrash("game", it.details) } }
     var lastDashFor by remember { mutableStateOf<Int?>(null) }              // a Dash step was just taken by this unit: its next step is a Dash too
@@ -1019,6 +1040,8 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     // `asked` is the last question; `theirTurn` whether the opponent has acted (not merely reacted) since you last chose a model or an ACTION.
     val asked = remember { arrayOfNulls<Prompt>(1) }
     val theirTurn = remember { booleanArrayOf(true) }
+    val activation = remember { arrayOfNulls<Pair<Int, Int>>(1) }   // APP-253: the last Activation of yours the camera went to: its number and its model
+    val stoodOn = remember { arrayOfNulls<Int>(1) }                 // APP-253: the model the camera was locked on just before
     val lastSeen = remember { intArrayOf(-1, -1) }   // APP-187: the Turn and the Activation at your last choice (with animations off nothing plays that would set `theirTurn`)
     LaunchedEffect(play?.fx?.id) { play?.fx?.let { if (it.byAi && !it.reaction) theirTurn[0] = true } }
     LaunchedEffect(prompt, acting) {
@@ -1027,6 +1050,12 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         val go = CameraFocus.moves(prompt, asked[0], passed)
         asked[0] = prompt
         if (prompt is Prompt.PickModel || prompt is Prompt.PickAction) { theirTurn[0] = false; lastSeen[0] = view.turn; lastSeen[1] = view.activationNo }
+        // APP-253: an Activation of yours starts: the camera goes to its model once, unless it is there already
+        if (prompt is Prompt.PickAction) {
+            val now = view.activationNo to prompt.active.id; val starts = CameraFocus.starts(now, activation[0], stoodOn[0])
+            activation[0] = now
+            if (starts && Settings.cameraFollow) view.model(prompt.active.id)?.takeIf { it.pos.x >= 0 }?.let { cam.show(tc.engine.play.CameraDirector.forPrompt(it)) }
+        }
         if (!go) return@LaunchedEffect
         // the 2D map starts on the whole field: before it is laid out the camera looks at the middle
         val c = focusCtl.centre?.invoke() ?: androidx.compose.ui.geometry.Offset(s.state.board.width / 2f, s.state.board.height / 2f)
@@ -1077,9 +1106,10 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     // APP-237: the model the camera stays on; ⤢ and ⟲ free it until the next pick or the next action
     val lastLock = remember { arrayOfNulls<Int>(1) }
     val lockId = if (!Settings.cameraFollow) null else lockOn(play?.fx, prompt, previewId, lastLock[0])
-    SideEffect { lastLock[0] = lockId; cam.locked = lockId != null }
+    SideEffect { lastLock[0] = lockId; cam.locked = lockId != null; if (prompt !is Prompt.PickAction) stoodOn[0] = lockId?.takeIf { !cam.freed } }
     LaunchedEffect(prompt, previewId) { if (prompt is Prompt.PickModel || prompt is Prompt.PickAction) cam.freed = false }
     val lastFx = remember { arrayOfNulls<Fx>(1) }
+    LaunchedEffect(look) { look?.let { l -> if (Settings.cameraFollow) tc.engine.play.CameraDirector.forRoll(l, view)?.let { cam.show(it) } } }   // APP-253
     LaunchedEffect(play?.fx?.id) { play?.fx?.let { f -> if (lastFx[0]?.let { tc.engine.play.CameraDirector.goesOn(it, f) } != true) cam.freed = false; lastFx[0] = f } }
     val hoverTo = hoverCell?.takeIf { hoverMode != null && it in hoverMode.cells }
     val hoverRoute: tc.engine.play.Reply.Route? = rememberAsk(s, prompt, hoverTo, hoverMode?.dash, initial = null) {
@@ -1878,7 +1908,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                 modifier = Modifier.align(Alignment.TopEnd).padding(end = camX, top = camY).hudRect("hud-camera", hudRects, density),
             )
             // APP-49, APP-131: the newest roll as a compact strip at the top centre of the screen, in the roller's colour
-            HudRolls(view, screenW, !wide, clockOf = { e -> diceClocks.of(e, view, play?.fx, play?.startedAt) }, onShown = { rollOn = it },
+            HudRolls(view, screenW, !wide, clockOf = { e -> diceClocks.of(e, view, play?.fx, play?.startedAt) }, onShown = { rollOn = it }, gliding = look != null, comesAfter = { if (Settings.leadMs > 0) 0L else 100L }, notBefore = { stripFrom[0] },
                 topFor = { w -> val r = hudRects.rects
                     HudLayout.rollTop(screenW, w, r["hud-top"]?.right?.dp, r["hud-top"]?.bottom?.dp, r["hud-camera"]?.left?.dp, r["hud-camera"]?.bottom?.dp, !wide, counterUnder) },
                 onPull = { historyModel = null; historyOpen = true },
@@ -1925,13 +1955,14 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
 
 /**
  * APP-49, APP-131: the newest roll as a compact [RollStrip] at the top centre of the screen ([topFor] gives its top for its width: beside the ☰ row and
- * the camera bar when it fits between them, else under them), read 100 ms after the roll so the camera has started its glide. Its dice roll in step
+ * the camera bar when it fits between them, else under them), which comes with its first dice, once the camera is there (APP-253; [gliding]: it is on its way to a roll with no animation; [comesAfter] ms after the roll, and not before the time [notBefore]). Its dice roll in step
  * with the action (APP-51, [clockOf]); it hides 2.5 s after they land. A tap while they roll lands them at once, one while the game shows their result
  * goes on (APP-93); after that a tap pins it and shows the full [RollCard], a second tap or ✕ closes it. Shown once per roll; the rolls of one action take
  * turns. APP-209: the hit of an attack that asks something stays until the attack goes on. [onShown] tells the screen whether it shows (the calculation bars start under it).
  */
 @Composable
 private fun BoxScope.HudRolls(view: ViewState, screenW: androidx.compose.ui.unit.Dp, portrait: Boolean, clockOf: (tc.engine.sim.RollEvent) -> DiceClock, onShown: (Boolean) -> Unit,
+                              gliding: Boolean, comesAfter: () -> Long, notBefore: () -> Long,
                               topFor: (androidx.compose.ui.unit.Dp) -> androidx.compose.ui.unit.Dp, onPull: () -> Unit, modifier: Modifier) {
     val last = view.rolls.lastOrNull()
     val latestClock by rememberUpdatedState(clockOf)
@@ -1941,7 +1972,10 @@ private fun BoxScope.HudRolls(view: ViewState, screenW: androidx.compose.ui.unit
         if (last == null) return@LaunchedEffect
         // APP-209: the attack ended with no more dice, so the newest roll is one from before it
         shown?.let { if (it.open && last.id < it.id) { if (!pinned) shown = null; return@LaunchedEffect } }
-        kotlinx.coroutines.delay(100)
+        // APP-253: the strip of an earlier roll makes way while the camera glides to this one
+        if (!pinned && shown?.id != last.id && latestClock(last).let { it.begins() > uptimeMillis() + SLIDE_MS }) shown = null
+        kotlinx.coroutines.delay(comesAfter())
+        waitUntil(notBefore)
         val now = uptimeMillis()
         for (r in view.rolls.filter { it === last || latestClock(it).rolling(now) }) {
             val clock = latestClock(r)
@@ -1955,6 +1989,7 @@ private fun BoxScope.HudRolls(view: ViewState, screenW: androidx.compose.ui.unit
         kotlinx.coroutines.delay(2500)
         if (shown === last && !pinned) shown = null
     }
+    LaunchedEffect(gliding) { if (gliding && !pinned && shown?.open != true) shown = null }
     LaunchedEffect(shown != null) { onShown(shown != null) }
     // APP-84: the strip slides in from the top and back out, showing its last roll while it goes
     val e = rememberLast(shown) ?: return
