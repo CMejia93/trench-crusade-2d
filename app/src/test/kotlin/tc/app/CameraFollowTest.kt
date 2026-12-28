@@ -52,7 +52,7 @@ class CameraFollowTest {
         rule.setContent {
             val view = ViewState(1, 4, "I", listOf(ModelView(1, 'A', "m1", true, Pos(spot.x.toInt(), spot.y.toInt()), Status.ACTIVE, 0, 6, false, 10, atX = spot.x, atY = spot.y)), 0, 0, emptyList(), emptyList(), null)
             cam.locked = lock != null
-            BoardPane(board, view, emptyMap(), emptySet(), null, false, cam, Modifier.size(300.dp).testTag("map"), { _, _, _ -> },
+            BoardPane(board, view, emptyMap(), emptySet(), null, cam, Modifier.size(300.dp).testTag("map"), { _, _, _ -> },
                 fx = playing?.first, fxStart = playing?.second, focus = focus, lock = lock.takeUnless { cam.freed })
         }
         run(100)

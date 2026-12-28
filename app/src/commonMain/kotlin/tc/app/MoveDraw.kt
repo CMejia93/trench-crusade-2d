@@ -76,15 +76,15 @@ internal fun DrawScope.drawAimLine(l: AimLine, c: Float) {
 
 /**
  * What the active model can reach in the mode that is on, or null with it off (APP-260). One range at a time (APP-259): a Retreat is not
- * drawn beside a Move or Dash. [classic]: that layout has no Retreat button, so its Retreat range stays drawn with them.
+ * drawn beside a Move or Dash.
  */
-internal fun rangeOf(p: Prompt.PickAction, mode: MoveCtl, classic: Boolean = false): RangeDraw? {
+internal fun rangeOf(p: Prompt.PickAction, mode: MoveCtl): RangeDraw? {
     if (mode == MoveCtl.OFF) return null
     val r = p.reach
     val dash = mode == MoveCtl.DASH
     val retreat = mode == MoveCtl.RETREAT
     val own = when { dash -> RangeArea(Overlay.DASH, r.dash); retreat -> RangeArea(Overlay.RETREAT, r.retreat); else -> RangeArea(Overlay.MOVE, r.move) }
-    val areas = listOfNotNull(if (classic && !retreat) RangeArea(Overlay.RETREAT, r.retreat) else null, own).filter { it.loops.isNotEmpty() }
+    val areas = listOf(own).filter { it.loops.isNotEmpty() }
     val cells = (if (dash) p.dashCells else if (retreat) p.retreatCells else p.moveCells) + p.active.pos
     return RangeDraw(areas, if (dash) r.dashPoints else emptyList(), RangeShape.climbMarks(blockedClimbs(p, dash).keys, cells))
 }

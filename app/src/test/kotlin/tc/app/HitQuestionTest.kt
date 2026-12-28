@@ -36,7 +36,7 @@ class HitQuestionTest {
     @get:Rule val rule = createComposeRule()
     private var session: InteractiveSession? = null
 
-    @Before fun settings() { Settings.load(ApplicationProvider.getApplicationContext()); Settings.setHudLayout(true) }
+    @Before fun settings() { Settings.load(ApplicationProvider.getApplicationContext()) }
     @After fun stop() { session?.stop() }
 
     /** A match that waits, with the moments of an attack told to the screen by hand. */

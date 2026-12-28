@@ -42,7 +42,6 @@ class RangeDrawTest {
         assertEquals(listOf(Overlay.DASH), rangeOf(melee, MoveCtl.DASH)!!.areas.map { it.kind })
         assertEquals(listOf(Overlay.RETREAT), rangeOf(melee, MoveCtl.RETREAT)!!.areas.map { it.kind })
         assertTrue(RangeArea(Overlay.RETREAT, box(1)).color != RangeArea(Overlay.DASH, box(1)).color)
-        assertEquals("the Classic layout has no Retreat button", listOf(Overlay.RETREAT, Overlay.MOVE), rangeOf(melee, MoveCtl.MOVE, classic = true)!!.areas.map { it.kind })
     }
 
     @Test fun aRetreatRangeIsDrawnToo() =

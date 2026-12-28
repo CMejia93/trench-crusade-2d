@@ -40,7 +40,7 @@ class FullPanelTest {
     private var session: InteractiveSession? = null
     private val panels = listOf("hud-sheet", "hud-history", "hud-forces")
 
-    @Before fun settings() { Settings.load(ApplicationProvider.getApplicationContext()); Settings.setHudLayout(true) }
+    @Before fun settings() { Settings.load(ApplicationProvider.getApplicationContext()) }
     @After fun stop() { session?.stop(); Settings.setLanguage("auto") }
 
     private fun nodes(tag: String) = rule.onAllNodesWithTag(tag, useUnmergedTree = true)

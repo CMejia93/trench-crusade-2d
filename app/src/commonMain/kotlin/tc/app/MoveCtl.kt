@@ -24,10 +24,6 @@ internal fun nextCtl(p: Prompt.PickAction, now: MoveCtl): MoveCtl {
     return (1..cycle.size).map { cycle[(at + it) % cycle.size] }.first { canCtl(p, it) }
 }
 
-/** The Classic layout has its own two chips and no off: it starts on the Move, else the Dash, else the Retreat. */
-internal fun classicCtl(p: Prompt.PickAction, chosen: MoveCtl): MoveCtl =
-    openCtl(p, chosen).takeIf { it != MoveCtl.OFF } ?: listOf(MoveCtl.MOVE, MoveCtl.DASH, MoveCtl.RETREAT).firstOrNull { canCtl(p, it) } ?: MoveCtl.OFF
-
 /**
  * APP-259, APP-260: the text key saying why a tap on [cell], away from the reach of [mode], does nothing, or null when the usual
  * "out of reach" says it. In melee getting away takes a Retreat (Rulebook p.18).

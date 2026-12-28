@@ -56,12 +56,6 @@ internal fun GameDriver.setLead(ms: Int) {
 /** The timings of the actions so far (APP-39); none for a game played elsewhere. */
 internal fun GameDriver.timingsNow(): List<ActionTiming> = local?.timings?.toList().orEmpty()
 
-/** Takes the point attack or spell [id] at [at] when it is legal, as [InteractiveSession.shootPoint]. */
-internal fun GameDriver.shootPoint(id: String, at: Pos, sin: Int) {
-    if (this is InteractiveSession) { shootPoint(id, at, sin); return }
-    query(Ask.pointAim(id, at, sin)) { pv -> pv.action?.let { act(it) } }
-}
-
 /** Asks the game and calls [done] with the answer, at once or when it comes; an error in the question is dropped, as the screen did before. */
 internal fun <R> GameDriver.ask(ask: Ask<R>, done: (R) -> Unit) { runCatching { query(ask, done) } }
 

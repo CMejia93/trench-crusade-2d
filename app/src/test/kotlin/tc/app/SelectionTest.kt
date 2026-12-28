@@ -57,7 +57,7 @@ class SelectionTest {
     private var session: InteractiveSession? = null
     private val keep = ScreenKeep().apply { hd = false }
 
-    @Before fun settings() { Settings.load(ApplicationProvider.getApplicationContext()); Settings.setHudLayout(true) }
+    @Before fun settings() { Settings.load(ApplicationProvider.getApplicationContext()) }
     @After fun stop() { session?.stop() }
 
     private fun until(what: String, ok: () -> Boolean) {

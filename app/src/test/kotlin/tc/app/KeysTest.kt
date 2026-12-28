@@ -76,7 +76,6 @@ class KeysTest {
     }
 
     @Test @Config(qualifiers = "w1280dp-h720dp-land") fun aWidePcWindowHasTheForcesAndTheRollHistoryAtItsSides() {
-        Settings.setHudLayout(true)
         val s = start()
         await("picking a model") { s.prompt is Prompt.PickModel }
         rule.onNodeWithTag("pc.roster", useUnmergedTree = true).assertExists()

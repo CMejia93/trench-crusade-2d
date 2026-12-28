@@ -15,7 +15,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -42,7 +41,6 @@ import tc.engine.play.InteractiveSession
 import tc.engine.play.LogText
 import tc.engine.play.ModelView
 import tc.engine.play.Option
-import tc.engine.play.OddsView
 import tc.engine.play.Prompt
 import tc.engine.play.ViewState
 import tc.engine.sim.Action
@@ -244,81 +242,7 @@ internal fun RollCard(e: RollEvent, view: ViewState) {
     }
 }
 
-/**
- * The right-hand panel: dice results only, newest first. The event log is a tab in the left panel. APP-51: while the newest roll's dice roll
- * ([clockOf]) it shows as the rolling [RollStrip] on top, then as its full card.
- */
-@Composable
-internal fun LogPanel(view: ViewState, previewId: Int?, preview: tc.engine.play.Preview?, modifier: Modifier, clockOf: ((RollEvent) -> DiceClock)? = null, onAllRolls: (() -> Unit)? = null) {
-    Column(modifier.background(P.iron).border(1.dp, P.hair)) {
-        Row(Modifier.fillMaxWidth().height(36.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(if (previewId != null) "\uD83D\uDC41" else "\uD83C\uDFB2", fontSize = 16.sp)
-            Spacer(Modifier.weight(1f))
-            ScenarioPill(view, Modifier)
-        }
-        Box(Modifier.fillMaxWidth().height(1.dp).background(P.hair))
-        if (onAllRolls != null) Text(Tr.t("ui.game.allRolls"), color = P.brass, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 36.dp).clickable(onClick = onAllRolls).padding(horizontal = 10.dp, vertical = 9.dp))
-        val rolls = remember(view.rolls) { view.rolls.takeLast(6).reversed() }
-        val sheet = previewId?.let { id -> view.model(id) }
-        // A unit's sheet (previewed, activated, or the one the opponent is acting with) goes on top; its latest rolls follow underneath.
-        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (sheet != null) {
-                UnitSheet(sheet, act = view.active.takeIf { sheet.id == view.activeId })
-                ActionHistory(sheet.id, view)
-                if (preview != null) PreviewTargets(preview, view)
-            }
-            if (preview == null) {
-                if (sheet != null && rolls.isNotEmpty()) Text("🎲", color = P.ash, fontSize = 12.sp)
-                if (rolls.isEmpty() && sheet == null) Text("—", color = P.muted, fontSize = 14.sp)
-                rolls.take(if (sheet != null) 3 else 6).forEach { r ->
-                    val clock = clockOf?.invoke(r)
-                    val now = diceNow(clock)
-                    // APP-93: a roll whose turn has not come yet is not shown
-                    if (clock != null && clock.rolling(now)) { if (clock.begun(0, now)) RollStrip(r, view, Modifier.fillMaxWidth().clickable { clock.tap() }, clock) }
-                    else RollCard(r, view)
-                }
-            }
-        }
-    }
-}
-
-// ---------------------------------------------------------------- cards
-
-@Composable
-private fun UnitCard(m: ModelView, subtitle: String, selected: Boolean, trailing: String?, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().panel(selected).choice(onClick = onClick).padding(10.dp).heightIn(min = 48.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        TokenBadge(m.glyph.toString(), m.mine, 32.dp, dim = m.down)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(m.name, color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont, maxLines = 1)
-            Text(subtitle, color = P.ash, fontSize = 12.sp, maxLines = 1)
-        }
-        if (trailing != null) Pill(trailing, P.brass) else Text("›", color = P.brass, fontSize = 24.sp)
-    }
-}
-
-@Composable
-private fun Telemetry(s: OddsView) {
-    val cols = listOf(P.gold, P.amber, Color(0xFFCC5A4A), P.crimson)
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)).background(P.iron)) {
-        listOf(Tr.t("ui.odds.hit") to s.hit, Tr.t("ui.odds.wound") to s.wound, Tr.t("ui.odds.down") + "+" to s.down, Tr.t("ui.odds.out") to s.out).forEachIndexed { i, (label, v) ->
-            Column(Modifier.weight(1f).padding(top = 5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(label, color = P.muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
-                Text(pct(v), color = P.bone, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                Box(Modifier.padding(top = 4.dp).fillMaxWidth().height(3.dp).background(P.hair)) {
-                    Box(Modifier.fillMaxWidth(v.toFloat().coerceIn(0f, 1f)).fillMaxHeight().background(cols[i]))
-                }
-            }
-        }
-    }
-}
-
-// ---------------------------------------------------------------- sidebar
-
-/** The ACTION families of an activation; picking one swaps the list for that family's targets. */
+/** The ACTION families of an activation: their icon, their name and what their button says. */
 internal enum class ActCat(val icon: String, private val key: String) {
     Shoot("🏹", "shoot"), Fight("⚔", "fight"), Charge("🏃", "charge"), Cast("✦", "cast");
     val title get() = Tr.t("ui.act.$key")
@@ -326,250 +250,17 @@ internal enum class ActCat(val icon: String, private val key: String) {
     val verb get() = Tr.t("ui.act.$key.do")
 }
 
-@Composable
-internal fun Sidebar(
-    s: tc.engine.play.GameDriver, prompt: Prompt, view: ViewState,
-    selected: tc.engine.sim.ModelState?, select: (tc.engine.sim.ModelState) -> Unit,
-    dashOn: Boolean, setDash: (Boolean) -> Unit,
-    armed: Action?, setArmed: (Action?) -> Unit, castSpell: String?, setCastSpell: (String?) -> Unit, tapNote: String,
-    tab: Int, setTab: (Int) -> Unit, onExit: () -> Unit, modifier: Modifier,
-    previewId: Int? = null, setPreview: (Int?) -> Unit = {}, preview: tc.engine.play.Preview? = null,
-    showLogTab: Boolean = true, tools: (@Composable () -> Unit)? = null,
-    unitsSel: Int? = null, setUnitsSel: (Int?) -> Unit = {},
-    onUndo: () -> Unit = {}, onRestart: () -> Unit = {},
-    sinPick: Map<Int, Int> = emptyMap(), setSinPick: (Map<Int, Int>) -> Unit = {},
-    /** Why the last Activation ended, while the game waits before the next one (null otherwise). */
-    endText: String? = null,
-    /** Called after Black Heart is armed or taken back, so a route waiting for OK can refresh its odds. */
-    onBlackHeart: () -> Unit = {},
-    /** Makes the armed attack or charge (APP-102: the screen notes whether it was aimed from the Eye view). */
-    onAttack: (Action) -> Unit = { s.act(it) },
-    /** SIM-25: a gun battery is the one to deploy next; [pickGun] picks it. */
-    gunPicked: Boolean = false, pickGun: () -> Unit = {},
-    /** APP-188: a placement waits for its ✔ on the map: "Deploy the rest" is not offered meanwhile. */
-    placing: Boolean = false,
-) {
-    var confirmQuit by remember { mutableStateOf(false) }
-    var showGuide by remember { mutableStateOf(false) }
-    fun stale() = s.prompt !== prompt
-    Column(modifier.background(P.iron).border(1.dp, P.hair)) {
-        // ---- pinned header
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            listOf(0 to "⚔", 1 to "≡", 2 to "☗").filter { showLogTab || it.first != 1 }.forEach { (i, label) ->
-                Box(Modifier.weight(1f).height(44.dp).clickable { setTab(i) }, contentAlignment = Alignment.Center) {
-                    Text(label, color = if (tab == i) P.gold else P.ash, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                    if (tab == i) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(2.dp).background(P.gold))
-                }
-            }
-            // animation speed: normal -> fast -> off
-            var paceLabel by remember { mutableStateOf(if (s.pace >= 1.0) "▶" else if (s.pace > 0.0) "▶▶" else "■") }
-            Box(Modifier.width(40.dp).height(44.dp).clickable {
-                s.pace = when { s.pace >= 1.0 -> 0.5; s.pace > 0.0 -> 0.0; else -> 1.0 }
-                paceLabel = if (s.pace >= 1.0) "▶" else if (s.pace > 0.0) "▶▶" else "■"
-            }, contentAlignment = Alignment.Center) {
-                Text(paceLabel, color = P.brass, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1)
-            }
-            // take back the last model action (the game replays up to it and waits again)
-            val canUndo = s.canUndo
-            if (LocalOnline.current == null) Box(Modifier.width(40.dp).height(44.dp).clickable(enabled = canUndo) { onUndo() }, contentAlignment = Alignment.Center) {
-                Text("↶", color = if (canUndo) P.brass else P.muted, fontWeight = FontWeight.Bold, fontSize = 20.sp)
-            }
-            Box(Modifier.width(40.dp).height(44.dp).clickable { showGuide = true }, contentAlignment = Alignment.Center) {
-                Text("?", color = P.gold, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-            }
-            Box(Modifier.width(40.dp).height(44.dp).clickable { confirmQuit = true }, contentAlignment = Alignment.Center) {
-                Text("✕", color = P.crimson, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-            }
-        }
-        Box(Modifier.fillMaxWidth().height(1.dp).background(P.hair))
-        if (tools != null) { Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) { tools() }; Box(Modifier.fillMaxWidth().height(1.dp).background(P.hair)) }
-        ActiveBanner(view, prompt) { a -> if (s.prompt === prompt) s.act(a) }
-
-        // ---- scrollable body
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            when (tab) {
-                1 -> StructuredLog(s, view, Modifier.fillMaxSize())   // APP-92
-                2 -> UnitsBody(view, unitsSel, setUnitsSel)
-                else -> ActionBody(s, prompt, view, selected, select, dashOn, setDash, armed, setArmed, castSpell, setCastSpell, ::stale, previewId, setPreview, preview, sinPick, setSinPick, endText = endText, onBlackHeart = onBlackHeart, onAttack = onAttack, gunPicked = gunPicked, pickGun = pickGun)
-            }
-        }
-
-        // ---- pinned footer
-        Footer(s, prompt, view, dashOn, armed, setArmed, tapNote, onExit, ::stale, previewId, onRestart, placing)
-    }
-    if (showGuide) GuideDialog { showGuide = false }
-    val online = LocalOnline.current
-    if (confirmQuit) AlertDialog(
-        onDismissRequest = { confirmQuit = false },
-        title = { Text(Tr.t("ui.game.leave.title")) },
-        text = { Text(Tr.t(if (online != null) "ui.online.leave.text" else "ui.game.leave.text"), color = P.ash) },
-        confirmButton = {
-            Row {
-                if (online == null) TextButton(onClick = { confirmQuit = false; onRestart() }) { Text(Tr.t("ui.game.leave.restart"), color = P.gold) }
-                TextButton(onClick = { confirmQuit = false; onExit() }) { Text(Tr.t("ui.game.leave.quit"), color = P.crimson) }
-            }
-        },
-        dismissButton = { TextButton(onClick = { confirmQuit = false }) { Text(Tr.t("ui.game.leave.stay")) } },
-        containerColor = P.slate,
-    )
-}
-
-@Composable
-private fun ActiveBanner(view: ViewState, prompt: Prompt, onSwitch: (Action) -> Unit) {
-    val id = view.activeId ?: return
-    val m = view.model(id) ?: return
-    Row(
-        Modifier.fillMaxWidth().background(P.slate).padding(horizontal = 10.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        TokenBadge(m.glyph.toString(), m.mine, 30.dp, dim = m.down)
-        Text(m.name, color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
-        Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End)) {
-            // APP-27: the unit's state and markers show on its sheet (right panel); here only what can still be done
-            if (prompt is Prompt.PickAction && prompt.dashCells.isNotEmpty()) Pill(Tr.t("ui.game.canDash"), P.moss)
-        }
-    }
-    // SIM-3, Faithful Followers: the other half of a paired Activation; a tap switches to it
-    view.pairId?.let { view.model(it) }?.let { o ->
-        val sw = (prompt as? Prompt.PickAction)?.switchTo
-        Row(
-            Modifier.fillMaxWidth().background(P.iron).clickable(enabled = sw != null) { sw?.let(onSwitch) }.heightIn(min = 44.dp).padding(horizontal = 10.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            TokenBadge(o.glyph.toString(), o.mine, 24.dp, dim = true)
-            Text(o.name, color = P.ash, fontFamily = serifFont, maxLines = 1, modifier = Modifier.weight(1f))
-            if (sw != null) Text(Tr.t("ui.game.switch"), color = P.gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-        }
-    }
-    Box(Modifier.fillMaxWidth().height(1.dp).background(P.hair))
-}
-
+/**
+ * The body of the prompt sheet ([HudPromptSheet]) for each choice that opens in it ([hudRoute] is [HudRoute.SHEET]): what is asked and its answers.
+ * The others are answered on the map, in the action bar, the target row or the deployment row.
+ */
 @Composable
 internal fun ActionBody(
-    s: tc.engine.play.GameDriver, p: Prompt, view: ViewState,
-    selected: tc.engine.sim.ModelState?, select: (tc.engine.sim.ModelState) -> Unit,
-    dashOn: Boolean, setDash: (Boolean) -> Unit, armed: Action?, setArmed: (Action?) -> Unit,
-    castSpell: String?, setCastSpell: (String?) -> Unit, stale: () -> Boolean,
-    previewId: Int? = null, setPreview: (Int?) -> Unit = {}, preview: tc.engine.play.Preview? = null,
+    s: GameDriver, p: Prompt, view: ViewState, stale: () -> Boolean,
     sinPick: Map<Int, Int> = emptyMap(), setSinPick: (Map<Int, Int>) -> Unit = {},
-    /** Why the last Activation ended, while the game waits before the next one (null otherwise). */
-    endText: String? = null,
-    onBlackHeart: () -> Unit = {},
-    /** Makes the armed attack or charge. */
-    onAttack: (Action) -> Unit = { s.act(it) },
-    /** SIM-25: a gun battery is the one to deploy next; [pickGun] picks it. */
-    gunPicked: Boolean = false, pickGun: () -> Unit = {},
 ) {
-    val listState = rememberLazyListState()
     when (p) {
-        Prompt.Starting -> Text(Tr.t("ui.game.starting"), color = P.ash, modifier = Modifier.padding(14.dp))
-        Prompt.Watching -> if (endText != null) Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(Tr.t("ui.game.actEnds"), color = P.brass, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
-            Text(endText, color = P.bone, fontSize = 13.sp)
-            Text(Tr.t("ui.game.actEnds.text"), color = P.ash, fontSize = 12.sp)
-        } else Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(Tr.t("ui.game.oppTurn"), color = P.crimson, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
-            Text(Tr.t("ui.game.oppTurn.text"), color = P.ash, fontSize = 12.sp)
-        }
-        is Prompt.Deploy -> {
-            val cur = if (p.placesBattery(gunPicked)) null else selected ?: p.remaining.firstOrNull()
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                item { Text(if (p.redeploy) Tr.t("ui.game.deploy.redeploy", "rule" to ruleName("Rapid Redeployment").uppercase()) else listOfNotNull(deployLimit(p), Tr.t("ui.game.deploy.select")).joinToString(" · "), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em) }
-                items(p.remaining, key = { it.id }) { m ->
-                    view.model(m.id)?.let { mv ->
-                        UnitCard(mv, Tr.t("ui.game.unitLine", "move" to mv.move, "weapons" to mv.weapons.joinToString(", ")), m === cur, if (m === cur) Tr.t("ui.game.placing") else null) { select(m) }
-                    }
-                }
-                if (p.batteries > 0) item(key = "gun") {
-                    Row(Modifier.fillMaxWidth().panel(cur == null).choice(onClick = pickGun).padding(10.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("${p.batteries} × " + Tr.t("ui.builder.battery"), color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont, modifier = Modifier.weight(1f))
-                        if (cur == null) Pill(Tr.t("ui.game.placing"), P.brass) else Text("›", color = P.brass, fontSize = 24.sp)
-                    }
-                }
-            }
-        }
-        is Prompt.PickModel -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(p.candidates, key = { it.id }) { m ->
-                view.model(m.id)?.let { mv ->
-                    UnitCard(mv, Tr.t("ui.game.unitLine", "move" to mv.move, "weapons" to mv.weapons.joinToString(", ")), m.id == previewId, if (m.id == previewId) Tr.t("ui.game.activate") else Tr.t("ui.game.preview")) {
-                        if (!stale()) { if (m.id == previewId) s.chooseModel(m) else setPreview(m.id) }
-                    }
-                }
-            }
-        }
-        is Prompt.PickAction -> {
-            var setAside by remember(p.hashCode(), view.activeId) { mutableStateOf(s.blessNext) }
-            var armHeart by remember(p.hashCode(), view.activeId) { mutableStateOf(s.blackHeartNext) }
-            var armSilver by remember(p.hashCode(), view.activeId) { mutableStateOf(s.silverNext) }
-            var cat by remember(p) { mutableStateOf<ActCat?>(null) }
-            var castTgt by remember(p) { mutableStateOf<Pair<Int, String>?>(null) }   // (target id, command) of the spell being cast
-            // a target tapped on the map arms an option: show the family it belongs to
-            val armedCat = when {
-                armed == null -> null
-                p.shoots.any { it.action == armed } -> ActCat.Shoot
-                p.fights.any { it.action == armed } -> ActCat.Fight
-                p.charges.any { it.action == armed } -> ActCat.Charge
-                p.casts.any { it.action == armed } -> ActCat.Cast
-                else -> null
-            }
-            val shown = armedCat ?: if (castSpell != null && cat == null) ActCat.Cast else cat
-            val activeBless = view.activeId?.let { view.model(it) }?.blessing ?: 0
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                ModePills(budgetInches(p.reach.moveBudget), budgetInches(p.reach.dashBudget), view.active?.dashed == true, p, dashOn, setDash)
-                if (shown == null) {
-                    if (p.blackHeartSin > 0) BlackHeartArm(p.blackHeartSin, armHeart) { if (!stale()) { s.blackHeartNext = !s.blackHeartNext; armHeart = s.blackHeartNext; onBlackHeart() } }
-                    if (view.silver > 0) SilverArm(view.silver, armSilver) { if (!stale()) { s.silverNext = !s.silverNext; armSilver = s.silverNext; onBlackHeart() } }
-                    if (activeBless > 0) BlessingSetAside(activeBless, setAside) { n -> if (!stale()) { s.blessNext = n; setAside = n } }
-                    val counts = mapOf(ActCat.Shoot to p.shoots.size, ActCat.Fight to p.fights.size, ActCat.Charge to p.charges.size, ActCat.Cast to p.casts.map { it.action.spell }.distinct().size)
-                    for (c in ActCat.values()) {
-                        val n = counts.getValue(c)
-                        if (n > 0) MenuRow(c.icon, c.title, null, false, { Pill("$n", P.ash); Text("›", color = P.brass, fontSize = 22.sp) }) { if (!stale()) cat = c }
-                    }
-                    if (counts.values.all { it == 0 }) Text(Tr.t("ui.game.noAttacks"), color = P.ash, fontSize = 12.sp)
-                    MenuRow("✔", Tr.t("ui.game.endAct"), null, false, null, danger = true) { if (!stale()) s.endActivation() }
-                } else {
-                    Row(
-                        Modifier.fillMaxWidth().clickable {
-                            if (stale()) return@clickable
-                            val armedCast = armed as? Action.Cast
-                            if (shown == ActCat.Cast) {
-                                // one step back: cost -> target -> spell -> action list
-                                val targets = p.casts.filter { it.action.spell == (armedCast?.spell ?: castSpell) }.map { it.action.targetId to it.action.cmd }.distinct()
-                                when {
-                                    armedCast != null -> { setArmed(null); castTgt = null; if (targets.size <= 1) { setCastSpell(null); cat = null } }
-                                    castTgt != null -> castTgt = null
-                                    castSpell != null && targets.size > 1 -> setCastSpell(null)
-                                    else -> { setCastSpell(null); cat = null }
-                                }
-                            } else { setArmed(null); cat = null }
-                        }.padding(vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text("‹", color = P.brass, fontSize = 24.sp)
-                        Text(shown.icon + "  " + shown.title.uppercase(), color = P.ash, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
-                    }
-                    val opts = when (shown) { ActCat.Shoot -> p.shoots; ActCat.Fight -> p.fights; ActCat.Charge -> p.charges; ActCat.Cast -> emptyList() }
-                    for (o in opts) {
-                        val isArmed = armed == o.action
-                        val icon = if (o.diving) "⤵" else shown.icon
-                        val sub = listOfNotNull(o.weapon, o.range?.let { "$it\"" }, if (o.diving) Tr.t("ui.game.dive") else null, if (o.targetTough) "TOUGH" else null).joinToString(" • ")
-                        MenuRow(icon, o.label, sub.ifEmpty { null }, isArmed, { o.targetId?.let { id -> view.model(id) }?.let { TokenBadge(it.glyph.toString(), it.mine, 24.dp, dim = it.down) } }) {
-                            if (stale()) return@MenuRow
-                            if (isArmed) onAttack(o.action) else setArmed(o.action)
-                        }
-                        if (isArmed) {
-                            if (o.targetTough) Text(Tr.t("ui.game.toughNote"), color = P.amber, fontSize = 10.sp)
-                            ExplainToggle(o.explain)
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                TacticalButton(shown.verb, { if (!stale()) onAttack(o.action) }, Modifier.weight(1f))
-                                TacticalButton("✕", { setArmed(null) }, Modifier.width(56.dp), color = P.crimson, filled = false)
-                            }
-                        }
-                    }
-                    if (shown == ActCat.Cast) CastFlow(p, view, armed, setArmed, castSpell, setCastSpell, castTgt, { castTgt = it }, stale, s)
-                }
-            }
-        }
+        Prompt.Starting, Prompt.Watching, is Prompt.Deploy, is Prompt.PickModel, is Prompt.PickAction, is Prompt.StrayShot, is Prompt.AutomaticTarget -> {}   // never in the sheet
         is Prompt.SpendOnAttack, is Prompt.SpendOnTest, is Prompt.SpendBlessingOnRoll, is Prompt.CastBlackHeart, is Prompt.CastBloodMagic, is Prompt.MortalSuffering, is Prompt.Perversion,
         is Prompt.ScourgeChoice, is Prompt.TemptFate -> MarkerPrompts(s, p, view) { stale() }
         is Prompt.PainEngine, is Prompt.DeployAltar, is Prompt.WrackWithPain, is Prompt.RapidRedeploy, is Prompt.EvadeChoice, is Prompt.EvadeWhere, is Prompt.BloodFrenzy, is Prompt.FaithfulFollowers, is Prompt.PuppetMove, is Prompt.SarcophagusMine, is Prompt.SelfSacrifice, is Prompt.LeaveMine, is Prompt.DefuseMine, is Prompt.Choose, is Prompt.PickForce, is Prompt.ChooseCell,
@@ -610,33 +301,6 @@ internal fun ActionBody(
                 Column {
                     Text(Tr.t("ui.game.first.them"), color = P.bone, fontWeight = FontWeight.Bold)
                     Text(Tr.t("ui.game.first.themSub"), color = P.ash, fontSize = 12.sp)
-                }
-            }
-        }
-        is Prompt.StrayShot -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            val m = view.model(p.shooter.id); val t = view.model(p.original.id)
-            Text(Tr.t("ui.game.stray.head"), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
-            Text(Tr.t("ui.game.stray.text", "model" to (m?.name ?: Tr.t("ui.who.yourCap")), "target" to (t?.name ?: Tr.t("ui.who.enemy")), "shooter" to (m?.name ?: Tr.t("ui.who.shooter")), "weapon" to p.weapon.name), color = P.bone)
-            for (o in p.options) {
-                val ov = view.model(o.id)
-                Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.strayShot(o) }.padding(14.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (ov != null) TokenBadge(ov.glyph.toString(), ov.mine, 28.dp)
-                        Text(ov?.name ?: "", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont)
-                    }
-                }
-            }
-        }
-        is Prompt.AutomaticTarget -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(Tr.t("ui.game.auto.head", "shot" to p.shot, "shots" to p.shots), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
-            Text(Tr.t("ui.game.auto.text", "model" to (view.model(p.shooter.id)?.name ?: Tr.t("ui.who.yourCap")), "weapon" to p.weapon.name), color = P.bone)
-            for (o in p.options.sortedByDescending { it === p.suggested }) {
-                val ov = view.model(o.id)
-                Box(Modifier.fillMaxWidth().panel(o === p.suggested).choice { if (!stale()) s.automaticTarget(o) }.padding(14.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (ov != null) TokenBadge(ov.glyph.toString(), ov.mine, 28.dp, dim = ov.down)
-                        Text(ov?.name ?: "", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont)
-                    }
                 }
             }
         }
@@ -994,38 +658,15 @@ private fun MarkerPrompts(s: GameDriver, p: Prompt, view: ViewState, stale: () -
 /** Tiny holders for state that the body and the footer share. */
 internal object InjuryDraft { var extra by mutableStateOf(0); var bloodbath by mutableStateOf(false) }
 
-@Composable
-private fun ModePills(move: String, dashLeft: String, dashed: Boolean, p: Prompt.PickAction, dashOn: Boolean, setDash: (Boolean) -> Unit) {
-    val canDash = p.dashCells.isNotEmpty()
-    val canMove = p.moveCells.isNotEmpty()
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        @Composable
-        fun chip(text: String, selected: Boolean, color: Color, enabled: Boolean, onClick: () -> Unit, modifier: Modifier) {
-            val shape = RoundedCornerShape(4.dp)
-            Box(
-                modifier.heightIn(min = 40.dp).clip(shape).background(if (selected) color.copy(alpha = 0.22f) else P.slate, shape)
-                    .border(1.dp, if (selected) color else P.hair, shape).clickable(enabled = enabled, onClick = onClick).padding(horizontal = 4.dp),
-                contentAlignment = Alignment.Center,
-            ) { Text(text, color = if (!enabled) P.muted else if (selected) color else P.ash, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.04.em, maxLines = 1) }
-        }
-        chip("👣 $move\"", canMove && !dashOn, P.blue, canMove, { setDash(false) }, Modifier.weight(1f))
-        chip(if (dashed) "⚡ $dashLeft\"" else "⚡ 🎲 $dashLeft\"", dashOn, P.amber, canDash, { setDash(true) }, Modifier.weight(1.2f))
-    }
-}
-
+/** The line and the button under the prompt sheet's body. */
 @Composable
 internal fun Footer(
-    s: tc.engine.play.GameDriver, prompt: Prompt, view: ViewState, dashOn: Boolean,
-    armed: Action?, setArmed: (Action?) -> Unit, tapNote: String, onExit: () -> Unit, stale: () -> Boolean, previewId: Int? = null, onRestart: () -> Unit = {}, placing: Boolean = false,
+    s: GameDriver, prompt: Prompt, tapNote: String, onExit: () -> Unit, stale: () -> Boolean, onRestart: () -> Unit = {},
 ) {
     Column(Modifier.fillMaxWidth().background(P.iron)) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(P.hair))
         val (text, color) = when (prompt) {
-            Prompt.Starting -> Tr.t("ui.foot.starting") to P.ash
-            Prompt.Watching -> Tr.t("ui.foot.watching") to P.crimson
-            is Prompt.Deploy -> Tr.t("ui.foot.deploy") to P.moss
-            is Prompt.PickModel -> (if (previewId != null) "👁" else "") to P.ash
-            is Prompt.PickAction -> "" to P.ash
+            Prompt.Starting, Prompt.Watching, is Prompt.Deploy, is Prompt.PickModel, is Prompt.PickAction, is Prompt.StrayShot, is Prompt.AutomaticTarget -> "" to P.ash   // never in the sheet
             is Prompt.SpendOnAttack -> Tr.t("ui.foot.attack") to P.ash
             is Prompt.SpendOnTest -> Tr.t("ui.foot.test") to P.ash
             is Prompt.SpendOnInjury -> Tr.t("ui.foot.injury") to P.ash
@@ -1069,8 +710,6 @@ internal fun Footer(
             is Prompt.ChargeWrap -> Tr.t("ui.foot.wrap") to P.moss
             is Prompt.PaySin -> Tr.t(if (paysInBlood(prompt.caster)) "ui.foot.payBlood" else "ui.foot.paySin") to P.gold
             is Prompt.GoFirst -> Tr.t("ui.foot.first") to P.gold
-            is Prompt.StrayShot -> Tr.t("ui.foot.stray") to P.amber
-            is Prompt.AutomaticTarget -> Tr.t("ui.foot.auto") to P.gold
             is Prompt.SoundRetreat -> Tr.t("ui.foot.morale") to P.amber
             is Prompt.GameOver -> Tr.t("ui.foot.over") to P.gold
             is Prompt.Failed -> Tr.t("ui.foot.failed") to P.crimson
@@ -1081,8 +720,6 @@ internal fun Footer(
         }
         val m = Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, bottom = 10.dp)
         when (prompt) {
-            is Prompt.PickAction -> {} // the action list carries its own confirm buttons
-            is Prompt.Deploy -> TacticalButton(if (prompt.redeploy) Tr.t("ui.game.keepRest") else Tr.t("ui.game.deployRest"), { if (!stale()) s.deployRest() }, m, filled = false, enabled = !placing)
             is Prompt.SpendOnInjury -> TacticalButton(Tr.t("ui.game.injury.do"), {
                 if (!stale()) s.spendOnInjury(tc.engine.sim.InjurySpend(InjuryDraft.extra, InjuryDraft.bloodbath))
                 InjuryDraft.extra = 0; InjuryDraft.bloodbath = false
@@ -1149,22 +786,6 @@ internal fun UnitsBody(view: ViewState, sel: Int?, setSel: (Int?) -> Unit) {
             }
             // the tapped unit opens its sheet, where its state and markers are (APP-27; in portrait this is the only unit sheet)
             if (m.id == sel) UnitSheet(m, Modifier.padding(top = 4.dp), act = view.active.takeIf { m.id == view.activeId })
-        }
-    }
-}
-
-/** What a unit has done so far, newest first, each with the Turn (round) it happened in. */
-@Composable
-private fun ActionHistory(id: Int, view: ViewState) {
-    val mine = remember(view.history, id) { view.history.filter { it.actor == id }.asReversed() }
-    Column(Modifier.fillMaxWidth().panel(false).padding(8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Text(Tr.t("ui.game.actions"), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
-        if (mine.isEmpty()) Text("—", color = P.muted, fontSize = 11.sp)
-        mine.forEach { h ->
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("T${h.turn}", color = P.gold, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(26.dp))
-                Text(h.text, color = P.bone, fontSize = 11.sp, modifier = Modifier.weight(1f))
-            }
         }
     }
 }
@@ -1279,7 +900,7 @@ internal class SheetOpen {
 }
 
 /**
- * Datasheet of a unit: stats, current state and equipment (the PC list, the Classic layout's panels; the full status has the same parts, [UnitHead],
+ * Datasheet of a unit: stats, current state and equipment (the PC list; the full status has the same parts, [UnitHead],
  * [UnitEffects] and [UnitRules], APP-255). APP-196: compact, one row for the name, one for stats and state, the kit in columns, and effects, keywords and abilities as chips.
  */
 @Composable
@@ -1379,25 +1000,6 @@ private fun RuleText(english: String, text: String) {
     Text(text, color = P.ash, fontSize = 11.sp)
 }
 
-/** Reach of the previewed unit and a sheet for each enemy it could actually target (shoot, charge or fight), and no one else. */
-@Composable
-private fun PreviewTargets(pv: tc.engine.play.Preview, view: ViewState) {
-    Text(if (pv.engaged) "⚔ ↩" else "👣 ${pv.moveCells.size}   ⚡ +${(pv.dashCells - pv.moveCells).size}", color = P.bone, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-    val ids = (pv.shoot.keys + pv.melee + pv.charge).distinct()
-    if (ids.isEmpty()) { Text("🎯 –", color = P.ash, fontSize = 12.sp); return }
-    Text("🎯 ${ids.size}", color = P.ash, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-    ids.forEach { id ->
-        val t = view.model(id) ?: return@forEach
-        val how = buildList {
-            pv.shoot[id]?.let { add("🏹 " + it.joinToString(", ")) }
-            if (id in pv.melee) add("⚔")
-            if (id in pv.charge) add("⚔→")
-        }.joinToString("  ")
-        if (how.isNotEmpty()) Text(how, color = P.gold, fontSize = 11.sp)
-        UnitSheet(t)
-    }
-}
-
 @Composable
 private fun Stat(icon: String, value: String) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -1406,63 +1008,7 @@ private fun Stat(icon: String, value: String) {
     }
 }
 
-/** One row of the ACTION list, also used for the target list under it. */
-@Composable
-private fun MenuRow(icon: String, label: String, sub: String?, selected: Boolean, trailing: (@Composable () -> Unit)?, danger: Boolean = false, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().panel(selected).choice(onClick = onClick).padding(12.dp).heightIn(min = 40.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Text(icon, color = if (danger) P.crimson else P.bone, fontSize = 18.sp, fontWeight = if (danger) FontWeight.Bold else FontWeight.Normal)
-        Column(Modifier.weight(1f)) {
-            Text(label, color = if (danger) P.crimson else P.bone, fontSize = 13.sp, fontWeight = if (danger) FontWeight.Bold else FontWeight.Normal)
-            if (sub != null) Text(sub, color = P.ash, fontSize = 11.sp)
-        }
-        trailing?.invoke()
-    }
-}
-
 private val BLESSING_GOLD = Color(0xFFFFE9A0)
-
-/** Lets the player cast Black Heart ahead of the next Success Roll of the active model. */
-@Composable
-private fun BlackHeartArm(sin: Int, armed: Boolean, onToggle: () -> Unit) {
-    Column(Modifier.fillMaxWidth().panel(armed).choice { onToggle() }.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(if (armed) Tr.t("ui.game.heart.ready", "rule" to ruleName("Black Heart").uppercase()) else "♥ " + ruleName("Black Heart").uppercase(), color = P.brass, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-        Text(if (armed) Tr.t("ui.game.heart.armed", "sin" to sin) else Tr.t("ui.game.heart.arm", "sin" to sin), color = P.ash, fontSize = 12.sp)
-    }
-}
-
-/** Luck of the Devil (Piece of Silver): lets the player have one die of the next roll count as a 6. */
-@Composable
-private fun SilverArm(n: Int, armed: Boolean, onToggle: () -> Unit) {
-    Column(Modifier.fillMaxWidth().panel(armed).choice { onToggle() }.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        val ruleName = tc.engine.i18n.Names.heading("Luck of the Devil")
-        Text("⚅ " + ruleName.uppercase() + " ($n)", color = P.brass, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-        Text(Tr.t(if (armed) "ui.game.silver.armed" else "ui.game.silver.arm", "n" to n), color = P.ash, fontSize = 12.sp)
-    }
-}
-
-/** Lets the player set Blessing Markers aside for the next Success Roll of the active model. */
-@Composable
-private fun BlessingSetAside(markers: Int, chosen: Int, onPick: (Int) -> Unit) {
-    Column(Modifier.fillMaxWidth().panel(chosen > 0).padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(Tr.t("ui.game.bless.aside", "markers" to markers), color = BLESSING_GOLD, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-        Text(Tr.t("ui.game.bless.asideText"), color = P.ash, fontSize = 12.sp)
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            for (n in 0..markers.coerceAtMost(6)) {
-                Box(Modifier.panel(n == chosen).choice { onPick(n) }.padding(horizontal = 14.dp, vertical = 8.dp)) {
-                    Text(if (n == 0) Tr.t("ui.game.none") else "+$n", color = P.bone, fontWeight = FontWeight.Bold)
-                }
-            }
-        }
-    }
-}
-
-// ---------------------------------------------------------------- casting: spell, then target, then the resources to spend
-
-/** Spells that are attacks aimed like a ranged attack: their targets are marked on the map and shown with range and the chance to hit. */
-private val ATTACK_SPELLS = setOf("burning-inferno", "necrotic-gaze", "light-of-samael", "fools-reward", "hellfire-spit")
 
 internal fun spellName(spell: String): String = when (spell) {
     // SCENARIOS-23: the ACTIONs a scenario gives are no spells of a model
@@ -1487,90 +1033,6 @@ internal fun spellName(spell: String): String = when (spell) {
 /** SCENARIOS-23: over the models to deploy: how many places are left, or how many reinforcements still arrive this Turn; null without a limit. */
 internal fun deployLimit(p: Prompt.Deploy): String? =
     if (p.arriving > 0) Tr.t("ui.game.deploy.arriving", "n" to p.arriving) else if (p.places >= 0 && !p.redeploy) Tr.t("ui.game.deploy.places", "n" to p.places) else null
-
-/** The Classic layout's list for a cast: the spell, then its target, then its cost (the tactical HUD picks the target first, [HudTargetRow]). */
-@Composable
-internal fun CastFlow(
-    p: Prompt.PickAction, view: ViewState, armed: Action?, setArmed: (Action?) -> Unit,
-    castSpell: String?, setCastSpell: (String?) -> Unit, castTgt: Pair<Int, String>?, setCastTgt: (Pair<Int, String>?) -> Unit,
-    stale: () -> Boolean, s: tc.engine.play.GameDriver,
-) {
-    // APP-152: right after a cast the next prompt is drawn once with the old choice still held; a choice this prompt does not offer is ignored
-    val armedCast = (armed as? Action.Cast)?.takeIf { a -> p.casts.any { it.action == a } }
-    val spell = armedCast?.spell ?: castSpell
-    fun dist(id: Int): Int? = view.model(id)?.pos?.let { q -> maxOf(JMath.abs(q.x - p.active.pos.x), JMath.abs(q.y - p.active.pos.y)) }
-
-    // 1. the spell or special ACTION
-    if (spell == null) {
-        for ((sp, list) in p.casts.groupBy { it.action.spell }) {
-            // a rule of this model the simulator does not play: named, with "not simulated" instead of odds, and it cannot be taken
-            if (list.first().notSimulated != null) { MenuRow("✕", list.first().label, Tr.t("ui.game.cast.notSim"), false, null) {}; continue }
-            val costs = list.map { it.cost }.distinct().sorted()
-            val sub = when {
-                costs.all { it == 0 } -> Tr.t("ui.game.cast.free")
-                costs.size == 1 -> Tr.t("ui.game.cast.cost", "cost" to spellMarkers(costs[0], p.active))
-                else -> Tr.t("ui.game.cast.range", "from" to costs.first(), "to" to costs.last())
-            }
-            val n = list.map { it.action.targetId to it.action.cmd }.distinct().size
-            MenuRow(if (sp in ATTACK_SPELLS) "🔥" else "✦", spellName(sp), sub, false, { if (n > 1) Pill("$n", P.ash); Text("›", color = P.brass, fontSize = 22.sp) }) {
-                if (!stale()) { setArmed(null); setCastTgt(null); setCastSpell(sp) }
-            }
-        }
-        return
-    }
-    val ofSpell = p.casts.filter { it.action.spell == spell }
-    val targets = ofSpell.map { it.action.targetId to it.action.cmd }.distinct()
-    val attack = spell in ATTACK_SPELLS
-    Text(spellName(spell).uppercase(), color = P.gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-
-    // 2. the target (skipped when there is only one way to cast it)
-    val tgt = armedCast?.let { it.targetId to it.cmd } ?: castTgt?.takeIf { it in targets } ?: targets.singleOrNull()
-    if (tgt == null) {
-        if (attack) Text(Tr.t("ui.game.cast.pick"), color = P.ash, fontSize = 11.sp)
-        for (t in targets) {
-            val cheapest = ofSpell.filter { it.action.targetId == t.first && it.action.cmd == t.second }.minByOrNull { it.cost } ?: continue
-            val target = t.first.takeIf { it >= 0 }?.let { view.model(it) }
-            val d = if (t.first >= 0) dist(t.first) else null
-            // the side panel shows no numbers: the odds are on the map and in the calculations window
-            val roll = cheapest.test?.let { Tr.t("ui.game.cast.roll") } ?: cheapest.area?.let { Tr.n("ui.game.affected", it.rows.size) }
-            val sub = listOfNotNull(if (attack && d != null) Tr.t("ui.game.cast.away", "d" to d) else null, roll).joinToString(" • ").ifEmpty { null }
-            MenuRow(if (attack) "🏹" else "✦", cheapest.label, sub, false, { target?.let { TokenBadge(it.glyph.toString(), it.mine, 24.dp, dim = it.down) } }) {
-                if (stale()) return@MenuRow
-                setCastTgt(t)
-                // a spell with a single price needs no question about resources: it is ready to confirm
-                val prices = ofSpell.filter { it.action.targetId == t.first && it.action.cmd == t.second }
-                if (prices.size == 1) setArmed(prices[0].action)
-            }
-        }
-        return
-    }
-
-    // 3. the resources: how many Sin Markers to spend
-    val prices = ofSpell.filter { it.action.targetId == tgt.first && it.action.cmd == tgt.second }.sortedBy { it.cost }
-    val target = tgt.first.takeIf { it >= 0 }?.let { view.model(it) }
-    if (target != null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        TokenBadge(target.glyph.toString(), target.mine, 24.dp, dim = target.down)
-        Text(prices.firstOrNull()?.label ?: target.name, color = P.bone, fontSize = 12.sp, modifier = Modifier.weight(1f))
-    // a label "Spell: what it does" says more than the spell's name; the colon is there in every language (docs/i18n-glossary-es.md)
-    } else prices.firstOrNull()?.label?.takeIf { ':' in it || tgt.second.isNotEmpty() }?.let { Text(it, color = P.bone, fontSize = 12.sp) }
-    if (prices.size > 1) Text(Tr.t("ui.game.cast.howMany"), color = P.ash, fontSize = 11.sp)
-    for (c in prices) {
-        val isArmed = armed == c.action
-        val title = if (c.cost == 0) Tr.t("ui.game.cast.take") else Tr.t("ui.game.cast.spend", "cost" to spellMarkers(c.cost, p.active))
-        val sub = listOfNotNull(if (c.test != null) Tr.t("ui.game.cast.roll") else null, c.stats?.let { Tr.t("ui.game.cast.attack") }, c.area?.let { Tr.n("ui.game.affected", it.rows.size) }).joinToString(" • ").ifEmpty { null }
-        MenuRow("✦", title, sub, isArmed, null) {
-            if (stale()) return@MenuRow
-            if (isArmed) s.act(c.action) else setArmed(c.action)
-        }
-        if (isArmed) {
-            ExplainToggle(c.explain)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                TacticalButton(if (c.cost > 0) ActCat.Cast.verb else Tr.t("ui.game.cast.takeShort"), { if (!stale()) s.act(c.action) }, Modifier.weight(1f))
-                TacticalButton("✕", { setArmed(null) }, Modifier.width(56.dp), color = P.crimson, filled = false)
-            }
-        }
-    }
-}
 
 /** The shown rule name of a marker-taking spell (RULES-8). */
 private fun theftSpellRule(spell: String) = if (spell == "greedy-hearts") ruleName("Greedy Hearts") else ruleName("What is Yours is Mine")
