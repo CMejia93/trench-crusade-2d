@@ -62,7 +62,6 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
         value(g, target, odds.pWound.toDouble(), odds.pDownOrWorse.toDouble(), odds.pOutOfAction.toDouble(), tough)
 
     private fun value(g: GameState, target: ModelState, pWound: Double, pDown: Double, pOoa: Double, tough: Boolean): Double {
-        if (target === g.dragon) return g.dragonWorth(pWound, pDown, pOoa)
         val c = g.aiWorth(target).toDouble()
         val fresh = tough && !target.toughUsed
         // TOUGH turns the first Out of Action into Down, so a fresh TOUGH target cannot be taken out outright.
@@ -83,7 +82,7 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
         val grail = if (w.kind == tc.engine.data.WeaponKind.RANGED && "black-grail-shield" in t.def.gear && !resolved.spec.autoHit) 1 - s + s * SuccessRoll.passChance(k - 2).toDouble() / SuccessRoll.passChance(k).toDouble() else 1.0
         // SIM-60: and what the kill scores; only the side that is playing knows its own Marks and Asset, so never for an enemy's attack
         val scored = if (sceneDeeds && a.side == g.active?.side && !(resolved.targetHasTough && !t.toughUsed)) g.sceneKillWorth(a, w, t, ctx, aPos, tPos) * odds.pOutOfAction.toDouble() else 0.0
-        return (value(g, t, odds, resolved.targetHasTough) + scored) * g.cleaveCount(w) * grail
+        return ((if (t === g.dragon) g.dragonAttackWorth(a, w, resolved.spec, odds) else value(g, t, odds, resolved.targetHasTough)) + scored) * g.cleaveCount(w) * grail
     }
 
     private fun bestMelee(g: GameState, a: ModelState, t: ModelState, aPos: Pos = a.pos, tPos: Pos = t.pos, charged: Boolean = false, dive: Boolean = false): Double =
@@ -490,6 +489,7 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
     override fun spendOnInjury(g: GameState, attacker: ModelState, weapon: WeaponDef, target: ModelState, resolved: ResolvedAttack, critical: Boolean): InjurySpend {
         val spec = resolved.spec
         val dice = spec.injDice + if (critical) spec.critBonus else 0
+        if (target === g.dragon) return g.dragonSpend(attacker, weapon, spec, dice)
         val hold = markerWorth(g, target)
         var best = InjurySpend.NONE
         var bestScore = injuryValue(g, target, dice, spec.injMod, false, resolved.targetHasTough, spec.deadly, spec.agonising, spec.melt, spec.slayer)
