@@ -13,7 +13,7 @@
 
 Add findings once, at the end of a task, with the other docs (05-code-conventions.md, "Writing the docs"), and re-read this file first. If a finding is already listed, add to that line instead of making a new one. Remove a finding only when it moves to 03, or when Christian or the planner drops it (say why in the commit message).
 
-Next free: APP-258, BUILDER-34, SIM-67, RULES-39, MOVE-26, SCENARIOS-39, BUILD-43, TEST-25, DOCS-18.
+Next free: APP-258, BUILDER-34, SIM-67, RULES-39, MOVE-26, SCENARIOS-39, BUILD-44, TEST-25, DOCS-18.
 
 ## Findings
 - **APP-257** [CODE] (APP-250, measured by `EyeSeesTest`): in 125 of 16,000 random pairs (0.8%) none of the nine sight points of a valid target shows in the Eye view, because a thin drawn thing that is no terrain stands in a line that skims past a wall or a lip; in 50 of them (0.3%) nearly nothing of the figure shows. The commonest: posts and boards on the face of a trench (up to 0.09" proud of it), the crane's legs and beams on the Canal Docks, the lintels over doors and gates (2.6" up). Not one number in a mesh. Perhaps: the Eye view leaves out such dressing where it crosses the line to the target.

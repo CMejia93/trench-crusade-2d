@@ -6,19 +6,39 @@ rem   engine  -> check.bat engine  (engine quick suite; result in build-check.lo
 rem   bundle  -> the GitHub sync below, then git bundle create repo.bundle --all  (result in git-check.log)
 rem   pull    -> the GitHub sync below, git pull --ff-only agent.bundle main, then git push (result in git-check.log)
 rem GitHub sync, only on main: git pull --rebase --autostash, so the PC has what was pushed from elsewhere (SYNC: line).
+rem On its own, about every 5 minutes (BUILD-43): git fetch, then git merge --ff-only origin/main, so this folder keeps up with
+rem GitHub. Only on main with nothing uncommitted and no commit GitHub lacks; otherwise it leaves the folder alone and says so once.
+rem If that brings in a new check-watch.bat, the watcher starts itself again.
 rem Nothing else is ever run: any other content in the request file is ignored.
 rem "pull" only fast-forwards: if your branch and the agent's have diverged it changes nothing.
 rem Uncommitted changes: at start the watcher lists them and offers to commit them (and push);
 rem while it runs it re-checks about once a minute and warns when files become uncommitted.
 rem Close this window to stop it.
+rem It runs from a copy in the temp folder, so an update may replace this file while the watcher is open.
 setlocal
-cd /d "%~dp0"
+if defined WATCH_REPO goto :main
+set "WATCH_REPO=%~dp0"
+set "WATCH_COPY=%TEMP%\tcsim-check-watch-%RANDOM%.bat"
+copy /y "%~f0" "%WATCH_COPY%" >nul
+if errorlevel 1 (
+  echo Could not copy the watcher to %TEMP%. Free some disk space and start it again.
+  pause
+  exit /b 1
+)
+"%WATCH_COPY%"
+
+:main
+set "REPO=%WATCH_REPO%"
+set "WATCH_REPO="
+cd /d "%REPO%"
 title Claude check watcher (close to stop)
-echo Watching for check-request.txt in %~dp0
+echo Watching for check-request.txt in %REPO%
 echo Allowed requests: app, engine, bundle, pull. Close this window to stop.
 echo.
 set "TICK=0"
 set "DIRTY="
+set "PULLTICK=4"
+set "PULLNOTE="
 
 :startcheck
 call :checkdirty
@@ -68,19 +88,19 @@ goto :wait
 
 :runapp
 echo [%time%] Request: app compile
-call "%~dp0check.bat" app nopause
+call "%REPO%check.bat" app nopause
 echo [%time%] Finished.
 goto :wait
 
 :runengine
 echo [%time%] Request: engine tests
-call "%~dp0check.bat" engine nopause
+call "%REPO%check.bat" engine nopause
 echo [%time%] Finished.
 goto :wait
 
 :runbundle
 echo [%time%] Request: repo bundle
-set "GLOG=%~dp0git-check.log"
+set "GLOG=%REPO%git-check.log"
 echo Request: bundle > "%GLOG%"
 call :sync
 echo Uncommitted changes below are NOT in the bundle: >> "%GLOG%"
@@ -95,7 +115,7 @@ goto :wait
 
 :runpull
 echo [%time%] Request: pull agent.bundle
-set "GLOG=%~dp0git-check.log"
+set "GLOG=%REPO%git-check.log"
 echo Request: pull > "%GLOG%"
 if not exist "agent.bundle" (
   echo RESULT: FAIL - pull - agent.bundle not found >> "%GLOG%"
@@ -141,6 +161,64 @@ set "WAS=%DIRTY%"
 call :checkdirty
 if defined DIRTY if not defined WAS call :warndirty
 if not defined DIRTY if defined WAS echo [%time%] All changes are committed now.
+set /a PULLTICK+=1
+if %PULLTICK% GEQ 5 call :autopull
+exit /b
+
+rem Every 5th minute: bring main up to date, fast-forward only. Never touches uncommitted work, another branch or unpushed commits.
+:autopull
+set "PULLTICK=0"
+set "BRANCH="
+for /f "delims=" %%B in ('git rev-parse --abbrev-ref HEAD 2^>nul') do set "BRANCH=%%B"
+if not "%BRANCH%"=="main" (
+  call :pullnote "the folder is not on main"
+  exit /b
+)
+rem .worktrees holds the agents' own copies, not work in this folder.
+set "BUSY="
+for /f "delims=" %%L in ('git status --porcelain -- . ":(exclude).worktrees" 2^>nul') do set "BUSY=1"
+if defined BUSY (
+  call :pullnote "there are uncommitted changes"
+  exit /b
+)
+set "GIT_TERMINAL_PROMPT=0"
+git fetch -q origin main >nul 2>&1
+if errorlevel 1 (
+  call :pullnote "GitHub could not be reached"
+  exit /b
+)
+set "BEHIND=0"
+for /f %%N in ('git rev-list --count HEAD..origin/main 2^>nul') do set "BEHIND=%%N"
+if "%BEHIND%"=="0" (
+  set "PULLNOTE="
+  goto :newself
+)
+git merge-base --is-ancestor HEAD origin/main >nul 2>&1
+if errorlevel 1 (
+  call :pullnote "this PC has commits that are not on GitHub"
+  exit /b
+)
+git merge --ff-only -q origin/main >nul 2>&1
+if errorlevel 1 (
+  call :pullnote "git refused the update"
+  exit /b
+)
+set "PULLNOTE="
+echo [%time%] Updated from GitHub: %BEHIND% new commit^(s^).
+
+rem Starts the new watcher when check-watch.bat is no longer the file this copy was made from.
+:newself
+git diff --no-index --quiet "%WATCH_COPY%" "%REPO%check-watch.bat" >nul 2>&1
+if errorlevel 2 exit /b
+if not errorlevel 1 exit /b
+echo [%time%] check-watch.bat changed: starting the new one.
+"%REPO%check-watch.bat"
+
+rem Says why the timed pull did nothing, once per reason.
+:pullnote
+if "%PULLNOTE%"=="%~1" exit /b
+set "PULLNOTE=%~1"
+echo [%time%] Not updated from GitHub: %~1. Trying again every 5 minutes.
 exit /b
 
 :warndirty

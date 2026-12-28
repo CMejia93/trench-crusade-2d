@@ -258,3 +258,7 @@ Christian found 17 `tcsim-*` folders in Documentos; `.worktrees/` held 58 more (
 ## BUILD: BUILD-40 only the newest APK is kept (done 2026-12-27)
 
 Christian asked to keep only the last APK. `tools/publish-apk.ps1` no longer writes `build\apk\history\` (five builds, about 300 MB) and deletes the APKs an older version of it left there. The commit and version are in `trench-crusade-sim-debug.txt`; an older build can be made again from its commit or, for 30 days, fetched with `tools/get-apk.ps1 <run id>`. Checked by hand with a dummy APK: published twice, one APK left.
+
+## BUILD: BUILD-43 the watcher keeps the PC up to date (done 2026-12-27)
+
+Christian asked to keep the PC's folder current without pulling by hand. `check-watch.bat` now also runs `git fetch` and `git merge --ff-only origin/main` about every 5 minutes. It does so only on `main`, with nothing uncommitted or untracked (`.worktrees/` does not count) and no commit GitHub lacks; otherwise it leaves the folder alone and prints the reason once. The watcher now runs from a copy in the temp folder, so git may replace `check-watch.bat` while it is open, and it starts the new one after such an update. Checked under Wine with Git for Windows on throwaway repos, with the wait between checks shortened: clean, edited file, new file, `.worktrees/`, other branch, unpushed commit, GitHub unreachable, a new `check-watch.bat`, and the `bundle` request. Not run on Windows itself; Wine holds the first file open, so there the update of the watcher was tested by starting the copy directly.
