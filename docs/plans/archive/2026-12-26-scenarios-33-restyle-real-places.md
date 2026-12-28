@@ -78,6 +78,55 @@ The map builder's Ground tab lists every `Setting`. If SCENARIOS-35 is in when P
 ## Amendment (2026-12-27, SCENARIOS-29)
 SCENARIOS-29 is merged (PRs 270, 291, 299), so the ⛓ wait is over: check the names above against main. Start after MOVE-26 (`TableMesh.kt`: `lintel`, `opening`) and after APP-259 and APP-258 (the app's `Board.kt`).
 
+## Amendment (2026-12-28, code)
+- P1 and P2 are one commit: the six share the strip, the things and the lookups, so half of them does not build alone. The separate post of P1's two samples became part of the gate's post.
+- APP-258 had not started when this ran. The two only share the app's `Board.kt`, where this changes three lines of `groundSteps`.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-28T03:11:06-05:00 | 2026-12-28T05:17:32-05:00 | 2h 06m | b41938be (P1, P2), d38304f1 (P3) | part: P1, P2, P3; gate: Christian sees the six |
+| 2 | 2026-12-28T05:22:39-05:00 | 2026-12-28T05:23:03-05:00 | 0m | PR 338 | done: Christian approved the six |
+
+Started 2026-12-28 03:11 · Resolved 2026-12-28 05:23 · Elapsed 2h 11m · Active 2h 06m
+
+## Outcome (2026-12-28)
+**Intent.** The six real places looked artificial: one brick, one dirt, few things lying about. Each should be known by its look.
+
+**What was built.** Six settings, three building dresses, 27 surfaces (strip: 92 layers), about 33 new things, protocol 28. All 27 buildings have a dress. Paving breaks through to the place's ground, except roads and rails. The layouts are as they were: `PlacesTest` compares each board with the plain one.
+
+**Speed.** Town Square is the heaviest of the six, so it was the one timed. Web on the PC (RTX 3060 laptop), main 57da9230 against the branch in turn, runs beside a Gradle build thrown away.
+
+| Triangles | Main | Branch | Limit |
+|---|---|---|---|
+| Crossroads | 7,830 | 22,418 | 29,916 (Broken Fort) |
+| Villa | 8,344 | 22,788 | |
+| Town Square | 9,406 | 25,484 | |
+| Factory | 9,980 | 24,382 | |
+| Train Station | 8,164 | 22,076 | |
+| Canal Docks | 7,792 | 17,856 | |
+
+| Town Square, web, six runs each | Main | Branch | Limit |
+|---|---|---|---|
+| Opening 3D first, longest stop (panel), ms | 526, 520, 522, 214, 468, 447; median 494 | 640, 520, 545, 530, 528, 445; median 529 | +10%: median +7% |
+| Opening 3D again, longest stop, ms | 65, 52, 63, 64, 56, 51; median 60 | 64, 64, 58, 68, 76, 63; median 64 | +10%: median +7% |
+| Opening 3D first, table there after, ms | median 1,308 | median 1,696 | none set |
+| 2D map after Start, stops of 50 ms or more | 2 to 3: about 155, 55, 54 | 1 to 3: about 160, 58 | none that main does not have |
+| Frames a second (three runs) | 56 | 56 | no lower |
+
+- The limit is met by the median only. Taken pair by pair, three of the six first openings were over it (+22%, +13%, and one where main itself took 214 ms), and main's own runs differ by more than the limit.
+- The 3D table comes about 0.4 s later the first time. The plan has no limit for that.
+- The 2D map first had two stops of about 80 ms that main does not have. Fixed: `TableScatter` works out its spots once, the borders and the scatter are separate steps, and the browser unpacks the strip on its own thread (`terrainLayers`).
+- Nothing was cut from the plan's list.
+
+**Not measured:** the other five places on the web (only their triangles), and both phones (07).
+
+**Changed beyond the six:**
+- Things that stand against a wall now face away from it. They were turned round, on SCENARIOS-29's battlefields too.
+- `EyeSeesTest` allows 1.6% of valid targets hidden in the Eye view, up from 1.2%. The branch hides 32 of 2,100 pairs (1.5%), main about 17: posts, torn wall tops, lintels, roof timbers. APP-257 (backlog) takes it to 0.
+
+**Tests.** `--quick --focus` 1,453 passed before the P3 fix; after it the six drawing classes (85), `:app:testAndroidHostTest` with the app compile (582), and after the rebase on e5164eb8 `PlacesTest`, `SavedMatchTest`, `TrainCratesTest` (46). CI runs the full pick.
+
+**Gate.** Christian, 2026-12-28, of the six before and after: "they look ok!"
+
+**Left out:** nothing. **Phone test:** SCENARIOS-33 (07).

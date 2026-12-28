@@ -234,7 +234,7 @@ class TableViewTest {
     @Test
     fun theAtlasHasTheSameLayersInTheSameOrder() {
         val j = java.io.File("../app/src/main/assets/terrain/terrain.json").readText()
-        val names = Regex("\"([a-z-]+)\"").findAll(j.substringAfter("\"layers\"")).map { it.groupValues[1] }.toList()
+        val names = Regex("\"([a-z0-9-]+)\"").findAll(j.substringAfter("\"layers\"")).map { it.groupValues[1] }.toList()
         assertEquals(Surface.entries.map { it.id }, names)
         assertTrue("\"inches\": ${Surface.TILE_INCHES}" in j)
     }

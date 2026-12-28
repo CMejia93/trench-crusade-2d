@@ -80,7 +80,7 @@ internal class TerrainTiles private constructor(private val px: Int, private val
 
     /** SCENARIOS-29: a picture lying flat on the ground. */
     fun bit(scope: DrawScope, i: TableGround.Flat, s: Float) {
-        val image = layers.getOrNull(Surface.BITS.ordinal) ?: return; val r = i.rect; val k = s / perInch; val n = px / TrenchDecor.TILE
+        val image = layers.getOrNull(i.layer.ordinal) ?: return; val r = i.rect; val k = s / perInch; val n = px / TrenchDecor.TILE
         val paint = Paint().also { it.filterQuality = FilterQuality.None; it.isAntiAlias = false }
         scope.drawIntoCanvas { c ->
             c.save(); c.translate(i.x.toFloat() * s, i.z.toFloat() * s); c.rotate(i.turn * 90f); c.scale(k, k)
@@ -95,7 +95,7 @@ internal class TerrainTiles private constructor(private val px: Int, private val
         /** Whether [load] has ended, with or without them. */
         var tried by mutableStateOf(false)
             private set
-        suspend fun load(from: FigureSource) { try { if (now == null) from.terrain()?.let { now = if (ONE_THREAD) cut(it) { delay(1) } else TerrainTiles(it) } } finally { tried = true } }
+        suspend fun load(from: FigureSource) { try { if (now == null) from.terrainLayers { delay(1) }?.let { l -> now = TerrainTiles(l.first().width, l.take(Surface.entries.size)) } ?: from.terrain()?.let { now = if (ONE_THREAD) cut(it) { delay(1) } else TerrainTiles(it) } } finally { tried = true } }
         /** APP-243: the surfaces cut from [strip] one at a time, with [pause] between them. */
         suspend fun cut(strip: ImageBitmap, pause: suspend () -> Unit): TerrainTiles =
             TerrainTiles(strip.width, List(count(strip)) { i -> if (i == 0) strip.finished(); pause(); layer(strip, i) })   // finished: the web copies a picture that may still change at every use

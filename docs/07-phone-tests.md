@@ -312,3 +312,8 @@ From: the BUILD-9 commit. Mostly a PC check; do it once.
 1. On the PC run `tools/get-apk.ps1`. Expect: it prints `APK:`, `Info:`, `History:` and up to 5 history file names, and no "Drive for desktop is not running" warning.
 2. Open the Drive folder for `apk`. Expect: within a few minutes it holds `trench-crusade-sim-debug.apk`, its `.txt` naming the same commit, and the history files.
 3. On the phone, download the APK from Drive and install it. Expect: it installs over the CI build and opens.
+
+### SCENARIOS-33 [PHONE]: the six real places in their own look
+From: PR 338. On both phones.
+1. Town Square in 3D: Options > Show timings > Time the 3D table. Expect: 45 frames a second or more.
+2. Crossroads, Villa, Town Square, Factory, Train Station and Canal Docks, in 2D and in 3D. Say: can you tell what each is without its name, and which ground is Difficult?
