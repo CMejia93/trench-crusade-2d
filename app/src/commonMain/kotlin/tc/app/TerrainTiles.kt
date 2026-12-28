@@ -95,7 +95,7 @@ internal class TerrainTiles private constructor(private val px: Int, private val
         /** Whether [load] has ended, with or without them. */
         var tried by mutableStateOf(false)
             private set
-        suspend fun load(from: FigureSource) { try { if (now == null) from.terrain()?.let { now = if (ONE_THREAD) cut(it) { delay(1) } else TerrainTiles(it) } } finally { tried = true } }
+        suspend fun load(from: FigureSource) { try { if (now == null) from.terrainLayers { delay(1) }?.let { l -> now = TerrainTiles(l.first().width, l.take(Surface.entries.size)) } ?: from.terrain()?.let { now = if (ONE_THREAD) cut(it) { delay(1) } else TerrainTiles(it) } } finally { tried = true } }
         /** APP-243: the surfaces cut from [strip] one at a time, with [pause] between them. */
         suspend fun cut(strip: ImageBitmap, pause: suspend () -> Unit): TerrainTiles =
             TerrainTiles(strip.width, List(count(strip)) { i -> if (i == 0) strip.finished(); pause(); layer(strip, i) })   // finished: the web copies a picture that may still change at every use

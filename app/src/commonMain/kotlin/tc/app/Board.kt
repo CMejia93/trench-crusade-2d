@@ -720,7 +720,8 @@ private fun groundSteps(board: Board, c: Float, paint: TextPen, icons: Boolean, 
         if (board.isDifficult(p) && board.featureAt(p)?.dress == tc.engine.sim.Dress.ICHOR_PIT) drawRect(Color(0x8C7A1A20), Offset(x * c, y * c), Size(c, c))   // SCENARIOS-27: ichor, not water
     }
     // SCENARIOS-29: the torn borders of the grounds and what lies about on a table with a setting
-    val dressing = if (loose) TableGround.of(board) else TableGround.borders(board)
+    val borders = TableGround.borders(board); yield {}     // a page with one thread stops between working out the borders and what lies about (SCENARIOS-33)
+    val dressing = if (loose) TableGround.of(board).also { yield {} } else borders
     TerrainTiles.now?.let { tiles ->
         for (f in dressing.fringes) if (f.on.x in xs && f.on.y in ys) yield { tiles.fringe(this, f, c) }
         for (i in dressing.flat) if (i.x.toInt() in xs && i.z.toInt() in ys) yield { tiles.bit(this, i, c) }

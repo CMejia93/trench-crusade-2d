@@ -165,14 +165,15 @@ internal object TableLook {
 
     fun fringes(board: Board): List<TableGround.Fringe> {
         val place = of(board) ?: return emptyList()
-        val out = ArrayList<TableGround.Fringe>()
+        val out = ArrayList<TableGround.Fringe>(); val known = arrayOfNulls<Surface>(board.width * board.height)
+        fun ground(p: Pos): Surface = (p.y * board.width + p.x).let { i -> known[i] ?: TableMeshes.groundCloth(board, p).first.also { known[i] = it } }
         for (y in 0 until board.height) for (x in 0 until board.width) {
             val q = Pos(x, y); if (TableMeshes.columned(board, q)) continue
-            val (s, _) = TableMeshes.groundCloth(board, q)
+            val s = ground(q)
             if (s == Surface.LAVA) continue
             for ((dx, dy) in SIDES) {
                 val p = q.step(dx, dy); if (!board.inBounds(p) || board.groundAt(p) != board.groundAt(q) || TableMeshes.columned(board, p)) continue
-                val (t, _) = TableMeshes.groundCloth(board, p)
+                val t = ground(p)
                 if (t == s || rank(place, t) <= rank(place, s)) continue
                 val (layer, row) = edge(place, t, if (dx != 0) x + (dx + 1) / 2 else y + (dy + 1) / 2) ?: continue
                 out += TableGround.Fringe(q, dx, dy, layer, row, if (rank(place, t) == 6) 0.55 else if (place.paving.isNotEmpty() && (s == Surface.ROAD || s == Surface.RAILS)) 0.4 else reach(s))
@@ -210,7 +211,7 @@ object TableGround {
     private var last: Pair<Board, Shown>? = null
     fun of(board: Board): Shown {
         last?.let { (b, s) -> if (b === board) return s }
-        return TableScatter.of(board).let { Shown(TableLook.fringes(board), it.flat, it.things) }.also { last = board to it }
+        return TableScatter.of(board).let { Shown(borders(board).fringes, it.flat, it.things) }.also { last = board to it }
     }
     private var bordersOf: Pair<Board, Shown>? = null
     /** SCENARIOS-35: the torn borders alone, with no scatter made: for the map builder, where loose things would jump at every change. */

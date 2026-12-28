@@ -151,7 +151,7 @@ internal object TableScatter {
 
         /** The doors and windows of the ruins ([Board.opening]): nothing is left standing in or beside one, so it reads as a way through. */
         private val doors = (0 until b.height).flatMap { y -> (0 until b.width).flatMap { x -> b.opening(Pos(x, y), 1, 0) + b.opening(Pos(x, y), 0, 1) } }
-        private fun byDoor(p: Pos, near: Int = 2) = doors.any { maxOf(kotlin.math.abs(it.x - p.x), kotlin.math.abs(it.y - p.y)) <= near }
+        private fun byDoor(p: Pos, near: Int) = doors.any { maxOf(kotlin.math.abs(it.x - p.x), kotlin.math.abs(it.y - p.y)) <= near }
         /** A tall whole wall beside [p] that a sign or a poster can hang on: a building's, or dressed stone. */
         private fun face(p: Pos): Pair<Int, Int>? = wall(p)?.takeIf { (dx, dy) -> val q = p.step(dx, dy); b.obstacleAt(p) == 0 && (b.lookAt(q) == Look.MASONRY && b.obstacleAt(q) >= 3 && (TableLook.ruin(b, q)?.piers != true || (if (dx != 0) q.y else q.x) % 3 != 0) || b.groundAt(q) >= b.groundAt(p) + 3 && b.featureAt(q)?.dress == Dress.STONEWORK) }
 
@@ -159,11 +159,14 @@ internal object TableScatter {
             val cells = ArrayList<Pos>(); for (y in 0 until b.height) for (x in 0 until b.width) Pos(x, y).let { if (free(it) && clear(it)) cells += it }
             wire(); poles(); holes(); garrison(); edging()
             val taken = ArrayList<Pos>(); val placed = ArrayList<Pair<String, Pos>>()
+            // where each kind of place is, and what is near a door, worked out once: some 45 things look for one (SCENARIOS-33)
+            val spotsOf = HashMap<At, List<Pair<Pos, Pair<Int, Int>>>>(); val shut = listOf(1, 2).associateWith { n -> BooleanArray(b.width * b.height).also { m -> for (p in cells) m[p.y * b.width + p.x] = byDoor(p, n) } }
             fun put(t: Thing) {
-                val spots = cells.mapNotNull { p -> val side = when (t.at) { At.WALL -> wall(p); At.HUNG -> face(p); At.ROAD -> if (lanes) verge(p) else if (wall(p) == null) 0 to 0 else null; At.LIP -> lip(p); At.OPEN -> if (wall(p) == null && !road(p)) 0 to 0 else null }; side?.let { p to it } }
+                val spots = spotsOf.getOrPut(t.at) { cells.mapNotNull { p -> val side = when (t.at) { At.WALL -> wall(p); At.HUNG -> face(p); At.ROAD -> if (lanes) verge(p) else if (wall(p) == null) 0 to 0 else null; At.LIP -> lip(p); At.OPEN -> if (wall(p) == null && !road(p)) 0 to 0 else null }; side?.let { p to it } } }
+                val doored = shut.getValue(if (t.at == At.HUNG || t.at == At.OPEN && place.paving.isNotEmpty()) 1 else 2)
                 // not in a rank, and now and then two things together where somebody worked
                 val near = roll() < 0.35
-                val best = spots.filter { (p, _) -> taken.none { it == p } && !byDoor(p, if (t.at == At.HUNG || t.at == At.OPEN && place.paving.isNotEmpty()) 1 else 2) }.maxByOrNull { (p, _) -> val d = if (taken.isEmpty()) 9.0 else kotlin.math.sqrt(taken.minOf { (it.x - p.x) * (it.x - p.x) + (it.y - p.y) * (it.y - p.y) }.toDouble()); (if (near) (if (d in 1.0..2.3) 4.0 else 0.0) else minOf(d, 4.0)) + roll() * 3 + (if (place.paving.isNotEmpty() && p in b.paving) 2.5 else 0.0) } ?: return
+                val best = spots.filter { (p, _) -> taken.none { it == p } && !doored[p.y * b.width + p.x] }.maxByOrNull { (p, _) -> val d = if (taken.isEmpty()) 9.0 else kotlin.math.sqrt(taken.minOf { (it.x - p.x) * (it.x - p.x) + (it.y - p.y) * (it.y - p.y) }.toDouble()); (if (near) (if (d in 1.0..2.3) 4.0 else 0.0) else minOf(d, 4.0)) + roll() * 3 + (if (place.paving.isNotEmpty() && p in b.paving) 2.5 else 0.0) } ?: return
                 taken += best.first; placed += t.name to best.first; draw(t, best.first, best.second)
             }
             // one of each kind before a second of any, so a crowded table still has its whole mix
