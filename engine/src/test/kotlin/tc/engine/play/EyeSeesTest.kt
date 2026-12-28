@@ -49,6 +49,11 @@ class EyeSeesTest {
             }
             return true
         }
+        /** What stands between [a] and [b]: the kinds of drawn-only things, and for the rest the piece it is drawn on, its height in the rules and how high it is drawn. */
+        fun behind(a: V3, b: V3, f: Faces, board: Board): Set<String> = (0 until of.size / 3).filter { crosses(a, b - a, it) }.mapTo(LinkedHashSet()) { t ->
+            val c = List(3) { corner(t, it) }; val p = Pos((c.sumOf { it.x } / 3).toInt(), (c.sumOf { it.z } / 3).toInt())
+            f.named.firstOrNull { t in it.from until it.to }?.trim?.kind?.name ?: "${board.featureAt(p)?.name} ${board.featureAt(p)?.dress} ${board.lookAt(p)} at (${p.x}, ${p.y}), ${board.heightAt(p)} high, drawn to ${(c.maxOf { it.y } * 100).toInt() / 100.0}"
+        }
         private fun crosses(a: V3, d: V3, t: Int): Boolean {
             val o = corner(t, 0); val e1 = corner(t, 1) - o; val e2 = corner(t, 2) - o; val p = d cross e2; val k = e1 dot p
             if (abs(k) < 1e-12) return false
@@ -83,16 +88,18 @@ class EyeSeesTest {
     }
 
     @Test fun `p15 a target that is seen shows in the drawn table on every map`() {
-        var pairs = 0; var low = 0; var middle = 0; val hidden = ArrayList<String>()
+        var gone = 0; val kinds = ArrayList<Trim.Kind>(); var pairs = 0; var low = 0; var middle = 0; val hidden = ArrayList<String>()
         for (l in Maps.all) {
-            val b = Maps.board(l); val rnd = Random(7); val drawn = HashMap<Set<Pos>, Drawn>()
+            val b = Maps.board(l); val rnd = Random(7); val drawn = HashMap<Set<Pos>, Pair<Faces, Drawn>>()
             for (g in generateSequence { pair(b, rnd) ?: Unit }.take(4000).filterIsInstance<GameState>().take(100)) {
                 val (m, t) = g.models; val cam = EyeCamera.lookingAt(g, m, t); val points = body(g, m, t); pairs++
                 val out = cam.leftOut(b, listOf(TableSprites.standee(1, b, Geometry.toInches(t.at.x), Geometry.toInches(t.at.y), g.baseMm(t), g.heightMm(t), t.pos.up)))
-                val table = drawn.getOrPut(out) { Drawn(TableMeshes.build(b, over = out), b.width, b.height) }
+                val (faces, whole) = drawn.getOrPut(out) { TableMeshes.build(b, over = out).let { it.faces to Drawn(it, b.width, b.height) } }
+                val aside = cam.lines!!.aside(listOf(faces)); val table = if (aside.isEmpty()) whole else Drawn(TableMeshes.build(b, over = out, aside = aside), b.width, b.height)
+                if (aside.isNotEmpty()) { gone++; kinds += aside.map { it.kind }; assertTrue(points.none { whole.clear(cam.eye, it) }, "$aside goes though the target shows") }
                 val what = "${l.id}: ${m.def.id} at ${m.at} to ${t.def.id} at ${t.at}"
                 if (cam.over.isNotEmpty()) low++
-                if (points.none { table.clear(cam.eye, it) }) { hidden += what; assertTrue(cam.over.isEmpty(), "$what: behind its own cover") }
+                if (points.none { table.clear(cam.eye, it) }) { hidden += "$what, sees ${cam.lines!!.seen}, behind " + cam.lines!!.seen.mapTo(LinkedHashSet()) { i -> whole.behind(cam.eye, points[i], faces, b) }; assertTrue(cam.over.isEmpty(), "$what: behind its own cover") }
                 // the crosshair is on the middle, or on a point of the body the rules see
                 val s = Sight.showing(b, m.at, g.standing(m.pos, m), g.baseMm(m), t.at, g.standing(t.pos, t), g.baseMm(t), g.heightMm(m), g.heightMm(t))
                 if (cam.pitch <= EyeCamera.MIN_PITCH + 1e-9 || cam.pitch >= EyeCamera.MAX_PITCH - 1e-9 || s.points.isEmpty()) continue
@@ -102,9 +109,9 @@ class EyeSeesTest {
             }
         }
         assertTrue(pairs > 1500 && low > 0 && middle > 100, "$pairs pairs, $low over the target's cover, $middle with the middle hidden")
-        // Thin drawn things that are no terrain (posts, beams, a trench's torn edge) still stand in lines that skim past a wall or a lip: 0.8% of the pairs, and 1.5%
-        // since the six real places have posts, torn edges, roof timbers and lintels too (SCENARIOS-33), 1.6% with III's shrine (SCENARIOS-31: 5 of its 100, at trench edges, parapet lips and a broken wall top), 2.4% with a place for each of the other ten (SCENARIOS-34: 22 of their 1,000, as many as on the six and the battlefields). APP-257 leaves such things out of the picture and takes this to 0
-        assertTrue(hidden.size * 100 <= pairs * 2.5, "${hidden.size} of $pairs hidden:\n" + hidden.take(15).joinToString("\n"))
+        // APP-257: what hid 57 of these 2,300 (2.5%) goes out of the picture or down to its own height. With 400 pairs a map one or two in 10,000 are left, where a crater's heap lies over the cell beside it
+        assertTrue(gone > 20, "$gone with something aside: ${kinds.groupingBy { it }.eachCount()}")
+        assertTrue(hidden.isEmpty(), "${hidden.size} of $pairs hidden:\n" + hidden.take(15).joinToString("\n"))
     }
 
     /** A janissary at ground level, and a skirmisher 3" up whose base touches the sandbags 1" high on the edge between them. */
@@ -131,7 +138,7 @@ class EyeSeesTest {
         assertEquals(1, cam.pick(g.board, 500.0, 500.0, 1000.0, 1000.0, listOf(foe))?.id, "a tap on it picks it")
         // the bags stay away while the view turns and zooms, and are back with no target or another
         assertEquals(cam.over, cam.turned(0.2, 0.1).zoomed(2.0).over)
-        assertEquals(emptySet(), cam.aimedAt(g, m, null).over); assertEquals(cam, cam.aimedAt(g, m, null).aimedAt(g, m, t))
+        assertEquals(emptySet(), cam.aimedAt(g, m, null).over); assertEquals(null, cam.aimedAt(g, m, null).lines, "nothing is put aside with no target"); assertEquals(cam, cam.aimedAt(g, m, null).aimedAt(g, m, t))
     }
 
     @Test fun `a target that is not seen keeps its cover in the picture`() {

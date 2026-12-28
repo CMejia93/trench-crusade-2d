@@ -24,7 +24,8 @@ import kotlin.math.sin
  */
 internal object TableScatter {
     /** An upright picture of [Surface.SIDES] from ([x0], [z0]) to ([x1], [z1]). */
-    class Side(val rect: TrenchDecor.Rect, val x0: Double, val z0: Double, val x1: Double, val z1: Double, val y0: Double, val y1: Double, /** The wall it hangs on, if it does. */ val on: Pos? = null)
+    class Side(val rect: TrenchDecor.Rect, val x0: Double, val z0: Double, val x1: Double, val z1: Double, val y0: Double, val y1: Double, /** The wall it hangs on, if it does. */ val on: Pos? = null,
+        /** APP-257: what it is called when it is in the way: the thing it belongs to. */ val trim: Trim = Trim(Trim.Kind.SIGN, Pos(x0.toInt(), z0.toInt())))
     class Scatter(val flat: List<TableGround.Flat>, val sides: List<Side>, val things: List<WholePiece>, /** What was set down and where, for the tests. */ val placed: List<Pair<String, Pos>> = emptyList())
 
     /** The pictures' places in their layers (`tools/terrain/decor.py`). */
@@ -207,9 +208,12 @@ internal object TableScatter {
             return true
         }
 
+        /** APP-257: the number of the thing being made, the same for all its parts ([Trim.n]). */
+        private var no = 0
         private fun done(p: Pos, k: Kit) {
-            fun add(parts: List<Part>, s: Surface, plain: Int, upright: Boolean = false) { if (parts.isNotEmpty()) things += WholePiece.loose(p, s, plain, false, parts, upright) }
+            fun add(parts: List<Part>, s: Surface, plain: Int, upright: Boolean = false) { if (parts.isNotEmpty()) things += WholePiece.loose(p, s, plain, false, parts, upright, no) }
             add(k.wood, Surface.PLANKS, 0x7A5A34); add(k.bark, Surface.BARK, 0x4A3D30); add(k.posts, Surface.PLANKS, 0x7A5A34, upright = true); add(k.iron, Surface.METAL, 0x4A4A3A); (place.stone?.second ?: place.ruin.wall).let { add(k.stone, it.surface, it.plain) }; add(k.bags, Surface.SANDBAGS_TOP, 0x9A8862); add(k.hay, Surface.SCRUB, 0x4B4B34); add(k.earth, place.b.surface, place.b.plain); add(k.cloth, Surface.CONCRETE, 0x6E6A62); add(k.pale, Surface.CONCRETE, 0x78756C)
+            no++
         }
 
         private fun draw(t: Thing, p: Pos, side: Pair<Int, Int>) {
@@ -220,8 +224,8 @@ internal object TableScatter {
             val x = p.x + 0.5 + dx * (if (against) 0.12 else 0.0); val z = p.y + 0.5 + dy * (if (against) 0.12 else 0.0)
             val k = Kit(x, y, z, turn); val r = roll()
             /** A picture flat on the wall behind, from [a0] to [a1] along it and [y0] to [y1] up; [out] of it, when it leans there instead. */
-            fun hang(h: Hung, a0: Double, a1: Double, y0: Double, y1: Double, out: Double = 0.07) { val c = out - (if (b.lookAt(p.step(dx, dy)) == Look.MASONRY) 0.58 else 0.38); sides += Side(h.rect, k.px(a0, c), k.pz(a0, c), k.px(a1, c), k.pz(a1, c), y + y0, y + y1, p.step(dx, dy)) }
-            fun stand(h: Hung, a0: Double, a1: Double, y0: Double, y1: Double) { sides += Side(h.rect, k.px(a0, 0.0), k.pz(a0, 0.0), k.px(a1, 0.0), k.pz(a1, 0.0), y + y0, y + y1) }
+            fun hang(h: Hung, a0: Double, a1: Double, y0: Double, y1: Double, out: Double = 0.07) { val c = out - (if (b.lookAt(p.step(dx, dy)) == Look.MASONRY) 0.58 else 0.38); sides += Side(h.rect, k.px(a0, c), k.pz(a0, c), k.px(a1, c), k.pz(a1, c), y + y0, y + y1, p.step(dx, dy), Trim(Trim.Kind.THING, p, no)) }
+            fun stand(h: Hung, a0: Double, a1: Double, y0: Double, y1: Double) { sides += Side(h.rect, k.px(a0, 0.0), k.pz(a0, 0.0), k.px(a1, 0.0), k.pz(a1, 0.0), y + y0, y + y1, trim = Trim(Trim.Kind.THING, p, no)) }
             val rock = (place.stone?.second ?: place.ruin.wall).plain
             with(k) { when (t) {
                 Thing.SIGNPOST -> { post(wood, 0.0, 0.0, 0.09, 0.0, 1.35, 0x5A452E); beam(wood, -0.08, 0.05, 0.5, 0.09, 0.05, 0.98, listOf(1.2, 1.18), 0x8E7A58); beam(wood, 0.08, 0.05, -0.42, 0.2, 0.05, 0.7, listOf(0.9, 0.92), 0x7E6A4A) }
@@ -250,7 +254,7 @@ internal object TableScatter {
                 Thing.HAY -> { drum(hay, 0.0, 0.0, 0.4, 0.0, 0.2, 0xA08A50); drum(hay, 0.04, -0.02, 0.26, 0.2, 0.36, 0xAC965A); beam(wood, 0.2, 0.3, 0.05, 0.0, 0.04, 0.0, listOf(0.05, 0.95), 0x7A5E3C, 0.05) }
                 Thing.SHELLS -> { for (i in 0..2) beam(iron, -0.3, -0.18 + 0.17 * i, 0.3, -0.18 + 0.17 * i, 0.14, 0.0, listOf(0.14, 0.14), 0x6E6A4E); for (i in 0..1) beam(iron, -0.28, -0.1 + 0.17 * i, 0.28, -0.1 + 0.17 * i, 0.14, 0.14, listOf(0.28, 0.28), 0x7A7554); drum(iron, 0.42, 0.05, 0.07, 0.0, 0.42, 0x8E7A44) }
                 Thing.CASES -> for (i in 0..6) { val q = i * 2.4; val d = 0.12 + 0.05 * i; if (i % 3 == 0) beam(iron, cos(q) * d, sin(q) * d, cos(q) * d + 0.22, sin(q) * d + 0.1, 0.08, 0.0, listOf(0.08, 0.08), 0xA88A46) else drum(iron, cos(q) * d, sin(q) * d, 0.05, 0.0, 0.24, 0xA08040) }
-                Thing.PICKETS -> { for (i in 0..2) post(iron, -0.4 + 0.4 * i, 0.12 * (i % 2), 0.05, 0.0, 0.55 + 0.2 * roll(), 0x54443A); sides += Side(TrenchDecor.Rect(0, 0, 44, 30), px(-0.45, 0.02), pz(-0.45, 0.02), px(0.5, 0.1), pz(0.5, 0.1), y, y + 0.55) }
+                Thing.PICKETS -> { for (i in 0..2) post(iron, -0.4 + 0.4 * i, 0.12 * (i % 2), 0.05, 0.0, 0.55 + 0.2 * roll(), 0x54443A); sides += Side(TrenchDecor.Rect(0, 0, 44, 30), px(-0.45, 0.02), pz(-0.45, 0.02), px(0.5, 0.1), pz(0.5, 0.1), y, y + 0.55, trim = Trim(Trim.Kind.THING, p, no)) }
                 Thing.SPOOL -> { drum(wood, 0.0, 0.0, 0.32, 0.0, 0.05, 0x6A5236); drum(iron, 0.0, 0.0, 0.2, 0.05, 0.32, 0x4A3E36); drum(wood, 0.0, 0.0, 0.32, 0.32, 0.37, 0x7A6040) }
                 Thing.TRACKS -> for (i in 0..5) { val h = 0.07 + 0.03 * (i % 2); beam(iron, -0.48 + i * 0.165, 0.06 * sin(i * 0.9), -0.35 + i * 0.165, 0.06 * sin(i * 0.9 + 0.5), 0.36, 0.0, listOf(h, h), 0x3E3A34) }
                 Thing.GIRDER -> { beam(iron, -0.5, -0.1, 0.45, 0.15, 0.1, 0.0, listOf(0.1, 0.16, 0.42), 0x5E4030, 0.1); beam(iron, -0.2, 0.3, 0.35, 0.05, 0.08, 0.0, listOf(0.08, 0.12), 0x4A3A30, 0.08); beam(iron, -0.4, 0.1, -0.05, 0.28, 0.3, 0.0, listOf(0.05, 0.12), 0x6A4632, 0.04) }
@@ -349,7 +353,7 @@ internal object TableScatter {
                     fun z(a: Double, o: Double) = if (ns) f.y + a else f.y + o
                     for (i in 0 until long) {
                         val bend0 = 0.1 * sin(i * 1.7 + row); val bend1 = 0.1 * sin((i + 1) * 1.7 + row); val h = 0.5 + 0.12 * sin(i * 2.3 + row * 1.1)
-                        sides += Side(TrenchDecor.Rect((i * 44 + row * 23) % 80, 0, 44, 30), x(i.toDouble(), c + bend0), z(i.toDouble(), c + bend0), x(i + 1.0, c + bend1), z(i + 1.0, c + bend1), y, y + h)
+                        sides += Side(TrenchDecor.Rect((i * 44 + row * 23) % 80, 0, 44, 30), x(i.toDouble(), c + bend0), z(i.toDouble(), c + bend0), x(i + 1.0, c + bend1), z(i + 1.0, c + bend1), y, y + h, trim = Trim(Trim.Kind.THING, f.cells.first(), no))
                         if ((i + row) % 2 == 0) { val a = i + 0.5; val px = x(a, c) - f.x; val pz = z(a, c) - f.y; kit.post(kit.iron, px, pz, 0.05, 0.0, 0.62 + 0.14 * roll(), 0x4E4038) }
                     }
                     done(f.cells.first(), kit) }

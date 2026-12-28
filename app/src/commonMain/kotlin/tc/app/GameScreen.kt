@@ -517,12 +517,12 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     }
     val targetDraw: TargetMarks? = if (acting || targeting == null) null else remember(targeting, view, refused) { targetMarks(targeting, view, refused) }
     val armedTarget = if (targeting != null) targeting.entry?.id?.takeIf { it != TargetEntry.POINT && it != view.activeId } else options.firstOrNull { it.action == armed }?.targetId ?: (armed as? Action.Cast)?.targetId?.takeIf { it >= 0 }
-    // APP-250: the target's own cover, when the rules see it over that, is not drawn; it comes back when another target or a point is aimed at
-    val eyeOver = if (eyeNow == null) null else remember(armedTarget, pointAim != null, view) {
+    // APP-250: the target's own cover, when the rules see it over that, is not drawn, nor (APP-257) the thin things that are drawn only; it comes back when another target or a point is aimed at
+    val eyeAim = if (eyeNow == null) null else remember(armedTarget, pointAim != null, view) {
         val t = if (pointAim != null) null else armedTarget ?: return@remember null
-        runCatching { s.state.active?.let { me -> eyeNow.aimedAt(s.state, me, s.state.models.firstOrNull { it.id == t }).over } }.getOrNull()
+        runCatching { s.state.active?.let { me -> eyeNow.aimedAt(s.state, me, s.state.models.firstOrNull { it.id == t }) } }.getOrNull()
     }
-    val eyeDrawn = if (eyeOver == null) eyeNow else eyeNow?.copy(over = eyeOver)
+    val eyeDrawn = if (eyeAim == null) eyeNow else eyeNow?.withTarget(eyeAim)
     // Cover markers (APP-23), relative to the threat at the moment it matters: (A) a move being planned: each enemy that would see the
     // destination, 🛡 when it is in cover from it, 👁 when in the open; (B) an attack aimed: 🛡 on a target in cover; (C) otherwise, with the option
     // on, each enemy the active model sees, against it (during the AI's turn: your models against the AI's active one).

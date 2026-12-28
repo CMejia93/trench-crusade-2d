@@ -13,6 +13,8 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
+import tc.engine.play.EyeLines
+import tc.engine.play.Faces
 import tc.engine.play.Focus
 import tc.engine.play.FocusPoint
 import tc.engine.play.FocusSet
@@ -24,6 +26,7 @@ import tc.engine.play.SpriteRows
 import tc.engine.play.Standee
 import tc.engine.play.TableCamera
 import tc.engine.play.TableMeshes
+import tc.engine.play.Trim
 import tc.engine.sim.Board
 import tc.engine.sim.Pos
 import kotlin.math.PI
@@ -341,59 +344,91 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
     private var batteriesFired = emptySet<Pos>()
     /** APP-204: the cells drawn without their obstacle while the Eye view is open ([tc.engine.play.EyeCamera.leftOut]). */
     private var leftOut = emptySet<Pos>()
+    /** APP-257: the lines to the target aimed at in the Eye view, and the drawn-only things out of the picture on the screen because they were in the way of all of them. */
+    private var aimed: EyeLines? = null
+    private var aside = emptySet<Trim>()
+    /** APP-257: the corners and triangles of the table asked for last with nothing aside, to choose from when only the target changes; null until it is built. */
+    private var whole: Faces? = null
     /** Which table was asked for last: a mesh that comes back for an older one is dropped. */
     private var asked = 0
 
     /** A table's mesh, ready to hand to the GPU. */
-    private class Ready(val m: tc.engine.play.TableMesh, val buffers: List<GpuData>, val order: GpuData)
-    private fun pack(m: tc.engine.play.TableMesh) = Ready(m, listOf(gpu.pack(m.positions), gpu.packNormals(m.normals), gpu.pack(m.colors), gpu.pack(m.surfaces)), gpu.pack(m.indices))
+    private class Ready(val m: tc.engine.play.TableMesh, val buffers: List<GpuData>, val order: GpuData, /** APP-257 */ val whole: Faces? = null, val aside: Set<Trim> = emptySet())
+    private fun pack(m: tc.engine.play.TableMesh, whole: Faces? = null, aside: Set<Trim> = emptySet()) = Ready(m, listOf(gpu.pack(m.positions), gpu.packNormals(m.normals), gpu.pack(m.colors), gpu.pack(m.surfaces)), gpu.pack(m.indices), whole, aside)
+    /** APP-257: what goes so that the target shows; the decks are a mesh of their own, so they are looked at too. */
+    private fun inTheWay(b: Board, over: Set<Pos>, lines: EyeLines?, whole: Faces, cut: HeightCut): Set<Trim> =
+        lines?.aside(listOfNotNull(whole, if (b.decks.isEmpty()) null else TableMeshes.decks(b, over) { cut.deckShown(b, it) }.faces)) ?: emptySet()
 
-    private fun ready(b: Board, fired: Set<Pos>, over: Set<Pos>): Ready {
+    private fun ready(b: Board, fired: Set<Pos>, over: Set<Pos>, lines: EyeLines?, cut: HeightCut): Ready {
         val t0 = nanoTime()
-        val m = timedPart("mesh") { TableMeshes.build(b, decks = false, fired, over) }
-        return packed(m, over, t0)
+        val m = timedPart("mesh") { TableMeshes.build(b, decks = false, fired, over) }; val whole = m.faces
+        val aside = inTheWay(b, over, lines, whole, cut)
+        return packed(if (aside.isEmpty()) m else TableMeshes.build(b, decks = false, fired, over, aside), over, t0, whole, aside)
     }
-    private fun packed(m: tc.engine.play.TableMesh, over: Set<Pos>, t0: Long): Ready {
+    private fun packed(m: tc.engine.play.TableMesh, over: Set<Pos>, t0: Long, whole: Faces, aside: Set<Trim>): Ready {
         val n = m.vertexCount; val t1 = nanoTime()
-        return pack(m).also { step("table mesh: $n vertices, ${over.size} cells looked over, built in ${(t1 - t0) / 1_000_000} ms, packed in ${(nanoTime() - t1) / 1_000_000} ms") }
+        return pack(m, whole, aside).also { step("table mesh: $n vertices, ${over.size} cells looked over, ${aside.size} things aside, built in ${(t1 - t0) / 1_000_000} ms, packed in ${(nanoTime() - t1) / 1_000_000} ms") }
     }
 
     /**
      * Builds the table's mesh; a new board (fire, an altar) rebuilds it, and so does a gun battery firing (APP-160). Its decks are
      * a mesh of their own, which shows as far as [setCut] says.
      * APP-204: opening the Eye view, closing it or moving its eye changes [over]; that mesh is built off the frame loop, the old one showing until it is ready.
+     * APP-257: so is one without what hides the target [lines] go to, when there is such a thing; another target alone builds nothing unless that set changes.
      */
-    fun setBoard(b: Board, fired: Set<Pos> = emptySet(), over: Set<Pos> = emptySet()) {
+    fun setBoard(b: Board, fired: Set<Pos> = emptySet(), over: Set<Pos> = emptySet(), lines: EyeLines? = null) {
         val same = b === board && fired == batteriesFired
-        if (same && over == leftOut) return
+        if (same && over == leftOut) {
+            if (lines == aimed) return
+            aimed = lines
+            whole?.let { aimAt(b, fired, over, lines, it); return }       // else the table asked for is not there yet: ask again, with this target
+        }
         // what lies on the table follows its drawn tops
         if (over != leftOut) { marksKey = Any(); rangesKey = Any(); discsKey = null }
-        board = b; batteriesFired = fired; leftOut = over
-        val turn = ++asked
-        if (gpu.pieces) { step("table mesh"); inSteps(b, fired, over, turn); return }
-        if (!same || terrain == null) { clearTerrain(); step("table mesh"); putTerrain(b, ready(b, fired, over)); return }
-        gpu.work({ ready(b, fired, over) }) { r ->
+        board = b; batteriesFired = fired; leftOut = over; aimed = lines; whole = null
+        val turn = ++asked; val cut = heightCut
+        if (gpu.pieces) { step("table mesh"); inSteps(b, fired, over, turn, lines, cut); return }
+        if (!same || terrain == null) { clearTerrain(); step("table mesh"); putTerrain(b, ready(b, fired, over, lines, cut)); return }
+        gpu.work({ ready(b, fired, over, lines, cut) }) { r ->
             r.onFailure { log3d("table mesh failed", it) }
             if (turn == asked) r.onSuccess { clearTerrain(); putTerrain(b, it) }
         }
     }
 
-    /** APP-240: the mesh of [b] a step at a time, then on the screen in place of the one there; dropped when another table is asked for meanwhile. */
-    private fun inSteps(b: Board, fired: Set<Pos>, over: Set<Pos>, turn: Int) {
-        val steps = TableMeshes.parts(b, decks = false, fired, over).iterator(); val t0 = nanoTime()
+    /** APP-257: another target over the same table [whole]: it is built again only when other things than now are in the way. */
+    private fun aimAt(b: Board, fired: Set<Pos>, over: Set<Pos>, lines: EyeLines?, whole: Faces) {
+        val turn = ++asked; val cut = heightCut
+        if (lines == null && aside.isEmpty()) return
+        gpu.work({ if (turn == asked) inTheWay(b, over, lines, whole, cut) else null }) { r ->
+            r.onFailure { log3d("what hides the target failed", it) }
+            val to = r.getOrNull()
+            if (turn != asked || to == null || to == aside) return@work
+            if (gpu.pieces) { inSteps(b, fired, over, turn, lines, cut, whole, to); return@work }
+            gpu.work({ val t0 = nanoTime(); if (turn == asked) packed(timedPart("mesh") { TableMeshes.build(b, decks = false, fired, over, to) }, over, t0, whole, to) else null }) { r2 ->
+                r2.onFailure { log3d("table mesh failed", it) }
+                if (turn == asked) r2.getOrNull()?.let { clearTerrain(); putTerrain(b, it) }
+            }
+        }
+    }
+
+    /** APP-240: the mesh of [b] a step at a time, then on the screen in place of the one there; dropped when another table is asked for meanwhile. APP-257: without [gone], chosen from [from], or, with none given, once more without what turns out to be in the way. */
+    private fun inSteps(b: Board, fired: Set<Pos>, over: Set<Pos>, turn: Int, lines: EyeLines?, cut: HeightCut, from: Faces? = null, gone: Set<Trim> = emptySet()) {
+        val steps = TableMeshes.parts(b, decks = false, fired, over, gone).iterator(); val t0 = nanoTime()
         var m: tc.engine.play.TableMesh? = null
         fun <T> piece(make: () -> T?, done: (T) -> Unit) = gpu.work({ if (turn == asked) make() else null }) { r ->
             r.onFailure { log3d("table mesh failed", it); if (terrain == null && turn == asked) onFail(it) }
             if (turn == asked) r.getOrNull()?.let(done)
         }
         repeat(TableMeshes.steps(b)) { piece({ timedPart("mesh") { steps.next() } }) { m = it } }
-        piece({ m?.let { packed(it, over, t0) } }) { clearTerrain(); putTerrain(b, it); newArt() }
+        fun put(whole: Faces?) = piece({ m?.let { packed(it, over, t0, whole ?: it.faces, gone) } }) { clearTerrain(); putTerrain(b, it); newArt() }
+        if (from != null || lines == null) { put(from); return }
+        piece({ m?.faces?.let { it to inTheWay(b, over, lines, it, cut) } }) { (all, to) -> if (to.isEmpty()) put(all) else inSteps(b, fired, over, turn, lines, cut, all, to) }
     }
 
     /** Puts a built mesh on the screen, with its fires and lava. */
     private fun putTerrain(b: Board, r: Ready) {
         touch()
-        val m = r.m
+        val m = r.m; whole = r.whole; aside = r.aside
         terrain = timedPart("terrain") { lay(b, r) }
         groundSolids = m.solids
         settle(b)

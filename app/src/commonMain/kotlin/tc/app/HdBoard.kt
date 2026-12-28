@@ -251,7 +251,7 @@ internal fun HdBoardPane(
         try {
             renderer.setSaver(saver || slow > 0); renderer.setBloom(slow < 2)
             renderer.setCut(cut)
-            renderer.setBoard(board, view.batteries.filter { it.fired }.flatMapTo(HashSet()) { it.cells }, leftOut)
+            renderer.setBoard(board, view.batteries.filter { it.fired }.flatMapTo(HashSet()) { it.cells }, leftOut, eye?.lines)
             renderer.setHaze(view.smoke, board)
             renderer.setGas(gasClouds(view).map { it.x.toDouble() to it.y.toDouble() }, board)   // SCENARIOS-28
             renderer.setHighlights(overlays, hdMarks(overlays), board)
