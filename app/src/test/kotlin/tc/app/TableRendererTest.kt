@@ -152,6 +152,29 @@ class TableRendererTest {
         assertEquals(0, g.alive.size)
     }
 
+    /** APP-257: scatter in the way of the aimed target goes once its table is built, comes back with the target gone, and another target it does not hide builds nothing; in one go and in the web's steps. */
+    @Test fun whatHidesTheAimedTargetIsBuiltAwayAndComesBack() {
+        val b = tc.engine.sim.Maps.board(tc.engine.sim.Maps.all.first()); val m = tc.engine.play.TableMeshes.build(b, decks = false)
+        fun lines(n: tc.engine.play.Named, way: V3): tc.engine.play.EyeLines {
+            val at = (3 * n.from until 3 * n.to).map { m.indices[it] }.map { V3(m.positions[3 * it].toDouble(), m.positions[3 * it + 1].toDouble(), m.positions[3 * it + 2].toDouble()) }
+            val mid = V3((at.minOf { it.x } + at.maxOf { it.x }) / 2 + 0.01, (at.minOf { it.y } + at.maxOf { it.y }) / 2, (at.minOf { it.z } + at.maxOf { it.z }) / 2 + 0.01)
+            return tc.engine.play.EyeLines(mid - way, listOf(mid + way), setOf(0))
+        }
+        val behind = m.named.asSequence().flatMap { n -> listOf(V3(0.0, 0.0, 1.0), V3(1.0, 0.0, 0.0)).map { n.trim to lines(n, it) } }.first { (trim, l) -> l.aside(listOf(m.faces)) == setOf(trim) }.second
+        val clear = tc.engine.play.EyeLines(V3(5.0, 40.0, 5.0), listOf(V3(6.0, 40.0, 5.0)), setOf(0))
+        for (steps in listOf(false, true)) {
+            val g = FakeGpu(steps); val r = TableRenderer(g, Sheets()); g.open(); r.setBoard(b); g.finishWork()
+            fun ground() = g.nodes.filter { it.inst.material == GpuMaterial.TERRAIN }
+            val first = ground()
+            r.setBoard(b, lines = clear); g.finishWork(); assertEquals("nothing in the way", first, ground())
+            r.setBoard(b, lines = behind); assertEquals("the old one shows meanwhile", first, ground()); g.finishWork()
+            val less = ground(); assertTrue("the scatter is gone", less.none { it in first })
+            r.setBoard(b, lines = behind.copy()); g.finishWork(); assertEquals("the same target", less, ground())
+            r.setBoard(b); g.finishWork(); assertTrue("it is back", ground().none { it in less })
+            r.destroy(); g.finishWork(); assertEquals(0, g.alive.size)
+        }
+    }
+
     private fun FakeGpu.table() = nodes.filter { it.inst.material == GpuMaterial.TERRAIN }
     private fun FakeGpu.ceiling() = listOf("ceilLow", "ceilHigh", "ceilFade").map { sets.getValue("${GpuMaterial.TERRAIN.file}.$it").single() }
 

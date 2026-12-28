@@ -25,7 +25,7 @@ import tc.engine.platform.Math
  * SIM-50: [base] and [feet] are the looking model's base radius and the height it stands at, for the obstacles it looks over ([Sight.looksOver]); a
  * negative [base] looks over none. APP-250: [over] are the cells whose obstacle hides the target looked at although the rules see it ([Sight.Showing.over]).
  */
-data class EyeCamera(val eye: V3, val yaw: Double, val pitch: Double, val fovDeg: Double = FOV_DEG, val base: Double = -1.0, val feet: Double = 0.0, val over: Set<Pos> = emptySet()) {
+data class EyeCamera(val eye: V3, val yaw: Double, val pitch: Double, val fovDeg: Double = FOV_DEG, val base: Double = -1.0, val feet: Double = 0.0, val over: Set<Pos> = emptySet(), /** APP-257: the lines to the aimed target's body, when there is one. */ val lines: EyeLines? = null) {
     val forward: V3 get() = V3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
     val right: V3 get() = (forward cross TableCamera.UP).unit()
     val up: V3 get() = right cross forward
@@ -93,7 +93,13 @@ data class EyeCamera(val eye: V3, val yaw: Double, val pitch: Double, val fovDeg
     }
 
     /** APP-250: the same view from `m`'s eyes with `t` as the target ([over]); with none, every piece `m` does not look over itself is drawn. */
-    fun aimedAt(g: GameState, m: ModelState, t: ModelState?): EyeCamera = (if (t == null) emptySet() else showing(g, m, t).over).let { if (it == over) this else copy(over = it) }
+    fun aimedAt(g: GameState, m: ModelState, t: ModelState?): EyeCamera {
+        val s = t?.let { showing(g, m, it) }; return copy(over = s?.over ?: emptySet(), lines = s?.let { linesTo(g, m, t, it) })
+    }
+
+    /** APP-257: the same view with the target of `aimed` ([aimedAt]). */
+    fun withTarget(aimed: EyeCamera): EyeCamera = copy(over = aimed.over, lines = aimed.lines)
+
 
     /** What the crosshair (or a ray through a pixel) meets first. */
     fun hit(board: Board): Hit = hit(board, forward)
@@ -269,7 +275,15 @@ data class EyeCamera(val eye: V3, val yaw: Double, val pitch: Double, val fovDeg
             val at = if (open) null else s.points.minByOrNull { hypot((it.up - 0.5) * tall, it.across * r) }
             val side = if (at == null || len < 1e-9) 0.0 else at.across * r / len
             val dx = x - e.x - (z - e.z) * side; val dz = z - e.z + (x - e.x) * side; val ty = foot + tall * (at?.up ?: 0.5)
-            return EyeCamera(e, atan2(dx, dz), atan2(ty - e.y, hypot(dx, dz)).coerceIn(MIN_PITCH, MAX_PITCH), base = g.rad(m), feet = feet, over = s.over)
+            return EyeCamera(e, atan2(dx, dz), atan2(ty - e.y, hypot(dx, dz)).coerceIn(MIN_PITCH, MAX_PITCH), base = g.rad(m), feet = feet, over = s.over, lines = linesTo(g, m, t, s))
+        }
+
+        /** The points of `t`'s body that Line of Sight asks for ([Sight.BODY]), and those that `s` says are seen. */
+        private fun linesTo(g: GameState, m: ModelState, t: ModelState, s: Sight.Showing): EyeLines {
+            val e = eyeOf(g, m); val x = Geometry.toInches(t.at.x); val z = Geometry.toInches(t.at.y); val dx = x - e.x; val dz = z - e.z; val len = hypot(dx, dz)
+            val nx = if (len < 1e-9) 1.0 else -dz / len; val nz = if (len < 1e-9) 0.0 else dx / len
+            val r = g.rad(t); val foot = g.standing(t.pos, t); val tall = Geometry.bodyHeight(g.baseMm(t), g.heightMm(t))
+            return EyeLines(e, Sight.BODY.map { V3(x + nx * it.across * r, foot + tall * it.up, z + nz * it.across * r) }, Sight.BODY.indices.filterTo(LinkedHashSet()) { Sight.BODY[it] in s.points })
         }
 
         private fun showing(g: GameState, m: ModelState, t: ModelState): Sight.Showing =

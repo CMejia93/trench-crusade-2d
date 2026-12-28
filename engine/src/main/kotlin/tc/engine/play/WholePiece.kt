@@ -26,6 +26,8 @@ class WholePiece private constructor(
     val parts: List<Part>,
     /** SCENARIOS-29: its boards and grain run up and down: posts. */
     val upright: Boolean = false,
+    /** APP-257: what it is called when it is scatter ([Trim]); null for a terrain piece. */
+    val trim: Trim? = null,
 ) {
     /** One solid of a piece, in its own colour. [top] is its highest point; a drum's lid domes up [Drum.DOME] of its radius over its rim. */
     /** Whether any of it lies over the cell [p]. */
@@ -98,7 +100,7 @@ class WholePiece private constructor(
         private var last: Pair<Board, List<WholePiece>>? = null
 
         /** SCENARIOS-29: a thing that is no piece ([TableScatter]): drawn over cell [at], known to no rule. */
-        internal fun loose(at: Pos, surface: Surface, plain: Int, turned: Boolean, parts: List<Part>, upright: Boolean = false) = WholePiece(listOf(at), surface, plain, turned, true, parts, upright)
+        internal fun loose(at: Pos, surface: Surface, plain: Int, turned: Boolean, parts: List<Part>, upright: Boolean = false, no: Int = 0) = WholePiece(listOf(at), surface, plain, turned, true, parts, upright, Trim(Trim.Kind.THING, at, no))
 
         /** The whole pieces of [board]. A cell with such a look that is in no piece, or in one of another shape (two beams in a ruin), is not among them. */
         fun of(board: Board): List<WholePiece> {
