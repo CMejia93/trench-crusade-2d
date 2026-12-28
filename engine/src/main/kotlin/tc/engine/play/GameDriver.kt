@@ -11,6 +11,7 @@ import tc.engine.sim.Pos
 import tc.engine.sim.Pt
 import tc.engine.sim.RollEvent
 import tc.engine.sim.Scenario
+import tc.engine.sim.Warband
 import tc.engine.sim.WrapOption
 
 /**
@@ -21,6 +22,8 @@ interface GameDriver {
     val data: GameData
     val scenario: Scenario
     val humanSide: Int
+    /** The two warbands, by side. */
+    val warbands: List<Warband>
     /**
      * The table. Remote: a copy built from both open lists and kept up to date from the views, for what a screen draws (the board, the models, deeds,
      * costs); it has no dice, no seed and nothing the other side keeps secret, and its rules are never asked.

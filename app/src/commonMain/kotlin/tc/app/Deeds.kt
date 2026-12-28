@@ -32,13 +32,14 @@ import tc.engine.sim.picksLines
 /**
  * APP-126 (docs/plans/2026-12-18-scenarios-4-glorious-deeds-for-every-scenario.md): the Glorious Deeds table: Deed (bold, its book page under it),
  * how to complete it, and the VP. A deed the book has and the app cannot score is greyed ("not in this app"). With [done] (yours, then the AI's: deed to turn)
- * a ✓ line under a completed deed says who did it and when. A scenario without deeds shows its one line (Rulebook p.98). The table scrolls inside itself only.
+ * a ✓ line under a completed deed says who did it and when. A scenario without deeds shows its one line (Rulebook p.98). The table scrolls inside itself only, or not at all
+ * where what holds it does ([scrolls]).
  */
 @Composable
-internal fun DeedsTable(scenario: Scenario, extra: List<String>, done: List<Map<String, Int>>?, modifier: Modifier = Modifier) {
+internal fun DeedsTable(scenario: Scenario, extra: List<String>, done: List<Map<String, Int>>?, modifier: Modifier = Modifier, scrolls: Boolean = true) {
     val rows = remember(scenario, extra, Settings.lang) { ScenarioBrief.deeds(scenario, extra) }
     val none = remember(scenario, Settings.lang) { ScenarioBrief.noDeedsLine(scenario) }
-    Column(modifier.testTag("deeds.table").verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier.testTag("deeds.table").let { if (scrolls) it.verticalScroll(rememberScrollState()) else it }, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (rows.isEmpty()) Text(none ?: "", color = P.bone, fontSize = 13.sp)
         else {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -75,11 +76,7 @@ internal fun DeedsDialog(scenario: Scenario, extra: List<String>, done: List<Map
         title = { Text(Tr.t("ui.deeds.title", "scenario" to shownName(scenario.name))) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                // SCENARIOS-22: what you picked in secret, and what the opponent has revealed
-                if (secret.isNotEmpty()) Column(Modifier.testTag("deeds.secret"), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(Tr.t("ui.deeds.secret"), color = P.ash, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    for (l in secret) Text(l, color = P.bone, fontSize = 13.sp)
-                }
+                SecretPicks(secret)
                 DeedsTable(scenario, extra, done, Modifier.heightIn(max = 360.dp))
             }
         },
@@ -87,12 +84,36 @@ internal fun DeedsDialog(scenario: Scenario, extra: List<String>, done: List<Map
     )
 }
 
+/** SCENARIOS-22: what you picked in secret, and what the opponent has revealed; nothing without either. */
+@Composable
+private fun SecretPicks(secret: List<String>) {
+    if (secret.isNotEmpty()) Column(Modifier.testTag("deeds.secret"), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(Tr.t("ui.deeds.secret"), color = P.ash, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        for (l in secret) Text(l, color = P.bone, fontSize = 13.sp)
+    }
+}
+
+/** What [DeedsTable] shows for the match in play: the warbands' own deeds, the turns each was completed in (yours first), and the secret picks. */
+private class MatchDeeds(s: GameDriver) {
+    private val g = s.state
+    val extra = (0..1).flatMap { ScenarioBrief.warbandDeeds(g, it) }.distinct()
+    val done = listOf(g.deeds[s.humanSide].toMap(), g.deeds[1 - s.humanSide].toMap())
+    val secret = g.picksLines(s.view.picks, s.view.picksTheirs)
+}
+
+/** APP-255: the same as a section of the warbands panel, which scrolls. */
+@Composable
+internal fun GameDeeds(s: GameDriver) {
+    val d = MatchDeeds(s)
+    SecretPicks(d.secret)
+    DeedsTable(s.scenario, d.extra, d.done, scrolls = false)
+}
+
 /** APP-126: the table for the match in play, with the ✓ lines from the game's record of completed deeds (yours first). */
 @Composable
 internal fun GameDeedsDialog(s: GameDriver, onClose: () -> Unit) {
-    val g = s.state
-    val extra = (0..1).flatMap { ScenarioBrief.warbandDeeds(g, it) }.distinct()
-    DeedsDialog(s.scenario, extra, listOf(g.deeds[s.humanSide].toMap(), g.deeds[1 - s.humanSide].toMap()), g.picksLines(s.view.picks, s.view.picksTheirs), onClose)
+    val d = MatchDeeds(s)
+    DeedsDialog(s.scenario, d.extra, d.done, d.secret, onClose)
 }
 
 /** APP-126: the "Glorious Deeds (n) ▸" link under a scenario; it opens the table. [n] is the number of deeds the scenario lists. */

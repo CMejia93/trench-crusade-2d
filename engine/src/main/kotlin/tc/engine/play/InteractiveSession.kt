@@ -831,7 +831,7 @@ class InteractiveSession(
     private val known: List<Pick>? = null,
 ) : GameDriver {
     /** APP-106: both open lists, by side. */
-    val warbands: List<Warband> = if (humanSide == 0) listOf(mine, theirs) else listOf(theirs, mine)
+    override val warbands: List<Warband> = if (humanSide == 0) listOf(mine, theirs) else listOf(theirs, mine)
 
     /** The whole log. With two people each line is in every language ([Tr.forAll]): a seat reads it in its view, anyone else with [Tr.read]. */
     val log = ArrayList<String>()

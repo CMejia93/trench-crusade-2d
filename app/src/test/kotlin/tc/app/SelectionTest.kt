@@ -104,17 +104,16 @@ class SelectionTest {
         // "Full status" opens the full sheet in its place; closing that brings the panel back
         press("stats.full")
         until("the sheet instead of the panel") { settle(); shown("hud-sheet") && !shown("hud-stats") }
-        press("sheet.close")
+        press("full.close")
         until("the panel and ▶ are back") { settle(); shown("hud-stats") && shown("pick.activate") && !shown("hud-sheet") }
         assertFalse("no action bar while picking", shown("hud-actionbar"))
-        // the sheet takes the row's place, and in portrait a tap on the table only closes it (APP-191)
+        // a tap outside the sheet only closes it (APP-191, APP-255): over it in portrait, at its left in landscape
         val root = box("game.root")!!
-        if (root.height > root.width) {
+        run {
             press("stats.full")
             until("the sheet") { settle(); shown("hud-sheet") && !shown("hud-stats") }
             val sheet = box("hud-sheet")!!
-            assertFalse("no ▶ under the sheet", shown("pick.activate"))
-            rule.onNodeWithTag("game.root").performTouchInput { click(Offset(root.width / 4, sheet.top - 20 * rule.density.density)) }
+            rule.onNodeWithTag("game.root").performTouchInput { click(if (root.height > root.width) Offset(root.width / 2, sheet.top / 2) else Offset(sheet.left / 2, root.height / 2)) }
             settle()
             picked("the tap closed the sheet")
             assertTrue("and did nothing else", shown("hud-stats") && !shown("hud-sheet") && s.prompt === p)
@@ -353,7 +352,7 @@ class SelectionTest {
         picked("yours is still selected")
         press("stats.full")
         until("the main panel in its place") { settle(); shown("hud-sheet") && !shown("hud-stats") }
-        press("sheet.close")
+        press("full.close")
         until("the panel again") { settle(); shown("hud-stats") && !shown("hud-sheet") }
         assertEquals("and back", foe.name, d.panel())
         keep.tap(d, foe.id)
@@ -432,7 +431,7 @@ class SelectionTest {
         assertFalse("the bar takes the row's place, with nothing to deploy the rest", shown("hud-deploy") || shown("hud-deploy-rest"))
         press("place.info"); settle()
         assertTrue("ⓘ opens the model's panel", shown("hud-sheet"))
-        press("sheet.close"); settle()
+        press("full.close"); settle()
         press("place.cancel"); settle()
         assertTrue("✕ returns the token to the row", shown("hud-deploy") && !shown("hud-place"))
         assertSame("still nothing", p, s.prompt)

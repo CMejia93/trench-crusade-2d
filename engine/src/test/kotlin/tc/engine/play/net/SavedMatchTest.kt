@@ -142,6 +142,15 @@ class SavedMatchTest {
         assertNotNull(MatchRecord.decode(text.replace("\"protocol\":$PROTOCOL", "\"protocol\":22"), data), "SCENARIOS-25, its crates: a match saved by the build before still opens")
     }
 
+    /** APP-255: a match saved before the warbands said their faction and variant opens, with none. */
+    @Test fun `a match saved before the warbands said what they are still opens`() {
+        val s = game(Format.F700, 6); val now = MatchRecord(s, MatchPapers.of(s))
+        assertTrue(assertNotNull(MatchRecord.decode(now.encode(), data)).warbands.all { it.faction != null })
+        val old = now.copy(protocol = 24, warbands = now.warbands.map { it.copy(faction = null, variant = null) }).encode()
+        assertTrue("\"faction\"" !in old && "\"variant\"" !in old)
+        assertTrue(assertNotNull(MatchRecord.decode(old, data)).session(data).warbands.all { it.faction == null && it.variant == null })
+    }
+
     private fun MatchRecord.withoutPicks() = copy(played = played.copy(picks = null))
     /** What a session holds at its open choice: the table, the log, the rolls, the history, the answers and the picks. */
     private fun holds(s: InteractiveSession): List<Any?> = SoloMatch.lines(s).drop(1) + listOf(s.view.history, s.view.log, s.mark, s.answered, s.picksUpTo(s.answered.size))

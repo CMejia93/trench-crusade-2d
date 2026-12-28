@@ -108,7 +108,7 @@ fun CampaignWarband.toWarband(data: GameData, force: List<Int> = models.map { it
     // what the warband itself gained and the match plays, on each of its models: Moonshine, Indulgence, the Esoteric Library
     val spirit = perks.distinct().filter { it in data.rules && !it.startsWith("explore-") }
     return Warband(name, who.map { Variants.granted(v, it.key(data, foe, spirit)) }, who.map { it.value }, who.map { it.shownName(data, variant) }, who.map { it.valueGlory },
-        arsenal.count { it.id == Rosters.GUN_BATTERY && variant == "ironwall" })
+        arsenal.count { it.id == Rosters.GUN_BATTERY && variant == "ironwall" }, faction = faction, variant = variant)
 }
 
 /**

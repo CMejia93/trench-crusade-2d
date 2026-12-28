@@ -286,7 +286,8 @@ object Rosters {
     }
 
     /** BUILDER-9: the warband as a game takes it: its models ([Roster.modelIds]) and what each one cost in it ([modelCosts]). */
-    fun warband(data: GameData, r: Roster, name: String) = r.modelIds(data).let { ids -> tc.engine.sim.Warband(name, ids, modelCosts(data, r), ids.map { displayName(data, r.variant, it) }, modelGlory(data, r), maxOf(0, r.armoury[GUN_BATTERY] ?: 0)) }
+    fun warband(data: GameData, r: Roster, name: String) = r.modelIds(data).let { ids -> tc.engine.sim.Warband(name, ids, modelCosts(data, r), ids.map { displayName(data, r.variant, it) }, modelGlory(data, r), maxOf(0, r.armoury[GUN_BATTERY] ?: 0),
+        faction = Variants.byId(r.variant)?.faction ?: ids.firstOrNull()?.let { data.model(it).faction }, variant = r.variant) }
 
     /** BUILDER-8: the name the warband's book prints for entry [key] in [variant] (Prussia's Lieutenant is the Hauptmann), else the entry's own name. */
     fun displayName(data: GameData, variant: String?, key: String): String =
