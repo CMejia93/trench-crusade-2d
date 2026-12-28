@@ -36,7 +36,7 @@ internal fun PcRoster(view: ViewState, selected: Int?, onPick: (Int?) -> Unit, m
 
 /** The bindings, as the Keys sheet lists them: what to press and what it does (a UI text key). */
 internal val KEY_ROWS = listOf(
-    "M" to "ui.keys.move", "D" to "ui.keys.dash", "S / F" to "ui.keys.attack", "C" to "ui.keys.charge", "A" to "ui.keys.act",
+    "M" to "ui.keys.move", "D" to "ui.keys.dash", "R" to "ui.keys.retreat", "S / F" to "ui.keys.attack", "C" to "ui.keys.charge", "A" to "ui.keys.act",
     "I" to "ui.keys.info", "E" to "ui.keys.end", "Tab" to "ui.keys.next", "1-9" to "ui.keys.choice", "Enter" to "ui.keys.confirm",
     "Space" to "ui.keys.skip", "Z" to "ui.keys.undo", "PgUp / PgDn" to "ui.keys.level", "Esc" to "ui.keys.cancel",
 )

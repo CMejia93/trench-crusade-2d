@@ -113,7 +113,7 @@ class HudRouteTest {
         val pa = start(listOf("praetor+black-heart", "hell-knight", "yoke-fiend"))
         val s = session!!
         assertTrue("the Praetor can cast Black Heart: ${pa.blackHeartSin}", pa.blackHeartSin > 0)
-        val ids = barButtons(pa, false, false, true, null, boosts = RollBoosts(pa.blackHeartSin, false, 0, 0)).map { it.id }
+        val ids = barButtons(pa, MoveCtl.OFF, false, true, null, boosts = RollBoosts(pa.blackHeartSin, false, 0, 0)).map { it.id }
         assertTrue("♥ on the bar, and no ✦ with no markers: $ids", "heart" in ids && "bless" !in ids)
         assertFalse(s.blackHeartNext)
         // the armed Black Heart's icon on the model keeps animating, so the clock is stepped by hand from here (the screen is never idle)
@@ -128,8 +128,8 @@ class HudRouteTest {
 
     @Test fun blessingIsABarButtonOnlyWithMarkers() {
         val pa = start(listOf("lieutenant", "yeoman"), seed = 1L)   // SCENARIOS-12: on the 40" table seed 2 has the AI take a model out before your first pick
-        assertTrue("no ♥ without Black Heart", barButtons(pa, false, false, true, null).none { it.id == "heart" || it.id == "bless" })
-        val with = barButtons(pa, false, false, true, null, boosts = RollBoosts(blessMax = 2, blessNext = 1))
+        assertTrue("no ♥ without Black Heart", barButtons(pa, MoveCtl.OFF, false, true, null).none { it.id == "heart" || it.id == "bless" })
+        val with = barButtons(pa, MoveCtl.OFF, false, true, null, boosts = RollBoosts(blessMax = 2, blessNext = 1))
         val b = with.single { it.id == "bless" }
         assertEquals("+1", b.label); assertTrue(b.selected); assertTrue(b.desc!!.isNotEmpty())
         assertEquals("before the switch and End", listOf("bless", "end"), with.map { it.id }.takeLast(2))
