@@ -13,7 +13,7 @@
 
 Add findings once, at the end of a task, with the other docs (05-code-conventions.md, "Writing the docs"), and re-read this file first. If a finding is already listed, add to that line instead of making a new one. Remove a finding only when it moves to 03, or when Christian or the planner drops it (say why in the commit message).
 
-Next free: APP-259, BUILDER-34, SIM-67, RULES-39, MOVE-26, SCENARIOS-39, BUILD-44, TEST-25, DOCS-18.
+Next free: APP-259, BUILDER-34, SIM-67, RULES-39, MOVE-26, SCENARIOS-39, BUILD-45, TEST-25, DOCS-18.
 
 ## Findings
 - **APP-258** [CODE] (APP-253, seen on the built web page, 2D): as an action with dice begins, its unit's token shows for one frame where the action will end, then stands back at its start until the dice are done, so the frame gives the result away. Likely cause: `progress` in `BoardPane` (`Board.kt`) is still at 1 from the last action until its effect runs; `fxProgress` in `HdBoard.kt` is made the same way (not seen there). Not new with APP-253.
