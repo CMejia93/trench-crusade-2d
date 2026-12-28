@@ -6,7 +6,10 @@ import tc.engine.sim.Battlefields
 import tc.engine.sim.MapIo
 import tc.engine.sim.Maps
 import tc.engine.sim.Pos
+import tc.engine.sim.Scenario
 import tc.engine.sim.Setting
+import tc.engine.sim.relicPoint
+import tc.engine.sim.touched
 import kotlin.math.abs
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -24,7 +27,7 @@ class TableLookTest {
 
     @Test
     fun aPlainTableHasNoneOfIt() {
-        for (l in Maps.all - Battlefields.all - restyled) {
+        for (l in Maps.all - Battlefields.all - restyled - Battlefields.pilgrimShrine) {
             val b = Maps.board(l); assertEquals(Setting.PLAIN, b.setting, l.id); assertNull(TableLook.of(b), l.id)
             val s = TableGround.of(b); assertTrue(s.fringes.isEmpty() && s.flat.isEmpty() && s.things.isEmpty(), l.id)
         }
@@ -65,6 +68,12 @@ class TableLookTest {
                 assertTrue(b.obstacleAt(p) == 0 && p !in b.ladders, "$s: $p")
                 for (m in marks) assertTrue(maxOf(abs(m.x - p.x), abs(m.y - p.y)) > 1, "$s: $p stands at the objective on $m")
             }
+        }
+        // SCENARIOS-31: nor beside a Reliquary of III on its own table
+        val b = Scenario.III.board(); val relics = Scenario.III.rules.relics.map { relicPoint(b, it) }
+        for (w in TableScatter.of(b).things) for (p in w.cells) {
+            assertTrue(b.obstacleAt(p) == 0 && p !in b.ladders, "$p")
+            for (r in relics) assertTrue(touched(r).minOf { maxOf(abs(it.x - p.x), abs(it.y - p.y)) } > 1, "$p stands at the Reliquary on $r")
         }
     }
 }

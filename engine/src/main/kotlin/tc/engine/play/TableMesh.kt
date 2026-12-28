@@ -1415,6 +1415,19 @@ object TableMeshes {
         return !(higherBeyond(-1) && higherBeyond(1))
     }
 
+    /** SCENARIOS-31: a grave as high as the Cover it gives, facing west and east: a round-topped stone, a cross or a stone broken by splinters ([kind], 0 to 1), its slab and earth before it. */
+    private fun headstone(b: Builder, cx: Double, cz: Double, g: Double, oh: Double, kind: Double) {
+        val pale = 0x9A917C; val dark = 0x7E7662; val at = cx - 0.3
+        b.skin(Surface.LIMESTONE, Surface.LIMESTONE, pale)
+        b.box(at - 0.14, at + 0.14, g, g + 0.14, cz - 0.42, cz + 0.42, dark)
+        if (kind < 0.4) b.slab(true, cz - 0.36, cz + 0.36, at, 0.16, g, listOf(oh * 0.8, oh * 0.95, oh, oh * 0.95, oh * 0.8).map { g + it }, pale)
+        else if (kind < 0.75) {
+            b.slab(true, cz - 0.1, cz + 0.1, at, 0.16, g, listOf(g + oh, g + oh), pale)
+            b.box(at - 0.075, at + 0.075, g + oh * 0.58, g + oh * 0.76, cz - 0.34, cz + 0.34, pale)
+        } else b.slab(true, cz - 0.36, cz + 0.36, at, 0.16, g, listOf(oh * 0.86, oh, oh * 0.6, oh * 0.68, oh * 0.42).map { g + it }, dark)
+        b.box(cx - 0.12, cx + 0.44, g, g + 0.09, cz - 0.3, cz + 0.3, dark)
+    }
+
     /** The prop on a cover or sight-blocking cell, by its look; `g` is the ground under it and `oh` its height. */
     private fun prop(b: Builder, board: Board, p: Pos, g: Double, oh: Double) {
         val x0 = p.x.toDouble(); val z0 = p.y.toDouble()
@@ -1526,7 +1539,7 @@ object TableMeshes {
             }
             Look.HEDGE -> run(THIN, 0.18, 0x2F4424)
             Look.SANDBAGS -> squared(THIN, 0x9A8862, oh.coerceAtMost(1.0) * 0.33, 0.3, 1)
-            Look.STONE_WALL -> squared(THIN, 0x7A7268, oh * 0.1, 0.22, if (j > 0.5) 2 else 1, 0.1)
+            Look.STONE_WALL -> if (board.featureAt(p)?.dress == Dress.GRAVES) headstone(b, cx, cz, g, oh, hash(p, 3)) else squared(THIN, 0x7A7268, oh * 0.1, 0.22, if (j > 0.5) 2 else 1, 0.1)
             Look.MASONRY -> if (TableLook.ruin(board, p) != null) ruined(b, board, p, g, oh, TableLook.ruin(board, p)!!) else masonry(b, p, g, oh, ns, n || s, w || e, j, cast(board, p)) { squared(MASONRY_THICK, skinAt(board, p).third, oh * 0.09, 0.22, if (j > 0.5) 2 else 1, 0.12) }
             Look.BUNKS -> {
                 // a wooden bunk frame: two posts at each end and a sagging, tilted board, so nothing on it reads as a floor

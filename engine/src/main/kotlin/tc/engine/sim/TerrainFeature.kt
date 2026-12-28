@@ -125,7 +125,9 @@ enum class FeatureKind {
     /** SCENARIOS-27: a pit of ichor (VIII, Rulebook p.91). */
     ICHOR_PIT,
     /** SCENARIOS-33: what a building of the six real places was: a stuccoed villa, a painted townhouse with a shop below, a railway's brick house. */
-    VILLA, TOWNHOUSE, STATION }
+    VILLA, TOWNHOUSE, STATION,
+    /** SCENARIOS-31: a row of graves: each cell of its low wall is a headstone. */
+    GRAVES }
 
 /**
  * SCENARIOS-29 (Christian, 2026-12-26: "all tables have the same terrain texture"): the kind of place a table is: its ground, what its ruins were built of, what its trenches are

@@ -44,6 +44,9 @@ internal fun smokeCells(b: Board): Set<Pos> = (0 until b.width * b.height).map {
 
 /** SCENARIOS-21 and SCENARIOS-29: the six places and the six battlefields (Rulebook p.29-32, p.77-98): the scenarios they are built for, the book's piece counts, two levels, ways over for every base, and objective pieces for I, II and XI alone. */
 class PlacesTest {
+    /** The places and battlefields, and III's shrine (SCENARIOS-31), which keeps the same rules. */
+    private val withShrine = Maps.places + Battlefields.pilgrimShrine
+
     private val archetype = mapOf(
         "crossroads" to "No Man's Land", "villa" to "No Man's Land",
         "town-square" to "Decimated Ruins", "factory" to "Decimated Ruins", "train-station" to "Decimated Ruins",
@@ -58,9 +61,9 @@ class PlacesTest {
         assertEquals(mapOf("skirmish" to "town-square", "I" to "crossroads", "II" to "command-post", "VII" to "train-station", "IX" to "canal-docks", "XI" to "broken-fort", "XII" to "factory"),
             Scenario.all.filter { Maps.byId(it.mapId!!) in Maps.places }.associate { it.id to it.mapId })
         // the scenario a place is the home of comes first, its other scenarios after; XII allows every archetype (p.98)
-        for (sc in Scenario.all - Scenario.III - Scenario.VII) assertTrue(Maps.madeFor(sc.id).first().madeFor.first() == sc.id, sc.id)
-        // III (No Man's Land, p.81) and VII (either archetype, p.89) have no place of their own yet
-        assertEquals(listOf("burnt-convoy"), Maps.madeFor("III").map { it.id }); assertEquals(listOf("town-square", "train-station"), Maps.madeFor("VII").map { it.id })
+        for (sc in Scenario.all - Scenario.VII) assertTrue(Maps.madeFor(sc.id).first().madeFor.first() == sc.id, sc.id)
+        // III has a table of its own (SCENARIOS-31); VII (either archetype, p.89) has no place of its own yet
+        assertEquals(listOf("pilgrim-shrine"), Maps.madeFor("III").map { it.id }); assertEquals(listOf("town-square", "train-station"), Maps.madeFor("VII").map { it.id })
         for (sc in Scenario.all) for (l in Maps.madeFor(sc.id)) assertEquals(null, sc.misfit(l), "${sc.id} on ${l.id}")
         assertEquals(listOf("town-square", "train-station", "mine-crater", "factory", "tank-graveyard"), Maps.madeFor("skirmish").map { it.id })
         for (l in Maps.places) assertTrue("XII" in l.madeFor, l.id)
@@ -73,7 +76,7 @@ class PlacesTest {
     }
 
     @Test fun `each place passes the validator for every base size p77`() {
-        for (l in Maps.places) {
+        for (l in withShrine) {
             val r = MapValidator.validate(l)
             assertTrue(r.hardPass, "${l.id}: ${r.hardFailures.map { it.id + ": " + it.message }}")
             assertEquals(emptyList(), r.checks.filter { it.id.startsWith("route-") && !it.passed }.map { it.id }, l.id)
@@ -83,7 +86,7 @@ class PlacesTest {
 
     /** The validator's routes count a wall as passable: these are walked with a base's true room, on flat, stair or deck, over nothing higher than 1". */
     @Test fun `two ways or more lead over each place for a 60 mm base and three for a 32 mm one p29`() {
-        for (l in Maps.places) {
+        for (l in withShrine) {
             val b = Maps.board(l)
             for ((mm, least) in listOf(60 to 2, 32 to 3)) {
                 val map = b.clearanceFor(mm, if (mm == 60) TestShared.data.models.values.filter { it.baseMm == 60 }.maxOf { it.heightMm } else 0)
@@ -105,7 +108,7 @@ class PlacesTest {
     }
 
     @Test fun `neither zone sees into the other from its floor`() {
-        for (l in Maps.places) {
+        for (l in withShrine) {
             val b = Maps.board(l)
             fun column(x: Int) = (0 until b.height).map { Pos(x, it) }.filter { b.passable(it) }
             val left = b.fieldLeft + b.zoneDepth - 1; val right = b.fieldRight - b.zoneDepth + 1
@@ -115,7 +118,7 @@ class PlacesTest {
 
     @Test fun `each place has a 3 inch level and a 5 inch one, and every raised floor is reached without a climb p29`() {
         val data = TestShared.data
-        for (l in Maps.places) {
+        for (l in withShrine) {
             val b = Maps.board(l)
             val tops = platforms(b)
             val heights = tops.map { b.groundAt(it.first()) }.toSet()
@@ -168,6 +171,7 @@ class PlacesTest {
     }
 
     @Test fun `each place meets its archetype's piece counts p32`() {
+        assertEquals(emptyMap(), noMansLandMisses(Maps.board(Battlefields.pilgrimShrine)))   // III is played on No Man's Land (p.81)
         for (l in Maps.places) {
             val b = Maps.board(l)
             val ruins = count(b) { it.kind == FeatureKind.RUINED_BUILDING || it.kind == FeatureKind.RUINED_CORNER }

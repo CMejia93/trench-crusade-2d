@@ -132,7 +132,7 @@ class TurnedTableTest {
 
     // ---------- SIM-63: III Relic Hunt (Rulebook p.81). Its Reliquaries are twins two by two: 1 and 2, 3 and 4, 5 and 6 ----------
 
-    private val relicTables = tables + Maps.byId("burnt-convoy")!!
+    private val relicTables = tables + Battlefields.pilgrimShrine
     private fun turned(b: Board, p: Pt) = Pt(b.width * Geometry.UNIT - p.x, b.height * Geometry.UNIT - p.y, p.up)
     private fun hunt(l: MapLayout, aOnLeft: Boolean, one: Warband = a, two: Warband = b) =
         Simulator.newGameUndeployed(data, cache, one, two, aOnLeft, Scenario.III.withMap(l)).also { it.placeRelics() }

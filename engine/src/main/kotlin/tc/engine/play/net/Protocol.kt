@@ -78,8 +78,9 @@ import tc.engine.sim.Warband
  * 26 (SCENARIOS-27): the pits in [ScenarioDto.rules], [tc.engine.play.MarkerView.count], [tc.engine.sim.ForceCard.side] and [tc.engine.sim.Dress.ICHOR_PIT]. A match saved with 25 still opens.
  * 27 (SCENARIOS-28): [ScenarioDto.zoneRight] and [BoardDto.zoneRight], the gas mines and the Bunkers in [ScenarioDto.rules], [tc.engine.sim.SceneMarkerKind.CLOUD] and the kinds after it. A match saved with 26 still opens.
  * 28 (SCENARIOS-33): more kinds of [tc.engine.sim.Setting] and of [tc.engine.sim.Dress]: the six real places in their own look. A match saved with 27 still opens.
+ * 29 (SCENARIOS-31): a new kind of [tc.engine.sim.Dress], graves. A match saved with 28 still opens.
  */
-const val PROTOCOL = 28
+const val PROTOCOL = 29
 
 /** APP-107: a side that has sent nothing for this long sends a Ping, so the other knows the line is alive. */
 const val PING_MS = 15_000L
