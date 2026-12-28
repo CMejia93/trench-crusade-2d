@@ -1342,7 +1342,7 @@ internal fun BoardPane(
     kept: TerrainPictures? = null,
 ) {
     val latestCut by rememberUpdatedState(cut)
-    val progress = remember { Animatable(1f) }
+    val clock = remember { FxClock() }
     // APP-42: where the shot playing ends when not on its target (a miss at a wall, a scattered BLAST on its landing cell), as on the 3D table
     val shotEnd = remember(fx?.id) {
         (fx?.motion as? Motion.Strike)?.let { tc.engine.play.Projectiles.offTarget(it, view, board, fx.actMs, fx.id) }?.let { Offset(it.x.toFloat(), it.z.toFloat()) }
@@ -1350,18 +1350,7 @@ internal fun BoardPane(
     // APP-61: the ring of its BLAST, or the dust where a miss hits something
     val landing = remember(fx?.id) { fx?.let { tc.engine.play.Projectiles.landing(it.motion, view, board, it.actMs, it.id) } }
     val popNow = rememberPopClock(pops)
-    // how far [fx] has got: null once it has ended (a pane created after it ends plays nothing)
-    fun fxAt(f: Fx): Pair<Float, Long>? {
-        val el = fxStart?.let { uptimeMillis() - it } ?: 0L
-        return tc.engine.play.FxTiming.resume(f.ms, el)?.let { it to el }
-    }
-    LaunchedEffect(fx?.id, fxStart) {   // APP-73: a tap that lands the dice moves the start
-        val f = fx ?: return@LaunchedEffect
-        val at = fxAt(f)
-        if (at == null) { progress.snapTo(1f); return@LaunchedEffect }
-        progress.snapTo(at.first)
-        progress.animateTo(1f, tween(maxOf(1, (f.ms - at.second).toInt()), easing = LinearEasing))
-    }
+    LaunchedEffect(fx?.id, fxStart) { fx?.let { clock.play(it, fxStart) } }   // APP-73: a tap that lands the dice moves the start
     // The camera: a zoom and a centre in cell coordinates. Dragging pans in any direction, pinching zooms.
     val zoom = remember { Animatable(1f) }
     val center = remember { Animatable(Offset(board.width / 2f, board.height / 2f), Offset.VectorConverter) }
@@ -1369,6 +1358,7 @@ internal fun BoardPane(
     var hold by remember { mutableStateOf<Hold?>(null) }
     val opening = remember { booleanArrayOf(lock != null) }   // a pane that appears with a lock (the 2D/3D switch) starts on the model
     val latestFx by rememberUpdatedState(fx)
+    val latestStart by rememberUpdatedState(fxStart)
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
     val latestTap by rememberUpdatedState(onTap)
@@ -1414,7 +1404,7 @@ internal fun BoardPane(
         fun centreNow(): Offset {
             val h = hold ?: return center.value
             val walk = h.walk?.takeIf { it.id == latestFx?.id }
-            val at = walk?.let { tc.engine.play.CameraDirector.followed(it, latestView, tc.engine.play.FxTiming.actionT(progress.value, it.startAt), board) }?.let { (x, y) -> Offset(x, y) } ?: h.at
+            val at = walk?.let { tc.engine.play.CameraDirector.followed(it, latestView, tc.engine.play.FxTiming.actionT(clock.at(latestFx, latestStart), it.startAt), board) }?.let { (x, y) -> Offset(x, y) } ?: h.at
             return androidx.compose.ui.geometry.lerp(h.from, centring(at, zoom.value, h.bands), h.ease.value)
         }
         /** Ends the lock; the camera stays where it is. */
@@ -1487,7 +1477,7 @@ internal fun BoardPane(
                 return@LaunchedEffect
             }
             val was = hold; val at = Offset(on.atX, on.atY); val fresh = was?.id != on.id
-            val going = walk?.takeIf { fxAt(it) != null }
+            val going = walk?.takeIf { tc.engine.play.FxTiming.resume(it.ms, fxStart?.let { s -> uptimeMillis() - s } ?: 0L) != null }
             if (!fresh && going == null && was?.at == at && was.bands == insets) return@LaunchedEffect
             val h = Hold(on.id, at, insets, centreNow(), going)
             hold = h; center.stop()
@@ -1533,7 +1523,7 @@ internal fun BoardPane(
         LaunchedEffect(fx?.id) {
             val f = fx ?: return@LaunchedEffect
             // a pane that appears late (the 2D/3D switch) jumps to the end framing without a swing; a finished action is not followed
-            val f0 = fxAt(f)?.first ?: return@LaunchedEffect
+            val f0 = tc.engine.play.FxTiming.resume(f.ms, fxStart?.let { uptimeMillis() - it } ?: 0L) ?: return@LaunchedEffect
             val late = f0 >= tc.engine.play.FxTiming.FOLLOW_UNTIL
             if (!Settings.cameraFollow) return@LaunchedEffect      // Options: the camera does not follow each action
             // APP-237: the camera is on its model already; it goes along with a unit that moves on its own (APP-194), or stays where ⤢ or ⟲ put it
@@ -1599,7 +1589,7 @@ internal fun BoardPane(
         // line between the models reads clearly. A second picture of the bare table (no props, no pictures) is drawn under the full one, which is
         // then drawn at [fade]: what both pictures share (open ground, walls, trenches, objectives) does not change. Painted the first time it is
         // wanted and kept. Nothing to fade (zoomed out with the properties off) draws as before.
-        val playing by remember(fx) { derivedStateOf { fx != null && progress.value < 1f } }
+        val playing by remember(fx, fxStart) { derivedStateOf { fx != null && clock.at(fx, fxStart) < 1f } }
         val busy = Settings.seeThrough != 0 && (playing || armedTarget != null || aimedCell != null)
         val fade = remember { Animatable(1f) }
         LaunchedEffect(busy) { fade.animateTo(if (busy) FADED else 1f, tween(if (busy) 200 else 300)) }
@@ -1731,7 +1721,8 @@ internal fun BoardPane(
             val tx = size.width / 2 - ctr.x * base * z; val ty = size.height / 2 - ctr.y * base * z
             val onScreen = { _: ReachRing, x: Float, y: Float -> Offset(tx + x * base * z, ty + y * base * z) }
             range?.rings?.let { drawReachRings(it, onScreen) }   // APP-189
-            val still = fx == null || progress.value >= 1f
+            val t = clock.at(fx, fxStart)
+            val still = fx == null || t >= 1f
             withTransform({ translate(tx, ty); scale(z, z, Offset.Zero) }) {
                 for (q in view.smoke) drawSmokeQuarter(q, base)   // RULES-22
                 for (k in gasClouds(view)) drawGas(k, base)   // SCENARIOS-28
@@ -1743,7 +1734,7 @@ internal fun BoardPane(
             }
             levelTags.draw(this, Offset(tx, ty), base * z, bases, path, carried = path?.path?.held != null || drag?.ghost != null)
             withTransform({ translate(tx, ty); scale(z, z, Offset.Zero) }) {
-                drawTokens(view, board, base, paint, pulseState.floatValue, attackable, armedTarget, fx, tc.engine.play.FxTiming.actionT(progress.value, fx?.startAt ?: 0f), previewId, coverShown, pops, popNow, shotEnd, filled = filled, landing = landing, faint = if (still) over else emptySet(), targets = targets,
+                drawTokens(view, board, base, paint, pulseState.floatValue, attackable, armedTarget, fx, tc.engine.play.FxTiming.actionT(t, fx?.startAt ?: 0f), previewId, coverShown, pops, popNow, shotEnd, filled = filled, landing = landing, faint = if (still) over else emptySet(), targets = targets,
                     hits = if (area != null && still) area.hits.mapTo(HashSet()) { it.id } else emptySet(), sight = sightTag(view, board, armedTarget, range))
                 if (board.decks.isNotEmpty() && still) for (m in view.models) if (m.alive && otherLevel(board, m, cut)) otherLevelMark(m, base)   // MOVE-17
                 if (area != null && still) drawAreaMarks(area, view, base)

@@ -204,14 +204,8 @@ internal fun HdBoardPane(
     val slow = Holder.slowMatch   // APP-120: on the web, a slow graphics card
     DisposableEffect(renderer) { renderer.onSlow = { Holder.slowMatch = SpeedGuard.next(Holder.slowMatch) }; onDispose { renderer.onSlow = {} } }
     // APP-30 A2: how far the action playing has got (0..1), driving the 2D effects drawn onto the table in 3D
-    val fxProgress = remember { Animatable(1f) }
-    LaunchedEffect(fx?.id, fxStart) {   // APP-73: a tap that lands the dice moves the start
-        val f = fx ?: return@LaunchedEffect
-        val el = fxStart?.let { uptimeMillis() - it } ?: 0L
-        val at = tc.engine.play.FxTiming.resume(f.ms, el) ?: run { fxProgress.snapTo(1f); return@LaunchedEffect }
-        fxProgress.snapTo(at)
-        fxProgress.animateTo(1f, tween(maxOf(1, (f.ms - el).toInt()), easing = androidx.compose.animation.core.LinearEasing))
-    }
+    val clock = remember { FxClock() }
+    LaunchedEffect(fx?.id, fxStart) { fx?.let { clock.play(it, fxStart) } }   // APP-73: a tap that lands the dice moves the start
     // APP-13 phase 5: follow the shot from the shooter's eyes to where it came down (or towards the aimed point on a plain miss)
     var following by remember { mutableStateOf(false) }
     val latestDone by androidx.compose.runtime.rememberUpdatedState(onFlightDone)
@@ -666,14 +660,15 @@ internal fun HdBoardPane(
             // without recomposing, so pushing it from composition left the table behind while the highlights moved
             val cam3 = tc
             runCatching { renderer.setEye(eye, view.activeId); renderer.setCamera(cam3) }
-            if (eye == null) drawHdOverlay(cam3, board, view, overlays, attackable, armedTarget, route, drag, cover, fx, FxTiming.actionT(fxProgress.value, fx?.startAt ?: 0f), pops, popNow, range, path, marks, auras, blast?.hits.orEmpty(), targets, insets, cut, place)
+            if (eye == null) drawHdOverlay(cam3, board, view, overlays, attackable, armedTarget, route, drag, cover, fx, FxTiming.actionT(clock.at(fx, fxStart), fx?.startAt ?: 0f), pops, popNow, range, path, marks, auras, blast?.hits.orEmpty(), targets, insets, cut, place)
             // APP-73, APP-93: nothing is drawn for an action until its dice are done
-            if (eye == null && fx != null && fxProgress.value < 1f && fxProgress.value >= fx.startAt) drawTableFx(cam3, board, view, fx, FxTiming.actionT(fxProgress.value, fx.startAt))
+            val t = clock.at(fx, fxStart)
+            if (eye == null && fx != null && t < 1f && t >= fx.startAt) drawTableFx(cam3, board, view, fx, FxTiming.actionT(t, fx.startAt))
         }
         if (eye != null) {
             // a friend in the way does not catch the tap: only enemies are targets, and the friends a spell can take (APP-182)
             val foes = eyeTargets?.let { can -> val mine = view.models.filter { it.mine }.mapTo(HashSet()) { it.id }; standees.filter { it.id !in mine || it.id in can } }
-            EyeOverlay(eye, board, eyeAimed, eyeRange, onEyeTurn, onEyeAim, foes, eyeTargets.orEmpty(), armedTarget, onEyeTarget, range?.aim, auras, eyeGround, blast?.hits.orEmpty(), view, targets, eyeSight, leftOut) { fx != null && fxProgress.value < 1f }
+            EyeOverlay(eye, board, eyeAimed, eyeRange, onEyeTurn, onEyeAim, foes, eyeTargets.orEmpty(), armedTarget, onEyeTarget, range?.aim, auras, eyeGround, blast?.hits.orEmpty(), view, targets, eyeSight, leftOut) { fx != null && clock.at(fx, fxStart) < 1f }
             EyeInset(eye, board, view, eyeAimed, eyeRange, if (paneH > 0f) (paneW / paneH).toDouble() else 1.0, Modifier.align(Alignment.TopStart).padding(start = 6.dp, top = HudLayout.TOP_CLEAR + 30.dp))
         }
         // a tap skips the followed shot at once

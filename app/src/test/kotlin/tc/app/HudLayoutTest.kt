@@ -575,6 +575,19 @@ class HudLayoutTest {
         assertEquals(null, sideFaction(emptyList()))
     }
 
+    /** APP-256: a web match just started has no models in its view yet (RemoteSession); each side still gets its own faction. */
+    @Test fun bothFactionsBeforeTheFirstView() {
+        val s = InteractiveSession(Holder.data, Warband("You", listOf("lieutenant", "yeoman"), faction = "New Antioch"), Warband("AI", listOf("yuzbasi", "janissary"), faction = "Sultanate"), Scenario.I, 18L, 1, manualDeploy = false)
+        session = s
+        fun driver(named: Boolean) = object : tc.engine.play.GameDriver by s {
+            override val view = tc.engine.play.ViewState.EMPTY
+            override val warbands = if (named) s.warbands else s.warbands.map { it.copy(faction = null) }
+        }
+        val mine = s.warbands[1].faction!!; val theirs = s.warbands[0].faction!!
+        assertEquals(mine to theirs, sideFactions(driver(true)))
+        assertEquals(sideFaction(s.state.models.filter { it.side == 1 }.map { it.def.faction }) to sideFaction(s.state.models.filter { it.side == 0 }.map { it.def.faction }), sideFactions(driver(false)))
+    }
+
     /** APP-138: the camera bar is in the top right corner (6 dp in, 6 dp down) at every screen size, and the ☰ row ends before it. */
     @Test fun cameraBarIsAlwaysInTheTopRightCorner() {
         assertEquals(6.dp to HudLayout.CAMERA_TOP, HudLayout.cameraOffset())

@@ -26,3 +26,9 @@ Commit: `APP: APP-258 an action with dice no longer shows its end for a frame`
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-28T07:54-05:00 | 2026-12-28T10:15-05:00 | 2h 21m (shared with TEST-25 and APP-256, with CI waits) | PR 343 | done |
+
+## Outcome (2026-12-28)
+- **Intent:** an action with dice never shows its token where it will end before the dice land.
+- **Applied solution:** `FxClock` (`app/src/commonMain/kotlin/tc/app/FxClock.kt`): the running value counts only for the action and start it was started for; `Board.kt` and `HdBoard.kt` use it. `FxClockTest` failed first (the first frame read 1.0). On the built web page actions play in 2D and in 3D; a single frame cannot be seen there, so the test is the proof.
+- **Left out:** nothing. **Phone test:** none.

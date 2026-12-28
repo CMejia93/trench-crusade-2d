@@ -126,13 +126,11 @@ class SavesTest {
     @Test fun theListFitsLandscape() = checkList(Lang.EN)
     @Test @Config(qualifiers = "w360dp-h800dp-port") fun theListFitsPortrait() = checkList(Lang.ES)
 
-    private fun wait(what: String, ok: () -> Boolean) {
-        val end = System.currentTimeMillis() + 60_000
-        while (!ok() && System.currentTimeMillis() < end) { rule.mainClock.advanceTimeBy(100); rule.waitForIdle(); Thread.sleep(10) }
-        assertTrue(what, ok())
-    }
+    private fun wait(what: String, ok: () -> Boolean) = rule.until(what, ok = ok)
+    /** TEST-25: with a match shown the clock is moved by hand: the ring round the active model pulses without end when it runs by itself. */
+    private fun settle() { rule.waitForIdle(); if (!rule.mainClock.autoAdvance) rule.mainClock.advanceTimeBy(600); rule.waitForIdle() }
     private fun there(tag: String) = rule.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty()
-    private fun tap(tag: String) { rule.onAllNodesWithTag(tag).onFirst().performClick(); rule.waitForIdle() }
+    private fun tap(tag: String) { if (!rule.mainClock.autoAdvance) wait(tag) { there(tag) }; rule.onAllNodesWithTag(tag).onFirst().performClick(); settle() }
 
     /** A match in the middle of its first Activation, on the screen. */
     private fun play(seats: Set<Int>): InteractiveSession {
@@ -140,8 +138,9 @@ class SavesTest {
         s.pace = 0.0; s.endPauseMs = 0; s.start()
         wait("the first pick") { s.prompt is Prompt.PickModel }
         Holder.session = s; Holder.title = title.copy(two = seats.size > 1)
+        rule.mainClock.autoAdvance = false
         rule.setContent { TcTheme { AppRoot(start = { _, _ -> }) { _, _ -> } } }
-        rule.waitForIdle()
+        settle()
         if (there("curtain.ready")) tap("curtain.ready")
         val seat = s.promptSeat!!
         s.answer((s.prompt as Prompt.PickModel).candidates.first(), seat)
@@ -149,17 +148,19 @@ class SavesTest {
         if (there("curtain.ready")) tap("curtain.ready")
         return s
     }
-    private fun pause(button: String) { rule.onNodeWithText("☰").performClick(); rule.waitForIdle(); rule.onNodeWithText(Tr.t(button).uppercase()).performClick(); rule.waitForIdle() }
+    private fun press(text: String) { wait(text) { rule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }; rule.onNodeWithText(text).performClick(); settle() }
+    private fun pause(button: String) { press("☰"); press(Tr.t(button).uppercase()) }
 
     /** Left in the middle of an Activation, after [save] or, APP-249, without, and loaded from the menu: the same table, the same choice. */
     private fun leaveAndLoad(seats: Set<Int>, save: Boolean) = Tr.with(Lang.EN) {
         val s = play(seats); val seat = s.promptSeat!!
         val table = s.view.copy(rollsSettled = 0)
-        if (save) { rule.onNodeWithText("☰").performClick(); rule.waitForIdle(); tap("pause.save"); assertEquals(1, MatchStore.all(device).size) } else { rule.onNodeWithText("☰").performClick(); rule.waitForIdle() }
-        rule.onNodeWithText(Tr.t("ui.hud.pause.end").uppercase()).performClick(); rule.waitForIdle(); tap("pause.confirm")
+        press("☰")
+        if (save) { tap("pause.save"); assertEquals(1, MatchStore.all(device).size) }
+        press(Tr.t("ui.hud.pause.end").uppercase()); tap("pause.confirm")
         assertNull(Holder.session); assertEquals(1, autos().size)
         val kept = if (save) 1 else 0; assertEquals(kept, MatchStore.all(device).size)
-        tap("menu.saves"); assertEquals(kept + 1, rule.onAllNodesWithTag("saves.card").fetchSemanticsNodes().size)
+        tap("menu.saves"); wait("the saves") { rule.onAllNodesWithTag("saves.card").fetchSemanticsNodes().size == kept + 1 }
         assertEquals("the save is the newer", save, MatchStore.listed(device).first().set == SaveSet.SAVED)
         tap("saves.card")
         wait("the match is loaded") { Holder.session != null && !there("saves.loading") }
@@ -183,7 +184,7 @@ class SavesTest {
         wait("both choices are saved") { autos().size == 1 && MatchStore.record(device, autos().single().id, SaveSet.AUTO)!!.let { MatchRecord.decode(it, Holder.data)!!.played.steps.size } == 1 }
         val first = autos().single()
         assertEquals(SavedMatch.idOf(s.seed), first.id)
-        rule.onNodeWithText("↶").performClick(); rule.waitForIdle()
+        press("↶")
         wait("the match taken back is saved") { MatchRecord.decode(MatchStore.record(device, first.id, SaveSet.AUTO)!!, Holder.data)!!.played.steps.isEmpty() }
         assertEquals(listOf(first.id), autos().map { it.id })
         pause("ui.hud.pause.restart"); tap("pause.confirm")

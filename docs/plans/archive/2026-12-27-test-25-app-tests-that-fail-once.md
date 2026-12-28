@@ -33,3 +33,11 @@ Commit: `TEST: TEST-25 three app tests wait for what they check, not for a fixed
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-28T07:54-05:00 | 2026-12-28T10:15-05:00 | 2h 21m (shared with APP-258 and APP-256, with CI waits) | PR 343 | done |
+
+## Outcome (2026-12-28)
+- **Intent:** three app tests that each failed once in CI wait for what they check, not for a fixed time.
+- **Applied solution:** `Waits.kt` (`until`), used by `CameraFollowTest`, `TargetRowTest` and `SavesTest`; `SavesTest` moves the clock by hand while a match shows. Repeating the three classes on CI then showed a fourth fixed wait, after the double tap on 🎯 (`fireOnTheTableAt411x891`), fixed the same way; the last 40 rounds all passed. `:app:testAndroidHostTest` took 277 s here with the compiles.
+- **What was endless in `SavesTest`:** not found. With the clock by hand nothing was still changing after Undo, after Restart or during the Activation (the 3D table does not start under Robolectric, so it was not covered).
+- **One failure without a name:** the first repeat run failed once in round 4 with its test hidden by `-q`; the 135 rounds after it showed only the 🎯 one.
+- **Left out:** nothing. **Phone test:** none.

@@ -428,13 +428,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
 
     val cam = remember { CameraCtl() }
     // APP-80: the faction each side plays, for the force counter's badges (your side first)
-    val factions = remember(s) {
-        runCatching {
-            val mine = view.models.filter { it.mine }.map { it.id }.toSet()
-            val all = s.state.models.toList()
-            sideFaction(all.filter { it.id in mine }.map { it.def.faction }) to sideFaction(all.filter { it.id !in mine }.map { it.def.faction })
-        }.getOrDefault(null to null)
-    }
+    val factions = remember(s) { runCatching { sideFactions(s) }.getOrDefault(null to null) }
     // APP-166: while a point is aimed, a tap on an enemy takes it as the target instead, when the weapon can; false leaves the point aim as it is
     fun targetFromPoint(id: Int): Boolean {
         val pa = pointAim ?: return false
