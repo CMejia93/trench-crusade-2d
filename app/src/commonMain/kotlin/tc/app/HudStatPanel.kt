@@ -35,9 +35,10 @@ import tc.engine.play.Prompt
  * selected to activate: its name, Movement, Ranged, Melee and Armour, its weapons with their ranges and its equipment. It stands on the side
  * [HudLayout.panelSide] gives, clear of the unit; in landscape ([wide], APP-254) at the top centre, low: the name beside the buttons, the stats two by two
  * beside the weapons and equipment. "Full status" opens the [ModelSheet] in its place ([onFull]); "Close" closes it ([onClose]).
+ * APP-271: "👁 View" looks from its eyes ([onEye]; null: not now).
  */
 @Composable
-internal fun HudStatPanel(m: ModelView, onFull: () -> Unit, onClose: () -> Unit, modifier: Modifier = Modifier, wide: Boolean = false) {
+internal fun HudStatPanel(m: ModelView, onFull: () -> Unit, onClose: () -> Unit, modifier: Modifier = Modifier, wide: Boolean = false, onEye: (() -> Unit)? = null) {
     val shape = RoundedCornerShape(6.dp)
     val frame = modifier.clip(shape).background(P.bg.copy(alpha = 0.95f), shape).border(1.dp, P.gold, shape).padding(6.dp)
     val name: @Composable (Modifier) -> Unit = { at ->
@@ -46,6 +47,7 @@ internal fun HudStatPanel(m: ModelView, onFull: () -> Unit, onClose: () -> Unit,
     if (wide) Column(frame, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             name(Modifier.weight(1f))
+            if (onEye != null) EyeButton(onEye)
             FootButton(Tr.t("ui.sheet.full"), P.gold, "stats.full", onFull)
             FootButton(Tr.t("ui.close"), P.bone, "stats.close", onClose)
         }
@@ -61,10 +63,21 @@ internal fun HudStatPanel(m: ModelView, onFull: () -> Unit, onClose: () -> Unit,
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             FootButton(Tr.t("ui.close"), P.bone, "stats.close", onClose)
+            if (onEye != null) EyeButton(onEye)
             FootButton(Tr.t("ui.sheet.full"), P.gold, "stats.full", onFull, Modifier.weight(1f))
         }
     }
 }
+
+/** APP-271: 👁 looks from the unit's eyes; on its small panel and on its full status. */
+@Composable
+internal fun EyeButton(onClick: () -> Unit) = FootButton(Tr.t("ui.look.button"), P.gold, "stats.eye", onClick)
+
+/** APP-271: whether a unit has eyes to look from: on the table and not Out of Action. */
+internal val ModelView.canLook: Boolean get() = alive && pos.x >= 0
+
+/** APP-271: the prompts a look from a unit's eyes may stay open at, those the small panel has a place at ([statFits]); any other waits for an answer. */
+internal fun lookStays(prompt: Prompt?): Boolean = prompt is Prompt.PickModel || prompt is Prompt.PickAction || prompt is Prompt.Watching
 
 @Composable
 private fun FootButton(text: String, color: Color, tag: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
@@ -82,4 +95,4 @@ internal fun statAfter(shown: Int?, tapped: Int?): Int? = tapped.takeIf { it != 
  * or a point is being chosen or a move is laid out ([choosing]), an action plays ([quiet] is off), nor at a prompt that waits for a unit or an answer.
  */
 internal fun statFits(prompt: Prompt?, choosing: Boolean, quiet: Boolean): Boolean =
-    quiet && !choosing && (prompt is Prompt.PickModel || prompt is Prompt.PickAction || prompt is Prompt.Watching)
+    quiet && !choosing && lookStays(prompt)

@@ -94,7 +94,17 @@ data class EyeCamera(val eye: V3, val yaw: Double, val pitch: Double, val fovDeg
 
     /** APP-250: the same view from `m`'s eyes with `t` as the target ([over]); with none, every piece `m` does not look over itself is drawn. */
     fun aimedAt(g: GameState, m: ModelState, t: ModelState?): EyeCamera {
-        val s = t?.let { showing(g, m, it) }; return copy(over = s?.over ?: emptySet(), lines = s?.let { linesTo(g, m, t, it) })
+        return aimedAt(g.board, Stand.of(g, m), t?.let { Stand.of(g, it) })
+    }
+
+    /** APP-271: the same for the eyes of `m` with `t` as the target, from what the screen shows ([models]), so that it can be asked while the game goes on. */
+    fun aimedAt(m: ModelView, t: ModelView?, models: List<ModelView>, board: Board): EyeCamera = aimedAt(board, Stand.of(m, models, board), t?.let { Stand.of(it, models, board) })
+
+    /** APP-271: the same view from the eyes of `m` where it stands now. */
+    fun from(m: ModelView, models: List<ModelView>, board: Board): EyeCamera = Stand.of(m, models, board).let { copy(eye = it.eye, base = it.radius, feet = it.feet) }
+
+    private fun aimedAt(board: Board, m: Stand, t: Stand?): EyeCamera {
+        val s = t?.let { showing(board, m, it) }; return copy(over = s?.over ?: emptySet(), lines = s?.let { linesTo(m, t, it) })
     }
 
     /** APP-257: the same view with the target of `aimed` ([aimedAt]). */
@@ -194,19 +204,26 @@ data class EyeCamera(val eye: V3, val yaw: Double, val pitch: Double, val fovDeg
      * ground at that spot is not picked: those aim at nothing. What [over] leaves out of the picture hides none.
      */
     fun pick(board: Board, sx: Double, sy: Double, w: Double, h: Double, standees: List<Standee>, pad: Double = 0.0): Standee? {
-        val flat = V3(sin(yaw), 0.0, cos(yaw))
         class Seen(val s: Standee, val on: Boolean, val depth: Double, val x: Double, val y: Double)
         return standees.mapNotNull { s ->
             val p = picture(s, w, h) ?: return@mapNotNull null
             if (sx !in p.x0 - pad..p.x1 + pad || sy !in p.y0 - pad..p.y1 + pad) return@mapNotNull null
             // the point of the picture that is asked for, off its very foot, where the ground itself would be met first
             Seen(s, p.has(sx, sy), p.depth, sx.coerceIn(p.x0, p.x1), sy.coerceIn(p.y0, p.y1 - FOOT * (p.y1 - p.y0)))
-        }.sortedWith(compareBy({ !it.on }, { it.depth })).firstOrNull { c ->
-            val dir = ray(c.x, c.y, w, h); val facing = dir dot flat
-            // the picture stands upright facing the eye: how far along the ray it is, less half its base
-            facing > 1e-6 && hit(board, dir, ((c.s.foot - eye) dot flat) / facing - c.s.width / 2, over) is Hit.Sky
-        }?.s
+        }.sortedWith(compareBy({ !it.on }, { it.depth })).firstOrNull { reaches(board, it.s, it.x, it.y, w, h) }?.s
     }
+
+    /** Whether nothing stands between the eye and the picture of [s] at the screen point ([sx], [sy]) on it. */
+    private fun reaches(board: Board, s: Standee, sx: Double, sy: Double, w: Double, h: Double): Boolean {
+        val flat = V3(sin(yaw), 0.0, cos(yaw)); val dir = ray(sx, sy, w, h); val facing = dir dot flat
+        // the picture stands upright facing the eye: how far along the ray it is, less half its base
+        return facing > 1e-6 && hit(board, dir, ((s.foot - eye) dot flat) / facing - s.width / 2, over) is Hit.Sky
+    }
+
+    /** APP-271: the nearest of [standees] whose picture the middle of the screen is on, of those that [seen] says the rules see or that nothing hides there. */
+    internal fun underMiddle(board: Board, standees: List<Standee>, seen: (Int) -> Boolean): Standee? =
+        standees.mapNotNull { s -> picture(s, 1.0, 1.0)?.takeIf { it.has(0.5, 0.5) }?.let { s to it } }.sortedBy { it.second.depth }
+            .firstOrNull { (s, p) -> seen(s.id) || reaches(board, s, 0.5, minOf(0.5, p.y1 - FOOT * (p.y1 - p.y0)), 1.0, 1.0) }?.first
 
     /** Where a model's picture lands on the screen, and how far from the eye it is. */
     private class Picture(val x0: Double, val y0: Double, val x1: Double, val y1: Double, val depth: Double) {
@@ -268,45 +285,57 @@ data class EyeCamera(val eye: V3, val yaw: Double, val pitch: Double, val fovDeg
         private const val FOOT = 0.15
 
         /** The eyes of `m` where it stands: the point [GameState.seesPoint] looks from. */
-        fun eyeOf(g: GameState, m: ModelState): V3 =
-            V3(Geometry.toInches(m.at.x), g.standing(m.pos, m) + Geometry.eyeHeight(g.baseMm(m), g.heightMm(m)), Geometry.toInches(m.at.y))
+        fun eyeOf(g: GameState, m: ModelState): V3 = Stand.of(g, m).eye
+
+        /**
+         * APP-271: looking from the eyes of `m`, whoever's it is, at `towards`, or with none at its nearest enemy by its own side (a model on nobody's side is one to
+         * all), else at the middle of the table. From what the screen shows, never the game's own state.
+         */
+        fun of(m: ModelView, models: List<ModelView>, board: Board, towards: ModelView? = null): EyeCamera {
+            val me = Stand.of(m, models, board)
+            val to = towards ?: models.filter { it.id != m.id && (it.neutral || m.neutral || it.mine != m.mine) && it.onTable(board) }.minByOrNull { hypot((it.atX - m.atX).toDouble(), (it.atY - m.atY).toDouble()) }
+            return if (to != null) lookingAt(board, me, Stand.of(to, models, board)) else lookingAt(board, me, Pos(board.width / 2, board.height / 2))
+        }
 
         /** Looking from `m`'s eyes at the 1mm point on the centre of cell `p`. */
-        fun lookingAt(g: GameState, m: ModelState, p: Pos): EyeCamera {
-            val e = eyeOf(g, m)
-            val tx = p.x + 0.5; val tz = p.y + 0.5; val ty = g.standing(p) + Sight.POINT
+        fun lookingAt(g: GameState, m: ModelState, p: Pos): EyeCamera = lookingAt(g.board, Stand.of(g, m), p)
+
+        private fun lookingAt(board: Board, m: Stand, p: Pos): EyeCamera {
+            val e = m.eye
+            val tx = p.x + 0.5; val tz = p.y + 0.5; val ty = (if (board.inBounds(p)) board.heightAt(p) else 0) + Sight.POINT
             val dx = tx - e.x; val dz = tz - e.z
             val yaw = atan2(dx, dz)
             val pitch = atan2(ty - e.y, hypot(dx, dz)).coerceIn(MIN_PITCH, MAX_PITCH)
-            return EyeCamera(e, yaw, pitch, base = g.rad(m), feet = g.standing(m.pos, m))
+            return EyeCamera(e, yaw, pitch, base = m.radius, feet = m.feet)
         }
 
         /**
          * APP-102: looking from `m`'s eyes at the middle of `t`'s body, where the Eye view starts when `t` is the target of a Shoot ACTION. APP-250: when the
          * middle is hidden, at the part nearest to it that is seen.
          */
-        fun lookingAt(g: GameState, m: ModelState, t: ModelState): EyeCamera {
-            val e = eyeOf(g, m)
-            val feet = g.standing(m.pos, m); val foot = g.standing(t.pos, t); val tall = Geometry.bodyHeight(g.baseMm(t), g.heightMm(t)); val r = g.rad(t)
+        fun lookingAt(g: GameState, m: ModelState, t: ModelState): EyeCamera = lookingAt(g.board, Stand.of(g, m), Stand.of(g, t))
+
+        private fun lookingAt(board: Board, m: Stand, t: Stand): EyeCamera {
+            val e = m.eye
+            val feet = m.feet; val foot = t.feet; val tall = t.tall; val r = t.radius
             val x = Geometry.toInches(t.at.x); val z = Geometry.toInches(t.at.y); val len = hypot(x - e.x, z - e.z)
-            val s = showing(g, m, t)
-            val open = Sight.blocker(g.board, e.x, e.z, e.y, x, z, foot + tall / 2, base = g.rad(m), feet = feet, without = s.over) < 0
+            val s = showing(board, m, t)
+            val open = Sight.blocker(board, e.x, e.z, e.y, x, z, foot + tall / 2, base = m.radius, feet = feet, without = s.over) < 0
             val at = if (open) null else s.points.minByOrNull { hypot((it.up - 0.5) * tall, it.across * r) }
             val side = if (at == null || len < 1e-9) 0.0 else at.across * r / len
             val dx = x - e.x - (z - e.z) * side; val dz = z - e.z + (x - e.x) * side; val ty = foot + tall * (at?.up ?: 0.5)
-            return EyeCamera(e, atan2(dx, dz), atan2(ty - e.y, hypot(dx, dz)).coerceIn(MIN_PITCH, MAX_PITCH), base = g.rad(m), feet = feet, over = s.over, lines = linesTo(g, m, t, s))
+            return EyeCamera(e, atan2(dx, dz), atan2(ty - e.y, hypot(dx, dz)).coerceIn(MIN_PITCH, MAX_PITCH), base = m.radius, feet = feet, over = s.over, lines = linesTo(m, t, s))
         }
 
         /** The points of `t`'s body that Line of Sight asks for ([Sight.BODY]), and those that `s` says are seen. */
-        private fun linesTo(g: GameState, m: ModelState, t: ModelState, s: Sight.Showing): EyeLines {
-            val e = eyeOf(g, m); val x = Geometry.toInches(t.at.x); val z = Geometry.toInches(t.at.y); val dx = x - e.x; val dz = z - e.z; val len = hypot(dx, dz)
+        internal fun linesTo(m: Stand, t: Stand, s: Sight.Showing): EyeLines {
+            val e = m.eye; val x = Geometry.toInches(t.at.x); val z = Geometry.toInches(t.at.y); val dx = x - e.x; val dz = z - e.z; val len = hypot(dx, dz)
             val nx = if (len < 1e-9) 1.0 else -dz / len; val nz = if (len < 1e-9) 0.0 else dx / len
-            val r = g.rad(t); val foot = g.standing(t.pos, t); val tall = Geometry.bodyHeight(g.baseMm(t), g.heightMm(t))
+            val r = t.radius; val foot = t.feet; val tall = t.tall
             return EyeLines(e, Sight.BODY.map { V3(x + nx * it.across * r, foot + tall * it.up, z + nz * it.across * r) }, Sight.BODY.indices.filterTo(LinkedHashSet()) { Sight.BODY[it] in s.points })
         }
 
-        private fun showing(g: GameState, m: ModelState, t: ModelState): Sight.Showing =
-            Sight.showing(g.board, m.at, g.standing(m.pos, m), g.baseMm(m), t.at, g.standing(t.pos, t), g.baseMm(t), g.heightMm(m), g.heightMm(t))
+        internal fun showing(board: Board, m: Stand, t: Stand): Sight.Showing = Sight.showing(board, m.at, m.feet, m.mm, t.at, t.feet, t.mm, m.hm, t.hm)
 
         /** Where the Eye view starts: the chosen target, else the nearest enemy, else the middle of the table. */
         fun start(g: GameState, m: ModelState, target: Pos? = null): EyeCamera {
