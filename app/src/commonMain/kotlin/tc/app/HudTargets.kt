@@ -26,6 +26,8 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -44,6 +46,9 @@ import tc.engine.play.EyeLines
 import tc.engine.play.ModelView
 import tc.engine.play.Prompt
 import tc.engine.play.Reading
+import tc.engine.play.SeenParts
+import tc.engine.play.FigureAt
+import tc.engine.play.FigurePart
 import tc.engine.play.TargetEntry
 import tc.engine.play.TargetKind
 import tc.engine.play.TargetStage
@@ -146,22 +151,38 @@ internal fun DrawScope.drawCrosshair(aim: EyeCamera.Aim?, c: Offset) {
     }
 }
 
-/** One line of the [drawAimAt] plate. */
-internal data class PlateLine(val text: String, val ink: Color = Color(0xE8, 0xDF, 0xC8))
+/** One line of the [drawAimAt] plate. APP-272: with [strong], only that stretch of it is bold, and in gold. */
+internal data class PlateLine(val text: String, val ink: Color = Color(0xE8, 0xDF, 0xC8), val strong: IntRange? = null)
 
 /**
  * APP-271: what the plate under the Eye view's crosshair says of [r], which is called [name]: what it is and how far, or how far beyond the weapon's range when that is what
  * the crosshair is on ([under], [outOfRange]); of a model also how much of it is seen, and which parts (Rulebook p.15). [line]: the attack aimed at it, whose range follows (APP-167).
+ * APP-272: of a model whose picture has its parts marked, [seen] are those and [on] is what the crosshair is on.
  */
-internal fun plateLines(r: Reading, name: String, under: EyeCamera.Aim? = null, line: AimLine? = null): List<PlateLine> {
+internal fun plateLines(r: Reading, name: String, under: EyeCamera.Aim? = null, line: AimLine? = null, seen: SeenParts? = null, on: FigureAt.Under? = null): List<PlateLine> {
     val far = outOfRange(under?.takeIf { it.model == (r as? Reading.Model)?.id })
     val first = if (far != null) PlateLine(far, P.amber) else if (line != null) PlateLine("$name · ${line.label}", if (line.long) P.amber else PlateLine("").ink)
         else PlateLine(r.inches?.let { "$name · ${Tr.num(it)}\"" } ?: name)
     if (r !is Reading.Model) return listOf(first)
     val sight = Tr.t(when (r.view) { Sight.View.FULL -> "ui.look.sight.full"; Sight.View.PARTIAL -> "ui.look.sight.partial"; Sight.View.NONE -> "ui.look.sight.none" })
     return listOf(first, PlateLine(if (r.cover && r.view != Sight.View.NONE) "$sight · ${Tr.t("ui.look.cover")}" else sight),
-        PlateLine(BodyPart.entries.joinToString(" · ") { p -> Tr.t(when (p) { BodyPart.HEAD -> "ui.look.head"; BodyPart.TORSO -> "ui.look.torso"; BodyPart.LEGS -> "ui.look.legs" }) + if (p in r.parts) " ✔" else " ✖" }))
+        partsLine(r, seen, on))
 }
+
+/** APP-272: the parts of a model and which are seen: head, torso and legs as the rules say, wings and a tail as the picture shows; or that what the crosshair is on does not count. */
+private fun partsLine(r: Reading.Model, seen: SeenParts?, on: FigureAt.Under?): PlateLine {
+    if (seen != null && on != null && on.part == null) return PlateLine(Tr.t("ui.look.notCounted"), P.amber)
+    var text = ""; var strong: IntRange? = null
+    for (p in FigurePart.entries) if (if (seen == null) p.body != null else p in seen.at.map.parts) {
+        if (text != "") text += " · "
+        val from = text.length
+        text += partName(p) + if (p.body?.let { it in r.parts } ?: (p in seen!!.parts)) " ✔" else " ✖"
+        if (seen != null && on?.part == p) strong = from until text.length
+    }
+    return PlateLine(text, strong = strong)
+}
+
+private fun partName(p: FigurePart) = Tr.t(when (p) { FigurePart.HEAD -> "ui.look.head"; FigurePart.TORSO -> "ui.look.torso"; FigurePart.LEGS -> "ui.look.legs"; FigurePart.WINGS -> "ui.look.wings"; FigurePart.TAIL -> "ui.look.tail" })
 
 /** What [r] is called. */
 internal fun readingName(r: Reading, view: ViewState): String = when (r) {
@@ -182,16 +203,41 @@ internal fun DrawScope.drawBodyPoints(lines: EyeLines, at: (V3) -> Offset?) {
 
 private val SEEN_GREEN = Color(0xFF6FDC6F)
 
+/** APP-272: what is [seen] of a figure tinted green, each part outlined in its own colour; [at] puts a pixel of the frame on the screen. */
+internal fun DrawScope.drawSeenParts(seen: SeenParts, at: (Int, Int) -> Offset?) {
+    for ((part, rings) in seen.outlines) {
+        val path = Path().apply { fillType = PathFillType.EvenOdd }
+        for (q in rings) {
+            for (i in q.indices step 2) { val o = at(q[i], q[i + 1]) ?: return; if (i == 0) path.moveTo(o.x, o.y) else path.lineTo(o.x, o.y) }
+            path.close()
+        }
+        drawPath(path, SEEN_GREEN.copy(alpha = 0.3f)); drawPath(path, partInk(part), style = Stroke(1.2f.dp.toPx()))
+    }
+}
+
+/** The outline of each part. */
+private fun partInk(p: FigurePart): Color = when (p) {
+    FigurePart.HEAD -> P.gold; FigurePart.TORSO -> Color(0xFFB8F5B0); FigurePart.LEGS -> Color(0xFF7FB4FF); FigurePart.WINGS -> Color(0xFFD79BFF); FigurePart.TAIL -> Color(0xFFFFA066)
+}
+
 /** APP-203: the crosshair at [c], coloured by what is [under] it, and APP-271 the [plate] under it, or over it when it would reach below [floor] (pixels from the top). */
 internal fun DrawScope.drawAimAt(under: EyeCamera.Aim?, plate: List<PlateLine>, c: Offset, floor: Float = size.height) {
     drawCrosshair(under, c)
     if (plate.isEmpty()) return
     val most = size.width - 28.dp.toPx(); val step = 17.dp.toPx(); val clear = 35.dp.toPx()
-    val pens = plate.map { l -> TextPen(bold = false).also { p -> p.textSize = 13.sp.toPx(); p.fakeBold = true; p.color = l.ink.toArgb(); val w = p.measureText(l.text); if (w > most) p.textSize *= most / w } }
-    val w = plate.indices.maxOf { pens[it].measureText(plate[it].text) } + 14.dp.toPx(); val h = step * plate.size + 5.dp.toPx()
+    val pens = plate.map { l -> TextPen(bold = false).also { p -> p.textSize = 13.sp.toPx(); p.fakeBold = l.strong == null; p.color = l.ink.toArgb(); val w = p.measureText(l.text); if (w > most) p.textSize *= most / w } }
+    fun pieces(i: Int): List<Pair<String, TextPen>> { val l = plate[i]; val s = l.strong ?: return emptyList(); val pen = pens[i]
+        fun like(bold: Boolean) = TextPen(bold = false, centred = false).also { it.textSize = pen.textSize; it.fakeBold = bold; it.color = if (bold) P.gold.toArgb() else pen.color }
+        return listOf(l.text.substring(0, s.first) to like(false), l.text.substring(s) to like(true), l.text.substring(s.last + 1) to like(false)) }
+    fun wide(i: Int) = if (plate[i].strong == null) pens[i].measureText(plate[i].text) else pieces(i).sumOf { (t, p) -> p.measureText(t).toDouble() }.toFloat()
+    val w = plate.indices.maxOf { wide(it) } + 14.dp.toPx(); val h = step * plate.size + 5.dp.toPx()
     val top = if (c.y + clear + h <= floor) c.y + clear else c.y - clear - h
     drawRoundRect(Color(0x1C, 0x1A, 0x17, 220), Offset(c.x - w / 2, top), Size(w, h), CornerRadius(4.dp.toPx()))
-    plate.forEachIndexed { i, l -> drawPen(pens[i], l.text, c.x, top + step * i + 15.dp.toPx()) }
+    plate.forEachIndexed { i, l ->
+        val y = top + step * i + 15.dp.toPx()
+        if (l.strong == null) drawPen(pens[i], l.text, c.x, y)
+        else { var x = c.x - wide(i) / 2; for ((t, p) in pieces(i)) { drawPen(p, t, x, y); x += p.measureText(t) } }
+    }
 }
 
 /** APP-203: what the crosshair says about something seen beyond the weapon's range; null for anything else. The distance is rounded up, so it never reads as the range itself. */

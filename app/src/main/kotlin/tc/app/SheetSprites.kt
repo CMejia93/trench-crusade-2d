@@ -7,6 +7,7 @@ import android.graphics.BitmapRegionDecoder
 import android.graphics.Canvas
 import android.graphics.Rect
 import androidx.compose.ui.graphics.asImageBitmap
+import tc.engine.play.PartShapes
 import tc.engine.play.SpriteAtlas
 
 /**
@@ -53,6 +54,11 @@ internal class SheetSprites(private val context: Context) : SheetSource {
             } finally { dec.recycle() }
         }
         return SheetCut(key(sheet, weaponIds), atlas, out.asImageBitmap()) { out.recycle() }
+    }
+
+    override val parts: Map<String, PartShapes> by lazy {
+        runCatching { PartShapes.parse(context.assets.open("$ROOT/body-parts.json").bufferedReader().use { it.readText() }) }
+            .onFailure { android.util.Log.w("TC3D", "body parts: ${it.message}") }.getOrDefault(emptyMap())
     }
 
     /** The idle row of [sheet] as one picture (APP-36 S6: figures in the Builder and on the unit sheet). */

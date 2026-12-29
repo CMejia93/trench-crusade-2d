@@ -1,6 +1,8 @@
 package tc.app
 
 import androidx.compose.ui.graphics.ImageBitmap
+import tc.engine.play.FigureMap
+import tc.engine.play.PartShapes
 import tc.engine.play.SpriteAnim
 import tc.engine.play.SpriteAtlas
 
@@ -14,6 +16,8 @@ internal interface SheetSource {
     fun key(sheet: String, weaponIds: Collection<String>): String?
     /** That cut; asked for only when [key] named one. */
     fun cut(sheet: String, weaponIds: Collection<String>): SheetCut
+    /** APP-272: which parts of each sheet's figure count for Line of Sight; none while they are not there yet. */
+    val parts: Map<String, PartShapes> get() = emptyMap()
 }
 
 /**
@@ -44,6 +48,13 @@ internal class SheetCut(
         idle.readPixels(px, 0, idleTop, fw, ay, 0, fw)
         val top = (0 until ay).firstOrNull { y -> (0 until fw).any { x -> px[y * fw + x] ushr 24 > FIGURE_ALPHA_MIN } } ?: return@lazy 0
         ay - top
+    }
+
+    /** APP-272: the idle row's first frame with its [parts]. */
+    fun figure(parts: PartShapes): FigureMap {
+        val fw = atlas.frameWidth; val fh = atlas.frameHeight; val px = IntArray(fw * fh)
+        idle.readPixels(px, 0, idleTop, fw, fh, 0, fw)
+        return FigureMap(fw, fh, atlas.anchor.x, atlas.anchor.y, parts) { x, y -> px[y * fw + x] ushr 24 > FIGURE_ALPHA_MIN }
     }
 
     /** RULES-14: the frame's width and height in inches for a figure [heightIn] inches tall (its [figurePx] scaled to it; [FRAME_INCHES] per frame height without art). */

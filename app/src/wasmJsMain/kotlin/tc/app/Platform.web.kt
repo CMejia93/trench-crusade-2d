@@ -208,6 +208,10 @@ internal object SiteFigures : FigureSource {
 
     override fun foldersNow(): Map<String, String>? = folders
 
+    /** APP-272: which parts of the figures count for Line of Sight; null when the file did not come: the Eye view then marks the nine points. */
+    suspend fun parts(): Map<String, tc.engine.play.PartShapes>? = fetchText("sprites/body-parts.json")
+        ?.let { text -> runCatching { tc.engine.play.PartShapes.parse(text) }.onFailure { println("TC-load:sprites/body-parts.json: ${it.message}") }.getOrNull() }
+
     override suspend fun terrain(): ImageBitmap? = fetchBytes("terrain/terrain.png")?.let { decode(it) }
 
     /** SCENARIOS-33: the browser unpacks the strip on a thread of its own, and one surface is copied out at a time. */

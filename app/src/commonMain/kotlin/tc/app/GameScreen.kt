@@ -934,10 +934,10 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     val reading: tc.engine.play.Reading? = if (eyeDrawn == null || eyesOf == null) null else remember(eyeDrawn, eyesOf, view, walker) {
         runCatching { tc.engine.play.Rangefinder.read(eyeDrawn, eyesOf, view.models.filter { it.id != walker || it.id == eyesOf.id }, s.state.board) }.getOrNull()
     }
-    val eyePlate = reading?.let { r ->
+    val eyePlate: (tc.engine.play.SeenParts?, tc.engine.play.FigureAt.Under?) -> List<PlateLine> = { seen, on -> reading?.let { r ->
         val aimedAt = when (r) { is tc.engine.play.Reading.Model -> r.id == shownOption?.targetId; is tc.engine.play.Reading.Ground -> pointAim != null && shownOption?.targetId == null && r.cell == pointAt; else -> false }
-        plateLines(r, readingName(r, view), eyeSight, aimLine.takeIf { aimedAt && lookCam == null })
-    }.orEmpty()
+        plateLines(r, readingName(r, view), eyeSight, aimLine.takeIf { aimedAt && lookCam == null }, seen, on)
+    }.orEmpty() }
     val restsOn = (reading as? tc.engine.play.Reading.Model)?.takeIf { lookCam != null && it.view != tc.engine.sim.Sight.View.NONE }?.id
     LaunchedEffect(lookFrom, restsOn) { if (lookFrom != null && restsOn != lookAimed) { kotlinx.coroutines.delay(CROSS_REST_MS); lookAimed = restsOn } }
     // nor does the camera leave a look to follow a shot
@@ -1506,7 +1506,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
             if (hd || hdOpening) HdBoardPane(s.state.board, view, overlays, attackable, armedTarget, cam, Modifier.fillMaxSize(), { p, id, at -> tapMap(p, id, at) }, routeDraw, onHover = { p, id, at -> hover(p, id, at) }, dragCtl, cover = coverMap, auras = auraRings, insets = hudInsets, insetsNow = { hudRects.now?.invoke() ?: hudInsets }, focus = focusCtl.takeIf { hd },
                 onLong = longPress,
                 fx = play?.fx, fxStart = play?.startedAt, previewId = shownPreviewId, previewFocus = previewFocus,
-                eye = eyeDrawn, eyeOf = lookFrom ?: view.activeId, eyeLook = lookCam != null, eyePlate = eyePlate, eyePoints = (reading as? tc.engine.play.Reading.Model)?.points,
+                eye = eyeDrawn, eyeOf = lookFrom ?: view.activeId, eyeLook = lookCam != null, eyePlate = eyePlate, eyeOn = reading as? tc.engine.play.Reading.Model,
                 eyeFloor = { listOf("hud-targets".takeIf { targetShown }, "hud-note".takeIf { endNote != null || play != null }).mapNotNull { t -> t?.let { hudRects.rects[it] }?.takeIf { !it.isEmpty }?.top?.toFloat() }.minOrNull()?.minus(4f) },
                 onEyeTurn = { eyeCam = it }, onEyeAim = { p -> if (targeting != null) aimAt(p) else aimPoint(p) }, eyeAimed = pointAt, eyeRange = eyeRange.takeIf { lookCam == null },
                 eyeTargets = sighted, eyeSight = eyeSight, onEyeTarget = { eyeTarget(it) }, eyeGround = pointAim != null,

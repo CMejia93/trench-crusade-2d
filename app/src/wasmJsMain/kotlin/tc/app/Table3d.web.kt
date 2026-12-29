@@ -77,10 +77,12 @@ private object WebSheets : SheetSource {
     /** The sheets a round of asking runs for, and those that are here. */
     private val asked = HashSet<String>()
     override var arrived by mutableIntStateOf(0); private set
+    override var parts: Map<String, tc.engine.play.PartShapes> by mutableStateOf(emptyMap()); private set
 
     /** The 3D table opens. */
     fun opened() {
         opening++; tables++
+        if (parts.isEmpty()) scope.launch { SiteFigures.parts()?.let { parts = it } }
         if (listing || SiteFigures.foldersNow() != null) return
         listing = true
         // APP-248: the list of sheets is asked for until it comes or no table is open
