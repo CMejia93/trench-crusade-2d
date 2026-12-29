@@ -126,7 +126,7 @@ class ExplainTest {
     fun `shoot options carry the gap and the long range mark`() {
         val mine = Warband("me", listOf("yuzbasi", "janissary", "azeb-skirmisher"))
         val theirs = Warband("ai", listOf("brazen-bull", "azeb-flamer", "lion-of-jabir"))
-        val s = InteractiveSession(data, mine, theirs, Scenario.I.withMap(tc.engine.sim.MapLayout("bare", "Bare", 36, 36, emptyList())), 5L, 0, manualDeploy = false).noPause()
+        val s = InteractiveSession(data, mine, theirs, Scenario.I.withMap(tc.engine.sim.MapLayout("bare", "Bare", 36, 36, emptyList())), 6L, 0, manualDeploy = false).noPause()   // SIM-69: the shots of seed 5 changed and are all in one band
         val shoots = CopyOnWriteArrayList<Option>(); val fights = CopyOnWriteArrayList<Option>(); val done = CountDownLatch(1)
         s.listener = { p ->
             when (p) {

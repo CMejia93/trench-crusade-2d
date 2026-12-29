@@ -189,7 +189,7 @@ class BloodFrenzyPromptTest {
     }
 
     @Test fun `with the option off nothing is asked and the game plays as before (always invoked)`() {
-        for (seed in 15L..15L) {   // seed 15 has a Blood Frenzy (re-chosen for SCENARIOS-18; seed 14 before)
+        for (seed in 14L..14L) {   // seed 14 has a Blood Frenzy (re-chosen for SIM-69, since sight past low cover changed the games; seed 15 before)
             val seenOff = CopyOnWriteArrayList<Prompt.BloodFrenzy>(); val seenOn = CopyOnWriteArrayList<Prompt.BloodFrenzy>()
             val off = play(seed, false, { true }, seenOff)
             val on = play(seed, true, { true }, seenOn)
