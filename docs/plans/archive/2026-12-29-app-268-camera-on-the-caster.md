@@ -39,3 +39,15 @@ Commit: `APP: APP-268 the camera stays on the unit that casts on itself`
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-29T01:46:34-05:00 | 2026-12-29T02:05:00-05:00 | 18m | 65922aa7 | done |
+
+Started Dec 29 1:46 AM · Resolved 2:05 AM · Elapsed 18m · Active 18m
+
+## Outcome (2026-12-29)
+**Intent.** Casting on your own unit (Left-Hand Path and the like) keeps the camera on it.
+
+**Applied.** 65922aa7, steps 1 to 3 as written, plus one change: `TargetMarks.own`, a second key of both panes' effect. When your own unit is the only entry, the first step already frames it, so picking it changed no key and the camera did not come back after a drag (seen on the emulator). Tests: `TargetRowTest.pickingYourOwnUnitFramesIt`, two in `CameraFirstTest`. 3D looked at on the emulator, portrait and landscape, before and after the cast (with a temporary auto-started match, not committed). Where the unit lands near an edge of the 2D field the camera stops at the edge.
+
+**Left out.** Nothing.
+
+**Phone test.** 07 smoke check, step 8b.

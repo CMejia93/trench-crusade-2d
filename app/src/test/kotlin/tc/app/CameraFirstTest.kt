@@ -196,4 +196,55 @@ class CameraFirstTest {
         run(200); run(800)
         assertEquals("the camera stays yours", looked, centre())
     }
+
+    /** APP-268: a spell on the caster brings the camera to it when picked, and to where Left-Hand Path puts it. */
+    private fun leftHandPath(follow: Boolean) {
+        Settings.setCameraFollow(follow)
+        val s = InteractiveSession(Holder.data, Warband("You", listOf("hunter-left-hand-path", "hell-knight")), Warband("AI", listOf("yuzbasi", "janissary")), Scenario.I, 18L, 0, manualDeploy = false)
+        s.pace = 0.0; s.endPauseMs = 0; session = s
+        s.start()
+        until("your choice") { s.prompt is Prompt.PickModel }
+        val hunter = (s.prompt as Prompt.PickModel).candidates.first { it.def.key.startsWith("hunter") }
+        hunter.sin = 2
+        s.chooseModel(hunter)
+        until("activated") { s.prompt is Prompt.PickAction }
+        val first = s.prompt as Prompt.PickAction
+        s.act(tc.engine.sim.Action.Move(first.moveCells.minBy { kotlin.math.abs(it.x - hunter.pos.x) + kotlin.math.abs(it.y - hunter.pos.y) }))
+        until("moved") { s.prompt is Prompt.PickAction && s.prompt !== first }
+        val pa = s.prompt as Prompt.PickAction
+        show(s)
+        fun settle() { run(200); run(800) }
+        fun tap(tag: String, i: Int = 0) { rule.onAllNodesWithTag(tag, useUnmergedTree = true)[i].performClick(); run(600) }
+        fun at() = s.view.model(hunter.id)!!.let { Offset(it.atX, it.atY) }
+        fun away() = (at() - centre()).getDistance()
+        fun drag() { rule.onNodeWithTag("game.root").performTouchInput { down(center); moveBy(Offset(0f, 120f)); moveBy(Offset(0f, 200f)); up() }; run(800) }
+        settle()
+        rule.onAllNodesWithText(tc.engine.i18n.Tr.t("ui.hud.act"), useUnmergedTree = true)[0].performClick(); settle()
+        val targets = tc.engine.play.Targeting(tc.engine.play.TargetKind.CASTS, tc.engine.play.Targeting.entries(tc.engine.play.TargetKind.CASTS, pa, emptyList(), s.view, s.state.board))
+        drag(); val looked = centre()
+        tap("target.entry", targets.entries.indexOfFirst { it.id == hunter.id }); settle()
+        if (follow) { onScreen(hunter.id, near = true); assertTrue("on the caster: ${away()}", away() < 6f) } else assertEquals(looked, centre())
+        val ways = targets.pick(hunter.id).ways
+        if (ways.size > 1) tap("target.way", ways.indexOfFirst { it.cast?.action?.spell == "left-hand-path" })
+        tap("target.ok")
+        until("where to") { run(200); s.prompt is Prompt.ChooseCell }
+        settle()
+        val from = at()
+        val card = (s.prompt as Prompt.ChooseCell).card
+        val cell = card.options.maxBy { kotlin.math.abs(it.x - hunter.pos.x) }
+        val before = centre()
+        s.chooseCell(cell)
+        until("landed") { run(200); s.prompt is Prompt.PickAction }
+        settle(); run(2_000)
+        assertTrue("far from where it was: $from to ${at()}", (at() - from).getDistance() > 6f)
+        if (!follow) { assertEquals(before, centre()); return }
+        onScreen(hunter.id, near = true)
+        // a cell at an edge of the field is not in the middle: the camera stops at the edge
+        assertTrue("on the new cell: ${at()} at ${centre()}", kotlin.math.abs(at().x - centre().x) < 1f)
+        drag(); val free = centre(); run(1_000)
+        assertEquals("the camera stays yours", free, centre())
+    }
+
+    @Test fun theCameraStaysOnTheCasterAndGoesWhereItLands() = leftHandPath(true)
+    @Test fun withTheCameraOptionOffASpellOnTheCasterMovesNothing() = leftHandPath(false)
 }

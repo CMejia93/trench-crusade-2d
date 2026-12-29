@@ -64,9 +64,9 @@ import tc.engine.sim.smokeHides
 /**
  * What the table draws while a target is being chosen. [sees]: the enemies marked, true when they can be taken now (the target icon over them, in Line of
  * Sight or not: some ACTIONs need none), false when they are only in the active model's Line of Sight (a 👁). [hide]: the models whose status (effect icons, marker pips, Down and acted badges) is not drawn.
- * [frame]: the models to show with the active one, all the targets until one is picked (null: nothing to frame). [point]: the point aimed at, marked the same way.
+ * [frame]: the models to show with the active one, all the targets until one is picked; then only the active one when that is what was picked (APP-268), else null: nothing to frame. [point]: the point aimed at, marked the same way. [own]: the active model's own entry is picked: the camera goes back to it, even when it was the only one framed (APP-268).
  */
-internal data class TargetMarks(val sees: Map<Int, Boolean>, val hide: Set<Int>, val frame: List<Int>?, val point: Pair<Pos, Boolean>? = null)
+internal data class TargetMarks(val sees: Map<Int, Boolean>, val hide: Set<Int>, val frame: List<Int>?, val point: Pair<Pos, Boolean>? = null, val own: Boolean = false)
 
 /** The [TargetMarks] of [t]: every enemy's status is hidden until a target is picked, then only the picked one's shows; the marks stay until the action is taken. [refused]: the point last tapped that is seen but cannot be taken. */
 internal fun targetMarks(t: Targeting, view: ViewState, refused: Pos? = null): TargetMarks {
@@ -74,7 +74,11 @@ internal fun targetMarks(t: Targeting, view: ViewState, refused: Pos? = null): T
     val picked = t.entry?.id
     val foes = view.models.filter { !it.mine && it.alive }
     return TargetMarks(foes.filter { it.id in can || view.coverMarks[it.id]?.sees == true }.associate { it.id to (it.id in can) }, foes.filter { it.id != picked }.mapTo(HashSet()) { it.id },
-        if (picked == null || picked == TargetEntry.POINT) t.entries.filter { !it.isPoint }.map { it.id } else null, t.point?.let { it to true } ?: refused?.let { it to false })
+        when (picked) {
+            null, TargetEntry.POINT -> t.entries.filter { !it.isPoint }.map { it.id }
+            view.activeId -> listOf(picked)
+            else -> null
+        }, t.point?.let { it to true } ?: refused?.let { it to false }, own = picked != null && picked == view.activeId)
 }
 
 /** What hides a model that would be seen without it: smoke (APP-228), or solid parts of terrain such as a lintel, a chimney or a deck's posts (SIM-70). */
