@@ -13,7 +13,7 @@
 
 Add findings once, at the end of a task, with the other docs (05-code-conventions.md, "Writing the docs"), and re-read this file first. If a finding is already listed, add to that line instead of making a new one. Remove a finding only when it moves to 03, or when Christian or the planner drops it (say why in the commit message).
 
-Next free: APP-268, BUILDER-34, SIM-71, RULES-39, MOVE-28, SCENARIOS-41, BUILD-46, TEST-27, DOCS-19.
+Next free: APP-269, BUILDER-34, SIM-71, RULES-39, MOVE-28, SCENARIOS-41, BUILD-46, TEST-27, DOCS-19.
 
 ## Findings
 - **SCENARIOS-40** (SCENARIOS-38, 1,200 AI games of IX, seed 3801): on the Canal Docks, IX's own table, 44.2% of the games are drawn, 471 of the 530 at equal VP, mostly because both sides score the same deeds (Risk It All by 1,609 of 2,400 sides, Trench Raider by 563). No trench section outside the zones lies within 8" of one, so Trench Raider asks for a raid into the enemy zone; the Old Front Line, which now has such sections, went from 41.4% to 27.6%. Not known: how much is the scenario as printed (Rulebook p.93) and how much the table. Possible fix: a trench section on each side within 8" of the zone.
