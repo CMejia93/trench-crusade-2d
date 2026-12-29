@@ -72,13 +72,15 @@ td.num,th.num{text-align:right;white-space:nowrap}
 td.nw{white-space:nowrap}
 td.time{font-weight:600;font-size:15px}
 .body table{margin-top:8px}
+.mark::before{content:"▸"}details[open]>summary .mark::before{content:"▾"}
+.clamp{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .plan{margin-top:14px;padding:4px 18px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);overflow-wrap:anywhere}
 .plan h3{font-size:18px;margin:16px 0 8px}.plan h4{font-size:16px;margin:20px 0 6px;color:var(--brass2)}.plan h5{font-size:14.5px;margin:16px 0 4px}
 .plan ul,.plan ol{margin:8px 0;padding-left:24px}.plan li{margin:4px 0}
 .plan pre{overflow-x:auto;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
 .plan pre code{color:inherit;white-space:pre}
 .plan blockquote{margin:9px 0;padding-left:12px;border-left:3px solid var(--line);color:var(--mute)}
-.plan hr{border:0;border-top:1px solid var(--line)}.plan a{color:var(--info)}.plan .scroll{margin:10px 0}.plan .scroll table{margin:0}
+.plan hr{border:0;border-top:1px solid var(--line)}.body a{color:var(--info)}.plan .scroll{margin:10px 0}.plan .scroll table{margin:0}
 code{font:13px Consolas,ui-monospace,monospace;color:var(--brass2)}
 @media(max-width:820px){.wrap{padding:12px 12px 40px}header{padding:18px}
 summary{grid-template-columns:26px minmax(0,1fr) auto}summary .title{grid-column:2/4}summary .chip{grid-column:2}summary .when{grid-column:3}
@@ -162,7 +164,7 @@ function itemLines(text) {
     const m = line.match(/^- \*\*([A-Z]+-\d+[a-z]?)\*\*\s*(.*)$/);
     if (!m) continue;
     let rest = m[2], t; const tags = [], notes = [];
-    while ((t = rest.match(/^\[([^\]]+)\]\s*/))) { tags.push(t[1]); rest = rest.slice(t[0].length); }
+    while ((t = rest.match(/^\[([^\]]+)\]\s*/))) { if (!/^(CODE|THREAD)$/.test(t[1])) tags.push(t[1]); rest = rest.slice(t[0].length); }
     while (rest[0] === '(') {
       let depth = 0, i = 0;
       for (; i < rest.length; i++) { if (rest[i] === '(') depth++; else if (rest[i] === ')' && --depth === 0) break; }
@@ -174,7 +176,7 @@ function itemLines(text) {
     const p = line.match(/docs\/plans\/(?:archive\/)?([\w.\-]+\.md)/);
     const plan = p ? p[1] : /Plan: (the )?same/.test(line) ? lastPlan : '';
     lastPlan = plan;
-    out.push({id: m[1], area: m[1].split('-')[0], tags, section, note: plain(notes.join('; ')), plan,
+    out.push({id: m[1], area: m[1].split('-')[0], tags, section, note: plain(notes.join('; ')), plan, text: plain(rest),
       title: plain(rest.split(/\s(?:Applied|Done|Left|Plan|Fix):/)[0]).replace(/\.$/, ''), applied: part('Applied'), done: part('Done'), left: part('Left'), phone: part('Phone test')});
   }
   return out;
@@ -277,9 +279,12 @@ function build(files) {
   for (const line of after('07-phone-tests.md', '## B.').split(/\r?\n/)) {
     if (line.startsWith('### ')) {
       const [head, ...r] = line.slice(4).split(': '), g = r.join(': ').match(/\*\*(Gate:.+?)\*\*/);
-      phone.push(cur = {id: plain(head.replace(/\[PHONE\]/, '')), area: (ids(head)[0] || 'Other').split('-')[0], steps: [], gate: g ? g[1] : '',
+      phone.push(cur = {id: plain(head.replace(/\[PHONE\]/, '')), area: (ids(head)[0] || 'Other').split('-')[0], steps: [], body: '', gate: g ? g[1] : '',
         title: plain(r.join(': ').replace(/\*\*Gate:.+?\*\*/, '').replace(/\[PHONE\]/, '')) || plain(head)});
-    } else if (cur && /^\d+\. /.test(line)) cur.steps.push(plain(line.replace(/^\d+\. /, '')));
+    } else if (cur) {
+      cur.body += line + '\n';                            // everything under the heading: where it is from, notes, steps, results
+      if (/^\d+\. /.test(line)) cur.steps.push(plain(line.replace(/^\d+\. /, '')));
+    }
   }
   return {solved, findings, backlog, phone, plans: files.plans, at: Date.now(), missing: DOCS.filter(d => !(d in files.docs))};
 }
@@ -336,7 +341,7 @@ const rich = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
 const hhmm = m => m === null || m === undefined ? '' : String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
 const parts = t => { const d = new Date(t - LIMA); return {d: MON[d.getUTCMonth()] + ' ' + d.getUTCDate(), h: String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0'), key: d.toISOString().slice(0, 10)}; };
 const when = s => s ? parts(s.t).d + (s.timed ? ', ' + parts(s.t).h : '') : '<span class="mute">not recorded</span>';
-const TABS = [['backlog', 'Backlog by priority'], ['times', 'Plan times'], ['findings', 'Findings'], ['phone', 'Phone tests']];
+const TABS = [['backlog', 'Backlog by priority'], ['times', 'Plan times'], ['history', 'History'], ['findings', 'Findings'], ['phone', 'Phone tests']];
 const KINDS = {ready: 'Ready', running: 'Running now', you: 'Waiting for you', blocked: 'Waiting for something else', hold: 'On hold'};
 let data = null, handle = null, folder = '', tab = 'backlog', sort = {key: 'end', dir: -1}, busy = false;
 
@@ -391,7 +396,7 @@ $('fallback').onchange = async e => {
 };
 
 function sessionsTable(i) {
-  if (!i.sessions.length) return '';
+  if (!i.sessions || !i.sessions.length) return '';
   return '<div class="scroll"><table><thead><tr><th>Session</th><th>Start</th><th>End</th><th class="num">Time</th><th>Result</th></tr></thead><tbody>' + i.sessions.map(s =>
     `<tr><td>${rich(s.name)}</td><td class="nw">${when(s.start)}</td><td class="nw">${s.end ? when(s.end) : 'open'}</td><td class="num">${hhmm(s.mins)}</td><td>${rich(s.result)}</td></tr>`).join('') + '</tbody></table></div>';
 }
@@ -464,7 +469,19 @@ function fillPlan(box) {
 }
 $('view').addEventListener('toggle', e => { if (e.target.open) e.target.querySelectorAll('[data-plan]').forEach(fillPlan); }, true);
 
-const match = (i, q) => !q || [i.id, i.title, i.note, i.plan, i.applied, i.left, ...(i.tags || [])].join(' ').toLowerCase().includes(q);
+const REPO = 'https://github.com/CMejia93/trench-crusade-2d/', link = (path, text) => `<a href="${REPO}${path}" target="_blank" rel="noopener noreferrer">${text}</a>`;
+const gitLinks = s => rich(s).replace(/\bPRs? (\d+)((?:(?:, | and )\d+\b(?! [A-Za-z]))*)/g, (m, a, more) => link('pull/' + a, 'PR ' + a) + more.replace(/\d+/g, n => link('pull/' + n, n)))
+  .replace(/\b(?=[0-9a-f]*\d)(?=\d*[a-f])[0-9a-f]{7,10}\b/g, h => link('commit/' + h, h));
+/** A finished item: what was wanted, what was done, its times, then the sessions and the plan with its Outcome. */
+function doneDetail(i) {
+  const p = (l, v) => v ? `<p><b>${l}</b> ${v}</p>` : '';
+  const times = i.start && !/started /.test(i.note) ? `${when(i.start)} to ${when(i.end)}` + (i.took !== null ? `, ${hhmm(i.took)} to resolve` : '') + (i.active !== null ? `, ${i.approx ? '~' : ''}${hhmm(i.active)} worked` : '') : '';
+  const about = i.text || [i.title, i.applied && 'Applied: ' + i.applied].filter(Boolean).join('. ');
+  return about.split(/\s(?=(?:Applied|Done|Left|Fix|Phone test):\s)/).filter(t => !/^Phone test: none/i.test(t)).map(t => { const m = t.replace(/\s*Plan: .*$/, '').match(/^(?:(Applied|Done|Left|Fix|Phone test):\s)?([^]*)$/); return p((m[1] || 'Goal') + ':', gitLinks(m[2])); }).join('')
+    + p('Times:', times) + p('Record:', gitLinks(i.note)) + (i.plan ? p('Plan:', rich('`' + i.plan + '`')) : '') + sessionsTable(i) + planBox(i);
+}
+const pending = i => /phone check pending/i.test(i.note);
+const match = (i, q) => !q || [i.id, i.title, i.text, i.note, i.plan, i.applied, i.left, i.body, ...(i.tags || [])].join(' ').toLowerCase().includes(q);
 
 const VIEWS = {
   backlog(f) {
@@ -488,23 +505,36 @@ const VIEWS = {
       rows.map(i => `<tr><td class="id">${i.id}</td><td>${rich(i.title)}</td><td class="nw mono">${when(i.start)}</td><td class="nw mono">${i.kind === 'open' ? '<span class="running">still open</span>' : when(i.end)}</td>` +
         `<td class="num time mono">${hhmm(i.took) || '<span class="mute">–</span>'}</td><td class="num mono">${i.active === null ? '<span class="mute">–</span>' : (i.approx ? '~' : '') + hhmm(i.active)}</td></tr>`).join('') + '</tbody></table></div>' + (rows.length ? '' : none);
   },
+  history(f) {
+    const st = $('state').value, day = i => i.end ? parts(i.end.t).key : '';
+    const rows = data.solved.filter(i => f(i) && (!st || pending(i) === (st === 'pending'))).sort((a, b) => day(a) < day(b) ? 1 : day(a) > day(b) ? -1 : 0);
+    const count = {}; rows.forEach(i => { count[day(i)] = (count[day(i)] || 0) + 1; });
+    let last = null;
+    return `<p class="mute">Finished work from 08-solved.md, newest first. Open a line for the goal, what was done, its pull request and the full plan with its outcome.</p>` + rows.map(i => {
+      const d = day(i), head = d === last ? '' : `<h2 class="sec">${d ? parts(i.end.t).d + ', ' + d.slice(0, 4) : 'No date'} <span class="mute">(${count[d]})</span></h2>`;
+      last = d;
+      return head + `<details class="item"><summary><span class="rank mark"></span><span class="id">${i.id}<span class="tags">${esc(i.tags.join(', '))}</span></span><span class="title clamp">${rich(i.title)}</span>` +
+        `<span class="chip ${pending(i) ? 'you' : 'ready'}">${pending(i) ? 'Phone check pending' : 'Done'}</span><span class="when mono">${i.took !== null ? hhmm(i.took) + '<span class="tags">to resolve</span>' : ''}</span></summary><div class="body">${doneDetail(i)}</div></details>`;
+    }).join('') + (rows.length ? '' : none);
+  },
   findings(f) {
     const rows = data.findings.filter(f);
-    return '<p class="mute">Found while working (06-findings.md) and not planned yet.</p>' + rows.map(i => `<details class="item"><summary><span></span><span class="id">${i.id}<span class="tags">${esc(i.tags.join(', '))}</span></span><span class="title">${rich(i.title)}</span></summary><div class="body">${detail(i)}</div></details>`).join('') + (rows.length ? '' : none);
+    return '<p class="mute">Found while working (06-findings.md) and not planned yet. Open a line for the full text.</p>' + rows.map(i => `<details class="item"><summary><span class="rank mark"></span><span class="id">${i.id}<span class="tags">${esc(i.tags.join(', '))}</span></span><span class="title clamp">${rich(i.title)}</span></summary><div class="body"><p>${rich(i.text || i.title)}</p>${i.note ? `<p><b>Found in:</b> ${rich(i.note)}</p>` : ''}${planBox(i)}</div></details>`).join('') + (rows.length ? '' : none);
   },
   phone(f) {
     const rows = data.phone.filter(f);
-    return '<p class="mute">Checks only you can do on the phone (07-phone-tests.md, part B). Those that hold up other work say so.</p>' + rows.map(i => `<details class="item"><summary><span></span><span class="id">${esc(i.id)}</span><span class="title">${rich(i.title)}${i.gate ? `<span class="tags you">${rich(i.gate)}</span>` : ''}</span><span class="mute">${i.steps.length} step${i.steps.length === 1 ? '' : 's'}</span></summary><div class="body"><ol>${i.steps.map(s => `<li>${rich(s)}</li>`).join('')}</ol></div></details>`).join('') + (rows.length ? '' : none);
+    return '<p class="mute">Checks only you can do on the phone (07-phone-tests.md, part B). Those that hold up other work say so. Open a line for its steps.</p>' + rows.map(i => `<details class="item"><summary><span class="rank mark"></span><span class="id">${esc(i.id)}</span><span class="title">${rich(i.title)}${i.gate ? `<span class="tags you">${rich(i.gate)}</span>` : ''}</span><span class="mute">${i.steps.length} step${i.steps.length === 1 ? '' : 's'}</span></summary><div class="body">${i.body ? markdown(i.body) : `<ol>${i.steps.map(s => `<li>${rich(s)}</li>`).join('')}</ol>`}</div></details>`).join('') + (rows.length ? '' : none);
   }
 };
 const none = '<p class="mute">Nothing matches these filters.</p>';
 
 function view() {
   const q = $('q').value.trim().toLowerCase(), a = $('area').value;
-  $('view').innerHTML = VIEWS[tab](i => (!a || i.area === a) && match(i, q));
+  try { $('view').innerHTML = VIEWS[tab](i => (!a || i.area === a) && match(i, q)); }
+  catch (e) { $('view').innerHTML = `<p class="you">This panel could not be shown: ${esc(e.message)}</p>`; }
 }
 function options() {
-  const s = $('state'), o = tab === 'backlog' ? KINDS : tab === 'times' ? {solved: 'Solved', open: 'Still open'} : null, keep = s.value;
+  const s = $('state'), o = tab === 'backlog' ? KINDS : tab === 'times' ? {solved: 'Solved', open: 'Still open'} : tab === 'history' ? {done: 'Done', pending: 'Phone check pending'} : null, keep = s.value;
   s.hidden = !o; $('solved').hidden = tab !== 'times';
   s.innerHTML = '<option value="">Any status</option>' + Object.entries(o || {}).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
   s.value = o && keep in o ? keep : '';
@@ -525,7 +555,7 @@ function render() {
   tabs(); options(); view(); buttons();
 }
 function tabs() {
-  const n = {backlog: data.backlog.length, times: data.solved.length + data.backlog.filter(i => i.start).length, findings: data.findings.length, phone: data.phone.length};
+  const n = {backlog: data.backlog.length, times: data.solved.length + data.backlog.filter(i => i.start).length, history: data.solved.length, findings: data.findings.length, phone: data.phone.length};
   $('tabs').innerHTML = TABS.map(([k, l]) => `<button role="tab" data-tab="${k}" aria-selected="${k === tab}">${l} (${n[k]})</button>`).join('');
 }
 $('tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) { tab = b.dataset.tab; tabs(); options(); view(); $('tabs').querySelector('[aria-selected=true]').focus(); } };
