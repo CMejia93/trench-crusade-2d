@@ -874,7 +874,7 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
                     val area = if (r > 0) g.weaponArea(m, w, t) else null
                     if (area != null && area.affected.any { it.model.side == m.side }) continue
                     val extra = if (area != null) area.affected.count { it.model.side != m.side && it.role != AreaRole.TARGET } * 0.5 else 0.0
-                    val friendly = g.alliesOf(m).any { g.near(it, t) }
+                    val friendly = g.meleeRisk(m, w, t).isNotEmpty()
                     // Excruciate (Fiendbound Gatling Gun): two attacks, then the Activation ends. Taken whenever it is allowed, unless the model is locked in melee
                     // (it could not retreat after reloading) and a single attack has little chance to put the target Down.
                     val ex = a.mode == "excruciate"

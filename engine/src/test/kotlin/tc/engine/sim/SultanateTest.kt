@@ -297,7 +297,9 @@ class SultanateTest {
     @Test fun `Enhanced Bullets - no D6 for a friendly model within 1 inch of the target - Sultanate p7`() {
         val log = ArrayList<String>()
         val g = jezzailGame(log)
+        val titles = ArrayList<String>(); g.rollListener = { titles += it.title }
         g.doShoot(g.models[0], g.models[1], mj, dice(hit(g, 0, 1, MASTERWORK_JEZZAIL), 1, 1))   // a 1 would have sent the shot to the friend
+        assertTrue(titles.isNotEmpty() && titles.none { it.startsWith("SHOOTING INTO MELEE") }, titles.toString())
         assertTrue(log.none { "strays" in it }, log.joinToString("\n"))
         assertTrue(log.any { "Enhanced Bullets: no roll" in it })
         assertEquals(Status.ACTIVE, g.models[4].status)

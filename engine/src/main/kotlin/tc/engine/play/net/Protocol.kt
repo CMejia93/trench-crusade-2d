@@ -86,8 +86,9 @@ import tc.engine.sim.Warband
  * back the same; one with a commanded Move or attack may not.
  * 33 (SIM-71): Cover only from a piece that hides part of the body: both players' apps must judge Cover alike. A match saved with 32 still opens when it comes back the same.
  * 34 (SIM-69): low cover, walls and wrecks block Line of Sight and give Cover as they are drawn: both players' apps must see alike. A match saved with 33 still opens when it comes back the same.
+ * 35 (APP-273): the D6 of Shooting into Melee is a roll of its own and the target card warns of it (new fields on the wire). A match saved with 34 still opens when it comes back the same.
  */
-const val PROTOCOL = 34
+const val PROTOCOL = 35
 
 /** APP-107: a side that has sent nothing for this long sends a Ping, so the other knows the line is alive. */
 const val PING_MS = 15_000L

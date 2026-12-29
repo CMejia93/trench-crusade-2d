@@ -294,18 +294,38 @@ internal fun GameState.sacramentWeapon(m: ModelState, w: WeaponDef): WeaponDef =
     else w.copy(tags = w.tags + listOf("BLAST 2", "SHRAPNEL"))
 
 /**
+ * APP-273: the friends of [m] that make a shot of [w] at [aimed] roll for Shooting into Melee (Rulebook p.20). None, so no D6, for the Dragon (Living
+ * Battlefield, p.87), the Masterwork Jezzail (Enhanced Bullets, Sultanate p.7) and a target within 1" of the shooter (Vengeful Scripture, Mercenaries p.11).
+ */
+internal fun GameState.meleeRisk(m: ModelState, w: WeaponDef, aimed: ModelState): List<ModelState> =
+    if (aimed === dragon || w.id == MASTERWORK_JEZZAIL || near(m, aimed)) emptyList() else alliesOf(m).filter { near(it, aimed) }
+
+/** Those of [friends] that a shot of [w] straying on a 1-3 could go at: seen and in range (Rulebook p.20). */
+internal fun GameState.strayOptions(m: ModelState, w: WeaponDef, friends: List<ModelState>): List<ModelState> =
+    friends.filter { f -> shotSees(m, w, f) && (w.range == null || shotGap(m, w, f) <= w.range + Geometry.EPS) }
+
+/**
  * Shooting into Melee (Rulebook p.20): who a Ranged Attack of [m] aimed at [aimed] goes at. Next to a friend of the shooter it rolls a D6: on a 1-3 the
  * SHOOTER picks another of its own models within 1" of the enemy that it can see and reach with this weapon; null when there is none (the attack is a
- * Failure). Every shot of an AUTOMATIC weapon rolls its own (p.24: steps 2 to 6 for each attack).
+ * Failure). Every shot of an AUTOMATIC weapon rolls its own (p.24: steps 2 to 6 for each attack). The die is a roll of its own (APP-273).
  */
 internal fun GameState.intoMelee(m: ModelState, w: WeaponDef, aimed: ModelState, rng: Rng): ModelState? {
-    if (aimed === dragon) return aimed   // Living Battlefield: no D6 when the target is the Dragon (Rulebook p.87)
-    val friends = alliesOf(m).filter { near(it, aimed) }
-    if (friends.isEmpty() || (w.id == "vengeful-scripture" && near(m, aimed))) return aimed
-    // Masterwork Jezzail, Enhanced Bullets (Sultanate p.7): no D6 to see if a friendly model is hit.
-    if (w.id == MASTERWORK_JEZZAIL) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.enhanced_bullets_no_roll_to")); return aimed }
-    if (d6(m.side, rng) > 3) return aimed
-    val options = friends.filter { f -> shotSees(m, w, f) && (w.range == null || shotGap(m, w, f) <= w.range + Geometry.EPS) }
+    val friends = meleeRisk(m, w, aimed)
+    if (friends.isEmpty()) {
+        // Masterwork Jezzail, Enhanced Bullets (Sultanate p.7): no D6 to see if a friendly model is hit.
+        if (w.id == MASTERWORK_JEZZAIL && aimed !== dragon && alliesOf(m).any { near(it, aimed) }) note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.enhanced_bullets_no_roll_to"))
+        return aimed
+    }
+    val die = d6(m.side, rng)
+    val options = if (die > 3) emptyList() else strayOptions(m, w, friends)
+    val (outcome, tone) = when {
+        die > 3 -> "AT THE ENEMY" to Tone.GOOD
+        options.isNotEmpty() -> "AT A FRIEND" to Tone.WARN
+        else -> "NO TARGET: FAILS" to Tone.BAD
+    }
+    // `success`: the die lands on its own before the question of who takes the shot, and before the hit dice
+    emit("SHOOTING INTO MELEE - ${aimed.def.name}", m, aimed, listOf(DiceStep("D6", listOf(die), listOf(true), 0, 0, die, outcome, tone)), outcome, tone, success = true)
+    if (die > 3) return aimed
     if (options.isEmpty()) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.shot_into_melee_no_friendly")); return null }
     val pick = choosers[m.side]?.strayShot(this, m, w, aimed, options)?.takeIf { p -> options.any { it.id == p.id } }
         ?: options.minByOrNull { aiWorth(it) }!!

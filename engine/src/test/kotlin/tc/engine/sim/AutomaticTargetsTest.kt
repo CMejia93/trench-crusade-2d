@@ -94,7 +94,9 @@ class AutomaticTargetsTest {
         stray.shoot("heavy-flamethrower", MINOR, listOf(3), OUT)
         assertEquals(Status.OUT, stray.models[3].status, "it strays to the friend"); assertEquals(Status.ACTIVE, stray.models[2].status)
         val clean = start()
+        val titles = ArrayList<String>(); clean.rollListener = { titles += it.title }
         clean.shoot("heavy-flamethrower", MINOR, listOf(4), OUT)
         assertEquals(Status.ACTIVE, clean.models[3].status); assertEquals(Status.OUT, clean.models[2].status)
+        assertEquals(1, titles.count { it.startsWith("SHOOTING INTO MELEE") }, "one D6, for the one shot at a model beside the friend (APP-273): $titles")
     }
 }

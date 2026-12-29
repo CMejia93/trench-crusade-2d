@@ -13,6 +13,8 @@ import tc.engine.data.WeaponDef
 import tc.engine.dice.Rng
 import tc.engine.dice.SeededRng
 import tc.engine.rules.ResolvedAttack
+import tc.engine.sim.strayOptions
+import tc.engine.sim.meleeRisk
 import tc.engine.sim.Action
 import tc.engine.sim.anyones
 import tc.engine.sim.awaitingOf
@@ -192,6 +194,8 @@ import kotlin.concurrent.Volatile
     val cover: Boolean = false,
     /** ...and the weapon ignores it (IGNORE COVER), so it costs no dice. */
     val coverIgnored: Boolean = false,
+    /** APP-273: the warning that the shot rolls for Shooting into Melee first (Rulebook p.20); null when it does not. */
+    val intoMelee: String? = null,
     /**
      * APP-7 G6: the chances if a choice made at the table is taken, one line each: your Blessing Markers spent on the hit roll (+1 DICE each),
      * or the opponent spending this model's Blood Markers on it (-1 DICE each). The headline ([stats]) assumes none.
@@ -461,6 +465,8 @@ import kotlin.concurrent.Volatile
     val reach: Int? = null,
     /** APP-215: why the spell cannot be cast now; null for a cast that can be taken. Such a view is in [Prompt.PickAction.blockedCasts] only. */
     val blocked: String? = null,
+    /** APP-273: as [Option.intoMelee], for a spell that shoots (Divine Judgement, Hellfire Spit). */
+    val intoMelee: String? = null,
 )
 
 /** One animation the UI should play. `ms` is how long the game thread waits for it; `text` is a caption for the opponent's actions. */
@@ -2148,7 +2154,8 @@ class InteractiveSession(
         val area = g.castArea(m, c)?.let { areaView(g, atk?.attacker ?: m, atk?.weapon ?: if (pointInferno) g.data.weapon(INFERNO_ATTACK) else null, it, atk?.cost ?: if (pointInferno) c.cost else 0, c) }
         area?.let { explain += it.explain }
         val range = atk?.takeIf { it.attacker === m && it.weapon.kind == tc.engine.data.WeaponKind.RANGED }?.weapon?.range
-        return CastView(c, g.castLabel(c), c.cost, test, stats, area, explain, cells = g.spellMoveCells(m, c), range = range, reach = castReach(c.spell))
+        val intoMelee = atk?.takeIf { c.spell == "hellfire-spit" || c.spell == "divine-judgement" }?.let { g.intoMeleeWarning(it.attacker, it.weapon, it.target, it.attacker.side) }
+        return CastView(c, g.castLabel(c), c.cost, test, stats, area, explain, cells = g.spellMoveCells(m, c), range = range, reach = castReach(c.spell), intoMelee = intoMelee)
     }
 
     private inner class Human(private val side: Int) : Player {
@@ -2469,6 +2476,7 @@ class InteractiveSession(
                     explain = listOf(tc.engine.rules.Explain.attack("${Names.shown(w.name)}: ${Names.model(m.def)} → ${Names.model(t.def)}", situation, r, o).withBlood(g, m, w, t, r)) + listOfNotNull(area?.explain),
                     area = area,
                     cover = ctx.targetInCover, coverIgnored = ctx.targetInCover && r.lines.any { it.line.mark == tc.engine.rules.LineMark.COVER_IGNORED },
+                    intoMelee = if (a is Action.Shoot) g.intoMeleeWarning(m, w, t, side) else null,
                     gap = if (w.kind == tc.engine.data.WeaponKind.RANGED) distIn else null, longRange = w.kind == tc.engine.data.WeaponKind.RANGED && ctx.range == tc.engine.rules.RangeBand.LONG,
                     weaponRange = if (w.kind == tc.engine.data.WeaponKind.RANGED) w.range else null,
                     choices = tableChoices(g, m, w, t, ctx, r),
@@ -2565,3 +2573,10 @@ internal const val MOVE_PACE = 0.5f
 
 /** APP-212: how long the game waits before each of the AI's actions (ms), whatever the pace. */
 const val AI_BEAT_MS = 500
+
+/** APP-273: what the target card says of a shot that rolls for Shooting into Melee (Rulebook p.20): who it goes at on a 1-3; null when there is no D6. */
+internal fun GameState.intoMeleeWarning(m: ModelState, w: WeaponDef, t: ModelState, seat: Int): String? {
+    val friends = meleeRisk(m, w, t).ifEmpty { return null }
+    val options = strayOptions(m, w, friends)
+    return if (options.isEmpty()) Tr.t("prompt.into_melee_fails") else Tr.t("prompt.into_melee", "names" to options.joinToString(", ") { "${tc.engine.sim.Render.glyph(it, seat)} ${Names.model(it.def)}" })
+}

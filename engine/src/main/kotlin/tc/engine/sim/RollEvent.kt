@@ -42,7 +42,10 @@ enum class Tone { GOOD, WARN, BAD, NEUTRAL }
     val tone: Tone,
     /** How this roll came about: the dice that were rolled, what changed them at the table and, for attacks and tests, the calculation behind the odds. Built only when a UI listens. */
     val explain: tc.engine.rules.Explanation? = null,
-    /** APP-73: the Success Roll of an ACTION (a Dash, a RISKY or tested ACTION, a spell), not an attack's or an Injury Roll: the action plays once it has landed. */
+    /**
+     * APP-73: the Success Roll of an ACTION (a Dash, a RISKY or tested ACTION, a spell), not an attack's or an Injury Roll: the action plays once it has landed.
+     * APP-273: also the D6 of Shooting into Melee, which lands before the question and the hit dice that follow it.
+     */
     val success: Boolean = false,
     /** APP-209: an attack's roll while the attack is still being made: only its first [steps]; the finished roll takes its place. */
     val open: Boolean = false,
