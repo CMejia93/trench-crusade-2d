@@ -55,6 +55,24 @@ class PlacesTest {
         "broken-fort" to "Decimated Ruins", "mine-crater" to "No Man's Land",
     )
 
+    @Test fun `the Old Front Line's own trenches are Trench sections for both sides p93`() {
+        val b = Maps.board(Battlefields.oldFrontLine)
+        for (enemyLeft in listOf(true, false)) {
+            val outside = b.raidSections(enemyLeft).filter { s -> s.all { it.x in b.fieldLeft + b.zoneDepth..b.fieldRight - b.zoneRight } }
+            assertTrue(outside.isNotEmpty(), "enemy on the left: $enemyLeft")
+            for (s in outside) {
+                assertTrue(s.size >= 6 && s.all { b.at(it) == Terrain.TRENCH && b.groundAt(it) < 0 }, "$s")
+                assertTrue(s.zipWithNext().all { (p, q) -> cheb(p, q) == 1 && (p.x == q.x || p.y == q.y) }, "$s")
+                assertTrue(s.all { it.x == s[0].x } || s.all { it.y == s[0].y }, "$s")
+            }
+        }
+        // a run goes on where the two pieces of the trenches meet, between rows 16 and 17
+        for (enemyLeft in listOf(true, false)) assertTrue(b.raidSections(enemyLeft).any { s -> s.size == 8 && s.any { it.y == 16 } && s.any { it.y == 17 } && s.all { it.x == s[0].x } }, "enemy on the left: $enemyLeft")
+        // 5" of trench is no section, 6" is
+        assertEquals(emptyList(), Maps.straightRuns((0..4).map { Pos(3, it) }.toSet()))
+        assertEquals(listOf((0..5).map { Pos(3, it) }), Maps.straightRuns((0..5).map { Pos(3, it) }.toSet()))
+    }
+
     @Test fun `there are six places and six battlefields, and each scenario's own table is a place built for it`() {
         assertEquals(archetype.keys.toList(), Maps.places.map { it.id })
         for (l in Maps.places) assertTrue(l in Maps.all && Maps.byId(l.id) === l, l.id)
