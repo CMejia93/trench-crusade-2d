@@ -15,7 +15,6 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 - **BUILD-41** [Opus] (on hold until Christian says so, 2026-12-27; P1 was built and undone, nothing of it is on main; gate before P2: his Google Play account is open, P0): the app installs and updates with no security notices, through Google Play's internal test; from January 2027 unregistered APKs stop updating. Plan: `docs/plans/2026-12-27-build-41-install-without-warnings.md`.
 - **APP-271** [Opus]: 👁 on every deployed unit's small panel looks from its eyes, and the view always has a rangefinder: what is under the crosshair, how far, and which parts of a model are seen. Plan: `docs/plans/2026-12-29-app-271-look-from-any-unit.md`.
 - **APP-272** [Opus] (⛓ waits for APP-271: draws on its rangefinder): the parts of each figure that can be targeted are marked on its picture, without base, hands, feet or anything carried. Plan: `docs/plans/2026-12-29-app-272-body-parts-on-figures.md`.
-- **SIM-69** [Opus]: sandbags, walls, crates and wrecks block sight and give Cover as they are drawn, not as whole 1" squares, so a shot past their end from the flank meets no Cover. Plan: `docs/plans/2026-12-29-sim-69-cover-has-its-drawn-shape.md`.
 - **APP-103** [Sonnet] (after the figures it matches): original faction emblems on the badges. Plan: `docs/plans/2026-12-18-app-103-faction-emblems.md`.
 
 ## Team decisions, optional and gated items (code threads skip these until Christian or the planner clears them)
