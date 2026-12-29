@@ -746,7 +746,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                 }
             }
             is Prompt.PickModel -> {
-                // A tap previews a unit (its reach and targets); ▶ Activate under it (APP-214) or a tap on the unit again activates it (APP-82).
+                // A tap previews a unit (its reach and targets); only ▶ Activate under it (APP-214) or Enter activates it, never a tap (APP-276).
                 val m = tapped(v.models.filter { mv -> cur.candidates.any { it.id == mv.id } }, p, id)?.let { mv -> cur.candidates.first { it.id == mv.id } }
                 val pv = preview.takeIf { previewId != null }   // APP-119: a hovered preview does not turn a tap into an activation
                 // APP-76, APP-197: a tap on an enemy, or on a model of yours that cannot activate, opens its small panel; the selected one stays selected
@@ -759,8 +759,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                         refuse(Tr.t("ui.map.note.activateFirst"))
                     }
                     m == null -> if (previewId != null) { previewId = null; statId = null } else refuse(Tr.t("ui.map.note.noUnit"))
-                    previewId == m.id && statId != null && statId != m.id -> { Sounds.tapped(); statId = m.id }   // from another unit's panel back to the selected one's
-                    previewId == m.id -> { Sounds.tapped(); s.chooseModel(m) }   // APP-82: a second tap on the previewed unit activates it, as ▶ Activate in the bar does (APP-129)
+                    previewId == m.id -> { Sounds.tapped(); if (!pcNow[0]) sheetId = null; statId = m.id }   // APP-276: it stays selected, its own panel back
                     else -> { Sounds.tapped(); select(m.id, tapped = true); if (!pcNow[0]) sheetId = null }
                 }
             }
@@ -866,7 +865,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         }
     }
 
-    // ▶ Activate under the model (APP-214; in the bar while the model is off the screen, APP-129): as the second tap on it, after any pause or dice
+    // ▶ Activate under the model (APP-214; in the bar while the model is off the screen, APP-129): after any pause or dice
     fun activatePreviewed() {
         if (s.pausing || (noteHold && endNote != null)) skipPause()
         else if (!landDice()) (s.prompt as? Prompt.PickModel)?.let { cur -> cur.candidates.firstOrNull { it.id == previewId }?.let { s.chooseModel(it) } }
@@ -1109,7 +1108,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
             pm != null -> confirmMove(pm)
             placing != null && sheetId == null -> confirmPlace()
             targeting != null -> return (quiet() || targeting.kind == TargetKind.ANSWER) && (fireCross(tell = false) || fire())
-            prompt is Prompt.PickModel && previewId != null -> activatePreviewed()   // as a second tap on the model
+            prompt is Prompt.PickModel && previewId != null -> activatePreviewed()   // as ▶ Activate
             else -> return false
         }
         return true
