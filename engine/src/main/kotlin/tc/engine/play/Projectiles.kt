@@ -257,6 +257,8 @@ object Projectiles {
             if (!board.inBounds(c)) return last to null
             // SIM-68: over a landmark it flies on, and stops where it meets it
             if (k * flat > 0.6 && ((board.at(c) == Terrain.WALL && board.landmarkAt(c) == null) || TableMeshes.drawnTop(board, c) > p.y || board.landmark(c.y * board.width + c.x)?.let { it.meets(last.x, last.z, last.y, p.x, p.z, p.y, 0.0, 1.0) >= 0 } == true)) return last to c
+            // SIM-70: a solid part, such as a chimney or a deck's post
+            if (k * flat > 0.6 && board.solidParts?.let { it.meets(c.y * board.width + c.x, last.x, last.z, last.y, p.x, p.z, p.y, 0.0, 1.0, ends = false) >= 0 } == true) return last to c
             if (k * flat > 0.6 && board.deckOver(c)?.let { p.y < it.h + it.ob && p.y > it.low } == true) return last to c.copy(up = 1)
             last = p
         }

@@ -1,8 +1,5 @@
 package tc.engine.sim
 
-import kotlin.math.abs
-import kotlin.math.sqrt
-
 /**
  * SIM-68: the solid shape of a piece of [Terrain.WALL] cells: a landmark, the walls of a ruined tower, or lava. No model enters it (Rulebook p.30), but it hides only
  * what is behind the shape itself (p.15: "Line of Sight" is what can be seen from behind the model). Two read it: [Sight], and the drawing of the table
@@ -79,28 +76,6 @@ class LandmarkShape private constructor(val cells: List<Pos>, val quarter: Int, 
                 }
             }
             return if (first == Double.MAX_VALUE) NONE else first
-        }
-    }
-
-    /** The stretch of a segment that is inside everything asked of it so far. */
-    private class Clip {
-        var lo = 0.0; var hi = 0.0
-        val open: Boolean get() = hi - lo > EPS
-        fun set(t0: Double, t1: Double) { lo = t0; hi = t1 }
-        /** Where [at] + [by] * t is more than nothing. */
-        fun above(at: Double, by: Double) {
-            if (abs(by) < 1e-12) { if (at <= EPS) hi = lo; return }
-            val t = -at / by
-            if (by > 0) { if (t > lo) lo = t } else if (t < hi) hi = t
-        }
-        fun between(at: Double, by: Double, low: Double, high: Double) { above(at - low, by); above(high - at, -by) }
-        /** Where the point (u + du * t, v + dv * t) is less than [r] from the middle. */
-        fun round(u: Double, du: Double, v: Double, dv: Double, r: Double) {
-            val k = du * du + dv * dv; val e = u * u + v * v - r * r
-            if (k < 1e-12) { if (e >= 0) hi = lo; return }
-            val m = (u * du + v * dv) / k; val d = m * m - e / k
-            if (d <= 0) { hi = lo; return }
-            val s = sqrt(d); lo = maxOf(lo, -m - s); hi = minOf(hi, -m + s)
         }
     }
 

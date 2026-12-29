@@ -204,6 +204,11 @@ class Board(
     /** SIM-68: the shape of the landmark, tower or lava whose impassable cell [p] is; null anywhere else. */
     fun landmarkAt(p: Pos): LandmarkShape? = if (p.up != 0 || p.x !in 0 until width || p.y !in 0 until height) null else landmark(p.y * width + p.x)?.shape
 
+    /** SIM-70: the solid parts of its terrain that the cells' heights do not say, worked out once, also for its copies with the same terrain; null when it has none. */
+    val solidParts: SolidParts? get() = solids.value
+    private var solids: Lazy<SolidParts?> = lazy { SolidParts.of(this) }
+    private fun share(copy: Board) { copy.solids = solids }
+
     private val byId: Map<String, TerrainFeature> by lazy { features.associateBy { it.id } }
 
     /** The terrain feature a cell belongs to, or null for bare ground. */
@@ -432,17 +437,17 @@ class Board(
     /** One of the [pieces] stands on `p`. */
     fun hasPiece(p: Pos): Boolean = pieceOn.has(p)
     /** A copy of this board with more impassable pieces on it (the board itself never changes, games run side by side on one table). */
-    fun withPieces(extra: Set<Pos>, gun: Boolean = false): Board = Board(width, height, srcCells, srcHeights, trenchSections, srcObst, srcLooks, features, srcSmoke, pieces + extra, fire, ladders, elements, if (gun) guns + extra else guns, zoneDepth, rim, parapet, decks, paving, setting, zoneRight).also { it.before = this; it.added = extra }
+    fun withPieces(extra: Set<Pos>, gun: Boolean = false): Board = Board(width, height, srcCells, srcHeights, trenchSections, srcObst, srcLooks, features, srcSmoke, pieces + extra, fire, ladders, elements, if (gun) guns + extra else guns, zoneDepth, rim, parapet, decks, paving, setting, zoneRight).also(::share).also { it.before = this; it.added = extra }
     /** APP-177: for a copy made by [withPieces], the board it was made from and the pieces put on it: its [ClearanceMap]s differ from that board's only round them. */
     internal var before: Board? = null
     internal var added: Set<Pos> = emptySet(); private set
     /** The other way round: these set-up pieces taken off again, with the ground under them as it was (RULES-12). */
-    fun withoutPieces(gone: Set<Pos>): Board = Board(width, height, srcCells, srcHeights, trenchSections, srcObst, srcLooks, features, srcSmoke, pieces - gone, fire, ladders, elements, guns - gone, zoneDepth, rim, parapet, decks, paving, setting, zoneRight)
+    fun withoutPieces(gone: Set<Pos>): Board = Board(width, height, srcCells, srcHeights, trenchSections, srcObst, srcLooks, features, srcSmoke, pieces - gone, fire, ladders, elements, guns - gone, zoneDepth, rim, parapet, decks, paving, setting, zoneRight).also(::share)
     /** A copy of this board with more cells ablaze (Undo Creation). */
-    fun withFire(extra: Set<Pos>): Board = Board(width, height, srcCells, srcHeights, trenchSections, srcObst, srcLooks, features, srcSmoke, pieces, fire + extra, ladders, elements, guns, zoneDepth, rim, parapet, decks, paving, setting, zoneRight)
+    fun withFire(extra: Set<Pos>): Board = Board(width, height, srcCells, srcHeights, trenchSections, srcObst, srcLooks, features, srcSmoke, pieces, fire + extra, ladders, elements, guns, zoneDepth, rim, parapet, decks, paving, setting, zoneRight).also(::share)
     /** A copy of this board with an Elemental Obstacle on it (SIM-12). */
     fun withElement(cells: Set<Pos>, element: String): Board =
-        Board(width, height, srcCells, srcHeights, trenchSections, srcObst, srcLooks, features, srcSmoke, pieces, fire, ladders, elements + cells.associateWith { element }, guns, zoneDepth, rim, parapet, decks, paving, setting, zoneRight)
+        Board(width, height, srcCells, srcHeights, trenchSections, srcObst, srcLooks, features, srcSmoke, pieces, fire, ladders, elements + cells.associateWith { element }, guns, zoneDepth, rim, parapet, decks, paving, setting, zoneRight).also(::share)
     /** A copy of this board with a terrain piece taken away: its cells become Open ground at the level beside them (Explosive Charges, Sultanate p.20). */
     fun without(gone: Set<Pos>): Board {
         val level = gone.flatMap { neighbors(it) }.filter { it.up == 0 && it !in gone }.minOfOrNull { groundAt(it) } ?: 0

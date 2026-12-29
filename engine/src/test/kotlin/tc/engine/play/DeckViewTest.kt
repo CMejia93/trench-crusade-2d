@@ -119,7 +119,8 @@ class DeckViewTest {
     @Test fun theEyeMeetsThePlanks() {
         fun hit(eye: V3, to: V3) = EyeCamera(eye, 0.0, 0.0).hit(board, to - eye)
         assertEquals(Pos(10, 5, 1), (hit(V3(3.5, 7.0, 5.5), V3(10.5, 3.0, 5.5)) as EyeCamera.Hit.Point).cell, "from above, its top")
-        assertEquals(Pos(10, 5), (hit(V3(3.5, 1.2, 5.5), V3(10.5, 0.0, 5.5)) as EyeCamera.Hit.Point).cell, "under it, the ground")
+        assertEquals(Pos(10, 5), (hit(V3(3.5, 1.2, 5.8), V3(10.5, 0.0, 5.8)) as EyeCamera.Hit.Point).cell, "under it, the ground")
+        assertTrue(hit(V3(3.5, 1.2, 5.5), V3(10.5, 0.0, 5.5)) is EyeCamera.Hit.Blocked, "SIM-70: its post in the way")
         assertTrue(hit(V3(3.5, 1.2, 5.5), V3(10.5, 3.1, 5.5)) is EyeCamera.Hit.Blocked, "from below, its underside")
     }
 

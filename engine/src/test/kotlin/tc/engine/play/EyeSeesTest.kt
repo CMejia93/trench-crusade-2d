@@ -17,9 +17,12 @@ import tc.engine.sim.Geometry
 import tc.engine.sim.Look
 import tc.engine.sim.Maps
 import tc.engine.sim.ModelState
+import tc.engine.sim.PieceCatalog
 import tc.engine.sim.Pos
 import tc.engine.sim.Pt
+import tc.engine.sim.Setting
 import tc.engine.sim.Sight
+import tc.engine.sim.SolidPart
 import tc.engine.sim.Terrain
 import tc.engine.sim.TerrainPieces
 import tc.engine.sim.TestShared
@@ -112,9 +115,9 @@ class EyeSeesTest {
             }
         }
         assertTrue(pairs > 1500 && low > 0 && middle > 100, "$pairs pairs, $low over the target's cover, $middle with the middle hidden")
-        // APP-257: scatter (Rulebook p.31) never hides a target; a solid part of a terrain piece may, until the rules count it too (p.15, SIM-70)
+        // APP-257: scatter (Rulebook p.31) never hides a target; SIM-70: nor does a solid part of a terrain piece, since the rules count it too (p.15)
         assertTrue(gone > 5, "$gone with something aside: ${kinds.groupingBy { it }.eachCount()}")
-        assertTrue(solid.size * 100 <= pairs * 3, "${solid.size} of $pairs behind solid parts:\n" + solid.take(15).joinToString("\n"))
+        assertTrue(solid.isEmpty(), "${solid.size} of $pairs behind solid parts:\n" + solid.take(15).joinToString("\n"))
         assertTrue(hidden.isEmpty(), "${hidden.size} of $pairs hidden:\n" + hidden.take(15).joinToString("\n"))
     }
 
@@ -201,5 +204,28 @@ class EyeSeesTest {
             }
             assertTrue(airy <= n / 100, "${piece.name}, turned $turn: $airy of $n lines stopped by air"); assertTrue(trim <= n / 20, "${piece.name}, turned $turn: $trim of $n pass through the picture")
         }
+    }
+
+    /** SIM-70: the same for the solid parts of every piece that has some ([tc.engine.sim.SolidParts]): lines through each of them. */
+    @Test fun `p15 a solid part of terrain hides what its picture hides`() {
+        val kinds = HashSet<SolidPart.Kind>(); val wrong = ArrayList<String>()
+        fun check(what: String, b: Board, only: Set<SolidPart.Kind>? = null) {
+            val parts = b.solidParts?.all?.filter { only == null || it.kind in only } ?: return
+            val table = Drawn(TableMeshes.build(b), b.width, b.height); val rnd = Random(3); var airy = 0; var trim = 0; val n = 200
+            repeat(n) { k ->
+                val part = parts[k % parts.size]; kinds += part.kind; val at = rnd.nextDouble(); val way = rnd.nextDouble() * 2 * Math.PI; val dx = kotlin.math.cos(way) * 3; val dz = kotlin.math.sin(way) * 3; val up = rnd.nextDouble(-1.0, 1.0)
+                val x = part.x0 + (part.x1 - part.x0) * at + rnd.nextDouble(-0.3, 0.3); val z = part.z0 + (part.z1 - part.z0) * at + rnd.nextDouble(-0.3, 0.3)
+                val y = part.foot0 + (part.top0 - part.foot0) * rnd.nextDouble(-0.3, 1.3) + (part.top1 - part.top0) * at
+                val a = V3(x - dx, y - up, z - dz); val e = V3(x + dx, y + up, z + dz)
+                val rules = Sight.blocker(b, a.x, a.z, a.y, e.x, e.z, e.y) < 0; val picture = table.clear(a, e)
+                if (!rules && picture && Sight.blocker(b, a.x, a.z, a.y, e.x, e.z, e.y, parts = false) < 0) airy++; if (rules && !picture) trim++
+            }
+            if (airy > 0 || trim > n / 20) wrong += "$what: $airy of $n lines stopped by air, $trim pass through the picture"
+        }
+        // a barge lies in a canal, and has no place on a bare table
+        check("the docks' barge", Maps.board(Maps.all.first { it.id == "canal-docks" }), setOf(SolidPart.Kind.HULL))
+        for (piece in PieceCatalog.entries.map { it.first.piece }.distinctBy { it.name }) for (setting in if (piece.dress == null) listOf(Setting.PLAIN, Setting.FOREST, Setting.GARDEN, Setting.RAILYARD) else listOf(Setting.RAILYARD)) for (turn in 0..3)
+            runCatching { Maps.board(tc.engine.sim.MapLayout("one", "One", 36, 36, listOf(tc.engine.sim.Placement(piece.turned(turn), 13, 13, single = true)), setting = setting)) }.getOrNull()?.let { check("${piece.name} on $setting, turned $turn", it) }
+        assertTrue(wrong.isEmpty(), wrong.joinToString("\n")); assertEquals(emptySet(), SolidPart.Kind.entries.toSet() - kinds)
     }
 }

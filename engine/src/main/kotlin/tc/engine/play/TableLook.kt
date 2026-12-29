@@ -7,8 +7,10 @@ import tc.engine.sim.Look
 import tc.engine.sim.Maps
 import tc.engine.sim.Pavement
 import tc.engine.sim.Pos
+import tc.engine.sim.RuinKind
 import tc.engine.sim.Setting
 import tc.engine.sim.Terrain
+import tc.engine.sim.cellHash
 import kotlin.math.floor
 
 /**
@@ -21,28 +23,27 @@ internal object TableLook {
     class Cloth(val surface: Surface, val plain: Int)
     /** How a trench is lined: its boards or sheets, and the posts that hold them. */
     class Facing(val cloth: Cloth, val post: Int)
-    /** What a ruin was: its [wall], what a heap of it is ([rubble]), its [roof] if some of it is left, and the shape of what stands. */
-    class Ruin(val wall: Cloth, val rubble: Cloth, val roof: Cloth? = null, val course: Double = 0.17, val jag: Double = 0.5, val chimney: Boolean = false, val piers: Boolean = false, val arches: Boolean = false, val bars: Boolean = false, val timber: Boolean = false,
+    /** What a ruin was: its [wall], what a heap of it is ([rubble]), what its [roof] was laid with, and the shape of what stands. What is left over its walls and openings is its [RuinKind]'s. */
+    class Ruin(val wall: Cloth, val rubble: Cloth, val roof: Cloth? = null, val course: Double = 0.17, val jag: Double = 0.5, val piers: Boolean = false, val bars: Boolean = false,
         /** SCENARIOS-33: the colour its wall is painted, if it is; whether it had a shop below, and the colour of that front. */ val paint: Int? = null, val shop: Boolean = false, val front: Int = 0x46483A) {
         val hue get() = paint ?: wall.plain
     }
     /** A place: the ground it is made of ([a]), what that is where people, guns and fire were ([b]), the picture of their torn edges, the tint of its cut earth. */
     class Place(val a: Cloth, val b: Cloth, val edges: Surface, val earth: Int, val facing: Facing, /** What patched it where the first gave out. */ val patch: Facing, val ruin: Ruin, /** How much of it is [b]. */ val worn: Double,
         /** SCENARIOS-33: what each kind of [Pavement] is here (none: as on every table), and how much of it is gone. */ val paving: Map<Pavement, Cloth> = emptyMap(), val gone: Double = 0.0,
-        /** The place's stone, from above and from the side: platforms, quays, a belvedere, a canal's walls. */ val stone: Pair<Cloth, Cloth>? = null, /** Where its two grounds are in [edges], if that layer holds two places' edges. */ val row: Int? = null,
-        /** SCENARIOS-34: what a corner ruin with no [Dress] was: on a random table every ruin is one of those, and they were not all one house. */ val other: Ruin = ruin)
+        /** The place's stone, from above and from the side: platforms, quays, a belvedere, a canal's walls. */ val stone: Pair<Cloth, Cloth>? = null, /** Where its two grounds are in [edges], if that layer holds two places' edges. */ val row: Int? = null)
 
     private val STONES = Cloth(Surface.STONERUBBLE, 0x7C7260); private val BRICKS = Cloth(Surface.RUBBLE, 0x6A5E50)
-    private val COTTAGE = Ruin(Cloth(Surface.FIELDSTONE, 0x6F6757), STONES, Cloth(Surface.SHINGLES, 0x5A4E42), course = 0.2, jag = 0.55, chimney = true, timber = true)
-    private val FARMHOUSE = Ruin(Cloth(Surface.PLASTER, 0x948770), BRICKS, Cloth(Surface.ROOFTILES, 0x74432F), course = 0.15, jag = 0.5, chimney = true, timber = true)
-    private val FACTORY = Ruin(Cloth(Surface.BRICK, 0x6E4A3C), BRICKS, course = 0.15, jag = 0.6, piers = true, arches = true, bars = true)
-    private val CHURCH = Ruin(Cloth(Surface.LIMESTONE, 0x8E8570), STONES, course = 0.24, jag = 0.6, piers = true, arches = true)
+    private val COTTAGE = Ruin(Cloth(Surface.FIELDSTONE, 0x6F6757), STONES, Cloth(Surface.SHINGLES, 0x5A4E42), course = 0.2, jag = 0.55)
+    private val FARMHOUSE = Ruin(Cloth(Surface.PLASTER, 0x948770), BRICKS, Cloth(Surface.ROOFTILES, 0x74432F), course = 0.15, jag = 0.5)
+    private val FACTORY = Ruin(Cloth(Surface.BRICK, 0x6E4A3C), BRICKS, course = 0.15, jag = 0.6, piers = true, bars = true)
+    private val CHURCH = Ruin(Cloth(Surface.LIMESTONE, 0x8E8570), STONES, course = 0.24, jag = 0.6, piers = true)
     private val SLATE = Cloth(Surface.SLATE, 0x484A4F)
-    private val VILLA = Ruin(Cloth(Surface.STUCCO, 0xA89B84), STONES, SLATE, course = 0.2, jag = 0.5, piers = true, arches = true)
-    private val STATION = Ruin(Cloth(Surface.STATIONBRICK, 0x7B6444), BRICKS, SLATE, course = 0.18, jag = 0.5, chimney = true, piers = true, arches = true)
+    private val VILLA = Ruin(Cloth(Surface.STUCCO, 0xA89B84), STONES, SLATE, course = 0.2, jag = 0.5, piers = true)
+    private val STATION = Ruin(Cloth(Surface.STATIONBRICK, 0x7B6444), BRICKS, SLATE, course = 0.18, jag = 0.5, piers = true)
     // ochre, sage, rose and slate blue, each with a shop front of its own
-    private val TOWNHOUSES = listOf(0xA8946C to 0x3A4A3C, 0x868C74 to 0x5A3428, 0xA4857A to 0x46483A, 0x848C90 to 0x5E5236).map { (paint, front) -> Ruin(Cloth(Surface.PAINTED, 0xA3998A), BRICKS, Cloth(Surface.ROOFTILES, 0x74432F), course = 0.15, jag = 0.5, chimney = true, timber = true, paint = paint, shop = true, front = front) }
-    val FORT = Ruin(Cloth(Surface.LIMESTONE, 0x837A68), STONES, course = 0.24, jag = 0.6, arches = true)
+    private val TOWNHOUSES = listOf(0xA8946C to 0x3A4A3C, 0x868C74 to 0x5A3428, 0xA4857A to 0x46483A, 0x848C90 to 0x5E5236).map { (paint, front) -> Ruin(Cloth(Surface.PAINTED, 0xA3998A), BRICKS, Cloth(Surface.ROOFTILES, 0x74432F), course = 0.15, jag = 0.5, paint = paint, shop = true, front = front) }
+    val FORT = Ruin(Cloth(Surface.LIMESTONE, 0x837A68), STONES, course = 0.24, jag = 0.6)
 
     private val IRON = Facing(Cloth(Surface.CORRUGATED, 0x6A5C4E), 0x4E3A28); private val PANELS = Facing(Cloth(Surface.TIMBERPANEL, 0x66583E), 0x5A4229)
     private val WATTLE = Facing(Cloth(Surface.WATTLE, 0x5E4A32), 0x5A452E); private val STONE = Facing(Cloth(Surface.FIELDSTONE, 0x6F6757), 0x5F574A)
@@ -52,12 +53,12 @@ internal object TableLook {
     private val GRANITE = Cloth(Surface.GRANITE, 0x6C6E6A)
 
     private val PLACES = mapOf(
-        Setting.FOREST to Place(Cloth(Surface.FOREST, 0x4A3B29), Cloth(Surface.FOREST_B, 0x3A322A), Surface.FRINGE_FOREST, 0x3E3022, WATTLE, PANELS, COTTAGE, 0.3, other = CHURCH),
-        Setting.FARMYARD to Place(Cloth(Surface.FARMYARD, 0x5D4E34), Cloth(Surface.FARMYARD_B, 0x53502F), Surface.FRINGE_FARMYARD, 0x4C3E2A, PANELS, WATTLE, FARMHOUSE, 0.46, other = COTTAGE),
-        Setting.WET_MUD to Place(Cloth(Surface.WETMUD, 0x574E43), Cloth(Surface.WETMUD_B, 0x443C33), Surface.FRINGE_WETMUD, 0x40372D, IRON, PANELS, COTTAGE, 0.4, other = FARMHOUSE),
-        Setting.STONE_DUST to Place(Cloth(Surface.STONEDUST, 0x8E8672), Cloth(Surface.STONEDUST_B, 0x5F5B54), Surface.FRINGE_STONEDUST, 0x6B6353, STONE, IRON, FORT, 0.35, other = COTTAGE),
-        Setting.CLAY to Place(Cloth(Surface.CLAY, 0x74563B), Cloth(Surface.CLAY_B, 0x5F4A37), Surface.FRINGE_CLAY, 0x573F2B, IRON, WATTLE, FACTORY, 0.42, other = FARMHOUSE),
-        Setting.CHALK to Place(Cloth(Surface.CHALK, 0xA8A292), Cloth(Surface.CHALK_B, 0x4F4336), Surface.FRINGE_CHALK, 0x7D7565, PANELS, IRON, FACTORY, 0.45, other = CHURCH),
+        Setting.FOREST to Place(Cloth(Surface.FOREST, 0x4A3B29), Cloth(Surface.FOREST_B, 0x3A322A), Surface.FRINGE_FOREST, 0x3E3022, WATTLE, PANELS, COTTAGE, 0.3),
+        Setting.FARMYARD to Place(Cloth(Surface.FARMYARD, 0x5D4E34), Cloth(Surface.FARMYARD_B, 0x53502F), Surface.FRINGE_FARMYARD, 0x4C3E2A, PANELS, WATTLE, FARMHOUSE, 0.46),
+        Setting.WET_MUD to Place(Cloth(Surface.WETMUD, 0x574E43), Cloth(Surface.WETMUD_B, 0x443C33), Surface.FRINGE_WETMUD, 0x40372D, IRON, PANELS, COTTAGE, 0.4),
+        Setting.STONE_DUST to Place(Cloth(Surface.STONEDUST, 0x8E8672), Cloth(Surface.STONEDUST_B, 0x5F5B54), Surface.FRINGE_STONEDUST, 0x6B6353, STONE, IRON, FORT, 0.35),
+        Setting.CLAY to Place(Cloth(Surface.CLAY, 0x74563B), Cloth(Surface.CLAY_B, 0x5F4A37), Surface.FRINGE_CLAY, 0x573F2B, IRON, WATTLE, FACTORY, 0.42),
+        Setting.CHALK to Place(Cloth(Surface.CHALK, 0xA8A292), Cloth(Surface.CHALK_B, 0x4F4336), Surface.FRINGE_CHALK, 0x7D7565, PANELS, IRON, FACTORY, 0.45),
         // SCENARIOS-33: the six real places
         Setting.COUNTRY to Place(Cloth(Surface.COUNTRY, 0x685A43), Cloth(Surface.COUNTRY_B, 0x50402E), Surface.FRINGE_COUNTRY_GARDEN, 0x4C3C2A, WATTLE, PANELS, FARMHOUSE, 0.42, mapOf(Pavement.COBBLES to Cloth(Surface.ROUNDSETTS, 0x574A38)), 0.3,
             Cloth(Surface.FIELDSTONE, 0x686151).let { it to it }, row = 0),
@@ -76,12 +77,11 @@ internal object TableLook {
     /** How the place [board] is looks; null for a plain table. */
     fun of(board: Board): Place? = PLACES[board.setting]
 
-    fun ruin(board: Board, p: Pos): Ruin? {
-        val place = of(board) ?: return null
-        return when (board.featureAt(p)?.dress) { Dress.COTTAGE -> COTTAGE; Dress.FARMHOUSE -> FARMHOUSE; Dress.FACTORY -> FACTORY; Dress.CHURCH -> CHURCH; Dress.FORT -> FORT; Dress.PILLBOX -> null; Dress.VILLA -> VILLA; Dress.STATION -> STATION
-            Dress.TOWNHOUSE -> board.featureAt(p)!!.let { f -> TOWNHOUSES[(f.y / 6 + f.x / 12) % TOWNHOUSES.size] }      // two neighbours are never the same colour
-            null -> if (board.featureAt(p)?.kind == FeatureKind.RUINED_CORNER) place.other else place.ruin
-            else -> place.ruin }
+    /** How what the masonry on [p] was part of looked ([RuinKind.at]); null on a plain table and for a pillbox. */
+    fun ruin(board: Board, p: Pos): Ruin? = when (RuinKind.at(board, p)) {
+        null -> null
+        RuinKind.COTTAGE -> COTTAGE; RuinKind.FARMHOUSE -> FARMHOUSE; RuinKind.FACTORY -> FACTORY; RuinKind.CHURCH -> CHURCH; RuinKind.VILLA -> VILLA; RuinKind.STATION -> STATION; RuinKind.FORT -> FORT
+        RuinKind.TOWNHOUSE -> board.featureAt(p).let { f -> if (f?.dress == Dress.TOWNHOUSE) TOWNHOUSES[(f.y / 6 + f.x / 12) % TOWNHOUSES.size] else TOWNHOUSES[0] }      // two neighbours are never the same colour
     }
 
     /** What lines a trench or a dugout [along] inches down its wall [line]: the place's own lining, patched, and bare earth where it fell. */
@@ -90,11 +90,7 @@ internal object TableLook {
     fun inRuin(board: Board, p: Pos): Boolean = board.featureAt(p)?.kind.let { it == FeatureKind.RUINED_BUILDING || it == FeatureKind.RUINED_CORNER }
 
     // ---------- noise: the same for the same table ----------
-    fun hash(x: Int, y: Int, salt: Int): Double {
-        var h = x * 73856093 xor (y * 19349663) xor (salt * 83492791)
-        h = h xor (h ushr 13); h *= 1274126177; h = h xor (h ushr 16)
-        return (h and 0xFFFF) / 65535.0
-    }
+    fun hash(x: Int, y: Int, salt: Int): Double = cellHash(x, y, salt)
     /** Smooth noise from 0 to 1 that changes over about [size] inches. */
     fun noise(x: Double, z: Double, size: Double, salt: Int): Double {
         val u = x / size; val v = z / size; val i = floor(u).toInt(); val j = floor(v).toInt()

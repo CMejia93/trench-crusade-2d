@@ -237,8 +237,9 @@ class TargetRowTest {
         val far = v.models.first { it.id == b }
         assertTrue(whyNotTarget(t, far, v, s.state.board).startsWith(Tr.t("ui.target.outOfRange", "d" to "#", "range" to 1).substringBefore("#")))
         assertEquals(Tr.t("ui.target.noSight"), whyNotTarget(t, far, v.copy(coverMarks = emptyMap()), s.state.board))
-        assertEquals("APP-228", Tr.t("ui.target.smoke"), whyNotTarget(t, far, v.copy(coverMarks = emptyMap()), s.state.board, smoke = true))
-        assertEquals("seen past the smoke", whyNotTarget(t, far, v, s.state.board), whyNotTarget(t, far, v, s.state.board, smoke = true))
+        assertEquals("APP-228", Tr.t("ui.target.smoke"), whyNotTarget(t, far, v.copy(coverMarks = emptyMap()), s.state.board, InTheWay.SMOKE))
+        assertEquals("SIM-70", Tr.t("ui.target.parts"), whyNotTarget(t, far, v.copy(coverMarks = emptyMap()), s.state.board, InTheWay.PARTS))
+        assertEquals("seen past the smoke", whyNotTarget(t, far, v, s.state.board), whyNotTarget(t, far, v, s.state.board, InTheWay.SMOKE))
         assertEquals(Tr.t("ui.map.note.noAttack"), whyNotTarget(t.copy(kind = TargetKind.CHARGE), far, v, s.state.board))
     }
 

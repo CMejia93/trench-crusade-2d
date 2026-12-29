@@ -48,7 +48,6 @@ import tc.engine.sim.Action
 import tc.engine.sim.ModelState
 import tc.engine.sim.paysInBlood
 import tc.engine.sim.Pos
-import tc.engine.sim.smokeHides
 
 private class Snap(val prompt: Prompt, val view: ViewState, val n: Int)
 
@@ -438,8 +437,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
             on != null -> if (on.id != t.entry?.id) { Sounds.tapped(); target(t.pick(on.id)) }
             e != null -> aimAt(p)
             else -> tapped(view.models.filter { !it.mine && it.alive }, p, id)?.takeIf { it.id != t.entry?.id }?.let { m ->
-                val g = s.state; val foe = g.models.firstOrNull { it.id == m.id }
-                refuse(whyNotTarget(t, m, view, g.board, foe != null && runCatching { g.active?.let { g.smokeHides(it, foe) } }.getOrNull() == true))
+                refuse(whyNotTarget(t, m, view, s.state.board, inTheWay(s.state, m.id)))
             }
         }
     }
@@ -900,7 +898,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         val direct = if (foe == null) emptyList() else enemyWays(foe.id, on.entry.points, cur)
         when {
             cell == null -> crossAsked = on to CrossShots(emptyList(), Tr.t("prompt.no_line_of_sight"))
-            points.isEmpty() -> crossAsked = on to CrossShots(direct, if (direct.isEmpty() && foe != null) outOfRange(eyeSight) ?: whyNotTarget(targeting!!, foe, view, s.state.board) else null)
+            points.isEmpty() -> crossAsked = on to CrossShots(direct, if (direct.isEmpty() && foe != null) outOfRange(eyeSight) ?: whyNotTarget(targeting!!, foe, view, s.state.board, inTheWay(s.state, foe.id)) else null)
             else -> s.ask(Ask.pointWays(points.map { it.id }, cell)) { r -> crossAsked = on to CrossShots(direct + r.ways.map { TargetWay(point = it) }, r.reason) }
         }
     }

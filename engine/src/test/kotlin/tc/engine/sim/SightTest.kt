@@ -312,4 +312,88 @@ class SightTest {
         fun end(z: Double, h: Double) = Projectiles.past(b, V3(x - 3, h, z), V3(x - 1, h, z)).x
         assertTrue(end(y + 1, 2.0) in x..x + 1.0, "the robe: ${end(y + 1, 2.0)}"); assertTrue(end(y + 0.2, 2.0) > x + 2, "over the edge of the plinth"); assertTrue(end(y + 0.2, 1.0) <= x, "the plinth")
     }
+
+    // ---------- SIM-70: the solid parts of terrain hide what is behind them, as they are drawn (Rulebook p.15), and give the Cover of their piece (p.19) ----------
+
+    /** [piece] alone in the middle of a table that is a [setting]. */
+    private fun alone(piece: Piece, setting: Setting = Setting.PLAIN): Board = Maps.board(MapLayout("one", "One", 36, 36, listOf(Placement(piece, 14, 14, single = true)), setting = setting))
+    /** A masonry wall 4" high from west to east with a door 1" wide in it, and nothing else. */
+    private fun wallWithDoor(): Board { val n = 36; fun on(i: Int) = i / n == 17 && i % n in 12..22 && i % n != 17
+        return Board(n, n, List(n * n) { if (on(it)) Terrain.BLOCKER else Terrain.OPEN }, obstacles = List(n * n) { if (on(it)) 4 else 0 }, looks = List(n * n) { if (on(it)) Look.MASONRY else Look.NONE },
+            features = listOf(TerrainFeature("wall", FeatureKind.RUINED_BUILDING, "Wall", (12..22).map { Pos(it, 17) }.toSet()))) }
+    private fun Board.part(kind: SolidPart.Kind): SolidPart = solidParts!!.all.first { it.kind == kind }
+    /** A level line [off] beside the middle of [p] at height [y], across it when [cross], else along it, 6" to both sides. */
+    private fun Board.clear(p: SolidPart, y: Double, off: Double = 0.0, reach: Double = 6.0): Boolean {
+        val x = (p.x0 + p.x1) / 2; val z = (p.z0 + p.z1) / 2; val ns = p.x0 == p.x1       // across it
+        return if (ns) Sight.blocker(this, x - reach, z + off, y, x + reach, z + off, y) < 0 else Sight.blocker(this, x + off, z - reach, y, x + off, z + reach, y) < 0
+    }
+
+    @Test fun `p15 a lintel hides what is behind it, not what is seen under or over it`() {
+        // a wall with a door in it, and nothing else
+        val b = wallWithDoor()
+        val p = b.part(SolidPart.Kind.LINTEL)
+        assertFalse(b.clear(p, 3.9)); assertTrue(b.clear(p, 3.7), "through the door"); assertTrue(b.clear(p, 4.05), "over the wall")
+        assertTrue(Sight.blocker(b, 17.5, 10.0, 3.9, 17.5, 20.0, 3.9, parts = false) < 0, "nothing else is in the way")
+    }
+
+    @Test fun `p15 a deck's post hides what is right behind it`() {
+        val w = 26; val h = 11
+        val b = Board(w, h, List(w * h) { Terrain.OPEN }, decks = (10..12).flatMap { x -> (4..6).map { y -> Pos(x, y, 1) to Deck(3, post = true) } }.toMap())
+        val p = b.part(SolidPart.Kind.POST); val z = p.z0
+        assertTrue(Sight.blocker(b, 4.0, z, 1.0, 20.0, z, 1.0) >= 0); assertTrue(Sight.blocker(b, 4.0, z + 0.1, 1.0, 20.0, z + 0.1, 1.0) < 0, "beside it")
+        val t = Sight.stop(b, 4.0, z, 1.0, 20.0, z, 1.0)!!; assertEquals(p.minX, 4 + 16 * t, 1e-6)
+    }
+
+    @Test fun `p15 a crane's mast and arm hide, the air under the arm does not`() {
+        val b = alone(TerrainPieces.quayCrane()); val m = b.part(SolidPart.Kind.MAST); val z = m.z0
+        assertTrue(Sight.blocker(b, m.minX - 5, z, 6.0, m.maxX + 5, z, 6.0) >= 0, "the mast"); assertTrue(Sight.blocker(b, m.minX + 0.2, z - 6, 6.0, m.minX + 0.2, z + 6, 6.0) >= 0, "the mast from the side")
+        assertTrue(Sight.blocker(b, m.minX - 0.3, z - 6, 6.0, m.minX - 0.3, z + 6, 6.0) < 0, "beside it, under the arm")
+        val a = b.part(SolidPart.Kind.ARM); val x = a.x1 - 1; val y = a.top1 - (a.top1 - a.top0) / (a.x1 - a.x0) - 0.13
+        assertTrue(Sight.blocker(b, x, z - 5, y, x, z + 5, y) >= 0, "the arm"); assertTrue(Sight.blocker(b, x, z - 5, y - 0.4, x, z + 5, y - 0.4) < 0, "under it")
+    }
+
+    @Test fun `p15 a chimney hides over its wall`() {
+        val b = alone(TerrainPieces.building("House", listOf("44.444", "4....4", "4....4", "4....4", "444.44"), List(5) { "......" }), Setting.FOREST)
+        val p = b.part(SolidPart.Kind.CHIMNEY); val ns = b.lineGoesOn(p.at, 0, 1); val x = p.at.x + 0.5; val z = p.at.y + 0.5
+        // a short line across its wall, clear of the other walls and the rafters
+        fun stop(y: Double) = if (ns) Sight.stop(b, x - 0.9, z, y, x + 0.9, z, y) else Sight.stop(b, x, z - 0.9, y, x, z + 0.9, y)
+        assertEquals((0.9 - 0.36) / 1.8, stop(4.4)!!, 1e-6); assertEquals(null, stop(5.0), "over it")
+    }
+
+    @Test fun `p19 a lintel gives the Cover of its wall to a target that touches it`() {
+        val b = wallWithDoor()
+        val door = b.part(SolidPart.Kind.LINTEL).at.let { Pos(it.x + 1, it.y) }
+        // from 9" up, 4" away, down through the door's lintel onto the target's upper half
+        fun covered(gap: Int): Pair<Sight.View, Boolean> { val a = Pt.centreOf(door.step(0, -4)); val t = Pt.centreOf(door.step(0, gap))
+            for (up in 30..90) { val ha = up / 10.0; val v = Sight.view(b, a, ha, 32, t, 0.0, 32); if (v == Sight.View.PARTIAL) return v to Sight.cover(b, a, ha, 32, t, 0.0, 32) }
+            return Sight.View.NONE to false }
+        assertEquals(Sight.View.PARTIAL to true, covered(1), "it touches the wall"); assertEquals(Sight.View.PARTIAL to false, covered(3), "2 inches behind it")
+        assertTrue(Sight.sheltered(b, Pt.centreOf(door.step(0, 1)), 0.0, 32), "Court p.17 counts the same piece")
+    }
+
+    @Test fun `p19 a deck's post gives the Cover of the deck to a target that touches it`() {
+        val w = 26; val h = 11
+        val b = Board(w, h, List(w * h) { Terrain.OPEN }, decks = (10..12).flatMap { x -> (4..6).map { y -> Pos(x, y, 1) to Deck(3, post = true) } }.toMap())
+        val p = b.solidParts!!.all.first { it.kind == SolidPart.Kind.POST && it.at == Pos(12, 5, 1) }
+        fun at(x: Double) = Pt((x * 100).toInt(), (p.z0 * 100).toInt())
+        val r = Geometry.radius(32); val a = at(4.0)
+        assertEquals(Sight.View.PARTIAL, Sight.view(b, a, 0.0, 32, at(p.maxX + r), 0.0, 32))
+        assertTrue(Sight.cover(b, a, 0.0, 32, at(p.maxX + r), 0.0, 32), "it touches the post"); assertTrue(Sight.sheltered(b, at(p.maxX + r), 0.0, 32))
+        assertFalse(Sight.cover(b, a, 0.0, 32, at(p.maxX + r + 1), 0.0, 32), "an inch behind it"); assertFalse(Sight.sheltered(b, at(p.maxX + r + 1), 0.0, 32))
+    }
+
+    @Test fun `SIM-70 a shot that misses stops at a chimney, the crosshair at a lintel`() {
+        val b = alone(TerrainPieces.building("House", listOf("44.444", "4....4", "4....4", "4....4", "444.44"), List(5) { "......" }), Setting.FOREST); val p = b.part(SolidPart.Kind.CHIMNEY); val x = p.at.x + 0.5; val z = p.at.y + 0.5
+        assertTrue(Projectiles.past(b, V3(x - 7, 4.5, z), V3(x - 6, 4.5, z)).x in p.minX - 0.2..p.minX); assertTrue(Projectiles.past(b, V3(x - 7, 5.2, z), V3(x - 6, 5.2, z)).x > x + 5)
+        val d = wallWithDoor(); val l = d.part(SolidPart.Kind.LINTEL); val mid = (l.x0 + l.x1) / 2
+        assertTrue(EyeCamera(V3(mid, 3.9, l.z0 - 5), 0.0, 0.0).hit(d) is EyeCamera.Hit.Blocked); assertTrue(EyeCamera(V3(mid, 3.6, l.z0 - 5), 0.0, 0.0).hit(d) is EyeCamera.Hit.Sky)
+    }
+
+    @Test fun `SIM-70 only solid parts in the way is told apart from a wall in the way`() {
+        val b = wallWithDoor(); val door = b.part(SolidPart.Kind.LINTEL).at.let { Pos(it.x + 1, it.y) }
+        val g = game(b, Triple(0, "azeb-skirmisher", door.step(0, -4)), Triple(1, "azeb-skirmisher", door.step(0, 4)))
+        assertTrue(g.sees(g.models[0], g.models[1])); assertFalse(g.partsHide(g.models[0], g.models[1]))
+        val shut = game(b, Triple(0, "azeb-skirmisher", door.step(-2, -4)), Triple(1, "azeb-skirmisher", door.step(-2, 4)))
+        assertFalse(shut.sees(shut.models[0], shut.models[1])); assertFalse(shut.partsHide(shut.models[0], shut.models[1]), "the wall hides it")
+    }
 }

@@ -81,8 +81,9 @@ import tc.engine.sim.Warband
  * 29 (SCENARIOS-31): a new kind of [tc.engine.sim.Dress], graves. A match saved with 28 still opens.
  * 30 (SIM-68): a model sees over and past a landmark and lava ([tc.engine.sim.LandmarkShape]): both players' apps must judge sight alike. A match saved with 29 still opens when
  * it comes back the same, like one from before any other change of the rules ([tc.engine.play.InteractiveSession.agrees]).
+ * 31 (SIM-70): the solid parts of terrain block sight ([tc.engine.sim.SolidParts]): both players' apps must judge sight alike. A match saved with 30 still opens when it comes back the same.
  */
-const val PROTOCOL = 30
+const val PROTOCOL = 31
 
 /** APP-107: a side that has sent nothing for this long sends a Ping, so the other knows the line is alive. */
 const val PING_MS = 15_000L
