@@ -3013,6 +3013,7 @@
  "ui.leave.title": "¿Salir de la partida?",
  "ui.library.back": "< Biblioteca",
  "ui.library.broken": "No se pudo abrir este PDF.",
+ "ui.library.disclaimer": "Trench Crusade y sus libros pertenecen a Factory Fortress Inc. Esta es una app no oficial hecha por aficionados, sin relación ni aprobación de la empresa.",
  "ui.library.download.do": "Descargar",
  "ui.library.download.text": "El PDF viene de {site}. Puede pesar mucho, así que es mejor usar Wi-Fi.",
  "ui.library.download.title": "¿Descargar {title}?",

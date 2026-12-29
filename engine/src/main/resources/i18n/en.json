@@ -3013,6 +3013,7 @@
  "ui.leave.title": "Leave the match?",
  "ui.library.back": "< Library",
  "ui.library.broken": "This PDF could not be opened.",
+ "ui.library.disclaimer": "Trench Crusade and its books belong to Factory Fortress Inc. This is an unofficial fan app, not affiliated with or endorsed by them.",
  "ui.library.download.do": "Download",
  "ui.library.download.text": "The PDF comes from {site}. It can be large, so Wi-Fi is best.",
  "ui.library.download.title": "Download {title}?",
