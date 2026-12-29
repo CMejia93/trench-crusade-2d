@@ -294,8 +294,9 @@ object Sight {
      * Cover (p.19): the target at `t` (feet at `ht`) is on or in contact with a terrain piece at least 1/2" high and at least as wide as its base, and that
      * piece lies between it and the attacker so that it partially blocks the Line of Sight. Read here as: the attacker has a partial Line of Sight, and
      * among the sight lines that are blocked, one is blocked last (nearest the target) by a cell rising 1/2" or more above the target's feet that its
-     * base touches ([Geometry.CONTACT], the stand spots' resolution), whose connected run of such cells measures, across the line of fire, at least the
-     * base's width. Smoke hides but is no terrain piece. A model standing on a cover obstacle cell is in Cover from it as before ([Board.targetInCover]).
+     * base touches ([Geometry.CONTACT], the stand spots' resolution), whose connected run of such cells of the same piece (or one line, [Board.lineGoesOn])
+     * measures, across the line of fire, at least the base's width. Smoke hides but is no terrain piece. SIM-71 (Christian, 2026-12-29): standing on a
+     * piece is contact, not Cover: a model on it has Cover only from something that rises above its feet and hides part of it.
      * MOVE-17 (Christian, 2026-12-21): a deck gives Cover to a model with more than half its base under it, when it partly blocks the view and is as wide as the
      * base across the line of fire; it gives none to a model standing on it, but the rail or sandbags on it do, like any other piece.
      * SIM-50: a piece both models touch still gives the target Cover, though the attacker looks over it.
@@ -322,7 +323,7 @@ object Sight {
             if (p.up != 0 && b.groundAt(p) > ht + 1 && overhead(b, p, ht)) { if (under(b, t, r, ht)) (pieces ?: HashSet<Int>().also { pieces = it }) += hit; continue }
             if (rises(b, p, ht) && touches(b, t, r, p)) (pieces ?: HashSet<Int>().also { pieces = it }) += hit
         }
-        if (!seen) return seenOver(b, a, ha, mmA, t, ht, mmT, hmA, hmT)
+        if (!seen && !seenOver(b, a, ha, mmA, t, ht, mmT, hmA, hmT)) return false
         if (part) return true
         val found = pieces ?: return false
         val width = mmT / 25.4
@@ -400,7 +401,7 @@ object Sight {
         return near(p) || b.landmarkAt(p)?.cells?.any(::near) == true
     }
 
-    /** How wide, across the direction (nx, ny), the connected run of cells through `start` that [rises] above `h` is, in inches. */
+    /** How wide, across the direction (nx, ny), the connected run of cells of one piece through `start` that [rises] above `h` is, in inches. */
     private fun runWidth(b: Board, start: Pos, h: Double, nx: Double, ny: Double): Double {
         val seen = HashSet<Pos>(); val q = ArrayDeque<Pos>(); q += start; seen += start
         var lo = Double.MAX_VALUE; var hi = -Double.MAX_VALUE
@@ -408,7 +409,8 @@ object Sight {
             val c = q.removeFirst()
             val pr = c.x * nx + c.y * ny
             if (pr < lo) lo = pr; if (pr > hi) hi = pr
-            for (n in b.neighbors(c)) if (n.up == start.up && rises(b, n, h) && seen.add(n)) q += n   // MOVE-17: a deck and what stands under it are two pieces
+            // MOVE-17: a deck and what stands under it are two pieces. SIM-71: two pieces side by side do not add up, a line laid end to end is one.
+            for (n in b.neighbors(c)) if (n.up == start.up && rises(b, n, h) && (b.featureAt(n) == b.featureAt(c) || b.lineGoesOn(c, n.x - c.x, n.y - c.y)) && seen.add(n)) q += n
         }
         return hi - lo + abs(nx) + abs(ny)
     }

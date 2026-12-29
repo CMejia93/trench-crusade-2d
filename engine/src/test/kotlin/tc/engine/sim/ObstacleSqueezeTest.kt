@@ -54,11 +54,11 @@ class ObstacleSqueezeTest {
         }
     }
 
-    @Test fun `p19 rubble and rocks stay standable and still give cover when stood in`() {
+    @Test fun `p19 rubble and rocks stay standable, and give no Cover to a model on top in plain view`() {
         for (look in listOf(Look.DEBRIS, Look.ROCKS)) {
-            val g = game(line(look), Triple(0, "azeb-skirmisher", p(7, 5)))
+            val g = game(line(look), Triple(0, "azeb-skirmisher", p(7, 5)), Triple(1, "azeb-skirmisher", p(3, 5)))
             assertTrue(p(10, 5) in g.moveCells(g.models[0], 6), "$look")
-            assertTrue(g.board.onCover(p(3, 5), p(10, 5), 25), "$look: Cover from standing in it")
+            assertFalse(g.inCover(g.models[1], g.models[0], tPos = p(10, 5)), "$look")
         }
     }
 

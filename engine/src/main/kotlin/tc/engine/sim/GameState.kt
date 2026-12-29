@@ -754,11 +754,10 @@ class GameState(
     fun pointSeesPoint(a: Pos, b: Pos): Boolean = a == b || Sight.seesPoint(board, Pt.centreOf(a), standing(a) + Sight.POINT, Pt.centreOf(b), standing(b))
     /**
      * Rulebook p.19, Cover: `t` (standing on `tPos`) is in cover from `a` (on `aPos`): a terrain piece at least 1/2" high and as wide as its base, which
-     * it touches, partially blocks the Line of Sight ([Sight.cover]); or it stands on a cover obstacle ([Board.onCover]). Also Defended Obstacle (p.21).
+     * it touches, partially blocks the Line of Sight ([Sight.cover]). Standing on a piece is contact, not Cover by itself (SIM-71). Also Defended Obstacle (p.21).
      */
     fun inCover(a: ModelState, t: ModelState, aPos: Pos = a.pos, tPos: Pos = t.pos): Boolean {
         val mm = baseMm(t)
-        if (board.onCover(aPos, tPos, mm)) return true
         val qt = if (tPos == t.pos) t.at else ptOf(t, tPos); val qa = if (aPos == a.pos) a.at else ptOf(a, aPos, qt)
         return Sight.coverCached(board, qa, standing(qa.cell, a), baseMm(a), qt, standing(qt.cell, t), mm, heightMm(a), heightMm(t))
     }
