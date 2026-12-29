@@ -23,6 +23,11 @@ import tc.engine.i18n.Tr
 import tc.engine.play.BodyPart
 import tc.engine.play.EyeCamera
 import tc.engine.play.EyeLines
+import tc.engine.play.FigureAt
+import tc.engine.play.FigureMap
+import tc.engine.play.FigurePart
+import tc.engine.play.PartShapes
+import tc.engine.play.SeenParts
 import tc.engine.play.Reading
 import tc.engine.play.V3
 import tc.engine.sim.Pos
@@ -99,5 +104,32 @@ class CrosshairTest {
         fun gold(open: Boolean): Int = image(60, 60) { sightBadge(open, center, 11 * d) }.toPixelMap().let { px -> (0 until 60).sumOf { x -> (0 until 60).count { y -> near(px[x, y], P.gold) } } }
         assertTrue("ring, dot and ticks", gold(true) > 60); assertTrue("grey ring", gold(false) < gold(true) / 4)
         assertTrue("its middle", near(image(60, 60) { sightBadge(true, Offset(30f, 30f), 11 * d) }.toPixelMap()[30, 30], P.gold))
+    }
+
+    /** APP-272: 40 x 40 pixels: a head, a torso, legs and a tail of 8 x 8 each, one under the other, and a sword beside them; 0.05 inches a pixel, 10 inches away. */
+    private fun figure(): FigureAt {
+        fun square(x: Int, y: Int) = listOf(intArrayOf(x, y, x + 8, y, x + 8, y + 8, x, y + 8))
+        val shapes = PartShapes(mapOf(FigurePart.HEAD to square(16, 4), FigurePart.TORSO to square(16, 12), FigurePart.LEGS to square(16, 20), FigurePart.TAIL to square(8, 20)))
+        return FigureAt(FigureMap(40, 40, 20, 36, shapes) { x, y -> x in 16..23 && y in 4..27 || x in 8..15 && y in 20..27 || x in 24..31 && y in 12..19 }, 0.05, V3(0.0, 0.0, 10.0), false)
+    }
+
+    @Test fun thePlateNamesThePartsOfTheFigureAndWhatDoesNotCount() {
+        val f = figure(); val upper = SeenParts(f, f.map.cells.indices.filterTo(HashSet()) { i -> f.map.cells[i]?.let { it.y < 20 } == true })
+        fun third(on: FigureAt.Under?) = plateLines(model(8.0), "A", seen = upper, on = on)[2]
+        assertEquals("Head ✔ · Torso ✔ · Legs ✖ · Tail ✖", third(null).text); assertNull(third(null).strong)
+        third(FigureAt.Under(FigurePart.TORSO)).let { assertEquals("Torso ✔", it.text.substring(it.strong!!)) }
+        val sword = V3(-0.4, 1.0, 10.0)   // the camera looks along +z, so its right is -x
+        val eye = EyeCamera(V3(0.0, 1.0, 0.0), kotlin.math.atan2(sword.x, sword.z), 0.0)
+        assertEquals(FigureAt.Under(null), f.under(eye)); assertEquals("Does not count: carried, hand, foot or base", third(f.under(eye)).text)
+        assertEquals(FigureAt.Under(FigurePart.TORSO), f.under(eye.copy(yaw = 0.0)))
+        assertTrue("a line with a bold stretch is written", image(900, 400) { drawAimAt(null, plateLines(model(8.0), "A", seen = upper, on = FigureAt.Under(FigurePart.HEAD)), center) }.toPixelMap().let { px -> (0 until px.width).any { x -> (200 until px.height).any { y -> near(px[x, y], P.gold) } } })
+    }
+
+    @Test fun onlyThePartsSeenAreTinted() {
+        val f = figure(); val upper = SeenParts(f, f.map.cells.indices.filterTo(HashSet()) { i -> f.map.cells[i]?.let { it.y < 20 } == true })
+        fun drawn(s: SeenParts) = image(400, 400) { drawSeenParts(s) { x, y -> androidx.compose.ui.geometry.Offset(x * 10f, y * 10f) } }.toPixelMap()
+        val px = drawn(upper)
+        for ((x, y, on) in listOf(Triple(200, 80, true), Triple(200, 160, true), Triple(200, 240, false), Triple(120, 240, false), Triple(280, 160, false))) assertEquals("$x, $y", on, !near(px[x, y], ground))
+        val none = drawn(SeenParts(f, emptySet())); assertTrue((0 until 400 step 5).all { x -> (0 until 400 step 5).all { y -> near(none[x, y], ground) } })
     }
 }

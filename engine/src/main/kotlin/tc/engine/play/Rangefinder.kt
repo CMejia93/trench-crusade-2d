@@ -41,9 +41,10 @@ sealed interface Reading {
 
     /**
      * The model [id]: how much of it is seen ([view]), whether it is in [cover], and the parts seen (p.15: any part counts, but for the base, the hands and feet
-     * and what it carries). [points]: the nine points of its body, and which of them are seen.
+     * and what it carries). [points]: the nine points of its body, and which of them are seen;
+     * [over]: the cells whose obstacle it looks over, when it is seen only that way ([Sight.Showing.over]).
      */
-    data class Model(val id: Int, override val inches: Double, val view: Sight.View, val cover: Boolean, val parts: Set<BodyPart>, val points: EyeLines) : Reading
+    data class Model(val id: Int, override val inches: Double, val view: Sight.View, val cover: Boolean, val parts: Set<BodyPart>, val points: EyeLines, val over: Set<Pos> = emptySet()) : Reading
     /** The ground of [cell], or what lies flat on it: [name] is its key ([TerrainNames]). */
     data class Ground(val cell: Pos, val name: String, override val inches: Double) : Reading
     /** A terrain piece on [cell]. */
@@ -64,11 +65,12 @@ object Rangefinder {
         fun viewOf(t: Stand) = Sight.viewCached(board, me.at, me.feet, me.mm, t.at, t.feet, t.mm, me.hm, t.hm)
         eye.underMiddle(board, others.map { TableSprites.standee(board, it) }) { id -> viewOf(Stand.of(others.first { it.id == id }, models, board)) != Sight.View.NONE }?.let { s ->
             val m = others.first { it.id == s.id }; val t = Stand.of(m, models, board); val view = viewOf(t)
-            val lines = EyeCamera.linesTo(me, t, EyeCamera.showing(board, me, t)).let { if (view == Sight.View.NONE) it.copy(seen = emptySet()) else it }
+            val shows = EyeCamera.showing(board, me, t)
+            val lines = EyeCamera.linesTo(me, t, shows).let { if (view == Sight.View.NONE) it.copy(seen = emptySet()) else it }
             // the Dragon and a model on its back: nothing lies between them (p.87)
             val ridden = (looker.neutral && m.lift > 0f) || (m.neutral && looker.lift > 0f)
             return Reading.Model(m.id, if (ridden) 0.0 else Geometry.edgeDistance(me.at, me.radius, me.feet, t.at, t.radius, t.feet), view,
-                Sight.coverCached(board, me.at, me.feet, me.mm, t.at, t.feet, t.mm, me.hm, t.hm), BodyPart.entries.filterTo(LinkedHashSet()) { p -> lines.seen.any { Sight.BODY[it].up == p.up } }, lines)
+                Sight.coverCached(board, me.at, me.feet, me.mm, t.at, t.feet, t.mm, me.hm, t.hm), BodyPart.entries.filterTo(LinkedHashSet()) { p -> lines.seen.any { Sight.BODY[it].up == p.up } }, lines, shows.over)
         }
         /** The difference in height counts only between the two levels of a deck ([GameState.toCell], [GameState.toPoint]). */
         fun far(flat: Double, c: Pos) = if (c.up == me.at.up) flat else hypot(flat, abs(me.feet - board.heightAt(c)))

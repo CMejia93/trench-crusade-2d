@@ -1056,6 +1056,15 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
         return SheetSprite(cut, corners, fw, fh).also { showFrame(it, 0, 0) }
     }
 
+    private val figureMaps = HashMap<String, tc.engine.play.FigureMap>()
+    /** APP-272: the picture of model [id] as [eye] sees it, with the parts that count for Line of Sight; null for a stand-in figure and for a sheet without them. */
+    fun figure(id: Int, eye: tc.engine.play.EyeCamera): tc.engine.play.FigureAt? {
+        val s = sprites[id]?.sheet ?: return null; val name = s.cut.key.substringBefore('|'); val st = standees.firstOrNull { it.id == id } ?: return null
+        val map = figureMaps[name] ?: s.cut.figure(sheets.parts[name] ?: return null).also { figureMaps[name] = it }
+        val r = eye.right; val h = heading[id] ?: (0f to 0f)
+        return tc.engine.play.FigureAt(map, (s.w / s.cut.atlas.frameWidth).toDouble(), st.foot, !tc.engine.play.SpriteRows.facesRight(h.first, h.second, r.x.toFloat(), r.z.toFloat(), facing[id] ?: true))
+    }
+
     /**
      * Points [s]'s quad at frame [frame] of packed row [row]; uploads only on a change. A model facing left is mirrored by its transform
      * ([upright]), about the anchor, not here (APP-143).
