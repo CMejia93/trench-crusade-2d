@@ -34,6 +34,7 @@ class PackTest(unittest.TestCase):
                     self.assertEqual(sheet.size, whole.size, name)
                     self.assertEqual(sheet.tobytes(), whole.tobytes(), name)
             self.assertEqual(len(index), len(list((out / "sheets").iterdir())))
+            self.assertEqual(set(index), set(json.loads((out / "body-parts.json").read_text(encoding="utf-8"))))
 
 
 if __name__ == "__main__":
