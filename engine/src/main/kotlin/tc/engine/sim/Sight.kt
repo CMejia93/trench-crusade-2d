@@ -17,7 +17,8 @@ import tc.engine.platform.merge
  * obstacle) rises above the segment where the segment crosses it. SIM-68: a landmark, a tower's wall and lava block only the segments that meet their shape ([LandmarkShape]).
  * Models never block Line of Sight. MOVE-17: a deck blocks the segments that cross its slab
  * (its top, with any rail on it, down to its underside, [Deck.low]), not those that pass over or under it. SIM-70: the solid parts of terrain that stand over or beside
- * the cells, such as a lintel, a chimney, a crane's arm or a deck's posts ([SolidParts]), block the segments that meet them.
+ * the cells, such as a lintel, a chimney, a crane's arm or a deck's posts ([SolidParts]), block the segments that meet them. SIM-69: so do low cover, walls and wrecks: what is drawn of them blocks,
+ * not their whole cells ([ObstacleShapes]).
  *
  * SIM-50 (Christian, 2026-12-22; the book does not say how a model looks over Cover it touches): an obstacle that a model's base touches, and whose top is
  * below its eyes, does not block that model's sight ([looksOver]); the ground under it does, like everything beyond. What a model sees only that way sees
@@ -108,7 +109,7 @@ object Sight {
         var tmx = if (dx > 0) (cx + 1 - ax) / dx else if (dx < 0) (ax - cx) / -dx else inf
         var tmy = if (dy > 0) (cy + 1 - ay) / dy else if (dy < 0) (ay - cy) / -dy else inf
         var t0 = 0.0
-        var found = -1; val decks = b.decks.isNotEmpty(); val solids = if (parts) b.solidParts else null
+        var found = -1; val decks = b.decks.isNotEmpty(); val solids = if (parts) b.solidParts else null; val shapes = b.obstacleShapes; val n = b.width * b.height
         var guard = abs(ex - cx) + abs(ey - cy) + 2
         while (true) {
             val end = (cx == ex && cy == ey) || guard-- <= 0
@@ -117,17 +118,35 @@ object Sight {
                 val i = cy * b.width + cx
                 val z0 = az + (bz - az) * t0; val z1 = az + (bz - az) * t1
                 val low = minOf(z0, z1)
-                if ((b.solid(i) || b.topOf(i) > low + 1e-9 || (b.landmark(i)?.meets(ax, ay, az, bx, by, bz, t0, t1) ?: -1.0) >= 0) && !((base >= 0 || without.isNotEmpty()) && b.groundOf(i) <= low + 1e-9 && Pos(cx, cy).let { looksOver(b, it, ax, ay, az, base, feet) || it in without })) { found = i; if (!last) return found }
-                else {
-                    val d = if (decks) b.deckAt(cx, cy) else null
-                    if (d != null && low < d.h + d.ob - 1e-9 && maxOf(z0, z1) > d.low + 1e-9 &&
-                        !(low >= d.h - 1e-9 && Pos(cx, cy, 1).let { looksOver(b, it, ax, ay, az, base, feet) || it in without })) { found = b.width * b.height + i; if (!last) return found }
-                    else if (solids != null && solids.near(i, low, maxOf(z0, z1)) && solids.meets(i, ax, ay, az, bx, by, bz, t0, t1) >= 0) { found = 2 * b.width * b.height + i; if (!last) return found }
+                val shape = if (b.filled(i)) null else shapes.on(i)
+                var hit = -1
+                if (shape != null) {
+                    if (b.groundOf(i) > low + 1e-9) hit = i
+                    else if (shape.top > low + 1e-9) hit = met(b, shape, ax, ay, az, bx, by, bz, t0, t1, base, feet, without)
+                } else if ((b.solid(i) || b.topOf(i) > low + 1e-9 || (b.landmark(i)?.meets(ax, ay, az, bx, by, bz, t0, t1) ?: -1.0) >= 0) && !((base >= 0 || without.isNotEmpty()) && b.groundOf(i) <= low + 1e-9 && Pos(cx, cy).let { looksOver(b, it, ax, ay, az, base, feet) || it in without })) hit = i
+                if (hit < 0) {
+                    val d = if (decks) b.deckAt(cx, cy) else null; val on = if (d != null) shapes.deck(i) else null
+                    if (d != null && low < d.h + (if (on == null) d.ob else 0) - 1e-9 && maxOf(z0, z1) > d.low + 1e-9 &&
+                        !(low >= d.h - 1e-9 && Pos(cx, cy, 1).let { looksOver(b, it, ax, ay, az, base, feet) || it in without })) hit = n + i
+                    else if (on != null && on.top > low + 1e-9) hit = met(b, on, ax, ay, az, bx, by, bz, t0, t1, base, feet, without).let { if (it < 0) it else n + it }
+                    if (hit < 0 && solids != null && solids.near(i, low, maxOf(z0, z1)) && solids.meets(i, ax, ay, az, bx, by, bz, t0, t1) >= 0) hit = 2 * n + i
                 }
+                if (hit >= 0) { found = hit; if (!last) return found }
             }
             if (end) return found
             if (tmx < tmy) { cx += sx; t0 = tmx; tmx += tdx } else { cy += sy; t0 = tmy; tmy += tdy }
         }
+    }
+
+    /** SIM-69: the cell number of the first obstacle in [c] that the segment meets between [t0] and [t1] and that is not looked over ([blocker]); -1 for none. */
+    private fun met(b: Board, c: ObstacleShapes.Cell, ax: Double, ay: Double, az: Double, bx: Double, by: Double, bz: Double, t0: Double, t1: Double, base: Double, feet: Double, without: Set<Pos>): Int {
+        val clip = Clip(); val z0 = az + (bz - az) * t0; val z1 = az + (bz - az) * t1; val low = minOf(z0, z1); val high = maxOf(z0, z1)
+        for (k in c.blocks) {
+            if (low >= k.high || high <= k.low && high != low || k.meets(clip, ax, ay, az, bx, by, bz, t0, t1) < 0) continue
+            if (!k.firm && (base >= 0 || without.isNotEmpty()) && (looksOver(b, k.at, ax, ay, az, base, feet) || k.at in without)) continue
+            return k.at.y * b.width + k.at.x
+        }
+        return -1
     }
 
     /**
@@ -209,7 +228,7 @@ object Sight {
 
     /**
      * APP-168: how far along the segment (0 to 1) the first thing that blocks it stands, null when it is clear: where the segment enters the column of the
-     * cell [blocker] finds (a wall and smoke have no top) or meets the landmark on it, or the slab of the deck or the solid part (SIM-70) over it when that comes first.
+     * cell [blocker] finds (a wall and smoke have no top) or meets the landmark or the obstacle on it, or the slab of the deck or the solid part (SIM-70) over it when that comes first.
      */
     fun stop(b: Board, ax: Double, ay: Double, az: Double, bx: Double, by: Double, bz: Double): Double? {
         val hit = blocker(b, ax, ay, az, bx, by, bz)
@@ -227,8 +246,10 @@ object Sight {
         }
         val open = 1e6
         val i = p.y * b.width + p.x
-        val ground = if (p.up != 0 || isPart(b, hit)) null else enter(-open, if (b.solid(i)) open else top(b, p).toDouble())
-        val deck = b.deckOver(p.flat)?.let { d -> enter(d.low, (d.h + d.ob).toDouble()) }
+        fun first(c: ObstacleShapes.Cell) = c.first(ax, ay, az, bx, by, bz).takeIf { it >= 0 }
+        val shape = if (b.filled(i)) null else b.obstacleShapes.on(i); val on = b.obstacleShapes.deck(i)
+        val ground = if (p.up != 0 || isPart(b, hit)) null else if (shape != null) listOfNotNull(enter(-open, b.groundOf(i).toDouble()), first(shape)).minOrNull() else enter(-open, if (b.solid(i)) open else top(b, p).toDouble())
+        val deck = b.deckOver(p.flat)?.let { d -> if (on != null) listOfNotNull(enter(d.low, d.h.toDouble()), if (p.up != 0) first(on) else null).minOrNull() else enter(d.low, (d.h + d.ob).toDouble()) }
         // the stretch over this cell
         var s0 = 0.0; var s1 = 1.0
         fun side(a: Double, d: Double, l: Double) { if (d != 0.0) { val u = (l - a) / d; val v = (l + 1 - a) / d; s0 = maxOf(s0, minOf(u, v)); s1 = minOf(s1, maxOf(u, v)) } }
@@ -302,6 +323,8 @@ object Sight {
      * SIM-50: a piece both models touch still gives the target Cover, though the attacker looks over it.
      * SIM-70 (Christian, 2026-12-28): a solid part of a piece ([SolidParts]) gives the Cover of the whole piece it belongs to: a line stopped last by it counts when the target
      * touches that piece ([partCovers]).
+     * SIM-69 (Christian, 2026-12-29): a line that passes beside what is drawn of a piece is not blocked by it, so its flank gives none; the width of a wall, a hedge, sandbags, a barricade or a
+     * fence is that of what is drawn, any other piece's that of its cells ([runWidth]).
      */
     fun cover(b: Board, a: Pt, ha: Double, mmA: Int, t: Pt, ht: Double, mmT: Int, hmA: Int = 0, hmT: Int = 0): Boolean {
         if (!touchesPiece(b, t, ht, Geometry.radius(mmT))) return false
@@ -321,7 +344,7 @@ object Sight {
             val p = cellOf(b, hit)
             if (isPart(b, hit)) { if (!part) part = b.solidParts?.last(p.y * b.width + p.x, ax, ay, az, tx + nx * q.across * r, ty + ny * q.across * r, ht + body * q.up)?.let { partCovers(b, it, t, r, ht, mmT, nx, ny) } == true; continue }
             if (p.up != 0 && b.groundAt(p) > ht + 1 && overhead(b, p, ht)) { if (under(b, t, r, ht)) (pieces ?: HashSet<Int>().also { pieces = it }) += hit; continue }
-            if (rises(b, p, ht) && touches(b, t, r, p)) (pieces ?: HashSet<Int>().also { pieces = it }) += hit
+            if (rises(b, p, ht) && (touches(b, t, r, p) || alongLine(b, t, r, p, ht, ax, ay, tx + nx * q.across * r, ty + ny * q.across * r))) (pieces ?: HashSet<Int>().also { pieces = it }) += hit
         }
         if (!seen && !seenOver(b, a, ha, mmA, t, ht, mmT, hmA, hmT)) return false
         if (part) return true
@@ -401,18 +424,41 @@ object Sight {
         return near(p) || b.landmarkAt(p)?.cells?.any(::near) == true
     }
 
-    /** How wide, across the direction (nx, ny), the connected run of cells of one piece through `start` that [rises] above `h` is, in inches. */
+    /**
+     * SIM-69: whether the line of a wall, a hedge or sandbags that hides the target on the cell [p] goes on beside the sight line from (ax, ay) to (bx, by), within an inch and a half of it, to a cell the base at `t` touches.
+     * From a flat angle the sight line leaves what is drawn of it some cells before the target, and it is still one piece the target touches; the far wall of a house is not beside it.
+     */
+    private fun alongLine(b: Board, t: Pt, r: Double, p: Pos, h: Double, ax: Double, ay: Double, bx: Double, by: Double): Boolean {
+        if (b.obstacleShapes.at(p)?.line != true) return false
+        val dx = bx - ax; val dy = by - ay; val len = sqrt(dx * dx + dy * dy); if (len < 1e-9) return false
+        val seen = HashSet<Pos>(); val q = ArrayDeque<Pos>(); q += p; seen += p
+        while (q.isNotEmpty()) {
+            val c = q.removeFirst()
+            for (y in -1..1) for (x in -1..1) {
+                if (!b.lineGoesOn(c, x, y)) continue
+                val n = c.step(x, y); val ox = n.x + 0.5 - ax; val oy = n.y + 0.5 - ay
+                if (abs(ox * dy - oy * dx) / len > 1.5 || !rises(b, n, h) || !seen.add(n)) continue
+                if (touches(b, t, r, n)) return true
+                q += n
+            }
+        }
+        return false
+    }
+
+    /** How wide, across the direction (nx, ny), the connected run of cells of one piece through `start` that [rises] above `h` is, in inches; SIM-69: a line of it as it is drawn. */
     private fun runWidth(b: Board, start: Pos, h: Double, nx: Double, ny: Double): Double {
         val seen = HashSet<Pos>(); val q = ArrayDeque<Pos>(); q += start; seen += start
         var lo = Double.MAX_VALUE; var hi = -Double.MAX_VALUE
         while (q.isNotEmpty() && seen.size <= 60) {
             val c = q.removeFirst()
-            val pr = c.x * nx + c.y * ny
-            if (pr < lo) lo = pr; if (pr > hi) hi = pr
+            // SIM-69: a line as wide as it is drawn, where it is the obstacle that rises, not the ground under it
+            val line = if (b.groundAt(c) < h + COVER_HEIGHT - 1e-9) b.obstacleShapes.at(c)?.takeIf { it.line } else null; var drawn = false
+            for (k in line?.blocks.orEmpty()) if (!k.firm && k.at == c && k.high >= h + COVER_HEIGHT - 1e-9) k.across(nx, ny) { drawn = true; if (it < lo) lo = it; if (it > hi) hi = it }
+            if (drawn) { /* as drawn */ } else { val pr = c.x * nx + c.y * ny; lo = minOf(lo, pr + minOf(nx, 0.0) + minOf(ny, 0.0)); hi = maxOf(hi, pr + maxOf(nx, 0.0) + maxOf(ny, 0.0)) }
             // MOVE-17: a deck and what stands under it are two pieces. SIM-71: two pieces side by side do not add up, a line laid end to end is one.
             for (n in b.neighbors(c)) if (n.up == start.up && rises(b, n, h) && (b.featureAt(n) == b.featureAt(c) || b.lineGoesOn(c, n.x - c.x, n.y - c.y)) && seen.add(n)) q += n
         }
-        return hi - lo + abs(nx) + abs(ny)
+        return hi - lo
     }
 }
 

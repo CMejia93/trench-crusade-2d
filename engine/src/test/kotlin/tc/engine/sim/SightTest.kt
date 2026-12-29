@@ -231,6 +231,19 @@ class SightTest {
         for (at in listOf(p(10, 0), p(10, 10), p(18, 5))) assertFalse(covered(from(b, at)), "from $at")
     }
 
+    /** SIM-69 (Christian, 2026-12-28): sandbags are 0.35" thick, not an inch, so from a flat angle the line of fire passes beside them: nothing is hidden and there is no Cover. */
+    @Test fun `p19 a line of sandbags covers from across it, and not from a flat angle in plain view`() {
+        fun bag(i: Int) = i % 20 == 9 && i / 20 in 4..6
+        val b = Board(20, 11, List(220) { if (bag(it)) Terrain.COVER else Terrain.OPEN }, obstacles = List(220) { if (bag(it)) 1 else 0 }, looks = List(220) { if (bag(it)) Look.SANDBAGS else Look.NONE })
+        fun at(degrees: Int): GameState {
+            val g = from(b, p(2, 5)); val t = g.models[1]; t.at = Pt(1000 + (g.rad(t) * 100).toInt() + 1, 550); val a = Math.toRadians(degrees.toDouble())
+            val x = t.at.x - (600 * kotlin.math.cos(a)).toInt(); val y = t.at.y + (600 * kotlin.math.sin(a)).toInt()
+            g.models[0].pos = Pos(x / 100, y / 100); g.models[0].at = Pt(x, y); return g
+        }
+        for (d in listOf(0, 30, -30)) assertTrue(covered(at(d)), "$d degrees from straight across")
+        for (d in listOf(70, -70)) { val g = at(d); assertEquals(Sight.View.FULL, g.view(g.models[0], g.models[1]), "$d degrees"); assertFalse(covered(g), "$d degrees") }
+    }
+
     /** SIM-71: a 50mm base on 1" of ground, seen only by looking over a 1" barrel `cells` wide, on the same ground. */
     private fun overBarrel(vararg cells: Pos): GameState {
         val w = 20; val h = 11

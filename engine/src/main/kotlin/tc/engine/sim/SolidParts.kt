@@ -35,10 +35,30 @@ internal fun cellHash(x: Int, y: Int, salt: Int): Double {
     return (h and 0xFFFF) / 65535.0
 }
 
-/** SCENARIOS-29: what a ruin was built as, on a table with a [Setting]: what spans its doors and windows, and whether some of its chimney and its roof is left. What it is built of is the drawing's. */
-enum class RuinKind(val timber: Boolean = false, val arches: Boolean = false, val chimney: Boolean = false, val roof: Boolean = false) {
-    COTTAGE(timber = true, chimney = true, roof = true), FARMHOUSE(timber = true, chimney = true, roof = true), FACTORY(arches = true), CHURCH(arches = true), VILLA(arches = true, roof = true),
-    STATION(arches = true, chimney = true, roof = true), TOWNHOUSE(timber = true, chimney = true, roof = true), FORT(arches = true);
+/** Smooth noise from 0 to 1 that changes over about [size] inches; the same for the same table. */
+internal fun cellNoise(x: Double, z: Double, size: Double, salt: Int): Double {
+    val u = x / size; val v = z / size; val i = floor(u).toInt(); val j = floor(v).toInt()
+    fun ease(t: Double) = t * t * (3 - 2 * t)
+    val s = ease(u - i); val t = ease(v - j)
+    fun mix(a: Double, b: Double, k: Double) = a + (b - a) * k
+    return mix(mix(cellHash(i, j, salt), cellHash(i + 1, j, salt), s), mix(cellHash(i, j + 1, salt), cellHash(i + 1, j + 1, salt), s), t)
+}
+
+/**
+ * SCENARIOS-29: what a ruin was built as, on a table with a [Setting]: what spans its doors and windows, and whether some of its chimney and its roof is left. SIM-69: and the shape of its walls: how high
+ * a [course] of them is, how ragged their top ([jag]), and whether they have [piers]. What it is built of is the drawing's.
+ */
+enum class RuinKind(val course: Double, val jag: Double, val piers: Boolean = false, val timber: Boolean = false, val arches: Boolean = false, val chimney: Boolean = false, val roof: Boolean = false) {
+    COTTAGE(0.2, 0.55, timber = true, chimney = true, roof = true), FARMHOUSE(0.15, 0.5, timber = true, chimney = true, roof = true), FACTORY(0.15, 0.6, piers = true, arches = true),
+    CHURCH(0.24, 0.6, piers = true, arches = true), VILLA(0.2, 0.5, piers = true, arches = true, roof = true), STATION(0.18, 0.5, piers = true, arches = true, chimney = true, roof = true),
+    TOWNHOUSE(0.15, 0.5, timber = true, chimney = true, roof = true), FORT(0.24, 0.6, arches = true);
+
+    /** How far the top of a wall [oh] inches high stands over (or under) that, [t] inches along the line [line]: ragged, in courses, never far from the height the rules give. */
+    fun skyline(oh: Double, line: Int, t: Double): Double {
+        val swing = cellNoise(t, line * 7.3, 1.9, 61) - 0.45; val bite = cellHash(floor(t * 4).toInt(), line, 62) - 0.5
+        val d = if (oh <= 1.0) (swing * 0.25 + bite * 0.2) else (swing * 2.0 * jag + bite * jag * 0.8)
+        return (floor(d / course + 0.5) * course).coerceIn(if (oh <= 1.0) -0.2 else -0.5, if (oh <= 1.0) 0.12 else 0.6)
+    }
 
     companion object {
         /** What the ruins of a place were; SCENARIOS-34: and a corner ruin with no [Dress]. Null for a plain table. */
@@ -62,12 +82,33 @@ enum class RuinKind(val timber: Boolean = false, val arches: Boolean = false, va
     }
 }
 
+/** A straight solid from ([x0], [z0]) to ([x1], [z1]), [thick] across; its underside goes from [foot0] to [foot1] and its top from [top0] to [top1], in inches on the table's scale. */
+open class SolidBeam internal constructor(val x0: Double, val z0: Double, val x1: Double, val z1: Double, val thick: Double, val foot0: Double, val foot1: Double, val top0: Double, val top1: Double) {
+    val low = minOf(foot0, foot1); val high = maxOf(top0, top1)
+    private val long = hypot(x1 - x0, z1 - z0); private val ux = (x1 - x0) / long; private val uz = (z1 - z0) / long
+    private val under = (foot1 - foot0) / long; private val over = (top1 - top0) / long
+    internal val minX get() = minOf(x0, x1) - abs(uz) * thick / 2; internal val maxX get() = maxOf(x0, x1) + abs(uz) * thick / 2
+    internal val minZ get() = minOf(z0, z1) - abs(ux) * thick / 2; internal val maxZ get() = maxOf(z0, z1) + abs(ux) * thick / 2
+    /** Its four corners, seen from above. */
+    internal inline fun corners(at: (Double, Double) -> Unit) { val ox = uz * thick / 2; val oz = -ux * thick / 2; at(x0 + ox, z0 + oz); at(x0 - ox, z0 - oz); at(x1 + ox, z1 + oz); at(x1 - ox, z1 - oz) }
+
+    /** Leaves in [clip] the stretch of the segment that is inside it, [grow] wider and longer than it is. */
+    internal fun clip(clip: Clip, ax: Double, ay: Double, az: Double, bx: Double, by: Double, bz: Double, grow: Double = 0.0): Clip {
+        val px = ax - x0; val pz = ay - z0; val dx = bx - ax; val dz = by - ay
+        val u = px * ux + pz * uz; val du = dx * ux + dz * uz; val v = px * uz - pz * ux; val dv = dx * uz - dz * ux; val dy = bz - az
+        clip.set(0.0, 1.0); clip.between(u, du, -grow, long + grow); if (!clip.open) return clip
+        clip.between(v, dv, -thick / 2 - grow, thick / 2 + grow)
+        clip.above(az - foot0 - under * u, dy - under * du); clip.above(top0 + over * u - az, over * du - dy)
+        return clip
+    }
+}
+
 /**
  * SIM-70: a solid part of a terrain piece that stands over or beside the cells the rules give a height: a beam from ([x0], [z0]) to ([x1], [z1]), [thick] across; its underside goes from
  * [foot0] to [foot1] and its top from [top0] to [top1], in inches on the table's scale. [at] is the cell it is built on and [n] tells those of one [kind] there apart.
  */
-class SolidPart internal constructor(val kind: Kind, val at: Pos, val n: Int, val x0: Double, val z0: Double, val x1: Double, val z1: Double, val thick: Double,
-    val foot0: Double, val foot1: Double, val top0: Double, val top1: Double, /** The terrain piece it is part of, for Cover (Rulebook p.19). */ internal val piece: Piece, internal val feature: TerrainFeature?) {
+class SolidPart internal constructor(val kind: Kind, val at: Pos, val n: Int, x0: Double, z0: Double, x1: Double, z1: Double, thick: Double,
+    foot0: Double, foot1: Double, top0: Double, top1: Double, /** The terrain piece it is part of, for Cover (Rulebook p.19). */ internal val piece: Piece, internal val feature: TerrainFeature?) : SolidBeam(x0, z0, x1, z1, thick, foot0, foot1, top0, top1) {
     /** What a part is; its colour is the drawing's. */
     enum class Kind {
         /** Over a door or a window: a plain stone, a house's timber, an arch and its haunches. */ LINTEL, TIMBER, ARCH, HAUNCH,
@@ -77,21 +118,6 @@ class SolidPart internal constructor(val kind: Kind, val at: Pos, val n: Int, va
         /** A pillbox: over its slits and doors, the edge of its roof and the lip of it, the cross on it. */ HEAD, ROOF, LIP, CROSS,
         /** A landship: its tracks, plates and torn plates. */ TRACK, STEEL, RUST,
         /** A spoil heap: the earth at its foot and higher up, a pit prop. */ EARTH, BANK, PROP
-    }
-    val low = minOf(foot0, foot1); val high = maxOf(top0, top1)
-    private val long = hypot(x1 - x0, z1 - z0); private val ux = (x1 - x0) / long; private val uz = (z1 - z0) / long
-    private val under = (foot1 - foot0) / long; private val over = (top1 - top0) / long
-    internal val minX get() = minOf(x0, x1) - abs(uz) * thick / 2; internal val maxX get() = maxOf(x0, x1) + abs(uz) * thick / 2
-    internal val minZ get() = minOf(z0, z1) - abs(ux) * thick / 2; internal val maxZ get() = maxOf(z0, z1) + abs(ux) * thick / 2
-
-    /** Leaves in [clip] the stretch of the segment that is inside this part. */
-    internal fun clip(clip: Clip, ax: Double, ay: Double, az: Double, bx: Double, by: Double, bz: Double): Clip {
-        val px = ax - x0; val pz = ay - z0; val dx = bx - ax; val dz = by - ay
-        val u = px * ux + pz * uz; val du = dx * ux + dz * uz; val v = px * uz - pz * ux; val dv = dx * uz - dz * ux; val dy = bz - az
-        clip.set(0.0, 1.0); clip.between(u, du, 0.0, long); if (!clip.open) return clip
-        clip.between(v, dv, -thick / 2, thick / 2)
-        clip.above(az - foot0 - under * u, dy - under * du); clip.above(top0 + over * u - az, over * du - dy)
-        return clip
     }
     /** Whether a base of radius [r] at [t] touches it, seen from above. */
     internal fun touches(t: Pt, r: Double): Boolean {

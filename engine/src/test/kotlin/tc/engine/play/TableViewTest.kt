@@ -309,7 +309,7 @@ class TableViewTest {
             val b = row(look, "$h".repeat(24)); val m = TableMeshes.build(b); var broken = 0
             for (x in 2..23) {
                 val tops = (0..19).map { topAt(m, x + 0.025 + it * 0.05) }
-                if (TableMeshes.brokenTop(b, Pos(x, 1))) { broken++; assertTrue(tops.min() < h - 0.01 && tops.min() >= h * (1 - most) - 1e-3, "$look $h\" at $x: ${tops.min()}") }
+                if (b.obstacleShapes.brokenTop(Pos(x, 1))) { broken++; assertTrue(tops.min() < h - 0.01 && tops.min() >= h * (1 - most) - 1e-3, "$look $h\" at $x: ${tops.min()}") }
                 else for (t in tops) assertEquals(h.toDouble(), t, 1e-3, "$look $h\" at $x")
             }
             assertEquals(look != Look.SANDBAGS, broken > 0, "$look")
@@ -332,12 +332,12 @@ class TableViewTest {
         var all = 0; var broken = 0
         for (l in Maps.all) {
             val b = Maps.board(l)
-            for (y in 0 until b.height) for (x in 0 until b.width) Pos(x, y).let { p -> if (b.lookAt(p) == Look.MASONRY && TableMeshes.mayBreak(b, p)) { all++; if (TableMeshes.brokenTop(b, p)) broken++ } }
+            for (y in 0 until b.height) for (x in 0 until b.width) Pos(x, y).let { p -> if (b.lookAt(p) == Look.MASONRY && b.obstacleShapes.mayBreak(p)) { all++; if (b.obstacleShapes.brokenTop(p)) broken++ } }
             assertTrue(TableMeshes.build(b).positions.contentEquals(TableMeshes.build(Maps.board(l)).positions), "${l.id} looks different the second time")
         }
         println("broken $broken of $all"); assertTrue(broken * 4 >= all && broken * 2 <= all, "$broken of $all")
         val long = row(Look.MASONRY, "4".repeat(60)); var run = 0
-        for (x in 1..60) { run = if (TableMeshes.brokenTop(long, Pos(x, 1))) run + 1 else 0; assertTrue(run <= 3, "$run broken cells in a row") }
+        for (x in 1..60) { run = if (long.obstacleShapes.brokenTop(Pos(x, 1))) run + 1 else 0; assertTrue(run <= 3, "$run broken cells in a row") }
     }
 
     @Test

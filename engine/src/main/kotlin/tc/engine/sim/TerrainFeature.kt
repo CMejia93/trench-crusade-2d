@@ -135,7 +135,10 @@ enum class FeatureKind {
  */
 @Serializable enum class Setting { PLAIN, FOREST, FARMYARD, WET_MUD, STONE_DUST, CLAY, CHALK,
     /** SCENARIOS-33: the six real places ([Places]), paved most of them. */
-    COUNTRY, GARDEN, TOWN, WORKS, RAILYARD, QUAYSIDE }
+    COUNTRY, GARDEN, TOWN, WORKS, RAILYARD, QUAYSIDE;
+
+    /** One of the real places, whose walls stand a little under their height. */
+    internal val paved: Boolean get() = ordinal in COUNTRY.ordinal..QUAYSIDE.ordinal }
 
 /** SCENARIOS-20: a cell's paving ([Board.paving]). [turned]: its road, track or boards run north to south, not west to east. */
 @Serializable data class Paved(val surface: Pavement, val turned: Boolean = false)

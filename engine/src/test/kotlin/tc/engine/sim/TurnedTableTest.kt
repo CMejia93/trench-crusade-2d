@@ -43,6 +43,20 @@ class TurnedTableTest {
         }
     }
 
+    /** SIM-69: and so are its obstacles: a line one of them stops is stopped the same turned. */
+    @Test fun `the obstacles block the same lines turned`() {
+        for (l in Maps.all.filter { it.mirror }) {
+            val bd = Maps.board(l); val w = bd.width.toDouble(); val h = bd.height.toDouble(); val rnd = kotlin.random.Random(5)
+            val cells = (0 until bd.height).flatMap { y -> (0 until bd.width).flatMap { x -> bd.levels(x, y).filter { bd.obstacleAt(it) > 0 } } }; var stopped = 0
+            repeat(4000) { k ->
+                val p = cells[k % cells.size]; val x = p.x + rnd.nextDouble(); val z = p.y + rnd.nextDouble(); val y = bd.groundAt(p) + bd.obstacleAt(p) * rnd.nextDouble(0.1, 1.1); val way = rnd.nextDouble() * 6.28; val dx = kotlin.math.cos(way); val dz = kotlin.math.sin(way)
+                val one = Sight.blocker(bd, x - dx, z - dz, y, x + dx, z + dz, y) >= 0; if (one) stopped++
+                assertEquals(one, Sight.blocker(bd, w - x + dx, h - z + dz, y, w - x - dx, h - z - dz, y) >= 0, "${l.name}: ${bd.lookAt(p)} at $p, turned ${turned(bd, p)}")
+            }
+            assertTrue(stopped in 400..3990, "${l.name}: $stopped")
+        }
+    }
+
     /** MOVE-22, Rulebook p.15 (Model Placement) and p.19 (Moving through Openings): what a base can do in a cell it can do in the cell's twin, on the same point turned. */
     @Test fun `a base stands and passes in the same places turned, on every table`() {
         for (l in Maps.all.filter { it.mirror }) {

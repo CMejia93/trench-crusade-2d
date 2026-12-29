@@ -11,6 +11,7 @@ import tc.engine.sim.RuinKind
 import tc.engine.sim.Setting
 import tc.engine.sim.Terrain
 import tc.engine.sim.cellHash
+import tc.engine.sim.cellNoise
 import kotlin.math.floor
 
 /**
@@ -23,8 +24,8 @@ internal object TableLook {
     class Cloth(val surface: Surface, val plain: Int)
     /** How a trench is lined: its boards or sheets, and the posts that hold them. */
     class Facing(val cloth: Cloth, val post: Int)
-    /** What a ruin was: its [wall], what a heap of it is ([rubble]), what its [roof] was laid with, and the shape of what stands. What is left over its walls and openings is its [RuinKind]'s. */
-    class Ruin(val wall: Cloth, val rubble: Cloth, val roof: Cloth? = null, val course: Double = 0.17, val jag: Double = 0.5, val piers: Boolean = false, val bars: Boolean = false,
+    /** What a ruin was: its [wall], what a heap of it is ([rubble]), what its [roof] was laid with. The shape of its walls and what is left over them is its [RuinKind]'s. */
+    class Ruin(val wall: Cloth, val rubble: Cloth, val roof: Cloth? = null, val bars: Boolean = false,
         /** SCENARIOS-33: the colour its wall is painted, if it is; whether it had a shop below, and the colour of that front. */ val paint: Int? = null, val shop: Boolean = false, val front: Int = 0x46483A) {
         val hue get() = paint ?: wall.plain
     }
@@ -34,16 +35,16 @@ internal object TableLook {
         /** The place's stone, from above and from the side: platforms, quays, a belvedere, a canal's walls. */ val stone: Pair<Cloth, Cloth>? = null, /** Where its two grounds are in [edges], if that layer holds two places' edges. */ val row: Int? = null)
 
     private val STONES = Cloth(Surface.STONERUBBLE, 0x7C7260); private val BRICKS = Cloth(Surface.RUBBLE, 0x6A5E50)
-    private val COTTAGE = Ruin(Cloth(Surface.FIELDSTONE, 0x6F6757), STONES, Cloth(Surface.SHINGLES, 0x5A4E42), course = 0.2, jag = 0.55)
-    private val FARMHOUSE = Ruin(Cloth(Surface.PLASTER, 0x948770), BRICKS, Cloth(Surface.ROOFTILES, 0x74432F), course = 0.15, jag = 0.5)
-    private val FACTORY = Ruin(Cloth(Surface.BRICK, 0x6E4A3C), BRICKS, course = 0.15, jag = 0.6, piers = true, bars = true)
-    private val CHURCH = Ruin(Cloth(Surface.LIMESTONE, 0x8E8570), STONES, course = 0.24, jag = 0.6, piers = true)
+    private val COTTAGE = Ruin(Cloth(Surface.FIELDSTONE, 0x6F6757), STONES, Cloth(Surface.SHINGLES, 0x5A4E42))
+    private val FARMHOUSE = Ruin(Cloth(Surface.PLASTER, 0x948770), BRICKS, Cloth(Surface.ROOFTILES, 0x74432F))
+    private val FACTORY = Ruin(Cloth(Surface.BRICK, 0x6E4A3C), BRICKS, bars = true)
+    private val CHURCH = Ruin(Cloth(Surface.LIMESTONE, 0x8E8570), STONES)
     private val SLATE = Cloth(Surface.SLATE, 0x484A4F)
-    private val VILLA = Ruin(Cloth(Surface.STUCCO, 0xA89B84), STONES, SLATE, course = 0.2, jag = 0.5, piers = true)
-    private val STATION = Ruin(Cloth(Surface.STATIONBRICK, 0x7B6444), BRICKS, SLATE, course = 0.18, jag = 0.5, piers = true)
+    private val VILLA = Ruin(Cloth(Surface.STUCCO, 0xA89B84), STONES, SLATE)
+    private val STATION = Ruin(Cloth(Surface.STATIONBRICK, 0x7B6444), BRICKS, SLATE)
     // ochre, sage, rose and slate blue, each with a shop front of its own
-    private val TOWNHOUSES = listOf(0xA8946C to 0x3A4A3C, 0x868C74 to 0x5A3428, 0xA4857A to 0x46483A, 0x848C90 to 0x5E5236).map { (paint, front) -> Ruin(Cloth(Surface.PAINTED, 0xA3998A), BRICKS, Cloth(Surface.ROOFTILES, 0x74432F), course = 0.15, jag = 0.5, paint = paint, shop = true, front = front) }
-    val FORT = Ruin(Cloth(Surface.LIMESTONE, 0x837A68), STONES, course = 0.24, jag = 0.6)
+    private val TOWNHOUSES = listOf(0xA8946C to 0x3A4A3C, 0x868C74 to 0x5A3428, 0xA4857A to 0x46483A, 0x848C90 to 0x5E5236).map { (paint, front) -> Ruin(Cloth(Surface.PAINTED, 0xA3998A), BRICKS, Cloth(Surface.ROOFTILES, 0x74432F), paint = paint, shop = true, front = front) }
+    val FORT = Ruin(Cloth(Surface.LIMESTONE, 0x837A68), STONES)
 
     private val IRON = Facing(Cloth(Surface.CORRUGATED, 0x6A5C4E), 0x4E3A28); private val PANELS = Facing(Cloth(Surface.TIMBERPANEL, 0x66583E), 0x5A4229)
     private val WATTLE = Facing(Cloth(Surface.WATTLE, 0x5E4A32), 0x5A452E); private val STONE = Facing(Cloth(Surface.FIELDSTONE, 0x6F6757), 0x5F574A)
@@ -92,13 +93,7 @@ internal object TableLook {
     // ---------- noise: the same for the same table ----------
     fun hash(x: Int, y: Int, salt: Int): Double = cellHash(x, y, salt)
     /** Smooth noise from 0 to 1 that changes over about [size] inches. */
-    fun noise(x: Double, z: Double, size: Double, salt: Int): Double {
-        val u = x / size; val v = z / size; val i = floor(u).toInt(); val j = floor(v).toInt()
-        fun ease(t: Double) = t * t * (3 - 2 * t)
-        val s = ease(u - i); val t = ease(v - j)
-        fun mix(a: Double, b: Double, k: Double) = a + (b - a) * k
-        return mix(mix(hash(i, j, salt), hash(i + 1, j, salt), s), mix(hash(i, j + 1, salt), hash(i + 1, j + 1, salt), s), t)
-    }
+    fun noise(x: Double, z: Double, size: Double, salt: Int): Double = cellNoise(x, z, size, salt)
 
     // the last table worked out: the views ask for the same board again and again
     private class Known(val board: Board, val worn: BooleanArray, val broken: BooleanArray)
@@ -190,13 +185,6 @@ internal object TableLook {
     fun light(x: Double, z: Double): Double = 0.84 + 0.2 * noise(x, z, 6.5, 51) + 0.12 * noise(x, z, 2.1, 52)
 
     // ---------- broken walls ----------
-    /** How far the top of a wall [oh] inches high stands over (or under) that, [t] inches along the line [line]: ragged, in courses, never far from the height the rules give. */
-    fun skyline(ruin: Ruin, oh: Double, line: Int, t: Double): Double {
-        val swing = noise(t, line * 7.3, 1.9, 61) - 0.45; val bite = hash(floor(t * 4).toInt(), line, 62) - 0.5
-        val d = if (oh <= 1.0) (swing * 0.25 + bite * 0.2) else (swing * 2.0 * ruin.jag + bite * ruin.jag * 0.8)
-        return (floor(d / ruin.course + 0.5) * ruin.course).coerceIn(if (oh <= 1.0) -0.2 else -0.5, if (oh <= 1.0) 0.12 else 0.6)
-    }
-
     /** The surface of the wall on [p] and of the core that shows where it is broken, for the 2D map. */
     fun wallFromAbove(board: Board, p: Pos): Pair<Surface, Surface>? = if (board.lookAt(p) != Look.MASONRY) null else ruin(board, p)?.let { it.wall.surface to it.rubble.surface }
 }
