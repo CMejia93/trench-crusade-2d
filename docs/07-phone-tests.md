@@ -240,9 +240,9 @@ From: `APP: APP-239 P2`. Both phones passed the 3D timing (60 fps). On each phon
 From: 23f86907.
 1. In the Builder load any New Antioch template. Expect: its note has no "Not simulated" sentence, and no warning names BLAST, CUMBERSOME or PISTOL.
 
-### RULES-36: the Slavemaster's Move Command [PHONE]
-From: PR 246. APK and web.
-1. Skirmish with a Praetor or Sorcerer with Slavemaster and a Yoke Fiend within 18": cast it and choose the Move. Expect: the Fiend's cells light up, you tap one, and it walks there.
+### RULES-36: the Slavemaster's Commands [PHONE]
+From: PR 246, APP-269. APK and web.
+1. Skirmish with a Praetor or Sorcerer with Slavemaster and a Yoke Fiend within 18": cast it and choose Move. Expect: the camera goes to the Fiend with its movement on; drag it, ✔ (it can go in steps), then Done, and the caster goes on. Another time choose Fight, with an enemy next to the Fiend, and Shoot, with a gun and an enemy in sight. Expect: the row of its targets opens by itself; pick one, then ✔.
 2. End that Activation. Expect: the Fiend can still be activated that Turn.
 
 ### RULES-34: the cards of the kit now played [PHONE]
