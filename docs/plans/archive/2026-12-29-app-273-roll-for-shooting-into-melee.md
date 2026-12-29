@@ -49,3 +49,14 @@ Commit: `APP: APP-273 the D6 of Shooting into Melee is shown before the Success 
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| APP-273 thread | 2026-12-29T10:16:00-05:00 | 2026-12-29T10:27:26-05:00 | 11m | 1861795a | done |
+
+## Outcome (2026-12-29)
+
+**Intent:** a shot at an enemy in melee rolls its D6 where the player can see it, and not for a target within 1" of the shooter.
+
+**Applied:** as planned (1861795a): the D6 is its own roll with an explanation, before the friend question and the hit dice; the target card and an armed Divine Judgement or Hellfire Spit warn; `meleeRisk` also drives the AI; `PROTOCOL` 35. The warning is `GameState.intoMeleeWarning`, so it is tested without a session. The order (die, question, hit dice) is tested in the engine (`RulebookV11Test`), not through a session prompt.
+
+**Left out:** nothing.
+
+**Phone test:** smoke step 7.
