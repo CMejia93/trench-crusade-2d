@@ -352,7 +352,7 @@ fun GameState.castAttack(m: ModelState, a: Action.Cast): CastAttack? {
         "fools-reward" -> CastAttack(m, data.weapon("fools-reward-attack"), t, 0)
         "hellfire-spit" -> CastAttack(m, HELLFIRE_SPIT, t, 0)
         "divine-judgement" -> CastAttack(m, DIVINE_JUDGEMENT, t, 0)
-        "slavemaster" -> a.cmd.split(':').takeIf { it[0] == "fight" || it[0] == "shoot" }?.let { p -> CastAttack(t, data.weapon(p[2]), model(p[1].toInt()), 0) }
+        "slavemaster" -> a.cmd.split(':').takeIf { it.size == 3 }?.let { p -> CastAttack(t, data.weapon(p[2]), model(p[1].toInt()), 0) }
         else -> null
     }
 }

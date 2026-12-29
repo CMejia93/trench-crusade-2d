@@ -59,7 +59,9 @@ fun GameState.castLabel(c: Action.Cast): String {
             when (parts[0]) {
                 "sacrifice" -> Tr.t("card.specials.sacrifice", "spell" to spell, "v" to t!!.def.name)
                 "move" -> Tr.t("card.specials.moves", "spell" to spell, "v" to t!!.def.name)
-                else -> Tr.t(if (parts[0] == "fight") "card.specials.command_fights" else "card.specials.command_shoots", "spell" to spell, "model" to t!!.def.name, "target" to model(parts[1].toInt()).def.name)
+                "fight", "shoot" -> if (parts.size < 3) Tr.t(if (parts[0] == "fight") "card.specials.command_fight" else "card.specials.command_shoot", "spell" to spell, "model" to t!!.def.name)
+                else Tr.t(if (parts[0] == "fight") "card.specials.command_fights" else "card.specials.command_shoots", "spell" to spell, "model" to t!!.def.name, "target" to model(parts[1].toInt()).def.name)
+                else -> spell
             }
         }
         CLAIM_RELIC -> Tr.t("scene.claim", "n" to (markerOf(c)?.number ?: 0))
@@ -541,11 +543,14 @@ internal fun GameState.absorb(stood: List<Pos>, wasUp: List<Boolean>) {
     }
 }
 
-/** Runs [body] as if [f] were the Active model with an Activation of its own (a Command it carries out during somebody else's Activation). */
-private fun <T> GameState.asActive(f: ModelState, body: () -> T): T {
-    val who = active; val flags = act; val charged = f.chargedThisTurn; val dive = f.divingBonus; val pair = pairWaiting
-    active = f; act = ActivationFlags(); pairWaiting = null
-    try { return body() } finally { active = who; act = flags; pairWaiting = pair; f.chargedThisTurn = charged; f.divingBonus = dive }
+/**
+ * Runs [body] as if [f] were the Active model with an Activation of its own (a Command it carries out during somebody else's Activation). With a [command] (APP-269)
+ * only that ACTION is open to it, and Call of the Flesh, which binds the first ACTION of its own Activation, waits.
+ */
+private fun <T> GameState.asActive(f: ModelState, command: Command? = null, rule: String = "", body: () -> T): T {
+    val who = active; val flags = act; val charged = f.chargedThisTurn; val dive = f.divingBonus; val pair = pairWaiting; val lure = f.lured
+    active = f; act = ActivationFlags().also { it.command = command; it.commandRule = rule }; pairWaiting = null; if (command != null) f.lured = null
+    try { return body() } finally { active = who; act = flags; pairWaiting = pair; f.chargedThisTurn = charged; f.divingBonus = dive; if (command != null) f.lured = lure }
 }
 
 /** Hegemon's Will (Dirge of the Lost Hegemon p.17): the Commands [m] can give, as "move", "charge:id", "fight:id:weapon" and "shoot:id:weapon" for each Bereaved. */
@@ -579,7 +584,7 @@ private fun GameState.command(m: ModelState, f: ModelState, cmd: String, rng: Rn
     from.infection--
     act.commanding = true; f.commandedTurn = turn
     note(Tr.t("log.specials.commands_infection_marker_leaves", "m" to name(m), "f" to name(f), "from" to name(from), "infection" to from.infection, "rule" to Names.rule("Hegemon's Will")))
-    if (parts[0] == "move") commandedMove(m, f, tc.engine.play.HEGEMONS_WILL, rng)
+    if (parts[0] == "move") commanded(m, f, Command.MOVE, "Hegemon's Will", rng)
     else asActive(f) {
         val a = when (parts[0]) {
             "charge" -> Action.Charge(aim)
@@ -591,10 +596,26 @@ private fun GameState.command(m: ModelState, f: ModelState, cmd: String, rng: Rn
     endIfFallen(m)
 }
 
-/** A Move Command ([what]: Hegemon's Will or Slavemaster): [f] carries out a Move ACTION to the cell that the player of [by] picks. */
-private fun GameState.commandedMove(by: ModelState, f: ModelState, what: String, rng: Rng) = asActive(f) {
-    val cells = legalActions().filterIsInstance<Action.Move>().map { it.to }
-    if (cells.isNotEmpty()) applyAction(Action.Move(choosers[by.side]?.commandMove(this, by, f, cells, what)?.takeIf { it in cells } ?: autoCommandMove(f, cells)), rng)
+/**
+ * APP-269: [f] carries out the whole ACTION [command] that [by] ordered by [rule] (Slavemaster, Hegemon's Will), step by step as in an Activation of its own: a Move in
+ * parts, a Fight with its Off-Hand attack. The player of [by] chooses each step ([BloodChooser.commandAction]). [aim]: the attack was chosen with the order (the AI's);
+ * the Off-Hand attack then goes to the same target.
+ */
+private fun GameState.commanded(by: ModelState, f: ModelState, command: Command, rule: String, rng: Rng, aim: Action? = null) = asActive(f, command, rule) {
+    for (step in 0 until ActivationEnd.ACTION_LIMIT) {
+        if (over || act.ended || f.status != Status.ACTIVE) break
+        val legal = legalActions()
+        if (legal.all { it is Action.End } && (command != Command.SHOOT || legalActions(points = true).all { it is Action.End })) break
+        val a = when {
+            aim == null -> choosers[by.side]?.commandAction(this, by, f, command, legal)
+                ?: if (command == Command.MOVE && step == 0) Action.Move(autoCommandMove(f, legal.filterIsInstance<Action.Move>().map { it.to })) else Action.End
+            step == 0 -> aim.takeIf { it in legal }
+            aim is Action.Fight -> legal.firstOrNull { it is Action.Fight && it.targetId == aim.targetId }
+            else -> null
+        }
+        if (a == null || a is Action.End) break
+        applyAction(a, rng)
+    }
 }
 
 /** After a Command: the Activation of [m] ends if what the Command set off (a mine) took it Down or Out of Action. */
@@ -1018,11 +1039,16 @@ fun GameState.castOptions(m: ModelState): List<Action.Cast> {
             "slavemaster" -> for (f in alliesOf(m).filter { it.def.id.startsWith("yoke-fiend") && within(m, it, reach(spell)) }) {
                 out += Action.Cast(spell, f.id, c, "sacrifice")
                 if (f.status != Status.ACTIVE) continue
-                if (asActive(f) { legalActions() }.any { it is Action.Move }) out += Action.Cast(spell, f.id, c, "move")
-                val engaged = enemiesOf(f).filter { near(f, it) }
-                if (engaged.isNotEmpty()) { for (e in engaged) for (w in meleeWeapons(f)) out += Action.Cast(spell, f.id, c, "fight:${e.id}:${w.id}") }
-                else {
-                    for (w in rangedWeapons(f)) for (e in enemiesOf(f)) if (w.range != null && within(f, e, w.range) && sees(f, e)) out += Action.Cast(spell, f.id, c, "shoot:${e.id}:${w.id}")
+                // APP-269: the human seat orders the ACTION and then takes it with the Fiend; the AI picks the target and the weapon with the spell
+                fun open(command: Command) = asActive(f, command) { legalActions(points = multiStep) }.filter { it !is Action.End }
+                if (open(Command.MOVE).isNotEmpty()) out += Action.Cast(spell, f.id, c, "move")
+                val fights = open(Command.FIGHT); val shots = open(Command.SHOOT)
+                if (multiStep) {
+                    if (fights.isNotEmpty()) out += Action.Cast(spell, f.id, c, "fight")
+                    if (shots.isNotEmpty()) out += Action.Cast(spell, f.id, c, "shoot")
+                } else {
+                    for (a in fights) if (a is Action.Fight) out += Action.Cast(spell, f.id, c, "fight:${a.targetId}:${a.weaponId}")
+                    for (a in shots) if (a is Action.Shoot && a.at == null && a.mode.isEmpty()) out += Action.Cast(spell, f.id, c, "shoot:${a.targetId}:${a.weaponId}")
                 }
             }
             "uncaring-gluttony" -> for (e in enemies.filter { !it.activated }) for (g in e.def.gear.filter { "EQUIPMENT" in data.rule(it).tags && gluttonyCanPick(e, it) }) out += Action.Cast(spell, e.id, c, g)
@@ -1066,7 +1092,7 @@ data class BlockedCast(val spell: String, val cost: Int, val reason: String)
 
 /** APP-215: the [BlockedCast]s of [m]. It reads the conditions [castOptions] reads, in its order; [offered] are the casts it can take now. */
 fun GameState.castBlocked(m: ModelState, offered: List<Action.Cast> = castOptions(m)): List<BlockedCast> {
-    if (act.ended || !m.alive) return emptyList()
+    if (act.ended || !m.alive || act.command != null) return emptyList()
     val options by lazy { castOptions(m).mapTo(HashSet()) { it.spell } }
     val can = offered.mapTo(HashSet()) { it.spell }
     val spells = (m.def.abilities + act.borrowed + (if ("craven-vassalage-moloch" in m.def.abilities) listOf("burning-inferno") else emptyList())).distinct()
@@ -1224,10 +1250,12 @@ internal fun GameState.doCast(m: ModelState, a0: Action.Cast, rng: Rng) {
             val parts = a.cmd.split(':')
             when (parts[0]) {
                 "sacrifice" -> { t.status = Status.OUT; note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.is_sacrificed", "t" to name(t))) ; checkElimination() }
-                "move" -> { commandedMove(m, t, tc.engine.play.SLAVEMASTER, rng); endIfFallen(m) }   // RULES-36 (Court p.9): a Move ACTION
-                "fight" -> { val v = model(parts[1].toInt()); val w = data.weaponOf(t.def, parts[2]); offTurn(OffTurn.COMMANDED) { cleave(t, w) { if (!over && v.alive && t.alive && near(t, v)) resolveAttack(t, w, v, rng) } } }
-                "shoot" -> { val v = model(parts[1].toInt()); offTurn(OffTurn.COMMANDED) { if (!over) resolveAttack(t, data.weaponOf(t.def, parts[2]), v, rng) } }
+                // RULES-36, APP-269 (Court p.9): the Yoke Fiend carries out the whole ACTION; one with a target is the AI's
+                "move" -> commanded(m, t, Command.MOVE, "Slavemaster", rng)
+                "fight" -> commanded(m, t, Command.FIGHT, "Slavemaster", rng, if (parts.size < 3) null else Action.Fight(parts[1].toInt(), parts[2]))
+                "shoot" -> commanded(m, t, Command.SHOOT, "Slavemaster", rng, if (parts.size < 3) null else Action.Shoot(parts[1].toInt(), parts[2]))
             }
+            endIfFallen(m)
         }
         "exquisite-pain" -> addBlood(t!!, a.cost, m)
         "what-is-yours-is-mine" -> stealMarkers(m, a.spell, a.cost, t!!.id)   // RULES-8 (Court p.29)

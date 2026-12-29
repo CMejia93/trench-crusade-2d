@@ -47,7 +47,7 @@ class CastRangeTest {
                     try {
                         for (c in p.casts) {
                             val a = c.action
-                            val attack = a.spell == "burning-inferno" || a.spell == "slavemaster" && (a.cmd.startsWith("shoot:") || a.cmd.startsWith("fight:"))
+                            val attack = a.spell == "burning-inferno" || a.spell == "slavemaster" && (a.cmd == "shoot" || a.cmd == "fight")
                             if (attack && a.targetId >= 0) seen.getOrPut(a.spell) { HashSet() }.add(c.range)
                         }
                     } catch (e: Throwable) { errors += e }
