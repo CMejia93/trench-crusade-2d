@@ -3,6 +3,7 @@ package tc.app
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -52,6 +53,7 @@ fun LibraryScreen(onBack: () -> Unit, onOpen: (Book) -> Unit) {
     var menu by remember { mutableStateOf<String?>(null) }
     var removing by remember { mutableStateOf<Book?>(null) }
     var saving by remember { mutableStateOf<Book?>(null) }
+    var fetching by remember { mutableStateOf<Book?>(null) }
 
     val snack = remember { SnackbarHostState() }
     fun report(r: LibraryStore.ImportResult) {
@@ -70,6 +72,19 @@ fun LibraryScreen(onBack: () -> Unit, onOpen: (Book) -> Unit) {
             busy = true; note = Tr.t("ui.library.importing")
             report(withContext(Dispatchers.IO) { LibraryStore.importTree(ctx, tree) })
         }
+    }
+    // APP-55b: a download that ended, here or while the player was elsewhere
+    LaunchedEffect(LibraryDownload.ended) {
+        val (b, r) = LibraryDownload.ended ?: return@LaunchedEffect
+        LibraryDownload.ended = null
+        books = LibraryStore.books(ctx)
+        val line = when (r) {
+            is LibraryDownload.Result.Done -> Tr.t(if (r.otherPrinting) "ui.library.downloadedOther" else "ui.library.downloaded", "title" to b.title)
+            is LibraryDownload.Result.Refused -> Tr.t("ui.library.refused", "title" to b.title, "code" to r.code.toString())
+            LibraryDownload.Result.NotPdf -> Tr.t("ui.library.downloadNotPdf", "title" to b.title)
+            LibraryDownload.Result.Failed -> Tr.t("ui.library.downloadFailed", "title" to b.title)
+        }
+        scope.launch { snack.showSnackbar(line, duration = SnackbarDuration.Long) }
     }
     LaunchedEffect(Unit) {
         val r = withContext(Dispatchers.IO) { LibraryStore.drainInbox(ctx) }
@@ -105,7 +120,9 @@ fun LibraryScreen(onBack: () -> Unit, onOpen: (Book) -> Unit) {
         LazyVerticalGrid(GridCells.Adaptive(150.dp), Modifier.weight(1f).testTag("library.books"), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 16.dp)) {
             items(shown, key = { it.id }) { b ->
                 Box {
-                    BookCard(b, Modifier.combinedClickable(onClick = { if (b.file != null) onOpen(b) else import() }, onLongClick = { if (b.file != null) menu = b.id }))
+                    BookCard(b, Modifier.combinedClickable(
+                        onClick = { if (b.file != null) onOpen(b) else if (b.url == null) import() else if (b.id !in LibraryDownload.running) fetching = b },
+                        onLongClick = { if (b.file != null) menu = b.id }))
                     DropdownMenu(menu == b.id, { menu = null }) {
                         DropdownMenuItem({ Text(Tr.t("ui.library.saveCopy")) }, { menu = null; saving = b; save.launch(LibraryStore.fileName(b)) })
                         DropdownMenuItem({ Text(Tr.t("ui.library.share")) }, { menu = null; if (!sendBook(ctx, b, Intent.ACTION_SEND)) note = Tr.t("ui.library.noTake") })
@@ -118,6 +135,20 @@ fun LibraryScreen(onBack: () -> Unit, onOpen: (Book) -> Unit) {
     }
     SnackbarHost(snack, Modifier.align(Alignment.BottomCenter))
     }
+    }
+    fetching?.let { b ->
+        AlertDialog(
+            onDismissRequest = { fetching = null },
+            title = { Text(Tr.t("ui.library.download.title", "title" to shownName(b.title))) },
+            text = { Text(Tr.t("ui.library.download.text", "site" to (Uri.parse(b.url).host ?: ""))) },
+            confirmButton = { TextButton({ LibraryDownload.start(ctx, b); fetching = null }) { Text(Tr.t("ui.library.download.do")) } },
+            dismissButton = {
+                Row {
+                    TextButton({ fetching = null }) { Text(Tr.t("ui.cancel")) }
+                    TextButton({ fetching = null; import() }) { Text(Tr.t("ui.library.import")) }
+                }
+            },
+        )
     }
     removing?.let { b ->
         AlertDialog(
@@ -138,10 +169,14 @@ private fun BookCard(b: Book, modifier: Modifier) {
         Box(Modifier.fillMaxWidth().aspectRatio(0.72f).background(Color(b.color).copy(alpha = if (b.file == null) 0.35f else 0.8f)), contentAlignment = Alignment.Center) {
             val c = cover
             if (c != null) Image(c.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            else Text(if (b.file == null) Tr.t("ui.library.missing") else shownName(b.title), color = P.bone, textAlign = TextAlign.Center, fontFamily = FontFamily.Serif, modifier = Modifier.padding(8.dp))
+            else Text(if (b.file != null) shownName(b.title) else Tr.t(if (b.url == null) "ui.library.missing" else "ui.library.missingDownload"), color = P.bone, textAlign = TextAlign.Center, fontFamily = FontFamily.Serif, modifier = Modifier.padding(8.dp))
+            LibraryDownload.running[b.id]?.let { p ->
+                val bar = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(6.dp).testTag("library.progress")
+                if (p < 0f) LinearProgressIndicator(bar) else LinearProgressIndicator({ p }, bar)
+            }
         }
         Text(shownName(b.title), Modifier.padding(top = 6.dp).height(36.dp), fontWeight = FontWeight.Bold, fontSize = 13.sp, lineHeight = 17.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        Pill(if (b.version.isEmpty()) Tr.t("ui.library.yourFile") else "v${b.version}", if (b.file == null) P.muted else P.gold)
+        Pill(if (b.version.isEmpty()) Tr.t("ui.library.yourFile") else if (b.otherPrinting) Tr.t("ui.library.otherPrinting") else "v${b.version}", if (b.file == null) P.muted else P.gold)
     }
 }
 

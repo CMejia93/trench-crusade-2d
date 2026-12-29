@@ -107,3 +107,7 @@ What was found (2026-12-28):
 - A web search (not opened) showed direct PDFs for the Rulebook and Quickstart under `trenchcrusade.com/app/uploads/<year>/<month>/`, so the links are likely to change with each printing. No compendium links were established.
 
 Left to do: Christian picks the source. (a) Recommended: no in-app download; a button on the Library opens the official page (`https://www.trenchcrusade.com/the-game/`) in the phone's browser and the player imports the files as now. (b) In-app download, only with the publisher's permission or terms Christian has read that allow it, and the links copied by Christian from that page.
+
+Session 2 (2026-12-28): Christian chose (b), download inside the app; they check the terms and give the links. The download is built (70b2d2cd): `LibraryDownload.kt`, optional `url` and `sha256` per entry of `catalog.json`, a progress bar on the card, "Other printing" when the checksum differs. App tests and the text tests pass; not tried on a phone.
+
+Left to do: Christian's links (https, direct PDF) into `catalog.json`, with each file's `sha256` when the files are at hand; then try one download on a phone (the site refused this thread's automated reads, so it may refuse the app's too) and add the download steps to APP-56 (07).

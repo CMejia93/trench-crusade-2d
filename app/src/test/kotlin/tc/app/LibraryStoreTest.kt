@@ -105,6 +105,42 @@ class LibraryStoreTest {
         assertEquals(listOf("a.pdf", "B.PDF", "c"), kept)
     }
 
+    /** APP-55b: no link is committed yet, so the downloads here come from a stand-in answer. */
+    private fun linked(sha: String? = null) = LibraryStore.catalog(ctx).single { it.id == "mercenaries" }.copy(url = "https://example.test/m.pdf", sha256 = sha)
+    private fun answer(text: String, length: Long = text.length.toLong()): (String) -> LibraryDownload.Answer = { LibraryDownload.Answer(200, length, text.byteInputStream()) }
+    private fun kept() = File(ctx.filesDir, "library").listFiles().orEmpty().map { it.name }
+
+    @Test fun aDownloadedBookIsKeptAndSaysHowFarItIs() {
+        val seen = mutableListOf<Float>()
+        val r = LibraryDownload.fetch(ctx, linked(), answer("book"), { true }) { seen += it }
+        assertEquals(LibraryDownload.Result.Done(false), r)
+        assertEquals("book", LibraryStore.books(ctx).single { it.id == "mercenaries" }.file!!.readText())
+        assertEquals(1f, seen.last(), 0f)
+    }
+
+    @Test fun aDownloadThatFailsLeavesTheLibraryAsItWas() {
+        assertEquals(LibraryDownload.Result.Refused(403), LibraryDownload.fetch(ctx, linked(), { LibraryDownload.Answer(403, -1, null) }, { true }))
+        assertEquals(LibraryDownload.Result.NotPdf, LibraryDownload.fetch(ctx, linked(), answer("<html>"), { false }))
+        assertEquals(LibraryDownload.Result.Failed, LibraryDownload.fetch(ctx, linked(), answer("half", 900), { true }))
+        assertEquals(LibraryDownload.Result.Failed, LibraryDownload.fetch(ctx, linked().copy(url = "http://example.test/m.pdf"), answer("plain"), { true }))
+        assertEquals(emptyList<String>(), kept())
+    }
+
+    @Test fun anotherPrintingIsFlaggedByItsChecksum() {
+        // SHA-256 of "abc".
+        val sha = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        assertEquals(LibraryDownload.Result.Done(false), LibraryDownload.fetch(ctx, linked(sha), answer("abc"), { true }))
+        assertEquals(LibraryDownload.Result.Done(false), LibraryDownload.fetch(ctx, linked(sha.uppercase()), answer("abc"), { true }))
+        File(ctx.filesDir, "library").deleteRecursively()
+        LibraryStore.put(ctx, "m.pdf", "abd".byteInputStream(), linked(sha)) { true }
+        assertTrue(ctx.getSharedPreferences("library", Context.MODE_PRIVATE).getBoolean("other:mercenaries", false))
+    }
+
+    @Test fun theCatalogCarriesALinkAndAChecksum() {
+        val b = LibraryStore.parse("""{"books":[{"id":"a","title":"A","group":"Core","version":"1","color":"#000000","fileHints":[],"url":"https://x/a.pdf","sha256":"00"}]}""").single()
+        assertEquals("https://x/a.pdf", b.url); assertEquals("00", b.sha256)
+    }
+
     @Test fun theGalleryComposes() {
         rule.setContent { TcTheme { LibraryScreen({}, {}) } }
         rule.waitForIdle()
