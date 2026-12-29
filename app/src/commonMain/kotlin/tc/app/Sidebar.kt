@@ -3,7 +3,6 @@ package tc.app
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -1105,7 +1104,7 @@ private fun AltarPrompts(s: GameDriver, p: Prompt, view: ViewState, stale: () ->
                 Text(Tr.t("ui.prompt.rend.text", "model" to (view.model(p.caster.id)?.name ?: shownName(p.caster.def.name))), color = P.bone)
                 p.dice.forEachIndexed { i, d ->
                     Text("D6 = $d", color = P.ash, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(Modifier.scrollAcross(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         for (c in p.candidates) {
                             val on = pick[i] == c.id
                             Box(Modifier.panel(on).choice {

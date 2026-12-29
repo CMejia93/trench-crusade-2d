@@ -1157,6 +1157,11 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         }
         return true
     }
+    // APP-274: Esc with nothing to cancel pauses, but not over a question that only its sheet answers; taken either way, so it never leaves the match
+    fun pause(): Boolean {
+        if (!(promptOpen && prompt.inSheet() && placing == null)) { Sounds.tapped(); menuOpen = true }
+        return true
+    }
     fun onKey(k: KeyCommand): Boolean {
         if (optionsOpen || rulesOpen || explainItems != null) return false
         // APP-271: V looks from the unit whose panel is open, and back; a look takes no other key but Esc and Space
@@ -1164,7 +1169,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         if (menuOpen || fullOpen()) return k.cmd == Cmd.CANCEL && back()
         if (lookFrom != null && k.cmd != Cmd.CANCEL && k.cmd != Cmd.SKIP) return false
         return when (k.cmd) {
-            Cmd.CANCEL -> back()
+            Cmd.CANCEL -> back() || pause()
             Cmd.CONFIRM -> confirm()
             Cmd.CHOICE -> choices.invoke(k.n).also { if (it) Sounds.tapped() }
             Cmd.NEXT -> nextModel()

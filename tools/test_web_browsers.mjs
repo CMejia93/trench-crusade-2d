@@ -94,6 +94,33 @@ async function press(page, text, seconds = 60) {
   throw new Error(`no "${text}" on the screen: ${(await said(page)).map(n => n[0]).join(' | ')}`)
 }
 
+/** Quick match is behind the menu's Single player. */
+async function quickMatch(page) { await press(page, 'SINGLE PLAYER', 120); await press(page, 'QUICK MATCH') }
+
+/** APP-274: Esc and the browser's Back go back from a screen and the page stays; Back on the menu leaves it. */
+async function goingBack(browser, url) {
+  const page = await browser.newPage({ viewport: { width: 1366, height: 768 } })
+  const onMenu = async want => {
+    for (let i = 0; i < 120; i++) {
+      if ((await said(page)).some(([t]) => t.includes('SINGLE PLAYER')) === want) return
+      await page.waitForTimeout(500)
+    }
+    throw new Error(`${want ? 'not back on' : 'still on'} the menu: ${(await said(page)).map(n => n[0]).join(' | ')}`)
+  }
+  await page.goto('about:blank')
+  await page.goto(url)
+  await page.waitForFunction(() => document.getElementById('loading') === null, null, { timeout: 120000 })
+  for (const [name, back] of [['Esc', () => page.keyboard.press('Escape')], ['Back', () => page.goBack()]]) {
+    await press(page, 'OPTIONS'); await onMenu(false); await page.waitForTimeout(500)
+    await back(); await onMenu(true); await page.waitForTimeout(500)
+    if (!page.url().startsWith(url)) throw new Error(`${name} left the page: ${page.url()}`)
+  }
+  await page.goBack()
+  await page.waitForURL('about:blank', { timeout: 30000 })
+  await page.close()
+  return 'Esc and Back go back, Back on the menu leaves'
+}
+
 /** APP-120: the 3D table of a quick match. Drawn without a graphics card here, so slowly: a small window and few frames. */
 async function table3d(browser, url, shot) {
   const page = await browser.newPage({ viewport: { width: 900, height: 500 } }), problems = []
@@ -101,7 +128,7 @@ async function table3d(browser, url, shot) {
   const asked = []
   page.on('request', r => { if (/\/table3d\/|\/sprites\/sheets\//.test(r.url())) asked.push(new URL(r.url()).pathname) })
   await page.goto(url)
-  await press(page, 'QUICK MATCH', 120); await press(page, 'START')
+  await quickMatch(page); await press(page, 'START')
   // a match opens on the 2D map, and what only the 3D table needs waits for its button
   for (let i = 0; i < 120 && !(await said(page)).some(([t]) => t === '3D'); i++) await page.waitForTimeout(500)
   await page.waitForTimeout(3000)
@@ -158,10 +185,10 @@ async function sounds(browser, url, must) {
   await page.waitForTimeout(2000)
   const before = await now()
   if (before.contexts || files.length) problems.push(`before the first press: ${JSON.stringify(before)}, ${files.length} files`)
-  await press(page, 'QUICK MATCH'); await page.waitForTimeout(5000)
+  await quickMatch(page); await page.waitForTimeout(5000)
   await press(page, 'START'); await page.waitForTimeout(1000)
   const after = await now()
-  if (after.contexts !== 1 || after.state !== 'running' || !after.started) problems.push(`after two presses: ${JSON.stringify(after)}`)
+  if (after.contexts !== 1 || after.state !== 'running' || !after.started) problems.push(`after the presses: ${JSON.stringify(after)}`)
   if (!files.length || files.some(s => s !== 200)) problems.push(`sound files: ${files.length}, not found: ${files.filter(s => s !== 200).length}`)
   await page.close()
   if (problems.length && must) throw new Error(problems.join('\n  '))
@@ -189,7 +216,7 @@ for (const name of names.length ? names : ['firefox', 'webkit', 'chromium']) {
     browser = await playwright[name].launch(name === 'firefox' && process.env.DISPLAY ? { headless: false, firefoxUserPrefs: { 'webgl.force-enabled': true } } : {})
     console.log(`${name} ${browser.version()}`)
   } catch (e) { console.log(`${name}: did not start: ${e.message}`); failed++; continue }
-  for (const [what, run] of [['worker', () => worker(browser, host.url)], ['site', () => menu(browser, site.url, path.join(shots, `${name}.png`))], ['3D table', () => table3d(browser, site.url, path.join(shots, `${name}-3d.png`))], ['sound', () => sounds(browser, site.url, name === 'chromium')], ['old browser', () => tooOld(browser, site.url)]]) {
+  for (const [what, run] of [['worker', () => worker(browser, host.url)], ['site', () => menu(browser, site.url, path.join(shots, `${name}.png`))], ['back', () => goingBack(browser, site.url)], ['3D table', () => table3d(browser, site.url, path.join(shots, `${name}-3d.png`))], ['sound', () => sounds(browser, site.url, name === 'chromium')], ['old browser', () => tooOld(browser, site.url)]]) {
     try { console.log(`  ${what}: ${await run()}`) } catch (e) { console.log(`  ${what}: FAILED: ${e.message}`); failed++ }
   }
   await browser.close()

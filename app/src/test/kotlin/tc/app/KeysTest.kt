@@ -1,5 +1,9 @@
 package tc.app
 
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.rightClick
+import androidx.compose.ui.test.performMouseInput
+import org.junit.Assert.assertFalse
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -82,6 +86,22 @@ class KeysTest {
         rule.onNodeWithTag("pc.history", useUnmergedTree = true).assertExists()
         press(Key.Tab)
         activate(s)
+    }
+
+    /** APP-274: Esc with nothing to cancel opens the pause screen and Esc closes it; a right click does neither. */
+    @Test fun escPausesWhenThereIsNothingToCancelAndARightClickDoesNot() {
+        val s = start()
+        await("picking a model") { s.prompt is Prompt.PickModel }
+        fun paused() = rule.onAllNodesWithTag("hud-pause", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        fun esc() { press(Key.Escape); rule.mainClock.advanceTimeBy(500); rule.waitForIdle() }
+        fun secondary() { rule.onNodeWithTag("game.root").performMouseInput { rightClick() }; rule.mainClock.advanceTimeBy(500); rule.waitForIdle() }
+        await("the selected one's panel") { rule.onAllNodesWithTag("hud-stats", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        repeat(2) { secondary() }
+        assertFalse("a right click never pauses", paused())
+        esc()
+        assertTrue("Esc pauses", paused())
+        esc()
+        assertFalse("and closes it", paused())
     }
 
     @Test fun eachKeyHasOneCommand() {

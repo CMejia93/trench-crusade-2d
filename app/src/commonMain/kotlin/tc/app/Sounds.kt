@@ -1,5 +1,10 @@
 package tc.app
 
+import androidx.compose.foundation.interaction.FocusInteraction
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.node.DrawModifierNode
+import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.foundation.IndicationNodeFactory
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
@@ -96,9 +101,22 @@ object Sounds {
 internal data class TapSound(val inner: IndicationNodeFactory) : IndicationNodeFactory {
     override fun create(interactionSource: InteractionSource): DelegatableNode = Node(interactionSource, inner.create(interactionSource))
     private class Node(private val source: InteractionSource, inner: DelegatableNode) : DelegatingNode() {
-        init { delegate(inner) }
+        init { delegate(inner); delegate(Ring(source)) }
         override fun onAttach() { coroutineScope.launch { source.interactions.collect { if (it is PressInteraction.Release) Sounds.tapped() } } }
     }
+}
+
+/** APP-274: [FocusRing] on what has the focus; a node of its own, so the ripple still draws. */
+private class Ring(private val source: InteractionSource) : Modifier.Node(), DrawModifierNode {
+    private var focused = false
+    override fun onAttach() {
+        coroutineScope.launch {
+            source.interactions.collect {
+                if (it is FocusInteraction.Focus) { focused = true; invalidateDraw() } else if (it is FocusInteraction.Unfocus) { focused = false; invalidateDraw() }
+            }
+        }
+    }
+    override fun ContentDrawScope.draw() { drawContent(); if (focused && FocusRing.shown) focusOutline() }
 }
 
 /**

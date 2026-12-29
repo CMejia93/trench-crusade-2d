@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -469,7 +468,7 @@ fun BuilderScreen(returnLabel: String?, onBack: () -> Unit, onSavedReturn: () ->
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(Tr.t("ui.ducatsPer"), color = P.ash, fontSize = 12.sp)
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(Modifier.scrollAcross(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Format.entries.forEach { f -> Chip(f.label, newFormat == f, { newFormat = f }) }
                 }
                 data.models.values.map { it.faction }.distinct().forEach { f ->
@@ -612,7 +611,7 @@ internal fun WarbandEditor(initial: Roster?, faction: String, newFormat: Format,
         Column(Modifier.fillMaxWidth().background(P.iron).padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 IconBtn("←", { leave = true })
-                OutlinedTextField(value = name, onValueChange = { name = it }, singleLine = true, modifier = Modifier.weight(1f), textStyle = androidx.compose.ui.text.TextStyle(fontSize = 15.sp))
+                OutlinedTextField(value = name, onValueChange = { name = it }, singleLine = true, modifier = Modifier.weight(1f).field { if (name.isNotBlank() && live.models.isNotEmpty() && errors.isEmpty()) onSave(live, initial?.name) }, textStyle = androidx.compose.ui.text.TextStyle(fontSize = 15.sp))
                 TacticalButton("💾 $saveLabel", { onSave(live, initial?.name) }, enabled = name.isNotBlank() && live.models.isNotEmpty() && errors.isEmpty())
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -636,7 +635,7 @@ internal fun WarbandEditor(initial: Roster?, faction: String, newFormat: Format,
                     Box(Modifier.testTag("glory-more")) { IconBtn("+", { setGlory(glory + 1) }, enabled = !flex || glory < Format.FLEX_GLORY.last, size = 32) }
                 }
             }
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(Modifier.scrollAcross(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Format.entries.forEach { f ->
                     Chip(f.label, chosen == f, { if (chosen != f) { chosen = f; budget = f.startDucats; glory = f.startGlory } })
                 }
@@ -665,7 +664,7 @@ internal fun WarbandEditor(initial: Roster?, faction: String, newFormat: Format,
                 Chip(Tr.t("ui.builder.coreRules"), showRules, { showRules = true }, color = P.gold)
                 Text(WarbandRules.forRoster(faction, variant).joinToString(" + ") { it.title.substringBefore(" (") }, color = P.ash, fontSize = 11.sp, maxLines = 1)
             }
-            if (flavours.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (flavours.isNotEmpty()) Row(Modifier.scrollAcross(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("⚑", fontSize = 16.sp)
                 Chip(Tr.t("ui.builder.standard"), variant == null, { pickVariant(null) })
                 flavours.forEach { v -> Chip(variantShort(v), variant == v.id, { pickVariant(v.id) }) }
@@ -754,7 +753,7 @@ internal fun WarbandEditor(initial: Roster?, faction: String, newFormat: Format,
                         val mine = presets.filter { it.key.substringBefore('+') == d.id && Rosters.presetFits(data, variant, it.key) }
                         if (mine.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(Tr.t("ui.builder.presets"), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Row(Modifier.scrollAcross(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                                 mine.forEach { pr ->
                                     val pd = runCatching { data.model(pr.key) }.getOrNull()
                                     if (pd != null) {
@@ -831,7 +830,7 @@ internal fun WarbandEditor(initial: Roster?, faction: String, newFormat: Format,
             title = { Text(if (existing) Tr.t("ui.builder.preset") else Tr.t("ui.builder.preset.save")) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    OutlinedTextField(value = nm, onValueChange = { nm = it }, singleLine = true, label = { Text(Tr.t("ui.builder.preset.name")) })
+                    OutlinedTextField(value = nm, onValueChange = { nm = it }, modifier = Modifier.field(auto = true) { if (nm.isNotBlank()) { PresetStore.save(device, Preset(nm.trim(), key)); presets = PresetStore.all(device); naming = null } }, singleLine = true, label = { Text(Tr.t("ui.builder.preset.name")) })
                     if (d != null) Text("${shownName(d.name)} · ${kitLine(data, d).replace("\n", " ").ifEmpty { Tr.t("ui.builder.noEquipmentLow") }} · ${priceText(data.totalCost(d), data.gloryCost(d))}", color = P.ash, fontSize = 11.sp)
                     if (existing) TextButton(onClick = { PresetStore.delete(device, key); presets = PresetStore.all(device); naming = null }) { Text(Tr.t("ui.builder.preset.delete"), color = P.crimson) }
                 }

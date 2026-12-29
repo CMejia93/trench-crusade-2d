@@ -54,7 +54,7 @@ internal fun HudPauseScreen(
     val saver = LocalMatchSaver.current
     val online = LocalOnline.current != null   // APP-108: the match does not wait for this screen, and only a rematch starts it again
     BackHandler { if (showLog) showLog = false else onResume() }
-    Box(modifier.fillMaxSize().background(P.bg.copy(alpha = PAUSE_SCRIM))
+    Box(modifier.fillMaxSize().testTag("hud-pause").background(P.bg.copy(alpha = PAUSE_SCRIM))
         // the default (Main) pass: the buttons have had the touch before the layer takes it from the map beneath
         .pointerInput(Unit) { awaitEachGesture { awaitFirstDown().consume() } }) {
         if (showLog) Column(Modifier.fillMaxSize().padding(top = 44.dp)) {
