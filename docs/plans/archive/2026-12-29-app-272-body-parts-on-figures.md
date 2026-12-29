@@ -41,3 +41,20 @@ Commits: `APP: APP-272 which parts of each figure count for Line of Sight`, `APP
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (APP-272) | 2026-12-29T14:57:14-05:00 | 2026-12-29T15:29:41-05:00 | 32m | 8e5e6a05, 2e9a15e4 | done |
+
+APP-272: Started Dec 29 2:57 PM · Resolved Dec 29 3:29 PM Lima · Elapsed 32m · Active 32m
+
+## Outcome APP-272 (2026-12-29)
+
+**Intent:** see on a model's own picture which of its parts Line of Sight may be drawn to, without its base, hands, feet or anything it carries.
+
+**Applied solution:** `tools/sprites/body_parts.py` paints each figure's idle frame again with its own rig, notes which limb each pixel is of, and writes the parts of all 88 sheets to `sprites/body-parts.json` (8e5e6a05). `BodyParts.kt` in the engine reads it and works out which 4 px cells of a figure an eye sees; the Eye view tints those green, outlines each part in its own colour, and the plate names the parts, the one under the crosshair in bold, or says that it does not count (2e9a15e4). The nine points still decide Line of Sight.
+
+**Different from the plan:** the parts and the sight of each cell are in the engine, so they are tested without the app. Worn cloth goes with the part it hangs over; halos, crowns that float, flames, packs, quivers and banners do not count; horns, plumes and helmets are head; a beast's forelegs are legs. Every sheet has a head, a torso and legs, so the test has no exceptions. A part can be ✖ on the plate with a sliver of it tinted, or the other way round, as the plate follows the nine points.
+
+**Tests:** `BodyPartsTest` (new; one model takes 0.1 ms on the PC; each of the nine points is on a part that counts of at least 75% of the figures), `CrosshairTest` (the plate, the tint), `test_pack_web_sprites.py`. The 88 figures were looked over on contact sheets; a soldier, a beast, a banner bearer and a winged figure drawn in the open and behind sandbags with the app's own code; the built page in Chromium at 1366x768 for a Leper-Pilgrim in full sight only.
+
+**Left out:** nothing.
+
+**Phone test:** none; smoke step 17.
