@@ -32,15 +32,17 @@ Keyboard and mouse support for the web version.
 ## Decided
 - **Places on the table are chosen with the mouse.** A cursor moved cell by cell with the keyboard is left out: everything else can be done with keys.
 - **No remapping of keys** and no gamepad.
-- Letters already in use stay. W A S D cannot move the camera (A, S and D are actions): the arrows do.
-- By the character typed, not the key's place, for `+ - , . 0`: on a Spanish keyboard they are elsewhere. With Ctrl, Alt or Cmd held every key stays the browser's.
-- **Under a camera lock** the arrows and a right drag free the camera, as ⤢ does (`cam.freed`), until the next pick or action. A left drag and a finger still do not (APP-237).
+- **W A S D move the camera and Q and E turn it**, instead of the arrows, which stay free. Four actions give up their letters: attack is F alone (S opened the same targets), Dash is M alone (it already goes Move, Dash, off), spells and abilities go from A to **G**, and End goes from E to **N**. The other letters stay.
+- By the character typed, not the key's place, for `+ - 0`: on a Spanish keyboard they are elsewhere. With Ctrl, Alt or Cmd held every key stays the browser's.
+- **Under a camera lock** W A S D and a right drag free the camera, as ⤢ does (`cam.freed`), until the next pick or action. A left drag and a finger still do not (APP-237).
 
 ### New keys in a match
 | Key | Does |
 |---|---|
-| Arrows, held | move the table; in the Eye view, look around |
-| , and . | turn the 3D table one step left or right (as a click on its edge) |
+| W A S D, held | move the table up, left, down, right; in the Eye view, look around |
+| Q / E | turn the 3D table one step left / right (as a click on its edge); in the Eye view, look left / right |
+| G | spells and abilities (was A) |
+| N | end the Activation (was E) |
 | + and − | zoom, in the Eye view too |
 | Home / 0 | ⟲ starting view / ⤢ whole table |
 | X | 2D or 3D |
@@ -67,7 +69,7 @@ Keyboard and mouse support for the web version.
 2. **Esc:** `AppRoot`'s outer box takes keys that nothing under it used (`onKeyEvent`, not preview) and calls `BackStack.back()`, web only. It needs a focus to hear them: ask for it at the start, at each change of screen and whenever nothing in the page has it. A dialog takes its own Esc (check one `AlertDialog`; if it does not close, fix it in one place). A field being typed in: the first Esc leaves the field, the next goes back.
 3. **In a match:** `Cmd.CANCEL` with nothing to cancel opens the pause screen, in `onKey` only, not in `back()`, which the right click shares. Not while a question must be answered in a sheet that Esc cannot close.
 4. **The browser's Back** (`Main.kt`): one `history.pushState` at the first click or key (browsers skip entries made before that); on `popstate`, `BackStack.back()`, and push again if it ran. With no handler (the main menu) go on back and leave. In a match it is Android's Back: "Leave the match?". The address does not change.
-5. **Focus ring:** a gold 2 dp outline on what has the focus, only after Tab or an arrow and until the next press of the pointer. Draw it in `TapSound`'s node (`Sounds.kt`), which every `clickable` already takes from the theme; Material's own buttons and switches get it where they are wrapped (`Theme.kt`, `Controls.kt`).
+5. **Focus ring:** a gold 2 dp outline on what has the focus, only after Tab and until the next press of the pointer. Draw it in `TapSound`'s node (`Sounds.kt`), which every `clickable` already takes from the theme; Material's own buttons and switches get it where they are wrapped (`Theme.kt`, `Controls.kt`).
 6. **Enter** confirms the one-line fields (Builder's two names, campaign, map, online name and room code), which also take the focus when their dialog opens on a PC (`hasKeyboard()`; not on a phone's web page, where it would open the keyboard: use `matchMedia('(pointer: fine)')` for `hasKeyboard()` on the web, true when a key was pressed).
 7. **Sideways rows:** `Modifier.wheelAcross(state)` in `Input.kt`: a vertical wheel scrolls the row while it can still move that way, else it goes on to what is behind. On every `horizontalScroll` and `LazyRow` of the package.
 
@@ -78,12 +80,12 @@ Commit: `APP: APP-274 Esc, Back, focus and the wheel on every screen of the web 
 
 ## APP-275, steps
 Before the first step: check what APP-271 left in `Input.kt`, `PcLayout.kt` and `eyeNow` (V is its key).
-1. **Keys** (`Input.kt`): the new `Cmd`s; `keyCommand` gets the event, so it can read the character and Shift. Update `KEY_ROWS`, `MOUSE_ROWS` and both catalogs. The Keys sheet in four groups: table, actions, panels, mouse.
+1. **Keys** (`Input.kt`): the new `Cmd`s; `keyCommand` gets the event, so it can read the character and Shift. S, D, A and E lose their actions (`Cmd.DASH` goes, and `ui.keys.dash`); `barKey` shows F, G and N. Update `KEY_ROWS`, `MOUSE_ROWS` and both catalogs. The Keys sheet in four groups: table, actions, panels, mouse.
 2. **Camera commands** (`CameraCtl`): the same path as the buttons. `left` and `right` turn two steps today (map builder): give the match one step. In 2D they do nothing.
-3. **Held arrows:** a set of the keys down, moved each frame by the time passed (half the pane's width a second), sideways and up together; emptied when the focus or the page is lost. Through `take()` and `panned`, as a drag, in `HdBoard.kt`; the same clamp as a drag in `Board.kt`; `turned` in the Eye view, slower when zoomed.
+3. **Held W A S D:** a set of the keys down, moved each frame by the time passed (half the pane's width a second), sideways and up together; emptied when the focus or the page is lost. Through `take()` and `panned`, as a drag, in `HdBoard.kt`; the same clamp as a drag in `Board.kt`; `turned` in the Eye view, slower when zoomed.
 4. **Mouse on the table** (`mouseCamera`): `onZoom` gets the factor `WHEEL_STEP` to the power of the wheel's turn, one notch as now, at most two notches an event. Measure `scrollDelta` first in Chromium, Firefox and WebKit, by notch and with small trackpad steps. Pinch on a trackpad comes as Ctrl+wheel: it zooms the table, not the page. New `onTurn` for the middle drag.
 5. **Zoom to the pointer in 3D:** `TableCamera.zoomedAt(k, sx, sy, w, h)`: the ground point under the pointer stays there, kept over the table as `panned` does. Under a lock it zooms about the unit, as now.
-6. **The lock:** arrows and right drag set `cam.freed` and then move.
+6. **The lock:** W A S D and right drag set `cam.freed` and then move.
 7. **Eye view:** `mouseCamera` on `EyeOverlay`: wheel `zoomed`, right and middle drag `dragged`; each stops `centring`. A right click still goes back.
 8. **Tab among targets and units to deploy:** the row's own order (`targeting`, `HudDeployRow`), as a tap on the next one, brought into view. In the row's other stages 1 to 9 choose, as in a prompt (`Modifier.choice`).
 9. **Panels:** X, T, H, U, P, K and I call what the buttons call. In `onKey`, H, U, P and K must also close what they opened, so they come before the `menuOpen || fullOpen()` line. In the wide window H does nothing (the rolls always show).
@@ -91,12 +93,15 @@ Before the first step: check what APP-271 left in `Input.kt`, `PcLayout.kt` and 
 11. **Pointer:** `pointerHoverIcon` on the two tables, by what `hover` already knows, and on the shared controls (`MapButton`, `IconBtn`, `Chip`, `TacticalButton`, tiles, `Modifier.choice`).
 12. **Names on icon buttons:** `Tip(name, key)`, built on `HoverCard`: ☰, ↶, 🎲, the tape, ⟲, ⤢, 2D/3D, ▲ and ▼, 👁 and the scoreboard. The key only where `LocalKeyHints` is true. It must not cover its own button.
 
-**Tests.** `KeysTest`: each new key gives what its button gives; Shift+Tab; I with another unit's panel open; H and P open and close; `,` typed with another key's place; nothing with Ctrl held; the keys work after a click on a button that goes away. `TableCameraTest`: `zoomedAt` keeps the point under the pointer for 200 random cameras, and at both zoom limits and the table's edge. A held arrow moves the same way at 30 and 60 frames a second and stops when released. Wheel: ten small steps equal one notch. A right drag under a lock frees it; a left drag does not. Every row of the Keys sheet has a text; `TwoLanguagesTest`. In `test_web_browsers.mjs`, each browser, in 3D: an arrow and the wheel change the picture.
+**Tests.** `KeysTest`: each new key gives what its button gives; Shift+Tab; I with another unit's panel open; H and P open and close; `+` typed with another key's place; S, D, A and E no longer attack, Dash, cast or end; F, G and N do (the two tests that press E and D change); nothing with Ctrl held; the keys work after a click on a button that goes away. `TableCameraTest`: `zoomedAt` keeps the point under the pointer for 200 random cameras, and at both zoom limits and the table's edge. A held W moves the same way at 30 and 60 frames a second and stops when released. Wheel: ten small steps equal one notch. A right drag under a lock frees it; a left drag does not. Every row of the Keys sheet has a text; `TwoLanguagesTest`. In `test_web_browsers.mjs`, each browser, in 3D: W, Q and the wheel change the picture.
 **By hand in the browser** (once, at the end, at 1366 x 768 and 1920 x 1080): a whole Turn with keys, and the mouse only for places on the table; Eye view with the wheel; both languages.
 **07:** none; touch is covered by the tests that exist.
 Commits: `APP: APP-275 the camera and every panel by keyboard`, `APP: APP-275 the mouse in 3D and in the Eye view, pointer and names`
 
 **Both:** `--quick --focus` only if `engine/` changed (`TableCamera`, catalogs), `:app:compileDebugKotlin`, `:app:compileKotlinWasmJs`, `:app:testAndroidHostTest`, CI.
+
+## Amendment (2026-12-29, Christian's choice)
+APP-275, corrected in place before its first session: the camera moves with W A S D and turns with Q and E, not with the arrows and `,` `.`; so S and D go, A becomes G and E becomes N. APP-274: the focus ring shows after Tab only.
 
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
