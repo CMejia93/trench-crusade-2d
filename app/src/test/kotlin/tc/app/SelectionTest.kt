@@ -362,6 +362,17 @@ class SelectionTest {
         assertNull("the same unit again closes it", d.panel())
         keep.tap(d, foe.id); press("stats.close"); settle()
         assertNull("Close", d.panel())
+        // APP-276: a tap on the selected unit never activates it, it only brings its panel back
+        val selected = CameraFocus.focusOf(d.prompt, d.view, 0.0, 0.0)!!
+        keep.tap(d, selected)
+        assertEquals("its panel is back", mine, d.panel())
+        val at = keep.focus!!.project!!(listOf(selected)).single().let { (x, y) -> Offset(x, y) }
+        rule.onNodeWithTag("game.root").performTouchInput { click(at) }
+        settle(); settle()
+        assertEquals("nothing reached the game", emptyList<Any>(), d.sent)
+        assertEquals("still the same panel", mine, d.panel())
+        assertTrue("▶ still offered", shown("pick.activate"))
+        press("stats.close"); settle()
         // APP-236: a model under the row cannot be tapped on the table, its token reaches it
         rule.onAllNodesWithText("⤢", useUnmergedTree = true)[0].performClick(); settle(); settle()
         val marks = listOfNotNull(box("hud-deploy"))

@@ -30,3 +30,16 @@ Commit: `APP: APP-276 a tap on the selected unit no longer activates it`
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-29T11:48:00-05:00 | 2026-12-29T11:56:00-05:00 | 8m | 4d6c94c2 | done |
+
+Started Dec 29 11:48 AM · Resolved Dec 29 11:56 AM Lima · Elapsed 8m · Active 8m
+
+## Outcome (2026-12-29)
+
+**Intent:** no tap on a unit activates it; only ▶ Activate and Enter do.
+
+**Applied solution:** as planned, in `GameScreen.tap()` (4d6c94c2); `SelectionTest.checkWhilePicking` covers it in portrait and landscape and failed before the change. App tests 606 passed; app compile ran with them.
+
+**Left out:** nothing.
+
+**Phone test:** none (smoke step 4 of 07 reworded).
