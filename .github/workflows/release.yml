@@ -92,6 +92,26 @@ jobs:
           java-version: '17'
       - if: steps.gate.outputs.go == 'true'
         uses: gradle/actions/setup-gradle@v5
+      # APP-55b: the publisher's books come from a private repo, so no PDF is ever in this one. Christian says the publisher has permitted it.
+      # Without the BOOKS_TOKEN secret (tools/setup-release-books.ps1) a release carries no books.
+      - name: Is there a token for the books?
+        id: books
+        if: steps.gate.outputs.go == 'true'
+        env:
+          BOOKS_TOKEN: ${{ secrets.BOOKS_TOKEN }}
+        run: |
+          if [ -n "$BOOKS_TOKEN" ]; then echo "go=true" >> "$GITHUB_OUTPUT"
+          else echo "::warning::BOOKS_TOKEN secret missing: this release carries no books"; fi
+      - if: steps.books.outputs.go == 'true'
+        uses: actions/checkout@v5
+        with:
+          repository: CMejia93/trench-crusade-books
+          token: ${{ secrets.BOOKS_TOKEN }}
+          path: books
+          persist-credentials: false
+      - if: steps.books.outputs.go == 'true'
+        name: Name the books folder for the build
+        run: echo "tc.booksDir=$GITHUB_WORKSPACE/books" >> local.properties
       - if: steps.gate.outputs.go == 'true'
         name: Build the signed APK
         env:
@@ -107,11 +127,19 @@ jobs:
           echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/tc-stable.jks"
           export TC_KEYSTORE="$RUNNER_TEMP/tc-stable.jks"
           ./gradlew :androidApp:assembleDebug
+      - if: steps.books.outputs.go == 'true'
+        name: Check the books are inside
+        run: |
+          want=$(ls books/*.pdf | wc -l)
+          got=$(unzip -l androidApp/build/outputs/apk/debug/*.apk | grep -c 'assets/library/.*\.pdf' || true)
+          echo "books: ${got} of ${want}"
+          [ "$want" -gt 0 ] && [ "$got" = "$want" ]
       - if: steps.gate.outputs.go == 'true'
         name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
           NOTES: ${{ inputs.notes }}
+          BOOKS: ${{ steps.books.outputs.go }}
         run: |
           version="${{ steps.gate.outputs.version }}"
           tag="v${version}"
@@ -123,6 +151,7 @@ jobs:
           if [ -n "$last" ] && git cat-file -e "${last}^{commit}" 2>/dev/null; then range="${last}..HEAD"; fi
           {
             if [ -n "$NOTES" ]; then printf '%s\n\n' "$NOTES"; fi
+            if [ "$BOOKS" = "true" ]; then printf '%s\n\n' "Trench Crusade and its books belong to Factory Fortress Inc. This is an unofficial fan app, not affiliated with or endorsed by them."; fi
             echo "## Changes"
             git log "$range" --no-merges --format='- %s (%h)' | { grep -v -E '^- DOCS:' || true; } | head -100
           } > notes.md
