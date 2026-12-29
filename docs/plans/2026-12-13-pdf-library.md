@@ -96,3 +96,14 @@ Started 2026-12-15T04:55:28-05:00 · Resolved 2026-12-15T05:21:50-05:00 · Elaps
 - **Choices made while Christian was away:** import only, no download and no internet permission (download is APP-55b, backlog). The catalog has 12 books, not 14: `rules/` holds 12 plus an index and a readme. FAQs and errata arrive as Extra. No check for a different printing, because the official files' checksums are not known here.
 - **Not checked here:** no PDF could be opened on the PC tests, so reading, zoom and speed rest on the phone check.
 - **Tests:** `LibraryStoreTest` (names, import, damaged file, copy, remove, gallery opens). **Phone test:** APP-56 in 07.
+
+## Execution log (APP-55b)
+| Session | Start | End | Duration | Commits | Result |
+|---|---|---|---|---|---|
+| 1 | 2026-12-28 | 2026-12-28T22:57:22-05:00 | - | - | stopped at the source question (Sonnet); no code |
+
+What was found (2026-12-28):
+- The publisher's site, trenchcrusade.com, answered 403 to an automated fetch of its game, news and community licence pages; its terms were therefore not read. Its robots.txt answered. It was not tried another way.
+- A web search (not opened) showed direct PDFs for the Rulebook and Quickstart under `trenchcrusade.com/app/uploads/<year>/<month>/`, so the links are likely to change with each printing. No compendium links were established.
+
+Left to do: Christian picks the source. (a) Recommended: no in-app download; a button on the Library opens the official page (`https://www.trenchcrusade.com/the-game/`) in the phone's browser and the player imports the files as now. (b) In-app download, only with the publisher's permission or terms Christian has read that allow it, and the links copied by Christian from that page.
