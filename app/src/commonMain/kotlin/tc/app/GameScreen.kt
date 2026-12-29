@@ -1422,6 +1422,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                         if (o.stats != null) OddsBar(o, view, open)
                         // the Cover modifier, visible without opening the calculation (APP-23)
                         if (o.cover) Pill(if (o.coverIgnored) Tr.t("ui.map.cover.ignored") else Tr.t("ui.map.cover.target"), P.gold, modifier = open)
+                        o.intoMelee?.let { Pill(it, P.gold, modifier = open) }   // APP-273
                         // APP-7 G6: the chances if a table choice is taken (Blessing Markers, the opponent's Blood Markers); the bar above assumes none
                         for (c in o.choices) Pill(c, P.bone, modifier = open)
                         // APP-7 G2: the later shots of an AUTOMATIC weapon, and who each goes at
@@ -1431,6 +1432,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                     armedCast?.let { c ->
                         val open = Modifier.clickable { if (c.explain.isNotEmpty()) explainItems = c.explain }
                         if (c.stats != null) OddsBar(tc.engine.play.Option(c.action, c.label, null, c.action.targetId.takeIf { it >= 0 }, spellName(c.action.spell), stats = c.stats), view, open)
+                        c.intoMelee?.let { Pill(it, P.gold, modifier = open) }
                     }
                     armedArea?.let { a -> AreaBar(a, view, Modifier.clickable { explainItems = if (pointAim != null) listOf(a.explain) else armedOption?.explain ?: armedCast?.explain ?: listOf(a.explain) }) }
                     if (coverNote != null && !acting) Pill(coverNote, P.gold)

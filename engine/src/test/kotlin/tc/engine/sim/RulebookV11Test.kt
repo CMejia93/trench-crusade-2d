@@ -6,6 +6,7 @@ import tc.engine.dice.Injury
 import tc.engine.dice.Rng
 import tc.engine.dice.ScriptedRng
 import tc.engine.dice.SeededRng
+import tc.engine.play.intoMeleeWarning
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -136,11 +137,21 @@ class RulebookV11Test {
         return g
     }
 
+    /** APP-273: what a player hears of a shot: its rolls, in order. */
+    private fun heard(g: GameState) = ArrayList<RollEvent>().also { l -> g.rollListener = { l += it } }
+    private fun assertMeleeDie(rolls: List<RollEvent>, die: Int, outcome: String) {
+        val d6 = rolls.single { it.title.startsWith("SHOOTING INTO MELEE") }
+        assertEquals(rolls.first(), d6, "before the hit roll (Rulebook p.20)")
+        assertEquals(listOf(die), d6.steps.single().dice); assertEquals(outcome, d6.outcome); assertTrue(d6.success)
+    }
+
     @Test fun aShotIntoMeleeThatStraysGoesToTheModelTheShooterPicks() {
         val log = ArrayList<String>()
         val g = strayGame(p(19, 2), log)
         val shooter = g.models[0]
+        val rolls = heard(g)
         g.apply(Action.Shoot(1, rangedWeapon(g, shooter).id), FirstDie(1))
+        assertMeleeDie(rolls, 1, "AT A FRIEND")
         assertTrue(log.any { "must target its own" in it && "Yeoman" in it }, log.toString())
         assertEquals(0, g.models[1].blood, "the enemy was not the target")
     }
@@ -148,7 +159,11 @@ class RulebookV11Test {
     @Test fun aShotIntoMeleeOnAFourToSixGoesToTheEnemy() {
         val log = ArrayList<String>()
         val g = strayGame(p(19, 2), log)
+        val rolls = heard(g)
         g.apply(Action.Shoot(1, rangedWeapon(g, g.models[0]).id), FirstDie(4))
+        assertMeleeDie(rolls, 4, "AT THE ENEMY")
+        val explain = rolls.first().explain!!.sections.single()
+        assertTrue(explain.lines.any { "Rulebook p.20" in it.label } && "%" !in explain.result.orEmpty(), "the rule, and no chance to pass: $explain")
         assertTrue(log.none { "must target its own" in it || "attack fails" in it }, log.toString())
     }
 
@@ -156,10 +171,44 @@ class RulebookV11Test {
         val log = ArrayList<String>()
         val g = strayGame(p(21, 2), log)          // the enemy is at 18" (in range of the 18" Jezzail), its friend-neighbour at 19" (not)
         val enemy = g.models[1]
-        g.apply(Action.Shoot(1, rangedWeapon(g, g.models[0]).id), FirstDie(2))
+        val rolls = heard(g)
+        val w = rangedWeapon(g, g.models[0])
+        assertTrue(g.intoMeleeWarning(g.models[0], w, enemy, 0)!!.contains("fails"))
+        g.apply(Action.Shoot(1, w.id), FirstDie(2))
+        assertMeleeDie(rolls, 2, "NO TARGET: FAILS")
+        assertEquals(1, rolls.size, "no hit dice")
         assertTrue(log.any { "attack fails" in it }, log.toString())
         assertEquals(0, enemy.blood); assertEquals(Status.ACTIVE, enemy.status)
         assertEquals(0, g.models[2].blood, "and nobody else was shot")
+    }
+
+    @Test fun theDieHasLandedBeforeTheShooterIsAskedWhoTakesTheShot() {
+        val g = strayGame(p(19, 2), ArrayList())
+        val rolls = heard(g)
+        var asked = -1
+        g.choosers[0] = object : BloodChooser by Chooser() {
+            override fun strayShot(g: GameState, shooter: ModelState, weapon: WeaponDef, original: ModelState, options: List<ModelState>): ModelState { asked = rolls.size; return options.first() }
+        }
+        g.apply(Action.Shoot(1, rangedWeapon(g, g.models[0]).id), FirstDie(1))
+        assertEquals(1, asked, "asked with the D6 rolled and no hit dice yet (p.20)")
+    }
+
+    @Test fun noDieWithoutAFriendByTheEnemyOrForAnEnemyWithinAnInchOfTheShooter() {
+        val log = ArrayList<String>()
+        fun game(enemy: Pos, friend: Pos, shooter: String = "scripture-guardian") = game(Board.open(24, 8), Triple(0, shooter, p(2, 2)), Triple(1, "azeb-skirmisher", enemy), Triple(0, "yeoman", friend), log = log)
+            .also { it.startTurn(SeededRng(1)); it.beginActivation(it.models[0]) }
+        fun dice(g: GameState, fire: () -> Unit) = heard(g).also { fire() }.count { it.title.startsWith("SHOOTING INTO MELEE") }
+        val scripture = data.weapon("vengeful-scripture")
+        val alone = game(p(9, 2), p(2, 6))
+        assertEquals(0, dice(alone) { alone.doShoot(alone.models[0], alone.models[1], scripture, SeededRng(2)) })
+        assertEquals(null, alone.intoMeleeWarning(alone.models[0], scripture, alone.models[1], 0))
+        val close = game(p(3, 2), p(4, 2))
+        assertEquals(0, dice(close) { close.doShoot(close.models[0], close.models[1], scripture, SeededRng(2)) }, "Mercenaries p.11")
+        val pistol = game(p(3, 2), p(4, 2), "yeoman+pistol")
+        assertEquals(0, dice(pistol) { pistol.doFight(pistol.models[0], pistol.models[1], data.weapon("pistol"), SeededRng(2)) }, "PISTOL in a Fight ACTION (Rulebook p.27)")
+        val far = game(p(9, 2), p(10, 2))
+        assertTrue(far.intoMeleeWarning(far.models[0], scripture, far.models[1], 0)!!.contains("Yeoman"))
+        assertEquals(1, dice(far) { far.doShoot(far.models[0], far.models[1], scripture, SeededRng(2)) }, "over 1\" away it rolls (p.20)")
     }
 
     // ---------- Free Strikes (p.18): any movement away, forced moves included ----------

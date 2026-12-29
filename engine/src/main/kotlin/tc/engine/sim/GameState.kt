@@ -1120,6 +1120,9 @@ class GameState(
             lines += tc.engine.rules.ExplainLine(Tr.t("game.rolled", "faces" to faces) + (if (s.dice.size > 2) " " + Tr.t("game.dice_in_brackets_are_dropped") else "") + (if (s.flatMod != 0) Tr.t("game.modifier", "v" to (if (s.flatMod > 0) "+" else ""), "flatMod" to s.flatMod) else "") + Tr.t("game.total", "total" to s.total))
             if (firstRolled) { lines += table; firstRolled = false }
             val injury = injuryStep(s)
+            // APP-273: the D6 of Shooting into Melee passes or fails nothing: one die and the rule, no chance to pass
+            if (s.label == "D6") return tc.engine.rules.ExplainSection(Tr.t("game.roll", "v" to Tr.each { s.labelText }), lines + tc.engine.rules.ExplainLine(Tr.t("game.into_melee_rule")), s.verdictText,
+                pool = tc.engine.rules.DicePool(1, 0), kind = SectionKind.ROLL, rolled = s.dice, kept = s.kept)
             val chance = if (injury) "" else " " + Tr.t("game.to_pass_before_rolling", "v" to tc.engine.rules.Explain.pct((if (silver) SuccessRoll.passWithSix(s.netDice) else SuccessRoll.passChance(s.netDice)).toDouble()))
             val title = if (merged) Tr.t("explain.rolled") else Tr.t("game.roll", "v" to Tr.each { s.labelText.lowercase().replaceFirstChar { it.uppercase() } })
             return tc.engine.rules.ExplainSection(title, lines, "${s.verdictText}$chance", pool = tc.engine.rules.DicePool((s.dice.size - kotlin.math.abs(s.netDice)).coerceAtLeast(1), s.netDice),
