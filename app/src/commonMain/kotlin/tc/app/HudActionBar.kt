@@ -109,8 +109,18 @@ internal fun barButtons(p: Prompt.PickAction, mode: MoveCtl, dashed: Boolean, in
         desc = Tr.t("ui.hud.bless.desc", "n" to boosts.blessNext, "max" to boosts.blessMax.coerceAtMost(BLESS_STEP_MAX))))
     if (boosts.silver > 0) add(BarButton("silver", "⚅", Tr.t("ui.hud.silver"), boosts.silver, selected = boosts.silverArmed, desc = Tr.t(if (boosts.silverArmed) "ui.game.silver.armed" else "ui.game.silver.arm", "n" to boosts.silver)))
     if (p.switchTo != null && switchName != null) add(BarButton("switch", "⇄", switchName))
-    val (endIcon, endLabel) = iconAndLabel(Tr.t("ui.hud.end"))
+    val (endIcon, endLabel) = iconAndLabel(Tr.t(if (p.command != null) "ui.hud.commandDone" else "ui.hud.end"))   // APP-269: "Done" closes the order, not the Activation
     add(BarButton("end", endIcon, endLabel))
+}
+
+/** APP-269: what goes on while a unit carries out an ACTION on another's order ("Slavemaster: Yoke Fiend moves"); null in an Activation. */
+internal fun commandText(p: Prompt.PickAction, view: ViewState): String? {
+    val rule = ruleName(p.commandRule ?: return null); val name = view.model(p.active.id)?.name ?: p.active.def.name
+    return when (p.command ?: return null) {
+        tc.engine.sim.Command.MOVE -> Tr.t("card.specials.moves", "spell" to rule, "v" to name)
+        tc.engine.sim.Command.FIGHT -> Tr.t("card.specials.command_fight", "spell" to rule, "model" to name)
+        tc.engine.sim.Command.SHOOT -> Tr.t("card.specials.command_shoot", "spell" to rule, "model" to name)
+    }
 }
 
 /** APP-128: the bar's buttons as [HudActionBar] shows them, so the screen can lay the bar out (and move the counter) before drawing it. */
