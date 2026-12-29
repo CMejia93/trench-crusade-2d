@@ -141,6 +141,16 @@ class LibraryStoreTest {
         assertEquals("https://x/a.pdf", b.url); assertEquals("00", b.sha256)
     }
 
+    @Test fun packedBooksAreTakenInOnceAndStayRemoved() {
+        add("Mercenaries-Compendium.pdf", "mine")
+        fun seed() = LibraryStore.seedBundled(ctx, { true }, listOf("Mercenaries-Compendium.pdf", "Trench-Pilgrims-Compendium.pdf", "catalog.json")) { "packed".byteInputStream() }
+        assertEquals(1, seed().books)
+        fun book(id: String) = LibraryStore.books(ctx).single { it.id == id }
+        assertEquals("mine", book("mercenaries").file!!.readText())
+        LibraryStore.delete(ctx, book("trench-pilgrims"))
+        assertEquals(0, seed().total); assertNull(book("trench-pilgrims").file)
+    }
+
     @Test fun theGalleryComposes() {
         rule.setContent { TcTheme { LibraryScreen({}, {}) } }
         rule.waitForIdle()

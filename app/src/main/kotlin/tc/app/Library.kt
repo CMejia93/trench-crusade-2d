@@ -87,7 +87,9 @@ fun LibraryScreen(onBack: () -> Unit, onOpen: (Book) -> Unit) {
         scope.launch { snack.showSnackbar(line, duration = SnackbarDuration.Long) }
     }
     LaunchedEffect(Unit) {
-        val r = withContext(Dispatchers.IO) { LibraryStore.drainInbox(ctx) }
+        busy = true; note = Tr.t("ui.library.importing")
+        val r = withContext(Dispatchers.IO) { LibraryStore.seedBundled(ctx) + LibraryStore.drainInbox(ctx) }
+        busy = false; note = ""
         if (r.total + r.bad.size > 0) report(r)
     }
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->

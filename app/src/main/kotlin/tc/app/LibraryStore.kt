@@ -136,6 +136,26 @@ object LibraryStore {
         return import(ctx, pdfsIn(entries).map { it.uri })
     }
 
+    /**
+     * Takes in the PDFs a private build packs under `assets/library/` (git ignores them, so a CI build has none): once each, never over a file already there, and not
+     * again after the player removes one. Call off the main thread.
+     */
+    fun seedBundled(
+        ctx: Context, readable: (File) -> Boolean = ::opens, names: List<String> = ctx.assets.list("library").orEmpty().toList(),
+        open: (String) -> InputStream = { ctx.assets.open("library/$it") },
+    ): ImportResult {
+        var r = ImportResult()
+        val all = catalog(ctx)
+        for (name in names.filter { it.endsWith(".pdf") }.sorted()) {
+            val book = match(all, name)
+            if (prefs(ctx).getBoolean("bundled:$name", false) || book != null && File(dir(ctx), "${book.id}.pdf").exists()) continue
+            val a = runCatching { put(ctx, name, open(name), readable = readable) }.getOrNull()
+            r = tally(r, name, a)
+            if (a != null) prefs(ctx).edit().putBoolean("bundled:$name", true).apply()
+        }
+        return r
+    }
+
     /** APP-65: where `tools/push_library.py` leaves PDFs: `/sdcard/Android/data/<applicationId>/files/library-inbox/` (needs no permission). */
     fun inbox(ctx: Context): File? = ctx.getExternalFilesDir("library-inbox")
     /** Takes every PDF left in the inbox into the Library and deletes it from there. Call off the main thread. */
