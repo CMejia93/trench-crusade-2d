@@ -63,3 +63,22 @@ Commits: `SIM: APP-271 what a model looks at, how far it is and which parts show
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-29T10:43:49-05:00 | 2026-12-29T11:13:57-05:00 | 30m | 743d97d0, 45763c8c | done; stale check: small drift |
+
+Started 2026-12-29T10:43:49-05:00 · Resolved 2026-12-29T11:13:57-05:00 · Elapsed 30m · Active 30m
+
+## Outcome (2026-12-29)
+
+**Intent.** Look from the eyes of any unit on the table, yours or not, at any moment of the match, and always read in the Eye view what is under the crosshair, how far it is and which parts of a model are seen.
+
+**Applied solution.** Engine (743d97d0): `Rangefinder.read` gives a `Reading` (`Model`, `Ground`, `Terrain`, `Smoke`, `Sky`) from an `EyeCamera`; `TerrainNames` names the piece; `EyeCamera` has `of`, `from` and `aimedAt` for any `ModelView`. App (45763c8c): 👁 View on the small panel, the full status and the wide window's unit sheet; `plateLines` and `drawAimAt` write the plate; V on the keyboard looks and comes back. Tests: `RangefinderTest` (12), `LookFromUnitTest` (3), `CrosshairTest` (2 more). Seen on the emulator, portrait and landscape: a friend behind boxes, terrain, the sky, and the plate while aiming, clear of the target row.
+
+**Differs from the plan.**
+- `Reading.Model`, not `Unit`, which would hide Kotlin's own.
+- A figure drawn as a coloured shape through a wall is not what the crosshair is on: the plate names the wall. "Line of Sight: none" is for a model whose picture the crosshair reaches while none of its nine points is seen.
+- A unit that moves while you look from it: the eyes stay until the move ends, then jump, so the table is not built anew at each step.
+- `SelectionTest` taps an enemy that no button of the open panel covers: in landscape the new button stands where it tapped.
+
+**For APP-272 and APP-275.** `eyeNow` in `GameScreen` is still only the aiming view; a look is `lookFrom` and `lookCam`, and `eyeDrawn` is whichever shows. While looking only V, Esc and Space work (`onKey`). The dots are `drawBodyPoints` in `HudTargets.kt`, given by `Reading.Model.points`.
+
+**Left out.** Nothing. **Phone test:** none; smoke step 17 of 07 says it.
