@@ -45,16 +45,16 @@ internal fun IconBtn(icon: String, onClick: () -> Unit, enabled: Boolean = true,
 
 @Composable
 internal fun TextButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, content: @Composable RowScope.() -> Unit) =
-    androidx.compose.material3.TextButton({ Sounds.tapped(); onClick() }, modifier, enabled, content = content)
+    androidx.compose.material3.TextButton({ Sounds.tapped(); onClick() }, modifier.focusRing(), enabled, content = content)
 
 @Composable
 internal fun Switch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifier: Modifier = Modifier, enabled: Boolean = true) =
-    androidx.compose.material3.Switch(checked, onCheckedChange?.let { f -> { on: Boolean -> Sounds.tapped(); f(on) } }, modifier, enabled = enabled)
+    androidx.compose.material3.Switch(checked, onCheckedChange?.let { f -> { on: Boolean -> Sounds.tapped(); f(on) } }, modifier.focusRing(), enabled = enabled)
 
 @Composable
 internal fun Checkbox(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifier: Modifier = Modifier, enabled: Boolean = true) =
-    androidx.compose.material3.Checkbox(checked, onCheckedChange?.let { f -> { on: Boolean -> Sounds.tapped(); f(on) } }, modifier, enabled)
+    androidx.compose.material3.Checkbox(checked, onCheckedChange?.let { f -> { on: Boolean -> Sounds.tapped(); f(on) } }, modifier.focusRing(), enabled)
 
 @Composable
 internal fun DropdownMenuItem(text: @Composable () -> Unit, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) =
-    androidx.compose.material3.DropdownMenuItem(text, { Sounds.tapped(); onClick() }, modifier, enabled = enabled)
+    androidx.compose.material3.DropdownMenuItem(text, { Sounds.tapped(); onClick() }, modifier.focusRing(), enabled = enabled)

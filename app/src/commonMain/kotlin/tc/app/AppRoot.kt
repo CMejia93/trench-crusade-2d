@@ -45,7 +45,7 @@ private val NO_FADE_SCREENS = setOf("play", "reader")
  */
 @Composable
 internal fun AppRoot(start: (NewMatch, (GameDriver) -> Unit) -> Unit, keeper: MatchKeeper = DeviceKeeper, other: @Composable (screen: String, go: (String) -> Unit) -> Unit) {
-    Surface(Modifier.fillMaxSize(), color = P.bg) {
+    Surface(Modifier.fillMaxSize().focusRingKeys(), color = P.bg) {
         var screen by remember { mutableStateOf(if (Holder.session != null) "play" else if (Online.now != null) "online" else if (Holder.campaign != null) "campaign" else "menu") }
         var session by remember { mutableStateOf(Holder.session) }
         var builderReturn by remember { mutableStateOf<String?>(null) }   // "play", "quick" or "online" when the builder was opened from a lobby

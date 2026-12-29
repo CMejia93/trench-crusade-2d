@@ -1,6 +1,18 @@
 @file:OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class, kotlin.js.ExperimentalWasmJsInterop::class)
 package tc.app
 
+import androidx.compose.foundation.focusable
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.runtime.withFrameNanos
+import kotlinx.browser.window
+import org.w3c.dom.events.KeyboardEvent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
@@ -63,6 +75,7 @@ private fun open() {
     Settings.loadFrom(LocalPrefs("options"))
     Settings.applyDefaultsToSetup(); Holder.defaultsApplied = true
     Sounds.out = WebSounds(Sounds.FILES)
+    watchPage()
     // no fonts from Google for a missing character (APP-175): the site brings its own
     ComposeViewport(document.body!!, configure = { fontFallbackUrl = null }) {
         val fonts = LocalFontFamilyResolver.current
@@ -71,6 +84,24 @@ private fun open() {
         LaunchedEffect(Unit) { loadFonts(fonts); ready = true; sayInstead("") }
         if (ready) WebRoot()
     }
+}
+
+/**
+ * APP-274: the page's own events, which a dialog of Compose gets too. The browser's Back goes back as the screen's ← does: one entry of history is added at
+ * the first click or key (browsers skip one made before that), and added again after each Back the app took; on the menu it leaves the page.
+ */
+private fun watchPage() {
+    var held = false
+    fun hold() { if (!held) { held = true; window.history.pushState(null, "") } }
+    document.addEventListener("pointerdown", { FocusRing.shown = false; hold() }, true)
+    document.addEventListener("keydown", { e ->
+        keyPressed = true
+        if ((e as KeyboardEvent).key == "Tab") FocusRing.shown = true
+        hold()
+    }, true)
+    window.addEventListener("popstate", {
+        if (held) { held = false; if (WebBack.back()) hold() else window.history.back() }
+    })
 }
 
 /** What the page does for the match screen: a stopped game is kept as the last crash, as on Android. */
@@ -126,7 +157,13 @@ internal fun WebRoot() {
             val web = keeper.web
             var error by remember { mutableStateOf<String?>(null) }
             var waiting by remember { mutableStateOf(false) }
-            Box(Modifier.fillMaxSize().background(P.bg)) {
+            // APP-274: Esc nothing under here used goes back; for that the page always has the focus somewhere in this box
+            val keys = remember { FocusRequester() }
+            var focused by remember { mutableStateOf(false) }
+            LaunchedEffect(focused) { if (!focused) { withFrameNanos {}; runCatching { keys.requestFocus() } } }
+            Box(Modifier.fillMaxSize().background(P.bg)
+                .onKeyEvent { e -> e.key == Key.Escape && e.type == KeyEventType.KeyDown && WebBack.back() }
+                .onFocusChanged { focused = it.hasFocus }.focusRequester(keys).focusable()) {
                 AppRoot(keeper = keeper, start = { m, begin -> if (!waiting) {
                     waiting = true
                     // BUILD-1: a campaign's warbands are no lists to join with: the Worker goes on with a match that has not begun

@@ -1,5 +1,15 @@
 package tc.app
 
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.gestures.ScrollableState
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -182,6 +192,40 @@ internal fun Modifier.mouseCamera(key: Any?, onZoom: (Float, Offset) -> Unit, on
 }
 
 private const val WHEEL_STEP = 1.15f
+
+/** APP-274: a one-line field: Enter confirms it, the first Esc only leaves it. [auto]: it takes the focus as it opens (a dialog on a PC). */
+@Composable
+internal fun Modifier.field(auto: Boolean = false, onEnter: () -> Unit): Modifier {
+    val focus = LocalFocusManager.current
+    val asked = remember { FocusRequester() }
+    if (auto && hasKeyboard()) LaunchedEffect(Unit) { runCatching { asked.requestFocus() } }
+    return onPreviewKeyEvent { e ->
+        val enter = e.key == Key.Enter || e.key == Key.NumPadEnter
+        if (!enter && e.key != Key.Escape) return@onPreviewKeyEvent false
+        if (e.type == KeyEventType.KeyDown) { if (enter) onEnter() else focus.clearFocus() }
+        true
+    }.focusRequester(asked)
+}
+
+/** APP-274: a plain wheel scrolls a sideways row while it can still move that way; after that it goes on to what is behind. */
+internal fun Modifier.wheelAcross(state: ScrollableState): Modifier = pointerInput(state) {
+    awaitPointerEventScope {
+        while (true) {
+            val e = awaitPointerEvent()
+            if (e.type != PointerEventType.Scroll) continue
+            val c = e.changes.firstOrNull() ?: continue
+            val dy = c.scrollDelta.y
+            if (c.isConsumed || dy == 0f || !(if (dy > 0) state.canScrollForward else state.canScrollBackward)) continue
+            state.dispatchRawDelta(dy.coerceIn(-1f, 1f) * WHEEL_ROW.toPx())
+            c.consume()
+        }
+    }
+}
+
+private val WHEEL_ROW = 64.dp
+
+/** A row that scrolls sideways, by a finger and by the wheel. */
+internal fun Modifier.scrollAcross(): Modifier = composed { val s = rememberScrollState(); wheelAcross(s).horizontalScroll(s) }
 
 /** How long the pointer rests on a rule or an item before its card shows. */
 internal const val HOVER_CARD_MS = 400L

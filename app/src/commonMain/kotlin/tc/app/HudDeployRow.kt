@@ -91,7 +91,8 @@ internal fun HudDeployRow(
             if (prompt.redeploy) AutoCard("✓", Tr.t("ui.hud.deploy.keep"), "hud-deploy-rest", onRest) else AutoCard("⚡", Tr.t("ui.hud.deploy.auto"), "hud-deploy-rest", onRest)
         }
         Row(Modifier.fillMaxWidth().weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            LazyRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            val across = rememberLazyListState()
+            LazyRow(Modifier.weight(1f).wheelAcross(across), state = across, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(prompt.remaining, key = { it.id }) { m ->
                     view.model(m.id)?.let { mv ->
                         DeployToken(mv, m, m == picked, dragging == m.id, { onPick(m) }, drag, offRow)
@@ -140,7 +141,7 @@ internal fun HudPickRow(
                 val info = list.layoutInfo
                 if (at >= 0 && info.visibleItemsInfo.none { it.index == at && it.offset >= 0 && it.offset + it.size <= info.viewportEndOffset }) list.animateScrollToItem(at)
             }
-            LazyRow(Modifier.weight(1f), state = list, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            LazyRow(Modifier.weight(1f).wheelAcross(list), state = list, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(models, key = { it.id }) { token(it) }
             }
             RowButton(go, "pick.activate", onActivate, Modifier.width(HudLayout.DEPLOY_REST_W))

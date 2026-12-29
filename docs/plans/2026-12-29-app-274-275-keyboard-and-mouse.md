@@ -108,3 +108,16 @@ APP-275, corrected in place before its first session: the camera moves with W A 
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (APP-274) | 2026-12-29T12:01:43-05:00 | 2026-12-29T13:02:00-05:00 | 1h | 516f9f98 | done |
+
+APP-274: Started Dec 29 12:01 PM · Resolved Dec 29 1:02 PM Lima · Elapsed 1h · Active 1h
+
+## Outcome APP-274 (2026-12-29)
+
+**Intent:** Esc, the browser's Back, the focus, Enter and the wheel work on every screen of the web page.
+
+**Applied solution:** as planned (516f9f98): `BackStack.kt` behind the web's `BackHandler`, Esc and the history entry in `Main.kt`, Esc pauses a match, `FocusRing.kt`, `Modifier.field` and `wheelAcross` in `Input.kt`. Tests: `BackStackTest`, `FocusRingTest`, `WheelAcrossTest`, `KeysTest`, and a step in `tools/test_web_browsers.mjs`; the Web workflow passed on the branch in Firefox, WebKit and Chromium. Also fixed there: the browser test still looked for Quick match on the menu, so the Web workflow had been failing on main.
+
+**Left out:** Back with a dialog open (APP-277, 06).
+
+**Phone test:** none.

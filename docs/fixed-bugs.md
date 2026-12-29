@@ -278,3 +278,7 @@ The two factions were worked out once from the first view, which on the web is s
 ## APP: APP-267 crater heaps drawn higher and wider than their Cover (fixed 2026-12-28)
 
 Heaps on the Mine Crater rose up to 16% over the height the rules give them and lay over the next cell. `upheaval` and `mound` in `TableMesh.kt` keep them at their height and inside their cell. Fixed with SIM-70 (done, 08).
+
+## BUILD: the Web workflow failed on every push to main (fixed 2026-12-29, with APP-274)
+
+`tools/test_web_browsers.mjs` pressed "Quick match" on the menu, where it no longer is, so the 3D table and sound steps failed and the site was not deployed. It now opens Single player first.

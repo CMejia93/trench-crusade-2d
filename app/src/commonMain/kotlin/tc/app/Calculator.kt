@@ -346,7 +346,7 @@ private fun GridView(st: CalculatorState, modifier: Modifier) {
                 Box(Modifier.width(side).fillMaxHeight().background(P.iron).padding(horizontal = 6.dp), contentAlignment = Alignment.CenterStart) {
                     FitText(name, maxSp = 12.sp, minSp = 9.sp, maxLines = 3, color = P.bone, fontWeight = FontWeight.Bold, style = TIGHT)
                 }
-                Box(Modifier.weight(1f).fillMaxHeight().clipToBounds().horizontalScroll(across)) {
+                Box(Modifier.weight(1f).fillMaxHeight().clipToBounds().wheelAcross(across).horizontalScroll(across)) {
                     Box(Modifier.width(CELL_W * st.models.size).fillMaxHeight()) {
                         for (c in first until minOf(first + inView, st.models.size)) key(c) {
                             Box(Modifier.offset(x = CELL_W * c).width(CELL_W).fillMaxHeight().padding(1.dp), contentAlignment = Alignment.Center) { content(c) }

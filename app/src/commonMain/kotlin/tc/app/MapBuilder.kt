@@ -11,7 +11,6 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridScope
@@ -152,7 +151,8 @@ private fun MapHome(device: Device, onBack: () -> Unit, onEdit: (MapLayout) -> U
         AlertDialog(
             onDismissRequest = { renaming = null },
             title = { Text(Tr.t("ui.maps.rename")) },
-            text = { OutlinedTextField(value = name, onValueChange = { name = it.take(40) }, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("maps.name")) },
+            text = { OutlinedTextField(value = name, onValueChange = { name = it.take(40) }, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("maps.name")
+                .field(auto = true) { if (name.isNotBlank()) { m.layout?.let { TableStore.save(device, it.with(name = name.trim()), m.state) }; renaming = null; refresh++ } }) },
             confirmButton = { TextButton(enabled = name.isNotBlank(), onClick = { m.layout?.let { TableStore.save(device, it.with(name = name.trim()), m.state) }; renaming = null; refresh++ }) { Text(Tr.t("ui.save")) } },
             dismissButton = { TextButton(onClick = { renaming = null }) { Text(Tr.t("ui.cancel")) } },
             containerColor = P.slate,
@@ -560,7 +560,7 @@ private fun SolidLook(st: MapBuilderState, modifier: Modifier) {
 @Composable
 private fun Palette(st: MapBuilderState, pane: PaneCtl, group: PieceGroup?, onGroup: (PieceGroup?) -> Unit, tall: Boolean, pieces: Boolean) {
     Column(Modifier.fillMaxSize().padding(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("maps.groups"), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.fillMaxWidth().scrollAcross().testTag("maps.groups"), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Chip(Tr.t("ui.maps.ground"), group == null, { st.hold(null); onGroup(null) }, modifier0 = Modifier.testTag("maps.group.ground"))
             for (g in PieceCatalog.palette.keys) Chip(Tr.t("ui.maps.group.${g.name.lowercase()}"), g == group, { onGroup(g) })
         }

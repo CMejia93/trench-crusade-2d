@@ -147,7 +147,7 @@ private fun RoomSetup(device: Device, relay: Relay, host: MutableState<Boolean>,
             TacticalButton(Tr.t("ui.online.host"), { hosting = true }, Modifier.weight(1f).testTag("online.host"), filled = hosting)
             TacticalButton(Tr.t("ui.online.join"), { hosting = false }, Modifier.weight(1f).testTag("online.join"), filled = !hosting)
         }
-        OutlinedTextField(name, { name = it.take(NAME_LENGTH) }, Modifier.fillMaxWidth().testTag("online.name"), singleLine = true, label = { Text(Tr.t("ui.online.name")) })
+        OutlinedTextField(name, { name = it.take(NAME_LENGTH) }, Modifier.fillMaxWidth().testTag("online.name").field { if (miss == null) go() }, singleLine = true, label = { Text(Tr.t("ui.online.name")) })
         PickWarband(st, open)
         TacticalButton("✎ " + Tr.t("ui.menu.builder"), { st.save(); OnlineStore.saveName(device, name.trim()); onOpenBuilder() }, Modifier.fillMaxWidth(), filled = false)
     }, {
@@ -158,7 +158,7 @@ private fun RoomSetup(device: Device, relay: Relay, host: MutableState<Boolean>,
             WhoCanJoin(anyone) { anyone = it; OnlineStore.saveAnyone(device, it) }
         } else {
             OpenRooms(relay, code.takeIf { picked }, lost, { r -> code = r.code; picked = true; lost = false; st.ducats = r.format.key }) { code = ""; picked = false; lost = true }
-            CodeField(code, type)
+            CodeField(code, type) { if (miss == null) go() }
             if (scan != null) TacticalButton(Tr.t("ui.online.scan"), scan, Modifier.fillMaxWidth().testTag("online.scan"), filled = false)
         }
         if (miss != null) Text(miss, color = P.amber, fontSize = 13.sp, fontWeight = FontWeight.Bold)
@@ -247,8 +247,8 @@ private fun RoomRow(r: OpenRoom, picked: Boolean, onPick: () -> Unit) {
 private const val LIST_MS = 10_000L
 
 @Composable
-private fun CodeField(code: String, set: (String) -> Unit) = OutlinedTextField(
-    code, { set(RoomCode.of(it)) }, Modifier.fillMaxWidth().testTag("online.code"), singleLine = true, label = { Text(Tr.t("ui.online.code")) },
+private fun CodeField(code: String, set: (String) -> Unit, onEnter: () -> Unit) = OutlinedTextField(
+    code, { set(RoomCode.of(it)) }, Modifier.fillMaxWidth().testTag("online.code").field(onEnter = onEnter), singleLine = true, label = { Text(Tr.t("ui.online.code")) },
     textStyle = androidx.compose.ui.text.TextStyle(fontSize = 22.sp, letterSpacing = 0.2.em, fontWeight = FontWeight.Bold, fontFamily = monoFont),
     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, autoCorrectEnabled = false),
 )

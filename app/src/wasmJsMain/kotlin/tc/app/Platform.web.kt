@@ -1,6 +1,13 @@
 @file:OptIn(kotlin.js.ExperimentalWasmJsInterop::class)
 package tc.app
 
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Canvas
@@ -259,7 +266,20 @@ internal actual fun rememberFigureSource(): FigureSource = SiteFigures
 internal actual val LoadDispatcher: CoroutineDispatcher = Dispatchers.Main
 
 @Composable
-internal actual fun BackHandler(enabled: Boolean, onBack: () -> Unit) {}
+internal actual fun BackHandler(enabled: Boolean, onBack: () -> Unit) {
+    val now by rememberUpdatedState(onBack)
+    val handler = remember { BackStack.Handler(enabled) { now() } }
+    SideEffect { handler.enabled = enabled }
+    DisposableEffect(handler) { val remove = WebBack.add(handler); onDispose { remove() } }
+}
+
+/** APP-274: the page's handlers of Esc and of the browser's Back. */
+internal val WebBack = BackStack()
+
+/** APP-274: a key was pressed: there is a keyboard, whatever the pointer says. */
+internal var keyPressed by mutableStateOf(false)
+
+private fun finePointer(): Boolean = js("window.matchMedia('(pointer: fine)').matches")
 
 @androidx.compose.runtime.Composable
-internal actual fun hasKeyboard(): Boolean = true
+internal actual fun hasKeyboard(): Boolean = keyPressed || androidx.compose.runtime.remember { finePointer() }

@@ -295,7 +295,7 @@ private fun ModelScreen(w: CampaignWarband, m: CampaignModel, onClose: () -> Uni
     fun done() { val n = name.trim().take(24).ifEmpty { null }; if (n != m.name) onName(n); onClose() }
     ScreenFrame(entry, ::done) {
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).testTag("camp.sheet"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(name, { name = it.take(24) }, Modifier.fillMaxWidth().testTag("camp.name"), label = { Text(Tr.t("ui.campaign.name")) }, singleLine = true)
+                OutlinedTextField(name, { name = it.take(24) }, Modifier.fillMaxWidth().testTag("camp.name").field { done() }, label = { Text(Tr.t("ui.campaign.name")) }, singleLine = true)
                 val d = m.def(data, w.variant)
                 Text(Tr.t("ui.campaign.sheet", "cost" to priceText(m.value, m.valueGlory), "xp" to m.xp, "scars" to m.scars), color = P.brass, fontSize = 13.sp)
                 @Composable fun group(label: String, ids: List<String>) {

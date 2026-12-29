@@ -3,7 +3,6 @@ package tc.app
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -315,9 +313,9 @@ internal fun HudTargetRow(
             if (onCancel != null || t.stage != TargetStage.TARGET) RowButton("target.back", "‹", Tr.t("ui.target.back"), onBack)
             Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.CenterStart) {
                 when (t.stage) {
-                    TargetStage.TARGET -> Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) { for (e in t.entries) TargetIcon(e, t.kind, view) { onPick(e.id) } }
+                    TargetStage.TARGET -> Row(Modifier.scrollAcross(), horizontalArrangement = Arrangement.spacedBy(5.dp)) { for (e in t.entries) TargetIcon(e, t.kind, view) { onPick(e.id) } }
                     TargetStage.AIM -> Text("◎ " + t.entry?.points.orEmpty().joinToString(" · ") { p -> p.name + (p.range?.let { " ≤ $it\"" } ?: "") }, color = P.gold, fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                    TargetStage.ACTION -> Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                    TargetStage.ACTION -> Row(Modifier.scrollAcross(), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
                         Picked(t, view, onInfo)
                         val labels = wayLabels(t.ways, caster)
                         t.ways.forEachIndexed { i, w -> WayChip(labels[i], w, { onChoose(w) }, { onRefused(w.cast?.blocked ?: Tr.t("ui.game.cast.notSim")) }) }
