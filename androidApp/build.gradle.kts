@@ -44,7 +44,7 @@ android {
 dependencies { implementation(project(":app")) }
 
 // APP-55b: a PC build packs the publisher's books into the Library when `local.properties` (never committed) names their folder, as in
-// tc.booksDir=C:/books. CI APKs carry none; release.yml writes this line when it has the BOOKS_TOKEN secret, from a private repo.
+// tc.booksDir=C:/books. CI APKs carry none; release.yml writes this line when an earlier release has books.
 val booksDir: String? = rootProject.file("local.properties").takeIf { it.exists() }
     ?.let { f -> Properties().apply { f.inputStream().use { load(it) } }.getProperty("tc.booksDir") }
 

@@ -115,3 +115,5 @@ Left to do: Christian's links (https, direct PDF) into `catalog.json`, with each
 Session 3 (2026-12-28): Christian asked for builds that ship with the PDFs and said the publisher has given permission. A PC build packs them when `local.properties` has `tc.booksDir=<folder>` (`androidApp/build.gradle.kts`); the Library takes them in once. CI builds and releases carry none: the repo is public and no PDF is committed. Never attach a PC build with books to a release.
 
 Session 4 (2026-12-29): Christian asked that GitHub releases include the PDFs, knowing the download is public (this replaces session 3's "releases carry none"). `release.yml` packs them from the private repo `CMejia93/trench-crusade-books` once the `BOOKS_TOKEN` secret exists; Christian creates both with `tools/setup-release-books.ps1`. No PDF is in this repo.
+
+Session 5 (2026-12-29): no git repo may hold the PDFs, so the private repo of session 4 is dropped (nothing was uploaded). `tools/release-with-books.ps1` makes the first release with books from the PC; `release.yml` then takes them from the newest release whose notes start "Books included."
