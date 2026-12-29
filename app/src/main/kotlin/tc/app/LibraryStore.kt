@@ -16,6 +16,8 @@ import java.security.MessageDigest
 /** One book of the Library (APP-55): a catalog entry, or a player's own PDF (`group` Extra). `file` is null while the PDF is not on this phone. */
 data class Book(
     val id: String, val title: String, val group: String, val version: String, val color: Int, val hints: List<String> = emptyList(), val file: File? = null,
+    /** APP-55b: where the book can be downloaded from, and the checksum of the printing the catalog knows; both from the catalog, both optional. */
+    val url: String? = null, val sha256: String? = null, val otherPrinting: Boolean = false,
 )
 
 /**
@@ -34,7 +36,8 @@ object LibraryStore {
         return (0 until a.length()).map { i ->
             val o = a.getJSONObject(i); val h = o.getJSONArray("fileHints")
             Book(o.getString("id"), o.getString("title"), o.getString("group"), o.getString("version"), android.graphics.Color.parseColor(o.getString("color")),
-                (0 until h.length()).map { h.getString(it) })
+                (0 until h.length()).map { h.getString(it) },
+                url = o.optString("url").ifEmpty { null }, sha256 = o.optString("sha256").ifEmpty { null })
         }
     }
     fun catalog(ctx: Context): List<Book> = parse(ctx.assets.open("library/catalog.json").bufferedReader().use { it.readText() })
@@ -50,7 +53,7 @@ object LibraryStore {
     /** Every catalog book, with its file when it was imported, then the player's other PDFs by name. */
     fun books(ctx: Context): List<Book> {
         val files = dir(ctx).listFiles { f -> f.name.endsWith(".pdf") }.orEmpty().associateBy { it.name.removeSuffix(".pdf") }
-        val listed = catalog(ctx).map { it.copy(file = files[it.id]) }
+        val listed = catalog(ctx).map { it.copy(file = files[it.id], otherPrinting = it.id in files && prefs(ctx).getBoolean("other:${it.id}", false)) }
         val ids = listed.map { it.id }.toSet()
         val extra = files.filterKeys { it !in ids }.map { (id, f) ->
             Book(id, prefs(ctx).getString("title:$id", null) ?: id.removePrefix("extra-").replace('-', ' '), EXTRA, "", EXTRA_COLOR, file = f) }
@@ -66,16 +69,15 @@ object LibraryStore {
     data class Added(val title: String, val extra: Boolean, val same: Boolean)
 
     /** Takes one PDF into the Library under `name`. Returns its title, or null when it cannot be opened (damaged, locked or not a PDF), and then nothing changes. */
-    fun add(ctx: Context, name: String, input: InputStream, readable: (File) -> Boolean = ::opens): String? = put(ctx, name, input, readable)?.title
+    fun add(ctx: Context, name: String, input: InputStream, readable: (File) -> Boolean = ::opens): String? = put(ctx, name, input, readable = readable)?.title
 
     /**
      * `add` with its details. APP-65: a copy identical to the file already kept (same length and SHA-256) is dropped, so the last page read and the cover stay.
      */
-    fun put(ctx: Context, name: String, input: InputStream, readable: (File) -> Boolean = ::opens): Added? {
-        val book = match(catalog(ctx), name)
+    fun put(ctx: Context, name: String, input: InputStream, book: Book? = match(catalog(ctx), name), readable: (File) -> Boolean = ::opens): Added? {
         val id = book?.id ?: ("extra-" + normal(name).ifEmpty { "document" })
         val title = book?.title ?: name.substringBeforeLast('.', name)
-        val tmp = File(dir(ctx), "$id.tmp")
+        val tmp = File.createTempFile("$id-", ".tmp", dir(ctx))
         try {
             input.use { i -> tmp.outputStream().use { i.copyTo(it) } }
             val to = File(dir(ctx), "$id.pdf")
@@ -87,6 +89,8 @@ object LibraryStore {
         cover(ctx, id).delete()
         val e = prefs(ctx).edit().remove("page:$id")
         if (book == null) e.putString("title:$id", title)
+        val known = book?.sha256
+        if (known != null) e.putBoolean("other:$id", !sha256(File(dir(ctx), "$id.pdf")).joinToString("") { "%02x".format(it) }.equals(known, ignoreCase = true)) else e.remove("other:$id")
         e.apply()
         return Added(title, book == null, false)
     }
@@ -138,7 +142,7 @@ object LibraryStore {
     fun drainInbox(ctx: Context, readable: (File) -> Boolean = ::opens): ImportResult {
         var r = ImportResult()
         for (f in inbox(ctx)?.listFiles { f -> f.isFile && isPdf(f.name, null) }.orEmpty().sortedBy { it.name }) {
-            val a = runCatching { f.inputStream().let { put(ctx, f.name, it, readable) } }.getOrNull()
+            val a = runCatching { f.inputStream().let { put(ctx, f.name, it, readable = readable) } }.getOrNull()
             r = tally(r, f.name, a)
             if (a != null) f.delete()
         }
@@ -149,7 +153,7 @@ object LibraryStore {
     }.getOrNull() ?: u.lastPathSegment?.substringAfterLast('/') ?: "document.pdf"
 
     /** Android's reader can open it and it has a page. */
-    private fun opens(f: File): Boolean = runCatching { withPdf(f) { it.pageCount > 0 } }.getOrDefault(false)
+    internal fun opens(f: File): Boolean = runCatching { withPdf(f) { it.pageCount > 0 } }.getOrDefault(false)
     private fun <T> withPdf(f: File, use: (PdfRenderer) -> T): T {
         val fd = ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY)
         try { val r = PdfRenderer(fd); try { return use(r) } finally { r.close() } } finally { runCatching { fd.close() } }
@@ -157,7 +161,7 @@ object LibraryStore {
 
     fun delete(ctx: Context, b: Book) {
         b.file?.delete(); cover(ctx, b.id).delete()
-        prefs(ctx).edit().remove("page:${b.id}").remove("title:${b.id}").apply()
+        prefs(ctx).edit().remove("page:${b.id}").remove("title:${b.id}").remove("other:${b.id}").apply()
     }
     fun copyTo(b: Book, out: OutputStream) { b.file!!.inputStream().use { i -> out.use { i.copyTo(it) } } }
     fun fileName(b: Book): String = (b.title + if (b.version.isEmpty()) "" else " ${b.version}").replace(Regex("[\\\\/:*?\"<>|]"), " ").trim() + ".pdf"
