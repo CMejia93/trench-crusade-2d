@@ -49,3 +49,14 @@ Commit: `SIM: SIM-71 Cover only from a piece in the way, as wide as the base (Ru
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-29T07:42-05:00 | 2026-12-29T08:14-05:00 | 32m | 8e4124a0 | done |
+
+Started 2026-12-29T07:42-05:00 · Resolved 2026-12-29T08:14-05:00 · Elapsed 32m · Active 32m
+
+## Outcome (2026-12-29)
+**Intent:** Cover only when a touched piece at least 1/2" high and as wide as the base hides part of the body (Rulebook p.19); standing on a piece is contact, not Cover by itself.
+**Applied solution:** as the steps: `Board.onCover` is gone; a model seen only over its cover needs the width too; `runWidth` goes on only within one piece or line; the AI and deployment no longer seek obstacles to stand on; `PROTOCOL` 32 (31 still opens). PR 375.
+**Tests:** six in `SightTest`, one in `CoverViewTest`, `ObstacleSqueezeTest`'s rubble test reversed. Three older tests had the target standing on its cover and now put it behind the piece (`AiValueTest`, `FactionGapsTest`, `RulebookV11Test`): the rule moved them, not a fault. `CourtSinTest` and `SimTest` green.
+**Measured, 400 AI games before and after, the same seeds (Mine Crater, the table with most rubble, and Crossroads), wins of side A:** 63.75% to 59.75%, 60.5% to 61.5%. Both within 5 points. Shots at a target in Cover: 24.8% to 13.4% and 9.6% to 9.4%.
+**Left out:** low walls and sandbags drawn narrower than their cells are SIM-69 (backlog).
+**Phone test:** none.
