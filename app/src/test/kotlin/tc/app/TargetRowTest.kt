@@ -261,6 +261,20 @@ class TargetRowTest {
         assertEquals(at to true, targetMarks(t.aim(at, listOf(way)), v).point)
     }
 
+    /** APP-268: your own unit picked (a spell with no target): it alone is framed; an enemy picked leaves the aim to frame the pair. */
+    @Test fun pickingYourOwnUnitFramesIt() {
+        val (s, pa) = activation()
+        val v = s.view
+        val (a, b) = v.models.filter { !it.mine }.map { it.id }
+        val me = pa.active.id
+        val cast = { id: Int -> CastView(Action.Cast("left-hand-path", id, 2), "Left-Hand Path", 2) }
+        val t = Targeting(TargetKind.CASTS, listOf(TargetEntry(a, casts = listOf(cast(a))), TargetEntry(b, casts = listOf(cast(b))), TargetEntry(me, casts = listOf(cast(-1)))))
+        assertEquals(listOf(a, b, me), targetMarks(t, v).frame)
+        assertEquals(listOf(me), targetMarks(t.pick(me), v).frame)
+        assertEquals("and says so: the camera moves even when it was the only one framed", listOf(false, true), listOf(targetMarks(t, v).own, targetMarks(t.pick(me), v).own))
+        assertEquals(null, targetMarks(t.pick(a), v).frame)
+    }
+
     /** APP-189: with a gun and nobody in reach, Attack still opens: it says there is no target, and there is nothing to confirm. */
     @Test fun attackWithNoTargetShowsTheRangesOnly() {
         val (s, pa) = activation()

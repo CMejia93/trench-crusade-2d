@@ -487,15 +487,16 @@ internal fun HdBoardPane(
         val shot = CameraDirector.forAim(a, t); val bands = latestInsets()
         turnTo(shot, bands)
     }
-    // APP-182: choosing a target: the active model and all of them, from where most of them show
-    LaunchedEffect(targets?.frame) {
+    // APP-182: choosing a target: the active model and all of them, from where most of them show; APP-268: the active one alone once it is picked, the view not turned
+    LaunchedEffect(targets?.frame, targets?.own) {
         val ids = targets?.frame?.takeIf { it.isNotEmpty() } ?: return@LaunchedEffect
         if (!Settings.cameraFollow) return@LaunchedEffect
         repeat(2) { androidx.compose.runtime.withFrameNanos { } }   // the row has been laid out
         val v = latestView
         val a = v.models.firstOrNull { it.id == v.activeId } ?: return@LaunchedEffect
         if (paneW <= 0f || paneH <= 0f) return@LaunchedEffect
-        turnTo(CameraDirector.forTargets(a, v.models.filter { it.id in ids && it.pos.x >= 0 }), latestInsets())
+        if (ids == listOf(a.id)) frame(CameraDirector.forPrompt(a), bands = latestInsets())
+        else turnTo(CameraDirector.forTargets(a, v.models.filter { it.id in ids && it.pos.x >= 0 }), latestInsets())
     }
     // APP-95: placing your models starts from behind your zone, facing the opponent's, once; later the view is the player's
     var deployShown by remember { mutableStateOf(false) }

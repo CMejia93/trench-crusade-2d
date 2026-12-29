@@ -1539,14 +1539,15 @@ internal fun BoardPane(
             moveTo(tc.engine.play.CameraDirector.forAim(a, t), bands = latestInsets())
         }
 
-        // APP-182: choosing a target: the active model and all of them.
-        LaunchedEffect(targets?.frame) {
+        // APP-182: choosing a target: the active model and all of them; APP-268: the active one alone once it is picked.
+        LaunchedEffect(targets?.frame, targets?.own) {
             val ids = targets?.frame?.takeIf { it.isNotEmpty() } ?: return@LaunchedEffect
             if (!Settings.cameraFollow) return@LaunchedEffect
             repeat(2) { androidx.compose.runtime.withFrameNanos { } }   // the row has been laid out
             val v = latestView
             val a = v.models.firstOrNull { it.id == v.activeId } ?: return@LaunchedEffect
-            moveTo(tc.engine.play.CameraDirector.forTargets(a, v.models.filter { it.id in ids && it.pos.x >= 0 }), bands = latestInsets())
+            val shot = if (ids == listOf(a.id)) tc.engine.play.CameraDirector.forPrompt(a) else tc.engine.play.CameraDirector.forTargets(a, v.models.filter { it.id in ids && it.pos.x >= 0 })
+            moveTo(shot, bands = latestInsets())
         }
 
         // Previewing a unit: frame it together with every enemy it could target.

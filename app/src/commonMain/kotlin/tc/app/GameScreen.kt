@@ -926,18 +926,23 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     val activation = remember { arrayOfNulls<Pair<Int, Int>>(1) }   // APP-253: the last Activation of yours the camera went to: its number and its model
     val stoodOn = remember { arrayOfNulls<Int>(1) }                 // APP-253: the model the camera was locked on just before
     val lastSeen = remember { intArrayOf(-1, -1) }   // APP-187: the Turn and the Activation at your last choice (with animations off nothing plays that would set `theirTurn`)
+    val spellMoved = remember { booleanArrayOf(false) }              // APP-268: a spell of yours has asked where its model goes
     LaunchedEffect(play?.fx?.id) { play?.fx?.let { if (it.byAi && !it.reaction) theirTurn[0] = true } }
     LaunchedEffect(prompt, acting) {
         if (acting || prompt === Prompt.Watching || prompt === Prompt.Starting) return@LaunchedEffect
         val passed = theirTurn[0] || view.turn != lastSeen[0] || view.activationNo > lastSeen[1]
         val go = CameraFocus.moves(prompt, asked[0], passed)
         asked[0] = prompt
+        if (prompt is Prompt.ChooseCell && prompt.card.spellMove) spellMoved[0] = true
+        if (prompt is Prompt.PickModel) spellMoved[0] = false
         if (prompt is Prompt.PickModel || prompt is Prompt.PickAction) { theirTurn[0] = false; lastSeen[0] = view.turn; lastSeen[1] = view.activationNo }
-        // APP-253: an Activation of yours starts: the camera goes to its model once, unless it is there already
+        // APP-253: an Activation of yours starts: the camera goes to its model once, unless it is there already;
+        // APP-268: and to where it now stands after a spell that moved it, which no walk shows
         if (prompt is Prompt.PickAction) {
             val now = view.activationNo to prompt.active.id; val starts = CameraFocus.starts(now, activation[0], stoodOn[0])
             activation[0] = now
-            if (starts && Settings.cameraFollow) view.model(prompt.active.id)?.takeIf { it.pos.x >= 0 }?.let { cam.show(tc.engine.play.CameraDirector.forPrompt(it)) }
+            val landed = spellMoved[0]; spellMoved[0] = false
+            if ((starts || landed) && Settings.cameraFollow) view.model(prompt.active.id)?.takeIf { it.pos.x >= 0 }?.let { cam.show(tc.engine.play.CameraDirector.forPrompt(it)) }
         }
         if (!go) return@LaunchedEffect
         // the 2D map starts on the whole field: before it is laid out the camera looks at the middle
