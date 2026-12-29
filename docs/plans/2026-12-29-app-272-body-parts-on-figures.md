@@ -12,7 +12,7 @@ A sheet is one flat picture with the weapon, banner, hands and feet painted in. 
 ## Decided
 - **Counts:** head, torso (shoulders and arms down to the wrist with it), legs down to the ankle, and wings, tails and horns that are the creature's own. Worn clothes, armour and helmets count with the part they cover.
 - **Does not count (Rulebook p.15):** the base, hands or claws, feet or paws, and anything carried or attached: weapons, bayonets, shields, banners and poles, candles, crowns of flame, books, packs.
-- The arms, wings, tails, horns and worn clothes are this plan's reading of "any part of the target model"; the book does not list them. Christian can change one with a word: it is data.
+- The arms, wings, tails, horns and worn clothes are this plan's reading of "any part of the target model"; the book does not list them. Confirmed by Christian (2026-12-29), with shields and packs not counting.
 - **The picture explains, the rules decide.** Line of Sight stays on the nine points (`Sight.BODY`). When they say it is not seen, nothing is marked.
 
 ## Steps, commit 1: the parts
