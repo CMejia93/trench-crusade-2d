@@ -1,3 +1,6 @@
+import java.util.Properties
+import javax.inject.Inject
+
 // BUILD-36: what the phone installs: the manifest, the icon, the version, the signing and the APK. All the code is in :app.
 plugins { id("com.android.application") }
 
@@ -39,3 +42,20 @@ android {
 }
 
 dependencies { implementation(project(":app")) }
+
+// APP-55b: a PC build packs the publisher's books into the Library when `local.properties` (never committed) names their folder, as in
+// tc.booksDir=C:/books. CI has no such line, so its APKs and every release carry none: never publish an APK that does.
+val booksDir: String? = rootProject.file("local.properties").takeIf { it.exists() }
+    ?.let { f -> Properties().apply { f.inputStream().use { load(it) } }.getProperty("tc.booksDir") }
+
+abstract class PackBooks : DefaultTask() {
+    @get:InputFiles abstract val books: ConfigurableFileCollection
+    @get:OutputDirectory abstract val assets: DirectoryProperty
+    @get:Inject abstract val files: FileSystemOperations
+    @TaskAction fun pack() { files.sync { from(books); into(assets.dir("library")) } }
+}
+
+if (booksDir != null) {
+    val pack = tasks.register<PackBooks>("packBooks") { books.from(fileTree(booksDir) { include("*.pdf") }) }
+    androidComponents.onVariants { it.sources.assets?.addGeneratedSourceDirectory(pack, PackBooks::assets) }
+}
