@@ -71,6 +71,8 @@ class MapLayout(
 object Maps {
     /** SCENARIOS-5: 24" of table between the Deployment Zones, plus 6" of zone on each side: a 36" square (Rulebook p.79, p.93, p.96, p.98). */
     const val ZONE = 6
+    /** Rulebook p.93, Trench Raider: how many inches long a Trench section is at least. */
+    private const val MIN_SECTION = 6
     const val PLAY = 24
     const val W = PLAY + 2 * ZONE
     const val H = 36
@@ -279,6 +281,14 @@ object Maps {
         }
     }
 
+    /** Every straight run of [MIN_SECTION]" or more in [cells], along a column or a row, each as long as it goes. */
+    internal fun straightRuns(cells: Set<Pos>): List<List<Pos>> = cells.sortedWith(compareBy({ it.x }, { it.y })).flatMap { c ->
+        listOf(0 to 1, 1 to 0).mapNotNull { (dx, dy) ->
+            if (Pos(c.x - dx, c.y - dy) in cells) null
+            else generateSequence(c) { Pos(it.x + dx, it.y + dy) }.takeWhile { it in cells }.toList().takeIf { it.size >= MIN_SECTION }
+        }
+    }
+
     fun board(l: MapLayout): Board {
         val n = l.w * l.h
         val t = Array(n) { Terrain.OPEN }; val ht = IntArray(n); val ob = IntArray(n); val lk = Array(n) { Look.NONE }
@@ -334,6 +344,10 @@ object Maps {
             if (s.of.central) require(s.piece.isPointSymmetric) { "${l.id}: ${s.piece.name} is not symmetric" }
             paint(s.piece, s.x, s.y, s.id, s.pairId, s.marker, s.onTopOf)
         }
+        // SCENARIOS-38: trenches dug by a plan ([BattlefieldSets]) bend and join, so they name no row or column of their own: each straight run of their dug
+        // cells is a Trench section (Rulebook p.93), across two pieces that meet too
+        sections += straightRuns(drafts.filter { it.piece.featureKind == FeatureKind.TRENCH_CORRIDOR && it.piece.sectionRow == null && it.piece.sectionCol == null }
+            .flatMapTo(HashSet()) { d -> d.cells.filter { it.up == 0 && t[it.y * l.w + it.x] == Terrain.TRENCH && ht[it.y * l.w + it.x] < 0 } })
         // SCENARIOS-5 P3: a book-deep zone (6") is dug as a trench (Rulebook p.31, p.77). SCENARIOS-12: the whole zone is its corridor, behind a parapet
         // added past the zone below. The trench breaks at two 3" gaps a quarter of the way in from each end, where models walk out on level ground, and on
         // the rows where a piece other than small scatter stands in either zone; scatter stands in the corridor ([isCorridorScatter]). A run under 6" stays open ground

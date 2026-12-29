@@ -21,11 +21,11 @@ object BattlefieldSets {
         }
         return c.build(name, kind = kind)
     }
-    /** A trench by its plan: each digit how many inches the cell is dug. */
-    private fun works(name: String, vararg rows: String, section: Int? = null): Piece {
+    /** A trench by its plan: each digit how many inches the cell is dug. Its Trench sections are its straight runs ([Maps.straightRuns]). */
+    private fun works(name: String, vararg rows: String): Piece {
         val c = Canvas(rows.maxOf { it.length }, rows.size)
         for ((y, r) in rows.withIndex()) for ((x, ch) in r.withIndex()) if (ch != '.') c.put(x, y, Terrain.TRENCH, -ch.digitToInt())
-        return c.build(name, "Trench dug 3\" below the table", kind = FeatureKind.TRENCH_CORRIDOR, sectionCol = section)
+        return c.build(name, "Trench dug 3\" below the table", kind = FeatureKind.TRENCH_CORRIDOR)
     }
     /** Raised ground by its [heights], sandbagged unless [dress] says stone; [marks]: `S` a 1" parapet of sandbags on it, `W` one of stone, `L` a ladder up its side. */
     private fun raised(name: String, heights: List<String>, marks: List<String>, kind: FeatureKind = FeatureKind.RAISED_GROUND, dress: Dress = Dress.STRONGPOINT): Piece {
@@ -104,8 +104,8 @@ object BattlefieldSets {
         "shell-holes-12" to { ground("Shell holes", ".~~.", "~~~~", kind = FeatureKind.CRATER_FIELD) },
         "fort-stores" to { ground("Fort stores", "CB") },
         "fort-stores-2" to { ground("Fort stores", "B", "B") },
-        "cut-trench-north" to { works("Cut trench, north", "11..", "22..", "33..", "33..", "3333", "3333", "..33", "..22", "..11", section = 0) },
-        "cut-trench-south" to { works("Cut trench, south", "..11", "..22", "..33", "3333", "3333", "33..", "33..", "22..", "11..", section = 0) },
+        "cut-trench-north" to { works("Cut trench, north", "11..", "22..", "33..", "33..", "3333", "3333", "..33", "..22", "..11") },
+        "cut-trench-south" to { works("Cut trench, south", "..11", "..22", "..33", "3333", "3333", "33..", "33..", "22..", "11..") },
         "pumping-house" to { TP.building("Pumping house", listOf("44.434", "4....3", "1.....", "4....1", ".....4", "44r.44"), floor = Pavement.COBBLES).with(dress = Dress.FACTORY) },
         "ruined-chapel" to { TP.building("Ruined chapel", listOf("44444", "4...4", "1...1", "4...4", "4....", "1...1", "4...4", "4.r.4")).with(dress = Dress.CHURCH) },
         "dugout-roof-2" to { raised("Dugout roof", listOf(".333", "3333", "3333", "333."), listOf(".S.S", "...S", "L..S", ".L..")) },
