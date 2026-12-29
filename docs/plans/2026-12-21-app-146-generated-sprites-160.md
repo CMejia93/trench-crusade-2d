@@ -240,6 +240,9 @@ Rule 1 came after the 3/4 figures were drawn, so ask him before drawing more 3/4
 
 **Traps:** draw small crosses with `paint.pixel_cross`: a turned one came out hooked at 160 px and looked like a swastika. Each faction's own melee weapon must name its `strike`. The body part snapshots were never copied to the PC; `snapshots.py` (needs pymupdf) makes them again from the PDFs, outside the repo.
 
+## Amendment (2026-12-29, APP-272)
+APP-272 marks on each figure the parts that can be targeted (Rulebook p.15), from `app/src/main/assets/sprites/body-parts.json`, in the pixels of the idle row's first frame. Once it is in, every new 160 px sheet also writes its own entry there, from the parts it is assembled of (step 4): head, torso, legs, and wings or tail; never hands, feet, weapons or what is carried. `BodyPartsTest` fails without it.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
