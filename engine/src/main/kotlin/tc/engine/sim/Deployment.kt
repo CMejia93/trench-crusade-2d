@@ -111,7 +111,8 @@ object Deployment {
             val depth = if (left) p.x - g.board.fieldLeft else g.board.fieldRight - p.x          // 0 = back edge (the battlefield's), zone depth - 1 = frontmost column
             var s = if (backRanks(m)) -Math.abs(depth - back) * 1.0 else depth * 1.0
             if (backRanks(m) && p.up != 0) s += 1.5                                            // MOVE-17: a deck to shoot from
-            if (backRanks(m) && g.board.at(p).let { it == Terrain.COVER || it == Terrain.BLOCKER }) s += 1.5
+            // SIM-71: beside a piece that rises on the enemy's side, not on it
+            if (backRanks(m)) { val q = Pos(p.x + if (left) 1 else -1, p.y); if (g.board.inBounds(q) && Sight.rises(g.board, q, g.standHeight(p, m).toDouble())) s += 1.5 }
             // SCENARIOS-5 P3: the zone trench's corridor, behind its bank, before the open gaps; SCENARIOS-12 P1: no bank in the zone now, so a shooter
             // takes the corridor's front column, right behind the parapet
             if (backRanks(m)) { if (onZoneTrench(g.board, p) && depth == deep - 1 && behindParapet(g.board, p, left)) s += 6.0 }
@@ -313,7 +314,7 @@ object Deployment {
             var threat = 0.0
             for (f in foes) if (g.gapIn(m, p, f, f.pos) <= reach) threat += g.aiWorth(f) / top * (if ("ELITE" in f.def.keywords || "LEADER" in f.def.keywords) 1.5 else 1.0)
             val seen = shooters.count { f -> g.seesAt(f, f.pos, m, p) }
-            val cover = g.board.at(p).let { it == Terrain.COVER || it == Terrain.BLOCKER } || g.board.neighbors(p).any { g.board.at(it) == Terrain.BLOCKER || g.board.at(it) == Terrain.WALL }
+            val cover = g.board.neighbors(p).any { g.board.at(it) == Terrain.COVER || g.board.at(it) == Terrain.BLOCKER || g.board.at(it) == Terrain.WALL }
             val near = foes.minOf { g.gapIn(m, p, it, it.pos) }
             wThreat * threat - wSafe * 0.5 * seen + (if (cover) 0.4 else 0.0) - 0.02 * near + wObj * aiObjectiveValue(g, m, p) + rng.nextInt(1000) / 4000.0
         } ?: aiChoose(g, m, rng)

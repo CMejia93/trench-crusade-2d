@@ -112,7 +112,7 @@ class RulebookV11Test {
     }
 
     // ---------- Defended Obstacle (p.21): cover in melee ----------
-    @Test fun aMeleeTargetStandingOnCoverIsHardertoHitByOneDice() {
+    @Test fun aMeleeTargetBehindAnObstacleIsHarderToHitByOneDice() {
         val w = 12; val h = 5
         val cells = MutableList(w * h) { Terrain.OPEN }.also { it[2 * w + 6] = Terrain.COVER }
         val obst = MutableList(w * h) { 0 }.also { it[2 * w + 6] = 1 }
@@ -121,11 +121,11 @@ class RulebookV11Test {
             val a = g.models[0]
             val melee = data.weaponsOf(a.def).first { it.kind == tc.engine.data.WeaponKind.MELEE }
             val ctx = g.attackContext(a, melee, g.models[1])
-            assertEquals(target == p(6, 2), ctx.targetInCover)
+            assertEquals(target == p(6, 3), ctx.targetInCover)
             return cache.get(ctx).first.spec.hitNet
         }
         // P4: the open target stands straight below the attacker; at (6,3) the crate touches its base and hides one leg (p.19 partial Line of Sight).
-        assertEquals(hitNet(p(5, 3)) - 1, hitNet(p(6, 2)), "Defended Obstacle: -1 DICE")
+        assertEquals(hitNet(p(5, 3)) - 1, hitNet(p(6, 3)), "Defended Obstacle: -1 DICE")
     }
 
     // ---------- Shooting into Melee (p.20) ----------

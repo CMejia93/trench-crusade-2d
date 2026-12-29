@@ -209,6 +209,69 @@ class SightTest {
         assertTrue(g.sees(g.models[0], g.models[1])); assertTrue(g.inCover(g.models[0], g.models[1])); assertTrue(g.inCover(g.models[1], g.models[0]))
     }
 
+    /** SIM-71: a 3 by 3 heap of rubble (cells 9-11, 4-6) with the target on its middle; `front` is a column of 2" sandbags on its west side. */
+    private fun heap(front: Boolean): Board = board((9..11).flatMap { x -> (4..6).map { y -> p(x, y) to (Terrain.COVER to 1) } }.toMap() +
+        if (front) column(9, Terrain.COVER, 2) else emptyMap())
+    private val fourSides = listOf(p(2, 5), p(18, 5), p(10, 0), p(10, 10))
+    private fun from(b: Board, at: Pos, target: Pos = p(10, 5), id: String = "azeb-skirmisher"): GameState =
+        game(b, Triple(0, "azeb-skirmisher", at), Triple(1, id, target))
+    private fun covered(g: GameState) = g.inCover(g.models[0], g.models[1])
+
+    @Test fun `p19 a model standing on rubble in plain view has no Cover`() {
+        for (at in fourSides) assertFalse(covered(from(heap(false), at)), "from $at")
+    }
+
+    @Test fun `p19 sandbags rising over the feet of a model on rubble give Cover from their side only`() {
+        for (at in fourSides) assertEquals(at == fourSides[0], covered(from(heap(true), at)), "from $at")
+    }
+
+    @Test fun `p19 a line of sandbags covers from across it, not along it or behind the target`() {
+        val b = board(column(9, Terrain.COVER, 1))
+        assertTrue(covered(from(b, p(2, 5))))
+        for (at in listOf(p(10, 0), p(10, 10), p(18, 5))) assertFalse(covered(from(b, at)), "from $at")
+    }
+
+    /** SIM-71: a 50mm base on 1" of ground, seen only by looking over a 1" barrel `cells` wide, on the same ground. */
+    private fun overBarrel(vararg cells: Pos): GameState {
+        val w = 20; val h = 11
+        fun at(i: Int) = Pos(i % w, i / w)
+        val b = Board(w, h, List(w * h) { if (at(it) in cells) Terrain.COVER else Terrain.OPEN }, List(w * h) { if (at(it) in cells || at(it).x >= 10) 1 else 0 },
+            obstacles = List(w * h) { if (at(it) in cells) 1 else 0 })
+        val g = game(b, Triple(0, "azeb-skirmisher", p(4, 5)), Triple(1, "lion-of-jabir", p(10, 5)))
+        g.models[1].at = Pt(1099, 550)
+        return g
+    }
+
+    @Test fun `p19 a 50mm base seen only over one 1 inch barrel is seen but has no Cover, over a wider one it has`() {
+        val one = overBarrel(p(9, 5))
+        assertEquals(Sight.View.PARTIAL, one.view(one.models[0], one.models[1]))
+        assertFalse(covered(one))
+        assertTrue(covered(overBarrel(p(9, 4), p(9, 5))))
+    }
+
+    /** SIM-71: two 1" pieces side by side, or one 2" piece, in front of the target. */
+    private fun pieces(one: Boolean): Board {
+        val w = 20; val h = 11
+        fun at(i: Int) = Pos(i % w, i / w)
+        val cells = listOf(p(9, 5), p(9, 6))
+        val features = (if (one) listOf(cells) else cells.map { listOf(it) }).mapIndexed { i, c -> TerrainFeature("c$i", FeatureKind.CRATER_FIELD, "c$i", c.toSet()) }
+        return Board(w, h, List(w * h) { if (at(it) in cells) Terrain.COVER else Terrain.OPEN }, obstacles = List(w * h) { if (at(it) in cells) 1 else 0 }, features = features)
+    }
+
+    @Test fun `p19 two narrow pieces side by side do not add up to a wide one`() {
+        fun covers(one: Boolean, id: String): Boolean { val g = from(pieces(one), p(2, 5), id = id); g.models[1].at = Pt(1000 + (g.rad(g.models[1]) * 100).toInt() + 1, 600); return covered(g) }
+        assertTrue(covers(false, "azeb-skirmisher")); assertFalse(covers(false, "lion-of-jabir")); assertTrue(covers(true, "lion-of-jabir"))
+    }
+
+    @Test fun `p19 a gun battery and a cache on rubble in plain view have no Cover`() {
+        val g = from(heap(false), p(2, 5))
+        g.batteries += GameState.Battery(0); g.placeBattery(g.batteries[0], p(2, 5))
+        assertFalse(g.batteryCover(g.batteries[0], g.models[1]))
+        val cache = g.sceneMarker(SceneMarkerKind.CACHE, 1, Pt.centreOf(p(10, 5)))
+        val gun = data.weaponsOf(g.models[0].def).first { it.kind == tc.engine.data.WeaponKind.RANGED }
+        assertFalse(g.cacheContext(g.models[0], gun, cache).targetInCover)
+    }
+
     @Test fun `p15 the points on the ground and the Eye view agree`() {
         val g = overLip(nest(), "janissary", 6.0); val m = g.models[0]
         assertTrue(g.seesPoint(m, p(12, 5)), "over the sandbags")

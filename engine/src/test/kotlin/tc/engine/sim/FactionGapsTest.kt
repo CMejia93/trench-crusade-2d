@@ -25,7 +25,7 @@ class FactionGapsTest {
         val trooper = data.model("yeoman")
         val alba = trooper.copy(abilities = trooper.abilities + "rampant-charge")
         for ((attacker, covered) in listOf(trooper to true, alba to false)) {
-            val models = listOf(ModelState(0, 0, 0, attacker, p(9, 5)), ModelState(1, 1, 1, data.model("yeoman"), p(10, 5)))
+            val models = listOf(ModelState(0, 0, 0, attacker, p(9, 5)), ModelState(1, 1, 1, data.model("yeoman"), p(11, 5)))
             val g = GameState(data, rubble(), models, 5, cache, ArrayList())
             g.startTurn(SeededRng(1)); g.beginActivation(models[0])
             val melee = data.weaponsOf(attacker).firstOrNull { it.kind == WeaponKind.MELEE } ?: data.weapons.getValue("bayonet")

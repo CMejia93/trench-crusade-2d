@@ -369,7 +369,7 @@ class Board(
 
     /**
      * Whether the line of the obstacle on [p] goes on `dx`, `dy` from it, as it is drawn: the same look in the same piece; SCENARIOS-18: for sandbags also another
-     * piece's, of the same height, so strips and corners laid end to end are one line. Only drawing asks this: a piece stays a piece to the rules.
+     * piece's, of the same height, so strips and corners laid end to end are one line. Drawing asks this, and SIM-71: [Sight] measures the width of such a line as one piece.
      */
     fun lineGoesOn(p: Pos, dx: Int, dy: Int): Boolean {
         val q = p.step(dx, dy)
@@ -628,15 +628,6 @@ class Board(
         for (c in mid) if (coverAt(c) && cheb(c, target) <= reach) candidates += c
         for (c in candidates) if (coverWidth(c, nx, ny) + 1e-9 >= width) return true
         return false
-    }
-
-    /** Cover from standing on a cover obstacle cell (barrels, rubble) whose connected run is, across the line of fire, at least the base's width. */
-    fun onCover(attacker: Pos, target: Pos, baseMm: Int): Boolean {
-        if (!isCover(at(target))) return false
-        val dx = (target.x - attacker.x).toDouble(); val dy = (target.y - attacker.y).toDouble()
-        val len = Math.hypot(dx, dy)
-        val nx = if (len == 0.0) 1.0 else -dy / len; val ny = if (len == 0.0) 0.0 else dx / len
-        return coverWidth(target, nx, ny) + 1e-9 >= baseMm / 25.4
     }
 
     /** How wide, across the direction (nx, ny), the connected run of cover cells through `start` is, in inches. */

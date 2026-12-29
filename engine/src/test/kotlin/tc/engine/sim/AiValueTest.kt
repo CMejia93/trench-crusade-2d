@@ -17,9 +17,10 @@ class AiValueTest {
     private fun bare(key: String) = data.model(key).copy(weapons = emptyList(), gear = emptyList())
 
     /** A 40" by 20" table, open but for [solid]; the first model is Activated. */
-    private fun game(vararg ms: Triple<Int, tc.engine.data.ModelDef, Pos>, solid: Map<Pos, Terrain> = emptyMap()): GameState {
+    private fun game(vararg ms: Triple<Int, tc.engine.data.ModelDef, Pos>, solid: Map<Pos, Terrain> = emptyMap(), ob: Int = 0): GameState {
         val slots = IntArray(2)
-        val board = Board(40, 20, List(40 * 20) { i -> solid[p(i % 40, i / 40)] ?: Terrain.OPEN })
+        val board = Board(40, 20, List(40 * 20) { i -> solid[p(i % 40, i / 40)] ?: Terrain.OPEN },
+            obstacles = if (ob == 0) null else List(40 * 20) { i -> if (p(i % 40, i / 40) in solid) ob else 0 })
         val g = GameState(data, board, ms.mapIndexed { i, (s, def, pos) -> ModelState(i, s, slots[s]++, def, pos) }, 5, TestShared.cache, ArrayList())
         g.startTurn(SeededRng(1)); g.beginActivation(g.models[0])
         return g
@@ -83,7 +84,7 @@ class AiValueTest {
         val open = p(4, 4); val cover = p(4, 6)
         val careful = HeuristicAi(Personality.DEFENSIVE)
         for (seed in 1L..20L) {
-            val g = game(Triple(0, bare("yeoman"), p(4, 5)), Triple(1, bare("yeoman"), p(36, 5)), solid = mapOf(cover to Terrain.COVER))
+            val g = game(Triple(0, bare("yeoman"), p(4, 5)), Triple(1, data.model("yeoman"), p(16, 5)), solid = mapOf(p(5, 6) to Terrain.COVER), ob = 1)   // SIM-71: beside the piece, not on it
             val moves = g.legalActions().filter { it is Action.Move && (it.to == open || it.to == cover) }
             assertEquals(2, moves.size)
             assertEquals(Action.Move(cover), careful.pickAction(g, moves, SeededRng(seed)), "seed $seed")

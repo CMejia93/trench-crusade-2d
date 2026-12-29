@@ -255,7 +255,7 @@ internal fun GameState.cacheAttacks(m: ModelState): List<Action.Cast> {
 /** The attack of [m] with [w] on cache [k]: a small target that Cover protects from a Ranged Attack, and nothing else of its own. */
 internal fun GameState.cacheContext(m: ModelState, w: WeaponDef, k: SceneMarker): tc.engine.rules.AttackContext {
     val c = k.at.cell; val ranged = w.kind == WeaponKind.RANGED
-    val cover = ranged && (board.onCover(m.pos, c, MARKER_MM) || Sight.coverCached(board, m.at, standing(m.pos, m), baseMm(m), k.at, standing(c), MARKER_MM, heightMm(m), 0))
+    val cover = ranged && Sight.coverCached(board, m.at, standing(m.pos, m), baseMm(m), k.at, standing(c), MARKER_MM, heightMm(m), 0)
     return pointContext(m, w, c).copy(targetInCover = cover, offHand = !ranged && fightOffHand(m, w), attackerDown = m.status == Status.DOWN)
 }
 

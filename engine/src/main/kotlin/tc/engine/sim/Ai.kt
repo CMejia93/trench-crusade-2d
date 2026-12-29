@@ -611,7 +611,6 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
             if (hazards.isNotEmpty()) v -= hazardCost(g, m, hazards) + mineCost(g, m, plan.cells)
             if (g.scenario.rules.pits != null) v -= pitStay(g, m, to) - pitStay(g, m, m.pos)
             if (g.scenario.rules.bunkers != null) v -= gasStay(g, m, to) - gasStay(g, m, m.pos)
-            if (g.board.at(to).let { it == Terrain.COVER || it == Terrain.BLOCKER }) v += p.caution * g.aiWorth(m) * 0.03
             return v
         }
         for (a in moves + dashes + legal.filter { it !is Action.Move && it !is Action.Dash } + pointShots + infernoPoints) {

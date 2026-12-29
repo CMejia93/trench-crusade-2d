@@ -1,6 +1,8 @@
 package tc.engine.play
 
 import tc.engine.sim.InjurySpend
+import tc.engine.sim.Pos
+import tc.engine.sim.Sight
 import tc.engine.sim.Scenario
 import tc.engine.sim.TestShared
 import tc.engine.sim.Warband
@@ -79,6 +81,23 @@ class CoverViewTest {
         }
         assertTrue(errs.isEmpty(), errs.joinToString { it.message ?: it.toString() })
         assertTrue(differed > 0, "some destinations see or are seen differently from where the model stands")
+    }
+
+    @Test
+    fun aModelOnAStackInPlainViewHasNoShield() {
+        // p.19, SIM-71: standing on a piece is contact, not Cover: with nothing taller beside the cell there is no shield there
+        var stacks = 0
+        val errs = play(5L, 1) { s, p ->
+            val g = s.state; val m = g.model(p.active.id); val b = g.board
+            for (x in 0 until b.width) for (y in 0 until b.height) {
+                val at = Pos(x, y); val h = g.standHeight(at, m).toDouble()
+                if (b.obstacleAt(at) == 0 || (-1..1).any { dx -> (-1..1).any { dy -> val q = Pos(x + dx, y + dy); b.inBounds(q) && (b.deckOver(q) != null || Sight.rises(b, q, h) || b.solidParts?.pieces(q.y * b.width + q.x)?.isNotEmpty() == true) } }) continue
+                stacks++
+                assertTrue(s.coverFrom(m.id, at).none { it.inCover }, "a shield on $at")
+            }
+        }
+        assertTrue(errs.isEmpty(), errs.joinToString { it.message ?: it.toString() })
+        assertTrue(stacks > 0, "no stack in the open on this table")
     }
 
     @Test

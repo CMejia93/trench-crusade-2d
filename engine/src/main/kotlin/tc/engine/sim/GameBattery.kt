@@ -79,7 +79,7 @@ internal fun GameState.batteryTargets(b: GameState.Battery, from: Pt = b.centre,
     models.filter { it.side != by && it.onTable && it.alive && it.pos.x >= 0 && batteryCovers(b, it, from = from) }
 internal fun GameState.batteryCover(b: GameState.Battery, t: ModelState, tPos: Pos = t.pos): Boolean {
     val bare = b.bare(board); val q = if (tPos == t.pos) t.at else ptOf(t, tPos)
-    return bare.onCover(b.centre.cell, tPos, baseMm(t)) || Sight.coverCached(bare, b.centre, groundOf(b), BATTERY_MM, q, standing(q.cell, t), baseMm(t), BATTERY_HEIGHT_MM, heightMm(t))
+    return Sight.coverCached(bare, b.centre, groundOf(b), BATTERY_MM, q, standing(q.cell, t), baseMm(t), BATTERY_HEIGHT_MM, heightMm(t))
 }
 
 /** Inches from where a shot of [m] with [w] is measured to [t]: the model's base, or the gun battery's. */
