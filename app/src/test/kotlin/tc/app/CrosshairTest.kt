@@ -20,8 +20,13 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import tc.engine.i18n.Tr
+import tc.engine.play.BodyPart
 import tc.engine.play.EyeCamera
+import tc.engine.play.EyeLines
+import tc.engine.play.Reading
+import tc.engine.play.V3
 import tc.engine.sim.Pos
+import tc.engine.sim.Sight
 import kotlin.math.abs
 
 /** APP-203: the Eye view's crosshair says what is under it: white on nothing seen, red on what the weapon reaches, an amber X and the distances on what it does not. */
@@ -46,17 +51,42 @@ class CrosshairTest {
     @Test fun theCrosshairTellsSightAndRange() {
         for ((w, h) in listOf(411 to 891, 891 to 411)) {
             /** The colour of the upper arm, of the ring's diagonal inside it (where the X runs), and whether a message stands below. */
-            fun look(under: EyeCamera.Aim?, line: AimLine? = null): Triple<Color, Color, Boolean> {
-                val px = image((w * d).toInt(), (h * d).toInt()) { drawAimAt(under, line, center) }.toPixelMap()
+            fun look(under: EyeCamera.Aim?, plate: List<PlateLine> = emptyList()): Triple<Color, Color, Boolean> {
+                val px = image((w * d).toInt(), (h * d).toInt()) { drawAimAt(under, plate, center) }.toPixelMap()
                 val cx = px.width / 2; val cy = px.height / 2
                 return Triple(px[cx, cy - (20 * d).toInt()], px[cx + (6 * d).toInt(), cy + (6 * d).toInt()], written(px, cx, cy))
             }
             look(null).let { (arm, diagonal, text) -> assertTrue("white: $arm", arm.red > 0.7f && arm.blue > 0.7f); assertTrue(near(diagonal, ground) && !text) }
             look(aim(12.0).copy(seen = false)).let { (arm, _, text) -> assertTrue("not seen, white: $arm", arm.blue > 0.7f && !text) }
+            fun plate(under: EyeCamera.Aim) = plateLines(model(under.inches), "Trench Pilgrim", under)
             look(aim(12.0)).let { (arm, diagonal, text) -> assertTrue("red: $arm", near(arm, Color(0xFFFF6B5E))); assertTrue(near(diagonal, ground) && !text) }
-            look(aim(26.3)).let { (arm, diagonal, text) -> assertTrue("no cross: $arm", near(arm, ground)); assertTrue("an amber X: $diagonal", near(diagonal, P.amber)); assertTrue("with the distances", text) }
-            assertTrue("in range, the distance tag stays", look(aim(12.0), AimLine(0.0, 0.0, 1.0, 1.0, null, "12\" / 24\"", false, 24)).third)
+            look(aim(26.3), plate(aim(26.3))).let { (arm, diagonal, text) -> assertTrue("no cross: $arm", near(arm, ground)); assertTrue("an amber X: $diagonal", near(diagonal, P.amber)); assertTrue("with the distances", text) }
+            assertTrue("in range, the distance tag stays", look(aim(12.0), plate(aim(12.0))).third)
         }
+    }
+
+    private fun model(inches: Double, view: Sight.View = Sight.View.PARTIAL, cover: Boolean = true, parts: Set<BodyPart> = setOf(BodyPart.HEAD, BodyPart.TORSO)) =
+        Reading.Model(1, inches, view, cover, parts, EyeLines(V3(0.0, 0.0, 0.0), emptyList(), emptySet()))
+
+    /** APP-271: what the crosshair is on, how far, and which parts of a model are seen (Rulebook p.15). */
+    @Test fun thePlateSaysWhatItIsHowFarAndWhichPartsShow() {
+        fun texts(l: List<PlateLine>) = l.map { it.text }
+        assertEquals(listOf("Trench Pilgrim · 11.4\"", "Line of Sight: partial · In Cover", "Head ✔ · Torso ✔ · Legs ✖"), texts(plateLines(model(11.4), "Trench Pilgrim")))
+        assertEquals("out of sight there is no Cover to speak of", listOf("A · 8.0\"", "Line of Sight: none", "Head ✖ · Torso ✖ · Legs ✖"), texts(plateLines(model(8.0, Sight.View.NONE, parts = emptySet()), "A")))
+        assertEquals("Line of Sight: full", plateLines(model(8.0, Sight.View.FULL, cover = false), "A")[1].text)
+        assertEquals(listOf("Sandbags · 6.2\""), texts(plateLines(Reading.Terrain(Pos(1, 1), "piece.sandbags", 6.2), "Sandbags")))
+        assertEquals(listOf("Open sky"), texts(plateLines(Reading.Sky, "Open sky")))
+        // while aiming: out of range in the first line, in amber, but only of the model the crosshair's own colour is about; the attack's range after the distance
+        assertEquals(PlateLine(outOfRange(aim(26.3))!!, P.amber), plateLines(model(26.3), "A", aim(26.3))[0])
+        assertEquals("A · 26.3\"", plateLines(model(26.3), "A", aim(26.3).copy(model = 2))[0].text)
+        assertEquals(PlateLine("A · 14\" / 24\"", P.amber), plateLines(model(14.0), "A", aim(14.0), AimLine(0.0, 0.0, 1.0, 1.0, null, "14\" / 24\"", true, 24))[0])
+    }
+
+    /** APP-271: the plate goes over the crosshair where the row below leaves it no room. */
+    @Test fun thePlateKeepsOffWhatStandsBelow() {
+        fun rows(floor: Float) = image(900, 900) { drawAimAt(null, plateLines(model(5.0), "A"), center, floor) }.toPixelMap()
+            .let { px -> (0 until 900).filter { y -> kotlin.math.abs(y - 450) > 30 * d && !near(px[400, y], ground) } }
+        assertTrue("below", rows(900f).let { r -> r.isNotEmpty() && r.all { it > 450 } }); assertTrue("above", rows(550f).let { r -> r.isNotEmpty() && r.all { it < 450 } })
     }
 
     /** Something other than the ground stands where the message goes. */

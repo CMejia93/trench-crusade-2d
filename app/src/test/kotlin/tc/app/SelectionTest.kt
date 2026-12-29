@@ -344,8 +344,11 @@ class SelectionTest {
     /** APP-197: while you pick a unit a tap reads an enemy, with yours still selected; the same tap again closes it, and one on yours comes back to it. */
     private fun checkWhilePicking() {
         val (d, keep) = asking { it.prompt }
-        val foe = d.view.models.first { !it.mine }
         until("the selected one's panel") { settle(); shown("hud-stats") }
+        // one that no button of that panel lies over
+        rule.onAllNodesWithText("⤢", useUnmergedTree = true)[0].performClick(); settle(); settle()
+        val buttons = listOf("stats.eye", "stats.full", "stats.close").mapNotNull { box(it) }
+        val foe = d.view.models.first { m -> !m.mine && keep.focus!!.project!!(listOf(m.id)).single().let { (x, y) -> buttons.none { it.contains(Offset(x, y)) } } }
         val mine = d.panel()
         keep.tap(d, foe.id)
         assertEquals(foe.name, d.panel()); keep.clear(foe.id)

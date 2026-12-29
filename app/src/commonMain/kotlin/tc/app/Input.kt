@@ -48,7 +48,7 @@ import kotlinx.coroutines.delay
  */
 
 /** What a key asks for on the match screen. [CHOICE] carries its number (1 to 9) in [KeyCommand.n]. */
-internal enum class Cmd { MOVE, DASH, RETREAT, SHOOT, FIGHT, CHARGE, ACT, INFO, END, NEXT, CHOICE, SKIP, UNDO, CANCEL, CONFIRM, HIGHER, LOWER }
+internal enum class Cmd { MOVE, DASH, RETREAT, SHOOT, FIGHT, CHARGE, ACT, INFO, END, NEXT, CHOICE, SKIP, UNDO, CANCEL, CONFIRM, HIGHER, LOWER, LOOK }
 
 internal data class KeyCommand(val cmd: Cmd, val n: Int = 0)
 
@@ -65,6 +65,7 @@ internal fun keyCommand(key: Key): KeyCommand? = when (key) {
     Key.A -> KeyCommand(Cmd.ACT)
     Key.I -> KeyCommand(Cmd.INFO)
     Key.E -> KeyCommand(Cmd.END)
+    Key.V -> KeyCommand(Cmd.LOOK)
     Key.Tab -> KeyCommand(Cmd.NEXT)
     Key.Spacebar -> KeyCommand(Cmd.SKIP)
     Key.Z -> KeyCommand(Cmd.UNDO)

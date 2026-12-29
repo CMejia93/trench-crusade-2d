@@ -125,6 +125,9 @@ internal fun HdBoardPane(
     eyeTargets: Set<Int>? = null, onEyeTarget: (Int) -> Unit = {}, eyeGround: Boolean = false,
     /** APP-203: what is under the Eye view's crosshair (null: a wall, smoke or the sky). */
     eyeSight: tc.engine.play.EyeCamera.Aim? = null,
+    /** APP-271: whose eyes [eye] are; [eyeLook]: it only looks, so a tap centres the view and picks nothing. [eyePlate]: what the plate says, [eyePoints] the body points to mark on the model under
+     *  the crosshair, [eyeFloor] how low the plate may reach, in dp. */
+    eyeOf: Int? = view.activeId, eyeLook: Boolean = false, eyePlate: List<PlateLine> = emptyList(), eyePoints: tc.engine.play.EyeLines? = null, eyeFloor: () -> Float? = { null },
     /** APP-95: you are placing your models: the first time, the view starts from behind your Deployment Zone, which is on the table's left when [ownLeft]. */
     deploying: Boolean = false, ownLeft: () -> Boolean = { true },
     /** APP-13 phase 5: a shot at a point to follow with the camera (null: none); [onFlightDone] when it has landed or was skipped. */
@@ -239,7 +242,7 @@ internal fun HdBoardPane(
     val hovered = remember(board) { arrayOfNulls<Pair<Pos, Int?>>(1) }   // APP-119: told only when it changes
     val blastShape = remember(board, blast?.blast) { blast?.blast?.let { BlastShape.of(board, it) } }   // APP-168
     // APP-204: the low cover the model looks over is not drawn while its Eye view is open, nor (APP-250) the target's that would hide it; turning and zooming change nothing here
-    val leftOut = remember(board, eye?.eye, eye?.base, eye?.feet, eye?.over, standees, view.activeId) { eye?.leftOut(board, standees.filter { it.id != view.activeId }).orEmpty() }
+    val leftOut = remember(board, eye?.eye, eye?.base, eye?.feet, eye?.over, standees, eyeOf) { eye?.leftOut(board, standees.filter { it.id != eyeOf }).orEmpty() }
     // APP-242: read here, not in the effect, so that a colour picked in Options shows at once
     val ringKey = listOf(view.objectives, view.objectiveOwners, view.sectionOwners, SideColors.mine, SideColors.theirs)
     val rings = remember(board, ringKey) {
@@ -657,7 +660,7 @@ internal fun HdBoardPane(
             // the camera is read here, in the draw phase, so the 3D view and the highlights always use the same one: a drag or pinch changes it
             // without recomposing, so pushing it from composition left the table behind while the highlights moved
             val cam3 = tc
-            runCatching { renderer.setEye(eye, view.activeId); renderer.setCamera(cam3) }
+            runCatching { renderer.setEye(eye, eyeOf); renderer.setCamera(cam3) }
             if (eye == null) drawHdOverlay(cam3, board, view, overlays, attackable, armedTarget, route, drag, cover, fx, FxTiming.actionT(clock.at(fx, fxStart), fx?.startAt ?: 0f), pops, popNow, range, path, marks, auras, blast?.hits.orEmpty(), targets, insets, cut, place)
             // APP-73, APP-93: nothing is drawn for an action until its dice are done
             val t = clock.at(fx, fxStart)
@@ -666,7 +669,7 @@ internal fun HdBoardPane(
         if (eye != null) {
             // a friend in the way does not catch the tap: only enemies are targets, and the friends a spell can take (APP-182)
             val foes = eyeTargets?.let { can -> val mine = view.models.filter { it.mine }.mapTo(HashSet()) { it.id }; standees.filter { it.id !in mine || it.id in can } }
-            EyeOverlay(eye, board, eyeAimed, eyeRange, onEyeTurn, onEyeAim, foes, eyeTargets.orEmpty(), armedTarget, onEyeTarget, range?.aim, auras, eyeGround, blast?.hits.orEmpty(), view, targets, eyeSight, leftOut) { fx != null && clock.at(fx, fxStart) < 1f }
+            EyeOverlay(eye, board, eyeAimed, eyeRange, onEyeTurn, onEyeAim, foes, eyeTargets.orEmpty(), armedTarget, onEyeTarget, auras, eyeGround, blast?.hits.orEmpty(), view, targets, eyeSight, leftOut, eyeOf, eyeLook, eyePlate, eyePoints, eyeFloor) { fx != null && clock.at(fx, fxStart) < 1f }
             EyeInset(eye, board, view, eyeAimed, eyeRange, if (paneH > 0f) (paneW / paneH).toDouble() else 1.0, Modifier.align(Alignment.TopStart).padding(start = 6.dp, top = HudLayout.TOP_CLEAR + 30.dp))
         }
         // a tap skips the followed shot at once
@@ -1031,7 +1034,7 @@ private fun hdMarks(overlays: Map<Pos, Overlay>): List<TableRenderer.Mark> {
  */
 @Composable
 private fun EyeOverlay(eye: tc.engine.play.EyeCamera, board: Board, aimed: Pos?, range: Int?, onTurn: (tc.engine.play.EyeCamera) -> Unit, onAim: (Pos) -> Unit,
-    foes: List<tc.engine.play.Standee>? = null, targets: Set<Int> = emptySet(), armed: Int? = null, onTarget: (Int) -> Unit = {}, aim: AimLine? = null,
+    foes: List<tc.engine.play.Standee>? = null, targets: Set<Int> = emptySet(), armed: Int? = null, onTarget: (Int) -> Unit = {},
     /** APP-169: the aura rings on the ground, unless [hidden] (an action is playing). */
     auras: List<AuraRing> = emptyList(), ground: Boolean = false,
     /** APP-168: the models an aimed BLAST would hit, marked over their heads in [view]. */
@@ -1039,7 +1042,9 @@ private fun EyeOverlay(eye: tc.engine.play.EyeCamera, board: Board, aimed: Pos?,
     /** APP-182: the enemies and the point to mark ([TargetMarks.sees], [TargetMarks.point]). APP-203: what is under the crosshair. */
     marks: TargetMarks? = null, sight: tc.engine.play.EyeCamera.Aim? = null,
     /** APP-204: the cells drawn without their obstacle: the rings lie on their ground. */
-    leftOut: Set<Pos> = emptySet(), hidden: () -> Boolean = { false }) {
+    leftOut: Set<Pos> = emptySet(),
+    /** APP-271: whose eyes they are, whether it only looks, and the rangefinder's plate and points. */
+    of: Int? = null, look: Boolean = false, plate: List<PlateLine> = emptyList(), points: tc.engine.play.EyeLines? = null, floor: () -> Float? = { null }, hidden: () -> Boolean = { false }) {
     fun lies(c: Pos): Double = (if (!board.inBounds(c)) 0 else if (c in leftOut) board.groundAt(c) else board.heightAt(c)) + 0.05
     val latest by androidx.compose.runtime.rememberUpdatedState(eye)
     val latestFoes by androidx.compose.runtime.rememberUpdatedState(foes)
@@ -1047,6 +1052,7 @@ private fun EyeOverlay(eye: tc.engine.play.EyeCamera, board: Board, aimed: Pos?,
     val latestAim by androidx.compose.runtime.rememberUpdatedState(onAim)
     val latestTurn by androidx.compose.runtime.rememberUpdatedState(onTurn)
     val latestGround by androidx.compose.runtime.rememberUpdatedState(ground)
+    val latestLook by androidx.compose.runtime.rememberUpdatedState(look)
     // APP-165: a tap turns the view to centre the tapped point, in a few steps over about 150 ms; a drag or a pinch stops it
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var centring by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
@@ -1096,6 +1102,7 @@ private fun EyeOverlay(eye: tc.engine.play.EyeCamera, board: Board, aimed: Pos?,
                 detectTapGestures { o ->
                     val e = latest
                     val sx = o.x.toDouble(); val sy = o.y.toDouble(); val sw = size.width.toDouble(); val sh = size.height.toDouble()
+                    if (latestLook) { centre(e.centredOn(sx, sy, sw, sh)); return@detectTapGestures }
                     latestFoes?.let { f ->
                         val picked = e.pick(board, sx, sy, sw, sh, f, pad = EYE_TOUCH.toPx().toDouble())
                         if (picked != null) { latestTarget(picked.id); centre(e.centredOn(sx, sy, sw, sh)) }
@@ -1154,7 +1161,7 @@ private fun EyeOverlay(eye: tc.engine.play.EyeCamera, board: Board, aimed: Pos?,
         }
         if (aimed != null) ring(aimed.x + 0.5, tc.engine.sim.Sight.top(board, aimed).toDouble() + 0.03, aimed.y + 0.5, 0.45, P.gold)
         for (b in hits) {
-            val m = view.models.firstOrNull { it.id == b.id && it.id != view.activeId && it.alive && it.pos.x >= 0 } ?: continue   // not the eyes looking
+            val m = view.models.firstOrNull { it.id == b.id && it.id != of && it.alive && it.pos.x >= 0 } ?: continue   // not the eyes looking
             val y = board.standHeight(m.pos, m.baseMm, m.heightMm) + m.lift + Geometry.eyeHeight(m.baseMm, m.heightMm) + 0.4
             eye.project(V3(m.atX.toDouble(), y, m.atY.toDouble()), w.toDouble(), h.toDouble())?.let { blastBadge(b, Offset(it.x.toFloat(), it.y.toFloat() - 20.dp.toPx()), 9.dp.toPx()) }
         }
@@ -1166,8 +1173,10 @@ private fun EyeOverlay(eye: tc.engine.play.EyeCamera, board: Board, aimed: Pos?,
         }
         if (!hidden()) marks?.point?.let { (p, open) -> eye.project(V3(p.x + 0.5, lies(p), p.y + 0.5), w.toDouble(), h.toDouble())?.let { sightBadge(open, Offset(it.x.toFloat(), it.y.toFloat()), 11.dp.toPx()) } }
         for (f in foes.orEmpty()) if (f.id in targets) ring(f.foot.x, f.foot.y + 0.03, f.foot.z, f.width / 2 + 0.1, if (f.id == armed) P.gold else P.crimson)
-        // APP-203: the crosshair over all of it, coloured by what is under it, and below it how far beyond the weapon's range that is, or else (APP-167) the distance to the armed target or the aimed point
-        drawAimAt(sight.takeIf { !hidden() }, aim, c)
+        // APP-271: the parts of the model under the crosshair that are seen
+        if (points != null) drawBodyPoints(points) { p -> eye.project(p, w.toDouble(), h.toDouble())?.let { Offset(it.x.toFloat(), it.y.toFloat()) } }
+        // APP-203: the crosshair over all of it, coloured by what is under it, and below it (APP-271) what that is and how far
+        drawAimAt(sight.takeIf { !hidden() }, plate, c, floor()?.dp?.toPx() ?: h)
     }
 }
 

@@ -770,7 +770,7 @@ private fun EventLog(view: ViewState, modifier: Modifier, newestLast: Boolean) {
 }
 
 @Composable
-internal fun UnitsBody(view: ViewState, sel: Int?, setSel: (Int?) -> Unit) {
+internal fun UnitsBody(view: ViewState, sel: Int?, setSel: (Int?) -> Unit, onEye: ((Int) -> Unit)? = null) {
     val sorted = remember(view.models) { view.models.sortedWith(compareByDescending<ModelView> { it.mine }.thenBy { it.id }) }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         items(sorted, key = { it.id }) { m ->
@@ -785,7 +785,7 @@ internal fun UnitsBody(view: ViewState, sel: Int?, setSel: (Int?) -> Unit) {
                 }
             }
             // the tapped unit opens its sheet, where its state and markers are (APP-27; in portrait this is the only unit sheet)
-            if (m.id == sel) UnitSheet(m, Modifier.padding(top = 4.dp), act = view.active.takeIf { m.id == view.activeId })
+            if (m.id == sel) UnitSheet(m, Modifier.padding(top = 4.dp), act = view.active.takeIf { m.id == view.activeId }, onEye = onEye?.takeIf { m.canLook }?.let { { it(m.id) } })
         }
     }
 }
@@ -904,10 +904,11 @@ internal class SheetOpen {
  * [UnitEffects] and [UnitRules], APP-255). APP-196: compact, one row for the name, one for stats and state, the kit in columns, and effects, keywords and abilities as chips.
  */
 @Composable
-internal fun UnitSheet(m: ModelView, modifier: Modifier = Modifier, act: tc.engine.play.ActiveInfo? = null) {
+internal fun UnitSheet(m: ModelView, modifier: Modifier = Modifier, act: tc.engine.play.ActiveInfo? = null, onEye: (() -> Unit)? = null) {
     val open = remember(m.id) { SheetOpen() }
     Column(modifier.fillMaxWidth().panel(true).padding(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         UnitHead(m, act)
+        if (onEye != null) EyeButton(onEye)
         UnitKit(m, open)
         UnitEffects(m, open)
         UnitRules(m, open)

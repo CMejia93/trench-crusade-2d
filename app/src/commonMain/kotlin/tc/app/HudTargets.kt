@@ -24,7 +24,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -38,16 +40,21 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import tc.engine.i18n.Tr
+import tc.engine.play.BodyPart
 import tc.engine.play.EyeCamera
+import tc.engine.play.EyeLines
 import tc.engine.play.ModelView
 import tc.engine.play.Prompt
+import tc.engine.play.Reading
 import tc.engine.play.TargetEntry
 import tc.engine.play.TargetKind
 import tc.engine.play.TargetStage
 import tc.engine.play.TargetWay
 import tc.engine.play.Targeting
+import tc.engine.play.V3
 import tc.engine.play.ViewState
 import tc.engine.sim.Action
+import tc.engine.sim.Sight
 import tc.engine.sim.Board
 import tc.engine.sim.GameState
 import tc.engine.sim.ModelState
@@ -141,12 +148,52 @@ internal fun DrawScope.drawCrosshair(aim: EyeCamera.Aim?, c: Offset) {
     }
 }
 
-/** APP-203: the crosshair at [c] and one message under it: how far beyond the range what is [under] it is, or else (APP-167) the distance to the armed target or the aimed point ([line]). */
-internal fun DrawScope.drawAimAt(under: EyeCamera.Aim?, line: AimLine?, c: Offset) {
+/** One line of the [drawAimAt] plate. */
+internal data class PlateLine(val text: String, val ink: Color = Color(0xE8, 0xDF, 0xC8))
+
+/**
+ * APP-271: what the plate under the Eye view's crosshair says of [r], which is called [name]: what it is and how far, or how far beyond the weapon's range when that is what
+ * the crosshair is on ([under], [outOfRange]); of a model also how much of it is seen, and which parts (Rulebook p.15). [line]: the attack aimed at it, whose range follows (APP-167).
+ */
+internal fun plateLines(r: Reading, name: String, under: EyeCamera.Aim? = null, line: AimLine? = null): List<PlateLine> {
+    val far = outOfRange(under?.takeIf { it.model == (r as? Reading.Model)?.id })
+    val first = if (far != null) PlateLine(far, P.amber) else if (line != null) PlateLine("$name · ${line.label}", if (line.long) P.amber else PlateLine("").ink)
+        else PlateLine(r.inches?.let { "$name · ${Tr.num(it)}\"" } ?: name)
+    if (r !is Reading.Model) return listOf(first)
+    val sight = Tr.t(when (r.view) { Sight.View.FULL -> "ui.look.sight.full"; Sight.View.PARTIAL -> "ui.look.sight.partial"; Sight.View.NONE -> "ui.look.sight.none" })
+    return listOf(first, PlateLine(if (r.cover && r.view != Sight.View.NONE) "$sight · ${Tr.t("ui.look.cover")}" else sight),
+        PlateLine(BodyPart.entries.joinToString(" · ") { p -> Tr.t(when (p) { BodyPart.HEAD -> "ui.look.head"; BodyPart.TORSO -> "ui.look.torso"; BodyPart.LEGS -> "ui.look.legs" }) + if (p in r.parts) " ✔" else " ✖" }))
+}
+
+/** What [r] is called. */
+internal fun readingName(r: Reading, view: ViewState): String = when (r) {
+    is Reading.Model -> view.model(r.id)?.name.orEmpty()
+    is Reading.Ground -> Tr.t(r.name)
+    is Reading.Terrain -> Tr.t(r.name)
+    is Reading.Smoke -> Tr.t("terrain.smoke")
+    Reading.Sky -> Tr.t("terrain.sky")
+}
+
+/** APP-271: the points of a body that Line of Sight looks at ([lines]) as [at] puts them on the screen: green where seen, grey where hidden. */
+internal fun DrawScope.drawBodyPoints(lines: EyeLines, at: (V3) -> Offset?) {
+    lines.points.forEachIndexed { i, p ->
+        val o = at(p) ?: return@forEachIndexed
+        drawCircle(Color.Black, 3.5f.dp.toPx(), o); drawCircle(if (i in lines.seen) SEEN_GREEN else P.ash, 2.5f.dp.toPx(), o)
+    }
+}
+
+private val SEEN_GREEN = Color(0xFF6FDC6F)
+
+/** APP-203: the crosshair at [c], coloured by what is [under] it, and APP-271 the [plate] under it, or over it when it would reach below [floor] (pixels from the top). */
+internal fun DrawScope.drawAimAt(under: EyeCamera.Aim?, plate: List<PlateLine>, c: Offset, floor: Float = size.height) {
     drawCrosshair(under, c)
-    val far = outOfRange(under)
-    val says = far ?: line?.label ?: return
-    rulerLabel(says, Offset(c.x, c.y + 56.dp.toPx()), TextPen(bold = false, centred = false), if (far != null || line?.long == true) P.amber else Color(0xE8, 0xDF, 0xC8))
+    if (plate.isEmpty()) return
+    val most = size.width - 28.dp.toPx(); val step = 17.dp.toPx(); val clear = 35.dp.toPx()
+    val pens = plate.map { l -> TextPen(bold = false).also { p -> p.textSize = 13.sp.toPx(); p.fakeBold = true; p.color = l.ink.toArgb(); val w = p.measureText(l.text); if (w > most) p.textSize *= most / w } }
+    val w = plate.indices.maxOf { pens[it].measureText(plate[it].text) } + 14.dp.toPx(); val h = step * plate.size + 5.dp.toPx()
+    val top = if (c.y + clear + h <= floor) c.y + clear else c.y - clear - h
+    drawRoundRect(Color(0x1C, 0x1A, 0x17, 220), Offset(c.x - w / 2, top), Size(w, h), CornerRadius(4.dp.toPx()))
+    plate.forEachIndexed { i, l -> drawPen(pens[i], l.text, c.x, top + step * i + 15.dp.toPx()) }
 }
 
 /** APP-203: what the crosshair says about something seen beyond the weapon's range; null for anything else. The distance is rounded up, so it never reads as the range itself. */
