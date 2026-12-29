@@ -92,26 +92,20 @@ jobs:
           java-version: '17'
       - if: steps.gate.outputs.go == 'true'
         uses: gradle/actions/setup-gradle@v5
-      # APP-55b: the publisher's books come from a private repo, so no PDF is ever in this one. Christian says the publisher has permitted it.
-      # Without the BOOKS_TOKEN secret (tools/setup-release-books.ps1) a release carries no books.
-      - name: Is there a token for the books?
+      # APP-55b: the books are never in a git repo. They are taken out of the newest release that says "Books included" (the first one is made on
+      # Christian's PC, tools/release-with-books.ps1). Christian says the publisher has permitted it. With no such release, this one carries no books.
+      - name: Take the books from the last release that has them
         id: books
         if: steps.gate.outputs.go == 'true'
         env:
-          BOOKS_TOKEN: ${{ secrets.BOOKS_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if [ -n "$BOOKS_TOKEN" ]; then echo "go=true" >> "$GITHUB_OUTPUT"
-          else echo "::warning::BOOKS_TOKEN secret missing: this release carries no books"; fi
-      - if: steps.books.outputs.go == 'true'
-        uses: actions/checkout@v5
-        with:
-          repository: CMejia93/trench-crusade-books
-          token: ${{ secrets.BOOKS_TOKEN }}
-          path: books
-          persist-credentials: false
-      - if: steps.books.outputs.go == 'true'
-        name: Name the books folder for the build
-        run: echo "tc.booksDir=$GITHUB_WORKSPACE/books" >> local.properties
+          tag=$(gh api "repos/${{ github.repository }}/releases?per_page=50" --jq '[.[] | select(.draft | not) | select(.body // "" | startswith("Books included."))][0].tag_name // ""')
+          if [ -z "$tag" ]; then echo "::warning::no release with books yet: this one carries none"; exit 0; fi
+          gh release download "$tag" --pattern '*.apk' --dir "$RUNNER_TEMP/last"
+          unzip -q -j "$RUNNER_TEMP"/last/*.apk 'assets/library/*.pdf' -d "$RUNNER_TEMP/books"
+          echo "tc.booksDir=$RUNNER_TEMP/books" >> local.properties
+          echo "go=true" >> "$GITHUB_OUTPUT"
       - if: steps.gate.outputs.go == 'true'
         name: Build the signed APK
         env:
@@ -130,7 +124,7 @@ jobs:
       - if: steps.books.outputs.go == 'true'
         name: Check the books are inside
         run: |
-          want=$(ls books/*.pdf | wc -l)
+          want=$(ls "$RUNNER_TEMP"/books/*.pdf | wc -l)
           got=$(unzip -l androidApp/build/outputs/apk/debug/*.apk | grep -c 'assets/library/.*\.pdf' || true)
           echo "books: ${got} of ${want}"
           [ "$want" -gt 0 ] && [ "$got" = "$want" ]
@@ -150,6 +144,7 @@ jobs:
           range="HEAD"
           if [ -n "$last" ] && git cat-file -e "${last}^{commit}" 2>/dev/null; then range="${last}..HEAD"; fi
           {
+            if [ "$BOOKS" = "true" ]; then printf '%s\n\n' "Books included."; fi
             if [ -n "$NOTES" ]; then printf '%s\n\n' "$NOTES"; fi
             if [ "$BOOKS" = "true" ]; then printf '%s\n\n' "Trench Crusade and its books belong to Factory Fortress Inc. This is an unofficial fan app, not affiliated with or endorsed by them."; fi
             echo "## Changes"
