@@ -728,7 +728,7 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
                         }
                         "slavemaster" -> {
                             val parts = a.cmd.split(':')
-                            if (parts[0] != "fight" && parts[0] != "shoot") continue
+                            if (parts.size < 3) continue   // a Sacrifice or a Move
                             val fiend = g.model(a.targetId); val v = g.model(parts[1].toInt())
                             attackValue(g, fiend, g.data.weapon(parts[2]), v) * p.aggression * 0.9
                         }

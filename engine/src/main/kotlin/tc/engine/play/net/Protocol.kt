@@ -82,9 +82,11 @@ import tc.engine.sim.Warband
  * 30 (SIM-68): a model sees over and past a landmark and lava ([tc.engine.sim.LandmarkShape]): both players' apps must judge sight alike. A match saved with 29 still opens when
  * it comes back the same, like one from before any other change of the rules ([tc.engine.play.InteractiveSession.agrees]).
  * 31 (SIM-70): the solid parts of terrain block sight ([tc.engine.sim.SolidParts]): both players' apps must judge sight alike. A match saved with 30 still opens when it comes back the same.
- * 32 (SIM-71): Cover only from a piece that hides part of the body: both players' apps must judge Cover alike. A match saved with 31 still opens when it comes back the same.
+ * 32 (APP-269): a Command (Slavemaster, Hegemon's Will) is answered as the ACTION it is: [tc.engine.play.Prompt.PickAction.command]. A match saved with 31 still opens when it comes
+ * back the same; one with a commanded Move or attack may not.
+ * 33 (SIM-71): Cover only from a piece that hides part of the body: both players' apps must judge Cover alike. A match saved with 32 still opens when it comes back the same.
  */
-const val PROTOCOL = 32
+const val PROTOCOL = 33
 
 /** APP-107: a side that has sent nothing for this long sends a Ping, so the other knows the line is alive. */
 const val PING_MS = 15_000L

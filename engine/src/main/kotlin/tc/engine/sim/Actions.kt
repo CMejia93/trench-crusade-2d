@@ -40,7 +40,6 @@ enum class OffTurn(private val key: String, private val rule: String? = null) {
     FORCED_MOVE("offturn.forced_move"),
     LOTUS_EATER("offturn.lotus_eater", "Lotus Eater"),
     TIME_SLIP("offturn.time_slip", "Time Slip"),
-    COMMANDED("offturn.commanded"),
     MINE("offturn.mine");
 
     /** Its words, in the language of whoever asks now (APP-230). */

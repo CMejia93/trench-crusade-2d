@@ -86,7 +86,7 @@ class TargetRowTest {
     }
 
     /** The screen at an Activation with two shots and a blow at the first enemy, a charge at the second, and a spell and an ability that is not simulated of its own. */
-    private fun show(keep: ScreenKeep = ScreenKeep()): Asking {
+    private fun show(keep: ScreenKeep = ScreenKeep(), change: (Prompt.PickAction) -> Prompt.PickAction = { it }): Asking {
         val (s, pa) = activation()
         foes = s.state.models.filter { it.side == 1 && it.alive }
         val st = OddsView(0.81, 0.79, 0.43, 0.17)
@@ -97,11 +97,11 @@ class TargetRowTest {
         charge = Option(Action.Charge(foes[1].id), "Charge", null, foes[1].id, "Trench Knife", stats = st, chance = 0.5)
         val spell = CastView(Action.Cast("god-is-with-us", -1, 0), "God is With Us", 0)
         val never = CastView(Action.Cast("undo-creation", -1, 0), "Something else", 0, notSimulated = "no")
-        val d = Asking(s, pa.copy(shoots = listOf(rifle, pistol), fights = listOf(knife), charges = listOf(charge), casts = listOf(spell, never)))
+        val d = Asking(s, change(pa.copy(shoots = listOf(rifle, pistol), fights = listOf(knife), charges = listOf(charge), casts = listOf(spell, never))))
         rule.mainClock.autoAdvance = keep.hd   // the 2D map's ring round the active model pulses without end: its clock is moved by hand
         rule.setContent { TcTheme { GameScreen(d, onExit = {}, keep = keep) } }
-        if (keep.hd) rule.waitUntil(30_000) { shown("hud-actionbar") }
-        else { val end = System.currentTimeMillis() + 30_000; while (!shown("hud-actionbar") && System.currentTimeMillis() < end) settle() }
+        if (keep.hd) rule.waitUntil(30_000) { shown("hud-actionbar") || shown("hud-targets") }
+        else { val end = System.currentTimeMillis() + 30_000; while (!shown("hud-actionbar") && !shown("hud-targets") && System.currentTimeMillis() < end) settle() }
         settle()
         return d
     }
@@ -130,6 +130,29 @@ class TargetRowTest {
         val root = rule.onNodeWithTag("game.root").fetchSemanticsNode().boundsInRoot
         for (t in listOf("target.back", "target.eye", "target.cancel", "target.ok")) nodes(t).fetchSemanticsNodes().firstOrNull()?.boundsInRoot
             ?.let { assertTrue("$step: $t is on screen: $it", it.left >= root.left && it.right <= root.right && it.bottom <= root.bottom && it.width > 0f) }
+    }
+
+    /** The prompt of an ACTION carried out on an order: nothing but that ACTION. */
+    private fun Prompt.PickAction.ordered(c: tc.engine.sim.Command) = copy(command = c, commandRule = "Slavemaster", charges = emptyList(), casts = emptyList(), dashCells = emptySet(), retreatCells = emptySet(), blockedCasts = emptyList(), blackHeartSin = 0,
+        shoots = if (c == tc.engine.sim.Command.SHOOT) shoots else emptyList(), fights = if (c == tc.engine.sim.Command.FIGHT) fights else emptyList(), moveCells = if (c == tc.engine.sim.Command.MOVE) moveCells else emptySet(),
+        ranges = if (c == tc.engine.sim.Command.SHOOT) ranges else emptyList())
+
+    @Test fun `APP-269 an ordered Fight opens the row with its targets, and out of it Done closes the order`() {
+        val d = show { it.ordered(tc.engine.sim.Command.FIGHT) }
+        assertTrue("the row is open without a tap", shown("hud-targets")); assertEquals(1, count("target.entry"))
+        tap("target.cancel")
+        assertTrue(shown("hud-actionbar")); assertFalse("closed by the player, it stays closed", shown("hud-targets")); assertTrue(shown("hud-command"))
+        d.bar("end"); assertEquals(listOf<Any>(Action.End), d.sent)
+    }
+
+    @Test fun `APP-269 an ordered Move has the movement button on and says who moves`() {
+        val d = show { it.ordered(tc.engine.sim.Command.MOVE) }
+        val p = d.prompt as Prompt.PickAction
+        assertEquals(MoveCtl.MOVE, startCtl(p, null)); assertEquals(MoveCtl.OFF, startCtl(p.copy(command = null), null))
+        val bar = barButtonsFor(p, d.view, startCtl(p, null), info = true, switch = true)
+        assertEquals(listOf("info", "move", "end"), bar.map { it.id }); assertTrue(bar[1].selected); assertEquals("Done", bar[2].label)
+        assertFalse(shown("hud-targets")); assertTrue(shown("hud-command"))
+        assertEquals("Slavemaster: ${d.view.model(p.active.id)!!.name} moves", commandText(p, d.view))
     }
 
     /** The row meets no other piece at any step, at the four phone sizes, and ✔ sends what was chosen. */

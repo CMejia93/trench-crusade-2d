@@ -58,3 +58,21 @@ Commits: `SIM: APP-269 a Slavemaster Command is the whole ACTION, chosen as any 
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-29T07:17:00-05:00 | 2026-12-29T07:52:00-05:00 | 35m | bb5018e5, f0eea890 | done |
+
+Started 2026-12-29 07:17 · Resolved 2026-12-29 07:52 · Elapsed 35m · Active 35m
+
+## Outcome (2026-12-29)
+**Intent.** A Slavemaster Command is played with the controls of any other ACTION, by the Yoke Fiend, and is the whole ACTION.
+
+**Applied.** Steps as written. Both rules bugs are gone: a commanded Fight has its Off-Hand attack, and a Wrathful Fiend is offered Move. Beyond the plan:
+- `ActivationFlags.commandRule` carries the rule's name to the prompt, for the text line.
+- Call of the Flesh (`lured`) is set aside during a Command, since it binds the first ACTION of the Fiend's own Activation.
+- `OffTurn.COMMANDED` and its text are removed: nothing used them any more.
+- The text line is a tag of its own under the score (`hud-command`), not the foot text, so it shows with the target row open too.
+
+Tests: `CommandTest`, `CommandSessionTest` (in place of the RULES-36 test in `SessionTest`), one in `SoloHostTest`, two in `TargetRowTest`. The bar and the row were looked at in rendered test screens, portrait and landscape; the 3D camera going to the Fiend and back was not looked at.
+
+**Left out.** Hegemon's Will's Charge, Fight and Shoot: APP-270 (finding).
+
+**Phone test.** 07, RULES-36.

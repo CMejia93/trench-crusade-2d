@@ -44,6 +44,10 @@ class AreaPreviewGapsTest {
         assertEquals(2, area.radius)
         assertTrue(area.affected.any { it.model.id == 3 && it.role == AreaRole.BLAST })
         assertEquals(area, g.weaponArea(g.models[1], data.weapon("frag-grenade"), g.models[2]))
+        // APP-269: the human seat orders the ACTION and picks the target afterwards, so there is no attack to show yet
+        g.multiStepSide = 0
+        val bare = g.legalActions().filterIsInstance<Action.Cast>().single { it.spell == "slavemaster" && it.cmd.startsWith("shoot") }
+        assertEquals("shoot", bare.cmd); assertEquals(null, g.castArea(g.models[0], bare)); assertEquals(null, g.castAttack(g.models[0], bare))
     }
 
     @Test fun `G6 - Blessing Markers and the opponent's Blood Markers show their chances under the headline`() {
