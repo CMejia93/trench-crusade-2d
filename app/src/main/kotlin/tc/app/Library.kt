@@ -134,6 +134,8 @@ fun LibraryScreen(onBack: () -> Unit, onOpen: (Book) -> Unit) {
                 }
             }
         }
+        // APP-55b: whose the books are
+        Text(Tr.t("ui.library.disclaimer"), Modifier.fillMaxWidth().padding(vertical = 4.dp).testTag("library.disclaimer"), color = P.ash, fontSize = 11.sp, lineHeight = 14.sp, textAlign = TextAlign.Center)
     }
     SnackbarHost(snack, Modifier.align(Alignment.BottomCenter))
     }
