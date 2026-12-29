@@ -188,7 +188,7 @@ internal fun HudBar(list: List<BarButton>, layout: BarLayout, modifier: Modifier
         val s = RoundedCornerShape(4.dp)
         Box(
             Modifier.testTag("hud-barbtn").let { m -> b.desc?.let { d -> m.semantics { contentDescription = d } } ?: m }.size(layout.buttonW, HudLayout.BAR_BTN_H).clip(s).background(if (b.selected) color.copy(alpha = 0.22f) else P.slate, s)
-                .border(1.dp, if (b.selected) color else P.hair, s).clickable(enabled = b.enabled) { onPress(b) }.padding(horizontal = 3.dp),
+                .border(1.dp, if (b.selected) color else P.hair, s).hand(b.enabled).clickable(enabled = b.enabled) { onPress(b) }.padding(horizontal = 3.dp),
             contentAlignment = Alignment.Center,
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -228,7 +228,7 @@ private fun SlimBarButton(b: BarButton, layout: BarLayout, onPress: () -> Unit) 
         else b.label.takeIf { it.isNotEmpty() && (layout.labels || b.icon.isEmpty() || it.length <= 3) }
     val read = b.desc ?: b.label.takeIf { label == null && it.isNotEmpty() }
     Box(
-        Modifier.testTag("hud-barbtn").let { m -> if (read != null) m.semantics { contentDescription = read } else m }.size(layout.buttonW, HudLayout.BAR_TOUCH_H).clickable(enabled = b.enabled, onClick = onPress),
+        Modifier.testTag("hud-barbtn").let { m -> if (read != null) m.semantics { contentDescription = read } else m }.size(layout.buttonW, HudLayout.BAR_TOUCH_H).hand(b.enabled).clickable(enabled = b.enabled, onClick = onPress),
         contentAlignment = Alignment.Center,
     ) {
         Box(Modifier.testTag("hud-barbtn-face").size(layout.buttonW, HudLayout.BAR_BTN_H_WIDE).clip(s).background(if (b.selected) color.copy(alpha = 0.22f) else P.slate, s)
@@ -272,11 +272,11 @@ internal fun turnText(view: ViewState): String =
  * APP-159: in portrait, at the top centre, [turn] is a thin header over the two rows, which are a little lower.
  */
 @Composable
-internal fun HudScoreboard(rows: List<ScoreRow>, modifier: Modifier = Modifier, turn: String? = null, onTap: (() -> Unit)? = null) {
+internal fun HudScoreboard(rows: List<ScoreRow>, modifier: Modifier = Modifier, turn: String? = null, onTap: (() -> Unit)? = null) = Tip(Tr.t("ui.tip.forces"), "U", modifier) {
     val shape = RoundedCornerShape(6.dp)
     Column(
-        modifier.widthIn(max = if (turn == null) HudLayout.COUNTER_WIDTH else HudLayout.COUNTER_WIDTH_PORTRAIT).clip(shape).background(P.iron.copy(alpha = 0.9f), shape).border(1.dp, P.hair, shape)
-            .let { m -> if (onTap != null) m.clickable(onClick = onTap) else m }.padding(vertical = 3.dp),
+        Modifier.widthIn(max = if (turn == null) HudLayout.COUNTER_WIDTH else HudLayout.COUNTER_WIDTH_PORTRAIT).clip(shape).background(P.iron.copy(alpha = 0.9f), shape).border(1.dp, P.hair, shape)
+            .let { m -> if (onTap != null) m.hand().clickable(onClick = onTap) else m }.padding(vertical = 3.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         if (turn != null) Text(turn, color = P.bone, fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.align(Alignment.CenterHorizontally).padding(horizontal = 8.dp).testTag("score.turn"))

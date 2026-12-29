@@ -71,7 +71,7 @@ internal fun HudStatPanel(m: ModelView, onFull: () -> Unit, onClose: () -> Unit,
 
 /** APP-271: 👁 looks from the unit's eyes; on its small panel and on its full status. */
 @Composable
-internal fun EyeButton(onClick: () -> Unit) = FootButton(Tr.t("ui.look.button"), P.gold, "stats.eye", onClick)
+internal fun EyeButton(onClick: () -> Unit) = Tip(Tr.t("ui.keys.look"), "V") { FootButton(Tr.t("ui.look.button"), P.gold, "stats.eye", onClick) }
 
 /** APP-271: whether a unit has eyes to look from: on the table and not Out of Action. */
 internal val ModelView.canLook: Boolean get() = alive && pos.x >= 0
@@ -82,7 +82,7 @@ internal fun lookStays(prompt: Prompt?): Boolean = prompt is Prompt.PickModel ||
 @Composable
 private fun FootButton(text: String, color: Color, tag: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(4.dp)
-    Box(modifier.heightIn(min = 36.dp).clip(shape).background(P.iron, shape).border(1.dp, color.copy(alpha = 0.6f), shape).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 8.dp).testTag(tag), contentAlignment = Alignment.Center) {
+    Box(modifier.heightIn(min = 36.dp).clip(shape).background(P.iron, shape).border(1.dp, color.copy(alpha = 0.6f), shape).hand().clickable(role = Role.Button, onClick = onClick).padding(horizontal = 8.dp).testTag(tag), contentAlignment = Alignment.Center) {
         Text(text, color = color, fontSize = 12.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

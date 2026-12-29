@@ -1254,6 +1254,8 @@ class CameraCtl {
     /** APP-237: whether the game keeps the camera on a model now ([lockOn]), and whether ⤢ or ⟲ has freed it until the next pick or action. */
     var locked = false
     var freed by mutableStateOf(false)
+    /** APP-275: the keys held down, which move the view of the table that shows. */
+    internal val held = HeldKeys()
     fun send(c: String, radius: Float = 0f) {
         // APP-237: ⤢ and ⟲ free a locked camera; either of them again puts it back on the model
         if (locked && c in FREES) { freed = !freed; if (!freed) return }
@@ -1277,6 +1279,9 @@ private fun pulseAt(ms: Int): Float {
 
 /** APP-237: the camera buttons that free a locked camera. */
 private val FREES = setOf("fit", "reset")
+
+/** APP-275: the player's own steps from where the camera is, which a table that shows later does not repeat. */
+internal val HAND_CAMERA = setOf("in", "out", "turn-left", "turn-right")
 
 /** The camera commands the game gives; the others are the player's hand on the camera (APP-194). */
 internal val GAME_CAMERA = setOf("", "show", "focus")
@@ -1501,7 +1506,17 @@ internal fun BoardPane(
             if (back != center.value) center.animateTo(back, tween(tc.engine.play.CameraDirector.LOCK_MS))
         }
 
+        // APP-275: W A S D, as a drag; under a lock they let the camera go first
+        LaunchedEffect(vw, vh, over) {
+            cam.held.eachFrame { by ->
+                if (hold != null) { cam.freed = true; return@eachFrame }
+                val z = zoom.value
+                center.snapTo(clamp(center.value + by * (vw / (base * z)), z))
+            }
+        }
+        val since = remember { cam.n }
         LaunchedEffect(cam.n) {
+            if (cam.n == since && cam.cmd in HAND_CAMERA) return@LaunchedEffect   // meant for the table that showed before this one
             when (cam.cmd) {
                 "in" -> moveCam(center.value, zoom.value * 1.35f, 200)
                 "out" -> moveCam(center.value, zoom.value / 1.35f, 200)
@@ -1671,7 +1686,7 @@ internal fun BoardPane(
                             center.snapTo(clamp(Offset(at.x - (o.x - vw / 2) / (base * z), at.y - (o.y - vh / 2) / (base * z)), z))
                         }
                     },
-                    onPan = { d -> if (hold == null) scope.launch { val z = zoom.value; center.snapTo(clamp(Offset(center.value.x - d.x / (base * z), center.value.y - d.y / (base * z)), z)) } },
+                    onPan = { d -> if (hold != null) cam.freed = true else scope.launch { val z = zoom.value; center.snapTo(clamp(Offset(center.value.x - d.x / (base * z), center.value.y - d.y / (base * z)), z)) } },
                     onHover = { o ->
                         val hit = o?.let { p ->
                             val cp = base * zoom.value
@@ -1765,7 +1780,7 @@ internal fun MapButton(label: String, active: Boolean = false, enabled: Boolean 
     val shape = RoundedCornerShape(4.dp)
     Box(
         Modifier.height(28.dp * scale).widthIn(min = 30.dp * scale).clip(shape).background(P.iron.copy(alpha = 0.9f), shape)
-            .border(1.dp, if (active) P.brass else P.hair, shape).clickable(enabled = enabled, onClick = onClick).padding(horizontal = 4.dp),
+            .border(1.dp, if (active) P.brass else P.hair, shape).hand(enabled).clickable(enabled = enabled, onClick = onClick).padding(horizontal = 4.dp),
         contentAlignment = Alignment.Center,
     ) { Text(label, color = if (!enabled) P.muted else if (active) P.brass else P.bone, fontWeight = FontWeight.Bold, fontSize = (if (label.length > 1) 10f else 14f).times(scale).sp) }
 }

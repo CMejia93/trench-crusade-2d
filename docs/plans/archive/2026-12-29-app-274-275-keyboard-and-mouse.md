@@ -109,8 +109,11 @@ APP-275, corrected in place before its first session: the camera moves with W A 
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
 | 1 (APP-274) | 2026-12-29T12:01:43-05:00 | 2026-12-29T13:02:00-05:00 | 1h | 516f9f98 | done |
+| 1 (APP-275) | 2026-12-29T13:49:12-05:00 | 2026-12-29T14:35:53-05:00 | 46m | d46eee4a | done; stale check: small drift |
 
 APP-274: Started Dec 29 12:01 PM · Resolved Dec 29 1:02 PM Lima · Elapsed 1h · Active 1h
+
+APP-275: Started Dec 29 1:49 PM · Resolved Dec 29 2:35 PM Lima · Elapsed 46m · Active 46m
 
 ## Outcome APP-274 (2026-12-29)
 
@@ -119,5 +122,19 @@ APP-274: Started Dec 29 12:01 PM · Resolved Dec 29 1:02 PM Lima · Elapsed 1h �
 **Applied solution:** as planned (516f9f98): `BackStack.kt` behind the web's `BackHandler`, Esc and the history entry in `Main.kt`, Esc pauses a match, `FocusRing.kt`, `Modifier.field` and `wheelAcross` in `Input.kt`. Tests: `BackStackTest`, `FocusRingTest`, `WheelAcrossTest`, `KeysTest`, and a step in `tools/test_web_browsers.mjs`; the Web workflow passed on the branch in Firefox, WebKit and Chromium. Also fixed there: the browser test still looked for Quick match on the menu, so the Web workflow had been failing on main.
 
 **Left out:** Back with a dialog open (APP-277, 06).
+
+**Phone test:** none.
+
+## Outcome APP-275 (2026-12-29)
+
+**Intent:** the whole table by keyboard and mouse on the web page: camera, Eye view, targets and every panel.
+
+**Applied solution:** as planned (d46eee4a, one commit instead of two, since both parts touch the same files). `Input.kt`: the new `Cmd`s, `keyCommand` by the character for + - 0, `HeldKeys` (W A S D by elapsed time, emptied when the focus or the page is lost), `wheelZoom`, `Tip` on `HoverCard`. `GameScreen.kt`: `panelKey`, `cameraKey`, Tab over targets and units to deploy, Space (nothing for 300 ms after what it skips), focus taken back. `TableCamera.zoomedAt`, the middle drag in `HdBoard.kt`, the Eye view's wheel and right drag in `EyeOverlay`. The Keys sheet has four groups.
+
+**Different from the plan:** W shows what is further up, so the drawn table moves down. Compose passes the wheel's number on without its unit (measured in Chromium: 100 a notch in pixels, 3 in lines, 1 in pages), so the page notes the unit itself (`watchWheel`) and `wheelNotches` turns it into notches; Firefox and WebKit were tried only by the Web workflow. V still needs the small panel of a unit, as APP-271 made it.
+
+**Tests:** `KeysTest`, `CameraFollowTest`, `TableCameraTest` (new), and the 3D step of `tools/test_web_browsers.mjs` (wheel, W and Q change the picture). By hand on the built page at 1366x768 in English and 1920x1080 in Spanish.
+
+**Left out:** nothing.
 
 **Phone test:** none.

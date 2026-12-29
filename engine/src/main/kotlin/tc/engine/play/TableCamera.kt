@@ -157,6 +157,13 @@ data class TableCamera(
     }
 
     fun zoomedBy(k: Double): TableCamera = copy(zoom = (zoom * k).coerceIn(MIN_ZOOM, MAX_ZOOM))
+    /** APP-275: [zoomedBy] round the pixel ([sx], [sy]) of a [w] x [h] screen: the ground under it stays under it. Kept over the table, as [panned] is. */
+    fun zoomedAt(k: Double, sx: Double, sy: Double, w: Double, h: Double): TableCamera {
+        val to = zoomedBy(k)
+        // the ray keeps its direction, so where it meets the ground is as far from the target as the eye is, in proportion
+        val d = ray(sx, sy, w, h); val off = (eye + d * (eye.y / -d.y) - target) * (1 - to.distance / distance)
+        return to.centredOn(targetX + off.x, targetZ + off.z)
+    }
     /** Turns [by] steps of 22.5°; the view starts where it was (the spin makes up the difference) and swings round as the spin goes back to 0. */
     fun turned(by: Int): TableCamera = copy(turn = Math.floorMod(turn + by, STEPS), spinDeg = spinDeg - STEP_DEG * by)
     /** Back to the first view (turn 0) the shorter way round. */

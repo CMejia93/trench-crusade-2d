@@ -28,7 +28,7 @@ internal fun Chip(text: String, selected: Boolean, onClick: () -> Unit, color: C
     val shape = RoundedCornerShape(16.dp)
     Box(
         modifier0.heightIn(min = 36.dp).clip(shape).background(if (selected) color.copy(alpha = 0.25f) else P.slate, shape)
-            .border(1.dp, if (selected) color else P.hair, shape).clickable(enabled = enabled, onClick = onClick).padding(horizontal = 12.dp),
+            .border(1.dp, if (selected) color else P.hair, shape).hand(enabled).clickable(enabled = enabled, onClick = onClick).padding(horizontal = 12.dp),
         contentAlignment = Alignment.Center,
     ) { Text(text, color = if (!enabled) P.muted else if (selected) color else P.bone, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
 }
@@ -36,7 +36,7 @@ internal fun Chip(text: String, selected: Boolean, onClick: () -> Unit, color: C
 @Composable
 internal fun IconBtn(icon: String, onClick: () -> Unit, enabled: Boolean = true, color: Color = P.bone, size: Int = 40) {
     Box(
-        Modifier.size(size.dp).clip(CircleShape).background(P.slate, CircleShape).border(1.dp, if (enabled) P.hair else P.slate, CircleShape).clickable(enabled = enabled) { if (icon == "✕") Sounds.ui(UiSound.BACK); onClick() },
+        Modifier.size(size.dp).clip(CircleShape).background(P.slate, CircleShape).border(1.dp, if (enabled) P.hair else P.slate, CircleShape).hand(enabled).clickable(enabled = enabled) { if (icon == "✕") Sounds.ui(UiSound.BACK); onClick() },
         contentAlignment = Alignment.Center,
     ) { Text(icon, color = if (enabled) color else P.muted, fontSize = 16.sp, fontWeight = FontWeight.Bold) }
 }

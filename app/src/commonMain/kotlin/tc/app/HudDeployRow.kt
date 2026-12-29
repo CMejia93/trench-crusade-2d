@@ -7,6 +7,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,6 +42,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -92,6 +95,11 @@ internal fun HudDeployRow(
         }
         Row(Modifier.fillMaxWidth().weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             val across = rememberLazyListState()
+            // the picked one is brought into the row, as when it is stepped to with Tab (APP-275)
+            LaunchedEffect(picked) {
+                val at = if (picked == null) prompt.remaining.size else prompt.remaining.indexOf(picked)
+                if (at >= 0 && !across.shows(at)) across.animateScrollToItem(at)
+            }
             LazyRow(Modifier.weight(1f).wheelAcross(across), state = across, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(prompt.remaining, key = { it.id }) { m ->
                     view.model(m.id)?.let { mv ->
@@ -104,6 +112,9 @@ internal fun HudDeployRow(
         }
     }
 }
+
+/** Whether all of the item [at] shows. */
+private fun LazyListState.shows(at: Int): Boolean = layoutInfo.let { i -> i.visibleItemsInfo.any { it.index == at && it.offset >= 0 && it.offset + it.size <= i.viewportEndOffset } }
 
 /** The row's panel: [note] (or [title]) over [content]. */
 @Composable
@@ -138,8 +149,7 @@ internal fun HudPickRow(
             val list = rememberLazyListState()
             // the previewed one is brought into the row, as when it is tapped on the table or stepped to with Tab
             LaunchedEffect(picked) {
-                val info = list.layoutInfo
-                if (at >= 0 && info.visibleItemsInfo.none { it.index == at && it.offset >= 0 && it.offset + it.size <= info.viewportEndOffset }) list.animateScrollToItem(at)
+                if (at >= 0 && !list.shows(at)) list.animateScrollToItem(at)
             }
             LazyRow(Modifier.weight(1f).wheelAcross(list), state = list, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(models, key = { it.id }) { token(it) }
@@ -155,7 +165,7 @@ private fun AutoCard(icon: String, text: String, tag: String, onTap: () -> Unit)
     val shape = RoundedCornerShape(4.dp)
     Column(
         Modifier.width(HudLayout.DEPLOY_TOKEN_W).testTag(tag).clip(shape).background(P.bg.copy(alpha = 0.5f), shape).border(1.dp, P.hair, shape)
-            .clickable(onClick = onTap).padding(vertical = 2.dp),
+            .hand().clickable(onClick = onTap).padding(vertical = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(Modifier.size(HudLayout.DEPLOY_FIGURE), contentAlignment = Alignment.Center) { Text(icon, color = P.brass, fontSize = 24.sp) }
@@ -180,7 +190,7 @@ private fun CardFoot(badge: String, mine: Boolean, text: String) {
 @Composable
 private fun RowButton(text: String, tag: String, onTap: () -> Unit, modifier: Modifier) {
     val shape = RoundedCornerShape(4.dp)
-    Box(modifier.testTag(tag).height(48.dp).clip(shape).border(1.dp, P.brass, shape).clickable(onClick = onTap).padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
+    Box(modifier.testTag(tag).height(48.dp).clip(shape).border(1.dp, P.brass, shape).hand().clickable(onClick = onTap).padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
         FitText(text.uppercase(), maxSp = 13.sp, minSp = 9.sp, maxLines = 2, color = P.brass, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
     }
 }
@@ -202,12 +212,12 @@ private fun DeployToken(
 @Composable
 private fun RowToken(mv: tc.engine.play.ModelView, picked: Boolean, carried: Boolean, dragging: Modifier, onTap: () -> Unit, tag: Modifier = Modifier) {
     val shape = RoundedCornerShape(4.dp)
-    Box(Modifier.width(HudLayout.DEPLOY_TOKEN_W).alpha(if (carried) 0.35f else 1f).testTag("hud-deploy-token")) {
+    Box(Modifier.width(HudLayout.DEPLOY_TOKEN_W).alpha(if (carried) 0.35f else 1f).testTag("hud-deploy-token").semantics { selected = picked }) {
         Column(
             Modifier.fillMaxWidth().clip(shape).background(if (picked) P.moss.copy(alpha = 0.25f) else P.bg.copy(alpha = 0.5f), shape)
                 .border(1.dp, if (picked) P.moss else P.hair, shape)
                 .then(tag).then(dragging)
-                .clickable(onClick = onTap).padding(vertical = 2.dp),
+                .hand().clickable(onClick = onTap).padding(vertical = 2.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Box(Modifier.size(HudLayout.DEPLOY_FIGURE), contentAlignment = Alignment.Center) { UnitFigure(mv.modelId, HudLayout.DEPLOY_FIGURE, look = mv.look) }
@@ -227,7 +237,7 @@ private fun GunToken(left: Int, picked: Boolean, carried: Boolean, onTap: () -> 
     Column(
         Modifier.width(HudLayout.DEPLOY_TOKEN_W).alpha(if (carried) 0.35f else 1f).clip(shape).background(if (picked) P.moss.copy(alpha = 0.25f) else P.bg.copy(alpha = 0.5f), shape)
             .border(1.dp, if (picked) P.moss else P.hair, shape).onGloballyPositioned { at[0] = it }
-            .pointerInputDrag(GUN_TOKEN, { at[0] }, { latestDrag }, { latestOff }).clickable(onClick = onTap).padding(vertical = 2.dp).testTag("hud-deploy-gun"),
+            .pointerInputDrag(GUN_TOKEN, { at[0] }, { latestDrag }, { latestOff }).hand().clickable(onClick = onTap).padding(vertical = 2.dp).testTag("hud-deploy-gun"),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Canvas(Modifier.size(HudLayout.DEPLOY_FIGURE)) { gunBattery(Offset(size.width / 2, size.height / 2), size.width * 0.46f, true, false) }

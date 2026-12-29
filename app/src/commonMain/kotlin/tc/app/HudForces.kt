@@ -67,7 +67,7 @@ internal fun HudFullPanel(wide: Boolean, onClose: () -> Unit, content: @Composab
 @Composable
 internal fun DiceButton(on: Boolean, onClick: () -> Unit) {
     val says = Tr.t("ui.hud.rolls")
-    Box(Modifier.testTag("hud-dice").semantics { contentDescription = says }) { MapButton("\uD83C\uDFB2", active = on, onClick = onClick) }
+    Tip(says, "H", Modifier.testTag("hud-dice").semantics { contentDescription = says }) { MapButton("\uD83C\uDFB2", active = on, onClick = onClick) }
 }
 
 /** APP-255: one kind of model in a warband: how many are [left] of [total], how many of those are [down], and the model whose status a tap opens ([opens]: one still in the game when there is one). */
@@ -131,7 +131,7 @@ private fun ForceCard(s: GameDriver, view: ViewState, mine: Boolean, seen: Strin
             view.attacking?.let { a -> Total(Tr.t(if (a == mine) "scene.attacker" else "scene.defender"), color) }
         }
         for (k in kinds) Row(
-            Modifier.fillMaxWidth().heightIn(min = 44.dp).clip(RoundedCornerShape(4.dp)).background(P.iron).clickable(role = Role.Button) { onModel(k.opens.id) }.padding(horizontal = 6.dp, vertical = 2.dp).testTag("force.kind"),
+            Modifier.fillMaxWidth().heightIn(min = 44.dp).clip(RoundedCornerShape(4.dp)).background(P.iron).hand().clickable(role = Role.Button) { onModel(k.opens.id) }.padding(horizontal = 6.dp, vertical = 2.dp).testTag("force.kind"),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Box(Modifier.size(38.dp).alpha(if (k.left == 0) 0.4f else 1f), contentAlignment = Alignment.Center) { UnitFigure(k.opens.modelId, 38.dp, look = k.opens.look) }

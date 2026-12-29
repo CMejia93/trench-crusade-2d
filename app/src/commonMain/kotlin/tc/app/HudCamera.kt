@@ -422,12 +422,12 @@ internal fun HudCameraBar(eye: Boolean, switch: @Composable () -> Unit, onCam: (
             if (eyeZoom > 1.005) Text(eyeZoomLabel(eyeZoom), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
             MapButton("−", enabled = eyeZoom > 1.005, scale = HudLayout.CAMERA_SCALE) { onEyeZoom(1 / EYE_ZOOM_STEP) }
             MapButton("+", enabled = eyeZoom < tc.engine.play.EyeCamera.FOV_DEG / tc.engine.play.EyeCamera.MIN_FOV_DEG - 0.005, scale = HudLayout.CAMERA_SCALE) { onEyeZoom(EYE_ZOOM_STEP) }
-            MapButton("⤢", scale = HudLayout.CAMERA_SCALE, onClick = onEyeBack)
+            Tip(Tr.t("ui.target.table"), "0") { MapButton("⤢", scale = HudLayout.CAMERA_SCALE, onClick = onEyeBack) }
             return@Row
         }
-        MapButton("⟲", scale = HudLayout.CAMERA_SCALE) { onCam("reset") }
-        MapButton("⤢", scale = HudLayout.CAMERA_SCALE) { onCam("fit") }
-        switch()
+        Tip(Tr.t("ui.tip.reset"), "Home") { MapButton("⟲", scale = HudLayout.CAMERA_SCALE) { onCam("reset") } }
+        Tip(Tr.t("ui.tip.fit"), "0") { MapButton("⤢", scale = HudLayout.CAMERA_SCALE) { onCam("fit") } }
+        Tip(Tr.t("ui.tip.view"), "X") { switch() }
     }
     if (!eye) level?.invoke()
 }
@@ -438,19 +438,19 @@ internal fun HudCameraBar(eye: Boolean, switch: @Composable () -> Unit, onCam: (
  */
 @Composable
 internal fun CeilingButtons(ceiling: Int?, up: (() -> Unit)?, down: (() -> Unit)?, more: Boolean) = Row(verticalAlignment = Alignment.CenterVertically) {
-    @Composable fun step(sign: String, tag: String, says: String, dot: Boolean, go: (() -> Unit)?) = Box(
-        Modifier.size(HudLayout.LEVEL_TOUCH).testTag(tag).semantics { contentDescription = says }.clickable(enabled = go != null) { go?.invoke() }, contentAlignment = Alignment.Center,
+    @Composable fun step(sign: String, tag: String, says: String, key: String, dot: Boolean, go: (() -> Unit)?) = Tip(says, key) { Box(
+        Modifier.size(HudLayout.LEVEL_TOUCH).testTag(tag).semantics { contentDescription = says }.hand(go != null).clickable(enabled = go != null) { go?.invoke() }, contentAlignment = Alignment.Center,
     ) {
         val shape = RoundedCornerShape(4.dp)
         Box(Modifier.size(HudLayout.CAMERA_HEIGHT).background(P.iron.copy(alpha = 0.9f), shape).border(1.dp, P.hair, shape), contentAlignment = Alignment.Center) {
             Text(sign, color = if (go == null) P.muted else P.bone, fontSize = 15.sp, fontWeight = FontWeight.Bold)
             if (dot) Box(Modifier.align(Alignment.TopEnd).padding(3.dp).size(7.dp).background(P.amber, CircleShape).testTag("level.more"))
         }
-    }
-    step("▼", "level.down", Tr.t("ui.map.level.lower"), false, down)
+    } }
+    step("▼", "level.down", Tr.t("ui.map.level.lower"), "PgDn", false, down)
     Text(ceiling?.let { "$it\"" } ?: Tr.t("ui.map.level.all"), Modifier.widthIn(min = 30.dp).background(P.iron.copy(alpha = 0.9f), RoundedCornerShape(4.dp)).padding(horizontal = 4.dp, vertical = 3.dp).testTag("level.now"),
         color = if (ceiling == null) P.bone else P.brass, fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1)
-    step("▲", "level.up", Tr.t("ui.map.level.higher"), more, up)
+    step("▲", "level.up", Tr.t("ui.map.level.higher"), "PgUp", more, up)
 }
 
 /**

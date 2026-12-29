@@ -593,7 +593,7 @@ private fun GroundTile(st: MapBuilderState, s: Setting, tall: Boolean) {
     val on = st.layout.setting == s
     Column(
         (if (tall) Modifier.fillMaxWidth().height(104.dp) else Modifier.width(96.dp).fillMaxHeight()).panel(on)
-            .clickable { st.setGround(s) }.semantics { selected = on }
+            .hand().clickable { st.setGround(s) }.semantics { selected = on }
             .padding(4.dp).testTag("maps.ground.${s.name.lowercase()}"),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
@@ -628,7 +628,7 @@ private fun PieceTile(st: MapBuilderState, pane: PaneCtl, p: Piece, tall: Boolea
     val lift = with(LocalDensity.current) { 48.dp.toPx() }
     Column(
         (if (tall) Modifier.fillMaxWidth().height(104.dp) else Modifier.width(96.dp).fillMaxHeight()).panel(st.held?.ref == p.ref)
-            .clickable { st.hold(if (st.held?.ref == p.ref) null else p) }
+            .hand().clickable { st.hold(if (st.held?.ref == p.ref) null else p) }
             .carried(
                 along = tall, key = p.ref, onStart = { st.hold(p) },
                 // under a finger the piece could not be seen: it goes a little above it

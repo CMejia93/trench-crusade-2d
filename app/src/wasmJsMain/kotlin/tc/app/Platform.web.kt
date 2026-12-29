@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -280,6 +281,15 @@ internal val WebBack = BackStack()
 internal var keyPressed by mutableStateOf(false)
 
 private fun finePointer(): Boolean = js("window.matchMedia('(pointer: fine)').matches")
+
+/**
+ * APP-275: a browser tells the wheel in pixels (100 a notch; far fewer at a time on a trackpad), or in lines (3 a notch: a mouse in Firefox) or pages. Compose
+ * passes the number on without its unit, so the page notes the unit before Compose sees the event.
+ */
+internal actual fun wheelNotches(dy: Float): Float = dy / when (wheelUnit()) { 1 -> 3f; 2 -> 1f; else -> 100f }
+internal fun watchWheel(): Unit = js("{ window.addEventListener('wheel', e => { globalThis.tcWheelUnit = e.deltaMode }, { capture: true, passive: true }) }")
+private fun wheelUnit(): Int = js("globalThis.tcWheelUnit | 0")
+internal actual val GRABBING: PointerIcon = PointerIcon("grabbing")
 
 @androidx.compose.runtime.Composable
 internal actual fun hasKeyboard(): Boolean = keyPressed || androidx.compose.runtime.remember { finePointer() }
