@@ -17,6 +17,9 @@ internal fun canCtl(p: Prompt.PickAction, mode: MoveCtl): Boolean = when (mode) 
 /** [mode], or OFF when it has nowhere to go. */
 internal fun openCtl(p: Prompt.PickAction, mode: MoveCtl): MoveCtl = if (canCtl(p, mode)) mode else MoveCtl.OFF
 
+/** The mode a new prompt starts with: that of the [last] step while it is still open, on for a Move that was ordered (APP-269), else off. */
+internal fun startCtl(p: Prompt.PickAction, last: MoveCtl?): MoveCtl = openCtl(p, last ?: if (p.command == tc.engine.sim.Command.MOVE) MoveCtl.MOVE else MoveCtl.OFF)
+
 /** The next press of the one movement button: off, Move, Dash, off, skipping what is not open. From a Retreat it starts over. */
 internal fun nextCtl(p: Prompt.PickAction, now: MoveCtl): MoveCtl {
     val cycle = listOf(MoveCtl.OFF, MoveCtl.MOVE, MoveCtl.DASH)

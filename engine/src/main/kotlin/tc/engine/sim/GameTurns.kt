@@ -500,6 +500,7 @@ internal fun GameState.openGuns(m: ModelState, engaged: Boolean): List<WeaponDef
  */
 fun GameState.gunsReady(): List<Pair<WeaponDef, Int>> {
     val m = active ?: return emptyList()
+    if (act.command.let { it != null && it != Command.SHOOT }) return emptyList()
     if (act.ended || !m.alive || m.inside || carriedBy(m) != null || ("slothful" in m.def.abilities && act.taken >= 2)) return emptyList()
     val engaged = enemiesOf(m).any { near(it, m) }
     val guns = openGuns(m, engaged) + if (engaged) emptyList() else batteryGuns(m)
@@ -529,13 +530,14 @@ private fun GameState.openActions(points: Boolean): List<Action> {
 
     val mb = moveBudgetH(); val db = dashBudgetH()
     val held = held(m)
+    val command = act.command
     // RULES-32 (Rulebook p.17): a model within 1" of enemies may Move or Dash as long as it stays within 1" of all of them ([moveSearch])
-    val reachable = if (!act.heavyShot && mb > 0) moveCellsH(m, mb) else emptySet()
-    if (db > 0 && !act.heavyShot && !act.ended && !noDash(m)) dashCells(m, db, if (db == mb && held == isEngaged) reachable else moveCellsH(m, db, dash = true)).forEach { out += Action.Dash(it) }
+    val reachable = if ((command == null || command == Command.MOVE) && !act.heavyShot && mb > 0) moveCellsH(m, mb) else emptySet()
+    if (command == null && db > 0 && !act.heavyShot && !act.ended && !noDash(m)) dashCells(m, db, if (db == mb && held == isEngaged) reachable else moveCellsH(m, db, dash = true)).forEach { out += Action.Dash(it) }
     reachable.forEach { out += Action.Move(it) }
     // Slashing Attack (Assassin's Dagger, Sultanate p.8): once it has drawn blood, a Dash ACTION may retreat
-    if (slashDash(m) && db > 0 && !act.heavyShot && isEngaged && !act.ended && !noDash(m)) retreatCellsH(m, db).forEach { out += Action.Retreat(it) }
-    if (!act.movedOrCharged && !act.heavyShot) {
+    if (command == null && slashDash(m) && db > 0 && !act.heavyShot && isEngaged && !act.ended && !noDash(m)) retreatCellsH(m, db).forEach { out += Action.Retreat(it) }
+    if (command == null && !act.movedOrCharged && !act.heavyShot) {
         if (!held) {
             if (!act.shotNonAssault) for (e in enemies.filter { sees(m, it) && within(m, it, 12) && !it.hidden }) {
                 if (envyBlocks(m, e)) continue
@@ -594,6 +596,17 @@ private fun GameState.openActions(points: Boolean): List<Action> {
     if (!act.fought && !act.shotNonAssault && "whip-of-god" in m.def.abilities && m.status == Status.ACTIVE)
         for (w in fightWeapons(m).distinctBy { it.id }) for (f in alliesOf(m).filter { it.onTable && near(m, it) }) if (copiesLeft(m, w) > 0) out += Action.Fight(f.id, w.id)
     if (m.avoidId >= 0) out.removeAll { (it is Action.Shoot && it.targetId == m.avoidId) || (it is Action.Fight && it.targetId == m.avoidId) || (it is Action.Charge && it.targetId == m.avoidId) }
+    // Wrathful Cherub Face: no ACTION needing a Risky Success Roll while within 1" of the Shrine
+    fun cower() { if (cherubNear(m)) out.removeAll { a -> a is Action.Dash || (a is Action.Cast && actionRoll(m, a)?.risky == true) ||
+        (a is Action.Shoot && "RISKY" in (data.weaponsOf(m.def).firstOrNull { it.id == a.weaponId }?.tags ?: emptyList())) ||
+        (a is Action.Shoot && a.mode == "fullauto") || (a is Action.Fight && "RISKY" in (data.weaponsOf(m.def).firstOrNull { it.id == a.weaponId }?.tags ?: emptyList())) } }
+    // APP-269 (Court p.9): a model carrying out a Command takes that one ACTION. It is not Activated, so no rule about the first ACTION of an Activation binds it.
+    if (command != null) {
+        out.retainAll { when (command) { Command.MOVE -> it is Action.Move; Command.FIGHT -> it is Action.Fight && it.weaponId != "trample"; Command.SHOOT -> it is Action.Shoot } }
+        cower()
+        out += Action.End
+        return out.distinct()
+    }
     if (capped) { out.retainAll { (it is Action.Move && act.moveOpen) || (it is Action.Dash && act.dashOpen) }; out += Action.End; return out.distinct() }
     // Possessed (campaign, Rulebook p.54): more than 1" from every enemy, the first ACTION is a Dash, "even if another rule states that it cannot"; the first 3" lead
     // straight away from where it started, "if it is possible"
@@ -620,9 +633,7 @@ private fun GameState.openActions(points: Boolean): List<Action> {
     // Wrathful Cherub Face, Cower Before The Lord (Saint Methodius, p.17): a model without FEAR that starts its Activation within 1" of the Shrine
     // must Retreat (its first ACTION here), and takes no ACTION needing a Risky Success Roll while within 1" of it.
     if (act.cherub && !act.movedOrCharged) out.filter { it is Action.Retreat }.let { if (it.isNotEmpty()) return it + Action.End }
-    if (cherubNear(m)) out.removeAll { a -> a is Action.Dash || (a is Action.Cast && actionRoll(m, a)?.risky == true) ||
-        (a is Action.Shoot && "RISKY" in (data.weaponsOf(m.def).firstOrNull { it.id == a.weaponId }?.tags ?: emptyList())) ||
-        (a is Action.Shoot && a.mode == "fullauto") || (a is Action.Fight && "RISKY" in (data.weaponsOf(m.def).firstOrNull { it.id == a.weaponId }?.tags ?: emptyList())) }
+    cower()
     // Target of Wrath (Tarnished Armour, Heretic Legions p.15): within 12" of a wearer in Line of Sight that it can reach, the first ACTION must be a Charge at the wearer
     // without crossing Dangerous terrain, climbing, jumping, jumping down or a Diving Charge
     if (act.taken == 0 && !act.movedOrCharged) {
@@ -665,7 +676,7 @@ internal fun GameState.isInfernoAtPoint(m: ModelState, a: Action): Boolean {
 }
 
 /** A Cast Spell or special ACTION aimed at a point, not listed in [legalActions]: Rend the World (SIM-10) or Burning Inferno (RULES-15). */
-internal fun GameState.isCastAtPoint(m: ModelState, a: Action): Boolean = isRendAtPoint(m, a) || isInfernoAtPoint(m, a)
+internal fun GameState.isCastAtPoint(m: ModelState, a: Action): Boolean = act.command == null && (isRendAtPoint(m, a) || isInfernoAtPoint(m, a))
 
 /** Throws when [m] may not take [a] now. */
 private fun GameState.requireLegal(m: ModelState, a: Action) {

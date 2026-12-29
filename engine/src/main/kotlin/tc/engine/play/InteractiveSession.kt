@@ -108,7 +108,7 @@ import tc.engine.sim.moveCellsH
 import tc.engine.sim.movePlan
 import tc.engine.sim.movePlanH
 import tc.engine.sim.reachAt
-import tc.engine.sim.autoCommandMove
+import tc.engine.sim.Command
 import tc.engine.sim.autoPuppet
 import tc.engine.sim.autoSacrifice
 import tc.engine.sim.batteriesInReach
@@ -547,11 +547,6 @@ data class Pick(val at: Int, val answer: Any, val draws: Long, val chosen: Boole
 /** APP-107: [side] gave the match up: it conceded, or walked out of a match over the network ([left], APP-210), or was away so long that the other player claimed it ([gone]). */
 @Serializable data class Concession(val side: Int, val gone: Boolean = false, val left: Boolean = false)
 
-/** [Prompt.PuppetMove.what] of a Move Command (Dirge of the Lost Hegemon): a Move ACTION, not a straight line. */
-const val HEGEMONS_WILL = "Hegemon's Will"
-/** The same for the Slavemaster's Move Command (Court p.9). */
-const val SLAVEMASTER = "Slavemaster"
-
 /**
  * APP-105: what one human seat has set for itself: which windows it is asked about, and what it has set aside for its next roll. [InteractiveSession]
  * has the same names for the options of its own seat ([InteractiveSession.humanSide]); the other seat's are in [InteractiveSession.options].
@@ -638,6 +633,11 @@ class SeatOptions {
         val ranges: List<WeaponRange> = emptyList(),
         /** APP-215: the Goetic Spells of the active model that cannot be cast now, each with its reason ([CastView.blocked]). */
         val blockedCasts: List<CastView> = emptyList(),
+        /**
+         * APP-269: [active] is not Activated: it carries out this one ACTION on an order ([commandRule]: "Slavemaster" or "Hegemon's Will", in English), and
+         * [InteractiveSession.endActivation] closes the order only. Null in an Activation.
+         */
+        val command: Command? = null, val commandRule: String? = null,
     ) : Prompt
     /**
      * SIM-15, Puppet Master: [by] of yours may move [target] up to [rolled]" in a straight line to one of [options]; [suggested] is the automatic pick
@@ -1767,9 +1767,9 @@ class InteractiveSession(
             val w = g.data.weaponsOf(m.def).firstOrNull { it.id == wid } ?: g.data.weapon(wid)
             if (g.pointBlast(w)) PointAction(w.id, Names.shown(w.name), false, w.range) else null
         }
-        val rend = if (g.canRend(m)) listOf(PointAction("rend-the-world", Tr.t("prompt.rend_the_world"), true, 12, minOf(g.friendlySin(m), 6))) else emptyList()
+        val rend = if (g.act.command == null && g.canRend(m)) listOf(PointAction("rend-the-world", Tr.t("prompt.rend_the_world"), true, 12, minOf(g.friendlySin(m), 6))) else emptyList()
         // RULES-15: Burning Inferno at a point (Court p.11, Rulebook p.24), whenever the spell can be cast now; no enemy needs to be in sight
-        val inferno = g.infernoPointCosts(m).takeIf { it.isNotEmpty() }?.let { costs ->
+        val inferno = g.infernoPointCosts(m).takeIf { it.isNotEmpty() && g.act.command == null }?.let { costs ->
             val w = g.data.weapon(INFERNO_ATTACK)
             listOf(PointAction("burning-inferno", Names.shown(w.name), false, w.range, costs.max()))
         } ?: emptyList()
@@ -2227,11 +2227,8 @@ class InteractiveSession(
             return ask(Prompt.PuppetMove(by, t, rolled, options, auto, what)) { it is Pos && (it == t.pos || it in options) } as Pos
         }
 
-        override fun commandMove(g: GameState, by: ModelState, f: ModelState, options: List<Pos>, what: String): Pos {
-            val auto = g.autoCommandMove(f, options)
-            if (!blessingPrompts || options.size <= 1) return auto
-            return ask(Prompt.PuppetMove(by, f, 0, options, auto, what)) { it is Pos && it in options } as Pos
-        }
+        override fun commandAction(g: GameState, by: ModelState, f: ModelState, command: Command, legal: List<Action>): Action =
+            reading(side) { askAction(g, legal) }.also { newAction = true }
 
         override fun selfSacrifice(g: GameState, a: ModelState, t: ModelState, max: Int): Int {
             val auto = g.autoSacrifice(a, t, max)
@@ -2512,8 +2509,7 @@ class InteractiveSession(
             val dashes = legal.filterIsInstance<Action.Dash>().map { it.to }.toSet()
             // ACTIONs and roll rules of this model that the simulator does not play: listed with "not simulated" instead of numbers (they cannot be taken)
             val (switches, acts) = legal.filterIsInstance<Action.Cast>().partition { it.spell == tc.engine.sim.FAITHFUL_SWITCH }
-            val casts = acts.map { castView(g, m, it) } +
-                g.notSimulatedRolls(m).map { (name, text) -> CastView(Action.Cast("not-simulated:$name", -1, 0), name, 0, notSimulated = text) }
+            val casts = acts.map { castView(g, m, it) } + (if (g.act.command != null) emptyList() else g.notSimulatedRolls(m)).map { (name, text) -> CastView(Action.Cast("not-simulated:$name", -1, 0), name, 0, notSimulated = text) }
             val blockedCasts = g.castBlocked(m, acts).map { b ->
                 CastView(Action.Cast(b.spell, -1, b.cost), Names.shown((g.data.rules[b.spell]?.name ?: b.spell).substringBefore(" (")), b.cost, blocked = b.reason)
             }
@@ -2522,7 +2518,8 @@ class InteractiveSession(
             val pick = Prompt.PickAction(m, shoots, fights, charges, moves, retreats, dashes, casts, g.moveBudget(), g.dashBudget(), g.blackHeartSin(m), switches.firstOrNull(), if (dashes.isEmpty()) null else g.dashLimit(m, g.act.standingUp),
                 blockedClimbs = blocked, dashBlockedClimbs = dashBlocked, blockedCasts = blockedCasts,
                 reach = reachView(g, m, moves, dashes, retreats, blocked, dashBlocked),
-                ranges = g.gunsReady().map { (w, r) -> g.batteryOf(w).let { b -> WeaponRange(w.id, if (b != null) Tr.t("prompt.gun_battery") else Names.shown(w.name), r, b?.centre) } })
+                ranges = g.gunsReady().map { (w, r) -> g.batteryOf(w).let { b -> WeaponRange(w.id, if (b != null) Tr.t("prompt.gun_battery") else Names.shown(w.name), r, b?.centre) } },
+                command = g.act.command, commandRule = g.act.commandRule.takeIf { g.act.command != null })
             timing?.let { t -> t.promptBuild = msSince(entry); settle(); t.toNextPrompt = msSince(answeredAt); timings.add(t); while (timings.size > 20) timings.removeAt(0) }
             timing = null
             val a = ask(pick) { it is Action && (it in legal || pointLegal(g, m, it)) } as Action

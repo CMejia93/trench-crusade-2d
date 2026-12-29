@@ -452,7 +452,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         // only a new Activation, another unit or, for a Dash, a unit that has not Dashed clears it. A Dash step shown as a Move made the
         // next tap a new Move ACTION (fixed-bugs.md, split Dash). Every other new prompt starts with movement off (APP-260).
         if (prompt is Prompt.PickModel || (prompt is Prompt.PickAction && (prompt.active.id != lastStep?.second || (lastStep?.first == MoveCtl.DASH && view.active?.dashed != true)))) lastStep = null
-        moveCtl = lastStep?.takeIf { prompt is Prompt.PickAction }?.let { openCtl(prompt as Prompt.PickAction, it.first) } ?: MoveCtl.OFF
+        moveCtl = (prompt as? Prompt.PickAction)?.let { startCtl(it, lastStep?.first) } ?: MoveCtl.OFF
         moveIntent = moveCtl != MoveCtl.OFF     // the next step of a move in progress keeps the terrain visible
         target(when {
             // APP-182: these two ask only for a target
@@ -460,6 +460,17 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
             prompt is Prompt.AutomaticTarget -> Targeting.answers(prompt.options.map { it.id }, prompt.shooter.id, view, s.state.board)
             else -> null
         }, prompt)
+    }
+    // APP-269: an ordered Fight or Shoot starts at the choice of its target; the shots at a point are told a moment later and join it while nothing is picked.
+    val ordered = remember { arrayOfNulls<Prompt>(1) }
+    LaunchedEffect(prompt, pointActs) {
+        val p = prompt as? Prompt.PickAction ?: return@LaunchedEffect
+        if (p.command != tc.engine.sim.Command.FIGHT && p.command != tc.engine.sim.Command.SHOOT) return@LaunchedEffect
+        val points = pointActs.any { !it.cast }
+        val now = targetNow()
+        val open = if (ordered[0] !== p) points || p.shoots.isNotEmpty() || p.fights.isNotEmpty()
+            else points && now != null && now.entry == null && now.entries.none { it.isPoint }
+        if (open && openTargets(TargetKind.ATTACKS)) ordered[0] = p
     }
     // A model with nothing left to do ends its activation by itself; a point it can still shoot is something to do (APP-216).
     LaunchedEffect(prompt, pointActs.isEmpty()) {
@@ -1426,6 +1437,11 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                     // APP-259, APP-260: why a tap in an Activation did nothing
                     if (prompt is Prompt.PickAction && targeting == null && !acting && tapNote.isNotEmpty()) Text(tapNote, color = P.bone, fontSize = 12.sp, maxLines = 2,
                         modifier = Modifier.testTag("hud-tapnote").background(P.iron.copy(alpha = 0.92f)).padding(horizontal = 8.dp, vertical = 4.dp))
+                    // APP-269: the unit carries out an ACTION on another's order: which one, and whose rule
+                    (prompt as? Prompt.PickAction)?.takeIf { !acting }?.let { commandText(it, view) }?.let {
+                        Text(it, color = P.bone, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.testTag("hud-command").background(P.iron.copy(alpha = 0.92f)).padding(horizontal = 8.dp, vertical = 4.dp))
+                    }
                     // MOVE-9: a rule makes this model's Dash area smaller than its Move area: say which
                     (prompt as? Prompt.PickAction)?.dashLimit?.takeIf { dashOn(prompt) && !acting && pointAim == null && armed == null }?.let {
                         Text("⚡ $it", color = P.amber, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,

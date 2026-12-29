@@ -223,6 +223,9 @@ class ActivationFlags {
     var suckOpen = false
     /** Hegemon's Will: a Command Bereaved ACTION is under way; each further Command removes another Infection Marker. */
     var commanding = false
+    /** APP-269: the one ACTION [active] carries out on another model's order (Slavemaster, Court p.9; Hegemon's Will, Dirge of the Lost Hegemon p.17), and the rule; null in an Activation of its own. */
+    var command: Command? = null
+    var commandRule = ""
     val fightWeapons = ArrayList<String>()
     /** Campaign, Skill & Expertise (Rulebook p.57): the ACTION under way, and whether its +1 DICE has been used this Activation. */
     var doing: Doing? = null
@@ -230,6 +233,8 @@ class ActivationFlags {
     /** Campaign, Surgical Strike (p.56): the models that have used it this Activation. */
     val surgical = HashSet<Int>()
 }
+/** APP-269: the ACTION a model is ordered to carry out ([ActivationFlags.command]). */
+@Serializable enum class Command { MOVE, FIGHT, SHOOT }
 /** The ACTIONS that Skill & Expertise tells apart; [OWN]: one of the model's Warband Entry. */
 enum class Doing { MOVE, CHARGE, RETREAT, DASH, OWN, OTHER }
 
@@ -293,8 +298,11 @@ interface BloodChooser {
      * [t]'s own cell leaves it where it is. The default: [autoPuppet].
      */
     fun puppetMove(g: GameState, by: ModelState, t: ModelState, rolled: Int, options: List<Pos>, what: String): Pos = g.autoPuppet(by, t, options)
-    /** A Move Command, [what] being its rule (Hegemon's Will, Dirge of the Lost Hegemon p.17; Slavemaster, Court p.9): where [f] goes. The default: as near the enemy as it gets safely. */
-    fun commandMove(g: GameState, by: ModelState, f: ModelState, options: List<Pos>, what: String): Pos = g.autoCommandMove(f, options)
+    /**
+     * APP-269: [f], the active model for now, carries out the ACTION [command] that [by] ordered ([ActivationFlags.command]): its next step, one of [legal], or
+     * [Action.End] when it is done. Asked again until nothing is left of the ACTION. The default, null: a Move by [autoCommandMove], and no other ACTION.
+     */
+    fun commandAction(g: GameState, by: ModelState, f: ModelState, command: Command, legal: List<Action>): Action? = null
     /** Self Sacrifice (Viscera Cannon, Black Grail p.9): how many Blood Markers (0 to [max]) [a] takes to put as many Infection Markers on [t]. */
     fun selfSacrifice(g: GameState, a: ModelState, t: ModelState, max: Int): Int = g.autoSacrifice(a, t, max)
     /** Infernal Mine (Sea Hag): leave the bomb that landed at [at] as a mine, instead of exploding now on [foes] enemies and [friends] friends? */

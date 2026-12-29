@@ -316,7 +316,10 @@ class CourtSpellAiTest {
     private fun commanded(g: GameState, pick: (List<Pos>) -> Pos): List<Pos> {
         var cells = emptyList<Pos>()
         g.choosers[0] = object : BloodChooser by NoChoice {
-            override fun commandMove(g: GameState, by: ModelState, f: ModelState, options: List<Pos>, what: String): Pos { assertEquals("Slavemaster", what); cells = options; return pick(options) }
+            override fun commandAction(g: GameState, by: ModelState, f: ModelState, command: Command, legal: List<Action>): Action {
+                assertEquals("Slavemaster", g.act.commandRule); assertEquals(Command.MOVE, command); assertTrue(legal.all { it is Action.Move || it is Action.End }, "$legal")
+                cells = legal.filterIsInstance<Action.Move>().map { it.to }; return Action.Move(pick(cells))
+            }
         }
         g.apply(offered(g, "slavemaster").single { it.cmd == "move" }, SeededRng(1))
         return cells
