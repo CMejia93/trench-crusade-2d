@@ -16,3 +16,5 @@ git-check.log
 
 TrenchCrusade-images_to_process/
 tools/sprites/out96/
+# the publisher's books, packed only into a private local build
+app/src/main/assets/library/*.pdf
