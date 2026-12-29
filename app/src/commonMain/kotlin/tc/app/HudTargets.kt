@@ -230,7 +230,7 @@ internal fun fireText(sin: Int): String = "🎯 " + ActCat.Shoot.verb + if (sin 
 internal fun FireButton(way: TargetWay?, onTap: () -> Unit, modifier: Modifier = Modifier) {
     val sin = way?.let { waySin(it) } ?: 0
     Column(modifier.testTag(if (way != null) "fire.eye.on" else "fire.eye.off").size(HudLayout.FIRE_SIZE).alpha(if (way != null) 1f else 0.55f).clip(CircleShape).background(P.iron.copy(alpha = 0.94f))
-        .border(2.dp, if (way != null) P.gold else P.hair, CircleShape).clickable(onClick = onTap).semantics(mergeDescendants = true) { contentDescription = fireText(sin) },
+        .border(2.dp, if (way != null) P.gold else P.hair, CircleShape).hand().clickable(onClick = onTap).semantics(mergeDescendants = true) { contentDescription = fireText(sin) },
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Text("🎯", fontSize = 20.sp, lineHeight = 24.sp)
         Text(if (sin > 0) "☠$sin" else ActCat.Shoot.verb, color = if (way != null) P.gold else P.ash, fontSize = 11.sp, lineHeight = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
@@ -337,7 +337,7 @@ internal fun HudTargetRow(
 
 @Composable
 private fun RowButton(tag: String, icon: String, says: String, onClick: () -> Unit, color: Color = P.bone) =
-    Box(Modifier.testTag(tag).semantics { contentDescription = says }) { IconBtn(icon, onClick, color = color, size = 36) }
+    Tip(says, modifier = Modifier.testTag(tag).semantics { contentDescription = says }) { IconBtn(icon, onClick, color = color, size = 36) }
 
 /** One target of the row: its figure over its token, its name, and how far it is with 🛡 when it is in cover; the table itself for a point. */
 @Composable
@@ -361,7 +361,7 @@ private fun TargetIcon(e: TargetEntry, kind: TargetKind, view: ViewState, onTap:
 private fun Picked(t: Targeting, view: ViewState, onInfo: ((Int) -> Unit)?) {
     val m = t.entry?.let { view.model(it.id) }
     if (m == null) { Text("◎", color = P.gold, fontSize = 20.sp); return }
-    Box(Modifier.testTag("target.info").clip(RoundedCornerShape(4.dp)).let { b -> if (onInfo != null) b.clickable { onInfo(m.id) } else b }) { TokenBadge(m.glyph.toString(), m.mine, 28.dp, dim = m.down) }
+    Box(Modifier.testTag("target.info").clip(RoundedCornerShape(4.dp)).let { b -> if (onInfo != null) b.hand().clickable { onInfo(m.id) } else b }) { TokenBadge(m.glyph.toString(), m.mine, 28.dp, dim = m.down) }
 }
 
 /** One way to take the target; one the simulator does not play, or a spell that cannot be cast now (APP-215), is dim, and a tap on it says why ([onRefused]). */

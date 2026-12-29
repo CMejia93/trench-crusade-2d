@@ -515,13 +515,27 @@ internal fun HdBoardPane(
         if (previewId == null) return@LaunchedEffect
         frame(CameraDirector.forPreview(previewFocus ?: return@LaunchedEffect))
     }
+    /** Turned by hand, a step at a time: the view swings round. */
+    fun turnBy(by: Int) { if (hold[0] == null) take(); tc = tc.turned(by); swing(300) }
+    // APP-275: W A S D, as a drag; under a lock they let the camera go first. In the Eye view they turn the eyes (EyeOverlay)
+    val eyeOpen by androidx.compose.runtime.rememberUpdatedState(eye != null)
+    LaunchedEffect(board.width, board.height) {
+        cam.held.eachFrame { by ->
+            if (eyeOpen || paneW <= 0f || paneH <= 0f) return@eachFrame
+            if (hold[0] != null) { cam.freed = true; return@eachFrame }
+            take(); tc = tc.panned(-by.x * paneW.toDouble(), -by.y * paneW.toDouble(), paneH.toDouble())
+        }
+    }
+    val since = remember { cam.n }
     LaunchedEffect(cam.n) {
+        if (cam.n == since && cam.cmd in HAND_CAMERA) return@LaunchedEffect   // meant for the table that showed before this one
         if (cam.cmd !in GAME_CAMERA && lock == null) take()
         when (cam.cmd) {
             "in" -> { val z = (tc.zoom * 1.35).coerceIn(TableCamera.MIN_ZOOM, TableCamera.MAX_ZOOM); glide(tc.targetX, tc.targetZ, z, 200) }
             "out" -> { val z = (tc.zoom / 1.35).coerceIn(TableCamera.MIN_ZOOM, TableCamera.MAX_ZOOM); glide(tc.targetX, tc.targetZ, z, 200) }
             "fit" -> glide(board.width / 2.0, board.height / 2.0, 1.0, 300)
             "left", "right" -> tc = tc.turned(if (cam.cmd == "left") -2 else 2)   // the map builder's buttons: 45°
+            "turn-left", "turn-right" -> tc = tc.turned(if (cam.cmd == "turn-left") -1 else 1)   // APP-275: Q and E, as a tap on the table's edge
             // APP-87, APP-95: back to the match's starting shot, the deployment view
             "reset" -> if (paneW > 0f && paneH > 0f) { val start = deployView(); tc = tc.turned(tc.stepsTo(start.turn)); glide(start.targetX, start.targetZ, start.zoom, 300) }
             // APP-194: a question that comes while your unit still walks is shown once it has arrived, as in 2D; not when the camera was taken meanwhile
@@ -577,8 +591,9 @@ internal fun HdBoardPane(
                 .onGloballyPositioned { paneAt[0] = it }
                 .mouseCamera(
                     board,
-                    onZoom = { f, _ -> if (hold[0] != null) zoomLocked(f.toDouble()) else { take(); tc = tc.zoomedBy(f.toDouble()) } },
-                    onPan = { d -> if (hold[0] == null) { take(); tc = tc.panned(d.x.toDouble(), d.y.toDouble(), paneH.toDouble()) } },
+                    onZoom = { f, o -> if (hold[0] != null) zoomLocked(f.toDouble()) else { take(); tc = tc.zoomedAt(f.toDouble(), o.x.toDouble(), o.y.toDouble(), paneW.toDouble(), paneH.toDouble()) } },
+                    onPan = { d -> if (hold[0] != null) cam.freed = true else { take(); tc = tc.panned(d.x.toDouble(), d.y.toDouble(), paneH.toDouble()) } },
+                    onTurn = { by -> turnBy(-by) },   // the near side of the table goes with the hand
                     onHover = { o ->
                         val hit = o?.let { p ->
                             val w = paneW.toDouble(); val hh = paneH.toDouble()
@@ -609,7 +624,7 @@ internal fun HdBoardPane(
                             // APP-97: the middle of the left or right edge turns the table, unless a model (or a ghost) is under the finger
                             val w = size.width.toDouble(); val h = size.height.toDouble()
                             val by = TableCamera.edgeTurn(o.x.toDouble(), o.y.toDouble(), w, h)
-                            if (by != 0 && TableSprites.pick(tc, o.x.toDouble(), o.y.toDouble(), w, h, latestStandees + latestPath?.standees.orEmpty()) == null) { if (hold[0] == null) take(); tc = tc.turned(by); swing(300) }
+                            if (by != 0 && TableSprites.pick(tc, o.x.toDouble(), o.y.toDouble(), w, h, latestStandees + latestPath?.standees.orEmpty()) == null) turnBy(by)
                             else cellAt(o)?.let { (p, id, at) ->
                                 val slice = id == null && !latestCut.none && TableSprites.pick(tc, o.x.toDouble(), o.y.toDouble(), w, h, latestPath?.standees.orEmpty()) == null &&
                                     tc.pickSpot(o.x.toDouble(), o.y.toDouble(), w, h, board, latestCut)?.slice == true
@@ -669,7 +684,7 @@ internal fun HdBoardPane(
         if (eye != null) {
             // a friend in the way does not catch the tap: only enemies are targets, and the friends a spell can take (APP-182)
             val foes = eyeTargets?.let { can -> val mine = view.models.filter { it.mine }.mapTo(HashSet()) { it.id }; standees.filter { it.id !in mine || it.id in can } }
-            EyeOverlay(eye, board, eyeAimed, eyeRange, onEyeTurn, onEyeAim, foes, eyeTargets.orEmpty(), armedTarget, onEyeTarget, auras, eyeGround, blast?.hits.orEmpty(), view, targets, eyeSight, leftOut, eyeOf, eyeLook, eyePlate, eyePoints, eyeFloor) { fx != null && clock.at(fx, fxStart) < 1f }
+            EyeOverlay(eye, board, eyeAimed, eyeRange, onEyeTurn, onEyeAim, foes, eyeTargets.orEmpty(), armedTarget, onEyeTarget, auras, eyeGround, blast?.hits.orEmpty(), view, targets, eyeSight, leftOut, eyeOf, eyeLook, eyePlate, eyePoints, eyeFloor, cam.held) { fx != null && clock.at(fx, fxStart) < 1f }
             EyeInset(eye, board, view, eyeAimed, eyeRange, if (paneH > 0f) (paneW / paneH).toDouble() else 1.0, Modifier.align(Alignment.TopStart).padding(start = 6.dp, top = HudLayout.TOP_CLEAR + 30.dp))
         }
         // a tap skips the followed shot at once
@@ -1044,7 +1059,7 @@ private fun EyeOverlay(eye: tc.engine.play.EyeCamera, board: Board, aimed: Pos?,
     /** APP-204: the cells drawn without their obstacle: the rings lie on their ground. */
     leftOut: Set<Pos> = emptySet(),
     /** APP-271: whose eyes they are, whether it only looks, and the rangefinder's plate and points. */
-    of: Int? = null, look: Boolean = false, plate: List<PlateLine> = emptyList(), points: tc.engine.play.EyeLines? = null, floor: () -> Float? = { null }, hidden: () -> Boolean = { false }) {
+    of: Int? = null, look: Boolean = false, plate: List<PlateLine> = emptyList(), points: tc.engine.play.EyeLines? = null, floor: () -> Float? = { null }, held: HeldKeys? = null, hidden: () -> Boolean = { false }) {
     fun lies(c: Pos): Double = (if (!board.inBounds(c)) 0 else if (c in leftOut) board.groundAt(c) else board.heightAt(c)) + 0.05
     val latest by androidx.compose.runtime.rememberUpdatedState(eye)
     val latestFoes by androidx.compose.runtime.rememberUpdatedState(foes)
@@ -1067,8 +1082,13 @@ private fun EyeOverlay(eye: tc.engine.play.EyeCamera, board: Board, aimed: Pos?,
             }
         }
     }
+    var wide by remember { mutableFloatStateOf(0f) }
+    /** APP-275: the mouse and the keys look around as a finger does. */
+    fun look(d: Offset) { centring?.cancel(); if (wide > 0f) latestTurn(latest.dragged(d.x.toDouble(), d.y.toDouble(), wide.toDouble())) }
+    LaunchedEffect(held) { held?.eachFrame { by -> look(by * wide) } }
     Canvas(
-        Modifier.fillMaxSize()
+        Modifier.fillMaxSize().testTag("eye.view").onSizeChanged { wide = it.width.toFloat() }
+            .mouseCamera(board, onZoom = { f, _ -> centring?.cancel(); latestTurn(latest.zoomed(f.toDouble())) }, onPan = { look(it) })
             .pointerInput(board) {
                 // APP-165: one finger looks around, two pinch to zoom (never turning); the turn is scaled by the zoom, so the view keeps pace with the finger
                 awaitEachGesture {

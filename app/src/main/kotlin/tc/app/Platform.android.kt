@@ -164,6 +164,9 @@ class AndroidPlatform(private val activity: Activity) : AppPlatform {
 @Composable
 internal actual fun BackHandler(enabled: Boolean, onBack: () -> Unit) = androidx.activity.compose.BackHandler(enabled, onBack)
 
+internal actual fun wheelNotches(dy: Float): Float = dy
+internal actual val GRABBING: androidx.compose.ui.input.pointer.PointerIcon = androidx.compose.ui.input.pointer.PointerIcon(android.view.PointerIcon.TYPE_GRABBING)
+
 /** APP-119: a hardware keyboard is attached (a tablet's, or a Chromebook's). */
 @androidx.compose.runtime.Composable
 internal actual fun hasKeyboard(): Boolean = androidx.compose.ui.platform.LocalConfiguration.current.keyboard == android.content.res.Configuration.KEYBOARD_QWERTY

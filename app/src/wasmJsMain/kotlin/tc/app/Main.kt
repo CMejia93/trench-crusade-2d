@@ -75,7 +75,7 @@ private fun open() {
     Settings.loadFrom(LocalPrefs("options"))
     Settings.applyDefaultsToSetup(); Holder.defaultsApplied = true
     Sounds.out = WebSounds(Sounds.FILES)
-    watchPage()
+    watchPage(); watchWheel()
     // no fonts from Google for a missing character (APP-175): the site brings its own
     ComposeViewport(document.body!!, configure = { fontFallbackUrl = null }) {
         val fonts = LocalFontFamilyResolver.current

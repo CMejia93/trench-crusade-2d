@@ -94,5 +94,5 @@ internal fun TapeBar(t: TapeDraw?, me: ModelView?, onClose: () -> Unit) {
 @Composable
 internal fun TapeButton(on: Boolean, onClick: () -> Unit) {
     val says = Tr.t("ui.tape.button")
-    androidx.compose.foundation.layout.Box(Modifier.testTag("hud-tape").semantics { contentDescription = says }) { MapButton("📏", active = on, onClick = onClick) }
+    Tip(says, "T", Modifier.testTag("hud-tape").semantics { contentDescription = says }) { MapButton("📏", active = on, onClick = onClick) }
 }

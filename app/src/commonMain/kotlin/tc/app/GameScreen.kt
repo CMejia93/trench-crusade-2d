@@ -3,6 +3,10 @@ package tc.app
 import androidx.compose.foundation.focusable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isAltPressed
 import androidx.compose.ui.input.key.isCtrlPressed
@@ -253,6 +257,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     var rollOn by remember { mutableStateOf(false) }             // APP-131: the roll strip shows at the top centre; the calculation bars start under it
     var menuOpen by remember { mutableStateOf(false) }           // APP-140: the pause screen (Menu, top left): Resume, Options, Rules, Log, Restart, End match
     var rulesOpen by remember { mutableStateOf(false) }          // APP-140: the rules guide over the pause screen
+    var keysOpen by remember { mutableStateOf(false) }           // APP-275: the Keys sheet, by K
     var optionsOpen by remember { mutableStateOf(false) }        // APP-91: the first screen's Options, over the match
     var sheetId by remember { mutableStateOf<Int?>(null) }       // APP-53: the model whose sheet is open (long-press, rail, ⓘ)
     var historyOpen by remember { mutableStateOf(false) }        // APP-52: the roll history sheet (🎲), all rolls of the match
@@ -340,8 +345,9 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     var tapeOn by remember { mutableStateOf(false) }
     var tapeSpots by remember { mutableStateOf<Pair<TapeSpot, TapeSpot>?>(null) }
     fun setTape(on: Boolean) { tapeOn = on; tapeSpots = null }
+    var hoverUnit by remember { mutableStateOf<Int?>(null) }                     // APP-275: the unit under the mouse, whoever's and at any time
     val choices = remember { ChoiceKeys() }                                      // the numbered answers of the prompt sheet or the target row (keys 1 to 9)
-    val router = remember { arrayOfNulls<(KeyCommand) -> Boolean>(1) }
+    val router = remember { arrayOfNulls<(KeyCommand, Key, Boolean) -> Boolean>(1) }
     val keyFocus = remember { androidx.compose.ui.focus.FocusRequester() }
 
     // Aiming at a point (APP-6, Rulebook p.24 BLAST "a visible point on the battlefield"; Rend the World, Court p.38): the ACTION picked, the cell tapped,
@@ -1016,6 +1022,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         val v = s.view
         val still = !acting && !s.pausing && !diceRolling && !tapeOn
         hoverId = null; hoverFoe = null; hoverCell = null
+        hoverUnit = p?.let { tapped(v.models.filter { it.alive }, it, id) }?.id
         if (p == null || !still) { if (cur is Prompt.Deploy && rowDrag == null) ghost = null; return }
         when (cur) {
             is Prompt.PickModel -> hoverId = tapped(v.models.filter { mv -> cur.candidates.any { it.id == mv.id } }, p, id)?.id
@@ -1141,17 +1148,15 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         if (!quiet() || pendingMove != null || s.prompt !== cur) return false
         // APP-182: the target row, also while another choice shows in it
         when (cmd) {
-            Cmd.SHOOT, Cmd.FIGHT -> return openTargets(TargetKind.ATTACKS)
+            Cmd.FIGHT -> return openTargets(TargetKind.ATTACKS)
             Cmd.CHARGE -> return openTargets(TargetKind.CHARGE)
             Cmd.ACT -> return openTargets(TargetKind.CASTS)
             else -> if (targeting != null) return false
         }
         when {
-            // APP-260: M presses the button, D goes to the Dash or off, R is Retreat
+            // APP-260: M presses the button, R is Retreat
             cmd == Cmd.MOVE && (cur.moveCells.isNotEmpty() || cur.dashCells.isNotEmpty()) -> chooseCtl(cur, nextCtl(cur, ctl(cur)))
-            cmd == Cmd.DASH && cur.dashCells.isNotEmpty() -> chooseCtl(cur, if (ctl(cur) != MoveCtl.DASH) MoveCtl.DASH else MoveCtl.OFF)
             cmd == Cmd.RETREAT && cur.retreatCells.isNotEmpty() -> toggleRetreat(cur)
-            cmd == Cmd.INFO -> sheetId = cur.active.id
             cmd == Cmd.END -> s.endActivation()
             else -> return false
         }
@@ -1162,29 +1167,106 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         if (!(promptOpen && prompt.inSheet() && placing == null)) { Sounds.tapped(); menuOpen = true }
         return true
     }
-    fun onKey(k: KeyCommand): Boolean {
-        if (optionsOpen || rulesOpen || explainItems != null) return false
+    // APP-275: Tab among the targets of the row, as a tap on the next one
+    fun nextTarget(step: Int): Boolean {
+        val t = targetNow()?.takeIf { s.prompt === prompt && (quiet() || it.kind == TargetKind.ANSWER) } ?: return false
+        val id = pickStep(t.entries.map { it.id }, t.entry?.id, step) ?: return false
+        if (id != t.entry?.id) { Sounds.tapped(); target(t.pick(id)); lookAtPicked() }
+        return true
+    }
+    // and among the models to deploy, the gun batteries last, as in their row
+    fun nextDeploy(step: Int): Boolean {
+        val dp = (prompt as? Prompt.Deploy)?.takeIf { placing == null && s.prompt === it } ?: return false
+        val now = if (dp.placesBattery(gunPicked)) GUN_TOKEN else (selected?.takeIf { it in dp.remaining } ?: dp.remaining.firstOrNull())?.id
+        val id = pickStep(dp.remaining.map { it.id } + listOfNotNull(GUN_TOKEN.takeIf { dp.batteries > 0 }), now, step) ?: return false
+        if (id == now) return true
+        Sounds.tapped(); tapNote = ""; ghost = null
+        gunPicked = id == GUN_TOKEN
+        dp.remaining.firstOrNull { it.id == id }?.let { selected = it }
+        return true
+    }
+    // what the 2D/3D button, the tape's and the Eye view's ⤢ do
+    fun switchView() { if (acting) pendingSwitch = !pendingSwitch else show3d(!hd && !hdOpening) }
+    fun toggleTape() { setTape(!tapeOn); hoverId = null; hoverFoe = null; hoverCell = null; if (tapeOn) { endLook(); eyeCam = null } }
+    fun eyeBack() { if (lookFrom != null) endLook(panel = true) else eyeCam = null }
+    // APP-275: when what Space skips was last over
+    val calmAt = remember { longArrayOf(0L) }; val busyWas = remember { booleanArrayOf(false) }
+    SideEffect { val busy = acting || diceRolling || endNote != null; if (busyWas[0] && !busy) calmAt[0] = uptimeMillis(); busyWas[0] = busy }
+    /** Skips the wait, the dice or the animation, if there is one. */
+    fun skip(): Boolean {
+        if (s.pausing || endNote != null) skipPause() else if (!landDice()) { val p = play ?: return false; s.skipFx(p.fx.id); play = null }
+        calmAt[0] = uptimeMillis()
+        return true
+    }
+    /** The panels' keys, which close what they opened too; null: [cmd] is none of them. */
+    fun panelKey(cmd: Cmd): Boolean? {
+        when (cmd) {
+            Cmd.PAUSE -> menuOpen = !menuOpen
+            Cmd.KEYS -> keysOpen = true
+            Cmd.ROLLS, Cmd.FORCES, Cmd.INFO -> when {
+                menuOpen || cmd == Cmd.ROLLS && pcNow[0] -> return false   // the wide window always shows the rolls
+                cmd == Cmd.INFO -> if (sheetId != null && !pcNow[0]) sheetId = null else {
+                    if (lookFrom != null) return false
+                    sheetId = hoverUnit ?: statId ?: view.activeId ?: return false
+                }
+                cmd == Cmd.ROLLS -> { val open = historyOpen; closeFull(); historyModel = null; historyOpen = !open }
+                else -> { val open = forcesOpen; closeFull(); forcesOpen = !open }
+            }
+            else -> return null
+        }
+        Sounds.tapped()
+        return true
+    }
+    /** The camera's keys; null: [cmd] is none of them. */
+    fun cameraKey(cmd: Cmd, key: Key): Boolean? {
+        val eye = hd && eyeDrawn != null
+        when (cmd) {
+            Cmd.PAN -> cam.held.go(key)
+            Cmd.TURN_LEFT, Cmd.TURN_RIGHT -> if (eye) cam.held.go(key) else if (hd) cam.send(if (cmd == Cmd.TURN_LEFT) "turn-left" else "turn-right")
+            Cmd.ZOOM_IN, Cmd.ZOOM_OUT -> if (eye) eyeCam = eyeCam?.zoomed(if (cmd == Cmd.ZOOM_IN) EYE_ZOOM_STEP else 1 / EYE_ZOOM_STEP) else cam.send(if (cmd == Cmd.ZOOM_IN) "in" else "out")
+            Cmd.FIT -> if (eye) eyeBack() else cam.send("fit")
+            Cmd.RESET -> if (!eye) cam.send("reset")
+            Cmd.VIEW -> if (!TABLE_3D || eye) return false else { Sounds.tapped(); switchView() }
+            Cmd.TAPE -> { Sounds.tapped(); toggleTape() }
+            else -> return null
+        }
+        return true
+    }
+    /** [first]: a new press of [key], not the repeat of one held down. */
+    fun onKey(k: KeyCommand, key: Key = Key.Unknown, first: Boolean = true): Boolean {
+        if (optionsOpen || rulesOpen || keysOpen || explainItems != null) return false
+        if (!first && k.cmd !in REPEATS) return true
+        panelKey(k.cmd)?.let { return it }
         // APP-271: V looks from the unit whose panel is open, and back; a look takes no other key but Esc and Space
         if (k.cmd == Cmd.LOOK && !menuOpen) return if (lookFrom != null) { endLook(panel = true); true } else (sheetId ?: statId)?.let { startLook(it) } == true
         if (menuOpen || fullOpen()) return k.cmd == Cmd.CANCEL && back()
+        cameraKey(k.cmd, key)?.let { return it }
         if (lookFrom != null && k.cmd != Cmd.CANCEL && k.cmd != Cmd.SKIP) return false
         return when (k.cmd) {
             Cmd.CANCEL -> back() || pause()
             Cmd.CONFIRM -> confirm()
             Cmd.CHOICE -> choices.invoke(k.n).also { if (it) Sounds.tapped() }
-            Cmd.NEXT -> nextModel()
+            Cmd.NEXT, Cmd.PREV -> (if (k.cmd == Cmd.NEXT) 1 else -1).let { nextTarget(it) || nextDeploy(it) || nextModel(it) }
             Cmd.HIGHER, Cmd.LOWER -> eyeNow == null && step(k.cmd == Cmd.HIGHER)
             Cmd.SKIP -> {
-                if (s.pausing || endNote != null) skipPause() else if (!landDice()) play?.let { s.skipFx(it.fx.id); play = null }
+                // APP-275: with nothing to skip it accepts, but not at once: the press may have been meant for what just ended
+                if (!skip() && lookFrom == null && uptimeMillis() - calmAt[0] >= ACCEPT_AFTER_MS) confirm()
                 true
             }
             Cmd.UNDO -> if (s.canUndo) { s.undone()?.let(onSwap); true } else false
             else -> bar(k.cmd).also { if (it) Sounds.tapped() }
         }
     }
-    SideEffect { router[0] = { onKey(it) } }
+    SideEffect { router[0] = { k, key, first -> onKey(k, key, first) } }
     BackHandler(enabled = lookFrom != null) { back() }   // APP-271: Back leaves the look, not the match
-    LaunchedEffect(prompt, menuOpen, optionsOpen, rulesOpen, historyOpen, forcesOpen, explainItems, sheetId, targeting) { runCatching { keyFocus.requestFocus() } }
+    // APP-275: a button that goes away once clicked takes the focus with it: when nothing here has it and nothing lies over the match, the match takes it back
+    var focused by remember { mutableStateOf(false) }
+    val alone = !optionsOpen && !rulesOpen && !keysOpen && explainItems == null
+    val inWindow = androidx.compose.ui.platform.LocalWindowInfo.current.isWindowFocused
+    LaunchedEffect(focused, alone, inWindow) {
+        if (!focused || !alone || !inWindow) cam.held.clear()
+        if (alone) repeat(FOCUS_TRIES) { if (focused) return@LaunchedEffect; androidx.compose.runtime.withFrameNanos { }; runCatching { keyFocus.requestFocus() } }
+    }
 
     // APP-101: a tap on a model also puts it in the middle of the map, unless an action plays (the camera follows that) or the tap aims at it
     fun tapMap(p: Pos, id: Int?, at: androidx.compose.ui.geometry.Offset) {
@@ -1201,13 +1283,14 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding().displayCutoutPadding()
         .testTag("game.root").clocksTaps(clock.takeIf { Settings.showTimings }).secondaryCancel { back() }
         .onPreviewKeyEvent { e ->
-            val k = keyCommand(e.key)
+            val k = keyCommand(e)
+            if (e.type == KeyEventType.KeyUp) cam.held.release(e.key)
             if (k == null || e.isCtrlPressed || e.isAltPressed || e.isMetaPressed) false
-            else if (e.type == KeyEventType.KeyDown) router[0]?.invoke(k) == true
+            else if (e.type == KeyEventType.KeyDown) router[0]?.invoke(k, e.key, cam.held.press(e.key)) == true
             // a focused button presses on the key's way up: Space and Enter are taken then too
-            else k.cmd == Cmd.SKIP || k.cmd == Cmd.CONFIRM || k.cmd == Cmd.NEXT
+            else k.cmd == Cmd.SKIP || k.cmd == Cmd.CONFIRM || k.cmd == Cmd.NEXT || k.cmd == Cmd.PREV
         }
-        .focusRequester(keyFocus).focusable()) {
+        .onFocusChanged { focused = it.hasFocus }.focusRequester(keyFocus).focusable()) {
     // APP-119: a wide PC window has the two forces at the left and the roll history at the right, always
     val pc = maxWidth >= PcLayout.MIN_WIDTH && maxWidth > maxHeight
     val sideKeys = hasKeyboard()
@@ -1410,8 +1493,16 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         val mapPictures = if (ONE_THREAD) remember { TerrainPictures(3) } else null
         // APP-246: a tap where the terrain is cut raises the ceiling to there; the next one acts
         fun onSlice(p: Pos): Boolean = !acting && !s.pausing && !diceRolling && !tapeOn && !(noteHold && endNote != null) && raise(p)
+        // APP-275: what the mouse can do where it is
+        val pointer = when {
+            tapeOn -> PointerIcon.Crosshair
+            dragging -> GRABBING
+            pointAim != null || hd && eyeDrawn != null -> PointerIcon.Crosshair
+            hoverUnit != null || hoverTo != null || ghost != null && ghost !== barred -> PointerIcon.Hand
+            else -> PointerIcon.Default
+        }
         val board: @Composable (Modifier) -> Unit = { mod ->
-            Box(mod) {
+            Box(mod.pointerHoverIcon(pointer)) {
             if (hd || hdOpening) HdBoardPane(s.state.board, view, overlays, attackable, armedTarget, cam, Modifier.fillMaxSize(), { p, id, at -> tapMap(p, id, at) }, routeDraw, onHover = { p, id, at -> hover(p, id, at) }, dragCtl, cover = coverMap, auras = auraRings, insets = hudInsets, insetsNow = { hudRects.now?.invoke() ?: hudInsets }, focus = focusCtl.takeIf { hd },
                 onLong = longPress,
                 fx = play?.fx, fxStart = play?.startedAt, previewId = shownPreviewId, previewFocus = previewFocus,
@@ -1554,12 +1645,12 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
             val compactRow = HudLayout.menuRowCompact(screenW)
             Row(Modifier.align(Alignment.TopStart).padding(6.dp).widthIn(max = HudLayout.menuRowMaxWidth(screenW)).hudRect("hud-top", hudRects, density), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 // APP-140: Menu opens the pause screen (its own ✕ closes it)
-                MapButton(if (menuOpen) "✕" else "☰", active = menuOpen) { menuOpen = !menuOpen }
+                Tip(Tr.t("ui.tip.menu"), "P") { MapButton(if (menuOpen) "✕" else "☰", active = menuOpen) { menuOpen = !menuOpen } }
                 // APP-86: Undo beside the Menu, as the game panel's ↶ does it (the game rolls back one model action)
                 val canUndo = s.canUndo
-                if (online == null) MapButton("↶", enabled = canUndo) { s.undone()?.let(onSwap) }
+                if (online == null) Tip(Tr.t("ui.tip.undo"), "Z") { MapButton("↶", enabled = canUndo) { s.undone()?.let(onSwap) } }
                 // APP-190: at any time, the opponent's turn included (from the Eye view it comes back to the table)
-                TapeButton(tapeOn) { setTape(!tapeOn); hoverId = null; hoverFoe = null; hoverCell = null; if (tapeOn) { endLook(); eyeCam = null } }
+                TapeButton(tapeOn) { toggleTape() }
                 // APP-255: every roll of the match (the wide PC window lists them at its right)
                 if (!pc) DiceButton(historyOpen) { historyModel = null; historyOpen = true }
                 if (!promptOpen && prompt.inSheet() && !acting) Text(if (compactRow) "!" else Tr.t("ui.map.yourChoice"), color = P.gold, fontSize = 12.sp, fontWeight = FontWeight.Bold,
@@ -1708,8 +1799,8 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
             val (camX, camY) = HudLayout.cameraOffset()
             HudCameraBar(
                 eye = hd && eyeDrawn != null,
-                switch = { if (TABLE_3D) ViewSwitchButton(if (pendingSwitch) "⏳" else if (hd) "2D" else if (hdOpening) "3D…" else "3D", hd, play, scale = HudLayout.CAMERA_SCALE) { if (acting) pendingSwitch = !pendingSwitch else show3d(!hd && !hdOpening) } },
-                onCam = { cam.send(it) }, onEyeBack = { if (lookFrom != null) endLook(panel = true) else eyeCam = null },
+                switch = { if (TABLE_3D) ViewSwitchButton(if (pendingSwitch) "⏳" else if (hd) "2D" else if (hdOpening) "3D…" else "3D", hd, play, scale = HudLayout.CAMERA_SCALE) { switchView() } },
+                onCam = { cam.send(it) }, onEyeBack = { eyeBack() },
                 eyeZoom = eyeDrawn?.zoom ?: 1.0, onEyeZoom = { f -> eyeCam = eyeCam?.zoomed(f) }, level = levelSwitch,
                 modifier = Modifier.align(Alignment.TopEnd).padding(end = camX, top = camY).hudRect("hud-camera", hudRects, density),
             )
@@ -1741,6 +1832,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                 modifier = Modifier.hudRect("hud-pause", hudRects, density))
         }
         if (rulesOpen) GuideDialog { rulesOpen = false }
+        if (keysOpen) KeysDialog { keysOpen = false }
         // APP-91: the first screen's Options over the match; back returns to it
         if (optionsOpen) Box(Modifier.fillMaxSize().background(P.bg)) { OptionsScreen { optionsOpen = false } }
     }
@@ -1848,6 +1940,9 @@ private class PendingMove(val action: Action?, val from: Pos, val cells: List<Po
 }
 
 /** A table point in inches as the engine's hundredths. */
+/** APP-275: how many frames the match asks for the focus nothing has. */
+private const val FOCUS_TRIES = 30
+
 private fun tablePt(x: Float, y: Float, up: Int = 0) = tc.engine.sim.Pt(JMath.round(x * 100), JMath.round(y * 100), up)
 
 /** The 2D/3D button. While [play] runs it is dimmed and a thin ring fills up with the time the action has left (APP-18). */

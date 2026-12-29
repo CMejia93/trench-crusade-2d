@@ -11,6 +11,14 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.MouseButton
+import androidx.compose.ui.test.performMouseInput
+import org.junit.Assert.assertFalse
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -34,6 +42,7 @@ import tc.engine.sim.Terrain
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp-port")
+@OptIn(ExperimentalTestApi::class)
 class CameraFollowTest {
     @get:Rule val rule = createComposeRule()
     private val cam = CameraCtl()
@@ -177,6 +186,53 @@ class CameraFollowTest {
         lockOn(5.5f, 5.5f)
         rule.until("closer: $was", { cell() }) { cell() > was * 1.5f }
         assertEquals(Offset(5.5f, 5.5f), centre())
+    }
+
+    /** APP-275: W A S D held go on until they are let go; on a locked unit they free the camera first, as a right drag does, and a left drag does not. */
+    @Test fun heldKeysMoveTheViewAndFreeALock() {
+        start()
+        rule.runOnUiThread { cam.held.go(Key.D) }
+        run(500)
+        val on = centre().x
+        assertTrue("to the right: $on", on > 16f)
+        run(200); assertTrue("and on", centre().x > on)
+        rule.runOnUiThread { cam.held.release(Key.D) }; run(50)
+        val stopped = centre(); run(500)
+        assertEquals("until it is let go", stopped, centre())
+        lockOn(10.5f, 15.5f)
+        drag(); run(300)
+        assertFalse("a finger leaves the lock", cam.freed)
+        rule.runOnUiThread { cam.held.go(Key.W) }
+        rule.until("the key frees it and moves on", { centre() }) { cam.freed && centre().y < 14.5f }
+        rule.runOnUiThread { cam.held.clear(); cam.freed = false }
+        arrive(Offset(10.5f, 15.5f), "locked again")
+        rule.onNodeWithTag("map").performMouseInput { moveTo(center); press(MouseButton.Secondary); moveBy(Offset(0f, 20f)); moveBy(Offset(0f, 40f)); moveBy(Offset(0f, 40f)); release(MouseButton.Secondary) }
+        rule.until("and so does a right drag", { centre() }) { cam.freed }
+    }
+
+    /** APP-275: the time counts, not the frames: a second is half the pane at 30 and at 60 a second, and a gap is no jump. */
+    @Test fun aHeldKeyGoesByTime() {
+        fun second(fps: Int) = (1..fps).sumOf { heldShare(1_000_000_000L / fps).toDouble() }
+        assertEquals(0.5, second(30), 1e-4); assertEquals(second(30), second(60), 1e-4)
+        assertTrue(heldShare(5_000_000_000L) < 0.2f)
+    }
+
+    /** APP-275: ten small steps of a trackpad zoom as one notch; one event is never more than two. */
+    @Test fun theWheelZoomsByHowFarItTurned() {
+        assertEquals(wheelZoom(1f), (1..10).fold(1f) { z, _ -> z * wheelZoom(0.1f) }, 1e-4f)
+        assertTrue(wheelZoom(1f) < 1f && wheelZoom(-1f) > 1f)
+        assertEquals(wheelZoom(2f), wheelZoom(50f), 0f)
+        assertEquals("a pinch's steps are smaller", wheelZoom(1f), wheelZoom(0.1f, pinch = true), 1e-4f)
+    }
+
+    /** APP-275: a tip stands under its button, or over it at the bottom edge, inside the window and never on the button. */
+    @Test fun aTipNeverCoversItsButton() {
+        val win = IntSize(400, 300); val tip = IntSize(120, 30)
+        for (b in listOf(IntRect(10, 10, 50, 50), IntRect(360, 100, 395, 140), IntRect(350, 255, 390, 295))) {
+            val at = BesideIt(4).calculatePosition(b, win, LayoutDirection.Ltr, tip)
+            val r = IntRect(at, tip)
+            assertFalse("$r on $b", r.overlaps(b)); assertTrue("$r", r.left >= 0 && r.right <= win.width && r.top >= 0 && r.bottom <= win.height)
+        }
     }
 
     @Test fun nothingIsFollowedWithTheOptionOff() {

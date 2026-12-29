@@ -153,6 +153,22 @@ async function table3d(browser, url, shot) {
   await page.waitForTimeout(2000)
   await page.screenshot({ path: shot })
   if (n < 100) problems.push(`the table has ${n} colours`)
+  // APP-275: a key held, a turn and the wheel move the camera: far more of the picture changes than what moves by itself
+  const look = async () => page.evaluate(async png => {
+    const x = Object.assign(document.createElement('canvas'), { width: 90, height: 75 }).getContext('2d')
+    x.drawImage(await createImageBitmap(await (await fetch('data:image/png;base64,' + png)).blob()), 0, 0, 90, 75)
+    return [...x.getImageData(0, 0, 90, 75).data]
+  }, (await page.screenshot({ clip: { x: 300, y: 100, width: 360, height: 300 } })).toString('base64'))
+  const changed = (a, b) => { let c = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 30) c++; return c * 4 / a.length }
+  let was = await look(); await page.waitForTimeout(2000)
+  let now = await look()
+  const still = changed(was, now), moved = []
+  await page.mouse.move(480, 250)
+  for (const [name, act] of [['the wheel', () => page.mouse.wheel(0, -200)], ['W', async () => { await page.keyboard.down('w'); await page.waitForTimeout(1500); await page.keyboard.up('w') }], ['Q', () => page.keyboard.press('q')]]) {
+    was = await look(); await act(); await page.waitForTimeout(2000); now = await look()
+    const c = changed(was, now); moved.push(`${name} ${Math.round(c * 100)}%`)
+    if (c < Math.max(0.08, still * 2)) problems.push(`${name} moved ${Math.round(c * 100)}% of the picture, and ${Math.round(still * 100)}% moves by itself`)
+  }
   for (let i = 0; i < 20; i++) {
     await press(page, '2D'); await page.waitForTimeout(300)
     if (await canvases()) problems.push(`switch ${i + 1}: the table's canvas is still there in 2D`)
@@ -164,7 +180,7 @@ async function table3d(browser, url, shot) {
   if ((n = await colours()) < 100) problems.push(`after 20 switches the table has ${n} colours`)
   await page.close()
   if (problems.length) throw new Error(problems.slice(0, 5).join('\n  '))
-  return 'the table in 3D, also after 20 switches'
+  return `the table in 3D, also after 20 switches; ${moved.join(', ')}`
 }
 
 /** APP-244: no sound before the first press, then every sound file loads and a button is heard. Only Chromium has to: the others may have no sound device or no Ogg here, and say so. */

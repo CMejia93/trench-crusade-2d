@@ -193,7 +193,7 @@ private fun MainButton(t: MenuModel.Tile, go: (String) -> Unit, modifier: Modifi
     val shape = RoundedCornerShape(4.dp)
     Column(
         modifier.testTag("menu.${t.screen}").clip(shape).background(P.slate, shape).border(1.dp, P.gold, shape)
-            .clickable(role = Role.Button) { go(t.screen) }
+            .hand().clickable(role = Role.Button) { go(t.screen) }
             .padding(horizontal = 12.dp, vertical = 4.dp),
         verticalArrangement = Arrangement.Center,
     ) {
@@ -220,7 +220,7 @@ private fun MenuTile(t: MenuModel.Tile, load: MenuModel.Load?, go: (String) -> U
     BoxWithConstraints(
         modifier.testTag("menu.${t.screen}").alpha(if (grey) 0.5f else 1f).clip(shape).background(P.slate, shape).border(1.dp, P.brass, shape)
             // the label, not a content description, so a screen reader still reads the texts
-            .clickable(enabled = !grey, role = Role.Button, onClickLabel = if (saved != null) Tr.t("ui.menu.load.desc") else null) { go(t.screen) },
+            .hand(!grey).clickable(enabled = !grey, role = Role.Button, onClickLabel = if (saved != null) Tr.t("ui.menu.load.desc") else null) { go(t.screen) },
         contentAlignment = if (stacked) Alignment.Center else Alignment.CenterStart,
     ) {
         if (stacked) Column(Modifier.padding(horizontal = 4.dp, vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {

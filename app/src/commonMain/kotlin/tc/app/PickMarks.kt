@@ -47,7 +47,9 @@ private const val PICK_SETTLE_MS = 150L
 /** APP-214: true in [onDrag] while a finger (or the mouse button) drags over this piece. It takes nothing from the pieces inside. */
 internal fun Modifier.watchDrag(onDrag: (Boolean) -> Unit): Modifier = pointerInput(Unit) {
     awaitEachGesture {
-        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        var first = awaitPointerEvent(PointerEventPass.Initial)
+        while (first.changes.none { it.pressed }) first = awaitPointerEvent(PointerEventPass.Initial)   // any button of a mouse (APP-275)
+        val down = first.changes.first { it.pressed }
         try {
             do {
                 val e = awaitPointerEvent(PointerEventPass.Initial)
