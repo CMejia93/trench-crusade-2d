@@ -207,7 +207,10 @@ class Board(
     /** SIM-70: the solid parts of its terrain that the cells' heights do not say, worked out once, also for its copies with the same terrain; null when it has none. */
     val solidParts: SolidParts? get() = solids.value
     private var solids: Lazy<SolidParts?> = lazy { SolidParts.of(this) }
-    private fun share(copy: Board) { copy.solids = solids }
+    /** SIM-69: what its obstacles look like, for the drawing and for sight; worked out once, also for its copies with the same terrain. */
+    val obstacleShapes: ObstacleShapes get() = shapes.value
+    private var shapes: Lazy<ObstacleShapes> = lazy { ObstacleShapes.of(this) }
+    private fun share(copy: Board) { copy.solids = solids; copy.shapes = shapes }
 
     private val byId: Map<String, TerrainFeature> by lazy { features.associateBy { it.id } }
 
@@ -434,6 +437,8 @@ class Board(
     internal fun solid(i: Int): Boolean = solidAt[i]
     internal fun topOf(i: Int): Int = total[i] + if (pieceOn != null && pieceOn[i]) Sight.PIECE_HEIGHT else 0
     internal fun groundOf(i: Int): Int = ground[i]
+    /** SIM-69: whether ground cell number `i` hides all that is behind it up to its top, whatever stands on it: smoke, a wall, a piece set up during the game. */
+    internal fun filled(i: Int): Boolean = solidAt[i] || pieceOn != null && pieceOn[i]
     /** One of the [pieces] stands on `p`. */
     fun hasPiece(p: Pos): Boolean = pieceOn.has(p)
     /** A copy of this board with more impassable pieces on it (the board itself never changes, games run side by side on one table). */

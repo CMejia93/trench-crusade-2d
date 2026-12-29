@@ -16,7 +16,6 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 - **APP-273** [Sonnet]: the D6 for shooting an enemy in melee (Rulebook p.20) is rolled today but never shown: it gets its own roll before the Success Roll, and the target card warns; no D6 when the shooter is within 1" of its target. Plan: `docs/plans/2026-12-29-app-273-roll-for-shooting-into-melee.md`.
 - **APP-271** [Opus]: 👁 on every deployed unit's small panel looks from its eyes, and the view always has a rangefinder: what is under the crosshair, how far, and which parts of a model are seen. Plan: `docs/plans/2026-12-29-app-271-look-from-any-unit.md`.
 - **APP-272** [Opus] (⛓ waits for APP-271: draws on its rangefinder): the parts of each figure that can be targeted are marked on its picture, without base, hands, feet or anything carried. Plan: `docs/plans/2026-12-29-app-272-body-parts-on-figures.md`.
-- **SIM-69** [Opus]: sandbags, walls, crates and wrecks block sight and give Cover as they are drawn, not as whole 1" squares, so a shot past their end from the flank meets no Cover. Plan: `docs/plans/2026-12-29-sim-69-cover-has-its-drawn-shape.md`.
 - **APP-103** [Sonnet] (after the figures it matches): original faction emblems on the badges. Plan: `docs/plans/2026-12-18-app-103-faction-emblems.md`.
 
 ## Team decisions, optional and gated items (code threads skip these until Christian or the planner clears them)

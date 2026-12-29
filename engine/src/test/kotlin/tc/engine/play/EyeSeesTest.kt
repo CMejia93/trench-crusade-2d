@@ -182,8 +182,7 @@ class EyeSeesTest {
             }
         }
         assertTrue(plain > 300, "$plain in plain view"); assertEquals(emptyList(), landmark, "hidden by a landmark")
-        // obstacles drawn narrower than their cells still hide: tree trunks, a tank, a gun, crates, a broken wall top (2.4% of the pairs, SIM-69)
-        assertTrue(unseen.size * 100 <= plain * 3, "${unseen.size} of $plain unseen:\n" + unseen.take(15).joinToString("\n"))
+        assertEquals(emptyList(), unseen, "in plain view and unseen")          // SIM-69: what is drawn is what hides
     }
 
     /** SIM-68: what is drawn of a landmark and what blocks sight are one shape ([tc.engine.sim.LandmarkShape]), whichever way it is turned. */
@@ -203,6 +202,78 @@ class EyeSeesTest {
                 if (!rules && picture) airy++; if (rules && !picture) trim++
             }
             assertTrue(airy <= n / 100, "${piece.name}, turned $turn: $airy of $n lines stopped by air"); assertTrue(trim <= n / 20, "${piece.name}, turned $turn: $trim of $n pass through the picture")
+        }
+    }
+
+    /** How many of [n] lines through the cells [through] the rules stop where the picture shows air, and how many they let through the picture. */
+    private fun compare(b: Board, through: List<Pos>, n: Int): Pair<Int, Int> {
+        val table = Drawn(TableMeshes.build(b), b.width, b.height); val rnd = Random(3); var airy = 0; var trim = 0
+        repeat(n) { k ->
+            val p = through[k % through.size]; val x = p.x + rnd.nextDouble(); val z = p.y + rnd.nextDouble(); val y = b.groundAt(p) + b.obstacleAt(p) * rnd.nextDouble(0.05, 1.1); val up = rnd.nextDouble(-0.4, 0.4)
+            val way = rnd.nextDouble() * 2 * Math.PI; val dx = kotlin.math.cos(way) * 6; val dz = kotlin.math.sin(way) * 6; val low = b.groundAt(p) + 0.02
+            val a = V3(x - dx, maxOf(low, y - up), z - dz); val e = V3(x + dx, maxOf(low, y + up), z + dz)
+            val rules = Sight.blocker(b, a.x, a.z, a.y, e.x, e.z, e.y) < 0; val picture = table.clear(a, e)
+            if (!rules && picture) airy++; if (rules && !picture) trim++
+        }
+        return airy to trim
+    }
+
+    /** SIM-69 (Rulebook p.15): every obstacle that no model stands on hides what its picture hides: alone, in lines, turns and curves, whichever way they run. A barricade and a fence hide their gaps too, a tree a little of the air between its splinters; on a real place some lines meet its weeds and litter, which hide nothing (p.31). */
+    @Test fun `p15 an obstacle hides what its picture hides`() {
+        val w = 20; val at = listOf(Pos(3, 3), Pos(6, 3), Pos(7, 3), Pos(8, 3), Pos(3, 6), Pos(3, 7), Pos(3, 8), Pos(6, 6), Pos(7, 6), Pos(7, 7), Pos(10, 6), Pos(11, 7), Pos(11, 8), Pos(13, 10), Pos(14, 9), Pos(6, 12), Pos(7, 12), Pos(8, 12), Pos(9, 12), Pos(10, 12))
+        val wrong = java.util.Collections.synchronizedList(ArrayList<String>())
+        Look.entries.filter { !it.standable && it != Look.NONE && it !in setOf(Look.TANK, Look.TRUCK, Look.GUN, Look.WAGON, Look.BOILER, Look.CART, Look.BEAMS) }.parallelStream().forEach { look -> for (h in 1..3) for (setting in listOf(Setting.PLAIN, Setting.FOREST, Setting.TOWN)) for (turn in 0..3) {
+            val cells = at.map { p -> (1..turn).fold(p) { q, _ -> Pos(w - 1 - q.y, q.x) } }.toSet(); fun on(i: Int) = Pos(i % w, i / w) in cells
+            val b = Board(w, w, List(w * w) { if (!on(it)) Terrain.OPEN else if (h > 2) Terrain.BLOCKER else Terrain.COVER }, obstacles = List(w * w) { if (on(it)) h else 0 }, looks = List(w * w) { if (on(it)) look else Look.NONE }, setting = setting,
+                features = listOf(tc.engine.sim.TerrainFeature("f", tc.engine.sim.FeatureKind.RUINED_BUILDING, "f", cells)))
+            val (airy, trim) = compare(b, cells.toList(), 400)
+            if (airy > (if (look == Look.PLANKS || look == Look.FENCE) 80 else if (look == Look.TRUNK) 8 else 4) || trim > (if (setting == Setting.PLAIN) 20 else 32)) wrong += "$look $h high on $setting, turned $turn: $airy of 400 lines stopped by air, $trim pass through the picture"
+        } }
+        assertTrue(wrong.isEmpty(), wrong.sorted().joinToString("\n"))
+    }
+
+    /** SIM-69: the same for the wrecks and the other pieces of the collection that are one thing on several cells. */
+    @Test fun `p15 a wreck hides what its picture hides`() {
+        val looks = HashSet<Look>(); val wrong = ArrayList<String>()
+        for (piece in PieceCatalog.entries.map { it.first.piece }.distinctBy { it.name }) for (turn in 0..3) {
+            val b = runCatching { Maps.board(tc.engine.sim.MapLayout("one", "One", 36, 36, listOf(tc.engine.sim.Placement(piece.turned(turn), 13, 13, single = true)))) }.getOrNull() ?: continue
+            val cells = b.obstacleShapes.wholes.filter { !it.look.standable }.onEach { looks += it.look }.flatMap { it.cells }; if (cells.isEmpty()) continue
+            val (airy, trim) = compare(b, cells, 300)
+            if (airy > 3 || trim > 15) wrong += "${piece.name}, turned $turn: $airy of 300 lines stopped by air, $trim pass through the picture"
+        }
+        assertTrue(wrong.isEmpty(), wrong.joinToString("\n")); assertEquals(emptySet(), setOf(Look.TANK, Look.TRUCK, Look.GUN, Look.WAGON, Look.BOILER, Look.CART, Look.BEAMS) - looks)
+    }
+
+    /** SIM-69 (Rulebook p.19, "Cover"): all round a line, a corner and a curve a 25mm model that touches them has Cover exactly where what is drawn hides part of it. */
+    @Test fun `p19 a model that touches a wall has Cover exactly where the drawn wall hides some of it`() {
+        val line = (12..18).map { Pos(14, it) }; val w = 30; var hidden = 0; var clear = 0; val wrong = ArrayList<String>()
+        for ((name, cells) in listOf("a line" to line, "a corner" to (12..15).map { Pos(14, it) } + (15..18).map { Pos(it, 15) }, "a curve" to (11..13).map { Pos(12, it) } + listOf(Pos(13, 14), Pos(14, 15), Pos(15, 16)) + (16..18).map { Pos(it, 17) }))
+            for (look in listOf(Look.SANDBAGS, Look.STONE_WALL, Look.MASONRY)) {
+                fun on(i: Int) = Pos(i % w, i / w) in cells
+                val b = Board(w, w, List(w * w) { if (on(it)) Terrain.COVER else Terrain.OPEN }, obstacles = List(w * w) { if (on(it)) 1 else 0 }, looks = List(w * w) { if (on(it)) look else Look.NONE },
+                    features = listOf(tc.engine.sim.TerrainFeature("f", tc.engine.sim.FeatureKind.RUINED_BUILDING, "f", cells.toSet())))
+                val table = Drawn(TableMeshes.build(b), w, w); val id = "azeb-skirmisher"
+                val stand = if (name == "a line") Pos(15, 15) else if (name == "a corner") Pos(15, 14) else Pos(14, 14)
+                for (d in 0 until 360 step 5) {
+                    val t = ModelState(1, 1, 1, data.model(id), stand); val m = ModelState(0, 0, 0, data.model(id), Pos(2, 2)); val g = game(b, m, t)
+                    val r = (g.rad(t) * 100).toInt() + 1; if (name == "a line") t.at = Pt(1500 + r, 1550) else if (name == "a corner") t.at = Pt(1500 + r, 1500 - r)
+                    val a = Math.toRadians(d.toDouble()); val x = t.at.x + (1200 * kotlin.math.cos(a)).toInt(); val y = t.at.y + (1200 * kotlin.math.sin(a)).toInt()
+                    m.pos = Pos(x / 100, y / 100); m.at = Pt(x, y)
+                    val eye = EyeCamera.eyeOf(g, m); val behind = body(g, m, t).count { !table.clear(eye, it) }
+                    if (behind > 0) hidden++ else clear++
+                    if (g.inCover(m, t) != behind > 0) wrong += "$name of $look from $d degrees: $behind of 9 points hidden, Cover ${g.inCover(m, t)}"
+                }
+            }
+        println("hidden $hidden, clear $clear"); assertTrue(hidden > 100 && clear > 100, "$hidden, $clear"); assertTrue(wrong.isEmpty(), wrong.joinToString("\n"))
+    }
+
+    /** SIM-69: a 25mm base straight behind one crate, one barrel or one tree keeps its Cover (Rulebook p.19). */
+    @Test fun `p19 one crate or barrel straight in front of a 25mm base gives it Cover`() {
+        for (look in listOf(Look.CRATES, Look.BARREL, Look.TRUNK, Look.AMMO)) for ((dx, dy) in listOf(-1 to 0, 1 to 0, 0 to -1, 0 to 1)) {
+            val w = 30; val c = Pos(15 + dx, 15 + dy); fun on(i: Int) = i == c.y * w + c.x
+            val b = Board(w, w, List(w * w) { if (on(it)) Terrain.COVER else Terrain.OPEN }, obstacles = List(w * w) { if (on(it)) 1 else 0 }, looks = List(w * w) { if (on(it)) look else Look.NONE })
+            val m = ModelState(0, 0, 0, data.model("azeb-skirmisher"), Pos(15 + 9 * dx, 15 + 9 * dy)); val t = ModelState(1, 1, 1, data.model("azeb-skirmisher"), Pos(15, 15))
+            assertTrue(game(b, m, t).inCover(m, t), "$look at $dx, $dy")
         }
     }
 

@@ -11,6 +11,7 @@ import tc.engine.sim.Look
 import tc.engine.sim.Maps
 import tc.engine.sim.Pavement
 import tc.engine.sim.Pos
+import tc.engine.sim.RuinKind
 import tc.engine.sim.Setting
 import tc.engine.sim.Terrain
 import kotlin.math.cos
@@ -169,7 +170,7 @@ internal object TableScatter {
         private val doors = (0 until b.height).flatMap { y -> (0 until b.width).flatMap { x -> b.opening(Pos(x, y), 1, 0) + b.opening(Pos(x, y), 0, 1) } }
         private fun byDoor(p: Pos, near: Int) = doors.any { maxOf(kotlin.math.abs(it.x - p.x), kotlin.math.abs(it.y - p.y)) <= near }
         /** A tall whole wall beside [p] that a sign or a poster can hang on: a building's, or dressed stone. */
-        private fun face(p: Pos): Pair<Int, Int>? = wall(p)?.takeIf { (dx, dy) -> val q = p.step(dx, dy); b.obstacleAt(p) == 0 && (b.lookAt(q) == Look.MASONRY && b.obstacleAt(q) >= 3 && (TableLook.ruin(b, q)?.piers != true || (if (dx != 0) q.y else q.x) % 3 != 0) || b.groundAt(q) >= b.groundAt(p) + 3 && b.featureAt(q)?.dress == Dress.STONEWORK) }
+        private fun face(p: Pos): Pair<Int, Int>? = wall(p)?.takeIf { (dx, dy) -> val q = p.step(dx, dy); b.obstacleAt(p) == 0 && (b.lookAt(q) == Look.MASONRY && b.obstacleAt(q) >= 3 && (RuinKind.at(b, q)?.piers != true || (if (dx != 0) q.y else q.x) % 3 != 0) || b.groundAt(q) >= b.groundAt(p) + 3 && b.featureAt(q)?.dress == Dress.STONEWORK) }
 
         fun make(): Scatter {
             val cells = ArrayList<Pos>(); for (y in 0 until b.height) for (x in 0 until b.width) Pos(x, y).let { if (it !in track && free(it) && clear(it)) cells += it }

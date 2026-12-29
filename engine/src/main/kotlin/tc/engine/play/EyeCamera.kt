@@ -141,12 +141,27 @@ data class EyeCamera(val eye: V3, val yaw: Double, val pitch: Double, val fovDeg
             fun met(k: Double) = part >= 0 && part < k
             fun point(k: Double): Hit = if (minOf(k, if (met(k)) part else k) > within) Hit.Sky else if (landmark != null || met(k)) Hit.Blocked(c) else Hit.Point(c, eye.x + d.x * k, eye.z + d.z * k)
             val low = c in without || !first && Sight.looksOver(board, c, eye.x, eye.z, eye.y, base, feet)
-            val top = (if (low) board.groundAt(c) else Sight.top(board, c)).toDouble()
+            // SIM-69: an obstacle with a shape stops the ray where it meets it, but for one that comes down on its top: that is the point on its cell
+            val shape = if (board.filled(cz * board.width + cx)) null else board.obstacleShapes.on(cz * board.width + cx)
+            if (shape != null && !first && s1 > s0) {
+                val over = Sight.top(board, c) + Sight.POINT; val k = if (low || board.obstacleAt(c) == 0 || d.y >= 0 || y0 < over - 1e-9 || y1 > over + 1e-9) -1.0 else ((over - eye.y) / d.y).coerceIn(s0, s1)
+                val meets = shape.first(eye.x, eye.z, eye.y, eye.x + d.x * s1, eye.z + d.z * s1, eye.y + d.y * s1, s0 / s1, 1.0, { it.firm || it.at !in without && !Sight.looksOver(board, it.at, eye.x, eye.z, eye.y, base, feet) }) * s1
+                if (k >= 0 && (meets < 0 || k <= meets) && (eye.x + d.x * k to eye.z + d.z * k).let { (x, z) -> hypot(x - cx - 0.5, z - cz - 0.5) < 0.02 || shape.under(x, z) }) return point(k)
+                if (meets >= 0 && (part < 0 || meets <= part) && y0 >= board.groundAt(c) - 1e-9 && !(d.y < 0 && (board.groundAt(c) + Sight.POINT - eye.y) / d.y < meets)) return if (meets > within) Hit.Sky else Hit.Blocked(c)
+            }
+            val top = (if (low || shape != null) board.groundAt(c) else Sight.top(board, c)).toDouble()
             // MOVE-17: a deck over this cell: its planks from above, its edge or underside from anywhere else
             val deck = board.deckOver(c)
             if (deck != null) {
                 val up = c.copy(up = 1); val under = deck.low
-                val roof = (if (up in without || Sight.looksOver(board, up, eye.x, eye.z, eye.y, base, feet)) deck.h else deck.h + deck.ob).toDouble()
+                val on = board.obstacleShapes.deck(cz * board.width + cx); val bare = up in without || Sight.looksOver(board, up, eye.x, eye.z, eye.y, base, feet)
+                if (on != null && s1 > s0) {
+                    val over = deck.h + deck.ob + Sight.POINT; val k = if (bare || deck.ob == 0 || d.y >= 0 || y0 < over - 1e-9 || y1 > over + 1e-9) -1.0 else ((over - eye.y) / d.y).coerceIn(s0, s1)
+                    val meets = on.first(eye.x, eye.z, eye.y, eye.x + d.x * s1, eye.z + d.z * s1, eye.y + d.y * s1, s0 / s1, 1.0, { it.firm || it.at !in without && !Sight.looksOver(board, it.at, eye.x, eye.z, eye.y, base, feet) }) * s1
+                    if (k >= 0 && (meets < 0 || k <= meets) && !met(k) && (eye.x + d.x * k to eye.z + d.z * k).let { (x, z) -> hypot(x - cx - 0.5, z - cz - 0.5) < 0.02 || on.under(x, z) }) return if (k > within) Hit.Sky else Hit.Point(up, eye.x + d.x * k, eye.z + d.z * k)
+                    if (meets >= 0) return if (meets > within) Hit.Sky else Hit.Blocked(up)
+                }
+                val roof = (if (bare || on != null) deck.h else deck.h + deck.ob).toDouble()
                 if (y0 >= roof - 1e-9 && y1 <= roof + Sight.POINT + 1e-9 && d.y < 0) {
                     val k = (((roof + Sight.POINT) - eye.y) / d.y).coerceIn(s0, s1)
                     return if (met(k)) (if (part > within) Hit.Sky else Hit.Blocked(c)) else if (k > within) Hit.Sky else Hit.Point(up, eye.x + d.x * k, eye.z + d.z * k)

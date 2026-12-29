@@ -12,6 +12,8 @@ import tc.engine.sim.Pavement
 import tc.engine.sim.Pos
 import tc.engine.sim.Setting
 import tc.engine.sim.SolidPart
+import tc.engine.sim.ObstaclePart
+import tc.engine.sim.ObstacleShapes
 import tc.engine.sim.SolidParts
 import tc.engine.sim.Terrain
 import tc.engine.sim.TerrainFeature
@@ -100,7 +102,7 @@ object TableMeshes {
     private const val REVETMENT = 0x5C4530
 
     /** How thick a line piece nobody can stand on (wall, hedge, sandbags) is drawn, in inches: thinner than its cell (SCENARIOS-3). */
-    const val THIN = 0.35
+    const val THIN = ObstacleShapes.THIN
 
     /** SCENARIOS-6: how thick a masonry wall (a ruined building's) is drawn, in inches: brick or stone, thicker than a wall fragment, still inside its cell. */
     const val MASONRY_THICK = SolidParts.MASONRY_THICK
@@ -561,6 +563,9 @@ object TableMeshes {
             quad(at(n, foot(n), lo), at(n, foot(n), hi), at(n, tops.last(), hi), at(n, tops.last(), lo), along, side)
         }
 
+        /** SIM-69: a part of an obstacle ([ObstacleShapes]). */
+        fun slab(k: ObstaclePart.Slab, rgb: Int) = if (k.box) box(k.x0, k.x1, k.y0, k.tops[0], k.z0 - k.thick / 2, k.z0 + k.thick / 2, rgb) else slab(k.x0, k.z0, k.x1, k.z1, k.thick, k.y0, k.tops, rgb, k.deep)
+
         fun build(glows: List<Pos>) = TableMesh(pos.toArray(), nrm.toArray(), col.toArray(), idx.toArray(), glows, srf.toArray(), Solids(bars.toArray(), rounds.toArray()), names)
     }
 
@@ -858,28 +863,6 @@ object TableMeshes {
         while (y < top) { slab(0.34, 0.66, y, y + 0.08, rung); y += 0.5 }
     }
 
-    /**
-     * SCENARIOS-6: a masonry wall cell: the thick wall itself ([body], a slab with a broken top) and on some cells of a straight run a buttress against one face, its top sloping down from three quarters of the wall's height. `along`: the line goes on
-     * north or south of the cell; `across`: east or west.
-     */
-    private fun masonry(b: Builder, p: Pos, g: Double, oh: Double, ns: Boolean, along: Boolean, across: Boolean, j: Double, cast: Boolean, body: () -> Unit) {
-        body()
-        if (cast || along && across) return                     // a corner: the two arms are enough
-        val x0 = p.x.toDouble(); val z0 = p.y.toDouble()
-        val mid = if (ns) x0 + 0.5 else z0 + 0.5; val start = if (ns) z0 else x0
-        // stones fallen from the broken top, at its foot on one side
-        if (j < 0.55) {
-            val side = if (hash(p, 8) > 0.5) 1.0 else -1.0
-            b.slab(ns, start + 0.12 + 0.4 * j, start + 0.42 + 0.4 * j, mid + side * (MASONRY_THICK / 2 + 0.1), 0.18, g, listOf(g + 0.24, g + 0.08), 0x6E665C)
-        }
-        // a buttress on about one cell in four, on the side the hash picks
-        if (j > 0.72) {
-            val side = if (hash(p, 7) > 0.5) 1.0 else -1.0
-            val c = start + 0.5
-            b.slab(ns, c - 0.16, c + 0.16, mid + side * (MASONRY_THICK / 2 + 0.09), 0.18, g, listOf(g + oh * 0.75, g + oh * 0.55), 0x7E7466)
-        }
-    }
-
     /** SIM-70: one of the [SolidParts], in the skin that is set. */
     private fun part(b: Builder, p: SolidPart, rgb: Int, foot: Double = p.low) {
         if (p.foot0 == p.foot1 && p.top0 == p.top1 && p.z0 == p.z1 && p.kind in STANDING) b.box(p.minX, p.maxX, foot, p.high, p.minZ, p.maxZ, rgb)
@@ -1146,50 +1129,29 @@ object TableMeshes {
     }
     private val SIDES4 = listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1)
 
-    /** A tree the shells left: a trunk that leans and tapers, torn off in long splinters, its roots in the ground and a stub or two of its boughs. */
-    private fun shattered(b: Builder, cx: Double, cz: Double, g: Double, oh: Double, p: Pos) {
-        val sides = 6; val lean = 0.13; val la = 6.28 * hash(p, 160); val turn = 6.28 * hash(p, 161)
-        b.skin(Surface.BARK, Surface.BARK, 0x4A3D30)
-        val rings = listOf(0.0 to 0.34, 0.16 to 0.24, 0.76 to 0.18)
+    /** The trunk of a tree the shells left: it leans and tapers, torn off in long splinters. */
+    private fun trunk(b: Builder, t: ObstaclePart.Trunk) {
+        val sides = t.tips.size; val la = t.lean; val turn = t.turn; val cx = t.x; val cz = t.z; val g = t.y0; val oh = t.tall; val lean = ObstaclePart.Trunk.LEAN; val rings = ObstaclePart.Trunk.RINGS
         (lean * 0.45).let { b.round(cx + it * cos(la), cz + it * sin(la), 0.2, g, g + oh * 0.95, sides) }
         fun at(i: Int, y: Double, r: Double) = (2 * PI * i / sides + turn).let { V3(cx + r * cos(it) + lean * y * cos(la), g + oh * y, cz + r * sin(it) + lean * y * sin(la)) }
         for ((k, ring) in rings.withIndex()) if (k + 1 < rings.size) { val (y0, r0) = ring; val (y1, r1) = rings[k + 1]
             for (i in 0 until sides) { val m = 2 * PI * (i + 0.5) / sides + turn; b.quad(at(i, y0, r0), at(i + 1, y0, r0), at(i + 1, y1, r1), at(i, y1, r1), V3(cos(m), 0.0, sin(m)), linear(0x4A3D30, if (k == 0) 0.75 else 1.0)) } }
         // the splinters: each side of the trunk ends in a point of its own height, pale wood within
-        for (i in 0 until sides) { val m = 2 * PI * (i + 0.5) / sides + turn; val tip = 0.8 + 0.2 * (if (i == (hash(p, 162) * 6.9).toInt()) 1.0 else hash(p, 163 + i) * 0.8); val out = V3(cos(m), 0.0, sin(m))
-            val a = at(i, 0.76, 0.18); val c = at(i + 1, 0.76, 0.18); val t = V3((a.x + c.x) / 2, g + oh * tip, (a.z + c.z) / 2)
-            b.quad(a, c, t, t, out, linear(0x4A3D30)); b.quad(a, c, t, t, out * -1.0, linear(0x9A845E)) }
-        for (i in 0..3) { val m = turn + i * 1.57 + hash(p, 170 + i); b.slab(cx + 0.2 * cos(m), cz + 0.2 * sin(m), cx + 0.48 * cos(m), cz + 0.48 * sin(m), 0.13, g, listOf(g + 0.3, g + 0.04), 0x40352A) }
-        for (i in 0..1) if (hash(p, 174 + i) > 0.35) { val m = turn + 2.0 + i * 2.6; val y = g + oh * (0.42 + 0.2 * i); val k = lean * (0.42 + 0.2 * i); val x = cx + k * cos(la); val z = cz + k * sin(la)
-            // a bough ends over its own cell, not in what stands beside the trunk
-            fun room(way: Double, off: Double) = if (abs(way) < 1e-6) 1.0 else (0.44 - off * (if (way > 0) 1 else -1)) / abs(way)
-            val far = minOf(0.55, room(cos(m), x - cx), room(sin(m), z - cz))
-            b.slab(x + 0.12 * cos(m), z + 0.12 * sin(m), x + far * cos(m), z + far * sin(m), 0.09, g, listOf(y, y + 0.32), 0x4A3D30, deep = 0.1) }
+        for (i in 0 until sides) { val m = 2 * PI * (i + 0.5) / sides + turn; val out = V3(cos(m), 0.0, sin(m))
+            val a = at(i, 0.76, 0.18); val c = at(i + 1, 0.76, 0.18); val tip = V3((a.x + c.x) / 2, g + oh * t.tips[i], (a.z + c.z) / 2)
+            b.quad(a, c, tip, tip, out, linear(0x4A3D30)); b.quad(a, c, tip, tip, out * -1.0, linear(0x9A845E)) }
     }
 
     /** SCENARIOS-33: how high a shop's timber front stands, its fascia included ([Surface.SHOPFRONT]). */
     private const val SHOP = 2.17
 
-    /** A wall of a ruin as its builders made it and the shells left it: a skyline in courses, tallest at its corners, stones at its foot, the marks of its kind. */
+    /** A wall of a ruin as its builders made it and the shells left it ([ObstacleShapes]), with stones at its foot and the marks of its kind. */
     private fun ruined(b: Builder, board: Board, p: Pos, g: Double, oh: Double, r: TableLook.Ruin) {
         val cx = p.x + 0.5; val cz = p.y + 0.5; val t = MASONRY_THICK; val half = t / 2
         val n = mate(board, p, 0, -1); val s = mate(board, p, 0, 1); val w = mate(board, p, -1, 0); val e = mate(board, p, 1, 0)
-        val corner = (n || s) && (w || e); val whole = holdsLintel(board, p); val f = board.featureAt(p); val tall = oh > 1.0
-        // SCENARIOS-33, SIM-70: no wall stands over the height the rules give, so a model seen over it shows over it; on a real place's many houses a little under
-        val paved = TableLook.of(board)?.paving?.isNotEmpty() == true
-        /** The wall's top [at] inches along the line. */
-        fun top(ns: Boolean, at: Double): Double {
-            val line = if (ns) p.x else p.y + 100
-            var d = TableLook.skyline(r, oh, line, at) - (if (paved && tall) r.course else 0.0)
-            if (corner && tall) d = maxOf(d, 0.0) + r.course; if (whole) d = maxOf(d, 0.05)
-            // it comes down in steps to a loose end, never so low that it looks like a way through
-            val a0 = if (ns) p.y else p.x; val before = if (ns) n else w; val after = if (ns) s else e
-            if (tall && !corner && !whole) { val loose = minOf(if (before) 9.0 else at - a0, if (after) 9.0 else a0 + 1 - at); if (loose < 0.75) d = minOf(d, 0.0) - oh * 0.2 * (1 - loose / 0.75) }
-            return g + oh + minOf(d, if (paved) -0.03 else 0.0)
-        }
-        fun arm(ns: Boolean, from: Double, to: Double) {
-            val mid = if (ns) cx else cz; val steps = maxOf(1, ((to - from) * 4 + 0.5).toInt()); val each = (to - from) / steps
-            val h = List(steps) { top(ns, from + (it + 0.5) * each) }
+        val corner = (n || s) && (w || e); val f = board.featureAt(p); val tall = oh > 1.0; val parts = board.obstacleShapes.of(p)
+        fun arm(a: ObstaclePart.Wall) {
+            val ns = a.ns; val from = a.from; val to = a.to; val mid = a.mid; val h = a.tops; val steps = h.size; val each = (to - from) / steps
             val face = linear(r.hue, 0.86); val cap = linear(r.rubble.plain, 1.05)
             fun v(at: Double, y: Double, o: Double) = if (ns) V3(mid + o, y, at) else V3(at, y, mid + o)
             val out = if (ns) V3(1.0, 0.0, 0.0) else V3(0.0, 0.0, 1.0); val fwd = if (ns) V3(0.0, 0.0, 1.0) else V3(1.0, 0.0, 0.0)
@@ -1221,10 +1183,7 @@ object TableMeshes {
             b.quad(v(to, g, -half), v(to, g, half), v(to, h.last(), half), v(to, h.last(), -half), fwd, face, dirt)
         }
         val ns = if (n || s) true else if (w || e) false else board.runsNorthSouth(p)
-        if (corner) {
-            arm(true, if (n) p.y.toDouble() else cz - half, if (s) p.y + 1.0 else cz + half)
-            if (w) arm(false, p.x.toDouble(), cx - half); if (e) arm(false, cx + half, p.x + 1.0)
-        } else if (ns) arm(true, p.y.toDouble(), p.y + 1.0) else arm(false, p.x.toDouble(), p.x + 1.0)
+        for (a in parts) if (a is ObstaclePart.Wall) arm(a)
 
         // stones and bricks at its foot, more under a loose end
         val loose = !corner && !(if (ns) n && s else w && e)
@@ -1235,17 +1194,11 @@ object TableMeshes {
             val x = if (ns) cx + o else cx + a; val y = if (ns) cz + a else cz + o
             b.named(Trim(Trim.Kind.CHIPS, p, k)) { b.slab(x - z, y - z * (hash(p, 150 + k) - 0.5), x + z, y + z * (hash(p, 150 + k) - 0.5), z * 1.5, g, listOf(g + z * 1.5, g + z * 1.05), if (r.paint != null) r.rubble.plain else r.wall.plain) }
         }
-        if (!tall || corner) return
-        val a0 = if (ns) p.y else p.x; val mid = if (ns) cx else cz
-        if (r.piers && a0 % 3 == 0 && !loose) {
-            // piers up the wall; a church's step back toward the top
-            b.skin(r.wall.surface, r.wall.surface, r.wall.plain)
-            for (o in listOf(-1.0, 1.0)) { b.slab(ns, a0 + 0.32, a0 + 0.68, mid + o * (half + 0.06), 0.12, g, listOf(g + oh * 0.8, g + oh * 0.74), shaded(r.hue, 1.08)); b.slab(ns, a0 + 0.3, a0 + 0.7, mid + o * (half + 0.09), 0.18, g, listOf(g + oh * 0.36, g + oh * 0.3), r.hue) }
-        }
+        // piers up the wall; a church's step back toward the top
+        b.skin(r.wall.surface, r.wall.surface, r.wall.plain)
+        for (k in parts) if (k is ObstaclePart.Slab) b.slab(k, if (k.n == 1) shaded(r.hue, 1.08) else r.hue)
     }
 
-    /** SCENARIOS-18: whether the wall cell [p] holds a lintel on some side: it then stands whole, with no steps down toward the opening. */
-    private fun holdsLintel(board: Board, p: Pos): Boolean = SIDES.any { (dx, dy) -> board.opening(p, dx, dy).isNotEmpty() }
     private val SIDES = listOf(-1 to 0, 1 to 0, 0 to -1, 0 to 1)
 
     /** APP-234: the wood of a barrel's staves and the iron of its hoops. */
@@ -1356,141 +1309,22 @@ object TableMeshes {
     /** The next cell of the same line, `dx`, `dy` from [p] ([Board.lineGoesOn]). */
     private fun mate(board: Board, p: Pos, dx: Int, dy: Int): Boolean = board.lineGoesOn(p, dx, dy)
 
-    /**
-     * APP-234: whether the wall on cell [p] is drawn with a broken top; every other cell of a wall has a level one. Broken cells come in stretches of one to
-     * three along the wall, only where it [mayBreak]. At a loose end the wall is broken as far as its steps down.
-     */
-    internal fun brokenTop(board: Board, p: Pos): Boolean {
-        if (!mayBreak(board, p)) return false
-        val ns = mate(board, p, 0, -1) || mate(board, p, 0, 1)
-        // the line is cut into lengths of four cells, the first of each always whole, so no stretch runs into the next
-        val line = if (ns) Pos(p.x, 0) else Pos(0, p.y); val at = (if (ns) p.y else p.x) + (hash(line, if (ns) 21 else 22) * 3.99).toInt()
-        val cut = if (ns) Pos(p.x, at / 4) else Pos(at / 4, p.y); val salt = if (ns) 23 else 26
-        if (hash(cut, salt) > BROKEN) return false
-        val long = 1 + (hash(cut, salt + 1) * 2.99).toInt(); val from = 1 + (hash(cut, salt + 2) * (3.99 - long)).toInt()
-        return at % 4 in from until from + long
-    }
-    /** How many of the four-cell lengths of a wall have a broken stretch in them. */
-    private const val BROKEN = 0.9
-
-    /** APP-234: a cell of a wall that can have a [brokenTop]: not a corner, a wall of one cell, the sill of a window or the end that holds a [lintel]. */
-    internal fun mayBreak(board: Board, p: Pos): Boolean {
-        if (!board.inBounds(p) || board.obstacleAt(p) == 0 || board.lookAt(p).let { it != Look.MASONRY && it != Look.STONE_WALL } || cast(board, p)) return false
-        val ns = mate(board, p, 0, -1) || mate(board, p, 0, 1); val ew = mate(board, p, -1, 0) || mate(board, p, 1, 0)
-        if (ns == ew || holdsLintel(board, p)) return false
-        // the sill of a window: the cells beyond both ends of its row are higher
-        val h = board.heightAt(p)
-        fun higherBeyond(side: Int): Boolean {
-            val dx = if (ns) 0 else side; val dy = if (ns) side else 0; var q = p
-            while (mate(board, q, dx, dy)) { q = q.step(dx, dy); if (board.heightAt(q) != h) return board.heightAt(q) > h }
-            return false
-        }
-        return !(higherBeyond(-1) && higherBeyond(1))
-    }
-
-    /** SCENARIOS-31: a grave as high as the Cover it gives, facing west and east: a round-topped stone, a cross or a stone broken by splinters ([kind], 0 to 1), its slab and earth before it. */
-    private fun headstone(b: Builder, cx: Double, cz: Double, g: Double, oh: Double, kind: Double) {
-        val pale = 0x9A917C; val dark = 0x7E7662; val at = cx - 0.3
-        b.skin(Surface.LIMESTONE, Surface.LIMESTONE, pale)
-        b.box(at - 0.14, at + 0.14, g, g + 0.14, cz - 0.42, cz + 0.42, dark)
-        if (kind < 0.4) b.slab(true, cz - 0.36, cz + 0.36, at, 0.16, g, listOf(oh * 0.8, oh * 0.95, oh, oh * 0.95, oh * 0.8).map { g + it }, pale)
-        else if (kind < 0.75) {
-            b.slab(true, cz - 0.1, cz + 0.1, at, 0.16, g, listOf(g + oh, g + oh), pale)
-            b.box(at - 0.075, at + 0.075, g + oh * 0.58, g + oh * 0.76, cz - 0.34, cz + 0.34, pale)
-        } else b.slab(true, cz - 0.36, cz + 0.36, at, 0.16, g, listOf(oh * 0.86, oh, oh * 0.6, oh * 0.68, oh * 0.42).map { g + it }, dark)
-        b.box(cx - 0.12, cx + 0.44, g, g + 0.09, cz - 0.3, cz + 0.3, dark)
-    }
-
     /** The prop on a cover or sight-blocking cell, by its look; `g` is the ground under it and `oh` its height. */
     private fun prop(b: Builder, board: Board, p: Pos, g: Double, oh: Double) {
         val x0 = p.x.toDouble(); val z0 = p.y.toDouble()
         val cx = x0 + 0.5; val cz = z0 + 0.5
-        val ns = board.runsNorthSouth(p)
+        val ns = board.runsNorthSouth(p); val look = board.lookAt(p)
         val j = hash(p, 2)
-        // the same line going on into the next cell
-        val n = mate(board, p, 0, -1); val s = mate(board, p, 0, 1); val w = mate(board, p, -1, 0); val e = mate(board, p, 1, 0)
-        val corners = board.cornersJoined(p)
-        /**
-         * SCENARIOS-3: a hedge, as a slab `t` thick (thinner than its cell) with a broken top: it dips by about `dip` of its height and
-         * falls away at a loose end. Where the line turns, an arm goes from the middle of the cell to each side it goes on to.
-         * APP-201: and a slanting one to each corner where it goes on in the cell beyond that corner only (a curve).
-         */
-        fun run(t: Double, dip: Double, rgb: Int) {
-            val low = g + oh * (1 - dip); val end = g + oh * (1 - 2 * dip); val mid = g + oh * (1 - dip * (1.1 + 0.3 * j)); val rest = g + oh * (1 - dip * 0.3 * j)
-            fun arm(north: Boolean, from: Double, to: Double, loose0: Boolean, loose1: Boolean) =
-                b.slab(north, from, to, if (north) cx else cz, t, g, listOf(if (loose0) end else low, g + oh, mid, rest, if (loose1) end else low), rgb)
-            if ((n || s) && (w || e)) {
-                if (n) arm(true, z0, cz + t / 2, false, false)
-                if (s) arm(true, cz - t / 2, z0 + 1, false, false)
-                if (w) arm(false, x0, cx + t / 2, false, false)
-                if (e) arm(false, cx - t / 2, x0 + 1, false, false)
-            } else if (corners.isEmpty() || n || s || w || e) { if (ns) arm(true, z0, z0 + 1, !n, !s) else arm(false, x0, x0 + 1, !w, !e) }
-            // the end of a curve reaches back across its cell, any other arm just past the middle
-            val alone = corners.size == 1 && !(n || s || w || e); val back = if (alone) 0.3 else t / 4
-            for ((dx, dy) in corners) b.slab(cx - dx * back, cz - dy * back, cx + dx * 0.5, cz + dy * 0.5, t, g, listOf(if (alone) end else rest, g + oh, mid, low), rgb)
-        }
-        /**
-         * APP-234: a wall or sandbags, `t` thick, squared: its top is level from edge to edge, so a line of one height has one straight top and cells of
-         * different heights meet in an upright step. A loose end comes down in `steps` steps `step` high and `wide` long. A [brokenTop] cell dips, by about
-         * `dip` of its height at most, between edges level with its whole neighbours'. Turns and curves as in [run].
-         */
-        fun squared(t: Double, rgb: Int, step: Double, wide: Double, steps: Int, dip: Double = 0.0) {
-            val top = g + oh
-            // a level top is dressed like the wall's face; rubble shows only where it is broken
-            if (board.lookAt(p) == Look.MASONRY) skinAt(board, p).let { (_, side, c) -> b.skin(side, side, c, turnTop = ns) }
-            fun level(north: Boolean, from: Double, to: Double, h: Double) = b.slab(north, from, to, if (north) cx else cz, t, g, listOf(h, h), rgb)
-            // `count` steps down at the loose end `at`, whose wall lies toward `into` (1 or -1)
-            fun stairs(north: Boolean, at: Double, into: Int, count: Int) {
-                for (k in 0 until count) (at + into * k * wide).let { level(north, minOf(it, it + into * wide), maxOf(it, it + into * wide), top - (count - k) * step) }
-            }
-            fun slope(from: Double, to: Double, tops: List<Double>) = b.slab(ns, from, to, if (ns) cx else cz, t, g, tops, rgb)
-            // from `from` to `to` along the line; `steps0` and `steps1` steps down at its ends
-            fun arm(north: Boolean, from: Double, to: Double, steps0: Int = 0, steps1: Int = 0) {
-                stairs(north, from, 1, steps0); stairs(north, to, -1, steps1); level(north, from + steps0 * wide, to - steps1 * wide, top)
-            }
-            if ((n || s) && (w || e)) {
-                arm(true, if (n) z0 else cz - t / 2, if (s) z0 + 1 else cz + t / 2)
-                if (w) arm(false, x0, cx - t / 2)
-                if (e) arm(false, cx + t / 2, x0 + 1)
-            } else if (brokenTop(board, p)) {
-                skinOf(board.lookAt(p)).let { (over, side, c) -> b.skin(over, side, c, turnTop = ns) }
-                val (q0, q1) = if (ns) p.step(0, -1) to p.step(0, 1) else p.step(-1, 0) to p.step(1, 0)
-                val from = if (ns) z0 else x0; val loose0 = !(if (ns) n else w); val loose1 = !(if (ns) s else e); val ends = steps * wide
-                fun edge(q: Pos) = if (brokenTop(board, q) && board.heightAt(q) == board.heightAt(p)) top - oh * dip * 0.6 else top
-                val deep = top - oh * dip * (0.7 + 0.3 * j)
-                if (loose0) { stairs(ns, from, 1, steps); slope(from + ends, from + 1, listOf(top, deep, edge(q1))) }
-                else if (loose1) { stairs(ns, from + 1, -1, steps); slope(from, from + 1 - ends, listOf(edge(q0), deep, top)) }
-                else slope(from, from + 1, listOf(edge(q0)) + listOf(top, deep, top - oh * dip * 0.3 * j).let { if (hash(p, 9) > 0.5) it else it.reversed() } + edge(q1))
-            } else if (corners.isEmpty() || n || s || w || e) {
-                // toward a curve the arm ends just past the middle, where the slanting one takes over
-                fun curve(side: Int) = corners.any { (dx, dy) -> (if (ns) dy else dx) == side }
-                fun end(joined: Boolean, side: Int) = if (joined || curve(side) || board.opening(p, if (ns) 0 else side, if (ns) side else 0).isNotEmpty()) 0 else steps
-                val from = if (ns) z0 else x0; val before = if (ns) n else w; val after = if (ns) s else e
-                val lo = if (!before && curve(-1)) 0.5 - t / 2 else 0.0; val hi = if (!after && curve(1)) 0.5 + t / 2 else 1.0
-                arm(ns, from + lo, from + hi, end(before, -1), end(after, 1))
-            }
-            val alone = corners.size == 1 && !(n || s || w || e)
-            for ((dx, dy) in corners) {
-                fun part(k0: Double, k1: Double, h: Double) = b.slab(cx + dx * k0, cz + dy * k0, cx + dx * k1, cz + dy * k1, t, g, listOf(h, h), rgb)
-                if (alone) { part(-0.3, -0.05, top - step); part(-0.05, 0.5, top) } else part(-t / 4, 0.5, top)
-            }
-        }
-        // a box whose top slopes down to `k` of its height
-        fun tilted(ax: Double, bx: Double, az: Double, bz: Double, y0: Double, y1: Double, k: Double, rgb: Int) =
-            b.slab(false, ax, bx, (az + bz) / 2, bz - az, y0, listOf(y1, y0 + (y1 - y0) * k), rgb)
-        skinAt(board, p).let { (t, s0, c) -> b.skin(t, s0, c, turnTop = ns, turnSide = board.lookAt(p) in UPRIGHT) }
-        when (board.lookAt(p)) {
-            Look.BARREL -> {
-                // one barrel to an inch of height, each one on another a little askew; beside some a small one, or one on its side
-                val count = maxOf(1, oh.toInt()); val each = oh / count; val mx = cx - 0.12; val mz = cz - 0.12
-                for (i in 0 until count) (0.035 * (i % 2)).let { b.barrel(V3(mx + it, g + i * each, mz - it), TableCamera.UP, each, 0.33, if (i % 2 == 0) 0x7A4A2C else 0x6B3A22) }
-                if (j > 0.83) b.barrel(V3(cx + 0.25, g, cz + 0.25), TableCamera.UP, 0.5, 0.18, 0x4F5A4A)
-                else if (j > 0.66) sqrt(0.5).let { d -> b.barrel(V3(cx + 0.25 - 0.17 * d, g + 0.16, cz + 0.25 + 0.17 * d), V3(d, 0.0, -d), 0.34, 0.16, 0x6B3A22, bothEnds = true) }
-            }
-            Look.CRATES -> {
-                tilted(cx - 0.44, cx + 0.12, cz - 0.4, cz + 0.16, g, g + oh * 0.55, 0.8, 0x7A5A34)      // lids askew: crossed, not stood on
-                tilted(cx - 0.1, cx + 0.44, cz - 0.08, cz + 0.44, g, g + oh, 0.88, 0x8A6A3E)
-            }
+        skinAt(board, p).let { (t, s0, c) -> b.skin(t, s0, c, turnTop = ns, turnSide = look in UPRIGHT) }
+        // SIM-69: its shape is the one that blocks sight ([ObstacleShapes]); only the colours are the drawing's
+        fun shape(vararg rgb: Int) { for (k in board.obstacleShapes.of(p)) when (k) {
+            is ObstaclePart.Slab -> b.slab(k, rgb[k.n]); is ObstaclePart.Drum -> b.drum(k.x, k.z, k.r, k.y0, k.y1, rgb[k.n])
+            is ObstaclePart.Barrel -> b.barrel(V3(k.x, k.y, k.z), if (k.upright) TableCamera.UP else V3(k.ax, 0.0, k.az), k.len, k.r, rgb[k.n], bothEnds = !k.upright)
+            is ObstaclePart.Trunk -> trunk(b, k); is ObstaclePart.Wall -> error("a ruin's")
+        } }
+        when (look) {
+            Look.BARREL -> shape(0x7A4A2C, 0x6B3A22, 0x4F5A4A, 0x6B3A22)
+            Look.CRATES -> shape(0x7A5A34, 0x8A6A3E)
             Look.CRATE_STACK -> {
                 b.box(cx - 0.42, cx + 0.42, g, g + oh * 0.5, cz - 0.42, cz + 0.42, 0x7A5A34)
                 b.box(cx - 0.42, cx + 0.42, g + oh * 0.5, g + oh, cz - 0.42, cz + 0.42, 0x8A6A3E) // flat top over the whole cell: models stand on it (MOVE-7)
@@ -1512,75 +1346,25 @@ object TableMeshes {
                 b.box(cx - 0.45, cx + 0.1, g, g + oh * 0.5, cz - 0.2, cz + 0.4, 0x4A4038)
                 b.box(cx - 0.1, cx + 0.45, g, g + oh, cz - 0.42, cz + 0.05, 0x5E5246)
             }
-            Look.HEDGE -> run(THIN, 0.18, 0x2F4424)
-            Look.SANDBAGS -> squared(THIN, 0x9A8862, oh.coerceAtMost(1.0) * 0.33, 0.3, 1)
-            Look.STONE_WALL -> if (board.featureAt(p)?.dress == Dress.GRAVES) headstone(b, cx, cz, g, oh, hash(p, 3)) else squared(THIN, 0x7A7268, oh * 0.1, 0.22, if (j > 0.5) 2 else 1, 0.1)
-            Look.MASONRY -> if (TableLook.ruin(board, p) != null) ruined(b, board, p, g, oh, TableLook.ruin(board, p)!!) else masonry(b, p, g, oh, ns, n || s, w || e, j, cast(board, p)) { squared(MASONRY_THICK, skinAt(board, p).third, oh * 0.09, 0.22, if (j > 0.5) 2 else 1, 0.12) }
-            Look.BUNKS -> {
-                // a wooden bunk frame: two posts at each end and a sagging, tilted board, so nothing on it reads as a floor
-                for (k in listOf(0.12, 0.78)) b.slab(ns, (if (ns) z0 else x0) + k, (if (ns) z0 else x0) + k + 0.1, if (ns) cx - 0.3 else cz - 0.3, 0.1, g, listOf(g + oh, g + oh * 0.9), 0x5E4428)
-                tilted(cx - 0.45, cx + 0.45, cz - 0.1, cz + 0.4, g + oh * 0.3, g + oh * 0.8, 0.45, 0x7A5A34)
-            }
-            Look.BEAMS -> {
-                // charred timbers lying across each other at a slant
-                b.slab(ns, if (ns) z0 else x0, (if (ns) z0 else x0) + 1, if (ns) cx - 0.15 else cz - 0.15, 0.22, g, listOf(g + oh * 0.55, g + oh), 0x3A2A1E)
-                b.slab(!ns, if (ns) x0 + 0.1 else z0 + 0.1, if (ns) x0 + 0.9 else z0 + 0.9, if (ns) cz + 0.2 else cx + 0.2, 0.2, g, listOf(g + oh * 0.7, g + oh * 0.45), 0x4A3424)
-            }
-            Look.CART -> {
-                // a cart on its side: the bed as an upright slab with a broken top, a wheel lying flat in front of it (tilted)
-                b.slab(ns, if (ns) z0 else x0, (if (ns) z0 else x0) + 1, if (ns) cx + 0.15 else cz + 0.15, 0.25, g, listOf(g + oh * 0.8, g + oh, g + oh * 0.85), 0x6A4C2C)
-                if (j > 0.4) b.drum(cx - 0.18, cz - 0.18, 0.28, g, g + 0.1, 0x3A2A1E) else tilted(cx - 0.4, cx - 0.05, cz - 0.4, cz - 0.1, g, g + oh * 0.5, 0.6, 0x5E4428)
-            }
-            Look.AMMO -> {
-                // olive ammunition boxes, one on another, their lids askew
-                tilted(cx - 0.4, cx + 0.3, cz - 0.3, cz + 0.05, g, g + oh * 0.55, 0.75, 0x4A5636)
-                tilted(cx - 0.3, cx + 0.38, cz + 0.08, cz + 0.4, g, g + oh, 0.8, 0x56623E)
-            }
-            Look.SHELLS -> {
-                // brass shell cases, two upright (domed noses up to the full height), one on its side
-                b.drum(cx - 0.2, cz - 0.15, 0.12, g, g + oh - 0.048, 0xA08040)
-                b.drum(cx + 0.05, cz - 0.22, 0.1, g, g + oh * 0.8, 0x8A6A34)
-                b.slab(ns, (if (ns) z0 else x0) + 0.3, (if (ns) z0 else x0) + 0.8, if (ns) cx + 0.25 else cz + 0.25, 0.18, g, listOf(g + 0.22, g + 0.16), 0x9A7A3A)
-            }
-            Look.TANK, Look.TRUCK, Look.GUN, Look.WAGON, Look.BOILER -> {
-                // a fragment of a wreck on a bare cell (a placed piece is drawn whole, [WholePiece]): torn plates leaning on each other
-                tilted(cx - 0.4, cx + 0.1, cz - 0.35, cz + 0.3, g, g + oh, 0.6, 0x4A4A3A)
-                tilted(cx - 0.05, cx + 0.42, cz - 0.1, cz + 0.4, g, g + oh * 0.6, 0.5, 0x5A3A26)
-            }
-            Look.PILLAR -> tilted(cx - 0.28, cx + 0.28, cz - 0.28, cz + 0.28, g, g + oh, 0.85, 0x8A8276)      // snapped off at a slant
-            Look.TRUNK -> if (TableLook.of(board) != null) shattered(b, cx, cz, g, oh, p) else {
-                // the trunk, split at the top into splinters of uneven length, on the stubs of its roots
-                b.drum(cx, cz, 0.3, g, g + oh * 0.55, 0x4A3B2C); b.drum(cx + 0.02, cz - 0.02, 0.24, g + oh * 0.5, g + oh * 0.74, 0x54432F)
-                b.slab(ns, (if (ns) cz else cx) - 0.2, (if (ns) cz else cx) + 0.12, (if (ns) cx else cz) - 0.06, 0.14, g + oh * 0.6, listOf(g + oh, g + oh * 0.8), 0x7A6242)
-                b.slab(!ns, (if (ns) cx else cz) - 0.18, (if (ns) cx else cz) + 0.2, (if (ns) cz else cx) + 0.08, 0.1, g + oh * 0.6, listOf(g + oh * 0.76, g + oh * (0.84 + 0.1 * j)), 0x6A5438)
-                for ((dx, dz) in listOf(-1 to -1, 1 to 1, if (j > 0.5) 1 to -1 else -1 to 1)) b.slab(cx + dx * 0.12, cz + dz * 0.12, cx + dx * 0.4, cz + dz * 0.4, 0.14, g, listOf(g + 0.42, g + 0.06), 0x3E3226)
-                if (j > 0.35) b.slab(cx, cz, cx + (if (hash(p, 5) > 0.5) 0.46 else -0.46), cz + 0.2, 0.1, g + oh * 0.4, listOf(g + oh * 0.5, g + oh * 0.66), 0x4A3B2C, deep = 0.12)
-            }
-            Look.TANK_TRAP -> {
-                // three girders bolted across each other, each with one end on the ground
-                b.slab(cx - 0.38, cz - 0.38, cx + 0.38, cz + 0.38, 0.13, g, listOf(g + 0.13, g + oh), 0x5A3E2C, deep = 0.13)
-                b.slab(cx - 0.38, cz + 0.38, cx + 0.38, cz - 0.38, 0.13, g, listOf(g + oh * 0.94, g + 0.13), 0x4A4038, deep = 0.13)
-                b.slab(cx - 0.42, cz + 0.04, cx + 0.42, cz - 0.04, 0.12, g, listOf(g + oh * 0.72, g + oh * 0.36), 0x63452F, deep = 0.12)
-            }
-            Look.PLANKS -> {
-                // four upright boards of uneven length, sawn at a slant, on a cross rail
-                val start = if (ns) z0 else x0; val mid = if (ns) cx else cz
-                for (i in 0 until 4) {
-                    val h = if (i == (j * 4).toInt().coerceAtMost(3)) oh else oh * (0.78 + 0.18 * hash(p, 10 + i))
-                    b.slab(ns, start + i * 0.25 + 0.02, start + i * 0.25 + 0.23, mid, 0.1, g, listOf(g + h, g + h * 0.92), if (i % 2 == 0) 0x7A5A34 else 0x8A6A3E)
-                }
-                b.slab(ns, start, start + 1, mid + 0.1, 0.08, g + oh * 0.38, listOf(g + oh * 0.45, g + oh * 0.65), 0x5E4428)
-            }
-            Look.FENCE -> {
-                // two posts and two rails; a rail of some cells has dropped at one end
-                val start = if (ns) z0 else x0; val mid = if (ns) cx else cz
-                for (k in listOf(0.1, 0.6)) b.slab(ns, start + k, start + k + 0.14, mid, 0.14, g, listOf(g + oh, g + oh * 0.86), 0x6A4C2C)
-                fun rail(y: Double, drop: Double) {
-                    // sloping all along, and deeper than it drops, so its underside stays below its top
-                    b.slab(ns, start, start + 1, mid + 0.09, 0.06, g + oh * (y - drop - 0.1), listOf(g + oh * y, g + oh * (y - drop)), 0x80603A)
-                }
-                rail(0.82, if (j > 0.6) 0.35 else 0.15); rail(0.42, 0.15)
-            }
+            Look.HEDGE -> shape(0x2F4424)
+            Look.SANDBAGS -> shape(0x9A8862)
+            Look.STONE_WALL -> if (board.featureAt(p)?.dress == Dress.GRAVES) { b.skin(Surface.LIMESTONE, Surface.LIMESTONE, 0x9A917C); shape(0x9A917C, 0x7E7662) } else shape(0x7A7268)
+            Look.MASONRY -> TableLook.ruin(board, p).let { r -> if (r != null) ruined(b, board, p, g, oh, r) else {
+                // a level top is dressed like the wall's face; rubble shows only where it is broken. Then stones fallen from it and a buttress
+                skinAt(board, p).let { (over, side, c) -> b.skin(if (board.obstacleShapes.brokenTop(p)) over else side, side, c, turnTop = ns) }
+                shape(skinAt(board, p).third, 0x6E665C, 0x7E7466)
+            } }
+            Look.BUNKS -> shape(0x5E4428, 0x7A5A34)
+            Look.BEAMS -> shape(0x3A2A1E, 0x4A3424)
+            Look.CART -> shape(0x6A4C2C, 0x3A2A1E, 0x5E4428)
+            Look.AMMO -> shape(0x4A5636, 0x56623E)
+            Look.SHELLS -> shape(0xA08040, 0x8A6A34, 0x9A7A3A)
+            Look.TANK, Look.TRUCK, Look.GUN, Look.WAGON, Look.BOILER -> shape(0x4A4A3A, 0x5A3A26)
+            Look.PILLAR -> shape(0x8A8276)
+            Look.TRUNK -> if (TableLook.of(board) != null) { b.skin(Surface.BARK, Surface.BARK, 0x4A3D30); shape(0x4A3D30, 0x40352A, 0x4A3D30) } else shape(0x4A3B2C, 0x54432F, 0x7A6242, 0x6A5438, 0x3E3226)
+            Look.TANK_TRAP -> shape(0x5A3E2C, 0x4A4038, 0x63452F)
+            Look.PLANKS -> shape(0x7A5A34, 0x8A6A3E, 0x5E4428)
+            Look.FENCE -> shape(0x6A4C2C, 0x80603A)
             Look.LEDGE -> if (ns) b.box(cx - 0.48, cx + 0.48, g, g + oh, z0, z0 + 1, 0x857C70) else b.box(x0, x0 + 1, g, g + oh, cz - 0.48, cz + 0.48, 0x857C70)   // flat: stood on
             Look.WRECK -> {
                 b.box(cx - 0.48, cx + 0.48, g, g + oh * 0.55, cz - 0.48, cz + 0.48, 0x4A3A30)

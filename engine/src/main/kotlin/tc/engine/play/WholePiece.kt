@@ -4,17 +4,19 @@ import tc.engine.sim.Board
 import tc.engine.sim.Dress
 import tc.engine.sim.LandmarkShape
 import tc.engine.sim.Look
+import tc.engine.sim.ObstaclePart
 import tc.engine.sim.Pos
 import tc.engine.sim.SolidPart
 import tc.engine.sim.SolidParts
 import tc.engine.sim.TerrainFeature
 import tc.engine.sim.TerrainPieces.StatueFigure
+import tc.engine.sim.WholeObstacle
 import kotlin.math.abs
 
 /**
  * APP-201: a terrain piece that is one thing on several cells (a wrecked vehicle or gun, a cart, a wreck, fallen beams, the figure on a statue's plinth), drawn once
  * over them and facing the way the piece was turned ([TerrainFeature.turn]). Plain data in table inches (x along the columns, y up, z along the rows), so the 3D table
- * ([TableMeshes]) and the 2D map show the same thing. Looks only: the rules read the cells.
+ * ([TableMeshes]) and the 2D map show the same thing. SIM-69: the shape of an obstacle is the one that blocks sight ([tc.engine.sim.ObstacleShapes]); moving reads the cells.
  */
 class WholePiece private constructor(
     /** The cells it is drawn over, instead of a fragment on each; a statue's are its plinth's, which are drawn under it. */
@@ -100,8 +102,19 @@ class WholePiece private constructor(
     companion object {
         /** SIM-70: how far straps and rails that lie flat on the side of a piece stand out of it: so little that a model seen along that side is not lost behind them. */
         private const val FLAT = 0.02
-        private val VEHICLES = setOf(Look.TANK, Look.TRUCK, Look.GUN)
-        private val LOOKS = VEHICLES + setOf(Look.BEAMS, Look.CART, Look.WRECK, Look.WAGON, Look.BOILER)
+        /** SIM-69: the colours of the parts of a piece ([ObstaclePart.n]), whose shape is [tc.engine.sim.ObstacleShapes]'. */
+        private fun colours(look: Look, dress: Dress?): List<Int> = when (look) {
+            // red boards, the dark frame, rust, the dark inside, the roof
+            Look.WAGON -> listOf(0x6E3828, 0x2A2522, 0x54402F, 0x17120F, 0x5E5044)
+            Look.BOILER -> listOf(0x4A4A3A, 0x5C402C, 0x3A3630, 0x17120F, 0x2A2622, 0x3A2E26)
+            // steel, rust, tracks, the hatch
+            Look.TANK -> listOf(0x4A4A3A, 0x5A3A26, 0x26231F, 0x3A3A30)
+            Look.TRUCK -> listOf(0x3A2E26, 0x6A4430, 0x1E1C1A, 0x2A2420)
+            Look.BEAMS -> listOf(0x3A2A1E, 0x4A3424, 0x5A402A)
+            Look.CART -> listOf(0x6A4C2C, 0x3A2A1E, 0x80603A)
+            Look.WRECK -> listOf(0x4A3A30, 0x6A4430, 0x3A2E26, 0x1E1C1A)
+            else -> if (dress == Dress.GUN_PIT) listOf(0x4E4A40, 0x5A4028, 0x4A3626, 0x3A3630, 0x5E5A4C) else listOf(0x4E4A40, 0x5A4028, 0x6A5A40, 0x3A2A1E)
+        }
 
         // the last table worked out: the views ask again for the same board each time they are drawn
         private var last: Pair<Board, List<WholePiece>>? = null
@@ -121,36 +134,18 @@ class WholePiece private constructor(
             StatueFigure.of(f.kind, f.name)?.let { figure ->
                 return listOfNotNull(shapeOf(board, f)?.let { statue(board, figure, it) })
             }
-            return dressed(board, f) + f.cells.filter { it.up == 0 && board.obstacleAt(it) > 0 && board.lookAt(it) in LOOKS }.groupBy { board.lookAt(it) }.mapNotNull { (look, cells) -> piece(board, look, cells, f.turn, f.dress) }
+            return dressed(board, f) + board.obstacleShapes.wholes.filter { it.feature === f }.map(::piece)
         }
 
-        private fun piece(board: Board, look: Look, cells: List<Pos>, turn: Int, dress: Dress? = null): WholePiece? {
-            val g = board.groundAt(cells.first()).toDouble(); val oh = cells.maxOf { board.obstacleAt(it) }.toDouble()
-            // the way it was turned; a piece whose cells lie another way (one of a table saved before pieces had a turn) is turned on until it lies along them
-            val pen = (0..3).map { Pen(cells, (turn + it).mod(4), g) }.firstOrNull { it.fits(look) } ?: return null
-            when (look) {
-                Look.BEAMS -> { pen.beams(oh); return pen.piece(cells, Surface.PLANKS, 0x6A4C2C) }
-                Look.WAGON -> { pen.brokenWagon(oh); return pen.piece(cells, Surface.PLANKS, 0x7A5A34) }
-                Look.BOILER -> pen.boiler(oh)
-                Look.CART -> { pen.cart(oh); return pen.piece(cells, Surface.PLANKS, 0x6A4C2C) }
-                Look.WRECK -> pen.wreck(oh)
-                Look.TANK -> pen.tank(oh)
-                Look.TRUCK -> pen.transport(oh)
-                else -> if (dress == Dress.GUN_PIT) pen.fieldGun(oh) else pen.gun(oh)
-            }
-            return pen.piece(cells, Surface.METAL, 0x4A4A3A)
-        }
-
-        /** Whether the cells lie as the drawing of [look] does. */
-        private fun Pen.fits(look: Look): Boolean = when (look) {
-            in VEHICLES, Look.BOILER -> len >= wid
-            Look.WAGON -> len > wid && wid == 2.0
-            Look.CART -> wid == 0.5 && len >= 1 && own.size == (2 * len).toInt()
-            // four cells in a row and two beside its middle
-            Look.BEAMS -> len == 2.0 && wid == 1.0 && own.size == 6 && own.count { it.second > 0 } == 4 && own.all { (a, c) -> c > 0 || abs(a) < 1 }
-            // a whole row, and one beside it that stops short of the front
-            else -> wid == 1.0 && len > wid && own.count { it.second < 0 } == (2 * len).toInt() &&
-                own.filter { it.second > 0 }.map { it.first }.let { r -> r.isNotEmpty() && r.min() == 0.5 - len && r.size < 2 * len && r.max() - r.min() == r.size - 1.0 }
+        private fun piece(w: WholeObstacle): WholePiece {
+            val rgb = colours(w.look, w.feature.dress)
+            val parts = w.parts.map { k -> when (k) {
+                is ObstaclePart.Slab -> if (k.box) Box(k.x0, k.x1, k.z0 - k.thick / 2, k.z0 + k.thick / 2, k.y0, k.tops[0], rgb[k.n]) else Slab(k.x0, k.z0, k.x1, k.z1, k.thick, k.y0, k.tops, rgb[k.n], k.deep)
+                is ObstaclePart.Drum -> Drum(k.x, k.z, k.r, k.y0, k.y1, rgb[k.n])
+                else -> error("no part of a piece on several cells")
+            } }
+            val (surface, plain) = when (w.look) { Look.BEAMS, Look.CART -> Surface.PLANKS to 0x6A4C2C; Look.WAGON -> Surface.PLANKS to 0x7A5A34; else -> Surface.METAL to 0x4A4A3A }
+            return WholePiece(w.cells, surface, plain, w.quarter % 2 == 1, false, parts)
         }
 
         /** SCENARIOS-20: what is added to the cells of a piece with a [Dress], by what it is made of. What stands out of them blocks sight and is taken from [SolidParts] (SIM-70); the rest is looks only. A crane's arm and a mill's sails stop nobody. */
@@ -316,111 +311,6 @@ class WholePiece private constructor(
         /** A wheel on edge, [r] in radius about ([a], [y]), its faces at [c0] and [c1] across the piece. */
         private fun Pen.wheel(a: Double, y: Double, r: Double, c0: Double, c1: Double, rgb: Int) {
             box(a - r, a + r, y - r * 0.45, y + r * 0.45, c0, c1, rgb); box(a - r * 0.45, a + r * 0.45, y - r, y + r, c0, c1, rgb); box(a - r * 0.75, a + r * 0.75, y - r * 0.75, y + r * 0.75, c0, c1, rgb)
-        }
-
-        /** SCENARIOS-20: a wagon on its side, broken in two: its roof to one side, the frame and the wheels to the other. */
-        private fun Pen.brokenWagon(oh: Double) {
-            val red = 0x6E3828; val dark = 0x2A2522; val rust = 0x54402F
-            for (s in listOf(-1.0, 1.0)) {
-                val k = if (s < 0) 0.0 else 0.12                                                                 // one half lies a little askew
-                box(s * 1.1, s * (len - 0.05), 0.0, oh, -1.25 + k, wid - 0.15 - k, red)
-                box(s * 1.02, s * 1.1, 0.25, oh - 0.3, -1.0 + k, wid - 0.4 - k, 0x17120F)                       // the dark inside
-                slope(s * 1.1, s * 1.9, wid - 0.1 - k, 0.12, 0.0, listOf(oh * 0.35, oh * 0.9), 0x5E5044)        // the roof, torn at the break
-                box(s * 1.8, s * (len - 0.05), 0.0, oh * 0.97, wid - 0.15 - k, wid - 0.03 - k, 0x5E5044)
-                box(s * 1.2, s * (len - 0.1), 0.35, oh - 0.35, -1.5 + k, -1.25 + k, dark)                       // the frame
-                for (y in listOf(0.6, oh - 0.6)) wheel(s * (len - 1.0), y, 0.42, -1.85 + k, -1.5 + k, rust)
-                for (a in listOf(1.7, 2.6, 3.5)) box(s * (a - 0.05), s * (a + 0.05), 0.0, oh + 0.0, -1.29 + k, wid - 0.02 - k, dark)
-            }
-        }
-
-        /** SCENARIOS-20: a boiler torn from its bed: the barrel in hoops, the firebox at its back, a stub of pipe. */
-        private fun Pen.boiler(oh: Double) {
-            val iron = 0x4A4A3A; val rust = 0x5C402C
-            box(-len + 0.7, len - 0.2, oh * 0.08, oh * 0.92, -0.5, 0.5, iron); box(-len + 0.7, len - 0.2, oh * 0.24, oh * 0.76, -0.85, 0.85, iron); box(-len + 0.7, len - 0.2, oh * 0.15, oh * 0.85, -0.7, 0.7, iron)
-            for (a in listOf(-len + 1.1, 0.35, len - 0.45)) { box(a - 0.07, a + 0.07, oh * 0.06, oh * 0.95, -0.54, 0.54, rust); box(a - 0.07, a + 0.07, oh * 0.22, oh * 0.78, -0.9, 0.9, rust) }
-            box(-len + 0.06, -len + 0.8, 0.0, oh, -0.9, 0.9, 0x3A3630)                                         // the firebox
-            box(-len + 0.02, -len + 0.06, oh * 0.2, oh * 0.55, -0.35, 0.35, 0x17120F)
-            box(len - 0.2, len - 0.12, oh * 0.35, oh * 0.65, -0.35, 0.35, 0x2A2622)
-            for (a in listOf(-0.1, len - 0.8)) box(a, a + 0.25, 0.0, oh * 0.3, -0.75, 0.75, 0x3A2E26)           // its cradles
-        }
-
-        /** SCENARIOS-6: a wrecked tank: tracks, a hull with its glacis, the turret knocked askew and its barrel drooping. */
-        private fun Pen.tank(oh: Double) {
-            val steel = 0x4A4A3A; val rust = 0x5A3A26; val track = 0x26231F
-            box(-len + 0.05, len - 0.05, 0.0, 1.0, -wid + 0.05, -wid + 0.45, track)
-            box(-len + 0.05, len - 0.05, 0.0, 1.0, wid - 0.45, wid - 0.05, track)
-            box(-len + 0.35, len - 0.6, 0.5, 1.7, -wid + 0.45, wid - 0.45, steel)
-            slope(len - 0.6, len - 0.1, 0.0, wid * 2 - 0.9, 0.5, listOf(1.7, 0.9), rust)             // the glacis
-            box(-len + 0.6, 0.4, 1.7, oh * 0.82, -0.7, 0.75, rust)                                     // the turret, knocked off-centre
-            slope(0.4, len - 0.05, 0.1, 0.18, oh * 0.62, listOf(oh * 0.74, oh * 0.5), steel)            // the barrel, drooping
-            slope(-len + 0.8, -len + 1.4, 0.4, 0.1, oh * 0.82, listOf(oh, oh * 0.86), 0x3A3A30)        // a blown hatch, standing up
-        }
-
-        /** SCENARIOS-6: a burnt-out transport: chassis, a scorched cab, the bed's sides and bare hoops, a wheel off. */
-        private fun Pen.transport(oh: Double) {
-            val burnt = 0x3A2E26; val rust = 0x6A4430; val tyre = 0x1E1C1A
-            box(-len + 0.1, len - 0.1, 0.25, 0.5, -wid + 0.25, wid - 0.25, 0x2A2420)                  // the chassis
-            box(len - 1.3, len - 0.15, 0.5, oh * 0.9, -wid + 0.2, wid - 0.2, burnt)                   // the scorched cab
-            for (side in listOf(-1.0, 1.0)) slope(-len + 0.15, len - 1.4, side * (wid - 0.25), 0.08, 0.5, listOf(1.2, 1.0, 0.75), rust)   // the bed's sides, buckled
-            for (k in 0..2) { val a = -len + 0.5 + k * 1.0; slope(a, a + 0.08, 0.0, wid * 2 - 0.4, 1.0, listOf(oh, oh * 0.92), 0x2A2420) }   // bare hoops
-            for (a in listOf(-len + 0.7, len - 0.8)) {
-                box(a - 0.3, a + 0.3, 0.0, 0.6, -wid + 0.02, -wid + 0.22, tyre)
-                if (a < 0) box(a - 0.3, a + 0.3, 0.0, 0.6, wid - 0.22, wid - 0.02, tyre)
-            }
-            drum(len - 0.8, wid + 0.3, 0.3, 0.0, 0.12, tyre)                                           // a wheel off, lying flat
-        }
-
-        /** SCENARIOS-6: a wrecked field gun: a split trail, the shield, the barrel nosed into the ground, a wheel lying flat. */
-        private fun Pen.gun(oh: Double) {
-            val iron = 0x4E4A40; val wood = 0x5A4028
-            slope(-len + 0.1, 0.2, -0.25, 0.14, 0.0, listOf(0.1, 0.7), wood)                            // the split trail, one leg
-            slope(-len + 0.4, 0.2, 0.3, 0.14, 0.0, listOf(0.15, 0.6), wood)                             // and the other
-            slope(0.1, 0.25, 0.0, wid * 2 - 0.5, 0.2, listOf(oh, oh * 0.8), iron)                       // the shield, its top torn
-            slope(0.25, len - 0.1, 0.0, 0.16, 0.0, listOf(0.9, 0.25), 0x6A5A40)                       // the barrel, nosed into the ground
-            box(-0.2, 0.2, 0.0, 1.0, -wid + 0.05, -wid + 0.2, 0x3A2A1E)                                  // a wheel on its axle
-            drum(0.6, wid - 0.4, 0.38, 0.0, 0.1, 0x3A2A1E)                                               // the other, lying flat
-        }
-
-        /** SCENARIOS-29: a field gun in its pit, whole: two wheels, a split trail, the shield and the barrel over it. */
-        private fun Pen.fieldGun(oh: Double) {
-            val iron = 0x4E4A40; val wood = 0x5A4028
-            for (s in listOf(-1.0, 1.0)) wheel(0.15, 0.62, 0.6, s * 0.68, s * 0.84, 0x4A3626)
-            box(0.05, 0.25, 0.52, 0.72, -0.7, 0.7, 0x3A3630)                                              // the axle
-            slope(-len + 0.05, 0.15, -0.28, 0.16, 0.0, listOf(0.16, 0.85), wood); slope(-len + 0.05, 0.15, 0.28, 0.16, 0.0, listOf(0.16, 0.85), wood)     // the trail
-            across(0.42, -0.62, -0.12, 0.08, 0.45, listOf(oh * 0.9, oh), iron); across(0.42, 0.12, 0.62, 0.08, 0.45, listOf(oh, oh * 0.9), iron)          // the shield
-            slope(-0.55, len - 0.04, 0.0, 0.22, 0.6, listOf(1.05, 1.5), 0x5E5A4C, 0.26)                     // the barrel
-            box(-0.7, -0.4, 0.75, 1.2, -0.17, 0.17, 0x3A3630)                                             // its breech
-        }
-
-        /** Three charred timbers across each other, one end of each on the ground. */
-        private fun Pen.beams(oh: Double) {
-            val deep = oh * 0.36
-            beam(-1.9, 0.75, 1.9, 0.3, 0.3, 0.0, listOf(deep, oh * 0.6), 0x3A2A1E, deep)
-            beam(1.6, 0.78, -0.7, -0.78, 0.26, 0.0, listOf(deep, oh * 0.8), 0x4A3424, deep)
-            beam(-1.5, 0.8, 0.6, -0.78, 0.28, 0.0, listOf(oh, deep), 0x5A402A, deep)
-        }
-
-        /** A cart on its side: the bed standing on its edge, its shafts to the front, a wheel still on the axle over it and one lying on the ground. */
-        private fun Pen.cart(oh: Double) {
-            val wood = 0x6A4C2C; val dark = 0x3A2A1E
-            slope(-len + 0.06, len - 0.55, 0.28, 0.2, 0.0, listOf(oh * 0.82, oh, oh * 0.9, oh * 0.96), wood)
-            for ((y, drop) in listOf(0.32 to 0.12, 0.84 to 0.1)) slope(len - 0.55, len - 0.04, 0.28, 0.1, 0.0, listOf(oh * y, oh * (y - drop)), 0x80603A, oh * 0.08)
-            box(-len + 0.62, -len + 0.74, 0.0, oh * 0.68, -0.02, 0.18, dark)                            // the axle, upright now
-            drum(-len + 0.68, -0.08, 0.38, oh * 0.68, oh * 0.68 + 0.1, dark)
-            drum(len - 0.5, -0.1, 0.36, 0.0, 0.1, dark)
-        }
-
-        /** A burnt hulk over its five cells, its flat top at full height (models stand on it, MOVE-7), and a broken wheel in the corner it leaves free. */
-        private fun Pen.wreck(oh: Double) {
-            val end = own.filter { it.second > 0 }.maxOf { it.first } + 0.5             // where the shorter side stops
-            fun hull(inset: Double, y0: Double, y1: Double, rgb: Int) {
-                box(-len + inset, len - inset, y0, y1, -wid + inset, -inset, rgb)
-                box(-len + inset, end - inset, y0, y1, -inset, wid - inset, rgb)
-            }
-            hull(0.03, 0.0, oh * 0.45, 0x4A3A30)
-            hull(0.0, oh * 0.45, oh * 0.52, 0x6A4430)            // a torn seam of plates
-            hull(0.07, oh * 0.52, oh, 0x3A2E26)
-            drum(end + 0.45, 0.45, 0.36, 0.0, 0.12, 0x1E1C1A)
         }
 
         /**

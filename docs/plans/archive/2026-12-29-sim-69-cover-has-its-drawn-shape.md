@@ -40,3 +40,19 @@ Commit: `SIM: SIM-69 low cover and wrecks block sight as they are drawn (Ruleboo
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-29T08:46:52-05:00 | 2026-12-29T09:32:16-05:00 | 45m | 74412306 | done |
+
+Started 2026-12-29T08:46:52-05:00 · Resolved 2026-12-29T09:32:16-05:00 · Elapsed 45m · Active 45m
+
+## Outcome (2026-12-29)
+**Intent:** what is drawn of low cover, walls and wrecks is what blocks sight and gives Cover (Rulebook p.15, p.19), so a shot past the end of sandbags meets none.
+**Counted, 400 pairs on every map, before and after:** targets in Cover with nothing drawn in the way: 10 of 154 (masonry 3, sandbags 2, one each for a gun, a tree, a fence, a stone wall, rubble with a tree) to 1 of 152 (rubble, which keeps its whole cell). Targets hidden in plain view: 28 of 1,520 (17 by trees alone) to 0.
+**Applied solution:** as the steps. `sim/ObstacleShape.kt` (`Board.obstacleShapes`) holds the shape of every obstacle no model stands on, and of the wrecks drawn over several cells; `TableMeshes` and `WholePiece` only add the colours. `Sight`, `EyeCamera.hit` and `Projectiles.stop` stop at it. `PROTOCOL` 34 (33 still opens).
+**Different from the plan:**
+- `touches` by cell was not enough: from a flat angle the sight line leaves the thin line some cells before the target. A line that hides the target also counts when it goes on beside the sight line, within 1.5", to a cell the base touches (`Sight.alongLine`).
+- On the 9 tables made of twins the far half now takes its hash picks (stacked barrels, loose ends, broken tops) from its twin, turned: with a shape that blocks sight, the sides would not be alike otherwise. So small props look different on that half; on the other tables and in all looks the drawing is the same, triangle by triangle.
+- Pillbox walls keep whole cells, as thick as they are drawn.
+**Tests:** `EyeSeesTest`: nothing unseen in plain view on any map; every look and every wreck of the collection, four ways, hides what its picture hides; Cover in steps of 5 degrees round a line, a corner and a curve; one crate, barrel, tree or ammunition stack still covers a 25mm base. `SightTest`: the 70 degree case. `TurnedTableTest`: the same lines are stopped turned. Quick focus run, `SimTest`, `FullGameStressTest`, the app compile and the app's host tests green. Four tests that look for a game with a certain event (`ExplainTest`, `BloodFrenzyPromptTest`, `PointTargetSessionTest`, `SkirmisherPromptTest`) play other seeds, since the games changed.
+**Measured, 400 AI games each, the same seeds, wins of the left side:** Tank Graveyard 51.0% to 45.5%, Angels' Rest 49.75% to 51.5%. AI time 786.6 s to 766.8 s of CPU (-2.5%). Tank Graveyard is over the 5 points, so 1,200 more games there with other seeds, wins of the first warband (New Antioch): 33.3% to 27.8%. SIM-72 (finding).
+**Left out:** nothing.
+**Phone test:** none.
