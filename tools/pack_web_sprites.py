@@ -12,6 +12,7 @@ plays the other rows too, so each sheet is also there whole, by itself: a match 
 Needs Pillow (pip install pillow). `gradlew :app:webSite` runs it.
 """
 import json
+import shutil
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -69,6 +70,9 @@ def pack(sprites: Path, out: Path) -> dict:
             index[sheet] = folder.name
     with ThreadPoolExecutor() as pool:  # Pillow lets go of the interpreter while it packs
         list(pool.map(lambda sheet: whole(sprites / index[sheet] / f"{sheet}.json", sheets), index))
+    parts = sprites / "body-parts.json"  # APP-272: which parts of each figure count for Line of Sight
+    if parts.exists():
+        shutil.copyfile(parts, out / parts.name)
     (out / "index.json").write_text(json.dumps(index, indent=1), encoding="utf-8")
     return index
 

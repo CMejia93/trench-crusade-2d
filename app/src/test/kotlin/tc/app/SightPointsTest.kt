@@ -20,7 +20,7 @@ class SightPointsTest {
 
     @Test fun everyPointLookedAtIsOnMostFigures() {
         val data = GameData.loadBundled()
-        val sheets = root.walkTopDown().filter { it.extension == "json" }.toList()
+        val sheets = root.walkTopDown().filter { it.extension == "json" && it.parentFile != root }.toList()
         assertTrue("no sheets in $root", sheets.size >= 88)
         val on = DoubleArray(Sight.BODY.size)
         for (f in sheets) {
