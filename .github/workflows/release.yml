@@ -92,15 +92,16 @@ jobs:
           java-version: '17'
       - if: steps.gate.outputs.go == 'true'
         uses: gradle/actions/setup-gradle@v5
-      # APP-55b: the books are never in a git repo. They are taken out of the newest release that says "Books included" (the first one is made on
-      # Christian's PC, tools/release-with-books.ps1). Christian says the publisher has permitted it. With no such release, this one carries no books.
+      # APP-55b: the books are never in a git repo. They are taken out of the newest release that says "Books included", or, before there is one,
+      # out of the draft Christian's PC leaves (tools/release-with-books.ps1). Christian says the publisher has permitted it. With no such release, this one carries no books.
       - name: Take the books from the last release that has them
         id: books
         if: steps.gate.outputs.go == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag=$(gh api "repos/${{ github.repository }}/releases?per_page=50" --jq '[.[] | select(.draft | not) | select(.body // "" | startswith("Books included."))][0].tag_name // ""')
+          # published releases first, then the draft
+          tag=$(gh api "repos/${{ github.repository }}/releases?per_page=50" --jq '[.[] | select(.body // "" | startswith("Books included."))] | sort_by(.draft)[0].tag_name // ""')
           if [ -z "$tag" ]; then echo "::warning::no release with books yet: this one carries none"; exit 0; fi
           gh release download "$tag" --pattern '*.apk' --dir "$RUNNER_TEMP/last"
           unzip -q -j "$RUNNER_TEMP"/last/*.apk 'assets/library/*.pdf' -d "$RUNNER_TEMP/books"
