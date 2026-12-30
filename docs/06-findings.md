@@ -13,7 +13,7 @@
 
 Add findings once, at the end of a task, with the other docs (05-code-conventions.md, "Writing the docs"), and re-read this file first. If a finding is already listed, add to that line instead of making a new one. Remove a finding only when it moves to 03, or when Christian or the planner drops it (say why in the commit message).
 
-Next free: APP-293, BUILDER-35, SIM-73, RULES-41, MOVE-30, SCENARIOS-41, BUILD-46, TEST-29, DOCS-19.
+Next free: APP-294, BUILDER-35, SIM-73, RULES-41, MOVE-30, SCENARIOS-41, BUILD-46, TEST-29, DOCS-19.
 
 ## Findings
 - **APP-290** (planning APP-289, read in `GameState.playTested` and `Projectiles.special`, not run): a spell or ACTION whose own Success Roll fails still plays its whole picture, as if it had worked: Necrotic Gaze and Lash of Acheron send their orb to the target and it goes off there. `Motion.Special` does not say whether the roll succeeded. Possible fix: a field for it, and on a failure the caster's gesture only, with nothing flying.
