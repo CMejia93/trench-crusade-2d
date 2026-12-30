@@ -1,9 +1,9 @@
-# APP-289: the camera centres on the last unit left to activate (plan)
+# APP-291: the camera centres on the last unit left to activate (plan)
 
-Written against 5b8525b5 (planning conversation, 2026-12-30). Read in the code, not run: the fault is not reproduced yet (step 1). No code changed.
+Written against 36600683 (planning conversation, 2026-12-30). Read in the code, not run: the fault is not reproduced yet (step 1). No code changed.
 
 **Model, size:** [Sonnet], 45 to 60 min, one pull request, no gate.
-**Collisions checked (5b8525b5):** APP-288 (backlog): `GameScreen.kt`, `HdBoard.kt`, `Board.kt`, `HudCamera.kt`, other functions; ordered, this one first. MOVE-28 (being built in `.worktrees/akgv33`, uncommitted): no shared file but `07-phone-tests.md`. RULES-40, APP-287: `GameScreen.kt`, other lines. APP-262, APP-263 (findings): other functions. APP-146, APP-36, APP-103: none. Open PRs 146 and 147: leftovers of finished items.
+**Collisions checked (36600683):** APP-288 (backlog): `GameScreen.kt`, `HdBoard.kt`, `Board.kt`, `HudCamera.kt`, other functions; ordered, this one first. MOVE-28 (being built in `.worktrees/akgv33`, uncommitted): no shared file but `07-phone-tests.md`. RULES-40, APP-287: `GameScreen.kt`, other lines. APP-262, APP-263 (findings): other functions. MOVE-29 and APP-289 (backlog), APP-290 (finding): engine, no shared file. APP-146, APP-36, APP-103: none. Open PRs 146 and 147: leftovers of finished items.
 
 ## Asked (Christian, 2026-12-30)
 "when only a single unit remains for activation the camera won't center on it"
@@ -39,7 +39,7 @@ Written against 5b8525b5 (planning conversation, 2026-12-30). Read in the code, 
 
 **07:** smoke step 16: "When an Activation ends and the next is yours" also says "also when it is your last unit, which activates by itself", and "at your zoom".
 
-Commit: `APP: APP-289 the camera centres on the last unit left to activate`
+Commit: `APP: APP-291 the camera centres on the last unit left to activate`
 
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
