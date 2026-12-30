@@ -300,6 +300,9 @@ From: APP-206 (PR 212).
 4. If it is still hot, turn on Options > Display > Battery saver, play 10 more minutes and say whether it helps.
 5. Say if a black or coloured strip ever covers the top or the side of the 3D view (APP-218, fixed: none expected).
 
+### APP-266: zooming on the web page
+[PHONE], PR 399. On both phones, a Quick match on the web page, deployed with Auto. Pinch in and out in 3D, then in 2D. **Expect:** only the table zooms, the buttons stay where they are, and each base stays under its figure. In landscape no button is under the notch.
+
 ### Frame rate
 From: APP-30 A3/A5, APP-50, APP-5. Watch the fps counter (top left in 3D, with Options > Show timings on; it counts frames really drawn, so about 5 at rest is right, APP-206).
 1. Watch an AI turn with several shots in 3D. Expect: smooth; note the fps. A model taken Out fades away after its result shows.

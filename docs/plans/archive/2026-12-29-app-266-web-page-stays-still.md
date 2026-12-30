@@ -39,3 +39,13 @@ Commit: `APP: APP-266 the web page stays still under a pinch, the bases stay on 
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-29T23:00:33-05:00 | 2026-12-29T23:52:00-05:00 | 51m | 985ae172 (PR 399) | done |
+
+Started 2026-12-29T23:00:33-05:00 · Resolved 2026-12-29T23:52:00-05:00 · Elapsed 51m · Active 51m
+
+## Outcome (2026-12-29)
+**Intent:** on a phone a pinch on the web page moves only the table, and the bases stay under the figures.
+**Applied solution:** steps 1 to 4 (985ae172). The page has `touch-action: none` and `viewport-fit=cover`, `GpuSurface` divides by Compose's density, Builder and Guide pad for the cutout, and `tools/test_web_browsers.mjs` has the `phone` check (before the fix: page zoomed 1.69x, table 1555 points on a 915 point page).
+**Differences from the plan:** Compose web reports zero insets unless `ComposeViewport` is configured with `enableBrowserWindowInsets = true`, so `Main.kt` sets it. That also has Chrome lay the touch keyboard over the page; `Main.kt` sets `navigator.virtualKeyboard.overlaysContent` back to false.
+**Checked:** web build, 632 app tests, the `3D table` and `phone` checks in the installed Chrome, and screenshots as a phone: landscape (menu, deployment, 2D and 3D pinched), portrait (rules, map builder pinch, finger scroll).
+**Left out:** nothing. **Phone test:** 07 "APP-266".
