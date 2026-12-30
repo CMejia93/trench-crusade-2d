@@ -204,7 +204,7 @@ class HostSeat(
         if (away) back()   // it was only silent, on a line that held
         when (f) {
             is ClientFrame.Answer -> session.fromStep(f.answer.toStep())?.let { session.answerTo(f.promptId, it, seat) }
-            is ClientFrame.Options -> f.options.applyTo(session.options(seat))
+            is ClientFrame.Options -> allowed(f.options).applyTo(session.options(seat))
             // read on this thread while the seat's own prompt is open: the game waits for an answer, which comes on this thread too
             is ClientFrame.Ask -> send(HostFrame.QueryReply(f.id, if (session.promptSeat == seat || session.prompt is Prompt.GameOver && f.query is Query.Report) runCatching { session.reply(f.query, seat) }.getOrNull() else null))
             is ClientFrame.FxDone -> session.fxDone(f.fxId, seat)
@@ -232,11 +232,13 @@ class HostSeat(
             known = true
             val o = session.options(seat)
             o.lang = f.lang
-            f.options?.copy(blessNext = o.blessNext, blackHeartNext = o.blackHeartNext, silverNext = o.silverNext)?.applyTo(o)   // what was set aside for a roll may have been used meanwhile
+            f.options?.let { allowed(it) }?.copy(blessNext = o.blessNext, blackHeartNext = o.blackHeartNext, silverNext = o.silverNext)?.applyTo(o)   // what was set aside for a roll may have been used meanwhile
             seq = maxOf(seq, f.seq)
         }
         back(if (last) f.copy(have = null) else f)
     }
+    /** APP-281: developer dice are never taken from the other side of a match over a network. */
+    private fun allowed(o: OptionsDto) = if (session.seats.size == 2) o.copy(autoSuccess = false, pickDice = false) else o
     private fun opens(p: MatchPapers?, f: ClientFrame.Resume) = p != null && f.matchId == p.matchId && f.key == p.keys[seat]
     /** The client is here again; [f]: what it says it holds (null: all that was sent). */
     private fun back(f: ClientFrame.Resume? = null) {

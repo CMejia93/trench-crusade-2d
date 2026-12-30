@@ -1,6 +1,9 @@
 package tc.engine.dice
 
 
+/** APP-281: what a throw of dice is for. */
+enum class RollKind { SUCCESS, INJURY, D6 }
+
 /** Source of randomness. Every simulated game takes one so any run can be replayed from its seed. */
 interface Rng {
     /** Uniform integer in [0, bound). */
@@ -8,6 +11,12 @@ interface Rng {
 
     /** One six-sided die, 1..6. */
     fun d6(): Int = nextInt(6) + 1
+
+    /**
+     * APP-281: the [count] dice of a pool that are thrown ([sixes] more are set aside as a 6); [keep] of all of them count, by [mode].
+     * The same draws as [count] calls of [d6]; a match with developer dice overrides it to let the player choose them.
+     */
+    fun dice(count: Int, kind: RollKind, keep: Int, mode: Keep, sixes: Int): IntArray = IntArray(count) { d6() }
 }
 
 /**

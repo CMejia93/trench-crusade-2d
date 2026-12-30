@@ -33,8 +33,24 @@ internal fun GameState.silverDie(side: Int, noted: Boolean = false, gain: () -> 
     return true
 }
 /** The dice of a Success Roll that [side] makes, one of them a silver die if it uses one. */
-internal fun GameState.successDice(side: Int, net: Int, rng: Rng, gain: () -> Double = { 0.0 }): tc.engine.dice.Pool.Rolled =
-    SuccessRoll.rollDetailed(net, rng, if (silverDie(side, noted = true, gain)) 1 else 0)
+internal fun GameState.successDice(side: Int, net: Int, rng: Rng, gain: () -> Double = { 0.0 }): tc.engine.dice.Pool.Rolled {
+    val rolled = SuccessRoll.rollDetailed(net, rng, if (silverDie(side, noted = true, gain)) 1 else 0)
+    if (autoSuccess?.invoke(side) != true || SuccessRoll.classify(rolled.sum) != RollResult.FAILURE) return rolled
+    note(tc.engine.play.LogText.DETAIL + Tr.t("log.rolls.developer_auto"))
+    return automaticSuccess(net, rolled)
+}
+/** APP-281: a failed Success Roll made a 7: the kept dice a 3 and a 4, the dropped ones low where the highest are kept and high where the lowest are. */
+private fun automaticSuccess(net: Int, rolled: tc.engine.dice.Pool.Rolled): tc.engine.dice.Pool.Rolled {
+    var next = 3
+    val dice = rolled.dice.mapIndexed { i, d ->
+        when {
+            rolled.kept[i] -> next.also { next++ }
+            net > 0 -> minOf(d, 3)
+            else -> maxOf(d, 4)
+        }
+    }
+    return tc.engine.dice.Pool.Rolled(dice, rolled.kept, 7)
+}
 /** A D6 that [side] rolls for anything but an Injury Roll. */
 internal fun GameState.d6(side: Int, rng: Rng): Int = if (silverDie(side)) 6 else rng.d6()
 
@@ -237,7 +253,7 @@ internal fun GameState.applyHazardInjury(t: ModelState, dice0: Int, rng: Rng, wh
     val dice = dice0 + chest + (if (t === dragon) -1 else 0) + elementalGuard(t, fire, gas).sumOf { (label, d) -> note(tc.engine.play.LogText.DETAIL + Tr.t("log.rolls.s_injury_dice", "t" to name(t), "label" to label, "d" to d)); d }
     val hmod = if (armour) -minOf(3, Resolver.armourOf(data, t.def.key)) + mod else mod
     // Seek Martyrdom (Trench Pilgrims): "rolling 4D6 and adding all 4 dice together"
-    val hr = if (sumAll > 0) tc.engine.dice.Pool.rollDetailed(sumAll, sumAll, tc.engine.dice.Keep.ALL, rng) else Injury.rollDetailed(dice, false, rng)
+    val hr = if (sumAll > 0) tc.engine.dice.Pool.rollDetailed(sumAll, sumAll, tc.engine.dice.Keep.ALL, rng, kind = tc.engine.dice.RollKind.INJURY) else Injury.rollDetailed(dice, false, rng)
     val total = hr.sum + hmod
     var outcome = Injury.classify(total)
     val hstep = injuryStep(dice, hmod, false, hr)

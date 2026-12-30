@@ -81,12 +81,12 @@ object Injury {
 
     fun rollDetailed(injDice: Int, bloodbath: Boolean, rng: Rng, deadly: Boolean = false, agonising: Boolean = false, melt: Boolean = false, slayer: Boolean = false): Pool.Rolled {
         val b = base(bloodbath, deadly, agonising)
-        return Pool.rollDetailed(b + Math.abs(injDice), b, mode(injDice), rng, if (melt) 1 else 0, slayer)
+        return Pool.rollDetailed(b + Math.abs(injDice), b, mode(injDice), rng, if (melt) 1 else 0, slayer, RollKind.INJURY)
     }
 
     fun roll(injDice: Int, mod: Int, bloodbath: Boolean, rng: Rng, deadly: Boolean = false, agonising: Boolean = false, melt: Boolean = false, slayer: Boolean = false): Int {
         val b = base(bloodbath, deadly, agonising)
-        return Pool.roll(b + Math.abs(injDice), b, mode(injDice), rng, if (melt) 1 else 0, slayer) + mod
+        return Pool.roll(b + Math.abs(injDice), b, mode(injDice), rng, if (melt) 1 else 0, slayer, RollKind.INJURY) + mod
     }
 }
 

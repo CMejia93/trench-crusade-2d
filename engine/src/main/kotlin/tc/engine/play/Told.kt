@@ -28,6 +28,7 @@ internal fun EndNote.told(l: Lang): EndNote = copy(name = Tr.read(name, l), text
  * are made in the language of the seat they ask.
  */
 internal fun Prompt.told(l: Lang): Prompt = when (this) {
+    is Prompt.PickDice -> copy(title = Tr.read(title, l))
     is Prompt.Choose -> Prompt.Choose(card.copy(title = Tr.read(card.title, l), text = Tr.read(card.text, l), options = card.options.map { Tr.read(it, l) }))
     is Prompt.ChooseCell -> Prompt.ChooseCell(card.copy(title = Tr.read(card.title, l), text = Tr.read(card.text, l), stayText = Tr.read(card.stayText, l)))
     is Prompt.SpendOnAttack -> copy(incoming = incoming?.let { it.copy(explain = it.explain.told(l)) })   // from the attack the game is resolving

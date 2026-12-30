@@ -124,6 +124,15 @@ class LoopbackMatchTest : NetMatches() {
         end(m)
     }
 
+    @Test fun `APP-281 developer dice are not taken from a player on another device`() {
+        val m = match(11, rosters.take(2)) {}
+        val (c, _) = until(m, Prompt.PickAction::class.java); val o = m.host.options(c.humanSide)
+        c.autoSuccess = true; c.pickDice = true; c.askEvade = false
+        val sure = CountDownLatch(1); c.query(Ask.pointWeapons()) { sure.countDown() }; assertTrue(sure.await(20, TimeUnit.SECONDS))
+        assertFalse(o.askEvade); assertFalse(o.autoSuccess); assertFalse(o.pickDice)
+        end(m)
+    }
+
     @Test fun `each player reads the match in their own language and sees animations from their own side`() {
         val heard = CopyOnWriteArrayList<Triple<Int, Int, Boolean>>(); val notes = CopyOnWriteArrayList<Triple<Int, Int, Boolean>>()
         val m = match(11, rosters.take(2), langs = listOf(Lang.EN, Lang.ES), host = { it.pace = 0.01; it.endPauseMs = 1 }) { c ->

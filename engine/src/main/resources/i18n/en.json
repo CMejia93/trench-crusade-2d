@@ -1101,6 +1101,8 @@
  "log.rolls.s_injury_dice": "{t}'s {label}: {d} INJURY DICE",
  "log.rolls.s_tough_turns_out_of": "{t}'s TOUGH turns Out of Action into Down",
  "log.rolls.silver_die": "{rule}: side {v} has a die count as a 6 ({n} left)",
+ "log.rolls.developer_auto": "Developer: automatic success",
+ "log.rolls.developer_chosen": "Developer: dice chosen",
  "log.rolls.sin_marker_paid": "{rule} (1 Sin Marker paid)",
  "log.rolls.takes_dice_on": "{rule}: {m} takes -1 DICE on {what}",
  "log.rolls.the_opponent_spends_of_s": "The opponent spends {j} of {m}'s Blood Markers: -{j} DICE on {what}",

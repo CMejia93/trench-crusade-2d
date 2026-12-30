@@ -1054,6 +1054,8 @@ class GameState(
     }
 
     // ---------- roll events (for UIs that show the dice) ----------
+    /** APP-281: developer option: whether a failed Success Roll of [side] is turned into a success; null in simulations. */
+    internal var autoSuccess: ((side: Int) -> Boolean)? = null
     /** Called on the game thread for every roll that matters. */
     var rollListener: ((RollEvent) -> Unit)? = null
     private var rollSeq = 0

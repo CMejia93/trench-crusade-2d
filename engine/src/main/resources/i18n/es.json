@@ -1101,6 +1101,8 @@
  "log.rolls.s_injury_dice": "{label} de {t}: {d} INJURY DICE",
  "log.rolls.s_tough_turns_out_of": "El TOUGH de {t} convierte fuera de combate en derribado",
  "log.rolls.silver_die": "{rule}: el bando {v} hace que un dado cuente como 6 (quedan {n})",
+ "log.rolls.developer_auto": "Desarrollador: éxito automático",
+ "log.rolls.developer_chosen": "Desarrollador: dados elegidos",
  "log.rolls.sin_marker_paid": "{rule} (1 marcador de pecado pagado)",
  "log.rolls.takes_dice_on": "{rule}: {m} recibe -1 DICE en {what}",
  "log.rolls.the_opponent_spends_of_s": "El rival gasta {j} de los marcadores de sangre de {m}: -{j} DICE en {what}",

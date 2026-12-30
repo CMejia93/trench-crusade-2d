@@ -10,7 +10,9 @@ import tc.engine.i18n.Names
 import tc.engine.i18n.NameKind
 import tc.engine.data.GameData
 import tc.engine.data.WeaponDef
+import tc.engine.dice.Keep
 import tc.engine.dice.Rng
+import tc.engine.dice.RollKind
 import tc.engine.dice.SeededRng
 import tc.engine.rules.ResolvedAttack
 import tc.engine.sim.strayOptions
@@ -586,11 +588,16 @@ class SeatOptions {
     var blackHeartNext by Opt(false)
     /** Luck of the Devil (Piece of Silver) is armed: the next roll this side makes, Injury Rolls apart, has one die that counts as a 6. Cleared when it is used and when the next model is picked. */
     var silverNext by Opt(false)
+    /** APP-281, developer option: every Success Roll of this side that would fail is a 7. */
+    var autoSuccess by Opt(false)
+    /** APP-281, developer option: every roll of the game is shown to be changed before it counts. */
+    var pickDice by Opt(false)
 
     /** Takes the settings of [o]; what is set aside for a roll is not a setting. */
     internal fun copySettings(o: SeatOptions) {
         chargeWrapMode = o.chargeWrapMode; askBloodOnTests = o.askBloodOnTests; askEvade = o.askEvade; askBloodFrenzy = o.askBloodFrenzy
         sufferingMode = o.sufferingMode; perversionMode = o.perversionMode; askBlessing = o.askBlessing; lang = o.lang
+        autoSuccess = o.autoSuccess; pickDice = o.pickDice
     }
 }
 
@@ -674,6 +681,13 @@ class SeatOptions {
     @Serializable data class FaithfulFollowers(val model: ModelState, val monk: ModelState) : Prompt
     /** SIM-12: a rule asks you to pick one of [card]'s options. Answer with [InteractiveSession.choose] (the index). */
     @Serializable data class Choose(val card: tc.engine.sim.ChoiceCard) : Prompt
+    /**
+     * APP-281, developer option: the dice of a roll as they fell, to be changed. [rolled] are the thrown dice, [sixes] more are set aside as a 6, and
+     * [keep] of all of them count by [mode]. [title] is the roll or ACTION under way, [actorId] its model. Answer with [GameDriver.pickDice].
+     */
+    @Serializable data class PickDice(
+        val kind: RollKind, val rolled: List<Int>, val sixes: Int, val keep: Int, val mode: Keep, val title: String, val actorId: Int? = null,
+    ) : Prompt
     /** SIM-12: a rule asks where something goes. Answer with [InteractiveSession.chooseCell]: one of the card's cells, or its `stay`. */
     @Serializable data class ChooseCell(val card: tc.engine.sim.CellCard) : Prompt
     /** SCENARIOS-24: you defend a scenario that halves your Force (IV, Rulebook p.82): which models play. Answer with [InteractiveSession.pickForce]. */
@@ -993,6 +1007,8 @@ class InteractiveSession(
     override var blessNext by seatOptions[humanSide]::blessNext
     override var blackHeartNext by seatOptions[humanSide]::blackHeartNext
     override var silverNext by seatOptions[humanSide]::silverNext
+    override var autoSuccess by seatOptions[humanSide]::autoSuccess
+    override var pickDice by seatOptions[humanSide]::pickDice
     /** The human seat whose model acts now: the seat the previews and the aiming functions work for. */
     private val acting: Int get() = state.active?.side?.takeIf { it in seats } ?: humanSide
     private var fxId = 0
@@ -1028,6 +1044,24 @@ class InteractiveSession(
     }
 
     private val rng = SeededRng(seed)
+    /** APP-281: the dice the game is played with: [rng]'s, or what a player with developer dice makes of them. */
+    private val gameDice = object : Rng {
+        override fun nextInt(bound: Int): Int = rng.nextInt(bound)
+        override fun d6(): Int = picked(intArrayOf(rng.d6()), RollKind.D6, 1, Keep.ALL, 0)[0]
+        override fun dice(count: Int, kind: RollKind, keep: Int, mode: Keep, sixes: Int): IntArray = picked(IntArray(count) { rng.d6() }, kind, keep, mode, sixes)
+    }
+    private val pickingDice: Boolean get() = seats.any { inForce[it].pickDice }
+    /** The real dice are always drawn first, so the numbers drawn, the AI's picks and [MatchMark] are those of any match. */
+    private fun picked(rolled: IntArray, kind: RollKind, keep: Int, mode: Keep, sixes: Int): IntArray {
+        if (rolled.isEmpty() || !pickingDice) return rolled
+        val roll = state.rollsSoFar.lastOrNull()
+        val title = roll?.title ?: state.act.doing?.name ?: ""
+        val p = Prompt.PickDice(kind, rolled.toList(), sixes, keep, mode, title, roll?.actor?.id ?: state.active?.id)
+        val answer = ask(acting, p) { a -> a is List<*> && a.size == rolled.size && a.all { it is Int && it in 1..6 } } as List<*>
+        val chosen = IntArray(rolled.size) { answer[it] as Int }
+        if (!chosen.contentEquals(rolled)) state.note(LogText.DETAIL + Tr.t("log.rolls.developer_chosen"))
+        return chosen
+    }
     /** The answers given, each with the seat that gave it. */
     private val answers = Mailbox<Given>()
     /** An answer: who gave it and, when it came over a wire, to which prompt ([promptId]). */
@@ -1102,6 +1136,7 @@ class InteractiveSession(
         state.motion = { onMotion(it) }
         state.activationEnded = { onActivationEnd(it) }
         state.multiStepSides = seats
+        state.autoSuccess = { side -> side in seats && inForce[side].autoSuccess && !pickingDice }
         players = Array(2) { if (it in seats) Human(it) else HeuristicAi(aiStyle) }
     }
 
@@ -1136,13 +1171,13 @@ class InteractiveSession(
                     }
                 }
                 val hooks = seats.associateWith { Hooks(it) }
-                Deployment.run(state, rng, if (manualDeploy) seats else emptySet(), { hooks[it] }, seats) { side, remaining ->
+                Deployment.run(state, gameDice, if (manualDeploy) seats else emptySet(), { hooks[it] }, seats) { side, remaining ->
                     // Each model's own cells: its base and its deployment rules decide where it may go, not those of the first one in the list.
                     val zones = remaining.associate { it.id to Deployment.allowedCells(state, it) }
                     val guns = state.batteriesToDeploy(side).size; val anchors = if (guns > 0) state.batteryAnchors(side) else emptySet()
                     ask(side, Prompt.Deploy(remaining, zones, batteries = guns, batteryAnchors = anchors, places = state.placesLeft(side) ?: -1)) { a -> a is DeployChoice.Auto || (a is DeployChoice.PlaceBattery && a.at in anchors) || (a is DeployChoice.Place && a.model in remaining && a.at in zones[a.model.id].orEmpty() && (a.pt == null || (a.pt.cell == a.at && Deployment.pointOk(state, a.model, a.pt)))) } as DeployChoice
                 }
-                Game(state, players, memory).play(rng)
+                Game(state, players, memory).play(gameDice)
                 publish(Prompt.GameOver(summary()))
             } catch (_: GivenUp) {
                 endedByConceding = true
@@ -2017,7 +2052,7 @@ class InteractiveSession(
             state.rollsSoFar.forEach { it.shown = it.stages.size; it.rolled = it.shown }
             state.shownSoFar().maxOfOrNull { it.id }?.let { rollsSettled = it }
         }
-        if (replaying) for (side in seats) { options(side).blessNext = inForce[side].blessNext; options(side).blackHeartNext = inForce[side].blackHeartNext; options(side).silverNext = inForce[side].silverNext }   // what was still set aside
+        if (replaying) for (side in seats) { options(side).blessNext = inForce[side].blessNext; options(side).blackHeartNext = inForce[side].blackHeartNext; options(side).silverNext = inForce[side].silverNext; options(side).autoSuccess = inForce[side].autoSuccess; options(side).pickDice = inForce[side].pickDice }   // what was still set aside, and APP-281: the developer dice as saved
         replaying = false
         awaitAttackDice()
         awaitLooseDice()   // APP-73: the next choice waits for a Success Roll no animation showed

@@ -31,6 +31,7 @@ object CameraFocus {
             is Prompt.DefuseMine -> prompt.engineer.id
             is Prompt.FaithfulFollowers -> prompt.monk.id
             is Prompt.ChooseCell -> prompt.card.m.id
+            is Prompt.PickDice -> prompt.actorId
             is Prompt.SpendOnAttack -> prompt.target.id
             is Prompt.SpendOnTest -> prompt.model.id
             is Prompt.SpendOnInjury -> prompt.target.id

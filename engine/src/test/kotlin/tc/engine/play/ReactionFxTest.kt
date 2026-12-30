@@ -59,6 +59,7 @@ class ReactionFxTest {
                 is Prompt.DefuseMine -> s.defuseMine(p.suggested)
                 is Prompt.Choose -> s.choose(p.card.suggested)
                 is Prompt.ChooseCell -> s.chooseCell(p.card.suggested)
+                is Prompt.PickDice -> s.pickDice(p.rolled)
                 is Prompt.PickForce -> s.pickForce(p.card.suggested, p.card.halves[p.card.suggested].suggested)
                 is Prompt.PettyNoble -> s.pettyNoble(p.tied.first())
                 is Prompt.FavourOfTheLord -> s.favourOfTheLord(p.options.first())
