@@ -57,6 +57,11 @@ class BaseContactsTest {
         assertEquals(of(ledge, at = Pt(631, 550)), of(ledge, listOf(up), at = Pt(631, 550)))
     }
 
+    @Test fun `a base that overhangs the foot of a wall gets one X on the side of that wall`() {
+        val ledge = board(h = { x, _ -> if (x >= 7) 3 else 0 })
+        assertEquals(listOf(Pt(724, 550)), of(ledge, at = Pt(675, 550)))
+    }
+
     @Test fun `a deck overhead is not touched`() {
         val b = board(decks = mapOf(Pos(6, 5, 1) to Deck(3), Pos(7, 5, 1) to Deck(3)))
         assertEquals(emptyList(), of(b, at = Pt(631, 550)))

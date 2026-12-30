@@ -39,15 +39,13 @@ object BaseContacts {
             if (abs(board.standHeight(o.pos, o.baseMm, o.heightMm) + o.lift - feet) > 1.0 + 1e-6) continue
             rim(o.atX.toDouble(), o.atY.toDouble())?.let { out += it }
         }
-        // terrain: the cells round the base that rise or cannot be entered, and that the base does not stand partly on
+        // terrain: the cells round the base that rise or cannot be entered; a base may overhang the foot of a wall (it does not stand on it)
         val reach = r + Geometry.CONTACT + Geometry.EPS
-        val under = Geometry.overlapped(at, r).mapTo(HashSet()) { it.x to it.y }
         class Near(val cell: Pos, val x: Double, val y: Double, val d: Double)
         val near = LinkedHashMap<Pos, Near>()
         for (gx in floor(cx - reach).toInt()..floor(cx + reach).toInt()) for (gy in floor(cy - reach).toInt()..floor(cy + reach).toInt()) {
             for (c in board.levels(gx, gy)) {
                 if (c.up != 0 && at.up == 0) continue   // a deck overhead
-                if (c.up == at.up && (gx to gy) in under) continue
                 if (!Sight.rises(board, c, feet) && board.passable(c)) continue
                 if (Geometry.baseToCell(at, r, c) > Geometry.CONTACT + Geometry.EPS) continue
                 val x = cx.coerceIn(gx.toDouble(), gx + 1.0); val y = cy.coerceIn(gy.toDouble(), gy + 1.0)
