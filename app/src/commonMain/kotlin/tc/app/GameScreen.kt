@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import tc.engine.i18n.Tr
+import tc.engine.play.ModelView
 import tc.engine.play.CameraFocus
 import tc.engine.play.EndNote
 import tc.engine.play.Fx
@@ -85,12 +86,11 @@ internal fun centresOn(id: Int?, aiming: Boolean, targets: Set<Int>, armed: Bool
 
 /**
  * APP-237: the model the camera stays on, null for none. While an action plays ([fx]): the one it activates or that walks on its own, yours or the
- * opponent's; else the unit you preview while picking one. In the wait between two actions it stays on the one it [was] on. Once your unit is activated
- * the camera is free while you choose (a route, a target, a point), so you can look round the table (Christian, 2026-12-25).
+ * opponent's. In the wait between two actions it stays on the one it [was] on. While you choose (APP-279: the unit to activate too; then a route, a
+ * target, a point) the camera is free, so you can look round the table (Christian, 2026-12-29).
  */
-internal fun lockOn(fx: Fx?, prompt: Prompt, previewId: Int?, was: Int?): Int? = when {
+internal fun lockOn(fx: Fx?, prompt: Prompt, was: Int?): Int? = when {
     fx != null -> fx.motion.actor.takeIf { fx.motion is tc.engine.sim.Motion.Activate || tc.engine.play.CameraDirector.follows(fx) }
-    prompt is Prompt.PickModel -> previewId?.takeIf { id -> prompt.candidates.any { it.id == id } }
     prompt === Prompt.Watching -> was
     else -> null
 }
@@ -598,14 +598,17 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     val attackable: Set<Int> = if (preview != null) preview.shoot.keys + preview.charge + preview.melee
         else chosenFrom?.filterTo(HashSet()) { view.model(it)?.mine == false } ?: options.mapNotNull { it.targetId }.toSet()
 
-    // APP-246: with a unit selected the terrain shows up to 2" above it, on both tables. A ceiling set by hand (▲ ▼, a tap on a slice) lasts until the next
-    // choice; while models are placed nothing is selected, so all of it shows until one is set by hand, which then stays
+    // APP-246, APP-280: all of the terrain shows; for a unit in a building, or on its way into one, it shows up to 2" above it, on both tables. A ceiling set by
+    // hand (▲ ▼, a tap on a slice or on a wall that opens a building) lasts until the next choice; while models are placed nothing is selected, so all of it shows until one is set by hand, which then stays
     val placingModels = view.turn == 0 || prompt is Prompt.Deploy || prompt is Prompt.DeployAltar
     var byHand by remember(s) { mutableStateOf<Int?>(null) }
     val aimedCell = pointAt.takeIf { pointAim != null }
     LaunchedEffect(placingModels, view.activeId, previewId, armedTarget, aimedCell, play?.fx?.id) { if (!placingModels) byHand = null }
+    // APP-280: the route slices once the finger has lifted; while a ghost is held, the one laid before counts, or the point under the finger would move
+    val laid = remember(s) { arrayOf(emptyList<Pos>()) }
+    pendingMove.let { pm -> if (pm?.path?.held == null) laid[0] = if (pm == null) emptyList() else pm.cells + listOfNotNull((pm.action as? Action.Retreat)?.to) }
     val cut = if (placingModels) byHand?.let { HeightCut.byHand(s.state.board, it) } ?: HeightCut.NONE
-        else HeightCut.of(view, s.state.board, play?.fx, armedTarget, aimedCell, previewId, byHand, on = Settings.terrainByHeight, eye = eyeDrawn != null)
+        else HeightCut.of(view, s.state.board, play?.fx, armedTarget, aimedCell, previewId, byHand, on = Settings.terrainByHeight, eye = eyeDrawn != null, route = laid[0])
     val cutNow by rememberUpdatedState(cut)
     fun shown(x: Float, y: Float): Pos = shownCell(s.state.board, x, y, cutNow)
     /** The level a model put down at ([x], [y]) is meant for (`Ask.deploySnap`): beside a deck, the decks' while they show. */
@@ -993,7 +996,8 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     LaunchedEffect(prompt, acting) {
         if (acting || prompt === Prompt.Watching || prompt === Prompt.Starting) return@LaunchedEffect
         val passed = theirTurn[0] || view.turn != lastSeen[0] || view.activationNo > lastSeen[1]
-        val go = CameraFocus.moves(prompt, asked[0], passed)
+        val before = asked[0]
+        val go = CameraFocus.moves(prompt, before, passed)
         asked[0] = prompt
         if (prompt is Prompt.ChooseCell && prompt.card.spellMove) spellMoved[0] = true
         if (prompt is Prompt.PickModel) spellMoved[0] = false
@@ -1004,15 +1008,22 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
             val now = view.activationNo to prompt.active.id; val starts = CameraFocus.starts(now, activation[0], stoodOn[0])
             activation[0] = now
             val landed = spellMoved[0]; spellMoved[0] = false
-            if ((starts || landed) && Settings.cameraFollow) view.model(prompt.active.id)?.takeIf { it.pos.x >= 0 }?.let { cam.show(tc.engine.play.CameraDirector.forPrompt(it)) }
+            if ((starts || landed) && Settings.cameraFollow) view.model(prompt.active.id)?.takeIf { it.pos.x >= 0 }?.let {
+                // APP-279: after ▶ Activate the camera goes back to the unit at your zoom
+                if (starts && before is Prompt.PickModel) cam.pick(it) else cam.show(tc.engine.play.CameraDirector.forPrompt(it))
+            }
         }
         if (!go) return@LaunchedEffect
         // the 2D map starts on the whole field: before it is laid out the camera looks at the middle
         val c = focusCtl.centre?.invoke() ?: androidx.compose.ui.geometry.Offset(s.state.board.width / 2f, s.state.board.height / 2f)
         val m = CameraFocus.focusOf(prompt, view, c.x.toDouble(), c.y.toDouble())?.let { view.model(it) } ?: return@LaunchedEffect
         // APP-187: your turn starts with that model selected (not activated), unless you have already tapped one while the last action played
-        if (prompt is Prompt.PickModel) { if (previewId != null) return@LaunchedEffect; select(m.id, tapped = true); noteHold = endNote != null }
-        if (Settings.cameraFollow && prompt !is Prompt.PickModel) cam.show(tc.engine.play.CameraDirector.forPrompt(m))
+        if (prompt is Prompt.PickModel) {
+            val tapped = previewId   // one you tapped while the last action played
+            if (tapped == null) { select(m.id, tapped = true); noteHold = endNote != null }
+            val one = if (tapped == null) m else view.model(tapped)?.takeIf { t -> prompt.candidates.any { it.id == t.id } }
+            if (Settings.cameraFollow) one?.let { cam.pick(it) }   // APP-279: once, to the unit selected
+        } else if (Settings.cameraFollow) cam.show(tc.engine.play.CameraDirector.forPrompt(m))
     }
     // APP-102, APP-182: an enemy's picture tapped in the Eye view is picked as the target
     fun eyeTarget(id: Int) { targetNow()?.let { t -> view.model(id)?.let { tapTarget(t, it.pos, id) } } }
@@ -1043,7 +1054,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     val hoverMode = (prompt as? Prompt.PickAction)?.takeIf { pendingMove == null && armed == null && !lifted && pointAim == null && targeting == null && !acting }?.let { moveMode(it) }
     // APP-237: the model the camera stays on; ⤢ and ⟲ free it until the next pick or the next action
     val lastLock = remember { arrayOfNulls<Int>(1) }
-    val lockId = if (!Settings.cameraFollow) null else lockOn(play?.fx, prompt, previewId, lastLock[0])
+    val lockId = if (!Settings.cameraFollow) null else lockOn(play?.fx, prompt, lastLock[0])
     SideEffect { lastLock[0] = lockId; cam.locked = lockId != null; if (prompt !is Prompt.PickAction) stoodOn[0] = lockId?.takeIf { !cam.freed } }
     LaunchedEffect(prompt, previewId) { if (prompt is Prompt.PickModel || prompt is Prompt.PickAction) cam.freed = false }
     val lastFx = remember { arrayOfNulls<Fx>(1) }
@@ -1135,12 +1146,14 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         androidx.compose.runtime.withFrameNanos { }   // the board is laid out
         (prompt as? Prompt.PickModel)?.let { if (focusCtl.project != null) pickOrderOf(it) }
     }
+    // APP-279: a unit you select is brought to the middle once; with "Camera follows the action" off, at the zoom there is
+    fun bringTo(m: ModelView) { if (Settings.cameraFollow) cam.pick(m) else cam.centre(m.atX, m.atY) }
     // APP-214: the arrows and Tab: previews the next model ([step] 1) or the one before (-1) and brings it into view, as a tap on it does
     fun nextModel(step: Int = 1): Boolean {
         val cur = prompt as? Prompt.PickModel ?: return false
         val id = pickStep(pickOrderOf(cur), previewId, step) ?: return false
         Sounds.tapped(); select(id, tapped = true); noteHold = false
-        view.model(id)?.let { cam.centre(it.atX, it.atY) }
+        view.model(id)?.let { bringTo(it) }
         return true
     }
     fun bar(cmd: Cmd): Boolean {
@@ -1275,9 +1288,15 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         val free = !acting && !s.pausing && !diceRolling && pointAim == null && targetNow() == null
         val aiming = armed != null; val targets = attackable
         val note = endNote
+        // APP-280: a tap on a wall or a roof of a building the move can get into, but not end on, opens it, and is all the tap does
+        val pa = s.prompt as? Prompt.PickAction
+        if (free && !aiming && !lifted && id == null && pa != null && cutNow.ceiling == null && Settings.terrainByHeight && eyeDrawn == null)
+            HeightCut.opens(s.state.board, p, moveMode(pa).cells)?.let { byHand = it; return }
         tap(p, id, at)
         if (endNote === note) endNote = null   // APP-185: the end of an Activation is told until your next tap
-        if (free && targetNow() == null && centresOn(id, aiming, targets, armed != null)) view.model(id!!)?.let { cam.centre(it.atX, it.atY) }
+        if (free && targetNow() == null && centresOn(id, aiming, targets, armed != null)) view.model(id!!)?.let { m ->
+            if ((s.prompt as? Prompt.PickModel)?.candidates?.any { it.id == m.id } == true) bringTo(m) else cam.centre(m.atX, m.atY)
+        }
     }
 
     BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding().displayCutoutPadding()
@@ -1629,7 +1648,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                             Text((if (dashing) "⚡ " else if (pm.action is Action.Retreat) "↩ " else "👣 ") + "${pm.cost}\"" + (if (rough > 0) " · " + Tr.t("ui.map.rough", "n" to rough) else ""), color = P.bone, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             if (pm.notes.isNotEmpty()) Text("⚠ " + pm.notes.joinToString(" · "), color = P.amber, fontSize = 10.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 260.dp))
                         }
-                        IconBtn("✕", { pendingMove = null }, color = P.crimson, size = 36)
+                        Box(Modifier.testTag("move.cancel")) { IconBtn("✕", { pendingMove = null }, color = P.crimson, size = 36) }
                         IconBtn("✔", { confirmMove(pm) }, enabled = pm.action != null, color = P.moss, size = 36)
                     }
                 } }
@@ -1769,7 +1788,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                 val rowPlace = Modifier.padding(6.dp).fillMaxWidth().hudRect("hud-deploy", hudRects, density)
                 (rowPrompt as? Prompt.PickModel)?.let { pm ->
                     HudPickRow(pm.candidates.mapNotNull { view.model(it.id) }, previewId, tapNote,
-                        onPick = { id -> if (s.prompt === pm) { select(id, tapped = true); noteHold = false; view.model(id)?.let { cam.centre(it.atX, it.atY) } } },
+                        onPick = { id -> if (s.prompt === pm) { select(id, tapped = true); noteHold = false; view.model(id)?.let { bringTo(it) } } },
                         onActivate = { if (s.prompt === pm) activatePreviewed() }, modifier = rowPlace)
                 }
                 (rowPrompt as? Prompt.Deploy)?.let { dp ->

@@ -55,3 +55,10 @@ Commit: `APP: APP-280 the whole map shows, sliced only for a unit in a building`
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | Dec 29 7:28 PM | 8:28 PM | | engine, app and tests; PR 394 | stale check: small drift (APP-279). The look on screen was not done: the emulator did not boot |
+
+## Outcome (2026-12-29)
+**Intent:** the whole map height shows by default, sliced only for a unit in a building.
+**Applied solution:** `Board.indoors`, `HeightCut` (`route`, `indoors`, `opens`), `GameScreen` (the route once the finger lifts, the tap that opens a building), option note in en and es.
+**Differences from the steps:** the ceiling tests pass every cell as `indoors` instead of calling a separate function; while a ghost is held the route laid before counts; the fort's keep has no walls, so it has no inside; the drag's `raise` needed no change.
+**Not done:** the look in 3D and 2D, landscape and portrait, left to 07 "APP-246 P3".

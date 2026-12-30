@@ -41,3 +41,10 @@ Commit: `APP: APP-279 the camera is free while you pick a unit`
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | Dec 29 7:18 PM | 8:02 PM | 44m | 324aa0cb | done; about 10 min of it waiting for APP-278 and the build slot |
+
+## Outcome (2026-12-29)
+
+**Intent:** Christian asked to remove the camera lock while picking the unit to activate. **Applied:** `lockOn` holds the camera only while an action plays; a new "pick" camera command (both panes) brings the selected unit to the middle once, at the zoom there is unless the whole field shows.
+**Differences:** the 2D map stops at the table's edge (as any tap does), so a unit near the edge is not exactly in the middle; the lock ignored the edge. A unit tapped while the last action played is also brought to the middle as your turn starts.
+**Tests:** app tests; 3D looked at on the emulator, portrait and landscape.
