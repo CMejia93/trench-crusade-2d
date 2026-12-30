@@ -598,14 +598,17 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     val attackable: Set<Int> = if (preview != null) preview.shoot.keys + preview.charge + preview.melee
         else chosenFrom?.filterTo(HashSet()) { view.model(it)?.mine == false } ?: options.mapNotNull { it.targetId }.toSet()
 
-    // APP-246: with a unit selected the terrain shows up to 2" above it, on both tables. A ceiling set by hand (▲ ▼, a tap on a slice) lasts until the next
-    // choice; while models are placed nothing is selected, so all of it shows until one is set by hand, which then stays
+    // APP-246, APP-280: all of the terrain shows; for a unit in a building, or on its way into one, it shows up to 2" above it, on both tables. A ceiling set by
+    // hand (▲ ▼, a tap on a slice or on a wall that opens a building) lasts until the next choice; while models are placed nothing is selected, so all of it shows until one is set by hand, which then stays
     val placingModels = view.turn == 0 || prompt is Prompt.Deploy || prompt is Prompt.DeployAltar
     var byHand by remember(s) { mutableStateOf<Int?>(null) }
     val aimedCell = pointAt.takeIf { pointAim != null }
     LaunchedEffect(placingModels, view.activeId, previewId, armedTarget, aimedCell, play?.fx?.id) { if (!placingModels) byHand = null }
+    // APP-280: the route slices once the finger has lifted; while a ghost is held, the one laid before counts, or the point under the finger would move
+    val laid = remember(s) { arrayOf(emptyList<Pos>()) }
+    pendingMove.let { pm -> if (pm?.path?.held == null) laid[0] = if (pm == null) emptyList() else pm.cells + listOfNotNull((pm.action as? Action.Retreat)?.to) }
     val cut = if (placingModels) byHand?.let { HeightCut.byHand(s.state.board, it) } ?: HeightCut.NONE
-        else HeightCut.of(view, s.state.board, play?.fx, armedTarget, aimedCell, previewId, byHand, on = Settings.terrainByHeight, eye = eyeDrawn != null)
+        else HeightCut.of(view, s.state.board, play?.fx, armedTarget, aimedCell, previewId, byHand, on = Settings.terrainByHeight, eye = eyeDrawn != null, route = laid[0])
     val cutNow by rememberUpdatedState(cut)
     fun shown(x: Float, y: Float): Pos = shownCell(s.state.board, x, y, cutNow)
     /** The level a model put down at ([x], [y]) is meant for (`Ask.deploySnap`): beside a deck, the decks' while they show. */
@@ -1285,6 +1288,10 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         val free = !acting && !s.pausing && !diceRolling && pointAim == null && targetNow() == null
         val aiming = armed != null; val targets = attackable
         val note = endNote
+        // APP-280: a tap on a wall or a roof of a building the move can get into, but not end on, opens it, and is all the tap does
+        val pa = s.prompt as? Prompt.PickAction
+        if (free && !aiming && !lifted && id == null && pa != null && cutNow.ceiling == null && Settings.terrainByHeight && eyeDrawn == null)
+            HeightCut.opens(s.state.board, p, moveMode(pa).cells)?.let { byHand = it; return }
         tap(p, id, at)
         if (endNote === note) endNote = null   // APP-185: the end of an Activation is told until your next tap
         if (free && targetNow() == null && centresOn(id, aiming, targets, armed != null)) view.model(id!!)?.let { m ->
@@ -1641,7 +1648,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                             Text((if (dashing) "⚡ " else if (pm.action is Action.Retreat) "↩ " else "👣 ") + "${pm.cost}\"" + (if (rough > 0) " · " + Tr.t("ui.map.rough", "n" to rough) else ""), color = P.bone, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             if (pm.notes.isNotEmpty()) Text("⚠ " + pm.notes.joinToString(" · "), color = P.amber, fontSize = 10.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 260.dp))
                         }
-                        IconBtn("✕", { pendingMove = null }, color = P.crimson, size = 36)
+                        Box(Modifier.testTag("move.cancel")) { IconBtn("✕", { pendingMove = null }, color = P.crimson, size = 36) }
                         IconBtn("✔", { confirmMove(pm) }, enabled = pm.action != null, color = P.moss, size = 36)
                     }
                 } }

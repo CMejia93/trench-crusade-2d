@@ -15,6 +15,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
@@ -136,24 +137,52 @@ class SelectionTest {
         assertTrue("not activated", s.prompt is Prompt.PickModel && !shown("hud-actionbar"))
     }
 
-    /** APP-246: the ceiling is 2" over the unit picked; ▲ ▼ and the keys move it until another unit is picked; with the option off all of the terrain shows. */
+    /** APP-246, APP-280: all of the terrain shows for a unit in the open; ▲ ▼ and the keys move the ceiling until another unit is picked. */
     @Test fun theCeilingFollowsTheUnitUntilItIsMovedByHand() {
-        val s = start(false); val board = s.state.board
+        val s = start(false) { s -> onTable(s, Pos(1, 1)) }; val board = s.state.board
         picked("a unit is picked")
-        fun now() = rule.onNodeWithTag("level.now", useUnmergedTree = true).fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.Text].single().text
-        fun auto() = s.view.models.filter { it.mine && it.alive }.map { "${HeightCut.over(board.heightAt(it.pos))}\"" }.distinct()
-        val all = tc.engine.i18n.Tr.t("ui.map.level.all")
-        until("the ceiling of the unit") { settle(); now() in auto() }
-        val first = now()
-        val up = HeightCut(first.dropLast(1).toInt()).step(HeightCut.steps(board), true)!!
-        press("level.up"); assertEquals(if (up == HeightCut.ALL) all else "$up\"", now())
-        repeat(HeightCut.steps(board).size) { press("level.up") }
-        assertEquals("up to the last one", all, now())
-        press("level.down"); assertEquals("${HeightCut.steps(board).let { it[it.size - 2] }}\"", now())
-        press("level.up"); assertEquals(all, now())
+        fun now() = level()
+        val all = tc.engine.i18n.Tr.t("ui.map.level.all"); val steps = HeightCut.steps(board)
+        assertEquals("in the open", all, now())
+        press("level.down"); assertEquals("${steps[steps.size - 2]}\"", now())
+        press("level.up"); assertEquals(all, now()); press("level.down")
         // another unit: automatic again
         rule.onAllNodes(androidx.compose.ui.test.SemanticsMatcher("another unit") { n -> n.config.getOrElse(androidx.compose.ui.semantics.SemanticsProperties.TestTag) { "" }.startsWith("pick.other.") }, useUnmergedTree = true)[0].performClick()
-        until("the ceiling of the next unit") { settle(); now() in auto() }
+        until("all of it for the next unit") { settle(); now() == all }
+    }
+
+    private fun level() = rule.onNodeWithTag("level.now", useUnmergedTree = true).fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.Text].single().text
+
+    /** A table with one house, its walls at x 4 to 9, y 4 to 8, a door in the west one at (4, 6); the unit picked first stands at [at], everyone else far off. */
+    private fun onTable(s: InteractiveSession, at: Pos) {
+        val house = tc.engine.sim.TerrainPieces.building("House", listOf("444444", "4....4", ".....4", "4....4", "444.44"))
+        val b = tc.engine.sim.Maps.board(tc.engine.sim.MapLayout("t", "t", s.state.board.width, s.state.board.height,
+            listOf(tc.engine.sim.Placement(house, 4, 4, single = true, id = "h")), zone = 0, mirror = false))
+        tc.engine.sim.GameState::class.java.getDeclaredField("board").apply { isAccessible = true }.set(s.state, b)
+        val p = s.prompt as Prompt.PickModel
+        val first = CameraFocus.focusOf(p, s.view, b.width / 2.0, b.height / 2.0)!!
+        var far = 0
+        for (m in s.state.models) m.pos = if (m.id == first) at else Pos(b.width - 2 - far % 8 * 2, b.height - 2 - far++ / 8 * 2)
+    }
+
+    /** APP-280: a tap on the wall of a house in reach opens it and lays nothing; the next tap, inside, lays the way, and it stays sliced. */
+    @Test fun aTapOnAWallOpensTheBuildingAndTheNextOneLaysTheWayIn() {
+        val s = start(false) { s -> onTable(s, Pos(2, 6)) }
+        picked("a unit is picked")
+        val all = tc.engine.i18n.Tr.t("ui.map.level.all")
+        rule.mainClock.autoAdvance = false   // the 2D ring round the active model pulses without end
+        until("activated") { settle(); if (shown("pick.activate")) rule.onNodeWithTag("pick.activate", useUnmergedTree = true).performClick(); settle(); s.prompt is Prompt.PickAction }
+        repeat(4) { settle() }
+        rule.onNodeWithText("👣", substring = true, useUnmergedTree = true).performClick(); settle()
+        fun tap(p: Pos) { val at = rule.runOnUiThread { keep.focus!!.spot!!(p)!!.let { Offset(it.first, it.second) } }; rule.onNodeWithTag("game.root").performTouchInput { click(at) }; settle() }
+        assertEquals(all, level())
+        tap(Pos(4, 5))
+        assertEquals("2\"", level()); assertFalse("no route", shown("move.cancel"))
+        tap(Pos(5, 6))
+        until("the way in") { settle(); shown("move.cancel") }
+        assertEquals("2\"", level())
+        press("move.cancel"); s.endActivation()
+        until("the next unit") { settle(); s.prompt is Prompt.PickModel && level() == all }
     }
 
     @Test fun withTheOptionOffAllOfTheTerrainShows() {
