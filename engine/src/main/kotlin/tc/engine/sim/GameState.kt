@@ -552,6 +552,7 @@ class GameState(
             note("  (no rule named for ${model(m.actor).def.name} acting now: $m)")
             check(!strictActors) { "${name(model(m.actor))} acts while ${active?.let { name(it) } ?: "nobody"} is active, and no rule is named: $m" }
         }
+        if (m is Motion.Strike && m.actor == testedMotion?.actor) testedMotion = null   // APP-289: the attack is the cast's picture
         motion?.invoke(m)
     }
     /** Runs [block] with [cause] as the rule that lets a model that is not active act. */

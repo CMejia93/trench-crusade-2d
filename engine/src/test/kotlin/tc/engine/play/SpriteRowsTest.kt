@@ -1,6 +1,7 @@
 package tc.engine.play
 
 import tc.engine.sim.AttackFx
+import tc.engine.sim.INFERNO_ATTACK
 import tc.engine.sim.Motion
 import tc.engine.sim.Pos
 import tc.engine.sim.SpecialFx
@@ -64,6 +65,20 @@ class SpriteRowsTest {
         val out = SpriteRows.during(praetor, strike("OUT OF ACTION"), 2, 1000)!!
         assertEquals("death", out.name)
         assertFalse(out.reached("gone", out.startMs)); assertTrue(out.reached("gone", 100_000f))
+    }
+
+    @Test fun `APP-289 a caster with no row to shoot casts its attack spell, the cast frame where the shot leaves`() {
+        val sorcerer = atlas("sorcerer")
+        val ms = 1200
+        val shot = strike("MINOR HIT", INFERNO_ATTACK, ranged = true, kind = AttackFx.SPELL)
+        val p = SpriteRows.during(sorcerer, shot, 1, ms)!!
+        assertEquals("cast", p.name)
+        val at = (shot.fx.launchAt ?: FxPose.impactAt(shot.fx)) * ms
+        assertEquals(p.anim.events.getValue("cast"), p.frameAt(at + 1f))
+        assertEquals("cast", SpriteRows.during(sorcerer, strike("MISS", "fools-reward-attack", ranged = true, kind = AttackFx.SPELL), 1, ms)?.name)
+        assertEquals("idle", SpriteRows.during(sorcerer, strike("MISS", "no-such-gun", ranged = true, kind = AttackFx.RIFLE), 1, ms)?.name)
+        val pistol = SpriteRows.during(praetor, strike("MISS", "pistol", ranged = true, kind = AttackFx.PISTOL), 1, ms)?.name
+        assertEquals(SpriteRows.attackRow(praetor, "pistol", true), pistol, "a figure with a row to shoot plays it")
     }
 
     @Test fun `specials play teleport, cast or idle`() {
