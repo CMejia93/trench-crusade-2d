@@ -332,6 +332,17 @@ class WrathTest {
         assertTrue(rends(g).isEmpty(), "and so is Rend the World")
     }
 
+    @Test fun `Rend the World - a Shoot without ASSAULT is open before and after it, Court p38`() {
+        fun armed() = game(Triple(0, wrath(data.model("hell-knight+~hellblade+spear-of-apollyon+arquebus")), p(5, 3)), Triple(1, data.model("hell-knight"), p(12, 3))).also { it.models[0].sin = 2 }
+        fun GameState.gun() = legalActions().filterIsInstance<Action.Shoot>().firstOrNull { it.weaponId == "arquebus" }
+        val g = armed()
+        g.apply(rends(g).first(), ScriptedRng(List(20) { 1 }))
+        assertTrue(g.gun() != null, "after Rend the World: ${g.legalActions()}")
+        val h = armed()
+        h.apply(h.gun()!!, ScriptedRng(List(20) { 1 }))
+        assertTrue(rends(h).isNotEmpty(), "after the shot: ${h.legalActions()}")
+    }
+
     @Test fun `Rend the World - a model off the line is left alone`() {
         val g = spear(3, Triple(1, data.model("hell-knight"), p(10, 3)), Triple(1, data.model("wretched"), p(9, 6)))
         g.apply(rends(g).first { it.cmd == "10,3:1" }, ScriptedRng(listOf(4)))

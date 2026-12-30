@@ -377,9 +377,10 @@ fun GameState.endActivation(rng: Rng? = null) {
     if (m != null && m.alive && "oppressive-brilliance" in m.def.abilities)
         for (e in enemiesOf(m).filter { within(it, m, 8) }) { addBlood(e, 1, m); note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.blood_marker_on", "e" to name(e), "rule" to Names.rule("Oppressive Brilliance"))) }
     if (m != null && m.sacrament != null && m.sacramentLive) { m.sacrament = null; m.sacramentLive = false; note(tc.engine.play.LogText.DETAIL + Tr.t("log.turns.s_ammunition_sacrament_ends", "m" to name(m))) }
+    val lost = if (m != null) lostShots(m) else emptyMap()   // APP-287: read while the Activation is still the active one
     active = null; checkTrenchRaid()
     if (m != null) sceneActivationEnd(m)
-    if (m != null) { val e = settleEnd(m); lastEnd = e; activationEnded?.invoke(e) }
+    if (m != null) { val e = settleEnd(m, lost.values.firstOrNull()); lastEnd = e; activationEnded?.invoke(e) }
 }
 
 /**
@@ -480,8 +481,20 @@ fun GameState.resumePair(): Boolean {
 }
 
 // ---------- legal actions ----------
-/** The ranged weapons [m] carries that its Activation still lets it Shoot with, whoever is in range; [engaged]: an enemy is within 1" of it. */
-internal fun GameState.openGuns(m: ModelState, engaged: Boolean): List<WeaponDef> =
+/** RULES-40: the Activation has had a Fight that closes the Shoot (Rulebook p.17): a blow struck, or the Fight ACTION used and not given up for Torture or Rend the World. */
+internal fun GameState.foughtForShoot() = act.fightWeapons.isNotEmpty() || (act.fought && !act.stoodIn)
+
+/**
+ * A Fight ACTION has begun, so no other ACTION takes its place. A model with one Fight ACTION per weapon (Annihilator, an Additional Arm) may still
+ * give up the ones it has left.
+ */
+internal fun GameState.fightBegun(m: ModelState) = act.fightWeapons.isNotEmpty() && "annihilator" !in m.def.abilities && !armMelee(m)
+
+/**
+ * The ranged weapons [m] carries that its Activation still lets it Shoot with, whoever is in range; [engaged]: an enemy is within 1" of it.
+ * [fightCloses] false: as if it had not Fought nor Charged ([lostShots]).
+ */
+internal fun GameState.openGuns(m: ModelState, engaged: Boolean, fightCloses: Boolean = true): List<WeaponDef> =
     // Vengeful Scripture (Spoken) may target an enemy within 1".
     if (engaged) rangedWeapons(m).filter { it.id == "vengeful-scripture" && !act.shot && !act.shotNonAssault }
     else rangedWeapons(m).filter { w ->
@@ -489,10 +502,29 @@ internal fun GameState.openGuns(m: ModelState, engaged: Boolean): List<WeaponDef
             act.shot && !("QUICK BURSTS" in w.tags && w.id == act.lastShot && act.shots < 2) && !secondGun(m, w) -> false
             w.id in m.usedUp -> false
             (act.movedOrCharged || act.dashed) && isHeavy(m, w) -> false
-            (act.charged || act.fought) && !isAssault(w) -> false   // only an ASSAULT weapon can Shoot after a Charge or Fight ACTION
+            fightCloses && (act.charged || foughtForShoot()) && !isAssault(w) -> false   // only an ASSAULT weapon can Shoot after a Charge or Fight ACTION
             else -> true
         }
     }
+
+/** The range and sight tests of a Shoot ACTION at [t] with [w] by a model that is not engaged ([legalActions], [shotsLost]). */
+internal fun GameState.inShot(m: ModelState, w: WeaponDef, t: ModelState): Boolean =
+    w.range != null && apart(m, t).let { d -> d <= w.range + Geometry.EPS && d > minRange(w) + Geometry.EPS * (if (minRange(w) > 0) 1 else -1) } && !t.hidden && sees(m, t)
+
+/** APP-287: each enemy the active model could Shoot now but for having Fought or Charged (Rulebook p.17), with the first such weapon. */
+fun GameState.shotsLost(): Map<Int, WeaponDef> = active?.takeIf { !act.ended }?.let { lostShots(it) }.orEmpty()
+
+/** [shotsLost] for [m], also once its Activation is over and before the next one begins. */
+internal fun GameState.lostShots(m: ModelState): Map<Int, WeaponDef> {
+    if (!(act.charged || foughtForShoot()) || act.shot || act.command != null || !m.alive || m.inside || carriedBy(m) != null || ("slothful" in m.def.abilities && act.taken >= 2)) return emptyMap()
+    val enemies = enemiesOf(m)
+    if (enemies.any { near(it, m) }) return emptyMap()
+    val open = openGuns(m, false)
+    val closed = openGuns(m, false, fightCloses = false) - open.toSet()
+    return buildMap {
+        for (t in enemies) if (t.id != m.avoidId && open.none { inShot(m, it, t) }) closed.firstOrNull { inShot(m, it, t) }?.let { put(t.id, it) }
+    }
+}
 
 /**
  * APP-189: what the active model could Shoot with now and how far, with a target or without one, by the same tests as [legalActions]: its own weapons, then
@@ -573,8 +605,7 @@ private fun GameState.openActions(points: Boolean): List<Action> {
         for (w in openGuns(m, false)) {
             if (points && pointBlast(w)) out += Action.Shoot(-1, w.id)
             for (t in enemies) {
-                val d = apart(m, t)
-                if (w.range != null && d <= w.range + Geometry.EPS && !t.hidden && d > minRange(w) + Geometry.EPS * (if (minRange(w) > 0) 1 else -1) && sees(m, t)) {
+                if (inShot(m, w, t)) {
                     out += Action.Shoot(t.id, w.id)
                     if (w.id == "autocannon") out += Action.Shoot(t.id, w.id, "fullauto")
                     // Excruciate (compendium p.8) is the player's choice, made before the attack, and needs STRONG or contact with a friendly model.

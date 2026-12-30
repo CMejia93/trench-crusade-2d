@@ -313,6 +313,60 @@ class CourtTest {
         assertTrue(found)
     }
 
+    // ---- RULES-40: Torture is taken instead of a Fight ACTION (Court p.9), and is no Fight for the Shoot limit (Rulebook p.17) ----------
+    private fun torturer(enemy: Pos, extra: String = "", vararg more: Pos) = game(
+        Triple(0, "yoke-fiend+torture-instrument+arquebus$extra", p(5, 2)), Triple(0, "wretched", p(5, 3)), Triple(1, "azeb-skirmisher", enemy),
+        *more.map { Triple(1, "azeb-skirmisher", it) }.toTypedArray())
+    private fun GameState.torture() = legalActions().filterIsInstance<Action.Cast>().firstOrNull { it.spell == "torture" }
+    private fun GameState.arquebus() = legalActions().filterIsInstance<Action.Shoot>().firstOrNull { it.weaponId == "arquebus" }
+    private fun dice(face: Int) = ScriptedRng(List(60) { face })
+
+    @Test
+    fun `Court p9 - after a Torture, hit or miss, the Arquebus can still Shoot`() {
+        for (face in listOf(6, 1)) {
+            val g = torturer(p(16, 2))
+            g.apply(g.torture()!!, dice(face))
+            g.apply(g.legalActions().filterIsInstance<Action.Move>().first { it.to == p(5, 0) }, dice(6))
+            g.apply(g.legalActions().filterIsInstance<Action.Dash>().first { it.to == p(7, 0) }, dice(6))
+            assertTrue(g.arquebus() != null, "die $face: ${g.legalActions()}")
+        }
+    }
+
+    @Test
+    fun `Court p9 - a Torture after an Arquebus shot, and then no Charge`() {
+        val g = torturer(p(12, 2))
+        g.apply(g.arquebus()!!, dice(1))
+        g.apply(g.torture()!!, dice(1))
+        assertTrue(g.legalActions().none { it is Action.Charge || it is Action.Fight || it is Action.Shoot }, "${g.legalActions()}")
+    }
+
+    @Test
+    fun `Court p9 - no Fight follows a Torture`() {
+        val g = torturer(p(6, 2))
+        g.apply(g.torture()!!, dice(1))
+        assertTrue(g.legalActions().none { it is Action.Fight }, "${g.legalActions()}")
+        assertTrue(g.torture() == null, "and no second Torture")
+    }
+
+    @Test
+    fun `Rulebook p17 - after a first blow no Torture, and no Arquebus once that enemy is gone`() {
+        val g = torturer(p(6, 2), "+trench-knife", p(16, 2))
+        g.apply(g.legalActions().filterIsInstance<Action.Fight>().first(), dice(1))
+        assertTrue(!g.act.fought && g.act.fightWeapons.size == 1, "one blow struck, the Fight ACTION still open")
+        assertTrue(g.torture() == null, "the Fight ACTION has begun")
+        g.models[2].status = Status.OUT
+        assertTrue(g.arquebus() == null, "${g.legalActions()}")
+    }
+
+    @Test
+    fun `Rulebook p17 - a Charge still closes the Arquebus, with a Torture after it`() {
+        val g = game(Triple(0, "yoke-fiend+torture-instrument+arquebus", p(5, 2)), Triple(0, "wretched", p(9, 1)), Triple(1, "azeb-skirmisher", p(10, 2)), Triple(1, "azeb-skirmisher", p(20, 2)))
+        g.apply(g.legalActions().filterIsInstance<Action.Charge>().first { it.targetId == 2 }, dice(6))
+        g.models[2].status = Status.OUT
+        g.apply(g.torture()!!, dice(1))
+        assertTrue(g.arquebus() == null, "${g.legalActions()}")
+    }
+
     @Test
     fun `annihilator gives the saint one fight per weapon`() {
         val g = game(Triple(0, "desecrated-saint", p(5, 2)), Triple(1, "janissary", p(6, 2)))

@@ -104,19 +104,26 @@ internal fun inTheWay(g: GameState, id: Int): InTheWay? = runCatching {
 }.getOrNull()
 
 /** APP-286: why no Charge can be taken: the reason of the nearest enemy that cannot be charged; null when there is none in sight within 12". */
-internal fun whyNoCharge(p: Prompt.PickAction, view: ViewState, board: Board): String? {
+internal fun whyNoCharge(p: Prompt.PickAction, view: ViewState, board: Board): String? = nearestReason(p.blockedCharges, p, view, board)
+
+/** APP-287: the same for Attacks with nothing to shoot after a Fight or a Charge. */
+internal fun whyNoShot(p: Prompt.PickAction, view: ViewState, board: Board): String? = nearestReason(p.blockedShots, p, view, board)
+
+private fun nearestReason(blocked: Map<Int, String>, p: Prompt.PickAction, view: ViewState, board: Board): String? {
     val me = view.model(p.active.id)
-    return p.blockedCharges.minByOrNull { (id, _) -> view.model(id)?.let { m -> me?.let { Targeting.gap(it, m, board) } } ?: Double.MAX_VALUE }?.value
+    return blocked.minByOrNull { (id, _) -> view.model(id)?.let { m -> me?.let { Targeting.gap(it, m, board) } } ?: Double.MAX_VALUE }?.value
 }
 
 /** How far a Charge can be declared (Rulebook p.18), inches. */
 private const val CHARGE_RANGE = 12
 
 /** Why the enemy [m], tapped while choosing a target of [t], cannot be taken: out of sight ([way]: only because of that), out of every ranged weapon's range (or of a Charge's 12"), a Charge blocked ([blocked], APP-286), or no attack at it. */
-internal fun whyNotTarget(t: Targeting, m: ModelView, view: ViewState, board: Board, way: InTheWay? = null, blocked: Map<Int, String> = emptyMap()): String {
+internal fun whyNotTarget(t: Targeting, m: ModelView, view: ViewState, board: Board, way: InTheWay? = null, blocked: Map<Int, String> = emptyMap(),
+    noShot: Map<Int, String> = emptyMap()): String {
     if (view.coverMarks[m.id]?.sees != true) return Tr.t(when (way) { InTheWay.SMOKE -> "ui.target.smoke"; InTheWay.PARTS -> "ui.target.parts"; null -> "ui.target.noSight" })
     val me = view.activeId?.let { view.model(it) }
     if (t.kind == TargetKind.CHARGE) blocked[m.id]?.let { return it }
+    if (t.kind == TargetKind.ATTACKS) noShot[m.id]?.let { return it }
     val range = if (t.kind == TargetKind.CHARGE) CHARGE_RANGE else me?.weaponInfo?.mapNotNull { it.second }?.maxOrNull()
     if (t.kind != TargetKind.ATTACKS && t.kind != TargetKind.CHARGE || me == null || range == null) return Tr.t("ui.map.note.noAttack")
     val gap = Targeting.gap(me, m, board)
