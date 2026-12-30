@@ -115,6 +115,7 @@ internal fun barButtons(p: Prompt.PickAction, mode: MoveCtl, dashed: Boolean, ey
     val attacks = p.shoots.size + p.fights.size + points.count { !it.cast }
     // APP-189: with no target too, while a weapon could be shot: a tap shows how far each reaches
     if (attacks > 0 || p.ranges.isNotEmpty()) add(BarButton("attacks", if (p.fights.isEmpty()) ActCat.Shoot.icon else ActCat.Fight.icon, Tr.t("ui.hud.attacks"), attacks))
+    else if (p.blockedShots.isNotEmpty()) add(BarButton("attacks", ActCat.Shoot.icon, Tr.t("ui.hud.attacks"), dim = true))   // APP-287: a tap says why
     if (boosts.heartSin > 0) add(BarButton("heart", "♥", Tr.t("ui.hud.heart"), selected = boosts.heartArmed,
         desc = Tr.t(if (boosts.heartArmed) "ui.game.heart.armed" else "ui.game.heart.arm", "sin" to boosts.heartSin)))
     if (boosts.blessMax > 0) add(BarButton("bless", "✦", "+${boosts.blessNext}", selected = boosts.blessNext > 0,

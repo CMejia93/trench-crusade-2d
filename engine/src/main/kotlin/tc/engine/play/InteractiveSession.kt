@@ -84,6 +84,7 @@ import tc.engine.sim.spellMoveCells
 import tc.engine.sim.chargeOdds
 import tc.engine.sim.chargeSplit
 import tc.engine.sim.chargeBlocks
+import tc.engine.sim.shotsLost
 import tc.engine.sim.chargePlan
 import tc.engine.sim.chargeTests
 import tc.engine.sim.declaredCharge
@@ -674,6 +675,8 @@ class SeatOptions {
         val command: Command? = null, val commandRule: String? = null,
         /** APP-286: the enemies in sight within 12" that cannot be Charged now, each with the reason in words. */
         val blockedCharges: Map<Int, String> = emptyMap(),
+        /** APP-287: the enemies that could be Shot at but for a Fight or a Charge, each with the reason in words. */
+        val blockedShots: Map<Int, String> = emptyMap(),
     ) : Prompt
     /**
      * SIM-15, Puppet Master: [by] of yours may move [target] up to [rolled]" in a straight line to one of [options]; [suggested] is the automatic pick
@@ -2606,7 +2609,8 @@ class InteractiveSession(
                 reach = reachView(g, m, moves, dashes, retreats, blocked, dashBlocked),
                 ranges = g.gunsReady().map { (w, r) -> g.batteryOf(w).let { b -> WeaponRange(w.id, if (b != null) Tr.t("prompt.gun_battery") else Names.shown(w.name), r, b?.centre) } },
                 command = g.act.command, commandRule = g.act.commandRule.takeIf { g.act.command != null },
-                blockedCharges = g.chargeBlocks(legal).mapValues { (_, b) -> chargeBlockText(b) })
+                blockedCharges = g.chargeBlocks(legal).mapValues { (_, b) -> chargeBlockText(b) },
+                blockedShots = g.shotsLost().mapValues { Tr.t("prompt.shot_lost") })
             timing?.let { t -> t.promptBuild = msSince(entry); settle(); t.toNextPrompt = msSince(answeredAt); timings.add(t); while (timings.size > 20) timings.removeAt(0) }
             timing = null
             val a = ask(pick) { it is Action && (it in legal || pointLegal(g, m, it)) } as Action

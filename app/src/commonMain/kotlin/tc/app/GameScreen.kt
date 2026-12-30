@@ -463,7 +463,11 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         val cur = s.prompt as? Prompt.PickAction ?: return false
         // APP-286: the dimmed Charge button, or C: why no Charge can be taken
         if (kind == TargetKind.CHARGE && cur.charges.isEmpty()) whyNoCharge(cur, view, s.state.board)?.let { refuse(it); return true }
-        val t = Targeting.of(kind, cur, pointActs, view, s.state.board) ?: return false
+        val t = Targeting.of(kind, cur, pointActs, view, s.state.board) ?: run {
+            // APP-287: the dimmed Attacks button, or F: why nothing can be shot
+            if (kind == TargetKind.ATTACKS) whyNoShot(cur, view, s.state.board)?.let { refuse(it); return true }
+            return false
+        }
         if (pick != null && t.entries.none { it.id == pick }) return false
         pendingMove = null; lifted = false; ghost = null; moveCtl = MoveCtl.OFF; moveIntent = false   // APP-260
         setTape(false)   // the taps pick a target now
@@ -508,7 +512,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
             // APP-282: a unit that cannot be taken says why and shows its summary
             else -> tapped(view.models.filter { it.alive && it.pos.x >= 0 }, p, id).let { m ->
                 if (m == null) statId = null else {
-                    if (!m.mine && m.id != t.entry?.id) refuse(whyNotTarget(t, m, view, s.state.board, inTheWay(s.state, m.id), (prompt as? Prompt.PickAction)?.blockedCharges.orEmpty()))
+                    if (!m.mine && m.id != t.entry?.id) refuse(whyNotTarget(t, m, view, s.state.board, inTheWay(s.state, m.id), (prompt as? Prompt.PickAction)?.blockedCharges.orEmpty(), (prompt as? Prompt.PickAction)?.blockedShots.orEmpty()))
                     openStats(m.id)
                 }
             }
@@ -1010,7 +1014,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         val direct = if (foe == null) emptyList() else enemyWays(foe.id, on.entry.points, cur)
         when {
             cell == null -> crossAsked = on to CrossShots(emptyList(), Tr.t("prompt.no_line_of_sight"))
-            points.isEmpty() -> crossAsked = on to CrossShots(direct, if (direct.isEmpty() && foe != null) outOfRange(eyeSight) ?: whyNotTarget(targeting!!, foe, view, s.state.board, inTheWay(s.state, foe.id)) else null)
+            points.isEmpty() -> crossAsked = on to CrossShots(direct, if (direct.isEmpty() && foe != null) outOfRange(eyeSight) ?: whyNotTarget(targeting!!, foe, view, s.state.board, inTheWay(s.state, foe.id), noShot = (prompt as? Prompt.PickAction)?.blockedShots.orEmpty()) else null)
             else -> s.ask(Ask.pointWays(points.map { it.id }, cell)) { r -> crossAsked = on to CrossShots(direct + r.ways.map { TargetWay(point = it) }, r.reason) }
         }
     }

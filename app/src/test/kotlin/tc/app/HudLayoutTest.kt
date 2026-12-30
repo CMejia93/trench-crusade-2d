@@ -183,6 +183,8 @@ class HudLayoutTest {
         val blocked = none.copy(charges = emptyList(), blockedCharges = mapOf(1 to "why"))
         assertTrue(barButtons(blocked, MoveCtl.OFF, false, true, null).single { it.id == "charge" }.let { it.dim && it.count == null && it.enabled })
         assertTrue(barButtons(none.copy(charges = emptyList(), blockedCharges = emptyMap()), MoveCtl.OFF, false, true, null).none { it.id == "charge" })
+        // APP-287: nothing to shoot after a Fight, with an enemy that says why: Attacks stays, dimmed
+        assertTrue(barButtons(none.copy(blockedShots = mapOf(1 to "why")), MoveCtl.OFF, false, true, null).single { it.id == "attacks" }.let { it.dim && it.count == null && it.enabled })
         // APP-189: with a gun and no target Attack shows too, with a count of 0
         assertEquals(0, barButtons(none.copy(ranges = listOf(tc.engine.play.WeaponRange("rifle", "Rifle", 24))), MoveCtl.OFF, false, true, null).single { it.id == "attacks" }.count)
         // RULES-32, APP-259: the Retreat button lights only when it is chosen, also with nothing else open, and with a Dash and no Move (Slashing Attack)

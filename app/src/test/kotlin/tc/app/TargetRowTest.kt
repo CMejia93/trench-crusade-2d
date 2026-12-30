@@ -239,6 +239,18 @@ class TargetRowTest {
         assertEquals(emptyList<Any>(), d.sent)
     }
 
+    /** APP-287: after a Fight with nothing to shoot, Attacks stays, dimmed, and a tap writes the nearest enemy's reason. */
+    @Test fun theDimmedAttacksSaysWhy() {
+        val d = show { p ->
+            val near = foes.minBy { f -> Targeting.gap(session!!.view.model(p.active.id)!!, session!!.view.model(f.id)!!, session!!.state.board) }
+            p.copy(shoots = emptyList(), fights = emptyList(), ranges = emptyList(), blockedShots = foes.associate { it.id to if (it === near) "the nearest one's" else "another's" })
+        }
+        assertTrue(barButtonsFor(d.prompt as Prompt.PickAction, d.view, MoveCtl.OFF, eye = true, switch = true).single { it.id == "attacks" }.dim)
+        d.bar("attacks")
+        assertEquals("the nearest one's", infoText()); assertFalse(shown("hud-targets")); assertTrue(shown("hud-actionbar"))
+        assertEquals(emptyList<Any>(), d.sent)
+    }
+
     /** APP-286: a network match asks the same again after a lost line. The row that was open closes, and Charge opens it again. */
     @Test fun anEqualPromptSentAgainDoesNotKillTheButton() {
         val (s, pa) = activation()

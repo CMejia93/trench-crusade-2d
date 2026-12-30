@@ -70,6 +70,28 @@ class ActivationEndTest {
         assertEquals(EndReason.NO_ACTIONS_LEFT, e.reason); assertEquals(ActivationEnd.SLOTHFUL, e.detail)
     }
 
+    /** A Yoke Fiend with an Arquebus fights, the enemy it fought goes Out of Action, it moves and dashes (APP-287). */
+    private fun foughtThenDone(other: Pos): ActivationEnd {
+        val g = game(Triple(0, data.model("yoke-fiend+arquebus"), p(5, 3)), Triple(1, data.model("azeb-skirmisher"), p(6, 3)), Triple(1, data.model("azeb-skirmisher"), other))
+        g.apply(g.legalActions().first { it is Action.Fight }, ScriptedRng(List(60) { 1 }))
+        g.models[1].status = Status.OUT
+        g.apply(g.legalActions().filterIsInstance<Action.Move>().first { it.to == p(5, 0) }, SeededRng(2))
+        g.apply(g.legalActions().filterIsInstance<Action.Dash>().first { it.to == p(7, 0) }, ScriptedRng(listOf(6, 6)))
+        assertEquals(listOf<Action>(Action.End), g.legalActions())
+        return g.finish()
+    }
+
+    @Test fun `p17 - the end names the weapon a Fight closed, with an enemy in its reach`() {
+        val e = foughtThenDone(p(16, 3))
+        assertEquals(EndReason.NO_ACTIONS_LEFT, e.reason); assertEquals(ActivationEnd.NO_SHOT + "Arquebus", e.detail)
+        assertEquals("Yoke Fiend has no ACTIONS left: after a Charge or a Fight it cannot Shoot its Arquebus, which has no ASSAULT", e.message("Yoke Fiend", true))
+    }
+
+    @Test fun `p17 - no weapon is named with no enemy in its reach`() {
+        val e = foughtThenDone(p(29, 7))
+        assertEquals(EndReason.NO_ACTIONS_LEFT, e.reason); assertEquals(null, e.detail)
+    }
+
     @Test fun `p13 - a failed Risky Dash ends the Activation`() {
         val g = twoAzebs()
         g.apply(g.legalActions().filterIsInstance<Action.Dash>().maxBy { it.to.x }, ScriptedRng(listOf(1, 1)))
