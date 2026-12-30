@@ -172,7 +172,7 @@ internal fun GameState.handholds(from: Pos, to: Pos, m: ModelState?): Boolean {
     val faces = openFaces ?: return false
     if (cheb(from, to) != 1) return false
     val a = standHeight(from, m); val b = standHeight(to, m)
-    return Math.abs(a - b) > 1 && (if (a > b) from else to) in faces
+    return (Math.abs(a - b) > 1 || riseOf(from, to, m) > 1) && (if (a > b) from else to) in faces
 }
 
 /** What the AI wants to stand on: an objective, by how many cells [steps] a cell is from it, and what being on it ([on]) or beside it ([near]) is worth. */

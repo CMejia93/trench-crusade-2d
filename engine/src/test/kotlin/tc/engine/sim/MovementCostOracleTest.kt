@@ -32,14 +32,35 @@ class MovementCostOracleTest {
         val t = b.at(to)
         val water = t == Terrain.DANGEROUS && b.featureAt(to)?.kind == FeatureKind.SWAMP
         val base = (if ((t == Terrain.DIFFICULT || water) && !negate) 2 else 1) * (if (from.x != to.x && from.y != to.y) 141 else 100)
-        val up = b.standHeight(to, mm) - b.standHeight(from, mm)
+        val up = rise(b, from, to, mm)
         // MOVE-5: a ladder is Open terrain but as tall as the face, so a step on it, up or down, costs its height like a climb (the oracle reads the board's ladders itself)
         // MOVE-23: whatever is more than 1" up costs its height, a climb or a trench wall alike; a way down costs it only on a ladder or an embankment's side (SCENARIOS-25)
         return if (b.ladderBetween(from, to) || openSide(b, from, to, mm) || up > 1) maxOf(base, Math.abs(up) * 100) else base
     }
 
+    /** MOVE-29: how far up a step goes (p.19, p.30): out of a cell with an obstacle nobody stands on, from the ground that obstacle stands on. */
+    private fun rise(b: Board, from: Pos, to: Pos, mm: Int): Int {
+        val up = b.standHeight(to, mm) - b.standHeight(from, mm)
+        val onIt = b.standHeight(from, mm) == b.groundAt(from) + b.obstacleAt(from)
+        return if (up > 0 && onIt && !b.lookAt(from).standable && b.obstacleAt(from) > 0) up + b.obstacleAt(from) else up
+    }
+
+    /** MOVE-29: no gap for a diagonal step (p.19): both cells beside it are walls, or a Climb from the higher of its ends whatever ladders they have. */
+    private fun shut(b: Board, from: Pos, to: Pos, mm: Int): Boolean {
+        if (from.x == to.x || from.y == to.y) return false
+        val high = if (b.standHeight(from, mm) > b.standHeight(to, mm)) from else to
+        return listOf(Pos(from.x, to.y), Pos(to.x, from.y)).all { !b.passable(it) || (rise(b, high, it, mm) > 1 && !trenchSide(b, high, it, mm)) }
+    }
+
     /** A step up of more than 1" that is a sheer surface to Climb: trench walls up to 3" are Open terrain (Rulebook p.19), the outer sides of a trench's bank too (MOVE-21), and so is a face with a ladder (MOVE-5). */
     private fun climbsUp(b: Board, from: Pos, to: Pos, mm: Int = 25): Boolean {
+        val up = rise(b, from, to, mm)
+        val ladder = b.ladderBetween(from, to) || from in b.ladders || to in b.ladders
+        return up > 1 && !(up <= 3 && trenchSide(b, from, to, mm)) && !ladder && !openSide(b, from, to, mm)
+    }
+
+    /** A step up or down of up to 3" that is a trench wall or the outer side of a trench's bank (p.19, MOVE-21). */
+    private fun trenchSide(b: Board, from: Pos, to: Pos, mm: Int): Boolean {
         val up = b.standHeight(to, mm) - b.standHeight(from, mm)
         // MOVE-21: a side of a trench's bank (a zone parapet or a trench piece) of up to 3" is a trench wall, unless the higher cell has a wall or blocker on it; any
         // other side of raised ground of more than 1" is a Climb (Christian, stricter than p.30)
@@ -49,7 +70,7 @@ class MovementCostOracleTest {
         // MOVE-23: beside a trench's floor only the trench itself (its floor, its bank) and the table around a dug one are its wall, never what stands there
         val beside = b.at(to) == Terrain.TRENCH || b.at(from) == Terrain.TRENCH
         val trenchWall = beside && Math.abs(up) <= 3 && b.heightAt(top) == b.groundAt(top) && (b.at(top) == Terrain.TRENCH || bank || b.groundAt(top) <= 0)
-        return up > 1 && !trenchWall && !bankSide && !b.ladderBetween(from, to) && !openSide(b, from, to, mm)
+        return trenchWall || bankSide
     }
 
     /** SCENARIOS-25: a side of an embankment is Open terrain (Rulebook p.84): like a ladder, no Climb, and its height up or down. */
@@ -104,7 +125,7 @@ class MovementCostOracleTest {
                     // onto a cell the base fits on (the engine Climbs Over thinner pieces in one step, which the route check below treats like a jump)
                     // MOVE-26: nobody goes up or down by more than 1" through the stone over a door or a window (p.19)
                     fun stone(f: Pos, t: Pos): Boolean { val x = b.standHeight(f, mm); val y = b.standHeight(t, mm); return Math.abs(x - y) > 1 && b.underLintel(if (x < y) f else t) }
-                    val want = oracle(b, s, allowance * 100, negate, mm) { f, t -> g.squeezes(f, t, m) && !stone(f, t) && (!climbsUp(b, f, t, mm) || g.fits(t, m)) }
+                    val want = oracle(b, s, allowance * 100, negate, mm) { f, t -> g.squeezes(f, t, m) && !stone(f, t) && !shut(b, f, t, mm) && (!climbsUp(b, f, t, mm) || g.fits(t, m)) }
                     val got = g.moveCells(m, allowance)
                     // same set of cells: the engine may only differ by cells it refuses for a reason the oracle does not model (an enemy's reach, a model in the way)
                     // MOVE-14 M0: a cell at the very edge of the Move from the centre may be just out of reach from the base's own point
@@ -122,6 +143,17 @@ class MovementCostOracleTest {
                     // and the route and cost to every one of them is the cheapest one
                     for (to in got) {
                         val plan = g.movePlan(m, to)!!
+                        // MOVE-29: no straight run, sampled every 1/50", goes over a cell that is a climb from the cell of the route beside it (p.30)
+                        for ((p, q) in plan.pts.zipWithNext()) {
+                            if (cheb(p.cell, q.cell) < 2 || (listOf(s) + plan.cells).zipWithNext().any { (f, t) -> cheb(f, t) > 1 }) continue
+                            var at = p.cell; val n = Math.ceil(Math.hypot((q.x - p.x).toDouble(), (q.y - p.y).toDouble()) / 2).toInt()
+                            for (i in 1..n) {
+                                val px = p.x + (q.x - p.x) * i / n.toDouble(); val py = p.y + (q.y - p.y) * i / n.toDouble()
+                                if (i < n && (minOf(px.mod(100.0), 100 - px.mod(100.0)) < 1.5 || minOf(py.mod(100.0), 100 - py.mod(100.0)) < 1.5)) continue   // on the edge between two cells
+                                val c = Pos(Math.floor(px / 100).toInt(), Math.floor(py / 100).toInt())
+                                if (c != at) { assertTrue(!climbsUp(b, at, c, mm), "${l.id} $id $s -> $to: the run $p to $q goes up onto $c"); if (c in plan.cells) at = c }
+                            }
+                        }
                         val jumps = (listOf(s) + plan.cells).zipWithNext().filter { (a, c) -> cheb(a, c) > 1 }
                         if (jumps.isNotEmpty()) {
                             // p.20: each jump crosses cells at least 1" lower than both sides, no wider than half the Movement (a climb over a thin piece also
