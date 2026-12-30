@@ -4,6 +4,7 @@ package tc.app
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -14,7 +15,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import kotlinx.browser.document
 import kotlinx.browser.window
 import kotlinx.coroutines.MainScope
@@ -49,10 +52,18 @@ internal actual fun rememberGpu(): Result<Gpu3d>? {
 
 /** The page's canvas lies under Compose's; here is the hole it shows through. */
 @Composable
-internal actual fun GpuSurface(gpu: Gpu3d, modifier: Modifier) = Canvas(modifier.onGloballyPositioned {
-    val at = it.localToWindow(Offset.Zero); val k = window.devicePixelRatio
-    (gpu as WebGpu).at(at.x / k, at.y / k, it.size.width / k, it.size.height / k, it.size.width, it.size.height)
-}) { drawRect(Color.Transparent, blendMode = BlendMode.Clear) }
+internal actual fun GpuSurface(gpu: Gpu3d, modifier: Modifier) {
+    // APP-266: Compose's density, not the window's devicePixelRatio: under a page zoom Compose raises the one and the browser keeps the other
+    val k = LocalDensity.current.density.toDouble()
+    val placed = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    fun tell(c: LayoutCoordinates) {
+        val at = c.localToWindow(Offset.Zero)
+        (gpu as WebGpu).at(at.x / k, at.y / k, c.size.width / k, c.size.height / k, c.size.width, c.size.height)
+    }
+    // told again when only the density changes: the layout does not say so
+    LaunchedEffect(gpu, k) { placed[0]?.takeIf { it.isAttached }?.let(::tell) }
+    Canvas(modifier.onGloballyPositioned { placed[0] = it; tell(it) }) { drawRect(Color.Transparent, blendMode = BlendMode.Clear) }
+}
 
 @Composable
 internal actual fun rememberSheets(): SheetSource {

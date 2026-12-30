@@ -77,7 +77,10 @@ private fun open() {
     Sounds.out = WebSounds(Sounds.FILES)
     watchPage(); watchWheel()
     // no fonts from Google for a missing character (APP-175): the site brings its own
-    ComposeViewport(document.body!!, configure = { fontFallbackUrl = null }) {
+    // APP-266: with viewport-fit=cover (index.html) Compose pads the screens off a phone's notch
+    ComposeViewport(document.body!!, configure = { fontFallbackUrl = null; enableBrowserWindowInsets = true }) {
+        // that also has Chrome lay the touch keyboard over the page; it makes room as before
+        LaunchedEffect(Unit) { keyboardTakesRoom() }
         val fonts = LocalFontFamilyResolver.current
         var ready by remember { mutableStateOf(false) }
         // before the first screen: a text already laid out with boxes would keep them
@@ -190,3 +193,5 @@ internal fun WebRoot() {
         }
     }
 }
+
+private fun keyboardTakesRoom() { js("if (navigator.virtualKeyboard) navigator.virtualKeyboard.overlaysContent = false") }
