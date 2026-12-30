@@ -69,7 +69,8 @@ Twenty-three maps (`Maps.all`, `MapLayout`) are built from reusable pieces (`Ter
 - **Line of sight is height-aware** (eye height 1.5"): walls always block, raised ground above the sight line blocks.
 - **Trenches (Scenario IX):** trench sections are open ground that counts only for **Trench Raider** (3 VP): a section of at least 6 cells wholly within 8" of the enemy Deployment Zone is captured while you have a model in it and no enemy is within 1". Checked after every activation and at the end of the game. Maps without trench sections (all but Trench Line) offer no Trench Raider. Trench walls give no cover here.
 - Pathing uses movement cost, not step count. Routes with fewer risky steps win ties.
-Not modelled: jumping gaps, climbing during a charge, the Cover rule for trench walls.
+- **Charge over obstacles** (MOVE-28, Rulebook p.18): beside the clear Charge, or alone when there is none, `Action.Charge(rough = true)` goes by the shortest route that may climb, jump, jump down and cross Dangerous ground (`roughPlan`), when that is shorter. It walks as a Move does: Climb, Jump and Dangerous rolls, falls and mines, and a failed roll ends the Activation. Not for FLYING models, Commands, Target of Wrath or the Temporal Assassin's double strike; it does not wrap round its target. The AI weighs the clear Charge's worth by the chance of the rolls, less what a failure costs.
+Not modelled: the Cover rule for trench walls.
 - Calculator: a **Diving Charge** chip adds the +1 die.
 
 ## Play against the AI (terminal)
@@ -303,10 +304,10 @@ Models move, dash, retreat and charge through friendly models, but cannot stop o
 
 Comprehensive Rules, Charge Moves: a charging model must stop as soon as it touches its target, *unless carrying on with its move allows it to stay in contact with the target and finish within 1" of any other enemy models*. The engine implements this as an optional last stage of a Charge:
 
-1. The Charge Bonus is rolled and the model walks the shortest route to first contact (`chargePlan`, unchanged: no climbs, no Dangerous ground, never within 1" of another enemy before contact).
+1. The Charge Bonus is rolled and the model walks the shortest route to first contact (`chargePlan`: no climbs, no Dangerous ground, never within 1" of another enemy before contact).
 2. If the roll covered the whole route and there is movement to spare (`total - plan.cost`, so standing-up halving, Machine Armour D3 and Shock Charge all apply), `GameState.chargeWraps` lists every cell reachable from the contact cell with that spare movement where the model still touches the target and also touches at least one other enemy. Every step of the path stays in contact with the target. Passing within 1" of other enemies on the way is allowed (the interposing-enemy limit applies only before contact). Difficult ground costs double; climbs, drops of 3" or more and Dangerous ground are left out, as for the rest of a charge; a model or wall in a cell blocks it, and the model never finishes on a friend.
 3. The side's chooser decides (`BloodChooser.chargeWrap`): the AI wraps when its best melee prospects there, less the exposure to the extra enemies, beat staying at first contact; a human gets `Prompt.ChargeWrap` (tap a highlighted cell, or "Stay here"). Without a prompt (tests, `blessingPrompts = false`) the model stops at first contact as before.
-4. The move is one animated travel (`Motion.Travel`, kind "charge"); the log notes "then circles to x,y". Diving Charges and flying models do not wrap.
+4. The move is one animated travel (`Motion.Travel`, kind "charge"); the log notes "then circles to x,y". Diving Charges, Charges over obstacles (MOVE-28) and flying models do not wrap.
 
 Tests: `ChargeWrapTest`.
 
