@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import tc.engine.play.BaseContacts
 import tc.engine.play.BaseSpot
 import tc.engine.play.DragSnap
 import tc.engine.play.FxPose
@@ -96,7 +97,13 @@ internal fun rangeOf(p: Preview): RangeDraw? = if (p.reach.isEmpty()) null else 
 internal fun blockedClimbs(p: Prompt.PickAction, dashOn: Boolean): Map<Pos, String> = if (dashOn) p.reach.dashBlocked else p.reach.moveBlocked
 
 /** The path being laid, for both views: the model whose ghosts stand on it, the ladders on its line and the ruler's words. */
-internal class PathDraw(val model: ModelView, val path: GhostPath, board: Board) {
+internal class PathDraw(val model: ModelView, val path: GhostPath, board: Board, models: List<ModelView> = emptyList()) {
+    /** APP-292: where the ghost under the finger, else the last one, touches a base or terrain; none when it is out of reach. */
+    val contacts: List<Pt> by lazy {
+        val i = path.held ?: path.ghosts.lastIndex
+        val g = path.ghosts.getOrNull(i)?.takeIf { path.held != null || i < path.good } ?: return@lazy emptyList()
+        BaseContacts.of(board, models, model.id, g, model.baseMm, model.heightMm)
+    }
     val cells: List<Pos> = path.view?.let { v -> FxPose.stretches(v.line).map { it.first }.fold(ArrayList<Pos>()) { l, p -> if (l.lastOrNull() != p) l += p; l } } ?: emptyList()
     val ladders: List<Pair<Pos, Pos>> = board.laddersOn(cells)
     /** "5.6 of 8 · height 3"" (APP-205: where the last ghost in reach would stand), and for a Dash that still has its roll to make "Dash (Risky 72%) · 5.6 of 6 · height 0"". */
@@ -180,8 +187,21 @@ internal fun DrawScope.climbMark(o: Offset, k: Float) {
     drawLine(P.crimson, o + Offset(-k, k), o + Offset(k, -k), k * 0.4f)
 }
 
+/** APP-292: the X where a ghost base touches a base or terrain, bone with a dark edge; [k]: half its size in pixels. */
+internal fun DrawScope.contactMark(o: Offset, k: Float) {
+    for ((ink, w) in listOf(Color.Black.copy(alpha = 0.7f) to k * 0.85f, P.bone to k * 0.45f)) {
+        drawLine(ink, o + Offset(-k, -k), o + Offset(k, k), w)
+        drawLine(ink, o + Offset(-k, k), o + Offset(k, -k), w)
+    }
+}
+
+/** The marks of [at] on the 2D map (`c` pixels to the inch), about 0.12" to each side and never under [least] pixels. */
+internal fun DrawScope.contactMarks(at: List<Pt>, c: Float, least: Float) {
+    for (p in at) contactMark(p.inches() * c, maxOf(c * 0.12f, least))
+}
+
 /** The 2D path: the range left round the last ghost, the movement line and the ghosts themselves (the model's token at half strength). */
-internal fun DrawScope.drawGhostPath(d: PathDraw, ring: Path?, c: Float, paint: TextPen) {
+internal fun DrawScope.drawGhostPath(d: PathDraw, ring: Path?, c: Float, paint: TextPen, leastMark: Float = 0f) {
     if (ring != null) drawRange(RangeArea(Overlay.PICKED, d.path.ring), ring, c)
     d.circle?.let { (at, r) -> drawCircle(P.gold.copy(alpha = 0.8f), r * c, at * c, style = Stroke(c * 0.04f)) }
     val w = c * 0.09f; val v = d.path.view
@@ -199,6 +219,7 @@ internal fun DrawScope.drawGhostPath(d: PathDraw, ring: Path?, c: Float, paint: 
     }
     for ((a, b) in d.ladders) ladderMark(Offset((a.x + b.x + 1) * c / 2, (a.y + b.y + 1) * c / 2), c * 0.3f)
     d.path.ghosts.forEachIndexed { i, g -> ghostToken(d.model, g.inches() * c, c, paint, d.path.held == null && i >= d.path.good) }
+    contactMarks(d.contacts, c, leastMark)
 }
 
 /** The model's own token at about half strength where a ghost stands, in red when it cannot be reached. */

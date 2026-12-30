@@ -159,6 +159,8 @@ internal fun HdBoardPane(
     range: RangeDraw? = null, path: PathDraw? = null,
     /** APP-252: the ghost of the model a place is being chosen for. */
     place: PlaceDraw? = null,
+    /** APP-292: where the dragged ghost base of a Retreat touches a base or terrain. */
+    touching: List<tc.engine.sim.Pt> = emptyList(),
     /** APP-96: the models that show a ✔ over them (placed in this deployment). */
     marks: Set<Int> = emptySet(),
     /** APP-169: the aura rings to draw on the ground (empty: none). */
@@ -258,6 +260,10 @@ internal fun HdBoardPane(
     val rings = remember(board, ringKey) {
         scoreAreas(board, view.objectives, view.objectiveOwners, view.sectionOwners).map { a -> ownerColour(a.owner).let { TableRenderer.ObjectiveRing(a.area, it.red, it.green, it.blue, a.owner >= 0) } }
     }
+    // APP-292: the see-through figure where a Charge would end
+    val routeGhost = remember(route?.ghost, route?.model, board) {
+        route?.ghost?.let { g -> route.model?.let { m -> TableSprites.standee(PathDraw.GHOST_ID, board, g.x / 100.0, g.y / 100.0, m.baseMm, m.heightMm, g.up) } }
+    }
     // push what is shown to the 3D scene after every composition (each call is cheap when nothing changed)
     sheets.arrived   // APP-120: read here, so that art that comes later is put up
     SideEffect {
@@ -273,6 +279,7 @@ internal fun HdBoardPane(
             renderer.setMotion(fx, fxStart, view, board)
             renderer.setModels(view.models, view.activeId, board)
             if (place != null) renderer.setGhosts(place.model.id, listOf(place.standee), if (place.lost) 0 else Int.MAX_VALUE, place.model)
+            else if (path == null && routeGhost != null) renderer.setGhosts(route?.model?.id, listOf(routeGhost), Int.MAX_VALUE)
             else renderer.setGhosts(path?.model?.id, path?.standees.orEmpty(), if (path == null || path.path.held != null) Int.MAX_VALUE else path.path.good)
             renderer.setRanges(range?.areas to path?.path?.ring, hdRanges(range, path), board)
             renderer.setBlast(blastShape, SideColors.side(view.models.firstOrNull { it.id == view.activeId }?.mine ?: true).let { floatArrayOf(it.red, it.green, it.blue) }, board)
@@ -734,7 +741,7 @@ internal fun HdBoardPane(
             runCatching { renderer.setEye(eye, eyeOf); renderer.setCamera(cam3) }
             // APP-285: nor while a shot is followed: that picture is taken from the shot, and these places are the table camera's
             val flat = eye == null && !following
-            if (flat) drawHdOverlay(cam3, board, view, overlays, attackable, armedTarget, route, drag, cover, fx, FxTiming.actionT(clock.at(fx, fxStart), fx?.startAt ?: 0f), pops, popNow, range, path, marks, auras, blast?.hits.orEmpty(), targets, insets, cut, place)
+            if (flat) drawHdOverlay(cam3, board, view, overlays, attackable, armedTarget, route, drag, cover, fx, FxTiming.actionT(clock.at(fx, fxStart), fx?.startAt ?: 0f), pops, popNow, range, path, marks, auras, blast?.hits.orEmpty(), targets, insets, cut, place, touching, routeGhost)
             // APP-73, APP-93: nothing is drawn for an action until its dice are done
             val t = clock.at(fx, fxStart)
             if (flat && fx != null && t < 1f && t >= fx.startAt) drawTableFx(cam3, board, view, fx, FxTiming.actionT(t, fx.startAt))
@@ -833,6 +840,8 @@ private fun DrawScope.drawHdOverlay(
     cut: HeightCut = HeightCut.NONE,
     /** APP-252: the ghost of the model a place is being chosen for. */
     place: PlaceDraw? = null,
+    /** APP-292: the Retreat ghost's marks, and the standing figure of a Charge's ghost. */
+    touching: List<tc.engine.sim.Pt> = emptyList(), routeGhost: tc.engine.play.Standee? = null,
 ) {
     val w = size.width.toDouble(); val h = size.height.toDouble()
     val hidden = targets?.hide.orEmpty()
@@ -874,6 +883,7 @@ private fun DrawScope.drawHdOverlay(
         for (m in view.models) if (m.alive && m.pos.x >= 0 && m.id != moving) held(m.atX, m.atY, m.pos, stand(m), SideColors.of(m))
         path?.let { d -> d.path.ghosts.forEachIndexed { i, g -> d.standees.getOrNull(i)?.let { st -> g.inches().let { held(it.x, it.y, Pos(floor(it.x).toInt(), floor(it.y).toInt(), g.up), st.foot.y, P.gold) } } } }
         place?.let { held(it.at.x, it.at.y, it.at.to, it.standee.foot.y, if (it.lost) P.crimson else P.gold) }
+        routeGhost?.let { st -> route?.ghost?.inches()?.let { held(it.x, it.y, Pos(floor(it.x).toInt(), floor(it.y).toInt(), route.ghost.up), st.foot.y, P.gold) } }
     }
     // APP-169: aura rings on the ground round their sources (hidden while an action plays, as the cover marks are); the glyph sits where the ring is lowest on the screen, nearest the camera
     if ((fx == null || fxT >= 1f) && auras.isNotEmpty()) {
@@ -1046,6 +1056,20 @@ private fun DrawScope.drawHdOverlay(
         for (p in range.points) onGround(p.inches())?.let { drawCircle(P.amber.copy(alpha = 0.8f), 2.dp.toPx(), it) }
         for (p in range.climbs) onGround(p.inches())?.let { climbMark(it, 5.dp.toPx()) }
     }
+    // APP-292: the X marks on a ghost's rim, at the height its feet stand at
+    fun marksAt(at: List<tc.engine.sim.Pt>, feet: Double) {
+        for (p in at) {
+            val x = p.x / 100.0; val z = p.y / 100.0; val y = feet + 0.05
+            val o = pt(x, y, z) ?: continue
+            val wide = maxOf(pt(x + 0.12, y, z)?.let { (it - o).getDistance() } ?: 0f, pt(x, y, z + 0.12)?.let { (it - o).getDistance() } ?: 0f)
+            contactMark(o, maxOf(wide, 4.dp.toPx()))
+        }
+    }
+    fun feetOf(g: tc.engine.sim.Pt) = if (board.inBounds(g.cell)) stand(g.cell) else 0.0
+    if (route?.ghost != null && route.model != null) {
+        round(route.ghost.inches(), Geometry.radius(route.model.baseMm))?.let { drawPath(it, P.gold, style = Stroke(1.5.dp.toPx())) }
+        marksAt(route.contacts, feetOf(route.ghost))
+    }
     if (path != null) {
         path.circle?.let { (at, r) -> round(at, r.toDouble())?.let { drawPath(it, P.gold.copy(alpha = 0.8f), style = Stroke(1.5.dp.toPx())) } }
         val line = path.ground.mapNotNull { pt(it.x, it.y + 0.08, it.z) }
@@ -1060,6 +1084,7 @@ private fun DrawScope.drawHdOverlay(
         path.path.ghosts.forEachIndexed { i, g ->
             round(g.inches(), Geometry.radius(path.model.baseMm))?.let { drawPath(it, if (lost && i >= path.path.good) P.crimson else P.gold, style = Stroke(1.5.dp.toPx())) }
         }
+        path.path.ghosts.getOrNull(path.path.held ?: path.path.ghosts.lastIndex)?.let { marksAt(path.contacts, feetOf(it)) }
         for ((a, b) in path.ladders) ladderAt(a, b)
         drawPathLabels(path, TextPen(bold = false, centred = false), { onGround(it) }) { onGround(it, Geometry.eyeHeight(path.model.baseMm, path.model.heightMm) + 0.7) }
     }
@@ -1096,6 +1121,7 @@ private fun DrawScope.drawHdOverlay(
         val p0 = from?.let { pt(it.atX.toDouble(), stand(it) + 0.04, it.atY.toDouble()) }; val p1 = pt(g.x.toDouble(), gy, g.y.toDouble())
         if (p0 != null && p1 != null) drawLine(P.gold.copy(alpha = 0.8f), p0, p1, 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 6f)))
         for ((a, b) in g.ladders) ladderAt(a, b)
+        if (drag.startOk == null) marksAt(touching, stand(g.to))
         if (drag.startOk == null) pt(g.x.toDouble(), gy + 1.9, g.y.toDouble())?.let { rulerLabel(dragRuler(board, g, from), it, TextPen(bold = false, centred = false)) }
     }
 

@@ -52,3 +52,14 @@ Commit: `APP: APP-292 an X where the ghost base touches a base or terrain`
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (PC thread, secondary account) | 2026-12-30T14:47:00-05:00 | 2026-12-30T15:45:55-05:00 | 58m | 19ead271, 16562328 | done; stale check: small drift |
+
+## Outcome (2026-12-30)
+
+**Intent.** A small X on the ghost base of a Move, Dash, Retreat or Charge where it would touch another base or a terrain piece.
+
+**Applied solution.** `BaseContacts` (engine/play) works the points out from the view and the board; `contactMark` draws them in both views. A Retreat tap lays a ghost, and a Charge has a ghost where it would end (`Option.endsAt`, protocol 43).
+
+**Different from the plan.** Cells the base reaches into are not left out: a base may overhang the foot of a 3" trench wall, and leaving those cells out marked the wall's neighbours instead of the wall.
+
+**Checked.** 2D and 3D in the emulator (a ghost against a trench wall beside a friend). The Charge ghost's drawing was looked at with a throwaway build that placed it by hand, not in a real Charge; its end point is covered by tests. No app test covers the armed Charge's ghost.

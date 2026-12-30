@@ -53,6 +53,23 @@ class PathLayerTest {
         assertTrue("$asked questions", asked <= 6)
     }
 
+    /** APP-292: the marks are those of the ghost under the finger, else of the last one; none when it is lost. */
+    @Test fun contactsAreThoseOfTheHeldGhostElseTheLast() {
+        val board = tc.engine.sim.Board(12, 12, List(144) { if (it % 12 == 7) tc.engine.sim.Terrain.WALL else tc.engine.sim.Terrain.OPEN })
+        val me = tc.engine.play.ModelView(0, 'A', "me", true, tc.engine.sim.Pos(2, 5), tc.engine.sim.Status.ACTIVE, 0, 6, false, 10)
+        val wall = Pt(631, 550); val open = Pt(300, 300)
+        // as a Dash every ghost after the first is out of reach
+        val ghosts = tc.engine.play.GhostPaths({ p, dash -> (reply(Query.Path(p, dash, false)) as Reply.Path).path!!.copy(far = p.indices.map { dash && it > 0 }) }, { _, _ -> emptyList() })
+        fun of(path: GhostPath) = PathDraw(me, path, board).contacts
+        val one = ghosts.tap(null, wall, false)!!
+        assertEquals(listOf(Pt(680, 550)), of(one))
+        assertEquals("the last ghost", emptyList<Pt>(), of(ghosts.tap(one, open, false)!!))
+        val two = ghosts.tap(ghosts.tap(null, open, false), wall, false)!!
+        assertEquals(listOf(Pt(680, 550)), of(two))
+        assertEquals("lost", emptyList<Pt>(), of(ghosts.switchTo(two, true)!!))
+        assertEquals("held", listOf(Pt(680, 550)), of(ghosts.drag(two, 0, wall)))
+    }
+
     @Test fun anotherPromptDropsWhatIsBeingLaid() {
         layer.lay({ tap(null, Pt(100, 100), false) }) { path = it }
         layer.reset()

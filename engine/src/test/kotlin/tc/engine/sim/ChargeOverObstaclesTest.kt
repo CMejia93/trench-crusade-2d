@@ -45,6 +45,15 @@ class ChargeOverObstaclesTest {
         assertTrue(won.near(won.models[0], won.models[1])); assertTrue(!won.act.ended, "and it may Fight"); assertTrue(won.models[0].chargedThisTurn)
     }
 
+    @Test fun `APP-292 - the ghost of a Charge stands where the model ends with a full Charge Bonus, plain and over obstacles (Rulebook p18)`() {
+        for ((at, action) in listOf<Pair<(Int, Int) -> Pair<Terrain, Int>, Action.Charge>>({ _: Int, _: Int -> Terrain.OPEN to 0 } to clear, wall to rough)) {
+            val g = duel(x = 8, at = at); val m = g.models[0]
+            val end = assertNotNull(g.standAt(assertNotNull(g.plan(action.rough)).cells.last(), m, g.models[1].at))
+            g.apply(action, dice(6, 6, 6))
+            assertEquals(end, m.at)
+        }
+    }
+
     @Test fun `with a way round the wire both are offered, and a failed roll in it is an Injury Roll (Rulebook p18, p25)`() {
         val g = duel(at = wire)
         assertEquals(setOf(clear, rough), g.charges().toSet())

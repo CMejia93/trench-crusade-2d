@@ -211,6 +211,8 @@ import kotlin.concurrent.Volatile
     val autoShots: List<String> = emptyList(),
     /** APP-167: a ranged attack's gap in inches, measured as the attack measures it (base to base, or from the gun of a battery), and whether it is at Long Range (beyond half the weapon's range, unless something removes it). Null for any other option. */
     val gap: Double? = null, val longRange: Boolean = false, val weaponRange: Int? = null,
+    /** APP-292: Charges only: where the model would stand if the Charge Bonus covers the whole [route]. */
+    val endsAt: tc.engine.sim.Pt? = null,
 )
 
 /**
@@ -2629,7 +2631,7 @@ class InteractiveSession(
                 val o = opt(it, Tr.t("prompt.needs", "what" to what, "v" to glyph(t), "v2" to t.def.name, "also" to also, "v3" to (plan?.cost)) + (if (it.dive) Tr.t("prompt.risky_roll") else "") + (if (g.willEvade(m, t, it.rough)) Tr.t("prompt.may_evade") else "") + plan?.let { p -> (if (it.rough) hazardNotes(g, m, p) else mineNotes(g, m, p)).joinToString("") { n -> ", $n" } }.orEmpty(), best, t, charged = true, dive = it.dive)
                 if (plan == null) o else {
                     val tests = g.chargeTests(m, t, it.dive, it.rough).map { (l, c) -> TestView(tc.engine.sim.RollText.title(l), c, g.explainTest(m, l)) }
-                    o.copy(route = plan.cells, routeSplit = g.chargeSplit(m, plan), need = plan.need, chance = g.chargeOdds(m, t, plan), tests = tests,
+                    o.copy(route = plan.cells, endsAt = g.standAt(plan.cells.last(), m, t.at), routeSplit = g.chargeSplit(m, plan), need = plan.need, chance = g.chargeOdds(m, t, plan), tests = tests,
                         explain = listOf(g.explainCharge(m, plan, t)) + o.explain + tests.mapNotNull { tv -> tv.explain })
                 }
             }
