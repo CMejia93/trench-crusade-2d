@@ -217,6 +217,25 @@ class Board(
     /** The terrain feature a cell belongs to, or null for bare ground. */
     fun featureAt(p: Pos): TerrainFeature? = if (!inBounds(p)) null else (if (p.up == 0) featureIdx[p.y * width + p.x] else deckFeature[p] ?: -1).let { if (it < 0) null else features[it] }
     fun feature(id: String): TerrainFeature? = byId[id]
+    /**
+     * APP-280: the cells inside a building, each with its piece: at ground level, within a ruined building or a tower that has walls along all four sides. A doorway or a
+     * breach in the outer wall is not inside, nor is anything of a corner ruin or a gantry. For the drawing only ([tc.engine.play.HeightCut]): no rule reads it.
+     */
+    val indoors: Map<Pos, TerrainFeature> by lazy {
+        val out = HashMap<Pos, TerrainFeature>()
+        for (f in features) {
+            if (f.kind != FeatureKind.RUINED_BUILDING && f.kind != FeatureKind.TOWER) continue
+            val own = f.cells.filterTo(HashSet()) { it.up == 0 && inBounds(it) }
+            if (own.isEmpty()) continue
+            fun wall(p: Pos) = p in own && (lookAt(p) == Look.MASONRY || at(p) == Terrain.WALL)
+            val x0 = own.minOf { it.x }; val x1 = own.maxOf { it.x }; val y0 = own.minOf { it.y }; val y1 = own.maxOf { it.y }
+            // at least a third of each side: halls have wide doors, a gantry has no wall on one side
+            val sides = listOf((x0..x1).map { Pos(it, y0) }, (x0..x1).map { Pos(it, y1) }, (y0..y1).map { Pos(x0, it) }, (y0..y1).map { Pos(x1, it) })
+            if (sides.any { side -> side.count(::wall) * 3 < side.size }) continue
+            for (p in own) if (!wall(p) && p.step(0, -1) in own && p.step(1, 0) in own && p.step(0, 1) in own && p.step(-1, 0) in own) out[p] = f
+        }
+        out
+    }
     /** True when a Smoke overlay covers the cell. */
     fun isSmoke(p: Pos): Boolean = inBounds(p) && smokeAt[p.y * width + p.x]
     val hasSmoke: Boolean by lazy { smokeAt.any { it } }
