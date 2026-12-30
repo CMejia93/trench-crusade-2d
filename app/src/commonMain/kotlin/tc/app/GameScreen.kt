@@ -1040,7 +1040,6 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     val asked = remember { arrayOfNulls<Prompt>(1) }
     val theirTurn = remember { booleanArrayOf(true) }
     val activation = remember { arrayOfNulls<Pair<Int, Int>>(1) }   // APP-253: the last Activation of yours the camera went to: its number and its model
-    val stoodOn = remember { arrayOfNulls<Int>(1) }                 // APP-253: the model the camera was locked on just before
     val lastSeen = remember { intArrayOf(-1, -1) }   // APP-187: the Turn and the Activation at your last choice (with animations off nothing plays that would set `theirTurn`)
     val spellMoved = remember { booleanArrayOf(false) }              // APP-268: a spell of yours has asked where its model goes
     LaunchedEffect(play?.fx?.id) { play?.fx?.let { if (it.byAi && !it.reaction) theirTurn[0] = true } }
@@ -1053,15 +1052,15 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         if (prompt is Prompt.ChooseCell && prompt.card.spellMove) spellMoved[0] = true
         if (prompt is Prompt.PickModel) spellMoved[0] = false
         if (prompt is Prompt.PickModel || prompt is Prompt.PickAction) { theirTurn[0] = false; lastSeen[0] = view.turn; lastSeen[1] = view.activationNo }
-        // APP-253: an Activation of yours starts: the camera goes to its model once, unless it is there already;
+        // APP-253: an Activation of yours starts: the camera goes to its model once;
         // APP-268: and to where it now stands after a spell that moved it, which no walk shows
         if (prompt is Prompt.PickAction) {
-            val now = view.activationNo to prompt.active.id; val starts = CameraFocus.starts(now, activation[0], stoodOn[0])
+            val now = view.activationNo to prompt.active.id; val starts = CameraFocus.starts(now, activation[0])
             activation[0] = now
             val landed = spellMoved[0]; spellMoved[0] = false
             if ((starts || landed) && Settings.cameraFollow) view.model(prompt.active.id)?.takeIf { it.pos.x >= 0 }?.let {
-                // APP-279: after ▶ Activate the camera goes back to the unit at your zoom
-                if (starts && before is Prompt.PickModel) cam.pick(it) else cam.show(tc.engine.play.CameraDirector.forPrompt(it))
+                // APP-279, APP-291: at your zoom, also for your last unit, which activates by itself with no choice before it
+                if (starts) cam.pick(it) else cam.show(tc.engine.play.CameraDirector.forPrompt(it))
             }
         }
         if (!go) return@LaunchedEffect
@@ -1106,7 +1105,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     // APP-237: the model the camera stays on; ⤢ and ⟲ free it until the next pick or the next action
     val lastLock = remember { arrayOfNulls<Int>(1) }
     val lockId = if (!Settings.cameraFollow) null else lockOn(play?.fx, prompt, lastLock[0])
-    SideEffect { lastLock[0] = lockId; cam.locked = lockId != null; if (prompt !is Prompt.PickAction) stoodOn[0] = lockId?.takeIf { !cam.freed } }
+    SideEffect { lastLock[0] = lockId; cam.locked = lockId != null }
     LaunchedEffect(prompt, previewId) { if (prompt is Prompt.PickModel || prompt is Prompt.PickAction) cam.freed = false }
     val lastFx = remember { arrayOfNulls<Fx>(1) }
     LaunchedEffect(look) { look?.let { l -> if (Settings.cameraFollow) tc.engine.play.CameraDirector.forRoll(l, view)?.let { cam.show(it) } } }   // APP-253

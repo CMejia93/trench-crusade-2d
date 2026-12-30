@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ApplicationProvider
 import org.junit.After
@@ -247,4 +248,56 @@ class CameraFirstTest {
 
     @Test fun theCameraStaysOnTheCasterAndGoesWhereItLands() = leftHandPath(true)
     @Test fun withTheCameraOptionOffASpellOnTheCasterMovesNothing() = leftHandPath(false)
+
+    /** APP-291: your last unit left activates by itself, with no choice before it; the camera still brings it to the middle once, at your zoom. */
+    private fun lastUnit(units: List<String>, follow: Boolean) {
+        Settings.setCameraFollow(follow)
+        val s = InteractiveSession(Holder.data, Warband("You", units), Warband("AI", listOf("yuzbasi", "janissary")), Scenario.I, 18L, 0, manualDeploy = false)
+        s.pace = 0.0; s.endPauseMs = 0; session = s
+        s.start()
+        until("your choice") { s.prompt !is Prompt.Starting && s.prompt !is Prompt.Watching }
+        show(s)
+        fun settle() { repeat(4) { run(600) }; until("the camera is still") { run(600); !rule.runOnUiThread { keep.focus!!.moving!!() } } }
+        fun drag() { rule.onNodeWithTag("game.root").performTouchInput { down(center); moveBy(Offset(150f, 120f)); moveBy(Offset(150f, 200f)); up() }; settle() }
+        fun cell() = rule.runOnUiThread { val at = keep.focus!!.spot!!; at(tc.engine.sim.Pos(11, 11))!!.first - at(tc.engine.sim.Pos(10, 11))!!.first }
+        /** In the middle across, or as near as the 2D map goes: with the table's edge at the side of the screen. */
+        fun middle(id: Int): Boolean {
+            val width = rule.onNodeWithTag("game.root").fetchSemanticsNode().boundsInRoot.width
+            val x = rule.runOnUiThread { keep.focus!!.project!!(listOf(id)).single().first }
+            val (left, next, right) = rule.runOnUiThread { listOf(0, 1, s.state.board.width - 1).map { keep.focus!!.spot!!(tc.engine.sim.Pos(it, 0))!!.first } }
+            val half = (next - left) / 2
+            return kotlin.math.abs(x - width / 2) < 2f || x < width / 2 && kotlin.math.abs(left - half) < 2f || x > width / 2 && kotlin.math.abs(right + half - width) < 2f
+        }
+        // every unit of yours but the last one: chosen by hand, then ended with the map dragged away
+        val done = mutableSetOf<Int>(); var zoom = 0f
+        fun end() {
+            val cur = s.prompt as Prompt.PickAction
+            done += cur.active.id
+            rule.onNodeWithTag("game.root").performMouseInput { moveTo(center); scroll(-2f) }; drag()
+            zoom = cell()
+            rule.runOnUiThread { s.endActivation() }
+            until("what comes next") { run(200); s.prompt !== cur && (s.prompt is Prompt.PickModel || s.prompt is Prompt.PickAction) }
+        }
+        repeat(units.size - 1) {
+            val pick = s.prompt as Prompt.PickModel
+            rule.runOnUiThread { s.chooseModel(pick.candidates.first()) }
+            until("activated") { run(200); s.prompt is Prompt.PickAction }
+            settle(); end()
+        }
+        if (units.size == 1) { settle(); end() }
+        val last = (s.prompt as Prompt.PickAction).active.id   // no choice of a unit came before it
+        if (units.size > 1) assertFalse("the last one", last in done)
+        val was = centre()
+        settle()
+        if (!follow) { assertEquals("nothing moves by itself", was, centre()); return }
+        assertTrue("the last unit is in the middle: ${s.view.model(last)!!.let { Offset(it.atX, it.atY) }} at ${centre()}", middle(last))
+        assertEquals("at your zoom", zoom, cell(), 0.5f)
+        drag()
+        val free = centre(); run(1_000)
+        assertEquals("the camera stays yours", free, centre())
+    }
+
+    @Test fun theCameraGoesToTheLastUnitLeftToActivate() = lastUnit(listOf("lieutenant", "yeoman", "yeoman"), true)
+    @Test fun theCameraGoesToAWarbandOfOneEveryTurn() = lastUnit(listOf("lieutenant"), true)
+    @Test fun withTheCameraOptionOffTheLastUnitMovesNothing() = lastUnit(listOf("lieutenant", "yeoman", "yeoman"), false)
 }
