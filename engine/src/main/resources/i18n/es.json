@@ -3488,7 +3488,7 @@
  "ui.options.suffering.note": "Warbands de {faction} ({rule}): cuando tu modelo DEMONIC colocaría un marcador de sangre en un enemigo, puede tomar un marcador de pecado en su lugar.",
  "ui.options.suffering.sin": "Pecado",
  "ui.options.terrainByHeight": "Terreno por altura",
- "ui.options.terrainByHeight.note": "Con una unidad seleccionada, el terreno se muestra hasta 2\" por encima de ella y ahí queda cortado, para que muros y techos no la tapen. ▲ y ▼ muestran más o menos. Desactivado, siempre se ve todo el terreno y ▲ ▼ siguen funcionando. La línea de visión, la cobertura y el movimiento no cambian.",
+ "ui.options.terrainByHeight.note": "Se ve todo el terreno. Cuando una unidad está en un edificio o entra en uno, el terreno queda cortado 2\" por encima de ella, para que muros y techos no la tapen. ▲ y ▼ muestran más o menos. Desactivado, siempre se ve todo el terreno y ▲ ▼ siguen funcionando. La línea de visión, la cobertura y el movimiento no cambian.",
  "ui.options.timings": "Mostrar tiempos",
  "ui.options.timings.note": "A la izquierda de la partida: cuánto tardaron tus últimas acciones, desde tu toque hasta que la ficha se mueve y hasta tu próxima elección (para encontrar retrasos). Toca el recuadro para copiarlos.",
  "ui.options.unknownVersion": "desconocida",

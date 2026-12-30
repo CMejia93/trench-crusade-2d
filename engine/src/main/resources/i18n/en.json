@@ -3488,7 +3488,7 @@
  "ui.options.suffering.note": "{faction} warbands ({rule}): when your Demonic model would place a Blood Marker on an enemy it may take a Sin Marker instead.",
  "ui.options.suffering.sin": "Sin Marker",
  "ui.options.terrainByHeight": "Terrain by height",
- "ui.options.terrainByHeight.note": "With a unit selected, terrain shows up to 2\" above it and is sliced off flat there, so walls and roofs do not hide it. ▲ and ▼ show more or less. Switched off, all terrain always shows and ▲ ▼ still work. Line of sight, cover and movement do not change.",
+ "ui.options.terrainByHeight.note": "All terrain shows. When a unit is in a building or moves into one, the terrain is sliced off flat 2\" above it, so walls and roofs do not hide it. ▲ and ▼ show more or less. Switched off, all terrain always shows and ▲ ▼ still work. Line of sight, cover and movement do not change.",
  "ui.options.timings": "Show timings",
  "ui.options.timings.note": "At the left of the match screen: how long your last actions took, from your tap to the token moving and to your next choice (for finding lag). Tap the box to copy them.",
  "ui.options.unknownVersion": "unknown",
