@@ -16,6 +16,7 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 - **APP-282** [Sonnet]: the action bar gets 👁 (look from the active unit) and loses ⓘ, the movement button shows 👣 and ⚡ and lights the one that is on, and a tap on a unit shows its summary unless it acts on it. Plan: `docs/plans/2026-12-30-app-282-284-match-screen.md`.
 - **APP-283** [Opus] (⛓ waits for APP-282: same lines; one thread and pull request with APP-284): a top row (score, information, camera) and a bottom row (Turn, notifications, ☰ ↶) in the match, both orientations. Plan: `docs/plans/2026-12-30-app-282-284-match-screen.md`.
 - **APP-284** [Opus] (⛓ waits for APP-283: its rows; same thread): menus at the right and information at the left in landscape, bottom and top in portrait. Plan: `docs/plans/2026-12-30-app-282-284-match-screen.md`.
+- **APP-285** [Opus] (after APP-284: same files, other lines): in 3D a shot the camera follows flies at half speed until it lands, and a drag or a pinch moves the camera round it. Plan: `docs/plans/2026-12-30-app-285-slow-followed-shot.md`.
 - **APP-103** [Sonnet] (after the figures it matches): original faction emblems on the badges. Plan: `docs/plans/2026-12-18-app-103-faction-emblems.md`.
 
 ## Team decisions, optional and gated items (code threads skip these until Christian or the planner clears them)

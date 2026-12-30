@@ -13,7 +13,7 @@
 
 Add findings once, at the end of a task, with the other docs (05-code-conventions.md, "Writing the docs"), and re-read this file first. If a finding is already listed, add to that line instead of making a new one. Remove a finding only when it moves to 03, or when Christian or the planner drops it (say why in the commit message).
 
-Next free: APP-285, BUILDER-35, SIM-73, RULES-39, MOVE-28, SCENARIOS-41, BUILD-46, TEST-28, DOCS-19.
+Next free: APP-286, BUILDER-35, SIM-73, RULES-39, MOVE-28, SCENARIOS-41, BUILD-46, TEST-28, DOCS-19.
 
 ## Findings
 - **APP-270** (planning APP-269, read in `GameSpecials.commands`, not run): Hegemon's Will (Dirge of the Lost Hegemon p.17) lists every target and weapon of a Bereaved's Charge, Fight and Shoot as a way of its own, instead of the regular target row that APP-269 gives Slavemaster. Its Infection Marker comes off an enemy before the Command and spares the Command's target, so the target must be known first, or the marker taken after it is picked. Build on `commanded` once APP-269 is in.
