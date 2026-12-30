@@ -20,7 +20,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
-/** APP-281 (docs/plans/2026-12-29-app-281-developer-dice.md): a developer's dice in a match, automatic successes and chosen results. */
+/** APP-281 (docs/plans/archive/2026-12-29-app-281-developer-dice.md): a developer's dice in a match, automatic successes and chosen results. */
 class DeveloperDiceTest {
     private val data = GameData.loadBundled()
     private val mine = Warband("me", listOf("yuzbasi", "janissary", "azeb-skirmisher"))
