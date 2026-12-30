@@ -984,7 +984,7 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
             if (outcome == InjuryOutcome.DOWN) outcome = InjuryOutcome.MINOR_HIT
             al.sin += 2 * added
             val step = injuryStep(dice, mod, false, rolled)
-            emit("WRACK WITH PAIN - ${v.def.name}", m, null, listOf(step), when (outcome) { InjuryOutcome.OUT_OF_ACTION -> "OUT OF ACTION"; InjuryOutcome.MINOR_HIT -> "MINOR HIT"; else -> "NO EFFECT" }, if (outcome == InjuryOutcome.OUT_OF_ACTION) Tone.BAD else Tone.GOOD)
+            emit("WRACK WITH PAIN - ${v.def.name}", m, v, listOf(step), when (outcome) { InjuryOutcome.OUT_OF_ACTION -> "OUT OF ACTION"; InjuryOutcome.MINOR_HIT -> "MINOR HIT"; else -> "NO EFFECT" }, if (outcome == InjuryOutcome.OUT_OF_ACTION) Tone.BAD else Tone.GOOD)
             note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.wracks_with_injury_dice_sin", "m" to name(m), "v" to name(v), "added" to added, "v2" to (if (spent > 0) " " + Tr.t("log.specials.and_spent_blood_marker_s", "spent" to spent) else ""), "v3" to (2 * added), "sin" to al.sin))
             when (outcome) {
                 InjuryOutcome.MINOR_HIT -> { al.blood = minOf(6, al.blood + 1); note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.a_blood_marker_is_placed", "blood" to al.blood)) }

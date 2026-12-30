@@ -85,6 +85,19 @@ class DiceTimelineTest {
         assertEquals(450, walk.waitMs, "with no dice the action itself waits"); assertEquals(450, walk.skipTo(10)); assertNull(walk.skipTo(450))
     }
 
+    @Test fun `APP-288 the camera has time to reach the model injured and to come back`() {
+        fun span(vararg injury: Int) = RollSpan(7, listOf(2, 2), injury = injury.toSet())
+        for (pace in listOf(1.0, 0.25)) {
+            val (hit, hurt) = FxTiming.sequence(listOf(span(1)), pace, 450, 450).single().steps; val end = FxTiming.sequence(listOf(span(1)), pace, 450, 450).single().end
+            val pause = maxOf(450, (600 * pace).toInt())
+            assertEquals(hit.land + pause, hurt.start, "pace $pace"); assertEquals(hurt.land + pause, end, "pace $pace")
+            assertEquals(FxTiming.sequence(listOf(RollSpan(7, listOf(2, 2))), pace), FxTiming.sequence(listOf(span(1)), pace), "with no wait for the camera, as ever")
+        }
+        val two = FxTiming.sequence(listOf(span()), 0.25, 450, 450).single().steps
+        assertEquals(two[0].land + 150, two[1].start, "two rolls with no injury are not held apart")
+        assertEquals(460 + 450, FxTiming.sequence(listOf(RollSpan(7, listOf(2), injury = setOf(0))), 1.0, 0, 450).single().end, "an injury alone")
+    }
+
     @Test fun `the target shows its old state and stands until the dice are done and the blow lands`() {
         val a = mv(1, 0, 0); val b = mv(2, 1, 0, Status.DOWN)
         val view = ViewState.EMPTY.copy(models = listOf(a, b))
@@ -190,15 +203,19 @@ class DiceTimelineTest {
         assertEquals(plain.log.map { r -> r.title to r.steps.map { it.dice } }, led.log.map { r -> r.title to r.steps.map { it.dice } }, "the same dice")
         assertEquals(plain.history, led.history); assertEquals(plain.fx.map { it.motion }, led.fx.map { it.motion })
         assertTrue(plain.fx.all { it.leadMs == 0 })
-        fun at(f: Fx) = f.motion.actor to (f.motion as? Motion.Strike)?.target
+        fun at(f: Fx) = f.motion.actor to ((f.motion as? Motion.Strike)?.target ?: (f.motion as? Motion.Travel)?.target?.takeIf { it >= 0 })
         for ((i, f) in led.fx.withIndex()) {
             val p = plain.fx[i]
-            assertEquals(p.ms + f.leadMs, f.ms, f.text); assertEquals(p.actMs, f.actMs, f.text); assertEquals(p.diceMs, f.diceMs, f.text)
+            // APP-288: an Injury Roll on its own gives the camera time to go back; every other pause is long enough already
+            val back = f.diceMs - p.diceMs
+            assertTrue(back == 0 || back == 450 && f.beats.sumOf { it.steps.size } == 1 && led.rolls.getValue(f.rollIds.single()).steps.single().injury, "$back: ${f.text}")
+            assertEquals(p.ms + f.leadMs + back, f.ms, f.text); assertEquals(p.actMs, f.actMs, f.text)
             assertTrue(f.beats.flatMap { it.steps }.all { it.start >= f.leadMs }, "no beat before the lead: ${f.text}")
             near(f.waitMs.toFloat() / f.ms, f.startAt, f.text)
             if (f.motion is Motion.Activate) assertEquals(0, f.leadMs, "nothing rolls while a unit activates")
             else if (f.motion is Motion.Strike && i > 0 && at(led.fx[i - 1]) != at(f)) assertEquals(450, f.leadMs, "others to look at: ${led.fx[i - 1].text}, then ${f.text}")
-            if (f.motion is Motion.Travel && f.rollIds.isEmpty() && i > 0 && at(led.fx[i - 1]) == at(f)) assertEquals(0, f.leadMs, "the camera walks along: ${f.text}")
+            else if ((f.motion as? Motion.Travel)?.kind == "charge" && i > 0 && at(led.fx[i - 1]) != at(f)) assertEquals(450, f.leadMs, "APP-288, a Charge too: ${f.text}")
+            if (f.motion is Motion.Travel && at(f).second == null && f.rollIds.isEmpty() && i > 0 && at(led.fx[i - 1]) == at(f)) assertEquals(0, f.leadMs, "the camera walks along: ${f.text}")
         }
         assertTrue(led.fx.any { it.motion is Motion.Strike && it.byAi && it.leadMs > 0 } && led.fx.any { it.motion is Motion.Strike && !it.byAi && it.leadMs > 0 })
         assertTrue(play(0.0, dice = true, lead = 450).fx.isEmpty(), "with no animations there is no wait")
@@ -340,6 +357,30 @@ class DiceTimelineTest {
         assertEquals(listOf(0, 0), move(10, 5, lead = 450, cell = ledge).fx.map { it.leadMs }, "nor is a climb held up in the middle of the walk")
         val dash = move(10, 5, dash = true, lead = 450, cell = ledge)
         assertEquals(listOf(450, 0), dash.fx.map { it.leadMs }); assertEquals(450, dash.fx[0].beats.first().steps.first().start)
+    }
+
+    @Test fun `APP-288 a Charge names its target and waits for the camera, also one that falls short (Rulebook p18)`() {
+        for ((far, reaches) in listOf(12 to true, 17 to false)) {
+            val band = Warband("j", listOf("janissary")); val s = InteractiveSession(data, band, band, Scenario.I, 1L, 0, manualDeploy = false).noPause()
+            s.pace = 1.0; s.askBlessing = false; s.leadMs = 450
+            val g = s.state; g.board = tc.engine.sim.Board(30, 17, List(510) { open }, List(510) { 0 })
+            val m = g.models.first { it.side == 0 }; val foe = g.models.first { it.side == 1 }; m.pos = Pos(6, 8); foe.pos = Pos(far, 8)
+            g.startTurn(tc.engine.dice.SeededRng(1)); g.beginActivation(m)
+            val seen = ArrayList<Pair<Fx, ViewState>>()
+            s.fxListener = { f, _, v -> seen += f to v; s.skipFx(f.id) }; s.lookListener = { s.skipDice() }; s.diceListener = { s.skipDice() }
+            g.apply(Action.Charge(foe.id), tc.engine.dice.ScriptedRng(List(80) { 1 }))
+            val (f, v) = seen.single { (it.first.motion as? Motion.Travel)?.kind == "charge" }
+            assertEquals(foe.id, (f.motion as Motion.Travel).target); assertEquals(450, f.leadMs); assertEquals(450, f.waitMs)
+            assertEquals(far + 0.5, CameraDirector.forFx(f, v)!!.points.last().x, 0.01); assertEquals(reaches, m.pos.x >= far - 2, "at ${m.pos}")
+        }
+    }
+
+    @Test fun `APP-288 an action on a target waits for the camera with no dice too, a second one of the same action does not`() {
+        val band = Warband("j", listOf("janissary", "janissary")); val s = InteractiveSession(data, band, band, Scenario.I, 1L, 0, manualDeploy = false).noPause()
+        s.pace = 1.0; s.leadMs = 450; val g = s.state; val m = g.models.first { it.side == 0 }; val foe = g.models.first { it.side == 1 }
+        val leads = ArrayList<Int>(); s.fxListener = { f, _, _ -> leads += f.leadMs; s.skipFx(f.id) }
+        val curse = Motion.Special(m.id, "Curse", foe.id)
+        g.emitMotion(curse); g.emitMotion(curse); assertEquals(listOf(450, 0), leads)
     }
 
     @Test fun `APP-183 a move with no roll on the way stays one motion`() {

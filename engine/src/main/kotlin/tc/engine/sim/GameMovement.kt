@@ -1081,7 +1081,7 @@ private fun GameState.walkLegs(m: ModelState, via: List<Pt>, at: Pt, budget: Int
  * Rulebook p.19; a jump at the gap, p.20; DANGEROUS TERRAIN as it moves into it, p.25), so the way there is sent first, as a motion of its own ([part]).
  * A move with no such roll is one motion. [trail]: every cell walked so far, from the start.
  */
-internal class Walk(private val g: GameState, private val m: ModelState, private val kind: String) {
+internal class Walk(private val g: GameState, private val m: ModelState, private val kind: String, /** The model a Charge goes at. */ private val target: Int = -1) {
     val trail = arrayListOf(m.pos)
     /** The line walked since the last part sent. */
     private val pts = arrayListOf(m.at)
@@ -1108,7 +1108,7 @@ internal class Walk(private val g: GameState, private val m: ModelState, private
         val path = trail.drop(sent); val way = pts.toList()
         shown = trail.toList(); sent = trail.lastIndex
         pts.clear(); pts += m.at
-        g.emitMotion(Motion.Travel(m.id, path, kind, way, part = true))
+        g.emitMotion(Motion.Travel(m.id, path, kind, way, part = true, target = target))
     }
 
     /** The current leg is over, at its point [p] or short of it. */
@@ -1129,11 +1129,11 @@ internal class Walk(private val g: GameState, private val m: ModelState, private
 
     /** Sends the rest of the move. After a part there is always one more motion, even with no way left, so that the move is known to be over. */
     fun end() {
-        if (sent == 0) { if (trail.size > 1) g.emitMotion(Motion.Travel(m.id, trail, kind, pts)); return }
+        if (sent == 0) { if (trail.size > 1) g.emitMotion(Motion.Travel(m.id, trail, kind, pts, target = target)); return }
         if (trail.lastIndex < sent) {
             val path = shown.subList(trail.lastIndex, sent + 1).reversed()
-            g.emitMotion(Motion.Travel(m.id, path, kind, listOf(pts.first()) + path.drop(1).dropLast(1).map { Pt.centreOf(it) } + m.at, back = true))
-        } else g.emitMotion(Motion.Travel(m.id, trail.drop(sent), kind, if (pts.size > 1) pts else pts + pts))
+            g.emitMotion(Motion.Travel(m.id, path, kind, listOf(pts.first()) + path.drop(1).dropLast(1).map { Pt.centreOf(it) } + m.at, back = true, target = target))
+        } else g.emitMotion(Motion.Travel(m.id, trail.drop(sent), kind, if (pts.size > 1) pts else pts + pts, target = target))
     }
 
     /** The corners of the line [l] before and after the place on it nearest to [at]. */
@@ -1561,7 +1561,7 @@ internal fun GameState.doCharge(m: ModelState, declared: ModelState, declaredDiv
     var whole = true   // it went as far as the Charge Bonus let it
     if (route.isNotEmpty() && plan?.rough == true) {
         // MOVE-28 (Rulebook p.18): over obstacles it goes as a Move does, with its Risky rolls (Climb p.19, Jump p.20, Dangerous p.25), falls and mines
-        val walk = Walk(this, m, "charge")
+        val walk = Walk(this, m, "charge", t.id)
         holdLedges(rng) {
             try {
                 walkTrail(m, route, rng, walk)
@@ -1577,7 +1577,7 @@ internal fun GameState.doCharge(m: ModelState, declared: ModelState, declaredDiv
         if (touches && m.onTable) standAt(m.pos, m, t.at)?.let { m.at = it }
         reached = touches && m.status == Status.ACTIVE
         if (!whole) wrapNote = ""
-        if (walked.isNotEmpty()) emitMotion(Motion.Travel(m.id, listOf(start) + walked, "charge"))
+        if (walked.isNotEmpty()) emitMotion(Motion.Travel(m.id, listOf(start) + walked, "charge", target = t.id))
     }
     note(Tr.t("log.movement.move", "m" to name(m), "v" to (if (dive) Tr.t("log.movement.dives_at") else Tr.t("log.movement.charges")), "t" to name(t), "v2" to moveStat(m), "bonus" to bonus, "v3" to (if (reached) Tr.t("log.movement.reaches") else Tr.t("log.movement.falls_short")), "wrapNote" to wrapNote))
     if (reached && !hadLos) deed(m.side, "No Escape", m)

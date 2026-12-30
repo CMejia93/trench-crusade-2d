@@ -147,7 +147,14 @@ class RemoteSession private constructor(
     /** The host is waiting after an Activation ended. */
     override val pausing: Boolean get() = noteId != null && nanoTime() < noteUntil
     override fun skipFx(fxId: Int) { if (fxId == playing) playUntil = minOf(playUntil, clock()); send(ClientFrame.FxDone(fxId)) }
-    override fun holdFx(fxId: Int, extraMs: Int) { if (fxId == playing) playUntil += extraMs.coerceIn(0, HOLD_MAX_MS); send(ClientFrame.FxHold(fxId, extraMs)) }
+    /** [extraMs] is all it is held, so a later call adds only what is new (APP-288). */
+    override fun holdFx(fxId: Int, extraMs: Int) {
+        val ms = extraMs.coerceIn(0, HOLD_MAX_MS)
+        if (fxId == playing && ms > heldMs) { playUntil += ms - heldMs; heldMs = ms }
+        send(ClientFrame.FxHold(fxId, extraMs))
+    }
+    /** How long the animation [playing] has been held on top of its own time. */
+    @Volatile private var heldMs = 0
     override fun skipPause() { noteId?.let { send(ClientFrame.NoteDone(it)) } }
     @Volatile private var playing = 0
     /** When the animations handed to the screen so far will have been played. */
@@ -309,7 +316,7 @@ class RemoteSession private constructor(
                 val l = fxListener
                 if (l == null) skipFx(f.fx.id)
                 else if (behind) { skipFx(f.fx.id); listener?.invoke(prompt) }
-                else { playing = f.fx.id; playUntil = maxOf(playUntil, clock()) + f.fx.ms; l(f.fx, prompt, view) }
+                else { playing = f.fx.id; heldMs = 0; playUntil = maxOf(playUntil, clock()) + f.fx.ms; l(f.fx, prompt, view) }
             }
             is HostFrame.EndNoteEvent -> {
                 if (f.watching) prompt = Prompt.Watching

@@ -48,6 +48,9 @@ data class ViewInsets(val left: Double = 0.0, val top: Double = 0.0, val right: 
     }
 }
 
+/** APP-288: a place the camera goes during an action: it sets off [from] ms in and should stand still [until] then, on the model [injured], or on all who take part (null). */
+data class CameraStop(val from: Int, val until: Int, val injured: Int? = null)
+
 /**
  * One set of framing rules for both views (APP-32, `docs/plans/2026-12-12-3d-camera-direction.md`): follow an action, frame an aim, a previewed
  * unit, or the active model's reach. The numbers are the 2D map's own, lifted unchanged; the 2D map turns a [Shot] into its zoom, the 3D view
@@ -63,8 +66,6 @@ object CameraDirector {
 
     /** APP-141: the view turns for an aim only when that shows the two models at least this much larger. */
     const val TURN_GAIN = 1.15
-    /** APP-99: how long the camera takes to reach the shooter of a long shot. */
-    const val SHOOTER_MS = 400
     /** APP-98: the inches round a model that a question is about. */
     const val AROUND = 5.0
     /** APP-141: a landing point is framed as a spot this many inches round. */
@@ -73,7 +74,7 @@ object CameraDirector {
     private fun cell(p: Pos) = (p.x + 0.5) to (p.y + 0.5)
     private fun point(m: ModelView) = FramePoint(m.atX.toDouble(), m.atY.toDouble(), Geometry.radius(m.baseMm), Geometry.bodyHeight(m.baseMm, m.heightMm))
 
-    /** Follow an action: a move frames its start and end, centred on the end; an attack or an ACTION with a target the middle of both; anything else the model. */
+    /** Follow an action: a move frames its start and end, centred on the end (APP-288: a Charge its target too); an attack or an ACTION with a target the middle of both; anything else the model. */
     fun forFx(fx: Fx, view: ViewState): Shot? {
         // APP-253: the camera is there before the dice roll
         val ms = if (fx.leadMs > 0) minOf(FxTiming.GLIDE_MS, fx.leadMs) else minOf(450, maxOf(0, fx.ms / 2))
@@ -88,7 +89,7 @@ object CameraDirector {
                 val d = cell(m.path.last()); val s = cell(m.path.first())
                 val body = model(m.actor)?.let { point(it) } ?: FramePoint(0.0, 0.0, SPOT, TableCamera.FRAME_HEIGHT)
                 Shot(d.first, d.second, Math.abs(s.first - d.first) + MARGIN, Math.abs(s.second - d.second) + MARGIN, ms,
-                    points = m.path.map { p -> cell(p).let { body.copy(x = it.first, z = it.second) } })
+                    points = m.path.map { p -> cell(p).let { body.copy(x = it.first, z = it.second) } } + listOfNotNull(model(m.target)?.takeIf { it.pos.x >= 0 }?.let { point(it) }))
             }
             is Motion.Strike -> { val a = if (m.fx.burstOnly) null else at(m.actor); val t = if (m.atPoint) m.landedAt?.let { cell(it) } else at(m.target)
                 if (a != null && t != null) mid(a, t).copy(points = if (m.atPoint) points(m.actor, -1) + FramePoint(t.first, t.second, SPOT, 0.0) else points(m.actor, m.target))
@@ -104,12 +105,45 @@ object CameraDirector {
         return when (on.size) { 0 -> null; 1 -> forPrompt(on[0]); else -> forAim(on[0], on[1]) }
     }
 
+    /** APP-288: whether the view may turn for this action's framing ([aimTurn]): it has a target of its own, like an aim. */
+    fun turns(fx: Fx): Boolean = when (val m = fx.motion) {
+        is Motion.Travel -> m.target >= 0
+        is Motion.Strike -> !m.fx.burstOnly && m.target != m.actor
+        is Motion.Special -> m.target >= 0 && m.target != m.actor
+        is Motion.Activate -> false
+    }
+
+    /**
+     * APP-288: where the camera goes while the dice of [fx] roll, in order: to both models (or as [forFx] says) before the first ones; for each Injury Roll to
+     * the model that takes it, and back to both for what follows. [rolls]: the rolls of [Fx.beats]. The camera goes along with a unit that [follows], and to no other.
+     */
+    fun stops(fx: Fx, rolls: List<tc.engine.sim.RollEvent>): List<CameraStop> {
+        val steps = fx.beats.flatMap { b ->
+            val e = rolls.firstOrNull { it.id == b.rollId }
+            b.steps.mapIndexedNotNull { i, s -> if (s.land <= s.start) null else s to e?.takeIf { it.steps.getOrNull(i)?.injury == true }?.let { it.targetId ?: it.actorId } }
+        }
+        if (steps.isEmpty()) return listOf(CameraStop(0, fx.waitMs))
+        if (follows(fx)) return listOf(CameraStop(0, steps[0].first.start))
+        val out = arrayListOf(CameraStop(0, steps[0].first.start, steps[0].second))
+        for ((a, b) in steps.zipWithNext()) if (a.second != b.second) out += CameraStop(a.first.land, b.first.start, b.second)
+        steps.last().let { (s, on) -> if (on != null && fx.actMs > 0) out += CameraStop(s.land, fx.waitMs) }
+        return out
+    }
+
+    /** APP-288: the moments of [fx] (ms) that wait until the camera stands still: the start of each dice step and of the action they hold back. */
+    fun gates(fx: Fx): List<Int> =
+        (fx.beats.flatMap { b -> b.steps.filter { it.land > it.start }.map { it.start } } + listOfNotNull(fx.waitMs.takeIf { it > 0 && fx.actMs > 0 })).distinct().sorted()
+
+    /** APP-288: what [stop] of [fx] shows. */
+    fun forStop(stop: CameraStop, fx: Fx, view: ViewState): Shot? =
+        stop.injured?.let { id -> view.models.firstOrNull { it.id == id && it.pos.x >= 0 } }?.let { forPrompt(it).copy(ms = FxTiming.GLIDE_MS) } ?: forFx(fx, view)?.let { if (stop.from > 0) it.copy(ms = FxTiming.GLIDE_MS) else it }
+
     /**
      * APP-194: whether the camera goes along with the unit of this action instead of framing it once: a move, Dash, Retreat or Evade of its own.
      * A Charge, a forced move, an attack and an ACTION keep [forFx]'s framing: others take part, or the unit stays where it is.
      */
     fun follows(fx: Fx): Boolean = (fx.motion as? Motion.Travel)?.kind in FOLLOWED
-    private val FOLLOWED = setOf("move", "dash", "retreat", "evade")
+    internal val FOLLOWED = setOf("move", "dash", "retreat", "evade")
 
     /** APP-194: where the unit [follows] is about is drawn (table inches) when its action is [t] of the way ([FxTiming.actionT]); null when it is not on the table. */
     fun followed(fx: Fx, view: ViewState, t: Float, board: tc.engine.sim.Board? = null): Pair<Float, Float>? =
@@ -167,9 +201,6 @@ object CameraDirector {
         val minY = points.minOf { it.y } + 0.5; val maxY = points.maxOf { it.y } + 0.5
         return Shot((minX + maxX) / 2, (minY + maxY) / 2, (maxX - minX) / 2 + MARGIN, (maxY - minY) / 2 + MARGIN, 400)
     }
-
-    /** APP-99: the shooter of a long shot, before the camera flies with it. */
-    fun forShooter(m: ModelView): Shot = Shot(m.atX.toDouble(), m.atY.toDouble(), SINGLE, SINGLE, SHOOTER_MS, single = true)
 
     /** APP-98: a question about one model ([CameraFocus]): it and the ground round it, a medium zoom. */
     fun forPrompt(m: ModelView): Shot = Shot(m.atX.toDouble(), m.atY.toDouble(), AROUND, AROUND, 400)

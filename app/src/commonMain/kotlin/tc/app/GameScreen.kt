@@ -64,7 +64,13 @@ private class ThisPrompt(val p: Prompt) { override fun equals(other: Any?) = oth
 
 /** An action's animation and when it started (APP-18): it is consumed when it ends, so nothing can replay it, and a board that appears
  *  while it plays resumes it ([tc.engine.play.FxTiming]). */
-private class FxPlay(val fx: Fx, val startedAt: Long)
+private class FxPlay(val fx: Fx, val startedAt: Long, /** How much longer than its own time it takes here (ms), as the game has to be told ([GameDriver.holdFx]). */ val held: Int = 0)
+
+/** APP-288: a roll with no animation that waits for the camera; [ended]: the game has been told to go on to its dice. */
+private class Looking(val of: tc.engine.play.RollLook) { var ended = false }
+/** APP-288: how long before its moment (ms) a dice step that has to wait for the camera is put off, and by how much at a time. */
+private const val GATE_AHEAD = 60L
+private const val GATE_STEP = 120L
 
 /** Whether the base of a model lies over a cell (a larger base also covers its neighbours). */
 private fun covers(m: tc.engine.play.ModelView, p: Pos): Boolean =
@@ -137,7 +143,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     // Why the last Activation ended (the engine's reason): shown over the map while the game waits, then for a moment more.
     var endNote by remember { mutableStateOf<EndNote?>(null) }
     // APP-253: the roll with no animation the camera is on its way to; its dice come once it is there
-    var look by remember { mutableStateOf<tc.engine.play.RollLook?>(null) }
+    var look by remember { mutableStateOf<Looking?>(null) }
     var looseDice by remember { mutableStateOf(0) }   // how many such rolls have been shown
     // APP-239: the timings of a match played elsewhere (a game on this device clocks its own answers, APP-39)
     val clock = remember(s) { if (s.local == null) AnswerClock { TableTrial.answered() } else null }
@@ -152,11 +158,11 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
             snap = Snap(p, v, snap.n + 1)
             val shown = slower[0]?.invoke(f, v) ?: f
             if (shown.ms > f.ms) s.holdFx(f.id, shown.ms - f.ms)
-            play = FxPlay(shown, uptimeMillis()); endNote = null; look = null
+            play = FxPlay(shown, uptimeMillis(), shown.ms - f.ms); endNote = null; look = null
         } }
         // APP-73: a Success Roll with no animation (a failed Dash): its dice roll while the game thread waits for them
         val diceListener: (ViewState) -> Unit = { v -> clock?.news(uptimeMillis(), "dice"); postToUi { snap = Snap(s.prompt, v, snap.n + 1); look = null; looseDice++ } }
-        val lookListener: (tc.engine.play.RollLook) -> Unit = { l -> clock?.news(uptimeMillis(), "look"); postToUi { look = l } }
+        val lookListener: (tc.engine.play.RollLook) -> Unit = { l -> clock?.news(uptimeMillis(), "look"); postToUi { look = Looking(l) } }
         // An Activation ended: the game thread waits endPauseMs (a tap skips it) before the next one starts.
         val endListener: (tc.engine.play.EndNote, Prompt, ViewState) -> Unit = { n, p, v -> clock?.news(uptimeMillis(), "end"); postToUi { snap = Snap(p, v, snap.n + 1); endNote = n; look = null } }
         s.listener = listener; s.fxListener = fxListener; s.diceListener = diceListener; s.lookListener = lookListener; s.endListener = endListener
@@ -189,12 +195,14 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         snap.view.rolls.forEach { e -> diceClocks[e]?.let { if (play?.fx?.rollIds?.contains(e.id) == true) sounds.known(it) else sounds.dice(it) } }
     }
     /** APP-73, APP-93: a tap lands the dice rolling now, or ends the pause on their result (APP-253: or the wait for the camera): the animation jumps there. False when its dice are done. */
+    val tappedTo = remember(s) { intArrayOf(0, 0) }   // APP-288: the animation last tapped and how far into it that went (ms): no dice up to there wait for the camera
     fun tapDice(p: FxPlay): Boolean {
         val now = uptimeMillis()
         if (now - p.startedAt >= p.fx.waitMs) return false
         val to = p.fx.skipTo(now - p.startedAt) ?: return false
         diceClocks.move(p.fx.rollIds, now - to)
-        play = FxPlay(p.fx, now - to)
+        tappedTo[0] = p.fx.id; tappedTo[1] = to
+        play = FxPlay(p.fx, now - to, p.held)
         return true
     }
     diceClocks.onTap = { e ->
@@ -210,7 +218,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     /** Lands the dice the action waits for, if any. */
     fun landDice(): Boolean {
         play?.let { if (tapDice(it)) return true }
-        if (look != null) { look = null; s.skipDice(); return true }   // APP-253: straight to the dice
+        look?.let { l -> look = null; if (!l.ended) { l.ended = true; s.skipDice() }; return true }   // APP-253: straight to the dice
         val now = uptimeMillis()
         val c = snap.view.rolls.lastOrNull { it.success || it.open }?.let { diceClocks[it] }?.takeIf { it.rolling(now) } ?: return false
         c.tap(); return true
@@ -409,7 +417,45 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         val p = play?.takeIf { it.fx.slowMs > 0 } ?: return
         val now = uptimeMillis(); val from = now - p.fx.played(now - p.startedAt)
         effectPops.retime(now) { from + p.fx.played(it - p.startedAt) }
-        play = FxPlay(p.fx.atSpeed(), from)
+        play = FxPlay(p.fx.atSpeed(), from, p.held)
+    }
+    // APP-288: no die rolls, and no action it holds back starts, while the game still moves the camera: its start is put off, a little at a time, until the
+    // camera stands ([FocusCtl.still]) or has had its time ([tc.engine.play.FxTiming.STAND_MS]); the game waits as much longer.
+    LaunchedEffect(play?.fx?.id) {
+        val first = play ?: return@LaunchedEffect
+        if (Settings.leadMs <= 0) return@LaunchedEffect
+        val f = first.fx
+        fun mine() = play?.takeIf { it.fx.id == f.id }
+        fun move(p: FxPlay, to: Long) {
+            val by = to - p.startedAt
+            effectPops.retime(uptimeMillis()) { it + by }
+            diceClocks.move(p.fx.rollIds, to)
+            play = FxPlay(p.fx, to, p.held + by.toInt())
+        }
+        val stops = tc.engine.play.CameraDirector.stops(f, snap.view.rolls)
+        for (g in tc.engine.play.CameraDirector.gates(f)) {
+            fun tapped() = tappedTo[0] == f.id && g <= tappedTo[1]
+            waitUntil { (mine()?.startedAt ?: 0L) + g - GATE_AHEAD }
+            val i = stops.indexOfLast { it.until <= g }.coerceAtLeast(0)
+            val began = mine() ?: return@LaunchedEffect
+            val most = minOf(tc.engine.play.FxTiming.STAND_MS - (g - stops[i].from), tc.engine.play.net.HOLD_MAX_MS - began.held)
+            var told = began.held
+            while (!tapped() && !focusCtl.still(f.id, i)) {
+                val p = mine() ?: return@LaunchedEffect
+                val now = uptimeMillis()
+                if (now - began.startedAt - g >= most) break
+                if (p.startedAt + g - now < GATE_AHEAD) {
+                    move(p, now + GATE_STEP - g)
+                    // the game must not think it over meanwhile
+                    if (began.startedAt + p.fx.ms + (told - began.held) - now < 500) { told = p.held + 500; s.holdFx(f.id, told) }
+                }
+                androidx.compose.runtime.withFrameNanos { }
+            }
+            val p = mine() ?: return@LaunchedEffect
+            if (p.held == began.held) continue
+            if (!tapped()) move(p, maxOf(began.startedAt, uptimeMillis() - g))
+            mine()?.let { if (it.held > 0) s.holdFx(f.id, it.held) }
+        }
     }
     val pointActs: List<tc.engine.play.PointAction> = rememberAsk(s, prompt, initial = emptyList()) { if (prompt is Prompt.PickAction) Ask.pointWeapons() else null }
     fun pointed(pa: tc.engine.play.PointAction, pv: tc.engine.play.PointPreview) {
@@ -1104,11 +1150,23 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     val hoverMode = (prompt as? Prompt.PickAction)?.takeIf { pendingMove == null && armed == null && !lifted && pointAim == null && targeting == null && !acting }?.let { moveMode(it) }
     // APP-237: the model the camera stays on; ⤢ and ⟲ free it until the next pick or the next action
     val lastLock = remember { arrayOfNulls<Int>(1) }
-    val lockId = if (!Settings.cameraFollow) null else lockOn(play?.fx, prompt, lastLock[0])
+    // APP-288: nor while it goes to a roll on a target
+    val lockId = if (!Settings.cameraFollow || look?.of?.target != null) null else lockOn(play?.fx, prompt, lastLock[0])
     SideEffect { lastLock[0] = lockId; cam.locked = lockId != null }
     LaunchedEffect(prompt, previewId) { if (prompt is Prompt.PickModel || prompt is Prompt.PickAction) cam.freed = false }
     val lastFx = remember { arrayOfNulls<Fx>(1) }
-    LaunchedEffect(look) { look?.let { l -> if (Settings.cameraFollow) tc.engine.play.CameraDirector.forRoll(l, view)?.let { cam.show(it) } } }   // APP-253
+    // APP-253, APP-288: before a roll with no animation the camera goes to its models, and the game goes on once it stands: at once when it had no way to go
+    LaunchedEffect(look) {
+        val l = look ?: return@LaunchedEffect
+        val began = uptimeMillis()
+        (if (Settings.cameraFollow) tc.engine.play.CameraDirector.forRoll(l.of, view) else null)?.let { shot ->
+            cam.look(l, shot, turn = l.of.actor != null && l.of.target != null)
+            suspend fun wait(ok: () -> Boolean) { while (!ok() && uptimeMillis() - began < tc.engine.play.FxTiming.STAND_MS) androidx.compose.runtime.withFrameNanos { } }
+            wait { focusCtl.told(l) }
+            if (!focusCtl.still(l)) { wait { focusCtl.still(l) }; waitUntil { began + tc.engine.play.FxTiming.LEAD_MS } }
+        }
+        if (look === l && !l.ended) { l.ended = true; s.skipDice() }
+    }
     LaunchedEffect(play?.fx?.id) { play?.fx?.let { f -> if (lastFx[0]?.let { tc.engine.play.CameraDirector.goesOn(it, f) } != true) cam.freed = false; lastFx[0] = f } }
     val hoverTo = hoverCell?.takeIf { hoverMode != null && it in hoverMode.cells }
     val hoverRoute: tc.engine.play.Reply.Route? = rememberAsk(s, prompt, hoverTo, hoverMode?.dash, initial = null) {

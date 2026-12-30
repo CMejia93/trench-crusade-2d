@@ -122,6 +122,19 @@ internal class FocusCtl {
     var spot: ((tc.engine.sim.Pos) -> Pair<Float, Float>?)? = null
     /** APP-214: whether the camera is on its way somewhere. */
     var moving: (() -> Boolean)? = null
+    /** APP-288: whether a glide, a swing or a ride moves the camera now. Not [moving], which leaves the swing out. */
+    var running: (() -> Boolean)? = null
+    /** APP-288: what the table that shows last sent its camera to: an action ([tc.engine.play.Fx.id]) or a look, and the number of its stop ([tc.engine.play.CameraStop]). */
+    private var sent: Pair<Any, Int>? = null
+    /** APP-288: the player has taken the camera since: it goes nowhere for the rest of that, and the dice do not wait for it. */
+    var taken = false
+        private set
+    /** The camera is on its way to [stop] of [what], or had no way to go. */
+    fun sent(what: Any, stop: Int = 0) { if (sent?.first != what) taken = false; sent = what to stop }
+    fun hand() { taken = true }
+    fun told(what: Any, stop: Int = 0): Boolean = sent?.let { it.first == what && it.second >= stop } == true
+    /** APP-288: the camera has got to [stop] of [what] and stands still. */
+    fun still(what: Any, stop: Int = 0): Boolean = told(what, stop) && (taken || running?.invoke() != true)
     /** APP-214: counts the board's layouts, so what follows [project] looks again after one. */
     var laid by mutableStateOf(0)
     /** APP-98: the table point the camera looks at, in inches. */
