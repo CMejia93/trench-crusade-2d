@@ -99,6 +99,41 @@ class LookFromUnitTest {
         assertEquals(emptyList<Any>(), d.sent)
     }
 
+    /** APP-282: the bar's 👁 looks from the active unit and keeps the bar; the second press goes back to the 2D map it came from. */
+    @Test fun theBarsEyeLooksFromTheActiveUnitAndBack() {
+        show()
+        val s = session!!
+        rule.runOnUiThread { s.chooseModel((s.prompt as Prompt.PickModel).candidates.first()) }
+        val end = System.currentTimeMillis() + 20_000
+        while (s.prompt !is Prompt.PickAction && System.currentTimeMillis() < end) Thread.sleep(20)
+        rule.runOnUiThread { d.say(s.prompt) }
+        until("the bar") { shown("hud-actionbar") }
+        tap("hud-barbtn"); until("the look") { looking() }
+        assertTrue("in 3D", keep.hd); assertTrue("the bar stays", shown("hud-actionbar"))
+        tap("hud-barbtn"); until("the table") { !looking() }
+        assertFalse("the 2D map it came from", keep.hd)
+        assertEquals("nothing is spent", emptyList<Any>(), d.sent)
+    }
+
+    /** APP-282: Attack in that look opens the targets and keeps the Eye view, now the aiming one. */
+    @Test fun attackFromTheLookAims() {
+        show()
+        val s = session!!
+        rule.runOnUiThread { s.chooseModel((s.prompt as Prompt.PickModel).candidates.first()) }
+        val end = System.currentTimeMillis() + 20_000
+        while (s.prompt !is Prompt.PickAction && System.currentTimeMillis() < end) Thread.sleep(20)
+        val p = s.prompt as Prompt.PickAction
+        val on = d.view.models.first { !it.mine }.id
+        val pa = p.copy(shoots = listOf(tc.engine.play.Option(tc.engine.sim.Action.Shoot(on, "bolt-action-rifle"), "Rifle", null, on)), fights = emptyList(), charges = emptyList(), casts = emptyList())
+        rule.runOnUiThread { d.say(pa) }
+        until("the bar") { shown("hud-actionbar") }
+        tap("hud-barbtn"); until("the look") { looking() }
+        val at = barButtonsFor(pa, d.view, startCtl(pa, null), eye = true, switch = true).indexOfFirst { it.id == "attacks" }
+        rule.onAllNodesWithTag("hud-barbtn", useUnmergedTree = true)[at].performClick(); settle()
+        until("the targets") { shown("hud-targets") }
+        assertTrue("still from its eyes", looking())
+    }
+
     @Test fun itStaysOnlyWhereTheSmallPanelHasAPlace() {
         assertEquals(listOf(true, false, false), listOf(lookStays(Prompt.Watching), lookStays(Prompt.Starting), lookStays(null)))
     }
