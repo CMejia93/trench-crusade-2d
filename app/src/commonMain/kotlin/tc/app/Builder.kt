@@ -639,7 +639,7 @@ internal fun WarbandEditor(
     fun remove(key: String) { val n = counts[key] ?: 0; if (n <= 1) counts.remove(key) else counts[key] = n - 1 }
 
     BackHandler { leave = true }
-    Column(Modifier.fillMaxSize().systemBarsPadding()) {
+    Column(Modifier.fillMaxSize().systemBarsPadding().displayCutoutPadding()) {
         // ---- top bar
         Column(Modifier.fillMaxWidth().background(P.iron).padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

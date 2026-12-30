@@ -1,7 +1,7 @@
 // BUILD-23: the web site in Firefox, WebKit (which stands in for Safari) and Chromium, with Playwright. .github/workflows/web.yml runs it.
 //   node tools/test_web_browsers.mjs <web-site> <web-host-site> <the JVM's lines> <screenshot folder> [browser..]
 // For each browser: the engine's Worker hosts a match for another player (APP-109); it plays a match (with an Undo), the page is closed, the saved match goes on and ends as on the JVM (the pages of
-// test_web_host.mjs); the site opens to its menu; it makes no sound before the first press and does after it (APP-244); a match shows its table in 3D (APP-120); and a browser without the new Wasm exceptions (try_table, BUILD-33) is told it is not supported.
+// test_web_host.mjs); the site opens to its menu; it makes no sound before the first press and does after it (APP-244); a match shows its table in 3D (APP-120), which on a phone (Chromium) a pinch moves without zooming the page (APP-266); and a browser without the new Wasm exceptions (try_table, BUILD-33) is told it is not supported.
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'
 import * as playwright from 'playwright'
 
@@ -121,6 +121,43 @@ async function goingBack(browser, url) {
   return 'Esc and Back go back, Back on the menu leaves'
 }
 
+/** A small picture of a part of the screen, as numbers. */
+const look = async (page, clip) => page.evaluate(async png => {
+  const x = Object.assign(document.createElement('canvas'), { width: 90, height: 75 }).getContext('2d')
+  x.drawImage(await createImageBitmap(await (await fetch('data:image/png;base64,' + png)).blob()), 0, 0, 90, 75)
+  return [...x.getImageData(0, 0, 90, 75).data]
+}, (await page.screenshot({ clip })).toString('base64'))
+/** How much of the picture is another, 0 to 1. */
+const changed = (a, b) => { let c = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 30) c++; return c * 4 / a.length }
+
+/** APP-266: a phone's pinch on the 3D table zooms the table and not the page, and the table stays page wide under a page zoom the browser does itself. */
+async function phone(browser, url, shot) {
+  const context = await browser.newContext({ viewport: { width: 915, height: 412 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2.625 })
+  const page = await context.newPage(), problems = []
+  page.on('pageerror', e => problems.push(e.stack || e.message))
+  await page.goto(url)
+  await quickMatch(page); await press(page, 'START'); await press(page, '3D')
+  for (let i = 0; i < 120 && !(await said(page)).some(([t]) => t === '2D'); i++) await page.waitForTimeout(500)
+  if ((await said(page)).some(([t]) => t.startsWith('The 3D view'))) { await context.close(); return 'no 3D here, and the page says so' }
+  await page.waitForTimeout(8000)
+  const cdp = await context.newCDPSession(page), clip = { x: 280, y: 80, width: 360, height: 240 }
+  const touch = (type, apart) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: apart === undefined ? [] : [{ x: 457 - apart, y: 206, id: 1 }, { x: 457 + apart, y: 206, id: 2 }] })
+  const before = await look(page, clip)
+  await touch('touchStart', 40)
+  for (let i = 1; i <= 12; i++) { await touch('touchMove', 40 + 50 * i / 12); await page.waitForTimeout(50) }
+  await touch('touchEnd'); await page.waitForTimeout(3000)
+  const scale = await page.evaluate(() => visualViewport.scale), pinched = changed(before, await look(page, clip))
+  if (Math.abs(scale - 1) > 0.01) problems.push(`the pinch zoomed the page ${scale}x`)
+  if (pinched < 0.08) problems.push(`the pinch moved ${Math.round(pinched * 100)}% of the table`)
+  await page.screenshot({ path: shot })
+  await cdp.send('Emulation.setPageScaleFactor', { pageScaleFactor: 1.7 }); await page.waitForTimeout(3000)
+  const [table, wide] = await page.evaluate(() => [document.querySelector('body > canvas')?.getBoundingClientRect().width, document.documentElement.clientWidth])
+  if (!(Math.abs(table - wide) <= 1)) problems.push(`with the page enlarged the table is ${table} points wide on a ${wide} point page`)
+  await context.close()
+  if (problems.length) throw new Error(problems.join('\n  '))
+  return `a pinch moves ${Math.round(pinched * 100)}% of the table and not the page; enlarged, the table stays page wide`
+}
+
 /** APP-120: the 3D table of a quick match. Drawn without a graphics card here, so slowly: a small window and few frames. */
 async function table3d(browser, url, shot) {
   const page = await browser.newPage({ viewport: { width: 900, height: 500 } }), problems = []
@@ -154,18 +191,13 @@ async function table3d(browser, url, shot) {
   await page.screenshot({ path: shot })
   if (n < 100) problems.push(`the table has ${n} colours`)
   // APP-275: a key held, a turn and the wheel move the camera: far more of the picture changes than what moves by itself
-  const look = async () => page.evaluate(async png => {
-    const x = Object.assign(document.createElement('canvas'), { width: 90, height: 75 }).getContext('2d')
-    x.drawImage(await createImageBitmap(await (await fetch('data:image/png;base64,' + png)).blob()), 0, 0, 90, 75)
-    return [...x.getImageData(0, 0, 90, 75).data]
-  }, (await page.screenshot({ clip: { x: 300, y: 100, width: 360, height: 300 } })).toString('base64'))
-  const changed = (a, b) => { let c = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 30) c++; return c * 4 / a.length }
-  let was = await look(); await page.waitForTimeout(2000)
-  let now = await look()
+  const see = () => look(page, { x: 300, y: 100, width: 360, height: 300 })
+  let was = await see(); await page.waitForTimeout(2000)
+  let now = await see()
   const still = changed(was, now), moved = []
   await page.mouse.move(480, 250)
   for (const [name, act] of [['the wheel', () => page.mouse.wheel(0, -200)], ['W', async () => { await page.keyboard.down('w'); await page.waitForTimeout(1500); await page.keyboard.up('w') }], ['Q', () => page.keyboard.press('q')]]) {
-    was = await look(); await act(); await page.waitForTimeout(2000); now = await look()
+    was = await see(); await act(); await page.waitForTimeout(2000); now = await see()
     const c = changed(was, now); moved.push(`${name} ${Math.round(c * 100)}%`)
     if (c < Math.max(0.08, still * 2)) problems.push(`${name} moved ${Math.round(c * 100)}% of the picture, and ${Math.round(still * 100)}% moves by itself`)
   }
@@ -232,7 +264,7 @@ for (const name of names.length ? names : ['firefox', 'webkit', 'chromium']) {
     browser = await playwright[name].launch(name === 'firefox' && process.env.DISPLAY ? { headless: false, firefoxUserPrefs: { 'webgl.force-enabled': true } } : {})
     console.log(`${name} ${browser.version()}`)
   } catch (e) { console.log(`${name}: did not start: ${e.message}`); failed++; continue }
-  for (const [what, run] of [['worker', () => worker(browser, host.url)], ['site', () => menu(browser, site.url, path.join(shots, `${name}.png`))], ['back', () => goingBack(browser, site.url)], ['3D table', () => table3d(browser, site.url, path.join(shots, `${name}-3d.png`))], ['sound', () => sounds(browser, site.url, name === 'chromium')], ['old browser', () => tooOld(browser, site.url)]]) {
+  for (const [what, run] of [['worker', () => worker(browser, host.url)], ['site', () => menu(browser, site.url, path.join(shots, `${name}.png`))], ['back', () => goingBack(browser, site.url)], ['3D table', () => table3d(browser, site.url, path.join(shots, `${name}-3d.png`))], ['sound', () => sounds(browser, site.url, name === 'chromium')], ...(name === 'chromium' ? [['phone', () => phone(browser, site.url, path.join(shots, `${name}-phone.png`))]] : []), ['old browser', () => tooOld(browser, site.url)]]) {
     try { console.log(`  ${what}: ${await run()}`) } catch (e) { console.log(`  ${what}: FAILED: ${e.message}`); failed++ }
   }
   await browser.close()

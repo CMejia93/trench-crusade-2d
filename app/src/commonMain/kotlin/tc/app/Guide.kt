@@ -98,7 +98,7 @@ fun GuideScreen(onBack: () -> Unit) {
 @Composable
 internal fun GuideDialog(onClose: () -> Unit) {
     Dialog(onDismissRequest = onClose, properties = EdgeToEdgeDialog) {
-        Column(Modifier.fillMaxSize().background(P.bg).systemBarsPadding()) {
+        Column(Modifier.fillMaxSize().background(P.bg).systemBarsPadding().displayCutoutPadding()) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(Tr.t("ui.menu.guide"), style = MaterialTheme.typography.titleMedium, fontFamily = serifFont, modifier = Modifier.weight(1f).padding(start = 16.dp))
                 TextButton(onClick = onClose) { Text(Tr.t("ui.close")) }
