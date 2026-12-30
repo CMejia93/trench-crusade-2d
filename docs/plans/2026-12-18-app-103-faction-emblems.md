@@ -24,6 +24,9 @@ Commits: `Art: APP-103 faction emblems`, `APP: APP-103 emblems on the force coun
 ## Amendment (2026-12-18, APP-134)
 APP-134 (backlog, `docs/plans/2026-12-18-app-130-dice-colours-and-hud-panels.md`) replaces the force counter (`HudForceCounter`) with a scoreboard at the bottom right that keeps `FactionBadge`, one per side's row, and APP-132 moves the badge's side ring from `P.blue` / `P.crimson` to `SideColors`. Step 3 is unchanged (the emblem goes in `FactionBadge`, wherever it is shown); read "force counter" as "scoreboard" when APP-134 is done. 07: the smoke check's step 4 then names the scoreboard; add "(each faction's emblem)" to its badge.
 
+## Amendment (2026-12-30, APP-283)
+APP-283 (backlog) turns the scoreboard into a score panel with the two avatars; `FactionBadge` stays there only for a side with no avatar, and in the warbands panel (`HudForces.kt`). Step 3 is unchanged. Do this item after APP-283, and name the warbands panel, not the scoreboard, in 07.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
