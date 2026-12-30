@@ -2,15 +2,19 @@ package tc.app
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -35,6 +39,7 @@ import tc.engine.roster.Templates
 internal fun BuilderHome(
     data: GameData, saved: List<Roster>, returnLabel: String?, modifier: Modifier,
     onNew: () -> Unit, onTemplate: () -> Unit, onEdit: (Roster) -> Unit, onDuplicate: (Roster) -> Unit, onDelete: (Roster) -> Unit,
+    empty: String = Tr.t("ui.builder.empty"),
 ) {
     var sort by remember { mutableStateOf(WbSort.FACTION) }
     val groups = remember(saved, sort) {
@@ -56,8 +61,8 @@ internal fun BuilderHome(
                 WbSort.entries.map { Choice(it, Tr.t("ui.builder.sort.${it.name.lowercase()}"), selected = it == sort) }, { sort = it },
                 if (wide) Modifier.width(240.dp) else Modifier.fillMaxWidth(),
             )
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (saved.isEmpty()) Text(Tr.t("ui.builder.empty"), color = P.ash, fontSize = 13.sp)
+            Column(Modifier.weight(1f).testTag("builder.list").verticalScroll(rememberScrollState()).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (saved.isEmpty()) Text(empty, color = P.ash, fontSize = 13.sp)
                 groups.forEach { g ->
                     if (sort == WbSort.FACTION) Text("${factionIcon(g.faction ?: "")} ${factionName(g.faction)}", color = P.gold, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
                     rowsOf(g.items, if (wide) 2 else 1).forEach { row ->
@@ -104,6 +109,46 @@ private fun HomeCard(data: GameData, r: Roster, compact: Boolean, onEdit: (Roste
     }
 }
 
+/** BUILDER-34: why [r] cannot be a campaign warband (700 ducats and no Glory, Rulebook p.42), or null when it can. */
+internal fun whyNotCampaign(data: GameData, r: Roster): String? {
+    val unknown = Rosters.unknown(data, r.models)
+    if (unknown.isNotEmpty()) return Tr.t("ui.builder.unknown", "list" to unknown.joinToString())
+    return runCatching { legality(data, r, Format.F700).first.firstOrNull() }.getOrElse { it.message }
+}
+
+/** A warband's compact card, greyed with the reason when [why] says it cannot be used. */
+@Composable
+internal fun CampaignCard(data: GameData, r: Roster, why: String?, onClick: (() -> Unit)?, selected: Boolean = false, badge: String? = null) {
+    Column(Modifier.testTag("campaign.warband"), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Box(Modifier.alpha(if (why == null) 1f else 0.5f)) {
+            val shown = if (Rosters.unknown(data, r.models).isEmpty()) r else r.copy(models = emptyMap())
+            WarbandCard(data, shown, Format.F700, selected = selected, onClick = onClick.takeIf { why == null }, badge = badge, compact = true)
+        }
+        if (why != null) Text("✖ $why", color = P.crimson, fontSize = 11.sp)
+    }
+}
+
+/** BUILDER-34: the Builder's warbands, to copy into the campaign's list; those that can come are first. The originals stay as they are. */
+@Composable
+internal fun BringWarbands(data: GameData, onBack: () -> Unit, onBrought: () -> Unit) {
+    val device = rememberDevice()
+    var here by remember { mutableStateOf(CampaignRosters.all(device)) }
+    val all = remember { RosterStore.all(device).map { it to whyNotCampaign(data, it) }.sortedBy { it.second != null } }
+    ScreenFrame(Tr.t("ui.campaign.bring"), onBack) {
+        LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp).testTag("bring.list"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (all.isEmpty()) item { Text(Tr.t("ui.campaign.bring.empty"), color = P.ash, fontSize = 13.sp) }
+            items(all) { (r, why) ->
+                val there = why == null && here.any { it.copy(name = r.name) == r }
+                CampaignCard(data, r, why, badge = if (there) Tr.t("ui.campaign.here") else null, onClick = if (there) null else ({
+                    val copy = CampaignRosters.bring(device, r)
+                    here = CampaignRosters.all(device); onBrought()
+                    device.toast(Tr.t("ui.campaign.brought", "name" to copy.name))
+                }))
+            }
+        }
+    }
+}
+
 private fun shareWarband(device: Device, data: GameData, r: Roster) {
     val json = Rosters.toJson(r)
     device.share(Shared(Tr.t("ui.builder.share"), Rosters.describe(data, r) + "\n" + json, "text/plain", null, r.name, json))
@@ -125,14 +170,14 @@ private fun exportToCompanion(device: Device, data: GameData, r: Roster) {
  * wide screen they sit on the left and the cards (a grid that scrolls as content) on the right, on a narrow one they are above the cards.
  */
 @Composable
-internal fun TemplatePicker(data: GameData, onClose: () -> Unit, onPick: (Template) -> Unit) {
+internal fun TemplatePicker(data: GameData, onClose: () -> Unit, category: Int? = null, onPick: (Template) -> Unit) {
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Box(Modifier.fillMaxSize().background(P.bg)) {
             ScreenFrame(Tr.t("ui.builder.templateTitle"), onClose) {
                 val all = remember { Templates.all(data) }
                 val factions = remember { all.map { it.faction }.distinct().sorted() }
                 var pick by remember { mutableStateOf(all.firstOrNull()?.faction) }
-                val filter = remember { TemplateFilter() }
+                val filter = remember { TemplateFilter(category) }
                 val ofFaction = all.filter { it.faction == pick }
                 val subs = ofFaction.map { it.variant ?: "" }.distinct()
                 val shown = ofFaction.filter { filter.matches(it) }
@@ -153,7 +198,7 @@ internal fun TemplatePicker(data: GameData, onClose: () -> Unit, onPick: (Templa
                 }
                 val cards: @Composable (Modifier) -> Unit = { m ->
                     LazyVerticalGrid(GridCells.Adaptive(300.dp), m, contentPadding = PaddingValues(bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(shown, key = { it.id }) { t ->
+                        gridItems(shown, key = { it.id }) { t ->
                             WarbandCard(data, t.roster(), null, onClick = { onPick(t) }, badge = "${t.category}${if (t.category == 900) " flex" else ""} · ${Tr.t("ui.template.${t.style}").lowercase()}", compact = true)
                         }
                     }
@@ -161,13 +206,13 @@ internal fun TemplatePicker(data: GameData, onClose: () -> Unit, onPick: (Templa
                 BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp)) {
                     if (maxWidth >= 640.dp) Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         Column(Modifier.width(260.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            factionBox(Modifier.fillMaxWidth()); sizeBox(Modifier.fillMaxWidth()); styleBox(Modifier.fillMaxWidth())
+                            factionBox(Modifier.fillMaxWidth()); if (category == null) sizeBox(Modifier.fillMaxWidth()); styleBox(Modifier.fillMaxWidth())
                             if (subs.size > 1) subBox(Modifier.fillMaxWidth())
                         }
                         cards(Modifier.weight(1f).fillMaxHeight())
                     } else Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         factionBox(Modifier.fillMaxWidth())
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { sizeBox(Modifier.weight(1f)); styleBox(Modifier.weight(1f)) }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { if (category == null) sizeBox(Modifier.weight(1f)); styleBox(Modifier.weight(1f)) }
                         if (subs.size > 1) subBox(Modifier.fillMaxWidth())
                         cards(Modifier.weight(1f).fillMaxWidth())
                     }

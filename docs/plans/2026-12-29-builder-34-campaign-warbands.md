@@ -57,3 +57,4 @@ Each phase: `:app:compileDebugKotlin`, `:app:compileKotlinWasmJs`, `:app:testAnd
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| Claude Code (PC) | 2026-12-29 23:05 | 2026-12-29 23:45 | 40m (about 20 waiting for the build slot) | 55206d10 | P1 done: compile (Android and Wasm), app tests and text tests pass; stale check: none, only docs since 81f85428; `ui.campaign.faction` removed from the texts; the Bring button is the top-bar chip that was Import |

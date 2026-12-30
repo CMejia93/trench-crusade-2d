@@ -1,5 +1,6 @@
 package tc.app
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -43,8 +44,9 @@ class CampaignUiTest {
     private val device = AndroidDevice(ApplicationProvider.getApplicationContext())
     private val data get() = Holder.data
 
-    @Before fun settings() { Settings.load(ApplicationProvider.getApplicationContext()); device.prefs("campaigns").clear() }
-    @After fun clean() { Holder.session?.stop(); Holder.session = null; Holder.campaign = null; Holder.campaignGame = null; Holder.title = null; Holder.saver = null; device.prefs("campaigns").clear(); device.prefs("matches").clear(); device.prefs("autosaves").clear() }
+    @Before fun settings() { Settings.load(ApplicationProvider.getApplicationContext()); device.prefs("campaigns").clear(); warbandsGone() }
+    private fun warbandsGone() { device.prefs("rosters").clear(); device.prefs("campaign-rosters").clear() }
+    @After fun clean() { Holder.session?.stop(); Holder.session = null; Holder.campaign = null; Holder.campaignGame = null; Holder.title = null; Holder.saver = null; device.prefs("campaigns").clear(); device.prefs("matches").clear(); device.prefs("autosaves").clear(); warbandsGone() }
 
     private fun wait(what: String, ok: () -> Boolean) {
         val end = System.currentTimeMillis() + 60_000
@@ -70,9 +72,15 @@ class CampaignUiTest {
 
     private fun checkFits(lang: Lang) = Tr.with(lang) {
         CampaignStore.save(device, campaign())
+        CampaignRosters.bring(device, warband(700))
+        RosterStore.save(device, warband(700))
         rule.setContent { TcTheme { CampaignScreen({}, {}) } }
         rule.waitForIdle()
         rule.assertNoScrollExcept("campaign.list"); rule.assertAllInside()
+        tap("campaign.warbands"); rule.assertNoScrollExcept("builder.list"); rule.assertAllInside()
+        rule.onNodeWithText(Tr.t("ui.campaign.bring")).performClick(); rule.waitForIdle()
+        rule.assertNoScrollExcept("bring.list"); rule.assertAllInside()
+        rule.onNodeWithText("←").performClick(); rule.waitForIdle(); rule.onNodeWithText("←").performClick(); rule.waitForIdle()
         tap("campaign.new"); rule.assertNoScrollExcept("campaign.setup"); rule.assertAllInside(); rule.onNodeWithTag("campaign.begin").assertExists()
         rule.onNodeWithText("←").performClick(); rule.waitForIdle()
         tap("campaign.card"); rule.assertNoScrollExcept("camp.next", "camp.warband")
@@ -80,6 +88,32 @@ class CampaignUiTest {
     }
     @Test fun theScreensFitLandscape() = checkFits(Lang.ES)
     @Test @Config(qualifiers = "w360dp-h800dp-port") fun theScreensFitPortrait() = checkFits(Lang.EN)
+
+    private fun warband(size: Int) = Templates.all(data).first { it.category == size && it.faction == "New Antioch" }.roster().copy(name = "Mine $size")
+
+    /** BUILDER-34: a Builder warband of 700 is brought over and starts a campaign; one of 800 and an illegal one cannot come. */
+    @Test @Config(qualifiers = "w360dp-h800dp-port") fun aBuilderWarbandIsBroughtAndStartsACampaign() = Tr.with(Lang.EN) {
+        val good = warband(700)
+        val over = good.copy(name = "Too many", models = good.models.mapValues { it.value * 3 })
+        for (r in listOf(good, warband(800), over)) RosterStore.save(device, r)
+        rule.setContent { TcTheme { CampaignScreen({}, {}) } }
+        rule.waitForIdle(); tap("campaign.new")
+        assertFalse(there("campaign.warband"))
+        tap("campaign.build"); rule.onNodeWithText(Tr.t("ui.campaign.bring")).performClick(); settle()
+        rule.onAllNodesWithTag("campaign.warband").assertCountEquals(3)
+        for (i in 1..2) { rule.onAllNodesWithTag("campaign.warband")[i].performClick(); settle() }
+        assertEquals(emptyList<Any>(), CampaignRosters.all(device))
+        tap("campaign.warband"); tap("campaign.warband")   // once here, a second tap brings nothing
+        assertEquals(listOf(good), CampaignRosters.all(device))
+        rule.onNodeWithText("←").performClick(); settle(); rule.onNodeWithText("←").performClick(); settle()
+        tap("campaign.patron"); tap("campaign.begin")
+        val started = CampaignStore.all(device).single().mine
+        assertEquals(good.name, started.name)
+        RosterStore.delete(device, good.name)
+        assertEquals(listOf(good), CampaignRosters.all(device))
+        CampaignRosters.save(device, good.copy(models = good.models.entries.drop(1).associate { it.toPair() }))
+        assertEquals(started, CampaignStore.all(device).single().mine)
+    }
 
     /** To the table, given up, back in the camp, and through every step after the battle to the next game. */
     private fun aWholeRound() = Tr.with(Lang.EN) {

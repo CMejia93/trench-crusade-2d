@@ -60,7 +60,7 @@ Hold the phone in landscape unless a step says otherwise. Tactical HUD on (the d
 
 ### BUILD-1 [PHONE]: a campaign, in portrait and landscape
 From: BUILD-1's pull request.
-1. Main menu > Campaign > a new one: pick a 700-ducat warband, a Patron and 6 games. Expect: the camp, with the standings, the next game and your warband, all readable in portrait.
+1. Main menu > Campaign > Campaign warbands, bring one of 700 ducats from the Builder; then New campaign: pick it, a Patron and 6 games. Expect: the camp, with the standings, the next game and your warband, all readable in portrait.
 2. Play the game (Concede is enough), then Continue at Game Over. Expect: the after-battle steps, one after another, each with its dice.
 3. In the middle of a step close the app and open it again. Expect: the campaign is where you left it, with the same dice.
 4. In the Quartermaster buy a weapon, give it to a model, sell another piece. Expect: the lists scroll and every button can be reached with a thumb.

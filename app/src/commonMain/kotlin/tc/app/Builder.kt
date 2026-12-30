@@ -425,11 +425,19 @@ private fun CompactWarbandCard(
 
 /** Home of the builder: the saved warbands, a way to start a new one, and import. [returnLabel] is set when the player came from the match setup. */
 @Composable
-fun BuilderScreen(returnLabel: String?, onBack: () -> Unit, onSavedReturn: () -> Unit) {
+fun BuilderScreen(
+    returnLabel: String?, onBack: () -> Unit, onSavedReturn: () -> Unit,
+    /** BUILDER-34: the campaign's own list, 700 ducats only, with no import but the copy from the Builder. */
+    campaign: Boolean = false,
+) {
     val data = Holder.data
     val device = rememberDevice()
     var refresh by remember { mutableStateOf(0) }
-    val saved = remember(refresh) { RosterStore.all(device) }
+    val shelf: RosterShelf = if (campaign) CampaignRosters else RosterStore
+    val saved = remember(refresh) { shelf.all(device) }
+    var bringing by remember { mutableStateOf(false) }
+    // the saved warband open in the editor, null for a new one or a template's copy
+    var own by remember { mutableStateOf<String?>(null) }
     var editing by remember { mutableStateOf<Pair<Roster?, String>?>(null) }   // (roster or null for new, faction)
     var chooseFaction by remember { mutableStateOf(false) }
     // BUILDER-27: a new warband's format, asked with its faction (the Options default picked)
@@ -445,21 +453,40 @@ fun BuilderScreen(returnLabel: String?, onBack: () -> Unit, onSavedReturn: () ->
             initial = ed.first, faction = ed.second, newFormat = newFormat, saveLabel = if (returnLabel != null) Tr.t("ui.builder.saveBack") else Tr.t("ui.save"),
             onCancel = { editing = null },
             onSave = { r, old ->
-                if (old != null && !old.equals(r.name, ignoreCase = true)) RosterStore.delete(device, old)
-                RosterStore.save(device, r); refresh++; editing = null
+                if (!campaign) {
+                    if (old != null && !old.equals(r.name, ignoreCase = true)) shelf.delete(device, old)
+                    shelf.save(device, r)
+                } else if (r.name.equals(own, ignoreCase = true)) shelf.save(device, r)
+                else {
+                    // nothing already approved is overwritten: a name another one has gets a number
+                    own?.let { shelf.delete(device, it) }
+                    shelf.save(device, r.copy(name = shelf.freeName(device, r.name)))
+                }
+                refresh++; editing = null
                 if (returnLabel != null) onSavedReturn()
             },
+            fixed = if (campaign) Format.F700 else null,
         )
         return
     }
+    if (bringing) {
+        BringWarbands(data, onBack = { bringing = false }, onBrought = { refresh++ })
+        return
+    }
 
-    ScreenFrame(Tr.t("ui.menu.builder"), onBack, actions = { LobbyChip(Tr.t("ui.builder.import.do"), false, { importing = true }) }) {
+    ScreenFrame(Tr.t(if (campaign) "ui.campaign.warbands" else "ui.menu.builder"), onBack, actions = {
+        if (campaign) LobbyChip(Tr.t("ui.campaign.bring"), false, { bringing = true }) else LobbyChip(Tr.t("ui.builder.import.do"), false, { importing = true })
+    }) {
         BuilderHome(
             data, saved, returnLabel, Modifier.weight(1f),
-            onNew = { newFormat = Format.byKey(Settings.ducats) ?: Format.F700; chooseFaction = true }, onTemplate = { chooseTemplate = true },
-            onEdit = { r -> editing = r to (factionOf(data, r) ?: "Sultanate") },
-            onDuplicate = { r -> RosterStore.save(device, r.copy(name = Tr.t("ui.builder.copyName", "name" to r.name))); refresh++ },
+            onNew = { newFormat = if (campaign) Format.F700 else Format.byKey(Settings.ducats) ?: Format.F700; own = null; chooseFaction = true }, onTemplate = { chooseTemplate = true },
+            onEdit = { r -> own = r.name; editing = r to (factionOf(data, r) ?: "Sultanate") },
+            onDuplicate = { r ->
+                val name = Tr.t("ui.builder.copyName", "name" to r.name)
+                shelf.save(device, r.copy(name = if (campaign) shelf.freeName(device, name) else name)); refresh++
+            },
             onDelete = { confirmDelete = it },
+            empty = Tr.t(if (campaign) "ui.campaign.warbands.empty" else "ui.builder.empty"),
         )
     }
     if (chooseFaction) AlertDialog(
@@ -467,9 +494,11 @@ fun BuilderScreen(returnLabel: String?, onBack: () -> Unit, onSavedReturn: () ->
         title = { Text(Tr.t("ui.builder.chooseFaction")) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(Tr.t("ui.ducatsPer"), color = P.ash, fontSize = 12.sp)
-                Row(Modifier.scrollAcross(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Format.entries.forEach { f -> Chip(f.label, newFormat == f, { newFormat = f }) }
+                if (!campaign) {
+                    Text(Tr.t("ui.ducatsPer"), color = P.ash, fontSize = 12.sp)
+                    Row(Modifier.scrollAcross(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Format.entries.forEach { f -> Chip(f.label, newFormat == f, { newFormat = f }) }
+                    }
                 }
                 data.models.values.map { it.faction }.distinct().forEach { f ->
                     TacticalButton("${factionIcon(f)}  ${factionName(f)}", { chooseFaction = false; editing = null to f }, Modifier.fillMaxWidth(), filled = false)
@@ -480,15 +509,15 @@ fun BuilderScreen(returnLabel: String?, onBack: () -> Unit, onSavedReturn: () ->
         containerColor = P.slate,
     )
     // BUILDER-16: a template is copied into the editor as a new warband of your own; the template itself stays as it is
-    if (chooseTemplate) TemplatePicker(data, onClose = { chooseTemplate = false }) { t ->
-        chooseTemplate = false
+    if (chooseTemplate) TemplatePicker(data, onClose = { chooseTemplate = false }, category = if (campaign) Format.F700.key else null) { t ->
+        chooseTemplate = false; own = null
         editing = t.roster().copy(name = Tr.t("ui.builder.mineName", "name" to t.name)) to t.faction
     }
     confirmDelete?.let { r ->
         AlertDialog(
             onDismissRequest = { confirmDelete = null },
             title = { Text(Tr.t("ui.builder.delete.title", "name" to r.name)) },
-            confirmButton = { TextButton(onClick = { RosterStore.delete(device, r.name); refresh++; confirmDelete = null }) { Text(Tr.t("ui.delete"), color = P.crimson) } },
+            confirmButton = { TextButton(onClick = { shelf.delete(device, r.name); refresh++; confirmDelete = null }) { Text(Tr.t("ui.delete"), color = P.crimson) } },
             dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text(Tr.t("ui.keep")) } },
             containerColor = P.slate,
         )
@@ -546,13 +575,17 @@ fun BuilderScreen(returnLabel: String?, onBack: () -> Unit, onSavedReturn: () ->
 // ---------------------------------------------------------------- builder: editing one warband
 
 @Composable
-internal fun WarbandEditor(initial: Roster?, faction: String, newFormat: Format, saveLabel: String, onCancel: () -> Unit, onSave: (Roster, String?) -> Unit) {
+internal fun WarbandEditor(
+    initial: Roster?, faction: String, newFormat: Format, saveLabel: String, onCancel: () -> Unit, onSave: (Roster, String?) -> Unit,
+    /** BUILDER-34: the one format the list may be; its ducats and Glory, with no way to change them. */
+    fixed: Format? = null,
+) {
     val data = Holder.data
     var name by remember { mutableStateOf(initial?.name ?: Tr.t("ui.builder.newName", "faction" to faction)) }
-    var budget by remember { mutableStateOf(maxOf(Rosters.MIN_BUDGET, initial?.budget ?: newFormat.startDucats)) }
-    var glory by remember { mutableStateOf(initial?.glory ?: newFormat.startGlory) }
+    var budget by remember { mutableStateOf(fixed?.startDucats ?: maxOf(Rosters.MIN_BUDGET, initial?.budget ?: newFormat.startDucats)) }
+    var glory by remember { mutableStateOf(fixed?.startGlory ?: initial?.glory ?: newFormat.startGlory) }
     // BUILDER-27: the format that sets the ducats and Glory; null is Custom (free − / +), where a list that fits no format opens unchanged
-    var chosen by remember { mutableStateOf(if (initial == null) newFormat else Format.of(initial)) }
+    var chosen by remember { mutableStateOf(fixed ?: if (initial == null) newFormat else Format.of(initial)) }
     var variant by remember { mutableStateOf(initial?.variant) }
     val counts = remember { mutableStateMapOf<String, Int>().apply { initial?.models?.let { putAll(it) } } }
     // SIM-25: the pieces kept in the Armoury (Grand Cannon gun batteries)
@@ -635,7 +668,7 @@ internal fun WarbandEditor(initial: Roster?, faction: String, newFormat: Format,
                     Box(Modifier.testTag("glory-more")) { IconBtn("+", { setGlory(glory + 1) }, enabled = !flex || glory < Format.FLEX_GLORY.last, size = 32) }
                 }
             }
-            Row(Modifier.scrollAcross(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (fixed == null) Row(Modifier.scrollAcross(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Format.entries.forEach { f ->
                     Chip(f.label, chosen == f, { if (chosen != f) { chosen = f; budget = f.startDucats; glory = f.startGlory } })
                 }

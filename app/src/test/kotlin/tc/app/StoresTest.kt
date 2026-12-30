@@ -20,7 +20,7 @@ class StoresTest {
     private val device = AndroidDevice(ctx)
     private fun old(name: String) = ctx.getSharedPreferences(name, Context.MODE_PRIVATE)
 
-    @After fun clean() { old("rosters").edit().clear().commit(); old("presets").edit().clear().commit() }
+    @After fun clean() { old("rosters").edit().clear().commit(); old("presets").edit().clear().commit(); old("campaign-rosters").edit().clear().commit() }
 
     @Test fun presetsSavedByTheOldAppAreRead() {
         // org.json, which wrote them until now, escapes a slash
@@ -31,6 +31,20 @@ class StoresTest {
         PresetStore.delete(device, "praetor+axe")
         assertEquals(1, PresetStore.all(device).size)
         assertEquals("text that cannot be read", emptyList<Preset>(), PresetStore.parse("[{"))
+    }
+
+    /** BUILDER-34: the campaign's list and the Builder's do not see each other, and a warband brought over is a copy under a free name. */
+    @Test fun theCampaignHasItsOwnWarbands() {
+        val r = SAMPLE_WARBANDS.first().copy(name = "Mine")
+        RosterStore.save(device, r)
+        assertEquals(emptyList<Any>(), CampaignRosters.all(device))
+        assertEquals("Mine", CampaignRosters.bring(device, r).name)
+        assertEquals("mine 2", CampaignRosters.bring(device, r.copy(name = "mine")).name)
+        assertEquals(listOf(r), RosterStore.all(device))
+        CampaignRosters.delete(device, "Mine")
+        RosterStore.delete(device, "Mine")
+        assertEquals(listOf("mine 2"), CampaignRosters.all(device).map { it.name })
+        assertEquals(emptyList<Any>(), RosterStore.all(device))
     }
 
     @Test fun warbandsStayInTheirOldPlace() {
