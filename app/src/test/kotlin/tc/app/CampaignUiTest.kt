@@ -173,14 +173,28 @@ class CampaignUiTest {
         CampaignStore.save(device, phase); Holder.campaign = "c1"
         rule.setContent { TcTheme { CampaignScreen({}, {}) } }
         wait("the desk") { there("desk.done") }
-        rule.assertNoScrollExcept("desk.list")
+        rule.assertNoScrollExcept("desk.list", "desk.warband")
         val before = mine().players[0].warband
         tap("desk.tab.buy"); tap("desk.buy")
         val bought = mine().players[0].warband; assertEquals(before.arsenal.size + 1, bought.arsenal.size); assertTrue(bought.strongbox < before.strongbox)
         tap("desk.tab.arsenal"); tap("desk.sell"); assertEquals(before.arsenal.size, mine().players[0].warband.arsenal.size)
         tap("desk.tab.hire"); wait("somebody to recruit") { there("desk.hire") }
-        tap("desk.tab.people"); tap("camp.model"); wait("what the model may buy") { there("desk.buy") || there("desk.piece") }
-        tap("desk.back"); assertTrue(there("desk.tab.people"))
+        tap("camp.model"); wait("what the model may buy") { there("desk.buy") || there("desk.piece") }
+        tap("desk.back"); assertTrue(there("desk.tab.hire"))
+    }
+
+    /** BUILDER-34: on a narrow screen the warband has its tab, and the Buy tab lists the stock under the Builder's headings. */
+    @Test @Config(qualifiers = "w360dp-h800dp-port") fun theBuyTabShowsTheHeadings() = Tr.with(Lang.EN) {
+        val c0 = campaign()
+        val game = Rounds.stage(c0).second
+        val phase = LiveGames.miss(data, c0, game, 0).let { c -> c.copy(phase = c.phase!!.let { p -> p.copy(at = tc.engine.campaign.CampaignPhase.steps(p).indexOf(tc.engine.campaign.Step.QUARTERMASTER to 0)) }) }
+        CampaignStore.save(device, phase); Holder.campaign = "c1"
+        rule.setContent { TcTheme { CampaignScreen({}, {}) } }
+        wait("the desk") { there("desk.done") }
+        assertTrue(there("desk.tab.people") && there("camp.model"))
+        tap("desk.tab.buy")
+        rule.onNodeWithText(Tr.t("ui.builder.kit.ranged").uppercase()).assertExists()
+        rule.assertNoScrollExcept("desk.list"); rule.assertAllInside()
     }
 
     @Test fun aModelIsNamed() = Tr.with(Lang.EN) {

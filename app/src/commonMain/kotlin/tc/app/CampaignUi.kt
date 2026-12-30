@@ -64,6 +64,7 @@ import tc.engine.campaign.patronsFor
 import tc.engine.campaign.threshold
 import tc.engine.campaign.shownName
 import tc.engine.campaign.shownRule
+import tc.engine.data.ModelInfo
 import tc.engine.i18n.Tr
 import tc.engine.roster.ForcePick
 import tc.engine.roster.Roster
@@ -281,17 +282,16 @@ internal fun purse(w: CampaignWarband) = Tr.t("ui.campaign.purse", "n" to w.stro
 @Composable
 internal fun ModelRow(w: CampaignWarband, m: CampaignModel, modifier: Modifier = Modifier, selected: Boolean = false, note: String? = null, onClick: () -> Unit) {
     val data = Holder.data
-    Column(modifier.fillMaxWidth().panel(selected).clickable(role = Role.Button, onClick = onClick).padding(8.dp).testTag("camp.model")) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(m.shownName(data, w.variant), color = P.bone, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            if (m.isElite(data, w.variant)) Text(Tr.t("ui.campaign.xp", "n" to m.xp), color = P.gold, fontSize = 12.sp)
-            if (m.scars > 0) Text(Tr.t("ui.campaign.scars", "n" to m.scars), color = P.crimson, fontSize = 12.sp)
-            Text(priceText(m.value, m.valueGlory), color = P.ash, fontSize = 12.sp)
-        }
-        val kit = (m.kit + m.upgrades).map { shownRule(data, it.id) } + m.skills.map { shownRule(data, it) }
-        if (kit.isNotEmpty()) Text(kit.joinToString(", "), color = P.ash, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        if (note != null) Text(note, color = P.amber, fontSize = 12.sp)
-    }
+    val d = remember(m, w.variant) { m.def(data, w.variant) }
+    val abilities = remember(m, d) { (ModelInfo.profile(data, d).map { shownName(it.name.substringBefore(" (")) } + m.skills.map { shownRule(data, it) }).distinct() }
+    UnitCard(
+        d.id, m.shownName(data, w.variant), priceText(m.value, m.valueGlory), statLine(data, d), kitLine(data, d).ifEmpty { Tr.t("ui.builder.noEquipment") },
+        abilities.takeIf { it.isNotEmpty() }?.let { "✦ " + it.joinToString(", ") }, modifier.testTag("camp.model"), selected, onClick,
+        pills = {
+            if (m.isElite(data, w.variant)) Pill(Tr.t("ui.campaign.xp", "n" to m.xp), P.gold)
+            if (m.scars > 0) Pill(Tr.t("ui.campaign.scars", "n" to m.scars), P.crimson)
+        },
+    ) { if (note != null) Text(note, color = P.amber, fontSize = 12.sp) }
 }
 
 /** A model's sheet, a whole screen so that the keyboard leaves it room: its name, which the player can change, its kit, skills, injuries and scars; a tap on one opens its card. */

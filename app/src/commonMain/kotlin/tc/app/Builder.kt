@@ -171,15 +171,6 @@ internal fun UnitEditor(base: ModelDef, startKey: String, data: GameData, confir
     val classItems = shownIds.filter { classOf(it) != null && !notPurchase(it) && !(it in baseKit && costOf(it) == 0) }
     /** Purchasable ability upgrades (a price, a requirement or a limit): listed at the top of the abilities. */
     val upgrades = shownIds.filter { abilityRule(it) && !notPurchase(it) && !(it in baseKit && costOf(it) == 0 && "REQ" !in tagsOf(it).map { t -> t.substringBefore(':') }) }
-    fun group(id: String): String = when {
-        "GLORY" in tagsOf(id) -> Tr.t("ui.builder.kit.glory")
-        bare(id) in data.weapons && "GRENADE" in tagsOf(id) -> Tr.t("ui.builder.kit.grenades")
-        data.weapons[bare(id)]?.kind == WeaponKind.RANGED -> Tr.t("ui.builder.kit.ranged")
-        bare(id) in data.weapons -> Tr.t("ui.builder.kit.melee")
-        "ARMOUR" in tagsOf(id) -> Tr.t("ui.builder.kit.armour")
-        "SHIELD" in tagsOf(id) -> Tr.t("ui.builder.kit.shields")
-        else -> Tr.t("ui.builder.kit.equipment")
-    }
 
     info?.let { id -> ItemInfoDialog(data, id) { info = null } }
     Dialog(onDismissRequest = onCancel, properties = DialogProperties(usePlatformDefaultWidth = false)) {
@@ -205,7 +196,7 @@ internal fun UnitEditor(base: ModelDef, startKey: String, data: GameData, confir
                 val powerIds = powers.map { it.id }.toSet()
                 val n = picked.count { it in powerIds }
 
-                @Composable fun KitRow(id: String) {
+                @Composable fun EditorKitRow(id: String) {
                     val fixed = id in base.fixed || Rosters.isInnate(data, base, id)
                     // every row is something the model has or the engine allows, or (greyed) could take once its kit or the warband changes
                     val why = if (has(id)) null else blocked[id]
@@ -219,26 +210,25 @@ internal fun UnitEditor(base: ModelDef, startKey: String, data: GameData, confir
                         "CAMPAIGN-ONLY" in tagsOf(id) -> Tr.t("ui.builder.campaignOnly")
                         else -> ""
                     }
-                    Row(Modifier.fillMaxWidth().clickable(enabled = !fixed) { if (ok) toggle(id, !has(id)) else device.toast(why, long = true) }, verticalAlignment = Alignment.CenterVertically) {
-                        if (ok) Checkbox(checked = has(id), enabled = !fixed, onCheckedChange = { toggle(id, it) })
-                        else Text("🔒", fontSize = 16.sp, modifier = Modifier.width(48.dp), textAlign = TextAlign.Center)
-                        Column(Modifier.weight(1f)) {
-                            Text(nameOf(id).substringBefore(" ("), color = if (ok) P.bone else P.muted, fontSize = 14.sp)
-                            if (why != null) Text(why, color = P.ash, fontSize = 12.sp, maxLines = 2)
-                            val from = srcOf(id)?.let { Tr.t("ui.builder.from", "armoury" to (GameData.ARMOURY_NAME[it] ?: it)) }
-                            val sub = listOfNotNull(w?.range?.let { "$it\"" }, note.ifEmpty { null }, from).joinToString(" · ")
-                            if (sub.isNotEmpty()) Text(sub, color = P.ash, fontSize = 10.sp)
-                        }
-                        if (has(id) && canDouble(id)) {
-                            val two = "dup:$id" in picked
-                            Row(Modifier.clickable { picked = if (two) picked - "dup:$id" else picked + "dup:$id" }, verticalAlignment = Alignment.CenterVertically) {
-                                Checkbox(checked = two, onCheckedChange = { picked = if (it) picked + "dup:$id" else picked - "dup:$id" })
-                                Text("×2", color = P.bone, fontSize = 12.sp)
+                    val from = srcOf(id)?.let { Tr.t("ui.builder.from", "armoury" to (GameData.ARMOURY_NAME[it] ?: it)) }
+                    KitRow(
+                        data, nameOf(id).substringBefore(" ("), bare(id), { info = it }, priceText(costOf(id), gloryOf(id)),
+                        Modifier.clickable(enabled = !fixed) { if (ok) toggle(id, !has(id)) else device.toast(why!!, long = true) },
+                        ok = ok, why = why, sub = listOfNotNull(w?.range?.let { "$it\"" }, note.ifEmpty { null }, from).joinToString(" · "),
+                        control = {
+                            if (ok) Checkbox(checked = has(id), enabled = !fixed, onCheckedChange = { toggle(id, it) })
+                            else Text("🔒", fontSize = 16.sp, modifier = Modifier.width(48.dp), textAlign = TextAlign.Center)
+                        },
+                        extra = {
+                            if (has(id) && canDouble(id)) {
+                                val two = "dup:$id" in picked
+                                Row(Modifier.clickable { picked = if (two) picked - "dup:$id" else picked + "dup:$id" }, verticalAlignment = Alignment.CenterVertically) {
+                                    Checkbox(checked = two, onCheckedChange = { picked = if (it) picked + "dup:$id" else picked - "dup:$id" })
+                                    Text("×2", color = P.bone, fontSize = 12.sp)
+                                }
                             }
-                        }
-                        HoverCard({ ItemRows(data, bare(id)) }) { IconBtn("ⓘ", { info = bare(id) }, size = 32) }
-                        Text(priceText(costOf(id), gloryOf(id)), color = P.gold, fontSize = 13.sp, modifier = Modifier.width(48.dp), textAlign = TextAlign.End)
-                    }
+                        },
+                    )
                 }
 
                 /** A Goetic Power row (needs a free power slot). */
@@ -272,7 +262,7 @@ internal fun UnitEditor(base: ModelDef, startKey: String, data: GameData, confir
                         Text(Tr.t("ui.builder.rules"), color = P.ash, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 2.dp))
                         if (hasUpgrades) {
                             Text(Tr.t("ui.builder.upgrades"), color = P.brass, fontSize = 10.sp, modifier = Modifier.padding(top = 2.dp))
-                            upgrades.forEach { KitRow(it) }
+                            upgrades.forEach { EditorKitRow(it) }
                             if (rest.isNotEmpty() || base.keywords.isNotEmpty()) Text(Tr.t("ui.builder.printed"), color = P.brass, fontSize = 10.sp, modifier = Modifier.padding(top = 6.dp))
                         }
                         if (base.keywords.isNotEmpty()) {
@@ -297,14 +287,14 @@ internal fun UnitEditor(base: ModelDef, startKey: String, data: GameData, confir
                 // each other class of purchase under its own name (Secrets of the House of Wisdom, Grail Strains, ...)
                 classItems.groupBy { classOf(it)!! }.forEach { (c, ids) ->
                     Text(c.heading.uppercase(), color = P.ash, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
-                    ids.forEach { KitRow(it) }
+                    ids.forEach { EditorKitRow(it) }
                 }
 
-                listOf(Tr.t("ui.builder.kit.ranged"), Tr.t("ui.builder.kit.melee"), Tr.t("ui.builder.kit.grenades"), Tr.t("ui.builder.kit.armour"), Tr.t("ui.builder.kit.shields"), Tr.t("ui.builder.kit.equipment"), Tr.t("ui.builder.kit.glory")).forEach { g ->
-                    val inGroup = kit.filter { group(it) == g }
+                kitGroups().forEach { g ->
+                    val inGroup = kit.filter { kitGroup(data, it) == g }
                     if (inGroup.isEmpty()) return@forEach
-                    Text(g.uppercase(), color = P.ash, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
-                    inGroup.forEach { KitRow(it) }
+                    KitHeading(g)
+                    inGroup.forEach { EditorKitRow(it) }
                 }
                 // Sworn Brethren (Mamluk Faris, Mercenaries p.12): the Faris and 1 ELITE model of the warband form a Fireteam (Rosters.validate checks the pair)
                 val faris = Rosters.isFaris(base)
@@ -717,21 +707,17 @@ internal fun WarbandEditor(
                 counts.entries.sortedBy { data.models.keys.indexOf(it.key.substringBefore('+')) }.map { it.key to it.value }.forEach { (key, n) ->
                     val d = data.model(key)
                     val base = data.models.getValue(d.id)
-                    Column(Modifier.fillMaxWidth().panel().padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        val merc = Rosters.fullyFixed(d)
-                        val added = wbTokens(key).filter { !it.startsWith("~") && !it.startsWith("aura-") }
-                        val diff = added.joinToString(", ") { t -> val id = t.removePrefix("dup:"); (if (t.startsWith("dup:")) Tr.t("ui.builder.second") + " " else "") + shownName(data.rules[id]?.name ?: data.weapons[id]?.name ?: id).substringBefore(" (") }
-                        val preset = presets.firstOrNull { it.key == key }
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            UnitFigure(d.id, 44.dp)
-                            Text(shownName(Rosters.displayName(data, variant, key)), color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont, fontSize = 15.sp, modifier = Modifier.weight(1f))
-                            if (preset != null) Pill("★ ${preset.name}", P.blue) else if (diff.isNotEmpty()) Pill(Tr.t("ui.builder.custom"), P.amber)
-                            Text(priceText(lines[key] ?: 0, n * data.gloryCost(d)) + if (n > 1) " " + Tr.t("ui.builder.forN", "n" to n) else "", color = P.gold, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                        }
-                        if (merc) Text(Tr.t("ui.builder.merc"), color = P.ash, fontSize = 10.sp)
-                        Text(statLine(data, d), color = P.bone, fontSize = 12.sp)
-                        Text(kitLine(data, d).ifEmpty { Tr.t("ui.builder.noEquipment") }, color = P.ash, fontSize = 11.sp)
-                        ModelInfo.profile(data, d).map { it.name.substringBefore(" (") }.filter { !it.startsWith("Aura of") }.takeIf { it.isNotEmpty() }?.let { Text("✦ " + it.joinToString(", ", transform = ::shownName), color = P.ash, fontSize = 11.sp) }
+                    val merc = Rosters.fullyFixed(d)
+                    val added = wbTokens(key).filter { !it.startsWith("~") && !it.startsWith("aura-") }
+                    val diff = added.joinToString(", ") { t -> val id = t.removePrefix("dup:"); (if (t.startsWith("dup:")) Tr.t("ui.builder.second") + " " else "") + shownName(data.rules[id]?.name ?: data.weapons[id]?.name ?: id).substringBefore(" (") }
+                    val preset = presets.firstOrNull { it.key == key }
+                    UnitCard(
+                        d.id, shownName(Rosters.displayName(data, variant, key)), priceText(lines[key] ?: 0, n * data.gloryCost(d)) + if (n > 1) " " + Tr.t("ui.builder.forN", "n" to n) else "",
+                        statLine(data, d), kitLine(data, d).ifEmpty { Tr.t("ui.builder.noEquipment") },
+                        ModelInfo.profile(data, d).map { it.name.substringBefore(" (") }.filter { !it.startsWith("Aura of") }.takeIf { it.isNotEmpty() }?.let { "✦ " + it.joinToString(", ", transform = ::shownName) },
+                        note = if (merc) Tr.t("ui.builder.merc") else null,
+                        pills = { if (preset != null) Pill("★ ${preset.name}", P.blue) else if (diff.isNotEmpty()) Pill(Tr.t("ui.builder.custom"), P.amber) },
+                    ) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             IconBtn("−", { remove(key) }, size = 36)
                             Text("$n", color = P.bone, fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.width(28.dp), textAlign = TextAlign.Center)
@@ -770,19 +756,16 @@ internal fun WarbandEditor(
                     val have = ofKind(d.id)
                     val room = have < maxOfKind(d)
                     val shown = data.model(plainKey(d))
-                    Column(Modifier.fillMaxWidth().panel().padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            UnitFigure(d.id, 44.dp)
-                            Text(shownName(Rosters.displayName(data, variant, d.id)), color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                    val prof = ModelInfo.profile(data, shown).map { it.name.substringBefore(" (") }
+                    UnitCard(
+                        d.id, shownName(Rosters.displayName(data, variant, d.id)), priceText(Rosters.marginalCost(data, variant, counts.toMap(), plainKey(d)), data.gloryCost(shown)),
+                        statLine(data, shown), kitLine(data, shown).ifEmpty { Tr.t("ui.builder.noEquipmentAdd") }, if (prof.isNotEmpty()) "✦ " + prof.joinToString(", ") else null,
+                        pills = {
                             if (have > 0) Pill("$have", P.blue, filled = true)
                             (vDef?.max?.get(d.id) ?: d.max)?.let { Pill(Tr.t("ui.builder.max", "n" to it), P.ash) }
                             vDef?.required?.get(d.id)?.let { Pill(if (it.first == it.last) Tr.t("ui.builder.exactly", "n" to it.first) else Tr.t("ui.builder.needed", "from" to it.first, "to" to it.last), P.amber) }
-                            Text(priceText(Rosters.marginalCost(data, variant, counts.toMap(), plainKey(d)), data.gloryCost(shown)), color = P.gold, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                        }
-                        Text(statLine(data, shown), color = P.bone, fontSize = 12.sp)
-                        Text(kitLine(data, shown).ifEmpty { Tr.t("ui.builder.noEquipmentAdd") }, color = P.ash, fontSize = 11.sp)
-                        val prof = ModelInfo.profile(data, shown).map { it.name.substringBefore(" (") }
-                        if (prof.isNotEmpty()) Text("✦ " + prof.joinToString(", "), color = P.ash, fontSize = 11.sp)
+                        },
+                    ) {
                         val mine = presets.filter { it.key.substringBefore('+') == d.id && Rosters.presetFits(data, variant, it.key) }
                         if (mine.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(Tr.t("ui.builder.presets"), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold)
