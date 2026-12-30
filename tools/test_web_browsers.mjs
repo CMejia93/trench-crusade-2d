@@ -130,17 +130,35 @@ const look = async (page, clip) => page.evaluate(async png => {
 /** How much of the picture is another, 0 to 1. */
 const changed = (a, b) => { let c = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 30) c++; return c * 4 / a.length }
 
+/** The button between the 2D map and the 3D table: what it says is the same in both (APP-283). */
+const VIEW = '2D map or 3D table'
+/** Presses [VIEW] on the 2D map and waits until the table shows: until it is drawn the map lies over it (APP-240), so the picture stays [clip]'s of the map. False: it did not come, or there is no 3D here. */
+async function to3d(page, clip, seconds = 60) {
+  const flat = await look(page, clip)
+  await press(page, VIEW)
+  for (let i = 0; i < seconds * 2; i++) {
+    await page.waitForTimeout(500)
+    if (await no3d(page)) return false
+    if (await page.evaluate(() => document.querySelectorAll('body > canvas').length) && changed(flat, await look(page, clip)) > 0.5) return true
+  }
+  return false
+}
+const no3d = async page => (await said(page)).some(([t]) => t.startsWith('The 3D view'))
+
 /** APP-266: a phone's pinch on the 3D table zooms the table and not the page, and the table stays page wide under a page zoom the browser does itself. */
 async function phone(browser, url, shot) {
   const context = await browser.newContext({ viewport: { width: 915, height: 412 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2.625 })
   const page = await context.newPage(), problems = []
   page.on('pageerror', e => problems.push(e.stack || e.message))
   await page.goto(url)
-  await quickMatch(page); await press(page, 'START'); await press(page, '3D')
-  for (let i = 0; i < 120 && !(await said(page)).some(([t]) => t === '2D'); i++) await page.waitForTimeout(500)
-  if ((await said(page)).some(([t]) => t.startsWith('The 3D view'))) { await context.close(); return 'no 3D here, and the page says so' }
+  await quickMatch(page); await press(page, 'START')
+  const clip = { x: 280, y: 80, width: 360, height: 240 }
+  for (let i = 0; i < 120 && !(await said(page)).some(([t]) => t === VIEW); i++) await page.waitForTimeout(500)
+  await page.waitForTimeout(3000)
+  if (!await to3d(page, clip) && !await no3d(page)) problems.push('the table did not show in 3D')
+  if (await no3d(page)) { await context.close(); return 'no 3D here, and the page says so' }
   await page.waitForTimeout(8000)
-  const cdp = await context.newCDPSession(page), clip = { x: 280, y: 80, width: 360, height: 240 }
+  const cdp = await context.newCDPSession(page)
   const touch = (type, apart) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: apart === undefined ? [] : [{ x: 457 - apart, y: 206, id: 1 }, { x: 457 + apart, y: 206, id: 2 }] })
   const before = await look(page, clip)
   await touch('touchStart', 40)
@@ -167,31 +185,33 @@ async function table3d(browser, url, shot) {
   await page.goto(url)
   await quickMatch(page); await press(page, 'START')
   // a match opens on the 2D map, and what only the 3D table needs waits for its button
-  for (let i = 0; i < 120 && !(await said(page)).some(([t]) => t === '3D'); i++) await page.waitForTimeout(500)
+  for (let i = 0; i < 120 && !(await said(page)).some(([t]) => t === VIEW); i++) await page.waitForTimeout(500)
   await page.waitForTimeout(3000)
   if (asked.length) problems.push(`before 3D was pressed the page asked for ${asked.slice(0, 3).join(', ')}`)
-  await press(page, '3D')
+  const middle = { x: 300, y: 100, width: 360, height: 300 }
+  const shows = await to3d(page, middle)
+  if (await no3d(page)) {
+    await page.screenshot({ path: shot }); await page.close()
+    return 'no 3D here, and the page says so'
+  }
+  if (!shows) problems.push('the table did not show in 3D')
   const canvases = () => page.evaluate(() => document.querySelectorAll('body > canvas').length)
   // how many colours the middle of the screen has, where the table is
   const colours = async () => await canvases() && page.evaluate(async png => {
     const x = Object.assign(document.createElement('canvas'), { width: 90, height: 50 }).getContext('2d')
     x.drawImage(await createImageBitmap(await (await fetch('data:image/png;base64,' + png)).blob()), 0, 0, 90, 50)
     return new Set(new Uint32Array(x.getImageData(0, 0, 90, 50).data.buffer)).size
-  }, (await page.screenshot({ clip: { x: 300, y: 100, width: 360, height: 300 } })).toString('base64'))
+  }, (await page.screenshot({ clip: middle })).toString('base64'))
   let n = 0
   for (let i = 0; i < 60 && n < 100; i++) {
     await page.waitForTimeout(1000)
-    if ((await said(page)).some(([t]) => t.startsWith('The 3D view'))) {
-      await page.screenshot({ path: shot }); await page.close()
-      return 'no 3D here, and the page says so'
-    }
-    if ((await said(page)).some(([t]) => t === '2D')) n = await colours()   // APP-240: until then the 2D map lies over it
+    n = await colours()
   }
   await page.waitForTimeout(2000)
   await page.screenshot({ path: shot })
   if (n < 100) problems.push(`the table has ${n} colours`)
   // APP-275: a key held, a turn and the wheel move the camera: far more of the picture changes than what moves by itself
-  const see = () => look(page, { x: 300, y: 100, width: 360, height: 300 })
+  const see = () => look(page, middle)
   let was = await see(); await page.waitForTimeout(2000)
   let now = await see()
   const still = changed(was, now), moved = []
@@ -202,10 +222,9 @@ async function table3d(browser, url, shot) {
     if (c < Math.max(0.08, still * 2)) problems.push(`${name} moved ${Math.round(c * 100)}% of the picture, and ${Math.round(still * 100)}% moves by itself`)
   }
   for (let i = 0; i < 20; i++) {
-    await press(page, '2D'); await page.waitForTimeout(300)
+    await press(page, VIEW); await page.waitForTimeout(300)
     if (await canvases()) problems.push(`switch ${i + 1}: the table's canvas is still there in 2D`)
-    await press(page, '3D')
-    for (let k = 0; k < 40 && !await canvases(); k++) await page.waitForTimeout(250)
+    if (!await to3d(page, middle)) problems.push(`switch ${i + 1}: the table did not show in 3D`)
     if (await canvases() !== 1) problems.push(`switch ${i + 1}: ${await canvases()} canvases in 3D`)
   }
   await page.waitForTimeout(2000)

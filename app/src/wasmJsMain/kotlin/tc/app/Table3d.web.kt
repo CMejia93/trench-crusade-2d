@@ -16,8 +16,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import kotlinx.browser.document
 import kotlinx.browser.window
 import kotlinx.coroutines.MainScope
@@ -53,15 +55,17 @@ internal actual fun rememberGpu(): Result<Gpu3d>? {
 /** The page's canvas lies under Compose's; here is the hole it shows through. */
 @Composable
 internal actual fun GpuSurface(gpu: Gpu3d, modifier: Modifier) {
-    // APP-266: Compose's density, not the window's devicePixelRatio: under a page zoom Compose raises the one and the browser keeps the other
-    val k = LocalDensity.current.density.toDouble()
+    // read so that a new size of the window or of its pixels tells the place again: the layout does not always say so
+    val size = LocalWindowInfo.current.containerSize; val density = LocalDensity.current.density
     val placed = remember { arrayOfNulls<LayoutCoordinates>(1) }
     fun tell(c: LayoutCoordinates) {
+        // APP-266: the pixels of the whole layout over the page's width, so that the table always lies under Compose's canvas: when the browser enlarges the
+        // page the layout gets more pixels, while the window's devicePixelRatio, Compose's density and its window size can all stay as they were
+        val k = c.findRootCoordinates().size.width.toDouble() / document.documentElement!!.clientWidth
         val at = c.localToWindow(Offset.Zero)
         (gpu as WebGpu).at(at.x / k, at.y / k, c.size.width / k, c.size.height / k, c.size.width, c.size.height)
     }
-    // told again when only the density changes: the layout does not say so
-    LaunchedEffect(gpu, k) { placed[0]?.takeIf { it.isAttached }?.let(::tell) }
+    LaunchedEffect(gpu, size, density) { placed[0]?.takeIf { it.isAttached }?.let(::tell) }
     Canvas(modifier.onGloballyPositioned { placed[0] = it; tell(it) }) { drawRect(Color.Transparent, blendMode = BlendMode.Clear) }
 }
 
