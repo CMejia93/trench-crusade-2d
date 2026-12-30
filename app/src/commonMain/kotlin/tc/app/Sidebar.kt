@@ -74,7 +74,13 @@ private fun Die(value: Int, kept: Boolean, fill: Color) {
 @Composable
 private fun DiceRow(st: DiceStep, side: Boolean?) {
     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (LocalNarrow.current) androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(st.labelText, color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            if (st.netDice != 0) Pill((if (st.netDice > 0) "+" else "") + "${st.netDice}D", if (st.netDice > 0) P.moss else P.crimson)
+            if (st.flatMod != 0) Pill((if (st.flatMod > 0) "+" else "") + "${st.flatMod}", P.ash)
+            Text("= ${st.total}", color = P.bone, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            Text(st.verdictText, color = toneColor(st.tone), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        } else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(st.labelText, color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
             if (st.netDice != 0) Pill((if (st.netDice > 0) "+" else "") + "${st.netDice}D", if (st.netDice > 0) P.moss else P.crimson)
             if (st.flatMod != 0) Pill((if (st.flatMod > 0) "+" else "") + "${st.flatMod}", P.ash)
@@ -88,13 +94,24 @@ private fun DiceRow(st: DiceStep, side: Boolean?) {
     }
 }
 
-/** APP-150: a top-centre bar's width: the whole room in landscape, only as wide as its widest line in portrait. */
+/** APP-284: the information's side is as narrow as in landscape: its pieces wrap instead of lying on one line. */
+internal val LocalNarrow = androidx.compose.runtime.compositionLocalOf { false }
+
+/** A question's text and answers, as high as they are, in a list that scrolls when it has no room; and the inside of one answer. */
 @Composable
-private fun Modifier.calcWidth(): Modifier = LocalCalcShape.current.let { s -> widthIn(max = s.max).then(if (s.fill) Modifier.fillMaxWidth() else Modifier.width(IntrinsicSize.Max)) }
+internal fun Modifier.sheetBody(): Modifier = fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 8.dp, end = 8.dp, top = 2.dp, bottom = 8.dp)
+internal fun Modifier.sheetAnswer(): Modifier = padding(horizontal = 8.dp, vertical = 7.dp)
+
+/** A line of the odds: a rule that counts, or what a choice at the table would change. */
+@Composable
+internal fun CalcNote(text: String, color: androidx.compose.ui.graphics.Color, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(3.dp)
+    Text(text, color = color, fontSize = 10.sp, lineHeight = 12.sp, fontWeight = FontWeight.Bold, modifier = modifier.clip(shape).background(P.iron.copy(alpha = 0.92f), shape).border(1.dp, color.copy(alpha = 0.6f), shape).padding(horizontal = 6.dp, vertical = 2.dp))
+}
 
 /**
- * APP-133: the frame of the top-centre bars, a rounded box [calcWidth] wide: [head] and [note] on the first line, the chances ([cells]) spread
- * evenly on the second. APP-150: with room for it in landscape ([CalcShape.oneRow]) one row: [head] over [note] on the left, [cells] on the right.
+ * APP-133, APP-284: the frame of the odds' bars, as wide as the information's side: [head] and [note] on the first line, the chances ([cells]) spread
+ * evenly under them; in landscape ([LocalNarrow]) the chances wrap.
  */
 @Composable
 private fun CalcBarFrame(
@@ -102,25 +119,20 @@ private fun CalcBarFrame(
     cells: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val shape = RoundedCornerShape(4.dp)
-    val line = Arrangement.spacedBy(6.dp)
-    val box = modifier.calcWidth().clip(shape).background(P.iron.copy(alpha = 0.92f), shape).border(1.dp, border, shape).padding(horizontal = 10.dp, vertical = 4.dp)
-    if (LocalCalcShape.current.oneRow) Row(box, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (head != null) Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = line) { head() }
-            if (note != null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = line) { note() }
+    Column(modifier.fillMaxWidth().clip(shape).background(P.iron.copy(alpha = 0.92f), shape).border(1.dp, border, shape).padding(horizontal = 6.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        if (head != null) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) { head(); note?.invoke(this) }
+        if (cells != null) {
+            if (LocalNarrow.current) androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalArrangement = Arrangement.spacedBy(3.dp)) { cells() }
+            else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) { cells() }
         }
-        if (cells != null) Row(Modifier.weight(1.2f), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) { cells() }
-    } else Column(box, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        if (head != null) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = line) { head(); note?.invoke(this) }
-        if (cells != null) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) { cells() }
     }
 }
 
 /** APP-133: one chance or figure of a bar: a small label over a larger value (9 sp over 14 sp). */
 @Composable
 private fun CalcCell(label: String, value: String, color: androidx.compose.ui.graphics.Color) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(label, color = P.muted, fontSize = 9.sp, lineHeight = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+    Column(Modifier.padding(horizontal = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(label, color = P.muted, fontSize = 9.sp, lineHeight = 10.sp, fontWeight = FontWeight.Bold, maxLines = if (LocalNarrow.current) 3 else 1, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         Text(value, color = color, fontSize = 14.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
@@ -156,23 +168,19 @@ internal fun TestsBar(tests: List<tc.engine.play.TestView>, modifier: Modifier =
     })
 }
 
-/** Compact odds of the attack being aimed, shown at the top centre of the map: line 1 the target, weapon and range, line 2 the chances (APP-133); one row in landscape (APP-150). */
+/** Compact odds of the attack being aimed, on the information's side: the target, weapon and range over the chances (APP-133). */
 @Composable
 internal fun OddsBar(o: Option, view: ViewState, modifier: Modifier = Modifier) {
     val t = o.targetId?.let { view.model(it) }
-    val oneRow = LocalCalcShape.current.oneRow
     val range = o.range?.let { "$it\"" }
     val small = 12.sp
     CalcBarFrame(P.gold, modifier,
         head = {
             Text("ƒ", color = P.gold, fontSize = 11.sp, lineHeight = small, fontWeight = FontWeight.Bold)
             if (t != null) TokenBadge(t.glyph.toString(), t.mine, 16.dp)
-            Text(listOfNotNull(o.weapon, range.takeIf { !oneRow }).joinToString(" "), color = P.ash, fontSize = 10.sp, lineHeight = small, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            Text(listOfNotNull(o.weapon, range).joinToString(" "), color = P.ash, fontSize = 10.sp, lineHeight = small, maxLines = if (LocalNarrow.current) 3 else 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
         },
-        note = if (o.targetTough || (oneRow && range != null)) ({
-            if (oneRow && range != null) Text(range, color = P.ash, fontSize = 10.sp, lineHeight = small, maxLines = 1)
-            if (o.targetTough) Text("✚", color = P.amber, fontSize = 11.sp, lineHeight = small)
-        }) else null,
+        note = if (o.targetTough) ({ Text("✚", color = P.amber, fontSize = 11.sp, lineHeight = small) }) else null,
         cells = o.stats?.let { st -> {
             listOf(Tr.t("ui.odds.hit") to st.hit, Tr.t("ui.odds.wound") to st.wound, Tr.t("ui.odds.down") to st.down, Tr.t("ui.odds.out") to st.out).forEach { (l, v) ->
                 CalcCell(l, pct(v), P.bone)
@@ -180,24 +188,19 @@ internal fun OddsBar(o: Option, view: ViewState, modifier: Modifier = Modifier) 
         } })
 }
 
-/** Every model an armed attack or ACTION would affect, with its chances, along the top of the map (tap it for the full calculation); two to a line in landscape (APP-150). */
+/** Every model an armed attack or ACTION would affect, with its chances, along the top of the map (tap it for the full calculation). */
 @Composable
 internal fun AreaBar(a: tc.engine.play.AreaView, view: ViewState, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(4.dp)
     val friends = a.rows.count { it.mine }
-    val calc = LocalCalcShape.current
+    val narrow = LocalNarrow.current
     Column(
-        modifier.widthIn(max = calc.max).then(if (calc.fill) Modifier.fillMaxWidth() else Modifier).clip(shape).background(P.iron.copy(alpha = 0.92f), shape).border(1.dp, if (friends > 0) P.crimson else P.amber, shape).padding(horizontal = 8.dp, vertical = 3.dp),
+        modifier.fillMaxWidth().clip(shape).background(P.iron.copy(alpha = 0.92f), shape).border(1.dp, if (friends > 0) P.crimson else P.amber, shape).padding(horizontal = 8.dp, vertical = 3.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Text("◎ ${a.label} · " + Tr.n("ui.game.affected", a.rows.size) + (if (friends > 0) " · " + Tr.n("ui.game.yours", friends) else "") + (if (a.scatter) " · " + Tr.t("ui.game.missScatters") else ""),
-            color = if (friends > 0) P.crimson else P.amber, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-        if (calc.oneRow) a.rows.take(6).chunked(2).forEach { pair ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                pair.forEach { r -> AreaRowLine(r, view, Modifier.weight(1f)) }
-                if (pair.size == 1) Spacer(Modifier.weight(1f))
-            }
-        } else a.rows.take(6).forEach { r -> AreaRowLine(r, view) }
+            color = if (friends > 0) P.crimson else P.amber, fontSize = 10.sp, lineHeight = 12.sp, fontWeight = FontWeight.Bold, maxLines = if (narrow) 4 else 1)
+        a.rows.take(6).forEach { r -> AreaRowLine(r, view) }
         if (a.rows.size > 6) Text(Tr.t("ui.game.more", "n" to (a.rows.size - 6)), color = P.muted, fontSize = 9.sp)
         // APP-7 G1: where a miss can land, the opponent choosing
         a.scatterNote?.let { Text(it, color = P.ash, fontSize = 9.sp, maxLines = 3) }
@@ -206,16 +209,20 @@ internal fun AreaBar(a: tc.engine.play.AreaView, view: ViewState, modifier: Modi
 
 /** One model of an [AreaBar]: its badge, name and chances. */
 @Composable
-private fun AreaRowLine(r: tc.engine.play.AreaRow, view: ViewState, modifier: Modifier = Modifier) {
-    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+private fun AreaRowLine(r: tc.engine.play.AreaRow, view: ViewState) {
+    val odds = when {
+        r.markersOnly || (r.hit >= 1.0 && r.down == 0.0 && r.out == 0.0) -> r.note
+        r.out == 0.0 && r.down > 0.0 -> Tr.t("ui.odds.down") + " ${pct(r.down)}"
+        else -> Tr.t("ui.odds.down") + " ${pct(r.down)} · " + Tr.t("ui.odds.out") + " ${pct(r.out)}"
+    }
+    val narrow = LocalNarrow.current
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
         view.model(r.id)?.let { TokenBadge(it.glyph.toString(), it.mine, 14.dp) }
-        Text(r.name, color = if (r.mine) P.crimson else P.bone, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false).widthIn(max = 120.dp))
-        val odds = when {
-            r.markersOnly || (r.hit >= 1.0 && r.down == 0.0 && r.out == 0.0) -> r.note
-            r.out == 0.0 && r.down > 0.0 -> Tr.t("ui.odds.down") + " ${pct(r.down)}"
-            else -> Tr.t("ui.odds.down") + " ${pct(r.down)} · " + Tr.t("ui.odds.out") + " ${pct(r.out)}"
+        Column(Modifier.weight(1f, fill = false)) {
+            Text(r.name, color = if (r.mine) P.crimson else P.bone, fontSize = 10.sp, lineHeight = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (narrow) Text(odds, color = P.ash, fontSize = 9.sp, lineHeight = 11.sp, maxLines = 2)
         }
-        Text(odds, color = P.ash, fontSize = 10.sp, maxLines = 1)
+        if (!narrow) Text(odds, color = P.ash, fontSize = 10.sp, maxLines = 1)
         if (r.tough) Text("✚", color = P.amber, fontSize = 10.sp)
     }
 }
@@ -232,7 +239,7 @@ internal fun RollCard(e: RollEvent, view: ViewState) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             e.actorId?.let { id -> view.model(id)?.let { TokenBadge(it.glyph.toString(), it.mine, 20.dp) } }
-            Text(e.titleText.uppercase(), color = P.bone, fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 0.06.em, modifier = Modifier.weight(1f), maxLines = 2)
+            Text(e.titleText.uppercase(), color = P.bone, fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 0.06.em, lineHeight = 13.sp, modifier = Modifier.weight(1f), maxLines = if (LocalNarrow.current) 5 else 2)
             e.targetId?.let { id -> view.model(id)?.let { TokenBadge(it.glyph.toString(), it.mine, 20.dp) } }
         }
         e.steps.forEach { DiceRow(it, side) }
@@ -267,60 +274,63 @@ internal fun ActionBody(
         is Prompt.BreakOnWheel, is Prompt.RainingBloodTargets, is Prompt.RendDice, is Prompt.MarkerTakes -> AltarPrompts(s, p, view) { stale() }
         is Prompt.PettyNoble, is Prompt.MeatShield, is Prompt.MercurialBlade, is Prompt.BlessedIcon, is Prompt.FavourOfTheLord -> EnvyPrompts(s, p, view) { stale() }
         is Prompt.TaediumOperandi, is Prompt.MorpheanMind, is Prompt.Unsummon -> SlothPrompts(s, p, view) { stale() }
-        is Prompt.FillPockets -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        is Prompt.FillPockets -> Column(Modifier.sheetBody(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             val t = view.model(p.target.id)
             Text(ruleName("Fool's Reward").uppercase(), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (t != null) TokenBadge(t.glyph.toString(), t.mine, 28.dp)
-                Text(t?.name ?: "", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont, modifier = Modifier.weight(1f, fill = false))
+            WhoLine {
+                if (t != null) TokenBadge(t.glyph.toString(), t.mine, 24.dp)
+                Text(t?.name ?: "", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont)
             }
             Text(Tr.t("ui.game.fool.ask", "target" to (t?.name ?: Tr.t("ui.who.yourCap")), "gain" to p.gain), color = P.bone)
-            Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.fillPockets(false) }.padding(14.dp)) {
+            Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.fillPockets(false) }.sheetAnswer()) {
                 Column {
                     Text(Tr.t("ui.game.refuse"), color = P.bone, fontWeight = FontWeight.Bold)
                     Text(Tr.t("ui.game.fool.noSub"), color = P.ash, fontSize = 12.sp)
                 }
             }
-            Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.fillPockets(true) }.padding(14.dp)) {
+            Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.fillPockets(true) }.sheetAnswer()) {
                 Column {
                     Text(Tr.t("ui.game.fool.yes", "gain" to p.gain), color = P.bone, fontWeight = FontWeight.Bold)
                     Text(Tr.t("ui.game.fool.yesSub"), color = P.ash, fontSize = 12.sp)
                 }
             }
         }
-        is Prompt.GoFirst -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(Tr.t("ui.game.first.head", "turn" to p.turn), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
+        is Prompt.GoFirst -> Column(Modifier.sheetBody(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(Tr.t("ui.game.first.text", "mine" to p.mine, "theirs" to p.theirs), color = P.bone)
-            Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.goFirst(true) }.padding(14.dp)) {
-                Column {
-                    Text(Tr.t("ui.game.first.me"), color = P.bone, fontWeight = FontWeight.Bold)
-                    Text(Tr.t("ui.game.first.meSub"), color = P.ash, fontSize = 12.sp)
+            SideBySide(Modifier.fillMaxWidth()) { at ->
+                Box(at.panel(false).choice { if (!stale()) s.goFirst(true) }.sheetAnswer()) {
+                    Column {
+                        Text(Tr.t("ui.game.first.me"), color = P.bone, fontWeight = FontWeight.Bold)
+                        Text(Tr.t("ui.game.first.meSub"), color = P.ash, fontSize = 12.sp)
+                    }
                 }
-            }
-            Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.goFirst(false) }.padding(14.dp)) {
-                Column {
-                    Text(Tr.t("ui.game.first.them"), color = P.bone, fontWeight = FontWeight.Bold)
-                    Text(Tr.t("ui.game.first.themSub"), color = P.ash, fontSize = 12.sp)
+                Box(at.panel(false).choice { if (!stale()) s.goFirst(false) }.sheetAnswer()) {
+                    Column {
+                        Text(Tr.t("ui.game.first.them"), color = P.bone, fontWeight = FontWeight.Bold)
+                        Text(Tr.t("ui.game.first.themSub"), color = P.ash, fontSize = 12.sp)
+                    }
                 }
             }
         }
-        is Prompt.SoundRetreat -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        is Prompt.SoundRetreat -> Column(Modifier.sheetBody(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(Tr.t("ui.game.morale.head"), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
             Text(Tr.t("ui.game.morale.text"), color = P.bone)
-            Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.soundRetreat(false) }.padding(14.dp)) {
-                Column {
-                    Text(Tr.t("ui.game.morale.fight"), color = P.bone, fontWeight = FontWeight.Bold)
-                    Text(Tr.t("ui.game.morale.fightSub"), color = P.ash, fontSize = 12.sp)
+            SideBySide(Modifier.fillMaxWidth()) { at ->
+                Box(at.panel(false).choice { if (!stale()) s.soundRetreat(false) }.sheetAnswer()) {
+                    Column {
+                        Text(Tr.t("ui.game.morale.fight"), color = P.bone, fontWeight = FontWeight.Bold)
+                        Text(Tr.t("ui.game.morale.fightSub"), color = P.ash, fontSize = 12.sp)
+                    }
                 }
-            }
-            Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.soundRetreat(true) }.padding(14.dp)) {
-                Column {
-                    Text(Tr.t("ui.game.morale.flee"), color = P.crimson, fontWeight = FontWeight.Bold)
-                    Text(Tr.t("ui.game.morale.fleeSub"), color = P.ash, fontSize = 12.sp)
+                Box(at.panel(false).choice { if (!stale()) s.soundRetreat(true) }.sheetAnswer()) {
+                    Column {
+                        Text(Tr.t("ui.game.morale.flee"), color = P.crimson, fontWeight = FontWeight.Bold)
+                        Text(Tr.t("ui.game.morale.fleeSub"), color = P.ash, fontSize = 12.sp)
+                    }
                 }
             }
         }
-        is Prompt.PaySin -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        is Prompt.PaySin -> Column(Modifier.sheetBody(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             val total = sinPick.values.sum()
             val blood = paysInBlood(p.caster)   // a Warlock of the Heretic Legions pays with the Blood Markers of enemies and friendly Wretched
             val price = spellMarkers(p.cost, p.caster)
@@ -345,58 +355,59 @@ internal fun ActionBody(
             TacticalButton(Tr.t("ui.game.pay.do", "cost" to price), { if (!stale() && total == p.cost) s.paySin(sinPick) }, Modifier.fillMaxWidth(), enabled = total == p.cost)
             TacticalButton(Tr.t("ui.game.pay.auto"), { if (!stale()) s.paySinAuto() }, Modifier.fillMaxWidth(), filled = false)
         }
-        is Prompt.ChargeWrap -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        is Prompt.ChargeWrap -> Column(Modifier.sheetBody(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             val m = view.model(p.model.id); val t = view.model(p.target.id)
             Text(Tr.t("ui.game.wrap.head"), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (m != null) TokenBadge(m.glyph.toString(), m.mine, 28.dp)
-                Text(m?.name ?: "", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont, modifier = Modifier.weight(1f, fill = false))
+            WhoLine {
+                if (m != null) TokenBadge(m.glyph.toString(), m.mine, 24.dp)
+                Text(m?.name ?: "", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont)
             }
             Text(Tr.t("ui.game.wrap.text", "model" to (m?.name ?: Tr.t("ui.who.modelCap")), "target" to (t?.name ?: Tr.t("ui.who.target")), "spare" to p.spare), color = P.bone, fontSize = 13.sp)
             for (o in p.options) {
                 val names = o.touching.mapNotNull { id -> view.model(id)?.name }
-                Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.chargeWrap(o) }.padding(14.dp)) {
+                Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.chargeWrap(o) }.sheetAnswer()) {
                     Column {
                         Text(Tr.t("ui.game.wrap.to", "x" to o.to.x, "y" to o.to.y, "cost" to o.cost), color = P.bone, fontWeight = FontWeight.Bold)
                         Text(Tr.t("ui.game.wrap.reach", "names" to names.joinToString().ifEmpty { Tr.n("ui.game.wrap.enemies", o.touching.size) }), color = P.ash, fontSize = 12.sp)
                     }
                 }
             }
-            Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.stayPut() }.padding(14.dp)) {
+            Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.stayPut() }.sheetAnswer()) {
                 Column {
                     Text(Tr.t("ui.game.wrap.stay"), color = P.bone, fontWeight = FontWeight.Bold)
                     Text(Tr.t("ui.game.wrap.staySub"), color = P.ash, fontSize = 12.sp)
                 }
             }
         }
-        is Prompt.SpendBlessingOnInjury -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        is Prompt.SpendBlessingOnInjury -> Column(Modifier.sheetBody(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             val t = view.model(p.target.id); val a = view.model(p.attacker.id)
             Text(Tr.t("ui.game.blessInj.head"), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (a != null) TokenBadge(a.glyph.toString(), a.mine, 28.dp)
+            WhoLine {
+                if (a != null) TokenBadge(a.glyph.toString(), a.mine, 24.dp)
                 Text("→", color = P.ash)
-                if (t != null) TokenBadge(t.glyph.toString(), t.mine, 28.dp)
-                Text(t?.name ?: "", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont, modifier = Modifier.weight(1f, fill = false))
+                if (t != null) TokenBadge(t.glyph.toString(), t.mine, 24.dp)
+                Text(t?.name ?: "", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont)
                 Pill(Tr.t("ui.game.blessPill", "n" to p.markers), BLESSING_GOLD)
             }
             Text(Tr.t("ui.game.blessInj.text", "dice" to p.injuryDice), color = P.bone)
             for (n in 0..p.markers) {
-                Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.spendBlessing(n) }.padding(14.dp)) {
+                Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.spendBlessing(n) }.sheetAnswer()) {
                     Text(if (n == 0) Tr.t("ui.game.dontSpend") else Tr.t("ui.game.blessInj.spend", "n" to n), color = P.bone, fontWeight = FontWeight.Bold)
                 }
             }
         }
         is Prompt.SpendOnInjury -> {
             // state lives in Footer (the confirm button) through InjuryDraft
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.sheetBody(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                // what can be chosen comes first: under the dice, in landscape, little of the sheet shows without a scroll
                 val t = view.model(p.target.id)
-                Text(Tr.t(if (p.critical) "ui.game.injury.headCrit" else "ui.game.injury.head"), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (t != null) TokenBadge(t.glyph.toString(), t.mine, 28.dp)
-                    Text(t?.name ?: "", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont)
-                    Pill(Tr.t("ui.game.bloodPill", "n" to p.markers), P.crimson)
+                if (p.critical) Text(Tr.t("ui.game.injury.headCrit"), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
+                val maxExtra = if (p.bathOnly) 0 else p.markers - if (InjuryDraft.bloodbath) p.bloodbathCost else 0
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    TacticalButton("-", { if (InjuryDraft.extra > 0) InjuryDraft.extra-- }, Modifier.width(56.dp), filled = false)
+                    Text(Tr.t("ui.game.injury.extra", "n" to InjuryDraft.extra), color = P.bone, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                    TacticalButton("+", { if (InjuryDraft.extra < maxExtra) InjuryDraft.extra++ }, Modifier.width(56.dp), filled = false)
                 }
-                Text(Tr.t("ui.game.injury.text", "cost" to p.bloodbathCost), color = P.ash, fontSize = 12.sp)
                 if (p.bloodbathCost <= p.markers) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Switch(checked = InjuryDraft.bloodbath, onCheckedChange = {
                         InjuryDraft.bloodbath = it
@@ -404,15 +415,15 @@ internal fun ActionBody(
                     })
                     Text(Tr.t("ui.game.injury.bath", "cost" to p.bloodbathCost), color = P.bone)
                 }
-                val maxExtra = if (p.bathOnly) 0 else p.markers - if (InjuryDraft.bloodbath) p.bloodbathCost else 0
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    TacticalButton("-", { if (InjuryDraft.extra > 0) InjuryDraft.extra-- }, Modifier.width(56.dp), filled = false)
-                    Text(Tr.t("ui.game.injury.extra", "n" to InjuryDraft.extra), color = P.bone, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                    TacticalButton("+", { if (InjuryDraft.extra < maxExtra) InjuryDraft.extra++ }, Modifier.width(56.dp), filled = false)
+                WhoLine {
+                    if (t != null) TokenBadge(t.glyph.toString(), t.mine, 24.dp)
+                    Text(t?.name ?: "", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont)
+                    Pill(Tr.t("ui.game.bloodPill", "n" to p.markers), P.crimson)
                 }
+                Text(Tr.t("ui.game.injury.text", "cost" to p.bloodbathCost), color = P.ash, fontSize = 12.sp)
             }
         }
-        is Prompt.GameOver -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp)) {
+        is Prompt.GameOver -> Column(Modifier.sheetBody()) {
             Text(p.summary, color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont, fontSize = 16.sp)
         }
         is Prompt.Failed -> FailedBody(p)
@@ -423,7 +434,7 @@ internal fun ActionBody(
 @Composable
 private fun FailedBody(p: Prompt.Failed) {
     val platform = LocalPlatform.current
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.sheetBody(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(Tr.t("ui.game.failed.title"), color = P.crimson, fontWeight = FontWeight.Bold, fontFamily = serifFont, fontSize = 16.sp)
         Text(Tr.t("ui.game.failed.text"), color = P.bone, fontSize = 13.sp)
         Text(p.message, color = P.ash, fontSize = 12.sp)
@@ -431,81 +442,95 @@ private fun FailedBody(p: Prompt.Failed) {
     }
 }
 
+/** Who a question is about: the tokens and the name, on a second line where the side is narrow. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun WhoLine(content: @Composable () -> Unit) = androidx.compose.foundation.layout.FlowRow(
+    horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically,
+) { content() }
+
+/** Two answers side by side ([SideBySide]); more of them, one over another. */
+@Composable
+private fun OneOf(count: Int, answers: @Composable (Modifier) -> Unit) =
+    if (count == 2) SideBySide(Modifier.fillMaxWidth(), answers) else Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { answers(Modifier.fillMaxWidth()) }
+
 /** The prompts that spend or place markers around a roll (kept apart: ActionBody is already at the size limit of a method). */
 @Composable
 private fun MarkerPrompts(s: GameDriver, p: Prompt, view: ViewState, stale: () -> Boolean) {
     when (p) {
-        is Prompt.SpendOnAttack -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        is Prompt.SpendOnAttack -> Column(Modifier.sheetBody(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             val a = view.model(p.attacker.id); val t = view.model(p.target.id)
-            Text(Tr.t("ui.game.incoming"), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (a != null) TokenBadge(a.glyph.toString(), a.mine, 28.dp)
-                Text(a?.name ?: "", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont, modifier = Modifier.weight(1f, fill = false))
+            WhoLine {
+                if (a != null) TokenBadge(a.glyph.toString(), a.mine, 24.dp)
+                Text(a?.name ?: "", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont)
                 Text("→", color = P.ash)
-                if (t != null) TokenBadge(t.glyph.toString(), t.mine, 28.dp)
+                if (t != null) TokenBadge(t.glyph.toString(), t.mine, 24.dp)
             }
             val inc = p.incoming
             if (inc != null) {
                 // Every number below comes from the engine (IncomingAttack): the same resolver and odds as the attacker's preview.
                 val pct = { d: Double -> tc.engine.rules.Explain.pct(d) }
                 Text(Tr.t("ui.game.incoming.with", Tr.t("ui.game.cast.attack") to inc.attack, "weapon" to inc.weapon), color = P.bone, fontWeight = FontWeight.Bold)
+                OneOf(inc.rows.size) { at ->
+                    for (row in inc.rows) {
+                        val n = row.spent
+                        Box(at.panel(false).choice { if (!stale()) s.spendOnAttack(n) }.sheetAnswer()) {
+                            Column {
+                                Text(if (n == 0) Tr.t("ui.game.dontSpend") else Tr.t("ui.game.spendDice", "n" to n), color = P.bone, fontWeight = FontWeight.Bold)
+                                Text(Tr.t("ui.game.incoming.row", "hit" to pct(row.pHit), "crit" to pct(row.pCrit), "down" to pct(row.pDown), "out" to pct(row.pOut)), color = P.ash, fontSize = 12.sp)
+                            }
+                        }
+                    }
+                }
                 if (inc.keywords.isNotEmpty()) KeywordChips(inc.keywords)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Pill(Tr.t("ui.game.bloodPill", "n" to (a?.blood ?: p.maxMarkers)), P.crimson)
                     Text(Tr.t("ui.game.incoming.roll", "roll" to (tc.engine.rules.Explain.rollText(inc.hitNet).replaceFirstChar { it.lowercase() }), "crit" to inc.critAt), color = P.ash, fontSize = 12.sp, modifier = Modifier.weight(1f))
                 }
                 Text(Tr.t("ui.game.incoming.each", "hit" to pct(inc.rows[0].pHit), "target" to (t?.name ?: Tr.t("ui.who.your")), "down" to pct(inc.rows[0].pDown)), color = P.bone)
-                for (row in inc.rows) {
-                    val n = row.spent
-                    Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.spendOnAttack(n) }.padding(horizontal = 14.dp, vertical = 10.dp)) {
-                        Column {
-                            Text(if (n == 0) Tr.t("ui.game.dontSpend") else Tr.t("ui.game.spendDice", "n" to n), color = P.bone, fontWeight = FontWeight.Bold)
-                            Text(Tr.t("ui.game.incoming.row", "hit" to pct(row.pHit), "crit" to pct(row.pCrit), "down" to pct(row.pDown), "out" to pct(row.pOut)), color = P.ash, fontSize = 12.sp)
-                        }
-                    }
-                }
                 inc.notes.forEach { Text(Tr.t("ui.game.notCounted", "note" to it), color = P.ash, fontSize = 11.sp) }
                 ExplainToggle(listOf(inc.explain))
             } else {
                 Text(Tr.t("ui.game.incoming.spend", "n" to p.maxMarkers), color = P.bone)
                 for (n in 0..p.maxMarkers) {
-                    Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.spendOnAttack(n) }.padding(14.dp)) {
+                    Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.spendOnAttack(n) }.sheetAnswer()) {
                         Text(if (n == 0) Tr.t("ui.game.dontSpend") else Tr.n("ui.game.spendDie", n), color = P.bone, fontWeight = FontWeight.Bold)
                     }
                 }
             }
         }
-        is Prompt.SpendOnTest -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        is Prompt.SpendOnTest -> Column(Modifier.sheetBody(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             val m = view.model(p.model.id)
-            Text(Tr.t("ui.game.enemyRoll"), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (m != null) TokenBadge(m.glyph.toString(), m.mine, 28.dp)
-                Text(m?.name ?: "", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont, modifier = Modifier.weight(1f, fill = false))
+            WhoLine {
+                if (m != null) TokenBadge(m.glyph.toString(), m.mine, 24.dp)
+                Text(m?.name ?: "", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont)
                 Pill(Tr.t("ui.game.bloodPill", "n" to p.markers), P.crimson)
             }
             Text((if (p.dice != 0) Tr.t("ui.game.enemyRoll.net", "what" to RollText.title(p.what), "dice" to dice(p.dice)) else Tr.t("ui.game.enemyRoll.text", "what" to RollText.title(p.what))), color = P.bone)
-            for (n in 0..p.markers) {
-                val chance = p.chances.getOrNull(n)?.let { pct(it) }
-                Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.spendOnTest(n) }.padding(14.dp)) {
-                    Column {
-                        Text(if (n == 0) Tr.t("ui.game.dontSpend") else Tr.n("ui.game.spendDie", n), color = P.bone, fontWeight = FontWeight.Bold)
-                        if (chance != null) Text(Tr.t("ui.game.enemyRoll.chance", "chance" to chance), color = P.ash, fontSize = 12.sp)
+            OneOf(p.markers + 1) { at ->
+                for (n in 0..p.markers) {
+                    val chance = p.chances.getOrNull(n)?.let { pct(it) }
+                    Box(at.panel(false).choice { if (!stale()) s.spendOnTest(n) }.sheetAnswer()) {
+                        Column {
+                            Text(if (n == 0) Tr.t("ui.game.dontSpend") else Tr.n("ui.game.spendDie", n), color = P.bone, fontWeight = FontWeight.Bold)
+                            if (chance != null) Text(Tr.t("ui.game.enemyRoll.chance", "chance" to chance), color = P.ash, fontSize = 12.sp)
+                        }
                     }
                 }
             }
         }
-        is Prompt.SpendBlessingOnRoll -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        is Prompt.SpendBlessingOnRoll -> Column(Modifier.sheetBody(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             val m = view.model(p.model.id)
             Text(Tr.t("ui.game.bless.head"), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (m != null) TokenBadge(m.glyph.toString(), m.mine, 28.dp)
-                Text(m?.name ?: "", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont, modifier = Modifier.weight(1f, fill = false))
+            WhoLine {
+                if (m != null) TokenBadge(m.glyph.toString(), m.mine, 24.dp)
+                Text(m?.name ?: "", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont)
                 Pill(Tr.t("ui.game.blessPill", "n" to p.markers), BLESSING_GOLD)
             }
             Text(Tr.t("ui.game.bless.ask", "what" to RollText.title(p.what), "dice" to p.dice), color = P.bone)
             for (n in 0..p.markers) {
                 val chance = p.chances.getOrNull(n)?.let { pct(it) }
-                Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.spendBlessing(n) }.padding(14.dp)) {
+                Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.spendBlessing(n) }.sheetAnswer()) {
                     Column {
                         Text(if (n == 0) Tr.t("ui.game.dontSpend") else Tr.t("ui.game.bless.spend", "n" to n), color = P.bone, fontWeight = FontWeight.Bold)
                         if (chance != null) Text(Tr.t("ui.game.chance", "dice" to (p.dice + n), "chance" to chance), color = P.ash, fontSize = 12.sp)
@@ -518,64 +543,64 @@ private fun MarkerPrompts(s: GameDriver, p: Prompt, view: ViewState, stale: () -
                 Text(Tr.t("ui.game.bless.askEach"), color = P.bone, fontSize = 12.sp)
             }
         }
-        is Prompt.CastBlackHeart -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        is Prompt.CastBlackHeart -> Column(Modifier.sheetBody(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             val m = view.model(p.model.id)
             val serenade = p.serenade
             Text(if (serenade) ruleName("Black Serenade").uppercase() else ruleName("Black Heart").uppercase(), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (m != null) TokenBadge(m.glyph.toString(), m.mine, 28.dp)
-                Text(m?.name ?: "", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont, modifier = Modifier.weight(1f, fill = false))
+            WhoLine {
+                if (m != null) TokenBadge(m.glyph.toString(), m.mine, 24.dp)
+                Text(m?.name ?: "", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont)
             }
             Text(Tr.t(if (serenade) "ui.game.serenade.ask" else "ui.game.heart.ask", "rule" to ruleName(if (serenade) "Horn of Luxuria" else "Black Heart"), "what" to RollText.title(p.what), "dice" to p.dice, "sin" to p.sin), color = P.bone)
-            Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.castBlackHeart(true) }.padding(14.dp)) {
+            Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.castBlackHeart(true) }.sheetAnswer()) {
                 Column {
                     Text(if (serenade) Tr.t("ui.game.serenade.yes") else Tr.t("ui.game.heart.yes", "rule" to ruleName("Black Heart")), color = P.bone, fontWeight = FontWeight.Bold)
                     Text(Tr.t("ui.game.chance", "dice" to (p.dice + 1), "chance" to pct(p.chances[1])), color = P.ash, fontSize = 12.sp)
                 }
             }
-            Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.castBlackHeart(false) }.padding(14.dp)) {
+            Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.castBlackHeart(false) }.sheetAnswer()) {
                 Column {
                     Text(Tr.t("ui.game.heart.no"), color = P.bone, fontWeight = FontWeight.Bold)
                     Text(Tr.t("ui.game.chance", "dice" to p.dice, "chance" to pct(p.chances[0])), color = P.ash, fontSize = 12.sp)
                 }
             }
         }
-        is Prompt.CastBloodMagic -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        is Prompt.CastBloodMagic -> Column(Modifier.sheetBody(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             val m = view.model(p.model.id); val t = view.model(p.target.id)
             Text(ruleName("Blood Magic").uppercase(), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (m != null) TokenBadge(m.glyph.toString(), m.mine, 28.dp)
-                Text(m?.name ?: "", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont, modifier = Modifier.weight(1f, fill = false))
+            WhoLine {
+                if (m != null) TokenBadge(m.glyph.toString(), m.mine, 24.dp)
+                Text(m?.name ?: "", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont)
             }
             Text(Tr.t("ui.game.bloodmagic.ask", "target" to (t?.name ?: p.target.def.name), "rule" to ruleName("Blood Magic"), "sin" to p.sin), color = P.bone)
-            Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.castBloodMagic(true) }.padding(14.dp)) {
+            Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.castBloodMagic(true) }.sheetAnswer()) {
                 Column {
                     Text(Tr.t("ui.game.bloodmagic.yes", "rule" to ruleName("Blood Magic")), color = P.bone, fontWeight = FontWeight.Bold)
                     Text(Tr.t("ui.game.bloodmagic.chance", "dice" to (p.dice + 1), "down" to pct(p.chances[2]), "out" to pct(p.chances[3])), color = P.ash, fontSize = 12.sp)
                 }
             }
-            Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.castBloodMagic(false) }.padding(14.dp)) {
+            Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.castBloodMagic(false) }.sheetAnswer()) {
                 Column {
                     Text(Tr.t("ui.game.bloodmagic.no"), color = P.bone, fontWeight = FontWeight.Bold)
                     Text(Tr.t("ui.game.bloodmagic.chance", "dice" to p.dice, "down" to pct(p.chances[0]), "out" to pct(p.chances[1])), color = P.ash, fontSize = 12.sp)
                 }
             }
         }
-        is Prompt.MortalSuffering -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        is Prompt.MortalSuffering -> Column(Modifier.sheetBody(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             val m = view.model(p.by.id); val t = view.model(p.target.id)
             Text(p.rule.uppercase(), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (m != null) TokenBadge(m.glyph.toString(), m.mine, 28.dp)
-                Text(m?.name ?: "", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont, modifier = Modifier.weight(1f, fill = false))
+            WhoLine {
+                if (m != null) TokenBadge(m.glyph.toString(), m.mine, 24.dp)
+                Text(m?.name ?: "", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont)
             }
             Text(Tr.t("ui.game.suffering.ask", "model" to (m?.name ?: Tr.t("ui.who.yourCap")), "target" to (t?.name ?: Tr.t("ui.who.enemy")), "sin" to p.sin), color = P.bone)
-            Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.mortalSuffering(false) }.padding(14.dp)) {
+            Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.mortalSuffering(false) }.sheetAnswer()) {
                 Column {
                     Text(Tr.t("ui.game.bloodOn", "target" to (t?.name ?: Tr.t("ui.who.enemy"))), color = P.bone, fontWeight = FontWeight.Bold)
                     Text(Tr.t("ui.game.suffering.bloodSub"), color = P.ash, fontSize = 12.sp)
                 }
             }
-            Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.mortalSuffering(true) }.padding(14.dp)) {
+            Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.mortalSuffering(true) }.sheetAnswer()) {
                 Column {
                     Text(Tr.t("ui.game.suffering.sin", "model" to (m?.name ?: Tr.t("ui.who.my"))), color = P.bone, fontWeight = FontWeight.Bold)
                     Text(Tr.t("ui.game.suffering.sinSub"), color = P.ash, fontSize = 12.sp)
@@ -587,21 +612,21 @@ private fun MarkerPrompts(s: GameDriver, p: Prompt, view: ViewState, stale: () -
                 Box(Modifier.panel(false).choice { if (!stale()) { s.sufferingMode = tc.engine.play.SufferingMode.SIN; s.mortalSuffering(true) } }.padding(horizontal = 12.dp, vertical = 8.dp)) { Text(Tr.t("ui.game.alwaysSin"), color = P.bone, fontSize = 12.sp) }
             }
         }
-        is Prompt.Perversion -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        is Prompt.Perversion -> Column(Modifier.sheetBody(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             val t = view.model(p.target.id); val by = p.by?.let { view.model(it.id) }
             Text(ruleName("Perversion of God's Laws").uppercase(), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (t != null) TokenBadge(t.glyph.toString(), t.mine, 28.dp)
-                Text(t?.name ?: "", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont, modifier = Modifier.weight(1f, fill = false))
+            WhoLine {
+                if (t != null) TokenBadge(t.glyph.toString(), t.mine, 24.dp)
+                Text(t?.name ?: "", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont)
             }
             Text(Tr.t(if (by != null) "ui.game.perversion.askBy" else "ui.game.perversion.ask", "target" to (t?.name ?: Tr.t("ui.who.enemy")), "by" to by?.name, "sin" to sinMarkers(p.sin), "blood" to bloodMarkers(p.blood)), color = P.bone)
-            Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.perversion(false) }.padding(14.dp)) {
+            Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.perversion(false) }.sheetAnswer()) {
                 Column {
                     Text(Tr.t("ui.game.bloodOn", "target" to (t?.name ?: Tr.t("ui.who.enemy"))), color = P.bone, fontWeight = FontWeight.Bold)
                     Text(Tr.t("ui.game.perversion.bloodSub"), color = P.ash, fontSize = 12.sp)
                 }
             }
-            Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.perversion(true) }.padding(14.dp)) {
+            Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.perversion(true) }.sheetAnswer()) {
                 Column {
                     Text(Tr.t("ui.game.perversion.sin", "target" to (t?.name ?: Tr.t("ui.who.enemy"))), color = P.bone, fontWeight = FontWeight.Bold)
                     Text(Tr.t("ui.game.perversion.sinSub"), color = P.ash, fontSize = 12.sp)
@@ -613,37 +638,37 @@ private fun MarkerPrompts(s: GameDriver, p: Prompt, view: ViewState, stale: () -
                 Box(Modifier.panel(false).choice { if (!stale()) { s.perversionMode = tc.engine.play.SufferingMode.SIN; s.perversion(true) } }.padding(horizontal = 12.dp, vertical = 8.dp)) { Text(Tr.t("ui.game.alwaysRemoveSin"), color = P.bone, fontSize = 12.sp) }
             }
         }
-        is Prompt.ScourgeChoice -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        is Prompt.ScourgeChoice -> Column(Modifier.sheetBody(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             val t = view.model(p.target.id); val a = view.model(p.attacker.id)
             Text(ruleName("Naamahrite Scourge").uppercase(), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (t != null) TokenBadge(t.glyph.toString(), t.mine, 28.dp)
-                Text(t?.name ?: "", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont, modifier = Modifier.weight(1f, fill = false))
+            WhoLine {
+                if (t != null) TokenBadge(t.glyph.toString(), t.mine, 24.dp)
+                Text(t?.name ?: "", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont)
             }
             Text(Tr.t("ui.game.scourge.ask", "attacker" to (a?.name ?: Tr.t("ui.who.attackerCap")), "target" to (t?.name ?: Tr.t("ui.who.your")), "armour" to p.armour), color = P.bone)
-            Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.scourge(true) }.padding(14.dp)) {
+            Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.scourge(true) }.sheetAnswer()) {
                 Column {
                     Text(Tr.t("ui.game.scourge.yes"), color = P.bone, fontWeight = FontWeight.Bold)
                     Text(Tr.t("ui.game.scourge.yesSub"), color = P.ash, fontSize = 12.sp)
                 }
             }
-            Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.scourge(false) }.padding(14.dp)) {
+            Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.scourge(false) }.sheetAnswer()) {
                 Column {
                     Text(Tr.t("ui.game.refuse"), color = P.bone, fontWeight = FontWeight.Bold)
                     Text(Tr.t("ui.game.scourge.noSub", "attacker" to (a?.name ?: Tr.t("ui.who.attacker"))), color = P.ash, fontSize = 12.sp)
                 }
             }
         }
-        is Prompt.TemptFate -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        is Prompt.TemptFate -> Column(Modifier.sheetBody(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             val t = view.model(p.target.id); val c = view.model(p.caster.id)
             Text(ruleName("Tempt Fate").uppercase(), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (t != null) TokenBadge(t.glyph.toString(), t.mine, 28.dp)
-                Text(t?.name ?: "", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont, modifier = Modifier.weight(1f, fill = false))
+            WhoLine {
+                if (t != null) TokenBadge(t.glyph.toString(), t.mine, 24.dp)
+                Text(t?.name ?: "", color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont)
             }
             Text(Tr.t("ui.game.fate.ask", "roller" to (c?.name ?: Tr.t("ui.who.enemyCap")), "target" to (t?.name ?: Tr.t("ui.who.your"))), color = P.bone)
             for ((bet, label, sub) in listOf(Triple(-1, Tr.t("ui.game.fate.less"), Tr.t("ui.game.fate.15")), Triple(1, Tr.t("ui.game.fate.more"), Tr.t("ui.game.fate.15")), Triple(0, Tr.t("ui.game.fate.exact"), Tr.t("ui.game.fate.6")))) {
-                Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.temptFate(bet) }.padding(14.dp)) {
+                Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.temptFate(bet) }.sheetAnswer()) {
                     Column {
                         Text(label, color = P.bone, fontWeight = FontWeight.Bold)
                         Text(sub, color = P.ash, fontSize = 12.sp)
@@ -658,81 +683,85 @@ private fun MarkerPrompts(s: GameDriver, p: Prompt, view: ViewState, stale: () -
 /** Tiny holders for state that the body and the footer share. */
 internal object InjuryDraft { var extra by mutableStateOf(0); var bloodbath by mutableStateOf(false) }
 
+/** What [prompt] asks, in one line, and its colour: the title of its sheet. */
+internal fun askText(prompt: Prompt): Pair<String, androidx.compose.ui.graphics.Color> = when (prompt) {
+        Prompt.Starting, Prompt.Watching, is Prompt.Deploy, is Prompt.PickModel, is Prompt.PickAction, is Prompt.StrayShot, is Prompt.AutomaticTarget -> "" to P.ash   // never in the sheet
+        is Prompt.SpendOnAttack -> Tr.t("ui.foot.attack") to P.ash
+        is Prompt.SpendOnTest -> Tr.t("ui.foot.test") to P.ash
+        is Prompt.SpendOnInjury -> Tr.t("ui.foot.injury") to P.ash
+        is Prompt.SpendBlessingOnRoll -> Tr.t("ui.foot.bless") to P.ash
+        is Prompt.SpendBlessingOnInjury -> Tr.t("ui.foot.bless") to P.ash
+        is Prompt.CastBlackHeart -> Tr.t("ui.foot.heart", "rule" to ruleName("Black Heart")) to P.ash
+        is Prompt.CastBloodMagic -> Tr.t("ui.foot.bloodmagic", "rule" to ruleName("Blood Magic")) to P.ash
+        is Prompt.MortalSuffering -> Tr.t("ui.foot.suffering") to P.ash
+        is Prompt.Perversion -> Tr.t("ui.foot.perversion") to P.ash
+        is Prompt.FillPockets -> Tr.t("ui.foot.pockets", "gain" to prompt.gain) to P.ash
+        is Prompt.ScourgeChoice -> Tr.t("ui.foot.scourge") to P.ash
+        is Prompt.TemptFate -> Tr.t("ui.foot.fate") to P.ash
+        is Prompt.PettyNoble -> Tr.t("ui.foot.noble", "rule" to ruleName("Petty Noble"), "model" to modelName("Hell Knight")) to P.ash
+        is Prompt.FavourOfTheLord -> Tr.t("ui.foot.favour", "rule" to ruleName("Favour of the Lord")) to P.ash
+        is Prompt.MeatShield -> Tr.t("ui.foot.shield", "rule" to prompt.rule, "name" to prompt.wretched.def.name) to P.ash
+        is Prompt.BlessedIcon -> Tr.t("ui.foot.icon", "rule" to ruleName(prompt.item)) to P.ash
+        is Prompt.MercurialBlade -> Tr.t("ui.foot.mercurial", "rule" to ruleName("Mercurial Blade")) to P.ash
+        is Prompt.TaediumOperandi -> Tr.t("ui.foot.taedium", "rule" to ruleName("Taedium Operandi")) to P.ash
+        is Prompt.MorpheanMind -> Tr.t("ui.foot.morphean", "rule" to ruleName("Morphean Mind")) to P.ash
+        is Prompt.Unsummon -> Tr.t("ui.foot.rope", "rule" to ruleName("Iscariot's Rope")) to P.ash
+        is Prompt.BreakOnWheel -> Tr.t("ui.foot.wheel", "rule" to ruleName("Broken on the Wheel")) to P.ash
+        is Prompt.PainEngine -> Tr.t("ui.foot.pain", "model" to modelName("Wretched")) to P.ash
+        is Prompt.RapidRedeploy -> Tr.t("ui.foot.redeploy", "rule" to ruleName("Rapid Redeployment")) to P.ash
+        is Prompt.EvadeChoice -> Tr.t("ui.foot.evade") to P.amber
+        is Prompt.PuppetMove -> Tr.t("ui.foot.puppet") to P.moss
+        is Prompt.SarcophagusMine -> Tr.t("ui.foot.mine", "what" to prompt.what) to P.amber
+        is Prompt.SelfSacrifice -> Tr.t("ui.foot.sacrifice", "rule" to ruleName("Self Sacrifice")) to P.amber
+        is Prompt.LeaveMine -> Tr.t("ui.foot.leaveMine", "rule" to ruleName("Infernal Mine")) to P.amber
+        is Prompt.DefuseMine -> Tr.t("ui.foot.defuseMine", "rule" to ruleName("Defuse Mine")) to P.amber
+        is Prompt.FaithfulFollowers -> (if ("faithful-followers" in prompt.monk.def.abilities) Tr.t("ui.foot.monk", "rule" to ruleName("Faithful Followers"), "model" to prompt.monk.def.name) else Tr.t("ui.foot.fireteam")) to P.ash
+        is Prompt.Choose -> Tr.t("ui.foot.choose", "title" to prompt.card.title) to P.ash
+        is Prompt.PickDice -> Tr.t("ui.foot.dice") to P.gold
+        is Prompt.PickForce -> Tr.t("ui.foot.choose", "title" to Tr.t("ui.campaign.force")) to P.ash
+        is Prompt.ChooseCell -> Tr.t("ui.foot.chooseCell", "title" to prompt.card.title) to (if (prompt.card.spellMove) P.grape else P.moss)
+        is Prompt.BloodFrenzy -> Tr.t("ui.foot.frenzy", "rule" to ruleName("Blood Frenzy")) to P.ash
+        is Prompt.RainingBloodTargets -> Tr.t("ui.foot.rain", "rule" to ruleName("Raining Blood")) to P.ash
+        is Prompt.RendDice -> Tr.t("ui.foot.rend", "rule" to ruleName("Rend the World")) to P.ash
+        is Prompt.MarkerTakes -> Tr.t("ui.foot.takeMarkers", "rule" to theftSpellRule(prompt.spell)) to P.ash
+        is Prompt.EvadeWhere -> Tr.t("ui.foot.evadeTo") to P.moss
+        is Prompt.DeployAltar -> Tr.t("ui.foot.altar") to P.moss
+        is Prompt.WrackWithPain -> Tr.t("ui.foot.wrack", "rule" to ruleName("Wrack with Pain")) to P.ash
+        is Prompt.ChargeWrap -> Tr.t("ui.foot.wrap") to P.moss
+        is Prompt.PaySin -> Tr.t(if (paysInBlood(prompt.caster)) "ui.foot.payBlood" else "ui.foot.paySin") to P.gold
+        is Prompt.GoFirst -> Tr.t("ui.foot.first") to P.gold
+        is Prompt.SoundRetreat -> Tr.t("ui.foot.morale") to P.amber
+        is Prompt.GameOver -> Tr.t("ui.foot.over") to P.gold
+        is Prompt.Failed -> Tr.t("ui.foot.failed") to P.crimson
+}
+
 /** The line and the button under the prompt sheet's body. */
 @Composable
-internal fun Footer(
-    s: GameDriver, prompt: Prompt, tapNote: String, onExit: () -> Unit, stale: () -> Boolean, onRestart: () -> Unit = {},
-) {
-    Column(Modifier.fillMaxWidth().background(P.iron)) {
+internal fun Footer(s: GameDriver, prompt: Prompt, onExit: () -> Unit, stale: () -> Boolean, onRestart: () -> Unit = {}) {
+    if (prompt !is Prompt.SpendOnInjury && prompt !is Prompt.GameOver && prompt !is Prompt.Failed) return
+    Column(Modifier.fillMaxWidth()) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(P.hair))
-        val (text, color) = when (prompt) {
-            Prompt.Starting, Prompt.Watching, is Prompt.Deploy, is Prompt.PickModel, is Prompt.PickAction, is Prompt.StrayShot, is Prompt.AutomaticTarget -> "" to P.ash   // never in the sheet
-            is Prompt.SpendOnAttack -> Tr.t("ui.foot.attack") to P.ash
-            is Prompt.SpendOnTest -> Tr.t("ui.foot.test") to P.ash
-            is Prompt.SpendOnInjury -> Tr.t("ui.foot.injury") to P.ash
-            is Prompt.SpendBlessingOnRoll -> Tr.t("ui.foot.bless") to P.ash
-            is Prompt.SpendBlessingOnInjury -> Tr.t("ui.foot.bless") to P.ash
-            is Prompt.CastBlackHeart -> Tr.t("ui.foot.heart", "rule" to ruleName("Black Heart")) to P.ash
-            is Prompt.CastBloodMagic -> Tr.t("ui.foot.bloodmagic", "rule" to ruleName("Blood Magic")) to P.ash
-            is Prompt.MortalSuffering -> Tr.t("ui.foot.suffering") to P.ash
-            is Prompt.Perversion -> Tr.t("ui.foot.perversion") to P.ash
-            is Prompt.FillPockets -> Tr.t("ui.foot.pockets", "gain" to prompt.gain) to P.ash
-            is Prompt.ScourgeChoice -> Tr.t("ui.foot.scourge") to P.ash
-            is Prompt.TemptFate -> Tr.t("ui.foot.fate") to P.ash
-            is Prompt.PettyNoble -> Tr.t("ui.foot.noble", "rule" to ruleName("Petty Noble"), "model" to modelName("Hell Knight")) to P.ash
-            is Prompt.FavourOfTheLord -> Tr.t("ui.foot.favour", "rule" to ruleName("Favour of the Lord")) to P.ash
-            is Prompt.MeatShield -> Tr.t("ui.foot.shield", "rule" to prompt.rule, "name" to prompt.wretched.def.name) to P.ash
-            is Prompt.BlessedIcon -> Tr.t("ui.foot.icon", "rule" to ruleName(prompt.item)) to P.ash
-            is Prompt.MercurialBlade -> Tr.t("ui.foot.mercurial", "rule" to ruleName("Mercurial Blade")) to P.ash
-            is Prompt.TaediumOperandi -> Tr.t("ui.foot.taedium", "rule" to ruleName("Taedium Operandi")) to P.ash
-            is Prompt.MorpheanMind -> Tr.t("ui.foot.morphean", "rule" to ruleName("Morphean Mind")) to P.ash
-            is Prompt.Unsummon -> Tr.t("ui.foot.rope", "rule" to ruleName("Iscariot's Rope")) to P.ash
-            is Prompt.BreakOnWheel -> Tr.t("ui.foot.wheel", "rule" to ruleName("Broken on the Wheel")) to P.ash
-            is Prompt.PainEngine -> Tr.t("ui.foot.pain", "model" to modelName("Wretched")) to P.ash
-            is Prompt.RapidRedeploy -> Tr.t("ui.foot.redeploy", "rule" to ruleName("Rapid Redeployment")) to P.ash
-            is Prompt.EvadeChoice -> Tr.t("ui.foot.evade") to P.amber
-            is Prompt.PuppetMove -> Tr.t("ui.foot.puppet") to P.moss
-            is Prompt.SarcophagusMine -> Tr.t("ui.foot.mine", "what" to prompt.what) to P.amber
-            is Prompt.SelfSacrifice -> Tr.t("ui.foot.sacrifice", "rule" to ruleName("Self Sacrifice")) to P.amber
-            is Prompt.LeaveMine -> Tr.t("ui.foot.leaveMine", "rule" to ruleName("Infernal Mine")) to P.amber
-            is Prompt.DefuseMine -> Tr.t("ui.foot.defuseMine", "rule" to ruleName("Defuse Mine")) to P.amber
-            is Prompt.FaithfulFollowers -> (if ("faithful-followers" in prompt.monk.def.abilities) Tr.t("ui.foot.monk", "rule" to ruleName("Faithful Followers"), "model" to prompt.monk.def.name) else Tr.t("ui.foot.fireteam")) to P.ash
-            is Prompt.Choose -> Tr.t("ui.foot.choose", "title" to prompt.card.title) to P.ash
-            is Prompt.PickDice -> Tr.t("ui.foot.dice") to P.gold
-            is Prompt.PickForce -> Tr.t("ui.foot.choose", "title" to Tr.t("ui.campaign.force")) to P.ash
-            is Prompt.ChooseCell -> Tr.t("ui.foot.chooseCell", "title" to prompt.card.title) to (if (prompt.card.spellMove) P.grape else P.moss)
-            is Prompt.BloodFrenzy -> Tr.t("ui.foot.frenzy", "rule" to ruleName("Blood Frenzy")) to P.ash
-            is Prompt.RainingBloodTargets -> Tr.t("ui.foot.rain", "rule" to ruleName("Raining Blood")) to P.ash
-            is Prompt.RendDice -> Tr.t("ui.foot.rend", "rule" to ruleName("Rend the World")) to P.ash
-            is Prompt.MarkerTakes -> Tr.t("ui.foot.takeMarkers", "rule" to theftSpellRule(prompt.spell)) to P.ash
-            is Prompt.EvadeWhere -> Tr.t("ui.foot.evadeTo") to P.moss
-            is Prompt.DeployAltar -> Tr.t("ui.foot.altar") to P.moss
-            is Prompt.WrackWithPain -> Tr.t("ui.foot.wrack", "rule" to ruleName("Wrack with Pain")) to P.ash
-            is Prompt.ChargeWrap -> Tr.t("ui.foot.wrap") to P.moss
-            is Prompt.PaySin -> Tr.t(if (paysInBlood(prompt.caster)) "ui.foot.payBlood" else "ui.foot.paySin") to P.gold
-            is Prompt.GoFirst -> Tr.t("ui.foot.first") to P.gold
-            is Prompt.SoundRetreat -> Tr.t("ui.foot.morale") to P.amber
-            is Prompt.GameOver -> Tr.t("ui.foot.over") to P.gold
-            is Prompt.Failed -> Tr.t("ui.foot.failed") to P.crimson
-        }
-        if (text.isNotEmpty() || tapNote.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (color == P.amber) Pill("!", P.amber, filled = true)
-            Text(if (tapNote.isNotEmpty() && prompt !is Prompt.GameOver) tapNote else text, color = if (tapNote.isNotEmpty()) P.crimson else color, fontSize = 12.sp, maxLines = 2, modifier = Modifier.weight(1f))
-        }
-        val m = Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, bottom = 10.dp)
+        val m = Modifier.fillMaxWidth().padding(8.dp)
         when (prompt) {
             is Prompt.SpendOnInjury -> TacticalButton(Tr.t("ui.game.injury.do"), {
                 if (!stale()) s.spendOnInjury(tc.engine.sim.InjurySpend(InjuryDraft.extra, InjuryDraft.bloodbath))
                 InjuryDraft.extra = 0; InjuryDraft.bloodbath = false
             }, m)
-            is Prompt.GameOver, is Prompt.Failed -> Row(m, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            is Prompt.GameOver, is Prompt.Failed -> SideBySide(m) { at ->
                 val online = LocalOnline.current
-                if (online != null) RematchButton(online, Modifier.weight(1f)) else if (Holder.campaignGame == null) TacticalButton(Tr.t("ui.game.over.restart"), onRestart, Modifier.weight(1f), filled = false)
-                TacticalButton(if (online != null) Tr.t("ui.online.leave") else if (Holder.campaignGame != null) Tr.t("ui.campaign.back") else if (Holder.lastWasQuick) Tr.t("ui.game.over.quick") else Tr.t("ui.game.over.new"), onExit, Modifier.weight(1f))
+                if (online != null) RematchButton(online, at) else if (Holder.campaignGame == null) TacticalButton(Tr.t("ui.game.over.restart"), onRestart, at, filled = false)
+                TacticalButton(if (online != null) Tr.t("ui.online.leave") else if (Holder.campaignGame != null) Tr.t("ui.campaign.back") else if (Holder.lastWasQuick) Tr.t("ui.game.over.quick") else Tr.t("ui.game.over.new"), onExit, at)
             }
             else -> {}
         }
     }
+}
+
+/** Buttons side by side, each with an equal share; over one another where the side is narrow ([LocalNarrow]). */
+@Composable
+internal fun SideBySide(modifier: Modifier, buttons: @Composable (Modifier) -> Unit) {
+    if (LocalNarrow.current) Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) { buttons(Modifier.fillMaxWidth()) }
+    else Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) { buttons(Modifier.weight(1f)) }
 }
 
 // ---------------------------------------------------------------- log and units tabs
@@ -795,7 +824,7 @@ private fun dice(n: Int?): String = if (n == null) "–" else if (n > 0) "+$n" e
 
 /** A model's Movement, Ranged, Melee and Armour in one line (APP-197's small panel). */
 @Composable
-internal fun StatRow(m: ModelView) = Row(Modifier.fillMaxWidth().testTag("unit.stats"), horizontalArrangement = Arrangement.SpaceBetween) { Stats(m) }
+internal fun StatRow(m: ModelView, modifier: Modifier = Modifier) = Row(modifier.fillMaxWidth().testTag("unit.stats"), horizontalArrangement = Arrangement.SpaceBetween) { Stats(m) }
 
 /** APP-254: the same in two columns, for the low panel in landscape. */
 @Composable
@@ -916,10 +945,10 @@ internal fun UnitSheet(m: ModelView, modifier: Modifier = Modifier, act: tc.engi
     }
 }
 
-/** The figure, the names, the stats and the state. [full]: the full status, with room for a larger figure (APP-255). */
+/** The figure, the names, the stats and the state. [full]: the full status, with room for a larger figure (APP-255); [end]: what its first line leaves the panel's ✕. */
 @Composable
-internal fun UnitHead(m: ModelView, act: tc.engine.play.ActiveInfo?, full: Boolean = false) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+internal fun UnitHead(m: ModelView, act: tc.engine.play.ActiveInfo?, full: Boolean = false, end: Dp = 0.dp) {
+    Row(Modifier.padding(end = end), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         // the badge stands at the figure's corner: a narrow sheet has no room for both beside the name
         val figure = if (full) 64.dp else 32.dp
         if (m.alive) Box(Modifier.size(figure + 4.dp, figure)) {
@@ -1042,45 +1071,45 @@ private fun theftSpellRule(spell: String) = if (spell == "greedy-hearts") ruleNa
 /** The Altar of Torment prompts (kept apart: ActionBody is already at the size limit of a method). */
 @Composable
 private fun AltarPrompts(s: GameDriver, p: Prompt, view: ViewState, stale: () -> Boolean) {
-    if (p is Prompt.PainEngine) Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    if (p is Prompt.PainEngine) Column(Modifier.sheetBody(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             val c = view.model(p.carrier.id)
             Text(ruleName("Pain Engine").uppercase(), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
             Text(Tr.t("ui.prompt.pain.text", "item" to ruleName("Altar of Torment"), "rule" to ruleName("Wrack with Pain"), "victim" to modelName("Wretched"), "model" to (c?.name ?: Tr.t("ui.who.aModelCap")), "n" to p.wretched), color = P.bone)
-            Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.painEngine(true) }.padding(14.dp)) {
+            Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.painEngine(true) }.sheetAnswer()) {
                 Column {
                     Text(Tr.t("ui.prompt.pain.yes", "model" to modelName("Wretched")), color = P.bone, fontWeight = FontWeight.Bold)
                     Text(Tr.t("ui.prompt.pain.yesSub", "model" to modelName("Wretched")), color = P.ash, fontSize = 12.sp)
                 }
             }
-            Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.painEngine(false) }.padding(14.dp)) {
+            Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.painEngine(false) }.sheetAnswer()) {
                 Column {
                     Text(Tr.t("ui.prompt.pain.no"), color = P.bone, fontWeight = FontWeight.Bold)
                     Text(Tr.t("ui.prompt.pain.noSub", "model" to modelName("Wretched")), color = P.ash, fontSize = 12.sp)
                 }
             }
         }
-    else if (p is Prompt.BreakOnWheel) Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    else if (p is Prompt.BreakOnWheel) Column(Modifier.sheetBody(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             // SIM-22 (Trench Pilgrims p.12, Procession of the Sacred Affliction p.26)
             val sn = view.model(p.shrine.id)?.name ?: shownName(p.shrine.def.name)
             Text(ruleName("Broken on the Wheel").uppercase(), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
             Text(Tr.t("ui.prompt.wheel.text", "model" to sn), color = P.bone)
             for (o in p.options) {
                 val suggested = o.id == p.suggested?.id
-                Box(Modifier.fillMaxWidth().panel(suggested).choice { if (!stale()) s.breakOnWheel(o.id) }.padding(14.dp)) {
+                Box(Modifier.fillMaxWidth().panel(suggested).choice { if (!stale()) s.breakOnWheel(o.id) }.sheetAnswer()) {
                     Column {
                         Text(suggested(view.model(o.id)?.name ?: shownName(o.def.name), suggested), color = P.bone, fontWeight = FontWeight.Bold)
                         Text(Tr.t("ui.prompt.ducats", "cost" to s.state.cost(o)), color = P.ash, fontSize = 12.sp)
                     }
                 }
             }
-            Box(Modifier.fillMaxWidth().panel(p.suggested == null).choice { if (!stale()) s.breakOnWheel(null) }.padding(14.dp)) {
+            Box(Modifier.fillMaxWidth().panel(p.suggested == null).choice { if (!stale()) s.breakOnWheel(null) }.sheetAnswer()) {
                 Text(suggested(Tr.t("ui.prompt.wheel.no"), p.suggested == null), color = P.bone, fontWeight = FontWeight.Bold)
             }
         }
     else if (p is Prompt.RainingBloodTargets) {
             // APP-7 G5: the nearest enemies are picked; tap to change, then confirm
             var picked by remember(p) { mutableStateOf(p.suggested.toSet()) }
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.sheetBody(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(ruleName("Raining Blood").uppercase(), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
                 Text(Tr.n("ui.prompt.rain.text", p.n, "model" to (view.model(p.caster.id)?.name ?: shownName(p.caster.def.name))), color = P.bone)
                 for (c in p.candidates) {
@@ -1093,7 +1122,7 @@ private fun AltarPrompts(s: GameDriver, p: Prompt, view: ViewState, stale: () ->
                     }
                 }
                 val ok = picked.size == p.n
-                Box(Modifier.fillMaxWidth().panel(ok).choice { if (ok && !stale()) s.chooseIds(p.candidates.map { it.id }.filter { it in picked }) }.padding(14.dp)) {
+                Box(Modifier.fillMaxWidth().panel(ok).choice { if (ok && !stale()) s.chooseIds(p.candidates.map { it.id }.filter { it in picked }) }.sheetAnswer()) {
                     Text(if (ok) Tr.t("ui.prompt.rain.do") else Tr.t("ui.prompt.rain.more", "n" to (p.n - picked.size)), color = if (ok) P.bone else P.muted, fontWeight = FontWeight.Bold)
                 }
             }
@@ -1101,7 +1130,7 @@ private fun AltarPrompts(s: GameDriver, p: Prompt, view: ViewState, stale: () ->
     else if (p is Prompt.RendDice) {
             // APP-7 G5: each die goes to a different model the line touches, one to the attacking model; the automatic pairing is the default
             var pick by remember(p) { mutableStateOf(p.suggested) }
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.sheetBody(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(ruleName("Rend the World").uppercase(), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
                 Text(Tr.t("ui.prompt.rend.text", "model" to (view.model(p.caster.id)?.name ?: shownName(p.caster.def.name))), color = P.bone)
                 p.dice.forEachIndexed { i, d ->
@@ -1120,7 +1149,7 @@ private fun AltarPrompts(s: GameDriver, p: Prompt, view: ViewState, stale: () ->
                     }
                 }
                 val ok = p.caster.id in pick && pick.distinct().size == pick.size
-                Box(Modifier.fillMaxWidth().panel(ok).choice { if (ok && !stale()) s.chooseIds(pick) }.padding(14.dp)) {
+                Box(Modifier.fillMaxWidth().panel(ok).choice { if (ok && !stale()) s.chooseIds(pick) }.sheetAnswer()) {
                     Text(if (ok) Tr.t("ui.prompt.rend.do") else Tr.t("ui.prompt.rend.must"), color = if (ok) P.bone else P.muted, fontWeight = FontWeight.Bold)
                 }
             }
@@ -1129,7 +1158,7 @@ private fun AltarPrompts(s: GameDriver, p: Prompt, view: ViewState, stale: () ->
             // RULES-8 (Court p.21, p.29): the automatic pick is filled in; - and + per model and kind of marker, at most the limit in all, then confirm
             var pick by remember(p) { mutableStateOf(p.suggested.associate { (it.modelId to it.kind) to it.n }) }
             val total = pick.values.sum()
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.sheetBody(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(theftSpellRule(p.spell).uppercase(), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
                 Text(Tr.t("ui.prompt.take.text", "model" to (view.model(p.caster.id)?.name ?: shownName(p.caster.def.name)), "n" to p.limit), color = P.bone)
                 for (c in p.candidates) {
@@ -1153,77 +1182,75 @@ private fun AltarPrompts(s: GameDriver, p: Prompt, view: ViewState, stale: () ->
                 }
                 Text(Tr.t("ui.prompt.take.count", "n" to total, "limit" to p.limit), color = P.ash, fontSize = 12.sp)
                 val takes = p.available.mapNotNull { a -> pick[a.modelId to a.kind]?.takeIf { it > 0 }?.let { MarkerTake(a.modelId, a.kind, it) } }
-                Box(Modifier.fillMaxWidth().panel(true).choice { if (!stale()) s.markerTakes(takes) }.padding(14.dp)) {
+                Box(Modifier.fillMaxWidth().panel(true).choice { if (!stale()) s.markerTakes(takes) }.sheetAnswer()) {
                     Text(if (takes.isEmpty()) Tr.t("ui.prompt.take.none") else Tr.t("ui.prompt.take.do"), color = P.bone, fontWeight = FontWeight.Bold)
                 }
             }
         }
-    else if (p is Prompt.EvadeChoice) Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    else if (p is Prompt.EvadeChoice) Column(Modifier.sheetBody(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             val tn = view.model(p.target.id)?.name ?: p.target.def.name
             val cn = view.model(p.charger.id)?.name ?: p.charger.def.name
             Text("SKIRMISHER", color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
             Text(Tr.t("ui.prompt.evade.text", "charger" to cn, "target" to tn), color = P.bone)
             Text(Tr.t("ui.prompt.evade.odds", "stay" to pct(p.stay), "evade" to pct(p.evade)), color = P.ash, fontSize = 12.sp)
-            Box(Modifier.fillMaxWidth().panel(p.suggested).choice { if (!stale()) s.evade(true) }.padding(14.dp)) { Text(suggested(Tr.t("ui.prompt.evade.yes"), p.suggested), color = P.bone, fontWeight = FontWeight.Bold) }
-            Box(Modifier.fillMaxWidth().panel(!p.suggested).choice { if (!stale()) s.evade(false) }.padding(14.dp)) { Text(suggested(Tr.t("ui.prompt.evade.no"), !p.suggested), color = P.bone, fontWeight = FontWeight.Bold) }
+            Box(Modifier.fillMaxWidth().panel(p.suggested).choice { if (!stale()) s.evade(true) }.sheetAnswer()) { Text(suggested(Tr.t("ui.prompt.evade.yes"), p.suggested), color = P.bone, fontWeight = FontWeight.Bold) }
+            Box(Modifier.fillMaxWidth().panel(!p.suggested).choice { if (!stale()) s.evade(false) }.sheetAnswer()) { Text(suggested(Tr.t("ui.prompt.evade.no"), !p.suggested), color = P.bone, fontWeight = FontWeight.Bold) }
         }
-    else if (p is Prompt.PuppetMove) Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    else if (p is Prompt.PuppetMove) Column(Modifier.sheetBody(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             // SIM-15 (Heretic Legions p.8, Heretic Naval Raiders p.22)
             val tn = view.model(p.target.id)?.name ?: p.target.def.name
             Text("${p.what.uppercase()}: ${p.rolled}\"", color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
             Text(Tr.t("ui.prompt.puppet.text", "model" to tn, "rolled" to p.rolled), color = P.bone)
-            if (p.suggested != p.target.pos) Box(Modifier.fillMaxWidth().panel(true).choice { if (!stale()) s.puppetMove(p.suggested) }.padding(14.dp)) { Text(Tr.t("ui.prompt.useSuggested", "x" to p.suggested.x, "y" to p.suggested.y), color = P.bone, fontWeight = FontWeight.Bold) }
-            Box(Modifier.fillMaxWidth().panel(p.suggested == p.target.pos).choice { if (!stale()) s.puppetMove(p.target.pos) }.padding(14.dp)) { Text(Tr.t("ui.prompt.puppet.leave"), color = P.ash, fontWeight = FontWeight.Bold) }
+            if (p.suggested != p.target.pos) Box(Modifier.fillMaxWidth().panel(true).choice { if (!stale()) s.puppetMove(p.suggested) }.sheetAnswer()) { Text(Tr.t("ui.prompt.useSuggested", "x" to p.suggested.x, "y" to p.suggested.y), color = P.bone, fontWeight = FontWeight.Bold) }
+            Box(Modifier.fillMaxWidth().panel(p.suggested == p.target.pos).choice { if (!stale()) s.puppetMove(p.target.pos) }.sheetAnswer()) { Text(Tr.t("ui.prompt.puppet.leave"), color = P.ash, fontWeight = FontWeight.Bold) }
         }
-    else if (p is Prompt.SarcophagusMine) Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    else if (p is Prompt.SarcophagusMine) Column(Modifier.sheetBody(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             // SIM-15 (Heretic Legions p.14; Naval Raiders p.34), SIM-13 (Black Grail p.13)
             val bn = view.model(p.bearer.id)?.name ?: p.bearer.def.name
             val infernal = p.infernal
             Text(p.what.uppercase(), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
             Text(Tr.t(if (infernal) "ui.prompt.mine.infernal" else "ui.prompt.mine.sarcophagus", "rule" to ruleName("Infernal Mine"), "model" to bn, "foes" to enemies(p.foes), "friends" to p.friends), color = P.bone)
-            Box(Modifier.fillMaxWidth().panel(p.suggested).choice { if (!stale()) s.triggerMine(true) }.padding(14.dp)) { Text(suggested(Tr.t("ui.prompt.mine.yes"), p.suggested), color = P.bone, fontWeight = FontWeight.Bold) }
-            Box(Modifier.fillMaxWidth().panel(!p.suggested).choice { if (!stale()) s.triggerMine(false) }.padding(14.dp)) { Text(suggested(Tr.t("ui.prompt.mine.no"), !p.suggested), color = P.bone, fontWeight = FontWeight.Bold) }
+            Box(Modifier.fillMaxWidth().panel(p.suggested).choice { if (!stale()) s.triggerMine(true) }.sheetAnswer()) { Text(suggested(Tr.t("ui.prompt.mine.yes"), p.suggested), color = P.bone, fontWeight = FontWeight.Bold) }
+            Box(Modifier.fillMaxWidth().panel(!p.suggested).choice { if (!stale()) s.triggerMine(false) }.sheetAnswer()) { Text(suggested(Tr.t("ui.prompt.mine.no"), !p.suggested), color = P.bone, fontWeight = FontWeight.Bold) }
         }
-    else if (p is Prompt.SelfSacrifice) Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    else if (p is Prompt.SelfSacrifice) Column(Modifier.sheetBody(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             // SIM-13 (Black Grail p.9)
             val an = view.model(p.attacker.id)?.name ?: p.attacker.def.name; val tn = view.model(p.target.id)?.name ?: p.target.def.name
             Text("${ruleName("Self Sacrifice")} (${weaponName("Viscera Cannon")})".uppercase(), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
             Text(Tr.t("ui.prompt.sacrifice.text", "model" to an, "target" to tn, "blood" to bloodMarkers(p.attacker.blood), "markers" to Tr.n("ui.n.marker", p.target.markers)), color = P.bone)
-            for (n in 0..p.max) Box(Modifier.fillMaxWidth().panel(n == p.suggested).choice { if (!stale()) s.selfSacrifice(n) }.padding(14.dp)) {
+            for (n in 0..p.max) Box(Modifier.fillMaxWidth().panel(n == p.suggested).choice { if (!stale()) s.selfSacrifice(n) }.sheetAnswer()) {
                 Text(suggested(if (n == 0) Tr.t("ui.game.none") else Tr.t("ui.prompt.sacrifice.row", "n" to n), n == p.suggested), color = P.bone, fontWeight = FontWeight.Bold) }
         }
-    else if (p is Prompt.LeaveMine) Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    else if (p is Prompt.LeaveMine) Column(Modifier.sheetBody(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             // SIM-15 (Heretic Naval Raiders p.34)
             Text(ruleName("Infernal Mine").uppercase(), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
             Text(Tr.t("ui.prompt.bomb.text", "x" to p.at.x, "y" to p.at.y, "foes" to enemies(p.foes), "friends" to p.friends), color = P.bone)
-            Box(Modifier.fillMaxWidth().panel(!p.suggested).choice { if (!stale()) s.leaveMine(false) }.padding(14.dp)) { Text(suggested(Tr.t("ui.prompt.bomb.now"), !p.suggested), color = P.bone, fontWeight = FontWeight.Bold) }
-            Box(Modifier.fillMaxWidth().panel(p.suggested).choice { if (!stale()) s.leaveMine(true) }.padding(14.dp)) { Text(suggested(Tr.t("ui.prompt.bomb.leave"), p.suggested), color = P.bone, fontWeight = FontWeight.Bold) }
+            Box(Modifier.fillMaxWidth().panel(!p.suggested).choice { if (!stale()) s.leaveMine(false) }.sheetAnswer()) { Text(suggested(Tr.t("ui.prompt.bomb.now"), !p.suggested), color = P.bone, fontWeight = FontWeight.Bold) }
+            Box(Modifier.fillMaxWidth().panel(p.suggested).choice { if (!stale()) s.leaveMine(true) }.sheetAnswer()) { Text(suggested(Tr.t("ui.prompt.bomb.leave"), p.suggested), color = P.bone, fontWeight = FontWeight.Bold) }
         }
-    else if (p is Prompt.DefuseMine) Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    else if (p is Prompt.DefuseMine) Column(Modifier.sheetBody(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             // SIM-40 (Prussia p.29)
             val en = view.model(p.engineer.id)?.name ?: p.engineer.def.name
             Text(ruleName("Defuse Mine").uppercase(), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
             Text(Tr.t(if (p.ownMine) "ui.prompt.defuse.own" else "ui.prompt.defuse.text", "model" to en), color = P.bone)
-            Box(Modifier.fillMaxWidth().panel(p.suggested).choice { if (!stale()) s.defuseMine(true) }.padding(14.dp)) { Text(suggested(Tr.t("ui.prompt.defuse.yes"), p.suggested), color = P.bone, fontWeight = FontWeight.Bold) }
-            Box(Modifier.fillMaxWidth().panel(!p.suggested).choice { if (!stale()) s.defuseMine(false) }.padding(14.dp)) { Text(suggested(Tr.t("ui.prompt.defuse.no"), !p.suggested), color = P.bone, fontWeight = FontWeight.Bold) }
+            Box(Modifier.fillMaxWidth().panel(p.suggested).choice { if (!stale()) s.defuseMine(true) }.sheetAnswer()) { Text(suggested(Tr.t("ui.prompt.defuse.yes"), p.suggested), color = P.bone, fontWeight = FontWeight.Bold) }
+            Box(Modifier.fillMaxWidth().panel(!p.suggested).choice { if (!stale()) s.defuseMine(false) }.sheetAnswer()) { Text(suggested(Tr.t("ui.prompt.defuse.no"), !p.suggested), color = P.bone, fontWeight = FontWeight.Bold) }
         }
-    else if (p is Prompt.Choose) Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    else if (p is Prompt.Choose) Column(Modifier.sheetBody(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             // SIM-12: any rule with a short list of answers
-            Text(p.card.title.uppercase(), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
             Text(p.card.text, color = P.bone)
-            p.card.options.forEachIndexed { i, o -> Box(Modifier.fillMaxWidth().panel(i == p.card.suggested).choice { if (!stale()) s.choose(i) }.padding(14.dp)) {
+            p.card.options.forEachIndexed { i, o -> Box(Modifier.fillMaxWidth().panel(i == p.card.suggested).choice { if (!stale()) s.choose(i) }.sheetAnswer()) {
                 Text(suggested(o, i == p.card.suggested), color = P.bone, fontWeight = FontWeight.Bold) } }
         }
     else if (p is Prompt.PickForce) ForcePicker(p.card) { half, ids -> if (!stale()) s.pickForce(half, ids) }
-    else if (p is Prompt.ChooseCell) Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    else if (p is Prompt.ChooseCell) Column(Modifier.sheetBody(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             // SIM-12: any rule that asks for a place
             val c = p.card; val stay = c.stay
-            Text(c.title.uppercase(), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
             Text(c.text, color = P.bone)
-            if (c.suggested != stay) Box(Modifier.fillMaxWidth().panel(true).choice { if (!stale()) s.chooseCell(c.suggested) }.padding(14.dp)) { Text(Tr.t("ui.prompt.useSuggested", "x" to c.suggested.x, "y" to c.suggested.y), color = P.bone, fontWeight = FontWeight.Bold) }
-            if (stay != null) Box(Modifier.fillMaxWidth().panel(c.suggested == stay).choice { if (!stale()) s.chooseCell(stay) }.padding(14.dp)) { Text(c.stayText, color = P.ash, fontWeight = FontWeight.Bold) }
+            if (c.suggested != stay) Box(Modifier.fillMaxWidth().panel(true).choice { if (!stale()) s.chooseCell(c.suggested) }.sheetAnswer()) { Text(Tr.t("ui.prompt.useSuggested", "x" to c.suggested.x, "y" to c.suggested.y), color = P.bone, fontWeight = FontWeight.Bold) }
+            if (stay != null) Box(Modifier.fillMaxWidth().panel(c.suggested == stay).choice { if (!stale()) s.chooseCell(stay) }.sheetAnswer()) { Text(c.stayText, color = P.ash, fontWeight = FontWeight.Bold) }
         }
-    else if (p is Prompt.FaithfulFollowers) Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    else if (p is Prompt.FaithfulFollowers) Column(Modifier.sheetBody(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             // SIM-3 (Mercenaries p.7)
             val mn = view.model(p.model.id)?.name ?: p.model.def.name
             val kn = view.model(p.monk.id)?.name ?: p.monk.def.name
@@ -1231,10 +1258,10 @@ private fun AltarPrompts(s: GameDriver, p: Prompt, view: ViewState, stale: () ->
             Text(if (team) "FIRETEAM" else ruleName("Faithful Followers").uppercase(), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
             if (team) Text(Tr.t("ui.prompt.team.text", "other" to kn, "model" to mn), color = P.bone)
             else Text(Tr.t("ui.prompt.followers.text", "other" to kn, "model" to mn), color = P.bone)
-            Box(Modifier.fillMaxWidth().panel(true).choice { if (!stale()) s.faithfulFollowers(true) }.padding(14.dp)) { Text(Tr.t("ui.prompt.team.both"), color = P.bone, fontWeight = FontWeight.Bold) }
-            Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.faithfulFollowers(false) }.padding(14.dp)) { Text(Tr.t("ui.prompt.team.onlyOne", "model" to mn, "other" to kn), color = P.ash, fontWeight = FontWeight.Bold) }
+            Box(Modifier.fillMaxWidth().panel(true).choice { if (!stale()) s.faithfulFollowers(true) }.sheetAnswer()) { Text(Tr.t("ui.prompt.team.both"), color = P.bone, fontWeight = FontWeight.Bold) }
+            Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.faithfulFollowers(false) }.sheetAnswer()) { Text(Tr.t("ui.prompt.team.onlyOne", "model" to mn, "other" to kn), color = P.ash, fontWeight = FontWeight.Bold) }
         }
-    else if (p is Prompt.BloodFrenzy) Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    else if (p is Prompt.BloodFrenzy) Column(Modifier.sheetBody(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             // SIM-18: once a game (Heretic Naval Raiders p.17, Shark Tooth Talisman)
             val mn = view.model(p.model.id)?.name ?: p.model.def.name
             val tn = view.model(p.target.id)?.name ?: p.target.def.name
@@ -1243,28 +1270,28 @@ private fun AltarPrompts(s: GameDriver, p: Prompt, view: ViewState, stale: () ->
             Text(ruleName("Blood Frenzy").uppercase(), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
             Text(Tr.t("ui.prompt.frenzy.text", "item" to ruleName("Shark Tooth Talisman"), "rule" to ruleName("Blood Frenzy"), "marked" to marked, "model" to mn), color = P.bone)
             Text(Tr.t("ui.prompt.frenzy.odds", "weapon" to p.weapon, "target" to tn, "hitWith" to pc(p.hitWith), "hitWithout" to pc(p.hitWithout), "downWith" to pc(p.downWith), "downWithout" to pc(p.downWithout)), color = P.ash, fontSize = 12.sp)
-            Box(Modifier.fillMaxWidth().panel(true).choice { if (!stale()) s.bloodFrenzy(true) }.padding(14.dp)) { Text(Tr.t("ui.prompt.frenzy.yes"), color = P.bone, fontWeight = FontWeight.Bold) }
-            Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.bloodFrenzy(false) }.padding(14.dp)) { Text(Tr.t("ui.prompt.frenzy.no"), color = P.ash, fontWeight = FontWeight.Bold) }
+            Box(Modifier.fillMaxWidth().panel(true).choice { if (!stale()) s.bloodFrenzy(true) }.sheetAnswer()) { Text(Tr.t("ui.prompt.frenzy.yes"), color = P.bone, fontWeight = FontWeight.Bold) }
+            Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.bloodFrenzy(false) }.sheetAnswer()) { Text(Tr.t("ui.prompt.frenzy.no"), color = P.ash, fontWeight = FontWeight.Bold) }
         }
-    else if (p is Prompt.EvadeWhere) Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    else if (p is Prompt.EvadeWhere) Column(Modifier.sheetBody(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(Tr.t("ui.prompt.evadeTo.head", "rolled" to p.rolled), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
             Text(Tr.t("ui.prompt.evadeTo.text"), color = P.bone)
-            Box(Modifier.fillMaxWidth().panel(true).choice { if (!stale()) s.evadeTo(p.suggested) }.padding(14.dp)) { Text(Tr.t("ui.prompt.useSuggested", "x" to p.suggested.x, "y" to p.suggested.y), color = P.bone, fontWeight = FontWeight.Bold) }
+            Box(Modifier.fillMaxWidth().panel(true).choice { if (!stale()) s.evadeTo(p.suggested) }.sheetAnswer()) { Text(Tr.t("ui.prompt.useSuggested", "x" to p.suggested.x, "y" to p.suggested.y), color = P.bone, fontWeight = FontWeight.Bold) }
         }
-    else if (p is Prompt.RapidRedeploy) Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    else if (p is Prompt.RapidRedeploy) Column(Modifier.sheetBody(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(ruleName("Rapid Redeployment").uppercase(), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
             Text(Tr.t("ui.prompt.redeploy.text", "model" to modelName("Silahdar")), color = P.bone)
-            Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.rapidRedeploy(true) }.padding(14.dp)) { Text(Tr.t("ui.prompt.redeploy.yes"), color = P.bone, fontWeight = FontWeight.Bold) }
-            Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.rapidRedeploy(false) }.padding(14.dp)) { Text(Tr.t("ui.prompt.redeploy.no"), color = P.ash, fontWeight = FontWeight.Bold) }
+            Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.rapidRedeploy(true) }.sheetAnswer()) { Text(Tr.t("ui.prompt.redeploy.yes"), color = P.bone, fontWeight = FontWeight.Bold) }
+            Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.rapidRedeploy(false) }.sheetAnswer()) { Text(Tr.t("ui.prompt.redeploy.no"), color = P.ash, fontWeight = FontWeight.Bold) }
         }
-    else if (p is Prompt.DeployAltar) Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    else if (p is Prompt.DeployAltar) Column(Modifier.sheetBody(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(ruleName("Altar of Torment").uppercase(), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
             Text(Tr.t("ui.prompt.altar.text"), color = P.bone)
         }
     else if (p is Prompt.WrackWithPain) {
             var dice by remember(p) { mutableStateOf(3) }
             var blood by remember(p) { mutableStateOf(0) }
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.sheetBody(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(ruleName("Wrack with Pain").uppercase(), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
                 Text(Tr.t("ui.prompt.wrack.text", "model" to p.victim.def.name, "armour" to p.armour, "sin" to sinMarkers(p.sin), "blood" to bloodMarkers(p.blood)), color = P.bone)
                 val odds = remember(p, dice, blood) { tc.engine.dice.Injury.distribution(dice + blood, -p.armour).probs.filter { tc.engine.dice.Injury.classify(it.key) == tc.engine.dice.InjuryOutcome.OUT_OF_ACTION }.values.sumOf { it.toDouble() } }
@@ -1279,7 +1306,7 @@ private fun AltarPrompts(s: GameDriver, p: Prompt, view: ViewState, stale: () ->
                     }
                 }
                 Text(Tr.t("ui.prompt.wrack.odds", "chance" to pct(odds)), color = P.bone, fontWeight = FontWeight.Bold)
-                Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.wrack(dice, blood) }.padding(14.dp)) {
+                Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.wrack(dice, blood) }.sheetAnswer()) {
                     Column {
                         Text(Tr.t("ui.prompt.wrack.do", "sin" to sinMarkers(2 * dice)), color = P.bone, fontWeight = FontWeight.Bold)
                         Text(Tr.t("ui.prompt.wrack.doSub", "n" to (dice + blood)), color = P.ash, fontSize = 12.sp)
@@ -1292,30 +1319,30 @@ private fun AltarPrompts(s: GameDriver, p: Prompt, view: ViewState, stale: () ->
 /** The Silk Bed of Sloth prompts (Taedium Operandi, Morphean Mind, Iscariot's Rope). */
 @Composable
 private fun SlothPrompts(s: GameDriver, p: Prompt, view: ViewState, stale: () -> Boolean) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.sheetBody(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         when (p) {
             is Prompt.TaediumOperandi -> {
                 Text(ruleName("Taedium Operandi").uppercase(), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
                 Text(Tr.t("ui.prompt.taedium.text", "model" to (view.model(p.model.id)?.name ?: p.model.def.name), "what" to RollText.title(p.what), "sin" to sinMarkers(p.sin), "chance" to pct(p.chance)), color = P.bone)
-                Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.taediumOperandi(true) }.padding(14.dp)) { Text(Tr.t("ui.prompt.taedium.yes", "sin" to p.sin), color = P.bone, fontWeight = FontWeight.Bold) }
-                Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.taediumOperandi(false) }.padding(14.dp)) { Text(Tr.t("ui.prompt.taedium.no"), color = P.ash, fontWeight = FontWeight.Bold) }
+                Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.taediumOperandi(true) }.sheetAnswer()) { Text(Tr.t("ui.prompt.taedium.yes", "sin" to p.sin), color = P.bone, fontWeight = FontWeight.Bold) }
+                Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.taediumOperandi(false) }.sheetAnswer()) { Text(Tr.t("ui.prompt.taedium.no"), color = P.ash, fontWeight = FontWeight.Bold) }
             }
             is Prompt.MorpheanMind -> {
                 Text(ruleName("Morphean Mind").uppercase(), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
                 Text(Tr.t("ui.prompt.morphean.text"), color = P.bone)
-                for (e in p.enemies) Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.morpheanMind(e.id) }.padding(14.dp)) {
+                for (e in p.enemies) Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.morpheanMind(e.id) }.sheetAnswer()) {
                     Column {
                         Text(Tr.t("ui.prompt.morphean.give", "model" to (view.model(e.id)?.name ?: e.def.name)), color = P.bone, fontWeight = FontWeight.Bold)
                         Text(bloodMarkers(e.blood), color = P.ash, fontSize = 12.sp)
                     }
                 }
-                Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.morpheanMind(-1) }.padding(14.dp)) { Text(Tr.t("ui.prompt.morphean.keep"), color = P.ash, fontWeight = FontWeight.Bold) }
+                Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.morpheanMind(-1) }.sheetAnswer()) { Text(Tr.t("ui.prompt.morphean.keep"), color = P.ash, fontWeight = FontWeight.Bold) }
             }
             is Prompt.Unsummon -> {
                 Text(ruleName("Iscariot's Rope").uppercase(), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
                 Text(Tr.t(if (p.model.status == tc.engine.sim.Status.DOWN) "ui.prompt.rope.textDown" else "ui.prompt.rope.text", "model" to (view.model(p.model.id)?.name ?: p.model.def.name), "blood" to bloodMarkers(p.model.blood)), color = P.bone)
-                Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.unsummon(true) }.padding(14.dp)) { Text(Tr.t("ui.prompt.rope.yes"), color = P.bone, fontWeight = FontWeight.Bold) }
-                Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.unsummon(false) }.padding(14.dp)) { Text(Tr.t("ui.prompt.evade.no"), color = P.ash, fontWeight = FontWeight.Bold) }
+                Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.unsummon(true) }.sheetAnswer()) { Text(Tr.t("ui.prompt.rope.yes"), color = P.bone, fontWeight = FontWeight.Bold) }
+                Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.unsummon(false) }.sheetAnswer()) { Text(Tr.t("ui.prompt.evade.no"), color = P.ash, fontWeight = FontWeight.Bold) }
             }
             else -> {}
         }
@@ -1325,12 +1352,12 @@ private fun SlothPrompts(s: GameDriver, p: Prompt, view: ViewState, stale: () ->
 /** The Black Klismos of Envy prompts (Petty Noble, Meat Shield, Mercurial Blade). */
 @Composable
 private fun EnvyPrompts(s: GameDriver, p: Prompt, view: ViewState, stale: () -> Boolean) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.sheetBody(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         when (p) {
             is Prompt.PettyNoble -> {
                 Text(ruleName("Petty Noble").uppercase(), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
                 Text(Tr.t("ui.prompt.noble.text", "model" to modelName("Hell Knight")), color = P.bone)
-                for (k in p.tied) Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.pettyNoble(k) }.padding(14.dp)) {
+                for (k in p.tied) Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.pettyNoble(k) }.sheetAnswer()) {
                     Column {
                         Text(view.model(k.id)?.name ?: k.def.name, color = P.bone, fontWeight = FontWeight.Bold)
                         Text(Tr.t("ui.prompt.now", "markers" to sinMarkers(k.sin)), color = P.ash, fontSize = 12.sp)
@@ -1340,13 +1367,13 @@ private fun EnvyPrompts(s: GameDriver, p: Prompt, view: ViewState, stale: () -> 
             is Prompt.MeatShield -> {
                 Text(p.rule.uppercase(), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
                 Text(Tr.t("ui.prompt.shield.text", "attacker" to p.attacker.def.name, "target" to p.target.def.name, "shield" to p.wretched.def.name), color = P.bone)
-                Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.meatShield(true) }.padding(14.dp)) {
+                Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.meatShield(true) }.sheetAnswer()) {
                     Column {
                         Text(Tr.t("ui.prompt.shield.yes", "model" to p.wretched.def.name), color = P.bone, fontWeight = FontWeight.Bold)
                         Text(Tr.t("ui.prompt.shield.for", "model" to p.wretched.def.name), color = P.ash, fontSize = 12.sp)
                     }
                 }
-                Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.meatShield(false) }.padding(14.dp)) {
+                Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.meatShield(false) }.sheetAnswer()) {
                     Column {
                         Text(Tr.t("ui.prompt.shield.no"), color = P.bone, fontWeight = FontWeight.Bold)
                         Text(Tr.t("ui.prompt.shield.for", "model" to p.target.def.name), color = P.ash, fontSize = 12.sp)
@@ -1356,25 +1383,25 @@ private fun EnvyPrompts(s: GameDriver, p: Prompt, view: ViewState, stale: () -> 
             is Prompt.FavourOfTheLord -> {
                 Text(ruleName("Favour of the Lord").uppercase(), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
                 Text(Tr.t("ui.prompt.favour.text"), color = P.bone)
-                for (k in p.options) Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.favourOfTheLord(k) }.padding(14.dp)) {
+                for (k in p.options) Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.favourOfTheLord(k) }.sheetAnswer()) {
                     Column {
                         Text(view.model(k.id)?.name ?: k.def.name, color = P.bone, fontWeight = FontWeight.Bold)
                         Text(Tr.t("ui.prompt.now", "markers" to Tr.n("ui.n.blessing", k.blessing)), color = P.ash, fontSize = 12.sp)
                     }
                 }
-                Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.favourOfTheLord(null) }.padding(14.dp)) { Text(Tr.t("ui.prompt.favour.none"), color = P.ash, fontWeight = FontWeight.Bold) }
+                Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.favourOfTheLord(null) }.sheetAnswer()) { Text(Tr.t("ui.prompt.favour.none"), color = P.ash, fontWeight = FontWeight.Bold) }
             }
             is Prompt.BlessedIcon -> {
                 Text(ruleName(p.item).uppercase(), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
                 Text(Tr.t("ui.prompt.icon.text", "item" to ruleName(p.item), "model" to (view.model(p.model.id)?.name ?: p.model.def.name), "what" to RollText.title(p.what)), color = P.bone)
-                Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.blessedIcon(true) }.padding(14.dp)) { Text(Tr.t("ui.prompt.icon.yes", "item" to ruleName(p.item)), color = P.bone, fontWeight = FontWeight.Bold) }
-                Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.blessedIcon(false) }.padding(14.dp)) { Text(Tr.t("ui.prompt.icon.no"), color = P.ash, fontWeight = FontWeight.Bold) }
+                Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.blessedIcon(true) }.sheetAnswer()) { Text(Tr.t("ui.prompt.icon.yes", "item" to ruleName(p.item)), color = P.bone, fontWeight = FontWeight.Bold) }
+                Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.blessedIcon(false) }.sheetAnswer()) { Text(Tr.t("ui.prompt.icon.no"), color = P.ash, fontWeight = FontWeight.Bold) }
             }
             is Prompt.MercurialBlade -> {
                 Text(ruleName("Mercurial Blade").uppercase(), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
                 Text(Tr.t("ui.prompt.mercurial.text", "weapon" to weaponName("Lying Knife"), "target" to p.target.def.name), color = P.bone)
-                p.options.forEachIndexed { i, o -> Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.mercurialBlade(i) }.padding(14.dp)) { Text(o, color = P.bone, fontWeight = FontWeight.Bold) } }
-                Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.mercurialBlade(-1) }.padding(14.dp)) { Text(Tr.t("ui.prompt.mercurial.none"), color = P.ash, fontWeight = FontWeight.Bold) }
+                p.options.forEachIndexed { i, o -> Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.mercurialBlade(i) }.sheetAnswer()) { Text(o, color = P.bone, fontWeight = FontWeight.Bold) } }
+                Box(Modifier.fillMaxWidth().panel(false).choice { if (!stale()) s.mercurialBlade(-1) }.sheetAnswer()) { Text(Tr.t("ui.prompt.mercurial.none"), color = P.ash, fontWeight = FontWeight.Bold) }
             }
             else -> {}
         }

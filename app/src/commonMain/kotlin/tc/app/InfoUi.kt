@@ -170,24 +170,16 @@ internal fun ExplainDialog(items: List<Explanation>, onClose: () -> Unit) {
 }
 
 /**
- * APP-185 (docs/plans/2026-12-22-app-184-185-hud-by-orientation.md): the one notification: a stripe in the side's colour, an icon box and a message
- * of at most two lines, always [width] wide and as high. The opponent's actions and the end of any Activation ([Notes]) both show in it; it stays
- * until the next one, your next action or a tap.
+ * APP-185, APP-283: the one notification, in the centre of the bottom row: a stripe in the side's colour, an icon and the message, on at most [lines] lines; it grows
+ * upwards from the size [modifier] gives it. The opponent's actions and the end of any Activation ([Notes]) both show in it; it stays until the next one, your next
+ * action or a tap.
  */
 @Composable
-internal fun HudNote(note: Notes.Note, width: androidx.compose.ui.unit.Dp, onTap: () -> Unit, modifier: Modifier = Modifier) {
+internal fun HudNote(note: Notes.Note, lines: Int, onTap: () -> Unit, modifier: Modifier = Modifier) {
     val stripe = SideColors.side(note.mine)
-    val shape = RoundedCornerShape(4.dp)
-    Row(
-        modifier.width(width).clip(shape).background(P.iron.copy(alpha = 0.94f)).border(1.dp, stripe.copy(alpha = 0.7f), shape)
-            .clickable { onTap() }.height(IntrinsicSize.Min).heightIn(min = HudLayout.NOTE_H),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.width(4.dp).fillMaxHeight().background(stripe))
-        Box(Modifier.width(40.dp).fillMaxHeight().background(stripe.copy(alpha = 0.18f)).testTag("note.icon"), contentAlignment = Alignment.Center) {
-            Text(note.icon, color = P.bone, fontSize = 16.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-        }
-        Text(note.message, color = P.bone, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f).padding(horizontal = 10.dp, vertical = 6.dp).testTag("note.text"))
+    Row(modifier.height(IntrinsicSize.Min).hudFrame(stripe.copy(alpha = 0.7f)).clickable { onTap() }, verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.width(3.dp).fillMaxHeight().background(stripe))
+        Text(note.icon, color = P.bone, fontSize = 13.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, style = TIGHT, modifier = Modifier.padding(horizontal = 3.dp).testTag("note.icon"))
+        FitText(note.message, Modifier.weight(1f).padding(end = 3.dp, top = 1.dp, bottom = 1.dp).testTag("note.text"), maxSp = 11.sp, minSp = 10.sp, maxLines = lines, color = P.bone, fontWeight = FontWeight.Bold, style = TIGHT, ellipsis = true)
     }
 }

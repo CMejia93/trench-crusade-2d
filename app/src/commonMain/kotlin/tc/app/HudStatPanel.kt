@@ -6,8 +6,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -16,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -24,6 +28,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import tc.engine.i18n.Tr
@@ -31,42 +36,53 @@ import tc.engine.play.ModelView
 import tc.engine.play.Prompt
 
 /**
- * APP-186, APP-197 (docs/plans/2026-12-22-app-196-198-status-panels-and-keywords.md): the small panel of a unit tapped on the table, or of the one
- * selected to activate: its name, Movement, Ranged, Melee and Armour, its weapons with their ranges and its equipment. It stands on the side
- * [HudLayout.panelSide] gives, clear of the unit; in landscape ([wide], APP-254) at the top centre, low: the name beside the buttons, the stats two by two
- * beside the weapons and equipment. "Full status" opens the [ModelSheet] in its place ([onFull]); "Close" closes it ([onClose]).
- * APP-271: "👁 View" looks from its eyes ([onEye]; null: not now).
+ * APP-186, APP-197, APP-284: the summary of a unit tapped on the table, or of the one selected to activate: its name, Movement, Ranged, Melee and Armour, its base, its
+ * weapons with their ranges and its equipment. In landscape ([wide]) a section of the information panel, as narrow as that, with all of it and the unit's effects; in
+ * portrait at most [HudGrid.SUMMARY_H] high, the kit as chips on two lines (the rest is in the full status). "Full status" opens the [ModelSheet] ([onFull]); ✕ closes
+ * it ([onClose]). APP-271: 👁 looks from its eyes ([onEye]; null: not now).
  */
 @Composable
 internal fun HudStatPanel(m: ModelView, onFull: () -> Unit, onClose: () -> Unit, modifier: Modifier = Modifier, wide: Boolean = false, onEye: (() -> Unit)? = null) {
-    val shape = RoundedCornerShape(6.dp)
-    val frame = modifier.clip(shape).background(P.bg.copy(alpha = 0.95f), shape).border(1.dp, P.gold, shape).padding(6.dp)
-    val name: @Composable (Modifier) -> Unit = { at ->
-        Text(m.name, color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont, fontSize = 13.sp, lineHeight = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = at)
+    @Composable fun buttons(eye: Modifier, full: Modifier, close: Modifier, reach: Dp) {
+        if (onEye != null) SmallButton("👁", "stats.eye", eye, Tr.t("ui.look.button"), "V", ink = P.gold, up = reach, down = reach, onClick = onEye)
+        SmallButton(Tr.t("ui.sheet.full"), "stats.full", full, ink = P.gold, size = 11.sp, up = reach, down = reach, lines = if (wide) 2 else 1, onClick = onFull)
+        SmallButton("✕", "stats.close", close, Tr.t("ui.close"), up = reach, down = reach, onClick = onClose)
     }
-    if (wide) Column(frame, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            name(Modifier.weight(1f))
-            if (onEye != null) EyeButton(onEye)
-            FootButton(Tr.t("ui.sheet.full"), P.gold, "stats.full", onFull)
-            FootButton(Tr.t("ui.close"), P.bone, "stats.close", onClose)
+    if (wide) Column(modifier.verticalScroll(rememberScrollState()).padding(6.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Name(m, 2, Modifier)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+            val h = Modifier.height(32.dp)
+            buttons(h.weight(1f), h.weight(2f), h.weight(1f), 4.dp)
         }
-        Row(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            StatGrid(m, Modifier.width(96.dp))
-            Box(Modifier.weight(1f)) { KitBlock(m) }
+        StatGrid(m, Modifier.fillMaxWidth())
+        Text("${m.baseMm} mm", color = P.ash, fontSize = 10.sp, lineHeight = 12.sp)
+        KitBlock(m)
+        val open = remember(m.id) { SheetOpen() }
+        UnitEffects(m, open)
+    } else Column(modifier.heightIn(max = HudGrid.SUMMARY_H).hudFrame(P.gold).keepTaps().padding(horizontal = 6.dp, vertical = 2.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Name(m, 1, Modifier.weight(1f))
+            val h = Modifier.height(22.dp)
+            buttons(h.width(32.dp), h.width(92.dp), h.width(32.dp), 9.dp)
         }
-    } else Column(frame, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        name(Modifier)
-        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            StatRow(m)
-            KitBlock(m)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            StatRow(m, Modifier.weight(1f).padding(end = 12.dp))
+            Text("${m.baseMm} mm", color = P.ash, fontSize = 10.sp, lineHeight = 12.sp, maxLines = 1)
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            FootButton(Tr.t("ui.close"), P.bone, "stats.close", onClose)
-            if (onEye != null) EyeButton(onEye)
-            FootButton(Tr.t("ui.sheet.full"), P.gold, "stats.full", onFull, Modifier.weight(1f))
-        }
+        KitChips(m)
     }
+}
+
+@Composable
+private fun Name(m: ModelView, lines: Int, modifier: Modifier) =
+    Text(m.name, color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont, fontSize = 13.sp, lineHeight = 15.sp, maxLines = lines, overflow = TextOverflow.Ellipsis, modifier = modifier)
+
+/** The kit in short, on at most two lines. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun KitChips(m: ModelView) = FlowRow(Modifier.fillMaxWidth().testTag("unit.kit"), horizontalArrangement = Arrangement.spacedBy(8.dp), maxLines = 2) {
+    for (l in kitLines(m)) Text(l.icon + " " + l.name + (l.range?.let { " $it\"" } ?: ""), color = P.ash, fontSize = 9.sp, lineHeight = 12.sp, style = TIGHT, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.height(12.dp).testTag("unit.kit.line"))
 }
 
 /** APP-271: 👁 looks from the unit's eyes; on its small panel and on its full status. */

@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import tc.engine.i18n.Tr
@@ -47,28 +48,25 @@ import tc.engine.roster.Variants
 internal enum class FullPanel { MODEL, ROLLS, FORCES }
 
 /**
- * APP-255 (docs/plans/2026-12-27-app-254-255-landscape-and-full-screen-panels.md): the frame of a [FullPanel], as the pause screen has it: dark behind, its
- * own ✕ where ☰ is, and [content] over most of the screen (it takes the modifier that places it, and scrolls inside). ✕, Back and a tap outside
+ * APP-255 (docs/plans/2026-12-27-app-254-255-landscape-and-full-screen-panels.md): the frame of a [FullPanel], as the pause screen has it: dark behind,
+ * [content] over the whole screen less a narrow edge (it takes the modifier that places it, and scrolls inside), and ✕ in its top right corner, for which it leaves
+ * [CLOSE_ROOM]. ✕, Back and a tap outside
  * close it ([onClose]). The match goes on behind it.
  */
 @Composable
-internal fun HudFullPanel(wide: Boolean, onClose: () -> Unit, content: @Composable (Modifier) -> Unit) {
+internal fun HudFullPanel(onClose: () -> Unit, content: @Composable (Modifier) -> Unit) {
     val close by rememberUpdatedState(onClose)
     BackHandler { close() }
     Box(Modifier.fillMaxSize().background(P.bg.copy(alpha = PAUSE_SCRIM)).testTag("full.outside").pointerInput(Unit) { detectTapGestures { close() } }) {
-        val (start, top) = HudLayout.fullPanelStart(wide)
         // the inner taps end here: one on the panel itself is not one outside it
-        content(Modifier.padding(start = start, top = top, end = HudLayout.FULL_EDGE, bottom = HudLayout.FULL_EDGE).fillMaxSize().pointerInput(Unit) { detectTapGestures { } })
-        Box(Modifier.align(Alignment.TopStart).padding(6.dp).testTag("full.close")) { MapButton("✕", active = true) { close() } }
+        content(Modifier.padding(HudLayout.FULL_EDGE).fillMaxSize().pointerInput(Unit) { detectTapGestures { } })
+        Box(Modifier.align(Alignment.TopEnd).padding(HudLayout.FULL_EDGE + 3.dp)) { SmallButton("✕", "full.close", Modifier.size(CLOSE_W, 30.dp), Tr.t("ui.close"), active = true, up = 9.dp, down = 6.dp, side = 4.dp) { close() } }
     }
 }
 
-/** APP-255: 🎲 in the row at the top left: every roll of the match. */
-@Composable
-internal fun DiceButton(on: Boolean, onClick: () -> Unit) {
-    val says = Tr.t("ui.hud.rolls")
-    Tip(says, "H", Modifier.testTag("hud-dice").semantics { contentDescription = says }) { MapButton("\uD83C\uDFB2", active = on, onClick = onClick) }
-}
+/** The ✕ of a full panel, and what the panel's first line leaves it at the right. */
+private val CLOSE_W = 36.dp
+internal val CLOSE_ROOM = CLOSE_W + 6.dp
 
 /** APP-255: one kind of model in a warband: how many are [left] of [total], how many of those are [down], and the model whose status a tap opens ([opens]: one still in the game when there is one). */
 internal data class ForceKind(val name: String, val opens: ModelView, val total: Int, val left: Int, val down: Int) { val out get() = total - left }
@@ -91,9 +89,9 @@ internal fun HudForces(s: GameDriver, view: ViewState, factions: Pair<String?, S
     Column(modifier.clip(shape).background(P.bg.copy(alpha = 0.97f), shape).border(1.dp, P.gold, shape).verticalScroll(rememberScrollState()).padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (wide) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ForceCard(s, view, true, factions.first, Modifier.weight(1f), onModel)
-            ForceCard(s, view, false, factions.second, Modifier.weight(1f), onModel)
+            ForceCard(s, view, false, factions.second, Modifier.weight(1f), onModel, end = CLOSE_ROOM)
         } else {
-            ForceCard(s, view, true, factions.first, Modifier, onModel)
+            ForceCard(s, view, true, factions.first, Modifier, onModel, end = CLOSE_ROOM)
             ForceCard(s, view, false, factions.second, Modifier, onModel)
         }
         Text(Tr.t("ui.deeds.title", "scenario" to shownName(s.scenario.name)), color = P.brass, fontSize = 13.sp, fontWeight = FontWeight.Bold)
@@ -103,7 +101,7 @@ internal fun HudForces(s: GameDriver, view: ViewState, factions: Pair<String?, S
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ForceCard(s: GameDriver, view: ViewState, mine: Boolean, seen: String?, modifier: Modifier, onModel: (Int) -> Unit) {
+private fun ForceCard(s: GameDriver, view: ViewState, mine: Boolean, seen: String?, modifier: Modifier, onModel: (Int) -> Unit, end: Dp = 0.dp) {
     val side = if (mine) s.humanSide else 1 - s.humanSide
     val band = s.warbands[side]
     val faction = band.faction ?: seen
@@ -113,7 +111,7 @@ private fun ForceCard(s: GameDriver, view: ViewState, mine: Boolean, seen: Strin
     val leftOut = remember(s, view.leftOut) { view.leftOut.count { id -> s.state.models.firstOrNull { it.id == id }?.side == side } }
     val color = SideColors.side(mine)
     Column(modifier.fillMaxWidth().panel().padding(6.dp).testTag(if (mine) "force.mine" else "force.theirs"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.padding(end = end), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             FactionBadge(faction, mine, 28.dp)
             Column(Modifier.weight(1f)) {
                 Text(band.name, color = P.bone, fontSize = 14.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold, fontFamily = serifFont, maxLines = 2, overflow = TextOverflow.Ellipsis)

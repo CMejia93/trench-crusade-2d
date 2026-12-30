@@ -19,7 +19,7 @@ import tc.engine.sim.ForceCard
  * model to leave it out or take it back. SCENARIOS-32: where both players halve theirs (VIII, p.91) the sheet says whose it is. It opens with the best Force of the better half.
  */
 @Composable
-internal fun ForcePicker(card: ForceCard, onPlay: (half: Int, ids: List<Int>) -> Unit) = Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+internal fun ForcePicker(card: ForceCard, onPlay: (half: Int, ids: List<Int>) -> Unit) = Column(Modifier.sheetBody(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
     var half by remember(card) { mutableStateOf(card.suggested) }
     var pick by remember(card, half) { mutableStateOf(card.halves[half].suggested) }
     val rules = remember(card, half) { card.rules(half) }
@@ -32,7 +32,7 @@ internal fun ForcePicker(card: ForceCard, onPlay: (half: Int, ids: List<Int>) ->
     Text(Tr.t("ui.campaign.force.sum", "cost" to rules.cost(pick), "max" to rules.ducats, "n" to pick.size, "most" to rules.models), color = P.brass, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.testTag("force.sum"))
     for (r in card.rows) {
         val on = r.id in pick
-        Row(Modifier.fillMaxWidth().panel(on).choice { pick = card.rows.map { it.id }.filter { if (it == r.id) !on else it in pick } }.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth().panel(on).choice { pick = card.rows.map { it.id }.filter { if (it == r.id) !on else it in pick } }.sheetAnswer(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text((if (on) "✓ " else "– ") + r.name, color = if (on) P.bone else P.ash, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             Text("${r.cost} 👑", color = P.brass, fontSize = 13.sp)
         }

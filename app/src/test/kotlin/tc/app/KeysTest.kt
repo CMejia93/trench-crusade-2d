@@ -145,7 +145,7 @@ class KeysTest {
         val s = start()
         await("picking a model") { s.prompt is Prompt.PickModel }
         await("the selected one's panel") { shown("hud-stats") }
-        for ((key, tag) in listOf(Key.P to "hud-pause", Key.H to "hud-history", Key.U to "hud-forces", Key.I to "hud-sheet", Key.T to "tape.bar")) {
+        for ((key, tag) in listOf(Key.P to "hud-pause", Key.H to "hud-history", Key.U to "hud-forces", Key.I to "hud-sheet", Key.T to "tape.text")) {
             press(key); settle(); assertTrue("$key opens $tag", shown(tag))
             press(key); settle(); assertFalse("and closes it: $key", shown(tag))
         }

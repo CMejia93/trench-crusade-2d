@@ -104,20 +104,20 @@ class SelectionTest {
         picked("▶ is offered")
         assertTrue("and nothing is activated", s.prompt === p)
         val panel = box("hud-stats")!!
-        for (t in listOf("hud-top", "hud-camera", "hud-score", "hud-turn", "hud-actionbar", "hud-note", "hud-deploy")) box(t)?.let { assertFalse("the panel $panel meets $t $it", panel.overlaps(it)) }
+        for (t in listOf("hud-menu", "hud-camera", "hud-line", "hud-score", "hud-turn", "hud-actionbar", "hud-note", "hud-deploy")) box(t)?.let { assertFalse("the panel $panel meets $t $it", panel.overlaps(it)) }
         // "Full status" opens the full sheet in its place; closing that brings the panel back
         press("stats.full")
         until("the sheet instead of the panel") { settle(); shown("hud-sheet") && !shown("hud-stats") }
         press("full.close")
         until("the panel and ▶ are back") { settle(); shown("hud-stats") && shown("pick.activate") && !shown("hud-sheet") }
         assertFalse("no action bar while picking", shown("hud-actionbar"))
-        // a tap outside the sheet only closes it (APP-191, APP-255): over it in portrait, at its left in landscape
+        // a tap outside the sheet only closes it (APP-191, APP-255)
         val root = box("game.root")!!
         run {
             press("stats.full")
             until("the sheet") { settle(); shown("hud-sheet") && !shown("hud-stats") }
             val sheet = box("hud-sheet")!!
-            rule.onNodeWithTag("game.root").performTouchInput { click(if (root.height > root.width) Offset(root.width / 2, sheet.top / 2) else Offset(sheet.left / 2, root.height / 2)) }
+            rule.onNodeWithTag("game.root").performTouchInput { click(Offset(root.width / 2, sheet.top / 2)) }
             settle()
             picked("the tap closed the sheet")
             assertTrue("and did nothing else", shown("hud-stats") && !shown("hud-sheet") && s.prompt === p)
@@ -265,8 +265,8 @@ class SelectionTest {
     @Test @Config(qualifiers = "w360dp-h640dp-port") fun yourTurnStartsOnTheNearestModelOnASmallPhone() = checkSelection()
     @Test @Config(qualifiers = "w640dp-h360dp-land") fun yourTurnStartsOnTheNearestModelInLandscape() = checkSelection()
 
-    /** APP-187: the note of the opponent's last Activation keeps the bar's place for a moment when your turn starts, or until a tap, which only ends it. */
-    @Test fun theNoteOfTheLastActivationComesBeforeTheBar() {
+    /** APP-187, APP-283: the note of the opponent's last Activation shows with the row of units when your turn starts, for a moment or until a tap, which acts too. */
+    @Test fun theNoteOfTheLastActivationShowsWithTheRow() {
         val s = start(false)
         rule.waitUntil(30_000) { shown("hud-stats") }
         val p = s.prompt as Prompt.PickModel
@@ -279,20 +279,20 @@ class SelectionTest {
             s.endListener!!.invoke(note, Prompt.Watching, s.view)
             until("the note") { settle(); shown("hud-note") && !shown("pick.activate") }
             s.endListener!!.invoke(note, p, s.view.copy(activationNo = s.view.activationNo + n))
-            repeat(3) { rule.mainClock.advanceTimeBy(100); rule.waitForIdle() }   // well inside the note's time
-            assertTrue("the note first, with nothing picked", shown("hud-note") && !shown("pick.activate") && !shown("hud-stats"))
+            repeat(8) { rule.mainClock.advanceTimeBy(100); rule.waitForIdle() }   // well inside the note's time
+            assertTrue("the note with the row of units and the summary", shown("hud-note") && shown("pick.activate") && shown("hud-stats"))
         }
         yourTurn(1)
-        rule.mainClock.advanceTimeBy(NOTE_HOLD_MS)
-        until("then the model, with no note") { settle(); shown("pick.activate") && shown("hud-stats") && !shown("hud-note") }
+        rule.mainClock.advanceTimeBy(NOTE_MS)
+        until("then without it") { settle(); shown("pick.activate") && shown("hud-stats") && !shown("hud-note") }
         assertFalse("no action bar while picking", shown("hud-actionbar"))
         yourTurn(2)
-        val root = box("game.root")!!
-        rule.onNodeWithTag("game.root").performTouchInput { click(Offset(root.width / 4, root.height / 2)) }
+        val at = box("game.root")!!.center
+        rule.onNodeWithTag("game.root").performTouchInput { click(at) }
         // the map waits for a second tap first (300 ms), then the note slides out
         rule.mainClock.advanceTimeBy(900); rule.waitForIdle()
         assertFalse("a tap ends the note at once", shown("hud-note"))
-        until("and ▶ comes in, the model still selected") { settle(); shown("pick.activate") && shown("hud-stats") }
+        until("the row stays") { settle(); shown("pick.activate") }
         assertSame("nothing else", p, s.prompt)
     }
 
@@ -388,7 +388,7 @@ class SelectionTest {
         val was = d.panel(); val end = System.currentTimeMillis() + 20_000
         var at = Offset.Zero
         do {
-            rule.onAllNodesWithText("⤢", useUnmergedTree = true)[0].performClick(); settle(); settle()
+            whole(); settle(); settle()
             at = focus!!.project!!(listOf(id)).single().let { (x, y) -> Offset(x, y) }
             // APP-254: a tap on the roll strip, under the panel in landscape, would open the roll
             if (box("hud-roll")?.contains(at) == true) { Thread.sleep(100); continue }
@@ -407,7 +407,7 @@ class SelectionTest {
         val panel = box("hud-stats")!!
         val (x, y) = focus!!.project!!(listOf(id)).single()
         assertFalse("the panel $panel covers the unit at $x, $y", panel.contains(Offset(x, y)))
-        for (t in listOf("hud-top", "hud-camera", "hud-score", "hud-turn", "hud-actionbar", "hud-note", "hud-deploy")) box(t)?.let { assertFalse("the panel $panel meets $t $it", panel.overlaps(it)) }
+        for (t in listOf("hud-menu", "hud-camera", "hud-line", "hud-score", "hud-turn", "hud-actionbar", "hud-note", "hud-deploy")) box(t)?.let { assertFalse("the panel $panel meets $t $it", panel.overlaps(it)) }
         assertTrue("both buttons", shown("stats.close") && shown("stats.full"))
     }
 
@@ -416,7 +416,7 @@ class SelectionTest {
         val (d, keep) = asking { it.prompt }
         until("the selected one's panel") { settle(); shown("hud-stats") }
         // one that no button of that panel lies over
-        rule.onAllNodesWithText("⤢", useUnmergedTree = true)[0].performClick(); settle(); settle()
+        keep.whole(); settle(); settle()
         val buttons = listOf("stats.eye", "stats.full", "stats.close").mapNotNull { box(it) }
         val foe = d.view.models.first { m -> !m.mine && keep.focus!!.project!!(listOf(m.id)).single().let { (x, y) -> buttons.none { it.contains(Offset(x, y)) } } }
         val mine = d.panel()
@@ -445,7 +445,7 @@ class SelectionTest {
         assertTrue("▶ still offered", shown("pick.activate"))
         press("stats.close"); settle()
         // APP-236: a model under the row cannot be tapped on the table, its token reaches it
-        rule.onAllNodesWithText("⤢", useUnmergedTree = true)[0].performClick(); settle(); settle()
+        keep.whole(); settle(); settle()
         val marks = listOfNotNull(box("hud-deploy"))
         (d.prompt as Prompt.PickModel).candidates.lastOrNull { c ->
             d.view.model(c.id)!!.name != mine && keep.focus!!.project!!(listOf(c.id)).single().let { (x, y) -> marks.none { it.contains(Offset(x, y)) } }
@@ -474,7 +474,7 @@ class SelectionTest {
         for (m in listOf(d.view.models.first { it.mine && it.id != me }, d.view.models.first { !it.mine })) {
             keep.tap(d, m.id)
             assertEquals(m.name, d.panel()); keep.clear(m.id)
-            // in landscape the panel at the top centre may stand over the next one while the whole field shows (APP-254)
+            // in landscape the panel at the left may stand over the next one while the whole field shows
             if (m.mine && box("game.root")!!.let { it.width > it.height }) { press("stats.close"); settle() }
         }
         // on a small screen in landscape the panel may stand over the active one; Close comes first there
@@ -513,7 +513,7 @@ class SelectionTest {
         }
         until("the map") { settle(); keep.focus?.project != null }
         val foe = s.view.models.first { it.alive && it.pos.x >= 0 }
-        rule.onAllNodesWithText("⤢", useUnmergedTree = true)[0].performClick(); settle(); settle()
+        keep.whole(); settle(); settle()
         val at = keep.focus!!.project!!(listOf(foe.id)).single().let { (x, y) -> Offset(x, y) }
         rule.onNodeWithTag("game.root").performTouchInput { click(at) }; settle(); settle()
         assertTrue("its summary", shown("hud-stats"))
@@ -562,22 +562,25 @@ class SelectionTest {
         assertFalse("nothing waits any more", shown("hud-place"))
     }
 
-    /** APP-254: in landscape the row lies over the map's lower edge; the table is dragged up until the place nearest that edge is clear of it, and it is chosen. */
-    private fun checkLowestPlace() {
+    /** APP-254, APP-284: the menus lie over the map's lower edge in portrait and its right one in landscape; the table is dragged until the place of the zone nearest that edge is clear of them, and it is chosen. */
+    private fun checkLastPlace() {
         val s = start(true); val p = s.prompt as Prompt.Deploy
-        val cell = p.zones.getValue(p.remaining.first().id).filter { it.x in 3..4 }.maxByOrNull { it.y }!!
-        val root = box("game.root")!!; val row = box("hud-deploy")!!
+        val root = box("game.root")!!; val row = box("hud-deploy")!!; val wide = root.width > root.height
+        val zone = p.zones.getValue(p.remaining.first().id)
+        val cell = if (wide) zone.maxByOrNull { it.x * 100 - kotlin.math.abs(it.y - s.state.board.height / 2) }!! else zone.filter { it.x in 3..4 }.maxByOrNull { it.y }!!
         fun at() = keep.focus!!.spot!!(cell)!!.let { (x, y) -> Offset(x, y) }
-        repeat(4) { if (at().y >= row.top) {
-            rule.onNodeWithTag("game.root").performTouchInput { down(Offset(root.width / 2, root.height * 0.6f)); for (i in 1..10) moveBy(Offset(0f, -root.height * 0.04f)); up() }
+        fun under() = if (wide) at().x >= row.left - 8 * rule.density.density else at().y >= row.top - 8 * rule.density.density
+        repeat(6) { if (under()) {
+            rule.onNodeWithTag("game.root").performTouchInput { down(root.center); for (i in 1..10) moveBy(if (wide) Offset(-root.width * 0.02f, 0f) else Offset(0f, -root.height * 0.02f)); up() }
             settle()
         } }
-        assertTrue("$cell at ${at()} is clear of $row", at().y < row.top - 4 * rule.density.density)
+        assertFalse("$cell at ${at()} is clear of $row", under())
         rule.onNodeWithTag("game.root").performTouchInput { click(at()) }; settle()
         assertTrue("it waits for the tick", shown("hud-place")); assertSame(p, s.prompt)
     }
-    @Test @Config(qualifiers = "w640dp-h360dp-land") fun theLowestPlaceIsClearOfTheRowAt640x360() = checkLowestPlace()
-    @Test @Config(qualifiers = "w800dp-h360dp-land") fun theLowestPlaceIsClearOfTheRowAt800x360() = checkLowestPlace()
+    @Test @Config(qualifiers = "w360dp-h640dp-port") fun theLowestPlaceIsClearOfTheMenusAt360x640() = checkLastPlace()
+    @Test @Config(qualifiers = "w640dp-h360dp-land") fun theRightmostPlaceIsClearOfTheMenusAt640x360() = checkLastPlace()
+    @Test @Config(qualifiers = "w800dp-h360dp-land") fun theRightmostPlaceIsClearOfTheMenusAt800x360() = checkLastPlace()
 
     /** APP-252: over a place it cannot take the ghost is red, and lifting the finger there places nothing; over a green cell it waits for ✔. */
     @Test fun aModelCarriedToAPlaceItCannotTakeIsNotPlaced() {

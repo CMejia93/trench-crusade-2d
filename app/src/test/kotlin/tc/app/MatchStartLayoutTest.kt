@@ -65,7 +65,7 @@ class MatchStartLayoutTest {
         rule.waitForIdle()
         rule.mainClock.advanceTimeBy(500)     // a few more frames: the re-measured ☰ row and camera bar move the column again
         rule.waitForIdle()
-        for (tag in listOf("hud-top", "hud-camera", "hud-calc")) {
+        for (tag in listOf("hud-score", "hud-camera", "hud-turn", "hud-menu")) {
             val b = rule.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()?.boundsInRoot
             assertTrue("$tag is laid out after the turn: $b", b != null && b.top >= 0f)
         }

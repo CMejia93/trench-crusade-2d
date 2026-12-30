@@ -118,7 +118,7 @@ class TargetRowTest {
         tap("hud-barbtn", barButtonsFor(p, view, MoveCtl.OFF, eye = true, switch = true, boosts = rollBoosts(p, view, blackHeartNext, blessNext)).indexOfFirst { it.id == id })
     }
 
-    private val pieces = listOf("hud-top", "hud-camera", "hud-calc", "hud-score", "hud-turn", "hud-actionbar", "hud-prompt", "hud-sheet", "hud-note", "hud-stats", "hud-targets")
+    private val pieces = listOf("hud-menu", "hud-camera", "hud-line", "hud-calc", "hud-score", "hud-turn", "hud-actionbar", "hud-prompt", "hud-sheet", "hud-note", "hud-stats", "hud-targets")
     private fun boxes(): Map<String, Rect> = pieces.mapNotNull { t -> nodes(t).fetchSemanticsNodes().firstOrNull()?.boundsInRoot?.takeIf { it.width > 0f && it.height > 0f }?.let { t to it } }.toMap()
 
     private fun clear(step: String) {
@@ -345,24 +345,21 @@ class TargetRowTest {
         assertTrue(shown("target.entry") && !shown("target.eye"))
     }
 
-    /** APP-190: 📏 in the ☰ row, clear of the camera bar; while it is on, taps and drags on the table send nothing; 📏 or ✕ puts it away. */
+    /** APP-190: 📏 in the camera's section; while it is on, taps and drags on the table send nothing; 📏 puts it away. */
     private fun checkTape() {
         val d = show(ScreenKeep().apply { hd = false })   // the 2D map: the 3D table does not start here, so nothing takes the touches
         fun box(t: String) = nodes(t).fetchSemanticsNodes().first().boundsInRoot
-        assertFalse("clear of the camera bar", box("hud-top").overlaps(box("hud-camera")))
-        assertTrue("whole", box("hud-tape").let { it.width >= 30f && it.right <= box("hud-top").right + 0.5f })
-        tap("hud-tape"); until("the tape") { shown("tape.bar") }
+        assertTrue("whole", box("hud-tape").let { it.width >= 24f && it.right <= box("hud-camera").right + 0.5f })
+        tap("hud-tape"); until("the tape") { shown("tape.text") }
         assertEquals(1, rule.onAllNodesWithText(Tr.t("ui.tape.hint"), substring = true, useUnmergedTree = true).fetchSemanticsNodes().size)
-        assertFalse("its line clears the ☰ row", box("tape.bar").overlaps(box("hud-top")) || box("tape.bar").overlaps(box("hud-camera")))
+        assertFalse("its line is between the score and the camera", box("tape.text").overlaps(box("hud-score")) || box("tape.text").overlaps(box("hud-camera")))
         rule.onNodeWithTag("game.root").performTouchInput { click(center) }
         settle()
         rule.onNodeWithTag("game.root").performTouchInput { down(center); moveBy(Offset(60f, 0f)); moveBy(Offset(60f, 0f)); up() }
         until("it reads a distance") { rule.onAllNodesWithText(Tr.t("ui.tape.hint"), substring = true, useUnmergedTree = true).fetchSemanticsNodes().isEmpty() }
         assertEquals("it reads a distance", 0, rule.onAllNodesWithText(Tr.t("ui.tape.hint"), substring = true, useUnmergedTree = true).fetchSemanticsNodes().size)
-        assertTrue(shown("tape.bar") && !shown("hud-targets"))
-        tap("hud-tape"); until("📏 puts it away") { !shown("tape.bar") }; assertFalse(shown("tape.bar"))
-        tap("hud-tape"); until("the tape again") { shown("tape.bar") }
-        rule.onNode(hasText("✕") and hasAnyAncestor(hasTestTag("tape.bar")), useUnmergedTree = true).performClick(); until("✕") { !shown("tape.bar") }; assertFalse("✕", shown("tape.bar"))
+        assertTrue(shown("tape.text") && !shown("hud-targets"))
+        tap("hud-tape"); until("📏 puts it away") { !shown("tape.text") }; assertFalse(shown("tape.text"))
         assertEquals(emptyList<Any>(), d.sent)
     }
 
