@@ -54,8 +54,18 @@ RULES-40:
 
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-30T11:05:54-05:00 | 2026-12-30T11:10:41-05:00 | 5m | f85b8737 | done; stale check: small drift |
+
+Started 11:05 · Resolved 11:10 · Elapsed 5m · Active 5m
 
 APP-287:
 
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-30T11:10:41-05:00 | 2026-12-30T11:25:00-05:00 | 14m | 9bdb303f | done |
+
+Started 11:10 · Resolved 11:25 · Elapsed 14m · Active 14m
+
+## Outcome (2026-12-30)
+**RULES-40** (f85b8737). Intent: a Torture or Rend the World takes the place of the Fight only. Applied as planned: `act.stoodIn`, `foughtForShoot()`, `fightBegun(m)`; tests in `CourtTest` and `WrathTest` (Court p.9, p.38, Rulebook p.17). Differences: none. Left out: nothing. Phone test: none.
+**APP-287** (9bdb303f). Intent: a model that cannot Shoot after a Fight or Charge says why. Applied: `shotsLost`, a dimmed Attacks button, the reason on a tapped enemy and at the end of the Activation; `PROTOCOL` 40. Differences: the end detail holds the weapon name, not its id, like RELOAD; an enemy an ASSAULT weapon still reaches is not listed. Tests: `ShotsLostTest`, `ActivationEndTest`, `HudLayoutTest`, `TargetRowTest`. Left out: nothing. Phone test: none (smoke step 8).
