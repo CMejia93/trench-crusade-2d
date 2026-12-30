@@ -3,13 +3,13 @@
 Written against 5b8525b5 (planning conversation, 2026-12-30). Read in the code, not run: step 1's tests must fail first. No code changed.
 
 **Model, size:** [Opus], 75-110 min (MOVE-23, the same functions with a count and games, took 3h 56m Active, much of it queued behind other builds). Two parts, a commit each.
-**Waits:** ⛓ MOVE-28 (being built): its charges over obstacles use the same `climbs` and `dijkstra` lines that part A changes.
+**Waits:** none; MOVE-28 is on main (1a6fc983), start from it: its charges over obstacles use the same `climbs` and `dijkstra` lines that part A changes.
 **Collisions checked (5b8525b5):** MOVE-28 (uncommitted in its worktree, read there): `GameMovement.kt`, `GamePreviews.kt`, `Ai.kt`, `InteractiveSession.kt`, `Protocol.kt`, `ChargeOverObstaclesTest`: locked. APP-288: `doCharge` and `onMotion`, other lines, no lock. RULES-40, APP-287: `openGuns`, none. MOVE-25 (finding, `[QUICK]`): `hazardNotes`, not touched here. RULES-38 (finding, `[QUICK]`): `dangerousTo`, other lines. MOVE-27 (finding): flights, none. Open PRs 146 and 147: leftovers of finished items.
 
 ## Christian's request (2026-12-30)
 "some obstacles that are taller than an inch are being vaulted without requiring a roll for climbing, also if a model trying to climb this tall obstacle is not able to end its movement on top of it then do not allow it to climb it in the first place"
 
-**His answer on thin walls over 1" (2026-12-30):** "climb over it only if the movement allows it to end at the other side". So a climb is allowed when the Move can end it on top, where the base can stand, or, over a thin piece nobody stands on, on the other side. Otherwise it is not offered.
+**His answer on thin walls over 1" (2026-12-30):** "climb over it only if the movement allows it to end at the other side", "or if the model can legally stand on the top of the wall". So a climb is allowed when the Move can end it on top, where the base can stand, or, over a thin piece nobody stands on, on the other side. Otherwise it is not offered.
 
 ## The rules (Rulebook V1.1)
 - p.19: "Terrain up to 1” high, Trench Walls up to 3” high - and ladders, ramps, ropes, stairs" are Open terrain. A Climb goes "to a surface on which the model can be placed", with the movement to clear all of it and a Risky Success Roll.
@@ -63,6 +63,9 @@ If Christian still sees a tall obstacle crossed with no roll after this: ask for
 
 ## Amendment (2026-12-30, Christian)
 Corrected in place before the first session. The plan had taken his request to mean that thin walls are never climbed over, and removed Climbing Over (MOVE-13). His answer keeps it when the movement lets the model end on the other side: part B is rewritten, its hint for custom tables is gone, the saved-match step and the count moved to part A, and the size goes down.
+
+## Amendment (2026-12-30, Christian, second)
+He added the second case, a top the model can legally stand on; part B already had it, and now quotes him. "Legally" is read as the list of today (`Look.standable`): ledges, crate stacks and platforms, not the tops of walls, which nobody stands on (MOVE-3, SCENARIOS-6). MOVE-28 is on main, so the wait is gone; re-read its `roughSearch` before part A.
 
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
