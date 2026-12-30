@@ -67,9 +67,9 @@ From: BUILD-1's pull request.
 
 ### APP-246 P3: ▲ ▼ and the cut on the 2D map
 From: PR 310 (f3d9850). On a table with buildings (Crossroads), in portrait and landscape.
-1. In 2D pick a unit on the ground beside a ruin, one on a roof and one under a catwalk. Expect: what is over 2" above it is dark with stripes, its height still readable; an upper floor over it is only a dashed outline.
-2. Tap ▲ and ▼ under the camera buttons, in 2D and in 3D. Expect: easy to hit; the terrain goes up and down a level, with the ceiling between them (`2"`, `5"`, `All`). Picking another unit puts it back.
-3. With a unit active tap a striped roof, then a spot on it. Expect: the first tap shows the roof, the second lays the way there. Shoot at an enemy on a roof: both levels show.
+1. In 2D and 3D pick a unit in the open beside a ruin, one on its roof and one under a catwalk. Expect (APP-280): all of the terrain shows; only the deck right over a unit is a dashed outline.
+2. Tap ▲ and ▼ under the camera buttons, in 2D and in 3D. Expect: easy to hit; the terrain goes down and up a level, with the ceiling between them (`All`, `5"`, `2"`). Picking another unit puts it back to `All`.
+3. With a unit active and Move on, tap the wall of a ruin or a pillbox the unit can get into. Expect: the walls are sliced 2" above its floor, dark with stripes, and nothing is laid; the next tap inside lays the way in, sliced until the Activation ends. A unit that starts or walks inside, yours or the opponent's, slices it too.
 4. While placing your models take the ceiling down with ▼. Expect: you can place one under an upper floor, and the ceiling stays where you put it.
 5. In 3D with Show timings on, say the fps before and after a ▲ or ▼.
 
