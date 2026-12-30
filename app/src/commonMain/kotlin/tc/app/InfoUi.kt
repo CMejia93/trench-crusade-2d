@@ -170,16 +170,16 @@ internal fun ExplainDialog(items: List<Explanation>, onClose: () -> Unit) {
 }
 
 /**
- * APP-185, APP-283: the one notification, in the centre of the bottom row: a stripe in the side's colour, an icon and the message, on at most [lines] lines; it grows
- * upwards from the size [modifier] gives it. The opponent's actions and the end of any Activation ([Notes]) both show in it; it stays until the next one, your next
+ * APP-185, APP-283: the one notification: a stripe in the side's colour, an icon and the message; it grows upwards from the size [modifier] gives it.
+ * APP-293: [up], in portrait with no menu, it stands in the action bar's place (at most three lines); else in the centre of the bottom row (two). The opponent's actions and the end of any Activation ([Notes]) both show in it; it stays until the next one, your next
  * action or a tap.
  */
 @Composable
-internal fun HudNote(note: Notes.Note, lines: Int, onTap: () -> Unit, modifier: Modifier = Modifier) {
+internal fun HudNote(note: Notes.Note, up: Boolean, onTap: () -> Unit, modifier: Modifier = Modifier) {
     val stripe = SideColors.side(note.mine)
-    Row(modifier.height(IntrinsicSize.Min).hudFrame(stripe.copy(alpha = 0.7f)).clickable { onTap() }, verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.then(if (up) Modifier.heightIn(max = HudGrid.CARDS_H) else Modifier).height(IntrinsicSize.Min).hudFrame(stripe.copy(alpha = 0.7f)).clickable { onTap() }, verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.width(3.dp).fillMaxHeight().background(stripe))
-        Text(note.icon, color = P.bone, fontSize = 13.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, style = TIGHT, modifier = Modifier.padding(horizontal = 3.dp).testTag("note.icon"))
-        FitText(note.message, Modifier.weight(1f).padding(end = 3.dp, top = 1.dp, bottom = 1.dp).testTag("note.text"), maxSp = 11.sp, minSp = 10.sp, maxLines = lines, color = P.bone, fontWeight = FontWeight.Bold, style = TIGHT, ellipsis = true)
+        Text(note.icon, color = P.bone, fontSize = if (up) 16.sp else 13.sp, lineHeight = if (up) 18.sp else 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, style = TIGHT, modifier = Modifier.padding(horizontal = if (up) 6.dp else 3.dp).testTag("note.icon"))
+        FitText(note.message, Modifier.weight(1f).padding(end = 3.dp, top = 1.dp, bottom = 1.dp).testTag("note.text"), maxSp = if (up) 13.sp else 11.sp, minSp = 10.sp, maxLines = if (up) 3 else 2, color = P.bone, fontWeight = FontWeight.Bold, style = TIGHT, ellipsis = true)
     }
 }

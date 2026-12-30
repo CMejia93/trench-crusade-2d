@@ -31,11 +31,16 @@ import androidx.compose.ui.unit.sp
 import tc.engine.play.ViewState
 import tc.engine.sim.RollEvent
 
-/** APP-284: a part of the information's side: the dice, a question, the odds or a unit's summary. [tag] names its place; [content] takes its size. */
+/** APP-284: a part of the information's side: the dice, the odds or a unit's summary. [tag] names its place; [content] takes its size. */
 internal class InfoPart(val panel: HudPanel, val tag: String, val shown: Boolean, val content: @Composable (Modifier) -> Unit)
 
-/** The [parts] that show, in their order: in landscape every one, in portrait the dice and the first of the others (the rest come back when there is room). */
-internal fun infoShown(parts: List<InfoPart>, wide: Boolean): List<InfoPart> = parts.filter { it.shown }.let { on -> if (wide) on else on.filter { it.panel == HudPanel.ROLLS } + on.filter { it.panel != HudPanel.ROLLS }.take(1) }
+/** The [parts] that show, in their order: in landscape every one, in portrait the dice and the first of the others (the rest come back when there is room); while a
+ * [question] shows (APP-294, at the bottom) the dice or, without them, the first of the others. */
+internal fun infoShown(parts: List<InfoPart>, wide: Boolean, question: Boolean = false): List<InfoPart> = parts.filter { it.shown }.let { on ->
+    if (wide) return@let on
+    val dice = on.filter { it.panel == HudPanel.ROLLS }
+    dice + on.filter { it.panel != HudPanel.ROLLS }.take(if (question && dice.isNotEmpty()) 0 else 1)
+}
 
 /**
  * APP-284 (docs/plans/2026-12-30-app-282-284-match-screen.md): the information's side. Landscape: one panel against the left edge, from row to row, with [parts] as its
@@ -43,8 +48,8 @@ internal fun infoShown(parts: List<InfoPart>, wide: Boolean): List<InfoPart> = p
  * [place] records where a part (or the panel, "hud-info") stands.
  */
 @Composable
-internal fun HudInfo(grid: HudGrid, parts: List<InfoPart>, modifier: Modifier = Modifier, place: @Composable (String) -> Modifier) {
-    val on = infoShown(parts, grid.wide)
+internal fun HudInfo(grid: HudGrid, parts: List<InfoPart>, modifier: Modifier = Modifier, question: Boolean = false, place: @Composable (String) -> Modifier) {
+    val on = infoShown(parts, grid.wide, question)
     if (!grid.wide) {
         Column(modifier.padding(start = grid.edge, top = grid.panelTop).width(grid.side), verticalArrangement = Arrangement.spacedBy(HudGrid.GAP)) {
             for (p in parts) key(p.panel) { HudSlide(p in on, HudLayout.edgeOf(p.panel, false)) { p.content(place(p.tag).fillMaxWidth()) } }

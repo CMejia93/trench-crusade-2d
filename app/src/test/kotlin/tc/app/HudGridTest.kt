@@ -27,6 +27,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.foundation.layout.heightIn
 import tc.engine.i18n.Lang
 import tc.engine.i18n.Tr
 import tc.engine.play.ScreenRect
@@ -71,19 +73,22 @@ class HudGridTest {
         limit("portrait, the bar", 0.15, p.share(p.menu(p.side, p.bar(8).height)))
         limit("portrait, a bar of 11", 0.21, p.share(p.menu(p.side, p.bar(11).height)))
         limit("portrait, the units and a summary", 0.30, p.share(p.menu(p.side, HudGrid.CARDS_H), p.info(HudGrid.SUMMARY_H)))
-        limit("portrait, a question and its dice", 0.45, p.share(p.info(HudLayout.STRIP_GUESS + 4.dp + p.questionMax(HudLayout.STRIP_GUESS + 4.dp))))
+        // APP-294: the dice (or the summary) at the top, the question at the bottom
+        for (top in listOf(HudLayout.STRIP_GUESS, HudGrid.SUMMARY_H))
+            limit("portrait, a question and $top at the top", 0.45, p.share(p.info(top), p.menu(p.side, p.questionMax(top + HudGrid.GAP))))
+        limit("portrait, a note over the bottom row", 0.15, p.share(p.menu(p.side, HudGrid.BAR_ROW)))
         limit("portrait, a target and its odds", 0.40, p.share(p.menu(p.side, HudGrid.CARDS_H), p.info(60.dp)))
         val l = HudGrid.of(640.dp, 360.dp)
         limit("landscape, the bar", 0.19, l.share(l.menu(l.bar(6).width, 0.dp)))
         limit("landscape, a bar of 7", 0.28, l.share(l.menu(l.bar(7).width, 0.dp)))
         limit("landscape, the bar and a summary", 0.37, l.share(l.info(0.dp), l.menu(l.bar(6).width, 0.dp)))
         limit("landscape, the units and a summary", 0.46, l.share(l.info(0.dp), l.menu(l.side, 0.dp)))
-        limit("landscape, a question and its dice", 0.28, l.share(l.info(0.dp)))
+        limit("landscape, a question and its dice", 0.46, l.share(l.info(0.dp), l.menu(l.side, 0.dp)))
         assertEquals("what lies twice over the table counts once", 0.25, HudLayout.coverage(listOf(rect(0.dp, 0.dp, 50.dp, 50.dp), rect(10.dp, 10.dp, 40.dp, 40.dp)), 100.dp, 100.dp), 1e-9)
     }
 
     @Test fun informationAndMenusEachHaveTheirSide() {
-        val menus = setOf(HudPanel.BAR, HudPanel.TARGETS, HudPanel.DEPLOY, HudPanel.MOVE, HudPanel.PLACE)
+        val menus = setOf(HudPanel.PROMPT, HudPanel.BAR, HudPanel.TARGETS, HudPanel.DEPLOY, HudPanel.MOVE, HudPanel.PLACE)
         for (p in HudPanel.values()) {
             assertEquals("$p in portrait", if (p in menus || p == HudPanel.NOTE) SlideEdge.BOTTOM else SlideEdge.TOP, HudLayout.edgeOf(p, false))
             assertEquals("$p in landscape", if (p in menus) SlideEdge.RIGHT else if (p == HudPanel.NOTE) SlideEdge.BOTTOM else SlideEdge.LEFT, HudLayout.edgeOf(p, true))
@@ -182,18 +187,53 @@ class HudGridTest {
     @Test @Config(qualifiers = "w400dp-h1200dp") fun theNarrowSideHoldsDiceAndOddsInEnglish() = checkNarrow(Lang.EN)
     @Test @Config(qualifiers = "w400dp-h1200dp") fun theNarrowSideHoldsDiceAndOddsInSpanish() = checkNarrow(Lang.ES)
 
+    /** APP-294: a new question takes no touch for [GUARD_MS]; then it does; the next one, though it reads the same, is guarded again. */
+    @Test fun aNewQuestionTakesNoTouchAtOnce() {
+        var taps = 0; var folds = 0
+        val asked = androidx.compose.runtime.mutableStateOf(listOf(1), androidx.compose.runtime.referentialEqualityPolicy())
+        rule.mainClock.autoAdvance = false
+        rule.setContent { TcTheme { HudPromptSheet({ folds++ }, asked.value, Modifier.size(200.dp, 300.dp), false, "Question" to P.ash,
+            body = { TacticalButton("Answer", { taps++ }) }, footer = { TacticalButton("Roll", { taps += 10 }) }) } }
+        fun press() { for (t in listOf("Answer", "Roll")) rule.onNodeWithText(t, ignoreCase = true).performClick(); rule.onNodeWithTag("prompt.fold").performClick(); rule.mainClock.advanceTimeByFrame() }
+        rule.mainClock.advanceTimeBy(100); press()
+        assertEquals("too soon", 0 to 0, taps to folds)
+        rule.mainClock.advanceTimeBy(GUARD_MS); press()
+        assertEquals("answered", 11 to 1, taps to folds)
+        rule.runOnUiThread { asked.value = listOf(1) }
+        rule.mainClock.advanceTimeBy(50); press()
+        assertEquals("a new question is guarded", 11 to 1, taps to folds)
+        rule.mainClock.advanceTimeBy(GUARD_MS); press()
+        assertEquals(22 to 2, taps to folds)
+    }
+
+    /** APP-293: the longest note (an end of an Activation, a long name) is whole over the bottom row of the narrowest phone. */
+    private fun checkNote(lang: Lang) = Tr.with(lang) {
+        val name = "Heretic Priest Ezequiel of the Sultanate"
+        val end = tc.engine.sim.ActivationEnd(1, 12, 1, tc.engine.sim.EndReason.RISKY_FAILED)
+        val note = Notes.of(tc.engine.play.EndNote(1, end, name, false, end.message(name, false), 0))
+        val g = HudGrid.of(360.dp, 640.dp)
+        rule.setContent { TcTheme { HudNote(note, true, {}, Modifier.width(g.side).heightIn(min = HudGrid.BAR_ROW)) } }
+        rule.waitForIdle()
+        assertFalse(note.message, rule.onNodeWithTag("note.text", useUnmergedTree = true).fetchSemanticsNode().cut())
+    }
+    @Test fun theLongestNoteFitsInEnglish() = checkNote(Lang.EN)
+    @Test fun theLongestNoteFitsInSpanish() = checkNote(Lang.ES)
+
     /** In portrait the dice and one more; in landscape every section, in order. */
     @Test fun whatTheInformationSideShows() {
-        val parts = listOf(HudPanel.ROLLS, HudPanel.PROMPT, HudPanel.ODDS, HudPanel.STATS).map { p -> InfoPart(p, p.name, p != HudPanel.PROMPT) {} }
-        assertEquals(listOf(HudPanel.ROLLS, HudPanel.ODDS), infoShown(parts, false).map { it.panel })
-        assertEquals(listOf(HudPanel.ROLLS, HudPanel.ODDS, HudPanel.STATS), infoShown(parts, true).map { it.panel })
+        fun parts(dice: Boolean) = listOf(HudPanel.ROLLS, HudPanel.ODDS, HudPanel.STATS).map { p -> InfoPart(p, p.name, dice || p != HudPanel.ROLLS) {} }
+        assertEquals(listOf(HudPanel.ROLLS, HudPanel.ODDS), infoShown(parts(true), false).map { it.panel })
+        assertEquals(listOf(HudPanel.ROLLS, HudPanel.ODDS, HudPanel.STATS), infoShown(parts(true), true, question = true).map { it.panel })
+        // APP-294: with a question at the bottom the top holds one thing
+        assertEquals(listOf(HudPanel.ROLLS), infoShown(parts(true), false, question = true).map { it.panel })
+        assertEquals(listOf(HudPanel.ODDS), infoShown(parts(false), false, question = true).map { it.panel })
     }
 
     /** In landscape a high section leaves 80 dp to each one under it; the last takes the rest. */
     @Test @Config(qualifiers = "w640dp-h360dp-land") fun sectionsShareTheHeight() {
         val g = HudGrid.of(640.dp, 360.dp)
         fun part(p: HudPanel, h: Dp) = InfoPart(p, p.name, true) { at -> Box(at.size(100.dp, h)) }
-        rule.setContent { TcTheme { Box(Modifier.size(640.dp, 360.dp)) { HudInfo(g, listOf(part(HudPanel.ROLLS, 60.dp), part(HudPanel.PROMPT, 400.dp), part(HudPanel.STATS, 20.dp))) { Modifier.testTag(it) } } } }
+        rule.setContent { TcTheme { Box(Modifier.size(640.dp, 360.dp)) { HudInfo(g, listOf(part(HudPanel.ROLLS, 60.dp), part(HudPanel.ODDS, 400.dp), part(HudPanel.STATS, 20.dp))) { Modifier.testTag(it) } } } }
         rule.waitForIdle()
         val dp = rule.density.density
         fun box(t: String) = rule.onNodeWithTag(t, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
@@ -201,6 +241,6 @@ class HudGridTest {
         assertEquals("against the edge", 0f, all.left, 0.5f); assertEquals(g.side.value * dp, all.width, 1f); assertEquals(g.panelH.value * dp, all.height, 1f)
         assertEquals("the dice as high as they are", 60 * dp, box("ROLLS").height, 1f)
         assertEquals("the last keeps its 80 dp", 80 * dp, box("STATS").height, 1f)
-        assertTrue("one under the other", box("ROLLS").bottom < box("PROMPT").top && box("PROMPT").bottom < box("STATS").top)
+        assertTrue("one under the other", box("ROLLS").bottom < box("ODDS").top && box("ODDS").bottom < box("STATS").top)
     }
 }

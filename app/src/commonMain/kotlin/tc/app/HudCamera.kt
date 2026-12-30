@@ -35,10 +35,10 @@ import androidx.compose.ui.graphics.Color
  * how much of the screen they cover. Their places and sizes are [HudGrid]'s.
  */
 internal object HudLayout {
-    /** The one table of the panels: information at the left in landscape ([wide]) and at the top in portrait, menus at the right and at the bottom, the notes in the bottom row. */
+    /** The one table of the panels: information at the left in landscape ([wide]) and at the top in portrait, menus at the right and at the bottom (APP-294: a question too), the notes at the bottom (APP-293: in portrait over the bottom row, unless a menu is there). */
     fun edgeOf(panel: HudPanel, wide: Boolean): SlideEdge = when (panel) {
-        HudPanel.ROLLS, HudPanel.PROMPT, HudPanel.ODDS, HudPanel.STATS -> if (wide) SlideEdge.LEFT else SlideEdge.TOP
-        HudPanel.BAR, HudPanel.TARGETS, HudPanel.DEPLOY, HudPanel.MOVE, HudPanel.PLACE -> if (wide) SlideEdge.RIGHT else SlideEdge.BOTTOM
+        HudPanel.ROLLS, HudPanel.ODDS, HudPanel.STATS -> if (wide) SlideEdge.LEFT else SlideEdge.TOP
+        HudPanel.PROMPT, HudPanel.BAR, HudPanel.TARGETS, HudPanel.DEPLOY, HudPanel.MOVE, HudPanel.PLACE -> if (wide) SlideEdge.RIGHT else SlideEdge.BOTTOM
         HudPanel.NOTE -> SlideEdge.BOTTOM
     }
 

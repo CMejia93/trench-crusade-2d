@@ -479,6 +479,63 @@ class HudLayoutTest {
     @Test @Config(qualifiers = "w800dp-h360dp-land") fun endNoteAndBarAt800x360() = checkEndNote()
     @Test @Config(qualifiers = "w1280dp-h800dp-land") fun endNoteAndBarAt1280x800() = checkEndNote()
 
+    /** APP-293: in portrait the note stands where the action bar was. */
+    @Test @Config(qualifiers = "w360dp-h800dp-port") fun endNoteAndBarAt360x800() = checkEndNote()
+
+    /** APP-294: a question stands in the action bar's place; APP-293: a note then keeps to the bottom row, and takes the place while the question is folded. */
+    @Test @Config(qualifiers = "w360dp-h640dp-port") fun aQuestionAt360x640() = checkQuestion(tc.engine.i18n.Lang.EN)
+    @Test @Config(qualifiers = "w411dp-h891dp-port") fun aQuestionAt411x891() = checkQuestion(tc.engine.i18n.Lang.ES)
+    @Test @Config(qualifiers = "w640dp-h360dp-land") fun aQuestionAt640x360() = checkQuestion(tc.engine.i18n.Lang.ES)
+    @Test @Config(qualifiers = "w800dp-h360dp-land") fun aQuestionAt800x360() = checkQuestion(tc.engine.i18n.Lang.EN)
+    @Test @Config(qualifiers = "w1280dp-h800dp-land") fun aQuestionAt1280x800() = checkQuestion(tc.engine.i18n.Lang.EN)
+
+    private fun checkQuestion(lang: tc.engine.i18n.Lang) = tc.engine.i18n.Tr.with(lang) {
+        val s = startActing()
+        val bar = boxes().getValue("hud-actionbar")
+        val mine = s.state.models.first { it.side == 0 }; val foe = s.state.models.first { it.side == 1 }
+        val end = tc.engine.sim.ActivationEnd(foe.id, 1, 1, tc.engine.sim.EndReason.NO_ACTIONS_LEFT)
+        val note = tc.engine.play.EndNote(1, end, "Yuzbasi", false, end.message("Yuzbasi", false), 0)
+        s.endListener!!.invoke(note, tc.engine.play.Prompt.SpendOnInjury(mine, foe, false, 3, 3), s.view)
+        rule.waitUntil(30_000) { boxes().let { "hud-prompt" in it && "hud-note" in it && "hud-actionbar" !in it } }
+        rule.waitForIdle()
+        val dp = rule.density.density
+        val root = rule.onRoot().fetchSemanticsNode().boundsInRoot
+        val wide = root.width > root.height
+        fun check(): Map<String, Rect> {
+            val b = boxes(); val q = b.getValue("hud-prompt"); val turn = b.getValue("hud-turn")
+            if (wide) {
+                assertTrue("at the right: $q of $root", q.right >= bar.right - 1 && q.left > root.width / 2)
+                assertEquals("down to the bottom row: $b", turn.top - 4 * dp, q.bottom, 1f)
+                assertEquals("from the top row: $b", b.getValue("hud-camera").bottom + 4 * dp, q.top, 1f)
+            } else {
+                assertEquals("over the bottom row: $b", bar.bottom, q.bottom, 1f)
+                assertEquals("the whole width: $b", bar.width, q.width, 1f)
+            }
+            noOverlaps(b)
+            val roll = rule.onNodeWithText(tc.engine.i18n.Tr.t("ui.game.injury.do"), ignoreCase = true).fetchSemanticsNode()
+            assertEquals("Roll is whole: ${roll.boundsInRoot}", roll.size.height.toFloat(), roll.boundsInRoot.height, 1f)
+            assertTrue("and on the screen", roll.boundsInRoot.bottom <= root.bottom)
+            return b
+        }
+        // the note does not take the question's place: it keeps to the middle of the bottom row
+        check().let { b -> assertTrue("the note in the bottom row: $b", b.getValue("hud-note").let { it.left >= b.getValue("hud-turn").right && it.right <= b.getValue("hud-menu").left }) }
+        rule.mainClock.advanceTimeBy(GUARD_MS + SLIDE_MS)
+        // in landscape "Your choice" shares the bottom row's centre with the note, so it waits for it
+        fun endNote() { rule.onNodeWithTag("hud-note").performClick(); rule.waitUntil(30_000) { "hud-note" !in boxes() } }
+        if (wide) endNote()
+        rule.onNodeWithTag("prompt.fold").performClick()
+        rule.waitUntil(30_000) { "hud-prompt" !in boxes() }
+        rule.waitForIdle()
+        val folded = boxes()
+        if (!wide) assertEquals("folded, the note takes the place: $folded", bar.bottom, folded.getValue("hud-note").bottom, 1f)
+        rule.onNodeWithTag("hud-choice").performClick()
+        rule.waitUntil(30_000) { "hud-prompt" in boxes() }
+        rule.waitForIdle()
+        check()
+        if (!wide) { endNote(); check() }
+        Unit
+    }
+
     /** Starts a match and goes on to your first Activation's choices, with the action bar on screen. */
     private fun startActing(): InteractiveSession {
         start(false)
@@ -494,6 +551,7 @@ class HudLayoutTest {
     private fun checkEndNote() {
         val s = startActing()
         val yours = s.prompt
+        val bar = boxes().getValue("hud-actionbar")
         val end = tc.engine.sim.ActivationEnd(s.view.models.first { !it.mine }.id, 1, 1, tc.engine.sim.EndReason.NO_ACTIONS_LEFT)
         val note = tc.engine.play.EndNote(1, end, "Yuzbasi", false, end.message("Yuzbasi", false), 0)
         s.endListener!!.invoke(note, tc.engine.play.Prompt.Watching, s.view)
@@ -504,8 +562,15 @@ class HudLayoutTest {
         assertEquals("an icon and a message", 1, rule.onAllNodesWithTag("note.icon", useUnmergedTree = true).fetchSemanticsNodes().size)
         rule.onNodeWithText("Turn 1 · Yuzbasi", substring = true, useUnmergedTree = true).assertExists()
         val turn = b.getValue("hud-turn"); val note1 = b.getValue("hud-note"); val menu = b.getValue("hud-menu")
-        assertTrue("between the Turn and ☰: $b", note1.left >= turn.right && note1.right <= menu.left)
-        assertEquals("on the bottom row: $b", turn.bottom, note1.bottom, 1f)
+        val root = rule.onRoot().fetchSemanticsNode().boundsInRoot
+        if (root.width > root.height) {
+            assertTrue("between the Turn and ☰: $b", note1.left >= turn.right && note1.right <= menu.left)
+            assertEquals("on the bottom row: $b", turn.bottom, note1.bottom, 1f)
+        } else {   // APP-293
+            assertEquals("as wide as the bar was: $b", bar.width, note1.width, 1f)
+            assertEquals("where it was: $b", bar.bottom, note1.bottom, 1f)
+            assertTrue("over the Turn and ☰: $b", note1.bottom <= turn.top && note1.bottom <= menu.top)
+        }
         noOverlaps(b)
         rule.onNodeWithTag("hud-note").performClick()
         rule.waitUntil(30_000) { "hud-note" !in boxes() }
