@@ -162,10 +162,16 @@ class BloodFrenzyPromptTest {
         }
     }
 
+    /** The questions asked with nobody marked near. */
+    private val unmarked = CopyOnWriteArrayList<Prompt.BloodFrenzy>()
+
     private fun play(seed: Long, ask: Boolean, frenzy: (Prompt.BloodFrenzy) -> Boolean, seen: MutableList<Prompt.BloodFrenzy>): InteractiveSession {
         val s = session(seed, ask)
         val done = CountDownLatch(1)
-        s.listener = { p -> if (p is Prompt.BloodFrenzy) seen += p; answer(s, p, frenzy, done) }
+        s.listener = { p ->
+            if (p is Prompt.BloodFrenzy) { seen += p; if (p.marked.isEmpty() || p.marked.any { it.blood <= 0 }) unmarked += p }   // now: the models lose their markers as the game goes on
+            answer(s, p, frenzy, done)
+        }
         s.start()
         assertTrue(done.await(90, TimeUnit.SECONDS), "seed $seed did not finish; last prompt ${s.prompt::class.simpleName}")
         assertEquals(emptyList(), s.state.invariantViolations(), "seed $seed")
@@ -179,10 +185,9 @@ class BloodFrenzyPromptTest {
             play(seed, true, { p -> !kept.add(p.model.id) }, seen)   // keep it the first time each model is asked, then use it
             if (seen.size >= 2) break
         }
-        assertTrue(seen.isNotEmpty(), "no Blood Frenzy prompt in the games played")
+        assertTrue(seen.isNotEmpty(), "no Blood Frenzy prompt in the games played"); assertTrue(unmarked.isEmpty(), "asked with no Blood Marker near")
         for (p in seen) {
             assertEquals(0, p.model.side); assertTrue("shark-tooth-talisman" in p.model.def.gear)
-            assertTrue(p.marked.isNotEmpty() && p.marked.all { it.blood > 0 || !it.alive })
             assertTrue(p.hitWith >= p.hitWithout && p.hitWith in 0.0..1.0 && p.hitWithout in 0.0..1.0, "with ${p.hitWith}, without ${p.hitWithout}")
             assertTrue(p.downWith >= p.downWithout)
         }
