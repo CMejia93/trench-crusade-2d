@@ -488,14 +488,33 @@ class ActionTiming(val action: String) {
  * APP-93: they roll one at a time from the animation's start, as [beats] says, and take [diceMs] in all (0: no rolling dice).
  * APP-73, APP-93: [startAt] is the part of [ms] the dice take before the action itself starts ([FxTiming.actionT]); 0 for an action with no dice.
  * APP-253: before the dice, or before the action when it has none, the camera glides for [leadMs], a part of [ms] and of every beat (0: it is there already).
+ * APP-285: the first [slowMs] of the action play [FxTiming.FOLLOW_SLOW] times slower, while the screen's camera follows the shot. Only a screen sets it
+ * ([slowed]). [ms] is always real time; every other time here, [startAt] included, counts in the action's normal time ([played], [realAt]).
  */
 @Serializable data class Fx(val id: Int, val motion: tc.engine.sim.Motion, val ms: Int, val byAi: Boolean, val text: String, val reaction: Boolean = false,
               val rollIds: List<Int> = emptyList(), val diceMs: Int = 0, val startAt: Float = 0f,
-              val beats: List<RollBeat> = emptyList(), val leadMs: Int = 0) {
+              val beats: List<RollBeat> = emptyList(), val leadMs: Int = 0, val slowMs: Int = 0) {
     /** How long the camera and the dice hold the action back (ms from the start of the animation). */
     val waitMs: Int get() = if (startAt > 0f) leadMs + diceMs else 0
-    /** How long the action itself plays once its dice are done (ms). */
-    val actMs: Int get() = ms - waitMs
+    /** How long the whole animation takes at normal speed (ms). */
+    private val normalMs: Int get() = ms - (FxTiming.FOLLOW_SLOW - 1) * slowMs
+    /** How long the action itself plays once its dice are done (ms, at normal speed). */
+    val actMs: Int get() = normalMs - waitMs
+    /** APP-285: this animation with its action slowed until [land] ms into it (at normal speed), when the shot lands. */
+    fun slowed(land: Int): Fx = atSpeed().let { f -> land.coerceIn(0, f.actMs).let { f.copy(ms = f.ms + (FxTiming.FOLLOW_SLOW - 1) * it, slowMs = it) } }
+    /** APP-285: this animation all at normal speed. */
+    fun atSpeed(): Fx = if (slowMs == 0) this else copy(ms = normalMs, slowMs = 0)
+    /** APP-285: how far into the animation it is in normal time, [elapsed] real ms after its start. */
+    fun played(elapsed: Long): Long = played(elapsed.toDouble()).toLong()
+    private fun played(elapsed: Double): Double = when {
+        slowMs == 0 || elapsed <= waitMs -> elapsed
+        elapsed <= waitMs + FxTiming.FOLLOW_SLOW * slowMs -> waitMs + (elapsed - waitMs) / FxTiming.FOLLOW_SLOW
+        else -> elapsed - (FxTiming.FOLLOW_SLOW - 1) * slowMs
+    }
+    /** APP-285: the way back from [played]: how long after the start (real ms) the moment [at] of the normal time comes. */
+    fun realAt(at: Int): Int = if (slowMs == 0 || at <= waitMs) at else at + (FxTiming.FOLLOW_SLOW - 1) * minOf(at - waitMs, slowMs)
+    /** APP-285: the part of the normal time played (0..1) when the part [t] of the real time has. */
+    fun part(t: Float): Float = if (slowMs == 0) t else (played(t.toDouble() * ms) / normalMs).toFloat().coerceIn(0f, 1f)
     /** APP-253: where a tap [elapsed] ms in takes it: while the camera glides, to the first dice (or the action); then as [FxTiming.skipTo]. */
     fun skipTo(elapsed: Long): Int? = if (elapsed < leadMs) leadMs else FxTiming.skipTo(beats, elapsed)
 }
@@ -946,6 +965,16 @@ class InteractiveSession(
         /** APP-39: opens with [latch], but not when the game only goes on thinking ([goOn]): what it shows next still waits for this. */
         val over = Latch()
         private val left = seats.toMutableSet()
+        /** APP-285: how much longer than its own time a screen plays it (ms): the most any of them asked for. */
+        @Volatile private var extra = 0
+        fun hold(ms: Int) { synchronized(left) { extra = maxOf(extra, ms) } }
+        /** Waits for [l] until [end] ([nanoTime]) and what a screen asked for on top have passed. */
+        fun await(l: Latch, end: Long) {
+            while (true) {
+                val ns = end + extra * 1_000_000L - nanoTime()
+                if (ns <= 0 || l.await((ns + 999_999) / 1_000_000)) return
+            }
+        }
         fun cut() { over.open(); latch.open() }
         fun goOn() = latch.open()
         fun done(seat: Int) { if (synchronized(left) { left.remove(seat) && left.isEmpty() }) cut() }
@@ -1251,6 +1280,7 @@ class InteractiveSession(
      * Does nothing unless the animation [fxId] ([Fx.id]) is the one playing, so a late skip never cuts a later action short.
      */
     override fun skipFx(fxId: Int) { fxWaits(fxId).forEach { it.cut() } }
+    override fun holdFx(fxId: Int, extraMs: Int) { fxWaits(fxId).forEach { it.hold(extraMs) } }
     /**
      * APP-39: the game goes on behind the animation [fxId], so your next choice is worked out while your model starts to move, but nothing new is shown
      * (no prompt, dice, note or other animation) until [skipFx] or the end of the animation's time. Only the timing changes, as with [skipFx].
@@ -1263,7 +1293,7 @@ class InteractiveSession(
     private fun settle() {
         val (wait, end) = held ?: return
         val w0 = nanoTime()
-        try { wait.over.await(((end - w0) / 1_000_000).coerceAtLeast(0)) } catch (_: InterruptedException) { throw Stop() } finally { held = null; timing?.let { it.waits += msSince(w0) } }
+        try { wait.await(wait.over, end) } catch (_: InterruptedException) { throw Stop() } finally { held = null; timing?.let { it.waits += msSince(w0) } }
         if (stopped) throw Stop()
     }
 
@@ -1703,7 +1733,7 @@ class InteractiveSession(
         l?.invoke(fx, prompt, v)
         for (w in watchers) w.fx(if (w.seat == humanSide) fx else told.copy(byAi = actorSide != w.seat, reaction = reactionFor(w.seat), text = textFor(w.seat)).told(langOf(w.seat)))
         val w0 = nanoTime()
-        try { wait.latch.await(ms.toLong()) } catch (e: InterruptedException) { throw Stop() } finally {
+        try { wait.await(wait.latch, w0 + ms * 1_000_000L) } catch (e: InterruptedException) { throw Stop() } finally {
             if (!wait.over.isOpen) held = wait to w0 + ms * 1_000_000L   // before fxWait goes, so a skip always finds one of the two
             fxWait = null; timing?.let { it.waits += msSince(w0) }
         }

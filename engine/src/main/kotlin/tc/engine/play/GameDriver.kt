@@ -45,6 +45,8 @@ interface GameDriver {
     fun skipPause()
     fun skipDice()
     fun skipFx(fxId: Int)
+    /** APP-285: this screen plays the animation [fxId] [extraMs] longer than its own time (its camera follows the shot, slowed): the game waits for it. Nothing once it no longer plays. */
+    fun holdFx(fxId: Int, extraMs: Int)
     fun rollHistory(): List<RollEvent>
     /** Undo and Restart; null where they are not offered (a match over the network). */
     val canUndo: Boolean

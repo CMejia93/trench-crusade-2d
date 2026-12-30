@@ -244,13 +244,18 @@ class EffectPops(val popMs: Long = POP_MS) {
             // APP-93: nothing an action changes shows before its dice are done; the target of a Strike also waits for the blow
             val begins = if (fx != null && fxStartMs != null && fx.waitMs > 0) maxOf(nowMs, fxStartMs + fx.waitMs) else nowMs
             val at = if (mo is tc.engine.sim.Motion.Strike && mo.target == id && fxStartMs != null)
-                fxStartMs + fx.waitMs + (FxPose.impactAt(mo.fx) * fx.actMs).toLong() else begins
+                fxStartMs + fx.realAt(fx.waitMs + (FxPose.impactAt(mo.fx) * fx.actMs).toInt()) else begins
             if (mo is tc.engine.sim.Motion.Strike && mo.target == id && fx.id != heldFx) { heldFx = fx.id; heldModel = id; heldEffects = before[id].orEmpty() }
             // an armed Black Heart that was just cast is shown by the cast's own pop, not a second "-♥"
             cs.filterNot { !it.gained && it.effect.id == "black-heart" }.forEach { add(id, it, at) }
         }
         pops.removeAll { nowMs - it.startMs > popMs }
         if (nextId != firstId) version++
+    }
+
+    /** APP-285: the action playing goes on at another speed: each pop still to come at [nowMs] comes at [at] of its moment instead. */
+    fun retime(nowMs: Long, at: (Long) -> Long) {
+        for (i in pops.indices) if (pops[i].startMs > nowMs) { pops[i] = pops[i].copy(startMs = at(pops[i].startMs)); version++ }
     }
 
     /** The icon row to draw over [m] while [fx] plays at progress [t]: the old row until the blow lands ([StatusEffects.rowFor]). */

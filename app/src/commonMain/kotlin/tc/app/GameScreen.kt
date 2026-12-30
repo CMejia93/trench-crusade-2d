@@ -81,6 +81,23 @@ internal fun tapped(models: List<tc.engine.play.ModelView>, p: Pos, id: Int?): t
 /** APP-99: whether Options > Follow the shot ([setting]: 2 always, 1 from the Eye view, 0 off) follows a long shot of yours ([mine]) or the opponent's. */
 internal fun followsLong(setting: Int, mine: Boolean, fromEye: Boolean): Boolean = setting == 2 || (setting == 1 && mine && fromEye)
 
+/** APP-13 phase 5: the newest shot at a point in [view], when the camera follows it: yours, after the flight [done] the camera has dealt with, by the [setting]. */
+internal fun followedFlight(view: ViewState, done: Int, setting: Int, fromEye: Boolean): tc.engine.sim.ShotFlight? = view.flights.lastOrNull()?.takeIf { f ->
+    f.id > done && view.models.firstOrNull { it.id == f.shooter }?.mine == true && followsLong(setting, true, fromEye)
+}
+
+/** APP-99: whether [f] is a shot at a target over 12" away that the camera follows: either side's when it always follows, yours fired from the Eye view otherwise. */
+internal fun followsFx(f: Fx, view: ViewState, setting: Int, fromEye: Boolean): Boolean =
+    followsLong(setting, view.models.firstOrNull { it.id == f.motion.actor }?.mine == true, fromEye) && tc.engine.play.Projectiles.isLong(f.motion, view)
+
+/** APP-285: [f] as this screen plays it: slowed until its projectile lands when the camera follows that ([followedFlight], [followsFx]); [shows]: the 3D table does, with no look open. */
+internal fun slowedShot(f: Fx, view: ViewState, board: tc.engine.sim.Board, shows: Boolean, done: Int, setting: Int, fromEye: Boolean): Fx {
+    if (!shows) return f
+    val flight = followedFlight(view, done, setting, fromEye)
+    if (flight == null && !followsFx(f, view, setting, fromEye)) return f
+    return tc.engine.play.Projectiles.followLand(f.motion, flight, view, board, f.actMs, f.id)?.let { f.slowed(it) } ?: f
+}
+
 /**
  * APP-101: whether the camera centres on the model a tap picked ([id], null for a tap on the ground): not while an attack, charge or spell is being
  * aimed ([aiming]) and the model is one of its [targets], nor when the tap has just armed an attack ([armed]): the aim has its own framing.
@@ -113,6 +130,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     var snap by remember { mutableStateOf(Snap(s.prompt, s.view, 0)) }
     // The action animation playing now (null: none). While it plays the 2D/3D switch is locked (APP-18).
     var play by remember { mutableStateOf<FxPlay?>(null) }
+    val slower = remember { arrayOfNulls<(Fx, ViewState) -> Fx>(1) }   // APP-285: the animation as this screen plays it ([slowedShot])
     // Why the last Activation ended (the engine's reason): shown over the map while the game waits, then for a moment more.
     var endNote by remember { mutableStateOf<EndNote?>(null) }
     // APP-253: the roll with no animation the camera is on its way to; its dice come once it is there
@@ -127,7 +145,12 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         clock?.asked(uptimeMillis(), s.prompt)
         val listener: (Prompt) -> Unit = { p -> clock?.asked(uptimeMillis(), p); postToUi { snap = Snap(p, s.view, snap.n + 1); look = null } }
         // Each move or attack: show the new state and play its animation; the game thread waits for it.
-        val fxListener: (tc.engine.play.Fx, Prompt, ViewState) -> Unit = { f, p, v -> clock?.news(uptimeMillis(), f.motion::class.simpleName.orEmpty()); postToUi { snap = Snap(p, v, snap.n + 1); play = FxPlay(f, uptimeMillis()); endNote = null; look = null } }
+        val fxListener: (tc.engine.play.Fx, Prompt, ViewState) -> Unit = { f, p, v -> clock?.news(uptimeMillis(), f.motion::class.simpleName.orEmpty()); postToUi {
+            snap = Snap(p, v, snap.n + 1)
+            val shown = slower[0]?.invoke(f, v) ?: f
+            if (shown.ms > f.ms) s.holdFx(f.id, shown.ms - f.ms)
+            play = FxPlay(shown, uptimeMillis()); endNote = null; look = null
+        } }
         // APP-73: a Success Roll with no animation (a failed Dash): its dice roll while the game thread waits for them
         val diceListener: (ViewState) -> Unit = { v -> clock?.news(uptimeMillis(), "dice"); postToUi { snap = Snap(s.prompt, v, snap.n + 1); look = null; looseDice++ } }
         val lookListener: (tc.engine.play.RollLook) -> Unit = { l -> clock?.news(uptimeMillis(), "look"); postToUi { look = l } }
@@ -374,13 +397,17 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     // APP-13 phase 5: the newest shot at a point the camera follows (Options > Follow the shot), and whether the last one you fired was aimed from the Eye view
     var firedFromEye by remember { mutableStateOf(false) }
     var followedId by remember { mutableStateOf(view.flights.lastOrNull()?.id ?: 0) }
-    val toFollow = view.flights.lastOrNull()?.takeIf { f ->
-        f.id > followedId && view.models.firstOrNull { it.id == f.shooter }?.mine == true && (Settings.followShot == 2 || (Settings.followShot == 1 && firedFromEye))
+    val toFollow = followedFlight(view, followedId, Settings.followShot, firedFromEye)
+    // APP-99: the attack playing is a long shot that the camera follows
+    val followFx = toFollow == null && play?.fx?.let { followsFx(it, view, Settings.followShot, firedFromEye) } == true
+    SideEffect { slower[0] = { f, v -> slowedShot(f, v, s.state.board, hd && (lookFrom == null || eyeCam == null), followedId, Settings.followShot, firedFromEye) } }
+    /** APP-285: what is left of the action goes on at normal speed. */
+    fun atSpeed() {
+        val p = play?.takeIf { it.fx.slowMs > 0 } ?: return
+        val now = uptimeMillis(); val from = now - p.fx.played(now - p.startedAt)
+        effectPops.retime(now) { from + p.fx.played(it - p.startedAt) }
+        play = FxPlay(p.fx.atSpeed(), from)
     }
-    // APP-99: the attack playing is a shot at a target over 12" away that the camera follows: either side's when it always follows, yours fired from the Eye view otherwise
-    val followFx = toFollow == null && play?.fx?.let { f ->
-        followsLong(Settings.followShot, view.models.firstOrNull { it.id == f.motion.actor }?.mine == true, firedFromEye) && tc.engine.play.Projectiles.isLong(f.motion, view)
-    } == true
     val pointActs: List<tc.engine.play.PointAction> = rememberAsk(s, prompt, initial = emptyList()) { if (prompt is Prompt.PickAction) Ask.pointWeapons() else null }
     fun pointed(pa: tc.engine.play.PointAction, pv: tc.engine.play.PointPreview) {
         pointPv = pv
@@ -1221,6 +1248,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     SideEffect { val busy = acting || diceRolling || endNote != null; if (busyWas[0] && !busy) calmAt[0] = uptimeMillis(); busyWas[0] = busy }
     /** Skips the wait, the dice or the animation, if there is one. */
     fun skip(): Boolean {
+        cam.follow?.let { it.skip(); calmAt[0] = uptimeMillis(); return true }   // APP-285: a followed shot, as a tap: the rest of the action still plays
         if (s.pausing || endNote != null) skipPause() else if (!landDice()) { val p = play ?: return false; s.skipFx(p.fx.id); play = null }
         calmAt[0] = uptimeMillis()
         return true
@@ -1247,10 +1275,11 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     /** The camera's keys; null: [cmd] is none of them. */
     fun cameraKey(cmd: Cmd, key: Key): Boolean? {
         val eye = hd && eyeDrawn != null
+        val follow = cam.follow   // APP-285: they go round the shot the camera follows
         when (cmd) {
             Cmd.PAN -> cam.held.go(key)
-            Cmd.TURN_LEFT, Cmd.TURN_RIGHT -> if (eye) cam.held.go(key) else if (hd) cam.send(if (cmd == Cmd.TURN_LEFT) "turn-left" else "turn-right")
-            Cmd.ZOOM_IN, Cmd.ZOOM_OUT -> if (eye) eyeCam = eyeCam?.zoomed(if (cmd == Cmd.ZOOM_IN) EYE_ZOOM_STEP else 1 / EYE_ZOOM_STEP) else cam.send(if (cmd == Cmd.ZOOM_IN) "in" else "out")
+            Cmd.TURN_LEFT, Cmd.TURN_RIGHT -> if (eye || follow != null) cam.held.go(key) else if (hd) cam.send(if (cmd == Cmd.TURN_LEFT) "turn-left" else "turn-right")
+            Cmd.ZOOM_IN, Cmd.ZOOM_OUT -> if (follow != null) follow.zoom(if (cmd == Cmd.ZOOM_IN) EYE_ZOOM_STEP.toFloat() else 1 / EYE_ZOOM_STEP.toFloat()) else if (eye) eyeCam = eyeCam?.zoomed(if (cmd == Cmd.ZOOM_IN) EYE_ZOOM_STEP else 1 / EYE_ZOOM_STEP) else cam.send(if (cmd == Cmd.ZOOM_IN) "in" else "out")
             Cmd.FIT -> if (eye) eyeBack() else cam.send("fit")
             Cmd.RESET -> if (!eye) cam.send("reset")
             Cmd.VIEW -> if (!TABLE_3D || eye) return false else { Sounds.tapped(); switchView() }
@@ -1276,7 +1305,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         val barKeys = lookFrom == view.activeId && prompt is Prompt.PickAction && k.cmd in setOf(Cmd.MOVE, Cmd.RETREAT, Cmd.FIGHT, Cmd.CHARGE, Cmd.ACT, Cmd.END)
         if (lookFrom != null && k.cmd != Cmd.CANCEL && k.cmd != Cmd.SKIP && !barKeys) return false
         return when (k.cmd) {
-            Cmd.CANCEL -> back() || pause()
+            Cmd.CANCEL -> cam.follow != null && skip() || back() || pause()
             Cmd.CONFIRM -> confirm()
             Cmd.CHOICE -> choices.invoke(k.n).also { if (it) Sounds.tapped() }
             Cmd.NEXT, Cmd.PREV -> (if (k.cmd == Cmd.NEXT) 1 else -1).let { nextTarget(it) || nextDeploy(it) || nextModel(it) }
@@ -1534,7 +1563,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                 eyeTargets = sighted, eyeSight = eyeSight, onEyeTarget = { eyeTarget(it) }, eyeGround = pointAim != null,
                 deploying = (prompt as? Prompt.Deploy)?.redeploy == false, ownLeft = { tc.engine.sim.Deployment.isLeft(s.state, s.humanSide) },
                 range = rangeDraw, path = pathDraw, place = placeDraw,
-                followFx = followFx && lookCam == null, flight = toFollow.takeIf { hd && lookCam == null }, onFlightDone = { followedId = maxOf(followedId, view.flights.lastOrNull()?.id ?: 0); firedFromEye = false },
+                followFx = followFx && lookCam == null, flight = toFollow.takeIf { hd && lookCam == null }, onFlightDone = { followedId = maxOf(followedId, view.flights.lastOrNull()?.id ?: 0); firedFromEye = false }, onFollowSkip = { atSpeed() },
                 aimedCell = aimedCell, lock = lockId.takeUnless { cam.freed }, pops = effectPops, filled = filled, marks = placed, cut = cut,
                 onSlice = { p -> onSlice(p) }, blast = areaDraw?.takeIf { it.blast != null }, targets = targetDraw,
                 onReady = { if (hdOpening) { hdOpening = false; hd = true } })

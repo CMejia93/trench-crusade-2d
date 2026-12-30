@@ -15,6 +15,9 @@ object FxTiming {
         return if (e >= ms) null else e.toFloat() / ms
     }
 
+    /** APP-285: how many times slower a shot plays while the camera follows it ([Fx.slowMs]). */
+    const val FOLLOW_SLOW = 2
+
     /** The camera swings to follow an action only when the board sees it from its first quarter; later it jumps to the end framing. */
     const val FOLLOW_UNTIL = 0.25f
 

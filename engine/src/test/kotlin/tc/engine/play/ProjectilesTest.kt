@@ -50,6 +50,19 @@ class ProjectilesTest {
         assertTrue(!Projectiles.isLong(hit.copy(fx = StrikeFx(AttackFx.RIFLE, reactOnly = true)), far) && !Projectiles.isLong(hit.copy(ranged = false), far))
     }
 
+    /** APP-285: when the followed projectile lands: a long shot, a shot at a point; nothing for a model that only reacts, or an attack of no followed shot. */
+    @Test fun `the landing of a followed shot is known`() {
+        val v = view(mv(0, 2, 5, true), mv(1, 20, 5, false)); val at = Pos(20, 5)
+        val hit = strike(AttackFx.RIFLE)
+        assertEquals(Projectiles.longFlight(hit, v, open, 1000, 1)!!.second, Projectiles.followLand(hit, null, v, open, 1000, 1))
+        assertEquals(null, Projectiles.followLand(hit, null, view(mv(0, 2, 5, true), mv(1, 9, 5, false)), open, 1000, 1), "a short shot")
+        val shell = strike(AttackFx.SHELL).copy(landedAt = at)
+        val f = tc.engine.sim.ShotFlight(1, 0, at, at, false, listOf(1), true, 1)
+        assertEquals(Projectiles.plan(shell, v, open, 4000, 7).single().landMs, Projectiles.followLand(shell, f, v, open, 4000, 7))
+        assertEquals(null, Projectiles.followLand(shell.copy(fx = shell.fx.copy(reactOnly = true)), f, v, open, 4000, 7), "its shell has landed")
+        assertEquals(null, Projectiles.followLand(shell, f.copy(shooter = 5), v, open, 4000, 7), "another model's")
+    }
+
     /** SIM-25: a gun battery's shot leaves the gun's muzzle, is measured from the gun, and its crew neither kicks nor shoots. */
     @Test fun `a gun battery fires from its own muzzle`() {
         val gun = tc.engine.sim.Pt(400, 500); val v = view(mv(0, 2, 2, true), mv(1, 20, 5, false))

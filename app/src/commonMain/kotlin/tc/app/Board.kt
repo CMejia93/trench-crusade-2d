@@ -1256,6 +1256,8 @@ class CameraCtl {
     var freed by mutableStateOf(false)
     /** APP-275: the keys held down, which move the view of the table that shows. */
     internal val held = HeldKeys()
+    /** APP-285: the player's hand on the camera that follows a shot, while it does. */
+    internal var follow: FollowHand? = null
     fun send(c: String, radius: Float = 0f) {
         // APP-237: ⤢ and ⟲ free a locked camera; either of them again puts it back on the model
         if (locked && c in FREES) { freed = !freed; if (!freed) return }
@@ -1269,6 +1271,9 @@ class CameraCtl {
     var picked: tc.engine.play.ModelView? = null
     fun pick(m: tc.engine.play.ModelView) { picked = m; send("pick") }
 }
+
+/** APP-285: what a key does while the 3D camera follows a shot: [skip] ends that as a tap does. */
+internal class FollowHand(val zoom: (Float) -> Unit, val skip: () -> Unit)
 
 /** APP-206: the pulse round the active unit: one beat, and how often it is drawn (8 times a second). */
 private const val PULSE_MS = 1800
@@ -1355,7 +1360,7 @@ internal fun BoardPane(
     // APP-61: the ring of its BLAST, or the dust where a miss hits something
     val landing = remember(fx?.id) { fx?.let { tc.engine.play.Projectiles.landing(it.motion, view, board, it.actMs, it.id) } }
     val popNow = rememberPopClock(pops)
-    LaunchedEffect(fx?.id, fxStart) { fx?.let { clock.play(it, fxStart) } }   // APP-73: a tap that lands the dice moves the start
+    LaunchedEffect(fx?.id, fx?.slowMs, fxStart) { fx?.let { clock.play(it, fxStart) } }   // APP-73: a tap that lands the dice moves the start
     // The camera: a zoom and a centre in cell coordinates. Dragging pans in any direction, pinching zooms.
     val zoom = remember { Animatable(1f) }
     val center = remember { Animatable(Offset(board.width / 2f, board.height / 2f), Offset.VectorConverter) }

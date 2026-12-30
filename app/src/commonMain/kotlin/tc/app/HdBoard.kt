@@ -48,6 +48,8 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.input.pointer.isSecondaryPressed
+import androidx.compose.ui.input.pointer.isTertiaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -133,6 +135,8 @@ internal fun HdBoardPane(
     deploying: Boolean = false, ownLeft: () -> Boolean = { true },
     /** APP-13 phase 5: a shot at a point to follow with the camera (null: none); [onFlightDone] when it has landed or was skipped. */
     flight: tc.engine.sim.ShotFlight? = null, onFlightDone: () -> Unit = {},
+    /** APP-285: the player ended the follow with a tap: what is left of the action plays at normal speed. */
+    onFollowSkip: () -> Unit = {},
     /** APP-99: the [fx] is a long shot the camera follows: first close on the shooter, then along with the projectile. */
     followFx: Boolean = false,
     /** APP-49: the bands the HUD covers; framings keep the models in the rest of the view. */
@@ -212,7 +216,7 @@ internal fun HdBoardPane(
     DisposableEffect(renderer) { renderer.onSlow = { Holder.slowMatch = SpeedGuard.next(Holder.slowMatch) }; onDispose { renderer.onSlow = {} } }
     // APP-30 A2: how far the action playing has got (0..1), driving the 2D effects drawn onto the table in 3D
     val clock = remember { FxClock() }
-    LaunchedEffect(fx?.id, fxStart) { fx?.let { clock.play(it, fxStart) } }   // APP-73: a tap that lands the dice moves the start
+    LaunchedEffect(fx?.id, fx?.slowMs, fxStart) { fx?.let { clock.play(it, fxStart) } }   // APP-73: a tap that lands the dice moves the start
     // APP-13 phase 5: follow the shot from the shooter's eyes to where it came down (or towards the aimed point on a plain miss)
     var following by remember { mutableStateOf(false) }
     val latestDone by androidx.compose.runtime.rememberUpdatedState(onFlightDone)
@@ -230,7 +234,9 @@ internal fun HdBoardPane(
         renderer.onFollowEnd = { postToUi { following = false; latestDone() } }
         // timed to land with the shell of the attack now playing
         val el = fxStart?.let { (uptimeMillis() - (latestStart ?: it)).toInt() - wait } ?: 0
-        renderer.followShot(path, tc.engine.play.Projectiles.followMs(f, fx?.motion, view, board, fx?.actMs ?: 0, fx?.id ?: 0, el))
+        // APP-285: slowed, that is when its slow part is over
+        val land = fx?.takeIf { it.slowMs > 0 }?.let { it.realAt(wait + it.slowMs) - wait }
+        renderer.followShot(path, if (land != null) maxOf(Projectiles.FOLLOW_MIN_MS, land - el) else Projectiles.followMs(f, fx?.motion, view, board, fx?.actMs ?: 0, fx?.id ?: 0, el), board)
         following = true
     }
     var tc by remember(board.width, board.height) { mutableStateOf(TableCamera(board.width, board.height)) }
@@ -466,13 +472,14 @@ internal fun HdBoardPane(
     // reached the shooter; it lands with the projectile. The table view behind it goes to both models, which it shows when the follow ends.
     LaunchedEffect(fx?.id) {
         val f = fx?.takeIf { followFx } ?: return@LaunchedEffect
-        val (path, land) = Projectiles.longFlight(f.motion, view, board, f.actMs, f.id) ?: return@LaunchedEffect
+        val (path, lands) = Projectiles.longFlight(f.motion, view, board, f.actMs, f.id) ?: return@LaunchedEffect
+        val land = f.realAt(f.waitMs + lands) - f.waitMs   // APP-285: in real time, as `el` below
         val began = uptimeMillis()
         waitUntil { maxOf((latestStart ?: 0L) + f.waitMs, began + minOf((CameraDirector.SHOOTER_MS - f.leadMs).coerceAtLeast(0), (land - Projectiles.FOLLOW_MIN_MS).coerceAtLeast(0) + f.waitMs)) }
         val el = (uptimeMillis() - (latestStart ?: began)).toInt() - f.waitMs
         if (el >= land) return@LaunchedEffect      // the pane appeared late: the shot has landed
         renderer.onFollowEnd = { postToUi { following = false; latestDone() } }
-        renderer.followShot(path, maxOf(Projectiles.FOLLOW_MIN_MS, land - el))
+        renderer.followShot(path, maxOf(Projectiles.FOLLOW_MIN_MS, land - el), board)
         following = true
         if (Settings.cameraFollow) frame(CameraDirector.forFx(f, latestView), 0, latestInsets())
     }
@@ -525,6 +532,7 @@ internal fun HdBoardPane(
     val eyeOpen by androidx.compose.runtime.rememberUpdatedState(eye != null)
     LaunchedEffect(board.width, board.height) {
         cam.held.eachFrame { by ->
+            if (following) { renderer.turnFollow(-by.x * PI, -by.y * PI); return@eachFrame }   // APP-285: they go round the shot, not over the table
             if (eyeOpen || paneW <= 0f || paneH <= 0f) return@eachFrame
             if (hold[0] != null) { cam.freed = true; return@eachFrame }
             take(); tc = tc.panned(-by.x * paneW.toDouble(), -by.y * paneW.toDouble(), paneH.toDouble())
@@ -690,10 +698,12 @@ internal fun HdBoardPane(
             // without recomposing, so pushing it from composition left the table behind while the highlights moved
             val cam3 = tc
             runCatching { renderer.setEye(eye, eyeOf); renderer.setCamera(cam3) }
-            if (eye == null) drawHdOverlay(cam3, board, view, overlays, attackable, armedTarget, route, drag, cover, fx, FxTiming.actionT(clock.at(fx, fxStart), fx?.startAt ?: 0f), pops, popNow, range, path, marks, auras, blast?.hits.orEmpty(), targets, insets, cut, place)
+            // APP-285: nor while a shot is followed: that picture is taken from the shot, and these places are the table camera's
+            val flat = eye == null && !following
+            if (flat) drawHdOverlay(cam3, board, view, overlays, attackable, armedTarget, route, drag, cover, fx, FxTiming.actionT(clock.at(fx, fxStart), fx?.startAt ?: 0f), pops, popNow, range, path, marks, auras, blast?.hits.orEmpty(), targets, insets, cut, place)
             // APP-73, APP-93: nothing is drawn for an action until its dice are done
             val t = clock.at(fx, fxStart)
-            if (eye == null && fx != null && t < 1f && t >= fx.startAt) drawTableFx(cam3, board, view, fx, FxTiming.actionT(t, fx.startAt))
+            if (flat && fx != null && t < 1f && t >= fx.startAt) drawTableFx(cam3, board, view, fx, FxTiming.actionT(t, fx.startAt))
         }
         if (eye != null) {
             // a friend in the way does not catch the tap: only enemies are targets, and the friends a spell can take (APP-182)
@@ -705,8 +715,8 @@ internal fun HdBoardPane(
             EyeOverlay(eye, board, eyeAimed, eyeRange, onEyeTurn, onEyeAim, foes, eyeTargets.orEmpty(), armedTarget, onEyeTarget, auras, eyeGround, blast?.hits.orEmpty(), view, targets, eyeSight, leftOut, eyeOf, eyeLook, eyePlate(seenParts, on), eyeOn?.points, seenParts, on?.part, eyeFloor, cam.held) { fx != null && clock.at(fx, fxStart) < 1f }
             EyeInset(eye, board, view, eyeAimed, eyeRange, if (paneH > 0f) (paneW / paneH).toDouble() else 1.0, Modifier.align(Alignment.TopStart).padding(start = corner.first, top = corner.second + if (Settings.showTimings) 30.dp else 0.dp))
         }
-        // a tap skips the followed shot at once
-        if (following) Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { renderer.stopFollow() } })
+        // a tap skips the followed shot at once; APP-285: a drag goes round it, a pinch or the wheel comes closer
+        if (following) FollowLayer(cam, onTurn = renderer::turnFollow, onZoom = { renderer.zoomFollow(it.toDouble()) }, onSkip = { onFollowSkip(); renderer.stopFollow() })
         // APP-79: the frame rate only with Options > Show timings, at the top left of what the panels leave free ([corner])
         // APP-239: on the web in the middle, with the button
         val trial = renderer.trial
@@ -719,6 +729,46 @@ internal fun HdBoardPane(
             )
         }
     }
+}
+
+/**
+ * APP-285: the hand on the camera that follows a shot, over the whole table while it does: a drag (one finger, or the mouse's right button) tells [onTurn] in
+ * radians, half a turn across the pane's shorter side; a pinch or the wheel tells [onZoom]; a tap, never a gesture past the touch slop, tells [onSkip].
+ */
+@Composable
+internal fun FollowLayer(cam: CameraCtl, onTurn: (Double, Double) -> Unit, onZoom: (Float) -> Unit, onSkip: () -> Unit) {
+    val turn by androidx.compose.runtime.rememberUpdatedState(onTurn)
+    val zoom by androidx.compose.runtime.rememberUpdatedState(onZoom)
+    val skip by androidx.compose.runtime.rememberUpdatedState(onSkip)
+    DisposableEffect(cam) { val hand = FollowHand({ zoom(it) }, { skip() }); cam.follow = hand; onDispose { if (cam.follow === hand) cam.follow = null } }
+    var side by remember { mutableFloatStateOf(1f) }
+    fun drag(d: Offset) = turn(d.x / side * PI, d.y / side * PI)
+    Box(Modifier.fillMaxSize().testTag("follow-layer").onSizeChanged { side = minOf(it.width, it.height).coerceAtLeast(1).toFloat() }
+        .mouseCamera(Unit, onZoom = { f, _ -> zoom(f) }, onPan = { drag(it) })
+        .pointerInput(Unit) {
+            awaitEachGesture {
+                var z = 1f; var pan = Offset.Zero; var past = false; var canceled = false
+                awaitFirstDown(requireUnconsumed = false)
+                if (currentEvent.buttons.isSecondaryPressed || currentEvent.buttons.isTertiaryPressed) return@awaitEachGesture   // [mouseCamera] has it
+                do {
+                    val ev = awaitPointerEvent()
+                    canceled = ev.changes.any { it.isConsumed }
+                    if (!canceled) {
+                        val zc = ev.calculateZoom(); val pc = ev.calculatePan()
+                        if (!past) {
+                            z *= zc; pan += pc
+                            past = kotlin.math.abs(1 - z) * ev.calculateCentroidSize(useCurrent = false) > viewConfiguration.touchSlop || pan.getDistance() > viewConfiguration.touchSlop
+                        }
+                        if (past) {
+                            if (zc != 1f) zoom(zc)
+                            if (pc != Offset.Zero && ev.changes.count { it.pressed } == 1) drag(pc)
+                            ev.changes.forEach { if (it.positionChanged()) it.consume() }
+                        }
+                    }
+                } while (!canceled && ev.changes.any { it.pressed })
+                if (!past && !canceled) skip()
+            }
+        })
 }
 
 /** APP-79, APP-206: how many frames a second the table draws, how hot the phone says it is and, on the web, which graphics card draws (APP-120). On its own, so a new number composes nothing else. */
