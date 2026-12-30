@@ -225,6 +225,58 @@ class TargetRowTest {
         assertEquals(emptyList<Any>(), d.sent)
     }
 
+    private fun infoText() = nodes("hud-tapnote").fetchSemanticsNodes().flatMap { it.config.getOrElse(androidx.compose.ui.semantics.SemanticsProperties.Text) { emptyList() } }.joinToString()
+
+    /** APP-286: with no Charge to take the button stays, dimmed, and a tap writes the nearest enemy's reason in the top row. */
+    @Test fun theDimmedChargeSaysWhy() {
+        val d = show { p ->
+            val near = foes.minBy { f -> Targeting.gap(session!!.view.model(p.active.id)!!, session!!.view.model(f.id)!!, session!!.state.board) }
+            p.copy(charges = emptyList(), blockedCharges = foes.associate { it.id to if (it === near) "the nearest one's" else "another's" })
+        }
+        assertTrue(barButtonsFor(d.prompt as Prompt.PickAction, d.view, MoveCtl.OFF, eye = true, switch = true).single { it.id == "charge" }.dim)
+        d.bar("charge")
+        assertEquals("the nearest one's", infoText()); assertFalse(shown("hud-targets")); assertTrue(shown("hud-actionbar"))
+        assertEquals(emptyList<Any>(), d.sent)
+    }
+
+    /** APP-286: a network match asks the same again after a lost line. The row that was open closes, and Charge opens it again. */
+    @Test fun anEqualPromptSentAgainDoesNotKillTheButton() {
+        val (s, pa) = activation()
+        val foe = s.state.models.first { it.side == 1 && it.alive }
+        val first = pa.copy(charges = listOf(Option(Action.Charge(foe.id), "Charge", null, foe.id, "Trench Knife", chance = 0.5)))
+        val d = object : GameDriver by s { @Volatile override var prompt: Prompt = first }
+        rule.mainClock.autoAdvance = false
+        rule.setContent { TcTheme { GameScreen(d, onExit = {}, keep = ScreenKeep().apply { hd = false }) } }
+        val end = System.currentTimeMillis() + 30_000; while (!shown("hud-actionbar") && System.currentTimeMillis() < end) settle()
+        d.bar("charge"); assertTrue("it opens", shown("hud-targets"))
+        val again = first.copy(); assertEquals(first, again)
+        rule.runOnUiThread { d.prompt = again; s.listener!!(again) }
+        settle(); settle()
+        assertTrue("the bar is back", shown("hud-actionbar"))
+        d.bar("charge"); assertTrue("and opens it again", shown("hud-targets"))
+    }
+
+    /** APP-286: Christian's case, in a real match: a Lazarist Prophet with no Melee Weapon, a Raider in reach; Charge opens the row and ✔ sends the Prophet off. */
+    private fun checkUnarmedCharge() {
+        val s = InteractiveSession(Holder.data, Warband("You", listOf("lazarist-prophet", "leper-pilgrim")), Warband("AI", listOf("anointed-heretic-raider")), Scenario.I.withMap(tc.engine.sim.MapLayout("bare", "Bare", 36, 36, emptyList())), 2L, 0, manualDeploy = false)
+        s.pace = 0.0; s.endPauseMs = 0; session = s; s.start()
+        val end = System.currentTimeMillis() + 60_000
+        while (s.prompt !is Prompt.PickModel && System.currentTimeMillis() < end) Thread.sleep(20)
+        s.state.models[0].pos = tc.engine.sim.Pos(13, 18); s.state.models[1].pos = tc.engine.sim.Pos(1, 1); s.state.models[2].pos = tc.engine.sim.Pos(19, 18)
+        s.chooseModel((s.prompt as Prompt.PickModel).candidates.first { it.id == 0 })
+        while (s.prompt !is Prompt.PickAction && System.currentTimeMillis() < end) Thread.sleep(20)
+        rule.mainClock.autoAdvance = false
+        rule.setContent { TcTheme { GameScreen(s, onExit = {}, keep = ScreenKeep().apply { hd = false }) } }
+        while (!shown("hud-actionbar") && System.currentTimeMillis() < end) settle()
+        s.bar("charge"); assertTrue("the targets", shown("hud-targets")); assertEquals(1, count("target.entry"))
+        tap("target.entry"); assertTrue("the confirmation", shown("target.ok"))
+        tap("target.ok")
+        while (s.state.models[0].pos == tc.engine.sim.Pos(13, 18) && System.currentTimeMillis() < end) { settle(); Thread.sleep(20) }
+        assertTrue("it charged", s.state.models[0].pos.x > 13)
+    }
+    @Test fun aModelWithNoMeleeWeaponCharges() = checkUnarmedCharge()
+    @Test @Config(qualifiers = "w800dp-h360dp-land") fun aModelWithNoMeleeWeaponChargesInLandscape() = checkUnarmedCharge()
+
     /** A question of the rules that asks only for a target (Rulebook p.24, AUTOMATIC) uses the same row, which cannot be left. */
     @Test fun theNextTargetOfAnAutomaticWeaponIsAskedInTheRow() {
         val (s, pa) = activation()
@@ -263,7 +315,9 @@ class TargetRowTest {
         assertEquals("APP-228", Tr.t("ui.target.smoke"), whyNotTarget(t, far, v.copy(coverMarks = emptyMap()), s.state.board, InTheWay.SMOKE))
         assertEquals("SIM-70", Tr.t("ui.target.parts"), whyNotTarget(t, far, v.copy(coverMarks = emptyMap()), s.state.board, InTheWay.PARTS))
         assertEquals("seen past the smoke", whyNotTarget(t, far, v, s.state.board), whyNotTarget(t, far, v, s.state.board, InTheWay.SMOKE))
-        assertEquals(Tr.t("ui.map.note.noAttack"), whyNotTarget(t.copy(kind = TargetKind.CHARGE), far, v, s.state.board))
+        // APP-286: a Charge says how far it reaches, or what blocks it
+        assertTrue(whyNotTarget(t.copy(kind = TargetKind.CHARGE), far, v, s.state.board).startsWith(Tr.t("ui.target.outOfRange", "d" to "#", "range" to 12).substringBefore("#")))
+        assertEquals("the way is blocked", whyNotTarget(t.copy(kind = TargetKind.CHARGE), far, v, s.state.board, blocked = mapOf(b to "the way is blocked")))
     }
 
     /** APP-203: what can be taken without a Line of Sight (Divine Judgement) is marked too, and so is the point aimed at. */

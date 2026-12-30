@@ -179,6 +179,10 @@ class HudLayoutTest {
         val points = listOf(tc.engine.play.PointAction("grenade-launcher", "Grenade Launcher", false, 24), tc.engine.play.PointAction("rend-the-world", "Rend the World", true, 12, 3))
         assertTrue(barButtons(none, MoveCtl.OFF, false, true, null).none { it.id == "attacks" || it.id == "cast" })
         assertEquals(setOf("attacks", "cast"), barButtons(none, MoveCtl.OFF, false, true, null, points).map { it.id }.filter { it == "attacks" || it == "cast" }.toSet())
+        // APP-286: no Charge to take, but an enemy near that says why: the button stays, dimmed; with nothing near there is none
+        val blocked = none.copy(charges = emptyList(), blockedCharges = mapOf(1 to "why"))
+        assertTrue(barButtons(blocked, MoveCtl.OFF, false, true, null).single { it.id == "charge" }.let { it.dim && it.count == null && it.enabled })
+        assertTrue(barButtons(none.copy(charges = emptyList(), blockedCharges = emptyMap()), MoveCtl.OFF, false, true, null).none { it.id == "charge" })
         // APP-189: with a gun and no target Attack shows too, with a count of 0
         assertEquals(0, barButtons(none.copy(ranges = listOf(tc.engine.play.WeaponRange("rifle", "Rifle", 24))), MoveCtl.OFF, false, true, null).single { it.id == "attacks" }.count)
         // RULES-32, APP-259: the Retreat button lights only when it is chosen, also with nothing else open, and with a Dash and no Move (Slashing Attack)

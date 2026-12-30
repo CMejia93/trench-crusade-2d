@@ -56,7 +56,7 @@ import tc.engine.play.ViewState
 internal data class BarButton(val id: String, val icon: String, val label: String = "", val count: Int? = null, val selected: Boolean = false, val enabled: Boolean = true,
     /** APP-139: what TalkBack reads for a button whose icon and label say little on their own (♥, ✦ +n); null: the icon and label. */
     val desc: String? = null,
-    /** APP-215: greyed but still tappable: Act when every spell is blocked (the row tells why). */
+    /** APP-215: greyed but still tappable: Act when every spell is blocked (the row tells why), APP-286: Charge when no enemy in sight can be charged (the top row tells why). */
     val dim: Boolean = false,
     /** APP-282: a second icon beside [icon] (the movement button's ⚡), which of the two is on (0, 1, null: neither) and which have no step left. */
     val icon2: String = "", val lit: Int? = null, val struck: Set<Int> = emptySet())
@@ -107,6 +107,7 @@ internal fun barButtons(p: Prompt.PickAction, mode: MoveCtl, dashed: Boolean, ey
             desc = Tr.t(when (lit) { 0 -> "ui.hud.movement.move"; 1 -> "ui.hud.movement.dash"; else -> "ui.hud.movement.off" }), icon2 = "⚡", lit = lit, struck = struck))
     }
     if (p.charges.isNotEmpty()) add(BarButton("charge", ActCat.Charge.icon, ActCat.Charge.title, p.charges.size))
+    else if (p.blockedCharges.isNotEmpty()) add(BarButton("charge", ActCat.Charge.icon, ActCat.Charge.title, dim = true))   // APP-286: a tap says why
     if (p.retreatCells.isNotEmpty()) add(BarButton("retreat", "↩", Tr.t("ui.hud.retreat"), selected = mode == MoveCtl.RETREAT))
     val spells = (p.casts.map { it.action.spell } + points.filter { it.cast }.map { it.id }).distinct().size
     if (spells > 0) add(BarButton("cast", ActCat.Cast.icon, Tr.t("ui.hud.act"), spells))
