@@ -62,6 +62,12 @@ class DeckDrawTest {
         assertEquals("beside the deck nothing changes", low.getPixel((8 * c + 20).toInt(), (4 * c + 20).toInt()), up.getPixel((8 * c + 20).toInt(), (4 * c + 20).toInt()))
     }
 
+    /** APP-280: a unit under a catwalk in the open: the deck is left out and nothing is veiled. */
+    @Test fun aDeckLeftOutWithNoCeilingIsNotDrawnAndNothingIsVeiled() {
+        val cut = HeightCut(null, board.decks.keys)
+        org.junit.Assert.assertNull(deckShape(board, c, cut)); org.junit.Assert.assertNull(CutShape(board, cut, c).ground)
+    }
+
     /** APP-246: ground above the ceiling is darker, and the edge of a range is dashed on it. */
     @Test fun whatIsAboveTheCeilingIsVeiled() {
         val b = Board(9, 5, List(45) { Terrain.OPEN }, List(45) { if (it % 9 >= 5) 3 else 0 })
