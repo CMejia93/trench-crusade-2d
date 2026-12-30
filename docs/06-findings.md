@@ -13,7 +13,7 @@
 
 Add findings once, at the end of a task, with the other docs (05-code-conventions.md, "Writing the docs"), and re-read this file first. If a finding is already listed, add to that line instead of making a new one. Remove a finding only when it moves to 03, or when Christian or the planner drops it (say why in the commit message).
 
-Next free: APP-287, BUILDER-35, SIM-73, RULES-40, MOVE-29, SCENARIOS-41, BUILD-46, TEST-28, DOCS-19.
+Next free: APP-288, BUILDER-35, SIM-73, RULES-41, MOVE-29, SCENARIOS-41, BUILD-46, TEST-28, DOCS-19.
 
 ## Findings
 - **RULES-39** (planning MOVE-28, read in `chargeSearch`, not run): a Charge may be declared at any visible enemy within 12" (Rulebook p.18), but the engine offers none when the route is over 12" (Difficult ground counts twice). Such a charge always falls short, yet it brings the model up to Movement + D6 closer with no Risky roll. Possible fix, after MOVE-28: offer it with a 0% chance to reach; the AI would need a value for it.
