@@ -1066,7 +1066,9 @@ private fun DrawScope.drawTokens(
  */
 class RouteDraw(val start: Pos, val cells: List<Pos>, val split: Int, val label: String, val arrow: Boolean = false, val faded: Boolean = false,
     /** The steps that go up or down a ladder (MOVE-5), marked with a ladder: no Risky roll there. */
-    val ladders: List<Pair<Pos, Pos>> = emptyList())
+    val ladders: List<Pair<Pos, Pos>> = emptyList(),
+    /** APP-292: a Charge's ghost, where [model] would end with a full Charge Bonus, and where it would touch. */
+    val ghost: tc.engine.sim.Pt? = null, val model: ModelView? = null, val contacts: List<tc.engine.sim.Pt> = emptyList())
 
 /** MOVE-5: a small ladder on a dark disc, at a point of a route where a ladder or rugged face is climbed. */
 internal fun DrawScope.ladderMark(at: Offset, r: Float) {
@@ -1342,6 +1344,8 @@ internal fun BoardPane(
     range: RangeDraw? = null, path: PathDraw? = null,
     /** APP-252: the ghost of the model a place is being chosen for. */
     place: PlaceDraw? = null,
+    /** APP-292: where the dragged ghost base of a Retreat touches a base or terrain. */
+    touching: List<tc.engine.sim.Pt> = emptyList(),
     /** APP-96: the models that show a ✔ over them (placed in this deployment). */
     marks: Set<Int> = emptySet(),
     /** APP-119: the mouse rests over a cell (and maybe a model), as [onTap] would get them; all null when it leaves the table. */
@@ -1798,9 +1802,14 @@ internal fun BoardPane(
                     hits = if (area != null && still) area.hits.mapTo(HashSet()) { it.id } else emptySet(), sight = sightTag(view, board, armedTarget, range))
                 if (board.decks.isNotEmpty() && still) for (m in view.models) if (m.alive && otherLevel(board, m, cut)) otherLevelMark(m, base)   // MOVE-17
                 if (area != null && still) drawAreaMarks(area, view, base)
-                if (route != null && still) drawRoute(route, base, paint)
-                path?.let { drawGhostPath(it, ringShape, base, paint) }
+                if (route != null && still) {
+                    drawRoute(route, base, paint)
+                    if (route.ghost != null && route.model != null) ghostToken(route.model, route.ghost.inches() * base, base, paint, false)
+                    contactMarks(route.contacts, base, 4.dp.toPx() / z)
+                }
+                path?.let { drawGhostPath(it, ringShape, base, paint, 4.dp.toPx() / z) }
                 drag?.ghost?.let { g -> drawGhost(g, if (drag.startOk != null) null else view.models.firstOrNull { it.id == drag.from }, base, if (place?.lost == true) P.crimson else P.gold) }
+                if (drag?.ghost != null && drag.startOk == null) contactMarks(touching, base, 4.dp.toPx() / z)
                 place?.let { ghostToken(it.model, Offset(it.at.x, it.at.y) * base, base, paint, it.lost) }
                 if (drag?.held == true && drag.ghost == null) view.models.firstOrNull { it.id == drag.from }?.let { drawHeld(it, base) }
                 // APP-96: a ✔ at the top right of each model placed in this deployment

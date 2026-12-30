@@ -925,15 +925,9 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                         if (laid != null) { setPath(laid); return@landed }
                         if (act == null) return@landed
                         val pm0 = pendingMove
-                        if (pm0 != null && pm0.action == act) { pendingMove = null; lastStep = null; Sounds.ui(UiSound.CONFIRM); s.act(act); return@landed }   // tapping the same cell again confirms a Retreat
-                        s.ask(Ask.route(p, retreat = true)) { r ->
-                            val cells = r.cells
-                            if (cells == null) refuse(Tr.t("ui.map.note.noRoute"))
-                            else {
-                                armed = null
-                                pendingMove = PendingMove(act, cur.active.pos, cells, "${r.cost}", r.notes, r.tests)
-                            }
-                        }
+                        val sent = pm0?.action
+                        if (sent is Action.Retreat && sent.to == act.to) { pendingMove = null; lastStep = null; Sounds.ui(UiSound.CONFIRM); s.act(sent); return@landed }   // tapping the same cell again confirms a Retreat
+                        placeGhost(cur, at.x, at.y) { refuse(Tr.t("ui.map.note.noRoute")) }   // APP-292: a tap lays the ghost a drag does
                     }
                 }
                 if (mm.retreat || mm.cells.isEmpty()) landed(null) else ghosts.lay({ tap(pendingMove?.path, tablePt(at.x, at.y, p.up), dash) }) { landed(it) }
@@ -1079,7 +1073,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     val rangeDraw: RangeDraw? = remember(rangeDraw0, aimLine, reachRings, tapeDraw) {
         if (aimLine == null && reachRings.isEmpty() && tapeDraw == null) rangeDraw0 else (rangeDraw0 ?: RangeDraw(emptyList())).copy(aim = aimLine, rings = reachRings, tape = tapeDraw)
     }
-    val pathDraw: PathDraw? = pendingMove?.path?.takeIf { !acting && prompt is Prompt.PickAction }?.let { p -> view.models.firstOrNull { it.id == view.activeId }?.let { m -> remember(p, m) { PathDraw(m, p, s.state.board) } } }
+    val pathDraw: PathDraw? = pendingMove?.path?.takeIf { !acting && prompt is Prompt.PickAction }?.let { p -> view.models.firstOrNull { it.id == view.activeId }?.let { m -> remember(p, m, view.models) { PathDraw(m, p, s.state.board, view.models) } } }
 
     // APP-98, APP-187: when the turn passes to you the camera goes to the nearest model that can activate, which is selected, and when you are asked something to the model it is about.
     // `asked` is the last question; `theirTurn` whether the opponent has acted (not merely reacted) since you last chose a model or an ACTION.
@@ -1497,7 +1491,12 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
             (grid.panelTop + if (wide) 0.dp else if (promptShown) questionMax else if (statModel != null) HudGrid.SUMMARY_H else 0.dp).value.toDouble(), menusW.value.toDouble(), (grid.panelBottom + menusH).value.toDouble())
         val moveOf = (prompt as? Prompt.PickAction)?.active?.def?.move ?: 0
         val routeDraw: RouteDraw? = if (acting) null else pendingMove?.takeIf { it.path == null }?.let { pm -> RouteDraw(pm.from, pm.cells, pm.cells.size, "${pm.cost}\"", ladders = s.state.board.laddersOn(listOf(pm.from) + pm.cells)) }
-            ?: shownOption?.takeIf { it.route != null }?.let { o -> RouteDraw((prompt as Prompt.PickAction).active.pos, o.route!!, o.routeSplit, "${o.need}\"", ladders = s.state.board.laddersOn(listOf(prompt.active.pos) + o.route!!)) }
+            ?: shownOption?.takeIf { it.route != null }?.let { o ->
+                // APP-292: and where it would end, with what it would touch there
+                val m = view.models.firstOrNull { it.id == (prompt as Prompt.PickAction).active.id }
+                val touches = remember(o.endsAt, view.models) { o.endsAt?.let { g -> m?.let { tc.engine.play.BaseContacts.of(s.state.board, view.models, it.id, g, it.baseMm, it.heightMm) } }.orEmpty() }
+                RouteDraw((prompt as Prompt.PickAction).active.pos, o.route!!, o.routeSplit, "${o.need}\"", ladders = s.state.board.laddersOn(listOf(prompt.active.pos) + o.route!!), ghost = o.endsAt, model = m, contacts = touches)
+            }
             // APP-119: the way to the cell under the mouse, faded
             ?: hoverRoute?.takeIf { hoverTo != null }?.cells?.let { cells -> RouteDraw((prompt as Prompt.PickAction).active.pos, cells, cells.size, "${hoverRoute.cost}\"", faded = true, ladders = s.state.board.laddersOn(listOf(prompt.active.pos) + cells)) }
             // APP-40: the enemy's charge at your Skirmisher, while you decide whether (and where) it evades
@@ -1555,6 +1554,13 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
         // APP-252: the ghost of the model a place is chosen for, from the first touch until it stands there or ✕
         val placeDraw: PlaceDraw? = (dragCtl0?.takeIf { it.startOk != null }?.let { c -> c.ghost?.let { c.from to it } } ?: settling?.let { it.model?.id to it.snap }?.takeIf { (id, _) -> view.models.any { it.id == id && it.pos.x < 0 } })
             ?.let { (id, at) -> view.models.firstOrNull { it.id == id }?.let { m -> remember(m, at, at === barred, s.state.board) { PlaceDraw(m, at, at === barred, s.state.board) } } }
+        // APP-292: what the dragged ghost of a Retreat touches
+        val touching: List<tc.engine.sim.Pt> = remember(dragCtl?.ghost, dragCtl?.startOk == null, view.models) {
+            val g = dragCtl?.ghost?.takeIf { dragCtl.startOk == null }
+            val m = g?.let { view.models.firstOrNull { m -> m.id == dragCtl.from } }
+            if (g == null || m == null) emptyList()
+            else tc.engine.play.BaseContacts.of(s.state.board, view.models, m.id, g.at ?: tc.engine.sim.Pt(kotlin.math.round(g.x * 100).toInt(), kotlin.math.round(g.y * 100).toInt(), g.to.up), m.baseMm, m.heightMm)
+        }
         // APP-96: a model carried out of the deployment row. Over a cell of its zone its ghost settles there (the same snap as APP-57's drag); over
         // any other cell the ghost is red (APP-252) and a short note says why; over the row itself nothing. The lift leaves the ghost standing for ✔ (APP-188), or
         // the token in the row.
@@ -1629,7 +1635,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                 onEyeTurn = { eyeCam = it }, onEyeAim = { p -> if (targeting != null) aimAt(p) else aimPoint(p) }, eyeAimed = pointAt, eyeRange = eyeRange.takeIf { lookCam == null },
                 eyeTargets = sighted, eyeSight = eyeSight, onEyeTarget = { eyeTarget(it) }, eyeGround = pointAim != null,
                 deploying = (prompt as? Prompt.Deploy)?.redeploy == false, ownLeft = { tc.engine.sim.Deployment.isLeft(s.state, s.humanSide) },
-                range = rangeDraw, path = pathDraw, place = placeDraw,
+                range = rangeDraw, path = pathDraw, place = placeDraw, touching = touching,
                 followFx = followFx && lookCam == null, flight = toFollow.takeIf { hd && lookCam == null }, onFlightDone = { followedId = maxOf(followedId, view.flights.lastOrNull()?.id ?: 0); firedFromEye = false }, onFollowSkip = { atSpeed() },
                 aimedCell = aimedCell, lock = lockId.takeUnless { cam.freed }, pops = effectPops, filled = filled, marks = placed, cut = cut,
                 onSlice = { p -> onSlice(p) }, blast = areaDraw?.takeIf { it.blast != null }, targets = targetDraw,
@@ -1638,7 +1644,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
                 s.state.board, view, overlays, attackable, armedTarget, cam, Modifier.fillMaxSize().background(P.bg), { p, id, at -> if (id != null || pathDraw?.ghostAt(at) != null || !onSlice(p)) tapMap(p, id, at) },   // a lambda, not ::tap: references to a local function compare equal, so the board kept the first one (and its session) after Undo
                 play?.fx, shownPreviewId, previewFocus, routeDraw, showProps, areaDraw, dragCtl,
                 fxStart = play?.startedAt, cover = coverMap, auras = auraRings, insets = hudInsets, insetsNow = { hudRects.now?.invoke() ?: hudInsets }, over = overMap, focus = focusCtl, onLong = longPress,
-                aimedCell = aimedCell, pops = effectPops, filled = filled, range = rangeDraw, path = pathDraw, place = placeDraw, marks = placed,
+                aimedCell = aimedCell, pops = effectPops, filled = filled, range = rangeDraw, path = pathDraw, place = placeDraw, touching = touching, marks = placed,
                 onHover = { p, id, at -> hover(p, id, at) }, cut = cut, targets = targetDraw, lock = lockId.takeUnless { cam.freed }, kept = mapPictures,
             )
             }
