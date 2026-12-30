@@ -58,3 +58,11 @@ Each phase: `:app:compileDebugKotlin`, `:app:compileKotlinWasmJs`, `:app:testAnd
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
 | Claude Code (PC) | 2026-12-29 23:05 | 2026-12-29 23:45 | 40m (about 20 waiting for the build slot) | 55206d10 | P1 done: compile (Android and Wasm), app tests and text tests pass; stale check: none, only docs since 81f85428; `ui.campaign.faction` removed from the texts; the Bring button is the top-bar chip that was Import |
+| Claude Code (PC) | 2026-12-29 23:45 | 2026-12-30 00:15 | 30m | P2 commit, after APP-266's merge | P2 done: compile (Android and Wasm) and app tests pass; camp, Force and desk looked at in both orientations (Android as Robolectric captures, which draw no figures) and on the web page with 20 models |
+
+## Outcome (2026-12-30)
+**Intent:** the campaign reuses the Builder's screens for its own warbands, kept apart from the Builder's, with legal 700 warbands brought over by choice.
+**Applied:** P1 (PR 398): `CampaignRosters` beside `RosterStore`, `BuilderScreen(campaign = true)` with the format fixed at 700, `BringWarbands`, and New campaign picking from the approved ones. P2: `UnitCards.kt` (`UnitCard`, `KitRow`, the kit headings) used by the Builder, the camp, the Force and the Quartermaster; a wide desk keeps the warband on the left.
+**Differs from the plan:** "Bring from the Builder" is the top-bar chip that was Import; `ui.campaign.faction` was removed with the drop-down; on a wide desk there is no Warband tab, so `theQuartermasterTradesAndSays` changed for it; a model's pieces, takes and offers are one list under one set of headings, with its abilities under "Rules and abilities".
+**Left out:** nothing. Scrolling on a phone with 20 models was not measured.
+**Phone test:** 07 "BUILD-1", step 1.
