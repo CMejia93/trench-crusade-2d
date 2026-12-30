@@ -1133,14 +1133,40 @@ fun GameState.planHazards(m: ModelState, plan: Plan): List<Pair<Pos, Pos>> {
 }
 
 /**
- * Shortest charge route (cells after the start, ending in contact with the target, or within 1" of it where its base cannot be touched), or null. Charges cannot climb
- * and avoid Dangerous ground. With `dive` the last step must be a drop of 3" or more (a Diving Charge).
+ * Shortest charge route (cells after the start, ending in contact with the target, or within 1" of it where its base cannot be touched), or null. It neither climbs
+ * nor jumps, and avoids Dangerous ground, which a charge may do (Rulebook p.18); with `rough` it is the route over them ([roughPlan]). With `dive` the last step must
+ * be a drop of 3" or more (a Diving Charge).
  */
-fun GameState.chargePlan(m: ModelState, t: ModelState, dive: Boolean = false, maxSteps: Int = 12): Plan? = chargePlan0(m, t, dive, maxSteps)?.let { p ->
-    // the charge succeeds at the first step that ends within 1" of the target (Rulebook p.18); the route goes on into base contact
+fun GameState.chargePlan(m: ModelState, t: ModelState, dive: Boolean = false, maxSteps: Int = 12, rough: Boolean = false): Plan? =
+    if (rough) roughPlan(m, t, chargePlan(m, t, false, maxSteps), maxSteps) else chargePlan0(m, t, dive, maxSteps)?.let { toReach(it, m, t) }
+
+/** The charge succeeds at the first step that ends within 1" of the target (Rulebook p.18); the route [p] goes on into base contact. */
+private fun GameState.toReach(p: Plan, m: ModelState, t: ModelState): Plan {
     val i = p.cells.indexOfFirst { reaches(it, m, t) }
-    if (p.dive || i < 0) p else Plan(p.cells, p.cum, p.dive, i, p.pts, p.ptsCum)
+    return if (p.dive || i < 0) p else Plan(p.cells, p.cum, p.dive, i, p.pts, p.ptsCum, p.rough)
 }
+
+/**
+ * MOVE-28 (Rulebook p.18: "Jumping, Climbing or moving through Dangerous Terrain is optional during a charge"): the shortest charge route to `t` that may climb, jump,
+ * jump down and cross Dangerous ground; null when it is not shorter than [clear], the one that avoids them all. A last step that drops 3" or more beside the target is
+ * a Diving Charge and no part of it. FLYING models meet no obstacles.
+ */
+internal fun GameState.roughPlan(m: ModelState, t: ModelState, clear: Plan?, maxSteps: Int = 12): Plan? {
+    if (!mayBeShorter(m, t, clear)) return null
+    val p = toReach(pastEnemies(m, t, false, maxSteps, rough = true) ?: return null, m, t)
+    return p.takeIf { (clear == null || it.needH < clear.needH) && planHazards(m, it).isNotEmpty() }
+}
+
+/** Whether a route over obstacles could be shorter than [clear]: not when that one runs straight to the nearest spot within 1" of `t`, which saves the search on open ground. */
+internal fun GameState.mayBeShorter(m: ModelState, t: ModelState, clear: Plan?): Boolean {
+    if (isFlying(m) || near(m, t)) return false
+    return clear == null || ring(t.pos, clearance(m, t) + 2).any { straight(m.pos, it) + 1 < clear.needH && reaches(it, m, t) }
+}
+
+/** The charge route the model that is charging has declared ([Action.Charge]), for the choices made on the way: over obstacles, along the clear route, or down on the target. */
+fun GameState.declaredCharge(m: ModelState, t: ModelState): Plan? =
+    (if (overObstacles(m)) chargePlan(m, t, rough = true) else null) ?: chargePlan(m, t) ?: chargePlan(m, t, dive = true) ?: chargePlan(m, t, rough = true)
+private fun GameState.overObstacles(m: ModelState) = active?.id == m.id && act.roughCharge
 
 private fun GameState.chargePlan0(m: ModelState, t: ModelState, dive: Boolean, maxSteps: Int): Plan? {
     if (near(m, t)) return null
@@ -1160,29 +1186,35 @@ private fun GameState.chargePlan0(m: ModelState, t: ModelState, dive: Boolean, m
         }
         return null
     }
+    return pastEnemies(m, t, dive, maxSteps, rough = false)
+}
+
+/** The charge route of a model that walks ([chargeSearch]), kept off the enemies it is not charging. */
+private fun GameState.pastEnemies(m: ModelState, t: ModelState, dive: Boolean, maxSteps: Int, rough: Boolean): Plan? {
     // Interposing Enemy Models (rulebook p.18): a charge may not take a route that passes within 1" of a different enemy. The nearest enemy can be charged
     // by going round the others; any other target must be reachable by a shortest route that stays clear of them, otherwise the enemy in the way is the one to charge.
-    val around = chargeSearch(m, t, dive, maxSteps, avoid = true)
+    val around = chargeSearch(m, t, dive, maxSteps, avoid = true, rough = rough)
     val nearest = enemiesOf(m).all { e -> e.id == t.id || envyBlocks(m, e) || (e === dragon && rides(m)) || apart(m, t) <= apart(m, e) }
     if (nearest) return around
-    val straight = chargeSearch(m, t, dive, maxSteps, avoid = false) ?: return null
+    val straight = chargeSearch(m, t, dive, maxSteps, avoid = false, rough = rough) ?: return null
     return if (around != null && around.len <= straight.len) around else null
 }
 
-/** The other enemies within 1" of the shortest route to `t`, ignoring them: the ones that stand in the way and must be charged instead (empty if `t` is out of reach). */
-fun GameState.interposers(m: ModelState, t: ModelState, maxSteps: Int = 12): List<ModelState> {
+/** The other enemies within 1" of the shortest route to `t`, ignoring them: the ones that stand in the way and must be charged instead (empty if `t` is out of reach). `rough`: on the route over obstacles. */
+fun GameState.interposers(m: ModelState, t: ModelState, maxSteps: Int = 12, rough: Boolean = false): List<ModelState> {
     if (isFlying(m)) return emptyList()
-    val plan = chargeSearch(m, t, false, maxSteps, avoid = false) ?: return emptyList()
+    val plan = chargeSearch(m, t, false, maxSteps, avoid = false, rough = rough) ?: return emptyList()
     return enemiesOf(m).filter { e -> e.id != t.id && !envyBlocks(m, e) && !(e === dragon && rides(m)) && plan.cells.any { c -> touch(c, m, e) } }
 }
 
 /** SIM-36: how much further than its first spot within 1" of the target a charge goes on to touch its base (hundredths of an inch): the last 1" and one cell of rounding. */
 private const val CONTACT_STEP = 2 * Geometry.UNIT
 
-/** The charge route to `t` (see [chargePlan]); with `avoid` the route may not come within 1" of any other enemy. */
-private fun GameState.chargeSearch(m: ModelState, t: ModelState, dive: Boolean, maxSteps: Int, avoid: Boolean): Plan? {
+/** The charge route to `t` (see [chargePlan]); with `avoid` the route may not come within 1" of any other enemy; with `rough` it may climb, jump and cross Dangerous ground ([roughPlan]). */
+private fun GameState.chargeSearch(m: ModelState, t: ModelState, dive: Boolean, maxSteps: Int, avoid: Boolean, rough: Boolean = false): Plan? {
     pathMover = m
     val others = enemiesOf(m).filter { it.id != t.id && !envyBlocks(m, it) && !(it === dragon && rides(m)) }   // a model on the Dragon's back starts within 1" of it whatever it does
+    if (rough) return roughSearch(m, t, hundredths(maxSteps), if (avoid) others else emptyList())
     val ok = once { to -> squeezes(to, m) && !crowded(to, m) { it.side != m.side } && (!avoid || others.none { e -> touch(to, m, e) }) && !dangerousTo(to, m) }
     val sr = dijkstra(m.pos, hundredths(maxSteps), { from, to -> ok(to) && squeezes(from, to, m) && !climbs(from, to, m) && !falls(from, to, m) }, stopAt = { contact(it, m, t) })
     if (!dive) {
@@ -1207,6 +1239,22 @@ private fun GameState.chargeSearch(m: ModelState, t: ModelState, dive: Boolean, 
     val (n, g, _) = best ?: return null
     val head = if (n == m.pos) Plan(emptyList(), emptyList()) else planTo(m.pos, n, sr)
     return Plan(head.cells + g, head.cum + (head.len + stepCost(n, g)), dive = true)
+}
+
+/** [chargeSearch] over obstacles, with the steps a Move may take ([freeSearch]): the shortest route, and of those as long the one with the fewest Risky rolls and falls. */
+private fun GameState.roughSearch(m: ModelState, t: ModelState, budget: Int, keepOff: List<ModelState>): Plan? {
+    val ok = once { to -> !crowded(to, m) { it.side != m.side } && keepOff.none { e -> touch(to, m, e) } }
+    // Jumping Down 3" or more beside the target is a Diving Charge (p.22)
+    fun dives(from: Pos, to: Pos) = falls(from, to, m) && reaches(to, m, t)
+    val sr = dijkstra(m.pos, budget, { from, to -> ok(to) && squeezes(from, to, m) && !dives(from, to) }, stopAt = { contact(it, m, t) }, jumper = m, climber = m)
+    fun best(at: (Pos) -> Boolean) = sr.cost.keys.filter { it != m.pos && at(it) && !crowded(it, m) && fits(it, m) }
+        .minWithOrNull(compareBy<Pos>({ sr.cost.getValue(it) }, { sr.risk.getValue(it) }).then(placeOrder(m)))
+    val near = best { reaches(it, m, t) } ?: return null
+    // on into base contact as a clear charge goes, but not for one more roll
+    val goal = best { contact(it, m, t) }?.takeIf { sr.cost.getValue(it) <= sr.cost.getValue(near) + CONTACT_STEP && sr.risk.getValue(it) <= sr.risk.getValue(near) } ?: near
+    val p = planTo(m.pos, goal, sr)
+    if ((listOf(m.pos) + p.cells).zipWithNext().any { (a, b) -> dives(a, b) }) return null   // a jump over a gap down beside the target
+    return Plan(p.cells, p.cum, pts = p.pts, ptsCum = p.ptsCum, rough = true)
 }
 
 /**
@@ -1253,21 +1301,27 @@ fun GameState.evadeCells(t: ModelState, inches: Int): List<Pos> {
     return (listOf(t.pos) + sr.cost.filter { (c, cost) -> c != t.pos && cost <= hundredths(inches) && !crowded(c, t) && fits(c, t) }.keys).sortedWith(compareBy({ it.y }, { it.x }))
 }
 
-/** Whom a charge selected on `t` has to go for now that `t` may have moved, and by which route (null if there is no route at all). */
-private fun GameState.chargeAfterEvade(m: ModelState, t: ModelState): Pair<ModelState, Plan?> {
+/**
+ * Whom a charge selected on `t` has to go for now that `t` may have moved, and by which route (null if there is no route at all). A charge declared over obstacles
+ * (`rough`) stays one while that is the shorter way; one that was not never becomes one.
+ */
+private fun GameState.chargeAfterEvade(m: ModelState, t: ModelState, rough: Boolean): Pair<ModelState, Plan?> {
+    if (rough) chargePlan(m, t, maxSteps = EVADE_SEARCH, rough = true)?.let { return t to it }
     chargePlan(m, t, maxSteps = EVADE_SEARCH)?.let { return t to it }
-    val inTheWay = interposers(m, t, EVADE_SEARCH).filter { !envyBlocks(m, it) }.sortedWith(compareBy({ apart(m, it) }, { it.id }))
-    for (x in inTheWay) chargePlan(m, x)?.let { return x to it }
+    fun inTheWay(over: Boolean) = interposers(m, t, EVADE_SEARCH, over).filter { !envyBlocks(m, it) }.sortedWith(compareBy({ apart(m, it) }, { it.id }))
+    if (rough) for (x in inTheWay(true)) (chargePlan(m, x, rough = true) ?: chargePlan(m, x))?.let { return x to it }
+    for (x in inTheWay(false)) chargePlan(m, x)?.let { return x to it }
     // nobody to switch to: the charge still heads for its target and falls short
+    if (rough) (chargeSearch(m, t, false, EVADE_SEARCH, avoid = true, rough = true) ?: chargeSearch(m, t, false, EVADE_SEARCH, avoid = false, rough = true))?.let { return t to it }
     return t to (chargeSearch(m, t, false, EVADE_SEARCH, avoid = true) ?: chargeSearch(m, t, false, EVADE_SEARCH, avoid = false))
 }
 
 /** Chance that `m`'s charge still reaches `t` if `t` finishes its evade on `cell` (none if somebody else ends up in the way). */
-private fun GameState.reachIfEvadingTo(m: ModelState, t: ModelState, cell: Pos): Double {
+private fun GameState.reachIfEvadingTo(m: ModelState, t: ModelState, cell: Pos, rough: Boolean): Double {
     val home = t.at
     t.pos = cell
     try {
-        val (target, plan) = chargeAfterEvade(m, t)
+        val (target, plan) = chargeAfterEvade(m, t, rough)
         return if (target !== t || plan == null) 0.0 else chargeChance(m, plan, t)
     } finally { t.at = home }
 }
@@ -1276,38 +1330,38 @@ private fun GameState.reachIfEvadingTo(m: ModelState, t: ModelState, cell: Pos):
  * The default destination: where the charger is least likely to arrive, then the farthest from it. Only a handful of cells are tried (the farthest ones, and
  * the farthest of those beside a friend, which may end up in the way): the AI asks this for every charge it considers.
  */
-fun GameState.autoEvadeCell(m: ModelState, t: ModelState, options: List<Pos>): Pos {
+fun GameState.autoEvadeCell(m: ModelState, t: ModelState, options: List<Pos>, rough: Boolean = overObstacles(m)): Pos {
     val far = options.sortedWith(compareBy({ -cheb(m.pos, it) }, { it.y }, { it.x }))
     val friends = alliesOf(t).filter { it.onTable }
     val tried = (far.take(EVADE_FAR_CELLS) + far.filter { c -> friends.any { cheb(c, it.pos) <= 3 } }.take(EVADE_SCREEN_CELLS)).distinct()
-    val chance = tried.associateWith { reachIfEvadingTo(m, t, it) }
+    val chance = tried.associateWith { reachIfEvadingTo(m, t, it, rough) }
     return tried.minWith(compareBy<Pos>({ chance.getValue(it) }, { -cheb(m.pos, it) }, { it.y }, { it.x }))
 }
 
 /** Chance that `m`'s charge reaches `t` given that `t` evades by the default choice: averaged over the D3. */
-fun GameState.chanceAfterEvade(m: ModelState, t: ModelState): Double = (1..3).sumOf { d -> reachIfEvadingTo(m, t, autoEvadeCell(m, t, evadeCells(t, d))) } / 3.0
+fun GameState.chanceAfterEvade(m: ModelState, t: ModelState, rough: Boolean = overObstacles(m)): Double = (1..3).sumOf { d -> reachIfEvadingTo(m, t, autoEvadeCell(m, t, evadeCells(t, d), rough), rough) } / 3.0
 
 /**
  * The chance that `m`'s charge reaches `t` if `t` is expected to evade it, or null if it is expected to stand. The default choice: evade a charger that is the
  * stronger fighter, when that really lowers its chance of arriving. A model holding a scoring objective stays.
  */
-fun GameState.evadeOdds(m: ModelState, t: ModelState): Double? {
+fun GameState.evadeOdds(m: ModelState, t: ModelState, rough: Boolean = overObstacles(m)): Double? {
     if (!canEvade(t)) return null
     if (scenario.vpPerObjectiveEachTurn > 0 && scenario.objectives.any { t.pos in board.objectiveArea(it) }) return null
     fun threat(a: ModelState, d: ModelState, charged: Boolean) = meleeWeapons(a).maxOfOrNull { cache.get(attackContext(a, it, d, charged = charged)).second.pDownOrWorse.toDouble() } ?: 0.0
     if (threat(m, t, true) <= threat(t, m, false)) return null
-    val plan = chargePlan(m, t) ?: chargePlan(m, t, dive = true) ?: return null
-    val after = chanceAfterEvade(m, t)
+    val plan = (if (rough) chargePlan(m, t, rough = true) else null) ?: chargePlan(m, t) ?: chargePlan(m, t, dive = true) ?: return null
+    val after = chanceAfterEvade(m, t, rough)
     return if (chargeChance(m, plan, t) - after >= 0.15) after else null
 }
 
 fun GameState.autoEvade(m: ModelState, t: ModelState): Boolean = evadeOdds(m, t) != null
 
-/** Whether `t` is expected to evade a charge by `m`. */
-fun GameState.willEvade(m: ModelState, t: ModelState): Boolean = evadeOdds(m, t) != null
+/** Whether `t` is expected to evade a charge by `m` (over obstacles with `rough`). */
+fun GameState.willEvade(m: ModelState, t: ModelState, rough: Boolean = false): Boolean = evadeOdds(m, t, rough) != null
 
 /** The chance that a charge declared on `t` along `plan` reaches it, an expected evade included. */
-fun GameState.chargeOdds(m: ModelState, t: ModelState, plan: Plan): Double = evadeOdds(m, t) ?: chargeChance(m, plan, t)
+fun GameState.chargeOdds(m: ModelState, t: ModelState, plan: Plan): Double = evadeOdds(m, t, plan.rough) ?: chargeChance(m, plan, t)
 
 /**
  * APP-45: the cells an animation walks from `a` to `b` for a move the rules give only as start and end (an evade): the straight line when every
@@ -1358,10 +1412,11 @@ internal fun GameState.rollChargeBonus(m: ModelState, rng: Rng, t: ModelState? =
     else -> d6(m.side, rng)
 }, if ("incoming" !in m.def.abilities) 0 else rng.d6().let { if (bulkyCharge(m) || indolent(m)) (it + 1) / 2 else it })   // Incoming (campaign, Rulebook p.57): 1 extra die, keep the highest
 
-internal fun GameState.doCharge(m: ModelState, declared: ModelState, declaredDive: Boolean, rng: Rng, second: Int = -1) {
+internal fun GameState.doCharge(m: ModelState, declared: ModelState, declaredDive: Boolean, rng: Rng, second: Int = -1, rough: Boolean = false) {
     var t = declared
     var dive = declaredDive
-    var plan: Plan? = chargePlan(m, t, dive)!!
+    var plan: Plan? = chargePlan(m, t, dive, rough = rough)!!
+    act.roughCharge = rough
     val start = m.pos
     val hatred = "charge-of-hatred" in m.def.abilities
     val closest = enemiesOf(m).filter { sees(m, it) }.minOfOrNull { apart(m, it) }
@@ -1376,8 +1431,8 @@ internal fun GameState.doCharge(m: ModelState, declared: ModelState, declaredDiv
         val diving = if (dive) chargePlan(m, t, dive = true) else null
         if (diving != null) { plan = diving; continue }
         dive = false
-        val (next, route) = chargeAfterEvade(m, t)
-        plan = route
+        val (next, route) = chargeAfterEvade(m, t, act.roughCharge)
+        plan = route; act.roughCharge = route?.rough == true
         if (next !== t) { note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.is_in_the_way_must", "next" to name(next), "m" to name(m))); t = next }
     }
     val hadLos = sees(m, t)
@@ -1391,7 +1446,7 @@ internal fun GameState.doCharge(m: ModelState, declared: ModelState, declaredDiv
     var reached = plan != null && steps > 0 && (steps == cells.size || reaches(cells[steps - 1], m, t))
     var route = cells.take(steps)
     var wrapNote = ""
-    if (reached && !dive && steps == cells.size && contact(cells.last(), m, t)) {
+    if (reached && !dive && plan?.rough != true && steps == cells.size && contact(cells.last(), m, t)) {
         // Contact made with movement to spare: the model may carry on around the target to finish near other enemies too.
         val spare = total - plan!!.len
         val at = cells.last()
@@ -1406,7 +1461,17 @@ internal fun GameState.doCharge(m: ModelState, declared: ModelState, declaredDiv
         }
     }
     var whole = true   // it went as far as the Charge Bonus let it
-    if (route.isNotEmpty()) holdLedges(rng) {
+    if (route.isNotEmpty() && plan?.rough == true) {
+        // MOVE-28 (Rulebook p.18): over obstacles it goes as a Move does, with its Risky rolls (Climb p.19, Jump p.20, Dangerous p.25), falls and mines
+        val walk = Walk(this, m, "charge")
+        holdLedges(rng) {
+            try {
+                walkTrail(m, route, rng, walk)
+                if (m.onTable && m.status == Status.ACTIVE && reaches(m.pos, m, t)) standAt(m.pos, m, t.at)?.let { m.at = it }
+            } finally { walk.stop(); walk.end() }
+        }
+        reached = m.onTable && m.status == Status.ACTIVE && reaches(m.pos, m, t)
+    } else if (route.isNotEmpty()) holdLedges(rng) {
         // SIM-42, MINED (Rulebook p.26): a charge is a move, so a mine on the way goes off; taken Down or Out, or halted to defuse it, the model stops there
         val walked = walkCharge(m, route, startAt, rng)
         whole = walked.size == route.size

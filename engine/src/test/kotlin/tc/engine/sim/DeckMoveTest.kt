@@ -102,13 +102,13 @@ class DeckMoveTest {
         assertTrue(d(10) in g.moveCells(m, 6), "it walks over the enemy below")
     }
 
-    /** p.18, p.20: a Diving Charge from a deck like from any height; no charge climbs onto one. */
+    /** p.18, p.20: a Diving Charge from a deck like from any height; only a charge over obstacles climbs onto one. */
     @Test fun chargesAndDives() {
         val g = game(table(), "yeoman", d(8), "yeoman" to Pos(8, 7)); val (m, e) = g.models
         assertNull(g.chargePlan(m, e)); val dive = assertNotNull(g.chargePlan(m, e, dive = true))
         assertEquals(0, dive.cells.last().up)
         m.pos = Pos(9, 2); e.pos = d(9)
-        assertNull(g.chargePlan(m, e), "a charge does not climb the post")
+        assertNull(g.chargePlan(m, e), "no charge that avoids the climb"); assertEquals(1, assertNotNull(g.chargePlan(m, e, rough = true), "MOVE-28: one over obstacles climbs a post").cells.last().up)
         val l = game(table(ladder = true), "yeoman", Pos(3, 5), "yeoman" to d(8))
         assertEquals(1, assertNotNull(l.chargePlan(l.models[0], l.models[1])).cells.last().up, "it runs up the ladder")
     }

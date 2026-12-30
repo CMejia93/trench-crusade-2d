@@ -541,13 +541,19 @@ private fun GameState.openActions(points: Boolean): List<Action> {
         if (!held) {
             if (!act.shotNonAssault) for (e in enemies.filter { sees(m, it) && within(m, it, 12) && !it.hidden }) {
                 if (envyBlocks(m, e)) continue
-                if (chargePlan(m, e) != null) out += Action.Charge(e.id)
-                else for (x in interposers(m, e)) {
-                    // Interposing Enemy Models: the enemy in the way is charged instead, even without a Line of Sight to it.
-                    if (within(m, x, 12) && !envyBlocks(m, x) && chargePlan(m, x) != null && out.none { it is Action.Charge && !it.dive && it.targetId == x.id && it.second < 0 }) out += Action.Charge(x.id)
+                val clear = chargePlan(m, e)
+                fun offer(rough: Boolean, plan: GameState.Plan?) {
+                    if (plan != null) out += Action.Charge(e.id, rough = rough)
+                    else for (x in interposers(m, e, rough = rough)) {
+                        // Interposing Enemy Models: the enemy in the way is charged instead, even without a Line of Sight to it.
+                        if (within(m, x, 12) && !envyBlocks(m, x) && Action.Charge(x.id, rough = rough) !in out && chargePlan(m, x, rough = rough) != null) out += Action.Charge(x.id, rough = rough)
+                    }
                 }
+                offer(false, clear)
+                // MOVE-28 (p.18): climbing, jumping and crossing Dangerous ground are optional in a charge: the way over them is another choice, when it is shorter or the only one
+                if (mayBeShorter(m, e, clear)) offer(true, roughPlan(m, e, clear))
                 if (board.hasDrops && chargePlan(m, e, dive = true) != null) out += Action.Charge(e.id, dive = true)
-                if ("temporal-assassin" in m.def.abilities && !act.fought && chargePlan(m, e) != null) {
+                if ("temporal-assassin" in m.def.abilities && !act.fought && clear != null) {
                     // Temporal Assassin: a second visible enemy within 12" with a free cell next to it.
                     for (e2 in enemies) if (e2.id != e.id && sees(m, e2) && within(m, e2, 12) && !envyBlocks(m, e2) && landingCell(m, e2, e) != null) out += Action.Charge(e.id, second = e2.id)
                 }
@@ -619,7 +625,7 @@ private fun GameState.openActions(points: Boolean): List<Action> {
     if (lure != null && lure.alive && !act.movedOrCharged) {
         // Call of the Flesh: the first ACTION must be a Move, Charge or Retreat toward the caster.
         val charges = out.filter { it is Action.Charge && it.targetId == lure.id }
-        val forced = if (charges.isNotEmpty() && within(m, lure, 12)) charges.filter { !(it as Action.Charge).dive }.ifEmpty { charges }
+        val forced = if (charges.isNotEmpty() && within(m, lure, 12)) (if (charges.any { !(it as Action.Charge).dive && !it.rough }) charges.filter { !(it as Action.Charge).dive } else charges)
         else {
             fun dest(a: Action) = when (a) { is Action.Move -> a.to; is Action.Retreat -> a.to; else -> null }
             val moves = out.filter { dest(it) != null }
@@ -637,7 +643,7 @@ private fun GameState.openActions(points: Boolean): List<Action> {
     // Target of Wrath (Tarnished Armour, Heretic Legions p.15): within 12" of a wearer in Line of Sight that it can reach, the first ACTION must be a Charge at the wearer
     // without crossing Dangerous terrain, climbing, jumping, jumping down or a Diving Charge
     if (act.taken == 0 && !act.movedOrCharged) {
-        val wrath = out.filterIsInstance<Action.Charge>().filter { c -> !c.dive && c.second < 0 && model(c.targetId).let { w -> hasKit(w, "tarnished-armour") && within(m, w, 12) && sees(m, w) && chargePlan(m, w)?.let { p -> planHazards(m, p).isEmpty() } == true } }
+        val wrath = out.filterIsInstance<Action.Charge>().filter { c -> !c.dive && !c.rough && c.second < 0 && model(c.targetId).let { w -> hasKit(w, "tarnished-armour") && within(m, w, 12) && sees(m, w) && chargePlan(m, w)?.let { p -> planHazards(m, p).isEmpty() } == true } }
         if (wrath.isNotEmpty()) return wrath.distinct()
     }
     if ("wrathful" in m.def.abilities && !isEngaged && act.taken == 0 && !act.movedOrCharged) {
@@ -670,8 +676,8 @@ fun GameState.chargeBlocks(legal: List<Action> = legalActions()): Map<Int, Charg
             act.movedOrCharged -> ChargeBlock.MOVED
             act.shotNonAssault -> ChargeBlock.SHOT
             held(m) -> ChargeBlock.ENGAGED
-            chargePlan(m, e) != null -> ChargeBlock.RULE
-            interposers(m, e).any { it.id in can } -> ChargeBlock.IN_THE_WAY   // the reason names it as the one to charge, so it must be one that can be
+            chargePlan(m, e) != null || chargePlan(m, e, rough = true) != null -> ChargeBlock.RULE
+            interposers(m, e).any { it.id in can } || interposers(m, e, rough = true).any { it.id in can } -> ChargeBlock.IN_THE_WAY   // the reason names it as the one to charge, so it must be one that can be
             else -> ChargeBlock.NO_WAY
         }
     }
@@ -778,7 +784,7 @@ internal fun GameState.applyAction(a: Action, rng: Rng, checked: Boolean = true)
                 endAct(EndReason.RISKY_FAILED, "RISKY DASH")
             }
         }
-        is Action.Charge -> doCharge(m, model(a.targetId), a.dive, rng, a.second)
+        is Action.Charge -> doCharge(m, model(a.targetId), a.dive, rng, a.second, a.rough)
         is Action.Retreat -> if (slashDash(m)) {
             act.dashed = true
             val dice = dashDice(m) + agile(m) + lopingDash(m)

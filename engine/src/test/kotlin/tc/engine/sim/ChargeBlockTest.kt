@@ -11,8 +11,8 @@ import kotlin.test.assertTrue
 class ChargeBlockTest {
     private val data = TestShared.data
     private fun p(x: Int, y: Int) = Pos(x, y)
-    private fun game(vararg ms: Triple<Int, ModelDef, Pos>, walls: Set<Pos> = emptySet(), setUp: (GameState) -> Unit = {}): GameState {
-        val b = Board(30, 7, List(210) { i -> if (Pos(i % 30, i / 30) in walls) Terrain.DANGEROUS else Terrain.OPEN })
+    private fun game(vararg ms: Triple<Int, ModelDef, Pos>, rough: Set<Pos> = emptySet(), setUp: (GameState) -> Unit = {}): GameState {
+        val b = Board(30, 7, List(210) { i -> if (Pos(i % 30, i / 30) in rough) Terrain.DIFFICULT else Terrain.OPEN })
         val g = GameState(data, b, ms.mapIndexed { i, (s, d, at) -> ModelState(i, s, i, d, at) }, 5, TestShared.cache, ArrayList())
         g.startTurn(SeededRng(1)); setUp(g); g.beginActivation(g.models[0])
         return g
@@ -46,8 +46,8 @@ class ChargeBlockTest {
         assertEquals(setOf(1), g.charges()); assertEquals(mapOf(2 to ChargeBlock.IN_THE_WAY), g.chargeBlocks())
     }
 
-    @Test fun `no route over Dangerous ground from edge to edge`() {
-        val g = game(Triple(0, m("lazarist-prophet"), p(3, 3)), Triple(1, raider, p(12, 3)), walls = (0..6).flatMap { y -> (6..8).map { p(it, y) } }.toSet())
+    @Test fun `no route within 12 inches, Difficult ground counted twice (Rulebook p18, p19)`() {
+        val g = game(Triple(0, m("lazarist-prophet"), p(3, 3)), Triple(1, raider, p(14, 3)), rough = (0..6).flatMap { y -> (5..10).map { p(it, y) } }.toSet())
         assertTrue(g.charges().isEmpty()); assertEquals(mapOf(1 to ChargeBlock.NO_WAY), g.chargeBlocks())
     }
 

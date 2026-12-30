@@ -28,31 +28,44 @@ fun GameState.routeTests(m: ModelState, plan: Plan, dash: Boolean, heart: Boolea
     fun add(label: String, dice0: Int = 0, always: Int = fixed) { val dice = dice0 + (if (move) 1 else 0); move = false; out += label to (if (six && !m.acedia) SuccessRoll.passWithSix(dice + always + extra).toDouble() else riskyChance(m, dice + always + extra)); extra = 0; six = false }
     if (dash && !act.dashed) add("RISKY DASH", dashDice(m) + agile(m) + lopingDash(m), fixedTestParts(m, "RISKY DASH").sumOf { it.second })
     if (isFlying(m)) { if (planHazards(m, plan).isNotEmpty()) add("RISKY WIRE"); return out }
+    groundTests(m, plan.cells) { label, dice -> add(label, dice) }
+    return out
+}
+
+/** Gives [add] each Risky Success Roll that walking [cells] takes, in order, with the DICE of the roll itself: Climb, Jump, Dangerous ground, Defuse Mine. */
+private fun GameState.groundTests(m: ModelState, cells: List<Pos>, add: (String, Int) -> Unit) {
     var from = m.pos; var danger = dangerousTo(from, m)
-    val halt = haltStep(m, plan.cells)
-    for ((i, c) in plan.cells.withIndex()) {
+    val halt = haltStep(m, cells)
+    for ((i, c) in cells.withIndex()) {
         if (!levitates(m)) {
             if (if (cheb(from, c) > 1) climbsOver(from, c, m) || climbsAcross(from, c, m) else climbs(from, c, m)) add("RISKY CLIMB", climbDiceParts(m).sumOf { it.second })
             else if (jumpsOver(from, c, m)) add("RISKY JUMP", agile(m) + athletic(m))
         }
-        if (dangerousTo(c, m) && !danger) add("RISKY WIRE")
+        if (dangerousTo(c, m) && !danger) add("RISKY WIRE", 0)
         if (dangerousTo(c, m)) danger = true
         // Defuse Mine (Prussia p.29): listed only when the model will halt for the mine (as `checkMines` does), which ends the route; a player is asked on the way
-        if (i == halt) { add("DEFUSE MINE"); return out }
+        if (i == halt) { add("DEFUSE MINE", 0); return }
         from = c
     }
-    return out
 }
 
-/** Tests a Charge asks for besides the Charge Bonus: Charge of Hatred against a farther target, Defuse Mine where it is expected to halt, and the Diving Charge landing. */
-fun GameState.chargeTests(m: ModelState, t: ModelState, dive: Boolean): List<Pair<String, Double>> {
+/** MOVE-28: the chance that a charge along [plan], over obstacles, passes every Risky Success Roll of its route; 1 for a clear one. */
+fun GameState.roughChance(m: ModelState, plan: Plan): Double = if (!plan.rough) 1.0 else roughTests(m, plan, fixedTestParts(m).sumOf { it.second }, first = true).fold(1.0) { p, (_, c) -> p * c }
+/** The rolls of a charge's route over obstacles; [first]: the first of them is the first roll of the Charge, which Skill & Expertise adds its die to (Rulebook p.57). */
+private fun GameState.roughTests(m: ModelState, plan: Plan, fixed: Int, first: Boolean): List<Pair<String, Double>> = buildList {
+    groundTests(m, plan.cells) { label, dice -> add(label to riskyChance(m, fixed + dice + (if (first && isEmpty() && expert(m, "DIVING CHARGE")) 1 else 0))) }
+}
+
+/** Tests a Charge asks for besides the Charge Bonus: Charge of Hatred against a farther target, the rolls of a route over obstacles (`rough`), Defuse Mine where it is expected to halt, and the Diving Charge landing. */
+fun GameState.chargeTests(m: ModelState, t: ModelState, dive: Boolean, rough: Boolean = false): List<Pair<String, Double>> {
     val out = ArrayList<Pair<String, Double>>()
     val fixed = fixedTestParts(m).sumOf { it.second }
     if ("charge-of-hatred" in m.def.abilities) {
         val closest = enemiesOf(m).filter { sees(m, it) }.minOfOrNull { apart(m, it) }
         if (closest != null && apart(m, t) > closest) out += "CHARGE OF HATRED" to riskyChance(m, fixed + (if (expert(m, "CHARGE OF HATRED")) 1 else 0))
     }
-    if (mines.isNotEmpty() && chargePlan(m, t, dive)?.let { haltStep(m, it.cells) >= 0 } == true) out += "DEFUSE MINE" to riskyChance(m, fixed)
+    if (rough) chargePlan(m, t, rough = true)?.let { out += roughTests(m, it, fixed, out.isEmpty()) }
+    else if (mines.isNotEmpty() && chargePlan(m, t, dive)?.let { haltStep(m, it.cells) >= 0 } == true) out += "DEFUSE MINE" to riskyChance(m, fixed)
     if (dive) out += "DIVING CHARGE" to riskyChance(m, fixed + agile(m) + athletic(m) + (if (out.isEmpty() && expert(m, "DIVING CHARGE")) 1 else 0))
     return out
 }
@@ -484,7 +497,7 @@ fun GameState.explainCharge(m: ModelState, plan: Plan, target: ModelState? = nul
     if (incoming) notes += Tr.t("preview.incoming", "rule" to Names.rule("Incoming"))
     if (plan.dive) notes += Tr.t("preview.diving_charge_the_landing_is")
     for ((c, live) in mineRisks(m, plan.cells)) notes += Tr.t(if (live < 1) "preview.charge_meets_a_marker" else "preview.charge_sets_off_a_mine", "x" to c.x, "y" to c.y)
-    val evading = target?.let { evadeOdds(m, it) }
+    val evading = target?.let { evadeOdds(m, it, plan.rough) }
     if (target != null && evading != null) notes += Tr.t("preview.skirmisher_is_expected_to_evade", "v" to target.def.name, "v2" to Tr.pct(evading, 0))
     return tc.engine.rules.Explain.charge(Tr.t("preview.charge_reach"), plan.need, moveStat(m), rule, 12, standing, bonuses.size, ok, notes)
 }
