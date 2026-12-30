@@ -92,8 +92,10 @@ import tc.engine.sim.Warband
  * 38 (APP-286): [tc.engine.play.Prompt.PickAction.blockedCharges], and a Charge with no Melee Weapon names its target. A match saved with 37 still opens.
  * 39 (MOVE-28): [tc.engine.sim.Action.Charge.rough], a Charge over obstacles. A match saved with 38 still opens when it comes back the same.
  * 40 (APP-287): [tc.engine.play.Prompt.PickAction.blockedShots]. A match saved with 39 still opens.
+ * 41 (MOVE-29): every way over more than 1" is a Climb: both players' apps must find the same routes. A match saved with 40 still opens when it comes back the same; one with a
+ * move that went over a tall piece with no roll may not.
  */
-const val PROTOCOL = 40
+const val PROTOCOL = 41
 /** APP-285: the most a seat's screen can make the game wait on top of an animation's own time ([ClientFrame.FxHold]). */
 const val HOLD_MAX_MS = 5_000
 

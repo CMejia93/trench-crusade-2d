@@ -168,7 +168,9 @@ internal class Search(val cost: Map<Pos, Int>, val risk: Map<Pos, Int>, val pare
                       val jumps: Set<Pos> = emptySet(), val alt: Search? = null, val viaAlt: Set<Pos> = emptySet(), pathCost: Map<Pos, Int>? = null,
                       val overs: Set<Pos> = emptySet(), val blocked: Map<Pos, ClimbBlock> = emptyMap(), val origin: Pt? = null,
                       /** MOVE-26: for a flight that has to go round a roof or a floor, the cells it turns at ([Flights]). */
-                      val ways: Map<Pos, List<Pos>> = emptyMap()) {
+                      val ways: Map<Pos, List<Pos>> = emptyMap(),
+                      /** MOVE-29: the steps the search could take, for [thinBlocks]; null where nobody climbs. */
+                      val step: ((Pos, Pos) -> Boolean)? = null) {
     /** The costs along this search's own routes (`cost` may hold `alt`'s for the cells in `viaAlt`). */
     val pathCost: Map<Pos, Int> = pathCost ?: cost
     /** Cells a model can end its move on, with what it costs to get there. */
@@ -243,13 +245,39 @@ private fun GameState.overhead(c: Pos, h: Int, m: ModelState?): Boolean {
     return d.low - h + 1e-9 >= (if (m == null) 0.0 else Geometry.bodyHeight(baseMm(m), heightMm(m)))
 }
 /** The steps of `m` (its own standing heights, MOVE-6; with no model the cells' heights). A step up of more than 1" is a sheer surface to Climb (a trench wall or a side of a trench's bank of up to 3" is not one, nor a face with a ladder, MOVE-5). */
-fun GameState.climbs(from: Pos, to: Pos, m: ModelState? = null) = standHeight(to, m) - standHeight(from, m) > 1 && !openStep(from, to, m) && !board.ladderBetween(from, to) && !handholds(from, to, m)
+fun GameState.climbs(from: Pos, to: Pos, m: ModelState? = null): Boolean {
+    val up = riseOf(from, to, m)
+    return up > 1 && !(up <= 3 && openStep(from, to, m)) && !(cheb(from, to) == 1 && (from in board.ladders || to in board.ladders)) && !handholds(from, to, m)
+}
+/**
+ * MOVE-29 (Rulebook p.19, p.30): how far up `to` is for `m` stepping from `from` (below 0: down). Up from an obstacle nobody stands on (a sill, sandbags) it counts from the
+ * ground under that: only what a model can stand on is a step, so a low part of a wall is no way up its high part.
+ */
+internal fun GameState.riseOf(from: Pos, to: Pos, m: ModelState?): Int {
+    val h = standHeight(to, m); val a = standHeight(from, m)
+    return if (h <= a || board.standableAt(from) || a != board.heightAt(from)) h - a else h - board.groundAt(from)
+}
+/**
+ * MOVE-29 (Rulebook p.19, Moving through Openings; p.30): a diagonal step between two cells that are both Impassable or more than 1" above its higher end: the
+ * pieces touch at a corner and leave no gap. Beside one of them alone it goes by; trench walls ([openStep]) shut nothing.
+ */
+internal fun GameState.pinched(from: Pos, to: Pos, m: ModelState?): Boolean {
+    if (from.x == to.x || from.y == to.y || cheb(from, to) != 1 || (!raisedBase(m) && !board.besideRise(from))) return false
+    val hi = higher(from, to, m); val h = standHeight(hi, m)
+    fun shut(x: Int, y: Int): Boolean { val c = board.surface(x, y, h); return !board.passable(c) || (riseOf(hi, c, m) > 1 && !openStep(hi, c, m)) }
+    return shut(to.x, from.y) && shut(from.x, to.y)
+}
+/** A step no model takes, climbing or not: through a deck ([deckBars]) or between two pieces that touch at a corner ([pinched]). */
+internal fun GameState.barred(from: Pos, to: Pos, m: ModelState?): Boolean = deckBars(from, to, m) || pinched(from, to, m)
+/** A base that may stand above the height of its own cell (MOVE-6), so [Board.besideRise] does not speak for it. */
+private fun GameState.raisedBase(m: ModelState?) = m != null && baseMm(m) >= Geometry.RAISED_MM
 fun GameState.drop(from: Pos, to: Pos, m: ModelState? = null) = standHeight(from, m) - standHeight(to, m)
 /**
  * MOVE-13 (Christian, 2026-12-17; Rulebook p.15 and p.19): why a climb was refused. [ROOM]: more than half the base would not end on the surface (Model
  * Placement, p.15), and the model may not stop partway up (p.19). [MOVEMENT]: the climb needs more movement than is left, so it cannot clear the surface (p.19).
+ * MOVE-29 (Christian, 2026-12-30): [NO_LANDING]: a piece nobody stands on that the move cannot end beyond either.
  */
-enum class ClimbBlock { ROOM, MOVEMENT }
+enum class ClimbBlock { ROOM, MOVEMENT, NO_LANDING }
 
 /**
  * MOVE-13: a step from `from` to `to`, two or more cells apart, that Climbs Over a thin piece ([climbOversFrom]): the first cell after `from` is a sheer surface
@@ -262,7 +290,7 @@ fun GameState.climbsOver(from: Pos, to: Pos, m: ModelState? = null): Boolean = c
  * side more than 1" higher: a Climb of that height, with its Risky roll (p.19).
  */
 fun GameState.climbsAcross(from: Pos, to: Pos, m: ModelState): Boolean =
-    cheb(from, to) > 1 && drop(to, from, m) > 1 && !climbsOver(from, to, m) && !wideGap(m, gapWidth(from, to))
+    cheb(from, to) > 1 && riseOf(from, to, m) > 1 && !climbsOver(from, to, m) && !wideGap(m, gapWidth(from, to))
 /** A step from `from` to `to` that Jumps Over a gap as wide as the base (Rulebook p.20): a Risky roll. */
 fun GameState.jumpsOver(from: Pos, to: Pos, m: ModelState): Boolean = cheb(from, to) > 1 && !climbsOver(from, to, m) && wideGap(m, gapWidth(from, to))
 
@@ -296,7 +324,7 @@ fun GameState.stepCost(from: Pos, to: Pos): Int = maxOf(levelCost(from, to), hei
  * trench wall ([trenchRise]), and a ladder going down; 0 for any other step.
  */
 private fun GameState.heightCost(from: Pos, to: Pos): Int {
-    val up = drop(to, from, pathMover)
+    val up = riseOf(from, to, pathMover)
     return if (up > 1) up * Geometry.UNIT else if (board.ladderBetween(from, to) || handholds(from, to, pathMover)) Math.abs(up) * Geometry.UNIT else 0
 }
 
@@ -304,7 +332,7 @@ private fun GameState.heightCost(from: Pos, to: Pos): Int {
  * MOVE-23 (Christian, 2026-12-26): the inches a step goes up a trench wall ([openStep]) of more than 1": it takes no roll (Rulebook p.19) but uses its height in
  * movement, as a ladder does. 0 for any other step, and going down, which is free (p.20).
  */
-private fun GameState.trenchRise(from: Pos, to: Pos, m: ModelState?): Int = drop(to, from, m).let { if (it > 1 && openStep(from, to, m)) it else 0 }
+private fun GameState.trenchRise(from: Pos, to: Pos, m: ModelState?): Int = riseOf(from, to, m).let { if (it > 1 && openStep(from, to, m)) it else 0 }
 
 /** The part of [stepCost] that is length over the ground. */
 private fun GameState.levelCost(from: Pos, to: Pos): Int {
@@ -341,7 +369,7 @@ internal fun GameState.dijkstra(start: Pos, budget: Int, canStep: (Pos, Pos) -> 
                                 climber: ModelState? = null, origin: Pt? = null): Search {
     val open = canStep
     @Suppress("NAME_SHADOWING")
-    val canStep: (Pos, Pos) -> Boolean = if (!board.roofed) open else { a, b -> !deckBars(a, b, pathMover) && open(a, b) }
+    val canStep: (Pos, Pos) -> Boolean = { a, b -> !barred(a, b, pathMover) && open(a, b) }
     val org = origin?.takeIf { it.cell == start && it != Pt.centreOf(start) }
     if (!board.inBounds(start)) return Search(HashMap<Pos, Int>().also { it[start] = 0 }, HashMap<Pos, Int>().also { it[start] = 0 }, emptyMap(), origin = org)   // off the table: no step leads on
     val steps = Steps(this, canStep)
@@ -350,7 +378,7 @@ internal fun GameState.dijkstra(start: Pos, budget: Int, canStep: (Pos, Pos) -> 
     fun fromOrigin(q: Pos): Int? {
         if (org == null || (clear != null && !clear.lineClear(org, Pt.centreOf(q)))) return null
         val rate = lineRate(start, q, steps, centres = false)
-        return if (rate == 0) null else Math.round(org.distTo(Pt.centreOf(q)) * Geometry.UNIT * rate).toInt()
+        return if (rate == 0 || cutsCorner(start, org, steps, pathMover)) null else Math.round(org.distTo(Pt.centreOf(q)) * Geometry.UNIT * rate).toInt()
     }
     val jumps = HashSet<Pos>(); val overs = HashSet<Pos>(); val blocked = HashMap<Pos, ClimbBlock>()
     val pq = PriorityQueue<Node>(if (fromRight(pathMover)) FROM_RIGHT else FROM_LEFT)
@@ -398,9 +426,12 @@ internal fun GameState.dijkstra(start: Pos, budget: Int, canStep: (Pos, Pos) -> 
                     // a straight run, over Open ground or (counted double) over Difficult ground all the way
                     val run = straight(gp, q)
                     if (found.cost[gi] + run < nc) {
+                        // MOVE-29: a run that could not better what is known of the cell is not worth looking at (it is the same one again, from another cell beside it, or longer)
+                        val i = found.index(q); val oc = found.cost[i]; val least = found.cost[gi] + run
+                        if (oc in 0 until least || (oc == least && found.risk[i] <= found.risk[gi] && found.len[i] <= found.len[gi] + run * 10)) continue
                         val rate = lineRate(gp, q, steps)
                         val sc = found.cost[gi] + run * rate
-                        if (rate != 0 && sc < nc) { nc = sc; nl = found.len[gi] + run * 10; from = gp; nr = found.risk[gi] }
+                        if (rate != 0 && sc < nc && !cutsCorner(gp, Pt.centreOf(gp), steps, pathMover)) { nc = sc; nl = found.len[gi] + run * 10; from = gp; nr = found.risk[gi] }
                     }
                 }
             }
@@ -419,7 +450,7 @@ internal fun GameState.dijkstra(start: Pos, budget: Int, canStep: (Pos, Pos) -> 
     // the maps, filled in the order the cells were first reached: games walk them
     val cost = HashMap<Pos, Int>(); val risk = HashMap<Pos, Int>(); val parent = HashMap<Pos, Pos>()
     for (q in found.order) { val i = found.index(q); cost[q] = found.cost[i]; risk[q] = found.risk[i]; found.parent[i]?.let { parent[q] = it } }
-    return Search(cost, risk, parent, jumps = jumps, overs = overs, blocked = blocked.filterKeys { it !in cost }, origin = org)
+    return Search(cost, risk, parent, jumps = jumps, overs = overs, blocked = blocked.filterKeys { it !in cost }, origin = org, step = canStep.takeIf { climber != null })
 }
 
 /**
@@ -433,27 +464,58 @@ internal fun GameState.climbOversFrom(m: ModelState, from: Pos, spent: Int, budg
     if (isFlying(m)) return emptyList()
     var out: ArrayList<Jump>? = null
     for (dx in -1..1) for (dy in -1..1) {
-        if (dx == 0 && dy == 0) continue
-        val first = met(from.x + dx, from.y + dy, standHeight(from, m))
-        if (!board.inBounds(first) || !climbs(from, first, m) || fits(first, m) || !canStep(from, first)) continue
-        val topH = board.heightAt(first)
-        var cost = stepCost(from, first); var prev = first; var top = 1; var beyond = 0; var k = 2
-        while (spent + cost <= budget) {
-            val c = met(from.x + dx * k, from.y + dy * k, topH)
-            if (!board.inBounds(c) || !board.passable(c) || climbs(prev, c, m) || !canStep(prev, c)) break
-            cost += levelCost(prev, c)
-            if (spent + cost > budget) break
-            if (fits(c, m)) {
-                val risk = 1 + (if (dangerousTo(c, pathMover) && !dangerousTo(from, pathMover)) 1 else 0)
-                (out ?: ArrayList<Jump>(2).also { out = it }).add(Jump(c, cost, risk, 0, 0))
-                break
-            }
-            if (beyond == 0 && board.heightAt(c) >= topH - 1) { if (++top > 2) break }   // still on the piece: at most two cells thick
-            else if (++beyond > 2) break                                                  // past it, looking for room for the base
-            prev = c; k++
-        }
+        val first = thinPiece(m, from, dx, dy) ?: continue
+        climbOver(m, from, first, dx, dy, budget - spent, canStep)?.let { j -> (out ?: ArrayList<Jump>(2).also { out = it }).add(j) }
     }
     return out ?: emptyList()
+}
+/** The cell beside `from` that way when it is a sheer surface up onto a piece the base of `m` cannot stand on. */
+private fun GameState.thinPiece(m: ModelState, from: Pos, dx: Int, dy: Int): Pos? = if (dx == 0 && dy == 0) null else
+    met(from.x + dx, from.y + dy, standHeight(from, m)).takeIf { board.inBounds(it) && climbs(from, it, m) && !fits(it, m) }
+/** One way of [climbOversFrom]: over the piece at `first` ([thinPiece]) with `left` movement, or null when it does not come down where the base fits. */
+private fun GameState.climbOver(m: ModelState, from: Pos, first: Pos, dx: Int, dy: Int, left: Int, canStep: (Pos, Pos) -> Boolean): Jump? {
+    if (!canStep(from, first)) return null
+    var topH = board.heightAt(first)
+    var cost = stepCost(from, first); var prev = first; var top = 1; var beyond = 0; var k = 2
+    while (cost <= left) {
+        val c = met(from.x + dx * k, from.y + dy * k, topH)
+        if (!board.inBounds(c) || !board.passable(c) || (drop(c, prev, m) > 1 && climbs(prev, c, m)) || !canStep(prev, c)) return null
+        cost += levelCost(prev, c)
+        // MOVE-29: the whole height is paid for where the piece, or what lies beyond it, is higher still
+        val h = standHeight(c, m)
+        if (h > topH) { cost += (h - topH) * Geometry.UNIT; topH = h }
+        if (cost > left) return null
+        if (fits(c, m)) return Jump(c, cost, 1 + (if (dangerousTo(c, pathMover) && !dangerousTo(from, pathMover)) 1 else 0), 0, 0)
+        if (beyond == 0 && board.heightAt(c) >= topH - 1) { if (++top > 2) return null }   // still on the piece: at most two cells thick
+        else if (++beyond > 2) return null                                                  // past it, looking for room for the base
+        prev = c; k++
+    }
+    return null
+}
+
+/**
+ * MOVE-29 (Christian, 2026-12-30; Rulebook p.19): the cells of the pieces nobody stands on that the Move `sr` of `m` comes up to and cannot climb over, and why: not the
+ * movement for it, or nowhere beyond where it could end, or go on from to where it can.
+ */
+private fun GameState.thinBlocks(m: ModelState, sr: Search, allowance: Int): Map<Pos, ClimbBlock> {
+    val step = sr.step ?: return emptyMap()
+    pathMover = m
+    // the cells on the way to one the Move can end on, along the routes of each search
+    val on = HashSet<Pos>(); val onAlt = HashSet<Pos>()
+    for (d in sr.dest.keys) {
+        val alt = sr.alt?.takeIf { d in sr.viaAlt }; val seen = if (alt != null) onAlt else on; val parent = (alt ?: sr).parent
+        var c: Pos? = d; while (c != null && seen.add(c)) c = parent[c]
+    }
+    val crossed = HashSet<Pos>(); val out = HashMap<Pos, ClimbBlock>()
+    for ((from, spent) in sr.cost) for (dx in -1..1) for (dy in -1..1) {
+        val first = thinPiece(m, from, dx, dy) ?: continue
+        if (board.standableAt(first)) continue
+        val over = climbOver(m, from, first, dx, dy, Int.MAX_VALUE / 2, step)
+        val why = if (over == null) ClimbBlock.NO_LANDING else if (spent + over.cost > allowance) ClimbBlock.MOVEMENT else if (over.to !in on && over.to !in onAlt) ClimbBlock.NO_LANDING else null
+        val second = met(first.x + dx, first.y + dy, board.heightAt(first)).takeIf { board.inBounds(it) && !board.standableAt(it) && board.obstacleAt(it) > 1 }
+        for (c in listOfNotNull(first, second)) if (why == null) crossed += c else if (why == ClimbBlock.MOVEMENT || c !in out) out[c] = why
+    }
+    return out.filterKeys { it !in crossed && it !in sr.cost }
 }
 
 /** A jump from a cell over a gap: where it lands, the movement it costs (hundredths), its risk (the Risky roll, a fall on landing, Dangerous ground there) and the gap's width. */
@@ -476,7 +538,7 @@ internal fun GameState.jumpsFrom(m: ModelState, from: Pos, spent: Int, budget: I
         if (dx == 0 && dy == 0) continue
         val step = if (dx != 0 && dy != 0) DIAGONAL else Geometry.UNIT
         val first = met(from.x + dx, from.y + dy, hT)
-        if (!board.inBounds(first) || standHeight(first, m) > hT - 1 || !overhead(first, hT, m)) continue   // not a gap: level ground or higher
+        if (!board.inBounds(first) || standHeight(first, m) > hT - 1 || !overhead(first, hT, m) || pinched(from, first, m)) continue   // not a gap: level ground or higher
         var deepest = standHeight(first, m); var k = 1; var last = first
         while (true) {
             val c = met(from.x + dx * (k + 1), from.y + dy * (k + 1), hT)
@@ -489,7 +551,7 @@ internal fun GameState.jumpsFrom(m: ModelState, from: Pos, spent: Int, budget: I
                 // MOVE-26: up to a higher far side it rises over the take-off and the gap: no floor over either
                 val clear = h <= hT || (overhead(from, h, m) && (1..k).all { overhead(met(from.x + dx * it, from.y + dy * it, hT), h, m) })
                 if (clear && board.passable(c) && canStep(last, c)) {
-                    val climb = maxOf(0, h - hT) * Geometry.UNIT
+                    val climb = maxOf(0, riseOf(from, c, m)) * Geometry.UNIT
                     val wide = wideGap(m, gap)
                     val cost = gapCost(m, at, Pt.centreOf(c), gap, climb)
                     val ok = spent + cost <= budget && (!wide || Geometry.canJump(gap, move, spent, climb, baseMm(m), budget))
@@ -532,19 +594,51 @@ private fun GameState.met(x: Int, y: Int, h: Int): Pos = board.surface(x, y, h)
  * A straight run from `a` to `b` over level ground of one kind: every step allowed, none climbing, falling or risky, and half the mover's base clear
  * along it. Returns what each inch of it costs: 1 over Open ground, 2 over Difficult ground all the way (MOVE-14: Difficult ground counts double, Rulebook
  * p.19, and is measured along a straight run like any other); 0 when it is no such run (mixed ground, a climb, a hazard).
+ * Whether it cuts the corner of a piece beside it is [cutsCorner]'s question, asked of the run last found here ([Steps.line]).
  */
 private fun GameState.lineRate(a: Pos, b: Pos, steps: Steps, centres: Boolean = true): Int {
     val pm = pathMover
     if (centres && pm != null && !board.clearanceFor(baseMm(pm), heightMm(pm)).lineClear(Pt.centreOf(a), Pt.centreOf(b))) return 0
     var prev = a; var rate = 0
     val line = board.lineFrom(a, b)
+    var tall = raisedBase(pm) || board.besideRise(a)
     for (i in line.indices) {
         val c = line[i]
         val r = steps.rate(prev, c)
         if (r == 0 || (rate != 0 && r != rate)) return 0
         rate = r; prev = c
+        if (!tall) tall = board.besideRise(c)
     }
+    steps.line = if (tall) line else null
     return rate
+}
+
+/**
+ * MOVE-29 (Rulebook p.30): whether the straight run [lineRate] has just found in `steps`, from the point `a` in `from`, goes, however briefly, over a cell beside its own cells ([Board.lineFrom])
+ * that is a Climb from the one it runs over there: it would cut through the corner of a tall piece. Only touching a cell's corner is no crossing.
+ */
+private fun GameState.cutsCorner(from: Pos, a: Pt, steps: Steps, m: ModelState?): Boolean {
+    val line = steps.line ?: return false
+    if (line.size == 1 && a == Pt.centreOf(from)) return false   // one step, straight or through a corner ([pinched])
+    val b = Pt.centreOf(line.last()); var on = from; var k = 0   // the run's own cells up to here
+    val dx = (b.x - a.x).toDouble(); val dy = (b.y - a.y).toDouble(); val u = Geometry.UNIT
+    val sx = if (dx > 0) 1 else -1; val sy = if (dy > 0) 1 else -1
+    var at = a.cell; val end = b.cell; val roofed = board.decks.isNotEmpty()
+    // how far along the line (0 to 1) it meets the next edge of a cell each way
+    var tx = if (dx == 0.0) 2.0 else ((if (sx > 0) at.x + 1 else at.x) * u - a.x) / dx
+    var ty = if (dy == 0.0) 2.0 else ((if (sy > 0) at.y + 1 else at.y) * u - a.y) / dy
+    while (true) {
+        val t = minOf(tx, ty)
+        if (t >= 1 - 1e-9) return false
+        var x = at.x; var y = at.y
+        val both = Math.abs(tx - ty) < 1e-9   // through the corner of four cells
+        if (both || tx < ty) { x += sx; tx += u / Math.abs(dx) }
+        if (both || ty <= t) { y += sy; ty += u / Math.abs(dy) }
+        val c = if (x == end.x && y == end.y) end else if (roofed) board.surface(x, y, board.heightAt(at)) else Pos(x, y)
+        at = c
+        var j = k; while (j < line.size && line[j] != c) j++
+        if (j < line.size) { on = c; k = j + 1 } else if (!board.inBounds(c) || climbs(on, c, m)) return true
+    }
 }
 
 /** APP-177: the cells a [dijkstra] has reached, by number ([index]): cost (-1: not reached), risk, length and parent, and the order they were first reached in. */
@@ -564,6 +658,8 @@ private class Reached(board: Board) {
 private class Steps(private val g: GameState, private val canStep: (Pos, Pos) -> Boolean) {
     private val w = g.board.width; private val h = g.board.height; private val levels = if (g.board.decks.isEmpty()) 1 else 2
     private val known = ByteArray(w * h * levels * 9 * levels)
+    /** MOVE-29: the cells of the run [GameState.lineRate] found last, when something tall is beside one of them; null when nothing is. */
+    var line: List<Pos>? = null
     private fun key(a: Pos, b: Pos): Int {
         val dx = b.x - a.x; val dy = b.y - a.y
         if (dx !in -1..1 || dy !in -1..1 || !g.board.inBounds(a) || !g.board.inBounds(b)) return -1
@@ -696,7 +792,8 @@ internal fun GameState.moveSearch(m: ModelState, allowance: Int, dash: Boolean =
     val cost = copyOfMap(away.cost).also { it.putAll(stay.cost) }
     return Search(cost, copyOfMap(away.risk).also { it.putAll(stay.risk) }, copyOfMap(away.parent).also { it.putAll(stay.parent) }, away.flyFrom, away.transit + stay.transit,
         away.jumps, away.alt, away.viaAlt, copyOfMap(away.pathCost).also { it.putAll(stay.pathCost) }, away.overs + stay.overs,
-        (stay.blocked + away.blocked).filterKeys { it !in cost }, away.origin, away.ways + stay.ways)
+        (stay.blocked + away.blocked).filterKeys { it !in cost }, away.origin, away.ways + stay.ways,
+        away.step?.let { a -> stay.step?.let { s -> { f: Pos, t: Pos -> a(f, t) || s(f, t) } } })
 }
 
 /** A cell of its route where [m] cannot stop: another base is there, its own does not fit, or it is within 1" of the Dragon on the ground, which it only passes or climbs (unless it is one of [by]). */
@@ -714,7 +811,7 @@ private fun GameState.engagedSearch(m: ModelState, allowance: Int, by: List<Mode
     val free = once { to -> by.all { e -> touch(to, m, e) } && !crowded(to, m) { walls(m, it) } && others.none { e -> touch(to, m, e) } }
     val canStep = { from: Pos, to: Pos -> squeezes(from, to, m) && free(to) }
     val sr = if (jumps) walkOrJump(m, allowance, canStep) else dijkstra(m.pos, allowance, canStep, climber = m, origin = m.at)
-    return Search(sr.cost, sr.risk, sr.parent, null, sr.cost.keys.filter { it != m.pos && noEnd(it, m, by) }.toSet(), sr.jumps, sr.alt, sr.viaAlt, sr.pathCost, sr.overs, sr.blocked, sr.origin)
+    return Search(sr.cost, sr.risk, sr.parent, null, sr.cost.keys.filter { it != m.pos && noEnd(it, m, by) }.toSet(), sr.jumps, sr.alt, sr.viaAlt, sr.pathCost, sr.overs, sr.blocked, sr.origin, step = sr.step)
 }
 
 private fun GameState.freeSearch(m: ModelState, allowance: Int): Search {
@@ -724,7 +821,7 @@ private fun GameState.freeSearch(m: ModelState, allowance: Int): Search {
     // models move through friendly models (they just cannot stop on one); enemies stay in the way, but the Dragon is terrain (p.87): passed and climbed, not stopped beside
     val free = once { to -> !crowded(to, m) { walls(m, it) } && enemies.none { e -> touch(to, m, e) } }
     val sr = walkOrJump(m, allowance) { from, to -> squeezes(from, to, m) && free(to) }
-    return Search(sr.cost, sr.risk, sr.parent, null, sr.cost.keys.filter { it != m.pos && noEnd(it, m) }.toSet(), sr.jumps, sr.alt, sr.viaAlt, sr.pathCost, sr.overs, sr.blocked, sr.origin)
+    return Search(sr.cost, sr.risk, sr.parent, null, sr.cost.keys.filter { it != m.pos && noEnd(it, m) }.toSet(), sr.jumps, sr.alt, sr.viaAlt, sr.pathCost, sr.overs, sr.blocked, sr.origin, step = sr.step)
 }
 
 internal fun GameState.retreatSearch(m: ModelState, allowance: Int): Search { if (isFlying(m)) return flightSearch(m, allowance, keepOffEnemies = false); pathMover = m
@@ -750,7 +847,7 @@ private fun GameState.walkOrJump(m: ModelState, allowance: Int, canStep: (Pos, P
         if (c !in cost || r < risk.getValue(c) || (r == risk.getValue(c) && r > 0 && v < cost.getValue(c) && !jumped(c))) { cost[c] = v; risk[c] = r; viaAlt += c }
     }
     return Search(cost, risk, walking.parent, alt = withJumps, viaAlt = viaAlt, pathCost = walking.cost, overs = walking.overs,
-        blocked = (withJumps.blocked + walking.blocked).filterKeys { it !in cost }, origin = walking.origin)
+        blocked = (withJumps.blocked + walking.blocked).filterKeys { it !in cost }, origin = walking.origin, step = walking.step)
 }
 
 /** Cells the model can Move to with `allowance` inches (cannot enter within 1" of an enemy, nor leave one it started within 1" of). */
@@ -759,10 +856,11 @@ fun GameState.moveCells(m: ModelState, allowance: Int): Set<Pos> = moveCellsH(m,
 fun GameState.moveCellsH(m: ModelState, allowance: Int, dash: Boolean = false): Set<Pos> = moveSearch(m, allowance, dash).dest.keys - m.pos
 /**
  * MOVE-13: cells a Move with `allowance` hundredths could not reach only because the climb onto them is refused, with the reason (Rulebook p.15, p.19):
- * the legal-move overlay shows them as not allowed. Cells the model reaches another way are not in it.
+ * the legal-move overlay shows them as not allowed. Cells the model reaches another way are not in it. MOVE-29: with them the pieces nobody stands on that it cannot
+ * climb over ([thinBlocks]), which only a tap asks about: they are not marked on the map.
  */
 fun GameState.blockedClimbsH(m: ModelState, allowance: Int): Map<Pos, ClimbBlock> =
-    if (isFlying(m)) emptyMap() else moveSearch(m, allowance).let { sr -> sr.blocked.filterKeys { it !in sr.dest && it != m.pos } }
+    if (isFlying(m)) emptyMap() else moveSearch(m, allowance).let { sr -> thinBlocks(m, sr, allowance) + sr.blocked.filterKeys { it !in sr.dest && it != m.pos } }
 
 fun GameState.retreatCells(m: ModelState, allowance: Int): Set<Pos> = retreatCellsH(m, hundredths(allowance))
 fun GameState.retreatCellsH(m: ModelState, allowance: Int): Set<Pos> {
@@ -828,7 +926,7 @@ internal fun GameState.ptLineRate(m: ModelState, a: Pt, b: Pt, keepOff: Boolean 
     val enemies = if (!keepOff) emptyList() else if (by.isNotEmpty() && staysBy(m, a, by) && staysBy(m, b, by)) enemiesOf(m) - by.toSet() else enemiesOf(m)
     var prev = a.cell; var rate = 0
     for (c in cellsAlong(a, b)) {
-        if (!board.inBounds(c) || !board.passable(c) || stepRisk(prev, c) != 0 || deckBars(prev, c, m)) return 0
+        if (!board.inBounds(c) || !board.passable(c) || stepRisk(prev, c) != 0 || barred(prev, c, m)) return 0
         val r = stepRate(prev, c)
         if (r == 0 || (rate != 0 && r != rate)) return 0
         if (enemies.any { e -> e !== dragon && touch(c, m, e) } || crowded(c, m) { walls(m, it) }) return 0
@@ -875,7 +973,7 @@ fun GameState.reachAt(m: ModelState, p: Pt, allowance: Int, plan: Plan?): Int? {
         val before = if (n >= 2) plan.cum[n - 2] else 0
         // a climb over lands in the cell; the spot inside it does not change the distance. A jump is measured to the spot itself (MOVE-19)
         if (cheb(prev, c) > 1) best = minOf(best, if (climbsOver(prev, c, m)) plan.len
-            else before + gapCost(m, if (n >= 2) Pt.centreOf(prev) else m.at, p, gapWidth(prev, c), maxOf(0, -drop(prev, c, m)) * Geometry.UNIT))
+            else before + gapCost(m, if (n >= 2) Pt.centreOf(prev) else m.at, p, gapWidth(prev, c), maxOf(0, riseOf(prev, c, m)) * Geometry.UNIT))
         else {
             val from = if (n >= 2) Pt.centreOf(prev) else m.at
             if (map.lineClear(from, p)) {
@@ -1230,7 +1328,7 @@ private fun GameState.chargeSearch(m: ModelState, t: ModelState, dive: Boolean, 
     for ((n, c) in sr.cost) {
         if (reaches(n, m, t)) continue
         for (g in board.neighbors(n)) {
-            if (!reaches(g, m, t) || !ok(g) || !squeezes(n, g, m) || crowded(g, m) || !fits(g, m) || drop(n, g, m) < 3 || deckBars(n, g, m)) continue
+            if (!reaches(g, m, t) || !ok(g) || !squeezes(n, g, m) || crowded(g, m) || !fits(g, m) || drop(n, g, m) < 3 || barred(n, g, m)) continue
             val total = c + stepCost(n, g)
             if (total > hundredths(maxSteps)) continue
             if (best == null || total < best.third || (total == best.third && placeOrder(m).compare(g, best.second) < 0)) best = Triple(n, g, total)
@@ -1748,8 +1846,8 @@ internal fun GameState.puppetLines(t: ModelState, inches: Int): Map<Pos, List<Po
         val line = board.lineFrom(t.pos, p)
         var from = t.pos; var ok = true; var rise = 0
         for ((i, c) in line.withIndex()) {
-            if (!board.passable(c) || crowded(c, t) || !squeezes(from, c, t) || deckBars(from, c, t) || (falls(from, c, t) && i != line.lastIndex)) { ok = false; break }
-            val climb = climbs(from, c, t); val up = if (climb) drop(c, from, t) else trenchRise(from, c, t)
+            if (!board.passable(c) || crowded(c, t) || !squeezes(from, c, t) || barred(from, c, t) || (falls(from, c, t) && i != line.lastIndex)) { ok = false; break }
+            val climb = climbs(from, c, t); val up = if (climb) riseOf(from, c, t) else trenchRise(from, c, t)
             if (up > 0) {
                 rise += up
                 if (Math.hypot(dx.toDouble(), dy.toDouble()) + rise > inches + Geometry.EPS || (climb && !fits(c, t))) { ok = false; break }
@@ -1963,7 +2061,7 @@ private fun GameState.awayCells(t: ModelState, dx: Double, dy: Double, dist: Int
         val here = cells.lastOrNull() ?: origin
         val next = along(i)
         if (next == here) continue
-        if (board.inBounds(next) && deckBars(here, next, t)) break
+        if (board.inBounds(next) && barred(here, next, t)) break
         if (!inflictPain && board.inBounds(next) && ledge(here, next, t) && board.passable(next) && !fits(next, t)) {
             // too close under the ledge for its base: it lands on the first flat surface it can occupy beneath (p.20), a step or two further out
             (1..2).map { along(i + it) }.takeWhile { board.inBounds(it) && board.passable(it) }.firstOrNull { standHeight(it, t) <= standHeight(next, t) && walkable(it, t) }?.let { cells += it }
@@ -2006,9 +2104,9 @@ internal fun GameState.pullToward(t: ModelState, to: ModelState, dist: Int, rng:
         // MOVE-17: toward a model on a deck, up onto it where it can be climbed
         val next = Pos(x, y, 1).takeIf { to.pos.up != 0 && board.inBounds(it) && board.inBounds(here) && !deckBars(here, it, t) } ?: board.surface(x, y, standHeight(here, t))
         if (next == here) continue
-        if (board.inBounds(next) && deckBars(here, next, t)) break
+        if (board.inBounds(next) && barred(here, next, t)) break
         if (!board.inBounds(next) || !walkable(next, t) || !squeezes(here, next, t)) break
-        val up = if (climbs(here, next, t)) drop(next, here, t) else trenchRise(here, next, t)
+        val up = if (climbs(here, next, t)) riseOf(here, next, t) else trenchRise(here, next, t)
         if (up > 0) { rise += up; if (i + rise > dist) break }
         cells += next
     }

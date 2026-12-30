@@ -70,3 +70,17 @@ He added the second case, a top the model can legally stand on; part B already h
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-30T11:47:30-05:00 | 2026-12-30T12:51:56-05:00 | 1h 4m | 611413d2, 8f797b57 | done; stale check: small drift |
+
+Started 11:47 · Resolved 12:51 · Elapsed 1h 4m · Active 1h 4m
+
+## Outcome (2026-12-30)
+**Intent.** No model goes over an obstacle of more than 1" without the Climb and its Risky roll, and no climb is offered that cannot end on top or on the other side (Christian; Rulebook p.19, p.30).
+
+**Applied solution.** Part A (611413d2): `riseOf` counts a rise from the ground when the model steps up off a piece nobody stands on, and `climbs`, the costs, jumps, pulls and drags read it; `pinched` closes the diagonal between two tall cells that touch at a corner; `cutsCorner` refuses a straight run over the corner of a tall piece; a climb over a piece that gets higher pays the whole height. `PROTOCOL` 41, version 40 still read, and a saved Move the rules no longer allow is refused with no crash. Part B (8f797b57): `ClimbBlock.NO_LANDING`, `thinBlocks` and the text of a tap on a piece that cannot be climbed over; no mark on the map for these; `guide.move_walk_up_to_your`. Movement refused no wrong climb before part B: its tests prove it for a Move, a Dash, a split Move, a drag with ghosts and a Charge over obstacles. Tests: `ClimbCostTest`, `ClimbRoomTest`, `MovementCostOracleTest`, `SavedMatchTest`, `RangeDrawTest`; `PointTargetSessionTest` got new seeds, and `BloodFrenzyPromptTest` reads the markers when it is asked, as the AI games changed.
+
+**Measured.** 98,497 sampled routes on the 23 tables (32 mm base, 6" Move): 94,373 the same, 3,150 dearer, 123 cheaper, 165 with a roll more, 16 with one less, 670 no longer reached, none new; every zone and objective is still reached. 200 seeded AI games, half on Town Square: side 0 wins 29% (30% before), Turns 4.98 (4.96), so no finding. A route search is about 5% faster than before.
+
+**Differences.** Where a way over fails for want of movement one way and of a landing another, the tap says movement. Near the table's edge a wall can be refused for movement while its middle can be crossed.
+
+**Left out.** Nothing. **Phone test:** none (smoke step 5).

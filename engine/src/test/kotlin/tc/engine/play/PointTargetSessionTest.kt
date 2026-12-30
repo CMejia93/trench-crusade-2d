@@ -213,8 +213,8 @@ class PointTargetSessionTest {
     }
 
     @Test fun `APP-193 previews read a kept list that still matches a fresh check after an ACTION and an Undo`() {
-        // each has such a shot on the Crossroads (chosen again for SIM-69, since models see past low cover and the games changed: 5 of the seeds 1-800 have one)
-        val seeds = listOf(50L, 492L)
+        // each has such a shot on the Crossroads (chosen again for MOVE-29, since the ways past tall pieces and the games changed: 10 of the seeds 1-800 have one)
+        val seeds = listOf(106L, 260L)
         assertTrue(seeds.any { keptListChecked(it) }, "none of the seeds $seeds has a point shot with two enemies in charge reach")
     }
 

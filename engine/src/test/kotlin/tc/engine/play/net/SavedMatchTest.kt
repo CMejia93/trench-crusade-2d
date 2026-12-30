@@ -146,6 +146,10 @@ class SavedMatchTest {
         assertFalse(agrees(r.copy(mark = r.mark.copy(table = "0"))), "another table")
         assertFalse(agrees(r.copy(papers = r.papers.copy(ownSeed = 8))), "other dice")
         assertFalse(agrees(r.copy(played = r.played.copy(steps = r.played.steps.drop(1)))), "an answer the game does not take, or one too few")
+        // MOVE-29: a move the game no longer allows (a wall crossed with no roll in the build before) is refused, not a crash
+        val i = r.played.steps.indexOfFirst { it.step().answer is Action.Move }; assertTrue(i >= 0, "the match has a Move")
+        val gone = r.played.steps.mapIndexed { k, st -> if (k == i) StepDto(st.step().copy(answer = Action.Move(Pos(0, 0)))) else st }
+        opened(r.copy(played = r.played.copy(steps = gone))).let { o -> assertFalse(o.agrees); assertNull(o.failure); o.stopAndWait() }
         assertNull(MatchRecord.decode(text.replace("\"protocol\":$PROTOCOL", "\"protocol\":1"), data))
         assertNotNull(MatchRecord.decode(text.replace("\"protocol\":$PROTOCOL", "\"protocol\":18"), data), "APP-242: a match saved by the build before still opens")
         assertNotNull(MatchRecord.decode(text.replace("\"protocol\":$PROTOCOL", "\"protocol\":19"), data), "SCENARIOS-26: a match saved by the build before still opens")
@@ -159,7 +163,7 @@ class SavedMatchTest {
         assertNotNull(MatchRecord.decode(text.replace("\"protocol\":$PROTOCOL", "\"protocol\":29"), data), "SIM-68: a match saved by the build before still opens")
         assertNotNull(MatchRecord.decode(text.replace("\"protocol\":$PROTOCOL", "\"protocol\":30"), data), "SIM-70: a match saved two builds before still opens")
         assertNotNull(MatchRecord.decode(text.replace("\"protocol\":$PROTOCOL", "\"protocol\":31"), data), "APP-269: a match saved by the build before still opens")
-        for (v in 32..38) assertNotNull(MatchRecord.decode(text.replace("\"protocol\":$PROTOCOL", "\"protocol\":$v"), data), "MOVE-28: a match saved with $v still opens")
+        for (v in 32..40) assertNotNull(MatchRecord.decode(text.replace("\"protocol\":$PROTOCOL", "\"protocol\":$v"), data), "MOVE-28, MOVE-29: a match saved with $v still opens")
     }
 
     /** APP-255: a match saved before the warbands said their faction and variant opens, with none. */

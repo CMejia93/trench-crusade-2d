@@ -297,7 +297,7 @@ private fun GameState.wayField(s: Int): IntArray = scene.wayFields[s] ?: run {
         val (q, c) = pq.poll() ?: break
         if (c > out[i(q)]) continue
         for (p in b.neighbors(q)) {
-            if (!b.passable(p) || b.dangerous(p) || (b.roofed && deckBars(p, q, null))) continue
+            if (!b.passable(p) || b.dangerous(p) || barred(p, q, null)) continue
             val n = c + stepCost(p, q) + (if (climbs(p, q) || falls(p, q)) HAZARD else 0)
             if (n < out[i(p)]) { out[i(p)] = n; pq.add(p to n) }
         }

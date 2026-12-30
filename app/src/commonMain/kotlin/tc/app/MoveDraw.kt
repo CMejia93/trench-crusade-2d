@@ -76,9 +76,9 @@ internal fun DrawScope.drawAimLine(l: AimLine, c: Float) {
 
 /**
  * What the active model can reach in the mode that is on, or null with it off (APP-260). One range at a time (APP-259): a Retreat is not
- * drawn beside a Move or Dash.
+ * drawn beside a Move or Dash. MOVE-29: a refused climb is marked only where a model could stand ([stood]): a tap on a wall says why, or every wall would be striped.
  */
-internal fun rangeOf(p: Prompt.PickAction, mode: MoveCtl): RangeDraw? {
+internal fun rangeOf(p: Prompt.PickAction, mode: MoveCtl, stood: (Pos) -> Boolean = { true }): RangeDraw? {
     if (mode == MoveCtl.OFF) return null
     val r = p.reach
     val dash = mode == MoveCtl.DASH
@@ -86,7 +86,7 @@ internal fun rangeOf(p: Prompt.PickAction, mode: MoveCtl): RangeDraw? {
     val own = when { dash -> RangeArea(Overlay.DASH, r.dash); retreat -> RangeArea(Overlay.RETREAT, r.retreat); else -> RangeArea(Overlay.MOVE, r.move) }
     val areas = listOf(own).filter { it.loops.isNotEmpty() }
     val cells = (if (dash) p.dashCells else if (retreat) p.retreatCells else p.moveCells) + p.active.pos
-    return RangeDraw(areas, if (dash) r.dashPoints else emptyList(), RangeShape.climbMarks(blockedClimbs(p, dash).keys, cells))
+    return RangeDraw(areas, if (dash) r.dashPoints else emptyList(), RangeShape.climbMarks(blockedClimbs(p, dash).keys.filterTo(HashSet(), stood), cells))
 }
 
 /** The Move range of a unit looked at before it is activated. */

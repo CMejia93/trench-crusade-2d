@@ -52,6 +52,7 @@ class RangeDrawTest {
         assertEquals(listOf(Pt(200, 50)), rangeOf(p, MoveCtl.MOVE)!!.climbs)
         assertEquals(listOf(Pt(400, 50)), rangeOf(p, MoveCtl.DASH)!!.climbs)
         assertEquals("room", blockedClimbs(p, dashOn = false)[Pos(2, 0)])
+        assertEquals("MOVE-29: a wall nobody stands on is not", emptyList<Pt>(), rangeOf(p, MoveCtl.MOVE, stood = { it != Pos(2, 0) })!!.climbs)
     }
 
     /** APP-167: the Long Range mark sits half the range plus the base's radius from the shooter's centre, on the line, and only when the line reaches it. */

@@ -960,7 +960,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     val rangeDraw0: RangeDraw? = if (acting) null else remember(prompt, preview, pointAim == null, targeting == null, ctl(prompt)) {
         when (prompt) {
             is Prompt.PickModel -> preview?.let { rangeOf(it) }
-            is Prompt.PickAction -> if (pointAim != null || targeting != null) null else rangeOf(prompt, ctl(prompt))
+            is Prompt.PickAction -> if (pointAim != null || targeting != null) null else rangeOf(prompt, ctl(prompt), s.state.board::standableAt)
             else -> null
         }
     }
