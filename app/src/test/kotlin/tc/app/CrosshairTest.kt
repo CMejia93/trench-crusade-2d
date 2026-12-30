@@ -125,11 +125,13 @@ class CrosshairTest {
         assertTrue("a line with a bold stretch is written", image(900, 400) { drawAimAt(null, plateLines(model(8.0), "A", seen = upper, on = FigureAt.Under(FigurePart.HEAD)), center) }.toPixelMap().let { px -> (0 until px.width).any { x -> (200 until px.height).any { y -> near(px[x, y], P.gold) } } })
     }
 
-    @Test fun onlyThePartsSeenAreTinted() {
+    @Test fun onlyThePartUnderTheCrosshairIsOutlined() {
         val f = figure(); val upper = SeenParts(f, f.map.cells.indices.filterTo(HashSet()) { i -> f.map.cells[i]?.let { it.y < 20 } == true })
-        fun drawn(s: SeenParts) = image(400, 400) { drawSeenParts(s) { x, y -> androidx.compose.ui.geometry.Offset(x * 10f, y * 10f) } }.toPixelMap()
-        val px = drawn(upper)
-        for ((x, y, on) in listOf(Triple(200, 80, true), Triple(200, 160, true), Triple(200, 240, false), Triple(120, 240, false), Triple(280, 160, false))) assertEquals("$x, $y", on, !near(px[x, y], ground))
-        val none = drawn(SeenParts(f, emptySet())); assertTrue((0 until 400 step 5).all { x -> (0 until 400 step 5).all { y -> near(none[x, y], ground) } })
+        fun drawn(part: FigurePart?) = image(400, 400) { drawSeenParts(upper, part) { x, y -> Offset(x * 10f, y * 10f) } }.toPixelMap()
+        val head = drawn(FigurePart.HEAD)
+        fun touched(px: PixelMap, x: Int, y: Int) = (-3..3).any { dx -> (-3..3).any { dy -> !near(px[x + dx, y + dy], ground) } }
+        assertTrue("the head's top", touched(head, 200, 40)); assertTrue("its side", touched(head, 160, 80))
+        assertTrue("its middle", !touched(head, 200, 80)); assertTrue("not the torso", !touched(head, 200, 200) && !touched(head, 160, 160))
+        for (part in listOf(FigurePart.LEGS, null)) drawn(part).let { px -> assertTrue("$part", (0 until 400 step 2).all { x -> (0 until 400 step 2).all { y -> near(px[x, y], ground) } }) }
     }
 }
