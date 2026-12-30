@@ -115,6 +115,31 @@ class CameraFollowTest {
     /** How wide a cell shows, in pixels. */
     private fun cell(): Float = rule.runOnUiThread { focus.spot!!(Pos(11, 11))!!.first - focus.spot!!(Pos(10, 11))!!.first }
 
+    /** APP-279: a pick brings the camera to the unit once: closer from the whole field, at your zoom from closer; a drag afterwards stays. */
+    @Test fun aPickBringsTheCameraToTheUnitOnce() {
+        start()
+        val m = ModelView(1, 'A', "m1", true, Pos(20, 15), Status.ACTIVE, 0, 6, false, 10, atX = 20.5f, atY = 15.5f)
+        zoom("fit")
+        val whole = cell()
+        rule.runOnUiThread { cam.pick(m) }
+        arrive(spot, "on the unit", 0.01f)
+        run(400)
+        assertTrue("closer: $whole, ${cell()}", cell() > whole * 1.5f)
+        zoom("in")
+        val close = cell()
+        drag(); run(100)
+        assertTrue("away: ${centre()}", (centre() - spot).getDistance() > 0.5f)
+        rule.runOnUiThread { cam.pick(m) }
+        arrive(spot, "back on the unit", 0.01f)
+        run(400)
+        assertEquals("your zoom", close, cell(), 0.5f)
+        drag(); run(100)
+        val left = centre()
+        assertTrue("a drag pans: $left", (left - spot).getDistance() > 0.5f)
+        run(600)
+        assertEquals("and it stays", left, centre())
+    }
+
     /** APP-237: a drag leaves the camera on the model, before its move, during it and after it. */
     @Test fun aDragDoesNotTakeTheCameraFromALockedModel() {
         start()

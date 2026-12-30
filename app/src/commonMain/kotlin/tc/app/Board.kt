@@ -1251,7 +1251,7 @@ class CameraCtl {
     var radius by mutableStateOf(0f)
     /** For "centre" (APP-101): the table point to put in the middle of the view, in inches. */
     var at = Offset.Zero
-    /** APP-237: whether the game keeps the camera on a model now ([lockOn]), and whether ⤢ or ⟲ has freed it until the next pick or action. */
+    /** APP-237: whether the game keeps the camera on a model now ([lockOn]: an Activation starts or a unit walks), and whether ⤢ or ⟲ has freed it until the next pick or action. */
     var locked = false
     var freed by mutableStateOf(false)
     /** APP-275: the keys held down, which move the view of the table that shows. */
@@ -1265,6 +1265,9 @@ class CameraCtl {
     var shot: tc.engine.play.Shot? = null
     fun show(s: tc.engine.play.Shot) { shot = s; send("show") }
     fun centre(x: Float, y: Float) { at = Offset(x, y); send("centre") }
+    /** For "pick" (APP-279): the unit you selected, brought to the middle once, closer if the whole field shows. */
+    var picked: tc.engine.play.ModelView? = null
+    fun pick(m: tc.engine.play.ModelView) { picked = m; send("pick") }
 }
 
 /** APP-206: the pulse round the active unit: one beat, and how often it is drawn (8 times a second). */
@@ -1284,7 +1287,7 @@ private val FREES = setOf("fit", "reset")
 internal val HAND_CAMERA = setOf("in", "out", "turn-left", "turn-right")
 
 /** The camera commands the game gives; the others are the player's hand on the camera (APP-194). */
-internal val GAME_CAMERA = setOf("", "show", "focus")
+internal val GAME_CAMERA = setOf("", "show", "focus", "pick")
 
 /**
  * APP-237: the 2D camera locked on the model [id], which stands at [at] (inches), inside the HUD's [bands]; it gets there from the centre [from] as [ease] goes to 1.
@@ -1523,6 +1526,12 @@ internal fun BoardPane(
                 "fit", "reset" -> moveCam(Offset(board.width / 2f, board.height / 2f), 1f, 300)   // APP-87: the 2D map starts on the whole field
                 "show" -> cam.shot?.let { moveTo(it, bands = latestInsets()) }
                 "centre" -> if (lock == null) moveCam(centring(cam.at, zoom.value, insets), zoom.value, 300)   // APP-101: the zoom stays
+                "pick" -> cam.picked?.let { m ->
+                    repeat(2) { androidx.compose.runtime.withFrameNanos { } }   // the unit's stats and the row have been laid out
+                    val bands = latestInsets()
+                    val z = if (zoom.value < tc.engine.play.CameraDirector.LOCK_ZOOM) zoomOf(tc.engine.play.CameraDirector.forPrompt(m), bands) else zoom.value
+                    moveCam(centring(Offset(m.atX, m.atY), z, bands), z, tc.engine.play.CameraDirector.LOCK_MS)
+                }
                 "focus" -> {
                     val v = latestView
                     val a = v.models.firstOrNull { it.id == v.activeId } ?: return@LaunchedEffect
