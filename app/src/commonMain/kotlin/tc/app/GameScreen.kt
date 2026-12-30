@@ -59,6 +59,9 @@ import tc.engine.sim.Pos
 
 private class Snap(val prompt: Prompt, val view: ViewState, val n: Int)
 
+/** APP-286: [p] itself as a key, not one that reads the same. */
+private class ThisPrompt(val p: Prompt) { override fun equals(other: Any?) = other is ThisPrompt && other.p === p; override fun hashCode() = 0 }
+
 /** An action's animation and when it started (APP-18): it is consumed when it ends, so nothing can replay it, and a board that appears
  *  while it plays resumes it ([tc.engine.play.FxTiming]). */
 private class FxPlay(val fx: Fx, val startedAt: Long)
@@ -268,7 +271,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     var statId by remember { mutableStateOf<Int?>(null) }             // APP-197: the unit in the small panel: `previewId` once selected, else the one tapped
     var armed by remember { mutableStateOf<Action?>(null) }           // the attack card that is locked in
     var blessTick by remember { mutableStateOf(0) }                    // APP-139: the ✦ button set Blessing Markers aside (a tap that takes no snapshot)
-    var aimed by remember { mutableStateOf<Pair<Prompt, Targeting>?>(null) }   // APP-182: the target being chosen, and the prompt it is for
+    var aimed by remember { mutableStateOf<Pair<Prompt, Targeting>?>(null, referentialEqualityPolicy()) }   // APP-182: the target being chosen, and the prompt it is for
     var refused by remember { mutableStateOf<Pos?>(null) }   // APP-203: the point last tapped while aiming one, seen but not one that can be taken
     val pcNow = remember { booleanArrayOf(false) }                                 // APP-197: the wide PC window, whose list at the left shows a unit's sheet instead of the small panel
     val density = androidx.compose.ui.platform.LocalDensity.current
@@ -458,6 +461,8 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     /** Starts the choice of a target of [kind], [pick] already picked; false when there is none (or [pick] is not one). */
     fun openTargets(kind: TargetKind, pick: Int? = null): Boolean {
         val cur = s.prompt as? Prompt.PickAction ?: return false
+        // APP-286: the dimmed Charge button, or C: why no Charge can be taken
+        if (kind == TargetKind.CHARGE && cur.charges.isEmpty()) whyNoCharge(cur, view, s.state.board)?.let { refuse(it); return true }
         val t = Targeting.of(kind, cur, pointActs, view, s.state.board) ?: return false
         if (pick != null && t.entries.none { it.id == pick }) return false
         pendingMove = null; lifted = false; ghost = null; moveCtl = MoveCtl.OFF; moveIntent = false   // APP-260
@@ -503,14 +508,15 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
             // APP-282: a unit that cannot be taken says why and shows its summary
             else -> tapped(view.models.filter { it.alive && it.pos.x >= 0 }, p, id).let { m ->
                 if (m == null) statId = null else {
-                    if (!m.mine && m.id != t.entry?.id) refuse(whyNotTarget(t, m, view, s.state.board, inTheWay(s.state, m.id)))
+                    if (!m.mine && m.id != t.entry?.id) refuse(whyNotTarget(t, m, view, s.state.board, inTheWay(s.state, m.id), (prompt as? Prompt.PickAction)?.blockedCharges.orEmpty()))
                     openStats(m.id)
                 }
             }
         }
     }
     // Per-prompt state is reset here rather than by keying remember on the prompt, so the tap handler can never hold a stale state object.
-    LaunchedEffect(prompt) {
+    // APP-286: for each new prompt, also one equal to the last (a network match asks again after a lost line): what was chosen for the old one is gone
+    LaunchedEffect(ThisPrompt(prompt)) {
         ghosts.reset()
         if (!lookStays(prompt)) endLook()   // APP-271: a question is answered at the table
         if (prompt !is Prompt.Watching) settling = null
@@ -532,7 +538,7 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     }
     // APP-269: an ordered Fight or Shoot starts at the choice of its target; the shots at a point are told a moment later and join it while nothing is picked.
     val ordered = remember { arrayOfNulls<Prompt>(1) }
-    LaunchedEffect(prompt, pointActs) {
+    LaunchedEffect(ThisPrompt(prompt), pointActs) {
         val p = prompt as? Prompt.PickAction ?: return@LaunchedEffect
         if (p.command != tc.engine.sim.Command.FIGHT && p.command != tc.engine.sim.Command.SHOOT) return@LaunchedEffect
         val points = pointActs.any { !it.cast }

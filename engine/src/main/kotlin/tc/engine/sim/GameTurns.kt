@@ -654,6 +654,29 @@ private fun GameState.openActions(points: Boolean): List<Action> {
     return out.distinct()
 }
 
+/** APP-286: why the active model cannot Charge an enemy it sees within 12", in the order they are told. */
+enum class ChargeBlock { MOVED, SHOT, ENGAGED, IN_THE_WAY, NO_WAY, RULE }
+
+/**
+ * APP-286: each enemy the active model sees within 12" that [legal] (its [legalActions]) offers no Charge at, and why, by the tests [legalActions] makes (Rulebook p.17, p.18).
+ * Empty after a Charge, in a Command and when the Activation is over.
+ */
+fun GameState.chargeBlocks(legal: List<Action> = legalActions()): Map<Int, ChargeBlock> {
+    val m = active ?: return emptyMap()
+    if (act.ended || !m.alive || m.inside || act.charged || act.command != null) return emptyMap()
+    val can = legal.filterIsInstance<Action.Charge>().mapTo(HashSet()) { it.targetId }
+    return enemiesOf(m).filter { it.id !in can && !it.hidden && within(m, it, 12) && sees(m, it) }.associate { e ->
+        e.id to when {
+            act.movedOrCharged -> ChargeBlock.MOVED
+            act.shotNonAssault -> ChargeBlock.SHOT
+            held(m) -> ChargeBlock.ENGAGED
+            chargePlan(m, e) != null -> ChargeBlock.RULE
+            interposers(m, e).any { it.id in can } -> ChargeBlock.IN_THE_WAY   // the reason names it as the one to charge, so it must be one that can be
+            else -> ChargeBlock.NO_WAY
+        }
+    }
+}
+
 internal fun GameState.possessedNow(m: ModelState, engaged: Boolean = enemiesOf(m).any { near(it, m) }) =
     "injury-possessed" in m.def.abilities && !engaged && act.taken == 0 && !act.movedOrCharged && !act.dashed && !act.shot && !act.fought
 /** Ends 3" or more from where [m] stands, so the way there can begin with 3" in a straight line. */

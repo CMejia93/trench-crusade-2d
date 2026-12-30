@@ -103,12 +103,22 @@ internal fun inTheWay(g: GameState, id: Int): InTheWay? = runCatching {
     if (a == null || foe == null) null else if (g.smokeHides(a, foe)) InTheWay.SMOKE else if (g.partsHide(a, foe)) InTheWay.PARTS else null
 }.getOrNull()
 
-/** Why the enemy [m], tapped while choosing a target of [t], cannot be taken: out of sight ([way]: only because of that), out of every ranged weapon's range, or no attack at it. */
-internal fun whyNotTarget(t: Targeting, m: ModelView, view: ViewState, board: Board, way: InTheWay? = null): String {
+/** APP-286: why no Charge can be taken: the reason of the nearest enemy that cannot be charged; null when there is none in sight within 12". */
+internal fun whyNoCharge(p: Prompt.PickAction, view: ViewState, board: Board): String? {
+    val me = view.model(p.active.id)
+    return p.blockedCharges.minByOrNull { (id, _) -> view.model(id)?.let { m -> me?.let { Targeting.gap(it, m, board) } } ?: Double.MAX_VALUE }?.value
+}
+
+/** How far a Charge can be declared (Rulebook p.18), inches. */
+private const val CHARGE_RANGE = 12
+
+/** Why the enemy [m], tapped while choosing a target of [t], cannot be taken: out of sight ([way]: only because of that), out of every ranged weapon's range (or of a Charge's 12"), a Charge blocked ([blocked], APP-286), or no attack at it. */
+internal fun whyNotTarget(t: Targeting, m: ModelView, view: ViewState, board: Board, way: InTheWay? = null, blocked: Map<Int, String> = emptyMap()): String {
     if (view.coverMarks[m.id]?.sees != true) return Tr.t(when (way) { InTheWay.SMOKE -> "ui.target.smoke"; InTheWay.PARTS -> "ui.target.parts"; null -> "ui.target.noSight" })
     val me = view.activeId?.let { view.model(it) }
-    val range = me?.weaponInfo?.mapNotNull { it.second }?.maxOrNull()
-    if (t.kind != TargetKind.ATTACKS || me == null || range == null) return Tr.t("ui.map.note.noAttack")
+    if (t.kind == TargetKind.CHARGE) blocked[m.id]?.let { return it }
+    val range = if (t.kind == TargetKind.CHARGE) CHARGE_RANGE else me?.weaponInfo?.mapNotNull { it.second }?.maxOrNull()
+    if (t.kind != TargetKind.ATTACKS && t.kind != TargetKind.CHARGE || me == null || range == null) return Tr.t("ui.map.note.noAttack")
     val gap = Targeting.gap(me, m, board)
     return if (gap > range) Tr.t("ui.target.outOfRange", "d" to Tr.num(kotlin.math.round(gap * 10) / 10), "range" to range) else Tr.t("ui.map.note.noAttack")
 }
@@ -303,7 +313,7 @@ internal fun wayVerb(w: TargetWay): String = when (w.action) {
 private fun optionIcon(a: Action): String = when (a) { is Action.Shoot -> ActCat.Shoot.icon; is Action.Fight -> ActCat.Fight.icon; else -> ActCat.Charge.icon }
 
 private fun wayName(w: TargetWay, caster: ModelState?): String {
-    w.option?.let { o -> return "${optionIcon(o.action)} ${o.weapon ?: o.label}" + if (o.diving) " · ${Tr.t("ui.game.dive")}" else "" }
+    w.option?.let { o -> return "${optionIcon(o.action)} ${o.weapon ?: if (o.action is Action.Charge) ActCat.Charge.title else o.label}" + if (o.diving) " · ${Tr.t("ui.game.dive")}" else "" }
     w.cast?.let { c -> return if (c.notSimulated != null) "✕ ${c.label}" else "${ActCat.Cast.icon} ${spellName(c.action.spell)}" + cost(c.cost, caster) }
     w.point?.let { p -> return "◎ ${p.name}" + cost(p.sin, caster) }
     return "✔"

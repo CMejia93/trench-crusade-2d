@@ -83,6 +83,7 @@ import tc.engine.sim.castLabel
 import tc.engine.sim.spellMoveCells
 import tc.engine.sim.chargeOdds
 import tc.engine.sim.chargeSplit
+import tc.engine.sim.chargeBlocks
 import tc.engine.sim.chargePlan
 import tc.engine.sim.chargeTests
 import tc.engine.sim.climbs
@@ -670,6 +671,8 @@ class SeatOptions {
          * [InteractiveSession.endActivation] closes the order only. Null in an Activation.
          */
         val command: Command? = null, val commandRule: String? = null,
+        /** APP-286: the enemies in sight within 12" that cannot be Charged now, each with the reason in words. */
+        val blockedCharges: Map<Int, String> = emptyMap(),
     ) : Prompt
     /**
      * SIM-15, Puppet Master: [by] of yours may move [target] up to [rolled]" in a straight line to one of [options]; [suggested] is the automatic pick
@@ -2108,6 +2111,15 @@ class InteractiveSession(
     }
 
     /** A point shot or Rend the World at a point (SIM-10): legal by the engine's own checks, as `applyAction` makes them. */
+    /** APP-286: the reasons of [Prompt.PickAction.blockedCharges] in words. */
+    private fun chargeBlockText(b: tc.engine.sim.ChargeBlock): String = when (b) {
+        tc.engine.sim.ChargeBlock.MOVED -> Tr.t("prompt.charge_moved")
+        tc.engine.sim.ChargeBlock.SHOT -> Tr.t("prompt.charge_shot")
+        tc.engine.sim.ChargeBlock.ENGAGED -> Tr.t("prompt.charge_engaged")
+        tc.engine.sim.ChargeBlock.IN_THE_WAY -> Tr.t("prompt.charge_in_the_way")
+        tc.engine.sim.ChargeBlock.NO_WAY -> Tr.t("prompt.charge_no_way")
+        tc.engine.sim.ChargeBlock.RULE -> Tr.t("prompt.charge_rule")
+    }
     /** MOVE-13: the reasons of [PickAction.blockedClimbs] in words. */
     private fun climbBlockText(b: Map<Pos, tc.engine.sim.ClimbBlock>): Map<Pos, String> = b.mapValues { (_, r) ->
         Tr.t(if (r == tc.engine.sim.ClimbBlock.ROOM) "prompt.climb_blocked_room" else "prompt.climb_blocked_movement")
@@ -2521,7 +2533,7 @@ class InteractiveSession(
             val entry = nanoTime()
             val m = g.active!!
             fun opt(a: Action, label: String, w: WeaponDef?, t: ModelState?, charged: Boolean = m.chargedThisTurn, dive: Boolean = false): Option {
-                if (w == null || t == null) return Option(a, label, null)
+                if (w == null || t == null) return Option(a, label, null, t?.id)   // APP-286: a Charge with no Melee Weapon still has its target
                 val d = dive || (m.divingBonus && w.kind == tc.engine.data.WeaponKind.MELEE)
                 val ctx = g.attackContext(m, w, t, charged = charged, dive = d)
                 val (r, o) = g.cache.get(ctx)
@@ -2592,7 +2604,8 @@ class InteractiveSession(
                 blockedClimbs = blocked, dashBlockedClimbs = dashBlocked, blockedCasts = blockedCasts,
                 reach = reachView(g, m, moves, dashes, retreats, blocked, dashBlocked),
                 ranges = g.gunsReady().map { (w, r) -> g.batteryOf(w).let { b -> WeaponRange(w.id, if (b != null) Tr.t("prompt.gun_battery") else Names.shown(w.name), r, b?.centre) } },
-                command = g.act.command, commandRule = g.act.commandRule.takeIf { g.act.command != null })
+                command = g.act.command, commandRule = g.act.commandRule.takeIf { g.act.command != null },
+                blockedCharges = g.chargeBlocks(legal).mapValues { (_, b) -> chargeBlockText(b) })
             timing?.let { t -> t.promptBuild = msSince(entry); settle(); t.toNextPrompt = msSince(answeredAt); timings.add(t); while (timings.size > 20) timings.removeAt(0) }
             timing = null
             val a = ask(pick) { it is Action && (it in legal || pointLegal(g, m, it)) } as Action
