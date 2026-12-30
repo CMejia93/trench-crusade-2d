@@ -186,7 +186,7 @@ private fun GameState.undoTargets(m: ModelState): List<Pos> =
 
 /** The Rend the World ACTION is open to `m` now (Spear of Apollyon, Wrath p.38): instead of a Fight ACTION, with Sin Markers on the warband to remove. */
 fun GameState.canRend(m: ModelState): Boolean =
-    !act.fought && !act.shotNonAssault && m.status == Status.ACTIVE && data.weaponsOf(m.def).any { it.id == "spear-of-apollyon" } && friendlySin(m) > 0
+    !act.fought && !fightBegun(m) && m.status == Status.ACTIVE && data.weaponsOf(m.def).any { it.id == "spear-of-apollyon" } && friendlySin(m) > 0
 
 /**
  * Why the active model `m` cannot take Rend the World at the point `at` (null when it can). Court p.38: "a straight line 1mm wide and up to 12" long
@@ -395,7 +395,7 @@ private fun GameState.specialOptions(m: ModelState): List<Action.Cast> {
     if (act.suckOpen && m.status == Status.ACTIVE) enemiesOf(m).filter { near(m, it) }.forEach { add(SUCKED_DRY, it.id) }
     if (hasKit(m, "piston-legs") && !act.fought && m.status == Status.ACTIVE) enemiesOf(m).filter { it.onTable && it.status == Status.DOWN && near(m, it) && it.def.baseMm <= 32 }.forEach { add("grind-to-dust", it.id) }
     if ("elemental-change" in ab && m.element != null) listOf("FIRE", "GAS", "SHRAPNEL").filter { it != m.element }.forEach { add("elemental-change", -1, it) }
-    if (!act.fought && data.weaponsOf(m.def).any { it.id == "torture-instrument" } && ("DEMONIC" in m.def.keywords || "mutual-satisfaction" in m.def.abilities))
+    if (!act.fought && !fightBegun(m) && data.weaponsOf(m.def).any { it.id == "torture-instrument" } && ("DEMONIC" in m.def.keywords || "mutual-satisfaction" in m.def.abilities))
         alliesOf(m).filter { near(it, m) && "DEMONIC" !in it.def.keywords && (it.status == Status.ACTIVE || gruesome(it)) }.forEach { add("torture", it.id) }
     if (data.gearOf(m.def).any { it.id == "chthonic-vessel" } && "chthonic-vessel" !in m.usedUp) add("break-vessel")
     // Altar of Torment: a DEMONIC model (or a Wretched with Mutual Satisfaction) within 1" of an Altar holding a Tortured model may Wrack it with Pain; a Wretched may Submit to an empty one.
@@ -660,7 +660,7 @@ internal fun GameState.detonate(m: ModelState, rng: Rng) {
  * the highest to the dearest enemies, the rest to friends. Each result is that many Blood Markers next to its model.
  */
 private fun GameState.rendTheWorld(m: ModelState, a: Action.Cast, rng: Rng) {
-    act.fought = true
+    act.fought = true; act.stoodIn = true
     val end = a.cmdCell()
     val touched = lineTouches(m, end)
     val n = minOf(a.cmd.substringAfter(':').toInt(), friendlySin(m), touched.size)
@@ -952,7 +952,7 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
         }
         "elemental-change" -> if (riskySuccess(m, rng, actionRoll(m, a)!!.net, "ELEMENTAL CHANGE")) { m.element = a.cmd; note(Tr.t("log.specials.changes_its_element_to", "m" to name(m), "cmd" to a.cmd)) } else endAct(EndReason.RISKY_FAILED, "ELEMENTAL CHANGE")
         "torture" -> {
-            act.fought = true
+            act.fought = true; act.stoodIn = true
             val td = testDice(m, actionRoll(m, a)!!.net, false, "TORTURE")
             val tdm = taediumSwap(m, "TORTURE", td)
             val rolled = successDice(m.side, td, rng)

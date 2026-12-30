@@ -59,7 +59,7 @@ fun GameState.fightOffHand(a: ModelState, w: WeaponDef): Boolean =
  * of them (even an AUTOMATIC one), one after the other.
  */
 internal fun GameState.extraArm(m: ModelState) = "formula-human-hands" in m.def.gear && "formula-additional-arm" in m.def.gear
-private fun GameState.armMelee(m: ModelState) = extraArm(m) && meleeWeapons(m).size > 1
+internal fun GameState.armMelee(m: ModelState) = extraArm(m) && meleeWeapons(m).size > 1
 private fun GameState.armRanged(m: ModelState) = extraArm(m) && rangedWeapons(m).count { "GRENADE" !in it.tags } > 1
 /** May `w` be fired as the second weapon of the Shoot ACTION just taken? */
 internal fun GameState.secondGun(m: ModelState, w: WeaponDef) = act.shootOpen && act.shots == 1 && (armRanged(m) && w.id != act.lastShot && "GRENADE" !in w.tags || twinPistols(m, w))

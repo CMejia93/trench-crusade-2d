@@ -480,6 +480,15 @@ fun GameState.resumePair(): Boolean {
 }
 
 // ---------- legal actions ----------
+/** RULES-40: the Activation has had a Fight that closes the Shoot (Rulebook p.17): a blow struck, or the Fight ACTION used and not given up for Torture or Rend the World. */
+internal fun GameState.foughtForShoot() = act.fightWeapons.isNotEmpty() || (act.fought && !act.stoodIn)
+
+/**
+ * A Fight ACTION has begun, so no other ACTION takes its place. A model with one Fight ACTION per weapon (Annihilator, an Additional Arm) may still
+ * give up the ones it has left.
+ */
+internal fun GameState.fightBegun(m: ModelState) = act.fightWeapons.isNotEmpty() && "annihilator" !in m.def.abilities && !armMelee(m)
+
 /** The ranged weapons [m] carries that its Activation still lets it Shoot with, whoever is in range; [engaged]: an enemy is within 1" of it. */
 internal fun GameState.openGuns(m: ModelState, engaged: Boolean): List<WeaponDef> =
     // Vengeful Scripture (Spoken) may target an enemy within 1".
@@ -489,7 +498,7 @@ internal fun GameState.openGuns(m: ModelState, engaged: Boolean): List<WeaponDef
             act.shot && !("QUICK BURSTS" in w.tags && w.id == act.lastShot && act.shots < 2) && !secondGun(m, w) -> false
             w.id in m.usedUp -> false
             (act.movedOrCharged || act.dashed) && isHeavy(m, w) -> false
-            (act.charged || act.fought) && !isAssault(w) -> false   // only an ASSAULT weapon can Shoot after a Charge or Fight ACTION
+            (act.charged || foughtForShoot()) && !isAssault(w) -> false   // only an ASSAULT weapon can Shoot after a Charge or Fight ACTION
             else -> true
         }
     }

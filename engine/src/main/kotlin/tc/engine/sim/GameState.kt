@@ -190,6 +190,8 @@ class ActivationFlags {
     var shotNonAssault = false
     var heavyShot = false
     var fought = false
+    /** RULES-40: the Fight ACTION was given up for another one (Torture, Court p.9; Rend the World, p.38): no Fight follows, but it is not a Fight for the Shoot limit (Rulebook p.17). */
+    var stoodIn = false
     var standingUp = false
     var dashed = false
     /** Multi-step movement (human seat): hundredths of an inch of the Move / the Dash still unspent, and whether that ACTION is still open. */

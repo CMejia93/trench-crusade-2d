@@ -99,7 +99,7 @@ fun GameState.batteriesInReach(m: ModelState): List<WeaponDef> {
 }
 /** [batteriesInReach] for the active model now: it has not shot, fought or moved in this Activation ("as long as the friendly model does not move as part of the same Activation"). */
 internal fun GameState.batteryGuns(m: ModelState): List<WeaponDef> =
-    if (act.shot || act.movedOrCharged || act.charged || act.dashed || act.fought) emptyList() else batteriesInReach(m)
+    if (act.shot || act.movedOrCharged || act.charged || act.dashed || foughtForShoot()) emptyList() else batteriesInReach(m)
 
 // ---------- Reposition! (Sultanate p.21) ----------
 /**
