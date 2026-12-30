@@ -68,7 +68,6 @@ import tc.engine.i18n.Tr
 import tc.engine.roster.ForcePick
 import tc.engine.roster.Roster
 import tc.engine.roster.Rosters
-import tc.engine.roster.Templates
 import tc.engine.sim.Personality
 import tc.engine.sim.Scenario
 
@@ -88,18 +87,20 @@ internal fun CampaignScreen(onBack: () -> Unit, onStart: (NewMatch) -> Unit) {
     val device = rememberDevice()
     var making by remember { mutableStateOf(false) }
     var open by remember { mutableStateOf(Holder.campaign) }
+    var warbands by remember { mutableStateOf(false) }
     fun show(id: String?) { open = id; Holder.campaign = id }
     val version = CampaignStore.version
     val c = remember(open, version) { open?.let { CampaignStore.get(device, it) } }
     when {
         c != null -> CampScreen(c, { show(null) }, onStart)
         making -> NewCampaign({ making = false }) { making = false; if (CampaignStore.save(device, it)) show(it.id) else device.toast(Tr.t("ui.saves.noRoom"), long = true) }
-        else -> CampaignList(remember(version) { CampaignStore.all(device) }, onBack, { show(it) }) { making = true }
+        warbands -> BuilderScreen(null, { warbands = false }, {}, campaign = true)
+        else -> CampaignList(remember(version) { CampaignStore.all(device) }, onBack, { show(it) }, { warbands = true }) { making = true }
     }
 }
 
 @Composable
-private fun CampaignList(all: List<Campaign>, onBack: () -> Unit, onOpen: (String) -> Unit, onNew: () -> Unit) {
+private fun CampaignList(all: List<Campaign>, onBack: () -> Unit, onOpen: (String) -> Unit, onWarbands: () -> Unit, onNew: () -> Unit) {
     val device = rememberDevice()
     var deleting by remember { mutableStateOf<Campaign?>(null) }
     ScreenFrame(Tr.t("ui.menu.campaign"), onBack) {
@@ -116,7 +117,10 @@ private fun CampaignList(all: List<Campaign>, onBack: () -> Unit, onOpen: (Strin
                 }
             }
         }
-        TacticalButton(Tr.t("ui.campaign.new"), onNew, Modifier.fillMaxWidth().padding(16.dp).testTag("campaign.new"), enabled = all.size < CampaignStore.MAX)
+        Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TacticalButton(Tr.t("ui.campaign.warbands"), onWarbands, Modifier.weight(1f).testTag("campaign.warbands"), filled = false)
+            TacticalButton(Tr.t("ui.campaign.new"), onNew, Modifier.weight(1f).testTag("campaign.new"), enabled = all.size < CampaignStore.MAX)
+        }
     }
     deleting?.let { c ->
         AlertDialog(
@@ -135,29 +139,34 @@ private fun progress(c: Campaign): String =
 @Composable
 private fun NewCampaign(onBack: () -> Unit, onDone: (Campaign) -> Unit) {
     val device = rememberDevice(); val data = Holder.data
-    val own = remember { RosterStore.all(device) }
-    val templates = remember { Templates.all(data).filter { it.category == Campaigns.START }.map { it.roster() } }
-    val problems = remember { HashMap<String, String?>() }
-    // ducats and Glory of a campaign start: 700 and none (Rulebook p.42)
-    fun problem(r: Roster) = problems.getOrPut(r.name) { runCatching { Rosters.validate(data, r.copy(budget = Campaigns.START, glory = 0)).firstOrNull { it.severity == tc.engine.roster.Severity.ERROR }?.text }.getOrElse { it.message } }
-    var faction by remember { mutableStateOf<String?>(null) }
+    var approved by remember { mutableStateOf(CampaignRosters.all(device)) }
+    var building by remember { mutableStateOf(false) }
     var pick by remember { mutableStateOf<Roster?>(null) }
     var patron by remember { mutableStateOf<String?>(null) }
     var length by remember { mutableStateOf(12) }
-    val factions = remember { templates.mapNotNull { factionOf(data, it) }.distinct().sortedBy { factionName(it) } }
+    fun patrons(r: Roster) = patronsFor(data, r.models.keys.map { data.model(it) }, r.variant)
+    // back from the campaign's list: what was built, brought or changed there is picked
+    fun back() {
+        val now = CampaignRosters.all(device)
+        pick = (now.firstOrNull { it !in approved } ?: now.firstOrNull { it == pick })?.takeIf { whyNotCampaign(data, it) == null }
+        if (pick?.let { r -> patrons(r).none { it.id == patron } } != false) patron = null
+        approved = now; building = false
+    }
+    val scroll = rememberScrollState()
+    if (building) { BuilderScreen(Tr.t("ui.campaign.new"), ::back, ::back, campaign = true); return }
     ScreenFrame(Tr.t("ui.campaign.new"), onBack) {
-        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).testTag("campaign.setup"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll).padding(horizontal = 16.dp).testTag("campaign.setup"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(Tr.t("ui.campaign.new.note"), color = P.ash, fontSize = 13.sp)
-            ChoiceBox(Tr.t("ui.campaign.faction"), faction?.let { factionName(it) } ?: Tr.t("ui.builder.chooseFaction"), factions.map { Choice(it, factionName(it), selected = it == faction) }, { faction = it; pick = null; patron = null }, Modifier.fillMaxWidth().testTag("campaign.faction"))
-            val lists = remember(faction) { faction?.let { f -> own.filter { factionOf(data, it) == f }.map { it to problem(it) } + templates.filter { factionOf(data, it) == f }.map { it to null } }.orEmpty() }
-            ChoiceBox(Tr.t("ui.campaign.warband"), pick?.name?.removePrefix(Templates.PREFIX) ?: Tr.t("ui.setup.pickMine"), lists.map { (r, why) ->
-                Choice(r, r.name.removePrefix(Templates.PREFIX), note = priceText(Rosters.cost(data, r), Rosters.gloryCost(data, r)) + " · " + Tr.n("ui.n.model", r.size), enabled = why == null, reason = why?.let { "✖ $it" }, selected = r == pick)
-            }, { pick = it; patron = null }, Modifier.fillMaxWidth().testTag("campaign.warband"), enabled = faction != null)
+            for (r in approved) {
+                val why = remember(r) { whyNotCampaign(data, r) }
+                CampaignCard(data, r, why, selected = r == pick, onClick = { if (pick != r) { pick = r; patron = null } })
+            }
+            TacticalButton(Tr.t("ui.campaign.build"), { building = true }, Modifier.fillMaxWidth().testTag("campaign.build"), filled = false)
             pick?.let { r ->
-                val patrons = remember(r) { patronsFor(data, r.models.keys.map { data.model(it) }, r.variant) }
+                val allowed = remember(r) { patrons(r) }
                 Label(Tr.t("ui.campaign.patron"))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    for (p in patrons) Chip(patronName(p.id), patron == p.id, { patron = p.id }, modifier0 = Modifier.testTag("campaign.patron"))
+                    for (p in allowed) Chip(patronName(p.id), patron == p.id, { patron = p.id }, modifier0 = Modifier.testTag("campaign.patron"))
                 }
             }
             Label(Tr.t("ui.campaign.length"))
@@ -166,7 +175,7 @@ private fun NewCampaign(onBack: () -> Unit, onDone: (Campaign) -> Unit) {
         val r = pick
         TacticalButton(Tr.t("ui.campaign.begin"), {
             val now = kotlin.time.Clock.System.now().toEpochMilliseconds()
-            onDone(Rounds.create(data, "c$now", kotlin.random.Random.nextLong(), r!!.copy(name = r.name.removePrefix(Templates.PREFIX)), patron, length))
+            onDone(Rounds.create(data, "c$now", kotlin.random.Random.nextLong(), r!!, patron, length))
         }, Modifier.fillMaxWidth().padding(16.dp).testTag("campaign.begin"), enabled = r != null && patron != null)
     }
 }

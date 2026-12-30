@@ -16,6 +16,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import tc.engine.i18n.Tr
 import tc.engine.roster.Format
 import tc.engine.roster.Roster
 import tc.engine.roster.Templates
@@ -40,6 +41,16 @@ class BuilderFormatTest {
         tap("🌙")
         assertTrue(shows("0 / 800 ◈"))
         assertTrue(shows("0 / 6 ☼"))
+    }
+
+    /** BUILDER-34: the campaign's editor has one format and no way to change it. */
+    @Test fun aFixedFormatHasNoChipsAndItsOwnDucats() {
+        rule.setContent { TcTheme { WarbandEditor(null, "Sultanate", Format.F900, "Save", {}, { _, _ -> }, fixed = Format.F700) } }
+        assertTrue(shows("0 / 700 ◈"))
+        assertTrue(shows("0 / 0 ☼"))
+        for (chip in Format.entries.map { it.label } + Tr.t("ui.builder.formatCustom")) rule.onNodeWithText(chip).assertDoesNotExist()
+        rule.onNodeWithTag("ducats-more").assertDoesNotExist()
+        rule.onNodeWithTag("glory-more").assertDoesNotExist()
     }
 
     @Test fun flexTradesGloryForDucatsToBothEnds() {

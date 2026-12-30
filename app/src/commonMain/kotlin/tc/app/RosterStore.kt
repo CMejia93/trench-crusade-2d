@@ -10,15 +10,17 @@ import kotlinx.serialization.json.put
 import tc.engine.roster.Roster
 import tc.engine.roster.Rosters
 
-/** Saved warbands, kept as one JSON list in the device's saved values "rosters" (Android's private preferences, a browser's local storage). */
-internal object RosterStore {
-    private const val KEY = "list"
+/** A list of saved warbands, kept as one JSON list in the device's saved values [prefs] (Android's private preferences, a browser's local storage). */
+internal open class RosterShelf(private val prefs: String) {
+    fun all(d: Device): List<Roster> = Rosters.fromJson(d.prefs(prefs).string("list") ?: "[]").sortedBy { it.name.lowercase() }
 
-    fun all(d: Device): List<Roster> = Rosters.fromJson(d.prefs("rosters").string(KEY) ?: "[]").sortedBy { it.name.lowercase() }
-    /** What every lobby picks from (match setup, simulator, quick match): the saved warbands plus the samples no saved one shadows by name. */
-    fun pool(d: Device): List<Roster> { val saved = all(d); return saved + SAMPLE_WARBANDS.filter { s -> saved.none { it.name == s.name } } }
+    private fun write(d: Device, list: List<Roster>) = d.prefs(prefs).put("list", Rosters.toJson(list))
 
-    private fun write(d: Device, list: List<Roster>) = d.prefs("rosters").put(KEY, Rosters.toJson(list))
+    /** [name], or "name 2", "name 3" and so on while a saved warband has it (case apart). */
+    fun freeName(d: Device, name: String): String {
+        val taken = all(d).mapTo(HashSet()) { it.name.lowercase() }
+        return if (name.lowercase() !in taken) name else generateSequence(2) { it + 1 }.map { "$name $it" }.first { it.lowercase() !in taken }
+    }
 
     /** Saves under the roster's name, replacing a roster of the same name. */
     fun save(d: Device, r: Roster) = write(d, all(d).filter { !it.name.equals(r.name, ignoreCase = true) } + r)
@@ -31,6 +33,18 @@ internal object RosterStore {
         incoming.forEach { save(d, it) }
         return incoming.size
     }
+}
+
+/** The Builder's warbands. */
+internal object RosterStore : RosterShelf("rosters") {
+    /** What every lobby picks from (match setup, simulator, quick match): the saved warbands plus the samples no saved one shadows by name. */
+    fun pool(d: Device): List<Roster> { val saved = all(d); return saved + SAMPLE_WARBANDS.filter { s -> saved.none { it.name == s.name } } }
+}
+
+/** BUILDER-34: the warbands approved for the campaign, apart from the Builder's: what is done in one list leaves the other as it was. */
+internal object CampaignRosters : RosterShelf("campaign-rosters") {
+    /** A copy of the Builder's [r] under a free name. */
+    fun bring(d: Device, r: Roster): Roster = r.copy(name = freeName(d, r.name)).also { save(d, it) }
 }
 
 /** A named model configuration ("Praetor + Blind Rage") that can be added to any warband of that faction. One name per variant id. */
