@@ -57,3 +57,20 @@ APP-294 puts the questions in the action bar's place too: at the bottom in portr
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-30T18:16:32-05:00 | 2026-12-30T18:39:42-05:00 | 23m | 5a52ffd3 | done |
+
+Started 2026-12-30T18:16:32-05:00 · Resolved 2026-12-30T18:39:42-05:00 · Elapsed 23m · Active 23m (APP-294 and APP-293 together)
+
+## Outcome (2026-12-30)
+
+**Intent.** In portrait the notifications use the action bar's space, which is empty while they show.
+
+**Applied solution.** With no menu at the bottom the note stands over the bottom row at the grid's width (three lines at most, 13 sp); with a menu (units, targets, a placement, a question) it keeps to the bottom row's centre. An action is framed with that band kept, the Eye view's plate stays over a note that is up, and "Your choice" shows beside a note that is up. Commit 5a52ffd3.
+
+**Different from the plan.** One pull request and one commit with APP-294.
+
+**Checked.** App tests (660) and the web build; on the web page in portrait, the opponent's turn.
+
+**Left out.** Some tests the plan lists: TEST-29 (finding).
+
+**Phone test.** 07 smoke steps 14 and 15, and step 1 of the test at "APP-236".

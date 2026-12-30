@@ -60,3 +60,20 @@ Commit: `APP: APP-294 the questions are on the menus' side, at the right or at t
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-30T18:16:32-05:00 | 2026-12-30T18:39:42-05:00 | 23m | 5a52ffd3 | done |
+
+Started 2026-12-30T18:16:32-05:00 · Resolved 2026-12-30T18:39:42-05:00 · Elapsed 23m · Active 23m (APP-294 and APP-293 together)
+
+## Outcome (2026-12-30)
+
+**Intent.** A question of the match (Blood Markers on an injury, Evade, who goes first...) is answered on the menus' side, where the other choices are.
+
+**Applied solution.** The question is its own `HudSlide` in the action bar's place (at the right, `grid.side` wide and as high as the panel; in portrait over the bottom row, at most `questionMax`). The information's side keeps the dice, the odds and the summary; in portrait, beside a question, the dice or else one of the others. A new question takes no touch for `GUARD_MS` (370 ms). Commit 5a52ffd3.
+
+**Different from the plan.** One pull request and one commit with APP-293 (the same lines of `GameScreen.kt`).
+
+**Checked.** App tests (660) and the web build; on the web page Game Over in portrait and landscape, 2D and 3D. No injury question or Blood Markers question was reached on the web page: the layout tests cover the injury question.
+
+**Left out.** Some tests the plan lists: TEST-29 (finding).
+
+**Phone test.** 07 smoke step 9, "APP-180" step and "APP-184" step 3.
