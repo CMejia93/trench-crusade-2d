@@ -67,9 +67,9 @@ object CameraFocus {
 
     /**
      * APP-253: whether the camera goes to the model of a [Prompt.PickAction]: once as its Activation starts ([now], its number and its model, is not the
-     * [last] one), so it is free from then on (APP-237); not when it stands on that model already ([locked]: the unit you had selected).
+     * [last] one), so it is free from then on (APP-237). Also to a unit it stood on before (APP-291): if that is in the middle still, nothing moves.
      */
-    fun starts(now: Pair<Int, Int>, last: Pair<Int, Int>?, locked: Int?): Boolean = now != last && now.second != locked
+    fun starts(now: Pair<Int, Int>, last: Pair<Int, Int>?): Boolean = now != last
 
     /**
      * Whether the camera goes to [prompt]'s model: a decision of another kind than the [last] question asked, or the choice of a model to activate

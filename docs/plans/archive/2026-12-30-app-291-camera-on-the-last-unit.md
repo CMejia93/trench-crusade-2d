@@ -44,3 +44,12 @@ Commit: `APP: APP-291 the camera centres on the last unit left to activate`
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | Dec 30 1:00 PM | 1:30 PM | 30m | 73200744 | Done. Stale check: no drift in the named code. |
+
+## Outcome (2026-12-30)
+- **Intent:** your last unit left to activate is brought to the middle once, as a unit you activate.
+- **Applied:** every Activation of yours that starts uses `pick` (your zoom), and `CameraFocus.starts` no longer skips the unit the camera stood on. 73200744; three new tests in `CameraFirstTest`.
+- **Cause found:** in 2D the new tests showed the last unit already centred before the fix, also with animations running; only the zoom was changed (cause 3). The skip for a unit the camera stood on (cause 1) was found by reading, not reproduced. So the reported "not centred" was not reproduced.
+- **3D, after the fix (emulator, portrait):** the last unit, following an opponent Activation, was in the middle. Not looked at: before the fix, landscape, and a last unit following one of yours.
+- **Left out:** nothing.
+- **Phone test:** 07 step 16.

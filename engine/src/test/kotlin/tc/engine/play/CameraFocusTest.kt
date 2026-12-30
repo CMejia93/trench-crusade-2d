@@ -15,11 +15,10 @@ class CameraFocusTest {
     private val a = state(1); private val b = state(2); private val c = state(3); private val foe = state(11)
     private fun mv(m: ModelState, x: Int, y: Int) = ModelView(m.id, 'A', "m${m.id}", m.id < 10, Pos(x, y), Status.ACTIVE, 0, 6, false, 10)
     private val view = ViewState.EMPTY.copy(models = listOf(mv(a, 2, 2), mv(b, 20, 20), mv(c, 10, 2), mv(foe, 15, 15)))
-    /** APP-253: once at the start of an Activation of yours, not again until the next, and not when the camera is on that unit already. */
+    /** APP-253, APP-291: once at the start of an Activation of yours, not again until the next. */
     @Test fun `the camera goes to the next active model once`() {
-        assertEquals(true, CameraFocus.starts(4 to 1, null, null)); assertEquals(true, CameraFocus.starts(6 to 2, 4 to 1, 1))
-        assertEquals(false, CameraFocus.starts(4 to 1, 4 to 1, null), "you look round the table"); assertEquals(true, CameraFocus.starts(9 to 1, 4 to 1, null), "the next Turn")
-        assertEquals(false, CameraFocus.starts(6 to 2, 4 to 1, 2), "the unit you had selected")
+        assertEquals(true, CameraFocus.starts(4 to 1, null)); assertEquals(true, CameraFocus.starts(6 to 2, 4 to 1))
+        assertEquals(false, CameraFocus.starts(4 to 1, 4 to 1), "you look round the table"); assertEquals(true, CameraFocus.starts(9 to 1, 4 to 1), "the next Turn")
     }
     private fun at(p: Prompt, x: Double = 0.0, y: Double = 0.0) = CameraFocus.focusOf(p, view, x, y)
 
