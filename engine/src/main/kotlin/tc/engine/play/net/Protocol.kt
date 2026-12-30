@@ -127,7 +127,7 @@ const val CLAIM_MS = 120_000L
     @Serializable data class View(val view: ViewState, val news: News, val deeds: List<Map<String, Int>>, val board: BoardDto? = null) : HostFrame
     /** What the seat sees now and, when it is the one asked, must answer, naming [promptId]. [blessNext], [blackHeartNext], [silverNext]: what is still set aside for its next roll.
      * [canUndo] (APP-117): the host would take an [ClientFrame.Undo] now. */
-    @Serializable data class Asked(val promptId: Int, val prompt: Prompt, val blessNext: Int = 0, val blackHeartNext: Boolean = false, val silverNext: Boolean = false, val canUndo: Boolean = false) : HostFrame
+    @Serializable data class Asked(val promptId: Int, val prompt: Prompt, val blessNext: Int = 0, val blackHeartNext: Boolean = false, val silverNext: Boolean = false, val canUndo: Boolean = false, val autoSuccess: Boolean = false, val pickDice: Boolean = false) : HostFrame
     /** An animation to play, with the view sent just before it; [watching]: the seat's prompt has closed. */
     @Serializable data class FxEvent(val fx: Fx, val watching: Boolean) : HostFrame
     @Serializable data class EndNoteEvent(val note: EndNote, val watching: Boolean) : HostFrame

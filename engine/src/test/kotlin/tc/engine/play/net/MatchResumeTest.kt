@@ -170,6 +170,7 @@ class MatchResumeTest : NetMatches() {
         for (x in m.clients) assertTrue(x.checkDice()!!.ok, "seat ${x.humanSide}")
         val field = RemoteSession::class.java.getDeclaredField("proof").also { it.isAccessible = true }; val p = field.get(c) as HostFrame.Proof
         fun fails(what: String, q: HostFrame.Proof) { field.set(c, q); val d = c.checkDice()!!; assertFalse(d.ok, what); assertEquals("This match's dice could not be verified.", d.text) }
+        fails("APP-281: dice a developer set", p.copy(played = p.played.copy(options = p.played.options.map { it.copy(pickDice = true) })))
         fails("another secret", p.copy(secret = FairDice.secret()))
         fails("another seed, by the other player's half", p.copy(nonces = p.nonces + (0 to "x")))
         fails("this player's half changed", p.copy(nonces = p.nonces + (1 to "x")))

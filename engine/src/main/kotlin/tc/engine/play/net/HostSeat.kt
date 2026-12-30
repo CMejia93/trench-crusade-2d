@@ -178,7 +178,7 @@ class HostSeat(
             sendView()
             val o = session.options(seat); val p = session.promptFor(seat)
             if (p is Prompt.GameOver && !solo) send(HostFrame.Proof(papers.secret, papers.nonces, Played(session)))
-            send(HostFrame.Asked(session.promptId, p, o.blessNext, o.blackHeartNext, o.silverNext, onUndo != null && session.canUndo))
+            send(HostFrame.Asked(session.promptId, p, o.blessNext, o.blackHeartNext, o.silverNext, onUndo != null && session.canUndo, o.autoSuccess, o.pickDice))
         }
     }
     override fun fx(fx: Fx) { synchronized(lock) { if (awaySince == null) { sendView(); send(HostFrame.FxEvent(fx, watching)) } } }

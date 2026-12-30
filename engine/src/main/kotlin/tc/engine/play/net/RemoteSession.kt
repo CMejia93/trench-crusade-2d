@@ -297,7 +297,7 @@ class RemoteSession private constructor(
             is HostFrame.View -> show(f)
             is HostFrame.Asked -> {
                 quiet = true
-                options.blessNext = f.blessNext; options.blackHeartNext = f.blackHeartNext; options.silverNext = f.silverNext
+                options.blessNext = f.blessNext; options.blackHeartNext = f.blackHeartNext; options.silverNext = f.silverNext; options.autoSuccess = f.autoSuccess; options.pickDice = f.pickDice
                 quiet = false
                 promptId = f.promptId; prompt = f.prompt; undoable = f.canUndo
                 send(ClientFrame.Ack(m.seq))

@@ -68,6 +68,22 @@ class SoloHostTest {
         assertEquals(SoloMatch.lines(local), SoloMatch.lines(b.d), "Undo after the end")
         b.end(); local.stopAndWait()
     }
+    @Test fun `APP-281 developer dice work through the Worker's host`() {
+        val a = Player().join()
+        var p = a.next()
+        a.d.autoSuccess = true; a.d.pickDice = true
+        var asked = false
+        for (i in 1..60) {
+            if (p is Prompt.PickDice) { asked = true; a.d.pickDice(p.rolled) } else a.bot.play(a.d, p, 0)
+            if (asked) break
+            p = a.next()
+        }
+        assertTrue(asked, "a roll was offered over the line")
+        a.next()
+        assertTrue(a.host.session!!.options(0).pickDice && a.d.autoSuccess && a.d.pickDice)
+        a.end()
+    }
+
     /** APP-269 (Court p.9): a Slavemaster's Move Command over the line, taken in two steps, and the match saved in the middle of it. */
     @Test fun `a commanded Move is answered over the line and a match saved during it plays again the same`() {
         val court = tc.engine.roster.Templates.rosters(data).first { r -> tc.engine.roster.Rosters.warband(data, r, "w").modelIds.let { ids -> ids.any { "slavemaster" in it } && ids.any { it.startsWith("yoke-fiend") } } }
