@@ -198,6 +198,11 @@ class TableRendererTest {
         // another choice on the way: it goes on from there
         r.setCut(HeightCut(1)); r.setCut(HeightCut(2)); g.finishWork(); g.refresh(30)
         assertEquals((2.02 * TableRenderer.INCH).toFloat(), g.ceiling()[0], 1e-6f)
+        // APP-280: no ceiling and a deck left out: that deck goes, and nothing is sliced
+        r.setCut(HeightCut.NONE); g.finishWork(); g.refresh(30); assertEquals(2, g.table().size)
+        r.setCut(HeightCut(null, b.decks.keys)); g.finishWork(); g.refresh(30)
+        assertEquals("the ground alone", 1, g.table().size); assertEquals(open[0], g.ceiling()[0])
+        r.setCut(HeightCut(2)); g.finishWork(); g.refresh(30)
         // a table that is new while it is cut comes cut
         fill(r, Board(20, 12, List(240) { if (it == 70) Terrain.WALL else Terrain.OPEN }, List(240) { if (it == 100) 4 else 0 })); g.refresh(); assertEquals(2, g.table().size)
         r.setCut(HeightCut(1)); r.destroy(); g.finishWork()
