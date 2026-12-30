@@ -543,6 +543,16 @@ internal fun HdBoardPane(
             "show" -> if (ride[0]?.done?.await() != false) frame(cam.shot, bands = latestInsets())
             // APP-101: the zoom and the turn stay
             "centre" -> if (lock == null && paneW > 0f && paneH > 0f) tc.centring(cam.at.x.toDouble(), cam.at.y.toDouble(), paneW.toDouble(), paneH.toDouble(), insets).let { glide(it.targetX, it.targetZ, it.zoom, 300) }
+            // APP-279: once, to the unit you selected, at your zoom unless the whole field shows; the turn stays
+            "pick" -> cam.picked?.let { m ->
+                if (ride[0]?.done?.await() == false) return@let
+                repeat(2) { androidx.compose.runtime.withFrameNanos { } }   // the unit's stats and the row have been laid out
+                if (paneW <= 0f || paneH <= 0f) return@let
+                val w = paneW.toDouble(); val h = paneH.toDouble(); val bands = latestInsets()
+                val z = if (tc.zoom >= CameraDirector.LOCK_ZOOM) tc.zoom else tc.framing(CameraDirector.forPrompt(m), w, h, bands).zoom
+                val c = tc.copy(zoom = z).centring(m.atX.toDouble(), m.atY.toDouble(), w, h, bands)
+                glide(c.targetX, c.targetZ, c.zoom, CameraDirector.LOCK_MS)
+            }
             "focus" -> view.models.firstOrNull { it.id == view.activeId }?.let { a -> frame(CameraDirector.forFocus(a, cam.radius)) }
             else -> {}
         }
