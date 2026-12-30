@@ -47,6 +47,13 @@ All in `app/src/commonMain/kotlin/tc/app/`.
 
 Commit: `APP: APP-293 in portrait the notifications take the action bar's place`
 
+## Amendment (2026-12-30, APP-294)
+APP-294 puts the questions in the action bar's place too: at the bottom in portrait. It runs first, and one thread can run both.
+- **A question is a menu, so it wins the place.** One more "Yes" case: a question is open while a note shows (Sound the Retreat at a Turn's start, after the end of an Activation). `menusH` counts the open question after APP-294, so step 1's `noteUp` needs no change.
+- **A folded question:** "Your choice" waits today until no note shows, as both use the bottom row's centre. With the note up that centre is free: show it when `note == null || noteUp`.
+- **Tests, more:** in portrait an open question and a note meet nowhere, the note in the bottom row; folding the question sends the note up and shows "Your choice"; opening it again brings the note down.
+- If this item is run first after all, nothing changes in its steps; APP-294 then adds these tests.
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
