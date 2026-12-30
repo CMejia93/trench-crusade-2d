@@ -126,6 +126,8 @@ class KeysTest {
         assertEquals(KeyCommand(Cmd.CANCEL), keyCommand(Key.Escape))
         assertEquals(listOf(KeyCommand(Cmd.HIGHER), KeyCommand(Cmd.LOWER)), listOf(keyCommand(Key.PageUp), keyCommand(Key.PageDown)))   // APP-246
         assertNull(keyCommand(Key.Y))
+        assertEquals("APP-282: the bar's 👁 and the full status", listOf(Cmd.LOOK, Cmd.INFO), listOf(Key.V, Key.I).map { keyCommand(it)?.cmd })
+        assertEquals("V" to null, barKey("eye") to barKey("info"))
     }
 
     /** APP-275: + and - go by the character: on a Spanish keyboard they are not where an English one has them. */

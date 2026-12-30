@@ -115,7 +115,7 @@ class TargetRowTest {
     /** Presses the action bar's button [id] (by its place: a narrow landscape bar drops labels). */
     private fun GameDriver.bar(id: String) {
         val p = prompt as Prompt.PickAction
-        tap("hud-barbtn", barButtonsFor(p, view, MoveCtl.OFF, info = true, switch = true, boosts = rollBoosts(p, view, blackHeartNext, blessNext)).indexOfFirst { it.id == id })
+        tap("hud-barbtn", barButtonsFor(p, view, MoveCtl.OFF, eye = true, switch = true, boosts = rollBoosts(p, view, blackHeartNext, blessNext)).indexOfFirst { it.id == id })
     }
 
     private val pieces = listOf("hud-top", "hud-camera", "hud-calc", "hud-score", "hud-turn", "hud-actionbar", "hud-prompt", "hud-sheet", "hud-note", "hud-stats", "hud-targets")
@@ -149,8 +149,8 @@ class TargetRowTest {
         val d = show { it.ordered(tc.engine.sim.Command.MOVE) }
         val p = d.prompt as Prompt.PickAction
         assertEquals(MoveCtl.MOVE, startCtl(p, null)); assertEquals(MoveCtl.OFF, startCtl(p.copy(command = null), null))
-        val bar = barButtonsFor(p, d.view, startCtl(p, null), info = true, switch = true)
-        assertEquals(listOf("info", "move", "end"), bar.map { it.id }); assertTrue(bar[1].selected); assertEquals("Done", bar[2].label)
+        val bar = barButtonsFor(p, d.view, startCtl(p, null), eye = true, switch = true)
+        assertEquals(listOf("eye", "move", "end"), bar.map { it.id }); assertTrue(bar[1].selected); assertEquals("Done", bar[2].label)
         assertFalse(shown("hud-targets")); assertTrue(shown("hud-command"))
         assertEquals("Slavemaster: ${d.view.model(p.active.id)!!.name} moves", commandText(p, d.view))
     }
@@ -399,7 +399,7 @@ class TargetRowTest {
         rule.setContent { TcTheme { GameScreen(d, onExit = {}, keep = keep) } }
         until("the bar") { shown("hud-actionbar") && keep.focus?.spot != null }
         val p = d.prompt as Prompt.PickAction
-        tap("hud-barbtn", barButtonsFor(p, d.view, MoveCtl.OFF, info = true, switch = true, points = listOf(launcher), boosts = rollBoosts(p, d.view, d.blackHeartNext, d.blessNext)).indexOfFirst { it.id == "attacks" })
+        tap("hud-barbtn", barButtonsFor(p, d.view, MoveCtl.OFF, eye = true, switch = true, points = listOf(launcher), boosts = rollBoosts(p, d.view, d.blackHeartNext, d.blessNext)).indexOfFirst { it.id == "attacks" })
         assertEquals("only the point", 1, count("target.entry"))
         tap("target.entry")
         return d to keep

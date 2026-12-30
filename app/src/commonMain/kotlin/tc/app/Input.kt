@@ -136,7 +136,7 @@ private fun placed(key: Key, typed: Int, shift: Boolean): KeyCommand? = when (ke
 
 /** The letter shown on the action bar's button [id] ([BarButton.id]), or null. */
 internal fun barKey(id: String): String? = when (id) {
-    "info" -> "I"; "move" -> "M"; "charge" -> "C"; "retreat" -> "R"; "cast" -> "G"; "attacks" -> "F"; "end" -> "Del"; "activate" -> "↵"
+    "eye" -> "V"; "move" -> "M"; "charge" -> "C"; "retreat" -> "R"; "cast" -> "G"; "attacks" -> "F"; "end" -> "Del"; "activate" -> "↵"
     else -> null
 }
 

@@ -19,6 +19,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
@@ -36,7 +42,7 @@ import tc.engine.play.ViewState
 /**
  * APP-28 H3 (docs/plans/2026-12-12-contextual-unit-hud.md): in the tactical HUD, your Activation's choices as one bar at the bottom of the map
  * instead of the side panel. APP-85 (docs/plans/2026-12-17-app-85-action-bar-and-notifications.md): centred and compact, in the order
- * Status panel (ⓘ), Dash, Charge / Retreat, Spells / Abilities, Attacks, End. There is no Move button: the move cells show by default and
+ * 👁 (APP-282), Movement, Charge / Retreat, Spells / Abilities, Attacks, End. There is no Move button: the move cells show by default and
  * Dash is a toggle (on: the Dash cells; off: the Move cells). Charge and Retreat share a slot (Charge when there is a target, Retreat when the
  * model is engaged; both when a rule gives both). Attacks is one button for Shoot and Fight. APP-139: the HUD has no
  * game panel: Black Heart (♥) and the Blessing Markers set aside (✦ +n) are buttons of the bar. APP-182: Attacks, Charge and Act all choose a
@@ -51,7 +57,9 @@ internal data class BarButton(val id: String, val icon: String, val label: Strin
     /** APP-139: what TalkBack reads for a button whose icon and label say little on their own (♥, ✦ +n); null: the icon and label. */
     val desc: String? = null,
     /** APP-215: greyed but still tappable: Act when every spell is blocked (the row tells why). */
-    val dim: Boolean = false)
+    val dim: Boolean = false,
+    /** APP-282: a second icon beside [icon] (the movement button's ⚡), which of the two is on (0, 1, null: neither) and which have no step left. */
+    val icon2: String = "", val lit: Int? = null, val struck: Set<Int> = emptySet())
 
 /**
  * APP-139: Black Heart and the Blessing Markers set aside, for the active model's next Success Roll, as the bar shows them. [heartSin]: the Sin
@@ -82,18 +90,21 @@ internal fun iconAndLabel(text: String): Pair<String, String> {
 internal fun budgetInches(h: Int): String = ((h + 5) / 10).let { if (it % 10 == 0) "${it / 10}" else Tr.num(it / 10.0) }
 
 /**
- * APP-85: the action bar's buttons in Christian's order: ⓘ, ⚡ Dash, Charge / Retreat, Spells, Attacks, the Faithful Followers switch (SIM-3),
+ * APP-85: the action bar's buttons in Christian's order: 👁 (APP-282), ⚡ Dash, Charge / Retreat, Spells, Attacks, the Faithful Followers switch (SIM-3),
  * End. [retreating]: a drag means a Retreat and not a Move beside the enemies (RULES-32), as it always does with no Move cells. APP-139: ♥ Black Heart and ✦ +n (Blessing Markers set
  * aside) after Attacks, each only when the model can use it ([boosts]). APP-182: [points], the ACTIONs that can be aimed at a point, count with Act or Attacks.
  */
-internal fun barButtons(p: Prompt.PickAction, mode: MoveCtl, dashed: Boolean, info: Boolean, switchName: String?, points: List<PointAction> = emptyList(),
-    boosts: RollBoosts = RollBoosts()): List<BarButton> = buildList {
-    if (info) add(BarButton("info", "ⓘ"))
-    // APP-260: one button for off, Move, Dash. Off shows what the next press gives.
+internal fun barButtons(p: Prompt.PickAction, mode: MoveCtl, dashed: Boolean, eye: Boolean, switchName: String?, points: List<PointAction> = emptyList(),
+    boosts: RollBoosts = RollBoosts(), looking: Boolean = false): List<BarButton> = buildList {
+    if (eye) iconAndLabel(Tr.t("ui.look.button")).let { (i, l) -> add(BarButton("eye", i, l, selected = looking)) }
+    // APP-260: one button for off, Move, Dash. Off shows the inches the next press gives. APP-282: both icons, the one on lit.
     if (p.moveCells.isNotEmpty() || p.dashCells.isNotEmpty() || dashed) {
-        if (mode == MoveCtl.DASH || p.moveCells.isEmpty() && mode != MoveCtl.MOVE)
-            add(BarButton("move", "⚡", (if (dashed) "" else "🎲 ") + "${budgetInches(p.reach.dashBudget)}\"", selected = mode == MoveCtl.DASH, enabled = p.dashCells.isNotEmpty()))
-        else add(BarButton("move", "👣", "${budgetInches(p.reach.moveBudget)}\"", selected = mode == MoveCtl.MOVE))
+        val dash = mode == MoveCtl.DASH || p.moveCells.isEmpty() && mode != MoveCtl.MOVE
+        val lit = when (mode) { MoveCtl.MOVE -> 0; MoveCtl.DASH -> 1; else -> null }
+        val label = if (dash) (if (dashed) "" else "🎲 ") + "${budgetInches(p.reach.dashBudget)}\"" else "${budgetInches(p.reach.moveBudget)}\""
+        val struck = buildSet { if (p.moveCells.isEmpty()) add(0); if (p.dashCells.isEmpty()) add(1) }
+        add(BarButton("move", "👣", label, selected = lit != null, enabled = !dash || p.dashCells.isNotEmpty(),
+            desc = Tr.t(when (lit) { 0 -> "ui.hud.movement.move"; 1 -> "ui.hud.movement.dash"; else -> "ui.hud.movement.off" }), icon2 = "⚡", lit = lit, struck = struck))
     }
     if (p.charges.isNotEmpty()) add(BarButton("charge", ActCat.Charge.icon, ActCat.Charge.title, p.charges.size))
     if (p.retreatCells.isNotEmpty()) add(BarButton("retreat", "↩", Tr.t("ui.hud.retreat"), selected = mode == MoveCtl.RETREAT))
@@ -124,10 +135,10 @@ internal fun commandText(p: Prompt.PickAction, view: ViewState): String? {
 }
 
 /** APP-128: the bar's buttons as [HudActionBar] shows them, so the screen can lay the bar out (and move the counter) before drawing it. */
-internal fun barButtonsFor(p: Prompt.PickAction, view: ViewState, mode: MoveCtl, info: Boolean, switch: Boolean, points: List<PointAction> = emptyList(),
-    boosts: RollBoosts = RollBoosts()): List<BarButton> {
+internal fun barButtonsFor(p: Prompt.PickAction, view: ViewState, mode: MoveCtl, eye: Boolean, switch: Boolean, points: List<PointAction> = emptyList(),
+    boosts: RollBoosts = RollBoosts(), looking: Boolean = false): List<BarButton> {
     val switchName = if (!switch) null else view.pairId?.let { view.model(it) }?.name ?: Tr.t("ui.hud.switch")
-    return barButtons(p, mode, view.active?.dashed == true, info, switchName, points, boosts)
+    return barButtons(p, mode, view.active?.dashed == true, eye, switchName, points, boosts, looking)
 }
 
 /** APP-139: the bar's ♥ and ✦ for the active model, read from the prompt, the view (its Blessing Markers) and what the player has set. */
@@ -141,8 +152,8 @@ internal fun HudActionBar(
     onMove: () -> Unit,
     /** APP-182: Attacks, Charge or Act tapped: choose a target for it. */
     onTargets: (TargetKind) -> Unit, onEnd: () -> Unit, modifier: Modifier = Modifier,
-    /** APP-53: ⓘ opens the active model's sheet. */
-    onInfo: (() -> Unit)? = null,
+    /** APP-282: 👁 looks from the active model's eyes, and back ([looking]: it does now); null: no 👁. */
+    onEye: (() -> Unit)? = null, looking: Boolean = false,
     /** APP-128: how wide the buttons are and in how many rows (portrait wraps to two rows instead of scrolling off the side, APP-28 H6). */
     layout: BarLayout,
     /** SIM-3, Faithful Followers: switches to the other model of a paired Activation. */
@@ -154,10 +165,10 @@ internal fun HudActionBar(
     /** RULES-32, APP-259: Retreat on the bar, on and off; only with it on does a tap or drag Retreat. */
     onRetreat: () -> Unit = {},
 ) {
-    val list = barButtonsFor(p, view, mode, onInfo != null, onSwitch != null, points, boosts)
+    val list = barButtonsFor(p, view, mode, onEye != null, onSwitch != null, points, boosts, looking)
     HudBar(list, layout, modifier) { b ->
         when (b.id) {
-            "info" -> onInfo?.invoke()
+            "eye" -> onEye?.invoke()
             "move" -> onMove()
             "charge" -> onTargets(TargetKind.CHARGE)
             "retreat" -> onRetreat()
@@ -192,7 +203,8 @@ internal fun HudBar(list: List<BarButton>, layout: BarLayout, modifier: Modifier
             contentAlignment = Alignment.Center,
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                if (b.icon.isNotEmpty()) Text(b.icon, color = ink, fontSize = 17.sp, lineHeight = 19.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                if (b.icon2.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) { StepIcons(b, 15.sp, 19.sp) }
+                else if (b.icon.isNotEmpty()) Text(b.icon, color = ink, fontSize = 17.sp, lineHeight = 19.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 if (b.label.isNotEmpty()) Text(b.label, color = ink, fontSize = 10.sp, lineHeight = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             barKey(b.id)?.takeIf { hints }?.let { Text(it, color = P.brass, fontSize = 8.sp, lineHeight = 9.sp, maxLines = 1, modifier = Modifier.align(Alignment.TopStart).padding(top = 1.dp)) }
@@ -215,7 +227,27 @@ internal fun HudBar(list: List<BarButton>, layout: BarLayout, modifier: Modifier
     }
 }
 
-private fun barColor(b: BarButton): Color = when (b.id) { "move" -> if (b.icon == "⚡") P.amber else P.blue; "retreat" -> P.crimson; "end" -> P.crimson; "info" -> P.brass; else -> P.gold }
+private fun barColor(b: BarButton): Color = when (b.id) { "move" -> if (b.lit == 1) P.amber else P.blue; "retreat" -> P.crimson; "end" -> P.crimson; "eye" -> P.brass; else -> P.gold }
+
+/**
+ * APP-282: the movement button's two icons. An emoji takes no text colour, so each is painted over in its own: bone with movement off, else the
+ * colour of the step that is on and muted for the other; one whose step is used up is struck through.
+ */
+@Composable
+private fun StepIcons(b: BarButton, size: androidx.compose.ui.unit.TextUnit, line: androidx.compose.ui.unit.TextUnit) {
+    for ((i, icon) in listOf(b.icon, b.icon2).withIndex()) {
+        val ink = when (b.lit) { null -> P.bone; i -> barColor(b); else -> P.muted }
+        val struck = i in b.struck
+        Text(icon, color = ink, fontSize = size, lineHeight = line, maxLines = 1, modifier = Modifier.drawWithContent {
+            drawIntoCanvas { c ->
+                c.saveLayer(Rect(0f, 0f, this.size.width, this.size.height), Paint().apply { colorFilter = ColorFilter.tint(ink) })
+                drawContent()
+                c.restore()
+            }
+            if (struck) drawLine(P.bone, Offset(0f, this.size.height * 0.8f), Offset(this.size.width, this.size.height * 0.2f), 1.5.dp.toPx())
+        })
+    }
+}
 
 /** APP-184: a button of the landscape bar: [HudLayout.BAR_BTN_H_WIDE] high as drawn, in a touch area [HudLayout.BAR_TOUCH_H] high. */
 @Composable
@@ -234,7 +266,8 @@ private fun SlimBarButton(b: BarButton, layout: BarLayout, onPress: () -> Unit) 
         Box(Modifier.testTag("hud-barbtn-face").size(layout.buttonW, HudLayout.BAR_BTN_H_WIDE).clip(s).background(if (b.selected) color.copy(alpha = 0.22f) else P.slate, s)
             .border(1.dp, if (b.selected) color else P.hair, s).padding(horizontal = 3.dp), contentAlignment = Alignment.Center) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                if (b.icon.isNotEmpty()) Text(b.icon, color = ink, fontSize = 14.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                if (b.icon2.isNotEmpty()) Row { StepIcons(b, 12.sp, 16.sp) }
+                else if (b.icon.isNotEmpty()) Text(b.icon, color = ink, fontSize = 14.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 if (label != null) Text(label, color = ink, fontSize = 10.sp, lineHeight = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 if (b.count != null) Text("${b.count}", color = P.bone, fontSize = 9.sp, lineHeight = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1,
                     modifier = Modifier.clip(RoundedCornerShape(3.dp)).background(color.copy(alpha = 0.55f)).padding(horizontal = 3.dp, vertical = 1.dp))

@@ -4,7 +4,10 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
@@ -63,7 +66,7 @@ class ModelSheetTest {
         val end = System.currentTimeMillis() + 30_000
         while (nodes("hud-barbtn").isEmpty() && System.currentTimeMillis() < end) settle()
         settle()
-        rule.onAllNodesWithTag("hud-barbtn", useUnmergedTree = true)[0].performClick(); settle()   // ⓘ
+        rule.onNodeWithTag("game.root").performKeyInput { pressKey(androidx.compose.ui.input.key.Key.I) }; settle()
         val sheet = nodes("hud-sheet").single().boundsInRoot
         val root = nodes("game.root").single().boundsInRoot
         val dp = rule.density.density

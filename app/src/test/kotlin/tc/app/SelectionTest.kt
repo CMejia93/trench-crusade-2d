@@ -428,9 +428,10 @@ class SelectionTest {
         press("full.close")
         until("the panel again") { settle(); shown("hud-stats") && !shown("hud-sheet") }
         assertEquals("and back", foe.name, d.panel())
-        keep.tap(d, foe.id)
-        assertNull("the same unit again closes it", d.panel())
-        keep.tap(d, foe.id); press("stats.close"); settle()
+        rule.onNodeWithTag("game.root").performTouchInput { click(keep.focus!!.project!!(listOf(foe.id)).single().let { (x, y) -> Offset(x, y) }) }
+        settle(); settle()
+        assertEquals("the same unit again keeps it", foe.name, d.panel())
+        press("stats.close"); settle()
         assertNull("Close", d.panel())
         // APP-276: a tap on the selected unit never activates it, it only brings its panel back
         val selected = CameraFocus.focusOf(d.prompt, d.view, 0.0, 0.0)!!
@@ -460,7 +461,7 @@ class SelectionTest {
     @Test fun aTapReadsAnyUnitWhilePicking() = checkWhilePicking()
     @Test @Config(qualifiers = "w800dp-h360dp-land") fun aTapReadsAnyUnitWhilePickingInLandscape() = checkWhilePicking()
 
-    /** APP-197: during your Activation a friend, or an enemy that nothing can reach, is read; the active unit is lifted instead, and closes the panel. */
+    /** APP-197, APP-282: during your Activation a friend, an enemy and the active unit are read. */
     private fun checkWhileActing() {
         val (d, keep) = asking { s ->
             s.chooseModel((s.prompt as Prompt.PickModel).candidates.first())
@@ -477,13 +478,47 @@ class SelectionTest {
             if (m.mine && box("game.root")!!.let { it.width > it.height }) { press("stats.close"); settle() }
         }
         // on a small screen in landscape the panel may stand over the active one; Close comes first there
-        if (box("game.root")!!.let { it.height > it.width }) { keep.tap(d, me); assertNull("the active unit is lifted", d.panel()) }
+        if (box("game.root")!!.let { it.height > it.width }) { keep.tap(d, me); assertEquals("the active unit is read too", d.view.model(me)!!.name, d.panel()) }
         else { press("stats.close"); settle(); assertNull("Close", d.panel()) }
         assertEquals("a tap that only opens the panel sends nothing", emptyList<Any>(), d.sent)
     }
 
     @Test fun aTapReadsAUnitItDoesNotTarget() = checkWhileActing()
     @Test @Config(qualifiers = "w640dp-h360dp-land") fun aTapReadsAUnitItDoesNotTargetInLandscape() = checkWhileActing()
+
+    /** APP-282: an enemy that can be attacked is only read with no action pressed; the bar's button closes its summary and opens the targets. */
+    @Test fun aTapOnAnEnemyNeverOpensTheTargetRow() {
+        val (d, keep) = asking { s ->
+            s.chooseModel((s.prompt as Prompt.PickModel).candidates.first())
+            until("an Activation") { s.prompt is Prompt.PickAction }
+            val p = s.prompt as Prompt.PickAction
+            val foe = s.view.models.first { !it.mine }.id
+            p.copy(shoots = listOf(tc.engine.play.Option(Action.Shoot(foe, "bolt-action-rifle"), "Rifle", null, foe)), charges = emptyList(), casts = emptyList())
+        }
+        until("the bar") { settle(); shown("hud-actionbar") }
+        val foe = d.view.models.first { !it.mine }
+        keep.tap(d, foe.id)
+        assertEquals(foe.name, d.panel()); assertFalse("no target row", shown("hud-targets")); assertTrue(shown("hud-actionbar"))
+        assertEquals(emptyList<Any>(), d.sent)
+    }
+
+    /** APP-282: a unit already on the table is read while you deploy, not told its cell is occupied. */
+    @Test fun aTapWhileDeployingReadsAUnit() {
+        // one of yours is put down before the screen shows
+        val s = start(true) { s ->
+            val p = s.prompt as Prompt.Deploy
+            val m = p.remaining.first()
+            s.deploy(m, p.zoneOf(m).first())
+            until("the next placement") { s.prompt.let { it is Prompt.Deploy && it !== p } }
+        }
+        until("the map") { settle(); keep.focus?.project != null }
+        val foe = s.view.models.first { it.alive && it.pos.x >= 0 }
+        rule.onAllNodesWithText("⤢", useUnmergedTree = true)[0].performClick(); settle(); settle()
+        val at = keep.focus!!.project!!(listOf(foe.id)).single().let { (x, y) -> Offset(x, y) }
+        rule.onNodeWithTag("game.root").performTouchInput { click(at) }; settle(); settle()
+        assertTrue("its summary", shown("hud-stats"))
+        assertTrue(rule.onAllNodes(hasText(foe.name) and hasAnyAncestor(hasTestTag("hud-stats")), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+    }
 
     @Test fun aTapReadsAnyUnitInTheOpponentsTurn() {
         val (d, keep) = asking { Prompt.Watching }

@@ -76,7 +76,7 @@ internal fun EyeButton(onClick: () -> Unit) = Tip(Tr.t("ui.keys.look"), "V") { F
 /** APP-271: whether a unit has eyes to look from: on the table and not Out of Action. */
 internal val ModelView.canLook: Boolean get() = alive && pos.x >= 0
 
-/** APP-271: the prompts a look from a unit's eyes may stay open at, those the small panel has a place at ([statFits]); any other waits for an answer. */
+/** APP-271: the prompts a look from a unit's eyes may stay open at; any other waits for an answer. */
 internal fun lookStays(prompt: Prompt?): Boolean = prompt is Prompt.PickModel || prompt is Prompt.PickAction || prompt is Prompt.Watching
 
 @Composable
@@ -87,12 +87,9 @@ private fun FootButton(text: String, color: Color, tag: String, onClick: () -> U
     }
 }
 
-/** APP-197: the unit the small panel shows after a tap on [tapped] (null: empty ground), with [shown] in it: the tapped one, or none when it is the same again. */
-internal fun statAfter(shown: Int?, tapped: Int?): Int? = tapped.takeIf { it != shown }
-
 /**
- * APP-197: whether the small panel has a place at [prompt]: while you pick a unit, during your Activation and in the opponent's turn. Not while a target
- * or a point is being chosen or a move is laid out ([choosing]), an action plays ([quiet] is off), nor at a prompt that waits for a unit or an answer.
+ * APP-197, APP-282: whether the small panel has a place at [prompt]: at any choice or question, and in the opponent's turn. Not while an action plays
+ * ([quiet] is off), nor where a tap on a unit answers (Sin Markers), before the match or after it.
  */
-internal fun statFits(prompt: Prompt?, choosing: Boolean, quiet: Boolean): Boolean =
-    quiet && !choosing && lookStays(prompt)
+internal fun statFits(prompt: Prompt?, quiet: Boolean): Boolean =
+    quiet && prompt != null && prompt !is Prompt.PaySin && prompt !is Prompt.Starting && prompt !is Prompt.GameOver && prompt !is Prompt.Failed

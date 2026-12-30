@@ -191,14 +191,16 @@ class HudLayoutTest {
         val end = System.currentTimeMillis() + 10_000
         while (s.prompt !is tc.engine.play.Prompt.PickAction && System.currentTimeMillis() < end) Thread.sleep(20)
         val pa = s.prompt as tc.engine.play.Prompt.PickAction
-        val order = listOf("info", "move", "charge", "retreat", "cast", "attacks", "heart", "bless", "switch", "end")
+        val order = listOf("eye", "move", "charge", "retreat", "cast", "attacks", "heart", "bless", "switch", "end")
         val ids = barButtons(pa, MoveCtl.OFF, false, true, null).map { it.id }
         assertEquals("in order: $ids", ids.sortedBy { order.indexOf(it) }, ids)
-        assertEquals("info", ids.first()); assertEquals("end", ids.last())
+        assertEquals("eye", ids.first()); assertEquals("end", ids.last())
+        assertTrue("no 👁 without 3D, and no ⓘ", barButtons(pa, MoveCtl.OFF, false, false, null).none { it.id == "eye" || it.id == "info" })
         assertTrue("one movement button: $ids", "move" in ids && "dash" !in ids)
-        // APP-260: off and Move show the footstep and the Move's inches, Dash the lightning; only a mode that is on is lit
-        fun move(mode: MoveCtl) = barButtons(pa, mode, false, true, null).single { it.id == "move" }.let { it.icon to it.selected }
-        assertEquals(listOf("👣" to false, "👣" to true, "⚡" to true), listOf(move(MoveCtl.OFF), move(MoveCtl.MOVE), move(MoveCtl.DASH)))
+        // APP-282: the movement button keeps both icons; the one of the mode on is lit
+        fun move(mode: MoveCtl) = barButtons(pa, mode, false, true, null).single { it.id == "move" }
+        for (m in listOf(MoveCtl.OFF, MoveCtl.MOVE, MoveCtl.DASH)) assertEquals("👣⚡", move(m).icon + move(m).icon2)
+        assertEquals(listOf(null to false, 0 to true, 1 to true), listOf(MoveCtl.OFF, MoveCtl.MOVE, MoveCtl.DASH).map { move(it).let { b -> b.lit to b.selected } })
         // APP-182: a shot at a point counts with Attack, a spell at one with Act, so each button shows for it alone
         val none = pa.copy(shoots = emptyList(), fights = emptyList(), casts = emptyList(), ranges = emptyList())
         val points = listOf(tc.engine.play.PointAction("grenade-launcher", "Grenade Launcher", false, 24), tc.engine.play.PointAction("rend-the-world", "Rend the World", true, 12, 3))

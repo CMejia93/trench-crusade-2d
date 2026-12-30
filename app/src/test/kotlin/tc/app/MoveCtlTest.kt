@@ -36,6 +36,18 @@ class MoveCtlTest {
         assertEquals(MoveCtl.OFF, openCtl(both, MoveCtl.RETREAT))
     }
 
+    /** APP-282: both icons always, the mode's lit, a used-up step struck through, and the inches the button stands for. */
+    @Test fun theButtonShowsBothIcons() {
+        fun button(p: Prompt.PickAction, mode: MoveCtl, dashed: Boolean = false) = barButtons(p, mode, dashed, false, null).single { it.id == "move" }
+        for (mode in listOf(MoveCtl.OFF, MoveCtl.MOVE, MoveCtl.DASH)) button(both, mode).let { assertEquals("👣" to "⚡", it.icon to it.icon2); assertEquals(emptySet<Int>(), it.struck) }
+        assertEquals(listOf(null, 0, 1), listOf(MoveCtl.OFF, MoveCtl.MOVE, MoveCtl.DASH).map { button(both, it).lit })
+        assertEquals(listOf(false, false, true), listOf(MoveCtl.OFF, MoveCtl.MOVE, MoveCtl.DASH).map { "🎲" in button(both, it).label })
+        assertEquals("Move used up", setOf(0), button(both.copy(moveCells = emptySet()), MoveCtl.OFF).struck)
+        assertEquals("Dash used up", setOf(1), button(both.copy(dashCells = emptySet()), MoveCtl.MOVE).struck)
+        assertEquals("no 🎲 once Dashed", false, "🎲" in button(both, MoveCtl.DASH, dashed = true).label)
+        assertEquals(3, listOf(MoveCtl.OFF, MoveCtl.MOVE, MoveCtl.DASH).map { button(both, it).desc }.distinct().size)
+    }
+
     @Test fun aTapAwayFromTheReachSaysWhatToPress() {
         val melee = both.copy(retreatCells = setOf(Pos(4, 4)))
         val away = Pos(4, 4); val near = Pos(1, 0)
