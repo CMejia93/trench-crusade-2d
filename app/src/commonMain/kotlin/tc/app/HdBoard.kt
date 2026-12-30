@@ -688,7 +688,8 @@ internal fun HdBoardPane(
             // APP-272: the parts of the model under the crosshair that are seen; worked out again only when it, the eye or the table changes, not as the view turns
             val figure = eyeOn?.let { sheets.arrived; renderer.figure(it.id, eye) }
             val seenParts = remember(figure, eye.eye, eye.base, eye.feet, eyeOn?.view, eyeOn?.over, board) { figure?.let { SeenParts(it, it.seen(board, eye, eyeOn!!.view, eyeOn.over)) } }
-            EyeOverlay(eye, board, eyeAimed, eyeRange, onEyeTurn, onEyeAim, foes, eyeTargets.orEmpty(), armedTarget, onEyeTarget, auras, eyeGround, blast?.hits.orEmpty(), view, targets, eyeSight, leftOut, eyeOf, eyeLook, eyePlate(seenParts, figure?.under(eye)), eyeOn?.points, seenParts, eyeFloor, cam.held) { fx != null && clock.at(fx, fxStart) < 1f }
+            val on = figure?.under(eye)
+            EyeOverlay(eye, board, eyeAimed, eyeRange, onEyeTurn, onEyeAim, foes, eyeTargets.orEmpty(), armedTarget, onEyeTarget, auras, eyeGround, blast?.hits.orEmpty(), view, targets, eyeSight, leftOut, eyeOf, eyeLook, eyePlate(seenParts, on), eyeOn?.points, seenParts, on?.part, eyeFloor, cam.held) { fx != null && clock.at(fx, fxStart) < 1f }
             EyeInset(eye, board, view, eyeAimed, eyeRange, if (paneH > 0f) (paneW / paneH).toDouble() else 1.0, Modifier.align(Alignment.TopStart).padding(start = 6.dp, top = HudLayout.TOP_CLEAR + 30.dp))
         }
         // a tap skips the followed shot at once
@@ -1065,7 +1066,7 @@ private fun EyeOverlay(eye: tc.engine.play.EyeCamera, board: Board, aimed: Pos?,
     /** APP-271: whose eyes they are, whether it only looks, and the rangefinder's plate and points. */
     of: Int? = null, look: Boolean = false, plate: List<PlateLine> = emptyList(), points: tc.engine.play.EyeLines? = null,
     /** APP-272: the parts of its picture, marked in place of the points. */
-    parts: tc.engine.play.SeenParts? = null, floor: () -> Float? = { null }, held: HeldKeys? = null, hidden: () -> Boolean = { false }) {
+    parts: tc.engine.play.SeenParts? = null, onPart: tc.engine.play.FigurePart? = null, floor: () -> Float? = { null }, held: HeldKeys? = null, hidden: () -> Boolean = { false }) {
     fun lies(c: Pos): Double = (if (!board.inBounds(c)) 0 else if (c in leftOut) board.groundAt(c) else board.heightAt(c)) + 0.05
     val latest by androidx.compose.runtime.rememberUpdatedState(eye)
     val latestFoes by androidx.compose.runtime.rememberUpdatedState(foes)
@@ -1199,8 +1200,8 @@ private fun EyeOverlay(eye: tc.engine.play.EyeCamera, board: Board, aimed: Pos?,
         }
         if (!hidden()) marks?.point?.let { (p, open) -> eye.project(V3(p.x + 0.5, lies(p), p.y + 0.5), w.toDouble(), h.toDouble())?.let { sightBadge(open, Offset(it.x.toFloat(), it.y.toFloat()), 11.dp.toPx()) } }
         for (f in foes.orEmpty()) if (f.id in targets) ring(f.foot.x, f.foot.y + 0.03, f.foot.z, f.width / 2 + 0.1, if (f.id == armed) P.gold else P.crimson)
-        // APP-271: the parts of the model under the crosshair that are seen
-        if (parts != null) { if (!hidden()) { val r = eye.right; drawSeenParts(parts) { x, y -> eye.project(parts.at.point(x.toDouble(), y.toDouble(), r), w.toDouble(), h.toDouble())?.let { Offset(it.x.toFloat(), it.y.toFloat()) } } } }
+        // APP-271, APP-278: the part under the crosshair, outlined where it is seen
+        if (parts != null) { if (!hidden()) { val r = eye.right; drawSeenParts(parts, onPart) { x, y -> eye.project(parts.at.point(x.toDouble(), y.toDouble(), r), w.toDouble(), h.toDouble())?.let { Offset(it.x.toFloat(), it.y.toFloat()) } } } }
         else if (points != null) drawBodyPoints(points) { p -> eye.project(p, w.toDouble(), h.toDouble())?.let { Offset(it.x.toFloat(), it.y.toFloat()) } }
         // APP-203: the crosshair over all of it, coloured by what is under it, and below it (APP-271) what that is and how far
         drawAimAt(sight.takeIf { !hidden() }, plate, c, floor()?.dp?.toPx() ?: h)

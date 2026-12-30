@@ -27,7 +27,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -203,16 +202,16 @@ internal fun DrawScope.drawBodyPoints(lines: EyeLines, at: (V3) -> Offset?) {
 
 private val SEEN_GREEN = Color(0xFF6FDC6F)
 
-/** APP-272: what is [seen] of a figure tinted green, each part outlined in its own colour; [at] puts a pixel of the frame on the screen. */
-internal fun DrawScope.drawSeenParts(seen: SeenParts, at: (Int, Int) -> Offset?) {
-    for ((part, rings) in seen.outlines) {
-        val path = Path().apply { fillType = PathFillType.EvenOdd }
-        for (q in rings) {
-            for (i in q.indices step 2) { val o = at(q[i], q[i + 1]) ?: return; if (i == 0) path.moveTo(o.x, o.y) else path.lineTo(o.x, o.y) }
-            path.close()
-        }
-        drawPath(path, SEEN_GREEN.copy(alpha = 0.3f)); drawPath(path, partInk(part), style = Stroke(1.2f.dp.toPx()))
+/** APP-278: the outline of [part], the one the crosshair is on, as far as it is [seen]; nothing for no part or one not seen. [at] puts a pixel of the frame on the screen. */
+internal fun DrawScope.drawSeenParts(seen: SeenParts, part: FigurePart?, at: (Int, Int) -> Offset?) {
+    val on = part ?: return
+    val rings = seen.outlines[on] ?: return
+    val path = Path()
+    for (q in rings) {
+        for (i in q.indices step 2) { val o = at(q[i], q[i + 1]) ?: return; if (i == 0) path.moveTo(o.x, o.y) else path.lineTo(o.x, o.y) }
+        path.close()
     }
+    drawPath(path, Color.Black, style = Stroke(3.2f.dp.toPx())); drawPath(path, partInk(on), style = Stroke(1.6f.dp.toPx()))
 }
 
 /** The outline of each part. */
