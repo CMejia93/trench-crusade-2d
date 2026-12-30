@@ -56,3 +56,20 @@ Commit: `APP: APP-285 a followed shot flies at half speed and the camera moves r
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-30T03:34:54-05:00 | 2026-12-30T04:36:08-05:00 | 1h 1m | b16b3c72 | done; stale check: small drift |
+
+Started 2026-12-30T03:34:54-05:00 · Resolved 2026-12-30T04:36:08-05:00 · Elapsed 1h 1m · Active 1h 1m
+
+## Outcome (2026-12-30)
+
+**Intent:** a shot the camera follows in 3D flies at half speed until it lands, and the player can move the camera round it.
+
+**Applied:** as planned. The clock is in `Fx` (`slowed`, `atSpeed`, `played`, `realAt`, `part`), the landing in `Projectiles.followLand`, the longer wait in `GameDriver.holdFx` (over the wire `ClientFrame.FxHold`, protocol 37), the camera in the new `FollowCamera`, the hand on it in `FollowLayer` (`HdBoard.kt`), and what is slowed in `slowedShot` (`GameScreen.kt`). Tests: `SlowShotTest`, `FollowCameraTest`, `FollowLayerTest` (new), and cases in `ProjectilesTest`, `FxSkipTest`, `LoopbackMatchTest`, `TappedModelTest`, `TableRendererTest`.
+
+**Beyond the plan:** where coming nearer leaves the eye under 1" of room (the projectile beside a wall) it climbs instead; + and - bring the camera closer too; the sounds and the effect of the hit that are still to come move with a skip; a seat's own count of what is left to play takes no more than the limit either, or its screen would think it had fallen behind. The table's rings, objective numbers and head icons are not drawn while a shot is followed: they stood at the table camera's places, over the wrong things (so before this item too).
+
+**Looked at:** the built web page in Chrome, 3D, Follow = Always, the opponent's long shots only: a Musket hit turned to the front, an Infernal Bomb skipped half way (twice), a Burning Inferno miss and a sniper's rocket miss turned to the side. Not seen: a shot of your own, a Grenade thrown at a point, a miss into a wall, the Eye view, a phone, a match between two devices (tests cover the wait).
+
+**Left out:** nothing.
+
+**Phone test:** 07 "APP-13 (phase 6)", step 2; smoke step 17.
