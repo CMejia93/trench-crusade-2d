@@ -79,20 +79,8 @@ internal fun DrawScope.drawTape(a: Offset, b: Offset) {
 
 internal fun DrawScope.drawTapeLabel(t: TapeDraw, a: Offset, b: Offset, paint: TextPen) = rulerLabel(t.label, (a + b) / 2f, paint)
 
-/** The line at the top while the tape is on: what to do, then what it reads; ✕ puts it away. */
-@Composable
-internal fun TapeBar(t: TapeDraw?, me: ModelView?, onClose: () -> Unit) {
-    Row(Modifier.testTag("tape.bar").panel(true).padding(start = 10.dp, end = 4.dp, top = 2.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        val more = t?.let { tapeWeapons(it, me) }.orEmpty()
-        Text("📏 " + if (t == null) Tr.t("ui.tape.hint") else t.label + if (more.isEmpty()) "" else " · $more", color = P.bone, fontSize = 12.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold,
-            maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false).testTag("tape.text"))
-        IconBtn("✕", onClose, color = P.crimson, size = 32)
-    }
-}
-
-/** 📏 in the ☰ row. */
-@Composable
-internal fun TapeButton(on: Boolean, onClick: () -> Unit) {
-    val says = Tr.t("ui.tape.button")
-    Tip(says, "T", Modifier.testTag("hud-tape").semantics { contentDescription = says }) { MapButton("📏", active = on, onClick = onClick) }
+/** What the top row says while the tape is on: what to do, then what it reads. 📏 puts it away. */
+internal fun tapeText(t: TapeDraw?, me: ModelView?): String {
+    val more = t?.let { tapeWeapons(it, me) }.orEmpty()
+    return "📏 " + if (t == null) Tr.t("ui.tape.hint") else t.label + if (more.isEmpty()) "" else " · $more"
 }

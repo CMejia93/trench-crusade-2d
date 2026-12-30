@@ -154,7 +154,7 @@ internal fun HudActionBar(
     onTargets: (TargetKind) -> Unit, onEnd: () -> Unit, modifier: Modifier = Modifier,
     /** APP-282: 👁 looks from the active model's eyes, and back ([looking]: it does now); null: no 👁. */
     onEye: (() -> Unit)? = null, looking: Boolean = false,
-    /** APP-128: how wide the buttons are and in how many rows (portrait wraps to two rows instead of scrolling off the side, APP-28 H6). */
+    /** APP-128: how large the buttons are and in how many rows ([HudGrid.bar]). */
     layout: BarLayout,
     /** SIM-3, Faithful Followers: switches to the other model of a paired Activation. */
     onSwitch: ((tc.engine.sim.Action) -> Unit)? = null,
@@ -184,46 +184,36 @@ internal fun HudActionBar(
 }
 
 /**
- * APP-128: a bar of equal buttons laid out by [layout] (rows of `perRow`), each an icon over a short label with its count as a badge.
- * APP-184: in landscape ([BarLayout.slim]) it is half as high: icon, label and count on one line in a 24 dp button that takes touches over 40 dp;
- * a narrow button drops its label, which TalkBack still reads (a label of up to 3 characters, the ✦ button's "+1", stays: it is the button's state).
+ * APP-128, APP-284: a bar of equal buttons laid out by [layout] (rows of `perRow`; a short last row starts at the left), each an icon over a short label with its count as a
+ * badge. Without room for the labels ([BarLayout.labels]) the icon stands alone and TalkBack still reads the name (a label of up to 3 characters, the ✦ button's "+1", and
+ * the movement button's inches stay: they are the button's state).
  */
 @Composable
 internal fun HudBar(list: List<BarButton>, layout: BarLayout, modifier: Modifier = Modifier, onPress: (BarButton) -> Unit) {
-    val shape = RoundedCornerShape(6.dp)
-    val frame = modifier.clip(shape).background(P.iron.copy(alpha = 0.94f), shape).border(1.dp, P.hair, shape).padding(HudLayout.BAR_PAD)
     val hints = LocalKeyHints.current   // APP-119
     @Composable fun button(b: BarButton) {
         val color = barColor(b)
         val ink = if (!b.enabled || b.dim) P.muted else if (b.selected) color else P.bone
         val s = RoundedCornerShape(4.dp)
+        val label = if (layout.labels) b.label else if (b.id == "move") b.label.replace(" ", "") else b.label.takeIf { b.icon.isEmpty() || it.length <= 3 }.orEmpty()
+        val read = b.desc ?: b.label.takeIf { label.isEmpty() && it.isNotEmpty() }
         Box(
-            Modifier.testTag("hud-barbtn").let { m -> b.desc?.let { d -> m.semantics { contentDescription = d } } ?: m }.size(layout.buttonW, HudLayout.BAR_BTN_H).clip(s).background(if (b.selected) color.copy(alpha = 0.22f) else P.slate, s)
-                .border(1.dp, if (b.selected) color else P.hair, s).hand(b.enabled).clickable(enabled = b.enabled) { onPress(b) }.padding(horizontal = 3.dp),
+            Modifier.testTag("hud-barbtn").let { m -> if (read != null) m.semantics { contentDescription = read } else m }.size(layout.buttonW, layout.buttonH).clip(s).background(P.iron.copy(alpha = 0.94f), s).background(if (b.selected) color.copy(alpha = 0.22f) else P.slate, s)
+                .border(1.dp, if (b.selected) color else P.hair, s).hand(b.enabled).clickable(enabled = b.enabled) { onPress(b) }.padding(horizontal = 2.dp),
             contentAlignment = Alignment.Center,
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                if (b.icon2.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) { StepIcons(b, 15.sp, 19.sp) }
+                if (b.icon2.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) { StepIcons(b, if (layout.labels) 15.sp else 12.sp, 19.sp) }
                 else if (b.icon.isNotEmpty()) Text(b.icon, color = ink, fontSize = 17.sp, lineHeight = 19.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                if (b.label.isNotEmpty()) Text(b.label, color = ink, fontSize = 10.sp, lineHeight = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (label.isNotEmpty()) Text(label, color = ink, fontSize = 9.sp, lineHeight = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             barKey(b.id)?.takeIf { hints }?.let { Text(it, color = P.brass, fontSize = 8.sp, lineHeight = 9.sp, maxLines = 1, modifier = Modifier.align(Alignment.TopStart).padding(top = 1.dp)) }
             if (b.count != null) Text("${b.count}", color = P.bone, fontSize = 9.sp, lineHeight = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1,
                 modifier = Modifier.align(Alignment.TopEnd).padding(top = 2.dp).clip(RoundedCornerShape(3.dp)).background(color.copy(alpha = 0.55f)).padding(horizontal = 3.dp, vertical = 1.dp))
         }
     }
-    if (layout.slim) {
-        Box(modifier.height(layout.height), contentAlignment = Alignment.Center) {
-            Box(Modifier.matchParentSize().padding(vertical = (layout.height - HudLayout.BAR_BTN_H_WIDE) / 2 - HudLayout.BAR_PAD).clip(shape).background(P.iron.copy(alpha = 0.94f), shape).border(1.dp, P.hair, shape))
-            Row(Modifier.padding(horizontal = HudLayout.BAR_PAD), horizontalArrangement = Arrangement.spacedBy(HudLayout.BAR_GAP)) { for (b in list) SlimBarButton(b, layout) { onPress(b) } }
-        }
-        return
-    }
-    // the bar is as wide as its buttons; the screen centres it (APP-128)
-    Column(frame, verticalArrangement = Arrangement.spacedBy(HudLayout.BAR_GAP), horizontalAlignment = Alignment.CenterHorizontally) {
-        for (row in list.chunked(layout.perRow)) Row(horizontalArrangement = Arrangement.spacedBy(HudLayout.BAR_GAP), verticalAlignment = Alignment.CenterVertically) {
-            for (b in row) button(b)
-        }
+    Column(modifier.width(layout.width), verticalArrangement = Arrangement.spacedBy(HudGrid.GAP)) {
+        for (row in list.chunked(layout.perRow)) Row(horizontalArrangement = Arrangement.spacedBy(HudGrid.GAP)) { for (b in row) button(b) }
     }
 }
 
@@ -249,35 +239,7 @@ private fun StepIcons(b: BarButton, size: androidx.compose.ui.unit.TextUnit, lin
     }
 }
 
-/** APP-184: a button of the landscape bar: [HudLayout.BAR_BTN_H_WIDE] high as drawn, in a touch area [HudLayout.BAR_TOUCH_H] high. */
-@Composable
-private fun SlimBarButton(b: BarButton, layout: BarLayout, onPress: () -> Unit) {
-    val color = barColor(b)
-    val ink = if (!b.enabled || b.dim) P.muted else if (b.selected) color else P.bone
-    val s = RoundedCornerShape(4.dp)
-    // Dash's 🎲 and distance are state, not a name, so they stay on a narrow button too
-    val label = if (b.id == "move" && !layout.labels) b.label.replace(" ", "")
-        else b.label.takeIf { it.isNotEmpty() && (layout.labels || b.icon.isEmpty() || it.length <= 3) }
-    val read = b.desc ?: b.label.takeIf { label == null && it.isNotEmpty() }
-    Box(
-        Modifier.testTag("hud-barbtn").let { m -> if (read != null) m.semantics { contentDescription = read } else m }.size(layout.buttonW, HudLayout.BAR_TOUCH_H).hand(b.enabled).clickable(enabled = b.enabled, onClick = onPress),
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(Modifier.testTag("hud-barbtn-face").size(layout.buttonW, HudLayout.BAR_BTN_H_WIDE).clip(s).background(if (b.selected) color.copy(alpha = 0.22f) else P.slate, s)
-            .border(1.dp, if (b.selected) color else P.hair, s).padding(horizontal = 3.dp), contentAlignment = Alignment.Center) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                if (b.icon2.isNotEmpty()) Row { StepIcons(b, 12.sp, 16.sp) }
-                else if (b.icon.isNotEmpty()) Text(b.icon, color = ink, fontSize = 14.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                if (label != null) Text(label, color = ink, fontSize = 10.sp, lineHeight = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                if (b.count != null) Text("${b.count}", color = P.bone, fontSize = 9.sp, lineHeight = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1,
-                    modifier = Modifier.clip(RoundedCornerShape(3.dp)).background(color.copy(alpha = 0.55f)).padding(horizontal = 3.dp, vertical = 1.dp))
-            }
-            barKey(b.id)?.takeIf { LocalKeyHints.current }?.let { Text(it, color = P.brass, fontSize = 8.sp, lineHeight = 9.sp, maxLines = 1, modifier = Modifier.align(Alignment.TopStart).padding(top = 1.dp)) }
-        }
-    }
-}
-
-/** APP-134: one side's line on the scoreboard. [vp] is null when the scenario shows none; [active] is the side whose model has the current Activation. */
+/** APP-134, APP-283: one side of the score ([HudScore]). [vp] is null when the scenario shows none; [active] is the side whose model has the current Activation. */
 internal data class ScoreRow(val mine: Boolean, val faction: String?, val left: Int, val vp: Int?, val active: Boolean, val avatarKey: String? = null, val modelId: String? = null, val look: Int = 0,
     /** SCENARIOS-23: how many of [left] are reinforcements still to come, and whether this side attacks (null: the scenario has no attacker). */
     val waiting: Int = 0, val attacks: Boolean? = null)
@@ -297,49 +259,6 @@ internal fun scoreRows(view: ViewState, mineFaction: String?, theirFaction: Stri
 /** APP-134: "Turn 2 / 5", or the deployment before Turn 1. */
 internal fun turnText(view: ViewState): String =
     if (view.turn == 0) Tr.t("ui.hud.turn.deploy") else Tr.t("ui.hud.turn", "turn" to view.turn, "max" to view.maxTurns)
-
-/**
- * APP-134 (docs/plans/2026-12-18-app-130-dice-colours-and-hud-panels.md): the scoreboard, one row per side (at the bottom right in landscape):
- * a stripe in the side's colour, its badge, You or AI, the models left and the VP, and a ▶ on the side that is acting. A tap on it opens
- * the panel of both warbands ([onTap], APP-255). The avatar (APP-135) sits beside the badge.
- * APP-159: in portrait, at the top centre, [turn] is a thin header over the two rows, which are a little lower.
- */
-@Composable
-internal fun HudScoreboard(rows: List<ScoreRow>, modifier: Modifier = Modifier, turn: String? = null, onTap: (() -> Unit)? = null) = Tip(Tr.t("ui.tip.forces"), "U", modifier) {
-    val shape = RoundedCornerShape(6.dp)
-    Column(
-        Modifier.widthIn(max = if (turn == null) HudLayout.COUNTER_WIDTH else HudLayout.COUNTER_WIDTH_PORTRAIT).clip(shape).background(P.iron.copy(alpha = 0.9f), shape).border(1.dp, P.hair, shape)
-            .let { m -> if (onTap != null) m.hand().clickable(onClick = onTap) else m }.padding(vertical = 3.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        if (turn != null) Text(turn, color = P.bone, fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.align(Alignment.CenterHorizontally).padding(horizontal = 8.dp).testTag("score.turn"))
-        for (r in rows) {
-            val side = SideColors.side(r.mine)
-            Row(Modifier.height(if (turn == null) 30.dp else 26.dp).testTag(if (r.mine) "score.mine" else "score.theirs").padding(end = 5.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                Box(Modifier.width(4.dp).fillMaxHeight().background(side))
-                FactionBadge(r.faction, r.mine, 22.dp)
-                // APP-135: the side's avatar beside the badge (the picked figure, else the leader's; the badge again when there is no sheet)
-                if (r.avatarKey != null || !r.modelId.isNullOrEmpty()) AvatarImage(r.avatarKey, r.modelId, r.look, r.faction, r.mine, 24.dp, side, Modifier.testTag(if (r.mine) "avatar.mine" else "avatar.theirs"))
-                Text(Tr.t(if (r.mine) "ui.hud.side.you" else if (LocalTwoPlayers.current) "ui.hud.side.rival" else "ui.hud.side.ai"), color = P.bone, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                r.attacks?.let { a ->
-                    val role = Tr.t(if (a) "scene.attacker" else "scene.defender")
-                    Text(if (a) "\u2694" else "🛡", color = side, fontSize = 12.sp, maxLines = 1, modifier = Modifier.testTag("score.role").semantics { contentDescription = role })
-                }
-                Text(if (r.waiting > 0) "\u265F${r.left - r.waiting}+${r.waiting}" else "\u265F${r.left}", color = P.bone, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                r.vp?.let { Text("$it ${Tr.t("ui.map.vp")}", color = P.gold, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
-                if (r.active) Text("\u25B6", color = side, fontSize = 11.sp, maxLines = 1)
-            }
-        }
-    }
-}
-
-/** APP-134: "Turn 2 / 5" at the bottom left in landscape, in the scoreboard's panel style. */
-@Composable
-internal fun HudTurnPanel(text: String, modifier: Modifier = Modifier) {
-    val shape = RoundedCornerShape(6.dp)
-    Text(text, color = P.bone, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1,
-        modifier = modifier.clip(shape).background(P.iron.copy(alpha = 0.9f), shape).border(1.dp, P.hair, shape).padding(horizontal = 8.dp, vertical = 5.dp))
-}
 
 /** APP-80: your models and the opponent's that are not Out of Action (undeployed ones count: they are still in the game). */
 internal fun forceCounts(view: ViewState): Pair<Int, Int> = view.models.count { it.mine && it.alive } to view.models.count { !it.mine && it.alive }

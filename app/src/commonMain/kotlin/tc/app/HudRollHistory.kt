@@ -68,7 +68,7 @@ internal fun RollHistorySheet(s: GameDriver, view: ViewState, modelId: Int?, mod
     var open by remember { mutableStateOf(setOf<Int>()) }
     val groups = remember(all, view.models, filter, modelId) { rollsByTurn(filterRolls(all, view, filter, modelId)) }
     Column(modifier.clip(shape).background(P.bg.copy(alpha = 0.97f), shape).border(1.dp, P.gold, shape)) {
-        Row(Modifier.fillMaxWidth().padding(start = 10.dp, end = 4.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(start = 10.dp, end = CLOSE_ROOM, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(Tr.t("ui.hud.diceHead", "n" to all.size), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em, modifier = Modifier.weight(1f))
             Box(Modifier.heightIn(min = 44.dp))
         }

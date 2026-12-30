@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -39,7 +40,7 @@ import tc.engine.play.ViewState
  * the caller sets `InteractiveSession.paused` while it is open. Buttons, large and centred: Resume, Options, Rules, Log (the structured log of APP-92 at full height,
  * with a way back), Save match (APP-211, where the match can be saved), Restart, Concede and End match, each with its own question (APP-210: Concede ends the match with its result, End match leaves it with none;
  * on a screen too low for one column the buttons stand in two under Resume); APP-139 removed its "Game panel" button with the panel. System back is Resume,
- * or back from the log. Its own ✕ sits where the ☰ was, so the screen can be closed from the same place.
+ * or back from the log. Its own ✕ is in its top right corner (APP-283), as on every full panel.
  */
 @Composable
 internal fun HudPauseScreen(
@@ -57,8 +58,8 @@ internal fun HudPauseScreen(
     Box(modifier.fillMaxSize().testTag("hud-pause").background(P.bg.copy(alpha = PAUSE_SCRIM))
         // the default (Main) pass: the buttons have had the touch before the layer takes it from the map beneath
         .pointerInput(Unit) { awaitEachGesture { awaitFirstDown().consume() } }) {
-        if (showLog) Column(Modifier.fillMaxSize().padding(top = 44.dp)) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (showLog) Column(Modifier.fillMaxSize().padding(top = 6.dp)) {
+            Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = CLOSE_ROOM + 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TacticalButton("←", { showLog = false }, Modifier.widthIn(min = 56.dp), filled = false)
                 Text(Tr.t("ui.hud.menu.log").uppercase(), color = P.brass, fontSize = 13.sp, fontWeight = FontWeight.Bold)
             }
@@ -91,7 +92,7 @@ internal fun HudPauseScreen(
                 }
             }
         }
-        Box(Modifier.align(Alignment.TopStart).padding(6.dp)) { MapButton("✕", active = true, onClick = onResume) }
+        Box(Modifier.align(Alignment.TopEnd).padding(9.dp)) { SmallButton("✕", "pause.close", Modifier.size(36.dp, 30.dp), Tr.t("ui.close"), active = true, up = 9.dp, down = 6.dp, side = 4.dp, onClick = onResume) }
     }
     if (deeds) GameDeedsDialog(s) { deeds = false }
     if (keys) KeysDialog { keys = false }

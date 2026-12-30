@@ -4,6 +4,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -65,18 +72,31 @@ internal fun placeText(board: Board, left: Boolean, snap: DragSnap, cover: List<
 }.joinToString(" · ")
 
 /**
- * APP-188: the action bar while a placement waits: ⓘ (the model's panel; none for a battery or the Altar), its [name] and what the spot is ([spot]), or why
- * the last tap was refused ([note]), then ✕ (back to the row) and ✔.
+ * APP-188, APP-284: the menus' panel while a placement waits: the piece's [name] and what the spot is ([spot]), then ⓘ (the model's panel; none for a battery or the Altar),
+ * ✕ (back to the row) and ✔.
  */
 @Composable
-internal fun HudPlaceBar(name: String, spot: String, note: String, onInfo: (() -> Unit)?, onCancel: () -> Unit, onOk: () -> Unit, modifier: Modifier = Modifier) {
-    Row(modifier.panel(true).padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (onInfo != null) Box(Modifier.testTag("place.info")) { IconBtn("ⓘ", onInfo, color = P.brass, size = 36) }
-        Column(Modifier.weight(1f, fill = false)) {
-            Text(name, color = P.bone, fontWeight = FontWeight.Bold, fontSize = 13.sp, lineHeight = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(note.ifEmpty { spot }, color = if (note.isEmpty()) P.ash else P.crimson, fontSize = 10.sp, lineHeight = 12.sp, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("place.spot"))
-        }
-        Box(Modifier.testTag("place.cancel")) { IconBtn("✕", onCancel, color = P.crimson, size = 36) }
-        Box(Modifier.testTag("place.ok")) { IconBtn("✔", onOk, color = P.moss, size = 36) }
+internal fun HudPlaceBar(grid: HudGrid, name: String, spot: String, onInfo: (() -> Unit)?, onCancel: () -> Unit, onOk: () -> Unit, modifier: Modifier = Modifier) =
+    HudConfirm(grid, modifier, buttons = { at ->
+        if (onInfo != null) SmallButton("ⓘ", "place.info", at, Tr.t("ui.sheet.full"), ink = P.brass, size = 16.sp, up = 8.dp, down = 4.dp, onClick = onInfo)
+        SmallButton("✕", "place.cancel", at, Tr.t("ui.cancel"), ink = P.crimson, size = 16.sp, up = 8.dp, down = 4.dp, onClick = onCancel)
+        SmallButton("✔", "place.ok", at, active = true, ink = P.moss, size = 18.sp, up = 8.dp, down = 4.dp, onClick = onOk)
+    }) {
+        Text(name, color = P.bone, fontWeight = FontWeight.Bold, fontSize = 11.sp, lineHeight = 12.sp, style = TIGHT, maxLines = if (grid.wide) 3 else 1, overflow = TextOverflow.Ellipsis)
+        FitText(spot, Modifier.testTag("place.spot"), maxSp = 10.sp, minSp = 9.sp, maxLines = if (grid.wide) 8 else 1, color = P.ash, style = TIGHT, ellipsis = true)
+    }
+
+/**
+ * APP-284: the menus' panel while something waits for ✔: [text] over a row of [buttons] equally wide. In landscape as high as the panel, the buttons at its bottom; in
+ * portrait as high as the row of units.
+ */
+@Composable
+internal fun HudConfirm(grid: HudGrid, modifier: Modifier = Modifier, buttons: @Composable RowScope.(Modifier) -> Unit, text: @Composable ColumnScope.() -> Unit) {
+    if (grid.wide) Column(modifier.size(grid.side, grid.panelH).hudFrame(P.gold).keepTaps().padding(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(5.dp), content = text)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) { buttons(Modifier.weight(1f).height(40.dp)) }
+    } else Column(modifier.size(grid.side, HudGrid.CARDS_H).hudFrame(P.gold).keepTaps().padding(horizontal = 6.dp, vertical = 3.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center, content = text)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) { buttons(Modifier.weight(1f).height(28.dp)) }
     }
 }

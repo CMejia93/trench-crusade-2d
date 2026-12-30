@@ -55,13 +55,13 @@ internal fun PickDiceSheet(s: GameDriver, p: Prompt.PickDice, stale: () -> Boole
     val chosen = remember(p) { mutableStateListOf<Int>().also { it.addAll(p.rolled) } }
     val all = List(p.sixes) { 6 } + chosen
     val kept = keptDice(all, p.keep, p.mode)
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.sheetBody(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val kind = Tr.t(when (p.kind) { RollKind.SUCCESS -> "ui.dev.dice.successRoll"; RollKind.INJURY -> "ui.dev.dice.injury"; RollKind.D6 -> "ui.dev.dice.d6" })
         Text(kind.uppercase(), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
         if (p.title.isNotEmpty()) Text(RollText.title(p.title), color = P.bone, fontWeight = FontWeight.Bold, fontFamily = serifFont)
         all.forEachIndexed { i, value ->
             val fixed = i < p.sixes
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 for (face in if (fixed) 6..6 else 1..6) Box(
                     Modifier.testTag("dice.$i.$face").clickable(enabled = !fixed) { chosen[i - p.sixes] = face }.padding(2.dp),
                 ) { DieIcon(face, 30.dp, ring = if (face == value) P.gold else null, faded = face != value || !kept[i]) }
@@ -78,10 +78,10 @@ internal fun PickDiceSheet(s: GameDriver, p: Prompt.PickDice, stale: () -> Boole
                 }
             }, Modifier.width(72.dp).testTag("dice.ok"))
         }
-        if (p.kind == RollKind.SUCCESS) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (p.kind == RollKind.SUCCESS) SideBySide(Modifier.fillMaxWidth()) { at ->
             for ((tag, sum) in listOf("failure" to 2, "success" to 7, "critical" to 12)) {
                 val dice = remember(p) { diceFor(p, sum) }
-                TacticalButton(Tr.t("ui.dev.dice.$tag"), { dice?.forEachIndexed { i, d -> chosen[i] = d } }, Modifier.weight(1f).testTag("dice.$tag"), filled = false, enabled = dice != null)
+                TacticalButton(Tr.t("ui.dev.dice.$tag"), { dice?.forEachIndexed { i, d -> chosen[i] = d } }, at.testTag("dice.$tag"), filled = false, enabled = dice != null)
             }
         }
     }

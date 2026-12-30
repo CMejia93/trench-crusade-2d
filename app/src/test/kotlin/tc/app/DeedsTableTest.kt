@@ -1,5 +1,7 @@
 package tc.app
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -62,7 +64,7 @@ class DeedsTableTest {
     @Test fun aTapOnTheScoreboardOpensTheTable() {
         var taps = 0
         val rows = listOf(ScoreRow(true, "Court", 5, 2, true), ScoreRow(false, "Sultanate", 4, 1, false))
-        rule.setContent { TcTheme { HudScoreboard(rows, onTap = { taps++ }) } }
+        rule.setContent { TcTheme { HudScore("Scenario", rows, false, androidx.compose.ui.Modifier.size(180.dp, 52.dp)) { taps++ } } }
         rule.onNode(androidx.compose.ui.test.hasClickAction()).performClick()
         rule.waitForIdle()
         assertTrue("one tap, one open", taps == 1)

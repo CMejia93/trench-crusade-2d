@@ -27,3 +27,6 @@ internal fun ComposeContentTestRule.assertAllInside(slackPx: Float = 1f) {
         assertTrue("node ${n.id} $b outside root $root", b.left >= bounds.left && b.top >= bounds.top && b.right <= bounds.right && b.bottom <= bounds.bottom)
     }
 }
+
+/** The whole table on the screen, as a pinch out or 0 on a keyboard shows it. */
+internal fun ScreenKeep.whole() = camera!!.send("fit")

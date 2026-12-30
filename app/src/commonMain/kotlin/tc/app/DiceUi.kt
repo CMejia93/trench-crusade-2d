@@ -162,6 +162,8 @@ internal fun InjuryScale(modifier: Modifier = Modifier) {
 @Composable
 internal fun RollStrip(e: tc.engine.sim.RollEvent, view: tc.engine.play.ViewState, modifier: Modifier = Modifier, clock: DiceClock? = null) {
     // APP-94: the whole strip (dice, badges, text, spacing) is drawn [ROLL_SCALE] times as large, so the sizes below stay the plain ones
+    // (APP-284: in their own size, and wrapped, on the narrow side panel of landscape)
+    if (LocalNarrow.current) { RollStripBody(e, view, modifier, clock); return }
     val d = androidx.compose.ui.platform.LocalDensity.current
     androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density * ROLL_SCALE, d.fontScale)) {
         RollStripBody(e, view, modifier, clock)
@@ -170,6 +172,7 @@ internal fun RollStrip(e: tc.engine.sim.RollEvent, view: tc.engine.play.ViewStat
 
 @Composable
 private fun RollStripBody(e: tc.engine.sim.RollEvent, view: tc.engine.play.ViewState, modifier: Modifier, clock: DiceClock?) {
+    val narrow = LocalNarrow.current
     val color = toneColor(e.tone)
     val side = rollSide(e, view)
     val frame = rollFrame(side)
@@ -186,23 +189,26 @@ private fun RollStripBody(e: tc.engine.sim.RollEvent, view: tc.engine.play.ViewS
         modifier.clip(shape).background(P.slate, shape).border(1.dp, frame, shape).padding(horizontal = 6.dp, vertical = 4.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Row(Modifier.height(20.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        val outcome: @Composable () -> Unit = {
+            if (allSettled) Box(Modifier.graphicsLayer { scaleX = pop; scaleY = pop }) { Pill(e.outcomeText, color, filled = true) }
+            else Text("🎲", fontSize = 12.sp, lineHeight = 14.sp)
+        }
+        Row(if (narrow) Modifier else Modifier.height(20.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             fun badge(id: Int?) = id?.let { i -> view.models.firstOrNull { it.id == i } }
             badge(e.actorId)?.let { TokenBadge(it.glyph.toString(), it.mine, 16.dp) }
             badge(e.targetId)?.takeIf { e.targetId != e.actorId }?.let {
                 Text("→", color = P.ash, fontSize = 10.sp)
                 TokenBadge(it.glyph.toString(), it.mine, 16.dp)
             }
-            Text(e.titleText, color = P.bone, fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            if (allSettled) Box(Modifier.graphicsLayer { scaleX = pop; scaleY = pop }) { Pill(e.outcomeText, color, filled = true) }
-            else Text("🎲", fontSize = 12.sp)
+            Text(e.titleText, color = P.bone, fontWeight = FontWeight.Bold, fontSize = 11.sp, lineHeight = 13.sp, maxLines = if (narrow) 3 else 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            if (!narrow) outcome()
         }
+        if (narrow) Box(Modifier.height(20.dp), contentAlignment = Alignment.CenterStart) { outcome() }
         e.steps.take(STRIP_STEPS).forEachIndexed { si, st ->
             // APP-93: one roll test at a time: the Injury line appears when its dice start, after the hit's result has shown
             if (si > 0 && clock != null && !clock.begun(si, now)) return@forEachIndexed
             val landed = settled(si)
-            Row(Modifier.height(STRIP_LINE), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(st.labelText, color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 64.dp))
+            val dice: @Composable () -> Unit = {
                 val fill = diceFill(side, st.injury); val pip = pipOn(fill)
                 st.dice.take(STRIP_DICE).forEachIndexed { i, d ->
                     if (landed) DieIcon(d, 14.dp, fill = fill, faded = !st.kept.getOrElse(i) { true }, pip = pip)
@@ -218,10 +224,22 @@ private fun RollStripBody(e: tc.engine.sim.RollEvent, view: tc.engine.play.ViewS
                     }
                 }
                 if (st.dice.size > STRIP_DICE) Text("…", color = P.ash, fontSize = 10.sp)
-                Text(if (landed) "= ${st.total}" else "= ?", color = P.bone, fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1)
-                Text(if (landed) st.verdictText else "", color = toneColor(st.tone), fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+            }
+            val label: @Composable (Modifier) -> Unit = { at ->
+                Text(st.labelText, color = P.ash, fontSize = 10.sp, lineHeight = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = at)
+            }
+            val total: @Composable RowScope.() -> Unit = {
+                Text(if (landed) "= ${st.total}" else "= ?", color = P.bone, fontWeight = FontWeight.Bold, fontSize = 11.sp, lineHeight = 13.sp, maxLines = 1)
+                Text(if (landed) st.verdictText else "", color = toneColor(st.tone), fontSize = 10.sp, lineHeight = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1,
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.weight(1f))
             }
+            val line = Arrangement.spacedBy(3.dp)
+            if (narrow) {
+                // the label, the total and the verdict over the dice, as the side panel is no wider than those
+                label(Modifier)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = line) { total() }
+                Row(Modifier.height(18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = line) { dice() }
+            } else Row(Modifier.height(STRIP_LINE), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = line) { label(Modifier.widthIn(max = 64.dp)); dice(); total() }
         }
         if (e.steps.size > STRIP_STEPS) Text(Tr.t("ui.dice.more", "n" to (e.steps.size - STRIP_STEPS)), color = P.muted, fontSize = 9.sp)
         // APP-130: the hint while the dice roll; its line is always reserved (blank once landed) so the strip does not jump

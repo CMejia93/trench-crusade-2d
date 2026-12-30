@@ -139,6 +139,8 @@ internal fun HdBoardPane(
     insets: tc.engine.play.ViewInsets = tc.engine.play.ViewInsets.NONE,
     /** APP-141: the bands of the HUD pieces that show now, read when an action starts or a target is picked. */
     insetsNow: () -> tc.engine.play.ViewInsets = { insets },
+    /** APP-284: what the panels cover of its edges now: a tap on the edge of the table between them turns it. [corner]: the upper left of what they leave free. */
+    over: tc.engine.play.ViewInsets = tc.engine.play.ViewInsets.NONE, corner: Pair<androidx.compose.ui.unit.Dp, androidx.compose.ui.unit.Dp> = 6.dp to 46.dp,
     /** APP-49: where models stand on screen, for the roll strip's placement. */
     focus: FocusCtl? = null,
     /** APP-53: a long press on a model or cell opens a model sheet. */
@@ -168,6 +170,7 @@ internal fun HdBoardPane(
     /** APP-240: told when the table shows, or its message that it cannot. */
     onReady: () -> Unit = {},
 ) {
+    val latestOver by androidx.compose.runtime.rememberUpdatedState(over)
     val latestPath by androidx.compose.runtime.rememberUpdatedState(path)
     val popNow = rememberPopClock(pops)
     val latestDrag by androidx.compose.runtime.rememberUpdatedState(drag)
@@ -634,7 +637,7 @@ internal fun HdBoardPane(
                         onTap = { o ->
                             // APP-97: the middle of the left or right edge turns the table, unless a model (or a ghost) is under the finger
                             val w = size.width.toDouble(); val h = size.height.toDouble()
-                            val by = TableCamera.edgeTurn(o.x.toDouble(), o.y.toDouble(), w, h)
+                            val by = latestOver.let { TableCamera.edgeTurn(o.x.toDouble(), o.y.toDouble(), w, h, it.left * w, w - it.right * w) }
                             if (by != 0 && TableSprites.pick(tc, o.x.toDouble(), o.y.toDouble(), w, h, latestStandees + latestPath?.standees.orEmpty()) == null) turnBy(by)
                             else cellAt(o)?.let { (p, id, at) ->
                                 val slice = id == null && !latestCut.none && TableSprites.pick(tc, o.x.toDouble(), o.y.toDouble(), w, h, latestPath?.standees.orEmpty()) == null &&
@@ -700,14 +703,14 @@ internal fun HdBoardPane(
             val seenParts = remember(figure, eye.eye, eye.base, eye.feet, eyeOn?.view, eyeOn?.over, board) { figure?.let { SeenParts(it, it.seen(board, eye, eyeOn!!.view, eyeOn.over)) } }
             val on = figure?.under(eye)
             EyeOverlay(eye, board, eyeAimed, eyeRange, onEyeTurn, onEyeAim, foes, eyeTargets.orEmpty(), armedTarget, onEyeTarget, auras, eyeGround, blast?.hits.orEmpty(), view, targets, eyeSight, leftOut, eyeOf, eyeLook, eyePlate(seenParts, on), eyeOn?.points, seenParts, on?.part, eyeFloor, cam.held) { fx != null && clock.at(fx, fxStart) < 1f }
-            EyeInset(eye, board, view, eyeAimed, eyeRange, if (paneH > 0f) (paneW / paneH).toDouble() else 1.0, Modifier.align(Alignment.TopStart).padding(start = 6.dp, top = HudLayout.TOP_CLEAR + 30.dp))
+            EyeInset(eye, board, view, eyeAimed, eyeRange, if (paneH > 0f) (paneW / paneH).toDouble() else 1.0, Modifier.align(Alignment.TopStart).padding(start = corner.first, top = corner.second + if (Settings.showTimings) 30.dp else 0.dp))
         }
         // a tap skips the followed shot at once
         if (following) Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { renderer.stopFollow() } })
-        // APP-79: the frame rate only with Options > Show timings, at the top left under the Menu row (the bottom right holds the force counter)
-        // APP-239: on the web in the middle, with the button, as the row of units covers the left; in portrait under the force counter
+        // APP-79: the frame rate only with Options > Show timings, at the top left of what the panels leave free ([corner])
+        // APP-239: on the web in the middle, with the button
         val trial = renderer.trial
-        if (Settings.showTimings) Column(Modifier.align(if (trial == null) Alignment.TopStart else Alignment.TopCenter).padding(start = 6.dp, top = if (trial != null && paneH > paneW) HudLayout.TOP_CLEAR + 124.dp else HudLayout.TOP_CLEAR), horizontalAlignment = if (trial == null) Alignment.Start else Alignment.CenterHorizontally) {
+        if (Settings.showTimings) Column(Modifier.align(if (trial == null) Alignment.TopStart else Alignment.TopCenter).padding(start = if (trial == null) corner.first else 0.dp, top = corner.second), horizontalAlignment = if (trial == null) Alignment.Start else Alignment.CenterHorizontally) {
             FrameRate(renderer, heat, Modifier)
             // not in the Eye view, whose camera is another
             if (trial != null && eye == null) Text(

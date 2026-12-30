@@ -67,9 +67,8 @@ class FullPanelTest {
         show(session())
         val root = box("game.root")!!; val dp = rule.density.density
         assertEquals("no handle", 0, nodes("hud-handle").fetchSemanticsNodes().size)
-        val top = box("hud-top")!!; val dice = box("hud-dice")!!
-        assertTrue("🎲 is whole in the row: $dice in $top", dice.left >= top.left && dice.right <= top.right && dice.width >= 28 * dp)
-        assertFalse("and clear of the camera's buttons", top.overlaps(box("hud-camera")!!))
+        val camera = box("hud-camera")!!; val dice = box("hud-dice")!!
+        assertTrue("🎲 is whole in the camera's section: $dice in $camera", dice.left >= camera.left && dice.right <= camera.right && dice.width >= 24 * dp)
         val open = mapOf("hud-sheet" to "stats.full", "hud-history" to "hud-dice", "hud-forces" to "score.mine")
         for ((panel, by) in open) {
             fun opened() {
@@ -77,16 +76,16 @@ class FullPanelTest {
                 assertEquals("only $panel", listOf(panel), panels.filter { shown(it) })
                 val at = box(panel)!!
                 assertTrue("$panel covers most of the screen: $at of $root", at.width * at.height >= root.width * root.height * 0.8f)
-                assertFalse("its ✕ is clear of it", at.overlaps(box("full.close")!!))
+                val x = box("full.close")!!
+                assertTrue("✕ in its top right corner: $x of $at", at.right - x.right in 0f..8 * dp && x.top - at.top in 0f..8 * dp)
             }
             fun closed(how: String) { settle(); assertTrue("$how closes $panel", panels.none { shown(it) } && !shown("full.close")) }
             opened()
-            assertTrue("✕ stands where ☰ is", box("full.close")!!.let { it.left == top.left && it.top == top.top })
             press("full.close"); closed("✕")
             opened(); val at = box(panel)!!
             rule.onNodeWithTag(panel, useUnmergedTree = true).performTouchInput { click(Offset(width / 2f, 3f)) }; settle()
             assertTrue("a tap inside leaves it", shown(panel))
-            rule.onNodeWithTag("game.root").performTouchInput { click(if (root.height > root.width) Offset(root.width / 2, at.top / 2) else Offset(at.left / 2, root.height * 0.7f)) }
+            rule.onNodeWithTag("game.root").performTouchInput { click(Offset(root.width / 2, at.top / 2)) }
             closed("a tap outside")
             opened(); rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }; closed("Back")
         }

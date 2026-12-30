@@ -286,12 +286,12 @@ data class TableCamera(
         const val EDGE = 0.12
         /**
          * APP-97: the steps a tap at ([x], [y]) on a [w] x [h] screen turns the view: 1 (as ⟳) on the middle of the right edge, -1 (as ⟲) on the
-         * middle of the left one, 0 anywhere else, the corners included.
+         * middle of the left one, 0 anywhere else, the corners included. APP-284: the edges are those of the table left free between the panels, [left] and [right].
          */
-        fun edgeTurn(x: Double, y: Double, w: Double, h: Double): Int = when {
-            w <= 0 || h <= 0 || y < h / 3 || y > h * 2 / 3 -> 0
-            x < w * EDGE -> -1
-            x > w * (1 - EDGE) -> 1
+        fun edgeTurn(x: Double, y: Double, w: Double, h: Double, left: Double = 0.0, right: Double = w): Int = when {
+            w <= 0 || h <= 0 || right <= left || y < h / 3 || y > h * 2 / 3 -> 0
+            x < left + (right - left) * EDGE -> -1
+            x > right - (right - left) * EDGE -> 1
             else -> 0
         }
     }

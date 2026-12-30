@@ -72,7 +72,8 @@ class LookFromUnitTest {
     private fun tap(tag: String) { rule.onAllNodesWithTag(tag, useUnmergedTree = true)[0].performClick(); settle() }
     /** The camera bar has the zoom buttons of the Eye view. */
     private fun looking() = rule.onAllNodesWithText("−", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
-    private fun back() { rule.onAllNodesWithText("⤢", useUnmergedTree = true)[0].performClick(); settle() }
+    /** ⤢ of the Eye view, or the whole field on the screen. */
+    private fun back() { if (shown("hud-eye-back")) tap("hud-eye-back") else { keep.whole(); settle() } }
     /** With the whole field on the screen. While dice still roll a tap only lands them. */
     private fun tapUnit(id: Int) { back(); settle(); val (x, y) = keep.focus!!.project!!(listOf(id)).first(); rule.onNodeWithTag("game.root").performTouchInput { click(Offset(x, y)) }; settle() }
     private fun foe() = d.view.models.first { !it.mine && it.alive }.id

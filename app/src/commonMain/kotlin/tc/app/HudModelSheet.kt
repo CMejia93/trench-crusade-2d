@@ -51,13 +51,14 @@ internal fun ModelSheet(id: Int, view: ViewState, modifier: Modifier = Modifier,
         if (m == null) { Text("—", color = P.muted, fontSize = 14.sp, modifier = Modifier.padding(12.dp)); return@Box }
         val act = view.active.takeIf { m.id == view.activeId }
         if (wide) Row(Modifier.fillMaxWidth().padding(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Column(Modifier.weight(0.42f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(Modifier.weight(0.39f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 part { UnitHead(m, act, full = true); if (onEye != null) EyeButton(onEye); UnitEffects(m, open) }
                 ModelTimeline(id, view, onAllRolls)
             }
-            Column(Modifier.weight(0.58f).verticalScroll(rememberScrollState())) { part { UnitKit(m, open); UnitRules(m, open) } }
+            // the panel's ✕ stands at the right of its top
+            Column(Modifier.weight(0.61f).verticalScroll(rememberScrollState()).padding(end = CLOSE_ROOM - 6.dp)) { part { UnitKit(m, open); UnitRules(m, open) } }
         } else Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            part { UnitHead(m, act, full = true); if (onEye != null) EyeButton(onEye); UnitKit(m, open); UnitEffects(m, open); UnitRules(m, open) }
+            part { UnitHead(m, act, full = true, end = CLOSE_ROOM); if (onEye != null) EyeButton(onEye); UnitKit(m, open); UnitEffects(m, open); UnitRules(m, open) }
             ModelTimeline(id, view, onAllRolls)
         }
     }

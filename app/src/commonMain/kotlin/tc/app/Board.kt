@@ -1317,8 +1317,8 @@ internal fun BoardPane(
     insets: tc.engine.play.ViewInsets = tc.engine.play.ViewInsets.NONE,
     /** APP-141: the bands of the HUD pieces that show now, read when an action starts or a target is picked. */
     insetsNow: () -> tc.engine.play.ViewInsets = { insets },
-    /** APP-254: how far the table's top and bottom edges may be moved into the view, as shares of its height: to the panels that lie over them. */
-    over: Pair<Float, Float> = 0f to 0f,
+    /** APP-254, APP-284: how far the table's edges may be moved into the view: to the panels that lie over them. */
+    over: tc.engine.play.ViewInsets = tc.engine.play.ViewInsets.NONE,
     /** APP-49: where models stand on screen, for the roll strip's placement. */
     focus: FocusCtl? = null,
     /** APP-53: a long press on the map (the cell, or the model's own cell where its base was pressed) opens a model sheet. */
@@ -1389,12 +1389,14 @@ internal fun BoardPane(
         val vw = with(density) { maxWidth.toPx() }; val vh = with(density) { maxHeight.toPx() }
         val base = minOf(vw / board.width, vh / board.height)
 
-        /** Keeps the view inside the map; an axis that fits entirely stays centred. APP-254: up and down, what lies under a panel ([over]) can still be brought clear of it. */
+        /** Keeps the view inside the map; an axis that fits entirely stays centred. APP-254: what lies under a panel ([over]) can still be brought clear of it. */
         fun clamp(c: Offset, z: Float): Offset {
             val hx = vw / (2 * base * z); val hy = vh / (2 * base * z)
-            val x = if (hx * 2 >= board.width) board.width / 2f else c.x.coerceIn(hx, board.width - hx)
-            val mid = board.height / 2f
-            val y = c.y.coerceIn(minOf(mid, hy - over.first * hy * 2), maxOf(mid, board.height - hy + over.second * hy * 2))
+            fun axis(at: Float, half: Float, size: Int, before: Double, after: Double): Float {
+                val mid = size / 2f
+                return at.coerceIn(minOf(mid, half - before.toFloat() * half * 2), maxOf(mid, size - half + after.toFloat() * half * 2))
+            }
+            val x = axis(c.x, hx, board.width, over.left, over.right); val y = axis(c.y, hy, board.height, over.top, over.bottom)
             return Offset(x, y)
         }
         /** The centre at zoom [z] that shows the table point [p] in the middle of the part of the map [bands] leave free, wherever on the table it is. */
