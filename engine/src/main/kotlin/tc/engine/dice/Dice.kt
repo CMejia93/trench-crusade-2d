@@ -28,13 +28,17 @@ object Pool {
         }
     }
 
-    private fun throwDice(count: Int, sixes: Int, rng: Rng) = IntArray(count) { if (it < sixes) 6 else rng.d6() }
+    private fun throwDice(count: Int, keepCount: Int, mode: Keep, sixes: Int, rng: Rng, kind: RollKind): IntArray {
+        val set = sixes.coerceIn(0, count)
+        val thrown = rng.dice(count - set, kind, keepCount, mode, set)
+        return IntArray(count) { if (it < set) 6 else thrown[it - set] }
+    }
 
     /** Dragonslayer (campaign, Rulebook p.50): the lowest die is changed to a 6, which is never worse than changing another. */
     private fun slay(dice: IntArray) { dice.indices.minByOrNull { dice[it] }?.let { dice[it] = 6 } }
 
-    fun roll(count: Int, keepCount: Int, mode: Keep, rng: Rng, sixes: Int = 0, slayer: Boolean = false): Int {
-        val dice = throwDice(count, sixes, rng)
+    fun roll(count: Int, keepCount: Int, mode: Keep, rng: Rng, sixes: Int = 0, slayer: Boolean = false, kind: RollKind = RollKind.D6): Int {
+        val dice = throwDice(count, keepCount, mode, sixes, rng, kind)
         if (slayer) slay(dice)
         return keepSum(dice, keepCount, mode)
     }
@@ -42,8 +46,8 @@ object Pool {
     /** The dice as rolled, which of them count toward the total, and that total. Uses the RNG exactly like [roll]. */
     class Rolled(val dice: List<Int>, val kept: List<Boolean>, val sum: Int)
 
-    fun rollDetailed(count: Int, keepCount: Int, mode: Keep, rng: Rng, sixes: Int = 0, slayer: Boolean = false): Rolled {
-        val dice = throwDice(count, sixes, rng)
+    fun rollDetailed(count: Int, keepCount: Int, mode: Keep, rng: Rng, sixes: Int = 0, slayer: Boolean = false, kind: RollKind = RollKind.D6): Rolled {
+        val dice = throwDice(count, keepCount, mode, sixes, rng, kind)
         if (slayer) slay(dice)
         val kept = BooleanArray(count) { true }
         if (mode != Keep.ALL && keepCount < count) {

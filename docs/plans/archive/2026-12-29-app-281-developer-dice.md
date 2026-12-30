@@ -57,3 +57,10 @@ Commits: `SIM: APP-281 dice that a developer sets`, `APP: APP-281 the dice tools
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | Dec 29 7:50 PM | 9:00 PM | | engine, app and tests on one branch | stale check: small drift (APP-279, APP-280). The match screen waited for APP-280 |
+
+## Outcome (2026-12-29)
+**Intent:** a developer can make their rolls succeed, or choose the dice of every roll, inside a match.
+**Applied solution:** `Rng.dice` and `RollKind`, `GameState.autoSuccess`, `Prompt.PickDice` asked by the session's own dice, `SeatOptions.autoSuccess` and `pickDice`, `DevDice.kt`, the two buttons in `GameScreen`.
+**Differences from the steps:** the second row is part of `hud-top`, so nothing is placed under it by hand; ✔ sits beside the total, so it shows in landscape; the sheet's dice are 30 dp; `HostFrame.Asked` also carries the two flags, or a match loaded on the web page would lose them; a match played again takes them back from its record.
+**Looked at:** the row and the sheet in portrait and landscape, on the 2D map, in pictures from the screen tests. Not looked at on a phone or on the 3D table.

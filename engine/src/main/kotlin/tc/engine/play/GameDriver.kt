@@ -66,6 +66,9 @@ interface GameDriver {
     var blessNext: Int
     var blackHeartNext: Boolean
     var silverNext: Boolean
+    /** APP-281, developer options of this seat ([SeatOptions]). */
+    var autoSuccess: Boolean
+    var pickDice: Boolean
 
     /** Asks the game about what the player is aiming or dragging ([Ask]); [done] gets the answer, at once or later on the driver's thread, or never when a later question took its place. */
     fun <R> query(ask: Ask<R>, done: (R) -> Unit)
@@ -139,6 +142,8 @@ interface GameDriver {
     fun triggerMine(yes: Boolean, seat: Int = humanSide) = answer(yes, seat)
     /** Answers a [Prompt.Choose]. */
     fun choose(i: Int, seat: Int = humanSide) = answer(i, seat)
+    /** Answers a [Prompt.PickDice]: its thrown dice, in order, changed or not. */
+    fun pickDice(dice: List<Int>, seat: Int = humanSide) = answer(dice, seat)
     /** Answers a [Prompt.ChooseCell]. */
     fun chooseCell(p: Pos, seat: Int = humanSide) = answer(p, seat)
     /** Answers a [Prompt.PickForce]: the place of the half taken in its card, and the ids of the models that play. */

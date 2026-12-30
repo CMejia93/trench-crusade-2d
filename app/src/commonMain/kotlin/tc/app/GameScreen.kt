@@ -265,6 +265,9 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
     // APP-28 H3: your Activation's choices are the action bar; H4: every other choice opens in the prompt sheet at the bottom (APP-139: Game Over too)
     var promptOpen by remember { mutableStateOf(true) }
     val online = LocalOnline.current
+    // APP-281: developer dice, not in a match over a network; with the option off they are off too, a match loaded with them on included
+    var devTick by remember { mutableStateOf(0) }
+    LaunchedEffect(s, optionsOpen, snap.n) { if (online == null && !Settings.diceTools && (s.autoSuccess || s.pickDice)) s.devDice(auto = false, pick = false) }
     // APP-140: the game waits (the opponent's next action, the pause after an Activation) while the pause screen is open
     DisposableEffect(s, menuOpen) { s.paused = menuOpen && online == null; onDispose { s.paused = false } }
     LaunchedEffect(prompt) { promptOpen = true }
@@ -1662,18 +1665,27 @@ fun GameScreen(s: GameDriver, onExit: () -> Unit, onSwap: (GameDriver) -> Unit =
             // the bottom (H4); there is no game panel (APP-139): `hudRoute` gives every prompt its place.
             mapWithOverlays(Modifier.fillMaxSize())
             val compactRow = HudLayout.menuRowCompact(screenW)
-            Row(Modifier.align(Alignment.TopStart).padding(6.dp).widthIn(max = HudLayout.menuRowMaxWidth(screenW)).hudRect("hud-top", hudRects, density), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                // APP-140: Menu opens the pause screen (its own ✕ closes it)
-                Tip(Tr.t("ui.tip.menu"), "P") { MapButton(if (menuOpen) "✕" else "☰", active = menuOpen) { menuOpen = !menuOpen } }
-                // APP-86: Undo beside the Menu, as the game panel's ↶ does it (the game rolls back one model action)
-                val canUndo = s.canUndo
-                if (online == null) Tip(Tr.t("ui.tip.undo"), "Z") { MapButton("↶", enabled = canUndo) { s.undone()?.let(onSwap) } }
-                // APP-190: at any time, the opponent's turn included (from the Eye view it comes back to the table)
-                TapeButton(tapeOn) { toggleTape() }
-                // APP-255: every roll of the match (the wide PC window lists them at its right)
-                if (!pc) DiceButton(historyOpen) { historyModel = null; historyOpen = true }
-                if (!promptOpen && prompt.inSheet() && !acting) Text(if (compactRow) "!" else Tr.t("ui.map.yourChoice"), color = P.gold, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                    modifier = Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(4.dp)).background(P.iron.copy(alpha = 0.9f)).clickable { promptOpen = true }.padding(horizontal = 8.dp, vertical = 5.dp))
+            // APP-281: a second row, the dice tools, counts as part of "hud-top", so everything placed under the ☰ row clears it
+            Column(Modifier.align(Alignment.TopStart).padding(6.dp).widthIn(max = HudLayout.menuRowMaxWidth(screenW)).hudRect("hud-top", hudRects, density), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    // APP-140: Menu opens the pause screen (its own ✕ closes it)
+                    Tip(Tr.t("ui.tip.menu"), "P") { MapButton(if (menuOpen) "✕" else "☰", active = menuOpen) { menuOpen = !menuOpen } }
+                    // APP-86: Undo beside the Menu, as the game panel's ↶ does it (the game rolls back one model action)
+                    val canUndo = s.canUndo
+                    if (online == null) Tip(Tr.t("ui.tip.undo"), "Z") { MapButton("↶", enabled = canUndo) { s.undone()?.let(onSwap) } }
+                    // APP-190: at any time, the opponent's turn included (from the Eye view it comes back to the table)
+                    TapeButton(tapeOn) { toggleTape() }
+                    // APP-255: every roll of the match (the wide PC window lists them at its right)
+                    if (!pc) DiceButton(historyOpen) { historyModel = null; historyOpen = true }
+                    if (!promptOpen && prompt.inSheet() && !acting) Text(if (compactRow) "!" else Tr.t("ui.map.yourChoice"), color = P.gold, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                        modifier = Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(4.dp)).background(P.iron.copy(alpha = 0.9f)).clickable { promptOpen = true }.padding(horizontal = 8.dp, vertical = 5.dp))
+                }
+                if (online == null && Settings.diceTools) Row(Modifier.testTag("hud-dev"), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    devTick; snap.n   // read: a tap, or a new state of the match, may have changed them
+                    val auto = s.autoSuccess; val pick = s.pickDice
+                    Box(Modifier.testTag("dev.auto")) { Tip(Tr.t("ui.tip.devAuto")) { MapButton(Tr.t("ui.dev.auto"), active = auto) { s.devDice(auto = !auto); devTick++ } } }
+                    Box(Modifier.testTag("dev.pick")) { Tip(Tr.t("ui.tip.devPick")) { MapButton(Tr.t("ui.dev.pick"), active = pick) { s.devDice(pick = !pick); devTick++ } } }
+                }
             }
             // APP-47: the right-hand roll column is gone in the HUD; the newest roll shows for a few seconds (APP-49: as a compact strip placed
             // away from the action, `HudRolls` below), the whole history is the 🎲 chip's roll history and the pause screen's log

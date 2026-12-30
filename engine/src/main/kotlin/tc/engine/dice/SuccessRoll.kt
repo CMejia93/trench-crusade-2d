@@ -22,9 +22,9 @@ object SuccessRoll {
     fun roll(net: Int, rng: Rng, critAt: Int = 12): RollResult = classify(rollSum(net, rng), critAt)
 
     /** [sixes]: dice of the roll that are not rolled but count as a 6 (Piece of Silver). */
-    fun rollDetailed(net: Int, rng: Rng, sixes: Int = 0): Pool.Rolled = Pool.rollDetailed(BASE + Math.abs(net), BASE, modeFor(net), rng, sixes)
+    fun rollDetailed(net: Int, rng: Rng, sixes: Int = 0): Pool.Rolled = Pool.rollDetailed(BASE + Math.abs(net), BASE, modeFor(net), rng, sixes, kind = RollKind.SUCCESS)
 
-    fun rollSum(net: Int, rng: Rng): Int = Pool.roll(BASE + Math.abs(net), BASE, modeFor(net), rng)
+    fun rollSum(net: Int, rng: Rng): Int = Pool.roll(BASE + Math.abs(net), BASE, modeFor(net), rng, kind = RollKind.SUCCESS)
 
     fun sumDistribution(net: Int, sixes: Int = 0): Dist = Pool.distribution(BASE + Math.abs(net), BASE, modeFor(net), sixes)
 

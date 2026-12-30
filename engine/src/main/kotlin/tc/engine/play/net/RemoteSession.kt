@@ -114,6 +114,8 @@ class RemoteSession private constructor(
     override var blessNext by options::blessNext
     override var blackHeartNext by options::blackHeartNext
     override var silverNext by options::silverNext
+    override var autoSuccess by options::autoSuccess
+    override var pickDice by options::pickDice
 
     /** A question to the host, waiting to be sent or answered. */
     private class Asking(val query: Query, val read: (Reply) -> Unit)
@@ -269,6 +271,8 @@ class RemoteSession private constructor(
         // a match saved before APP-255 has no faction nor variant in its warbands
         fun list(w: Warband) = w.copy(faction = null, variant = null)
         if (list(hello.warbands[humanSide]) != list(Rosters.warband(data, ticket.roster, ticket.name.take(40)))) return null
+        // APP-281: dice a developer set would pass the check of the dice
+        if ((p.played.options + p.played.steps.flatMap { it.options.values }).any { it.autoSuccess || it.pickDice }) return null
         return MatchRecord(PROTOCOL, data.rulesVersion, MatchPapers(matchId, p.secret, p.nonces, emptyMap(), emptyList()), humanSide, people, hello.warbands, hello.scenario, hello.board, p.played.copy(picks = null))
     }
 
@@ -293,7 +297,7 @@ class RemoteSession private constructor(
             is HostFrame.View -> show(f)
             is HostFrame.Asked -> {
                 quiet = true
-                options.blessNext = f.blessNext; options.blackHeartNext = f.blackHeartNext; options.silverNext = f.silverNext
+                options.blessNext = f.blessNext; options.blackHeartNext = f.blackHeartNext; options.silverNext = f.silverNext; options.autoSuccess = f.autoSuccess; options.pickDice = f.pickDice
                 quiet = false
                 promptId = f.promptId; prompt = f.prompt; undoable = f.canUndo
                 send(ClientFrame.Ack(m.seq))

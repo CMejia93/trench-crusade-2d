@@ -87,8 +87,9 @@ import tc.engine.sim.Warband
  * 33 (SIM-71): Cover only from a piece that hides part of the body: both players' apps must judge Cover alike. A match saved with 32 still opens when it comes back the same.
  * 34 (SIM-69): low cover, walls and wrecks block Line of Sight and give Cover as they are drawn: both players' apps must see alike. A match saved with 33 still opens when it comes back the same.
  * 35 (APP-273): the D6 of Shooting into Melee is a roll of its own and the target card warns of it (new fields on the wire). A match saved with 34 still opens when it comes back the same.
+ * 36 (APP-281): [OptionsDto.autoSuccess], [OptionsDto.pickDice] and [Prompt.PickDice], a developer's dice, never in a match over a network. A match saved with 35 still opens.
  */
-const val PROTOCOL = 35
+const val PROTOCOL = 36
 
 /** APP-107: a side that has sent nothing for this long sends a Ping, so the other knows the line is alive. */
 const val PING_MS = 15_000L
@@ -126,7 +127,7 @@ const val CLAIM_MS = 120_000L
     @Serializable data class View(val view: ViewState, val news: News, val deeds: List<Map<String, Int>>, val board: BoardDto? = null) : HostFrame
     /** What the seat sees now and, when it is the one asked, must answer, naming [promptId]. [blessNext], [blackHeartNext], [silverNext]: what is still set aside for its next roll.
      * [canUndo] (APP-117): the host would take an [ClientFrame.Undo] now. */
-    @Serializable data class Asked(val promptId: Int, val prompt: Prompt, val blessNext: Int = 0, val blackHeartNext: Boolean = false, val silverNext: Boolean = false, val canUndo: Boolean = false) : HostFrame
+    @Serializable data class Asked(val promptId: Int, val prompt: Prompt, val blessNext: Int = 0, val blackHeartNext: Boolean = false, val silverNext: Boolean = false, val canUndo: Boolean = false, val autoSuccess: Boolean = false, val pickDice: Boolean = false) : HostFrame
     /** An animation to play, with the view sent just before it; [watching]: the seat's prompt has closed. */
     @Serializable data class FxEvent(val fx: Fx, val watching: Boolean) : HostFrame
     @Serializable data class EndNoteEvent(val note: EndNote, val watching: Boolean) : HostFrame
@@ -194,11 +195,13 @@ const val CLAIM_MS = 120_000L
 @Serializable data class OptionsDto(
     val chargeWrapMode: WrapMode, val askBloodOnTests: Boolean, val askEvade: Boolean, val askBloodFrenzy: Boolean, val sufferingMode: SufferingMode,
     val perversionMode: SufferingMode, val askBlessing: Boolean, val blessNext: Int, val blackHeartNext: Boolean, val silverNext: Boolean = false,
+    val autoSuccess: Boolean = false, val pickDice: Boolean = false,
 ) {
-    constructor(o: SeatOptions) : this(o.chargeWrapMode, o.askBloodOnTests, o.askEvade, o.askBloodFrenzy, o.sufferingMode, o.perversionMode, o.askBlessing, o.blessNext, o.blackHeartNext, o.silverNext)
+    constructor(o: SeatOptions) : this(o.chargeWrapMode, o.askBloodOnTests, o.askEvade, o.askBloodFrenzy, o.sufferingMode, o.perversionMode, o.askBlessing, o.blessNext, o.blackHeartNext, o.silverNext, o.autoSuccess, o.pickDice)
     fun applyTo(o: SeatOptions) {
         o.chargeWrapMode = chargeWrapMode; o.askBloodOnTests = askBloodOnTests; o.askEvade = askEvade; o.askBloodFrenzy = askBloodFrenzy; o.sufferingMode = sufferingMode
         o.perversionMode = perversionMode; o.askBlessing = askBlessing; o.blessNext = blessNext.coerceIn(0, 6); o.blackHeartNext = blackHeartNext; o.silverNext = silverNext
+        o.autoSuccess = autoSuccess; o.pickDice = pickDice
     }
 }
 

@@ -79,6 +79,8 @@ object Settings {
     var showTimings = false; private set
     /** APP-112: the map validator's overlay and report in the match setup (a developer tool, off by default; APP-113 hides them while off). */
     var mapAnalysis = false; private set
+    /** APP-281, developer option: the two dice tools in a match against the AI or on one device. */
+    var diceTools = false; private set
     /** APP-50: terrain turns see-through round the models an action, an aim or a preview is about: 1 around the action (default), 0 off. */
     var seeThrough = 1; private set
     /** APP-246: with a unit selected, terrain shows up to 2" above it (on by default); off, all of it always. */
@@ -127,6 +129,7 @@ object Settings {
         askBloodFrenzy = (sp.bool("askBloodFrenzy") ?: true)
         showTimings = (sp.bool("showTimings") ?: false)
         mapAnalysis = (sp.bool("mapAnalysis") ?: false)
+        diceTools = (sp.bool("diceTools") ?: false)
         diceAnimation = (sp.bool("diceAnimation") ?: true)
         unitSound = (sp.int("unitSound") ?: 2).takeIf { it in 0..3 } ?: 2
         uiSound = (sp.int("uiSound") ?: 2).takeIf { it in 0..3 } ?: 2
@@ -152,6 +155,7 @@ object Settings {
     fun setSuffering(v: SufferingMode) { suffering = v; p()?.put("suffering", v.name) }
     fun setShowTimings(v: Boolean) { showTimings = v; p()?.put("showTimings", v) }
     fun setMapAnalysis(v: Boolean) { mapAnalysis = v; p()?.put("mapAnalysis", v) }
+    fun setDiceTools(v: Boolean) { diceTools = v; p()?.put("diceTools", v) }
     fun setDiceAnimation(v: Boolean) { diceAnimation = v; p()?.put("diceAnimation", v) }
     fun setUnitSound(v: Int) { unitSound = v; p()?.put("unitSound", v) }
     fun setUiSound(v: Int) { uiSound = v; p()?.put("uiSound", v) }

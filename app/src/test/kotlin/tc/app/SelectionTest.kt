@@ -6,6 +6,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -18,6 +20,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ApplicationProvider
 import org.junit.After
@@ -319,6 +322,37 @@ class SelectionTest {
         settle()
         assertFalse("no row once activated", shown("pick.activate"))
     }
+    /** APP-281: the two dice tools are under the ☰ row with the option on; with "Pick" lit a roll opens the sheet, and what is chosen there is rolled. */
+    private fun checkDiceTools(shots: String) {
+        Settings.setDiceTools(true)
+        try {
+            val s = start(false)
+            rule.waitUntil(30_000) { shown("hud-dev") }
+            press("dev.auto"); assertTrue(s.autoSuccess)
+            press("dev.auto"); assertFalse(s.autoSuccess)
+            press("dev.pick"); assertTrue(s.pickDice)
+            settle(); shot("$shots-row")
+            rule.mainClock.autoAdvance = false
+            val pick = s.prompt as Prompt.PickModel
+            s.chooseModel(pick.candidates.first())
+            until("its actions") { settle(); s.prompt is Prompt.PickAction }
+            s.act(Action.Dash((s.prompt as Prompt.PickAction).dashCells.first()))
+            until("the sheet of its dice") { settle(); s.prompt is Prompt.PickDice && rule.onAllNodesWithTag("dice.ok", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+            rule.onNodeWithTag("dice.critical").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); settle(); shot("$shots-sheet")
+            rule.onNodeWithTag("dice.ok").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+            until("the roll is made") { settle(); s.prompt !is Prompt.PickDice }
+            assertEquals(listOf(6, 6), s.rollHistory().last().steps.single().dice)
+        } finally { Settings.setDiceTools(false) }
+    }
+    private fun shot(name: String) {
+        val image = rule.onNodeWithTag("game.root").captureToImage().asAndroidBitmap()
+        java.io.File("build/dev-dice").mkdirs()
+        java.io.File("build/dev-dice/$name.png").outputStream().use { image.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+    }
+    @Test fun theDiceToolsInPortrait() = checkDiceTools("portrait")
+    @Test @Config(qualifiers = "w800dp-h360dp-land") fun theDiceToolsInLandscape() = checkDiceTools("landscape")
+    @Test fun noDiceToolsWithTheOptionOff() { start(false); settle(); assertFalse(shown("hud-dev")) }
+
     @Test fun theRowChoosesTheUnitInPortrait() = checkPickRow()
     @Test @Config(qualifiers = "w800dp-h360dp-land") fun theRowChoosesTheUnitInLandscape() = checkPickRow()
 

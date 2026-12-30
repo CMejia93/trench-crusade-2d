@@ -83,4 +83,16 @@ class DiceTest {
             assertEquals(exact, pass.toDouble() / n, 0.005, "net $net")
         }
     }
+
+    @Test fun `APP-281 a pool draws as single dice do and says what it is for`() {
+        val a = SeededRng(9); val b = SeededRng(9)
+        assertEquals(List(5) { a.d6() }, b.dice(5, RollKind.D6, 5, Keep.ALL, 0).toList())
+        val seen = ArrayList<RollKind>()
+        val rng = object : Rng {
+            override fun nextInt(bound: Int) = 0
+            override fun dice(count: Int, kind: RollKind, keep: Int, mode: Keep, sixes: Int): IntArray { seen += kind; return IntArray(count) { 1 } }
+        }
+        SuccessRoll.rollDetailed(1, rng); Injury.rollDetailed(0, false, rng)
+        assertEquals(listOf(RollKind.SUCCESS, RollKind.INJURY), seen)
+    }
 }

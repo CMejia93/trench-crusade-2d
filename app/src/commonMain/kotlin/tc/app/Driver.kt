@@ -70,3 +70,9 @@ internal fun <R, T : R> rememberAsk(s: GameDriver, vararg keys: Any?, initial: R
     }
     return box.value
 }
+
+/** APP-281: sets the developer dice on every seat played on this device; a match whose game is elsewhere (the web's Worker) has its own seat only. */
+internal fun GameDriver.devDice(auto: Boolean = autoSuccess, pick: Boolean = pickDice) {
+    val here = local
+    if (here == null) { autoSuccess = auto; pickDice = pick } else for (side in here.seats) here.options(side).let { it.autoSuccess = auto; it.pickDice = pick }
+}

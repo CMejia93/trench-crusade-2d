@@ -195,6 +195,7 @@ fun OptionsScreen(onBack: () -> Unit) {
     var frenzyAsk by remember { mutableStateOf(Settings.askBloodFrenzy) }
     var timingsShow by remember { mutableStateOf(Settings.showTimings) }
     var analysisShow by remember { mutableStateOf(Settings.mapAnalysis) }
+    var diceToolsShow by remember { mutableStateOf(Settings.diceTools) }
     var diceRoll by remember { mutableStateOf(Settings.diceAnimation) }
     var unitSound by remember { mutableStateOf(Settings.unitSound) }
     var uiSound by remember { mutableStateOf(Settings.uiSound) }
@@ -283,7 +284,7 @@ fun OptionsScreen(onBack: () -> Unit) {
                 }
                 TacticalButton(Tr.t("ui.options.reset"), {
                     Settings.resetAllIn(device.prefs("options"))
-                    language = Settings.language; pace = Settings.pace; endPause = Settings.endPauseMs; followShotPick = Settings.followShot; seeThroughPick = Settings.seeThrough; terrainByHeight = Settings.terrainByHeight; ask = Settings.askBlessing; wrap = Settings.chargeWrap; confirm = Settings.confirmLeave; noCurtain = Settings.skipCurtain; bloodAsk = Settings.askBloodOnTests; evadeAsk = Settings.askEvade; frenzyAsk = Settings.askBloodFrenzy; timingsShow = Settings.showTimings; analysisShow = Settings.mapAnalysis; diceRoll = Settings.diceAnimation; unitSound = Settings.unitSound; uiSound = Settings.uiSound; suffering = Settings.suffering; showCover = Settings.showCover; follow = Settings.cameraFollow; pips = Settings.markerPips; effectIconsPick = Settings.effectIcons
+                    language = Settings.language; pace = Settings.pace; endPause = Settings.endPauseMs; followShotPick = Settings.followShot; seeThroughPick = Settings.seeThrough; terrainByHeight = Settings.terrainByHeight; ask = Settings.askBlessing; wrap = Settings.chargeWrap; confirm = Settings.confirmLeave; noCurtain = Settings.skipCurtain; bloodAsk = Settings.askBloodOnTests; evadeAsk = Settings.askEvade; frenzyAsk = Settings.askBloodFrenzy; timingsShow = Settings.showTimings; analysisShow = Settings.mapAnalysis; diceToolsShow = Settings.diceTools; diceRoll = Settings.diceAnimation; unitSound = Settings.unitSound; uiSound = Settings.uiSound; suffering = Settings.suffering; showCover = Settings.showCover; follow = Settings.cameraFollow; pips = Settings.markerPips; effectIconsPick = Settings.effectIcons
                     awake = Settings.keepAwake; saver = Settings.batterySaver; immersive = Settings.immersive; landscape = Settings.landscape
                     style = Settings.style; ducats = Settings.ducats; games = Settings.simGames
                 }, Modifier.fillMaxWidth(), filled = false)
@@ -291,6 +292,7 @@ fun OptionsScreen(onBack: () -> Unit) {
             "developer" -> {
                 SwitchRow(Tr.t("ui.options.timings"), Tr.t("ui.options.timings.note"), timingsShow) { timingsShow = it; Settings.setShowTimings(it) }
                 SwitchRow(Tr.t("ui.options.mapAnalysis"), Tr.t("ui.options.mapAnalysis.note"), analysisShow) { analysisShow = it; Settings.setMapAnalysis(it) }
+                SwitchRow(Tr.t("ui.options.diceTools"), Tr.t("ui.options.diceTools.note"), diceToolsShow) { diceToolsShow = it; Settings.setDiceTools(it) }
             }
             "about" -> {
                 Text("Trench Crusade 2D Alpha", color = P.bone, fontWeight = FontWeight.Bold)
