@@ -282,3 +282,7 @@ Heaps on the Mine Crater rose up to 16% over the height the rules give them and 
 ## BUILD: the Web workflow failed on every push to main (fixed 2026-12-29, with APP-274)
 
 `tools/test_web_browsers.mjs` pressed "Quick match" on the menu, where it no longer is, so the 3D table and sound steps failed and the site was not deployed. It now opens Single player first.
+
+## APP-278: in the Eye view only the part under the crosshair is outlined (fixed 2026-12-29)
+
+Every part seen of the model under the crosshair was tinted green and outlined. `drawSeenParts` now takes the part under the crosshair and draws only its outline, a black line under one in the part's colour, with no fill; nothing on what does not count or on a part not seen. Test: `CrosshairTest.onlyThePartUnderTheCrosshairIsOutlined`.
