@@ -262,6 +262,7 @@ internal fun ActionBody(
         Prompt.Starting, Prompt.Watching, is Prompt.Deploy, is Prompt.PickModel, is Prompt.PickAction, is Prompt.StrayShot, is Prompt.AutomaticTarget -> {}   // never in the sheet
         is Prompt.SpendOnAttack, is Prompt.SpendOnTest, is Prompt.SpendBlessingOnRoll, is Prompt.CastBlackHeart, is Prompt.CastBloodMagic, is Prompt.MortalSuffering, is Prompt.Perversion,
         is Prompt.ScourgeChoice, is Prompt.TemptFate -> MarkerPrompts(s, p, view) { stale() }
+        is Prompt.PickDice -> PickDiceSheet(s, p) { stale() }
         is Prompt.PainEngine, is Prompt.DeployAltar, is Prompt.WrackWithPain, is Prompt.RapidRedeploy, is Prompt.EvadeChoice, is Prompt.EvadeWhere, is Prompt.BloodFrenzy, is Prompt.FaithfulFollowers, is Prompt.PuppetMove, is Prompt.SarcophagusMine, is Prompt.SelfSacrifice, is Prompt.LeaveMine, is Prompt.DefuseMine, is Prompt.Choose, is Prompt.PickForce, is Prompt.ChooseCell,
         is Prompt.BreakOnWheel, is Prompt.RainingBloodTargets, is Prompt.RendDice, is Prompt.MarkerTakes -> AltarPrompts(s, p, view) { stale() }
         is Prompt.PettyNoble, is Prompt.MeatShield, is Prompt.MercurialBlade, is Prompt.BlessedIcon, is Prompt.FavourOfTheLord -> EnvyPrompts(s, p, view) { stale() }
@@ -697,6 +698,7 @@ internal fun Footer(
             is Prompt.DefuseMine -> Tr.t("ui.foot.defuseMine", "rule" to ruleName("Defuse Mine")) to P.amber
             is Prompt.FaithfulFollowers -> (if ("faithful-followers" in prompt.monk.def.abilities) Tr.t("ui.foot.monk", "rule" to ruleName("Faithful Followers"), "model" to prompt.monk.def.name) else Tr.t("ui.foot.fireteam")) to P.ash
             is Prompt.Choose -> Tr.t("ui.foot.choose", "title" to prompt.card.title) to P.ash
+            is Prompt.PickDice -> Tr.t("ui.foot.dice") to P.gold
             is Prompt.PickForce -> Tr.t("ui.foot.choose", "title" to Tr.t("ui.campaign.force")) to P.ash
             is Prompt.ChooseCell -> Tr.t("ui.foot.chooseCell", "title" to prompt.card.title) to (if (prompt.card.spellMove) P.grape else P.moss)
             is Prompt.BloodFrenzy -> Tr.t("ui.foot.frenzy", "rule" to ruleName("Blood Frenzy")) to P.ash
