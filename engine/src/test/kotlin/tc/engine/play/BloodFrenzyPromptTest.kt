@@ -175,7 +175,7 @@ class BloodFrenzyPromptTest {
     @Test fun `the human is asked with both chances, for its own talisman carrier next to a Blood Marker, and Keep asks again later`() {
         val seen = CopyOnWriteArrayList<Prompt.BloodFrenzy>()
         val kept = HashSet<Int>()
-        for (seed in listOf(15L, 25L, 41L)) {   // games with a Blood Frenzy; in 15 a kept one is offered again (re-chosen for SCENARIOS-18)
+        for (seed in listOf(6L, 30L, 40L)) {   // games with a Blood Frenzy; in each a kept one is offered again (re-chosen for MOVE-28: a Charge over obstacles changed the games)
             play(seed, true, { p -> !kept.add(p.model.id) }, seen)   // keep it the first time each model is asked, then use it
             if (seen.size >= 2) break
         }
