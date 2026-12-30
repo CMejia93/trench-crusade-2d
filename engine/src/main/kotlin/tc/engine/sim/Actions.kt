@@ -57,7 +57,9 @@ enum class OffTurn(private val key: String, private val rule: String? = null) {
      */
     @Serializable data class Travel(override val actor: Int, val path: List<Pos>, val kind: String, val pts: List<Pt> = emptyList(),
         /** APP-183: more of the same move follows, once the Success Roll taken here is made; and a last part that brings a stopped model back to where its base fits. */
-        val part: Boolean = false, val back: Boolean = false) : Motion
+        val part: Boolean = false, val back: Boolean = false,
+        /** APP-288: the model a Charge goes at (after an Evade, the one really charged); -1: none. */
+        val target: Int = -1) : Motion
     /**
      * An attack. `result` is MISS, NO EFFECT, MINOR HIT, DOWN or OUT OF ACTION, an id that is never translated (APP-64: what the player reads is made from it); `before` is the target's status before it. `landedAt` is where a
      * BLAST that scattered or was aimed at a point came down (the same cell as [ShotFlight.landing]; APP-42); null: at the target, or a plain miss.

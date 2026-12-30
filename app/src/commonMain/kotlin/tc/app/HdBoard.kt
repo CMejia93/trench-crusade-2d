@@ -93,7 +93,7 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /** APP-194: the 3D camera going along with the unit of [fx]; [start]: the view standing on it as it sets off; [done]: true once it has arrived, false when something else took the camera. */
-private class Ride(val fx: Fx, val start: TableCamera, var zoom: Double) { val done = kotlinx.coroutines.CompletableDeferred<Boolean>() }
+private class Ride(val fx: Fx, val start: TableCamera, var zoom: Double) { /** APP-288: the camera has eased onto it. */ var there = false; val done = kotlinx.coroutines.CompletableDeferred<Boolean>() }
 
 /**
  * APP-237: the 3D camera locked on the model [id], which stands at ([x], [z]) inches, inside the HUD's [bands]: it gets there from [from] as [k] goes to 1,
@@ -321,10 +321,13 @@ internal fun HdBoardPane(
     }
     /** The player's hand on the camera wins over a glide (APP-32) and over following a unit, for the rest of its action (APP-194). */
     fun take() {
+        focus?.hand()
         glideJob?.cancel()
         ride[0]?.let { taken[0] = it.fx }
         endRide(false)
     }
+    /** APP-288: whether the two views show the same place as close: nothing to glide for. */
+    fun near(a: TableCamera, b: TableCamera) = kotlin.math.abs(a.targetX - b.targetX) < 0.05 && kotlin.math.abs(a.targetZ - b.targetZ) < 0.05 && kotlin.math.abs(a.zoom / b.zoom - 1) < 0.01
     /**
      * APP-194: from now on the camera stands on the unit of [f], at this zoom unless that is too close to see the ground round it. It is moved from the
      * renderer's own frames, by the clock its figures play on, which also goes on when the screen has already dropped [f] for your next choice (APP-39).
@@ -344,12 +347,14 @@ internal fun HdBoardPane(
         }
         val r = Ride(f, stand(0f, 1.0, from, zoom) ?: return, zoom)
         glideTo[0] = r.start; ride[0] = r
+        r.there = near(from, r.start)
         renderer.onPlay = step@{ id, t ->
             if (id != null && id != f.id) return@step      // a newer action, whose own framing is about to start
             // stopped short and taken back (an Undo): the camera stays where it is
             if (id == null && latestView.models.firstOrNull { it.id == f.motion.actor }?.pos != way.last()) { endRide(true); return@step }
             val k = if (late) 1.0 else CameraDirector.followEase(uptimeMillis() - began)
             stand(t, k, tc, r.zoom)?.let { tc = it; renderer.aim(it) }
+            if (k >= 1.0) r.there = true
             if (t >= 1f && k >= 1.0) endRide(true)
         }
     }
@@ -373,6 +378,7 @@ internal fun HdBoardPane(
         val from = tc
         if (ms <= 0) { tc = tc.copy(targetX = toX, targetZ = toZ, zoom = toZoom); glideTo[0] = null; return }
         val dest = tc.copy(targetX = toX, targetZ = toZ, zoom = toZoom)
+        if (near(tc, dest)) { tc = dest; glideTo[0] = null; return }   // APP-288: it is there already
         glideTo[0] = dest
         glideJob = scope.launch {
             try {
@@ -388,10 +394,12 @@ internal fun HdBoardPane(
     /** APP-237: a pinch or the wheel under a lock: closer to the model or farther from it, also on its way there and while it walks. */
     fun zoomLocked(by: Double) {
         val h = hold[0] ?: return
+        focus?.hand()
         h.zoom = (h.zoom * by).coerceIn(TableCamera.MIN_ZOOM, TableCamera.MAX_ZOOM)
         ride[0]?.zoom = h.zoom
         tc = stay(tc)
     }
+    LaunchedEffect(focus, board.width, board.height) { focus?.running = { tc.spinDeg != 0.0 || (ride[0]?.let { !it.there } ?: (glideTo[0] != null)) } }
     SideEffect {
         focus?.centre = { Offset(tc.targetX.toFloat(), tc.targetZ.toFloat()) }
         focus?.moving = { glideTo[0] != null }
@@ -451,44 +459,64 @@ internal fun HdBoardPane(
         settle(h, if (opening[0]) 0 else CameraDirector.LOCK_MS)
         opening[0] = false
     }
+    // the view turned so that what is aimed at shows (past a wall, APP-182) and as large as it can; APP-288: [ms] when it does not turn, [turnMs] when it does
+    fun turnTo(shot: Shot, bands: tc.engine.play.ViewInsets, ms: Int = shot.ms, turnMs: Int = shot.ms) {
+        val by = if (hold[0] != null) 0 else CameraDirector.aimTurn(shot.on(board), tc, paneW.toDouble(), paneH.toDouble(), bands, board, latestCut)
+        if (by != 0) tc = tc.turned(by)
+        frame(shot, if (by != 0) turnMs else ms, bands)
+        if (by != 0) swing(turnMs)
+    }
+    /** APP-288: whether all of [shot] shows in the part of the screen [bands] leave free, from where the camera is. */
+    fun inView(shot: Shot, bands: ViewInsets): Boolean {
+        val w = paneW.toDouble(); val h = paneH.toDouble(); val free = bands.free(w, h)
+        return shot.points.isNotEmpty() && shot.on(board).points.all { p ->
+            listOf(0.0, p.h).all { up -> tc.project(V3(p.x, p.y + up, p.z), w, h)?.let { it.x in free.left..free.right && it.y in free.top..free.bottom } == true }
+        }
+    }
     // follow the action (the Options switch can turn it off); a pane that appears late (the view switch) jumps to the end framing (APP-18)
     LaunchedEffect(fx?.id) {
         val f = fx ?: return@LaunchedEffect
         if (!Settings.cameraFollow) return@LaunchedEffect
         val el = fxStart?.let { uptimeMillis() - it } ?: 0L
         val f0 = FxTiming.resume(f.ms, el) ?: return@LaunchedEffect
-        if (taken[0]?.let { CameraDirector.goesOn(it, f) } == true) { taken[0] = f; return@LaunchedEffect }   // the player has the camera for the whole move
+        fun leave() { focus?.sent(f.id, Int.MAX_VALUE) }   // APP-288: the camera goes nowhere else for this action
+        if (taken[0]?.let { CameraDirector.goesOn(it, f) } == true) { taken[0] = f; leave(); return@LaunchedEffect }   // the player has the camera for the whole move
         taken[0] = null
         endRide(false)
         // APP-194: a unit that moves on its own: the camera goes along with it
-        if (CameraDirector.follows(f) && paneW > 0f && paneH > 0f) { if (!cam.freed) follow(f, f0 >= FxTiming.FOLLOW_UNTIL, hold[0]?.bands ?: latestInsets()); return@LaunchedEffect }
-        if (lock != null || cam.freed) return@LaunchedEffect   // APP-237: the camera is on its model already, or stays where ⤢ or ⟲ put it
-        // APP-99: a long shot that is followed starts close on the shooter while its dice roll
-        val shooter = if (followFx && f0 < FxTiming.FOLLOW_UNTIL) latestView.models.firstOrNull { it.id == f.motion.actor } else null
-        val shot = shooter?.let { CameraDirector.forShooter(it) } ?: CameraDirector.forFx(f, latestView) ?: return@LaunchedEffect
-        frame(shot, if (f0 >= FxTiming.FOLLOW_UNTIL) 0 else shot.ms, latestInsets())
+        if (CameraDirector.follows(f) && paneW > 0f && paneH > 0f) { if (!cam.freed) follow(f, f0 >= FxTiming.FOLLOW_UNTIL, hold[0]?.bands ?: latestInsets()); leave(); return@LaunchedEffect }
+        if (lock != null || cam.freed) { leave(); return@LaunchedEffect }   // APP-237: the camera is on its model already, or stays where ⤢ or ⟲ put it
+        // APP-288: to the models taking part, turned when a wall hides one, then to each one that takes an injury as its dice are about to roll, and back
+        val began = uptimeMillis()
+        val stops = CameraDirector.stops(f, latestView.rolls)
+        for ((i, stop) in stops.withIndex()) {
+            if (i > 0) waitUntil { (latestStart ?: began) + stop.from }
+            val now = uptimeMillis() - (latestStart ?: began)
+            if (i > 0 && now >= f.ms || stops.getOrNull(i + 1)?.let { it.from <= now } == true) continue
+            val shot = CameraDirector.forStop(stop, f, latestView); val bands = latestInsets()
+            if (shot != null) {
+                if (i == 0 && f0 >= FxTiming.FOLLOW_UNTIL) frame(shot, 0, bands)
+                else if (i == 0 && stop.injured == null && CameraDirector.turns(f)) turnTo(shot, bands, turnMs = FxTiming.TURN_MS)
+                // a followed shot has its own camera from here
+                else if (i == 0 || !cam.freed && focus?.taken != true && (stop.injured != null || !followFx && !inView(shot, bands))) frame(shot, bands = bands)
+            }
+            focus?.sent(f.id, i)
+        }
     }
-    // APP-99: then it flies with the projectile, launched once the dice are done (a tap can bring that forward) and at the earliest when the camera has
-    // reached the shooter; it lands with the projectile. The table view behind it goes to both models, which it shows when the follow ends.
+    // APP-99: a long shot that is followed: once the dice are done (a tap can bring that forward) the camera flies with the projectile and lands with it.
+    // The table view behind it goes to both models, which it shows when the follow ends.
     LaunchedEffect(fx?.id) {
         val f = fx?.takeIf { followFx } ?: return@LaunchedEffect
         val (path, lands) = Projectiles.longFlight(f.motion, view, board, f.actMs, f.id) ?: return@LaunchedEffect
         val land = f.realAt(f.waitMs + lands) - f.waitMs   // APP-285: in real time, as `el` below
         val began = uptimeMillis()
-        waitUntil { maxOf((latestStart ?: 0L) + f.waitMs, began + minOf((CameraDirector.SHOOTER_MS - f.leadMs).coerceAtLeast(0), (land - Projectiles.FOLLOW_MIN_MS).coerceAtLeast(0) + f.waitMs)) }
+        waitUntil { (latestStart ?: began) + f.waitMs }
         val el = (uptimeMillis() - (latestStart ?: began)).toInt() - f.waitMs
         if (el >= land) return@LaunchedEffect      // the pane appeared late: the shot has landed
         renderer.onFollowEnd = { postToUi { following = false; latestDone() } }
         renderer.followShot(path, maxOf(Projectiles.FOLLOW_MIN_MS, land - el), board)
         following = true
         if (Settings.cameraFollow) frame(CameraDirector.forFx(f, latestView), 0, latestInsets())
-    }
-    // the view turned so that what is aimed at shows (past a wall, APP-182) and as large as it can
-    fun turnTo(shot: Shot, bands: tc.engine.play.ViewInsets) {
-        val by = CameraDirector.aimTurn(shot.on(board), tc, paneW.toDouble(), paneH.toDouble(), bands, board, latestCut)
-        if (by != 0) tc = tc.turned(by)
-        frame(shot, bands = bands)
-        if (by != 0) swing(shot.ms)
     }
     // aiming: the attacker and the target as large as they fit, the view turned so they lie across the screen when that helps (APP-141); it stays turned
     LaunchedEffect(armedTarget) {
@@ -527,7 +555,7 @@ internal fun HdBoardPane(
         frame(CameraDirector.forPreview(previewFocus ?: return@LaunchedEffect))
     }
     /** Turned by hand, a step at a time: the view swings round. */
-    fun turnBy(by: Int) { if (hold[0] == null) take(); tc = tc.turned(by); swing(300) }
+    fun turnBy(by: Int) { focus?.hand(); if (hold[0] == null) take(); tc = tc.turned(by); swing(300) }
     // APP-275: W A S D, as a drag; under a lock they let the camera go first. In the Eye view they turn the eyes (EyeOverlay)
     val eyeOpen by androidx.compose.runtime.rememberUpdatedState(eye != null)
     LaunchedEffect(board.width, board.height) {
@@ -552,6 +580,12 @@ internal fun HdBoardPane(
             "reset" -> if (paneW > 0f && paneH > 0f) { val start = deployView(); tc = tc.turned(tc.stepsTo(start.turn)); glide(start.targetX, start.targetZ, start.zoom, 300) }
             // APP-194: a question that comes while your unit still walks is shown once it has arrived, as in 2D; not when the camera was taken meanwhile
             "show" -> if (ride[0]?.done?.await() != false) frame(cam.shot, bands = latestInsets())
+            // APP-288: before a roll with no animation
+            "look" -> {
+                if (ride[0]?.done?.await() != false) cam.shot?.let { if (cam.turn && paneW > 0f && paneH > 0f) turnTo(it, latestInsets(), turnMs = FxTiming.TURN_MS) else frame(it, bands = latestInsets()) }
+                focus?.sent(cam.looking)
+                return@LaunchedEffect
+            }
             // APP-101: the zoom and the turn stay
             "centre" -> if (lock == null && paneW > 0f && paneH > 0f) tc.centring(cam.at.x.toDouble(), cam.at.y.toDouble(), paneW.toDouble(), paneH.toDouble(), insets).let { glide(it.targetX, it.targetZ, it.zoom, 300) }
             // APP-279: once, to the unit you selected, at your zoom unless the whole field shows; the turn stays
@@ -614,7 +648,7 @@ internal fun HdBoardPane(
                 .mouseCamera(
                     board,
                     onZoom = { f, o -> if (hold[0] != null) zoomLocked(f.toDouble()) else { take(); tc = tc.zoomedAt(f.toDouble(), o.x.toDouble(), o.y.toDouble(), paneW.toDouble(), paneH.toDouble()) } },
-                    onPan = { d -> if (hold[0] != null) cam.freed = true else { take(); tc = tc.panned(d.x.toDouble(), d.y.toDouble(), paneH.toDouble()) } },
+                    onPan = { d -> if (hold[0] != null) { focus?.hand(); cam.freed = true } else { take(); tc = tc.panned(d.x.toDouble(), d.y.toDouble(), paneH.toDouble()) } },
                     onTurn = { by -> turnBy(-by) },   // the near side of the table goes with the hand
                     onHover = { o ->
                         val hit = o?.let { p ->

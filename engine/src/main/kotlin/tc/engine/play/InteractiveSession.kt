@@ -941,7 +941,7 @@ class InteractiveSession(
      * when the dice were rolled; the game then waits until they land ([skipDice] lands them at once). Null: no wait.
      */
     @Volatile override var diceListener: ((ViewState) -> Unit)? = null
-    /** APP-253: called [leadMs] before [diceListener] when the camera has somewhere else to go for that roll. */
+    /** APP-253, APP-288: called before [diceListener], so that the camera is on that roll's models and still before it; not with [leadMs] 0. */
     @Volatile override var lookListener: ((RollLook) -> Unit)? = null
     private var rolledView: Views? = null
     @Volatile private var diceWait: Wait? = null
@@ -1577,10 +1577,16 @@ class InteractiveSession(
         if (l == null && watchers.isEmpty()) return
         val ms = if (!diceAnimation) 0 else FxTiming.sequence(listOf(span(last)), pace).lastOrNull()?.steps?.last()?.land ?: 0
         if (unseen || ms <= 0) return
-        lookFirst(last.actorId, last.targetId)
+        lookFirst(pair(last.actorId, last.targetId))
         showDice(rolledView ?: snapshot(), ms)
     }
-    private fun span(r: RollEvent) = RollSpan(r.id, r.steps.map { it.dice.size }, rolledSteps[r.id] ?: 0)
+    private fun span(r: RollEvent) = RollSpan(r.id, r.steps.map { it.dice.size }, rolledSteps[r.id] ?: 0, injuries(r.steps))
+    private fun injuries(steps: List<tc.engine.sim.DiceStep>): Set<Int> = steps.indices.filterTo(HashSet()) { steps[it].injury }
+    /** APP-288: the model that takes the Injury Roll with which the dice still to be shown of [rolls] begin; null when they begin with another. */
+    private fun injuredFirst(rolls: List<RollEvent>): Int? {
+        val r = rolls.firstOrNull { it.steps.size > (rolledSteps[it.id] ?: 0) } ?: return null
+        return if (r.steps[rolledSteps[r.id] ?: 0].injury) r.targetId ?: r.actorId else null
+    }
 
     /** APP-209: the roll of an attack is finished: what was shown of it keeps its place under the final id. */
     private fun finished(e: RollEvent) {
@@ -1591,6 +1597,7 @@ class InteractiveSession(
     /**
      * APP-209: a question inside an attack waits until every die rolled for that attack has landed: its hit, then its injury, with the table as it stood
      * before they had any effect. What is shown here does not roll again with the attack's own animation.
+     * APP-288: the camera goes to the model that takes the injury between the two.
      */
     private fun awaitAttackDice() {
         if (unseen || !state.attacking) return
@@ -1599,37 +1606,61 @@ class InteractiveSession(
         val loose = synchronized(rollLog) { rollLog.filter { it.id > rollMark }.toList() }
         val open = state.rollsSoFar.filter { it.stages.size > it.rolled }
         if (loose.isEmpty() && open.isEmpty()) return
-        val spans = loose.map { span(it) } + open.map { r -> RollSpan(0, r.stages.map { it.step.dice.size }, r.rolled) }
-        loose.lastOrNull()?.let { rollMark = it.id }
-        open.forEach { it.rolled = it.stages.size }
-        val ms = if (!diceAnimation) 0 else FxTiming.sequence(spans, pace).lastOrNull()?.steps?.last()?.land ?: 0
-        if (ms <= 0) return
-        open.lastOrNull().let { r -> if (r != null) lookFirst(r.actor.id, r.target.id) else loose.last().let { lookFirst(it.actorId, it.targetId) } }
+        fun span(r: tc.engine.sim.RollSoFar, to: Int = r.stages.size) = r.stages.take(to).map { it.step }.let { st -> RollSpan(0, st.map { it.dice.size }, r.rolled, injuries(st)) }
+        fun landed(spans: List<RollSpan>) = if (!diceAnimation) 0 else FxTiming.sequence(spans, pace).lastOrNull()?.steps?.last()?.land ?: 0
         val before = injuryView?.takeIf { (r, _) -> r in open }?.second
-        showDice(if (before == null) snapshot() else Views(before.own.copy(rolls = rollsFor(humanSide)), if (two) before.other.copy(rolls = rollsFor(1 - humanSide)) else before.other, before.board, before.deeds), ms)
+        fun table() = if (before == null) snapshot() else Views(before.own.copy(rolls = rollsFor(humanSide)), if (two) before.other.copy(rolls = rollsFor(1 - humanSide)) else before.other, before.board, before.deeds)
+        val last = open.lastOrNull()
+        val injury = last?.let { r -> (r.rolled until r.stages.size).firstOrNull { r.stages[it].step.injury } }
+        var spans = loose.map { span(it) } + open.dropLast(1).map { span(it) }
+        loose.lastOrNull()?.let { rollMark = it.id }
+        open.dropLast(1).forEach { it.rolled = it.stages.size }
+        // the hit first, on its own: the camera leaves for the injured model in the pause that shows its result
+        if (leading && last != null && injury != null && (spans.isNotEmpty() || injury > last.rolled)) {
+            val ms = landed(spans + span(last, injury))
+            if (ms > 0) {
+                lookFirst(pair(last.actor.id, last.target.id))
+                last.shown = injury
+                showDice(table(), ms + ((FxTiming.RESULT_HOLD_MS * pace).toInt() - leadMs).coerceAtLeast(0))
+                last.shown = last.stages.size; last.rolled = injury
+                spans = emptyList()
+            }
+        }
+        val ms = landed(spans + listOfNotNull(last?.let { span(it) }))
+        val look = if (last == null) loose.last().let { pair(it.actorId, it.targetId) } else if (injury == last.rolled) RollLook(null, last.target.id) else pair(last.actor.id, last.target.id)
+        last?.let { it.rolled = it.stages.size }
+        if (ms <= 0) return
+        lookFirst(look)
+        showDice(table(), ms)
     }
 
     /**
      * APP-253: how long what comes next waits for the camera: [leadMs] when it is about other models than the last, or, with [dice], when they open
      * an action (you may have looked round the table while you chose it); else 0. A move without dice does not wait: the camera walks along with its unit.
+     * APP-288: [dice] also for an action on a target with none.
      */
-    private fun lead(actor: Int?, target: Int?, dice: Boolean): Int {
-        val at = RollLook(actor, target?.takeIf { it >= 0 && it != actor })
+    private fun lead(at: RollLook, dice: Boolean): Int {
         val anew = at != lookedAt || dice && newAction
         lookedAt = at
         newAction = false
-        return if (anew && !unseen && pace > 0) leadMs.coerceAtLeast(0) else 0
+        return if (anew && leading) leadMs else 0
     }
+    /** APP-253: the camera goes first ([leadMs]) and somebody may see it. */
+    private val leading: Boolean get() = leadMs > 0 && !unseen && pace > 0
+    /** What a roll or an action of [actor] on [target] is about. */
+    private fun pair(actor: Int?, target: Int?) = RollLook(actor, target?.takeIf { it >= 0 && it != actor })
 
-    /** APP-253: sends the camera to a roll that no animation shows, and waits until it is there or a tap ([skipDice]) ends the wait. */
-    private fun lookFirst(actor: Int?, target: Int?) {
-        if (actor == null && target == null) return
-        val ms = lead(actor, target, dice = true)
+    /**
+     * APP-253: sends the camera to a roll that no animation shows, and waits until it is there or a tap ([skipDice]) ends the wait. APP-288: always told, as a question
+     * may have left the camera moving; the screen ends the wait once the camera stands still, at once when it does already.
+     */
+    private fun lookFirst(look: RollLook) {
+        if (look.actor == null && look.target == null) return
+        lead(look, dice = true)
         val l = lookListener
-        if (ms <= 0 || l == null && watchers.isEmpty()) return
-        val look = lookedAt ?: return
+        if (!leading || l == null && watchers.isEmpty()) return
         settle()
-        awaitScreen(l, ms) { l?.invoke(look); watchers.forEach { it.look(look) } }
+        awaitScreen(l, FxTiming.STAND_MS) { l?.invoke(look); watchers.forEach { it.look(look) } }
     }
 
     /** Shows [vs] while the dice of its last rolls come down, for [ms] or until they are skipped. */
@@ -1700,9 +1731,13 @@ class InteractiveSession(
         val rolls = if (test == null || tested) taken else taken.filter { it.id > test.id }
         taken.lastOrNull()?.let { rollMark = it.id }
         // APP-253: an Activation is the camera's own time: nothing rolls or acts while it plays
-        val target = when (m) { is tc.engine.sim.Motion.Strike -> m.target; is tc.engine.sim.Motion.Special -> m.target; else -> null }
+        val target = when (m) { is tc.engine.sim.Motion.Strike -> m.target; is tc.engine.sim.Motion.Special -> m.target; is tc.engine.sim.Motion.Travel -> m.target; else -> null }
         val dice = m !is tc.engine.sim.Motion.Activate && diceAnimation && rolls.isNotEmpty()
-        val lead = lead(m.actor, target, dice || m is tc.engine.sim.Motion.Strike).takeIf { m !is tc.engine.sim.Motion.Activate } ?: 0
+        // APP-288: whatever is done to a target waits for the camera, with dice or not; dice that begin with an injury, for the camera on the model that takes it
+        val about = pair(m.actor, target)
+        val hurt = if (dice && (m as? tc.engine.sim.Motion.Travel)?.kind !in CameraDirector.FOLLOWED) injuredFirst(rolls)?.takeIf { it != m.actor || about.target != null } else null
+        val lead = lead(if (hurt != null) RollLook(null, hurt) else about, dice || m is tc.engine.sim.Motion.Strike || about.target != null).takeIf { m !is tc.engine.sim.Motion.Activate } ?: 0
+        lookedAt = about
         if (m is tc.engine.sim.Motion.Activate) newAction = true
         if (unseen) return
         timing?.let { if (it.toFirstMotion < 0) it.toFirstMotion = msSince(answeredAt) }
@@ -1721,7 +1756,7 @@ class InteractiveSession(
         val own = (base * 1.1 * 1.25 * pace).toInt()
         // APP-93, APP-130: every action follows its dice, which roll one test at a time, each step for as long as it has dice
         val shown = if (m is tc.engine.sim.Motion.Activate) emptyList() else rolls
-        val beats = if (!diceAnimation) emptyList() else FxTiming.sequence(shown.map { span(it) }, pace, lead)
+        val beats = if (!diceAnimation) emptyList() else FxTiming.sequence(shown.map { span(it) }, pace, lead, if (leading) leadMs else 0)
         val diceMs = beats.lastOrNull()?.let { it.end - lead } ?: 0
         if (diceMs + own <= 0) return
         val ms = lead + diceMs + own

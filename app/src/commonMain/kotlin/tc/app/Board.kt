@@ -1266,6 +1266,10 @@ class CameraCtl {
     /** For "show" (APP-98): what to frame, in what the HUD leaves free at that moment. */
     var shot: tc.engine.play.Shot? = null
     fun show(s: tc.engine.play.Shot) { shot = s; send("show") }
+    /** APP-288: for "look": as "show", before a roll with no animation; [looking]: that roll, for [FocusCtl.sent]; [turn]: the 3D view may turn to show both models. */
+    internal var looking: Any = Unit
+    internal var turn = false
+    internal fun look(roll: Any, s: tc.engine.play.Shot, turn: Boolean) { looking = roll; shot = s; this.turn = turn; send("look") }
     fun centre(x: Float, y: Float) { at = Offset(x, y); send("centre") }
     /** For "pick" (APP-279): the unit you selected, brought to the middle once, closer if the whole field shows. */
     var picked: tc.engine.play.ModelView? = null
@@ -1292,7 +1296,7 @@ private val FREES = setOf("fit", "reset")
 internal val HAND_CAMERA = setOf("in", "out", "turn-left", "turn-right")
 
 /** The camera commands the game gives; the others are the player's hand on the camera (APP-194). */
-internal val GAME_CAMERA = setOf("", "show", "focus", "pick")
+internal val GAME_CAMERA = setOf("", "show", "look", "focus", "pick")
 
 /**
  * APP-237: the 2D camera locked on the model [id], which stands at [at] (inches), inside the HUD's [bands]; it gets there from the centre [from] as [ease] goes to 1.
@@ -1421,12 +1425,16 @@ internal fun BoardPane(
         }
         /** Ends the lock; the camera stays where it is. */
         suspend fun letGo() { if (hold != null) { val c = centreNow(); hold = null; center.snapTo(c) } }
+        // APP-288: how many of the game's framings are under way
+        val going = remember { intArrayOf(0) }
         /** Moves the camera to the centre [c] at zoom [z]; a locked one only zooms (APP-237). */
         suspend fun moveCam(c: Offset, z: Float, ms: Int) {
             val zz = z.coerceIn(1f, 4f)
             if (hold != null) { if (ms <= 0) zoom.snapTo(zz) else zoom.animateTo(zz, tween(ms)); return }
             val cc = clamp(c, zz)
-            if (ms <= 0) { zoom.snapTo(zz); center.snapTo(cc); return }
+            // APP-288: a framing before dice that is there already takes no time
+            val there = going[0] > 0 && kotlin.math.abs(zz / zoom.value - 1) < 0.01f && (cc - center.value).getDistance() < 0.05f
+            if (ms <= 0 || there) { zoom.snapTo(zz); center.snapTo(cc); return }
             coroutineScope {
                 launch { zoom.animateTo(zz, tween(ms)) }
                 launch { center.animateTo(cc, tween(ms)) }
@@ -1452,6 +1460,15 @@ internal fun BoardPane(
             val s = shot.flat(); val z = zoomOf(s, bands)
             moveCam(centring(Offset(s.cx.toFloat(), s.cz.toFloat()), z, bands), z, ms)
         }
+        /** Sends the camera to [stop] of [what] with [move]; the screen's dice wait until it has ended. */
+        suspend fun sendTo(what: Any, stop: Int = 0, move: suspend () -> Unit) { going[0]++; try { focus?.sent(what, stop); move() } finally { going[0]-- } }
+        /** Whether all of [shot] is in the part of the map [bands] leave free, as the camera stands. */
+        fun inView(shot: tc.engine.play.Shot, bands: tc.engine.play.ViewInsets): Boolean {
+            val c = centreNow(); val k = base * zoom.value; val free = bands.free(vw.toDouble(), vh.toDouble())
+            return shot.points.isNotEmpty() && shot.points.all { p -> val x = (p.x - c.x) * k + vw / 2; val y = (p.z - c.y) * k + vh / 2; val r = p.r * k
+                x - r >= free.left && x + r <= free.right && y - r >= free.top && y + r <= free.bottom }
+        }
+        LaunchedEffect(focus) { focus?.running = { going[0] > 0 || center.isRunning || zoom.isRunning || hold?.let { it.ease.value < 1f } == true } }
         // APP-49: model positions on screen where the camera is heading (read by the HUD once per roll)
         SideEffect {
             // a model the camera is locked on: where it stands, or while it walks where it sets off, as its dice roll
@@ -1519,6 +1536,7 @@ internal fun BoardPane(
         // APP-275: W A S D, as a drag; under a lock they let the camera go first
         LaunchedEffect(vw, vh, over) {
             cam.held.eachFrame { by ->
+                focus?.hand()
                 if (hold != null) { cam.freed = true; return@eachFrame }
                 val z = zoom.value
                 center.snapTo(clamp(center.value + by * (vw / (base * z)), z))
@@ -1532,6 +1550,7 @@ internal fun BoardPane(
                 "out" -> moveCam(center.value, zoom.value / 1.35f, 200)
                 "fit", "reset" -> moveCam(Offset(board.width / 2f, board.height / 2f), 1f, 300)   // APP-87: the 2D map starts on the whole field
                 "show" -> cam.shot?.let { moveTo(it, bands = latestInsets()) }
+                "look" -> cam.shot?.let { sendTo(cam.looking) { moveTo(it, bands = latestInsets()) } }
                 "centre" -> if (lock == null) moveCam(centring(cam.at, zoom.value, insets), zoom.value, 300)   // APP-101: the zoom stays
                 "pick" -> cam.picked?.let { m ->
                     repeat(2) { androidx.compose.runtime.withFrameNanos { } }   // the unit's stats and the row have been laid out
@@ -1555,9 +1574,19 @@ internal fun BoardPane(
             val late = f0 >= tc.engine.play.FxTiming.FOLLOW_UNTIL
             if (!Settings.cameraFollow) return@LaunchedEffect      // Options: the camera does not follow each action
             // APP-237: the camera is on its model already; it goes along with a unit that moves on its own (APP-194), or stays where ⤢ or ⟲ put it
-            if (lock != null || cam.freed || tc.engine.play.CameraDirector.follows(f) && latestView.models.any { it.id == f.motion.actor && it.pos.x >= 0 }) return@LaunchedEffect
-            val shot = tc.engine.play.CameraDirector.forFx(f, latestView) ?: return@LaunchedEffect
-            moveTo(shot, if (late) 0 else shot.ms, latestInsets())
+            if (lock != null || cam.freed || tc.engine.play.CameraDirector.follows(f) && latestView.models.any { it.id == f.motion.actor && it.pos.x >= 0 }) { focus?.sent(f.id, Int.MAX_VALUE); return@LaunchedEffect }
+            // APP-288: to the models taking part, then to each one that takes an injury as its dice are about to roll, and back
+            val began = uptimeMillis(); var job: kotlinx.coroutines.Job? = null
+            val stops = tc.engine.play.CameraDirector.stops(f, latestView.rolls)
+            for ((i, stop) in stops.withIndex()) {
+                if (i > 0) waitUntil { (latestStart ?: began) + stop.from }
+                val el = uptimeMillis() - (latestStart ?: began)
+                if (el >= f.ms || stops.getOrNull(i + 1)?.let { it.from <= el } == true) continue
+                val shot = tc.engine.play.CameraDirector.forStop(stop, f, latestView)
+                if (shot == null || i > 0 && (cam.freed || focus?.taken == true || stop.injured == null && inView(shot, latestInsets()))) { focus?.sent(f.id, i); continue }
+                job?.cancel()
+                job = launch { sendTo(f.id, i) { moveTo(shot, if (late) 0 else shot.ms, latestInsets()) } }
+            }
         }
 
         // Aiming at a target: the camera goes to the middle of the attacker and the target, zoomed so both are on screen.
@@ -1693,6 +1722,7 @@ internal fun BoardPane(
                 .mouseCamera(
                     board,
                     onZoom = { f, o ->
+                        focus?.hand()
                         scope.launch {
                             if (hold != null) { zoom.snapTo((zoom.value * f).coerceIn(1f, 4f)); return@launch }   // APP-237: about the model
                             // the table point under the pointer stays under it
@@ -1702,7 +1732,7 @@ internal fun BoardPane(
                             center.snapTo(clamp(Offset(at.x - (o.x - vw / 2) / (base * z), at.y - (o.y - vh / 2) / (base * z)), z))
                         }
                     },
-                    onPan = { d -> if (hold != null) cam.freed = true else scope.launch { val z = zoom.value; center.snapTo(clamp(Offset(center.value.x - d.x / (base * z), center.value.y - d.y / (base * z)), z)) } },
+                    onPan = { d -> focus?.hand(); if (hold != null) cam.freed = true else scope.launch { val z = zoom.value; center.snapTo(clamp(Offset(center.value.x - d.x / (base * z), center.value.y - d.y / (base * z)), z)) } },
                     onHover = { o ->
                         val hit = o?.let { p ->
                             val cp = base * zoom.value
@@ -1732,6 +1762,7 @@ internal fun BoardPane(
                 }
                 .pointerInput(board, vw, vh) {
                     detectTransformGestures { _, pan, gz, _ ->
+                        if (hold == null || gz != 1f) focus?.hand()
                         scope.launch {
                             val z = (zoom.value * gz).coerceIn(1f, 4f)
                             if (hold == null || gz != 1f) zoom.snapTo(z)

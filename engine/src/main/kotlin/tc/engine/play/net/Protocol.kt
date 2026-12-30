@@ -94,8 +94,10 @@ import tc.engine.sim.Warband
  * 40 (APP-287): [tc.engine.play.Prompt.PickAction.blockedShots]. A match saved with 39 still opens.
  * 41 (MOVE-29): every way over more than 1" is a Climb: both players' apps must find the same routes. A match saved with 40 still opens when it comes back the same; one with a
  * move that went over a tall piece with no roll may not.
+ * 42 (APP-288): [tc.engine.sim.Motion.Travel.target], and [HostFrame.LookEvent] before every roll with no animation. A match saved with 41 still opens; one with a Wrack with Pain,
+ * whose roll now names the model it is made for, may not.
  */
-const val PROTOCOL = 41
+const val PROTOCOL = 42
 /** APP-285: the most a seat's screen can make the game wait on top of an animation's own time ([ClientFrame.FxHold]). */
 const val HOLD_MAX_MS = 5_000
 

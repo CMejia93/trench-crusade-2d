@@ -183,7 +183,7 @@ class HostSeat(
     }
     override fun fx(fx: Fx) { synchronized(lock) { if (awaySince == null) { sendView(); send(HostFrame.FxEvent(fx, watching)) } } }
     override fun ended(note: EndNote) { synchronized(lock) { if (awaySince == null) { sendView(); send(HostFrame.EndNoteEvent(note, watching)) } } }
-    override fun look(look: RollLook) { synchronized(lock) { if (awaySince == null) send(HostFrame.LookEvent(look)) } }
+    override fun look(look: RollLook) { synchronized(lock) { if (awaySince == null) send(HostFrame.LookEvent(look)) else session.diceDone(seat) } }
     override fun dice() { synchronized(lock) { if (awaySince == null) { sendView(); send(HostFrame.DiceEvent) } } }
 
     private fun read(f: ClientFrame) {

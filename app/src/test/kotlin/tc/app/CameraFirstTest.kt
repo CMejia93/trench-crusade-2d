@@ -64,6 +64,9 @@ class CameraFirstTest {
         override var diceListener: ((ViewState) -> Unit)? = null
         override var lookListener: ((RollLook) -> Unit)? = null
         var skipped = 0
+        /** APP-288: how long the game was asked to wait on top, each time. */
+        val held = java.util.concurrent.CopyOnWriteArrayList<Int>()
+        override fun holdFx(fxId: Int, extraMs: Int) { held += extraMs }
         override fun skipDice() { skipped++ }
         override fun skipFx(fxId: Int) {}
         override fun rollHistory(): List<RollEvent> = view.rolls
@@ -104,14 +107,18 @@ class CameraFirstTest {
     private fun roll(d: Told, id: Int = 1) = RollEvent(id, 1, "Yuzbasi -> Yeoman", foe(d), me(d), listOf(hit), "HIT", Tone.GOOD)
     private fun me(d: Told) = d.view.models.first { it.mine }.id
     private fun foe(d: Told) = d.view.models.first { !it.mine }.id
+    private var last: Fx? = null
+    private var sentAt = 0L
     /** A lead no slow machine is through before the test has looked: the screen reads the real clock on some of them. */
     private val FAR = 8_000
     /** The opponent's attack with one roll of two dice, which begin [lead] ms in. */
-    private fun attack(d: Told, id: Int, prompt: Prompt, lead: Int = FAR) {
-        d.view = d.view.copy(rolls = listOf(roll(d, id)))
-        val beats = FxTiming.sequence(listOf(RollSpan(id, listOf(2))), 1.0, lead); val dice = beats.last().end; val ms = dice + 3000
+    private fun attack(d: Told, id: Int, prompt: Prompt, lead: Int = FAR, injury: Boolean = false) {
+        val e = roll(d, id).let { if (injury) it.copy(steps = listOf(hit, hit.copy(label = "INJURY", injury = true))) else it }
+        d.view = d.view.copy(rolls = listOf(e))
+        val beats = FxTiming.sequence(listOf(RollSpan(id, e.steps.map { 2 }, injury = if (injury) setOf(1) else emptySet())), 1.0, lead, FxTiming.LEAD_MS); val dice = beats.last().end; val ms = dice + 3000
         val f = Fx(id, Motion.Strike(foe(d), me(d), "Rifle", true, "HIT", Status.ACTIVE, StrikeFx(AttackFx.RIFLE)), ms, true, "shoots", rollIds = listOf(id), diceMs = dice - lead,
             startAt = dice.toFloat() / ms, beats = beats, leadMs = lead)
+        last = f; sentAt = android.os.SystemClock.uptimeMillis()
         rule.runOnUiThread { d.prompt = prompt; d.fxListener!!(f, prompt, d.view) }
     }
 
@@ -157,6 +164,79 @@ class CameraFirstTest {
         rule.runOnUiThread { d.diceListener!!(d.view) }
         run(400)
         assertTrue(shown("hud-roll"))
+    }
+
+    // ---------- APP-288: no die while the game moves the camera ----------
+
+    /** The camera seems to move for as long as [on] says. */
+    private fun moving(on: () -> Boolean) = rule.runOnUiThread { keep.focus!!.running = on }
+    private fun now() = android.os.SystemClock.uptimeMillis()
+    /** One step of about [ms] in which the frame clock and the device's clock go on by as much: what waits here reads both. */
+    private fun step(ms: Long = 32) {
+        val from = now(); run(ms); val short = ms - (now() - from)
+        if (short > 0) Thread.sleep(short)
+        val left = ms - (now() - from)
+        if (left > 0) org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(left)) else if (left < 0) rule.mainClock.advanceTimeBy(-left)
+    }
+
+    @Test fun theDiceWaitUntilTheCameraStands() {
+        val d = Told(match()); show(d); var moves = true; moving { moves }
+        attack(d, 1, Prompt.Watching, lead = FxTiming.LEAD_MS); val began = now()
+        while (now() - began < FxTiming.LEAD_MS + 400L) { step(); assertFalse("no strip while it moves, ${now() - began} ms in", shown("hud-roll")) }
+        moves = false
+        until("then the dice") { step(); shown("hud-roll") }
+        until("the game is told") { step(); d.held.isNotEmpty() }
+        assertTrue("by how much: ${d.held}", d.held.last() in 300..FxTiming.STAND_MS)
+    }
+
+    @Test fun aCameraThatNeverStandsDoesNotHoldTheDiceForEver() {
+        val d = Told(match()); show(d); moving { true }
+        attack(d, 1, Prompt.Watching, lead = FxTiming.LEAD_MS); val began = now()
+        until("the dice") { step(); shown("hud-roll") }
+        assertTrue("after ${now() - began} ms", now() - began >= FxTiming.STAND_MS - 50)
+        assertTrue("${d.held}", d.held.last() in FxTiming.STAND_MS - FxTiming.LEAD_MS - 50..FxTiming.STAND_MS)
+    }
+
+    @Test fun aDragDuringTheGlideLetsTheDiceGo() {
+        val d = Told(match()); show(d); moving { true }
+        attack(d, 1, Prompt.Watching, lead = FxTiming.LEAD_MS); run(64)
+        rule.onNodeWithTag("game.root").performTouchInput { down(center); moveBy(Offset(0f, 120f)); moveBy(Offset(0f, 200f)); up() }
+        until("the dice") { step(); shown("hud-roll") }
+        assertTrue("with next to no wait: ${d.held}", (d.held.lastOrNull() ?: 0) < 500)
+    }
+
+    @Test fun aRollWithNoAnimationShowsOnceTheCameraStands() {
+        val d = Told(match()); show(d); var moves = true; moving { moves }
+        rule.runOnUiThread { d.prompt = Prompt.Watching; d.listener!!(d.prompt); d.lookListener!!(RollLook(foe(d), me(d))) }
+        val began = now()
+        while (now() - began < 700) { step(); assertEquals("while it moves", 0, d.skipped) }
+        assertFalse(shown("hud-roll"))
+        moves = false
+        until("told to go on") { step(); d.skipped > 0 }
+        run(300); assertEquals("once", 1, d.skipped)
+        // the camera is there: the same look again ends at once, though the game waits up to its longest
+        d.view = d.view.copy(rolls = listOf(roll(d))); rule.runOnUiThread { d.diceListener!!(d.view) }; run(100)
+        val again = now()
+        rule.runOnUiThread { d.lookListener!!(RollLook(foe(d), me(d))) }
+        until("at once") { step(16); d.skipped == 2 }
+        assertTrue("${now() - again} ms", now() - again < FxTiming.LEAD_MS)
+    }
+
+    @Test fun theCameraIsOnTheModelInjuredBeforeItsDiceRoll() {
+        val d = Told(match()); show(d)
+        attack(d, 1, Prompt.Watching, lead = FxTiming.LEAD_MS, injury = true)
+        fun dice(label: String) = inStrip(tc.engine.sim.RollText.word(label))
+        until("the hit") { step(); dice("HIT") }
+        val m = d.view.model(me(d))!!
+        /** In the middle, or as near as the table's edge lets the 2D map go. */
+        fun away() = (Offset(m.atX, m.atY) - centre()).getDistance()
+        val before = away()
+        val stops = tc.engine.play.CameraDirector.stops(rule.runOnUiThread { last!! }, d.view.rolls)
+        assertEquals(listOf(null, m.id, null), stops.map { it.injured })
+        until("the camera on the target") { step(); rule.runOnUiThread { keep.focus!!.still(1, 1) } }
+        onScreen(m.id, near = true)
+        assertTrue("closer to it: $before, then ${away()}", away() < before)
+        assertTrue("and still before the dice", now() - sentAt <= stops[1].until + (d.held.lastOrNull() ?: 0) + 60)
     }
 
     @Test fun aQuestionAndThePauseScreenStayOpen() {

@@ -93,6 +93,17 @@ class HitBeforeQuestionTest {
     }
     private val looks = ArrayList<RollLook>()
 
+    @Test fun `APP-288 the hit, the camera on the model injured, the injury, then the question`() {
+        val r = attack(listOf("corpse-guard+viscera-cannon"), listOf("yeoman"), listOf(5, 5, 5, 5, 5, 3, 3, 3, 3), Action.Shoot(1, "viscera-cannon")) { s ->
+            foe(s).pos = Pos(14, 2); s.leadMs = 450
+            s.lookListener = { l -> looks += l; s.skipDice() }
+        }
+        assertEquals(listOf("dice HIT", "dice HIT+INJURY", "SelfSacrifice", "strike "), r.told)
+        assertEquals(listOf(RollLook(0, 1), RollLook(null, 1)), looks)
+        for (v in r.dice) assertEquals(Status.ACTIVE to 0, v.models.single { it.id == 1 }.let { it.status to it.blood }, "no effect before the dice are down")
+        assertEquals(450, r.strike.first.leadMs, "and back to both for the shot"); assertEquals(1, r.s.rollHistory().size)
+    }
+
     @Test fun `a Hell Knight that misses is asked nothing`() {
         val r = attack(listOf("hell-knight"), listOf("yeoman"), listOf(1, 1), fight) { it.state.models[0].sin = 1 }
         assertEquals(listOf("strike HIT"), r.told); assertEquals("MISS", r.roll.outcome)

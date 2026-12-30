@@ -155,7 +155,7 @@ class LoopbackMatchTest : NetMatches() {
             fun news() { if (c.humanSide == 0 && first.get() != null && next.compareAndSet(0, System.nanoTime())) seen.countDown() }
             c.fxListener = { fx, _, _ ->
                 news()
-                if (c.humanSide == 0 && first.compareAndSet(null, fx to System.nanoTime())) c.holdFx(fx.id, 60_000) else c.skipFx(fx.id)
+                if (c.humanSide == 0 && first.compareAndSet(null, fx to System.nanoTime())) repeat(10) { c.holdFx(fx.id, 60_000) } else c.skipFx(fx.id)   // APP-288: told again, it is not added up, or the seat would drop what comes next as too far behind
             }
             c.endListener = { _, _, _ -> news(); c.skipPause() }
         }
@@ -164,6 +164,13 @@ class LoopbackMatchTest : NetMatches() {
         val (fx, at) = first.get()!!; val more = (next.get() - at) / 1_000_000 - fx.ms
         assertTrue(more in HOLD_MAX_MS - 300L..HOLD_MAX_MS + 5_000L, "$more ms more")
         end(m)
+    }
+
+    @Test fun `APP-288 the target of a Charge crosses the line, and one from before has none`() {
+        val json = kotlinx.serialization.json.Json; val way = listOf(tc.engine.sim.Pos(1, 1), tc.engine.sim.Pos(2, 1)); val kind = tc.engine.sim.Motion.serializer()
+        val charge = tc.engine.sim.Motion.Travel(0, way, "charge", target = 3)
+        assertEquals<tc.engine.sim.Motion>(charge, json.decodeFromString(kind, json.encodeToString(kind, charge)))
+        assertEquals(-1, (json.decodeFromString(kind, json.encodeToString(kind, charge).replace(",\"target\":3", "")) as tc.engine.sim.Motion.Travel).target)
     }
 
     @Test fun `a list with an error or another version of the app is refused in words`() {

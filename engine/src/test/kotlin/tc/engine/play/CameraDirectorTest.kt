@@ -86,10 +86,59 @@ class CameraDirectorTest {
     @Test fun theCameraArrivesWithinTheLead() {
         val f = fx(Motion.Strike(1, 11, "Rifle", true, "hit", Status.ACTIVE, StrikeFx.DEFAULT))
         assertTrue(assertNotNull(CameraDirector.forFx(f.copy(ms = 6000, leadMs = 450), view)).ms < FxTiming.LEAD_MS)
-        assertTrue(CameraDirector.SHOOTER_MS < FxTiming.LEAD_MS)
         val pair = assertNotNull(CameraDirector.forRoll(RollLook(1, 11), view)); assertEquals(2, pair.points.size); assertTrue(pair.ms < FxTiming.LEAD_MS)
         val one = assertNotNull(CameraDirector.forRoll(RollLook(1, null), view)); assertEquals(view.models.single { it.id == 1 }.atX.toDouble(), one.cx, 1e-9); assertTrue(one.ms < FxTiming.LEAD_MS)
         assertNull(CameraDirector.forRoll(RollLook(null, null), view))
+    }
+
+    // ---------- APP-288: the camera shows both models, then the one that takes an injury ----------
+
+    @Test fun aChargeFramesItsRouteAndItsTarget() {
+        for (path in listOf((4..11).map { Pos(it, 5) }, listOf(Pos(4, 5), Pos(5, 5)))) {   // the second falls short
+            val f = fx(Motion.Travel(1, path, "charge", target = 11)); val s = assertNotNull(CameraDirector.forFx(f, view))
+            assertEquals(path.map { it.x + 0.5 } + 12.5, s.points.map { it.x }); assertEquals(9.5, s.points.last().z)
+            assertTrue(CameraDirector.turns(f))
+        }
+        assertTrue(!CameraDirector.turns(fx(Motion.Travel(1, listOf(Pos(4, 5), Pos(5, 5)), "forced"))))
+        assertTrue(!CameraDirector.turns(fx(Motion.Special(1, "Aim"))) && CameraDirector.turns(fx(Motion.Special(1, "Curse", 11))))
+    }
+
+    private fun step(injury: Boolean) = tc.engine.sim.DiceStep(if (injury) "INJURY" else "HIT", listOf(4, 5), listOf(true, true), 0, 0, 9, "SUCCESS", tc.engine.sim.Tone.GOOD, injury)
+    private fun roll(id: Int, target: Int?, vararg injury: Boolean, actor: Int? = 1) = tc.engine.sim.RollEvent(id, 1, "r", actor, target, injury.map { step(it) }, "HIT", tc.engine.sim.Tone.GOOD)
+    /** An animation of [m] with the dice of [rolls], timed as the session does. */
+    private fun rolling(m: Motion, rolls: List<tc.engine.sim.RollEvent>, lead: Int = 450, act: Int = 1000): Fx {
+        val beats = FxTiming.sequence(rolls.map { r -> RollSpan(r.id, r.steps.map { it.dice.size }, 0, r.steps.indices.filter { r.steps[it].injury }.toSet()) }, 1.0, lead, lead)
+        val wait = beats.last().end
+        return Fx(1, m, wait + act, false, "", rollIds = rolls.map { it.id }, diceMs = wait - lead, startAt = wait.toFloat() / (wait + act), beats = beats, leadMs = lead)
+    }
+    private val shoots = Motion.Strike(1, 11, "Rifle", true, "DOWN", Status.ACTIVE, StrikeFx.DEFAULT)
+
+    @Test fun theCameraGoesToTheModelThatTakesTheInjuryAndBack() {
+        val rolls = listOf(roll(7, 11, false, true)); val f = rolling(shoots, rolls); val (hit, injury) = f.beats.single().steps
+        assertEquals(listOf(CameraStop(0, 450), CameraStop(hit.land, injury.start, 11), CameraStop(injury.land, f.waitMs)), CameraDirector.stops(f, rolls))
+        assertEquals(listOf(450, injury.start, f.waitMs), CameraDirector.gates(f))
+        val on = assertNotNull(CameraDirector.forStop(CameraDirector.stops(f, rolls)[1], f, view))
+        assertEquals(12.5, on.cx); assertEquals(9.5, on.cz); assertEquals(CameraDirector.AROUND, on.halfW); assertEquals(FxTiming.GLIDE_MS, on.ms)
+        assertEquals(2, CameraDirector.forStop(CameraStop(0, 450), f, view)!!.points.size)
+        val missed = listOf(roll(7, 11, false))
+        assertEquals(listOf(CameraStop(0, 450)), CameraDirector.stops(rolling(shoots, missed), missed), "a miss never leaves the two")
+    }
+
+    @Test fun aBlastGoesFromOneModelToTheNext() {
+        val rolls = listOf(roll(7, 11, false, true), roll(8, 12, true)); val f = rolling(shoots, rolls)
+        assertEquals(listOf(null, 11, 12, null), CameraDirector.stops(f, rolls).map { it.injured })
+        assertEquals(f.beats[0].steps[1].land, CameraDirector.stops(f, rolls)[2].from)
+        // dice that begin with an injury: the camera starts there
+        assertEquals(listOf(12, null), CameraDirector.stops(rolling(shoots, rolls.drop(1)), rolls).map { it.injured })
+    }
+
+    @Test fun aFallFramesTheModelThatFalls() {
+        val fell = listOf(roll(7, 1, true, actor = null)); val way = listOf(Pos(4, 5), Pos(6, 5))
+        val f = rolling(Motion.Travel(1, way, "charge", target = 11), fell, act = 0)
+        assertEquals(listOf<Int?>(1), CameraDirector.stops(f, fell).map { it.injured }, "and stays: nothing is left to play")
+        assertEquals(4.5, CameraDirector.forStop(CameraDirector.stops(f, fell)[0], f, view)!!.cx)
+        assertEquals(listOf<Int?>(null), CameraDirector.stops(rolling(Motion.Travel(1, way, "move"), fell), fell).map { it.injured }, "the camera already goes along with a unit that walks")
+        assertEquals(listOf(CameraStop(0, 0)), CameraDirector.stops(fx(shoots), emptyList())); assertEquals(emptyList(), CameraDirector.gates(fx(shoots)))
     }
 
     @Test fun aMissingModelGivesNoShot() = assertNull(CameraDirector.forFx(fx(Motion.Activate(99)), view))

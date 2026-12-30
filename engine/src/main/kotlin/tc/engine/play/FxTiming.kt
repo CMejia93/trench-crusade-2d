@@ -36,6 +36,10 @@ object FxTiming {
     const val LEAD_MS = 450
     /** APP-253: how long the camera glides within [LEAD_MS]: it starts a frame or two late and still stands before the first dice. */
     const val GLIDE_MS = 400
+    /** APP-288: how long it takes when the view turns on the way; the dice wait for it to stand still. */
+    const val TURN_MS = 700
+    /** APP-288: the longest the dice, or the action, wait for one stop of the camera ([CameraStop]), whatever it does. */
+    const val STAND_MS = 1_500
 
     /**
      * APP-93: one roll test after another. [rolls] are the rolls in order, each with the number of dice of each of its steps ([stepMs] times each).
@@ -43,13 +47,21 @@ object FxTiming {
      * again, while a single step's action starts as it lands (APP-73). Empty when nothing rolls at this [pace].
      * APP-209: the steps already shown ([RollSpan.shown]) take no time: they are down when their roll's turn comes.
      * APP-253: the first step starts [from] ms in, once the camera is there.
+     * APP-288: the pause before and after an Injury Roll ([RollSpan.injury]) is at least [lead] ms, in which the camera goes to the model that takes it and back.
      */
-    fun sequence(rolls: List<RollSpan>, pace: Double, from: Int = 0): List<RollBeat> {
+    fun sequence(rolls: List<RollSpan>, pace: Double, from: Int = 0, lead: Int = 0): List<RollBeat> {
         val real = if ((STEP_BASE_MS * pace).toInt() > 0) rolls.filter { it.dice.size > it.shown } else emptyList()
         val hold = if (real.sumOf { it.dice.size } > 1) (RESULT_HOLD_MS * pace).toInt() else 0
-        var at = from
+        val injury = real.flatMap { r -> (r.shown until r.dice.size).map { it in r.injury } }
+        var at = from; var n = 0
         return real.map { r ->
-            val steps = r.dice.mapIndexed { i, d -> if (i < r.shown) StepBeat(at, at) else StepBeat(at, at + (stepMs(d) * pace).toInt().coerceAtLeast(1)).also { b -> at = b.land + hold } }
+            val steps = r.dice.mapIndexed { i, d ->
+                if (i < r.shown) StepBeat(at, at)
+                else StepBeat(at, at + (stepMs(d) * pace).toInt().coerceAtLeast(1)).also { b ->
+                    at = b.land + if (injury[n] || injury.getOrElse(n + 1) { false }) maxOf(hold, lead) else hold
+                    n++
+                }
+            }
             RollBeat(r.rollId, steps, at)
         }
     }
@@ -72,8 +84,8 @@ object FxTiming {
         if (startAt <= 0f) t else if (startAt >= 1f) (if (t >= 1f) 1f else 0f) else ((t - startAt) / (1f - startAt)).coerceIn(0f, 1f)
 }
 
-/** APP-93, APP-130: one roll of a sequence before it is timed: its id ([tc.engine.sim.RollEvent.id]) and the number of dice of each of its steps. APP-209: the first [shown] of them have been on screen before. */
-data class RollSpan(val rollId: Int, val dice: List<Int>, val shown: Int = 0)
+/** APP-93, APP-130: one roll of a sequence before it is timed: its id ([tc.engine.sim.RollEvent.id]) and the number of dice of each of its steps. APP-209: the first [shown] of them have been on screen before. APP-288: which of them are Injury Rolls ([injury]). */
+data class RollSpan(val rollId: Int, val dice: List<Int>, val shown: Int = 0, val injury: Set<Int> = emptySet())
 /** When one dice step starts rolling and when it lands (ms from the start of the sequence). */
 @Serializable data class StepBeat(val start: Int, val land: Int)
 /** APP-93: when each step of one roll rolls, and [end], when what follows it (the next roll or the action) starts ([FxTiming.sequence]). */
