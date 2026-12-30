@@ -8,7 +8,7 @@ import tc.engine.sim.Motion
 import tc.engine.sim.SpecialFx
 
 /**
- * APP-89, APP-90 (docs/plans/2026-12-17-app-85-action-bar-and-notifications.md): the notifications at the bottom of the map. Only two kinds
+ * APP-89, APP-90 (docs/plans/2026-12-17-app-85-action-bar-and-notifications.md): the notifications at the bottom of the map (APP-293: in portrait in the action bar's place, while no menu stands there). Only two kinds
  * show there: every action of the opponent (and its reactions during your turn), as its caption, and the end of any Activation with its
  * reason. Your own actions show on the map and in the log only. APP-185: both are one [Note], an icon for its kind and a message, drawn by [HudNote].
  */

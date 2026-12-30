@@ -399,7 +399,7 @@ internal fun ActionBody(
         is Prompt.SpendOnInjury -> {
             // state lives in Footer (the confirm button) through InjuryDraft
             Column(Modifier.sheetBody(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                // what can be chosen comes first: under the dice, in landscape, little of the sheet shows without a scroll
+                // what can be chosen comes first: in portrait and on a low screen, little of the sheet shows without a scroll
                 val t = view.model(p.target.id)
                 if (p.critical) Text(Tr.t("ui.game.injury.headCrit"), color = P.ash, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em)
                 val maxExtra = if (p.bathOnly) 0 else p.markers - if (InjuryDraft.bloodbath) p.bloodbathCost else 0

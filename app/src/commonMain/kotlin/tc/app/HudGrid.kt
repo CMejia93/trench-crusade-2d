@@ -8,7 +8,7 @@ import kotlin.math.floor
 
 /**
  * APP-283 (docs/plans/2026-12-30-app-282-284-match-screen.md, "One grid"): where the match's pieces stand, from the screen's size alone. Three columns that the top row
- * (score, information, camera) and the bottom row (Turn, notification, ☰ ↶) share, the two side ones equally wide; between the rows the panels: in landscape
+ * (score, information, camera) and the bottom row (Turn, notification, ☰ ↶; in portrait the notification stands over it, APP-293) share, the two side ones equally wide; between the rows the panels: in landscape
  * ([wide]) one down each edge of the screen, in portrait the whole width, information under the top row and menus over the bottom one. [tools]: the dice tools
  * of APP-281 stand under the camera column, and the panels start under them.
  */
