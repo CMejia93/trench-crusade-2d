@@ -70,3 +70,17 @@ Written into the plan above before its first session: the camera on the model th
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2026-12-30T14:01:01-05:00 | 2026-12-30T15:05:57-05:00 | 1h 4m | 95a57078 | done; stale check: small drift |
+
+Started 14:01 · Resolved 15:05 · Elapsed 1h 4m · Active 1h 4m
+
+## Outcome (2026-12-30)
+**Intent.** Before an action on a target, yours or the opponent's, the camera shows both models and stands still, then the dice roll or the action plays; for injury dice it is on the model that takes the injury; no die rolls while the game moves the camera (Christian).
+
+**Applied solution.** 95a57078. Engine: `Motion.Travel.target` for a Charge (`PROTOCOL` 42, version 41 still read); every action on another model has a lead; `CameraDirector.stops` and `gates` say where the camera goes during an animation and which moments wait for it; `FxTiming.sequence` leaves the camera time before and after injury dice; `lookFirst` also before an injury with no animation, and after the hit of an attack that asks something; `RemoteSession.holdFx` counts only what is new. App: `FocusCtl.still`, told by both panes; the gate in `GameScreen` puts the start of the dice or the action off until the camera stands, at most 1.5 s, and tells the game; in 3D the view turns when one of the two is hidden. A drag, a pinch or a tap ends the wait. Tests: `CameraDirectorTest`, `DiceTimelineTest`, `HitBeforeQuestionTest`, `LoopbackMatchTest`, `CameraFirstTest`.
+
+**Looked at in 3D** (emulator, a passing log of every wait): shots, a grenade on three models, a Fight and Charges of the opponent, a spell, a followed shot (its 12" lowered for the look) and one from the Eye view, in portrait, and the first ones in landscape with the table turned. The camera stood before every die; it was waited for 0.1 to 0.6 s, up to 1.1 s before a Charge that turned the view.
+
+**Differences.** One code commit, not two: both halves share the same lines. The launch of a followed shot stays a cut. In 2D a glide of nothing is skipped only for these framings: for all of them it broke the aim at a point in portrait (`TargetRowTest`).
+
+**Left out.** Nothing. **Phone test:** none (smoke steps 7, 9 and 15).
