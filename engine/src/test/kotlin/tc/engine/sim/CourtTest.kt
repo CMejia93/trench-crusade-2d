@@ -2,6 +2,7 @@ package tc.engine.sim
 
 import tc.engine.data.GameData
 import tc.engine.dice.Injury
+import tc.engine.dice.Rng
 import tc.engine.dice.ScriptedRng
 import tc.engine.dice.SeededRng
 import tc.engine.rules.AttackContext
@@ -523,6 +524,80 @@ class CourtTest {
         }
         assertTrue(direct, "no seed gave a direct hit with both models injured")
         assertTrue(scattered, "no seed scattered onto a model")
+    }
+
+    private fun motionGame(vararg ms: Triple<Int, String, Pos>, sin: Int = 3, down: Int? = null): GameState {
+        val g = GameState(data, Board(30, 8, List(240) { Terrain.OPEN }), ms.mapIndexed { i, (side, id, pos) -> ModelState(i, side, i, data.model(id), pos) }, 5, cache, ArrayList())
+        for (s in 0..1) g.choosers[s] = NoChoice
+        g.startTurn(SeededRng(1)); if (down != null) g.models[down].status = Status.DOWN
+        g.beginActivation(g.models[0]); g.models[0].sin = sin
+        return g
+    }
+    /** The dice and the pictures of [cast], in the order they reach the screen. */
+    private fun shown(g: GameState, cast: Action.Cast, rng: Rng): List<String> {
+        val seen = ArrayList<String>()
+        g.rollListener = { seen += "roll" }
+        g.motion = { seen += when (it) { is Motion.Strike -> "strike"; is Motion.Special -> "special"; else -> "other" } }
+        g.apply(cast, rng)
+        return seen
+    }
+    private fun cast(g: GameState, spell: String) = g.legalActions().filterIsInstance<Action.Cast>().first { it.spell == spell && (it.targetId == 1 || it.targetId < 0) }
+    private fun assertAttackOnly(seen: List<String>, label: String) {
+        assertEquals("roll", seen.firstOrNull(), "$label: nothing before the first dice: $seen")
+        assertTrue("strike" in seen && "special" !in seen, "$label: $seen")
+    }
+
+    @Test
+    fun `APP-289 a cast that is an attack is pictured only by its attack after the dice`() {
+        val pointHits = HashSet<Boolean>()
+        for (dice in listOf(6, 1)) {
+            val at = motionGame(Triple(0, "sorcerer", p(2, 3)), Triple(1, "yeoman", p(10, 3)))
+            assertAttackOnly(shown(at, cast(at, "burning-inferno"), ScriptedRng(List(60) { dice })), "Burning Inferno at a model, dice $dice")
+        }
+        for (seed in 1L..60L) {
+            val g = motionGame(Triple(0, "sorcerer", p(2, 3)), Triple(1, "yeoman", p(10, 3)))
+            val seen = shown(g, Action.Cast("burning-inferno", -1, 2, "10,4"), SeededRng(seed))
+            assertAttackOnly(seen, "Burning Inferno at a point, seed $seed")
+            pointHits += g.log!!.none { "scatters" in it }
+        }
+        assertEquals(setOf(true, false), pointHits, "both a hit and a scatter")
+
+        val fools = motionGame(Triple(0, "sorcerer+fools-reward", p(2, 3)), Triple(1, "yeoman", p(7, 3)))
+        assertAttackOnly(shown(fools, cast(fools, "fools-reward"), ScriptedRng(List(60) { 6 })), "Fool's Reward")
+        val spit = motionGame(Triple(0, "pit-locust+hellfire-spit", p(5, 3)), Triple(1, "yeoman", p(8, 3)))
+        assertAttackOnly(shown(spit, cast(spit, "hellfire-spit"), ScriptedRng(List(60) { 6 })), "Hellfire Spit")
+        val judge = motionGame(Triple(0, "witchburner-antioch", p(5, 3)), Triple(1, "lieutenant", p(17, 3)))
+        assertAttackOnly(shown(judge, cast(judge, "divine-judgement"), ScriptedRng(List(60) { 6 })), "Divine Judgement")
+        val grind = motionGame(Triple(0, "anchorite-shrine+anchorite-armoury+piston-legs", p(5, 3)), Triple(1, "yeoman", p(7, 3)), down = 1)
+        assertAttackOnly(shown(grind, cast(grind, "grind-to-dust"), ScriptedRng(List(60) { 6 })), "Grind to Dust")
+    }
+
+    @Test
+    fun `APP-289 Sucked Dry strikes on a miss, and shows its cast after the dice on a hit that sends no strike`() {
+        for ((dice, picture) in listOf(1 to "strike", 6 to "special")) {
+            val g = motionGame(Triple(0, "plague-knight+armour-of-the-fly+trench-club", p(5, 3)), Triple(1, "yeoman", p(6, 3)))
+            g.apply(g.legalActions().filterIsInstance<Action.Fight>().first(), ScriptedRng(List(60) { 1 }))
+            assertEquals(listOf("roll", picture), shown(g, cast(g, SUCKED_DRY), ScriptedRng(List(60) { dice })))
+        }
+    }
+
+    @Test
+    fun `APP-289 the casts that are no attack keep their picture`() {
+        val light = motionGame(Triple(0, "praetor+light-of-samael", p(5, 3)), Triple(1, "lieutenant", p(20, 3)))
+        assertEquals("special", shown(light, cast(light, "light-of-samael"), ScriptedRng(List(60) { 6 })).first())
+    }
+
+    @Test
+    fun `APP-289 the same dice give the same game with and without a screen`() {
+        for (seed in 1L..20L) {
+            fun play(watched: Boolean): List<String> {
+                val g = motionGame(Triple(0, "sorcerer", p(2, 3)), Triple(1, "yeoman", p(10, 3)), Triple(1, "yeoman", p(11, 3)))
+                if (watched) g.motion = { }
+                g.apply(cast(g, "burning-inferno"), SeededRng(seed))
+                return g.log!!.toList() + g.models.map { "${it.pos} ${it.status} ${it.blood}" }
+            }
+            assertEquals(play(false), play(true), "seed $seed")
+        }
     }
 
     @Test

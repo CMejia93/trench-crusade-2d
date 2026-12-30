@@ -711,10 +711,16 @@ private fun GameState.lotusEater(m: ModelState, a: Action.Cast, rng: Rng) {
     note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.is_drawn_to", "t" to name(t), "v" to t.pos.x, "v2" to t.pos.y, "v3" to (if (near(t, m)) Tr.t("log.specials.in_contact_with", "m" to name(m)) else "")))
 }
 
-/** Sends the picture of an ACTION or spell: at once, or (APP-73) when it takes a Success Roll, once those dice are rolled ([GameState.playTested]). */
+/** APP-289: the casts whose attack has a picture of its own. */
+private val CAST_ATTACKS = setOf("burning-inferno", "fools-reward", "hellfire-spit", "divine-judgement", SUCKED_DRY, "grind-to-dust")
+
+/**
+ * Sends the picture of an ACTION or spell: at once, or (APP-73) when it takes a Success Roll, once those dice are rolled ([GameState.playTested]).
+ * APP-289: one that is an attack is held too, and its attack's Strike takes its place ([GameState.emitMotion]).
+ */
 private fun GameState.showCast(m: ModelState, a: Action.Cast) {
     val motion = Motion.Special(m.id, castLabel(a), a.targetId, FxStyle.spell(a.spell, "SPELL" in (data.rules[a.spell]?.tags ?: emptyList())))
-    if (actionRoll(m, a) != null || a.spell == "battering-ram") testedMotion = motion else emitMotion(motion)
+    if (actionRoll(m, a) != null || a.spell == "battering-ram" || a.spell in CAST_ATTACKS) testedMotion = motion else emitMotion(motion)
 }
 
 /** The normal Success Roll of a Patron Skill's ACTION. */

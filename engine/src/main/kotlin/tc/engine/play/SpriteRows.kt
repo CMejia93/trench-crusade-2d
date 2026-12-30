@@ -2,6 +2,7 @@ package tc.engine.play
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import tc.engine.sim.INFERNO_ATTACK
 import tc.engine.sim.Motion
 import tc.engine.sim.SpecialFx
 import tc.engine.sim.Status
@@ -60,6 +61,7 @@ data class SpritePlay(val name: String, val anim: SpriteAnim, val startMs: Float
  */
 object SpriteRows {
     private const val DASH_SPEED = 1.5f
+    private val CAST_WEAPONS = setOf(INFERNO_ATTACK, "fools-reward-attack")
 
     /** Builder entries drawn with another model's sheet: the same figure with another kit (the idle row shows the sheet's default kit). */
     private val SAME_FIGURE = mapOf("wretched-arquebus" to "wretched", "yoke-fiend-muzzled" to "yoke-fiend", tc.engine.data.GameData.COMPANION to "grail-hound") +
@@ -116,7 +118,13 @@ object SpriteRows {
                 val fall = FxPose.resultAt(motion.fx).let { if (motion.fx.fallAt != null) it * fxMs else impact }
                 when (id) {
                     motion.actor -> if (motion.fx.stillShooter || motion.origin != null) null else {
-                        val n = attackRow(atlas, motion.weaponId.ifEmpty { weaponId }, motion.ranged) ?: return play("idle")
+                        val used = motion.weaponId.ifEmpty { weaponId }
+                        // APP-289: a figure with no row to shoot or throw casts its attack spell, the cast's frame where the shot leaves
+                        val n = attackRow(atlas, used, motion.ranged) ?: if (motion.ranged && used in CAST_WEAPONS) {
+                            val cast = a["cast"] ?: return play("idle")
+                            val at = motion.fx.launchAt?.let { it * fxMs } ?: impact
+                            return SpritePlay("cast", cast, cast.events["cast"]?.let { at - it * 1000f / cast.fps } ?: 0f)
+                        } else return play("idle")
                         val anim = a.getValue(n)
                         val ev = anim.events["hit"] ?: anim.events["fire"] ?: anim.events["throw"]
                         // the row's hit/fire frame lands on the impact, so the blow and the target's recoil happen together
