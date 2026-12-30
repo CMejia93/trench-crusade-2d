@@ -38,6 +38,8 @@ class ScreenKeep {
     internal var hd = START_3D
     /** The board's camera on the screen now, so a test can tap a unit where it stands. */
     internal var focus: FocusCtl? = null
+    /** Its commands, so a test can show the whole table (a pinch, or 0 on a keyboard). */
+    internal var camera: CameraCtl? = null
 }
 
 /**

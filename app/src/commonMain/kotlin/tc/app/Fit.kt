@@ -40,7 +40,7 @@ import androidx.compose.ui.unit.sp
 
 /**
  * APP-122: text that shrinks instead of being cut off. Drawn at [maxSp]; while the layout reports overflow it steps down 1 sp to [minSp]
- * (nothing is drawn until it fits, so there is no flicker). At [minSp] it may still wrap to [maxLines], never ending in "…".
+ * (nothing is drawn until it fits, so there is no flicker). At [minSp] it may still wrap to [maxLines], never ending in "…" (unless [ellipsis]).
  * APP-148: above [minSp] a line that ends in the middle of a word counts as not fitting too ("QUICKSTAR / T RULES"); with [shrinkFirst] the
  * text stays on one line down to [minSp] and only then wraps.
  * (Compose 1.7 has no `autoSize` yet; a BOM with it can replace this.)
@@ -58,13 +58,15 @@ fun FitText(
     letterSpacing: TextUnit = TextUnit.Unspecified,
     style: TextStyle = TextStyle.Default,
     shrinkFirst: Boolean = false,
+    /** APP-283: what does not fit at [minSp] either ends in "…". */
+    ellipsis: Boolean = false,
 ) {
     var size by remember(text, maxSp, minSp, maxLines) { mutableStateOf(maxSp.value) }
     var lines by remember(text, maxSp, minSp, maxLines) { mutableStateOf(if (shrinkFirst) 1 else maxLines) }
     var settled by remember(text, maxSp, minSp, maxLines) { mutableStateOf(false) }
     Text(
         text, color = color, fontSize = size.sp, fontWeight = fontWeight, textAlign = textAlign, letterSpacing = letterSpacing, style = style,
-        maxLines = lines, softWrap = lines > 1, overflow = TextOverflow.Clip,
+        maxLines = lines, softWrap = lines > 1, overflow = if (ellipsis) TextOverflow.Ellipsis else TextOverflow.Clip,
         onTextLayout = { r ->
             when {
                 (r.hasVisualOverflow || r.splitsWord()) && size > minSp.value -> size = maxOf(minSp.value, size - 1f)

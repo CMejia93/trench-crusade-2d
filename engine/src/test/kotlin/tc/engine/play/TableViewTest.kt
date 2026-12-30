@@ -547,6 +547,10 @@ class TableViewTest {
         assertEquals(-1, TableCamera.edgeTurn(10.0, 180.0, w, h)); assertEquals(1, TableCamera.edgeTurn(790.0, 180.0, w, h))
         for (x in listOf(10.0, 790.0)) for (y in listOf(10.0, 110.0, 250.0, 350.0)) assertEquals(0, TableCamera.edgeTurn(x, y, w, h), "corner $x,$y")
         for (x in listOf(100.0, 400.0, 700.0)) assertEquals(0, TableCamera.edgeTurn(x, 180.0, w, h), "inside at $x")
+        // APP-284: the edges are those of the table the side panels leave free
+        fun free(x: Double, left: Double, right: Double) = TableCamera.edgeTurn(x, 180.0, w, h, left, right)
+        assertEquals(listOf(-1, 0, 1), listOf(free(190.0, 180.0, 710.0), free(445.0, 180.0, 710.0), free(700.0, 180.0, 710.0)))
+        assertEquals(1, free(790.0, 180.0, 800.0)); assertEquals(0, free(10.0, 400.0, 400.0), "no table left")
         assertEquals(22.5, TableCamera.STEP_DEG)
     }
 
