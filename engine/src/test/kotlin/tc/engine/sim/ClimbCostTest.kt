@@ -214,4 +214,101 @@ class ClimbCostTest {
         assertTrue(g.climbs(Pos(4, 3), Pos(5, 3)), "up onto the blocker")
         assertFalse(g.climbs(Pos(4, 3), Pos(5, 2)), "the 1\" side beside it is a low step")
     }
+
+    // ---- MOVE-29 (Rulebook p.19, p.30): every way over more than 1" is a Climb with its roll ----
+    /**
+     * A table drawn in rows: `.` ground, `1` to `4` masonry of that height and `s` sandbags (1"), none of them stood on; `C` a crate stack of 2", stood on; `a` and `b` raised
+     * ground of 1" and 2". Seven equal rows when only one is given.
+     */
+    private fun drawn(vararg rows: String): Board {
+        val r = if (rows.size == 1) List(7) { rows[0] } else rows.toList()
+        val all = r.joinToString("")
+        return Board(r[0].length, r.size, all.map { if (it in "1234sC") Terrain.BLOCKER else Terrain.OPEN }, all.map { when (it) { 'a' -> 1; 'b' -> 2; else -> 0 } },
+            obstacles = all.map { when (it) { in '1'..'4' -> it - '0'; 's' -> 1; 'C' -> 2; else -> 0 } },
+            looks = all.map { when (it) { in '1'..'4' -> Look.MASONRY; 's' -> Look.SANDBAGS; 'C' -> Look.CRATE_STACK; else -> Look.NONE } })
+    }
+    private fun GameState.rolls(plan: GameState.Plan) = routeTests(models[0], plan, dash = false).map { it.first }
+    /** The mover at [at] of a Yeoman and an enemy at [foe]. */
+    private fun duel(b: Board, foe: Pos, at: Pos = Pos(3, 3)): GameState =
+        GameState(data, b, listOf(ModelState(0, 0, 0, data.model("yeoman"), at), ModelState(1, 1, 1, data.model("anointed-heretic-raider"), foe)), 5, TestShared.cache, ArrayList())
+            .also { it.startTurn(SeededRng(1)); it.beginActivation(it.models[0]) }
+
+    @Test fun `p19 p30 a 1 inch sill is no step up a 2 inch wall, in a Move, a Dash or a Charge`() {
+        for (row in listOf("......12........", "......s2........")) {
+            val g = game(drawn(row)); val m = g.models[0]
+            for (dash in listOf(false, true)) {
+                val plan = assertNotNull(g.movePlanH(m, Pos(8, 3), budget = 900, dash = dash), row)
+                assertEquals(listOf("RISKY CLIMB"), g.rolls(plan), "$row: one roll")
+                assertEquals(500, plan.len, "$row: 1\" to the sill, 1\" onto it, 2\" up from the ground, 1\" across")
+                assertTrue(g.moveCellsH(m, 499, dash).none { it.x > 6 }, row)
+            }
+            val c = duel(drawn(row), Pos(10, 3))
+            assertEquals(null, c.chargePlan(c.models[0], c.models[1]), "$row: no Charge without the climb")
+            assertEquals(1, c.planHazards(c.models[0], assertNotNull(c.chargePlan(c.models[0], c.models[1], rough = true))).size, row)
+        }
+        val low = game(drawn("......1.........")); val m = low.models[0]
+        val plan = assertNotNull(low.movePlanH(m, Pos(8, 3), budget = 400), "the sill itself is crossed freely")
+        assertEquals(400, plan.len); assertTrue(low.planHazards(m, plan).isEmpty())
+    }
+
+    @Test fun `p19 a 1 inch sill is no step up a 2 inch crate stack`() {
+        val g = game(drawn("......1CC.......")); val m = g.models[0]
+        val plan = assertNotNull(g.movePlanH(m, Pos(7, 3), budget = 900))
+        assertEquals(listOf("RISKY CLIMB"), g.rolls(plan))
+        assertEquals(400, plan.len, "2\" to the sill and 2\" up")
+        assertFalse(Pos(7, 3) in g.moveCellsH(m, 399))
+        for (c in dragCosts(g, Pos(7, 3))) assertTrue(c >= 300, "dragged up for $c hundredths")
+    }
+
+    @Test fun `p30 a straight run goes round the end of a 4 inch wall and not through its corner`() {
+        val b = drawn(*Array(12) { y -> if (y < 6) "......4........." else "................" })
+        var past = 0
+        for (y in 1..9) for (x in 2..4) {
+            val g = game(b, at = Pos(x, y)); val m = g.models[0]
+            for (c in g.moveCellsH(m, 900)) {
+                val plan = g.movePlanH(m, c, budget = 900)!!
+                if (g.planHazards(m, plan).isNotEmpty()) continue
+                for ((p, q) in plan.pts.zipWithNext()) for (i in 0..400) {
+                    val px = p.x + (q.x - p.x) * i / 400.0; val py = p.y + (q.y - p.y) * i / 400.0
+                    assertFalse(px > 610 && px < 690 && py < 590, "from $x,$y to $c: through the wall at $px,$py")
+                }
+                if (c.x > 6 && c.y < 6) past++
+            }
+        }
+        assertTrue(past > 50, "$past routes round its end")
+    }
+
+    @Test fun `p19 a failed climb over a wall behind its sill or sandbags leaves the model where its base fits`() {
+        for (row in listOf("......12........", "......s2........")) {
+            val g = game(drawn(row)); val m = g.models[0]
+            g.apply(Action.Move(Pos(8, 3)), ScriptedRng(listOf(1, 1)))
+            assertEquals(Pos(5, 3), m.pos, row); assertTrue(g.fits(m.pos, m))
+            val won = game(drawn(row)); won.multiStepSide = 0
+            won.apply(Action.Move(Pos(8, 3)), ScriptedRng(listOf(6, 6)))
+            assertEquals(Pos(8, 3), won.models[0].pos, "$row: one roll and it is over")
+        }
+    }
+
+    @Test fun `p19 p30 no diagonal step between two obstacles that touch at a corner, one alone lets it by`() {
+        // the only way through without a climb would be the corner between (6,3) and (7,4)
+        val b = drawn("......2.........", "......2.........", "......2.........", "......2.........", ".......2........", ".......2........", ".......2........")
+        val g = game(b, at = Pos(4, 4)); val m = g.models[0]
+        for (dash in listOf(false, true)) for (c in g.moveCellsH(m, 1200, dash)) if (c.x > 7 || (c.x == 7 && c.y < 4))
+            assertTrue(g.planHazards(m, g.movePlanH(m, c, budget = 1200, dash = dash)!!).isNotEmpty(), "to $c with no roll")
+        val t = game(b, at = Pos(6, 4))
+        assertFalse(Pos(7, 3) in t.puppetLines(t.models[0], 3).keys, "nor moved by force")
+        val c = duel(b, Pos(10, 2), at = Pos(3, 4))
+        assertEquals(null, c.chargePlan(c.models[0], c.models[1]))
+        val one = game(drawn("......2.........", "......2.........", "......2.........", "......2.........", "................", "................", "................"), at = Pos(6, 4))
+        val plan = assertNotNull(one.movePlanH(one.models[0], Pos(7, 3), budget = 300))
+        assertEquals(listOf(Pos(7, 3)), plan.cells); assertTrue(one.planHazards(one.models[0], plan).isEmpty())
+    }
+
+    @Test fun `p19 what the model stands on is still a step, a firing step, a hill and a crate stack`() {
+        for (row in listOf("......a2........", "......ab........", "......Cab.......".replace("Cab", "abb"))) {
+            val g = game(drawn(row)); val m = g.models[0]
+            val plan = assertNotNull(g.movePlanH(m, Pos(9, 3), budget = 900), row)
+            assertTrue(g.planHazards(m, plan).isEmpty(), "$row: each step is 1\""); assertEquals(500, plan.len, row)
+        }
+    }
 }

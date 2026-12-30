@@ -451,6 +451,15 @@ class Board(
         }
         out.distinct()
     }
+    /**
+     * MOVE-29: some cell round the ground cell `p` is Impassable or more than 1" above it, or above the ground under an obstacle nobody stands on: where a step may be
+     * shut in or a straight run cut a corner ([pinched]). True for every cell of a deck.
+     */
+    internal fun besideRise(p: Pos): Boolean = p.up != 0 || rises[p.y * width + p.x]
+    private val rises: BooleanArray by lazy { BooleanArray(width * height) { i ->
+        val p = Pos(i % width, i / width); val from = if (standableAt(p)) heightAt(p) else groundAt(p)
+        neighbors(p).any { !passable(it) || heightAt(it) > from + 1 }
+    } }
     fun passable(p: Pos) = inBounds(p) && at(p) != Terrain.WALL && !pieceOn.has(p)
     /** APP-177: for [Sight.blocker], the ground cell number `i` (y * width + x): whether nothing is seen through it whatever the height, the height of its top ([Sight.top]) and of its ground. */
     internal fun solid(i: Int): Boolean = solidAt[i]

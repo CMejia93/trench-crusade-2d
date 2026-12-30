@@ -111,6 +111,7 @@ import tc.engine.sim.legPlan
 import tc.engine.sim.ROUTE_MARGIN
 import tc.engine.sim.climbsAcross
 import tc.engine.sim.climbsOver
+import tc.engine.sim.riseOf
 import tc.engine.sim.moveCellsH
 import tc.engine.sim.movePlan
 import tc.engine.sim.movePlanH
@@ -412,7 +413,7 @@ import kotlin.concurrent.Volatile
  * MOVE-14 M1: the ranges of a [Prompt.PickAction] for the map, each a list of closed loops of points (hundredths of an inch; fill with the even-odd
  * rule, so an enemy's 1" zone is a hole), drawn from where the model stands now: [move] solid, [dash] dashed, [retreat] when only a Retreat is open.
  * Budgets in hundredths. [moveBlocked] / [dashBlocked] (MOVE-13, settled for MOVE-15): the refused climbs of each range, with the reason, marked on the
- * edge of the range that is shown. [dashPoints]: a bound Dash (PILGRIM, Envious) may only end on these points, drawn as marks; [dash] is then empty.
+ * edge of the range that is shown, but for those onto pieces nobody stands on (MOVE-29), which only a tap asks about. [dashPoints]: a bound Dash (PILGRIM, Envious) may only end on these points, drawn as marks; [dash] is then empty.
  */
 @Serializable data class ReachView(
     val move: List<List<tc.engine.sim.Pt>> = emptyList(), val dash: List<List<tc.engine.sim.Pt>> = emptyList(), val retreat: List<List<tc.engine.sim.Pt>> = emptyList(),
@@ -1452,7 +1453,7 @@ class InteractiveSession(
             // MOVE-23: a model that levitates climbs and jumps with no roll
             g.levitates(m) && (cheb(f, t) > 1 || g.climbs(f, t, m)) && (g.climbsOver(f, t, m) || !g.falls(f, t, m)) && !g.dangerousTo(t, m) -> null
             !g.levitates(m) && g.climbsOver(f, t, m) -> Tr.t("prompt.climb_over_to_risky", "tX" to t.x, "tY" to t.y)
-            !g.levitates(m) && (g.climbsAcross(f, t, m) || (cheb(f, t) == 1 && g.climbs(f, t, m))) -> Tr.t("prompt.climb_up_at_risky_roll", "v" to (g.drop(t, f, m)), "tX" to t.x, "tY" to t.y)
+            !g.levitates(m) && (g.climbsAcross(f, t, m) || (cheb(f, t) == 1 && g.climbs(f, t, m))) -> Tr.t("prompt.climb_up_at_risky_roll", "v" to (g.riseOf(f, t, m)), "tX" to t.x, "tY" to t.y)
             !g.levitates(m) && cheb(f, t) > 1 -> Tr.t("prompt.jump_the_gap_to_risky", "tX" to t.x, "tY" to t.y)
             g.falls(f, t, m) -> Tr.t("prompt.fall_at_injury_roll", "v" to (g.drop(f, t, m)), "tX" to t.x, "tY" to t.y)
             g.dangerousTo(t, m) -> Tr.t("prompt.wire_at_risky_roll_injury", "tX" to t.x, "tY" to t.y)
@@ -2126,7 +2127,11 @@ class InteractiveSession(
     }
     /** MOVE-13: the reasons of [PickAction.blockedClimbs] in words. */
     private fun climbBlockText(b: Map<Pos, tc.engine.sim.ClimbBlock>): Map<Pos, String> = b.mapValues { (_, r) ->
-        Tr.t(if (r == tc.engine.sim.ClimbBlock.ROOM) "prompt.climb_blocked_room" else "prompt.climb_blocked_movement")
+        when (r) {
+            tc.engine.sim.ClimbBlock.ROOM -> Tr.t("prompt.climb_blocked_room")
+            tc.engine.sim.ClimbBlock.MOVEMENT -> Tr.t("prompt.climb_blocked_movement")
+            tc.engine.sim.ClimbBlock.NO_LANDING -> Tr.t("prompt.climb_blocked_no_landing")
+        }
     }
 
     private fun pointLegal(g: GameState, m: ModelState, a: Action): Boolean = when {
