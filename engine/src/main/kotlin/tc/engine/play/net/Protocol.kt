@@ -88,8 +88,11 @@ import tc.engine.sim.Warband
  * 34 (SIM-69): low cover, walls and wrecks block Line of Sight and give Cover as they are drawn: both players' apps must see alike. A match saved with 33 still opens when it comes back the same.
  * 35 (APP-273): the D6 of Shooting into Melee is a roll of its own and the target card warns of it (new fields on the wire). A match saved with 34 still opens when it comes back the same.
  * 36 (APP-281): [OptionsDto.autoSuccess], [OptionsDto.pickDice] and [Prompt.PickDice], a developer's dice, never in a match over a network. A match saved with 35 still opens.
+ * 37 (APP-285): [ClientFrame.FxHold], for the screen whose camera follows a shot slowed ([Fx.slowMs]). A match saved with 36 still opens.
  */
-const val PROTOCOL = 36
+const val PROTOCOL = 37
+/** APP-285: the most a seat's screen can make the game wait on top of an animation's own time ([ClientFrame.FxHold]). */
+const val HOLD_MAX_MS = 5_000
 
 /** APP-107: a side that has sent nothing for this long sends a Ping, so the other knows the line is alive. */
 const val PING_MS = 15_000L
@@ -157,6 +160,8 @@ const val CLAIM_MS = 120_000L
     @Serializable data class Ask(val id: Int, val query: Query) : ClientFrame
     /** The seat's screen has played the animation, read the note, or shown the dice. */
     @Serializable data class FxDone(val fxId: Int) : ClientFrame
+    /** APP-285: the seat's screen plays the animation [ms] longer than its own time. */
+    @Serializable data class FxHold(val fxId: Int, val ms: Int) : ClientFrame
     @Serializable data class NoteDone(val noteId: Int) : ClientFrame
     @Serializable data object DiceDone : ClientFrame
     /** The pause screen; only a match against the AI stops for it. */

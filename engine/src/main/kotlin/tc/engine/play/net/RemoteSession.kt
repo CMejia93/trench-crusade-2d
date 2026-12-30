@@ -147,6 +147,7 @@ class RemoteSession private constructor(
     /** The host is waiting after an Activation ended. */
     override val pausing: Boolean get() = noteId != null && nanoTime() < noteUntil
     override fun skipFx(fxId: Int) { if (fxId == playing) playUntil = minOf(playUntil, clock()); send(ClientFrame.FxDone(fxId)) }
+    override fun holdFx(fxId: Int, extraMs: Int) { if (fxId == playing) playUntil += extraMs.coerceIn(0, HOLD_MAX_MS); send(ClientFrame.FxHold(fxId, extraMs)) }
     override fun skipPause() { noteId?.let { send(ClientFrame.NoteDone(it)) } }
     @Volatile private var playing = 0
     /** When the animations handed to the screen so far will have been played. */

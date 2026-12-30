@@ -81,7 +81,8 @@ class TableRendererTest {
             for (ms in 0..1000 step 100) { r.setMotion(fx, uptimeMillis() - ms, v, lit); g.refresh() }
         }
         r.setMotion(null, null, v, lit)
-        r.followShot(listOf(V3(2.0, 1.0, 5.0), V3(8.0, 2.0, 5.0), V3(14.0, 1.0, 5.0)), 5000); g.refresh(3); r.stopFollow()
+        r.followShot(listOf(V3(2.0, 1.0, 5.0), V3(8.0, 2.0, 5.0), V3(14.0, 1.0, 5.0)), 5000, lit); g.refresh(3)
+        r.turnFollow(2.0, 0.5); r.zoomFollow(1.5); g.refresh(3); r.stopFollow()
         r.setModels(listOf(two[1]), null, lit); g.refresh(3)
         r.setHighlights(2, emptyList(), lit); r.setBlast(null, floatArrayOf(1f, 0f, 0f), lit)
         assertTrue(g.alive.isNotEmpty())

@@ -16,15 +16,16 @@ import tc.engine.play.FxTiming
 internal class FxClock {
     private val progress = Animatable(1f)
     /** The action and start [progress] runs for. */
-    private var owner by mutableStateOf<Pair<Int, Long?>?>(null)
+    private var owner by mutableStateOf<Triple<Int, Long?, Int>?>(null)
+    private fun run(fx: Fx, start: Long?) = Triple(fx.id, start, fx.slowMs)
 
     private fun elapsed(start: Long?) = start?.let { uptimeMillis() - it } ?: 0L
 
-    /** 0..1 of [fx], started at [start]; 1 with none. */
+    /** 0..1 of [fx], started at [start], in its normal time (APP-285: [progress] itself runs in real time); 1 with none. */
     fun at(fx: Fx?, start: Long?): Float = when {
         fx == null -> 1f
-        owner == fx.id to start -> progress.value
-        else -> FxTiming.resume(fx.ms, elapsed(start)) ?: 1f
+        owner == run(fx, start) -> fx.part(progress.value)
+        else -> fx.part(FxTiming.resume(fx.ms, elapsed(start)) ?: 1f)
     }
 
     /** Runs [fx] from where it is to its end (APP-18: a pane that appears late resumes it). */
@@ -32,7 +33,7 @@ internal class FxClock {
         val el = elapsed(start)
         val from = FxTiming.resume(fx.ms, el)
         progress.snapTo(from ?: 1f)
-        owner = fx.id to start
+        owner = run(fx, start)
         if (from != null) progress.animateTo(1f, tween(maxOf(1, (fx.ms - el).toInt()), easing = LinearEasing))
     }
 }

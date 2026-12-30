@@ -159,12 +159,23 @@ object Projectiles {
      * with no attack of that shot playing, a fixed time. [fxMs] and [elapsedMs] count from the moment the shot itself starts, after its dice (APP-93).
      */
     fun followMs(flight: ShotFlight, motion: Motion?, view: ViewState, board: Board, fxMs: Int, fxId: Int, elapsedMs: Int): Int {
-        val s = (motion as? Motion.Strike)?.takeIf { it.actor == flight.shooter && it.landedAt != null && it.landedAt == (flight.landing ?: flight.aimed.takeIf { _ -> it.atPoint }) }
+        val s = ofFlight(motion, flight)
         val land = s?.let { if (it.fx.stillShooter) (FxPose.impactAt(it.fx) * fxMs).toInt() else strike(it, view, board, fxMs, fxId).maxOfOrNull { f -> f.landMs } }
         if (land == null || land <= elapsedMs) return if (flight.arcing) 2200 else 1400
         return max(FOLLOW_MIN_MS, land - elapsedMs)
     }
     const val FOLLOW_MIN_MS = 600
+    /** [motion] when it is the attack of [flight]. */
+    private fun ofFlight(motion: Motion?, flight: ShotFlight): Motion.Strike? =
+        (motion as? Motion.Strike)?.takeIf { it.actor == flight.shooter && it.landedAt != null && it.landedAt == (flight.landing ?: flight.aimed.takeIf { _ -> it.atPoint }) }
+
+    /**
+     * APP-285: when the projectile the camera follows lands, in ms from when the shot itself starts, after its dice: the one of [flight], a shot at a point,
+     * or with none the long shot [motion] is ([longFlight]). Null when nothing flies: [motion] is neither, or only a model reacting to a shell that has landed.
+     */
+    fun followLand(motion: Motion, flight: ShotFlight?, view: ViewState, board: Board, fxMs: Int, fxId: Int): Int? =
+        if (flight == null) longLead(motion, view, board, fxMs, fxId)?.landMs
+        else ofFlight(motion, flight)?.let { strike(it, view, board, fxMs, fxId).maxOfOrNull { s -> s.landMs } }
 
     /** APP-99 (Christian, 2026-12-17): the camera follows a shot at a target more than this many inches away. */
     const val LONG_RANGE = 12.0
@@ -183,10 +194,15 @@ object Projectiles {
      * down, clear of walls ([ShotPath]), and when it lands (ms from when the shot itself starts, after its dice). Null when nothing flies.
      */
     fun longFlight(motion: Motion, view: ViewState, board: Board, fxMs: Int, fxId: Int): Pair<List<V3>, Int>? {
+        val lead = longLead(motion, view, board, fxMs, fxId) ?: return null
+        return ShotPath.path(board, lead.from, lead.to, lead.kind == Kind.GRENADE || lead.kind == Kind.SHELL) to lead.landMs
+    }
+
+    /** The projectile of a long shot that the camera goes with. */
+    private fun longLead(motion: Motion, view: ViewState, board: Board, fxMs: Int, fxId: Int): Shot? {
         if (!isLong(motion, view)) return null
         val shots = strike(motion as Motion.Strike, view, board, fxMs, fxId)
-        val lead = (if (motion.fx.kind == AttackFx.SHOTGUN) shots.getOrNull(2) else shots.firstOrNull()) ?: return null
-        return ShotPath.path(board, lead.from, lead.to, lead.kind == Kind.GRENADE || lead.kind == Kind.SHELL) to lead.landMs
+        return if (motion.fx.kind == AttackFx.SHOTGUN) shots.getOrNull(2) else shots.firstOrNull()
     }
 
     private fun special(s: Motion.Special, view: ViewState, board: Board, fxMs: Int): List<Shot> {

@@ -34,7 +34,7 @@ object SoundCues {
     /** Bases of this size or more tread heavily. */
     const val HEAVY_MM = 40
 
-    /** The sounds of [fx], in order, `atMs` from the start of the animation (its dice included). [view] and [board]: the ones the animation plays on. */
+    /** The sounds of [fx], in order, `atMs` from the start of the animation (its dice included), in real time (APP-285). [view] and [board]: the ones the animation plays on. */
     fun of(fx: Fx, view: ViewState, board: Board): List<Cue> {
         val out = ArrayList<Cue>()
         for (b in fx.beats) for (s in b.steps) if (s.land > s.start) { out += Cue("dice-roll", s.start); out += Cue("dice-land", s.land) }
@@ -44,7 +44,7 @@ object SoundCues {
             is Motion.Strike -> strike(m, view, board, fx.actMs, fx.id)
             is Motion.Special -> listOf(Cue(name(m.fx), 0))
         }
-        action.mapTo(out) { it.copy(atMs = it.atMs + fx.waitMs) }
+        action.mapTo(out) { it.copy(atMs = fx.realAt(it.atMs + fx.waitMs)) }
         return out.map { it.copy(atMs = it.atMs.coerceIn(0, max(0, fx.ms))) }.sortedBy { it.atMs }
     }
 

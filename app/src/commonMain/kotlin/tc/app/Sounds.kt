@@ -126,11 +126,16 @@ private class Ring(private val source: InteractionSource) : Modifier.Node(), Dra
 internal class SoundRun(private val scope: CoroutineScope, private val now: () -> Long = ::uptimeMillis, private val sleep: suspend (Long) -> Unit = { delay(it) }) {
     private var job: Job? = null
     private var id = 0
+    private var slow = 0
     private var left: List<Cue> = emptyList()
 
-    /** The animation [fx], which began at [startedAt] (uptime ms). The same one with an earlier start (a tap landed its dice) goes on from there. */
+    /** The animation [fx], which began at [startedAt] (uptime ms). The same one with an earlier start (a tap landed its dice) goes on from there; APP-285: so does the same one at another speed. */
     fun play(fx: Fx, startedAt: Long, view: ViewState, board: Board) {
-        if (fx.id != id) { id = fx.id; left = runCatching { SoundCues.of(fx, view, board) }.getOrDefault(emptyList()) }
+        if (fx.id != id || fx.slowMs != slow) {
+            val on = fx.id == id
+            id = fx.id; slow = fx.slowMs
+            left = runCatching { SoundCues.of(fx, view, board) }.getOrDefault(emptyList()).let { l -> if (on) l.filter { startedAt + it.atMs > now() } else l }
+        }
         job?.cancel()
         job = scope.launch {
             while (left.isNotEmpty()) {

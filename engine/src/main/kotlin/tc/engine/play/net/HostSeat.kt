@@ -208,6 +208,7 @@ class HostSeat(
             // read on this thread while the seat's own prompt is open: the game waits for an answer, which comes on this thread too
             is ClientFrame.Ask -> send(HostFrame.QueryReply(f.id, if (session.promptSeat == seat || session.prompt is Prompt.GameOver && f.query is Query.Report) runCatching { session.reply(f.query, seat) }.getOrNull() else null))
             is ClientFrame.FxDone -> session.fxDone(f.fxId, seat)
+            is ClientFrame.FxHold -> session.holdFx(f.fxId, f.ms.coerceIn(0, HOLD_MAX_MS))
             is ClientFrame.NoteDone -> session.pauseDone(f.noteId, seat)
             ClientFrame.DiceDone -> session.diceDone(seat)
             is ClientFrame.Pause -> if (solo) session.paused = f.on

@@ -31,6 +31,7 @@ import tc.engine.sim.Board
 import tc.engine.sim.Pos
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.pow
 import kotlin.math.sin
@@ -80,7 +81,16 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
 
     // APP-30 A1: the action playing. The standees it touches (the mover, the striker, the target) take their pose from the same maths as the 2D
     // map (tc.engine.play.FxPose): they walk the path, lunge or kick back, are shoved, and fall when knocked Down. Everyone else stays put.
-    private class Play(val id: Int, val motion: tc.engine.sim.Motion, var startMs: Long, val ms: Int, val board: tc.engine.sim.Board)
+    private class Play(var fx: tc.engine.play.Fx, var startMs: Long, val board: tc.engine.sim.Board) {
+        val id = fx.id; val motion = fx.motion
+        /** How long the action itself takes at normal speed. */
+        val ms = fx.actMs
+        /**
+         * How far into the action it is, in its normal time (APP-285); negative while its dice roll (APP-73: the standees play the action itself,
+         * which starts once its Success Roll has landed; until then they hold their first pose).
+         */
+        fun now(): Long = fx.played(uptimeMillis() - startMs) - fx.waitMs
+    }
     private var play: Play? = null
     private var playView: tc.engine.play.ViewState = tc.engine.play.ViewState.EMPTY
     // APP-30 A3: the tint a standee rests at (dimmed when Down or acted), so a hit flash can return to it; one pooled flash light
@@ -96,7 +106,7 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
         is tc.engine.sim.Motion.Strike -> m.actor == id || m.target == id
         else -> false
     }
-    private fun Play.t(): Float = ((uptimeMillis() - startMs).toFloat() / maxOf(1, ms)).coerceIn(0f, 1f)
+    private fun Play.t(): Float = (now().toFloat() / maxOf(1, ms)).coerceIn(0f, 1f)
 
     /**
      * The action now playing ([fx] started at [startMs], [uptimeMillis]) and the view it plays in; null when nothing plays.
@@ -112,12 +122,10 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
             if (p != null && !walking) endPlay(p)
             return
         }
-        // APP-73: the standees play the action itself, which starts once its Success Roll has landed; until then they hold their first pose
-        val from = startMs + fx.waitMs
-        if (p?.id == fx.id) { p.startMs = from; return }   // a tap that lands the dice moves the start
+        if (p?.id == fx.id) { p.startMs = startMs; p.fx = fx; return }   // a tap that lands the dice moves the start, one that skips a followed shot the speed too
         if (p != null) endPlay(p)
         touch()
-        play = Play(fx.id, fx.motion, from, fx.ms - fx.waitMs, b)
+        play = Play(fx, startMs, b)
         playFx = fx
     }
 
@@ -1094,7 +1102,7 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
         var playing: tc.engine.play.SpritePlay? = null; var at = now.toFloat()
         if (p != null) {
             playing = tc.engine.play.SpriteRows.during(a, p.motion, id, p.ms, m.flying)
-            at = (now - p.startMs).toFloat()
+            at = p.now().toFloat()
             tc.engine.play.SpriteRows.heading(p.motion, id) { o -> playView.models.firstOrNull { it.id == o }?.let { it.atX to it.atY } }?.let { heading[id] = it }
         }
         // before its row starts (a target waiting for the blow, an attacker winding up late) a model idles
@@ -1237,23 +1245,29 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
 
     // APP-13 phase 5: following a shot. A chase camera rides a little behind and above the shell along its flight (tc.engine.play.ShotPath), at
     // full speed at first and slowing over the last fifth, holds on the landing for a moment, then hands back to the view the player came from.
-    private class Follow(val path: List<tc.engine.play.V3>, val startMs: Long, val ms: Int)
+    // APP-285: the player can turn it and bring it closer ([cam]); every picture faces it ([followYaw]) while it follows.
+    private class Follow(val path: List<tc.engine.play.V3>, val startMs: Long, val ms: Int, val board: tc.engine.sim.Board, var cam: tc.engine.play.FollowCamera = tc.engine.play.FollowCamera())
     private var follow: Follow? = null
+    private var followYaw: Double? = null
+    /** APP-285: turns the camera that follows a shot, in radians (a drag to the right and down). */
+    fun turnFollow(dx: Double, dy: Double) { follow?.let { it.cam = it.cam.turned(dx, dy); touch() } }
+    /** APP-285: brings it [f] times nearer. */
+    fun zoomFollow(f: Double) { follow?.let { it.cam = it.cam.zoomed(f); touch() } }
     private var shell: Pair<GpuNode, GpuInstance>? = null
     /** Called on the frame thread when a followed shot has finished (or was skipped). */
     var onFollowEnd: (() -> Unit)? = null
     /** Where the followed projectile is (inches). */
     private var followAt: tc.engine.play.V3? = null
     val following: Boolean get() = follow != null
-    fun followShot(path: List<tc.engine.play.V3>, ms: Int) {
+    fun followShot(path: List<tc.engine.play.V3>, ms: Int, board: tc.engine.sim.Board) {
         if (path.size < 2) return
-        follow = Follow(path, uptimeMillis(), ms); touch()
+        follow = Follow(path, uptimeMillis(), ms, board); touch()
         val s = shell ?: gpu.instance(GpuMaterial.SPRITE).apply { set("tex", emberTex, GpuSampler.SMOOTH); set("tint", 5f, 3.2f, 1.6f, 1f) }.let { picture(it) to it }.also { shell = it }
         s.first.show()
     }
     fun stopFollow() {
         if (follow == null) return
-        follow = null; touch()
+        follow = null; followYaw = null; touch()
         shell?.first?.hide()
         tableCam?.let { applyCamera(it); faceCamera(it) }
         onFollowEnd?.invoke()
@@ -1268,20 +1282,20 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
     private fun applyCamera(c: TableCamera) {
         follow?.let { fo ->
             val el = uptimeMillis() - fo.startMs
-            if (el > fo.ms + HOLD_MS) { follow = null; shell?.first?.hide(); onFollowEnd?.invoke() }
+            if (el > fo.ms + HOLD_MS) { follow = null; followYaw = null; faceDue = true; shell?.first?.hide(); onFollowEnd?.invoke() }
             else {
                 val s = progress((el.toFloat() / fo.ms).coerceIn(0f, 1f))
                 val p = along(fo.path, s); followAt = p; val back = along(fo.path, (s - 0.06f).coerceAtLeast(0f))
                 var d = p - back; if (d.length < 1e-6) d = fo.path.last() - fo.path.first()
                 val flat = tc.engine.play.V3(d.x, 0.0, d.z).let { v -> if (v.length < 1e-6) tc.engine.play.V3(0.0, 0.0, 1.0) else v * (1.0 / v.length) }
-                val eye = p - flat * 3.0 + tc.engine.play.V3(0.0, 1.4, 0.0)
-                val look = p + flat * 1.5
+                val (eye, look) = fo.cam.place(fo.board, p, flat)
                 gpu.lens(60.0, width.toDouble() / height, 0.05 * INCH, c.far * INCH * 2)
                 gpu.look(eye.x * INCH, eye.y * INCH, eye.z * INCH, look.x * INCH, look.y * INCH, look.z * INCH)
                 camEye = eye
-                // the shell faces the camera (it looks along the flight): towards the camera is -flat, its right (-flat.z, flat.x)
+                val yaw = atan2(eye.x - look.x, eye.z - look.z); followYaw = yaw
+                val nx = sin(yaw).toFloat(); val nz = cos(yaw).toFloat()   // towards the camera; its right is (nz, -nx), as in [faceCamera]
                 val sz = if (el <= fo.ms) 0.5f else 1.6f
-                shell?.first?.place(upright((-flat.z).toFloat(), flat.x.toFloat(), (-flat.x).toFloat(), (-flat.z).toFloat(), sz, sz, p.x.toFloat(), (p.y - sz / 2).toFloat(), p.z.toFloat()))
+                shell?.first?.place(upright(nz, -nx, nx, nz, sz, sz, p.x.toFloat(), (p.y - sz / 2).toFloat(), p.z.toFloat()))
                 return
             }
         }
@@ -1300,8 +1314,8 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
 
     /** Turns every picture and ember to face the camera (upright: they only turn about the vertical). */
     private fun faceCamera(c: TableCamera) {
-        // in the Eye view the pictures face the eye: its forward is (sin yaw, cos yaw), the table camera's is (-sin yaw, -cos yaw)
-        val yaw = eyeCam?.let { it.yaw + PI } ?: c.yaw
+        // following a shot they face the camera that does (APP-285); in the Eye view the pictures face the eye: its forward is (sin yaw, cos yaw), the table camera's is (-sin yaw, -cos yaw)
+        val yaw = followYaw ?: eyeCam?.let { it.yaw + PI } ?: c.yaw
         val rx = cos(yaw).toFloat(); val rz = (-sin(yaw)).toFloat()      // the camera's right, on the table
         val nx = sin(yaw).toFloat(); val nz = cos(yaw).toFloat()         // towards the camera
         val now = nanoTime()
@@ -1354,7 +1368,7 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
             shotPlanFor = p.id
             shotPlan = runCatching { tc.engine.play.Projectiles.plan(p.motion, playView, p.board, p.ms, p.id) }.getOrDefault(emptyList()).take(MAX_SHOTS)
         }
-        val ms = (uptimeMillis() - p.startMs).toInt()
+        val ms = p.now().toInt()
         val now = HashSet<Int>()
         for ((i, s) in shotPlan.withIndex()) {
             // in flight, or the 120 ms flash where a hit lands
@@ -1421,7 +1435,7 @@ internal class TableRenderer(private val gpu: Gpu3d, private val sheets: SheetSo
             landing = runCatching { tc.engine.play.Projectiles.landing(p.motion, playView, p.board, p.ms, p.id) }.getOrNull()
         }
         val l = landing ?: return
-        val ms = (uptimeMillis() - p.startMs).toInt()
+        val ms = p.now().toInt()
         val ring = l.ring; val puff = l.puff
         val r = ring?.radiusAt(ms); val k = puff?.part(ms)
         if (r == null && k == null) { hideLanding(); return }

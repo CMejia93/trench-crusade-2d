@@ -148,6 +148,24 @@ class LoopbackMatchTest : NetMatches() {
         end(m)
     }
 
+    /** APP-285: a seat whose camera follows a shot slowed is waited for, but no longer than [HOLD_MAX_MS]. */
+    @Test fun `a seat that plays an animation longer is waited for, up to a limit`() {
+        val first = java.util.concurrent.atomic.AtomicReference<Pair<tc.engine.play.Fx, Long>?>(); val next = java.util.concurrent.atomic.AtomicLong(); val seen = CountDownLatch(1)
+        val m = match(11, rosters.take(2), host = { it.pace = 0.05; it.endPauseMs = 1 }) { c ->
+            fun news() { if (c.humanSide == 0 && first.get() != null && next.compareAndSet(0, System.nanoTime())) seen.countDown() }
+            c.fxListener = { fx, _, _ ->
+                news()
+                if (c.humanSide == 0 && first.compareAndSet(null, fx to System.nanoTime())) c.holdFx(fx.id, 60_000) else c.skipFx(fx.id)
+            }
+            c.endListener = { _, _, _ -> news(); c.skipPause() }
+        }
+        until(m, Prompt.GameOver::class.java)
+        assertTrue(seen.await(60, TimeUnit.SECONDS))
+        val (fx, at) = first.get()!!; val more = (next.get() - at) / 1_000_000 - fx.ms
+        assertTrue(more in HOLD_MAX_MS - 300L..HOLD_MAX_MS + 5_000L, "$more ms more")
+        end(m)
+    }
+
     @Test fun `a list with an error or another version of the app is refused in words`() {
         fun tryJoin(roster: Roster, change: (ByteArray) -> ByteArray = { it }): String {
             val (h, c) = LoopbackTransport.pair(); val said = java.util.concurrent.LinkedBlockingQueue<String>()

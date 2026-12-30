@@ -104,6 +104,43 @@ class FxSkipTest {
         } finally { timer.shutdownNow() }
     }
 
+    /** How much longer than the first animation's own time the game showed nothing new, when the screen answers that animation with [on] (ms). */
+    private fun waited(on: (InteractiveSession, Fx) -> Unit): Long {
+        val s = InteractiveSession(data, mine, theirs, Scenario.I, 11L, 0, manualDeploy = false).noPause()
+        s.pace = 0.05; s.endPauseMs = 0
+        val done = CountDownLatch(1); val first = java.util.concurrent.atomic.AtomicReference<Fx?>(); val t0 = java.util.concurrent.atomic.AtomicLong(); val t1 = java.util.concurrent.atomic.AtomicLong()
+        fun news() { if (first.get() != null && t1.compareAndSet(0, System.nanoTime())) done.countDown() }
+        s.fxListener = { f, _, _ -> news(); if (first.compareAndSet(null, f)) { t0.set(System.nanoTime()); on(s, f) } }
+        s.diceListener = { news(); s.skipDice() }; s.endListener = { _, _, _ -> news() }
+        s.listener = { p ->
+            news()
+            when (p) {
+                is Prompt.PickModel -> s.chooseModel(p.candidates.first())
+                is Prompt.PickAction -> if (p.moveCells.isNotEmpty() && s.view.active?.moved != true) s.act(Action.Move(p.moveCells.maxBy { it.x })) else s.endActivation()
+                else -> {}
+            }
+        }
+        s.start()
+        try { assertTrue(done.await(60, TimeUnit.SECONDS), "stuck at ${s.prompt::class.simpleName}") } finally { s.stop() }
+        return (t1.get() - t0.get()) / 1_000_000 - first.get()!!.ms
+    }
+
+    /** APP-285: a screen that plays an animation slower is waited for; a skip still ends the wait at once. */
+    @Test
+    fun aHeldAnimationIsWaitedForUntilItIsSkipped() {
+        val held = waited { s, f -> s.holdFx(f.id, 1200) }
+        assertTrue(held >= 1190, "only $held ms more")
+        val behind = waited { s, f -> s.holdFx(f.id, 1200); s.goOn(f.id) }
+        assertTrue(behind >= 1190, "gone on behind it: only $behind ms more")
+        val other = waited { s, f -> s.holdFx(f.id + 1, 60_000) }
+        assertTrue(other < 1000, "another animation's: $other ms more")
+        val timer = java.util.concurrent.Executors.newSingleThreadScheduledExecutor()
+        try {
+            val cut = waited { s, f -> s.holdFx(f.id, 60_000); timer.schedule({ s.skipFx(f.id) }, f.ms + 200L, TimeUnit.MILLISECONDS) }
+            assertTrue(cut in 150..10_000, "skipped in the extra: $cut ms more")
+        } finally { timer.shutdownNow() }
+    }
+
     /** APP-39: with no skip, the end of the animation's own time lets the game show what is next. */
     @Test
     fun goingOnEndsWithTheAnimationsOwnTimeWhenNobodySkipsIt() {
