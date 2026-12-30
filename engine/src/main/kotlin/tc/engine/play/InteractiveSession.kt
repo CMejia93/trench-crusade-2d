@@ -86,6 +86,7 @@ import tc.engine.sim.chargeSplit
 import tc.engine.sim.chargeBlocks
 import tc.engine.sim.chargePlan
 import tc.engine.sim.chargeTests
+import tc.engine.sim.declaredCharge
 import tc.engine.sim.climbs
 import tc.engine.sim.dashBudget
 import tc.engine.sim.dashBudgetH
@@ -1922,7 +1923,7 @@ class InteractiveSession(
             val d = g.shotGap(m, w, e)
             if (w.range != null && d <= w.range + Geometry.EPS && g.shotSees(m, w, e)) shoot.getOrPut(e.id) { mutableListOf() } += "${Names.shown(w.name)} ${g.inch(d)}\""
         }
-        val charge = if (engaged) emptySet() else enemies.filter { g.sees(m, it) && g.within(m, it, 12) && g.chargePlan(m, it) != null }.map { it.id }.toSet()
+        val charge = if (engaged) emptySet() else enemies.filter { g.sees(m, it) && g.within(m, it, 12) && (g.chargePlan(m, it) != null || g.chargePlan(m, it, rough = true) != null) }.map { it.id }.toSet()
         val melee = if (engaged) enemies.filter { g.near(it, m) }.map { it.id }.toSet() else emptySet()
         val reach = if (moves.isEmpty()) emptyList() else g.reachField(m, m.at, allowance, tc.engine.sim.MoveMode.MOVE, if (m.lured != null) moves else null).outlines()
         return Preview(m.id, moves, dash, shoot, charge, melee, engaged, reach)
@@ -2381,7 +2382,7 @@ class InteractiveSession(
 
         override fun evade(g: GameState, target: ModelState, charger: ModelState): Boolean {
             if (!blessingPrompts || !askEvade) return g.autoEvade(charger, target)
-            val plan = g.chargePlan(charger, target) ?: g.chargePlan(charger, target, dive = true)
+            val plan = g.declaredCharge(charger, target)
             val stay = plan?.let { g.chargeChance(charger, it, target) } ?: 0.0
             val path = plan?.let { listOf(charger.pos) + it.cells }.orEmpty()
             val split = plan?.let { g.chargeSplit(charger, it) } ?: 0
@@ -2412,7 +2413,7 @@ class InteractiveSession(
             val auto = g.autoEvadeCell(charger, target, options)
             if (!blessingPrompts || !askEvade || options.size <= 1) return auto
             val rolled = options.maxOf { maxOf(Math.abs(it.x - target.pos.x), Math.abs(it.y - target.pos.y)) }
-            val path = (g.chargePlan(charger, target) ?: g.chargePlan(charger, target, dive = true))?.let { listOf(charger.pos) + it.cells }.orEmpty()
+            val path = g.declaredCharge(charger, target)?.let { listOf(charger.pos) + it.cells }.orEmpty()
             return ask(Prompt.EvadeWhere(target, charger, rolled, options, auto, path)) { it is Pos && it in options } as Pos
         }
 
@@ -2579,12 +2580,12 @@ class InteractiveSession(
             val charges = legal.filterIsInstance<Action.Charge>().map {
                 val t = g.model(it.targetId)
                 val best = g.meleeWeapons(m).maxByOrNull { w -> g.cache.get(g.attackContext(m, w, t, charged = true, dive = it.dive || m.divingBonus)).second.pDownOrWorse }
-                val plan = g.chargePlan(m, t, it.dive)
-                val what = if (it.dive) Tr.t("prompt.diving_charge") else Tr.t("prompt.charge")
+                val plan = g.chargePlan(m, t, it.dive, rough = it.rough)
+                val what = if (it.dive) Tr.t("prompt.diving_charge") else if (it.rough) Tr.t("prompt.charge_over_obstacles") else Tr.t("prompt.charge")
                 val also = if (it.second >= 0) " " + Tr.t("prompt.text_2", "v" to glyph(g.model(it.second)), "v2" to g.model(it.second).def.name, "rule" to Names.rule("Temporal Assassin")) else ""
-                val o = opt(it, Tr.t("prompt.needs", "what" to what, "v" to glyph(t), "v2" to t.def.name, "also" to also, "v3" to (plan?.cost)) + (if (it.dive) Tr.t("prompt.risky_roll") else "") + (if (g.willEvade(m, t)) Tr.t("prompt.may_evade") else "") + plan?.let { p -> mineNotes(g, m, p).joinToString("") { n -> ", $n" } }.orEmpty(), best, t, charged = true, dive = it.dive)
+                val o = opt(it, Tr.t("prompt.needs", "what" to what, "v" to glyph(t), "v2" to t.def.name, "also" to also, "v3" to (plan?.cost)) + (if (it.dive) Tr.t("prompt.risky_roll") else "") + (if (g.willEvade(m, t, it.rough)) Tr.t("prompt.may_evade") else "") + plan?.let { p -> (if (it.rough) hazardNotes(g, m, p) else mineNotes(g, m, p)).joinToString("") { n -> ", $n" } }.orEmpty(), best, t, charged = true, dive = it.dive)
                 if (plan == null) o else {
-                    val tests = g.chargeTests(m, t, it.dive).map { (l, c) -> TestView(tc.engine.sim.RollText.title(l), c, g.explainTest(m, l)) }
+                    val tests = g.chargeTests(m, t, it.dive, it.rough).map { (l, c) -> TestView(tc.engine.sim.RollText.title(l), c, g.explainTest(m, l)) }
                     o.copy(route = plan.cells, routeSplit = g.chargeSplit(m, plan), need = plan.need, chance = g.chargeOdds(m, t, plan), tests = tests,
                         explain = listOf(g.explainCharge(m, plan, t)) + o.explain + tests.mapNotNull { tv -> tv.explain })
                 }

@@ -12,8 +12,8 @@ import tc.engine.i18n.Tr
      * before, all within one budget ([GameState.pathLegs]); needs [at].
      */
     @Serializable data class Move(val to: Pos, val at: Pt? = null, val via: List<Pt> = emptyList()) : Action
-    /** `second` >= 0: a Sultanate Assassin splits itself through time (Temporal Assassin) and also strikes that second enemy. */
-    @Serializable data class Charge(val targetId: Int, val dive: Boolean = false, val second: Int = -1) : Action
+    /** `second` >= 0: a Sultanate Assassin splits itself through time (Temporal Assassin) and also strikes that second enemy. `rough` (MOVE-28, Rulebook p.18): by the route over obstacles, climbing, jumping or crossing Dangerous ground, instead of the one that avoids them. */
+    @Serializable data class Charge(val targetId: Int, val dive: Boolean = false, val second: Int = -1, val rough: Boolean = false) : Action
     @Serializable data class Retreat(val to: Pos, val at: Pt? = null) : Action
     /** Dash: a Risky roll first (a failure ends the activation), then a move of up to the model's Movement. Once per activation, before or after a Move or Charge. */
     @Serializable data class Dash(val to: Pos, val at: Pt? = null, val via: List<Pt> = emptyList()) : Action

@@ -182,6 +182,8 @@ class ActivationFlags {
     val castSpells = ArrayList<String>()
     var doubled = false
     var charged = false
+    /** MOVE-28: the Charge being made was declared over obstacles ([Action.Charge.rough]). */
+    internal var roughCharge = false
     /** The first ACTION of this Activation was a Charge (Janissary Training, campaign, Rulebook p.49). */
     var chargedFirst = false
     var shot = false
@@ -915,9 +917,9 @@ class GameState(
     /** A route: the cells entered after the start, the cumulative movement spent on each (hundredths of an inch), and whether it ends in a Diving Charge. */
     /**
      * MOVE-14: [pts] are the route's corners as points, from where the base stands to the centre of the last cell (each straight run between two of
-     * them), with the movement spent at each in [ptsCum]; empty for routes not built by the movement search.
+     * them), with the movement spent at each in [ptsCum]; empty for routes not built by the movement search. MOVE-28: [rough], a Charge's route over obstacles.
      */
-    class Plan(val cells: List<Pos>, val cum: List<Int>, val dive: Boolean = false, val reachAt: Int = -1, val pts: List<Pt> = emptyList(), val ptsCum: List<Int> = emptyList()) {
+    class Plan(val cells: List<Pos>, val cum: List<Int>, val dive: Boolean = false, val reachAt: Int = -1, val pts: List<Pt> = emptyList(), val ptsCum: List<Int> = emptyList(), val rough: Boolean = false) {
         /** Movement the whole route spends, in hundredths of an inch. */
         val len get() = cum.lastOrNull() ?: 0
         /** [len] in whole inches, rounded up (for the screen and logs). */

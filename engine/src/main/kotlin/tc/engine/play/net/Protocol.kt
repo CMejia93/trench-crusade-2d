@@ -90,8 +90,9 @@ import tc.engine.sim.Warband
  * 36 (APP-281): [OptionsDto.autoSuccess], [OptionsDto.pickDice] and [Prompt.PickDice], a developer's dice, never in a match over a network. A match saved with 35 still opens.
  * 37 (APP-285): [ClientFrame.FxHold], for the screen whose camera follows a shot slowed ([Fx.slowMs]). A match saved with 36 still opens.
  * 38 (APP-286): [tc.engine.play.Prompt.PickAction.blockedCharges], and a Charge with no Melee Weapon names its target. A match saved with 37 still opens.
+ * 39 (MOVE-28): [tc.engine.sim.Action.Charge.rough], a Charge over obstacles. A match saved with 38 still opens when it comes back the same.
  */
-const val PROTOCOL = 38
+const val PROTOCOL = 39
 /** APP-285: the most a seat's screen can make the game wait on top of an animation's own time ([ClientFrame.FxHold]). */
 const val HOLD_MAX_MS = 5_000
 

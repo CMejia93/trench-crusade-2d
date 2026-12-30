@@ -3,6 +3,7 @@ package tc.app
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import tc.engine.i18n.Tr
 import tc.engine.play.Option
 import tc.engine.play.TargetWay
 import tc.engine.sim.Action
@@ -29,6 +30,9 @@ class TargetPickTest {
     @Test fun aChipNamesItsKindAndWeapon() {
         val ways = (shoots.take(2) + fights + charges.take(1)).map { TargetWay(option = it) }
         assertEquals(listOf("${ActCat.Shoot.icon} Rifle", "${ActCat.Shoot.icon} Pistol", "${ActCat.Fight.icon} Bayonet", "${ActCat.Charge.icon} Bayonet"), wayLabels(ways))
+        // MOVE-28: a Charge over obstacles beside the clear one
+        val both = listOf(charge(2), charge(2).copy(action = Action.Charge(2, rough = true)))
+        assertEquals(listOf("${ActCat.Charge.icon} Bayonet", "${ActCat.Charge.icon} Bayonet · ${Tr.t("ui.game.overObstacles")}"), wayLabels(both.map { TargetWay(option = it) }))
         assertEquals(listOf(ActCat.Shoot.verb, ActCat.Shoot.verb, ActCat.Fight.verb, ActCat.Charge.verb), ways.map { wayVerb(it) })
         // two that would read the same (two places for one spell) tell their whole labels
         val places = listOf("4,5", "9,9").map { TargetWay(cast = tc.engine.play.CastView(Action.Cast("undo-creation", -1, 3, it), "Undo Creation: at $it", 3)) }

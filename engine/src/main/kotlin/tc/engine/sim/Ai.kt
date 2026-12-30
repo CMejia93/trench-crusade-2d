@@ -349,6 +349,10 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
         return selfInjuryValue(g, m, 0) * (if (ways > 0 && TAKE_SAMPLE !in m.spellsCast) 0.35 else 1.0)
     }
 
+    /** MOVE-28: the chance that the falls of 3" or more on the route of a charge leave [m] on its feet (Rulebook p.20). */
+    private fun pastFalls(g: GameState, m: ModelState, plan: GameState.Plan): Double = if (g.levitates(m)) 1.0 else g.planHazards(m, plan).filter { (a, b) -> g.falls(a, b, m) && !g.climbsOver(a, b, m) }
+        .fold(1.0) { p, (a, b) -> p * (1.0 - Injury.distribution(g.drop(a, b, m) / 3, -minOf(3, tc.engine.rules.Resolver.armourOf(g.data, m.def.key)), false).probWhere { it >= 7 }.toDouble()) }
+
     /** Expected loss from the Risky rolls, climbs and falls along a route. */
     private fun hazardCost(g: GameState, m: ModelState, hazards: List<Pair<Pos, Pos>>): Double {
         val pFail = 1.0 - SuccessRoll.passChance(0).toDouble()
@@ -887,7 +891,7 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
                     (if (m.acedia) sureGain(g, m, g.data.weaponOf(m.def, a.weaponId), g.model(a.targetId)) * p.aggression else 0.0)
                 is Action.Charge -> {
                     val t = g.model(a.targetId)
-                    val plan = g.chargePlan(m, t, a.dive)!!
+                    val plan = g.chargePlan(m, t, a.dive, rough = a.rough)!!
                     val past = pastMines(g, m, t, plan)
                     if (past == 0.0) continue   // it would halt to defuse a mine out of reach of its target
                     val reach = chargeReach(g, m, t, plan, past)
@@ -896,7 +900,9 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
                     if (!a.dive) {
                         val fight = bestMelee(g, m, t, charged = true)
                         val split = if (a.second >= 0) bestMelee(g, m, g.model(a.second), charged = true) else 0.0     // Temporal Assassin: a second strike
-                        reach * (fight + split) * p.aggression * 0.9 - p.caution * retaliation * 0.5 * reach - risk
+                        val clear = reach * (fight + split) * p.aggression * 0.9 - p.caution * retaliation * 0.5 * reach - risk
+                        // MOVE-28: over obstacles the same, if every roll of the route is passed, less what failing one costs
+                        if (!a.rough) clear else clear * g.roughChance(m, plan) * pastFalls(g, m, plan) - hazardCost(g, m, g.planHazards(m, plan))
                     } else {
                         // Diving Charge: a Risky roll. Success gives +1 die on the next melee attack; failure means
                         // Down plus a Falling Injury Roll and no attack.
@@ -956,7 +962,7 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
     private fun windGain(g: GameState, m: ModelState, legal: List<Action>, scored: List<Pair<Action, Double>>, plans: Map<Pos, GameState.Plan>, moveScore: (Pos, GameState.Plan) -> Double): Double {
         val without = maxOf(0.0, scored.filter { it.first is Action.Charge || it.first is Action.Move }.maxOfOrNull { it.second } ?: 0.0)
         val canMove = legal.any { it is Action.Move }
-        val charges = legal.filterIsInstance<Action.Charge>().filter { !it.dive && it.second < 0 }
+        val charges = legal.filterIsInstance<Action.Charge>().filter { !it.dive && !it.rough && it.second < 0 }
         fun takes(pos: Pos) = g.scenario.vpPerObjectiveEachTurn > 0 && g.scenario.objectives.any { g.board.objectiveSteps(it, pos) == 0 && g.objectiveController(it) != m.side }
         val taken = plans.keys.any { takes(it) }
         val shoots = g.rangedWeapons(m).any { !g.isHeavy(m, it) } && !(plans.keys + m.pos).any { shotFrom(g, m, it) > 0.0 }
@@ -993,7 +999,7 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
             }
             1 - Math.pow(SuccessRoll.passChance(0).toDouble(), rolls.toDouble())
         }
-        is Action.Charge -> if (a.dive) 1 - g.riskyChance(m) else 0.0
+        is Action.Charge -> if (a.dive) 1 - g.riskyChance(m) else if (a.rough) g.chargePlan(m, g.model(a.targetId), rough = true)?.let { 1 - g.roughChance(m, it) } ?: 0.0 else 0.0
         is Action.Cast -> g.actionRoll(m, a)?.let { if (it.risky) 1 - g.actionChance(m, it) else 0.0 } ?: 0.0
         is Action.Shoot -> if (a.mode.isEmpty() && a.at == null && weaponTags(g, m, a.weaponId).let { "RISKY" in it && "RELOAD" !in it })
             1 - g.cache.get(g.attackContext(m, g.data.weaponOf(m.def, a.weaponId), g.model(a.targetId))).second.pHit.toDouble() else 0.0
@@ -1004,7 +1010,7 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
     /** SIM-31: an ACTION that neither rolls a Risky Success Roll nor ends the Activation. */
     private fun isSure(g: GameState, m: ModelState, a: Action, moveHazards: Map<Pos, List<Pair<Pos, Pos>>>): Boolean = when (a) {
         is Action.Move -> moveHazards[a.to].isNullOrEmpty()
-        is Action.Charge -> !a.dive
+        is Action.Charge -> !a.dive && !a.rough
         is Action.Cast -> a.spell !in ENDS_ACTIVATION && g.actionRoll(m, a)?.risky != true
         is Action.Shoot -> a.mode.isEmpty() && weaponTags(g, m, a.weaponId).none { it == "RISKY" || it == "RELOAD" }
         is Action.Fight -> "RISKY" !in weaponTags(g, m, a.weaponId)
