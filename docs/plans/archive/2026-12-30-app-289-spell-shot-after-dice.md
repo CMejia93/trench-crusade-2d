@@ -44,3 +44,11 @@ Commit: `APP: APP-289 a spell that is an attack flies only after its dice`
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | Dec 30 11:47 AM | 12:00 PM | 13m | e38b66b3 | Done. Stale check: small drift (RULES-40, MOVE-28). |
+
+## Outcome (2026-12-30)
+- **Intent:** a spell that is an attack must not fly before its dice.
+- **Applied:** the six casts are held like a cast with its own Success Roll, and their attack's Strike takes their place; the Sorcerer and the Goetic Warlock play `cast` for that Strike. e38b66b3. The new tests failed without the fix; `CourtTest` and `SpriteRowsTest` 55 passed, focused quick suite 1,469 passed.
+- **Difference from the plan:** a Sucked Dry that hits sends no Strike (it has no Injury Roll), so its blue ring still shows, now after the dice. A miss sends its Strike.
+- **Left out:** nothing.
+- **Phone test:** 07 step 8b.
