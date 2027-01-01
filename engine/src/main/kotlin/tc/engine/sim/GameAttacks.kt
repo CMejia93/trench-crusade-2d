@@ -262,8 +262,8 @@ private fun GameState.lightOfTheWorld(a: ModelState, t: ModelState, tPos: Pos) =
 private fun GameState.campaignParts(a: ModelState, w: WeaponDef, t: ModelState, aPos: Pos): List<Pair<String, Int>> = buildList {
     if (a.shocked) add(Names.rule("Shell-shocked") to -1)
     if (w.kind != WeaponKind.MELEE) return@buildList
-    // BLOCK as a Keyword of the model (Necromantic Ward, Rulebook p.46)
-    if (a.chargedThisTurn && "necromantic-ward" in t.def.abilities && data.weaponsOf(t.def).none { x -> x.effects.any { it.scope == tc.engine.data.Scope.DEFENDING && tc.engine.data.Cond.CHARGED in it.conditions } }) add(Tr.t("mod.block", "rule" to "BLOCK") to -1)
+    // BLOCK as a Keyword of the model (Necromantic Ward, Rulebook p.46; Gluttony's Indolent Elites, Court p.33)
+    if (a.chargedThisTurn && ("necromantic-ward" in t.def.abilities || indolent(t)) && data.weaponsOf(t.def).none { x -> x.effects.any { it.scope == tc.engine.data.Scope.DEFENDING && tc.engine.data.Cond.CHARGED in it.conditions } }) add(Tr.t("mod.block", "rule" to "BLOCK") to -1)
     // Patron Skills (Rulebook pp.49-50)
     if ("david-and-goliath" in a.def.abilities && t.def.baseMm >= 40) add(Tr.t("mod.large_base", "rule" to Names.rule("David and Goliath")) to 1)
     if ("janissary-training" in a.def.abilities && a.id == active?.id && act.chargedFirst) add(Tr.t("mod.first_charge", "rule" to Names.rule("Janissary Training")) to 1)
@@ -768,6 +768,18 @@ fun GameState.bloodSpendCap(a: ModelState, w: WeaponDef, t: ModelState, spec: tc
 /** Overindulgence (Gluttony, p.33): a side that spends Blood Markers next to enemy models must spend as many as it can. Null when the side chooses. */
 internal fun GameState.forcedBloodSpend(a: ModelState, t: ModelState, cap: Int): Int? = if (sideHas(t.side, "overindulgence")) cap else null
 
+/** Omnia Devoranda (Gluttony, Court p.33): the first Melee Attack of an Activation at a model already Down places a Sin Marker, hit or miss. */
+internal fun GameState.devourDown(a: ModelState, t: ModelState, wasDown: Boolean) {
+    if (wasDown && a.id == active?.id && !act.devoured && "DEMONIC" in a.def.keywords && sideHas(a.side, "omnia-devoranda")) {
+        act.devoured = true; a.sin++; note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.attacks_a_down_model_and", "a" to name(a), "sin" to a.sin, "rule" to Names.rule("Omnia Devoranda")))
+    }
+}
+
+/** Omnia Devoranda: taking a model Down places a Sin Marker. */
+internal fun GameState.devourTakenDown(a: ModelState, t: ModelState) {
+    if ("DEMONIC" in a.def.keywords && sideHas(a.side, "omnia-devoranda")) { a.sin++; note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.took_down_and_gains_a", "a" to name(a), "t" to name(t), "sin" to a.sin, "rule" to Names.rule("Omnia Devoranda"))) }
+}
+
 /** RULES-18: runs one attack (a BLAST resolves many Injury Rolls inside it); Blood Magic is decided once per attack, before its first Injury Roll (Court p.12). */
 internal fun <T> GameState.oneAttack(block: () -> T): T {
     if (bloodMagicScope) return block()
@@ -887,9 +899,7 @@ private fun GameState.attackCore(a: ModelState, w0: WeaponDef, t: ModelState, rn
     }
     val friendly = t.side == a.side
     val wasDown = t.status == Status.DOWN
-    if (w.kind == WeaponKind.MELEE && wasDown && a.id == active?.id && !act.devoured && "DEMONIC" in a.def.keywords && sideHas(a.side, "omnia-devoranda")) {
-        act.devoured = true; a.sin++; note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.attacks_a_down_model_and", "a" to name(a), "sin" to a.sin, "rule" to Names.rule("Omnia Devoranda")))
-    }
+    if (w.kind == WeaponKind.MELEE) devourDown(a, t, wasDown)
     val verb = if (w.kind == WeaponKind.RANGED) Tr.t("log.attacks.verb_shoots") else Tr.t("log.attacks.verb_strikes")
     val before = t.status
 
@@ -1168,7 +1178,7 @@ private fun GameState.attackCore(a: ModelState, w0: WeaponDef, t: ModelState, rn
     val newlyDown = outcome == InjuryOutcome.DOWN && !stayUp && !wasDown
     val stood = t.pos
     if (w.id == "tartarus-claws" && a.id == active?.id && a.harrowTurn != turn && (newlyDown || outcome == InjuryOutcome.OUT_OF_ACTION)) act.harrow = true
-    if (newlyDown && "DEMONIC" in a.def.keywords && sideHas(a.side, "omnia-devoranda")) { a.sin++; note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.took_down_and_gains_a", "a" to name(a), "t" to name(t), "sin" to a.sin, "rule" to Names.rule("Omnia Devoranda"))) }
+    if (newlyDown) devourTakenDown(a, t)
     if (!friendly && (newlyDown || outcome == InjuryOutcome.OUT_OF_ACTION) && sideHas(a.side, "potestas-negata"))
         models.filter { it.side == a.side && it.id != a.id && it.alive && "DEMONIC" in it.def.keywords && within(it, a, 6) }.forEach { it.sin++; note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.gains_a_sin_marker", "it" to name(it), "sin" to it.sin, "rule" to Names.rule("Potestas Negata"))) }
     // Concentrated Attack (New Antioch p.6): only "earlier in the same joint Activation"
@@ -1208,6 +1218,11 @@ private fun GameState.attackCore(a: ModelState, w0: WeaponDef, t: ModelState, rn
             val eaten = if (presenceBlocks(a)) 0 else minOf(placed, a.blood); a.blood -= eaten
             if (eaten > 0) note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.removes_blood_marker_s", "a" to name(a), "eaten" to eaten, "rule" to Names.rule("Eater of the Flesh")))
         }
+    }
+    // Eater of the Flesh (Court p.33): "If the target model is taken Out of Action, remove up to 3 BLOOD MARKERS from the attacking model instead"
+    if (outcome == InjuryOutcome.OUT_OF_ACTION && w.kind == WeaponKind.MELEE && "eater-of-the-flesh" in a.def.abilities && "DEMONIC" !in t.def.keywords && "BLACK GRAIL" !in t.def.keywords) {
+        val eaten = if (presenceBlocks(a)) 0 else minOf(3, a.blood); a.blood -= eaten
+        if (eaten > 0) note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.removes_blood_marker_s", "a" to name(a), "eaten" to eaten, "rule" to Names.rule("Eater of the Flesh")))
     }
     if (outcome == InjuryOutcome.OUT_OF_ACTION && w.kind == WeaponKind.MELEE && !friendly && "prize-specimens" in a.def.abilities && ("DEMONIC" in t.def.keywords || "BLACK GRAIL" in t.def.keywords)) {
         addBlessing(a); note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.takes_out_of_action_in", "a" to name(a), "t" to name(t), "blessing" to a.blessing, "rule" to Names.rule("Prize Specimens")))

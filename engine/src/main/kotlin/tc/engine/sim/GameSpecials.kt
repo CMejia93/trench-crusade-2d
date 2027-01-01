@@ -966,6 +966,10 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
             taediumOutcome(m, tdm, ok)
             emit("TORTURE - ${t!!.def.name}", m, t, listOf(successStep("HIT", td, rolled)), if (ok) "SUCCESS" else "FAILED", if (ok) Tone.GOOD else Tone.BAD, success = true)
             if (!ok) lanxFail(m)
+            // a Torture is a Melee Attack that takes the model Down (Court p.9), so Omnia Devoranda applies to it (p.33)
+            val wasDown = t.status == Status.DOWN
+            devourDown(m, t, wasDown)
+            if (ok && !wasDown) devourTakenDown(m, t)
             if (gruesome(t)) { m.sin++; note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.gruesome_weight", "rule" to Names.heading("Gruesome Weight"), "m" to name(m), "t" to name(t), "sin" to m.sin)) }
             if (ok) { m.sin++; note(tc.engine.play.LogText.DETAIL + Tr.t(if (t.status == Status.DOWN) "log.specials.is_tortured_down" else "log.specials.is_put_down_by_torture", "t" to name(t), "m" to name(m), "sin" to m.sin)); takeDown(t, rng) }
         }

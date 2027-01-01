@@ -380,7 +380,7 @@ object Variants {
         if (v == null || v.grants.isEmpty()) return key
         val base = key.substringBefore('+')
         val tokens = key.split('+').drop(1)
-        val muzzled = "restraining-muzzle" in tokens
+        val muzzled = "restraining-muzzle" in tokens || "restraining-muzzle-glory" in tokens
         val extra = (v.grants["*"].orEmpty() + v.grants[base].orEmpty()).filter { !(muzzled && it in v.unmuzzled) }
         if (extra.isEmpty()) return key
         return (listOf(base) + (tokens + extra).distinct().sorted()).joinToString("+")
