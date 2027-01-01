@@ -6,7 +6,7 @@ Written against a18be3c2 (planning conversation, 2027-01-01). Read in the books,
 |---|---|---|---|
 | BUILDER-35 | [Sonnet] | 40-60 min | Up to 3 Sin Eaters, and each price shown as the variant charges it |
 | RULES-41 | [Sonnet] | 45-60 min | Five rules that play wrong: BLOCK, Eater of the Flesh, Omnia Devoranda, Starving Masses, the Glory Muzzle |
-| RULES-42 | [Opus] | 1h-1h 30m | Overindulgence: spend none or all, a Bloodbath Roll included. **Gate: Christian's yes on the reading** |
+| RULES-42 | [Opus] | 1h-1h 30m | Overindulgence: spend none or all, a Bloodbath Roll included. Reading settled (Christian, 2027-01-01) |
 
 **Order:** BUILDER-35, then RULES-43 (`2027-01-01-rules-43-move-30-app-295-torture-falls-jump-line.md`), then RULES-41 (one thread can run the three, a commit each), then RULES-42.
 **Collisions checked (a18be3c2):** BUILDER-24: `BuilderHome.kt` only, none. BUILDER-19: RULES-41 changes how the six Gluttony templates play; no list changes, note it in the Outcome. RULES-38, MOVE-25 (findings): `dangerousTo` and `planHazards` in `GameMovement.kt`, RULES-41 changes `dashDiceParts`; no overlap. APP-270 (finding): Commands, none. PR 147 (leftover of a finished item): `InteractiveSession.kt`, the texts. Branches of APP-146, BUILD-41 and APP-55b: none.
@@ -63,8 +63,8 @@ Commit: `RULES: RULES-41 Gluttony's BLOCK, Eater of the Flesh, Omnia Devoranda, 
 
 ## RULES-42: Overindulgence, none or all
 **Rule (p.33):** "When you would spend any BLOOD MARKERS next to enemy models, you must spend the maximum amount possible." Spending is a choice (Rulebook p.14: the opponent "can declare that they are spending one or more").
-**The reading (planner's recommendation; gate: Christian's yes):** the side may spend none; if it spends, it spends all it can. Today the engine spends all at every roll and never asks, and it can never pay for a Bloodbath Roll (Rulebook p.22: 6 markers, 3 if the target is Down).
-If Christian prefers "always all", only step 3's Bloodbath choice is built.
+**The reading (Christian, 2027-01-01):** none or all, with the Bloodbath Roll allowed. The side may spend none; if it spends, it spends all it can. Today the engine spends all at every roll and never asks, and it can never pay for a Bloodbath Roll (Rulebook p.22: 6 markers, 3 if the target is Down).
+**Is the Bloodbath Roll mandatory?** The explanation Christian sent, from web pages, says so when there are enough markers. The V1.1 books do not: Rulebook p.22 says "you can spend 6 BLOOD MARKERS (or 3 ...) to convert the Injury Roll", and every marker spent as +1 INJURY DICE (p.14, no upper limit) is already "the maximum amount possible". So both ways of spending all are offered, and the player picks. Christian was told; if he wants it mandatory, step 3 drops the answer "all as INJURY DICE" whenever a Bloodbath Roll can be paid.
 
 1. Failing tests first: change the two Overindulgence tests of `GluttonyTest` (a chooser that wants none spends none; one that wants 1 of 3 spends 3), and add the Bloodbath one. `ForcedRollMarkersTest` stays green.
 2. **Hit and Success Rolls.** `forcedBloodSpend` (`GameAttacks.kt` ~769, used at ~533 and ~905) and `bloodOnTest` (`GameRolls.kt` ~112): ask the chooser; any answer above 0 becomes the most allowed.

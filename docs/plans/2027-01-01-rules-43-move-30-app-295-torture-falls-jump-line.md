@@ -42,7 +42,7 @@ Commit: `RULES: RULES-43 a model that lies Down can be Tortured (Court p.9)`. Ph
 | **Over a low piece nobody can stand on** (sandbags, barrels, crates, a fence, 1" or 2" high) at the foot of the edge | **no:** 3" to 1", then 1" to 0 | **wrong** |
 
 The last one is the mirror of MOVE-29: going up, `riseOf` counts from the ground under such a piece; going down, `drop` stops at its top. The route search prefers ways with fewer falls, so it goes by the crate when there is one.
-**Not known:** which place Christian jumped from. A trench wall is the likeliest (every warband deploys behind a 3" one): right by p.19, but the game never says why. If he names another place, its case joins step 1.
+**Christian's jump was down a trench wall** (his answer, 2027-01-01): no Injury Roll is right by p.19, but the game never says why. Step 4 is the answer to his report; steps 1 to 3 mend the error found beside it.
 
 1. **Failing tests** (`ClimbCostTest`, `JumpTest`). From a 3" platform over 1" sandbags to the ground: one Injury Roll with +1 INJURY DICE, in a Move, a Dash and a Retreat; over a 2" barrel the same; `hazardNotes` lists the fall; the clear charge route does not take it. A crate stack (a model can stand on it) 1" high at the foot: no roll, as now. Each other row of the table keeps its own test; add those that are missing.
 2. **`GameMovement.kt`:** `fallOf(from, to, m)` beside `riseOf`: `drop`, but down onto a cell that is not `standableAt` it counts to `groundAt(to)`; a 60mm base standing at another height than its cell keeps `drop`, as in `riseOf`. `falls` and the depths given to `fallInjury` in `walkSteps` and `jumpGap` use it. `drop` itself does not change (Climbs Over, Diving Charges and the AI read it).
