@@ -8,7 +8,7 @@ Written against a18be3c2 (planning conversation, 2027-01-01). Read in the books,
 | RULES-41 | [Sonnet] | 45-60 min | Five rules that play wrong: BLOCK, Eater of the Flesh, Omnia Devoranda, Starving Masses, the Glory Muzzle |
 | RULES-42 | [Opus] | 1h-1h 30m | Overindulgence: spend none or all, a Bloodbath Roll included. **Gate: Christian's yes on the reading** |
 
-**Order:** BUILDER-35, then RULES-41 (one thread can run both, a commit each), then RULES-42.
+**Order:** BUILDER-35, then RULES-43 (`2027-01-01-rules-43-move-30-app-295-torture-falls-jump-line.md`), then RULES-41 (one thread can run the three, a commit each), then RULES-42.
 **Collisions checked (a18be3c2):** BUILDER-24: `BuilderHome.kt` only, none. BUILDER-19: RULES-41 changes how the six Gluttony templates play; no list changes, note it in the Outcome. RULES-38, MOVE-25 (findings): `dangerousTo` and `planHazards` in `GameMovement.kt`, RULES-41 changes `dashDiceParts`; no overlap. APP-270 (finding): Commands, none. PR 147 (leftover of a finished item): `InteractiveSession.kt`, the texts. Branches of APP-146, BUILD-41 and APP-55b: none.
 
 ## Christian's report (2027-01-01)
