@@ -119,6 +119,11 @@ class CourtSpellAiTest {
         assertTrue(activate(trifle).cast("uncaring-gluttony").isEmpty())
     }
 
+    @Test fun `a friend that lies Down is Tortured for its Sin Marker, a standing one never (p 9)`() {
+        fun tortures(down: Boolean) = activate(game(Triple(0, "yoke-fiend+torture-instrument", p(5, 5)), Triple(0, "wretched", p(6, 5)), Triple(1, "yeoman", p(38, 5))) { if (down) it.models[1].status = Status.DOWN }).cast("torture").size
+        assertEquals(1, tortures(true))
+        assertEquals(0, tortures(false))
+    }
     @Test fun `Call of the Flesh is the last ACTION, against enemies that threaten the caster (p 25)`() {
         // RULES-15: 6 Sin Markers, so a Burning Inferno cast first leaves the 2 for the lure whatever its dice (Mortal Suffering no longer has to refill them)
         val g = game(Triple(0, "sorcerer+call-of-the-flesh", p(4, 5)), Triple(1, "mech-infantry+machine-gun", p(24, 5)), sin = 6)

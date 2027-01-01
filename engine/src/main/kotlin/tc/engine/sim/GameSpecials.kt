@@ -396,7 +396,7 @@ private fun GameState.specialOptions(m: ModelState): List<Action.Cast> {
     if (hasKit(m, "piston-legs") && !act.fought && m.status == Status.ACTIVE) enemiesOf(m).filter { it.onTable && it.status == Status.DOWN && near(m, it) && it.def.baseMm <= 32 }.forEach { add("grind-to-dust", it.id) }
     if ("elemental-change" in ab && m.element != null) listOf("FIRE", "GAS", "SHRAPNEL").filter { it != m.element }.forEach { add("elemental-change", -1, it) }
     if (!act.fought && !fightBegun(m) && data.weaponsOf(m.def).any { it.id == "torture-instrument" } && ("DEMONIC" in m.def.keywords || "mutual-satisfaction" in m.def.abilities))
-        alliesOf(m).filter { near(it, m) && "DEMONIC" !in it.def.keywords && (it.status == Status.ACTIVE || gruesome(it)) }.forEach { add("torture", it.id) }
+        alliesOf(m).filter { near(it, m) && "DEMONIC" !in it.def.keywords }.forEach { add("torture", it.id) }
     if (data.gearOf(m.def).any { it.id == "chthonic-vessel" } && "chthonic-vessel" !in m.usedUp) add("break-vessel")
     // Altar of Torment: a DEMONIC model (or a Wretched with Mutual Satisfaction) within 1" of an Altar holding a Tortured model may Wrack it with Pain; a Wretched may Submit to an empty one.
     for ((i, al) in altars.withIndex()) if (al.owner == m.side && nearAltar(m, al) && m.status == Status.ACTIVE) {
@@ -967,7 +967,7 @@ private fun GameState.doSpecial(m: ModelState, a: Action.Cast, rng: Rng) {
             emit("TORTURE - ${t!!.def.name}", m, t, listOf(successStep("HIT", td, rolled)), if (ok) "SUCCESS" else "FAILED", if (ok) Tone.GOOD else Tone.BAD, success = true)
             if (!ok) lanxFail(m)
             if (gruesome(t)) { m.sin++; note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.gruesome_weight", "rule" to Names.heading("Gruesome Weight"), "m" to name(m), "t" to name(t), "sin" to m.sin)) }
-            if (ok) { m.sin++; note(tc.engine.play.LogText.DETAIL + Tr.t("log.specials.is_put_down_by_torture", "t" to name(t), "m" to name(m), "sin" to m.sin)); takeDown(t, rng) }
+            if (ok) { m.sin++; note(tc.engine.play.LogText.DETAIL + Tr.t(if (t.status == Status.DOWN) "log.specials.is_tortured_down" else "log.specials.is_put_down_by_torture", "t" to name(t), "m" to name(m), "sin" to m.sin)); takeDown(t, rng) }
         }
         "wrack" -> {
             // Wrack with Pain (Altar of Torment): an Injury Roll for the Tortured model with up to +3 INJURY DICE, 2 Sin Markers next to the Altar for each of those dice.
