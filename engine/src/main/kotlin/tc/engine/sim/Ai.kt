@@ -351,7 +351,7 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
 
     /** MOVE-28: the chance that the falls of 3" or more on the route of a charge leave [m] on its feet (Rulebook p.20). */
     private fun pastFalls(g: GameState, m: ModelState, plan: GameState.Plan): Double = if (g.levitates(m)) 1.0 else g.planHazards(m, plan).filter { (a, b) -> g.falls(a, b, m) && !g.climbsOver(a, b, m) }
-        .fold(1.0) { p, (a, b) -> p * (1.0 - Injury.distribution(g.drop(a, b, m) / 3, -minOf(3, tc.engine.rules.Resolver.armourOf(g.data, m.def.key)), false).probWhere { it >= 7 }.toDouble()) }
+        .fold(1.0) { p, (a, b) -> p * (1.0 - Injury.distribution(g.fallOf(a, b, m) / 3, -minOf(3, tc.engine.rules.Resolver.armourOf(g.data, m.def.key)), false).probWhere { it >= 7 }.toDouble()) }
 
     /** Expected loss from the Risky rolls, climbs and falls along a route. */
     private fun hazardCost(g: GameState, m: ModelState, hazards: List<Pair<Pos, Pos>>): Double {
@@ -362,12 +362,11 @@ class HeuristicAi(val p: Personality, /** SCENARIOS-7 P5: how strongly platforms
             else if (cheb(from, to) > 1) {                                      // a jump over a gap (p.20): a failure ends the activation in the gap
                 val gap = g.board.lineFrom(from, to).dropLast(1)
                 val wide = gap.size * (if (from.x != to.x && from.y != to.y) 1.41 else 1.0) >= g.baseMm(m) / 25.4
-                val depth = g.drop(from, gap.first(), m)
+                val depth = g.fallOf(from, gap.first(), m)
                 if (wide) total += pFail * (g.aiWorth(m) * 0.05 + (if (depth >= 3) selfInjuryValue(g, m, depth / 3) else 0.0))
             } else if (g.climbs(from, to, m)) total += pFail * g.aiWorth(m) * 0.05   // the rest of the activation is wasted
             if (g.dangerousTo(to, m) && !g.dangerousTo(from, m)) total += pFail * selfInjuryValue(g, m, 0)
-            val d = g.drop(from, to, m)
-            if (g.falls(from, to, m) && !g.climbsOver(from, to, m)) total += selfInjuryValue(g, m, d / 3)
+            if (g.falls(from, to, m) && !g.climbsOver(from, to, m)) total += selfInjuryValue(g, m, g.fallOf(from, to, m) / 3)
         }
         return total
     }

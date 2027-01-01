@@ -93,7 +93,8 @@ import tc.engine.sim.dashBudget
 import tc.engine.sim.dashBudgetH
 import tc.engine.sim.dashCells
 import tc.engine.sim.dashLimit
-import tc.engine.sim.drop
+import tc.engine.sim.fallOf
+import tc.engine.sim.wallDown
 import tc.engine.sim.explainAction
 import tc.engine.sim.explainArea
 import tc.engine.sim.explainCharge
@@ -1457,11 +1458,14 @@ class InteractiveSession(
             !g.levitates(m) && g.climbsOver(f, t, m) -> Tr.t("prompt.climb_over_to_risky", "tX" to t.x, "tY" to t.y)
             !g.levitates(m) && (g.climbsAcross(f, t, m) || (cheb(f, t) == 1 && g.climbs(f, t, m))) -> Tr.t("prompt.climb_up_at_risky_roll", "v" to (g.riseOf(f, t, m)), "tX" to t.x, "tY" to t.y)
             !g.levitates(m) && cheb(f, t) > 1 -> Tr.t("prompt.jump_the_gap_to_risky", "tX" to t.x, "tY" to t.y)
-            g.falls(f, t, m) -> Tr.t("prompt.fall_at_injury_roll", "v" to (g.drop(f, t, m)), "tX" to t.x, "tY" to t.y)
+            g.falls(f, t, m) -> Tr.t("prompt.fall_at_injury_roll", "v" to (g.fallOf(f, t, m)), "tX" to t.x, "tY" to t.y)
             g.dangerousTo(t, m) -> Tr.t("prompt.wire_at_risky_roll_injury", "tX" to t.x, "tY" to t.y)
             else -> null   // a mine, below
         }
-    } + mineNotes(g, m, plan, later)
+    } + mineNotes(g, m, plan, later) + wallNote(g, m, plan)
+    /** MOVE-30: why a way down a trench wall of 3" takes no Injury Roll (Rulebook p.19, p.20), once. */
+    private fun wallNote(g: GameState, m: ModelState, plan: tc.engine.sim.GameState.Plan): List<String> =
+        (listOf(m.pos) + plan.cells).zipWithNext().firstOrNull { (f, t) -> g.wallDown(f, t, m) }?.let { (f, t) -> listOf(Tr.t("prompt.trench_wall_no_injury_roll", "v" to g.fallOf(f, t, m))) }.orEmpty()
     private fun mineNotes(g: GameState, m: ModelState, plan: tc.engine.sim.GameState.Plan, later: Boolean = false): List<String> =
         g.mineRisks(m, plan.cells, later).map { (at, live) -> Tr.t(if (live < 1) "prompt.marker_at" else "prompt.mine_at_injury_roll", "tX" to at.x, "tY" to at.y) }
 

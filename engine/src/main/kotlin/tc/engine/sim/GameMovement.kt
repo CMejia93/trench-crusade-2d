@@ -294,10 +294,26 @@ fun GameState.climbsAcross(from: Pos, to: Pos, m: ModelState): Boolean =
 /** A step from `from` to `to` that Jumps Over a gap as wide as the base (Rulebook p.20): a Risky roll. */
 fun GameState.jumpsOver(from: Pos, to: Pos, m: ModelState): Boolean = cheb(from, to) > 1 && !climbsOver(from, to, m) && wideGap(m, gapWidth(from, to))
 
+/**
+ * MOVE-30 (Rulebook p.20): how far down `to` is for `m` stepping from `from` (below 0: up). Down onto an obstacle nobody stands on (sandbags, a barrel) it counts to
+ * the ground under that, the first surface it can occupy: the mirror of [riseOf]. `sunk`: the way down was already counted to the ground under `from` ([sinks]).
+ */
+fun GameState.fallOf(from: Pos, to: Pos, m: ModelState? = null, sunk: Boolean = false): Int {
+    val h = standHeight(to, m); val a = if (sunk) board.groundAt(from) else standHeight(from, m)
+    return if (h >= a || board.standableAt(to) || h != board.heightAt(to)) a - h else a - board.groundAt(to)
+}
+/** MOVE-30: after the step from `from` to `to` a Fall has been counted down to the ground under `to`, a piece nobody stands on: stepping off it is no second Fall. */
+internal fun GameState.sinks(from: Pos, to: Pos, m: ModelState?, sunk: Boolean): Boolean =
+    !board.standableAt(to) && ((sunk && standHeight(to, m) <= standHeight(from, m)) || falls(from, to, m, sunk))
+
 /** A step down of 3" or more counts as Falling (a trench wall or a side of a trench's bank of 3" does not, nor climbing down a ladder, MOVE-5). */
-fun GameState.falls(from: Pos, to: Pos, m: ModelState? = null) = ledge(from, to, m) && !handholds(from, to, m)
+fun GameState.falls(from: Pos, to: Pos, m: ModelState? = null, sunk: Boolean = false) = ledge(from, to, m, sunk) && !handholds(from, to, m)
 /** SCENARIOS-22: an edge a model Falls over when it is thrown or knocked down there: as [falls], and also the side of a piece with handholds, which it does not climb down then. */
-internal fun GameState.ledge(from: Pos, to: Pos, m: ModelState? = null) = drop(from, to, m) >= 3 && !openStep(from, to, m) && !board.ladderBetween(from, to)
+internal fun GameState.ledge(from: Pos, to: Pos, m: ModelState? = null, sunk: Boolean = false) =
+    fallOf(from, to, m, sunk).let { it >= 3 && !(it == 3 && openStep(from, to, m)) } && !board.ladderBetween(from, to)
+/** MOVE-30: a step 3" down that takes no Injury Roll because it is a trench wall, Open terrain ([openStep], Rulebook p.19): the preview and the log say so. */
+internal fun GameState.wallDown(from: Pos, to: Pos, m: ModelState): Boolean = cheb(from, to) == 1 && !isFlying(m) && !levitates(m) &&
+    fallOf(from, to, m) == 3 && openStep(from, to, m) && !board.ladderBetween(from, to) && !handholds(from, to, m)
 
 /** NEGATE DIFFICULT TERRAIN: the Desecrated Saint, and the unmuzzled Yoke Fiends of the Wrath variant (Wrathful). */
 fun GameState.negatesDifficult(m: ModelState) = "NEGATE DIFFICULT TERRAIN" in m.def.keywords || "wrathful" in m.def.abilities
@@ -556,7 +572,7 @@ internal fun GameState.jumpsFrom(m: ModelState, from: Pos, spent: Int, budget: I
                     val cost = gapCost(m, at, Pt.centreOf(c), gap, climb)
                     val ok = spent + cost <= budget && (!wide || Geometry.canJump(gap, move, spent, climb, baseMm(m), budget))
                     if (ok) {
-                        val fallRisk = if (hT - h >= 3) 1 else 0
+                        val fallRisk = if (fallOf(from, c, m) >= 3) 1 else 0
                         (out ?: ArrayList<Jump>(2).also { out = it }).add(Jump(c, cost, (if (wide || climb > Geometry.UNIT) 1 else 0) + fallRisk + (if (dangerousTo(c, m) && !dangerousTo(from, m)) 1 else 0), gap, minOf(hT, h) - deepest))
                     }
                 }
@@ -1092,6 +1108,14 @@ internal class Walk(private val g: GameState, private val m: ModelState, private
     private var sent = 0
     /** [trail] as it was when the last part was sent: a stopped model may step back into it ([walkTrail]). */
     private var shown: List<Pos> = emptyList()
+    /** MOVE-30: where in [trail] the last Fall of the move landed, and the cell it Fell from ([walkTrail]). */
+    var fell = -1; private set
+    var fellFrom: Pos? = null; private set
+    /** MOVE-30: the log has said why a trench wall takes no Injury Roll: once in a move. */
+    var wallTold = false
+
+    /** The step just added to [trail], from [from], was a Fall. */
+    fun fall(from: Pos) { fell = trail.lastIndex; fellFrom = from }
 
     fun to(p: Pt) { if (pts.last() != p) pts += p }
     fun leg(l: List<Pt>) { line = l; legAt = trail.lastIndex }
@@ -1221,9 +1245,11 @@ fun GameState.allMovePlans(m: ModelState): Map<Pos, Plan> {
 fun GameState.planHazards(m: ModelState, plan: Plan): List<Pair<Pos, Pos>> {
     val mined = minesOnRoute(m, plan.cells)
     if (isFlying(m)) return if (plan.cells.isNotEmpty() && (mined.isNotEmpty() || board.dangerous(plan.cells.last()) && !dangerousTo(m.pos, m))) listOf((plan.cells.getOrNull(plan.cells.size - 2) ?: m.pos) to plan.cells.last()) else emptyList()
-    val out = ArrayList<Pair<Pos, Pos>>(); var from = m.pos; var danger = dangerousTo(from, m)
+    val out = ArrayList<Pair<Pos, Pos>>(); var from = m.pos; var danger = dangerousTo(from, m); var sunk = false
     for (c in plan.cells) {
-        if (cheb(from, c) > 1 || climbs(from, c, m) || falls(from, c, m) || (dangerousTo(c, m) && !danger) || c in mined) out += from to c
+        val falls = falls(from, c, m, sunk)
+        sunk = cheb(from, c) == 1 && sinks(from, c, m, sunk)
+        if (cheb(from, c) > 1 || climbs(from, c, m) || falls || (dangerousTo(c, m) && !danger) || c in mined) out += from to c
         if (dangerousTo(c, m)) danger = true
         from = c
     }
@@ -1342,8 +1368,8 @@ private fun GameState.chargeSearch(m: ModelState, t: ModelState, dive: Boolean, 
 /** [chargeSearch] over obstacles, with the steps a Move may take ([freeSearch]): the shortest route, and of those as long the one with the fewest Risky rolls and falls. */
 private fun GameState.roughSearch(m: ModelState, t: ModelState, budget: Int, keepOff: List<ModelState>): Plan? {
     val ok = once { to -> !crowded(to, m) { it.side != m.side } && keepOff.none { e -> touch(to, m, e) } }
-    // Jumping Down 3" or more beside the target is a Diving Charge (p.22)
-    fun dives(from: Pos, to: Pos) = falls(from, to, m) && reaches(to, m, t)
+    // Jumping Down 3" or more beside the target is a Diving Charge (p.22); onto sandbags, where it cannot end, it is only a Fall on the way (MOVE-30)
+    fun dives(from: Pos, to: Pos) = falls(from, to, m) && reaches(to, m, t) && fits(to, m)
     val sr = dijkstra(m.pos, budget, { from, to -> ok(to) && squeezes(from, to, m) && !dives(from, to) }, stopAt = { contact(it, m, t) }, jumper = m, climber = m)
     fun best(at: (Pos) -> Boolean) = sr.cost.keys.filter { it != m.pos && at(it) && !crowded(it, m) && fits(it, m) }
         .minWithOrNull(compareBy<Pos>({ sr.cost.getValue(it) }, { sr.risk.getValue(it) }).then(placeOrder(m)))
@@ -1656,8 +1682,29 @@ private fun GameState.walkTrail(m: ModelState, cells: List<Pos>, rng: Rng, walk:
     try { walkSteps(m, cells, rng, walk, after) } finally {
         // a move that stops part way (a failed Risky roll, a fall, a mine) may stop over a friend the route passed through, or in a gap its base only
         // squeezes through (Rulebook p.19): it ends on the last cell where its base can stand instead
-        while (trail.size > first && m.onTable && (overlapsModel(m) || !standsClear(m))) { trail.removeAt(trail.size - 1); m.pos = trail.last() }
+        fun stuck() = m.onTable && (overlapsModel(m) || !standsClear(m))
+        val fell = walk.fell
+        if (fell >= first) {
+            // MOVE-30 (p.20): but one that Fell does not go back up: it lies at the foot of the edge
+            while (trail.lastIndex > fell && stuck()) { trail.removeAt(trail.size - 1); m.pos = trail.last() }
+            if (trail.lastIndex == fell && stuck()) landAtFoot(m, walk.fellFrom!!, cells.drop(cells.indexOf(trail[fell]) + 1))?.let { trail += it }
+        }
+        while (trail.size > first && stuck()) { trail.removeAt(trail.size - 1); m.pos = trail.last() }
     }
+}
+
+/**
+ * MOVE-30 (Rulebook p.20, "the first flat surface that it can occupy directly beneath"): `m` has Fallen from `from` onto a cell where its base cannot stand, a low piece
+ * or one with a model in it. It is put on the nearest cell below where it can, the next ones `ahead` on its route first. Returns that cell; null, and nothing moves, with none.
+ */
+private fun GameState.landAtFoot(m: ModelState, from: Pos, ahead: List<Pos>): Pos? {
+    val at = m.pos
+    fun lies(c: Pos) = board.inBounds(c) && walkable(c, m) && fallOf(from, c, m) >= 3 && !deckBars(from, c, m) && board.lineFrom(at, c).all { board.passable(it) }
+    val spot = ahead.take(2).filter { cheb(at, it) <= 2 }.firstOrNull { lies(it) }
+        ?: ring(at, Math.ceil(rad(m)).toInt() + 2).filter { lies(it) }.minWithOrNull(compareBy({ straight(at, it) }, { straight(from, it) }, { it.y }, { it.x })) ?: return null
+    m.pos = spot
+    if (fellTo[m.id] == at) fellTo[m.id] = spot   // where it lies now there may be another ledge ([settleLedges])
+    return spot
 }
 
 /** Whether the base of `m`, where it stands, fits the terrain (Rulebook p.15, Model Placement). */
@@ -1681,10 +1728,12 @@ private fun GameState.walkSteps(m: ModelState, cells: List<Pos>, rng: Rng, walk:
         return
     }
     var rolledDanger = dangerousTo(m.pos, m)
+    var sunk = false
     for ((i, c) in cells.withIndex()) {
         val from = m.pos
         val left = { routeLeft(c, cells.drop(i + 1)) + after }
         if (cheb(m.pos, c) > 1) {
+            sunk = false
             val climbOver = climbsOver(m.pos, c, m)
             if (!(if (climbOver) climbOver(m, c, rng, walk) else jumpGap(m, c, rng, walk))) return
             trail += c
@@ -1715,8 +1764,14 @@ private fun GameState.walkSteps(m: ModelState, cells: List<Pos>, rng: Rng, walk:
                 endAct(EndReason.RISKY_FAILED, "RISKY WIRE"); return
             }
         }
-        val d = drop(from, c, m)
-        if (falls(from, c, m)) { fallInjury(m, d, rng, from); if (m.status != Status.ACTIVE) return }
+        if (falls(from, c, m, sunk)) {
+            if (!levitates(m)) walk.fall(from)
+            fallInjury(m, fallOf(from, c, m, sunk), rng, from); if (m.status != Status.ACTIVE) return
+        } else if (!walk.wallTold && wallDown(from, c, m)) {
+            walk.wallTold = true
+            note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.trench_wall_no_injury_roll", "m" to name(m), "v" to fallOf(from, c, m)))
+        }
+        sunk = sinks(from, c, m, sunk)
         if (mines.isNotEmpty() && !checkMines(m, rng, from, left, walk = walk)) return
         if (over) return
     }
@@ -1793,16 +1848,17 @@ private fun GameState.jumpGap(m: ModelState, to: Pos, rng: Rng, walk: Walk): Boo
     if (rolls && !riskySuccess(m, rng, agile(m) + athletic(m), "RISKY JUMP")) {
         val into = gapCells.first()
         note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.fails_the_risky_roll_to", "m" to name(m), "intoX" to into.x, "intoY" to into.y))
-        val depth = drop(from, into, m)
+        val depth = fallOf(from, into, m)
         m.pos = into; trail += into
+        if (depth >= 3) walk.fall(from)
         endAct(EndReason.RISKY_FAILED, "RISKY JUMP")
         fallInjury(m, depth, rng)
         return false
     }
     note(tc.engine.play.LogText.DETAIL + Tr.t("log.movement.the_gap_to", "m" to name(m), "v" to (if (wide) Tr.t("log.movement.jumps") else Tr.t("log.movement.steps_across")), "toX" to to.x, "toY" to to.y))
     m.pos = to
-    // a jump that ends the move is on the trail too, so a model taken Down on a piece it cannot stand on goes back to where it can ([walkTrail])
-    if (falls(from, to, m)) { fallInjury(m, drop(from, to, m), rng); if (m.status != Status.ACTIVE) { trail += to; return false } }
+    // a jump that ends the move is on the trail too, so a model taken Down on a piece it cannot stand on is put at its foot ([walkTrail])
+    if (falls(from, to, m)) { fallInjury(m, fallOf(from, to, m), rng); if (m.status != Status.ACTIVE) { trail += to; if (!levitates(m)) walk.fall(from); return false } }
     return true
 }
 
@@ -1846,7 +1902,9 @@ internal fun GameState.puppetLines(t: ModelState, inches: Int): Map<Pos, List<Po
         val line = board.lineFrom(t.pos, p)
         var from = t.pos; var ok = true; var rise = 0
         for ((i, c) in line.withIndex()) {
-            if (!board.passable(c) || crowded(c, t) || !squeezes(from, c, t) || barred(from, c, t) || (falls(from, c, t) && i != line.lastIndex)) { ok = false; break }
+            if (!board.passable(c) || crowded(c, t) || !squeezes(from, c, t) || barred(from, c, t) ||
+                // a fall ends the line, at the foot of the edge: past the low pieces there that it cannot stand on (MOVE-30)
+                (falls(from, c, t) && (i until line.lastIndex).any { fits(line[it], t) })) { ok = false; break }
             val climb = climbs(from, c, t); val up = if (climb) riseOf(from, c, t) else trenchRise(from, c, t)
             if (up > 0) {
                 rise += up
@@ -1933,7 +1991,11 @@ private fun GameState.forcedSteps(t: ModelState, cells: List<Pos>, by: Int, rng:
             emit("DANGEROUS TERRAIN - ${t.def.name}", t, null, listOf(successStep("RISKY", dice, rolled)), if (ok) "SUCCESS" else "INJURED", if (ok) Tone.GOOD else Tone.BAD)
             if (!ok) { terrainInjury(t, c, rng); break }
         }
-        if (!flies && ledge(from, c, t)) { fallInjury(t, drop(from, c, t), rng, from, by); break }
+        if (!flies && ledge(from, c, t)) {
+            fallInjury(t, fallOf(from, c, t), rng, from, by)
+            if (t.onTable && !levitates(t) && !standsClear(t)) landAtFoot(t, from, cells.drop(i + 1))?.let { trail += it }
+            break
+        }
         // SIM-32, Rulebook p.26: a forced move is a move, so moving into contact with a mine sets it off; a model still standing goes on
         if (!flies && mines.isNotEmpty() && !checkMines(t, rng, forced = true)) break
     }

@@ -120,7 +120,7 @@ class TerminalPlayer(
                             when {
                                 g.climbsOver(f, t, m) || g.climbsAcross(f, t, m) -> "climb over to ${t.x},${t.y} (risky roll)"
                                 g.climbs(f, t, m) -> "climb at ${t.x},${t.y} (risky roll)"
-                                g.falls(f, t, m) -> "fall ${g.drop(f, t, m)}\" at ${t.x},${t.y}"
+                                g.falls(f, t, m) -> "fall ${g.fallOf(f, t, m)}\" at ${t.x},${t.y}"
                                 else -> "wire at ${t.x},${t.y} (risky roll, injury on a fail)"
                             }
                         })
