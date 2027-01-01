@@ -24,9 +24,9 @@ The live dashboard is a private artifact in the project; ask for its link there.
 - A Reload button that re-reads the newest uploaded snapshot.
 
 ## Refresh (after every task, or when Christian says "refresh the dashboard")
-Run by a cloud session in this project with the claude-artifacts tools. The PC's repo is the only source; never use `/mnt/project-files` for this.
+Run by a cloud session in this project with the claude-artifacts tools. The source is the repo, read from a PC's clone that is up to date with GitHub's `main`; never use `/mnt/project-files` for this.
 
-1. Request read-only access to `C:\Users\Crist\OneDrive\Documentos\trench-crusade-sim` (already approved for the project). Stage with `device_stage_files`: `docs/02-audit-status.md`, `docs/03-backlog.md`, `docs/06-findings.md`, `docs/07-phone-tests.md`, `docs/08-solved.md`, `.git/logs/HEAD` and `tools/dashboard/build_data.py`. They land under `/mnt/user-data/uploads/trench-crusade-sim/`. If the PC is unreachable, say so and stop.
+1. Request read-only access to the PC's repo folder (on msi `C:\Users\Crist\OneDrive\Documentos\trench-crusade-sim`, already approved for the project). Stage with `device_stage_files`: `docs/02-audit-status.md`, `docs/03-backlog.md`, `docs/06-findings.md`, `docs/07-phone-tests.md`, `docs/08-solved.md`, `.git/logs/HEAD` and `tools/dashboard/build_data.py`. They land under `/mnt/user-data/uploads/trench-crusade-sim/`. If the PC is unreachable, say so and stop.
 2. Run `python3 -I /mnt/user-data/uploads/trench-crusade-sim/tools/dashboard/build_data.py /mnt/user-data/uploads/trench-crusade-sim/docs /tmp/dashboard-out`. It prints the build time and counts.
 3. `upload_asset` with the dashboard artifact's slug and the files `/tmp/dashboard-out/items.json` and `/tmp/dashboard-out/audits.json`. Note the two new `/_blob/<id>` urls.
 4. `db_get` `datasets/items` and `datasets/audits` for their versions, then one `db_write` with two `update` ops (with `ifVersion`):
