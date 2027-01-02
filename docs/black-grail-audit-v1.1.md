@@ -67,7 +67,7 @@ Tests: `DirgeV11Test`, `DirgeSimTest`. Plan: built with the recommended options 
 | The Executor | Own entry `executor` (Plague Knight, Ranged +1, LEADER, TOUGH, 80), exactly 1; its Ranged rank is `executor-companion-ranged` (+1 to +2); 0-2 Plague Knights | yes |
 | The Fallen | No Lord of Tumours or Amalgam | yes |
 | Hegemon's Last Blessing | Putrid Shotgun Limit 3, Viscera Cannon Limit 3 and not ELITE only | yes |
-| Hegemon's Will | Command Bereaved ACTION on the Executor and Plague Knights | yes (SIM-13) |
+| Hegemon's Will | Command Bereaved ACTION on the Executor and Plague Knights | yes (SIM-13; the player's Commands are regular ACTIONs, APP-270) |
 | The Lost | 0-2 Grail Hounds, 0-2 Heralds | yes |
 | Broken Crown | 20, ELITE, Limit 1; Locus of Despair | yes (SIM-13) |
 | Urn of the Bitter Ashes | 40, ELITE, Limit 1; Sinister Whispers -1 DICE to Ranged Attacks against the bearer or a friendly model within 3" | yes |
