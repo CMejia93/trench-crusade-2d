@@ -64,6 +64,12 @@ Written against 4236e9d8. **Model:** [Opus], all three. **Size:** SCENARIOS-41 2
 **Protocol:** the next number in `play/net/Protocol.kt` for 41 and for 42: both players' apps must know cuts and angles. A match saved before still opens.
 **Speed:** in 41 and 42, the time of `ClearanceMap` and of 200 AI games on a shipped table is at most 5% longer than before.
 
+## Amendment (2027-01-02, SCENARIOS-45)
+SCENARIOS-45 adds the hard check `openings-clear`: no door, window, breach or firing slit of a building may be completely shut by another piece.
+- **SCENARIOS-41:** no change. Cut corners belong to trenches and raised ground, and the check reads them through the engine's own movement search.
+- **SCENARIOS-42:** a turned piece reaches past its cells, so the check must see the drawn outline: it does once `Geometry.place` uses `Board.gapTo` (step 5), since it asks the movement search. Added to `TurnedPieceTest`: a crate stack one cell from a door, at every angle, leaves the door clear or is reported, as a 25 mm base can or cannot get past the outline. In the map builder a turn is checked like a move. If SCENARIOS-42 is built first, SCENARIOS-45 writes this test.
+- **SCENARIOS-43:** waits for SCENARIOS-45 too. Every table laid out again must pass `openings-clear`; the pieces SCENARIOS-45 moved away from doors stay away from them.
+
 ## Execution log
 SCENARIOS-41
 | Session | Start | End | Duration | Commits | Result |
