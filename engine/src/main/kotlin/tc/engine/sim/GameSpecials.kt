@@ -118,8 +118,11 @@ fun GameState.castLabel(c: Action.Cast): String {
         "puppet-master" -> Tr.t("card.specials.move", "v" to t!!.def.name, "rule" to Names.rule("Puppet Master ACTION"))
         "burst" -> Tr.t("card.specials.burst_action_bolgias_gut")
         "detonate-infernal" -> Tr.t("card.specials.detonate_action", "rule" to Names.rule("Infernal Mine"))
-        "hegemons-will" -> c.cmd.split(':').let { p -> Tr.t("card.specials.command_action", "v" to t!!.def.name, "model" to Names.modelNamed("Bereaved")) + " " + when (p[0]) {
-            "move" -> Tr.t("card.specials.moves_word"); "charge" -> Tr.t("card.specials.charges", "v" to model(p[1].toInt()).def.name)
+        // APP-270: the bare word is the human seat's order, its target picked afterwards; one with a target is the AI's
+        "hegemons-will" -> if (':' !in c.cmd) Tr.t(when (c.cmd) { "move" -> "card.specials.moves"; "charge" -> "card.specials.command_charge"; "fight" -> "card.specials.command_fight"; else -> "card.specials.command_shoot" },
+            "spell" to spell, "v" to t!!.def.name, "model" to t.def.name)
+        else c.cmd.split(':').let { p -> Tr.t("card.specials.command_action", "v" to t!!.def.name, "model" to Names.modelNamed("Bereaved")) + " " + when (p[0]) {
+            "charge" -> Tr.t("card.specials.charges", "v" to model(p[1].toInt()).def.name)
             "fight" -> Tr.t("card.specials.fights", "v" to model(p[1].toInt()).def.name); else -> Tr.t("card.specials.shoots", "v" to model(p[1].toInt()).def.name, "v2" to data.weapon(p[2]).name) } }
         "trigger-mine" -> Tr.t("card.specials.trigger_action_detonate", "rule" to Names.rule("Sarcophagus Mine"))
         "voice-of-god" -> Tr.t("card.specials.action_is_activated_next", "v" to t!!.def.name, "rule" to Names.rule("Voice of God"))
@@ -553,10 +556,12 @@ private fun <T> GameState.asActive(f: ModelState, command: Command? = null, rule
     try { return body() } finally { active = who; act = flags; pairWaiting = pair; f.chargedThisTurn = charged; f.divingBonus = dive; if (command != null) f.lured = lure }
 }
 
-/** Hegemon's Will (Dirge of the Lost Hegemon p.17): the Commands [m] can give, as "move", "charge:id", "fight:id:weapon" and "shoot:id:weapon" for each Bereaved. */
+/** Hegemon's Will (Dirge of the Lost Hegemon p.17): the Commands [m] can give each Bereaved. The human seat (APP-270) gets "move", "charge", "fight" and "shoot",
+ * and takes the ACTION with the Bereaved; the AI "move", "charge:id", "fight:id:weapon" and "shoot:id:weapon". */
 private fun GameState.commands(m: ModelState): List<Action.Cast> {
     if ("hegemons-will" !in m.def.abilities || ("hegemons-will" in m.spellsCast && !act.commanding) || enemiesOf(m).none { it.onTable && it.infection > 0 }) return emptyList()
     return alliesOf(m).filter { it.def.id == "bereaved" && it.onTable && it.status == Status.ACTIVE && it.commandedTurn != turn && within(m, it, reach("hegemons-will")) }.flatMap { f ->
+        if (multiStep) return@flatMap Command.entries.filter { c -> asActive(f, c) { legalActions(points = c == Command.SHOOT) }.any { it !is Action.End } }.map { Action.Cast("hegemons-will", f.id, 0, it.name.lowercase()) }
         val legal = asActive(f) { legalActions() }
         val cmds = LinkedHashSet<String>()
         for (a in legal) when (a) {
@@ -577,14 +582,22 @@ fun GameState.autoCommandMove(f: ModelState, options: List<Pos>): Pos {
         .minWith(compareBy({ c -> foes.minOfOrNull { e -> cheb(c, e.pos) } ?: 0 }, { it.y }, { it.x }))
 }
 
-/** One Command: an Infection Marker comes off an enemy (the cheapest one, sparing the Command's own target), then the Bereaved carries it out. */
+/**
+ * One Command: an Infection Marker comes off an enemy, then the Bereaved carries it out. The player picks the enemy (APP-270); for the AI, and suggested to the player,
+ * it is the cheapest one, sparing the Command's own target.
+ */
 private fun GameState.command(m: ModelState, f: ModelState, cmd: String, rng: Rng) {
     val parts = cmd.split(':'); val aim = parts.getOrNull(1)?.toInt() ?: -1
-    val from = enemiesOf(m).filter { it.onTable && it.infection > 0 }.minWithOrNull(compareBy({ it.id == aim }, { aiWorth(it) }, { it.id })) ?: return
+    val marked = enemiesOf(m).filter { it.onTable && it.infection > 0 }
+    val auto = marked.minWithOrNull(compareBy({ it.id == aim }, { aiWorth(it) }, { it.id })) ?: return
+    val from = if (!multiStep || parts.size > 1 || marked.size == 1) auto else {
+        val card = ChoiceCard(Names.rule("Hegemon's Will"), Tr.t("card.specials.command_marker"), marked.map { "${name(it)}: ${it.infection} ${Tr.n("log.marker.infection", it.infection)}" }, marked.indexOf(auto))
+        choosers[m.side]?.choose(this, card)?.let { marked.getOrNull(it) } ?: auto
+    }
     from.infection--
     act.commanding = true; f.commandedTurn = turn
     note(Tr.t("log.specials.commands_infection_marker_leaves", "m" to name(m), "f" to name(f), "from" to name(from), "infection" to from.infection, "rule" to Names.rule("Hegemon's Will")))
-    if (parts[0] == "move") commanded(m, f, Command.MOVE, "Hegemon's Will", rng)
+    if (parts.size == 1) commanded(m, f, Command.valueOf(cmd.uppercase()), "Hegemon's Will", rng)
     else asActive(f) {
         val a = when (parts[0]) {
             "charge" -> Action.Charge(aim)
@@ -598,7 +611,7 @@ private fun GameState.command(m: ModelState, f: ModelState, cmd: String, rng: Rn
 
 /**
  * APP-269: [f] carries out the whole ACTION [command] that [by] ordered by [rule] (Slavemaster, Hegemon's Will), step by step as in an Activation of its own: a Move in
- * parts, a Fight with its Off-Hand attack. The player of [by] chooses each step ([BloodChooser.commandAction]). [aim]: the attack was chosen with the order (the AI's);
+ * parts, a Fight with its Off-Hand attack, a Charge with no Fight after it. The player of [by] chooses each step ([BloodChooser.commandAction]). [aim]: the attack was chosen with the order (the AI's);
  * the Off-Hand attack then goes to the same target.
  */
 private fun GameState.commanded(by: ModelState, f: ModelState, command: Command, rule: String, rng: Rng, aim: Action? = null) = asActive(f, command, rule) {

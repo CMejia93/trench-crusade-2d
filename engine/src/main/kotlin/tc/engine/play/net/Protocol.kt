@@ -101,8 +101,10 @@ import tc.engine.sim.Warband
  * 45 (APP-295): [tc.engine.play.PathView.hops], the gaps a path goes over. A match saved with 44 still opens.
  * 46 (RULES-42): allOrNone in [tc.engine.play.Prompt.SpendOnAttack], SpendOnTest and SpendOnInjury: Overindulgence is asked about. A match saved with 45 still opens; one with a
  * Gluttony warband that spent Blood Markers may not.
+ * 47 (APP-270): [tc.engine.sim.Command.CHARGE]; Hegemon's Will is ordered with a bare word and asks whose Infection Marker comes off. A match saved with 46 still opens; one with a
+ * commanded Move may not.
  */
-const val PROTOCOL = 46
+const val PROTOCOL = 47
 /** APP-285: the most a seat's screen can make the game wait on top of an animation's own time ([ClientFrame.FxHold]). */
 const val HOLD_MAX_MS = 5_000
 

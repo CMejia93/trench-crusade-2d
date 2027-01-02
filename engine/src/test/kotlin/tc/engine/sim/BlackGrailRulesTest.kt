@@ -132,6 +132,67 @@ class BlackGrailRulesTest {
         assertTrue(casts(g, "hegemons-will").isEmpty())
     }
 
+    /** APP-270: answers for the player: [from] picks whose Infection Marker comes off, [pick] each step of the Bereaved. */
+    private class Orders(val from: (ChoiceCard) -> Int = { it.suggested }, val pick: (GameState, List<Action>) -> Action) : BloodChooser by NoChoice {
+        val cards = ArrayList<ChoiceCard>(); val steps = ArrayList<List<Action>>(); val asked = ArrayList<Command>()
+        override fun choose(g: GameState, card: ChoiceCard): Int { cards += card; return from(card) }
+        override fun commandAction(g: GameState, by: ModelState, f: ModelState, command: Command, legal: List<Action>): Action { steps += legal; asked += command; return pick(g, legal) }
+    }
+    /** The Executor of the human seat, a Bereaved with a second Melee Weapon and a musket, and its enemies, each with Infection Markers. */
+    private fun commandGame(vararg foes: Pair<Pos, Int>, kit: String = "+musket+trench-knife", o: BloodChooser = NoChoice): GameState {
+        val g = game(t(0, "executor+hegemons-will", 3), t(0, "bereaved$kit", 10), *foes.map { Triple(1, "azeb-skirmisher", it.first) }.toTypedArray(), chooser = o)
+        g.multiStepSide = 0; foes.forEachIndexed { i, f -> g.models[2 + i].infection = f.second }
+        return g
+    }
+    private fun order(g: GameState, cmd: String, seed: Long = 5) = g.apply(casts(g, "hegemons-will").single { it.targetId == 1 && it.cmd == cmd }, SeededRng(seed))
+
+    @Test fun `Hegemon's Will - the player gets one entry for each Command, the computer a target with each attack (p17)`() {
+        val g = commandGame(Pos(16, 5) to 1, Pos(16, 9) to 1)
+        assertEquals(listOf("move", "charge", "shoot"), casts(g, "hegemons-will").map { it.cmd })
+        assertEquals(listOf("move", "fight"), casts(commandGame(Pos(11, 5) to 1, kit = ""), "hegemons-will").map { it.cmd })
+        g.multiStepSides = emptySet()
+        assertEquals(listOf("move", "charge:2", "charge:3", "shoot:2:musket", "shoot:3:musket"), casts(g, "hegemons-will").map { it.cmd })
+    }
+
+    @Test fun `Hegemon's Will - the player picks the enemy that loses the marker, before the Command is carried out (p17)`() {
+        var left: List<Int>? = null
+        val o = Orders(from = { 1 }) { g, _ -> left = left ?: g.models.drop(2).map { it.infection }; Action.End }
+        val g = commandGame(Pos(16, 5) to 1, Pos(25, 7) to 3, Pos(30, 2) to 0, o = o)
+        order(g, "move")
+        assertEquals(listOf(1, 2, 0), left, "off before the first step"); assertEquals(2, o.cards.single().options.size, "only the infected: ${o.cards}")
+        assertTrue("3 Infection Markers" in o.cards.single().options[1], "${o.cards}")
+        // done with nothing done: the marker and the Command of the Turn are spent, and the caster goes on
+        assertEquals(Pos(10, 5), g.models[1].pos); assertEquals(g.models[0], g.active); assertFalse(g.act.ended); assertFalse(g.models[1].activated)
+        assertTrue(casts(g, "hegemons-will").isEmpty(), "one Command a Turn for each Bereaved")
+    }
+
+    @Test fun `Hegemon's Will - with one infected enemy nothing is asked, and the computer is never asked (p17)`() {
+        val one = Orders { _, _ -> Action.End }
+        val g = commandGame(Pos(16, 5) to 2, Pos(25, 7) to 0, o = one); order(g, "move")
+        assertTrue(one.cards.isEmpty()); assertEquals(1, g.models[2].infection)
+        val ai = Orders { _, l -> l.first() }
+        val h = commandGame(Pos(16, 5) to 1, Pos(17, 7) to 1, o = ai); h.multiStepSides = emptySet()
+        order(h, "shoot:2:musket")
+        assertTrue(ai.cards.isEmpty() && ai.steps.isEmpty()); assertEquals(0, h.models[3].infection, "the Command's own target is spared")
+    }
+
+    @Test fun `Hegemon's Will - a commanded Charge is the charge move only, with no Fight after it (p17)`() {
+        val o = Orders { _, l -> l.first { it is Action.Charge } }
+        val g = commandGame(Pos(13, 5) to 1, o = o); order(g, "charge")
+        assertTrue(o.steps.single().all { it is Action.Charge || it is Action.End }, "${o.steps}"); assertEquals(listOf(Command.CHARGE), o.asked)
+        assertTrue(g.near(g.models[1], g.models[2])); assertTrue(g.log!!.none { "fights" in it }, "${g.log}")
+        assertEquals(g.models[0], g.active); assertEquals(null, g.act.command); assertFalse(g.act.charged, "it is not the caster that charged")
+    }
+
+    @Test fun `Hegemon's Will - a commanded Fight offers the Off-Hand attack (p17)`() {
+        val seed = (1L..40L).first { s ->
+            val o = Orders { _, l -> l.first { it is Action.Fight } }
+            val g = commandGame(Pos(11, 5) to 1, o = o); order(g, "fight", s)
+            o.steps.size == 2 && o.steps[0].filterIsInstance<Action.Fight>().size == 2 && o.steps[1].filterIsInstance<Action.Fight>().size == 1
+        }
+        assertTrue(seed > 0)
+    }
+
     @Test fun `Amalgam - Trample is an ACTION of its own against a Down enemy, beside the Fight ACTION (p16)`() {
         val g = game(t(0, "amalgam", 5), t(1, "brazen-bull", 8))
         assertTrue(g.near(g.models[0], g.models[1]))
