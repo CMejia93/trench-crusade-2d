@@ -31,3 +31,10 @@ Commit: `APP: APP-312 the movement line of a FLYING model is its flight`.
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 (laptop) | 2027-01-02T09:44:59-05:00 | 2027-01-02T10:05:00-05:00 | 20m | e89db7e9 | done |
+
+## Outcome (2027-01-02)
+**Intent:** the planned line of a FLYING model on the 3D table shows the flight, not a walk down the walls and up again.
+**Applied solution:** `flightLine` and `flightSplit` (`MoveDraw.kt`) sample the way the figure is played; `PathDraw.ground` uses it for Move, Dash and Retreat, and `RouteDraw.flight` (filled in `GameScreen.kt`, drawn in `HdBoard.kt`) for a Charge, the route under the mouse, a confirmed cell route and the enemy's charge in `EvadeChoice` / `EvadeWhere` (both prompts give the charger). Beyond the plan: no ladder marks on a flyer's line in 3D. Commit e89db7e9; five tests in `PathLayerTest`. Screen check on the emulator with a test build (not committed) where every model flies: a Move from the top of a trench wall to the far side rose over it and came down, with no walk along the ground. It was not checked with a Hell Knight with Locust Gait, nor a Charge on screen.
+**Left out:** nothing.
+**Phone test:** none (the 07 smoke check's Move step now says a flyer's line arcs).
