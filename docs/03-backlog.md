@@ -11,7 +11,6 @@ Sections (the ID prefixes): RULES (rules and faction data), SIM (simulator and A
 - **APP-36** [Sonnet] (🔒 S5 waits for phone check APP-38; ⛓ waits for APP-146: APP-38 is re-run on its 160 px figures and the tuning starts from them; done S0-S4, S6; left: S5 phone check and tuning, 07 "APP-38"): unit sprites. Plan: `docs/plans/2026-12-13-app-36-unit-sprites.md`.
 
 ## Ranked plans (re-ranked 2026-12-18 at Christian's one-time request: by how critical, then the largest plan first; Team account re-ranked 2026-12-16; each new plan placed by how critical it is; UI items first, Christian 2026-12-24)
-- **RULES-42** [Opus] (after RULES-41; reading settled, Christian 2027-01-01): Overindulgence lets you spend no Blood Markers or all of them, a Bloodbath Roll included; today all are always spent. Plan: `docs/plans/2027-01-01-builder-35-rules-41-42-gluttony-audit.md`.
 - **APP-270** [Opus] (after RULES-42): Hegemon's Will through the regular target row, as Slavemaster; you pick whose Infection Marker comes off. Plan: `docs/plans/2027-01-01-app-270-hegemons-will-regular-actions.md`.
 - **APP-277** [Sonnet]: on the web, Back closes the open dialog instead of acting on the screen behind it. Plan: `docs/plans/2027-01-01-app-277-web-dialogs-take-back.md`.
 - **APP-290** [Sonnet] (after RULES-42): a spell or ACTION whose Success Roll fails shows the caster's gesture only. Plan: `docs/plans/2027-01-01-app-290-failed-casts-show-it.md`.
