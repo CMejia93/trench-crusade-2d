@@ -299,7 +299,7 @@ class EyeSeesTest {
         // a barge lies in a canal, and has no place on a bare table
         check("the docks' barge", Maps.board(Maps.all.first { it.id == "canal-docks" }), setOf(SolidPart.Kind.HULL))
         for (piece in PieceCatalog.entries.map { it.first.piece }.distinctBy { it.name }) for (setting in if (piece.dress == null) listOf(Setting.PLAIN, Setting.FOREST, Setting.GARDEN, Setting.RAILYARD) else listOf(Setting.RAILYARD)) for (turn in 0..3)
-            runCatching { Maps.board(tc.engine.sim.MapLayout("one", "One", 36, 36, listOf(tc.engine.sim.Placement(piece.turned(turn), 13, 13, single = true)), setting = setting)) }.getOrNull()?.let { check("${piece.name} on $setting, turned $turn", it, rails = piece.dress == tc.engine.sim.Dress.WALKWAY) }          // its rails are drawn only
+            runCatching { Maps.board(tc.engine.sim.MapLayout("one", "One", 36, 36, listOf(tc.engine.sim.Placement(piece.turned(turn), 13, 13, single = true)), setting = setting)) }.getOrNull()?.let { check("${piece.name} on $setting, turned $turn", it, rails = piece.dress == tc.engine.sim.Dress.WALKWAY || piece.dress == tc.engine.sim.Dress.CRANE) }          // rails, and the struts and cable of a crane, are drawn only
         assertTrue(wrong.isEmpty(), wrong.joinToString("\n")); assertEquals(emptySet(), SolidPart.Kind.entries.toSet() - kinds)
     }
 }

@@ -130,6 +130,13 @@ class WholePiece private constructor(
                 rod(p.a, p.y0, p.c, p.a, p.y1, p.c, r, r, c, sides); rod(p.a, p.y1, p.c, p.a, p.y1 + r * 0.2, p.c, r, r * 0.6, c, sides); rod(p.a, p.y1 + r * 0.2, p.c, p.a, p.y1 + r * 0.3, p.c, r * 0.6, r * 0.12, c, sides) }
         }
 
+        private fun put(a: Double, h: Double, c: Double) = Corner(x(a, c), y + h, z(a, c))
+        /** APP-299: a flat outline of (along, up) from [c0] to [c1] across; of (across, up) from [a0] to [a1] along; of (along, across) from [y0] to [y1] up. */
+        fun plate(c0: Double, c1: Double, rgb: Int, of: List<Pair<Double, Double>>) { parts += Prism(of.map { (a, h) -> put(a, h, c0) }, of.map { (a, h) -> put(a, h, c1) }, rgb) }
+        fun leaf(a0: Double, a1: Double, rgb: Int, of: List<Pair<Double, Double>>) { parts += Prism(of.map { (c, h) -> put(a0, h, c) }, of.map { (c, h) -> put(a1, h, c) }, rgb) }
+        fun slice(y0: Double, y1: Double, rgb: Int, of: List<Pair<Double, Double>>) { parts += Prism(of.map { (a, c) -> put(a, y0, c) }, of.map { (a, c) -> put(a, y1, c) }, rgb) }
+        fun ball(a: Double, h: Double, c: Double, r: Double, rgb: Int, sides: Int = 8) { rod(a, h - r, c, a, h - r * 0.45, c, r * 0.5, r * 0.95, rgb, sides); rod(a, h - r * 0.45, c, a, h + r * 0.45, c, r * 0.95, r * 0.95, rgb, sides); rod(a, h + r * 0.45, c, a, h + r, c, r * 0.95, r * 0.4, rgb, sides) }
+
         fun piece(cells: List<Pos>, surface: Surface, plain: Int, onPlinth: Boolean = false) = WholePiece(cells, surface, plain, q % 2 == 1, onPlinth, parts)
     }
 
@@ -215,14 +222,18 @@ class WholePiece private constructor(
                     val y = f.cells.first().let { board.heightAt(it) - 3.0 }                                  // SCENARIOS-25: it may stand on an embankment or a bridge
                     fun wood(draw: Pen.() -> Unit) = made(Surface.PLANKS, 0x7A5A34, y, draw)
                     fun iron(draw: Pen.() -> Unit) = made(Surface.METAL, 0x4A4A3A, y, draw)
-                    wood { for (s in listOf(-1.0, 1.0)) { box(-1.0, 1.0, 0.72, 2.7, s * wid, s * (wid + 0.07), 0x54291E); box(-0.04, 0.04, 0.72, 2.7, s * wid, s * (wid + 0.1), 0x2E2019) } }
-                    made(Surface.METAL, 0x4A4A3A) { solids(board, f) { 0x55504A } }                              // its buffers
+                    wood { for (s in listOf(-1.0, 1.0)) { box(-1.0, 1.0, 0.72, 2.7, s * wid, s * (wid + 0.07), 0x54291E); box(-0.04, 0.04, 0.76, 2.66, s * (wid + 0.035), s * (wid + 0.1), 0x2E2019); plate(s * (wid + 0.06), s * (wid + 0.085), 0x6A3526, listOf(-0.95 to 0.8, -0.8 to 0.8, -0.06 to 2.5, -0.06 to 2.62, -0.14 to 2.62, -0.95 to 0.95)); plate(s * (wid + 0.06), s * (wid + 0.085), 0x6A3526, listOf(0.95 to 0.8, 0.8 to 0.8, 0.06 to 2.5, 0.06 to 2.62, 0.14 to 2.62, 0.95 to 0.95)) } }
+                    made(Surface.METAL, 0x4A4A3A, y) {                                                           // its buffers, and the hook between them
+                        for (e in listOf(-1.0, 1.0)) { for (c in listOf(-1.1, 1.1)) { rod(e * len, 0.875, c, e * (len + 0.11), 0.875, c, 0.1, 0.06, 0x3A3430); rod(e * (len + 0.11), 0.875, c, e * (len + 0.16), 0.875, c, 0.15, 0.13, 0x66625A) }
+                            rod(e * len, 0.8, 0.0, e * (len + 0.1), 0.8, 0.0, 0.05, 0.05, 0x55504A, 6) }
+                    }
                     iron {
                         band(0.0, 0.62, 0.03, 0x25221F); band(2.86, 2.97, 0.05, 0x3A3430)
                         for (s in listOf(-1.0, 1.0)) {
                             for (a in listOf(-3.9, -2.6, 2.6, 3.9)) box(a - 0.05, a + 0.05, 0.62, 2.86, s * wid, s * (wid + FLAT), 0x3A3430)
                             box(-1.9, 1.9, 2.7, 2.78, s * wid, s * (wid + 0.09), 0x55504A)                    // the rail its door slides on
-                            for (a in listOf(-2.9, -1.9, 1.9, 2.9)) wheel(a, 0.4, 0.4, s * (wid + 0.02), s * (wid + 0.1), 0x4A4038)
+                            for (a in listOf(-2.9, -1.9, 1.9, 2.9)) { wheel(a, 0.42, s * (wid + 0.085), 0.4, 0.1, s, 0x3E3A36, 0x5E564A); box(a - 0.1, a + 0.1, 0.5, 0.72, s * (wid + 0.02), s * (wid + 0.15), 0x3A3430) }
+                            box(-2.9, -1.9, 0.62, 0.7, s * wid, s * (wid + 0.06), 0x3A3430); box(1.9, 2.9, 0.62, 0.7, s * wid, s * (wid + 0.06), 0x3A3430)
                         }
                     }
                 }
@@ -231,11 +242,28 @@ class WholePiece private constructor(
                     solids(board, f) { 0x4A4A3A }                                                                // the spout
                 }
                 Dress.CRANE -> iron {
-                    for (a in listOf(-1.0, 1.0)) for (c in listOf(-1.0, 1.0)) box(a * (len - 0.3), a * (len + 0.05), 0.0, 4.95, c * (wid - 0.3), c * (wid + 0.05), 0x5A4A38)
-                    band(4.6, 4.92, 0.04, 0x5A4A38)
-                    for (s in listOf(-1.0, 1.0)) { slope(-len + 0.2, len - 0.2, s * (wid + 0.02), 0.06, 0.0, listOf(0.5, 4.6), 0x6A5640, 0.24); slope(-len + 0.2, len - 0.2, s * (wid + 0.02), 0.06, 0.0, listOf(4.6, 0.5), 0x6A5640, 0.24) }
-                    solids(board, f) { if (it == SolidPart.Kind.MAST) 0x5A4A38 else if (it == SolidPart.Kind.ARM) 0x6A5640 else 0x3A3632 }     // the mast, the arm over the quay, its hook
-                    box(len + 2.74, len + 2.8, 4.6, 8.7, -0.03, 0.03, 0x2A2826)                                 // on its cable
+                    val steel = 0x5A4A38; val bar = 0x6A5640; val dark = 0x3A3632
+                    for (a in listOf(-1.0, 1.0)) for (c in listOf(-1.0, 1.0)) { box(a * (len - 0.3), a * (len + 0.05), 0.0, 4.95, c * (wid - 0.3), c * (wid + 0.05), steel); box(a * (len - 0.38), a * (len + 0.1), 0.0, 0.16, c * (wid - 0.38), c * (wid + 0.1), dark) }
+                    band(4.6, 4.92, 0.04, steel); band(2.42, 2.6, 0.02, steel)
+                    // crossed bars on each side between the legs, but not over the ladder
+                    for (s in listOf(-1.0, 1.0)) for (up in listOf(0.2, 2.6)) { slope(-len + 0.25, len - 0.25, s * (wid + 0.01), 0.04, 0.0, listOf(up + 0.2, up + 2.0), bar, 0.16); slope(-len + 0.25, len - 0.25, s * (wid + 0.01), 0.04, 0.0, listOf(up + 2.0, up + 0.2), bar, 0.16) }
+                    for (up in listOf(0.2, 2.6)) { beam(len + 0.01, -wid + 0.25, len + 0.01, wid - 0.25, 0.04, 0.0, listOf(up + 0.2, up + 2.0), bar, 0.16); beam(len + 0.01, -wid + 0.25, len + 0.01, wid - 0.25, 0.04, 0.0, listOf(up + 2.0, up + 0.2), bar, 0.16) }
+                    // the mast, of four angles and the bars between them, on a turntable
+                    val m = len - 0.525
+                    rod(m, 5.0, 0.0, m, 5.12, 0.0, 0.42, 0.38, dark, 16); rod(m, 7.05, 0.0, m, 7.3, 0.0, 0.3, 0.2, dark, 12)
+                    box(m - 0.17, m + 0.17, 5.1, 7.06, -0.17, 0.17, dark)
+                    for (a in listOf(-0.17, 0.17)) for (c in listOf(-0.17, 0.17)) box(m + a - 0.05, m + a + 0.05, 5.1, 7.1, c - 0.05, c + 0.05, steel)
+                    for (k in 0..3) { val h = 5.2 + k * 0.45; val (p, q) = if (k % 2 == 0) h + 0.1 to h + 0.5 else h + 0.5 to h + 0.1
+                        for (s in listOf(-0.17, 0.17)) { beam(m - 0.13, s * 1.1, m + 0.13, s * 1.1, 0.04, 0.0, listOf(p, q), bar, 0.07); beam(m + s * 1.1, -0.13, m + s * 1.1, 0.13, 0.04, 0.0, listOf(q, p), bar, 0.07) } }
+                    // the arm over the quay: two bars under each other on each side, struts between them, a weight at its tail and a wheel at its tip
+                    val a0 = len - 1.7; val a1 = len + 3.0; fun top(a: Double) = 6.5 + 2.5 * (a - a0) / (a1 - a0)
+                    beam(a0 + 0.03, 0.0, a1 - 0.03, 0.0, 0.22, 0.0, listOf(6.496, 8.964), steel, 0.22)
+                    for (s in listOf(-0.1, 0.1)) for (d in listOf(0.0, 0.2)) beam(a0, s, a1, s, 0.06, 0.0, listOf(top(a0) - d, top(a1) - d), bar, 0.07)
+                    for (k in 0 until 11) { val a = a0 + 0.1 + k * 0.42; for (s in listOf(-0.1, 0.1)) beam(a, s, a + 0.2, s, 0.03, 0.0, listOf(top(a) - 0.14, top(a + 0.2) - 0.02), steel, 0.06); beam(a, -0.1, a, 0.1, 0.05, 0.0, listOf(top(a), top(a)), steel, 0.05) }
+                    box(a0 - 0.02, a0 + 0.5, 6.18, 6.62, -0.15, 0.15, dark)
+                    wheel(len + 2.77, 8.72, 0.0, 0.17, 0.08, 1.0, dark, bar)
+                    rod(len + 2.77, 4.58, 0.0, len + 2.77, 8.6, 0.0, 0.025, 0.025, 0x2A2826, 6)                 // on its cable, the block and the hook
+                    box(len + 2.66, len + 2.88, 4.36, 4.62, -0.09, 0.09, dark); rod(len + 2.77, 4.44, 0.0, len + 2.77, 4.3, 0.0, 0.04, 0.04, 0x55504A, 6); rod(len + 2.77, 4.3, 0.0, len + 2.9, 4.27, 0.0, 0.04, 0.035, 0x55504A, 6); rod(len + 2.9, 4.27, 0.0, len + 2.93, 4.4, 0.0, 0.035, 0.015, 0x55504A, 6)
                 }
                 Dress.BARGE -> wood {
                     solids(board, f) { 0x4A3A2A }                                                                // the hull under the deck
@@ -288,28 +316,43 @@ class WholePiece private constructor(
                 }
 
                 Dress.FELLED_TREE -> wood {
-                    val bark = 0x3E3226; val wood = 0x4A3B2C; val pale = 0x8A7450
-                    box(-len + 0.05, -len + 0.3, 0.0, 0.95, -0.55, 0.45, bark)                                 // the roots, torn out of the ground
-                    beam(-len + 0.1, 0.3, -len + 0.5, 0.85, 0.12, 0.0, listOf(0.7, 0.1), bark); beam(-len + 0.1, -0.4, -len + 0.5, -0.9, 0.12, 0.0, listOf(0.6, 0.1), bark)
-                    beam(-len + 0.25, 0.0, 0.3, 0.1, 0.5, 0.0, listOf(0.6, 0.55, 0.48), wood); beam(0.3, 0.1, len - 0.5, -0.1, 0.3, 0.0, listOf(0.48, 0.3), wood)
+                    val bark = 0x3E3226; val wood = 0x4A3B2C; val pale = 0x8A7450; val e = -len
+                    // the trunk, thinner toward its crown, and the plate of its roots, torn out of the ground
+                    rod(e + 0.3, 0.36, 0.0, e + 0.75, 0.33, 0.0, 0.34, 0.27, wood); rod(e + 0.75, 0.33, 0.0, 0.3, 0.29, 0.08, 0.27, 0.22, wood); rod(0.3, 0.29, 0.08, len - 0.5, 0.22, -0.06, 0.22, 0.09, wood)
+                    rod(e + 0.1, 0.42, -0.04, e + 0.3, 0.4, -0.02, 0.42, 0.36, 0x362B20, 10)
+                    for ((h, c, r) in listOf(Triple(0.95, -0.42, 0.06), Triple(0.9, 0.3, 0.07), Triple(0.55, 0.62, 0.06), Triple(0.5, -0.68, 0.06), Triple(0.1, -0.6, 0.07), Triple(0.08, 0.5, 0.07))) rod(e + 0.22, 0.42 + (h - 0.42) * 0.3, c * 0.35, e + 0.07, h - 0.05, c, 0.11, r * 0.4, bark, 6)
+                    for (s in listOf(-1.0, 1.0)) rod(e + 0.25, 0.3, s * 0.2, e + 0.6, 0.06, s * 0.7, 0.11, 0.04, bark, 6)
                     for (k in 0 until (2 * len).toInt() - 1) {                                                   // branches to both sides, longest in the middle of the crown
-                        val a = -len * 0.35 + k * (len * 1.25) / (2 * len - 1); val s = if (k % 2 == 0) 1.0 else -1.0; val far = 0.9 - 0.12 * (k % 3)
-                        beam(a, 0.0, minOf(len - 0.05, a + 0.75), s * far, 0.13, 0.0, listOf(0.45, 0.62 + 0.12 * (k % 3)), if (k % 3 == 0) bark else wood, 0.13)
-                        beam(minOf(len - 0.4, a + 0.4), s * far * 0.5, minOf(len - 0.05, a + 0.5), s * minOf(0.95, far + 0.05), 0.08, 0.0, listOf(0.5, 0.2), bark, 0.08)
+                        val a = e * 0.35 + k * (len * 1.25) / (2 * len - 1); val s = if (k % 2 == 0) 1.0 else -1.0; val far = 0.9 - 0.12 * (k % 3); val up = 0.5 + 0.12 * (k % 3)
+                        val b = minOf(len - 0.06, a + 0.75); val m = (a + b) / 2; rod(a, 0.3, s * 0.1, m, up * 0.85, s * far * 0.55, 0.09, 0.06, if (k % 3 == 0) bark else wood, 6); rod(m, up * 0.85, s * far * 0.55, b, up, s * far, 0.06, 0.02, if (k % 3 == 0) bark else wood, 6)
+                        rod(m, up * 0.85, s * far * 0.55, minOf(len - 0.06, m + 0.15), 0.12, s * minOf(0.94, far + 0.1), 0.045, 0.015, bark, 5); rod(m, up * 0.85, s * far * 0.55, minOf(len - 0.06, m + 0.4), up + 0.2, s * far * 0.6, 0.04, 0.012, bark, 5)
                     }
-                    box(-len * 0.35, -len * 0.35 + 0.16, 0.5, 0.6, -0.12, 0.2, pale)                             // where a shell cut it
+                    rod(e * 0.35, 0.44, 0.02, e * 0.35 + 0.04, 0.6, 0.06, 0.1, 0.08, pale, 7)                    // where a shell cut a bough off
                 }
                 Dress.LANDSHIP -> iron {
-                    val steel = 0x4A4A3A; val rust = 0x5A3A26; val track = 0x2A2723; val out = 0.28
+                    val steel = 0x4A4A3A; val plate = 0x565642; val rust = 0x5A3A26; val track = 0x2A2723; val link = 0x3A352E; val dark = 0x17120F; val out = 0.28
+                    // APP-299: its sides are the long lozenge of the first tanks, the track running round them: inside the solids that block sight
+                    val round = listOf(-len + 0.9 to 0.03, len - 1.4 to 0.03, len + 0.2 to 1.9, len + 0.2 to 3.7, len - 0.6 to 4.9, -len + 0.7 to 4.9, -len + 0.05 to 4.1, -len + 0.05 to 1.5)
                     for (s in listOf(-1.0, 1.0)) {
-                        // the links stand proud of the track frames
-                        var a = -len + 0.7
-                        while (a < len - 0.6) { box(a, a + 0.22, 4.3, 4.98, s * (wid + out - 0.02), s * (wid + out + 0.07), 0x3A352E); box(a + 0.3, a + 0.52, 0.0, 0.8, s * (wid + out - 0.02), s * (wid + out + 0.07), 0x3A352E); a += 0.7 }
-                        if (s > 0) { box(0.4, 2.2, 1.6, 3.3, s * (wid + out), s * (wid + out + 0.03), 0x17120F); box(0.2, 2.4, 3.3, 3.5, s * (wid + out), s * (wid + out + 0.1), rust) }                // where the sponson on the ladder's side was torn off
+                        plate(s * (wid - 0.02), s * (wid + out - 0.05), track, round)
+                        plate(s * wid, s * (wid + out), steel, round.map { (a, h) -> a * 0.93 + 0.01 to 2.46 + (h - 2.46) * 0.84 })
+                        for (i in round.indices) { val (a, h) = round[i]; val (b, k) = round[(i + 1) % round.size]; val l = kotlin.math.hypot(b - a, k - h); val u = (b - a) / l; val v = (k - h) / l; var t = 0.14
+                            while (t < l - 0.1) { val x = a + u * t; val y = h + v * t; plate(s * (wid + 0.02), s * (wid + out - 0.01), link, listOf(x - u * 0.13 - v * 0.05 to y - v * 0.13 + u * 0.05, x + u * 0.13 - v * 0.05 to y + v * 0.13 + u * 0.05, x + u * 0.13 + v * 0.03 to y + v * 0.13 - u * 0.03, x - u * 0.13 + v * 0.03 to y - v * 0.13 - u * 0.03)); t += 0.52 } }
+                        wheel(len - 0.75, 2.75, s * (wid + out), 0.5, 0.1, s, track, rust); wheel(-len + 0.85, 2.75, s * (wid + out), 0.42, 0.1, s, track, rust)      // the wheels that drive it
+                        for (k in 0..5) wheel(-len + 1.5 + k * (2 * len - 3.4) / 5, 0.78, s * (wid + out), 0.17, 0.08, s, link, rust)
+                        plate(s * (wid - 0.7), s * (wid - 0.03), track, listOf(len - 0.02 to 2.0, len + 0.3 to 2.4, len + 0.3 to 3.9, len - 0.02 to 4.3))             // the horns of its nose
+                        for (k in 0..3) box(len + 0.28, len + 0.34, 2.45 + k * 0.38, 2.63 + k * 0.38, s * (wid - 0.66), s * (wid - 0.07), link)
                     }
-                    solids(board, f) { if (it == SolidPart.Kind.STEEL) steel else if (it == SolidPart.Kind.RUST) rust else track }      // its track frames, the horns of its nose, the sponson and its gun, the broken track hanging from the tail
-                    box(-1.2, 0.2, 5.0, 5.05, -0.9, 0.7, rust); box(1.4, 2.4, 5.0, 5.04, -0.5, 0.5, 0x1C1814)      // plates and an open hatch on the roof
+                    // the sponson on one side with its gun; the other was torn off
+                    slice(1.5, 3.4, rust, listOf(-0.9 to -wid - out, 1.3 to -wid - out, 1.3 to -wid - 0.5, 1.0 to -wid - 0.72, -0.5 to -wid - 0.72, -0.9 to -wid - 0.45)); box(0.95, 1.33, 2.1, 2.78, -wid - 0.66, -wid - 0.34, steel)
+                    rod(1.25, 2.44, -wid - 0.51, 2.55, 2.44, -wid - 0.51, 0.13, 0.095, steel); rod(2.5, 2.44, -wid - 0.51, 2.7, 2.44, -wid - 0.51, 0.13, 0.13, track)
+                    box(0.4, 2.2, 1.6, 3.3, wid + out, wid + out + 0.03, dark); box(0.2, 2.4, 3.3, 3.5, wid + out, wid + out + 0.1, rust); rod(0.5, 1.56, wid + out + 0.02, 0.9, 1.5, wid + out + 0.12, 0.05, 0.02, rust, 5); rod(1.7, 1.56, wid + out + 0.02, 1.5, 1.42, wid + out + 0.14, 0.05, 0.02, rust, 5)
+                    solids(board, f) { if (it == SolidPart.Kind.TAIL) track else null }                      // the broken track hanging from the tail
                     for (k in 0..5) box(-len - 0.2, -len - 0.12, 0.5 + k * 0.75, 0.62 + k * 0.75, -0.98, -0.02, 0x4A4038)
+                    // its nose: the driver's plate with two slits, a lower plate, rivets; on the roof plates and an open hatch
+                    box(len, len + 0.06, 3.5, 4.7, -0.95, 0.95, plate); for (c in listOf(-0.5, 0.5)) { box(len + 0.06, len + 0.08, 4.1, 4.22, c - 0.28, c + 0.28, dark); box(len + 0.06, len + 0.1, 4.28, 4.34, c - 0.32, c + 0.32, rust) }
+                    box(len, len + 0.05, 1.3, 3.2, -0.8, 0.8, plate); for (c in listOf(-0.7, 0.7)) for (k in 0..3) box(len + 0.05, len + 0.08, 1.42 + k * 0.5, 1.5 + k * 0.5, c - 0.04, c + 0.04, rust)
+                    box(-1.2, 0.2, 5.0, 5.05, -0.9, 0.7, rust); box(1.4, 2.4, 5.0, 5.04, -0.5, 0.5, 0x1C1814); for (c in listOf(-0.54, 0.54)) box(1.36, 2.44, 5.0, 5.07, c - 0.04, c + 0.04, plate)
                 }
                 Dress.SPOIL -> made(Surface.EARTH_SIDE, 0x4A3E30) {
                     solids(board, f) { if (it == SolidPart.Kind.EARTH) 0x4A3E30 else if (it == SolidPart.Kind.BANK) 0x54462F else 0x6A4C2C }     // the last a pit prop thrown out with the earth
@@ -336,12 +379,11 @@ class WholePiece private constructor(
                 }
                 Dress.SHRINE -> {
                     // a wooden shrine under a pitched roof, a great shell standing in it
-                    val shell = setOf(LandmarkShape.Tone.SHELL, LandmarkShape.Tone.SHELL_TOP)
                     made(Surface.PLANKS, 0x7A5A34, ground) { solids(shape) { when (it) { LandmarkShape.Tone.OAK -> 0x5E4A32; LandmarkShape.Tone.BOARD -> 0x6E5638; LandmarkShape.Tone.SEAT -> 0x7A6040; else -> null } } }
                     made(Surface.ROOFTILES, 0x74432F, ground) { solids(shape) { if (it == LandmarkShape.Tone.TILE) 0x74432F else null } }
                     made(Surface.METAL, 0x4A4A3A, ground) {
-                        solids(shape) { if (it !in shell) null else if (it == LandmarkShape.Tone.SHELL) 0x5A5E4C else 0x6A6E58 }
-                        drum(0.0, 0.0, 0.31, 0.72, 0.82, 0xA08040); box(len + 0.05, len + 0.1, 2.2, 2.75, -0.04, 0.04, 0x8E8A7E); box(len + 0.05, len + 0.1, 2.5, 2.58, -0.16, 0.16, 0x8E8A7E)
+                        rod(0.0, 0.6, 0.0, 0.0, 1.35, 0.0, 0.3, 0.3, 0x5A5E4C); rod(0.0, 1.35, 0.0, 0.0, 1.6, 0.0, 0.3, 0.2, 0x6A6E58); rod(0.0, 1.6, 0.0, 0.0, 1.72, 0.0, 0.2, 0.07, 0x6A6E58)      // a great shell, its nose up
+                        rod(0.0, 0.72, 0.0, 0.0, 0.82, 0.0, 0.325, 0.325, 0xA08040); box(len + 0.05, len + 0.1, 2.2, 2.75, -0.04, 0.04, 0x8E8A7E); box(len + 0.05, len + 0.1, 2.5, 2.58, -0.16, 0.16, 0x8E8A7E)
                     }
                 }
                 // APP-299: two silos or one, of riveted plates; a pipe and a ladder up each
@@ -395,9 +437,38 @@ class WholePiece private constructor(
             val stone = 0xA49E92; val y = TableMeshes.PLINTH
             val pen = Pen(shape.cells, shape.quarter, board.groundAt(shape.cells.first()).toDouble())
             with(pen) {
-                solids(shape) { when (it) { LandmarkShape.Tone.DARK -> 0x8A8478; LandmarkShape.Tone.WING -> 0xB0AA9E; else -> stone } }
-                if (figure == StatueFigure.SAINT) across(-0.2, -0.34, 0.34, 0.06, y + 1.85, listOf(y + 2.3, y + 2.45, y + 2.3), 0xB8B09C)     // the halo behind the head
-                if (figure == StatueFigure.HORSEMAN) box(0.0, 0.85, y + 1.9, y + 1.98, 0.2, 0.26, 0xB8B09C)                                 // a raised sword
+                val dark = 0x8A8478; val pale = 0xB0AA9E
+                // APP-299: round limbs and folds, inside the solids that block sight ([LandmarkShape]) but for thin trim
+                if (figure == StatueFigure.HORSEMAN) {
+                    rod(-0.82, y + 1.08, 0.0, -0.45, y + 1.1, 0.0, 0.17, 0.27, stone); rod(-0.45, y + 1.1, 0.0, 0.35, y + 1.05, 0.0, 0.27, 0.25, stone); rod(0.35, y + 1.05, 0.0, 0.8, y + 1.2, 0.0, 0.25, 0.18, stone)      // the barrel of the horse
+                    rod(0.62, y + 1.2, 0.0, 0.96, y + 1.84, 0.0, 0.18, 0.11, stone); rod(0.88, y + 1.94, 0.0, 1.25, y + 1.8, 0.0, 0.12, 0.07, stone, 8)                             // neck and head
+                    for (c in listOf(-0.07, 0.07)) rod(0.9, y + 1.98, c, 0.88, y + 2.1, c, 0.035, 0.01, stone, 5)
+                    plate(-0.03, 0.03, dark, listOf(0.48 to y + 1.28, 0.62 to y + 1.28, 0.86 to y + 1.92, 0.76 to y + 1.96, 0.5 to y + 1.5))                                    // its mane
+                    for ((a, c) in listOf(-0.62 to -0.17, -0.7 to 0.17, 0.52 to 0.17)) { rod(a, y + 1.0, c, a + 0.06, y + 0.5, c, 0.1, 0.055, dark, 8); rod(a + 0.06, y + 0.5, c, a, y + 0.1, c, 0.055, 0.05, dark, 8); rod(a, y + 0.1, c, a + 0.02, y, c, 0.06, 0.08, dark, 8) }
+                    rod(0.55, y + 1.0, -0.17, 0.85, y + 0.72, -0.17, 0.1, 0.055, dark, 8); rod(0.85, y + 0.72, -0.17, 0.72, y + 0.4, -0.17, 0.055, 0.06, dark, 8)               // one hoof raised
+                    rod(-0.8, y + 1.15, 0.0, -1.0, y + 0.95, 0.0, 0.07, 0.07, dark, 6); rod(-1.0, y + 0.95, 0.0, -1.0, y + 0.45, 0.0, 0.07, 0.02, dark, 6)                      // its tail
+                    for (s in listOf(-1.0, 1.0)) { rod(-0.05, y + 1.35, s * 0.14, 0.18, y + 1.05, s * 0.3, 0.1, 0.07, dark, 8); rod(0.18, y + 1.05, s * 0.3, 0.1, y + 0.72, s * 0.32, 0.07, 0.05, dark, 8) }
+                    rod(-0.05, y + 1.3, 0.0, -0.05, y + 1.75, 0.0, 0.17, 0.2, dark); rod(-0.05, y + 1.75, 0.0, -0.05, y + 1.98, 0.0, 0.2, 0.08, dark); ball(-0.03, y + 2.14, 0.0, 0.13, stone); rod(-0.03, y + 2.18, 0.0, -0.03, y + 2.38, 0.0, 0.15, 0.03, dark, 8)
+                    leaf(-0.32, -0.25, pale, listOf(-0.16 to y + 1.85, 0.16 to y + 1.85, 0.24 to y + 1.38, -0.24 to y + 1.38))                                                     // his cloak
+                    rod(0.0, y + 1.72, 0.18, 0.28, y + 1.9, 0.25, 0.07, 0.05, dark, 8); rod(0.0, y + 1.72, -0.18, 0.4, y + 1.5, -0.1, 0.07, 0.04, dark, 8)
+                    rod(0.24, y + 1.84, 0.25, 0.3, y + 1.98, 0.25, 0.03, 0.03, pale, 6); rod(0.28, y + 1.92, 0.25, 0.85, y + 2.2, 0.25, 0.035, 0.008, pale, 4)                  // a raised sword
+                } else {
+                    val saint = figure == StatueFigure.SAINT; val k = if (saint) 1.0 else 0.88; val waist = if (saint) 0.95 else 1.0; val neck = 1.8
+                    rod(0.0, y, 0.0, 0.0, y + 0.12, 0.0, 0.41 * k, 0.41 * k, dark); rod(0.0, y + 0.12, 0.0, 0.0, y + waist, 0.0, 0.4 * k, 0.26 * k, dark)                        // the robe and its folds
+                    for (i in 0..6) { val t = 2 * kotlin.math.PI * (i + 0.5) / 7; val (ca, sa) = kotlin.math.cos(t) to kotlin.math.sin(t); rod(ca * 0.355 * k, y + 0.02, sa * 0.355 * k, ca * 0.22 * k, y + waist, sa * 0.22 * k, 0.07, 0.035, stone, 5) }
+                    rod(0.0, y + waist, 0.0, 0.0, y + waist + 0.07, 0.0, 0.28 * k, 0.28 * k, pale); rod(0.0, y + waist + 0.07, 0.0, 0.0, y + 1.6, 0.0, 0.25 * k, 0.3 * k, stone); rod(0.0, y + 1.6, 0.0, 0.0, y + neck, 0.0, 0.3 * k, 0.11, stone)
+                    rod(0.0, y + neck - 0.02, 0.0, 0.0, y + neck + 0.08, 0.0, 0.08, 0.08, stone, 8); ball(0.02, y + neck + 0.2, 0.0, 0.145, stone, 10)
+                    rod(-0.05, y + neck + 0.06, 0.0, -0.05, y + neck + 0.3, 0.0, 0.17, 0.12, dark, 10)                                                                       // hair or hood
+                    for (s in listOf(-1.0, 1.0)) { rod(0.0, y + 1.62, s * 0.27 * k, 0.16, y + 1.28, s * 0.3 * k, 0.1, 0.085, stone, 8); rod(0.16, y + 1.28, s * 0.3 * k, 0.36, y + 1.5, s * 0.04, 0.085, 0.05, stone, 8) }     // arms folded in prayer
+                    rod(0.35, y + 1.46, 0.0, 0.37, y + 1.68, 0.0, 0.06, 0.02, stone, 6)
+                    if (saint) { rod(-0.2, y + 2.05, 0.0, -0.16, y + 2.05, 0.0, 0.34, 0.34, 0xB8B09C, 16); rod(-0.16, y + 2.05, 0.0, -0.14, y + 2.05, 0.0, 0.27, 0.27, stone, 16) }    // the halo behind the head
+                    else {
+                        // the wings behind the shoulders, feather over feather, rising outward; the right one snapped off short
+                        fun feather(i: Int, s: Double, c: Double, h: Double) = leaf(-0.21 - 0.022 * i, -0.19 - 0.022 * i, if (i % 2 == 0) pale else stone, listOf(s * 0.1 to y + 1.62 - 0.05 * i, s * 0.1 to y + 1.38 - 0.05 * i, s * (c - 0.06) to y + h - 0.16, s * c to y + h, s * (c - 0.14) to y + h + 0.04))
+                        listOf(0.9 to 2.55, 0.95 to 2.25, 0.92 to 1.95, 0.84 to 1.66, 0.7 to 1.4, 0.5 to 1.18).forEachIndexed { i, (c, h) -> feather(i, -1.0, c, h) }
+                        listOf(0.5 to 1.86, 0.42 to 1.7, 0.48 to 1.5, 0.4 to 1.25).forEachIndexed { i, (c, h) -> feather(i, 1.0, c, h) }
+                    }
+                }
             }
             return pen.piece(shape.cells, Surface.STATUE, stone, onPlinth = true)
         }

@@ -4,11 +4,13 @@ import tc.engine.play.WholePiece.Box
 import tc.engine.play.WholePiece.Drum
 import tc.engine.play.WholePiece.Part
 import tc.engine.play.WholePiece.Slab
+import tc.engine.play.WholePiece.Wheel
 import tc.engine.sim.Board
 import tc.engine.sim.Dress
 import tc.engine.sim.FeatureKind
 import tc.engine.sim.Look
 import tc.engine.sim.Maps
+import tc.engine.sim.ObstaclePart
 import tc.engine.sim.Pavement
 import tc.engine.sim.Pos
 import tc.engine.sim.RuinKind
@@ -111,12 +113,8 @@ internal object TableScatter {
         fun post(of: MutableList<Part>, a: Double, c: Double, w: Double, y0: Double, y1: Double, rgb: Int) = beam(if (of === wood) posts else of, a - w / 2, c, a + w / 2, c, w, y0, listOf(y1, y1 - w * 0.3), rgb)
         fun drum(of: MutableList<Part>, a: Double, c: Double, r: Double, y0: Double, y1: Double, rgb: Int) { of += Drum(px(a, c), pz(a, c), r, y + y0, y + y1, rgb) }
         fun crate(a: Double, c: Double, w: Double, d: Double, y0: Double, h: Double, rgb: Int) { beam(wood, a - w / 2, c, a + w / 2, c, d, y0, listOf(y0 + h, y0 + h * 0.96), rgb); beam(wood, a - w / 2 - 0.015, c, a + w / 2 + 0.015, c, d + 0.03, y0 + h * 0.38, listOf(y0 + h * 0.56, y0 + h * 0.54), 0x4E3B27) }
-        /** A spoked wheel lying against something: its rim as four beams leaning from [y0], drawn as a flat ring of parts. */
-        fun wheel(a: Double, c: Double, r: Double, lean: Double) {
-            for (k in listOf(-1.0, 1.0)) { beam(wood, a - r * 0.5, c + lean, a + r * 0.5, c + lean, 0.06, if (k < 0) 0.0 else r * 1.7, listOf(if (k < 0) r * 0.3 else r * 2, if (k < 0) r * 0.3 else r * 2), 0x4A3A28); beam(wood, a + k * r * 0.95 - 0.06, c + lean, a + k * r * 0.95 + 0.06, c + lean, 0.06, r * 0.5, listOf(r * 1.5, r * 1.5), 0x4A3A28)
-                beam(wood, a + k * r * 0.5, c + lean, a + k * r * 0.9, c + lean, 0.06, 0.0, listOf(r * 0.3, r * 0.62), 0x4A3A28, r * 0.3); beam(wood, a + k * r * 0.5, c + lean, a + k * r * 0.9, c + lean, 0.06, 0.0, listOf(r * 2, r * 1.6), 0x4A3A28, r * 0.3) }
-            beam(wood, a - r * 0.85, c + lean, a + r * 0.85, c + lean, 0.04, r * 0.94, listOf(r * 1.08, r * 1.08), 0x5E4A32); beam(wood, a - 0.03, c + lean, a + 0.03, c + lean, 0.04, 0.05, listOf(r * 1.9, r * 1.9), 0x5E4A32)
-        }
+        /** A spoked wheel on edge against something, [lean] beside the middle. */
+        fun wheel(a: Double, c: Double, r: Double, lean: Double) { wood += Wheel(ObstaclePart.Wheel(px(a, c + lean), y + r, pz(a, c + lean), -v, 0.0, u, r, 0.07, 0, 0, true), 0x4A3A28, 0x5E4A32) }
         /** SCENARIOS-33: a trunk or a suitcase, two straps round it. */
         fun chest(a: Double, c: Double, w: Double, d: Double, y0: Double, h: Double, rgb: Int) { beam(cloth, a - w / 2, c, a + w / 2, c, d, y0, listOf(y0 + h, y0 + h), rgb); for (s in listOf(-0.3, 0.3)) beam(iron, a + s * w - 0.02, c, a + s * w + 0.02, c, d + 0.03, y0, listOf(y0 + h + 0.012, y0 + h + 0.012), 0x8A7440) }
         /** A light iron chair, its back away from the side [s] it faces. */

@@ -348,11 +348,25 @@ class ObstacleShapes private constructor(private val b: Board) {
                 }
                 // olive ammunition boxes, one on another, their lids askew
                 Look.AMMO -> { tilted(-0.4, 0.3, -0.3, 0.05, g, g + oh * 0.55, 0.75, 0); tilted(-0.3, 0.38, 0.08, 0.4, g, g + oh, 0.8, 1) }
-                // brass shell cases, two upright (domed noses up to the full height), one on its side
-                Look.SHELLS -> { drum(-0.2, -0.15, 0.12, g, g + oh - 0.048, 0); drum(0.05, -0.22, 0.1, g, g + oh * 0.8, 1); slab(ns, -0.2, 0.3, 0.25, 0.18, g, listOf(g + 0.22, g + 0.16), 2) }
+                // APP-299: brass cases with their shells in them, two upright, noses up to the full height, one on its side
+                Look.SHELLS -> {
+                    fun shell(a0: Double, y0: Double, c0: Double, a1: Double, y1: Double, c1: Double, r: Double, brass: Int) {
+                        val p = Corner(x + s * a0, y0, z + s * c0); val q = Corner(x + s * a1, y1, z + s * c1); val l = sqrt((q.x - p.x) * (q.x - p.x) + (q.y - p.y) * (q.y - p.y) + (q.z - p.z) * (q.z - p.z)); val u = Corner((q.x - p.x) / l, (q.y - p.y) / l, (q.z - p.z) / l)
+                        fun ring(k: Double, r: Double) = ObstaclePart.Wheel.ring(Corner(p.x + (q.x - p.x) * k, p.y + (q.y - p.y) * k, p.z + (q.z - p.z) * k), u, r, 10)
+                        // the end of each that would show as a flat ring is left open, inside the next one
+                        out += ObstaclePart.Prism(ring(0.6, r * 0.8), ring(0.0, r), brass, bare = true); out += ObstaclePart.Prism(ring(0.8, r * 0.74), ring(0.0, r * 0.76), 3, bare = true); out += ObstaclePart.Prism(ring(0.8, r * 0.74), ring(1.0, 1e-4), 3, bare = true)
+                    }
+                    shell(-0.2, g, -0.15, -0.2, g + oh, -0.15, 0.13, 0); shell(0.08, g, -0.22, 0.08, g + oh * 0.84, -0.22, 0.11, 1)
+                    if (ns) shell(0.25, g + 0.1, -0.2, 0.25, g + 0.1, 0.34, 0.1, 2) else shell(-0.2, g + 0.1, 0.25, 0.34, g + 0.1, 0.25, 0.1, 2)
+                }
                 // a fragment of a wreck on a bare cell (a placed piece is one thing, [wholes]): torn plates leaning on each other
                 Look.TANK, Look.TRUCK, Look.GUN, Look.WAGON, Look.BOILER -> { tilted(-0.4, 0.1, -0.35, 0.3, g, g + oh, 0.6, 0); tilted(-0.05, 0.42, -0.1, 0.4, g, g + oh * 0.6, 0.5, 1) }
-                Look.PILLAR -> tilted(-0.28, 0.28, -0.28, 0.28, g, g + oh, 0.85)      // snapped off at a slant
+                Look.PILLAR -> {
+                    // a round column on its foot, snapped off at a slant
+                    fun ring(r: Double, y: Double, slant: Double = 0.0) = List(12) { i -> val t = 2 * PI * i / 12; Corner(x + s * r * cos(t), y - slant * (1 - cos(t)) / 2, z + s * r * sin(t)) }
+                    val foot = minOf(0.24, oh * 0.2); out += ObstaclePart.Prism(ring(0.27, g + foot), ring(0.38, g), 0, bare = true)
+                    out += ObstaclePart.Prism(ring(0.27, g), ring(0.27, g + oh, oh.coerceAtMost(2.0) * 0.15), 0)
+                }
                 Look.TRUNK -> if (b.setting != Setting.PLAIN) shattered(oh) else {
                     // the trunk, split at the top into splinters of uneven length, on the stubs of its roots
                     drum(0.0, 0.0, 0.3, g, g + oh * 0.55, 0); drum(0.02, -0.02, 0.24, g + oh * 0.5, g + oh * 0.74, 1)

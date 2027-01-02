@@ -97,8 +97,7 @@ class PieceShapeTest {
         }
         wrong.values.removeIf { it.isEmpty() }
         System.getenv("PIECE_WRONG")?.let { f -> java.io.File(f).writeText(wrong.entries.joinToString("\n") { (k, v) -> "$k: ${v.size}\n" + v.take(12).joinToString("\n") { "   $it" } }) }
-        assertEquals(emptyMap(), wrong.filterKeys { it !in LATER }.mapValues { (_, v) -> v.take(5) })
-        assertEquals(emptySet(), LATER - wrong.keys, "these are right now: take them off the list")
+        assertEquals(emptyMap(), wrong.mapValues { (_, v) -> v.take(5) })
     }
 
     @Test fun theSolidPartsOfAPieceStayInItsCellsAndUnderItsHeight() {
@@ -132,10 +131,5 @@ class PieceShapeTest {
             assertTrue(n <= 3000, "$id: $n triangles"); said += "$id $n"
         }
         System.getenv("PIECE_WRONG")?.let { f -> java.io.File(f + ".count").writeText(said.joinToString("\n")) }
-    }
-
-    private companion object {
-        /** What the second part of APP-299 redraws. */
-        val LATER = setOf("armoured-train", "battlefield-piece", "felled-tree", "landship", "quay-crane", "railway-wagon", "statue-angel")
     }
 }

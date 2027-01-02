@@ -572,12 +572,12 @@ object TableMeshes {
         fun slab(k: ObstaclePart.Slab, rgb: Int) = if (k.box) box(k.x0, k.x1, k.y0, k.tops[0], k.z0 - k.thick / 2, k.z0 + k.thick / 2, rgb) else slab(k.x0, k.z0, k.x1, k.z1, k.thick, k.y0, k.tops, rgb, k.deep)
 
         /** APP-299: a solid between two outlines of as many corners ([ObstaclePart.Prism]), each face as light as it looks up. */
-        fun prism(near: List<Corner>, far: List<Corner>, rgb: Int, bare: Boolean = false) {
+        fun prism(near: List<Corner>, far: List<Corner>, rgb: Int, bare: Boolean = false, /** Neither end is drawn: a band round something. */ band: Boolean = false) {
             hulls += FloatArray(6 * near.size) { i -> val k = if (i < 3 * near.size) near[i / 3] else far[i / 3 - near.size]; (if (i % 3 == 0) k.x else if (i % 3 == 1) k.y else k.z).toFloat() }
             val a = near.map { V3(it.x, it.y, it.z) }; val b = far.map { V3(it.x, it.y, it.z) }
             val mid = (a + b).reduce { p, q -> p + q } * (0.5 / a.size)
             for (i in a.indices) { val j = (i + 1) % a.size; side(listOf(a[i], a[j], b[j], b[i]), mid, rgb) }
-            if (!bare) side(a, mid, rgb); side(b, mid, rgb)
+            if (!bare && !band) side(a, mid, rgb); if (!band) side(b, mid, rgb)
         }
         /** One flat face of a solid about [mid], in pairs of triangles. */
         private fun side(f: List<V3>, mid: V3, rgb: Int, k: Double = 1.0) {
@@ -1387,6 +1387,45 @@ object TableMeshes {
     /** The next cell of the same line, `dx`, `dy` from [p] ([Board.lineGoesOn]). */
     private fun mate(board: Board, p: Pos, dx: Int, dy: Int): Boolean = board.lineGoesOn(p, dx, dy)
 
+    /** APP-299: a stone [r] wide at ([x], [z]), [h] high: worn round its foot, flat and aslant on top, no two alike ([salt]); that of the number [level] is level, for a model stands on the heap. */
+    private fun boulder(b: Builder, p: Pos, salt: Int, level: Int, x: Double, z: Double, r: Double, g: Double, h: Double, rgb: Int) {
+        val turn = 6.28 * hash(p, salt); val long = 1.0; val short = 0.78 + 0.2 * hash(p, salt + 1); val tip = if (salt == level) 0.0 else 0.08 + 0.1 * hash(p, salt + 2); val way = 6.28 * hash(p, salt + 3)
+        // corners of one oval, so that it bulges everywhere
+        val at = List(7) { i -> (6.28319 * (i + 0.6 * hash(p, salt + 4 + i % 5)) / 7).let { t -> val u = cos(t) * long; val v = sin(t) * short; (u * cos(turn) - v * sin(turn)) to (u * sin(turn) + v * cos(turn)) } }
+        fun ring(k: Double, y: Double) = at.map { (u, v) -> Corner(x + u * r * k, g + y - tip * k / 0.62 * h * (1 - (u * cos(way) + v * sin(way))) / 2, z + v * r * k) }
+        val waist = ring(1.0, h * 0.42); b.prism(ring(0.9, 0.0), waist, rgb, band = true); b.prism(waist, ring(0.62, h), shaded(rgb, 1.06), bare = true)
+    }
+
+    /** APP-299: the battens of a stack of crates drawn as the block [k]: a frame round each crate and a bar aslant over it. Small trim, drawn only. */
+    private fun battens(b: Builder, k: ObstaclePart.Slab, rgb: Int) {
+        val n = maxOf(1, ((k.tops.min() - k.y0) / 0.75).toInt()); val x0 = minOf(k.x0, k.x1); val x1 = maxOf(k.x0, k.x1); val z0 = k.z0 - k.thick / 2; val z1 = k.z0 + k.thick / 2; val out = 0.012; val w = 0.075
+        val t0 = if (k.x0 <= k.x1) k.tops.first() else k.tops.last(); val t1 = if (k.x0 <= k.x1) k.tops.last() else k.tops.first()
+        for (i in 0 until n) {
+            fun y(at: Double, top: Double) = k.y0 + (top - k.y0) * (i + at) / n
+            fun strip(x: Double, xx: Double, z: Double, zz: Double, a: Double, c: Double, lid: Boolean) { val of = listOf(Corner(x, y(a, t0), z), Corner(xx, y(a, t1), z), Corner(xx, y(a, t1), zz), Corner(x, y(a, t0), zz))
+                b.prism(of, listOf(Corner(x, y(c, t0), z), Corner(xx, y(c, t1), z), Corner(xx, y(c, t1), zz), Corner(x, y(c, t0), zz)), rgb, bare = true, band = !lid) }
+            strip(x0 - out, x1 + out, z0 - out, z1 + out, 0.02, 0.1, false); strip(x0 - out, x1 + out, z0 - out, z1 + out, 0.88, if (i == n - 1) 0.99 else 0.97, i == n - 1)
+            for (z in listOf(z0 - out to z0, z1 to z1 + out)) for (x in listOf(x0 to x0 + w, x1 - w to x1)) { val a = (x.first - x0) / (x1 - x0); val t = t0 + (t1 - t0) * a; fun end(h: Double) = listOf(Corner(x.first, h, z.first), Corner(x.second, h, z.first), Corner(x.second, h, z.second), Corner(x.first, h, z.second))
+                b.prism(end(y(0.1, t)), end(y(0.88, t)), rgb, band = true) }
+            for ((z, zz) in listOf(z0 - out * 0.7 to z0, z1 to z1 + out * 0.7)) { val l = x0 + w; val r = x1 - w
+                b.prism(listOf(Corner(l, y(0.1, t0), z), Corner(l, y(0.22, t0), z), Corner(r, y(0.88, t1), z), Corner(r, y(0.76, t1), z)), listOf(Corner(l, y(0.1, t0), zz), Corner(l, y(0.22, t0), zz), Corner(r, y(0.88, t1), zz), Corner(r, y(0.76, t1), zz)), shaded(rgb, 1.1)) }
+        }
+    }
+
+    /** APP-299: the lids of the ammunition boxes stacked in the block [k], with a catch at the front and a rope handle at each end. Small trim, drawn only. */
+    private fun lid(b: Builder, k: ObstaclePart.Slab) {
+        val n = maxOf(1, ((k.tops.min() - k.y0) / 0.55).toInt()); val x0 = minOf(k.x0, k.x1); val x1 = maxOf(k.x0, k.x1); val z0 = k.z0 - k.thick / 2; val z1 = k.z0 + k.thick / 2; val out = 0.012
+        val t0 = if (k.x0 <= k.x1) k.tops.first() else k.tops.last(); val t1 = if (k.x0 <= k.x1) k.tops.last() else k.tops.first()
+        for (i in 0 until n) {
+            fun y(at: Double, top: Double) = k.y0 + (top - k.y0) * (i + at) / n
+            fun rim(at: Double) = listOf(Corner(x0 - out, y(at, t0), z0 - out), Corner(x1 + out, y(at, t1), z0 - out), Corner(x1 + out, y(at, t1), z1 + out), Corner(x0 - out, y(at, t0), z1 + out))
+            fun stud(x: Double, xx: Double, z: Double, zz: Double, lo: Double, hi: Double, rgb: Int) { val of = listOf(x to lo, xx to lo, xx to hi, x to hi); b.prism(of.map { (x, h) -> Corner(x, h, z) }, of.map { (x, h) -> Corner(x, h - 0.01, zz) }, rgb, bare = true) }
+            b.prism(rim(0.74), rim(if (i == n - 1) 0.99 else 0.95), 0x3E4A2E, bare = true, band = i < n - 1); val m = (t0 + t1) / 2; val x = (x0 + x1) / 2
+            for (d in listOf(-0.16, 0.16)) for ((z, zz) in listOf(z0 to z0 - 0.03, z1 to z1 + 0.03)) stud(x + d - 0.03, x + d + 0.03, z, zz, y(0.56, m), y(0.84, m), 0x8A8468)
+            for ((e, t) in listOf(-1.0 to t0, 1.0 to t1)) { val at = if (e < 0) x0 else x1; val of = listOf(k.z0 - 0.09 to 0.42, k.z0 + 0.09 to 0.42, k.z0 + 0.09 to 0.52, k.z0 - 0.09 to 0.52); b.prism(of.map { (z, h) -> Corner(at, y(h, t), z) }, of.map { (z, h) -> Corner(at + e * 0.04, y(h - 0.03, t), z) }, 0x8A7A54, bare = true) }
+        }
+    }
+
     /** The prop on a cover or sight-blocking cell, by its look; `g` is the ground under it and `oh` its height. */
     private fun prop(b: Builder, board: Board, p: Pos, g: Double, oh: Double) {
         val x0 = p.x.toDouble(); val z0 = p.y.toDouble()
@@ -1401,17 +1440,19 @@ object TableMeshes {
             is ObstaclePart.Prism -> b.prism(k.near, k.far, rgb[k.n], k.bare); is ObstaclePart.Wheel -> b.wheel(k, rgb[k.n], rgb[k.hub])
             is ObstaclePart.Trunk -> trunk(b, k); is ObstaclePart.Wall -> error("a ruin's")
         } }
+        val slabs = if (look == Look.CRATES || look == Look.AMMO || look == Look.TANK_TRAP) board.obstacleShapes.of(p).filterIsInstance<ObstaclePart.Slab>() else emptyList()
         when (look) {
             Look.BARREL -> shape(0x7A4A2C, 0x6B3A22, 0x4F5A4A, 0x6B3A22)
-            Look.CRATES -> shape(0x7A5A34, 0x8A6A3E)
+            Look.CRATES -> { shape(0x7A5A34, 0x8A6A3E); for (k in slabs) battens(b, k, 0x5A4226) }
             Look.CRATE_STACK -> {
                 b.box(cx - 0.42, cx + 0.42, g, g + oh * 0.5, cz - 0.42, cz + 0.42, 0x7A5A34)
                 b.box(cx - 0.42, cx + 0.42, g + oh * 0.5, g + oh, cz - 0.42, cz + 0.42, 0x8A6A3E) // flat top over the whole cell: models stand on it (MOVE-7)
+                battens(b, ObstaclePart.Slab(cx - 0.42, cz, cx + 0.42, cz, 0.84, g, listOf(g + oh, g + oh), 0), 0x5A4226)
             }
             Look.ROCKS -> {
-                b.box(cx - 0.42, cx + 0.05, g, g + oh * (0.7 + 0.3 * j), cz - 0.35, cz + 0.1, 0x6A655C)
-                b.box(cx - 0.05, cx + 0.4, g, g + oh * 0.6, cz - 0.05, cz + 0.42, 0x5A564F)
-                b.box(cx + 0.05, cx + 0.35, g, g + oh * 0.35, cz - 0.4, cz - 0.15, 0x77716A)
+                val s = if (j > 0.5) 1 else -1
+                boulder(b, p, 10, 10, cx - s * 0.15, cz - 0.14, 0.32, g, oh * (0.7 + 0.3 * j), 0x6A655C); boulder(b, p, 20, 10, cx + s * 0.19, cz + 0.17, 0.28, g, oh * 0.6, 0x5A564F)
+                boulder(b, p, 30, 10, cx + s * 0.27, cz - 0.27, 0.19, g, oh * 0.35, 0x77716A); boulder(b, p, 40, 10, cx - s * 0.26, cz + 0.29, 0.17, g, oh * 0.22, 0x6A655C)
             }
             Look.DEBRIS -> if (board.featureAt(p)?.dress == Dress.CRATER && board.setting == Setting.CHALK) upheaval(b, TableLook.of(board)!!, p, g, oh)
             else if (TableLook.of(board) != null) {
@@ -1422,8 +1463,9 @@ object TableMeshes {
                 // SCENARIOS-34: the slice under low decks goes through the heap too (APP-246)
                 if (j <= 0.5) b.solid(cx, z0 + 0.12 + at, cx, z0 + 0.88 + at, 0.66, g, g, g + oh, g + oh) else b.solid(x0 + 0.12 + at, cz, x0 + 0.88 + at, cz, 0.66, g, g, g + oh, g + oh)
             } else {
-                b.box(cx - 0.45, cx + 0.1, g, g + oh * 0.5, cz - 0.2, cz + 0.4, 0x4A4038)
-                b.box(cx - 0.1, cx + 0.45, g, g + oh, cz - 0.42, cz + 0.05, 0x5E5246)
+                val s = if (j > 0.5) 1 else -1
+                boulder(b, p, 10, 20, cx - s * 0.17, cz + 0.1, 0.32, g, oh * 0.55, 0x4A4038); boulder(b, p, 20, 20, cx + s * 0.13, cz - 0.15, 0.34, g, oh, 0x5E5246)
+                boulder(b, p, 30, 20, cx + s * 0.28, cz + 0.28, 0.2, g, oh * 0.28, 0x6A5E50); boulder(b, p, 40, 20, cx - s * 0.32, cz - 0.31, 0.16, g, oh * 0.2, 0x5E5246)
             }
             Look.HEDGE -> shape(0x2F4424)
             Look.SANDBAGS -> shape(0x9A8862)
@@ -1436,12 +1478,16 @@ object TableMeshes {
             Look.BUNKS -> shape(0x5E4428, 0x7A5A34)
             Look.BEAMS -> shape(0x3A2A1E, 0x4A3424)
             Look.CART -> shape(0x6A4C2C, 0x3A2A1E, 0x5E4428)
-            Look.AMMO -> shape(0x4A5636, 0x56623E)
-            Look.SHELLS -> shape(0xA08040, 0x8A6A34, 0x9A7A3A)
+            Look.AMMO -> { shape(0x4A5636, 0x56623E); for (k in slabs) lid(b, k) }
+            Look.SHELLS -> shape(0xA08040, 0x8A6A34, 0x9A7A3A, 0x4E5240)
             Look.TANK, Look.TRUCK, Look.GUN, Look.WAGON, Look.BOILER -> shape(0x4A4A3A, 0x5A3A26)
             Look.PILLAR -> shape(0x8A8276)
             Look.TRUNK -> if (TableLook.of(board) != null) { b.skin(Surface.BARK, Surface.BARK, 0x4A3D30); shape(0x4A3D30, 0x40352A, 0x4A3D30) } else shape(0x4A3B2C, 0x54432F, 0x7A6242, 0x6A5438, 0x3E3226)
-            Look.TANK_TRAP -> shape(0x5A3E2C, 0x4A4038, 0x63452F)
+            Look.TANK_TRAP -> {
+                // girders with a web and two flanges, and the plate that bolts them together
+                for (k in slabs) { val c = intArrayOf(0x5A3E2C, 0x4A4038, 0x63452F)[k.n]; val d = k.deep!!; val f = d * 0.24
+                    b.slab(k.x0, k.z0, k.x1, k.z1, k.thick, k.y0, k.tops, c, f); b.slab(k.x0, k.z0, k.x1, k.z1, k.thick * 0.34, k.y0, k.tops.map { it - f }, shaded(c, 0.8), d - 2 * f); b.slab(k.x0, k.z0, k.x1, k.z1, k.thick, k.y0, k.tops.map { it - d + f }, c, f) }
+            }
             Look.PLANKS -> shape(0x7A5A34, 0x8A6A3E, 0x5E4428)
             Look.FENCE -> shape(0x6A4C2C, 0x80603A)
             Look.LEDGE -> if (ns) b.box(cx - 0.48, cx + 0.48, g, g + oh, z0, z0 + 1, 0x857C70) else b.box(x0, x0 + 1, g, g + oh, cz - 0.48, cz + 0.48, 0x857C70)   // flat: stood on
