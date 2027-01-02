@@ -350,6 +350,29 @@ class CourtTest {
     }
 
     @Test
+    fun `Court p9 - a second Yoke Fiend can Torture the Wretched that lies Down`() {
+        for ((x1, x2) in listOf(5 to 7, 7 to 5)) {
+            val g = game(Triple(0, "yoke-fiend+torture-instrument", p(x1, 2)), Triple(0, "yoke-fiend+torture-instrument", p(x2, 2)),
+                Triple(0, "wretched", p(6, 2)), Triple(1, "azeb-skirmisher", p(25, 2)))
+            g.models.forEach { it.sin = 0 }
+            g.apply(g.torture()!!, dice(6))
+            assertEquals(Status.DOWN, g.models[2].status)
+            assertTrue(g.torture() == null, "one Torture per Activation")
+            g.beginActivation(g.models[1]); g.models[1].sin = 0
+            g.apply(g.torture()!!, dice(6))
+            assertEquals(1, g.models[1].sin)
+            assertEquals(Status.DOWN, g.models[2].status)
+        }
+    }
+
+    @Test
+    fun `Court p9 - a DEMONIC model and one Out of Action are not offered Torture`() {
+        val g = game(Triple(0, "yoke-fiend+torture-instrument", p(5, 2)), Triple(0, "hell-knight", p(6, 2)), Triple(0, "wretched", p(5, 3)), Triple(1, "azeb-skirmisher", p(25, 2)))
+        g.models[2].status = Status.OUT
+        assertTrue(g.torture() == null, "${g.legalActions()}")
+    }
+
+    @Test
     fun `Rulebook p17 - after a first blow no Torture, and no Arquebus once that enemy is gone`() {
         val g = torturer(p(6, 2), "+trench-knife", p(16, 2))
         g.apply(g.legalActions().filterIsInstance<Action.Fight>().first(), dice(1))

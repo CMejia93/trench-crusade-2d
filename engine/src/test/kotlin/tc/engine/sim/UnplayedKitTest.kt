@@ -226,7 +226,7 @@ class UnplayedKitTest {
         fun gain(x: GameState, die: Int): Int { val before = x.models[0].sin; x.apply(a, ScriptedRng(List(60) { die })); return x.models[0].sin - before }
         assertEquals(1, gain(g, 1), "a miss still pays 1"); assertEquals(2, gain(start(), 6))
         val late = start(); late.models[1].activated = true
-        assertTrue(late.legalActions().none { it is Action.Cast && it.spell == "torture" && it.targetId == 1 }, "once it has Activated a Down model cannot be tortured")
+        assertEquals(1, gain(late, 6), "once it has Activated a Down model can still be tortured (Court p9), with no extra marker")
     }
 
     // ---------- part C ----------

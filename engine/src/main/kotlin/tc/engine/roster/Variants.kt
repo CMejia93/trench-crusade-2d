@@ -331,7 +331,7 @@ object Variants {
             notSimulated = listOf("Envious Eyes: the Heretic Legions armoury is not in the data yet (New Antioch, Trench Pilgrims and Sultanate are)"),
         ),
         Variant("gluttony", "The Hungering Throne of Gluttony", "Court",
-            max = mapOf("pit-locust" to 4),
+            max = mapOf("pit-locust" to 4, "sin-eater" to 3),   // "0-3 Hell Knights or Sin Eaters" (Court p.32-33)
             groupMax = listOf(setOf("hell-knight", "sin-eater") to 3),
             forbiddenKit = setOf("chthonic-vessel", "incendiary-ammunition", "unholy-trinket"),
             noTags = setOf("CONSUMABLE"),
@@ -380,7 +380,7 @@ object Variants {
         if (v == null || v.grants.isEmpty()) return key
         val base = key.substringBefore('+')
         val tokens = key.split('+').drop(1)
-        val muzzled = "restraining-muzzle" in tokens
+        val muzzled = "restraining-muzzle" in tokens || "restraining-muzzle-glory" in tokens
         val extra = (v.grants["*"].orEmpty() + v.grants[base].orEmpty()).filter { !(muzzled && it in v.unmuzzled) }
         if (extra.isEmpty()) return key
         return (listOf(base) + (tokens + extra).distinct().sorted()).joinToString("+")

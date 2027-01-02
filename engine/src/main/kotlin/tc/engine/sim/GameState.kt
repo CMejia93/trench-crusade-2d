@@ -886,8 +886,8 @@ class GameState(
         get() = multiStepSides.singleOrNull() ?: -1
         set(v) { multiStepSides = setOf(v) }
     internal val multiStep get() = active?.let { it.side in multiStepSides } == true
-    /** Indolent Elites (Gluttony, p.33): ELITE models of a Hungering Throne roll D3 for the Charge Bonus instead of D6. */
-    fun indolent(m: ModelState) = sideHas(m.side, "starving-masses") && "ELITE" in m.def.keywords
+    /** Indolent Elites (Gluttony, p.33): ELITE models of a Hungering Throne have BLOCK and roll D3 for the Charge Bonus instead of D6; a Mercenary gets neither (Mercenaries p.5). */
+    fun indolent(m: ModelState) = sideHas(m.side, "starving-masses") && "ELITE" in m.def.keywords && "MERCENARY" !in m.def.keywords
     /** The Movement Characteristic as it stands: the Wind Amulet's +3, Thunderbolt of Alamut's +2, the Sandstorm's -1. */
     fun moveStat(m: ModelState): Int = maxOf(0, m.def.move + (if ("millstone-freed" in m.usedUp) 2 else 0) + (if ("swine-hybrid" in m.def.abilities) 2 else 0) + (if (m.windActive) 3 else 0) + (if (hasKit(m, "thunderbolt-of-alamut")) 2 else 0) - (if (m.sandstorm) 1 else 0) - (if ("injury-leg-wound" in m.def.abilities) 2 else 0))
     /** Campaign, Champion (Rulebook p.56): the attack under way is the second one of a weapon that has CLEAVE from this Skill. */

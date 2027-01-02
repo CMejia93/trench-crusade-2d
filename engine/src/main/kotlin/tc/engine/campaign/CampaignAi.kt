@@ -148,10 +148,18 @@ object CampaignAi {
         val w = d.band
         val all = Quartermaster.entries(data, w)
         val lists = Templates.all(data).filter { it.faction == w.faction && it.variant == w.variant }.flatMap { it.models.keys }.distinct().filter { it.substringBefore('+') in all }
-        fun fits(k: String) = data.model(k).let { data.totalCost(it) <= money && data.gloryCost(it) <= w.glory }
+        // what the entry costs this warband (a variant's own price: Gluttony's Sin Eater is 140 ducats, Court p.33), plus the ready-made kit over it
+        val prices = HashMap<String, Price>()
+        fun price(k: String) = prices.getOrPut(k) {
+            val bare = k.substringBefore('+')
+            val p = Quartermaster.hirePrice(data, w, bare)
+            val m = data.model(k); val e = data.model(bare)
+            Price(p.ducats + data.totalCost(m) - data.totalCost(e), p.glory + data.gloryCost(m) - data.gloryCost(e))
+        }
+        fun fits(k: String) = price(k).let { it.ducats <= money && it.glory <= w.glory }
         val have = w.models.groupingBy { it.base }.eachCount()
         // the entries it has fewest of come first among equals, so that a warband stays mixed
-        return (lists + all).distinct().filter(::fits).sortedWith(compareBy({ if (data.isLeader(data.model(it)) && w.models.none { m -> data.isLeader(m.def(data, w.variant)) }) 0 else 1 }, { -data.totalCost(data.model(it)) + 25 * (have[it.substringBefore('+')] ?: 0) }))
+        return (lists + all).distinct().filter(::fits).sortedWith(compareBy({ if (data.isLeader(data.model(it)) && w.models.none { m -> data.isLeader(m.def(data, w.variant)) }) 0 else 1 }, { -price(it).ducats + 25 * (have[it.substringBefore('+')] ?: 0) }))
     }
 
     /** Buys what [key] has over the bare entry for model [id]. */

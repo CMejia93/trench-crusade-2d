@@ -170,6 +170,8 @@ class CourtAbilityKitTest {
         for (v in sins) for (sin in v.unmuzzled) {
             assertTrue(sin in Variants.granted(v, "yoke-fiend").split('+'), "${v.id} $sin")
             assertFalse(sin in Variants.granted(v, "yoke-fiend+restraining-muzzle").split('+'), "${v.id} $sin, muzzled")
+            // Rulebook p.66: the Muzzle bought with Glory is a Restraining Muzzle too
+            assertFalse(sin in Variants.granted(v, "yoke-fiend+restraining-muzzle-glory").split('+'), "${v.id} $sin, Glory Muzzle")
         }
     }
 

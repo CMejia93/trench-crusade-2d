@@ -150,6 +150,13 @@ class BuilderOptionsTest {
         assertTrue(Rosters.options(data, Roster("t", mapOf("sin-eater" to 1), 100000, null, 1000), "sin-eater").isEmpty())
     }
 
+    @Test fun `Gluttony's second and third Sin Eater are offered powers too (Court p33)`() {
+        for (n in 2..3) {
+            val o = Rosters.options(data, Roster("t", mapOf("sin-eater+raining-blood" to n - 1, "sin-eater" to 1), 100000, "gluttony", 1000), "sin-eater")
+            assertTrue(o.any { it.allowed && PowerClass.boughtGoetic(data, it.id) }, "Sin Eater $n: $o")
+        }
+    }
+
     @Test fun `a change of variant leaves a Mercenary its own Battlekit (Mercenaries p5)`() {
         // the Blessed Flock forbids Reinforced Armour (Procession p.44), but the Witchburner's is INNATE
         val r = Rosters.repairForVariant(data, Roster("t", mapOf("witchburner-procession" to 1), 1000, null, 10), "flock").roster

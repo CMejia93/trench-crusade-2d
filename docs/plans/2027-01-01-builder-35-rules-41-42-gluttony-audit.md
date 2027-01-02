@@ -76,14 +76,21 @@ Commit: `RULES: RULES-41 Gluttony's BLOCK, Eater of the Flesh, Omnia Devoranda, 
 Tests to run: `GluttonyTest`, `ForcedRollMarkersTest`, the slow `BloodTest` and `CourtSinTest`, the quick focus run, the app compile.
 Commit: `RULES: RULES-42 Overindulgence spends none or all, a Bloodbath Roll included (Court p.33)`.
 
+## Outcome (2027-01-01): BUILDER-35 and RULES-41
+- **Intent:** up to 3 Sin Eaters at their Gluttony price, and five rules that played wrong.
+- **Applied:** as the steps say. The AI's recruit order also reads the variant's price, so a Sin Eater is not sorted as free. The six Gluttony templates keep their lists and now play with the five fixes (BUILDER-19).
+- **Left out:** nothing. RULES-42 is still open.
+
 ## Execution log
 **BUILDER-35**
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2027-01-01T18:23:34-05:00 | 2027-01-01T19:02:00-05:00 | 39m (with RULES-43 and RULES-41) | 202fc944 | done; stale check: none |
 
 **RULES-41**
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
+| 1 | 2027-01-01T18:23:34-05:00 | 2027-01-01T19:02:00-05:00 | 39m (with BUILDER-35 and RULES-43) | 4e967a14 | done |
 
 **RULES-42**
 | Session | Start | End | Duration | Commits | Result |
