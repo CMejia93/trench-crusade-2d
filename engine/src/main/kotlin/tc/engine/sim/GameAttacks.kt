@@ -768,16 +768,27 @@ fun GameState.bloodSpendCap(a: ModelState, w: WeaponDef, t: ModelState, spec: tc
 /** Overindulgence (Gluttony, p.33): a side that spends Blood Markers next to enemy models must spend as many as it can. Null when the side chooses. */
 internal fun GameState.forcedBloodSpend(a: ModelState, t: ModelState, cap: Int): Int? = if (sideHas(t.side, "overindulgence")) cap else null
 
+private fun GameState.devours(a: ModelState) = "DEMONIC" in a.def.keywords && sideHas(a.side, "omnia-devoranda")
+
+private fun GameState.devourDownPays(a: ModelState, wasDown: Boolean) = wasDown && a.id == active?.id && !act.devoured && devours(a)
+
 /** Omnia Devoranda (Gluttony, Court p.33): the first Melee Attack of an Activation at a model already Down places a Sin Marker, hit or miss. */
 internal fun GameState.devourDown(a: ModelState, t: ModelState, wasDown: Boolean) {
-    if (wasDown && a.id == active?.id && !act.devoured && "DEMONIC" in a.def.keywords && sideHas(a.side, "omnia-devoranda")) {
+    if (devourDownPays(a, wasDown)) {
         act.devoured = true; a.sin++; note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.attacks_a_down_model_and", "a" to name(a), "sin" to a.sin, "rule" to Names.rule("Omnia Devoranda")))
     }
 }
 
 /** Omnia Devoranda: taking a model Down places a Sin Marker. */
 internal fun GameState.devourTakenDown(a: ModelState, t: ModelState) {
-    if ("DEMONIC" in a.def.keywords && sideHas(a.side, "omnia-devoranda")) { a.sin++; note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.took_down_and_gains_a", "a" to name(a), "t" to name(t), "sin" to a.sin, "rule" to Names.rule("Omnia Devoranda"))) }
+    if (devours(a)) { a.sin++; note(tc.engine.play.LogText.DETAIL + Tr.t("log.attacks.took_down_and_gains_a", "a" to name(a), "t" to name(t), "sin" to a.sin, "rule" to Names.rule("Omnia Devoranda"))) }
+}
+
+/** The Sin Markers a Torture of [t] gives [m], on a success and on a miss (RULES-44): Gruesome Weight (Court p.9) and Omnia Devoranda (p.33), as `doSpecial` places them. */
+internal fun GameState.tortureSin(m: ModelState, t: ModelState): Pair<Int, Int> {
+    val down = t.status == Status.DOWN
+    val miss = (if (gruesome(t)) 1 else 0) + (if (devourDownPays(m, down)) 1 else 0)
+    return miss + 1 + (if (!down && devours(m)) 1 else 0) to miss
 }
 
 /** RULES-18: runs one attack (a BLAST resolves many Injury Rolls inside it); Blood Magic is decided once per attack, before its first Injury Roll (Court p.12). */
