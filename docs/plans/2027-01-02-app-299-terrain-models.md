@@ -47,7 +47,21 @@ Cells, heights, Cover, climbing and place of every piece. The shape that is draw
 - Step 7: the limit is 1,600 triangles a vehicle, tested in `PieceShapeTest`.
 - The pictures: `PieceMeshDump` writes the meshes (`PIECE_MESH`, `PIECE_IDS`); they were drawn outside the app with the table's own textures and a plain light.
 
+## Amendment (2027-01-02, Christian's answer at the gate)
+He asked for changes before P2. Built (`WreckShapes.kt`, new kinds in `Dress`), shown to him again; the gate stays.
+- **Wrecks:** tanks light 3x2, medium (the old one), heavy 5x3, tank hunter 4x3; a second transport (lorry, 5x2); "Wreck" is a gun tractor, a full 3x2 now (one cell more). Litter beside each.
+- **Guns:** machine gun, mortar and siege gun (6x4, twice the field gun), each as a wreck and in a pit; the siege gun's pit is round, 10" across.
+- **Gun deck:** the gun in the middle of the front, sandbags on both sides, 3" x 3" clear behind it (a 60mm base); before, a lone sandbag was what a 3" deep deck left of its parapet. Five ready tables and some generated ones have it.
+- **Cart:** 1" high, not 2"; its broken front is drawn only.
+- **Wagons:** three, hollow, with ammunition, supplies or tools inside and out.
+- **Factory:** smelting furnace, steam engine, pipes, silo (one or two), blast furnace, platform and walkway with a corner (decks 3" up, ladders; their rails are drawn only).
+- **Gun battery:** larger and richer (1.6" high); it is the Sultanate's Grand Cannon (Sultanate p.21), so its 50mm base stays.
+- **Drawn only** (`WholeObstacle.trim`): what lies beside a piece is no terrain, and is left out where the ground beside it is not level, open and empty.
+- **Sight:** a cell of a large piece with none of it in it hid everything behind it; it hides nothing now.
+- The limit is 3,000 triangles a piece, its litter included; the cost on the Tank Graveyard is still to measure (P2, step 7).
+
 ## Execution log
 | Session | Start | End | Duration | Commits | Result |
 |---|---|---|---|---|---|
 | claude/project-thread-tuwll1 (msi) | 2027-01-02T07:24:16-05:00 | 2027-01-02T07:55:38-05:00 | 0h 31m | 806eaebe | part: P1 (steps 1 to 5), stale check: no drift; 3,345 engine and 675 app tests green, not merged; gate: does Christian like the vehicles? Left: P2 (steps 6, 7), the 07 smoke step, SIM-72 to measure after this |
+| claude/project-thread-tuwll1 (msi) | 2027-01-02T08:46:00-05:00 | 2027-01-02T09:37:56-05:00 | 0h 51m | ab9c6934 | part: the changes Christian asked for at the gate; 3,348 engine and 675 app tests green, not merged; gate: does Christian like them? Left: P2 (steps 6, 7), the 07 smoke step |
