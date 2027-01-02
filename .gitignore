@@ -1,4 +1,6 @@
 build/
+# the threads' own copies of the repo, on every PC
+.worktrees/
 .gradle/
 .idea/
 *.apk
